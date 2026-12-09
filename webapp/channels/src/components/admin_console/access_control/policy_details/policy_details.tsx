@@ -34,7 +34,14 @@ import Constants from 'utils/constants';
 import ChannelList from './channel_list';
 
 import CELEditor from '../editors/cel_editor/editor';
-import {excludeSessionAttributes, hasUsableAttributes, isSimpleExpression, referencesResourceAttributes, toCELEditorAttributes, MASKED_VALUE_TOKEN_LITERAL} from '../editors/shared';
+import {
+    excludeSessionAttributes,
+    hasUsableAttributes,
+    isSimpleExpression,
+    referencesResourceAttributes,
+    toCELEditorAttributes,
+    MASKED_VALUE_TOKEN_LITERAL,
+} from '../editors/shared';
 import TableEditor from '../editors/table_editor/table_editor';
 import PolicyConfirmationModal from '../modals/confirmation/confirmation_modal';
 
@@ -123,12 +130,7 @@ interface PolicyActiveStatus {
     active: boolean;
 }
 
-function PolicyDetails({
-    policy,
-    policyId,
-    actions,
-    accessControlSettings,
-}: PolicyDetailsProps): JSX.Element {
+function PolicyDetails({policy, policyId, actions, accessControlSettings}: PolicyDetailsProps): JSX.Element {
     const [policyName, setPolicyName] = useState(policy?.name || '');
 
     // Deliberately not seeded from `policy`: that copy comes from the policies
@@ -151,9 +153,7 @@ function PolicyDetails({
     // falling back to the prop. The "--------" sentinel may be absent from a locally rebuilt
     // CEL string even when masked values are present, so we rely on the server-sourced rules.
     const hasMaskedRows = useMemo(
-        () => (existingRules.length > 0 ? existingRules : policy?.rules ?? []).some(
-            (rule) => rule.expression?.includes(MASKED_VALUE_TOKEN_LITERAL),
-        ),
+        () => (existingRules.length > 0 ? existingRules : (policy?.rules ?? [])).some((rule) => rule.expression?.includes(MASKED_VALUE_TOKEN_LITERAL)),
         [existingRules, policy],
     );
     const [channelChanges, setChannelChanges] = useState<ChannelChanges>({
@@ -189,19 +189,22 @@ function PolicyDetails({
     const abacActions = useChannelAccessControlActions();
 
     // Memoize the custom no options message to avoid recreating it on every render
-    const customNoChannelsMessage = useMemo(() => (
-        <div
-            key='no-channels-available'
-            className='no-channel-message'
-        >
-            <p className='primary-message'>
-                <FormattedMessage
-                    id='admin.access_control.policy.edit_policy.no_channels_available'
-                    defaultMessage='There are no channels available to add to this policy.'
-                />
-            </p>
-        </div>
-    ), []);
+    const customNoChannelsMessage = useMemo(
+        () => (
+            <div
+                key='no-channels-available'
+                className='no-channel-message'
+            >
+                <p className='primary-message'>
+                    <FormattedMessage
+                        id='admin.access_control.policy.edit_policy.no_channels_available'
+                        defaultMessage='There are no channels available to add to this policy.'
+                    />
+                </p>
+            </div>
+        ),
+        [],
+    );
 
     // The autocomplete mixes the requesting user's attributes (user.attributes.*)
     // and the accessed channel's attributes (resource.attributes.*), tagged by
@@ -270,10 +273,12 @@ function PolicyDetails({
                 const teamIds = teamCount > 0 ? childIds.slice(channelCount) : [];
                 if (teamIds.length > 0) {
                     const teamResults = await Promise.all(teamIds.map((id) => actions.getTeam(id)));
-                    setAssignedTeams(teamResults.
-                        map((r) => r.data).
-                        filter((team): team is Team => Boolean(team)).
-                        map((team) => ({id: team.id, display_name: team.display_name})));
+                    setAssignedTeams(
+                        teamResults
+                            .map((r) => r.data)
+                            .filter((team): team is Team => Boolean(team))
+                            .map((team) => ({id: team.id, display_name: team.display_name})),
+                    );
                 }
             });
 
@@ -297,17 +302,21 @@ function PolicyDetails({
 
     const preSaveCheck = () => {
         if (policyName.length === 0) {
-            setServerError(formatMessage({
-                id: 'admin.access_control.policy.edit_policy.error.name_required',
-                defaultMessage: 'Please add a name to the policy',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'admin.access_control.policy.edit_policy.error.name_required',
+                    defaultMessage: 'Please add a name to the policy',
+                }),
+            );
             return false;
         }
         if (expression.length === 0) {
-            setServerError(formatMessage({
-                id: 'admin.access_control.policy.edit_policy.error.expression_required',
-                defaultMessage: 'Please add an expression to the policy',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'admin.access_control.policy.edit_policy.error.expression_required',
+                    defaultMessage: 'Please add an expression to the policy',
+                }),
+            );
             return false;
         }
 
@@ -321,34 +330,51 @@ function PolicyDetails({
             let currentPolicyId = policyId;
 
             // --- Step 1: Create/Update Policy ---
-            await actions.createPolicy({
-                id: currentPolicyId || '',
-                name: policyName,
-                rules: buildRulesWithMembership(existingRules, expression),
-                type: 'parent',
-            }).then((result) => {
-                if (result.error) {
-                    if (result.error.server_error_id === 'app.pap.save_policy.name_exists.app_error') {
-                        setServerError(formatMessage({id: 'admin.access_control.edit_policy.name_exists', defaultMessage: 'A policy with this name already exists. Please choose a different name.'}));
-                    } else if (result.error.server_error_id === 'app.pap.save_policy.invalid_value') {
-                        setServerError(formatMessage({id: 'admin.access_control.edit_policy.invalid_value', defaultMessage: 'Invalid value.'}));
-                    } else if (result.error.server_error_id === 'app.pap.save_policy.self_exclusion') {
-                        setServerError(formatMessage({id: 'admin.access_control.edit_policy.self_exclusion', defaultMessage: 'You do not satisfy one or more conditions in this policy. Contact a System Admin for assistance.'}));
-                    } else if (result.error.server_error_id === 'app.pap.save_policy.forbidden') {
-                        setServerError(formatMessage({id: 'admin.access_control.edit_policy.forbidden', defaultMessage: 'You do not have permission to make this change to the policy. Contact a System Admin for assistance.'}));
-                    } else {
-                        setServerError(result.error.message);
+            await actions
+                .createPolicy({
+                    id: currentPolicyId || '',
+                    name: policyName,
+                    rules: buildRulesWithMembership(existingRules, expression),
+                    type: 'parent',
+                })
+                .then((result) => {
+                    if (result.error) {
+                        if (result.error.server_error_id === 'app.pap.save_policy.name_exists.app_error') {
+                            setServerError(
+                                formatMessage({
+                                    id: 'admin.access_control.edit_policy.name_exists',
+                                    defaultMessage: 'A policy with this name already exists. Please choose a different name.',
+                                }),
+                            );
+                        } else if (result.error.server_error_id === 'app.pap.save_policy.invalid_value') {
+                            setServerError(formatMessage({id: 'admin.access_control.edit_policy.invalid_value', defaultMessage: 'Invalid value.'}));
+                        } else if (result.error.server_error_id === 'app.pap.save_policy.self_exclusion') {
+                            setServerError(
+                                formatMessage({
+                                    id: 'admin.access_control.edit_policy.self_exclusion',
+                                    defaultMessage: 'You do not satisfy one or more conditions in this policy. Contact a System Admin for assistance.',
+                                }),
+                            );
+                        } else if (result.error.server_error_id === 'app.pap.save_policy.forbidden') {
+                            setServerError(
+                                formatMessage({
+                                    id: 'admin.access_control.edit_policy.forbidden',
+                                    defaultMessage: 'You do not have permission to make this change to the policy. Contact a System Admin for assistance.',
+                                }),
+                            );
+                        } else {
+                            setServerError(result.error.message);
+                        }
+                        setShowConfirmationModal(false);
+                        success = false;
+                        return;
                     }
-                    setShowConfirmationModal(false);
-                    success = false;
-                    return;
-                }
-                currentPolicyId = result.data?.id;
-                setPolicyName(result.data?.name || '');
-                setExpression(getMembershipRule(result.data?.rules)?.expression || '');
-                setExistingRules(result.data?.rules || []);
-                setAutoSyncMembership(getAutoAddFromRules(result.data?.rules));
-            });
+                    currentPolicyId = result.data?.id;
+                    setPolicyName(result.data?.name || '');
+                    setExpression(getMembershipRule(result.data?.rules)?.expression || '');
+                    setExistingRules(result.data?.rules || []);
+                    setAutoSyncMembership(getAutoAddFromRules(result.data?.rules));
+                });
 
             if (!currentPolicyId || !success) {
                 setShowConfirmationModal(false);
@@ -367,10 +393,15 @@ function PolicyDetails({
 
                     setChannelChanges({removed: {}, added: {}, removedCount: 0});
                 } catch (error) {
-                    setServerError(formatMessage({
-                        id: 'admin.access_control.policy.edit_policy.error.assign_channels',
-                        defaultMessage: 'Error assigning channels: {error}',
-                    }, {error: error.message}));
+                    setServerError(
+                        formatMessage(
+                            {
+                                id: 'admin.access_control.policy.edit_policy.error.assign_channels',
+                                defaultMessage: 'Error assigning channels: {error}',
+                            },
+                            {error: error.message},
+                        ),
+                    );
                     setShowConfirmationModal(false);
                     success = false;
                     return;
@@ -383,10 +414,15 @@ function PolicyDetails({
                 // rejected update has to be read off the result.
                 const autoAddResult = await actions.updateAccessControlPoliciesActive(policyActiveStatusChanges);
                 if (autoAddResult.error) {
-                    setServerError(formatMessage({
-                        id: 'admin.access_control.policy.edit_policy.error.update_active_status',
-                        defaultMessage: 'Error updating auto-add members: {error}',
-                    }, {error: autoAddResult.error.message}));
+                    setServerError(
+                        formatMessage(
+                            {
+                                id: 'admin.access_control.policy.edit_policy.error.update_active_status',
+                                defaultMessage: 'Error updating auto-add members: {error}',
+                            },
+                            {error: autoAddResult.error.message},
+                        ),
+                    );
                     setShowConfirmationModal(false);
                     success = false;
                     return;
@@ -401,10 +437,15 @@ function PolicyDetails({
                         policy_id: currentPolicyId,
                     });
                 } catch (error) {
-                    setServerError(formatMessage({
-                        id: 'admin.access_control.policy.edit_policy.error.create_job',
-                        defaultMessage: 'Error creating job: {error}',
-                    }, {error: error.message}));
+                    setServerError(
+                        formatMessage(
+                            {
+                                id: 'admin.access_control.policy.edit_policy.error.create_job',
+                                defaultMessage: 'Error creating job: {error}',
+                            },
+                            {error: error.message},
+                        ),
+                    );
                     setShowConfirmationModal(false);
                     success = false;
                     return;
@@ -433,10 +474,15 @@ function PolicyDetails({
             try {
                 await actions.unassignChannelsFromAccessControlPolicy(policyId, Object.keys(channelChanges.removed));
             } catch (error) {
-                setServerError(formatMessage({
-                    id: 'admin.access_control.policy.edit_policy.error.unassign_channels',
-                    defaultMessage: 'Error unassigning channels: {error}',
-                }, {error: error.message}));
+                setServerError(
+                    formatMessage(
+                        {
+                            id: 'admin.access_control.policy.edit_policy.error.unassign_channels',
+                            defaultMessage: 'Error unassigning channels: {error}',
+                        },
+                        {error: error.message},
+                    ),
+                );
                 success = false;
             }
         }
@@ -446,10 +492,15 @@ function PolicyDetails({
             try {
                 await actions.deletePolicy(policyId);
             } catch (error) {
-                setServerError(formatMessage({
-                    id: 'admin.access_control.policy.edit_policy.error.delete_policy',
-                    defaultMessage: 'Error deleting policy: {error}',
-                }, {error: error.message}));
+                setServerError(
+                    formatMessage(
+                        {
+                            id: 'admin.access_control.policy.edit_policy.error.delete_policy',
+                            defaultMessage: 'Error deleting policy: {error}',
+                        },
+                        {error: error.message},
+                    ),
+                );
             }
         }
 
@@ -498,10 +549,7 @@ function PolicyDetails({
 
     const hasChannels = () => {
         // If there are channels on the server (minus any pending removals) or newly added channels
-        return (
-            (channelsCount > channelChanges.removedCount) ||
-            (Object.keys(channelChanges.added).length > 0)
-        );
+        return channelsCount > channelChanges.removedCount || Object.keys(channelChanges.added).length > 0;
     };
 
     // A channel that has no value for a referenced channel attribute cannot be
@@ -585,43 +633,48 @@ function PolicyDetails({
                             autoFocus={policyId === undefined}
                         />
                     </div>
-                    {noUsableAttributes && (<div className='admin-console__warning-notice'>
-                        <SectionNotice
-                            type='warning'
-                            title={
-                                <FormattedMessage
-                                    id='admin.access_control.policy.edit_policy.notice.title'
-                                    defaultMessage='Please add user attributes and values to use Attribute-Based Access Control'
-                                />
-                            }
-                            description={formatMessage({
-                                id: 'admin.access_control.policy.edit_policy.notice.text',
-                                defaultMessage: 'You havent configured any user attributes yet. Attribute-Based Access Control requires user attributes that are either synced from an external system (like LDAP or SAML) or manually configured and enabled on this server. To start using attribute based access, please configure user attributes in System Attributes.',
-                            })}
-                            primaryButtonLabel={formatMessage({
-                                id: 'admin.access_control.policy.edit_policy.notice.button',
-                                defaultMessage: 'Configure user attributes',
-                            })}
-                            onPrimaryAction={() => {
-                                getHistory().push('/admin_console/system_attributes/manage_attributes');
-                            }}
-                        />
-                    </div>)}
-                    {showChannelAttributeWarning && (<div className='admin-console__warning-notice'>
-                        <SectionNotice
-                            type='warning'
-                            title={
-                                <FormattedMessage
-                                    id='admin.access_control.policy.edit_policy.channel_attribute_notice.title'
-                                    defaultMessage='Channels without this attribute lose all members'
-                                />
-                            }
-                            description={formatMessage({
-                                id: 'admin.access_control.policy.edit_policy.channel_attribute_notice.text',
-                                defaultMessage: 'If an assigned channel is missing the referenced attribute, every member of that channel is removed.',
-                            })}
-                        />
-                    </div>)}
+                    {noUsableAttributes && (
+                        <div className='admin-console__warning-notice'>
+                            <SectionNotice
+                                type='warning'
+                                title={
+                                    <FormattedMessage
+                                        id='admin.access_control.policy.edit_policy.notice.title'
+                                        defaultMessage='Please add user attributes and values to use Attribute-Based Access Control'
+                                    />
+                                }
+                                description={formatMessage({
+                                    id: 'admin.access_control.policy.edit_policy.notice.text',
+                                    defaultMessage:
+                                        'You havent configured any user attributes yet. Attribute-Based Access Control requires user attributes that are either synced from an external system (like LDAP or SAML) or manually configured and enabled on this server. To start using attribute based access, please configure user attributes in System Attributes.',
+                                })}
+                                primaryButtonLabel={formatMessage({
+                                    id: 'admin.access_control.policy.edit_policy.notice.button',
+                                    defaultMessage: 'Configure user attributes',
+                                })}
+                                onPrimaryAction={() => {
+                                    getHistory().push('/admin_console/system_attributes/manage_attributes');
+                                }}
+                            />
+                        </div>
+                    )}
+                    {showChannelAttributeWarning && (
+                        <div className='admin-console__warning-notice'>
+                            <SectionNotice
+                                type='warning'
+                                title={
+                                    <FormattedMessage
+                                        id='admin.access_control.policy.edit_policy.channel_attribute_notice.title'
+                                        defaultMessage='Channels without this attribute lose all members'
+                                    />
+                                }
+                                description={formatMessage({
+                                    id: 'admin.access_control.policy.edit_policy.channel_attribute_notice.text',
+                                    defaultMessage: 'If an assigned channel is missing the referenced attribute, every member of that channel is removed.',
+                                })}
+                            />
+                        </div>
+                    )}
                     {(() => {
                         const editorModeDisabled = noUsableAttributes || (editorMode === 'cel' && !isSimpleExpression(expression));
                         let editorModeTooltip: string | undefined;
@@ -642,17 +695,11 @@ function PolicyDetails({
                                 emphasis='primary'
                                 onClick={() => setEditorMode(editorMode === 'table' ? 'cel' : 'table')}
                             >
-                                <FormattedMessage
-                                    {...(editorMode === 'table' ? panelMessages.switchToAdvanced : panelMessages.switchToSimple)}
-                                />
+                                <FormattedMessage {...(editorMode === 'table' ? panelMessages.switchToAdvanced : panelMessages.switchToSimple)} />
                             </Button>
                         );
                         if (editorModeDisabled && editorModeTooltip) {
-                            editorModeButton = (
-                                <WithTooltip title={editorModeTooltip}>
-                                    {editorModeButton}
-                                </WithTooltip>
-                            );
+                            editorModeButton = <WithTooltip title={editorModeTooltip}>{editorModeButton}</WithTooltip>;
                         }
                         return (
                             <AdminPanel
@@ -673,7 +720,8 @@ function PolicyDetails({
                                             }
                                             description={formatMessage({
                                                 id: 'admin.access_control.policy.edit_policy.masked_values_warning.text',
-                                                defaultMessage: 'Some rules include attribute values you cannot see. Editing or deleting these rules may change who has access in ways you cannot fully anticipate.',
+                                                defaultMessage:
+                                                    'Some rules include attribute values you cannot see. Editing or deleting these rules may change who has access in ways you cannot fully anticipate.',
                                             })}
                                         />
                                     </div>
@@ -726,7 +774,7 @@ function PolicyDetails({
                                 emphasis='primary'
                                 onClick={() => setAddChannelOpen(true)}
                             >
-                                <FormattedMessage {...panelMessages.addChannels}/>
+                                <FormattedMessage {...panelMessages.addChannels} />
                             </Button>
                         }
                     >
@@ -751,7 +799,8 @@ function PolicyDetails({
                                     }
                                     description={formatMessage({
                                         id: 'admin.access_control.policy.edit_policy.mixed_channels.text',
-                                        defaultMessage: 'On private channels, only matching users can join and non-matching members are removed. On public channels, matching users are recommended or auto-added, but the channel stays open to everyone.',
+                                        defaultMessage:
+                                            'On private channels, only matching users can join and non-matching members are removed. On public channels, matching users are recommended or auto-added, but the channel stays open to everyone.',
                                     })}
                                 />
                             </div>
@@ -774,7 +823,7 @@ function PolicyDetails({
                                         setShowDeleteConfirmationModal(true);
                                     }}
                                 >
-                                    <FormattedMessage {...panelMessages.deleteButton}/>
+                                    <FormattedMessage {...panelMessages.deleteButton} />
                                 </Button>
                             }
                         >
@@ -809,7 +858,8 @@ function PolicyDetails({
                                             <>
                                                 {formatMessage({
                                                     id: 'admin.access_control.policy.edit_policy.delete_policy.linked_teams_warning.text',
-                                                    defaultMessage: 'Remove this policy from the following teams before deleting it. Team assignment is managed from each team\'s System Console page.',
+                                                    defaultMessage:
+                                                        "Remove this policy from the following teams before deleting it. Team assignment is managed from each team's System Console page.",
                                                 })}
                                                 {assignedTeams.length > 0 && (
                                                     <ul className='EditPolicy__delete-linked-teams-list'>
@@ -850,7 +900,7 @@ function PolicyDetails({
                     autoAdd={autoSyncMembership}
                     onExited={() => setShowConfirmationModal(false)}
                     onConfirm={handleSubmit}
-                    channelsAffected={(channelsCount - channelChanges.removedCount) + Object.keys(channelChanges.added).length}
+                    channelsAffected={channelsCount - channelChanges.removedCount + Object.keys(channelChanges.added).length}
                     publicChannelsAffected={channelTypeCounts.publicCount}
                     privateChannelsAffected={channelTypeCounts.privateCount}
                 />
@@ -919,7 +969,7 @@ function PolicyDetails({
                 </Button>
                 {serverError && (
                     <span className='EditPolicy__error'>
-                        <i className='icon icon-alert-outline'/>
+                        <i className='icon icon-alert-outline' />
                         <FormattedMessage
                             id='admin.access_control.edit_policy.serverError'
                             defaultMessage='There are errors in the form above: {serverError}'

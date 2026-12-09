@@ -93,14 +93,14 @@ describe('components/integrations/EditIncomingWebhook', () => {
 
     test('should show Loading screen when no hook is provided', () => {
         const props = {...requiredProps, actions};
-        renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        renderWithContext(<EditIncomingWebhook {...props} />, initialState as GlobalState);
         expect(getIncomingHook).toHaveBeenCalledTimes(1);
         expect(getIncomingHook).toHaveBeenCalledWith(props.hookId);
     });
 
     test('should not call getIncomingHook', () => {
         const props = {...requiredProps, enableIncomingWebhooks: false, actions};
-        renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        renderWithContext(<EditIncomingWebhook {...props} />, initialState as GlobalState);
         expect(getIncomingHook).toHaveBeenCalledTimes(0);
     });
 
@@ -109,7 +109,7 @@ describe('components/integrations/EditIncomingWebhook', () => {
         const newActions = {...actions, updateIncomingHook: newUpdateIncomingHook};
         const asyncHook = {...hook};
         const props = {...requiredProps, actions: newActions, hook};
-        renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        renderWithContext(<EditIncomingWebhook {...props} />, initialState as GlobalState);
 
         // Submit the form via the Update button
         const submitButton = screen.getByRole('button', {name: 'Update'});
@@ -126,7 +126,7 @@ describe('components/integrations/EditIncomingWebhook', () => {
         const newActions = {...actions, updateIncomingHook: newUpdateIncomingHook};
         const asyncHook = {...hook};
         const props = {...requiredProps, actions: newActions, hook};
-        renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        renderWithContext(<EditIncomingWebhook {...props} />, initialState as GlobalState);
 
         const submitButton = screen.getByRole('button', {name: 'Update'});
         await submitButton.click();
@@ -142,7 +142,7 @@ describe('components/integrations/EditIncomingWebhook', () => {
         const newActions = {...actions, updateIncomingHook: newUpdateIncomingHook};
         const asyncHook = {...hook};
         const props = {...requiredProps, actions: newActions, hook};
-        renderWithContext(<EditIncomingWebhook {...props}/>, initialState as GlobalState);
+        renderWithContext(<EditIncomingWebhook {...props} />, initialState as GlobalState);
 
         const submitButton = screen.getByRole('button', {name: 'Update'});
         await submitButton.click();

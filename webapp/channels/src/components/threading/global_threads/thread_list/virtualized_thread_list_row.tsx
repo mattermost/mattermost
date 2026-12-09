@@ -44,7 +44,7 @@ function Row({index, style, data}: Props) {
         return (
             <NoResultsIndicator
                 style={{...style, padding: '16px 16px 16px 24px', background: 'rgba(var(--center-channel-color-rgb), 0.04)'}}
-                iconGraphic={<SearchSVG className='no-results__icon'/>}
+                iconGraphic={<SearchSVG className='no-results__icon' />}
                 title={
                     <FormattedMessage
                         id='globalThreads.searchGuidance.title'

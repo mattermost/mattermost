@@ -9,7 +9,12 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {getFilteredUsersStats, getProfiles, searchProfiles} from 'mattermost-redux/actions/users';
 import {getRoles} from 'mattermost-redux/selectors/entities/roles_helpers';
-import {getProfiles as selectProfiles, getFilteredUsersStats as selectFilteredUserStats, makeSearchProfilesStartingWithTerm, filterProfiles} from 'mattermost-redux/selectors/entities/users';
+import {
+    getProfiles as selectProfiles,
+    getFilteredUsersStats as selectFilteredUserStats,
+    makeSearchProfilesStartingWithTerm,
+    filterProfiles,
+} from 'mattermost-redux/selectors/entities/users';
 import {filterProfilesStartingWithTerm, profileListToMap} from 'mattermost-redux/utils/user_utils';
 
 import {setUserGridSearch} from 'actions/views/search';
@@ -25,7 +30,10 @@ type OwnProps = {
 };
 
 function searchUsersToAdd(users: Record<string, UserProfile>, term: string): Record<string, UserProfile> {
-    const profiles = filterProfilesStartingWithTerm(Object.keys(users).map((key) => users[key]), term);
+    const profiles = filterProfilesStartingWithTerm(
+        Object.keys(users).map((key) => users[key]),
+        term,
+    );
     return filterProfiles(profileListToMap(profiles), {});
 }
 
@@ -57,14 +65,16 @@ function mapStateToProps(state: GlobalState, props: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getProfiles,
-            getFilteredUsersStats,
-            searchProfiles,
-            setUserGridSearch,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getProfiles,
+                getFilteredUsersStats,
+                searchProfiles,
+                setUserGridSearch,
+            },
+            dispatch,
+        ),
     };
 }
 
 export default connect(mapStateToProps, mapDispatchToProps)(SystemRoleUsers);
-

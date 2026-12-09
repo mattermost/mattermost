@@ -9,7 +9,7 @@ type DateItem = {label: string; date: string};
 
 export default class SearchDateProvider extends Provider {
     handlePretextChanged(pretext: string, resultsCallback: ResultsCallback<DateItem>) {
-        const captured = (/\b(?:on|before|after):\s*(\S*)$/i).exec(pretext.toLowerCase());
+        const captured = /\b(?:on|before|after):\s*(\S*)$/i.exec(pretext.toLowerCase());
         if (captured) {
             const datePrefix = captured[1];
 

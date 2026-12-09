@@ -41,11 +41,7 @@ const SECTION_TOKENS = 'tokens';
 
 type Actions = {
     getMe: () => void;
-    updateUserPassword: (
-        userId: string,
-        currentPassword: string,
-        newPassword: string,
-    ) => Promise<ActionResult>;
+    updateUserPassword: (userId: string, currentPassword: string, newPassword: string) => Promise<ActionResult>;
     getAuthorizedOAuthApps: () => Promise<ActionResult>;
     deauthorizeOAuthApp: (clientId: string) => Promise<ActionResult>;
 };
@@ -131,11 +127,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
 
         this.setState({savingPassword: true});
 
-        const res = await this.props.actions.updateUserPassword(
-            user.id,
-            currentPassword,
-            newPassword,
-        );
+        const res = await this.props.actions.updateUserPassword(user.id, currentPassword, newPassword);
         if ('data' in res) {
             this.props.updateSection('');
             this.props.actions.getMe();
@@ -157,10 +149,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
             return false;
         }
 
-        const {valid, error} = isValidPassword(
-            this.state.newPassword,
-            this.props.passwordConfig,
-        );
+        const {valid, error} = isValidPassword(this.state.newPassword, this.props.passwordConfig);
         if (!valid && error) {
             return false;
         }
@@ -206,23 +195,23 @@ export class SecurityTab extends React.PureComponent<Props, State> {
             this.props.updateSection(section);
         } else {
             switch (this.props.activeSection) {
-            case SECTION_MFA:
-            case SECTION_SIGNIN:
-            case SECTION_TOKENS:
-            case SECTION_APPS:
-                this.setState({
-                    serverError: null,
-                });
-                break;
-            case SECTION_PASSWORD:
-                this.setState({
-                    currentPassword: '',
-                    newPassword: '',
-                    confirmPassword: '',
-                    serverError: null,
-                });
-                break;
-            default:
+                case SECTION_MFA:
+                case SECTION_SIGNIN:
+                case SECTION_TOKENS:
+                case SECTION_APPS:
+                    this.setState({
+                        serverError: null,
+                    });
+                    break;
+                case SECTION_PASSWORD:
+                    this.setState({
+                        currentPassword: '',
+                        newPassword: '',
+                        confirmPassword: '',
+                        serverError: null,
+                    });
+                    break;
+                default:
             }
 
             this.props.updateSection('');
@@ -309,10 +298,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                     defaultMessage: 'New Password',
                                 })}
                                 validate={(value) => {
-                                    const {valid, error} = isValidPassword(
-                                        value as string,
-                                        this.props.passwordConfig,
-                                    );
+                                    const {valid, error} = isValidPassword(value as string, this.props.passwordConfig);
                                     if (!valid) {
                                         return {
                                             type: 'error' as const,
@@ -384,7 +370,8 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                     }),
                     [Constants.SAML_SERVICE]: this.props.intl.formatMessage({
                         id: 'user.settings.security.passwordSamlCantUpdate',
-                        defaultMessage: 'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.',
+                        defaultMessage:
+                            'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.',
                     }),
                     [Constants.GOOGLE_SERVICE]: this.props.intl.formatMessage({
                         id: 'user.settings.security.passwordGoogleCantUpdate',
@@ -407,9 +394,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                             key='oauthEmailInfo'
                             className='form-group'
                         >
-                            <div className='pb-3'>
-                                {message}
-                            </div>
+                            <div className='pb-3'>{message}</div>
                         </div>,
                     );
                 }
@@ -490,9 +475,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                     defaultMessage='Login done through Google Apps'
                 />
             );
-        } else if (
-            this.props.user.auth_service === Constants.OFFICE365_SERVICE
-        ) {
+        } else if (this.props.user.auth_service === Constants.OFFICE365_SERVICE) {
             describe = (
                 <FormattedMessage
                     id='user.settings.security.loginOffice365'
@@ -564,7 +547,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                     />
                                 </Link>
                             </Button>
-                            <br/>
+                            <br />
                         </div>
                     );
                 }
@@ -592,7 +575,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                     />
                                 </Link>
                             </Button>
-                            <br/>
+                            <br />
                         </div>
                     );
                 }
@@ -620,7 +603,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                     />
                                 </Link>
                             </Button>
-                            <br/>
+                            <br />
                         </div>
                     );
                 }
@@ -648,7 +631,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                     />
                                 </Link>
                             </Button>
-                            <br/>
+                            <br />
                         </div>
                     );
                 }
@@ -660,19 +643,14 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                 asChild={true}
                                 emphasis='primary'
                             >
-                                <Link
-                                    to={
-                                        '/claim/email_to_ldap?email=' +
-                                        encodeURIComponent(user.email)
-                                    }
-                                >
+                                <Link to={'/claim/email_to_ldap?email=' + encodeURIComponent(user.email)}>
                                     <FormattedMessage
                                         id='user.settings.security.switchLdap'
                                         defaultMessage='Switch to Using AD/LDAP'
                                     />
                                 </Link>
                             </Button>
-                            <br/>
+                            <br />
                         </div>
                     );
                 }
@@ -700,22 +678,16 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                     />
                                 </Link>
                             </Button>
-                            <br/>
+                            <br />
                         </div>
                     );
                 }
             } else if (this.props.allowedToSwitchToEmail && user.auth_service !== Constants.MAGIC_LINK_SERVICE) {
                 let link;
                 if (user.auth_service === Constants.LDAP_SERVICE) {
-                    link =
-                        '/claim/ldap_to_email?email=' +
-                        encodeURIComponent(user.email);
+                    link = '/claim/ldap_to_email?email=' + encodeURIComponent(user.email);
                 } else {
-                    link =
-                        '/claim/oauth_to_email?email=' +
-                        encodeURIComponent(user.email) +
-                        '&old_type=' +
-                        user.auth_service;
+                    link = '/claim/oauth_to_email?email=' + encodeURIComponent(user.email) + '&old_type=' + user.auth_service;
                 }
 
                 emailOption = (
@@ -731,7 +703,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                 />
                             </Link>
                         </Button>
-                        <br/>
+                        <br />
                     </div>
                 );
             }
@@ -757,14 +729,15 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                     />
                 </span>
             );
-            const ssoNote = user.auth_service === Constants.GOOGLE_SERVICE ? (
-                <div className='pt-2'>
-                    <FormattedMessage
-                        id='user.settings.security.ssoUsernameSyncNote'
-                        defaultMessage='Note: When using Google SSO, changes to your Google username or email do not automatically sync to Mattermost. To update your username, switch temporarily to email/password login, update your username, and then switch back to Google SSO.'
-                    />
-                </div>
-            ) : null;
+            const ssoNote =
+                user.auth_service === Constants.GOOGLE_SERVICE ? (
+                    <div className='pt-2'>
+                        <FormattedMessage
+                            id='user.settings.security.ssoUsernameSyncNote'
+                            defaultMessage='Note: When using Google SSO, changes to your Google username or email do not automatically sync to Mattermost. To update your username, switch temporarily to email/password login, update your username, and then switch back to Google SSO.'
+                        />
+                    </div>
+                ) : null;
 
             if (user.auth_service === Constants.MAGIC_LINK_SERVICE) {
                 extraInfo = (
@@ -783,7 +756,12 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                         id: 'user.settings.security.method',
                         defaultMessage: 'Sign-in Method',
                     })}
-                    extraInfo={<>{extraInfo}{ssoNote}</>}
+                    extraInfo={
+                        <>
+                            {extraInfo}
+                            {ssoNote}
+                        </>
+                    }
                     inputs={inputs}
                     serverError={this.state.serverError}
                     updateSection={this.handleUpdateSection}
@@ -811,18 +789,14 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                     defaultMessage='Google'
                 />
             );
-        } else if (
-            this.props.user.auth_service === Constants.OFFICE365_SERVICE
-        ) {
+        } else if (this.props.user.auth_service === Constants.OFFICE365_SERVICE) {
             describe = (
                 <FormattedMessage
                     id='user.settings.security.office365'
                     defaultMessage='Entra ID'
                 />
             );
-        } else if (
-            this.props.user.auth_service === Constants.OPENID_SERVICE
-        ) {
+        } else if (this.props.user.auth_service === Constants.OPENID_SERVICE) {
             describe = (
                 <FormattedMessage
                     id='user.settings.security.openid'
@@ -873,10 +847,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
         let max = null;
         if (active) {
             let apps;
-            if (
-                this.state.authorizedApps &&
-                this.state.authorizedApps.length > 0
-            ) {
+            if (this.state.authorizedApps && this.state.authorizedApps.length > 0) {
                 apps = this.state.authorizedApps.map((app) => {
                     const homepage = (
                         <ExternalLink
@@ -899,9 +870,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                         {' -'} {homepage}
                                     </span>
                                 </div>
-                                <div className='authorized-app__description'>
-                                    {app.description}
-                                </div>
+                                <div className='authorized-app__description'>{app.description}</div>
                                 <div className='authorized-app__deauthorize'>
                                     <a
                                         href='#'
@@ -921,7 +890,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                                     src={app.icon_url || icon50}
                                 />
                             </div>
-                            <br/>
+                            <br />
                         </div>
                     );
                 });
@@ -1026,11 +995,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
 
         // If there are other sign-in methods and either email is enabled or the user's account is email, then allow switching
         let signInSection;
-        if (
-            (this.props.allowedToSwitchToEmail || user.auth_service === '') &&
-            numMethods > 0 &&
-            this.props.experimentalEnableAuthenticationTransfer
-        ) {
+        if ((this.props.allowedToSwitchToEmail || user.auth_service === '') && numMethods > 0 && this.props.experimentalEnableAuthenticationTransfer) {
             signInSection = this.createSignInSection();
         }
 
@@ -1077,22 +1042,22 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                             />
                         }
                     />
-                    <div className='divider-dark first'/>
+                    <div className='divider-dark first' />
                     {passwordSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     <MfaSection
                         active={this.props.activeSection === SECTION_MFA}
                         areAllSectionsInactive={this.props.activeSection === ''}
                         updateSection={this.handleUpdateSection}
                     />
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {oauthSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {tokensSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {signInSection}
-                    <div className='divider-dark'/>
-                    <br/>
+                    <div className='divider-dark' />
+                    <br />
                     <ToggleModalButton
                         className='security-links color--link'
                         modalId='access_history'
@@ -1133,7 +1098,7 @@ export class SecurityTab extends React.PureComponent<Props, State> {
                     </ToggleModalButton>
                     {this.props.deleteAccountLink && (
                         <>
-                            <p/>
+                            <p />
                             <ExternalLink
                                 className='security-links color--link mt-2 danger'
                                 href={this.props.deleteAccountLink}

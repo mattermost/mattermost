@@ -26,7 +26,7 @@ describe('NotificationPermissionBar', () => {
     });
 
     test('should not render anything if user is not logged in', () => {
-        const {container} = renderWithContext(<NotificationPermissionBar/>);
+        const {container} = renderWithContext(<NotificationPermissionBar />);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -34,7 +34,7 @@ describe('NotificationPermissionBar', () => {
     test('should render the NotificationUnsupportedBar if notifications are not supported', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(false);
 
-        renderWithContext(<NotificationPermissionBar/>, initialState);
+        renderWithContext(<NotificationPermissionBar />, initialState);
 
         expect(screen.queryByText('Your browser does not support browser notifications.')).toBeInTheDocument();
         expect(screen.queryByText('Update your browser')).toBeInTheDocument();
@@ -44,7 +44,7 @@ describe('NotificationPermissionBar', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue(utilsNotifications.NotificationPermissionNeverGranted);
 
-        renderWithContext(<NotificationPermissionBar/>, initialState);
+        renderWithContext(<NotificationPermissionBar />, initialState);
 
         expect(screen.getByText('We need your permission to show notifications in the browser.')).toBeInTheDocument();
         expect(screen.getByText('Manage notification preferences')).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe('NotificationPermissionBar', () => {
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue(utilsNotifications.NotificationPermissionNeverGranted);
         jest.spyOn(utilsNotifications, 'requestNotificationPermission').mockResolvedValue(utilsNotifications.NotificationPermissionGranted);
 
-        renderWithContext(<NotificationPermissionBar/>, initialState);
+        renderWithContext(<NotificationPermissionBar />, initialState);
 
         expect(screen.getByText('We need your permission to show notifications in the browser.')).toBeInTheDocument();
 
@@ -69,7 +69,7 @@ describe('NotificationPermissionBar', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue('denied');
 
-        const {container} = renderWithContext(<NotificationPermissionBar/>, initialState);
+        const {container} = renderWithContext(<NotificationPermissionBar />, initialState);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -78,7 +78,7 @@ describe('NotificationPermissionBar', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue('granted');
 
-        const {container} = renderWithContext(<NotificationPermissionBar/>, initialState);
+        const {container} = renderWithContext(<NotificationPermissionBar />, initialState);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -99,7 +99,7 @@ describe('NotificationPermissionBar', () => {
             },
         };
 
-        const {container} = renderWithContext(<NotificationPermissionBar/>, stateWithCloudPreview);
+        const {container} = renderWithContext(<NotificationPermissionBar />, stateWithCloudPreview);
 
         expect(container).toBeEmptyDOMElement();
     });

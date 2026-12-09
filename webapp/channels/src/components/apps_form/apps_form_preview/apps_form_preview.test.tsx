@@ -32,10 +32,12 @@ describe('AppsFormPreview', () => {
         mockOpenModal.mockReset();
         mockOpenModal.mockReturnValue({type: 'MOCK_OPEN_MODAL'});
 
-        getPage = jest.fn(() => Promise.resolve({
-            getViewport: () => ({width: 100, height: 100}),
-            render: () => ({promise: Promise.resolve()}),
-        }));
+        getPage = jest.fn(() =>
+            Promise.resolve({
+                getViewport: () => ({width: 100, height: 100}),
+                render: () => ({promise: Promise.resolve()}),
+            }),
+        );
         mockGetDocument.mockReset();
         mockGetDocument.mockReturnValue({
             promise: Promise.resolve({getPage, numPages: 1}),
@@ -51,7 +53,7 @@ describe('AppsFormPreview', () => {
         const info = TestHelper.getFileInfoMock({id: fileId, name: 'photo.png', extension: 'png', has_preview_image: true});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         const img = await screen.findByRole('img', {name: 'photo.png'});
         expect(img).toHaveAttribute('src', getFilePreviewUrl(fileId));
@@ -63,7 +65,7 @@ describe('AppsFormPreview', () => {
         const info = TestHelper.getFileInfoMock({id: fileId, name: 'photo.png', extension: 'png', has_preview_image: false});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         const img = await screen.findByRole('img', {name: 'photo.png'});
         expect(img).toHaveAttribute('src', getFileUrl(fileId));
@@ -88,7 +90,7 @@ describe('AppsFormPreview', () => {
         const info = TestHelper.getFileInfoMock({id: fileId, extension: 'png'});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         await screen.findByRole('img');
         expect(screen.getByTestId('apps-form-preview').style.maxHeight).toBe('');
@@ -115,7 +117,7 @@ describe('AppsFormPreview', () => {
         const info = TestHelper.getFileInfoMock({id: fileId, name: 'doc.pdf', extension: 'pdf'});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        const {container} = renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        const {container} = renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         await waitFor(() => {
             expect(container.querySelector('canvas')).toBeInTheDocument();
@@ -155,7 +157,7 @@ describe('AppsFormPreview', () => {
         // jsdom has no layout, so give the viewer a width; the mocked page is 100x100.
         jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('apps-form-preview')).toHaveStyle({height: '500px', maxHeight: '100vh'});
@@ -179,7 +181,7 @@ describe('AppsFormPreview', () => {
         const clientWidth = jest.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(500);
 
         try {
-            const {unmount} = renderWithContext(<AppsFormPreview fileId={fileId}/>);
+            const {unmount} = renderWithContext(<AppsFormPreview fileId={fileId} />);
 
             await waitFor(() => {
                 expect(screen.getByTestId('apps-form-preview')).toHaveStyle({height: '500px'});
@@ -203,7 +205,7 @@ describe('AppsFormPreview', () => {
         const info = TestHelper.getFileInfoMock({id: fileId, name: 'doc.pdf', extension: 'pdf', post_id: 'post_1'});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         const viewer = await screen.findByRole('button', {name: 'Open doc.pdf'});
         expect(viewer).toHaveAttribute('tabindex', '0');
@@ -214,10 +216,12 @@ describe('AppsFormPreview', () => {
         viewer.focus();
         await userEvent.keyboard('{Enter}');
         expect(mockOpenModal).toHaveBeenCalledTimes(2);
-        expect(mockOpenModal).toHaveBeenLastCalledWith(expect.objectContaining({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogProps: expect.objectContaining({fileInfos: [info]}),
-        }));
+        expect(mockOpenModal).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                dialogProps: expect.objectContaining({fileInfos: [info]}),
+            }),
+        );
     });
 
     it.each(['inline', 'first_page'] as const)('opens a %s PDF viewer with Space, like any button', async (mode) => {
@@ -276,7 +280,7 @@ describe('AppsFormPreview', () => {
     it('names a preview that failed to load by its message', async () => {
         jest.spyOn(Client4, 'getFileInfo').mockRejectedValue(new Error('not found'));
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         expect(await screen.findByRole('button', {name: 'Preview unavailable'})).toBeDisabled();
     });
@@ -286,7 +290,7 @@ describe('AppsFormPreview', () => {
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
         mockGetDocument.mockReturnValue({promise: Promise.reject(new Error('Invalid PDF')), destroy: jest.fn(() => Promise.resolve())});
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         expect(await screen.findByRole('button', {name: 'doc.pdf'})).toBeDisabled();
         expect(screen.queryByRole('button', {name: 'Open doc.pdf'})).not.toBeInTheDocument();
@@ -320,7 +324,7 @@ describe('AppsFormPreview', () => {
     it('shows "Preview unavailable" and disables the button when fetching file info fails', async () => {
         jest.spyOn(Client4, 'getFileInfo').mockRejectedValue(new Error('not found'));
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         expect(await screen.findByText('Preview unavailable')).toBeVisible();
         expect(screen.getByTestId('apps-form-preview')).toBeDisabled();
@@ -329,7 +333,7 @@ describe('AppsFormPreview', () => {
     it('does not fetch anything for a file ID that is not a valid ID', async () => {
         jest.spyOn(Client4, 'getFileInfo');
 
-        renderWithContext(<AppsFormPreview fileId='../users/me'/>);
+        renderWithContext(<AppsFormPreview fileId='../users/me' />);
 
         expect(await screen.findByText('Preview unavailable')).toBeVisible();
         expect(Client4.getFileInfo).not.toHaveBeenCalled();
@@ -349,10 +353,12 @@ describe('AppsFormPreview', () => {
         await userEvent.click(await screen.findByRole('link', {name: 'file thumbnail report.docx'}));
 
         expect(screen.queryByTestId('apps-form-preview')).not.toBeInTheDocument();
-        expect(mockOpenModal).toHaveBeenCalledWith(expect.objectContaining({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogProps: expect.objectContaining({fileInfos: [info]}),
-        }));
+        expect(mockOpenModal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                dialogProps: expect.objectContaining({fileInfos: [info]}),
+            }),
+        );
     });
 
     it('crops an image to maxHeight', async () => {
@@ -373,7 +379,7 @@ describe('AppsFormPreview', () => {
     it('disables the button while the file info is loading', () => {
         jest.spyOn(Client4, 'getFileInfo').mockReturnValue(new Promise(() => {}));
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         expect(screen.getByTestId('apps-form-preview')).toBeDisabled();
     });
@@ -382,7 +388,7 @@ describe('AppsFormPreview', () => {
         const info = TestHelper.getFileInfoMock({id: fileId, name: 'photo.png', extension: 'png', post_id: 'post_1'});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         await screen.findByRole('img', {name: 'photo.png'});
         const button = screen.getByTestId('apps-form-preview');
@@ -429,7 +435,7 @@ describe('AppsFormPreview', () => {
         });
     });
 
-    it('shows no file actions on the file card, since a dialog\'s file has no post to make a public link for', async () => {
+    it("shows no file actions on the file card, since a dialog's file has no post to make a public link for", async () => {
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(TestHelper.getFileInfoMock({id: fileId, name: 'load-plan.pdf', extension: 'pdf', post_id: ''}));
 
         renderWithContext(
@@ -445,10 +451,10 @@ describe('AppsFormPreview', () => {
     });
 
     it('shows a PDF over 10 MB as a file card, without downloading it', async () => {
-        const info = TestHelper.getFileInfoMock({id: fileId, name: 'big.pdf', extension: 'pdf', size: (10 * 1024 * 1024) + 1});
+        const info = TestHelper.getFileInfoMock({id: fileId, name: 'big.pdf', extension: 'pdf', size: 10 * 1024 * 1024 + 1});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         expect(await screen.findByRole('link', {name: 'file thumbnail big.pdf'})).toBeInTheDocument();
         expect(screen.queryByTestId('apps-form-preview')).not.toBeInTheDocument();
@@ -459,27 +465,27 @@ describe('AppsFormPreview', () => {
         const info = TestHelper.getFileInfoMock({id: fileId, name: 'doc.pdf', extension: 'pdf', size: 10 * 1024 * 1024});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         await waitFor(() => expect(mockGetDocument).toHaveBeenCalled());
         expect(screen.getByTestId('apps-form-preview')).toBeInTheDocument();
     });
 
     it('shows an image over 10 MB with no preview image as a file card, without downloading it', async () => {
-        const info = TestHelper.getFileInfoMock({id: fileId, name: 'huge.png', extension: 'png', has_preview_image: false, size: (10 * 1024 * 1024) + 1});
+        const info = TestHelper.getFileInfoMock({id: fileId, name: 'huge.png', extension: 'png', has_preview_image: false, size: 10 * 1024 * 1024 + 1});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         expect(await screen.findByRole('link', {name: 'file thumbnail huge.png'})).toBeInTheDocument();
         expect(screen.queryByRole('img', {name: 'huge.png'})).not.toBeInTheDocument();
     });
 
     it('renders an image over 10 MB inline when it has a small preview image', async () => {
-        const info = TestHelper.getFileInfoMock({id: fileId, name: 'huge.png', extension: 'png', has_preview_image: true, size: (10 * 1024 * 1024) + 1});
+        const info = TestHelper.getFileInfoMock({id: fileId, name: 'huge.png', extension: 'png', has_preview_image: true, size: 10 * 1024 * 1024 + 1});
         jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(info);
 
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         const img = await screen.findByRole('img', {name: 'huge.png'});
         expect(img).toHaveAttribute('src', getFilePreviewUrl(fileId));

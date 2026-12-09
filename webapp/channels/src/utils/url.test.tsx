@@ -1,13 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    getRelativeChannelURL,
-    getSiteURL,
-    getSiteURLFromWindowObject,
-    isPermalinkURL,
-    validateChannelUrl,
-} from 'utils/url';
+import {getRelativeChannelURL, getSiteURL, getSiteURLFromWindowObject, isPermalinkURL, validateChannelUrl} from 'utils/url';
 
 describe('Utils.URL', () => {
     test('getRelativeChannelURL', () => {
@@ -48,14 +42,16 @@ describe('Utils.URL', () => {
             },
         ];
 
-        testCases.forEach((testCase) => it(testCase.description, () => {
-            const obj = {
-                location: testCase.location,
-                basename: testCase.basename,
-            };
+        testCases.forEach((testCase) =>
+            it(testCase.description, () => {
+                const obj = {
+                    location: testCase.location,
+                    basename: testCase.basename,
+                };
 
-            expect(getSiteURLFromWindowObject(obj)).toEqual(testCase.expectedSiteURL);
-        }));
+                expect(getSiteURLFromWindowObject(obj)).toEqual(testCase.expectedSiteURL);
+            }),
+        );
     });
 
     describe('validateChannelUrl', () => {
@@ -112,12 +108,14 @@ describe('Utils.URL', () => {
             },
         ];
 
-        testCases.forEach((testCase) => it(testCase.description, () => {
-            const returnedErrors = validateChannelUrl(testCase.url).map((error) => (typeof error === 'string' ? error : error.key));
-            returnedErrors.sort();
-            testCase.expectedErrors.sort();
-            expect(returnedErrors).toEqual(testCase.expectedErrors);
-        }));
+        testCases.forEach((testCase) =>
+            it(testCase.description, () => {
+                const returnedErrors = validateChannelUrl(testCase.url).map((error) => (typeof error === 'string' ? error : error.key));
+                returnedErrors.sort();
+                testCase.expectedErrors.sort();
+                expect(returnedErrors).toEqual(testCase.expectedErrors);
+            }),
+        );
     });
 
     describe('isPermalinkURL', () => {

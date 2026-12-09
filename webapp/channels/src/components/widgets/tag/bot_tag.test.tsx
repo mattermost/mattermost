@@ -10,7 +10,7 @@ import BotTag from './bot_tag';
 
 describe('components/widgets/tag/BotTag', () => {
     test('should render BOT tag with default props', () => {
-        render(withIntl(<BotTag/>));
+        render(withIntl(<BotTag />));
 
         const botText = screen.getByText('BOT');
         expect(botText).toBeInTheDocument();
@@ -20,7 +20,7 @@ describe('components/widgets/tag/BotTag', () => {
     });
 
     test('should render BOT tag with custom className', () => {
-        render(withIntl(<BotTag className={'test'}/>));
+        render(withIntl(<BotTag className={'test'} />));
 
         const botText = screen.getByText('BOT');
         expect(botText).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe('components/widgets/tag/BotTag', () => {
     });
 
     test('should render BOT tag with custom size', () => {
-        render(withIntl(<BotTag size={'sm'}/>));
+        render(withIntl(<BotTag size={'sm'} />));
 
         const botText = screen.getByText('BOT');
         expect(botText).toBeInTheDocument();

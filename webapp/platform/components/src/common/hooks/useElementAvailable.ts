@@ -3,10 +3,7 @@
 
 import {useEffect, useRef, useState, useMemo} from 'react';
 
-export function useElementAvailable(
-    elementIds: string[],
-    intervalMS = 250,
-): boolean {
+export function useElementAvailable(elementIds: string[], intervalMS = 250): boolean {
     const checkAvailableInterval = useRef<NodeJS.Timeout | null>(null);
     const [available, setAvailable] = useState(false);
     useEffect(() => {

@@ -58,9 +58,7 @@ describe('Footer Component', () => {
 
     describe('Footer structure', () => {
         it('should render the footer with correct id and role', () => {
-            const {container} = renderWithContext(
-                <Footer {...baseProps}/>,
-            );
+            const {container} = renderWithContext(<Footer {...baseProps} />);
 
             const footer = container.querySelector('#postCreateFooter');
             expect(footer).toBeInTheDocument();
@@ -95,4 +93,3 @@ describe('Footer Component', () => {
         });
     });
 });
-

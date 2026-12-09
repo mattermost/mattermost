@@ -36,7 +36,7 @@ const AdminTextSetting: React.FunctionComponent<Props> = (props: Props): JSX.Ele
             labelClassName='col-sm-4'
             inputClassName='col-sm-8'
             disabled={isTextDisabled}
-            footer={setByEnv ? <SetByEnv/> : footer}
+            footer={setByEnv ? <SetByEnv /> : footer}
             placeholder={placeholderToUse}
         />
     );

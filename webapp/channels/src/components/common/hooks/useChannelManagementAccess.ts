@@ -6,9 +6,12 @@ import {ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS} from '@mattermost/types
 import {useRenderPermission} from './useRenderPermission';
 
 export function useChannelManagementAccess(channelId: string): boolean {
-    return useRenderPermission({
-        resourceType: 'channel',
-        resourceId: channelId,
-        action: ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
-    }, true);
+    return useRenderPermission(
+        {
+            resourceType: 'channel',
+            resourceId: channelId,
+            action: ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
+        },
+        true,
+    );
 }

@@ -21,63 +21,61 @@ import {Constants, DeveloperLinks} from 'utils/constants';
 import {localizeMessage} from 'utils/utils';
 
 export type Props = {
-
     /**
-    *  Data used in passing down as props for webhook modifications
-    */
+     *  Data used in passing down as props for webhook modifications
+     */
     team: Team;
 
     /**
-    * Data used for checking if webhook is created by current user
-    */
+     * Data used for checking if webhook is created by current user
+     */
     user: UserProfile;
 
     /**
-    *  Data used for checking modification privileges
-    */
+     *  Data used for checking modification privileges
+     */
     canManageOthersWebhooks: boolean;
 
     /**
-    * Data used in passing down as props for showing webhook details
-    */
+     * Data used in passing down as props for showing webhook details
+     */
     outgoingWebhooks: OutgoingWebhook[];
 
     /**
-    * Data used in sorting for displaying list and as props channel details
-    */
+     * Data used in sorting for displaying list and as props channel details
+     */
     channels: IDMappedObjects<Channel>;
 
     /**
-    *  Data used in passing down as props for webhook -created by label
-    */
+     *  Data used in passing down as props for webhook -created by label
+     */
     users: IDMappedObjects<UserProfile>;
 
     /**
-    *  Data used in passing as argument for loading webhooks
-    */
+     *  Data used in passing as argument for loading webhooks
+     */
     teamId: string;
 
     actions: {
-
         /**
-        * The function to call for removing outgoingWebhook
-        */
+         * The function to call for removing outgoingWebhook
+         */
         removeOutgoingHook: (hookId: string) => Promise<ActionResult>;
 
         /**
-        * The function to call for outgoingWebhook List and for the status of api
-        */
+         * The function to call for outgoingWebhook List and for the status of api
+         */
         loadOutgoingHooksAndProfilesForTeam: (teamId: string, page: number, perPage: number) => Promise<ActionResult>;
 
         /**
-        * The function to call for regeneration of webhook token
-        */
+         * The function to call for regeneration of webhook token
+         */
         regenOutgoingHookToken: (hookId: string) => Promise<ActionResult>;
     };
 
     /**
-    * Whether or not outgoing webhooks are enabled.
-    */
+     * Whether or not outgoing webhooks are enabled.
+     */
     enableOutgoingWebhooks: boolean;
 };
 
@@ -96,13 +94,9 @@ export default class InstalledOutgoingWebhooks extends React.PureComponent<Props
 
     componentDidMount() {
         if (this.props.enableOutgoingWebhooks) {
-            this.props.actions.loadOutgoingHooksAndProfilesForTeam(
-                this.props.teamId,
-                Constants.Integrations.START_PAGE_NUM,
-                Constants.Integrations.PAGE_SIZE,
-            ).then(
-                () => this.setState({loading: false}),
-            );
+            this.props.actions
+                .loadOutgoingHooksAndProfilesForTeam(this.props.teamId, Constants.Integrations.START_PAGE_NUM, Constants.Integrations.PAGE_SIZE)
+                .then(() => this.setState({loading: false}));
         }
     }
 
@@ -137,25 +131,26 @@ export default class InstalledOutgoingWebhooks extends React.PureComponent<Props
         return displayNameA.localeCompare(displayNameB);
     };
 
-    outgoingWebhooks = (filter: string) => [...this.props.outgoingWebhooks].
-        sort(this.outgoingWebhookCompare).
-        filter((outgoingWebhook) => matchesFilter(outgoingWebhook, this.props.channels[outgoingWebhook.channel_id], filter)).
-        map((outgoingWebhook) => {
-            const canChange = this.props.canManageOthersWebhooks || this.props.user.id === outgoingWebhook.creator_id;
-            const channel = this.props.channels[outgoingWebhook.channel_id];
-            return (
-                <InstalledOutgoingWebhook
-                    key={outgoingWebhook.id}
-                    outgoingWebhook={outgoingWebhook}
-                    onRegenToken={this.regenOutgoingWebhookToken}
-                    onDelete={this.removeOutgoingHook}
-                    creator={this.props.users[outgoingWebhook.creator_id] || {}}
-                    canChange={canChange}
-                    team={this.props.team}
-                    channel={channel}
-                />
-            );
-        });
+    outgoingWebhooks = (filter: string) =>
+        [...this.props.outgoingWebhooks]
+            .sort(this.outgoingWebhookCompare)
+            .filter((outgoingWebhook) => matchesFilter(outgoingWebhook, this.props.channels[outgoingWebhook.channel_id], filter))
+            .map((outgoingWebhook) => {
+                const canChange = this.props.canManageOthersWebhooks || this.props.user.id === outgoingWebhook.creator_id;
+                const channel = this.props.channels[outgoingWebhook.channel_id];
+                return (
+                    <InstalledOutgoingWebhook
+                        key={outgoingWebhook.id}
+                        outgoingWebhook={outgoingWebhook}
+                        onRegenToken={this.regenOutgoingWebhookToken}
+                        onDelete={this.removeOutgoingHook}
+                        creator={this.props.users[outgoingWebhook.creator_id] || {}}
+                        canChange={canChange}
+                        team={this.props.team}
+                        channel={channel}
+                    />
+                );
+            });
 
     render() {
         return (
@@ -172,13 +167,9 @@ export default class InstalledOutgoingWebhooks extends React.PureComponent<Props
                         defaultMessage='Add Outgoing Webhook'
                     />
                 }
-                addLink={
-                    '/' +
-                    this.props.team.name +
-                    '/integrations/outgoing_webhooks/add'
-                }
+                addLink={'/' + this.props.team.name + '/integrations/outgoing_webhooks/add'}
                 addButtonId='addOutgoingWebhook'
-                emptyIllustration={<OutgoingWebhookSvg/>}
+                emptyIllustration={<OutgoingWebhookSvg />}
                 emptyText={
                     <FormattedMessage
                         id='installed_outgoing_webhooks.empty'

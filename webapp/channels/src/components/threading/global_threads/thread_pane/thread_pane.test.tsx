@@ -44,16 +44,12 @@ jest.mock('../../hooks', () => {
 
 jest.mock('components/popout_button', () => ({
     __esModule: true,
-    default: ({onClick}: {onClick: () => void}) => (
-        <button onClick={onClick}>{'Popout'}</button>
-    ),
+    default: ({onClick}: {onClick: () => void}) => <button onClick={onClick}>{'Popout'}</button>,
 }));
 
 jest.mock('../thread_menu', () => ({
     __esModule: true,
-    default: ({children}: {children: React.ReactNode}) => (
-        <div data-testid='thread-menu'>{children}</div>
-    ),
+    default: ({children}: {children: React.ReactNode}) => <div data-testid='thread-menu'>{children}</div>,
 }));
 
 const CHANNEL_ID = 'pnzsh7kwt7rmzgj8yb479sc9yw';
@@ -130,7 +126,7 @@ function withChannelAttributes(state: DeepPartial<GlobalState>, fields: Property
 // hidden pending measurement. The row measures the space its siblings leave in the
 // header, so the header's left side reports a width and every chip a fixed one.
 function stubHeaderWidths(availableWidth: number, chipWidth = 60) {
-    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         const isLabels = this.classList.contains('ChannelAttributeLabels');
         const isParentOfLabels = Boolean(this.querySelector?.(':scope > .ChannelAttributeLabels'));
         return {width: isLabels || isParentOfLabels ? availableWidth : chipWidth} as DOMRect;
@@ -139,7 +135,7 @@ function stubHeaderWidths(availableWidth: number, chipWidth = 60) {
 
 describe('components/threading/global_threads/thread_pane', () => {
     let props: ComponentProps<typeof ThreadPane>;
-    let mockThread: typeof props['thread'];
+    let mockThread: (typeof props)['thread'];
     let initialState: any;
 
     beforeEach(() => {
@@ -154,7 +150,7 @@ describe('components/threading/global_threads/thread_pane', () => {
                 user_id: 'mt5td9mdriyapmwuh5pc84dmhr',
                 channel_id: 'pnzsh7kwt7rmzgj8yb479sc9yw',
             },
-        } as typeof props['thread'];
+        } as (typeof props)['thread'];
 
         props = {
             thread: mockThread,
@@ -202,40 +198,28 @@ describe('components/threading/global_threads/thread_pane', () => {
 
     test('should support follow', async () => {
         props.thread.is_following = false;
-        renderWithContext(
-            <ThreadPane {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ThreadPane {...props} />, initialState);
         await userEvent.click(screen.getByText('Follow'));
         expect(setThreadFollow).toHaveBeenCalledWith(mockRouting.currentUserId, mockRouting.currentTeamId, mockThread.id, true);
     });
 
     test('should support unfollow', async () => {
         props.thread.is_following = true;
-        renderWithContext(
-            <ThreadPane {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ThreadPane {...props} />, initialState);
 
         await userEvent.click(screen.getByText('Following'));
         expect(setThreadFollow).toHaveBeenCalledWith(mockRouting.currentUserId, mockRouting.currentTeamId, mockThread.id, false);
     });
 
     test('should support openInChannel', async () => {
-        renderWithContext(
-            <ThreadPane {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ThreadPane {...props} />, initialState);
 
         await userEvent.click(screen.getByText('Team name'));
         expect(mockRouting.goToInChannel).toHaveBeenCalledWith('1y8hpek81byspd4enyk9mp1ncw');
     });
 
     test('should support go back to list', async () => {
-        renderWithContext(
-            <ThreadPane {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ThreadPane {...props} />, initialState);
 
         const backButton = document.querySelector('.back') as HTMLElement;
         expect(backButton).toBeInTheDocument();
@@ -252,11 +236,8 @@ describe('components/threading/global_threads/thread_pane', () => {
             stubHeaderWidths(1000);
 
             renderWithContext(
-                <ThreadPane {...props}/>,
-                withChannelAttributes(initialState, [
-                    attributeField('program', ['display_label_header']),
-                    attributeField('caveat', ['display_label_info']),
-                ]),
+                <ThreadPane {...props} />,
+                withChannelAttributes(initialState, [attributeField('program', ['display_label_header']), attributeField('caveat', ['display_label_info'])]),
             );
 
             // Both slots in one row, as the channel RHS header does, so info and header
@@ -277,12 +258,7 @@ describe('components/threading/global_threads/thread_pane', () => {
         test('should read as labels, since Channel Info cannot open from the Threads view', async () => {
             stubHeaderWidths(1000);
 
-            renderWithContext(
-                <ThreadPane {...props}/>,
-                withChannelAttributes(initialState, [
-                    attributeField('program', ['display_label_header']),
-                ]),
-            );
+            renderWithContext(<ThreadPane {...props} />, withChannelAttributes(initialState, [attributeField('program', ['display_label_header'])]));
 
             const chip = await screen.findByTestId('attributeChip');
             expect(chip.closest('button')).toBeNull();
@@ -294,11 +270,8 @@ describe('components/threading/global_threads/thread_pane', () => {
             stubHeaderWidths(150);
 
             renderWithContext(
-                <ThreadPane {...props}/>,
-                withChannelAttributes(initialState, [
-                    attributeField('program', ['display_label_header']),
-                    attributeField('caveat', ['display_label_header']),
-                ]),
+                <ThreadPane {...props} />,
+                withChannelAttributes(initialState, [attributeField('program', ['display_label_header']), attributeField('caveat', ['display_label_header'])]),
             );
 
             const overflow = await screen.findByTestId('channelAttributeLabelsOverflow-info-header');

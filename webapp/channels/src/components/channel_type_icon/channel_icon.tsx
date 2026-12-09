@@ -35,9 +35,7 @@ export default function ChannelIcon({channel, size, className, 'data-testid': te
     const IconComponent = OverrideIcon ?? getChannelIconComponent(channel);
     const channelIsArchived = Boolean(channel?.delete_at);
 
-    const resolvedClassName = (OverrideIcon && channelIsArchived) ?
-        ['svg-text-color', className].filter(Boolean).join(' ') :
-        className;
+    const resolvedClassName = OverrideIcon && channelIsArchived ? ['svg-text-color', className].filter(Boolean).join(' ') : className;
 
     return (
         <IconComponent

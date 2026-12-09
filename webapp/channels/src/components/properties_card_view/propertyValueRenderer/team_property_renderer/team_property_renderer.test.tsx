@@ -35,7 +35,7 @@ describe('TeamPropertyRenderer', () => {
         const props = cloneDeep(defaultProps);
         props.metadata.team = mockTeam;
 
-        renderWithContext(<TeamPropertyRenderer {...props}/>, state);
+        renderWithContext(<TeamPropertyRenderer {...props} />, state);
 
         expect(screen.getByTestId('team-property')).toBeVisible();
         expect(screen.getByText('Test Team')).toBeVisible();
@@ -44,10 +44,7 @@ describe('TeamPropertyRenderer', () => {
     });
 
     test('should render deleted team message when team does not exist', () => {
-        renderWithContext(
-            <TeamPropertyRenderer {...defaultProps}/>,
-            state,
-        );
+        renderWithContext(<TeamPropertyRenderer {...defaultProps} />, state);
 
         expect(screen.getByTestId('team-property')).toBeVisible();
         expect(screen.getByText(/Deleted team ID: team-id-123/)).toBeInTheDocument();
@@ -69,10 +66,7 @@ describe('TeamPropertyRenderer', () => {
             },
         };
 
-        renderWithContext(
-            <TeamPropertyRenderer {...propsWithEmptyId}/>,
-            state,
-        );
+        renderWithContext(<TeamPropertyRenderer {...propsWithEmptyId} />, state);
 
         expect(screen.getByTestId('team-property')).toBeVisible();
         expect(screen.getByText(/Deleted team ID:/)).toBeInTheDocument();
@@ -93,10 +87,7 @@ describe('TeamPropertyRenderer', () => {
             },
         };
 
-        renderWithContext(
-            <TeamPropertyRenderer {...propsWithNullId}/>,
-            state,
-        );
+        renderWithContext(<TeamPropertyRenderer {...propsWithNullId} />, state);
 
         expect(screen.getByTestId('team-property')).toBeVisible();
         expect(screen.getByText(/Deleted team ID:/)).toBeInTheDocument();

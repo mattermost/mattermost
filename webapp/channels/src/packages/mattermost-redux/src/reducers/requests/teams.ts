@@ -11,13 +11,7 @@ import {TeamTypes} from 'mattermost-redux/action_types';
 import {handleRequest, initialRequestState} from './helpers';
 
 function getTeams(state: RequestStatusType = initialRequestState(), action: AnyAction): RequestStatusType {
-    return handleRequest(
-        TeamTypes.GET_TEAMS_REQUEST,
-        TeamTypes.GET_TEAMS_SUCCESS,
-        TeamTypes.GET_TEAMS_FAILURE,
-        state,
-        action,
-    );
+    return handleRequest(TeamTypes.GET_TEAMS_REQUEST, TeamTypes.GET_TEAMS_SUCCESS, TeamTypes.GET_TEAMS_FAILURE, state, action);
 }
 
 export default combineReducers({

@@ -27,14 +27,7 @@ type Props = {
     onExited: () => void;
 };
 
-function PersistNotificationConfirmModal({
-    channelType,
-    currentChannelTeammateUsername,
-    specialMentions,
-    message,
-    onConfirm,
-    onExited,
-}: Props) {
+function PersistNotificationConfirmModal({channelType, currentChannelTeammateUsername, specialMentions, message, onConfirm, onExited}: Props) {
     let body: React.ReactNode = '';
     let title: React.ReactNode = '';
     let confirmBtn: React.ReactNode = '';
@@ -71,9 +64,7 @@ function PersistNotificationConfirmModal({
             />
         );
     } else if (Object.values(specialMentions).includes(true)) {
-        body = (
-            <HasSpecialMentions specialMentions={specialMentions}/>
-        );
+        body = <HasSpecialMentions specialMentions={specialMentions} />;
         confirmBtn = (
             <FormattedMessage
                 id='persist_notification.special_mentions.confirm'
@@ -81,7 +72,7 @@ function PersistNotificationConfirmModal({
             />
         );
     } else if (count === 0) {
-        title = <HasNoMentions/>;
+        title = <HasNoMentions />;
         body = (
             <FormattedMessage
                 id='persist_notification.too_few.description'

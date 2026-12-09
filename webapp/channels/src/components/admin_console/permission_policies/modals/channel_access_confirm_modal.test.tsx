@@ -26,7 +26,7 @@ describe('components/admin_console/permission_policies/modals/ChannelAccessConfi
     });
 
     test('states the workspace-wide scope, the effect on sessions and the simulate prompt', () => {
-        renderWithContext(<ChannelAccessConfirmModal {...baseProps}/>);
+        renderWithContext(<ChannelAccessConfirmModal {...baseProps} />);
 
         expect(screen.getByText('Save this policy?')).toBeInTheDocument();
         expect(screen.getByText(workspaceScopeCopy)).toBeInTheDocument();
@@ -54,9 +54,11 @@ describe('components/admin_console/permission_policies/modals/ChannelAccessConfi
         expect(screen.getByText('Run Simulate rules first if you have not confirmed who this affects.')).toBeInTheDocument();
     });
 
-    const managementWorkspaceScopeCopy = 'This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.';
+    const managementWorkspaceScopeCopy =
+        'This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.';
     const managementChannelScopeCopy = 'This policy controls Manage Channel for this channel only.';
-    const managementEffectCopy = 'Anyone who does not meet the conditions will no longer be able to change the settings, bookmarks, members or access rules of channels covered by this policy. System admins are not affected.';
+    const managementEffectCopy =
+        'Anyone who does not meet the conditions will no longer be able to change the settings, bookmarks, members or access rules of channels covered by this policy. System admins are not affected.';
 
     test('explains channel_management_access alone when it is the only confirmable action', () => {
         renderWithContext(
@@ -88,7 +90,7 @@ describe('components/admin_console/permission_policies/modals/ChannelAccessConfi
     });
 
     test('confirming calls onConfirm and not onHide', async () => {
-        renderWithContext(<ChannelAccessConfirmModal {...baseProps}/>);
+        renderWithContext(<ChannelAccessConfirmModal {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Save policy'}));
 
@@ -97,7 +99,7 @@ describe('components/admin_console/permission_policies/modals/ChannelAccessConfi
     });
 
     test('cancelling calls onHide and not onConfirm', async () => {
-        renderWithContext(<ChannelAccessConfirmModal {...baseProps}/>);
+        renderWithContext(<ChannelAccessConfirmModal {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
 

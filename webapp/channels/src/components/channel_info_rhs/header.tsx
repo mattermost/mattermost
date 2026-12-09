@@ -5,10 +5,7 @@ import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import styled from 'styled-components';
 
-import {
-    ArrowBackIosIcon,
-    CloseIcon,
-} from '@mattermost/compass-icons/components';
+import {ArrowBackIosIcon, CloseIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -35,28 +32,20 @@ const Header = ({channel, isMobile, onClose}: Props) => {
                         <IconButton
                             size='small'
                             className='sidebar--right__back'
-                            icon={<Icon glyph={<ArrowBackIosIcon/>}/>}
+                            icon={<Icon glyph={<ArrowBackIosIcon />} />}
                             onClick={onClose}
                             aria-label={formatMessage({id: 'rhs_header.back.icon', defaultMessage: 'Back Icon'})}
                         />
                     </WithTooltip>
                 )}
                 <h2>
-                    <HeaderTitle
-                        id='rhsPanelTitle'
-                    >
+                    <HeaderTitle id='rhsPanelTitle'>
                         <FormattedMessage
                             id='channel_info_rhs.header.title'
                             defaultMessage='Info'
                         />
                     </HeaderTitle>
-                    {channel.display_name &&
-                    <span
-                        className='style--none sidebar--right__title__subtitle'
-                    >
-                        {channel.display_name}
-                    </span>
-                    }
+                    {channel.display_name && <span className='style--none sidebar--right__title__subtitle'>{channel.display_name}</span>}
                 </h2>
             </span>
 
@@ -72,7 +61,7 @@ const Header = ({channel, isMobile, onClose}: Props) => {
                     id='rhsCloseButton'
                     size='small'
                     className='sidebar--right__close'
-                    icon={<Icon glyph={<CloseIcon/>}/>}
+                    icon={<Icon glyph={<CloseIcon />} />}
                     aria-label={formatMessage({id: 'rhs_header.closeTooltip.icon', defaultMessage: 'Close Sidebar Icon'})}
                     onClick={onClose}
                 />

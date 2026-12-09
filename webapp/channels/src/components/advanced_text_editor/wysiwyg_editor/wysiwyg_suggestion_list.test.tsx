@@ -69,7 +69,7 @@ jest.mock('components/suggestion/channel_mention_provider', () => ({
     __esModule: true,
     default: class extends jest.requireActual('components/suggestion/provider').default {
         handlePretextChanged(pretext: string, resultCallback: (results: any) => void) {
-            const captured = (/\B(~([^~\r\n]*))$/i).exec(pretext.toLowerCase());
+            const captured = /\B(~([^~\r\n]*))$/i.exec(pretext.toLowerCase());
             if (!captured) {
                 return false;
             }
@@ -96,21 +96,22 @@ jest.mock('components/suggestion/emoticon_provider', () => ({
 
 jest.mock('components/suggestion/suggestion_list', () => ({
     __esModule: true,
-    default: ({open, pretext, results, onCompleteWord, suggestionBoxAlgn}: any) => (open ? (
-        <div
-            data-testid='suggestion-list'
-            data-algn={JSON.stringify(suggestionBoxAlgn ?? null)}
-        >
-            {results.terms.map((term: string) => (
-                <button
-                    key={term}
-                    onClick={() => onCompleteWord(term, pretext)}
-                >
-                    {term}
-                </button>
-            ))}
-        </div>
-    ) : null),
+    default: ({open, pretext, results, onCompleteWord, suggestionBoxAlgn}: any) =>
+        open ? (
+            <div
+                data-testid='suggestion-list'
+                data-algn={JSON.stringify(suggestionBoxAlgn ?? null)}
+            >
+                {results.terms.map((term: string) => (
+                    <button
+                        key={term}
+                        onClick={() => onCompleteWord(term, pretext)}
+                    >
+                        {term}
+                    </button>
+                ))}
+            </div>
+        ) : null,
 }));
 
 type CaretCoords = {left: number; top: number};
@@ -176,10 +177,11 @@ const setup = (terms: string[], caretCoords?: CaretCoords | ((pos: number) => Ca
         onSubmit,
         inserted,
         chainCalls,
-        type: (next: string) => act(() => {
-            text = next;
-            handlers.update?.();
-        }),
+        type: (next: string) =>
+            act(() => {
+                text = next;
+                handlers.update?.();
+            }),
     };
 };
 
@@ -212,7 +214,12 @@ describe('WysiwygSuggestionList', () => {
         type('@sys');
         await userEvent.click(screen.getByRole('button'));
 
-        expect(inserted).toEqual([[{type: 'mention', attrs: {char: '@', name: 'sysadmin'}}, {type: 'text', text: ' '}]]);
+        expect(inserted).toEqual([
+            [
+                {type: 'mention', attrs: {char: '@', name: 'sysadmin'}},
+                {type: 'text', text: ' '},
+            ],
+        ]);
     });
 
     test('aligns the list with the trigger character', () => {
@@ -441,20 +448,20 @@ describe('WysiwygSuggestionList', () => {
                 editor.view.dom.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', shiftKey: true, bubbles: true, cancelable: true}));
             });
 
-            expect(paragraphContent()).toEqual([
-                {type: 'text', text: 'hello ~tow'},
-                {type: 'hardBreak'},
-            ]);
+            expect(paragraphContent()).toEqual([{type: 'text', text: 'hello ~tow'}, {type: 'hardBreak'}]);
             expect(screen.queryByTestId('suggestion-list')).not.toBeInTheDocument();
         });
 
         test('completes a channel after a user mention without replacing the mention', async () => {
             render(['~town-square']);
             act(() => {
-                editor.chain().insertContent([
-                    {type: 'mention', attrs: {char: '@', name: 'sysadmin'}},
-                    {type: 'text', text: ' ~Town'},
-                ]).run();
+                editor
+                    .chain()
+                    .insertContent([
+                        {type: 'mention', attrs: {char: '@', name: 'sysadmin'}},
+                        {type: 'text', text: ' ~Town'},
+                    ])
+                    .run();
             });
 
             await userEvent.click(screen.getByRole('button', {name: '~town-square'}));

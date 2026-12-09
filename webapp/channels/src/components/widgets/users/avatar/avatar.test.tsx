@@ -13,13 +13,15 @@ import Avatar, {getAvatarWidth} from './avatar';
 
 describe('components/widgets/users/Avatar', () => {
     test('should render avatar image with url, username, and size', () => {
-        render(withIntl(
-            <Avatar
-                url='test-url'
-                username='test-username'
-                size='xl'
-            />,
-        ));
+        render(
+            withIntl(
+                <Avatar
+                    url='test-url'
+                    username='test-username'
+                    size='xl'
+                />,
+            ),
+        );
 
         const avatar = screen.getByRole('img', {name: /test-username profile image/i});
         expect(avatar).toBeInTheDocument();
@@ -29,9 +31,7 @@ describe('components/widgets/users/Avatar', () => {
     });
 
     test('should render avatar image with only url', () => {
-        render(withIntl(
-            <Avatar url='test-url'/>,
-        ));
+        render(withIntl(<Avatar url='test-url' />));
 
         const avatar = screen.getByRole('img');
         expect(avatar).toBeInTheDocument();
@@ -40,9 +40,7 @@ describe('components/widgets/users/Avatar', () => {
     });
 
     test('should render plain text avatar without image', () => {
-        const {container} = render(withIntl(
-            <Avatar text='SA'/>,
-        ));
+        const {container} = render(withIntl(<Avatar text='SA' />));
 
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
         const avatarDiv = container.querySelector('.Avatar');
@@ -52,13 +50,15 @@ describe('components/widgets/users/Avatar', () => {
     });
 
     test('should render avatar with custom alt text', () => {
-        render(withIntl(
-            <Avatar
-                url='test-url'
-                username='john'
-                alt='Custom alt text'
-            />,
-        ));
+        render(
+            withIntl(
+                <Avatar
+                    url='test-url'
+                    username='john'
+                    alt='Custom alt text'
+                />,
+            ),
+        );
 
         const avatar = screen.getByRole('img', {name: 'Custom alt text'});
         expect(avatar).toBeInTheDocument();
@@ -66,9 +66,7 @@ describe('components/widgets/users/Avatar', () => {
     });
 
     test('should render avatar with default username when username not provided', () => {
-        render(withIntl(
-            <Avatar url='test-url'/>,
-        ));
+        render(withIntl(<Avatar url='test-url' />));
 
         const avatar = screen.getByRole('img', {name: /user profile image/i});
         expect(avatar).toBeInTheDocument();
@@ -79,9 +77,7 @@ describe('components/widgets/users/Avatar', () => {
         // This is used to distinguish user avatars from bot/plugin avatars for proper fallback handling
         const userAvatarUrl = `${Client4.getUsersRoute()}/userid123/image?_=123456`;
 
-        render(withIntl(
-            <Avatar url={userAvatarUrl}/>,
-        ));
+        render(withIntl(<Avatar url={userAvatarUrl} />));
 
         const avatar = screen.getByRole('img') as HTMLImageElement;
         expect(avatar.src).toContain('userid123');
@@ -96,9 +92,7 @@ describe('components/widgets/users/Avatar', () => {
     test('should handle image load error with bot icon fallback', () => {
         const botAvatarUrl = 'https://example.com/bot-avatar.png';
 
-        render(withIntl(
-            <Avatar url={botAvatarUrl}/>,
-        ));
+        render(withIntl(<Avatar url={botAvatarUrl} />));
 
         const avatar = screen.getByRole('img') as HTMLImageElement;
         const initialSrc = avatar.src;
@@ -112,9 +106,7 @@ describe('components/widgets/users/Avatar', () => {
     test('should not change src if already using fallback image', () => {
         const userAvatarUrl = `${Client4.getUsersRoute()}/userid123/image/default`;
 
-        render(withIntl(
-            <Avatar url={userAvatarUrl}/>,
-        ));
+        render(withIntl(<Avatar url={userAvatarUrl} />));
 
         const avatar = screen.getByRole('img') as HTMLImageElement;
         const initialSrc = avatar.src;
@@ -126,9 +118,7 @@ describe('components/widgets/users/Avatar', () => {
     });
 
     test('should still render an img element after image load error', () => {
-        render(withIntl(
-            <Avatar url='test-url'/>,
-        ));
+        render(withIntl(<Avatar url='test-url' />));
 
         const avatar = screen.getByRole('img') as HTMLImageElement;
 

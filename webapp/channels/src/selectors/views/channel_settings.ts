@@ -47,61 +47,44 @@ export function canAccessChannelSettings(state: GlobalState, channelId: string):
     // Info tab permissions
     const infoPermission = isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES;
 
-    const hasInfoPermission = haveIChannelPermission(
-        state,
-        teamId,
-        channelId,
-        infoPermission,
-    );
+    const hasInfoPermission = haveIChannelPermission(state, teamId, channelId, infoPermission);
 
     // Configuration tab (banner) permissions
     const bannerPermission = isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_BANNER : Permissions.MANAGE_PUBLIC_CHANNEL_BANNER;
 
-    const hasBannerPermission = haveIChannelPermission(
-        state,
-        teamId,
-        channelId,
-        bannerPermission,
-    );
+    const hasBannerPermission = haveIChannelPermission(state, teamId, channelId, bannerPermission);
 
     // Configuration tab (translation) permissions
     const translationPermission = isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_AUTO_TRANSLATION : Permissions.MANAGE_PUBLIC_CHANNEL_AUTO_TRANSLATION;
-    const hasTranslationPermission = haveIChannelPermission(
-        state,
-        teamId,
-        channelId,
-        translationPermission,
-    );
+    const hasTranslationPermission = haveIChannelPermission(state, teamId, channelId, translationPermission);
 
     // Configuration tab (shared channels) permissions
-    const hasSharedChannelsPermission = isSharedChannelsEnabled &&
-        haveISystemPermission(state, {permission: Permissions.MANAGE_SHARED_CHANNELS});
+    const hasSharedChannelsPermission = isSharedChannelsEnabled && haveISystemPermission(state, {permission: Permissions.MANAGE_SHARED_CHANNELS});
 
     // Archive tab permissions
     const archivePermission = isPrivate ? Permissions.DELETE_PRIVATE_CHANNEL : Permissions.DELETE_PUBLIC_CHANNEL;
 
-    const hasArchivePermission = !isDefaultChannel && haveIChannelPermission(
-        state,
-        teamId,
-        channelId,
-        archivePermission,
-    );
+    const hasArchivePermission = !isDefaultChannel && haveIChannelPermission(state, teamId, channelId, archivePermission);
 
     const isPolicyEligibleChannelType = isPrivate || channel.type === Constants.OPEN_CHANNEL;
     const isPolicyDefaultChannel = channel.name === Constants.DEFAULT_CHANNEL || channel.name === Constants.OFFTOPIC_CHANNEL;
 
-    const hasAccessRulesPermission = isPolicyEligibleChannelType &&
+    const hasAccessRulesPermission =
+        isPolicyEligibleChannelType &&
         !isPolicyDefaultChannel &&
         !channel.group_constrained &&
         !channel.shared &&
-        haveIChannelPermission(
-            state,
-            teamId,
-            channelId,
-            Permissions.MANAGE_CHANNEL_ACCESS_RULES,
-        ) &&
+        haveIChannelPermission(state, teamId, channelId, Permissions.MANAGE_CHANNEL_ACCESS_RULES) &&
         isChannelAccessControlEnabled(state);
 
     // User can access channel settings if they have permission for at least one tab
-    return hasInfoPermission || hasBannerPermission || hasTranslationPermission || hasSharedChannelsPermission || hasArchivePermission || hasAccessRulesPermission || hasVisiblePluginTabs;
+    return (
+        hasInfoPermission ||
+        hasBannerPermission ||
+        hasTranslationPermission ||
+        hasSharedChannelsPermission ||
+        hasArchivePermission ||
+        hasAccessRulesPermission ||
+        hasVisiblePluginTabs
+    );
 }

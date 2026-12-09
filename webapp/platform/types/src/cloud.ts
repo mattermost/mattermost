@@ -149,7 +149,7 @@ export type InvoiceLineItem = {
     quantity: number;
     price_per_unit: number;
     description: string;
-    type: typeof InvoiceLineItemType[keyof typeof InvoiceLineItemType];
+    type: (typeof InvoiceLineItemType)[keyof typeof InvoiceLineItemType];
     metadata: Record<string, string>;
     period_start: number;
     period_end: number;

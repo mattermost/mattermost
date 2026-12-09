@@ -204,11 +204,10 @@ const HelpAttaching = (): JSX.Element => {
                     </p>
                 </section>
 
-                <HelpLinks excludePage='attaching'/>
+                <HelpLinks excludePage='attaching' />
             </div>
         </div>
     );
 };
 
 export default HelpAttaching;
-

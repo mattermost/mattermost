@@ -85,20 +85,14 @@ type State = {
 // Pure helper for cursor-aware zoom math. Given current scale + translate,
 // the cursor position relative to the wrapper's center, and the new scale,
 // returns the new translate so the image pixel under the cursor stays fixed.
-export function computeZoomAtCursor(
-    oldScale: number,
-    oldTranslate: Translate,
-    cursorOffsetX: number,
-    cursorOffsetY: number,
-    newScale: number,
-): Translate {
+export function computeZoomAtCursor(oldScale: number, oldTranslate: Translate, cursorOffsetX: number, cursorOffsetY: number, newScale: number): Translate {
     if (oldScale === 0) {
         return oldTranslate;
     }
     const ratio = newScale / oldScale;
     return {
-        x: (cursorOffsetX * (1 - ratio)) + (oldTranslate.x * ratio),
-        y: (cursorOffsetY * (1 - ratio)) + (oldTranslate.y * ratio),
+        x: cursorOffsetX * (1 - ratio) + oldTranslate.x * ratio,
+        y: cursorOffsetY * (1 - ratio) + oldTranslate.y * ratio,
     };
 }
 
@@ -203,19 +197,19 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             return;
         }
         switch (e.key) {
-        case '+':
-        case '=':
-            e.preventDefault();
-            this.handleZoomIn();
-            break;
-        case '-':
-            e.preventDefault();
-            this.handleZoomOut();
-            break;
-        case '0':
-            e.preventDefault();
-            this.handleZoomReset();
-            break;
+            case '+':
+            case '=':
+                e.preventDefault();
+                this.handleZoomIn();
+                break;
+            case '-':
+                e.preventDefault();
+                this.handleZoomOut();
+                break;
+            case '0':
+                e.preventDefault();
+                this.handleZoomReset();
+                break;
         }
     };
 
@@ -240,11 +234,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         if (currentFile) {
             const extension = currentFile.extension;
             const fileType = Utils.getFileType(extension || '');
-            updatedState.showZoomControls = (
-                extension === FileTypes.PDF ||
-                fileType === FileTypes.IMAGE ||
-                fileType === FileTypes.SVG
-            );
+            updatedState.showZoomControls = extension === FileTypes.PDF || fileType === FileTypes.IMAGE || fileType === FileTypes.SVG;
         } else {
             updatedState.showZoomControls = false;
         }
@@ -293,7 +283,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
         return fileType === FileTypes.IMAGE || fileType === FileTypes.SVG;
     };
 
-    private getFileTypeFromFileInfo = (fileInfo: FileInfo | LinkInfo): typeof FileTypes[keyof typeof FileTypes] => {
+    private getFileTypeFromFileInfo = (fileInfo: FileInfo | LinkInfo): (typeof FileTypes)[keyof typeof FileTypes] => {
         if (isFileInfo(fileInfo)) {
             return Utils.getFileType(fileInfo.extension);
         }
@@ -426,8 +416,8 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             return;
         }
         const rect = target.getBoundingClientRect();
-        const cursorOffsetX = e.clientX - rect.left - (rect.width / 2);
-        const cursorOffsetY = e.clientY - rect.top - (rect.height / 2);
+        const cursorOffsetX = e.clientX - rect.left - rect.width / 2;
+        const cursorOffsetY = e.clientY - rect.top - rect.height / 2;
 
         // Trackpad pinch / smooth wheel emit many small deltaY events. Scale
         // the step by deltaY magnitude (capped at 1) so trackpad zoom doesn't
@@ -734,17 +724,14 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                                 {zoomBar}
                             </Modal.Title>
                             <div
-                                className={classNames(
-                                    'file-preview-modal__content',
-                                    {
-                                        'file-preview-modal__content-scrollable': this.state.loaded[this.state.imageIndex] && (fileType === FileTypes.PDF),
-                                    },
-                                )}
+                                className={classNames('file-preview-modal__content', {
+                                    'file-preview-modal__content-scrollable': this.state.loaded[this.state.imageIndex] && fileType === FileTypes.PDF,
+                                })}
                                 onClick={this.handleBgClose}
                             >
                                 {content}
                             </div>
-                            { this.props.isMobileView &&
+                            {this.props.isMobileView && (
                                 <FilePreviewModalFooter
                                     post={this.props.post}
                                     showPublicLink={showPublicLink}
@@ -758,7 +745,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
                                     handleModalClose={this.handleModalClose}
                                     content={fileText}
                                 />
-                            }
+                            )}
                         </div>
                     </div>
                 </Modal.Body>

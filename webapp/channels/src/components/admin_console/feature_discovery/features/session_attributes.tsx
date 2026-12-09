@@ -21,7 +21,8 @@ const SessionAttributesFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.session_attributes_feature_discovery.desc',
-                defaultMessage: 'Define and tune session attributes such as network status, client type, and device posture for use in attribute-based access control policies.',
+                defaultMessage:
+                    'Define and tune session attributes such as network status, client type, and device posture for use in attribute-based access control policies.',
             })}
             learnMoreURL='https://docs.mattermost.com/administration-guide/manage/admin/attribute-based-access-control.html'
             featureDiscoveryImage={

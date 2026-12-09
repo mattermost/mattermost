@@ -64,9 +64,7 @@ describe('components/sidebar/sidebar_channel', () => {
             isUnread: true,
         };
 
-        renderWithContext(
-            <SidebarChannel {...props}/>,
-        );
+        renderWithContext(<SidebarChannel {...props} />);
 
         expect(screen.getByRole('listitem')).toHaveClass('expanded');
     });
@@ -78,9 +76,7 @@ describe('components/sidebar/sidebar_channel', () => {
             isCurrentChannel: true,
         };
 
-        renderWithContext(
-            <SidebarChannel {...props}/>,
-        );
+        renderWithContext(<SidebarChannel {...props} />);
 
         expect(screen.getByRole('listitem')).toHaveClass('expanded');
     });
@@ -200,7 +196,7 @@ describe('components/sidebar/sidebar_channel', () => {
         });
 
         test('should not render anything extra without registrations', () => {
-            renderWithContext(<SidebarChannel {...baseProps}/>);
+            renderWithContext(<SidebarChannel {...baseProps} />);
 
             expect(screen.getByRole('listitem')).not.toHaveClass('hasChildren');
             expect(document.querySelector('.SidebarChannel__children')).not.toBeInTheDocument();
@@ -222,10 +218,7 @@ describe('components/sidebar/sidebar_channel', () => {
         });
 
         test('should not render registrations whose matcher does not select the channel', () => {
-            renderWithContext(
-                <SidebarChannel {...baseProps}/>,
-                stateWithChildren([registration({matcher: () => false})]),
-            );
+            renderWithContext(<SidebarChannel {...baseProps} />, stateWithChildren([registration({matcher: () => false})]));
 
             expect(screen.queryByTestId('plugin-children')).not.toBeInTheDocument();
             expect(screen.getByRole('listitem')).not.toHaveClass('hasChildren');
@@ -237,10 +230,7 @@ describe('components/sidebar/sidebar_channel', () => {
                 throw new Error('boom');
             };
 
-            renderWithContext(
-                <SidebarChannel {...baseProps}/>,
-                stateWithChildren([registration({component: Broken})]),
-            );
+            renderWithContext(<SidebarChannel {...baseProps} />, stateWithChildren([registration({component: Broken})]));
 
             expect(screen.getByRole('listitem')).toBeInTheDocument();
             expect(screen.queryByTestId('plugin-children')).not.toBeInTheDocument();

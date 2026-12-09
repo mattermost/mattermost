@@ -38,7 +38,15 @@ export default function useOpenSalesLink(): [() => void, string] {
 
     const [, queryParams] = useExternalLink(LicenseLinks.CONTACT_SALES, 'contact_sales');
 
-    const contactSalesLinkWithForm = buildMMURL(LicenseLinks.CONTACT_SALES, firstName, lastName, companyName, customerEmail, queryParams.utm_source, queryParams.utm_medium);
+    const contactSalesLinkWithForm = buildMMURL(
+        LicenseLinks.CONTACT_SALES,
+        firstName,
+        lastName,
+        companyName,
+        customerEmail,
+        queryParams.utm_source,
+        queryParams.utm_medium,
+    );
 
     const goToSalesLinkFunc = useCallback(() => {
         goToMattermostContactSalesForm(firstName, lastName, companyName, customerEmail, queryParams.utm_source, queryParams.utm_medium);

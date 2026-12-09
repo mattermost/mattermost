@@ -28,7 +28,7 @@ describe('components/admin_console/permission_schemes_settings/permission_scheme
             CustomPermissionsSchemes: 'true',
             SkuShortName: '',
         },
-        ...{} as RouteComponentProps,
+        ...({} as RouteComponentProps),
     };
 
     test('should render without schemes', async () => {
@@ -59,9 +59,7 @@ describe('components/admin_console/permission_schemes_settings/permission_scheme
     });
 
     test('should show migration in-progress view', async () => {
-        const loadSchemes = jest.fn(() =>
-            Promise.resolve({data: [], error: {status_code: 501}}),
-        );
+        const loadSchemes = jest.fn(() => Promise.resolve({data: [], error: {status_code: 501}}));
         renderWithContext(
             <PermissionSchemesSettings
                 {...defaultProps}
@@ -74,9 +72,7 @@ describe('components/admin_console/permission_schemes_settings/permission_scheme
     });
 
     test('should show migration on hold view', async () => {
-        const loadSchemes = jest.fn(() =>
-            Promise.resolve({data: [], error: {status_code: 501}}),
-        );
+        const loadSchemes = jest.fn(() => Promise.resolve({data: [], error: {status_code: 501}}));
         renderWithContext(
             <PermissionSchemesSettings
                 {...defaultProps}

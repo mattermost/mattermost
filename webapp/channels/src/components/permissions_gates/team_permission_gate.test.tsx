@@ -95,7 +95,7 @@ describe('components/permissions_gates', () => {
 
             expect(screen.queryByText(CONTENT)).toBeInTheDocument();
         });
-        test('should NOT show content when user haven\'t permission', () => {
+        test("should NOT show content when user haven't permission", () => {
             renderWithContext(
                 <TeamPermissionGate
                     teamId={'team_id'}
@@ -108,7 +108,7 @@ describe('components/permissions_gates', () => {
 
             expect(screen.queryByText(CONTENT)).not.toBeInTheDocument();
         });
-        test('should NOT show content when the team doesn\'t exists', () => {
+        test("should NOT show content when the team doesn't exists", () => {
             renderWithContext(
                 <TeamPermissionGate
                     teamId={'invalid_id'}

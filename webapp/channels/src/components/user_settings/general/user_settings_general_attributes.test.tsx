@@ -106,7 +106,7 @@ describe('components/user_settings/general/UserSettingsGeneral custom attribute 
             activeSection: 'customAttribute_field1',
             actions: {...requiredProps.actions, saveCustomProfileAttribute},
         };
-        const view = renderWithContext(<UserSettingsGeneral {...props}/>);
+        const view = renderWithContext(<UserSettingsGeneral {...props} />);
         return {...view, saveCustomProfileAttribute};
     };
 
@@ -116,7 +116,11 @@ describe('components/user_settings/general/UserSettingsGeneral custom attribute 
 
     const getChipLabels = () => {
         const selections = getSelections();
-        return selections ? within(selections).queryAllByRole('button').map((chip) => chip.textContent) : [];
+        return selections
+            ? within(selections)
+                  .queryAllByRole('button')
+                  .map((chip) => chip.textContent)
+            : [];
     };
 
     describe('structure', () => {

@@ -28,17 +28,15 @@ const messages = defineMessages({
 });
 
 export type Props = {
-
     /**
      * The current team
      */
     team: Team;
 
     actions: {
-
         /**
-        * The function to call to add a new outgoing webhook
-        */
+         * The function to call to add a new outgoing webhook
+         */
         createOutgoingHook: (hook: OutgoingWebhook) => Promise<ActionResult<OutgoingWebhook>>;
     };
 

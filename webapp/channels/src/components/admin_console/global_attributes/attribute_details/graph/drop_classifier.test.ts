@@ -3,23 +3,12 @@
 
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {
-    classifyGraphDrop,
-    GRAPH_ROW_DRAG_KIND,
-    isGraphRowDragData,
-    type GraphDropKind,
-    type GraphRowDragData,
-} from './drop_classifier';
+import {classifyGraphDrop, GRAPH_ROW_DRAG_KIND, isGraphRowDragData, type GraphDropKind, type GraphRowDragData} from './drop_classifier';
 import * as graphUtils from './graph_utils';
 
 const opt = (name: string, parents: string[] = []): PropertyFieldOption => ({id: '', name, parents});
 
-const g6 = [
-    opt('R'),
-    opt('C', ['R']),
-    opt('D', ['C', 'S']),
-    opt('S'),
-];
+const g6 = [opt('R'), opt('C', ['R']), opt('D', ['C', 'S']), opt('S')];
 const cAtR: GraphRowDragData = {kind: GRAPH_ROW_DRAG_KIND, optionName: 'C', parentName: 'R'};
 const dAtC: GraphRowDragData = {kind: GRAPH_ROW_DRAG_KIND, optionName: 'D', parentName: 'C'};
 const dAtS: GraphRowDragData = {kind: GRAPH_ROW_DRAG_KIND, optionName: 'D', parentName: 'S'};

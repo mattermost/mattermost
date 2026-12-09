@@ -18,9 +18,7 @@ type Props = {
 const ChannelSummary = ({selectedChannelIds, myChannels}: Props) => {
     const {formatMessage} = useIntl();
 
-    const selectedChannels = myChannels.filter((channel) =>
-        selectedChannelIds.includes(channel.id),
-    );
+    const selectedChannels = myChannels.filter((channel) => selectedChannelIds.includes(channel.id));
 
     return (
         <div className='step-two-summary'>
@@ -30,11 +28,11 @@ const ChannelSummary = ({selectedChannelIds, myChannels}: Props) => {
 
             <div className='summary-channels-list'>
                 {selectedChannels.map((channel) => {
-                    let icon: React.ReactNode = <ChannelTypeIcon channel={channel}/>;
+                    let icon: React.ReactNode = <ChannelTypeIcon channel={channel} />;
                     if (channel.type === Constants.DM_CHANNEL) {
-                        icon = <i className='icon icon-account-outline'/>;
+                        icon = <i className='icon icon-account-outline' />;
                     } else if (channel.type === Constants.GM_CHANNEL) {
-                        icon = <i className='icon icon-account-multiple-outline'/>;
+                        icon = <i className='icon icon-account-multiple-outline' />;
                     }
                     return (
                         <div
@@ -53,4 +51,3 @@ const ChannelSummary = ({selectedChannelIds, myChannels}: Props) => {
 };
 
 export default ChannelSummary;
-

@@ -32,7 +32,9 @@ export default function SecureConnections() {
     const serviceNotRunning = error?.server_error_id === 'api.remote_cluster.service_not_enabled.app_error';
     const disabled = loading || serviceNotRunning;
 
-    const placeholder = loading ? <LoadingScreen/> : (
+    const placeholder = loading ? (
+        <LoadingScreen />
+    ) : (
         <Placeholder
             disabled={disabled}
             serviceNotRunning={serviceNotRunning}
@@ -45,14 +47,14 @@ export default function SecureConnections() {
             data-testid='secureConnectionsSection'
         >
             <AdminHeader>
-                <FormattedMessage {...msg.pageTitle}/>
+                <FormattedMessage {...msg.pageTitle} />
             </AdminHeader>
             <AdminWrapper>
                 <AdminPanel
                     id='secure_connections'
                     title={msg.title}
                     subtitle={msg.subtitle}
-                    button={<AddMenu disabled={disabled}/>}
+                    button={<AddMenu disabled={disabled} />}
                 >
                     <RowList>
                         {remoteClusters?.map((rc) => {
@@ -80,9 +82,7 @@ const RowList = styled.div`
 const AdminWrapper = (props: {children: ReactNode}) => {
     return (
         <div className='admin-console__wrapper'>
-            <div className='admin-console__content'>
-                {props.children}
-            </div>
+            <div className='admin-console__content'>{props.children}</div>
         </div>
     );
 };
@@ -93,18 +93,16 @@ const Placeholder = ({disabled, serviceNotRunning}: {disabled: boolean; serviceN
             {serviceNotRunning && (
                 <SectionNotice
                     type='danger'
-                    title={(
-                        <FormattedMessage {...msg.serviceNotRunning}/>
-                    )}
+                    title={<FormattedMessage {...msg.serviceNotRunning} />}
                 />
             )}
             <EmptyState
                 illustration={{
                     'aria-label': '',
-                    children: <OfficeIllustration/>,
+                    children: <OfficeIllustration />,
                 }}
-                title={<FormattedMessage {...msg.placeholderTitle}/>}
-                description={<FormattedMessage {...msg.placeholderSubtitle}/>}
+                title={<FormattedMessage {...msg.placeholderTitle} />}
+                description={<FormattedMessage {...msg.placeholderSubtitle} />}
                 actionSlot={
                     <AddMenu
                         buttonEmphasis='tertiary'
@@ -127,7 +125,7 @@ const makeAddConnectionMenuTrigger = (emphasis: ButtonEmphasis) => {
                 ref={ref}
                 disabled={disabled}
                 emphasis={emphasis}
-                trailingIcon={disabled ? undefined : <Icon glyph={<ChevronDownIcon/>}/>}
+                trailingIcon={disabled ? undefined : <Icon glyph={<ChevronDownIcon />} />}
             >
                 {children}
             </Button>
@@ -162,7 +160,7 @@ const AddMenu = ({buttonEmphasis = 'primary', disabled}: {buttonEmphasis?: Butto
                 id: `${menuId}-button`,
                 as: buttonEmphasis === 'tertiary' ? AddConnectionTertiaryMenuTrigger : AddConnectionPrimaryMenuTrigger,
                 disabled,
-                children: <FormattedMessage {...msg.addConnection}/>,
+                children: <FormattedMessage {...msg.addConnection} />,
             }}
             menu={{
                 id: menuId,
@@ -171,12 +169,12 @@ const AddMenu = ({buttonEmphasis = 'primary', disabled}: {buttonEmphasis?: Butto
         >
             <Menu.Item
                 id={`${menuId}-add_connection`}
-                labels={<FormattedMessage {...msg.createConnection}/>}
+                labels={<FormattedMessage {...msg.createConnection} />}
                 onClick={handleCreate}
             />
             <Menu.Item
                 id={`${menuId}-accept_invitation`}
-                labels={<FormattedMessage {...msg.acceptInvitation}/>}
+                labels={<FormattedMessage {...msg.acceptInvitation} />}
                 onClick={handleAccept}
             />
         </Menu.Container>
@@ -188,7 +186,10 @@ const msg = defineMessages({
     title: {id: 'admin.secure_connections.title', defaultMessage: 'Connected Workspaces'},
     subtitle: {id: 'admin.secure_connections.subtitle', defaultMessage: 'Connected workspaces with this server'},
     placeholderTitle: {id: 'admin.secure_connections.placeholder.title', defaultMessage: 'Share channels'},
-    placeholderSubtitle: {id: 'admin.secure_connections.placeholder.subtitle', defaultMessage: 'Connecting with an external workspace allows you to share channels with them'},
+    placeholderSubtitle: {
+        id: 'admin.secure_connections.placeholder.subtitle',
+        defaultMessage: 'Connecting with an external workspace allows you to share channels with them',
+    },
     addConnection: {id: 'admin.secure_connections.menu.add_connection', defaultMessage: 'Add a connection'},
     menuAriaLabel: {id: 'admin.secure_connections.menu.dropdownAriaLabel', defaultMessage: 'Connected workspaces actions menu'},
     createConnection: {id: 'admin.secure_connections.menu.create_connection', defaultMessage: 'Create a connection'},

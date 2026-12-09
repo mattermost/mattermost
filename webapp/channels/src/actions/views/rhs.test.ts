@@ -237,8 +237,26 @@ describe('rhs view actions', () => {
             store.dispatch(performSearch(terms, currentTeamId, false));
 
             const compareStore = mockStore(initialState);
-            compareStore.dispatch(SearchActions.searchPostsWithParams(currentTeamId, {include_deleted_channels: true, terms, is_or_search: false, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
-            compareStore.dispatch(SearchActions.searchFilesWithParams(currentTeamId, {include_deleted_channels: true, terms, is_or_search: false, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
+            compareStore.dispatch(
+                SearchActions.searchPostsWithParams(currentTeamId, {
+                    include_deleted_channels: true,
+                    terms,
+                    is_or_search: false,
+                    time_zone_offset: timeZoneOffset,
+                    page: 0,
+                    per_page: 20,
+                }),
+            );
+            compareStore.dispatch(
+                SearchActions.searchFilesWithParams(currentTeamId, {
+                    include_deleted_channels: true,
+                    terms,
+                    is_or_search: false,
+                    time_zone_offset: timeZoneOffset,
+                    page: 0,
+                    per_page: 20,
+                }),
+            );
 
             expect(store.getActions()).toEqual(compareStore.getActions());
         });
@@ -260,8 +278,26 @@ describe('rhs view actions', () => {
 
             const filesExtTerms = '@here test search ext:txt ext:jpeg';
             const compareStore = mockStore(initialState);
-            compareStore.dispatch(SearchActions.searchPostsWithParams(currentTeamId, {include_deleted_channels: true, terms, is_or_search: false, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
-            compareStore.dispatch(SearchActions.searchFilesWithParams(currentTeamId, {include_deleted_channels: true, terms: filesExtTerms, is_or_search: false, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
+            compareStore.dispatch(
+                SearchActions.searchPostsWithParams(currentTeamId, {
+                    include_deleted_channels: true,
+                    terms,
+                    is_or_search: false,
+                    time_zone_offset: timeZoneOffset,
+                    page: 0,
+                    per_page: 20,
+                }),
+            );
+            compareStore.dispatch(
+                SearchActions.searchFilesWithParams(currentTeamId, {
+                    include_deleted_channels: true,
+                    terms: filesExtTerms,
+                    is_or_search: false,
+                    time_zone_offset: timeZoneOffset,
+                    page: 0,
+                    per_page: 20,
+                }),
+            );
 
             expect(store.getActions()).toEqual(compareStore.getActions());
         });
@@ -285,7 +321,16 @@ describe('rhs view actions', () => {
             store.dispatch(performSearch(terms, currentTeamId, false));
 
             const compareStore = mockStore(initialState);
-            compareStore.dispatch(SearchActions.searchPostsWithParams(currentTeamId, {include_deleted_channels: true, terms, is_or_search: false, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
+            compareStore.dispatch(
+                SearchActions.searchPostsWithParams(currentTeamId, {
+                    include_deleted_channels: true,
+                    terms,
+                    is_or_search: false,
+                    time_zone_offset: timeZoneOffset,
+                    page: 0,
+                    per_page: 20,
+                }),
+            );
 
             expect(store.getActions()).toEqual(compareStore.getActions());
         });
@@ -298,8 +343,26 @@ describe('rhs view actions', () => {
             store.dispatch(performSearch(terms, '', true));
 
             const compareStore = mockStore(initialState);
-            compareStore.dispatch(SearchActions.searchPostsWithParams('', {include_deleted_channels: true, terms, is_or_search: true, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
-            compareStore.dispatch(SearchActions.searchFilesWithParams('', {include_deleted_channels: true, terms, is_or_search: true, time_zone_offset: timeZoneOffset, page: 0, per_page: 20}));
+            compareStore.dispatch(
+                SearchActions.searchPostsWithParams('', {
+                    include_deleted_channels: true,
+                    terms,
+                    is_or_search: true,
+                    time_zone_offset: timeZoneOffset,
+                    page: 0,
+                    per_page: 20,
+                }),
+            );
+            compareStore.dispatch(
+                SearchActions.searchFilesWithParams('', {
+                    include_deleted_channels: true,
+                    terms,
+                    is_or_search: true,
+                    time_zone_offset: timeZoneOffset,
+                    page: 0,
+                    per_page: 20,
+                }),
+            );
 
             expect(store.getActions()).toEqual(compareStore.getActions());
         });
@@ -516,24 +579,26 @@ describe('rhs view actions', () => {
             const compareStore = mockStore(initialState);
 
             compareStore.dispatch(performSearch('"@mattermost"', '', true));
-            compareStore.dispatch(batchActions([
-                {
-                    type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
-                    terms: '@mattermost ',
-                },
-                {
-                    type: ActionTypes.UPDATE_RHS_STATE,
-                    state: RHSStates.MENTION,
-                },
-                {
-                    type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
-                    teamId: null,
-                },
-                {
-                    type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
-                    filters: defaultMentionFilters,
-                },
-            ]));
+            compareStore.dispatch(
+                batchActions([
+                    {
+                        type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
+                        terms: '@mattermost ',
+                    },
+                    {
+                        type: ActionTypes.UPDATE_RHS_STATE,
+                        state: RHSStates.MENTION,
+                    },
+                    {
+                        type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
+                        teamId: null,
+                    },
+                    {
+                        type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
+                        filters: defaultMentionFilters,
+                    },
+                ]),
+            );
 
             expect(store.getActions()).toEqual(compareStore.getActions());
         });
@@ -653,24 +718,26 @@ describe('rhs view actions', () => {
             store = mockStore(state);
             store.dispatch(closeRightHandSide());
 
-            const expectedActions = [{
-                type: 'BATCHING_REDUCER.BATCH',
-                meta: {
-                    batch: true,
+            const expectedActions = [
+                {
+                    type: 'BATCHING_REDUCER.BATCH',
+                    meta: {
+                        batch: true,
+                    },
+                    payload: [
+                        {
+                            type: 'UPDATE_RHS_STATE',
+                            state: null,
+                        },
+                        {
+                            type: 'SELECT_POST',
+                            postId: '',
+                            channelId: '',
+                            timestamp: 0,
+                        },
+                    ],
                 },
-                payload: [
-                    {
-                        type: 'UPDATE_RHS_STATE',
-                        state: null,
-                    },
-                    {
-                        type: 'SELECT_POST',
-                        postId: '',
-                        channelId: '',
-                        timestamp: 0,
-                    },
-                ],
-            }];
+            ];
 
             expect(store.getActions()).toEqual(expectedActions);
         });
@@ -682,24 +749,26 @@ describe('rhs view actions', () => {
             store = mockStore(state);
             store.dispatch(closeRightHandSide());
 
-            const expectedActions = [{
-                type: 'BATCHING_REDUCER.BATCH',
-                meta: {
-                    batch: true,
+            const expectedActions = [
+                {
+                    type: 'BATCHING_REDUCER.BATCH',
+                    meta: {
+                        batch: true,
+                    },
+                    payload: [
+                        {
+                            type: 'UPDATE_RHS_STATE',
+                            state: null,
+                        },
+                        {
+                            type: 'SELECT_POST',
+                            postId: '',
+                            channelId: '',
+                            timestamp: 0,
+                        },
+                    ],
                 },
-                payload: [
-                    {
-                        type: 'UPDATE_RHS_STATE',
-                        state: null,
-                    },
-                    {
-                        type: 'SELECT_POST',
-                        postId: '',
-                        channelId: '',
-                        timestamp: 0,
-                    },
-                ],
-            }];
+            ];
 
             expect(store.getActions()).toEqual(expectedActions);
         });
@@ -711,24 +780,26 @@ describe('rhs view actions', () => {
             store = mockStore(state);
             store.dispatch(closeRightHandSide());
 
-            const expectedActions = [{
-                type: 'BATCHING_REDUCER.BATCH',
-                meta: {
-                    batch: true,
+            const expectedActions = [
+                {
+                    type: 'BATCHING_REDUCER.BATCH',
+                    meta: {
+                        batch: true,
+                    },
+                    payload: [
+                        {
+                            type: 'UPDATE_RHS_STATE',
+                            state: null,
+                        },
+                        {
+                            type: 'SELECT_POST',
+                            postId: '',
+                            channelId: '',
+                            timestamp: 0,
+                        },
+                    ],
                 },
-                payload: [
-                    {
-                        type: 'UPDATE_RHS_STATE',
-                        state: null,
-                    },
-                    {
-                        type: 'SELECT_POST',
-                        postId: '',
-                        channelId: '',
-                        timestamp: 0,
-                    },
-                ],
-            }];
+            ];
 
             expect(store.getActions()).toEqual(expectedActions);
         });
@@ -802,7 +873,7 @@ describe('rhs view actions', () => {
                 expect(store.getActions()).toEqual(compareStore.getActions());
             });
 
-            it('it doesn\'t dispatch the action when plugin rhs is closed', () => {
+            it("it doesn't dispatch the action when plugin rhs is closed", () => {
                 store = mockStore(stateWithoutPluginRhs);
 
                 store.dispatch(hideRHSPlugin(pluggableId));
@@ -812,7 +883,7 @@ describe('rhs view actions', () => {
                 expect(store.getActions()).toEqual(compareStore.getActions());
             });
 
-            it('it doesn\'t dispatch the action when other plugin rhs is opened', () => {
+            it("it doesn't dispatch the action when other plugin rhs is opened", () => {
                 store = mockStore(stateWithPluginRhs);
 
                 store.dispatch(hideRHSPlugin('pluggableId2'));
@@ -896,24 +967,26 @@ describe('rhs view actions', () => {
             const compareStore = mockStore(initialState);
 
             compareStore.dispatch(performSearch('"@mattermost"', '', true));
-            compareStore.dispatch(batchActions([
-                {
-                    type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
-                    terms: '@mattermost ',
-                },
-                {
-                    type: ActionTypes.UPDATE_RHS_STATE,
-                    state: RHSStates.MENTION,
-                },
-                {
-                    type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
-                    teamId: null,
-                },
-                {
-                    type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
-                    filters: defaultMentionFilters,
-                },
-            ]));
+            compareStore.dispatch(
+                batchActions([
+                    {
+                        type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
+                        terms: '@mattermost ',
+                    },
+                    {
+                        type: ActionTypes.UPDATE_RHS_STATE,
+                        state: RHSStates.MENTION,
+                    },
+                    {
+                        type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
+                        teamId: null,
+                    },
+                    {
+                        type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
+                        filters: defaultMentionFilters,
+                    },
+                ]),
+            );
 
             expect(store.getActions()).toEqual(compareStore.getActions());
         });
@@ -1053,10 +1126,12 @@ describe('rhs view actions', () => {
         test('updateSearchType', () => {
             const store = mockStore(initialState);
             store.dispatch(updateSearchType('files'));
-            expect(store.getActions()).toEqual([{
-                type: ActionTypes.UPDATE_RHS_SEARCH_TYPE,
-                searchType: 'files',
-            }]);
+            expect(store.getActions()).toEqual([
+                {
+                    type: ActionTypes.UPDATE_RHS_SEARCH_TYPE,
+                    searchType: 'files',
+                },
+            ]);
         });
     });
 
@@ -1070,26 +1145,29 @@ describe('rhs view actions', () => {
             jest.setSystemTime(POST_CREATED_TIME);
         });
 
-        const batchedActions = (postId: string, delay = 0) => [{
-            meta: {batch: true},
-            payload: [{
-                postId,
-                timestamp: POST_CREATED_TIME + delay,
-                type: ActionTypes.SELECT_POST,
-            }, {
-                postId,
-                type: ActionTypes.HIGHLIGHT_REPLY,
-            }],
-            type: 'BATCHING_REDUCER.BATCH',
-        }];
+        const batchedActions = (postId: string, delay = 0) => [
+            {
+                meta: {batch: true},
+                payload: [
+                    {
+                        postId,
+                        timestamp: POST_CREATED_TIME + delay,
+                        type: ActionTypes.SELECT_POST,
+                    },
+                    {
+                        postId,
+                        type: ActionTypes.HIGHLIGHT_REPLY,
+                    },
+                ],
+                type: 'BATCHING_REDUCER.BATCH',
+            },
+        ];
 
         it('should select, and highlight a post, and after a delay clear the highlight', () => {
             const store = mockStore(initialState);
             store.dispatch(selectPostAndHighlight(post1));
 
-            expect(store.getActions()).toEqual([
-                ...batchedActions('42'),
-            ]);
+            expect(store.getActions()).toEqual([...batchedActions('42')]);
 
             expect(jest.getTimerCount()).toBe(1);
 
@@ -1097,10 +1175,7 @@ describe('rhs view actions', () => {
 
             expect(jest.getTimerCount()).toBe(0);
 
-            expect(store.getActions()).toEqual([
-                ...batchedActions('42'),
-                {type: ActionTypes.CLEAR_HIGHLIGHT_REPLY},
-            ]);
+            expect(store.getActions()).toEqual([...batchedActions('42'), {type: ActionTypes.CLEAR_HIGHLIGHT_REPLY}]);
         });
 
         it('should clear highlight only once after last call no matter how many times called', () => {
@@ -1135,16 +1210,20 @@ describe('rhs view actions', () => {
             const store = mockStore(initialState);
             store.dispatch(suppressRHS);
 
-            expect(store.getActions()).toEqual([{
-                type: ActionTypes.SUPPRESS_RHS,
-            }]);
+            expect(store.getActions()).toEqual([
+                {
+                    type: ActionTypes.SUPPRESS_RHS,
+                },
+            ]);
         });
 
         it('should unsuppresses rhs', () => {
             store.dispatch(unsuppressRHS);
-            expect(store.getActions()).toEqual([{
-                type: ActionTypes.UNSUPPRESS_RHS,
-            }]);
+            expect(store.getActions()).toEqual([
+                {
+                    type: ActionTypes.UNSUPPRESS_RHS,
+                },
+            ]);
         });
     });
 
@@ -1159,13 +1238,15 @@ describe('rhs view actions', () => {
             };
             store.dispatch(showEntity(entity));
 
-            expect(store.getActions()).toEqual([{
-                type: ActionTypes.UPDATE_RHS_STATE,
-                state: RHSStates.ENTITY,
-                entity,
-                previousSelectedPostId: '',
-                previousPluggableId: '',
-            }]);
+            expect(store.getActions()).toEqual([
+                {
+                    type: ActionTypes.UPDATE_RHS_STATE,
+                    state: RHSStates.ENTITY,
+                    entity,
+                    previousSelectedPostId: '',
+                    previousPluggableId: '',
+                },
+            ]);
         });
 
         it('remembers the open thread so Back can restore it', () => {
@@ -1181,14 +1262,16 @@ describe('rhs view actions', () => {
 
             threadStore.dispatch(showEntity(entity));
 
-            expect(threadStore.getActions()).toEqual([{
-                type: ActionTypes.UPDATE_RHS_STATE,
-                state: RHSStates.ENTITY,
-                entity,
-                previousSelectedPostId: 'post1',
-                previousPluggableId: '',
-                preservePreviousRhsStates: true,
-            }]);
+            expect(threadStore.getActions()).toEqual([
+                {
+                    type: ActionTypes.UPDATE_RHS_STATE,
+                    state: RHSStates.ENTITY,
+                    entity,
+                    previousSelectedPostId: 'post1',
+                    previousPluggableId: '',
+                    preservePreviousRhsStates: true,
+                },
+            ]);
         });
 
         it('remembers the covered plugin panel id', () => {
@@ -1205,14 +1288,16 @@ describe('rhs view actions', () => {
 
             pluginStore.dispatch(showEntity(entity));
 
-            expect(pluginStore.getActions()).toEqual([{
-                type: ActionTypes.UPDATE_RHS_STATE,
-                state: RHSStates.ENTITY,
-                entity,
-                previousSelectedPostId: '',
-                previousPluggableId: pluggableId,
-                previousRhsState: RHSStates.PLUGIN,
-            }]);
+            expect(pluginStore.getActions()).toEqual([
+                {
+                    type: ActionTypes.UPDATE_RHS_STATE,
+                    state: RHSStates.ENTITY,
+                    entity,
+                    previousSelectedPostId: '',
+                    previousPluggableId: pluggableId,
+                    previousRhsState: RHSStates.PLUGIN,
+                },
+            ]);
         });
     });
 
@@ -1261,22 +1346,24 @@ describe('rhs view actions', () => {
 
             await entityStore.dispatch(closeEntity());
 
-            expect(entityStore.getActions()).toEqual([{
-                type: 'BATCHING_REDUCER.BATCH',
-                meta: {batch: true},
-                payload: [
-                    {
-                        type: ActionTypes.UPDATE_RHS_STATE,
-                        state: null,
-                    },
-                    {
-                        type: ActionTypes.SELECT_POST,
-                        postId: '',
-                        channelId: '',
-                        timestamp: 0,
-                    },
-                ],
-            }]);
+            expect(entityStore.getActions()).toEqual([
+                {
+                    type: 'BATCHING_REDUCER.BATCH',
+                    meta: {batch: true},
+                    payload: [
+                        {
+                            type: ActionTypes.UPDATE_RHS_STATE,
+                            state: null,
+                        },
+                        {
+                            type: ActionTypes.SELECT_POST,
+                            postId: '',
+                            channelId: '',
+                            timestamp: 0,
+                        },
+                    ],
+                },
+            ]);
         });
 
         it('restores the covered plugin panel with its pluggableId', async () => {
@@ -1289,11 +1376,13 @@ describe('rhs view actions', () => {
 
             await entityStore.dispatch(closeEntity());
 
-            expect(entityStore.getActions()).toEqual([{
-                type: ActionTypes.UPDATE_RHS_STATE,
-                state: RHSStates.PLUGIN,
-                pluggableId,
-            }]);
+            expect(entityStore.getActions()).toEqual([
+                {
+                    type: ActionTypes.UPDATE_RHS_STATE,
+                    state: RHSStates.PLUGIN,
+                    pluggableId,
+                },
+            ]);
         });
     });
 
@@ -1303,10 +1392,12 @@ describe('rhs view actions', () => {
             testState.views.rhs.previousRhsStates = [RHSStates.CHANNEL_FILES as RhsState];
             const store = mockStore(testState);
             store.dispatch(goBack());
-            expect(store.getActions()).toEqual([{
-                type: ActionTypes.RHS_GO_BACK,
-                state: RHSStates.CHANNEL_FILES as RhsState,
-            }]);
+            expect(store.getActions()).toEqual([
+                {
+                    type: ActionTypes.RHS_GO_BACK,
+                    state: RHSStates.CHANNEL_FILES as RhsState,
+                },
+            ]);
         });
     });
 });

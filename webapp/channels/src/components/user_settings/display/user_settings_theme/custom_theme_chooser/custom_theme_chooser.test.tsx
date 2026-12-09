@@ -16,9 +16,7 @@ describe('components/user_settings/display/CustomThemeChooser', () => {
     };
 
     it('should create a custom theme when the code theme changes', async () => {
-        renderWithContext(
-            <CustomThemeChooser {...baseProps}/>,
-        );
+        renderWithContext(<CustomThemeChooser {...baseProps} />);
 
         const codeThemeSelect = screen.getByRole('combobox', {name: 'Code Theme'});
         await userEvent.selectOptions(codeThemeSelect, 'monokai');

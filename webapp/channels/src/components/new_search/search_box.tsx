@@ -94,9 +94,7 @@ const SearchBox = forwardRef(
         const defaultSearchType = useSelector(getDefaultSearchType);
         const pluginSearchButtons = useSelector(getSearchButtons);
         const resolveSearchType = (type: string) => {
-            const isKnownType = type === 'messages' ||
-                type === 'files' ||
-                pluginSearchButtons.some((button) => button.pluginId === type);
+            const isKnownType = type === 'messages' || type === 'files' || pluginSearchButtons.some((button) => button.pluginId === type);
             return isKnownType ? type : defaultSearchType;
         };
         const [selectedSearchType, setSearchType] = useState<string>(() => resolveSearchType(initialSearchType));
@@ -156,13 +154,7 @@ const SearchBox = forwardRef(
             };
         }, [inputRef.current]);
 
-        const results = useSearchSuggestions(
-            searchType,
-            searchTerms,
-            searchTeam,
-            caretPosition,
-            getCaretPosition,
-        );
+        const results = useSearchSuggestions(searchType, searchTerms, searchTeam, caretPosition, getCaretPosition);
 
         const {
             selectedTerm,
@@ -195,12 +187,16 @@ const SearchBox = forwardRef(
                 }
 
                 setSearchTerms(
-                    searchTerms.slice(0, caretPosition).trimEnd().replace(new RegExp(escapedMatchedPretext + '$', 'i'), '').trimEnd() +
-                    val +
-                    extraSpace +
-                    searchTerms.slice(caretPosition),
+                    searchTerms
+                        .slice(0, caretPosition)
+                        .trimEnd()
+                        .replace(new RegExp(escapedMatchedPretext + '$', 'i'), '')
+                        .trimEnd() +
+                        val +
+                        extraSpace +
+                        searchTerms.slice(caretPosition),
                 );
-                focus((caretPosition + value.length + 1) - matchedPretext.length);
+                focus(caretPosition + value.length + 1 - matchedPretext.length);
             },
             [searchTerms, setSearchTerms, focus, getCaretPosition],
         );
@@ -284,7 +280,7 @@ const SearchBox = forwardRef(
                     <SearchBoxCloseButton
                         data-testid='searchBoxClose'
                         size='medium'
-                        icon={<Icon glyph={<CloseIcon/>}/>}
+                        icon={<Icon glyph={<CloseIcon />} />}
                         onClick={closeHandler}
                         aria-label={closeLabel}
                     />

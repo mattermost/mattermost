@@ -21,7 +21,8 @@ const SAMLFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.saml_feature_discovery.copy',
-                defaultMessage: 'When you connect Mattermost with your organization\'s single sign-on provider, users can access Mattermost without having to re-enter their credentials.',
+                defaultMessage:
+                    "When you connect Mattermost with your organization's single sign-on provider, users can access Mattermost without having to re-enter their credentials.",
             })}
             learnMoreURL='https://www.mattermost.com/docs-saml/?utm_medium=product&utm_source=product-feature-discovery&utm_content=saml'
             featureDiscoveryImage={

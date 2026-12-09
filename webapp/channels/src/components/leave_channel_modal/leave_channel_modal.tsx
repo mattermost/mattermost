@@ -61,8 +61,7 @@ const LeaveChannelModal = ({actions, channel, callback, currentUserId, isMuted, 
         }
     };
 
-    const isPolicyEnforcedPublicChannel =
-        channel?.type === Constants.OPEN_CHANNEL && Boolean(channel.policy_enforced);
+    const isPolicyEnforcedPublicChannel = channel?.type === Constants.OPEN_CHANNEL && Boolean(channel.policy_enforced);
 
     if (isPolicyEnforcedPublicChannel && channel?.display_name) {
         const title = (
@@ -74,9 +73,7 @@ const LeaveChannelModal = ({actions, channel, callback, currentUserId, isMuted, 
             />
         );
 
-        const muteSentence = !isMuted && (
-            <FormattedMessage {...messages.policyMuteHint[channelKind]}/>
-        );
+        const muteSentence = !isMuted && <FormattedMessage {...messages.policyMuteHint[channelKind]} />;
 
         const leaveButton = (
             <Button
@@ -86,7 +83,7 @@ const LeaveChannelModal = ({actions, channel, callback, currentUserId, isMuted, 
                 onClick={handleSubmit}
                 id='confirmModalButton'
             >
-                <FormattedMessage {...messages.policyLeave[channelKind]}/>
+                <FormattedMessage {...messages.policyLeave[channelKind]} />
             </Button>
         );
 
@@ -144,7 +141,7 @@ const LeaveChannelModal = ({actions, channel, callback, currentUserId, isMuted, 
             >
                 <div className='LeavePolicyChannelModal__body'>
                     <p>
-                        <FormattedMessage {...messages.policyMessage[channelKind]}/>
+                        <FormattedMessage {...messages.policyMessage[channelKind]} />
                     </p>
                     {muteSentence && <p>{muteSentence}</p>}
                 </div>
@@ -173,7 +170,7 @@ const LeaveChannelModal = ({actions, channel, callback, currentUserId, isMuted, 
         );
     }
 
-    const button = <FormattedMessage {...messages.confirmLeave[channelKind]}/>;
+    const button = <FormattedMessage {...messages.confirmLeave[channelKind]} />;
 
     return (
         <ConfirmModal
@@ -244,7 +241,8 @@ const messages = {
     privateMessage: {
         channel: defineMessage({
             id: 'leave_private_channel_modal.message',
-            defaultMessage: 'Are you sure you wish to leave the private channel {channel}? You must be re-invited in order to re-join this channel in the future.',
+            defaultMessage:
+                'Are you sure you wish to leave the private channel {channel}? You must be re-invited in order to re-join this channel in the future.',
         }),
         board: defineMessage({
             id: 'leave_private_channel_modal.message.board',

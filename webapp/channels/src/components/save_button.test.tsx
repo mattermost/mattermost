@@ -13,7 +13,7 @@ describe('components/SaveButton', () => {
     };
 
     test('should render on defaultMessage', () => {
-        const {rerender} = renderWithContext(<SaveButton {...baseProps}/>);
+        const {rerender} = renderWithContext(<SaveButton {...baseProps} />);
         expect(screen.getByRole('button')).not.toBeDisabled();
 
         rerender(
@@ -26,7 +26,7 @@ describe('components/SaveButton', () => {
 
     test('should render on savingMessage', () => {
         const props = {...baseProps, saving: true, disabled: true};
-        const {rerender} = renderWithContext(<SaveButton {...props}/>);
+        const {rerender} = renderWithContext(<SaveButton {...props} />);
         expect(screen.getByRole('button')).toBeDisabled();
 
         rerender(

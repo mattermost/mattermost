@@ -9,16 +9,16 @@ import {TestHelper} from 'utils/test_helper';
 import ProductPluggable from './product_pluggable';
 
 jest.mock('components/async_load', () => ({
-    makeAsyncPluggableComponent: () => ({pluggableName}: {pluggableName: string}) => (
-        <div data-testid={`pluggable-${pluggableName}`}/>
-    ),
+    makeAsyncPluggableComponent:
+        () =>
+        ({pluggableName}: {pluggableName: string}) => <div data-testid={`pluggable-${pluggableName}`} />,
 }));
 
 describe('ProductPluggable', () => {
     it('wraps the pluggable in a wide product-wrapper when wrapped and the team sidebar is hidden', () => {
         const product = {...TestHelper.makeProduct('boards'), wrapped: true, showTeamSidebar: false};
 
-        const {container} = renderWithContext(<ProductPluggable product={product}/>);
+        const {container} = renderWithContext(<ProductPluggable product={product} />);
 
         const wrapper = container.querySelector('.product-wrapper');
         expect(wrapper).toBeInTheDocument();
@@ -29,7 +29,7 @@ describe('ProductPluggable', () => {
     it('omits the wide modifier when the team sidebar is shown', () => {
         const product = {...TestHelper.makeProduct('boards'), wrapped: true, showTeamSidebar: true};
 
-        const {container} = renderWithContext(<ProductPluggable product={product}/>);
+        const {container} = renderWithContext(<ProductPluggable product={product} />);
 
         const wrapper = container.querySelector('.product-wrapper');
         expect(wrapper).toBeInTheDocument();
@@ -39,7 +39,7 @@ describe('ProductPluggable', () => {
     it('renders the pluggable without a wrapper when not wrapped', () => {
         const product = {...TestHelper.makeProduct('boards'), wrapped: false};
 
-        const {container} = renderWithContext(<ProductPluggable product={product}/>);
+        const {container} = renderWithContext(<ProductPluggable product={product} />);
 
         expect(container.querySelector('.product-wrapper')).not.toBeInTheDocument();
         expect(screen.getByTestId('pluggable-Product')).toBeInTheDocument();

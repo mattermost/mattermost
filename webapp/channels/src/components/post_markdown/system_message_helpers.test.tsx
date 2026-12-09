@@ -74,9 +74,7 @@ describe('renderSystemMessage shared channel state (renderSharedChannelStateMess
     } as Channel;
 
     function renderSharedChannelStatePost(post: Post) {
-        return renderWithContext(
-            <div>{renderSystemMessage(post, 'team', minimalChannel, false)}</div>,
-        );
+        return renderWithContext(<div>{renderSystemMessage(post, 'team', minimalChannel, false)}</div>);
     }
 
     it('renders shared state with workspace name', () => {
@@ -160,9 +158,7 @@ describe('renderSystemMessage team access control posts', () => {
     } as Channel;
 
     function renderTeamAccessControlPost(post: Post) {
-        return renderWithContext(
-            <div>{renderSystemMessage(post, 'team', minimalChannel, false)}</div>,
-        );
+        return renderWithContext(<div>{renderSystemMessage(post, 'team', minimalChannel, false)}</div>);
     }
 
     it('renders the team membership removal message with the team name', () => {
@@ -255,23 +251,107 @@ describe('renderSystemMessage in a board', () => {
         ['guest join', Posts.POST_TYPES.GUEST_JOIN_CHANNEL, {username: 'user1'}, 'joined the board as a guest.', 'joined the channel as a guest.'],
         ['leave', Posts.POST_TYPES.LEAVE_CHANNEL, {username: 'user1'}, 'left the board.', 'left the channel.'],
         ['add', Posts.POST_TYPES.ADD_TO_CHANNEL, {username: 'actor', addedUsername: 'user1'}, 'added to the board by', 'added to the channel by'],
-        ['add guest', Posts.POST_TYPES.ADD_GUEST_TO_CHANNEL, {username: 'actor', addedUsername: 'user1'}, 'added to the board as a guest by', 'added to the channel as a guest by'],
+        [
+            'add guest',
+            Posts.POST_TYPES.ADD_GUEST_TO_CHANNEL,
+            {username: 'actor', addedUsername: 'user1'},
+            'added to the board as a guest by',
+            'added to the channel as a guest by',
+        ],
         ['remove', Posts.POST_TYPES.REMOVE_FROM_CHANNEL, {removedUsername: 'user1'}, 'was removed from the board', 'was removed from the channel'],
-        ['header updated from', Posts.POST_TYPES.HEADER_CHANGE, {username: 'user1', old_header: 'old', new_header: 'new'}, 'updated the board header', 'updated the channel header'],
-        ['header updated to', Posts.POST_TYPES.HEADER_CHANGE, {username: 'user1', new_header: 'new'}, 'updated the board header to:', 'updated the channel header to:'],
-        ['header removed', Posts.POST_TYPES.HEADER_CHANGE, {username: 'user1', old_header: 'old'}, 'removed the board header (was:', 'removed the channel header (was:'],
-        ['display name', Posts.POST_TYPES.DISPLAYNAME_CHANGE, {username: 'user1', old_displayname: 'Old', new_displayname: 'New'}, 'updated the board display name from: Old to: New', 'updated the channel display name from: Old to: New'],
-        ['convert to private', Posts.POST_TYPES.CONVERT_CHANNEL, {username: 'user1'}, 'converted the board from public to private', 'converted the channel from public to private'],
-        ['purpose updated from', Posts.POST_TYPES.PURPOSE_CHANGE, {username: 'user1', old_purpose: 'old', new_purpose: 'new'}, 'updated the board purpose from: old to: new', 'updated the channel purpose from: old to: new'],
-        ['purpose updated to', Posts.POST_TYPES.PURPOSE_CHANGE, {username: 'user1', new_purpose: 'new'}, 'updated the board purpose to: new', 'updated the channel purpose to: new'],
-        ['purpose removed', Posts.POST_TYPES.PURPOSE_CHANGE, {username: 'user1', old_purpose: 'old'}, 'removed the board purpose (was: old)', 'removed the channel purpose (was: old)'],
+        [
+            'header updated from',
+            Posts.POST_TYPES.HEADER_CHANGE,
+            {username: 'user1', old_header: 'old', new_header: 'new'},
+            'updated the board header',
+            'updated the channel header',
+        ],
+        [
+            'header updated to',
+            Posts.POST_TYPES.HEADER_CHANGE,
+            {username: 'user1', new_header: 'new'},
+            'updated the board header to:',
+            'updated the channel header to:',
+        ],
+        [
+            'header removed',
+            Posts.POST_TYPES.HEADER_CHANGE,
+            {username: 'user1', old_header: 'old'},
+            'removed the board header (was:',
+            'removed the channel header (was:',
+        ],
+        [
+            'display name',
+            Posts.POST_TYPES.DISPLAYNAME_CHANGE,
+            {username: 'user1', old_displayname: 'Old', new_displayname: 'New'},
+            'updated the board display name from: Old to: New',
+            'updated the channel display name from: Old to: New',
+        ],
+        [
+            'convert to private',
+            Posts.POST_TYPES.CONVERT_CHANNEL,
+            {username: 'user1'},
+            'converted the board from public to private',
+            'converted the channel from public to private',
+        ],
+        [
+            'purpose updated from',
+            Posts.POST_TYPES.PURPOSE_CHANGE,
+            {username: 'user1', old_purpose: 'old', new_purpose: 'new'},
+            'updated the board purpose from: old to: new',
+            'updated the channel purpose from: old to: new',
+        ],
+        [
+            'purpose updated to',
+            Posts.POST_TYPES.PURPOSE_CHANGE,
+            {username: 'user1', new_purpose: 'new'},
+            'updated the board purpose to: new',
+            'updated the channel purpose to: new',
+        ],
+        [
+            'purpose removed',
+            Posts.POST_TYPES.PURPOSE_CHANGE,
+            {username: 'user1', old_purpose: 'old'},
+            'removed the board purpose (was: old)',
+            'removed the channel purpose (was: old)',
+        ],
         ['archived', Posts.POST_TYPES.CHANNEL_DELETED, {username: 'user1'}, 'archived the board.', 'archived the channel.'],
         ['unarchived', Posts.POST_TYPES.CHANNEL_UNARCHIVED, {username: 'user1'}, 'unarchived the board.', 'unarchived the channel.'],
-        ['auto-translation enabled', Posts.POST_TYPES.AUTO_TRANSLATION_CHANGE, {username: 'user1', enabled: true}, 'enabled Auto-translation for this board.', 'enabled Auto-translation for this channel.'],
-        ['auto-translation disabled', Posts.POST_TYPES.AUTO_TRANSLATION_CHANGE, {username: 'user1', enabled: false}, 'disabled Auto-translation for this board.', 'disabled Auto-translation for this channel.'],
-        ['now shared', Posts.POST_TYPES.SHARED_CHANNEL_STATE, {shared_channel_state: 'shared', workspace_name: 'Remote'}, 'This board is now shared with Remote.', 'This channel is now shared with Remote.'],
-        ['no longer shared', Posts.POST_TYPES.SHARED_CHANNEL_STATE, {shared_channel_state: 'unshared', workspace_name: 'Remote'}, 'This board is no longer shared with Remote.', 'This channel is no longer shared with Remote.'],
-        ['no longer shared, unknown workspace', Posts.POST_TYPES.SHARED_CHANNEL_STATE, {shared_channel_state: 'unshared'}, 'This board is no longer shared with another workspace.', 'This channel is no longer shared with another workspace.'],
+        [
+            'auto-translation enabled',
+            Posts.POST_TYPES.AUTO_TRANSLATION_CHANGE,
+            {username: 'user1', enabled: true},
+            'enabled Auto-translation for this board.',
+            'enabled Auto-translation for this channel.',
+        ],
+        [
+            'auto-translation disabled',
+            Posts.POST_TYPES.AUTO_TRANSLATION_CHANGE,
+            {username: 'user1', enabled: false},
+            'disabled Auto-translation for this board.',
+            'disabled Auto-translation for this channel.',
+        ],
+        [
+            'now shared',
+            Posts.POST_TYPES.SHARED_CHANNEL_STATE,
+            {shared_channel_state: 'shared', workspace_name: 'Remote'},
+            'This board is now shared with Remote.',
+            'This channel is now shared with Remote.',
+        ],
+        [
+            'no longer shared',
+            Posts.POST_TYPES.SHARED_CHANNEL_STATE,
+            {shared_channel_state: 'unshared', workspace_name: 'Remote'},
+            'This board is no longer shared with Remote.',
+            'This channel is no longer shared with Remote.',
+        ],
+        [
+            'no longer shared, unknown workspace',
+            Posts.POST_TYPES.SHARED_CHANNEL_STATE,
+            {shared_channel_state: 'unshared'},
+            'This board is no longer shared with another workspace.',
+            'This channel is no longer shared with another workspace.',
+        ],
     ];
 
     it.each(cases)('says board in the %s message for a board', (_name, type, props, boardText, channelText) => {
@@ -303,13 +383,43 @@ describe('renderSystemMessage in a board', () => {
         ['you joined', combinedProps(Posts.POST_TYPES.JOIN_CHANNEL, ['current_user_id']), 'You joined the board.', 'joined the channel'],
         ['two users left', combinedProps(Posts.POST_TYPES.LEAVE_CHANNEL, ['user_id_1', 'user_id_2']), '@user1 and @user2 left the board.', 'left the channel'],
         ['one user added', combinedProps(Posts.POST_TYPES.ADD_TO_CHANNEL, ['user_id_1']), '@user1 added to the board by @actor.', 'added to the channel'],
-        ['you were added', combinedProps(Posts.POST_TYPES.ADD_TO_CHANNEL, ['current_user_id']), 'You were added to the board by @actor.', 'added to the channel'],
-        ['one user removed', combinedProps(Posts.POST_TYPES.REMOVE_FROM_CHANNEL, ['user_id_1']), '@user1 was removed from the board.', 'removed from the channel'],
-        ['you were removed', combinedProps(Posts.POST_TYPES.REMOVE_FROM_CHANNEL, ['current_user_id']), 'You were removed from the board.', 'removed from the channel'],
-        ['one user joined and left', combinedProps(Posts.POST_TYPES.JOIN_LEAVE_CHANNEL, ['user_id_1']), '@user1 joined and left the board.', 'left the channel'],
-        ['many users added', combinedProps(Posts.POST_TYPES.ADD_TO_CHANNEL, ['user_id_1', 'user_id_2', 'user_id_3']), 'were added to the board by @actor.', 'added to the channel'],
+        [
+            'you were added',
+            combinedProps(Posts.POST_TYPES.ADD_TO_CHANNEL, ['current_user_id']),
+            'You were added to the board by @actor.',
+            'added to the channel',
+        ],
+        [
+            'one user removed',
+            combinedProps(Posts.POST_TYPES.REMOVE_FROM_CHANNEL, ['user_id_1']),
+            '@user1 was removed from the board.',
+            'removed from the channel',
+        ],
+        [
+            'you were removed',
+            combinedProps(Posts.POST_TYPES.REMOVE_FROM_CHANNEL, ['current_user_id']),
+            'You were removed from the board.',
+            'removed from the channel',
+        ],
+        [
+            'one user joined and left',
+            combinedProps(Posts.POST_TYPES.JOIN_LEAVE_CHANNEL, ['user_id_1']),
+            '@user1 joined and left the board.',
+            'left the channel',
+        ],
+        [
+            'many users added',
+            combinedProps(Posts.POST_TYPES.ADD_TO_CHANNEL, ['user_id_1', 'user_id_2', 'user_id_3']),
+            'were added to the board by @actor.',
+            'added to the channel',
+        ],
         ['many users joined', combinedProps(Posts.POST_TYPES.JOIN_CHANNEL, ['user_id_1', 'user_id_2', 'user_id_3']), 'joined the board.', 'joined the channel'],
-        ['many users removed', combinedProps(Posts.POST_TYPES.REMOVE_FROM_CHANNEL, ['user_id_1', 'user_id_2', 'user_id_3']), 'were removed from the board.', 'removed from the channel'],
+        [
+            'many users removed',
+            combinedProps(Posts.POST_TYPES.REMOVE_FROM_CHANNEL, ['user_id_1', 'user_id_2', 'user_id_3']),
+            'were removed from the board.',
+            'removed from the channel',
+        ],
     ];
 
     it.each(combinedCases)('says board in the combined message when %s in a board', (_name, props, boardText, channelText) => {
@@ -327,7 +437,11 @@ describe('renderSystemMessage in a board', () => {
     });
 
     it('says board in the expanded combined message for many users in a board', async () => {
-        const {container} = renderPost(Posts.POST_TYPES.COMBINED_USER_ACTIVITY, combinedProps(Posts.POST_TYPES.LEAVE_CHANNEL, ['user_id_1', 'user_id_2', 'user_id_3']), true);
+        const {container} = renderPost(
+            Posts.POST_TYPES.COMBINED_USER_ACTIVITY,
+            combinedProps(Posts.POST_TYPES.LEAVE_CHANNEL, ['user_id_1', 'user_id_2', 'user_id_3']),
+            true,
+        );
 
         expect(container).toHaveTextContent('@user1 and 2 others left the board.');
 

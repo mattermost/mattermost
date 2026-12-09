@@ -34,8 +34,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ViewPinnedPosts', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <ViewPinnedPosts channelID={channel.id}/>
-            </WithTestMenuContext>, state,
+                <ViewPinnedPosts channelID={channel.id} />
+            </WithTestMenuContext>,
+            state,
         );
 
         const menuItem = screen.getByText('View Pinned Posts');
@@ -59,8 +60,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ViewPinnedPosts', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <ViewPinnedPosts channelID={channel.id}/>
-            </WithTestMenuContext>, state,
+                <ViewPinnedPosts channelID={channel.id} />
+            </WithTestMenuContext>,
+            state,
         );
 
         const menuItem = screen.getByText('View Pinned Posts');

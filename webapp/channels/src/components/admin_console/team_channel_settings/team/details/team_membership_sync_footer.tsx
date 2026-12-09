@@ -11,8 +11,8 @@ import {createAccessControlTeamSyncJob} from 'mattermost-redux/actions/access_co
 import {getJobsByType} from 'mattermost-redux/actions/jobs';
 
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
-
 import 'components/team_settings/team_access_policies_tab/sync_status_footer.scss';
+
 import './team_membership_sync_footer.scss';
 
 const JOB_TYPE_TEAM_SYNC = 'access_control_team_sync' as JobType;
@@ -134,10 +134,8 @@ export default function TeamMembershipSyncFooter({teamId, hasAbacPolicy}: Props)
     return (
         <div className='TeamMembershipSyncFooter'>
             <div className='SyncStatusFooter'>
-                <i className='icon icon-information-outline SyncStatusFooter__icon'/>
-                <span className='SyncStatusFooter__text'>
-                    {timeText}
-                </span>
+                <i className='icon icon-information-outline SyncStatusFooter__icon' />
+                <span className='SyncStatusFooter__text'>{timeText}</span>
                 {syncing ? (
                     <>
                         <span className='SyncStatusFooter__syncing'>
@@ -146,7 +144,7 @@ export default function TeamMembershipSyncFooter({teamId, hasAbacPolicy}: Props)
                                 defaultMessage: 'Syncing...',
                             })}
                         </span>
-                        <LoadingSpinner/>
+                        <LoadingSpinner />
                     </>
                 ) : (
                     <button

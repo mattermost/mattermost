@@ -121,7 +121,7 @@ describe('SelectedValueChips', () => {
             onRemove: jest.fn(),
             ...overrides,
         };
-        const rendered = renderWithContext(<SelectedValueChips {...props}/>);
+        const rendered = renderWithContext(<SelectedValueChips {...props} />);
         return {...rendered, props};
     };
 
@@ -166,7 +166,7 @@ describe('SelectedValueChips', () => {
     test('trailingChips are rendered after the chips', () => {
         renderChips({
             selectedIds: ['opt-air'],
-            trailingChips: <span data-testid='masked-chip'/>,
+            trailingChips: <span data-testid='masked-chip' />,
         });
         expect(screen.getByTestId('masked-chip')).toBeInTheDocument();
         const chips = document.querySelector('.hierarchical-value-menu__chips') as HTMLElement;
@@ -314,7 +314,9 @@ describe('SelectedValueChips', () => {
         });
 
         expect(document.querySelector('.hierarchical-value-menu__chip--pending .hierarchical-value-menu__chip-value')).toBeEmptyDOMElement();
-        expect(document.querySelector('.hierarchical-value-menu__chip--unavailable .hierarchical-value-menu__chip-value')).toHaveTextContent('Value unavailable');
+        expect(document.querySelector('.hierarchical-value-menu__chip--unavailable .hierarchical-value-menu__chip-value')).toHaveTextContent(
+            'Value unavailable',
+        );
     });
 
     test('pending class when state is pending', () => {
@@ -337,7 +339,7 @@ describe('SelectedValueChips', () => {
 
 describe('HierarchicalMenuStatus', () => {
     test('spinner on loading', () => {
-        renderWithContext(<HierarchicalMenuStatus kind='loading'/>);
+        renderWithContext(<HierarchicalMenuStatus kind='loading' />);
         expect(screen.getByTestId('loadingSpinner')).toBeInTheDocument();
         expect(screen.getByText('Loading values…')).toBeInTheDocument();
     });
@@ -356,16 +358,16 @@ describe('HierarchicalMenuStatus', () => {
     });
 
     test.each(['empty', 'withheld', 'no_results'] as const)('no Retry on %s', (kind) => {
-        renderWithContext(<HierarchicalMenuStatus kind={kind}/>);
+        renderWithContext(<HierarchicalMenuStatus kind={kind} />);
         expect(screen.queryByRole('button', {name: 'Retry'})).toBeNull();
     });
 
     test('copy strings match COPY', () => {
-        const {rerender} = renderWithContext(<HierarchicalMenuStatus kind='empty'/>);
+        const {rerender} = renderWithContext(<HierarchicalMenuStatus kind='empty' />);
         expect(screen.getByText(COPY.empty)).toBeInTheDocument();
-        rerender(<HierarchicalMenuStatus kind='withheld'/>);
+        rerender(<HierarchicalMenuStatus kind='withheld' />);
         expect(screen.getByText(COPY.withheld)).toBeInTheDocument();
-        rerender(<HierarchicalMenuStatus kind='no_results'/>);
+        rerender(<HierarchicalMenuStatus kind='no_results' />);
         expect(screen.getByText(COPY.noResults)).toBeInTheDocument();
     });
 });
@@ -381,7 +383,7 @@ describe('HierarchicalMenuSearch', () => {
             inputRef: React.createRef<HTMLInputElement>(),
             ...overrides,
         };
-        const rendered = renderWithContext(<HierarchicalMenuSearch {...props}/>);
+        const rendered = renderWithContext(<HierarchicalMenuSearch {...props} />);
         return {...rendered, props};
     };
 
@@ -572,10 +574,7 @@ describe('HierarchicalValueMenu chrome (mounted)', () => {
         });
 
         test('inlined options plus options_count on a cyclic graph render empty, not withheld', async () => {
-            const cyclic = [
-                opt('opt-a', 'Alpha', ['Bravo']),
-                opt('opt-b', 'Bravo', ['Alpha']),
-            ];
+            const cyclic = [opt('opt-a', 'Alpha', ['Bravo']), opt('opt-b', 'Bravo', ['Alpha'])];
             mockPageAll.mockResolvedValue([]);
             renderMenu({
                 field: {
@@ -633,10 +632,7 @@ describe('HierarchicalValueMenu chrome (mounted)', () => {
         // must not claim there are none -- Phase 2 guards cycles throughout, so it
         // evidently considers them reachable.
         test('a parent cycle does not claim the attribute has no values', async () => {
-            mockPageAll.mockResolvedValue([
-                opt('opt-a', 'Alpha', ['Bravo']),
-                opt('opt-b', 'Bravo', ['Alpha']),
-            ]);
+            mockPageAll.mockResolvedValue([opt('opt-a', 'Alpha', ['Bravo']), opt('opt-b', 'Bravo', ['Alpha'])]);
             renderMenu();
 
             await openMenu();
@@ -647,10 +643,7 @@ describe('HierarchicalValueMenu chrome (mounted)', () => {
         });
 
         test('a value inside a parent cycle is still reachable by search', async () => {
-            mockPageAll.mockResolvedValue([
-                opt('opt-a', 'Alpha', ['Bravo']),
-                opt('opt-b', 'Bravo', ['Alpha']),
-            ]);
+            mockPageAll.mockResolvedValue([opt('opt-a', 'Alpha', ['Bravo']), opt('opt-b', 'Bravo', ['Alpha'])]);
             renderMenu();
 
             await openMenu();
@@ -698,10 +691,7 @@ describe('HierarchicalValueMenu chrome (mounted)', () => {
 
             await userEvent.type(searchBox(), 'program');
 
-            expect(everyRow().map((element) => element.getAttribute('aria-label'))).toEqual([
-                'Air Program',
-                'F-18 Program',
-            ]);
+            expect(everyRow().map((element) => element.getAttribute('aria-label'))).toEqual(['Air Program', 'F-18 Program']);
         });
 
         test('search matches on label, case-insensitively', async () => {
@@ -714,9 +704,7 @@ describe('HierarchicalValueMenu chrome (mounted)', () => {
         });
 
         test('caps a broad search and reports truncation', async () => {
-            const many = Array.from({length: GRAPH_MAX_SEARCH_ROWS + 5}, (unused, index) => (
-                opt(`opt-${index}`, `Option ${index}`)
-            ));
+            const many = Array.from({length: GRAPH_MAX_SEARCH_ROWS + 5}, (unused, index) => opt(`opt-${index}`, `Option ${index}`));
             await openTree(many);
             await userEvent.type(searchBox(), 'option');
 
@@ -1045,7 +1033,7 @@ describe('HierarchicalValueMenu chrome (mounted)', () => {
                         key='channel-attributes'
                         id='channel-attributes'
                         role='menuitemradio'
-                        labels={<span data-testid='channel-attributes-label'/>}
+                        labels={<span data-testid='channel-attributes-label' />}
                     />,
                 ],
             });

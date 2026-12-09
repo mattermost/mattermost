@@ -15,7 +15,7 @@ export default function BackIcon(props: React.HTMLAttributes<HTMLSpanElement>) {
                 role='img'
                 aria-label={formatMessage({id: 'generic_icons.back', defaultMessage: 'Back Icon'})}
             >
-                <path d='M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z'/>
+                <path d='M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z' />
             </svg>
         </span>
     );

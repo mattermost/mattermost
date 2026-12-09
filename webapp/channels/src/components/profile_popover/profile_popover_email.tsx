@@ -8,11 +8,7 @@ type Props = {
     haveOverrideProp?: boolean;
     isBot?: boolean;
 };
-const ProfilePopoverEmail = ({
-    email,
-    haveOverrideProp,
-    isBot,
-}: Props) => {
+const ProfilePopoverEmail = ({email, haveOverrideProp, isBot}: Props) => {
     if (!email || isBot || haveOverrideProp) {
         return null;
     }
@@ -26,7 +22,6 @@ const ProfilePopoverEmail = ({
         <div
             title={email}
             className='user-profile-popover__email'
-
         >
             <i
                 className='icon icon-email-outline'

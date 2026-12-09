@@ -62,19 +62,12 @@ export default class LeaveTeamModal extends React.PureComponent<Props, State> {
     handleSubmit = () => {
         this.handleHide();
 
-        this.props.actions.leaveTeam(
-            this.props.currentTeamId,
-            this.props.currentUserId,
-        );
+        this.props.actions.leaveTeam(this.props.currentTeamId, this.props.currentUserId);
         this.props.actions.toggleSideBarRightMenu();
     };
 
     render() {
-        const {
-            currentUser,
-            numOfPrivateChannels,
-            numOfPublicChannels,
-        } = this.props;
+        const {currentUser, numOfPrivateChannels, numOfPublicChannels} = this.props;
 
         const isGuest = UserUtils.isGuest(currentUser.roles);
 
@@ -173,9 +166,7 @@ export default class LeaveTeamModal extends React.PureComponent<Props, State> {
                         />
                     </Modal.Title>
                 </Modal.Header>
-                <Modal.Body>
-                    {modalMessage}
-                </Modal.Body>
+                <Modal.Body>{modalMessage}</Modal.Body>
                 <Modal.Footer>
                     <Button
                         type='button'

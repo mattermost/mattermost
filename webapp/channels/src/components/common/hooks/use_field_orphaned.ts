@@ -33,10 +33,7 @@ export function useInstalledPluginIds(): ReadonlySet<string> {
     const plugins = useSelector((state: GlobalState) => state.entities.admin.plugins);
     const pluginStatuses = useSelector((state: GlobalState) => state.entities.admin.pluginStatuses);
 
-    return useMemo(
-        () => new Set([...Object.keys(plugins ?? {}), ...Object.keys(pluginStatuses ?? {})]),
-        [plugins, pluginStatuses],
-    );
+    return useMemo(() => new Set([...Object.keys(plugins ?? {}), ...Object.keys(pluginStatuses ?? {})]), [plugins, pluginStatuses]);
 }
 
 export function useIsFieldOrphaned(field: Pick<PropertyField, 'attrs'>): boolean {
@@ -61,9 +58,12 @@ export function usePluginInventoryLoaded(shouldFetch: boolean): boolean {
     const requestedRef = useRef(false);
     const isMountedRef = useRef(true);
 
-    useEffect(() => () => {
-        isMountedRef.current = false;
-    }, []);
+    useEffect(
+        () => () => {
+            isMountedRef.current = false;
+        },
+        [],
+    );
 
     useEffect(() => {
         if (!shouldFetch || requestedRef.current) {

@@ -64,9 +64,17 @@ const GenericUserSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Us
                 </span>
                 <span id={ids.description}>{description}</span>
             </div>
-            {item.is_bot && <span id={ids.botTag}><BotTag/></span>}
-            {isGuest(item.roles) && <span id={ids.guestTag}><GuestTag/></span>}
-            {item.props?.importedInactive === 'true' && <ImportedInactiveTag/>}
+            {item.is_bot && (
+                <span id={ids.botTag}>
+                    <BotTag />
+                </span>
+            )}
+            {isGuest(item.roles) && (
+                <span id={ids.guestTag}>
+                    <GuestTag />
+                </span>
+            )}
+            {item.props?.importedInactive === 'true' && <ImportedInactiveTag />}
         </SuggestionContainer>
     );
 });
@@ -84,23 +92,25 @@ export default class GenericUserProvider extends Provider {
         const normalizedPretext = pretext.toLowerCase();
         this.startNewRequest(normalizedPretext);
 
-        this.debounceServerRequest(() => this.autocompleteUsers(normalizedPretext).then((data) => {
-            if (this.shouldCancelDispatch(normalizedPretext)) {
-                return;
-            }
+        this.debounceServerRequest(() =>
+            this.autocompleteUsers(normalizedPretext).then((data) => {
+                if (this.shouldCancelDispatch(normalizedPretext)) {
+                    return;
+                }
 
-            const users = data?.users;
-            if (!users) {
-                return;
-            }
+                const users = data?.users;
+                if (!users) {
+                    return;
+                }
 
-            resultsCallback({
-                matchedPretext: normalizedPretext,
-                terms: users.map((user: UserProfile) => user.username),
-                items: users,
-                component: GenericUserSuggestion,
-            });
-        }));
+                resultsCallback({
+                    matchedPretext: normalizedPretext,
+                    terms: users.map((user: UserProfile) => user.username),
+                    items: users,
+                    component: GenericUserSuggestion,
+                });
+            }),
+        );
 
         return true;
     }

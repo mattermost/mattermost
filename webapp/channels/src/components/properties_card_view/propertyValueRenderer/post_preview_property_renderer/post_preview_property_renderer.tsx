@@ -37,13 +37,15 @@ export default function PostPreviewPropertyRenderer({metadata}: Props) {
         channel_id: post.channel_id,
     };
 
-    const postPreviewFooterMessage = formatMessage({
-        id: 'forward_post_modal.preview.footer_message',
-        defaultMessage: 'Originally posted in ~{channel}',
-    },
-    {
-        channel: channel?.display_name || '',
-    });
+    const postPreviewFooterMessage = formatMessage(
+        {
+            id: 'forward_post_modal.preview.footer_message',
+            defaultMessage: 'Originally posted in ~{channel}',
+        },
+        {
+            channel: channel?.display_name || '',
+        },
+    );
 
     return (
         <div

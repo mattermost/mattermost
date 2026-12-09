@@ -161,7 +161,7 @@ describe('AttributeAppliesToUserItem', () => {
         // the prop change, letting Remove's own disabled state be asserted directly.
         await userEvent.click(screen.getByTestId('attributeAppliesToRow-user-toggle'));
         const disabledProps = {onRemove, disabled: true};
-        rerender(<AttributeAppliesToUserItem {...disabledProps}/>);
+        rerender(<AttributeAppliesToUserItem {...disabledProps} />);
 
         expect(screen.getByTestId('attributeAppliesToRow-user-toggle')).toBeDisabled();
         expect(screen.getByTestId('attributeAppliesToRow-user-remove')).toBeDisabled();

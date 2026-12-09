@@ -49,51 +49,60 @@ export function useOptionRemovalGuard(check: OptionUsageCheck | undefined): Opti
     const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
 
     const mountedRef = useRef(true);
-    useEffect(() => () => {
-        mountedRef.current = false;
-    }, []);
+    useEffect(
+        () => () => {
+            mountedRef.current = false;
+        },
+        [],
+    );
 
     // Callers pass a fresh object each render; keying on its parts keeps the
     // guard stable so memoized consumers don't rebuild on every render.
     const objectType = check?.objectType;
     const fieldId = check?.fieldId;
 
-    const requestRemoval = useCallback(async (optionId: string, remove: () => void) => {
-        if (!objectType || !fieldId || !isSavedOptionId(optionId)) {
-            remove();
-            return;
-        }
+    const requestRemoval = useCallback(
+        async (optionId: string, remove: () => void) => {
+            if (!objectType || !fieldId || !isSavedOptionId(optionId)) {
+                remove();
+                return;
+            }
 
-        setChecking((prev) => toggled(prev, optionId, true));
-        setInUse((prev) => toggled(prev, optionId, false));
-        setFailed((prev) => toggled(prev, optionId, false));
+            setChecking((prev) => toggled(prev, optionId, true));
+            setInUse((prev) => toggled(prev, optionId, false));
+            setFailed((prev) => toggled(prev, optionId, false));
 
-        let optionInUse = false;
-        let checkFailed = false;
-        try {
-            const result = await Client4.getPropertyFieldOptionsInUse(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId, [optionId]);
-            optionInUse = result.option_ids.includes(optionId);
-        } catch {
-            checkFailed = true;
-        }
+            let optionInUse = false;
+            let checkFailed = false;
+            try {
+                const result = await Client4.getPropertyFieldOptionsInUse(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId, [optionId]);
+                optionInUse = result.option_ids.includes(optionId);
+            } catch {
+                checkFailed = true;
+            }
 
-        if (!mountedRef.current) {
-            return;
-        }
-        setChecking((prev) => toggled(prev, optionId, false));
-        if (checkFailed) {
-            setFailed((prev) => toggled(prev, optionId, true));
-        } else if (optionInUse) {
-            setInUse((prev) => toggled(prev, optionId, true));
-        } else {
-            remove();
-        }
-    }, [objectType, fieldId]);
+            if (!mountedRef.current) {
+                return;
+            }
+            setChecking((prev) => toggled(prev, optionId, false));
+            if (checkFailed) {
+                setFailed((prev) => toggled(prev, optionId, true));
+            } else if (optionInUse) {
+                setInUse((prev) => toggled(prev, optionId, true));
+            } else {
+                remove();
+            }
+        },
+        [objectType, fieldId],
+    );
 
-    return useMemo(() => ({
-        isChecking: (optionId: string) => checking.has(optionId),
-        isInUse: (optionId: string) => inUse.has(optionId),
-        hasCheckFailed: (optionId: string) => failed.has(optionId),
-        requestRemoval,
-    }), [checking, inUse, failed, requestRemoval]);
+    return useMemo(
+        () => ({
+            isChecking: (optionId: string) => checking.has(optionId),
+            isInUse: (optionId: string) => inUse.has(optionId),
+            hasCheckFailed: (optionId: string) => failed.has(optionId),
+            requestRemoval,
+        }),
+        [checking, inUse, failed, requestRemoval],
+    );
 }

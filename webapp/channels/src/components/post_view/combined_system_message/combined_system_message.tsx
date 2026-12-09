@@ -19,10 +19,8 @@ import type {ChannelKind} from 'types/store/plugins';
 
 import LastUsers from './last_users';
 
-const {
-    JOIN_CHANNEL, ADD_TO_CHANNEL, REMOVE_FROM_CHANNEL, LEAVE_CHANNEL, JOIN_LEAVE_CHANNEL,
-    JOIN_TEAM, ADD_TO_TEAM, REMOVE_FROM_TEAM, LEAVE_TEAM,
-} = Posts.POST_TYPES;
+const {JOIN_CHANNEL, ADD_TO_CHANNEL, REMOVE_FROM_CHANNEL, LEAVE_CHANNEL, JOIN_LEAVE_CHANNEL, JOIN_TEAM, ADD_TO_TEAM, REMOVE_FROM_TEAM, LEAVE_TEAM} =
+    Posts.POST_TYPES;
 
 type PostTypeMessageKey = 'one' | 'one_you' | 'two' | 'many_expanded';
 
@@ -374,13 +372,7 @@ export class CombinedSystemMessage extends React.PureComponent<Props> {
     };
 
     getAllUsernames = (): {[p: string]: string} => {
-        const {
-            allUserIds,
-            allUsernames,
-            currentUserId,
-            currentUsername,
-            userProfiles,
-        } = this.props;
+        const {allUserIds, allUsernames, currentUserId, currentUsername, userProfiles} = this.props;
         const {formatMessage} = this.props.intl;
         const usernames = userProfiles.reduce((acc: {[key: string]: string}, user: UserProfile) => {
             acc[user.id] = user.username;
@@ -406,15 +398,15 @@ export class CombinedSystemMessage extends React.PureComponent<Props> {
         const {formatMessage} = this.props.intl;
         const someone = formatMessage({id: 'channel_loader.someone', defaultMessage: 'Someone'});
 
-        const usernames = userIdsArray.
-            filter((userId) => {
+        const usernames = userIdsArray
+            .filter((userId) => {
                 return userId !== currentUserId && userId !== currentUsername;
-            }).
-            map((userId) => {
+            })
+            .map((userId) => {
                 const username = secureGetFromRecord(allUsernames, userId);
                 return username ? `@${username}` : someone;
-            }).
-            filter((username) => {
+            })
+            .filter((username) => {
                 return username && username !== '';
             });
 
@@ -469,10 +461,7 @@ export class CombinedSystemMessage extends React.PureComponent<Props> {
         if (numOthers === 0) {
             localeHolder = selectedPostTypeMessage.one;
 
-            if (
-                (userIds[0] === this.props.currentUserId || userIds[0] === this.props.currentUsername) &&
-                selectedPostTypeMessage.one_you
-            ) {
+            if ((userIds[0] === this.props.currentUserId || userIds[0] === this.props.currentUsername) && selectedPostTypeMessage.one_you) {
                 localeHolder = selectedPostTypeMessage.one_you;
             }
         } else if (numOthers === 1) {
@@ -493,24 +482,18 @@ export class CombinedSystemMessage extends React.PureComponent<Props> {
         return (
             <React.Fragment key={index}>
                 {this.renderFormattedMessage(postType, userIds, actorId)}
-                <br/>
+                <br />
             </React.Fragment>
         );
     }
 
     render(): JSX.Element {
-        const {
-            currentUserId,
-            messageData,
-        } = this.props;
+        const {currentUserId, messageData} = this.props;
 
         const content = [];
         for (let i = 0; i < messageData.length; i++) {
             const message = messageData[i];
-            const {
-                postType,
-                actorId,
-            } = message;
+            const {postType, actorId} = message;
             let userIds = message.userIds;
 
             if (!this.props.showJoinLeave && actorId !== currentUserId) {
@@ -528,11 +511,7 @@ export class CombinedSystemMessage extends React.PureComponent<Props> {
             content.push(this.renderMessage(i, postType, userIds, actorId));
         }
 
-        return (
-            <>
-                {content}
-            </>
-        );
+        return <>{content}</>;
     }
 }
 

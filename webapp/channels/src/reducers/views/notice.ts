@@ -11,15 +11,15 @@ import type {MMAction} from 'types/store';
 
 function hasBeenDismissed(state: Record<string, boolean> = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.DISMISS_NOTICE:
-        return {...state, [action.data]: true};
-    case ActionTypes.SHOW_NOTICE:
-        return {...state, [action.data]: false};
+        case ActionTypes.DISMISS_NOTICE:
+            return {...state, [action.data]: true};
+        case ActionTypes.SHOW_NOTICE:
+            return {...state, [action.data]: false};
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 

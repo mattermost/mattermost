@@ -25,7 +25,7 @@ jest.mock('components/textbox', () => ({
     )),
 }));
 
-jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () => (
+jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () =>
     jest.fn().mockImplementation((props) => (
         <button
             data-testid='mock-show-format'
@@ -34,8 +34,8 @@ jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () 
         >
             {'Toggle Preview'}
         </button>
-    ))
-));
+    )),
+);
 
 describe('AdvancedTextbox', () => {
     const defaultProps: ComponentProps<typeof AdvancedTextbox> = {
@@ -53,7 +53,7 @@ describe('AdvancedTextbox', () => {
     };
 
     test('renders correctly with all props', () => {
-        render(<AdvancedTextbox {...defaultProps}/>);
+        render(<AdvancedTextbox {...defaultProps} />);
 
         // Check if textbox is rendered with correct value
         const textbox = screen.getByTestId('mock-textbox');
@@ -68,7 +68,7 @@ describe('AdvancedTextbox', () => {
     });
 
     test('calls onChange when text is changed', async () => {
-        render(<AdvancedTextbox {...defaultProps}/>);
+        render(<AdvancedTextbox {...defaultProps} />);
 
         const textbox = screen.getByTestId('mock-textbox');
         await userEvent.clear(textbox);
@@ -78,7 +78,7 @@ describe('AdvancedTextbox', () => {
     });
 
     test('calls onKeyPress when a key is pressed', async () => {
-        render(<AdvancedTextbox {...defaultProps}/>);
+        render(<AdvancedTextbox {...defaultProps} />);
 
         const textbox = screen.getByTestId('mock-textbox');
         await userEvent.type(textbox, '{enter}');
@@ -87,7 +87,7 @@ describe('AdvancedTextbox', () => {
     });
 
     test('calls togglePreview when preview button is clicked', async () => {
-        render(<AdvancedTextbox {...defaultProps}/>);
+        render(<AdvancedTextbox {...defaultProps} />);
 
         const previewButton = screen.getByTestId('mock-show-format');
         await userEvent.click(previewButton);
@@ -96,21 +96,21 @@ describe('AdvancedTextbox', () => {
     });
 
     test('renders with preview mode active when specified', () => {
-        render(<AdvancedTextbox {...{...defaultProps, preview: true}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, preview: true}} />);
 
         const previewButton = screen.getByTestId('mock-show-format');
         expect(previewButton).toHaveClass('active');
     });
 
     test('renders without description when not provided', () => {
-        render(<AdvancedTextbox {...{...defaultProps, descriptionMessage: undefined}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, descriptionMessage: undefined}} />);
 
         expect(screen.queryByTestId('mm-modal-generic-section-item__description')).not.toBeInTheDocument();
     });
 
     test('handles JSX element as descriptionMessage', () => {
         const jsxDescription = <span data-testid='jsx-description'>{'JSX Description'}</span>;
-        render(<AdvancedTextbox {...{...defaultProps, descriptionMessage: jsxDescription}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, descriptionMessage: jsxDescription}} />);
 
         expect(screen.getByTestId('jsx-description')).toBeInTheDocument();
         expect(screen.getByText('JSX Description')).toBeInTheDocument();
@@ -123,9 +123,9 @@ describe('AdvancedTextbox', () => {
             value: 'Short text',
             showCharacterCount: true,
         };
-        const {rerender} = render(<AdvancedTextbox {...props}/>);
+        const {rerender} = render(<AdvancedTextbox {...props} />);
 
-        rerender(<AdvancedTextbox {...{...props, value: 'This text is too long and exceeds the limit'}}/>);
+        rerender(<AdvancedTextbox {...{...props, value: 'This text is too long and exceeds the limit'}} />);
 
         expect(screen.getByText('43/10')).toBeInTheDocument();
     });
@@ -138,13 +138,13 @@ describe('AdvancedTextbox', () => {
             showCharacterCount: true,
         };
 
-        const {rerender} = render(<AdvancedTextbox {...props}/>);
+        const {rerender} = render(<AdvancedTextbox {...props} />);
 
         // Initially under the limit
         expect(screen.queryByText(/exceeds the maximum character limit/)).not.toBeInTheDocument();
 
         // Update with text that exceeds the limit
-        rerender(<AdvancedTextbox {...{...props, value: 'This text is too long and exceeds the limit'}}/>);
+        rerender(<AdvancedTextbox {...{...props, value: 'This text is too long and exceeds the limit'}} />);
 
         // Should show error message
         expect(screen.getByText(/exceeds the maximum character limit/)).toBeInTheDocument();
@@ -160,13 +160,13 @@ describe('AdvancedTextbox', () => {
             showCharacterCount: true,
         };
 
-        const {rerender} = render(<AdvancedTextbox {...props}/>);
+        const {rerender} = render(<AdvancedTextbox {...props} />);
 
         // Empty text should not trigger min length error
         expect(screen.queryByText(/must be at least/)).not.toBeInTheDocument();
 
         // Update with text that is below the minimum limit
-        rerender(<AdvancedTextbox {...{...props, value: 'Too short'}}/>);
+        rerender(<AdvancedTextbox {...{...props, value: 'Too short'}} />);
 
         // Should show error message
         expect(screen.getByText(/must be at least 10 characters/)).toBeInTheDocument();
@@ -183,7 +183,7 @@ describe('AdvancedTextbox', () => {
             showCharacterCount: true,
         };
 
-        render(<AdvancedTextbox {...props}/>);
+        render(<AdvancedTextbox {...props} />);
 
         // Should show custom error message
         expect(screen.getByText('Custom minimum length error')).toBeInTheDocument();
@@ -198,20 +198,20 @@ describe('AdvancedTextbox', () => {
             showCharacterCount: true,
         };
 
-        const {rerender} = render(<AdvancedTextbox {...props}/>);
+        const {rerender} = render(<AdvancedTextbox {...props} />);
 
         // Initially below the minimum
         expect(screen.getByText(/must be at least 5 characters/)).toBeInTheDocument();
 
         // Update with text that meets the minimum
-        rerender(<AdvancedTextbox {...{...props, value: 'abcdef'}}/>);
+        rerender(<AdvancedTextbox {...{...props, value: 'abcdef'}} />);
 
         // Error should be cleared
         expect(screen.queryByText(/must be at least 5 characters/)).not.toBeInTheDocument();
     });
 
     test('does not render preview toggle button when readOnly is true', () => {
-        render(<AdvancedTextbox {...{...defaultProps, readOnly: true}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, readOnly: true}} />);
 
         // Preview toggle button should not be in the document
         expect(screen.queryByTestId('mock-show-format')).not.toBeInTheDocument();
@@ -225,7 +225,7 @@ describe('AdvancedTextbox', () => {
         TextboxMock.mockClear();
 
         // Render with readOnly true and preview false
-        render(<AdvancedTextbox {...{...defaultProps, readOnly: true, preview: false}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, readOnly: true, preview: false}} />);
 
         // Verify Textbox was called with preview=true
         expect(TextboxMock).toHaveBeenCalledWith(
@@ -238,14 +238,14 @@ describe('AdvancedTextbox', () => {
 
     // Tests for the floating label functionality
     test('does not render label when name prop is not provided', () => {
-        render(<AdvancedTextbox {...defaultProps}/>);
+        render(<AdvancedTextbox {...defaultProps} />);
 
         // Label should not be in the document
         expect(document.querySelector('.AdvancedTextbox__label')).not.toBeInTheDocument();
     });
 
     test('renders label when name prop is provided', () => {
-        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label'}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label'}} />);
 
         // Label should be in the document
         const label = document.querySelector('.AdvancedTextbox__label');
@@ -254,7 +254,7 @@ describe('AdvancedTextbox', () => {
     });
 
     test('applies active class to label when component has value', () => {
-        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: 'Some value'}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: 'Some value'}} />);
 
         // Label should have active class
         const label = document.querySelector('.AdvancedTextbox__label');
@@ -262,7 +262,7 @@ describe('AdvancedTextbox', () => {
     });
 
     test('applies active class to label when component is focused', () => {
-        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: ''}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: ''}} />);
 
         // Initially label should not have active class
         let label = document.querySelector('.AdvancedTextbox__label');
@@ -280,7 +280,7 @@ describe('AdvancedTextbox', () => {
     });
 
     test('removes active class from label when component loses focus and has no value', () => {
-        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: ''}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: ''}} />);
 
         // Focus the textbox
         const textbox = screen.getByTestId('mock-textbox');
@@ -300,7 +300,7 @@ describe('AdvancedTextbox', () => {
     });
 
     test('keeps active class on label when component loses focus but has value', () => {
-        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: 'Some value'}}/>);
+        render(<AdvancedTextbox {...{...defaultProps, name: 'Test Label', value: 'Some value'}} />);
 
         // Focus the textbox
         const textbox = screen.getByTestId('mock-textbox');

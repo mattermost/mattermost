@@ -47,19 +47,19 @@ function getState(teams = [teamA, teamB, teamC]): DeepPartial<GlobalState> {
 
 describe('ProductRailTeamMenu', () => {
     test('should show the current team with a card for each of up to two other teams', () => {
-        const {container, unmount} = renderWithContext(<ProductRailTeamMenu/>, getState());
+        const {container, unmount} = renderWithContext(<ProductRailTeamMenu />, getState());
 
         expect(screen.getByRole('button', {name: 'Switch teams'})).toHaveTextContent('Al');
         expect(container.querySelectorAll('.ProductRail__teamStackCard')).toHaveLength(2);
 
         unmount();
-        const {container: twoTeams} = renderWithContext(<ProductRailTeamMenu/>, getState([teamA, teamB]));
+        const {container: twoTeams} = renderWithContext(<ProductRailTeamMenu />, getState([teamA, teamB]));
 
         expect(twoTeams.querySelectorAll('.ProductRail__teamStackCard')).toHaveLength(1);
     });
 
     test('should open the teams on hover', async () => {
-        renderWithContext(<ProductRailTeamMenu/>, getState());
+        renderWithContext(<ProductRailTeamMenu />, getState());
 
         await userEvent.hover(screen.getByRole('button', {name: 'Switch teams'}));
 
@@ -67,7 +67,7 @@ describe('ProductRailTeamMenu', () => {
     });
 
     test('should list every team and mark the current one', async () => {
-        renderWithContext(<ProductRailTeamMenu/>, getState());
+        renderWithContext(<ProductRailTeamMenu />, getState());
 
         await userEvent.click(screen.getByRole('button', {name: 'Switch teams'}));
 
@@ -76,8 +76,8 @@ describe('ProductRailTeamMenu', () => {
         expect(screen.getByRole('menuitem', {name: /Charlie/})).toBeInTheDocument();
     });
 
-    test('should leave bringing the team sidebar back to the rail\'s own button', async () => {
-        renderWithContext(<ProductRailTeamMenu/>, getState());
+    test("should leave bringing the team sidebar back to the rail's own button", async () => {
+        renderWithContext(<ProductRailTeamMenu />, getState());
 
         await userEvent.click(screen.getByRole('button', {name: 'Switch teams'}));
 
@@ -90,9 +90,17 @@ describe('ProductRailTeamMenu', () => {
             mockTeamsUnreadStatuses = [new Set(), new Map(), new Map()];
         });
 
-        test('should count other teams\' mentions on the button, and mark each team\'s in the menu', async () => {
-            mockTeamsUnreadStatuses = [new Set(['teamA', 'teamB', 'teamC']), new Map([['teamA', 7], ['teamB', 3], ['teamC', 2]]), new Map()];
-            renderWithContext(<ProductRailTeamMenu/>, getState());
+        test("should count other teams' mentions on the button, and mark each team's in the menu", async () => {
+            mockTeamsUnreadStatuses = [
+                new Set(['teamA', 'teamB', 'teamC']),
+                new Map([
+                    ['teamA', 7],
+                    ['teamB', 3],
+                    ['teamC', 2],
+                ]),
+                new Map(),
+            ];
+            renderWithContext(<ProductRailTeamMenu />, getState());
 
             // The current team's own mentions are left out, and the count is part of the button's name.
             const button = screen.getByRole('button', {name: 'Switch teams, 5 mentions in other teams'});
@@ -105,9 +113,9 @@ describe('ProductRailTeamMenu', () => {
             expect(screen.getByRole('menuitem', {name: /Alpha/})).not.toHaveTextContent('7');
         });
 
-        test('should show a dot for other teams\' unread messages without mentions', () => {
+        test("should show a dot for other teams' unread messages without mentions", () => {
             mockTeamsUnreadStatuses = [new Set(['teamB']), new Map(), new Map()];
-            const {container} = renderWithContext(<ProductRailTeamMenu/>, getState());
+            const {container} = renderWithContext(<ProductRailTeamMenu />, getState());
 
             expect(screen.getByRole('button', {name: 'Switch teams, unread messages in other teams'})).toBeInTheDocument();
             expect(container.querySelector('.ProductRail__teamStack .ProductRail__dot')).toBeInTheDocument();

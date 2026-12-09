@@ -16,12 +16,10 @@ const FeatureList = (props: FeatureListProps) => {
     const intl = useIntl();
 
     const featuresCloudProfessional = [
-        intl.formatMessage(
-            {
-                id: 'admin.billing.subscription.planDetails.features.fileStorage',
-                defaultMessage: 'Unlimited file storage',
-            },
-        ),
+        intl.formatMessage({
+            id: 'admin.billing.subscription.planDetails.features.fileStorage',
+            defaultMessage: 'Unlimited file storage',
+        }),
         intl.formatMessage({
             id: 'admin.billing.subscription.planDetails.features.guestAccounts',
             defaultMessage: 'Guest Accounts',
@@ -95,20 +93,20 @@ const FeatureList = (props: FeatureListProps) => {
     let features: string[] = [];
 
     switch (props.subscriptionPlan) {
-    case CloudProducts.PROFESSIONAL:
-        features = featuresCloudProfessional;
-        break;
+        case CloudProducts.PROFESSIONAL:
+            features = featuresCloudProfessional;
+            break;
 
-    case CloudProducts.ENTERPRISE:
-        features = featuresCloudEnterprise;
-        break;
-    case CloudProducts.ADVANCED:
-        features = featuresCloudAdvanced;
-        break;
-    default:
-        // unknown product
-        features = [];
-        break;
+        case CloudProducts.ENTERPRISE:
+            features = featuresCloudEnterprise;
+            break;
+        case CloudProducts.ADVANCED:
+            features = featuresCloudAdvanced;
+            break;
+        default:
+            // unknown product
+            features = [];
+            break;
     }
 
     const featureElements = features?.map((feature, i) => (
@@ -116,7 +114,7 @@ const FeatureList = (props: FeatureListProps) => {
             key={`PlanDetailsFeature${i.toString()}`}
             className='PlanDetailsFeature'
         >
-            <i className='icon-check'/>
+            <i className='icon-check' />
             <span>{feature}</span>
         </div>
     ));

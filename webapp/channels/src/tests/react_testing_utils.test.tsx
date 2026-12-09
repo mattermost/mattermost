@@ -20,12 +20,7 @@ import {TestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
 
-import {
-    renderWithContext,
-    screen,
-    userEvent,
-    waitFor,
-} from './react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from './react_testing_utils';
 
 describe('renderWithContext', () => {
     test('should be able to render anything', () => {
@@ -33,10 +28,7 @@ describe('renderWithContext', () => {
             return <div>{'Anything'}</div>;
         };
 
-        renderWithContext(
-            <TestComponent/>,
-            {},
-        );
+        renderWithContext(<TestComponent />, {});
 
         expect(screen.getByText('Anything')).toBeInTheDocument();
     });
@@ -51,9 +43,7 @@ describe('renderWithContext', () => {
             );
         };
 
-        renderWithContext(
-            <TestComponent/>,
-        );
+        renderWithContext(<TestComponent />);
 
         expect(screen.getByText('Build Number:')).toBeInTheDocument();
     });
@@ -65,9 +55,7 @@ describe('renderWithContext', () => {
             return <div>{intl.formatMessage({id: 'about.hash', defaultMessage: 'Build Hash:'})}</div>;
         };
 
-        renderWithContext(
-            <TestComponent/>,
-        );
+        renderWithContext(<TestComponent />);
 
         expect(screen.getByText('Build Hash:')).toBeInTheDocument();
     });
@@ -88,9 +76,7 @@ describe('renderWithContext', () => {
             );
         };
 
-        renderWithContext(
-            <TestComponent/>,
-        );
+        renderWithContext(<TestComponent />);
 
         expect(screen.getByText('this is the route component')).toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Test Link'})).toBeInTheDocument();
@@ -104,9 +90,7 @@ describe('renderWithContext', () => {
             numProfiles: Object.keys(state.entities.users.profiles).length,
         }))(UnconnectedTestComponent);
 
-        renderWithContext(
-            <TestComponent/>,
-        );
+        renderWithContext(<TestComponent />);
 
         expect(screen.getByText('There are 0 users loaded')).toBeInTheDocument();
     });
@@ -117,9 +101,7 @@ describe('renderWithContext', () => {
             return <div>{`There are ${numProfiles} users loaded`}</div>;
         };
 
-        renderWithContext(
-            <TestComponent/>,
-        );
+        renderWithContext(<TestComponent />);
 
         expect(screen.getByText('There are 0 users loaded')).toBeInTheDocument();
     });
@@ -137,15 +119,11 @@ describe('renderWithContext', () => {
             );
         };
 
-        const {rerender} = renderWithContext(
-            <TestComponent appTitle='Mattermost'/>,
-        );
+        const {rerender} = renderWithContext(<TestComponent appTitle='Mattermost' />);
 
         expect(screen.getByText('About Mattermost')).toBeInTheDocument();
 
-        rerender(
-            <TestComponent appTitle='Mattermots'/>,
-        );
+        rerender(<TestComponent appTitle='Mattermots' />);
 
         expect(screen.getByText('About Mattermots')).toBeInTheDocument();
     });
@@ -169,34 +147,35 @@ describe('renderWithContext', () => {
             return <div>{`User1 is ${user1.username} and User2 is ${user2.username}!`}</div>;
         };
 
-        const {replaceStoreState} = renderWithContext(
-            <TestComponent/>,
-            initialState,
-        );
+        const {replaceStoreState} = renderWithContext(<TestComponent />, initialState);
 
         expect(screen.getByText('User1 is Alpha and User2 is Bravo!')).toBeInTheDocument();
 
-        replaceStoreState(mergeObjects(initialState, {
-            entities: {
-                users: {
-                    profiles: {
-                        user1: {username: 'Charlie'},
+        replaceStoreState(
+            mergeObjects(initialState, {
+                entities: {
+                    users: {
+                        profiles: {
+                            user1: {username: 'Charlie'},
+                        },
                     },
                 },
-            },
-        }));
+            }),
+        );
 
         expect(screen.getByText('User1 is Charlie and User2 is Bravo!')).toBeInTheDocument();
 
-        replaceStoreState(mergeObjects(initialState, {
-            entities: {
-                users: {
-                    profiles: {
-                        user2: {username: 'Delta'},
+        replaceStoreState(
+            mergeObjects(initialState, {
+                entities: {
+                    users: {
+                        profiles: {
+                            user2: {username: 'Delta'},
+                        },
                     },
                 },
-            },
-        }));
+            }),
+        );
 
         // Since this replaces the state, user1's username goes back to the initial value
         expect(screen.getByText('User1 is Alpha and User2 is Delta!')).toBeInTheDocument();
@@ -221,10 +200,7 @@ describe('renderWithContext', () => {
             return <div>{`User1 is ${user1.username} and User2 is ${user2.username}!`}</div>;
         };
 
-        const {updateStoreState} = renderWithContext(
-            <TestComponent/>,
-            initialState,
-        );
+        const {updateStoreState} = renderWithContext(<TestComponent />, initialState);
 
         expect(screen.getByText('User1 is Echo and User2 is Foxtrot!')).toBeInTheDocument();
 
@@ -270,10 +246,7 @@ describe('renderWithContext', () => {
             return <div>{`${props.greeting}, ${user1.username}!`}</div>;
         };
 
-        const {rerender, updateStoreState} = renderWithContext(
-            <TestComponent greeting='Hello'/>,
-            initialState,
-        );
+        const {rerender, updateStoreState} = renderWithContext(<TestComponent greeting='Hello' />, initialState);
 
         expect(screen.getByText('Hello, India!')).toBeInTheDocument();
 
@@ -289,7 +262,7 @@ describe('renderWithContext', () => {
 
         expect(screen.getByText('Hello, Juliet!')).toBeInTheDocument();
 
-        rerender(<TestComponent greeting='Salutations'/>);
+        rerender(<TestComponent greeting='Salutations' />);
 
         expect(screen.getByText('Salutations, Juliet!')).toBeInTheDocument();
 
@@ -305,7 +278,7 @@ describe('renderWithContext', () => {
 
         expect(screen.getByText('Salutations, Kilo!')).toBeInTheDocument();
 
-        rerender(<TestComponent greeting='Bonjour'/>);
+        rerender(<TestComponent greeting='Bonjour' />);
 
         expect(screen.getByText('Bonjour, Kilo!')).toBeInTheDocument();
     });
@@ -332,7 +305,7 @@ describe('renderWithContext', () => {
             );
         };
 
-        renderWithContext(<TestComponent/>);
+        renderWithContext(<TestComponent />);
 
         expect(screen.getByText('User1 is NOT_LOADED!')).toBeInTheDocument();
 
@@ -346,10 +319,12 @@ describe('renderWithContext', () => {
             const dispatch = useDispatch();
 
             const openTestModal = () => {
-                dispatch(openModal({
-                    modalId: 'test_modal',
-                    dialogType: TestModal,
-                }));
+                dispatch(
+                    openModal({
+                        modalId: 'test_modal',
+                        dialogType: TestModal,
+                    }),
+                );
             };
 
             return (
@@ -369,8 +344,8 @@ describe('renderWithContext', () => {
 
         renderWithContext(
             <>
-                <TestComponent/>
-                <ModalController/>
+                <TestComponent />
+                <ModalController />
             </>,
         );
 

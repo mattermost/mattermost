@@ -26,10 +26,13 @@ const ProfilePopoverSelectAttribute = ({attribute, userProfile}: Props) => {
     let displayValue = '';
     if (Array.isArray(attributeValue)) {
         // Handle multiselect
-        displayValue = attributeValue.map((value) => {
-            const option = options.find((o) => o.id === value);
-            return option?.name;
-        }).filter(Boolean).join(', ');
+        displayValue = attributeValue
+            .map((value) => {
+                const option = options.find((o) => o.id === value);
+                return option?.name;
+            })
+            .filter(Boolean)
+            .join(', ');
     } else {
         // Handle single select
         const option = options.find((o) => o.id === attributeValue);

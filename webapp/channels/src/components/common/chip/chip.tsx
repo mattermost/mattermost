@@ -54,19 +54,14 @@ const StyledChip = styled.button<{otherOption?: boolean}>`
 
 const emojiStyles = {marginRight: '11px'};
 
-const Chip = ({
-    onClick,
-    otherOption,
-    className,
-    leadingIcon,
-    display,
-    values,
-    additionalMarkup,
-}: Props) => {
-    const handleClick = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        onClick?.();
-    }, [onClick]);
+const Chip = ({onClick, otherOption, className, leadingIcon, display, values, additionalMarkup}: Props) => {
+    const handleClick = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            onClick?.();
+        },
+        [onClick],
+    );
 
     return (
         <StyledChip
@@ -80,7 +75,7 @@ const Chip = ({
                     emojiStyle={emojiStyles}
                 />
             )}
-            {(display && values) && (
+            {display && values && (
                 <FormattedMessage
                     {...display}
                     values={values}

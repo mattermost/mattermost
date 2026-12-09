@@ -27,10 +27,7 @@ export type UseGraphOptionJoinResult = {
     refetch: () => void;
 };
 
-export function useGraphOptionJoin(
-    field: GraphFieldRef,
-    opts?: UseGraphOptionJoinOpts,
-): UseGraphOptionJoinResult {
+export function useGraphOptionJoin(field: GraphFieldRef, opts?: UseGraphOptionJoinOpts): UseGraphOptionJoinResult {
     const prefetch = opts?.prefetch ?? false;
     const open = opts?.open ?? false;
     const {onOptionsLoaded} = opts ?? {};
@@ -62,10 +59,7 @@ export function useGraphOptionJoin(
         setStatus('loading');
 
         const generation = getGraphOptionNameGeneration(field.id);
-        pageAllAccessControlFieldOptions(
-            {id: field.id, object_type: field.object_type},
-            {signal: controller.signal},
-        ).then(
+        pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}, {signal: controller.signal}).then(
             (fetched) => {
                 if (seqRef.current !== seq) {
                     return;
@@ -136,10 +130,13 @@ export function useGraphOptionJoin(
         });
     }, [field.id, refetch]);
 
-    useEffect(() => () => {
-        abortRef.current?.abort();
-        abortRef.current = null;
-    }, []);
+    useEffect(
+        () => () => {
+            abortRef.current?.abort();
+            abortRef.current = null;
+        },
+        [],
+    );
 
     return {
         options: loaded?.options ?? null,

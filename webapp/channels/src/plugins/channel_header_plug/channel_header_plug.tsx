@@ -38,12 +38,7 @@ type CustomMenuProps = {
 
 export const maxComponentsBeforeDropdown = 15;
 
-const CustomMenu = React.forwardRef<HTMLUListElement, CustomMenuProps>(({
-    children,
-    onClose,
-    open,
-    rootCloseEvent,
-}, ref) => {
+const CustomMenu = React.forwardRef<HTMLUListElement, CustomMenuProps>(({children, onClose, open, rootCloseEvent}, ref) => {
     const menuRef = useRef<HTMLUListElement>(null);
     const handleRootClose = useCallback(() => {
         onClose();
@@ -228,48 +223,48 @@ class ChannelHeaderPlug extends React.PureComponent<ChannelHeaderPlugProps, Chan
 
         const {channel, intl} = this.props;
 
-        const context = createCallContext(
-            binding.app_id,
-            binding.location,
-            this.props.channel.id,
-            this.props.channel.team_id,
-        );
+        const context = createCallContext(binding.app_id, binding.location, this.props.channel.id, this.props.channel.team_id);
 
         const res = await this.props.actions.handleBindingClick(binding, context, intl);
 
         if (res.error) {
             const errorResponse = res.error;
-            const errorMessage = errorResponse.text || intl.formatMessage({
-                id: 'apps.error.unknown',
-                defaultMessage: 'Unknown error occurred.',
-            });
+            const errorMessage =
+                errorResponse.text ||
+                intl.formatMessage({
+                    id: 'apps.error.unknown',
+                    defaultMessage: 'Unknown error occurred.',
+                });
             this.props.actions.postEphemeralCallResponseForChannel(errorResponse, errorMessage, channel.id);
             return;
         }
 
         const callResp = res.data!;
         switch (callResp.type) {
-        case AppCallResponseTypes.OK:
-            if (callResp.text) {
-                this.props.actions.postEphemeralCallResponseForChannel(callResp, callResp.text, channel.id);
+            case AppCallResponseTypes.OK:
+                if (callResp.text) {
+                    this.props.actions.postEphemeralCallResponseForChannel(callResp, callResp.text, channel.id);
+                }
+                break;
+            case AppCallResponseTypes.NAVIGATE:
+                break;
+            case AppCallResponseTypes.FORM:
+                if (callResp.form) {
+                    this.props.actions.openAppsModal(callResp.form, context);
+                }
+                break;
+            default: {
+                const errorMessage = this.props.intl.formatMessage(
+                    {
+                        id: 'apps.error.responses.unknown_type',
+                        defaultMessage: 'App response type not supported. Response type: {type}.',
+                    },
+                    {
+                        type: callResp.type,
+                    },
+                );
+                this.props.actions.postEphemeralCallResponseForChannel(callResp, errorMessage, channel.id);
             }
-            break;
-        case AppCallResponseTypes.NAVIGATE:
-            break;
-        case AppCallResponseTypes.FORM:
-            if (callResp.form) {
-                this.props.actions.openAppsModal(callResp.form, context);
-            }
-            break;
-        default: {
-            const errorMessage = this.props.intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResp.type,
-            });
-            this.props.actions.postEphemeralCallResponseForChannel(callResp, errorMessage, channel.id);
-        }
         }
     };
 
@@ -292,41 +287,41 @@ class ChannelHeaderPlug extends React.PureComponent<ChannelHeaderPlugProps, Chan
     };
 
     createDropdown = (plugs: ChannelHeaderButtonAction[], appBindings: AppBinding[]) => {
-        const componentItems = plugs.filter((plug) => plug.action).map((plug) => {
-            return (
-                <li
-                    key={'channelHeaderPlug' + plug.id}
-                >
-                    <a
-                        href='#'
-                        className='d-flex align-items-center'
-                        onClick={() => this.fireActionAndClose(plug.action!)}
-                    >
-                        <span className='d-flex align-items-center overflow--ellipsis'>{plug.icon}</span>
-                        <span>{plug.dropdownText}</span>
-                    </a>
-                </li>
-            );
-        });
-
-        let items = componentItems;
-        if (this.props.appsEnabled) {
-            items = componentItems.concat(appBindings.map((binding) => {
+        const componentItems = plugs
+            .filter((plug) => plug.action)
+            .map((plug) => {
                 return (
-                    <li
-                        key={'channelHeaderPlug' + binding.app_id + binding.location}
-                    >
+                    <li key={'channelHeaderPlug' + plug.id}>
                         <a
                             href='#'
                             className='d-flex align-items-center'
-                            onClick={() => this.fireActionAndClose(() => this.onBindingClick(binding))}
+                            onClick={() => this.fireActionAndClose(plug.action!)}
                         >
-                            <span className='d-flex align-items-center overflow--ellipsis icon'>{(<img src={binding.icon}/>)}</span>
-                            <span>{binding.label}</span>
+                            <span className='d-flex align-items-center overflow--ellipsis'>{plug.icon}</span>
+                            <span>{plug.dropdownText}</span>
                         </a>
                     </li>
                 );
-            }));
+            });
+
+        let items = componentItems;
+        if (this.props.appsEnabled) {
+            items = componentItems.concat(
+                appBindings.map((binding) => {
+                    return (
+                        <li key={'channelHeaderPlug' + binding.app_id + binding.location}>
+                            <a
+                                href='#'
+                                className='d-flex align-items-center'
+                                onClick={() => this.fireActionAndClose(() => this.onBindingClick(binding))}
+                            >
+                                <span className='d-flex align-items-center overflow--ellipsis icon'>{<img src={binding.icon} />}</span>
+                                <span>{binding.label}</span>
+                            </a>
+                        </li>
+                    );
+                }),
+            );
         }
 
         return (
@@ -380,7 +375,7 @@ class ChannelHeaderPlug extends React.PureComponent<ChannelHeaderPlugProps, Chan
         const appBindings = this.props.appsEnabled ? this.props.appBindings || [] : [];
         if (this.props.shouldShowAppBar || (components.length === 0 && appBindings.length === 0)) {
             return null;
-        } else if ((components.length + appBindings.length) <= maxComponentsBeforeDropdown) {
+        } else if (components.length + appBindings.length <= maxComponentsBeforeDropdown) {
             let componentButtons = components.filter((plug) => plug.icon && plug.action).map(this.createComponentButton);
             if (this.props.appsEnabled) {
                 componentButtons = componentButtons.concat(appBindings.map(this.createAppBindingButton));

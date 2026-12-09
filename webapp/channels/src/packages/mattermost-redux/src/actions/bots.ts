@@ -14,9 +14,7 @@ export function createBot(bot: Partial<Bot>) {
     return bindClientFunc({
         clientFunc: Client4.createBot,
         onSuccess: BotTypes.RECEIVED_BOT_ACCOUNT,
-        params: [
-            bot,
-        ],
+        params: [bot],
     });
 }
 
@@ -24,10 +22,7 @@ export function patchBot(botUserId: string, botPatch: Partial<BotPatch>) {
     return bindClientFunc({
         clientFunc: Client4.patchBot,
         onSuccess: BotTypes.RECEIVED_BOT_ACCOUNT,
-        params: [
-            botUserId,
-            botPatch,
-        ],
+        params: [botUserId, botPatch],
     });
 }
 
@@ -35,9 +30,7 @@ export function loadBot(botUserId: string) {
     return bindClientFunc({
         clientFunc: Client4.getBot,
         onSuccess: BotTypes.RECEIVED_BOT_ACCOUNT,
-        params: [
-            botUserId,
-        ],
+        params: [botUserId],
     });
 }
 
@@ -45,10 +38,7 @@ export function loadBots(page = 0, perPage = BOTS_PER_PAGE_DEFAULT) {
     return bindClientFunc({
         clientFunc: Client4.getBotsIncludeDeleted,
         onSuccess: BotTypes.RECEIVED_BOT_ACCOUNTS,
-        params: [
-            page,
-            perPage,
-        ],
+        params: [page, perPage],
     });
 }
 
@@ -56,9 +46,7 @@ export function disableBot(botUserId: string) {
     return bindClientFunc({
         clientFunc: Client4.disableBot,
         onSuccess: BotTypes.RECEIVED_BOT_ACCOUNT,
-        params: [
-            botUserId,
-        ],
+        params: [botUserId],
     });
 }
 
@@ -66,9 +54,7 @@ export function enableBot(botUserId: string) {
     return bindClientFunc({
         clientFunc: Client4.enableBot,
         onSuccess: BotTypes.RECEIVED_BOT_ACCOUNT,
-        params: [
-            botUserId,
-        ],
+        params: [botUserId],
     });
 }
 
@@ -76,9 +62,6 @@ export function assignBot(botUserId: string, newOwnerId: string) {
     return bindClientFunc({
         clientFunc: Client4.assignBot,
         onSuccess: BotTypes.RECEIVED_BOT_ACCOUNT,
-        params: [
-            botUserId,
-            newOwnerId,
-        ],
+        params: [botUserId, newOwnerId],
     });
 }

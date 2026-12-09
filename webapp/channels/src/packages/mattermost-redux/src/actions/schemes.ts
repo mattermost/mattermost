@@ -16,9 +16,7 @@ export function getScheme(schemeId: string) {
     return bindClientFunc({
         clientFunc: Client4.getScheme,
         onSuccess: [SchemeTypes.RECEIVED_SCHEME],
-        params: [
-            schemeId,
-        ],
+        params: [schemeId],
     });
 }
 
@@ -26,11 +24,7 @@ export function getSchemes(scope: SchemeScope, page = 0, perPage: number = Gener
     return bindClientFunc({
         clientFunc: Client4.getSchemes,
         onSuccess: [SchemeTypes.RECEIVED_SCHEMES],
-        params: [
-            scope,
-            page,
-            perPage,
-        ],
+        params: [scope, page, perPage],
     });
 }
 
@@ -38,9 +32,7 @@ export function createScheme(scheme: Scheme) {
     return bindClientFunc({
         clientFunc: Client4.createScheme,
         onSuccess: [SchemeTypes.CREATED_SCHEME],
-        params: [
-            scheme,
-        ],
+        params: [scheme],
     });
 }
 
@@ -65,10 +57,7 @@ export function patchScheme(schemeId: string, scheme: SchemePatch) {
     return bindClientFunc({
         clientFunc: Client4.patchScheme,
         onSuccess: [SchemeTypes.PATCHED_SCHEME],
-        params: [
-            schemeId,
-            scheme,
-        ],
+        params: [schemeId, scheme],
     });
 }
 
@@ -76,11 +65,7 @@ export function getSchemeTeams(schemeId: string, page = 0, perPage: number = Gen
     return bindClientFunc({
         clientFunc: Client4.getSchemeTeams,
         onSuccess: [SchemeTypes.RECEIVED_SCHEME_TEAMS],
-        params: [
-            schemeId,
-            page,
-            perPage,
-        ],
+        params: [schemeId, page, perPage],
     });
 }
 
@@ -88,10 +73,6 @@ export function getSchemeChannels(schemeId: string, page = 0, perPage: number = 
     return bindClientFunc({
         clientFunc: Client4.getSchemeChannels,
         onSuccess: [SchemeTypes.RECEIVED_SCHEME_CHANNELS],
-        params: [
-            schemeId,
-            page,
-            perPage,
-        ],
+        params: [schemeId, page, perPage],
     });
 }

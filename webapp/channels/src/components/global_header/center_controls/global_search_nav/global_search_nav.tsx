@@ -9,10 +9,7 @@ import {getExplicitSearchTeam, getMentionFilters, getRhsState} from 'selectors/r
 
 import NewSearch from 'components/new_search/new_search';
 
-import {
-    Constants,
-    RHSStates,
-} from 'utils/constants';
+import {Constants, RHSStates} from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
 import {countMentionFilters} from 'utils/mention_search';
 
@@ -53,7 +50,7 @@ const GlobalSearchNav = (): JSX.Element => {
 
     return (
         <div className='GlobalSearchNav'>
-            <NewSearch/>
+            <NewSearch />
         </div>
     );
 };

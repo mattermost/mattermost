@@ -43,23 +43,24 @@ describe('AdminDefinition - SMTP Test Connection', () => {
         nock.cleanAll();
     });
 
-    const renderSmtpPage = (patchConfig = jest.fn(), isCurrentUserSystemAdmin = true) => renderWithContext(
-        <SchemaAdminSettings
-            cloud={{} as CloudState}
-            config={savedConfig}
-            environmentConfig={{}}
-            consoleAccess={consoleAccess}
-            editRole={jest.fn()}
-            enterpriseReady={false}
-            isCurrentUserSystemAdmin={isCurrentUserSystemAdmin}
-            isDisabled={false}
-            license={{}}
-            roles={{}}
-            setNavigationBlocked={jest.fn()}
-            schema={smtpSchema}
-            patchConfig={patchConfig}
-        />,
-    );
+    const renderSmtpPage = (patchConfig = jest.fn(), isCurrentUserSystemAdmin = true) =>
+        renderWithContext(
+            <SchemaAdminSettings
+                cloud={{} as CloudState}
+                config={savedConfig}
+                environmentConfig={{}}
+                consoleAccess={consoleAccess}
+                editRole={jest.fn()}
+                enterpriseReady={false}
+                isCurrentUserSystemAdmin={isCurrentUserSystemAdmin}
+                isDisabled={false}
+                license={{}}
+                roles={{}}
+                setNavigationBlocked={jest.fn()}
+                schema={smtpSchema}
+                patchConfig={patchConfig}
+            />,
+        );
 
     const enterUnsavedServer = async () => {
         await userEvent.type(screen.getByRole('textbox', {name: /^SMTP Server:/}), 'smtp.example.com');
@@ -75,12 +76,12 @@ describe('AdminDefinition - SMTP Test Connection', () => {
 
     test('tests the unsaved settings on screen without saving them', async () => {
         let requestBody: AdminConfig | undefined;
-        nock(Client4.getBaseRoute()).
-            post('/email/test', (body) => {
+        nock(Client4.getBaseRoute())
+            .post('/email/test', (body) => {
                 requestBody = body;
                 return true;
-            }).
-            reply(200, {status: 'OK'});
+            })
+            .reply(200, {status: 'OK'});
 
         const patchConfig = jest.fn();
         renderSmtpPage(patchConfig);
@@ -106,14 +107,15 @@ describe('AdminDefinition - SMTP Test Connection', () => {
 
     test('sends the untouched password placeholder and shows the server error when it must be re-entered', async () => {
         let requestBody: AdminConfig | undefined;
-        nock(Client4.getBaseRoute()).
-            post('/email/test', (body) => {
+        nock(Client4.getBaseRoute())
+            .post('/email/test', (body) => {
                 requestBody = body;
                 return true;
-            }).
-            reply(400, {
+            })
+            .reply(400, {
                 id: 'api.admin.test_email.reenter_password',
-                message: 'The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.',
+                message:
+                    'The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.',
                 status_code: 400,
             });
 
@@ -122,19 +124,23 @@ describe('AdminDefinition - SMTP Test Connection', () => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Test Connection'}));
 
-        expect(await screen.findByText('Connection unsuccessful: The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'Connection unsuccessful: The SMTP server, port, username, or certificate verification setting has changed. Please re-enter the SMTP password to test connection.',
+            ),
+        ).toBeInTheDocument();
         expect(requestBody?.EmailSettings.SMTPServer).toBe('smtp.example.com');
         expect(requestBody?.EmailSettings.SMTPPassword).toBe('********************************');
     });
 
     const expectSavedSettingsTested = async () => {
         let requestBody: unknown;
-        nock(Client4.getBaseRoute()).
-            post('/email/test', (body) => {
+        nock(Client4.getBaseRoute())
+            .post('/email/test', (body) => {
                 requestBody = body;
                 return true;
-            }).
-            reply(200, {status: 'OK'});
+            })
+            .reply(200, {status: 'OK'});
 
         await userEvent.click(screen.getByRole('button', {name: 'Test Connection'}));
 

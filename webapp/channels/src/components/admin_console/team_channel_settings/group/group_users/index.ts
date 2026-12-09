@@ -80,12 +80,15 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadChannelMembersForProfilesList,
-            loadTeamMembersForProfilesList,
-            setModalSearchTerm,
-            setModalFilters,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadChannelMembersForProfilesList,
+                loadTeamMembersForProfilesList,
+                setModalSearchTerm,
+                setModalFilters,
+            },
+            dispatch,
+        ),
     };
 }
 

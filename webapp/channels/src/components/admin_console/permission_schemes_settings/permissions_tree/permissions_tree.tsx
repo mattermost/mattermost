@@ -10,11 +10,7 @@ import type {Role} from '@mattermost/types/roles';
 import GeneralConstants from 'mattermost-redux/constants/general';
 import Permissions from 'mattermost-redux/constants/permissions';
 
-import {
-    isEnterpriseLicense,
-    isMinimumEnterpriseAdvancedLicense,
-    isNonEnterpriseLicense,
-} from 'utils/license_utils';
+import {isEnterpriseLicense, isMinimumEnterpriseAdvancedLicense, isNonEnterpriseLicense} from 'utils/license_utils';
 
 import type {AdditionalValues, Group} from './types';
 
@@ -73,11 +69,7 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
                     {
                         id: 'send_invites',
                         combined: true,
-                        permissions: [
-                            Permissions.INVITE_USER,
-                            Permissions.GET_PUBLIC_LINK,
-                            Permissions.ADD_USER_TO_TEAM,
-                        ],
+                        permissions: [Permissions.INVITE_USER, Permissions.GET_PUBLIC_LINK, Permissions.ADD_USER_TO_TEAM],
                     },
                     Permissions.CREATE_TEAM,
                 ],
@@ -90,10 +82,7 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
                     {
                         id: 'manage_public_channel_members_and_read_groups',
                         combined: true,
-                        permissions: [
-                            Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS,
-                            Permissions.READ_PUBLIC_CHANNEL_GROUPS,
-                        ],
+                        permissions: [Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS, Permissions.READ_PUBLIC_CHANNEL_GROUPS],
                     },
                     Permissions.DELETE_PUBLIC_CHANNEL,
                     Permissions.CONVERT_PUBLIC_CHANNEL_TO_PRIVATE,
@@ -107,21 +96,14 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
                     {
                         id: 'manage_private_channel_members_and_read_groups',
                         combined: true,
-                        permissions: [
-                            Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS,
-                            Permissions.READ_PRIVATE_CHANNEL_GROUPS,
-                        ],
+                        permissions: [Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS, Permissions.READ_PRIVATE_CHANNEL_GROUPS],
                     },
                     Permissions.DELETE_PRIVATE_CHANNEL,
                 ],
             },
             {
                 id: 'playbook_public',
-                permissions: [
-                    Permissions.PLAYBOOK_PUBLIC_CREATE,
-                    Permissions.PLAYBOOK_PUBLIC_MANAGE_PROPERTIES,
-                    Permissions.PLAYBOOK_PUBLIC_MANAGE_MEMBERS,
-                ],
+                permissions: [Permissions.PLAYBOOK_PUBLIC_CREATE, Permissions.PLAYBOOK_PUBLIC_MANAGE_PROPERTIES, Permissions.PLAYBOOK_PUBLIC_MANAGE_MEMBERS],
                 isVisible: isNonEnterpriseLicense,
             },
             {
@@ -146,48 +128,35 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
             },
             {
                 id: 'runs',
-                permissions: [
-                    Permissions.RUN_CREATE,
-                ],
+                permissions: [Permissions.RUN_CREATE],
             },
             {
                 id: 'posts',
                 permissions: [
                     {
                         id: 'edit_posts',
-                        permissions: [
-                            Permissions.EDIT_POST,
-                            Permissions.EDIT_OTHERS_POSTS,
-                        ],
+                        permissions: [Permissions.EDIT_POST, Permissions.EDIT_OTHERS_POSTS],
                     },
                     Permissions.EDIT_FILE_ATTACHMENT,
                     {
                         id: 'delete_posts',
-                        permissions: [
-                            Permissions.DELETE_POST,
-                            Permissions.DELETE_OTHERS_POSTS,
-                        ],
+                        permissions: [Permissions.DELETE_POST, Permissions.DELETE_OTHERS_POSTS],
                     },
                     {
                         id: 'reactions',
                         combined: true,
-                        permissions: [
-                            Permissions.ADD_REACTION,
-                            Permissions.REMOVE_REACTION,
-                        ],
+                        permissions: [Permissions.ADD_REACTION, Permissions.REMOVE_REACTION],
                     },
                     Permissions.USE_CHANNEL_MENTIONS,
                 ],
             },
             {
                 id: 'integrations',
-                permissions: [
-                ],
+                permissions: [],
             },
             {
                 id: 'manage_shared_channels',
-                permissions: [
-                ],
+                permissions: [],
             },
             {
                 id: 'custom_groups',
@@ -230,10 +199,7 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
         if (config.EnableOutgoingWebhooks === 'true') {
             const outgoingWebhookGroup = {
                 id: 'manage_outgoing_webhooks_group',
-                permissions: [
-                    Permissions.MANAGE_OWN_OUTGOING_WEBHOOKS,
-                    Permissions.MANAGE_OTHERS_OUTGOING_WEBHOOKS,
-                ],
+                permissions: [Permissions.MANAGE_OWN_OUTGOING_WEBHOOKS, Permissions.MANAGE_OTHERS_OUTGOING_WEBHOOKS],
             };
             if (!integrationsGroup.permissions.some((p: any) => p.id === 'manage_outgoing_webhooks_group')) {
                 integrationsGroup.permissions.push(outgoingWebhookGroup);
@@ -241,10 +207,7 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
         }
         const manageAgentsGroup = {
             id: 'manage_agents_group',
-            permissions: [
-                Permissions.MANAGE_OWN_AGENT,
-                Permissions.MANAGE_OTHERS_AGENT,
-            ],
+            permissions: [Permissions.MANAGE_OWN_AGENT, Permissions.MANAGE_OTHERS_AGENT],
         };
         if (!integrationsGroup.permissions.some((p: any) => p.id === 'manage_agents_group')) {
             integrationsGroup.permissions.push(manageAgentsGroup);
@@ -258,10 +221,7 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
         if (config.EnableCommands === 'true') {
             const slashCommandGroup = {
                 id: 'manage_slash_commands_group',
-                permissions: [
-                    Permissions.MANAGE_OWN_SLASH_COMMANDS,
-                    Permissions.MANAGE_OTHERS_SLASH_COMMANDS,
-                ],
+                permissions: [Permissions.MANAGE_OWN_SLASH_COMMANDS, Permissions.MANAGE_OTHERS_SLASH_COMMANDS],
             };
             if (!integrationsGroup.permissions.some((p: any) => p.id === 'manage_slash_commands_group')) {
                 integrationsGroup.permissions.push(slashCommandGroup);
@@ -283,16 +243,17 @@ export default class PermissionsTree extends React.PureComponent<Props, State> {
         if (scope === 'team_scope' && this.groups[0].id !== 'teams_team_scope') {
             this.groups[0].id = 'teams_team_scope';
         }
-        if (license?.IsLicensed === 'true' && (license?.LDAPGroups === 'true' || config.EnableCustomGroups === 'true') && !postsGroup.permissions.includes(Permissions.USE_GROUP_MENTIONS)) {
+        if (
+            license?.IsLicensed === 'true' &&
+            (license?.LDAPGroups === 'true' || config.EnableCustomGroups === 'true') &&
+            !postsGroup.permissions.includes(Permissions.USE_GROUP_MENTIONS)
+        ) {
             postsGroup.permissions.push(Permissions.USE_GROUP_MENTIONS);
         }
         postsGroup.permissions.push({
             id: Permissions.CREATE_POST,
             combined: true,
-            permissions: [
-                Permissions.CREATE_POST,
-                Permissions.UPLOAD_FILE,
-            ],
+            permissions: [Permissions.CREATE_POST, Permissions.UPLOAD_FILE],
         });
         if (config.ExperimentalSharedChannels === 'true') {
             sharedChannelsGroup.permissions.push(Permissions.MANAGE_SHARED_CHANNELS);

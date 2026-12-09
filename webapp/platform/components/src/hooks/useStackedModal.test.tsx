@@ -18,15 +18,7 @@ const Z_INDEX_INCREMENT = 10;
 const MOCK_STACK_DEPTH = 2;
 
 // Mock component that directly uses the useStackedModal hook
-const TestComponent = ({
-    isStacked = false,
-    isOpen = true,
-    container,
-}: {
-    isStacked?: boolean;
-    isOpen?: boolean;
-    container?: HTMLElement | null;
-}) => {
+const TestComponent = ({isStacked = false, isOpen = true, container}: {isStacked?: boolean; isOpen?: boolean; container?: HTMLElement | null}) => {
     const {shouldRenderBackdrop, modalStyle, backdropStyle} = useStackedModal(isStacked, isOpen, container);
 
     return (
@@ -82,9 +74,7 @@ describe('useStackedModal', () => {
                 children: <div>Regular Modal Content</div>,
             };
 
-            render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            render(wrapIntl(<GenericModal {...props} />));
 
             // The modal should be in the document
             expect(screen.getByText('Regular Modal')).toBeInTheDocument();
@@ -105,9 +95,7 @@ describe('useStackedModal', () => {
                 children: <div>Stacked Modal Content</div>,
             };
 
-            render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            render(wrapIntl(<GenericModal {...props} />));
 
             // The modal should be in the document
             expect(screen.getByText('Stacked Modal')).toBeInTheDocument();
@@ -129,9 +117,7 @@ describe('useStackedModal', () => {
                 children: <div>Stacked Modal Content</div>,
             };
 
-            render(
-                wrapIntl(<GenericModal {...stackedProps}/>),
-            );
+            render(wrapIntl(<GenericModal {...stackedProps} />));
 
             // The modal should be in the document
             expect(screen.getByText('Stacked Modal')).toBeInTheDocument();
@@ -144,7 +130,7 @@ describe('useStackedModal', () => {
 
     describe('Direct Hook Tests - Basic Functionality', () => {
         test('regular modals should render their own backdrop', () => {
-            render(<TestComponent isStacked={false}/>);
+            render(<TestComponent isStacked={false} />);
 
             expect(screen.getByTestId('should-render-backdrop')).toHaveTextContent('true');
             expect(screen.getByTestId('modal-z-index')).toHaveTextContent('none');
@@ -152,43 +138,43 @@ describe('useStackedModal', () => {
         });
 
         test('stacked modals should have increased z-index scaled by stacking depth', () => {
-            render(<TestComponent isStacked={true}/>);
+            render(<TestComponent isStacked={true} />);
 
             // z-index scales with the number of modals beneath this one
             // so each level sits above the previous stacked modal.
-            const expectedZIndex = BASE_MODAL_Z_INDEX + (MOCK_STACK_DEPTH * Z_INDEX_INCREMENT);
+            const expectedZIndex = BASE_MODAL_Z_INDEX + MOCK_STACK_DEPTH * Z_INDEX_INCREMENT;
             expect(screen.getByTestId('modal-z-index')).toHaveTextContent(expectedZIndex.toString());
         });
     });
 
     describe('Direct Hook Tests - Backdrop Manipulation', () => {
         test('stacked modals should modify parent backdrop opacity', () => {
-            render(<TestComponent isStacked={true}/>);
+            render(<TestComponent isStacked={true} />);
 
             // The hook should have modified the most recent backdrop (mockBackdrop2)
             expect(mockBackdrop2.style.opacity).toBe('0');
         });
 
         test('stacked modals should set transition property on parent backdrop', () => {
-            render(<TestComponent isStacked={true}/>);
+            render(<TestComponent isStacked={true} />);
 
             // Verify the transition property is set correctly
             expect(mockBackdrop2.style.transition).toBe('opacity 150ms ease-in-out');
         });
 
         test('stacked modals place their backdrop just below their own modal', () => {
-            render(<TestComponent isStacked={true}/>);
+            render(<TestComponent isStacked={true} />);
 
             // The backdrop must sit one below the stacked modal: high
             // enough to dim the modal directly beneath it, low enough to
             // stay behind this modal's own content.
-            const stackedModalZIndex = BASE_MODAL_Z_INDEX + (MOCK_STACK_DEPTH * Z_INDEX_INCREMENT);
+            const stackedModalZIndex = BASE_MODAL_Z_INDEX + MOCK_STACK_DEPTH * Z_INDEX_INCREMENT;
             expect(screen.getByTestId('modal-z-index')).toHaveTextContent(stackedModalZIndex.toString());
             expect(screen.getByTestId('backdrop-z-index')).toHaveTextContent((stackedModalZIndex - 1).toString());
         });
 
         test('cleanup should restore original backdrop properties', () => {
-            const {unmount} = render(<TestComponent isStacked={true}/>);
+            const {unmount} = render(<TestComponent isStacked={true} />);
 
             // The hook should have modified the parent backdrop
             expect(mockBackdrop2.style.opacity).toBe('0');
@@ -245,7 +231,7 @@ describe('useStackedModal', () => {
                 },
             });
 
-            const {unmount} = render(<TestComponent isStacked={true}/>);
+            const {unmount} = render(<TestComponent isStacked={true} />);
             unmount();
 
             // The final restore writes the stored original opacity back (0.7),
@@ -263,11 +249,7 @@ describe('useStackedModal', () => {
             // snap and the re-enable is a no-op in jsdom, so this ordering
             // assertion is the closest available proxy for "no fade-in".)
             const cleanupWrites = writes.slice(writes.findIndex((w) => w.prop === 'transition' && w.value === 'none'));
-            expect(cleanupWrites.map((w) => `${w.prop}:${w.value}`)).toEqual([
-                'transition:none',
-                'opacity:0.7',
-                'transition:opacity 150ms ease-in-out',
-            ]);
+            expect(cleanupWrites.map((w) => `${w.prop}:${w.value}`)).toEqual(['transition:none', 'opacity:0.7', 'transition:opacity 150ms ease-in-out']);
 
             expect(style.opacity).toBe('0.7');
             expect(style.transition).toBe('opacity 150ms ease-in-out');
@@ -341,7 +323,7 @@ describe('useStackedModal - multi-level stacking (integration)', () => {
     };
 
     test('a third-level stacked modal dims the modal directly beneath it', async () => {
-        render(wrapIntl(<StackHarness/>));
+        render(wrapIntl(<StackHarness />));
         await flush();
 
         act(() => {
@@ -424,23 +406,34 @@ describe('useStackedModal - independent simultaneous stacks (scoped discovery)',
     });
 
     test('each stack derives its depth from only its own container backdrops', () => {
-        const {rerender} = render(<TestComponent isStacked={true} container={containerA}/>);
+        const {rerender} = render(
+            <TestComponent
+                isStacked={true}
+                container={containerA}
+            />,
+        );
 
         // Depth 1 from container A's single backdrop → not depth 3.
-        expect(screen.getByTestId('modal-z-index')).toHaveTextContent(
-            (BASE_MODAL_Z_INDEX + Z_INDEX_INCREMENT).toString(),
-        );
+        expect(screen.getByTestId('modal-z-index')).toHaveTextContent((BASE_MODAL_Z_INDEX + Z_INDEX_INCREMENT).toString());
 
-        rerender(<TestComponent isStacked={true} container={containerB}/>);
+        rerender(
+            <TestComponent
+                isStacked={true}
+                container={containerB}
+            />,
+        );
 
         // Depth 2 from container B's two backdrops → still isolated from A.
-        expect(screen.getByTestId('modal-z-index')).toHaveTextContent(
-            (BASE_MODAL_Z_INDEX + (2 * Z_INDEX_INCREMENT)).toString(),
-        );
+        expect(screen.getByTestId('modal-z-index')).toHaveTextContent((BASE_MODAL_Z_INDEX + 2 * Z_INDEX_INCREMENT).toString());
     });
 
     test('a stacked modal only dims the parent backdrop in its own container', () => {
-        render(<TestComponent isStacked={true} container={containerA}/>);
+        render(
+            <TestComponent
+                isStacked={true}
+                container={containerA}
+            />,
+        );
 
         // Stack A's most recent backdrop is dimmed...
         expect(backdropsA[backdropsA.length - 1].style.opacity).toBe('0');

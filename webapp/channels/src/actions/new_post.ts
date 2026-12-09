@@ -7,23 +7,14 @@ import {batchActions} from 'redux-batched-actions';
 import type {WebSocketMessages} from '@mattermost/client';
 import type {Post} from '@mattermost/types/posts';
 
-import {
-    actionsToMarkChannelAsRead,
-    actionsToMarkChannelAsUnread,
-    markChannelAsViewedOnServer,
-} from 'mattermost-redux/actions/channels';
+import {actionsToMarkChannelAsRead, actionsToMarkChannelAsUnread, markChannelAsViewedOnServer} from 'mattermost-redux/actions/channels';
 import * as PostActions from 'mattermost-redux/actions/posts';
 import {getCurrentChannelId, isManuallyUnread} from 'mattermost-redux/selectors/entities/channels';
 import * as PostSelectors from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getThread} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import {
-    isFromWebhook,
-    isNotificationSuppressed,
-    isSystemMessage,
-    shouldIgnorePost,
-} from 'mattermost-redux/utils/post_utils';
+import {isFromWebhook, isNotificationSuppressed, isSystemMessage, shouldIgnorePost} from 'mattermost-redux/utils/post_utils';
 
 import {sendDesktopNotification} from 'actions/notification_actions';
 import {updateThreadLastOpened} from 'actions/views/threads';
@@ -65,16 +56,12 @@ export function completePostReceive(post: Post, websocketMessageProps: NewPostMe
             });
         }
 
-        actions.push(
-            PostActions.receivedNewPost(post, collapsedThreadsEnabled),
-        );
+        actions.push(PostActions.receivedNewPost(post, collapsedThreadsEnabled));
 
         const currentUserId = getCurrentUserId(state);
         const isCRTReplyByCurrentUser = isCRTReply && post.user_id === currentUserId;
         if (!isCRTReplyByCurrentUser) {
-            actions.push(
-                ...setChannelReadAndViewed(dispatch, getState, post as Post, websocketMessageProps, fetchedChannelMember),
-            );
+            actions.push(...setChannelReadAndViewed(dispatch, getState, post as Post, websocketMessageProps, fetchedChannelMember));
         }
         dispatch(batchActions(actions));
 
@@ -95,7 +82,13 @@ export function completePostReceive(post: Post, websocketMessageProps: NewPostMe
 
 // setChannelReadAndViewed returns an array of actions to mark the channel read and viewed, and it dispatches an action
 // to asynchronously mark the channel as read on the server if necessary.
-export function setChannelReadAndViewed(dispatch: DispatchFunc, getState: GetStateFunc, post: Post, websocketMessageProps: NewPostMessageProps, fetchedChannelMember?: boolean): AnyAction[] {
+export function setChannelReadAndViewed(
+    dispatch: DispatchFunc,
+    getState: GetStateFunc,
+    post: Post,
+    websocketMessageProps: NewPostMessageProps,
+    fetchedChannelMember?: boolean,
+): AnyAction[] {
     const state = getState();
     const currentUserId = getCurrentUserId(state);
 
@@ -110,17 +103,10 @@ export function setChannelReadAndViewed(dispatch: DispatchFunc, getState: GetSta
     // Skip marking a channel as read (when the user is viewing a channel)
     // if they have manually marked it as unread.
     if (!isManuallyUnread(getState(), post.channel_id)) {
-        if (
-            post.user_id === getCurrentUserId(state) &&
-            !isSystemMessage(post) &&
-            !isFromWebhook(post)
-        ) {
+        if (post.user_id === getCurrentUserId(state) && !isSystemMessage(post) && !isFromWebhook(post)) {
             markAsRead = true;
             markAsReadOnServer = false;
-        } else if (
-            post.channel_id === getCurrentChannelId(state) &&
-            window.isActive
-        ) {
+        } else if (post.channel_id === getCurrentChannelId(state) && window.isActive) {
             markAsRead = true;
             markAsReadOnServer = true;
         }
@@ -138,7 +124,15 @@ export function setChannelReadAndViewed(dispatch: DispatchFunc, getState: GetSta
         return [];
     }
 
-    return actionsToMarkChannelAsUnread(getState, websocketMessageProps.team_id || '', post.channel_id, websocketMessageProps.mentions || '', fetchedChannelMember, post.root_id === '', post?.metadata?.priority?.priority);
+    return actionsToMarkChannelAsUnread(
+        getState,
+        websocketMessageProps.team_id || '',
+        post.channel_id,
+        websocketMessageProps.mentions || '',
+        fetchedChannelMember,
+        post.root_id === '',
+        post?.metadata?.priority?.priority,
+    );
 }
 
 export function setThreadRead(post: Post): ActionFunc<boolean> {

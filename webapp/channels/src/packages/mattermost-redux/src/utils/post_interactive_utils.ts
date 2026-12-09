@@ -7,32 +7,32 @@ function appendHumanReadableStringsFromMmBlockMap(m: Record<string, unknown>, ou
         return;
     }
     switch (typ) {
-    case 'text':
-        if (typeof m.text === 'string') {
-            out.push(m.text);
-        }
-        break;
-    case 'container':
-        appendHumanReadableStringsFromMmBlocksArray(m.content, out);
-        break;
-    case 'collapsible':
-        appendHumanReadableStringsFromMmBlocksArray(m.header, out);
-        appendHumanReadableStringsFromMmBlocksArray(m.content, out);
-        break;
-    case 'column_set':
-        if (Array.isArray(m.columns)) {
-            for (const col of m.columns) {
-                if (col && typeof col === 'object') {
-                    appendHumanReadableStringsFromMmBlockMap(col as Record<string, unknown>, out);
+        case 'text':
+            if (typeof m.text === 'string') {
+                out.push(m.text);
+            }
+            break;
+        case 'container':
+            appendHumanReadableStringsFromMmBlocksArray(m.content, out);
+            break;
+        case 'collapsible':
+            appendHumanReadableStringsFromMmBlocksArray(m.header, out);
+            appendHumanReadableStringsFromMmBlocksArray(m.content, out);
+            break;
+        case 'column_set':
+            if (Array.isArray(m.columns)) {
+                for (const col of m.columns) {
+                    if (col && typeof col === 'object') {
+                        appendHumanReadableStringsFromMmBlockMap(col as Record<string, unknown>, out);
+                    }
                 }
             }
-        }
-        break;
-    case 'column':
-        appendHumanReadableStringsFromMmBlocksArray(m.items, out);
-        break;
-    default:
-        break;
+            break;
+        case 'column':
+            appendHumanReadableStringsFromMmBlocksArray(m.items, out);
+            break;
+        default:
+            break;
     }
 }
 
@@ -72,32 +72,32 @@ function appendHumanReadableStringsFromBlockKitTree(raw: unknown, out: string[])
             continue;
         }
         switch (typ) {
-        case 'markdown':
-            if (typeof blockMap.text === 'string') {
-                out.push(blockMap.text);
-            }
-            break;
-        case 'section': {
-            const textBlock = blockMap.text;
-            if (textBlock && typeof textBlock === 'object' && typeof (textBlock as Record<string, unknown>).text === 'string') {
-                out.push((textBlock as Record<string, unknown>).text as string);
-            }
-            if (Array.isArray(blockMap.fields)) {
-                for (const field of blockMap.fields) {
-                    if (field && typeof field === 'object' && typeof (field as Record<string, unknown>).text === 'string') {
-                        out.push((field as Record<string, unknown>).text as string);
+            case 'markdown':
+                if (typeof blockMap.text === 'string') {
+                    out.push(blockMap.text);
+                }
+                break;
+            case 'section': {
+                const textBlock = blockMap.text;
+                if (textBlock && typeof textBlock === 'object' && typeof (textBlock as Record<string, unknown>).text === 'string') {
+                    out.push((textBlock as Record<string, unknown>).text as string);
+                }
+                if (Array.isArray(blockMap.fields)) {
+                    for (const field of blockMap.fields) {
+                        if (field && typeof field === 'object' && typeof (field as Record<string, unknown>).text === 'string') {
+                            out.push((field as Record<string, unknown>).text as string);
+                        }
                     }
                 }
+                break;
             }
-            break;
-        }
-        case 'header':
-            if (typeof blockMap.text === 'string') {
-                out.push(blockMap.text);
-            }
-            break;
-        default:
-            break;
+            case 'header':
+                if (typeof blockMap.text === 'string') {
+                    out.push(blockMap.text);
+                }
+                break;
+            default:
+                break;
         }
     }
 }
@@ -112,35 +112,35 @@ function appendHumanReadableStringsFromAdaptiveCardsItem(item: unknown, out: str
         return;
     }
     switch (typ) {
-    case 'TextBlock':
-        if (typeof itemMap.text === 'string') {
-            out.push(itemMap.text);
-        }
-        break;
-    case 'Container':
-        if (Array.isArray(itemMap.items)) {
-            for (const nested of itemMap.items) {
-                appendHumanReadableStringsFromAdaptiveCardsItem(nested, out);
+        case 'TextBlock':
+            if (typeof itemMap.text === 'string') {
+                out.push(itemMap.text);
             }
-        }
-        break;
-    case 'ColumnSet':
-        if (Array.isArray(itemMap.columns)) {
-            for (const column of itemMap.columns) {
-                if (!column || typeof column !== 'object') {
-                    continue;
+            break;
+        case 'Container':
+            if (Array.isArray(itemMap.items)) {
+                for (const nested of itemMap.items) {
+                    appendHumanReadableStringsFromAdaptiveCardsItem(nested, out);
                 }
-                const items = (column as Record<string, unknown>).items;
-                if (Array.isArray(items)) {
-                    for (const nested of items) {
-                        appendHumanReadableStringsFromAdaptiveCardsItem(nested, out);
+            }
+            break;
+        case 'ColumnSet':
+            if (Array.isArray(itemMap.columns)) {
+                for (const column of itemMap.columns) {
+                    if (!column || typeof column !== 'object') {
+                        continue;
+                    }
+                    const items = (column as Record<string, unknown>).items;
+                    if (Array.isArray(items)) {
+                        for (const nested of items) {
+                            appendHumanReadableStringsFromAdaptiveCardsItem(nested, out);
+                        }
                     }
                 }
             }
-        }
-        break;
-    default:
-        break;
+            break;
+        default:
+            break;
     }
 }
 

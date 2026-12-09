@@ -89,29 +89,23 @@ export class MobileSidebarRightItems extends React.PureComponent<Props> {
             />
         ));
 
-        const isCustomStatusSet = !this.props.isCustomStatusExpired && this.props.customStatus && ((this.props.customStatus.text && this.props.customStatus.text.length > 0) || (this.props.customStatus.emoji && this.props.customStatus.emoji.length > 0));
+        const isCustomStatusSet =
+            !this.props.isCustomStatusExpired &&
+            this.props.customStatus &&
+            ((this.props.customStatus.text && this.props.customStatus.text.length > 0) ||
+                (this.props.customStatus.emoji && this.props.customStatus.emoji.length > 0));
         const shouldConfirmBeforeStatusChange = this.props.autoResetPref === '' && this.props.status === UserStatuses.OUT_OF_OFFICE;
 
         return (
-            <Menu
-                ariaLabel={formatMessage({id: 'navbar_dropdown.menuAriaLabel', defaultMessage: 'main menu'})}
-            >
+            <Menu ariaLabel={formatMessage({id: 'navbar_dropdown.menuAriaLabel', defaultMessage: 'main menu'})}>
                 <Menu.Group>
-                    <SystemPermissionGate
-                        permissions={[Permissions.SYSCONSOLE_WRITE_BILLING]}
-                    >
-                        <Menu.CloudTrial
-                            id='menuCloudTrial'
-                        />
+                    <SystemPermissionGate permissions={[Permissions.SYSCONSOLE_WRITE_BILLING]}>
+                        <Menu.CloudTrial id='menuCloudTrial' />
                     </SystemPermissionGate>
                 </Menu.Group>
                 <Menu.Group>
-                    <SystemPermissionGate
-                        permissions={[Permissions.SYSCONSOLE_WRITE_ABOUT_EDITION_AND_LICENSE]}
-                    >
-                        <Menu.StartTrial
-                            id='startTrial'
-                        />
+                    <SystemPermissionGate permissions={[Permissions.SYSCONSOLE_WRITE_ABOUT_EDITION_AND_LICENSE]}>
+                        <Menu.StartTrial id='startTrial' />
                     </SystemPermissionGate>
                 </Menu.Group>
                 <Menu.Group>
@@ -375,9 +369,7 @@ export class MobileSidebarRightItems extends React.PureComponent<Props> {
                         }
                     />
                 </Menu.Group>
-                <Menu.Group>
-                    {pluginItems}
-                </Menu.Group>
+                <Menu.Group>{pluginItems}</Menu.Group>
                 <Menu.Group>
                     <Menu.ItemExternalLink
                         id='helpLink'

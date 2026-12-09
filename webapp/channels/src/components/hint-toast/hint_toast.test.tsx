@@ -10,11 +10,7 @@ import {HintToast} from './hint_toast';
 describe('components/HintToast', () => {
     test('should fire onDismiss callback', async () => {
         const dismissHandler = jest.fn();
-        render(
-            <HintToast
-                onDismiss={dismissHandler}
-            >{'A hint'}</HintToast>,
-        );
+        render(<HintToast onDismiss={dismissHandler}>{'A hint'}</HintToast>);
 
         await userEvent.click(screen.getByTestId('dismissHintToast'));
 

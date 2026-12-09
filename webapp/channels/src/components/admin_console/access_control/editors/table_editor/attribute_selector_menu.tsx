@@ -54,31 +54,31 @@ export const AttributeIcon = (props: IconProps & {attribute?: UserPropertyField}
     if (attribute) {
         const valueType = attribute.attrs?.value_type;
         if (valueType === 'email') {
-            return <EmailOutlineIcon {...iconProps}/>;
+            return <EmailOutlineIcon {...iconProps} />;
         }
         if (valueType === 'url') {
-            return <LinkVariantIcon {...iconProps}/>;
+            return <LinkVariantIcon {...iconProps} />;
         }
         if (valueType === 'phone') {
-            return <PoundIcon {...iconProps}/>;
+            return <PoundIcon {...iconProps} />;
         }
 
         // If no specific value_type, check the field type
         switch (attribute.type) {
-        case 'select':
-            return <ChevronDownCircleOutlineIcon {...iconProps}/>;
-        case 'rank':
-            return <SortAscendingIcon {...iconProps}/>;
-        case 'graph':
-            return <SitemapIcon {...iconProps}/>;
-        case 'multiselect':
-            return <FormatListBulletedIcon {...iconProps}/>;
-        case 'text':
-        default:
-            return <MenuVariantIcon {...iconProps}/>;
+            case 'select':
+                return <ChevronDownCircleOutlineIcon {...iconProps} />;
+            case 'rank':
+                return <SortAscendingIcon {...iconProps} />;
+            case 'graph':
+                return <SitemapIcon {...iconProps} />;
+            case 'multiselect':
+                return <FormatListBulletedIcon {...iconProps} />;
+            case 'text':
+            default:
+                return <MenuVariantIcon {...iconProps} />;
         }
     }
-    return <MenuVariantIcon {...iconProps}/>;
+    return <MenuVariantIcon {...iconProps} />;
 };
 
 interface AttributeSelectorProps {
@@ -105,7 +105,19 @@ const matchesSelection = (attr: UserPropertyField, name: string, objectType?: st
     return attr.name === name && (attr.object_type || 'user') === (objectType || 'user');
 };
 
-const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, availableAttributes, selectableAttributes, disabled, onChange, menuId, buttonId, autoOpen = false, onMenuOpened, enableUserManagedAttributes}: AttributeSelectorProps) => {
+const AttributeSelectorMenu = ({
+    currentAttribute,
+    currentAttributeObjectType,
+    availableAttributes,
+    selectableAttributes,
+    disabled,
+    onChange,
+    menuId,
+    buttonId,
+    autoOpen = false,
+    onMenuOpened,
+    enableUserManagedAttributes,
+}: AttributeSelectorProps) => {
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
     const prevAutoOpen = useRef(false);
@@ -117,10 +129,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
     const options = useMemo(() => {
         const q = filter.toLowerCase();
         return (selectableAttributes ?? availableAttributes).filter((attr) => {
-            return (
-                attr.name.toLowerCase().includes(q) ||
-                getUserPropertyFieldLabel(attr).toLowerCase().includes(q)
-            );
+            return attr.name.toLowerCase().includes(q) || getUserPropertyFieldLabel(attr).toLowerCase().includes(q);
         });
     }, [selectableAttributes, availableAttributes, filter]);
 
@@ -142,10 +151,13 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         return {nativeOptions: native, customOptions: custom, sessionOptions: session};
     }, [options]);
 
-    const handleAttributeChange = React.useCallback((attributeId: string) => {
-        onChange(attributeId);
-        setFilter(''); // Reset filter after selection
-    }, [onChange]); // setFilter is stable, onChange is a dependency
+    const handleAttributeChange = React.useCallback(
+        (attributeId: string) => {
+            onChange(attributeId);
+            setFilter(''); // Reset filter after selection
+        },
+        [onChange],
+    ); // setFilter is stable, onChange is a dependency
 
     const selectedAttributeObject = useMemo(() => {
         return availableAttributes.find((attr) => matchesSelection(attr, currentAttribute, currentAttributeObjectType));
@@ -155,7 +167,8 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
     if (selectedAttributeObject) {
         selectedAttributeLabel = getUserPropertyFieldLabel(selectedAttributeObject);
     } else {
-        selectedAttributeLabel = currentAttribute || formatMessage({id: 'admin.access_control.table_editor.selector.select_attribute', defaultMessage: 'Select attribute'});
+        selectedAttributeLabel =
+            currentAttribute || formatMessage({id: 'admin.access_control.table_editor.selector.select_attribute', defaultMessage: 'Select attribute'});
     }
 
     useEffect(() => {
@@ -198,7 +211,9 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                             displayName={displayName}
                             name={name}
                         />
-                    ) : <span>{name}</span>
+                    ) : (
+                        <span>{name}</span>
+                    )
                 }
                 disabled={hasSpaces || !allowed}
                 leadingElement={
@@ -207,7 +222,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                         size={18}
                     />
                 }
-                trailingElements={(
+                trailingElements={
                     <>
                         {platforms.map((platform) => {
                             const PlatformIcon = PLATFORM_ICONS[platform];
@@ -230,11 +245,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                                 </WithTooltip>
                             );
                         })}
-                        {hasSpaces && (
-                            <InformationOutlineIcon
-                                size={18}
-                            />
-                        )}
+                        {hasSpaces && <InformationOutlineIcon size={18} />}
                         {!allowed && !isSynced && (
                             <ShieldAlertOutlineIcon
                                 size={18}
@@ -247,11 +258,9 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                                 color='rgba(var(--center-channel-color-rgb), 0.5)'
                             />
                         )}
-                        {isSelected &&
-                            <CheckIcon/>
-                        }
+                        {isSelected && <CheckIcon />}
                     </>
-                )}
+                }
             />
         );
 
@@ -265,7 +274,8 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
         } else if (!allowed) {
             tooltipContent = formatMessage({
                 id: 'admin.access_control.table_editor.not_safe_to_use',
-                defaultMessage: 'Values for this attribute are managed by users and should not be used for access control. Link the attribute to AD/LDAP, SAML or OpenID Connect to use it in access policies.',
+                defaultMessage:
+                    'Values for this attribute are managed by users and should not be used for access control. Link the attribute to AD/LDAP, SAML or OpenID Connect to use it in access policies.',
             });
         } else if (isSynced) {
             tooltipContent = formatMessage({
@@ -281,9 +291,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                     key={option.id}
                     title={tooltipContent}
                 >
-                    <div className='menu-item-tooltip-wrapper'>
-                        {menuItem}
-                    </div>
+                    <div className='menu-item-tooltip-wrapper'>{menuItem}</div>
                 </WithTooltip>
             );
         }
@@ -300,7 +308,7 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                 }),
                 children: (
                     <>
-                        <AttributeIcon attribute={selectedAttributeObject}/>
+                        <AttributeIcon attribute={selectedAttributeObject} />
                         <WithTooltip title={selectedAttributeLabel}>
                             <span className='field-selector-menu-button__label'>{selectedAttributeLabel}</span>
                         </WithTooltip>
@@ -330,16 +338,14 @@ const AttributeSelectorMenu = ({currentAttribute, currentAttributeObjectType, av
                 </Menu.Title>
             )}
             {nativeOptions.map(renderOption)}
-            {nativeOptions.length > 0 && customOptions.length > 0 && <Menu.Separator/>}
+            {nativeOptions.length > 0 && customOptions.length > 0 && <Menu.Separator />}
             {customOptions.length > 0 && (
                 <Menu.Title role='presentation'>
                     {formatMessage({id: 'admin.access_control.table_editor.selector.custom_attributes', defaultMessage: 'Custom attributes'})}
                 </Menu.Title>
             )}
             {customOptions.map(renderOption)}
-            {(nativeOptions.length + customOptions.length) > 0 && sessionOptions.length > 0 && (
-                <Menu.Separator/>
-            )}
+            {nativeOptions.length + customOptions.length > 0 && sessionOptions.length > 0 && <Menu.Separator />}
             {sessionOptions.length > 0 && (
                 <Menu.Title role='presentation'>
                     {formatMessage({

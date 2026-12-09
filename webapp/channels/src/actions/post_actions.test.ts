@@ -86,9 +86,7 @@ describe('Actions.Posts', () => {
                     [latestPost.id]: latestPost,
                 },
                 postsInChannel: {
-                    current_channel_id: [
-                        {order: [latestPost.id], recent: true},
-                    ],
+                    current_channel_id: [{order: [latestPost.id], recent: true}],
                 },
                 postsInThread: {},
                 messagesHistory: {
@@ -113,16 +111,8 @@ describe('Actions.Posts', () => {
                     },
                 },
                 roles: {
-                    [latestPost.channel_id]: [
-                        'current_channel_id',
-                        'current_user_id',
-                        'channel_role',
-                    ],
-                    other_channel_id: [
-                        'other_channel_id',
-                        'current_user_id',
-                        'channel_role',
-                    ],
+                    [latestPost.channel_id]: ['current_channel_id', 'current_user_id', 'channel_role'],
+                    other_channel_id: ['other_channel_id', 'current_user_id', 'channel_role'],
                 },
                 channels: {
                     current_channel_id: {team_a: 'team_a', id: 'current_channel_id'},
@@ -209,17 +199,21 @@ describe('Actions.Posts', () => {
 
     test('handleNewPost', async () => {
         const testStore = mockStore(initialState);
-        const newPost = {id: 'new_post_id', channel_id: 'current_channel_id', message: 'new message', type: Constants.PostTypes.ADD_TO_CHANNEL, user_id: 'some_user_id', create_at: POST_CREATED_TIME} as Post;
+        const newPost = {
+            id: 'new_post_id',
+            channel_id: 'current_channel_id',
+            message: 'new message',
+            type: Constants.PostTypes.ADD_TO_CHANNEL,
+            user_id: 'some_user_id',
+            create_at: POST_CREATED_TIME,
+        } as Post;
         const msg = {data: {team_a: 'team_a', mentions: ['current_user_id']}};
 
         await testStore.dispatch(Actions.handleNewPost(newPost, msg as any));
         expect(testStore.getActions()).toEqual([
             {
                 meta: {batch: true},
-                payload: [
-                    INCREASED_POST_VISIBILITY,
-                    PostActions.receivedNewPost(newPost, false),
-                ],
+                payload: [INCREASED_POST_VISIBILITY, PostActions.receivedNewPost(newPost, false)],
                 type: 'BATCHING_REDUCER.BATCH',
             },
         ]);
@@ -228,7 +222,14 @@ describe('Actions.Posts', () => {
 
     test('handleNewPostOtherChannel', async () => {
         const testStore = mockStore(initialState);
-        const newPost = {id: 'other_channel_post_id', channel_id: 'other_channel_id', message: 'new message in other channel', type: '', user_id: 'other_user_id', create_at: POST_CREATED_TIME} as Post;
+        const newPost = {
+            id: 'other_channel_post_id',
+            channel_id: 'other_channel_id',
+            message: 'new message in other channel',
+            type: '',
+            user_id: 'other_user_id',
+            create_at: POST_CREATED_TIME,
+        } as Post;
         const msg = {data: {team_b: 'team_b', mentions: ['current_user_id']}};
 
         await testStore.dispatch(Actions.handleNewPost(newPost, msg as any));
@@ -281,9 +282,10 @@ describe('Actions.Posts', () => {
         expect(dataSet).toEqual(true);
 
         // matches the action to set editingPost
-        expect(testStore.getActions()[0].payload[0]).toEqual(
-            {data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true}, type: ActionTypes.TOGGLE_EDITING_POST},
-        );
+        expect(testStore.getActions()[0].payload[0]).toEqual({
+            data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true},
+            type: ActionTypes.TOGGLE_EDITING_POST,
+        });
 
         // clear actions
         testStore.clearActions();
@@ -293,9 +295,7 @@ describe('Actions.Posts', () => {
         expect(dataUnset).toEqual(true);
 
         // matches the action to unset editingPost
-        expect(testStore.getActions()[0].payload[0]).toEqual(
-            {data: {show: false}, type: ActionTypes.TOGGLE_EDITING_POST},
-        );
+        expect(testStore.getActions()[0].payload[0]).toEqual({data: {show: false}, type: ActionTypes.TOGGLE_EDITING_POST});
 
         // editingPost value is empty object, as it should
         expect(testStore.getState().views.posts.editingPost).toEqual({});
@@ -328,34 +328,30 @@ describe('Actions.Posts', () => {
         expect(actions.length).toEqual(1);
         expect(actions[0].payload.length).toEqual(2);
 
-        expect(actions[0].payload[0]).toEqual(
-            {data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true}, type: ActionTypes.TOGGLE_EDITING_POST},
-        );
-        expect(actions[0].payload[1]).toEqual(
-            {
-                args: [
-                    'edit_draft_latest_post_id',
-                    {
-                        id: 'latest_post_id',
-                        user_id: 'current_user_id',
-                        message: 'test msg',
-                        channel_id: 'current_channel_id',
-                        type: 'normal',
-                        file_ids: [
-                            'file_id_1',
-                            'file_id_2',
+        expect(actions[0].payload[0]).toEqual({
+            data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true},
+            type: ActionTypes.TOGGLE_EDITING_POST,
+        });
+        expect(actions[0].payload[1]).toEqual({
+            args: [
+                'edit_draft_latest_post_id',
+                {
+                    id: 'latest_post_id',
+                    user_id: 'current_user_id',
+                    message: 'test msg',
+                    channel_id: 'current_channel_id',
+                    type: 'normal',
+                    file_ids: ['file_id_1', 'file_id_2'],
+                    metadata: {
+                        files: [
+                            test_helper.getFileInfoMock({id: 'file_id_1', post_id: 'latest_post_id'}),
+                            test_helper.getFileInfoMock({id: 'file_id_2', post_id: 'latest_post_id'}),
                         ],
-                        metadata: {
-                            files: [
-                                test_helper.getFileInfoMock({id: 'file_id_1', post_id: 'latest_post_id'}),
-                                test_helper.getFileInfoMock({id: 'file_id_2', post_id: 'latest_post_id'}),
-                            ],
-                        },
                     },
-                ],
-                type: 'MOCK_SET_GLOBAL_ITEM',
-            },
-        );
+                },
+            ],
+            type: 'MOCK_SET_GLOBAL_ITEM',
+        });
 
         const general = {
             license: {IsLicensed: 'true'},
@@ -373,9 +369,10 @@ describe('Actions.Posts', () => {
         const {data: withLicenseData} = await testStore.dispatch(Actions.setEditingPost('latest_post_id', 'test'));
         expect(withLicenseData).toEqual(true);
 
-        expect(testStore.getActions()[0].payload[0]).toEqual(
-            {data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true}, type: ActionTypes.TOGGLE_EDITING_POST},
-        );
+        expect(testStore.getActions()[0].payload[0]).toEqual({
+            data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true},
+            type: ActionTypes.TOGGLE_EDITING_POST,
+        });
 
         // should not allow edit for pending post
         const newLatestPost = {...latestPost, pending_post_id: latestPost.id} as Post;
@@ -414,9 +411,10 @@ describe('Actions.Posts', () => {
         expect(actions.length).toEqual(1);
         expect(actions[0].payload.length).toEqual(1);
 
-        expect(actions[0].payload[0]).toEqual(
-            {data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true}, type: ActionTypes.TOGGLE_EDITING_POST},
-        );
+        expect(actions[0].payload[0]).toEqual({
+            data: {isRHS: false, postId: 'latest_post_id', refocusId: 'test', show: true},
+            type: ActionTypes.TOGGLE_EDITING_POST,
+        });
     });
 
     test('searchForTerm', async () => {
@@ -452,9 +450,7 @@ describe('Actions.Posts', () => {
                         [joinPost.id]: joinPost,
                     },
                     postsInChannel: {
-                        unread_channel_id: [
-                            {order: [systemPost.id, regularPost.id, joinPost.id], recent: true},
-                        ],
+                        unread_channel_id: [{order: [systemPost.id, regularPost.id, joinPost.id], recent: true}],
                     },
                 },
             },
@@ -483,9 +479,7 @@ describe('Actions.Posts', () => {
                             [joinPost.id]: joinPost,
                         },
                         postsInChannel: {
-                            unread_channel_id: [
-                                {order: [systemPost.id, joinPost.id], recent: true},
-                            ],
+                            unread_channel_id: [{order: [systemPost.id, joinPost.id], recent: true}],
                         },
                     },
                 },
@@ -528,13 +522,16 @@ describe('Actions.Posts', () => {
             const newReply = {id: 'reply_post_id', channel_id: 'current_channel_id', message: 'new message', root_id: 'new_post_id'} as Post;
             const files: FileInfo[] = [];
 
-            const immediateExpectedState = [{
-                args: [newPost, files],
-                type: 'MOCK_CREATE_POST',
-            }, {
-                args: ['draft_current_channel_id', null],
-                type: 'MOCK_SET_GLOBAL_ITEM',
-            }];
+            const immediateExpectedState = [
+                {
+                    args: [newPost, files],
+                    type: 'MOCK_CREATE_POST',
+                },
+                {
+                    args: ['draft_current_channel_id', null],
+                    type: 'MOCK_SET_GLOBAL_ITEM',
+                },
+            ];
 
             await testStore.dispatch(Actions.createPost(newPost, files));
             expect(testStore.getActions()).toEqual(immediateExpectedState);
@@ -544,7 +541,8 @@ describe('Actions.Posts', () => {
                 {
                     args: [newReply, files],
                     type: 'MOCK_CREATE_POST',
-                }, {
+                },
+                {
                     args: ['comment_draft_new_post_id', null],
                     type: 'MOCK_SET_GLOBAL_ITEM',
                 },
@@ -559,16 +557,20 @@ describe('Actions.Posts', () => {
             const newPost = {id: 'new_post_id', channel_id: 'current_channel_id', message: 'new message :+1:'} as Post;
             const files: FileInfo[] = [];
 
-            const immediateExpectedState = [{
-                args: [['+1']],
-                type: 'MOCK_ADD_RECENT_EMOJIS',
-            }, {
-                args: [newPost, files],
-                type: 'MOCK_CREATE_POST',
-            }, {
-                args: ['draft_current_channel_id', null],
-                type: 'MOCK_SET_GLOBAL_ITEM',
-            }];
+            const immediateExpectedState = [
+                {
+                    args: [['+1']],
+                    type: 'MOCK_ADD_RECENT_EMOJIS',
+                },
+                {
+                    args: [newPost, files],
+                    type: 'MOCK_CREATE_POST',
+                },
+                {
+                    args: ['draft_current_channel_id', null],
+                    type: 'MOCK_SET_GLOBAL_ITEM',
+                },
+            ];
 
             await testStore.dispatch(Actions.createPost(newPost, files));
             expect(testStore.getActions()).toEqual(immediateExpectedState);
@@ -579,16 +581,20 @@ describe('Actions.Posts', () => {
             const newPost = {id: 'new_post_id', channel_id: 'current_channel_id', message: 'new message :cake:'} as Post;
             const files: FileInfo[] = [];
 
-            const immediateExpectedState = [{
-                args: [['cake']],
-                type: 'MOCK_ADD_RECENT_EMOJIS',
-            }, {
-                args: [newPost, files],
-                type: 'MOCK_CREATE_POST',
-            }, {
-                args: ['draft_current_channel_id', null],
-                type: 'MOCK_SET_GLOBAL_ITEM',
-            }];
+            const immediateExpectedState = [
+                {
+                    args: [['cake']],
+                    type: 'MOCK_ADD_RECENT_EMOJIS',
+                },
+                {
+                    args: [newPost, files],
+                    type: 'MOCK_CREATE_POST',
+                },
+                {
+                    args: ['draft_current_channel_id', null],
+                    type: 'MOCK_SET_GLOBAL_ITEM',
+                },
+            ];
 
             await testStore.dispatch(Actions.createPost(newPost, files));
             expect(testStore.getActions()).toEqual(immediateExpectedState);
@@ -599,16 +605,20 @@ describe('Actions.Posts', () => {
             const newPost = {id: 'new_post_id', channel_id: 'current_channel_id', message: 'new message :cake: :+1:'} as Post;
             const files: FileInfo[] = [];
 
-            const immediateExpectedState = [{
-                args: [['cake', '+1']],
-                type: 'MOCK_ADD_RECENT_EMOJIS',
-            }, {
-                args: [newPost, files],
-                type: 'MOCK_CREATE_POST',
-            }, {
-                args: ['draft_current_channel_id', null],
-                type: 'MOCK_SET_GLOBAL_ITEM',
-            }];
+            const immediateExpectedState = [
+                {
+                    args: [['cake', '+1']],
+                    type: 'MOCK_ADD_RECENT_EMOJIS',
+                },
+                {
+                    args: [newPost, files],
+                    type: 'MOCK_CREATE_POST',
+                },
+                {
+                    args: ['draft_current_channel_id', null],
+                    type: 'MOCK_SET_GLOBAL_ITEM',
+                },
+            ];
 
             await testStore.dispatch(Actions.createPost(newPost, files));
             expect(testStore.getActions()).toEqual(immediateExpectedState);
@@ -649,9 +659,7 @@ describe('Actions.Posts', () => {
 
                 testStore.dispatch(Actions.submitReaction('post_id_1', '-', 'emoji_name_1'));
 
-                expect(testStore.getActions()).toEqual([
-                    {args: ['post_id_1', 'emoji_name_1'], type: 'MOCK_REMOVE_REACTION'},
-                ]);
+                expect(testStore.getActions()).toEqual([{args: ['post_id_1', 'emoji_name_1'], type: 'MOCK_REMOVE_REACTION'}]);
             });
 
             test('should take no action when the action is - and the reaction is not added', async () => {
@@ -687,9 +695,7 @@ describe('Actions.Posts', () => {
 
             testStore.dispatch(Actions.toggleReaction('post_id_1', 'emoji_name_1'));
 
-            expect(testStore.getActions()).toEqual([
-                {args: ['post_id_1', 'emoji_name_1'], type: 'MOCK_REMOVE_REACTION'},
-            ]);
+            expect(testStore.getActions()).toEqual([{args: ['post_id_1', 'emoji_name_1'], type: 'MOCK_REMOVE_REACTION'}]);
         });
     });
 
@@ -772,7 +778,10 @@ describe('Actions.Posts', () => {
     });
 
     test('unpinPost', async () => {
-        const testStore = mockStore({views: {rhs: {rhsState: RHSStates.PIN}}, entities: {...initialState.entities, search: {results: [latestPost.id]}}} as GlobalState);
+        const testStore = mockStore({
+            views: {rhs: {rhsState: RHSStates.PIN}},
+            entities: {...initialState.entities, search: {results: [latestPost.id]}},
+        } as GlobalState);
 
         const post = testStore.getState().entities.posts.posts[latestPost.id];
 

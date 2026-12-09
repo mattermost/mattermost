@@ -27,7 +27,10 @@ function FocusTrapTestComponent({
     });
 
     return (
-        <div ref={containerRef} data-testid='container'>
+        <div
+            ref={containerRef}
+            data-testid='container'
+        >
             <button data-testid='button1'>Button 1</button>
             <button data-testid='button2'>Button 2</button>
             <button data-testid='button3'>Button 3</button>
@@ -44,9 +47,15 @@ function NestedFocusTrapsComponent() {
     useFocusTrap(true, innerRef);
 
     return (
-        <div ref={outerRef} data-testid='outer-container'>
+        <div
+            ref={outerRef}
+            data-testid='outer-container'
+        >
             <button data-testid='outer-button1'>Outer Button 1</button>
-            <div ref={innerRef} data-testid='inner-container'>
+            <div
+                ref={innerRef}
+                data-testid='inner-container'
+            >
                 <button data-testid='inner-button1'>Inner Button 1</button>
                 <button data-testid='inner-button2'>Inner Button 2</button>
             </div>
@@ -63,8 +72,15 @@ function PointerEventsFocusTrapComponent() {
     useFocusTrap(true, containerRef);
 
     return (
-        <div style={{pointerEvents: 'none'}} data-testid='pe-modal'>
-            <div ref={containerRef} style={{pointerEvents: 'auto'}} data-testid='pe-container'>
+        <div
+            style={{pointerEvents: 'none'}}
+            data-testid='pe-modal'
+        >
+            <div
+                ref={containerRef}
+                style={{pointerEvents: 'auto'}}
+                data-testid='pe-container'
+            >
                 <button data-testid='pe-button1'>Button 1</button>
                 <button data-testid='pe-button2'>Button 2</button>
             </div>
@@ -132,7 +148,7 @@ describe('useFocusTrap', () => {
             if (currentElement === firstElement) {
                 lastElement.focus();
             } else {
-                const prevIndex = ((currentIndex - 1) + focusableElements.length) % focusableElements.length;
+                const prevIndex = (currentIndex - 1 + focusableElements.length) % focusableElements.length;
                 focusableElements[prevIndex].focus();
             }
         } else if (currentElement === lastElement) {
@@ -264,7 +280,12 @@ describe('useFocusTrap', () => {
         function EmptyComponent() {
             const containerRef = useRef<HTMLDivElement>(null);
             useFocusTrap(true, containerRef);
-            return <div ref={containerRef} data-testid='empty-container'></div>;
+            return (
+                <div
+                    ref={containerRef}
+                    data-testid='empty-container'
+                ></div>
+            );
         }
 
         render(<EmptyComponent />);
@@ -281,9 +302,9 @@ describe('useFocusTrap', () => {
     test('should trap focus for elements under an ancestor with pointer-events: none', () => {
         // jsdom reports zero-size rects by default, which would mark every element
         // hidden; give the buttons a non-zero size so visibility hinges on styles.
-        const rectSpy = jest.
-            spyOn(HTMLElement.prototype, 'getBoundingClientRect').
-            mockReturnValue({width: 100, height: 20, x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, toJSON: () => ({})} as DOMRect);
+        const rectSpy = jest
+            .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+            .mockReturnValue({width: 100, height: 20, x: 0, y: 0, top: 0, left: 0, right: 100, bottom: 20, toJSON: () => ({})} as DOMRect);
 
         // Restore the global spy in finally so a failed render or assertion
         // cannot leak the mock into subsequent tests.

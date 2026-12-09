@@ -9,7 +9,17 @@ import {getChannelByName} from 'mattermost-redux/selectors/entities/channels';
 import {getIsCrossTeamSearchEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
-import {showChannelFiles, showFlaggedPosts, showPinnedPosts, showSearchResults, updateMentionFilters, updateRhsState, updateSearchTeam, updateSearchTerms, updateSearchType} from 'actions/views/rhs';
+import {
+    showChannelFiles,
+    showFlaggedPosts,
+    showPinnedPosts,
+    showSearchResults,
+    updateMentionFilters,
+    updateRhsState,
+    updateSearchTeam,
+    updateSearchTerms,
+    updateSearchType,
+} from 'actions/views/rhs';
 import {getIsRhsExpanded, getRhsState} from 'selectors/rhs';
 
 import useSearchResultsActions from 'components/common/hooks/use_search_results_actions';
@@ -79,51 +89,53 @@ export default function RhsSearchPopout() {
         dispatch(updateSearchTeam(query.searchTeamId ?? teamId));
 
         switch (query.mode) {
-        case RHSStates.CHANNEL_FILES:
-            if (channelId) {
-                dispatch(showChannelFiles(channelId));
+            case RHSStates.CHANNEL_FILES:
+                if (channelId) {
+                    dispatch(showChannelFiles(channelId));
+                    return;
+                }
+                break;
+            case RHSStates.MENTION:
+                // Recent mentions are rebuilt from their filters rather than from the terms, and an
+                // empty searchTeamId means the search spans every team rather than the team this
+                // window happens to be opened on.
+                dispatch(updateMentionFilters(query.mentionFilters, query.searchTeamId || null));
                 return;
-            }
-            break;
-        case RHSStates.MENTION:
-
-            // Recent mentions are rebuilt from their filters rather than from the terms, and an
-            // empty searchTeamId means the search spans every team rather than the team this
-            // window happens to be opened on.
-            dispatch(updateMentionFilters(query.mentionFilters, query.searchTeamId || null));
-            return;
-        case RHSStates.FLAG:
-            dispatch(showFlaggedPosts());
-            return;
-        case RHSStates.PIN:
-            if (channelId) {
-                dispatch(showPinnedPosts(channelId));
+            case RHSStates.FLAG:
+                dispatch(showFlaggedPosts());
                 return;
-            }
-            break;
-        default:
-            if (query.searchTerms) {
-                dispatch(showSearchResults(false));
-                return;
-            }
-            break;
+            case RHSStates.PIN:
+                if (channelId) {
+                    dispatch(showPinnedPosts(channelId));
+                    return;
+                }
+                break;
+            default:
+                if (query.searchTerms) {
+                    dispatch(showSearchResults(false));
+                    return;
+                }
+                break;
         }
 
         dispatch(updateRhsState(query.mode, channelId));
     }, [dispatch, query, channelId, teamId]);
 
-    const handleUpdateSearchTeam = useCallback((newTeamId: string) => {
-        const cleanedTerms = searchActions.updateSearchTeam(newTeamId);
+    const handleUpdateSearchTeam = useCallback(
+        (newTeamId: string) => {
+            const cleanedTerms = searchActions.updateSearchTeam(newTeamId);
 
-        const params = new URLSearchParams(window.location.search);
-        params.set('searchTeamId', newTeamId);
+            const params = new URLSearchParams(window.location.search);
+            params.set('searchTeamId', newTeamId);
 
-        const currentTerms = params.get('q') ?? '';
-        if (cleanedTerms.trim() !== currentTerms.trim()) {
-            params.set('q', cleanedTerms);
-        }
-        getHistory().replace(`${window.location.pathname}?${params.toString()}`);
-    }, [searchActions]);
+            const currentTerms = params.get('q') ?? '';
+            if (cleanedTerms.trim() !== currentTerms.trim()) {
+                params.set('q', cleanedTerms);
+            }
+            getHistory().replace(`${window.location.pathname}?${params.toString()}`);
+        },
+        [searchActions],
+    );
 
     return (
         <SearchResults
@@ -145,4 +157,3 @@ export default function RhsSearchPopout() {
         />
     );
 }
-

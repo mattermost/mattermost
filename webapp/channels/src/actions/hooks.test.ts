@@ -9,12 +9,7 @@ import {General} from 'mattermost-redux/constants';
 
 import mockStore from 'tests/test_store';
 
-import {
-    runDesktopNotificationHooks,
-    runMessageWillBePostedHooks,
-    runMessageWillBeUpdatedHooks,
-    runSlashCommandWillBePostedHooks,
-} from './hooks';
+import {runDesktopNotificationHooks, runMessageWillBePostedHooks, runMessageWillBeUpdatedHooks, runSlashCommandWillBePostedHooks} from './hooks';
 import type {NewPostMessageProps} from './new_post';
 
 describe('runMessageWillBePostedHooks', () => {
@@ -39,11 +34,7 @@ describe('runMessageWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    MessageWillBePosted: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -65,11 +56,7 @@ describe('runMessageWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    MessageWillBePosted: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -91,11 +78,7 @@ describe('runMessageWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    MessageWillBePosted: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -127,9 +110,7 @@ describe('runMessageWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBePosted: [
-                        {hook},
-                    ],
+                    MessageWillBePosted: [{hook}],
                 },
             },
         });
@@ -148,10 +129,7 @@ describe('runMessageWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                    ],
+                    MessageWillBePosted: [{hook: hook1}, {hook: hook2}],
                 },
             },
         });
@@ -189,11 +167,7 @@ describe('runSlashCommandWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    SlashCommandWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    SlashCommandWillBePosted: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -216,11 +190,7 @@ describe('runSlashCommandWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    SlashCommandWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    SlashCommandWillBePosted: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -243,11 +213,7 @@ describe('runSlashCommandWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    SlashCommandWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    SlashCommandWillBePosted: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -270,11 +236,7 @@ describe('runSlashCommandWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    SlashCommandWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    SlashCommandWillBePosted: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -305,9 +267,7 @@ describe('runSlashCommandWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    SlashCommandWillBePosted: [
-                        {hook},
-                    ],
+                    SlashCommandWillBePosted: [{hook}],
                 },
             },
         });
@@ -327,10 +287,7 @@ describe('runSlashCommandWillBePostedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    SlashCommandWillBePosted: [
-                        {hook: hook1},
-                        {hook: hook2},
-                    ],
+                    SlashCommandWillBePosted: [{hook: hook1}, {hook: hook2}],
                 },
             },
         });
@@ -370,11 +327,7 @@ describe('runMessageWillBeUpdatedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBeUpdated: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    MessageWillBeUpdated: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -398,11 +351,7 @@ describe('runMessageWillBeUpdatedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBeUpdated: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    MessageWillBeUpdated: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -426,11 +375,7 @@ describe('runMessageWillBeUpdatedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBeUpdated: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    MessageWillBeUpdated: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -464,9 +409,7 @@ describe('runMessageWillBeUpdatedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBeUpdated: [
-                        {hook},
-                    ],
+                    MessageWillBeUpdated: [{hook}],
                 },
             },
         });
@@ -487,10 +430,7 @@ describe('runMessageWillBeUpdatedHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    MessageWillBeUpdated: [
-                        {hook: hook1},
-                        {hook: hook2},
-                    ],
+                    MessageWillBeUpdated: [{hook: hook1}, {hook: hook2}],
                 },
             },
         });
@@ -539,11 +479,7 @@ describe('runDesktopNotificationHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    DesktopNotificationHooks: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    DesktopNotificationHooks: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -576,11 +512,7 @@ describe('runDesktopNotificationHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    DesktopNotificationHooks: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    DesktopNotificationHooks: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -613,11 +545,7 @@ describe('runDesktopNotificationHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    DesktopNotificationHooks: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    DesktopNotificationHooks: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -643,18 +571,14 @@ describe('runDesktopNotificationHooks', () => {
     });
 
     test('should continue to call next hooks when a hook returns null or undefined', async () => {
-        const hook1 = jest.fn(() => (null));
-        const hook2 = jest.fn(() => (undefined));
+        const hook1 = jest.fn(() => null);
+        const hook2 = jest.fn(() => undefined);
         const hook3 = jest.fn((post, msgProps, channel, teamId, args) => ({args}));
 
         const store = mockStore({
             plugins: {
                 components: {
-                    DesktopNotificationHooks: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    DesktopNotificationHooks: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -699,11 +623,7 @@ describe('runDesktopNotificationHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    DesktopNotificationHooks: [
-                        {hook: hook1},
-                        {hook: hook2},
-                        {hook: hook3},
-                    ],
+                    DesktopNotificationHooks: [{hook: hook1}, {hook: hook2}, {hook: hook3}],
                 },
             },
         });
@@ -744,9 +664,7 @@ describe('runDesktopNotificationHooks', () => {
         const store = mockStore({
             plugins: {
                 components: {
-                    DesktopNotificationHooks: [
-                        {hook},
-                    ],
+                    DesktopNotificationHooks: [{hook}],
                 },
             },
         });

@@ -32,18 +32,22 @@ export default function UserAccountOfflineMenuItem(props: Props) {
 
     function handleClick() {
         if (props.shouldConfirmBeforeStatusChange) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.RESET_STATUS,
-                dialogType: ResetStatusModal,
-                dialogProps: {
-                    newStatus: UserStatuses.OFFLINE,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.RESET_STATUS,
+                    dialogType: ResetStatusModal,
+                    dialogProps: {
+                        newStatus: UserStatuses.OFFLINE,
+                    },
+                }),
+            );
         } else {
-            dispatch(setStatus({
-                user_id: props.userId,
-                status: UserStatuses.OFFLINE,
-            }));
+            dispatch(
+                setStatus({
+                    user_id: props.userId,
+                    status: UserStatuses.OFFLINE,
+                }),
+            );
         }
     }
 
@@ -69,7 +73,7 @@ export default function UserAccountOfflineMenuItem(props: Props) {
                         className='userAccountMenu_offlineMenuItem_icon'
                         aria-hidden='true'
                     >
-                        <StatusBadge {...statusBadgeProps}/>
+                        <StatusBadge {...statusBadgeProps} />
                     </span>
                 )
             }

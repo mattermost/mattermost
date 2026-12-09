@@ -17,10 +17,7 @@ function makeChannel(partial: Partial<Channel> = {}): Channel {
     } as Channel;
 }
 
-function makeState(
-    regs: ChannelIntroRegistration[] = [],
-    channels: Record<string, Channel> = {},
-): GlobalState {
+function makeState(regs: ChannelIntroRegistration[] = [], channels: Record<string, Channel> = {}): GlobalState {
     return {
         plugins: {
             components: {

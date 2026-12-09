@@ -31,16 +31,19 @@ SubMenuContext.displayName = 'SubMenuContext';
 export function useMenuContextValue(close: () => void, isOpen: boolean, compass = false): MenuSubmenuContextType {
     const onClosedListeners = useRef(new Set<() => void>());
 
-    return useMemo(() => ({
-        close,
-        isOpen,
-        compass,
-        addOnClosedListener: (listener: () => void) => {
-            onClosedListeners.current.add(listener);
-        },
-        handleClosed: () => {
-            onClosedListeners.current.forEach((listener) => listener());
-            onClosedListeners.current.clear();
-        },
-    }), [close, isOpen, compass]);
+    return useMemo(
+        () => ({
+            close,
+            isOpen,
+            compass,
+            addOnClosedListener: (listener: () => void) => {
+                onClosedListeners.current.add(listener);
+            },
+            handleClosed: () => {
+                onClosedListeners.current.forEach((listener) => listener());
+                onClosedListeners.current.clear();
+            },
+        }),
+        [close, isOpen, compass],
+    );
 }

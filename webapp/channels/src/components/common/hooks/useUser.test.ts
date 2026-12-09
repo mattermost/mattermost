@@ -27,36 +27,29 @@ describe('useUser', () => {
         });
 
         test("should return the user if they're already in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useUser('user1'),
-                {
-                    entities: {
-                        users: {
-                            profiles: {
-                                user1,
-                            },
+            const {result} = renderHookWithContext(() => useUser('user1'), {
+                entities: {
+                    users: {
+                        profiles: {
+                            user1,
                         },
                     },
                 },
-            );
+            });
 
             expect(result.current).toBe(user1);
             expect(dispatchMock).not.toHaveBeenCalled();
         });
 
         test("should fetch the user if they're not in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useUser('user1'),
-            );
+            const {result} = renderHookWithContext(() => useUser('user1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
         });
 
         test('should only attempt to fetch the user once regardless of how many times the hook is used', () => {
-            const {result, rerender} = renderHookWithContext(
-                () => useUser('user1'),
-            );
+            const {result, rerender} = renderHookWithContext(() => useUser('user1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -71,9 +64,7 @@ describe('useUser', () => {
 
         test('should attempt to fetch different users if the user changes', () => {
             let userId = 'user1';
-            const {result, rerender} = renderHookWithContext(
-                () => useUser(userId),
-            );
+            const {result, rerender} = renderHookWithContext(() => useUser(userId));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -87,9 +78,7 @@ describe('useUser', () => {
 
         test("should only attempt to fetch each user once when they aren't loaded", () => {
             let userId = 'user1';
-            const {result, replaceStoreState, rerender} = renderHookWithContext(
-                () => useUser(userId),
-            );
+            const {result, replaceStoreState, rerender} = renderHookWithContext(() => useUser(userId));
 
             // Initial state without user1 loaded
             expect(result.current).toBe(undefined);
@@ -142,9 +131,7 @@ describe('useUser', () => {
         });
 
         test("shouldn't attempt to load anything when given an empty user ID", () => {
-            const {result} = renderHookWithContext(
-                () => useUser(''),
-            );
+            const {result} = renderHookWithContext(() => useUser(''));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(0);
@@ -157,19 +144,11 @@ describe('useUser', () => {
         });
 
         test("should only attempt to fetch each user once when they aren't loaded", async () => {
-            const user1Mock = nock(Client4.getBaseRoute()).
-                post('/users/ids', [user1.id]).
-                once().
-                reply(200, [user1]);
-            const user2Mock = nock(Client4.getBaseRoute()).
-                post('/users/ids', [user2.id]).
-                once().
-                reply(200, [user2]);
+            const user1Mock = nock(Client4.getBaseRoute()).post('/users/ids', [user1.id]).once().reply(200, [user1]);
+            const user2Mock = nock(Client4.getBaseRoute()).post('/users/ids', [user2.id]).once().reply(200, [user2]);
 
             let userId = 'user1';
-            const {result, rerender} = renderHookWithContext(
-                () => useUser(userId),
-            );
+            const {result, rerender} = renderHookWithContext(() => useUser(userId));
 
             // Initial state without user1 loaded
             expect(result.current).toEqual(undefined);
@@ -206,19 +185,11 @@ describe('useUser', () => {
         });
 
         test('should batch multiple requests to fetch users', async () => {
-            const mock = nock(Client4.getBaseRoute()).
-                post('/users/ids', [user1.id, user2.id]).
-                once().
-                reply(200, [user1, user2]);
+            const mock = nock(Client4.getBaseRoute()).post('/users/ids', [user1.id, user2.id]).once().reply(200, [user1, user2]);
 
-            const {result} = renderHookWithContext(
-                () => {
-                    return [
-                        useUser('user1'),
-                        useUser('user2'),
-                    ];
-                },
-            );
+            const {result} = renderHookWithContext(() => {
+                return [useUser('user1'), useUser('user2')];
+            });
 
             // Initial state without user1 loaded
             expect(result.current).toEqual([undefined, undefined]);

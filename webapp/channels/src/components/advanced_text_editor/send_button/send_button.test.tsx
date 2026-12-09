@@ -41,10 +41,7 @@ describe('SendButton', () => {
     });
 
     it('leaves the schedule chevron enabled without a scheduling blocked reason', () => {
-        renderWithContext(
-            <SendButton {...baseProps}/>,
-            scheduledPostsEnabled,
-        );
+        renderWithContext(<SendButton {...baseProps} />, scheduledPostsEnabled);
 
         expect(screen.getByRole('button', {name: 'Schedule message'})).toBeEnabled();
         expect(screen.getByTestId('SendMessageButton')).toBeEnabled();

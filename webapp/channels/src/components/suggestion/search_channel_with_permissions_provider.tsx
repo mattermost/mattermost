@@ -8,9 +8,7 @@ import type {Channel} from '@mattermost/types/channels';
 
 import {logError} from 'mattermost-redux/actions/errors';
 import {Permissions} from 'mattermost-redux/constants';
-import {
-    getChannelsInCurrentTeam,
-} from 'mattermost-redux/selectors/entities/channels';
+import {getChannelsInCurrentTeam} from 'mattermost-redux/selectors/entities/channels';
 import {getMyChannelMemberships} from 'mattermost-redux/selectors/entities/common';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
@@ -143,11 +141,12 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
 
             const searchString = channel.display_name;
 
-            if (channel.type === Constants.OPEN_CHANNEL &&
-                haveIChannelPermission(state, teamId, channelId, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS)) {
+            if (channel.type === Constants.OPEN_CHANNEL && haveIChannelPermission(state, teamId, channelId, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS)) {
                 return searchString.toLowerCase().includes(channelPrefixLower);
-            } else if (channel.type === Constants.PRIVATE_CHANNEL &&
-                haveIChannelPermission(state, teamId, channelId, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS)) {
+            } else if (
+                channel.type === Constants.PRIVATE_CHANNEL &&
+                haveIChannelPermission(state, teamId, channelId, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS)
+            ) {
                 return searchString.toLowerCase().includes(channelPrefixLower);
             }
 
@@ -232,9 +231,7 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             }
         }
 
-        const channelNames = channels.
-            sort(channelSearchSorter).
-            map((wrappedChannel) => wrappedChannel.channel.name);
+        const channelNames = channels.sort(channelSearchSorter).map((wrappedChannel) => wrappedChannel.channel.name);
 
         resultsCallback({
             matchedPretext: channelPrefix,

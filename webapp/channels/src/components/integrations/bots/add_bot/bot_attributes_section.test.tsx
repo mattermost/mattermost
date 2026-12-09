@@ -32,8 +32,21 @@ const buildField = (overrides: Partial<UserPropertyField> = {}, attrs: Partial<U
 
 const FIELDS = [
     buildField({id: 'dept', name: 'dept'}, {display_name: 'Department', sort_order: 2}),
-    buildField({id: 'skills', name: 'skills', type: 'multiselect'}, {display_name: 'Skills', sort_order: 1, options: [{id: 's1', name: 'Go'}, {id: 's2', name: 'React'}]}),
-    buildField({id: 'clearance', name: 'clearance', type: 'select'}, {display_name: 'Clearance', sort_order: 3, required: true, options: [{id: 'c1', name: 'Secret'}]}),
+    buildField(
+        {id: 'skills', name: 'skills', type: 'multiselect'},
+        {
+            display_name: 'Skills',
+            sort_order: 1,
+            options: [
+                {id: 's1', name: 'Go'},
+                {id: 's2', name: 'React'},
+            ],
+        },
+    ),
+    buildField(
+        {id: 'clearance', name: 'clearance', type: 'select'},
+        {display_name: 'Clearance', sort_order: 3, required: true, options: [{id: 'c1', name: 'Secret'}]},
+    ),
     buildField({id: 'badge', name: 'badge'}, {display_name: 'Badge', sort_order: 4, protected: true}),
     buildField({id: 'synced', name: 'synced'}, {display_name: 'Synced', sort_order: 5, ldap: 'title'}),
     buildField({id: 'adminOnly', name: 'adminOnly'}, {display_name: 'Admin Only', sort_order: 6, managed: 'admin'}),
@@ -55,14 +68,15 @@ describe('components/integrations/bots/add_bot/BotAttributesSection', () => {
     };
 
     type Overrides = Partial<Omit<BotAttributesSectionProps, 'state'> & BotAttributesState>;
-    const renderSection = ({status = 'ready', rows = [], values = {}, initialValues = {}, errors = {}, ...overrides}: Overrides = {}) => renderWithContext(
-        <BotAttributesSection
-            {...baseProps}
-            {...overrides}
-            state={{status, rows, values, initialValues, errors}}
-        />,
-        {plugins: {plugins: {}}},
-    );
+    const renderSection = ({status = 'ready', rows = [], values = {}, initialValues = {}, errors = {}, ...overrides}: Overrides = {}) =>
+        renderWithContext(
+            <BotAttributesSection
+                {...baseProps}
+                {...overrides}
+                state={{status, rows, values, initialValues, errors}}
+            />,
+            {plugins: {plugins: {}}},
+        );
 
     const getTrigger = () => screen.getByRole('button', {name: 'Add attribute'});
     const openMenu = async () => userEvent.click(getTrigger());

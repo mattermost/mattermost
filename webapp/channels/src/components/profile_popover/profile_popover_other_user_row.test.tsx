@@ -47,12 +47,7 @@ describe('components/ProfilePopoverOtherUserRow', () => {
     } as unknown as GlobalState;
 
     test('should show message button for regular users', () => {
-        renderWithContext(
-            <ProfilePopoverOtherUserRow
-                {...baseProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<ProfilePopoverOtherUserRow {...baseProps} />, initialState);
 
         expect(screen.getByText('Message')).toBeInTheDocument();
     });
@@ -138,12 +133,7 @@ describe('components/ProfilePopoverOtherUserRow', () => {
             },
         };
 
-        renderWithContext(
-            <ProfilePopoverOtherUserRow
-                {...baseProps}
-            />,
-            state,
-        );
+        renderWithContext(<ProfilePopoverOtherUserRow {...baseProps} />, state);
 
         expect(screen.getByText('Message')).toBeInTheDocument();
         expect(mockCanUserDirectMessage).not.toHaveBeenCalled();

@@ -31,14 +31,24 @@ type Props = {
     ignoreExit: boolean;
 };
 
-export default function ResultModal({type, icon, title, subtitle, primaryButtonText, primaryButtonHandler, identifier, contactSupportButtonVisible, resultType, ignoreExit, onHide}: Props) {
+export default function ResultModal({
+    type,
+    icon,
+    title,
+    subtitle,
+    primaryButtonText,
+    primaryButtonHandler,
+    identifier,
+    contactSupportButtonVisible,
+    resultType,
+    ignoreExit,
+    onHide,
+}: Props) {
     const dispatch = useDispatch();
 
     const [openContactSupport] = useOpenCloudZendeskSupportForm('Delete workspace', '');
 
-    const isResultModalOpen = useSelector((state: GlobalState) =>
-        isModalOpen(state, identifier),
-    );
+    const isResultModalOpen = useSelector((state: GlobalState) => isModalOpen(state, identifier));
 
     const handleHide = () => {
         dispatch(closeModal(identifier));
@@ -53,7 +63,7 @@ export default function ResultModal({type, icon, title, subtitle, primaryButtonT
                 show={isResultModalOpen}
                 onHide={handleHide}
             >
-                <Modal.Header closeButton={true}/>
+                <Modal.Header closeButton={true} />
                 <div className={modalType}>
                     <IconMessage
                         formattedTitle={title}
@@ -95,11 +105,11 @@ export default function ResultModal({type, icon, title, subtitle, primaryButtonT
                     className={'success'}
                     formattedTertiaryButonText={
                         contactSupportButtonVisible ? (
-
                             <FormattedMessage
                                 id={'admin.billing.deleteWorkspace.resultModal.ContactSupport'}
                                 defaultMessage={'Contact Support'}
-                            />) : undefined
+                            />
+                        ) : undefined
                     }
                     tertiaryButtonHandler={contactSupportButtonVisible ? openContactSupport : undefined}
                 />

@@ -9,9 +9,11 @@ import type {Group} from '@mattermost/types/groups';
 import type {TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
-type ProfileWithGroups = Partial<UserProfile & {
-    groups: Array<Partial<Group>>;
-}>;
+type ProfileWithGroups = Partial<
+    UserProfile & {
+        groups: Array<Partial<Group>>;
+    }
+>;
 
 interface GroupUsersRoleProps {
     user: ProfileWithGroups;
@@ -46,30 +48,26 @@ export default function UsersToRemoveRole(props: GroupUsersRoleProps) {
 
     let localizedRole;
     switch (role) {
-    case 'system_admin':
-        localizedRole = intl.formatMessage({id: 'admin.user_grid.system_admin', defaultMessage: 'System Admin'});
-        break;
+        case 'system_admin':
+            localizedRole = intl.formatMessage({id: 'admin.user_grid.system_admin', defaultMessage: 'System Admin'});
+            break;
 
-    case 'team_admin':
-        localizedRole = intl.formatMessage({id: 'admin.user_grid.team_admin', defaultMessage: 'Team Admin'});
-        break;
+        case 'team_admin':
+            localizedRole = intl.formatMessage({id: 'admin.user_grid.team_admin', defaultMessage: 'Team Admin'});
+            break;
 
-    case 'channel_admin':
-        localizedRole = intl.formatMessage({id: 'admin.user_grid.channel_admin', defaultMessage: 'Channel Admin'});
-        break;
+        case 'channel_admin':
+            localizedRole = intl.formatMessage({id: 'admin.user_grid.channel_admin', defaultMessage: 'Channel Admin'});
+            break;
 
-    case 'team_user':
-    case 'channel_user':
-        localizedRole = intl.formatMessage({id: 'admin.group_teams_and_channels_row.member', defaultMessage: 'Member'});
-        break;
+        case 'team_user':
+        case 'channel_user':
+            localizedRole = intl.formatMessage({id: 'admin.group_teams_and_channels_row.member', defaultMessage: 'Member'});
+            break;
 
-    default:
-        localizedRole = intl.formatMessage({id: 'admin.user_grid.guest', defaultMessage: 'Guest'});
+        default:
+            localizedRole = intl.formatMessage({id: 'admin.user_grid.guest', defaultMessage: 'Guest'});
     }
 
-    return (
-        <div className='UsersToRemoveRole'>
-            {localizedRole}
-        </div>
-    );
+    return <div className='UsersToRemoveRole'>{localizedRole}</div>;
 }

@@ -65,19 +65,22 @@ const RestrictedIndicator = ({
                 {
                     id: 'restricted_indicator.tooltip.message.blocked',
                     defaultMessage: 'This is a paid feature, available with a free {trialLength}-day trial',
-                }, {
+                },
+                {
                     trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS,
                 },
             );
         }
 
-        return typeof tooltipMessageBlocked === 'string' ? tooltipMessageBlocked : formatMessage(tooltipMessageBlocked, {
-            trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS,
-            minimumPlanRequiredForFeature,
-        });
+        return typeof tooltipMessageBlocked === 'string'
+            ? tooltipMessageBlocked
+            : formatMessage(tooltipMessageBlocked, {
+                  trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS,
+                  minimumPlanRequiredForFeature,
+              });
     }, [tooltipMessageBlocked]);
 
-    const icon = <i className={classNames('RestrictedIndicator__icon-tooltip', 'icon', blocked ? 'icon-key-variant' : 'trial')}/>;
+    const icon = <i className={classNames('RestrictedIndicator__icon-tooltip', 'icon', blocked ? 'icon-key-variant' : 'trial')} />;
 
     const handleClickCallback = () => {
         if (clickCallback) {
@@ -91,14 +94,20 @@ const RestrictedIndicator = ({
                 title={
                     <div className='RestrictedIndicator__icon-tooltip'>
                         <span className='title'>
-                            {tooltipTitle || formatMessage({id: 'restricted_indicator.tooltip.title', defaultMessage: '{minimumPlanRequiredForFeature} feature'}, {minimumPlanRequiredForFeature: capitalizeFirstLetter(minimumPlanRequiredForFeature!)})}
+                            {tooltipTitle ||
+                                formatMessage(
+                                    {id: 'restricted_indicator.tooltip.title', defaultMessage: '{minimumPlanRequiredForFeature} feature'},
+                                    {minimumPlanRequiredForFeature: capitalizeFirstLetter(minimumPlanRequiredForFeature!)},
+                                )}
                         </span>
                         <span className='message'>
-                            {blocked ? (
-                                getTooltipMessageBlocked()
-                            ) : (
-                                tooltipMessage || formatMessage({id: 'restricted_indicator.tooltip.message', defaultMessage: 'During your trial you are able to use this feature.'})
-                            )}
+                            {blocked
+                                ? getTooltipMessageBlocked()
+                                : tooltipMessage ||
+                                  formatMessage({
+                                      id: 'restricted_indicator.tooltip.message',
+                                      defaultMessage: 'During your trial you are able to use this feature.',
+                                  })}
                         </span>
                     </div>
                 }

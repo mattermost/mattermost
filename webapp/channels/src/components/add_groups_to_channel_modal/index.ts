@@ -8,7 +8,12 @@ import type {Dispatch} from 'redux';
 import type {Channel} from '@mattermost/types/channels';
 import type {Group} from '@mattermost/types/groups';
 
-import {getGroupsNotAssociatedToChannel, linkGroupSyncable, getAllGroupsAssociatedToChannel, getAllGroupsAssociatedToTeam} from 'mattermost-redux/actions/groups';
+import {
+    getGroupsNotAssociatedToChannel,
+    linkGroupSyncable,
+    getAllGroupsAssociatedToChannel,
+    getAllGroupsAssociatedToTeam,
+} from 'mattermost-redux/actions/groups';
 import {getTeam} from 'mattermost-redux/actions/teams';
 import {getCurrentChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getGroupsNotAssociatedToChannel as selectGroupsNotAssociatedToChannel} from 'mattermost-redux/selectors/entities/groups';
@@ -51,14 +56,17 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getGroupsNotAssociatedToChannel,
-            setModalSearchTerm,
-            linkGroupSyncable,
-            getAllGroupsAssociatedToChannel,
-            getTeam,
-            getAllGroupsAssociatedToTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getGroupsNotAssociatedToChannel,
+                setModalSearchTerm,
+                linkGroupSyncable,
+                getAllGroupsAssociatedToChannel,
+                getTeam,
+                getAllGroupsAssociatedToTeam,
+            },
+            dispatch,
+        ),
     };
 }
 

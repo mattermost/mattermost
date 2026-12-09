@@ -87,9 +87,7 @@ describe('components/unarchive_channel_modal', () => {
     test('should have called actions.unarchiveChannel when Unarchive is clicked', async () => {
         const unarchiveChannel = jest.fn().mockResolvedValue({data: true});
         const props = {...baseProps, actions: {unarchiveChannel}};
-        renderWithContext(
-            <UnarchiveChannelModal {...props}/>,
-        );
+        renderWithContext(<UnarchiveChannelModal {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Unarchive'}));
 
@@ -136,12 +134,12 @@ describe('components/unarchive_channel_modal', () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({...NOTHING_TO_ASK, enabled: true, loading: true});
         const unarchiveChannel = jest.fn().mockResolvedValue({data: true});
         const props = {...baseProps, actions: {unarchiveChannel}};
-        const {rerender} = renderWithContext(<UnarchiveChannelModal {...props}/>);
+        const {rerender} = renderWithContext(<UnarchiveChannelModal {...props} />);
 
         await waitFor(() => expect(screen.getByRole('button', {name: 'Unarchive'})).toHaveFocus());
 
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({...NOTHING_TO_ASK, enabled: true, loading: false});
-        rerender(<UnarchiveChannelModal {...props}/>);
+        rerender(<UnarchiveChannelModal {...props} />);
 
         expect(screen.getByRole('button', {name: 'Unarchive'})).toHaveFocus();
         await userEvent.keyboard('{Enter}');
@@ -175,7 +173,7 @@ describe('components/unarchive_channel_modal', () => {
 
         test('plain state: no fields, no notice, plain Unarchive button, no bypass', () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue({...NOTHING_TO_ASK, enabled: true});
-            renderWithContext(<UnarchiveChannelModal {...baseProps}/>);
+            renderWithContext(<UnarchiveChannelModal {...baseProps} />);
 
             expect(screen.getByRole('button', {name: 'Unarchive'})).toBeEnabled();
             expect(screen.queryByTestId('unarchiveChannelModalRequiredAttributes')).not.toBeInTheDocument();
@@ -184,7 +182,7 @@ describe('components/unarchive_channel_modal', () => {
         });
 
         test('asks for the hook with the channel and its team', () => {
-            renderWithContext(<UnarchiveChannelModal {...baseProps}/>);
+            renderWithContext(<UnarchiveChannelModal {...baseProps} />);
 
             expect(mockUseRequiredChannelAttributesToAsk).toHaveBeenCalledWith({teamId: channel.team_id, channelId: channel.id}, {requiredOnly: true});
         });
@@ -236,9 +234,10 @@ describe('components/unarchive_channel_modal', () => {
 
         test('error state: keeps the fields and the picked values, shows the server message, retries', async () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue(askFor(['f1']));
-            const unarchiveChannel = jest.fn().
-                mockResolvedValueOnce({error: {message: 'Value not allowed.'}}).
-                mockResolvedValueOnce({data: true});
+            const unarchiveChannel = jest
+                .fn()
+                .mockResolvedValueOnce({error: {message: 'Value not allowed.'}})
+                .mockResolvedValueOnce({data: true});
             renderWithContext(
                 <UnarchiveChannelModal
                     {...baseProps}
@@ -249,7 +248,7 @@ describe('components/unarchive_channel_modal', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Fill f1'}));
             await userEvent.click(screen.getByRole('button', {name: 'Set and unarchive'}));
 
-            await waitFor(() => expect(screen.getByText('We couldn\'t unarchive the channel. Value not allowed.')).toBeInTheDocument());
+            await waitFor(() => expect(screen.getByText("We couldn't unarchive the channel. Value not allowed.")).toBeInTheDocument());
             expect(screen.getByRole('dialog')).toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Fill f1'})).toBeInTheDocument();
             const retry = screen.getByRole('button', {name: 'Set and unarchive'});
@@ -277,7 +276,11 @@ describe('components/unarchive_channel_modal', () => {
                 />,
             );
 
-            expect(screen.getByText('You can\'t set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it.')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    "You can't set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it.",
+                ),
+            ).toBeInTheDocument();
             expect(screen.queryByTestId('unarchiveChannelModalRequiredAttributes')).not.toBeInTheDocument();
             expect(screen.queryByText(/anyway/i)).not.toBeInTheDocument();
 
@@ -322,7 +325,11 @@ describe('components/unarchive_channel_modal', () => {
             );
 
             expect(screen.getByTestId('unarchiveChannelModalRequiredAttributes')).toBeInTheDocument();
-            expect(screen.getByText('You can\'t set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it.')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    "You can't set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it.",
+                ),
+            ).toBeInTheDocument();
 
             await userEvent.click(screen.getByRole('button', {name: 'Fill f1'}));
             await userEvent.click(screen.getByRole('button', {name: 'Set and unarchive'}));
@@ -351,9 +358,7 @@ describe('components/unarchive_channel_modal', () => {
     test('stays open and shows the server error when unarchiveChannel fails', async () => {
         const unarchiveChannel = jest.fn().mockResolvedValue({error: {message: 'Something went wrong'}});
         const props = {...baseProps, actions: {unarchiveChannel}};
-        renderWithContext(
-            <UnarchiveChannelModal {...props}/>,
-        );
+        renderWithContext(<UnarchiveChannelModal {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Unarchive'}));
 

@@ -36,7 +36,11 @@ interface Props {
 export default function PluginLinkTooltip(props: Props) {
     const [isOpen, setOpen] = useState(false);
 
-    const {refs: {setReference, setFloating}, floatingStyles, context: floatingContext} = useFloating({
+    const {
+        refs: {setReference, setFloating},
+        floatingStyles,
+        context: floatingContext,
+    } = useFloating({
         open: isOpen,
         onOpenChange: setOpen,
         whileElementsMounted: autoUpdate,
@@ -54,11 +58,7 @@ export default function PluginLinkTooltip(props: Props) {
     const focusInteractions = useFocus(floatingContext);
     const dismissInteraction = useDismiss(floatingContext);
 
-    const {getReferenceProps, getFloatingProps} = useInteractions([
-        hoverInteractions,
-        focusInteractions,
-        dismissInteraction,
-    ]);
+    const {getReferenceProps, getFloatingProps} = useInteractions([hoverInteractions, focusInteractions, dismissInteraction]);
 
     return (
         <>

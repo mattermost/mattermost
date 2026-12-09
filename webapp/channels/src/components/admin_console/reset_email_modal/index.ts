@@ -20,9 +20,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            patchUser,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                patchUser,
+            },
+            dispatch,
+        ),
     };
 }
 

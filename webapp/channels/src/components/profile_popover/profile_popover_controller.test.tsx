@@ -21,7 +21,7 @@ describe('ProfilePopoverController', () => {
 
         renderWithContext(
             <form onSubmit={handleSubmit}>
-                <div id={RootHtmlPortalId}/>
+                <div id={RootHtmlPortalId} />
                 <ProfilePopover
                     triggerComponentAs='button'
                     triggerComponentClass='style--none'

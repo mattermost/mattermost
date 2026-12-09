@@ -21,7 +21,7 @@ describe('RewritePromptInput', () => {
     });
 
     test('renders an input with the given placeholder', () => {
-        renderWithContext(<RewritePromptInput {...baseProps}/>);
+        renderWithContext(<RewritePromptInput {...baseProps} />);
         expect(screen.getByPlaceholderText('Ask AI to edit message...')).toBeInTheDocument();
     });
 
@@ -79,20 +79,20 @@ describe('RewritePromptInput', () => {
         // Regression test for MM-70289: a fully controlled input re-asserts its value on every
         // render, wiping the text an IME is still composing. Simulate the browser composing a
         // Korean syllable while the parent re-renders with an unchanged (still empty) value.
-        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps}/>);
+        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps} />);
         const input = screen.getByPlaceholderText('Ask AI to edit message...') as HTMLInputElement;
 
         fireEvent.compositionStart(input);
         fireEvent.input(input, {target: {value: '그'}});
 
         // An unrelated re-render (value prop still lagging at its pre-composition value).
-        rerender(<RewritePromptInput {...baseProps}/>);
+        rerender(<RewritePromptInput {...baseProps} />);
 
         expect(input.value).toBe('그');
     });
 
     test('does not clobber composing text when the parent value changes mid-composition', () => {
-        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps}/>);
+        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps} />);
         const input = screen.getByPlaceholderText('Ask AI to edit message...') as HTMLInputElement;
 
         fireEvent.compositionStart(input);
@@ -108,7 +108,7 @@ describe('RewritePromptInput', () => {
     });
 
     test('does not clobber typed text when the input re-renders from focus (legend/label)', () => {
-        renderWithContext(<RewritePromptInput {...baseProps}/>);
+        renderWithContext(<RewritePromptInput {...baseProps} />);
         const input = screen.getByPlaceholderText('Ask AI to edit message...') as HTMLInputElement;
 
         fireEvent.focus(input);
@@ -120,7 +120,7 @@ describe('RewritePromptInput', () => {
     test('does not clobber the input once the value prop catches up to what was typed', () => {
         // The normal flow: the user types, onChange updates the parent, and the next render
         // arrives with a value that already matches the DOM. The imperative sync must be a no-op.
-        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps}/>);
+        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps} />);
         const input = screen.getByPlaceholderText('Ask AI to edit message...') as HTMLInputElement;
 
         fireEvent.input(input, {target: {value: '글'}});
@@ -135,7 +135,7 @@ describe('RewritePromptInput', () => {
     });
 
     test('keeps text typed after composition when a re-render arrives with an older value', () => {
-        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps}/>);
+        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps} />);
         const input = screen.getByPlaceholderText('Ask AI to edit message...') as HTMLInputElement;
 
         fireEvent.compositionStart(input);
@@ -155,7 +155,7 @@ describe('RewritePromptInput', () => {
     });
 
     test('applies external resets after typing (clear after submit, then regenerate)', () => {
-        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps}/>);
+        const {rerender} = renderWithContext(<RewritePromptInput {...baseProps} />);
         const input = screen.getByPlaceholderText('Ask AI to edit message...') as HTMLInputElement;
 
         fireEvent.input(input, {target: {value: 'shorten this'}});

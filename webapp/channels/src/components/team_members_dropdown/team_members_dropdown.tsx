@@ -206,8 +206,8 @@ class TeamMembersDropdown extends React.PureComponent<Props, State> {
                         id='team_members_dropdown.confirmDemoteDescription'
                         defaultMessage="If you demote yourself from the System Admin role and there is not another user with System Admin privileges, you'll need to re-assign a System Admin by accessing the Mattermost server through a terminal and running the following command."
                     />
-                    <br/>
-                    <br/>
+                    <br />
+                    <br />
                     <FormattedMessage
                         id='team_members_dropdown.confirmDemotionCmd'
                         defaultMessage='platform roles system_admin {username}'
@@ -291,7 +291,7 @@ class TeamMembersDropdown extends React.PureComponent<Props, State> {
                         children: (
                             <>
                                 <span>{currentRoles} </span>
-                                <DropdownIcon/>
+                                <DropdownIcon />
                             </>
                         ),
                     }}

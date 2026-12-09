@@ -9,7 +9,7 @@ import {CSSTransition} from 'react-transition-group';
 import './info_toast.scss';
 
 const VALID_POSITIONS = ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'] as const;
-export type ToastPosition = typeof VALID_POSITIONS[number];
+export type ToastPosition = (typeof VALID_POSITIONS)[number];
 const DEFAULT_POSITION: ToastPosition = 'bottom-right';
 
 type Props = {
@@ -81,7 +81,7 @@ function InfoToast({content, onExited, className, position = DEFAULT_POSITION}: 
                     onClick={closeToast}
                     aria-label={formatMessage({id: 'general_button.close', defaultMessage: 'Close'})}
                 >
-                    <i className='icon icon-close'/>
+                    <i className='icon icon-close' />
                 </button>
             </div>
         </CSSTransition>

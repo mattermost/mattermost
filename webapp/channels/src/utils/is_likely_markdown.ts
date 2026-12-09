@@ -16,7 +16,7 @@ const TABLE_DIVIDER = /^\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)*\|?[
 
 function hasHeading(lines: string[]) {
     // A heading must be followed by a blank line, which excludes `# comment` lines directly above code
-    return lines.some((line, i) => (/^#{1,6}[ \t]+\S/).test(line) && (i === lines.length - 1 || lines[i + 1].trim() === ''));
+    return lines.some((line, i) => /^#{1,6}[ \t]+\S/.test(line) && (i === lines.length - 1 || lines[i + 1].trim() === ''));
 }
 
 function hasList(lines: string[]) {
@@ -30,15 +30,15 @@ function hasTable(lines: string[]) {
 // The quantifiers are bounded so a huge line of unclosed brackets or asterisks can't make the inline checks scan
 // quadratically. `\r` is excluded alongside `\n` so a match can't span a visual line break on CRLF input.
 function hasQuote(lines: string[]) {
-    return lines.some((line) => (/^>[ \t]+\S/).test(line));
+    return lines.some((line) => /^>[ \t]+\S/.test(line));
 }
 
 function hasLink(text: string) {
-    return (/\[[^\]\n\r]{1,200}\]\([^)\s]{1,500}\)/).test(text);
+    return /\[[^\]\n\r]{1,200}\]\([^)\s]{1,500}\)/.test(text);
 }
 
 function hasStrong(text: string) {
-    return (/(\*\*|__)[^\s*_][^\n\r]{0,200}?\1/).test(text);
+    return /(\*\*|__)[^\s*_][^\n\r]{0,200}?\1/.test(text);
 }
 
 const LINE_CONSTRUCTS = [hasHeading, hasList, hasTable, hasQuote];

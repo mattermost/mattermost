@@ -14,7 +14,7 @@ type Props = {
 
 function SidebarChannelIcon({channel, icon}: Props) {
     if (channel.delete_at !== 0) {
-        return <ChannelTypeIcon channel={channel}/>;
+        return <ChannelTypeIcon channel={channel} />;
     }
     return icon;
 }

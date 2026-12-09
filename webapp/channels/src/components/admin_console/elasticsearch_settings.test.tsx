@@ -44,7 +44,9 @@ describe('components/ElasticSearchSettings', () => {
                 isDisabled={false}
             />,
         );
-        expect(screen.getByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.')).toBeInTheDocument();
+        expect(
+            screen.getByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.'),
+        ).toBeInTheDocument();
     });
 
     test('should not show warning when sniff is disabled', () => {
@@ -73,7 +75,9 @@ describe('components/ElasticSearchSettings', () => {
                 isDisabled={false}
             />,
         );
-        expect(screen.queryByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.'),
+        ).not.toBeInTheDocument();
     });
 
     test('should maintain save disable until is tested', async () => {

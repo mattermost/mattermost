@@ -43,7 +43,7 @@ const PasswordResetForm = ({location, siteName, actions}: Props) => {
         e.preventDefault();
 
         const password = passwordInput.current!.value;
-        const token = (new URLSearchParams(location.search)).get('token');
+        const token = new URLSearchParams(location.search).get('token');
 
         if (typeof token !== 'string') {
             throw new Error('token must be a string');
@@ -59,9 +59,7 @@ const PasswordResetForm = ({location, siteName, actions}: Props) => {
 
     const errorElement = error ? (
         <div className='form-group has-error'>
-            <label className='control-label'>
-                {error}
-            </label>
+            <label className='control-label'>{error}</label>
         </div>
     ) : null;
 

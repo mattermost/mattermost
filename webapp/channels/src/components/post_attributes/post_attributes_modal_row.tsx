@@ -54,7 +54,8 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
         {
             id: 'post_attributes.modal.clear',
             defaultMessage: 'Clear {attribute}',
-            description: 'Tooltip and accessible label of the trash button that clears the value of one attribute in the post attributes modal. {attribute} is the display name of that attribute.',
+            description:
+                'Tooltip and accessible label of the trash button that clears the value of one attribute in the post attributes modal. {attribute} is the display name of that attribute.',
         },
         {attribute: label},
     );
@@ -79,7 +80,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
                         aria-label={lockedTitle}
                         title={lockedTitle}
                     >
-                        <LockOutlineIcon size={12}/>
+                        <LockOutlineIcon size={12} />
                     </span>
                 )}
             </span>
@@ -94,13 +95,15 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
                         disabled={writing}
                         onChange={onChange}
                     />
-                ) : value && (
-                    <span className='PostAttributesModalRow__readOnly'>
-                        <PostAttributeText
-                            field={field}
-                            value={value}
-                        />
-                    </span>
+                ) : (
+                    value && (
+                        <span className='PostAttributesModalRow__readOnly'>
+                            <PostAttributeText
+                                field={field}
+                                value={value}
+                            />
+                        </span>
+                    )
                 )}
             </div>
 
@@ -113,7 +116,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
                             className='PostAttributesModalRow__clear'
                             data-testid={`post-attribute-clear-${field.name}`}
                             disabled={writing}
-                            icon={<Icon glyph={<TrashCanOutlineIcon/>}/>}
+                            icon={<Icon glyph={<TrashCanOutlineIcon />} />}
 
                             // Named after the attribute, so a modal with five rows does
                             // not hand a screen reader five buttons called "Clear".

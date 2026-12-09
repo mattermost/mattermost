@@ -156,56 +156,60 @@ describe('Selectors.Preferences', () => {
                         myPreferences: {},
                     },
                 },
-            } as unknown as GlobalState)).toEqual(
-            General.TEAMMATE_NAME_DISPLAY.SHOW_NICKNAME_FULLNAME,
-        );
+            } as unknown as GlobalState),
+        ).toEqual(General.TEAMMATE_NAME_DISPLAY.SHOW_NICKNAME_FULLNAME);
     });
 
     describe('get theme', () => {
         it('default theme', () => {
             const currentTeamId = '1234';
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
+                        },
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {},
                         },
                     },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                        },
-                    },
-                },
-            } as unknown as GlobalState)).toEqual(Preferences.THEMES.denim);
+                } as unknown as GlobalState),
+            ).toEqual(Preferences.THEMES.denim);
         });
 
         it('custom theme', () => {
             const currentTeamId = '1234';
             const theme = {sidebarBg: '#ff0000'};
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).sidebarBg).toEqual(theme.sidebarBg);
+                } as GlobalState).sidebarBg,
+            ).toEqual(theme.sidebarBg);
         });
 
         it('team-specific theme', () => {
@@ -213,102 +217,122 @@ describe('Selectors.Preferences', () => {
             const otherTeamId = 'abcd';
             const theme = {sidebarBg: '#ff0000'};
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
-                        },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify({}),
-                            },
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, currentTeamId)]: {
-                                category: Preferences.CATEGORY_THEME, name: currentTeamId, value: JSON.stringify(theme),
-                            },
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, otherTeamId)]: {
-                                category: Preferences.CATEGORY_THEME, name: otherTeamId, value: JSON.stringify({}),
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
                             },
                         },
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify({}),
+                                },
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, currentTeamId)]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: currentTeamId,
+                                    value: JSON.stringify(theme),
+                                },
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, otherTeamId)]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: otherTeamId,
+                                    value: JSON.stringify({}),
+                                },
+                            },
+                        },
                     },
-                },
-            } as GlobalState).sidebarBg).toEqual(theme.sidebarBg);
+                } as GlobalState).sidebarBg,
+            ).toEqual(theme.sidebarBg);
         });
 
         it('mentionBj backwards compatability theme', () => {
             const currentTeamId = '1234';
             const theme: {mentionBj: string; mentionBg?: string} = {mentionBj: '#ff0000'};
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).mentionBg).toEqual(theme.mentionBj);
+                } as GlobalState).mentionBg,
+            ).toEqual(theme.mentionBj);
 
             theme.mentionBg = '#ff0001';
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).mentionBg).toEqual(theme.mentionBg);
+                } as GlobalState).mentionBg,
+            ).toEqual(theme.mentionBg);
         });
 
         it('updates sideBarTeamBarBg variable when its not present', () => {
             const currentTeamId = '1234';
             const theme = {sidebarHeaderBg: '#ff0000'};
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).sidebarTeamBarBg).toEqual(ThemeUtils.blendColors(theme.sidebarHeaderBg, '#000000', 0.2, true));
+                } as GlobalState).sidebarTeamBarBg,
+            ).toEqual(ThemeUtils.blendColors(theme.sidebarHeaderBg, '#000000', 0.2, true));
         });
 
         it('memoization', () => {
@@ -328,13 +352,19 @@ describe('Selectors.Preferences', () => {
                     preferences: {
                         myPreferences: {
                             [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify({}),
+                                category: Preferences.CATEGORY_THEME,
+                                name: '',
+                                value: JSON.stringify({}),
                             },
                             [getPreferenceKey(Preferences.CATEGORY_THEME, currentTeamId)]: {
-                                category: Preferences.CATEGORY_THEME, name: currentTeamId, value: JSON.stringify({sidebarBg: '#ff0000'}),
+                                category: Preferences.CATEGORY_THEME,
+                                name: currentTeamId,
+                                value: JSON.stringify({sidebarBg: '#ff0000'}),
                             },
                             [getPreferenceKey(Preferences.CATEGORY_THEME, otherTeamId)]: {
-                                category: Preferences.CATEGORY_THEME, name: otherTeamId, value: JSON.stringify({}),
+                                category: Preferences.CATEGORY_THEME,
+                                name: otherTeamId,
+                                value: JSON.stringify({}),
                             },
                         },
                     },
@@ -354,7 +384,10 @@ describe('Selectors.Preferences', () => {
                         myPreferences: {
                             ...state.entities.preferences.myPreferences,
                             somethingUnrelated: {
-                                category: 'somethingUnrelated', name: '', value: JSON.stringify({}), user_id: '',
+                                category: 'somethingUnrelated',
+                                name: '',
+                                value: JSON.stringify({}),
+                                user_id: '',
                             },
                         },
                     },
@@ -372,7 +405,10 @@ describe('Selectors.Preferences', () => {
                         myPreferences: {
                             ...state.entities.preferences.myPreferences,
                             [getPreferenceKey(Preferences.CATEGORY_THEME, currentTeamId)]: {
-                                category: Preferences.CATEGORY_THEME, name: currentTeamId, value: JSON.stringify({sidebarBg: '#0000ff'}), user_id: '',
+                                category: Preferences.CATEGORY_THEME,
+                                name: currentTeamId,
+                                value: JSON.stringify({sidebarBg: '#0000ff'}),
+                                user_id: '',
                             },
                         },
                     },
@@ -387,50 +423,58 @@ describe('Selectors.Preferences', () => {
             const currentTeamId = '1234';
             const theme = {sidebarBg: '#FF0000'};
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).sidebarBg).toEqual(theme.sidebarBg.toLowerCase());
+                } as GlobalState).sidebarBg,
+            ).toEqual(theme.sidebarBg.toLowerCase());
         });
 
         it('custom theme with missing colours', () => {
             const currentTeamId = '1234';
             const theme = {sidebarBg: '#ff0000'};
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).mentionHighlightLink).toEqual(Preferences.THEMES.denim.mentionHighlightLink);
+                } as GlobalState).mentionHighlightLink,
+            ).toEqual(Preferences.THEMES.denim.mentionHighlightLink);
         });
 
         it('system theme with missing colours', () => {
@@ -440,25 +484,29 @@ describe('Selectors.Preferences', () => {
                 sidebarBg: '#ff0000',
             };
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).sidebarText).toEqual(Preferences.THEMES.indigo.sidebarText);
+                } as GlobalState).sidebarText,
+            ).toEqual(Preferences.THEMES.indigo.sidebarText);
         });
 
         it('non-default system theme', () => {
@@ -467,84 +515,94 @@ describe('Selectors.Preferences', () => {
                 type: Preferences.THEMES.onyx.type,
             };
 
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'default',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'default',
+                            },
                         },
-                    },
-                    teams: {
-                        currentTeamId,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                                category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                        teams: {
+                            currentTeamId,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
+                                    category: Preferences.CATEGORY_THEME,
+                                    name: '',
+                                    value: JSON.stringify(theme),
+                                },
                             },
                         },
                     },
-                },
-            } as GlobalState).codeTheme).toEqual(Preferences.THEMES.onyx.codeTheme);
+                } as GlobalState).codeTheme,
+            ).toEqual(Preferences.THEMES.onyx.codeTheme);
         });
 
         it('should return the server-configured theme by default', () => {
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'indigo',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'indigo',
+                            },
+                        },
+                        teams: {
+                            currentTeamId: null,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: null,
+                            },
                         },
                     },
-                    teams: {
-                        currentTeamId: null,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: null,
-                        },
-                    },
-                },
-            } as unknown as GlobalState).codeTheme).toEqual(Preferences.THEMES.indigo.codeTheme);
+                } as unknown as GlobalState).codeTheme,
+            ).toEqual(Preferences.THEMES.indigo.codeTheme);
 
             // Opposite case
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'onyx',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'onyx',
+                            },
+                        },
+                        teams: {
+                            currentTeamId: null,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: null,
+                            },
                         },
                     },
-                    teams: {
-                        currentTeamId: null,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: null,
-                        },
-                    },
-                },
-            } as unknown as GlobalState).codeTheme).not.toEqual(Preferences.THEMES.indigo.codeTheme);
+                } as unknown as GlobalState).codeTheme,
+            ).not.toEqual(Preferences.THEMES.indigo.codeTheme);
         });
 
         it('returns the "default" theme if the server-configured value is not present', () => {
-            expect(Selectors.getTheme({
-                entities: {
-                    general: {
-                        config: {
-                            DefaultTheme: 'fakedoesnotexist',
+            expect(
+                Selectors.getTheme({
+                    entities: {
+                        general: {
+                            config: {
+                                DefaultTheme: 'fakedoesnotexist',
+                            },
+                        },
+                        teams: {
+                            currentTeamId: null,
+                        },
+                        preferences: {
+                            myPreferences: {
+                                [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: null,
+                            },
                         },
                     },
-                    teams: {
-                        currentTeamId: null,
-                    },
-                    preferences: {
-                        myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: null,
-                        },
-                    },
-                },
-            } as unknown as GlobalState).codeTheme).toEqual(Preferences.THEMES.denim.codeTheme);
+                } as unknown as GlobalState).codeTheme,
+            ).toEqual(Preferences.THEMES.denim.codeTheme);
         });
     });
 
@@ -565,7 +623,9 @@ describe('Selectors.Preferences', () => {
                 preferences: {
                     myPreferences: {
                         [getPreferenceKey(Preferences.CATEGORY_THEME, '')]: {
-                            category: Preferences.CATEGORY_THEME, name: '', value: JSON.stringify(theme),
+                            category: Preferences.CATEGORY_THEME,
+                            name: '',
+                            value: JSON.stringify(theme),
                         },
                     },
                 },
@@ -783,7 +843,6 @@ describe('shouldShowJoinLeaveMessages', () => {
                             name: Preferences.ADVANCED_FILTER_JOIN_LEAVE,
                             value: 'true',
                         },
-
                     },
                 },
             },
@@ -809,7 +868,6 @@ describe('shouldShowJoinLeaveMessages', () => {
                             name: Preferences.ADVANCED_FILTER_JOIN_LEAVE,
                             value: 'false',
                         },
-
                     },
                 },
             },

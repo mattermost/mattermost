@@ -18,7 +18,7 @@ const App = () => {
     return (
         <Provider store={store}>
             <Router history={getHistory()}>
-                <Root/>
+                <Root />
             </Router>
         </Provider>
     );

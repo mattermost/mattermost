@@ -12,7 +12,15 @@ import ContentFlaggingContentReviewers from './content_reviewers';
 // Mock the UserMultiSelector component
 jest.mock('../../content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, multiSelectInitialValue, multiSelectOnChange}: {id: string; multiSelectInitialValue: string[]; multiSelectOnChange: (userIds: string[]) => void}) => (
+    UserSelector: ({
+        id,
+        multiSelectInitialValue,
+        multiSelectOnChange,
+    }: {
+        id: string;
+        multiSelectInitialValue: string[];
+        multiSelectOnChange: (userIds: string[]) => void;
+    }) => (
         <div data-testid={`user-multi-selector-${id}`}>
             <button
                 onClick={() => multiSelectOnChange(['user1', 'user2'])}
@@ -28,7 +36,13 @@ jest.mock('../../content_flagging/user_multiselector/user_multiselector', () => 
 // Mock the TeamReviewers component
 jest.mock('./team_reviewers_section/team_reviewers_section', () => ({
     __esModule: true,
-    default: ({teamReviewersSetting, onChange}: {teamReviewersSetting: Record<string, TeamReviewerSetting>; onChange: (settings: Record<string, TeamReviewerSetting>) => void}) => (
+    default: ({
+        teamReviewersSetting,
+        onChange,
+    }: {
+        teamReviewersSetting: Record<string, TeamReviewerSetting>;
+        onChange: (settings: Record<string, TeamReviewerSetting>) => void;
+    }) => (
         <div data-testid='team-reviewers'>
             <button
                 onClick={() => onChange({team1: {Enabled: true, ReviewerIds: ['user3']}})}
@@ -57,14 +71,14 @@ describe('ContentFlaggingContentReviewers', () => {
     };
 
     it('renders the component with correct title and description', () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         expect(screen.getByText('Content Reviewers')).toBeInTheDocument();
         expect(screen.getByText('Define who should review content in your environment')).toBeInTheDocument();
     });
 
     it('renders radio buttons for same reviewers for all teams setting', () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         expect(screen.getByText('Same reviewers for all teams:')).toBeInTheDocument();
         expect(screen.getByTestId('sameReviewersForAllTeams_true')).toBeInTheDocument();
@@ -72,7 +86,7 @@ describe('ContentFlaggingContentReviewers', () => {
     });
 
     it('shows common reviewers section when CommonReviewers is true', () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         expect(screen.getByText('Reviewers:')).toBeInTheDocument();
         expect(screen.getByTestId('user-multi-selector-content_reviewers_common_reviewers')).toBeInTheDocument();
@@ -88,7 +102,7 @@ describe('ContentFlaggingContentReviewers', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingContentReviewers {...props}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...props} />);
 
         expect(screen.getByText('Configure data spillage handling per team')).toBeInTheDocument();
         expect(screen.getByTestId('team-reviewers')).toBeInTheDocument();
@@ -96,7 +110,7 @@ describe('ContentFlaggingContentReviewers', () => {
     });
 
     it('renders additional reviewers checkboxes', () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         expect(screen.getByText('Additional reviewers')).toBeInTheDocument();
         expect(screen.getByText('System Administrators')).toBeInTheDocument();
@@ -112,7 +126,7 @@ describe('ContentFlaggingContentReviewers', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingContentReviewers {...props}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...props} />);
 
         const trueRadio = screen.getByTestId('sameReviewersForAllTeams_true');
         await userEvent.click(trueRadio);
@@ -124,7 +138,7 @@ describe('ContentFlaggingContentReviewers', () => {
     });
 
     it('handles same reviewers for all teams radio button change to false', async () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         const falseRadio = screen.getByTestId('sameReviewersForAllTeams_false');
         await userEvent.click(falseRadio);
@@ -136,7 +150,7 @@ describe('ContentFlaggingContentReviewers', () => {
     });
 
     it('handles system admin reviewer checkbox change', async () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         const systemAdminCheckbox = screen.getByRole('checkbox', {name: /system administrators/i});
         await userEvent.click(systemAdminCheckbox);
@@ -148,7 +162,7 @@ describe('ContentFlaggingContentReviewers', () => {
     });
 
     it('handles team admin reviewer checkbox change', async () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         const teamAdminCheckbox = screen.getByRole('checkbox', {name: /team administrators/i});
         await userEvent.click(teamAdminCheckbox);
@@ -160,7 +174,7 @@ describe('ContentFlaggingContentReviewers', () => {
     });
 
     it('handles common reviewers change', async () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         const changeUsersButton = screen.getByTestId('content_reviewers_common_reviewers-change-users');
         await userEvent.click(changeUsersButton);
@@ -180,7 +194,7 @@ describe('ContentFlaggingContentReviewers', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingContentReviewers {...props}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...props} />);
 
         const changeTeamReviewersButton = screen.getByTestId('team-reviewers-change');
         await userEvent.click(changeTeamReviewersButton);
@@ -200,7 +214,7 @@ describe('ContentFlaggingContentReviewers', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingContentReviewers {...props}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...props} />);
 
         const initialValueSpan = screen.getByTestId('content_reviewers_common_reviewers-initial-value');
         expect(initialValueSpan).toHaveTextContent('user1,user2,user3');
@@ -221,20 +235,20 @@ describe('ContentFlaggingContentReviewers', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingContentReviewers {...props}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...props} />);
 
         const teamReviewersSettingSpan = screen.getByTestId('team-reviewers-setting');
         expect(teamReviewersSettingSpan).toHaveTextContent(JSON.stringify(teamReviewersSetting));
     });
 
     it('renders help text for additional reviewers', () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         expect(screen.getByText(/If enabled, system administrators will be sent quarantined posts/)).toBeInTheDocument();
     });
 
     it('correctly sets radio button checked states', () => {
-        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...defaultProps} />);
 
         const trueRadio = screen.getByTestId('sameReviewersForAllTeams_true') as HTMLInputElement;
         const falseRadio = screen.getByTestId('sameReviewersForAllTeams_false') as HTMLInputElement;
@@ -252,7 +266,7 @@ describe('ContentFlaggingContentReviewers', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingContentReviewers {...props}/>);
+        renderWithContext(<ContentFlaggingContentReviewers {...props} />);
 
         const trueRadio = screen.getByTestId('sameReviewersForAllTeams_true') as HTMLInputElement;
         const falseRadio = screen.getByTestId('sameReviewersForAllTeams_false') as HTMLInputElement;

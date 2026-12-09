@@ -29,17 +29,8 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     return {
         currentUserId: getCurrentUserId(state),
         enableLinkPreviews: config.EnableLinkPreviews === 'true',
-        openGraphData: getOpenGraphMetadataForUrl(
-            state,
-            ownProps.postId,
-            ownProps.link,
-        ),
-        previewEnabled: getBool(
-            state,
-            Preferences.CATEGORY_DISPLAY_SETTINGS,
-            Preferences.LINK_PREVIEW_DISPLAY,
-            true,
-        ),
+        openGraphData: getOpenGraphMetadataForUrl(state, ownProps.postId, ownProps.link),
+        previewEnabled: getBool(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.LINK_PREVIEW_DISPLAY, true),
         imageCollapsed,
     };
 }

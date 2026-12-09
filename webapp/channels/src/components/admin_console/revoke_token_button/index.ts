@@ -11,9 +11,12 @@ import RevokeTokenButton from './revoke_token_button';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            revokeUserAccessToken,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                revokeUserAccessToken,
+            },
+            dispatch,
+        ),
     };
 }
 

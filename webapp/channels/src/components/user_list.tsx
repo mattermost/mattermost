@@ -54,7 +54,7 @@ const UserList = ({
 
     let content;
     if (users == null) {
-        return <LoadingScreen/>;
+        return <LoadingScreen />;
     } else if (users.length > 0 && RowComponentType && actionProps) {
         content = users.map((user: UserProfile, index: number) => {
             const userId = user.id;
@@ -90,11 +90,7 @@ const UserList = ({
         );
     }
 
-    return (
-        <div ref={containerRef}>
-            {content}
-        </div>
-    );
+    return <div ref={containerRef}>{content}</div>;
 };
 
 export default memo(UserList);

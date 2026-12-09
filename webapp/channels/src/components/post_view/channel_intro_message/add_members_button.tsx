@@ -38,7 +38,7 @@ const AddMembersButton: React.FC<AddMembersButtonProps> = ({totalUsers, usersLim
     const currentTeamId = useSelector(getCurrentTeamId);
 
     if (!totalUsers) {
-        return (<LoadingSpinner/>);
+        return <LoadingSpinner />;
     }
 
     const inviteUsers = totalUsers < usersLimit;
@@ -49,9 +49,7 @@ const AddMembersButton: React.FC<AddMembersButtonProps> = ({totalUsers, usersLim
             permissions={[Permissions.ADD_USER_TO_TEAM, Permissions.INVITE_GUEST]}
         >
             {inviteUsers ? (
-                <LessThanMaxFreeUsers
-                    pluginButtons={pluginButtons}
-                />
+                <LessThanMaxFreeUsers pluginButtons={pluginButtons} />
             ) : (
                 <MoreThanMaxFreeUsers
                     channel={channel}
@@ -101,26 +99,32 @@ const MoreThanMaxFreeUsers = ({channel, pluginButtons}: {channel: Channel; plugi
 
     const handleAddPeople = useCallback(() => {
         if (channel.group_constrained) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.ADD_GROUPS_TO_CHANNEL,
-                dialogType: AddGroupsToChannelModal,
-                dialogProps: {channel},
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.ADD_GROUPS_TO_CHANNEL,
+                    dialogType: AddGroupsToChannelModal,
+                    dialogProps: {channel},
+                }),
+            );
             return;
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_INVITE,
-            dialogType: ChannelInviteModal,
-            dialogProps: {channel},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CHANNEL_INVITE,
+                dialogType: ChannelInviteModal,
+                dialogProps: {channel},
+            }),
+        );
     }, [channel, dispatch]);
 
     if (channelIsArchived) {
         return null;
     }
 
-    const addLabel = channel.group_constrained ? formatMessage({id: 'intro_messages.inviteGroupsToChannel.button', defaultMessage: 'Add groups'}) : formatMessage({id: 'intro_messages.inviteMembersToChannel.button', defaultMessage: 'Add people'});
+    const addLabel = channel.group_constrained
+        ? formatMessage({id: 'intro_messages.inviteGroupsToChannel.button', defaultMessage: 'Add groups'})
+        : formatMessage({id: 'intro_messages.inviteMembersToChannel.button', defaultMessage: 'Add people'});
 
     let addPermission = isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS : Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS;
     if (channel.group_constrained) {
@@ -139,7 +143,7 @@ const MoreThanMaxFreeUsers = ({channel, pluginButtons}: {channel: Channel; plugi
                         onClick={handleAddPeople}
                         aria-label={addLabel}
                         aria-haspopup='dialog'
-                        icon={<Icon glyph={<AccountPlusOutlineIcon/>}/>}
+                        icon={<Icon glyph={<AccountPlusOutlineIcon />} />}
                         label={addLabel}
                     />
                 </ChannelPermissionGate>

@@ -52,14 +52,28 @@ const AttributeOptionsValues = ({options, onOptionsChange, disabled = false, rea
     const {formatMessage} = useIntl();
 
     const {
-        query, setQuery, addInputRef, isDuplicate, nameCollidesWith,
-        handleRename, handleRemove, removalGuard, addValue, handleQueryKeyDown,
-        placeholderText, showPlaceholder, focusInput, maxOptionNameLength,
+        query,
+        setQuery,
+        addInputRef,
+        isDuplicate,
+        nameCollidesWith,
+        handleRename,
+        handleRemove,
+        removalGuard,
+        addValue,
+        handleQueryKeyDown,
+        placeholderText,
+        showPlaceholder,
+        focusInput,
+        maxOptionNameLength,
     } = useOptionChipEditor({orderedOptions: options, onOptionsChange, buildNewOption, usageCheck});
 
-    const handleMoveToPosition = useCallback((index: number, targetIndex: number) => {
-        onOptionsChange(moveOptionByIndex(options, index, targetIndex));
-    }, [options, onOptionsChange]);
+    const handleMoveToPosition = useCallback(
+        (index: number, targetIndex: number) => {
+            onOptionsChange(moveOptionByIndex(options, index, targetIndex));
+        },
+        [options, onOptionsChange],
+    );
 
     if (readOnly) {
         return (
@@ -84,7 +98,9 @@ const AttributeOptionsValues = ({options, onOptionsChange, disabled = false, rea
                                 <span
                                     className='attribute-options-values__chip-label attribute-options-values__chip-label--static'
                                     data-testid='attributeOptionsValues__chipLabel'
-                                >{option.name}</span>
+                                >
+                                    {option.name}
+                                </span>
                             </li>
                         ))}
                     </ul>
@@ -172,7 +188,18 @@ type OptionChipProps = {
 };
 
 // A single removable chip plus its inline rename/reorder popover.
-const OptionChip = ({option, index, total, maxOptionNameLength, nameCollidesWith, onRename, onMoveToPosition, onRemove, removing = false, disabled = false}: OptionChipProps) => {
+const OptionChip = ({
+    option,
+    index,
+    total,
+    maxOptionNameLength,
+    nameCollidesWith,
+    onRename,
+    onMoveToPosition,
+    onRemove,
+    removing = false,
+    disabled = false,
+}: OptionChipProps) => {
     const {formatMessage} = useIntl();
     const [label, setLabel] = useState(option.name);
 
@@ -223,7 +250,9 @@ const OptionChip = ({option, index, total, maxOptionNameLength, nameCollidesWith
                         <span
                             className='attribute-options-values__chip-label'
                             data-testid='attributeOptionsValues__chipLabel'
-                        >{option.name}</span>
+                        >
+                            {option.name}
+                        </span>
                     ),
                     dataTestId: chipId,
                 }}
@@ -266,15 +295,15 @@ const OptionChip = ({option, index, total, maxOptionNameLength, nameCollidesWith
                 <Menu.SubMenu
                     id={`${chipId}-position`}
                     menuId={`${chipId}-position-menu`}
-                    labels={(
-                        <span>{formatMessage({
-                            id: 'admin.global_attributes.attribute_details.options.position_menu_label',
-                            defaultMessage: 'Move to position',
-                        })}</span>
-                    )}
-                    trailingElements={(
-                        <span className='attribute-options-values__position-current'>{positionSuffix}</span>
-                    )}
+                    labels={
+                        <span>
+                            {formatMessage({
+                                id: 'admin.global_attributes.attribute_details.options.position_menu_label',
+                                defaultMessage: 'Move to position',
+                            })}
+                        </span>
+                    }
+                    trailingElements={<span className='attribute-options-values__position-current'>{positionSuffix}</span>}
                     forceOpenOnLeft={false}
                 >
                     {Array.from({length: total}, (_, position) => (
@@ -286,7 +315,7 @@ const OptionChip = ({option, index, total, maxOptionNameLength, nameCollidesWith
                             aria-checked={position === index}
                             onClick={() => onMoveToPosition(index, position)}
                             labels={<span>{position + 1}</span>}
-                            trailingElements={position === index ? <CheckIcon size={16}/> : undefined}
+                            trailingElements={position === index ? <CheckIcon size={16} /> : undefined}
                         />
                     ))}
                 </Menu.SubMenu>

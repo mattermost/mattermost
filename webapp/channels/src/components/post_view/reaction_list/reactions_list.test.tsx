@@ -11,9 +11,7 @@ import ReactionList from './reaction_list';
 jest.mock('components/post_view/reaction', () => {
     return {
         __esModule: true,
-        default: (props: any) => (
-            <div data-testid={`reaction-${props.emojiName}`}/>
-        ),
+        default: (props: any) => <div data-testid={`reaction-${props.emojiName}`} />,
     };
 });
 
@@ -21,9 +19,7 @@ jest.mock('./add_reaction_button', () => {
     const label = 'Add a reaction';
     return {
         __esModule: true,
-        default: () => (
-            <button aria-label={label}/>
-        ),
+        default: () => <button aria-label={label} />,
     };
 });
 
@@ -87,14 +83,10 @@ describe('components/ReactionList', () => {
             },
         };
 
-        const {rerender} = render(
-            <ReactionList {...propsA}/>,
-        );
+        const {rerender} = render(<ReactionList {...propsA} />);
         const firstRender = screen.getAllByTestId(/^reaction-/).map((el) => el.getAttribute('data-testid'));
 
-        rerender(
-            <ReactionList {...propsB}/>,
-        );
+        rerender(<ReactionList {...propsB} />);
 
         const secondRender = screen.getAllByTestId(/^reaction-/).map((el) => el.getAttribute('data-testid'));
 

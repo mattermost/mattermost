@@ -4,9 +4,9 @@
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
-import './auto_translation_info.scss';
-
 import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
+
+import './auto_translation_info.scss';
 
 const AutoTranslationInfo = () => {
     return (

@@ -21,8 +21,8 @@ const openMenu = () => {
 // a collapsed label column cannot pass as a described one.
 type OutlineEntry = {group: string} | {label: string; description?: string};
 
-const menuOutline = (): OutlineEntry[] => Array.from(openMenu().children).
-    flatMap((child): OutlineEntry[] => {
+const menuOutline = (): OutlineEntry[] =>
+    Array.from(openMenu().children).flatMap((child): OutlineEntry[] => {
         if (child.tagName === 'H4' && child.getAttribute('role') === 'presentation') {
             return [{group: child.textContent ?? ''}];
         }
@@ -34,10 +34,12 @@ const menuOutline = (): OutlineEntry[] => Array.from(openMenu().children).
         if (labelColumn.children.length < 2) {
             return [{label: labelColumn.textContent ?? ''}];
         }
-        return [{
-            label: labelColumn.children[0].textContent ?? '',
-            description: labelColumn.children[1].textContent ?? '',
-        }];
+        return [
+            {
+                label: labelColumn.children[0].textContent ?? '',
+                description: labelColumn.children[1].textContent ?? '',
+            },
+        ];
     });
 
 const menuLabels = () => menuOutline().map((entry) => ('group' in entry ? `group: ${entry.group}` : entry.label));
@@ -54,7 +56,7 @@ describe('OperatorSelectorMenu', () => {
     });
 
     test('renders with current operator label', () => {
-        renderWithContext(<OperatorSelectorMenu {...defaultProps}/>);
+        renderWithContext(<OperatorSelectorMenu {...defaultProps} />);
         expect(screen.getByTestId('operatorSelectorMenuButton')).toHaveTextContent('is');
     });
 
@@ -87,7 +89,7 @@ describe('OperatorSelectorMenu', () => {
     });
 
     test('shows all 6 operators when attributeType is not provided', () => {
-        renderWithContext(<OperatorSelectorMenu {...defaultProps}/>);
+        renderWithContext(<OperatorSelectorMenu {...defaultProps} />);
 
         fireEvent.click(screen.getByTestId('operatorSelectorMenuButton'));
 
@@ -108,10 +110,7 @@ describe('OperatorSelectorMenu', () => {
 
         // These two operators are also in the graph menu, under the same string
         // ids, where they carry help text. Only the graph menu describes them.
-        expect(menuOutline()).toEqual([
-            {label: 'has any of'},
-            {label: 'has all of'},
-        ]);
+        expect(menuOutline()).toEqual([{label: 'has any of'}, {label: 'has all of'}]);
     });
 
     test('hides multiselect operators for non-multiselect attribute types', () => {
@@ -132,13 +131,14 @@ describe('OperatorSelectorMenu', () => {
     });
 
     describe('graph attributes', () => {
-        const renderGraphMenu = (currentOperator = 'coversAll') => renderWithContext(
-            <OperatorSelectorMenu
-                {...defaultProps}
-                currentOperator={currentOperator}
-                attributeType='graph'
-            />,
-        );
+        const renderGraphMenu = (currentOperator = 'coversAll') =>
+            renderWithContext(
+                <OperatorSelectorMenu
+                    {...defaultProps}
+                    currentOperator={currentOperator}
+                    attributeType='graph'
+                />,
+            );
 
         test('groups the operators under three titles, each carrying its help text', () => {
             renderGraphMenu();
@@ -186,16 +186,8 @@ describe('OperatorSelectorMenu', () => {
             // de-emphasised — which needs it in an element of its own. The menu
             // also opts into the wider, wrapping layout the descriptions need.
             expect(openMenu()).toHaveClass('select-operator-mui-menu--described');
-            const functionNames = Array.from(openMenu().querySelectorAll('.operator-selector-menu__function-name')).
-                map((element) => element.textContent);
-            expect(functionNames).toEqual([
-                '(Covers All)',
-                '(Covers Any)',
-                '(Within All)',
-                '(Within Any)',
-                '(Has Any Of)',
-                '(Has All Of)',
-            ]);
+            const functionNames = Array.from(openMenu().querySelectorAll('.operator-selector-menu__function-name')).map((element) => element.textContent);
+            expect(functionNames).toEqual(['(Covers All)', '(Covers Any)', '(Within All)', '(Within Any)', '(Has Any Of)', '(Has All Of)']);
         });
 
         test('names an operator by its label and its help text together', () => {
@@ -205,9 +197,11 @@ describe('OperatorSelectorMenu', () => {
             // The description is part of the item, so it is read out with the
             // label rather than left to sighted users — which is also why a
             // caller cannot find an operator by its label alone.
-            expect(screen.getByRole('menuitemradio', {
-                name: 'has all of The user has every selected value. A parent or a child is not enough. (Has All Of)',
-            })).toHaveAttribute('id', 'has all of');
+            expect(
+                screen.getByRole('menuitemradio', {
+                    name: 'has all of The user has every selected value. A parent or a child is not enough. (Has All Of)',
+                }),
+            ).toHaveAttribute('id', 'has all of');
             expect(screen.queryByRole('menuitemradio', {name: 'has all of'})).not.toBeInTheDocument();
         });
 
@@ -243,10 +237,7 @@ describe('OperatorSelectorMenu', () => {
             expect(defaultProps.onChange).toHaveBeenCalledWith('withinAll');
         });
 
-        const filterBy = (text: string) => fireEvent.change(
-            screen.getByRole('textbox', {name: 'Search operators...'}),
-            {target: {value: text}},
-        );
+        const filterBy = (text: string) => fireEvent.change(screen.getByRole('textbox', {name: 'Search operators...'}), {target: {value: text}});
 
         test('drops a group title when the filter leaves it with no operators', () => {
             renderGraphMenu();
@@ -257,11 +248,7 @@ describe('OperatorSelectorMenu', () => {
             // Filtered on the labels, so the two parent operators survive and the
             // other groups go with their titles. The exact-match operators stay
             // out even though their descriptions mention a parent.
-            expect(menuLabels()).toEqual([
-                'group: Parents (any level)',
-                'has each of or a parent of',
-                'has any of or a parent of',
-            ]);
+            expect(menuLabels()).toEqual(['group: Parents (any level)', 'has each of or a parent of', 'has any of or a parent of']);
 
             // Matching across groups keeps each title with its own survivors
             // rather than collapsing them into one run.
@@ -367,10 +354,7 @@ describe('OperatorSelectorMenu', () => {
 
         // An explicit operator set is the whole menu, so there is no group to
         // put an operator under and the help text goes with the groups.
-        expect(menuOutline()).toEqual([
-            {label: 'has each of or a parent of'},
-            {label: 'has any of'},
-        ]);
+        expect(menuOutline()).toEqual([{label: 'has each of or a parent of'}, {label: 'has any of'}]);
     });
 
     test('restricts the menu to allowedOperators when provided (native attribute)', () => {

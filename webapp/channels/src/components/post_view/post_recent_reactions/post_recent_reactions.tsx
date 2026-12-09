@@ -36,7 +36,7 @@ export default class PostRecentReactions extends React.PureComponent<Props> {
         this.props.actions.toggleReaction(this.props.postId, emojiName);
     };
 
-    complementEmojis = (emojis: Emoji[]): (Emoji[]) => {
+    complementEmojis = (emojis: Emoji[]): Emoji[] => {
         const additional = this.props.defaultEmojis.filter((e) => {
             let ignore = false;
             for (const emoji of emojis) {
@@ -64,10 +64,7 @@ export default class PostRecentReactions extends React.PureComponent<Props> {
     };
 
     render() {
-        const {
-            channelId,
-            teamId,
-        } = this.props;
+        const {channelId, teamId} = this.props;
 
         let emojis = [...this.props.emojis].slice(0, this.props.size);
         if (emojis.length < this.props.size) {
@@ -95,7 +92,6 @@ export default class PostRecentReactions extends React.PureComponent<Props> {
                     </WithTooltip>
                 </li>
             </ChannelPermissionGate>
-        ),
-        );
+        ));
     }
 }

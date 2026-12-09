@@ -74,16 +74,8 @@ const CodeBlock: React.FC<Props> = ({code, language, searchedContent}: Props) =>
     let header: JSX.Element = <></>;
     let lineNumbers: JSX.Element = <></>;
     if (SyntaxHighlighting.canHighlightCode(usedLanguage, code)) {
-        header = (
-            <span className='post-code__language'>
-                {SyntaxHighlighting.getLanguageName(usedLanguage)}
-            </span>
-        );
-        lineNumbers = (
-            <div className='post-code__line-numbers'>
-                {SyntaxHighlighting.renderLineNumbers(code)}
-            </div>
-        );
+        header = <span className='post-code__language'>{SyntaxHighlighting.getLanguageName(usedLanguage)}</span>;
+        lineNumbers = <div className='post-code__line-numbers'>{SyntaxHighlighting.renderLineNumbers(code)}</div>;
     }
 
     // If we have to apply syntax highlighting AND highlighting of search terms, create two copies
@@ -112,24 +104,21 @@ const CodeBlock: React.FC<Props> = ({code, language, searchedContent}: Props) =>
     }
 
     const codeBlockActions = useSelector((state: GlobalState) => state.plugins.components.CodeBlockAction);
-    const pluginItems = codeBlockActions?.
-        map((item) => {
-            if (!item.component) {
-                return null;
-            }
+    const pluginItems = codeBlockActions?.map((item) => {
+        if (!item.component) {
+            return null;
+        }
 
-            const Component = item.component as any;
-            return (
-                <PluggableErrorBoundary
-                    key={item.id}
-                    pluginId={item.pluginId}
-                >
-                    <Component
-                        code={code}
-                    />
-                </PluggableErrorBoundary>
-            );
-        });
+        const Component = item.component as any;
+        return (
+            <PluggableErrorBoundary
+                key={item.id}
+                pluginId={item.pluginId}
+            >
+                <Component code={code} />
+            </PluggableErrorBoundary>
+        );
+    });
 
     return (
         <div
@@ -145,7 +134,7 @@ const CodeBlock: React.FC<Props> = ({code, language, searchedContent}: Props) =>
                         onChange={setMarkdownView}
                     />
                 )}
-                <CopyButton content={code}/>
+                <CopyButton content={code} />
                 {pluginItems}
                 {header}
             </div>
@@ -163,11 +152,11 @@ const CodeBlock: React.FC<Props> = ({code, language, searchedContent}: Props) =>
             ) : (
                 <div className='hljs'>
                     {numberWrappedLines ? (
-                        <WrappedCodeLines html={htmlContent}/>
+                        <WrappedCodeLines html={htmlContent} />
                     ) : (
                         <>
                             {lineNumbers}
-                            <code dangerouslySetInnerHTML={{__html: htmlContent}}/>
+                            <code dangerouslySetInnerHTML={{__html: htmlContent}} />
                         </>
                     )}
                 </div>

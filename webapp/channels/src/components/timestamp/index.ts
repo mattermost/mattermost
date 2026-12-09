@@ -34,7 +34,7 @@ export function mapStateToProps(state: GlobalState, ownProps: Props) {
     if (supportsHourCycle) {
         hourCycle = ownProps.hourCycle || (useMilitaryTime ? 'h23' : 'h12');
     } else {
-        hour12 = ownProps.hour12 ?? (!useMilitaryTime);
+        hour12 = ownProps.hour12 ?? !useMilitaryTime;
     }
 
     return {timeZone: ownProps.timeZone || timeZone, hourCycle, hour12};

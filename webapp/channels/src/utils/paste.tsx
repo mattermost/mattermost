@@ -27,7 +27,7 @@ export function getHtmlTable(clipboardData: DataTransfer): HTMLTableElement | nu
 
     const html = clipboardData.getData('text/html');
 
-    if (!(/<table/i).test(html)) {
+    if (!/<table/i.test(html)) {
         return null;
     }
 
@@ -53,7 +53,7 @@ export function hasMarkdownFormatting(clipboardData: DataTransfer): boolean {
 }
 
 export function isGitHubCodeBlock(tableClassName: string): boolean {
-    const result = (/\b(js|blob|diff)-./).test(tableClassName);
+    const result = /\b(js|blob|diff)-./.test(tableClassName);
     return result;
 }
 
@@ -64,7 +64,7 @@ export function isTextUrl(clipboardData: DataTransfer): boolean {
 
 /**
  * Checks if the clipboard data contains plain text from list of types.
-**/
+ **/
 export function hasPlainText(clipboardData: DataTransfer): boolean {
     if (Array.from(clipboardData.types).includes('text/plain')) {
         const clipboardText = clipboardData.getData('text/plain');
@@ -84,7 +84,11 @@ function isTableWithoutHeaderRow(table: HTMLTableElement): boolean {
  * @property {string} formattedMessage - The formatted message, including the formatted Markdown.
  * @property {string} formattedMarkdown - The resulting Markdown from the HTML clipboard data.
  */
-export function formatMarkdownMessage(clipboardData: DataTransfer, message?: string, caretPosition?: number): {formattedMessage: string; formattedMarkdown: string} {
+export function formatMarkdownMessage(
+    clipboardData: DataTransfer,
+    message?: string,
+    caretPosition?: number,
+): {formattedMessage: string; formattedMarkdown: string} {
     const html = clipboardData.getData('text/html');
 
     let formattedMarkdown = turndownService.turndown(html).trim();
@@ -122,10 +126,15 @@ type FormatGithubCodePasteParams = {
  * @returns {Object} An object containing the 'formattedMessage' and 'formattedCodeBlock'.
  * @property {string} formattedMessage - The complete formatted message including the code block.
  * @property {string} formattedCodeBlock - The resulting code block from the clipboard data.
-*/
-export function formatGithubCodePaste({message, clipboardData, selectionStart, selectionEnd}: FormatGithubCodePasteParams): {formattedMessage: string; formattedCodeBlock: string} {
+ */
+export function formatGithubCodePaste({message, clipboardData, selectionStart, selectionEnd}: FormatGithubCodePasteParams): {
+    formattedMessage: string;
+    formattedCodeBlock: string;
+} {
     const isTextSelected = selectionStart !== selectionEnd;
-    const {firstPiece, lastPiece} = isTextSelected ? splitMessageBasedOnTextSelection(selectionStart ?? message.length, selectionEnd ?? message.length, message) : splitMessageBasedOnCaretPosition(selectionStart ?? message.length, message);
+    const {firstPiece, lastPiece} = isTextSelected
+        ? splitMessageBasedOnTextSelection(selectionStart ?? message.length, selectionEnd ?? message.length, message)
+        : splitMessageBasedOnCaretPosition(selectionStart ?? message.length, message);
 
     // Add new lines if content exists before or after the cursor.
     const requireStartLF = firstPiece === '' ? '' : '\n';

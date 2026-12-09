@@ -50,20 +50,26 @@ const ChannelAttributesForm = ({fields, values, onChange, disabled}: Props) => {
         setTouched((prev) => (prev[fieldId] ? prev : {...prev, [fieldId]: true}));
     }, []);
 
-    const handleOptionsChange = useCallback((fieldId: string, next: string | string[]) => {
-        if (isPropertyValueSet(next)) {
-            onChange(fieldId, next);
-            return;
-        }
+    const handleOptionsChange = useCallback(
+        (fieldId: string, next: string | string[]) => {
+            if (isPropertyValueSet(next)) {
+                onChange(fieldId, next);
+                return;
+            }
 
-        // Emptying a field counts as touching it, even if its input never had focus.
-        markTouched(fieldId);
-        onChange(fieldId, undefined);
-    }, [onChange, markTouched]);
+            // Emptying a field counts as touching it, even if its input never had focus.
+            markTouched(fieldId);
+            onChange(fieldId, undefined);
+        },
+        [onChange, markTouched],
+    );
 
-    const handleText = useCallback((fieldId: string, next: string) => {
-        onChange(fieldId, next || undefined);
-    }, [onChange]);
+    const handleText = useCallback(
+        (fieldId: string, next: string) => {
+            onChange(fieldId, next || undefined);
+        },
+        [onChange],
+    );
 
     if (supported.length === 0) {
         return null;
@@ -222,9 +228,12 @@ type GraphControlProps = {
 const GraphAttributeControl = ({field, value, onChange, placeholder, ariaLabel, disabled}: GraphControlProps) => {
     const graphField = useMemo(() => asGraphFieldRef(field), [field]);
 
-    const handleIdsChange = useCallback((next: string[]) => {
-        onChange(field.id, next.length ? next : undefined);
-    }, [field.id, onChange]);
+    const handleIdsChange = useCallback(
+        (next: string[]) => {
+            onChange(field.id, next.length ? next : undefined);
+        },
+        [field.id, onChange],
+    );
 
     return (
         <AssignmentGraphPicker

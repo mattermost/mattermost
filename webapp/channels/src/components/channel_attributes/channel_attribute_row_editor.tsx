@@ -62,10 +62,7 @@ const RemovableChip = ({label, value, color, disabled, onRemove}: RemovableChipP
                 <AttributeChipRemoveButton
                     className='ChannelInfoAttributes__chipRemove'
                     onRemove={() => onRemove()}
-                    removeLabel={formatMessage(
-                        {id: 'channel_attributes.info.remove_value', defaultMessage: 'Remove {value}'},
-                        {value},
-                    )}
+                    removeLabel={formatMessage({id: 'channel_attributes.info.remove_value', defaultMessage: 'Remove {value}'}, {value})}
                 />
             )}
         </AttributeChip>
@@ -101,7 +98,18 @@ type Props = {
  * multiselect share the borderless inline chip chrome used by the graph
  * picker in Channel Info — no boxed input trigger, no Clear menu item.
  */
-const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubmit, onCancel, saving, missing = false, openSignal = 0, required = false}: Props) => {
+const ChannelAttributeRowEditor = ({
+    field,
+    rawValue,
+    displayValue,
+    color,
+    onSubmit,
+    onCancel,
+    saving,
+    missing = false,
+    openSignal = 0,
+    required = false,
+}: Props) => {
     const {formatMessage} = useIntl();
 
     const label = getPropertyFieldLabel(field);
@@ -120,20 +128,14 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
     const allOptions = useMemo(() => toOptions(field), [field]);
     const optionById = useMemo(() => new Map(allOptions.map((option) => [option.value, option])), [allOptions]);
 
-    const options = useMemo(
-        () => allOptions.filter((option) => canMoveToOption(field, rawValue, option.value)),
-        [allOptions, field, rawValue],
-    );
+    const options = useMemo(() => allOptions.filter((option) => canMoveToOption(field, rawValue, option.value)), [allOptions, field, rawValue]);
 
     const clearable = getPropertyFieldChangePolicy(field) === 'any' || !isPropertyValueSet(rawValue);
 
     // A required multiselect keeps its last value.
     const lastRequiredChip = required && chosen.length === 1;
     const hasDisplay = Boolean(displayValue);
-    const editLabel = formatMessage(
-        {id: 'channel_attributes.info.edit', defaultMessage: 'Edit {label}'},
-        {label},
-    );
+    const editLabel = formatMessage({id: 'channel_attributes.info.edit', defaultMessage: 'Edit {label}'}, {label});
 
     // Chip removes need allowTriggerInteraction; that disables MUI backdrop
     // close, so close on outside pointer ourselves for every option menu.
@@ -171,18 +173,21 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
         }
     }, [openSignal]);
 
-    const handlePick = useCallback((optionId: string) => {
-        if (isMultiselect) {
-            const next = chosen.includes(optionId) ? chosen.filter((id) => id !== optionId) : [...chosen, optionId];
-            if (!next.length && required) {
+    const handlePick = useCallback(
+        (optionId: string) => {
+            if (isMultiselect) {
+                const next = chosen.includes(optionId) ? chosen.filter((id) => id !== optionId) : [...chosen, optionId];
+                if (!next.length && required) {
+                    return;
+                }
+                onSubmit(next.length ? next : null);
                 return;
             }
-            onSubmit(next.length ? next : null);
-            return;
-        }
-        onSubmit(optionId);
-        setMenuOpen(false);
-    }, [chosen, isMultiselect, onSubmit, required]);
+            onSubmit(optionId);
+            setMenuOpen(false);
+        },
+        [chosen, isMultiselect, onSubmit, required],
+    );
 
     const handleClear = useCallback(() => {
         onSubmit(null);
@@ -192,27 +197,33 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
     // Memoized: the picker keys its own memos on field identity.
     const graphField = useMemo(() => (field.type === 'graph' ? asGraphFieldRef(field) : null), [field]);
 
-    const handleGraphIdsChange = useCallback((next: string[]) => {
-        if (!next.length && required) {
-            return;
-        }
-        onSubmit(next.length ? next : null);
-    }, [onSubmit, required]);
-
-    const handleTextKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            const next = text.trim();
-            if (!next && required) {
-                onCancel();
+    const handleGraphIdsChange = useCallback(
+        (next: string[]) => {
+            if (!next.length && required) {
                 return;
             }
-            onSubmit(next || null);
-        } else if (event.key === 'Escape') {
-            event.preventDefault();
-            onCancel();
-        }
-    }, [text, onSubmit, onCancel, required]);
+            onSubmit(next.length ? next : null);
+        },
+        [onSubmit, required],
+    );
+
+    const handleTextKeyDown = useCallback(
+        (event: React.KeyboardEvent<HTMLInputElement>) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const next = text.trim();
+                if (!next && required) {
+                    onCancel();
+                    return;
+                }
+                onSubmit(next || null);
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                onCancel();
+            }
+        },
+        [text, onSubmit, onCancel, required],
+    );
 
     if (isText) {
         return (
@@ -255,13 +266,17 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
                 menuId={`channelAttributeEdit-${field.name}`}
                 buttonId={`channelInfoAttributeEdit-${field.name}`}
                 buttonDataTestId={`channelInfoAttributeEdit-${field.name}`}
-                placeholder={missing ? formatMessage({
-                    id: 'channel_attributes.info.select_a_value',
-                    defaultMessage: 'Select a value',
-                }) : formatMessage({
-                    id: 'channel_attributes.info.not_set',
-                    defaultMessage: 'Not set',
-                })}
+                placeholder={
+                    missing
+                        ? formatMessage({
+                              id: 'channel_attributes.info.select_a_value',
+                              defaultMessage: 'Select a value',
+                          })
+                        : formatMessage({
+                              id: 'channel_attributes.info.not_set',
+                              defaultMessage: 'Not set',
+                          })
+                }
                 ariaLabel={editLabel}
                 disabled={saving}
                 variant='inline'
@@ -270,7 +285,7 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
     }
 
     const emptyPlaceholder = missing ? (
-        <MissingValuePill field={field}/>
+        <MissingValuePill field={field} />
     ) : (
         <span
             className='ChannelInfoAttributes__empty'
@@ -287,42 +302,46 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
     // lives on the chip (AttributeChipRemoveButton), not as a menu item.
     let triggerChildren: React.ReactNode;
     if (isMultiselect) {
-        triggerChildren = chosen.length > 0 ? (
-            <span className='ChannelInfoAttributes__chips'>
-                {chosen.map((optionId) => {
-                    const option = optionById.get(optionId);
-                    return (
-                        <RemovableChip
-                            key={optionId}
-                            label={label}
-                            value={option?.label ?? optionId}
-                            color={option?.color}
-                            disabled={saving || !clearable || lastRequiredChip}
-                            onRemove={() => handlePick(optionId)}
-                        />
-                    );
-                })}
-            </span>
-        ) : emptyPlaceholder;
+        triggerChildren =
+            chosen.length > 0 ? (
+                <span className='ChannelInfoAttributes__chips'>
+                    {chosen.map((optionId) => {
+                        const option = optionById.get(optionId);
+                        return (
+                            <RemovableChip
+                                key={optionId}
+                                label={label}
+                                value={option?.label ?? optionId}
+                                color={option?.color}
+                                disabled={saving || !clearable || lastRequiredChip}
+                                onRemove={() => handlePick(optionId)}
+                            />
+                        );
+                    })}
+                </span>
+            ) : (
+                emptyPlaceholder
+            );
     } else if (hasDisplay) {
-        triggerChildren = clearable && !required ? (
-            <RemovableChip
-                label={label}
-                value={displayValue!}
-                color={color}
-                disabled={saving}
-                onRemove={handleClear}
-            />
-        ) : (
-            <AttributeChip
-                className='ChannelInfoAttributes__chip'
-                label={label}
-                value={displayValue!}
-                color={color}
-                size='medium'
-                announceLabel={false}
-            />
-        );
+        triggerChildren =
+            clearable && !required ? (
+                <RemovableChip
+                    label={label}
+                    value={displayValue!}
+                    color={color}
+                    disabled={saving}
+                    onRemove={handleClear}
+                />
+            ) : (
+                <AttributeChip
+                    className='ChannelInfoAttributes__chip'
+                    label={label}
+                    value={displayValue!}
+                    color={color}
+                    size='medium'
+                    announceLabel={false}
+                />
+            );
     } else {
         triggerChildren = emptyPlaceholder;
     }
@@ -339,11 +358,7 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
                     class: 'ChannelInfoAttributes__valueTrigger',
                     disabled: saving,
                     'aria-label': editLabel,
-                    children: (
-                        <span className='ChannelInfoAttributes__triggerInner'>
-                            {triggerChildren}
-                        </span>
-                    ),
+                    children: <span className='ChannelInfoAttributes__triggerInner'>{triggerChildren}</span>,
                 }}
                 menu={{
                     id: menuId,
@@ -377,12 +392,14 @@ const ChannelAttributeRowEditor = ({field, rawValue, displayValue, color, onSubm
                                     )}
                                 </span>
                             }
-                            trailingElements={selected ? (
-                                <CheckIcon
-                                    size={16}
-                                    aria-hidden={true}
-                                />
-                            ) : undefined}
+                            trailingElements={
+                                selected ? (
+                                    <CheckIcon
+                                        size={16}
+                                        aria-hidden={true}
+                                    />
+                                ) : undefined
+                            }
                             onClick={() => handlePick(option.value)}
                         />
                     );

@@ -112,11 +112,13 @@ export const useSharedChannelRemotes = (remoteId: string) => {
         try {
             const data = await Client4.getSharedChannelRemotes(remoteId, {include_deleted: true, include_unconfirmed: true});
 
-            setRemotes(data?.reduce<typeof remotes>((state, remote) => {
-                state![remote.channel_id] = remote;
+            setRemotes(
+                data?.reduce<typeof remotes>((state, remote) => {
+                    state![remote.channel_id] = remote;
 
-                return state;
-            }, {}));
+                    return state;
+                }, {}),
+            );
             setLoadingState(false);
         } catch (error) {
             setLoadingState(error);
@@ -155,9 +157,15 @@ export const useSharedChannelRemoteRows = (remoteId: string, opts: {filter: 'hom
             const missing: SharedChannelRemote[] = [];
 
             try {
-                const data = await Client4.getSharedChannelRemotes(remoteId, {include_unconfirmed: true, exclude_remote: opts.filter === 'home', exclude_home: opts.filter === 'remote'});
+                const data = await Client4.getSharedChannelRemotes(remoteId, {
+                    include_unconfirmed: true,
+                    exclude_remote: opts.filter === 'home',
+                    exclude_home: opts.filter === 'remote',
+                });
                 let state = getState();
-                let getMyChannelsOnce: undefined | ((remote: SharedChannelRemote) => Promise<Channel | undefined>) = async (firstNotFound: SharedChannelRemote) => {
+                let getMyChannelsOnce: undefined | ((remote: SharedChannelRemote) => Promise<Channel | undefined>) = async (
+                    firstNotFound: SharedChannelRemote,
+                ) => {
                     const channels = await Client4.getAllTeamsChannels();
                     dispatch({
                         type: ChannelTypes.RECEIVED_ALL_CHANNELS,
@@ -174,7 +182,7 @@ export const useSharedChannelRemoteRows = (remoteId: string, opts: {filter: 'hom
                 // first-past, get known channels or do initial load on first not-found channel
                 for (const remote of data) {
                     // eslint-disable-next-line no-await-in-loop
-                    const channel = getChannel(state, remote.channel_id) ?? await getMyChannelsOnce?.(remote);
+                    const channel = getChannel(state, remote.channel_id) ?? (await getMyChannelsOnce?.(remote));
 
                     if (!channel) {
                         // collect all remotes with missing channels
@@ -238,10 +246,7 @@ export const getCreateLocation = (): LocationDescriptor<RemoteCluster> => {
     return {pathname: '/admin_console/site_config/secure_connections/create'};
 };
 
-export {
-    isRemoteClusterConfirmed as isConfirmed,
-    isRemoteClusterConnected as isConnected,
-} from 'utils/remote_cluster_connection';
+export {isRemoteClusterConfirmed as isConfirmed, isRemoteClusterConnected as isConnected} from 'utils/remote_cluster_connection';
 
 export type TLoadingState<TError extends Error = ClientError> = boolean | TError;
 export const isPendingState = <T extends Error>(loadingState: TLoadingState<T>) => loadingState === true;

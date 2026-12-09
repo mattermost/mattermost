@@ -27,10 +27,7 @@ describe('Actions.Schemes', () => {
     it('getSchemes', async () => {
         const mockScheme = TestHelper.basicScheme;
 
-        nock(Client4.getBaseRoute()).
-            get('/schemes').
-            query(true).
-            reply(200, [mockScheme]);
+        nock(Client4.getBaseRoute()).get('/schemes').query(true).reply(200, [mockScheme]);
 
         await store.dispatch(Actions.getSchemes('team'));
         const {schemes} = store.getState().entities.schemes;
@@ -41,9 +38,7 @@ describe('Actions.Schemes', () => {
     it('createScheme', async () => {
         const mockScheme = TestHelper.basicScheme;
 
-        nock(Client4.getBaseRoute()).
-            post('/schemes').
-            reply(201, mockScheme!);
+        nock(Client4.getBaseRoute()).post('/schemes').reply(201, mockScheme!);
         await store.dispatch(Actions.createScheme(TestHelper.mockScheme()));
 
         const {schemes} = store.getState().entities.schemes;
@@ -54,9 +49,9 @@ describe('Actions.Schemes', () => {
     });
 
     it('getScheme', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/schemes/' + TestHelper.basicScheme!.id).
-            reply(200, TestHelper.basicScheme!);
+        nock(Client4.getBaseRoute())
+            .get('/schemes/' + TestHelper.basicScheme!.id)
+            .reply(200, TestHelper.basicScheme!);
 
         await store.dispatch(Actions.getScheme(TestHelper.basicScheme!.id));
 
@@ -73,9 +68,9 @@ describe('Actions.Schemes', () => {
             ...patchData,
         };
 
-        nock(Client4.getBaseRoute()).
-            put('/schemes/' + TestHelper.basicScheme!.id + '/patch').
-            reply(200, scheme);
+        nock(Client4.getBaseRoute())
+            .put('/schemes/' + TestHelper.basicScheme!.id + '/patch')
+            .reply(200, scheme);
 
         await store.dispatch(Actions.patchScheme(TestHelper.basicScheme!.id, scheme));
 
@@ -89,9 +84,9 @@ describe('Actions.Schemes', () => {
     });
 
     it('deleteScheme', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/schemes/' + TestHelper.basicScheme!.id).
-            reply(200, {status: 'OK'});
+        nock(Client4.getBaseRoute())
+            .delete('/schemes/' + TestHelper.basicScheme!.id)
+            .reply(200, {status: 'OK'});
 
         await store.dispatch(Actions.deleteScheme(TestHelper.basicScheme!.id));
 

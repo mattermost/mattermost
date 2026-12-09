@@ -22,13 +22,7 @@ export default function TextPropertyRenderer({value, metadata}: Props) {
         >
             {isSet && String(value.value)}
 
-            {
-                !isSet && metadata?.placeholder && (
-                    <span className='TextProperty__placeholder'>
-                        {metadata.placeholder}
-                    </span>
-                )
-            }
+            {!isSet && metadata?.placeholder && <span className='TextProperty__placeholder'>{metadata.placeholder}</span>}
         </span>
     );
 }

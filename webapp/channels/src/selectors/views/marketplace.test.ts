@@ -4,16 +4,7 @@
 import {AuthorType, ReleaseStage} from '@mattermost/types/marketplace';
 import type {MarketplaceApp, MarketplacePlugin} from '@mattermost/types/marketplace';
 
-import {
-    getPlugins,
-    getListing,
-    getInstalledListing,
-    getApp,
-    getPlugin,
-    getFilter,
-    getInstalling,
-    getError,
-} from 'selectors/views/marketplace';
+import {getPlugins, getListing, getInstalledListing, getApp, getPlugin, getFilter, getInstalling, getError} from 'selectors/views/marketplace';
 
 import type {GlobalState} from 'types/store';
 

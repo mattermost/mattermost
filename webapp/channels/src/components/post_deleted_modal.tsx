@@ -11,9 +11,7 @@ type Props = {
     onExited: () => void;
 };
 
-const PostDeletedModal = ({
-    onExited,
-}: Props) => {
+const PostDeletedModal = ({onExited}: Props) => {
     const [show, setShow] = useState(true);
 
     const handleHide = useCallback(() => setShow(false), []);

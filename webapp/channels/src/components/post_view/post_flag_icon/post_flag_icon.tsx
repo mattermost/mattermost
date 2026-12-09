@@ -24,29 +24,24 @@ type Props = {
     actions: Actions;
 };
 
-const PostFlagIcon = ({
-    actions: {
-        flagPost,
-        unflagPost,
-    },
-    isFlagged,
-    postId,
-    location = Locations.CENTER,
-}: Props) => {
+const PostFlagIcon = ({actions: {flagPost, unflagPost}, isFlagged, postId, location = Locations.CENTER}: Props) => {
     const intl = useIntl();
 
     const buttonRef = useRef<HTMLButtonElement>(null);
     const [a11yActive, setA11yActive] = useState(false);
 
-    const handlePress = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
+    const handlePress = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
 
-        if (isFlagged) {
-            unflagPost(postId);
-        } else {
-            flagPost(postId);
-        }
-    }, [flagPost, unflagPost, postId, isFlagged]);
+            if (isFlagged) {
+                unflagPost(postId);
+            } else {
+                flagPost(postId);
+            }
+        },
+        [flagPost, unflagPost, postId, isFlagged],
+    );
 
     useEffect(() => {
         function handleA11yActivateEvent() {
@@ -75,7 +70,9 @@ const PostFlagIcon = ({
         }
     }, [a11yActive]);
 
-    const label = isFlagged ? intl.formatMessage({id: 'flag_post.unflag', defaultMessage: 'Remove from Saved'}) : intl.formatMessage({id: 'flag_post.flag', defaultMessage: 'Save Message'});
+    const label = isFlagged
+        ? intl.formatMessage({id: 'flag_post.unflag', defaultMessage: 'Remove from Saved'})
+        : intl.formatMessage({id: 'flag_post.flag', defaultMessage: 'Save Message'});
 
     return (
         <WithTooltip
@@ -102,7 +99,7 @@ const PostFlagIcon = ({
                 className={classNames('post-menu__item', {
                     'post-menu__item--active': isFlagged,
                 })}
-                icon={<Icon glyph={isFlagged ? <BookmarkIcon/> : <BookmarkOutlineIcon/>}/>}
+                icon={<Icon glyph={isFlagged ? <BookmarkIcon /> : <BookmarkOutlineIcon />} />}
                 active={isFlagged}
                 aria-label={label.toLowerCase()}
                 onClick={handlePress}

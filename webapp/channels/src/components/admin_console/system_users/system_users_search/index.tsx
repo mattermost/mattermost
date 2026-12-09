@@ -26,7 +26,9 @@ export function SystemUsersSearch(props: Props) {
     const [inputValue, setInputValue] = useState(props.searchTerm);
 
     function handleChange(event: ChangeEvent<HTMLInputElement>) {
-        const {target: {value}} = event;
+        const {
+            target: {value},
+        } = event;
         setInputValue(value);
 
         clearTimeout(timeout.current);
@@ -48,7 +50,7 @@ export function SystemUsersSearch(props: Props) {
                 name='searchTerm'
                 containerClassName='systemUsersSearch'
                 placeholder={formatMessage({id: 'admin.system_users.search.placeholder', defaultMessage: 'Search users'})}
-                inputPrefix={<i className={'icon icon-magnify'}/>}
+                inputPrefix={<i className={'icon icon-magnify'} />}
                 onChange={handleChange}
                 onClear={handleClear}
                 value={inputValue}

@@ -59,20 +59,17 @@ function isEqual(state: ThreadsState['counts'], action: AnyAction, unreads: bool
 }
 
 function handleReadChangedThread(state: ThreadsState['counts'], action: AnyAction, teamId: string, isUrgent: boolean): ThreadsState['counts'] {
-    const {
-        prevUnreadMentions = 0,
-        newUnreadMentions = 0,
-        prevUnreadReplies = 0,
-        newUnreadReplies = 0,
-    } = action.data;
-    const counts = state[teamId] ? {
-        ...state[teamId],
-    } : {
-        total_unread_threads: prevUnreadReplies,
-        total: 0,
-        total_unread_mentions: prevUnreadMentions,
-        total_unread_urgent_mentions: isUrgent ? prevUnreadMentions : 0,
-    };
+    const {prevUnreadMentions = 0, newUnreadMentions = 0, prevUnreadReplies = 0, newUnreadReplies = 0} = action.data;
+    const counts = state[teamId]
+        ? {
+              ...state[teamId],
+          }
+        : {
+              total_unread_threads: prevUnreadReplies,
+              total: 0,
+              total_unread_mentions: prevUnreadMentions,
+              total_unread_urgent_mentions: isUrgent ? prevUnreadMentions : 0,
+          };
 
     const unreadMentionDiff = newUnreadMentions - prevUnreadMentions;
 
@@ -117,14 +114,22 @@ function handleLeaveChannel(state: ThreadsState['counts'] = {}, action: AnyActio
         return state;
     }
 
-    const {unreadMentions, unreadThreads, unreadUrgentMentions} = extra.threadsToDelete.reduce((curr, item: UserThread) => {
-        curr.unreadMentions += item.unread_mentions;
-        curr.unreadThreads = item.unread_replies > 0 ? curr.unreadThreads + 1 : curr.unreadThreads;
-        curr.unreadUrgentMentions = item.is_urgent ? curr.unreadUrgentMentions + item.unread_mentions : curr.unreadUrgentMentions;
-        return curr;
-    }, {unreadMentions: 0, unreadThreads: 0, unreadUrgentMentions: 0});
+    const {unreadMentions, unreadThreads, unreadUrgentMentions} = extra.threadsToDelete.reduce(
+        (curr, item: UserThread) => {
+            curr.unreadMentions += item.unread_mentions;
+            curr.unreadThreads = item.unread_replies > 0 ? curr.unreadThreads + 1 : curr.unreadThreads;
+            curr.unreadUrgentMentions = item.is_urgent ? curr.unreadUrgentMentions + item.unread_mentions : curr.unreadUrgentMentions;
+            return curr;
+        },
+        {unreadMentions: 0, unreadThreads: 0, unreadUrgentMentions: 0},
+    );
 
-    const {total, total_unread_mentions: totalUnreadMentions, total_unread_threads: totalUnreadThreads, total_unread_urgent_mentions: totalUnreadUrgentMentions} = state[teamId];
+    const {
+        total,
+        total_unread_mentions: totalUnreadMentions,
+        total_unread_threads: totalUnreadThreads,
+        total_unread_urgent_mentions: totalUnreadUrgentMentions,
+    } = state[teamId];
 
     return {
         ...state,
@@ -156,109 +161,109 @@ function handleDecrementThreadCounts(state: ThreadsState['counts'], action: AnyA
 
 export function countsIncludingDirectReducer(state: ThreadsState['counts'] = {}, action: MMReduxAction, extra: ExtraData) {
     switch (action.type) {
-    case ThreadTypes.ALL_TEAM_THREADS_READ:
-        return handleAllTeamThreadsRead(state, action);
-    case ThreadTypes.READ_CHANGED_THREAD: {
-        const {teamId, channelType, isUrgent} = action.data;
-        if (isDmGmChannel(channelType)) {
-            const teamIds = new Set(Object.keys(state));
+        case ThreadTypes.ALL_TEAM_THREADS_READ:
+            return handleAllTeamThreadsRead(state, action);
+        case ThreadTypes.READ_CHANGED_THREAD: {
+            const {teamId, channelType, isUrgent} = action.data;
+            if (isDmGmChannel(channelType)) {
+                const teamIds = new Set(Object.keys(state));
 
-            // if the case of dm/gm make sure we add counts for all teams
-            if (teamId !== '') {
-                teamIds.add(teamId);
+                // if the case of dm/gm make sure we add counts for all teams
+                if (teamId !== '') {
+                    teamIds.add(teamId);
+                }
+
+                let newState = {...state};
+                teamIds.forEach((id) => {
+                    newState = handleReadChangedThread(newState, action, id, isUrgent);
+                });
+
+                return newState;
             }
 
-            let newState = {...state};
-            teamIds.forEach((id) => {
-                newState = handleReadChangedThread(newState, action, id, isUrgent);
-            });
-
-            return newState;
+            return handleReadChangedThread(state, action, teamId, isUrgent);
         }
+        case ThreadTypes.FOLLOW_CHANGED_THREAD: {
+            const {team_id: teamId, following} = action.data;
+            const counts = state[teamId];
 
-        return handleReadChangedThread(state, action, teamId, isUrgent);
-    }
-    case ThreadTypes.FOLLOW_CHANGED_THREAD: {
-        const {team_id: teamId, following} = action.data;
-        const counts = state[teamId];
+            if (counts?.total == null) {
+                return state;
+            }
 
-        if (counts?.total == null) {
-            return state;
+            return {
+                ...state,
+                [teamId]: {
+                    ...counts,
+                    total: following ? counts.total + 1 : counts.total - 1,
+                },
+            };
         }
+        case TeamTypes.LEAVE_TEAM:
+            return handleLeaveTeam(state, action);
+        case ChannelTypes.RECEIVED_CHANNEL_DELETED:
+        case ChannelTypes.LEAVE_CHANNEL:
+            return handleLeaveChannel(state, action, extra);
+        case ThreadTypes.RECEIVED_THREAD_COUNTS:
+            if (isEqual(state, action, false)) {
+                return state;
+            }
 
-        return {
-            ...state,
-            [teamId]: {
-                ...counts,
-                total: following ? counts.total + 1 : counts.total - 1,
-            },
-        };
-    }
-    case TeamTypes.LEAVE_TEAM:
-        return handleLeaveTeam(state, action);
-    case ChannelTypes.RECEIVED_CHANNEL_DELETED:
-    case ChannelTypes.LEAVE_CHANNEL:
-        return handleLeaveChannel(state, action, extra);
-    case ThreadTypes.RECEIVED_THREAD_COUNTS:
-        if (isEqual(state, action, false)) {
-            return state;
-        }
-
-        return {
-            ...state,
-            [action.data.team_id]: {
-                total: action.data.total,
-                total_unread_threads: action.data.total_unread_threads,
-                total_unread_mentions: action.data.total_unread_mentions,
-                total_unread_urgent_mentions: action.data.total_unread_urgent_mentions,
-            },
-        };
-    case ThreadTypes.DECREMENT_THREAD_COUNTS:
-        return handleDecrementThreadCounts(state, action);
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
+            return {
+                ...state,
+                [action.data.team_id]: {
+                    total: action.data.total,
+                    total_unread_threads: action.data.total_unread_threads,
+                    total_unread_mentions: action.data.total_unread_mentions,
+                    total_unread_urgent_mentions: action.data.total_unread_urgent_mentions,
+                },
+            };
+        case ThreadTypes.DECREMENT_THREAD_COUNTS:
+            return handleDecrementThreadCounts(state, action);
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
     }
     return state;
 }
 
 export function countsReducer(state: ThreadsState['counts'] = {}, action: MMReduxAction, extra: ExtraData) {
     switch (action.type) {
-    case ThreadTypes.ALL_TEAM_THREADS_READ:
-        return handleAllTeamThreadsRead(state, action);
-    case ThreadTypes.READ_CHANGED_THREAD:
-        if (isDmGmChannel(action.data.channelType)) {
-            return state;
-        }
-        return handleReadChangedThread(state, action, action.data.teamId, action.data.isUrgent);
-    case TeamTypes.LEAVE_TEAM:
-        return handleLeaveTeam(state, action);
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    case ChannelTypes.RECEIVED_CHANNEL_DELETED:
-    case ChannelTypes.LEAVE_CHANNEL:
-        return handleLeaveChannel(state, action, extra);
-    case TeamTypes.RECEIVED_MY_TEAM_UNREADS: {
-        const members = action.data;
-        return {
-            ...state,
-            ...members.reduce((result: ThreadsState['counts'], member: TeamUnread) => {
-                result[member.team_id] = {
-                    ...state[member.team_id],
-                    total_unread_threads: member.thread_count || 0,
-                    total_unread_mentions: member.thread_mention_count || 0,
-                    total_unread_urgent_mentions: member.thread_urgent_mention_count || 0,
-                };
+        case ThreadTypes.ALL_TEAM_THREADS_READ:
+            return handleAllTeamThreadsRead(state, action);
+        case ThreadTypes.READ_CHANGED_THREAD:
+            if (isDmGmChannel(action.data.channelType)) {
+                return state;
+            }
+            return handleReadChangedThread(state, action, action.data.teamId, action.data.isUrgent);
+        case TeamTypes.LEAVE_TEAM:
+            return handleLeaveTeam(state, action);
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        case ChannelTypes.RECEIVED_CHANNEL_DELETED:
+        case ChannelTypes.LEAVE_CHANNEL:
+            return handleLeaveChannel(state, action, extra);
+        case TeamTypes.RECEIVED_MY_TEAM_UNREADS: {
+            const members = action.data;
+            return {
+                ...state,
+                ...members.reduce((result: ThreadsState['counts'], member: TeamUnread) => {
+                    result[member.team_id] = {
+                        ...state[member.team_id],
+                        total_unread_threads: member.thread_count || 0,
+                        total_unread_mentions: member.thread_mention_count || 0,
+                        total_unread_urgent_mentions: member.thread_urgent_mention_count || 0,
+                    };
 
-                return result;
-            }, {}),
-        };
-    }
-    case ThreadTypes.DECREMENT_THREAD_COUNTS: {
-        if (isDmGmChannel(action.channelType)) {
-            return state;
+                    return result;
+                }, {}),
+            };
         }
-        return handleDecrementThreadCounts(state, action);
-    }
+        case ThreadTypes.DECREMENT_THREAD_COUNTS: {
+            if (isDmGmChannel(action.channelType)) {
+                return state;
+            }
+            return handleDecrementThreadCounts(state, action);
+        }
     }
     return state;
 }

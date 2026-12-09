@@ -14,7 +14,10 @@ jest.mock('@atlaskit/pragmatic-drag-and-drop/element/adapter', () => ({
 }));
 
 jest.mock('@atlaskit/pragmatic-drag-and-drop/combine', () => ({
-    combine: (...cleanups: Array<() => void>) => () => cleanups.forEach((c) => c()),
+    combine:
+        (...cleanups: Array<() => void>) =>
+        () =>
+            cleanups.forEach((c) => c()),
 }));
 
 jest.mock('@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview', () => ({
@@ -39,8 +42,8 @@ describe('useBookmarkDragDrop', () => {
     test('does not register draggable or drop target when canReorder is false', () => {
         const element = document.createElement('div');
 
-        renderHookWithContext(
-            () => useBookmarkDragDrop({
+        renderHookWithContext(() =>
+            useBookmarkDragDrop({
                 id: 'bm1',
                 container: 'bar',
                 allowedEdges: ['left', 'right'],
@@ -57,8 +60,8 @@ describe('useBookmarkDragDrop', () => {
     test('registers draggable and drop target when canReorder is true', () => {
         const element = document.createElement('div');
 
-        renderHookWithContext(
-            () => useBookmarkDragDrop({
+        renderHookWithContext(() =>
+            useBookmarkDragDrop({
                 id: 'bm1',
                 container: 'bar',
                 allowedEdges: ['left', 'right'],
@@ -73,8 +76,8 @@ describe('useBookmarkDragDrop', () => {
     });
 
     test('does not register when element is null even if canReorder is true', () => {
-        renderHookWithContext(
-            () => useBookmarkDragDrop({
+        renderHookWithContext(() =>
+            useBookmarkDragDrop({
                 id: 'bm1',
                 container: 'bar',
                 allowedEdges: ['left', 'right'],

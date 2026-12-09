@@ -103,7 +103,9 @@ describe('ChannelPropertyRenderer', () => {
     });
 
     it('should render override icon when matcher matches', () => {
-        const overrideState = {plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'}]}}} as any;
+        const overrideState = {
+            plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'}]}},
+        } as any;
 
         const {container} = renderWithContext(
             <ChannelPropertyRenderer
@@ -119,7 +121,9 @@ describe('ChannelPropertyRenderer', () => {
     });
 
     it('falls back to icon-globe when no matcher matches for an open channel', () => {
-        const noMatchState = {plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'mbe', matcher: () => false, iconName: 'shield-outline'}]}}} as any;
+        const noMatchState = {
+            plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'mbe', matcher: () => false, iconName: 'shield-outline'}]}},
+        } as any;
 
         const {container} = renderWithContext(
             <ChannelPropertyRenderer

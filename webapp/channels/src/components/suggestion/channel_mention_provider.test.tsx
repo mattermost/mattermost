@@ -64,19 +64,20 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
         expect(autocompleteChannels).toHaveBeenCalledTimes(1);
         expect(autocompleteChannels).toHaveBeenCalledWith('town', expect.anything(), expect.anything());
         expect(resultsCallback).toHaveBeenCalledTimes(3);
-        expect(resultsCallback).toHaveBeenLastCalledWith(expect.objectContaining({
-            matchedPretext: '~town ',
-            groups: expect.arrayContaining([
-                expect.objectContaining({key: 'moreChannels', items: [expect.objectContaining({id: 'remote'})]}),
-            ]),
-        }));
+        expect(resultsCallback).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                matchedPretext: '~town ',
+                groups: expect.arrayContaining([expect.objectContaining({key: 'moreChannels', items: [expect.objectContaining({id: 'remote'})]})]),
+            }),
+        );
     });
 
     test('should keep showing the other channels the last search found while the next search waits', () => {
         const townHall = {id: 'remote', type: 'O', delete_at: 0, name: 'town-hall', display_name: 'Town Hall'} as Channel;
         (getMyChannelMemberships as jest.Mock).mockReturnValueOnce({});
         autocompleteChannels.mockImplementationOnce((prefix, success) => success([townHall]));
-        const moreChannels = (callIndex: number) => resultsCallback.mock.calls[callIndex][0].groups.find((group: {key: string}) => group.key === 'moreChannels').items;
+        const moreChannels = (callIndex: number) =>
+            resultsCallback.mock.calls[callIndex][0].groups.find((group: {key: string}) => group.key === 'moreChannels').items;
 
         provider.handlePretextChanged('~tow', resultsCallback);
         jest.advanceTimersByTime(Constants.SEARCH_TIMEOUT_MILLISECONDS);
@@ -128,7 +129,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             expect(resultsCallback).not.toHaveBeenCalled();
         });
 
-        test('should match a partial channel\'s name', () => {
+        test("should match a partial channel's name", () => {
             const matched = provider.handlePretextChanged('~town-sq', resultsCallback);
             jest.runOnlyPendingTimers();
 
@@ -137,7 +138,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             expect(resultsCallback).toHaveBeenCalled();
         });
 
-        test('should match a channel\'s name', () => {
+        test("should match a channel's name", () => {
             const matched = provider.handlePretextChanged('~town-square', resultsCallback);
             jest.runOnlyPendingTimers();
 
@@ -146,7 +147,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             expect(resultsCallback).toHaveBeenCalled();
         });
 
-        test('should match a channel\'s partial display name', () => {
+        test("should match a channel's partial display name", () => {
             const matched = provider.handlePretextChanged('~Town Sq', resultsCallback);
             jest.runOnlyPendingTimers();
 
@@ -155,7 +156,7 @@ describe('ChannelMentionProvider.handlePretextChanged', () => {
             expect(resultsCallback).toHaveBeenCalled();
         });
 
-        test('should match a channel\'s display name', () => {
+        test("should match a channel's display name", () => {
             const matched = provider.handlePretextChanged('~Town Square', resultsCallback);
             jest.runOnlyPendingTimers();
 

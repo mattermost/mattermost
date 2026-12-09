@@ -141,11 +141,7 @@ describe('CoreMenuOptions Component', () => {
         // Use fireEvent.click here because userEvent doesn't work well with fake timers
         fireEvent.click(tomorrowOption);
 
-        const expectedTimestamp = DateTime.now().
-            setZone(userCurrentTimezone).
-            plus({days: 1}).
-            set({hour: 9, minute: 0, second: 0, millisecond: 0}).
-            toMillis();
+        const expectedTimestamp = DateTime.now().setZone(userCurrentTimezone).plus({days: 1}).set({hour: 9, minute: 0, second: 0, millisecond: 0}).toMillis();
 
         expect(handleOnSelect).toHaveBeenCalledWith(expect.anything(), expectedTimestamp);
     });

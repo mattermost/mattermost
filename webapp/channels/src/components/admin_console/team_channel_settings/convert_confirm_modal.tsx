@@ -12,7 +12,6 @@ import ConvertRequiredAttributes from './convert_required_attributes';
 import type {PendingChannelAttributeValues} from './convert_required_attributes';
 
 type Props = {
-
     /*
      * Bool whether the modal is shown
      */
@@ -96,11 +95,7 @@ const ConvertConfirmModalContent = ({show, onConfirm, onCancel, displayName, toP
         </>
     );
 
-    const confirmButton = (
-        <FormattedMessage
-            {...confirmMessage}
-        />
-    );
+    const confirmButton = <FormattedMessage {...confirmMessage} />;
 
     const cancelButton = (
         <FormattedMessage
@@ -154,7 +149,8 @@ const messages = defineMessages({
     },
     toPrivateMessage: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPrivateMessageFirstLine',
-        defaultMessage: 'When you convert {displayName} to a private channel, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private channel is by invitation only.',
+        defaultMessage:
+            'When you convert {displayName} to a private channel, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private channel is by invitation only.',
     },
     toPrivateMessageConfirmation: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPrivateMessageSecondLine',
@@ -170,7 +166,8 @@ const messages = defineMessages({
     },
     toPublicMessage: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPublicMessageFirstLine',
-        defaultMessage: 'When you convert {displayName} to a public channel, history and membership are preserved. Public channels are discoverable and can be joined by users on the system without invitation.',
+        defaultMessage:
+            'When you convert {displayName} to a public channel, history and membership are preserved. Public channels are discoverable and can be joined by users on the system without invitation.',
     },
     toPublicMessageConfirmation: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPublicMessageSecondLine',

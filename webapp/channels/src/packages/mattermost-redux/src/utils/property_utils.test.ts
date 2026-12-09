@@ -93,9 +93,13 @@ describe('isPropertyFieldEditable', () => {
 
 describe('isPropertyFieldSourceManaged', () => {
     test('reads a protected plugin field as source-managed', () => {
-        expect(isPropertyFieldSourceManaged(makeField({
-            attrs: {protected: true, source_plugin_id: 'com.example.markings'},
-        }))).toBe(true);
+        expect(
+            isPropertyFieldSourceManaged(
+                makeField({
+                    attrs: {protected: true, source_plugin_id: 'com.example.markings'},
+                }),
+            ),
+        ).toBe(true);
     });
 
     // The server refuses the write either way: a protected field with no source
@@ -105,18 +109,26 @@ describe('isPropertyFieldSourceManaged', () => {
     });
 
     test('reads an owner-managed field as source-managed', () => {
-        expect(isPropertyFieldSourceManaged(makeField({
-            attrs: {owners: [{id: 'com.example.scim', type: 'plugin', scopes: []}]},
-        }))).toBe(true);
+        expect(
+            isPropertyFieldSourceManaged(
+                makeField({
+                    attrs: {owners: [{id: 'com.example.scim', type: 'plugin', scopes: []}]},
+                }),
+            ),
+        ).toBe(true);
     });
 
     // checkOwnerValueWriteAccess rejects a human caller before it reads the owner
     // type, so a service or role owner locks the values just as a plugin does.
     test('reads an owner of any type as source-managed', () => {
         for (const type of ['service', 'role', 'user']) {
-            expect(isPropertyFieldSourceManaged(makeField({
-                attrs: {owners: [{id: 'ldap', type, scopes: []}]},
-            }))).toBe(true);
+            expect(
+                isPropertyFieldSourceManaged(
+                    makeField({
+                        attrs: {owners: [{id: 'ldap', type, scopes: []}]},
+                    }),
+                ),
+            ).toBe(true);
         }
     });
 
@@ -135,9 +147,13 @@ describe('isPropertyFieldSourceManaged', () => {
     // A plugin may create a field it does not reserve; only protected locks the
     // values, so source_plugin_id on its own must stay editable.
     test('leaves a plugin-created field that is not protected alone', () => {
-        expect(isPropertyFieldSourceManaged(makeField({
-            attrs: {source_plugin_id: 'com.example.markings'},
-        }))).toBe(false);
+        expect(
+            isPropertyFieldSourceManaged(
+                makeField({
+                    attrs: {source_plugin_id: 'com.example.markings'},
+                }),
+            ),
+        ).toBe(false);
     });
 
     test('does not read an off or empty flag as source-managed', () => {
@@ -158,10 +174,14 @@ describe('isPropertyFieldSourceManaged', () => {
     // Ownership is a property of the field, not of how its value is edited.
     test('answers the same for every field type', () => {
         for (const type of ['text', 'select', 'multiselect', 'rank', 'graph'] as const) {
-            expect(isPropertyFieldSourceManaged(makeField({
-                type,
-                attrs: {protected: true, source_plugin_id: 'com.example.markings'},
-            }))).toBe(true);
+            expect(
+                isPropertyFieldSourceManaged(
+                    makeField({
+                        type,
+                        attrs: {protected: true, source_plugin_id: 'com.example.markings'},
+                    }),
+                ),
+            ).toBe(true);
         }
     });
 });
@@ -225,7 +245,7 @@ describe('formatPropertyFieldLabel', () => {
 });
 
 describe('getPropertyFieldOptions', () => {
-    test('returns the field\'s options', () => {
+    test("returns the field's options", () => {
         const options = [{id: 'a', name: 'A'}];
         expect(getPropertyFieldOptions(makeField({attrs: {options}}))).toBe(options);
     });
@@ -294,7 +314,15 @@ describe('getOptionRank', () => {
     });
 
     test('returns undefined for an option without a stored rank', () => {
-        const field = makeField({type: 'rank', attrs: {options: [{id: 'a', name: 'A'}, {id: 'b', name: 'B', rank: 2}]}});
+        const field = makeField({
+            type: 'rank',
+            attrs: {
+                options: [
+                    {id: 'a', name: 'A'},
+                    {id: 'b', name: 'B', rank: 2},
+                ],
+            },
+        });
         expect(getOptionRank(field, 'a')).toBeUndefined();
         expect(getOptionRank(field, 'b')).toBe(2);
     });
@@ -452,10 +480,15 @@ describe('channel field fillability', () => {
     });
 
     describe('permissions', () => {
-        const withRestrictions = (value: {read?: 'member' | 'everyone' | 'creator' | 'admin' | 'none'; write?: 'admin' | 'member' | 'everyone' | 'creator' | 'sysadmin' | 'none'}, optionRead: 'member' | 'everyone' | 'creator' | 'none' = 'everyone', masking?: Record<string, unknown>) => channelField({
-            permission_values: 'sysadmin',
-            permissions: {restrictions: {value, option: {read: optionRead}, field: {}}, grants: [], masking},
-        });
+        const withRestrictions = (
+            value: {read?: 'member' | 'everyone' | 'creator' | 'admin' | 'none'; write?: 'admin' | 'member' | 'everyone' | 'creator' | 'sysadmin' | 'none'},
+            optionRead: 'member' | 'everyone' | 'creator' | 'none' = 'everyone',
+            masking?: Record<string, unknown>,
+        ) =>
+            channelField({
+                permission_values: 'sysadmin',
+                permissions: {restrictions: {value, option: {read: optionRead}, field: {}}, grants: [], masking},
+            });
 
         it.each([
             ['admin', true],

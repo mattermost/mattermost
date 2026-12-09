@@ -5,12 +5,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {
-    getTeamsForUser,
-    getTeamMembersForUser,
-    removeUserFromTeam,
-    updateTeamMemberSchemeRoles,
-} from 'mattermost-redux/actions/teams';
+import {getTeamsForUser, getTeamMembersForUser, removeUserFromTeam, updateTeamMemberSchemeRoles} from 'mattermost-redux/actions/teams';
 
 import {getCurrentLocale} from 'selectors/i18n';
 
@@ -26,12 +21,15 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTeamsData: getTeamsForUser,
-            getTeamMembersForUser,
-            removeUserFromTeam,
-            updateTeamMemberSchemeRoles,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTeamsData: getTeamsForUser,
+                getTeamMembersForUser,
+                removeUserFromTeam,
+                updateTeamMemberSchemeRoles,
+            },
+            dispatch,
+        ),
     };
 }
 

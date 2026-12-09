@@ -30,13 +30,16 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getDataRetentionCustomPolicies: fetchDataRetentionCustomPolicies,
-            createJob,
-            getJobsByType,
-            deleteDataRetentionCustomPolicy,
-            patchConfig,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getDataRetentionCustomPolicies: fetchDataRetentionCustomPolicies,
+                createJob,
+                getJobsByType,
+                deleteDataRetentionCustomPolicy,
+                patchConfig,
+            },
+            dispatch,
+        ),
     };
 }
 

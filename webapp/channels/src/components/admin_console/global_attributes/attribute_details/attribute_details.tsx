@@ -50,11 +50,25 @@ import AttributePluginSource from './attribute_plugin_source';
 import {useConfirmRemoveAppliesTo} from './attribute_remove_applies_to_warning_modal';
 import AttributeSelect from './attribute_select';
 import type {ExternalSource, ExternalSourceLinks} from './external_source';
-import {ALL_EXTERNAL_SOURCES, NO_EXTERNAL_SOURCE_LINKS, externalSourceLinksFromField, externalSourceMessages, hasExternalSourceLink, resolveExternalSource} from './external_source';
+import {
+    ALL_EXTERNAL_SOURCES,
+    NO_EXTERNAL_SOURCE_LINKS,
+    externalSourceLinksFromField,
+    externalSourceMessages,
+    hasExternalSourceLink,
+    resolveExternalSource,
+} from './external_source';
 import {GraphValues, hasBlankTrimmedOptionName, hasCaseInsensitiveDuplicateNames} from './graph';
 import type {OptionUsageCheck} from './use_option_removal_guard';
 
-import {CHANNEL_VALUE_SETTER, DEFAULT_CHANNEL_RESOURCE_CONFIG, buildChannelFieldAttrs, buildChannelFieldPatch, isOrderedChangePolicy, parseChannelFieldConfig} from '../applies_to/channels';
+import {
+    CHANNEL_VALUE_SETTER,
+    DEFAULT_CHANNEL_RESOURCE_CONFIG,
+    buildChannelFieldAttrs,
+    buildChannelFieldPatch,
+    isOrderedChangePolicy,
+    parseChannelFieldConfig,
+} from '../applies_to/channels';
 import type {ChannelResourceConfig} from '../applies_to/channels';
 import {POST_VALUE_SETTER} from '../applies_to/posts';
 import {ATTRIBUTE_TYPE_DESCRIPTOR, canSyncAttributeType, getAttributeTypeDescriptor, toServerFieldType} from '../attribute_type';
@@ -111,12 +125,13 @@ function optionsFromField(field: PropertyField): PropertyFieldOption[] {
     if (!Array.isArray(raw)) {
         return [];
     }
-    return raw.filter((option): option is PropertyFieldOption => (
-        typeof option === 'object' &&
-        option !== null &&
-        typeof (option as PropertyFieldOption).id === 'string' &&
-        typeof (option as PropertyFieldOption).name === 'string'
-    ));
+    return raw.filter(
+        (option): option is PropertyFieldOption =>
+            typeof option === 'object' &&
+            option !== null &&
+            typeof (option as PropertyFieldOption).id === 'string' &&
+            typeof (option as PropertyFieldOption).name === 'string',
+    );
 }
 
 // Mirrors CPA's own computeAutoFillSlug guard (user_properties_table.tsx): a
@@ -177,25 +192,25 @@ function optionsForCreateDraft(options: PropertyFieldOption[]): PropertyFieldOpt
 }
 
 type ErrorKind =
-    | 'name_conflict' |
-    'invalid_charset' |
-    'reserved_word' |
-    'limit_reached' |
-    'invalid_options' |
-    'generic' |
-    'type_change_with_dependents' |
-    'required_channels_missing_values' |
-    'required_unfillable' |
-    'option_in_use' |
-    'applies_to_failed' |
-    'applies_to_remove_failed' |
-    'applies_to_remove_partial_save' |
-    'applies_to_partial_save' |
-    'applies_to_config_save_failed' |
-    'applies_to_display_name_save_failed' |
-    'applies_to_rollback_failed' |
-    'applies_to_name_conflict' |
-    'applies_to_limit_reached';
+    | 'name_conflict'
+    | 'invalid_charset'
+    | 'reserved_word'
+    | 'limit_reached'
+    | 'invalid_options'
+    | 'generic'
+    | 'type_change_with_dependents'
+    | 'required_channels_missing_values'
+    | 'required_unfillable'
+    | 'option_in_use'
+    | 'applies_to_failed'
+    | 'applies_to_remove_failed'
+    | 'applies_to_remove_partial_save'
+    | 'applies_to_partial_save'
+    | 'applies_to_config_save_failed'
+    | 'applies_to_display_name_save_failed'
+    | 'applies_to_rollback_failed'
+    | 'applies_to_name_conflict'
+    | 'applies_to_limit_reached';
 
 // The error kinds whose banner copy interpolates {resources} -- share one
 // flat formatMessage(errorMessages[errorKind], {resources}) call. Kept as a
@@ -213,28 +228,28 @@ const RESOURCE_INTERPOLATED_ERROR_KINDS = new Set<ErrorKind>([
 function errorKindFromError(error: unknown): ErrorKind {
     const serverErrorId = (error as ClientError | undefined)?.server_error_id;
     switch (serverErrorId) {
-    case 'app.property_field.create.name_conflict.app_error':
-    case 'app.property_field.update.name_conflict.app_error':
-        return 'name_conflict';
-    case 'model.cpa_field.name.invalid_charset.app_error':
-        return 'invalid_charset';
-    case 'model.cpa_field.name.reserved_word.app_error':
-        return 'reserved_word';
-    case 'app.property_field.create.limit_reached.app_error':
-    case 'app.property_field.create.group_limit_reached.app_error':
-        return 'limit_reached';
-    case 'app.property_field.invalid_attrs.app_error':
-        return 'invalid_options';
-    case 'app.property_field.update.type_change_with_dependents.app_error':
-        return 'type_change_with_dependents';
-    case 'api.property_field.required.channels_missing_values.app_error':
-        return 'required_channels_missing_values';
-    case 'app.property_field.required_unfillable.app_error':
-        return 'required_unfillable';
-    case 'api.property_field.options.delete.in_use.app_error':
-        return 'option_in_use';
-    default:
-        return 'generic';
+        case 'app.property_field.create.name_conflict.app_error':
+        case 'app.property_field.update.name_conflict.app_error':
+            return 'name_conflict';
+        case 'model.cpa_field.name.invalid_charset.app_error':
+            return 'invalid_charset';
+        case 'model.cpa_field.name.reserved_word.app_error':
+            return 'reserved_word';
+        case 'app.property_field.create.limit_reached.app_error':
+        case 'app.property_field.create.group_limit_reached.app_error':
+            return 'limit_reached';
+        case 'app.property_field.invalid_attrs.app_error':
+            return 'invalid_options';
+        case 'app.property_field.update.type_change_with_dependents.app_error':
+            return 'type_change_with_dependents';
+        case 'api.property_field.required.channels_missing_values.app_error':
+            return 'required_channels_missing_values';
+        case 'app.property_field.required_unfillable.app_error':
+            return 'required_unfillable';
+        case 'api.property_field.options.delete.in_use.app_error':
+            return 'option_in_use';
+        default:
+            return 'generic';
     }
 }
 
@@ -248,13 +263,13 @@ function errorKindFromError(error: unknown): ErrorKind {
 function appliesToErrorKindFromError(error: unknown): 'applies_to_name_conflict' | 'applies_to_limit_reached' | null {
     const serverErrorId = (error as ClientError | undefined)?.server_error_id;
     switch (serverErrorId) {
-    case 'app.property_field.create.name_conflict.app_error':
-        return 'applies_to_name_conflict';
-    case 'app.property_field.create.limit_reached.app_error':
-    case 'app.property_field.create.group_limit_reached.app_error':
-        return 'applies_to_limit_reached';
-    default:
-        return null;
+        case 'app.property_field.create.name_conflict.app_error':
+            return 'applies_to_name_conflict';
+        case 'app.property_field.create.limit_reached.app_error':
+        case 'app.property_field.create.group_limit_reached.app_error':
+            return 'applies_to_limit_reached';
+        default:
+            return null;
     }
 }
 
@@ -285,8 +300,8 @@ function resourceTypeListLabel(types: ResourceObjectType[], formatMessage: IntlS
 // through the create-or-rollback sequence, then applied in one place
 // (finalizeSave) behind the single isMountedRef check (see Decisions).
 type SaveOutcome =
-    | {success: true} |
-    {success: false; errorKind: ErrorKind; serverErrorMessage: string | null; failedResourceTypes: ResourceObjectType[] | null};
+    | {success: true}
+    | {success: false; errorKind: ErrorKind; serverErrorMessage: string | null; failedResourceTypes: ResourceObjectType[] | null};
 
 // Rolls back everything created in a failed handleSave attempt: deletes every
 // linked field already created so far (continuing through the full list even
@@ -419,12 +434,13 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
     const isGraphEnabled = useGetFeatureFlagValue('PropertyFieldGraph') === 'true';
     const ALL_TYPES = useMemo(
-        () => Object.values(ATTRIBUTE_TYPE_DESCRIPTOR).filter((descriptor) => {
-            if (descriptor.hidden) {
-                return false;
-            }
-            return descriptor.id !== 'graph' || isGraphEnabled;
-        }),
+        () =>
+            Object.values(ATTRIBUTE_TYPE_DESCRIPTOR).filter((descriptor) => {
+                if (descriptor.hidden) {
+                    return false;
+                }
+                return descriptor.id !== 'graph' || isGraphEnabled;
+            }),
         [isGraphEnabled],
     );
 
@@ -576,9 +592,12 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // in flight) -- without this, a slow save that resolves after the user has
     // already navigated elsewhere would force-navigate them back to the list.
     const isMountedRef = useRef(true);
-    useEffect(() => () => {
-        isMountedRef.current = false;
-    }, []);
+    useEffect(
+        () => () => {
+            isMountedRef.current = false;
+        },
+        [],
+    );
 
     // The Source column's plugin-name resolution degrades to a raw plugin ID for
     // server-only plugins (no webapp bundle registered) until pluginStatuses has
@@ -613,7 +632,6 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 if (
                     !field ||
                     isClassificationMarkingsField(field, field.group_id) ||
-
                     // Plugin ownership is deliberately not part of this condition: a
                     // plugin-owned text/select/etc. field opens here read-only
                     // (effectiveDisabled); only an unrenderable type redirects.
@@ -627,7 +645,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
                 // Field GET strips graph parents so a read-modify-write cannot
                 // flatten the hierarchy. The options route is what reports them.
-                const loadedOptions = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+                const loadedOptions =
+                    field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
                 if (cancelled) {
                     return;
                 }
@@ -662,7 +681,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 // A non-template field has no linked children: Applies-to is its
                 // own object type, so there is no other resource to add or remove.
                 setAppliesTo(
-                    field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE ? ALL_RESOURCE_TYPES.filter((type) => Boolean(linkedByType[type])) : ALL_RESOURCE_TYPES.filter((type) => type === field.object_type),
+                    field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE
+                        ? ALL_RESOURCE_TYPES.filter((type) => Boolean(linkedByType[type]))
+                        : ALL_RESOURCE_TYPES.filter((type) => type === field.object_type),
                 );
 
                 // Seed from a Users field if one exists, not from create-vs-edit:
@@ -671,7 +692,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 const userField = field.object_type === 'user' ? field : linkedByType.user;
                 setOwners(userField ? getFieldOwners(userField) : NO_OWNERS);
                 const rawVisibility = userField?.attrs?.visibility;
-                const loadedVisibility: FieldVisibility = rawVisibility === 'always' || rawVisibility === 'when_set' || rawVisibility === 'hidden' ? rawVisibility : 'when_set';
+                const loadedVisibility: FieldVisibility =
+                    rawVisibility === 'always' || rawVisibility === 'when_set' || rawVisibility === 'hidden' ? rawVisibility : 'when_set';
                 const loadedManaged: UserManagedValue = userField?.attrs?.managed === 'admin' ? 'admin' : '';
                 setUserVisibility(loadedVisibility);
                 setUserManaged(loadedManaged);
@@ -732,7 +754,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     return;
                 }
 
-                const loadedOptions = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+                const loadedOptions =
+                    field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
                 if (cancelled) {
                     return;
                 }
@@ -757,10 +780,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 setOwners(NO_OWNERS);
 
                 const sourceLabel = fieldDisplayName(field) || field.name;
-                setDisplayName(buildDuplicateDisplayName(
-                    sourceLabel,
-                    (name) => formatMessage(messages.copyOfDisplayName, {name}),
-                ));
+                setDisplayName(buildDuplicateDisplayName(sourceLabel, (name) => formatMessage(messages.copyOfDisplayName, {name})));
                 setManualName('');
                 setIsNameManuallyEdited(false);
                 setFieldType(getAttributeTypeDescriptor(field).id);
@@ -772,7 +792,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
                 const userField = linkedByType.user;
                 const rawVisibility = userField?.attrs?.visibility;
-                const loadedVisibility: FieldVisibility = rawVisibility === 'always' || rawVisibility === 'when_set' || rawVisibility === 'hidden' ? rawVisibility : 'when_set';
+                const loadedVisibility: FieldVisibility =
+                    rawVisibility === 'always' || rawVisibility === 'when_set' || rawVisibility === 'hidden' ? rawVisibility : 'when_set';
                 const loadedManaged: UserManagedValue = userField?.attrs?.managed === 'admin' ? 'admin' : '';
                 setUserVisibility(loadedVisibility);
                 setUserManaged(loadedManaged);
@@ -804,9 +825,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     }, [fieldId, fromFieldId, allowedResourceTypes, isGraphEnabled, dispatch, formatMessage]);
 
     const autoSlugDisplay = useMemo(() => computeAutoSlugDisplay(displayName), [displayName]);
-    const currentName = (isEditingName || isNameManuallyEdited) ? manualName : (autoSlugDisplay ?? '');
+    const currentName = isEditingName || isNameManuallyEdited ? manualName : (autoSlugDisplay ?? '');
     const nameUnchanged = isEditMode && currentName === originalNameRef.current;
-    const nameValidationError = (!nameUnchanged && currentName) ? validateCPAFieldName(currentName) : null;
+    const nameValidationError = !nameUnchanged && currentName ? validateCPAFieldName(currentName) : null;
 
     // Kept as a primitive rather than passing nameValidationError itself into
     // handleDoneClick's dep array -- the error object is rebuilt on every
@@ -832,10 +853,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
 
         (async () => {
             try {
-                const [userFields, templates] = await Promise.all([
-                    listPropertyFields('user'),
-                    listPropertyFields(GLOBAL_ATTRIBUTES_OBJECT_TYPE),
-                ]);
+                const [userFields, templates] = await Promise.all([listPropertyFields('user'), listPropertyFields(GLOBAL_ATTRIBUTES_OBJECT_TYPE)]);
                 if (cancelled) {
                     return;
                 }
@@ -873,8 +891,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // empty-input sentinel) -- distinct from nameValidationError (which requires
     // a non-empty currentName) and from the untouched-form empty state, so it
     // needs its own explanation rather than a silently-disabled Save button.
-    const autoSlugCollapsedToEmpty = !isEditingName && !isNameManuallyEdited &&
-        Boolean(displayName.trim()) && autoSlugDisplay === null;
+    const autoSlugCollapsedToEmpty = !isEditingName && !isNameManuallyEdited && Boolean(displayName.trim()) && autoSlugDisplay === null;
 
     // Done refuses to commit an invalid Name (see handleDoneClick). Surfaced as
     // aria-disabled rather than the disabled attribute so the button stays
@@ -928,36 +945,48 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // already only offers not-yet-selected types) -- a genuine no-op if the
     // type is somehow already present, so it doesn't mark the page dirty or
     // clear an error banner for nothing.
-    const handleAdd = useCallback((type: ResourceObjectType) => {
-        if (appliesTo.includes(type)) {
-            return;
-        }
-        setAppliesTo((prev) => [...prev, type]);
-        markDirty();
-    }, [appliesTo, markDirty]);
+    const handleAdd = useCallback(
+        (type: ResourceObjectType) => {
+            if (appliesTo.includes(type)) {
+                return;
+            }
+            setAppliesTo((prev) => [...prev, type]);
+            markDirty();
+        },
+        [appliesTo, markDirty],
+    );
 
-    const handleRemove = useCallback((type: ResourceObjectType) => {
-        setAppliesTo((prev) => prev.filter((existing) => existing !== type));
-        markDirty();
-    }, [markDirty]);
+    const handleRemove = useCallback(
+        (type: ResourceObjectType) => {
+            setAppliesTo((prev) => prev.filter((existing) => existing !== type));
+            markDirty();
+        },
+        [markDirty],
+    );
 
     // Users row config -- no-op-guarded and markDirty()-wrapped, mirroring
     // handleTypeChange/handleLink above.
-    const handleUserVisibilityChange = useCallback((visibility: FieldVisibility) => {
-        if (visibility === userVisibility) {
-            return;
-        }
-        setUserVisibility(visibility);
-        markDirty();
-    }, [userVisibility, markDirty]);
+    const handleUserVisibilityChange = useCallback(
+        (visibility: FieldVisibility) => {
+            if (visibility === userVisibility) {
+                return;
+            }
+            setUserVisibility(visibility);
+            markDirty();
+        },
+        [userVisibility, markDirty],
+    );
 
-    const handleUserManagedChange = useCallback((managed: UserManagedValue) => {
-        if (managed === userManaged) {
-            return;
-        }
-        setUserManaged(managed);
-        markDirty();
-    }, [userManaged, markDirty]);
+    const handleUserManagedChange = useCallback(
+        (managed: UserManagedValue) => {
+            if (managed === userManaged) {
+                return;
+            }
+            setUserManaged(managed);
+            markDirty();
+        },
+        [userManaged, markDirty],
+    );
 
     // Moves focus to the header Add-resource trigger after a pre-save removal
     // -- via useEffect, not directly inside handleRemove, since the trigger may
@@ -1007,61 +1036,73 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // own handleTypeChange (user_properties_type_menu.tsx) exactly, and is
     // idempotent. Switching away from Rank leaves rank values sitting inert in
     // state (not stripped) -- harmless, since Select/Multiselect ignore it.
-    const handleTypeChange = useCallback((newType: AttributeTypeId) => {
-        if (newType === fieldType) {
-            return;
-        }
-        markDirty();
+    const handleTypeChange = useCallback(
+        (newType: AttributeTypeId) => {
+            if (newType === fieldType) {
+                return;
+            }
+            markDirty();
 
-        // Must run before rank reassignment so graph → rank does not rank leftover DAG options.
-        if ((newType === 'graph') !== (fieldType === 'graph')) {
-            setOptions([]);
-        }
-        if (newType === 'rank' && fieldType !== 'rank') {
-            setOptions((prevOptions) => (prevOptions.length > 0 ? prevOptions.map((option, index) => ({...option, rank: index + 1})) : prevOptions));
-        }
+            // Must run before rank reassignment so graph → rank does not rank leftover DAG options.
+            if ((newType === 'graph') !== (fieldType === 'graph')) {
+                setOptions([]);
+            }
+            if (newType === 'rank' && fieldType !== 'rank') {
+                setOptions((prevOptions) => (prevOptions.length > 0 ? prevOptions.map((option, index) => ({...option, rank: index + 1})) : prevOptions));
+            }
 
-        // The server strips every sync link (attrs.ldap, attrs.saml, attrs.openid)
-        // from any field whose type an identity source cannot populate
-        // (AccessControlAttributeValidationHook) -- clear them proactively here
-        // so the UI never shows a link that's about to silently vanish.
-        if (!canSyncAttributeType(newType)) {
-            setExternalLinks(NO_EXTERNAL_SOURCE_LINKS);
-        }
+            // The server strips every sync link (attrs.ldap, attrs.saml, attrs.openid)
+            // from any field whose type an identity source cannot populate
+            // (AccessControlAttributeValidationHook) -- clear them proactively here
+            // so the UI never shows a link that's about to silently vanish.
+            if (!canSyncAttributeType(newType)) {
+                setExternalLinks(NO_EXTERNAL_SOURCE_LINKS);
+            }
 
-        // Raise-only and lower-only compare ranks, so they cannot survive a move off
-        // Rank: left in place they would save a policy the server can never evaluate.
-        if (newType !== 'rank') {
-            setChannelResource((prev) => (isOrderedChangePolicy(prev.changePolicy) ? {...prev, changePolicy: 'any'} : prev));
-        }
-        setFieldType(newType);
-    }, [fieldType, markDirty]);
+            // Raise-only and lower-only compare ranks, so they cannot survive a move off
+            // Rank: left in place they would save a policy the server can never evaluate.
+            if (newType !== 'rank') {
+                setChannelResource((prev) => (isOrderedChangePolicy(prev.changePolicy) ? {...prev, changePolicy: 'any'} : prev));
+            }
+            setFieldType(newType);
+        },
+        [fieldType, markDirty],
+    );
 
-    const handleOptionsChange = useCallback((newOptions: PropertyFieldOption[]) => {
-        markDirty();
-        setOptions(newOptions);
-    }, [markDirty]);
+    const handleOptionsChange = useCallback(
+        (newOptions: PropertyFieldOption[]) => {
+            markDirty();
+            setOptions(newOptions);
+        },
+        [markDirty],
+    );
 
     // Shared by both the "add" trigger (value: newly typed attribute name)
     // and a chip's remove action (value: ''). A no-op (unchanged value) skips
     // both the state update and markDirty(), mirroring handleTypeChange's own
     // no-op guard above.
-    const handleLink = useCallback((source: ExternalSource, rawValue: string) => {
-        const value = rawValue.trim();
-        if (value === externalLinks[source]) {
-            return;
-        }
-        markDirty();
-        setExternalLinks((prev) => ({...prev, [source]: value}));
-        if (value && !canSyncAttributeType(fieldType)) {
-            setFieldType('text');
-        }
-    }, [externalLinks, fieldType, markDirty]);
+    const handleLink = useCallback(
+        (source: ExternalSource, rawValue: string) => {
+            const value = rawValue.trim();
+            if (value === externalLinks[source]) {
+                return;
+            }
+            markDirty();
+            setExternalLinks((prev) => ({...prev, [source]: value}));
+            if (value && !canSyncAttributeType(fieldType)) {
+                setFieldType('text');
+            }
+        },
+        [externalLinks, fieldType, markDirty],
+    );
 
-    const handleDisplayNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        setDisplayName(e.target.value);
-        markDirty();
-    }, [markDirty]);
+    const handleDisplayNameChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            setDisplayName(e.target.value);
+            markDirty();
+        },
+        [markDirty],
+    );
 
     const handleEditClick = useCallback(() => {
         previousManualNameRef.current = isNameManuallyEdited ? manualName : '';
@@ -1099,10 +1140,13 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         setIsEditingName(false);
     }, [hasNameError, manualName, isNameManuallyEdited, autoSlugDisplay, isEditMode]);
 
-    const handleNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        setManualName(filterCELIdentifier(e.target.value));
-        markDirty();
-    }, [markDirty]);
+    const handleNameChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            setManualName(filterCELIdentifier(e.target.value));
+            markDirty();
+        },
+        [markDirty],
+    );
 
     // Escape discards whatever was typed this session and exits edit mode,
     // as distinct from Done (which commits it -- see handleDoneClick).
@@ -1113,15 +1157,18 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         setIsEditingName(false);
     }, []);
 
-    const handleNameKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            handleDoneClick();
-        } else if (e.key === 'Escape') {
-            e.preventDefault();
-            handleCancelEdit();
-        }
-    }, [handleDoneClick, handleCancelEdit]);
+    const handleNameKeyDown = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleDoneClick();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                handleCancelEdit();
+            }
+        },
+        [handleDoneClick, handleCancelEdit],
+    );
 
     const hasExternalSource = hasExternalSourceLink(externalLinks);
     const linkedExternalSource = resolveExternalSource(externalLinks);
@@ -1183,7 +1230,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             return 'needs_users' as const;
         }
         if (options.length === 0) {
-            return optionsOwnedBySync ? null : 'required' as const;
+            return optionsOwnedBySync ? null : ('required' as const);
         }
         if (hasDuplicateOptionNames(options)) {
             return 'duplicate' as const;
@@ -1199,9 +1246,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         if (!isHierarchical) {
             return true;
         }
-        return options.length > 0 &&
-            !hasBlankTrimmedOptionName(options) &&
-            !hasCaseInsensitiveDuplicateNames(options);
+        return options.length > 0 && !hasBlankTrimmedOptionName(options) && !hasCaseInsensitiveDuplicateNames(options);
     }, [isHierarchical, options]);
 
     // Applying to Users under a name a user field already holds is the one
@@ -1209,7 +1254,16 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     // on the linked field, and roll the template back again, so Save waits for
     // Users to be dropped or the name changed. Every other resource still saves.
     const usersSaveBlocked = usersBlockedByNameConflict && appliesTo.includes('user');
-    const canSave = !effectiveDisabled && Boolean(displayName.trim()) && Boolean(currentName) && !nameValidationError && !usersSaveBlocked && !saving && optionsIssue === null && graphOptionsValid && (!isEditMode || isDirty);
+    const canSave =
+        !effectiveDisabled &&
+        Boolean(displayName.trim()) &&
+        Boolean(currentName) &&
+        !nameValidationError &&
+        !usersSaveBlocked &&
+        !saving &&
+        optionsIssue === null &&
+        graphOptionsValid &&
+        (!isEditMode || isDirty);
 
     const confirmRemoveAppliesTo = useConfirmRemoveAppliesTo();
 
@@ -1230,7 +1284,8 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             if (!field || !isMountedRef.current) {
                 return;
             }
-            const reloaded = field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
+            const reloaded =
+                field.type === 'graph' ? await pageAllAccessControlFieldOptions({id: field.id, object_type: field.object_type}) : optionsFromField(field);
             if (isMountedRef.current) {
                 setOptions(reloaded);
             }
@@ -1239,28 +1294,31 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
     }, [fieldId, allowedResourceTypes]);
 
-    const finalizeSave = useCallback((outcome: SaveOutcome) => {
-        if (!isMountedRef.current) {
-            return;
-        }
-        if (outcome.success) {
-            dispatch(setNavigationBlocked(false));
-            getHistory().push(LIST_ROUTE);
-            return;
-        }
-        if (outcome.errorKind === 'required_unfillable') {
-            // Nothing was saved, so Required goes back to its stored value.
-            const savedRequired = savedChannelRequiredRef.current;
-            setChannelResource((prev) => (prev.required === savedRequired ? prev : {...prev, required: savedRequired}));
-        }
-        setErrorKind(outcome.errorKind);
-        setServerErrorMessage(outcome.serverErrorMessage);
-        setFailedResourceTypes(outcome.failedResourceTypes);
-        setSaving(false);
-        if (outcome.errorKind === 'option_in_use') {
-            reloadOptions();
-        }
-    }, [dispatch, reloadOptions]);
+    const finalizeSave = useCallback(
+        (outcome: SaveOutcome) => {
+            if (!isMountedRef.current) {
+                return;
+            }
+            if (outcome.success) {
+                dispatch(setNavigationBlocked(false));
+                getHistory().push(LIST_ROUTE);
+                return;
+            }
+            if (outcome.errorKind === 'required_unfillable') {
+                // Nothing was saved, so Required goes back to its stored value.
+                const savedRequired = savedChannelRequiredRef.current;
+                setChannelResource((prev) => (prev.required === savedRequired ? prev : {...prev, required: savedRequired}));
+            }
+            setErrorKind(outcome.errorKind);
+            setServerErrorMessage(outcome.serverErrorMessage);
+            setFailedResourceTypes(outcome.failedResourceTypes);
+            setSaving(false);
+            if (outcome.errorKind === 'option_in_use') {
+                reloadOptions();
+            }
+        },
+        [dispatch, reloadOptions],
+    );
 
     const handleSave = useCallback(async () => {
         if (!canSave) {
@@ -1289,24 +1347,24 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         // pin its permission_values.
         const newResourceAttrsFor = (type: ResourceObjectType): Record<string, unknown> | undefined => {
             switch (type) {
-            case 'user':
-                return userConfigAttrs;
-            case 'channel':
-                return buildChannelFieldAttrs(channelResource);
-            default:
-                return undefined;
+                case 'user':
+                    return userConfigAttrs;
+                case 'channel':
+                    return buildChannelFieldAttrs(channelResource);
+                default:
+                    return undefined;
             }
         };
         const newResourcePermissionValuesFor = (type: ResourceObjectType): PropertyPermissionLevel | undefined => {
             switch (type) {
-            case 'user':
-                return userConfigPermissionValues;
-            case 'channel':
-                return CHANNEL_VALUE_SETTER;
-            case 'post':
-                return POST_VALUE_SETTER;
-            default:
-                return undefined;
+                case 'user':
+                    return userConfigPermissionValues;
+                case 'channel':
+                    return CHANNEL_VALUE_SETTER;
+                case 'post':
+                    return POST_VALUE_SETTER;
+                default:
+                    return undefined;
             }
         };
 
@@ -1352,7 +1410,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             }
 
             const persisted = persistedLinkedFieldsRef.current;
-            const toDelete = (Object.keys(persisted) as ResourceObjectType[]).filter((type) => !appliesTo.includes(type) && !(userRemoveLocked && type === 'user'));
+            const toDelete = (Object.keys(persisted) as ResourceObjectType[]).filter(
+                (type) => !appliesTo.includes(type) && !(userRemoveLocked && type === 'user'),
+            );
             const toCreate = appliesTo.filter((type) => !persisted[type]);
 
             // Removing a resource deletes every value stored under its linked
@@ -1462,12 +1522,14 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     }
                 } catch (error) {
                     const cpaErrorKind = type === 'user' ? appliesToErrorKindFromError(error) : null;
-                    finalizeSave(requiredGateFailure(error) ?? {
-                        success: false,
-                        errorKind: cpaErrorKind ?? 'applies_to_partial_save',
-                        serverErrorMessage: null,
-                        failedResourceTypes: [type],
-                    });
+                    finalizeSave(
+                        requiredGateFailure(error) ?? {
+                            success: false,
+                            errorKind: cpaErrorKind ?? 'applies_to_partial_save',
+                            serverErrorMessage: null,
+                            failedResourceTypes: [type],
+                        },
+                    );
                     return;
                 }
             }
@@ -1488,9 +1550,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             const nextDisplayName = displayName.trim();
             const displayNameChanged = nextDisplayName !== previousDisplayName;
             const displayNamePatchAttrs = {display_name: nextDisplayName || undefined};
-            const shouldCascadeLinkedDisplayName = (linked: PropertyField) => (
-                displayNameChanged && fieldDisplayName(linked) === previousDisplayName
-            );
+            const shouldCascadeLinkedDisplayName = (linked: PropertyField) => displayNameChanged && fieldDisplayName(linked) === previousDisplayName;
 
             const userIsUpdateCandidate = appliesTo.includes('user') && !toCreate.includes('user') && Boolean(persistedLinkedFieldsRef.current.user);
             if (userIsUpdateCandidate) {
@@ -1514,7 +1574,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                 // Users field, not the template.
                                 ...Object.fromEntries(changedSyncSources.map((source) => [source, externalLinks[source] || null])),
                             },
-                            (visibilityChanged || managedChanged) ? userConfigPermissionValues : undefined,
+                            visibilityChanged || managedChanged ? userConfigPermissionValues : undefined,
                         );
                         persistedLinkedFieldsRef.current.user = updatedUserField;
                         syncUserAttributeFieldUpsert(dispatch, updatedUserField, false);
@@ -1555,22 +1615,20 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             const persistedChannelField = persistedLinkedFieldsRef.current.channel;
             if (persistedChannelField && appliesTo.includes('channel') && !toCreate.includes('channel')) {
                 try {
-                    const patchedChannelField = await patchLinkedAttributeField(
-                        'channel',
-                        persistedChannelField.id,
-                        {
-                            ...buildChannelFieldPatch(channelResource).attrs,
-                            ...(shouldCascadeLinkedDisplayName(persistedChannelField) ? displayNamePatchAttrs : {}),
-                        },
-                    );
+                    const patchedChannelField = await patchLinkedAttributeField('channel', persistedChannelField.id, {
+                        ...buildChannelFieldPatch(channelResource).attrs,
+                        ...(shouldCascadeLinkedDisplayName(persistedChannelField) ? displayNamePatchAttrs : {}),
+                    });
                     persistedLinkedFieldsRef.current.channel = patchedChannelField;
                 } catch (error) {
-                    finalizeSave(requiredGateFailure(error) ?? {
-                        success: false,
-                        errorKind: 'applies_to_partial_save',
-                        serverErrorMessage: null,
-                        failedResourceTypes: ['channel'],
-                    });
+                    finalizeSave(
+                        requiredGateFailure(error) ?? {
+                            success: false,
+                            errorKind: 'applies_to_partial_save',
+                            serverErrorMessage: null,
+                            failedResourceTypes: ['channel'],
+                        },
+                    );
                     return;
                 }
             }
@@ -1580,11 +1638,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
             const persistedPostField = persistedLinkedFieldsRef.current.post;
             if (persistedPostField && appliesTo.includes('post') && !toCreate.includes('post') && shouldCascadeLinkedDisplayName(persistedPostField)) {
                 try {
-                    const patchedPostField = await patchLinkedAttributeField(
-                        'post',
-                        persistedPostField.id,
-                        displayNamePatchAttrs,
-                    );
+                    const patchedPostField = await patchLinkedAttributeField('post', persistedPostField.id, displayNamePatchAttrs);
                     persistedLinkedFieldsRef.current.post = patchedPostField;
                 } catch {
                     finalizeSave({
@@ -1643,12 +1697,38 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         }
 
         finalizeSave(outcome);
-    }, [dispatch, canSave, isEditMode, fieldId, objectType, nameUnchanged, displayName, currentName, fieldType, typeChanged, options, optionsOwnedBySync, wasSyncedWhenLoaded, externalLinks, appliesTo, channelResource, finalizeSave, confirmRemoveAppliesTo, userVisibility, userManaged, userRemoveLocked, allowedResourceTypes]);
+    }, [
+        dispatch,
+        canSave,
+        isEditMode,
+        fieldId,
+        objectType,
+        nameUnchanged,
+        displayName,
+        currentName,
+        fieldType,
+        typeChanged,
+        options,
+        optionsOwnedBySync,
+        wasSyncedWhenLoaded,
+        externalLinks,
+        appliesTo,
+        channelResource,
+        finalizeSave,
+        confirmRemoveAppliesTo,
+        userVisibility,
+        userManaged,
+        userRemoveLocked,
+        allowedResourceTypes,
+    ]);
 
-    const handleChannelResourceChange = useCallback((next: ChannelResourceConfig) => {
-        setChannelResource(next);
-        markDirty();
-    }, [markDirty]);
+    const handleChannelResourceChange = useCallback(
+        (next: ChannelResourceConfig) => {
+            setChannelResource(next);
+            markDirty();
+        },
+        [markDirty],
+    );
 
     const TypeIcon = getTypeIcon(fieldType);
 
@@ -1680,7 +1760,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         ['appliesTo', typeLockedByAppliesTo],
     );
     const typeLockTooltip = formatMessage(TYPE_LOCK_MESSAGES[typeLockReason ?? 'appliesTo'].tooltip, {owners: ownersLabel});
-    const typeButtonAriaLabel = typeLockReason ? formatMessage(TYPE_LOCK_MESSAGES[typeLockReason].ariaLabel, {value: formatMessage(getTypeLabel(fieldType)), owners: ownersLabel}) : formatMessage(messages.typeFieldAriaLabel, {value: formatMessage(getTypeLabel(fieldType))});
+    const typeButtonAriaLabel = typeLockReason
+        ? formatMessage(TYPE_LOCK_MESSAGES[typeLockReason].ariaLabel, {value: formatMessage(getTypeLabel(fieldType)), owners: ownersLabel})
+        : formatMessage(messages.typeFieldAriaLabel, {value: formatMessage(getTypeLabel(fieldType))});
     const typeMenu = (
         <AttributeSelect
             idPrefix='attribute-type'
@@ -1696,13 +1778,16 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
     );
 
     if (loading) {
-        return <LoadingScreen/>;
+        return <LoadingScreen />;
     }
 
     const linkedSourceTitle = linkedExternalSource ? formatMessage(externalSourceMessages[linkedExternalSource].title) : '';
 
     // Only a saved field applied to channels can have options in use there.
-    const optionUsageCheck: OptionUsageCheck | undefined = requiredEnforcementEnabled && fieldId && (objectType === 'channel' || (!isNonTemplate && persistedLinkedFieldsRef.current.channel)) ? {objectType, fieldId} : undefined;
+    const optionUsageCheck: OptionUsageCheck | undefined =
+        requiredEnforcementEnabled && fieldId && (objectType === 'channel' || (!isNonTemplate && persistedLinkedFieldsRef.current.channel))
+            ? {objectType, fieldId}
+            : undefined;
 
     let optionsEditor: JSX.Element | null = null;
     if (isHierarchical) {
@@ -1774,7 +1859,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         role='alert'
                         data-testid='attributeOptionsRequiredError'
                     >
-                        <FormattedMessage {...(optionsIssue === 'required' ? messages.optionsRequired : messages.optionsInvalid)}/>
+                        <FormattedMessage {...(optionsIssue === 'required' ? messages.optionsRequired : messages.optionsInvalid)} />
                     </div>
                 )}
             </>
@@ -1785,7 +1870,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                 className='AttributeDetails__optionsHelp'
                 data-testid='attributeOptionsHelp'
             >
-                <FormattedMessage {...messages.optionsHelp}/>
+                <FormattedMessage {...messages.optionsHelp} />
             </p>
         );
     }
@@ -1806,11 +1891,16 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
         errorContent = formatMessage(errorMessages[errorKind], {resources: resourceTypeListLabel(failedResourceTypes ?? [], formatMessage)});
     } else if (errorKind === 'applies_to_rollback_failed') {
         const resources = resourceTypeListLabel(failedResourceTypes ?? [], formatMessage);
-        errorContent = resources ? formatMessage(errorMessages.applies_to_rollback_failed, {
-            name: displayName,
-            resources,
-        }) : formatMessage(errorMessages.applies_to_template_rollback_failed, {name: displayName});
-    } else if ((errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'required_unfillable') && serverErrorMessage) {
+        errorContent = resources
+            ? formatMessage(errorMessages.applies_to_rollback_failed, {
+                  name: displayName,
+                  resources,
+              })
+            : formatMessage(errorMessages.applies_to_template_rollback_failed, {name: displayName});
+    } else if (
+        (errorKind === 'name_conflict' || errorKind === 'required_channels_missing_values' || errorKind === 'required_unfillable') &&
+        serverErrorMessage
+    ) {
         errorContent = serverErrorMessage;
     } else if (errorKind) {
         errorContent = formatMessage(errorMessages[errorKind]);
@@ -1861,7 +1951,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                 className='AttributeDetails__label'
                                 htmlFor='input_display_name'
                             >
-                                <FormattedMessage {...messages.displayNameLabel}/>
+                                <FormattedMessage {...messages.displayNameLabel} />
                             </label>
                             <div className='AttributeDetails__fieldControl'>
                                 <Input
@@ -1887,7 +1977,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                             className='AttributeDetails__uniqueNamePrefix'
                                             id='attribute-unique-name-prefix'
                                         >
-                                            <FormattedMessage {...messages.uniqueNamePrefix}/>
+                                            <FormattedMessage {...messages.uniqueNamePrefix} />
                                         </span>
                                         {isEditingName ? (
                                             <input
@@ -1909,7 +1999,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                             />
                                         ) : (
                                             <span
-                                                className={classNames('AttributeDetails__uniqueNameValue', {'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError})}
+                                                className={classNames('AttributeDetails__uniqueNameValue', {
+                                                    'AttributeDetails__uniqueNameValue--error': Boolean(nameValidationError) || isServerNameError,
+                                                })}
                                                 aria-describedby={nameDescribedBy}
                                                 data-testid='attributeUniqueNameValue'
                                             >
@@ -1927,7 +2019,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                                 ['owned', isOwned],
                                                 ['appliesTo', nameLockedByAppliesTo],
                                             );
-                                            const nameEditLinkAriaLabel = nameLockReason ? formatMessage(NAME_LOCK_MESSAGES[nameLockReason].ariaLabel, {owners: ownersLabel}) : formatMessage(isEditingName ? messages.doneLinkAriaLabel : messages.editLinkAriaLabel);
+                                            const nameEditLinkAriaLabel = nameLockReason
+                                                ? formatMessage(NAME_LOCK_MESSAGES[nameLockReason].ariaLabel, {owners: ownersLabel})
+                                                : formatMessage(isEditingName ? messages.doneLinkAriaLabel : messages.editLinkAriaLabel);
 
                                             const editLinkButton = (
                                                 <button
@@ -1947,11 +2041,13 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                                     aria-label={nameEditLinkAriaLabel}
                                                     data-testid='attributeNameEditLink'
                                                 >
-                                                    <FormattedMessage {...(isEditingName ? messages.doneLink : messages.editLink)}/>
+                                                    <FormattedMessage {...(isEditingName ? messages.doneLink : messages.editLink)} />
                                                 </button>
                                             );
 
-                                            const nameLockTooltip = formatMessage(NAME_LOCK_MESSAGES[nameLockReason ?? 'appliesTo'].tooltip, {owners: ownersLabel});
+                                            const nameLockTooltip = formatMessage(NAME_LOCK_MESSAGES[nameLockReason ?? 'appliesTo'].tooltip, {
+                                                owners: ownersLabel,
+                                            });
                                             return nameLocked ? (
                                                 <WithTooltip title={nameLockTooltip}>
                                                     <span
@@ -1962,7 +2058,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                                         {editLinkButton}
                                                     </span>
                                                 </WithTooltip>
-                                            ) : editLinkButton;
+                                            ) : (
+                                                editLinkButton
+                                            );
                                         })()}
                                     </span>
                                     {nameValidationError && (
@@ -1982,7 +2080,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                             role='alert'
                                             data-testid='attributeUniqueNameEmptyWarning'
                                         >
-                                            <FormattedMessage {...messages.couldNotGenerateName}/>
+                                            <FormattedMessage {...messages.couldNotGenerateName} />
                                         </div>
                                     )}
                                     {nameConflict && (
@@ -2001,7 +2099,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                         </div>
                                     )}
                                     <p className='AttributeDetails__helperText'>
-                                        <FormattedMessage {...messages.helperText}/>
+                                        <FormattedMessage {...messages.helperText} />
                                     </p>
                                 </div>
                             </div>
@@ -2011,7 +2109,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                 className='AttributeDetails__label'
                                 data-testid='attributeTypeLabel'
                             >
-                                <FormattedMessage {...messages.typeLabel}/>
+                                <FormattedMessage {...messages.typeLabel} />
                             </span>
                             <div className='AttributeDetails__fieldControl'>
                                 {typeLocked ? (
@@ -2025,7 +2123,9 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                             {typeMenu}
                                         </span>
                                     </WithTooltip>
-                                ) : typeMenu}
+                                ) : (
+                                    typeMenu
+                                )}
                             </div>
                         </div>
                         <div className='AttributeDetails__row'>
@@ -2033,7 +2133,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                                 className='AttributeDetails__label'
                                 data-testid='attributeOptionsLabel'
                             >
-                                <FormattedMessage {...messages.optionsLabel}/>
+                                <FormattedMessage {...messages.optionsLabel} />
                             </span>
                             <div className='AttributeDetails__fieldControl'>
                                 {optionsEditor}
@@ -2094,7 +2194,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     disabled={!canSave}
                     saving={saving}
                     onClick={handleSave}
-                    defaultMessage={<FormattedMessage {...messages.save}/>}
+                    defaultMessage={<FormattedMessage {...messages.save} />}
                 />
                 <Button
                     asChild={true}
@@ -2102,7 +2202,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                     data-testid='attributeCancelLink'
                 >
                     <BlockableLink to={LIST_ROUTE}>
-                        <FormattedMessage {...messages.cancel}/>
+                        <FormattedMessage {...messages.cancel} />
                     </BlockableLink>
                 </Button>
                 {errorKind && (
@@ -2112,7 +2212,7 @@ function AttributeDetails({disabled = false}: Props): JSX.Element {
                         role='alert'
                         data-testid='attributeSaveError'
                     >
-                        <i className='icon icon-alert-outline'/>
+                        <i className='icon icon-alert-outline' />
                         {errorContent}
                     </span>
                 )}
@@ -2181,7 +2281,10 @@ const messages = defineMessages({
     typeLabel: {id: 'admin.global_attributes.attribute_details.type.label', defaultMessage: 'Type'},
     typeMenuAriaLabel: {id: 'admin.global_attributes.attribute_details.type.menu_label', defaultMessage: 'Select type'},
     typeFieldAriaLabel: {id: 'admin.global_attributes.attribute_details.type.field_aria_label', defaultMessage: 'Type: {value}'},
-    typeFieldLockedAriaLabel: {id: 'admin.global_attributes.attribute_details.type.field_locked_external_source_aria_label', defaultMessage: 'Type: {value}. Locked while linked to an external source.'},
+    typeFieldLockedAriaLabel: {
+        id: 'admin.global_attributes.attribute_details.type.field_locked_external_source_aria_label',
+        defaultMessage: 'Type: {value}. Locked while linked to an external source.',
+    },
     typeFieldLockedAppliesToAriaLabel: {
         id: 'admin.global_attributes.attribute_details.type.field_locked_applies_to_aria_label',
         defaultMessage: 'Type: {value}. Locked while this attribute applies to a resource.',
@@ -2224,7 +2327,8 @@ const messages = defineMessages({
     },
     typeLockedGraphTooltip: {
         id: 'admin.global_attributes.attribute_details.type.locked_graph_tooltip',
-        defaultMessage: 'Type cannot be changed — a hierarchical attribute cannot be converted to another type. Create a new attribute of the type you need instead.',
+        defaultMessage:
+            'Type cannot be changed — a hierarchical attribute cannot be converted to another type. Create a new attribute of the type you need instead.',
     },
     appliesToLockedPluginTooltip: {
         id: 'admin.global_attributes.attribute_details.applies_to.locked_plugin_tooltip',
@@ -2245,7 +2349,8 @@ const messages = defineMessages({
     optionsLabel: {id: 'admin.global_attributes.attribute_details.options.label', defaultMessage: 'Options'},
     optionsSyncedHelp: {
         id: 'admin.global_attributes.attribute_details.options.synced_help',
-        defaultMessage: 'Options are managed by the {source} sync. Each value it sends is added as an option, and options that no user holds any more are removed.',
+        defaultMessage:
+            'Options are managed by the {source} sync. Each value it sends is added as an option, and options that no user holds any more are removed.',
     },
     optionsSyncedNeedUsers: {
         id: 'admin.global_attributes.attribute_details.options.synced_need_users',
@@ -2270,7 +2375,10 @@ const messages = defineMessages({
 // One reason derived once (see typeLockReason above), looked up here for both
 // the tooltip and the aria-label -- a new lock reason becomes one entry in
 // this map instead of a fourth branch across two separate if/else chains.
-const TYPE_LOCK_MESSAGES: Record<'pluginOrphaned' | 'plugin' | 'owned' | 'graph' | 'externalSource' | 'appliesTo', {tooltip: MessageDescriptor; ariaLabel: MessageDescriptor}> = {
+const TYPE_LOCK_MESSAGES: Record<
+    'pluginOrphaned' | 'plugin' | 'owned' | 'graph' | 'externalSource' | 'appliesTo',
+    {tooltip: MessageDescriptor; ariaLabel: MessageDescriptor}
+> = {
     pluginOrphaned: {tooltip: messages.typeLockedPluginOrphanedTooltip, ariaLabel: messages.typeFieldLockedPluginOrphanedAriaLabel},
     plugin: {tooltip: messages.typeLockedPluginTooltip, ariaLabel: messages.typeFieldLockedPluginAriaLabel},
     owned: {tooltip: messages.typeLockedOwnedTooltip, ariaLabel: messages.typeFieldLockedOwnedAriaLabel},
@@ -2316,7 +2424,8 @@ const errorMessages = defineMessages({
     },
     channel_resource: {
         id: 'admin.global_attributes.attribute_details.save_error.channel_resource',
-        defaultMessage: 'The attribute was created, but it could not be applied to channels. Its definition can no longer be changed here; select Save to try applying it again, or remove the Channels resource to finish without it.',
+        defaultMessage:
+            'The attribute was created, but it could not be applied to channels. Its definition can no longer be changed here; select Save to try applying it again, or remove the Channels resource to finish without it.',
     },
     limit_reached: {
         id: 'admin.global_attributes.attribute_details.save_error.limit_reached',
@@ -2360,7 +2469,7 @@ const errorMessages = defineMessages({
     },
     applies_to_partial_save: {
         id: 'admin.global_attributes.attribute_details.save_error.applies_to_partial_save',
-        defaultMessage: 'The attribute was saved, but couldn\'t be applied to {resources}. Please try again.',
+        defaultMessage: "The attribute was saved, but couldn't be applied to {resources}. Please try again.",
     },
     applies_to_config_save_failed: {
         id: 'admin.global_attributes.attribute_details.save_error.applies_to_config_save_failed',
@@ -2376,7 +2485,8 @@ const errorMessages = defineMessages({
     },
     applies_to_template_rollback_failed: {
         id: 'admin.global_attributes.attribute_details.save_error.applies_to_template_rollback_failed',
-        defaultMessage: '"{name}" was created but could not be cleaned up after a failed apply. A retry under the same name will likely fail until it is deleted.',
+        defaultMessage:
+            '"{name}" was created but could not be cleaned up after a failed apply. A retry under the same name will likely fail until it is deleted.',
     },
     applies_to_name_conflict: {
         id: 'admin.global_attributes.attribute_details.save_error.applies_to_name_conflict',

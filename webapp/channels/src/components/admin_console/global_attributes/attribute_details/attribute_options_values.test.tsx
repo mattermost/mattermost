@@ -112,7 +112,7 @@ describe('AttributeOptionsValues', () => {
         expect(onOptionsChange).not.toHaveBeenCalled();
     });
 
-    it('renaming an option to another option\'s name is blocked with an inline error', async () => {
+    it("renaming an option to another option's name is blocked with an inline error", async () => {
         const onOptionsChange = jest.fn();
         renderWithContext(
             <AttributeOptionsValues
@@ -225,9 +225,11 @@ describe('AttributeOptionsValues', () => {
 
         it('removes the option once the check finds it unused, disabling its remove button meanwhile', async () => {
             let resolveCheck: (value: {option_ids: string[]}) => void = () => {};
-            jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockReturnValue(new Promise((resolve) => {
-                resolveCheck = resolve;
-            }));
+            jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockReturnValue(
+                new Promise((resolve) => {
+                    resolveCheck = resolve;
+                }),
+            );
             const onOptionsChange = jest.fn();
             renderWithContext(
                 <AttributeOptionsValues

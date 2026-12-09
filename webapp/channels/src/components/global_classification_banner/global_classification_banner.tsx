@@ -67,11 +67,12 @@ export default function GlobalClassificationBanner({position}: Props) {
             return;
         }
         if (!linkedField) {
-            dispatch(fetchPropertyFields(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
-                {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
-            ));
+            dispatch(
+                fetchPropertyFields(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, {
+                    targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                    targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                }),
+            );
         }
         if (linkedField && !systemValue) {
             dispatch(fetchSystemPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP));
@@ -100,9 +101,7 @@ export default function GlobalClassificationBanner({position}: Props) {
     const color = levelOption?.color ?? '';
     const textColor = useMemo(() => (color ? getContrastingSimpleColor(color) : ''), [color]);
 
-    const shouldRender = featureEnabled && Boolean(levelName) && (
-        position === 'top' ? shouldRenderTop : shouldRenderBottom
-    );
+    const shouldRender = featureEnabled && Boolean(levelName) && (position === 'top' ? shouldRenderTop : shouldRenderBottom);
 
     useEffect(() => {
         if (position !== 'bottom' || !shouldRender) {
@@ -139,9 +138,7 @@ export default function GlobalClassificationBanner({position}: Props) {
             style={{backgroundColor: color || undefined, color: textColor || undefined}}
             data-testid={`global-classification-banner-${position}`}
         >
-            <span className='global-classification-banner__text'>
-                {levelName}
-            </span>
+            <span className='global-classification-banner__text'>{levelName}</span>
         </div>
     );
 }

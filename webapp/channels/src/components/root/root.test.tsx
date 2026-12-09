@@ -18,10 +18,10 @@ import Root, {doesRouteBelongToTeamControllerRoutes} from './root';
 
 jest.mock('actions/telemetry_actions');
 
-jest.mock('components/announcement_bar', () => () => <div/>);
-jest.mock('components/team_sidebar', () => () => <div/>);
-jest.mock('components/mobile_view_watcher', () => () => <div/>);
-jest.mock('./performance_reporter_controller', () => () => <div/>);
+jest.mock('components/announcement_bar', () => () => <div />);
+jest.mock('components/team_sidebar', () => () => <div />);
+jest.mock('components/mobile_view_watcher', () => () => <div />);
+jest.mock('./performance_reporter_controller', () => () => <div />);
 
 jest.mock('utils/utils', () => ({
     applyTheme: jest.fn(),
@@ -74,21 +74,24 @@ describe('components/Root', () => {
             loadRecentlyUsedCustomEmojis: jest.fn(),
             migrateRecentEmojis: jest.fn(),
             initializeProducts: jest.fn(),
-            ...bindActionCreators({
-                handleLoginLogoutSignal,
-                redirectToOnboardingOrDefaultTeam,
-            }, store.dispatch),
+            ...bindActionCreators(
+                {
+                    handleLoginLogoutSignal,
+                    redirectToOnboardingOrDefaultTeam,
+                },
+                store.dispatch,
+            ),
         },
         dispatch: store.dispatch,
         permalinkRedirectTeamName: 'myTeam',
-        ...{
+        ...({
             location: {
                 pathname: '/',
             },
             history: {
                 push: jest.fn(),
             } as unknown as RouteComponentProps['history'],
-        } as RouteComponentProps,
+        } as RouteComponentProps),
         isDevModeEnabled: false,
     };
 
@@ -123,7 +126,7 @@ describe('components/Root', () => {
             noAccounts: true,
         };
 
-        renderWithContext(<Root {...props}/>);
+        renderWithContext(<Root {...props} />);
 
         await waitFor(() => {
             expect(props.history.push).toHaveBeenCalledWith('/signup_user_complete');
@@ -147,7 +150,7 @@ describe('components/Root', () => {
             },
         };
 
-        renderWithContext(<Root {...props}/>);
+        renderWithContext(<Root {...props} />);
 
         await waitFor(() => {
             expect(props.actions.loadConfigAndMe).toHaveBeenCalledTimes(1);
@@ -175,7 +178,7 @@ describe('components/Root', () => {
             },
         };
 
-        renderWithContext(<Root {...props}/>);
+        renderWithContext(<Root {...props} />);
 
         await waitFor(() => {
             expect(props.actions.loadConfigAndMe).toHaveBeenCalledTimes(1);
@@ -192,7 +195,7 @@ describe('components/Root', () => {
             } as unknown as RouteComponentProps['history'],
         };
 
-        const {rerender} = renderWithContext(<Root {...props}/>);
+        const {rerender} = renderWithContext(<Root {...props} />);
 
         expect(props.history.push).not.toHaveBeenCalled();
 
@@ -201,7 +204,7 @@ describe('components/Root', () => {
             noAccounts: true,
         };
 
-        rerender(<Root {...props2}/>);
+        rerender(<Root {...props2} />);
 
         await waitFor(() => {
             expect(props.history.push).toHaveBeenLastCalledWith('/signup_user_complete');
@@ -209,7 +212,7 @@ describe('components/Root', () => {
     });
 
     test('should reload on focus after getting signal login event from another tab', async () => {
-        renderWithContext(<Root {...baseProps}/>);
+        renderWithContext(<Root {...baseProps} />);
 
         const loginSignal = new StorageEvent('storage', {
             key: StoragePrefixes.LOGIN,
@@ -231,16 +234,16 @@ describe('components/Root', () => {
             iosDownloadLink: 'http://iosapp.com',
             androidDownloadLink: 'http://androidapp.com',
             appDownloadLink: 'http://desktopapp.com',
-            ...{
+            ...({
                 location: {
                     pathname: '/',
                     search: '',
                 },
-            } as RouteComponentProps,
+            } as RouteComponentProps),
         };
 
         test('should show for normal cases', async () => {
-            renderWithContext(<Root {...landingProps}/>);
+            renderWithContext(<Root {...landingProps} />);
 
             await waitFor(() => {
                 expect(landingProps.history.push).toHaveBeenCalledWith('/landing#/');
@@ -250,14 +253,14 @@ describe('components/Root', () => {
         test('should not show for Desktop App login flow', async () => {
             const props = {
                 ...landingProps,
-                ...{
+                ...({
                     location: {
                         pathname: '/login/desktop',
                     },
-                } as RouteComponentProps,
+                } as RouteComponentProps),
             };
 
-            renderWithContext(<Root {...props}/>);
+            renderWithContext(<Root {...props} />);
 
             await waitFor(() => {
                 expect(props.history.push).not.toHaveBeenCalled();
@@ -270,7 +273,7 @@ describe('components/Root', () => {
                 enableDesktopLandingPage: false,
             };
 
-            renderWithContext(<Root {...props}/>);
+            renderWithContext(<Root {...props} />);
 
             await waitFor(() => {
                 expect(props.history.push).not.toHaveBeenCalled();

@@ -38,9 +38,13 @@ const SettingsButton = (props: Props): JSX.Element | null => {
                 style='inverted'
                 size='small'
                 padding='compact'
-                icon={<Icon glyph={<SettingsOutlineIcon/>}/>}
+                icon={<Icon glyph={<SettingsOutlineIcon />} />}
                 onClick={(): void => {
-                    props.actions.openModal({modalId: ModalIdentifiers.USER_SETTINGS, dialogType: UserSettingsModal, dialogProps: {isContentProductSettings: true, focusOriginElement: 'settings_button'}});
+                    props.actions.openModal({
+                        modalId: ModalIdentifiers.USER_SETTINGS,
+                        dialogType: UserSettingsModal,
+                        dialogProps: {isContentProductSettings: true, focusOriginElement: 'settings_button'},
+                    });
                 }}
                 aria-haspopup='dialog'
                 aria-label={formatMessage({id: 'global_header.productSettings', defaultMessage: 'Settings'})}

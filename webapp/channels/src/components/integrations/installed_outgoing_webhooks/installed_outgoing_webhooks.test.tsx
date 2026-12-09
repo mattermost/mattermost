@@ -101,12 +101,7 @@ describe('components/integrations/InstalledOutgoingWebhooks', () => {
     };
 
     test('should render', async () => {
-        renderWithContext(
-            <InstalledOutgoingWebhooks
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<InstalledOutgoingWebhooks {...defaultProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByText('build status')).toBeInTheDocument();
@@ -123,12 +118,7 @@ describe('components/integrations/InstalledOutgoingWebhooks', () => {
             },
         };
 
-        renderWithContext(
-            <InstalledOutgoingWebhooks
-                {...props}
-            />,
-            initialState,
-        );
+        renderWithContext(<InstalledOutgoingWebhooks {...props} />, initialState);
 
         await waitFor(() => {
             expect(screen.getAllByRole('button', {name: 'Regenerate Token'})).toHaveLength(2);
@@ -149,12 +139,7 @@ describe('components/integrations/InstalledOutgoingWebhooks', () => {
             },
         };
 
-        renderWithContext(
-            <InstalledOutgoingWebhooks
-                {...props}
-            />,
-            initialState,
-        );
+        renderWithContext(<InstalledOutgoingWebhooks {...props} />, initialState);
 
         await waitFor(() => {
             expect(screen.getAllByRole('button', {name: 'Delete'})).toHaveLength(2);

@@ -30,15 +30,11 @@ describe('AppsFormPreview lazy loading of the PDF viewer', () => {
     });
 
     it('does not load the PDF viewer for image and file card previews', async () => {
-        jest.spyOn(Client4, 'getFileInfo').mockResolvedValueOnce(
-            TestHelper.getFileInfoMock({id: fileId, name: 'photo.png', extension: 'png'}),
-        );
-        renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        jest.spyOn(Client4, 'getFileInfo').mockResolvedValueOnce(TestHelper.getFileInfoMock({id: fileId, name: 'photo.png', extension: 'png'}));
+        renderWithContext(<AppsFormPreview fileId={fileId} />);
         await screen.findByRole('img', {name: 'photo.png'});
 
-        jest.spyOn(Client4, 'getFileInfo').mockResolvedValueOnce(
-            TestHelper.getFileInfoMock({id: fileId, name: 'load-plan.pdf', extension: 'pdf'}),
-        );
+        jest.spyOn(Client4, 'getFileInfo').mockResolvedValueOnce(TestHelper.getFileInfoMock({id: fileId, name: 'load-plan.pdf', extension: 'pdf'}));
         renderWithContext(
             <AppsFormPreview
                 fileId={fileId}
@@ -54,18 +50,17 @@ describe('AppsFormPreview lazy loading of the PDF viewer', () => {
         mockGetDocument.mockReturnValue({
             promise: Promise.resolve({
                 numPages: 1,
-                getPage: () => Promise.resolve({
-                    getViewport: () => ({width: 100, height: 100}),
-                    render: () => ({promise: Promise.resolve()}),
-                }),
+                getPage: () =>
+                    Promise.resolve({
+                        getViewport: () => ({width: 100, height: 100}),
+                        render: () => ({promise: Promise.resolve()}),
+                    }),
             }),
             destroy: jest.fn(() => Promise.resolve()),
         });
-        jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(
-            TestHelper.getFileInfoMock({id: fileId, name: 'load-plan.pdf', extension: 'pdf'}),
-        );
+        jest.spyOn(Client4, 'getFileInfo').mockResolvedValue(TestHelper.getFileInfoMock({id: fileId, name: 'load-plan.pdf', extension: 'pdf'}));
 
-        const {container} = renderWithContext(<AppsFormPreview fileId={fileId}/>);
+        const {container} = renderWithContext(<AppsFormPreview fileId={fileId} />);
 
         await waitFor(() => expect(container.querySelector('canvas')).toBeInTheDocument(), {timeout: 10000});
         expect(pdfPreviewModuleLoaded()).toBe(true);

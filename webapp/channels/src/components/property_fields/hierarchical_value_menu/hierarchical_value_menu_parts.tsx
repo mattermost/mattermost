@@ -63,12 +63,7 @@ export type ChipLabel = {
 
 type GraphJoinStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
-export type HierarchicalMenuStatusKind =
-    | 'loading' |
-    'error_fetch' |
-    'withheld' |
-    'empty' |
-    'no_results';
+export type HierarchicalMenuStatusKind = 'loading' | 'error_fetch' | 'withheld' | 'empty' | 'no_results';
 
 const STATUS_MESSAGES: Record<HierarchicalMenuStatusKind, MessageDescriptor> = {
     loading: messages.loading,
@@ -79,11 +74,7 @@ const STATUS_MESSAGES: Record<HierarchicalMenuStatusKind, MessageDescriptor> = {
 };
 
 export function isGraphFieldWithheld(attrs: GraphFieldRef['attrs']): boolean {
-    return Boolean(
-        attrs?.options_omitted ||
-        attrs?.access_mode === 'source_only' ||
-        attrs?.access_mode === 'shared_only',
-    );
+    return Boolean(attrs?.options_omitted || attrs?.access_mode === 'source_only' || attrs?.access_mode === 'shared_only');
 }
 
 export function hierarchicalMenuStatusKind(input: {
@@ -146,61 +137,63 @@ export function SelectedValueChips({selectedIds, labelForId, disabled, onRemove,
         <span className='hierarchical-value-menu__chips'>
             {selectedIds.map((id) => {
                 const {text, state} = labelForId(id);
-                const removeLabel = state === 'named' ?
-                    formatMessage(messages.removeValue, {name: text}) :
-                    formatMessage(messages.removeUnnamedValue);
+                const removeLabel = state === 'named' ? formatMessage(messages.removeValue, {name: text}) : formatMessage(messages.removeUnnamedValue);
 
                 switch (variant) {
-                case 'inline':
-                case 'policy':
-                    return (
-                        <AttributeChip
-                            key={id}
-                            label={text || removeLabel}
-                            value={text}
-                            size='medium'
-                            announceLabel={false}
-                            className={classNames('hierarchical-value-menu__chip', {
-                                'AttributeChip--pending': state === 'pending',
-                                'AttributeChip--unavailable': state === 'unavailable',
-                                'hierarchical-value-menu__chip--pending': state === 'pending',
-                                'hierarchical-value-menu__chip--unavailable': state === 'unavailable',
-                            })}
-                        >
-                            {!disabled && (
-                                <AttributeChipRemoveButton
-                                    onRemove={() => onRemove(id)}
-                                    removeLabel={removeLabel}
-                                />
-                            )}
-                        </AttributeChip>
-                    );
-                case 'input':
-                    return (
-                        <Chip
-                            key={id}
-                            size='medium'
-                            className={classNames('hierarchical-value-menu__chip', {
-                                'hierarchical-value-menu__chip--pending': state === 'pending',
-                                'hierarchical-value-menu__chip--unavailable': state === 'unavailable',
-                            })}
-                            aria-label={disabled ? undefined : removeLabel}
-                            onMouseDown={disabled ? undefined : focusTriggerFromChip}
-                            onRemove={disabled ? undefined : (event) => {
-                                event.stopPropagation();
-                                if (selectedIds.length === 1) {
-                                    closedTriggerOf(event.currentTarget)?.focus({preventScroll: true, focusVisible: event.detail === 0});
+                    case 'inline':
+                    case 'policy':
+                        return (
+                            <AttributeChip
+                                key={id}
+                                label={text || removeLabel}
+                                value={text}
+                                size='medium'
+                                announceLabel={false}
+                                className={classNames('hierarchical-value-menu__chip', {
+                                    'AttributeChip--pending': state === 'pending',
+                                    'AttributeChip--unavailable': state === 'unavailable',
+                                    'hierarchical-value-menu__chip--pending': state === 'pending',
+                                    'hierarchical-value-menu__chip--unavailable': state === 'unavailable',
+                                })}
+                            >
+                                {!disabled && (
+                                    <AttributeChipRemoveButton
+                                        onRemove={() => onRemove(id)}
+                                        removeLabel={removeLabel}
+                                    />
+                                )}
+                            </AttributeChip>
+                        );
+                    case 'input':
+                        return (
+                            <Chip
+                                key={id}
+                                size='medium'
+                                className={classNames('hierarchical-value-menu__chip', {
+                                    'hierarchical-value-menu__chip--pending': state === 'pending',
+                                    'hierarchical-value-menu__chip--unavailable': state === 'unavailable',
+                                })}
+                                aria-label={disabled ? undefined : removeLabel}
+                                onMouseDown={disabled ? undefined : focusTriggerFromChip}
+                                onRemove={
+                                    disabled
+                                        ? undefined
+                                        : (event) => {
+                                              event.stopPropagation();
+                                              if (selectedIds.length === 1) {
+                                                  closedTriggerOf(event.currentTarget)?.focus({preventScroll: true, focusVisible: event.detail === 0});
+                                              }
+                                              onRemove(id);
+                                          }
                                 }
-                                onRemove(id);
-                            }}
-                        >
-                            <span className='hierarchical-value-menu__chip-value'>{text}</span>
-                        </Chip>
-                    );
-                default: {
-                    const unreachable: never = variant;
-                    return unreachable;
-                }
+                            >
+                                <span className='hierarchical-value-menu__chip-value'>{text}</span>
+                            </Chip>
+                        );
+                    default: {
+                        const unreachable: never = variant;
+                        return unreachable;
+                    }
                 }
             })}
             {trailingChips}
@@ -270,8 +263,8 @@ export function HierarchicalMenuStatus({kind, onRetry}: HierarchicalMenuStatusPr
 
     return (
         <span className='hierarchical-value-menu__status-inner'>
-            {kind === 'loading' && <LoadingSpinner/>}
-            {isError && <AlertOutlineIcon size={16}/>}
+            {kind === 'loading' && <LoadingSpinner />}
+            {isError && <AlertOutlineIcon size={16} />}
             <span>{formatMessage(STATUS_MESSAGES[kind])}</span>
             {onRetry && (
                 <Button

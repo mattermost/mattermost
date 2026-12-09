@@ -54,9 +54,7 @@ const TrialLicenseCard: React.FC<Props> = ({license}: Props) => {
 
     const message = (
         <div className='RenewLicenseCard TrialLicense'>
-            <div className='RenewLicenseCard__text RenewLicenseCard__text-description'>
-                {messageBody()}
-            </div>
+            <div className='RenewLicenseCard__text RenewLicenseCard__text-description'>{messageBody()}</div>
         </div>
     );
 

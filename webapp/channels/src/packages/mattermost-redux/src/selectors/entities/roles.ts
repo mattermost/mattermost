@@ -66,7 +66,9 @@ export const getGroupListPermissions: (state: GlobalState) => Record<string, Gro
     getMySystemPermissions,
     (state) => state.entities.groups.groups,
     (myGroupRoles, roles, systemPermissions, allGroups) => {
-        const groups = Object.entries(allGroups).filter((entry) => (entry[1].allow_reference)).map((entry) => entry[1]);
+        const groups = Object.entries(allGroups)
+            .filter((entry) => entry[1].allow_reference)
+            .map((entry) => entry[1]);
 
         const permissions = new Set<string>();
         groups.forEach((group) => {
@@ -98,82 +100,59 @@ export const getGroupListPermissions: (state: GlobalState) => Record<string, Gro
     },
 );
 
-export const getMyTeamRoles: (state: GlobalState) => Record<string, Set<string>> = createSelector(
-    'getMyTeamRoles',
-    getTeamMemberships,
-    (teamsMemberships) => {
-        const roles: Record<string, Set<string>> = {};
-        if (teamsMemberships) {
-            for (const key in teamsMemberships) {
-                if (Object.hasOwn(teamsMemberships, key) && teamsMemberships[key].roles) {
-                    roles[key] = new Set<string>(teamsMemberships[key].roles.split(' '));
-                }
+export const getMyTeamRoles: (state: GlobalState) => Record<string, Set<string>> = createSelector('getMyTeamRoles', getTeamMemberships, (teamsMemberships) => {
+    const roles: Record<string, Set<string>> = {};
+    if (teamsMemberships) {
+        for (const key in teamsMemberships) {
+            if (Object.hasOwn(teamsMemberships, key) && teamsMemberships[key].roles) {
+                roles[key] = new Set<string>(teamsMemberships[key].roles.split(' '));
             }
         }
-        return roles;
-    },
-);
+    }
+    return roles;
+});
 
 export function getMyChannelRoles(state: GlobalState): Record<string, Set<string>> {
     return state.entities.channels.roles;
 }
 
-export const getRolesById: (state: GlobalState) => Record<string, Role> = createSelector(
-    'getRolesById',
-    getRoles,
-    (rolesByName) => {
-        const rolesById: Record<string, Role> = {};
-        for (const role of Object.values(rolesByName)) {
-            rolesById[role.id] = role;
-        }
-        return rolesById;
-    },
-);
+export const getRolesById: (state: GlobalState) => Record<string, Role> = createSelector('getRolesById', getRoles, (rolesByName) => {
+    const rolesById: Record<string, Role> = {};
+    for (const role of Object.values(rolesByName)) {
+        rolesById[role.id] = role;
+    }
+    return rolesById;
+});
 
-export const getMyPermissionsByTeam = createSelector(
-    'getMyPermissionsByTeam',
-    getMyTeamRoles,
-    getRoles,
-    (myTeamRoles, allRoles) => {
-        const permissionsByTeam: Record<string, Set<string>> = {};
+export const getMyPermissionsByTeam = createSelector('getMyPermissionsByTeam', getMyTeamRoles, getRoles, (myTeamRoles, allRoles) => {
+    const permissionsByTeam: Record<string, Set<string>> = {};
 
-        for (const [teamId, roles] of Object.entries(myTeamRoles)) {
-            permissionsByTeam[teamId] = getPermissionsForRoles(allRoles, roles);
-        }
+    for (const [teamId, roles] of Object.entries(myTeamRoles)) {
+        permissionsByTeam[teamId] = getPermissionsForRoles(allRoles, roles);
+    }
 
-        return permissionsByTeam;
-    },
-);
+    return permissionsByTeam;
+});
 
-const getMyPermissionsByGroup = createSelector(
-    'getMyPermissionsByGroup',
-    getMyGroupRoles,
-    getRoles,
-    (myGroupRoles, allRoles) => {
-        const permissionsByGroup: Record<string, Set<string>> = {};
+const getMyPermissionsByGroup = createSelector('getMyPermissionsByGroup', getMyGroupRoles, getRoles, (myGroupRoles, allRoles) => {
+    const permissionsByGroup: Record<string, Set<string>> = {};
 
-        for (const [groupId, roles] of Object.entries(myGroupRoles)) {
-            permissionsByGroup[groupId] = getPermissionsForRoles(allRoles, roles);
-        }
+    for (const [groupId, roles] of Object.entries(myGroupRoles)) {
+        permissionsByGroup[groupId] = getPermissionsForRoles(allRoles, roles);
+    }
 
-        return permissionsByGroup;
-    },
-);
+    return permissionsByGroup;
+});
 
-export const getMyPermissionsByChannel = createSelector(
-    'getMyPermissionsByChannel',
-    getMyChannelRoles,
-    getRoles,
-    (myChannelRoles, allRoles) => {
-        const permissionsByChannel: Record<string, Set<string>> = {};
+export const getMyPermissionsByChannel = createSelector('getMyPermissionsByChannel', getMyChannelRoles, getRoles, (myChannelRoles, allRoles) => {
+    const permissionsByChannel: Record<string, Set<string>> = {};
 
-        for (const [channelId, roles] of Object.entries(myChannelRoles)) {
-            permissionsByChannel[channelId] = getPermissionsForRoles(allRoles, roles);
-        }
+    for (const [channelId, roles] of Object.entries(myChannelRoles)) {
+        permissionsByChannel[channelId] = getPermissionsForRoles(allRoles, roles);
+    }
 
-        return permissionsByChannel;
-    },
-);
+    return permissionsByChannel;
+});
 
 export function haveITeamPermission(state: GlobalState, teamId: string | undefined, permission: string) {
     if (getMySystemPermissions(state).has(permission)) {
@@ -194,7 +173,11 @@ export const haveIGroupPermission: (state: GlobalState, groupID: string, permiss
     (state: GlobalState, groupID: string, permission: string) => permission,
     (systemPermissions, permissionGroups, group, permission) => {
         if (permission === Permissions.RESTORE_CUSTOM_GROUP) {
-            if ((!isSyncableSource(group.source) && group.delete_at !== 0) && (systemPermissions.has(permission) || (permissionGroups[group.id] && permissionGroups[group.id].has(permission)))) {
+            if (
+                !isSyncableSource(group.source) &&
+                group.delete_at !== 0 &&
+                (systemPermissions.has(permission) || (permissionGroups[group.id] && permissionGroups[group.id].has(permission)))
+            ) {
                 return true;
             }
             return false;
@@ -237,9 +220,11 @@ export function isChannelManagementDenied(state: GlobalState, channelId: string)
 // vanishing — has to ask what the user's roles allow, separately from what a policy does.
 // Prefer haveIChannelPermission for anything that gates an actual action.
 export function haveIChannelPermissionRBACOnly(state: GlobalState, teamId: string | undefined, channelId: string | undefined, permission: string): boolean {
-    return getMySystemPermissions(state).has(permission) ||
+    return (
+        getMySystemPermissions(state).has(permission) ||
         Boolean(teamId && getMyPermissionsByTeam(state)[teamId]?.has(permission)) ||
-        Boolean(channelId && getMyPermissionsByChannel(state)[channelId]?.has(permission));
+        Boolean(channelId && getMyPermissionsByChannel(state)[channelId]?.has(permission))
+    );
 }
 
 export function haveIChannelPermission(state: GlobalState, teamId: string | undefined, channelId: string | undefined, permission: string): boolean {

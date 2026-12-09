@@ -49,7 +49,7 @@ const PADDING_X_OF_POPOVER = 8; // padding right & left of .channel-header-text-
 const BORDER_WIDTH_OF_POPOVER = 1; // border of .channel-header-text-popover in channel_header_text_popover.scss
 
 const HEIGHT_OF_HEADER_TEXT = 24; // height of .header-description__text in _headers.scss
-const SHIFT_UP_OF_POPOVER = -((HEIGHT_OF_HEADER_TEXT + PADDING_Y_OF_POPOVER) - (2 * BORDER_WIDTH_OF_POPOVER));
+const SHIFT_UP_OF_POPOVER = -(HEIGHT_OF_HEADER_TEXT + PADDING_Y_OF_POPOVER - 2 * BORDER_WIDTH_OF_POPOVER);
 
 interface Props {
     text: string;
@@ -82,18 +82,17 @@ export function ChannelHeaderTextPopover(props: Props) {
 
     const [isPopoverOpen, setPopoverOpen] = useState(false);
 
-    const {refs: {setReference, setFloating}, floatingStyles, context: floatingContext} = useFloating({
+    const {
+        refs: {setReference, setFloating},
+        floatingStyles,
+        context: floatingContext,
+    } = useFloating({
         open: isTextOverflowing ? isPopoverOpen : false,
         onOpenChange: setPopoverOpen,
         whileElementsMounted: autoUpdate,
-        middleware: [
-            offset(SHIFT_UP_OF_POPOVER),
-        ],
+        middleware: [offset(SHIFT_UP_OF_POPOVER)],
     });
-    const {isMounted, styles: transitionStyles} = useTransitionStyles(
-        floatingContext,
-        TRANSITION_STYLE_PROPS,
-    );
+    const {isMounted, styles: transitionStyles} = useTransitionStyles(floatingContext, TRANSITION_STYLE_PROPS);
 
     const hover = useHover(floatingContext, {
         enabled: isTextOverflowing,
@@ -187,5 +186,5 @@ function getMaxWidthOfPopover(elem: HTMLDivElement | null): string | number {
         return 'inherit';
     }
 
-    return (elem.clientWidth) + ((2 * PADDING_X_OF_POPOVER) + (2 * BORDER_WIDTH_OF_POPOVER));
+    return elem.clientWidth + (2 * PADDING_X_OF_POPOVER + 2 * BORDER_WIDTH_OF_POPOVER);
 }

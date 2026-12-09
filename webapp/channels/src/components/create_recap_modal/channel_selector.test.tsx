@@ -68,19 +68,19 @@ describe('ChannelSelector', () => {
 
     describe('Rendering', () => {
         it('should render the component with label', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             expect(screen.getByText('Select the channels you want to include')).toBeInTheDocument();
         });
 
         it('should render search input', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             expect(screen.getByPlaceholderText('Search and select channels')).toBeInTheDocument();
         });
 
         it('should render all channels', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             expect(screen.getByText('Town Square')).toBeInTheDocument();
             expect(screen.getByText('Off-Topic')).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('ChannelSelector', () => {
 
     describe('Channel Groups', () => {
         it('should show recommended channels group with unread channels', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             expect(screen.getByText('RECOMMENDED')).toBeInTheDocument();
             expect(screen.getByText('Town Square')).toBeInTheDocument();
@@ -99,23 +99,27 @@ describe('ChannelSelector', () => {
         });
 
         it('should show all channels group', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             expect(screen.getByText('ALL CHANNELS')).toBeInTheDocument();
         });
 
         it('should limit recommended channels to 5', () => {
-            const manyUnreadChannels: Channel[] = Array.from({length: 10}, (_, i) => ({
-                id: `channel${i}`,
-                name: `channel-${i}`,
-                display_name: `Channel ${i}`,
-                type: 'O',
-                create_at: i * 1000,
-                update_at: i * 1000,
-                delete_at: 0,
-                team_id: 'team1',
-                creator_id: 'user1',
-            } as Channel));
+            const manyUnreadChannels: Channel[] = Array.from(
+                {length: 10},
+                (_, i) =>
+                    ({
+                        id: `channel${i}`,
+                        name: `channel-${i}`,
+                        display_name: `Channel ${i}`,
+                        type: 'O',
+                        create_at: i * 1000,
+                        update_at: i * 1000,
+                        delete_at: 0,
+                        team_id: 'team1',
+                        creator_id: 'user1',
+                    }) as Channel,
+            );
 
             renderWithContext(
                 <ChannelSelector
@@ -133,7 +137,7 @@ describe('ChannelSelector', () => {
 
     describe('Search Functionality', () => {
         it('should filter channels by display name', async () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const searchInput = screen.getByPlaceholderText('Search and select channels');
             await userEvent.type(searchInput, 'Town');
@@ -143,7 +147,7 @@ describe('ChannelSelector', () => {
         });
 
         it('should filter channels by channel name', async () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const searchInput = screen.getByPlaceholderText('Search and select channels');
             await userEvent.type(searchInput, 'off-topic');
@@ -153,7 +157,7 @@ describe('ChannelSelector', () => {
         });
 
         it('should be case insensitive', async () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const searchInput = screen.getByPlaceholderText('Search and select channels');
             await userEvent.type(searchInput, 'PRIVATE');
@@ -162,7 +166,7 @@ describe('ChannelSelector', () => {
         });
 
         it('should show empty state when no channels match search', async () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const searchInput = screen.getByPlaceholderText('Search and select channels');
             await userEvent.type(searchInput, 'nonexistent');
@@ -171,7 +175,7 @@ describe('ChannelSelector', () => {
         });
 
         it('should update recommended channels based on search', async () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const searchInput = screen.getByPlaceholderText('Search and select channels');
             await userEvent.type(searchInput, 'Private');
@@ -184,7 +188,7 @@ describe('ChannelSelector', () => {
 
     describe('Channel Selection', () => {
         it('should show checkbox for each channel', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const checkboxes = screen.getAllByRole('checkbox');
             expect(checkboxes.length).toBe(mockChannels.length);
@@ -288,7 +292,7 @@ describe('ChannelSelector', () => {
 
     describe('Channel Icons', () => {
         it('should show globe icon for open channels', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const townSquareItem = screen.getByText('Town Square').closest('.channel-selector-item');
             const icon = townSquareItem?.querySelector('.icon-globe');
@@ -296,7 +300,7 @@ describe('ChannelSelector', () => {
         });
 
         it('should show lock icon for private channels', () => {
-            renderWithContext(<ChannelSelector {...defaultProps}/>);
+            renderWithContext(<ChannelSelector {...defaultProps} />);
 
             const privateChannelItem = screen.getByText('Private Channel').closest('.channel-selector-item');
             const icon = privateChannelItem?.querySelector('.icon-lock-outline');
@@ -304,10 +308,9 @@ describe('ChannelSelector', () => {
         });
 
         it('renders override icon-shield-outline when matcher matches', () => {
-            renderWithContext(
-                <ChannelSelector {...defaultProps}/>,
-                {plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'p', matcher: () => true, iconName: 'shield-outline'}]}}} as any,
-            );
+            renderWithContext(<ChannelSelector {...defaultProps} />, {
+                plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'p', matcher: () => true, iconName: 'shield-outline'}]}},
+            } as any);
 
             const townSquareItem = screen.getByText('Town Square').closest('.channel-selector-item');
             const icon = townSquareItem?.querySelector('i');
@@ -317,10 +320,9 @@ describe('ChannelSelector', () => {
         });
 
         it('falls back to icon-globe for open channel when matcher returns false', () => {
-            renderWithContext(
-                <ChannelSelector {...defaultProps}/>,
-                {plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'p', matcher: () => false, iconName: 'shield-outline'}]}}} as any,
-            );
+            renderWithContext(<ChannelSelector {...defaultProps} />, {
+                plugins: {components: {ChannelIconOverride: [{id: '1', pluginId: 'p', matcher: () => false, iconName: 'shield-outline'}]}},
+            } as any);
 
             const townSquareItem = screen.getByText('Town Square').closest('.channel-selector-item');
             const icon = townSquareItem?.querySelector('i');
@@ -393,4 +395,3 @@ describe('ChannelSelector', () => {
         });
     });
 });
-

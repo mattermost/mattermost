@@ -35,15 +35,7 @@ type Props = {
  * the author's own ability to edit the policy. Either way the save needs an explicit
  * confirmation. Policies with only other actions save without one.
  */
-export default function ChannelAccessConfirmModal({
-    show,
-    onHide,
-    onConfirm,
-    targetScope,
-    actions,
-    isSaving = false,
-    isStacked = false,
-}: Props): JSX.Element {
+export default function ChannelAccessConfirmModal({show, onHide, onConfirm, targetScope, actions, isSaving = false, isStacked = false}: Props): JSX.Element {
     return (
         <GenericModal
             className='ChannelAccessConfirmModal a11y__modal'

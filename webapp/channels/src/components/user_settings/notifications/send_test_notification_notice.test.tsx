@@ -18,11 +18,11 @@ const mockedSendTestNotification = jest.mocked(sendTestNotification);
 describe('components/user_settings/notifications/send_test_notification_notice', () => {
     jest.useFakeTimers();
     it('should not show on admin mode', () => {
-        const {container} = renderWithContext((<SendTestNotificationNotice adminMode={true}/>));
+        const {container} = renderWithContext(<SendTestNotificationNotice adminMode={true} />);
         expect(container).toBeEmptyDOMElement();
     });
     it('should send the notificaton when the send button is clicked', async () => {
-        renderWithContext((<SendTestNotificationNotice/>));
+        renderWithContext(<SendTestNotificationNotice />);
         expect(mockedSendTestNotification).not.toHaveBeenCalled();
         act(() => screen.getByText('Send a test notification').click());
         await waitFor(() => {
@@ -35,7 +35,7 @@ describe('components/user_settings/notifications/send_test_notification_notice',
         const mockedOpen = jest.fn();
         window.open = mockedOpen;
 
-        renderWithContext((<SendTestNotificationNotice/>));
+        renderWithContext(<SendTestNotificationNotice />);
         expect(mockedOpen).not.toHaveBeenCalled();
         act(() => screen.getByText('Troubleshooting docs').click());
         expect(mockedOpen).toHaveBeenCalled();
@@ -49,7 +49,7 @@ describe('components/user_settings/notifications/send_test_notification_notice',
         const mockedConsole = jest.fn();
         console.error = mockedConsole;
 
-        renderWithContext((<SendTestNotificationNotice/>));
+        renderWithContext(<SendTestNotificationNotice />);
         expect(mockedSendTestNotification).not.toHaveBeenCalled();
         act(() => screen.getByText('Send a test notification').click());
         await waitFor(() => {

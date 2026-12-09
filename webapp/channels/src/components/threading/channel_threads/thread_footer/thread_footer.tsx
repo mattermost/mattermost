@@ -34,10 +34,7 @@ type Props = {
     replyClick?: React.EventHandler<React.MouseEvent>;
 };
 
-function ThreadFooter({
-    threadId,
-    replyClick,
-}: Props) {
+function ThreadFooter({threadId, replyClick}: Props) {
     const dispatch = useDispatch();
     const currentTeamId = useSelector(getCurrentTeamId);
     const currentUserId = useSelector(getCurrentUserId);
@@ -56,27 +53,31 @@ function ThreadFooter({
         reply_count: totalReplies = 0,
         last_reply_at: lastReplyAt,
         is_following: isFollowing = false,
-        post: {
-            channel_id: channelId,
-        },
+        post: {channel_id: channelId},
     } = thread;
 
     const participantIds = useMemo(() => (participants || []).map(({id}) => id).reverse(), [participants]);
 
-    const handleReply = useCallback((e: React.MouseEvent) => {
-        if (replyClick) {
-            replyClick(e);
-            return;
-        }
+    const handleReply = useCallback(
+        (e: React.MouseEvent) => {
+            if (replyClick) {
+                replyClick(e);
+                return;
+            }
 
-        e.stopPropagation();
-        dispatch(selectPost({id: threadId, channel_id: channelId} as Post));
-    }, [replyClick, threadId, channelId]);
+            e.stopPropagation();
+            dispatch(selectPost({id: threadId, channel_id: channelId} as Post));
+        },
+        [replyClick, threadId, channelId],
+    );
 
-    const handleFollowing = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        dispatch(setThreadFollow(currentUserId, currentTeamId, threadId, !isFollowing));
-    }, [isFollowing]);
+    const handleFollowing = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            dispatch(setThreadFollow(currentUserId, currentTeamId, threadId, !isFollowing));
+        },
+        [isFollowing],
+    );
 
     if (post.delete_at > 0 || post.state === Posts.POST_DELETED) {
         return null;
@@ -88,7 +89,7 @@ function ThreadFooter({
             data-testid='thread-footer'
         >
             {!isFollowing || threadIsSynthetic(thread) || !thread.unread_replies ? (
-                <div className='indicator'/>
+                <div className='indicator' />
             ) : (
                 <WithTooltip
                     title={
@@ -103,7 +104,7 @@ function ThreadFooter({
                         className='indicator'
                         tabIndex={0}
                     >
-                        <div className='dot-unreads'/>
+                        <div className='dot-unreads' />
                     </div>
                 </WithTooltip>
             )}
@@ -122,7 +123,7 @@ function ThreadFooter({
                     data-testid='thread-footer-reply-button'
                     prepend={
                         <span className='icon'>
-                            <i className='icon-reply-outline'/>
+                            <i className='icon-reply-outline' />
                         </span>
                     }
                 >

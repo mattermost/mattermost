@@ -39,7 +39,13 @@ type Props = {
     onExited?: () => void;
 
     actions: {
-        getProfilesNotInTeam: (teamId: string, groupConstrained: boolean, page: number, perPage?: number, options?: Record<string, any>) => Promise<ActionResult<UserProfile[]>>;
+        getProfilesNotInTeam: (
+            teamId: string,
+            groupConstrained: boolean,
+            page: number,
+            perPage?: number,
+            options?: Record<string, any>,
+        ) => Promise<ActionResult<UserProfile[]>>;
         searchProfiles: (term: string, options?: Record<string, any>) => Promise<ActionResult<UserProfile[]>>;
     };
 };
@@ -162,7 +168,12 @@ export class AddUsersToTeamModal extends React.PureComponent<Props, State> {
         }
     };
 
-    private renderOption = (option: UserProfileValue, isSelected: boolean, onAdd: (user: UserProfileValue) => void, onMouseMove: (user: UserProfileValue) => void) => {
+    private renderOption = (
+        option: UserProfileValue,
+        isSelected: boolean,
+        onAdd: (user: UserProfileValue) => void,
+        onMouseMove: (user: UserProfileValue) => void,
+    ) => {
         let rowSelected = '';
         if (isSelected) {
             rowSelected = 'more-modal__row--selected';
@@ -189,8 +200,8 @@ export class AddUsersToTeamModal extends React.PureComponent<Props, State> {
                 <div className='more-modal__details'>
                     <div className='more-modal__name'>
                         {displayEntireNameForUser(option)}
-                        {option.is_bot && <BotTag/>}
-                        {isGuest(option.roles) && <GuestTag className='popoverlist'/>}
+                        {option.is_bot && <BotTag />}
+                        {isGuest(option.roles) && <GuestTag className='popoverlist' />}
                     </div>
                     {blocked && (
                         <div
@@ -210,9 +221,7 @@ export class AddUsersToTeamModal extends React.PureComponent<Props, State> {
                             className='more-modal__actions--round'
                             aria-label={this.props.intl.formatMessage({id: 'accessibility.add_users_to_team', defaultMessage: 'Add users to team'})}
                         >
-                            <i
-                                className='icon icon-plus'
-                            />
+                            <i className='icon icon-plus' />
                         </button>
                     </div>
                 )}
@@ -247,10 +256,9 @@ export class AddUsersToTeamModal extends React.PureComponent<Props, State> {
 
     private handlePageChange = (page: number, prevPage: number) => {
         if (page > prevPage) {
-            const needMoreUsers = (this.props.users.length / USERS_PER_PAGE) <= page + 1;
+            const needMoreUsers = this.props.users.length / USERS_PER_PAGE <= page + 1;
             this.setUsersLoadingState(needMoreUsers);
-            this.props.actions.getProfilesNotInTeam(this.props.team.id, false, page, USERS_PER_PAGE * 2).
-                then(() => this.setUsersLoadingState(false));
+            this.props.actions.getProfilesNotInTeam(this.props.team.id, false, page, USERS_PER_PAGE * 2).then(() => this.setUsersLoadingState(false));
         }
     };
 
@@ -277,7 +285,11 @@ export class AddUsersToTeamModal extends React.PureComponent<Props, State> {
 
         let addError = null;
         if (this.state.addError) {
-            addError = (<div className='has-error col-sm-12'><label className='control-label font-weight--normal'>{this.state.addError}</label></div>);
+            addError = (
+                <div className='has-error col-sm-12'>
+                    <label className='control-label font-weight--normal'>{this.state.addError}</label>
+                </div>
+            );
         }
 
         let usersToDisplay: UserProfile[] = [];
@@ -309,9 +321,7 @@ export class AddUsersToTeamModal extends React.PureComponent<Props, State> {
                             id='add_users_to_team.title'
                             defaultMessage='Add New Members to {teamName} Team'
                             values={{
-                                teamName: (
-                                    <strong>{this.props.team.name}</strong>
-                                ),
+                                teamName: <strong>{this.props.team.name}</strong>,
                             }}
                         />
                     </Modal.Title>

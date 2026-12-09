@@ -152,7 +152,12 @@ describe('property_field_updated graph option names', () => {
 
         const eventField = storedField({
             type: 'graph',
-            attrs: {options: [{id: 'option_id_1', name: 'BOREALIS'}, {id: 'option_id_2', name: 'CIRRUS'}]},
+            attrs: {
+                options: [
+                    {id: 'option_id_1', name: 'BOREALIS'},
+                    {id: 'option_id_2', name: 'CIRRUS'},
+                ],
+            },
         });
         dispatchEvent(eventField);
 
@@ -241,10 +246,12 @@ describe('property_field events for user attributes', () => {
                         byId: Object.fromEntries(cachedPropertyFields.map((field) => [field.id, field])),
                         byObjectType: {},
                     },
-                    groups: groupCachedByName ? {
-                        byId: {[CPA_GROUP_ID]: {id: CPA_GROUP_ID, name: 'access_control'}},
-                        byName: {access_control: {id: CPA_GROUP_ID, name: 'access_control'}},
-                    } : {byId: {}, byName: {}},
+                    groups: groupCachedByName
+                        ? {
+                              byId: {[CPA_GROUP_ID]: {id: CPA_GROUP_ID, name: 'access_control'}},
+                              byName: {access_control: {id: CPA_GROUP_ID, name: 'access_control'}},
+                          }
+                        : {byId: {}, byName: {}},
                 },
                 users: {
                     currentUserId: 'admin_user_id',
@@ -507,16 +514,15 @@ describe('property_field events notify the Attribute Management listing', () => 
         unsubscribe();
     });
 
-    test.each([
-        [WebSocketEvents.PropertyFieldCreated],
-        [WebSocketEvents.PropertyFieldUpdated],
-    ])('%s reports the changed field\'s group', (event) => {
+    test.each([[WebSocketEvents.PropertyFieldCreated], [WebSocketEvents.PropertyFieldUpdated]])("%s reports the changed field's group", (event) => {
         const store = makeStore();
 
-        store.dispatch(handlePropertyFieldCreatedOrUpdated({
-            event,
-            data: {property_field: JSON.stringify(storedField({object_type: 'template'})), object_type: 'template'},
-        } as unknown as WebSocketMessages.PropertyFieldCreated));
+        store.dispatch(
+            handlePropertyFieldCreatedOrUpdated({
+                event,
+                data: {property_field: JSON.stringify(storedField({object_type: 'template'})), object_type: 'template'},
+            } as unknown as WebSocketMessages.PropertyFieldCreated),
+        );
 
         expect(listener).toHaveBeenCalledTimes(1);
         expect(listener).toHaveBeenCalledWith(GROUP_ID);
@@ -525,10 +531,12 @@ describe('property_field events notify the Attribute Management listing', () => 
     test('a delete reports the group of the cached field, read before it is removed', () => {
         const store = makeStore([storedField()]);
 
-        store.dispatch(handlePropertyFieldDeleted({
-            event: WebSocketEvents.PropertyFieldDeleted,
-            data: {field_id: FIELD_ID, object_type: 'channel'},
-        } as unknown as WebSocketMessages.PropertyFieldDeleted));
+        store.dispatch(
+            handlePropertyFieldDeleted({
+                event: WebSocketEvents.PropertyFieldDeleted,
+                data: {field_id: FIELD_ID, object_type: 'channel'},
+            } as unknown as WebSocketMessages.PropertyFieldDeleted),
+        );
 
         expect(getPropertyFieldById(store.getState(), FIELD_ID)).toBeUndefined();
         expect(listener).toHaveBeenCalledWith(GROUP_ID);
@@ -537,10 +545,12 @@ describe('property_field events notify the Attribute Management listing', () => 
     test('a delete of a field that was never cached still notifies, with no group', () => {
         const store = makeStore();
 
-        store.dispatch(handlePropertyFieldDeleted({
-            event: WebSocketEvents.PropertyFieldDeleted,
-            data: {field_id: 'unknown_field_id', object_type: 'user'},
-        } as unknown as WebSocketMessages.PropertyFieldDeleted));
+        store.dispatch(
+            handlePropertyFieldDeleted({
+                event: WebSocketEvents.PropertyFieldDeleted,
+                data: {field_id: 'unknown_field_id', object_type: 'user'},
+            } as unknown as WebSocketMessages.PropertyFieldDeleted),
+        );
 
         expect(listener).toHaveBeenCalledWith(undefined);
     });
@@ -548,10 +558,12 @@ describe('property_field events notify the Attribute Management listing', () => 
     test('an event that does not parse notifies nothing', () => {
         const store = makeStore();
 
-        store.dispatch(handlePropertyFieldCreatedOrUpdated({
-            event: WebSocketEvents.PropertyFieldUpdated,
-            data: {property_field: '{not json', object_type: 'user'},
-        } as unknown as WebSocketMessages.PropertyFieldUpdated));
+        store.dispatch(
+            handlePropertyFieldCreatedOrUpdated({
+                event: WebSocketEvents.PropertyFieldUpdated,
+                data: {property_field: '{not json', object_type: 'user'},
+            } as unknown as WebSocketMessages.PropertyFieldUpdated),
+        );
 
         expect(listener).not.toHaveBeenCalled();
     });

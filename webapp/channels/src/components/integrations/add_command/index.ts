@@ -11,9 +11,12 @@ import AddCommand from './add_command';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addCommand,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addCommand,
+            },
+            dispatch,
+        ),
     };
 }
 

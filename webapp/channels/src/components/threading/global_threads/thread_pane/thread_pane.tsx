@@ -40,18 +40,12 @@ type Props = {
     backAction?: () => void;
 };
 
-const ThreadPane = ({
-    thread,
-    children,
-    backAction,
-}: Props) => {
+const ThreadPane = ({thread, children, backAction}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
     const dispatch = useDispatch();
     const {
-        params: {
-            team,
-        },
+        params: {team},
         currentTeamId,
         currentUserId,
         goToInChannel,
@@ -61,9 +55,7 @@ const ThreadPane = ({
     const {
         id: threadId,
         is_following: isFollowing,
-        post: {
-            channel_id: channelId,
-        },
+        post: {channel_id: channelId},
     } = thread;
 
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
@@ -93,13 +85,9 @@ const ThreadPane = ({
     }, [dispatch, currentUserId, currentTeamId, threadId, isFollowing]);
 
     const popout = useCallback(() => {
-        popoutThread(
-            intl.formatMessage(getThreadPopoutTitle(channel)),
-            threadId,
-            team,
-            (postId, returnTo) => {
-                dispatch(focusPost(postId, returnTo, currentUserId, {skipRedirectReplyPermalink: true}));
-            });
+        popoutThread(intl.formatMessage(getThreadPopoutTitle(channel)), threadId, team, (postId, returnTo) => {
+            dispatch(focusPost(postId, returnTo, currentUserId, {skipRedirectReplyPermalink: true}));
+        });
     }, [threadId, team, intl, dispatch, currentUserId]);
 
     return (
@@ -109,13 +97,13 @@ const ThreadPane = ({
         >
             <Header
                 className='ThreadPane___header'
-                heading={(
+                heading={
                     <>
                         <Button
                             className={classNames('Button___icon Button___large back', {hasBackAction: backAction})}
                             onClick={selectHandler}
                         >
-                            <i className='icon icon-arrow-back-ios'/>
+                            <i className='icon icon-arrow-back-ios' />
                         </Button>
                         <h3>
                             <span className='separated'>
@@ -139,14 +127,14 @@ const ThreadPane = ({
                             interactive={false}
                         />
                     </>
-                )}
-                right={(
+                }
+                right={
                     <>
                         <FollowButton
                             isFollowing={isFollowing}
                             onClick={followHandler}
                         />
-                        <PopoutButton onClick={popout}/>
+                        <PopoutButton onClick={popout} />
                         <ThreadMenu
                             idPrefix='thread-menu'
                             threadId={threadId}
@@ -155,7 +143,7 @@ const ThreadPane = ({
                             unreadTimestamp={unreadTimestamp}
                         />
                     </>
-                )}
+                }
             />
             {children}
         </div>

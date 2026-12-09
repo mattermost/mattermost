@@ -58,14 +58,10 @@ describe('Actions.Preferences', () => {
             },
         ];
 
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         await Client4.savePreferences(user.id, existingPreferences);
 
-        nock(Client4.getUsersRoute()).
-            get('/me/preferences').
-            reply(200, existingPreferences);
+        nock(Client4.getUsersRoute()).get('/me/preferences').reply(200, existingPreferences);
         await store.dispatch(Actions.getMyPreferences());
 
         const state = store.getState();
@@ -91,14 +87,10 @@ describe('Actions.Preferences', () => {
             },
         ];
 
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         await Client4.savePreferences(user.id, existingPreferences);
 
-        nock(Client4.getUsersRoute()).
-            get('/me/preferences').
-            reply(200, existingPreferences);
+        nock(Client4.getUsersRoute()).get('/me/preferences').reply(200, existingPreferences);
         await store.dispatch(Actions.getMyPreferences());
 
         const preferences = [
@@ -116,9 +108,7 @@ describe('Actions.Preferences', () => {
             },
         ];
 
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         await store.dispatch(Actions.savePreferences(user.id, preferences));
 
         const state = store.getState();
@@ -160,23 +150,14 @@ describe('Actions.Preferences', () => {
             },
         ];
 
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         await Client4.savePreferences(user.id, existingPreferences);
 
-        nock(Client4.getUsersRoute()).
-            get('/me/preferences').
-            reply(200, existingPreferences);
+        nock(Client4.getUsersRoute()).get('/me/preferences').reply(200, existingPreferences);
         await store.dispatch(Actions.getMyPreferences());
 
-        nock(Client4.getUsersRoute()).
-            post(`/${TestHelper.basicUser!.id}/preferences/delete`).
-            reply(200, OK_RESPONSE);
-        await store.dispatch(Actions.deletePreferences(user.id, [
-            existingPreferences[0],
-            existingPreferences[2],
-        ]));
+        nock(Client4.getUsersRoute()).post(`/${TestHelper.basicUser!.id}/preferences/delete`).reply(200, OK_RESPONSE);
+        await store.dispatch(Actions.deletePreferences(user.id, [existingPreferences[0], existingPreferences[2]]));
 
         const state = store.getState();
         const {myPreferences} = state.entities.preferences;
@@ -206,22 +187,16 @@ describe('Actions.Preferences', () => {
             },
         ];
 
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         await Client4.savePreferences(user.id, existingPreferences);
 
-        nock(Client4.getUsersRoute()).
-            get('/me/preferences').
-            reply(200, existingPreferences);
+        nock(Client4.getUsersRoute()).get('/me/preferences').reply(200, existingPreferences);
         await store.dispatch(Actions.getMyPreferences());
 
         const newTheme = {
             type: 'Mattermost Dark',
         } as unknown as Theme;
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         await store.dispatch(Actions.saveTheme(team.id, newTheme));
 
         const state = store.getState();
@@ -268,19 +243,13 @@ describe('Actions.Preferences', () => {
             },
         ];
 
-        nock(Client4.getUsersRoute()).
-            put(`/${user.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${user.id}/preferences`).reply(200, OK_RESPONSE);
         await Client4.savePreferences(user.id, existingPreferences);
 
-        nock(Client4.getUsersRoute()).
-            get('/me/preferences').
-            reply(200, existingPreferences);
+        nock(Client4.getUsersRoute()).get('/me/preferences').reply(200, existingPreferences);
         await store.dispatch(Actions.getMyPreferences());
 
-        nock(Client4.getUsersRoute()).
-            post(`/${user.id}/preferences/delete`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).post(`/${user.id}/preferences/delete`).reply(200, OK_RESPONSE);
         await store.dispatch(Actions.deleteTeamSpecificThemes());
 
         const state = store.getState();

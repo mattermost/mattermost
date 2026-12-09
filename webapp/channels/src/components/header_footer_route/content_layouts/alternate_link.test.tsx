@@ -9,9 +9,7 @@ import AlternateLink from './alternate_link';
 
 describe('components/header_footer_route/content_layouts/alternate_link', () => {
     it('should return default', () => {
-        const {container} = render(
-            <AlternateLink/>,
-        );
+        const {container} = render(<AlternateLink />);
 
         expect(container.firstChild).toBeNull();
     });
@@ -19,9 +17,7 @@ describe('components/header_footer_route/content_layouts/alternate_link', () => 
     it('should show with message', () => {
         const alternateMessage = 'alternateMessage';
 
-        render(
-            <AlternateLink alternateMessage={alternateMessage}/>,
-        );
+        render(<AlternateLink alternateMessage={alternateMessage} />);
 
         expect(screen.getByText(alternateMessage)).toBeInTheDocument();
         expect(screen.getByText(alternateMessage)).toHaveClass('alternate-link__message');

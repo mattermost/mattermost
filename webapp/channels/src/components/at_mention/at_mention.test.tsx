@@ -15,9 +15,7 @@ describe('components/AtMention', () => {
         currentUserId: 'abc1',
         teammateNameDisplay: General.TEAMMATE_NAME_DISPLAY.SHOW_NICKNAME_FULLNAME,
         usersByUsername: {
-            currentuser: TestHelper.getUserMock(
-                {id: 'abc1', username: 'currentuser', first_name: 'First', last_name: 'Last'},
-            ),
+            currentuser: TestHelper.getUserMock({id: 'abc1', username: 'currentuser', first_name: 'First', last_name: 'Last'}),
             user1: TestHelper.getUserMock({id: 'abc2', username: 'user1', first_name: 'Other', last_name: 'User', nickname: 'Nick'}),
             'userdot.': TestHelper.getUserMock({id: 'abc3', username: 'userdot.', first_name: 'Dot', last_name: 'Matrix'}),
         },

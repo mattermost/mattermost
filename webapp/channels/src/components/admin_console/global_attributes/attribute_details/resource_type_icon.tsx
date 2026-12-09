@@ -25,7 +25,7 @@ export default function ResourceTypeIcon({type}: Props) {
             className='GlobalAttributesResourceIcon'
             aria-hidden={true}
         >
-            <Icon size={SVG_SIZE}/>
+            <Icon size={SVG_SIZE} />
         </span>
     );
 }

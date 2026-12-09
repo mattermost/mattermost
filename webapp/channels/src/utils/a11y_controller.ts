@@ -193,13 +193,15 @@ export default class A11yController {
      * Returnes whether an a11y-specific key is currently pressed
      */
     get a11yKeyIsPressed() {
-        return this.f6KeyIsPressed ||
-               this.upArrowKeyIsPressed ||
-               this.downArrowKeyIsPressed ||
-               this.tabKeyIsPressed ||
-               this.tildeKeyIsPressed ||
-               this.lKeyIsPressed ||
-               this.escKeyIsPressed;
+        return (
+            this.f6KeyIsPressed ||
+            this.upArrowKeyIsPressed ||
+            this.downArrowKeyIsPressed ||
+            this.tabKeyIsPressed ||
+            this.tildeKeyIsPressed ||
+            this.lKeyIsPressed ||
+            this.escKeyIsPressed
+        );
     }
 
     /**
@@ -234,21 +236,12 @@ export default class A11yController {
      */
     nextRegion() {
         const regions = this.regions;
-        if (
-            !regions ||
-            !regions.length ||
-            this.modalIsOpen ||
-            this.popupIsOpen
-        ) {
+        if (!regions || !regions.length || this.modalIsOpen || this.popupIsOpen) {
             return;
         }
         if (!this.disableNavigation) {
             let newRegion;
-            if (
-                !this.activeRegion ||
-                this.activeRegionIndex === regions.length - 1 ||
-                this.resetNavigation
-            ) {
+            if (!this.activeRegion || this.activeRegionIndex === regions.length - 1 || this.resetNavigation) {
                 newRegion = regions[0];
             } else {
                 newRegion = regions[this.activeRegionIndex + 1];
@@ -264,12 +257,7 @@ export default class A11yController {
      */
     previousRegion() {
         const regions = this.regions;
-        if (
-            !regions ||
-            !regions.length ||
-            this.modalIsOpen ||
-            this.popupIsOpen
-        ) {
+        if (!regions || !regions.length || this.modalIsOpen || this.popupIsOpen) {
             return;
         }
         if (!this.disableNavigation) {
@@ -321,13 +309,7 @@ export default class A11yController {
     previousSection() {
         const sections = this.sections;
         const shouldLoopNavigation = this.getLoopNavigationAttribute(this.activeRegion);
-        if (
-            this.modalIsOpen ||
-            this.popupIsOpen ||
-            !sections ||
-            !sections.length ||
-            (!shouldLoopNavigation && this.activeSectionIndex === 0)
-        ) {
+        if (this.modalIsOpen || this.popupIsOpen || !sections || !sections.length || (!shouldLoopNavigation && this.activeSectionIndex === 0)) {
             return;
         }
         if (!this.disableNavigation) {
@@ -685,9 +667,7 @@ export default class A11yController {
      * @param element - the DOM element to check
      */
     elementIsVisible(element: HTMLElement) {
-        return element &&
-            element instanceof HTMLElement &&
-            element.offsetParent;
+        return element && element instanceof HTMLElement && element.offsetParent;
     }
 
     /**
@@ -746,11 +726,7 @@ export default class A11yController {
      * @param invalidElements - a list of invalid DOM elements to check against
      */
     isElementValid(element: HTMLElement | undefined, invalidElements: Array<HTMLElement | undefined> = []) {
-        if (
-            element &&
-            element.classList &&
-            !invalidElements.includes(element)
-        ) {
+        if (element && element.classList && !invalidElements.includes(element)) {
             return true;
         }
         return false;
@@ -759,11 +735,7 @@ export default class A11yController {
     // event handling methods
 
     handleKeyDown = (event: Event) => {
-        if (
-            !(event instanceof KeyboardEvent) ||
-            !event.target ||
-            !(event.target instanceof HTMLElement)
-        ) {
+        if (!(event instanceof KeyboardEvent) || !event.target || !(event.target instanceof HTMLElement)) {
             return;
         }
 
@@ -775,93 +747,93 @@ export default class A11yController {
             shiftIsPressed: event.shiftKey,
         };
         switch (true) {
-        case isKeyPressed(event, Constants.KeyCodes.TAB):
-            this.lastInputEventIsKeyDown = true;
-            if ((!isMac() && modifierKeys.altIsPressed) || cmdOrCtrlPressed(event)) {
-                return;
-            }
-            this.tabKeyIsPressed = true;
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.TILDE):
-            this.lastInputEventIsKeyDown = true;
-            if (!this.regions || !this.regions.length) {
-                return;
-            }
+            case isKeyPressed(event, Constants.KeyCodes.TAB):
+                this.lastInputEventIsKeyDown = true;
+                if ((!isMac() && modifierKeys.altIsPressed) || cmdOrCtrlPressed(event)) {
+                    return;
+                }
+                this.tabKeyIsPressed = true;
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.TILDE):
+                this.lastInputEventIsKeyDown = true;
+                if (!this.regions || !this.regions.length) {
+                    return;
+                }
 
-            // Check to make sure both aren't pressed because some older webkit browsers set CTRL and ALT when AltGr is pressed
-            if (modifierKeys.ctrlIsPressed && !modifierKeys.altIsPressed) {
-                this.tildeKeyIsPressed = true;
+                // Check to make sure both aren't pressed because some older webkit browsers set CTRL and ALT when AltGr is pressed
+                if (modifierKeys.ctrlIsPressed && !modifierKeys.altIsPressed) {
+                    this.tildeKeyIsPressed = true;
+                    event.preventDefault();
+                    if (modifierKeys.shiftIsPressed) {
+                        this.previousRegion();
+                    } else {
+                        this.nextRegion();
+                    }
+                }
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.F6):
+                this.lastInputEventIsKeyDown = true;
+                if (!isDesktopApp() && !cmdOrCtrlPressed(event)) {
+                    return;
+                }
+                this.f6KeyIsPressed = true;
                 event.preventDefault();
                 if (modifierKeys.shiftIsPressed) {
                     this.previousRegion();
                 } else {
                     this.nextRegion();
                 }
-            }
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.F6):
-            this.lastInputEventIsKeyDown = true;
-            if (!isDesktopApp() && !cmdOrCtrlPressed(event)) {
-                return;
-            }
-            this.f6KeyIsPressed = true;
-            event.preventDefault();
-            if (modifierKeys.shiftIsPressed) {
-                this.previousRegion();
-            } else {
-                this.nextRegion();
-            }
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.UP):
-            this.lastInputEventIsKeyDown = true;
-            if (!this.navigationInProgress || !this.sections || !this.sections.length) {
-                return;
-            }
-            this.upArrowKeyIsPressed = true;
-            event.preventDefault();
-            if (this.shouldReverseSections) {
-                this.nextSection();
-            } else {
-                this.previousSection();
-            }
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.DOWN):
-            this.lastInputEventIsKeyDown = true;
-            if (!this.navigationInProgress || !this.sections || !this.sections.length) {
-                return;
-            }
-            this.downArrowKeyIsPressed = true;
-            event.preventDefault();
-            if (this.shouldReverseSections) {
-                this.previousSection();
-            } else {
-                this.nextSection();
-            }
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.ESCAPE):
-            this.escKeyIsPressed = true;
-            this.lastInputEventIsKeyDown = true;
-            if (!this.navigationInProgress) {
-                return;
-            }
-            event.preventDefault();
-            this.cancelNavigation();
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.ENTER):
-            this.enterKeyIsPressed = true;
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.SPACE):
-            if (event.target.nodeName === 'BUTTON') {
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.UP):
+                this.lastInputEventIsKeyDown = true;
+                if (!this.navigationInProgress || !this.sections || !this.sections.length) {
+                    return;
+                }
+                this.upArrowKeyIsPressed = true;
                 event.preventDefault();
-                event.stopPropagation();
-                event.target.click();
-            }
-            break;
-        case isKeyPressed(event, Constants.KeyCodes.L):
-            // For the Ctrl+Shift+L keyboard shortcut
-            this.lastInputEventIsKeyDown = true;
-            this.lKeyIsPressed = true;
-            break;
+                if (this.shouldReverseSections) {
+                    this.nextSection();
+                } else {
+                    this.previousSection();
+                }
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.DOWN):
+                this.lastInputEventIsKeyDown = true;
+                if (!this.navigationInProgress || !this.sections || !this.sections.length) {
+                    return;
+                }
+                this.downArrowKeyIsPressed = true;
+                event.preventDefault();
+                if (this.shouldReverseSections) {
+                    this.previousSection();
+                } else {
+                    this.nextSection();
+                }
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.ESCAPE):
+                this.escKeyIsPressed = true;
+                this.lastInputEventIsKeyDown = true;
+                if (!this.navigationInProgress) {
+                    return;
+                }
+                event.preventDefault();
+                this.cancelNavigation();
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.ENTER):
+                this.enterKeyIsPressed = true;
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.SPACE):
+                if (event.target.nodeName === 'BUTTON') {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.target.click();
+                }
+                break;
+            case isKeyPressed(event, Constants.KeyCodes.L):
+                // For the Ctrl+Shift+L keyboard shortcut
+                this.lastInputEventIsKeyDown = true;
+                this.lKeyIsPressed = true;
+                break;
         }
     };
 

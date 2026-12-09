@@ -56,12 +56,7 @@ const EmojiPicker = ({
     recentEmojis,
     userSkinTone,
     currentTeamName,
-    actions: {
-        getCustomEmojis,
-        searchCustomEmojis,
-        incrementEmojiPickerPage,
-        setUserSkinTone,
-    },
+    actions: {getCustomEmojis, searchCustomEmojis, incrementEmojiPickerPage, setUserSkinTone},
 }: Props) => {
     const getInitialActiveCategory = () => (recentEmojis.length ? RECENT : SMILEY_EMOTION);
     const [activeCategory, setActiveCategory] = useState<EmojiCategory>(getInitialActiveCategory);
@@ -89,11 +84,13 @@ const EmojiPicker = ({
 
     const shouldRunCreateCategoryAndEmojiRows = useRef<boolean>(undefined);
 
-    const throttledSearchCustomEmoji = useRef(throttle((newFilter, customEmojisEnabled) => {
-        if (customEmojisEnabled && newFilter && newFilter.trim().length) {
-            searchCustomEmojis(newFilter);
-        }
-    }, CUSTOM_EMOJI_SEARCH_THROTTLE_TIME_MS));
+    const throttledSearchCustomEmoji = useRef(
+        throttle((newFilter, customEmojisEnabled) => {
+            if (customEmojisEnabled && newFilter && newFilter.trim().length) {
+                searchCustomEmojis(newFilter);
+            }
+        }, CUSTOM_EMOJI_SEARCH_THROTTLE_TIME_MS),
+    );
 
     useEffect(() => {
         // Delay taking focus because this briefly renders offscreen when using an Overlay
@@ -175,25 +172,28 @@ const EmojiPicker = ({
         }
     };
 
-    const handleCategoryClick = useCallback((categoryRowIndex: CategoryOrEmojiRow['index'], categoryName: EmojiCategory, emojiId: string) => {
-        if (!categoryName || categoryName === activeCategory || !emojiId) {
-            return;
-        }
+    const handleCategoryClick = useCallback(
+        (categoryRowIndex: CategoryOrEmojiRow['index'], categoryName: EmojiCategory, emojiId: string) => {
+            if (!categoryName || categoryName === activeCategory || !emojiId) {
+                return;
+            }
 
-        setActiveCategory(categoryName);
+            setActiveCategory(categoryName);
 
-        // eslint-disable-next-line no-underscore-dangle
-        infiniteLoaderRef?.current?._listRef?.scrollToItem(categoryRowIndex, 'start');
+            // eslint-disable-next-line no-underscore-dangle
+            infiniteLoaderRef?.current?._listRef?.scrollToItem(categoryRowIndex, 'start');
 
-        const cursorEmoji = getEmojiById(emojiId);
-        if (cursorEmoji) {
-            setCursor({
-                rowIndex: categoryRowIndex + 1, // +1 because next row is the emoji row
-                emojiId,
-                emoji: cursorEmoji,
-            });
-        }
-    }, [activeCategory]);
+            const cursorEmoji = getEmojiById(emojiId);
+            if (cursorEmoji) {
+                setCursor({
+                    rowIndex: categoryRowIndex + 1, // +1 because next row is the emoji row
+                    emojiId,
+                    emoji: cursorEmoji,
+                });
+            }
+        },
+        [activeCategory],
+    );
 
     const resetCursor = useCallback(() => {
         setCursor({
@@ -213,8 +213,14 @@ const EmojiPicker = ({
 
     const [cursorCategory, cursorCategoryIndex, cursorEmojiIndex] = getCursorProperties(cursor.rowIndex, cursor.emojiId, categoryOrEmojisRows as EmojiRow[]);
 
-    function calculateNewCursorForUpArrow(cursorCategory: string, emojiPositions: EmojiPosition[], currentCursorsPositionIndex: number, categories: Categories, focusOnSearchInput: () => void) {
-        if ((currentCursorsPositionIndex - EMOJI_PER_ROW) >= 0) {
+    function calculateNewCursorForUpArrow(
+        cursorCategory: string,
+        emojiPositions: EmojiPosition[],
+        currentCursorsPositionIndex: number,
+        categories: Categories,
+        focusOnSearchInput: () => void,
+    ) {
+        if (currentCursorsPositionIndex - EMOJI_PER_ROW >= 0) {
             // Emoji is present up a row in same x position
             const upTheRowCategoryName = emojiPositions[currentCursorsPositionIndex - EMOJI_PER_ROW].categoryName as EmojiCategory;
 
@@ -234,9 +240,12 @@ const EmojiPicker = ({
 
         // When emojis in the assumingly top row are less than EMOJI_PER_ROW,
         // Check if those are of different category
-        const startingEmojisOfDifferentCategory = emojiPositions.slice(0, currentCursorsPositionIndex).reverse().find((emojiPosition) => {
-            return emojiPosition.categoryName !== cursorCategory;
-        });
+        const startingEmojisOfDifferentCategory = emojiPositions
+            .slice(0, currentCursorsPositionIndex)
+            .reverse()
+            .find((emojiPosition) => {
+                return emojiPosition.categoryName !== cursorCategory;
+            });
 
         if (startingEmojisOfDifferentCategory) {
             return startingEmojisOfDifferentCategory;
@@ -247,16 +256,21 @@ const EmojiPicker = ({
         return undefined;
     }
 
-    function calculateNewCursorForRightOrLeftArrow(moveTo: NavigationDirection, emojiPositions: EmojiPosition[], currentCursorIndexInEmojis: number, focusOnSearchInput: () => void) {
-        if (moveTo === NavigationDirection.NextEmoji && ((currentCursorIndexInEmojis + 1) < emojiPositions.length)) {
+    function calculateNewCursorForRightOrLeftArrow(
+        moveTo: NavigationDirection,
+        emojiPositions: EmojiPosition[],
+        currentCursorIndexInEmojis: number,
+        focusOnSearchInput: () => void,
+    ) {
+        if (moveTo === NavigationDirection.NextEmoji && currentCursorIndexInEmojis + 1 < emojiPositions.length) {
             // When next emoji is present, move to next emoji
             return emojiPositions[currentCursorIndexInEmojis + 1];
         }
-        if (moveTo === NavigationDirection.PreviousEmoji && ((currentCursorIndexInEmojis - 1) >= 0)) {
+        if (moveTo === NavigationDirection.PreviousEmoji && currentCursorIndexInEmojis - 1 >= 0) {
             // When previous emoji is present, move to previous emoji
             return emojiPositions[currentCursorIndexInEmojis - 1];
         }
-        if (moveTo === NavigationDirection.PreviousEmoji && ((currentCursorIndexInEmojis - 1) < 0)) {
+        if (moveTo === NavigationDirection.PreviousEmoji && currentCursorIndexInEmojis - 1 < 0) {
             // If cursor was at first emoji then focus on search input
             focusOnSearchInput();
             return undefined;
@@ -265,8 +279,13 @@ const EmojiPicker = ({
         return undefined;
     }
 
-    function calculateNewCursorForDownArrow(cursorCategory: string, emojiPositions: EmojiPosition[], currentCursorsPositionIndex: number, categories: Categories) {
-        if ((currentCursorsPositionIndex + EMOJI_PER_ROW) < emojiPositions.length) {
+    function calculateNewCursorForDownArrow(
+        cursorCategory: string,
+        emojiPositions: EmojiPosition[],
+        currentCursorsPositionIndex: number,
+        categories: Categories,
+    ) {
+        if (currentCursorsPositionIndex + EMOJI_PER_ROW < emojiPositions.length) {
             // Emoji is present down a row in same x position
             const downTheRowCategoryName = emojiPositions[currentCursorsPositionIndex + EMOJI_PER_ROW].categoryName as EmojiCategory;
 
@@ -275,7 +294,9 @@ const EmojiPicker = ({
                 const downTheRowCategorysEmojis = categories[downTheRowCategoryName].emojiIds || [];
                 const firstEmojiIdDownTheRow = downTheRowCategorysEmojis[0];
                 const firstEmojiPositionDownTheRow = emojiPositions.find((emojiPosition) => {
-                    return emojiPosition.emojiId.toLowerCase() === firstEmojiIdDownTheRow.toLowerCase() && emojiPosition.categoryName === downTheRowCategoryName;
+                    return (
+                        emojiPosition.emojiId.toLowerCase() === firstEmojiIdDownTheRow.toLowerCase() && emojiPosition.categoryName === downTheRowCategoryName
+                    );
                 });
                 return firstEmojiPositionDownTheRow;
             }
@@ -306,8 +327,9 @@ const EmojiPicker = ({
         let newCursor;
         if (cursor.emojiId.length !== 0 && cursor.rowIndex !== -1) {
             // If cursor is on an emoji
-            const currentCursorsPositionIndex = emojiPositions.findIndex((emojiPosition) =>
-                emojiPosition.rowIndex === cursor.rowIndex && emojiPosition.emojiId.toLowerCase() === cursor.emojiId.toLowerCase());
+            const currentCursorsPositionIndex = emojiPositions.findIndex(
+                (emojiPosition) => emojiPosition.rowIndex === cursor.rowIndex && emojiPosition.emojiId.toLowerCase() === cursor.emojiId.toLowerCase(),
+            );
 
             if (currentCursorsPositionIndex === -1) {
                 newCursor = undefined;
@@ -373,7 +395,8 @@ const EmojiPicker = ({
         return name.replace(/_/g, ' ');
     }, [cursor.emojiId]);
 
-    const areSearchResultsEmpty = filter.length !== 0 && categoryOrEmojisRows.length === 1 && categoryOrEmojisRows?.[0]?.items?.[0]?.categoryName === SEARCH_RESULTS;
+    const areSearchResultsEmpty =
+        filter.length !== 0 && categoryOrEmojisRows.length === 1 && categoryOrEmojisRows?.[0]?.items?.[0]?.categoryName === SEARCH_RESULTS;
 
     return (
         <>
@@ -444,7 +467,7 @@ const EmojiPicker = ({
                 />
             )}
             <div className='emoji-picker__footer'>
-                {areSearchResultsEmpty ? <div/> : <EmojiPickerPreview emoji={cursor.emoji}/>}
+                {areSearchResultsEmpty ? <div /> : <EmojiPickerPreview emoji={cursor.emoji} />}
                 <EmojiPickerCustomEmojiButton
                     currentTeamName={currentTeamName}
                     customEmojisEnabled={customEmojisEnabled}

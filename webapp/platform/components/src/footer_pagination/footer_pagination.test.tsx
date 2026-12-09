@@ -25,7 +25,7 @@ describe('LegacyGenericModal/FooterPagination', () => {
             itemsPerPage: 10,
         };
 
-        render(wrapIntl(<FooterPagination {...props}/>));
+        render(wrapIntl(<FooterPagination {...props} />));
 
         expect(screen.getByText('Showing 1-10 of 17')).toBeInTheDocument();
     });

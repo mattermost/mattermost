@@ -37,14 +37,7 @@ export interface ShowNotificationParams {
 }
 
 export function showNotification(
-    {
-        title,
-        body,
-        tag,
-        requireInteraction,
-        silent,
-        onClick,
-    }: ShowNotificationParams = {
+    {title, body, tag, requireInteraction, silent, onClick}: ShowNotificationParams = {
         title: '',
         body: '',
         requireInteraction: false,
@@ -112,7 +105,7 @@ export function showNotification(
 }
 
 export function isNotificationAPISupported() {
-    return ('Notification' in window) && (typeof Notification.requestPermission === 'function');
+    return 'Notification' in window && typeof Notification.requestPermission === 'function';
 }
 
 export function getNotificationPermission(): NotificationPermission | null {

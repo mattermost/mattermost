@@ -52,9 +52,12 @@ const CloudPreviewModal: React.FC = () => {
     // Fetch dynamic content from the backend
     const {data: dynamicModalContent, loading: contentLoading} = useGetCloudPreviewModalContent();
 
-    const filteredContentByUseCase = React.useCallback((content: PreviewModalContentData[]) => {
-        return content.filter((content) => content.useCase === team?.name.replace('-hq', ''));
-    }, [team?.name]);
+    const filteredContentByUseCase = React.useCallback(
+        (content: PreviewModalContentData[]) => {
+            return content.filter((content) => content.useCase === team?.name.replace('-hq', ''));
+        },
+        [team?.name],
+    );
 
     useEffect(() => {
         // Show modal only if:
@@ -65,7 +68,7 @@ const CloudPreviewModal: React.FC = () => {
         // 5. Content is not loading
 
         // Use dynamic content if available and not empty, fallback to hardcoded content
-        const contentToUse = (dynamicModalContent && dynamicModalContent.length > 0) ? dynamicModalContent : modalContent;
+        const contentToUse = dynamicModalContent && dynamicModalContent.length > 0 ? dynamicModalContent : modalContent;
         const filteredContent = team?.name ? filteredContentByUseCase(contentToUse) : [];
         if (isCloud && isCloudPreview && !hasModalBeenShown && currentUserId && team?.name && filteredContent.length > 0 && !contentLoading) {
             setShowModal(true);
@@ -111,7 +114,7 @@ const CloudPreviewModal: React.FC = () => {
 
     // Only render the controller if we pass the license checks
     // Use dynamic content if available and not empty, fallback to hardcoded content
-    const contentToUse = (dynamicModalContent && dynamicModalContent.length > 0) ? dynamicModalContent : modalContent;
+    const contentToUse = dynamicModalContent && dynamicModalContent.length > 0 ? dynamicModalContent : modalContent;
     const contentData = team?.name ? filteredContentByUseCase(contentToUse) : [];
 
     // Show FAB only if modal has been shown before, modal is not currently open, and there is content to reopen
@@ -148,7 +151,7 @@ const CloudPreviewModal: React.FC = () => {
                                 defaultMessage: 'Open cloud preview overview',
                             })}
                         >
-                            <i className='icon icon-play-box-multiple-outline'/>
+                            <i className='icon icon-play-box-multiple-outline' />
                         </button>
                     </WithTooltip>
                 </div>

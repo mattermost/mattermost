@@ -25,12 +25,7 @@ type Props = {
 
 const noop = () => {};
 
-function SecureConnectionCreateInviteModal({
-    creating,
-    onExited,
-    onCancel,
-    onConfirm,
-}: Props) {
+function SecureConnectionCreateInviteModal({creating, onExited, onCancel, onConfirm}: Props) {
     const {formatMessage} = useIntl();
     const [inviteCode, setInviteCode] = useState('');
     const [password, setPassword] = useState('');
@@ -72,13 +67,15 @@ function SecureConnectionCreateInviteModal({
     });
 
     if (creating) {
-        title = done ? formatMessage({
-            id: 'admin.secure_connections.create_invite.create_title_done',
-            defaultMessage: 'Connection created',
-        }) : formatMessage({
-            id: 'admin.secure_connections.create_invite.create_title',
-            defaultMessage: 'Create connection',
-        });
+        title = done
+            ? formatMessage({
+                  id: 'admin.secure_connections.create_invite.create_title_done',
+                  defaultMessage: 'Connection created',
+              })
+            : formatMessage({
+                  id: 'admin.secure_connections.create_invite.create_title',
+                  defaultMessage: 'Create connection',
+              });
     }
 
     const message = (
@@ -89,13 +86,15 @@ function SecureConnectionCreateInviteModal({
         />
     );
 
-    const confirmButtonText = done ? formatMessage({
-        id: 'admin.secure_connections.create_invite.confirm.done.button',
-        defaultMessage: 'Done',
-    }) : formatMessage({
-        id: 'admin.secure_connections.create_invite.confirm.save.button',
-        defaultMessage: 'Save',
-    });
+    const confirmButtonText = done
+        ? formatMessage({
+              id: 'admin.secure_connections.create_invite.confirm.done.button',
+              defaultMessage: 'Done',
+          })
+        : formatMessage({
+              id: 'admin.secure_connections.create_invite.confirm.save.button',
+              defaultMessage: 'Save',
+          });
 
     const notice = done ? (
         <ModalNoticeWrapper>
@@ -123,16 +122,20 @@ function SecureConnectionCreateInviteModal({
             backdrop='static'
         >
             {loading ? (
-                <LoadingScreen/>
+                <LoadingScreen />
             ) : (
                 <>
                     {message}
                     {notice}
                     <ModalFieldset
-                        legend={done ? formatMessage({
-                            id: 'admin.secure_connections.create_invite.share.label',
-                            defaultMessage: 'Share this code and password',
-                        }) : undefined}
+                        legend={
+                            done
+                                ? formatMessage({
+                                      id: 'admin.secure_connections.create_invite.share.label',
+                                      defaultMessage: 'Share this code and password',
+                                  })
+                                : undefined
+                        }
                     >
                         {inviteCode && (
                             <Input
@@ -146,7 +149,7 @@ function SecureConnectionCreateInviteModal({
                                 value={inviteCode}
                                 data-testid='invite-code'
                                 readOnly={true}
-                                addon={(
+                                addon={
                                     <Button
                                         emphasis='tertiary'
                                         size='x-small'
@@ -155,7 +158,7 @@ function SecureConnectionCreateInviteModal({
                                     >
                                         {inviteCopied ? copiedLabel : copyLabel}
                                     </Button>
-                                )}
+                                }
                             />
                         )}
                         <Input
@@ -170,17 +173,18 @@ function SecureConnectionCreateInviteModal({
                             onChange={handlePasswordChange}
                             data-testid='password'
                             readOnly={done}
-                            addon={done ? (
-                                <Button
-                                    emphasis='tertiary'
-                                    size='x-small'
-                                    onClick={copyPassword}
-                                    leadingIcon={passwordCopied ? copiedIcon : copyIcon}
-                                >
-                                    {passwordCopied ? copiedLabel : copyLabel}
-                                </Button>
-                            ) : undefined}
-
+                            addon={
+                                done ? (
+                                    <Button
+                                        emphasis='tertiary'
+                                        size='x-small'
+                                        onClick={copyPassword}
+                                        leadingIcon={passwordCopied ? copiedIcon : copyIcon}
+                                    >
+                                        {passwordCopied ? copiedLabel : copyLabel}
+                                    </Button>
+                                ) : undefined
+                            }
                         />
                     </ModalFieldset>
                 </>
@@ -189,10 +193,10 @@ function SecureConnectionCreateInviteModal({
     );
 }
 
-const copyIcon = <Icon glyph={<ContentCopyIcon/>}/>;
-const copiedIcon = <Icon glyph={<CheckIcon/>}/>;
+const copyIcon = <Icon glyph={<ContentCopyIcon />} />;
+const copiedIcon = <Icon glyph={<CheckIcon />} />;
 
-const copyLabel = <FormattedMessage {...copymsg.copy}/>;
-const copiedLabel = <FormattedMessage {...copymsg.copied}/>;
+const copyLabel = <FormattedMessage {...copymsg.copy} />;
+const copiedLabel = <FormattedMessage {...copymsg.copied} />;
 
 export default SecureConnectionCreateInviteModal;

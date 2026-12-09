@@ -69,8 +69,7 @@ export function isChannelAttributesEnabled(state: GlobalState): boolean {
  * `FeatureFlags.IsChannelAttributesRequiredEnabled()` helper.
  */
 export function isChannelAttributesRequiredEnabled(state: GlobalState): boolean {
-    return isChannelAttributesEnabled(state) &&
-        getConfig(state).FeatureFlagChannelAttributesRequired === 'true';
+    return isChannelAttributesEnabled(state) && getConfig(state).FeatureFlagChannelAttributesRequired === 'true';
 }
 
 export function isPermissionPoliciesEnabled(state: GlobalState): boolean {
@@ -90,8 +89,7 @@ export function isPermissionPoliciesEnabled(state: GlobalState): boolean {
  * etc.) automatically picks up future changes to the dependency.
  */
 export function isChannelPermissionPoliciesEnabled(state: GlobalState): boolean {
-    return isPermissionPoliciesEnabled(state) &&
-        getConfig(state).FeatureFlagChannelPermissionPolicies === 'true';
+    return isPermissionPoliciesEnabled(state) && getConfig(state).FeatureFlagChannelPermissionPolicies === 'true';
 }
 
 /**
@@ -106,8 +104,7 @@ export function isChannelPermissionPoliciesEnabled(state: GlobalState): boolean 
  * "Evaluating…" button that can never resolve.
  */
 export function isPolicySimulationEnabled(state: GlobalState): boolean {
-    return isPermissionPoliciesEnabled(state) &&
-        getConfig(state).FeatureFlagPolicySimulation === 'true';
+    return isPermissionPoliciesEnabled(state) && getConfig(state).FeatureFlagPolicySimulation === 'true';
 }
 
 /**
@@ -127,19 +124,15 @@ export type PasswordConfig = {
     requireSymbol: boolean;
 };
 
-export const getPasswordConfig: (state: GlobalState) => PasswordConfig = createSelector(
-    'getPasswordConfig',
-    getConfig,
-    (config) => {
-        return {
-            minimumLength: parseInt(config.PasswordMinimumLength!, 10),
-            requireLowercase: config.PasswordRequireLowercase === 'true',
-            requireUppercase: config.PasswordRequireUppercase === 'true',
-            requireNumber: config.PasswordRequireNumber === 'true',
-            requireSymbol: config.PasswordRequireSymbol === 'true',
-        };
-    },
-);
+export const getPasswordConfig: (state: GlobalState) => PasswordConfig = createSelector('getPasswordConfig', getConfig, (config) => {
+    return {
+        minimumLength: parseInt(config.PasswordMinimumLength!, 10),
+        requireLowercase: config.PasswordRequireLowercase === 'true',
+        requireUppercase: config.PasswordRequireUppercase === 'true',
+        requireNumber: config.PasswordRequireNumber === 'true',
+        requireSymbol: config.PasswordRequireSymbol === 'true',
+    };
+});
 
 export function getLicense(state: GlobalState): ClientLicense {
     return state.entities.general.license;
@@ -158,9 +151,11 @@ export const isCloudLicense: (state: GlobalState) => boolean = createSelector(
 
 export function isCompatibleWithJoinViewTeamPermissions(state: GlobalState): boolean {
     const version = state.entities.general.serverVersion;
-    return isMinimumServerVersion(version, 5, 10, 0) ||
-       (version.indexOf('dev') !== -1 && isMinimumServerVersion(version, 5, 8, 0)) ||
-       (version.match(/^5.8.\d.\d\d\d\d.*$/) !== null && isMinimumServerVersion(version, 5, 8, 0));
+    return (
+        isMinimumServerVersion(version, 5, 10, 0) ||
+        (version.indexOf('dev') !== -1 && isMinimumServerVersion(version, 5, 8, 0)) ||
+        (version.match(/^5.8.\d.\d\d\d\d.*$/) !== null && isMinimumServerVersion(version, 5, 8, 0))
+    );
 }
 
 export const canUploadFilesOnMobile: (a: GlobalState) => boolean = createSelector(
@@ -169,8 +164,10 @@ export const canUploadFilesOnMobile: (a: GlobalState) => boolean = createSelecto
     getLicense,
     (config: Partial<ClientConfig>, license: any): boolean => {
         // Defaults to true if either setting doesn't exist
-        return config.EnableFileAttachments !== 'false' &&
-           (license.IsLicensed === 'false' || license.Compliance === 'false' || config.EnableMobileFileUpload !== 'false');
+        return (
+            config.EnableFileAttachments !== 'false' &&
+            (license.IsLicensed === 'false' || license.Compliance === 'false' || config.EnableMobileFileUpload !== 'false')
+        );
     },
 );
 
@@ -192,24 +189,17 @@ export const getAutolinkedUrlSchemes: (a: GlobalState) => string[] = createSelec
             return General.DEFAULT_AUTOLINKED_URL_SCHEMES;
         }
 
-        return [
-            ...General.DEFAULT_AUTOLINKED_URL_SCHEMES,
-            ...config.CustomUrlSchemes.split(','),
-        ];
+        return [...General.DEFAULT_AUTOLINKED_URL_SCHEMES, ...config.CustomUrlSchemes.split(',')];
     },
 );
 
-export const getManagedResourcePaths: (state: GlobalState) => string[] = createSelector(
-    'getManagedResourcePaths',
-    getConfig,
-    (config) => {
-        if (!config.ManagedResourcePaths) {
-            return [];
-        }
+export const getManagedResourcePaths: (state: GlobalState) => string[] = createSelector('getManagedResourcePaths', getConfig, (config) => {
+    if (!config.ManagedResourcePaths) {
+        return [];
+    }
 
-        return config.ManagedResourcePaths.split(',').map((path) => path.trim());
-    },
-);
+    return config.ManagedResourcePaths.split(',').map((path) => path.trim());
+});
 
 export const getServerVersion = (state: GlobalState): string => {
     return state.entities.general.serverVersion;
@@ -227,13 +217,9 @@ export function isPerformanceDebuggingEnabled(state: GlobalState): boolean {
     return state.entities.general.config.EnableClientPerformanceDebugging === 'true';
 }
 
-export const isMarketplaceEnabled: (state: GlobalState) => boolean = createSelector(
-    'isMarketplaceEnabled',
-    getConfig,
-    (config) => {
-        return config.PluginsEnabled === 'true' && config.EnableMarketplace === 'true';
-    },
-);
+export const isMarketplaceEnabled: (state: GlobalState) => boolean = createSelector('isMarketplaceEnabled', getConfig, (config) => {
+    return config.PluginsEnabled === 'true' && config.EnableMarketplace === 'true';
+});
 
 export const getUsersStatusAndProfileFetchingPollInterval: (state: GlobalState) => number | null = createSelector(
     'getUsersStatusAndProfileFetchingPollInterval',

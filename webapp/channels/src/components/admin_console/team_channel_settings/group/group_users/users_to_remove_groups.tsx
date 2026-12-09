@@ -8,9 +8,11 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {Group} from '@mattermost/types/groups';
 import type {UserProfile} from '@mattermost/types/users';
 
-type ProfileWithGroups = Partial<UserProfile & {
-    groups: Array<Partial<Group>>;
-}>;
+type ProfileWithGroups = Partial<
+    UserProfile & {
+        groups: Array<Partial<Group>>;
+    }
+>;
 
 interface UsersToRemoveGroupsProps {
     user: ProfileWithGroups;
@@ -29,7 +31,7 @@ export default function UsersToRemoveGroups(props: UsersToRemoveGroupsProps): JS
         />
     );
 
-    if ((groups).length === 1) {
+    if (groups.length === 1) {
         column = String(groups[0].display_name);
     } else if (groups.length === 0) {
         column = message;
@@ -37,17 +39,11 @@ export default function UsersToRemoveGroups(props: UsersToRemoveGroupsProps): JS
         const tooltip = groups.map((g) => g.display_name).join(', ');
 
         column = (
-            <WithTooltip
-                title={tooltip}
-            >
+            <WithTooltip title={tooltip}>
                 <a href='#'>{message}</a>
             </WithTooltip>
         );
     }
 
-    return (
-        <div className='UsersToRemoveGroups'>
-            {column}
-        </div>
-    );
+    return <div className='UsersToRemoveGroups'>{column}</div>;
 }

@@ -1042,10 +1042,7 @@ describe('Reducers.users', () => {
             };
             const action = {
                 type: UserTypes.RECEIVED_PROFILES_LIST,
-                data: [
-                    partialUpdatedFirstUser,
-                    thirdUser,
-                ],
+                data: [partialUpdatedFirstUser, thirdUser],
             };
             const {profiles: newProfiles} = reducer(state as unknown as ReducerState, action);
 

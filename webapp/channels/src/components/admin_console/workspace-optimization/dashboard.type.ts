@@ -13,7 +13,6 @@ export type DataModel = {
 };
 
 export enum ItemStatus {
-
     /** Return NONE if it's not relevant, not configured, or not an option */
     NONE = 'none',
 

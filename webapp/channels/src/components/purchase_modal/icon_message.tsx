@@ -4,8 +4,9 @@
 import classNames from 'classnames';
 import React, {type JSX} from 'react';
 
-import './icon_message.scss';
 import {Button} from '@mattermost/compass-ui/components/button';
+
+import './icon_message.scss';
 
 type Props = {
     icon: JSX.Element;
@@ -68,11 +69,7 @@ export default function IconMessage(props: Props) {
 
     let link = null;
     if (formattedLinkText) {
-        link = (
-            <div className='IconMessage-link'>
-                {formattedLinkText}
-            </div>
-        );
+        link = <div className='IconMessage-link'>{formattedLinkText}</div>;
     }
     const withTestId: {'data-testid'?: string} = {};
     if (testId) {
@@ -86,15 +83,9 @@ export default function IconMessage(props: Props) {
             {...withTestId}
         >
             <div className={classNames('content', className || '')}>
-                <div className='IconMessage__svg-wrapper'>
-                    {icon}
-                </div>
-                <h3 className='IconMessage-h3'>
-                    {formattedTitle || null}
-                </h3>
-                <div className={classNames('IconMessage-sub', error || '')}>
-                    {formattedSubtitle || null}
-                </div>
+                <div className='IconMessage__svg-wrapper'>{icon}</div>
+                <h3 className='IconMessage-h3'>{formattedTitle || null}</h3>
+                <div className={classNames('IconMessage-sub', error || '')}>{formattedSubtitle || null}</div>
                 <div className='IconMessage-buttons'>
                     {tertiaryBtn}
                     {button}

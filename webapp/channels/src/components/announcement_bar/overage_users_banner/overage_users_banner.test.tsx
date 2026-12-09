@@ -33,9 +33,9 @@ jest.mock('mattermost-redux/actions/cloud', () => ({
 const seatsPurchased = 40;
 const email = 'test@mattermost.com';
 
-const seatsMinimumFor5PercentageState = (Math.ceil(seatsPurchased * OverActiveUserLimits.MIN)) + seatsPurchased + 1;
+const seatsMinimumFor5PercentageState = Math.ceil(seatsPurchased * OverActiveUserLimits.MIN) + seatsPurchased + 1;
 
-const seatsMinimumFor10PercentageState = (Math.ceil(seatsPurchased * OverActiveUserLimits.MAX)) + seatsPurchased + 1;
+const seatsMinimumFor10PercentageState = Math.ceil(seatsPurchased * OverActiveUserLimits.MAX) + seatsPurchased + 1;
 
 const text5PercentageState = `(Only visible to admins) The user count exceeds the number of licensed seats by ${seatsMinimumFor5PercentageState - seatsPurchased} seat. Purchase more seats to stay compliant.`;
 const text10PercentageState = `(Only visible to admins) The user count exceeds the number of licensed seats by ${seatsMinimumFor10PercentageState - seatsPurchased} seat. Purchase more seats to stay compliant.`;
@@ -89,8 +89,7 @@ describe('components/overage_users_banner', () => {
             preferences: {
                 myPreferences: {},
             },
-            cloud: {
-            },
+            cloud: {},
         },
     };
 
@@ -106,7 +105,7 @@ describe('components/overage_users_banner', () => {
     });
 
     it('should not render the banner because we are not on overage state', () => {
-        renderWithContext(<OverageUsersBanner/>);
+        renderWithContext(<OverageUsersBanner />);
 
         expect(screen.queryByText('(Only visible to admins) The user count exceeds the number of licensed seats by', {exact: false})).not.toBeInTheDocument();
     });
@@ -125,12 +124,12 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         expect(screen.queryByText('Your workspace user count has exceeded your licensed seat count by', {exact: false})).not.toBeInTheDocument();
     });
 
-    it('should not render the banner because it\'s cloud licenese', () => {
+    it("should not render the banner because it's cloud licenese", () => {
         const store = JSON.parse(JSON.stringify(initialState));
 
         store.entities.general.license = {
@@ -138,7 +137,7 @@ describe('components/overage_users_banner', () => {
             Cloud: 'true',
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         expect(screen.queryByText('Your workspace user count has exceeded your licensed seat count by', {exact: false})).not.toBeInTheDocument();
     });
@@ -146,15 +145,13 @@ describe('components/overage_users_banner', () => {
     it('should not render the 5% banner because we have dissmised it', () => {
         const store = JSON.parse(JSON.stringify(initialState));
 
-        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock(
-            [
-                {
-                    category: Preferences.OVERAGE_USERS_BANNER,
-                    value: 'Overage users banner watched',
-                    name: `error_overage_seats_${licenseId.substring(0, 8)}`,
-                },
-            ],
-        );
+        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock([
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                value: 'Overage users banner watched',
+                name: `error_overage_seats_${licenseId.substring(0, 8)}`,
+            },
+        ]);
 
         store.entities.admin = {
             ...store.entities.admin,
@@ -163,12 +160,12 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         expect(screen.queryByText(text5PercentageState)).not.toBeInTheDocument();
     });
 
-    it('should render the banner because we are over 5% and we don\'t have any preferences', () => {
+    it("should render the banner because we are over 5% and we don't have any preferences", () => {
         const store = JSON.parse(JSON.stringify(initialState));
 
         store.entities.cloud = {
@@ -182,7 +179,7 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         expect(screen.getByText(text5PercentageState)).toBeInTheDocument();
         expect(screen.getByText(contactSalesTextLink)).toBeInTheDocument();
@@ -202,13 +199,14 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         await userEvent.click(screen.getByText(contactSalesTextLink));
         expect(windowSpy).toHaveBeenCalledTimes(1);
 
         // only the email is encoded and other params are empty. See logic for useOpenSalesLink hook
-        const salesLinkWithEncodedParams = 'https://mattermost.com/contact-sales/?qk=&qp=&qw=&qx=dGVzdEBtYXR0ZXJtb3N0LmNvbQ==&utm_source=mattermost&utm_medium=in-product';
+        const salesLinkWithEncodedParams =
+            'https://mattermost.com/contact-sales/?qk=&qp=&qw=&qx=dGVzdEBtYXR0ZXJtb3N0LmNvbQ==&utm_source=mattermost&utm_medium=in-product';
         expect(windowSpy).toHaveBeenCalledWith(salesLinkWithEncodedParams, '_blank');
     });
 
@@ -219,15 +217,13 @@ describe('components/overage_users_banner', () => {
             ...store.entities.cloud,
         };
 
-        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock(
-            [
-                {
-                    category: Preferences.OVERAGE_USERS_BANNER,
-                    value: 'Overage users banner watched',
-                    name: `error_overage_seats_${10}`,
-                },
-            ],
-        );
+        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock([
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                value: 'Overage users banner watched',
+                name: `error_overage_seats_${10}`,
+            },
+        ]);
 
         store.entities.admin = {
             ...store.entities.admin,
@@ -236,7 +232,7 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         expect(screen.getByText(text5PercentageState)).toBeInTheDocument();
         expect(screen.getByText(contactSalesTextLink)).toBeInTheDocument();
@@ -252,17 +248,19 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         await userEvent.click(screen.getByRole('link'));
 
         expect(savePreferences).toHaveBeenCalledTimes(1);
-        expect(savePreferences).toHaveBeenCalledWith(store.entities.users.profiles.current_user.id, [{
-            category: Preferences.OVERAGE_USERS_BANNER,
-            name: `error_overage_seats_${licenseId.substring(0, 8)}`,
-            user_id: store.entities.users.profiles.current_user.id,
-            value: 'Overage users banner watched',
-        }]);
+        expect(savePreferences).toHaveBeenCalledWith(store.entities.users.profiles.current_user.id, [
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                name: `error_overage_seats_${licenseId.substring(0, 8)}`,
+                user_id: store.entities.users.profiles.current_user.id,
+                value: 'Overage users banner watched',
+            },
+        ]);
     });
 
     it('should render the banner because we are over 10%', () => {
@@ -279,7 +277,7 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         expect(screen.getByText(text10PercentageState)).toBeInTheDocument();
         expect(screen.getByText(contactSalesTextLink)).toBeInTheDocument();
@@ -299,13 +297,14 @@ describe('components/overage_users_banner', () => {
             },
         };
 
-        renderWithContext(<OverageUsersBanner/>, store);
+        renderWithContext(<OverageUsersBanner />, store);
 
         await userEvent.click(screen.getByText(contactSalesTextLink));
         expect(windowSpy).toHaveBeenCalledTimes(1);
 
         // only the email is encoded and other params are empty. See logic for useOpenSalesLink hook
-        const salesLinkWithEncodedParams = 'https://mattermost.com/contact-sales/?qk=&qp=&qw=&qx=dGVzdEBtYXR0ZXJtb3N0LmNvbQ==&utm_source=mattermost&utm_medium=in-product';
+        const salesLinkWithEncodedParams =
+            'https://mattermost.com/contact-sales/?qk=&qp=&qw=&qx=dGVzdEBtYXR0ZXJtb3N0LmNvbQ==&utm_source=mattermost&utm_medium=in-product';
         expect(windowSpy).toHaveBeenCalledWith(salesLinkWithEncodedParams, '_blank');
     });
 });

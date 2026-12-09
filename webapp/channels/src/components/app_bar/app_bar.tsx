@@ -30,15 +30,11 @@ export default function AppBar() {
     const currentProduct = useCurrentProduct();
     const currentProductId = useCurrentProductId();
     const enabled = useSelector(shouldShowAppBar);
-    const canOpenMarketplace = useSelector((state: GlobalState) => (
-        isMarketplaceEnabled(state) &&
-        haveICurrentTeamPermission(state, Permissions.SYSCONSOLE_WRITE_PLUGINS)
-    ));
+    const canOpenMarketplace = useSelector(
+        (state: GlobalState) => isMarketplaceEnabled(state) && haveICurrentTeamPermission(state, Permissions.SYSCONSOLE_WRITE_PLUGINS),
+    );
 
-    if (
-        !enabled ||
-        (currentProduct && !currentProduct.showAppBar)
-    ) {
+    if (!enabled || (currentProduct && !currentProduct.showAppBar)) {
         return null;
     }
 
@@ -100,21 +96,20 @@ export default function AppBar() {
             className={'app-bar'}
             data-testid='app-bar'
         >
-            <div className={'app-bar__top'}>
-                {items}
-            </div>
+            <div className={'app-bar__top'}>{items}</div>
             {canOpenMarketplace && (
                 <div className='app-bar__bottom'>
-                    <AppBarMarketplace/>
+                    <AppBarMarketplace />
                 </div>
             )}
         </div>
     );
 }
 
-const getDivider = (beforeCount: number, afterCount: number) => (beforeCount && afterCount ? (
-    <hr
-        key='divider'
-        className='app-bar__divider'
-    />
-) : null);
+const getDivider = (beforeCount: number, afterCount: number) =>
+    beforeCount && afterCount ? (
+        <hr
+            key='divider'
+            className='app-bar__divider'
+        />
+    ) : null;

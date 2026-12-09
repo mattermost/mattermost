@@ -57,9 +57,12 @@ function makeMapStateToProps() {
 }
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        fetchRemoteClusterInfo,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            fetchRemoteClusterInfo,
+        },
+        dispatch,
+    ),
 });
 
 const connector = connect(makeMapStateToProps, mapDispatchToProps);

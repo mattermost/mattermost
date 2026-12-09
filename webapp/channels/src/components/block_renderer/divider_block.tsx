@@ -16,5 +16,5 @@ export const DividerBlock = () => {
             />
         );
     }
-    return <hr className='mm-blocks-divider'/>;
+    return <hr className='mm-blocks-divider' />;
 };

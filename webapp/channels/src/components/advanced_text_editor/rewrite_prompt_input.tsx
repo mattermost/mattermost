@@ -45,20 +45,26 @@ const RewritePromptInput = forwardRef<HTMLInputElement, Props>(({value, placehol
         }
     }, [value]);
 
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        reportedValuesRef.current.push(e.target.value);
-        onChange(e);
-    }, [onChange]);
+    const handleChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            reportedValuesRef.current.push(e.target.value);
+            onChange(e);
+        },
+        [onChange],
+    );
 
-    const setInputRef = useCallback((node: HTMLInputElement | HTMLTextAreaElement | null) => {
-        inputRef.current = node as HTMLInputElement | null;
+    const setInputRef = useCallback(
+        (node: HTMLInputElement | HTMLTextAreaElement | null) => {
+            inputRef.current = node as HTMLInputElement | null;
 
-        if (typeof ref === 'function') {
-            ref(node as HTMLInputElement | null);
-        } else if (ref) {
-            (ref as React.MutableRefObject<HTMLInputElement | null>).current = node as HTMLInputElement | null;
-        }
-    }, [ref]);
+            if (typeof ref === 'function') {
+                ref(node as HTMLInputElement | null);
+            } else if (ref) {
+                (ref as React.MutableRefObject<HTMLInputElement | null>).current = node as HTMLInputElement | null;
+            }
+        },
+        [ref],
+    );
 
     const handleCompositionStart = useCallback(() => {
         isComposingRef.current = true;
@@ -71,7 +77,7 @@ const RewritePromptInput = forwardRef<HTMLInputElement, Props>(({value, placehol
     return (
         <Input
             ref={setInputRef}
-            inputPrefix={<CreationOutlineIcon size={18}/>}
+            inputPrefix={<CreationOutlineIcon size={18} />}
             label={placeholder}
             placeholder={placeholder}
             defaultValue={value}

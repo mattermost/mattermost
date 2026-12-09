@@ -26,7 +26,6 @@ const EMOJI_PER_PAGE = 50;
 const EMOJI_SEARCH_DELAY_MILLISECONDS = 200;
 
 export interface Props {
-
     /**
      * Custom emojis on the system.
      */
@@ -37,7 +36,6 @@ export interface Props {
      */
     scrollToTop: () => void;
     actions: {
-
         /**
          * Get pages of custom emojis.
          */
@@ -48,7 +46,6 @@ export interface Props {
          */
         searchCustomEmojis: (term: string, options: any, loadUsers: boolean) => Promise<ActionResult<CustomEmoji[]>>;
     };
-
 }
 
 interface State {
@@ -75,13 +72,12 @@ export default class EmojiList extends React.PureComponent<Props, State> {
     }
 
     async componentDidMount(): Promise<void> {
-        this.props.actions.getCustomEmojis(0, EMOJI_PER_PAGE + 1, Emoji.SORT_BY_NAME, true).
-            then(({data}: ActionResult<CustomEmoji[]>) => {
-                this.setState({loading: false});
-                if (data && data.length < EMOJI_PER_PAGE) {
-                    this.setState({missingPages: false});
-                }
-            });
+        this.props.actions.getCustomEmojis(0, EMOJI_PER_PAGE + 1, Emoji.SORT_BY_NAME, true).then(({data}: ActionResult<CustomEmoji[]>) => {
+            this.setState({loading: false});
+            if (data && data.length < EMOJI_PER_PAGE) {
+                this.setState({missingPages: false});
+            }
+        });
     }
 
     nextPage = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
@@ -91,15 +87,14 @@ export default class EmojiList extends React.PureComponent<Props, State> {
 
         const next = this.state.page + 1;
         this.setState({nextLoading: true});
-        this.props.actions.getCustomEmojis(next, EMOJI_PER_PAGE, Emoji.SORT_BY_NAME, true).
-            then(({data}: ActionResult<CustomEmoji[]>) => {
-                this.setState({page: next, nextLoading: false});
-                if (data && data.length < EMOJI_PER_PAGE) {
-                    this.setState({missingPages: false});
-                }
+        this.props.actions.getCustomEmojis(next, EMOJI_PER_PAGE, Emoji.SORT_BY_NAME, true).then(({data}: ActionResult<CustomEmoji[]>) => {
+            this.setState({page: next, nextLoading: false});
+            if (data && data.length < EMOJI_PER_PAGE) {
+                this.setState({missingPages: false});
+            }
 
-                this.props.scrollToTop();
-            });
+            this.props.scrollToTop();
+        });
     };
     previousPage = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
         if (e) {
@@ -132,11 +127,7 @@ export default class EmojiList extends React.PureComponent<Props, State> {
 
             this.setState({loading: true});
 
-            const {data} = await this.props.actions.searchCustomEmojis(
-                term,
-                {},
-                true,
-            );
+            const {data} = await this.props.actions.searchCustomEmojis(term, {}, true);
 
             if (data) {
                 this.setState({
@@ -178,14 +169,11 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                     className='backstage-list__item backstage-list__empty'
                 >
                     <td colSpan={4}>
-                        <LoadingScreen key='loading'/>
+                        <LoadingScreen key='loading' />
                     </td>
                 </tr>,
             );
-        } else if (
-            this.props.emojiIds.length === 0 ||
-            (searchEmojis && searchEmojis.length === 0)
-        ) {
+        } else if (this.props.emojiIds.length === 0 || (searchEmojis && searchEmojis.length === 0)) {
             emojis.push(
                 <tr
                     key='empty'
@@ -236,7 +224,7 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                             id='filtered_user_list.next'
                             defaultMessage='Next'
                         />
-                        <NextIcon additionalClassName='ml-2'/>
+                        <NextIcon additionalClassName='ml-2' />
                     </span>
                 );
 
@@ -258,7 +246,7 @@ export default class EmojiList extends React.PureComponent<Props, State> {
                     <Button
                         emphasis='tertiary'
                         onClick={this.previousPage}
-                        leadingIcon={<Icon glyph={<ChevronLeftIcon/>}/>}
+                        leadingIcon={<Icon glyph={<ChevronLeftIcon />} />}
                     >
                         <FormattedMessage
                             id='filtered_user_list.prev'
@@ -273,7 +261,7 @@ export default class EmojiList extends React.PureComponent<Props, State> {
             <div>
                 <div className='backstage-filters'>
                     <div className='backstage-filter__search'>
-                        <SearchIcon/>
+                        <SearchIcon />
                         <LocalizedPlaceholderInput
                             type='search'
                             className='form-control'

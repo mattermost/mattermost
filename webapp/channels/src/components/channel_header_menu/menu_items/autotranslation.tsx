@@ -51,7 +51,7 @@ const Autotranslation = ({channel, ...rest}: Props): JSX.Element => {
         }
     }, [channel, isAutotranslated, isLanguageSupported, dispatch]);
 
-    const icon = useMemo(() => <TranslateIcon size='18px'/>, []);
+    const icon = useMemo(() => <TranslateIcon size='18px' />, []);
 
     const labels = useMemo(() => {
         if (!isLanguageSupported) {

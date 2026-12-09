@@ -140,35 +140,20 @@ describe('channel_info_rhs/about_area_gm', () => {
     };
 
     test('should display users avatar', () => {
-        renderWithContext(
-            <AboutAreaGM
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaGM {...defaultProps} />, initialState);
 
         expect(screen.getByAltText('my username profile image')).toBeInTheDocument();
         expect(screen.getByAltText('my username2 profile image')).toBeInTheDocument();
     });
 
     test('should display user names', () => {
-        renderWithContext(
-            <AboutAreaGM
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaGM {...defaultProps} />, initialState);
 
         expect(screen.getByText('my username')).toBeInTheDocument();
     });
 
     test('should display channel header', () => {
-        renderWithContext(
-            <AboutAreaGM
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaGM {...defaultProps} />, initialState);
 
         expect(screen.getByText('my channel header')).toBeInTheDocument();
     });

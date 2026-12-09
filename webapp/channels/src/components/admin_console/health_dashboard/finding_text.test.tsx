@@ -45,10 +45,16 @@ describe('components/admin_console/health_dashboard/finding_text', () => {
 
     test('renders only text, code and link nodes, whatever markup the text contains', () => {
         const hostile = '<b>bold</b> **bold** [link](javascript:alert(1)) <script>alert(1)</script> `<i>code</i>` see https://example.com/a. # heading';
-        const {container} = renderWithContext(<p><FindingText text={hostile}/></p>);
+        const {container} = renderWithContext(
+            <p>
+                <FindingText text={hostile} />
+            </p>,
+        );
         const root = container.firstElementChild!;
 
-        expect(root.textContent).toBe('<b>bold</b> **bold** [link](javascript:alert(1)) <script>alert(1)</script> <i>code</i> see https://example.com/a. # heading');
+        expect(root.textContent).toBe(
+            '<b>bold</b> **bold** [link](javascript:alert(1)) <script>alert(1)</script> <i>code</i> see https://example.com/a. # heading',
+        );
         expect(Array.from(root.querySelectorAll('*'), (el) => el.tagName)).toEqual(['CODE', 'A']);
         expect(root.querySelector('code')).toHaveTextContent(/^<i>code<\/i>$/);
         expect(root.querySelector('a')).toHaveAttribute('href', 'https://example.com/a');

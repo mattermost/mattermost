@@ -28,7 +28,7 @@ describe('components/SettingItemMax', () => {
     };
 
     test('should have called updateSection on handleUpdateSection with section after clicking cancel button', async () => {
-        const {getByTestId} = renderWithContext(<SettingItemMax {...baseProps}/>);
+        const {getByTestId} = renderWithContext(<SettingItemMax {...baseProps} />);
 
         await userEvent.click(getByTestId('cancelButton'));
 
@@ -37,7 +37,7 @@ describe('components/SettingItemMax', () => {
     });
 
     test('should have called submit on handleSubmit with setting after clicking save button', async () => {
-        const {getByTestId} = renderWithContext(<SettingItemMax {...baseProps}/>);
+        const {getByTestId} = renderWithContext(<SettingItemMax {...baseProps} />);
 
         await userEvent.click(getByTestId('saveSetting'));
 
@@ -60,7 +60,7 @@ describe('components/SettingItemMax', () => {
             ],
         };
 
-        const {getByRole, getByTestId} = renderWithContext(<SettingItemMax {...props}/>);
+        const {getByRole, getByTestId} = renderWithContext(<SettingItemMax {...props} />);
 
         await userEvent.click(getByTestId('select'));
 
@@ -91,7 +91,7 @@ describe('components/SettingItemMax', () => {
             ],
         };
 
-        renderWithContext(<SettingItemMax {...props}/>);
+        renderWithContext(<SettingItemMax {...props} />);
 
         const chip = screen.getByRole('button', {name: /Alpha/});
         chip.focus();
@@ -115,7 +115,7 @@ describe('components/SettingItemMax', () => {
             ),
         };
 
-        renderWithContext(<SettingItemMax {...props}/>);
+        renderWithContext(<SettingItemMax {...props} />);
 
         expect(focusListener).toHaveBeenCalled();
         const focusEvent = focusListener.mock.calls[0][0] as CustomEvent<A11yFocusEventDetail>;
@@ -145,7 +145,7 @@ describe('components/SettingItemMax', () => {
             ),
         };
 
-        renderWithContext(<SettingItemMax {...props}/>);
+        renderWithContext(<SettingItemMax {...props} />);
 
         expect(focusListener).toHaveBeenCalled();
         const focusEvent = focusListener.mock.calls[0][0] as CustomEvent<A11yFocusEventDetail>;
@@ -261,9 +261,7 @@ describe('components/SettingItemMax', () => {
                 <SettingItemMax
                     {...baseProps}
                     inputs={[
-                        <button key='button'>
-                            {'Pick'}
-                        </button>,
+                        <button key='button'>{'Pick'}</button>,
                         <Combobox
                             key='combobox'
                             aria-label='Attr'

@@ -46,22 +46,25 @@ export default function TestChannelPicker({onSelect}: Props): JSX.Element {
     // Guards against a slow earlier request overwriting a newer one's results.
     const requestSeq = useRef(0);
 
-    const search = useCallback(async (searchTerm: string) => {
-        const seq = ++requestSeq.current;
-        setLoading(true);
-        const action = await dispatch(searchAllChannels(searchTerm, CHANNEL_SEARCH_OPTS));
-        if (seq !== requestSeq.current) {
-            return;
-        }
-        const result = action as ActionResult<ChannelWithTeamData[]>;
+    const search = useCallback(
+        async (searchTerm: string) => {
+            const seq = ++requestSeq.current;
+            setLoading(true);
+            const action = await dispatch(searchAllChannels(searchTerm, CHANNEL_SEARCH_OPTS));
+            if (seq !== requestSeq.current) {
+                return;
+            }
+            const result = action as ActionResult<ChannelWithTeamData[]>;
 
-        // A dispatch error (e.g. network failure) must not read as an empty
-        // result — otherwise the admin sees "No channels found" and assumes none
-        // match rather than retrying.
-        setHasError(Boolean(result.error));
-        setChannels(result.data ?? []);
-        setLoading(false);
-    }, [dispatch]);
+            // A dispatch error (e.g. network failure) must not read as an empty
+            // result — otherwise the admin sees "No channels found" and assumes none
+            // match rather than retrying.
+            setHasError(Boolean(result.error));
+            setChannels(result.data ?? []);
+            setLoading(false);
+        },
+        [dispatch],
+    );
 
     useEffect(() => {
         const timer = setTimeout(() => search(term), SEARCH_DEBOUNCE_MS);
@@ -75,7 +78,7 @@ export default function TestChannelPicker({onSelect}: Props): JSX.Element {
 
     let listContent: JSX.Element | JSX.Element[];
     if (loading && channels.length === 0) {
-        listContent = <LoadingScreen/>;
+        listContent = <LoadingScreen />;
     } else if (hasError) {
         listContent = (
             <div className='TestChannelPicker__empty'>
@@ -109,11 +112,9 @@ export default function TestChannelPicker({onSelect}: Props): JSX.Element {
                 />
                 <span className='TestChannelPicker__row-text'>
                     <span className='TestChannelPicker__row-name'>{channel.display_name}</span>
-                    {channel.team_display_name && (
-                        <span className='TestChannelPicker__row-team'>{channel.team_display_name}</span>
-                    )}
+                    {channel.team_display_name && <span className='TestChannelPicker__row-team'>{channel.team_display_name}</span>}
                 </span>
-                <ChevronRightIcon size={18}/>
+                <ChevronRightIcon size={18} />
             </button>
         ));
     }
@@ -121,7 +122,7 @@ export default function TestChannelPicker({onSelect}: Props): JSX.Element {
     return (
         <div className='TestChannelPicker'>
             <div className='TestChannelPicker__search'>
-                <i className='icon icon-magnify'/>
+                <i className='icon icon-magnify' />
                 <input
                     type='text'
                     className='TestChannelPicker__search-input'
@@ -131,9 +132,7 @@ export default function TestChannelPicker({onSelect}: Props): JSX.Element {
                     onChange={(e) => setTerm(e.target.value)}
                 />
             </div>
-            <div className='TestChannelPicker__list'>
-                {listContent}
-            </div>
+            <div className='TestChannelPicker__list'>{listContent}</div>
         </div>
     );
 }

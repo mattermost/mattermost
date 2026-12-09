@@ -33,8 +33,7 @@ export const AGGREGATE_DECISION_STATE = Object.freeze({
     MIXED: 'mixed',
 } as const);
 
-export type AggregateDecisionState =
-    (typeof AGGREGATE_DECISION_STATE)[keyof typeof AGGREGATE_DECISION_STATE];
+export type AggregateDecisionState = (typeof AGGREGATE_DECISION_STATE)[keyof typeof AGGREGATE_DECISION_STATE];
 
 /**
  * Aggregates a row's per-action decisions into a single chip-friendly
@@ -78,14 +77,15 @@ export function aggregateDecisions(
             denies++;
             continue;
         }
-        if (dec.blame?.some((b) =>
-            (
-                b.source === POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY ||
-                b.source === POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE ||
-                b.source === POLICY_SIMULATION_BLAME_SOURCES.NO_SESSION_DATA
-            ) &&
-            b.outcome !== 'allow',
-        )) {
+        if (
+            dec.blame?.some(
+                (b) =>
+                    (b.source === POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY ||
+                        b.source === POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE ||
+                        b.source === POLICY_SIMULATION_BLAME_SOURCES.NO_SESSION_DATA) &&
+                    b.outcome !== 'allow',
+            )
+        ) {
             inapplicable++;
             continue;
         }

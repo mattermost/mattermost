@@ -155,7 +155,7 @@ describe('ThreadPopout', () => {
 
         const {container} = renderWithContext(
             <MemoryRouter initialEntries={['/_popout/thread/test-team/post-123']}>
-                <ThreadPopout/>
+                <ThreadPopout />
             </MemoryRouter>,
             stateWithoutPost,
         );
@@ -247,7 +247,7 @@ describe('ThreadPopout', () => {
 
         const {container} = renderWithContext(
             <MemoryRouter initialEntries={['/_popout/thread/test-team/post-123']}>
-                <ThreadPopout/>
+                <ThreadPopout />
             </MemoryRouter>,
             stateWithoutPost,
         );

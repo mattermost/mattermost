@@ -10,27 +10,27 @@ import type {ViewsState} from 'types/store/views';
 
 export default function rhsSuppressed(state: ViewsState['rhsSuppressed'] = false, action: MMAction): boolean {
     switch (action.type) {
-    case ActionTypes.SUPPRESS_RHS:
-        return true;
-    case ActionTypes.UNSUPPRESS_RHS:
-        return false;
+        case ActionTypes.SUPPRESS_RHS:
+            return true;
+        case ActionTypes.UNSUPPRESS_RHS:
+            return false;
 
-    // if RHS is to be opened stop supressing RHS
-    case ActionTypes.UPDATE_RHS_STATE:
-        if (action.state === null) {
-            return state;
-        }
-        return false;
-    case ActionTypes.SELECT_POST:
-    case ActionTypes.SELECT_POST_CARD:
-        if (action.postId === '') {
-            return state;
-        }
-        return false;
+        // if RHS is to be opened stop supressing RHS
+        case ActionTypes.UPDATE_RHS_STATE:
+            if (action.state === null) {
+                return state;
+            }
+            return false;
+        case ActionTypes.SELECT_POST:
+        case ActionTypes.SELECT_POST_CARD:
+            if (action.postId === '') {
+                return state;
+            }
+            return false;
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return false;
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return false;
+        default:
+            return state;
     }
 }

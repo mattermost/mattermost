@@ -39,10 +39,7 @@ type BlockRendererProps = {
 
 export const BlockRenderer = ({blocks, postId, onAction, imagesMetadata, inlineMarkdownActions, interactionsDisabled = false}: BlockRendererProps) => {
     const metadataValue = useMemo(() => imagesMetadata, [imagesMetadata]);
-    const inlineMarkdownActionsValue = useMemo(
-        () => inlineMarkdownActions ?? {},
-        [inlineMarkdownActions],
-    );
+    const inlineMarkdownActionsValue = useMemo(() => inlineMarkdownActions ?? {}, [inlineMarkdownActions]);
     return (
         <MmBlocksImagesMetadataContext.Provider value={metadataValue}>
             <MmBlocksInlineMarkdownActionsContext.Provider value={inlineMarkdownActionsValue}>

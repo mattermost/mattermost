@@ -48,7 +48,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_others_agent: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_others_agent.name',
-            defaultMessage: 'Manage others\' AI agents',
+            defaultMessage: "Manage others' AI agents",
         },
         description: {
             id: 'admin.permissions.permission.manage_others_agent.description',
@@ -128,7 +128,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     delete_others_posts: defineMessages({
         name: {
             id: 'admin.permissions.permission.delete_others_posts.name',
-            defaultMessage: 'Delete Others\' Posts',
+            defaultMessage: "Delete Others' Posts",
         },
         description: {
             id: 'admin.permissions.permission.delete_others_posts.description',
@@ -142,7 +142,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
         },
         description: {
             id: 'admin.permissions.permission.delete_post.description',
-            defaultMessage: 'Author\'s own posts can be deleted.',
+            defaultMessage: "Author's own posts can be deleted.",
         },
     }),
     delete_private_channel: defineMessages({
@@ -238,7 +238,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     delete_others_emojis: defineMessages({
         name: {
             id: 'admin.permissions.permission.delete_others_emojis.name',
-            defaultMessage: 'Delete Others\' Custom Emoji',
+            defaultMessage: "Delete Others' Custom Emoji",
         },
         description: {
             id: 'admin.permissions.permission.delete_others_emojis.description',
@@ -318,7 +318,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_slash_commands: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_slash_commands.name',
-            defaultMessage: 'Manage Others\'',
+            defaultMessage: "Manage Others'",
         },
         description: {
             id: 'admin.permissions.permission.manage_slash_commands.description',
@@ -338,7 +338,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_others_slash_commands: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_others_slash_commands.name',
-            defaultMessage: 'Manage Others\'',
+            defaultMessage: "Manage Others'",
         },
         description: {
             id: 'admin.permissions.permission.manage_others_slash_commands.description',
@@ -378,7 +378,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_incoming_webhooks: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_incoming_webhooks.name',
-            defaultMessage: 'Manage Others\'',
+            defaultMessage: "Manage Others'",
         },
         description: {
             id: 'admin.permissions.permission.manage_incoming_webhooks.description',
@@ -398,7 +398,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_others_incoming_webhooks: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_others_incoming_webhooks.name',
-            defaultMessage: 'Manage Others\'',
+            defaultMessage: "Manage Others'",
         },
         description: {
             id: 'admin.permissions.permission.manage_others_incoming_webhooks.description',
@@ -418,7 +418,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_outgoing_webhooks: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_outgoing_webhooks.name',
-            defaultMessage: 'Manage Others\'',
+            defaultMessage: "Manage Others'",
         },
         description: {
             id: 'admin.permissions.permission.manage_outgoing_webhooks.description',
@@ -438,7 +438,7 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     manage_others_outgoing_webhooks: defineMessages({
         name: {
             id: 'admin.permissions.permission.manage_others_outgoing_webhooks.name',
-            defaultMessage: 'Manage Others\'',
+            defaultMessage: "Manage Others'",
         },
         description: {
             id: 'admin.permissions.permission.manage_others_outgoing_webhooks.description',
@@ -548,11 +548,11 @@ export const permissionRolesStrings: Record<string, Record<string, MessageDescri
     edit_others_posts: defineMessages({
         name: {
             id: 'admin.permissions.permission.edit_others_posts.name',
-            defaultMessage: 'Edit Others\' Posts',
+            defaultMessage: "Edit Others' Posts",
         },
         description: {
             id: 'admin.permissions.permission.edit_others_posts.description',
-            defaultMessage: 'Allow users to edit others\' posts.',
+            defaultMessage: "Allow users to edit others' posts.",
         },
     }),
     invite_guest: defineMessages({

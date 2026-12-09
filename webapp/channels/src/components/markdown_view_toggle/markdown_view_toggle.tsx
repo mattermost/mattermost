@@ -45,8 +45,8 @@ const messages = defineMessages({
 });
 
 const options = [
-    {value: MarkdownViews.RENDERED, glyph: <EyeOutlineIcon/>, message: messages.rendered},
-    {value: MarkdownViews.RAW, glyph: <CodeTagsIcon/>, message: messages.raw},
+    {value: MarkdownViews.RENDERED, glyph: <EyeOutlineIcon />, message: messages.rendered},
+    {value: MarkdownViews.RAW, glyph: <CodeTagsIcon />, message: messages.raw},
 ] as const;
 
 // How each size maps onto the IconButtons it is made of
@@ -64,7 +64,11 @@ const MarkdownViewToggle = ({view, onChange, appearance = 'default', size = 'def
         <div
             role='group'
             aria-label={intl.formatMessage(messages.group)}
-            className={classNames('MarkdownViewToggle', {'icon-buttons-on-dark': onDark, onDark, [size]: size !== 'default', raw: view === MarkdownViews.RAW}, className)}
+            className={classNames(
+                'MarkdownViewToggle',
+                {'icon-buttons-on-dark': onDark, onDark, [size]: size !== 'default', raw: view === MarkdownViews.RAW},
+                className,
+            )}
         >
             <span
                 className='MarkdownViewToggle__thumb'
@@ -83,7 +87,7 @@ const MarkdownViewToggle = ({view, onChange, appearance = 'default', size = 'def
                             className='MarkdownViewToggle__option'
                             {...sizes[size]}
                             style={onDark ? 'inverted' : 'default'}
-                            icon={<Icon glyph={glyph}/>}
+                            icon={<Icon glyph={glyph} />}
                             aria-label={label}
                             aria-pressed={pressed}
                             onClick={() => onChange(value)}

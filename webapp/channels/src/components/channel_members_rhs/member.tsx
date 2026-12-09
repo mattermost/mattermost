@@ -73,9 +73,8 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
                 >
                     <span className='channel-members-rhs__display-name'>
                         {member.displayName}
-                        {isGuest(member.user.roles) && <GuestTag/>}
-                        {member.user.remote_id &&
-                        (
+                        {isGuest(member.user.roles) && <GuestTag />}
+                        {member.user.remote_id && (
                             <span className='channel-members-rhs__shared-icon'>
                                 <SharedChannelIndicator
                                     withTooltip={true}
@@ -84,9 +83,12 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
                             </span>
                         )}
                     </span>
-                    {
-                        member.displayName === member.user.username ? null : <span className='channel-members-rhs__username'>{'@'}{member.user.username}</span>
-                    }
+                    {member.displayName === member.user.username ? null : (
+                        <span className='channel-members-rhs__username'>
+                            {'@'}
+                            {member.user.username}
+                        </span>
+                    )}
                     <CustomStatusEmoji
                         userID={member.user.id}
                         showTooltip={true}
@@ -146,7 +148,7 @@ const Member = ({channel, member, index, totalUsers, editing, actions}: Props) =
                     <IconButton
                         size='small'
                         className='channel-members-rhs__send-message'
-                        icon={<Icon glyph={<SendIcon/>}/>}
+                        icon={<Icon glyph={<SendIcon />} />}
                         onClick={() => actions.openDirectMessage(member.user)}
                         aria-label={formatMessage({
                             id: 'channel_members_rhs.member.send_message',

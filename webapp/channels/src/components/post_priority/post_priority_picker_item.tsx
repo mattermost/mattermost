@@ -5,7 +5,14 @@ import MenuList from '@mui/material/MenuList';
 import React from 'react';
 import styled from 'styled-components';
 
-import {CheckIcon, AlertOutlineIcon, AlertCircleOutlineIcon, MessageTextOutlineIcon, CheckCircleOutlineIcon, BellRingOutlineIcon} from '@mattermost/compass-icons/components';
+import {
+    CheckIcon,
+    AlertOutlineIcon,
+    AlertCircleOutlineIcon,
+    MessageTextOutlineIcon,
+    CheckCircleOutlineIcon,
+    BellRingOutlineIcon,
+} from '@mattermost/compass-icons/components';
 import {Switch} from '@mattermost/compass-ui/components/switch';
 
 import {MenuItem} from 'components/menu/menu_item';
@@ -52,7 +59,7 @@ const Menu = styled(MenuList)`
         margin: 0;
         color: var(--center-channel-color-rgb);
         list-style: none;
-        max-width:320px;
+        max-width: 320px;
     }
 `;
 
@@ -99,15 +106,7 @@ const PersistentNotificationsIcon = styled(BellRingOutlineIcon)`
     fill: rgba(var(--center-channel-color-rgb), 0.75);
 `;
 
-function ToggleItem({
-    ariaLabel,
-    description,
-    disabled,
-    icon,
-    onClick,
-    text,
-    toggled,
-}: ToggleProps) {
+function ToggleItem({ariaLabel, description, disabled, icon, onClick, text, toggled}: ToggleProps) {
     // Compass Switch fires onChange on its own click; without stopping
     // propagation the MenuItem onClick also runs and the toggle nets out.
     const handleSwitchClick = (event: React.MouseEvent) => {
@@ -135,14 +134,12 @@ function ToggleItem({
                     />
                 </span>
             }
-            labels={<>
-                <div>
-                    {text}
-                </div>
-                <Description>
-                    {description}
-                </Description>
-            </>}
+            labels={
+                <>
+                    <div>{text}</div>
+                    <Description>{description}</Description>
+                </>
+            }
         />
     );
 }

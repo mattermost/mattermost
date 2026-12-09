@@ -10,11 +10,7 @@ type Props = {
     closeModal: () => void;
     collapseModal: () => void;
 };
-const SettingMobileHeader = ({
-    text,
-    closeModal,
-    collapseModal,
-}: Props) => {
+const SettingMobileHeader = ({text, closeModal, collapseModal}: Props) => {
     const intl = useIntl();
 
     return (
@@ -35,12 +31,10 @@ const SettingMobileHeader = ({
                 >
                     <i
                         className='fa fa-angle-left'
-                        aria-label={
-                            intl.formatMessage({
-                                id: 'generic_icons.collapse',
-                                defaultMessage: 'Collapse Icon',
-                            })
-                        }
+                        aria-label={intl.formatMessage({
+                            id: 'generic_icons.collapse',
+                            defaultMessage: 'Collapse Icon',
+                        })}
                     />
                 </button>
                 {text}

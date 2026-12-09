@@ -10,11 +10,7 @@ import type {FileInfo} from '@mattermost/types/files';
 import type {Post} from '@mattermost/types/posts';
 
 import {PostTypes} from 'mattermost-redux/constants/posts';
-import {
-    makeGetFilesForEditHistory,
-    makeGetFilesForPost,
-    isFileRejected,
-} from 'mattermost-redux/selectors/entities/files';
+import {makeGetFilesForEditHistory, makeGetFilesForPost, isFileRejected} from 'mattermost-redux/selectors/entities/files';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 
 import {toggleEmbedVisibility} from 'actions/post_actions';
@@ -84,10 +80,13 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openModal,
-            toggleEmbedVisibility,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+                toggleEmbedVisibility,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -34,7 +34,7 @@ type ClientErrorPlaceholder = {
     server_error_id: string;
 };
 
-export default abstract class OLDAdminSettings <Props extends BaseProps, State extends BaseState> extends React.Component<Props, State> {
+export default abstract class OLDAdminSettings<Props extends BaseProps, State extends BaseState> extends React.Component<Props, State> {
     public constructor(props: Props) {
         super(props);
         const stateInit = {
@@ -57,7 +57,7 @@ export default abstract class OLDAdminSettings <Props extends BaseProps, State e
 
     protected abstract renderSettings(): React.ReactElement<any>;
 
-    protected handleSaved?: ((config: AdminConfig) => React.ReactElement<any> | void);
+    protected handleSaved?: (config: AdminConfig) => React.ReactElement<any> | void;
 
     protected canSave?: () => boolean;
 
@@ -188,7 +188,7 @@ export default abstract class OLDAdminSettings <Props extends BaseProps, State e
             if (!obj) {
                 return null;
             }
-            return obj[(pathPart as keyof object)];
+            return obj[pathPart as keyof object];
         }, config);
     }
 
@@ -222,9 +222,7 @@ export default abstract class OLDAdminSettings <Props extends BaseProps, State e
                 onSubmit={this.handleSubmit}
             >
                 <div className='wrapper--fixed'>
-                    <AdminHeader>
-                        {this.renderTitle()}
-                    </AdminHeader>
+                    <AdminHeader>{this.renderTitle()}</AdminHeader>
                     {this.renderSettings()}
                     <div className='admin-console-save'>
                         <SaveButton
@@ -238,13 +236,9 @@ export default abstract class OLDAdminSettings <Props extends BaseProps, State e
                                 />
                             }
                         />
-                        <WithTooltip
-                            title={this.state?.serverError ?? ''}
-                        >
-                            <div
-                                className='error-message'
-                            >
-                                <FormError error={this.state.serverError}/>
+                        <WithTooltip title={this.state?.serverError ?? ''}>
+                            <div className='error-message'>
+                                <FormError error={this.state.serverError} />
                             </div>
                         </WithTooltip>
                     </div>
@@ -253,4 +247,3 @@ export default abstract class OLDAdminSettings <Props extends BaseProps, State e
         );
     }
 }
-

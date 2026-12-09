@@ -1,7 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import AtMentionProvider, {groupsGroup, membersGroup, nonMembersGroup, otherMembersGroup, specialMentionsGroup, defaultAgentGroup, type Props} from 'components/suggestion/at_mention_provider/at_mention_provider';
+import AtMentionProvider, {
+    groupsGroup,
+    membersGroup,
+    nonMembersGroup,
+    otherMembersGroup,
+    specialMentionsGroup,
+    defaultAgentGroup,
+    type Props,
+} from 'components/suggestion/at_mention_provider/at_mention_provider';
 
 import Constants from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
@@ -156,9 +164,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         provider.handlePretextChanged('@us', resultCallback);
         jest.runAllTimers();
 
-        const loadingResults = resultCallback.mock.calls.
-            map(([results]) => results).
-            filter((results) => results.groups.some((group: {key: string}) => group.key === 'otherMembers'));
+        const loadingResults = resultCallback.mock.calls
+            .map(([results]) => results)
+            .filter((results) => results.groups.some((group: {key: string}) => group.key === 'otherMembers'));
         expect(loadingResults).toHaveLength(1);
         expect(loadingResults[0].matchedPretext).toBe('@us');
     });
@@ -184,42 +192,33 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         const pretext = '@';
         const matchedPretext = '@';
         const itemsCall3 = [
-            membersGroup([
-                userid10,
-                userid3,
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            groupsGroup([
-                groupid1,
-                groupid2,
-                groupid3,
-            ]),
-            specialMentionsGroup([
-                {username: 'here'},
-                {username: 'channel'},
-                {username: 'all'},
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
+            membersGroup([userid10, userid3, userid1, userid2, userid4]),
+            groupsGroup([groupid1, groupid2, groupid3]),
+            specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
+            nonMembersGroup([userid5, userid6]),
         ];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid1, groupid2, groupid3],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid1, groupid2, groupid3],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -231,22 +230,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid10,
-                    userid3,
-                    userid1,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid10, userid3, userid1, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
             ],
         });
 
@@ -255,22 +241,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid10,
-                    userid3,
-                    userid1,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid10, userid3, userid1, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
                 otherMembersGroup(),
             ],
         });
@@ -298,45 +271,36 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         const itemsCall = [
             defaultAgentGroup({...agentUser, isAgent: true, isDefaultAgent: true}),
-            membersGroup([
-                userid10,
-                userid3,
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            groupsGroup([
-                groupid1,
-                groupid2,
-                groupid3,
-            ]),
-            specialMentionsGroup([
-                {username: 'here'},
-                {username: 'channel'},
-                {username: 'all'},
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
+            membersGroup([userid10, userid3, userid1, userid2, userid4]),
+            groupsGroup([groupid1, groupid2, groupid3]),
+            specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
+            nonMembersGroup([userid5, userid6]),
         ];
 
         const params = {
             ...baseParams,
             defaultAgent,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid5, userid6],
-                    agents: [agentUser],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid1, groupid2, groupid3],
-                });
-                provider.updateMatches(resultCallback, itemsCall, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid5, userid6],
+                                agents: [agentUser],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid1, groupid2, groupid3],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -356,7 +320,13 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
     it('should keep pinned default agent out of members and agents when agent is also a member or priority profile', async () => {
         const pretext = '@';
-        const defaultAgentUser = TestHelper.getUserMock({id: 'defaultAgentId', username: 'default-agent', first_name: 'Default', last_name: 'Agent', is_bot: true});
+        const defaultAgentUser = TestHelper.getUserMock({
+            id: 'defaultAgentId',
+            username: 'default-agent',
+            first_name: 'Default',
+            last_name: 'Agent',
+            is_bot: true,
+        });
         const otherAgentUser = TestHelper.getUserMock({id: 'otherAgentId', username: 'other-agent', first_name: 'Other', last_name: 'Agent', is_bot: true});
 
         const defaultAgent = {
@@ -372,11 +342,13 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
             ...baseParams,
             defaultAgent,
             priorityProfiles: [defaultAgentUser],
-            autocompleteUsersInChannel: jest.fn().mockResolvedValue({data: {
-                users: [defaultAgentUser, userid4],
-                out_of_channel: [userid5, userid6],
-                agents: [defaultAgentUser, otherAgentUser],
-            }}),
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({
+                data: {
+                    users: [defaultAgentUser, userid4],
+                    out_of_channel: [userid5, userid6],
+                    agents: [defaultAgentUser, otherAgentUser],
+                },
+            }),
             searchAssociatedGroupsForReference: jest.fn().mockResolvedValue({
                 data: [groupid1, groupid2, groupid3],
             }),
@@ -413,11 +385,13 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockResolvedValue({data: {
-                users: [agentUser, userid4],
-                out_of_channel: [userid5, userid6],
-                agents: [agentUser],
-            }}),
+            autocompleteUsersInChannel: jest.fn().mockResolvedValue({
+                data: {
+                    users: [agentUser, userid4],
+                    out_of_channel: [userid5, userid6],
+                    agents: [agentUser],
+                },
+            }),
             searchAssociatedGroupsForReference: jest.fn().mockResolvedValue({
                 data: [groupid1, groupid2, groupid3],
             }),
@@ -445,55 +419,53 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     });
 
     it('should have priorityProfiles at the top', async () => {
-        const userid11 = TestHelper.getUserMock({id: 'userid11', username: 'user11', first_name: 'firstname11', last_name: 'lastname11', nickname: 'nickname11'});
-        const userid12 = TestHelper.getUserMock({id: 'userid12', username: 'user12', first_name: 'firstname12', last_name: 'lastname12', nickname: 'nickname12'});
+        const userid11 = TestHelper.getUserMock({
+            id: 'userid11',
+            username: 'user11',
+            first_name: 'firstname11',
+            last_name: 'lastname11',
+            nickname: 'nickname11',
+        });
+        const userid12 = TestHelper.getUserMock({
+            id: 'userid12',
+            username: 'user12',
+            first_name: 'firstname12',
+            last_name: 'lastname12',
+            nickname: 'nickname12',
+        });
 
         const pretext = '@';
         const matchedPretext = '@';
         const itemsCall3 = [
-            membersGroup([
-                userid11,
-                userid12,
-                userid10,
-                userid3,
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            groupsGroup([
-                groupid1,
-                groupid2,
-                groupid3,
-            ]),
-            specialMentionsGroup([
-                {username: 'here'},
-                {username: 'channel'},
-                {username: 'all'},
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
+            membersGroup([userid11, userid12, userid10, userid3, userid1, userid2, userid4]),
+            groupsGroup([groupid1, groupid2, groupid3]),
+            specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
+            nonMembersGroup([userid5, userid6]),
         ];
 
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid1, groupid2, groupid3],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
-            priorityProfiles: [
-                userid11,
-                userid12,
-            ],
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid1, groupid2, groupid3],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
+            priorityProfiles: [userid11, userid12],
         };
 
         const provider = new AtMentionProvider(params);
@@ -505,24 +477,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid11,
-                    userid12,
-                    userid10,
-                    userid3,
-                    userid1,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid11, userid12, userid10, userid3, userid1, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
             ],
         });
 
@@ -531,24 +488,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid11,
-                    userid12,
-                    userid10,
-                    userid3,
-                    userid1,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid11, userid12, userid10, userid3, userid1, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
                 otherMembersGroup(),
             ],
         });
@@ -562,55 +504,53 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     });
 
     it('should remove duplicates from results', async () => {
-        const userid11 = TestHelper.getUserMock({id: 'userid11', username: 'user11', first_name: 'firstname11', last_name: 'lastname11', nickname: 'nickname11'});
-        const userid12 = TestHelper.getUserMock({id: 'userid12', username: 'user12', first_name: 'firstname12', last_name: 'lastname12', nickname: 'nickname12'});
+        const userid11 = TestHelper.getUserMock({
+            id: 'userid11',
+            username: 'user11',
+            first_name: 'firstname11',
+            last_name: 'lastname11',
+            nickname: 'nickname11',
+        });
+        const userid12 = TestHelper.getUserMock({
+            id: 'userid12',
+            username: 'user12',
+            first_name: 'firstname12',
+            last_name: 'lastname12',
+            nickname: 'nickname12',
+        });
 
         const pretext = '@';
         const matchedPretext = '@';
         const itemsCall3 = [
-            membersGroup([
-                userid11,
-                userid12,
-                userid10,
-                userid3,
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            groupsGroup([
-                groupid1,
-                groupid2,
-                groupid3,
-            ]),
-            specialMentionsGroup([
-                {username: 'here'},
-                {username: 'channel'},
-                {username: 'all'},
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
+            membersGroup([userid11, userid12, userid10, userid3, userid1, userid2, userid4]),
+            groupsGroup([groupid1, groupid2, groupid3]),
+            specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
+            nonMembersGroup([userid5, userid6]),
         ];
 
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4, userid11],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid1, groupid2, groupid3],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
-            priorityProfiles: [
-                userid11,
-                userid12,
-            ],
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4, userid11],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid1, groupid2, groupid3],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
+            priorityProfiles: [userid11, userid12],
         };
 
         const provider = new AtMentionProvider(params);
@@ -622,24 +562,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid11,
-                    userid12,
-                    userid10,
-                    userid3,
-                    userid1,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid11, userid12, userid10, userid3, userid1, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
             ],
         });
 
@@ -648,24 +573,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid11,
-                    userid12,
-                    userid10,
-                    userid3,
-                    userid1,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid11, userid12, userid10, userid3, userid1, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
                 otherMembersGroup(),
             ],
         });
@@ -679,59 +589,63 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     });
 
     it('should sort results based on last_viewed_at', async () => {
-        const userid11 = TestHelper.getUserMock({id: 'userid11', username: 'user11', first_name: 'firstname11', last_name: 'lastname11', nickname: 'nickname11'});
-        const userid12 = TestHelper.getUserMock({id: 'userid12', username: 'user12', first_name: 'firstname12', last_name: 'lastname12', nickname: 'nickname12'});
+        const userid11 = TestHelper.getUserMock({
+            id: 'userid11',
+            username: 'user11',
+            first_name: 'firstname11',
+            last_name: 'lastname11',
+            nickname: 'nickname11',
+        });
+        const userid12 = TestHelper.getUserMock({
+            id: 'userid12',
+            username: 'user12',
+            first_name: 'firstname12',
+            last_name: 'lastname12',
+            nickname: 'nickname12',
+        });
 
         const pretext = '@';
         const matchedPretext = '@';
         const itemsCall3 = [
-            membersGroup([
-                userid11,
-                userid12,
-                userid10,
-                userid3,
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            groupsGroup([
-                groupid1,
-                groupid2,
-                groupid3,
-            ]),
-            specialMentionsGroup([
-                {username: 'here'},
-                {username: 'channel'},
-                {username: 'all'},
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
+            membersGroup([userid11, userid12, userid10, userid3, userid1, userid2, userid4]),
+            groupsGroup([groupid1, groupid2, groupid3]),
+            specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
+            nonMembersGroup([userid5, userid6]),
         ];
 
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4, userid11],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid1, groupid2, groupid3],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
-            priorityProfiles: [
-                userid11,
-                userid12,
-            ],
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4, userid11],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid1, groupid2, groupid3],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
+            priorityProfiles: [userid11, userid12],
         };
 
         const provider = new AtMentionProvider(params);
-        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockImplementation(() => [userid10, {...userid3, last_viewed_at: 10}, {...userid1, last_viewed_at: 11}, userid2, userid12]);
+        jest.spyOn(provider, 'getProfilesWithLastViewAtInChannel').mockImplementation(() => [
+            userid10,
+            {...userid3, last_viewed_at: 10},
+            {...userid1, last_viewed_at: 11},
+            userid2,
+            userid12,
+        ]);
 
         const resultCallback = jest.fn();
         expect(provider.handlePretextChanged(pretext, resultCallback)).toEqual(true);
@@ -739,24 +653,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid11,
-                    userid12,
-                    {...userid1, last_viewed_at: 11},
-                    {...userid3, last_viewed_at: 10},
-                    userid10,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid11, userid12, {...userid1, last_viewed_at: 11}, {...userid3, last_viewed_at: 10}, userid10, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
             ],
         });
 
@@ -765,24 +664,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid11,
-                    userid12,
-                    {...userid1, last_viewed_at: 11},
-                    {...userid3, last_viewed_at: 10},
-                    userid10,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid11, userid12, {...userid1, last_viewed_at: 11}, {...userid3, last_viewed_at: 10}, userid10, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
                 otherMembersGroup(),
             ],
         });
@@ -792,42 +676,33 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         const pretext = '@';
         const matchedPretext = '@';
         const itemsCall2 = [
-            membersGroup([
-                userid10,
-                userid3,
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            groupsGroup([
-                groupid1,
-                groupid2,
-                groupid3,
-            ]),
-            specialMentionsGroup([
-                {username: 'here'},
-                {username: 'channel'},
-                {username: 'all'},
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
+            membersGroup([userid10, userid3, userid1, userid2, userid4]),
+            groupsGroup([groupid1, groupid2, groupid3]),
+            specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
+            nonMembersGroup([userid5, userid6]),
         ];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid1, groupid2, groupid3],
-                });
-                provider.updateMatches(resultCallback, itemsCall2, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid1, groupid2, groupid3],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall2, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -839,22 +714,9 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
             groups: [
-                membersGroup([
-                    userid10,
-                    userid3,
-                    userid1,
-                    userid2,
-                ]),
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-                specialMentionsGroup([
-                    {username: 'here'},
-                    {username: 'channel'},
-                    {username: 'all'},
-                ]),
+                membersGroup([userid10, userid3, userid1, userid2]),
+                groupsGroup([groupid1, groupid2, groupid3]),
+                specialMentionsGroup([{username: 'here'}, {username: 'channel'}, {username: 'all'}]),
             ],
         });
 
@@ -873,25 +735,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for "@h"', async () => {
         const pretext = '@h';
         const matchedPretext = '@h';
-        const itemsCall3 = [
-            specialMentionsGroup([
-                {username: 'here'},
-            ]),
-        ];
+        const itemsCall3 = [specialMentionsGroup([{username: 'here'}])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [],
-                    out_of_channel: [],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [],
+                                out_of_channel: [],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -902,23 +768,14 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                specialMentionsGroup([
-                    {username: 'here'},
-                ]),
-            ],
+            groups: [specialMentionsGroup([{username: 'here'}])],
         });
 
         jest.runOnlyPendingTimers();
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                specialMentionsGroup([
-                    {username: 'here'},
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [specialMentionsGroup([{username: 'here'}]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -932,31 +789,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for username match "@user"', async () => {
         const pretext = '@user';
         const matchedPretext = '@user';
-        const itemsCall3 = [
-            membersGroup([
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
-        ];
+        const itemsCall3 = [membersGroup([userid1, userid2, userid4]), nonMembersGroup([userid5, userid6])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -967,24 +822,13 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid1,
-                    userid2,
-                ]),
-            ],
+            groups: [membersGroup([userid1, userid2])],
         });
 
         jest.runOnlyPendingTimers();
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid1,
-                    userid2,
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [membersGroup([userid1, userid2]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -998,25 +842,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for username match "@six"', async () => {
         const pretext = '@six';
         const matchedPretext = '@six';
-        const itemsCall3 = [
-            nonMembersGroup([
-                userid6,
-            ]),
-        ];
+        const itemsCall3 = [nonMembersGroup([userid6])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1034,9 +882,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                otherMembersGroup(),
-            ],
+            groups: [otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1050,25 +896,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for username match "@split"', async () => {
         const pretext = '@split';
         const matchedPretext = '@split';
-        const itemsCall3 = [
-            nonMembersGroup([
-                userid6,
-            ]),
-        ];
+        const itemsCall3 = [nonMembersGroup([userid6])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1086,9 +936,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                otherMembersGroup(),
-            ],
+            groups: [otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1102,25 +950,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for username match "@-split"', async () => {
         const pretext = '@-split';
         const matchedPretext = '@-split';
-        const itemsCall3 = [
-            nonMembersGroup([
-                userid6,
-            ]),
-        ];
+        const itemsCall3 = [nonMembersGroup([userid6])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [],
-                    out_of_channel: [userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [],
+                                out_of_channel: [userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1137,9 +989,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         jest.runOnlyPendingTimers();
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                otherMembersGroup(),
-            ],
+            groups: [otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1153,25 +1003,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for username match "@junior"', async () => {
         const pretext = '@junior';
         const matchedPretext = '@junior';
-        const itemsCall3 = [
-            nonMembersGroup([
-                userid6,
-            ]),
-        ];
+        const itemsCall3 = [nonMembersGroup([userid6])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [],
-                    out_of_channel: [userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [],
+                                out_of_channel: [userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1189,9 +1043,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                otherMembersGroup(),
-            ],
+            groups: [otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1205,26 +1057,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for first_name match "@X"', async () => {
         const pretext = '@X';
         const matchedPretext = '@x';
-        const itemsCall3 = [
-            membersGroup([
-                userid3,
-                userid4,
-            ]),
-        ];
+        const itemsCall3 = [membersGroup([userid3, userid4])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1235,23 +1090,14 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-            ],
+            groups: [membersGroup([userid3])],
         });
 
         jest.runOnlyPendingTimers();
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [membersGroup([userid3]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1265,26 +1111,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for last_name match "@Y"', async () => {
         const pretext = '@Y';
         const matchedPretext = '@y';
-        const itemsCall3 = [
-            membersGroup([
-                userid3,
-                userid4,
-            ]),
-        ];
+        const itemsCall3 = [membersGroup([userid3, userid4])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1295,23 +1144,14 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-            ],
+            groups: [membersGroup([userid3])],
         });
 
         jest.runOnlyPendingTimers();
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [membersGroup([userid3]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1325,27 +1165,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for nickname match "@Z"', async () => {
         const pretext = '@Z';
         const matchedPretext = '@z';
-        const itemsCall3 = [
-            membersGroup([
-                userid10,
-                userid3,
-                userid4,
-            ]),
-        ];
+        const itemsCall3 = [membersGroup([userid10, userid3, userid4])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1356,25 +1198,14 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid10,
-                    userid3,
-                ]),
-            ],
+            groups: [membersGroup([userid10, userid3])],
         });
 
         jest.runOnlyPendingTimers();
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid10,
-                    userid3,
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [membersGroup([userid10, userid3]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1388,31 +1219,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest ignore out_of_channel if found locally', async () => {
         const pretext = '@user';
         const matchedPretext = '@user';
-        const itemsCall3 = [
-            membersGroup([
-                userid1,
-                userid2,
-                userid4,
-            ]),
-            nonMembersGroup([
-                userid5,
-                userid6,
-            ]),
-        ];
+        const itemsCall3 = [membersGroup([userid1, userid2, userid4]), nonMembersGroup([userid5, userid6])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4],
-                    out_of_channel: [userid1, userid2, userid5, userid6],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4],
+                                out_of_channel: [userid1, userid2, userid5, userid6],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1423,25 +1252,14 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid1,
-                    userid2,
-                ]),
-            ],
+            groups: [membersGroup([userid1, userid2])],
         });
 
         jest.runOnlyPendingTimers();
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid1,
-                    userid2,
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [membersGroup([userid1, userid2]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1455,27 +1273,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should prioritise username match over other matches for in channel users', async () => {
         const pretext = '@x';
         const matchedPretext = '@x';
-        const itemsCall3 = [
-            membersGroup([
-                userid7,
-                userid3,
-                userid4,
-            ]),
-        ];
+        const itemsCall3 = [membersGroup([userid7, userid3, userid4])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [userid4, userid7],
-                    out_of_channel: [],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [userid4, userid7],
+                                out_of_channel: [],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1486,23 +1306,14 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-            ],
+            groups: [membersGroup([userid3])],
         });
 
         jest.runOnlyPendingTimers();
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [membersGroup([userid3]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1516,29 +1327,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should prioritise username match over other matches for out of channel users', async () => {
         const pretext = '@x';
         const matchedPretext = '@x';
-        const itemsCall3 = [
-            membersGroup([
-                userid3,
-            ]),
-            nonMembersGroup([
-                userid7,
-                userid4,
-            ]),
-        ];
+        const itemsCall3 = [membersGroup([userid3]), nonMembersGroup([userid7, userid4])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [],
-                    out_of_channel: [userid4, userid7],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [],
+                                out_of_channel: [userid4, userid7],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1549,23 +1360,14 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-            ],
+            groups: [membersGroup([userid3])],
         });
 
         jest.runOnlyPendingTimers();
 
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                membersGroup([
-                    userid3,
-                ]),
-                otherMembersGroup(),
-            ],
+            groups: [membersGroup([userid3]), otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1579,25 +1381,29 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
     it('should suggest for full name match "robert ward"', async () => {
         const pretext = '@robert ward';
         const matchedPretext = '@robert ward';
-        const itemsCall3 = [
-            nonMembersGroup([
-                userid8,
-            ]),
-        ];
+        const itemsCall3 = [nonMembersGroup([userid8])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [],
-                    out_of_channel: [userid8],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [],
+                                out_of_channel: [userid8],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1614,9 +1420,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         jest.runOnlyPendingTimers();
         expect(resultCallback).toHaveBeenNthCalledWith(2, {
             matchedPretext,
-            groups: [
-                otherMembersGroup(),
-            ],
+            groups: [otherMembersGroup()],
         });
 
         await Promise.resolve().then(() => {
@@ -1633,17 +1437,25 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
         const params = {
             ...baseParams,
             useChannelMentions: false,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [],
-                    out_of_channel: [],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid1, groupid2, groupid3],
-                });
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [],
+                                out_of_channel: [],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid1, groupid2, groupid3],
+                        });
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1654,38 +1466,36 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                groupsGroup([
-                    groupid1,
-                    groupid2,
-                    groupid3,
-                ]),
-            ],
+            groups: [groupsGroup([groupid1, groupid2, groupid3])],
         });
     });
 
     it('should suggest for full group display name match "software engineers"', async () => {
         const pretext = '@software engineers';
         const matchedPretext = '@software engineers';
-        const itemsCall3 = [
-            groupsGroup([
-                groupid3,
-            ]),
-        ];
+        const itemsCall3 = [groupsGroup([groupid3])];
         const params = {
             ...baseParams,
-            autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({data: {
-                    users: [],
-                    out_of_channel: [],
-                }});
-            })),
-            searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolve({
-                    data: [groupid3],
-                });
-                provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
-            })),
+            autocompleteUsersInChannel: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: {
+                                users: [],
+                                out_of_channel: [],
+                            },
+                        });
+                    }),
+            ),
+            searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolve({
+                            data: [groupid3],
+                        });
+                        provider.updateMatches(resultCallback, itemsCall3, matchedPretext);
+                    }),
+            ),
         };
 
         const provider = new AtMentionProvider(params);
@@ -1696,11 +1506,7 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
         expect(resultCallback).toHaveBeenNthCalledWith(1, {
             matchedPretext,
-            groups: [
-                groupsGroup([
-                    groupid3,
-                ]),
-            ],
+            groups: [groupsGroup([groupid3])],
         });
     });
 
@@ -1720,18 +1526,26 @@ describe('components/suggestion/at_mention_provider/AtMentionProvider', () => {
 
                 const testParams = {
                     ...baseParams,
-                    autocompleteUsersInChannel: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                        resolve({data: {
-                            users: [userid4],
-                            out_of_channel: [userid5, userid6],
-                        }});
-                    })),
-                    searchAssociatedGroupsForReference: jest.fn().mockImplementation(() => new Promise((resolve) => {
-                        resolve({
-                            data: [groupid1, groupid2, groupid3],
-                        });
-                        mentionProvider.updateMatches(callback, finalGroups, expectedMatched);
-                    })),
+                    autocompleteUsersInChannel: jest.fn().mockImplementation(
+                        () =>
+                            new Promise((resolve) => {
+                                resolve({
+                                    data: {
+                                        users: [userid4],
+                                        out_of_channel: [userid5, userid6],
+                                    },
+                                });
+                            }),
+                    ),
+                    searchAssociatedGroupsForReference: jest.fn().mockImplementation(
+                        () =>
+                            new Promise((resolve) => {
+                                resolve({
+                                    data: [groupid1, groupid2, groupid3],
+                                });
+                                mentionProvider.updateMatches(callback, finalGroups, expectedMatched);
+                            }),
+                    ),
                 };
 
                 const mentionProvider = new AtMentionProvider(testParams);

@@ -16,26 +16,16 @@ import {convertEmojiSkinTone} from 'utils/emoji_utils';
 
 import type {GlobalState} from 'types/store';
 
-export const getEmojiMap = createSelector(
-    'getEmojiMap',
-    getCustomEmojisByName,
-    (customEmojisByName) => {
-        return new EmojiMap(customEmojisByName);
-    },
-);
+export const getEmojiMap = createSelector('getEmojiMap', getCustomEmojisByName, (customEmojisByName) => {
+    return new EmojiMap(customEmojisByName);
+});
 
-export const getShortcutReactToLastPostEmittedFrom = (state: GlobalState) =>
-    state.views.emoji.shortcutReactToLastPostEmittedFrom;
+export const getShortcutReactToLastPostEmittedFrom = (state: GlobalState) => state.views.emoji.shortcutReactToLastPostEmittedFrom;
 
 export const getRecentEmojisData = createSelector(
     'getRecentEmojisData',
     (state: GlobalState) => {
-        return get(
-            state,
-            Preferences.RECENT_EMOJIS,
-            getCurrentUserId(state),
-            '[]',
-        );
+        return get(state, Preferences.RECENT_EMOJIS, getCurrentUserId(state), '[]');
     },
     getUserSkinTone,
     (recentEmojis: string, userSkinTone: string) => {
@@ -80,13 +70,9 @@ export function normalizeRecentEmojisData(data: RecentEmojiData[], userSkinTone:
     return normalizedData;
 }
 
-export const getRecentEmojisNames = createSelector(
-    'getRecentEmojisNames',
-    getRecentEmojisData,
-    (recentEmojisData: RecentEmojiData[]) => {
-        return recentEmojisData.map((emoji) => emoji.name);
-    },
-);
+export const getRecentEmojisNames = createSelector('getRecentEmojisNames', getRecentEmojisData, (recentEmojisData: RecentEmojiData[]) => {
+    return recentEmojisData.map((emoji) => emoji.name);
+});
 
 export function getUserSkinTone(state: GlobalState): string {
     return get(state, Preferences.CATEGORY_EMOJI, Preferences.EMOJI_SKINTONE, 'default');
@@ -97,22 +83,17 @@ export function isCustomEmojiEnabled(state: GlobalState) {
     return config && config.EnableCustomEmoji === 'true';
 }
 
-export const getOneClickReactionEmojis = createSelector(
-    'getOneClickReactionEmojis',
-    getEmojiMap,
-    getRecentEmojisNames,
-    (emojiMap, recentEmojis: string[]) => {
-        if (recentEmojis.length === 0) {
-            return [];
-        }
+export const getOneClickReactionEmojis = createSelector('getOneClickReactionEmojis', getEmojiMap, getRecentEmojisNames, (emojiMap, recentEmojis: string[]) => {
+    if (recentEmojis.length === 0) {
+        return [];
+    }
 
-        return (recentEmojis).
-            map((recentEmoji) => emojiMap.get(recentEmoji)).
-            filter(isDefined).
-            slice(-3).
-            reverse();
-    },
-);
+    return recentEmojis
+        .map((recentEmoji) => emojiMap.get(recentEmoji))
+        .filter(isDefined)
+        .slice(-3)
+        .reverse();
+});
 
 function isDefined<T>(t: T | undefined): t is T {
     return Boolean(t);

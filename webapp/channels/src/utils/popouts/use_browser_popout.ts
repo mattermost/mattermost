@@ -16,17 +16,23 @@ export function useBrowserPopout() {
                 if (blockState.pathname.startsWith('/_popout')) {
                     return undefined;
                 }
-                window.opener.postMessage({
-                    channel: NAVIGATE_CHANNEL,
-                    args: [blockState.pathname],
-                }, window.location.origin);
+                window.opener.postMessage(
+                    {
+                        channel: NAVIGATE_CHANNEL,
+                        args: [blockState.pathname],
+                    },
+                    window.location.origin,
+                );
                 return false;
             });
             const closeListener = () => {
-                window.opener.postMessage({
-                    channel: CLOSE_CHANNEL,
-                    args: [],
-                }, window.location.origin);
+                window.opener.postMessage(
+                    {
+                        channel: CLOSE_CHANNEL,
+                        args: [],
+                    },
+                    window.location.origin,
+                );
             };
 
             window.addEventListener('beforeunload', closeListener);
@@ -41,10 +47,13 @@ export function useBrowserPopout() {
 }
 
 export function sendToParent(channel: string, ...args: any[]) {
-    window.opener.postMessage({
-        channel,
-        args,
-    }, window.location.origin);
+    window.opener.postMessage(
+        {
+            channel,
+            args,
+        },
+        window.location.origin,
+    );
 }
 
 export function onMessageFromParent(listener: (channel: string, ...args: any[]) => void) {

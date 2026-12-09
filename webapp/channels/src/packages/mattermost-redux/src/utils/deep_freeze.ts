@@ -56,9 +56,12 @@ export default function deepFreezeAndThrowOnMutation(object: any): any {
 
 function throwOnImmutableMutation(key: string, value: any) {
     throw Error(
-        'You attempted to set the key `' + key + '` with the value `' +
-        JSON.stringify(value) + '` on an object that is meant to be immutable ' +
-        'and has been frozen.',
+        'You attempted to set the key `' +
+            key +
+            '` with the value `' +
+            JSON.stringify(value) +
+            '` on an object that is meant to be immutable ' +
+            'and has been frozen.',
     );
 }
 

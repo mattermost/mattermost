@@ -17,12 +17,7 @@ type ActionsMenuButtonProps = {
     popupId: string;
 };
 
-const ActionsMenuButton = React.forwardRef<HTMLButtonElement, ActionsMenuButtonProps>(({
-    buttonId,
-    onClick,
-    isMenuOpen,
-    popupId,
-}, ref) => {
+const ActionsMenuButton = React.forwardRef<HTMLButtonElement, ActionsMenuButtonProps>(({buttonId, onClick, isMenuOpen, popupId}, ref) => {
     const {formatMessage} = useIntl();
     const ariaLabel = formatMessage({id: 'post_info.actions.tooltip.actions', defaultMessage: 'Actions'}).toLowerCase();
 
@@ -45,7 +40,7 @@ const ActionsMenuButton = React.forwardRef<HTMLButtonElement, ActionsMenuButtonP
                 className={classNames('post-menu__item', {
                     'post-menu__item--active': isMenuOpen,
                 })}
-                icon={<Icon glyph={<AppsIcon/>}/>}
+                icon={<Icon glyph={<AppsIcon />} />}
                 active={isMenuOpen}
                 aria-label={ariaLabel}
                 aria-controls={popupId}

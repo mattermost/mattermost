@@ -31,10 +31,7 @@ const RootPortal = ({children}: Props) => {
         };
     }, []);
 
-    return ReactDOM.createPortal(
-        children,
-        el.current,
-    );
+    return ReactDOM.createPortal(children, el.current);
 };
 
 export default React.memo(RootPortal);

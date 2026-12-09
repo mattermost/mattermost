@@ -55,22 +55,18 @@ export function getInt(state: GlobalState, category: string, name: string, defau
 }
 
 export function makeGetCategory(selectorName: string, category: string): (state: GlobalState) => PreferenceType[] {
-    return createIdsSelector(
-        selectorName,
-        getMyPreferences,
-        (preferences) => {
-            const prefix = category + '--';
-            const prefsInCategory: PreferenceType[] = [];
+    return createIdsSelector(selectorName, getMyPreferences, (preferences) => {
+        const prefix = category + '--';
+        const prefsInCategory: PreferenceType[] = [];
 
-            for (const key in preferences) {
-                if (key.startsWith(prefix)) {
-                    prefsInCategory.push(preferences[key]);
-                }
+        for (const key in preferences) {
+            if (key.startsWith(prefix)) {
+                prefsInCategory.push(preferences[key]);
             }
+        }
 
-            return prefsInCategory;
-        },
-    );
+        return prefsInCategory;
+    });
 }
 
 export function makeGetUserCategory(selectorName: string, category: string): (state: GlobalState, userID: string) => PreferenceType[] {
@@ -101,7 +97,7 @@ export const getTeammateNameDisplaySetting: (state: GlobalState) => string = cre
     (state) => getPreferenceObject(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.NAME_NAME_FORMAT),
     getLicense,
     (config, teammateNameDisplayPreference, license) => {
-        const useAdminTeammateNameDisplaySetting = (license && license.LockTeammateNameDisplay === 'true') && config.LockTeammateNameDisplay === 'true';
+        const useAdminTeammateNameDisplaySetting = license && license.LockTeammateNameDisplay === 'true' && config.LockTeammateNameDisplay === 'true';
         if (teammateNameDisplayPreference && !useAdminTeammateNameDisplaySetting) {
             return teammateNameDisplayPreference.value || '';
         } else if (config.TeammateNameDisplay) {
@@ -218,7 +214,8 @@ export function shouldShowJoinLeaveMessages(state: GlobalState) {
 // shouldShowUnreadsCategory returns true if the user has unereads grouped separately with the new sidebar enabled.
 export const shouldShowUnreadsCategory: (state: GlobalState, userPreferences?: PreferencesType) => boolean = createSelector(
     'shouldShowUnreadsCategory',
-    (state: GlobalState, userPreferences?: PreferencesType) => get(state, Preferences.CATEGORY_SIDEBAR_SETTINGS, Preferences.SHOW_UNREAD_SECTION, '', userPreferences),
+    (state: GlobalState, userPreferences?: PreferencesType) =>
+        get(state, Preferences.CATEGORY_SIDEBAR_SETTINGS, Preferences.SHOW_UNREAD_SECTION, '', userPreferences),
     (state: GlobalState, userPreferences?: PreferencesType) => get(state, Preferences.CATEGORY_SIDEBAR_SETTINGS, '', '', userPreferences),
     (state: GlobalState) => getConfig(state).ExperimentalGroupUnreadChannels,
     (userPreference: string, oldUserPreference: string, serverDefault?: string): boolean => {
@@ -237,7 +234,13 @@ export const shouldShowUnreadsCategory: (state: GlobalState, userPreferences?: P
 );
 
 export function getUnreadScrollPositionPreference(state: GlobalState, userPreferences?: PreferencesType): string {
-    return get(state, Preferences.CATEGORY_ADVANCED_SETTINGS, Preferences.UNREAD_SCROLL_POSITION, Preferences.UNREAD_SCROLL_POSITION_START_FROM_LEFT, userPreferences);
+    return get(
+        state,
+        Preferences.CATEGORY_ADVANCED_SETTINGS,
+        Preferences.UNREAD_SCROLL_POSITION,
+        Preferences.UNREAD_SCROLL_POSITION_START_FROM_LEFT,
+        userPreferences,
+    );
 }
 
 export function getCollapsedThreadsPreference(state: GlobalState): string {
@@ -248,12 +251,7 @@ export function getCollapsedThreadsPreference(state: GlobalState): string {
         preferenceDefault = Preferences.COLLAPSED_REPLY_THREADS_ON;
     }
 
-    return get(
-        state,
-        Preferences.CATEGORY_DISPLAY_SETTINGS,
-        Preferences.COLLAPSED_REPLY_THREADS,
-        preferenceDefault,
-    );
+    return get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLLAPSED_REPLY_THREADS, preferenceDefault);
 }
 
 export function getCollapsedThreadsPreferenceFromPreferences(state: GlobalState, userPreferences: PreferencesType): string {
@@ -264,12 +262,7 @@ export function getCollapsedThreadsPreferenceFromPreferences(state: GlobalState,
         preferenceDefault = Preferences.COLLAPSED_REPLY_THREADS_ON;
     }
 
-    return getFromPreferences(
-        userPreferences,
-        Preferences.CATEGORY_DISPLAY_SETTINGS,
-        Preferences.COLLAPSED_REPLY_THREADS,
-        preferenceDefault,
-    );
+    return getFromPreferences(userPreferences, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLLAPSED_REPLY_THREADS, preferenceDefault);
 }
 
 export function isCollapsedThreadsAllowed(state: GlobalState): boolean {

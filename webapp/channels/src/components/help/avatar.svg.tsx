@@ -4,7 +4,6 @@
 import React, {type JSX} from 'react';
 
 const LeonardRileyAvatar = (): JSX.Element => (
-
     <svg
         width='33'
         height='33'
@@ -65,8 +64,6 @@ const LeonardRileyAvatar = (): JSX.Element => (
             />
         </defs>
     </svg>
-
 );
 
 export default LeonardRileyAvatar;
-

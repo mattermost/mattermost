@@ -35,23 +35,29 @@ export default function UserAccountProfileMenuItem(props: Props) {
         const taskName = OnboardingTasksName.COMPLETE_YOUR_PROFILE;
         const steps = TaskNameMapToSteps[taskName];
 
-        dispatch(savePreferences(props.userId, [{
-            user_id: props.userId,
-            category: OnboardingTaskCategory,
-            name: taskName,
-            value: steps.FINISHED.toString(),
-        }]));
+        dispatch(
+            savePreferences(props.userId, [
+                {
+                    user_id: props.userId,
+                    category: OnboardingTaskCategory,
+                    name: taskName,
+                    value: steps.FINISHED.toString(),
+                },
+            ]),
+        );
     }
 
     function handleClick() {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.USER_SETTINGS,
-            dialogType: UserSettingsModal,
-            dialogProps: {
-                isContentProductSettings: false,
-                focusOriginElement: 'userAccountMenuButton',
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.USER_SETTINGS,
+                dialogType: UserSettingsModal,
+                dialogProps: {
+                    isContentProductSettings: false,
+                    focusOriginElement: 'userAccountMenuButton',
+                },
+            }),
+        );
 
         if (isCompleteYourProfileTaskPending) {
             handleTourClick();
@@ -72,9 +78,7 @@ export default function UserAccountProfileMenuItem(props: Props) {
                     defaultMessage='Profile'
                 />
             }
-            trailingElements={isCompleteYourProfileTaskPending && (
-                <CompleteYourProfileTour/>
-            )}
+            trailingElements={isCompleteYourProfileTaskPending && <CompleteYourProfileTour />}
             aria-haspopup={true}
             onClick={handleClick}
         />

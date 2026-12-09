@@ -36,10 +36,13 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getMissingProfilesByIds,
-            getMissingProfilesByUsernames,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getMissingProfilesByIds,
+                getMissingProfilesByUsernames,
+            },
+            dispatch,
+        ),
     };
 }
 

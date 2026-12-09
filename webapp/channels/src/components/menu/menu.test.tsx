@@ -8,13 +8,7 @@ import {GenericModal} from '@mattermost/components';
 
 import ModalController from 'components/modal_controller';
 
-import {
-    renderWithContext,
-    screen,
-    userEvent,
-    waitFor,
-    waitForElementToBeRemoved,
-} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor, waitForElementToBeRemoved} from 'tests/react_testing_utils';
 import {WindowSizes} from 'utils/constants';
 
 import {Menu} from './menu';
@@ -23,9 +17,7 @@ import {SubMenu} from './sub_menu';
 
 describe('menu click handlers', () => {
     test('should be able to open a React Bootstrap modal with the mouse', async () => {
-        renderWithContext(
-            <MenuWithModal/>,
-        );
+        renderWithContext(<MenuWithModal />);
 
         expect(screen.queryByText('Open modal')).not.toBeInTheDocument();
         expect(screen.queryByText('A Modal')).not.toBeInTheDocument();
@@ -48,9 +40,7 @@ describe('menu click handlers', () => {
         const key = enterOrSpace === 'space' ? ' ' : '{enter}';
 
         test(`should be able to open a React Bootstrap modal with the keyboard using the ${enterOrSpace} key`, async () => {
-            renderWithContext(
-                <MenuWithModal/>,
-            );
+            renderWithContext(<MenuWithModal />);
 
             expect(screen.queryByText('Open modal')).not.toBeInTheDocument();
             expect(screen.queryByText('A Modal')).not.toBeInTheDocument();
@@ -83,9 +73,7 @@ describe('menu click handlers', () => {
     }
 
     test('should be able to open a React Bootstrap modal from a submenu with the mouse', async () => {
-        renderWithContext(
-            <MenuWithSubMenuModal/>,
-        );
+        renderWithContext(<MenuWithSubMenuModal />);
 
         expect(screen.queryByText('Open submenu')).not.toBeInTheDocument();
         expect(screen.queryByText('Open modal')).not.toBeInTheDocument();
@@ -118,9 +106,7 @@ describe('menu click handlers', () => {
         const key = enterOrSpace === 'space' ? ' ' : '{enter}';
 
         test(`should be able to open a React Bootstrap modal with the keyboard using the ${enterOrSpace} key`, async () => {
-            renderWithContext(
-                <MenuWithSubMenuModal/>,
-            );
+            renderWithContext(<MenuWithSubMenuModal />);
 
             expect(screen.queryByText('Open submenu')).not.toBeInTheDocument();
             expect(screen.queryByText('Open modal')).not.toBeInTheDocument();
@@ -191,11 +177,11 @@ function MenuWithModal() {
                 menuButton={{
                     id: 'Menu-Button',
                     'aria-label': 'menu with modal button',
-                    children: <DotsVerticalIcon size={16}/>,
+                    children: <DotsVerticalIcon size={16} />,
                 }}
             >
-                <OtherMenuItem/>
-                <OtherMenuItem/>
+                <OtherMenuItem />
+                <OtherMenuItem />
                 <MenuItem
                     labels={<span>{'Open modal'}</span>}
                     onClick={() => setShowModal(true)}
@@ -232,22 +218,22 @@ function MenuWithSubMenuModal() {
                 menuButton={{
                     id: 'Menu-Button',
                     'aria-label': 'menu with modal button',
-                    children: <DotsVerticalIcon size={16}/>,
+                    children: <DotsVerticalIcon size={16} />,
                 }}
             >
-                <OtherMenuItem/>
+                <OtherMenuItem />
                 <SubMenu
                     id='Menu-SubMenu'
                     labels={<>{'Open submenu'}</>}
                     menuId='Menu-SubMenu-Menu'
                 >
-                    <OtherMenuItem/>
-                    <OtherMenuItem/>
+                    <OtherMenuItem />
+                    <OtherMenuItem />
                     <MenuItem
                         labels={<span>{'Open modal from submenu'}</span>}
                         onClick={() => setShowModal(true)}
                     />
-                    <OtherMenuItem/>
+                    <OtherMenuItem />
                 </SubMenu>
             </Menu>
             {modal}
@@ -295,7 +281,7 @@ describe('Menu in mobile view', () => {
                     menuButton={{
                         id: 'Menu-Button',
                         'aria-label': 'mobile menu button',
-                        children: <DotsVerticalIcon size={16}/>,
+                        children: <DotsVerticalIcon size={16} />,
                     }}
                 >
                     <MenuItem
@@ -304,7 +290,7 @@ describe('Menu in mobile view', () => {
                         onClick={onItemClick}
                     />
                 </Menu>
-                <ModalController/>
+                <ModalController />
             </>
         );
     }
@@ -314,7 +300,7 @@ describe('Menu in mobile view', () => {
     }
 
     test('opens as a modal and closes when a menu item is selected', async () => {
-        renderWithContext(<MobileMenu/>, mobileState);
+        renderWithContext(<MobileMenu />, mobileState);
 
         await userEvent.click(screen.getByLabelText('mobile menu button'));
 
@@ -327,7 +313,7 @@ describe('Menu in mobile view', () => {
     });
 
     test('stays open when a menu item opts out of closing on select', async () => {
-        renderWithContext(<MobileMenu disableCloseOnSelect={true}/>, mobileState);
+        renderWithContext(<MobileMenu disableCloseOnSelect={true} />, mobileState);
 
         await userEvent.click(screen.getByLabelText('mobile menu button'));
 
@@ -360,12 +346,14 @@ describe('Menu — isMenuOpen control transition matrix', () => {
                 menuButton={{
                     id: 'Menu-Button',
                     'aria-label': 'controlled menu button',
-                    children: <DotsVerticalIcon size={16}/>,
+                    children: <DotsVerticalIcon size={16} />,
                 }}
             >
                 <MenuItem
                     labels={<span>{'Item 1'}</span>}
-                    onClick={() => { /* noop */ }}
+                    onClick={() => {
+                        /* noop */
+                    }}
                 />
             </Menu>
         );
@@ -377,7 +365,7 @@ describe('Menu — isMenuOpen control transition matrix', () => {
 
     describe('uncontrolled (no isMenuOpen prop)', () => {
         test('starts closed; user click opens', async () => {
-            renderWithContext(<ControllableMenu/>);
+            renderWithContext(<ControllableMenu />);
 
             expect(getMenu()).not.toBeInTheDocument();
 
@@ -387,7 +375,7 @@ describe('Menu — isMenuOpen control transition matrix', () => {
         });
 
         test('Escape closes the open menu', async () => {
-            renderWithContext(<ControllableMenu/>);
+            renderWithContext(<ControllableMenu />);
 
             await userEvent.click(screen.getByLabelText('controlled menu button'));
             expect(getMenu()).toBeInTheDocument();
@@ -400,13 +388,13 @@ describe('Menu — isMenuOpen control transition matrix', () => {
 
     describe('controlled mount', () => {
         test('mounting with isMenuOpen={true} opens immediately', () => {
-            renderWithContext(<ControllableMenu forceOpen={true}/>);
+            renderWithContext(<ControllableMenu forceOpen={true} />);
 
             expect(getMenu()).toBeInTheDocument();
         });
 
         test('mounting with isMenuOpen={false} stays closed', () => {
-            renderWithContext(<ControllableMenu forceOpen={false}/>);
+            renderWithContext(<ControllableMenu forceOpen={false} />);
 
             expect(getMenu()).not.toBeInTheDocument();
         });
@@ -414,46 +402,46 @@ describe('Menu — isMenuOpen control transition matrix', () => {
 
     describe('controlled prop transitions', () => {
         test('undefined → true: opens', () => {
-            const {rerender} = renderWithContext(<ControllableMenu/>);
+            const {rerender} = renderWithContext(<ControllableMenu />);
             expect(getMenu()).not.toBeInTheDocument();
 
-            rerender(<ControllableMenu forceOpen={true}/>);
+            rerender(<ControllableMenu forceOpen={true} />);
 
             expect(getMenu()).toBeInTheDocument();
         });
 
         test('true → false: closes', async () => {
-            const {rerender} = renderWithContext(<ControllableMenu forceOpen={true}/>);
+            const {rerender} = renderWithContext(<ControllableMenu forceOpen={true} />);
             expect(getMenu()).toBeInTheDocument();
 
-            rerender(<ControllableMenu forceOpen={false}/>);
+            rerender(<ControllableMenu forceOpen={false} />);
 
             await waitForElementToBeRemoved(getMenu);
         });
 
         test('false → true: opens', () => {
-            const {rerender} = renderWithContext(<ControllableMenu forceOpen={false}/>);
+            const {rerender} = renderWithContext(<ControllableMenu forceOpen={false} />);
             expect(getMenu()).not.toBeInTheDocument();
 
-            rerender(<ControllableMenu forceOpen={true}/>);
+            rerender(<ControllableMenu forceOpen={true} />);
 
             expect(getMenu()).toBeInTheDocument();
         });
 
         test('true → undefined: stays open (releases control)', () => {
-            const {rerender} = renderWithContext(<ControllableMenu forceOpen={true}/>);
+            const {rerender} = renderWithContext(<ControllableMenu forceOpen={true} />);
             expect(getMenu()).toBeInTheDocument();
 
-            rerender(<ControllableMenu/>);
+            rerender(<ControllableMenu />);
 
             expect(getMenu()).toBeInTheDocument();
         });
 
         test('false → undefined: stays closed', () => {
-            const {rerender} = renderWithContext(<ControllableMenu forceOpen={false}/>);
+            const {rerender} = renderWithContext(<ControllableMenu forceOpen={false} />);
             expect(getMenu()).not.toBeInTheDocument();
 
-            rerender(<ControllableMenu/>);
+            rerender(<ControllableMenu />);
 
             expect(getMenu()).not.toBeInTheDocument();
         });
@@ -465,26 +453,26 @@ describe('Menu — isMenuOpen control transition matrix', () => {
             // sequence: user opens menu (uncontrolled), reorder fallback
             // promotes to controlled-true, then onOverflowOpenChange(false)
             // sets controlled-false, menu must close.
-            const {rerender} = renderWithContext(<ControllableMenu/>);
+            const {rerender} = renderWithContext(<ControllableMenu />);
             await userEvent.click(screen.getByLabelText('controlled menu button'));
             expect(getMenu()).toBeInTheDocument();
 
             // Reorder starts → fallback promotes to controlled-true
-            rerender(<ControllableMenu forceOpen={true}/>);
+            rerender(<ControllableMenu forceOpen={true} />);
             expect(getMenu()).toBeInTheDocument();
 
             // Cross overflow→bar → controlled-false issued
-            rerender(<ControllableMenu forceOpen={false}/>);
+            rerender(<ControllableMenu forceOpen={false} />);
 
             await waitForElementToBeRemoved(getMenu);
         });
 
         test('after release, user can dismiss the open menu', async () => {
-            const {rerender} = renderWithContext(<ControllableMenu forceOpen={true}/>);
+            const {rerender} = renderWithContext(<ControllableMenu forceOpen={true} />);
             expect(getMenu()).toBeInTheDocument();
 
             // Caller releases control; menu stays open in uncontrolled mode
-            rerender(<ControllableMenu/>);
+            rerender(<ControllableMenu />);
             expect(getMenu()).toBeInTheDocument();
 
             // User dismisses
@@ -494,11 +482,11 @@ describe('Menu — isMenuOpen control transition matrix', () => {
         });
 
         test('after release, user can re-open via the button', async () => {
-            const {rerender} = renderWithContext(<ControllableMenu forceOpen={false}/>);
+            const {rerender} = renderWithContext(<ControllableMenu forceOpen={false} />);
             expect(getMenu()).not.toBeInTheDocument();
 
             // Caller releases the close command
-            rerender(<ControllableMenu/>);
+            rerender(<ControllableMenu />);
             expect(getMenu()).not.toBeInTheDocument();
 
             await userEvent.click(screen.getByLabelText('controlled menu button'));
@@ -565,7 +553,7 @@ describe('Menu with openOnHover', () => {
         const onItemClick = jest.fn();
         renderWithContext(
             <>
-                <input aria-label='Message'/>
+                <input aria-label='Message' />
                 <Menu
                     menuButton={{id: 'hover-menu-button', children: 'Teams'}}
                     menu={{id: 'hover-menu', 'aria-label': 'Teams menu', openOnHover: true}}
@@ -694,7 +682,7 @@ describe('mobile button-triggered menu', () => {
 
         renderWithContext(
             <>
-                <ModalController/>
+                <ModalController />
                 <Menu
                     menuButton={{id: 'mobile-dot-btn', children: 'More'}}
                     menu={{id: 'mobile-dot-menu', 'aria-label': 'Post options', onToggle}}
@@ -732,13 +720,13 @@ describe('mobile button-triggered menu', () => {
 
         renderWithContext(
             <>
-                <ModalController/>
+                <ModalController />
                 <Menu
                     menu={{id: 'CompassMenu', compass: true, 'aria-label': 'compass menu'}}
                     menuButton={{
                         id: 'CompassMenu-Button',
                         'aria-label': 'compass menu button',
-                        children: <DotsVerticalIcon size={16}/>,
+                        children: <DotsVerticalIcon size={16} />,
                     }}
                 >
                     <MenuItem
@@ -775,7 +763,7 @@ describe('Menu — compass surface and above-trigger margin', () => {
                 anchorOrigin={{vertical: 'top', horizontal: 'left'}}
                 transformOrigin={{vertical: 'bottom', horizontal: 'left'}}
             >
-                <MenuItem labels={<span>{'Item'}</span>}/>
+                <MenuItem labels={<span>{'Item'}</span>} />
             </Menu>,
         );
     };
@@ -815,7 +803,7 @@ describe('Menu — compass surface and above-trigger margin', () => {
                     menuId='compass-sub-menu'
                     labels={<span>{'More options'}</span>}
                 >
-                    <MenuItem labels={<span>{'Sub item'}</span>}/>
+                    <MenuItem labels={<span>{'Sub item'}</span>} />
                 </SubMenu>
             </Menu>,
         );
@@ -858,7 +846,7 @@ describe('Menu — compass surface and above-trigger margin', () => {
                     menuId='mobile-compass-sub-menu'
                     labels={<span>{'Skills'}</span>}
                 >
-                    <MenuItem labels={<span>{'Manage skills'}</span>}/>
+                    <MenuItem labels={<span>{'Manage skills'}</span>} />
                 </SubMenu>
             </Menu>,
             mobileState,

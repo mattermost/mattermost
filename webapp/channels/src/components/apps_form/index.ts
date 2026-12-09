@@ -21,12 +21,15 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            doAppSubmit,
-            doAppFetchForm,
-            doAppLookup,
-            postEphemeralCallResponseForContext,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                doAppSubmit,
+                doAppFetchForm,
+                doAppLookup,
+                postEphemeralCallResponseForContext,
+            },
+            dispatch,
+        ),
     };
 }
 

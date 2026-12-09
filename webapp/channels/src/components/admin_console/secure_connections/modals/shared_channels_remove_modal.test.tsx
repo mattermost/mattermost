@@ -19,7 +19,7 @@ describe('SharedChannelsRemoveModal', () => {
     });
 
     it('renders the title and subheader copy', () => {
-        renderWithContext(<SharedChannelsRemoveModal {...baseProps}/>);
+        renderWithContext(<SharedChannelsRemoveModal {...baseProps} />);
 
         expect(screen.getByText('Remove channel')).toBeInTheDocument();
         expect(screen.getByText('The channel will be removed from this connection and will no longer be shared with it.')).toBeInTheDocument();
@@ -27,7 +27,7 @@ describe('SharedChannelsRemoveModal', () => {
 
     it('calls onConfirm when the Remove button is clicked', async () => {
         const user = userEvent.setup();
-        renderWithContext(<SharedChannelsRemoveModal {...baseProps}/>);
+        renderWithContext(<SharedChannelsRemoveModal {...baseProps} />);
 
         await user.click(screen.getByRole('button', {name: 'Remove'}));
 
@@ -36,7 +36,7 @@ describe('SharedChannelsRemoveModal', () => {
 
     it('calls onCancel when the cancel button is clicked', async () => {
         const user = userEvent.setup();
-        renderWithContext(<SharedChannelsRemoveModal {...baseProps}/>);
+        renderWithContext(<SharedChannelsRemoveModal {...baseProps} />);
 
         await user.click(screen.getByRole('button', {name: 'Cancel'}));
 
@@ -47,7 +47,7 @@ describe('SharedChannelsRemoveModal', () => {
         const user = userEvent.setup();
         const props = {...baseProps, onCancel: undefined};
 
-        renderWithContext(<SharedChannelsRemoveModal {...props}/>);
+        renderWithContext(<SharedChannelsRemoveModal {...props} />);
 
         await user.click(screen.getByRole('button', {name: 'Cancel'}));
     });

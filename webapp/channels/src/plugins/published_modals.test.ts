@@ -45,7 +45,16 @@ describe('openPublishedModal', () => {
 
 describe('canOpenPublishedModal', () => {
     test('is true for every published modal id', () => {
-        const ids: PublishedModalId[] = ['user_settings', 'invitation', 'team_settings', 'team_members', 'leave_team', 'file_preview_modal', 'new_channel_modal', 'channel_settings'];
+        const ids: PublishedModalId[] = [
+            'user_settings',
+            'invitation',
+            'team_settings',
+            'team_members',
+            'leave_team',
+            'file_preview_modal',
+            'new_channel_modal',
+            'channel_settings',
+        ];
 
         for (const id of ids) {
             expect(canOpenPublishedModal(id)).toBe(true);

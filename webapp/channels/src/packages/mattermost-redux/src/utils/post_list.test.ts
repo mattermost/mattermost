@@ -83,11 +83,7 @@ describe('makeFilterPostsAndAddSeparators', () => {
 
         // Defaults to show post
         let now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt, indicateNewMessages});
-        expect(now).toEqual([
-            '1002',
-            '1001',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1002', '1001', 'date-' + expectedDateLine]);
 
         // Show join/leave posts
         state = {
@@ -109,11 +105,7 @@ describe('makeFilterPostsAndAddSeparators', () => {
         };
 
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt, indicateNewMessages});
-        expect(now).toEqual([
-            '1002',
-            '1001',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1002', '1001', 'date-' + expectedDateLine]);
 
         // Hide join/leave posts
         state = {
@@ -135,10 +127,7 @@ describe('makeFilterPostsAndAddSeparators', () => {
         };
 
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt, indicateNewMessages});
-        expect(now).toEqual([
-            '1001',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1001', 'date-' + expectedDateLine]);
 
         // always show join/leave posts for the current user
         state = {
@@ -157,11 +146,7 @@ describe('makeFilterPostsAndAddSeparators', () => {
 
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt, indicateNewMessages});
 
-        expect(now).toEqual([
-            '1002',
-            '1001',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1002', '1001', 'date-' + expectedDateLine]);
     });
 
     it('should filter out already-expired burn-on-read posts', () => {
@@ -334,66 +319,28 @@ describe('makeFilterPostsAndAddSeparators', () => {
 
         // Do not show new messages indicator before all posts
         let now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt: 0, indicateNewMessages: true});
-        expect(now).toEqual([
-            '1010',
-            '1005',
-            '1000',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1010', '1005', '1000', 'date-' + expectedDateLine]);
 
         now = filterPostsAndAddSeparators(state, {postIds, indicateNewMessages: true, lastViewedAt: 0});
-        expect(now).toEqual([
-            '1010',
-            '1005',
-            '1000',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1010', '1005', '1000', 'date-' + expectedDateLine]);
 
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt: time + 999, indicateNewMessages: false});
-        expect(now).toEqual([
-            '1010',
-            '1005',
-            '1000',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1010', '1005', '1000', 'date-' + expectedDateLine]);
 
         // Show new messages indicator before all posts
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt: time + 999, indicateNewMessages: true});
-        expect(now).toEqual([
-            '1010',
-            '1005',
-            '1000',
-            START_OF_NEW_MESSAGES + (time + 999),
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1010', '1005', '1000', START_OF_NEW_MESSAGES + (time + 999), 'date-' + expectedDateLine]);
 
         // Show indicator between posts
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt: time + 1003, indicateNewMessages: true});
-        expect(now).toEqual([
-            '1010',
-            '1005',
-            START_OF_NEW_MESSAGES + (time + 1003),
-            '1000',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1010', '1005', START_OF_NEW_MESSAGES + (time + 1003), '1000', 'date-' + expectedDateLine]);
 
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt: time + 1006, indicateNewMessages: true});
-        expect(now).toEqual([
-            '1010',
-            START_OF_NEW_MESSAGES + (time + 1006),
-            '1005',
-            '1000',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1010', START_OF_NEW_MESSAGES + (time + 1006), '1005', '1000', 'date-' + expectedDateLine]);
 
         // Don't show indicator when all posts are read
         now = filterPostsAndAddSeparators(state, {postIds, lastViewedAt: time + 1020});
-        expect(now).toEqual([
-            '1010',
-            '1005',
-            '1000',
-            'date-' + expectedDateLine,
-        ]);
+        expect(now).toEqual(['1010', '1005', '1000', 'date-' + expectedDateLine]);
     });
 });
 
@@ -402,8 +349,8 @@ describe('makeAddDateSeparatorsForSearchResults', () => {
         const addDateSeparatorsForSearchResults = makeAddDateSeparatorsForSearchResults();
         const time = Date.now();
         const today = new Date(time);
-        const yesterday = new Date(time - (24 * 60 * 60 * 1000));
-        const dayBeforeYesterday = new Date(time - (2 * 24 * 60 * 60 * 1000));
+        const yesterday = new Date(time - 24 * 60 * 60 * 1000);
+        const dayBeforeYesterday = new Date(time - 2 * 24 * 60 * 60 * 1000);
 
         const posts = [
             TestHelper.getPostMock({id: 'post1', create_at: today.getTime()}),
@@ -495,7 +442,7 @@ describe('makeAddDateSeparatorsForSearchResults', () => {
         const addDateSeparatorsForSearchResults = makeAddDateSeparatorsForSearchResults();
         const time = Date.now();
         const today = new Date(time);
-        const yesterday = new Date(time - (24 * 60 * 60 * 1000));
+        const yesterday = new Date(time - 24 * 60 * 60 * 1000);
 
         const posts = [
             TestHelper.getPostMock({id: 'post1', create_at: today.getTime()}),
@@ -526,9 +473,7 @@ describe('makeAddDateSeparatorsForSearchResults', () => {
         const time = Date.now();
         const today = new Date(time);
 
-        const posts = [
-            TestHelper.getPostMock({id: 'post1', create_at: today.getTime()}),
-        ];
+        const posts = [TestHelper.getPostMock({id: 'post1', create_at: today.getTime()})];
         const state = {
             entities: {
                 users: {
@@ -551,9 +496,9 @@ describe('makeAddDateSeparatorsForSearchResults', () => {
         const addDateSeparatorsForSearchResults = makeAddDateSeparatorsForSearchResults();
         const time = Date.now();
         const today = new Date(time);
-        const yesterday = new Date(time - (24 * 60 * 60 * 1000));
-        const dayBeforeYesterday = new Date(time - (2 * 24 * 60 * 60 * 1000));
-        const threeDaysAgo = new Date(time - (3 * 24 * 60 * 60 * 1000));
+        const yesterday = new Date(time - 24 * 60 * 60 * 1000);
+        const dayBeforeYesterday = new Date(time - 2 * 24 * 60 * 60 * 1000);
+        const threeDaysAgo = new Date(time - 3 * 24 * 60 * 60 * 1000);
 
         const posts = [
             TestHelper.getPostMock({id: 'post1', create_at: today.getTime()}),
@@ -612,14 +557,7 @@ describe('makeCombineUserActivityPosts', () => {
     test('should do nothing if there are no user activity posts', () => {
         const combineUserActivityPosts = makeCombineUserActivityPosts();
 
-        const postIds = deepFreeze([
-            'post1',
-            START_OF_NEW_MESSAGES,
-            'post2',
-            DATE_LINE + '1001',
-            'post3',
-            DATE_LINE + '1000',
-        ]);
+        const postIds = deepFreeze(['post1', START_OF_NEW_MESSAGES, 'post2', DATE_LINE + '1001', 'post3', DATE_LINE + '1000']);
         const state = {
             entities: {
                 posts: {
@@ -640,11 +578,7 @@ describe('makeCombineUserActivityPosts', () => {
     test('should combine adjacent user activity posts', () => {
         const combineUserActivityPosts = makeCombineUserActivityPosts();
 
-        const postIds = deepFreeze([
-            'post1',
-            'post2',
-            'post3',
-        ]);
+        const postIds = deepFreeze(['post1', 'post2', 'post3']);
         const state = {
             entities: {
                 posts: {
@@ -660,19 +594,13 @@ describe('makeCombineUserActivityPosts', () => {
         const result = combineUserActivityPosts(state, postIds);
 
         expect(result).not.toBe(postIds);
-        expect(result).toEqual([
-            COMBINED_USER_ACTIVITY + 'post1_post2_post3',
-        ]);
+        expect(result).toEqual([COMBINED_USER_ACTIVITY + 'post1_post2_post3']);
     });
 
     test('should "combine" a single activity post', () => {
         const combineUserActivityPosts = makeCombineUserActivityPosts();
 
-        const postIds = deepFreeze([
-            'post1',
-            'post2',
-            'post3',
-        ]);
+        const postIds = deepFreeze(['post1', 'post2', 'post3']);
         const state = {
             entities: {
                 posts: {
@@ -688,23 +616,13 @@ describe('makeCombineUserActivityPosts', () => {
         const result = combineUserActivityPosts(state, postIds);
 
         expect(result).not.toBe(postIds);
-        expect(result).toEqual([
-            'post1',
-            COMBINED_USER_ACTIVITY + 'post2',
-            'post3',
-        ]);
+        expect(result).toEqual(['post1', COMBINED_USER_ACTIVITY + 'post2', 'post3']);
     });
 
     test('should not combine with regular messages', () => {
         const combineUserActivityPosts = makeCombineUserActivityPosts();
 
-        const postIds = deepFreeze([
-            'post1',
-            'post2',
-            'post3',
-            'post4',
-            'post5',
-        ]);
+        const postIds = deepFreeze(['post1', 'post2', 'post3', 'post4', 'post5']);
         const state = {
             entities: {
                 posts: {
@@ -722,21 +640,13 @@ describe('makeCombineUserActivityPosts', () => {
         const result = combineUserActivityPosts(state, postIds);
 
         expect(result).not.toBe(postIds);
-        expect(result).toEqual([
-            COMBINED_USER_ACTIVITY + 'post1_post2',
-            'post3',
-            COMBINED_USER_ACTIVITY + 'post4_post5',
-        ]);
+        expect(result).toEqual([COMBINED_USER_ACTIVITY + 'post1_post2', 'post3', COMBINED_USER_ACTIVITY + 'post4_post5']);
     });
 
     test('should not combine with other system messages', () => {
         const combineUserActivityPosts = makeCombineUserActivityPosts();
 
-        const postIds = deepFreeze([
-            'post1',
-            'post2',
-            'post3',
-        ]);
+        const postIds = deepFreeze(['post1', 'post2', 'post3']);
         const state = {
             entities: {
                 posts: {
@@ -752,24 +662,13 @@ describe('makeCombineUserActivityPosts', () => {
         const result = combineUserActivityPosts(state, postIds);
 
         expect(result).not.toBe(postIds);
-        expect(result).toEqual([
-            COMBINED_USER_ACTIVITY + 'post1',
-            'post2',
-            COMBINED_USER_ACTIVITY + 'post3',
-        ]);
+        expect(result).toEqual([COMBINED_USER_ACTIVITY + 'post1', 'post2', COMBINED_USER_ACTIVITY + 'post3']);
     });
 
     test('should not combine across non-post items', () => {
         const combineUserActivityPosts = makeCombineUserActivityPosts();
 
-        const postIds = deepFreeze([
-            'post1',
-            START_OF_NEW_MESSAGES,
-            'post2',
-            'post3',
-            DATE_LINE + '1001',
-            'post4',
-        ]);
+        const postIds = deepFreeze(['post1', START_OF_NEW_MESSAGES, 'post2', 'post3', DATE_LINE + '1001', 'post4']);
         const state = {
             entities: {
                 posts: {
@@ -982,17 +881,10 @@ describe('makeGenerateCombinedPost', () => {
             delete_at: 0,
             message: 'joe added to the channel by bill.\nalice added to the channel by bill.\nbill joined the channel.',
             props: {
-                messages: [
-                    'joe added to the channel by bill.',
-                    'alice added to the channel by bill.',
-                    'bill joined the channel.',
-                ],
+                messages: ['joe added to the channel by bill.', 'alice added to the channel by bill.', 'bill joined the channel.'],
                 user_activity: {
                     allUserIds: ['user1', 'user3', 'user2'],
-                    allUsernames: [
-                        'alice',
-                        'joe',
-                    ],
+                    allUsernames: ['alice', 'joe'],
                     messageData: [
                         {
                             postType: Posts.POST_TYPES.JOIN_CHANNEL,
@@ -1008,11 +900,7 @@ describe('makeGenerateCombinedPost', () => {
             },
             system_post_ids: ['post3', 'post2', 'post1'],
             type: Posts.POST_TYPES.COMBINED_USER_ACTIVITY,
-            user_activity_posts: [
-                state.entities.posts.posts.post3,
-                state.entities.posts.posts.post2,
-                state.entities.posts.posts.post1,
-            ],
+            user_activity_posts: [state.entities.posts.posts.post3, state.entities.posts.posts.post2, state.entities.posts.posts.post1],
             user_id: '',
             metadata: {},
         });
@@ -1194,7 +1082,6 @@ describe('extractUserActivityData', () => {
             allUserIds: ['user_id_1', 'user_id_2', 'user_id_3', 'user_id_4', 'user_id_5'],
             allUsernames: [],
             messageData: [
-
                 {postType: PostTypes.LEAVE_CHANNEL, userIds: ['user_id_1']},
                 {postType: PostTypes.LEAVE_CHANNEL, userIds: ['user_id_2', 'user_id_3', 'user_id_4', 'user_id_5']},
             ],
@@ -1248,7 +1135,11 @@ describe('extractUserActivityData', () => {
             allUsernames: ['removed_username_1', 'removed_username_2', 'removed_username_3', 'removed_username_4', 'removed_username_5'],
             messageData: [
                 {postType: PostTypes.REMOVE_FROM_CHANNEL, actorId: 'user_id_1', userIds: ['removed_user_id_1']},
-                {postType: PostTypes.REMOVE_FROM_CHANNEL, actorId: 'user_id_2', userIds: ['removed_user_id_2', 'removed_user_id_3', 'removed_user_id_4', 'removed_user_id_5']},
+                {
+                    postType: PostTypes.REMOVE_FROM_CHANNEL,
+                    actorId: 'user_id_2',
+                    userIds: ['removed_user_id_2', 'removed_user_id_3', 'removed_user_id_4', 'removed_user_id_5'],
+                },
             ],
         };
         expect(extractUserActivityData(userActivities2)).toEqual(expectedOutput2);
@@ -1280,7 +1171,16 @@ describe('extractUserActivityData', () => {
         expect(extractUserActivityData(userActivities2)).toEqual(expectedOutput2);
     });
     it('should return expected data for multiple post types', () => {
-        const userActivities = [postAddToChannel, postAddToTeam, postJoinChannel, postJoinTeam, postLeaveChannel, postLeaveTeam, postRemoveFromChannel, postRemoveFromTeam];
+        const userActivities = [
+            postAddToChannel,
+            postAddToTeam,
+            postJoinChannel,
+            postJoinTeam,
+            postLeaveChannel,
+            postLeaveTeam,
+            postRemoveFromChannel,
+            postRemoveFromTeam,
+        ];
         const expectedOutput = {
             allUserIds: ['added_user_id_1', 'user_id_1', 'added_user_id_2', 'removed_user_id_1'],
             allUsernames: ['added_username_1', 'added_username_2', 'removed_username_1'],
@@ -1304,15 +1204,32 @@ describe('combineUserActivityData', () => {
         expect(combineUserActivitySystemPost([])).toBeFalsy();
     });
     it('correctly combine different post types and actorIds by order', () => {
-        const postAddToChannel1 = TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, user_id: 'user_id_1', props: {addedUserId: 'added_user_id_1', addedUsername: 'added_username_1'}});
+        const postAddToChannel1 = TestHelper.getPostMock({
+            type: PostTypes.ADD_TO_CHANNEL,
+            user_id: 'user_id_1',
+            props: {addedUserId: 'added_user_id_1', addedUsername: 'added_username_1'},
+        });
         const postAddToTeam1 = TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, user_id: 'user_id_1', props: {addedUserId: 'added_user_id_1'}});
         const postJoinChannel1 = TestHelper.getPostMock({type: PostTypes.JOIN_CHANNEL, user_id: 'user_id_1'});
         const postJoinTeam1 = TestHelper.getPostMock({type: PostTypes.JOIN_TEAM, user_id: 'user_id_1'});
         const postLeaveChannel1 = TestHelper.getPostMock({type: PostTypes.LEAVE_CHANNEL, user_id: 'user_id_1'});
         const postLeaveTeam1 = TestHelper.getPostMock({type: PostTypes.LEAVE_TEAM, user_id: 'user_id_1'});
-        const postRemoveFromChannel1 = TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_CHANNEL, user_id: 'user_id_1', props: {removedUserId: 'removed_user_id_1', removedUsername: 'removed_username_1'}});
+        const postRemoveFromChannel1 = TestHelper.getPostMock({
+            type: PostTypes.REMOVE_FROM_CHANNEL,
+            user_id: 'user_id_1',
+            props: {removedUserId: 'removed_user_id_1', removedUsername: 'removed_username_1'},
+        });
         const postRemoveFromTeam1 = TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_TEAM, user_id: 'user_id_1'});
-        const posts = [postAddToChannel1, postAddToTeam1, postJoinChannel1, postJoinTeam1, postLeaveChannel1, postLeaveTeam1, postRemoveFromChannel1, postRemoveFromTeam1].reverse();
+        const posts = [
+            postAddToChannel1,
+            postAddToTeam1,
+            postJoinChannel1,
+            postJoinTeam1,
+            postLeaveChannel1,
+            postLeaveTeam1,
+            postRemoveFromChannel1,
+            postRemoveFromTeam1,
+        ].reverse();
         const expectedOutput = {
             allUserIds: ['added_user_id_1', 'user_id_1', 'removed_user_id_1'],
             allUsernames: ['added_username_1', 'removed_username_1'],
@@ -1330,9 +1247,21 @@ describe('combineUserActivityData', () => {
         expect(combineUserActivitySystemPost(posts)).toEqual(expectedOutput);
     });
     it('correctly combine same post types', () => {
-        const postAddToChannel1 = TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, user_id: 'user_id_1', props: {addedUserId: 'added_user_id_1', addedUsername: 'added_username_1'}});
-        const postAddToChannel2 = TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, user_id: 'user_id_2', props: {addedUserId: 'added_user_id_2', addedUsername: 'added_username_2'}});
-        const postAddToChannel3 = TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, user_id: 'user_id_3', props: {addedUserId: 'added_user_id_3', addedUsername: 'added_username_3'}});
+        const postAddToChannel1 = TestHelper.getPostMock({
+            type: PostTypes.ADD_TO_CHANNEL,
+            user_id: 'user_id_1',
+            props: {addedUserId: 'added_user_id_1', addedUsername: 'added_username_1'},
+        });
+        const postAddToChannel2 = TestHelper.getPostMock({
+            type: PostTypes.ADD_TO_CHANNEL,
+            user_id: 'user_id_2',
+            props: {addedUserId: 'added_user_id_2', addedUsername: 'added_username_2'},
+        });
+        const postAddToChannel3 = TestHelper.getPostMock({
+            type: PostTypes.ADD_TO_CHANNEL,
+            user_id: 'user_id_3',
+            props: {addedUserId: 'added_user_id_3', addedUsername: 'added_username_3'},
+        });
 
         const posts = [postAddToChannel1, postAddToChannel2, postAddToChannel3].reverse();
         const expectedOutput = {
@@ -1358,9 +1287,7 @@ describe('combineUserActivityData', () => {
         const expectedOutput = {
             allUserIds: ['user_id_1'],
             allUsernames: [],
-            messageData: [
-                {postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1']},
-            ],
+            messageData: [{postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1']}],
         };
         expect(combineUserActivitySystemPost(post)).toEqual(expectedOutput);
 
@@ -1368,9 +1295,7 @@ describe('combineUserActivityData', () => {
         const expectedOutput1 = {
             allUserIds: ['user_id_1', 'user_id_2', 'user_id_3'],
             allUsernames: [],
-            messageData: [
-                {postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1', 'user_id_2', 'user_id_3']},
-            ],
+            messageData: [{postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1', 'user_id_2', 'user_id_3']}],
         };
         expect(combineUserActivitySystemPost(post1)).toEqual(expectedOutput1);
 
@@ -1378,9 +1303,7 @@ describe('combineUserActivityData', () => {
         const expectedOutput2 = {
             allUserIds: ['user_id_1', 'user_id_2', 'user_id_3'],
             allUsernames: [],
-            messageData: [
-                {postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1', 'user_id_2', 'user_id_3']},
-            ],
+            messageData: [{postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1', 'user_id_2', 'user_id_3']}],
         };
         expect(combineUserActivitySystemPost(post2)).toEqual(expectedOutput2);
 
@@ -1388,9 +1311,7 @@ describe('combineUserActivityData', () => {
         const expectedOutput3 = {
             allUserIds: ['user_id_1', 'user_id_2', 'user_id_3'],
             allUsernames: [],
-            messageData: [
-                {postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1', 'user_id_2', 'user_id_3']},
-            ],
+            messageData: [{postType: PostTypes.JOIN_LEAVE_CHANNEL, userIds: ['user_id_1', 'user_id_2', 'user_id_3']}],
         };
         expect(combineUserActivitySystemPost(post3)).toEqual(expectedOutput3);
     });
@@ -1449,7 +1370,6 @@ describe('combineUserActivityData', () => {
             allUserIds: ['user_id_2', 'user_id_1'],
             allUsernames: [],
             messageData: [
-
                 // This case is arguably incorrect, but it's an edge case
                 {postType: PostTypes.JOIN_CHANNEL, userIds: ['user_id_2', 'user_id_1']},
                 {postType: PostTypes.LEAVE_CHANNEL, userIds: ['user_id_1']},
@@ -1472,11 +1392,19 @@ describe('combineUserActivityData', () => {
         const postJoinChannel1 = TestHelper.getPostMock({type: PostTypes.JOIN_CHANNEL, user_id: 'user_id_1'});
         const postLeaveChannel1 = TestHelper.getPostMock({type: PostTypes.LEAVE_CHANNEL, user_id: 'user_id_1'});
 
-        const postAddToChannel2 = TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, user_id: 'user_id_2', props: {addedUserId: 'added_user_id_1', addedUsername: 'added_username_1'}});
+        const postAddToChannel2 = TestHelper.getPostMock({
+            type: PostTypes.ADD_TO_CHANNEL,
+            user_id: 'user_id_2',
+            props: {addedUserId: 'added_user_id_1', addedUsername: 'added_username_1'},
+        });
         const postAddToTeam2 = TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, user_id: 'user_id_2', props: {addedUserId: 'added_user_id_1'}});
         const postJoinTeam2 = TestHelper.getPostMock({type: PostTypes.JOIN_TEAM, user_id: 'user_id_2'});
         const postLeaveTeam2 = TestHelper.getPostMock({type: PostTypes.LEAVE_TEAM, user_id: 'user_id_2'});
-        const postRemoveFromChannel2 = TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_CHANNEL, user_id: 'user_id_2', props: {removedUserId: 'removed_user_id_1', removedUsername: 'removed_username_1'}});
+        const postRemoveFromChannel2 = TestHelper.getPostMock({
+            type: PostTypes.REMOVE_FROM_CHANNEL,
+            user_id: 'user_id_2',
+            props: {removedUserId: 'removed_user_id_1', removedUsername: 'removed_username_1'},
+        });
         const postRemoveFromTeam2 = TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_TEAM, user_id: 'removed_user_id_1'});
 
         let posts = [postJoinChannel1, postAddToChannel2, postLeaveChannel1].reverse();

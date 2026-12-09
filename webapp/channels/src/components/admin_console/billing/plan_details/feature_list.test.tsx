@@ -24,20 +24,12 @@ const state = {
 };
 
 function renderFeatureList(props: FeatureListProps) {
-    return renderWithContext(
-        <FeatureList {...props}/>,
-        state,
-    );
+    return renderWithContext(<FeatureList {...props} />, state);
 }
 
 describe('components/admin_console/billing/plan_details/feature_list', () => {
     test('all feature items must have different values', () => {
-        const plans = [
-            CloudProducts.PROFESSIONAL,
-            CloudProducts.ENTERPRISE,
-            CloudProducts.ADVANCED,
-            CloudProducts.PROFESSIONAL,
-        ];
+        const plans = [CloudProducts.PROFESSIONAL, CloudProducts.ENTERPRISE, CloudProducts.ADVANCED, CloudProducts.PROFESSIONAL];
 
         plans.forEach((plan) => {
             const {container} = renderFeatureList({

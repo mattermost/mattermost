@@ -75,9 +75,7 @@ describe('KeepRemoveFlaggedMessageConfirmationModal', () => {
 
         mockedUseUser.mockReturnValue(flaggedPostAuthor);
         mockedUseChannel.mockReturnValue(flaggedPostChannel);
-        mockedUseContentFlaggingConfig.mockReturnValue(
-            defaultContentFlaggingConfig,
-        );
+        mockedUseContentFlaggingConfig.mockReturnValue(defaultContentFlaggingConfig);
 
         Client4.removeFlaggedPost = jest.fn().mockResolvedValue({});
         Client4.keepFlaggedPost = jest.fn().mockResolvedValue({});
@@ -164,12 +162,7 @@ describe('KeepRemoveFlaggedMessageConfirmationModal', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Continue'}));
 
             await waitFor(() => {
-                expect(Client4.generateFlaggedPostReport).toHaveBeenCalledWith(
-                    flaggedPost.id,
-                    '',
-                    'remove',
-                    expect.any(AbortSignal),
-                );
+                expect(Client4.generateFlaggedPostReport).toHaveBeenCalledWith(flaggedPost.id, '', 'remove', expect.any(AbortSignal));
             });
 
             await waitFor(() => {
@@ -186,7 +179,7 @@ describe('KeepRemoveFlaggedMessageConfirmationModal', () => {
 
         test('should save the report under the filename the server sent', async () => {
             const downloadedNames: string[] = [];
-            const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) {
+            const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
                 downloadedNames.push(this.download);
             });
 
@@ -669,9 +662,7 @@ describe('KeepRemoveFlaggedMessageConfirmationModal', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Remove without report'}));
 
             await waitFor(() => {
-                const errorElement = screen.getByTestId(
-                    'keep-remove-flagged-message-request-error',
-                );
+                const errorElement = screen.getByTestId('keep-remove-flagged-message-request-error');
                 expect(errorElement).toBeVisible();
                 expect(errorElement).toHaveTextContent(errorMessage);
             });

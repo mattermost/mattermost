@@ -131,12 +131,7 @@ describe('PostAttributesHoverCard', () => {
     });
 
     test('prefers the display name for the row label', () => {
-        renderCard([
-            attribute(
-                {name: 'classification', attrs: {options: OPTIONS, display_name: 'Classification level'}},
-                'opt_secret',
-            ),
-        ]);
+        renderCard([attribute({name: 'classification', attrs: {options: OPTIONS, display_name: 'Classification level'}}, 'opt_secret')]);
 
         expect(screen.getByText('Classification level')).toBeInTheDocument();
         expect(screen.queryByText('classification')).not.toBeInTheDocument();
@@ -160,11 +155,7 @@ describe('PostAttributesHoverCard', () => {
     test('never runs the label through a translation lookup', () => {
         // A field an administrator named `channel` collides with a real key in
         // the catalogue. The label is user data, so it renders verbatim.
-        renderCard(
-            [attribute({name: 'channel'}, 'opt_secret')],
-            jest.fn(),
-            {extraMessages: {channel: 'Content flagged'}},
-        );
+        renderCard([attribute({name: 'channel'}, 'opt_secret')], jest.fn(), {extraMessages: {channel: 'Content flagged'}});
 
         expect(screen.getByText('channel')).toBeInTheDocument();
         expect(screen.queryByText('Content flagged')).not.toBeInTheDocument();
@@ -189,44 +180,26 @@ describe('PostAttributesHoverCard', () => {
     });
 
     test('joins a multiselect with the locale list separator', () => {
-        renderCard([
-            attribute(
-                {type: 'multiselect' as FieldType},
-                ['opt_secret', 'opt_noforn', 'opt_surge'],
-            ),
-        ]);
+        renderCard([attribute({type: 'multiselect' as FieldType}, ['opt_secret', 'opt_noforn', 'opt_surge'])]);
 
         expect(screen.getByText('SECRET, NOFORN, and Surge')).toBeInTheDocument();
     });
 
     test('joins a multiselect with the Japanese separator under ja', () => {
-        renderCard(
-            [
-                attribute(
-                    {type: 'multiselect' as FieldType},
-                    ['opt_secret', 'opt_noforn', 'opt_surge'],
-                ),
-            ],
-            jest.fn(),
-            {locale: 'ja'},
-        );
+        renderCard([attribute({type: 'multiselect' as FieldType}, ['opt_secret', 'opt_noforn', 'opt_surge'])], jest.fn(), {locale: 'ja'});
 
         // U+3001. The assertion that catches a hardcoded `', '`.
         expect(screen.getByText('SECRET、NOFORN、Surge')).toBeInTheDocument();
     });
 
     test('renders a text value as its stored string', () => {
-        renderCard([
-            attribute({type: 'text' as FieldType, name: 'ticket', attrs: {}}, 'MM-12345'),
-        ]);
+        renderCard([attribute({type: 'text' as FieldType, name: 'ticket', attrs: {}}, 'MM-12345')]);
 
         expect(screen.getByText('MM-12345')).toBeInTheDocument();
     });
 
     test('renders a user as a display name with no avatar', () => {
-        const {container} = renderCard([
-            attribute({type: 'user' as FieldType, name: 'reviewer', attrs: {}}, author.id),
-        ]);
+        const {container} = renderCard([attribute({type: 'user' as FieldType, name: 'reviewer', attrs: {}}, author.id)]);
 
         expect(screen.getByText('alice')).toBeInTheDocument();
         expect(container.querySelector('.Avatar')).toBeNull();
@@ -235,10 +208,7 @@ describe('PostAttributesHoverCard', () => {
     });
 
     test('renders values as plain text rather than chips', () => {
-        renderCard([
-            attribute({id: 'field_1'}, 'opt_secret'),
-            attribute({id: 'field_2', type: 'text' as FieldType, attrs: {}}, 'MM-12345'),
-        ]);
+        renderCard([attribute({id: 'field_1'}, 'opt_secret'), attribute({id: 'field_2', type: 'text' as FieldType, attrs: {}}, 'MM-12345')]);
 
         // `PropertyValueRenderer` draws chips; the card must not reach for it.
         expect(screen.queryAllByTestId('select-property')).toHaveLength(0);

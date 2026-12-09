@@ -54,7 +54,23 @@ export type Props = OwnProps & {
 };
 
 const PostMessagePreview = (props: Props) => {
-    const {currentTeamUrl, channelDisplayName, user, previewPost, metadata, isEmbedVisible, compactDisplay, preventClickAction, previewFooterMessage, handleFileDropdownOpened, isPostPriorityEnabled, overrideGenerateFileDownloadUrl, disableActions, mmBlocksEnabled, isChannelAutotranslated} = props;
+    const {
+        currentTeamUrl,
+        channelDisplayName,
+        user,
+        previewPost,
+        metadata,
+        isEmbedVisible,
+        compactDisplay,
+        preventClickAction,
+        previewFooterMessage,
+        handleFileDropdownOpened,
+        isPostPriorityEnabled,
+        overrideGenerateFileDownloadUrl,
+        disableActions,
+        mmBlocksEnabled,
+        isChannelAutotranslated,
+    } = props;
     const {locale} = useIntl();
     const toggleEmbedVisibility = () => {
         if (previewPost) {
@@ -114,33 +130,35 @@ const PostMessagePreview = (props: Props) => {
         teamUrl = currentTeamUrl;
     }
 
-    const previewFooter = channelDisplayName || previewFooterMessage ? (
-        <div className='post__preview-footer'>
-            <p>
-                {previewFooterMessage || (
-                    <FormattedMessage
-                        id='post_message_preview.channel'
-                        defaultMessage='Only visible to users in ~{channel}'
-                        values={{
-                            channel: channelDisplayName,
-                        }}
-                    />
-                )}
-            </p>
-        </div>
-    ) : null;
+    const previewFooter =
+        channelDisplayName || previewFooterMessage ? (
+            <div className='post__preview-footer'>
+                <p>
+                    {previewFooterMessage || (
+                        <FormattedMessage
+                            id='post_message_preview.channel'
+                            defaultMessage='Only visible to users in ~{channel}'
+                            values={{
+                                channel: channelDisplayName,
+                            }}
+                        />
+                    )}
+                </p>
+            </div>
+        ) : null;
 
     const overwriteName = ensureString(previewPost.props?.override_username);
 
     const translation = getPostTranslation(previewPost, locale);
 
     const previewProps = previewPost.props as Record<string, unknown> | undefined;
-    const interactiveMessagesPreview = mmBlocksEnabled && hasInteractiveMessageProps(previewProps) ? (
-        <InteractiveMessages
-            post={previewPost}
-            interactionsDisabled={true}
-        />
-    ) : null;
+    const interactiveMessagesPreview =
+        mmBlocksEnabled && hasInteractiveMessageProps(previewProps) ? (
+            <InteractiveMessages
+                post={previewPost}
+                interactionsDisabled={true}
+            />
+        ) : null;
 
     return (
         <PostAttachmentContainer
@@ -154,15 +172,14 @@ const PostMessagePreview = (props: Props) => {
                         <div className='col col__name'>
                             <div className='post__img'>
                                 <span className='profile-icon'>
-                                    {
-                                        user &&
+                                    {user && (
                                         <PreviewPostAvatar
                                             post={previewPost}
                                             user={user}
                                             enablePostIconOverride={props.enablePostIconOverride}
                                             hasImageProxy={props.hasImageProxy}
                                         />
-                                    }
+                                    )}
                                 </span>
                             </div>
                         </div>
@@ -177,19 +194,14 @@ const PostMessagePreview = (props: Props) => {
                     <div className='col d-flex align-items-center'>
                         <Timestamp
                             value={previewPost.create_at}
-                            units={[
-                                'now',
-                                'minute',
-                                'hour',
-                                'day',
-                            ]}
+                            units={['now', 'minute', 'hour', 'day']}
                             useTime={false}
                             day={'numeric'}
                             className='post-preview__time'
                         />
                         {previewPost.metadata?.priority && isPostPriorityEnabled && (
                             <span className='d-flex mr-2 ml-1'>
-                                <PriorityLabel priority={previewPost.metadata.priority.priority}/>
+                                <PriorityLabel priority={previewPost.metadata.priority.priority} />
                             </span>
                         )}
                         {PostUtils.hasAiGeneratedMetadata(previewPost) && (

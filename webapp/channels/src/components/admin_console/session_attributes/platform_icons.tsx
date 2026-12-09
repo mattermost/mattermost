@@ -69,10 +69,10 @@ export default function PlatformIcons({
 
                 const active = platforms.includes(platform);
                 const platformLabel = formatMessage(platformLabels[platform]);
-                const accessibleLabel = variant === 'all-slots' ? formatMessage(
-                    active ? platformStateLabels.active : platformStateLabels.inactive,
-                    {platform: platformLabel},
-                ) : platformLabel;
+                const accessibleLabel =
+                    variant === 'all-slots'
+                        ? formatMessage(active ? platformStateLabels.active : platformStateLabels.inactive, {platform: platformLabel})
+                        : platformLabel;
 
                 return (
                     <WithTooltip

@@ -21,14 +21,12 @@ const BackstageSection = ({name, title, subsection = false, parentLink = '', chi
     if (children.length > 0) {
         clonedChildren = (
             <ul className='subsections'>
-                {
-                    React.Children.map(children, (child) => {
-                        return React.cloneElement(child, {
-                            parentLink: link,
-                            subsection: true,
-                        });
-                    })
-                }
+                {React.Children.map(children, (child) => {
+                    return React.cloneElement(child, {
+                        parentLink: link,
+                        subsection: true,
+                    });
+                })}
             </ul>
         );
     }
@@ -45,9 +43,7 @@ const BackstageSection = ({name, title, subsection = false, parentLink = '', chi
                 activeClassName={`${className}-title--active`}
                 to={link}
             >
-                <span className={`${className}-title__text`}>
-                    {title}
-                </span>
+                <span className={`${className}-title__text`}>{title}</span>
             </NavLink>
             {clonedChildren}
         </li>

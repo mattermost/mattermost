@@ -14,8 +14,9 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
 
-import './system_roles.scss';
 import {rolesStrings} from './strings';
+
+import './system_roles.scss';
 
 type Props = {
     roles: Record<string, Role>;
@@ -45,7 +46,14 @@ const columns: Column[] = [
     },
 ];
 
-const roleNames = ['system_admin', 'system_manager', 'system_user_manager', 'system_custom_group_admin', 'system_shared_channel_manager', 'system_read_only_admin'];
+const roleNames = [
+    'system_admin',
+    'system_manager',
+    'system_user_manager',
+    'system_custom_group_admin',
+    'system_shared_channel_manager',
+    'system_read_only_admin',
+];
 
 const noop = () => {};
 
@@ -59,15 +67,15 @@ const SystemRoles = ({roles}: Props) => {
             if (role) {
                 roleRows.push({
                     cells: {
-                        role: <FormattedMessage {...rolesStrings[role.name].name}/>,
-                        description: <FormattedMessage {...rolesStrings[role.name].description}/>,
-                        type: <FormattedMessage {...rolesStrings[role.name].type}/>,
+                        role: <FormattedMessage {...rolesStrings[role.name].name} />,
+                        description: <FormattedMessage {...rolesStrings[role.name].description} />,
+                        type: <FormattedMessage {...rolesStrings[role.name].type} />,
                         edit: (
                             <span
                                 className='SystemRoles_editRow'
                                 data-testid={`${role.name}_edit`}
                             >
-                                <Link to={`/admin_console/user_management/system_roles/${role.id}`} >
+                                <Link to={`/admin_console/user_management/system_roles/${role.id}`}>
                                     <FormattedMessage
                                         id='admin.permissions.roles.edit'
                                         defaultMessage='Edit'
@@ -97,7 +105,10 @@ const SystemRoles = ({roles}: Props) => {
                     <AdminPanel
                         id='SystemRoles'
                         title={defineMessage({id: 'admin.permissions.systemRolesBannerTitle', defaultMessage: 'Admin Roles'})}
-                        subtitle={defineMessage({id: 'admin.permissions.systemRolesBannerText', defaultMessage: 'Manage different levels of access to the system console.'})}
+                        subtitle={defineMessage({
+                            id: 'admin.permissions.systemRolesBannerText',
+                            defaultMessage: 'Manage different levels of access to the system console.',
+                        })}
                     >
                         <div className='SystemRoles'>
                             <DataGrid

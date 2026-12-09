@@ -32,7 +32,7 @@ describe('components/resizable_sidebar/ResizableDivider', () => {
 
     test('should start resizing when using the left mouse button', () => {
         const onResizeStart = jest.fn();
-        const {container} = renderWithContext(<TestWrapper onResizeStart={onResizeStart}/>);
+        const {container} = renderWithContext(<TestWrapper onResizeStart={onResizeStart} />);
 
         const divider = container.querySelector(`#${dividerId}`)!;
         fireEvent.mouseDown(divider, {button: 0});
@@ -42,7 +42,7 @@ describe('components/resizable_sidebar/ResizableDivider', () => {
 
     test('should not start resizing when using the middle mouse button', () => {
         const onResizeStart = jest.fn();
-        const {container} = renderWithContext(<TestWrapper onResizeStart={onResizeStart}/>);
+        const {container} = renderWithContext(<TestWrapper onResizeStart={onResizeStart} />);
 
         const divider = container.querySelector(`#${dividerId}`)!;
         fireEvent.mouseDown(divider, {button: 1});
@@ -52,7 +52,7 @@ describe('components/resizable_sidebar/ResizableDivider', () => {
 
     test('should not start resizing when using the right mouse button', () => {
         const onResizeStart = jest.fn();
-        const {container} = renderWithContext(<TestWrapper onResizeStart={onResizeStart}/>);
+        const {container} = renderWithContext(<TestWrapper onResizeStart={onResizeStart} />);
 
         const divider = container.querySelector(`#${dividerId}`)!;
         fireEvent.mouseDown(divider, {button: 2});

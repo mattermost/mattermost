@@ -15,6 +15,7 @@ import MultiSelect from 'components/multiselect/multiselect';
 import type {Value} from 'components/multiselect/multiselect';
 
 import Constants from 'utils/constants';
+
 import './channel_selector_modal.scss';
 
 type ChannelWithTeamDataValue = ChannelWithTeamData & Value;
@@ -26,7 +27,14 @@ type Props = {
     intl: IntlShape;
     groupID: string;
     actions: {
-        loadChannels: (page?: number, perPage?: number, notAssociatedToGroup?: string, excludeDefaultChannels?: boolean, excludePolicyConstrained?: boolean, excludeAccessControlPolicyEnforced?: boolean) => Promise<ActionResult<ChannelWithTeamData[]>>;
+        loadChannels: (
+            page?: number,
+            perPage?: number,
+            notAssociatedToGroup?: string,
+            excludeDefaultChannels?: boolean,
+            excludePolicyConstrained?: boolean,
+            excludeAccessControlPolicyEnforced?: boolean,
+        ) => Promise<ActionResult<ChannelWithTeamData[]>>;
         setModalSearchTerm: (term: string) => void;
         searchAllChannels: (term: string, opts?: ChannelSearchOpts) => Promise<ActionResult<ChannelWithTeamData[]>>;
     };
@@ -109,15 +117,12 @@ export class ChannelSelectorModal extends React.PureComponent<Props, State> {
             if (searchTerm === '') {
                 this.loadInitialChannels();
             } else {
-                this.searchTimeoutId = window.setTimeout(
-                    async () => {
-                        this.setChannelsLoadingState(true);
-                        const response = await this.props.actions.searchAllChannels(searchTerm, this.buildSearchOpts());
-                        this.setState({channels: response.data!});
-                        this.setChannelsLoadingState(false);
-                    },
-                    Constants.SEARCH_TIMEOUT_MILLISECONDS,
-                );
+                this.searchTimeoutId = window.setTimeout(async () => {
+                    this.setChannelsLoadingState(true);
+                    const response = await this.props.actions.searchAllChannels(searchTerm, this.buildSearchOpts());
+                    this.setState({channels: response.data!});
+                    this.setChannelsLoadingState(false);
+                }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
             }
         }
     }
@@ -166,17 +171,26 @@ export class ChannelSelectorModal extends React.PureComponent<Props, State> {
     handlePageChange = (page: number, prevPage: number) => {
         if (page > prevPage) {
             this.setChannelsLoadingState(true);
-            this.props.actions.loadChannels(page, CHANNELS_PER_PAGE + 1, this.props.groupID, this.props.excludeDefaultChannels ?? false, this.props.excludePolicyConstrained, this.props.excludeAccessControlPolicyEnforced).then((response) => {
-                const newState = [...this.state.channels];
-                const stateChannelIDs = this.state.channels.map((stateChannel) => stateChannel.id);
-                (response.data || []).forEach((serverChannel) => {
-                    if (!stateChannelIDs.includes(serverChannel.id)) {
-                        newState.push(serverChannel);
-                    }
+            this.props.actions
+                .loadChannels(
+                    page,
+                    CHANNELS_PER_PAGE + 1,
+                    this.props.groupID,
+                    this.props.excludeDefaultChannels ?? false,
+                    this.props.excludePolicyConstrained,
+                    this.props.excludeAccessControlPolicyEnforced,
+                )
+                .then((response) => {
+                    const newState = [...this.state.channels];
+                    const stateChannelIDs = this.state.channels.map((stateChannel) => stateChannel.id);
+                    (response.data || []).forEach((serverChannel) => {
+                        if (!stateChannelIDs.includes(serverChannel.id)) {
+                            newState.push(serverChannel);
+                        }
+                    });
+                    this.setState({channels: newState.sort(compareChannels)});
+                    this.setChannelsLoadingState(false);
                 });
-                this.setState({channels: newState.sort(compareChannels)});
-                this.setChannelsLoadingState(false);
-            });
         }
     };
 
@@ -195,7 +209,8 @@ export class ChannelSelectorModal extends React.PureComponent<Props, State> {
         option: ChannelWithTeamDataValue,
         isSelected: boolean,
         onAdd: (value: ChannelWithTeamDataValue) => void,
-        onMouseMove: (value: ChannelWithTeamDataValue) => void) => {
+        onMouseMove: (value: ChannelWithTeamDataValue) => void,
+    ) => {
         let rowSelected = '';
         if (isSelected) {
             rowSelected = 'more-modal__row--selected';
@@ -209,17 +224,11 @@ export class ChannelSelectorModal extends React.PureComponent<Props, State> {
                 onClick={() => onAdd(option)}
                 onMouseMove={() => onMouseMove(option)}
             >
-                <div
-                    className='more-modal__details'
-                >
+                <div className='more-modal__details'>
                     <div className='channel-info-block'>
-                        {(option.type === Constants.OPEN_CHANNEL || option.type === Constants.PRIVATE_CHANNEL) && (
-                            <ChannelTypeIcon channel={option}/>
-                        )}
+                        {(option.type === Constants.OPEN_CHANNEL || option.type === Constants.PRIVATE_CHANNEL) && <ChannelTypeIcon channel={option} />}
                         <span className='channel-name'>{option.display_name}</span>
-                        {!this.props.teamId && option.team_display_name && (
-                            <span className='team-name'>{'(' + option.team_display_name + ')'}</span>
-                        )}
+                        {!this.props.teamId && option.team_display_name && <span className='team-name'>{'(' + option.team_display_name + ')'}</span>}
                     </div>
                 </div>
                 <div className='more-modal__actions'>
@@ -227,7 +236,7 @@ export class ChannelSelectorModal extends React.PureComponent<Props, State> {
                         className='more-modal__actions--round'
                         aria-label={this.props.intl.formatMessage({id: 'accessibility.select_channel', defaultMessage: 'Select channel'})}
                     >
-                        <i className='icon icon-plus'/>
+                        <i className='icon icon-plus' />
                     </button>
                 </div>
             </div>

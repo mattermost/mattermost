@@ -21,14 +21,7 @@ type Props = {
     extraClass: string;
 };
 
-const CommentIcon = ({
-    location = 'CENTER',
-    searchStyle = '',
-    commentCount = 0,
-    extraClass = '',
-    handleCommentClick,
-    postId,
-}: Props) => {
+const CommentIcon = ({location = 'CENTER', searchStyle = '', commentCount = 0, extraClass = '', handleCommentClick, postId}: Props) => {
     const intl = useIntl();
 
     const replyTitle = intl.formatMessage({
@@ -37,9 +30,7 @@ const CommentIcon = ({
     });
 
     return (
-        <WithTooltip
-            title={replyTitle}
-        >
+        <WithTooltip title={replyTitle}>
             <IconButton
                 id={`${location}_commentIcon_${postId}`}
                 size='small'
@@ -53,7 +44,7 @@ const CommentIcon = ({
                     searchStyle,
                     extraClass,
                 )}
-                icon={<Icon glyph={<ReplyOutlineIcon/>}/>}
+                icon={<Icon glyph={<ReplyOutlineIcon />} />}
                 count={commentCount > 0 ? commentCount : undefined}
                 aria-label={replyTitle.toLowerCase()}
                 onClick={handleCommentClick}

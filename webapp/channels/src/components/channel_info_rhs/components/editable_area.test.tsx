@@ -50,7 +50,7 @@ describe('channel_info_rhs/components/editable_area', () => {
         expect(screen.queryByLabelText('Edit')).not.toBeInTheDocument();
     });
 
-    test('should show the empty label when there\'s no content', async () => {
+    test("should show the empty label when there's no content", async () => {
         const mockOnEdit = jest.fn();
         renderWithContext(
             <EditableArea

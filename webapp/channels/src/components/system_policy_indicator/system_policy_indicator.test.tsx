@@ -78,19 +78,13 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
     };
 
     test('should render nothing when no policies are provided', () => {
-        const {container} = renderWithContext(
-            <SystemPolicyIndicator policies={[]}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<SystemPolicyIndicator policies={[]} />, initialState);
 
         expect(container.firstChild).toBeNull();
     });
 
     test('should render single policy indicator with detailed variant', () => {
-        renderWithContext(
-            <SystemPolicyIndicator policies={[mockPolicy1]}/>,
-            initialState,
-        );
+        renderWithContext(<SystemPolicyIndicator policies={[mockPolicy1]} />, initialState);
 
         expect(screen.getByText('Confidential DS-BP')).toBeInTheDocument();
         expect(screen.getByText(/System membership policy applied to this channel/)).toBeInTheDocument();
@@ -105,10 +99,7 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
     });
 
     test('should render multiple policies indicator', () => {
-        renderWithContext(
-            <SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2]}/>,
-            initialState,
-        );
+        renderWithContext(<SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2]} />, initialState);
 
         expect(screen.getByText('Confidential DS-BP')).toBeInTheDocument();
         expect(screen.getByText('Northern Command Filter')).toBeInTheDocument();
@@ -121,10 +112,7 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
     });
 
     test('should render policy names as strong text for all users', () => {
-        renderWithContext(
-            <SystemPolicyIndicator policies={[mockPolicy1]}/>,
-            initialState,
-        );
+        renderWithContext(<SystemPolicyIndicator policies={[mockPolicy1]} />, initialState);
 
         const policyName = screen.getByText('Confidential DS-BP');
         expect(policyName).toBeInTheDocument();
@@ -156,10 +144,7 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
             rules: [],
         };
 
-        renderWithContext(
-            <SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2, mockPolicy3, mockPolicy4]}/>,
-            initialState,
-        );
+        renderWithContext(<SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2, mockPolicy3, mockPolicy4]} />, initialState);
 
         expect(screen.getByText('Confidential DS-BP')).toBeInTheDocument();
         expect(screen.getByText('Northern Command Filter')).toBeInTheDocument();
@@ -173,10 +158,7 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
     });
 
     test('should join two policy names with a locale-formatted conjunction', () => {
-        renderWithContext(
-            <SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2]}/>,
-            initialState,
-        );
+        renderWithContext(<SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2]} />, initialState);
 
         expect(screen.getByRole('region')).toHaveTextContent(
             'This channel has system-level membership policies applied: Confidential DS-BP and Northern Command Filter. ',
@@ -190,10 +172,7 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
             name: 'Test Policy 3',
         };
 
-        renderWithContext(
-            <SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2, mockPolicy3]}/>,
-            initialState,
-        );
+        renderWithContext(<SystemPolicyIndicator policies={[mockPolicy1, mockPolicy2, mockPolicy3]} />, initialState);
 
         expect(screen.getByRole('region')).toHaveTextContent(
             'This channel has system-level membership policies applied: Confidential DS-BP, Northern Command Filter, and 1 more. ',
@@ -224,8 +203,10 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
         };
 
         const ruMessages = {
-            'system_policy_indicator.title.multiple': '{resourceType, select, team {К этой команде применено несколько системных политик членства} file {К этому файлу применено несколько системных политик доступа} other {К этому каналу применено несколько системных политик членства}}',
-            'system_policy_indicator.description_with_names.multiple': '{resourceType, select, team {К этой команде применены политики членства на уровне системы: {policies}. Любые настраиваемые правила членства, заданные здесь, будут применяться в дополнение к этим политикам.} file {К этому файлу применены политики доступа на уровне системы: {policies}. Любые настраиваемые правила доступа, заданные здесь, будут применяться в дополнение к этим политикам.} other {К этому каналу применены политики членства на уровне системы: {policies}. Любые настраиваемые правила членства, заданные здесь, будут применяться в дополнение к этим политикам.}}',
+            'system_policy_indicator.title.multiple':
+                '{resourceType, select, team {К этой команде применено несколько системных политик членства} file {К этому файлу применено несколько системных политик доступа} other {К этому каналу применено несколько системных политик членства}}',
+            'system_policy_indicator.description_with_names.multiple':
+                '{resourceType, select, team {К этой команде применены политики членства на уровне системы: {policies}. Любые настраиваемые правила членства, заданные здесь, будут применяться в дополнение к этим политикам.} file {К этому файлу применены политики доступа на уровне системы: {policies}. Любые настраиваемые правила доступа, заданные здесь, будут применяться в дополнение к этим политикам.} other {К этому каналу применены политики членства на уровне системы: {policies}. Любые настраиваемые правила членства, заданные здесь, будут применяться в дополнение к этим политикам.}}',
             'system_policy_indicator.more_policies': 'ещё {count}',
         };
 
@@ -361,19 +342,13 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
 
     // Error handling and edge cases
     test('should handle null policies gracefully', () => {
-        const {container} = renderWithContext(
-            <SystemPolicyIndicator policies={null as unknown as AccessControlPolicy[]}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<SystemPolicyIndicator policies={null as unknown as AccessControlPolicy[]} />, initialState);
 
         expect(container.firstChild).toBeNull();
     });
 
     test('should handle undefined policies gracefully', () => {
-        const {container} = renderWithContext(
-            <SystemPolicyIndicator policies={undefined as unknown as AccessControlPolicy[]}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<SystemPolicyIndicator policies={undefined as unknown as AccessControlPolicy[]} />, initialState);
 
         expect(container.firstChild).toBeNull();
     });
@@ -384,10 +359,7 @@ describe('components/system_policy_indicator/SystemPolicyIndicator', () => {
             name: undefined as unknown as string,
         };
 
-        renderWithContext(
-            <SystemPolicyIndicator policies={[policyWithIdOnly]}/>,
-            initialState,
-        );
+        renderWithContext(<SystemPolicyIndicator policies={[policyWithIdOnly]} />, initialState);
 
         expect(screen.getByText('policy1')).toBeInTheDocument();
     });

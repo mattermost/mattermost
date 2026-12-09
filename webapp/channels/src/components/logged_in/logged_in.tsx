@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {ensureAuthenticatedPluginsLoaded} from 'plugins';
 import React from 'react';
 import {Redirect} from 'react-router-dom';
 
@@ -14,7 +15,6 @@ import BrowserStore from 'stores/browser_store';
 import LoadingScreen from 'components/loading_screen';
 
 import WebSocketClient from 'client/web_websocket_client';
-import {ensureAuthenticatedPluginsLoaded} from 'plugins';
 import Constants from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
 import {isKeyPressed} from 'utils/keyboard';
@@ -108,7 +108,11 @@ export default class LoggedIn extends React.PureComponent<Props> {
             if (rootEl) {
                 rootEl.setAttribute('class', '');
             }
-            GlobalActions.emitUserLoggedOutEvent('/login?redirect_to=' + encodeURIComponent(`${this.props.location.pathname}${this.props.location.search}`), true, false);
+            GlobalActions.emitUserLoggedOutEvent(
+                '/login?redirect_to=' + encodeURIComponent(`${this.props.location.pathname}${this.props.location.search}`),
+                true,
+                false,
+            );
         }
 
         // Prevent backspace from navigating back a page
@@ -132,18 +136,18 @@ export default class LoggedIn extends React.PureComponent<Props> {
 
     public render(): React.ReactNode {
         if (!this.isValidState()) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         if (this.props.mfaRequired) {
             if (this.props.location.pathname !== '/mfa/setup') {
-                return <Redirect to={'/mfa/setup'}/>;
+                return <Redirect to={'/mfa/setup'} />;
             }
         } else if (this.props.location.pathname === '/mfa/confirm') {
             // Nothing to do. Wait for MFA flow to complete before prompting TOS.
         } else if (this.props.showTermsOfService) {
             if (this.props.location.pathname !== '/terms_of_service') {
-                return <Redirect to={'/terms_of_service?redirect_to=' + encodeURIComponent(this.props.location.pathname)}/>;
+                return <Redirect to={'/terms_of_service?redirect_to=' + encodeURIComponent(this.props.location.pathname)} />;
             }
         }
 
@@ -192,11 +196,7 @@ export default class LoggedIn extends React.PureComponent<Props> {
         const targetsTagName = targetElement.tagName.toLowerCase();
         const isTargetNotContentEditable = targetElement.getAttribute?.('contenteditable') !== 'true';
 
-        if (
-            isKeyPressed(e, Constants.KeyCodes.BACKSPACE) &&
-            !(excludedElements.includes(targetsTagName)) &&
-            isTargetNotContentEditable
-        ) {
+        if (isKeyPressed(e, Constants.KeyCodes.BACKSPACE) && !excludedElements.includes(targetsTagName) && isTargetNotContentEditable) {
             e.preventDefault();
         }
     };

@@ -35,17 +35,23 @@ const nextBtn = (
 );
 
 export const ActionsTutorialTip = ({handleOpen, handleDismiss, handleNext, showTip}: Props) => {
-    const onDismiss = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        e.preventDefault();
-        handleDismiss();
-    }, [handleDismiss]);
+    const onDismiss = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            e.preventDefault();
+            handleDismiss();
+        },
+        [handleDismiss],
+    );
 
-    const onNext = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        e.preventDefault();
-        handleNext(e);
-    }, [handleNext]);
+    const onNext = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            e.preventDefault();
+            handleNext(e);
+        },
+        [handleNext],
+    );
 
     return (
         <TourTip

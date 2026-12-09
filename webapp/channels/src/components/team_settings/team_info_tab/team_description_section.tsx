@@ -21,9 +21,12 @@ type Props = {
 const TeamDescriptionSection = ({handleDescriptionChanges, clientError, description}: Props) => {
     const {formatMessage} = useIntl();
 
-    const updateDescription = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-        handleDescriptionChanges(e.target.value);
-    }, [handleDescriptionChanges]);
+    const updateDescription = useCallback(
+        (e: ChangeEvent<HTMLInputElement>) => {
+            handleDescriptionChanges(e.target.value);
+        },
+        [handleDescriptionChanges],
+    );
 
     const descriptionSectionInput = (
         <Input

@@ -32,13 +32,7 @@ import {getChannelIconComponent} from 'utils/channel_utils';
 
 import type {GlobalState} from 'types/store';
 
-import {
-    AdminWrapper,
-    Input,
-    FormField,
-    ConnectionStatusLabel,
-    LinkButton,
-} from './controls';
+import {AdminWrapper, Input, FormField, ConnectionStatusLabel, LinkButton} from './controls';
 import {useRemoteClusterCreate, useSharedChannelsAdd, useSharedChannelsRemove} from './modals/modal_utils';
 import TeamSelector from './team_selector';
 import type {SharedChannelRemoteRow} from './utils';
@@ -122,10 +116,10 @@ export default function SecureConnectionDetail(props: Props) {
                     data-testid='connection_detail_section'
                     title={panelMessages.detailsTitle}
                     subtitle={panelMessages.detailsSubtitle}
-                    button={currentRemoteCluster ? <ConnectionStatusLabel rc={currentRemoteCluster}/> : undefined}
+                    button={currentRemoteCluster ? <ConnectionStatusLabel rc={currentRemoteCluster} /> : undefined}
                 >
                     {isPendingState(loading) ? (
-                        <LoadingScreen/>
+                        <LoadingScreen />
                     ) : (
                         <>
                             <FormField
@@ -151,7 +145,7 @@ export default function SecureConnectionDetail(props: Props) {
                                     id: 'admin.secure_connections.details.team.label',
                                     defaultMessage: 'Destination Team',
                                 })}
-                                helpText={(
+                                helpText={
                                     <FormattedMessage
                                         id='admin.secure_connections.details.team.help'
                                         defaultMessage='Select the team where new incoming channels are added. {link}'
@@ -169,7 +163,7 @@ export default function SecureConnectionDetail(props: Props) {
                                             ),
                                         }}
                                     />
-                                )}
+                                }
                             >
                                 <TeamSelector
                                     testId='destination-team-input'
@@ -194,12 +188,14 @@ export default function SecureConnectionDetail(props: Props) {
                 cancelLink='/admin_console/site_config/secure_connections'
                 saveNeeded={hasChanges && isFormValid}
                 onClick={isCreating ? handleCreate : save}
-                serverError={(isErrorState(saving) || isErrorState(creating)) ? (
-                    <FormattedMessage
-                        id='admin.secure_connections.details.saving_changes_error'
-                        defaultMessage='There was an error while saving secure connection'
-                    />
-                ) : undefined}
+                serverError={
+                    isErrorState(saving) || isErrorState(creating) ? (
+                        <FormattedMessage
+                            id='admin.secure_connections.details.saving_changes_error'
+                            defaultMessage='There was an error while saving secure connection'
+                        />
+                    ) : undefined
+                }
                 savingMessage={formatMessage({id: 'admin.secure_connections.details.saving_changes', defaultMessage: 'Saving secure connection…'})}
                 isDisabled={props.disabled}
             />
@@ -211,7 +207,10 @@ const panelMessages = defineMessages({
     detailsTitle: {id: 'admin.secure_connections.details.title', defaultMessage: 'Connection Details'},
     detailsSubtitle: {id: 'admin.secure_connections.details.subtitle', defaultMessage: 'Connection name and other permissions'},
     sharedChannelsTitle: {id: 'admin.secure_connections.details.shared_channels.title', defaultMessage: 'Shared Channels'},
-    sharedChannelsSubtitle: {id: 'admin.secure_connections.details.shared_channels.subtitle', defaultMessage: "A list of all the channels shared with your organization and channels you're sharing externally."},
+    sharedChannelsSubtitle: {
+        id: 'admin.secure_connections.details.shared_channels.subtitle',
+        defaultMessage: "A list of all the channels shared with your organization and channels you're sharing externally.",
+    },
 });
 
 function SharedChannelRemotes(props: {remoteId: string; rc: RemoteCluster | undefined}) {
@@ -250,7 +249,7 @@ function SharedChannelRemotes(props: {remoteId: string; rc: RemoteCluster | unde
     let content;
 
     if (loading || !props.rc) {
-        content = <LoadingScreen/>;
+        content = <LoadingScreen />;
     } else if (data) {
         content = (
             <SharedChannelRemotesTable
@@ -274,17 +273,17 @@ function SharedChannelRemotes(props: {remoteId: string; rc: RemoteCluster | unde
             data-testid='shared_channels_section'
             title={panelMessages.sharedChannelsTitle}
             subtitle={panelMessages.sharedChannelsSubtitle}
-            button={(
+            button={
                 <Button
                     onClick={handleAdd}
-                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                    leadingIcon={<Icon glyph={<PlusIcon />} />}
                 >
                     <FormattedMessage
                         id='admin.secure_connections.details.shared_channels.add_channels.button'
                         defaultMessage='Add channels'
                     />
                 </Button>
-            )}
+            }
         >
             <TabsWrapper>
                 {showTabs && (
@@ -302,12 +301,12 @@ function SharedChannelRemotes(props: {remoteId: string; rc: RemoteCluster | unde
                         />
                         <Tab
                             eventKey={'home'}
-                            title={(
+                            title={
                                 <FormattedMessage
                                     id='admin.secure_connections.details.shared_channels.tabs.home'
                                     defaultMessage='Your channels'
                                 />
-                            )}
+                            }
                         />
                     </Tabs>
                 )}
@@ -322,28 +321,32 @@ const Placeholder = (props: {filter: 'home' | 'remote'; rc: RemoteCluster}) => {
         <EmptyState
             illustration={{
                 'aria-label': '',
-                children: <ThreadsEmptyIllustration/>,
+                children: <ThreadsEmptyIllustration />,
             }}
-            title={props.filter === 'home' ? (
-                <FormattedMessage
-                    id='admin.secure_connection_detail.shared_channels.placeholder.title_home'
-                    defaultMessage="You haven't shared any channels"
-                />
-            ) : (
-                <FormattedMessage
-                    id='admin.secure_connection_detail.shared_channels.placeholder.title_remote'
-                    defaultMessage="{remote} hasn't shared any channels"
-                    values={{
-                        remote: props.rc.display_name,
-                    }}
-                />
-            )}
-            description={props.filter === 'home' ? (
-                <FormattedMessage
-                    id='admin.secure_connection_detail.shared_channels.placeholder.subtitle'
-                    defaultMessage='Please add channels to start sharing'
-                />
-            ) : undefined}
+            title={
+                props.filter === 'home' ? (
+                    <FormattedMessage
+                        id='admin.secure_connection_detail.shared_channels.placeholder.title_home'
+                        defaultMessage="You haven't shared any channels"
+                    />
+                ) : (
+                    <FormattedMessage
+                        id='admin.secure_connection_detail.shared_channels.placeholder.title_remote'
+                        defaultMessage="{remote} hasn't shared any channels"
+                        values={{
+                            remote: props.rc.display_name,
+                        }}
+                    />
+                )
+            }
+            description={
+                props.filter === 'home' ? (
+                    <FormattedMessage
+                        id='admin.secure_connection_detail.shared_channels.placeholder.subtitle'
+                        defaultMessage='Please add channels to start sharing'
+                    />
+                ) : undefined
+            }
         />
     );
 };
@@ -410,7 +413,7 @@ const ChannelIcon = ({channelId}: {channelId: string}) => {
 
     return (
         <ChannelIconWrapper>
-            <IconComponent size={16}/>
+            <IconComponent size={16} />
         </ChannelIconWrapper>
     );
 };
@@ -447,7 +450,7 @@ function SharedChannelRemotesTable(props: {data: SharedChannelRemoteRow[]; filte
                 ),
                 cell: ({row, getValue}) => (
                     <>
-                        <ChannelIcon channelId={row.original.channel_id}/>
+                        <ChannelIcon channelId={row.original.channel_id} />
                         <ChannelName>{getValue()}</ChannelName>
                     </>
                 ),
@@ -472,11 +475,7 @@ function SharedChannelRemotesTable(props: {data: SharedChannelRemoteRow[]; filte
                         />
                     );
                 },
-                cell: ({getValue}) => (
-                    <TeamName>
-                        {getValue()}
-                    </TeamName>
-                ),
+                cell: ({getValue}) => <TeamName>{getValue()}</TeamName>,
                 enableHiding: false,
                 enableSorting: true,
             }),
@@ -520,16 +519,17 @@ function SharedChannelRemotesTable(props: {data: SharedChannelRemoteRow[]; filte
     // TODO consider refactoring ChannelList to support shared channel actions and reuse here
     return (
         <TableWrapper>
-            <AdminConsoleListTable<SharedChannelRemoteRow> table={table}/>
+            <AdminConsoleListTable<SharedChannelRemoteRow> table={table} />
         </TableWrapper>
     );
 }
 
 const TableWrapper = styled.div`
     table.adminConsoleListTable.sharedChannelRemotes {
-
-        td, th {
-            &:after, &:before {
+        td,
+        th {
+            &:after,
+            &:before {
                 display: none;
             }
         }
@@ -545,7 +545,6 @@ const TableWrapper = styled.div`
                 td {
                     padding-block-end: 8px;
                     padding-block-start: 8px;
-
                 }
             }
         }

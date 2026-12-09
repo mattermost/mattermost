@@ -1,13 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-    useRef,
-} from 'react';
+import React, {useCallback, useEffect, useMemo, useState, useRef} from 'react';
 import {defineMessage, useIntl} from 'react-intl';
 import {shallowEqual, useSelector} from 'react-redux';
 
@@ -70,7 +64,7 @@ const BuiltInTabIds = {
     CONFIGURATION: 'configuration',
     ARCHIVE: 'archive',
 } as const;
-type BuiltInTabId = typeof BuiltInTabIds[keyof typeof BuiltInTabIds];
+type BuiltInTabId = (typeof BuiltInTabIds)[keyof typeof BuiltInTabIds];
 
 const builtInTabIdSet = new Set<BuiltInTabId>(Object.values(BuiltInTabIds));
 const PLUGIN_TAB_PREFIX = 'plugin_';
@@ -170,7 +164,10 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
             return true;
         }
 
-        const permissionToCheck = channel.type === Constants.PRIVATE_CHANNEL ? Permissions.MANAGE_PRIVATE_CHANNEL_AUTO_TRANSLATION : Permissions.MANAGE_PUBLIC_CHANNEL_AUTO_TRANSLATION;
+        const permissionToCheck =
+            channel.type === Constants.PRIVATE_CHANNEL
+                ? Permissions.MANAGE_PRIVATE_CHANNEL_AUTO_TRANSLATION
+                : Permissions.MANAGE_PUBLIC_CHANNEL_AUTO_TRANSLATION;
         return haveIChannelPermissionRBACOnly(state, channel.team_id, channel.id, permissionToCheck);
     });
 
@@ -179,7 +176,8 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
         if (isDMorGM) {
             return true;
         }
-        const permission = channel.type === Constants.PRIVATE_CHANNEL ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES;
+        const permission =
+            channel.type === Constants.PRIVATE_CHANNEL ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES;
         return haveIChannelPermissionRBACOnly(state, channel.team_id, channel.id, permission);
     });
     const canManageSharedChannels = useSelector((state: GlobalState) => {
@@ -217,9 +215,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
     // Reads the cached decision rather than fetching one: an unfetched channel falls open
     // and the server's 403 is the backstop. In practice the composer for the channel you
     // are viewing has already fetched it, and Channel Settings opens from that channel.
-    const isReadOnly = useSelector((state: GlobalState) =>
-        isChannelManagementDenied(state, channel.id),
-    );
+    const isReadOnly = useSelector((state: GlobalState) => isChannelManagementDenied(state, channel.id));
 
     const basePath = useSelector(getBasePath);
     const channelAdminABACControlEnabled = useSelector(isChannelAccessControlEnabled);
@@ -241,7 +237,13 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
     // showing the Membership Policy tab here would only let the user assemble
     // rules they can never save.
     const isDefaultChannel = channel.name === Constants.DEFAULT_CHANNEL || channel.name === Constants.OFFTOPIC_CHANNEL;
-    const shouldShowAccessRulesTab = channelAdminABACControlEnabled && canManageChannelAccessRules && isPolicyEligibleChannelType && !channel.group_constrained && !isDefaultChannel && !channel.shared;
+    const shouldShowAccessRulesTab =
+        channelAdminABACControlEnabled &&
+        canManageChannelAccessRules &&
+        isPolicyEligibleChannelType &&
+        !channel.group_constrained &&
+        !isDefaultChannel &&
+        !channel.shared;
 
     // Permissions Policy is gated by the ABAC license + setting AND the
     // channel-scope permission-policies sub-flag (which itself requires
@@ -249,9 +251,9 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
     // as the Membership Policy tab.
     const shouldShowPermissionsPolicyTab = shouldShowAccessRulesTab && channelPermissionPoliciesEnabled;
 
-    const shouldShowArchiveTab = channel.name !== Constants.DEFAULT_CHANNEL &&
-        ((channel.type === Constants.PRIVATE_CHANNEL && canArchivePrivateChannels) ||
-        (channel.type === Constants.OPEN_CHANNEL && canArchivePublicChannels));
+    const shouldShowArchiveTab =
+        channel.name !== Constants.DEFAULT_CHANNEL &&
+        ((channel.type === Constants.PRIVATE_CHANNEL && canArchivePrivateChannels) || (channel.type === Constants.OPEN_CHANNEL && canArchivePublicChannels));
 
     const [show, setShow] = useState(isOpen);
 
@@ -338,7 +340,10 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
     // need to sync state back when visibility changes. As a result, a tab that
     // becomes unavailable mid-edit switches away even with unsaved changes —
     // an acceptable trade for avoiding the extra render the old sync caused.
-    const activeTab = useMemo(() => getPreferredActiveTab(selectedTab, visibleBuiltInTabs, visiblePluginTabs), [selectedTab, visibleBuiltInTabs, visiblePluginTabs]);
+    const activeTab = useMemo(
+        () => getPreferredActiveTab(selectedTab, visibleBuiltInTabs, visiblePluginTabs),
+        [selectedTab, visibleBuiltInTabs, visiblePluginTabs],
+    );
 
     const activePluginRegistrationId = getPluginRegistrationId(activeTab);
     const visibleActivePluginRegistration = useMemo(() => {
@@ -470,20 +475,20 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
 
     const renderBuiltInTabContent = (tab: BuiltInTabId) => {
         switch (tab) {
-        case BuiltInTabIds.INFO:
-            return renderInfoTab();
-        case BuiltInTabIds.ACCESS_RULES:
-            return renderAccessRulesTab();
-        case BuiltInTabIds.PERMISSIONS_POLICY:
-            return renderPermissionsPolicyTab();
-        case BuiltInTabIds.CONFIGURATION:
-            return renderConfigurationTab();
-        case BuiltInTabIds.ARCHIVE:
-            return renderArchiveTab();
-        default: {
-            const exhaustiveCheck: never = tab;
-            return exhaustiveCheck;
-        }
+            case BuiltInTabIds.INFO:
+                return renderInfoTab();
+            case BuiltInTabIds.ACCESS_RULES:
+                return renderAccessRulesTab();
+            case BuiltInTabIds.PERMISSIONS_POLICY:
+                return renderPermissionsPolicyTab();
+            case BuiltInTabIds.CONFIGURATION:
+                return renderConfigurationTab();
+            case BuiltInTabIds.ARCHIVE:
+                return renderArchiveTab();
+            default: {
+                const exhaustiveCheck: never = tab;
+                return exhaustiveCheck;
+            }
         }
     };
 
@@ -522,9 +527,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
                         />
                     </React.Suspense>
                 </div>
-                <div className='settings-content minimize-settings'>
-                    {renderTabContent()}
-                </div>
+                <div className='settings-content minimize-settings'>{renderTabContent()}</div>
             </div>
         );
     };
@@ -546,9 +549,7 @@ function ChannelSettingsModalBody({channel, isOpen, onExited, focusOriginElement
             modalLocation={'top'}
             enforceFocus={false}
         >
-            <div className='ChannelSettingsModal__bodyWrapper'>
-                {renderModalBody()}
-            </div>
+            <div className='ChannelSettingsModal__bodyWrapper'>{renderModalBody()}</div>
         </GenericModal>
     );
 }

@@ -28,14 +28,14 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
     const props: Pick<
         PostListRowProps,
-    'shortcutReactToLastPostEmittedFrom' | 'exceededLimitChannelId' | 'firstInaccessiblePostTime' | 'post' | 'currentUserId' | 'newMessagesSeparatorActions'
+        'shortcutReactToLastPostEmittedFrom' | 'exceededLimitChannelId' | 'firstInaccessiblePostTime' | 'post' | 'currentUserId' | 'newMessagesSeparatorActions'
     > = {
         shortcutReactToLastPostEmittedFrom,
         post,
         currentUserId,
         newMessagesSeparatorActions,
     };
-    if ((ownProps.listId === PostListRowListIds.OLDER_MESSAGES_LOADER || ownProps.listId === PostListRowListIds.CHANNEL_INTRO_MESSAGE)) {
+    if (ownProps.listId === PostListRowListIds.OLDER_MESSAGES_LOADER || ownProps.listId === PostListRowListIds.CHANNEL_INTRO_MESSAGE) {
         const currentChannelId = getCurrentChannelId(state);
         const firstInaccessiblePostTime = getLimitedViews(state).channels[currentChannelId];
         const channelLimitExceeded = Boolean(firstInaccessiblePostTime) || firstInaccessiblePostTime === 0;
@@ -49,9 +49,12 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            emitShortcutReactToLastPostFrom,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                emitShortcutReactToLastPostFrom,
+            },
+            dispatch,
+        ),
     };
 }
 

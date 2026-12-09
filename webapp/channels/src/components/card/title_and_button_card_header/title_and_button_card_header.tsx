@@ -30,31 +30,16 @@ const TitleAndButtonCardHeader: React.FC<Props> = (props: Props) => {
     );
 
     if (props.isDisabled && props.tooltipText) {
-        button = (
-            <WithTooltip
-                title={props.tooltipText}
-            >
-                {button}
-            </WithTooltip>
-        );
+        button = <WithTooltip title={props.tooltipText}>{button}</WithTooltip>;
     }
 
     return (
         <>
             <div>
-                <div className='text-top'>
-                    {props.title}
-                </div>
-                {
-                    props.subtitle &&
-                    <div className='text-bottom'>
-                        {props.subtitle}
-                    </div>
-                }
+                <div className='text-top'>{props.title}</div>
+                {props.subtitle && <div className='text-bottom'>{props.subtitle}</div>}
             </div>
-            {
-                props.buttonText && props.onClick && button
-            }
+            {props.buttonText && props.onClick && button}
         </>
     );
 };

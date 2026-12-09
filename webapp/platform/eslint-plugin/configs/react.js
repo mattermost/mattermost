@@ -16,22 +16,10 @@ const react = {
                 location: 'tag-aligned',
             },
         ],
-        '@stylistic/jsx-curly-spacing': [
-            2,
-            'never',
-        ],
-        '@stylistic/jsx-equals-spacing': [
-            2,
-            'never',
-        ],
-        '@stylistic/jsx-first-prop-new-line': [
-            2,
-            'multiline',
-        ],
-        '@stylistic/jsx-indent-props': [
-            2,
-            4,
-        ],
+        '@stylistic/jsx-curly-spacing': [2, 'never'],
+        '@stylistic/jsx-equals-spacing': [2, 'never'],
+        '@stylistic/jsx-first-prop-new-line': [2, 'multiline'],
+        '@stylistic/jsx-indent-props': [2, 4],
         '@stylistic/jsx-max-props-per-line': [
             2,
             {
@@ -90,22 +78,14 @@ const react = {
         'react/forbid-elements': [
             2,
             {
-                forbid: [
-                    'embed',
-                ],
+                forbid: ['embed'],
             },
         ],
-        'react/jsx-boolean-value': [
-            2,
-            'always',
-        ],
+        'react/jsx-boolean-value': [2, 'always'],
         'react/jsx-filename-extension': [
             2,
             {
-                extensions: [
-                    '.jsx',
-                    '.tsx',
-                ],
+                extensions: ['.jsx', '.tsx'],
             },
         ],
         'react/jsx-handler-names': 0,
@@ -174,7 +154,6 @@ export default [
     reactHooksPlugin.configs.flat.recommended,
     react,
     {
-
         // Disable new rules that are primarily needed to enable React Compiler because we're not using that yet
         rules: {
             'react-hooks/immutability': 0,

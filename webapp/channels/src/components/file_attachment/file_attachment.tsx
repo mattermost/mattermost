@@ -15,11 +15,7 @@ import Menu from 'components/widgets/menu/menu';
 import MenuWrapper from 'components/widgets/menu/menu_wrapper';
 
 import {Constants, FileTypes, ModalIdentifiers} from 'utils/constants';
-import {
-    fileSizeToString,
-    getFileType,
-    loadImage,
-} from 'utils/utils';
+import {fileSizeToString, getFileType, loadImage} from 'utils/utils';
 
 import FileThumbnail from './file_thumbnail';
 import FilenameOverlay from './filename_overlay';
@@ -27,25 +23,24 @@ import FilenameOverlay from './filename_overlay';
 import type {PropsFromRedux} from './index';
 
 type Props = PropsFromRedux & {
-
     /*
-    * File detailed information
-    */
+     * File detailed information
+     */
     fileInfo: FileInfo;
 
     /*
-    * The index of this attachment preview in the parent FileAttachmentList
-    */
+     * The index of this attachment preview in the parent FileAttachmentList
+     */
     index: number;
 
     /*
-    * Handler for when the thumbnail is clicked passed the index above
-    */
+     * Handler for when the thumbnail is clicked passed the index above
+     */
     handleImageClick?: (index: number) => void;
 
     /*
-    * Display in compact format
-    */
+     * Display in compact format
+     */
     compactDisplay?: boolean;
     disablePreview?: boolean;
     handleFileDropdownOpened?: (open: boolean) => void;
@@ -171,7 +166,7 @@ export default function FileAttachment(props: Props) {
 
         const totalSpace = windowHeight - 80;
         const spaceOnTop = y - Constants.CHANNEL_HEADER_HEIGHT;
-        const spaceOnBottom = (totalSpace - (spaceOnTop + Constants.POST_AREA_HEIGHT));
+        const spaceOnBottom = totalSpace - (spaceOnTop + Constants.POST_AREA_HEIGHT);
 
         setOpenUp(spaceOnTop > spaceOnBottom);
     };
@@ -203,16 +198,18 @@ export default function FileAttachment(props: Props) {
             );
         }
 
-        const pluginItems = pluginMenuItems?.filter((item) => item?.match(fileInfo)).map((item) => {
-            return (
-                <Menu.ItemAction
-                    id={item.id + '_pluginmenuitem'}
-                    key={item.id + '_pluginmenuitem'}
-                    onClick={() => item?.action(fileInfo)}
-                    text={item.text}
-                />
-            );
-        });
+        const pluginItems = pluginMenuItems
+            ?.filter((item) => item?.match(fileInfo))
+            .map((item) => {
+                return (
+                    <Menu.ItemAction
+                        id={item.id + '_pluginmenuitem'}
+                        key={item.id + '_pluginmenuitem'}
+                        onClick={() => item?.action(fileInfo)}
+                        text={item.text}
+                    />
+                );
+            });
 
         const isMenuVisible = defaultItems?.length || pluginItems?.length;
         if (!isMenuVisible) {
@@ -243,13 +240,10 @@ export default function FileAttachment(props: Props) {
                         ref={buttonRef}
                         id={`file_action_button_${props.fileInfo.id}`}
                         aria-label={formatMessage({id: 'file_search_result_item.more_actions', defaultMessage: 'More Actions'}).toLowerCase()}
-                        className={classNames(
-                            'file-dropdown-icon', 'dots-icon', 'btn', 'btn-icon', 'btn-sm',
-                            {'a11y--active': keepOpen},
-                        )}
+                        className={classNames('file-dropdown-icon', 'dots-icon', 'btn', 'btn-icon', 'btn-sm', {'a11y--active': keepOpen})}
                         aria-expanded={keepOpen}
                     >
-                        <i className='icon icon-dots-vertical'/>
+                        <i className='icon icon-dots-vertical' />
                     </button>
                 </WithTooltip>
                 <Menu
@@ -301,9 +295,7 @@ export default function FileAttachment(props: Props) {
                 onClick={onAttachmentClick}
             >
                 <div className='post-image__detail'>
-                    <span className='post-image__name'>
-                        {fileInfo.name}
-                    </span>
+                    <span className='post-image__name'>{fileInfo.name}</span>
                     <span className='post-image__type'>{fileInfo.extension.toUpperCase()}</span>
                     <span className='post-image__size'>{fileSizeToString(fileInfo.size)}</span>
                 </div>
@@ -326,18 +318,13 @@ export default function FileAttachment(props: Props) {
                 iconClass={'post-image__download'}
                 overrideGenerateFileDownloadUrl={props.overrideGenerateFileDownloadUrl}
             >
-                <i className='icon icon-download-outline'/>
+                <i className='icon icon-download-outline' />
             </FilenameOverlay>
         );
     }
 
     return (
-        <div
-            className={classNames([
-                'post-image__column',
-                {'keep-open': keepOpen},
-            ])}
-        >
+        <div className={classNames(['post-image__column', {'keep-open': keepOpen}])}>
             {fileThumbnail}
             <div className={classNames('post-image__details', {compact: compactDisplay})}>
                 {fileDetail}

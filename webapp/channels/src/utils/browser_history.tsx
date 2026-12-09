@@ -3,10 +3,10 @@
 
 import {createBrowserHistory} from 'history';
 import type {History} from 'history';
+import {getModule} from 'module_registry';
 
 import {isDesktopApp, getDesktopVersion} from '@mattermost/shared/utils/user_agent';
 
-import {getModule} from 'module_registry';
 import DesktopApp from 'utils/desktop_api';
 import {isServerVersionGreaterThanOrEqualTo} from 'utils/server_version';
 

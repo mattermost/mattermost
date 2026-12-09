@@ -38,9 +38,7 @@ describe('components/drafts/draft_actions/delete_draft_modal', () => {
     };
 
     it('should have called onConfirm', async () => {
-        renderWithContext(
-            <DeleteDraftModal {...baseProps}/>,
-        );
+        renderWithContext(<DeleteDraftModal {...baseProps} />);
 
         const user = userEvent.setup();
         await user.click(screen.getByRole('button', {name: /yes, delete/i}));
@@ -48,9 +46,7 @@ describe('components/drafts/draft_actions/delete_draft_modal', () => {
     });
 
     it('should have called onExited', async () => {
-        renderWithContext(
-            <DeleteDraftModal {...baseProps}/>,
-        );
+        renderWithContext(<DeleteDraftModal {...baseProps} />);
 
         const user = userEvent.setup();
         await user.click(screen.getByRole('button', {name: 'onExited'}));

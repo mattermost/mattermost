@@ -17,7 +17,7 @@ describe('Emoticons', () => {
             stuck_out_tongue: [':p', ':-p'],
             rage: [':@', ':-@'],
             slightly_frowning_face: [':(', ':-('],
-            cry: [':`(', ':\'(', ':’('],
+            cry: [':`(', ":'(", ':’('],
             confused: [':/', ':-/'],
             confounded: [':s', ':-s'],
             neutral_face: [':|', ':-|'],
@@ -39,164 +39,133 @@ describe('Emoticons', () => {
 
         // test various uses of emoticons
         test('should replace emoticons with tokens', () => {
-            expect(Emoticons.handleEmoticons(':goat: :dash:', new Map())).
-                toEqual('$MM_EMOTICON0$ $MM_EMOTICON1$');
+            expect(Emoticons.handleEmoticons(':goat: :dash:', new Map())).toEqual('$MM_EMOTICON0$ $MM_EMOTICON1$');
         });
 
         test('should replace emoticons not separated by whitespace', () => {
-            expect(Emoticons.handleEmoticons(':goat::dash:', new Map())).
-                toEqual('$MM_EMOTICON0$$MM_EMOTICON1$');
+            expect(Emoticons.handleEmoticons(':goat::dash:', new Map())).toEqual('$MM_EMOTICON0$$MM_EMOTICON1$');
         });
 
         test('should replace emoticons separated by punctuation', () => {
-            expect(Emoticons.handleEmoticons('/:goat:..:dash:)', new Map())).
-                toEqual('/$MM_EMOTICON0$..$MM_EMOTICON1$)');
+            expect(Emoticons.handleEmoticons('/:goat:..:dash:)', new Map())).toEqual('/$MM_EMOTICON0$..$MM_EMOTICON1$)');
         });
 
         test('should not replace emoticons surrounded by word chars (matches server semantics)', () => {
-            expect(Emoticons.handleEmoticons('asdf:goat:asdf:dash:asdf', new Map())).
-                toEqual('asdf:goat:asdf:dash:asdf');
+            expect(Emoticons.handleEmoticons('asdf:goat:asdf:dash:asdf', new Map())).toEqual('asdf:goat:asdf:dash:asdf');
         });
 
-        test('shouldn\'t replace invalid emoticons', () => {
-            expect(Emoticons.handleEmoticons(':goat : : dash:', new Map())).
-                toEqual(':goat : : dash:');
+        test("shouldn't replace invalid emoticons", () => {
+            expect(Emoticons.handleEmoticons(':goat : : dash:', new Map())).toEqual(':goat : : dash:');
         });
 
         test('should allow comma immediately following emoticon :)', () => {
-            expect(Emoticons.handleEmoticons(':),', new Map())).
-                toEqual('$MM_EMOTICON0$,');
+            expect(Emoticons.handleEmoticons(':),', new Map())).toEqual('$MM_EMOTICON0$,');
         });
 
         test('should allow comma immediately following emoticon :P', () => {
-            expect(Emoticons.handleEmoticons(':P,', new Map())).
-                toEqual('$MM_EMOTICON0$,');
+            expect(Emoticons.handleEmoticons(':P,', new Map())).toEqual('$MM_EMOTICON0$,');
         });
 
         test('should allow punctuation immediately following emoticon :)', () => {
-            expect(Emoticons.handleEmoticons(':)!', new Map())).
-                toEqual('$MM_EMOTICON0$!');
+            expect(Emoticons.handleEmoticons(':)!', new Map())).toEqual('$MM_EMOTICON0$!');
         });
 
         test('should allow punctuation immediately following emoticon :P', () => {
-            expect(Emoticons.handleEmoticons(':P!', new Map())).
-                toEqual('$MM_EMOTICON0$!');
+            expect(Emoticons.handleEmoticons(':P!', new Map())).toEqual('$MM_EMOTICON0$!');
         });
 
         test('should allow punctuation immediately before and following emoticon :)', () => {
-            expect(Emoticons.handleEmoticons('":)"', new Map())).
-                toEqual('"$MM_EMOTICON0$"');
+            expect(Emoticons.handleEmoticons('":)"', new Map())).toEqual('"$MM_EMOTICON0$"');
         });
 
         test('should allow punctuation immediately before and following emoticon :P', () => {
-            expect(Emoticons.handleEmoticons('":P"', new Map())).
-                toEqual('"$MM_EMOTICON0$"');
+            expect(Emoticons.handleEmoticons('":P"', new Map())).toEqual('"$MM_EMOTICON0$"');
         });
 
-        test('shouldn\'t render text-based emoticons as emoji when renderEmoticonsAsEmoji is false', () => {
-            expect(Emoticons.handleEmoticons('":P"', new Map(), false)).
-                toEqual('":P"');
+        test("shouldn't render text-based emoticons as emoji when renderEmoticonsAsEmoji is false", () => {
+            expect(Emoticons.handleEmoticons('":P"', new Map(), false)).toEqual('":P"');
         });
 
         test('should not treat IPv6 hex segments as emoji', () => {
-            expect(Emoticons.handleEmoticons('2001:18:1:beef::/64', new Map())).
-                toEqual('2001:18:1:beef::/64');
+            expect(Emoticons.handleEmoticons('2001:18:1:beef::/64', new Map())).toEqual('2001:18:1:beef::/64');
         });
 
         test('should still match :emoji::emoji: back-to-back', () => {
-            expect(Emoticons.handleEmoticons(':beef::dash:', new Map())).
-                toEqual('$MM_EMOTICON0$$MM_EMOTICON1$');
+            expect(Emoticons.handleEmoticons(':beef::dash:', new Map())).toEqual('$MM_EMOTICON0$$MM_EMOTICON1$');
         });
 
         test('should still match emoji wrapped in parens', () => {
-            expect(Emoticons.handleEmoticons('(:beef:)', new Map())).
-                toEqual('($MM_EMOTICON0$)');
+            expect(Emoticons.handleEmoticons('(:beef:)', new Map())).toEqual('($MM_EMOTICON0$)');
         });
 
         test('should still match emoji followed by punctuation', () => {
-            expect(Emoticons.handleEmoticons(':beef:.', new Map())).
-                toEqual('$MM_EMOTICON0$.');
+            expect(Emoticons.handleEmoticons(':beef:.', new Map())).toEqual('$MM_EMOTICON0$.');
         });
 
         test('should not treat broader IPv6 forms as emoji', () => {
-            expect(Emoticons.handleEmoticons('2001:cafe:1:dead::/64', new Map())).
-                toEqual('2001:cafe:1:dead::/64');
+            expect(Emoticons.handleEmoticons('2001:cafe:1:dead::/64', new Map())).toEqual('2001:cafe:1:dead::/64');
         });
     });
 
     describe('matchEmoticons', () => {
         test('empty message', () => {
-            expect(Emoticons.matchEmoticons('')).
-                toEqual(null);
+            expect(Emoticons.matchEmoticons('')).toEqual(null);
         });
 
         test('no emoticons', () => {
-            expect(Emoticons.matchEmoticons('test')).
-                toEqual(null);
+            expect(Emoticons.matchEmoticons('test')).toEqual(null);
         });
 
         describe('single', () => {
             test('shorthand forms', () => {
-                expect(Emoticons.matchEmoticons(':+1:')).
-                    toEqual([':+1:']);
+                expect(Emoticons.matchEmoticons(':+1:')).toEqual([':+1:']);
             });
 
             test('named emoticons forms', () => {
-                expect(Emoticons.matchEmoticons(':thumbs_up:')).
-                    toEqual([':thumbs_up:']);
+                expect(Emoticons.matchEmoticons(':thumbs_up:')).toEqual([':thumbs_up:']);
             });
         });
 
         describe('multiple', () => {
             test('shorthand forms', () => {
-                expect(Emoticons.matchEmoticons(':+1: :D')).
-                    toEqual([':+1:', ':D']);
+                expect(Emoticons.matchEmoticons(':+1: :D')).toEqual([':+1:', ':D']);
             });
 
             test('named emoticons forms', () => {
-                expect(Emoticons.matchEmoticons(':thumbs_up: :smile:')).
-                    toEqual([':thumbs_up:', ':smile:']);
+                expect(Emoticons.matchEmoticons(':thumbs_up: :smile:')).toEqual([':thumbs_up:', ':smile:']);
             });
 
             test('mixed', () => {
-                expect(Emoticons.matchEmoticons(':thumbs_up: :smile: :+1: :D')).
-                    toEqual([':thumbs_up:', ':smile:', ':+1:', ':D']);
+                expect(Emoticons.matchEmoticons(':thumbs_up: :smile: :+1: :D')).toEqual([':thumbs_up:', ':smile:', ':+1:', ':D']);
             });
         });
 
         test('inline', () => {
-            expect(Emoticons.matchEmoticons('I am feeling pretty :D -- you are: ok?')).
-                toEqual([':D']);
+            expect(Emoticons.matchEmoticons('I am feeling pretty :D -- you are: ok?')).toEqual([':D']);
         });
 
-        test('shouldn\'t render emoticons in code blocks', () => {
-            expect(Emoticons.matchEmoticons('`:goat:`')).
-                toEqual(null);
+        test("shouldn't render emoticons in code blocks", () => {
+            expect(Emoticons.matchEmoticons('`:goat:`')).toEqual(null);
         });
 
-        test('shouldn\'t render emoticons in multiline code blocks', () => {
-            expect(Emoticons.matchEmoticons('`:goat:` \n `:smile:`')).
-                toEqual(null);
+        test("shouldn't render emoticons in multiline code blocks", () => {
+            expect(Emoticons.matchEmoticons('`:goat:` \n `:smile:`')).toEqual(null);
         });
 
-        test('shouldn\'t render emoticons in links', () => {
-            expect(Emoticons.matchEmoticons('[link](www.google.com/:goat:)')).
-                toEqual(null);
+        test("shouldn't render emoticons in links", () => {
+            expect(Emoticons.matchEmoticons('[link](www.google.com/:goat:)')).toEqual(null);
         });
 
-        test('shouldn\'t render emoticons in multiline links', () => {
-            expect(Emoticons.matchEmoticons('[link](www.google.com/:goat:) \n [link](www.google.com/:smile:)')).
-                toEqual(null);
+        test("shouldn't render emoticons in multiline links", () => {
+            expect(Emoticons.matchEmoticons('[link](www.google.com/:goat:) \n [link](www.google.com/:smile:)')).toEqual(null);
         });
 
         test('should return null for IPv6-shaped strings', () => {
-            expect(Emoticons.matchEmoticons('2001:18:1:beef::/64')).
-                toEqual(null);
+            expect(Emoticons.matchEmoticons('2001:18:1:beef::/64')).toEqual(null);
         });
 
         test('should still match :emoji::emoji: back-to-back', () => {
-            expect(Emoticons.matchEmoticons(':beef::dash:')).
-                toEqual([':beef:', ':dash:']);
+            expect(Emoticons.matchEmoticons(':beef::dash:')).toEqual([':beef:', ':dash:']);
         });
     });
 });

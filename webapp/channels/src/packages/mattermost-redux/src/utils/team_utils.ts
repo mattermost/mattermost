@@ -35,7 +35,6 @@ export function filterTeamsStartingWithTerm(teams: Team[], term: string): Team[]
         const name = team.name?.toLowerCase();
         const displayName = team.display_name?.toLowerCase();
 
-        return name.startsWith(lowercasedTerm) ||
-            displayName.startsWith(lowercasedTerm);
+        return name.startsWith(lowercasedTerm) || displayName.startsWith(lowercasedTerm);
     });
 }

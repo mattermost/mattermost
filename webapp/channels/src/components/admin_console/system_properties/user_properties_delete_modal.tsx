@@ -28,36 +28,34 @@ export const useUserPropertyFieldDelete = () => {
     const dispatch = useDispatch();
     const promptDelete = (field: UserPropertyField, isOrphaned = false) => {
         return new Promise<boolean>((resolve) => {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.USER_PROPERTY_FIELD_DELETE,
-                dialogType: RemoveUserPropertyFieldModal,
-                dialogProps: {
-                    name: getUserPropertyFieldLabel(field),
-                    onConfirm: () => resolve(true),
-                    isOrphaned,
-                    sourcePluginId: field.attrs?.source_plugin_id as string | undefined,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.USER_PROPERTY_FIELD_DELETE,
+                    dialogType: RemoveUserPropertyFieldModal,
+                    dialogProps: {
+                        name: getUserPropertyFieldLabel(field),
+                        onConfirm: () => resolve(true),
+                        isOrphaned,
+                        sourcePluginId: field.attrs?.source_plugin_id as string | undefined,
+                    },
+                }),
+            );
         });
     };
 
     return {promptDelete} as const;
 };
 
-function RemoveUserPropertyFieldModal({
-    name,
-    onExited,
-    onCancel,
-    onConfirm,
-    isOrphaned = false,
-    sourcePluginId,
-}: Props) {
+function RemoveUserPropertyFieldModal({name, onExited, onCancel, onConfirm, isOrphaned = false, sourcePluginId}: Props) {
     const {formatMessage} = useIntl();
 
-    const title = formatMessage({
-        id: 'admin.system_properties.confirm.delete.title',
-        defaultMessage: 'Delete {name} attribute',
-    }, {name});
+    const title = formatMessage(
+        {
+            id: 'admin.system_properties.confirm.delete.title',
+            defaultMessage: 'Delete {name} attribute',
+        },
+        {name},
+    );
 
     const confirmButtonText = formatMessage({
         id: 'admin.system_properties.confirm.delete.button',

@@ -8,21 +8,13 @@ import {renderHookWithContext} from 'tests/react_testing_utils';
 import {GRAPH_ROW_DRAG_PREVIEW_PAD_PX} from './drag_preview';
 import {GRAPH_ROW_DRAG_KIND, type GraphRowDragData} from './drop_classifier';
 import * as graphUtils from './graph_utils';
-import {
-    alertOnMissedNativeGraphRowDrop,
-    applyGraphDrop,
-    dropAlertFromProposeResult,
-    useGraphRowDnd,
-} from './use_graph_row_dnd';
+import {alertOnMissedNativeGraphRowDrop, applyGraphDrop, dropAlertFromProposeResult, useGraphRowDnd} from './use_graph_row_dnd';
 
 type DraggableConfig = {
     element: HTMLElement;
     dragHandle?: HTMLElement;
     getInitialData: () => Record<string, unknown>;
-    onGenerateDragPreview: (args: {
-        nativeSetDragImage: jest.Mock;
-        location: {current: {input: {clientX: number; clientY: number}}};
-    }) => void;
+    onGenerateDragPreview: (args: {nativeSetDragImage: jest.Mock; location: {current: {input: {clientX: number; clientY: number}}}}) => void;
 };
 
 type DropTargetConfig = {
@@ -34,9 +26,7 @@ type DropTargetConfig = {
 const mockDraggableRegistrations: DraggableConfig[] = [];
 const mockDropTargetRegistrations: DropTargetConfig[] = [];
 const mockSetCustomNativeDragPreviewSpy = jest.fn();
-const mockPreserveOffsetOnSourceSpy = jest.fn<() => {x: number; y: number}, [unknown]>(
-    () => () => ({x: 0, y: 0}),
-);
+const mockPreserveOffsetOnSourceSpy = jest.fn<() => {x: number; y: number}, [unknown]>(() => () => ({x: 0, y: 0}));
 
 jest.mock('@atlaskit/pragmatic-drag-and-drop/element/adapter', () => ({
     draggable: (config: DraggableConfig) => {
@@ -50,11 +40,13 @@ jest.mock('@atlaskit/pragmatic-drag-and-drop/element/adapter', () => ({
 }));
 
 jest.mock('@atlaskit/pragmatic-drag-and-drop/combine', () => ({
-    combine: (...cleanups: Array<() => void>) => () => {
-        for (const cleanup of cleanups) {
-            cleanup();
-        }
-    },
+    combine:
+        (...cleanups: Array<() => void>) =>
+        () => {
+            for (const cleanup of cleanups) {
+                cleanup();
+            }
+        },
 }));
 
 jest.mock('@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview', () => ({
@@ -69,12 +61,7 @@ jest.mock('@atlaskit/pragmatic-drag-and-drop/utils/preserve-offset-on-source', (
 
 const opt = (name: string, parents: string[] = []): PropertyFieldOption => ({id: '', name, parents});
 
-const g6 = [
-    opt('R'),
-    opt('C', ['R']),
-    opt('D', ['C', 'S']),
-    opt('S'),
-];
+const g6 = [opt('R'), opt('C', ['R']), opt('D', ['C', 'S']), opt('S')];
 const cAtR: GraphRowDragData = {kind: GRAPH_ROW_DRAG_KIND, optionName: 'C', parentName: 'R'};
 const dAtC: GraphRowDragData = {kind: GRAPH_ROW_DRAG_KIND, optionName: 'D', parentName: 'C'};
 const dAtS: GraphRowDragData = {kind: GRAPH_ROW_DRAG_KIND, optionName: 'D', parentName: 'S'};
@@ -108,16 +95,18 @@ describe('useGraphRowDnd drag preview', () => {
         const rowElement = makeRow();
         const handleElement = document.createElement('span');
 
-        renderHookWithContext(() => useGraphRowDnd({
-            rowElement,
-            handleElement,
-            optionName: 'Air Operations',
-            parentName: null,
-            options: [{id: '', name: 'Air Operations', parents: []}],
-            onOptionsChange: jest.fn(),
-            disabled: false,
-            onDropResult: jest.fn(),
-        }));
+        renderHookWithContext(() =>
+            useGraphRowDnd({
+                rowElement,
+                handleElement,
+                optionName: 'Air Operations',
+                parentName: null,
+                options: [{id: '', name: 'Air Operations', parents: []}],
+                onOptionsChange: jest.fn(),
+                disabled: false,
+                onDropResult: jest.fn(),
+            }),
+        );
 
         expect(mockDraggableRegistrations).toHaveLength(1);
         expect(mockDraggableRegistrations[0].element).toBe(rowElement);
@@ -143,21 +132,21 @@ describe('useGraphRowDnd drag preview', () => {
             toJSON: () => ({}),
         });
 
-        renderHookWithContext(() => useGraphRowDnd({
-            rowElement,
-            handleElement: document.createElement('span'),
-            optionName: 'Air Operations',
-            parentName: null,
-            options: [{id: '', name: 'Air Operations', parents: []}],
-            onOptionsChange: jest.fn(),
-            disabled: false,
-            onDropResult: jest.fn(),
-        }));
+        renderHookWithContext(() =>
+            useGraphRowDnd({
+                rowElement,
+                handleElement: document.createElement('span'),
+                optionName: 'Air Operations',
+                parentName: null,
+                options: [{id: '', name: 'Air Operations', parents: []}],
+                onOptionsChange: jest.fn(),
+                disabled: false,
+                onDropResult: jest.fn(),
+            }),
+        );
 
         const container = document.createElement('div');
-        mockSetCustomNativeDragPreviewSpy.mockImplementationOnce(({
-            render,
-        }: {render: (args: {container: HTMLElement}) => void}) => render({container}));
+        mockSetCustomNativeDragPreviewSpy.mockImplementationOnce(({render}: {render: (args: {container: HTMLElement}) => void}) => render({container}));
 
         mockDraggableRegistrations[0].onGenerateDragPreview({
             nativeSetDragImage: jest.fn(),
@@ -189,16 +178,18 @@ describe('useGraphRowDnd drop-target wiring', () => {
     });
 
     function renderTarget(target: GraphRowDragData, options: PropertyFieldOption[] = g6) {
-        return renderHookWithContext(() => useGraphRowDnd({
-            rowElement: makeRow(),
-            handleElement: document.createElement('span'),
-            optionName: target.optionName,
-            parentName: target.parentName,
-            options,
-            onOptionsChange: jest.fn(),
-            disabled: false,
-            onDropResult: jest.fn(),
-        }));
+        return renderHookWithContext(() =>
+            useGraphRowDnd({
+                rowElement: makeRow(),
+                handleElement: document.createElement('span'),
+                optionName: target.optionName,
+                parentName: target.parentName,
+                options,
+                onOptionsChange: jest.fn(),
+                disabled: false,
+                onDropResult: jest.fn(),
+            }),
+        );
     }
 
     test('canDrop is false for same occurrence and max-edges net-new', () => {
@@ -271,10 +262,7 @@ describe('applyGraphDrop', () => {
         });
 
         expect(onOptionsChange).not.toHaveBeenCalled();
-        expect(onDropResult).toHaveBeenCalledWith(
-            {status: 'invalid', check: {ok: false, error: 'cycle'}},
-            {childName: 'C', parentName: 'D'},
-        );
+        expect(onDropResult).toHaveBeenCalledWith({status: 'invalid', check: {ok: false, error: 'cycle'}}, {childName: 'C', parentName: 'D'});
     });
 
     test('self does not mutate and does not call onDropResult', async () => {
@@ -332,12 +320,7 @@ describe('applyGraphDrop', () => {
     });
 
     test('vs_original ancestor drop applies without confirmGrant', async () => {
-        const shortcut = [
-            opt('P'),
-            opt('R', ['P']),
-            opt('C', ['R']),
-            opt('D', ['C']),
-        ];
+        const shortcut = [opt('P'), opt('R', ['P']), opt('C', ['R']), opt('D', ['C'])];
         const confirmGrant = jest.fn();
         const onOptionsChange = jest.fn();
         const onDropResult = jest.fn();
@@ -360,18 +343,12 @@ describe('applyGraphDrop', () => {
 
 describe('dropAlertFromProposeResult', () => {
     test('cycle invalid maps parent D child C; self and noOp clear', () => {
-        expect(dropAlertFromProposeResult(
-            {status: 'invalid', check: {ok: false, error: 'cycle'}},
-            {childName: 'C', parentName: 'D'},
-        )).toEqual({
+        expect(dropAlertFromProposeResult({status: 'invalid', check: {ok: false, error: 'cycle'}}, {childName: 'C', parentName: 'D'})).toEqual({
             check: {ok: false, error: 'cycle'},
             childName: 'C',
             parentName: 'D',
         });
-        expect(dropAlertFromProposeResult(
-            {status: 'invalid', check: {ok: false, error: 'self'}},
-            {childName: 'D', parentName: 'D'},
-        )).toBeNull();
+        expect(dropAlertFromProposeResult({status: 'invalid', check: {ok: false, error: 'self'}}, {childName: 'D', parentName: 'D'})).toBeNull();
         expect(dropAlertFromProposeResult({status: 'noOp'}, {childName: 'C', parentName: 'R'})).toBeNull();
     });
 });
@@ -406,10 +383,7 @@ describe('alertOnMissedNativeGraphRowDrop', () => {
         });
 
         expect(onOptionsChange).not.toHaveBeenCalled();
-        expect(onDropResult).toHaveBeenCalledWith(
-            {status: 'invalid', check: {ok: false, error: 'cycle'}},
-            {childName: 'C', parentName: 'D'},
-        );
+        expect(onDropResult).toHaveBeenCalledWith({status: 'invalid', check: {ok: false, error: 'cycle'}}, {childName: 'C', parentName: 'D'});
     });
 
     test('legal row under the pointer does not apply on a missed native drop', async () => {

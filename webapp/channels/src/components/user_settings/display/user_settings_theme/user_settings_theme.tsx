@@ -172,7 +172,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
         } else {
             premade = (
                 <div key='premadeThemeChooser'>
-                    <br/>
+                    <br />
                     <PremadeThemeChooser
                         theme={this.state.theme}
                         updateTheme={this.updateTheme}
@@ -222,7 +222,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
 
                 inputs.push(
                     <div key='otherThemes'>
-                        <br/>
+                        <br />
                         <ExternalLink
                             id='otherThemes'
                             href='http://docs.mattermost.com/help/settings/theme-colors.html#custom-theme-examples'
@@ -273,9 +273,7 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                                     defaultMessage='Theme'
                                 />
                             </legend>
-                            <div>
-                                {inputs}
-                            </div>
+                            <div>{inputs}</div>
                         </fieldset>
                     }
                     submitExtra={allTeamsCheckbox}

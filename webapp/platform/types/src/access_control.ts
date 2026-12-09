@@ -48,11 +48,9 @@ export type AccessControlPolicyChannelsResult = {
  */
 export const ACCESS_CONTROL_AUTO_ADD_ALWAYS = 'always';
 
-export const ACCESS_CONTROL_AUTO_ADD_MODES = [
-    ACCESS_CONTROL_AUTO_ADD_ALWAYS,
-] as const;
+export const ACCESS_CONTROL_AUTO_ADD_MODES = [ACCESS_CONTROL_AUTO_ADD_ALWAYS] as const;
 
-export type AccessControlAutoAddMode = typeof ACCESS_CONTROL_AUTO_ADD_MODES[number];
+export type AccessControlAutoAddMode = (typeof ACCESS_CONTROL_AUTO_ADD_MODES)[number];
 
 /**
  * Maps an on/off control onto the argument {@link buildRulesWithMembership}
@@ -132,11 +130,7 @@ export const ACCESS_CONTROL_CHANNEL_ROLE_GUEST = 'channel_guest';
 export const ACCESS_CONTROL_CHANNEL_ROLE_USER = 'channel_user';
 export const ACCESS_CONTROL_CHANNEL_ROLE_ADMIN = 'channel_admin';
 
-export const ACCESS_CONTROL_CHANNEL_ROLES: string[] = [
-    ACCESS_CONTROL_CHANNEL_ROLE_GUEST,
-    ACCESS_CONTROL_CHANNEL_ROLE_USER,
-    ACCESS_CONTROL_CHANNEL_ROLE_ADMIN,
-];
+export const ACCESS_CONTROL_CHANNEL_ROLES: string[] = [ACCESS_CONTROL_CHANNEL_ROLE_GUEST, ACCESS_CONTROL_CHANNEL_ROLE_USER, ACCESS_CONTROL_CHANNEL_ROLE_ADMIN];
 
 /**
  * Returns the first rule with a "membership" action, falling back to rules[0]
@@ -157,9 +151,7 @@ export function getMembershipRule(rules?: AccessControlPolicyRule[]): AccessCont
 // ANDs CEL membership expressions; searchUsersForExpression doesn't resolve
 // policy imports, so callers combine them here.
 export function combineMembershipExpressions(expressions: Array<string | undefined>): string {
-    const parts = expressions.
-        map((expr) => expr?.trim()).
-        filter((expr): expr is string => Boolean(expr));
+    const parts = expressions.map((expr) => expr?.trim()).filter((expr): expr is string => Boolean(expr));
 
     if (parts.length === 0) {
         return '';
@@ -216,17 +208,17 @@ export function hasOverlappingPermissionRules(rules?: AccessControlPolicyRule[])
  * `autoAdd` is three-way, mirroring the wire contract: `undefined` leaves the
  * stored setting alone, `null` turns auto-adding off, and a mode turns it on.
  */
-export function buildRulesWithMembership(existingRules: AccessControlPolicyRule[], expression: string, autoAdd?: AccessControlAutoAddMode | null): AccessControlPolicyRule[] {
-    const otherRules = existingRules.filter((r) =>
-        !r.actions?.includes(ACCESS_CONTROL_ACTION_MEMBERSHIP) &&
-        !r.actions?.includes('*'),
-    );
+export function buildRulesWithMembership(
+    existingRules: AccessControlPolicyRule[],
+    expression: string,
+    autoAdd?: AccessControlAutoAddMode | null,
+): AccessControlPolicyRule[] {
+    const otherRules = existingRules.filter((r) => !r.actions?.includes(ACCESS_CONTROL_ACTION_MEMBERSHIP) && !r.actions?.includes('*'));
 
     // Omitting autoAdd means the caller doesn't manage the setting, so the
     // stored value is carried through unchanged.
-    const metadata: AccessControlPolicyRuleMetadata | undefined = autoAdd === undefined ?
-        getMembershipRule(existingRules)?.metadata :
-        {auto_add: autoAdd ?? ''};
+    const metadata: AccessControlPolicyRuleMetadata | undefined =
+        autoAdd === undefined ? getMembershipRule(existingRules)?.metadata : {auto_add: autoAdd ?? ''};
 
     const trimmed = expression.trim();
     if (!trimmed) {
@@ -322,7 +314,6 @@ export type AccessControlAttributes = Record<string, string[]>;
  * Interface for entities that can have access control
  */
 export interface AccessControlled {
-
     /**
      * Whether access control is enforced for this entity
      */
@@ -373,8 +364,7 @@ export const POLICY_SIMULATION_BLAME_SOURCES = {
     SIBLING_SAVED: 'sibling_saved',
 } as const;
 
-export type PolicySimulationBlameSource =
-    typeof POLICY_SIMULATION_BLAME_SOURCES[keyof typeof POLICY_SIMULATION_BLAME_SOURCES];
+export type PolicySimulationBlameSource = (typeof POLICY_SIMULATION_BLAME_SOURCES)[keyof typeof POLICY_SIMULATION_BLAME_SOURCES];
 
 /**
  * Per-blame verdict. Most entries carry the deny that produced the
@@ -389,8 +379,7 @@ export const POLICY_SIMULATION_BLAME_OUTCOMES = {
     ALLOW: 'allow',
 } as const;
 
-export type PolicySimulationBlameOutcome =
-    typeof POLICY_SIMULATION_BLAME_OUTCOMES[keyof typeof POLICY_SIMULATION_BLAME_OUTCOMES];
+export type PolicySimulationBlameOutcome = (typeof POLICY_SIMULATION_BLAME_OUTCOMES)[keyof typeof POLICY_SIMULATION_BLAME_OUTCOMES];
 
 export type PolicySimulationBlame = {
     source: PolicySimulationBlameSource;
@@ -452,7 +441,6 @@ export type PolicySimulationBlame = {
  * `PolicySimulationBlame.expression`.
  */
 export type PolicySimulationMergedRule = {
-
     /** Author-supplied rule name (matches AccessControlPolicy.Rules[i].name). */
     name: string;
 
@@ -488,8 +476,7 @@ export const POLICY_SIMULATION_EVALUATION_NODE_KIND = {
     OTHER: 'other',
 } as const;
 
-export type PolicySimulationEvaluationNodeKind =
-    typeof POLICY_SIMULATION_EVALUATION_NODE_KIND[keyof typeof POLICY_SIMULATION_EVALUATION_NODE_KIND];
+export type PolicySimulationEvaluationNodeKind = (typeof POLICY_SIMULATION_EVALUATION_NODE_KIND)[keyof typeof POLICY_SIMULATION_EVALUATION_NODE_KIND];
 
 /**
  * Three-way outcome for an evaluation node, mirroring the Go
@@ -504,8 +491,7 @@ export const POLICY_SIMULATION_EVALUATION_OUTCOME = {
     ERROR: 'error',
 } as const;
 
-export type PolicySimulationEvaluationOutcome =
-    typeof POLICY_SIMULATION_EVALUATION_OUTCOME[keyof typeof POLICY_SIMULATION_EVALUATION_OUTCOME];
+export type PolicySimulationEvaluationOutcome = (typeof POLICY_SIMULATION_EVALUATION_OUTCOME)[keyof typeof POLICY_SIMULATION_EVALUATION_OUTCOME];
 
 /**
  * Per-node entry in a PolicySimulationBlame.evaluation_tree. The
@@ -570,7 +556,6 @@ export type PolicySimulationActionDecision = {
  * they can override via the per-row session-attribute editor.
  */
 export type PolicySimulationSession = {
-
     /** Stable session identifier. May be empty for synthetic sessions. */
     id?: string;
 

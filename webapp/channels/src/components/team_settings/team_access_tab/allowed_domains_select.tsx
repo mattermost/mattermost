@@ -19,24 +19,33 @@ const AllowedDomainsSelect = ({allowedDomains, setAllowedDomains, setHasChanges,
     const [showAllowedDomains, setShowAllowedDomains] = useState<boolean>(allowedDomains.length > 0);
     const {formatMessage} = useIntl();
 
-    const handleEnableAllowedDomains = useCallback((enabled: boolean) => {
-        setShowAllowedDomains(enabled);
-        if (!enabled) {
-            setAllowedDomains([]);
-        }
-    }, [setAllowedDomains]);
+    const handleEnableAllowedDomains = useCallback(
+        (enabled: boolean) => {
+            setShowAllowedDomains(enabled);
+            if (!enabled) {
+                setAllowedDomains([]);
+            }
+        },
+        [setAllowedDomains],
+    );
 
-    const updateAllowedDomains = useCallback((domain: string) => {
-        setHasChanges(true);
-        setSaveChangesPanelState('editing');
-        setAllowedDomains([...allowedDomains, domain]);
-    }, [allowedDomains, setAllowedDomains, setHasChanges, setSaveChangesPanelState]);
+    const updateAllowedDomains = useCallback(
+        (domain: string) => {
+            setHasChanges(true);
+            setSaveChangesPanelState('editing');
+            setAllowedDomains([...allowedDomains, domain]);
+        },
+        [allowedDomains, setAllowedDomains, setHasChanges, setSaveChangesPanelState],
+    );
 
-    const handleOnChangeDomains = useCallback((allowedDomainsOptions?: readonly SelectTextInputOption[] | null) => {
-        setHasChanges(true);
-        setSaveChangesPanelState('editing');
-        setAllowedDomains(allowedDomainsOptions?.map((domain) => domain.value) || []);
-    }, [setAllowedDomains, setHasChanges, setSaveChangesPanelState]);
+    const handleOnChangeDomains = useCallback(
+        (allowedDomainsOptions?: readonly SelectTextInputOption[] | null) => {
+            setHasChanges(true);
+            setSaveChangesPanelState('editing');
+            setAllowedDomains(allowedDomainsOptions?.map((domain) => domain.value) || []);
+        },
+        [setAllowedDomains, setHasChanges, setSaveChangesPanelState],
+    );
 
     return (
         <>
@@ -64,18 +73,21 @@ const AllowedDomainsSelect = ({allowedDomains, setAllowedDomains, setHasChanges,
                 inputFieldValue={showAllowedDomains}
                 handleChange={handleEnableAllowedDomains}
             />
-            {showAllowedDomains &&
-            <SelectTextInput
-                id='allowedDomains'
-                placeholder={formatMessage({id: 'general_tab.AllowedDomainsExample', defaultMessage: 'corp.mattermost.com, mattermost.com'})}
-                aria-label={formatMessage({id: 'general_tab.allowedDomains.ariaLabel', defaultMessage: 'Allowed Domains'})}
-                value={allowedDomains}
-                onChange={handleOnChangeDomains}
-                handleNewSelection={updateAllowedDomains}
-                isClearable={false}
-                description={formatMessage({id: 'general_tab.AllowedDomainsTip', defaultMessage: 'Separate multiple domains with a space, comma, tab or enter.'})}
-            />
-            }
+            {showAllowedDomains && (
+                <SelectTextInput
+                    id='allowedDomains'
+                    placeholder={formatMessage({id: 'general_tab.AllowedDomainsExample', defaultMessage: 'corp.mattermost.com, mattermost.com'})}
+                    aria-label={formatMessage({id: 'general_tab.allowedDomains.ariaLabel', defaultMessage: 'Allowed Domains'})}
+                    value={allowedDomains}
+                    onChange={handleOnChangeDomains}
+                    handleNewSelection={updateAllowedDomains}
+                    isClearable={false}
+                    description={formatMessage({
+                        id: 'general_tab.AllowedDomainsTip',
+                        defaultMessage: 'Separate multiple domains with a space, comma, tab or enter.',
+                    })}
+                />
+            )}
         </>
     );
 };

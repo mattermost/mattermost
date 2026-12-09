@@ -10,10 +10,7 @@ import {renderWithContext, screen} from 'tests/react_testing_utils';
 import AttributePluginSource from './attribute_plugin_source';
 
 describe('AttributePluginSource', () => {
-    const renderComponent = (
-        props: Partial<React.ComponentProps<typeof AttributePluginSource>> = {},
-        pluginDisplayName?: string,
-    ) => {
+    const renderComponent = (props: Partial<React.ComponentProps<typeof AttributePluginSource>> = {}, pluginDisplayName?: string) => {
         return renderWithContext(
             <AttributePluginSource
                 pluginId='test-plugin'
@@ -21,15 +18,17 @@ describe('AttributePluginSource', () => {
                 pluginInventoryLoaded={true}
                 {...props}
             />,
-            pluginDisplayName ? {
-                entities: {
-                    admin: {
-                        pluginStatuses: {
-                            'test-plugin': {name: pluginDisplayName} as never,
-                        },
-                    },
-                },
-            } : undefined,
+            pluginDisplayName
+                ? {
+                      entities: {
+                          admin: {
+                              pluginStatuses: {
+                                  'test-plugin': {name: pluginDisplayName} as never,
+                              },
+                          },
+                      },
+                  }
+                : undefined,
         );
     };
 
@@ -52,10 +51,14 @@ describe('AttributePluginSource', () => {
 
     it('renders the read-only helper text regardless of orphan status', () => {
         renderComponent({isOrphaned: false});
-        expect(screen.getByTestId('attributePluginSourceHelperText')).toHaveTextContent('Name, type, and values are owned by the plugin and are read-only here.');
+        expect(screen.getByTestId('attributePluginSourceHelperText')).toHaveTextContent(
+            'Name, type, and values are owned by the plugin and are read-only here.',
+        );
 
         renderComponent({isOrphaned: true});
-        expect(screen.getAllByTestId('attributePluginSourceHelperText')[1]).toHaveTextContent('Name, type, and values are owned by the plugin and are read-only here.');
+        expect(screen.getAllByTestId('attributePluginSourceHelperText')[1]).toHaveTextContent(
+            'Name, type, and values are owned by the plugin and are read-only here.',
+        );
     });
 
     it('suppresses the settings link until the plugin inventory has settled, even for a not-actually-orphaned plugin', () => {

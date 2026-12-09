@@ -5,7 +5,7 @@ import type {Editor} from '@tiptap/core';
 
 import type {MarkdownMode} from 'utils/markdown/apply_markdown';
 
-const isWordChar = (/\S/);
+const isWordChar = /\S/;
 
 export const applyWysiwygFormatting = (editor: Editor, mode: MarkdownMode) => {
     const isInlineMark = mode === 'bold' || mode === 'italic' || mode === 'strike';
@@ -25,36 +25,40 @@ export const applyWysiwygFormatting = (editor: Editor, mode: MarkdownMode) => {
             }
             const parentStart = $from.pos - offset;
             caret = $from.pos;
-            editor.chain().focus().setTextSelection({from: parentStart + start, to: parentStart + end}).run();
+            editor
+                .chain()
+                .focus()
+                .setTextSelection({from: parentStart + start, to: parentStart + end})
+                .run();
         }
     }
 
     const chain = editor.chain().focus();
     switch (mode) {
-    case 'bold':
-        chain.toggleBold().run();
-        break;
-    case 'italic':
-        chain.toggleItalic().run();
-        break;
-    case 'strike':
-        chain.toggleStrike().run();
-        break;
-    case 'heading':
-        chain.toggleHeading({level: 3}).run();
-        break;
-    case 'code':
-        chain.toggleCodeBlock().run();
-        break;
-    case 'quote':
-        chain.toggleBlockquote().run();
-        break;
-    case 'ul':
-        chain.toggleBulletList().run();
-        break;
-    case 'ol':
-        chain.toggleOrderedList().run();
-        break;
+        case 'bold':
+            chain.toggleBold().run();
+            break;
+        case 'italic':
+            chain.toggleItalic().run();
+            break;
+        case 'strike':
+            chain.toggleStrike().run();
+            break;
+        case 'heading':
+            chain.toggleHeading({level: 3}).run();
+            break;
+        case 'code':
+            chain.toggleCodeBlock().run();
+            break;
+        case 'quote':
+            chain.toggleBlockquote().run();
+            break;
+        case 'ul':
+            chain.toggleBulletList().run();
+            break;
+        case 'ol':
+            chain.toggleOrderedList().run();
+            break;
     }
 
     if (caret !== undefined) {

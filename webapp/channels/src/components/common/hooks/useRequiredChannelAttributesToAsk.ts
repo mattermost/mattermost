@@ -19,7 +19,6 @@ import useClassificationMarkings from './useClassificationMarkings';
 import useMissingRequiredChannelAttributes from './useMissingRequiredChannelAttributes';
 
 export type RequiredChannelAttributesToAsk = {
-
     /** The fields to put in front of the person, in definition order. */
     fields: PropertyField[];
 
@@ -40,7 +39,6 @@ export type RequiredChannelAttributesToAsk = {
 };
 
 export type RequiredChannelAttributesScope = {
-
     /**
      * The team the channel will live in. The setter tiers are not team-specific
      * yet, so nothing reads it; callers pass it so that can change without
@@ -51,7 +49,6 @@ export type RequiredChannelAttributesScope = {
 };
 
 export type RequiredChannelAttributesOptions = {
-
     /**
      * Ask only for attributes that are enforced as required. While
      * ChannelAttributesRequired is off nothing is fetched at all (no field
@@ -85,7 +82,10 @@ const NONE: PropertyField[] = [];
  * Fields are empty while ChannelAttributesRequired or the license is off, apart
  * from the classification courtesy exception on the no-channel path.
  */
-export default function useRequiredChannelAttributesToAsk({channelId}: RequiredChannelAttributesScope, {requiredOnly = false, skip = false}: RequiredChannelAttributesOptions = {}): RequiredChannelAttributesToAsk {
+export default function useRequiredChannelAttributesToAsk(
+    {channelId}: RequiredChannelAttributesScope,
+    {requiredOnly = false, skip = false}: RequiredChannelAttributesOptions = {},
+): RequiredChannelAttributesToAsk {
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);
     const requiredAttributesEnforced = useSelector(isChannelAttributesRequiredEnabled);
     const skipUnenforced = skip || (requiredOnly && !requiredAttributesEnforced);
@@ -112,8 +112,8 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
         if (forChannel) {
             return NONE;
         }
-        return channelAttributes.fields.
-            filter((field) => {
+        return channelAttributes.fields
+            .filter((field) => {
                 const isClassificationException = field.id === classificationFieldId && classificationOfferedUnconditionally;
                 if (!isClassificationException && (!requiredAttributesEnforced || !isPropertyFieldRequired(field))) {
                     return false;
@@ -133,8 +133,8 @@ export default function useRequiredChannelAttributesToAsk({channelId}: RequiredC
                     return false;
                 }
                 return true;
-            }).
-            map((field) => {
+            })
+            .map((field) => {
                 // Visually optional and never blocking: nothing enforces this
                 // value when ChannelAttributesRequired is off, so the required
                 // marker would be misleading.

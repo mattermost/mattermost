@@ -75,7 +75,6 @@ const MONACO_EDITOR_OPTIONS: monaco.editor.IStandaloneEditorConstructionOptions 
 };
 
 type CELUserAttribute = {
-
     // Plugins may pass incomplete proxy rows; the host helper
     // toCELEditorAttributes does not always run first.
     attribute?: string | null;
@@ -98,9 +97,8 @@ export function buildCELSchemas(userAttributes: CELUserAttribute[]): Record<stri
     // Skip null/undefined/invalid names. Plugin proxies may pass incomplete
     // rows that never went through toCELEditorAttributes; name.includes would
     // throw during render.
-    const cleanNames = (attrs: CELUserAttribute[]) => attrs.
-        map((attr) => attr.attribute).
-        filter((name): name is string => typeof name === 'string' && !name.includes(' ') && name.trim() !== '');
+    const cleanNames = (attrs: CELUserAttribute[]) =>
+        attrs.map((attr) => attr.attribute).filter((name): name is string => typeof name === 'string' && !name.includes(' ') && name.trim() !== '');
     const sessionAttrNames = cleanNames(userAttributes.filter((attr) => attr.objectType === SESSION_ATTRIBUTES_OBJECT_TYPE));
     const userAttrs = userAttributes.filter((attr) => !attr.objectType || attr.objectType === USER_OBJECT_TYPE);
     const nativeNames = cleanNames(userAttrs.filter((attr) => attr.isNative));
@@ -122,7 +120,6 @@ export function buildCELSchemas(userAttributes: CELUserAttribute[]): Record<stri
 
 /** Optional overrides for the editor's network calls, used by plugins consuming window.Components.AccessControlCELEditor. */
 export interface CELEditorActions {
-
     /** Overrides Client4.checkAccessControlExpression. */
     checkExpression?: (expression: string) => Promise<CELExpressionError[]>;
 
@@ -244,50 +241,53 @@ function CELEditor({
         }
     }, [editorState.expression]);
 
-    const validateSyntax = useCallback(async (expression: string) => {
-        // Skip validation if expression is empty
-        if (!expression.trim()) {
-            setEditorState((prev) => ({
-                ...prev,
-                isValid: true,
-                validationErrors: [],
-                statusBarColor: 'var(--button-bg)',
-                isValidating: false,
-                isWaitingForValidation: false,
-            }));
-            onValidate?.(true);
-            return;
-        }
-
-        setEditorState((prev) => ({...prev, isValidating: true, isWaitingForValidation: false}));
-
-        try {
-            let errors: CELExpressionError[];
-            if (injectedCheckExpression) {
-                errors = await injectedCheckExpression(expression);
-            } else {
-                errors = await Client4.checkAccessControlExpression(expression, channelId, teamId);
+    const validateSyntax = useCallback(
+        async (expression: string) => {
+            // Skip validation if expression is empty
+            if (!expression.trim()) {
+                setEditorState((prev) => ({
+                    ...prev,
+                    isValid: true,
+                    validationErrors: [],
+                    statusBarColor: 'var(--button-bg)',
+                    isValidating: false,
+                    isWaitingForValidation: false,
+                }));
+                onValidate?.(true);
+                return;
             }
-            const isValid = errors.length === 0;
-            setEditorState((prev) => ({
-                ...prev,
-                isValid,
-                validationErrors: errors.map((error) => `${error.message} @L${error.line}:${error.column + 1}`),
-                statusBarColor: isValid ? 'var(--online-indicator)' : 'var(--error-text)',
-                isValidating: false,
-            }));
-            onValidate?.(isValid);
-        } catch (error) {
-            setEditorState((prev) => ({
-                ...prev,
-                isValid: false,
-                validationErrors: [error.detailed_error || 'Unknown error'],
-                statusBarColor: 'var(--error-text)',
-                isValidating: false,
-            }));
-            onValidate?.(false);
-        }
-    }, [onValidate, injectedCheckExpression, channelId, teamId]);
+
+            setEditorState((prev) => ({...prev, isValidating: true, isWaitingForValidation: false}));
+
+            try {
+                let errors: CELExpressionError[];
+                if (injectedCheckExpression) {
+                    errors = await injectedCheckExpression(expression);
+                } else {
+                    errors = await Client4.checkAccessControlExpression(expression, channelId, teamId);
+                }
+                const isValid = errors.length === 0;
+                setEditorState((prev) => ({
+                    ...prev,
+                    isValid,
+                    validationErrors: errors.map((error) => `${error.message} @L${error.line}:${error.column + 1}`),
+                    statusBarColor: isValid ? 'var(--online-indicator)' : 'var(--error-text)',
+                    isValidating: false,
+                }));
+                onValidate?.(isValid);
+            } catch (error) {
+                setEditorState((prev) => ({
+                    ...prev,
+                    isValid: false,
+                    validationErrors: [error.detailed_error || 'Unknown error'],
+                    statusBarColor: 'var(--error-text)',
+                    isValidating: false,
+                }));
+                onValidate?.(false);
+            }
+        },
+        [onValidate, injectedCheckExpression, channelId, teamId],
+    );
 
     // Update the validateSyntax ref whenever it changes
     useEffect(() => {
@@ -296,25 +296,29 @@ function CELEditor({
 
     // Create a stable debounced version of validateSyntax
     const debouncedValidate = useMemo(
-        () => debounce((expression: string) => {
-            validateSyntaxRef.current?.(expression);
-        }, 1000), // 1000ms delay for typical typing speed
+        () =>
+            debounce((expression: string) => {
+                validateSyntaxRef.current?.(expression);
+            }, 1000), // 1000ms delay for typical typing speed
         [], // Empty deps array ensures this is only created once
     );
 
-    const handleChange = useCallback((newValue: string) => {
-        setEditorState((prev) => ({
-            ...prev,
-            expression: newValue,
-            statusBarColor: 'var(--button-bg)',
-            validationErrors: [],
-            isWaitingForValidation: true,
-        }));
-        onChange(newValue);
+    const handleChange = useCallback(
+        (newValue: string) => {
+            setEditorState((prev) => ({
+                ...prev,
+                expression: newValue,
+                statusBarColor: 'var(--button-bg)',
+                validationErrors: [],
+                isWaitingForValidation: true,
+            }));
+            onChange(newValue);
 
-        // Trigger debounced validation
-        debouncedValidate(newValue);
-    }, [onChange, debouncedValidate]);
+            // Trigger debounced validation
+            debouncedValidate(newValue);
+        },
+        [onChange, debouncedValidate],
+    );
 
     // Update the ref whenever handleChange changes
     useEffect(() => {
@@ -402,65 +406,68 @@ function CELEditor({
     }, [editorState]);
 
     // Helper function to render status message based on state
-    const renderStatusMessage = useCallback((state: string) => {
-        switch (state) {
-        case 'error':
-            return (
-                <span className='cel-editor__error'>
-                    <i className='icon icon-alert-circle-outline'/>
-                    {editorState.validationErrors[0]}
-                </span>
-            );
-        case 'validated':
-            return (
-                <span className='cel-editor__valid'>
-                    <i className='icon icon-check'/>
-                    {'Valid'}
-                </span>
-            );
-        case 'validating':
-            return (
-                <span className='cel-editor__loading'>
-                    <i className='fa fa-spinner fa-spin'/>
-                    <FormattedMessage
-                        id='admin.access_control.cel.validating'
-                        defaultMessage='Validating...'
-                    />
-                </span>
-            );
-        case 'empty':
-            return (
-                <span className='cel-editor__empty'>
-                    <FormattedMessage
-                        id='admin.access_control.cel.type_expression'
-                        defaultMessage='Type an expression...'
-                    />
-                </span>
-            );
-        case 'waiting':
-            return (
-                <span className='cel-editor__waiting'>
-                    <FormattedMessage
-                        id='admin.access_control.cel.incomplete_expression'
-                        defaultMessage='Incomplete expression, awaiting input...'
-                    />
-                </span>
-            );
-        default:
-            return null;
-        }
-    }, [editorState.validationErrors]);
+    const renderStatusMessage = useCallback(
+        (state: string) => {
+            switch (state) {
+                case 'error':
+                    return (
+                        <span className='cel-editor__error'>
+                            <i className='icon icon-alert-circle-outline' />
+                            {editorState.validationErrors[0]}
+                        </span>
+                    );
+                case 'validated':
+                    return (
+                        <span className='cel-editor__valid'>
+                            <i className='icon icon-check' />
+                            {'Valid'}
+                        </span>
+                    );
+                case 'validating':
+                    return (
+                        <span className='cel-editor__loading'>
+                            <i className='fa fa-spinner fa-spin' />
+                            <FormattedMessage
+                                id='admin.access_control.cel.validating'
+                                defaultMessage='Validating...'
+                            />
+                        </span>
+                    );
+                case 'empty':
+                    return (
+                        <span className='cel-editor__empty'>
+                            <FormattedMessage
+                                id='admin.access_control.cel.type_expression'
+                                defaultMessage='Type an expression...'
+                            />
+                        </span>
+                    );
+                case 'waiting':
+                    return (
+                        <span className='cel-editor__waiting'>
+                            <FormattedMessage
+                                id='admin.access_control.cel.incomplete_expression'
+                                defaultMessage='Incomplete expression, awaiting input...'
+                            />
+                        </span>
+                    );
+                default:
+                    return null;
+            }
+        },
+        [editorState.validationErrors],
+    );
 
     return (
         <div className={`cel-editor ${className}`}>
-            <MonacoLanguageProvider schemas={schemas}/>
+            <MonacoLanguageProvider schemas={schemas} />
 
             {hasMaskedRows && (
                 <div
                     className='cel-editor__masked-banner'
                     role='alert'
                 >
-                    <i className='icon icon-alert-outline'/>
+                    <i className='icon icon-alert-outline' />
                     <FormattedMessage
                         id='admin.access_control.cel.masked_values_banner'
                         defaultMessage='This expression contains restricted values. Switch to Simple mode to edit the values you have access to.'
@@ -513,15 +520,19 @@ function CELEditor({
                 <div className='help-text-container'>
                     <div>
                         <HelpText
-                            message={intl.formatMessage({
-                                id: 'admin.access_control.cel.help_text',
-                                defaultMessage: 'Write rules like `user.attributes.{lessThan}attribute{greaterThan} == {lessSign}value{greaterSign}`. Use `&&` / `||` (and/or) for multiple conditions. Group conditions with `()`.',
-                            }, {
-                                lessThan: '<',
-                                greaterThan: '>',
-                                lessSign: '<',
-                                greaterSign: '>',
-                            })}
+                            message={intl.formatMessage(
+                                {
+                                    id: 'admin.access_control.cel.help_text',
+                                    defaultMessage:
+                                        'Write rules like `user.attributes.{lessThan}attribute{greaterThan} == {lessSign}value{greaterSign}`. Use `&&` / `||` (and/or) for multiple conditions. Group conditions with `()`.',
+                                },
+                                {
+                                    lessThan: '<',
+                                    greaterThan: '>',
+                                    lessSign: '<',
+                                    greaterSign: '>',
+                                },
+                            )}
                             onLearnMoreClick={() => setShowHelpModal(true)}
                         />
                     </div>
@@ -530,20 +541,27 @@ function CELEditor({
                     <TestButton
                         onClick={onTestClick ?? (() => setEditorState((prev) => ({...prev, showTestResults: true})))}
                         label={testButtonLabel}
-                        disabled={testButtonDisabled || disabled || hasMaskedRows || !editorState.expression || !editorState.isValid || editorState.isValidating}
-                        disabledTooltip={testButtonTooltip ?? (hasMaskedRows ? intl.formatMessage({
-                            id: 'admin.access_control.cel_editor.masked_values_tooltip',
-                            defaultMessage: 'Test is unavailable because this policy contains restricted attribute values.',
-                        }) : undefined)}
+                        disabled={
+                            testButtonDisabled || disabled || hasMaskedRows || !editorState.expression || !editorState.isValid || editorState.isValidating
+                        }
+                        disabledTooltip={
+                            testButtonTooltip ??
+                            (hasMaskedRows
+                                ? intl.formatMessage({
+                                      id: 'admin.access_control.cel_editor.masked_values_tooltip',
+                                      defaultMessage: 'Test is unavailable because this policy contains restricted attribute values.',
+                                  })
+                                : undefined)
+                        }
                     />
                 </div>
             </div>
             {/* Built-in expression-only modal. Suppressed when the
-              * parent provided an `onTestClick` override (used by the
-              * permission-rule editor, which renders its own dual-lane
-              * SimulateAccessModal). With no channelId, a resource.attributes.*
-              * rule gets a channel-picker step inside the modal before the
-              * members list. */}
+             * parent provided an `onTestClick` override (used by the
+             * permission-rule editor, which renders its own dual-lane
+             * SimulateAccessModal). With no channelId, a resource.attributes.*
+             * rule gets a channel-picker step inside the modal before the
+             * members list. */}
             {!onTestClick && editorState.showTestResults && (
                 <TestResults
                     expression={editorState.expression}
@@ -554,11 +572,7 @@ function CELEditor({
                     searchUsers={actions?.searchUsers}
                 />
             )}
-            {showHelpModal && (
-                <CELHelpModal
-                    onExited={() => setShowHelpModal(false)}
-                />
-            )}
+            {showHelpModal && <CELHelpModal onExited={() => setShowHelpModal(false)} />}
         </div>
     );
 }

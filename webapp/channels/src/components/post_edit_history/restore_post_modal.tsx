@@ -42,11 +42,7 @@ const RestorePostModal = ({post, postHeader, actions, onExited, isChannelAutotra
         onHide();
     };
 
-    const modalHeaderText = (
-        <div className='edit-post-history__restore__modal__header'>
-            {formatMessage(modalMessages.titleQuestion)}
-        </div>
-    );
+    const modalHeaderText = <div className='edit-post-history__restore__modal__header'>{formatMessage(modalMessages.titleQuestion)}</div>;
 
     return (
         <GenericModal

@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {getName} from 'country-list';
 import crypto from 'crypto';
+
+import {getName} from 'country-list';
 import cssVars from 'css-vars-ponyfill';
 import type {Locale} from 'date-fns';
 import isNil from 'lodash/isNil';
@@ -19,29 +20,16 @@ import type {GlobalState} from '@mattermost/types/store';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {
-    getChannel as getChannelAction,
-    getChannelByNameAndTeamName,
-    getChannelMember,
-    joinChannel,
-} from 'mattermost-redux/actions/channels';
+import {getChannel as getChannelAction, getChannelByNameAndTeamName, getChannelMember, joinChannel} from 'mattermost-redux/actions/channels';
 import {getPost as getPostAction} from 'mattermost-redux/actions/posts';
 import {getTeamByName as getTeamByNameAction} from 'mattermost-redux/actions/teams';
 import {Client4} from 'mattermost-redux/client';
 import {Preferences} from 'mattermost-redux/constants';
-import {
-    getChannel,
-    getChannelsNameMapInTeam,
-    getMyChannelMemberships,
-} from 'mattermost-redux/selectors/entities/channels';
+import {getChannel, getChannelsNameMapInTeam, getMyChannelMemberships} from 'mattermost-redux/selectors/entities/channels';
 import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {getTeammateNameDisplaySetting, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
-import {
-    getTeamByName,
-    getTeamMemberships,
-    isTeamSameWithCurrentTeam,
-} from 'mattermost-redux/selectors/entities/teams';
+import {getTeamByName, getTeamMemberships, isTeamSameWithCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUser, getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {blendColors, changeOpacity} from 'mattermost-redux/utils/theme_utils';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
@@ -63,16 +51,7 @@ import {FOCUS_REPLY_POST, isPopoutWindow, sendToParent} from 'utils/popouts/popo
 
 import {joinPrivateChannelPrompt} from './channel_utils';
 
-const CLICKABLE_ELEMENTS = [
-    'a',
-    'button',
-    'img',
-    'svg',
-    'audio',
-    'video',
-    'select',
-    'input',
-];
+const CLICKABLE_ELEMENTS = ['a', 'button', 'img', 'svg', 'audio', 'video', 'select', 'input'];
 const MS_PER_SECOND = 1000;
 const MS_PER_MINUTE = 60 * MS_PER_SECOND;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
@@ -109,8 +88,11 @@ export function createSafeId(prop: {props: {defaultMessage: string}} | string): 
 export function isUnhandledLineBreakKeyCombo(e: React.KeyboardEvent | KeyboardEvent): boolean {
     return Boolean(
         Keyboard.isKeyPressed(e, Constants.KeyCodes.ENTER) &&
-        !e.shiftKey && // shift + enter is already handled everywhere, so don't handle again
-        (e.altKey && !isSafari() && !Keyboard.cmdOrCtrlPressed(e)), // alt/option + enter is already handled in Safari, so don't handle again
+        !e.shiftKey &&
+        // shift + enter is already handled everywhere, so don't handle again
+        e.altKey &&
+        !isSafari() &&
+        !Keyboard.cmdOrCtrlPressed(e), // alt/option + enter is already handled in Safari, so don't handle again
     );
 }
 
@@ -154,21 +136,21 @@ export function getRemainingDaysFromFutureTimestamp(timestamp?: number): number 
 export function addTimeToTimestamp(timestamp: number, type: TimeUnit, diff: number, timeline: TimeDirection) {
     let modifier = 1;
     switch (type) {
-    case TimeInformation.SECONDS:
-        modifier = MS_PER_SECOND;
-        break;
-    case TimeInformation.MINUTES:
-        modifier = MS_PER_MINUTE;
-        break;
-    case TimeInformation.HOURS:
-        modifier = MS_PER_HOUR;
-        break;
-    case TimeInformation.DAYS:
-        modifier = MS_PER_DAY;
-        break;
+        case TimeInformation.SECONDS:
+            modifier = MS_PER_SECOND;
+            break;
+        case TimeInformation.MINUTES:
+            modifier = MS_PER_MINUTE;
+            break;
+        case TimeInformation.HOURS:
+            modifier = MS_PER_HOUR;
+            break;
+        case TimeInformation.DAYS:
+            modifier = MS_PER_DAY;
+            break;
     }
 
-    return timeline === TimeInformation.FUTURE ? timestamp + (diff * modifier) : timestamp - (diff * modifier);
+    return timeline === TimeInformation.FUTURE ? timestamp + diff * modifier : timestamp - diff * modifier;
 }
 
 /**
@@ -214,7 +196,7 @@ const removeQuerystringOrHash = (extin: string): string => {
     return extin.split(/[?#]/)[0];
 };
 
-export const getFileType = (extin: string): typeof FileTypes[keyof typeof FileTypes] => {
+export const getFileType = (extin: string): (typeof FileTypes)[keyof typeof FileTypes] => {
     // Handle null or undefined input
     if (!extin) {
         return FileTypes.OTHER;
@@ -222,8 +204,7 @@ export const getFileType = (extin: string): typeof FileTypes[keyof typeof FileTy
 
     // Special handling for image proxy URLs
     // Check for various forms of image proxy URLs
-    if (extin.includes('/api/v4/image') &&
-        (extin.includes('?url=') || extin.includes('&url='))) {
+    if (extin.includes('/api/v4/image') && (extin.includes('?url=') || extin.includes('&url='))) {
         return FileTypes.IMAGE;
     }
 
@@ -347,7 +328,10 @@ export function toTitleCase(str: string): string {
 }
 
 function dropAlpha(value: string): string {
-    return value.substr(value.indexOf('(') + 1).split(',', 3).join(',');
+    return value
+        .substr(value.indexOf('(') + 1)
+        .split(',', 3)
+        .join(',');
 }
 
 // given '#fffff', returns '255, 255, 255' (no trailing comma)
@@ -364,7 +348,10 @@ export function applyTheme(theme: Theme) {
         changeCss('.app__body .channel-header__info .header-dropdown__icon', 'color:' + changeOpacity(theme.centerChannelColor, 0.75));
         changeCss('.app__body .channel-header .pinned-posts-button svg', 'fill:' + changeOpacity(theme.centerChannelColor, 0.75));
         changeCss('.app__body .channel-header .channel-header_plugin-dropdown svg', 'fill:' + changeOpacity(theme.centerChannelColor, 0.75));
-        changeCss('.app__body .file-preview, .app__body .post-image__details, .app__body .markdown__table th, .app__body .markdown__table td, .app__body .webhooks__container, .app__body .dropdown-menu', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.2));
+        changeCss(
+            '.app__body .file-preview, .app__body .post-image__details, .app__body .markdown__table th, .app__body .markdown__table td, .app__body .webhooks__container, .app__body .dropdown-menu',
+            'border-color:' + changeOpacity(theme.centerChannelColor, 0.2),
+        );
         changeCss('.app__body .popover.bottom>.arrow', 'border-bottom-color:' + changeOpacity(theme.centerChannelColor, 0.25));
         changeCss('.app__body .btn.btn-transparent', 'color:' + changeOpacity(theme.centerChannelColor, 0.7));
         changeCss('.app__body .popover.right>.arrow', 'border-right-color:' + changeOpacity(theme.centerChannelColor, 0.25));
@@ -373,31 +360,73 @@ export function applyTheme(theme: Theme) {
         changeCss('.app__body .popover .popover__row', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.2));
         changeCss('body.app__body, .app__body .custom-textarea', 'color:' + theme.centerChannelColor);
         changeCss('.app__body .input-group-addon', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.1));
-        changeCss('@media(min-width: 768px){.app__body .post-list__table .post-list__content .dropdown-menu a:hover, .dropdown-menu > li > button:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.1));
-        changeCss('.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .MenuItem > div:hover, .SubMenuItemContainer:not(.hasDivider):hover, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.1));
-        changeCss('.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .app__body .MenuWrapper .MenuItem > div:hover, .app__body .MenuWrapper .SubMenuItemContainer:not(.hasDivider):hover, .app__body .MenuWrapper .SubMenuItemContainer:not(.hasDivider):focus, .app__body .MenuWrapper .SubMenuItemContainer:focus, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover', 'background-color:' + changeOpacity(theme.centerChannelColor, 0.1));
-        changeCss('.app__body .attachment .attachment__content, .app__body .attachment-actions button', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.16));
-        changeCss('.app__body .attachment-actions button:focus, .app__body .attachment-actions button:hover', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.5));
-        changeCss('.app__body .attachment-actions button:focus, .app__body .attachment-actions button:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.03));
+        changeCss(
+            '@media(min-width: 768px){.app__body .post-list__table .post-list__content .dropdown-menu a:hover, .dropdown-menu > li > button:hover',
+            'background:' + changeOpacity(theme.centerChannelColor, 0.1),
+        );
+        changeCss(
+            '.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .MenuItem > div:hover, .SubMenuItemContainer:not(.hasDivider):hover, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover',
+            'background:' + changeOpacity(theme.centerChannelColor, 0.1),
+        );
+        changeCss(
+            '.app__body .MenuWrapper .MenuItem > button:hover, .app__body .Menu .MenuItem > button:hover, .app__body .MenuWrapper .MenuItem > button:focus, .app__body .MenuWrapper .SubMenuItem > div:focus, .app__body .MenuWrapper .MenuItem > a:hover, .app__body .MenuWrapper .MenuItem > div:hover, .app__body .MenuWrapper .SubMenuItemContainer:not(.hasDivider):hover, .app__body .MenuWrapper .SubMenuItemContainer:not(.hasDivider):focus, .app__body .MenuWrapper .SubMenuItemContainer:focus, .app__body .dropdown-menu div > a:focus, .app__body .dropdown-menu div > a:hover, .dropdown-menu li > a:focus, .app__body .dropdown-menu li > a:hover',
+            'background-color:' + changeOpacity(theme.centerChannelColor, 0.1),
+        );
+        changeCss(
+            '.app__body .attachment .attachment__content, .app__body .attachment-actions button',
+            'border-color:' + changeOpacity(theme.centerChannelColor, 0.16),
+        );
+        changeCss(
+            '.app__body .attachment-actions button:focus, .app__body .attachment-actions button:hover',
+            'border-color:' + changeOpacity(theme.centerChannelColor, 0.5),
+        );
+        changeCss(
+            '.app__body .attachment-actions button:focus, .app__body .attachment-actions button:hover',
+            'background:' + changeOpacity(theme.centerChannelColor, 0.03),
+        );
         changeCss('.app__body .input-group-addon, .app__body .webhooks__container', 'background:' + changeOpacity(theme.centerChannelColor, 0.05));
         changeCss('.app__body .modal-footer, .app__body .modal .custom-textarea', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.2));
         changeCss('.app__body .search-item-container', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.1));
         changeCss('.app__body .modal .custom-textarea:focus', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.3));
-        changeCss('.app__body .channel-intro, .app__body hr, .app__body .modal .settings-modal .settings-table .settings-content .appearance-section .theme-elements__header, .app__body .user-settings .authorized-app:not(:last-child)', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.2));
+        changeCss(
+            '.app__body .channel-intro, .app__body hr, .app__body .modal .settings-modal .settings-table .settings-content .appearance-section .theme-elements__header, .app__body .user-settings .authorized-app:not(:last-child)',
+            'border-color:' + changeOpacity(theme.centerChannelColor, 0.2),
+        );
         changeCss('.app__body pre:not(.hljs)', 'background:' + changeOpacity(theme.centerChannelColor, 0.05));
-        changeCss('.app__body .more-modal__list .more-modal__row, .app__body .member-div:first-child, .app__body .member-div, .app__body .access-history__table .access__report, .app__body .activity-log__table', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.1));
-        changeCss('@media(max-width: 1800px){.app__body .inner-wrap.move--left .post.post--comment.same--root', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.07));
+        changeCss(
+            '.app__body .more-modal__list .more-modal__row, .app__body .member-div:first-child, .app__body .member-div, .app__body .access-history__table .access__report, .app__body .activity-log__table',
+            'border-color:' + changeOpacity(theme.centerChannelColor, 0.1),
+        );
+        changeCss(
+            '@media(max-width: 1800px){.app__body .inner-wrap.move--left .post.post--comment.same--root',
+            'border-color:' + changeOpacity(theme.centerChannelColor, 0.07),
+        );
         changeCss('.app__body .post.post--hovered', 'background:' + changeOpacity(theme.centerChannelColor, 0.08));
         changeCss('.app__body .attachment__body__wrap.btn-close', 'background:' + changeOpacity(theme.centerChannelColor, 0.08));
         changeCss('.app__body .attachment__body__wrap.btn-close', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.2));
-        changeCss('@media(min-width: 768px){.app__body .post.a11y--active, .app__body .modal .settings-modal .settings-table .settings-content .section-min:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.04));
+        changeCss(
+            '@media(min-width: 768px){.app__body .post.a11y--active, .app__body .modal .settings-modal .settings-table .settings-content .section-min:hover',
+            'background:' + changeOpacity(theme.centerChannelColor, 0.04),
+        );
         changeCss('.app__body .more-modal__row.more-modal__row--selected', 'background:' + changeOpacity(theme.centerChannelColor, 0.07));
-        changeCss('@media(min-width: 768px){.app__body .dropdown-menu>li>a:focus, .app__body .dropdown-menu>li>a:hover', 'background:' + changeOpacity(theme.centerChannelColor, 0.15));
-        changeCss('.app__body .form-control[disabled], .app__body .form-control[readonly], .app__body fieldset[disabled] .form-control', 'background:' + changeOpacity(theme.centerChannelColor, 0.1));
+        changeCss(
+            '@media(min-width: 768px){.app__body .dropdown-menu>li>a:focus, .app__body .dropdown-menu>li>a:hover',
+            'background:' + changeOpacity(theme.centerChannelColor, 0.15),
+        );
+        changeCss(
+            '.app__body .form-control[disabled], .app__body .form-control[readonly], .app__body fieldset[disabled] .form-control',
+            'background:' + changeOpacity(theme.centerChannelColor, 0.1),
+        );
         changeCss('.app__body .sidebar--right', 'color:' + theme.centerChannelColor);
-        changeCss('.app__body .modal .settings-modal .settings-table .settings-content .appearance-section .theme-elements__body', 'background:' + changeOpacity(theme.centerChannelColor, 0.05));
+        changeCss(
+            '.app__body .modal .settings-modal .settings-table .settings-content .appearance-section .theme-elements__body',
+            'background:' + changeOpacity(theme.centerChannelColor, 0.05),
+        );
         changeCss('body', 'scrollbar-arrow-color:' + theme.centerChannelColor);
-        changeCss('.app__body .post.post--compact .post-image__column .post-image__details svg, .app__body .modal .about-modal .about-modal__logo svg, .app__body .edit-post__actions .icon svg', 'fill:' + theme.centerChannelColor);
+        changeCss(
+            '.app__body .post.post--compact .post-image__column .post-image__details svg, .app__body .modal .about-modal .about-modal__logo svg, .app__body .edit-post__actions .icon svg',
+            'fill:' + theme.centerChannelColor,
+        );
         changeCss('.app__body .post-list__new-messages-below', 'background:' + changeColor(theme.centerChannelColor, 0.5));
         changeCss('.app__body .emoji-picker', 'color:' + theme.centerChannelColor);
         changeCss('.app__body .emoji-picker', 'border-color:' + changeOpacity(theme.centerChannelColor, 0.2));
@@ -412,9 +441,15 @@ export function applyTheme(theme: Theme) {
     }
 
     if (theme.linkColor) {
-        changeCss('.app__body .more-modal__list .a11y--focused, .app__body .post.a11y--focused, .app__body .channel-header.a11y--focused, .app__body .post-create.a11y--focused, .app__body .user-popover.a11y--focused, .app__body .post-message__text.a11y--focused', 'box-shadow: inset 0 0 1px 3px ' + changeOpacity(theme.linkColor, 0.5) + ', inset 0 0 0 1px ' + theme.linkColor);
+        changeCss(
+            '.app__body .more-modal__list .a11y--focused, .app__body .post.a11y--focused, .app__body .channel-header.a11y--focused, .app__body .post-create.a11y--focused, .app__body .user-popover.a11y--focused, .app__body .post-message__text.a11y--focused',
+            'box-shadow: inset 0 0 1px 3px ' + changeOpacity(theme.linkColor, 0.5) + ', inset 0 0 0 1px ' + theme.linkColor,
+        );
         changeCss('.app__body .a11y--focused', 'box-shadow: 0 0 1px 3px ' + changeOpacity(theme.linkColor, 0.5) + ', 0 0 0 1px ' + theme.linkColor);
-        changeCss('.app__body .channel-header .channel-header__favorites.inactive:hover, .app__body a, .app__body a:focus, .app__body a:hover, .app__body .color--link, .app__body a:focus, .app__body .color--link:hover', 'color:' + theme.linkColor);
+        changeCss(
+            '.app__body .channel-header .channel-header__favorites.inactive:hover, .app__body a, .app__body a:focus, .app__body a:hover, .app__body .color--link, .app__body a:focus, .app__body .color--link:hover',
+            'color:' + theme.linkColor,
+        );
         changeCss('.app__body .attachment .attachment__container', 'border-left-color:' + changeOpacity(theme.linkColor, 0.5));
         changeCss('.app__body .channel-header .channel-header_plugin-dropdown a:hover', 'background:' + changeOpacity(theme.linkColor, 0.08));
         changeCss('.app__body .post .post__reply', 'fill:' + theme.linkColor);
@@ -422,7 +457,10 @@ export function applyTheme(theme: Theme) {
         changeCss('.app__body .channel-header .pinned-posts-button:hover svg', 'fill:' + changeOpacity(theme.linkColor, 0.6));
         changeCss('.app__body .channel-header .channel-header_plugin-dropdown a:hover', 'border-color:' + theme.linkColor);
         changeCss('.app__body .channel-header .channel-header_plugin-dropdown a:hover svg', 'fill:' + theme.linkColor);
-        changeCss('.app__body .channel-header .dropdown-toggle:hover .heading, .app__body .channel-header .dropdown-toggle:hover .header-dropdown__icon, .app__body .channel-header__title .open .heading, .app__body .channel-header__info .channel-header__title .open .header-dropdown__icon, .app__body .channel-header__title .open .heading, .app__body .channel-header__info .channel-header__title .open .heading', 'color:' + theme.linkColor);
+        changeCss(
+            '.app__body .channel-header .dropdown-toggle:hover .heading, .app__body .channel-header .dropdown-toggle:hover .header-dropdown__icon, .app__body .channel-header__title .open .heading, .app__body .channel-header__info .channel-header__title .open .header-dropdown__icon, .app__body .channel-header__title .open .heading, .app__body .channel-header__info .channel-header__title .open .heading',
+            'color:' + theme.linkColor,
+        );
         changeCss('.emoji-picker__container .icon--emoji.active svg', 'fill:' + theme.linkColor);
         changeCss('.app__body .channel-header .channel-header_plugin-dropdown a:hover .fa', 'color:' + theme.linkColor);
         changeCss('.app__body .post .post-collapse__show-more', `color:${theme.linkColor}`);
@@ -437,7 +475,6 @@ export function applyTheme(theme: Theme) {
 
     cssVars({
         variables: {
-
             // RGB values derived from theme hex values i.e. '255, 255, 255'
             // (do not apply opacity mutations here)
             'away-indicator-rgb': toRgbValues(theme.awayIndicator),
@@ -574,7 +611,7 @@ function changeCss(className: string, classValue: string) {
     const rules: CSSRuleList = styleSheet.cssRules || styleSheet.rules;
     const style = classValue.substr(0, classValue.indexOf(':'));
     const value = classValue.substr(classValue.indexOf(':') + 1).replace(/!important[;]/g, '');
-    const priority = (classValue.match(/!important/) ? 'important' : null);
+    const priority = classValue.match(/!important/) ? 'important' : null;
 
     for (let i = 0; i < rules.length; i++) {
         if ((rules[i] as any).selectorText === className) {
@@ -626,9 +663,13 @@ function updateCodeTheme(codeTheme: string) {
             link.href = cssPath;
 
             if (isFirefox()) {
-                link.addEventListener('load', () => {
-                    changeCss('code.hljs', 'visibility: visible');
-                }, {once: true});
+                link.addEventListener(
+                    'load',
+                    () => {
+                        changeCss('code.hljs', 'visibility: visible');
+                    },
+                    {once: true},
+                );
             } else {
                 changeCss('code.hljs', 'visibility: visible');
             }
@@ -796,7 +837,7 @@ export function getSuggestionBoxAlgn(textArea: HTMLTextAreaElement, pxToSubstrac
     const {top: txtAreaOffsetTop, left: txtAreaOffsetLft} = offsetTopLeft(textArea);
 
     // how many pixels to the right should be moved the suggestion box
-    let pxToTheRight = (caretXCoordinateInTxtArea) - (pxToSubstract);
+    let pxToTheRight = caretXCoordinateInTxtArea - pxToSubstract;
 
     // the x coordinate in the viewport of the suggestion box border-right
     const xBoxRightCoordinate = caretXCoordinateInTxtArea + txtAreaOffsetLft + suggestionBoxWidth;
@@ -811,7 +852,6 @@ export function getSuggestionBoxAlgn(textArea: HTMLTextAreaElement, pxToSubstrac
     }
 
     return {
-
         // The rough location of the caret in the textbox
         pixelsToMoveX: Math.max(0, Math.round(pxToTheRight)),
         pixelsToMoveY: Math.round(caretYCoordinateInTxtArea),
@@ -826,7 +866,7 @@ export function getSuggestionBoxAlgn(textArea: HTMLTextAreaElement, pxToSubstrac
 export function getPxToSubstract(char = '@') {
     // depending on the triggering character different values must be substracted
     if (char === '@') {
-    // mention name padding-left 2.4rem as stated in suggestion-list__content .suggestion-list__item
+        // mention name padding-left 2.4rem as stated in suggestion-list__content .suggestion-list__item
         const mentionNamePaddingLft = convertEmToPixels(document.documentElement, Constants.MENTION_NAME_PADDING_LEFT);
 
         // half of width of avatar stated in .Avatar.Avatar-sm (24px)
@@ -863,11 +903,12 @@ export function isValidUsername(name: string) {
         error = {
             id: ValidationErrors.INVALID_LENGTH,
         };
-    } else if (!(/^[a-z0-9.\-_]+$/).test(name)) {
+    } else if (!/^[a-z0-9.\-_]+$/.test(name)) {
         error = {
             id: ValidationErrors.INVALID_CHARACTERS,
         };
-    } else if (!(/[a-z]/).test(name.charAt(0))) { //eslint-disable-line no-negated-condition
+    } else if (!/[a-z]/.test(name.charAt(0))) {
+        //eslint-disable-line no-negated-condition
         error = {
             id: ValidationErrors.INVALID_FIRST_CHARACTER,
         };
@@ -945,7 +986,7 @@ function changeColor(colourIn: string, amt: number): string {
     let i;
     for (i = 0; i < 3; i++) {
         c = parseInt(hex.substr(i * 2, 2), 16);
-        c = Math.round(Math.min(Math.max(0, c + (c * lum)), 255)).toString(16);
+        c = Math.round(Math.min(Math.max(0, c + c * lum), 255)).toString(16);
         rgb += ('00' + c).substr(c.length);
     }
 
@@ -1074,17 +1115,11 @@ export function displayFullAndNicknameForUser(user: UserProfile) {
     const fullName = getFullName(user);
 
     if (fullName && user.nickname) {
-        displayName = (
-            <span className='light'>{fullName + ' (' + user.nickname + ')'}</span>
-        );
+        displayName = <span className='light'>{fullName + ' (' + user.nickname + ')'}</span>;
     } else if (fullName) {
-        displayName = (
-            <span className='light'>{fullName}</span>
-        );
+        displayName = <span className='light'>{fullName}</span>;
     } else if (user.nickname) {
-        displayName = (
-            <span className='light'>{'(' + user.nickname + ')'}</span>
-        );
+        displayName = <span className='light'>{'(' + user.nickname + ')'}</span>;
     }
 
     return displayName;
@@ -1108,20 +1143,20 @@ export function fileSizeToString(bytes: number) {
     // it's unlikely that we'll have files bigger than this
     if (bytes > 1024 ** 4) {
         // check if file is smaller than 10 to display fractions
-        if (bytes < (1024 ** 4) * 10) {
-            return (Math.round((bytes / (1024 ** 4)) * 10) / 10) + 'TB';
+        if (bytes < 1024 ** 4 * 10) {
+            return Math.round((bytes / 1024 ** 4) * 10) / 10 + 'TB';
         }
-        return Math.round(bytes / (1024 ** 4)) + 'TB';
+        return Math.round(bytes / 1024 ** 4) + 'TB';
     } else if (bytes > 1024 ** 3) {
-        if (bytes < (1024 ** 3) * 10) {
-            return (Math.round((bytes / (1024 ** 3)) * 10) / 10) + 'GB';
+        if (bytes < 1024 ** 3 * 10) {
+            return Math.round((bytes / 1024 ** 3) * 10) / 10 + 'GB';
         }
-        return Math.round(bytes / (1024 ** 3)) + 'GB';
+        return Math.round(bytes / 1024 ** 3) + 'GB';
     } else if (bytes > 1024 ** 2) {
-        if (bytes < (1024 ** 2) * 10) {
-            return (Math.round((bytes / (1024 ** 2)) * 10) / 10) + 'MB';
+        if (bytes < 1024 ** 2 * 10) {
+            return Math.round((bytes / 1024 ** 2) * 10) / 10 + 'MB';
         }
-        return Math.round(bytes / (1024 ** 2)) + 'MB';
+        return Math.round(bytes / 1024 ** 2) + 'MB';
     } else if (bytes > 1024) {
         return Math.round(bytes / 1024) + 'KB';
     }
@@ -1211,10 +1246,12 @@ export function isTextTransfer(dataTransfer: DataTransfer) {
 }
 
 export function isTextDroppableEvent(e: Event) {
-    return (e instanceof DragEvent) &&
-           (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) &&
-           e.dataTransfer !== null &&
-           isTextTransfer(e.dataTransfer);
+    return (
+        e instanceof DragEvent &&
+        (e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLInputElement) &&
+        e.dataTransfer !== null &&
+        isTextTransfer(e.dataTransfer)
+    );
 }
 
 export function clearFileInput(elm: HTMLInputElement) {
@@ -1256,7 +1293,10 @@ export function clearFileInput(elm: HTMLInputElement) {
  */
 export function localizeMessage(descriptor: MessageDescriptor, values?: Record<string, any>): string;
 export function localizeMessage(descriptor: {id: string; defaultMessage?: string; description?: string}, values?: Record<string, any>): string;
-export function localizeMessage(descriptor: MessageDescriptor | {id: string; defaultMessage?: string; description?: string}, values?: Record<string, any>): string {
+export function localizeMessage(
+    descriptor: MessageDescriptor | {id: string; defaultMessage?: string; description?: string},
+    values?: Record<string, any>,
+): string {
     const intl = getIntl();
     return intl.formatMessage(descriptor as MessageDescriptor, values);
 }
@@ -1268,7 +1308,7 @@ export function mod(a: number, b: number): number {
 export const REACTION_PATTERN = /^(\+|-):([^:\s]+):\s*$/;
 
 function isChannelOrPermalink(link: string) {
-    let match = (/\/([a-z0-9\-_]+)\/channels\/([a-z0-9\-__][a-z0-9\-__.]+)/).exec(link);
+    let match = /\/([a-z0-9\-_]+)\/channels\/([a-z0-9\-__][a-z0-9\-__.]+)/.exec(link);
     if (match) {
         return {
             type: 'channel',
@@ -1276,7 +1316,7 @@ function isChannelOrPermalink(link: string) {
             channelName: match[2],
         };
     }
-    match = (/\/([a-z0-9\-__]+)\/pl\/([a-z0-9]+)/).exec(link);
+    match = /\/([a-z0-9\-__]+)\/pl\/([a-z0-9]+)/.exec(link);
     if (match) {
         return {
             type: 'permalink',
@@ -1328,7 +1368,8 @@ export async function handleFormattedTextClick(e: React.UIEvent, currentRelative
                             const {data: channelData} = await store.dispatch(getChannelByNameAndTeamName(teamName, channelName!, true));
                             channel = channelData;
                         }
-                    } else { // Handle permalink - Get channel data from post
+                    } else {
+                        // Handle permalink - Get channel data from post
                         const {postId} = match;
                         let post = getPost(state, postId!);
                         if (!post) {
@@ -1510,18 +1551,13 @@ export function isTextSelectedInPostOrReply(e: React.KeyboardEvent | KeyboardEve
     const {id} = e.target as HTMLElement;
 
     const isTypingInValidTextbox =
-        id === AdvancedTextEditorTextboxIds.InCenter ||
-        id === AdvancedTextEditorTextboxIds.InRHSComment ||
-        id === AdvancedTextEditorTextboxIds.InEditMode;
+        id === AdvancedTextEditorTextboxIds.InCenter || id === AdvancedTextEditorTextboxIds.InRHSComment || id === AdvancedTextEditorTextboxIds.InEditMode;
 
     if (isTypingInValidTextbox === false) {
         return false;
     }
 
-    const {
-        selectionStart,
-        selectionEnd,
-    } = e.target as TextboxElement;
+    const {selectionStart, selectionEnd} = e.target as TextboxElement;
 
     const hasSelection = !isNil(selectionStart) && !isNil(selectionEnd) && selectionStart < selectionEnd;
 
@@ -1619,14 +1655,14 @@ export function getDatePickerLocalesForDateFns(locale: string, loadedLocales: Re
 }
 
 export function a11yFocus(element: HTMLElement | null | undefined, keyboardOnly = true) {
-    document.dispatchEvent(new CustomEvent<A11yFocusEventDetail>(
-        A11yCustomEventTypes.FOCUS, {
+    document.dispatchEvent(
+        new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
             detail: {
                 target: element,
                 keyboardOnly,
             },
-        },
-    ));
+        }),
+    );
 }
 
 export function getBlankAddressWithCountry(country?: string): Address {

@@ -36,7 +36,7 @@ const SyncGroupsToggle = (props: Props): JSX.Element => {
                 }
                 onToggle(!isSynced, isPublic, policyEnforced);
             }}
-            secondaryLabel={(
+            secondaryLabel={
                 <FormattedMessage
                     id='admin.channel_settings.channel_details.syncGroupMembersDescr'
                     defaultMessage='When enabled, adding and removing users from groups will add or remove them from this channel. The only way of inviting members to this channel is by adding the groups they belong to. <link>Learn More</link>'
@@ -51,7 +51,7 @@ const SyncGroupsToggle = (props: Props): JSX.Element => {
                         ),
                     }}
                 />
-            )}
+            }
         >
             <FormattedMessage
                 id='admin.channel_settings.channel_details.syncGroupMembers'
@@ -86,18 +86,20 @@ const AllowAllToggle = (props: Props): JSX.Element | null => {
                 id: 'admin.channel_settings.channel_details.isPublic',
                 defaultMessage: 'Public channel or private channel',
             })}
-            secondaryLabel={isDefault ? (
-                <FormattedMessage
-                    id='admin.channel_settings.channel_details.isDefaultDescr'
-                    defaultMessage='This default channel cannot be converted into a private channel.'
-                />
-            ) : (
-                <FormattedMessage
-                    id='admin.channel_settings.channel_details.isPublicDescr'
-                    defaultMessage='Select Public for a channel any user can find and join. {br}Select Private to require channel invitations to join. {br}Use this control to change this channel from public to private or from private to public.'
-                    values={{br: (<br/>)}}
-                />
-            )}
+            secondaryLabel={
+                isDefault ? (
+                    <FormattedMessage
+                        id='admin.channel_settings.channel_details.isDefaultDescr'
+                        defaultMessage='This default channel cannot be converted into a private channel.'
+                    />
+                ) : (
+                    <FormattedMessage
+                        id='admin.channel_settings.channel_details.isPublicDescr'
+                        defaultMessage='Select Public for a channel any user can find and join. {br}Select Private to require channel invitations to join. {br}Use this control to change this channel from public to private or from private to public.'
+                        values={{br: <br />}}
+                    />
+                )
+            }
             segments={[
                 {
                     id: 'public',
@@ -196,9 +198,12 @@ export const ChannelModes = (props: Props): JSX.Element => {
         <AdminPanel
             id='channel_manage'
             title={defineMessage({id: 'admin.channel_settings.channel_detail.manageTitle', defaultMessage: 'Channel Management'})}
-            subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.manageDescription', defaultMessage: 'Choose between inviting members manually or syncing members automatically from groups.'})}
+            subtitle={defineMessage({
+                id: 'admin.channel_settings.channel_detail.manageDescription',
+                defaultMessage: 'Choose between inviting members manually or syncing members automatically from groups.',
+            })}
         >
-            {!policyEnforced && groupsSupported &&
+            {!policyEnforced && groupsSupported && (
                 <SyncGroupsToggle
                     isPublic={isPublic}
                     isSynced={isSynced}
@@ -207,7 +212,8 @@ export const ChannelModes = (props: Props): JSX.Element => {
                     isDisabled={isDisabled}
                     policyEnforced={policyEnforced}
                     policyEnforcedToggleAvailable={policyEnforcedToggleAvailable}
-                /> }
+                />
+            )}
             <AllowAllToggle
                 isPublic={isPublic}
                 isSynced={isSynced}
@@ -217,7 +223,7 @@ export const ChannelModes = (props: Props): JSX.Element => {
                 policyEnforced={policyEnforced}
                 policyEnforcedToggleAvailable={policyEnforcedToggleAvailable}
             />
-            {abacSupported &&
+            {abacSupported && (
                 <PolicyEnforceToggle
                     isPublic={isPublic}
                     isSynced={isSynced}
@@ -227,7 +233,7 @@ export const ChannelModes = (props: Props): JSX.Element => {
                     policyEnforced={policyEnforced}
                     policyEnforcedToggleAvailable={policyEnforcedToggleAvailable}
                 />
-            }
+            )}
         </AdminPanel>
     );
 };

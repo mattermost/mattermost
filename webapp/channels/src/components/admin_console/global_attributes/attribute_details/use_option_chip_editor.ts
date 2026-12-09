@@ -36,29 +36,28 @@ export function useOptionChipEditor({orderedOptions, onOptionsChange, buildNewOp
     const addInputRef = useRef<HTMLInputElement>(null);
 
     const trimmedQuery = query.trim();
-    const isDuplicate = useMemo(
-        () => Boolean(trimmedQuery) && orderedOptions.some((option) => option.name === trimmedQuery),
-        [orderedOptions, trimmedQuery],
-    );
+    const isDuplicate = useMemo(() => Boolean(trimmedQuery) && orderedOptions.some((option) => option.name === trimmedQuery), [orderedOptions, trimmedQuery]);
 
     // Whether `name` already belongs to an option other than the one at
     // exceptIndex (an index into `orderedOptions`).
     const nameCollidesWith = useCallback(
-        (name: string, exceptIndex: number) =>
-            orderedOptions.some((option, i) => i !== exceptIndex && option.name === name),
+        (name: string, exceptIndex: number) => orderedOptions.some((option, i) => i !== exceptIndex && option.name === name),
         [orderedOptions],
     );
 
-    const handleRename = useCallback((index: number, name: string) => {
-        const trimmed = name.trim();
-        if (!trimmed || orderedOptions[index]?.name === trimmed) {
-            return;
-        }
-        if (nameCollidesWith(trimmed, index)) {
-            return;
-        }
-        onOptionsChange(orderedOptions.map((option, i) => (i === index ? {...option, name: trimmed} : option)));
-    }, [orderedOptions, nameCollidesWith, onOptionsChange]);
+    const handleRename = useCallback(
+        (index: number, name: string) => {
+            const trimmed = name.trim();
+            if (!trimmed || orderedOptions[index]?.name === trimmed) {
+                return;
+            }
+            if (nameCollidesWith(trimmed, index)) {
+                return;
+            }
+            onOptionsChange(orderedOptions.map((option, i) => (i === index ? {...option, name: trimmed} : option)));
+        },
+        [orderedOptions, nameCollidesWith, onOptionsChange],
+    );
 
     const removalGuard = useOptionRemovalGuard(usageCheck);
 
@@ -67,16 +66,19 @@ export function useOptionChipEditor({orderedOptions, onOptionsChange, buildNewOp
     const latestRef = useRef({orderedOptions, onOptionsChange});
     latestRef.current = {orderedOptions, onOptionsChange};
 
-    const handleRemove = useCallback((index: number) => {
-        const target = orderedOptions[index];
-        if (!target) {
-            return;
-        }
-        removalGuard.requestRemoval(target.id, () => {
-            const latest = latestRef.current;
-            latest.onOptionsChange(latest.orderedOptions.filter((option) => (target.id ? option.id !== target.id : option !== target)));
-        });
-    }, [orderedOptions, removalGuard]);
+    const handleRemove = useCallback(
+        (index: number) => {
+            const target = orderedOptions[index];
+            if (!target) {
+                return;
+            }
+            removalGuard.requestRemoval(target.id, () => {
+                const latest = latestRef.current;
+                latest.onOptionsChange(latest.orderedOptions.filter((option) => (target.id ? option.id !== target.id : option !== target)));
+            });
+        },
+        [orderedOptions, removalGuard],
+    );
 
     const addValue = useCallback(() => {
         if (!trimmedQuery || isDuplicate) {
@@ -86,15 +88,18 @@ export function useOptionChipEditor({orderedOptions, onOptionsChange, buildNewOp
         setQuery('');
     }, [trimmedQuery, isDuplicate, orderedOptions, onOptionsChange, buildNewOption]);
 
-    const handleQueryKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            addValue();
-        } else if (event.key === 'Tab' && trimmedQuery && !isDuplicate) {
-            event.preventDefault();
-            addValue();
-        }
-    }, [addValue, trimmedQuery, isDuplicate]);
+    const handleQueryKeyDown = useCallback(
+        (event: KeyboardEvent<HTMLInputElement>) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                addValue();
+            } else if (event.key === 'Tab' && trimmedQuery && !isDuplicate) {
+                event.preventDefault();
+                addValue();
+            }
+        },
+        [addValue, trimmedQuery, isDuplicate],
+    );
 
     const placeholderText = formatMessage({
         id: 'admin.global_attributes.attribute_details.options.add_placeholder',

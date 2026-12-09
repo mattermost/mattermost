@@ -39,11 +39,7 @@ describe('components/multiselect/multiselect', () => {
     };
 
     test('should render for page 2', async () => {
-        renderWithContext(
-            <MultiSelect
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<MultiSelect {...baseProps} />);
 
         await userEvent.click(screen.getByText('Next'));
 

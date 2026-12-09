@@ -25,14 +25,17 @@ const mapStateToProps = (state: GlobalState, ownProps: OwnProps) => {
 };
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        getGroupsAssociatedToTeam,
-        closeModal,
-        openModal,
-        unlinkGroupSyncable,
-        patchGroupSyncable,
-        getMyTeamMembers,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            getGroupsAssociatedToTeam,
+            closeModal,
+            openModal,
+            unlinkGroupSyncable,
+            patchGroupSyncable,
+            getMyTeamMembers,
+        },
+        dispatch,
+    ),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(TeamGroupsManageModal);

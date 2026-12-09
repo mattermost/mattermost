@@ -30,10 +30,13 @@ function PostReminderCustomTimePicker({userId, timezone, onExited, postId, actio
     const currentTime = getCurrentMomentForTimezone(timezone);
     const initialReminderTime = getRoundedTime(currentTime);
 
-    const handleConfirm = useCallback((dateTime: Moment) => {
-        actions.addPostReminder(userId, postId, toUTCUnixInSeconds(dateTime.toDate()));
-        onExited();
-    }, [actions, postId, userId, onExited]);
+    const handleConfirm = useCallback(
+        (dateTime: Moment) => {
+            actions.addPostReminder(userId, postId, toUTCUnixInSeconds(dateTime.toDate()));
+            onExited();
+        },
+        [actions, postId, userId, onExited],
+    );
 
     return (
         <DateTimePickerModal

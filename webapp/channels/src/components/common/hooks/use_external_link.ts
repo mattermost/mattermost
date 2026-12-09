@@ -68,7 +68,7 @@ export function useExternalLink(href: string, location: string = '', overwriteQu
         const edition = isEnterpriseReady ? 'enterprise' : 'team';
 
         // Determine server version
-        const serverVersion = config?.BuildNumber === 'dev' ? config.BuildNumber : (config?.Version || '');
+        const serverVersion = config?.BuildNumber === 'dev' ? config.BuildNumber : config?.Version || '';
 
         const existingURLSearchParams = parsedUrl.searchParams;
         const existingQueryParamsObj = Object.fromEntries(existingURLSearchParams.entries());
@@ -83,7 +83,9 @@ export function useExternalLink(href: string, location: string = '', overwriteQu
             ...overwriteQueryParams,
             ...existingQueryParamsObj,
         };
-        parsedUrl.search = Object.entries(queryParams).map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`).join('&');
+        parsedUrl.search = Object.entries(queryParams)
+            .map(([key, value]) => `${encodeURIComponent(key)}=${encodeURIComponent(value)}`)
+            .join('&');
 
         return [parsedUrl.toString(), queryParams];
     }, [href, location, overwriteQueryParams, telemetryId, userId, config]);

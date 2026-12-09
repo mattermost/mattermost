@@ -139,14 +139,14 @@ export function makeGetPostAttributeFields(): (state: GlobalState, channelId: st
 
             const applicable = Object.values(fields).filter((field) => {
                 switch (field.target_type) {
-                case 'system':
-                    return true;
-                case 'team':
-                    return Boolean(teamId) && field.target_id === teamId;
-                case 'channel':
-                    return field.target_id === channelId;
-                default:
-                    return false;
+                    case 'system':
+                        return true;
+                    case 'team':
+                        return Boolean(teamId) && field.target_id === teamId;
+                    case 'channel':
+                        return field.target_id === channelId;
+                    default:
+                        return false;
                 }
             });
 
@@ -155,11 +155,7 @@ export function makeGetPostAttributeFields(): (state: GlobalState, channelId: st
     );
 }
 
-export function getPropertyValueForTargetField(
-    state: GlobalState,
-    targetId: string,
-    fieldId: string,
-): PropertyValue<unknown> | undefined {
+export function getPropertyValueForTargetField(state: GlobalState, targetId: string, fieldId: string): PropertyValue<unknown> | undefined {
     return state.entities.properties.values.byTargetId[targetId]?.[fieldId];
 }
 
@@ -233,16 +229,8 @@ export const getUnlinkedSystemFieldsForGroup: (state: GlobalState, groupId: stri
     (state: GlobalState, groupId: string) => state.entities.properties.fields.byObjectType[CHANNEL_OBJECT_TYPE]?.[groupId],
     (state: GlobalState, groupId: string) => state.entities.properties.fields.byObjectType[POST_OBJECT_TYPE]?.[groupId],
     (userFields, channelFields, postFields) => {
-        const all = [
-            ...Object.values(userFields ?? {}),
-            ...Object.values(channelFields ?? {}),
-            ...Object.values(postFields ?? {}),
-        ];
-        const unlinked = all.filter((field) => (
-            field.target_type === SYSTEM_TARGET_TYPE &&
-            field.delete_at === 0 &&
-            !field.linked_field_id
-        ));
+        const all = [...Object.values(userFields ?? {}), ...Object.values(channelFields ?? {}), ...Object.values(postFields ?? {})];
+        const unlinked = all.filter((field) => field.target_type === SYSTEM_TARGET_TYPE && field.delete_at === 0 && !field.linked_field_id);
         return unlinked.length === 0 ? EMPTY_FIELDS : unlinked;
     },
 );
@@ -251,34 +239,26 @@ export const getUnlinkedSystemFieldsForGroup: (state: GlobalState, groupId: stri
  * The subset designated for display as a channel label. Designation lives on the
  * field and is system-wide, so this takes no channel.
  */
-export const getChannelLabelFields: (state: GlobalState) => PropertyField[] = createSelector(
-    'getChannelLabelFields',
-    getChannelAttributeFields,
-    (fields) => {
-        const labels = fields.filter((field) => {
-            const actions = field.attrs?.actions;
-            return Array.isArray(actions) && actions.some((action) => action === DISPLAY_LABEL_HEADER || action === DISPLAY_LABEL_INFO);
-        });
-        return labels.length === 0 ? EMPTY_FIELDS : labels;
-    },
-);
+export const getChannelLabelFields: (state: GlobalState) => PropertyField[] = createSelector('getChannelLabelFields', getChannelAttributeFields, (fields) => {
+    const labels = fields.filter((field) => {
+        const actions = field.attrs?.actions;
+        return Array.isArray(actions) && actions.some((action) => action === DISPLAY_LABEL_HEADER || action === DISPLAY_LABEL_INFO);
+    });
+    return labels.length === 0 ? EMPTY_FIELDS : labels;
+});
 
 /**
  * The subset designated for the channel banner, in display order. Every one of them
  * belongs in the same banner: designation is the admin saying this must be on screen,
  * so a second designated attribute adds to the banner rather than losing to the first.
  */
-export const getChannelBannerFields: (state: GlobalState) => PropertyField[] = createSelector(
-    'getChannelBannerFields',
-    getChannelAttributeFields,
-    (fields) => {
-        const banners = fields.filter((field) => {
-            const actions = field.attrs?.actions;
-            return Array.isArray(actions) && actions.some((action) => action === DISPLAY_BANNER_TOP || action === DISPLAY_BANNER_BOTTOM);
-        });
-        return banners.length === 0 ? EMPTY_FIELDS : banners;
-    },
-);
+export const getChannelBannerFields: (state: GlobalState) => PropertyField[] = createSelector('getChannelBannerFields', getChannelAttributeFields, (fields) => {
+    const banners = fields.filter((field) => {
+        const actions = field.attrs?.actions;
+        return Array.isArray(actions) && actions.some((action) => action === DISPLAY_BANNER_TOP || action === DISPLAY_BANNER_BOTTOM);
+    });
+    return banners.length === 0 ? EMPTY_FIELDS : banners;
+});
 
 export type ResolvedChannelAttribute = {
     field: PropertyField;
@@ -306,7 +286,10 @@ export type ResolvedChannelAttribute = {
 
 const EMPTY_RESOLVED: ResolvedChannelAttribute[] = [];
 
-export function resolveDisplayValue(field: PropertyField, raw: unknown): {option?: PropertyFieldOption; displayValue: string; displayValues: string[]; unresolvedOptionIds?: string[]} {
+export function resolveDisplayValue(
+    field: PropertyField,
+    raw: unknown,
+): {option?: PropertyFieldOption; displayValue: string; displayValues: string[]; unresolvedOptionIds?: string[]} {
     if (!isPropertyValueSet(raw)) {
         return {displayValue: '', displayValues: []};
     }

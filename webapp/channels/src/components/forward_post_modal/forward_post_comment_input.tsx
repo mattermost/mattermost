@@ -39,9 +39,7 @@ const ForwardPostCommentInput = ({channelId, canForwardPost, comment, permaLinkL
 
     const textboxRef = useRef<TextboxClass>(null);
 
-    const maxPostSize =
-        (parseInt(config.MaxPostSize || '', 10) ||
-        Constants.DEFAULT_CHARACTER_LIMIT) - permaLinkLength - 1;
+    const maxPostSize = (parseInt(config.MaxPostSize || '', 10) || Constants.DEFAULT_CHARACTER_LIMIT) - permaLinkLength - 1;
     const enableEmojiPicker = config.EnableEmojiPicker === 'true';
 
     // we do not allow sending the forwarding when hitting enter
@@ -69,11 +67,7 @@ const ForwardPostCommentInput = ({channelId, canForwardPost, comment, permaLinkL
         updated.then(() => {
             const textbox = textboxRef.current?.getInputBox();
             if (textbox) {
-                Utils.setSelectionRange(
-                    textbox,
-                    res.selectionStart,
-                    res.selectionEnd,
-                );
+                Utils.setSelectionRange(textbox, res.selectionStart, res.selectionEnd);
             }
         });
     };
@@ -84,11 +78,9 @@ const ForwardPostCommentInput = ({channelId, canForwardPost, comment, permaLinkL
         const ctrlShiftCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.shiftKey;
         const markdownLinkKey = Keyboard.isKeyPressed(e, KeyCodes.K);
         const ctrlOrMetaKeyPressed = e.ctrlKey || e.metaKey;
-        const ctrlEnterKeyCombo =
-            Keyboard.isKeyPressed(e, KeyCodes.ENTER) && ctrlOrMetaKeyPressed;
+        const ctrlEnterKeyCombo = Keyboard.isKeyPressed(e, KeyCodes.ENTER) && ctrlOrMetaKeyPressed;
 
-        const {selectionStart, selectionEnd, value} =
-            e.target as TextboxElement;
+        const {selectionStart, selectionEnd, value} = e.target as TextboxElement;
 
         // listen for line break key combo and insert new line character
         if (Utils.isUnhandledLineBreakKeyCombo(e)) {

@@ -25,11 +25,7 @@ type UpdateVersionProps = {
 // UpdateVersion renders the version text in the update details, linking out to release notes if available.
 export const UpdateVersion = ({version, releaseNotesUrl}: UpdateVersionProps): JSX.Element => {
     if (!releaseNotesUrl) {
-        return (
-            <span>
-                {version}
-            </span>
-        );
+        return <span>{version}</span>;
     }
 
     return (
@@ -72,8 +68,7 @@ export const UpdateDetails = ({version, releaseNotesUrl, installedVersion, isIns
             <FormattedMessage
                 id='marketplace_modal.list.update_available'
                 defaultMessage='Update available:'
-            />
-            {' '}
+            />{' '}
             <UpdateVersion
                 version={version}
                 releaseNotesUrl={releaseNotesUrl}
@@ -102,7 +97,15 @@ export type UpdateConfirmationModalProps = {
 };
 
 // UpdateConfirmationModal prompts before allowing upgrade, specially handling major version changes.
-export const UpdateConfirmationModal = ({show, name, version, installedVersion, releaseNotesUrl, onUpdate, onCancel}: UpdateConfirmationModalProps): JSX.Element | null => {
+export const UpdateConfirmationModal = ({
+    show,
+    name,
+    version,
+    installedVersion,
+    releaseNotesUrl,
+    onUpdate,
+    onCancel,
+}: UpdateConfirmationModalProps): JSX.Element | null => {
     if (!installedVersion) {
         return null;
     }
@@ -118,15 +121,15 @@ export const UpdateConfirmationModal = ({show, name, version, installedVersion, 
         return null;
     }
 
-    const messages = [(
+    const messages = [
         <p key='intro'>
             <FormattedMessage
                 id='marketplace_modal.list.update_confirmation.message.intro'
                 defaultMessage={'Are you sure you want to update the {name} plugin to {version}?'}
                 values={{name, version}}
             />
-        </p>
-    )];
+        </p>,
+    ];
 
     if (releaseNotesUrl) {
         messages.push(
@@ -143,7 +146,8 @@ export const UpdateConfirmationModal = ({show, name, version, installedVersion, 
                             >
                                 {chunks}
                             </ExternalLink>
-                        )}}
+                        ),
+                    }}
                 />
             </p>,
         );
@@ -185,7 +189,8 @@ export const UpdateConfirmationModal = ({show, name, version, installedVersion, 
                                     >
                                         {chunks}
                                     </ExternalLink>
-                                )}}
+                                ),
+                            }}
                         />
                     }
                 />,
@@ -253,7 +258,7 @@ type MarketplaceItemState = {
     showUpdateConfirmationModal: boolean;
 };
 
-export default class MarketplaceItemPlugin extends React.PureComponent <MarketplaceItemPluginProps, MarketplaceItemState> {
+export default class MarketplaceItemPlugin extends React.PureComponent<MarketplaceItemPluginProps, MarketplaceItemState> {
     constructor(props: MarketplaceItemPluginProps) {
         super(props);
 

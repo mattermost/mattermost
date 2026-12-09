@@ -36,10 +36,7 @@ type Props = {
     handleOpenDirectMessagesModal: (e: MouseEvent<HTMLLIElement> | KeyboardEvent<HTMLLIElement>) => void;
 };
 
-const SidebarCategorySortingMenu = ({
-    category,
-    handleOpenDirectMessagesModal,
-}: Props) => {
+const SidebarCategorySortingMenu = ({category, handleOpenDirectMessagesModal}: Props) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const {formatMessage} = useIntl();
 
@@ -51,7 +48,7 @@ const SidebarCategorySortingMenu = ({
         dispatch(setCategorySorting(category.id, sorting));
     }
 
-    let sortDirectMessagesIcon = <ClockOutlineIcon size={18}/>;
+    let sortDirectMessagesIcon = <ClockOutlineIcon size={18} />;
     let sortDirectMessagesSelectedValue = (
         <FormattedMessage
             id='user.settings.sidebar.recent'
@@ -65,60 +62,63 @@ const SidebarCategorySortingMenu = ({
                 defaultMessage='Alphabetically'
             />
         );
-        sortDirectMessagesIcon = <SortAlphabeticalAscendingIcon size={18}/>;
+        sortDirectMessagesIcon = <SortAlphabeticalAscendingIcon size={18} />;
     }
 
     const sortDirectMessagesMenuItem = (
         <Menu.SubMenu
             id={`sortDirectMessages-${category.id}`}
             leadingElement={sortDirectMessagesIcon}
-            labels={(
+            labels={
                 <FormattedMessage
                     id='sidebar.sort'
                     defaultMessage='Sort'
                 />
-            )}
+            }
             trailingElements={
                 <>
                     {sortDirectMessagesSelectedValue}
-                    <ChevronRightIcon size={16}/>
+                    <ChevronRightIcon size={16} />
                 </>
             }
             menuId={`sortDirectMessages-${category.id}-menu`}
         >
             <Menu.Item
                 id={`sortAlphabetical-${category.id}`}
-                labels={(
+                labels={
                     <FormattedMessage
                         id='user.settings.sidebar.sortAlpha'
                         defaultMessage='Alphabetically'
                     />
-                )}
+                }
                 onClick={() => handleSortDirectMessages(CategorySorting.Alphabetical)}
-                trailingElements={category.sorting === CategorySorting.Alphabetical ? <CheckIcon size={16}/> : null}
+                trailingElements={category.sorting === CategorySorting.Alphabetical ? <CheckIcon size={16} /> : null}
             />
             <Menu.Item
                 id={`sortByMostRecent-${category.id}`}
-                labels={(
+                labels={
                     <FormattedMessage
                         id='sidebar.sortedByRecencyLabel'
                         defaultMessage='Recent activity'
                     />
-                )}
+                }
                 onClick={() => handleSortDirectMessages(CategorySorting.Recency)}
-                trailingElements={category.sorting === CategorySorting.Recency ? <CheckIcon size={16}/> : null}
+                trailingElements={category.sorting === CategorySorting.Recency ? <CheckIcon size={16} /> : null}
             />
         </Menu.SubMenu>
-
     );
 
     function handlelimitVisibleDMsGMs(number: number) {
-        dispatch(savePreferences(currentUserId, [{
-            user_id: currentUserId,
-            category: Constants.Preferences.CATEGORY_SIDEBAR_SETTINGS,
-            name: Preferences.LIMIT_VISIBLE_DMS_GMS,
-            value: number.toString(),
-        }]));
+        dispatch(
+            savePreferences(currentUserId, [
+                {
+                    user_id: currentUserId,
+                    category: Constants.Preferences.CATEGORY_SIDEBAR_SETTINGS,
+                    name: Preferences.LIMIT_VISIBLE_DMS_GMS,
+                    value: number.toString(),
+                },
+            ]),
+        );
     }
 
     let showMessagesCountSelectedValue = <span>{selectedDmNumber}</span>;
@@ -134,19 +134,19 @@ const SidebarCategorySortingMenu = ({
     const showMessagesCountMenuItem = (
         <Menu.SubMenu
             id={`showMessagesCount-${category.id}`}
-            leadingElement={<AccountMultipleOutlineIcon size={18}/>}
-            labels={(
+            leadingElement={<AccountMultipleOutlineIcon size={18} />}
+            labels={
                 <FormattedMessage
                     id='sidebar.show'
                     defaultMessage='Show'
                 />
-            )}
-            trailingElements={(
+            }
+            trailingElements={
                 <>
                     {showMessagesCountSelectedValue}
-                    <ChevronRightIcon size={16}/>
+                    <ChevronRightIcon size={16} />
                 </>
-            )}
+            }
             menuId={`showMessagesCount-${category.id}-menu`}
         >
             {Constants.DM_AND_GM_SHOW_COUNTS.map((dmGmShowCount) => (
@@ -155,24 +155,23 @@ const SidebarCategorySortingMenu = ({
                     key={`showDmCount-${category.id}-${dmGmShowCount}`}
                     labels={<span>{dmGmShowCount}</span>}
                     onClick={() => handlelimitVisibleDMsGMs(dmGmShowCount)}
-                    trailingElements={selectedDmNumber === dmGmShowCount ? <CheckIcon size={16}/> : null}
+                    trailingElements={selectedDmNumber === dmGmShowCount ? <CheckIcon size={16} /> : null}
                 />
             ))}
         </Menu.SubMenu>
-
     );
 
     const openDirectMessageMenuItem = (
         <Menu.Item
             id={`openDirectMessage-${category.id}`}
             onClick={handleOpenDirectMessagesModal}
-            leadingElement={<AccountPlusOutlineIcon size={18}/>}
-            labels={(
+            leadingElement={<AccountPlusOutlineIcon size={18} />}
+            labels={
                 <FormattedMessage
                     id='sidebar.openDirectMessage'
                     defaultMessage='Open a direct message'
                 />
-            )}
+            }
         />
     );
 
@@ -181,24 +180,23 @@ const SidebarCategorySortingMenu = ({
     }
 
     return (
-        <div
-            className={classNames(
-                'SidebarMenu',
-                'MenuWrapper',
-                {menuOpen: isMenuOpen},
-                {'MenuWrapper--open': isMenuOpen},
-            )}
-        >
+        <div className={classNames('SidebarMenu', 'MenuWrapper', {menuOpen: isMenuOpen}, {'MenuWrapper--open': isMenuOpen})}>
             <Menu.Container
                 menuButton={{
                     id: `SidebarCategorySortingMenu-Button-${category.id}`,
-                    'aria-label': formatMessage({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name: category.display_name}),
+                    'aria-label': formatMessage(
+                        {id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'},
+                        {name: category.display_name},
+                    ),
                     as: SidebarMenuTrigger,
                     class: 'SidebarMenu_menuButton sortingMenu',
-                    children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                    children: <Icon glyph={<DotsVerticalIcon />} />,
                 }}
                 menuButtonTooltip={{
-                    text: formatMessage({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name: category.display_name}),
+                    text: formatMessage(
+                        {id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'},
+                        {name: category.display_name},
+                    ),
                     class: 'hidden-xs',
                 }}
                 menu={{
@@ -209,7 +207,7 @@ const SidebarCategorySortingMenu = ({
             >
                 {sortDirectMessagesMenuItem}
                 {showMessagesCountMenuItem}
-                <Menu.Separator/>
+                <Menu.Separator />
                 {openDirectMessageMenuItem}
             </Menu.Container>
         </div>

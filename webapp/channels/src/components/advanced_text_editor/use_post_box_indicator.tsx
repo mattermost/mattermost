@@ -10,12 +10,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import {getDirectChannel} from 'mattermost-redux/selectors/entities/channels';
 import {isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
 import {getTimezoneForUserProfile, getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
-import {
-    getCurrentUserId,
-    getStatusForUserId,
-    getUser,
-    makeGetDisplayName,
-} from 'mattermost-redux/selectors/entities/users';
+import {getCurrentUserId, getStatusForUserId, getUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
 
 import Constants, {UserStatuses} from 'utils/constants';
 
@@ -35,14 +30,10 @@ function useTimePostBoxIndicator(channelId: string) {
     const teammateId = useSelector((state: GlobalState) => getDirectChannel(state, channelId)?.teammate_id || '');
     const teammateDisplayName = useSelector((state: GlobalState) => (teammateId ? getDisplayName(state, teammateId) : ''));
 
-    const isDM = useSelector(
-        (state: GlobalState) => Boolean(getDirectChannel(state, channelId)?.teammate_id),
-    );
+    const isDM = useSelector((state: GlobalState) => Boolean(getDirectChannel(state, channelId)?.teammate_id));
 
     // Check if the teammate is in DND status
-    const isTeammateDND = useSelector((state: GlobalState) =>
-        (teammateId ? getStatusForUserId(state, teammateId) === UserStatuses.DND : false),
-    );
+    const isTeammateDND = useSelector((state: GlobalState) => (teammateId ? getStatusForUserId(state, teammateId) === UserStatuses.DND : false));
 
     // Determine if the DND warning should be shown
     const showDndWarning = isTeammateDND && isDM;
@@ -75,8 +66,7 @@ function useTimePostBoxIndicator(channelId: string) {
         }
 
         function updateTime() {
-            const timezone =
-                (teammateTimezone.useAutomaticTimezone ? teammateTimezone.automaticTimezone : teammateTimezone.manualTimezone) || 'UTC';
+            const timezone = (teammateTimezone.useAutomaticTimezone ? teammateTimezone.automaticTimezone : teammateTimezone.manualTimezone) || 'UTC';
 
             const teammateUserDate = DateTime.local().setZone(timezone);
 
@@ -84,8 +74,7 @@ function useTimePostBoxIndicator(channelId: string) {
 
             const currentHour = teammateUserDate.hour;
             const showIndicator =
-                currentHour >= Constants.REMOTE_USERS_HOUR_LIMIT_END_OF_THE_DAY ||
-                currentHour < Constants.REMOTE_USERS_HOUR_LIMIT_BEGINNING_OF_THE_DAY;
+                currentHour >= Constants.REMOTE_USERS_HOUR_LIMIT_END_OF_THE_DAY || currentHour < Constants.REMOTE_USERS_HOUR_LIMIT_BEGINNING_OF_THE_DAY;
 
             setShowIt(showIndicator);
         }

@@ -73,16 +73,14 @@ const SearchTypeSelector = ({searchType, setSearchType}: Props) => {
                 aria-checked={searchType === pluginId}
             >
                 <ErrorBoundary pluginId={pluginId}>
-                    <Component/>
+                    <Component />
                 </ErrorBoundary>
             </SearchTypeItem>
         );
     };
 
     return (
-        <SearchTypeSelectorContainer
-            role='radiogroup'
-        >
+        <SearchTypeSelectorContainer role='radiogroup'>
             {primaryPluginButtons.map(renderPluginButton)}
             <SearchTypeItem
                 selected={searchType === 'messages'}

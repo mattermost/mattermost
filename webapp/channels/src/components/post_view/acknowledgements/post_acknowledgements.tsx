@@ -1,19 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    FloatingFocusManager,
-    autoUpdate,
-    flip,
-    offset,
-    safePolygon,
-    shift,
-    useFloating,
-    useHover,
-    useId,
-    useInteractions,
-    useRole,
-} from '@floating-ui/react';
+import {FloatingFocusManager, autoUpdate, flip, offset, safePolygon, shift, useFloating, useHover, useId, useInteractions, useRole} from '@floating-ui/react';
 import classNames from 'classnames';
 import React, {memo, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
@@ -45,16 +33,7 @@ function moreThan5minAgo(time: number) {
     return now - time > 5 * 60 * 1000;
 }
 
-function PostAcknowledgements({
-    authorId,
-    currentUserId,
-    hasReactions,
-    isDeleted,
-    isWriteDenied = false,
-    list,
-    postId,
-    showDivider = true,
-}: Props) {
+function PostAcknowledgements({authorId, currentUserId, hasReactions, isDeleted, isWriteDenied = false, list, postId, showDivider = true}: Props) {
     let acknowledgedAt = 0;
     const headingId = useId();
     const isCurrentAuthor = authorId === currentUserId;
@@ -69,7 +48,13 @@ function PostAcknowledgements({
     }
     const buttonDisabled = (Boolean(acknowledgedAt) && moreThan5minAgo(acknowledgedAt)) || isCurrentAuthor || isWriteDenied;
 
-    const {x, y, strategy, context, refs: {setReference, setFloating}} = useFloating({
+    const {
+        x,
+        y,
+        strategy,
+        context,
+        refs: {setReference, setFloating},
+    } = useFloating({
         open,
         onOpenChange: setOpen,
         placement: 'top-start',
@@ -144,10 +129,10 @@ function PostAcknowledgements({
                 aria-disabled={buttonDisabled}
                 {...getReferenceProps()}
             >
-                <CheckCircleOutlineIcon size={16}/>
+                <CheckCircleOutlineIcon size={16} />
                 {buttonText}
             </button>
-            {showDivider && hasReactions && <div className='AcknowledgementButton__divider'/>}
+            {showDivider && hasReactions && <div className='AcknowledgementButton__divider' />}
         </>
     );
 

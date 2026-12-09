@@ -23,12 +23,13 @@ jest.mock('mattermost-redux/actions/channels', () => {
             throw new Error('Unsupported entity type: unsupported');
         }
 
-        return () => Promise.resolve({
-            data: {
-                department: ['engineering', 'marketing'],
-                location: ['remote'],
-            },
-        });
+        return () =>
+            Promise.resolve({
+                data: {
+                    department: ['engineering', 'marketing'],
+                    location: ['remote'],
+                },
+            });
     });
 
     return {
@@ -53,11 +54,7 @@ describe('useAccessControlAttributes', () => {
     const store = mockStore(initialState);
 
     // Helper function to wrap the hook with the Redux provider
-    const wrapper = ({children}: {children: React.ReactNode}) => (
-        <Provider store={store}>
-            {children}
-        </Provider>
-    );
+    const wrapper = ({children}: {children: React.ReactNode}) => <Provider store={store}>{children}</Provider>;
 
     test('should return initial state', () => {
         const {result} = renderHook(() => useAccessControlAttributes(EntityType.Channel, undefined, undefined), {wrapper});
@@ -93,10 +90,10 @@ describe('useAccessControlAttributes', () => {
     });
 
     test('clears attribute state when hasAccessControl becomes false after data was loaded', async () => {
-        const {result, rerender, unmount} = renderHook(
-            ({hasAC}: {hasAC: boolean}) => useAccessControlAttributes(EntityType.Channel, 'channel-1', hasAC),
-            {initialProps: {hasAC: true}, wrapper},
-        );
+        const {result, rerender, unmount} = renderHook(({hasAC}: {hasAC: boolean}) => useAccessControlAttributes(EntityType.Channel, 'channel-1', hasAC), {
+            initialProps: {hasAC: true},
+            wrapper,
+        });
 
         await waitFor(() => {
             expect(result.current.attributeTags).toEqual(['engineering', 'marketing', 'remote']);

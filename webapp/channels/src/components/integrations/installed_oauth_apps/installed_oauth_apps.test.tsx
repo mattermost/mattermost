@@ -75,10 +75,7 @@ describe('components/integrations/InstalledOAuthApps', () => {
     };
 
     test('should render', async () => {
-        renderWithContext(
-            <InstalledOAuthApps {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<InstalledOAuthApps {...baseProps} />, initialState);
 
         // Wait for loading to complete
         await screen.findByText('firstApp');
@@ -126,10 +123,7 @@ describe('components/integrations/InstalledOAuthApps', () => {
             appsOAuthAppIDs: ['fzcxd9wpzpbpfp8pad78xj75pr'],
         };
 
-        renderWithContext(
-            <InstalledOAuthApps {...props}/>,
-            initialState,
-        );
+        renderWithContext(<InstalledOAuthApps {...props} />, initialState);
 
         // Wait for loading to complete
         await screen.findByText('firstApp');
@@ -148,10 +142,7 @@ describe('components/integrations/InstalledOAuthApps', () => {
             },
         };
 
-        renderWithContext(
-            <InstalledOAuthApps {...props}/>,
-            initialState,
-        );
+        renderWithContext(<InstalledOAuthApps {...props} />, initialState);
 
         // Wait for loading to complete
         await screen.findByText('firstApp');

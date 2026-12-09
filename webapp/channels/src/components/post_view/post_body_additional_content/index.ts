@@ -14,9 +14,7 @@ import {isEmbedVisible} from 'selectors/posts';
 import type {GlobalState} from 'types/store';
 
 import PostBodyAdditionalContent from './post_body_additional_content';
-import type {
-    Props,
-} from './post_body_additional_content';
+import type {Props} from './post_body_additional_content';
 
 function mapStateToProps(state: GlobalState, ownProps: Omit<Props, 'appsEnabled' | 'mmBlocksEnabled' | 'actions'>) {
     return {
@@ -33,7 +31,4 @@ function mapDispatchToProps(dispatch: Dispatch) {
     };
 }
 
-export default connect(
-    mapStateToProps,
-    mapDispatchToProps,
-)(PostBodyAdditionalContent);
+export default connect(mapStateToProps, mapDispatchToProps)(PostBodyAdditionalContent);

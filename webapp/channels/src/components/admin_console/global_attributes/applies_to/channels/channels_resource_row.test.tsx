@@ -155,9 +155,11 @@ describe('ChannelsResourceRow', () => {
 
         await userEvent.click(screen.getByTestId(`channelsResourceLocation-${DISPLAY_LABEL_HEADER}`));
 
-        expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-            displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP, DISPLAY_LABEL_INFO],
-        }));
+        expect(onChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP, DISPLAY_LABEL_INFO],
+            }),
+        );
     });
 
     it('stores display locations in a stable order regardless of tick order', async () => {
@@ -166,9 +168,11 @@ describe('ChannelsResourceRow', () => {
         await userEvent.click(screen.getByTestId(`channelsResourceLocation-${DISPLAY_LABEL_HEADER}`));
 
         // Header first, even though Banner was ticked first.
-        expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-            displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP],
-        }));
+        expect(onChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                displayLocations: [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP],
+            }),
+        );
     });
 
     it('offers no control over who can set the value', () => {

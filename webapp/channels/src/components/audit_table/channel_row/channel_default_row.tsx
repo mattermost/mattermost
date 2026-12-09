@@ -24,16 +24,7 @@ type Props = {
     channelURL: string;
 };
 
-export default function ChannelDefaultRow({
-    audit,
-    actionURL,
-    showUserId,
-    showIp,
-    showSession,
-    channelInfo,
-    channelName,
-    channelURL,
-}: Props) {
+export default function ChannelDefaultRow({audit, actionURL, showUserId, showIp, showSession, channelInfo, channelName, channelURL}: Props) {
     const intl = useIntl();
 
     let userIdField = [];
@@ -54,11 +45,11 @@ export default function ChannelDefaultRow({
     }
 
     let desc = '';
-    if ((/\/channels\/[A-Za-z0-9]+\/delete/).test(actionURL)) {
+    if (/\/channels\/[A-Za-z0-9]+\/delete/.test(actionURL)) {
         desc = intl.formatMessage(holders.channelDeleted, {url: channelURL});
-    } else if ((/\/channels\/[A-Za-z0-9]+\/add/).test(actionURL)) {
+    } else if (/\/channels\/[A-Za-z0-9]+\/add/.test(actionURL)) {
         desc = intl.formatMessage(holders.userAdded, {username, channelName});
-    } else if ((/\/channels\/[A-Za-z0-9]+\/remove/).test(actionURL)) {
+    } else if (/\/channels\/[A-Za-z0-9]+\/remove/.test(actionURL)) {
         desc = intl.formatMessage(holders.userRemoved, {
             username,
             channelName,

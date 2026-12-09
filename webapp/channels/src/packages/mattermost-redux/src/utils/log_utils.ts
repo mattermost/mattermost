@@ -22,5 +22,8 @@ export function logEntryTime(entry: LogObject): number {
 
 // Every field counts: concurrent requests log the same message, caller and millisecond
 export function logEntryKey(entry: LogObject): string {
-    return Object.keys(entry).sort().map((field) => `${field}=${JSON.stringify(entry[field as keyof LogObject])}`).join('|');
+    return Object.keys(entry)
+        .sort()
+        .map((field) => `${field}=${JSON.stringify(entry[field as keyof LogObject])}`)
+        .join('|');
 }

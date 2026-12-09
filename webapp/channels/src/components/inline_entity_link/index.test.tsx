@@ -32,7 +32,7 @@ describe('InlineEntityLink', () => {
             url: 'http://invalid-url.com',
         };
 
-        renderWithContext(<InlineEntityLink {...props}/>);
+        renderWithContext(<InlineEntityLink {...props} />);
 
         const link = screen.getByRole('link');
         expect(link).toHaveAttribute('href', props.url);
@@ -47,7 +47,7 @@ describe('InlineEntityLink', () => {
             url: 'http://localhost:8065/team-name/pl/postid123?view=citation',
         };
 
-        renderWithContext(<InlineEntityLink {...props}/>);
+        renderWithContext(<InlineEntityLink {...props} />);
 
         const link = screen.getByRole('link');
         expect(link).toHaveAttribute('href', props.url);
@@ -62,7 +62,7 @@ describe('InlineEntityLink', () => {
             url: 'http://localhost:8065/team-name/channels/channel-name?view=citation',
         };
 
-        renderWithContext(<InlineEntityLink {...props}/>);
+        renderWithContext(<InlineEntityLink {...props} />);
 
         const link = screen.getByRole('link');
         expect(link).toHaveAttribute('href', props.url);
@@ -76,7 +76,7 @@ describe('InlineEntityLink', () => {
             url: 'http://localhost:8065/team-name?view=citation',
         };
 
-        renderWithContext(<InlineEntityLink {...props}/>);
+        renderWithContext(<InlineEntityLink {...props} />);
 
         const link = screen.getByRole('link');
         expect(link).toHaveAttribute('href', props.url);
@@ -90,17 +90,12 @@ describe('InlineEntityLink', () => {
             url: 'http://localhost:8065/team-name/pl/postid123?view=citation',
         };
 
-        renderWithContext(<InlineEntityLink {...props}/>);
+        renderWithContext(<InlineEntityLink {...props} />);
         const link = screen.getByRole('link');
 
         fireEvent.click(link);
 
-        expect(Actions.handleInlineEntityClick).toHaveBeenCalledWith(
-            InlineEntityTypes.POST,
-            'postid123',
-            'team-name',
-            '',
-        );
+        expect(Actions.handleInlineEntityClick).toHaveBeenCalledWith(InlineEntityTypes.POST, 'postid123', 'team-name', '');
     });
 
     test('should handle click event and dispatch action for Channel', () => {
@@ -109,17 +104,12 @@ describe('InlineEntityLink', () => {
             url: 'http://localhost:8065/team-name/channels/channel-name?view=citation',
         };
 
-        renderWithContext(<InlineEntityLink {...props}/>);
+        renderWithContext(<InlineEntityLink {...props} />);
         const link = screen.getByRole('link');
 
         fireEvent.click(link);
 
-        expect(Actions.handleInlineEntityClick).toHaveBeenCalledWith(
-            InlineEntityTypes.CHANNEL,
-            '',
-            'team-name',
-            'channel-name',
-        );
+        expect(Actions.handleInlineEntityClick).toHaveBeenCalledWith(InlineEntityTypes.CHANNEL, '', 'team-name', 'channel-name');
     });
 
     test('should handle click event and dispatch action for Team', () => {
@@ -128,16 +118,11 @@ describe('InlineEntityLink', () => {
             url: 'http://localhost:8065/team-name?view=citation',
         };
 
-        renderWithContext(<InlineEntityLink {...props}/>);
+        renderWithContext(<InlineEntityLink {...props} />);
         const link = screen.getByRole('link');
 
         fireEvent.click(link);
 
-        expect(Actions.handleInlineEntityClick).toHaveBeenCalledWith(
-            InlineEntityTypes.TEAM,
-            '',
-            'team-name',
-            '',
-        );
+        expect(Actions.handleInlineEntityClick).toHaveBeenCalledWith(InlineEntityTypes.TEAM, '', 'team-name', '');
     });
 });

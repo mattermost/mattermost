@@ -17,15 +17,15 @@ export function getFocusedPopoutInfo() {
 export function registerPopoutFocusListeners(listeners: Partial<PopoutListeners>) {
     listeners.onMessageFromPopout?.((channel: string, ...args: unknown[]) => {
         switch (channel) {
-        case POPOUT_FOCUSED:
-            focusedPopout = {
-                channelId: args[0] as string,
-                threadId: args[1] as string | undefined,
-            };
-            break;
-        case POPOUT_BLURRED:
-            focusedPopout = null;
-            break;
+            case POPOUT_FOCUSED:
+                focusedPopout = {
+                    channelId: args[0] as string,
+                    threadId: args[1] as string | undefined,
+                };
+                break;
+            case POPOUT_BLURRED:
+                focusedPopout = null;
+                break;
         }
     });
 }

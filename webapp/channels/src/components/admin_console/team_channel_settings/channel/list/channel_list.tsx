@@ -26,7 +26,15 @@ import './channel_list.scss';
 export interface ChannelListProps {
     actions: {
         searchAllChannels: (term: string, opts: ChannelSearchOpts) => Promise<ActionResult>;
-        getData: (page: number, perPage: number, notAssociatedToGroup?: string, excludeDefaultChannels?: boolean, includeDeleted?: boolean, accessControlPolicyEnforced?: boolean, excludeAccessControlPolicyEnforced?: boolean) => Promise<ActionResult>;
+        getData: (
+            page: number,
+            perPage: number,
+            notAssociatedToGroup?: string,
+            excludeDefaultChannels?: boolean,
+            includeDeleted?: boolean,
+            accessControlPolicyEnforced?: boolean,
+            excludeAccessControlPolicyEnforced?: boolean,
+        ) => Promise<ActionResult>;
     };
     data: ChannelWithTeamData[];
     total: number;
@@ -84,7 +92,7 @@ export default class ChannelList extends React.PureComponent<ChannelListProps, C
     getPaginationProps = () => {
         const {page, term, filters} = this.state;
         const total = this.isSearching(term, filters) ? this.state.total : this.props.total;
-        const startCount = (page * PAGE_SIZE) + 1;
+        const startCount = page * PAGE_SIZE + 1;
         let endCount = (page + 1) * PAGE_SIZE;
         endCount = endCount > total ? total : endCount;
         return {startCount, endCount, total};
@@ -109,7 +117,13 @@ export default class ChannelList extends React.PureComponent<ChannelListProps, C
         let channels = [];
         let total = 0;
         let searchErrored = true;
-        const response = await this.props.actions.searchAllChannels(term, {...filters, page, per_page: PAGE_SIZE, include_deleted: filters.deleted ?? true, include_search_by_id: true});
+        const response = await this.props.actions.searchAllChannels(term, {
+            ...filters,
+            page,
+            per_page: PAGE_SIZE,
+            include_deleted: filters.deleted ?? true,
+            include_search_by_id: true,
+        });
         if (response?.data) {
             channels = page > 0 ? this.state.channels.concat(response.data.channels) : response.data.channels;
             total = response.data.total_count;
@@ -118,7 +132,12 @@ export default class ChannelList extends React.PureComponent<ChannelListProps, C
         this.setState({page, loading: false, channels, total, searchErrored});
     };
 
-    searchChannelsDebounced = debounce((page, term, filters = {}) => this.searchChannels(page, term, filters), 300, false, () => {});
+    searchChannelsDebounced = debounce(
+        (page, term, filters = {}) => this.searchChannels(page, term, filters),
+        300,
+        false,
+        () => {},
+    );
 
     nextPage = () => {
         this.loadPage(this.state.page + 1, this.state.term, this.state.filters);
@@ -211,27 +230,21 @@ export default class ChannelList extends React.PureComponent<ChannelListProps, C
                             data-testid='channel-display-name'
                         >
                             {iconToDisplay}
-                            <span className='TeamList_channelDisplayName'>
-                                {channel.display_name}
-                            </span>
+                            <span className='TeamList_channelDisplayName'>{channel.display_name}</span>
                             {sharedChannelIcon}
                         </span>
                     ),
-                    team: (
-                        <span className='group-description row-content'>
-                            {channel.team_display_name}
-                        </span>
-                    ),
+                    team: <span className='group-description row-content'>{channel.team_display_name}</span>,
                     management: (
                         <span className='group-description adjusted row-content'>
                             <span className='group-indicator channel-indicator channel-indicator--larger'>
                                 {(() => {
                                     if (channel.policy_enforced) {
-                                        return <FormattedMessage {...messages.attribute_based}/>;
+                                        return <FormattedMessage {...messages.attribute_based} />;
                                     } else if (channel.group_constrained) {
-                                        return <FormattedMessage {...messages.group}/>;
+                                        return <FormattedMessage {...messages.group} />;
                                     }
-                                    return <FormattedMessage {...messages.manual}/>;
+                                    return <FormattedMessage {...messages.manual} />;
                                 })()}
                             </span>
                         </span>
@@ -241,7 +254,7 @@ export default class ChannelList extends React.PureComponent<ChannelListProps, C
                             className='group-actions TeamList_editRow'
                             data-testid={`${channel.name}edit`}
                         >
-                            <Link to={`/admin_console/user_management/channels/${channel.id}`} >
+                            <Link to={`/admin_console/user_management/channels/${channel.id}`}>
                                 <FormattedMessage
                                     id='admin.channel_settings.channel_row.configure'
                                     defaultMessage='Edit'
@@ -257,10 +270,22 @@ export default class ChannelList extends React.PureComponent<ChannelListProps, C
 
     onFilter = (filterOptions: FilterOptions) => {
         const filters: ChannelSearchOpts = {};
-        const {group_constrained: groupConstrained, exclude_group_constrained: excludeGroupConstrained, access_control_policy_enforced: accessControlPolicyEnforced} = filterOptions.management.values;
+        const {
+            group_constrained: groupConstrained,
+            exclude_group_constrained: excludeGroupConstrained,
+            access_control_policy_enforced: accessControlPolicyEnforced,
+        } = filterOptions.management.values;
         const {public: publicChannels, private: privateChannels, deleted} = filterOptions.channels.values;
         const {team_ids: teamIds} = filterOptions.teams.values;
-        if (publicChannels.value || privateChannels.value || deleted.value || groupConstrained.value || excludeGroupConstrained.value || (teamIds.value as string[]).length || accessControlPolicyEnforced.value) {
+        if (
+            publicChannels.value ||
+            privateChannels.value ||
+            deleted.value ||
+            groupConstrained.value ||
+            excludeGroupConstrained.value ||
+            (teamIds.value as string[]).length ||
+            accessControlPolicyEnforced.value
+        ) {
             filters.public = publicChannels.value as boolean;
 
             filters.private = privateChannels.value as boolean;

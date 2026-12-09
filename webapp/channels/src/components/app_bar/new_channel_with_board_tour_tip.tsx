@@ -18,10 +18,7 @@ type Props = {
     pulsatingDotTranslate?: {x: number; y: number};
 };
 
-const NewChannelWithBoardTourTip = ({
-    pulsatingDotPlacement = 'left',
-    pulsatingDotTranslate,
-}: Props): JSX.Element | null => {
+const NewChannelWithBoardTourTip = ({pulsatingDotPlacement = 'left', pulsatingDotTranslate}: Props): JSX.Element | null => {
     const dispatch = useDispatch();
     const showTip = useSelector(showNewChannelWithBoardPulsatingDot);
 

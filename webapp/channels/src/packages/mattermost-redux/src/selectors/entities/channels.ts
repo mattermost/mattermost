@@ -17,11 +17,7 @@ import type {
 import type {GlobalState} from '@mattermost/types/store';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile, UsersState} from '@mattermost/types/users';
-import type {
-    IDMappedObjects,
-    RelationOneToManyUnique,
-    RelationOneToOne,
-} from '@mattermost/types/utilities';
+import type {IDMappedObjects, RelationOneToManyUnique, RelationOneToOne} from '@mattermost/types/utilities';
 
 import {General, Permissions, Preferences} from 'mattermost-redux/constants';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
@@ -36,10 +32,7 @@ import {
     getUsers,
 } from 'mattermost-redux/selectors/entities/common';
 import {getConfig, isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
-import {
-    getTeammateNameDisplaySetting,
-    isCollapsedThreadsEnabled,
-} from 'mattermost-redux/selectors/entities/preferences';
+import {getTeammateNameDisplaySetting, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {
     getMyPermissionsByChannel,
     getMyPermissionsByTeam,
@@ -48,13 +41,7 @@ import {
     haveICurrentChannelPermission,
 } from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeamId, getMyTeams} from 'mattermost-redux/selectors/entities/teams';
-import {
-    getCurrentUserId,
-    getStatusForUserId,
-    getUser,
-    getUserIdsInChannels,
-    isCurrentUserSystemAdmin,
-} from 'mattermost-redux/selectors/entities/users';
+import {getCurrentUserId, getStatusForUserId, getUser, getUserIdsInChannels, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {
     calculateUnreadCount,
     completeDirectChannelDisplayName,
@@ -84,21 +71,17 @@ export function getAllChannels(state: GlobalState): IDMappedObjects<Channel> {
     return state.entities.channels.channels;
 }
 
-export const getAllDmChannels = createSelector(
-    'getAllDmChannels',
-    getAllChannels,
-    (allChannels) => {
-        let allDmChannels: Record<string, Channel> = {};
+export const getAllDmChannels = createSelector('getAllDmChannels', getAllChannels, (allChannels) => {
+    let allDmChannels: Record<string, Channel> = {};
 
-        Object.values(allChannels).forEach((channel: Channel) => {
-            if (channel.type === General.DM_CHANNEL) {
-                allDmChannels = {...allDmChannels, [channel.name]: channel};
-            }
-        });
+    Object.values(allChannels).forEach((channel: Channel) => {
+        if (channel.type === General.DM_CHANNEL) {
+            allDmChannels = {...allDmChannels, [channel.name]: channel};
+        }
+    });
 
-        return allDmChannels;
-    },
-);
+    return allDmChannels;
+});
 
 export function getAllChannelStats(state: GlobalState): RelationOneToOne<Channel, ChannelStats> {
     return state.entities.channels.stats;
@@ -113,7 +96,7 @@ export function getChannelsInTeam(state: GlobalState): RelationOneToManyUnique<T
 }
 
 export function getChannelsInPolicy() {
-    return (createSelector(
+    return createSelector(
         'getChannelsInPolicy',
         getAllChannels,
         (state: GlobalState, props: {policyId: string}) => getDataRetentionCustomPolicy(state, props.policyId),
@@ -132,9 +115,13 @@ export function getChannelsInPolicy() {
             });
 
             return policyChannels;
-        }) as (b: GlobalState, a: {
-        policyId: string;
-    }) => Channel[]);
+        },
+    ) as (
+        b: GlobalState,
+        a: {
+            policyId: string;
+        },
+    ) => Channel[];
 }
 
 export const getDirectChannelsSet: (state: GlobalState) => Set<string> = createSelector(
@@ -343,10 +330,8 @@ export const isCurrentChannelArchived: (state: GlobalState) => boolean = createS
     (channel) => channel?.delete_at !== 0,
 );
 
-export const isCurrentChannelDefault: (state: GlobalState) => boolean = createSelector(
-    'isCurrentChannelDefault',
-    getCurrentChannel,
-    (channel) => isDefault(channel),
+export const isCurrentChannelDefault: (state: GlobalState) => boolean = createSelector('isCurrentChannelDefault', getCurrentChannel, (channel) =>
+    isDefault(channel),
 );
 
 export function isCurrentChannelReadOnly(state: GlobalState): boolean {
@@ -402,9 +387,7 @@ export function getChannelByName(state: GlobalState, channelName: string): Chann
 }
 
 export function getChannelByTeamIdAndChannelName(state: GlobalState, teamId: string, channelName: string): Channel | undefined | null {
-    return Object.values(getAllChannels(state)).find((channel) =>
-        channel.team_id === teamId && channel.name === channelName,
-    );
+    return Object.values(getAllChannels(state)).find((channel) => channel.team_id === teamId && channel.name === channelName);
 }
 
 export const getChannelSetInCurrentTeam: (state: GlobalState) => Set<string> = createSelector(
@@ -621,51 +604,44 @@ export const getUnreadStatus: (state: GlobalState) => BasicUnreadStatus = create
     isCollapsedThreadsEnabled,
     getThreadCounts,
     getThreadCountsIncludingDirect,
-    (
-        channels,
-        myMembers,
-        messageCounts,
-        users,
-        currentUserId,
-        currentTeamId,
-        collapsedThreads,
-        threadCounts,
-        threadCountsIncludingDirect,
-    ) => {
-        const {
-            messages: unreadMessages,
-            mentions: unreadMentions,
-        } = Object.entries(myMembers).reduce((counts, [channelId, membership]) => {
-            const channel = channels[channelId];
+    (channels, myMembers, messageCounts, users, currentUserId, currentTeamId, collapsedThreads, threadCounts, threadCountsIncludingDirect) => {
+        const {messages: unreadMessages, mentions: unreadMentions} = Object.entries(myMembers).reduce(
+            (counts, [channelId, membership]) => {
+                const channel = channels[channelId];
 
-            if (!channel || !membership) {
+                if (!channel || !membership) {
+                    return counts;
+                }
+
+                const channelExists =
+                    channel.type === General.DM_CHANNEL
+                        ? users[getUserIdFromChannelName(currentUserId, channel.name)]?.delete_at === 0
+                        : channel.delete_at === 0;
+                if (!channelExists) {
+                    return counts;
+                }
+
+                if (isChannelMuted(membership)) {
+                    return counts;
+                }
+
+                const mentions = collapsedThreads ? membership.mention_count_root : membership.mention_count;
+                if (mentions) {
+                    counts.mentions += mentions;
+                }
+
+                const unreadCount = calculateUnreadCount(messageCounts[channelId], myMembers[channelId], collapsedThreads);
+                if (unreadCount.showUnread) {
+                    counts.messages += unreadCount.messages;
+                }
+
                 return counts;
-            }
-
-            const channelExists = channel.type === General.DM_CHANNEL ? users[getUserIdFromChannelName(currentUserId, channel.name)]?.delete_at === 0 : channel.delete_at === 0;
-            if (!channelExists) {
-                return counts;
-            }
-
-            if (isChannelMuted(membership)) {
-                return counts;
-            }
-
-            const mentions = collapsedThreads ? membership.mention_count_root : membership.mention_count;
-            if (mentions) {
-                counts.mentions += mentions;
-            }
-
-            const unreadCount = calculateUnreadCount(messageCounts[channelId], myMembers[channelId], collapsedThreads);
-            if (unreadCount.showUnread) {
-                counts.messages += unreadCount.messages;
-            }
-
-            return counts;
-        }, {
-            messages: 0,
-            mentions: 0,
-        });
+            },
+            {
+                messages: 0,
+                mentions: 0,
+            },
+        );
 
         const totalUnreadMessages = unreadMessages;
         let totalUnreadMentions = unreadMentions;
@@ -703,13 +679,7 @@ export const getTeamsUnreadStatuses: (state: GlobalState) => [Set<Team['id']>, M
     getChannelMessageCounts,
     isCollapsedThreadsEnabled,
     getThreadCounts,
-    (
-        channels,
-        channelMemberships,
-        channelMessageCounts,
-        collapsedThreadsEnabled,
-        teamThreadCounts,
-    ) => {
+    (channels, channelMemberships, channelMessageCounts, collapsedThreadsEnabled, teamThreadCounts) => {
         const teamUnreadsSet = new Set<Team['id']>();
         const teamMentionsMap = new Map<Team['id'], number>();
         const teamHasUrgentMap = new Map<Team['id'], boolean>();
@@ -754,7 +724,7 @@ export const getTeamsUnreadStatuses: (state: GlobalState) => [Set<Team['id']>, M
 
             // Add mentions count from channel membership
             if (unreadCountObjectForChannel.mentions > 0) {
-                const previousMentionsInTeam = teamMentionsMap.has(channel.team_id) ? teamMentionsMap.get(channel.team_id) as number : 0;
+                const previousMentionsInTeam = teamMentionsMap.has(channel.team_id) ? (teamMentionsMap.get(channel.team_id) as number) : 0;
                 if (previousMentionsInTeam === 0) {
                     teamMentionsMap.set(channel.team_id, unreadCountObjectForChannel.mentions);
                 } else {
@@ -764,7 +734,7 @@ export const getTeamsUnreadStatuses: (state: GlobalState) => [Set<Team['id']>, M
 
             // Add has urgent mentions count from channel membership
             if (unreadCountObjectForChannel.hasUrgent) {
-                const previousHasUrgetInTeam = teamHasUrgentMap.has(channel.team_id) ? teamHasUrgentMap.get(channel.team_id) as boolean : false;
+                const previousHasUrgetInTeam = teamHasUrgentMap.has(channel.team_id) ? (teamHasUrgentMap.get(channel.team_id) as boolean) : false;
                 if (!previousHasUrgetInTeam) {
                     teamHasUrgentMap.set(channel.team_id, unreadCountObjectForChannel.hasUrgent);
                 }
@@ -782,7 +752,7 @@ export const getTeamsUnreadStatuses: (state: GlobalState) => [Set<Team['id']>, M
 
                 // Add mentions count from global threads view for team
                 if (threadCountsObjectForTeam.total_unread_mentions > 0) {
-                    const previousMentionsInTeam = teamMentionsMap.has(teamId) ? teamMentionsMap.get(teamId) as number : 0;
+                    const previousMentionsInTeam = teamMentionsMap.has(teamId) ? (teamMentionsMap.get(teamId) as number) : 0;
                     if (previousMentionsInTeam === 0) {
                         teamMentionsMap.set(teamId, threadCountsObjectForTeam.total_unread_mentions);
                     } else {
@@ -792,7 +762,7 @@ export const getTeamsUnreadStatuses: (state: GlobalState) => [Set<Team['id']>, M
 
                 // Add mentions count from global threads view for team
                 if (threadCountsObjectForTeam.total_unread_urgent_mentions) {
-                    const previousHasUrgetInTeam = teamHasUrgentMap.has(teamId) ? teamHasUrgentMap.get(teamId) as boolean : false;
+                    const previousHasUrgetInTeam = teamHasUrgentMap.has(teamId) ? (teamHasUrgentMap.get(teamId) as boolean) : false;
                     if (!previousHasUrgetInTeam) {
                         teamHasUrgentMap.set(teamId, Boolean(threadCountsObjectForTeam.total_unread_urgent_mentions));
                     }
@@ -816,53 +786,45 @@ export const getUnreadStatusInCurrentTeam: (state: GlobalState) => BasicUnreadSt
     isCollapsedThreadsEnabled,
     getThreadCountsIncludingDirect,
     isPostPriorityEnabled,
-    (
-        currentChannelId,
-        channels,
-        myMembers,
-        messageCounts,
-        users,
-        currentUserId,
-        currentTeamId,
-        collapsedThreadsEnabled,
-        threadCounts,
-        postPriorityEnabled,
-    ) => {
-        const {
-            messages: currentTeamUnreadMessages,
-            mentions: currentTeamUnreadMentions,
-        } = channels.reduce((counts, channel) => {
-            const m = myMembers[channel.id];
+    (currentChannelId, channels, myMembers, messageCounts, users, currentUserId, currentTeamId, collapsedThreadsEnabled, threadCounts, postPriorityEnabled) => {
+        const {messages: currentTeamUnreadMessages, mentions: currentTeamUnreadMentions} = channels.reduce(
+            (counts, channel) => {
+                const m = myMembers[channel.id];
 
-            if (!m || channel.id === currentChannelId) {
+                if (!m || channel.id === currentChannelId) {
+                    return counts;
+                }
+
+                const channelExists =
+                    channel.type === General.DM_CHANNEL
+                        ? users[getUserIdFromChannelName(currentUserId, channel.name)]?.delete_at === 0
+                        : channel.delete_at === 0;
+                if (!channelExists) {
+                    return counts;
+                }
+
+                const mentions = collapsedThreadsEnabled ? m.mention_count_root : m.mention_count;
+                if (mentions) {
+                    counts.mentions += mentions;
+                }
+
+                if (postPriorityEnabled) {
+                    counts.urgentMentions += m.urgent_mention_count;
+                }
+
+                const unreadCount = calculateUnreadCount(messageCounts[channel.id], m, collapsedThreadsEnabled);
+                if (unreadCount.showUnread) {
+                    counts.messages += unreadCount.messages;
+                }
+
                 return counts;
-            }
-
-            const channelExists = channel.type === General.DM_CHANNEL ? users[getUserIdFromChannelName(currentUserId, channel.name)]?.delete_at === 0 : channel.delete_at === 0;
-            if (!channelExists) {
-                return counts;
-            }
-
-            const mentions = collapsedThreadsEnabled ? m.mention_count_root : m.mention_count;
-            if (mentions) {
-                counts.mentions += mentions;
-            }
-
-            if (postPriorityEnabled) {
-                counts.urgentMentions += m.urgent_mention_count;
-            }
-
-            const unreadCount = calculateUnreadCount(messageCounts[channel.id], m, collapsedThreadsEnabled);
-            if (unreadCount.showUnread) {
-                counts.messages += unreadCount.messages;
-            }
-
-            return counts;
-        }, {
-            messages: 0,
-            mentions: 0,
-            urgentMentions: 0,
-        });
+            },
+            {
+                messages: 0,
+                mentions: 0,
+                urgentMentions: 0,
+            },
+        );
 
         let totalUnreadMentions = currentTeamUnreadMentions;
         let anyUnreadThreads = false;
@@ -884,17 +846,9 @@ export const getUnreadStatusInCurrentTeam: (state: GlobalState) => BasicUnreadSt
 export const canManageChannelMembers: (state: GlobalState) => boolean = createSelector(
     'canManageChannelMembers',
     getCurrentChannel,
-    (state: GlobalState): boolean => haveICurrentChannelPermission(state,
-        Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS,
-    ),
-    (state: GlobalState): boolean => haveICurrentChannelPermission(state,
-        Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS,
-    ),
-    (
-        channel: Channel | undefined,
-        managePrivateMembers: boolean,
-        managePublicMembers: boolean,
-    ): boolean => {
+    (state: GlobalState): boolean => haveICurrentChannelPermission(state, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS),
+    (state: GlobalState): boolean => haveICurrentChannelPermission(state, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS),
+    (channel: Channel | undefined, managePrivateMembers: boolean, managePublicMembers: boolean): boolean => {
         if (!channel) {
             return false;
         }
@@ -930,17 +884,12 @@ export function canManageAnyChannelMembersInCurrentTeam(state: GlobalState): boo
             continue;
         }
 
-        if (channel.type === General.OPEN_CHANNEL && haveIChannelPermission(state,
-            currentTeamId,
-            channelId,
-            Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS,
-        )) {
+        if (channel.type === General.OPEN_CHANNEL && haveIChannelPermission(state, currentTeamId, channelId, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS)) {
             return true;
-        } else if (channel.type === General.PRIVATE_CHANNEL && haveIChannelPermission(state,
-            currentTeamId,
-            channelId,
-            Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS,
-        )) {
+        } else if (
+            channel.type === General.PRIVATE_CHANNEL &&
+            haveIChannelPermission(state, currentTeamId, channelId, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS)
+        ) {
             return true;
         }
     }
@@ -960,12 +909,7 @@ export function canManageChannelJoinRequests(state: GlobalState, channel: Channe
         return false;
     }
 
-    return haveIChannelPermission(
-        state,
-        channel.team_id,
-        channel.id,
-        Permissions.MANAGE_CHANNEL_JOIN_REQUESTS,
-    );
+    return haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_JOIN_REQUESTS);
 }
 
 // Memoized list of every discoverable private channel id the current user can
@@ -992,20 +936,20 @@ export const getManageableDiscoverableChannelIds: (state: GlobalState) => string
             channel.type === General.PRIVATE_CHANNEL && channel.discoverable === true && channel.delete_at === 0;
 
         if (systemPermissions.has(Permissions.MANAGE_CHANNEL_JOIN_REQUESTS)) {
-            return channels.
-                filter(isDiscoverablePrivate).
-                map((channel) => channel.id);
+            return channels.filter(isDiscoverablePrivate).map((channel) => channel.id);
         }
 
-        return channels.
-            filter((channel) => {
+        return channels
+            .filter((channel) => {
                 if (!isDiscoverablePrivate(channel)) {
                     return false;
                 }
-                return Boolean(channel.team_id && permissionsByTeam[channel.team_id]?.has(Permissions.MANAGE_CHANNEL_JOIN_REQUESTS)) ||
-                    Boolean(permissionsByChannel[channel.id]?.has(Permissions.MANAGE_CHANNEL_JOIN_REQUESTS));
-            }).
-            map((channel) => channel.id);
+                return (
+                    Boolean(channel.team_id && permissionsByTeam[channel.team_id]?.has(Permissions.MANAGE_CHANNEL_JOIN_REQUESTS)) ||
+                    Boolean(permissionsByChannel[channel.id]?.has(Permissions.MANAGE_CHANNEL_JOIN_REQUESTS))
+                );
+            })
+            .map((channel) => channel.id);
     },
 );
 
@@ -1111,15 +1055,17 @@ export const getUnreadChannels: (state: GlobalState, lastUnreadChannel?: Channel
             return [];
         }
 
-        const allUnreadChannels = unreadIds.filter((id) => channels[id] && channels[id].delete_at === 0).map((id) => {
-            const c = channels[id];
+        const allUnreadChannels = unreadIds
+            .filter((id) => channels[id] && channels[id].delete_at === 0)
+            .map((id) => {
+                const c = channels[id];
 
-            if (c.type === General.DM_CHANNEL || c.type === General.GM_CHANNEL) {
-                return completeDirectChannelDisplayName(currentUser.id, profiles, userIdsInChannels[id], settings!, c);
-            }
+                if (c.type === General.DM_CHANNEL || c.type === General.GM_CHANNEL) {
+                    return completeDirectChannelDisplayName(currentUser.id, profiles, userIdsInChannels[id], settings!, c);
+                }
 
-            return c;
-        });
+                return c;
+            });
         return allUnreadChannels;
     },
 );
@@ -1139,15 +1085,17 @@ export const getUnsortedAllTeamsUnreadChannels: (state: GlobalState) => Channel[
             return [];
         }
 
-        return allTeamsUnreadChannelIds.filter((id) => channels[id] && channels[id].delete_at === 0).map((id) => {
-            const c = channels[id];
+        return allTeamsUnreadChannelIds
+            .filter((id) => channels[id] && channels[id].delete_at === 0)
+            .map((id) => {
+                const c = channels[id];
 
-            if (c.type === General.DM_CHANNEL || c.type === General.GM_CHANNEL) {
-                return completeDirectChannelDisplayName(currentUser.id, profiles, userIdsInChannels[id], settings!, c);
-            }
+                if (c.type === General.DM_CHANNEL || c.type === General.GM_CHANNEL) {
+                    return completeDirectChannelDisplayName(currentUser.id, profiles, userIdsInChannels[id], settings!, c);
+                }
 
-            return c;
-        });
+                return c;
+            });
     },
 );
 
@@ -1222,11 +1170,11 @@ export const getDirectAndGroupChannels: (a: GlobalState) => Channel[] = createSe
             return [];
         }
 
-        return Object.keys(channels).
-            map((key) => channels[key]).
-            filter((channel: Channel): boolean => Boolean(channel)).
-            filter((channel: Channel): boolean => channel.type === General.DM_CHANNEL || channel.type === General.GM_CHANNEL).
-            map((channel: Channel): Channel => completeDirectChannelDisplayName(currentUser.id, profiles, userIdsInChannels[channel.id], settings!, channel));
+        return Object.keys(channels)
+            .map((key) => channels[key])
+            .filter((channel: Channel): boolean => Boolean(channel))
+            .filter((channel: Channel): boolean => channel.type === General.DM_CHANNEL || channel.type === General.GM_CHANNEL)
+            .map((channel: Channel): Channel => completeDirectChannelDisplayName(currentUser.id, profiles, userIdsInChannels[channel.id], settings!, channel));
     },
 );
 
@@ -1243,24 +1191,30 @@ const getProfiles = (currentUserId: string, usersIdsInChannel: Set<string>, user
 /**
  * Returns an array of unsorted group channels, each with an array of the user profiles in the channel attached to them.
  */
-export const getChannelsWithUserProfiles: (state: GlobalState) => Array<{
-    profiles: UserProfile[];
-} & Channel> = createSelector(
+export const getChannelsWithUserProfiles: (state: GlobalState) => Array<
+    {
+        profiles: UserProfile[];
+    } & Channel
+> = createSelector(
     'getChannelsWithUserProfiles',
     getUserIdsInChannels,
     getUsers,
     getGroupChannels,
     getCurrentUserId,
     (channelUserMap: RelationOneToManyUnique<Channel, UserProfile>, users: IDMappedObjects<UserProfile>, channels: Channel[], currentUserId: string) => {
-        return channels.map((channel: Channel): {
-            profiles: UserProfile[];
-        } & Channel => {
-            const profiles = getProfiles(currentUserId, channelUserMap[channel.id] || new Set(), users);
-            return {
-                ...channel,
-                profiles,
-            };
-        });
+        return channels.map(
+            (
+                channel: Channel,
+            ): {
+                profiles: UserProfile[];
+            } & Channel => {
+                const profiles = getProfiles(currentUserId, channelUserMap[channel.id] || new Set(), users);
+                return {
+                    ...channel,
+                    profiles,
+                };
+            },
+        );
     },
 );
 
@@ -1286,13 +1240,20 @@ export const getMyFirstChannelForTeams: (state: GlobalState) => RelationOneToOne
     getMyChannelMemberships,
     getMyTeams,
     getCurrentUser,
-    (allChannels: IDMappedObjects<Channel>, myChannelMemberships: RelationOneToOne<Channel, ChannelMembership>, myTeams: Team[], currentUser: UserProfile): RelationOneToOne<Team, Channel> => {
+    (
+        allChannels: IDMappedObjects<Channel>,
+        myChannelMemberships: RelationOneToOne<Channel, ChannelMembership>,
+        myTeams: Team[],
+        currentUser: UserProfile,
+    ): RelationOneToOne<Team, Channel> => {
         const locale = currentUser.locale || General.DEFAULT_LOCALE;
         const result: RelationOneToOne<Team, Channel> = {};
 
         for (const team of myTeams) {
-        // Get a sorted array of all channels in the team that the current user is a member of
-            const teamChannels = Object.values(allChannels).filter((channel: Channel) => channel && channel.team_id === team.id && Boolean(myChannelMemberships[channel.id])).sort(sortChannelsByDisplayName.bind(null, locale));
+            // Get a sorted array of all channels in the team that the current user is a member of
+            const teamChannels = Object.values(allChannels)
+                .filter((channel: Channel) => channel && channel.team_id === team.id && Boolean(myChannelMemberships[channel.id]))
+                .sort(sortChannelsByDisplayName.bind(null, locale));
 
             if (teamChannels.length === 0) {
                 continue;
@@ -1456,10 +1417,8 @@ export function makeGetGmChannelMemberCount(): (state: GlobalState, channel: Cha
     );
 }
 
-export const getMyActiveChannelIds = createSelector(
-    'getMyActiveChannels',
-    getMyChannels,
-    (channels) => channels.flatMap((chan) => {
+export const getMyActiveChannelIds = createSelector('getMyActiveChannels', getMyChannels, (channels) =>
+    channels.flatMap((chan) => {
         if (chan.delete_at > 0) {
             return [];
         }
@@ -1472,13 +1431,20 @@ export const getRecentProfilesFromDMs: (state: GlobalState) => UserProfile[] = c
     getUsers,
     getCurrentUser,
     getMyChannelMemberships,
-    (allChannels: IDMappedObjects<Channel>, users: IDMappedObjects<UserProfile>, currentUser: UserProfile, memberships: RelationOneToOne<Channel, ChannelMembership>) => {
+    (
+        allChannels: IDMappedObjects<Channel>,
+        users: IDMappedObjects<UserProfile>,
+        currentUser: UserProfile,
+        memberships: RelationOneToOne<Channel, ChannelMembership>,
+    ) => {
         if (!allChannels || !users) {
             return [];
         }
-        const recentChannelIds = Object.values(memberships).sort((aMembership, bMembership) => {
-            return bMembership.last_viewed_at - aMembership.last_viewed_at;
-        }).map((membership) => membership.channel_id);
+        const recentChannelIds = Object.values(memberships)
+            .sort((aMembership, bMembership) => {
+                return bMembership.last_viewed_at - aMembership.last_viewed_at;
+            })
+            .map((membership) => membership.channel_id);
         const groupChannels = Object.values(allChannels).filter((channel: Channel) => channel.type === General.GM_CHANNEL);
         const dmChannels = Object.values(allChannels).filter((channel: Channel) => channel.type === General.DM_CHANNEL);
 
@@ -1496,7 +1462,11 @@ export const getRecentProfilesFromDMs: (state: GlobalState) => UserProfile[] = c
 
         groupChannels.forEach((channel) => {
             if (channel.display_name) {
-                const memberUsernames = channel.display_name.split(',').map((username) => username.trim()).filter((username) => username !== currentUser.username).sort();
+                const memberUsernames = channel.display_name
+                    .split(',')
+                    .map((username) => username.trim())
+                    .filter((username) => username !== currentUser.username)
+                    .sort();
                 const memberProfiles = memberUsernames.map((username) => {
                     return Object.values(users).find((profile) => profile.username === username);
                 });
@@ -1565,7 +1535,9 @@ export function isUserLanguageSupportedForAutotranslation(state: GlobalState): b
     if (config?.EnableAutoTranslation !== 'true') {
         return false;
     }
-    const targetLanguages = config?.AutoTranslationLanguages?.split(',').map((l) => l.trim()).filter(Boolean);
+    const targetLanguages = config?.AutoTranslationLanguages?.split(',')
+        .map((l) => l.trim())
+        .filter(Boolean);
     return Boolean(targetLanguages?.length && targetLanguages.includes(locale));
 }
 

@@ -23,9 +23,13 @@ function mapStateToProps(state: GlobalState) {
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
         actions: {
-            ...bindActionCreators({
-                doPostActionWithCookie, openModal,
-            }, dispatch),
+            ...bindActionCreators(
+                {
+                    doPostActionWithCookie,
+                    openModal,
+                },
+                dispatch,
+            ),
         },
     };
 }

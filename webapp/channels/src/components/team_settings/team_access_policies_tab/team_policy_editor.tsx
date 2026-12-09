@@ -111,25 +111,31 @@ export default function TeamPolicyEditor({
 
     const noUsableAttributes = attributesLoaded && !hasUsableAttributes(autocompleteResult, accessControlSettings.EnableUserManagedAttributes);
 
-    const handleExpressionChange = useCallback((value: string) => {
-        setExpression(value);
-        if (formError) {
-            setFormError('');
-            setSaveChangesPanelState(undefined);
-        }
-    }, [formError]);
+    const handleExpressionChange = useCallback(
+        (value: string) => {
+            setExpression(value);
+            if (formError) {
+                setFormError('');
+                setSaveChangesPanelState(undefined);
+            }
+        },
+        [formError],
+    );
 
     // Load attributes on mount
     useEffect(() => {
-        abacActions.getAccessControlFields('', 100).then((result) => {
-            if (result.data) {
-                setAutocompleteResult(excludeSessionAttributes(result.data));
-            }
-            setAttributesLoaded(true);
-        }).catch(() => {
-            setAttributesLoaded(true);
-        });
-    }, []);// eslint-disable-line react-hooks/exhaustive-deps
+        abacActions
+            .getAccessControlFields('', 100)
+            .then((result) => {
+                if (result.data) {
+                    setAutocompleteResult(excludeSessionAttributes(result.data));
+                }
+                setAttributesLoaded(true);
+            })
+            .catch(() => {
+                setAttributesLoaded(true);
+            });
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Load policy data for edit mode
     useEffect(() => {
@@ -150,15 +156,17 @@ export default function TeamPolicyEditor({
             setSavedChannelIds(channels.map((ch) => ch.id));
             setSavedChannelTypes(Object.fromEntries(channels.map((ch) => [ch.id, ch.type])));
         });
-    }, [policyId]);// eslint-disable-line react-hooks/exhaustive-deps
+    }, [policyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Track unsaved changes
     const hasUnsavedChanges = useMemo(() => {
-        return policyName !== originalName ||
+        return (
+            policyName !== originalName ||
             expression !== originalExpression ||
             Object.keys(channelChanges.added).length > 0 ||
             channelChanges.removedCount > 0 ||
-            policyActiveStatusChanges.length > 0;
+            policyActiveStatusChanges.length > 0
+        );
     }, [policyName, originalName, expression, originalExpression, channelChanges, policyActiveStatusChanges]);
 
     useEffect(() => {
@@ -170,24 +178,27 @@ export default function TeamPolicyEditor({
     }, [hasUnsavedChanges, saveChangesPanelState, showTabSwitchError]);
 
     // Channel management
-    const addToNewChannels = useCallback((channels: ChannelWithTeamData[]) => {
-        setChannelChanges((prev) => {
-            const newChanges = cloneDeep(prev);
-            channels.forEach((channel) => {
-                if (newChanges.removed[channel.id]?.id === channel.id) {
-                    delete newChanges.removed[channel.id];
-                    newChanges.removedCount--;
-                } else {
-                    newChanges.added[channel.id] = channel;
-                }
+    const addToNewChannels = useCallback(
+        (channels: ChannelWithTeamData[]) => {
+            setChannelChanges((prev) => {
+                const newChanges = cloneDeep(prev);
+                channels.forEach((channel) => {
+                    if (newChanges.removed[channel.id]?.id === channel.id) {
+                        delete newChanges.removed[channel.id];
+                        newChanges.removedCount--;
+                    } else {
+                        newChanges.added[channel.id] = channel;
+                    }
+                });
+                return newChanges;
             });
-            return newChanges;
-        });
-        if (formError) {
-            setFormError('');
-            setSaveChangesPanelState(undefined);
-        }
-    }, [formError]);
+            if (formError) {
+                setFormError('');
+                setSaveChangesPanelState(undefined);
+            }
+        },
+        [formError],
+    );
 
     const addToRemovedChannels = useCallback((channel: ChannelWithTeamData) => {
         setChannelChanges((prev) => {
@@ -203,7 +214,7 @@ export default function TeamPolicyEditor({
     }, []);
 
     const hasChannels = useCallback(() => {
-        return ((channelsCount - channelChanges.removedCount) + Object.keys(channelChanges.added).length) > 0;
+        return channelsCount - channelChanges.removedCount + Object.keys(channelChanges.added).length > 0;
     }, [channelsCount, channelChanges]);
 
     // True iff the policy will be applied to at least one private channel after
@@ -247,7 +258,7 @@ export default function TeamPolicyEditor({
                 privateCount++;
             }
         }
-        const channelsAffected = (channelsCount - channelChanges.removedCount) + Object.keys(channelChanges.added).length;
+        const channelsAffected = channelsCount - channelChanges.removedCount + Object.keys(channelChanges.added).length;
         return {publicCount, privateCount, channelsAffected};
     }, [savedChannelTypes, channelChanges, channelsCount]);
     const hasMixedChannels = confirmationChannelCounts.publicCount > 0 && confirmationChannelCounts.privateCount > 0;
@@ -259,17 +270,26 @@ export default function TeamPolicyEditor({
             return false;
         }
         if (expression.length === 0) {
-            setFormError(formatMessage({id: 'admin.access_control.policy.edit_policy.error.expression_required', defaultMessage: 'Please add an expression to the policy'}));
+            setFormError(
+                formatMessage({
+                    id: 'admin.access_control.policy.edit_policy.error.expression_required',
+                    defaultMessage: 'Please add an expression to the policy',
+                }),
+            );
             setSaveChangesPanelState(SAVE_RESULT_ERROR);
             return false;
         }
         if (expression.includes('== ""') || expression.includes("== ''")) {
-            setFormError(formatMessage({id: 'team_settings.policy_editor.error.incomplete_rule', defaultMessage: 'Please complete all attribute rules with a value'}));
+            setFormError(
+                formatMessage({id: 'team_settings.policy_editor.error.incomplete_rule', defaultMessage: 'Please complete all attribute rules with a value'}),
+            );
             setSaveChangesPanelState(SAVE_RESULT_ERROR);
             return false;
         }
         if (!hasChannels()) {
-            setFormError(formatMessage({id: 'team_settings.policy_editor.error.channels_required', defaultMessage: 'Please assign at least one channel to the policy'}));
+            setFormError(
+                formatMessage({id: 'team_settings.policy_editor.error.channels_required', defaultMessage: 'Please assign at least one channel to the policy'}),
+            );
             setSaveChangesPanelState(SAVE_RESULT_ERROR);
             return false;
         }
@@ -282,12 +302,23 @@ export default function TeamPolicyEditor({
             try {
                 const result = await abacActions.validateExpressionAgainstRequester(expression);
                 if (!result.data?.requester_matches) {
-                    setFormError(formatMessage({id: 'team_settings.policy_editor.error.self_exclusion', defaultMessage: 'You cannot save these rules because they would remove your access to this policy. Adjust the rules to include your user attributes.'}));
+                    setFormError(
+                        formatMessage({
+                            id: 'team_settings.policy_editor.error.self_exclusion',
+                            defaultMessage:
+                                'You cannot save these rules because they would remove your access to this policy. Adjust the rules to include your user attributes.',
+                        }),
+                    );
                     setSaveChangesPanelState(SAVE_RESULT_ERROR);
                     return false;
                 }
             } catch {
-                setFormError(formatMessage({id: 'team_settings.policy_editor.error.validation_failed', defaultMessage: 'Failed to validate membership rules. Please try again.'}));
+                setFormError(
+                    formatMessage({
+                        id: 'team_settings.policy_editor.error.validation_failed',
+                        defaultMessage: 'Failed to validate membership rules. Please try again.',
+                    }),
+                );
                 setSaveChangesPanelState(SAVE_RESULT_ERROR);
                 return false;
             }
@@ -297,7 +328,7 @@ export default function TeamPolicyEditor({
     }, [policyName, expression, hasChannels, hasPrivateChannelInScope, formatMessage, abacActions]);
 
     const handleSave = useCallback(async () => {
-        if (!await validateForm()) {
+        if (!(await validateForm())) {
             return;
         }
 
@@ -348,7 +379,8 @@ export default function TeamPolicyEditor({
             }
 
             // Trigger sync only when rules or channels changed
-            const hasRuleOrChannelChanges = expression !== originalExpression ||
+            const hasRuleOrChannelChanges =
+                expression !== originalExpression ||
                 Object.keys(channelChanges.added).length > 0 ||
                 channelChanges.removedCount > 0 ||
                 policyActiveStatusChanges.length > 0 ||
@@ -358,7 +390,11 @@ export default function TeamPolicyEditor({
             }
 
             setShowConfirmationModal(false);
-            onNavigateBack(policyId ? formatMessage({id: 'team_settings.policy_editor.policy_updated', defaultMessage: 'Policy updated'}) : formatMessage({id: 'team_settings.policy_editor.policy_saved', defaultMessage: 'Policy saved'}));
+            onNavigateBack(
+                policyId
+                    ? formatMessage({id: 'team_settings.policy_editor.policy_updated', defaultMessage: 'Policy updated'})
+                    : formatMessage({id: 'team_settings.policy_editor.policy_saved', defaultMessage: 'Policy saved'}),
+            );
         } catch (error: any) {
             // Roll back newly created policy if channel assignment failed
             if (!policyId && currentPolicyId) {
@@ -374,14 +410,28 @@ export default function TeamPolicyEditor({
         } finally {
             setSaving(false);
         }
-    }, [validateForm, policyId, policyName, expression, originalExpression, channelChanges, policyActiveStatusChanges, actions, abacActions, teamId, onNavigateBack, formatMessage]);
+    }, [
+        validateForm,
+        policyId,
+        policyName,
+        expression,
+        originalExpression,
+        channelChanges,
+        policyActiveStatusChanges,
+        actions,
+        abacActions,
+        teamId,
+        onNavigateBack,
+        formatMessage,
+    ]);
 
     const handleSaveChanges = useCallback(async () => {
         setFormError('');
-        if (!await validateForm()) {
+        if (!(await validateForm())) {
             return;
         }
-        const hasRuleOrChannelChanges = expression !== originalExpression ||
+        const hasRuleOrChannelChanges =
+            expression !== originalExpression ||
             Object.keys(channelChanges.added).length > 0 ||
             channelChanges.removedCount > 0 ||
             policyActiveStatusChanges.length > 0 ||
@@ -438,7 +488,9 @@ export default function TeamPolicyEditor({
 
     const hasErrors = formError.length > 0;
     const nameHasError = hasErrors && policyName.length === 0;
-    const nameErrorMessage: CustomMessageInputType = nameHasError ? {type: 'error', value: formatMessage({id: 'team_settings.policy_editor.name_required', defaultMessage: 'A policy name is required.'})} : null;
+    const nameErrorMessage: CustomMessageInputType = nameHasError
+        ? {type: 'error', value: formatMessage({id: 'team_settings.policy_editor.name_required', defaultMessage: 'A policy name is required.'})}
+        : null;
 
     return (
         <div className='TeamPolicyEditor'>
@@ -453,7 +505,7 @@ export default function TeamPolicyEditor({
                         }
                     }}
                 >
-                    <i className='icon icon-arrow-left'/>
+                    <i className='icon icon-arrow-left' />
                     <FormattedMessage
                         id={policyId ? 'team_settings.policy_editor.edit_title' : 'team_settings.policy_editor.add_title'}
                         defaultMessage={policyId ? 'Edit membership policy' : 'Add membership policy'}
@@ -461,7 +513,7 @@ export default function TeamPolicyEditor({
                 </button>
             </div>
 
-            <hr className='TeamPolicyEditor__divider TeamPolicyEditor__divider--full-width header-divider'/>
+            <hr className='TeamPolicyEditor__divider TeamPolicyEditor__divider--full-width header-divider' />
 
             <div className='TeamPolicyEditor__name-input'>
                 <Input
@@ -492,7 +544,7 @@ export default function TeamPolicyEditor({
                 </p>
             </div>
 
-            <hr className='TeamPolicyEditor__divider'/>
+            <hr className='TeamPolicyEditor__divider' />
 
             <div className='TeamPolicyEditor__section'>
                 <div className='TeamPolicyEditor__section-header'>
@@ -523,7 +575,8 @@ export default function TeamPolicyEditor({
                             }
                             description={formatMessage({
                                 id: 'admin.access_control.policy.edit_policy.masked_values_warning.text',
-                                defaultMessage: 'Some rules include attribute values you cannot see. Editing or deleting these rules may change who has access in ways you cannot fully anticipate.',
+                                defaultMessage:
+                                    'Some rules include attribute values you cannot see. Editing or deleting these rules may change who has access in ways you cannot fully anticipate.',
                             })}
                         />
                     </div>
@@ -549,7 +602,7 @@ export default function TeamPolicyEditor({
                 />
             </div>
 
-            <hr className='TeamPolicyEditor__divider'/>
+            <hr className='TeamPolicyEditor__divider' />
 
             <div className='TeamPolicyEditor__section'>
                 <div className='TeamPolicyEditor__section-header'>
@@ -600,7 +653,8 @@ export default function TeamPolicyEditor({
                             }
                             description={formatMessage({
                                 id: 'admin.access_control.policy.edit_policy.mixed_channels.text',
-                                defaultMessage: 'On private channels, only matching users can join and non-matching members are removed. On public channels, matching users are recommended or auto-added, but the channel stays open to everyone.',
+                                defaultMessage:
+                                    'On private channels, only matching users can join and non-matching members are removed. On public channels, matching users are recommended or auto-added, but the channel stays open to everyone.',
                             })}
                         />
                     </div>
@@ -609,7 +663,7 @@ export default function TeamPolicyEditor({
 
             {policyId && (
                 <>
-                    <hr className='TeamPolicyEditor__divider'/>
+                    <hr className='TeamPolicyEditor__divider' />
                     <div className='TeamPolicyEditor__section TeamPolicyEditor__section--delete'>
                         <div className='TeamPolicyEditor__section-header'>
                             <div>
@@ -726,7 +780,14 @@ export default function TeamPolicyEditor({
                     handleClose={handleClose}
                     tabChangeError={backClicked || hasErrors || showTabSwitchError || (!hasChannels() && Boolean(policyId))}
                     state={backClicked || hasErrors || showTabSwitchError || (!hasChannels() && Boolean(policyId)) ? SAVE_RESULT_ERROR : saveChangesPanelState}
-                    customErrorMessage={!hasChannels() && policyId ? formatMessage({id: 'team_settings.policy_editor.error.no_channels_delete_hint', defaultMessage: 'Remove all channels to delete, or undo to keep the policy.'}) : (formError || undefined)}
+                    customErrorMessage={
+                        !hasChannels() && policyId
+                            ? formatMessage({
+                                  id: 'team_settings.policy_editor.error.no_channels_delete_hint',
+                                  defaultMessage: 'Remove all channels to delete, or undo to keep the policy.',
+                              })
+                            : formError || undefined
+                    }
                     cancelButtonText={formatMessage({id: 'team_settings.policy_editor.undo', defaultMessage: 'Undo'})}
                 />
             )}

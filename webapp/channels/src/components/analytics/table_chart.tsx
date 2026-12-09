@@ -16,11 +16,7 @@ type Props = {
     id?: string;
 };
 
-const TableChart = ({
-    title,
-    data,
-    id,
-}: Props) => (
+const TableChart = ({title, data, id}: Props) => (
     <div className='col-sm-6'>
         <div
             data-testid={id ? id + 'Chart' : undefined}
@@ -38,20 +34,16 @@ const TableChart = ({
             >
                 <table>
                     <tbody>
-                        {
-                            data.map((item) => (
-                                <tr key={'table-entry-' + item.name}>
-                                    <td>
-                                        <WithTooltip
-                                            title={item.tip}
-                                        >
-                                            <span>{item.name}</span>
-                                        </WithTooltip>
-                                    </td>
-                                    <td>{item.value}</td>
-                                </tr>
-                            ))
-                        }
+                        {data.map((item) => (
+                            <tr key={'table-entry-' + item.name}>
+                                <td>
+                                    <WithTooltip title={item.tip}>
+                                        <span>{item.name}</span>
+                                    </WithTooltip>
+                                </td>
+                                <td>{item.value}</td>
+                            </tr>
+                        ))}
                     </tbody>
                 </table>
             </div>

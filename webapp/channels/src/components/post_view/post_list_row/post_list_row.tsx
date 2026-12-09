@@ -60,17 +60,18 @@ export type PostListRowProps = {
     isChannelAutotranslated: boolean;
 
     actions: {
-
         /**
-          * Function to set or unset emoji picker for last message
-          */
+         * Function to set or unset emoji picker for last message
+         */
         emitShortcutReactToLastPostFrom: typeof emitShortcutReactToLastPostFrom;
     };
 };
 
 export default class PostListRow extends React.PureComponent<PostListRowProps> {
     blockShortcutReactToLastPostForNonMessages(listId: string) {
-        const {actions: {emitShortcutReactToLastPostFrom}} = this.props;
+        const {
+            actions: {emitShortcutReactToLastPostFrom},
+        } = this.props;
 
         if (isIdNotPost(listId)) {
             // This is a good escape hatch as any of the above conditions don't return <Post/> component, Emoji picker is only at Post component
@@ -81,8 +82,8 @@ export default class PostListRow extends React.PureComponent<PostListRowProps> {
     componentDidUpdate(prevProps: PostListRowProps) {
         const {listId, isLastPost, shortcutReactToLastPostEmittedFrom} = this.props;
 
-        const shortcutReactToLastPostEmittedFromCenter = prevProps.shortcutReactToLastPostEmittedFrom !== shortcutReactToLastPostEmittedFrom &&
-            shortcutReactToLastPostEmittedFrom === Locations.CENTER;
+        const shortcutReactToLastPostEmittedFromCenter =
+            prevProps.shortcutReactToLastPostEmittedFrom !== shortcutReactToLastPostEmittedFrom && shortcutReactToLastPostEmittedFrom === Locations.CENTER;
 
         // If last post is not a message then we block the shortcut to react to last message, early on
         if (isLastPost && shortcutReactToLastPostEmittedFromCenter) {
@@ -92,13 +93,8 @@ export default class PostListRow extends React.PureComponent<PostListRowProps> {
 
     render() {
         const {listId, previousListId, loadingOlderPosts, loadingNewerPosts} = this.props;
-        const {
-            OLDER_MESSAGES_LOADER,
-            NEWER_MESSAGES_LOADER,
-            CHANNEL_INTRO_MESSAGE,
-            LOAD_OLDER_MESSAGES_TRIGGER,
-            LOAD_NEWER_MESSAGES_TRIGGER,
-        } = PostListRowListIds;
+        const {OLDER_MESSAGES_LOADER, NEWER_MESSAGES_LOADER, CHANNEL_INTRO_MESSAGE, LOAD_OLDER_MESSAGES_TRIGGER, LOAD_NEWER_MESSAGES_TRIGGER} =
+            PostListRowListIds;
 
         if (PostListUtils.isDateLine(listId)) {
             const date = PostListUtils.getDateForDateLine(listId);
@@ -122,15 +118,11 @@ export default class PostListRow extends React.PureComponent<PostListRowProps> {
         }
 
         if (this.props.exceededLimitChannelId) {
-            return (
-                <CenterMessageLock/>
-            );
+            return <CenterMessageLock />;
         }
 
         if (listId === CHANNEL_INTRO_MESSAGE) {
-            return (
-                <ChannelIntroMessage/>
-            );
+            return <ChannelIntroMessage />;
         }
 
         if (listId === LOAD_OLDER_MESSAGES_TRIGGER || listId === LOAD_NEWER_MESSAGES_TRIGGER) {
@@ -153,11 +145,9 @@ export default class PostListRow extends React.PureComponent<PostListRowProps> {
             const shouldHideAnimation = !loadingOlderPosts && !loadingNewerPosts;
 
             return (
-                <div
-                    className='loading-screen'
-                >
+                <div className='loading-screen'>
                     <div className={classNames('loading__content', {hideAnimation: shouldHideAnimation})}>
-                        <LoadingSpinner/>
+                        <LoadingSpinner />
                     </div>
                 </div>
             );

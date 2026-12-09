@@ -23,10 +23,7 @@ export default {
                         const after = sourceCode.getTokenAfter(args[1]);
 
                         // Remove the getState argument and the preceding comma
-                        const fixes = [
-                            fixer.remove(before),
-                            fixer.remove(args[1]),
-                        ];
+                        const fixes = [fixer.remove(before), fixer.remove(args[1])];
 
                         // And remove the trailing comma if one exists
                         if (after.type === 'Punctuator' && after.value === ',') {

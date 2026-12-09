@@ -82,10 +82,12 @@ type Props = {
 };
 
 function bannerHasChanges(originalBannerInfo: Channel['banner_info'], updatedBannerInfo: Channel['banner_info']): boolean {
-    return (originalBannerInfo?.text?.trim() || '') !== (updatedBannerInfo?.text?.trim() || '') ||
+    return (
+        (originalBannerInfo?.text?.trim() || '') !== (updatedBannerInfo?.text?.trim() || '') ||
         (originalBannerInfo?.background_color?.trim() || '') !== (updatedBannerInfo?.background_color?.trim() || '') ||
         originalBannerInfo?.enabled !== updatedBannerInfo?.enabled ||
-        Boolean(originalBannerInfo?.attribute_banner_disabled) !== Boolean(updatedBannerInfo?.attribute_banner_disabled);
+        Boolean(originalBannerInfo?.attribute_banner_disabled) !== Boolean(updatedBannerInfo?.attribute_banner_disabled)
+    );
 }
 
 type SharingSnapshot = {
@@ -94,7 +96,10 @@ type SharingSnapshot = {
 };
 
 function remoteIdsKey(remotes: Array<{remote_id?: string; name?: string}>) {
-    return remotes.map((r) => r.remote_id || r.name).sort().join(',');
+    return remotes
+        .map((r) => r.remote_id || r.name)
+        .sort()
+        .join(',');
 }
 
 function copyRemotes(remotes: WorkspaceWithStatus[]) {
@@ -194,7 +199,9 @@ function ChannelSettingsConfigurationTab({
     // Assignment moves to Channel Info once the flag is on; two controls for one
     // value would disagree the moment either changed.
     const canManageClassification = classification.available && canManageChannelRoles && !channelAttributesEnabled;
-    const {clearanceEnabled, isResolving: clearanceResolving} = useClassificationClearance(canManageClassification ? classification.channelField?.linked_field_id : undefined);
+    const {clearanceEnabled, isResolving: clearanceResolving} = useClassificationClearance(
+        canManageClassification ? classification.channelField?.linked_field_id : undefined,
+    );
     const resolvedAttributes = useResolvedChannelAttributes(channel.id);
 
     // With channel attributes on the banner is authored per channel, so locking it
@@ -213,12 +220,11 @@ function ChannelSettingsConfigurationTab({
         const resolved = resolvedAttributes.find((attr) => attr.field.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME);
         return resolved?.displayValue ? resolved.option?.color : undefined;
     }, [classificationIsBannerDesignated, resolvedAttributes]);
-    const bannerColorLockedByClassification = Boolean(classificationBannerColor) &&
-        hasAttributeToken(updatedChannelBanner.text ?? '', CLASSIFICATIONS_CHANNEL_FIELD_NAME);
+    const bannerColorLockedByClassification =
+        Boolean(classificationBannerColor) && hasAttributeToken(updatedChannelBanner.text ?? '', CLASSIFICATIONS_CHANNEL_FIELD_NAME);
 
     // Nothing to colour: the text resolves to nothing, so no banner would show.
-    const bannerWillNotDisplay = channelAttributesEnabled &&
-        !renderBannerTemplate(updatedChannelBanner.text ?? '', resolvedAttributes).trim();
+    const bannerWillNotDisplay = channelAttributesEnabled && !renderBannerTemplate(updatedChannelBanner.text ?? '', resolvedAttributes).trim();
 
     // An attribute-designated banner renders off the property value, so banner_info
     // stays disabled by design. The section still has to read as on, or the toggle
@@ -230,8 +236,7 @@ function ChannelSettingsConfigurationTab({
     // Required banner attributes mandate the banner: the channel has no say.
     // Must agree with useChannelClassificationBanner, or the lock contradicts the channel.
     const requiredAttributesEnforced = useSelector(isChannelAttributesRequiredEnabled);
-    const bannerRequiredByAttribute = channelAttributesEnabled && requiredAttributesEnforced &&
-        bannerFields.some(isPropertyFieldRequired);
+    const bannerRequiredByAttribute = channelAttributesEnabled && requiredAttributesEnforced && bannerFields.some(isPropertyFieldRequired);
 
     // bannerDrivenByAttribute is computed from the saved banner, so it stays true
     // through an edit that has not been saved yet. Without this the toggle springs
@@ -242,22 +247,17 @@ function ChannelSettingsConfigurationTab({
     // The single reading of "the banner section is on", used for the toggle's
     // position, for what a click on it means, and for whether the body renders.
     // Three expressions of that would eventually disagree.
-    const bannerSectionOn = bannerLockedByClassification ||
-        bannerRequiredByAttribute ||
-        updatedChannelBanner.enabled ||
-        (bannerDrivenByAttribute && !bannerToggleTouched);
+    const bannerSectionOn =
+        bannerLockedByClassification || bannerRequiredByAttribute || updatedChannelBanner.enabled || (bannerDrivenByAttribute && !bannerToggleTouched);
 
     // With channel attributes on, what gets compared and saved is the toggle as
     // shown: an attribute-driven banner reads as on while banner_info.enabled is
     // still false, so switching it off moves nothing in form state, and an edit
     // saved without touching the toggle would store the banner as off.
-    const initialBannerSectionOn = bannerLockedByClassification ||
-        bannerRequiredByAttribute ||
-        Boolean(initialBannerInfo.enabled) ||
-        bannerDrivenByAttribute;
-    const hasBannerChanges = channelAttributesEnabled ? (
-        bannerHasChanges({...initialBannerInfo, enabled: initialBannerSectionOn}, {...updatedChannelBanner, enabled: bannerSectionOn})
-    ) : bannerHasChanges(initialBannerInfo, updatedChannelBanner);
+    const initialBannerSectionOn = bannerLockedByClassification || bannerRequiredByAttribute || Boolean(initialBannerInfo.enabled) || bannerDrivenByAttribute;
+    const hasBannerChanges = channelAttributesEnabled
+        ? bannerHasChanges({...initialBannerInfo, enabled: initialBannerSectionOn}, {...updatedChannelBanner, enabled: bannerSectionOn})
+        : bannerHasChanges(initialBannerInfo, updatedChannelBanner);
 
     // Shown rather than stored: seeding it into form state would open the tab dirty.
     const attributeBannerColor = bannerDrivenByAttribute ? classificationBanner.classificationBanner?.background_color : undefined;
@@ -278,9 +278,7 @@ function ChannelSettingsConfigurationTab({
     }
 
     const classificationOptions = useMemo(() => {
-        return classification.levels.
-            filter((l) => l.name.trim() !== '').
-            map((l) => ({value: l.id, label: l.name.trim(), color: l.color}));
+        return classification.levels.filter((l) => l.name.trim() !== '').map((l) => ({value: l.id, label: l.name.trim(), color: l.color}));
     }, [classification.levels]);
 
     const selectedClassificationOption = useMemo(() => {
@@ -291,25 +289,28 @@ function ChannelSettingsConfigurationTab({
         const levelOption = option as ValueType & {color: string};
         return (
             <LevelOptionLabel>
-                <ColorSwatch style={{backgroundColor: levelOption.color}}/>
+                <ColorSwatch style={{backgroundColor: levelOption.color}} />
                 <span>{levelOption.label}</span>
             </LevelOptionLabel>
         );
     }, []);
 
-    const initialClassificationState = useMemo(() => ({
-        enabled: classificationBanner.hasClassification,
-        classificationId: classificationBanner.classificationId || '',
-    }), [classificationBanner.hasClassification, classificationBanner.classificationId]);
+    const initialClassificationState = useMemo(
+        () => ({
+            enabled: classificationBanner.hasClassification,
+            classificationId: classificationBanner.classificationId || '',
+        }),
+        [classificationBanner.hasClassification, classificationBanner.classificationId],
+    );
 
     // Only an edit while the classification section is shown. With channel
     // attributes on it is hidden, and hasClassification then tracks the attribute
     // banner, which flips as values load and saves land: counting that would hold
     // the tab dirty, and the save panel only reopens on a clean-to-dirty change.
-    const hasClassificationChanges = canManageClassification && (
-        classificationEnabled !== initialClassificationState.enabled ||
-        (classificationEnabled && selectedClassificationId !== initialClassificationState.classificationId)
-    );
+    const hasClassificationChanges =
+        canManageClassification &&
+        (classificationEnabled !== initialClassificationState.enabled ||
+            (classificationEnabled && selectedClassificationId !== initialClassificationState.classificationId));
 
     const handleClassificationToggle = useCallback(() => {
         setClassificationEnabled((prev) => {
@@ -328,17 +329,20 @@ function ChannelSettingsConfigurationTab({
         });
     }, [classification.levels]);
 
-    const handleClassificationLevelChange = useCallback((selected: ValueType) => {
-        setSelectedClassificationId(selected.value);
-        const level = classification.levels.find((l) => l.id === selected.value);
-        if (level) {
-            setUpdatedChannelBanner((prev) => ({
-                ...prev,
-                text: `**${level.name}**`,
-                background_color: level.color,
-            }));
-        }
-    }, [classification.levels]);
+    const handleClassificationLevelChange = useCallback(
+        (selected: ValueType) => {
+            setSelectedClassificationId(selected.value);
+            const level = classification.levels.find((l) => l.id === selected.value);
+            if (level) {
+                setUpdatedChannelBanner((prev) => ({
+                    ...prev,
+                    text: `**${level.name}**`,
+                    background_color: level.color,
+                }));
+            }
+        },
+        [classification.levels],
+    );
 
     const handleBannerToggle = useCallback(() => {
         // Flipped against what the toggle is showing, not against stored state:
@@ -369,42 +373,50 @@ function ChannelSettingsConfigurationTab({
         }
     }, [bannerSectionOn, bannerFields.length, channelAttributesEnabled, initialBannerInfo, resetFormErrors, updatedChannelBanner]);
 
-    const handleBannerTextChange = useCallback((newValue: string) => {
-        seededTokensRef.current = true;
-        setUpdatedChannelBanner((prev) => ({
-            ...prev,
-            text: newValue,
-        }));
-
-        if (newValue.trim().length > CHANNEL_BANNER_MAX_CHARACTER_LIMIT) {
-            setFormError(formatMessage({
-                id: 'channel_settings.save_changes_panel.standard_error',
-                defaultMessage: 'There are errors in the form above',
+    const handleBannerTextChange = useCallback(
+        (newValue: string) => {
+            seededTokensRef.current = true;
+            setUpdatedChannelBanner((prev) => ({
+                ...prev,
+                text: newValue,
             }));
-            setCharacterLimitExceeded(true);
-        } else if (!channelAttributesEnabled && newValue.trim().length <= CHANNEL_BANNER_MIN_CHARACTER_LIMIT) {
-            // Stored, because the legacy composer has no other reading of empty.
-            // With attributes on, emptiness is derived below instead: an author
-            // clearing the text is on their way to turning the banner off, and a
-            // stored error would outlive the condition that raised it.
-            setFormError(formatMessage(messages.bannerTextRequired[channelKind]));
-            setCharacterLimitExceeded(true);
-        } else {
-            resetFormErrors();
-            setCharacterLimitExceeded(false);
-        }
-    }, [channelAttributesEnabled, formatMessage, channelKind, resetFormErrors]);
 
-    const handleBannerColorChange = useCallback((color: string) => {
-        setUpdatedChannelBanner((prev) => ({
-            ...prev,
-            background_color: color,
-        }));
+            if (newValue.trim().length > CHANNEL_BANNER_MAX_CHARACTER_LIMIT) {
+                setFormError(
+                    formatMessage({
+                        id: 'channel_settings.save_changes_panel.standard_error',
+                        defaultMessage: 'There are errors in the form above',
+                    }),
+                );
+                setCharacterLimitExceeded(true);
+            } else if (!channelAttributesEnabled && newValue.trim().length <= CHANNEL_BANNER_MIN_CHARACTER_LIMIT) {
+                // Stored, because the legacy composer has no other reading of empty.
+                // With attributes on, emptiness is derived below instead: an author
+                // clearing the text is on their way to turning the banner off, and a
+                // stored error would outlive the condition that raised it.
+                setFormError(formatMessage(messages.bannerTextRequired[channelKind]));
+                setCharacterLimitExceeded(true);
+            } else {
+                resetFormErrors();
+                setCharacterLimitExceeded(false);
+            }
+        },
+        [channelAttributesEnabled, formatMessage, channelKind, resetFormErrors],
+    );
 
-        if (color.trim()) {
-            resetFormErrors();
-        }
-    }, [resetFormErrors]);
+    const handleBannerColorChange = useCallback(
+        (color: string) => {
+            setUpdatedChannelBanner((prev) => ({
+                ...prev,
+                background_color: color,
+            }));
+
+            if (color.trim()) {
+                resetFormErrors();
+            }
+        },
+        [resetFormErrors],
+    );
 
     const toggleBannerTextPreview = useCallback(() => setShowBannerTextPreview((show) => !show), []);
 
@@ -444,8 +456,7 @@ function ChannelSettingsConfigurationTab({
     const [workspaceRemotes, setWorkspaceRemotes] = useState<WorkspaceWithStatus[]>(() => copyRemotes(savedSharing.remotes));
     const [showRemoveSharingConfirmModal, setShowRemoveSharingConfirmModal] = useState(false);
 
-    const hasWorkspaceChanges = sharingEnabled !== savedSharing.enabled ||
-        remoteIdsKey(workspaceRemotes) !== remoteIdsKey(savedSharing.remotes);
+    const hasWorkspaceChanges = sharingEnabled !== savedSharing.enabled || remoteIdsKey(workspaceRemotes) !== remoteIdsKey(savedSharing.remotes);
 
     const applySharingSnapshot = useCallback((remotes: WorkspaceWithStatus[]) => {
         const copies = remotesWithoutPendingSave(copyRemotes(remotes));
@@ -455,10 +466,13 @@ function ChannelSettingsConfigurationTab({
         setWorkspaceRemotes(copies);
     }, []);
 
-    const commitSharingAfterSave = useCallback((remotes: WorkspaceWithStatus[]) => {
-        applySharingSnapshot(remotes);
-        userEditedSharingRef.current = false;
-    }, [applySharingSnapshot]);
+    const commitSharingAfterSave = useCallback(
+        (remotes: WorkspaceWithStatus[]) => {
+            applySharingSnapshot(remotes);
+            userEditedSharingRef.current = false;
+        },
+        [applySharingSnapshot],
+    );
 
     const handleSharingToggle = useCallback((enabled: boolean) => {
         userEditedSharingRef.current = true;
@@ -498,15 +512,7 @@ function ChannelSettingsConfigurationTab({
             removeSharingModalTitle,
             removeSharingModalMessage,
         };
-    }, [
-        channel.display_name,
-        channel.name,
-        formatList,
-        formatMessage,
-        channelKind,
-        savedSharing.remotes,
-        workspaceRemotes,
-    ]);
+    }, [channel.display_name, channel.name, formatList, formatMessage, channelKind, savedSharing.remotes, workspaceRemotes]);
 
     useEffect(() => {
         if (canManageSharedChannels) {
@@ -528,7 +534,8 @@ function ChannelSettingsConfigurationTab({
     }, []);
 
     // Common
-    const hasUnsavedChanges = hasBannerChanges ||
+    const hasUnsavedChanges =
+        hasBannerChanges ||
         hasAutoTranslationChanges ||
         hasClassificationChanges ||
         (canManageJoinLeaveMessages && hasJoinLeaveMessagesChanges) ||
@@ -556,7 +563,8 @@ function ChannelSettingsConfigurationTab({
             setUpdatedChannelBanner((prev) => ({
                 ...prev,
                 text: classificationBanner.classificationBanner?.text ?? prev.text,
-                background_color: classificationBanner.classificationBanner?.background_color || prev.background_color || DEFAULT_CHANNEL_BANNER.background_color,
+                background_color:
+                    classificationBanner.classificationBanner?.background_color || prev.background_color || DEFAULT_CHANNEL_BANNER.background_color,
             }));
         }
     }, [
@@ -575,10 +583,13 @@ function ChannelSettingsConfigurationTab({
         }
     }, [hasUnsavedChanges, setAreThereUnsavedChanges]);
 
-    const handleServerError = useCallback((err: ServerError) => {
-        const errorMsg = err.message || formatMessage({id: 'channel_settings.unknown_error', defaultMessage: 'Something went wrong.'});
-        setFormError(errorMsg);
-    }, [formatMessage]);
+    const handleServerError = useCallback(
+        (err: ServerError) => {
+            const errorMsg = err.message || formatMessage({id: 'channel_settings.unknown_error', defaultMessage: 'Something went wrong.'});
+            setFormError(errorMsg);
+        },
+        [formatMessage],
+    );
 
     const handleSave = useCallback(async (): Promise<boolean> => {
         if (!channel) {
@@ -599,18 +610,24 @@ function ChannelSettingsConfigurationTab({
         if (bannerEnabledOnSave && bannerTextInvalid) {
             // Naming the toggle as the way out is only honest while it can be reached.
             const canTurnBannerOff = channelAttributesEnabled && !bannerLockedByClassification && !bannerRequiredByAttribute;
-            setFormError(canTurnBannerOff ? formatMessage(messages.bannerTextEmpty[channelKind]) : formatMessage({
-                id: 'channel_settings.error_banner_text_required',
-                defaultMessage: 'Banner text is required',
-            }));
+            setFormError(
+                canTurnBannerOff
+                    ? formatMessage(messages.bannerTextEmpty[channelKind])
+                    : formatMessage({
+                          id: 'channel_settings.error_banner_text_required',
+                          defaultMessage: 'Banner text is required',
+                      }),
+            );
             return false;
         }
 
         if (bannerEnabledOnSave && !updatedChannelBanner.background_color?.trim()) {
-            setFormError(formatMessage({
-                id: 'channel_settings.error_banner_color_required',
-                defaultMessage: 'Banner color is required',
-            }));
+            setFormError(
+                formatMessage({
+                    id: 'channel_settings.error_banner_color_required',
+                    defaultMessage: 'Banner color is required',
+                }),
+            );
             return false;
         }
 
@@ -618,7 +635,9 @@ function ChannelSettingsConfigurationTab({
 
         if (hasBannerChanges) {
             updated.banner_info = {
-                ...(updatedChannelBanner.attribute_banner_disabled !== undefined && {attribute_banner_disabled: updatedChannelBanner.attribute_banner_disabled}),
+                ...(updatedChannelBanner.attribute_banner_disabled !== undefined && {
+                    attribute_banner_disabled: updatedChannelBanner.attribute_banner_disabled,
+                }),
                 text: updatedChannelBanner.text?.trim() || '',
                 background_color: updatedChannelBanner.background_color?.trim() || '',
                 enabled: bannerEnabledOnSave,
@@ -634,7 +653,9 @@ function ChannelSettingsConfigurationTab({
                 text: updatedChannelBanner.text?.trim() || '',
                 background_color: updatedChannelBanner.background_color?.trim() || '',
                 enabled: updatedChannelBanner.enabled,
-                ...(updatedChannelBanner.attribute_banner_disabled !== undefined && {attribute_banner_disabled: updatedChannelBanner.attribute_banner_disabled}),
+                ...(updatedChannelBanner.attribute_banner_disabled !== undefined && {
+                    attribute_banner_disabled: updatedChannelBanner.attribute_banner_disabled,
+                }),
             };
         }
 
@@ -642,7 +663,12 @@ function ChannelSettingsConfigurationTab({
             updated.disable_join_leave_messages = disableJoinLeaveMessages;
         }
 
-        if (hasAutoTranslationChanges || hasBannerChanges || (canManageClassification && hasClassificationChanges && classificationEnabled && selectedClassificationId) || (canManageJoinLeaveMessages && hasJoinLeaveMessagesChanges)) {
+        if (
+            hasAutoTranslationChanges ||
+            hasBannerChanges ||
+            (canManageClassification && hasClassificationChanges && classificationEnabled && selectedClassificationId) ||
+            (canManageJoinLeaveMessages && hasJoinLeaveMessagesChanges)
+        ) {
             const {error} = await dispatch(patchChannel(channel.id, updated));
             if (error) {
                 handleServerError(error as ServerError);
@@ -660,12 +686,9 @@ function ChannelSettingsConfigurationTab({
         if (canManageClassification && hasClassificationChanges && classification.channelField) {
             if (classificationEnabled && selectedClassificationId) {
                 try {
-                    const values = await Client4.patchPropertyValues(
-                        ACCESS_CONTROL_PROPERTY_GROUP,
-                        CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-                        channel.id,
-                        [{field_id: classification.channelField.id, value: selectedClassificationId}],
-                    );
+                    const values = await Client4.patchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, channel.id, [
+                        {field_id: classification.channelField.id, value: selectedClassificationId},
+                    ]);
                     dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values}});
                 } catch (err) {
                     handleServerError(err as ServerError);
@@ -673,12 +696,9 @@ function ChannelSettingsConfigurationTab({
                 }
             } else if (!classificationEnabled && initialClassificationState.enabled) {
                 try {
-                    await Client4.patchPropertyValues(
-                        ACCESS_CONTROL_PROPERTY_GROUP,
-                        CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-                        channel.id,
-                        [{field_id: classification.channelField.id, value: null}],
-                    );
+                    await Client4.patchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, channel.id, [
+                        {field_id: classification.channelField.id, value: null},
+                    ]);
                     dispatch({type: PropertyTypes.PROPERTY_VALUE_DELETED, data: {targetId: channel.id, fieldId: classification.channelField.id}});
                 } catch (err) {
                     handleServerError(err as ServerError);
@@ -806,9 +826,7 @@ function ChannelSettingsConfigurationTab({
     const handleSaveChanges = useCallback(async () => {
         if (canManageSharedChannels && hasWorkspaceChanges) {
             const currentIds = new Set(workspaceRemotes.map((r) => r.remote_id || r.name));
-            const remotesToRemove = savedSharing.remotes.filter(
-                (r) => !currentIds.has(r.remote_id || r.name),
-            );
+            const remotesToRemove = savedSharing.remotes.filter((r) => !currentIds.has(r.remote_id || r.name));
 
             if (remotesToRemove.length > 0) {
                 setShowRemoveSharingConfirmModal(true);
@@ -853,17 +871,14 @@ function ChannelSettingsConfigurationTab({
     }, []);
 
     const classificationFormInvalid = canManageClassification && classificationEnabled && !selectedClassificationId;
-    const hasErrors = Boolean(formError) ||
-        characterLimitExceeded ||
-        classificationFormInvalid ||
-        showTabSwitchError;
+    const hasErrors = Boolean(formError) || characterLimitExceeded || classificationFormInvalid || showTabSwitchError;
 
     return (
         <div
             className={`ChannelSettingsModal__configurationTab${showSaveChangesPanel ? ' ChannelSettingsModal__configurationTab--with-save-panel' : ''}`}
             data-testid='channel-settings-configuration-tab'
         >
-            {isReadOnly && <ChannelSettingsReadOnlyNotice/>}
+            {isReadOnly && <ChannelSettingsReadOnlyNotice />}
             {canManageSharedChannels && (
                 <>
                     <ConfirmModal
@@ -896,7 +911,7 @@ function ChannelSettingsConfigurationTab({
             )}
 
             {canManageSharedChannels && (canManageClassification || canManageBanner) && (
-                <div className='ChannelSettingsModal__configurationTab__configurationDivider'/>
+                <div className='ChannelSettingsModal__configurationTab__configurationDivider' />
             )}
 
             {canManageClassification && (
@@ -923,14 +938,17 @@ function ChannelSettingsConfigurationTab({
                             {!clearanceEnabled && !clearanceResolving && (
                                 <SectionNotice
                                     type='warning'
-                                    icon={<Icon glyph={<InformationOutlineIcon/>}/>}
+                                    icon={<Icon glyph={<InformationOutlineIcon />} />}
                                     title={
                                         <FormattedMessage
                                             id='admin.classification_markings.notice.title'
                                             defaultMessage='Classification markings are informational only'
                                         />
                                     }
-                                    description={formatMessage({id: 'admin.classification_markings.notice.body', defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.'})}
+                                    description={formatMessage({
+                                        id: 'admin.classification_markings.notice.body',
+                                        defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.',
+                                    })}
                                 />
                             )}
 
@@ -961,9 +979,7 @@ function ChannelSettingsConfigurationTab({
                 </>
             )}
 
-            {canManageClassification && canManageBanner && (
-                <div className='ChannelSettingsModal__configurationTab__configurationDivider'/>
-            )}
+            {canManageClassification && canManageBanner && <div className='ChannelSettingsModal__configurationTab__configurationDivider' />}
 
             {canManageBanner && (
                 <>
@@ -981,8 +997,7 @@ function ChannelSettingsConfigurationTab({
                         {bannerHeading}
                     </Switch>
 
-                    {
-                        bannerSectionOn &&
+                    {bannerSectionOn && (
                         <div className='channel_banner_section_body'>
                             {/*Banner text section*/}
                             <div className='setting_section'>
@@ -1006,7 +1021,7 @@ function ChannelSettingsConfigurationTab({
                                                 channelKind={channelKind}
                                             />
                                             <p className='setting_help'>
-                                                <FormattedMessage {...messages.bannerTextHelp[channelKind]}/>
+                                                <FormattedMessage {...messages.bannerTextHelp[channelKind]} />
                                             </p>
                                         </>
                                     ) : (
@@ -1071,12 +1086,12 @@ function ChannelSettingsConfigurationTab({
                                 </div>
                             )}
                         </div>
-                    }
+                    )}
                 </>
             )}
 
             {(canManageSharedChannels || canManageClassification || canManageBanner) && canManageJoinLeaveMessages && (
-                <div className='ChannelSettingsModal__configurationTab__configurationDivider'/>
+                <div className='ChannelSettingsModal__configurationTab__configurationDivider' />
             )}
 
             {canManageJoinLeaveMessages && (
@@ -1096,7 +1111,7 @@ function ChannelSettingsConfigurationTab({
             )}
 
             {(canManageSharedChannels || canManageClassification || canManageBanner || canManageJoinLeaveMessages) && canManageChannelTranslation && (
-                <div className='ChannelSettingsModal__configurationTab__configurationDivider'/>
+                <div className='ChannelSettingsModal__configurationTab__configurationDivider' />
             )}
 
             {canManageChannelTranslation && (
@@ -1159,11 +1174,13 @@ const messages = {
     bannerTextHelp: {
         channel: defineMessage({
             id: 'channel_banner.banner_text.help',
-            defaultMessage: 'Any single- or double-character symbols between attributes (such as · . / ?) will be removed if those attribute values are not set. Empty attributes will not appear in the banner or elsewhere in the channel. The banner is hidden if there is no text available.',
+            defaultMessage:
+                'Any single- or double-character symbols between attributes (such as · . / ?) will be removed if those attribute values are not set. Empty attributes will not appear in the banner or elsewhere in the channel. The banner is hidden if there is no text available.',
         }),
         board: defineMessage({
             id: 'channel_banner.banner_text.help.board',
-            defaultMessage: 'Any single- or double-character symbols between attributes (such as · . / ?) will be removed if those attribute values are not set. Empty attributes will not appear in the banner or elsewhere in the board. The banner is hidden if there is no text available.',
+            defaultMessage:
+                'Any single- or double-character symbols between attributes (such as · . / ?) will be removed if those attribute values are not set. Empty attributes will not appear in the banner or elsewhere in the board. The banner is hidden if there is no text available.',
         }),
     },
     bannerTextRequired: {
@@ -1189,31 +1206,37 @@ const messages = {
     autoTranslationSubHeading: {
         channel: defineMessage({
             id: 'channel_translation.label.subtext',
-            defaultMessage: "When enabled, messages in this channel will be translated to members' own languages. Members can opt-out of this from the channel menu to view the original message instead.",
+            defaultMessage:
+                "When enabled, messages in this channel will be translated to members' own languages. Members can opt-out of this from the channel menu to view the original message instead.",
         }),
         board: defineMessage({
             id: 'channel_translation.label.subtext.board',
-            defaultMessage: "When enabled, messages in this board will be translated to members' own languages. Members can opt-out of this from the board menu to view the original message instead.",
+            defaultMessage:
+                "When enabled, messages in this board will be translated to members' own languages. Members can opt-out of this from the board menu to view the original message instead.",
         }),
     },
     joinLeaveMessagesSubHeading: {
         channel: defineMessage({
             id: 'channel_settings.join_leave_messages.label.subtext',
-            defaultMessage: 'When enabled, join and leave system messages are shown in this channel for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on.',
+            defaultMessage:
+                'When enabled, join and leave system messages are shown in this channel for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on.',
         }),
         board: defineMessage({
             id: 'channel_settings.join_leave_messages.label.subtext.board',
-            defaultMessage: 'When enabled, join and leave system messages are shown in this board for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on.',
+            defaultMessage:
+                'When enabled, join and leave system messages are shown in this board for all users. When disabled, they are hidden regardless of account-wide Advanced settings. Stored messages reappear if you turn this back on.',
         }),
     },
     removeSharing: {
         channel: defineMessage({
             id: 'channel_settings.remove_sharing_confirm.message',
-            defaultMessage: 'This will unshare the channel <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
+            defaultMessage:
+                'This will unshare the channel <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
         }),
         board: defineMessage({
             id: 'channel_settings.remove_sharing_confirm.message.board',
-            defaultMessage: 'This will unshare the board <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
+            defaultMessage:
+                'This will unshare the board <b>{channelName}</b> with the <b>{workspaceNames}</b> connected {count, plural, one {workspace} other {workspaces}}. Are you sure you want to unshare?',
         }),
     },
     sharingErrors: {

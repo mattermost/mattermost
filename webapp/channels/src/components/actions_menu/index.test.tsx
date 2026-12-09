@@ -35,8 +35,8 @@ describe('ActionsMenu', () => {
 
         renderWithContext(
             <>
-                <ActionsMenuTestWrapper {...baseProps}/>
-                <ModalController/>
+                <ActionsMenuTestWrapper {...baseProps} />
+                <ModalController />
             </>,
             {
                 entities: {

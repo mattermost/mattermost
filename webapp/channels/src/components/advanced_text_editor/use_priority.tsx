@@ -27,7 +27,7 @@ import PriorityLabels from './priority_labels';
 
 const usePriority = (
     draft: PostDraft,
-    handleDraftChange: ((draft: PostDraft, options: {instant?: boolean; show?: boolean}) => void),
+    handleDraftChange: (draft: PostDraft, options: {instant?: boolean; show?: boolean}) => void,
     focusTextbox: (keepFocus?: boolean) => void,
     shouldShowPreview: boolean,
     showIndividualCloseButton = true,
@@ -44,12 +44,7 @@ const usePriority = (
         return getUser(state, channel?.teammate_id || '')?.username || '';
     });
 
-    const hasPrioritySet = isPostPriorityEnabled &&
-    draft.metadata?.priority &&
-    (
-        draft.metadata.priority.priority ||
-        draft.metadata.priority.requested_ack
-    );
+    const hasPrioritySet = isPostPriorityEnabled && draft.metadata?.priority && (draft.metadata.priority.priority || draft.metadata.priority.requested_ack);
 
     const specialMentions = useMemo(() => {
         return specialMentionsInText(draft.message);
@@ -82,30 +77,33 @@ const usePriority = (
         return mentions.length > 0;
     }, [hasPrioritySet, draft, channelType, hasSpecialMentions]);
 
-    const handlePostPriorityApply = useCallback((settings?: PostPriorityMetadata) => {
-        const updatedDraft = {
-            ...draft,
-        };
-
-        if (settings?.priority || settings?.requested_ack) {
-            updatedDraft.metadata = {
-                ...updatedDraft.metadata,
-                priority: {
-                    ...settings,
-                    priority: settings!.priority || '',
-                    requested_ack: settings!.requested_ack,
-                },
+    const handlePostPriorityApply = useCallback(
+        (settings?: PostPriorityMetadata) => {
+            const updatedDraft = {
+                ...draft,
             };
-        } else {
-            // Remove priority but keep other metadata
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const {priority, ...restMetadata} = updatedDraft.metadata || {};
-            updatedDraft.metadata = restMetadata;
-        }
 
-        handleDraftChange(updatedDraft, {instant: true});
-        focusTextbox();
-    }, [focusTextbox, draft, handleDraftChange]);
+            if (settings?.priority || settings?.requested_ack) {
+                updatedDraft.metadata = {
+                    ...updatedDraft.metadata,
+                    priority: {
+                        ...settings,
+                        priority: settings!.priority || '',
+                        requested_ack: settings!.requested_ack,
+                    },
+                };
+            } else {
+                // Remove priority but keep other metadata
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                const {priority, ...restMetadata} = updatedDraft.metadata || {};
+                updatedDraft.metadata = restMetadata;
+            }
+
+            handleDraftChange(updatedDraft, {instant: true});
+            focusTextbox();
+        },
+        [focusTextbox, draft, handleDraftChange],
+    );
 
     const handlePostPriorityHide = useCallback(() => {
         focusTextbox(true);
@@ -115,44 +113,51 @@ const usePriority = (
         handlePostPriorityApply();
     }, [handlePostPriorityApply]);
 
-    const showPersistNotificationModal = useCallback((message: string, specialMentions: {[key: string]: boolean}, channelType: Channel['type'], onConfirm: () => void) => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.PERSIST_NOTIFICATION_CONFIRM_MODAL,
-            dialogType: PersistNotificationConfirmModal,
-            dialogProps: {
-                currentChannelTeammateUsername: channelTeammateUsername,
-                specialMentions,
-                channelType,
-                message,
-                onConfirm,
-            },
-        }));
-    }, [channelTeammateUsername, dispatch]);
+    const showPersistNotificationModal = useCallback(
+        (message: string, specialMentions: {[key: string]: boolean}, channelType: Channel['type'], onConfirm: () => void) => {
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.PERSIST_NOTIFICATION_CONFIRM_MODAL,
+                    dialogType: PersistNotificationConfirmModal,
+                    dialogProps: {
+                        currentChannelTeammateUsername: channelTeammateUsername,
+                        specialMentions,
+                        channelType,
+                        message,
+                        onConfirm,
+                    },
+                }),
+            );
+        },
+        [channelTeammateUsername, dispatch],
+    );
 
-    const onSubmitCheck = useCallback((onConfirm: () => void) => {
-        if (
-            isPostPriorityEnabled &&
-            hasRequestedPersistentNotifications(draft?.metadata?.priority)
-        ) {
-            showPersistNotificationModal(draft.message, specialMentions, channelType, onConfirm);
-            return true;
-        }
-        return false;
-    }, [isPostPriorityEnabled, showPersistNotificationModal, draft, channelType, specialMentions]);
+    const onSubmitCheck = useCallback(
+        (onConfirm: () => void) => {
+            if (isPostPriorityEnabled && hasRequestedPersistentNotifications(draft?.metadata?.priority)) {
+                showPersistNotificationModal(draft.message, specialMentions, channelType, onConfirm);
+                return true;
+            }
+            return false;
+        },
+        [isPostPriorityEnabled, showPersistNotificationModal, draft, channelType, specialMentions],
+    );
 
-    const labels = useMemo(() => (
-        (hasPrioritySet && !rootId) ? (
-            <PriorityLabels
-                canRemove={showIndividualCloseButton && !shouldShowPreview}
-                hasError={!isValidPersistentNotifications}
-                specialMentions={specialMentions}
-                onRemove={handleRemovePriority}
-                persistentNotifications={draft!.metadata!.priority?.persistent_notifications}
-                priority={draft!.metadata!.priority?.priority}
-                requestedAck={draft!.metadata!.priority?.requested_ack}
-            />
-        ) : undefined
-    ), [hasPrioritySet, rootId, showIndividualCloseButton, shouldShowPreview, isValidPersistentNotifications, specialMentions, handleRemovePriority, draft]);
+    const labels = useMemo(
+        () =>
+            hasPrioritySet && !rootId ? (
+                <PriorityLabels
+                    canRemove={showIndividualCloseButton && !shouldShowPreview}
+                    hasError={!isValidPersistentNotifications}
+                    specialMentions={specialMentions}
+                    onRemove={handleRemovePriority}
+                    persistentNotifications={draft!.metadata!.priority?.persistent_notifications}
+                    priority={draft!.metadata!.priority?.priority}
+                    requestedAck={draft!.metadata!.priority?.requested_ack}
+                />
+            ) : undefined,
+        [hasPrioritySet, rootId, showIndividualCloseButton, shouldShowPreview, isValidPersistentNotifications, specialMentions, handleRemovePriority, draft],
+    );
 
     const canSetPriority = Boolean(!rootId && isPostPriorityEnabled);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -164,18 +169,20 @@ const usePriority = (
         handlePostPriorityHide();
     }, [handlePostPriorityHide]);
 
-    const additionalControl = useMemo(() => (
-        canSetPriority ? (
-            <PostPriorityPicker
-                key='post-priority-picker-key'
-                presentation='button'
-                settings={draft.metadata?.priority}
-                onApply={handlePostPriorityApply}
-                onClose={handlePostPriorityHide}
-                disabled={shouldShowPreview}
-            />
-        ) : null
-    ), [canSetPriority, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview]);
+    const additionalControl = useMemo(
+        () =>
+            canSetPriority ? (
+                <PostPriorityPicker
+                    key='post-priority-picker-key'
+                    presentation='button'
+                    settings={draft.metadata?.priority}
+                    onApply={handlePostPriorityApply}
+                    onClose={handlePostPriorityHide}
+                    disabled={shouldShowPreview}
+                />
+            ) : null,
+        [canSetPriority, draft.metadata?.priority, handlePostPriorityApply, handlePostPriorityHide, shouldShowPreview],
+    );
 
     const menuPopover = canSetPriority ? (
         <PostPriorityPicker

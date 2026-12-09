@@ -43,7 +43,8 @@ export function SystemUsersExport(props: Props) {
 
     const dispatch = useDispatch();
 
-    const skipDialog = useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_REPORTING, Preferences.HIDE_BATCH_EXPORT_CONFIRM_MODAL, '')) === 'true';
+    const skipDialog =
+        useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_REPORTING, Preferences.HIDE_BATCH_EXPORT_CONFIRM_MODAL, '')) === 'true';
     const tableFilterProps = useSelector(getAdminConsoleUserManagementTableProperties);
     const tableOptionsToUserReport = convertTableOptionsToUserReportOptions(tableFilterProps);
     if (tableOptionsToUserReport.date_range === undefined) {
@@ -56,21 +57,27 @@ export function SystemUsersExport(props: Props) {
     async function doExport(checked?: boolean) {
         const {error} = await dispatch(startUsersBatchExport(tableOptionsToUserReport));
         if (error) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.EXPORT_ERROR_MODAL,
-                dialogType: ExportErrorModal,
-                dialogProps: {error},
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.EXPORT_ERROR_MODAL,
+                    dialogType: ExportErrorModal,
+                    dialogProps: {error},
+                }),
+            );
             return;
         }
 
         if (checked) {
-            dispatch(savePreferences(props.currentUserId, [{
-                category: Preferences.CATEGORY_REPORTING,
-                name: Preferences.HIDE_BATCH_EXPORT_CONFIRM_MODAL,
-                user_id: props.currentUserId,
-                value: 'true',
-            }]));
+            dispatch(
+                savePreferences(props.currentUserId, [
+                    {
+                        category: Preferences.CATEGORY_REPORTING,
+                        name: Preferences.HIDE_BATCH_EXPORT_CONFIRM_MODAL,
+                        user_id: props.currentUserId,
+                        value: 'true',
+                    },
+                ]),
+            );
         }
     }
 
@@ -79,11 +86,13 @@ export function SystemUsersExport(props: Props) {
             return;
         }
         if (!isLicensed) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.UPGRADE_EXPORT_DATA_MODAL,
-                dialogType: UpgradeExportDataModal,
-                dialogProps: {},
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.UPGRADE_EXPORT_DATA_MODAL,
+                    dialogType: UpgradeExportDataModal,
+                    dialogProps: {},
+                }),
+            );
             return;
         }
 
@@ -92,11 +101,13 @@ export function SystemUsersExport(props: Props) {
             return;
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.EXPORT_USER_DATA_MODAL,
-            dialogType: ExportUserDataModal,
-            dialogProps: {onConfirm: doExport},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.EXPORT_USER_DATA_MODAL,
+                dialogType: ExportUserDataModal,
+                dialogProps: {onConfirm: doExport},
+            }),
+        );
     }
 
     const button = (
@@ -105,7 +116,7 @@ export function SystemUsersExport(props: Props) {
             emphasis='tertiary'
             size='medium'
             disabled={!props.usersLenght}
-            leadingIcon={<Icon glyph={<DownloadOutlineIcon/>}/>}
+            leadingIcon={<Icon glyph={<DownloadOutlineIcon />} />}
         >
             <FormattedMessage
                 id='admin.system_users.exportButton'
@@ -119,12 +130,15 @@ export function SystemUsersExport(props: Props) {
             <>
                 <WithTooltip
                     title={formatMessage({id: 'admin.system_users.exportButton.notLicensed.title', defaultMessage: 'Professional feature'})}
-                    hint={formatMessage({id: 'admin.system_users.exportButton.notLicensed.hint', defaultMessage: 'This feature is available on the professional plan'})}
+                    hint={formatMessage({
+                        id: 'admin.system_users.exportButton.notLicensed.hint',
+                        defaultMessage: 'This feature is available on the professional plan',
+                    })}
                 >
                     {button}
                 </WithTooltip>
                 <div className='system-users-export__keyIndicator'>
-                    <i className='icon icon-key-variant'/>
+                    <i className='icon icon-key-variant' />
                 </div>
             </>
         );

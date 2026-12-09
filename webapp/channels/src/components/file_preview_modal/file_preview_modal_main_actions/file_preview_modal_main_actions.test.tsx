@@ -36,9 +36,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
             enablePublicLink: false,
         };
 
-        renderWithContext(
-            <FilePreviewModalMainActions {...props}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...props} />);
 
         expect(screen.queryByLabelText('Get a public link')).not.toBeInTheDocument();
     });
@@ -49,9 +47,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
             enablePublicLink: true,
         };
 
-        renderWithContext(
-            <FilePreviewModalMainActions {...props}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...props} />);
 
         expect(screen.queryByLabelText('Get a public link')).toBeInTheDocument();
     });
@@ -63,9 +59,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
             showPublicLink: false,
         };
 
-        renderWithContext(
-            <FilePreviewModalMainActions {...props}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...props} />);
 
         expect(screen.queryByLabelText('Get a public link')).not.toBeInTheDocument();
     });
@@ -76,9 +70,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
             canCopyContent: true,
         };
 
-        renderWithContext(
-            <FilePreviewModalMainActions {...props}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...props} />);
 
         expect(screen.getByLabelText('Copy code')).toBeInTheDocument();
     });
@@ -89,9 +81,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
             ...defaultProps,
             enablePublicLink: true,
         };
-        renderWithContext(
-            <FilePreviewModalMainActions {...props}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...props} />);
 
         expect(spy).toHaveBeenCalledTimes(0);
 
@@ -102,9 +92,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
 
     test('should not get public api when public links is disabled', async () => {
         const spy = jest.spyOn(fileActions, 'getFilePublicLink');
-        renderWithContext(
-            <FilePreviewModalMainActions {...defaultProps}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...defaultProps} />);
         expect(spy).toHaveBeenCalledTimes(0);
     });
 
@@ -114,9 +102,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
             ...defaultProps,
             enablePublicLink: true,
         };
-        renderWithContext(
-            <FilePreviewModalMainActions {...props}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...props} />);
         expect(spy).toHaveBeenCalledTimes(1);
     });
 
@@ -138,9 +124,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
             ...defaultProps,
             canCopyContent: true,
         };
-        renderWithContext(
-            <FilePreviewModalMainActions {...props}/>,
-        );
+        renderWithContext(<FilePreviewModalMainActions {...props} />);
         expect(spy).toHaveBeenCalledTimes(0);
         await userEvent.click(screen.getByLabelText('Copy code'));
         expect(spy).toHaveBeenCalledTimes(1);
@@ -152,7 +136,7 @@ describe('components/file_preview_modal/file_preview_modal_main_actions/FilePrev
         });
 
         test('should not show the toggle by default', () => {
-            renderWithContext(<FilePreviewModalMainActions {...defaultProps}/>);
+            renderWithContext(<FilePreviewModalMainActions {...defaultProps} />);
 
             expect(screen.queryByRole('group', {name: 'Markdown view'})).not.toBeInTheDocument();
         });

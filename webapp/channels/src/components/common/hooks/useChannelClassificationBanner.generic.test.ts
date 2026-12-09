@@ -32,7 +32,13 @@ const mockPageAll = jest.mocked(pageAllAccessControlFieldOptions);
 const CHANNEL_ID = 'channel1';
 const GROUP_ID = 'group_access_control';
 
-function designatedField(id: string, action: string, options: Array<{id: string; name: string; color?: string}>, sortOrder?: number, type: PropertyField['type'] = 'select'): PropertyField {
+function designatedField(
+    id: string,
+    action: string,
+    options: Array<{id: string; name: string; color?: string}>,
+    sortOrder?: number,
+    type: PropertyField['type'] = 'select',
+): PropertyField {
     return {
         id,
         group_id: GROUP_ID,
@@ -155,10 +161,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
     test('resolves a banner from an attribute that is not classification', () => {
         const field = designatedField('program', 'display_banner_top', [{id: 'opt1', name: 'AURORA', color: '#1e325c'}]);
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([field], [value('program', 'opt1')]),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([field], [value('program', 'opt1')]));
 
         expect(result.current.hasClassification).toBe(true);
         expect(result.current.bannerText).toBe('AURORA');
@@ -212,11 +215,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
 
         const {result} = renderHookWithContext(
             () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState(
-                [marking, program],
-                [value('marking', 'opt1'), value('program', 'opt2')],
-                {enabled: true, text: '{{marking}} · {{program}}'},
-            ),
+            makeState([marking, program], [value('marking', 'opt1'), value('program', 'opt2')], {enabled: true, text: '{{marking}} · {{program}}'}),
         );
 
         expect(result.current.bannerText).toBe('RESTRICTED · AURORA');
@@ -236,38 +235,31 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
     test('reports the designated position', () => {
         const bottom = designatedField('program', 'display_banner_bottom', [{id: 'opt1', name: 'AURORA'}]);
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([bottom], [value('program', 'opt1')]),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([bottom], [value('program', 'opt1')]));
 
         expect(result.current.position).toBe('display_banner_bottom');
     });
 
     test('defaults to the top position when nothing is designated', () => {
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([], []),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([], []));
 
         expect(result.current.position).toBe('display_banner_top');
     });
 
     test('a failed attribute field request does not surface as an unhandled rejection', async () => {
         jest.mocked(ReactRedux.useDispatch).mockRestore();
-        const getPropertyFields = jest.spyOn(Client4, 'getPropertyFields').mockRejectedValue(new ClientError(Client4.getUrl(), {
-            message: 'Channel attributes require an Enterprise Advanced license.',
-            server_error_id: 'api.property.channel_attributes.license.app_error',
-            status_code: 501,
-            url: '/api/v4/properties/groups/access_control/channel/fields',
-        }));
+        const getPropertyFields = jest.spyOn(Client4, 'getPropertyFields').mockRejectedValue(
+            new ClientError(Client4.getUrl(), {
+                message: 'Channel attributes require an Enterprise Advanced license.',
+                server_error_id: 'api.property.channel_attributes.license.app_error',
+                status_code: 501,
+                url: '/api/v4/properties/groups/access_control/channel/fields',
+            }),
+        );
         const rejections = captureUnhandledRejections();
 
         try {
-            const {result} = renderHookWithContext(
-                () => useChannelClassificationBanner(CHANNEL_ID),
-                makeState([], []),
-            );
+            const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([], []));
 
             await waitFor(() => expect(getPropertyFields).toHaveBeenCalledTimes(1));
             await macrotask();
@@ -296,10 +288,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
     test('renders no banner when the stored option no longer exists', () => {
         const field = designatedField('program', 'display_banner_top', [{id: 'opt1', name: 'AURORA'}]);
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([field], [value('program', 'deleted_option')]),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([field], [value('program', 'deleted_option')]));
 
         expect(result.current.hasClassification).toBe(false);
         expect(result.current.classificationBanner).toBeUndefined();
@@ -332,10 +321,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
     test('renders no banner when a stale option is stored on a rank field', () => {
         const field = designatedField('program', 'display_banner_top', [{id: 'opt1', name: 'AURORA'}], undefined, 'rank');
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([field], [value('program', 'deleted_option')]),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([field], [value('program', 'deleted_option')]));
 
         expect(result.current.hasClassification).toBe(false);
         expect(result.current.classificationBanner).toBeUndefined();
@@ -344,10 +330,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
     test('ignores an attribute with a value but no banner designation', () => {
         const labelOnly = designatedField('program', 'display_label_header', [{id: 'opt1', name: 'AURORA'}]);
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([labelOnly], [value('program', 'opt1')]),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([labelOnly], [value('program', 'opt1')]));
 
         expect(result.current.hasClassification).toBe(false);
     });
@@ -367,10 +350,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         const field = designatedField('program', 'display_banner_top', [{id: 'opt1', name: 'AURORA'}]);
         const fetchSpy = jest.spyOn(Client4, 'getPropertyValues').mockResolvedValue([]);
 
-        renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([field], []),
-        );
+        renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([field], []));
 
         await Promise.resolve();
         expect(fetchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID);
@@ -381,10 +361,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         const second = designatedField('zulu', 'display_banner_top', [{id: 'opt_z', name: 'ZULU'}], 2);
         const fetchSpy = jest.spyOn(Client4, 'getPropertyValues').mockResolvedValue([]);
 
-        renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([first, second], [value('alpha', 'opt_a')]),
-        );
+        renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([first, second], [value('alpha', 'opt_a')]));
 
         await Promise.resolve();
         expect(fetchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID);
@@ -394,10 +371,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         const graph = designatedField('program', 'display_banner_top', [], undefined, 'graph');
         commitGraphOptionNames('program', {a: 'ALPHA'});
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([graph], [value('program', ['a', 'b'])]),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([graph], [value('program', ['a', 'b'])]));
 
         expect(result.current.hasClassification).toBe(false);
         expect(result.current.bannerText).toBeUndefined();
@@ -407,10 +381,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         const graph = designatedField('program', 'display_banner_top', [], undefined, 'graph');
         commitGraphOptionNames('program', {a: 'ALPHA', b: 'BETA'});
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState([graph], [value('program', ['a', 'b'])]),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), makeState([graph], [value('program', ['a', 'b'])]));
 
         expect(result.current.hasClassification).toBe(true);
         expect(result.current.bannerText).toBe('ALPHA, BETA');
@@ -440,11 +411,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
 
         const {result} = renderHookWithContext(
             () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState(
-                [marking, graph],
-                [value('marking', 'opt1'), value('program', ['a'])],
-                {enabled: true, text: '{{marking}} · {{program}}'},
-            ),
+            makeState([marking, graph], [value('marking', 'opt1'), value('program', ['a'])], {enabled: true, text: '{{marking}} · {{program}}'}),
         );
 
         // The unnamed id kicks off a name walk; let it settle before asserting.
@@ -463,11 +430,7 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
 
         const {result} = renderHookWithContext(
             () => useChannelClassificationBanner(CHANNEL_ID),
-            makeState(
-                [marking, graph],
-                [value('marking', 'opt1'), value('program', ['a'])],
-                {enabled: true, text: '{{marking}} · {{program}}'},
-            ),
+            makeState([marking, graph], [value('marking', 'opt1'), value('program', ['a'])], {enabled: true, text: '{{marking}} · {{program}}'}),
         );
 
         expect(result.current.bannerText).toBe('RESTRICTED · ALPHA');
@@ -480,11 +443,11 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         test('uses the classification colour while its token is in the banner text', () => {
             const {result} = renderHookWithContext(
                 () => useChannelClassificationBanner(CHANNEL_ID),
-                makeState(
-                    [classificationField(), programField()],
-                    [value('classification', 'secret'), value('program', 'opt1')],
-                    {enabled: true, text: '{{classification}} · {{program}}', background_color: '#00ff00'},
-                ),
+                makeState([classificationField(), programField()], [value('classification', 'secret'), value('program', 'opt1')], {
+                    enabled: true,
+                    text: '{{classification}} · {{program}}',
+                    background_color: '#00ff00',
+                }),
             );
 
             expect(result.current.classificationBanner?.background_color).toBe('#c8102e');
@@ -502,11 +465,11 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         test('hands the colour back to the channel once the classification token is removed', () => {
             const {result} = renderHookWithContext(
                 () => useChannelClassificationBanner(CHANNEL_ID),
-                makeState(
-                    [classificationField(), programField()],
-                    [value('classification', 'secret'), value('program', 'opt1')],
-                    {enabled: true, text: '{{program}}', background_color: '#00ff00'},
-                ),
+                makeState([classificationField(), programField()], [value('classification', 'secret'), value('program', 'opt1')], {
+                    enabled: true,
+                    text: '{{program}}',
+                    background_color: '#00ff00',
+                }),
             );
 
             expect(result.current.bannerText).toBe('AURORA');
@@ -574,7 +537,13 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         test('a required attribute leaves the opt-out in place while required enforcement is off', () => {
             const {result} = renderHookWithContext(
                 () => useChannelClassificationBanner(CHANNEL_ID),
-                makeState([programField({required: true})], [value('program', 'opt1')], {enabled: false, text: '{{program}}', attribute_banner_disabled: true}, 'true', 'false'),
+                makeState(
+                    [programField({required: true})],
+                    [value('program', 'opt1')],
+                    {enabled: false, text: '{{program}}', attribute_banner_disabled: true},
+                    'true',
+                    'false',
+                ),
             );
 
             expect(result.current.hasClassification).toBe(false);
@@ -584,7 +553,11 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
         test('a legacy string required value leaves the opt-out in place', () => {
             const {result} = renderHookWithContext(
                 () => useChannelClassificationBanner(CHANNEL_ID),
-                makeState([programField({required: 'false'})], [value('program', 'opt1')], {enabled: false, text: '{{program}}', attribute_banner_disabled: true}),
+                makeState([programField({required: 'false'})], [value('program', 'opt1')], {
+                    enabled: false,
+                    text: '{{program}}',
+                    attribute_banner_disabled: true,
+                }),
             );
 
             expect(result.current.hasClassification).toBe(false);
@@ -597,7 +570,11 @@ describe('useChannelClassificationBanner — generic designated attributes', () 
 
             const {result} = renderHookWithContext(
                 () => useChannelClassificationBanner(CHANNEL_ID),
-                makeState([programField(), requiredLabel], [value('program', 'opt1'), value('tier', 'opt2')], {enabled: false, text: '{{program}}', attribute_banner_disabled: true}),
+                makeState([programField(), requiredLabel], [value('program', 'opt1'), value('tier', 'opt2')], {
+                    enabled: false,
+                    text: '{{program}}',
+                    attribute_banner_disabled: true,
+                }),
             );
 
             expect(result.current.hasClassification).toBe(false);

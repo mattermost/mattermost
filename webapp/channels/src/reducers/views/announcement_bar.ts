@@ -11,24 +11,24 @@ import type {MMAction} from 'types/store';
 
 function announcementBarState(state = {announcementBarCount: 0}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.TRACK_ANNOUNCEMENT_BAR:
-        return {
-            ...state,
-            announcementBarCount: state.announcementBarCount + 1,
-        };
+        case ActionTypes.TRACK_ANNOUNCEMENT_BAR:
+            return {
+                ...state,
+                announcementBarCount: state.announcementBarCount + 1,
+            };
 
-    case ActionTypes.DISMISS_ANNOUNCEMENT_BAR:
-        return {
-            ...state,
-            announcementBarCount: Math.max(state.announcementBarCount - 1, 0),
-        };
+        case ActionTypes.DISMISS_ANNOUNCEMENT_BAR:
+            return {
+                ...state,
+                announcementBarCount: Math.max(state.announcementBarCount - 1, 0),
+            };
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {
-            announcementBarCount: 0,
-        };
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {
+                announcementBarCount: 0,
+            };
+        default:
+            return state;
     }
 }
 

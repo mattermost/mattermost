@@ -40,9 +40,10 @@ type Options<Extra, SectionExtra> = {
     sectionExtraValidation?: ExtraSectionValidation<SectionExtra>;
 };
 
-type ExtractedSettingsSchema<Extra, SectionExtra> = Omit<SettingsSchema, 'sections'> & Extra & {
-    sections: Array<(SettingsSection & SectionExtra) | CustomSection>;
-};
+type ExtractedSettingsSchema<Extra, SectionExtra> = Omit<SettingsSchema, 'sections'> &
+    Extra & {
+        sections: Array<(SettingsSection & SectionExtra) | CustomSection>;
+    };
 
 /**
  * Defensively parses an untrusted settings schema into a normalized
@@ -52,7 +53,11 @@ type ExtractedSettingsSchema<Extra, SectionExtra> = Omit<SettingsSchema, 'sectio
  * top-level fields; `sectionExtraValidation` does the same per declarative
  * section.
  */
-export function extractSettingsSchema<Extra = unknown, SectionExtra = unknown>(schema: unknown, pluginId: string, options: Options<Extra, SectionExtra> = {}): ExtractedSettingsSchema<Extra, SectionExtra> | undefined {
+export function extractSettingsSchema<Extra = unknown, SectionExtra = unknown>(
+    schema: unknown,
+    pluginId: string,
+    options: Options<Extra, SectionExtra> = {},
+): ExtractedSettingsSchema<Extra, SectionExtra> | undefined {
     if (!schema || typeof schema !== 'object') {
         return undefined;
     }
@@ -96,7 +101,9 @@ export function extractSettingsSchema<Extra = unknown, SectionExtra = unknown>(s
         // Section titles must be unique; drop duplicates so the renderer can key safely.
         if (seenTitles.has(validSection.title)) {
             // eslint-disable-next-line no-console
-            console.warn(`Plugin ${pluginId} is trying to register a settings section with a duplicate title "${validSection.title}". Contact the plugin developer to fix this issue.`);
+            console.warn(
+                `Plugin ${pluginId} is trying to register a settings section with a duplicate title "${validSection.title}". Contact the plugin developer to fix this issue.`,
+            );
             continue;
         }
 
@@ -116,7 +123,11 @@ export function extractSettingsSchema<Extra = unknown, SectionExtra = unknown>(s
     };
 }
 
-function extractSection<SectionExtra>(section: unknown, pluginId: string, sectionExtraValidation?: ExtraSectionValidation<SectionExtra>): (SettingsSection & SectionExtra) | CustomSection | undefined {
+function extractSection<SectionExtra>(
+    section: unknown,
+    pluginId: string,
+    sectionExtraValidation?: ExtraSectionValidation<SectionExtra>,
+): (SettingsSection & SectionExtra) | CustomSection | undefined {
     if (!section || typeof section !== 'object') {
         return undefined;
     }
@@ -229,12 +240,12 @@ function extractSetting(setting: unknown): Setting | undefined {
     };
 
     switch (setting.type) {
-    case 'radio':
-        return extractRadioSetting(setting, base);
-    case 'custom':
-        return extractCustomSetting(setting, base);
-    default:
-        return undefined;
+        case 'radio':
+            return extractRadioSetting(setting, base);
+        case 'custom':
+            return extractCustomSetting(setting, base);
+        default:
+            return undefined;
     }
 }
 
@@ -315,5 +326,5 @@ export function isRenderableComponent(component: unknown): boolean {
     }
 
     const Component = component as React.ComponentType;
-    return React.isValidElement(<Component/>);
+    return React.isValidElement(<Component />);
 }

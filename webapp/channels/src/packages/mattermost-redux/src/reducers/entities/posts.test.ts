@@ -3,14 +3,7 @@
 
 import type {Post, PostOrderBlock} from '@mattermost/types/posts';
 
-import {
-    ChannelTypes,
-    PostTypes,
-    TeamTypes,
-    ThreadTypes,
-    CloudTypes,
-    LimitsTypes,
-} from 'mattermost-redux/action_types';
+import {ChannelTypes, PostTypes, TeamTypes, ThreadTypes, CloudTypes, LimitsTypes} from 'mattermost-redux/action_types';
 import {Posts} from 'mattermost-redux/constants';
 import * as reducers from 'mattermost-redux/reducers/entities/posts';
 import deepFreeze from 'mattermost-redux/utils/deep_freeze';
@@ -27,10 +20,7 @@ function toPostsRecord(partials: Record<string, Partial<Post>>): Record<string, 
 }
 
 describe('posts', () => {
-    for (const actionType of [
-        PostTypes.RECEIVED_POST,
-        PostTypes.RECEIVED_NEW_POST,
-    ]) {
+    for (const actionType of [PostTypes.RECEIVED_POST, PostTypes.RECEIVED_NEW_POST]) {
         describe(`received a single post (${actionType})`, () => {
             it('should add a new post', () => {
                 const state = deepFreeze({
@@ -58,7 +48,20 @@ describe('posts', () => {
 
                 const nextState = reducers.handlePosts(state, {
                     type: actionType,
-                    data: {id: 'post3', metadata: {embeds: [{type: 'permalink', data: {post_id: 'post2', post: {id: 'post2', metadata: {embeds: [{type: 'permalink', data: {post_id: 'post1', post: {id: 'post1'}}}]}}}}]}},
+                    data: {
+                        id: 'post3',
+                        metadata: {
+                            embeds: [
+                                {
+                                    type: 'permalink',
+                                    data: {
+                                        post_id: 'post2',
+                                        post: {id: 'post2', metadata: {embeds: [{type: 'permalink', data: {post_id: 'post1', post: {id: 'post1'}}}]}},
+                                    },
+                                },
+                            ],
+                        },
+                    },
                 });
 
                 expect(nextState).not.toEqual(state);
@@ -767,14 +770,16 @@ describe('posts', () => {
                     id: 'post1',
                     channel_id: 'channel2',
                     metadata: {
-                        embeds: [{
-                            type: 'permalink',
-                            data: {
-                                post_id: 'linked_post',
-                                channel_id: 'channel1',
-                                post: {id: 'linked_post', message: 'secret message'},
+                        embeds: [
+                            {
+                                type: 'permalink',
+                                data: {
+                                    post_id: 'linked_post',
+                                    channel_id: 'channel1',
+                                    post: {id: 'linked_post', message: 'secret message'},
+                                },
                             },
-                        }],
+                        ],
                     },
                 },
                 post2: {id: 'post2', channel_id: 'channel2'},
@@ -799,14 +804,16 @@ describe('posts', () => {
                     id: 'post1',
                     channel_id: 'channel2',
                     metadata: {
-                        embeds: [{
-                            type: 'permalink',
-                            data: {
-                                post_id: 'linked_post',
-                                channel_id: 'channel3',
-                                post: {id: 'linked_post', message: 'other message'},
+                        embeds: [
+                            {
+                                type: 'permalink',
+                                data: {
+                                    post_id: 'linked_post',
+                                    channel_id: 'channel3',
+                                    post: {id: 'linked_post', message: 'other message'},
+                                },
                             },
-                        }],
+                        ],
                     },
                 },
             });
@@ -902,14 +909,16 @@ describe('posts', () => {
                     id: 'post_in_teamA',
                     channel_id: 'channel_teamA',
                     metadata: {
-                        embeds: [{
-                            type: 'permalink',
-                            data: {
-                                post_id: 'secret_post',
-                                channel_id: 'channel_teamB',
-                                post: {id: 'secret_post', message: 'secret message from Team B'},
+                        embeds: [
+                            {
+                                type: 'permalink',
+                                data: {
+                                    post_id: 'secret_post',
+                                    channel_id: 'channel_teamB',
+                                    post: {id: 'secret_post', message: 'secret message from Team B'},
+                                },
                             },
-                        }],
+                        ],
                     },
                 },
                 other_post: {id: 'other_post', channel_id: 'channel_teamA'},
@@ -1039,7 +1048,9 @@ describe('posts', () => {
             expect(nextState.post3).toBe(state.post3);
             expect(nextState.post2).toBe(state.post2);
             expect(nextState.post1).toEqual({
-                id: 'post1', channel_id: 'channel1', is_following: following,
+                id: 'post1',
+                channel_id: 'channel1',
+                is_following: following,
             });
             expect(nextState).toEqual({
                 post1: {id: 'post1', channel_id: 'channel1', is_following: following},
@@ -1177,10 +1188,15 @@ describe('postsInChannel', () => {
         it('should do nothing without posts loaded for the channel', () => {
             const state = deepFreeze({});
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post1', channel_id: 'channel1'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post1', channel_id: 'channel1'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({});
@@ -1191,11 +1207,16 @@ describe('postsInChannel', () => {
                 channel1: [],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post1', channel_id: 'channel1', root_id: 'parent1'},
-                features: {crtEnabled: true},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post1', channel_id: 'channel1', root_id: 'parent1'},
+                    features: {crtEnabled: true},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
@@ -1208,11 +1229,16 @@ describe('postsInChannel', () => {
                 channel1: [],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post1', channel_id: 'channel1', root_id: 'parent1', type: 'system_ephemeral'},
-                features: {crtEnabled: true},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post1', channel_id: 'channel1', root_id: 'parent1', type: 'system_ephemeral'},
+                    features: {crtEnabled: true},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
@@ -1225,9 +1251,14 @@ describe('postsInChannel', () => {
                 channel1: [],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RESET_POSTS_IN_CHANNEL,
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RESET_POSTS_IN_CHANNEL,
+                },
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({});
@@ -1238,131 +1269,149 @@ describe('postsInChannel', () => {
                 channel1: [],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post1', channel_id: 'channel1'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post1', channel_id: 'channel1'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1'], recent: true},
-                ],
+                channel1: [{order: ['post1'], recent: true}],
             });
         });
 
         it('should store the new post when the channel has recent posts', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post1', channel_id: 'channel1'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post1', channel_id: 'channel1'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should not store the new post when the channel only has older posts', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: false}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post1', channel_id: 'channel1'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post1', channel_id: 'channel1'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toEqual({
                 channel1: [
-                    {order: ['post2', 'post3'], recent: false}, {order: ['post1'], recent: true},
+                    {order: ['post2', 'post3'], recent: false},
+                    {order: ['post1'], recent: true},
                 ],
             });
         });
 
         it('should do nothing for a duplicate post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post1', channel_id: 'channel1'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post1', channel_id: 'channel1'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
         });
 
         it('should remove a previously pending post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['pending', 'post2', 'post1'], recent: true},
-                ],
+                channel1: [{order: ['pending', 'post2', 'post1'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
-            }, {}, toPostsRecord({post1: {create_at: 1}, post2: {create_at: 2}, post3: {create_at: 3}}));
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
+                },
+                {},
+                toPostsRecord({post1: {create_at: 1}, post2: {create_at: 2}, post3: {create_at: 3}}),
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post3', 'post2', 'post1'], recent: true},
-                ],
+                channel1: [{order: ['post3', 'post2', 'post1'], recent: true}],
             });
         });
 
         it('should just add the new post if the pending post was already removed', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_NEW_POST,
-                data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_NEW_POST,
+                    data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post3', 'post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post3', 'post1', 'post2'], recent: true}],
             });
         });
 
         it('should not include a previously removed post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1'], recent: true},
-                ],
+                channel1: [{order: ['post1'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_REMOVED,
-                data: {id: 'post1', channel_id: 'channel1'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: {id: 'post1', channel_id: 'channel1'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [{
-                    order: [],
-                    recent: true,
-                }],
+                channel1: [
+                    {
+                        order: [],
+                        recent: true,
+                    },
+                ],
             });
         });
     });
@@ -1370,9 +1419,7 @@ describe('postsInChannel', () => {
     describe('receiving a postEditHistory', () => {
         it('should replace the postEditHistory for the post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1'], recent: true},
-                ],
+                channel1: [{order: ['post1'], recent: true}],
             });
 
             const nextState = reducers.postEditHistory(state, {
@@ -1390,89 +1437,93 @@ describe('postsInChannel', () => {
                 postEditHistory: [
                     {create_at: 1, user_id: 'user1', post_id: 'post2', message: 'message2'},
                     {create_at: 2, user_id: 'user1', post_id: 'post3', message: 'message3'},
-                ]},
-            );
+                ],
+            });
         });
     });
 
     describe('receiving a single post', () => {
         it('should replace a previously pending post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'pending', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'pending', 'post2'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POST,
-                data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POST,
+                    data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post3', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post3', 'post2'], recent: true}],
             });
         });
 
         it('should do nothing for a pending post that was already removed', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POST,
-                data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POST,
+                    data: {id: 'post3', channel_id: 'channel1', pending_post_id: 'pending'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
         });
 
         it('should do nothing for a post that was not previously pending', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'pending', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'pending', 'post2'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POST,
-                data: {id: 'post3', channel_id: 'channel1'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POST,
+                    data: {id: 'post3', channel_id: 'channel1'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'pending', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'pending', 'post2'], recent: true}],
             });
         });
 
         it('should do nothing for a post without posts loaded for the channel', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POST,
-                data: {id: 'post3', channel_id: 'channel2', pending_post_id: 'pending'},
-            }, {}, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POST,
+                    data: {id: 'post3', channel_id: 'channel2', pending_post_id: 'pending'},
+                },
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
         });
     });
@@ -1480,9 +1531,7 @@ describe('postsInChannel', () => {
     describe('receiving consecutive recent posts in the channel', () => {
         it('should save posts in the correct order', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post2', 'post4'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1492,32 +1541,33 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post1', 'post3'],
                     },
-                    order: ['post1', 'post3'],
+                    recent: true,
                 },
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
 
         it('should not save duplicate posts', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1527,49 +1577,53 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post2: nextPosts.post2,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post2: nextPosts.post2,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post2', 'post4'],
                     },
-                    order: ['post2', 'post4'],
+                    recent: true,
                 },
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
 
         it('should do nothing when receiving no posts for loaded channel', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    recent: true,
                 },
-                recent: true,
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
@@ -1588,15 +1642,20 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    recent: true,
                 },
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -1622,15 +1681,20 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    oldest: true,
                 },
-                oldest: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -1644,30 +1708,35 @@ describe('postsInChannel', () => {
         it('should make entry for channel with no posts', () => {
             const state = deepFreeze({});
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    recent: true,
                 },
-                recent: true,
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [{
-                    order: [],
-                    recent: true,
-                }],
+                channel1: [
+                    {
+                        order: [],
+                        recent: true,
+                    },
+                ],
             });
         });
 
         it('should not save posts that are not in data.order', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1677,34 +1746,35 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post3,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post3,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    recent: true,
                 },
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should not save posts in an older block, even if they may be adjacent', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1714,18 +1784,23 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    recent: true,
                 },
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -1738,9 +1813,7 @@ describe('postsInChannel', () => {
 
         it('should not save posts in the recent block even if new posts may be adjacent', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1750,18 +1823,23 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    recent: true,
                 },
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -1774,9 +1852,7 @@ describe('postsInChannel', () => {
 
         it('should add posts to non-recent block if there is overlap', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1785,24 +1861,27 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1', create_at: 2000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    recent: true,
                 },
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
     });
@@ -1810,9 +1889,7 @@ describe('postsInChannel', () => {
     describe('receiving consecutive posts in the channel that are not recent', () => {
         it('should save posts in the correct order', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post2', 'post4'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1822,32 +1899,33 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post1', 'post3'],
                     },
-                    order: ['post1', 'post3'],
+                    recent: false,
                 },
-                recent: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
         });
 
         it('should not save duplicate posts', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1857,79 +1935,88 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post2: nextPosts.post2,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post2: nextPosts.post2,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post2', 'post4'],
                     },
-                    order: ['post2', 'post4'],
+                    recent: false,
                 },
-                recent: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
         });
 
         it('should do nothing when receiving no posts for loaded channel', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    recent: false,
                 },
-                recent: false,
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should make entry for channel with no posts', () => {
             const state = deepFreeze({});
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    recent: false,
                 },
-                recent: false,
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [{
-                    order: [],
-                    recent: false,
-                }],
+                channel1: [
+                    {
+                        order: [],
+                        recent: false,
+                    },
+                ],
             });
         });
 
         it('should not save posts that are not in data.order', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1939,34 +2026,35 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post3,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post3,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    recent: false,
                 },
-                recent: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
         it('should not save posts in another block without overlap', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -1976,18 +2064,23 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    recent: false,
                 },
-                recent: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -2000,9 +2093,7 @@ describe('postsInChannel', () => {
 
         it('should add posts to recent block if there is overlap', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2012,32 +2103,33 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post2', 'post3'],
                     },
-                    order: ['post2', 'post3'],
+                    recent: false,
                 },
-                recent: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should save with chunk as oldest', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2047,25 +2139,28 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_CHANNEL,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post2', 'post3'],
                     },
-                    order: ['post2', 'post3'],
+                    recent: false,
+                    oldest: true,
                 },
-                recent: false,
-                oldest: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true, oldest: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true, oldest: true}],
             });
         });
     });
@@ -2073,9 +2168,7 @@ describe('postsInChannel', () => {
     describe('receiving posts since', () => {
         it('should save posts in the channel in the correct order', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2085,31 +2178,32 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
 
         it('should not save older posts', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2119,31 +2213,32 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post1', 'post4'],
                     },
-                    order: ['post1', 'post4'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should save any posts in between', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post2', 'post4'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2155,35 +2250,36 @@ describe('postsInChannel', () => {
                 post6: {id: 'post6', channel_id: 'channel1', create_at: 300},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post5,
-                        post4: nextPosts.post4,
-                        post5: nextPosts.post5,
-                        post6: nextPosts.post6,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post5,
+                            post4: nextPosts.post4,
+                            post5: nextPosts.post5,
+                            post6: nextPosts.post6,
+                        },
+                        order: ['post1', 'post2', 'post3', 'post4', 'post5', 'post6'],
                     },
-                    order: ['post1', 'post2', 'post3', 'post4', 'post5', 'post6'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
 
         it('should do nothing if only receiving updated posts', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2193,31 +2289,32 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post1', 'post4'],
                     },
-                    order: ['post1', 'post4'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
 
         it('should not save duplicate posts', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2226,62 +2323,71 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1', create_at: 2000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should do nothing when receiving no posts for loaded channel', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
                 },
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should do nothing for channel with no posts', () => {
             const state = deepFreeze({});
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    page: 0,
                 },
-                page: 0,
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({});
@@ -2289,9 +2395,7 @@ describe('postsInChannel', () => {
 
         it('should not save posts that are not in data.order', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post2', 'post3'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2301,31 +2405,32 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post1'],
                     },
-                    order: ['post1'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: true}],
             });
         });
 
         it('should not save posts in an older block', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2335,31 +2440,32 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: false}],
             });
         });
 
         it('should always save posts in the recent block', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2369,23 +2475,26 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_SINCE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_SINCE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
                 },
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
     });
@@ -2400,25 +2509,28 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1', create_at: 2000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_AFTER,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_AFTER,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    afterPostId: 'post3',
+                    recent: false,
                 },
-                afterPostId: 'post3',
-                recent: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
@@ -2433,33 +2545,34 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1', create_at: 2000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_AFTER,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_AFTER,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    afterPostId: 'post3',
+                    recent: false,
                 },
-                afterPostId: 'post3',
-                recent: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
         it('should add posts to existing block', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post3', 'post4'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2469,24 +2582,27 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_AFTER,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post2: nextPosts.post2,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_AFTER,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post2: nextPosts.post2,
+                        },
+                        order: ['post1', 'post2'],
                     },
-                    order: ['post1', 'post2'],
+                    afterPostId: 'post3',
                 },
-                afterPostId: 'post3',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
         });
 
@@ -2505,32 +2621,33 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_AFTER,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_AFTER,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post2', 'post3'],
                     },
-                    order: ['post2', 'post3'],
+                    afterPostId: 'post4',
                 },
-                afterPostId: 'post4',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
 
         it('should do nothing when no posts are received', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2538,29 +2655,30 @@ describe('postsInChannel', () => {
                 post2: {id: 'post2', channel_id: 'channel1', create_at: 3000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_AFTER,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_AFTER,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    afterPostId: 'post1',
                 },
-                afterPostId: 'post1',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
         });
 
         it('should mark the block containing afterPostId as recent when no posts are received but the server confirms none are newer', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2568,22 +2686,25 @@ describe('postsInChannel', () => {
                 post2: {id: 'post2', channel_id: 'channel1', create_at: 3000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_AFTER,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_AFTER,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    afterPostId: 'post1',
+                    recent: true,
                 },
-                afterPostId: 'post1',
-                recent: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
         });
     });
@@ -2598,24 +2719,27 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1', create_at: 2000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_BEFORE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_BEFORE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post2', 'post3'],
                     },
-                    order: ['post2', 'post3'],
+                    beforePostId: 'post1',
                 },
-                beforePostId: 'post1',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
@@ -2628,25 +2752,28 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1', create_at: 2000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_BEFORE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_BEFORE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post2', 'post3'],
                     },
-                    order: ['post2', 'post3'],
+                    beforePostId: 'post1',
+                    oldest: false,
                 },
-                beforePostId: 'post1',
-                oldest: false,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false, oldest: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false, oldest: false}],
             });
         });
 
@@ -2661,32 +2788,33 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1', create_at: 2000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_BEFORE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post2: nextPosts.post2,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_BEFORE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post2: nextPosts.post2,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post2', 'post3'],
                     },
-                    order: ['post2', 'post3'],
+                    beforePostId: 'post1',
                 },
-                beforePostId: 'post1',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
         it('should add posts to existing block', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: false}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2696,24 +2824,27 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_BEFORE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post3: nextPosts.post3,
-                        post4: nextPosts.post4,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_BEFORE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post3: nextPosts.post3,
+                            post4: nextPosts.post4,
+                        },
+                        order: ['post3', 'post4'],
                     },
-                    order: ['post3', 'post4'],
+                    beforePostId: 'post2',
                 },
-                beforePostId: 'post2',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
         });
 
@@ -2732,32 +2863,33 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1', create_at: 1000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_BEFORE,
-                channelId: 'channel1',
-                data: {
-                    posts: {
-                        post1: nextPosts.post1,
-                        post3: nextPosts.post3,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_BEFORE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {
+                            post1: nextPosts.post1,
+                            post3: nextPosts.post3,
+                        },
+                        order: ['post2', 'post3', 'post4'],
                     },
-                    order: ['post2', 'post3', 'post4'],
+                    beforePostId: 'post1',
                 },
-                beforePostId: 'post1',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: true}],
             });
         });
 
         it('should do nothing when no posts are received', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2765,29 +2897,30 @@ describe('postsInChannel', () => {
                 post2: {id: 'post2', channel_id: 'channel1', create_at: 3000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_BEFORE,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_BEFORE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    beforePostId: 'post2',
                 },
-                beforePostId: 'post2',
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
         });
 
         it('should mark the block containing beforePostId as oldest when no posts are received but the server confirms none are older', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true}],
             });
 
             const nextPosts = toPostsRecord({
@@ -2795,22 +2928,25 @@ describe('postsInChannel', () => {
                 post2: {id: 'post2', channel_id: 'channel1', create_at: 3000},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.RECEIVED_POSTS_BEFORE,
-                channelId: 'channel1',
-                data: {
-                    posts: {},
-                    order: [],
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_BEFORE,
+                    channelId: 'channel1',
+                    data: {
+                        posts: {},
+                        order: [],
+                    },
+                    beforePostId: 'post2',
+                    oldest: true,
                 },
-                beforePostId: 'post2',
-                oldest: true,
-            }, {}, nextPosts);
+                {},
+                nextPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2'], recent: true, oldest: true},
-                ],
+                channel1: [{order: ['post1', 'post2'], recent: true, oldest: true}],
             });
         });
     });
@@ -2818,9 +2954,7 @@ describe('postsInChannel', () => {
     describe('deleting a post', () => {
         it('should do nothing when deleting a post without comments', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -2829,24 +2963,25 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post2,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post2,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
         it('should remove comments on the post when deleting a post with comments', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -2856,16 +2991,19 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post3,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post3,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post3', 'post4'], recent: false}],
             });
         });
 
@@ -2884,10 +3022,15 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post4,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post4,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -2913,10 +3056,15 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post4,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post4,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState[0]).toBe(state[0]);
@@ -2930,9 +3078,7 @@ describe('postsInChannel', () => {
 
         it('should do nothing when deleting a comment', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -2942,24 +3088,25 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post2,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post2,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
         });
 
         it('should do nothing if the post has not been loaded', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -2969,16 +3116,19 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post4,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post4,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
@@ -2991,10 +3141,15 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post1,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post1,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({});
@@ -3015,16 +3170,19 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_DELETED,
-                data: prevPosts.post4,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: prevPosts.post4,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post4'], recent: false},
-                ],
+                channel1: [{order: ['post4'], recent: false}],
             });
         });
     });
@@ -3032,9 +3190,7 @@ describe('postsInChannel', () => {
     describe('removing a post', () => {
         it('should remove the post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -3043,24 +3199,25 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_REMOVED,
-                data: prevPosts.post2,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: prevPosts.post2,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post3'], recent: false}],
             });
         });
 
         it('should remove comments on the post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -3070,24 +3227,25 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_REMOVED,
-                data: prevPosts.post3,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: prevPosts.post3,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post4'], recent: false}],
             });
         });
 
         it('should remove a comment without removing the root post', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3', 'post4'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -3097,24 +3255,25 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_REMOVED,
-                data: prevPosts.post2,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: prevPosts.post2,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post3', 'post4'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post3', 'post4'], recent: false}],
             });
         });
 
         it('should do nothing if the post has not been loaded', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
 
             const prevPosts = toPostsRecord({
@@ -3124,16 +3283,19 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_REMOVED,
-                data: prevPosts.post4,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: prevPosts.post4,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
             });
         });
 
@@ -3146,10 +3308,15 @@ describe('postsInChannel', () => {
                 post3: {id: 'post3', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_REMOVED,
-                data: prevPosts.post1,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: prevPosts.post1,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({});
@@ -3170,16 +3337,19 @@ describe('postsInChannel', () => {
                 post4: {id: 'post4', channel_id: 'channel1'},
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: PostTypes.POST_REMOVED,
-                data: prevPosts.post4,
-            }, prevPosts, {});
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: prevPosts.post4,
+                },
+                prevPosts,
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post2'], recent: false},
-                ],
+                channel1: [{order: ['post2'], recent: false}],
             });
         });
     });
@@ -3191,56 +3361,54 @@ describe('postsInChannel', () => {
                     {order: ['post1', 'post2', 'post3'], recent: false},
                     {order: ['post6', 'post7', 'post8'], recent: false},
                 ],
-                channel2: [
-                    {order: ['post4', 'post5'], recent: false},
-                ],
+                channel2: [{order: ['post4', 'post5'], recent: false}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel1',
-                    viewArchivedChannels: false,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: ChannelTypes.LEAVE_CHANNEL,
+                    data: {
+                        id: 'channel1',
+                        viewArchivedChannels: false,
+                    },
                 },
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.channel2).toBe(state.channel2);
             expect(nextState).toEqual({
-                channel2: [
-                    {order: ['post4', 'post5'], recent: false},
-                ],
+                channel2: [{order: ['post4', 'post5'], recent: false}],
             });
         });
 
         it('should do nothing if no posts in that channel are loaded', () => {
             const state = deepFreeze({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
-                channel2: [
-                    {order: ['post4', 'post5'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
+                channel2: [{order: ['post4', 'post5'], recent: false}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel3',
-                    viewArchivedChannels: false,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: ChannelTypes.LEAVE_CHANNEL,
+                    data: {
+                        id: 'channel3',
+                        viewArchivedChannels: false,
+                    },
                 },
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState.channel1).toBe(state.channel1);
             expect(nextState.channel2).toBe(state.channel2);
             expect(nextState).toEqual({
-                channel1: [
-                    {order: ['post1', 'post2', 'post3'], recent: false},
-                ],
-                channel2: [
-                    {order: ['post4', 'post5'], recent: false},
-                ],
+                channel1: [{order: ['post1', 'post2', 'post3'], recent: false}],
+                channel2: [{order: ['post4', 'post5'], recent: false}],
             });
         });
 
@@ -3250,25 +3418,26 @@ describe('postsInChannel', () => {
                     {order: ['post1', 'post2', 'post3'], recent: false},
                     {order: ['post6', 'post7', 'post8'], recent: false},
                 ],
-                channel2: [
-                    {order: ['post4', 'post5'], recent: false},
-                ],
+                channel2: [{order: ['post4', 'post5'], recent: false}],
             });
 
-            const nextState = reducers.postsInChannel(state, {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel1',
-                    viewArchivedChannels: true,
+            const nextState = reducers.postsInChannel(
+                state,
+                {
+                    type: ChannelTypes.LEAVE_CHANNEL,
+                    data: {
+                        id: 'channel1',
+                        viewArchivedChannels: true,
+                    },
                 },
-            }, {}, {});
+                {},
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.channel2).toBe(state.channel2);
             expect(nextState).toEqual({
-                channel2: [
-                    {order: ['post4', 'post5'], recent: false},
-                ],
+                channel2: [{order: ['post4', 'post5'], recent: false}],
             });
         });
     });
@@ -3285,9 +3454,7 @@ describe('mergePostBlocks', () => {
     });
 
     it('should do nothing with only one block', () => {
-        const blocks: PostOrderBlock[] = [
-            {order: ['a'], recent: false},
-        ];
+        const blocks: PostOrderBlock[] = [{order: ['a'], recent: false}];
         const posts = toPostsRecord({
             a: {create_at: 1000},
         });
@@ -3324,9 +3491,7 @@ describe('mergePostBlocks', () => {
         const nextBlocks = reducers.mergePostBlocks(blocks, posts);
 
         expect(nextBlocks).not.toBe(blocks);
-        expect(nextBlocks).toEqual([
-            {order: ['a'], recent: false},
-        ]);
+        expect(nextBlocks).toEqual([{order: ['a'], recent: false}]);
     });
 
     it('should merge two blocks containing overlapping posts', () => {
@@ -3344,9 +3509,7 @@ describe('mergePostBlocks', () => {
         const nextBlocks = reducers.mergePostBlocks(blocks, posts);
 
         expect(nextBlocks).not.toBe(blocks);
-        expect(nextBlocks).toEqual([
-            {order: ['a', 'b', 'c', 'd'], recent: false},
-        ]);
+        expect(nextBlocks).toEqual([{order: ['a', 'b', 'c', 'd'], recent: false}]);
     });
 
     it('should merge more than two blocks containing overlapping posts', () => {
@@ -3367,9 +3530,7 @@ describe('mergePostBlocks', () => {
         const nextBlocks = reducers.mergePostBlocks(blocks, posts);
 
         expect(nextBlocks).not.toBe(blocks);
-        expect(nextBlocks).toEqual([
-            {order: ['a', 'b', 'c', 'd', 'e'], recent: false},
-        ]);
+        expect(nextBlocks).toEqual([{order: ['a', 'b', 'c', 'd', 'e'], recent: false}]);
     });
 
     it('should not affect blocks that are not merged', () => {
@@ -3410,9 +3571,7 @@ describe('mergePostBlocks', () => {
         const nextBlocks = reducers.mergePostBlocks(blocks, posts);
 
         expect(nextBlocks).not.toBe(blocks);
-        expect(nextBlocks).toEqual([
-            {order: ['a', 'b', 'c'], recent: true},
-        ]);
+        expect(nextBlocks).toEqual([{order: ['a', 'b', 'c'], recent: true}]);
     });
 
     it('should keep merged blocks marked as oldest', () => {
@@ -3429,9 +3588,7 @@ describe('mergePostBlocks', () => {
         const nextBlocks = reducers.mergePostBlocks(blocks, posts);
 
         expect(nextBlocks).not.toBe(blocks);
-        expect(nextBlocks).toEqual([
-            {order: ['a', 'b', 'c'], oldest: true},
-        ]);
+        expect(nextBlocks).toEqual([{order: ['a', 'b', 'c'], oldest: true}]);
     });
 
     it('should remove empty blocks', () => {
@@ -3449,9 +3606,7 @@ describe('mergePostBlocks', () => {
 
         expect(nextBlocks).not.toBe(blocks);
         expect(nextBlocks[0]).toBe(blocks[0]);
-        expect(nextBlocks).toEqual([
-            {order: ['a', 'b'], recent: true},
-        ]);
+        expect(nextBlocks).toEqual([{order: ['a', 'b'], recent: true}]);
     });
 });
 
@@ -3539,20 +3694,21 @@ describe('mergePostOrder', () => {
 });
 
 describe('postsInThread', () => {
-    for (const actionType of [
-        PostTypes.RECEIVED_POST,
-        PostTypes.RECEIVED_NEW_POST,
-    ]) {
+    for (const actionType of [PostTypes.RECEIVED_POST, PostTypes.RECEIVED_NEW_POST]) {
         describe(`receiving a single post (${actionType})`, () => {
             it('should replace a previously pending comment', () => {
                 const state = deepFreeze({
                     root1: ['comment1', 'pending', 'comment2'],
                 });
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {id: 'comment3', root_id: 'root1', pending_post_id: 'pending'},
-                }, {});
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {id: 'comment3', root_id: 'root1', pending_post_id: 'pending'},
+                    },
+                    {},
+                );
 
                 expect(nextState).not.toBe(state);
                 expect(nextState).toEqual({
@@ -3565,10 +3721,14 @@ describe('postsInThread', () => {
                     root1: ['comment1', 'comment2'],
                 });
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {id: 'comment2', root_id: 'root1', pending_post_id: 'pending'},
-                }, {});
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {id: 'comment2', root_id: 'root1', pending_post_id: 'pending'},
+                    },
+                    {},
+                );
 
                 expect(nextState).toBe(state);
                 expect(nextState).toEqual({
@@ -3581,10 +3741,14 @@ describe('postsInThread', () => {
                     root1: ['comment1', 'comment2'],
                 });
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {id: 'comment3', root_id: 'root1'},
-                }, {});
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {id: 'comment3', root_id: 'root1'},
+                    },
+                    {},
+                );
 
                 expect(nextState).not.toBe(state);
                 expect(nextState).toEqual({
@@ -3595,10 +3759,14 @@ describe('postsInThread', () => {
             it('should store a comment without other comments loaded for the thread', () => {
                 const state = deepFreeze({});
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {id: 'comment1', root_id: 'root1'},
-                }, {});
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {id: 'comment1', root_id: 'root1'},
+                    },
+                    {},
+                );
 
                 expect(nextState).not.toBe(state);
                 expect(nextState).toEqual({
@@ -3611,10 +3779,14 @@ describe('postsInThread', () => {
                     root1: ['comment1'],
                 });
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {id: 'root2'},
-                }, {});
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {id: 'root2'},
+                    },
+                    {},
+                );
 
                 expect(nextState).toBe(state);
                 expect(nextState.root1).toBe(state.root1);
@@ -3628,10 +3800,14 @@ describe('postsInThread', () => {
                     root1: ['comment1', 'comment2'],
                 });
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {id: 'comment1'},
-                }, {});
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {id: 'comment1'},
+                    },
+                    {},
+                );
 
                 expect(nextState).toBe(state);
                 expect(nextState).toEqual({
@@ -3659,13 +3835,17 @@ describe('postsInThread', () => {
                     comment4: {id: 'comment4', root_id: 'root1'},
                 };
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {
-                        order: [],
-                        posts,
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {
+                            order: [],
+                            posts,
+                        },
                     },
-                }, {});
+                    {},
+                );
 
                 expect(nextState).not.toBe(state);
                 expect(nextState).toEqual({
@@ -3685,13 +3865,17 @@ describe('postsInThread', () => {
                     comment3: {id: 'comment3', root_id: 'root2'},
                 };
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {
-                        order: [],
-                        posts,
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {
+                            order: [],
+                            posts,
+                        },
                     },
-                }, {});
+                    {},
+                );
 
                 expect(nextState).not.toBe(state);
                 expect(nextState).toEqual({
@@ -3710,13 +3894,17 @@ describe('postsInThread', () => {
                     comment2: {id: 'comment2', root_id: 'root1'},
                 };
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {
-                        order: [],
-                        posts,
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {
+                            order: [],
+                            posts,
+                        },
                     },
-                }, {});
+                    {},
+                );
 
                 expect(nextState).not.toBe(state);
                 expect(nextState).toEqual({
@@ -3731,13 +3919,17 @@ describe('postsInThread', () => {
 
                 const posts = {};
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {
-                        order: [],
-                        posts,
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {
+                            order: [],
+                            posts,
+                        },
                     },
-                }, {});
+                    {},
+                );
 
                 expect(nextState).toBe(state);
                 expect(nextState).toEqual({
@@ -3754,13 +3946,17 @@ describe('postsInThread', () => {
                     root2: {id: 'root2'},
                 };
 
-                const nextState = reducers.postsInThread(state, {
-                    type: actionType,
-                    data: {
-                        order: [],
-                        posts,
+                const nextState = reducers.postsInThread(
+                    state,
+                    {
+                        type: actionType,
+                        data: {
+                            order: [],
+                            posts,
+                        },
                     },
-                }, {});
+                    {},
+                );
 
                 expect(nextState).toBe(state);
                 expect(nextState).toEqual({
@@ -3781,14 +3977,18 @@ describe('postsInThread', () => {
                 comment3: {id: 'comment3', root_id: 'root1'},
             };
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_THREAD,
-                data: {
-                    order: [],
-                    posts,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_THREAD,
+                    data: {
+                        order: [],
+                        posts,
+                    },
+                    rootId: 'root1',
                 },
-                rootId: 'root1',
-            }, {});
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -3807,14 +4007,18 @@ describe('postsInThread', () => {
                 comment3: {id: 'comment3', root_id: 'root2'},
             };
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_THREAD,
-                data: {
-                    order: [],
-                    posts,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_THREAD,
+                    data: {
+                        order: [],
+                        posts,
+                    },
+                    rootId: 'root2',
                 },
-                rootId: 'root2',
-            }, {});
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.root1).toBe(state.root1);
@@ -3834,14 +4038,18 @@ describe('postsInThread', () => {
                 comment2: {id: 'comment2', root_id: 'root1'},
             };
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_THREAD,
-                data: {
-                    order: [],
-                    posts,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_THREAD,
+                    data: {
+                        order: [],
+                        posts,
+                    },
+                    rootId: 'root1',
                 },
-                rootId: 'root1',
-            }, {});
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState).toEqual({
@@ -3856,14 +4064,18 @@ describe('postsInThread', () => {
 
             const posts = {};
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.RECEIVED_POSTS_IN_THREAD,
-                data: {
-                    order: [],
-                    posts,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.RECEIVED_POSTS_IN_THREAD,
+                    data: {
+                        order: [],
+                        posts,
+                    },
+                    rootId: 'root2',
                 },
-                rootId: 'root2',
-            }, {});
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
@@ -3879,10 +4091,14 @@ describe('postsInThread', () => {
                 root2: ['comment3'],
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.POST_DELETED,
-                data: {id: 'root1'},
-            }, {});
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: {id: 'root1'},
+                },
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.root2).toBe(state.root2);
@@ -3896,10 +4112,14 @@ describe('postsInThread', () => {
                 root1: ['comment1', 'comment2'],
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.POST_DELETED,
-                data: {id: 'comment1'},
-            }, {});
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: {id: 'comment1'},
+                },
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
@@ -3912,10 +4132,14 @@ describe('postsInThread', () => {
                 root1: ['comment1', 'comment2'],
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.POST_DELETED,
-                data: {id: 'root2'},
-            }, {});
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.POST_DELETED,
+                    data: {id: 'root2'},
+                },
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
@@ -3931,10 +4155,14 @@ describe('postsInThread', () => {
                 root2: ['comment3'],
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.POST_REMOVED,
-                data: {id: 'root1'},
-            }, {});
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: {id: 'root1'},
+                },
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.root2).toBe(state.root2);
@@ -3949,10 +4177,14 @@ describe('postsInThread', () => {
                 root2: ['comment3'],
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.POST_REMOVED,
-                data: {id: 'comment1', root_id: 'root1'},
-            }, {});
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: {id: 'comment1', root_id: 'root1'},
+                },
+                {},
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.root2).toBe(state.root2);
@@ -3967,10 +4199,14 @@ describe('postsInThread', () => {
                 root1: ['comment1', 'comment2'],
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: PostTypes.POST_REMOVED,
-                data: {id: 'root2'},
-            }, {});
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: PostTypes.POST_REMOVED,
+                    data: {id: 'root2'},
+                },
+                {},
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
@@ -3997,13 +4233,17 @@ describe('postsInThread', () => {
                 comment4: {id: 'comment3', channel_id: 'channel1', root_id: 'root3'},
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel1',
-                    viewArchivedChannels: false,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: ChannelTypes.LEAVE_CHANNEL,
+                    data: {
+                        id: 'channel1',
+                        viewArchivedChannels: false,
+                    },
                 },
-            }, prevPosts);
+                prevPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.root2).toBe(state.root2);
@@ -4023,13 +4263,17 @@ describe('postsInThread', () => {
                 comment2: {id: 'comment2', channel_id: 'channel1', root_id: 'root1'},
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel2',
-                    viewArchivedChannels: false,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: ChannelTypes.LEAVE_CHANNEL,
+                    data: {
+                        id: 'channel2',
+                        viewArchivedChannels: false,
+                    },
                 },
-            }, prevPosts);
+                prevPosts,
+            );
 
             expect(nextState).toBe(state);
             expect(nextState).toEqual({
@@ -4051,13 +4295,17 @@ describe('postsInThread', () => {
                 comment3: {id: 'comment3', channel_id: 'channel2', root_id: 'root2'},
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel1',
-                    viewArchivedChannels: true,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: ChannelTypes.LEAVE_CHANNEL,
+                    data: {
+                        id: 'channel1',
+                        viewArchivedChannels: true,
+                    },
                 },
-            }, prevPosts);
+                prevPosts,
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.root2).toBe(state.root2);
@@ -4075,13 +4323,17 @@ describe('postsInThread', () => {
                 comment1: {id: 'comment1', channel_id: 'channel1', root_id: 'root1'},
             });
 
-            const nextState = reducers.postsInThread(state, {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel1',
-                    viewArchivedChannels: false,
+            const nextState = reducers.postsInThread(
+                state,
+                {
+                    type: ChannelTypes.LEAVE_CHANNEL,
+                    data: {
+                        id: 'channel1',
+                        viewArchivedChannels: false,
+                    },
                 },
-            }, prevPosts);
+                prevPosts,
+            );
 
             expect(nextState).toBe(state);
         });
@@ -4169,18 +4421,22 @@ describe('removeUnneededMetadata', () => {
         const post = deepFreeze({
             id: 'post',
             metadata: {
-                embeds: [{
-                    type: 'opengraph',
-                    url: 'https://example.com',
-                    data: {
+                embeds: [
+                    {
+                        type: 'opengraph',
                         url: 'https://example.com',
-                        images: [{
-                            url: 'https://example.com/logo.png',
-                            width: 100,
-                            height: 100,
-                        }],
+                        data: {
+                            url: 'https://example.com',
+                            images: [
+                                {
+                                    url: 'https://example.com/logo.png',
+                                    width: 100,
+                                    height: 100,
+                                },
+                            ],
+                        },
                     },
-                }],
+                ],
             },
         });
 
@@ -4190,10 +4446,12 @@ describe('removeUnneededMetadata', () => {
         expect(nextPost).toEqual({
             id: 'post',
             metadata: {
-                embeds: [{
-                    type: 'opengraph',
-                    url: 'https://example.com',
-                }],
+                embeds: [
+                    {
+                        type: 'opengraph',
+                        url: 'https://example.com',
+                    },
+                ],
             },
         });
     });
@@ -4202,15 +4460,10 @@ describe('removeUnneededMetadata', () => {
         const post = deepFreeze({
             id: 'post',
             metadata: {
-                embeds: [
-                    {type: 'image', url: 'https://example.com/image'},
-                    {type: 'message_attachment'},
-                ],
+                embeds: [{type: 'image', url: 'https://example.com/image'}, {type: 'message_attachment'}],
             },
             props: {
-                attachments: [
-                    {text: 'This is an attachment'},
-                ],
+                attachments: [{text: 'This is an attachment'}],
             },
         });
 
@@ -4221,10 +4474,7 @@ describe('removeUnneededMetadata', () => {
 });
 
 describe('reactions', () => {
-    for (const actionType of [
-        PostTypes.RECEIVED_NEW_POST,
-        PostTypes.RECEIVED_POST,
-    ]) {
+    for (const actionType of [PostTypes.RECEIVED_NEW_POST, PostTypes.RECEIVED_POST]) {
         describe(`single post received (${actionType})`, () => {
             it('should not store anything for a post first received without metadata', () => {
                 // This shouldn't occur based on our type definitions, but it is possible
@@ -4504,17 +4754,13 @@ describe('reactions', () => {
                         post1: TestHelper.getPostMock({
                             id: 'post1',
                             metadata: {
-                                reactions: [
-                                    reaction1,
-                                ],
+                                reactions: [reaction1],
                             },
                         }),
                         post2: TestHelper.getPostMock({
                             id: 'post2',
                             metadata: {
-                                reactions: [
-                                    reaction2,
-                                ],
+                                reactions: [reaction2],
                             },
                         }),
                     },
@@ -4546,18 +4792,14 @@ describe('reactions', () => {
                         post1: TestHelper.getPostMock({
                             id: 'post1',
                             metadata: {
-                                reactions: [
-                                    reaction1,
-                                ],
+                                reactions: [reaction1],
                             },
                         }),
                         post2: TestHelper.getPostMock({
                             id: 'post2',
                             delete_at: 1571366424287,
                             metadata: {
-                                reactions: [
-                                    reaction2,
-                                ],
+                                reactions: [reaction2],
                             },
                         }),
                     },
@@ -4577,10 +4819,7 @@ describe('reactions', () => {
 });
 
 describe('opengraph', () => {
-    for (const actionType of [
-        PostTypes.RECEIVED_NEW_POST,
-        PostTypes.RECEIVED_POST,
-    ]) {
+    for (const actionType of [PostTypes.RECEIVED_NEW_POST, PostTypes.RECEIVED_POST]) {
         describe(`single post received (${actionType})`, () => {
             it('no post metadata', () => {
                 const state = deepFreeze({});
@@ -4618,12 +4857,15 @@ describe('opengraph', () => {
                     data: {
                         id: 'post',
                         metadata: {
-                            embeds: [{
-                                type: 'image',
-                                url: 'https://example.com/image.png',
-                            }, {
-                                type: 'message_attachment',
-                            }],
+                            embeds: [
+                                {
+                                    type: 'image',
+                                    url: 'https://example.com/image.png',
+                                },
+                                {
+                                    type: 'message_attachment',
+                                },
+                            ],
                         },
                     },
                 };
@@ -4640,14 +4882,16 @@ describe('opengraph', () => {
                     data: {
                         id: 'post',
                         metadata: {
-                            embeds: [{
-                                type: 'opengraph',
-                                url: 'https://example.com',
-                                data: {
-                                    title: 'Example',
-                                    description: 'Example description',
+                            embeds: [
+                                {
+                                    type: 'opengraph',
+                                    url: 'https://example.com',
+                                    data: {
+                                        title: 'Example',
+                                        description: 'Example description',
+                                    },
                                 },
-                            }],
+                            ],
                         },
                     },
                 };
@@ -4709,12 +4953,15 @@ describe('opengraph', () => {
                         post: {
                             id: 'post',
                             metadata: {
-                                embeds: [{
-                                    type: 'image',
-                                    url: 'https://example.com/image.png',
-                                }, {
-                                    type: 'message_attachment',
-                                }],
+                                embeds: [
+                                    {
+                                        type: 'image',
+                                        url: 'https://example.com/image.png',
+                                    },
+                                    {
+                                        type: 'message_attachment',
+                                    },
+                                ],
                             },
                         },
                     },
@@ -4735,14 +4982,16 @@ describe('opengraph', () => {
                         post1: {
                             id: 'post1',
                             metadata: {
-                                embeds: [{
-                                    type: 'opengraph',
-                                    url: 'https://example.com',
-                                    data: {
-                                        title: 'Example',
-                                        description: 'Example description',
+                                embeds: [
+                                    {
+                                        type: 'opengraph',
+                                        url: 'https://example.com',
+                                        data: {
+                                            title: 'Example',
+                                            description: 'Example description',
+                                        },
                                     },
-                                }],
+                                ],
                             },
                         },
                     },
@@ -4766,27 +5015,31 @@ describe('opengraph', () => {
                         post1: {
                             id: 'post1',
                             metadata: {
-                                embeds: [{
-                                    type: 'opengraph',
-                                    url: 'https://example.com',
-                                    data: {
-                                        title: 'Example',
-                                        description: 'Example description',
+                                embeds: [
+                                    {
+                                        type: 'opengraph',
+                                        url: 'https://example.com',
+                                        data: {
+                                            title: 'Example',
+                                            description: 'Example description',
+                                        },
                                     },
-                                }],
+                                ],
                             },
                         },
                         post2: {
                             id: 'post2',
                             metadata: {
-                                embeds: [{
-                                    type: 'opengraph',
-                                    url: 'https://google.ca',
-                                    data: {
-                                        title: 'Google',
-                                        description: 'Something about search',
+                                embeds: [
+                                    {
+                                        type: 'opengraph',
+                                        url: 'https://google.ca',
+                                        data: {
+                                            title: 'Google',
+                                            description: 'Something about search',
+                                        },
                                     },
-                                }],
+                                ],
                             },
                         },
                     },
@@ -4806,41 +5059,53 @@ describe('opengraph', () => {
 
 describe('removeNonRecentEmptyPostBlocks', () => {
     it('should filter empty blocks', () => {
-        const blocks = [{
-            order: [],
-            recent: false,
-        }, {
-            order: ['1', '2'],
-            recent: false,
-        }];
+        const blocks = [
+            {
+                order: [],
+                recent: false,
+            },
+            {
+                order: ['1', '2'],
+                recent: false,
+            },
+        ];
 
         const filteredBlocks = reducers.removeNonRecentEmptyPostBlocks(blocks);
-        expect(filteredBlocks).toEqual([{
-            order: ['1', '2'],
-            recent: false,
-        }]);
+        expect(filteredBlocks).toEqual([
+            {
+                order: ['1', '2'],
+                recent: false,
+            },
+        ]);
     });
 
     it('should not filter empty recent block', () => {
-        const blocks = [{
-            order: [],
-            recent: true,
-        }, {
-            order: ['1', '2'],
-            recent: false,
-        }, {
-            order: [],
-            recent: false,
-        }];
+        const blocks = [
+            {
+                order: [],
+                recent: true,
+            },
+            {
+                order: ['1', '2'],
+                recent: false,
+            },
+            {
+                order: [],
+                recent: false,
+            },
+        ];
 
         const filteredBlocks = reducers.removeNonRecentEmptyPostBlocks(blocks);
-        expect(filteredBlocks).toEqual([{
-            order: [],
-            recent: true,
-        }, {
-            order: ['1', '2'],
-            recent: false,
-        }]);
+        expect(filteredBlocks).toEqual([
+            {
+                order: [],
+                recent: true,
+            },
+            {
+                order: ['1', '2'],
+                recent: false,
+            },
+        ]);
     });
 });
 
@@ -4855,12 +5120,48 @@ describe('postsReplies', () => {
         const testTable = [
             {name: 'pending post (no id)', action: PostTypes.RECEIVED_POST, state: {...initialState}, post: {root_id: '123'}, nextState: {...initialState}},
             {name: 'root post (no root_id)', action: PostTypes.RECEIVED_POST, state: {...initialState}, post: {id: '123'}, nextState: {...initialState}},
-            {name: 'new reply without reply count', action: PostTypes.RECEIVED_POST, state: {...initialState}, post: {id: '123', root_id: '123'}, nextState: {...initialState, 123: 3}},
-            {name: 'new reply with reply count', action: PostTypes.RECEIVED_POST, state: {...initialState}, post: {id: '123', root_id: '123', reply_count: 7}, nextState: {...initialState, 123: 7}},
-            {name: 'pending post (no id) (new post action)', action: PostTypes.RECEIVED_NEW_POST, state: {...initialState}, post: {root_id: '123'}, nextState: {...initialState}},
-            {name: 'root post (no root_id) (new post action)', action: PostTypes.RECEIVED_NEW_POST, state: {...initialState}, post: {id: '123'}, nextState: {...initialState}},
-            {name: 'new reply without reply count (new post action)', action: PostTypes.RECEIVED_NEW_POST, state: {...initialState}, post: {id: '123', root_id: '123'}, nextState: {...initialState, 123: 3}},
-            {name: 'new reply with reply count (new post action)', action: PostTypes.RECEIVED_NEW_POST, state: {...initialState}, post: {id: '123', root_id: '123', reply_count: 7}, nextState: {...initialState, 123: 7}},
+            {
+                name: 'new reply without reply count',
+                action: PostTypes.RECEIVED_POST,
+                state: {...initialState},
+                post: {id: '123', root_id: '123'},
+                nextState: {...initialState, 123: 3},
+            },
+            {
+                name: 'new reply with reply count',
+                action: PostTypes.RECEIVED_POST,
+                state: {...initialState},
+                post: {id: '123', root_id: '123', reply_count: 7},
+                nextState: {...initialState, 123: 7},
+            },
+            {
+                name: 'pending post (no id) (new post action)',
+                action: PostTypes.RECEIVED_NEW_POST,
+                state: {...initialState},
+                post: {root_id: '123'},
+                nextState: {...initialState},
+            },
+            {
+                name: 'root post (no root_id) (new post action)',
+                action: PostTypes.RECEIVED_NEW_POST,
+                state: {...initialState},
+                post: {id: '123'},
+                nextState: {...initialState},
+            },
+            {
+                name: 'new reply without reply count (new post action)',
+                action: PostTypes.RECEIVED_NEW_POST,
+                state: {...initialState},
+                post: {id: '123', root_id: '123'},
+                nextState: {...initialState, 123: 3},
+            },
+            {
+                name: 'new reply with reply count (new post action)',
+                action: PostTypes.RECEIVED_NEW_POST,
+                state: {...initialState},
+                post: {id: '123', root_id: '123', reply_count: 7},
+                nextState: {...initialState, 123: 7},
+            },
         ];
         for (const testCase of testTable) {
             it(testCase.name, () => {
@@ -4948,8 +5249,20 @@ describe('postsReplies', () => {
 
     describe('deleted posts', () => {
         const testTable = [
-            {name: 'deleted not tracked post', action: PostTypes.POST_DELETED, state: {...initialState}, post: {id: '000', root_id: '111'}, nextState: {...initialState}},
-            {name: 'deleted reply', action: PostTypes.POST_DELETED, state: {...initialState}, post: {id: '000', root_id: '123'}, nextState: {...initialState, 123: 2}},
+            {
+                name: 'deleted not tracked post',
+                action: PostTypes.POST_DELETED,
+                state: {...initialState},
+                post: {id: '000', root_id: '111'},
+                nextState: {...initialState},
+            },
+            {
+                name: 'deleted reply',
+                action: PostTypes.POST_DELETED,
+                state: {...initialState},
+                post: {id: '000', root_id: '123'},
+                nextState: {...initialState, 123: 2},
+            },
             {name: 'deleted root post', action: PostTypes.POST_DELETED, state: {...initialState}, post: {id: '123'}, nextState: {456: 6, 789: 9}},
         ];
         for (const testCase of testTable) {
@@ -5039,12 +5352,15 @@ describe('limitedViews', () => {
     });
 
     it(`${CloudTypes.RECEIVED_CLOUD_LIMITS} clears out limited views if there are no longer message limits`, () => {
-        const nextState = reducers.limitedViews({...zeroState, threads: {rootId: 123}}, {
-            type: CloudTypes.RECEIVED_CLOUD_LIMITS,
-            data: {
-                limits: {},
+        const nextState = reducers.limitedViews(
+            {...zeroState, threads: {rootId: 123}},
+            {
+                type: CloudTypes.RECEIVED_CLOUD_LIMITS,
+                data: {
+                    limits: {},
+                },
             },
-        });
+        );
 
         expect(nextState).toEqual(zeroState);
     });

@@ -101,24 +101,20 @@ describe('component/ConvertGmToChannelModal', () => {
 
     test('members part of multiple common teams', async () => {
         TestHelper.initBasic(Client4);
-        nock(Client4.getBaseRoute()).
-            get('/channels/channel_id_1/common_teams').
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .get('/channels/channel_id_1/common_teams')
+            .reply(200, [
                 {id: 'team_id_1', display_name: 'Team 1', name: 'team_1'},
                 {id: 'team_id_2', display_name: 'Team 2', name: 'team_2'},
             ]);
 
-        renderWithContext(
-            <ConvertGmToChannelModal {...baseProps}/>,
-            baseState,
-        );
+        renderWithContext(<ConvertGmToChannelModal {...baseProps} />, baseState);
 
         // we need to use waitFor for first assertion as we have a minimum 1200 ms loading animation in the dialog
         // before it's content is rendered.
-        await waitFor(
-            () => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(),
-            {timeout: LOADING_TIMEOUT},
-        );
+        await waitFor(() => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(), {
+            timeout: LOADING_TIMEOUT,
+        });
 
         expect(screen.queryByText('Select Team')).toBeInTheDocument();
         expect(screen.queryByPlaceholderText('Channel name')).toBeInTheDocument();
@@ -128,23 +124,17 @@ describe('component/ConvertGmToChannelModal', () => {
 
     test('members part of single common teams', async () => {
         TestHelper.initBasic(Client4);
-        nock(Client4.getBaseRoute()).
-            get('/channels/channel_id_1/common_teams').
-            reply(200, [
-                {id: 'team_id_1', display_name: 'Team 1', name: 'team_1'},
-            ]);
+        nock(Client4.getBaseRoute())
+            .get('/channels/channel_id_1/common_teams')
+            .reply(200, [{id: 'team_id_1', display_name: 'Team 1', name: 'team_1'}]);
 
-        renderWithContext(
-            <ConvertGmToChannelModal {...baseProps}/>,
-            baseState,
-        );
+        renderWithContext(<ConvertGmToChannelModal {...baseProps} />, baseState);
 
         // we need to use waitFor for first assertion as we have a minimum 1200 ms loading animation in the dialog
         // before it's content is rendered.
-        await waitFor(
-            () => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(),
-            {timeout: LOADING_TIMEOUT},
-        );
+        await waitFor(() => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(), {
+            timeout: LOADING_TIMEOUT,
+        });
 
         expect(screen.queryByText('Select Team')).not.toBeInTheDocument();
         expect(screen.queryByPlaceholderText('Channel name')).toBeInTheDocument();
@@ -153,14 +143,9 @@ describe('component/ConvertGmToChannelModal', () => {
 
     test('members part of no common teams', async () => {
         TestHelper.initBasic(Client4);
-        nock(Client4.getBaseRoute()).
-            get('/channels/channel_id_1/common_teams').
-            reply(200, []);
+        nock(Client4.getBaseRoute()).get('/channels/channel_id_1/common_teams').reply(200, []);
 
-        renderWithContext(
-            <ConvertGmToChannelModal {...baseProps}/>,
-            baseState,
-        );
+        renderWithContext(<ConvertGmToChannelModal {...baseProps} />, baseState);
 
         // we need to use waitFor for first assertion as we have a minimum 1200 ms loading animation in the dialog
         // before it's content is rendered.
@@ -176,26 +161,22 @@ describe('component/ConvertGmToChannelModal', () => {
 
     test('multiple common teams - trying conversion', async () => {
         TestHelper.initBasic(Client4);
-        nock(Client4.getBaseRoute()).
-            get('/channels/channel_id_1/common_teams').
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .get('/channels/channel_id_1/common_teams')
+            .reply(200, [
                 {id: 'team_id_1', display_name: 'Team 1', name: 'team_1'},
                 {id: 'team_id_2', display_name: 'Team 2', name: 'team_2'},
             ]);
 
         baseProps.actions.convertGroupMessageToPrivateChannel.mockResolvedValueOnce({});
 
-        renderWithContext(
-            <ConvertGmToChannelModal {...baseProps}/>,
-            baseState,
-        );
+        renderWithContext(<ConvertGmToChannelModal {...baseProps} />, baseState);
 
         // we need to use waitFor for first assertion as we have a minimum 1200 ms loading animation in the dialog
         // before it's content is rendered.
-        await waitFor(
-            () => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(),
-            {timeout: LOADING_TIMEOUT},
-        );
+        await waitFor(() => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(), {
+            timeout: LOADING_TIMEOUT,
+        });
 
         const teamDropdown = screen.queryByText('Select Team');
         expect(teamDropdown).not.toBeNull();
@@ -224,11 +205,9 @@ describe('component/ConvertGmToChannelModal', () => {
 
     test('when UseAnonymousURLs is enabled, user cannot specify a channel URL', async () => {
         TestHelper.initBasic(Client4);
-        nock(Client4.getBaseRoute()).
-            get('/channels/channel_id_1/common_teams').
-            reply(200, [
-                {id: 'team_id_1', display_name: 'Team 1', name: 'team_1'},
-            ]);
+        nock(Client4.getBaseRoute())
+            .get('/channels/channel_id_1/common_teams')
+            .reply(200, [{id: 'team_id_1', display_name: 'Team 1', name: 'team_1'}]);
 
         const anonymousURLState: DeepPartial<GlobalState> = {
             ...baseState,
@@ -243,20 +222,11 @@ describe('component/ConvertGmToChannelModal', () => {
             },
         };
 
-        renderWithContext(
-            <ConvertGmToChannelModal {...baseProps}/>,
-            anonymousURLState,
-        );
+        renderWithContext(<ConvertGmToChannelModal {...baseProps} />, anonymousURLState);
 
-        await waitFor(
-            () =>
-                expect(
-                    screen.queryByText(
-                        'Conversation history will be visible to any channel members',
-                    ),
-                ).toBeInTheDocument(),
-            {timeout: LOADING_TIMEOUT},
-        );
+        await waitFor(() => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(), {
+            timeout: LOADING_TIMEOUT,
+        });
 
         expect(screen.queryByPlaceholderText('Channel name')).toBeVisible();
         expect(screen.queryByText('Edit')).not.toBeInTheDocument();
@@ -266,11 +236,9 @@ describe('component/ConvertGmToChannelModal', () => {
     test('duplicate channel names should npt be allowed', async () => {
         TestHelper.initBasic(Client4);
 
-        nock(Client4.getBaseRoute()).
-            get('/channels/channel_id_1/common_teams').
-            reply(200, [
-                {id: 'team_id_1', display_name: 'Team 1', name: 'team_1'},
-            ]);
+        nock(Client4.getBaseRoute())
+            .get('/channels/channel_id_1/common_teams')
+            .reply(200, [{id: 'team_id_1', display_name: 'Team 1', name: 'team_1'}]);
 
         baseProps.actions.convertGroupMessageToPrivateChannel.mockResolvedValueOnce({
             error: {
@@ -278,15 +246,11 @@ describe('component/ConvertGmToChannelModal', () => {
             },
         });
 
-        renderWithContext(
-            <ConvertGmToChannelModal {...baseProps}/>,
-            baseState,
-        );
+        renderWithContext(<ConvertGmToChannelModal {...baseProps} />, baseState);
 
-        await waitFor(
-            () => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(),
-            {timeout: LOADING_TIMEOUT},
-        );
+        await waitFor(() => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(), {
+            timeout: LOADING_TIMEOUT,
+        });
 
         const channelNameInput = screen.queryByPlaceholderText('Channel name');
         expect(channelNameInput).toBeInTheDocument();
@@ -307,19 +271,15 @@ describe('component/ConvertGmToChannelModal', () => {
 
         const renderReady = async () => {
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                get('/channels/channel_id_1/common_teams').
-                reply(200, [{id: 'team_id_1', display_name: 'Team 1', name: 'team_1'}]);
+            nock(Client4.getBaseRoute())
+                .get('/channels/channel_id_1/common_teams')
+                .reply(200, [{id: 'team_id_1', display_name: 'Team 1', name: 'team_1'}]);
 
-            renderWithContext(
-                <ConvertGmToChannelModal {...baseProps}/>,
-                baseState,
-            );
+            renderWithContext(<ConvertGmToChannelModal {...baseProps} />, baseState);
 
-            await waitFor(
-                () => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(),
-                {timeout: LOADING_TIMEOUT},
-            );
+            await waitFor(() => expect(screen.queryByText('Conversation history will be visible to any channel members')).toBeInTheDocument(), {
+                timeout: LOADING_TIMEOUT,
+            });
             await userEvent.type(screen.getByPlaceholderText('Channel name'), 'Channel');
         };
 
@@ -364,13 +324,9 @@ describe('component/ConvertGmToChannelModal', () => {
 
             await userEvent.click(confirmButton);
 
-            expect(baseProps.actions.convertGroupMessageToPrivateChannel).toHaveBeenCalledWith(
-                'channel_id_1',
-                'team_id_1',
-                'Channel',
-                'channel',
-                [{field_id: 'program', value: 'o1'}],
-            );
+            expect(baseProps.actions.convertGroupMessageToPrivateChannel).toHaveBeenCalledWith('channel_id_1', 'team_id_1', 'Channel', 'channel', [
+                {field_id: 'program', value: 'o1'},
+            ]);
         });
 
         test('shows a server error and keeps the modal open', async () => {
@@ -403,12 +359,7 @@ describe('component/ConvertGmToChannelModal', () => {
 
             await userEvent.click(screen.getByRole('button', {name: 'Convert to private channel'}));
 
-            expect(baseProps.actions.convertGroupMessageToPrivateChannel.mock.calls[0]).toEqual([
-                'channel_id_1',
-                'team_id_1',
-                'Channel',
-                'channel',
-            ]);
+            expect(baseProps.actions.convertGroupMessageToPrivateChannel.mock.calls[0]).toEqual(['channel_id_1', 'team_id_1', 'Channel', 'channel']);
         });
     });
 });

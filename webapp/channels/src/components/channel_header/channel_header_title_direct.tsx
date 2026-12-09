@@ -17,9 +17,7 @@ type Props = {
     dmUser?: UserProfile;
 };
 
-const ChannelHeaderTitleDirect = ({
-    dmUser,
-}: Props) => {
+const ChannelHeaderTitleDirect = ({dmUser}: Props) => {
     const currentUser = useSelector(getCurrentUser);
     const teammateNameDisplaySetting = useSelector(getTeammateNameDisplaySetting);
     const displayName = displayUsername(dmUser, teammateNameDisplaySetting);
@@ -27,13 +25,14 @@ const ChannelHeaderTitleDirect = ({
     return (
         <>
             {currentUser.id !== dmUser?.id && displayName + ' '}
-            {currentUser.id === dmUser?.id &&
+            {currentUser.id === dmUser?.id && (
                 <FormattedMessage
                     id='channel_header.directchannel.you'
                     defaultMessage='{displayName} (you) '
                     values={{displayName}}
-                />}
-            {isGuest(dmUser?.roles ?? '') && <GuestTag/>}
+                />
+            )}
+            {isGuest(dmUser?.roles ?? '') && <GuestTag />}
         </>
     );
 };

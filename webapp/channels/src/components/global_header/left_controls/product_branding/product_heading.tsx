@@ -13,9 +13,5 @@ import {useCurrentProduct} from 'utils/products';
 export function ProductHeading() {
     const currentProduct = useCurrentProduct();
 
-    return (
-        <h1 className='sr-only'>
-            {currentProduct ? currentProduct.switcherText : 'Channels'}
-        </h1>
-    );
+    return <h1 className='sr-only'>{currentProduct ? currentProduct.switcherText : 'Channels'}</h1>;
 }

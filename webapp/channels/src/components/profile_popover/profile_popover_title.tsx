@@ -5,9 +5,7 @@ import React, {useEffect, useRef} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import {
-    CloseIcon,
-} from '@mattermost/compass-icons/components';
+import {CloseIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -59,15 +57,7 @@ function getIsChannelAdmin(state: GlobalState, userId: string, channelId?: strin
     return false;
 }
 
-const ProfilePopoverTitle = ({
-    isBot,
-    isImportedInactive,
-    roles,
-    returnFocus,
-    hide,
-    userId,
-    channelId,
-}: Props) => {
+const ProfilePopoverTitle = ({isBot, isImportedInactive, roles, returnFocus, hide, userId, channelId}: Props) => {
     const {formatMessage} = useIntl();
 
     const closeRef = useRef<HTMLButtonElement>(null);
@@ -77,14 +67,14 @@ const ProfilePopoverTitle = ({
 
     useEffect(() => {
         // Focus the close button when the popover first opens
-        document.dispatchEvent(new CustomEvent<A11yFocusEventDetail>(
-            A11yCustomEventTypes.FOCUS, {
+        document.dispatchEvent(
+            new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
                 detail: {
                     target: closeRef.current,
                     keyboardOnly: true,
                 },
-            },
-        ));
+            }),
+        );
     }, []);
 
     function handleClose() {
@@ -156,7 +146,7 @@ const ProfilePopoverTitle = ({
                     ref={closeRef}
                     size='small'
                     className='closeButtonRelativePosition'
-                    icon={<Icon glyph={<CloseIcon/>}/>}
+                    icon={<Icon glyph={<CloseIcon />} />}
                     onClick={handleClose}
                     aria-label={formatMessage({id: 'user_profile.close', defaultMessage: 'Close user profile popover'})}
                 />

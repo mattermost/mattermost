@@ -33,14 +33,15 @@ describe('getChannelKind', () => {
         expect(getChannelKind(stateWith([]), board)).toBe('channel');
     });
 
-    test('keeps a stored channel\'s kind until the channel or the registrations change', () => {
+    test("keeps a stored channel's kind until the channel or the registrations change", () => {
         const stored = {id: 'board1'} as Channel;
         const matcher = jest.fn((_state: GlobalState, c: Channel) => c.id === 'board1');
         const registrations = [{pluginId: 'a', kind: 'board', matcher}];
-        const withChannel = (c: Channel, regs = registrations) => ({
-            plugins: {components: {ChannelKind: regs}},
-            entities: {channels: {channels: {board1: c}}},
-        } as unknown as GlobalState);
+        const withChannel = (c: Channel, regs = registrations) =>
+            ({
+                plugins: {components: {ChannelKind: regs}},
+                entities: {channels: {channels: {board1: c}}},
+            }) as unknown as GlobalState;
 
         expect(getChannelKind(withChannel(stored), {id: 'board1'})).toBe('board');
         expect(getChannelKind({...withChannel(stored)}, {id: 'board1'})).toBe('board');

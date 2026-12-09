@@ -47,19 +47,10 @@ export function matchEmoticons(text: string): string[] | null {
     return emojis;
 }
 
-export function handleEmoticons(
-    text: string,
-    tokens: Map<string, {value: string; originalText: string}>,
-    renderEmoticonsAsEmoji = true,
-): string {
+export function handleEmoticons(text: string, tokens: Map<string, {value: string; originalText: string}>, renderEmoticonsAsEmoji = true): string {
     let output = text;
 
-    function replaceEmoticonWithToken(
-        fullMatch: string,
-        prefix: string,
-        matchText: string,
-        name: string,
-    ): string {
+    function replaceEmoticonWithToken(fullMatch: string, prefix: string, matchText: string, name: string): string {
         const index = tokens.size;
         const alias = `$MM_EMOTICON${index}$`;
 
@@ -79,10 +70,8 @@ export function handleEmoticons(
     }
 
     // match named emoticons like :goat:
-    output = output.replace(
-        EMOJI_PATTERN,
-        (fullMatch: string, matchText: string, name: string): string =>
-            replaceEmoticonWithToken(fullMatch, '', matchText, name),
+    output = output.replace(EMOJI_PATTERN, (fullMatch: string, matchText: string, name: string): string =>
+        replaceEmoticonWithToken(fullMatch, '', matchText, name),
     );
 
     // match text smilies like :D

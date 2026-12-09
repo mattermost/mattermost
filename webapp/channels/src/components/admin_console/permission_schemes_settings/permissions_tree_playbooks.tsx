@@ -26,35 +26,22 @@ interface Props {
 const groups = [
     {
         id: 'playbook_public',
-        permissions: [
-            Permissions.PLAYBOOK_PUBLIC_MANAGE_PROPERTIES,
-            Permissions.PLAYBOOK_PUBLIC_MANAGE_MEMBERS,
-        ],
+        permissions: [Permissions.PLAYBOOK_PUBLIC_MANAGE_PROPERTIES, Permissions.PLAYBOOK_PUBLIC_MANAGE_MEMBERS],
         isVisible: isNonEnterpriseLicense,
     },
     {
         id: 'playbook_public',
-        permissions: [
-            Permissions.PLAYBOOK_PUBLIC_MANAGE_PROPERTIES,
-            Permissions.PLAYBOOK_PUBLIC_MANAGE_MEMBERS,
-            Permissions.PLAYBOOK_PUBLIC_MAKE_PRIVATE,
-        ],
+        permissions: [Permissions.PLAYBOOK_PUBLIC_MANAGE_PROPERTIES, Permissions.PLAYBOOK_PUBLIC_MANAGE_MEMBERS, Permissions.PLAYBOOK_PUBLIC_MAKE_PRIVATE],
         isVisible: isEnterpriseLicense,
     },
     {
         id: 'playbook_private',
-        permissions: [
-            Permissions.PLAYBOOK_PRIVATE_MANAGE_PROPERTIES,
-            Permissions.PLAYBOOK_PRIVATE_MANAGE_MEMBERS,
-            Permissions.PLAYBOOK_PRIVATE_MAKE_PUBLIC,
-        ],
+        permissions: [Permissions.PLAYBOOK_PRIVATE_MANAGE_PROPERTIES, Permissions.PLAYBOOK_PRIVATE_MANAGE_MEMBERS, Permissions.PLAYBOOK_PRIVATE_MAKE_PUBLIC],
         isVisible: isEnterpriseLicense,
     },
     {
         id: 'runs',
-        permissions: [
-            Permissions.RUN_CREATE,
-        ],
+        permissions: [Permissions.RUN_CREATE],
     },
 ];
 

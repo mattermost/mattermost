@@ -62,15 +62,16 @@ describe('Selectors.Search', () => {
                             allow_reference: false,
                         },
                     },
-                    myGroups: [
-                        'test1',
-                        'test2',
-                        'test3',
-                    ],
+                    myGroups: ['test1', 'test2', 'test3'],
                 },
             },
         } as unknown as GlobalState;
 
-        expect(Selectors.getAllUserMentionKeys(state)).toEqual([{key: 'First', caseSensitive: true}, {key: '@user'}, {key: '@Do-you-love-me?'}, {key: '@I-AM-THE-BEST!'}]);
+        expect(Selectors.getAllUserMentionKeys(state)).toEqual([
+            {key: 'First', caseSensitive: true},
+            {key: '@user'},
+            {key: '@Do-you-love-me?'},
+            {key: '@I-AM-THE-BEST!'},
+        ]);
     });
 });

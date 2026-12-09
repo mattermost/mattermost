@@ -327,17 +327,11 @@ describe.skip('PerformanceReporter', () => {
     });
 
     test('should fall back to making a fetch request if a beacon cannot be sent', async () => {
-        const {
-            client,
-            reporter,
-            sendBeacon,
-        } = newTestReporter();
+        const {client, reporter, sendBeacon} = newTestReporter();
         reporter.observe();
 
         sendBeacon.mockReturnValue(false);
-        const mock = nock(client.getBaseRoute()).
-            post('/client_perf').
-            reply(200);
+        const mock = nock(client.getBaseRoute()).post('/client_perf').reply(200);
 
         expect(sendBeacon).not.toHaveBeenCalled();
         expect(mock.isDone()).toBe(false);
@@ -479,18 +473,22 @@ function newTestReporter(telemetryEnabled = true, loggedIn = true) {
     const client = new Client4();
     client.setUrl(siteUrl);
 
-    const reporter = new TestPerformanceReporter(client, configureStore({
-        entities: {
-            general: {
-                config: {
-                    EnableClientMetrics: String(telemetryEnabled),
+    const reporter = new TestPerformanceReporter(
+        client,
+        configureStore({
+            entities: {
+                general: {
+                    config: {
+                        EnableClientMetrics: String(telemetryEnabled),
+                    },
+                },
+                users: {
+                    currentUserId: loggedIn ? 'currentUserId' : '',
                 },
             },
-            users: {
-                currentUserId: loggedIn ? 'currentUserId' : '',
-            },
-        },
-    }), new DesktopAppAPI());
+        }),
+        new DesktopAppAPI(),
+    );
 
     return {
         client,

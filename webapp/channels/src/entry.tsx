@@ -4,6 +4,9 @@
 import React from 'react';
 import ReactDOMClient from 'react-dom/client';
 
+import '@mattermost/compass-icons/css/compass-icons.css';
+import '@mattermost/components/dist/index.esm.css';
+
 import App from 'components/app';
 
 import {registerGlobalErrorHandlers} from 'utils/global_error_handler';
@@ -11,11 +14,9 @@ import {setCSRFFromCookie} from 'utils/utils';
 
 // Import our styles
 import './sass/styles.scss';
-import 'katex/dist/katex.min.css';
-
-import '@mattermost/compass-icons/css/compass-icons.css';
 import '@mattermost/compass-ui/styles';
-import '@mattermost/components/dist/index.esm.css';
+
+import 'katex/dist/katex.min.css';
 
 declare global {
     interface Window {
@@ -33,7 +34,7 @@ function preRenderSetup(onPreRenderSetupReady: () => void) {
 
 function renderReactRootComponent() {
     const container = document.getElementById('root')!;
-    ReactDOMClient.createRoot(container).render(<App/>);
+    ReactDOMClient.createRoot(container).render(<App />);
 }
 
 /**

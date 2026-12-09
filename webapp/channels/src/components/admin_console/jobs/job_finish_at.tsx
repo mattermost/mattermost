@@ -15,9 +15,7 @@ type Props = {
 
 const JobFinishAt = React.memo(({status, millis}: Props): JSX.Element => {
     if (millis === 0 || status === JobStatuses.PENDING || status === JobStatuses.IN_PROGRESS || status === JobStatuses.CANCEL_REQUESTED) {
-        return (
-            <span className='JobFinishAt whitespace--nowrap'>{'--'}</span>
-        );
+        return <span className='JobFinishAt whitespace--nowrap'>{'--'}</span>;
     }
 
     const date = new Date(millis);

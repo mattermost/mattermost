@@ -7,12 +7,7 @@ import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useIntl} from 'react-intl';
 import styled from 'styled-components';
 
-import {
-    LinkVariantIcon,
-    OpenInNewIcon,
-    TrashCanOutlineIcon,
-    TextBoxOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {LinkVariantIcon, OpenInNewIcon, TrashCanOutlineIcon, TextBoxOutlineIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -121,10 +116,13 @@ const LinkPopover = ({editor, onClose}: LinkPopoverProps) => {
     const [displayText, setDisplayText] = useState(() => existingData?.text || getSelectionText(editor));
     const [url, setUrl] = useState(() => existingData?.href || '');
 
-    const virtualReference = useMemo(() => ({
-        getBoundingClientRect: () => getEditorSelectionRect(editor),
-        contextElement: editor.view.dom as HTMLElement,
-    }), [editor]);
+    const virtualReference = useMemo(
+        () => ({
+            getBoundingClientRect: () => getEditorSelectionRect(editor),
+            contextElement: editor.view.dom as HTMLElement,
+        }),
+        [editor],
+    );
 
     const {refs, floatingStyles, context, update} = useFloating({
         open: true,
@@ -167,13 +165,17 @@ const LinkPopover = ({editor, onClose}: LinkPopoverProps) => {
                 editor.chain().focus().setLink({href: url}).run();
             } else {
                 const linkText = displayText || url;
-                editor.chain().focus().insertContent([
-                    {
-                        type: 'text',
-                        text: linkText,
-                        marks: [{type: 'link', attrs: {href: url}}],
-                    },
-                ]).run();
+                editor
+                    .chain()
+                    .focus()
+                    .insertContent([
+                        {
+                            type: 'text',
+                            text: linkText,
+                            marks: [{type: 'link', attrs: {href: url}}],
+                        },
+                    ])
+                    .run();
             }
         }
 
@@ -191,20 +193,23 @@ const LinkPopover = ({editor, onClose}: LinkPopoverProps) => {
         }
     }, [url]);
 
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            e.stopPropagation();
-            handleSave();
-            return;
-        }
-        if (e.key === 'Escape') {
-            e.preventDefault();
-            e.stopPropagation();
-            editor.chain().focus().run();
-            onClose();
-        }
-    }, [handleSave, onClose, editor]);
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                handleSave();
+                return;
+            }
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                editor.chain().focus().run();
+                onClose();
+            }
+        },
+        [handleSave, onClose, editor],
+    );
 
     const hasSelection = getSelectionText(editor).length > 0;
     const isUrlDirty = url.length > 0;
@@ -227,7 +232,6 @@ const LinkPopover = ({editor, onClose}: LinkPopoverProps) => {
                         />
                     </RowIcon>
                     <RowInput
-
                         // eslint-disable-next-line jsx-a11y/no-autofocus
                         autoFocus={true}
                         value={url}
@@ -244,7 +248,7 @@ const LinkPopover = ({editor, onClose}: LinkPopoverProps) => {
                         <WithTooltip title={formatMessage({id: 'wysiwyg.link.open', defaultMessage: 'Open link'})}>
                             <IconButton
                                 size='small'
-                                icon={<Icon glyph={<OpenInNewIcon/>}/>}
+                                icon={<Icon glyph={<OpenInNewIcon />} />}
                                 onClick={handleOpenExternal}
                                 aria-label={formatMessage({id: 'wysiwyg.link.open', defaultMessage: 'Open link'})}
                             />
@@ -255,7 +259,7 @@ const LinkPopover = ({editor, onClose}: LinkPopoverProps) => {
                             <IconButton
                                 size='small'
                                 destructive={true}
-                                icon={<Icon glyph={<TrashCanOutlineIcon/>}/>}
+                                icon={<Icon glyph={<TrashCanOutlineIcon />} />}
                                 onClick={handleRemove}
                                 aria-label={formatMessage({id: 'wysiwyg.link.remove', defaultMessage: 'Remove link'})}
                             />

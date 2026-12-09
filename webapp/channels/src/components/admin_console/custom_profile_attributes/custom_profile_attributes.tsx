@@ -6,7 +6,6 @@
 // naming for backward compatibility. See MM-68235.
 
 import React, {useEffect, useState, type JSX} from 'react';
-import './custom_profile_attributes.scss';
 import {FormattedList, FormattedMessage, defineMessage} from 'react-intl';
 import {useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
@@ -19,7 +18,11 @@ import {getCustomProfileAttributes} from 'mattermost-redux/selectors/entities/ge
 
 import {getPluginDisplayName} from 'selectors/plugins';
 
-import {conflictingExternalSources, externalSourceLinksFromField, externalSourceMessages} from 'components/admin_console/global_attributes/attribute_details/external_source';
+import {
+    conflictingExternalSources,
+    externalSourceLinksFromField,
+    externalSourceMessages,
+} from 'components/admin_console/global_attributes/attribute_details/external_source';
 import type {ExternalSource} from 'components/admin_console/global_attributes/attribute_details/external_source';
 import {GLOBAL_ATTRIBUTES_GROUP_NAME, GLOBAL_ATTRIBUTES_OBJECT_TYPE} from 'components/admin_console/global_attributes/constants';
 import SettingsGroup from 'components/admin_console/settings_group';
@@ -28,6 +31,8 @@ import TextSetting from 'components/admin_console/text_setting';
 import {getUserPropertyFieldLabel} from 'utils/properties';
 
 import type {GlobalState} from 'types/store';
+
+import './custom_profile_attributes.scss';
 
 type AttributeHelpTextProps = {
     attributeKey: ExternalSource;
@@ -119,9 +124,7 @@ const getAttributeKey = (id?: string): ExternalSource => {
 
 const CustomProfileAttributes: React.FC<Props> = (props: Props): JSX.Element | null => {
     const customProfileAttributeFields = useSelector((state: GlobalState) => getCustomProfileAttributes(state));
-    const [attributes, setAttributes] = useState<UserPropertyField[]>(
-        Object.values(customProfileAttributeFields),
-    );
+    const [attributes, setAttributes] = useState<UserPropertyField[]>(Object.values(customProfileAttributeFields));
     const [originalAttributes] = useState<UserPropertyField[]>(attributes);
     const attributeKey = getAttributeKey(props.id);
 
@@ -139,7 +142,9 @@ const CustomProfileAttributes: React.FC<Props> = (props: Props): JSX.Element | n
                                 // the template (canonical schema owner) and the user field
                                 // separately via the property-field API.
                                 return Promise.all([
-                                    Client4.patchPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, GLOBAL_ATTRIBUTES_OBJECT_TYPE, attr.linked_field_id, {attrs: {[attributeKey]: newValue}}),
+                                    Client4.patchPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, GLOBAL_ATTRIBUTES_OBJECT_TYPE, attr.linked_field_id, {
+                                        attrs: {[attributeKey]: newValue},
+                                    }),
                                     Client4.patchPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, 'user', attr.id, {attrs: {[attributeKey]: newValue}}),
                                 ]);
                             }
@@ -190,13 +195,7 @@ const CustomProfileAttributes: React.FC<Props> = (props: Props): JSX.Element | n
                         id='admin.customProfileAttributes.subtitle'
                         defaultMessage='You can add or remove user attributes on the <link>Attribute Management</link> page.'
                         values={{
-                            link: (msg) => (
-                                <Link
-                                    to='/admin_console/system_attributes/manage_attributes'
-                                >
-                                    {msg}
-                                </Link>
-                            ),
+                            link: (msg) => <Link to='/admin_console/system_attributes/manage_attributes'>{msg}</Link>,
                         }}
                     />
                 }
@@ -246,7 +245,7 @@ const CustomProfileAttributes: React.FC<Props> = (props: Props): JSX.Element | n
                                 />
                             );
                         } else if (isProtected) {
-                            helpText = <PluginManagedFieldHelpText pluginId={sourcePluginId}/>;
+                            helpText = <PluginManagedFieldHelpText pluginId={sourcePluginId} />;
                         } else {
                             helpText = (
                                 <AttributeHelpText
@@ -261,20 +260,22 @@ const CustomProfileAttributes: React.FC<Props> = (props: Props): JSX.Element | n
                                 key={attr.id}
                                 id={`custom_profile_attribute-${attr.name}`}
                                 label={getUserPropertyFieldLabel(attr)}
-                                value={attr.attrs?.[attributeKey] as string || ''}
+                                value={(attr.attrs?.[attributeKey] as string) || ''}
                                 onChange={(id, newValue) => {
-                                    setAttributes((prevAttrs) => prevAttrs.map((a) => {
-                                        if (a.id === attr.id) {
-                                            return {
-                                                ...a,
-                                                attrs: {
-                                                    ...a.attrs,
-                                                    [attributeKey]: newValue,
-                                                },
-                                            };
-                                        }
-                                        return a;
-                                    }));
+                                    setAttributes((prevAttrs) =>
+                                        prevAttrs.map((a) => {
+                                            if (a.id === attr.id) {
+                                                return {
+                                                    ...a,
+                                                    attrs: {
+                                                        ...a.attrs,
+                                                        [attributeKey]: newValue,
+                                                    },
+                                                };
+                                            }
+                                            return a;
+                                        }),
+                                    );
                                     props.setSaveNeeded();
                                 }}
                                 setByEnv={false}

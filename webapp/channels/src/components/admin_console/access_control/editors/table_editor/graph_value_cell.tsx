@@ -55,7 +55,7 @@ export default function GraphValueCell({
             buttonDataTestId='valueSelectorMenuButton'
             placeholder={placeholder}
             className='values-editor'
-            trailingChips={row.hasMaskedValues ? <MaskedChip/> : undefined}
+            trailingChips={row.hasMaskedValues ? <MaskedChip /> : undefined}
             extraMenuItems={onSelectTarget ? channelAttributeMenuItems(channelFields, row.targetAttribute, onSelectTarget, formatMessage) : undefined}
         />
     );

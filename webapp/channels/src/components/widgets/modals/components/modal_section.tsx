@@ -13,12 +13,7 @@ type Props = {
     titleSuffix?: JSX.Element;
 };
 
-function ModalSection({
-    title,
-    description,
-    content,
-    titleSuffix,
-}: Props) {
+function ModalSection({title, description, content, titleSuffix}: Props) {
     const titleComponent = title && (
         <h4 className='modalSectionTitle'>
             {title}
@@ -26,11 +21,7 @@ function ModalSection({
         </h4>
     );
 
-    const descriptionComponent = description && (
-        <p className='modalSectionDescription'>
-            {description}
-        </p>
-    );
+    const descriptionComponent = description && <p className='modalSectionDescription'>{description}</p>;
 
     return (
         <section className='mm-modal-generic-section'>
@@ -40,9 +31,7 @@ function ModalSection({
                     {descriptionComponent}
                 </div>
             )}
-            <div className='modalSectionContent'>
-                {content}
-            </div>
+            <div className='modalSectionContent'>{content}</div>
         </section>
     );
 }

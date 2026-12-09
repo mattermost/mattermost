@@ -14,10 +14,14 @@ import DataPrefetch from './data_prefetch';
 
 const mockQueue: Array<() => Promise<void>> = [];
 
-jest.mock('p-queue', () => class PQueueMock {
-    add = (o: () => Promise<void>) => mockQueue.push(o);
-    clear = () => mockQueue.splice(0, mockQueue.length);
-});
+jest.mock(
+    'p-queue',
+    () =>
+        class PQueueMock {
+            add = (o: () => Promise<void>) => mockQueue.push(o);
+            clear = () => mockQueue.splice(0, mockQueue.length);
+        },
+);
 
 jest.mock('actions/user_actions', () => ({
     loadProfilesForSidebar: jest.fn(() => Promise.resolve({})),
@@ -34,39 +38,42 @@ describe('/components/data_prefetch', () => {
         },
         prefetchRequestStatus: {},
         sidebarLoaded: true,
-        unreadChannels: [TestHelper.getChannelMock({
-            id: 'mentionChannel',
-            display_name: 'mentionChannel',
-            create_at: 0,
-            update_at: 0,
-            delete_at: 0,
-            team_id: 'team_id',
-            type: 'O' as ChannelType,
-            name: '',
-            header: '',
-            purpose: '',
-            creator_id: '',
-            scheme_id: '',
-            group_constrained: false,
-            last_post_at: 1234,
-            last_root_post_at: 1234,
-        }), TestHelper.getChannelMock({
-            id: 'unreadChannel',
-            display_name: 'unreadChannel',
-            create_at: 0,
-            update_at: 0,
-            delete_at: 0,
-            team_id: 'team_id',
-            type: 'O' as ChannelType,
-            name: '',
-            header: '',
-            purpose: '',
-            creator_id: '',
-            scheme_id: '',
-            group_constrained: false,
-            last_post_at: 1235,
-            last_root_post_at: 1235,
-        })],
+        unreadChannels: [
+            TestHelper.getChannelMock({
+                id: 'mentionChannel',
+                display_name: 'mentionChannel',
+                create_at: 0,
+                update_at: 0,
+                delete_at: 0,
+                team_id: 'team_id',
+                type: 'O' as ChannelType,
+                name: '',
+                header: '',
+                purpose: '',
+                creator_id: '',
+                scheme_id: '',
+                group_constrained: false,
+                last_post_at: 1234,
+                last_root_post_at: 1234,
+            }),
+            TestHelper.getChannelMock({
+                id: 'unreadChannel',
+                display_name: 'unreadChannel',
+                create_at: 0,
+                update_at: 0,
+                delete_at: 0,
+                team_id: 'team_id',
+                type: 'O' as ChannelType,
+                name: '',
+                header: '',
+                purpose: '',
+                creator_id: '',
+                scheme_id: '',
+                group_constrained: false,
+                last_post_at: 1235,
+                last_root_post_at: 1235,
+            }),
+        ],
     };
 
     beforeEach(() => {
@@ -76,9 +83,7 @@ describe('/components/data_prefetch', () => {
 
     test('should fetch posts for current channel on first channel load', async () => {
         const props = {...defaultProps};
-        const {rerender} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender} = renderWithContext(<DataPrefetch {...props} />);
 
         // Change channels and wait for async componentDidUpdate to resolve
         rerender(
@@ -102,9 +107,7 @@ describe('/components/data_prefetch', () => {
             ...defaultProps,
             sidebarLoaded: false,
         };
-        const {rerender} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender} = renderWithContext(<DataPrefetch {...props} />);
 
         expect(loadProfilesForSidebar).not.toHaveBeenCalled();
 
@@ -140,9 +143,7 @@ describe('/components/data_prefetch', () => {
                 3: [],
             },
         };
-        const {rerender} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender} = renderWithContext(<DataPrefetch {...props} />);
 
         rerender(
             <DataPrefetch
@@ -183,9 +184,7 @@ describe('/components/data_prefetch', () => {
                 2: ['unreadChannel0', 'unreadChannel1', 'unreadChannel2'],
             },
         };
-        const {rerender} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender} = renderWithContext(<DataPrefetch {...props} />);
 
         rerender(
             <DataPrefetch
@@ -252,9 +251,7 @@ describe('/components/data_prefetch', () => {
                 unreadChannel: 'success',
             },
         };
-        const {rerender} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender} = renderWithContext(<DataPrefetch {...props} />);
 
         rerender(
             <DataPrefetch
@@ -284,27 +281,27 @@ describe('/components/data_prefetch', () => {
             prefetchQueueObj: {
                 1: ['mentionChannel'],
             },
-            unreadChannels: [{
-                id: 'mentionChannel',
-                display_name: 'mentionChannel',
-                create_at: 0,
-                update_at: 0,
-                delete_at: 0,
-                team_id: 'team_id',
-                type: 'O' as ChannelType,
-                name: '',
-                header: '',
-                purpose: '',
-                creator_id: '',
-                scheme_id: '',
-                group_constrained: false,
-                last_post_at: 12345,
-                last_root_post_at: 12345,
-            }],
+            unreadChannels: [
+                {
+                    id: 'mentionChannel',
+                    display_name: 'mentionChannel',
+                    create_at: 0,
+                    update_at: 0,
+                    delete_at: 0,
+                    team_id: 'team_id',
+                    type: 'O' as ChannelType,
+                    name: '',
+                    header: '',
+                    purpose: '',
+                    creator_id: '',
+                    scheme_id: '',
+                    group_constrained: false,
+                    last_post_at: 12345,
+                    last_root_post_at: 12345,
+                },
+            ],
         };
-        const {rerender} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender} = renderWithContext(<DataPrefetch {...props} />);
 
         rerender(
             <DataPrefetch
@@ -336,27 +333,27 @@ describe('/components/data_prefetch', () => {
             prefetchQueueObj: {
                 1: ['mentionChannel'],
             },
-            unreadChannels: [{
-                id: 'mentionChannel',
-                display_name: 'mentionChannel',
-                create_at: 0,
-                update_at: 0,
-                delete_at: 0,
-                team_id: 'team_id',
-                type: 'D' as ChannelType,
-                name: '',
-                header: '',
-                purpose: '',
-                creator_id: '',
-                scheme_id: '',
-                group_constrained: false,
-                last_post_at: 12345,
-                last_root_post_at: 12345,
-            }],
+            unreadChannels: [
+                {
+                    id: 'mentionChannel',
+                    display_name: 'mentionChannel',
+                    create_at: 0,
+                    update_at: 0,
+                    delete_at: 0,
+                    team_id: 'team_id',
+                    type: 'D' as ChannelType,
+                    name: '',
+                    header: '',
+                    purpose: '',
+                    creator_id: '',
+                    scheme_id: '',
+                    group_constrained: false,
+                    last_post_at: 12345,
+                    last_root_post_at: 12345,
+                },
+            ],
         };
-        const {rerender} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender} = renderWithContext(<DataPrefetch {...props} />);
 
         rerender(
             <DataPrefetch
@@ -386,21 +383,17 @@ describe('/components/data_prefetch', () => {
             sidebarLoaded: false,
         };
 
-        const {rerender, unmount} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender, unmount} = renderWithContext(<DataPrefetch {...props} />);
 
         // Rerender with same props - no sidebar loaded
-        rerender(<DataPrefetch {...props}/>);
+        rerender(<DataPrefetch {...props} />);
 
         expect(loadProfilesForSidebar).not.toHaveBeenCalled();
 
         unmount();
 
         // With current channel loaded first
-        const {rerender: rerender2} = renderWithContext(
-            <DataPrefetch {...props}/>,
-        );
+        const {rerender: rerender2} = renderWithContext(<DataPrefetch {...props} />);
         rerender2(
             <DataPrefetch
                 {...props}

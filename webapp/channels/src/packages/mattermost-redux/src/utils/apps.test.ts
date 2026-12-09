@@ -521,10 +521,7 @@ describe('Apps Utils', () => {
                     {
                         name: 'opt1',
                         type: AppFieldTypes.STATIC_SELECT,
-                        options: [
-                            {value: 'opt1'} as AppSelectOption,
-                            {} as AppSelectOption,
-                        ],
+                        options: [{value: 'opt1'} as AppSelectOption, {} as AppSelectOption],
                     },
                 ],
             };
@@ -533,9 +530,7 @@ describe('Apps Utils', () => {
                     {
                         name: 'opt1',
                         type: AppFieldTypes.STATIC_SELECT,
-                        options: [
-                            {value: 'opt1'} as AppSelectOption,
-                        ],
+                        options: [{value: 'opt1'} as AppSelectOption],
                     },
                 ],
             };
@@ -654,7 +649,7 @@ describe('Apps Utils', () => {
             cleanForm(inForm);
             expect(inForm).toEqual(outForm);
         });
-        test('invalid static options don\'t consume namespace', () => {
+        test("invalid static options don't consume namespace", () => {
             const inForm: AppForm = {
                 fields: [
                     {
@@ -709,9 +704,7 @@ describe('Apps Utils', () => {
                     {
                         name: 'opt1',
                         type: AppFieldTypes.STATIC_SELECT,
-                        options: [
-                            {} as AppSelectOption,
-                        ],
+                        options: [{} as AppSelectOption],
                     },
                 ],
             };
@@ -728,9 +721,7 @@ describe('Apps Utils', () => {
                     {
                         name: 'field1',
                         type: AppFieldTypes.STATIC_SELECT,
-                        options: [
-                            {} as AppSelectOption,
-                        ],
+                        options: [{} as AppSelectOption],
                     },
                     {
                         name: 'field1',

@@ -118,11 +118,7 @@ export type AdminDefinitionSettingFileUpload = AdminDefinitionSettingBase & {
     uploading_text: string | MessageDescriptor;
     fileType: string;
     upload_action: (file: File, success: (data: any) => void, error: (err: any) => void) => void;
-    set_action?: (
-        success: (filename: string) => void,
-        error: (err: {message: string}) => void,
-        data: string,
-    ) => void;
+    set_action?: (success: (filename: string) => void, error: (err: {message: string}) => void, data: string) => void;
     setFromMetadataField?: string;
     remove_action: (success: (data: any) => void, error: (err: any) => void) => void;
 };
@@ -174,14 +170,21 @@ type AdminDefinitionSettingExpandable = AdminDefinitionSettingBase & {
     settings: AdminDefinitionSetting[];
 };
 
-export type AdminDefinitionSetting = AdminDefinitionSettingCustom |
-AdminDefinitionSettingInput | AdminDefinitionSettingGenerated |
-AdminDefinitionSettingBanner | AdminDefinitionSettingDropdown |
-AdminDefinitionSettingButton | AdminDefinitionSettingFileUpload |
-AdminDefinitionSettingJobsTable | AdminDefinitionSettingLanguage |
-AdminDefinitionSettingUsername | AdminDefinitionSettingPermission |
-AdminDefinitionSettingRadio | AdminDefinitionSettingRole |
-AdminDefinitionSettingExpandable;
+export type AdminDefinitionSetting =
+    | AdminDefinitionSettingCustom
+    | AdminDefinitionSettingInput
+    | AdminDefinitionSettingGenerated
+    | AdminDefinitionSettingBanner
+    | AdminDefinitionSettingDropdown
+    | AdminDefinitionSettingButton
+    | AdminDefinitionSettingFileUpload
+    | AdminDefinitionSettingJobsTable
+    | AdminDefinitionSettingLanguage
+    | AdminDefinitionSettingUsername
+    | AdminDefinitionSettingPermission
+    | AdminDefinitionSettingRadio
+    | AdminDefinitionSettingRole
+    | AdminDefinitionSettingExpandable;
 
 export type AdminDefinitionConfigSchemaSettings = {
     id: string;
@@ -246,4 +249,14 @@ export type SearchableStrings = Array<string | MessageDescriptor | Parameters<Fo
 
 export type AdminDefinition = {[key: string]: AdminDefinitionSection};
 
-export type Check = boolean | ((config: Partial<AdminConfig>, state: any, license?: ClientLicense, enterpriseReady?: boolean, consoleAccess?: ConsoleAccess, cloud?: CloudState, isSystemAdmin?: boolean) => boolean);
+export type Check =
+    | boolean
+    | ((
+          config: Partial<AdminConfig>,
+          state: any,
+          license?: ClientLicense,
+          enterpriseReady?: boolean,
+          consoleAccess?: ConsoleAccess,
+          cloud?: CloudState,
+          isSystemAdmin?: boolean,
+      ) => boolean);

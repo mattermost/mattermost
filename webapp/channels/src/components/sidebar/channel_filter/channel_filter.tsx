@@ -6,9 +6,7 @@ import React from 'react';
 import {defineMessages, injectIntl} from 'react-intl';
 import type {IntlShape} from 'react-intl';
 
-import {
-    FilterVariantIcon,
-} from '@mattermost/compass-icons/components';
+import {FilterVariantIcon} from '@mattermost/compass-icons/components';
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
@@ -36,7 +34,8 @@ const messages = defineMessages({
     menuButton: {
         id: 'sidebar_left.channel_filter.menuButton',
         defaultMessage: 'Filter channels',
-        description: 'Tooltip and accessible name of the filter button above the channel list while the product navigation rail splits boards from channels. It opens a menu of view options.',
+        description:
+            'Tooltip and accessible name of the filter button above the channel list while the product navigation rail splits boards from channels. It opens a menu of view options.',
     },
     menu: {
         id: 'sidebar_left.channel_filter.menu',
@@ -51,7 +50,8 @@ const messages = defineMessages({
     showBoards: {
         id: 'sidebar_left.channel_filter.showBoards',
         defaultMessage: 'Show boards',
-        description: 'Checkbox item in the channel filter menu, shown in the Channels view of the product navigation rail. When checked, boards are listed alongside channels instead of only under Boards.',
+        description:
+            'Checkbox item in the channel filter menu, shown in the Channels view of the product navigation rail. When checked, boards are listed alongside channels instead of only under Boards.',
     },
 });
 
@@ -136,7 +136,7 @@ export class ChannelFilter extends React.PureComponent<Props> {
                         class: classNames('SidebarFilters_filterButton', {active: unreadFilterEnabled}),
                         dataTestId: 'sidebar-unread-filter-button',
                         'aria-label': label,
-                        children: <i className='icon icon-filter-variant'/>,
+                        children: <i className='icon icon-filter-variant' />,
                     }}
                     menuButtonTooltip={{text: label}}
                     menu={{
@@ -185,7 +185,7 @@ export class ChannelFilter extends React.PureComponent<Props> {
                         size='small'
                         padding='compact'
                         className={classNames('SidebarFilters_filterButton', {active: unreadFilterEnabled})}
-                        icon={<Icon glyph={<FilterVariantIcon/>}/>}
+                        icon={<Icon glyph={<FilterVariantIcon />} />}
                         toggled={unreadFilterEnabled}
                         data-testid='sidebar-unread-filter-button'
                         onClick={this.handleUnreadFilterClick}

@@ -38,7 +38,9 @@ describe('getSyncedAttributeReferences', () => {
     const fields = [clearance, program, tags, level, prot, emptyLdap];
 
     it('ignores names that appear only inside literals', () => {
-        expect(getSyncedAttributeReferences('user.attributes.Clearance == "Secret" && user.attributes.Tags == "user.attributes.Program"', fields)).toEqual([clearance]);
+        expect(getSyncedAttributeReferences('user.attributes.Clearance == "Secret" && user.attributes.Tags == "user.attributes.Program"', fields)).toEqual([
+            clearance,
+        ]);
     });
 
     it('returns LDAP and SAML fields in field order', () => {
@@ -46,7 +48,12 @@ describe('getSyncedAttributeReferences', () => {
     });
 
     it('excludes admin-managed, protected, empty-LDAP and plain fields', () => {
-        expect(getSyncedAttributeReferences('user.attributes.Level == "Gold" && user.attributes.Prot == "x" && user.attributes.EmptyLdap == "z" && user.attributes.Tags == "a"', fields)).toEqual([]);
+        expect(
+            getSyncedAttributeReferences(
+                'user.attributes.Level == "Gold" && user.attributes.Prot == "x" && user.attributes.EmptyLdap == "z" && user.attributes.Tags == "a"',
+                fields,
+            ),
+        ).toEqual([]);
     });
 
     it('returns nothing for an empty expression', () => {
@@ -66,7 +73,9 @@ describe('getSyncedAttributeReferences', () => {
     });
 
     it('finds a synced name after a comment with an apostrophe', () => {
-        expect(getSyncedAttributeReferences('// don\'t drop this\nuser.attributes.Tags == \'a\' && user.attributes.Clearance == "b"', fields)).toEqual([clearance]);
+        expect(getSyncedAttributeReferences("// don't drop this\nuser.attributes.Tags == 'a' && user.attributes.Clearance == \"b\"", fields)).toEqual([
+            clearance,
+        ]);
     });
 
     it('finds a synced name with whitespace or a newline around the dots', () => {
@@ -89,7 +98,11 @@ describe('getHiddenNativeReferences', () => {
     });
 
     it('finds every hidden native in a hand-written expression, in hidden-list order', () => {
-        expect(getHiddenNativeReferences('user.isbot == false || (user.email.endsWith("@x.com") && user.verified == true)')).toEqual(['email', 'verified', 'isbot']);
+        expect(getHiddenNativeReferences('user.isbot == false || (user.email.endsWith("@x.com") && user.verified == true)')).toEqual([
+            'email',
+            'verified',
+            'isbot',
+        ]);
     });
 
     it('finds bracket access on the user object', () => {
@@ -97,7 +110,7 @@ describe('getHiddenNativeReferences', () => {
     });
 
     it('finds single-quoted bracket access', () => {
-        expect(getHiddenNativeReferences('user[\'verified\'] == true')).toEqual(['verified']);
+        expect(getHiddenNativeReferences("user['verified'] == true")).toEqual(['verified']);
     });
 
     it('finds a negated selector', () => {
@@ -119,7 +132,11 @@ describe('getHiddenNativeReferences', () => {
     });
 
     it('ignores allowed natives, custom and session attributes with the same names', () => {
-        expect(getHiddenNativeReferences('user.createat.youngerThanDays(7) && user.attributes.email == "a" && user.session.isbot == "b" && user.attributes["verified"] == "c"')).toEqual([]);
+        expect(
+            getHiddenNativeReferences(
+                'user.createat.youngerThanDays(7) && user.attributes.email == "a" && user.session.isbot == "b" && user.attributes["verified"] == "c"',
+            ),
+        ).toEqual([]);
     });
 
     it('ignores names inside literals and comments', () => {

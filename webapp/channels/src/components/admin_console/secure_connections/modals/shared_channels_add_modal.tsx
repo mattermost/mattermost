@@ -37,13 +37,7 @@ type Props = {
 
 const noop = () => {};
 
-function SharedChannelsAddModal({
-    onExited,
-    onCancel,
-    onConfirm,
-    onHide: close,
-    remoteId,
-}: Props) {
+function SharedChannelsAddModal({onExited, onCancel, onConfirm, onHide: close, remoteId}: Props) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const [remotesByChannelId] = useSharedChannelRemotes(remoteId);
@@ -72,39 +66,46 @@ function SharedChannelsAddModal({
         setDone(false);
     }, []);
 
-    const loadChannels = useLatest(async (signal, query: string) => {
-        if (!query) {
-            return [];
-        }
+    const loadChannels = useLatest(
+        async (signal, query: string) => {
+            if (!query) {
+                return [];
+            }
 
-        const {data} = await dispatch(searchAllChannels(query, {page: 0, per_page: 20, exclude_remote: true, signal}));
-        if (data) {
-            return data.channels.filter(({id}) => {
-                const remote = remotesByChannelId?.[id];
+            const {data} = await dispatch(searchAllChannels(query, {page: 0, per_page: 20, exclude_remote: true, signal}));
+            if (data) {
+                return data.channels.filter(({id}) => {
+                    const remote = remotesByChannelId?.[id];
 
-                if (remote && remote.delete_at === 0) {
-                    // exclude channels already shared with this remote
-                    return false;
-                }
+                    if (remote && remote.delete_at === 0) {
+                        // exclude channels already shared with this remote
+                        return false;
+                    }
 
-                if (remote && remote.delete_at !== 0) {
-                    // include channels previously shared with this remote
+                    if (remote && remote.delete_at !== 0) {
+                        // include channels previously shared with this remote
+                        return true;
+                    }
+
+                    // include channels never associated with this remote
                     return true;
-                }
+                });
+            }
 
-                // include channels never associated with this remote
-                return true;
-            });
-        }
-
-        return [];
-    }, [searchAllChannels, remotesByChannelId], {delay: TYPING_DELAY_MS});
+            return [];
+        },
+        [searchAllChannels, remotesByChannelId],
+        {delay: TYPING_DELAY_MS},
+    );
 
     const formatLabel: ComponentProps<typeof ChannelsInput<ChannelWithTeamData>>['formatOptionLabel'] = (channel) => {
         return (
             <>
-                <ChannelLabel channel={channel}/>
-                <SecondaryTextRight className='selected-hidden'>{'~'}{channel.name}</SecondaryTextRight>
+                <ChannelLabel channel={channel} />
+                <SecondaryTextRight className='selected-hidden'>
+                    {'~'}
+                    {channel.name}
+                </SecondaryTextRight>
                 <SecondaryTextRight className='selected-hidden'>{channel.team_display_name}</SecondaryTextRight>
             </>
         );
@@ -128,30 +129,32 @@ function SharedChannelsAddModal({
 
     return (
         <GenericModal
-            modalHeaderText={(
+            modalHeaderText={
                 <FormattedMessage
                     id='admin.secure_connections.shared_channels.add.title'
                     defaultMessage='Select channels'
                 />
-            )}
-            modalSubheaderText={(
+            }
+            modalSubheaderText={
                 <FormattedMessage
                     tagName={ModalParagraph}
                     id={'admin.secure_connections.shared_channels.add.message'}
                     defaultMessage={'Please select a team and channels to share'}
                 />
-            )}
-            confirmButtonText={done ? (
-                <FormattedMessage
-                    id='admin.secure_connections.shared_channels.add.close.button'
-                    defaultMessage='Close'
-                />
-            ) : (
-                <FormattedMessage
-                    id='admin.secure_connections.shared_channels.add.confirm.button'
-                    defaultMessage='Share'
-                />
-            )}
+            }
+            confirmButtonText={
+                done ? (
+                    <FormattedMessage
+                        id='admin.secure_connections.shared_channels.add.close.button'
+                        defaultMessage='Close'
+                    />
+                ) : (
+                    <FormattedMessage
+                        id='admin.secure_connections.shared_channels.add.confirm.button'
+                        defaultMessage='Share'
+                    />
+                )
+            }
             handleCancel={onCancel ?? noop}
             handleConfirm={handleConfirm}
             autoCloseOnConfirmButton={false}
@@ -182,15 +185,16 @@ function SharedChannelsAddModal({
                     autoFocus={true}
                     formatOptionLabel={formatLabel}
                 />
-                {errors && Object.entries(errors).map(([id, err]) => {
-                    return (
-                        <ChannelError
-                            key={id}
-                            id={id}
-                            err={err}
-                        />
-                    );
-                })}
+                {errors &&
+                    Object.entries(errors).map(([id, err]) => {
+                        return (
+                            <ChannelError
+                                key={id}
+                                id={id}
+                                err={err}
+                            />
+                        );
+                    })}
             </ModalBody>
         </GenericModal>
     );
@@ -204,7 +208,9 @@ const ChannelError = (props: {id: string; err: ServerError}) => {
             bold={true}
             channel={channel}
         />
-    ) : props.id;
+    ) : (
+        props.id
+    );
 
     let message = (
         <FormattedMessage
@@ -287,7 +293,11 @@ const TYPING_DELAY_MS = 250;
  * Auto-cancels any prior func calls that are still pending
  * @param func cancelable func; the provided signal will be aborted if any subsequent func calls are made
  */
-export const useLatest = <TArgs extends unknown[], TResult>(func: (signal: AbortSignal, ...args: TArgs) => Promise<TResult>, deps: DependencyList, opts?: {delay: number}) => {
+export const useLatest = <TArgs extends unknown[], TResult>(
+    func: (signal: AbortSignal, ...args: TArgs) => Promise<TResult>,
+    deps: DependencyList,
+    opts?: {delay: number},
+) => {
     const r = useRef<{controller: AbortController; handler?: NodeJS.Timeout}>(undefined);
 
     const start = useCallback(() => {
@@ -310,17 +320,20 @@ export const useLatest = <TArgs extends unknown[], TResult>(func: (signal: Abort
 
     useEffect(() => cancel, [cancel]);
 
-    return useCallback(async (...args: TArgs) => {
-        cancel();
-        const currentRequest = start();
+    return useCallback(
+        async (...args: TArgs) => {
+            cancel();
+            const currentRequest = start();
 
-        return new Promise<TResult>((resolve, reject) => {
-            currentRequest.handler = setTimeout(async () => {
-                func(currentRequest.controller.signal, ...args).then(resolve, reject);
-            }, opts?.delay || TYPING_DELAY_MS);
-        });
+            return new Promise<TResult>((resolve, reject) => {
+                currentRequest.handler = setTimeout(async () => {
+                    func(currentRequest.controller.signal, ...args).then(resolve, reject);
+                }, opts?.delay || TYPING_DELAY_MS);
+            });
 
-        // These types are complicated and make it hard to memoize this correctly.
-        // eslint-disable-next-line react-hooks/use-memo
-    }, [start, cancel, ...deps]);
+            // These types are complicated and make it hard to memoize this correctly.
+            // eslint-disable-next-line react-hooks/use-memo
+        },
+        [start, cancel, ...deps],
+    );
 };

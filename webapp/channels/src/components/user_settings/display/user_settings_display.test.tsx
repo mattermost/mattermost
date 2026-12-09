@@ -12,22 +12,22 @@ import UserSettingsDisplay from './user_settings_display';
 
 jest.mock('./manage_timezones', () => ({
     __esModule: true,
-    default: () => <div data-testid='manage-timezones'/>,
+    default: () => <div data-testid='manage-timezones' />,
 }));
 
 jest.mock('./manage_languages', () => ({
     __esModule: true,
-    default: () => <div data-testid='manage-languages'/>,
+    default: () => <div data-testid='manage-languages' />,
 }));
 
 jest.mock('components/user_settings/display/user_settings_theme', () => ({
     __esModule: true,
-    default: () => <div data-testid='theme-setting'/>,
+    default: () => <div data-testid='theme-setting' />,
 }));
 
 jest.mock('./render_emoticons_as_emoji', () => ({
     __esModule: true,
-    default: () => <div data-testid='render-emoticons'/>,
+    default: () => <div data-testid='render-emoticons' />,
 }));
 
 jest.mock('utils/timezone', () => ({
@@ -68,9 +68,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
                 offset: 4,
                 isdst: false,
                 text: '(UTC+04:00) Yerevan',
-                utc: [
-                    'Asia/Yerevan',
-                ],
+                utc: ['Asia/Yerevan'],
             },
             {
                 value: 'Afghanistan Standard Time',
@@ -78,9 +76,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
                 offset: 4.5,
                 isdst: false,
                 text: '(UTC+04:30) Kabul',
-                utc: [
-                    'Asia/Kabul',
-                ],
+                utc: ['Asia/Kabul'],
             },
         ],
         userTimezone: {
@@ -125,7 +121,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         const updateSection = jest.fn();
 
         const props = {...requiredProps, updateSection, activeSection: 'clock'};
-        renderWithContext(<UserSettingsDisplay {...props}/>);
+        renderWithContext(<UserSettingsDisplay {...props} />);
 
         await userEvent.click(screen.getByTestId('saveSetting'));
         expect(updateSection).toHaveBeenCalledWith('');
@@ -135,7 +131,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         const updateSection = jest.fn();
 
         const props = {...requiredProps, updateSection, activeSection: 'clock'};
-        renderWithContext(<UserSettingsDisplay {...props}/>);
+        renderWithContext(<UserSettingsDisplay {...props} />);
 
         // Click Save → handleSubmit → updateSection('')
         await userEvent.click(screen.getByTestId('saveSetting'));
@@ -150,7 +146,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
     test('should have called closeModal', async () => {
         const closeModal = jest.fn();
         const props = {...requiredProps, closeModal};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         await userEvent.click(container.querySelector('#closeButton')!);
         expect(closeModal).toHaveBeenCalled();
@@ -159,7 +155,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
     test('should have called collapseModal', async () => {
         const collapseModal = jest.fn();
         const props = {...requiredProps, collapseModal};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         await userEvent.click(container.querySelector('.fa-angle-left')!);
         expect(collapseModal).toHaveBeenCalled();
@@ -167,7 +163,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update militaryTime state', async () => {
         const props = {...requiredProps, activeSection: 'clock'};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#clockFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#clockFormatB') as HTMLInputElement;
@@ -181,7 +177,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update teammateNameDisplay state', async () => {
         const props = {...requiredProps, activeSection: 'name_format'};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#name_formatFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#name_formatFormatB') as HTMLInputElement;
@@ -199,7 +195,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update channelDisplayMode state', async () => {
         const props = {...requiredProps, activeSection: 'channel_display_mode'};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#channel_display_modeFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#channel_display_modeFormatB') as HTMLInputElement;
@@ -213,7 +209,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update messageDisplay state', async () => {
         const props = {...requiredProps, activeSection: 'message_display'};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#message_displayFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#message_displayFormatB') as HTMLInputElement;
@@ -227,7 +223,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update collapseDisplay state', async () => {
         const props = {...requiredProps, activeSection: 'collapse'};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#collapseFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#collapseFormatB') as HTMLInputElement;
@@ -241,7 +237,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update linkPreviewDisplay state', async () => {
         const props = {...requiredProps, activeSection: 'linkpreview', enableLinkPreviews: true};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#linkpreviewFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#linkpreviewFormatB') as HTMLInputElement;
@@ -255,7 +251,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update display state', async () => {
         const props = {...requiredProps, activeSection: 'linkpreview', enableLinkPreviews: true};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         // Click radio buttons in the link preview section to test handleOnChange
         const radioA = container.querySelector('#linkpreviewFormatA') as HTMLInputElement;
@@ -270,7 +266,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update collapsed reply threads state', async () => {
         const props = {...requiredProps, activeSection: 'collapsed_reply_threads', collapsedReplyThreadsAllowUserPreference: true};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#collapsed_reply_threadsFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#collapsed_reply_threadsFormatB') as HTMLInputElement;
@@ -284,7 +280,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
 
     test('should update last active state', async () => {
         const props = {...requiredProps, activeSection: 'lastactive', lastActiveTimeEnabled: true};
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioA = container.querySelector('#lastactiveFormatA') as HTMLInputElement;
         const radioB = container.querySelector('#lastactiveFormatB') as HTMLInputElement;
@@ -297,7 +293,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
     });
 
     test('should show the collapse category with unread channels setting', () => {
-        renderWithContext(<UserSettingsDisplay {...requiredProps}/>);
+        renderWithContext(<UserSettingsDisplay {...requiredProps} />);
 
         expect(screen.getByText('Collapse category with unread channels')).toBeInTheDocument();
     });
@@ -309,7 +305,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'collapse_category_with_unreads',
             actions: {...requiredProps.actions, savePreferences},
         };
-        const {container} = renderWithContext(<UserSettingsDisplay {...props}/>);
+        const {container} = renderWithContext(<UserSettingsDisplay {...props} />);
 
         const radioOn = container.querySelector('#collapse_category_with_unreadsFormatA') as HTMLInputElement;
         expect(radioOn).not.toBeChecked();
@@ -318,11 +314,16 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         expect(radioOn).toBeChecked();
 
         await userEvent.click(screen.getByTestId('saveSetting'));
-        expect(savePreferences).toHaveBeenCalledWith('user_id', expect.arrayContaining([{
-            user_id: 'user_id',
-            category: 'display_settings',
-            name: 'collapse_category_with_unreads',
-            value: 'true',
-        }]));
+        expect(savePreferences).toHaveBeenCalledWith(
+            'user_id',
+            expect.arrayContaining([
+                {
+                    user_id: 'user_id',
+                    category: 'display_settings',
+                    name: 'collapse_category_with_unreads',
+                    value: 'true',
+                },
+            ]),
+        );
     });
 });

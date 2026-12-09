@@ -34,7 +34,7 @@ describe('components/backstage/components/BackstageSidebar', () => {
     const renderAtIntegrationsPath = (props: ComponentProps<typeof BackstageSidebar>) => {
         return renderWithContext(
             <MemoryRouter initialEntries={['/team_name/integrations']}>
-                <BackstageSidebar {...props}/>
+                <BackstageSidebar {...props} />
             </MemoryRouter>,
         );
     };

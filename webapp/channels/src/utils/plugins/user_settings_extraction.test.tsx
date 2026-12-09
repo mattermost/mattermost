@@ -85,15 +85,11 @@ function getFullExample(): PluginConfiguration {
 }
 
 function CustomSection() {
-    return (
-        <div>{'Custom Section'}</div>
-    );
+    return <div>{'Custom Section'}</div>;
 }
 
 function CustomInput() {
-    return (
-        <input>{'Custom Input'}</input>
-    );
+    return <input>{'Custom Input'}</input>;
 }
 
 function getCustomExample(): PluginConfiguration {
@@ -317,10 +313,12 @@ describe('extractPluginUserSettings', () => {
 
     it('reject configs without valid sections', () => {
         const config = getFullExample();
-        config.sections = [{
-            settings: [],
-            title: 'foo',
-        }];
+        config.sections = [
+            {
+                settings: [],
+                title: 'foo',
+            },
+        ];
 
         const res: any = extractPluginUserSettings(config, 'PluginId');
         expect(res).toBeFalsy();
@@ -471,7 +469,7 @@ describe('extractPluginUserSettings', () => {
 
         it('invalid setting component', () => {
             const config: any = getCustomExample();
-            config.sections[1].settings[0].component = (<div/>); // Not a component but an element
+            config.sections[1].settings[0].component = <div />; // Not a component but an element
             const res = extractPluginUserSettings(config, 'PluginId');
             expect(res).toBeTruthy();
             expect(res?.sections).toHaveLength(2);
@@ -482,7 +480,7 @@ describe('extractPluginUserSettings', () => {
 
         it('invalid section component', () => {
             const config: any = getCustomExample();
-            config.sections[2].component = (<div/>); // Not a component but an element
+            config.sections[2].component = <div />; // Not a component but an element
             const res = extractPluginUserSettings(config, 'PluginId');
             expect(res).toBeTruthy();
             expect(res?.sections).toHaveLength(2);

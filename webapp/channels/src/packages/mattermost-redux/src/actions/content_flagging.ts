@@ -174,19 +174,18 @@ function getContentFlaggingChannel(channelId: string, flaggedPostId: string): Ac
 export function loadContentFlaggingChannel(identifier: ContentFlaggingChannelRequestIdentifier): ActionFuncAsync<Channel> {
     return async (dispatch, getState, {loaders}: any) => {
         if (!loaders.contentFlaggingChannelLoader) {
-            loaders.contentFlaggingChannelLoader =
-                new DelayedDataLoader<ContentFlaggingChannelRequestIdentifier>({
-                    fetchBatch: ([{flaggedPostId, channelId}]) => {
-                        if (channelId && flaggedPostId) {
-                            return dispatch(getContentFlaggingChannel(channelId, flaggedPostId));
-                        }
+            loaders.contentFlaggingChannelLoader = new DelayedDataLoader<ContentFlaggingChannelRequestIdentifier>({
+                fetchBatch: ([{flaggedPostId, channelId}]) => {
+                    if (channelId && flaggedPostId) {
+                        return dispatch(getContentFlaggingChannel(channelId, flaggedPostId));
+                    }
 
-                        return Promise.resolve(null);
-                    },
-                    maxBatchSize: 1,
-                    wait: 200,
-                    comparator: channelComparator,
-                });
+                    return Promise.resolve(null);
+                },
+                maxBatchSize: 1,
+                wait: 200,
+                comparator: channelComparator,
+            });
         }
 
         const loader = loaders.contentFlaggingChannelLoader as DelayedDataLoader<ContentFlaggingChannelRequestIdentifier>;
@@ -219,19 +218,18 @@ function getContentFlaggingTeam(teamId: string, flaggedPostId: string): ActionFu
 export function loadContentFlaggingTeam(identifier: ContentFlaggingTeamRequestIdentifier): ActionFuncAsync<Team> {
     return async (dispatch, getState, {loaders}: any) => {
         if (!loaders.contentFlaggingTeamLoader) {
-            loaders.contentFlaggingTeamLoader =
-                new DelayedDataLoader<ContentFlaggingTeamRequestIdentifier>({
-                    fetchBatch: ([{flaggedPostId, teamId}]) => {
-                        if (teamId && flaggedPostId) {
-                            return dispatch(getContentFlaggingTeam(teamId, flaggedPostId));
-                        }
+            loaders.contentFlaggingTeamLoader = new DelayedDataLoader<ContentFlaggingTeamRequestIdentifier>({
+                fetchBatch: ([{flaggedPostId, teamId}]) => {
+                    if (teamId && flaggedPostId) {
+                        return dispatch(getContentFlaggingTeam(teamId, flaggedPostId));
+                    }
 
-                        return Promise.resolve(null);
-                    },
-                    maxBatchSize: 1,
-                    wait: 200,
-                    comparator: teamComparator,
-                });
+                    return Promise.resolve(null);
+                },
+                maxBatchSize: 1,
+                wait: 200,
+                comparator: teamComparator,
+            });
         }
 
         const loader = loaders.contentFlaggingTeamLoader as DelayedDataLoader<ContentFlaggingTeamRequestIdentifier>;

@@ -32,22 +32,13 @@ type Props = {
  * A call button that opens a menu instead of starting a call: a call through the calls plugin,
  * or a phone call to each of the other person's numbers.
  */
-const CallOptionsMenu = ({
-    menuId,
-    buttonId,
-    button,
-    disabled,
-    phones,
-    onStartCall,
-    onPhoneCall,
-    anchorOrigin,
-    transformOrigin,
-}: Props) => {
+const CallOptionsMenu = ({menuId, buttonId, button, disabled, phones, onStartCall, onPhoneCall, anchorOrigin, transformOrigin}: Props) => {
     const {formatMessage} = useIntl();
     const ariaLabel = formatMessage({
         id: 'call_options.aria_label',
         defaultMessage: 'Call options',
-        description: 'Accessible label for the call button, and the menu it opens, offering ways to call a user from a DM channel header or their profile popover.',
+        description:
+            'Accessible label for the call button, and the menu it opens, offering ways to call a user from a DM channel header or their profile popover.',
     });
 
     return (
@@ -68,7 +59,7 @@ const CallOptionsMenu = ({
         >
             <Menu.Item
                 id={`${menuId}-audio`}
-                leadingElement={<HeadphonesIcon size={18}/>}
+                leadingElement={<HeadphonesIcon size={18} />}
                 labels={
                     <>
                         <span>
@@ -93,7 +84,7 @@ const CallOptionsMenu = ({
                 <Menu.Item
                     key={phone.fieldId}
                     id={`${menuId}-phone-${phone.fieldId}`}
-                    leadingElement={<PhoneInTalkIcon size={18}/>}
+                    leadingElement={<PhoneInTalkIcon size={18} />}
                     labels={
                         <>
                             <span>

@@ -43,11 +43,14 @@ export function getIntl(): IntlShape {
     const state = store.getState();
     const locale = getCurrentLocale(state);
 
-    return createIntl({
-        locale,
-        defaultLocale: locale,
-        messages: getTranslations(state, locale),
-    }, cache);
+    return createIntl(
+        {
+            locale,
+            defaultLocale: locale,
+            messages: getTranslations(state, locale),
+        },
+        cache,
+    );
 }
 
 export function formatAsString(formatMessage: IntlShape['formatMessage'], messageOrDescriptor: string | MessageDescriptor | undefined): string | undefined {
@@ -64,7 +67,7 @@ export function formatAsString(formatMessage: IntlShape['formatMessage'], messag
 
 export function formatAsComponent(messageOrComponent: React.ReactNode | MessageDescriptor): React.ReactNode {
     if (isMessageDescriptor(messageOrComponent)) {
-        return <FormattedMessage {...messageOrComponent}/>;
+        return <FormattedMessage {...messageOrComponent} />;
     }
 
     return messageOrComponent;

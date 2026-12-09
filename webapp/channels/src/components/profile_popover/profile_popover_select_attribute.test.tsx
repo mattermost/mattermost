@@ -52,7 +52,7 @@ describe('components/ProfilePopoverSelectAttribute', () => {
     };
 
     test('should render select option name', () => {
-        renderWithContext(<ProfilePopoverSelectAttribute {...baseProps}/>);
+        renderWithContext(<ProfilePopoverSelectAttribute {...baseProps} />);
 
         const textElement = screen.getByText('Option 1');
         expect(textElement).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('components/ProfilePopoverSelectAttribute', () => {
                 },
             }),
         };
-        renderWithContext(<ProfilePopoverSelectAttribute {...props}/>);
+        renderWithContext(<ProfilePopoverSelectAttribute {...props} />);
 
         const textElement = screen.getByText('Option 1, Option 2');
         expect(textElement).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe('components/ProfilePopoverSelectAttribute', () => {
                 custom_profile_attributes: {},
             }),
         };
-        const {container} = renderWithContext(<ProfilePopoverSelectAttribute {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverSelectAttribute {...props} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -103,7 +103,7 @@ describe('components/ProfilePopoverSelectAttribute', () => {
                 },
             },
         };
-        const {container} = renderWithContext(<ProfilePopoverSelectAttribute {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverSelectAttribute {...props} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -117,7 +117,7 @@ describe('components/ProfilePopoverSelectAttribute', () => {
                 },
             }),
         };
-        const {container} = renderWithContext(<ProfilePopoverSelectAttribute {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverSelectAttribute {...props} />);
         expect(container.firstChild).toBeNull();
     });
 });

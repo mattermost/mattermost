@@ -16,9 +16,7 @@ describe('ChannelActivityWarningModal', () => {
     };
 
     test('should render modal when isOpen is true', () => {
-        renderWithContext(
-            <ChannelActivityWarningModal {...defaultProps}/>,
-        );
+        renderWithContext(<ChannelActivityWarningModal {...defaultProps} />);
 
         expect(screen.getByText('Exposing channel history')).toBeInTheDocument();
         expect(screen.getByText(/Modifying access rules may allow new users/)).toBeInTheDocument();
@@ -51,9 +49,7 @@ describe('ChannelActivityWarningModal', () => {
     });
 
     test('should have disabled Save button initially', () => {
-        renderWithContext(
-            <ChannelActivityWarningModal {...defaultProps}/>,
-        );
+        renderWithContext(<ChannelActivityWarningModal {...defaultProps} />);
 
         const saveButton = screen.getByRole('button', {name: /save and apply/i});
         expect(saveButton).toBeDisabled();
@@ -61,9 +57,7 @@ describe('ChannelActivityWarningModal', () => {
 
     test('should enable Save button when checkbox is checked', async () => {
         const user = userEvent.setup();
-        renderWithContext(
-            <ChannelActivityWarningModal {...defaultProps}/>,
-        );
+        renderWithContext(<ChannelActivityWarningModal {...defaultProps} />);
 
         const checkbox = screen.getByRole('checkbox');
         const saveButton = screen.getByRole('button', {name: /save and apply/i});

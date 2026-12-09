@@ -133,10 +133,8 @@ export default function SyncStatusFooter({teamId, hasPolicies}: Props) {
 
     return (
         <div className='SyncStatusFooter'>
-            <i className='icon icon-information-outline SyncStatusFooter__icon'/>
-            <span className='SyncStatusFooter__text'>
-                {timeText}
-            </span>
+            <i className='icon icon-information-outline SyncStatusFooter__icon' />
+            <span className='SyncStatusFooter__text'>{timeText}</span>
             {syncing ? (
                 <>
                     <span className='SyncStatusFooter__syncing'>
@@ -145,7 +143,7 @@ export default function SyncStatusFooter({teamId, hasPolicies}: Props) {
                             defaultMessage: 'Syncing...',
                         })}
                     </span>
-                    <LoadingSpinner/>
+                    <LoadingSpinner />
                 </>
             ) : (
                 <button

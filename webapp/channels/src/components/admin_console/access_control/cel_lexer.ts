@@ -12,10 +12,16 @@ const LITERALS_AND_COMMENTS = new RegExp(LITERAL_OR_COMMENT, 'g');
 // (`user.attributes["x"]`) names the attribute inside a literal. Instead, literals and
 // comments are leading alternatives, so a reference inside one is consumed as part of it
 // and produces no capture. The first defined capture is the name.
-const USER_ATTRIBUTE_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|user\s*\.\s*attributes(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
+const USER_ATTRIBUTE_REFERENCE = new RegExp(
+    String.raw`${LITERAL_OR_COMMENT}|user\s*\.\s*attributes(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`,
+    'g',
+);
 
 // Also matches a presence test such as `"os_platform" in user.session`, ahead of the literal alternative.
-const SESSION_ATTRIBUTE_REFERENCE = new RegExp(String.raw`(?:"([^"\\\n\r]*)"|'([^'\\\n\r]*)')\s*in\s+user\s*\.\s*session(?!\s*[.[\w])|${LITERAL_OR_COMMENT}|user\s*\.\s*session(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
+const SESSION_ATTRIBUTE_REFERENCE = new RegExp(
+    String.raw`(?:"([^"\\\n\r]*)"|'([^'\\\n\r]*)')\s*in\s+user\s*\.\s*session(?!\s*[.[\w])|${LITERAL_OR_COMMENT}|user\s*\.\s*session(?:\s*\.\s*(\w+)|\s*\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`,
+    'g',
+);
 
 // A single-segment `user.<name>` selector such as `user.email`; `attributes` and `session` are namespaces, not fields.
 const NATIVE_USER_REFERENCE = new RegExp(String.raw`${LITERAL_OR_COMMENT}|(?<![\w.])user\s*(?:\.\s*(\w+)|\[\s*(?:"([^"]*)"|'([^']*)')\s*\])`, 'g');
@@ -61,10 +67,10 @@ export function splitOutsideLiterals(s: string, separator: string): string[] {
 }
 
 type BooleanNode =
-    {type: 'and' | 'or'; operands: BooleanNode[]} |
-    {type: 'not'; operand: BooleanNode} |
-    {type: 'ternary'; condition: BooleanNode; whenTrue: BooleanNode; whenFalse: BooleanNode} |
-    {type: 'condition'; expression: string};
+    | {type: 'and' | 'or'; operands: BooleanNode[]}
+    | {type: 'not'; operand: BooleanNode}
+    | {type: 'ternary'; condition: BooleanNode; whenTrue: BooleanNode; whenFalse: BooleanNode}
+    | {type: 'condition'; expression: string};
 
 // Indices of `token` outside literals, comments and any (), [] or {} nesting.
 function topLevelIndices(masked: string, token: string): number[] {
@@ -122,7 +128,10 @@ function parseBooleanStructure(expr: string): BooleanNode {
         }
     }
 
-    for (const [token, type] of [['||', 'or'], ['&&', 'and']] as const) {
+    for (const [token, type] of [
+        ['||', 'or'],
+        ['&&', 'and'],
+    ] as const) {
         const indices = topLevelIndices(masked, token);
         if (indices.length > 0) {
             return {type, operands: splitAtIndices(text, indices, token.length).map(parseBooleanStructure)};
@@ -138,20 +147,22 @@ function parseBooleanStructure(expr: string): BooleanNode {
 
 function everyPathRequiresNode(node: BooleanNode, outcome: boolean, isRequired: (condition: string) => boolean): boolean {
     switch (node.type) {
-    case 'condition':
-        return isRequired(node.expression);
-    case 'not':
-        return everyPathRequiresNode(node.operand, !outcome, isRequired);
-    case 'and':
-    case 'or': {
-        // Reaching `outcome` needs every operand when it's true for && or false for ||, and any one otherwise.
-        const needsAll = (node.type === 'and') === outcome;
-        const requires = (operand: BooleanNode) => everyPathRequiresNode(operand, outcome, isRequired);
-        return needsAll ? node.operands.some(requires) : node.operands.every(requires);
-    }
-    default:
-        return (everyPathRequiresNode(node.condition, true, isRequired) || everyPathRequiresNode(node.whenTrue, outcome, isRequired)) &&
-            (everyPathRequiresNode(node.condition, false, isRequired) || everyPathRequiresNode(node.whenFalse, outcome, isRequired));
+        case 'condition':
+            return isRequired(node.expression);
+        case 'not':
+            return everyPathRequiresNode(node.operand, !outcome, isRequired);
+        case 'and':
+        case 'or': {
+            // Reaching `outcome` needs every operand when it's true for && or false for ||, and any one otherwise.
+            const needsAll = (node.type === 'and') === outcome;
+            const requires = (operand: BooleanNode) => everyPathRequiresNode(operand, outcome, isRequired);
+            return needsAll ? node.operands.some(requires) : node.operands.every(requires);
+        }
+        default:
+            return (
+                (everyPathRequiresNode(node.condition, true, isRequired) || everyPathRequiresNode(node.whenTrue, outcome, isRequired)) &&
+                (everyPathRequiresNode(node.condition, false, isRequired) || everyPathRequiresNode(node.whenFalse, outcome, isRequired))
+            );
     }
 }
 

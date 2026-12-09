@@ -34,7 +34,7 @@ export function channelAttributeMenuItems(
     }
 
     const items: React.ReactNode[] = [
-        <Menu.Separator key='channel-attr-separator'/>,
+        <Menu.Separator key='channel-attr-separator' />,
         <Menu.Title
             key='channel-attr-title'
             role='presentation'
@@ -63,7 +63,7 @@ export function channelAttributeMenuItems(
                     />
                 }
                 labels={<span>{getUserPropertyFieldLabel(field)}</span>}
-                trailingElements={isSelected && <CheckIcon/>}
+                trailingElements={isSelected && <CheckIcon />}
             />,
         );
     }
@@ -80,7 +80,7 @@ export function SelectedChannelAttributeLabel({field, fallbackName}: {field?: Us
         <span className='value-selector-menu-button__target-label'>
             {/* 14, not 12: the glyph fills 16 of the icon's 24-unit viewBox, so
                 14 renders the brackets at the design's 9px. */}
-            <CodeBracketsIcon size={14}/>
+            <CodeBracketsIcon size={14} />
 
             {/* Own element so a long display name ellipsizes: text-overflow
                 applies to the text's own box, not to the chip's flex items. */}

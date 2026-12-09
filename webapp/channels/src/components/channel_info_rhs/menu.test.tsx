@@ -8,13 +8,7 @@ import type {Channel, ChannelStats} from '@mattermost/types/channels';
 import {openModal} from 'actions/views/modals';
 import {canAccessChannelSettings} from 'selectors/views/channel_settings';
 
-import {
-    act,
-    renderWithContext,
-    screen,
-    userEvent,
-    fireEvent,
-} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, fireEvent} from 'tests/react_testing_utils';
 import {boardChannelsState} from 'utils/channel_kind_test_utils';
 import Constants, {ModalIdentifiers} from 'utils/constants';
 
@@ -60,11 +54,7 @@ describe('channel_info_rhs/menu', () => {
         const props = {...defaultProps};
         props.actions.openNotificationSettings = jest.fn();
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -82,11 +72,7 @@ describe('channel_info_rhs/menu', () => {
             channel: {type: Constants.DM_CHANNEL} as Channel,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -101,11 +87,7 @@ describe('channel_info_rhs/menu', () => {
             isArchived: true,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -118,12 +100,7 @@ describe('channel_info_rhs/menu', () => {
         const props = {...defaultProps};
         props.actions.showChannelFiles = jest.fn();
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-            {entities: {general: {config: {EnableFileAttachments: 'true', EnableFileSearch: 'true'}}}},
-        );
+        renderWithContext(<Menu {...props} />, {entities: {general: {config: {EnableFileAttachments: 'true', EnableFileSearch: 'true'}}}});
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -138,12 +115,7 @@ describe('channel_info_rhs/menu', () => {
     });
 
     test('should NOT display files when file search is disabled', async () => {
-        renderWithContext(
-            <Menu
-                {...defaultProps}
-            />,
-            {entities: {general: {config: {EnableFileAttachments: 'true', EnableFileSearch: 'false'}}}},
-        );
+        renderWithContext(<Menu {...defaultProps} />, {entities: {general: {config: {EnableFileAttachments: 'true', EnableFileSearch: 'false'}}}});
 
         await act(async () => {
             defaultProps.actions.getChannelStats();
@@ -153,12 +125,7 @@ describe('channel_info_rhs/menu', () => {
     });
 
     test('should NOT display files when file attachments are disabled', async () => {
-        renderWithContext(
-            <Menu
-                {...defaultProps}
-            />,
-            {entities: {general: {config: {EnableFileAttachments: 'false', EnableFileSearch: 'true'}}}},
-        );
+        renderWithContext(<Menu {...defaultProps} />, {entities: {general: {config: {EnableFileAttachments: 'false', EnableFileSearch: 'true'}}}});
 
         await act(async () => {
             defaultProps.actions.getChannelStats();
@@ -171,11 +138,7 @@ describe('channel_info_rhs/menu', () => {
         const props = {...defaultProps};
         props.actions.showPinnedPosts = jest.fn();
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -193,11 +156,7 @@ describe('channel_info_rhs/menu', () => {
         const props = {...defaultProps};
         props.actions.showChannelMembers = jest.fn();
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -217,11 +176,7 @@ describe('channel_info_rhs/menu', () => {
             channel: {type: Constants.DM_CHANNEL} as Channel,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -235,11 +190,7 @@ describe('channel_info_rhs/menu', () => {
         mockedCanAccessChannelSettings.mockReturnValue(true);
         const props = {...defaultProps};
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
 
         await act(async () => {
             props.actions.getChannelStats();
@@ -263,11 +214,7 @@ describe('channel_info_rhs/menu', () => {
             channel: {type: Constants.DM_CHANNEL} as Channel,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
         await act(async () => props.actions.getChannelStats());
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
     });
@@ -279,11 +226,7 @@ describe('channel_info_rhs/menu', () => {
             channel: {type: Constants.GM_CHANNEL} as Channel,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
         await act(async () => props.actions.getChannelStats());
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
     });
@@ -295,11 +238,7 @@ describe('channel_info_rhs/menu', () => {
             isArchived: true,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
         await act(async () => props.actions.getChannelStats());
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
     });
@@ -308,11 +247,7 @@ describe('channel_info_rhs/menu', () => {
         mockedCanAccessChannelSettings.mockReturnValue(false);
         const props = {...defaultProps};
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-        );
+        renderWithContext(<Menu {...props} />);
         await act(async () => props.actions.getChannelStats());
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
     });
@@ -324,12 +259,7 @@ describe('channel_info_rhs/menu', () => {
             channel: {id: 'board1', type: Constants.OPEN_CHANNEL} as Channel,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-            boardChannelsState('board1'),
-        );
+        renderWithContext(<Menu {...props} />, boardChannelsState('board1'));
         await act(async () => props.actions.getChannelStats());
 
         expect(screen.getByText('Board Settings')).toBeInTheDocument();
@@ -345,27 +275,24 @@ describe('channel_info_rhs/menu', () => {
             channel,
         };
 
-        renderWithContext(
-            <Menu
-                {...props}
-            />,
-            {
-                plugins: {
-                    components: {
-                        ChannelInfoMenu: [{
+        renderWithContext(<Menu {...props} />, {
+            plugins: {
+                components: {
+                    ChannelInfoMenu: [
+                        {
                             id: 'plugin-artifacts',
                             pluginId: 'mattermost-ai',
-                            icon: <i className='icon icon-code-tags'/>,
+                            icon: <i className='icon icon-code-tags' />,
                             text: 'Channel artifacts',
                             action: pluginAction,
                             shouldRender: () => true,
                             badge: 3,
                             opensSubpanel: true,
-                        }],
-                    },
+                        },
+                    ],
                 },
             },
-        );
+        });
 
         await act(async () => {
             props.actions.getChannelStats();

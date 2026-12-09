@@ -21,5 +21,5 @@ export function AttributeOptionSwatch({color}: Props) {
 
 // Takes no size: Compass's leading slot already reserves a minimum width.
 export function AttributeOptionVisualPlaceholder() {
-    return <span data-testid='attribute-option-visual-placeholder'/>;
+    return <span data-testid='attribute-option-visual-placeholder' />;
 }

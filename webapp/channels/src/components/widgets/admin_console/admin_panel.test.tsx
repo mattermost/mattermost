@@ -17,9 +17,7 @@ describe('components/widgets/admin_console/AdminPanel', () => {
     };
 
     test('should render with title, subtitle, and children', () => {
-        renderWithContext(
-            <AdminPanel {...defaultProps}>{'Test'}</AdminPanel>,
-        );
+        renderWithContext(<AdminPanel {...defaultProps}>{'Test'}</AdminPanel>);
 
         // Verify panel is rendered by checking its heading
         const heading = screen.getByRole('heading', {level: 2});

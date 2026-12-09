@@ -8,9 +8,11 @@ type Country = {
     code: string;
 };
 
-overwrite([{
-    code: 'TW',
-    name: 'Taiwan',
-}]);
+overwrite([
+    {
+        code: 'TW',
+        name: 'Taiwan',
+    },
+]);
 
 export const COUNTRIES = getData().sort((a: Country, b: Country) => (a.name > b.name ? 1 : -1));

@@ -51,9 +51,7 @@ describe('components/integrations/InstalledOutgoingOAuthConnection', () => {
     test('should have called props.onDelete on handleDelete ', async () => {
         const newOnDelete = jest.fn();
         const props = {...baseProps, team, onDelete: newOnDelete};
-        renderWithContext(
-            <InstalledOutgoingOAuthConnection {...props}/>,
-        );
+        renderWithContext(<InstalledOutgoingOAuthConnection {...props} />);
 
         const deleteButton = screen.getByTestId('delete-integration-link');
         expect(deleteButton).toBeInTheDocument();

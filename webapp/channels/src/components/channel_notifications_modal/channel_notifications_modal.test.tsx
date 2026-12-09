@@ -6,7 +6,11 @@ import React from 'react';
 import type {ChannelMembership} from '@mattermost/types/channels';
 import type {UserNotifyProps} from '@mattermost/types/users';
 
-import ChannelNotificationsModal, {createChannelNotifyPropsFromSelectedSettings, getInitialValuesOfChannelNotifyProps, areDesktopAndMobileSettingsDifferent} from 'components/channel_notifications_modal/channel_notifications_modal';
+import ChannelNotificationsModal, {
+    createChannelNotifyPropsFromSelectedSettings,
+    getInitialValuesOfChannelNotifyProps,
+    areDesktopAndMobileSettingsDifferent,
+} from 'components/channel_notifications_modal/channel_notifications_modal';
 import type {Props} from 'components/channel_notifications_modal/channel_notifications_modal';
 
 import {renderWithContext, screen, waitFor, userEvent} from 'tests/react_testing_utils';
@@ -53,9 +57,7 @@ describe('ChannelNotificationsModal', () => {
     };
 
     test('should not show other settings if channel is mute', async () => {
-        renderWithContext(
-            <ChannelNotificationsModal {...baseProps}/>,
-        );
+        renderWithContext(<ChannelNotificationsModal {...baseProps} />);
 
         const muteChannel = screen.getByTestId('muteChannel');
 
@@ -72,36 +74,31 @@ describe('ChannelNotificationsModal', () => {
         await userEvent.click(screen.getByRole('button', {name: /Save/i}));
 
         await waitFor(() =>
-            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith(
-                'current_user_id',
-                'channel_id',
-                {
-                    desktop: 'default',
-                    desktop_threads: 'all',
-                    desktop_sound: 'default',
-                    desktop_notification_sound: 'default',
-                    push: 'all',
-                    push_threads: 'all',
-                    mark_unread: 'mention',
-                    ignore_channel_mentions: 'off',
-                    channel_auto_follow_threads: 'off',
-                },
-            ),
+            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith('current_user_id', 'channel_id', {
+                desktop: 'default',
+                desktop_threads: 'all',
+                desktop_sound: 'default',
+                desktop_notification_sound: 'default',
+                push: 'all',
+                push_threads: 'all',
+                mark_unread: 'mention',
+                ignore_channel_mentions: 'off',
+                channel_auto_follow_threads: 'off',
+            }),
         );
     });
 
     test('should say board for a board', async () => {
-        renderWithContext(
-            <ChannelNotificationsModal {...baseProps}/>,
-            boardChannelsState('channel_id'),
-        );
+        renderWithContext(<ChannelNotificationsModal {...baseProps} />, boardChannelsState('channel_id'));
 
         expect(screen.getByText('Mute board')).toBeInTheDocument();
         expect(screen.getByText('Turns off notifications for this board. You’ll still see badges if you’re mentioned.')).toBeInTheDocument();
         expect(screen.getByText('Ignore mentions for @channel, @here and @all')).toBeInTheDocument();
         expect(screen.getByText('When enabled, @channel, @here and @all will not trigger mentions or mention notifications in this board')).toBeInTheDocument();
         expect(screen.getByText('Follow all threads in this board')).toBeInTheDocument();
-        expect(screen.getByText('When enabled, all new replies in this board will be automatically followed and will appear in your Threads view.')).toBeInTheDocument();
+        expect(
+            screen.getByText('When enabled, all new replies in this board will be automatically followed and will appear in your Threads view.'),
+        ).toBeInTheDocument();
         expect(screen.getByText('Automatically follow threads in this board')).toBeInTheDocument();
 
         expect(screen.queryByText('Mute channel')).not.toBeInTheDocument();
@@ -116,10 +113,8 @@ describe('ChannelNotificationsModal', () => {
         expect(screen.queryByText('All other notification preferences for this channel are disabled')).not.toBeInTheDocument();
     });
 
-    test('should save correctly for \'Ignore mentions for @channel, @here and @all\'', async () => {
-        renderWithContext(
-            <ChannelNotificationsModal {...baseProps}/>,
-        );
+    test("should save correctly for 'Ignore mentions for @channel, @here and @all'", async () => {
+        renderWithContext(<ChannelNotificationsModal {...baseProps} />);
 
         const ignoreChannel = screen.getByTestId('ignoreMentions');
         await userEvent.click(ignoreChannel);
@@ -130,28 +125,22 @@ describe('ChannelNotificationsModal', () => {
 
         await userEvent.click(screen.getByRole('button', {name: /Save/i}));
         await waitFor(() =>
-            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith(
-                'current_user_id',
-                'channel_id',
-                {
-                    desktop: 'default',
-                    desktop_threads: 'all',
-                    desktop_sound: 'default',
-                    desktop_notification_sound: 'default',
-                    push: 'all',
-                    push_threads: 'all',
-                    mark_unread: 'all',
-                    ignore_channel_mentions: 'on',
-                    channel_auto_follow_threads: 'off',
-                },
-            ),
+            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith('current_user_id', 'channel_id', {
+                desktop: 'default',
+                desktop_threads: 'all',
+                desktop_sound: 'default',
+                desktop_notification_sound: 'default',
+                push: 'all',
+                push_threads: 'all',
+                mark_unread: 'all',
+                ignore_channel_mentions: 'on',
+                channel_auto_follow_threads: 'off',
+            }),
         );
     });
 
     test('should check the options in the desktop notifications', async () => {
-        renderWithContext(
-            <ChannelNotificationsModal {...baseProps}/>,
-        );
+        renderWithContext(<ChannelNotificationsModal {...baseProps} />);
 
         expect(screen.getByText('Desktop Notifications')).toBeInTheDocument();
 
@@ -183,26 +172,22 @@ describe('ChannelNotificationsModal', () => {
 
         await userEvent.click(screen.getByRole('button', {name: /Save/i}));
         await waitFor(() =>
-            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith(
-                'current_user_id',
-                'channel_id',
-                {
-                    desktop: 'none',
-                    channel_auto_follow_threads: 'off',
-                    desktop_threads: 'all',
-                    push_threads: 'all',
-                    desktop_notification_sound: 'default',
-                    desktop_sound: 'default',
-                    ignore_channel_mentions: 'off',
-                    mark_unread: 'all',
-                    push: 'none',
-                },
-            ),
+            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith('current_user_id', 'channel_id', {
+                desktop: 'none',
+                channel_auto_follow_threads: 'off',
+                desktop_threads: 'all',
+                push_threads: 'all',
+                desktop_notification_sound: 'default',
+                desktop_sound: 'default',
+                ignore_channel_mentions: 'off',
+                mark_unread: 'all',
+                push: 'none',
+            }),
         );
     });
 
     test('should disable message notification sound if option is unchecked', async () => {
-        renderWithContext(<ChannelNotificationsModal {...baseProps}/>);
+        renderWithContext(<ChannelNotificationsModal {...baseProps} />);
 
         // Since the default value is checked, we will uncheck the checkbox
         await userEvent.click(screen.getByTestId('desktopNotificationSoundsCheckbox'));
@@ -210,26 +195,22 @@ describe('ChannelNotificationsModal', () => {
 
         await userEvent.click(screen.getByRole('button', {name: /Save/i}));
         await waitFor(() => {
-            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith(
-                'current_user_id',
-                'channel_id',
-                {
-                    desktop: 'default',
-                    desktop_threads: 'all',
-                    desktop_sound: 'off',
-                    desktop_notification_sound: 'default',
-                    push: 'all',
-                    push_threads: 'all',
-                    mark_unread: 'all',
-                    ignore_channel_mentions: 'off',
-                    channel_auto_follow_threads: 'off',
-                },
-            );
+            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith('current_user_id', 'channel_id', {
+                desktop: 'default',
+                desktop_threads: 'all',
+                desktop_sound: 'off',
+                desktop_notification_sound: 'default',
+                push: 'all',
+                push_threads: 'all',
+                mark_unread: 'all',
+                ignore_channel_mentions: 'off',
+                channel_auto_follow_threads: 'off',
+            });
         });
     });
 
     test('should default to user desktop notification sound if reset to default is clicked', async () => {
-        renderWithContext(<ChannelNotificationsModal {...baseProps}/>);
+        renderWithContext(<ChannelNotificationsModal {...baseProps} />);
 
         // Since the default value is on, we will uncheck the checkbox
         await userEvent.click(screen.getByTestId('desktopNotificationSoundsCheckbox'));
@@ -243,9 +224,7 @@ describe('ChannelNotificationsModal', () => {
     });
 
     test('should save the options exactly same as Desktop for mobile if use same as desktop checkbox is checked', async () => {
-        renderWithContext(
-            <ChannelNotificationsModal {...baseProps}/>,
-        );
+        renderWithContext(<ChannelNotificationsModal {...baseProps} />);
 
         expect(screen.getByText('Desktop Notifications')).toBeInTheDocument();
         expect(screen.getByText('Mobile Notifications')).toBeInTheDocument();
@@ -261,21 +240,17 @@ describe('ChannelNotificationsModal', () => {
 
         await userEvent.click(screen.getByRole('button', {name: /Save/i}));
         await waitFor(() =>
-            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith(
-                'current_user_id',
-                'channel_id',
-                {
-                    desktop: 'default',
-                    desktop_threads: 'all',
-                    desktop_sound: 'default',
-                    desktop_notification_sound: 'default',
-                    push: 'all',
-                    push_threads: 'all',
-                    mark_unread: 'all',
-                    ignore_channel_mentions: 'off',
-                    channel_auto_follow_threads: 'off',
-                },
-            ),
+            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith('current_user_id', 'channel_id', {
+                desktop: 'default',
+                desktop_threads: 'all',
+                desktop_sound: 'default',
+                desktop_notification_sound: 'default',
+                push: 'all',
+                push_threads: 'all',
+                mark_unread: 'all',
+                ignore_channel_mentions: 'off',
+                channel_auto_follow_threads: 'off',
+            }),
         );
     });
 
@@ -289,9 +264,7 @@ describe('ChannelNotificationsModal', () => {
                 },
             } as unknown as ChannelMembership,
         };
-        renderWithContext(
-            <ChannelNotificationsModal {...props}/>,
-        );
+        renderWithContext(<ChannelNotificationsModal {...props} />);
 
         // First uncheck "same as desktop" to show mobile options
         const sameAsDesktop = screen.getByTestId('sameMobileSettingsDesktop');
@@ -318,21 +291,17 @@ describe('ChannelNotificationsModal', () => {
 
         await userEvent.click(screen.getByRole('button', {name: /Save/i}));
         await waitFor(() =>
-            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith(
-                'current_user_id',
-                'channel_id',
-                {
-                    desktop: 'default',
-                    channel_auto_follow_threads: 'off',
-                    desktop_threads: 'all',
-                    push_threads: 'all',
-                    desktop_notification_sound: 'default',
-                    desktop_sound: 'default',
-                    ignore_channel_mentions: 'off',
-                    mark_unread: 'all',
-                    push: 'none',
-                },
-            ),
+            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith('current_user_id', 'channel_id', {
+                desktop: 'default',
+                channel_auto_follow_threads: 'off',
+                desktop_threads: 'all',
+                push_threads: 'all',
+                desktop_notification_sound: 'default',
+                desktop_sound: 'default',
+                ignore_channel_mentions: 'off',
+                mark_unread: 'all',
+                push: 'none',
+            }),
         );
     });
 
@@ -341,9 +310,7 @@ describe('ChannelNotificationsModal', () => {
             ...baseProps,
             collapsedReplyThreads: false,
         };
-        renderWithContext(
-            <ChannelNotificationsModal {...props}/>,
-        );
+        renderWithContext(<ChannelNotificationsModal {...props} />);
 
         // Auto follow threads section should not be visible when collapsed threads is disabled
         expect(screen.queryByText('Follow all threads in this channel')).not.toBeInTheDocument();
@@ -356,21 +323,17 @@ describe('ChannelNotificationsModal', () => {
         await userEvent.click(screen.getByRole('button', {name: /Save/i}));
 
         await waitFor(() =>
-            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith(
-                'current_user_id',
-                'channel_id',
-                {
-                    channel_auto_follow_threads: 'off',
-                    desktop: 'default',
-                    desktop_notification_sound: 'default',
-                    desktop_sound: 'default',
-                    desktop_threads: 'all',
-                    ignore_channel_mentions: 'off',
-                    mark_unread: 'all',
-                    push: 'all',
-                    push_threads: 'all',
-                },
-            ),
+            expect(baseProps.actions.updateChannelNotifyProps).toHaveBeenCalledWith('current_user_id', 'channel_id', {
+                channel_auto_follow_threads: 'off',
+                desktop: 'default',
+                desktop_notification_sound: 'default',
+                desktop_sound: 'default',
+                desktop_threads: 'all',
+                ignore_channel_mentions: 'off',
+                mark_unread: 'all',
+                push: 'all',
+                push_threads: 'all',
+            }),
         );
     });
 });
@@ -392,7 +355,7 @@ describe('createChannelNotifyPropsFromSelectedSettings', () => {
         expect(channelNotifyProps.channel_auto_follow_threads).toEqual('off');
     });
 
-    test('should return default if channel\'s desktop is same as user\'s desktop value', () => {
+    test("should return default if channel's desktop is same as user's desktop value", () => {
         const userNotifyProps1 = TestHelper.getUserMock({
             notify_props: {
                 desktop: 'all',
@@ -422,7 +385,7 @@ describe('createChannelNotifyPropsFromSelectedSettings', () => {
         expect(channelNotifyProps2.desktop).toEqual('default');
     });
 
-    test('should return desktop value if channel\'s desktop is different from user\'s desktop value', () => {
+    test("should return desktop value if channel's desktop is different from user's desktop value", () => {
         const userNotifyProps = TestHelper.getUserMock({
             notify_props: {
                 desktop: 'mention',
@@ -438,7 +401,7 @@ describe('createChannelNotifyPropsFromSelectedSettings', () => {
         expect(channelNotifyProps.desktop).toEqual('all');
     });
 
-    test('should return correct desktop_threads when user\'s desktop_threads is defined', () => {
+    test("should return correct desktop_threads when user's desktop_threads is defined", () => {
         const userNotifyProps1 = TestHelper.getUserMock({
             notify_props: {
                 desktop_threads: 'mention',
@@ -466,7 +429,7 @@ describe('createChannelNotifyPropsFromSelectedSettings', () => {
         expect(channelNotifyProps2.desktop_threads).toEqual('mention');
     });
 
-    test('should return correct desktop_threads when user\'s desktop_threads is not defined', () => {
+    test("should return correct desktop_threads when user's desktop_threads is not defined", () => {
         const userNotifyProps1 = TestHelper.getUserMock({
             notify_props: {} as UserNotifyProps,
         }).notify_props;
@@ -571,7 +534,7 @@ describe('createChannelNotifyPropsFromSelectedSettings', () => {
         expect(channelNotifyProps5.desktop_sound).toEqual('off');
     });
 
-    test('should return correct desktop_notification_sound when user\'s desktop_notification_sound is defined', () => {
+    test("should return correct desktop_notification_sound when user's desktop_notification_sound is defined", () => {
         const userNotifyProps = TestHelper.getUserMock({
             notify_props: {
                 desktop_notification_sound: 'Bing',
@@ -599,7 +562,7 @@ describe('createChannelNotifyPropsFromSelectedSettings', () => {
         expect(channelNotifyProps2.desktop_notification_sound).toEqual('Bing');
     });
 
-    test('should return correct desktop_notification_sound when user\'s desktop_notification_sound is not defined', () => {
+    test("should return correct desktop_notification_sound when user's desktop_notification_sound is not defined", () => {
         const userNotifyProps = TestHelper.getUserMock({
             notify_props: {} as UserNotifyProps,
         }).notify_props;
@@ -727,8 +690,7 @@ describe('createChannelNotifyPropsFromSelectedSettings', () => {
         expect(channelNotifyProps2.push_threads).toEqual('all');
 
         const userNotifyProps3 = TestHelper.getUserMock({
-            notify_props: {
-            } as UserNotifyProps,
+            notify_props: {} as UserNotifyProps,
         }).notify_props;
         const savedChannelNotifyProps3 = TestHelper.getChannelMembershipMock({
             notify_props: {
@@ -830,7 +792,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
                 desktop_threads: NotificationLevels.DEFAULT,
             },
         }).notify_props;
-        const desktopThreads = getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, channelMemberNotifyProps1.desktop_threads, userNotifyProps1.desktop_threads);
+        const desktopThreads = getInitialValuesOfChannelNotifyProps(
+            NotificationLevels.ALL,
+            channelMemberNotifyProps1.desktop_threads,
+            userNotifyProps1.desktop_threads,
+        );
         expect(desktopThreads).toEqual(NotificationLevels.ALL);
 
         const userNotifyProps2 = TestHelper.getUserMock({
@@ -841,7 +807,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
                 desktop_threads: NotificationLevels.MENTION,
             },
         }).notify_props;
-        const desktopThreads2 = getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, channelMemberNotifyProps2.desktop_threads, userNotifyProps2.desktop_threads);
+        const desktopThreads2 = getInitialValuesOfChannelNotifyProps(
+            NotificationLevels.ALL,
+            channelMemberNotifyProps2.desktop_threads,
+            userNotifyProps2.desktop_threads,
+        );
         expect(desktopThreads2).toEqual(NotificationLevels.MENTION);
 
         const userNotifyProps3 = TestHelper.getUserMock({
@@ -852,7 +822,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
         const channelMemberNotifyProps3 = TestHelper.getChannelMembershipMock({
             notify_props: {},
         }).notify_props;
-        const desktopThreads3 = getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, channelMemberNotifyProps3.desktop_threads, userNotifyProps3.desktop_threads);
+        const desktopThreads3 = getInitialValuesOfChannelNotifyProps(
+            NotificationLevels.ALL,
+            channelMemberNotifyProps3.desktop_threads,
+            userNotifyProps3.desktop_threads,
+        );
         expect(desktopThreads3).toEqual(NotificationLevels.ALL);
 
         const userNotifyProps4 = TestHelper.getUserMock({
@@ -861,7 +835,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
         const channelMemberNotifyProps4 = TestHelper.getChannelMembershipMock({
             notify_props: {},
         }).notify_props;
-        const desktopThreads4 = getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, channelMemberNotifyProps4.desktop_threads, userNotifyProps4.desktop_threads);
+        const desktopThreads4 = getInitialValuesOfChannelNotifyProps(
+            NotificationLevels.ALL,
+            channelMemberNotifyProps4.desktop_threads,
+            userNotifyProps4.desktop_threads,
+        );
         expect(desktopThreads4).toEqual(NotificationLevels.ALL);
     });
 
@@ -876,7 +854,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
                 desktop_sound: DesktopSound.DEFAULT,
             },
         }).notify_props;
-        const desktopSound = getInitialValuesOfChannelNotifyProps(DesktopSound.ON, channelMemberNotifyProps1?.desktop_sound, convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps1?.desktop_sound));
+        const desktopSound = getInitialValuesOfChannelNotifyProps(
+            DesktopSound.ON,
+            channelMemberNotifyProps1?.desktop_sound,
+            convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps1?.desktop_sound),
+        );
         expect(desktopSound).toEqual(DesktopSound.OFF);
 
         const userNotifyProps2 = TestHelper.getUserMock({
@@ -889,7 +871,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
                 desktop_sound: DesktopSound.OFF,
             },
         }).notify_props;
-        const desktopSound2 = getInitialValuesOfChannelNotifyProps(DesktopSound.ON, channelMemberNotifyProps2?.desktop_sound, convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps2?.desktop_sound));
+        const desktopSound2 = getInitialValuesOfChannelNotifyProps(
+            DesktopSound.ON,
+            channelMemberNotifyProps2?.desktop_sound,
+            convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps2?.desktop_sound),
+        );
         expect(desktopSound2).toEqual(DesktopSound.OFF);
 
         const userNotifyProps3 = TestHelper.getUserMock({
@@ -900,7 +886,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
         const channelMemberNotifyProps3 = TestHelper.getChannelMembershipMock({
             notify_props: {},
         }).notify_props;
-        const desktopSound3 = getInitialValuesOfChannelNotifyProps(DesktopSound.ON, channelMemberNotifyProps3?.desktop_sound, convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps3?.desktop_sound));
+        const desktopSound3 = getInitialValuesOfChannelNotifyProps(
+            DesktopSound.ON,
+            channelMemberNotifyProps3?.desktop_sound,
+            convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps3?.desktop_sound),
+        );
         expect(desktopSound3).toEqual(DesktopSound.OFF);
 
         const userNotifyProps4 = TestHelper.getUserMock({
@@ -909,7 +899,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
         const channelMemberNotifyProps4 = TestHelper.getChannelMembershipMock({
             notify_props: {},
         }).notify_props;
-        const desktopSound4 = getInitialValuesOfChannelNotifyProps(DesktopSound.ON, channelMemberNotifyProps4?.desktop_sound, convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps4?.desktop_sound));
+        const desktopSound4 = getInitialValuesOfChannelNotifyProps(
+            DesktopSound.ON,
+            channelMemberNotifyProps4?.desktop_sound,
+            convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps4?.desktop_sound),
+        );
         expect(desktopSound4).toEqual(DesktopSound.ON);
     });
 
@@ -924,7 +918,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
                 desktop_notification_sound: DesktopNotificationSounds.DEFAULT,
             },
         }).notify_props;
-        const desktopNotificationSound = getInitialValuesOfChannelNotifyProps(DesktopNotificationSounds.BING, channelMemberNotifyProps1?.desktop_notification_sound, userNotifyProps1?.desktop_notification_sound);
+        const desktopNotificationSound = getInitialValuesOfChannelNotifyProps(
+            DesktopNotificationSounds.BING,
+            channelMemberNotifyProps1?.desktop_notification_sound,
+            userNotifyProps1?.desktop_notification_sound,
+        );
         expect(desktopNotificationSound).toEqual(DesktopNotificationSounds.BING);
 
         const userNotifyProps2 = TestHelper.getUserMock({
@@ -937,7 +935,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
                 desktop_notification_sound: DesktopNotificationSounds.BING,
             },
         }).notify_props;
-        const desktopNotificationSound2 = getInitialValuesOfChannelNotifyProps(DesktopNotificationSounds.BING, channelMemberNotifyProps2?.desktop_notification_sound, userNotifyProps2?.desktop_notification_sound);
+        const desktopNotificationSound2 = getInitialValuesOfChannelNotifyProps(
+            DesktopNotificationSounds.BING,
+            channelMemberNotifyProps2?.desktop_notification_sound,
+            userNotifyProps2?.desktop_notification_sound,
+        );
         expect(desktopNotificationSound2).toEqual(DesktopNotificationSounds.BING);
 
         const userNotifyProps3 = TestHelper.getUserMock({
@@ -948,7 +950,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
         const channelMemberNotifyProps3 = TestHelper.getChannelMembershipMock({
             notify_props: {},
         }).notify_props;
-        const desktopNotificationSound3 = getInitialValuesOfChannelNotifyProps(DesktopNotificationSounds.BING, channelMemberNotifyProps3?.desktop_notification_sound, userNotifyProps3?.desktop_notification_sound);
+        const desktopNotificationSound3 = getInitialValuesOfChannelNotifyProps(
+            DesktopNotificationSounds.BING,
+            channelMemberNotifyProps3?.desktop_notification_sound,
+            userNotifyProps3?.desktop_notification_sound,
+        );
         expect(desktopNotificationSound3).toEqual(DesktopNotificationSounds.CRACKLE);
 
         const userNotifyProps4 = TestHelper.getUserMock({
@@ -957,7 +963,11 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
         const channelMemberNotifyProps4 = TestHelper.getChannelMembershipMock({
             notify_props: {},
         }).notify_props;
-        const desktopNotificationSound4 = getInitialValuesOfChannelNotifyProps(DesktopNotificationSounds.BING, channelMemberNotifyProps4?.desktop_notification_sound, userNotifyProps4?.desktop_notification_sound);
+        const desktopNotificationSound4 = getInitialValuesOfChannelNotifyProps(
+            DesktopNotificationSounds.BING,
+            channelMemberNotifyProps4?.desktop_notification_sound,
+            userNotifyProps4?.desktop_notification_sound,
+        );
         expect(desktopNotificationSound4).toEqual(DesktopNotificationSounds.BING);
     });
 
@@ -1003,15 +1013,21 @@ describe('getInitialValuesOfChannelNotifyProps', () => {
 
 describe('areDesktopAndMobileSettingsDifferent', () => {
     test('should return correct value for collapsed threads', () => {
-        expect(areDesktopAndMobileSettingsDifferent(true, NotificationLevels.ALL, NotificationLevels.ALL, NotificationLevels.DEFAULT, NotificationLevels.DEFAULT)).toEqual(true);
+        expect(
+            areDesktopAndMobileSettingsDifferent(true, NotificationLevels.ALL, NotificationLevels.ALL, NotificationLevels.DEFAULT, NotificationLevels.DEFAULT),
+        ).toEqual(true);
 
-        expect(areDesktopAndMobileSettingsDifferent(true, NotificationLevels.ALL, NotificationLevels.ALL, NotificationLevels.ALL, NotificationLevels.ALL)).toEqual(false);
+        expect(
+            areDesktopAndMobileSettingsDifferent(true, NotificationLevels.ALL, NotificationLevels.ALL, NotificationLevels.ALL, NotificationLevels.ALL),
+        ).toEqual(false);
 
         expect(areDesktopAndMobileSettingsDifferent(true, NotificationLevels.ALL, NotificationLevels.ALL)).toEqual(true);
 
         expect(areDesktopAndMobileSettingsDifferent(true, NotificationLevels.ALL, NotificationLevels.ALL, NotificationLevels.ALL)).toEqual(true);
 
-        expect(areDesktopAndMobileSettingsDifferent(true, NotificationLevels.MENTION, NotificationLevels.ALL, NotificationLevels.MENTION, NotificationLevels.ALL)).toEqual(false);
+        expect(
+            areDesktopAndMobileSettingsDifferent(true, NotificationLevels.MENTION, NotificationLevels.ALL, NotificationLevels.MENTION, NotificationLevels.ALL),
+        ).toEqual(false);
 
         expect(areDesktopAndMobileSettingsDifferent(true, NotificationLevels.DEFAULT, NotificationLevels.DEFAULT)).toEqual(true);
     });

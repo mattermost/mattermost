@@ -33,11 +33,7 @@ describe('components/admin_console/team_channel_settings/group/UsersToRemove', (
     };
 
     test('should render with 2 users', async () => {
-        const {container} = renderWithContext(
-            <UsersToRemove
-                {...baseProps}
-            />,
-        );
+        const {container} = renderWithContext(<UsersToRemove {...baseProps} />);
 
         await waitFor(() => {
             expect(container.querySelector('.DataGrid_loading')).not.toBeInTheDocument();

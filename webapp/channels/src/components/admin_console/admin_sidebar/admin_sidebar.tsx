@@ -67,9 +67,7 @@ class AdminSidebar extends React.PureComponent<Props, State> {
     }
 
     componentDidUpdate(prevProps: Props) {
-        if (this.idx !== null &&
-            (!isEqual(this.props.plugins, prevProps.plugins) ||
-                !isEqual(this.props.adminDefinition, prevProps.adminDefinition))) {
+        if (this.idx !== null && (!isEqual(this.props.plugins, prevProps.plugins) || !isEqual(this.props.adminDefinition, prevProps.adminDefinition))) {
             this.idx = generateIndex(this.props.adminDefinition, this.props.intl, this.props.plugins);
         }
     }
@@ -155,7 +153,10 @@ class AdminSidebar extends React.PureComponent<Props, State> {
         Object.entries(definition).forEach(([key, section]) => {
             let isSectionHidden = false;
             if (section.isHidden) {
-                isSectionHidden = typeof section.isHidden === 'function' ? section.isHidden(config, this.state, license, buildEnterpriseReady, consoleAccess, cloud, isCurrentUserSystemAdmin) : Boolean(section.isHidden);
+                isSectionHidden =
+                    typeof section.isHidden === 'function'
+                        ? section.isHidden(config, this.state, license, buildEnterpriseReady, consoleAccess, cloud, isCurrentUserSystemAdmin)
+                        : Boolean(section.isHidden);
             }
             if (!isSectionHidden) {
                 const sidebarItems: JSX.Element[] = [];
@@ -165,7 +166,11 @@ class AdminSidebar extends React.PureComponent<Props, State> {
                     }
 
                     if (item.isHidden) {
-                        if (typeof item.isHidden === 'function' ? item.isHidden(config, this.state, license, buildEnterpriseReady, consoleAccess, cloud, isCurrentUserSystemAdmin) : Boolean(item.isHidden)) {
+                        if (
+                            typeof item.isHidden === 'function'
+                                ? item.isHidden(config, this.state, license, buildEnterpriseReady, consoleAccess, cloud, isCurrentUserSystemAdmin)
+                                : Boolean(item.isHidden)
+                        ) {
                             return;
                         }
                     }
@@ -182,23 +187,19 @@ class AdminSidebar extends React.PureComponent<Props, State> {
                         }
                     }
                     const subDefinitionKey = `${key}.${subKey}`;
-                    sidebarItems.push((
+                    sidebarItems.push(
                         <AdminSidebarSection
                             key={subDefinitionKey}
                             definitionKey={subDefinitionKey}
                             name={item.url}
                             restrictedIndicator={item.restrictedIndicator?.shouldDisplay() ? item.restrictedIndicator.value(cloud) : undefined}
-                            title={typeof item.title === 'string' ? item.title : (
-                                <FormattedMessage
-                                    {...item.title}
-                                />
-                            )}
-                        />
-                    ));
+                            title={typeof item.title === 'string' ? item.title : <FormattedMessage {...item.title} />}
+                        />,
+                    );
                 });
 
                 // Special case for plugins entries
-                if ((section as typeof AdminDefinition['plugins']).id === 'plugins') {
+                if ((section as (typeof AdminDefinition)['plugins']).id === 'plugins') {
                     const sidebarPluginItems = this.renderPluginsMenu();
                     sidebarItems.push(...sidebarPluginItems);
                 }
@@ -208,21 +209,17 @@ class AdminSidebar extends React.PureComponent<Props, State> {
                     return null;
                 }
 
-                sidebarSections.push((
+                sidebarSections.push(
                     <AdminSidebarCategory
                         key={key}
                         definitionKey={key}
                         parentLink='/admin_console'
                         icon={section.icon}
-                        title={typeof section.sectionTitle === 'string' ? section.sectionTitle : (
-                            <FormattedMessage
-                                {...section.sectionTitle}
-                            />
-                        )}
+                        title={typeof section.sectionTitle === 'string' ? section.sectionTitle : <FormattedMessage {...section.sectionTitle} />}
                     >
                         {sidebarItems}
-                    </AdminSidebarCategory>
-                ));
+                    </AdminSidebarCategory>,
+                );
             }
             return null;
         });
@@ -236,16 +233,17 @@ class AdminSidebar extends React.PureComponent<Props, State> {
     renderPluginsMenu = () => {
         const {config, plugins} = this.props;
         if (config.PluginSettings?.Enable && plugins) {
-            return Object.values(plugins).sort((a, b) => {
-                const nameCompare = a.name.localeCompare(b.name);
-                if (nameCompare !== 0) {
-                    return nameCompare;
-                }
+            return Object.values(plugins)
+                .sort((a, b) => {
+                    const nameCompare = a.name.localeCompare(b.name);
+                    if (nameCompare !== 0) {
+                        return nameCompare;
+                    }
 
-                return a.id.localeCompare(b.id);
-            }).
-                filter((plugin) => this.state.sections === null || this.isPluginPresentInSections(plugin)).
-                map((plugin) => {
+                    return a.id.localeCompare(b.id);
+                })
+                .filter((plugin) => this.state.sections === null || this.isPluginPresentInSections(plugin))
+                .map((plugin) => {
                     return (
                         <AdminSidebarSection
                             key={'customplugin' + plugin.id}
@@ -271,7 +269,7 @@ class AdminSidebar extends React.PureComponent<Props, State> {
                 className='admin-sidebar'
                 data-testid='admin-sidebar'
             >
-                <AdminSidebarHeader/>
+                <AdminSidebarHeader />
                 <div className='filter-container'>
                     <SearchIcon
                         className='search__icon'

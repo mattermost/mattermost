@@ -10,23 +10,28 @@ describe('cleanUrlForLogging', () => {
     const client = new Client4();
     client.setUrl(baseUrl);
 
-    const testCases = [{
-        name: 'should remove server URL',
-        input: client.getUserRoute('me'),
-        expected: `${client.urlVersion}/users/me`,
-    }, {
-        name: 'should filter user IDs',
-        input: client.getUserRoute('1234'),
-        expected: `${client.urlVersion}/users/<filtered>`,
-    }, {
-        name: 'should filter email addresses',
-        input: `${client.getUsersRoute()}/email/test@example.com`,
-        expected: `${client.urlVersion}/users/email/<filtered>`,
-    }, {
-        name: 'should filter query parameters',
-        input: `${client.getUserRoute('me')}?foo=bar`,
-        expected: `${client.urlVersion}/users/me?<filtered>`,
-    }];
+    const testCases = [
+        {
+            name: 'should remove server URL',
+            input: client.getUserRoute('me'),
+            expected: `${client.urlVersion}/users/me`,
+        },
+        {
+            name: 'should filter user IDs',
+            input: client.getUserRoute('1234'),
+            expected: `${client.urlVersion}/users/<filtered>`,
+        },
+        {
+            name: 'should filter email addresses',
+            input: `${client.getUsersRoute()}/email/test@example.com`,
+            expected: `${client.urlVersion}/users/email/<filtered>`,
+        },
+        {
+            name: 'should filter query parameters',
+            input: `${client.getUserRoute('me')}?foo=bar`,
+            expected: `${client.urlVersion}/users/me?<filtered>`,
+        },
+    ];
 
     for (const testCase of testCases) {
         test(testCase.name, () => {

@@ -48,7 +48,19 @@ interface Props extends Menu.FirstMenuItemProps {
     isChannelAutotranslated: boolean;
 }
 
-const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, isFavorite, isLicensedForLDAPGroups, pluginItems, isChannelBookmarksEnabled, isChannelAutotranslated, ...rest}: Props) => {
+const ChannelHeaderPublicMenu = ({
+    channel,
+    user,
+    isMuted,
+    isDefault,
+    isMobile,
+    isFavorite,
+    isLicensedForLDAPGroups,
+    pluginItems,
+    isChannelBookmarksEnabled,
+    isChannelAutotranslated,
+    ...rest
+}: Props) => {
     const channelKind = useChannelKind(channel);
     const isGroupConstrained = channel?.group_constrained === true;
     const isArchived = channel.delete_at !== 0;
@@ -80,32 +92,20 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
                         user={user}
                         channel={channel}
                     />
-                    <MenuItemChannelSettings
-                        channel={channel}
-                    />
-                    {isChannelBookmarksEnabled && (
-                        <MenuItemChannelBookmarks
-                            channel={channel}
-                        />
-                    )}
+                    <MenuItemChannelSettings channel={channel} />
+                    {isChannelBookmarksEnabled && <MenuItemChannelBookmarks channel={channel} />}
                 </>
             )}
-            {isChannelAutotranslated && (
-                <MenuItemAutotranslation
-                    channel={channel}
-                />
-            )}
-            <Menu.Separator/>
+            {isChannelAutotranslated && <MenuItemAutotranslation channel={channel} />}
+            <Menu.Separator />
             {isMobile && (
                 <>
                     <MenuItemToggleFavoriteChannel
                         channelID={channel.id}
                         isFavorite={isFavorite}
                     />
-                    <MenuItemViewPinnedPosts
-                        channelID={channel.id}
-                    />
-                    <Menu.Separator/>
+                    <MenuItemViewPinnedPosts channelID={channel.id} />
+                    <Menu.Separator />
                 </>
             )}
 
@@ -130,9 +130,7 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
                             teamId={channel.team_id}
                             permissions={[Permissions.MANAGE_CHANNEL_ROLES]}
                         >
-                            <MenuItemGroupsMenuItems
-                                channel={channel}
-                            />
+                            <MenuItemGroupsMenuItems channel={channel} />
                         </ChannelPermissionGate>
                     )}
                     <ChannelPermissionGate
@@ -172,14 +170,10 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
                 </>
             )}
 
-            <Menu.Separator/>
-            <ChannelMoveToSubMenu channel={channel}/>
-            {!isMobile && (
-                <MenuItemPluginItems pluginItems={pluginItems}/>
-            )}
-            {!isDefault && (
-                <Menu.Separator/>
-            )}
+            <Menu.Separator />
+            <ChannelMoveToSubMenu channel={channel} />
+            {!isMobile && <MenuItemPluginItems pluginItems={pluginItems} />}
+            {!isDefault && <Menu.Separator />}
             {!isDefault && !isGuest(user.roles) && (
                 <MenuItemLeaveChannel
                     id='channelLeaveChannel'
@@ -187,9 +181,7 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
                 />
             )}
 
-            {isArchived && (
-                <MenuItemCloseChannel kind={channelKind}/>
-            )}
+            {isArchived && <MenuItemCloseChannel kind={channelKind} />}
 
             {!isArchived && !isDefault && (
                 <ChannelPermissionGate
@@ -197,9 +189,7 @@ const ChannelHeaderPublicMenu = ({channel, user, isMuted, isDefault, isMobile, i
                     teamId={channel.team_id}
                     permissions={[channelDeletePermission]}
                 >
-                    <MenuItemArchiveChannel
-                        channel={channel}
-                    />
+                    <MenuItemArchiveChannel channel={channel} />
                 </ChannelPermissionGate>
             )}
 

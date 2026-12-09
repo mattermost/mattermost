@@ -16,8 +16,8 @@ export function isServerVersionGreaterThanOrEqualTo(currentVersion: string, comp
     }
 
     // We only care about the numbers
-    const currentVersionNumber = (currentVersion || '').split('.').filter((x) => (/^[0-9]+$/).exec(x) !== null);
-    const compareVersionNumber = (compareVersion || '').split('.').filter((x) => (/^[0-9]+$/).exec(x) !== null);
+    const currentVersionNumber = (currentVersion || '').split('.').filter((x) => /^[0-9]+$/.exec(x) !== null);
+    const compareVersionNumber = (compareVersion || '').split('.').filter((x) => /^[0-9]+$/.exec(x) !== null);
 
     for (let i = 0; i < Math.max(currentVersionNumber.length, compareVersionNumber.length); i++) {
         const currentVersion = parseInt(currentVersionNumber[i], 10) || 0;

@@ -10,9 +10,7 @@ import PostMessageView from 'components/post_view/post_message_view/post_message
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 
-const PostTypePlugin = () => (
-    <span id='pluginId'>{'PostTypePlugin'}</span>
-);
+const PostTypePlugin = () => <span id='pluginId'>{'PostTypePlugin'}</span>;
 
 jest.mock('components/properties_card_view/propertyValueRenderer/post_preview_property_renderer/post_preview_property_renderer', () => {
     return jest.fn(() => <div data-testid='post-preview-property-renderer-mock'>{'PostPreviewPropertyRenderer Mock'}</div>);
@@ -39,9 +37,7 @@ describe('plugins/PostMessageView', () => {
     };
 
     test('should render with extended post type', () => {
-        renderWithContext(
-            <PostMessageView {...requiredProps}/>,
-        );
+        renderWithContext(<PostMessageView {...requiredProps} />);
         expect(screen.getByText('PostTypePlugin')).toBeInTheDocument();
     });
 });

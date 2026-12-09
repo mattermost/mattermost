@@ -2,16 +2,16 @@
 // See LICENSE.txt for license information.
 
 /*
-* This script will generate the emoji files for both the webapp and server to use emojis from 'emoji-datasource' npm package
-* It will generate the following files:
-* '<rootDir>/webapp/channels/src/utils/emoji.ts'
-* '<rootDir>/webapp/channels/src/sass/components/_emojisprite.scss'
-* '<rootDir>/webapp/channels/src/utils/emoji.json'
-* '<rootDir>/server/public/model/emoji_data.go',
-*
-* For help on how to use this script, run:
-* npm run make-emojis -- --help
-*/
+ * This script will generate the emoji files for both the webapp and server to use emojis from 'emoji-datasource' npm package
+ * It will generate the following files:
+ * '<rootDir>/webapp/channels/src/utils/emoji.ts'
+ * '<rootDir>/webapp/channels/src/sass/components/_emojisprite.scss'
+ * '<rootDir>/webapp/channels/src/utils/emoji.json'
+ * '<rootDir>/server/public/model/emoji_data.go',
+ *
+ * For help on how to use this script, run:
+ * npm run make-emojis -- --help
+ */
 
 import * as fs from 'node:fs';
 import * as fsPromise from 'node:fs/promises';
@@ -35,17 +35,16 @@ const rootDir = path.resolve(currentDir, '..', '..', '..', '..');
 const serverRootDir = path.resolve(rootDir, 'server');
 const webappRootDir = path.resolve(rootDir, 'webapp');
 
-const argv = yargs(process.argv.slice(1)).
-    scriptName('make-emojis').
-    usage('Usage : npm run $0 -- [args]').
-    example('npm run $0 -- --excluded-emoji-file ./excludedEmojis.txt', 'removes mentioned emojis from the app').
-    option('excluded-emoji-file', {
+const argv = yargs(process.argv.slice(1))
+    .scriptName('make-emojis')
+    .usage('Usage : npm run $0 -- [args]')
+    .example('npm run $0 -- --excluded-emoji-file ./excludedEmojis.txt', 'removes mentioned emojis from the app')
+    .option('excluded-emoji-file', {
         description: 'Path to a file containing emoji short names to exclude',
         type: 'string',
-    }).
-    help().
-    epilog('Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.').
-    argv;
+    })
+    .help()
+    .epilog('Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.').argv;
 
 const argsExcludedEmojiFile = argv['excluded-emoji-file'];
 
@@ -71,11 +70,13 @@ function log(level = '', text) {
 function writeToFileAndPrint(fileName, filePath, data) {
     const promise = fsPromise.writeFile(filePath, data, writeOptions);
 
-    promise.then(() => {
-        log('info', `"${fileName}" generated successfully in "${filePath}"`);
-    }).catch((err) => {
-        log('error', `Failed to generate "${fileName}": ${err}`);
-    });
+    promise
+        .then(() => {
+            log('info', `"${fileName}" generated successfully in "${filePath}"`);
+        })
+        .catch((err) => {
+            log('error', `Failed to generate "${fileName}": ${err}`);
+        });
 
     return promise;
 }
@@ -83,13 +84,15 @@ function writeToFileAndPrint(fileName, filePath, data) {
 function copyFileAndPrint(source, destination, fileName, print = true) {
     const promise = fsPromise.copyFile(source, destination);
 
-    promise.then(() => {
-        if (print) {
-            log('info', `"${fileName}" copied successfully to "${destination}"`);
-        }
-    }).catch((err) => {
-        log('error', `Failed to copy "${fileName}": ${err}`);
-    });
+    promise
+        .then(() => {
+            if (print) {
+                log('info', `"${fileName}" copied successfully to "${destination}"`);
+            }
+        })
+        .catch((err) => {
+            log('error', `Failed to copy "${fileName}": ${err}`);
+        });
 
     return promise;
 }
@@ -120,7 +123,12 @@ endResults.push(readMissingDirPromise);
 readMissingDirPromise.then(() => {
     for (const missingEmoji of missingEmojis) {
         endResults.push(
-            copyFileAndPrint(path.join(missingEmojiDataSourceDir, `${missingEmoji}.png`), path.join(emojiImagesDir, `${missingEmoji}.png`), `Missed ${missingEmoji}`));
+            copyFileAndPrint(
+                path.join(missingEmojiDataSourceDir, `${missingEmoji}.png`),
+                path.join(emojiImagesDir, `${missingEmoji}.png`),
+                `Missed ${missingEmoji}`,
+            ),
+        );
     }
 });
 
@@ -168,9 +176,11 @@ const writeOptions = {
 // Extract excluded emoji shortnames as an array
 const excludedEmoji = [];
 if (argsExcludedEmojiFile) {
-    fs.readFileSync(path.normalize(argsExcludedEmojiFile), 'utf-8').split(/\r?\n/).forEach((line) => {
-        excludedEmoji.push(line);
-    });
+    fs.readFileSync(path.normalize(argsExcludedEmojiFile), 'utf-8')
+        .split(/\r?\n/)
+        .forEach((line) => {
+            excludedEmoji.push(line);
+        });
     log('warn', `The following emoji(s) will be excluded from the webapp: \n${excludedEmoji}\n`);
 }
 
@@ -347,7 +357,9 @@ const trimmedDownEmojis = fullEmoji.map((emoji) => trimPropertiesFromEmoji(emoji
 const webappUtilsEmojiDir = path.resolve(webappRootDir, 'channels', 'src', 'utils', 'emoji.json');
 endResults.push(writeToFileAndPrint('emoji.json', webappUtilsEmojiDir, JSON.stringify(trimmedDownEmojis, null, 4)));
 
-const categoryList = Object.keys(jsonCategories).filter((item) => item !== 'Component').map(normalizeCategoryName);
+const categoryList = Object.keys(jsonCategories)
+    .filter((item) => item !== 'Component')
+    .map(normalizeCategoryName);
 const categoryNames = ['recent', ...categoryList, 'custom'];
 
 const writeableSkinCategories = [];
@@ -492,11 +504,13 @@ endResults.push(writeToFileAndPrint('_emojisprite.scss', emojispriteDir, cssRule
 
 log('', '\n');
 log('info', 'Running "make-emojis" script...');
-Promise.all(endResults).then(() => {
-    log('warn', 'Remember to npm run "i18n-extract" as categories might have changed.');
-    log('warn', 'Remember to run "gofmt -w ./server/public/model/emoji_data.go" from the root of the repository.');
-    log('success', 'make-emojis script completed successfully.');
-}).catch((err) => {
-    control.abort(); // cancel any other file writing
-    log('error', `There was an error while running make-emojis script: ${err}`);
-});
+Promise.all(endResults)
+    .then(() => {
+        log('warn', 'Remember to npm run "i18n-extract" as categories might have changed.');
+        log('warn', 'Remember to run "gofmt -w ./server/public/model/emoji_data.go" from the root of the repository.');
+        log('success', 'make-emojis script completed successfully.');
+    })
+    .catch((err) => {
+        control.abort(); // cancel any other file writing
+        log('error', `There was an error while running make-emojis script: ${err}`);
+    });

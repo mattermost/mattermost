@@ -33,17 +33,14 @@ describe('InviteMembers component', () => {
     });
 
     it('renders invite URL', () => {
-        const component = withIntl(<InviteMembers {...defaultProps}/>);
+        const component = withIntl(<InviteMembers {...defaultProps} />);
         render(component);
         const inviteLink = screen.getByTestId('shareLinkInput');
-        expect(inviteLink).toHaveAttribute(
-            'value',
-            'https://my-org.mattermost.com/config/signup_user_complete/?id=1234',
-        );
+        expect(inviteLink).toHaveAttribute('value', 'https://my-org.mattermost.com/config/signup_user_complete/?id=1234');
     });
 
     it('renders submit button with correct text', () => {
-        const component = withIntl(<InviteMembers {...defaultProps}/>);
+        const component = withIntl(<InviteMembers {...defaultProps} />);
         render(component);
         const button = screen.getByRole('button', {name: 'Finish setup'});
         expect(button).toBeInTheDocument();
@@ -62,7 +59,7 @@ describe('InviteMembers component', () => {
     });
 
     it('invokes next prop on button click', async () => {
-        const component = withIntl(<InviteMembers {...defaultProps}/>);
+        const component = withIntl(<InviteMembers {...defaultProps} />);
         render(component);
         const button = screen.getByRole('button', {name: 'Finish setup'});
         await userEvent.click(button);

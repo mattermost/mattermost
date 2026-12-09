@@ -28,13 +28,19 @@ export type Props = {
 const UserAutocompleteSetting = ({id, label, placeholder, helpText, value, onChange, disabled, actions}: Props) => {
     const userSuggestionProvidersRef = useRef([new GenericUserProvider(actions.autocompleteUsers)]);
 
-    const handleChange = useCallback((e: React.ChangeEvent<SuggestionBoxElement>) => {
-        onChange(id, e.target.value);
-    }, [onChange, id]);
+    const handleChange = useCallback(
+        (e: React.ChangeEvent<SuggestionBoxElement>) => {
+            onChange(id, e.target.value);
+        },
+        [onChange, id],
+    );
 
-    const handleUserSelected = useCallback((user: UserProfile) => {
-        onChange(id, user.username);
-    }, [id, onChange]);
+    const handleUserSelected = useCallback(
+        (user: UserProfile) => {
+            onChange(id, user.username);
+        },
+        [id, onChange],
+    );
 
     return (
         <Setting
@@ -42,9 +48,7 @@ const UserAutocompleteSetting = ({id, label, placeholder, helpText, value, onCha
             helpText={helpText}
             inputId={id}
         >
-            <div
-                className='admin-setting-user__dropdown'
-            >
+            <div className='admin-setting-user__dropdown'>
                 <SuggestionBox
                     id={'admin_user_setting_' + id}
                     className='form-control'

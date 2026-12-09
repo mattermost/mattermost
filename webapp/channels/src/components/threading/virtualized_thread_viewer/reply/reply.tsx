@@ -20,15 +20,7 @@ type Props = {
     isChannelAutotranslated: boolean;
 };
 
-function Reply({
-    a11yIndex,
-    isLastPost,
-    onCardClick,
-    post,
-    previousPostId,
-    timestampProps,
-    isChannelAutotranslated,
-}: Props) {
+function Reply({a11yIndex, isLastPost, onCardClick, post, previousPostId, timestampProps, isChannelAutotranslated}: Props) {
     return (
         <PostComponent
             a11yIndex={a11yIndex}

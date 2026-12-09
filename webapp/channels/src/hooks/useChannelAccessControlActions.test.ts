@@ -1,11 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    getAccessControlFields,
-    getVisualAST,
-    searchUsersForExpression,
-} from 'mattermost-redux/actions/access_control';
+import {getAccessControlFields, getVisualAST, searchUsersForExpression} from 'mattermost-redux/actions/access_control';
 
 // Mock the redux actions
 jest.mock('mattermost-redux/actions/access_control', () => ({

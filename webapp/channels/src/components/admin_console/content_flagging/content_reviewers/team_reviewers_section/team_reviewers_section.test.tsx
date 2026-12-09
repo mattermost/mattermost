@@ -48,7 +48,7 @@ describe('TeamReviewersSection', () => {
     });
 
     test('should render component with teams data', async () => {
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>, {}, {useMockedStore: true});
+        renderWithContext(<TeamReviewersSection {...defaultProps} />, {}, {useMockedStore: true});
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -70,7 +70,7 @@ describe('TeamReviewersSection', () => {
     });
 
     test('should call searchTeams on component mount', async () => {
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -78,7 +78,7 @@ describe('TeamReviewersSection', () => {
     });
 
     test('should handle search functionality', async () => {
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -101,7 +101,7 @@ describe('TeamReviewersSection', () => {
             },
         }));
 
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -133,7 +133,7 @@ describe('TeamReviewersSection', () => {
             },
         }));
 
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -201,7 +201,7 @@ describe('TeamReviewersSection', () => {
     });
 
     test('should label each team toggle with its team name', async () => {
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -273,7 +273,7 @@ describe('TeamReviewersSection', () => {
     });
 
     test('should render disable all button', async () => {
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -295,7 +295,7 @@ describe('TeamReviewersSection', () => {
             },
         }));
 
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -307,17 +307,18 @@ describe('TeamReviewersSection', () => {
     });
 
     test('should reset page to 0 when searching', async () => {
-        mockSearchTeams.mockReturnValueOnce(async () => ({
-            data: {teams: mockTeams, total_count: 20},
-        })).
-            mockReturnValueOnce(async () => ({
+        mockSearchTeams
+            .mockReturnValueOnce(async () => ({
                 data: {teams: mockTeams, total_count: 20},
-            })).
-            mockReturnValueOnce(async () => ({
+            }))
+            .mockReturnValueOnce(async () => ({
+                data: {teams: mockTeams, total_count: 20},
+            }))
+            .mockReturnValueOnce(async () => ({
                 data: {teams: mockTeams, total_count: 5},
             }));
 
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         // Wait for initial load
         await waitFor(() => {
@@ -360,7 +361,7 @@ describe('TeamReviewersSection', () => {
             },
         }));
 
-        renderWithContext(<TeamReviewersSection {...defaultProps}/>);
+        renderWithContext(<TeamReviewersSection {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});
@@ -417,7 +418,7 @@ describe('TeamReviewersSection', () => {
             onChange,
         };
 
-        renderWithContext(<TeamReviewersSection {...updatedProps}/>);
+        renderWithContext(<TeamReviewersSection {...updatedProps} />);
 
         await waitFor(() => {
             expect(mockSearchTeams).toHaveBeenCalledWith('', {page: 0, per_page: 10});

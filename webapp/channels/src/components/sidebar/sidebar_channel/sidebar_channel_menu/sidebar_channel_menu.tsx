@@ -75,15 +75,14 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`markAsRead-${channel.id}`}
                 onClick={handleMarkAsRead}
-                leadingElement={<MarkAsUnreadIcon size={18}/>}
-                labels={(
+                leadingElement={<MarkAsUnreadIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_channel_menu.markAsRead'
                         defaultMessage='Mark as Read'
                     />
-                )}
+                }
             />
-
         );
     } else {
         function handleMarkAsUnread() {
@@ -94,13 +93,13 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`markAsUnread-${channel.id}`}
                 onClick={handleMarkAsUnread}
-                leadingElement={<MarkAsUnreadIcon size={18}/>}
-                labels={(
+                leadingElement={<MarkAsUnreadIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_channel_menu.markAsUnread'
                         defaultMessage='Mark as Unread'
                     />
-                )}
+                }
             />
         );
     }
@@ -115,13 +114,13 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`unfavorite-${channel.id}`}
                 onClick={handleUnfavoriteChannel}
-                leadingElement={<StarIcon size={18}/>}
-                labels={(
+                leadingElement={<StarIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_channel_menu.unfavoriteChannel'
                         defaultMessage='Unfavorite'
                     />
-                )}
+                }
                 disabled={isInManagedCategory}
             />
         );
@@ -134,13 +133,13 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`favorite-${channel.id}`}
                 onClick={handleFavoriteChannel}
-                leadingElement={<StarOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<StarOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_channel_menu.favoriteChannel'
                         defaultMessage='Favorite'
                     />
-                )}
+                }
                 disabled={isInManagedCategory}
             />
         );
@@ -157,11 +156,13 @@ const SidebarChannelMenu = ({
         >
             <div>{favoriteItem}</div>
         </WithTooltip>
-    ) : favoriteItem;
+    ) : (
+        favoriteItem
+    );
 
     let muteUnmuteChannelMenuItem: JSX.Element | null = null;
     if (isMuted) {
-        let muteChannelText = <FormattedMessage {...messages.unmute[channelKind]}/>;
+        let muteChannelText = <FormattedMessage {...messages.unmute[channelKind]} />;
         if (channel.type === Constants.DM_CHANNEL || channel.type === Constants.GM_CHANNEL) {
             muteChannelText = (
                 <FormattedMessage
@@ -179,12 +180,12 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`unmute-${channel.id}`}
                 onClick={handleUnmuteChannel}
-                leadingElement={<BellOffOutlineIcon size={18}/>}
+                leadingElement={<BellOffOutlineIcon size={18} />}
                 labels={muteChannelText}
             />
         );
     } else {
-        let muteChannelText = <FormattedMessage {...messages.mute[channelKind]}/>;
+        let muteChannelText = <FormattedMessage {...messages.mute[channelKind]} />;
         if (channel.type === Constants.DM_CHANNEL || channel.type === Constants.GM_CHANNEL) {
             muteChannelText = (
                 <FormattedMessage
@@ -202,7 +203,7 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`mute-${channel.id}`}
                 onClick={handleMuteChannel}
-                leadingElement={<BellOutlineIcon size={18}/>}
+                leadingElement={<BellOutlineIcon size={18} />}
                 labels={muteChannelText}
             />
         );
@@ -218,19 +219,22 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`copyLink-${channel.id}`}
                 onClick={handleCopyLink}
-                leadingElement={<LinkVariantIcon size={18}/>}
-                labels={(
+                leadingElement={<LinkVariantIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_channel_menu.copyLink'
                         defaultMessage='Copy Link'
                     />
-                )}
+                }
             />
         );
     }
 
     let addMembersMenuItem: JSX.Element | null = null;
-    if ((channel.type === Constants.PRIVATE_CHANNEL && managePrivateChannelMembers) || (channel.type === Constants.OPEN_CHANNEL && managePublicChannelMembers)) {
+    if (
+        (channel.type === Constants.PRIVATE_CHANNEL && managePrivateChannelMembers) ||
+        (channel.type === Constants.OPEN_CHANNEL && managePublicChannelMembers)
+    ) {
         function handleAddMembers() {
             openModal({
                 modalId: ModalIdentifiers.CHANNEL_INVITE,
@@ -244,20 +248,20 @@ const SidebarChannelMenu = ({
                 id={`addMembers-${channel.id}`}
                 onClick={handleAddMembers}
                 aria-haspopup='true'
-                leadingElement={<AccountPlusOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<AccountPlusOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_channel_menu.addMembers'
                         defaultMessage='Add Members'
                     />
-                )}
+                }
             />
         );
     }
 
     let leaveChannelMenuItem: JSX.Element | null = null;
     if (channel.name !== Constants.DEFAULT_CHANNEL) {
-        let leaveChannelText = <FormattedMessage {...messages.leave[channelKind]}/>;
+        let leaveChannelText = <FormattedMessage {...messages.leave[channelKind]} />;
         if (channel.type === Constants.DM_CHANNEL || channel.type === Constants.GM_CHANNEL) {
             leaveChannelText = (
                 <FormattedMessage
@@ -283,7 +287,7 @@ const SidebarChannelMenu = ({
             <Menu.Item
                 id={`leave-${channel.id}`}
                 onClick={handleLeaveChannel}
-                leadingElement={<ExitToAppIcon size={18}/>}
+                leadingElement={<ExitToAppIcon size={18} />}
                 labels={leaveChannelText}
                 isDestructive={true}
             />
@@ -297,7 +301,7 @@ const SidebarChannelMenu = ({
                 as: SidebarMenuTrigger,
                 class: 'SidebarMenu_menuButton',
                 'aria-label': formatMessage(messages.optionsAriaLabel[channelKind], {channelName: channel.name}),
-                children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                children: <Icon glyph={<DotsVerticalIcon />} />,
             }}
             menuButtonTooltip={{
                 class: 'hidden-xs',
@@ -309,18 +313,16 @@ const SidebarChannelMenu = ({
                 onToggle: onMenuToggle,
             }}
         >
-            {canPopout() && !isChannelPopoutWindow() && (
-                <MenuItemOpenInNewWindow channel={channel}/>
-            )}
+            {canPopout() && !isChannelPopoutWindow() && <MenuItemOpenInNewWindow channel={channel} />}
             {markAsReadUnreadMenuItem}
             {favoriteUnfavoriteMenuItem}
             {muteUnmuteChannelMenuItem}
-            <Menu.Separator/>
-            <ChannelMoveToSubmenu channel={channel}/>
-            {(copyLinkMenuItem || addMembersMenuItem) && <Menu.Separator/>}
+            <Menu.Separator />
+            <ChannelMoveToSubmenu channel={channel} />
+            {(copyLinkMenuItem || addMembersMenuItem) && <Menu.Separator />}
             {copyLinkMenuItem}
             {addMembersMenuItem}
-            {leaveChannelMenuItem && <Menu.Separator/>}
+            {leaveChannelMenuItem && <Menu.Separator />}
             {leaveChannelMenuItem}
         </Menu.Container>
     );

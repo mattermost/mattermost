@@ -36,14 +36,14 @@ function TeamFilterDropdown(props: Props) {
 
     async function loadListInPageNumber(page: number) {
         try {
-            const response = await props.getTeams(page, TEAMS_PER_PAGE, true) as ActionResult<{teams: Team[]}>;
+            const response = (await props.getTeams(page, TEAMS_PER_PAGE, true)) as ActionResult<{teams: Team[]}>;
             if (response && response.data && response.data.teams && response.data.teams.length > 0) {
-                const list = response.data.teams.
-                    map((team: Team) => ({
+                const list = response.data.teams
+                    .map((team: Team) => ({
                         value: team.id,
                         label: team.display_name,
-                    })).
-                    sort((a: TeamSelectOption, b: TeamSelectOption) => a.label.localeCompare(b.label));
+                    }))
+                    .sort((a: TeamSelectOption, b: TeamSelectOption) => a.label.localeCompare(b.label));
 
                 if (page === 0) {
                     setList(list);
@@ -108,9 +108,7 @@ function TeamFilterDropdown(props: Props) {
 
     return (
         <div className='FilterList FilterList__full'>
-            <div className='FilterList_name'>
-                {props.option.name}
-            </div>
+            <div className='FilterList_name'>{props.option.name}</div>
             <AsyncSelect
                 inputId='adminConsoleTeamFilterDropdown'
                 isMulti={true}
@@ -127,7 +125,7 @@ function TeamFilterDropdown(props: Props) {
                 onChange={handleOnChange}
                 onMenuScrollToBottom={handleMenuScrolledToBottom}
                 components={{
-                    LoadingIndicator: () => <LoadingSpinner/>,
+                    LoadingIndicator: () => <LoadingSpinner />,
                 }}
             />
         </div>

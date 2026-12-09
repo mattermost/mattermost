@@ -71,10 +71,7 @@ const SAMPLE_LEVELS: ClassificationLevel[] = [
 
 type PartialState = Parameters<typeof renderHookWithContext>[1];
 
-function stateWithValue(
-    value: PropertyValue<string> | undefined,
-    bannerInfo?: {enabled?: boolean; text?: string; background_color?: string},
-): PartialState {
+function stateWithValue(value: PropertyValue<string> | undefined, bannerInfo?: {enabled?: boolean; text?: string; background_color?: string}): PartialState {
     return {
         entities: {
             channels: {
@@ -128,10 +125,7 @@ describe('useChannelClassificationBanner', () => {
     test('returns hasClassification=false when no property value exists for the channel', () => {
         mockClassification();
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(undefined),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(undefined));
 
         expect(result.current.hasClassification).toBe(false);
         expect(result.current.classificationBanner).toBeUndefined();
@@ -143,10 +137,7 @@ describe('useChannelClassificationBanner', () => {
         mockClassification();
         const value = makePropertyValue(null);
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(value),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(value));
 
         expect(result.current.hasClassification).toBe(false);
         expect(result.current.classificationBanner).toBeUndefined();
@@ -176,10 +167,7 @@ describe('useChannelClassificationBanner', () => {
         // key at all means the classification fallback still applies.
         mockClassification({channelField: makeChannelField({attrs: {}})});
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(makePropertyValue('lvl2')),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(makePropertyValue('lvl2')));
 
         expect(result.current.hasClassification).toBe(true);
     });
@@ -189,10 +177,7 @@ describe('useChannelClassificationBanner', () => {
         // fallback would otherwise render one regardless of what they chose.
         mockClassification({channelField: makeChannelField({attrs: {actions: ['display_label_header']}})});
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(makePropertyValue('lvl2')),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(makePropertyValue('lvl2')));
 
         expect(result.current.hasClassification).toBe(false);
     });
@@ -201,10 +186,7 @@ describe('useChannelClassificationBanner', () => {
         mockClassification();
         const value = makePropertyValue('lvl1');
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(value),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(value));
 
         expect(result.current.hasClassification).toBe(true);
         expect(result.current.classificationId).toBe('lvl1');
@@ -220,10 +202,7 @@ describe('useChannelClassificationBanner', () => {
         mockClassification();
         const value = makePropertyValue('deleted_lvl');
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(value),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(value));
 
         expect(result.current.hasClassification).toBe(false);
         expect(result.current.classificationBanner).toBeUndefined();
@@ -247,10 +226,7 @@ describe('useChannelClassificationBanner', () => {
             updated_by: 'user1',
         };
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(legacyValue as PropertyValue<string>),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(legacyValue as PropertyValue<string>));
 
         expect(result.current.hasClassification).toBe(false);
         expect(result.current.classificationBanner).toBeUndefined();
@@ -261,10 +237,7 @@ describe('useChannelClassificationBanner', () => {
 
         const fetchSpy = jest.spyOn(Client4, 'getPropertyValues');
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(undefined),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(undefined));
 
         expect(result.current.hasClassification).toBe(false);
         expect(fetchSpy).not.toHaveBeenCalled();
@@ -275,10 +248,7 @@ describe('useChannelClassificationBanner', () => {
 
         const fetchSpy = jest.spyOn(Client4, 'getPropertyValues');
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(undefined),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(undefined));
 
         expect(result.current.hasClassification).toBe(false);
         expect(fetchSpy).not.toHaveBeenCalled();
@@ -288,10 +258,7 @@ describe('useChannelClassificationBanner', () => {
         mockClassification();
         const fetchSpy = jest.spyOn(Client4, 'getPropertyValues');
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(''),
-            stateWithValue(undefined),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(''), stateWithValue(undefined));
 
         expect(result.current.hasClassification).toBe(false);
         expect(fetchSpy).not.toHaveBeenCalled();
@@ -301,10 +268,7 @@ describe('useChannelClassificationBanner', () => {
         mockClassification();
         const fetchSpy = jest.spyOn(Client4, 'getPropertyValues').mockResolvedValue([]);
 
-        renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(undefined),
-        );
+        renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(undefined));
 
         await Promise.resolve();
         expect(fetchSpy).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, CHANNEL_ID);
@@ -314,10 +278,7 @@ describe('useChannelClassificationBanner', () => {
         mockClassification();
         jest.spyOn(Client4, 'getPropertyValues').mockRejectedValue(new Error('404'));
 
-        const {result} = renderHookWithContext(
-            () => useChannelClassificationBanner(CHANNEL_ID),
-            stateWithValue(undefined),
-        );
+        const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), stateWithValue(undefined));
 
         await Promise.resolve();
         expect(result.current.hasClassification).toBe(false);
@@ -383,10 +344,7 @@ describe('useChannelClassificationBanner', () => {
         test('takes its colour from the selected option when the channel has authored none', () => {
             mockClassification({available: false, channelField: null, levels: []});
 
-            const {result} = renderHookWithContext(
-                () => useChannelClassificationBanner(CHANNEL_ID),
-                designatedState(),
-            );
+            const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), designatedState());
 
             expect(result.current.hasClassification).toBe(true);
             expect(result.current.classificationBanner?.background_color).toBe('#1E325C');
@@ -428,7 +386,16 @@ describe('useChannelClassificationBanner', () => {
 
             const SECOND_FIELD_ID = 'designated_field_2';
             const state = designatedState();
-            const entities = (state as {entities: {properties: {fields: {byObjectType: Record<string, Record<string, Record<string, unknown>>>}; values: {byTargetId: Record<string, Record<string, unknown>>}}}}).entities;
+            const entities = (
+                state as {
+                    entities: {
+                        properties: {
+                            fields: {byObjectType: Record<string, Record<string, Record<string, unknown>>>};
+                            values: {byTargetId: Record<string, Record<string, unknown>>};
+                        };
+                    };
+                }
+            ).entities;
 
             entities.properties.fields.byObjectType.channel[GROUP_ID][SECOND_FIELD_ID] = {
                 ...makeChannelField(),
@@ -443,10 +410,7 @@ describe('useChannelClassificationBanner', () => {
                 field_id: SECOND_FIELD_ID,
             };
 
-            const {result} = renderHookWithContext(
-                () => useChannelClassificationBanner(CHANNEL_ID),
-                state,
-            );
+            const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), state);
 
             expect(result.current.bannerText).toBe('RESTRICTED · AURORA');
 
@@ -468,10 +432,7 @@ describe('useChannelClassificationBanner', () => {
         test('classificationIsBannerDesignated is false when a non-classification attribute drives the banner', () => {
             mockClassification({available: false, channelField: null, levels: []});
 
-            const {result} = renderHookWithContext(
-                () => useChannelClassificationBanner(CHANNEL_ID),
-                designatedState(),
-            );
+            const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), designatedState());
 
             expect(result.current.classificationIsBannerDesignated).toBe(false);
         });
@@ -494,10 +455,7 @@ describe('useChannelClassificationBanner', () => {
 
                 const {result} = renderHookWithContext(
                     () => useChannelClassificationBanner(CHANNEL_ID),
-                    designatedState(
-                        {enabled: true, text: '{{classification}}', background_color: '#ED1010'},
-                        {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME},
-                    ),
+                    designatedState({enabled: true, text: '{{classification}}', background_color: '#ED1010'}, {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME}),
                 );
 
                 expect(result.current.classificationIsBannerDesignated).toBe(true);
@@ -511,10 +469,7 @@ describe('useChannelClassificationBanner', () => {
 
                 const {result} = renderHookWithContext(
                     () => useChannelClassificationBanner(CHANNEL_ID),
-                    designatedState(
-                        {enabled: true, text: '', background_color: '#ED1010'},
-                        {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME},
-                    ),
+                    designatedState({enabled: true, text: '', background_color: '#ED1010'}, {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME}),
                 );
 
                 expect(result.current.classificationIsBannerDesignated).toBe(true);
@@ -526,11 +481,7 @@ describe('useChannelClassificationBanner', () => {
 
                 const {result} = renderHookWithContext(
                     () => useChannelClassificationBanner(CHANNEL_ID),
-                    designatedState(
-                        {enabled: true, text: '{{marking}} · {{gone}} Test', background_color: '#ED1010'},
-                        undefined,
-                        '',
-                    ),
+                    designatedState({enabled: true, text: '{{marking}} · {{gone}} Test', background_color: '#ED1010'}, undefined, ''),
                 );
 
                 expect(result.current.hasClassification).toBe(true);
@@ -544,14 +495,19 @@ describe('useChannelClassificationBanner', () => {
 
                 // Build a state where classification is designated but has no value;
                 // another attribute does have a value so the banner itself still shows.
-                const state = designatedState(
-                    undefined,
-                    {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME},
-                    OPTION_ID,
-                );
+                const state = designatedState(undefined, {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME}, OPTION_ID);
 
                 // Remove the value for the classification field so only the second field has one.
-                const entities = (state as {entities: {properties: {fields: {byObjectType: Record<string, Record<string, Record<string, unknown>>>}; values: {byTargetId: Record<string, Record<string, unknown>>}}}}).entities;
+                const entities = (
+                    state as {
+                        entities: {
+                            properties: {
+                                fields: {byObjectType: Record<string, Record<string, Record<string, unknown>>>};
+                                values: {byTargetId: Record<string, Record<string, unknown>>};
+                            };
+                        };
+                    }
+                ).entities;
                 delete entities.properties.values.byTargetId[CHANNEL_ID][DESIGNATED_FIELD_ID];
 
                 entities.properties.fields.byObjectType.channel[GROUP_ID][SECOND_FIELD_ID] = {
@@ -567,10 +523,7 @@ describe('useChannelClassificationBanner', () => {
                     field_id: SECOND_FIELD_ID,
                 };
 
-                const {result} = renderHookWithContext(
-                    () => useChannelClassificationBanner(CHANNEL_ID),
-                    state,
-                );
+                const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), state);
 
                 expect(result.current.classificationIsBannerDesignated).toBe(true);
                 expect(result.current.classificationBanner?.background_color).toBe('#DDDDDD');
@@ -580,11 +533,17 @@ describe('useChannelClassificationBanner', () => {
                 mockClassification({available: false, channelField: null, levels: []});
 
                 const SECOND_FIELD_ID = 'designated_field_2';
-                const state = designatedState(
-                    undefined,
-                    {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME},
-                );
-                const entities = (state as {entities: {properties: {fields: {byObjectType: Record<string, Record<string, Record<string, unknown>>>}; values: {byTargetId: Record<string, Record<string, unknown>>}}}}).entities;
+                const state = designatedState(undefined, {name: CLASSIFICATIONS_CHANNEL_FIELD_NAME});
+                const entities = (
+                    state as {
+                        entities: {
+                            properties: {
+                                fields: {byObjectType: Record<string, Record<string, Record<string, unknown>>>};
+                                values: {byTargetId: Record<string, Record<string, unknown>>};
+                            };
+                        };
+                    }
+                ).entities;
 
                 entities.properties.fields.byObjectType.channel[GROUP_ID][SECOND_FIELD_ID] = {
                     ...makeChannelField(),
@@ -599,10 +558,7 @@ describe('useChannelClassificationBanner', () => {
                     field_id: SECOND_FIELD_ID,
                 };
 
-                const {result} = renderHookWithContext(
-                    () => useChannelClassificationBanner(CHANNEL_ID),
-                    state,
-                );
+                const {result} = renderHookWithContext(() => useChannelClassificationBanner(CHANNEL_ID), state);
 
                 expect(result.current.classificationIsBannerDesignated).toBe(true);
 

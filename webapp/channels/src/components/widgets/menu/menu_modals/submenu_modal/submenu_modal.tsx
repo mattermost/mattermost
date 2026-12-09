@@ -16,10 +16,7 @@ type Props = {
     onExited: () => void;
 };
 
-const SubMenuModal = ({
-    elements,
-    onExited,
-}: Props) => {
+const SubMenuModal = ({elements, onExited}: Props) => {
     const [show, setShow] = useState(true);
     const intl = useIntl();
 
@@ -31,18 +28,17 @@ const SubMenuModal = ({
         if (!elements) {
             return undefined;
         }
-        return elements.map(
-            (element) => (
-                <Menu.ItemSubMenu
-                    key={element.id}
-                    id={element.id}
-                    text={element.text}
-                    subMenu={element.subMenu}
-                    action={element.action}
-                    filter={element.filter}
-                    root={false}
-                />),
-        );
+        return elements.map((element) => (
+            <Menu.ItemSubMenu
+                key={element.id}
+                id={element.id}
+                text={element.text}
+                subMenu={element.subMenu}
+                action={element.action}
+                filter={element.filter}
+                root={false}
+            />
+        ));
     }, [elements]);
 
     return (
@@ -66,7 +62,7 @@ const SubMenuModal = ({
                     >
                         {subMenuItems}
                     </Menu>
-                    <div/>
+                    <div />
                 </MenuWrapper>
             </Modal.Body>
         </Modal>

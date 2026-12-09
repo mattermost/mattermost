@@ -73,11 +73,7 @@ describe('components/AdminConsole/CustomEnableDisableGuestAccountsSetting', () =
                 showConfirm: true,
             };
 
-            renderWithContext(
-                <CustomEnableDisableGuestAccountsSetting
-                    {...props}
-                />,
-            );
+            renderWithContext(<CustomEnableDisableGuestAccountsSetting {...props} />);
 
             const falseRadio = screen.getByTestId('MySettingfalse');
             await userEvent.click(falseRadio);

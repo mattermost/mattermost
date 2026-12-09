@@ -47,7 +47,7 @@ describe('components/Markdown', () => {
         test('when the proxy is enabled, images should be requested through the server', () => {
             const props = {...baseProps, message: `![alt](${imageUrl})`};
 
-            renderWithContext(<Markdown {...props}/>, {
+            renderWithContext(<Markdown {...props} />, {
                 entities: {
                     general: {
                         config: {
@@ -65,7 +65,7 @@ describe('components/Markdown', () => {
         test('when the proxy is disabled, images should not be requested through the server', () => {
             const props = {...baseProps, message: `![alt](${imageUrl})`};
 
-            renderWithContext(<Markdown {...props}/>, {
+            renderWithContext(<Markdown {...props} />, {
                 entities: {
                     general: {
                         config: {
@@ -84,7 +84,7 @@ describe('components/Markdown', () => {
             const urlWithParams = 'https://example.com/image.png?width=100&height=200';
             const props = {...baseProps, message: `![alt](${urlWithParams})`};
 
-            renderWithContext(<Markdown {...props}/>, {
+            renderWithContext(<Markdown {...props} />, {
                 entities: {
                     general: {
                         config: {
@@ -102,7 +102,7 @@ describe('components/Markdown', () => {
 
     describe('ordered lists', () => {
         test('should start lists at the correct number and set padding based on the final number', () => {
-            const {rerender} = renderWithContext(<Markdown {...baseProps}/>);
+            const {rerender} = renderWithContext(<Markdown {...baseProps} />);
 
             for (const [startIndex, endIndex, expectedPadding] of [
                 [0, 3, '2.5ch'],
@@ -129,7 +129,6 @@ describe('components/Markdown', () => {
                 expect(list).not.toBeNull();
 
                 expect(getComputedStyle(list!)).toMatchObject({
-
                     // This value starts at one less than what's displayed to users
                     'counter-reset': `list ${startIndex - 1}`,
                     'padding-left': expectedPadding,

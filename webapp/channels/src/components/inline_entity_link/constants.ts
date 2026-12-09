@@ -7,5 +7,4 @@ export const InlineEntityTypes = {
     TEAM: 'TEAM',
 } as const;
 
-export type InlineEntityType = typeof InlineEntityTypes[keyof typeof InlineEntityTypes];
-
+export type InlineEntityType = (typeof InlineEntityTypes)[keyof typeof InlineEntityTypes];

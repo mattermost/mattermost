@@ -10,7 +10,7 @@ const messages = defineMessages({
     },
 });
 
-const labels: Record<string, typeof messages[keyof typeof messages]> = {
+const labels: Record<string, (typeof messages)[keyof typeof messages]> = {
     'mm:time': messages.time,
 };
 

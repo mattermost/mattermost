@@ -662,15 +662,17 @@ describe('Selectors.Channels.getChannelsNameMapInCurrentTeam', () => {
             // memoized result.
             const originalResult = Selectors.getChannelsNameMapInCurrentTeam(testState);
 
-            const state = deepFreezeAndThrowOnMutation(mergeObjects(testState, {
-                entities: {
-                    channels: {
+            const state = deepFreezeAndThrowOnMutation(
+                mergeObjects(testState, {
+                    entities: {
                         channels: {
-                            [channel3.id]: {...channel3, display_name: 'Some other name'},
+                            channels: {
+                                [channel3.id]: {...channel3, display_name: 'Some other name'},
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
 
             expect(Selectors.getChannelsNameMapInCurrentTeam(state)).not.toBe(originalResult);
         });
@@ -678,15 +680,17 @@ describe('Selectors.Channels.getChannelsNameMapInCurrentTeam', () => {
         it('should not return memozied result when a returned channel changes its display name', () => {
             const originalResult = Selectors.getChannelsNameMapInCurrentTeam(testState);
 
-            const state = deepFreezeAndThrowOnMutation(mergeObjects(testState, {
-                entities: {
-                    channels: {
+            const state = deepFreezeAndThrowOnMutation(
+                mergeObjects(testState, {
+                    entities: {
                         channels: {
-                            [channel4.id]: {...channel4, display_name: 'Some other name'},
+                            channels: {
+                                [channel4.id]: {...channel4, display_name: 'Some other name'},
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
 
             const result = Selectors.getChannelsNameMapInCurrentTeam(state);
             expect(result).not.toBe(originalResult);
@@ -696,15 +700,17 @@ describe('Selectors.Channels.getChannelsNameMapInCurrentTeam', () => {
         it('should not return memozied result when a returned channel changes something else', () => {
             const originalResult = Selectors.getChannelsNameMapInCurrentTeam(testState);
 
-            const state = deepFreezeAndThrowOnMutation(mergeObjects(testState, {
-                entities: {
-                    channels: {
+            const state = deepFreezeAndThrowOnMutation(
+                mergeObjects(testState, {
+                    entities: {
                         channels: {
-                            [channel4.id]: {...channel4, last_post_at: 10000},
+                            channels: {
+                                [channel4.id]: {...channel4, last_post_at: 10000},
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
 
             const result = Selectors.getChannelsNameMapInCurrentTeam(state);
             expect(result).not.toBe(originalResult);
@@ -1055,10 +1061,7 @@ describe('Selectors.Channels.getChannelIdsInCurrentTeam', () => {
                     ...testState.entities.channels,
                     channelsInTeam: {
                         ...testState.entities.channels.channelsInTeam,
-                        [team2.id]: new Set([
-                            ...testState.entities.channels.channelsInTeam[team2.id],
-                            newChannel.id,
-                        ]),
+                        [team2.id]: new Set([...testState.entities.channels.channelsInTeam[team2.id], newChannel.id]),
                     },
                 },
             },
@@ -1111,10 +1114,7 @@ describe('Selectors.Channels.getChannelIdsForCurrentTeam', () => {
                     ...testState.entities.channels,
                     channelsInTeam: {
                         ...testState.entities.channels.channelsInTeam,
-                        [team2.id]: new Set([
-                            ...testState.entities.channels.channelsInTeam[team2.id],
-                            anotherChannel.id,
-                        ]),
+                        [team2.id]: new Set([...testState.entities.channels.channelsInTeam[team2.id], anotherChannel.id]),
                     },
                 },
             },
@@ -1319,7 +1319,7 @@ describe('Selectors.Channels.getChannelsWithUserProfiles', () => {
         expect(channelsWithUserProfiles[0].profiles.length).toBe(2);
     });
 
-    test('shouldn\'t error for channel without profiles loaded', () => {
+    test("shouldn't error for channel without profiles loaded", () => {
         const unloadedChannel = {
             ...TestHelper.fakeChannelWithId(''),
             type: General.GM_CHANNEL,
@@ -1838,12 +1838,8 @@ describe('Selectors.Channels.canManageAnyChannelMembersInCurrentTeam', () => {
                         },
                     },
                     roles: {
-                        [channel1.id]: [
-                            'channel_user',
-                        ],
-                        [channel2.id]: [
-                            'channel_user',
-                        ],
+                        [channel1.id]: ['channel_user'],
+                        [channel2.id]: ['channel_user'],
                     },
                 },
             },
@@ -1877,12 +1873,8 @@ describe('Selectors.Channels.canManageAnyChannelMembersInCurrentTeam', () => {
                         },
                     },
                     roles: {
-                        [channel1.id]: [
-                            'channel_user',
-                        ],
-                        [channel2.id]: [
-                            'channel_user',
-                        ],
+                        [channel1.id]: ['channel_user'],
+                        [channel2.id]: ['channel_user'],
                     },
                 },
             },
@@ -1916,12 +1908,8 @@ describe('Selectors.Channels.canManageAnyChannelMembersInCurrentTeam', () => {
                         },
                     },
                     roles: {
-                        [channel1.id]: [
-                            'channel_user',
-                        ],
-                        [channel2.id]: [
-                            'channel_user',
-                        ],
+                        [channel1.id]: ['channel_user'],
+                        [channel2.id]: ['channel_user'],
                     },
                 },
             },
@@ -1955,12 +1943,8 @@ describe('Selectors.Channels.canManageAnyChannelMembersInCurrentTeam', () => {
                         },
                     },
                     roles: {
-                        [channel1.id]: [
-                            'channel_user',
-                        ],
-                        [channel2.id]: [
-                            'channel_user',
-                        ],
+                        [channel1.id]: ['channel_user'],
+                        [channel2.id]: ['channel_user'],
                     },
                 },
             },
@@ -1994,13 +1978,8 @@ describe('Selectors.Channels.canManageAnyChannelMembersInCurrentTeam', () => {
                         },
                     },
                     roles: {
-                        [channel1.id]: [
-                            'channel_user',
-                            'channel_admin',
-                        ],
-                        [channel2.id]: [
-                            'channel_user',
-                        ],
+                        [channel1.id]: ['channel_user', 'channel_admin'],
+                        [channel2.id]: ['channel_user'],
                     },
                 },
             },
@@ -2096,13 +2075,7 @@ describe('Selectors.Channels.getUnreadStatusInCurrentTeam', () => {
     });
 
     it('get unreads for current read channel', () => {
-        const testState2 = {...testState,
-            entities: {...testState.entities,
-                channels: {...testState.entities.channels,
-                    currentChannelId: channel3.id,
-                },
-            },
-        };
+        const testState2 = {...testState, entities: {...testState.entities, channels: {...testState.entities.channels, currentChannelId: channel3.id}}};
         expect(Selectors.countCurrentChannelUnreadMessages(testState2)).toEqual(0);
     });
 
@@ -2111,13 +2084,7 @@ describe('Selectors.Channels.getUnreadStatusInCurrentTeam', () => {
     });
 
     it('get unreads for channel not on members', () => {
-        const testState2 = {...testState,
-            entities: {...testState.entities,
-                channels: {...testState.entities.channels,
-                    currentChannelId: 'some_other_id',
-                },
-            },
-        };
+        const testState2 = {...testState, entities: {...testState.entities, channels: {...testState.entities.channels, currentChannelId: 'some_other_id'}}};
         expect(Selectors.countCurrentChannelUnreadMessages(testState2)).toEqual(0);
     });
 
@@ -2785,15 +2752,13 @@ describe('Selectors.Channels.getUnreadStatus', () => {
         const state = {
             entities: {
                 threads: {
-                    counts: {
-                    },
+                    counts: {},
                 },
                 preferences: {
                     myPreferences: {},
                 },
                 general: {
-                    config: {
-                    },
+                    config: {},
                 },
                 channels: {
                     channels: {
@@ -2968,12 +2933,14 @@ test('Selectors.Channels.isManuallyUnread', () => {
 });
 
 test('Selectors.Channels.getChannelModerations', () => {
-    const moderations = [{
-        name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST,
-        roles: {
-            members: true,
+    const moderations = [
+        {
+            name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST,
+            roles: {
+                members: true,
+            },
         },
-    }];
+    ];
 
     const state = {
         entities: {
@@ -3146,11 +3113,7 @@ describe('Selectors.Channels.getUnreadChannelIds', () => {
             },
         });
 
-        expect(Selectors.getUnreadChannelIds(testState, channel5)).toEqual([
-            channel1.id,
-            channel3.id,
-            channel5.id,
-        ]);
+        expect(Selectors.getUnreadChannelIds(testState, channel5)).toEqual([channel1.id, channel3.id, channel5.id]);
     });
 
     it('should not return the id of a channel we are no member of', () => {
@@ -3219,10 +3182,7 @@ describe('Selectors.Channels.getUnreadChannelIds', () => {
             },
         });
 
-        expect(Selectors.getUnreadChannelIds(testState, channel5)).toEqual([
-            channel1.id,
-            channel3.id,
-        ]);
+        expect(Selectors.getUnreadChannelIds(testState, channel5)).toEqual([channel1.id, channel3.id]);
     });
 });
 
@@ -3375,7 +3335,7 @@ describe('hasAutotranslationBecomeEnabled', () => {
         expect(Selectors.hasAutotranslationBecomeEnabled(stateDisabled as GlobalState, disabledMember)).toBe(false);
     });
 
-    it('returns false when change doesn\'t enable autotranslation', () => {
+    it("returns false when change doesn't enable autotranslation", () => {
         const state: DeepPartial<GlobalState> = {
             entities: {
                 general: {config: {EnableAutoTranslation: 'true'}},
@@ -3891,9 +3851,7 @@ describe('isChannelAutotranslated', () => {
                 },
             },
         };
-        expect(Selectors.isMyChannelAutotranslated(state as GlobalState, channelId)).toBe(
-            Selectors.isMyChannelAutotranslated(state as GlobalState, channelId),
-        );
+        expect(Selectors.isMyChannelAutotranslated(state as GlobalState, channelId)).toBe(Selectors.isMyChannelAutotranslated(state as GlobalState, channelId));
         expect(Selectors.isMyChannelAutotranslated(state as GlobalState, channelId)).toBe(true);
     });
 });

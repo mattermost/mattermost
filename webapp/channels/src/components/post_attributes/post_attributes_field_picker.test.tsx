@@ -54,7 +54,7 @@ function makeField(overrides: Partial<PropertyField> = {}): PropertyField {
  * changes.
  */
 function pathOf(Icon: ComponentType<IconProps>): string {
-    const {container, unmount} = render(<Icon size={16}/>);
+    const {container, unmount} = render(<Icon size={16} />);
     const drawn = container.querySelector('path')?.getAttribute('d') ?? '';
     unmount();
     return drawn;
@@ -78,7 +78,7 @@ async function openPicker() {
 }
 
 describe('PostAttributesFieldPicker', () => {
-    test('uses the modal\'s id and test id unless given its own', () => {
+    test("uses the modal's id and test id unless given its own", () => {
         const {unmount} = renderPicker([makeField()]);
 
         expect(screen.getByTestId('post-attributes-add')).toHaveAttribute('id', 'postAttributesAdd');
@@ -137,7 +137,7 @@ describe('PostAttributesFieldPicker', () => {
                 onSelect={onSelect}
                 trigger={{
                     label: 'Add attributes',
-                    icon: <span data-testid='custom-icon'/>,
+                    icon: <span data-testid='custom-icon' />,
                 }}
             />,
         );
@@ -155,11 +155,7 @@ describe('PostAttributesFieldPicker', () => {
     });
 
     test('offers one item per field, in the order it was given them', async () => {
-        const fields = [
-            makeField({id: 'f_c', name: 'caveats'}),
-            makeField({id: 'f_a', name: 'alpha'}),
-            makeField({id: 'f_b', name: 'beta'}),
-        ];
+        const fields = [makeField({id: 'f_c', name: 'caveats'}), makeField({id: 'f_a', name: 'alpha'}), makeField({id: 'f_b', name: 'beta'})];
 
         renderPicker(fields);
 
@@ -354,14 +350,16 @@ describe('PostAttributesFieldPicker', () => {
                             fields={fiveFields()}
                             onSelect={onSelect}
                         />
-                        <ModalController/>
+                        <ModalController />
                     </>,
                     {views: {browser: {windowSize: WindowSizes.MOBILE_VIEW}}},
                 );
             }
 
             function modalItems() {
-                return within(screen.getByRole('dialog')).getAllByRole('menuitem').map((item) => item.getAttribute('data-testid'));
+                return within(screen.getByRole('dialog'))
+                    .getAllByRole('menuitem')
+                    .map((item) => item.getAttribute('data-testid'));
             }
 
             test('the search box shows what is typed and filters the list', async () => {
@@ -429,7 +427,7 @@ describe('PostAttributesFieldPicker', () => {
             <PostAttributesFieldPicker
                 fields={[makeField({id: 'f_a', name: 'alpha'})]}
                 onSelect={onSelect}
-                trigger={{label: 'Add attributes', icon: <span/>}}
+                trigger={{label: 'Add attributes', icon: <span />}}
                 dataTestId='composer-add'
                 disabledReason='Burn-on-read messages can’t have attributes'
             />,
@@ -453,7 +451,7 @@ describe('PostAttributesFieldPicker', () => {
                 id='hiddenPicker'
                 fields={[makeField({id: 'f_a', name: 'alpha'})]}
                 onSelect={onSelect}
-                trigger={{label: 'Add attributes', icon: <span/>}}
+                trigger={{label: 'Add attributes', icon: <span />}}
                 dataTestId='composer-add'
                 hidden={true}
                 align='left'
@@ -478,7 +476,7 @@ describe('PostAttributesFieldPicker', () => {
             <PostAttributesFieldPicker
                 fields={[makeField({id: 'f_a', name: 'alpha'})]}
                 onSelect={jest.fn()}
-                trigger={{label: 'Add attributes', icon: <span/>}}
+                trigger={{label: 'Add attributes', icon: <span />}}
                 dataTestId='composer-add'
                 disabledReason='Burn-on-read messages can’t have attributes'
                 hidden={true}

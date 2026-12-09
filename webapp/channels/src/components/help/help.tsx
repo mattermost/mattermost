@@ -25,21 +25,20 @@ const Help = (): JSX.Element => {
     }, [currentPage]);
 
     switch (currentPage) {
-    case 'sending':
-        return <HelpSending/>;
-    case 'mentioning':
-        return <HelpMentioning/>;
-    case 'formatting':
-        return <HelpFormatting/>;
-    case 'attaching':
-        return <HelpAttaching/>;
-    case 'commands':
-        return <HelpCommands/>;
-    case 'messaging':
-    default:
-        return <HelpMessaging/>;
+        case 'sending':
+            return <HelpSending />;
+        case 'mentioning':
+            return <HelpMentioning />;
+        case 'formatting':
+            return <HelpFormatting />;
+        case 'attaching':
+            return <HelpAttaching />;
+        case 'commands':
+            return <HelpCommands />;
+        case 'messaging':
+        default:
+            return <HelpMessaging />;
     }
 };
 
 export default Help;
-

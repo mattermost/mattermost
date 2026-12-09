@@ -6,13 +6,8 @@
 const config = {
     testPathIgnorePatterns: ['/node_modules/'],
     clearMocks: true,
-    collectCoverageFrom: [
-        'src/**/*.{js,jsx,ts,tsx}',
-    ],
-    coveragePathIgnorePatterns: [
-        '/node_modules/',
-        'mattermost-redux/src/selectors/create_selector',
-    ],
+    collectCoverageFrom: ['src/**/*.{js,jsx,ts,tsx}'],
+    coveragePathIgnorePatterns: ['/node_modules/', 'mattermost-redux/src/selectors/create_selector'],
     coverageReporters: ['json', 'lcov', 'text-summary'],
     fakeTimers: {
         // nock intercepts requests with process.nextTick, so faking it would stall every mocked request.
@@ -23,8 +18,7 @@ const config = {
         '^@mattermost/(client)$': '<rootDir>/../platform/$1/src',
         '^@mattermost/(types)/(.*)$': '<rootDir>/../platform/$1/src/$2',
         '^@mattermost/shared/(.*)$': '<rootDir>/../platform/shared/src/$1',
-        '^mattermost-redux/test/(.*)$':
-            '<rootDir>/src/packages/mattermost-redux/test/$1',
+        '^mattermost-redux/test/(.*)$': '<rootDir>/src/packages/mattermost-redux/test/$1',
         '^mattermost-redux/(.*)$': '<rootDir>/src/packages/mattermost-redux/src/$1',
         '^pdfjs-dist/.*': '<rootDir>/src/tests/pdfjs_mock.ts',
 
@@ -32,8 +26,7 @@ const config = {
         '^@mswjs/interceptors$': require.resolve('@mswjs/interceptors'),
         '^@mswjs/interceptors/ClientRequest$': require.resolve('@mswjs/interceptors/ClientRequest'),
         '^@mswjs/interceptors/fetch$': require.resolve('@mswjs/interceptors/fetch'),
-        '^.+\\.(jpg|jpeg|png|apng|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$':
-            '<rootDir>/src/tests/image_url_mock.json',
+        '^.+\\.(jpg|jpeg|png|apng|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$': '<rootDir>/src/tests/image_url_mock.json',
         '^.+\\.(css|less|scss)$': 'identity-obj-proxy',
         // Stabilize Compass Switch CSS-module hashes across environments.
         'Switch\\.module\\.scss\\.(js|cjs)$': '<rootDir>/src/tests/mocks/compass_switch_styles.js',
@@ -55,10 +48,7 @@ const config = {
     testEnvironmentOptions: {
         url: 'http://localhost:8065',
     },
-    watchPlugins: [
-        'jest-watch-typeahead/filename',
-        'jest-watch-typeahead/testname',
-    ],
+    watchPlugins: ['jest-watch-typeahead/filename', 'jest-watch-typeahead/testname'],
 };
 
 module.exports = config;

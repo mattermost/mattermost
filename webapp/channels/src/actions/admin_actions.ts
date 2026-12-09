@@ -557,11 +557,7 @@ export function registerAdminConsoleCustomSetting(
     };
 }
 
-export function registerAdminConsoleCustomSection(
-    pluginId: string,
-    key: string,
-    component: React.Component,
-): ThunkActionFunc<void> {
+export function registerAdminConsoleCustomSection(pluginId: string, key: string, component: React.Component): ThunkActionFunc<void> {
     return (storeDispatch) => {
         storeDispatch({
             type: ActionTypes.RECEIVED_ADMIN_CONSOLE_CUSTOM_SECTION,
@@ -574,11 +570,7 @@ export function registerAdminConsoleCustomSection(
     };
 }
 
-export async function getSamlMetadataFromIdp(
-    success: SuccessCallback<SamlMetadataResponse>,
-    error: ErrorCallback,
-    samlMetadataURL: string,
-) {
+export async function getSamlMetadataFromIdp(success: SuccessCallback<SamlMetadataResponse>, error: ErrorCallback, samlMetadataURL: string) {
     const {data, error: err} = await dispatch(AdminActions.getSamlMetadataFromIdp(samlMetadataURL));
     if (data && success) {
         success(data);

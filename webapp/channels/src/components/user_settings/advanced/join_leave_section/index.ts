@@ -30,15 +30,24 @@ export function mapStateToProps(state: GlobalState, props: OwnProps) {
 
     return {
         userId: props.adminMode ? props.userId : getCurrentUserId(state),
-        joinLeave: get(state, Preferences.CATEGORY_ADVANCED_SETTINGS, Preferences.ADVANCED_FILTER_JOIN_LEAVE, enableJoinLeaveMessage.toString(), userPreference),
+        joinLeave: get(
+            state,
+            Preferences.CATEGORY_ADVANCED_SETTINGS,
+            Preferences.ADVANCED_FILTER_JOIN_LEAVE,
+            enableJoinLeaveMessage.toString(),
+            userPreference,
+        ),
     };
 }
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            savePreferences,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                savePreferences,
+            },
+            dispatch,
+        ),
     };
 }
 

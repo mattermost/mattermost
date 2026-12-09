@@ -28,19 +28,19 @@ describe('Actions.Errors', () => {
     it('logError should hit /logs endpoint, unless server error', async () => {
         let count = 0;
 
-        nock(Client4.getBaseRoute()).
-            post('/logs').
-            reply(200, () => {
+        nock(Client4.getBaseRoute())
+            .post('/logs')
+            .reply(200, () => {
                 count++;
                 return '{}';
-            }).
-            post('/logs').
-            reply(200, () => {
+            })
+            .post('/logs')
+            .reply(200, () => {
                 count++;
                 return '{}';
-            }).
-            post('/logs').
-            reply(200, () => {
+            })
+            .post('/logs')
+            .reply(200, () => {
                 count++;
                 return '{}';
             });

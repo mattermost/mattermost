@@ -148,8 +148,8 @@ export default class UsersToRemove extends React.PureComponent<Props, State> {
 
     private getPaginationProps = () => {
         const {page} = this.state;
-        const startCount = (page * GROUP_MEMBERS_PAGE_SIZE) + 1;
-        let endCount = (page * GROUP_MEMBERS_PAGE_SIZE) + GROUP_MEMBERS_PAGE_SIZE;
+        const startCount = page * GROUP_MEMBERS_PAGE_SIZE + 1;
+        let endCount = page * GROUP_MEMBERS_PAGE_SIZE + GROUP_MEMBERS_PAGE_SIZE;
         const total = this.props.total;
         if (endCount > total) {
             endCount = total;
@@ -290,7 +290,12 @@ export default class UsersToRemove extends React.PureComponent<Props, State> {
                     value: false,
                 },
             };
-            filterOptions.role.keys = [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE];
+            filterOptions.role.keys = [
+                GeneralConstants.SYSTEM_GUEST_ROLE,
+                GeneralConstants.CHANNEL_USER_ROLE,
+                GeneralConstants.CHANNEL_ADMIN_ROLE,
+                GeneralConstants.SYSTEM_ADMIN_ROLE,
+            ];
         } else if (this.props.scope === 'team') {
             filterOptions.role.values = {
                 ...filterOptions.role.values,
@@ -313,7 +318,12 @@ export default class UsersToRemove extends React.PureComponent<Props, State> {
                     value: false,
                 },
             };
-            filterOptions.role.keys = [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.TEAM_USER_ROLE, GeneralConstants.TEAM_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE];
+            filterOptions.role.keys = [
+                GeneralConstants.SYSTEM_GUEST_ROLE,
+                GeneralConstants.TEAM_USER_ROLE,
+                GeneralConstants.TEAM_ADMIN_ROLE,
+                GeneralConstants.SYSTEM_ADMIN_ROLE,
+            ];
         }
 
         if (!this.props.enableGuestAccounts) {

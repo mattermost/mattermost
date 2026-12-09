@@ -33,9 +33,7 @@ export type {
     AppSelectOption,
 } from '@mattermost/types/apps';
 
-export type {
-    DoAppCallResult,
-} from 'types/apps';
+export type {DoAppCallResult} from 'types/apps';
 
 export type {AutocompleteSuggestion};
 
@@ -45,11 +43,7 @@ export type {UserAutocomplete} from '@mattermost/types/autocomplete';
 
 export type {UserProfile};
 
-export {
-    AppBindingLocations,
-    AppFieldTypes,
-    AppCallResponseTypes,
-} from 'mattermost-redux/constants/apps';
+export {AppBindingLocations, AppFieldTypes, AppCallResponseTypes} from 'mattermost-redux/constants/apps';
 
 export {autocompleteUsersInChannel} from 'actions/views/channel';
 
@@ -65,10 +59,7 @@ export {getChannelByNameAndTeamName, getChannel, autocompleteChannels} from 'mat
 
 export {doAppFetchForm, doAppLookup} from 'actions/apps';
 
-export {
-    createCallRequest,
-    filterEmptyOptions,
-} from 'utils/apps';
+export {createCallRequest, filterEmptyOptions} from 'utils/apps';
 
 export const getStore = () => reduxStore;
 
@@ -124,10 +115,13 @@ export const intlShim = {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const errorMessage = (intl: IntlShape, error: string, _command: string, _position: number): string => {
-    return intl.formatMessage({
-        id: 'apps.error.parser',
-        defaultMessage: 'Parsing error: {error}',
-    }, {
-        error,
-    });
+    return intl.formatMessage(
+        {
+            id: 'apps.error.parser',
+            defaultMessage: 'Parsing error: {error}',
+        },
+        {
+            error,
+        },
+    );
 };

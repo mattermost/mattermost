@@ -30,7 +30,7 @@ const MuteButton = ({finding, onMute, onUnmute}: Props) => {
             className='HealthFinding__muteButton'
             emphasis='dim'
             size='small'
-            leadingIcon={<Icon glyph={<BellIcon/>}/>}
+            leadingIcon={<Icon glyph={<BellIcon />} />}
             onClick={() => (muted ? onUnmute : onMute)(finding.fingerprint)}
         >
             {muted ? (

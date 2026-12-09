@@ -11,10 +11,13 @@ import CreateTeamForm from './create_team_form';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            checkIfTeamExists,
-            createTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                checkIfTeamExists,
+                createTeam,
+            },
+            dispatch,
+        ),
     };
 }
 

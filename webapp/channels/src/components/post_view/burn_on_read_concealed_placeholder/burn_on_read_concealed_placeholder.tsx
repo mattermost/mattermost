@@ -23,13 +23,7 @@ type Props = {
 
 const ERROR_STATE_DURATION_MS = 3000;
 
-function BurnOnReadConcealedPlaceholder({
-    postId,
-    authorName,
-    onReveal,
-    loading = false,
-    error = null,
-}: Props) {
+function BurnOnReadConcealedPlaceholder({postId, authorName, onReveal, loading = false, error = null}: Props) {
     const {formatMessage} = useIntl();
     const [showError, setShowError] = useState(false);
 
@@ -50,12 +44,15 @@ function BurnOnReadConcealedPlaceholder({
         }
     }, [postId, onReveal, loading, showError]);
 
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if ((isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) && !loading && !showError) {
-            e.preventDefault();
-            onReveal(postId);
-        }
-    }, [postId, onReveal, loading, showError]);
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if ((isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) && !loading && !showError) {
+                e.preventDefault();
+                onReveal(postId);
+            }
+        },
+        [postId, onReveal, loading, showError],
+    );
 
     const ariaLabel = formatMessage(
         {
@@ -97,7 +94,7 @@ function BurnOnReadConcealedPlaceholder({
                     data-testid={`burn-on-read-concealed-${postId}`}
                 >
                     {loading ? (
-                        <LoadingSpinner legacy={true}/>
+                        <LoadingSpinner legacy={true} />
                     ) : (
                         <div className='BurnOnReadConcealedPlaceholder__content'>
                             <EyeOutlineIcon

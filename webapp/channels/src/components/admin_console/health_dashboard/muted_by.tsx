@@ -43,7 +43,7 @@ const MutedBy = ({finding}: {finding: HealthFinding}) => {
             defaultMessage='Muted by {name} {time}'
             values={{
                 name,
-                time: <RelativeTime value={finding.muted_at ?? 0}/>,
+                time: <RelativeTime value={finding.muted_at ?? 0} />,
             }}
         />
     );

@@ -35,9 +35,7 @@ jest.mock('components/pdf_preview', () => ({
     __esModule: true,
     default: () => <div>{'PDF Preview'}</div>,
 }));
-jest.mock('components/file_preview_modal/file_preview_modal_footer/file_preview_modal_footer', () => () => (
-    <div>{'File Preview Modal Footer'}</div>
-));
+jest.mock('components/file_preview_modal/file_preview_modal_footer/file_preview_modal_footer', () => () => <div>{'File Preview Modal Footer'}</div>);
 const mockHeader = jest.fn();
 const lastHeaderContent = () => mockHeader.mock.calls[mockHeader.mock.calls.length - 1][0].content;
 jest.mock('components/file_preview_modal/file_preview_modal_header/file_preview_modal_header', () => (props: unknown) => {
@@ -78,7 +76,11 @@ describe('components/FilePreviewModal', () => {
         unmount();
 
         // # A file just posted by this user: its stored info, from the upload, has no post_id yet
-        ({unmount} = renderModal({...baseProps, post: TestHelper.getPostMock({id: 'post_id'}), fileInfos: [TestHelper.getFileInfoMock({id: 'file_id', post_id: ''})]}));
+        ({unmount} = renderModal({
+            ...baseProps,
+            post: TestHelper.getPostMock({id: 'post_id'}),
+            fileInfos: [TestHelper.getFileInfoMock({id: 'file_id', post_id: ''})],
+        }));
         expect(lastShowPublicLink()).toBe(true);
         unmount();
 
@@ -199,11 +201,7 @@ describe('components/FilePreviewModal', () => {
         });
 
         // Verify that Utils.loadImage was called with the correct URL
-        expect(loadImageSpy).toHaveBeenCalledWith(
-            externalImageUrl,
-            expect.any(Function),
-            expect.any(Function),
-        );
+        expect(loadImageSpy).toHaveBeenCalledWith(externalImageUrl, expect.any(Function), expect.any(Function));
 
         // Verify that handleImageLoaded was called
         expect(handleImageLoadedSpy).toHaveBeenCalled();
@@ -343,8 +341,8 @@ describe('computeZoomAtCursor', () => {
 
         const newT = computeZoomAtCursor(oldScale, oldT, cursor.x, cursor.y, newScale);
 
-        expect(newT.x + (newScale * px)).toBeCloseTo(cursor.x);
-        expect(newT.y + (newScale * py)).toBeCloseTo(cursor.y);
+        expect(newT.x + newScale * px).toBeCloseTo(cursor.x);
+        expect(newT.y + newScale * py).toBeCloseTo(cursor.y);
     });
 
     test('returns the input translate when oldScale is zero (guard)', () => {
@@ -538,7 +536,17 @@ describe('FilePreviewModal instance behavior', () => {
                 ref.current?.setState({showZoomControls: true, loaded: {0: true}, scale: {0: 1.9}});
             });
             const dummy = document.createElement('div');
-            jest.spyOn(dummy, 'getBoundingClientRect').mockReturnValue({left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0, toJSON: () => ({})});
+            jest.spyOn(dummy, 'getBoundingClientRect').mockReturnValue({
+                left: 0,
+                top: 0,
+                width: 200,
+                height: 200,
+                right: 200,
+                bottom: 200,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            });
 
             act(() => {
                 ref.current?.handleImageWheel(wheelEventOn(dummy, -100));
@@ -556,7 +564,17 @@ describe('FilePreviewModal instance behavior', () => {
                 ref.current?.setState({showZoomControls: true, loaded: {0: true}, scale: {0: 0.3}});
             });
             const dummy = document.createElement('div');
-            jest.spyOn(dummy, 'getBoundingClientRect').mockReturnValue({left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0, toJSON: () => ({})});
+            jest.spyOn(dummy, 'getBoundingClientRect').mockReturnValue({
+                left: 0,
+                top: 0,
+                width: 200,
+                height: 200,
+                right: 200,
+                bottom: 200,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            });
 
             act(() => {
                 ref.current?.handleImageWheel(wheelEventOn(dummy, 100));
@@ -572,7 +590,17 @@ describe('FilePreviewModal instance behavior', () => {
                 ref.current?.setState({showZoomControls: true, loaded: {0: true}, scale: {0: 1.0}});
             });
             const dummy = document.createElement('div');
-            jest.spyOn(dummy, 'getBoundingClientRect').mockReturnValue({left: 0, top: 0, width: 200, height: 200, right: 200, bottom: 200, x: 0, y: 0, toJSON: () => ({})});
+            jest.spyOn(dummy, 'getBoundingClientRect').mockReturnValue({
+                left: 0,
+                top: 0,
+                width: 200,
+                height: 200,
+                right: 200,
+                bottom: 200,
+                x: 0,
+                y: 0,
+                toJSON: () => ({}),
+            });
 
             act(() => {
                 ref.current?.handleImageWheel(wheelEventOn(dummy, 0));
@@ -585,10 +613,7 @@ describe('FilePreviewModal instance behavior', () => {
         test('resets scale/translate at an index where the file identity changed (same length)', () => {
             const initial = {
                 ...imageProps,
-                fileInfos: [
-                    TestHelper.getFileInfoMock({id: 'a', extension: 'png'}),
-                    TestHelper.getFileInfoMock({id: 'b', extension: 'png'}),
-                ],
+                fileInfos: [TestHelper.getFileInfoMock({id: 'a', extension: 'png'}), TestHelper.getFileInfoMock({id: 'b', extension: 'png'})],
             };
             const {ref, rerender} = mountModal(initial);
 
@@ -603,10 +628,7 @@ describe('FilePreviewModal instance behavior', () => {
             // Swap the file at index 1 for a different one; index 0 keeps its identity.
             const swapped = {
                 ...initial,
-                fileInfos: [
-                    initial.fileInfos[0],
-                    TestHelper.getFileInfoMock({id: 'c', extension: 'png'}),
-                ],
+                fileInfos: [initial.fileInfos[0], TestHelper.getFileInfoMock({id: 'c', extension: 'png'})],
             };
             rerender(
                 <FilePreviewModal
@@ -625,10 +647,7 @@ describe('FilePreviewModal instance behavior', () => {
         test('drops the loaded content when the shown file is swapped for another, but not when another index is', () => {
             const initial = {
                 ...imageProps,
-                fileInfos: [
-                    TestHelper.getFileInfoMock({id: 'a', extension: 'png'}),
-                    TestHelper.getFileInfoMock({id: 'b', extension: 'png'}),
-                ],
+                fileInfos: [TestHelper.getFileInfoMock({id: 'a', extension: 'png'}), TestHelper.getFileInfoMock({id: 'b', extension: 'png'})],
             };
             const {ref, rerender} = mountModal(initial);
             act(() => {
@@ -662,10 +681,7 @@ describe('FilePreviewModal instance behavior', () => {
 
             const grown = {
                 ...imageProps,
-                fileInfos: [
-                    imageProps.fileInfos[0],
-                    TestHelper.getFileInfoMock({id: 'new', extension: 'pdf'}),
-                ],
+                fileInfos: [imageProps.fileInfos[0], TestHelper.getFileInfoMock({id: 'new', extension: 'pdf'})],
             };
             rerender(
                 <FilePreviewModal
@@ -755,10 +771,7 @@ describe('FilePreviewModal markdown view', () => {
     });
 
     test('should drop the previous file content when navigating', () => {
-        const files = [
-            TestHelper.getFileInfoMock({id: 'md_1', extension: 'md'}),
-            TestHelper.getFileInfoMock({id: 'md_2', extension: 'md'}),
-        ];
+        const files = [TestHelper.getFileInfoMock({id: 'md_1', extension: 'md'}), TestHelper.getFileInfoMock({id: 'md_2', extension: 'md'})];
         const {ref} = mountMarkdownModal({...mdProps, fileInfos: files});
         act(() => {
             ref.current?.getContent('# First');

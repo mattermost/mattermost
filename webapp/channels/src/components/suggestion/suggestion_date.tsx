@@ -21,13 +21,7 @@ type Props = {
     handleEscape: () => void;
 };
 
-const SuggestionDate = ({
-    results,
-    matchedPretext,
-    onCompleteWord,
-    preventClose,
-    handleEscape,
-}: Props) => {
+const SuggestionDate = ({results, matchedPretext, onCompleteWord, preventClose, handleEscape}: Props) => {
     if (!hasResults(results)) {
         return null;
     }

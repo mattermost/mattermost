@@ -22,9 +22,7 @@ const AdminSidebarCategory = ({icon, title, action, children, definitionKey, nam
             data-testid='sidebar-category-title'
         >
             <span className='category-icon'>{icon}</span>
-            <span className='category-title__text'>
-                {title}
-            </span>
+            <span className='category-title__text'>{title}</span>
             {action}
         </div>
     );
@@ -50,17 +48,15 @@ const AdminSidebarCategory = ({icon, title, action, children, definitionKey, nam
                 className='sections'
                 data-testid='sidebar-category-sections'
             >
-                {
-                    React.Children.map(children, (child) => {
-                        if (!isValidElement(child)) {
-                            return null;
-                        }
+                {React.Children.map(children, (child) => {
+                    if (!isValidElement(child)) {
+                        return null;
+                    }
 
-                        return React.cloneElement(child as JSX.Element, {
-                            parentLink: link,
-                        });
-                    })
-                }
+                    return React.cloneElement(child as JSX.Element, {
+                        parentLink: link,
+                    });
+                })}
             </ul>
         );
     }

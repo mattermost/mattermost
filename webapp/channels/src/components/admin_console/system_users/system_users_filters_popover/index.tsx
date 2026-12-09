@@ -1,7 +1,18 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {autoUpdate, useClick, useDismiss, useFloating, useInteractions, useRole, FloatingFocusManager, useTransitionStyles, autoPlacement, offset} from '@floating-ui/react';
+import {
+    autoUpdate,
+    useClick,
+    useDismiss,
+    useFloating,
+    useInteractions,
+    useRole,
+    FloatingFocusManager,
+    useTransitionStyles,
+    autoPlacement,
+    offset,
+} from '@floating-ui/react';
 import React, {useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
@@ -20,8 +31,9 @@ import {SystemUsersFiltersStatus} from './styled_users_filters_status';
 import {SystemUsersFilterRole} from './system_users_filter_role';
 import {SystemUsersFilterTeam} from './system_users_filter_team';
 
-import './system_users_filter_popover.scss';
 import {RoleFilters, StatusFilter, TeamFilters} from '../constants';
+
+import './system_users_filter_popover.scss';
 
 type FiltersState = Partial<Pick<AdminConsoleUserManagementTableProperties, 'filterTeam' | 'filterTeamLabel' | 'filterRole' | 'filterStatus'>>;
 
@@ -40,7 +52,11 @@ export function SystemUsersFilterPopover(props: Props) {
 
     const [filterState, setFilterState] = useState<FiltersState>({});
 
-    const {context: floatingContext, refs: floatingRefs, floatingStyles} = useFloating({
+    const {
+        context: floatingContext,
+        refs: floatingRefs,
+        floatingStyles,
+    } = useFloating({
         open: isPopoverOpen,
         onOpenChange: setPopoverOpen,
         whileElementsMounted: autoUpdate,
@@ -55,11 +71,7 @@ export function SystemUsersFilterPopover(props: Props) {
     const floatingContextClick = useClick(floatingContext);
     const floatingContextDismiss = useDismiss(floatingContext);
     const floatingContextRole = useRole(floatingContext);
-    const {getReferenceProps, getFloatingProps} = useInteractions([
-        floatingContextClick,
-        floatingContextDismiss,
-        floatingContextRole,
-    ]);
+    const {getReferenceProps, getFloatingProps} = useInteractions([floatingContextClick, floatingContextDismiss, floatingContextRole]);
 
     function handleTeamFilterChange(teamFilter: string, teamFilterLabel?: string) {
         let filterTeam;
@@ -126,16 +138,14 @@ export function SystemUsersFilterPopover(props: Props) {
                 emphasis='tertiary'
                 size='medium'
                 aria-controls='systemUsersFilterPopover'
-                leadingIcon={<Icon glyph={<FilterVariantIcon/>}/>}
+                leadingIcon={<Icon glyph={<FilterVariantIcon />} />}
                 ref={floatingRefs.setReference}
                 {...getReferenceProps()}
             >
                 {formatMessage({id: 'admin.system_users.filtersMenu', defaultMessage: 'Filters ({count})'}, {count: filtersCount})}
             </Button>
             {isMounted && (
-                <FloatingFocusManager
-                    context={floatingContext}
-                >
+                <FloatingFocusManager context={floatingContext}>
                     <StyledPopoverContainer
                         {...getFloatingProps()}
                         id='systemUsersFilterPopover'
@@ -144,9 +154,7 @@ export function SystemUsersFilterPopover(props: Props) {
                         className='systemUsersFilterPopoverContainer'
                         aria-labelledby='header'
                     >
-                        <h4 id='header'>
-                            {formatMessage({id: 'admin.system_users.filtersPopover.title', defaultMessage: 'Filter by'})}
-                        </h4>
+                        <h4 id='header'>{formatMessage({id: 'admin.system_users.filtersPopover.title', defaultMessage: 'Filter by'})}</h4>
                         <div className='body'>
                             <SystemUsersFilterTeam
                                 initialValue={props.filterTeam}

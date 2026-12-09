@@ -27,10 +27,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTermsOfService,
-            updateMyTermsOfServiceStatus,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTermsOfService,
+                updateMyTermsOfServiceStatus,
+            },
+            dispatch,
+        ),
     };
 }
 

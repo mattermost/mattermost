@@ -19,16 +19,9 @@ export function matchesFilter(outgoingWebhook: OutgoingWebhook, channel: Channel
         return true;
     }
 
-    const {
-        display_name: displayName,
-        description,
-        trigger_words: triggerWords,
-    } = outgoingWebhook;
+    const {display_name: displayName, description, trigger_words: triggerWords} = outgoingWebhook;
 
-    if (
-        (displayName && displayName.toLowerCase().indexOf(filter) !== -1) ||
-        (description && description.toLowerCase().indexOf(filter) !== -1)
-    ) {
+    if ((displayName && displayName.toLowerCase().indexOf(filter) !== -1) || (description && description.toLowerCase().indexOf(filter) !== -1)) {
         return true;
     }
 
@@ -102,9 +95,7 @@ export default class InstalledOutgoingWebhook extends React.PureComponent<Props>
         if (outgoingWebhook.description) {
             description = (
                 <div className='item-details__row'>
-                    <span className='item-details__description'>
-                        {outgoingWebhook.description}
-                    </span>
+                    <span className='item-details__description'>{outgoingWebhook.description}</span>
                 </div>
             );
         }
@@ -195,9 +186,7 @@ export default class InstalledOutgoingWebhook extends React.PureComponent<Props>
             <div className='backstage-list__item'>
                 <div className='item-details'>
                     <div className='item-details__row d-flex flex-column flex-md-row justify-content-between'>
-                        <strong className='item-details__name'>
-                            {displayName}
-                        </strong>
+                        <strong className='item-details__name'>{displayName}</strong>
                         {actions}
                     </div>
                     {description}

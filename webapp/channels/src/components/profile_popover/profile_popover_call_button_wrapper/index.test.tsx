@@ -12,50 +12,74 @@ import CallButton, {isUserInCall} from './index';
 
 describe('isUserInCall', () => {
     test('missing state', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {},
-        } as any, 'userA', 'channelID')).toBe(false);
+        expect(
+            isUserInCall(
+                {
+                    'plugins-com.mattermost.calls': {},
+                } as any,
+                'userA',
+                'channelID',
+            ),
+        ).toBe(false);
     });
 
     test('call state missing', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {
-                sessions: {
-                    channelID: null,
-                },
-            },
-        } as any, 'userA', 'channelID')).toBe(false);
+        expect(
+            isUserInCall(
+                {
+                    'plugins-com.mattermost.calls': {
+                        sessions: {
+                            channelID: null,
+                        },
+                    },
+                } as any,
+                'userA',
+                'channelID',
+            ),
+        ).toBe(false);
     });
 
     test('user not in call', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {
-                sessions: {
-                    channelID: {
-                        sessionB: {
-                            user_id: 'userB',
+        expect(
+            isUserInCall(
+                {
+                    'plugins-com.mattermost.calls': {
+                        sessions: {
+                            channelID: {
+                                sessionB: {
+                                    user_id: 'userB',
+                                },
+                            },
                         },
                     },
-                },
-            },
-        } as any, 'userA', 'channelID')).toBe(false);
+                } as any,
+                'userA',
+                'channelID',
+            ),
+        ).toBe(false);
     });
 
     test('user in call', () => {
-        expect(isUserInCall({
-            'plugins-com.mattermost.calls': {
-                sessions: {
-                    channelID: {
-                        sessionB: {
-                            user_id: 'userB',
-                        },
-                        sessionA: {
-                            user_id: 'userA',
+        expect(
+            isUserInCall(
+                {
+                    'plugins-com.mattermost.calls': {
+                        sessions: {
+                            channelID: {
+                                sessionB: {
+                                    user_id: 'userB',
+                                },
+                                sessionA: {
+                                    user_id: 'userA',
+                                },
+                            },
                         },
                     },
-                },
-            },
-        } as any, 'userA', 'channelID')).toBe(true);
+                } as any,
+                'userA',
+                'channelID',
+            ),
+        ).toBe(true);
     });
 });
 
@@ -115,7 +139,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <CallButton {...baseProps} />
             </Provider>,
         );
 
@@ -164,11 +188,13 @@ describe('CallButton', () => {
                     },
                 },
                 components: {
-                    CallButton: [{
-                        id: 'CallButton',
-                        plugin_id: 'com.mattermost.calls',
-                        button: PluginComponent,
-                    }],
+                    CallButton: [
+                        {
+                            id: 'CallButton',
+                            plugin_id: 'com.mattermost.calls',
+                            button: PluginComponent,
+                        },
+                    ],
                 },
             },
             views: {
@@ -180,7 +206,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <CallButton {...baseProps} />
             </Provider>,
         );
 
@@ -231,11 +257,13 @@ describe('CallButton', () => {
                     },
                 },
                 components: {
-                    CallButton: [{
-                        id: 'CallButton',
-                        plugin_id: 'com.mattermost.calls',
-                        button: PluginComponent,
-                    }],
+                    CallButton: [
+                        {
+                            id: 'CallButton',
+                            plugin_id: 'com.mattermost.calls',
+                            button: PluginComponent,
+                        },
+                    ],
                 },
             },
             views: {
@@ -247,7 +275,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <CallButton {...baseProps} />
             </Provider>,
         );
 
@@ -300,11 +328,13 @@ describe('CallButton', () => {
                     },
                 },
                 components: {
-                    CallButton: [{
-                        id: 'CallButton',
-                        plugin_id: 'com.mattermost.calls',
-                        button: PluginComponent,
-                    }],
+                    CallButton: [
+                        {
+                            id: 'CallButton',
+                            plugin_id: 'com.mattermost.calls',
+                            button: PluginComponent,
+                        },
+                    ],
                 },
             },
             views: {
@@ -316,7 +346,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <CallButton {...baseProps} />
             </Provider>,
         );
 
@@ -372,7 +402,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <CallButton {...baseProps} />
             </Provider>,
         );
 
@@ -431,7 +461,7 @@ describe('CallButton', () => {
 
         render(
             <Provider store={store}>
-                <CallButton {...baseProps}/>
+                <CallButton {...baseProps} />
             </Provider>,
         );
 

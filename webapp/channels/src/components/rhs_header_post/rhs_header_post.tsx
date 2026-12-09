@@ -4,12 +4,7 @@
 import React from 'react';
 import {FormattedMessage, injectIntl, type WrappedComponentProps} from 'react-intl';
 
-import {
-    ArrowBackIosIcon,
-    ArrowCollapseIcon,
-    ArrowExpandIcon,
-    CloseIcon,
-} from '@mattermost/compass-icons/components';
+import {ArrowBackIosIcon, ArrowCollapseIcon, ArrowExpandIcon, CloseIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -18,9 +13,7 @@ import type {Team} from '@mattermost/types/teams';
 
 import ChannelAttributeLabels from 'components/channel_attributes/channel_attribute_labels';
 import {ChannelLabelSurface} from 'components/common/hooks/useChannelLabels';
-import KeyboardShortcutSequence, {
-    KEYBOARD_SHORTCUTS,
-} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+import KeyboardShortcutSequence, {KEYBOARD_SHORTCUTS} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 import PopoutButton from 'components/popout_button';
 import {getThreadPopoutTitle} from 'components/thread_popout/thread_popout';
 import FollowButton from 'components/threading/common/follow_button';
@@ -55,14 +48,14 @@ class RhsHeaderPost extends React.PureComponent<Props> {
         e.preventDefault();
 
         switch (this.props.previousRhsState) {
-        case RHSStates.SEARCH:
-        case RHSStates.MENTION:
-        case RHSStates.FLAG:
-        case RHSStates.PIN:
-            this.props.goBack();
-            break;
-        default:
-            break;
+            case RHSStates.SEARCH:
+            case RHSStates.MENTION:
+            case RHSStates.FLAG:
+            case RHSStates.PIN:
+                this.props.goBack();
+                break;
+            default:
+                break;
         }
     };
 
@@ -89,14 +82,9 @@ class RhsHeaderPost extends React.PureComponent<Props> {
         if (!currentTeam) {
             return;
         }
-        await popoutThread(
-            intl.formatMessage(getThreadPopoutTitle(channel)),
-            rootPostId,
-            currentTeam.name,
-            (postId, returnTo) => {
-                focusPost(postId, returnTo, currentUserId, {skipRedirectReplyPermalink: true});
-            },
-        );
+        await popoutThread(intl.formatMessage(getThreadPopoutTitle(channel)), rootPostId, currentTeam.name, (postId, returnTo) => {
+            focusPost(postId, returnTo, currentUserId, {skipRedirectReplyPermalink: true});
+        });
     };
 
     render() {
@@ -113,31 +101,31 @@ class RhsHeaderPost extends React.PureComponent<Props> {
         let backToResultsTooltip;
 
         switch (this.props.previousRhsState) {
-        case RHSStates.SEARCH:
-        case RHSStates.MENTION:
-            backToResultsTooltip = (
-                <FormattedMessage
-                    id='rhs_header.backToResultsTooltip'
-                    defaultMessage='Back to search results'
-                />
-            );
-            break;
-        case RHSStates.FLAG:
-            backToResultsTooltip = (
-                <FormattedMessage
-                    id='rhs_header.backToFlaggedTooltip'
-                    defaultMessage='Back to saved messages'
-                />
-            );
-            break;
-        case RHSStates.PIN:
-            backToResultsTooltip = (
-                <FormattedMessage
-                    id='rhs_header.backToPinnedTooltip'
-                    defaultMessage='Back to pinned messages'
-                />
-            );
-            break;
+            case RHSStates.SEARCH:
+            case RHSStates.MENTION:
+                backToResultsTooltip = (
+                    <FormattedMessage
+                        id='rhs_header.backToResultsTooltip'
+                        defaultMessage='Back to search results'
+                    />
+                );
+                break;
+            case RHSStates.FLAG:
+                backToResultsTooltip = (
+                    <FormattedMessage
+                        id='rhs_header.backToFlaggedTooltip'
+                        defaultMessage='Back to saved messages'
+                    />
+                );
+                break;
+            case RHSStates.PIN:
+                backToResultsTooltip = (
+                    <FormattedMessage
+                        id='rhs_header.backToPinnedTooltip'
+                        defaultMessage='Back to pinned messages'
+                    />
+                );
+                break;
         }
 
         //rhsHeaderTooltipContent contains tooltips content for expand or shrink sidebarTooltip.
@@ -172,13 +160,11 @@ class RhsHeaderPost extends React.PureComponent<Props> {
 
         if (backToResultsTooltip) {
             back = (
-                <WithTooltip
-                    title={backToResultsTooltip}
-                >
+                <WithTooltip title={backToResultsTooltip}>
                     <IconButton
                         size='small'
                         className='sidebar--right__back'
-                        icon={<Icon glyph={<ArrowBackIosIcon/>}/>}
+                        icon={<Icon glyph={<ArrowBackIosIcon />} />}
                         onClick={this.handleBack}
                         aria-label={formatMessage({id: 'rhs_header.back.icon', defaultMessage: 'Back Icon'})}
                     />
@@ -202,14 +188,14 @@ class RhsHeaderPost extends React.PureComponent<Props> {
                             defaultMessage='Thread'
                         />
                     </span>
-                    {channelName &&
+                    {channelName && (
                         <button
                             onClick={this.handleJumpClick}
                             className='style--none sidebar--right__title__channel'
                         >
                             {channelName}
                         </button>
-                    }
+                    )}
                     <ChannelAttributeLabels
                         channelId={this.props.channel.id}
                         surface={[ChannelLabelSurface.INFO, ChannelLabelSurface.HEADER]}
@@ -225,27 +211,23 @@ class RhsHeaderPost extends React.PureComponent<Props> {
                             onClick={this.handleFollowChange}
                         />
                     ) : null}
-                    <PopoutButton onClick={this.popout}/>
-                    <WithTooltip
-                        title={rhsHeaderTooltipContent}
-                    >
+                    <PopoutButton onClick={this.popout} />
+                    <WithTooltip title={rhsHeaderTooltipContent}>
                         <IconButton
                             size='small'
                             className='sidebar--right__expand'
-                            icon={<Icon glyph={this.props.isExpanded ? <ArrowCollapseIcon/> : <ArrowExpandIcon/>}/>}
+                            icon={<Icon glyph={this.props.isExpanded ? <ArrowCollapseIcon /> : <ArrowExpandIcon />} />}
                             aria-label={this.props.isExpanded ? collapseIconLabel : expandIconLabel}
                             onClick={this.props.toggleRhsExpanded}
                         />
                     </WithTooltip>
 
-                    <WithTooltip
-                        title={closeSidebarTooltip}
-                    >
+                    <WithTooltip title={closeSidebarTooltip}>
                         <IconButton
                             id='rhsCloseButton'
                             size='small'
                             className='sidebar--right__close'
-                            icon={<Icon glyph={<CloseIcon/>}/>}
+                            icon={<Icon glyph={<CloseIcon />} />}
                             aria-label={formatMessage({id: 'generic.close', defaultMessage: 'Close'})}
                             onClick={this.props.closeRightHandSide}
                         />

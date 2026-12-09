@@ -7,11 +7,7 @@ import type {Reaction} from '@mattermost/types/reactions';
 import type {GlobalState} from '@mattermost/types/store';
 import type {Team, TeamMembership} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
-import type {
-    IDMappedObjects,
-    RelationOneToManyUnique,
-    RelationOneToOne,
-} from '@mattermost/types/utilities';
+import type {IDMappedObjects, RelationOneToManyUnique, RelationOneToOne} from '@mattermost/types/utilities';
 
 import {General} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
@@ -107,71 +103,51 @@ export function makeGetUsersByIds(): (state: GlobalState, ids: Array<UserProfile
     );
 }
 
-export const getUsersByUsername: (a: GlobalState) => Record<string, UserProfile> = createSelector(
-    'getUsersByUsername',
-    getUsers,
-    (users) => {
-        const usersByUsername: Record<string, UserProfile> = {};
+export const getUsersByUsername: (a: GlobalState) => Record<string, UserProfile> = createSelector('getUsersByUsername', getUsers, (users) => {
+    const usersByUsername: Record<string, UserProfile> = {};
 
-        for (const id in users) {
-            if (Object.hasOwn(users, id)) {
-                const user = users[id];
-                usersByUsername[user.username] = user;
-            }
+    for (const id in users) {
+        if (Object.hasOwn(users, id)) {
+            const user = users[id];
+            usersByUsername[user.username] = user;
         }
+    }
 
-        return usersByUsername;
-    },
-);
+    return usersByUsername;
+});
 
 export function getUserByUsername(state: GlobalState, username: UserProfile['username']): UserProfile {
     return getUsersByUsername(state)[username];
 }
 
-export const getUsersByEmail: (a: GlobalState) => Record<string, UserProfile> = createSelector(
-    'getUsersByEmail',
-    getUsers,
-    (users) => {
-        const usersByEmail: Record<string, UserProfile> = {};
+export const getUsersByEmail: (a: GlobalState) => Record<string, UserProfile> = createSelector('getUsersByEmail', getUsers, (users) => {
+    const usersByEmail: Record<string, UserProfile> = {};
 
-        for (const user of Object.keys(users).map((key) => users[key])) {
-            usersByEmail[user.email] = user;
-        }
+    for (const user of Object.keys(users).map((key) => users[key])) {
+        usersByEmail[user.email] = user;
+    }
 
-        return usersByEmail;
-    },
-);
+    return usersByEmail;
+});
 
 export function getUserByEmail(state: GlobalState, email: UserProfile['email']): UserProfile {
     return getUsersByEmail(state)[email];
 }
 
-export const isCurrentUserSystemAdmin: (state: GlobalState) => boolean = createSelector(
-    'isCurrentUserSystemAdmin',
-    getCurrentUser,
-    (user) => {
-        const roles = user?.roles || '';
-        return isSystemAdmin(roles);
-    },
-);
+export const isCurrentUserSystemAdmin: (state: GlobalState) => boolean = createSelector('isCurrentUserSystemAdmin', getCurrentUser, (user) => {
+    const roles = user?.roles || '';
+    return isSystemAdmin(roles);
+});
 
-export const isCurrentUserGuestUser: (state: GlobalState) => boolean = createSelector(
-    'isCurrentUserGuestUser',
-    getCurrentUser,
-    (user) => {
-        const roles = user?.roles || '';
-        return isGuest(roles);
-    },
-);
+export const isCurrentUserGuestUser: (state: GlobalState) => boolean = createSelector('isCurrentUserGuestUser', getCurrentUser, (user) => {
+    const roles = user?.roles || '';
+    return isGuest(roles);
+});
 
-export const currentUserHasAnAdminRole: (state: GlobalState) => boolean = createSelector(
-    'currentUserHasAnAdminRole',
-    getCurrentUser,
-    (user) => {
-        const roles = user.roles || '';
-        return includesAnAdminRole(roles);
-    },
-);
+export const currentUserHasAnAdminRole: (state: GlobalState) => boolean = createSelector('currentUserHasAnAdminRole', getCurrentUser, (user) => {
+    const roles = user.roles || '';
+    return includesAnAdminRole(roles);
+});
 
 export const getCurrentUserRoles: (_: GlobalState) => UserProfile['roles'] = createSelector(
     'getCurrentUserRoles',
@@ -211,9 +187,11 @@ export const getCurrentUserMentionKeys: (state: GlobalState) => UserMentionKey[]
         }
 
         if (user.notify_props.mention_keys) {
-            keys = keys.concat(user.notify_props.mention_keys.split(',').map((key) => {
-                return {key};
-            }));
+            keys = keys.concat(
+                user.notify_props.mention_keys.split(',').map((key) => {
+                    return {key};
+                }),
+            );
         }
 
         if (user.notify_props.first_name === 'true' && user.first_name) {
@@ -320,14 +298,18 @@ export const getProfiles: (state: GlobalState, filters?: Filters) => UserProfile
     },
 );
 
-export function filterProfiles(profiles: IDMappedObjects<UserProfile>, filters?: Filters, memberships?: RelationOneToOne<UserProfile, TeamMembership> | RelationOneToOne<UserProfile, ChannelMembership>): IDMappedObjects<UserProfile> {
+export function filterProfiles(
+    profiles: IDMappedObjects<UserProfile>,
+    filters?: Filters,
+    memberships?: RelationOneToOne<UserProfile, TeamMembership> | RelationOneToOne<UserProfile, ChannelMembership>,
+): IDMappedObjects<UserProfile> {
     if (!filters) {
         return profiles;
     }
 
     let users = Object.keys(profiles).map((key) => profiles[key]);
 
-    const filterRole = (filters.role && filters.role !== '') ? [filters.role] : [];
+    const filterRole = filters.role && filters.role !== '' ? [filters.role] : [];
     const filterRoles = [...filterRole, ...(filters.roles || []), ...(filters.team_roles || []), ...(filters.channel_roles || [])];
     const excludeRoles = filters.exclude_roles || [];
     if (filterRoles.length > 0 || excludeRoles.length > 0) {
@@ -674,13 +656,16 @@ export function makeGetProfilesByIdsAndUsernames(): (
         getUsersByUsername,
         (state: GlobalState, props: {allUserIds?: Array<UserProfile['id']>; allUsernames?: Array<UserProfile['username']>}) => props.allUserIds,
         (state, props) => props.allUsernames,
-        (allProfilesById: Record<string, UserProfile>, allProfilesByUsername: Record<string, UserProfile>, allUserIds: string[] = [], allUsernames: string[] = []) => {
+        (
+            allProfilesById: Record<string, UserProfile>,
+            allProfilesByUsername: Record<string, UserProfile>,
+            allUserIds: string[] = [],
+            allUsernames: string[] = [],
+        ) => {
             const userProfiles: UserProfile[] = [];
 
             if (allUserIds && allUserIds.length > 0) {
-                const profilesById = allUserIds.
-                    filter((userId) => secureGetFromRecord(allProfilesById, userId)).
-                    map((userId) => allProfilesById[userId]);
+                const profilesById = allUserIds.filter((userId) => secureGetFromRecord(allProfilesById, userId)).map((userId) => allProfilesById[userId]);
 
                 if (profilesById && profilesById.length > 0) {
                     userProfiles.push(...profilesById);
@@ -688,9 +673,9 @@ export function makeGetProfilesByIdsAndUsernames(): (
             }
 
             if (allUsernames && allUsernames.length > 0) {
-                const profilesByUsername = allUsernames.
-                    filter((username) => secureGetFromRecord(allProfilesByUsername, username)).
-                    map((username) => allProfilesByUsername[username]);
+                const profilesByUsername = allUsernames
+                    .filter((username) => secureGetFromRecord(allProfilesByUsername, username))
+                    .map((username) => allProfilesByUsername[username]);
 
                 if (profilesByUsername && profilesByUsername.length > 0) {
                     userProfiles.push(...profilesByUsername);
@@ -767,7 +752,13 @@ export function searchProfilesInGroup(state: GlobalState, groupId: Group['id'], 
     return profiles;
 }
 
-export function searchProfilesInGroupWithoutSorting(state: GlobalState, groupId: Group['id'], term: string, skipCurrent = false, filters?: Filters): UserProfile[] {
+export function searchProfilesInGroupWithoutSorting(
+    state: GlobalState,
+    groupId: Group['id'],
+    term: string,
+    skipCurrent = false,
+    filters?: Filters,
+): UserProfile[] {
     const profiles = filterProfilesStartingWithTerm(getProfilesInGroupWithoutSorting(state, groupId, filters), term);
     if (skipCurrent) {
         removeCurrentUserFromList(profiles, getCurrentUserId(state));
@@ -818,8 +809,9 @@ export const displayLastActiveLabel: (state: GlobalState, userId: string) => boo
         const oneMin = 60 * 1000;
 
         if (
-            (!userStatus || userStatus === General.ONLINE) ||
-            (timestamp && (currentTime.valueOf() - new Date(timestamp).valueOf()) <= oneMin) ||
+            !userStatus ||
+            userStatus === General.ONLINE ||
+            (timestamp && currentTime.valueOf() - new Date(timestamp).valueOf() <= oneMin) ||
             user?.props?.show_last_active === 'false' ||
             user?.is_bot ||
             timestamp === 0 ||
@@ -835,14 +827,10 @@ export const getLastActiveTimestampUnits: (state: GlobalState, userId: string) =
     'getLastActiveTimestampUnits',
     (state: GlobalState, userId: string) => getLastActivityForUserId(state, userId),
     (timestamp) => {
-        const timestampUnits = [
-            'now',
-            'minute',
-            'hour',
-        ];
+        const timestampUnits = ['now', 'minute', 'hour'];
         const currentTime = new Date();
         const twoDaysAgo = 48 * 60 * 60 * 1000;
-        if ((currentTime.valueOf() - new Date(timestamp).valueOf()) < twoDaysAgo) {
+        if (currentTime.valueOf() - new Date(timestamp).valueOf() < twoDaysAgo) {
             timestampUnits.push('day');
         }
         return timestampUnits;

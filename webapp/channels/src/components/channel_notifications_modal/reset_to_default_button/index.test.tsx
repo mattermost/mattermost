@@ -32,14 +32,14 @@ describe('ResetToDefaultButton', () => {
             sectionName: 'invalidSectionName' as any,
         };
 
-        const {container} = renderWithContext(<ResetToDefaultButton {...props}/>);
+        const {container} = renderWithContext(<ResetToDefaultButton {...props} />);
         expect(container).toBeEmptyDOMElement();
 
         console.error = originalError;
     });
 
     test('should render if section name is valid', () => {
-        const {container} = renderWithContext(<ResetToDefaultButton {...defaultProps}/>);
+        const {container} = renderWithContext(<ResetToDefaultButton {...defaultProps} />);
         expect(container).not.toBeEmptyDOMElement();
     });
 
@@ -62,7 +62,7 @@ describe('ResetToDefaultButton', () => {
             },
         };
 
-        renderWithContext(<ResetToDefaultButton {...props}/>);
+        renderWithContext(<ResetToDefaultButton {...props} />);
         const button = screen.getByTestId('resetToDefaultButton-desktop');
         expect(button).toBeInTheDocument();
         expect(button).toBeDisabled();
@@ -89,7 +89,7 @@ describe('ResetToDefaultButton', () => {
             },
         };
 
-        const {rerender} = renderWithContext(<ResetToDefaultButton {...props1}/>);
+        const {rerender} = renderWithContext(<ResetToDefaultButton {...props1} />);
         let button = screen.getByTestId('resetToDefaultButton-desktop');
         expect(button).toBeVisible();
         expect(button).toBeEnabled();
@@ -105,7 +105,7 @@ describe('ResetToDefaultButton', () => {
             },
         };
 
-        rerender(<ResetToDefaultButton {...props2}/>);
+        rerender(<ResetToDefaultButton {...props2} />);
         button = screen.getByTestId('resetToDefaultButton-desktop');
         expect(button).toBeVisible();
         expect(button).toBeEnabled();
@@ -127,7 +127,7 @@ describe('ResetToDefaultButton', () => {
             },
         };
 
-        renderWithContext(<ResetToDefaultButton {...props}/>);
+        renderWithContext(<ResetToDefaultButton {...props} />);
         const button = screen.getByTestId('resetToDefaultButton-mobile');
         expect(button).toBeInTheDocument();
         expect(button).toBeDisabled();
@@ -152,7 +152,7 @@ describe('ResetToDefaultButton', () => {
             },
         };
 
-        const {rerender} = renderWithContext(<ResetToDefaultButton {...props}/>);
+        const {rerender} = renderWithContext(<ResetToDefaultButton {...props} />);
         let button = screen.getByTestId('resetToDefaultButton-mobile');
         expect(button).toBeVisible();
         expect(button).toBeEnabled();
@@ -168,7 +168,7 @@ describe('ResetToDefaultButton', () => {
             },
         };
 
-        rerender(<ResetToDefaultButton {...props2}/>);
+        rerender(<ResetToDefaultButton {...props2} />);
         button = screen.getByTestId('resetToDefaultButton-mobile');
         expect(button).toBeVisible();
         expect(button).toBeEnabled();

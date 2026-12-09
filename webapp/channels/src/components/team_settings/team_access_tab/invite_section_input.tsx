@@ -75,7 +75,7 @@ const InviteSectionInput = ({regenerateTeamInviteId}: Props) => {
                 id='regenerateButton'
                 emphasis='tertiary'
                 onClick={handleRegenerateInviteId}
-                leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
+                leadingIcon={<Icon glyph={<RefreshIcon />} />}
             >
                 {formatMessage({id: 'general_tab.regenerate', defaultMessage: 'Regenerate'})}
             </Button>
@@ -91,8 +91,8 @@ const InviteSectionInput = ({regenerateTeamInviteId}: Props) => {
             })}
             description={formatMessage({
                 id: 'general_tab.codeLongDesc',
-                defaultMessage: 'The Invite Code is part of the unique team invitation link which is sent to members you’re inviting to this team. Regenerating the code creates a new invitation link and invalidates the previous link.',
-
+                defaultMessage:
+                    'The Invite Code is part of the unique team invitation link which is sent to members you’re inviting to this team. Regenerating the code creates a new invitation link and invalidates the previous link.',
             })}
             content={inviteSectionInput}
             error={inviteIdError}

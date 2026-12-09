@@ -4,19 +4,13 @@
 import type {CommandArgs} from '@mattermost/types/integrations';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {
-    addMessageIntoHistory,
-} from 'mattermost-redux/actions/posts';
+import {addMessageIntoHistory} from 'mattermost-redux/actions/posts';
 import {Posts} from 'mattermost-redux/constants';
 
 import {executeCommand} from 'actions/command';
 import * as HookActions from 'actions/hooks';
 import * as PostActions from 'actions/post_actions';
-import {
-    onSubmit,
-    submitPost,
-    submitCommand,
-} from 'actions/views/create_comment';
+import {onSubmit, submitPost, submitCommand} from 'actions/views/create_comment';
 
 import mockStore from 'tests/test_store';
 import {StoragePrefixes} from 'utils/constants';
@@ -114,9 +108,7 @@ describe('rhs view actions', () => {
                     },
                 },
                 postsInChannel: {
-                    [channelId]: [
-                        {order: [latestPostId], recent: true},
-                    ],
+                    [channelId]: [{order: [latestPostId], recent: true}],
                 },
                 postsInThread: {
                     [rootId]: [latestPostId],
@@ -206,9 +198,7 @@ describe('rhs view actions', () => {
             expect(HookActions.runMessageWillBePostedHooks).toHaveBeenCalled();
             expect(PostActions.createPost).toHaveBeenCalled();
 
-            expect(lastCall(jest.mocked(PostActions.createPost).mock.calls)[0]).toEqual(
-                expect.objectContaining(post),
-            );
+            expect(lastCall(jest.mocked(PostActions.createPost).mock.calls)[0]).toEqual(expect.objectContaining(post));
 
             expect(lastCall(jest.mocked(PostActions.createPost).mock.calls)[1]).toBe(draft.fileInfos);
         });
@@ -284,7 +274,9 @@ describe('rhs view actions', () => {
         });
 
         test('it should not error in case of an empty response', async () => {
-            jest.mocked(HookActions.runSlashCommandWillBePostedHooks).mockImplementation(() => async () => ({data: {} as {message: string; args: CommandArgs}}));
+            jest.mocked(HookActions.runSlashCommandWillBePostedHooks).mockImplementation(() => async () => ({
+                data: {} as {message: string; args: CommandArgs},
+            }));
 
             const res = await store.dispatch(submitCommand(channelId, rootId, draft));
             expect(res).toStrictEqual({});
@@ -304,7 +296,9 @@ describe('rhs view actions', () => {
 
             await store.dispatch(remockedSubmitCommand(channelId, rootId, draft));
 
-            const expectedActions = [{args: ['/test msg', {channel_id: '4j5j4k3k34j4', root_id: 'fc234c34c23', team_id: '4j5nmn4j3'}], type: 'MOCK_ACTIONS_COMMAND_EXECUTE'}];
+            const expectedActions = [
+                {args: ['/test msg', {channel_id: '4j5j4k3k34j4', root_id: 'fc234c34c23', team_id: '4j5nmn4j3'}], type: 'MOCK_ACTIONS_COMMAND_EXECUTE'},
+            ];
             expect(store.getActions()).toEqual(expectedActions);
         });
     });
@@ -324,9 +318,7 @@ describe('rhs view actions', () => {
             const testStore = mockStore(initialState);
             testStore.dispatch(addMessageIntoHistory('test'));
 
-            expect(store.getActions()).toEqual(
-                expect.arrayContaining(testStore.getActions()),
-            );
+            expect(store.getActions()).toEqual(expect.arrayContaining(testStore.getActions()));
         });
 
         test('it submits a command when message is /away', async () => {
@@ -335,27 +327,43 @@ describe('rhs view actions', () => {
             // and make submitCommand return before dispatching executeCommand.
             jest.mocked(HookActions.runSlashCommandWillBePostedHooks).mockImplementation((message, args) => async () => ({data: {message, args}}));
 
-            await store.dispatch(onSubmit(channelId, rootId, makeDraft({
-                message: '/away',
-                fileInfos: [],
-                uploadsInProgress: [],
-            }), {}));
+            await store.dispatch(
+                onSubmit(
+                    channelId,
+                    rootId,
+                    makeDraft({
+                        message: '/away',
+                        fileInfos: [],
+                        uploadsInProgress: [],
+                    }),
+                    {},
+                ),
+            );
 
             const testStore = mockStore(initialState);
             await testStore.dispatch(submitCommand(channelId, rootId, makeDraft({message: '/away', fileInfos: [], uploadsInProgress: []})));
 
-            const commandActions = [{args: ['/away', {channel_id: '4j5j4k3k34j4', root_id: 'fc234c34c23', team_id: '4j5nmn4j3'}], type: 'MOCK_ACTIONS_COMMAND_EXECUTE'}];
+            const commandActions = [
+                {args: ['/away', {channel_id: '4j5j4k3k34j4', root_id: 'fc234c34c23', team_id: '4j5nmn4j3'}], type: 'MOCK_ACTIONS_COMMAND_EXECUTE'},
+            ];
 
             expect(store.getActions()).toEqual(expect.arrayContaining(testStore.getActions()));
             expect(store.getActions()).toEqual(expect.arrayContaining(commandActions));
         });
 
         test('it submits a regular post when options.ignoreSlash is true', () => {
-            store.dispatch(onSubmit(channelId, rootId, makeDraft({
-                message: '/fakecommand',
-                fileInfos: [],
-                uploadsInProgress: [],
-            }), {ignoreSlash: true}));
+            store.dispatch(
+                onSubmit(
+                    channelId,
+                    rootId,
+                    makeDraft({
+                        message: '/fakecommand',
+                        fileInfos: [],
+                        uploadsInProgress: [],
+                    }),
+                    {ignoreSlash: true},
+                ),
+            );
 
             const testStore = mockStore(initialState);
             testStore.dispatch(submitPost(channelId, rootId, makeDraft({message: '/fakecommand', fileInfos: [], uploadsInProgress: []})));
@@ -365,11 +373,18 @@ describe('rhs view actions', () => {
         });
 
         test('it submits a regular post when message is something else', () => {
-            store.dispatch(onSubmit(channelId, rootId, makeDraft({
-                message: 'test msg',
-                fileInfos: [],
-                uploadsInProgress: [],
-            }), {}));
+            store.dispatch(
+                onSubmit(
+                    channelId,
+                    rootId,
+                    makeDraft({
+                        message: 'test msg',
+                        fileInfos: [],
+                        uploadsInProgress: [],
+                    }),
+                    {},
+                ),
+            );
 
             const testStore = mockStore(initialState);
             testStore.dispatch(submitPost(channelId, rootId, makeDraft({message: 'test msg', fileInfos: [], uploadsInProgress: []})));
@@ -382,11 +397,18 @@ describe('rhs view actions', () => {
             const afterOptimisticSubmit = jest.fn();
             const afterSubmit = jest.fn();
 
-            await store.dispatch(onSubmit(channelId, rootId, makeDraft({
-                message: '+:smile:',
-                fileInfos: [],
-                uploadsInProgress: [],
-            }), {afterOptimisticSubmit, afterSubmit}));
+            await store.dispatch(
+                onSubmit(
+                    channelId,
+                    rootId,
+                    makeDraft({
+                        message: '+:smile:',
+                        fileInfos: [],
+                        uploadsInProgress: [],
+                    }),
+                    {afterOptimisticSubmit, afterSubmit},
+                ),
+            );
 
             expect(store.getActions()).toEqual(expect.arrayContaining([{type: 'MOCK_SUBMIT_REACTION', args: [latestPostId, '+', 'smile']}]));
             expect(PostActions.createPost).not.toHaveBeenCalled();

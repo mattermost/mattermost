@@ -54,10 +54,13 @@ const StyledTask = styled.div`
         background-color: rgba(var(--button-bg-rgb), 0.08);
     }
     :focus {
-        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.32),
+        box-shadow:
+            inset 0 0 0 2px rgba(255, 255, 255, 0.32),
             inset 0 0 0 2px blue;
     }
-    transition: background 250ms ease-in-out, color 250ms ease-in-out,
+    transition:
+        background 250ms ease-in-out,
+        color 250ms ease-in-out,
         box-shadow 250ms ease-in-out;
 `;
 
@@ -75,7 +78,7 @@ export const Task = (props: TaskProps): JSX.Element => {
             className={completedStatus ? 'completed' : ''}
             onClick={handleOnClick}
         >
-            {completedStatus && <CompletedAnimation completed={completedStatus}/>}
+            {completedStatus && <CompletedAnimation completed={completedStatus} />}
             <span>{label}</span>
         </StyledTask>
     );

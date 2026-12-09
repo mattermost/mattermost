@@ -12,7 +12,7 @@ import {TestHelper} from 'utils/test_helper';
 import GuestPermissionsTree from './guest_permissions_tree';
 
 jest.mock('components/admin_console/permission_schemes_settings/permission_group', () => {
-    return jest.fn(() => <div data-testid='permission-group'/>);
+    return jest.fn(() => <div data-testid='permission-group' />);
 });
 
 const PermissionGroup = require('components/admin_console/permission_schemes_settings/permission_group');
@@ -35,7 +35,7 @@ describe('components/admin_console/permission_schemes_settings/guest_permissions
     };
 
     test('should render guest permissions tree with headers', () => {
-        const {container} = renderWithContext(<GuestPermissionsTree {...defaultProps}/>);
+        const {container} = renderWithContext(<GuestPermissionsTree {...defaultProps} />);
 
         expect(screen.getByText('Permission')).toBeInTheDocument();
         expect(screen.getByText('Description')).toBeInTheDocument();

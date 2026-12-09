@@ -85,4 +85,4 @@ export type RhsViewState = {
     shouldFocusRHS: boolean;
 };
 
-export type RhsState = typeof RHSStates[keyof typeof RHSStates] | null;
+export type RhsState = (typeof RHSStates)[keyof typeof RHSStates] | null;

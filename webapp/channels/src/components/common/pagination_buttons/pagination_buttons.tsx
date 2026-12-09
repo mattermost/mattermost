@@ -4,16 +4,12 @@
 import React from 'react';
 import {useIntl} from 'react-intl';
 
-import {
-    ChevronLeftIcon,
-    ChevronRightIcon,
-} from '@mattermost/compass-icons/components';
+import {ChevronLeftIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 export type PaginationButtonsProps = {
-
     /**
      * When omitted, the previous button is not rendered (e.g. list_table optional controls).
      */
@@ -64,14 +60,18 @@ const PaginationButtons = ({
 }: PaginationButtonsProps) => {
     const {formatMessage} = useIntl();
 
-    const resolvedPreviousLabel = previousLabel ?? formatMessage({
-        id: 'adminConsole.list.table.pagination.previous',
-        defaultMessage: 'Previous page',
-    });
-    const resolvedNextLabel = nextLabel ?? formatMessage({
-        id: 'adminConsole.list.table.pagination.next',
-        defaultMessage: 'Next page',
-    });
+    const resolvedPreviousLabel =
+        previousLabel ??
+        formatMessage({
+            id: 'adminConsole.list.table.pagination.previous',
+            defaultMessage: 'Previous page',
+        });
+    const resolvedNextLabel =
+        nextLabel ??
+        formatMessage({
+            id: 'adminConsole.list.table.pagination.next',
+            defaultMessage: 'Next page',
+        });
 
     const buttons = (
         <>
@@ -80,7 +80,7 @@ const PaginationButtons = ({
                     <IconButton
                         size='small'
                         className={previousButtonClassName}
-                        icon={<Icon glyph={<ChevronLeftIcon/>}/>}
+                        icon={<Icon glyph={<ChevronLeftIcon />} />}
                         disabled={disablePrevious || isLoading}
                         onClick={onPrevious}
                         aria-label={resolvedPreviousLabel}
@@ -93,7 +93,7 @@ const PaginationButtons = ({
                     <IconButton
                         size='small'
                         className={nextButtonClassName}
-                        icon={<Icon glyph={<ChevronRightIcon/>}/>}
+                        icon={<Icon glyph={<ChevronRightIcon />} />}
                         disabled={disableNext || isLoading}
                         onClick={onNext}
                         aria-label={resolvedNextLabel}
@@ -105,11 +105,7 @@ const PaginationButtons = ({
     );
 
     if (className) {
-        return (
-            <div className={className}>
-                {buttons}
-            </div>
-        );
+        return <div className={className}>{buttons}</div>;
     }
 
     return buttons;

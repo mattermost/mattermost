@@ -17,10 +17,7 @@ import type {Job, JobType, JobTypeBase} from '@mattermost/types/jobs';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
-import {
-    countHealthFindingsByTab,
-    filterHealthFindingsByTab,
-} from 'mattermost-redux/utils/health_utils';
+import {countHealthFindingsByTab, filterHealthFindingsByTab} from 'mattermost-redux/utils/health_utils';
 import type {HealthFindingTab} from 'mattermost-redux/utils/health_utils';
 
 import AlertBanner from 'components/alert_banner';
@@ -236,15 +233,18 @@ const HealthDashboard = ({
 
     // Shows the new value while it saves. A failed save drops it, which reverts the switch.
     const savingAutomaticChecks = pendingAutomaticChecks !== undefined;
-    const saveAutomaticChecks = useCallback(async (value: boolean) => {
-        setPendingAutomaticChecks(value);
-        setAutomaticChecksError(null);
-        const {error} = await actions.patchConfig({SiteHealthSettings: {EnableAutomaticChecks: value}});
-        setPendingAutomaticChecks(undefined);
-        if (error) {
-            setAutomaticChecksError(value ? automaticChecksOnErrorMessage : automaticChecksOffErrorMessage);
-        }
-    }, [actions]);
+    const saveAutomaticChecks = useCallback(
+        async (value: boolean) => {
+            setPendingAutomaticChecks(value);
+            setAutomaticChecksError(null);
+            const {error} = await actions.patchConfig({SiteHealthSettings: {EnableAutomaticChecks: value}});
+            setPendingAutomaticChecks(undefined);
+            if (error) {
+                setAutomaticChecksError(value ? automaticChecksOnErrorMessage : automaticChecksOffErrorMessage);
+            }
+        },
+        [actions],
+    );
 
     const startRun = useCallback(async () => {
         setStarting(true);
@@ -276,15 +276,21 @@ const HealthDashboard = ({
         setExpanded((current) => (current === fingerprint ? null : fingerprint));
     }, []);
 
-    const mute = useCallback(async (fingerprint: string) => {
-        const {error} = await actions.muteHealthFinding(fingerprint);
-        setMuteError(error ? muteErrorMessage : null);
-    }, [actions]);
+    const mute = useCallback(
+        async (fingerprint: string) => {
+            const {error} = await actions.muteHealthFinding(fingerprint);
+            setMuteError(error ? muteErrorMessage : null);
+        },
+        [actions],
+    );
 
-    const unmute = useCallback(async (fingerprint: string) => {
-        const {error} = await actions.unmuteHealthFinding(fingerprint);
-        setMuteError(error ? unmuteErrorMessage : null);
-    }, [actions]);
+    const unmute = useCallback(
+        async (fingerprint: string) => {
+            const {error} = await actions.unmuteHealthFinding(fingerprint);
+            setMuteError(error ? unmuteErrorMessage : null);
+        },
+        [actions],
+    );
 
     const rowState = canManage ? {now, expanded, onToggle: toggle, onMute: mute, onUnmute: unmute} : {now, expanded, onToggle: toggle};
 
@@ -317,7 +323,7 @@ const HealthDashboard = ({
                 loading={running}
                 disabled={running || !canManage}
                 aria-busy={running}
-                leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
+                leadingIcon={<Icon glyph={<RefreshIcon />} />}
                 onClick={startRun}
             >
                 {running ? (
@@ -360,7 +366,7 @@ const HealthDashboard = ({
 
     let content;
     if (loading) {
-        content = <LoadingSpinner/>;
+        content = <LoadingSpinner />;
     } else if (failed) {
         content = (
             <EmptyState
@@ -416,13 +422,13 @@ const HealthDashboard = ({
                         <FormattedMessage
                             id='admin.health_dashboard.last_evaluated'
                             defaultMessage='Last checked {time}'
-                            values={{time: <RelativeTime value={lastEvaluatedAt}/>}}
+                            values={{time: <RelativeTime value={lastEvaluatedAt} />}}
                         />
                     </p>
                     <div className='HealthDashboard__actions'>
                         {automaticChecksSwitch}
                         {runButton}
-                        <ExportMenu onError={setExportFailed}/>
+                        <ExportMenu onError={setExportFailed} />
                     </div>
                 </div>
                 {runErrorBanner}
@@ -431,7 +437,7 @@ const HealthDashboard = ({
                         mode='danger'
                         className='HealthDashboard__exportError'
                         onDismiss={() => setExportFailed(false)}
-                        message={<FormattedMessage {...exportErrorMessage}/>}
+                        message={<FormattedMessage {...exportErrorMessage} />}
                     />
                 )}
                 <div className='HealthDashboard__toolbar'>
@@ -471,7 +477,7 @@ const HealthDashboard = ({
                         mode='danger'
                         className='HealthDashboard__muteError'
                         onDismiss={() => setMuteError(null)}
-                        message={<FormattedMessage {...muteError}/>}
+                        message={<FormattedMessage {...muteError} />}
                     />
                 )}
                 {showMuted ? (
@@ -518,15 +524,13 @@ const HealthDashboard = ({
                 <div className='admin-console__content'>
                     {/* One child, so the container's flex gap doesn't add to the rows' own margins. */}
                     <div>
-                        {automaticChecks === false && (
-                            <AutomaticChecksOffBanner/>
-                        )}
+                        {automaticChecks === false && <AutomaticChecksOffBanner />}
                         {automaticChecksError && (
                             <AlertBanner
                                 mode='danger'
                                 className='HealthDashboard__automaticChecksError'
                                 onDismiss={() => setAutomaticChecksError(null)}
-                                message={<FormattedMessage {...automaticChecksError}/>}
+                                message={<FormattedMessage {...automaticChecksError} />}
                             />
                         )}
                         {content}

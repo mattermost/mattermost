@@ -44,7 +44,7 @@ describe('components/TeamSettings', () => {
 
     test('should not render team invite section if no permissions for team inviting', () => {
         const props = {...defaultProps, canInviteTeamMembers: false};
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         const inviteContainer = screen.queryByTestId('teamInviteContainer');
         expect(inviteContainer).toBeNull();
     });
@@ -74,7 +74,7 @@ describe('components/TeamSettings', () => {
                 },
             },
         };
-        const wrapper = renderWithContext(<AccessTab {...defaultProps}/>, state);
+        const wrapper = renderWithContext(<AccessTab {...defaultProps} />, state);
         wrapper.getByTestId('regenerateButton').click();
         expect(baseActions.regenerateTeamInviteId).toHaveBeenCalledTimes(1);
         expect(baseActions.regenerateTeamInviteId).toHaveBeenCalledWith(defaultProps.team?.id);
@@ -82,21 +82,21 @@ describe('components/TeamSettings', () => {
 
     test('should still render allowed domains checkbox if no permissions for team inviting', () => {
         // Allowed domains is independent of INVITE_USER; only the invite section is gated.
-        renderWithContext(<AccessTab {...defaultProps}/>);
+        renderWithContext(<AccessTab {...defaultProps} />);
         expect(screen.getByTestId('allowedDomainsCheckbox')).toBeInTheDocument();
         expect(screen.queryByTestId('teamInviteContainer')).toBeNull();
     });
 
     test('should not show allowed domains input if allowed domains is empty', () => {
         const props = {...defaultProps, team: TestHelper.getTeamMock({allowed_domains: ''})};
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         const allowedDomainsInput = screen.queryByText('Separate multiple domains with a space, comma, tab or enter.');
         expect(allowedDomainsInput).toBeNull();
     });
 
     test('should show allowed domains input if allowed domains is not empty', () => {
         const props = {...defaultProps, team: TestHelper.getTeamMock({allowed_domains: 'test.com'})};
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         const allowedDomainsInput = screen.getByText('Separate multiple domains with a space, comma, tab or enter.');
         expect(allowedDomainsInput).toBeInTheDocument();
         const allowedDomainsInputValue = screen.getByText('test.com');
@@ -105,7 +105,7 @@ describe('components/TeamSettings', () => {
 
     test('should call patchTeam on handleAllowedDomainsSubmit', async () => {
         const props = {...defaultProps, team: TestHelper.getTeamMock({allowed_domains: 'test.com'})};
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         const allowedDomainsInput = screen.getAllByRole('combobox')[0];
         const newDomain = 'best.com';
         allowedDomainsInput.focus();
@@ -124,7 +124,7 @@ describe('components/TeamSettings', () => {
     });
 
     test('should render Public Team and Private Team discoverability cards', () => {
-        renderWithContext(<AccessTab {...defaultProps}/>);
+        renderWithContext(<AccessTab {...defaultProps} />);
         expect(screen.getByText('Public Team')).toBeInTheDocument();
         expect(screen.getByText('Private Team')).toBeInTheDocument();
     });
@@ -134,7 +134,7 @@ describe('components/TeamSettings', () => {
             ...defaultProps,
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true}),
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
         expect(defaultProps.setAreThereUnsavedChanges).toHaveBeenCalledWith(true);
     });
@@ -144,7 +144,7 @@ describe('components/TeamSettings', () => {
             ...defaultProps,
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: false}),
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
         await userEvent.click(screen.getByTestId('SaveChangesPanel__save-btn'));
         expect(patchTeam).toHaveBeenCalledWith({id: 'team_id', allow_open_invite: false});
@@ -155,7 +155,7 @@ describe('components/TeamSettings', () => {
             ...defaultProps,
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: false, policy_enforced: false}),
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Public Team'));
         await userEvent.click(screen.getByTestId('SaveChangesPanel__save-btn'));
         expect(patchTeam).toHaveBeenCalledWith({id: 'team_id', allow_open_invite: true});
@@ -167,7 +167,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         // Public -> Private on a governed team opens the mode-flip confirmation.
@@ -184,7 +184,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'I', allow_open_invite: false, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Public Team'));
         await userEvent.click(screen.getByTestId('SaveChangesPanel__save-btn'));
         expect(patchTeam).toHaveBeenCalledWith({id: 'team_id', allow_open_invite: true});
@@ -198,7 +198,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: false,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
         await userEvent.click(screen.getByTestId('SaveChangesPanel__save-btn'));
         expect(patchTeam).toHaveBeenCalledWith({id: 'team_id', allow_open_invite: false});
@@ -216,7 +216,7 @@ describe('components/TeamSettings', () => {
             }),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
         expect(await screen.findByText('Switch to Private Team?')).toBeInTheDocument();
         expect(await screen.findByText('Switch to Private')).toBeInTheDocument();
@@ -227,10 +227,12 @@ describe('components/TeamSettings', () => {
             data: {
                 policy: {id: 'team_id', rules: [], imports: ['parent1']},
                 enforced: true,
-                parent_policies: [{
-                    id: 'parent1',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.Department == "Engineering"'}],
-                }],
+                parent_policies: [
+                    {
+                        id: 'parent1',
+                        rules: [{actions: ['membership'], expression: 'user.attributes.Department == "Engineering"'}],
+                    },
+                ],
             },
         });
         searchUsersForExpression.mockResolvedValueOnce({data: {users: [], total: 9}});
@@ -241,13 +243,11 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         expect(await screen.findByText(/1 current member does not meet criteria/i)).toBeInTheDocument();
-        expect(searchUsersForExpression).toHaveBeenCalledWith(
-            'user.attributes.Department == "Engineering"', '', '', 1, undefined, 'team_id',
-        );
+        expect(searchUsersForExpression).toHaveBeenCalledWith('user.attributes.Department == "Engineering"', '', '', 1, undefined, 'team_id');
     });
 
     test('parent-policy governed team: self-exclusion still blocks the switch', async () => {
@@ -255,10 +255,12 @@ describe('components/TeamSettings', () => {
             data: {
                 policy: {id: 'team_id', rules: [], imports: ['parent1']},
                 enforced: true,
-                parent_policies: [{
-                    id: 'parent1',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.Department == "Engineering"'}],
-                }],
+                parent_policies: [
+                    {
+                        id: 'parent1',
+                        rules: [{actions: ['membership'], expression: 'user.attributes.Department == "Engineering"'}],
+                    },
+                ],
             },
         });
         validateExpressionAgainstRequester.mockResolvedValueOnce({data: {requester_matches: false}});
@@ -268,7 +270,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         expect(await screen.findByText('Cannot switch to Private Team')).toBeInTheDocument();
@@ -286,7 +288,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         expect(await screen.findByText(/Some members may not meet/i)).toBeInTheDocument();
@@ -312,7 +314,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         expect(await screen.findByText(/2 current members do not meet criteria/i)).toBeInTheDocument();
@@ -336,15 +338,13 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         // Self-exclusion block appears; the mode-flip confirmation does not; nothing is saved.
         expect(await screen.findByText('Cannot switch to Private Team')).toBeInTheDocument();
         expect(screen.queryByText('Switch to Private Team?')).not.toBeInTheDocument();
-        expect(validateExpressionAgainstRequester).toHaveBeenCalledWith(
-            'user.attributes.Department == "Engineering"', undefined, 'team_id',
-        );
+        expect(validateExpressionAgainstRequester).toHaveBeenCalledWith('user.attributes.Department == "Engineering"', undefined, 'team_id');
         expect(patchTeam).not.toHaveBeenCalled();
     });
 
@@ -368,7 +368,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         expect(await screen.findByText('Switch to Private Team?')).toBeInTheDocument();
@@ -394,7 +394,7 @@ describe('components/TeamSettings', () => {
             team: TestHelper.getTeamMock({id: 'team_id', type: 'O', allow_open_invite: true, policy_enforced: true}),
             teamMembershipAccessControlEnabled: true,
         };
-        renderWithContext(<AccessTab {...props}/>);
+        renderWithContext(<AccessTab {...props} />);
         await userEvent.click(screen.getByText('Private Team'));
 
         expect(await screen.findByText(/no one will be removed/i)).toBeInTheDocument();

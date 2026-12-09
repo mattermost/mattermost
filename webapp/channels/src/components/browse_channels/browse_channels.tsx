@@ -9,7 +9,14 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import type {ButtonEmphasis, ButtonProps, ButtonSize} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {GenericModal} from '@mattermost/components';
-import type {Channel, ChannelJoinRequest, ChannelMembership, ChannelSearchOpts, ChannelsWithTotalCount, GetChannelJoinRequestsOptions} from '@mattermost/types/channels';
+import type {
+    Channel,
+    ChannelJoinRequest,
+    ChannelMembership,
+    ChannelSearchOpts,
+    ChannelsWithTotalCount,
+    GetChannelJoinRequestsOptions,
+} from '@mattermost/types/channels';
 import type {RelationOneToOne} from '@mattermost/types/utilities';
 
 import Permissions from 'mattermost-redux/constants/permissions';
@@ -187,38 +194,42 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
         ];
 
         if (this.props.accessControlEnabled) {
-            promises.push(this.props.actions.getRecommendedChannelsForUser(this.props.teamId).then((result) => {
-                if (result.data) {
-                    this.setState({recommendedChannels: result.data});
-                }
-                return result;
-            }));
+            promises.push(
+                this.props.actions.getRecommendedChannelsForUser(this.props.teamId).then((result) => {
+                    if (result.data) {
+                        this.setState({recommendedChannels: result.data});
+                    }
+                    return result;
+                }),
+            );
         }
 
-        Promise.all(promises).then((results) => {
-            // Dedupe across the result lists + privateChannels: a recommended
-            // channel is also a public channel, so the same id can show up in
-            // both `getChannels` and `getRecommendedChannelsForUser` results.
-            // getChannelsMemberCount tolerates dupes but issuing them is
-            // wasted work and noisy.
-            const ids = new Set<string>();
-            for (const result of results) {
-                if (result.data) {
-                    for (const channel of result.data) {
-                        ids.add(channel.id);
+        Promise.all(promises)
+            .then((results) => {
+                // Dedupe across the result lists + privateChannels: a recommended
+                // channel is also a public channel, so the same id can show up in
+                // both `getChannels` and `getRecommendedChannelsForUser` results.
+                // getChannelsMemberCount tolerates dupes but issuing them is
+                // wasted work and noisy.
+                const ids = new Set<string>();
+                for (const result of results) {
+                    if (result.data) {
+                        for (const channel of result.data) {
+                            ids.add(channel.id);
+                        }
                     }
                 }
-            }
-            for (const channel of this.props.privateChannels) {
-                ids.add(channel.id);
-            }
-            if (ids.size > 0) {
-                this.props.actions.getChannelsMemberCount(Array.from(ids));
-            }
-            this.loadComplete();
-        }).catch(() => {
-            this.loadComplete();
-        });
+                for (const channel of this.props.privateChannels) {
+                    ids.add(channel.id);
+                }
+                if (ids.size > 0) {
+                    this.props.actions.getChannelsMemberCount(Array.from(ids));
+                }
+                this.loadComplete();
+            })
+            .catch(() => {
+                this.loadComplete();
+            });
     }
 
     loadComplete = () => {
@@ -234,16 +245,17 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
     // discoverable rows and surface directly.
     loadDiscoverableChannels = async () => {
         try {
-            const {data} = await this.props.actions.searchAllChannels('', {team_ids: [this.props.teamId], nonAdminSearch: true}) as ActionResult<Channel[]>;
+            const {data} = (await this.props.actions.searchAllChannels('', {team_ids: [this.props.teamId], nonAdminSearch: true})) as ActionResult<Channel[]>;
             if (!data) {
                 return;
             }
-            const discoverableChannels = data.filter((channel) =>
-                channel.team_id === this.props.teamId &&
-                channel.type === Constants.PRIVATE_CHANNEL &&
-                channel.discoverable === true &&
-                channel.delete_at === 0 &&
-                !this.isMemberOfChannel(channel.id),
+            const discoverableChannels = data.filter(
+                (channel) =>
+                    channel.team_id === this.props.teamId &&
+                    channel.type === Constants.PRIVATE_CHANNEL &&
+                    channel.discoverable === true &&
+                    channel.delete_at === 0 &&
+                    !this.isMemberOfChannel(channel.id),
             );
             if (discoverableChannels.length > 0) {
                 this.props.actions.getChannelsMemberCount(discoverableChannels.map((channel) => channel.id));
@@ -354,29 +366,30 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
         }
         this.setState({search: true, searching: true, searchTerm: term});
 
-        const searchTimeoutId = window.setTimeout(
-            async () => {
-                try {
-                    const {data} = await this.props.actions.searchAllChannels(term, {team_ids: [this.props.teamId], nonAdminSearch: true, include_deleted: true}) as ActionResult<Channel[]>;
-                    if (searchTimeoutId !== this.searchTimeoutId) {
-                        return;
-                    }
+        const searchTimeoutId = window.setTimeout(async () => {
+            try {
+                const {data} = (await this.props.actions.searchAllChannels(term, {
+                    team_ids: [this.props.teamId],
+                    nonAdminSearch: true,
+                    include_deleted: true,
+                })) as ActionResult<Channel[]>;
+                if (searchTimeoutId !== this.searchTimeoutId) {
+                    return;
+                }
 
-                    if (data) {
-                        const channelIDsForMemberCount = data.map((channel: Channel) => channel.id);
-                        if (channelIDsForMemberCount.length > 0) {
-                            this.props.actions.getChannelsMemberCount(channelIDsForMemberCount);
-                        }
-                        this.setSearchResults(data.filter((channel) => channel.team_id === this.props.teamId));
-                    } else {
-                        this.setState({searchedChannels: [], searching: false});
+                if (data) {
+                    const channelIDsForMemberCount = data.map((channel: Channel) => channel.id);
+                    if (channelIDsForMemberCount.length > 0) {
+                        this.props.actions.getChannelsMemberCount(channelIDsForMemberCount);
                     }
-                } catch {
+                    this.setSearchResults(data.filter((channel) => channel.team_id === this.props.teamId));
+                } else {
                     this.setState({searchedChannels: [], searching: false});
                 }
-            },
-            Constants.SEARCH_TIMEOUT_MILLISECONDS,
-        );
+            } catch {
+                this.setState({searchedChannels: [], searching: false});
+            }
+        }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
         this.searchTimeoutId = searchTimeoutId;
     };
@@ -417,11 +430,7 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
             // Only discoverable private channels the user is not a member of.
             // Members of a discoverable channel see it under their normal
             // joined channels, not in the discovery surface.
-            searchedChannels = channels.filter((c) =>
-                c.type === Constants.PRIVATE_CHANNEL &&
-                c.discoverable === true &&
-                !this.isMemberOfChannel(c.id),
-            );
+            searchedChannels = channels.filter((c) => c.type === Constants.PRIVATE_CHANNEL && c.discoverable === true && !this.isMemberOfChannel(c.id));
         }
         if (this.state.filter === Filter.MyPendingRequests) {
             searchedChannels = channels.filter((c) => this.props.myPendingJoinRequests[c.id]);
@@ -529,10 +538,10 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
         const publicChannels = channels.concat(visibleArchivedChannels.filter((c) => c.type === Constants.OPEN_CHANNEL));
         const visiblePrivateChannels = privateChannels.concat(visibleArchivedChannels.filter((c) => c.type === Constants.PRIVATE_CHANNEL));
 
-        const allChannels = channels.
-            concat(privateChannels, extraDiscoverable).
-            concat(visibleArchivedChannels).
-            sort((a, b) => a.display_name.localeCompare(b.display_name));
+        const allChannels = channels
+            .concat(privateChannels, extraDiscoverable)
+            .concat(visibleArchivedChannels)
+            .sort((a, b) => a.display_name.localeCompare(b.display_name));
         const allChannelsWithoutJoined = this.getChannelsWithoutJoined(allChannels);
         const publicChannelsWithoutJoined = this.getChannelsWithoutJoined(publicChannels);
         const archivedChannelsWithoutJoined = this.getChannelsWithoutJoined(archivedChannels);
@@ -548,9 +557,9 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
         for (const c of allChannels) {
             knownChannelsById.set(c.id, c);
         }
-        const myPending = Object.keys(myPendingJoinRequests).
-            map((id) => knownChannelsById.get(id)).
-            filter((c): c is Channel => Boolean(c));
+        const myPending = Object.keys(myPendingJoinRequests)
+            .map((id) => knownChannelsById.get(id))
+            .filter((c): c is Channel => Boolean(c));
 
         const filterOptions: Record<FilterType, Channel[]> = {
             [Filter.All]: shouldHideJoinedChannels ? allChannelsWithoutJoined : allChannels,
@@ -581,8 +590,11 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
 
         let serverError;
         if (serverErrorState) {
-            serverError =
-                <div className='form-group has-error'><label className='control-label'>{serverErrorState}</label></div>;
+            serverError = (
+                <div className='form-group has-error'>
+                    <label className='control-label'>{serverErrorState}</label>
+                </div>
+            );
         }
 
         const kind = this.isBoardList() ? 'board' : 'channel';
@@ -602,9 +614,9 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
                         size={size}
                         onClick={this.handleNewChannel}
                         aria-label={localizeMessage(kindMessages.create[kind])}
-                        leadingIcon={withLeadingIcon ? <Icon glyph={<PlusIcon/>}/> : undefined}
+                        leadingIcon={withLeadingIcon ? <Icon glyph={<PlusIcon />} /> : undefined}
                     >
-                        <FormattedMessage {...kindMessages.create[kind]}/>
+                        <FormattedMessage {...kindMessages.create[kind]} />
                     </Button>
                 </TeamPermissionGate>
             );
@@ -618,17 +630,21 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
         );
 
         const canCreateFromEmptyState = this.props.canCreatePublicChannel && (kind !== 'board' || Boolean(this.props.boardCreateItem));
-        const noResultsAction: ButtonProps | undefined = canCreateFromEmptyState ? {
-            type: 'button',
-            id: 'createNewChannelButton',
-            emphasis: 'primary',
-            onClick: this.handleNewChannel,
-            'aria-label': localizeMessage(kindMessages.create[kind]),
-            leadingIcon: <Icon glyph={<PlusIcon/>}/>,
-            children: <FormattedMessage {...kindMessages.create[kind]}/>,
-        } : undefined;
+        const noResultsAction: ButtonProps | undefined = canCreateFromEmptyState
+            ? {
+                  type: 'button',
+                  id: 'createNewChannelButton',
+                  emphasis: 'primary',
+                  onClick: this.handleNewChannel,
+                  'aria-label': localizeMessage(kindMessages.create[kind]),
+                  leadingIcon: <Icon glyph={<PlusIcon />} />,
+                  children: <FormattedMessage {...kindMessages.create[kind]} />,
+              }
+            : undefined;
 
-        const body = this.state.loading ? <LoadingScreen/> : (
+        const body = this.state.loading ? (
+            <LoadingScreen />
+        ) : (
             <>
                 <SearchableChannelList
                     channels={this.activeChannels}
@@ -661,7 +677,7 @@ export default class BrowseChannels extends React.PureComponent<Props, State> {
             </>
         );
 
-        const title = <FormattedMessage {...kindMessages.title[kind]}/>;
+        const title = <FormattedMessage {...kindMessages.title[kind]} />;
 
         return (
             <GenericModal

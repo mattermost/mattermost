@@ -101,11 +101,11 @@ function MenuItem(props: MenuItemProps) {
             <MenuItemText>{text}</MenuItemText>
             {hasRightSide && (
                 <RightSide>
-                    {hasBadge && (
-                        <Badge>{badge}</Badge>
-                    )}
+                    {hasBadge && <Badge>{badge}</Badge>}
                     {opensSubpanel && (
-                        <Icon><i className='icon icon-chevron-right'/></Icon>
+                        <Icon>
+                            <i className='icon icon-chevron-right' />
+                        </Icon>
                     )}
                 </RightSide>
             )}
@@ -145,13 +145,7 @@ interface MenuProps {
 export default function Menu(props: MenuProps) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
-    const {
-        channel,
-        channelStats,
-        isArchived,
-        className,
-        actions,
-    } = props;
+    const {channel, channelStats, isArchived, className, actions} = props;
 
     const channelKind = useChannelKind(channel);
     const [loadingStats, setLoadingStats] = useState(true);
@@ -196,7 +190,7 @@ export default function Menu(props: MenuProps) {
             {showChannelSettings && canAccessSettings && (
                 <MenuItem
                     id='channelInfoRHSChannelSettings'
-                    icon={<i className='icon icon-cog-outline'/>}
+                    icon={<i className='icon icon-cog-outline' />}
                     text={formatMessage(channelKindMessages.channelSettings[channelKind])}
                     onClick={openChannelSettings}
                 />
@@ -204,7 +198,7 @@ export default function Menu(props: MenuProps) {
             {showNotificationPreferences && (
                 <MenuItem
                     id='channelInfoRHSNotificationSettings'
-                    icon={<i className='icon icon-bell-outline'/>}
+                    icon={<i className='icon icon-bell-outline' />}
                     text={formatMessage({
                         id: 'channel_info_rhs.menu.notification_preferences',
                         defaultMessage: 'Notification Preferences',
@@ -214,7 +208,7 @@ export default function Menu(props: MenuProps) {
             )}
             {showMembers && (
                 <MenuItem
-                    icon={<i className='icon icon-account-outline'/>}
+                    icon={<i className='icon icon-account-outline' />}
                     text={formatMessage({
                         id: 'channel_info_rhs.menu.members',
                         defaultMessage: 'Members',
@@ -225,7 +219,7 @@ export default function Menu(props: MenuProps) {
                 />
             )}
             <MenuItem
-                icon={<i className='icon icon-pin-outline'/>}
+                icon={<i className='icon icon-pin-outline' />}
                 text={formatMessage({
                     id: 'channel_info_rhs.menu.pinned',
                     defaultMessage: 'Pinned messages',
@@ -236,13 +230,13 @@ export default function Menu(props: MenuProps) {
             />
             {showFiles && (
                 <MenuItem
-                    icon={<i className='icon icon-file-text-outline'/>}
+                    icon={<i className='icon icon-file-text-outline' />}
                     text={formatMessage({
                         id: 'channel_info_rhs.menu.files',
                         defaultMessage: 'Files',
                     })}
                     opensSubpanel={true}
-                    badge={loadingStats ? <LoadingSpinner/> : fileCount}
+                    badge={loadingStats ? <LoadingSpinner /> : fileCount}
                     onClick={() => actions.showChannelFiles(channel.id)}
                 />
             )}

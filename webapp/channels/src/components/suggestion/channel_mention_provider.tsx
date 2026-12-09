@@ -99,7 +99,10 @@ export default class ChannelMentionProvider extends Provider {
     private delayChannelAutocomplete: boolean;
     autocompleteChannels: (term: string, success: (channels: Channel[]) => void, error: () => void) => Promise<ActionResult>;
 
-    constructor(channelSearchFunc: (term: string, success: (channels: Channel[]) => void, error: () => void) => Promise<ActionResult>, delayChannelAutocomplete: boolean) {
+    constructor(
+        channelSearchFunc: (term: string, success: (channels: Channel[]) => void, error: () => void) => Promise<ActionResult>,
+        delayChannelAutocomplete: boolean,
+    ) {
         super();
 
         this.lastPrefixTrimmed = '';
@@ -119,7 +122,7 @@ export default class ChannelMentionProvider extends Provider {
         const hadRequest = this.requestStarted;
         this.resetRequest();
 
-        const captured = (/\B(~([^~\r\n]*))$/i).exec(pretext.toLowerCase());
+        const captured = /\B(~([^~\r\n]*))$/i.exec(pretext.toLowerCase());
 
         if (!captured) {
             // Not a channel mention
@@ -189,10 +192,7 @@ export default class ChannelMentionProvider extends Provider {
         // Until the new search returns, show the other channels the last one found that still match
         const lastMoreChannels = this.lastMoreChannels.filter((channel) => !myChannelIds[channel.id] && channelMatchesWords(channel, words));
         this.lastResults = {
-            groups: [
-                myChannelsGroup(myChannels),
-                lastMoreChannels.length > 0 ? moreChannelsGroup(lastMoreChannels, false) : moreChannelsGroup([], true),
-            ],
+            groups: [myChannelsGroup(myChannels), lastMoreChannels.length > 0 ? moreChannelsGroup(lastMoreChannels, false) : moreChannelsGroup([], true)],
             matchedPretext: captured[1],
         };
         resultCallback(this.lastResults);
@@ -248,19 +248,18 @@ export default class ChannelMentionProvider extends Provider {
             this.lastMoreChannels = moreChannels;
             this.lastResults = {
                 matchedPretext: this.latestMatchedPretext,
-                groups: [
-                    myChannelsGroup(myChannels),
-                    moreChannelsGroup(moreChannels, false),
-                ],
+                groups: [myChannelsGroup(myChannels), moreChannelsGroup(moreChannels, false)],
             };
             resultCallback(this.lastResults);
         };
 
-        this.debounceServerRequest(() => this.autocompleteChannels(
-            prefix,
-            (channels: Channel[]) => handleChannels(channels, false),
-            () => handleChannels([], true),
-        ));
+        this.debounceServerRequest(() =>
+            this.autocompleteChannels(
+                prefix,
+                (channels: Channel[]) => handleChannels(channels, false),
+                () => handleChannels([], true),
+            ),
+        );
 
         return true;
     }
@@ -297,9 +296,11 @@ export function moreChannelsGroup(items: Channel[], loading: boolean) {
         return {
             key: 'moreChannels',
             label,
-            items: [{
-                loading: true as const,
-            }],
+            items: [
+                {
+                    loading: true as const,
+                },
+            ],
             terms: [''],
             components: [ChannelMentionSuggestion],
         };

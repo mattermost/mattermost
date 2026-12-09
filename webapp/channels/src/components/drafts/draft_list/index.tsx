@@ -22,7 +22,7 @@ export default function DraftList(props: Props) {
     const draftRemotes = useSelector(getDraftRemotes);
 
     if (props.drafts.length === 0) {
-        return <EmptyDraftList/>;
+        return <EmptyDraftList />;
     }
 
     return (

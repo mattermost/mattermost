@@ -27,12 +27,7 @@ describe('components/ToastWrapper', () => {
         isNewMessageLineReached: false,
         shouldStartFromBottomWhenUnread: false,
         atLatestPost: false,
-        postListIds: [
-            'post1',
-            'post2',
-            'post3',
-            DATE_LINE + 1551711600000,
-        ],
+        postListIds: ['post1', 'post2', 'post3', DATE_LINE + 1551711600000],
         latestPostTimeStamp: 12345,
         atBottom: false,
         lastViewedBottom: 1234,
@@ -135,7 +130,8 @@ describe('components/ToastWrapper', () => {
                 atLatestPost: true,
                 unreadCountInChannel: 10,
                 unreadScrollPosition: Preferences.UNREAD_SCROLL_POSITION_START_FROM_NEWEST,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -160,7 +156,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -248,7 +245,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -462,7 +460,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -521,7 +520,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -566,7 +566,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -596,7 +597,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -647,7 +649,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -677,7 +680,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -718,7 +722,8 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [ //order of the postIds is in reverse order so unreadCount should be 3
+                postListIds: [
+                    //order of the postIds is in reverse order so unreadCount should be 3
                     'post1',
                     'post2',
                     'post3',
@@ -795,14 +800,7 @@ describe('components/ToastWrapper', () => {
             const props = {
                 ...baseProps,
                 atLatestPost: true,
-                postListIds: [
-                    'post2',
-                    'post3',
-                    PostListRowListIds.START_OF_NEW_MESSAGES + 1551711599000,
-                    DATE_LINE + 1551711600000,
-                    'post4',
-                    'post5',
-                ],
+                postListIds: ['post2', 'post3', PostListRowListIds.START_OF_NEW_MESSAGES + 1551711599000, DATE_LINE + 1551711600000, 'post4', 'post5'],
                 atBottom: true,
             };
 
@@ -963,7 +961,7 @@ describe('components/ToastWrapper', () => {
                 showSearchHintToast: true,
             };
 
-            const {container} = renderWithContext(<ToastWrapperClass {...props}/>);
+            const {container} = renderWithContext(<ToastWrapperClass {...props} />);
 
             expect(container.querySelector('.toast__hint')).toBeNull();
         });
@@ -976,7 +974,7 @@ describe('components/ToastWrapper', () => {
                 atBottom: false,
             };
 
-            const {container} = renderWithContext(<ToastWrapperClass {...props}/>);
+            const {container} = renderWithContext(<ToastWrapperClass {...props} />);
 
             expect(container.querySelector('.toast__hint')).toBeNull();
         });
@@ -987,7 +985,7 @@ describe('components/ToastWrapper', () => {
                 showSearchHintToast: true,
             };
 
-            const {container} = renderWithContext(<ToastWrapperClass {...props}/>);
+            const {container} = renderWithContext(<ToastWrapperClass {...props} />);
 
             expect(container.querySelector('.toast__hint')).toBeDefined();
         });
@@ -1024,7 +1022,7 @@ describe('components/ToastWrapper', () => {
                 newRecentMessagesCount: 5,
                 showScrollToBottomToast: true,
             };
-            renderWithContext(<ToastWrapperClass {...props}/>);
+            renderWithContext(<ToastWrapperClass {...props} />);
             const scrollToBottomToast = screen.queryByTestId(SCROLL_TO_BOTTOM_TOAST_TESTID);
             expect(scrollToBottomToast).not.toBeInTheDocument();
         });
@@ -1038,7 +1036,7 @@ describe('components/ToastWrapper', () => {
                 showScrollToBottomToast: true,
             };
 
-            renderWithContext(<ToastWrapperClass {...props}/>);
+            renderWithContext(<ToastWrapperClass {...props} />);
 
             const scrollToBottomToast = screen.queryByTestId(SCROLL_TO_BOTTOM_TOAST_TESTID);
             expect(scrollToBottomToast).not.toBeInTheDocument();
@@ -1050,7 +1048,7 @@ describe('components/ToastWrapper', () => {
                 showScrollToBottomToast: false,
             };
 
-            renderWithContext(<ToastWrapperClass {...props}/>);
+            renderWithContext(<ToastWrapperClass {...props} />);
 
             const scrollToBottomToast = screen.queryByTestId(SCROLL_TO_BOTTOM_TOAST_TESTID);
             expect(scrollToBottomToast).not.toBeInTheDocument();
@@ -1063,7 +1061,7 @@ describe('components/ToastWrapper', () => {
                 showScrollToBottomToast: true,
             };
 
-            renderWithContext(<ToastWrapperClass {...props}/>);
+            renderWithContext(<ToastWrapperClass {...props} />);
 
             const scrollToBottomToast = screen.queryByTestId(SCROLL_TO_BOTTOM_TOAST_TESTID);
             expect(scrollToBottomToast).toBeInTheDocument();
@@ -1076,7 +1074,7 @@ describe('components/ToastWrapper', () => {
                 showScrollToBottomToast: true,
             };
 
-            renderWithContext(<ToastWrapperClass {...props}/>);
+            renderWithContext(<ToastWrapperClass {...props} />);
 
             const scrollToBottomToast = screen.queryByTestId(SCROLL_TO_BOTTOM_TOAST_TESTID);
             const hintToast = screen.queryByTestId(HINT_TOAST_TESTID);
@@ -1092,7 +1090,7 @@ describe('components/ToastWrapper', () => {
                 showScrollToBottomToast: true,
             };
 
-            renderWithContext(<ToastWrapperClass {...props}/>);
+            renderWithContext(<ToastWrapperClass {...props} />);
             const scrollToBottomToast = screen.getByTestId(SCROLL_TO_BOTTOM_TOAST_TESTID);
             await userEvent.click(scrollToBottomToast);
 
@@ -1109,7 +1107,7 @@ describe('components/ToastWrapper', () => {
                 showScrollToBottomToast: true,
             };
 
-            renderWithContext(<ToastWrapperClass {...props}/>);
+            renderWithContext(<ToastWrapperClass {...props} />);
             const scrollToBottomToastDismiss = screen.getByTestId(SCROLL_TO_BOTTOM_DISMISS_BUTTON_TESTID);
             await userEvent.click(scrollToBottomToastDismiss);
 

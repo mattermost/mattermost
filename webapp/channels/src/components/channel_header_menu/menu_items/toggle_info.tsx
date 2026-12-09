@@ -41,19 +41,21 @@ const ToggleInfo = ({channel, ...rest}: Props) => {
             <FormattedMessage
                 id='channelHeader.hideInfo'
                 defaultMessage='Close Info'
-            />);
+            />
+        );
     } else {
         text = (
             <FormattedMessage
                 id='channelHeader.viewInfo'
                 defaultMessage='View Info'
-            />);
+            />
+        );
     }
 
     return (
         <>
             <Menu.Item
-                leadingElement={<InformationOutlineIcon size='18px'/>}
+                leadingElement={<InformationOutlineIcon size='18px' />}
                 onClick={toggleRHS}
                 labels={text}
                 {...rest}

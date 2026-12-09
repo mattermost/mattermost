@@ -51,10 +51,13 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addChannelMember,
-            removePost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addChannelMember,
+                removePost,
+            },
+            dispatch,
+        ),
     };
 }
 

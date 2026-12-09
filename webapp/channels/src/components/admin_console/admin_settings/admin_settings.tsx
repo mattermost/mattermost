@@ -22,20 +22,15 @@ type Props = {
     serverError?: React.ReactNode;
 };
 
-const AdminSettings = ({
-    doSubmit,
-    renderSettings,
-    renderTitle,
-    isDisabled,
-    saving,
-    saveNeeded,
-    serverError,
-}: Props) => {
-    const handleSubmit = useCallback((e: React.FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        e.preventDefault();
+const AdminSettings = ({doSubmit, renderSettings, renderTitle, isDisabled, saving, saveNeeded, serverError}: Props) => {
+    const handleSubmit = useCallback(
+        (e: React.FormEvent<HTMLFormElement> | React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+            e.preventDefault();
 
-        doSubmit();
-    }, [doSubmit]);
+            doSubmit();
+        },
+        [doSubmit],
+    );
 
     return (
         <form
@@ -44,9 +39,7 @@ const AdminSettings = ({
             onSubmit={handleSubmit}
         >
             <div className='wrapper--fixed'>
-                <AdminHeader>
-                    {renderTitle()}
-                </AdminHeader>
+                <AdminHeader>{renderTitle()}</AdminHeader>
                 {renderSettings()}
                 <div className='admin-console-save'>
                     <SaveButton
@@ -60,13 +53,9 @@ const AdminSettings = ({
                             />
                         }
                     />
-                    <WithTooltip
-                        title={serverError ?? ''}
-                    >
-                        <div
-                            className='error-message'
-                        >
-                            <FormError error={serverError}/>
+                    <WithTooltip title={serverError ?? ''}>
+                        <div className='error-message'>
+                            <FormError error={serverError} />
                         </div>
                     </WithTooltip>
                 </div>

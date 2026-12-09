@@ -95,13 +95,15 @@ export class EmojiPickerSkin extends React.PureComponent<Props, State> {
     }
 
     ariaLabel = (skinTone: SkinTone) => {
-        return this.props.intl.formatMessage({
-            id: 'emoji_skin_item.emoji_aria_label',
-            defaultMessage: '{skinName} emoji',
-        },
-        {
-            skinName: this.props.intl.formatMessage(skinTone.label),
-        });
+        return this.props.intl.formatMessage(
+            {
+                id: 'emoji_skin_item.emoji_aria_label',
+                defaultMessage: '{skinName} emoji',
+            },
+            {
+                skinName: this.props.intl.formatMessage(skinTone.label),
+            },
+        );
     };
 
     hideSkinTonePicker = (skin: string) => {
@@ -138,7 +140,10 @@ export class EmojiPickerSkin extends React.PureComponent<Props, State> {
 
         const emoji = skinTones.find(({value}) => value === this.props.userSkinTone)!.emoji;
 
-        const buttonClassName = classNames('style--none', {'skin-tones__close-icon': pickerExtended, 'skin-tones__icon skin-tones__expand-icon': !pickerExtended});
+        const buttonClassName = classNames('style--none', {
+            'skin-tones__close-icon': pickerExtended,
+            'skin-tones__icon skin-tones__expand-icon': !pickerExtended,
+        });
         const spriteClassName = classNames('emojisprite', `emoji-category-${emoji?.category}`, `emoji-${emoji?.unified.toLowerCase()}`);
 
         const handleOnClick = () => {
@@ -164,9 +169,7 @@ export class EmojiPickerSkin extends React.PureComponent<Props, State> {
                         color={'rgba(var(--center-channel-color-rgb), 0.75)'}
                     />
                 ) : (
-                    <WithTooltip
-                        title={expandButtonLabel}
-                    >
+                    <WithTooltip title={expandButtonLabel}>
                         <img
                             alt={'emoji skin tone picker'}
                             src={imgTrans}
@@ -216,29 +219,32 @@ export class EmojiPickerSkin extends React.PureComponent<Props, State> {
                     className={classNames('skin-tones', {'skin-tones--active': this.state.pickerMounted})}
                 >
                     <div
-                        className={classNames('skin-tones__content', {'skin-tones__content__single': !this.state.pickerMounted}, {'skin-tones__close': this.state.pickerMounted})}
+                        className={classNames(
+                            'skin-tones__content',
+                            {'skin-tones__content__single': !this.state.pickerMounted},
+                            {'skin-tones__close': this.state.pickerMounted},
+                        )}
                         aria-orientation='horizontal'
                     >
                         {this.skinTonePickerButton()}
-                        {this.state.pickerMounted &&
-                        <>
-                            <div className='skin-tones__close-text'>
-                                <FormattedMessage
-                                    {...skinTones[skinTones.length - 1].label}
-                                />
-                            </div>
-                            <div
-                                className='skin-tones__icons'
-                                id='skin-tones-icons'
-                                aria-label={this.props.intl.formatMessage({
-                                    id: 'emoji_picker.skin_tone_icons',
-                                    defaultMessage: 'Skin tone icons',
-                                })}
-                                role='region'
-                            >
-                                {this.choices()}
-                            </div>
-                        </>}
+                        {this.state.pickerMounted && (
+                            <>
+                                <div className='skin-tones__close-text'>
+                                    <FormattedMessage {...skinTones[skinTones.length - 1].label} />
+                                </div>
+                                <div
+                                    className='skin-tones__icons'
+                                    id='skin-tones-icons'
+                                    aria-label={this.props.intl.formatMessage({
+                                        id: 'emoji_picker.skin_tone_icons',
+                                        defaultMessage: 'Skin tone icons',
+                                    })}
+                                    role='region'
+                                >
+                                    {this.choices()}
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             </CSSTransition>

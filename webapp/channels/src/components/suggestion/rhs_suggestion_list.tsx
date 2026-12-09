@@ -24,7 +24,7 @@ export default function RhsSuggestionList(props: Props): JSX.Element {
         if (input && props.open) {
             const inputTop = input.getBoundingClientRect().top ?? 0;
             const requiredSpace = isMobile ? Constants.MOBILE_SUGGESTION_LIST_SPACE_RHS : Constants.SUGGESTION_LIST_SPACE_RHS;
-            const newPosition = (inputTop < requiredSpace) ? 'bottom' : 'top';
+            const newPosition = inputTop < requiredSpace ? 'bottom' : 'top';
 
             if (newPosition !== position) {
                 // This potentially causes a second render when the list position changes, but that's better

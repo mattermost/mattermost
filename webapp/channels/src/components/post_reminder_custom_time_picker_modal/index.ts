@@ -15,7 +15,10 @@ import {makeAsyncComponent} from 'components/async_load';
 
 import type {GlobalState} from 'types/store';
 
-const PostReminderCustomTimePicker = makeAsyncComponent('PostReminderCustomTimePicker', React.lazy(() => import('./post_reminder_custom_time_picker_modal')));
+const PostReminderCustomTimePicker = makeAsyncComponent(
+    'PostReminderCustomTimePicker',
+    React.lazy(() => import('./post_reminder_custom_time_picker_modal')),
+);
 
 function mapStateToProps(state: GlobalState) {
     const timezone = getCurrentTimezone(state);
@@ -29,9 +32,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addPostReminder,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addPostReminder,
+            },
+            dispatch,
+        ),
     };
 }
 const connector = connect(mapStateToProps, mapDispatchToProps);

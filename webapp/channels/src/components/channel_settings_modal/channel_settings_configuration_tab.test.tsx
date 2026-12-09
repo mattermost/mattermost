@@ -85,7 +85,7 @@ beforeEach(() => {
 });
 
 // Mock the ShowFormat component to make it easier to test
-jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () => (
+jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () =>
     jest.fn().mockImplementation((props) => (
         <button
             data-testid='mock-show-format'
@@ -94,8 +94,8 @@ jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () 
         >
             {'Toggle Preview'}
         </button>
-    ))
-));
+    )),
+);
 
 // Create a mock channel for testing
 const mockChannel = TestHelper.getChannelMock({
@@ -137,7 +137,7 @@ const baseProps = {
 
 describe('ChannelSettingsConfigurationTab', () => {
     it('should render with the correct initial values when banner is disabled', () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Check that the toggle is not enabled
         const toggle = screen.getByTestId('channelBannerToggle-button');
@@ -151,7 +151,7 @@ describe('ChannelSettingsConfigurationTab', () => {
 
     it('should render with the correct default values when banner is enabled', async () => {
         const channelWithNoColor = {...mockChannelWithBanner, banner_info: undefined};
-        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: channelWithNoColor}}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: channelWithNoColor}} />);
 
         // Check that the toggle is enabled
         const toggle = screen.getByTestId('channelBannerToggle-button');
@@ -171,7 +171,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should render with the correct initial values when banner is enabled', () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}} />);
 
         // Check that the toggle is enabled
         const toggle = screen.getByTestId('channelBannerToggle-button');
@@ -208,7 +208,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should show banner settings when toggle is clicked', async () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Initially, banner settings should not be visible
         expect(screen.queryByTestId('channel_banner_banner_text_textbox')).not.toBeInTheDocument();
@@ -222,7 +222,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should show SaveChangesPanel when changes are made', async () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Initially, SaveChangesPanel should not be visible
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('ChannelSettingsConfigurationTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Enable the banner
         await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
@@ -272,11 +272,14 @@ describe('ChannelSettingsConfigurationTab', () => {
     it('should call patchChannel only once when Save is clicked twice before the first save resolves', async () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         let resolveSave: (value: unknown) => void = () => {};
-        patchChannel.mockImplementation(() => () => new Promise((resolve) => {
-            resolveSave = resolve;
-        }));
+        patchChannel.mockImplementation(
+            () => () =>
+                new Promise((resolve) => {
+                    resolveSave = resolve;
+                }),
+        );
 
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
 
@@ -301,7 +304,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should reset form when Reset button is clicked', async () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}} />);
 
         // Change the banner text
         const textInput = screen.getByTestId('channel_banner_banner_text_textbox');
@@ -325,7 +328,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should show error when banner text is empty but banner is enabled', async () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Enable the banner
         await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
@@ -344,7 +347,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should show error when banner text exceeds character limit', async () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Enable the banner
         await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
@@ -367,7 +370,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should toggle preview when preview button is clicked', async () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}} />);
 
         // Initially, preview should not be active
         const previewButton = screen.getByTestId('mock-show-format');
@@ -381,7 +384,7 @@ describe('ChannelSettingsConfigurationTab', () => {
     });
 
     it('should disable banner when toggle is clicked while banner is enabled', async () => {
-        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}} />);
 
         // Initially, banner settings should be visible
         expect(screen.getByTestId('channel_banner_banner_text_textbox')).toBeInTheDocument();
@@ -397,7 +400,7 @@ describe('ChannelSettingsConfigurationTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Enable the banner
         await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
@@ -420,7 +423,7 @@ describe('ChannelSettingsConfigurationTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
         // Enable the banner
         await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
@@ -439,11 +442,14 @@ describe('ChannelSettingsConfigurationTab', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
         // Verify patchChannel was called with the correct color
-        expect(patchChannel).toHaveBeenCalledWith('channel1', expect.objectContaining({
-            banner_info: expect.objectContaining({
-                background_color: expect.stringMatching(/#[0-9a-f]{6}/i), // Match any hex color
+        expect(patchChannel).toHaveBeenCalledWith(
+            'channel1',
+            expect.objectContaining({
+                banner_info: expect.objectContaining({
+                    background_color: expect.stringMatching(/#[0-9a-f]{6}/i), // Match any hex color
+                }),
             }),
-        }));
+        );
     });
 
     it('only valid colors will make the save changes panel visible', async () => {
@@ -503,7 +509,7 @@ describe('ChannelSettingsConfigurationTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}}/>);
+        renderWithContext(<ChannelSettingsConfigurationTab {...{...baseProps, channel: mockChannelWithBanner}} />);
 
         // Add whitespace to the banner text
         const textInput = screen.getByTestId('channel_banner_banner_text_textbox');
@@ -606,9 +612,12 @@ describe('ChannelSettingsConfigurationTab', () => {
                 expect(screen.getByText('Settings saved')).toBeInTheDocument();
             });
 
-            await waitFor(() => {
-                expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
-            }, {timeout: 2000});
+            await waitFor(
+                () => {
+                    expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+                },
+                {timeout: 2000},
+            );
 
             expect(screen.getByTestId('shareChannelWithWorkspacesToggle-button')).not.toBeChecked();
             expect(screen.queryByText('Add workspace')).not.toBeInTheDocument();
@@ -640,9 +649,12 @@ describe('ChannelSettingsConfigurationTab', () => {
                 expect(fetchChannelRemotes.mock.calls.length).toBeGreaterThan(fetchCallsAfterMount);
             });
 
-            await waitFor(() => {
-                expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
-            }, {timeout: 2000});
+            await waitFor(
+                () => {
+                    expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+                },
+                {timeout: 2000},
+            );
 
             expect(screen.getByTestId('shareChannelWithWorkspacesToggle-button')).not.toBeChecked();
 
@@ -655,9 +667,12 @@ describe('ChannelSettingsConfigurationTab', () => {
 
             // The menu item's onClick only runs once the menu's exit transition finishes,
             // which can take longer than the default timeout on a loaded CI runner.
-            await waitFor(() => {
-                expect(screen.getByRole('button', {name: /Remove Nebula Networks/i})).toBeInTheDocument();
-            }, {timeout: 5000});
+            await waitFor(
+                () => {
+                    expect(screen.getByRole('button', {name: /Remove Nebula Networks/i})).toBeInTheDocument();
+                },
+                {timeout: 5000},
+            );
 
             expect(await screen.findByRole('button', {name: 'Save'})).toBeInTheDocument();
         });
@@ -956,9 +971,12 @@ describe('ChannelSettingsConfigurationTab', () => {
 
             getRemotesForChannel.mockReturnValue([]);
 
-            await waitFor(() => {
-                expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
-            }, {timeout: 2000});
+            await waitFor(
+                () => {
+                    expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
+                },
+                {timeout: 2000},
+            );
 
             expect(screen.getByTestId('shareChannelWithWorkspacesToggle-button')).not.toBeChecked();
             expect(screen.queryByText('Add workspace')).not.toBeInTheDocument();
@@ -1157,7 +1175,9 @@ describe('ChannelSettingsConfigurationTab', () => {
             updated_by: 'u1',
         };
 
-        function enableClassification(initialBanner: {hasClassification: boolean; classificationId?: string; bannerText?: string} = {hasClassification: false}) {
+        function enableClassification(
+            initialBanner: {hasClassification: boolean; classificationId?: string; bannerText?: string} = {hasClassification: false},
+        ) {
             mockedUseClassificationMarkings.mockReturnValue({
                 available: true,
                 loading: false,
@@ -1166,11 +1186,13 @@ describe('ChannelSettingsConfigurationTab', () => {
             });
             mockedUseChannelClassificationBanner.mockReturnValue({
                 hasClassification: initialBanner.hasClassification,
-                classificationBanner: initialBanner.hasClassification ? {
-                    enabled: true,
-                    text: initialBanner.bannerText || '',
-                    background_color: '#007A33',
-                } : undefined,
+                classificationBanner: initialBanner.hasClassification
+                    ? {
+                          enabled: true,
+                          text: initialBanner.bannerText || '',
+                          background_color: '#007A33',
+                      }
+                    : undefined,
                 classificationId: initialBanner.classificationId,
                 bannerText: initialBanner.bannerText,
                 classificationIsBannerDesignated: false,
@@ -1191,7 +1213,7 @@ describe('ChannelSettingsConfigurationTab', () => {
         });
 
         it('does not render the Classification section when feature is unavailable', () => {
-            renderWithContext(<ChannelSettingsConfigurationTab {...baseProps}/>);
+            renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />);
 
             expect(screen.queryByText('Classification')).not.toBeInTheDocument();
         });
@@ -1294,10 +1316,9 @@ describe('ChannelSettingsConfigurationTab', () => {
                 Client4.getPropertyFields.mockResolvedValueOnce(userFields).mockResolvedValue([]);
                 enableClassification();
 
-                renderWithContext(
-                    <ChannelSettingsConfigurationTab {...baseProps}/>,
-                    {entities: {general: {config: {EnableAttributeBasedAccessControl: String(abacEnabled)}}}} as PartialState,
-                );
+                renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />, {
+                    entities: {general: {config: {EnableAttributeBasedAccessControl: String(abacEnabled)}}},
+                } as PartialState);
 
                 await userEvent.click(screen.getByTestId('channelClassificationToggle-button'));
                 expect(screen.getByTestId('channelClassificationLevel')).toBeInTheDocument();
@@ -1328,10 +1349,9 @@ describe('ChannelSettingsConfigurationTab', () => {
                 Client4.getPropertyFields.mockReturnValue(new Promise(() => {}));
                 enableClassification();
 
-                renderWithContext(
-                    <ChannelSettingsConfigurationTab {...baseProps}/>,
-                    {entities: {general: {config: {EnableAttributeBasedAccessControl: 'true'}}}} as PartialState,
-                );
+                renderWithContext(<ChannelSettingsConfigurationTab {...baseProps} />, {
+                    entities: {general: {config: {EnableAttributeBasedAccessControl: 'true'}}},
+                } as PartialState);
 
                 await userEvent.click(screen.getByTestId('channelClassificationToggle-button'));
                 expect(screen.getByTestId('channelClassificationLevel')).toBeInTheDocument();
@@ -1465,12 +1485,7 @@ describe('ChannelSettingsConfigurationTab', () => {
             await userEvent.click(saveButton);
 
             await waitFor(() => {
-                expect(Client4.patchPropertyValues).toHaveBeenCalledWith(
-                    'access_control',
-                    'channel',
-                    'channel1',
-                    [{field_id: CHANNEL_FIELD_ID, value: null}],
-                );
+                expect(Client4.patchPropertyValues).toHaveBeenCalledWith('access_control', 'channel', 'channel1', [{field_id: CHANNEL_FIELD_ID, value: null}]);
             });
 
             await waitFor(() => {
@@ -1537,12 +1552,7 @@ describe('ChannelSettingsConfigurationTab', () => {
                     }),
                 );
             });
-            expect(Client4.patchPropertyValues).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                'channel1',
-                [{field_id: CHANNEL_FIELD_ID, value: null}],
-            );
+            expect(Client4.patchPropertyValues).toHaveBeenCalledWith('access_control', 'channel', 'channel1', [{field_id: CHANNEL_FIELD_ID, value: null}]);
 
             mockedUseChannelClassificationBanner.mockReturnValue({
                 hasClassification: false,
@@ -1714,7 +1724,10 @@ describe('ChannelSettingsConfigurationTab', () => {
                     },
                 },
                 properties: {
-                    groups: {byId: {access_control_id: {id: 'access_control_id', name: 'access_control'}}, byName: {access_control: {id: 'access_control_id', name: 'access_control'}}},
+                    groups: {
+                        byId: {access_control_id: {id: 'access_control_id', name: 'access_control'}},
+                        byName: {access_control: {id: 'access_control_id', name: 'access_control'}},
+                    },
                     fields: {
                         byId: {program: bannerField},
                         byObjectType: {channel: {access_control_id: {program: {...bannerField, attrs: {...bannerField.attrs, required}}}}},
@@ -1732,13 +1745,14 @@ describe('ChannelSettingsConfigurationTab', () => {
             fireEvent.input(editor);
         };
 
-        const renderTab = () => renderWithContext(
-            <ChannelSettingsConfigurationTab
-                {...baseProps}
-                channel={mockChannelWithBanner}
-            />,
-            attributesEnabledState,
-        );
+        const renderTab = () =>
+            renderWithContext(
+                <ChannelSettingsConfigurationTab
+                    {...baseProps}
+                    channel={mockChannelWithBanner}
+                />,
+                attributesEnabledState,
+            );
 
         it('persists a separate opt-out when turning off an attribute-driven banner', async () => {
             const {patchChannel} = require('mattermost-redux/actions/channels');
@@ -1762,9 +1776,12 @@ describe('ChannelSettingsConfigurationTab', () => {
             await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
             await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-            expect(patchChannel).toHaveBeenCalledWith('channel1', expect.objectContaining({
-                banner_info: expect.objectContaining({enabled: false, attribute_banner_disabled: true}),
-            }));
+            expect(patchChannel).toHaveBeenCalledWith(
+                'channel1',
+                expect.objectContaining({
+                    banner_info: expect.objectContaining({enabled: false, attribute_banner_disabled: true}),
+                }),
+            );
         });
 
         it('clears the persisted opt-out when turning the attribute banner back on', async () => {
@@ -1782,9 +1799,12 @@ describe('ChannelSettingsConfigurationTab', () => {
             await userEvent.click(screen.getByTestId('channelBannerToggle-button'));
             await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
-            expect(patchChannel).toHaveBeenCalledWith('channel1', expect.objectContaining({
-                banner_info: expect.objectContaining({enabled: true, attribute_banner_disabled: false}),
-            }));
+            expect(patchChannel).toHaveBeenCalledWith(
+                'channel1',
+                expect.objectContaining({
+                    banner_info: expect.objectContaining({enabled: true, attribute_banner_disabled: false}),
+                }),
+            );
         });
 
         it('rejects blank required banner text even if the native banner is disabled', async () => {
@@ -1878,13 +1898,16 @@ describe('ChannelSettingsConfigurationTab', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
             await waitFor(() => {
-                expect(patchChannel).toHaveBeenCalledWith('channel1', expect.objectContaining({
-                    banner_info: {
-                        enabled: false,
-                        text: '',
-                        background_color: '#ff0000',
-                    },
-                }));
+                expect(patchChannel).toHaveBeenCalledWith(
+                    'channel1',
+                    expect.objectContaining({
+                        banner_info: {
+                            enabled: false,
+                            text: '',
+                            background_color: '#ff0000',
+                        },
+                    }),
+                );
             });
         });
 
@@ -2086,13 +2109,14 @@ describe('ChannelSettingsConfigurationTab', () => {
             });
         });
 
-        const renderTab = () => renderWithContext(
-            <ChannelSettingsConfigurationTab
-                {...baseProps}
-                channel={channelWithClassificationToken}
-            />,
-            state,
-        );
+        const renderTab = () =>
+            renderWithContext(
+                <ChannelSettingsConfigurationTab
+                    {...baseProps}
+                    channel={channelWithClassificationToken}
+                />,
+                state,
+            );
 
         it('locks the picker to the classification colour while its token is in the text', () => {
             renderTab();
@@ -2204,9 +2228,12 @@ describe('ChannelSettingsConfigurationTab', () => {
             );
 
             // The saved notice closes itself.
-            await waitFor(() => {
-                expect(screen.queryByText('Settings saved')).not.toBeInTheDocument();
-            }, {timeout: 5000});
+            await waitFor(
+                () => {
+                    expect(screen.queryByText('Settings saved')).not.toBeInTheDocument();
+                },
+                {timeout: 5000},
+            );
 
             const nextEdit = screen.getByTestId('bannerTextEditor');
             nextEdit.textContent = 'Handle with extra care';
@@ -2227,23 +2254,27 @@ describe('ChannelSettingsConfigurationTab', () => {
                     groups: {byId: {group_ac: {id: 'group_ac', name: 'access_control'}}, byName: {access_control: {id: 'group_ac', name: 'access_control'}}},
                     fields: {
                         byId: {},
-                        byObjectType: {channel: {group_ac: {
-                            field_program: {
-                                id: 'field_program',
-                                group_id: 'group_ac',
-                                name: 'program',
-                                type: 'select',
-                                target_id: '',
-                                target_type: 'system',
-                                object_type: 'channel',
-                                attrs: {actions: ['display_banner_top'], options: [{id: 'opt1', name: 'AURORA'}]},
-                                create_at: 1,
-                                update_at: 1,
-                                delete_at: 0,
-                                created_by: '',
-                                updated_by: '',
+                        byObjectType: {
+                            channel: {
+                                group_ac: {
+                                    field_program: {
+                                        id: 'field_program',
+                                        group_id: 'group_ac',
+                                        name: 'program',
+                                        type: 'select',
+                                        target_id: '',
+                                        target_type: 'system',
+                                        object_type: 'channel',
+                                        attrs: {actions: ['display_banner_top'], options: [{id: 'opt1', name: 'AURORA'}]},
+                                        create_at: 1,
+                                        update_at: 1,
+                                        delete_at: 0,
+                                        created_by: '',
+                                        updated_by: '',
+                                    },
+                                },
                             },
-                        }}},
+                        },
                     },
                     values: {byTargetId: {}, byFieldId: {}},
                 },
@@ -2266,13 +2297,14 @@ describe('ChannelSettingsConfigurationTab', () => {
             });
         });
 
-        const renderTab = () => renderWithContext(
-            <ChannelSettingsConfigurationTab
-                {...baseProps}
-                channel={drivenChannel}
-            />,
-            attributesEnabledState,
-        );
+        const renderTab = () =>
+            renderWithContext(
+                <ChannelSettingsConfigurationTab
+                    {...baseProps}
+                    channel={drivenChannel}
+                />,
+                attributesEnabledState,
+            );
 
         it('saves the banner as off', async () => {
             const {patchChannel} = require('mattermost-redux/actions/channels');
@@ -2284,9 +2316,12 @@ describe('ChannelSettingsConfigurationTab', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
             await waitFor(() => {
-                expect(patchChannel).toHaveBeenCalledWith('channel1', expect.objectContaining({
-                    banner_info: expect.objectContaining({enabled: false}),
-                }));
+                expect(patchChannel).toHaveBeenCalledWith(
+                    'channel1',
+                    expect.objectContaining({
+                        banner_info: expect.objectContaining({enabled: false}),
+                    }),
+                );
             });
         });
 
@@ -2317,9 +2352,12 @@ describe('ChannelSettingsConfigurationTab', () => {
             );
 
             expect(screen.getByTestId('bannerTextEditor')).toBeInTheDocument();
-            await waitFor(() => {
-                expect(screen.queryByText('You have unsaved changes')).not.toBeInTheDocument();
-            }, {timeout: 5000});
+            await waitFor(
+                () => {
+                    expect(screen.queryByText('You have unsaved changes')).not.toBeInTheDocument();
+                },
+                {timeout: 5000},
+            );
         });
 
         it('blocks saving an attribute-driven banner emptied without switching it off', async () => {
@@ -2349,9 +2387,12 @@ describe('ChannelSettingsConfigurationTab', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Save'}));
 
             await waitFor(() => {
-                expect(patchChannel).toHaveBeenCalledWith('channel1', expect.objectContaining({
-                    banner_info: expect.objectContaining({enabled: true, text: 'Handle with care'}),
-                }));
+                expect(patchChannel).toHaveBeenCalledWith(
+                    'channel1',
+                    expect.objectContaining({
+                        banner_info: expect.objectContaining({enabled: true, text: 'Handle with care'}),
+                    }),
+                );
             });
         });
     });

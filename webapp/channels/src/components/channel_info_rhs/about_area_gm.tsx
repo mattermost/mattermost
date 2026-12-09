@@ -100,7 +100,7 @@ const AboutAreaGM = ({channel, gmUsers, actions}: Props) => {
                                 userId={user.id}
                                 channelId={channel.id}
                             />
-                            {(i + 1 !== length) && (<span>{', '}</span>)}
+                            {i + 1 !== length && <span>{', '}</span>}
                         </React.Fragment>
                     ))}
                 </Usernames>
@@ -108,16 +108,18 @@ const AboutAreaGM = ({channel, gmUsers, actions}: Props) => {
 
             <ChannelHeader>
                 <EditableArea
-                    content={channel.header && (
-                        <LineLimiter
-                            maxLines={4}
-                            lineHeight={20}
-                            moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
-                            lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
-                        >
-                            <Markdown message={channel.header}/>
-                        </LineLimiter>
-                    )}
+                    content={
+                        channel.header && (
+                            <LineLimiter
+                                maxLines={4}
+                                lineHeight={20}
+                                moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
+                                lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
+                            >
+                                <Markdown message={channel.header} />
+                            </LineLimiter>
+                        )
+                    }
                     editable={true}
                     onEdit={actions.editChannelHeader}
                     editTooltip={formatMessage({id: 'channel_info_rhs.about_area.edit_channel_header', defaultMessage: 'Edit channel header'})}

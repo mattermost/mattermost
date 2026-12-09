@@ -41,17 +41,7 @@ export type Props = {
 };
 
 const ViewUserGroupHeaderSubMenu = (props: Props) => {
-    const {
-        group,
-        isGroupMember,
-        currentUserId,
-        decrementMemberCount,
-        incrementMemberCount,
-        backButtonCallback,
-        backButtonAction,
-        onExited,
-        actions,
-    } = props;
+    const {group, isGroupMember, currentUserId, decrementMemberCount, incrementMemberCount, backButtonCallback, backButtonAction, onExited, actions} = props;
 
     const goToEditGroupModal = useCallback(() => {
         actions.openModal({
@@ -93,7 +83,7 @@ const ViewUserGroupHeaderSubMenu = (props: Props) => {
                 menuButton={{
                     id: `detailsCustomWrapper-${group.id}`,
                     as: UserGroupActionsMenuTrigger,
-                    children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                    children: <Icon glyph={<DotsVerticalIcon />} />,
                     'aria-label': menuLabel,
                 }}
                 menuButtonTooltip={{

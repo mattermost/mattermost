@@ -20,7 +20,11 @@ describe('/components/common/InfiniteScroll', () => {
     };
 
     test('should render', () => {
-        const {container} = renderWithContext(<InfiniteScroll {...baseProps}><div/></InfiniteScroll>);
+        const {container} = renderWithContext(
+            <InfiniteScroll {...baseProps}>
+                <div />
+            </InfiniteScroll>,
+        );
 
         const wrapperDiv = container.querySelector(`.${baseProps.styleClass}`);
 
@@ -35,7 +39,11 @@ describe('/components/common/InfiniteScroll', () => {
         const addEventListenerSpy = jest.spyOn(HTMLDivElement.prototype, 'addEventListener');
         const removeEventListenerSpy = jest.spyOn(HTMLDivElement.prototype, 'removeEventListener');
 
-        const {unmount} = renderWithContext(<InfiniteScroll {...baseProps}><div/></InfiniteScroll>);
+        const {unmount} = renderWithContext(
+            <InfiniteScroll {...baseProps}>
+                <div />
+            </InfiniteScroll>,
+        );
 
         expect(addEventListenerSpy).toHaveBeenCalledWith('scroll', expect.any(Function));
 
@@ -47,8 +55,12 @@ describe('/components/common/InfiniteScroll', () => {
         removeEventListenerSpy.mockRestore();
     });
 
-    test('should execute call back function when scroll reaches the bottom and there \'s more data and no current fetch is taking place', async () => {
-        const {container} = renderWithContext(<InfiniteScroll {...baseProps}><div/></InfiniteScroll>);
+    test("should execute call back function when scroll reaches the bottom and there 's more data and no current fetch is taking place", async () => {
+        const {container} = renderWithContext(
+            <InfiniteScroll {...baseProps}>
+                <div />
+            </InfiniteScroll>,
+        );
 
         expect(baseProps.callBack).toHaveBeenCalledTimes(0);
 
@@ -72,7 +84,7 @@ describe('/components/common/InfiniteScroll', () => {
         });
     });
 
-    test('should not execute call back even if scroll is at the bottom when there \'s no more data', async () => {
+    test("should not execute call back even if scroll is at the bottom when there 's no more data", async () => {
         // Set totalItems to 0 to simulate no data/end of data scenario
         const propsWithNoData = {
             ...baseProps,
@@ -80,7 +92,9 @@ describe('/components/common/InfiniteScroll', () => {
         };
 
         const {container} = renderWithContext(
-            <InfiniteScroll {...propsWithNoData}><div/></InfiniteScroll>,
+            <InfiniteScroll {...propsWithNoData}>
+                <div />
+            </InfiniteScroll>,
         );
 
         const scrollContainer = container.querySelector('.infinite-scroll') as HTMLElement;
@@ -115,16 +129,23 @@ describe('/components/common/InfiniteScroll', () => {
     test('should not show loading screen if there is no data', async () => {
         // Create a callback that doesn't resolve immediately to keep loading state
         let resolveCallback: () => void;
-        const slowCallback = jest.fn(() => new Promise<void>((resolve) => {
-            resolveCallback = resolve;
-        }));
+        const slowCallback = jest.fn(
+            () =>
+                new Promise<void>((resolve) => {
+                    resolveCallback = resolve;
+                }),
+        );
 
         const propsWithSlowCallback = {
             ...baseProps,
             callBack: slowCallback,
         };
 
-        const {container} = renderWithContext(<InfiniteScroll {...propsWithSlowCallback}><div/></InfiniteScroll>);
+        const {container} = renderWithContext(
+            <InfiniteScroll {...propsWithSlowCallback}>
+                <div />
+            </InfiniteScroll>,
+        );
         let loadingDiv = container.querySelector('.loading-screen');
         expect(loadingDiv).not.toBeInTheDocument();
 

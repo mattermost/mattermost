@@ -36,9 +36,10 @@ describe('admin_console/team_channel_settings/AbstractList', () => {
                         defaultMessage='Management'
                     />
                 </div>
-                <div className='group-actions'/>
+                <div className='group-actions' />
             </div>
-        </div>);
+        </div>
+    );
 
     test('should render no headers', async () => {
         const testChannels: Channel[] = [];
@@ -69,10 +70,12 @@ describe('admin_console/team_channel_settings/AbstractList', () => {
     });
 
     test('should render with data', async () => {
-        const testTeams: TeamWithMembership[] = [TestHelper.getTeamMock({
-            id: '123',
-            display_name: 'DN',
-        }) as TeamWithMembership];
+        const testTeams: TeamWithMembership[] = [
+            TestHelper.getTeamMock({
+                id: '123',
+                display_name: 'DN',
+            }) as TeamWithMembership,
+        ];
 
         const actions = {
             getData: jest.fn().mockResolvedValue(testTeams),

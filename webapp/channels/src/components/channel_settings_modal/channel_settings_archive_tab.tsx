@@ -24,11 +24,7 @@ type ChannelSettingsArchiveTabProps = {
     isReadOnly?: boolean;
 };
 
-function ChannelSettingsArchiveTab({
-    channel,
-    onHide,
-    isReadOnly = false,
-}: ChannelSettingsArchiveTabProps) {
+function ChannelSettingsArchiveTab({channel, onHide, isReadOnly = false}: ChannelSettingsArchiveTabProps) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const channelKind = useChannelKind(channel);
@@ -49,8 +45,8 @@ function ChannelSettingsArchiveTab({
 
     return (
         <div className='ChannelSettingsModal__archiveTab'>
-            {isReadOnly && <ChannelSettingsReadOnlyNotice/>}
-            <FormattedMessage {...messages.warning[channelKind]}/>
+            {isReadOnly && <ChannelSettingsReadOnlyNotice />}
+            <FormattedMessage {...messages.warning[channelKind]} />
             <Button
                 type='button'
                 destructive={true}
@@ -59,7 +55,7 @@ function ChannelSettingsArchiveTab({
                 id='channelSettingsArchiveChannelButton'
                 aria-label={formatMessage(messages.buttonAriaLabel[channelKind], {displayName: channel.display_name})}
             >
-                <FormattedMessage {...messages.button[channelKind]}/>
+                <FormattedMessage {...messages.button[channelKind]} />
             </Button>
 
             {showArchiveConfirmModal && (
@@ -70,7 +66,7 @@ function ChannelSettingsArchiveTab({
                     message={
                         <div>
                             <p>
-                                <FormattedMessage {...channelKindMessages.archivedChannelsWarning[channelKind]}/>
+                                <FormattedMessage {...channelKindMessages.archivedChannelsWarning[channelKind]} />
                             </p>
                             <p>
                                 <FormattedMessage
@@ -101,11 +97,13 @@ const messages = {
     warning: {
         channel: defineMessage({
             id: 'channel_settings.archive.warning',
-            defaultMessage: "Archiving a channel removes it from the user interface, but doesn't permanently delete the channel. New messages can't be posted to archived channels.",
+            defaultMessage:
+                "Archiving a channel removes it from the user interface, but doesn't permanently delete the channel. New messages can't be posted to archived channels.",
         }),
         board: defineMessage({
             id: 'channel_settings.archive.warning.board',
-            defaultMessage: "Archiving a board removes it from the user interface, but doesn't permanently delete the board. New messages can't be posted to archived boards.",
+            defaultMessage:
+                "Archiving a board removes it from the user interface, but doesn't permanently delete the board. New messages can't be posted to archived boards.",
         }),
     },
     button: {

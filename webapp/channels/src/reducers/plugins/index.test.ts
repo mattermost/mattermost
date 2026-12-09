@@ -156,15 +156,17 @@ describe('channel settings tabs', () => {
             data: registration,
         });
 
-        expect(nextState.channelSettingsTabs).toEqual([{
-            id: 'tab-1',
-            pluginId: 'plugin-b',
-            kind: 'custom',
-            uiName: 'Plugin Tab',
-            icon: 'icon-plugin-tab',
-            shouldRender: registration.shouldRender,
-            component: DummyChannelSettingsTab,
-        }]);
+        expect(nextState.channelSettingsTabs).toEqual([
+            {
+                id: 'tab-1',
+                pluginId: 'plugin-b',
+                kind: 'custom',
+                uiName: 'Plugin Tab',
+                icon: 'icon-plugin-tab',
+                shouldRender: registration.shouldRender,
+                component: DummyChannelSettingsTab,
+            },
+        ]);
     });
 
     it('rejects an invalid channel settings tab registration and warns', () => {
@@ -246,18 +248,22 @@ describe('channel settings tabs', () => {
         const id = registry.registerChannelSettingsTab({
             uiName: 'Plugin C Tab',
             icon: 'icon-plugin-c',
-            sections: [{
-                title: 'Appearance',
-                settings: [{
-                    name: 'colorScheme',
-                    type: 'radio',
-                    default: 'light',
-                    options: [
-                        {value: 'light', text: 'Light'},
-                        {value: 'dark', text: 'Dark'},
+            sections: [
+                {
+                    title: 'Appearance',
+                    settings: [
+                        {
+                            name: 'colorScheme',
+                            type: 'radio',
+                            default: 'light',
+                            options: [
+                                {value: 'light', text: 'Light'},
+                                {value: 'dark', text: 'Dark'},
+                            ],
+                        },
                     ],
-                }],
-            }],
+                },
+            ],
             onSave,
             loadValues,
         });

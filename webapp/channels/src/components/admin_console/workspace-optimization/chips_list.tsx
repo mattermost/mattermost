@@ -17,44 +17,41 @@ type ChipsListProps = {
     hideCountZeroChips: boolean;
 };
 
-const ChipsList = ({
-    chipsData,
-    hideCountZeroChips,
-}: ChipsListProps): JSX.Element | null => {
+const ChipsList = ({chipsData, hideCountZeroChips}: ChipsListProps): JSX.Element | null => {
     const chipsList = Object.entries(chipsData).map(([chipKey, count]) => {
         if (hideCountZeroChips && count === 0) {
             return false;
         }
         let chipLegend;
         switch (chipKey) {
-        case ItemStatus.INFO:
-            chipLegend = (
-                <FormattedMessage
-                    id={'admin.reporting.workspace_optimization.chip_suggestions'}
-                    defaultMessage={'Suggestions: {count}'}
-                    values={{count}}
-                />
-            );
-            break;
-        case ItemStatus.WARNING:
-            chipLegend = (
-                <FormattedMessage
-                    id={'admin.reporting.workspace_optimization.chip_warnings'}
-                    defaultMessage={'Warnings: {count}'}
-                    values={{count}}
-                />
-            );
-            break;
-        case ItemStatus.ERROR:
-        default:
-            chipLegend = (
-                <FormattedMessage
-                    id={'admin.reporting.workspace_optimization.chip_problems'}
-                    defaultMessage={'Problems: {count}'}
-                    values={{count}}
-                />
-            );
-            break;
+            case ItemStatus.INFO:
+                chipLegend = (
+                    <FormattedMessage
+                        id={'admin.reporting.workspace_optimization.chip_suggestions'}
+                        defaultMessage={'Suggestions: {count}'}
+                        values={{count}}
+                    />
+                );
+                break;
+            case ItemStatus.WARNING:
+                chipLegend = (
+                    <FormattedMessage
+                        id={'admin.reporting.workspace_optimization.chip_warnings'}
+                        defaultMessage={'Warnings: {count}'}
+                        values={{count}}
+                    />
+                );
+                break;
+            case ItemStatus.ERROR:
+            default:
+                chipLegend = (
+                    <FormattedMessage
+                        id={'admin.reporting.workspace_optimization.chip_problems'}
+                        defaultMessage={'Problems: {count}'}
+                        values={{count}}
+                    />
+                );
+                break;
         }
 
         return (
@@ -70,11 +67,7 @@ const ChipsList = ({
         return null;
     }
 
-    return (
-        <>
-            {chipsList}
-        </>
-    );
+    return <>{chipsList}</>;
 };
 
 export default ChipsList;

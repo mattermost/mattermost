@@ -31,7 +31,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
                     userID={user.id}
                     isMuted={false}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Mute Channel');
@@ -40,11 +41,7 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
         await userEvent.click(menuItem); // Simulate click on the menu item
         expect(useDispatch).toHaveBeenCalledTimes(1); // Ensure dispatch was called
         expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledTimes(1);
-        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(
-            user.id,
-            channel.id,
-            {mark_unread: NotificationLevels.MENTION},
-        );
+        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(user.id, channel.id, {mark_unread: NotificationLevels.MENTION});
     });
 
     test('renders the component correctly, public channel, muted', async () => {
@@ -55,7 +52,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
                     userID={user.id}
                     isMuted={true}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Unmute Channel');
@@ -64,11 +62,7 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
         await userEvent.click(menuItem); // Simulate click on the menu item
         expect(useDispatch).toHaveBeenCalledTimes(1); // Ensure dispatch was called
         expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledTimes(1);
-        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(
-            user.id,
-            channel.id,
-            {mark_unread: NotificationLevels.ALL},
-        );
+        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(user.id, channel.id, {mark_unread: NotificationLevels.ALL});
     });
 
     test('renders the component correctly, dm channel, not muted', async () => {
@@ -80,7 +74,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
                     userID={user.id}
                     isMuted={false}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Mute');
@@ -89,11 +84,7 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
         await userEvent.click(menuItem); // Simulate click on the menu item
         expect(useDispatch).toHaveBeenCalledTimes(1); // Ensure dispatch was called
         expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledTimes(1);
-        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(
-            user.id,
-            channel.id,
-            {mark_unread: NotificationLevels.MENTION},
-        );
+        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(user.id, channel.id, {mark_unread: NotificationLevels.MENTION});
     });
     test('renders the component correctly, dm channel, muted', async () => {
         const channel = TestHelper.getChannelMock({type: 'D'});
@@ -104,7 +95,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
                     userID={user.id}
                     isMuted={true}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Unmute');
@@ -113,10 +105,6 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleMuteChannel', () => {
         await userEvent.click(menuItem); // Simulate click on the menu item
         expect(useDispatch).toHaveBeenCalledTimes(1); // Ensure dispatch was called
         expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledTimes(1);
-        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(
-            user.id,
-            channel.id,
-            {mark_unread: NotificationLevels.ALL},
-        );
+        expect(channelActions.updateChannelNotifyProps).toHaveBeenCalledWith(user.id, channel.id, {mark_unread: NotificationLevels.ALL});
     });
 });

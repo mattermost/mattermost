@@ -32,14 +32,7 @@ interface OverflowBookmarkItemProps {
 
 const edges: Edge[] = ['top', 'bottom'];
 
-function OverflowBookmarkItem({
-    id,
-    bookmark,
-    canReorder,
-    isDragging,
-    isKeyboardReordering,
-    keyboardReorderProps,
-}: OverflowBookmarkItemProps) {
+function OverflowBookmarkItem({id, bookmark, canReorder, isDragging, isKeyboardReordering, keyboardReorderProps}: OverflowBookmarkItemProps) {
     const menuContext = useContext(MenuContext);
     const handleNavigate = useCallback(() => {
         menuContext.close?.();
@@ -59,34 +52,40 @@ function OverflowBookmarkItem({
     });
 
     // Compose keyboard handlers: reorder first, then ArrowRight to open dot menu
-    const handleItemKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (keyboardReorderProps?.onKeyDown) {
-            keyboardReorderProps.onKeyDown(e);
-            if (e.defaultPrevented) {
-                return;
+    const handleItemKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (keyboardReorderProps?.onKeyDown) {
+                keyboardReorderProps.onKeyDown(e);
+                if (e.defaultPrevented) {
+                    return;
+                }
             }
-        }
 
-        if (e.key === 'ArrowRight') {
-            e.preventDefault();
-            e.stopPropagation();
-            const button = liElement?.querySelector('.channelBookmarksDotMenuButton--overflow') as HTMLElement;
-            button?.click();
-        }
-    }, [keyboardReorderProps, liElement]);
+            if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                e.stopPropagation();
+                const button = liElement?.querySelector('.channelBookmarksDotMenuButton--overflow') as HTMLElement;
+                button?.click();
+            }
+        },
+        [keyboardReorderProps, liElement],
+    );
 
     const linksDisabled = isDragging || isDragSelf;
     const {openBookmark, icon} = useBookmarkLink(bookmark, linksDisabled, handleNavigate);
 
     // ArrowLeft from the open dot menu closes it and returns focus to the item
-    const handleDotMenuKeyDown = useCallback((_event: React.KeyboardEvent<HTMLDivElement>, closeMenu?: () => void) => {
-        if (_event.key === 'ArrowLeft') {
-            _event.preventDefault();
-            _event.stopPropagation();
-            closeMenu?.();
-            liElement?.focus();
-        }
-    }, [liElement]);
+    const handleDotMenuKeyDown = useCallback(
+        (_event: React.KeyboardEvent<HTMLDivElement>, closeMenu?: () => void) => {
+            if (_event.key === 'ArrowLeft') {
+                _event.preventDefault();
+                _event.stopPropagation();
+                closeMenu?.();
+                liElement?.focus();
+            }
+        },
+        [liElement],
+    );
 
     const itemClassName = classNames('overflowBookmarkItem', {
         'is-dragging-self': isDragSelf,
@@ -104,18 +103,16 @@ function OverflowBookmarkItem({
             disableCloseOnSelect={isKeyboardReordering}
             onKeyDown={handleItemKeyDown}
             leadingElement={icon}
-            labels={(
+            labels={
                 <WithTooltip
                     id={`overflow-bookmark-tooltip-${id}`}
                     title={bookmark.display_name}
                     disabled={!isLabelOverflowing || isDragging}
                 >
-                    <span ref={labelRef}>
-                        {bookmark.display_name}
-                    </span>
+                    <span ref={labelRef}>{bookmark.display_name}</span>
                 </WithTooltip>
-            )}
-            trailingElements={(
+            }
+            trailingElements={
                 <BookmarkItemDotMenu
                     bookmark={bookmark}
                     open={openBookmark}
@@ -124,7 +121,7 @@ function OverflowBookmarkItem({
                     onBeforeAction={handleNavigate}
                     onMenuKeyDown={handleDotMenuKeyDown}
                 />
-            )}
+            }
         >
             {closestEdge && (
                 <DropIndicator

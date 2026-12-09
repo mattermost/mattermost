@@ -7,11 +7,7 @@ import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 import styled from 'styled-components';
 
-import {
-    LinkVariantIcon,
-    PaperclipIcon,
-    PlusIcon,
-} from '@mattermost/compass-icons/components';
+import {LinkVariantIcon, PaperclipIcon, PlusIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {ChannelBookmark} from '@mattermost/types/channel_bookmarks';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
@@ -104,11 +100,14 @@ function BookmarksBarMenu({
         });
     }, []);
 
-    const handleToggle = useCallback((open: boolean) => {
-        if (!open) {
-            onOpenChange?.(false);
-        }
-    }, [onOpenChange]);
+    const handleToggle = useCallback(
+        (open: boolean) => {
+            if (!open) {
+                onOpenChange?.(false);
+            }
+        },
+        [onOpenChange],
+    );
 
     // Don't show menu if no overflow items and user can't add or limit reached
     if (!hasOverflow && (!canAdd || limitReached)) {
@@ -118,19 +117,20 @@ function BookmarksBarMenu({
     const addBookmarkLabel = formatMessage({id: 'channel_bookmarks.addBookmark', defaultMessage: 'Add a bookmark'});
     const addLinkLabel = formatMessage({id: 'channel_bookmarks.addLink', defaultMessage: 'Add a link'});
     const attachFileLabel = formatMessage({id: 'channel_bookmarks.attachFile', defaultMessage: 'Attach a file'});
-    const limitReachedLabel = formatMessage({id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'}, {limit: MAX_BOOKMARKS_PER_CHANNEL});
+    const limitReachedLabel = formatMessage(
+        {id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'},
+        {limit: MAX_BOOKMARKS_PER_CHANNEL},
+    );
 
     // Icon-only / overflow use Compass IconButton; the empty-state control keeps a
     // labeled chip because it is not icon-only.
     const useIconButtonTrigger = hasOverflow || hasBookmarks;
     const buttonContent = useIconButtonTrigger ? (
-        <Icon glyph={<PlusIcon/>}/>
+        <Icon glyph={<PlusIcon />} />
     ) : (
         <ButtonContent>
-            <PlusIcon size={16}/>
-            <span>
-                {addBookmarkLabel}
-            </span>
+            <PlusIcon size={16} />
+            <span>{addBookmarkLabel}</span>
         </ButtonContent>
     );
 
@@ -184,7 +184,7 @@ function BookmarksBarMenu({
                 id='channelBookmarksAddLink'
                 onClick={handleCreateLink}
                 disabled={limitReached}
-                leadingElement={<LinkVariantIcon size={18}/>}
+                leadingElement={<LinkVariantIcon size={18} />}
                 labels={addItemLabels(addLinkLabel)}
             />,
         );
@@ -195,7 +195,7 @@ function BookmarksBarMenu({
                     id='channelBookmarksAttachFile'
                     onClick={handleCreateFile}
                     disabled={limitReached}
-                    leadingElement={<PaperclipIcon size={18}/>}
+                    leadingElement={<PaperclipIcon size={18} />}
                     labels={addItemLabels(attachFileLabel)}
                 />,
             );
@@ -206,7 +206,9 @@ function BookmarksBarMenu({
                     <span>{item.text}</span>
                     <span>{limitReachedLabel}</span>
                 </>
-            ) : <span>{item.text}</span>;
+            ) : (
+                <span>{item.text}</span>
+            );
             menuItems.push(
                 <Menu.Item
                     key={`channelBookmarksPlugin_${item.id}`}
@@ -227,7 +229,10 @@ function BookmarksBarMenu({
     let overflowLabel = '';
     let buttonTooltip;
     if (hasOverflow) {
-        overflowLabel = formatMessage({id: 'channel_bookmarks.overflowMenu', defaultMessage: '{count, plural, one {# more bookmark} other {# more bookmarks}}'}, {count: overflowItems.length});
+        overflowLabel = formatMessage(
+            {id: 'channel_bookmarks.overflowMenu', defaultMessage: '{count, plural, one {# more bookmark} other {# more bookmarks}}'},
+            {count: overflowItems.length},
+        );
         buttonTooltip = {text: overflowLabel};
     } else if (canAdd) {
         buttonTooltip = {text: addBookmarkLabel};
@@ -277,4 +282,3 @@ const ButtonContent = styled.div`
     align-items: center;
     gap: 4px;
 `;
-

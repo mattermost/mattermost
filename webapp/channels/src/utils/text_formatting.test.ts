@@ -108,11 +108,7 @@ describe('formatText', () => {
 
 describe('autolinkAtMentions', () => {
     // testing to make sure @channel, @all & @here are setup properly to get highlighted correctly
-    const mentionTestCases = [
-        'channel',
-        'all',
-        'here',
-    ];
+    const mentionTestCases = ['channel', 'all', 'here'];
     function runSuccessfulAtMentionTests(leadingText = '', trailingText = '') {
         mentionTestCases.forEach((testCase) => {
             const mention = `@${testCase}`;
@@ -227,13 +223,16 @@ describe('autolinkAtMentions', () => {
 describe('highlightSearchTerms', () => {
     test('hashtags should highlight case-insensitively', () => {
         const text = '$MM_HASHTAG0$';
-        const tokens = new Map(
-            [['$MM_HASHTAG0$', {
-                hashtag: 'Test',
-                originalText: '#Test',
-                value: '<a class="mention-link" href="#" data-hashtag="#Test">#Test</a>',
-            }]],
-        );
+        const tokens = new Map([
+            [
+                '$MM_HASHTAG0$',
+                {
+                    hashtag: 'Test',
+                    originalText: '#Test',
+                    value: '<a class="mention-link" href="#" data-hashtag="#Test">#Test</a>',
+                },
+            ],
+        ]);
         const searchPatterns = [
             {
                 pattern: /(\W|^)(#test)\b/gi,
@@ -263,7 +262,9 @@ describe('autolink channel mentions', () => {
 
         const output = autolinkChannelMentions(text, tokens, channelNamesMap);
         expect(output).toBe(`${leadingText}$MM_CHANNELMENTION0$${trailingText}`);
-        expect(tokens.get('$MM_CHANNELMENTION0$').value).toBe('<a class="mention-link" href="/ad-1/channels/test-channel" data-channel-mention-team="ad-1" data-channel-mention="test-channel">~Test Channel</a>');
+        expect(tokens.get('$MM_CHANNELMENTION0$').value).toBe(
+            '<a class="mention-link" href="/ad-1/channels/test-channel" data-channel-mention-team="ad-1" data-channel-mention="test-channel">~Test Channel</a>',
+        );
     });
 });
 
@@ -328,22 +329,18 @@ describe('linkOnlyMarkdown', () => {
         const text = 'Do you like https://www.mattermost.com?';
         const output = formatText(text, options, emptyEmojiMap);
         expect(output).toBe(
-            'Do you like <a class="theme markdown__link" href="https://www.mattermost.com" target="_blank">' +
-            'https://www.mattermost.com</a>?');
+            'Do you like <a class="theme markdown__link" href="https://www.mattermost.com" target="_blank">' + 'https://www.mattermost.com</a>?',
+        );
     });
     test('link with a title', () => {
         const text = 'Do you like [Mattermost](https://www.mattermost.com)?';
         const output = formatText(text, options, emptyEmojiMap);
-        expect(output).toBe(
-            'Do you like <a class="theme markdown__link" href="https://www.mattermost.com" target="_blank">' +
-            'Mattermost</a>?');
+        expect(output).toBe('Do you like <a class="theme markdown__link" href="https://www.mattermost.com" target="_blank">' + 'Mattermost</a>?');
     });
     test('link with header signs to skip', () => {
         const text = '#### Do you like [Mattermost](https://www.mattermost.com)?';
         const output = formatText(text, options, emptyEmojiMap);
-        expect(output).toBe(
-            'Do you like <a class="theme markdown__link" href="https://www.mattermost.com" target="_blank">' +
-            'Mattermost</a>?');
+        expect(output).toBe('Do you like <a class="theme markdown__link" href="https://www.mattermost.com" target="_blank">' + 'Mattermost</a>?');
     });
 });
 
@@ -371,21 +368,24 @@ describe('highlightWithoutNotificationKeywords', () => {
     test('should replace highlight keywords with tokens', () => {
         const text = 'This is a test message with some keywords';
         const tokens = new Map();
-        const highlightKeys = [
-            {key: 'test message'},
-            {key: 'keywords'},
-        ];
+        const highlightKeys = [{key: 'test message'}, {key: 'keywords'}];
 
         const expectedOutput = 'This is a $MM_HIGHLIGHTKEYWORD0$ with some $MM_HIGHLIGHTKEYWORD1$';
         const expectedTokens = new Map([
-            ['$MM_HIGHLIGHTKEYWORD0$', {
-                value: '<span class="non-notification-highlight">test message</span>',
-                originalText: 'test message',
-            }],
-            ['$MM_HIGHLIGHTKEYWORD1$', {
-                value: '<span class="non-notification-highlight">keywords</span>',
-                originalText: 'keywords',
-            }],
+            [
+                '$MM_HIGHLIGHTKEYWORD0$',
+                {
+                    value: '<span class="non-notification-highlight">test message</span>',
+                    originalText: 'test message',
+                },
+            ],
+            [
+                '$MM_HIGHLIGHTKEYWORD1$',
+                {
+                    value: '<span class="non-notification-highlight">keywords</span>',
+                    originalText: 'keywords',
+                },
+            ],
         ]);
 
         const output = highlightWithoutNotificationKeywords(text, tokens, highlightKeys);
@@ -411,10 +411,7 @@ describe('highlightWithoutNotificationKeywords', () => {
     test('should handle empty text', () => {
         const text = '';
         const tokens = new Map();
-        const highlightKeys = [
-            {key: 'test'},
-            {key: 'keywords'},
-        ];
+        const highlightKeys = [{key: 'test'}, {key: 'keywords'}];
 
         const expectedOutput = '';
         const expectedTokens = new Map();
@@ -435,24 +432,37 @@ describe('highlightWithoutNotificationKeywords', () => {
             {key: '你好'}, // Chinese hello
         ];
 
-        const expectedOutput = 'This is a test message with some keywords: $MM_HIGHLIGHTKEYWORD0$, $MM_HIGHLIGHTKEYWORD1$, $MM_HIGHLIGHTKEYWORD2$, $MM_HIGHLIGHTKEYWORD3$';
+        const expectedOutput =
+            'This is a test message with some keywords: $MM_HIGHLIGHTKEYWORD0$, $MM_HIGHLIGHTKEYWORD1$, $MM_HIGHLIGHTKEYWORD2$, $MM_HIGHLIGHTKEYWORD3$';
         const expectedTokens = new Map([
-            ['$MM_HIGHLIGHTKEYWORD0$', {
-                value: '<span class="non-notification-highlight">привет</span>',
-                originalText: 'привет',
-            }],
-            ['$MM_HIGHLIGHTKEYWORD1$', {
-                value: '<span class="non-notification-highlight">こんにちは</span>',
-                originalText: 'こんにちは',
-            }],
-            ['$MM_HIGHLIGHTKEYWORD2$', {
-                value: '<span class="non-notification-highlight">안녕하세요</span>',
-                originalText: '안녕하세요',
-            }],
-            ['$MM_HIGHLIGHTKEYWORD3$', {
-                value: '<span class="non-notification-highlight">你好</span>',
-                originalText: '你好',
-            }],
+            [
+                '$MM_HIGHLIGHTKEYWORD0$',
+                {
+                    value: '<span class="non-notification-highlight">привет</span>',
+                    originalText: 'привет',
+                },
+            ],
+            [
+                '$MM_HIGHLIGHTKEYWORD1$',
+                {
+                    value: '<span class="non-notification-highlight">こんにちは</span>',
+                    originalText: 'こんにちは',
+                },
+            ],
+            [
+                '$MM_HIGHLIGHTKEYWORD2$',
+                {
+                    value: '<span class="non-notification-highlight">안녕하세요</span>',
+                    originalText: '안녕하세요',
+                },
+            ],
+            [
+                '$MM_HIGHLIGHTKEYWORD3$',
+                {
+                    value: '<span class="non-notification-highlight">你好</span>',
+                    originalText: '你好',
+                },
+            ],
         ]);
 
         const output = highlightWithoutNotificationKeywords(text, tokens, highlightKeys);
@@ -568,11 +578,7 @@ describe('doFormatText', () => {
 
 describe('replaceTokens', () => {
     describe('properly escape especial replace patterns', () => {
-        const ttcc = [
-            'foo$&foo',
-            'foo$`foo',
-            'foo$\'foo',
-        ];
+        const ttcc = ['foo$&foo', 'foo$`foo', "foo$'foo"];
 
         for (const tc of ttcc) {
             test(tc, () => {

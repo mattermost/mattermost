@@ -429,9 +429,7 @@ describe('components/admin_console/license_settings/modals/license_diff_view', (
 
         // Find the Plan row (SKU) - should not be changed
         const rows = container.querySelectorAll('.diff-row');
-        const planRow = Array.from(rows).find((row) =>
-            row.querySelector('.diff-label')?.textContent === 'Plan',
-        );
+        const planRow = Array.from(rows).find((row) => row.querySelector('.diff-label')?.textContent === 'Plan');
         expect(planRow).not.toHaveClass('changed');
     });
 

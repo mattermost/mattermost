@@ -28,9 +28,9 @@ const TeamSelector = (props: Props): JSX.Element => {
         props.onChange(teamId);
     }, []);
 
-    const teamValues = Object.values(props.teamsById).
-        map((team) => ({value: team.id, label: team.display_name})).
-        sort((teamA, teamB) => teamA.label.localeCompare(teamB.label, locale));
+    const teamValues = Object.values(props.teamsById)
+        .map((team) => ({value: team.id, label: team.display_name}))
+        .sort((teamA, teamB) => teamA.label.localeCompare(teamB.label, locale));
 
     return (
         <DropdownInput

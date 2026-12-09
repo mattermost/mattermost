@@ -55,7 +55,7 @@ describe('CategorySelector', () => {
     });
 
     it('should show existing categories as options', async () => {
-        renderWithContext(<CategorySelector {...baseProps}/>, baseState);
+        renderWithContext(<CategorySelector {...baseProps} />, baseState);
 
         const input = screen.getByRole('combobox');
         await userEvent.click(input);
@@ -65,7 +65,7 @@ describe('CategorySelector', () => {
     });
 
     it('should call onChange when a category is selected', async () => {
-        renderWithContext(<CategorySelector {...baseProps}/>, baseState);
+        renderWithContext(<CategorySelector {...baseProps} />, baseState);
 
         const input = screen.getByRole('combobox');
         await userEvent.click(input);
@@ -88,7 +88,7 @@ describe('CategorySelector', () => {
     });
 
     it('should not show create option for single character input', async () => {
-        renderWithContext(<CategorySelector {...baseProps}/>, baseState);
+        renderWithContext(<CategorySelector {...baseProps} />, baseState);
 
         const input = screen.getByRole('combobox');
         await userEvent.click(input);
@@ -98,7 +98,7 @@ describe('CategorySelector', () => {
     });
 
     it('should use default placeholder when not overridden', () => {
-        renderWithContext(<CategorySelector {...baseProps}/>, baseState);
+        renderWithContext(<CategorySelector {...baseProps} />, baseState);
 
         expect(screen.getByText('Choose a default category (optional)')).toBeInTheDocument();
     });
@@ -119,7 +119,7 @@ describe('CategorySelector', () => {
     });
 
     it('should not render help text when helpText prop is not provided', () => {
-        const {container} = renderWithContext(<CategorySelector {...baseProps}/>, baseState);
+        const {container} = renderWithContext(<CategorySelector {...baseProps} />, baseState);
 
         expect(container.querySelector('.Input___customMessage')).not.toBeInTheDocument();
     });

@@ -14,15 +14,8 @@ type Props = {
     size?: SpinnerSize;
 };
 
-const LoadingImagePreview: React.FC<Props> = ({
-    loading,
-    progress,
-    containerClass = 'view-image__loading',
-    size = '16',
-}: Props) => {
-    let progressView: JSX.Element = (
-        <span className='loader-percent'/>
-    );
+const LoadingImagePreview: React.FC<Props> = ({loading, progress, containerClass = 'view-image__loading', size = '16'}: Props) => {
+    let progressView: JSX.Element = <span className='loader-percent' />;
 
     if (progress) {
         progressView = (
@@ -35,7 +28,7 @@ const LoadingImagePreview: React.FC<Props> = ({
 
     return (
         <div className={containerClass}>
-            <LoadingSpinner size={size}/>
+            <LoadingSpinner size={size} />
             {progressView}
         </div>
     );

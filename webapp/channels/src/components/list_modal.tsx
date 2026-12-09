@@ -13,7 +13,6 @@ import LoadingScreen from 'components/loading_screen';
 export const DEFAULT_NUM_PER_PAGE = 50;
 
 type Props = {
-
     /**
      * titleText (optional) a string to show at the top bar of the modal.
      */
@@ -60,7 +59,10 @@ type Props = {
      *         };
      *     };
      */
-    loadItems: (page: number, searchTerm: string) => Promise<{
+    loadItems: (
+        page: number,
+        searchTerm: string,
+    ) => Promise<{
         items: Group[];
         totalCount: number;
     }>;
@@ -137,9 +139,7 @@ export default class ListModal extends React.PureComponent<Props, State> {
                 </div>
             );
         }
-        return this.state.items.map((item) => (
-            this.props.renderRow(item, this)
-        ));
+        return this.state.items.map((item) => this.props.renderRow(item, this));
     }
 
     onNext = () => {
@@ -168,8 +168,8 @@ export default class ListModal extends React.PureComponent<Props, State> {
     };
 
     paginationRange() {
-        let startCount = (this.state.page * this.numPerPage) + 1;
-        const endCount = (startCount + this.state.items.length) - 1;
+        let startCount = this.state.page * this.numPerPage + 1;
+        const endCount = startCount + this.state.items.length - 1;
         if (endCount === 0) {
             startCount = 0;
         }
@@ -193,14 +193,15 @@ export default class ListModal extends React.PureComponent<Props, State> {
                         <Modal.Title componentClass='h1'>
                             <span className='name'>{this.props.titleText}</span>
                         </Modal.Title>
-                        {this.props.titleBarButtonText && this.props.titleBarButtonOnClick &&
+                        {this.props.titleBarButtonText && this.props.titleBarButtonOnClick && (
                             <Button
                                 emphasis='primary'
                                 size='medium'
                                 onClick={this.props.titleBarButtonOnClick}
                             >
                                 {this.props.titleBarButtonText}
-                            </Button>}
+                            </Button>
+                        )}
                     </Modal.Header>
                     <Modal.Body>
                         <div className='filtered-user-list'>
@@ -234,40 +235,40 @@ export default class ListModal extends React.PureComponent<Props, State> {
                                 </div>
                             </div>
                             <div className='more-modal__list'>
-                                <div>
-                                    {this.renderRows()}
-                                </div>
+                                <div>{this.renderRows()}</div>
                             </div>
                             <div className='filter-controls'>
-                                {this.state.page > 0 &&
-                                <Button
-                                    onClick={this.onPrev}
-                                    emphasis='tertiary'
-                                    size='small'
-                                    className='filter-control filter-control__prev'
-                                >
-                                    <FormattedMessage
-                                        id='filtered_user_list.prev'
-                                        defaultMessage='Previous'
-                                    />
-                                </Button>}
-                                {this.props.numPerPage && (this.state.items.length >= this.props.numPerPage) && endCount !== this.state.totalCount &&
-                                <Button
-                                    onClick={this.onNext}
-                                    emphasis='tertiary'
-                                    size='small'
-                                    className='filter-control filter-control__next'
-                                >
-                                    <FormattedMessage
-                                        id='filtered_user_list.next'
-                                        defaultMessage='Next'
-                                    />
-                                </Button>}
+                                {this.state.page > 0 && (
+                                    <Button
+                                        onClick={this.onPrev}
+                                        emphasis='tertiary'
+                                        size='small'
+                                        className='filter-control filter-control__prev'
+                                    >
+                                        <FormattedMessage
+                                            id='filtered_user_list.prev'
+                                            defaultMessage='Previous'
+                                        />
+                                    </Button>
+                                )}
+                                {this.props.numPerPage && this.state.items.length >= this.props.numPerPage && endCount !== this.state.totalCount && (
+                                    <Button
+                                        onClick={this.onNext}
+                                        emphasis='tertiary'
+                                        size='small'
+                                        className='filter-control filter-control__next'
+                                    >
+                                        <FormattedMessage
+                                            id='filtered_user_list.next'
+                                            defaultMessage='Next'
+                                        />
+                                    </Button>
+                                )}
                             </div>
                         </div>
                     </Modal.Body>
                 </Modal>
-            </div >
+            </div>
         );
     }
 }

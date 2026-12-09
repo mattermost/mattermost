@@ -25,10 +25,7 @@ type Props = {
     id?: string;
 };
 
-const LeaveChannel = ({
-    channel,
-    id,
-}: Props) => {
+const LeaveChannel = ({channel, id}: Props) => {
     const dispatch = useDispatch();
     const channelKind = useChannelKind(channel);
     const handleLeave = () => {
@@ -50,9 +47,9 @@ const LeaveChannel = ({
     return (
         <Menu.Item
             id={id}
-            leadingElement={<LogoutVariantIcon size='18px'/>}
+            leadingElement={<LogoutVariantIcon size='18px' />}
             onClick={handleLeave}
-            labels={<FormattedMessage {...messages.leave[channelKind]}/>}
+            labels={<FormattedMessage {...messages.leave[channelKind]} />}
             isDestructive={true}
         />
     );

@@ -28,26 +28,20 @@ type Props = {
     compass?: boolean;
 };
 
-const AgentDropdown = ({
-    selectedBotId,
-    onBotSelect,
-    bots,
-    defaultBotId,
-    disabled = false,
-    showLabel = false,
-    onMenuToggle,
-    compass = false,
-}: Props) => {
+const AgentDropdown = ({selectedBotId, onBotSelect, bots, defaultBotId, disabled = false, showLabel = false, onMenuToggle, compass = false}: Props) => {
     const {formatMessage} = useIntl();
 
     const selectedBot = bots.find((bot) => bot.id === selectedBotId);
     const displayName = selectedBot?.displayName || formatMessage({id: 'agent.selectBot', defaultMessage: 'Select a bot'});
 
-    const handleBotClick = useCallback((botId: string) => {
-        return () => {
-            onBotSelect(botId);
-        };
-    }, [onBotSelect]);
+    const handleBotClick = useCallback(
+        (botId: string) => {
+            return () => {
+                onBotSelect(botId);
+            };
+        },
+        [onBotSelect],
+    );
 
     const getBotAvatarUrl = (botId: string) => {
         return Client4.getProfilePictureUrl(botId, 0);
@@ -57,40 +51,41 @@ const AgentDropdown = ({
         return bot.username;
     };
 
-    const menuConfig = useMemo(() => ({
-        id: 'agent-dropdown-menu',
-        'aria-label': formatMessage({id: 'agent.menuAriaLabel', defaultMessage: 'Select agent'}),
-        width: '240px',
-        onToggle: onMenuToggle,
-        compass,
-    }), [compass, formatMessage, onMenuToggle]);
+    const menuConfig = useMemo(
+        () => ({
+            id: 'agent-dropdown-menu',
+            'aria-label': formatMessage({id: 'agent.menuAriaLabel', defaultMessage: 'Select agent'}),
+            width: '240px',
+            onToggle: onMenuToggle,
+            compass,
+        }),
+        [compass, formatMessage, onMenuToggle],
+    );
 
-    const menuButtonConfig = useMemo(() => ({
-        id: 'agent-dropdown-button',
-        'aria-label': formatMessage({id: 'agent.buttonAriaLabel', defaultMessage: 'Agent selector'}),
-        disabled,
-        class: 'agent-dropdown-button',
-        children: (
-            <>
-                <span className='agent-dropdown-button-text'>{displayName}</span>
-                <ChevronDownIcon size={12}/>
-            </>
-        ),
-    }), [formatMessage, disabled, displayName]);
+    const menuButtonConfig = useMemo(
+        () => ({
+            id: 'agent-dropdown-button',
+            'aria-label': formatMessage({id: 'agent.buttonAriaLabel', defaultMessage: 'Agent selector'}),
+            disabled,
+            class: 'agent-dropdown-button',
+            children: (
+                <>
+                    <span className='agent-dropdown-button-text'>{displayName}</span>
+                    <ChevronDownIcon size={12} />
+                </>
+            ),
+        }),
+        [formatMessage, disabled, displayName],
+    );
 
-    const menuHeaderElement = useMemo(() => (
-        <div className='agent-dropdown-menu-header'>
-            {formatMessage({id: 'agent.chooseBot', defaultMessage: 'CHOOSE A BOT'})}
-        </div>
-    ), [formatMessage]);
+    const menuHeaderElement = useMemo(
+        () => <div className='agent-dropdown-menu-header'>{formatMessage({id: 'agent.chooseBot', defaultMessage: 'CHOOSE A BOT'})}</div>,
+        [formatMessage],
+    );
 
     return (
         <div className='agent-dropdown'>
-            {showLabel && (
-                <span className='agent-dropdown-label'>
-                    {formatMessage({id: 'agent.generateWith', defaultMessage: 'GENERATE WITH:'})}
-                </span>
-            )}
+            {showLabel && <span className='agent-dropdown-label'>{formatMessage({id: 'agent.generateWith', defaultMessage: 'GENERATE WITH:'})}</span>}
             <Menu.Container
                 menu={menuConfig}
                 menuButton={menuButtonConfig}
@@ -115,7 +110,7 @@ const AgentDropdown = ({
                                 />
                             }
                             labels={<span>{label}</span>}
-                            trailingElements={isSelected ? <CheckIcon size={16}/> : undefined}
+                            trailingElements={isSelected ? <CheckIcon size={16} /> : undefined}
                             onClick={handleBotClick(bot.id)}
                         />
                     );
@@ -126,4 +121,3 @@ const AgentDropdown = ({
 };
 
 export default AgentDropdown;
-

@@ -19,7 +19,10 @@ jest.mock('./page_all_access_control_field_options', () => ({
 const mockPageAll = jest.mocked(pageAllAccessControlFieldOptions);
 
 const opt = (id: string, name: string, parents: string[] = []): PropertyFieldOption => ({
-    id, name, parents, create_at: 1,
+    id,
+    name,
+    parents,
+    create_at: 1,
 });
 
 const hierarchy = () => [
@@ -29,7 +32,7 @@ const hierarchy = () => [
     opt('opt-rotary', 'Rotary', ['Air Program']),
 ];
 
-const deferred = <T >() => {
+const deferred = <T>() => {
     let resolve!: (value: T) => void;
     let reject!: (reason?: unknown) => void;
     const promise = new Promise<T>((res, rej) => {
@@ -95,10 +98,7 @@ describe('useGraphOptionJoin', () => {
             await settle();
 
             expect(mockPageAll).toHaveBeenCalledTimes(1);
-            expect(mockPageAll).toHaveBeenCalledWith(
-                {id: 'field-1', object_type: 'user'},
-                {signal: expect.any(AbortSignal)},
-            );
+            expect(mockPageAll).toHaveBeenCalledWith({id: 'field-1', object_type: 'user'}, {signal: expect.any(AbortSignal)});
         });
 
         test('never sends linked_field_id or a group id', async () => {
@@ -331,9 +331,7 @@ describe('useGraphOptionJoin', () => {
         test('does not announce options loaded after the field names are cleared', async () => {
             const first = deferred<PropertyFieldOption[]>();
             const second = deferred<PropertyFieldOption[]>();
-            mockPageAll.
-                mockReturnValueOnce(first.promise).
-                mockReturnValueOnce(second.promise);
+            mockPageAll.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
             const onOptionsLoaded = jest.fn();
             const field = fieldOf();
 

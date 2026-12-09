@@ -6,10 +6,7 @@ import type {ComponentProps} from 'react';
 
 import {setThreadFollow, updateThreadRead, markLastPostInThreadAsUnread} from 'mattermost-redux/actions/threads';
 
-import {
-    flagPost as savePost,
-    unflagPost as unsavePost,
-} from 'actions/post_actions';
+import {flagPost as savePost, unflagPost as unsavePost} from 'actions/post_actions';
 import {manuallyMarkThreadAsUnread} from 'actions/views/threads';
 
 import mergeObjects from 'packages/mattermost-redux/test/merge_objects';
@@ -51,7 +48,7 @@ jest.mock('../../hooks', () => {
 const mockDispatch = jest.fn();
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useDispatch: () => mockDispatch,
 }));
 
@@ -64,10 +61,10 @@ describe('components/threading/common/thread_menu', () => {
         id: 'channel-id-123',
     });
     const threadId = '1y8hpek81byspd4enyk9mp1ncw';
-    const post = TestHelper.getPostMock(({
+    const post = TestHelper.getPostMock({
         id: threadId,
         channel_id: channel.id,
-    }));
+    });
 
     const baseState = {
         entities: {
@@ -113,22 +110,12 @@ describe('components/threading/common/thread_menu', () => {
     });
 
     test('should render thread menu button', () => {
-        renderWithContext(
-            <ThreadMenu
-                {...props}
-            />,
-            baseState,
-        );
+        renderWithContext(<ThreadMenu {...props} />, baseState);
         expect(screen.getByRole('button', {name: 'More Actions'})).toBeInTheDocument();
     });
 
     test('should open menu when button is clicked', async () => {
-        renderWithContext(
-            <ThreadMenu
-                {...props}
-            />,
-            baseState,
-        );
+        renderWithContext(<ThreadMenu {...props} />, baseState);
 
         const menuButton = screen.getByRole('button', {name: 'More Actions'});
         await userEvent.click(menuButton);
@@ -183,12 +170,7 @@ describe('components/threading/common/thread_menu', () => {
     });
 
     test('should allow opening in channel', async () => {
-        renderWithContext(
-            <ThreadMenu
-                {...props}
-            />,
-            baseState,
-        );
+        renderWithContext(<ThreadMenu {...props} />, baseState);
 
         const menuButton = screen.getByRole('button', {name: 'More Actions'});
         await userEvent.click(menuButton);
@@ -251,12 +233,7 @@ describe('components/threading/common/thread_menu', () => {
     });
 
     test('should allow saving', async () => {
-        renderWithContext(
-            <ThreadMenu
-                {...props}
-            />,
-            baseState,
-        );
+        renderWithContext(<ThreadMenu {...props} />, baseState);
 
         const menuButton = screen.getByRole('button', {name: 'More Actions'});
         await userEvent.click(menuButton);
@@ -271,9 +248,7 @@ describe('components/threading/common/thread_menu', () => {
     });
     test('should allow unsaving', async () => {
         renderWithContext(
-            <ThreadMenu
-                {...props}
-            />,
+            <ThreadMenu {...props} />,
             mergeObjects(baseState, {
                 entities: {
                     preferences: {
@@ -303,12 +278,7 @@ describe('components/threading/common/thread_menu', () => {
     });
 
     test('should allow link copying', async () => {
-        renderWithContext(
-            <ThreadMenu
-                {...props}
-            />,
-            baseState,
-        );
+        renderWithContext(<ThreadMenu {...props} />, baseState);
 
         const menuButton = screen.getByRole('button', {name: 'More Actions'});
         await userEvent.click(menuButton);
@@ -326,12 +296,7 @@ describe('components/threading/common/thread_menu', () => {
     test('should not announce a link copy that failed', async () => {
         jest.mocked(copyToClipboard).mockRejectedValue(new Error('Unable to copy to the clipboard'));
 
-        renderWithContext(
-            <ThreadMenu
-                {...props}
-            />,
-            baseState,
-        );
+        renderWithContext(<ThreadMenu {...props} />, baseState);
 
         await userEvent.click(screen.getByRole('button', {name: 'More Actions'}));
         await userEvent.click(screen.getByRole('menuitem', {name: /Copy link/}));

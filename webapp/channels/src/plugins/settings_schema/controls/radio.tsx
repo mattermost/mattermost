@@ -21,19 +21,13 @@ type Props = {
 
 const markdownOptions = {mentionHighlight: false};
 
-const Radio = ({
-    setting,
-    value,
-    onChange,
-}: Props) => {
+const Radio = ({setting, value, onChange}: Props) => {
     return (
         <fieldset
             key={setting.name}
             className='radio-option-list'
         >
-            <legend className='form-legend hidden-label'>
-                {setting.title || setting.name}
-            </legend>
+            <legend className='form-legend hidden-label'>{setting.title || setting.name}</legend>
             <div className='settings-radio-group'>
                 {setting.options.map((option) => (
                     <RadioOption

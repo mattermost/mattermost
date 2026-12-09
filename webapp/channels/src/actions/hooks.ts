@@ -103,7 +103,13 @@ export function runMessageWillBeUpdatedHooks(newPost: Partial<Post>, oldPost: Po
     };
 }
 
-export function runDesktopNotificationHooks(post: Post, msgProps: NewPostMessageProps, channel: Channel, teamId: string, args: DesktopNotificationArgs): ActionFuncAsync<DesktopNotificationArgs> {
+export function runDesktopNotificationHooks(
+    post: Post,
+    msgProps: NewPostMessageProps,
+    channel: Channel,
+    teamId: string,
+    args: DesktopNotificationArgs,
+): ActionFuncAsync<DesktopNotificationArgs> {
     return async (dispatch, getState) => {
         const hooks = getState().plugins.components.DesktopNotificationHooks;
         if (!hooks || hooks.length === 0) {

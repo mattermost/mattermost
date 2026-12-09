@@ -20,15 +20,14 @@ import InstalledOAuthApp from '../installed_oauth_app';
 import {matchesFilter} from '../installed_oauth_app/installed_oauth_app';
 
 type Props = {
-
     /**
-    * The team data
-    */
+     * The team data
+     */
     team?: Team;
 
     /**
-    * The oauthApps data
-    */
+     * The oauthApps data
+     */
     oauthApps: {
         [key: string]: OAuthApp;
     };
@@ -39,32 +38,31 @@ type Props = {
     appsOAuthAppIDs: string[];
 
     /**
-    * Set if user can manage oath
-    */
+     * Set if user can manage oath
+     */
     canManageOauth: boolean;
 
     /**
-    * Whether or not OAuth applications are enabled.
-    */
+     * Whether or not OAuth applications are enabled.
+     */
     enableOAuthServiceProvider: boolean;
 
-    actions: ({
-
+    actions: {
         /**
-        * The function to call to fetch OAuth apps
-        */
+         * The function to call to fetch OAuth apps
+         */
         loadOAuthAppsAndProfiles: (page?: number, perPage?: number) => Promise<ActionResult>;
 
         /**
-        * The function to call when Regenerate Secret link is clicked
-        */
+         * The function to call when Regenerate Secret link is clicked
+         */
         regenOAuthAppSecret: (appId: string) => Promise<ActionResult>;
 
         /**
-        * The function to call when Delete link is clicked
-        */
+         * The function to call when Delete link is clicked
+         */
         deleteOAuthApp: (appId: string) => Promise<ActionResult>;
-    });
+    };
 };
 
 type State = {
@@ -81,9 +79,7 @@ export default class InstalledOAuthApps extends React.PureComponent<Props, State
 
     componentDidMount(): void {
         if (this.props.enableOAuthServiceProvider) {
-            this.props.actions.loadOAuthAppsAndProfiles().then(
-                () => this.setState({loading: false}),
-            );
+            this.props.actions.loadOAuthAppsAndProfiles().then(() => this.setState({loading: false}));
         }
     }
 
@@ -107,22 +103,23 @@ export default class InstalledOAuthApps extends React.PureComponent<Props, State
         return nameA.localeCompare(nameB);
     }
 
-    oauthApps = (filter?: string) => Object.values(this.props.oauthApps).
-        filter((app) => matchesFilter(app, filter)).
-        sort(this.oauthAppCompare).
-        map((app) => {
-            return (
-                <InstalledOAuthApp
-                    key={app.id}
-                    oauthApp={app}
-                    onRegenerateSecret={this.props.actions.regenOAuthAppSecret}
-                    onDelete={this.deleteOAuthApp}
-                    team={this.props.team}
-                    creatorName=''
-                    fromApp={this.props.appsOAuthAppIDs.includes(app.id)}
-                />
-            );
-        });
+    oauthApps = (filter?: string) =>
+        Object.values(this.props.oauthApps)
+            .filter((app) => matchesFilter(app, filter))
+            .sort(this.oauthAppCompare)
+            .map((app) => {
+                return (
+                    <InstalledOAuthApp
+                        key={app.id}
+                        oauthApp={app}
+                        onRegenerateSecret={this.props.actions.regenOAuthAppSecret}
+                        onDelete={this.deleteOAuthApp}
+                        team={this.props.team}
+                        creatorName=''
+                        fromApp={this.props.appsOAuthAppIDs.includes(app.id)}
+                    />
+                );
+            });
 
     render() {
         if (!this.props.team) {
@@ -176,7 +173,7 @@ export default class InstalledOAuthApps extends React.PureComponent<Props, State
                         }}
                     />
                 }
-                emptyIllustration={<OauthApplicationsSvg/>}
+                emptyIllustration={<OauthApplicationsSvg />}
                 emptyText={
                     <FormattedMessage
                         id='installed_oauth_apps.empty'

@@ -12,7 +12,11 @@ import type {UserProfile} from '@mattermost/types/users';
 import {CustomStatusDuration} from '@mattermost/types/users';
 
 import {openModal} from 'actions/views/modals';
-import {makeGetCustomStatus, isCustomStatusEnabled as getIsCustomStatusEnabled, isCustomStatusExpired as getIsCustomStatusExpired} from 'selectors/views/custom_status';
+import {
+    makeGetCustomStatus,
+    isCustomStatusEnabled as getIsCustomStatusEnabled,
+    isCustomStatusExpired as getIsCustomStatusExpired,
+} from 'selectors/views/custom_status';
 
 import CustomStatusEmoji from 'components/custom_status/custom_status_emoji';
 import CustomStatusModal from 'components/custom_status/custom_status_modal';
@@ -38,15 +42,7 @@ const emojiStyles: React.CSSProperties = {
     width: 16,
     height: 16,
 };
-const ProfilePopoverCustomStatus = ({
-    currentUserId,
-    hideStatus,
-    user,
-    hide,
-    returnFocus,
-    currentUserTimezone,
-    haveOverrideProp,
-}: Props) => {
+const ProfilePopoverCustomStatus = ({currentUserId, hideStatus, user, hide, returnFocus, currentUserTimezone, haveOverrideProp}: Props) => {
     const dispatch = useDispatch();
     const getCustomStatus = useMemo(() => makeGetCustomStatus(), []);
     const customStatus = useSelector((state: GlobalState) => getCustomStatus(state, user.id));
@@ -84,9 +80,7 @@ const ProfilePopoverCustomStatus = ({
                     showTooltip={false}
                     emojiStyle={emojiStyles}
                 />
-                <CustomStatusText
-                    text={customStatus.text || ''}
-                />
+                <CustomStatusText text={customStatus.text || ''} />
             </div>
         );
     } else if (canSetCustomStatus) {
@@ -96,7 +90,7 @@ const ProfilePopoverCustomStatus = ({
                 size='small'
                 className='user-popover__set-status'
                 onClick={showCustomStatusModal}
-                leadingIcon={<Icon glyph={<EmoticonPlusOutlineIcon/>}/>}
+                leadingIcon={<Icon glyph={<EmoticonPlusOutlineIcon />} />}
             >
                 <FormattedMessage
                     id='user_profile.custom_status.set_status'

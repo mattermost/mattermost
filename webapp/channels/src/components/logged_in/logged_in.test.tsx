@@ -79,10 +79,7 @@ describe('components/logged_in/LoggedIn', () => {
 
         renderWithContext(<LoggedIn {...props}>{children}</LoggedIn>);
 
-        expect(Redirect).toHaveBeenCalledWith(
-            expect.objectContaining({to: '/mfa/setup'}),
-            undefined,
-        );
+        expect(Redirect).toHaveBeenCalledWith(expect.objectContaining({to: '/mfa/setup'}), undefined);
     });
 
     it('should render children when mfa required and already on /mfa/setup', () => {
@@ -124,10 +121,7 @@ describe('components/logged_in/LoggedIn', () => {
 
         renderWithContext(<LoggedIn {...props}>{children}</LoggedIn>);
 
-        expect(Redirect).toHaveBeenCalledWith(
-            expect.objectContaining({to: '/terms_of_service?redirect_to=%2F'}),
-            undefined,
-        );
+        expect(Redirect).toHaveBeenCalledWith(expect.objectContaining({to: '/terms_of_service?redirect_to=%2F'}), undefined);
     });
 
     it('should render children when mfa is not required and terms of service required and on /terms_of_service', () => {

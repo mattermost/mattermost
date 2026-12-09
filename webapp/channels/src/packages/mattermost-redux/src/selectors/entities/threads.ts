@@ -24,10 +24,7 @@ export const getThreadsInCurrentTeam: (state: GlobalState) => Array<UserThread['
     'getThreadsInCurrentTeam',
     getCurrentTeamId,
     getThreadsInTeam,
-    (
-        currentTeamId,
-        threadsInTeam,
-    ) => {
+    (currentTeamId, threadsInTeam) => {
         return threadsInTeam?.[currentTeamId] ?? [];
     },
 );
@@ -36,10 +33,7 @@ export const getUnreadThreadsInCurrentTeam: (state: GlobalState) => Array<UserTh
     'getUnreadThreadsInCurrentTeam',
     getCurrentTeamId,
     getUnreadThreadsInTeam,
-    (
-        currentTeamId,
-        threadsInTeam,
-    ) => {
+    (currentTeamId, threadsInTeam) => {
         return threadsInTeam?.[currentTeamId] ?? [];
     },
 );
@@ -56,10 +50,7 @@ export const getThreadCountsInCurrentTeam: (state: GlobalState) => ThreadsState[
     'getThreadCountsInCurrentTeam',
     getCurrentTeamId,
     getThreadCountsIncludingDirect,
-    (
-        currentTeamId,
-        counts,
-    ) => {
+    (currentTeamId, counts) => {
         return counts?.[currentTeamId];
     },
 );
@@ -108,25 +99,18 @@ export const getThreadOrderInCurrentTeam: (state: GlobalState) => Array<UserThre
     'getThreadOrderInCurrentTeam',
     getThreadsInCurrentTeam,
     getThreads,
-    (
-        threadsInTeam,
-        threads,
-    ) => {
+    (threadsInTeam, threads) => {
         const ids = [...threadsInTeam.filter((id) => threads[id].is_following)];
         return sortByLastReply(ids, threads);
     },
 );
 
-export const getNewestThreadInTeam: (state: GlobalState, teamID: string) => (UserThread | null) = createSelector(
+export const getNewestThreadInTeam: (state: GlobalState, teamID: string) => UserThread | null = createSelector(
     'getNewestThreadInTeam',
     getThreadsInTeam,
     getThreads,
     (state: GlobalState, teamID: string) => teamID,
-    (
-        threadsInTeam,
-        threads,
-        teamID: string,
-    ) => {
+    (threadsInTeam, threads, teamID: string) => {
         const threadsInGivenTeam = threadsInTeam?.[teamID] ?? [];
         if (!threadsInGivenTeam) {
             return null;
@@ -136,16 +120,11 @@ export const getNewestThreadInTeam: (state: GlobalState, teamID: string) => (Use
     },
 );
 
-export const getUnreadThreadOrderInCurrentTeam: (
-    state: GlobalState,
-) => Array<UserThread['id']> = createSelector(
+export const getUnreadThreadOrderInCurrentTeam: (state: GlobalState) => Array<UserThread['id']> = createSelector(
     'getUnreadThreadOrderInCurrentTeam',
     getUnreadThreadsInCurrentTeam,
     getThreads,
-    (
-        threadsInTeam,
-        threads,
-    ) => {
+    (threadsInTeam, threads) => {
         const ids = threadsInTeam.filter((id) => {
             const thread = threads[id];
             return thread.is_following && (thread.unread_replies || thread.unread_mentions);
@@ -159,10 +138,7 @@ function sortByLastReply(ids: Array<UserThread['id']>, threads: ReturnType<typeo
     return ids.filter((id) => threads[id].last_reply_at !== 0).sort((a, b) => threads[b].last_reply_at - threads[a].last_reply_at);
 }
 
-export const getThreadsInChannel: (
-    state: GlobalState,
-    channelID: string,
-) => UserThread[] = createSelector(
+export const getThreadsInChannel: (state: GlobalState, channelID: string) => UserThread[] = createSelector(
     'getThreadsInChannel',
     getThreads,
     (_: GlobalState, channelID: string) => channelID,

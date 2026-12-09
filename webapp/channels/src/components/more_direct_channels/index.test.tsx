@@ -37,12 +37,7 @@ describe('mapStateToProps', () => {
                     },
                 },
                 profilesInTeam: {
-                    [currentTeamId]: [
-                        'mockedUser_1',
-                        'mockedUser_2',
-                        'mockedUser_3',
-                        'mockedUser_4',
-                    ],
+                    [currentTeamId]: ['mockedUser_1', 'mockedUser_2', 'mockedUser_3', 'mockedUser_4'],
                 },
             },
             teams: {

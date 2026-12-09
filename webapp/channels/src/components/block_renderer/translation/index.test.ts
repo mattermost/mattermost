@@ -27,12 +27,14 @@ describe('hasInteractiveMessageProps', () => {
     it('should return false for missing or empty interactive props', () => {
         expect(hasInteractiveMessageProps(undefined)).toBe(false);
         expect(hasInteractiveMessageProps({})).toBe(false);
-        expect(hasInteractiveMessageProps({
-            mm_blocks: [],
-            blocks: [],
-            cards: [],
-            attachments: [],
-        })).toBe(false);
+        expect(
+            hasInteractiveMessageProps({
+                mm_blocks: [],
+                blocks: [],
+                cards: [],
+                attachments: [],
+            }),
+        ).toBe(false);
     });
 
     it('should return true when any supported interactive array is non-empty', () => {
@@ -51,12 +53,17 @@ describe('translatePostProps', () => {
         });
 
         it('should return null when interactive arrays are empty', () => {
-            expect(translatePostProps({
-                mm_blocks: [],
-                blocks: [],
-                cards: [],
-                attachments: [],
-            }, mockIntl)).toBeNull();
+            expect(
+                translatePostProps(
+                    {
+                        mm_blocks: [],
+                        blocks: [],
+                        cards: [],
+                        attachments: [],
+                    },
+                    mockIntl,
+                ),
+            ).toBeNull();
         });
     });
 
@@ -70,32 +77,45 @@ describe('translatePostProps', () => {
             {type: 'divider'},
             {type: 'container', flow: 'horizontal', content: [{type: 'button', text: 'OK', action_id: 'block_kit_demo'}]},
         ];
-        const cardsResult = [
-            {type: 'text', text: 'Hello from an Adaptive Card'},
-        ];
+        const cardsResult = [{type: 'text', text: 'Hello from an Adaptive Card'}];
 
         it('should prefer mm_blocks over blocks, cards, and attachments', () => {
-            expect(translatePostProps({
-                mm_blocks: [...MM_BLOCKS_SIMPLE],
-                blocks: [...BLOCK_KIT_SIMPLE],
-                cards: [...ADAPTIVE_CARDS_SIMPLE],
-                attachments: [...ATTACHMENTS_SIMPLE],
-            }, mockIntl)).toEqual(mmBlocksResult);
+            expect(
+                translatePostProps(
+                    {
+                        mm_blocks: [...MM_BLOCKS_SIMPLE],
+                        blocks: [...BLOCK_KIT_SIMPLE],
+                        cards: [...ADAPTIVE_CARDS_SIMPLE],
+                        attachments: [...ATTACHMENTS_SIMPLE],
+                    },
+                    mockIntl,
+                ),
+            ).toEqual(mmBlocksResult);
         });
 
         it('should prefer blocks over cards and attachments when mm_blocks is absent', () => {
-            expect(translatePostProps({
-                blocks: [...BLOCK_KIT_SIMPLE],
-                cards: [...ADAPTIVE_CARDS_SIMPLE],
-                attachments: [...ATTACHMENTS_SIMPLE],
-            }, mockIntl)).toEqual(blockKitResult);
+            expect(
+                translatePostProps(
+                    {
+                        blocks: [...BLOCK_KIT_SIMPLE],
+                        cards: [...ADAPTIVE_CARDS_SIMPLE],
+                        attachments: [...ATTACHMENTS_SIMPLE],
+                    },
+                    mockIntl,
+                ),
+            ).toEqual(blockKitResult);
         });
 
         it('should prefer cards over attachments when mm_blocks and blocks are absent', () => {
-            expect(translatePostProps({
-                cards: [...ADAPTIVE_CARDS_SIMPLE],
-                attachments: [...ATTACHMENTS_SIMPLE],
-            }, mockIntl)).toEqual(cardsResult);
+            expect(
+                translatePostProps(
+                    {
+                        cards: [...ADAPTIVE_CARDS_SIMPLE],
+                        attachments: [...ATTACHMENTS_SIMPLE],
+                    },
+                    mockIntl,
+                ),
+            ).toEqual(cardsResult);
         });
     });
 
@@ -106,10 +126,12 @@ describe('translatePostProps', () => {
         };
 
         it('should render titles of fields with empty values', () => {
-            expect(fieldsContainerOf([
-                {title: 'Great (1 vote)', value: '', short: true},
-                {title: 'Meh (0 votes)', value: '', short: true},
-            ])).toEqual({
+            expect(
+                fieldsContainerOf([
+                    {title: 'Great (1 vote)', value: '', short: true},
+                    {title: 'Meh (0 votes)', value: '', short: true},
+                ]),
+            ).toEqual({
                 type: 'fields',
                 fields: [
                     {label: 'Great (1 vote)', value: '', short: true},
@@ -119,10 +141,12 @@ describe('translatePostProps', () => {
         });
 
         it('should render a titled field with a null value alongside fields that have values', () => {
-            expect(fieldsContainerOf([
-                {title: 'Monday', value: '@alice, @bob'},
-                {title: 'Friday', value: null},
-            ])).toEqual({
+            expect(
+                fieldsContainerOf([
+                    {title: 'Monday', value: '@alice, @bob'},
+                    {title: 'Friday', value: null},
+                ]),
+            ).toEqual({
                 type: 'fields',
                 fields: [
                     {label: 'Monday', value: '@alice, @bob'},
@@ -132,15 +156,9 @@ describe('translatePostProps', () => {
         });
 
         it('should skip fields with neither a title nor a value', () => {
-            expect(fieldsContainerOf([
-                {title: '', value: ''},
-                {title: ' ', value: null},
-                {value: 'kept'},
-            ])).toEqual({
+            expect(fieldsContainerOf([{title: '', value: ''}, {title: ' ', value: null}, {value: 'kept'}])).toEqual({
                 type: 'fields',
-                fields: [
-                    {label: '', value: 'kept'},
-                ],
+                fields: [{label: '', value: 'kept'}],
             });
         });
 
@@ -151,21 +169,29 @@ describe('translatePostProps', () => {
 
     describe('malformed inputs', () => {
         it('should fall through when mm_blocks is not an array and use attachments', () => {
-            expect(translatePostProps({
-                mm_blocks: 'not-an-array' as unknown,
-                attachments: [{text: 'fallback attachment'}],
-            }, mockIntl)).toEqual([
-                {type: 'container', border: true, content: [{type: 'text', text: 'fallback attachment'}]},
-            ]);
+            expect(
+                translatePostProps(
+                    {
+                        mm_blocks: 'not-an-array' as unknown,
+                        attachments: [{text: 'fallback attachment'}],
+                    },
+                    mockIntl,
+                ),
+            ).toEqual([{type: 'container', border: true, content: [{type: 'text', text: 'fallback attachment'}]}]);
         });
 
         it('should not fall through when mm_blocks is a non-empty array but every entry is invalid', () => {
             const result = translatePostProps({mm_blocks: [...MALFORMED_MM_BLOCKS_ONLY_INVALID]}, mockIntl);
             expect(result).toEqual([]);
-            expect(translatePostProps({
-                mm_blocks: [...MALFORMED_MM_BLOCKS_ONLY_INVALID],
-                attachments: [{text: 'ignored because mm_blocks length > 0'}],
-            }, mockIntl)).toEqual([]);
+            expect(
+                translatePostProps(
+                    {
+                        mm_blocks: [...MALFORMED_MM_BLOCKS_ONLY_INVALID],
+                        attachments: [{text: 'ignored because mm_blocks length > 0'}],
+                    },
+                    mockIntl,
+                ),
+            ).toEqual([]);
         });
 
         it('should keep valid mm_blocks and drop invalid siblings', () => {
@@ -186,15 +212,17 @@ describe('translatePostProps', () => {
                             type: 'container',
                             flow: 'horizontal',
                             gap: 'medium',
-                            content: [{
-                                type: 'static_select',
-                                action_id: 'ok_select',
-                                placeholder: 'OK',
-                                options: [{text: 'Good', value: 'g'}],
-                                initial_option: '',
-                                data_source: '',
-                                cookie: '',
-                            }],
+                            content: [
+                                {
+                                    type: 'static_select',
+                                    action_id: 'ok_select',
+                                    placeholder: 'OK',
+                                    options: [{text: 'Good', value: 'g'}],
+                                    initial_option: '',
+                                    data_source: '',
+                                    cookie: '',
+                                },
+                            ],
                         },
                     ],
                 },
@@ -212,9 +240,7 @@ describe('translatePostProps', () => {
         });
 
         it('should skip non-AdaptiveCard entries and partial invalid card bodies', () => {
-            expect(translatePostProps({cards: [...MALFORMED_ADAPTIVE_CARDS]}, mockIntl)).toEqual([
-                {type: 'text', text: 'Valid line'},
-            ]);
+            expect(translatePostProps({cards: [...MALFORMED_ADAPTIVE_CARDS]}, mockIntl)).toEqual([{type: 'text', text: 'Valid line'}]);
         });
 
         it('should return empty array when cards array has no translatable AdaptiveCard', () => {
@@ -222,14 +248,17 @@ describe('translatePostProps', () => {
         });
 
         it('should treat non-array interactive props as absent for format detection', () => {
-            expect(translatePostProps({
-                mm_blocks: {type: 'text', text: 'object not array'} as unknown,
-                blocks: null as unknown,
-                cards: undefined,
-                attachments: [{text: 'uses attachments'}],
-            }, mockIntl)).toEqual([
-                {type: 'container', border: true, content: [{type: 'text', text: 'uses attachments'}]},
-            ]);
+            expect(
+                translatePostProps(
+                    {
+                        mm_blocks: {type: 'text', text: 'object not array'} as unknown,
+                        blocks: null as unknown,
+                        cards: undefined,
+                        attachments: [{text: 'uses attachments'}],
+                    },
+                    mockIntl,
+                ),
+            ).toEqual([{type: 'container', border: true, content: [{type: 'text', text: 'uses attachments'}]}]);
         });
     });
 
@@ -242,30 +271,34 @@ describe('translatePostProps', () => {
             jest.spyOn(mmBlock, 'translateMMBlocks').mockImplementation(() => {
                 throw new RangeError('Maximum call stack size exceeded');
             });
-            expect(translatePostProps({mm_blocks: [{type: 'text', text: 'x'}]}, mockIntl)).toEqual([{
-                type: 'container',
-                accent_color: 'danger',
-                border: true,
-                content: [
-                    {type: 'text', text: '**This interactive message could not be displayed.**'},
-                    {type: 'text', text: 'Maximum call stack size exceeded', is_subtle: true},
-                ],
-            }]);
+            expect(translatePostProps({mm_blocks: [{type: 'text', text: 'x'}]}, mockIntl)).toEqual([
+                {
+                    type: 'container',
+                    accent_color: 'danger',
+                    border: true,
+                    content: [
+                        {type: 'text', text: '**This interactive message could not be displayed.**'},
+                        {type: 'text', text: 'Maximum call stack size exceeded', is_subtle: true},
+                    ],
+                },
+            ]);
         });
 
         it('should return an error block when applyBlockTranslationLimits throws', () => {
             jest.spyOn(limits, 'applyBlockTranslationLimits').mockImplementation(() => {
                 throw new Error('limit walk failed');
             });
-            expect(translatePostProps({mm_blocks: [{type: 'text', text: 'ok'}]}, mockIntl)).toEqual([{
-                type: 'container',
-                accent_color: 'danger',
-                border: true,
-                content: [
-                    {type: 'text', text: '**This interactive message could not be displayed.**'},
-                    {type: 'text', text: 'limit walk failed', is_subtle: true},
-                ],
-            }]);
+            expect(translatePostProps({mm_blocks: [{type: 'text', text: 'ok'}]}, mockIntl)).toEqual([
+                {
+                    type: 'container',
+                    accent_color: 'danger',
+                    border: true,
+                    content: [
+                        {type: 'text', text: '**This interactive message could not be displayed.**'},
+                        {type: 'text', text: 'limit walk failed', is_subtle: true},
+                    ],
+                },
+            ]);
         });
     });
 });
@@ -315,25 +348,31 @@ describe('getPostInteractiveIntegrationFormat', () => {
 
     describe('malformed inputs', () => {
         it('should ignore non-array mm_blocks when choosing integration format', () => {
-            expect(getPostInteractiveIntegrationFormat({
-                mm_blocks: 'invalid' as unknown,
-                blocks: [...BLOCK_KIT_SIMPLE],
-            })).toBe('block');
+            expect(
+                getPostInteractiveIntegrationFormat({
+                    mm_blocks: 'invalid' as unknown,
+                    blocks: [...BLOCK_KIT_SIMPLE],
+                }),
+            ).toBe('block');
         });
 
         it('should return mm_block when mm_blocks is a non-empty array even if translation yields no blocks', () => {
-            expect(getPostInteractiveIntegrationFormat({
-                mm_blocks: [...MALFORMED_MM_BLOCKS_ONLY_INVALID],
-            })).toBe('mm_block');
+            expect(
+                getPostInteractiveIntegrationFormat({
+                    mm_blocks: [...MALFORMED_MM_BLOCKS_ONLY_INVALID],
+                }),
+            ).toBe('mm_block');
         });
 
         it('should return attachment for empty arrays', () => {
-            expect(getPostInteractiveIntegrationFormat({
-                mm_blocks: [],
-                blocks: [],
-                cards: [],
-                attachments: [],
-            })).toBe('attachment');
+            expect(
+                getPostInteractiveIntegrationFormat({
+                    mm_blocks: [],
+                    blocks: [],
+                    cards: [],
+                    attachments: [],
+                }),
+            ).toBe('attachment');
         });
     });
 });

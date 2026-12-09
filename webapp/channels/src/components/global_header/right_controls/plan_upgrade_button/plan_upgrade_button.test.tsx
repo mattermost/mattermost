@@ -69,10 +69,7 @@ describe('components/global/PlanUpgradeButton', () => {
             },
         };
 
-        renderWithContext(
-            <PlanUpgradeButton/>,
-            state,
-        );
+        renderWithContext(<PlanUpgradeButton />, state);
 
         expect(screen.getByRole('button', {name: 'View plans'})).toBeInTheDocument();
     });
@@ -93,10 +90,7 @@ describe('components/global/PlanUpgradeButton', () => {
             },
         };
 
-        renderWithContext(
-            <PlanUpgradeButton/>,
-            state,
-        );
+        renderWithContext(<PlanUpgradeButton />, state);
 
         expect(screen.queryByRole('button', {name: 'View plans'})).not.toBeInTheDocument();
     });
@@ -117,10 +111,7 @@ describe('components/global/PlanUpgradeButton', () => {
             },
         };
 
-        renderWithContext(
-            <PlanUpgradeButton/>,
-            state,
-        );
+        renderWithContext(<PlanUpgradeButton />, state);
 
         expect(screen.queryByRole('button', {name: 'View plans'})).not.toBeInTheDocument();
     });
@@ -134,10 +125,7 @@ describe('components/global/PlanUpgradeButton', () => {
             },
         };
 
-        renderWithContext(
-            <PlanUpgradeButton/>,
-            state,
-        );
+        renderWithContext(<PlanUpgradeButton />, state);
 
         expect(screen.queryByRole('button', {name: 'View plans'})).not.toBeInTheDocument();
     });
@@ -155,10 +143,7 @@ describe('components/global/PlanUpgradeButton', () => {
             Cloud: 'false',
         };
 
-        renderWithContext(
-            <PlanUpgradeButton/>,
-            state,
-        );
+        renderWithContext(<PlanUpgradeButton />, state);
 
         expect(screen.queryByRole('button', {name: 'View plans'})).not.toBeInTheDocument();
     });
@@ -181,10 +166,7 @@ describe('components/global/PlanUpgradeButton', () => {
             BuildEnterpriseReady: 'false',
         };
 
-        renderWithContext(
-            <PlanUpgradeButton/>,
-            state,
-        );
+        renderWithContext(<PlanUpgradeButton />, state);
 
         expect(screen.queryByRole('button', {name: 'View plans'})).not.toBeInTheDocument();
     });
@@ -200,10 +182,7 @@ describe('components/global/PlanUpgradeButton', () => {
         const cloudSubscriptionSpy = jest.spyOn(cloudActions, 'getCloudSubscription');
         const cloudProductsSpy = jest.spyOn(cloudActions, 'getCloudProducts');
 
-        renderWithContext(
-            <PlanUpgradeButton/>,
-            state,
-        );
+        renderWithContext(<PlanUpgradeButton />, state);
 
         expect(cloudSubscriptionSpy).toHaveBeenCalledTimes(0);
         expect(cloudProductsSpy).toHaveBeenCalledTimes(0);

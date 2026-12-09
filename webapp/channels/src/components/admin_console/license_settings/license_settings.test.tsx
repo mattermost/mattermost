@@ -53,7 +53,7 @@ describe('components/admin_console/license_settings/LicenseSettings', () => {
     test('renders left and right panel-card containers for AdminPanel-equivalent chrome', () => {
         // Surface chrome lives on .panel-card (Compass AdminPanel tokens in
         // license_settings.scss) so the two-column layout is preserved.
-        const {container} = renderWithContext(<LicenseSettings {...defaultProps}/>);
+        const {container} = renderWithContext(<LicenseSettings {...defaultProps} />);
         expect(container.querySelectorAll('.left-panel > .panel-card')).toHaveLength(1);
         expect(container.querySelectorAll('.right-panel > .panel-card')).toHaveLength(1);
     });
@@ -72,7 +72,7 @@ describe('components/admin_console/license_settings/LicenseSettings', () => {
             },
             totalUsers: 1,
         };
-        const {container} = renderWithContext(<LicenseSettings {...props}/>);
+        const {container} = renderWithContext(<LicenseSettings {...props} />);
         const banner = container.querySelector('.admin-console__banner_section');
         expect(banner).not.toBeNull();
         expect(banner!.childElementCount).toBe(0);

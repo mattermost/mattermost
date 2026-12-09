@@ -29,10 +29,13 @@ const FileDropZone = ({children, overlayType = 'center', className, id}: Props) 
     const overlayId = `fileDropZoneOverlay-${rawId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
     const [container, setContainer] = useState<HTMLDivElement | null>(null);
 
-    const dropTarget = useMemo(() => ({
-        container,
-        overlaySelector: `#${overlayId}`,
-    }), [container, overlayId]);
+    const dropTarget = useMemo(
+        () => ({
+            container,
+            overlaySelector: `#${overlayId}`,
+        }),
+        [container, overlayId],
+    );
 
     return (
         <FileDropTargetContext.Provider value={dropTarget}>

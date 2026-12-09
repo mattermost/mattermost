@@ -49,9 +49,7 @@ describe('components/post_view/combined_system_message/LastUsers', () => {
     } as any;
 
     test('should match component state', async () => {
-        renderWithContext(
-            <LastUsers {...baseProps}/>, initialState,
-        );
+        renderWithContext(<LastUsers {...baseProps} />, initialState);
 
         expect(screen.getByText(getMentionKeyAt(0))).toBeInTheDocument();
         expect(screen.getByText(getMentionKeyAt(0))).toHaveAttribute('data-mention', 'username2');
@@ -66,9 +64,7 @@ describe('components/post_view/combined_system_message/LastUsers', () => {
     });
 
     test('should match component state, expanded', async () => {
-        renderWithContext(
-            <LastUsers {...baseProps}/>, initialState,
-        );
+        renderWithContext(<LastUsers {...baseProps} />, initialState);
 
         //first key should be visible
         expect(screen.getByText(getMentionKeyAt(0))).toBeInTheDocument();
@@ -100,7 +96,8 @@ describe('components/post_view/combined_system_message/LastUsers', () => {
             <LastUsers
                 {...baseProps}
                 channelKind='board'
-            />, initialState,
+            />,
+            initialState,
         );
 
         expect(screen.getByText('added to the board')).toBeInTheDocument();

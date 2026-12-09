@@ -14,14 +14,14 @@ describe('/components/common/SiteNameAndDescription', () => {
     };
 
     test('should render default', () => {
-        renderWithContext(<SiteNameAndDescription {...baseProps}/>);
+        renderWithContext(<SiteNameAndDescription {...baseProps} />);
         expect(screen.getByRole('heading', {level: 1})).toHaveTextContent(baseProps.siteName);
         expect(screen.getByText('All team communication in one place, searchable and accessible anywhere')).toBeInTheDocument();
     });
 
     test('should render with custom site name and description', () => {
         const props = {...baseProps, customDescriptionText: 'custom_description_text', siteName: 'other_site'};
-        renderWithContext(<SiteNameAndDescription {...props}/>);
+        renderWithContext(<SiteNameAndDescription {...props} />);
         expect(screen.getByRole('heading', {level: 1})).toHaveTextContent(props.siteName);
         expect(screen.getByRole('heading', {level: 3})).toHaveTextContent(props.customDescriptionText);
     });

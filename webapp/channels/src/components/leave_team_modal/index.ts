@@ -46,10 +46,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            leaveTeam,
-            toggleSideBarRightMenu: toggleSideBarRightMenuAction,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                leaveTeam,
+                toggleSideBarRightMenu: toggleSideBarRightMenuAction,
+            },
+            dispatch,
+        ),
     };
 }
 

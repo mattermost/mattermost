@@ -157,7 +157,7 @@ export default class MfaSection extends React.PureComponent<Props, State> {
         return (
             <div className='pt-2'>
                 {content}
-                <br/>
+                <br />
             </div>
         );
     };

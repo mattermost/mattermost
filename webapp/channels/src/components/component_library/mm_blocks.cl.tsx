@@ -165,9 +165,7 @@ function parsePayload(text: string, mode: InputMode, intl: IntlShape): ParseResu
     throw new Error(`Unsupported payload format: ${String(mode)}`);
 }
 
-const MmBlocksComponentLibrary = ({
-    backgroundClass,
-}: Props) => {
+const MmBlocksComponentLibrary = ({backgroundClass}: Props) => {
     const intl = useIntl();
     const [inputMode, setInputMode] = useState<InputMode>('mm_blocks');
     const [drafts, setDrafts] = useState<Record<InputMode, string>>(() => ({...INITIAL_DRAFTS}));
@@ -185,13 +183,16 @@ const MmBlocksComponentLibrary = ({
         setSelectedBlockPath(null);
     }, []);
 
-    const onChangeJson = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
-        const value = e.target.value;
-        setDrafts((d) => ({...d, [inputMode]: value}));
-        if (inputMode === 'mm_blocks') {
-            setSelectedBlockPath(null);
-        }
-    }, [inputMode]);
+    const onChangeJson = useCallback(
+        (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+            const value = e.target.value;
+            setDrafts((d) => ({...d, [inputMode]: value}));
+            if (inputMode === 'mm_blocks') {
+                setSelectedBlockPath(null);
+            }
+        },
+        [inputMode],
+    );
 
     const onHierarchyBlocksChange = useCallback((blocks: MmBlock[]) => {
         setDrafts((d) => ({...d, mm_blocks: serializeMmBlocks(blocks)}));
@@ -201,20 +202,23 @@ const MmBlocksComponentLibrary = ({
         setSimulateSlowAction(e.target.checked);
     }, []);
 
-    const onAction = useCallback(async (actionId: string, selectedOption?: string, query?: Record<string, string>, attachmentCookie?: string) => {
-        if (simulateSlowAction) {
-            await new Promise<void>((resolve) => {
-                window.setTimeout(resolve, SLOW_ACTION_DELAY_MS);
-            });
-        }
-        const parts = [
-            `action_id: ${actionId}`,
-            selectedOption !== undefined && selectedOption !== '' ? `value: ${selectedOption}` : null,
-            attachmentCookie !== undefined && attachmentCookie !== '' ? `cookie: ${attachmentCookie.slice(0, 48)}…` : null,
-            query && Object.keys(query).length > 0 ? `query: ${JSON.stringify(query)}` : null,
-        ].filter(Boolean);
-        window.alert(parts.join('\n'));
-    }, [simulateSlowAction]);
+    const onAction = useCallback(
+        async (actionId: string, selectedOption?: string, query?: Record<string, string>, attachmentCookie?: string) => {
+            if (simulateSlowAction) {
+                await new Promise<void>((resolve) => {
+                    window.setTimeout(resolve, SLOW_ACTION_DELAY_MS);
+                });
+            }
+            const parts = [
+                `action_id: ${actionId}`,
+                selectedOption !== undefined && selectedOption !== '' ? `value: ${selectedOption}` : null,
+                attachmentCookie !== undefined && attachmentCookie !== '' ? `cookie: ${attachmentCookie.slice(0, 48)}…` : null,
+                query && Object.keys(query).length > 0 ? `query: ${JSON.stringify(query)}` : null,
+            ].filter(Boolean);
+            window.alert(parts.join('\n'));
+        },
+        [simulateSlowAction],
+    );
 
     const modeOptions = useMemo(
         () =>
@@ -229,10 +233,7 @@ const MmBlocksComponentLibrary = ({
         [],
     );
 
-    const emptyTranslation =
-        parsed.ok &&
-        parsed.blocks.length === 0 &&
-        inputMode !== 'mm_blocks';
+    const emptyTranslation = parsed.ok && parsed.blocks.length === 0 && inputMode !== 'mm_blocks';
 
     return (
         <>

@@ -42,10 +42,7 @@ describe('components/post_view/PostReaction', () => {
     };
 
     test('should not render the emoji picker initially', async () => {
-        const {rerender} = renderWithContext(
-            <PostReaction {...baseProps}/>,
-            initialState,
-        );
+        const {rerender} = renderWithContext(<PostReaction {...baseProps} />, initialState);
 
         expect(screen.queryByPlaceholderText('Search emojis')).not.toBeInTheDocument();
 
@@ -95,19 +92,13 @@ describe('components/post_view/PostReaction', () => {
         });
 
         test('should render the reaction button when the policy allows', () => {
-            renderWithContext(
-                <PostReaction {...baseProps}/>,
-                withWriteDecision(true),
-            );
+            renderWithContext(<PostReaction {...baseProps} />, withWriteDecision(true));
 
             expect(screen.getByTestId('post-reaction-emoji-icon')).toBeInTheDocument();
         });
 
         test('should not render the reaction button when the policy denies', () => {
-            renderWithContext(
-                <PostReaction {...baseProps}/>,
-                withWriteDecision(false),
-            );
+            renderWithContext(<PostReaction {...baseProps} />, withWriteDecision(false));
 
             expect(screen.queryByTestId('post-reaction-emoji-icon')).not.toBeInTheDocument();
         });

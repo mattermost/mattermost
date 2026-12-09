@@ -40,9 +40,7 @@ describe('components/datetime_input/DateTimeInput', () => {
     });
 
     test('should render date and time selectors', () => {
-        renderWithContext(
-            <DateTimeInput {...baseProps}/>,
-        );
+        renderWithContext(<DateTimeInput {...baseProps} />);
 
         expect(screen.getByText('Date')).toBeInTheDocument();
         expect(screen.getByLabelText('Time')).toBeInTheDocument();
@@ -65,7 +63,7 @@ describe('components/datetime_input/DateTimeInput', () => {
                 setIsInteracting: mockSetIsInteracting,
             };
 
-            renderWithContext(<DateTimeInput {...props}/>);
+            renderWithContext(<DateTimeInput {...props} />);
 
             const dateButton = screen.getByText('Date').closest('.date-time-input');
 
@@ -81,7 +79,7 @@ describe('components/datetime_input/DateTimeInput', () => {
                 setIsInteracting: mockSetIsInteracting,
             };
 
-            renderWithContext(<DateTimeInput {...props}/>);
+            renderWithContext(<DateTimeInput {...props} />);
 
             const timeButton = screen.getByLabelText('Time');
 
@@ -97,7 +95,7 @@ describe('components/datetime_input/DateTimeInput', () => {
                 setIsInteracting: mockSetIsInteracting,
             };
 
-            renderWithContext(<DateTimeInput {...props}/>);
+            renderWithContext(<DateTimeInput {...props} />);
 
             // Open date picker first
             const dateButton = screen.getByText('Date').closest('.date-time-input');
@@ -116,7 +114,7 @@ describe('components/datetime_input/DateTimeInput', () => {
             mockGetCurrentMomentForTimezone.mockReturnValue(moment('2025-06-08T08:00:00Z'));
             mockIsBeforeTime.mockReturnValue(true);
 
-            renderWithContext(<DateTimeInput {...baseProps}/>);
+            renderWithContext(<DateTimeInput {...baseProps} />);
 
             const dateButton = screen.getByText('Date').closest('.date-time-input');
 
@@ -133,7 +131,7 @@ describe('components/datetime_input/DateTimeInput', () => {
         test('should handle day selection for future date', async () => {
             mockGetCurrentMomentForTimezone.mockReturnValue(moment('2025-06-08T08:00:00Z'));
 
-            renderWithContext(<DateTimeInput {...baseProps}/>);
+            renderWithContext(<DateTimeInput {...baseProps} />);
 
             const dateButton = screen.getByText('Date').closest('.date-time-input');
 
@@ -393,7 +391,7 @@ describe('components/datetime_input/DateTimeInput', () => {
                 timezone: 'America/New_York',
             };
 
-            renderWithContext(<DateTimeInput {...props}/>);
+            renderWithContext(<DateTimeInput {...props} />);
 
             expect(mockGetCurrentMomentForTimezone).toHaveBeenCalledWith('America/New_York');
         });
@@ -406,7 +404,7 @@ describe('components/datetime_input/DateTimeInput', () => {
                 timePickerInterval: 15,
             };
 
-            renderWithContext(<DateTimeInput {...props}/>);
+            renderWithContext(<DateTimeInput {...props} />);
 
             // Component should render without errors with custom interval
             expect(screen.getByLabelText('Time')).toBeInTheDocument();
@@ -418,7 +416,7 @@ describe('components/datetime_input/DateTimeInput', () => {
                 relativeDate: true,
             };
 
-            renderWithContext(<DateTimeInput {...props}/>);
+            renderWithContext(<DateTimeInput {...props} />);
 
             // Component should render without errors with relative formatting
             expect(screen.getByText('Date')).toBeInTheDocument();
@@ -461,7 +459,7 @@ describe('components/datetime_input/DateTimeInput', () => {
 
     describe('user preference handling', () => {
         it('should use user locale for date formatting', () => {
-            renderWithContext(<DateTimeInput {...baseProps}/>);
+            renderWithContext(<DateTimeInput {...baseProps} />);
 
             // Date should be formatted using formatDateForDisplay utility
             // which uses user's locale from getCurrentLocale selector
@@ -472,7 +470,7 @@ describe('components/datetime_input/DateTimeInput', () => {
             const mockIsUseMilitaryTime = require('selectors/preferences').isUseMilitaryTime;
             mockIsUseMilitaryTime.mockReturnValue(true);
 
-            renderWithContext(<DateTimeInput {...baseProps}/>);
+            renderWithContext(<DateTimeInput {...baseProps} />);
 
             // Timestamp component should receive useTime prop with hourCycle: 'h23'
             // This is tested indirectly - times would show as 14:00 instead of 2:00 PM
@@ -483,7 +481,7 @@ describe('components/datetime_input/DateTimeInput', () => {
             const mockIsUseMilitaryTime = require('selectors/preferences').isUseMilitaryTime;
             mockIsUseMilitaryTime.mockReturnValue(false);
 
-            renderWithContext(<DateTimeInput {...baseProps}/>);
+            renderWithContext(<DateTimeInput {...baseProps} />);
 
             // Timestamp component should receive useTime prop with hour12: true
             // This is tested indirectly - times would show as 2:00 PM instead of 14:00
@@ -494,7 +492,7 @@ describe('components/datetime_input/DateTimeInput', () => {
             const testDate = moment('2025-06-15T12:00:00Z');
             const props = {...baseProps, time: testDate};
 
-            renderWithContext(<DateTimeInput {...props}/>);
+            renderWithContext(<DateTimeInput {...props} />);
 
             // Date should use Intl.DateTimeFormat(locale, {month: 'short', ...})
             // Not DateTime.fromJSDate().toLocaleString() which varies by browser

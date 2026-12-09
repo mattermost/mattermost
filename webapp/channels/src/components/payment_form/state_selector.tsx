@@ -69,4 +69,3 @@ export default function StateSelector(props: Props) {
         />
     );
 }
-

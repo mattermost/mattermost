@@ -1,9 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    filterGroupsMatchingTerm,
-} from './group_utils';
+import {filterGroupsMatchingTerm} from './group_utils';
 
 describe('group utils', () => {
     describe('filterGroupsMatchingTerm', () => {

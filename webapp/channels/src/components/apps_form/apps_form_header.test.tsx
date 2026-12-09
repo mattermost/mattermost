@@ -31,7 +31,7 @@ describe('components/apps_form/AppsFormHeader', () => {
             id: 'testsupported',
             value: '**bold** *italic* [link](https://mattermost.com/) <br/> [link target blank](!https://mattermost.com/)',
         };
-        renderWithContext(<AppsFormHeader {...props}/>);
+        renderWithContext(<AppsFormHeader {...props} />);
         expect(screen.getByText('bold').tagName).toBe('STRONG');
         expect(screen.getByText('italic').tagName).toBe('EM');
         expect(screen.getByRole('link', {name: 'link'})).toHaveAttribute('href', 'https://mattermost.com/');
@@ -43,7 +43,7 @@ describe('components/apps_form/AppsFormHeader', () => {
             id: 'testblankvalue',
             value: '',
         };
-        const {container} = renderWithContext(<AppsFormHeader {...props}/>);
+        const {container} = renderWithContext(<AppsFormHeader {...props} />);
         expect(container.querySelector('.AppsFormHeader span')).toBeEmptyDOMElement();
     });
 
@@ -59,7 +59,7 @@ describe('components/apps_form/AppsFormHeader', () => {
             '| --- | --- |',
             '| g | h |',
         ].join('\n');
-        const {container, unmount} = renderWithContext(<AppsFormHeader value={value}/>);
+        const {container, unmount} = renderWithContext(<AppsFormHeader value={value} />);
         const header = container.querySelector('.AppsFormHeader')!;
         const tables = header.querySelectorAll<HTMLDivElement>('.table-responsive');
         expect(tables).toHaveLength(2);

@@ -21,7 +21,10 @@ type ActivatedUserCardProps = {
 };
 
 const ActivatedUserCard = ({activatedUsers, seatsPurchased, isCloud, guestAccountsEnabled = false}: ActivatedUserCardProps) => {
-    const {isBetween5PercerntAnd10PercentPurchasedSeats, isOver10PercerntPurchasedSeats} = calculateOverageUserActivated({seatsPurchased, activeUsers: activatedUsers || 0});
+    const {isBetween5PercerntAnd10PercentPurchasedSeats, isOver10PercerntPurchasedSeats} = calculateOverageUserActivated({
+        seatsPurchased,
+        activeUsers: activatedUsers || 0,
+    });
     const showOverageWarning = !isCloud && (isBetween5PercerntAnd10PercentPurchasedSeats || isOver10PercerntPurchasedSeats);
 
     let activeUserStatus: 'warning' | 'error' | undefined;
@@ -35,30 +38,29 @@ const ActivatedUserCard = ({activatedUsers, seatsPurchased, isCloud, guestAccoun
 
     return (
         <StatisticCount
-            title={<Title guestAccountsEnabled={guestAccountsEnabled}/>}
+            title={<Title guestAccountsEnabled={guestAccountsEnabled} />}
             icon='fa-users'
             status={activeUserStatus}
             count={activatedUsers}
             id='totalActiveUsers'
         >
-            {showOverageWarning &&
-            <div
-                className={classNames({
-                    team_statistics__message: true,
-                    'team_statistics--warning': isBetween5PercerntAnd10PercentPurchasedSeats,
-                    'team_statistics--error': isOver10PercerntPurchasedSeats,
-                })}
-            >
-                <AlertOutlineIcon
-                    size={14}
-                />
-                <FormattedMessage
-                    id='analytics.team.overageUsersSeats'
-                    defaultMessage='This exceeds total licensed seats'
+            {showOverageWarning && (
+                <div
+                    className={classNames({
+                        team_statistics__message: true,
+                        'team_statistics--warning': isBetween5PercerntAnd10PercentPurchasedSeats,
+                        'team_statistics--error': isOver10PercerntPurchasedSeats,
+                    })}
                 >
-                    {(text) => <span>{text}</span>}
-                </FormattedMessage>
-            </div>}
+                    <AlertOutlineIcon size={14} />
+                    <FormattedMessage
+                        id='analytics.team.overageUsersSeats'
+                        defaultMessage='This exceeds total licensed seats'
+                    >
+                        {(text) => <span>{text}</span>}
+                    </FormattedMessage>
+                </div>
+            )}
         </StatisticCount>
     );
 };

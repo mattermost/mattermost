@@ -33,7 +33,7 @@ describe('components/widgets/public-private-selector', () => {
                         id: 'plug',
                         label: 'Plugin Option',
                         description: 'plugin sub',
-                        icon: <i data-testid='plugin-icon'/>,
+                        icon: <i data-testid='plugin-icon' />,
                     },
                 ]}
             />,
@@ -56,7 +56,7 @@ describe('components/widgets/public-private-selector', () => {
                         id: 'plug',
                         label: 'Plugin Option',
                         description: 'plugin sub',
-                        icon: <i data-testid='plugin-icon'/>,
+                        icon: <i data-testid='plugin-icon' />,
                     },
                 ]}
             />,
@@ -80,7 +80,7 @@ describe('components/widgets/public-private-selector', () => {
                         id: 'plug',
                         label: 'Plugin Option',
                         description: 'plugin sub',
-                        icon: <i/>,
+                        icon: <i />,
                     },
                 ]}
             />,
@@ -103,7 +103,7 @@ describe('components/widgets/public-private-selector', () => {
                         id: 'plug',
                         label: 'Plugin Option',
                         description: 'plugin sub',
-                        icon: <i/>,
+                        icon: <i />,
                     },
                 ]}
             />,

@@ -75,41 +75,53 @@ function DesktopNotificationSoundsSettings({
         previousActiveRef.current = active;
     }, [active, areAllSectionsInactive]);
 
-    const handleChangeForMessageNotificationSoundCheckbox = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        const value = event.target.checked ? 'true' : 'false';
-        setParentState('desktopSound', value);
+    const handleChangeForMessageNotificationSoundCheckbox = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.checked ? 'true' : 'false';
+            setParentState('desktopSound', value);
 
-        if (value === 'false') {
+            if (value === 'false') {
+                stopTryNotificationRing();
+            }
+        },
+        [setParentState],
+    );
+
+    const handleChangeForIncomginCallSoundCheckbox = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.checked ? 'true' : 'false';
+            setParentState('callsDesktopSound', value);
+
+            if (value === 'false') {
+                stopTryNotificationRing();
+            }
+        },
+        [setParentState],
+    );
+
+    const handleChangeForMessageNotificationSoundSelect = useCallback(
+        (selectedOption: OnChangeValue<SelectOption, boolean>) => {
             stopTryNotificationRing();
-        }
-    }, [setParentState]);
 
-    const handleChangeForIncomginCallSoundCheckbox = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        const value = event.target.checked ? 'true' : 'false';
-        setParentState('callsDesktopSound', value);
+            if (selectedOption && 'value' in selectedOption) {
+                setParentState('desktopNotificationSound', selectedOption.value);
+                tryNotificationSound(selectedOption.value);
+            }
+        },
+        [setParentState],
+    );
 
-        if (value === 'false') {
+    const handleChangeForIncomingCallSoundSelect = useCallback(
+        (selectedOption: OnChangeValue<SelectOption, boolean>) => {
             stopTryNotificationRing();
-        }
-    }, [setParentState]);
 
-    const handleChangeForMessageNotificationSoundSelect = useCallback((selectedOption: OnChangeValue<SelectOption, boolean>) => {
-        stopTryNotificationRing();
-
-        if (selectedOption && 'value' in selectedOption) {
-            setParentState('desktopNotificationSound', selectedOption.value);
-            tryNotificationSound(selectedOption.value);
-        }
-    }, [setParentState]);
-
-    const handleChangeForIncomingCallSoundSelect = useCallback((selectedOption: OnChangeValue<SelectOption, boolean>) => {
-        stopTryNotificationRing();
-
-        if (selectedOption && 'value' in selectedOption) {
-            setParentState('callsNotificationSound', selectedOption.value);
-            tryNotificationRing(selectedOption.value);
-        }
-    }, [setParentState]);
+            if (selectedOption && 'value' in selectedOption) {
+                setParentState('callsNotificationSound', selectedOption.value);
+                tryNotificationRing(selectedOption.value);
+            }
+        },
+        [setParentState],
+    );
 
     const maximizedSettingInputs = useMemo(() => {
         const maximizedSettingInputs = [];
@@ -147,7 +159,6 @@ function DesktopNotificationSoundsSettings({
                         onChange={handleChangeForMessageNotificationSoundSelect}
                         aria-labelledby='messageNotificationSoundLabel'
                         getOptionLabel={(option) => getOptionLabel(option, intl)}
-
                     />
                 </div>
             </Fragment>
@@ -158,7 +169,7 @@ function DesktopNotificationSoundsSettings({
             const isIncomingCallSoundChecked = callsDesktopSound === 'true';
             const callSoundSection = (
                 <Fragment key='callSoundSection'>
-                    <br/>
+                    <br />
                     <div className='checkbox inlineCheckboxSelect no-padding'>
                         <Checkbox
                             checked={isIncomingCallSoundChecked}
@@ -186,7 +197,6 @@ function DesktopNotificationSoundsSettings({
                             value={getValueOfIncomingCallSoundsSelect(callsNotificationSound)}
                             onChange={handleChangeForIncomingCallSoundSelect}
                             getOptionLabel={(option) => getOptionLabel(option, intl)}
-
                         />
                     </div>
                 </Fragment>
@@ -194,8 +204,7 @@ function DesktopNotificationSoundsSettings({
             maximizedSettingInputs.push(callSoundSection);
         }
         return maximizedSettingInputs;
-    },
-    [
+    }, [
         desktopSound,
         handleChangeForMessageNotificationSoundCheckbox,
         handleChangeForMessageNotificationSoundSelect,

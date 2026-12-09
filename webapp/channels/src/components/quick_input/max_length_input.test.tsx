@@ -36,9 +36,7 @@ describe('components/MaxLengthInput', () => {
             ...requiredProps,
         };
 
-        const {container} = render(
-            <MaxLengthInput {...props}/>,
-        );
+        const {container} = render(<MaxLengthInput {...props} />);
 
         expect(container.querySelector('.MaxLengthInput__validation')!.textContent).toBe('-2');
     });

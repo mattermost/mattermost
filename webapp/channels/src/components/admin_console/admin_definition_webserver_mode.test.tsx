@@ -21,8 +21,7 @@ function writeAccessTo(resourceKey: string): ConsoleAccess {
 }
 
 describe('AdminDefinition - Webserver Mode setting', () => {
-    const getSetting = () => settingsOf(AdminDefinition.environment.subsections.web_server).
-        find((setting) => setting.key === WEBSERVER_MODE_KEY);
+    const getSetting = () => settingsOf(AdminDefinition.environment.subsections.web_server).find((setting) => setting.key === WEBSERVER_MODE_KEY);
 
     const getOptions = () => {
         const setting = getSetting();

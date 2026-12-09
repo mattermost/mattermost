@@ -16,8 +16,8 @@ import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 jest.mock('@mattermost/compass-icons/components', () => ({
     ...jest.requireActual('@mattermost/compass-icons/components'),
-    GlobeIcon: () => <span data-testid='default-globe-icon'/>,
-    LockOutlineIcon: () => <span data-testid='default-lock-icon'/>,
+    GlobeIcon: () => <span data-testid='default-globe-icon' />,
+    LockOutlineIcon: () => <span data-testid='default-lock-icon' />,
 }));
 
 import SearchableSyncJobChannelList from './searchable_sync_job_channel_list';
@@ -67,10 +67,7 @@ describe('SearchableSyncJobChannelList', () => {
         };
 
         it('shows a neutral "no changes" message when there are no channels and no search term', () => {
-            renderWithContext(
-                <SearchableSyncJobChannelList {...emptyProps}/>,
-                baseState,
-            );
+            renderWithContext(<SearchableSyncJobChannelList {...emptyProps} />, baseState);
 
             expect(screen.getByText('No channels were affected by this job.')).toBeInTheDocument();
             expect(screen.getByText('0 Results')).toBeInTheDocument();
@@ -95,10 +92,7 @@ describe('SearchableSyncJobChannelList', () => {
         });
 
         it('shows the search empty state when a search term yields no matches', async () => {
-            renderWithContext(
-                <SearchableSyncJobChannelList {...emptyProps}/>,
-                baseState,
-            );
+            renderWithContext(<SearchableSyncJobChannelList {...emptyProps} />, baseState);
 
             await userEvent.type(screen.getByPlaceholderText('Search channels'), 'nomatch');
 
@@ -109,10 +103,7 @@ describe('SearchableSyncJobChannelList', () => {
         });
 
         it('reverts to the neutral message when the search term is cleared', async () => {
-            renderWithContext(
-                <SearchableSyncJobChannelList {...emptyProps}/>,
-                baseState,
-            );
+            renderWithContext(<SearchableSyncJobChannelList {...emptyProps} />, baseState);
 
             await userEvent.type(screen.getByPlaceholderText('Search channels'), 'nomatch');
             expect(screen.getByText('No results for "nomatch"')).toBeInTheDocument();
@@ -140,10 +131,7 @@ describe('SearchableSyncJobChannelList', () => {
         });
 
         it('shows the team label when the team is loaded', () => {
-            renderWithContext(
-                <SearchableSyncJobChannelList {...baseProps}/>,
-                baseState,
-            );
+            renderWithContext(<SearchableSyncJobChannelList {...baseProps} />, baseState);
 
             expect(screen.getByText('Team One')).toBeInTheDocument();
         });
@@ -169,20 +157,19 @@ describe('SearchableSyncJobChannelList', () => {
                 ...baseState,
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => true,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => true,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            renderWithContext(
-                <SearchableSyncJobChannelList {...baseProps}/>,
-                stateWithOverride,
-            );
+            renderWithContext(<SearchableSyncJobChannelList {...baseProps} />, stateWithOverride);
 
             const icon = screen.getByTestId('stub-override-icon');
             expect(icon).toBeInTheDocument();
@@ -198,20 +185,19 @@ describe('SearchableSyncJobChannelList', () => {
                 ...baseState,
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => false,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => false,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            renderWithContext(
-                <SearchableSyncJobChannelList {...baseProps}/>,
-                stateWithNoMatch,
-            );
+            renderWithContext(<SearchableSyncJobChannelList {...baseProps} />, stateWithNoMatch);
 
             expect(screen.queryByTestId('stub-override-icon')).not.toBeInTheDocument();
             expect(screen.getByTestId('default-globe-icon')).toBeInTheDocument();

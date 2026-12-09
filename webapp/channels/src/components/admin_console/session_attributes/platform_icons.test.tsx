@@ -10,14 +10,14 @@ import PlatformIcons from './platform_icons';
 
 describe('PlatformIcons', () => {
     it('always renders the three platforms in fixed order', () => {
-        renderWithContext(<PlatformIcons platforms={[]}/>);
+        renderWithContext(<PlatformIcons platforms={[]} />);
 
         const slots = screen.getByTestId('session-attribute-platforms').querySelectorAll('[data-platform]');
         expect(Array.from(slots).map((slot) => slot.getAttribute('data-platform'))).toEqual(['desktop', 'mobile', 'browser']);
     });
 
     it('marks present platforms active and absent platforms inactive', () => {
-        renderWithContext(<PlatformIcons platforms={['desktop', 'browser']}/>);
+        renderWithContext(<PlatformIcons platforms={['desktop', 'browser']} />);
 
         const row = screen.getByTestId('session-attribute-platforms');
         expect(row.querySelector('[data-platform="desktop"]')).toHaveAttribute('data-active', 'true');
@@ -26,14 +26,14 @@ describe('PlatformIcons', () => {
     });
 
     it('marks all platforms inactive when none are present', () => {
-        renderWithContext(<PlatformIcons platforms={[]}/>);
+        renderWithContext(<PlatformIcons platforms={[]} />);
 
         const slots = screen.getByTestId('session-attribute-platforms').querySelectorAll('[data-active]');
         expect(Array.from(slots).every((slot) => slot.getAttribute('data-active') === 'false')).toBe(true);
     });
 
     it('conveys active/inactive state in each icon accessible name', () => {
-        renderWithContext(<PlatformIcons platforms={['desktop']}/>);
+        renderWithContext(<PlatformIcons platforms={['desktop']} />);
 
         expect(screen.getByLabelText('Desktop (active)')).toBeInTheDocument();
         expect(screen.getByLabelText('Mobile (inactive)')).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('PlatformIcons', () => {
         ['mobile', 'Mobile'],
         ['browser', 'Browser'],
     ])('reveals the %s platform tooltip on hover', async (_platform, tooltipText) => {
-        renderWithContext(<PlatformIcons platforms={['desktop', 'mobile', 'browser']}/>);
+        renderWithContext(<PlatformIcons platforms={['desktop', 'mobile', 'browser']} />);
 
         expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 

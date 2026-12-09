@@ -33,10 +33,13 @@ function useCurrentMinute(timezone: string) {
     useEffect(() => {
         let timeout: ReturnType<typeof setTimeout>;
         const scheduleNextMinute = () => {
-            timeout = setTimeout(() => {
-                setNow(moment.tz(timezone).startOf('minute'));
-                scheduleNextMinute();
-            }, MINUTE_MS - (Date.now() % MINUTE_MS));
+            timeout = setTimeout(
+                () => {
+                    setNow(moment.tz(timezone).startOf('minute'));
+                    scheduleNextMinute();
+                },
+                MINUTE_MS - (Date.now() % MINUTE_MS),
+            );
         };
         scheduleNextMinute();
 
@@ -102,7 +105,9 @@ export default function CustomRangeModal({initialRange, onConfirm, onExited}: Pr
             handleCancel={onExited}
             onExited={onExited}
             isConfirmDisabled={!isValid}
-            errorText={isOrdered ? undefined : intl.formatMessage({id: 'admin.logs.customRange.errorOrder', defaultMessage: 'The start must be before the end.'})}
+            errorText={
+                isOrdered ? undefined : intl.formatMessage({id: 'admin.logs.customRange.errorOrder', defaultMessage: 'The start must be before the end.'})
+            }
             autoCloseOnConfirmButton={false}
             compassDesign={true}
             keyboardEscape={!isFromInteracting && !isToInteracting}

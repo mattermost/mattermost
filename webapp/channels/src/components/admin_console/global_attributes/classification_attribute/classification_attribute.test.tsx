@@ -87,13 +87,17 @@ function mockLoad(existingChannelField?: PropertyField, linkedUserFields: Proper
 function render() {
     return renderWithContext(
         <>
-            <ClassificationAttribute/>
-            <ModalController/>
+            <ClassificationAttribute />
+            <ModalController />
         </>,
-        {entities: {general: {
-            config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'},
-            license: {IsLicensed: 'true', SkuShortName: 'advanced'},
-        }}},
+        {
+            entities: {
+                general: {
+                    config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'},
+                    license: {IsLicensed: 'true', SkuShortName: 'advanced'},
+                },
+            },
+        },
     );
 }
 
@@ -131,25 +135,24 @@ describe('ClassificationAttribute', () => {
         expect(screen.getByTestId('classificationAttributeLevels')).toHaveTextContent('2');
         expect(screen.getByTestId('classificationAttributeLevels')).toHaveTextContent('SECRET');
         expect(screen.getByText('Presets and marking colors are configured on Classification Markings.')).toBeInTheDocument();
-        expect(screen.getByTestId('classificationAttributeMarkingsLink')).toHaveAttribute(
-            'href',
-            '/admin_console/site_config/classification_markings',
-        );
+        expect(screen.getByTestId('classificationAttributeMarkingsLink')).toHaveAttribute('href', '/admin_console/site_config/classification_markings');
         expect(screen.getByTestId('classificationAttributeMarkingsLink')).toHaveTextContent('Open');
     });
 
     it('paints option chips with contrasting text so a bright marking stays readable', async () => {
         jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType) => {
             if (objectType === 'template') {
-                return [{
-                    ...TEMPLATE,
-                    attrs: {
-                        options: [
-                            {id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1},
-                            {id: 'lvl2', name: 'TOP SECRET//SCI', color: '#FFCC00', rank: 2},
-                        ],
-                    },
-                } as PropertyField];
+                return [
+                    {
+                        ...TEMPLATE,
+                        attrs: {
+                            options: [
+                                {id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1},
+                                {id: 'lvl2', name: 'TOP SECRET//SCI', color: '#FFCC00', rank: 2},
+                            ],
+                        },
+                    } as PropertyField,
+                ];
             }
             return [];
         });
@@ -240,11 +243,13 @@ describe('ClassificationAttribute', () => {
         // Suppress the expected console.error from the load failure this test triggers.
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-        jest.spyOn(Client4, 'getPropertyFields').mockRejectedValue(new ClientError('https://example.com', {
-            message: 'Property group not found.',
-            status_code: 500,
-            url: '/api/v4/properties/groups/access_control/template/fields',
-        }));
+        jest.spyOn(Client4, 'getPropertyFields').mockRejectedValue(
+            new ClientError('https://example.com', {
+                message: 'Property group not found.',
+                status_code: 500,
+                url: '/api/v4/properties/groups/access_control/template/fields',
+            }),
+        );
 
         render();
 
@@ -454,12 +459,9 @@ describe('ClassificationAttribute', () => {
         await userEvent.click(screen.getByTestId('saveSetting'));
 
         await waitFor(() => {
-            expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                'channel_field_id_1234567890',
-                {attrs: {required: false, change_policy: 'any', editable: null, actions: []}},
-            );
+            expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', 'channel_field_id_1234567890', {
+                attrs: {required: false, change_policy: 'any', editable: null, actions: []},
+            });
         });
         expect(createSpy).not.toHaveBeenCalled();
     });
@@ -511,12 +513,14 @@ describe('ClassificationAttribute', () => {
     });
     it("shows the server's message and turns Required back off when channel creators can't set the attribute", async () => {
         mockLoad(channelField({actions: ['display_label_header']}));
-        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
-            message: "Channel creators can't set this attribute, so it can't be required.",
-            server_error_id: 'app.property_field.required_unfillable.app_error',
-            status_code: 400,
-            url: 'https://example.com/api/v4/properties',
-        }));
+        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(
+            new ClientError('https://example.com', {
+                message: "Channel creators can't set this attribute, so it can't be required.",
+                server_error_id: 'app.property_field.required_unfillable.app_error',
+                status_code: 400,
+                url: 'https://example.com/api/v4/properties',
+            }),
+        );
 
         render();
 
@@ -524,18 +528,22 @@ describe('ClassificationAttribute', () => {
         expect(screen.getByTestId('channelsResourceRequired-button')).toBeChecked();
         await userEvent.click(screen.getByTestId('saveSetting'));
 
-        expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent("Channel creators can't set this attribute, so it can't be required.");
+        expect(await screen.findByTestId('classificationAttributeSaveError')).toHaveTextContent(
+            "Channel creators can't set this attribute, so it can't be required.",
+        );
         expect(screen.getByTestId('channelsResourceRequired-button')).not.toBeChecked();
     });
 
     it('keeps a stored Required on when a save of the field is refused because channel creators cannot set it', async () => {
         mockLoad(channelField({required: true, actions: ['display_label_header']}));
-        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
-            message: "Channel creators can't set this attribute, so it can't be required.",
-            server_error_id: 'app.property_field.required_unfillable.app_error',
-            status_code: 400,
-            url: 'https://example.com/api/v4/properties',
-        }));
+        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(
+            new ClientError('https://example.com', {
+                message: "Channel creators can't set this attribute, so it can't be required.",
+                server_error_id: 'app.property_field.required_unfillable.app_error',
+                status_code: 400,
+                url: 'https://example.com/api/v4/properties',
+            }),
+        );
 
         render();
 

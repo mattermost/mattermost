@@ -17,7 +17,7 @@ describe('components/SettingItemMin', () => {
     };
 
     test('should render with default props', () => {
-        renderWithContext(<SettingItemMin {...baseProps}/>);
+        renderWithContext(<SettingItemMin {...baseProps} />);
 
         expect(screen.getByText('Test Title')).toBeInTheDocument();
         expect(screen.getByText('Test description')).toBeInTheDocument();
@@ -26,7 +26,7 @@ describe('components/SettingItemMin', () => {
 
     test('should render without edit button when disabled', () => {
         const props = {...baseProps, isDisabled: true};
-        renderWithContext(<SettingItemMin {...props}/>);
+        renderWithContext(<SettingItemMin {...props} />);
 
         expect(screen.getByText('Test Title')).toBeInTheDocument();
         expect(screen.getByText('Test description')).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('components/SettingItemMin', () => {
             isDisabled: true,
             collapsedEditButtonWhenDisabled: customEditButton,
         };
-        renderWithContext(<SettingItemMin {...props}/>);
+        renderWithContext(<SettingItemMin {...props} />);
 
         expect(screen.getByText('Custom Edit Button')).toBeInTheDocument();
         expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('components/SettingItemMin', () => {
     test('should call updateSection when edit button is clicked', async () => {
         const updateSection = jest.fn();
         const props = {...baseProps, updateSection};
-        renderWithContext(<SettingItemMin {...props}/>);
+        renderWithContext(<SettingItemMin {...props} />);
 
         const editButton = screen.getByRole('button', {name: 'Test Title Edit'});
         await userEvent.click(editButton);
@@ -61,7 +61,7 @@ describe('components/SettingItemMin', () => {
     test('should call updateSection when container div is clicked', async () => {
         const updateSection = jest.fn();
         const props = {...baseProps, updateSection};
-        renderWithContext(<SettingItemMin {...props}/>);
+        renderWithContext(<SettingItemMin {...props} />);
 
         const container = screen.getByText('Test Title').closest('.section-min');
         await userEvent.click(container!);
@@ -73,7 +73,7 @@ describe('components/SettingItemMin', () => {
     test('should not call updateSection when disabled and edit button area is clicked', async () => {
         const updateSection = jest.fn();
         const props = {...baseProps, updateSection, isDisabled: true};
-        renderWithContext(<SettingItemMin {...props}/>);
+        renderWithContext(<SettingItemMin {...props} />);
 
         const container = screen.getByText('Test Title').closest('.section-min');
         await userEvent.click(container!);
@@ -82,7 +82,7 @@ describe('components/SettingItemMin', () => {
     });
 
     test('should have correct accessibility attributes', () => {
-        renderWithContext(<SettingItemMin {...baseProps}/>);
+        renderWithContext(<SettingItemMin {...baseProps} />);
 
         const editButton = screen.getByRole('button', {name: 'Test Title Edit'});
         expect(editButton).toHaveAttribute('aria-expanded', 'false');
@@ -98,7 +98,7 @@ describe('components/SettingItemMin', () => {
 
     test('should apply disabled styling when isDisabled is true', () => {
         const props = {...baseProps, isDisabled: true};
-        renderWithContext(<SettingItemMin {...props}/>);
+        renderWithContext(<SettingItemMin {...props} />);
 
         const container = screen.getByText('Test Title').closest('.section-min');
         const title = screen.getByText('Test Title');

@@ -30,7 +30,6 @@ export function getLogErrorAction(error: ErrorObject, displayable = false) {
 }
 
 export type LogErrorOptions = {
-
     /**
      * errorBarMode controls how and when the error bar is shown for this error.
      *
@@ -40,7 +39,6 @@ export type LogErrorOptions = {
 };
 
 export enum LogErrorBarMode {
-
     /**
      * Always show the error bar for this error.
      */

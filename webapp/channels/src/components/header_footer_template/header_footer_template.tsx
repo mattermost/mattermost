@@ -98,9 +98,7 @@ const HeaderFooterNotLoggedIn = (props: Props) => {
 
     return (
         <div className='inner-wrap'>
-            <div className='row content'>
-                {props.children}
-            </div>
+            <div className='row content'>{props.children}</div>
             <div className='row footer'>
                 <div
                     id='footer_section'
@@ -121,9 +119,7 @@ const HeaderFooterNotLoggedIn = (props: Props) => {
                         >
                             {`© 2015-${new Date().getFullYear()} Mattermost, Inc.`}
                         </span>
-                        <span className='pull-right'>
-                            {content}
-                        </span>
+                        <span className='pull-right'>{content}</span>
                     </div>
                 </div>
             </div>

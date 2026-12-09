@@ -23,8 +23,9 @@ describe('components/ChannelHeaderMenu/MenuItems/CloseChannel', () => {
     test('renders the component correctly, handle click event', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <CloseChannel/>
-            </WithTestMenuContext>, {},
+                <CloseChannel />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Close Channel');

@@ -5,7 +5,16 @@ import type {ComponentType} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {defineMessage} from 'react-intl';
 
-import {ChevronDownCircleOutlineIcon, EmailOutlineIcon, FormatListBulletedIcon, LinkVariantIcon, MenuVariantIcon, PoundIcon, SitemapIcon, SortAscendingIcon} from '@mattermost/compass-icons/components';
+import {
+    ChevronDownCircleOutlineIcon,
+    EmailOutlineIcon,
+    FormatListBulletedIcon,
+    LinkVariantIcon,
+    MenuVariantIcon,
+    PoundIcon,
+    SitemapIcon,
+    SortAscendingIcon,
+} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
 import type {FieldValueType, PropertyField} from '@mattermost/types/properties';
 import {supportsExternalSync} from '@mattermost/types/properties';

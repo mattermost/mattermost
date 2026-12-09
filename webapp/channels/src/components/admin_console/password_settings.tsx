@@ -38,14 +38,21 @@ const messages = defineMessages({
     passwordMinLength: {id: 'user.settings.security.passwordMinLength', defaultMessage: 'Invalid minimum length, cannot show preview.'},
     password: {id: 'admin.security.password', defaultMessage: 'Password'},
     minimumLength: {id: 'admin.password.minimumLength', defaultMessage: 'Minimum Password Length:'},
-    minimumLengthDescription: {id: 'admin.password.minimumLengthDescription', defaultMessage: 'Minimum number of characters required for a valid password. Must be a whole number greater than or equal to {min} and less than or equal to {max}.'},
+    minimumLengthDescription: {
+        id: 'admin.password.minimumLengthDescription',
+        defaultMessage:
+            'Minimum number of characters required for a valid password. Must be a whole number greater than or equal to {min} and less than or equal to {max}.',
+    },
     lowercase: {id: 'admin.password.lowercase', defaultMessage: 'At least one lowercase letter'},
     uppercase: {id: 'admin.password.uppercase', defaultMessage: 'At least one uppercase letter'},
     number: {id: 'admin.password.number', defaultMessage: 'At least one number'},
     symbol: {id: 'admin.password.symbol', defaultMessage: 'At least one symbol (e.g. "~!@#$%^&*()")'},
     preview: {id: 'admin.password.preview', defaultMessage: 'Error message preview:'},
     attemptTitle: {id: 'admin.service.attemptTitle', defaultMessage: 'Maximum Login Attempts:'},
-    attemptDescription: {id: 'admin.service.attemptDescription', defaultMessage: 'Login attempts allowed before user is locked out and required to reset password via email.'},
+    attemptDescription: {
+        id: 'admin.service.attemptDescription',
+        defaultMessage: 'Login attempts allowed before user is locked out and required to reset password via email.',
+    },
     passwordRequirements: {id: 'passwordRequirements', defaultMessage: 'Password Requirements:'},
 });
 
@@ -109,7 +116,7 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                     props.config.PasswordSettings.Symbol,
                 )}
                 values={{
-                    min: (this.state.passwordMinimumLength || Constants.MIN_PASSWORD_LENGTH),
+                    min: this.state.passwordMinimumLength || Constants.MIN_PASSWORD_LENGTH,
                     max: Constants.MAX_PASSWORD_LENGTH,
                 }}
             />
@@ -146,19 +153,17 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
     }
 
     getSampleErrorMsg = () => {
-        if (this.props.config.PasswordSettings.MinimumLength > Constants.MAX_PASSWORD_LENGTH || this.props.config.PasswordSettings.MinimumLength < Constants.MIN_PASSWORD_LENGTH) {
-            return (<FormattedMessage {...messages.passwordMinLength}/>);
+        if (
+            this.props.config.PasswordSettings.MinimumLength > Constants.MAX_PASSWORD_LENGTH ||
+            this.props.config.PasswordSettings.MinimumLength < Constants.MIN_PASSWORD_LENGTH
+        ) {
+            return <FormattedMessage {...messages.passwordMinLength} />;
         }
         return (
             <FormattedMessage
-                {...getPasswordErrorsMessage(
-                    this.state.passwordLowercase,
-                    this.state.passwordUppercase,
-                    this.state.passwordNumber,
-                    this.state.passwordSymbol,
-                )}
+                {...getPasswordErrorsMessage(this.state.passwordLowercase, this.state.passwordUppercase, this.state.passwordNumber, this.state.passwordSymbol)}
                 values={{
-                    min: (this.state.passwordMinimumLength || Constants.MIN_PASSWORD_LENGTH),
+                    min: this.state.passwordMinimumLength || Constants.MIN_PASSWORD_LENGTH,
                     max: Constants.MAX_PASSWORD_LENGTH,
                 }}
             />
@@ -172,9 +177,7 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
     };
 
     renderTitle() {
-        return (
-            <FormattedMessage {...messages.password}/>
-        );
+        return <FormattedMessage {...messages.password} />;
     }
 
     renderSettings = () => {
@@ -183,7 +186,7 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                 <div>
                     <TextSetting
                         id='passwordMinimumLength'
-                        label={<FormattedMessage {...messages.minimumLength}/>}
+                        label={<FormattedMessage {...messages.minimumLength} />}
                         placeholder={defineMessage({id: 'admin.password.minimumLengthExample', defaultMessage: 'E.g.: "5"'})}
                         helpText={
                             <FormattedMessage
@@ -199,16 +202,12 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                         setByEnv={this.isSetByEnv('PasswordSettings.MinimumLength')}
                         disabled={this.props.isDisabled}
                     />
-                    <SettingSet
-                        label={<FormattedMessage {...messages.passwordRequirements}/>}
-                    >
+                    <SettingSet label={<FormattedMessage {...messages.passwordRequirements} />}>
                         <ul className='admin-console__checkbox-list'>
                             <div>
                                 <CheckboxSetting
                                     id='admin.password.lowercase'
-                                    label={
-                                        <FormattedMessage {...messages.lowercase}/>
-                                    }
+                                    label={<FormattedMessage {...messages.lowercase} />}
                                     defaultChecked={this.state.passwordLowercase}
                                     onChange={this.handleBooleanChange('passwordLowercase')}
                                     setByEnv={this.isSetByEnv('PasswordSettings.Lowercase')}
@@ -218,9 +217,7 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                             <div>
                                 <CheckboxSetting
                                     id='admin.password.uppercase'
-                                    label={
-                                        <FormattedMessage {...messages.uppercase}/>
-                                    }
+                                    label={<FormattedMessage {...messages.uppercase} />}
                                     defaultChecked={this.state.passwordUppercase}
                                     onChange={this.handleBooleanChange('passwordUppercase')}
                                     setByEnv={this.isSetByEnv('PasswordSettings.Uppercase')}
@@ -230,9 +227,7 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                             <div>
                                 <CheckboxSetting
                                     id='admin.password.number'
-                                    label={
-                                        <FormattedMessage {...messages.number}/>
-                                    }
+                                    label={<FormattedMessage {...messages.number} />}
                                     defaultChecked={this.state.passwordNumber}
                                     onChange={this.handleBooleanChange('passwordNumber')}
                                     setByEnv={this.isSetByEnv('PasswordSettings.Number')}
@@ -242,9 +237,7 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                             <div>
                                 <CheckboxSetting
                                     id='admin.password.symbol'
-                                    label={
-                                        <FormattedMessage {...messages.symbol}/>
-                                    }
+                                    label={<FormattedMessage {...messages.symbol} />}
                                     defaultChecked={this.state.passwordSymbol}
                                     onChange={this.handleBooleanChange('passwordSymbol')}
                                     setByEnv={this.isSetByEnv('PasswordSettings.Symbol')}
@@ -253,32 +246,26 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                             </div>
                         </ul>
                         <div>
-                            <br/>
+                            <br />
                             <div className='password-settings__preview-heading'>
-                                <FormattedMessage {...messages.preview}/>
+                                <FormattedMessage {...messages.preview} />
                             </div>
                             {this.getSampleErrorMsg()}
                         </div>
                     </SettingSet>
                 </div>
-                {!this.props.config.ExperimentalSettings?.RestrictSystemAdmin &&
-                (
+                {!this.props.config.ExperimentalSettings?.RestrictSystemAdmin && (
                     <TextSetting
                         id='maximumLoginAttempts'
-                        label={
-                            <FormattedMessage {...messages.attemptTitle}/>
-                        }
+                        label={<FormattedMessage {...messages.attemptTitle} />}
                         placeholder={defineMessage({id: 'admin.service.attemptExample', defaultMessage: 'E.g.: "10"'})}
-                        helpText={
-                            <FormattedMessage {...messages.attemptDescription}/>
-                        }
+                        helpText={<FormattedMessage {...messages.attemptDescription} />}
                         value={this.state.maximumLoginAttempts ?? ''}
                         onChange={this.handleChange}
                         setByEnv={this.isSetByEnv('ServiceSettings.MaximumLoginAttempts')}
                         disabled={this.props.isDisabled}
                     />
-                )
-                }
+                )}
                 <BooleanSetting
                     id='passwordEnableForgotLink'
                     label={
@@ -292,11 +279,7 @@ export default class PasswordSettings extends OLDAdminSettings<Props, State> {
                             id='admin.password.enableForgotLink.description'
                             defaultMessage='When true, “Forgot password” link appears on the Mattermost login page, which allows users to reset their password. When false, the link is hidden from users. This link can be customized to redirect to a URL of your choice from <a>Site Configuration > Customization.</a>'
                             values={{
-                                a: (chunks) => (
-                                    <BlockableLink to='/admin_console/site_config/customization'>
-                                        {chunks}
-                                    </BlockableLink>
-                                ),
+                                a: (chunks) => <BlockableLink to='/admin_console/site_config/customization'>{chunks}</BlockableLink>,
                             }}
                         />
                     }

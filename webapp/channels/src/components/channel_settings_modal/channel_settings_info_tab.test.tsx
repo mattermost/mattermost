@@ -44,7 +44,11 @@ jest.mock('components/admin_console/team_channel_settings/convert_confirm_modal'
         }
         return (
             <div data-testid='convert-confirm-modal'>
-                <div>{'Converting '}{displayName}{' to private'}</div>
+                <div>
+                    {'Converting '}
+                    {displayName}
+                    {' to private'}
+                </div>
                 <button onClick={onCancel}>{'Cancel'}</button>
                 <button onClick={() => onConfirm()}>{'Yes, Convert Channel'}</button>
                 <button onClick={() => onConfirm([{field_id: 'field1', value: 'option1'}])}>{'Yes, Convert With Values'}</button>
@@ -88,7 +92,7 @@ jest.mock('mattermost-redux/utils/user_utils', () => {
 });
 
 // Mock the ShowFormat component to make it easier to test
-jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () => (
+jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () =>
     jest.fn().mockImplementation((props) => (
         <button
             data-testid='mock-show-format'
@@ -97,8 +101,8 @@ jest.mock('components/advanced_text_editor/show_formatting/show_formatting', () 
         >
             {'Toggle Preview'}
         </button>
-    ))
-));
+    )),
+);
 
 // Create a mock channel member
 const mockChannelMember = TestHelper.getChannelMembershipMock({
@@ -112,13 +116,13 @@ const mockUser = TestHelper.getUserMock({
 });
 
 jest.mock('mattermost-redux/selectors/entities/channels', () => ({
-    ...jest.requireActual('mattermost-redux/selectors/entities/channels') as typeof import('mattermost-redux/selectors/entities/channels'),
+    ...(jest.requireActual('mattermost-redux/selectors/entities/channels') as typeof import('mattermost-redux/selectors/entities/channels')),
     getChannelMember: jest.fn(() => mockChannelMember),
 }));
 
 jest.mock('mattermost-redux/selectors/entities/common', () => {
     return {
-        ...jest.requireActual('mattermost-redux/selectors/entities/common') as typeof import('mattermost-redux/selectors/entities/users'),
+        ...(jest.requireActual('mattermost-redux/selectors/entities/common') as typeof import('mattermost-redux/selectors/entities/users')),
         getCurrentUser: () => mockUser,
     };
 });
@@ -169,7 +173,7 @@ describe('ChannelSettingsInfoTab', () => {
     });
 
     it('should render with the correct initial values', () => {
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Check that the channel name field has the correct value.
         expect(screen.getByRole('textbox', {name: 'Channel name'})).toHaveValue('Test Channel');
@@ -185,7 +189,7 @@ describe('ChannelSettingsInfoTab', () => {
     });
 
     it('says board rather than channel for a board', () => {
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, boardChannelsState(mockChannel.id));
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />, boardChannelsState(mockChannel.id));
 
         expect(screen.getByText('Board Info')).toBeInTheDocument();
         expect(screen.queryByText('Channel Info')).not.toBeInTheDocument();
@@ -204,7 +208,7 @@ describe('ChannelSettingsInfoTab', () => {
     });
 
     it('should show SaveChangesPanel when changes are made', async () => {
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Initially, SaveChangesPanel should not be visible.
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
@@ -228,7 +232,7 @@ describe('ChannelSettingsInfoTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Wrap all user interactions in act to handle state updates properly
         await act(async () => {
@@ -292,7 +296,7 @@ describe('ChannelSettingsInfoTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Add whitespace to the channel fields
         await act(async () => {
@@ -370,7 +374,7 @@ describe('ChannelSettingsInfoTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Initially, SaveChangesPanel should not be visible
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
@@ -396,7 +400,7 @@ describe('ChannelSettingsInfoTab', () => {
     });
 
     it('should reset form when Reset button is clicked', async () => {
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Wrap the interaction in act to handle state updates properly
         await act(async () => {
@@ -426,7 +430,7 @@ describe('ChannelSettingsInfoTab', () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockReturnValue({type: 'MOCK_ACTION', error: {message: 'Error saving channel'}});
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Wrap the interaction in act to handle state updates properly
         await act(async () => {
@@ -451,11 +455,7 @@ describe('ChannelSettingsInfoTab', () => {
     // Instead of clicking a non-existent element to trigger a channel name error,
     // simulate an invalid input by clearing the channel name (which is required).
     it('should show error when channel name field has an error', async () => {
-        renderWithContext(
-            <ChannelSettingsInfoTab
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Wrap the interaction in act to handle state updates properly
         await act(async () => {
@@ -477,11 +477,7 @@ describe('ChannelSettingsInfoTab', () => {
     });
 
     it('should show error when purpose exceeds character limit', async () => {
-        renderWithContext(
-            <ChannelSettingsInfoTab
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Create a string that exceeds the allowed character limit
         const longPurpose = 'a'.repeat(1025);
@@ -503,11 +499,7 @@ describe('ChannelSettingsInfoTab', () => {
     });
 
     it('should show error when header exceeds character limit', async () => {
-        renderWithContext(
-            <ChannelSettingsInfoTab
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Create a string that exceeds the header character limit.
         const longHeader = 'a'.repeat(1025);
@@ -531,7 +523,7 @@ describe('ChannelSettingsInfoTab', () => {
     it('should render ChannelNameFormField and AdvancedTextbox as readOnly when user does not have permission', () => {
         mockChannelPropertiesPermission = false;
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Check that the name input is disabled
         const nameInput = screen.getByRole('textbox', {name: 'Channel name'});
@@ -544,7 +536,7 @@ describe('ChannelSettingsInfoTab', () => {
     it('should render ChannelNameFormField and AdvancedTextbox as not readOnly when user has permission', () => {
         mockChannelPropertiesPermission = true;
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Check that the name input is not disabled
         const nameInput = screen.getByRole('textbox', {name: 'Channel name'});
@@ -556,7 +548,7 @@ describe('ChannelSettingsInfoTab', () => {
     });
 
     it('should toggle the purpose and header previews independently', async () => {
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         const [purposePreviewToggle, headerPreviewToggle] = screen.getAllByTestId('mock-show-format');
         const purposeWrapper = screen.getByTestId('channel_settings_purpose_textbox').closest('.textarea-wrapper');
@@ -584,7 +576,7 @@ describe('ChannelSettingsInfoTab', () => {
         mockConvertToPublicPermission = false;
         mockConvertToPrivatePermission = false;
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Private channel button should be disabled
         const privateButton = screen.getByRole('button', {name: /Private Channel/});
@@ -596,7 +588,7 @@ describe('ChannelSettingsInfoTab', () => {
         mockConvertToPrivatePermission = true;
         mockConvertToPublicPermission = true;
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Private channel button should not be disabled
         const privateButton = screen.getByRole('button', {name: /Private Channel/});
@@ -657,15 +649,13 @@ describe('ChannelSettingsInfoTab', () => {
         expect(privateButton).toHaveClass('disabled');
 
         await userEvent.hover(publicButton);
-        expect(
-            await screen.findByText(/This channel has a membership policy applied/i),
-        ).toBeInTheDocument();
+        expect(await screen.findByText(/This channel has a membership policy applied/i)).toBeInTheDocument();
     });
 
     it('should show ConvertConfirmModal when converting from public to private', async () => {
         mockConvertToPrivatePermission = true;
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Change to private channel
         const privateButton = screen.getByRole('button', {name: /Private Channel/});
@@ -684,7 +674,7 @@ describe('ChannelSettingsInfoTab', () => {
         const {updateChannelPrivacy} = require('mattermost-redux/actions/channels');
         updateChannelPrivacy.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Change to private channel
         const privateButton = screen.getByRole('button', {name: /Private Channel/});
@@ -707,7 +697,7 @@ describe('ChannelSettingsInfoTab', () => {
         updateChannelPrivacy.mockReturnValue({type: 'MOCK_ACTION', data: {}});
         const ConvertConfirmModal = require('components/admin_console/team_channel_settings/convert_confirm_modal');
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -731,7 +721,7 @@ describe('ChannelSettingsInfoTab', () => {
         });
         const ConvertConfirmModal = require('components/admin_console/team_channel_settings/convert_confirm_modal');
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, requiredAttributesState);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />, requiredAttributesState);
 
         await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -755,7 +745,7 @@ describe('ChannelSettingsInfoTab', () => {
             return {type: 'MOCK_ACTION', data: {}};
         });
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Private Channel/}));
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -771,7 +761,7 @@ describe('ChannelSettingsInfoTab', () => {
         const {updateChannelPrivacy} = require('mattermost-redux/actions/channels');
         updateChannelPrivacy.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Change to private channel
         const privateButton = screen.getByRole('button', {name: /Private Channel/});
@@ -796,7 +786,7 @@ describe('ChannelSettingsInfoTab', () => {
             error: {message: 'Error changing privacy'},
         });
 
-        renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
         // Change to private channel
         const privateButton = screen.getByRole('button', {name: /Private Channel/});
@@ -840,7 +830,7 @@ describe('ChannelSettingsInfoTab', () => {
 
     describe('Discoverable toggle', () => {
         it('does not render on a public channel even when the feature flag is on', () => {
-            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>, stateWithDiscoverableFlag);
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps} />, stateWithDiscoverableFlag);
             expect(screen.queryByTestId('channel-settings-discoverable-toggle')).not.toBeInTheDocument();
         });
 
@@ -866,7 +856,7 @@ describe('ChannelSettingsInfoTab', () => {
             expect(screen.getByTestId('channel-settings-discoverable-toggle')).not.toBeChecked();
         });
 
-        it('reflects the channel\'s existing discoverable value on mount', () => {
+        it("reflects the channel's existing discoverable value on mount", () => {
             const alreadyDiscoverable = {...privateChannel, discoverable: true};
             renderWithContext(
                 <ChannelSettingsInfoTab
@@ -1013,7 +1003,7 @@ describe('ChannelSettingsInfoTab', () => {
             const {patchChannel} = require('mattermost-redux/actions/channels');
             patchChannel.mockReturnValue({type: 'MOCK_ACTION', data: {}});
 
-            renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
+            renderWithContext(<ChannelSettingsInfoTab {...baseProps} />);
 
             await userEvent.click(screen.getByRole('button', {name: 'Edit'}));
 

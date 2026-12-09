@@ -28,7 +28,8 @@ const AnnouncementBannerFeatureDiscovery: React.FC = () => {
                 <AnnouncementBannerSVG
                     width={294}
                     height={170}
-                />}
+                />
+            }
         />
     );
 };

@@ -53,9 +53,7 @@ const initialState = {
         roles: {
             roles: {
                 custom_role: {
-                    permissions: [
-                        Permissions.SYSCONSOLE_WRITE_PLUGINS,
-                    ],
+                    permissions: [Permissions.SYSCONSOLE_WRITE_PLUGINS],
                 },
             },
         },
@@ -232,10 +230,7 @@ describe('executeCommand', () => {
 
             await store.dispatch(executeCommand('/somecommand', {channel_id: 'command_channel_id'}));
 
-            expect(Client4.executeCommand).toHaveBeenCalledWith(
-                '/somecommand ',
-                expect.objectContaining({channel_id: 'command_channel_id'}),
-            );
+            expect(Client4.executeCommand).toHaveBeenCalledWith('/somecommand ', expect.objectContaining({channel_id: 'command_channel_id'}));
         });
 
         test('announces the trigger returned by the server', async () => {
@@ -265,15 +260,17 @@ describe('executeCommand', () => {
 
             const result = await store.dispatch(executeCommand('/leave', {channel_id: 'channel_id', root_id: 'root_id'}));
 
-            expect(GlobalActions.sendEphemeralPost).
-                toHaveBeenCalledWith('/leave is not supported in reply threads. Use it in the center channel instead.',
-                    'channel_id', 'root_id');
+            expect(GlobalActions.sendEphemeralPost).toHaveBeenCalledWith(
+                '/leave is not supported in reply threads. Use it in the center channel instead.',
+                'channel_id',
+                'root_id',
+            );
 
             expect(result.data).toBeDefined();
         });
 
         test('should show private modal if channel is private', async () => {
-            jest.spyOn(Channels, 'getCurrentChannel').mockImplementation(() => ({type: Constants.PRIVATE_CHANNEL} as Channel));
+            jest.spyOn(Channels, 'getCurrentChannel').mockImplementation(() => ({type: Constants.PRIVATE_CHANNEL}) as Channel);
 
             const result = await store.dispatch(executeCommand('/leave', {} as CommandArgs));
 
@@ -292,7 +289,7 @@ describe('executeCommand', () => {
             jest.spyOn(Utils, 'getUserIdFromChannelName').mockImplementation(() => 'userId');
             jest.spyOn(Channels, 'getRedirectChannelNameForTeam').mockImplementation(() => 'channel1');
             jest.spyOn(Teams, 'getCurrentRelativeTeamUrl').mockImplementation(() => '/team1');
-            jest.spyOn(Channels, 'getCurrentChannel').mockImplementation(() => ({type: Constants.DM_CHANNEL} as Channel));
+            jest.spyOn(Channels, 'getCurrentChannel').mockImplementation(() => ({type: Constants.DM_CHANNEL}) as Channel);
 
             const result = await store.dispatch(executeCommand('/leave', {} as CommandArgs));
             expect(store.getActions()[0].data).toEqual([{category: 'direct_channel_show', name: 'userId', user_id: 'user123', value: 'false'}]);
@@ -304,7 +301,7 @@ describe('executeCommand', () => {
             jest.spyOn(Utils, 'getUserIdFromChannelName').mockImplementation(() => 'userId');
             jest.spyOn(Channels, 'getRedirectChannelNameForTeam').mockImplementation(() => 'channel1');
             jest.spyOn(Teams, 'getCurrentRelativeTeamUrl').mockImplementation(() => '/team1');
-            jest.spyOn(Channels, 'getCurrentChannel').mockImplementation(() => ({type: Constants.GM_CHANNEL, id: 'channelId'} as Channel));
+            jest.spyOn(Channels, 'getCurrentChannel').mockImplementation(() => ({type: Constants.GM_CHANNEL, id: 'channelId'}) as Channel);
 
             const result = await store.dispatch(executeCommand('/leave', {} as CommandArgs));
             expect(store.getActions()[0].data).toEqual([{category: 'group_channel_show', name: 'channelId', user_id: 'user123', value: 'false'}]);
@@ -416,34 +413,39 @@ describe('executeCommand', () => {
             };
             store = await mockStore(state);
             const f = Client4.executeAppCall;
-            const mocked = jest.fn().mockResolvedValue(Promise.resolve({
-                type: AppCallResponseTypes.OK,
-                markdown: 'Success',
-            }));
+            const mocked = jest.fn().mockResolvedValue(
+                Promise.resolve({
+                    type: AppCallResponseTypes.OK,
+                    markdown: 'Success',
+                }),
+            );
             Client4.executeAppCall = mocked;
 
             const result = await store.dispatch(executeCommand('/appid custom value1 --key2 value2', {channel_id: '123'}));
             Client4.executeAppCall = f;
 
-            expect(mocked).toHaveBeenCalledWith({
-                context: {
-                    app_id: 'appid',
-                    channel_id: '123',
-                    location: '/command/appid/custom',
-                    root_id: '',
-                    team_id: '456',
-                    track_as_submit: true,
+            expect(mocked).toHaveBeenCalledWith(
+                {
+                    context: {
+                        app_id: 'appid',
+                        channel_id: '123',
+                        location: '/command/appid/custom',
+                        root_id: '',
+                        team_id: '456',
+                        track_as_submit: true,
+                    },
+                    raw_command: '/appid custom value1 --key2 value2',
+                    path: 'https://someserver.com/command',
+                    values: {
+                        key1: 'value1',
+                        key2: {label: 'Value 2', value: 'value2'},
+                    },
+                    expand: {},
+                    query: undefined,
+                    selected_field: undefined,
                 },
-                raw_command: '/appid custom value1 --key2 value2',
-                path: 'https://someserver.com/command',
-                values: {
-                    key1: 'value1',
-                    key2: {label: 'Value 2', value: 'value2'},
-                },
-                expand: {},
-                query: undefined,
-                selected_field: undefined,
-            }, true);
+                true,
+            );
             expect(result.data).toBeDefined();
         });
     });

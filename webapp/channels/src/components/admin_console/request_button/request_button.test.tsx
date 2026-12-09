@@ -129,10 +129,12 @@ describe('components/admin_console/request_button/request_button.jsx', () => {
     });
 
     test('should render with request error', async () => {
-        const requestActionFailure = jest.fn((success, error) => error({
-            message: '__message__',
-            detailed_error: '__detailed_error__',
-        }));
+        const requestActionFailure = jest.fn((success, error) =>
+            error({
+                message: '__message__',
+                detailed_error: '__detailed_error__',
+            }),
+        );
 
         // Error & includeDetailedError=true
         renderWithContext(

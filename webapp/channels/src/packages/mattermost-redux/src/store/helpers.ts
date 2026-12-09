@@ -9,9 +9,11 @@ import deepFreezeAndThrowOnMutation from 'mattermost-redux/utils/deep_freeze';
 
 export function createReducer(...reducerSets: Array<Record<string, Reducer>>) {
     // Merge each dictionary of reducers into a single combined reducer
-    let reducer: Reducer = combineReducers(reducerSets.reduce((fullSet, reducerSet) => {
-        return {...fullSet, ...reducerSet};
-    }, {}));
+    let reducer: Reducer = combineReducers(
+        reducerSets.reduce((fullSet, reducerSet) => {
+            return {...fullSet, ...reducerSet};
+        }, {}),
+    );
 
     reducer = enableBatching(reducer);
     reducer = enableFreezing(reducer);

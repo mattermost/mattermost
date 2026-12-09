@@ -12,10 +12,7 @@ import {logError} from 'mattermost-redux/actions/errors';
 import {Client4} from 'mattermost-redux/client';
 import {getCurrentChannel, getMyChannelMember, makeGetChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
-import {
-    getTeammateNameDisplaySetting,
-    isCollapsedThreadsEnabled,
-} from 'mattermost-redux/selectors/entities/preferences';
+import {getTeammateNameDisplaySetting, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getAllUserMentionKeys} from 'mattermost-redux/selectors/entities/search';
 import {getCurrentUserId, getCurrentUser, getStatusForUserId, getUser} from 'mattermost-redux/selectors/entities/users';
 import {isChannelMuted} from 'mattermost-redux/utils/channel_utils';
@@ -109,27 +106,20 @@ export function sendDesktopNotification(post: Post, msgProps: NewPostMessageProp
 
         const teamId = msgProps.team_id || '';
 
-        const channel = makeGetChannel()(state, post.channel_id) || {
-            id: post.channel_id,
-            name: msgProps.channel_name,
-            display_name: msgProps.channel_display_name,
-            type: msgProps.channel_type,
-        } as Channel;
+        const channel =
+            makeGetChannel()(state, post.channel_id) ||
+            ({
+                id: post.channel_id,
+                name: msgProps.channel_name,
+                display_name: msgProps.channel_display_name,
+                type: msgProps.channel_type,
+            } as Channel);
         const user = getCurrentUser(state);
         const member = getMyChannelMember(state, post.channel_id);
         const isCrtReply = isCollapsedThreadsEnabled(state) && post.root_id !== '';
         const forceNotification = Boolean(post.props?.force_notification);
 
-        const skipNotificationReason = shouldSkipNotification(
-            state,
-            post,
-            msgProps,
-            user,
-            channel,
-            member,
-            forceNotification,
-            isCrtReply,
-        );
+        const skipNotificationReason = shouldSkipNotification(state, post, msgProps, user, channel, member, forceNotification, isCrtReply);
         if (skipNotificationReason) {
             return {data: skipNotificationReason};
         }
@@ -163,7 +153,18 @@ export function sendDesktopNotification(post: Post, msgProps: NewPostMessageProp
             return {data: {status: 'not_sent', reason: 'desktop_notification_hook', data: String(hookResult)}};
         }
 
-        const result = dispatch(notifyMe(argsAfterHooks.title, argsAfterHooks.body, channel.id, teamId, argsAfterHooks.silent, argsAfterHooks.soundName, argsAfterHooks.url, post.id));
+        const result = dispatch(
+            notifyMe(
+                argsAfterHooks.title,
+                argsAfterHooks.body,
+                channel.id,
+                teamId,
+                argsAfterHooks.silent,
+                argsAfterHooks.soundName,
+                argsAfterHooks.url,
+                post.id,
+            ),
+        );
 
         //Don't add extra sounds on native desktop clients
         if (desktopSoundEnabled && !isDesktopApp() && !isMobile()) {
@@ -223,11 +224,9 @@ const getNotificationBody = (state: GlobalState, post: Post, msgProps: NewPostMe
     let image = false;
     attachments.forEach((attachment) => {
         if (notifyText.length === 0) {
-            notifyText = attachment.fallback ||
-                attachment.pretext ||
-                attachment.text || '';
+            notifyText = attachment.fallback || attachment.pretext || attachment.text || '';
         }
-        image = Boolean(image || (attachment.image_url?.length));
+        image = Boolean(image || attachment.image_url?.length);
     });
 
     const strippedMarkdownNotifyText = stripMarkdown(notifyText);
@@ -261,7 +260,7 @@ function shouldSkipNotification(
     isCrtReply: boolean,
 ) {
     const currentUserId = getCurrentUserId(state);
-    if ((currentUserId === post.user_id && post.props.from_webhook !== 'true')) {
+    if (currentUserId === post.user_id && post.props.from_webhook !== 'true') {
         return {status: 'not_sent', reason: 'own_post'};
     }
 
@@ -286,7 +285,7 @@ function shouldSkipNotification(
     }
 
     const userStatus = getStatusForUserId(state, user.id);
-    if ((userStatus === UserStatuses.DND || userStatus === UserStatuses.OUT_OF_OFFICE)) {
+    if (userStatus === UserStatuses.DND || userStatus === UserStatuses.OUT_OF_OFFICE) {
         return {status: 'not_sent', reason: 'user_status', data: userStatus};
     }
 
@@ -376,10 +375,7 @@ function shouldSkipNotification(
                 // In the case of CJK mention key, even if there's no delimiters (such as spaces) at both ends of a word, it is recognized as a mention key
                 pattern = new RegExp(`()(${RegExp.escape(mention.key)})()`, flags);
             } else {
-                pattern = new RegExp(
-                    `(^|\\W)(${RegExp.escape(mention.key)})(\\b|_+\\b)`,
-                    flags,
-                );
+                pattern = new RegExp(`(^|\\W)(${RegExp.escape(mention.key)})(\\b|_+\\b)`, flags);
             }
 
             if (pattern.test(mentionableText)) {
@@ -424,7 +420,16 @@ function shouldSkipNotification(
     return undefined;
 }
 
-export function notifyMe(title: string, body: string, channelId: string, teamId: string, silent: boolean, soundName: string, url: string, postId: string): ActionFuncAsync<NotificationResult> {
+export function notifyMe(
+    title: string,
+    body: string,
+    channelId: string,
+    teamId: string,
+    silent: boolean,
+    soundName: string,
+    url: string,
+    postId: string,
+): ActionFuncAsync<NotificationResult> {
     return async (dispatch) => {
         // handle notifications in desktop app
         if (isDesktopApp()) {
@@ -435,18 +440,20 @@ export function notifyMe(title: string, body: string, channelId: string, teamId:
         }
 
         try {
-            const result = await dispatch(showNotification({
-                title,
-                body,
+            const result = await dispatch(
+                showNotification({
+                    title,
+                    body,
 
-                tag: postId,
-                requireInteraction: false,
-                silent,
-                onClick: () => {
-                    window.focus();
-                    getHistory().push(url);
-                },
-            }));
+                    tag: postId,
+                    requireInteraction: false,
+                    silent,
+                    onClick: () => {
+                        window.focus();
+                        getHistory().push(url);
+                    },
+                }),
+            );
             return {data: result};
         } catch (error) {
             dispatch(logError(error));

@@ -13,15 +13,7 @@ type Props = {
     footer?: React.ReactNode;
 };
 
-const Setting: React.FC<Props> = ({
-    inputId,
-    label,
-    labelClassName,
-    inputClassName,
-    children,
-    footer,
-    helpText,
-}: Props) => {
+const Setting: React.FC<Props> = ({inputId, label, labelClassName, inputClassName, children, footer, helpText}: Props) => {
     return (
         <div
             data-testid={inputId}

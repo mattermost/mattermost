@@ -105,12 +105,7 @@ describe('UserPropertyRenderer', () => {
         it('should render selectable user property renderer', () => {
             const editableField = {...mockField, attrs: {editable: true}};
 
-            renderWithContext(
-                <UserPropertyRenderer
-                    field={editableField}
-                />,
-                baseState,
-            );
+            renderWithContext(<UserPropertyRenderer field={editableField} />, baseState);
 
             const selectableUserProperty = screen.getByTestId('selectable-user-property');
             expect(selectableUserProperty).toBeVisible();

@@ -22,7 +22,7 @@ function renderMenu(menuButtonOverrides = {}) {
                 as: Trigger,
                 'aria-label': 'More options',
                 class: 'extra-class',
-                children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                children: <Icon glyph={<DotsVerticalIcon />} />,
                 ...menuButtonOverrides,
             }}
             menuButtonTooltip={{text: 'More options'}}
@@ -45,7 +45,7 @@ describe('createMenuIconButtonTrigger', () => {
                 ref={ref}
                 aria-label='More options'
             >
-                <Icon glyph={<DotsVerticalIcon/>}/>
+                <Icon glyph={<DotsVerticalIcon />} />
             </Trigger>,
         );
 

@@ -52,11 +52,9 @@ describe('InlineActionButton', () => {
     });
 
     test('renders with children as button label', () => {
-        mockedDoPostActionWithCookie.mockImplementation(
-            () => (() => Promise.resolve({data: {}})) as unknown as ReturnType<typeof doPostActionWithCookie>,
-        );
+        mockedDoPostActionWithCookie.mockImplementation(() => (() => Promise.resolve({data: {}})) as unknown as ReturnType<typeof doPostActionWithCookie>);
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
 
         const button = screen.getByRole('button');
         expect(button).toBeVisible();
@@ -66,7 +64,7 @@ describe('InlineActionButton', () => {
     test('dispatches thunk with parsed action ID and query on click', async () => {
         const {resolve} = setupControllablePromise();
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button'));
 
@@ -122,11 +120,9 @@ describe('InlineActionButton', () => {
 
     test('double-click prevented by ref guard', async () => {
         // Use a never-resolving promise so the first dispatch stays in-flight.
-        mockedDoPostActionWithCookie.mockImplementation(
-            () => (() => new Promise(() => {})) as unknown as ReturnType<typeof doPostActionWithCookie>,
-        );
+        mockedDoPostActionWithCookie.mockImplementation(() => (() => new Promise(() => {})) as unknown as ReturnType<typeof doPostActionWithCookie>);
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
         const button = screen.getByRole('button');
 
         // Fire two synchronous clicks before any microtask can run.
@@ -147,7 +143,7 @@ describe('InlineActionButton', () => {
     test('button uses aria-disabled (not native disabled) while executing — keeps it focusable for screen readers', async () => {
         const {resolve} = setupControllablePromise();
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
         const button = screen.getByRole('button');
 
         await userEvent.click(button);
@@ -176,11 +172,9 @@ describe('InlineActionButton', () => {
         // Without native `disabled`, the browser fires onClick on
         // aria-disabled buttons. The component's executingRef guard must
         // catch the second click and no-op.
-        mockedDoPostActionWithCookie.mockImplementation(
-            () => (() => new Promise(() => {})) as unknown as ReturnType<typeof doPostActionWithCookie>,
-        );
+        mockedDoPostActionWithCookie.mockImplementation(() => (() => new Promise(() => {})) as unknown as ReturnType<typeof doPostActionWithCookie>);
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
         const button = screen.getByRole('button');
 
         fireEvent.click(button);
@@ -198,7 +192,7 @@ describe('InlineActionButton', () => {
 
         const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-        const {unmount} = renderWithContext(<InlineActionButton {...baseProps}/>);
+        const {unmount} = renderWithContext(<InlineActionButton {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button'));
 
@@ -285,13 +279,7 @@ describe('InlineActionButton', () => {
     test('renders {children} as plain text for invalid action ID', () => {
         // Server regex is ^[A-Za-z0-9_-]+$; URL authority punctuation and
         // other characters would never resolve server-side.
-        for (const href of [
-            'mmaction://plan:443',
-            'mmaction://user@plan',
-            'mmaction://my.plan',
-            'mmaction://my plan',
-            'mmaction://',
-        ]) {
+        for (const href of ['mmaction://plan:443', 'mmaction://user@plan', 'mmaction://my.plan', 'mmaction://my plan', 'mmaction://']) {
             const {container, unmount} = renderWithContext(
                 <InlineActionButton
                     {...baseProps}
@@ -320,7 +308,7 @@ describe('InlineActionButton', () => {
     test('aria-label without label prop: idle has none (children carries the name), executing has executing-label', async () => {
         const {resolve} = setupControllablePromise();
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
         const button = screen.getByRole('button');
 
         // Idle, no label prop: accessible name comes from {children}.
@@ -381,7 +369,7 @@ describe('InlineActionButton', () => {
             () => (() => Promise.resolve({error: new Error('network down')})) as unknown as ReturnType<typeof doPostActionWithCookie>,
         );
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
         const button = screen.getByRole('button');
 
         await userEvent.click(button);
@@ -392,11 +380,9 @@ describe('InlineActionButton', () => {
     });
 
     test('falls back to default action_failed message when thunk error has no message', async () => {
-        mockedDoPostActionWithCookie.mockImplementation(
-            () => (() => Promise.resolve({error: {}})) as unknown as ReturnType<typeof doPostActionWithCookie>,
-        );
+        mockedDoPostActionWithCookie.mockImplementation(() => (() => Promise.resolve({error: {}})) as unknown as ReturnType<typeof doPostActionWithCookie>);
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button'));
 
@@ -408,16 +394,14 @@ describe('InlineActionButton', () => {
             () => (() => Promise.resolve({error: new Error('first failure')})) as unknown as ReturnType<typeof doPostActionWithCookie>,
         );
 
-        renderWithContext(<InlineActionButton {...baseProps}/>);
+        renderWithContext(<InlineActionButton {...baseProps} />);
         const button = screen.getByRole('button');
 
         await userEvent.click(button);
         expect(screen.getByText('first failure')).toBeVisible();
 
         // Second click resolves successfully — prior error must clear.
-        mockedDoPostActionWithCookie.mockImplementationOnce(
-            () => (() => Promise.resolve({data: {}})) as unknown as ReturnType<typeof doPostActionWithCookie>,
-        );
+        mockedDoPostActionWithCookie.mockImplementationOnce(() => (() => Promise.resolve({data: {}})) as unknown as ReturnType<typeof doPostActionWithCookie>);
         await userEvent.click(button);
 
         expect(screen.queryByText('first failure')).toBeNull();
@@ -426,13 +410,11 @@ describe('InlineActionButton', () => {
     test('shows timeout error when dispatch hangs longer than INLINE_ACTION_TIMEOUT_MS', async () => {
         // Dispatch never resolves — only the client-side timeout can win
         // the race.
-        mockedDoPostActionWithCookie.mockImplementation(
-            () => (() => new Promise(() => {})) as unknown as ReturnType<typeof doPostActionWithCookie>,
-        );
+        mockedDoPostActionWithCookie.mockImplementation(() => (() => new Promise(() => {})) as unknown as ReturnType<typeof doPostActionWithCookie>);
 
         jest.useFakeTimers();
         try {
-            renderWithContext(<InlineActionButton {...baseProps}/>);
+            renderWithContext(<InlineActionButton {...baseProps} />);
             const button = screen.getByRole('button');
 
             fireEvent.click(button);
@@ -469,14 +451,7 @@ describe('InlineActionButton', () => {
         await userEvent.click(screen.getByRole('button'));
 
         expect(mockedDoPostActionWithCookie).toHaveBeenCalledTimes(1);
-        expect(mockedDoPostActionWithCookie).toHaveBeenCalledWith(
-            'abc',
-            'mx',
-            'encrypted-cookie',
-            '',
-            {tail: '214', mds: 'C130J'},
-            'mm_block',
-        );
+        expect(mockedDoPostActionWithCookie).toHaveBeenCalledWith('abc', 'mx', 'encrypted-cookie', '', {tail: '214', mds: 'C130J'}, 'mm_block');
         expect(mockedApplyIntegrationGotoLocation).toHaveBeenCalledTimes(1);
         expect(mockedApplyIntegrationGotoLocation).toHaveBeenCalledWith(gotoLocation);
     });

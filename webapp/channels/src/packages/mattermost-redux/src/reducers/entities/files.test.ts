@@ -11,7 +11,7 @@ import deepFreeze from 'mattermost-redux/utils/deep_freeze';
 
 describe('reducers/entities/files', () => {
     describe('files', () => {
-        const testForSinglePost = (actionType: typeof PostTypes['RECEIVED_NEW_POST'] | typeof PostTypes['RECEIVED_POST']) => () => {
+        const testForSinglePost = (actionType: (typeof PostTypes)['RECEIVED_NEW_POST'] | (typeof PostTypes)['RECEIVED_POST']) => () => {
             it('no post metadata attribute', () => {
                 const state = deepFreeze({});
                 const action = {
@@ -65,7 +65,10 @@ describe('reducers/entities/files', () => {
                     data: {
                         id: 'post',
                         metadata: {
-                            files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                            files: [
+                                {id: 'file1', post_id: 'post'},
+                                {id: 'file2', post_id: 'post'},
+                            ],
                         },
                     },
                 };
@@ -86,17 +89,22 @@ describe('reducers/entities/files', () => {
                     data: {
                         id: 'post',
                         metadata: {
-                            embeds: [{
-                                type: 'permalink',
-                                data: {
-                                    post: {
-                                        id: 'post-2',
-                                        metadata: {
-                                            files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                            embeds: [
+                                {
+                                    type: 'permalink',
+                                    data: {
+                                        post: {
+                                            id: 'post-2',
+                                            metadata: {
+                                                files: [
+                                                    {id: 'file1', post_id: 'post'},
+                                                    {id: 'file2', post_id: 'post'},
+                                                ],
+                                            },
                                         },
                                     },
                                 },
-                            }],
+                            ],
                         },
                     },
                 };
@@ -161,7 +169,10 @@ describe('reducers/entities/files', () => {
                             post: {
                                 id: 'post',
                                 metadata: {
-                                    files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                                    files: [
+                                        {id: 'file1', post_id: 'post'},
+                                        {id: 'file2', post_id: 'post'},
+                                    ],
                                 },
                             },
                         },
@@ -186,13 +197,19 @@ describe('reducers/entities/files', () => {
                             post1: {
                                 id: 'post1',
                                 metadata: {
-                                    files: [{id: 'file1', post_id: 'post1'}, {id: 'file2', post_id: 'post1'}],
+                                    files: [
+                                        {id: 'file1', post_id: 'post1'},
+                                        {id: 'file2', post_id: 'post1'},
+                                    ],
                                 },
                             },
                             post2: {
                                 id: 'post2',
                                 metadata: {
-                                    files: [{id: 'file3', post_id: 'post2'}, {id: 'file4', post_id: 'post2'}],
+                                    files: [
+                                        {id: 'file3', post_id: 'post2'},
+                                        {id: 'file4', post_id: 'post2'},
+                                    ],
                                 },
                             },
                         },
@@ -219,33 +236,43 @@ describe('reducers/entities/files', () => {
                             post1: {
                                 id: 'post',
                                 metadata: {
-                                    embeds: [{
-                                        type: 'permalink',
-                                        data: {
-                                            post: {
-                                                id: 'post-1-embed',
-                                                metadata: {
-                                                    files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                                    embeds: [
+                                        {
+                                            type: 'permalink',
+                                            data: {
+                                                post: {
+                                                    id: 'post-1-embed',
+                                                    metadata: {
+                                                        files: [
+                                                            {id: 'file1', post_id: 'post'},
+                                                            {id: 'file2', post_id: 'post'},
+                                                        ],
+                                                    },
                                                 },
                                             },
                                         },
-                                    }],
+                                    ],
                                 },
                             },
                             post2: {
                                 id: 'post',
                                 metadata: {
-                                    embeds: [{
-                                        type: 'permalink',
-                                        data: {
-                                            post: {
-                                                id: 'post-2-embed',
-                                                metadata: {
-                                                    files: [{id: 'file3', post_id: 'post'}, {id: 'file4', post_id: 'post'}],
+                                    embeds: [
+                                        {
+                                            type: 'permalink',
+                                            data: {
+                                                post: {
+                                                    id: 'post-2-embed',
+                                                    metadata: {
+                                                        files: [
+                                                            {id: 'file3', post_id: 'post'},
+                                                            {id: 'file4', post_id: 'post'},
+                                                        ],
+                                                    },
                                                 },
                                             },
                                         },
-                                    }],
+                                    ],
                                 },
                             },
                         },
@@ -282,7 +309,7 @@ describe('reducers/entities/files', () => {
     });
 
     describe('fileIdsByPostId', () => {
-        const testForSinglePost = (actionType: typeof PostTypes['RECEIVED_NEW_POST'] | typeof PostTypes['RECEIVED_POST']) => () => {
+        const testForSinglePost = (actionType: (typeof PostTypes)['RECEIVED_NEW_POST'] | (typeof PostTypes)['RECEIVED_POST']) => () => {
             describe('no post metadata', () => {
                 const action = {
                     type: actionType,
@@ -374,7 +401,10 @@ describe('reducers/entities/files', () => {
                     data: {
                         id: 'post',
                         metadata: {
-                            files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                            files: [
+                                {id: 'file1', post_id: 'post'},
+                                {id: 'file2', post_id: 'post'},
+                            ],
                         },
                     },
                 };
@@ -408,17 +438,22 @@ describe('reducers/entities/files', () => {
                     data: {
                         id: 'post1',
                         metadata: {
-                            embeds: [{
-                                type: 'permalink',
-                                data: {
-                                    post: {
-                                        id: 'post',
-                                        metadata: {
-                                            files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                            embeds: [
+                                {
+                                    type: 'permalink',
+                                    data: {
+                                        post: {
+                                            id: 'post',
+                                            metadata: {
+                                                files: [
+                                                    {id: 'file1', post_id: 'post'},
+                                                    {id: 'file2', post_id: 'post'},
+                                                ],
+                                            },
                                         },
                                     },
                                 },
-                            }],
+                            ],
                         },
                     },
                 };
@@ -556,7 +591,10 @@ describe('reducers/entities/files', () => {
                             post: {
                                 id: 'post',
                                 metadata: {
-                                    files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                                    files: [
+                                        {id: 'file1', post_id: 'post'},
+                                        {id: 'file2', post_id: 'post'},
+                                    ],
                                 },
                             },
                         },
@@ -594,21 +632,25 @@ describe('reducers/entities/files', () => {
                             post1: {
                                 id: 'post1',
                                 metadata: {
-                                    embeds: [{
-                                        type: 'permalink',
-                                        data: {
-                                            post: {
-                                                id: 'post',
-                                                metadata: {
-                                                    files: [{id: 'file1', post_id: 'post'}, {id: 'file2', post_id: 'post'}],
+                                    embeds: [
+                                        {
+                                            type: 'permalink',
+                                            data: {
+                                                post: {
+                                                    id: 'post',
+                                                    metadata: {
+                                                        files: [
+                                                            {id: 'file1', post_id: 'post'},
+                                                            {id: 'file2', post_id: 'post'},
+                                                        ],
+                                                    },
                                                 },
                                             },
                                         },
-                                    }],
+                                    ],
                                 },
                             },
                         },
-
                     },
                 };
 
@@ -643,13 +685,19 @@ describe('reducers/entities/files', () => {
                             post1: {
                                 id: 'post1',
                                 metadata: {
-                                    files: [{id: 'file1', post_id: 'post1'}, {id: 'file2', post_id: 'post1'}],
+                                    files: [
+                                        {id: 'file1', post_id: 'post1'},
+                                        {id: 'file2', post_id: 'post1'},
+                                    ],
                                 },
                             },
                             post2: {
                                 id: 'post2',
                                 metadata: {
-                                    files: [{id: 'file3', post_id: 'post2'}, {id: 'file4', post_id: 'post2'}],
+                                    files: [
+                                        {id: 'file3', post_id: 'post2'},
+                                        {id: 'file4', post_id: 'post2'},
+                                    ],
                                 },
                             },
                         },
@@ -692,33 +740,43 @@ describe('reducers/entities/files', () => {
                             post3: {
                                 id: 'post',
                                 metadata: {
-                                    embeds: [{
-                                        type: 'permalink',
-                                        data: {
-                                            post: {
-                                                id: 'post1',
-                                                metadata: {
-                                                    files: [{id: 'file1', post_id: 'post1'}, {id: 'file2', post_id: 'post1'}],
+                                    embeds: [
+                                        {
+                                            type: 'permalink',
+                                            data: {
+                                                post: {
+                                                    id: 'post1',
+                                                    metadata: {
+                                                        files: [
+                                                            {id: 'file1', post_id: 'post1'},
+                                                            {id: 'file2', post_id: 'post1'},
+                                                        ],
+                                                    },
                                                 },
                                             },
                                         },
-                                    }],
+                                    ],
                                 },
                             },
                             post4: {
                                 id: 'post',
                                 metadata: {
-                                    embeds: [{
-                                        type: 'permalink',
-                                        data: {
-                                            post: {
-                                                id: 'post2',
-                                                metadata: {
-                                                    files: [{id: 'file3', post_id: 'post2'}, {id: 'file4', post_id: 'post2'}],
+                                    embeds: [
+                                        {
+                                            type: 'permalink',
+                                            data: {
+                                                post: {
+                                                    id: 'post2',
+                                                    metadata: {
+                                                        files: [
+                                                            {id: 'file3', post_id: 'post2'},
+                                                            {id: 'file4', post_id: 'post2'},
+                                                        ],
+                                                    },
                                                 },
                                             },
                                         },
-                                    }],
+                                    ],
                                 },
                             },
                         },

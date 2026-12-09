@@ -18,7 +18,10 @@ export function SkipConfirmStepFooter({submitting, onBack, onPrimary}: FooterPro
     const {formatMessage} = useIntl();
 
     const backText = formatMessage({id: 'keep_remove_quarantined_content_modal.back.button_text', defaultMessage: 'Back'});
-    const primaryText = formatMessage({id: 'keep_remove_quarantined_content_modal.action_remove_without_report.button_text', defaultMessage: 'Remove without report'});
+    const primaryText = formatMessage({
+        id: 'keep_remove_quarantined_content_modal.action_remove_without_report.button_text',
+        defaultMessage: 'Remove without report',
+    });
 
     return (
         <div className='ModalFooterRow ModalFooterRow--end'>

@@ -42,11 +42,9 @@ export function isPostDraftEmpty(draft: PostDraft): boolean {
     const hasUploadingFiles = draft.uploadsInProgress?.length > 0;
 
     // Check for priority metadata
-    const hasPriority = draft.metadata?.priority && (
-        draft.metadata.priority.priority ||
-        draft.metadata.priority.requested_ack ||
-        draft.metadata.priority.persistent_notifications
-    );
+    const hasPriority =
+        draft.metadata?.priority &&
+        (draft.metadata.priority.priority || draft.metadata.priority.requested_ack || draft.metadata.priority.persistent_notifications);
 
     // Check for burn-on-read
     const hasBurnOnRead = draft.type === PostTypes.BURN_ON_READ;

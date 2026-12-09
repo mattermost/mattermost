@@ -30,17 +30,13 @@ describe('components/backstage/components/BackstageNavbar', () => {
     });
 
     test('should use team display_name when siteName is not provided', () => {
-        renderWithContext(
-            <BackstageNavbar team={activeTeam}/>,
-        );
+        renderWithContext(<BackstageNavbar team={activeTeam} />);
 
         expect(screen.getByText('Back to My Team')).toBeInTheDocument();
     });
 
     test('should render generic back link when team is undefined', () => {
-        renderWithContext(
-            <BackstageNavbar/>,
-        );
+        renderWithContext(<BackstageNavbar />);
 
         const link = screen.getByRole('link');
         expect(link).toHaveAttribute('href', '/');

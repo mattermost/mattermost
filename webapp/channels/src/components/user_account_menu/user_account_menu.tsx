@@ -43,7 +43,8 @@ export default function UserAccountMenu(props: Props) {
         });
     }
 
-    const isCustomStatusSet = !props.isCustomStatusExpired && props.customStatus && (props.customStatus.text?.length > 0 || props.customStatus.emoji?.length > 0);
+    const isCustomStatusSet =
+        !props.isCustomStatusExpired && props.customStatus && (props.customStatus.text?.length > 0 || props.customStatus.emoji?.length > 0);
     const shouldConfirmBeforeStatusChange = props.autoResetPref === '' && props.status === UserStatuses.OUT_OF_OFFICE;
 
     return (
@@ -54,7 +55,7 @@ export default function UserAccountMenu(props: Props) {
                 class: classNames('userAccountMenu_menuButton', {
                     withCustomStatus: isCustomStatusSet,
                 }),
-                'aria-label': formatMessage({id: 'userAccountMenu.menuButton.ariaLabel', defaultMessage: 'User\'s account menu'}),
+                'aria-label': formatMessage({id: 'userAccountMenu.menuButton.ariaLabel', defaultMessage: "User's account menu"}),
                 'aria-describedby': 'userAccountMenuButtonDescribedBy',
                 children: (
                     <UserAccountMenuButton
@@ -77,24 +78,16 @@ export default function UserAccountMenu(props: Props) {
                 horizontal: 'right',
             }}
         >
-            <UserAccountNameMenuItem
-                profilePicture={props.profilePicture}
-            />
-            <Menu.Separator/>
+            <UserAccountNameMenuItem profilePicture={props.profilePicture} />
+            <Menu.Separator />
             {props.status === UserStatuses.OUT_OF_OFFICE && (
                 <UserAccountOutOfOfficeMenuItem
                     userId={props.userId}
                     shouldConfirmBeforeStatusChange={shouldConfirmBeforeStatusChange}
                 />
             )}
-            {props.status === UserStatuses.OUT_OF_OFFICE && (
-                <Menu.Separator/>
-            )}
-            {props.isCustomStatusEnabled && !isCustomStatusSet && (
-                <UserAccountSetCustomStatusMenuItem
-                    openCustomStatusModal={openCustomStatusModal}
-                />
-            )}
+            {props.status === UserStatuses.OUT_OF_OFFICE && <Menu.Separator />}
+            {props.isCustomStatusEnabled && !isCustomStatusSet && <UserAccountSetCustomStatusMenuItem openCustomStatusModal={openCustomStatusModal} />}
             {props.isCustomStatusEnabled && isCustomStatusSet && (
                 <UserAccountCustomStatusMenuItem
                     timezone={props.timezone}
@@ -102,9 +95,7 @@ export default function UserAccountMenu(props: Props) {
                     openCustomStatusModal={openCustomStatusModal}
                 />
             )}
-            {props.isCustomStatusEnabled && (
-                <Menu.Separator/>
-            )}
+            {props.isCustomStatusEnabled && <Menu.Separator />}
             <UserAccountOnlineMenuItem
                 userId={props.userId}
                 shouldConfirmBeforeStatusChange={shouldConfirmBeforeStatusChange}
@@ -126,12 +117,10 @@ export default function UserAccountMenu(props: Props) {
                 shouldConfirmBeforeStatusChange={shouldConfirmBeforeStatusChange}
                 isStatusOffline={props.status === UserStatuses.OFFLINE}
             />
-            <Menu.Separator/>
-            <UserAccountProfileMenuItem
-                userId={props.userId}
-            />
-            <Menu.Separator/>
-            <UserAccountLogoutMenuItem/>
+            <Menu.Separator />
+            <UserAccountProfileMenuItem userId={props.userId} />
+            <Menu.Separator />
+            <UserAccountLogoutMenuItem />
         </Menu.Container>
     );
 }

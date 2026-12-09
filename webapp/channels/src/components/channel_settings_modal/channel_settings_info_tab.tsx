@@ -12,7 +12,12 @@ import type {ServerError} from '@mattermost/types/errors';
 import {patchChannel, updateChannelPrivacy} from 'mattermost-redux/actions/channels';
 import {General} from 'mattermost-redux/constants';
 import Permissions from 'mattermost-redux/constants/permissions';
-import {areManagedCategoriesEnabled, getChannelManagedCategoryName, isChannelCategorySortingEnabled, makeGetSidebarCategoryNamesForTeam} from 'mattermost-redux/selectors/entities/channel_categories';
+import {
+    areManagedCategoriesEnabled,
+    getChannelManagedCategoryName,
+    isChannelCategorySortingEnabled,
+    makeGetSidebarCategoryNamesForTeam,
+} from 'mattermost-redux/selectors/entities/channel_categories';
 import {isChannelAttributesRequiredEnabled, isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 
@@ -56,13 +61,7 @@ function hasTextChanged(value: string, savedValue?: string): boolean {
     return value !== (savedValue ?? '');
 }
 
-function ChannelSettingsInfoTab({
-    channel,
-    onCancel,
-    setAreThereUnsavedChanges,
-    showTabSwitchError,
-    isReadOnly = false,
-}: ChannelSettingsInfoTabProps) {
+function ChannelSettingsInfoTab({channel, onCancel, setAreThereUnsavedChanges, showTabSwitchError, isReadOnly = false}: ChannelSettingsInfoTabProps) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const channelKind = useChannelKind(channel);
@@ -117,7 +116,9 @@ function ChannelSettingsInfoTab({
         }
         return haveIChannelPermission(state, channel.team_id, channel.id, channelPropertiesPermission);
     });
-    const canManageChannelRoles = useSelector((state: GlobalState) => haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_ROLES));
+    const canManageChannelRoles = useSelector((state: GlobalState) =>
+        haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_ROLES),
+    );
 
     const showDefaultCategorySelector = useSelector(isChannelCategorySortingEnabled);
     const showDefaultCategoryField = showDefaultCategorySelector && !isDMorGroupChannel;
@@ -168,7 +169,7 @@ function ChannelSettingsInfoTab({
     const [channelUrl, setChannelURL] = useState(channel?.name ?? '');
     const [channelPurpose, setChannelPurpose] = useState(channel.purpose ?? '');
     const [channelHeader, setChannelHeader] = useState(channel?.header ?? '');
-    const [channelType, setChannelType] = useState<ChannelType>(channel?.type as ChannelType ?? Constants.OPEN_CHANNEL as ChannelType);
+    const [channelType, setChannelType] = useState<ChannelType>((channel?.type as ChannelType) ?? (Constants.OPEN_CHANNEL as ChannelType));
     const [discoverable, setDiscoverable] = useState<boolean>(channel?.discoverable ?? false);
 
     // Render condition: feature flag on, the in-progress type selection is
@@ -176,11 +177,8 @@ function ChannelSettingsInfoTab({
     // appears immediately during a Public->Private conversion, matching the
     // New Channel modal), and the channel is not archived or shared (the
     // server rejects discoverable patches on those anyway).
-    const showDiscoverableToggle = discoverableFeatureEnabled &&
-        !isDMorGroupChannel &&
-        channelType === Constants.PRIVATE_CHANNEL &&
-        channel.delete_at === 0 &&
-        !channel.shared;
+    const showDiscoverableToggle =
+        discoverableFeatureEnabled && !isDMorGroupChannel && channelType === Constants.PRIVATE_CHANNEL && channel.delete_at === 0 && !channel.shared;
 
     // UI Feedback: errors, states
     const [formError, setFormError] = useState('');
@@ -194,17 +192,20 @@ function ChannelSettingsInfoTab({
     const [hasAttributeChanges, setHasAttributeChanges] = useState(false);
 
     // Handler for channel name validation errors
-    const handleChannelNameError = useCallback((isError: boolean, errorMessage?: string) => {
-        setChannelNameError(errorMessage || '');
+    const handleChannelNameError = useCallback(
+        (isError: boolean, errorMessage?: string) => {
+            setChannelNameError(errorMessage || '');
 
-        // If there's an error, update the error to show in the SaveChangesPanel
-        if (isError && errorMessage) {
-            setFormError(errorMessage);
-        } else if (formError === channelNameError) {
-            // Only clear error if it's the same as the channel name error
-            setFormError('');
-        }
-    }, [channelNameError, formError, setFormError]);
+            // If there's an error, update the error to show in the SaveChangesPanel
+            if (isError && errorMessage) {
+                setFormError(errorMessage);
+            } else if (formError === channelNameError) {
+                // Only clear error if it's the same as the channel name error
+                setFormError('');
+            }
+        },
+        [channelNameError, formError, setFormError],
+    );
 
     const hasUnsavedChanges = useMemo(() => {
         if (hasTextChanged(channelHeader, channel.header)) {
@@ -215,28 +216,48 @@ function ChannelSettingsInfoTab({
             return false;
         }
 
-        return hasAttributeChanges ||
+        return (
+            hasAttributeChanges ||
             hasTextChanged(displayName, channel.display_name) ||
             hasTextChanged(channelUrl, channel.name) ||
             hasTextChanged(channelPurpose, channel.purpose) ||
             channelType !== channel.type ||
             (defaultCategoryName ?? '') !== (serverDefaultCategoryName ?? '') ||
             managedCategoryName !== serverManagedCategoryName ||
-            (showDiscoverableToggle && discoverable !== Boolean(channel.discoverable));
-    }, [channel, isDMorGroupChannel, hasAttributeChanges, displayName, channelUrl, channelPurpose, channelHeader, channelType, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle]);
+            (showDiscoverableToggle && discoverable !== Boolean(channel.discoverable))
+        );
+    }, [
+        channel,
+        isDMorGroupChannel,
+        hasAttributeChanges,
+        displayName,
+        channelUrl,
+        channelPurpose,
+        channelHeader,
+        channelType,
+        defaultCategoryName,
+        serverDefaultCategoryName,
+        managedCategoryName,
+        serverManagedCategoryName,
+        discoverable,
+        showDiscoverableToggle,
+    ]);
 
     useEffect(() => {
         setAreThereUnsavedChanges?.(hasUnsavedChanges);
     }, [hasUnsavedChanges, setAreThereUnsavedChanges]);
 
-    const handleURLChange = useCallback((newURL: string) => {
-        if (internalUrlError) {
-            setFormError('');
-            setSaveChangesPanelState(undefined);
-            setUrlError('');
-        }
-        setChannelURL(newURL.trim());
-    }, [internalUrlError]);
+    const handleURLChange = useCallback(
+        (newURL: string) => {
+            if (internalUrlError) {
+                setFormError('');
+                setSaveChangesPanelState(undefined);
+                setUrlError('');
+            }
+            setChannelURL(newURL.trim());
+        },
+        [internalUrlError],
+    );
 
     const togglePurposePreview = useCallback(() => {
         setShouldShowPreviewPurpose((prev) => !prev);
@@ -281,157 +302,192 @@ function ChannelSettingsInfoTab({
         setFormError('');
     };
 
-    const handleHeaderChange = useCallback((e: React.ChangeEvent<TextboxElement>) => {
-        const newValue = e.target.value;
+    const handleHeaderChange = useCallback(
+        (e: React.ChangeEvent<TextboxElement>) => {
+            const newValue = e.target.value;
 
-        // Update the header value
-        setChannelHeader(newValue);
+            // Update the header value
+            setChannelHeader(newValue);
 
-        // Check for character limit
-        if (newValue.trim().length > HEADER_MAX_LENGTH) {
-            setFormError(formatMessage(channelKindMessages.headerLengthError[channelKind], {maxLength: HEADER_MAX_LENGTH}));
-        } else if (formError && !channelNameError) {
-            // Only clear form error if there's no channel name error
-            // This prevents clearing channel name errors when editing the header
-            setFormError('');
-        }
-    }, [HEADER_MAX_LENGTH, formError, channelNameError, setFormError, formatMessage, channelKind]);
+            // Check for character limit
+            if (newValue.trim().length > HEADER_MAX_LENGTH) {
+                setFormError(formatMessage(channelKindMessages.headerLengthError[channelKind], {maxLength: HEADER_MAX_LENGTH}));
+            } else if (formError && !channelNameError) {
+                // Only clear form error if there's no channel name error
+                // This prevents clearing channel name errors when editing the header
+                setFormError('');
+            }
+        },
+        [HEADER_MAX_LENGTH, formError, channelNameError, setFormError, formatMessage, channelKind],
+    );
 
-    const handlePurposeChange = useCallback((e: React.ChangeEvent<TextboxElement>) => {
-        const newValue = e.target.value;
+    const handlePurposeChange = useCallback(
+        (e: React.ChangeEvent<TextboxElement>) => {
+            const newValue = e.target.value;
 
-        // Update the purpose value
-        setChannelPurpose(newValue);
+            // Update the purpose value
+            setChannelPurpose(newValue);
 
-        // Check for character limit
-        if (newValue.trim().length > Constants.MAX_CHANNELPURPOSE_LENGTH) {
-            setFormError(formatMessage(messages.purposeLengthError[channelKind], {maxLength: Constants.MAX_CHANNELPURPOSE_LENGTH}));
-        } else if (formError && !channelNameError) {
-            // Only clear server error if there's no channel name error
-            // This prevents clearing channel name errors when editing the purpose
-            setFormError('');
-        }
-    }, [formError, channelNameError, setFormError, formatMessage, channelKind]);
+            // Check for character limit
+            if (newValue.trim().length > Constants.MAX_CHANNELPURPOSE_LENGTH) {
+                setFormError(formatMessage(messages.purposeLengthError[channelKind], {maxLength: Constants.MAX_CHANNELPURPOSE_LENGTH}));
+            } else if (formError && !channelNameError) {
+                // Only clear server error if there's no channel name error
+                // This prevents clearing channel name errors when editing the purpose
+                setFormError('');
+            }
+        },
+        [formError, channelNameError, setFormError, formatMessage, channelKind],
+    );
 
-    const handleServerError = useCallback((err: ServerError) => {
-        const errorMsg = err.message || formatMessage({id: 'channel_settings.unknown_error', defaultMessage: 'Something went wrong.'});
-        setFormError(errorMsg);
-        setSaveChangesPanelState('error');
+    const handleServerError = useCallback(
+        (err: ServerError) => {
+            const errorMsg = err.message || formatMessage({id: 'channel_settings.unknown_error', defaultMessage: 'Something went wrong.'});
+            setFormError(errorMsg);
+            setSaveChangesPanelState('error');
 
-        // Check if the error is related to a URL conflict
-        if (err.message && (
-            err.message.toLowerCase().includes('url') ||
-            err.message.toLowerCase().includes('name') ||
-            err.message.toLowerCase().includes('already exists')
-        )) {
-            setUrlError(errorMsg); // Set the URL error to show in the URL input
-        }
-    }, [formatMessage]);
+            // Check if the error is related to a URL conflict
+            if (
+                err.message &&
+                (err.message.toLowerCase().includes('url') ||
+                    err.message.toLowerCase().includes('name') ||
+                    err.message.toLowerCase().includes('already exists'))
+            ) {
+                setUrlError(errorMsg); // Set the URL error to show in the URL input
+            }
+        },
+        [formatMessage],
+    );
 
     // Validate & Save - using useCallback to ensure it has the latest state values
-    const handleSave = useCallback(async (privacyValues?: ChannelPropertyValuePatchItems): Promise<boolean> => {
-        if (!channel) {
-            return false;
-        }
-
-        if (!isDMorGroupChannel && !displayName.trim()) {
-            setFormError(formatMessage(messages.displayNameRequired[channelKind]));
-            return false;
-        }
-
-        // Flushed before the channel patch, so an attribute-only change still
-        // reaches the server on this Save.
-        const flushAttributes = async (): Promise<boolean> => {
-            const saved = await attributesRef.current?.flush() ?? true;
-            if (!saved) {
-                handleServerError({
-                    message: formatMessage(messages.attributesSaveFailed[channelKind]),
-                } as ServerError);
+    const handleSave = useCallback(
+        async (privacyValues?: ChannelPropertyValuePatchItems): Promise<boolean> => {
+            if (!channel) {
+                return false;
             }
-            return saved;
-        };
 
-        // A conversion under required attributes must see the staged values
-        // already in place, so they go first; otherwise the privacy change does.
-        if (requiredAttributesEnforced && !await flushAttributes()) {
-            return false;
-        }
+            if (!isDMorGroupChannel && !displayName.trim()) {
+                setFormError(formatMessage(messages.displayNameRequired[channelKind]));
+                return false;
+            }
 
-        // write the code to validate if the channel is changing from public to private
-        if (channel.type === Constants.OPEN_CHANNEL && channelType === Constants.PRIVATE_CHANNEL) {
-            const {error} = await dispatch(privacyValues ? updateChannelPrivacy(channel.id, General.PRIVATE_CHANNEL, privacyValues) : updateChannelPrivacy(channel.id, General.PRIVATE_CHANNEL));
+            // Flushed before the channel patch, so an attribute-only change still
+            // reaches the server on this Save.
+            const flushAttributes = async (): Promise<boolean> => {
+                const saved = (await attributesRef.current?.flush()) ?? true;
+                if (!saved) {
+                    handleServerError({
+                        message: formatMessage(messages.attributesSaveFailed[channelKind]),
+                    } as ServerError);
+                }
+                return saved;
+            };
+
+            // A conversion under required attributes must see the staged values
+            // already in place, so they go first; otherwise the privacy change does.
+            if (requiredAttributesEnforced && !(await flushAttributes())) {
+                return false;
+            }
+
+            // write the code to validate if the channel is changing from public to private
+            if (channel.type === Constants.OPEN_CHANNEL && channelType === Constants.PRIVATE_CHANNEL) {
+                const {error} = await dispatch(
+                    privacyValues
+                        ? updateChannelPrivacy(channel.id, General.PRIVATE_CHANNEL, privacyValues)
+                        : updateChannelPrivacy(channel.id, General.PRIVATE_CHANNEL),
+                );
+                if (error) {
+                    handleServerError(error as ServerError);
+                    return false;
+                }
+            }
+
+            if (!requiredAttributesEnforced && !(await flushAttributes())) {
+                return false;
+            }
+
+            const updated: Partial<Channel> = {};
+            if (!isDMorGroupChannel && hasTextChanged(displayName, channel.display_name)) {
+                updated.display_name = displayName.trim();
+            }
+            if (!isDMorGroupChannel && hasTextChanged(channelUrl, channel.name)) {
+                updated.name = channelUrl.trim();
+            }
+            if (!isDMorGroupChannel && hasTextChanged(channelPurpose, channel.purpose)) {
+                updated.purpose = channelPurpose.trim();
+            }
+            if (hasTextChanged(channelHeader, channel.header)) {
+                updated.header = channelHeader.trim();
+            }
+            if ((defaultCategoryName ?? '') !== (serverDefaultCategoryName ?? '')) {
+                updated.default_category_name = defaultCategoryName ?? '';
+            }
+            if (managedCategoryName !== serverManagedCategoryName) {
+                updated.managed_category_name = managedCategoryName ?? '';
+            }
+
+            // Only include `discoverable` in the patch when (a) the toggle is
+            // actually rendered for this channel (private, FF on, not archived/
+            // shared) AND (b) the value has changed. We never send `discoverable`
+            // for a public channel — the server would 400 with
+            // model.channel.is_valid.discoverable.app_error.
+            if (showDiscoverableToggle && discoverable !== Boolean(channel.discoverable)) {
+                updated.discoverable = discoverable;
+            }
+
+            if (Object.keys(updated).length === 0) {
+                // Return true if no changes were made
+                return true;
+            }
+
+            const {data, error} = await dispatch(patchChannel(channel.id, updated));
             if (error) {
                 handleServerError(error as ServerError);
                 return false;
             }
-        }
 
-        if (!requiredAttributesEnforced && !await flushAttributes()) {
-            return false;
-        }
+            // After every successful save, update local state to match the saved values
+            // with this, we make sure that the unsavedChanges check will return false after saving
+            if (!isDMorGroupChannel) {
+                setDisplayName(data?.display_name ?? updated.display_name ?? channel.display_name);
+                setChannelURL(data?.name ?? updated.name ?? channel.name);
+                setChannelPurpose(data?.purpose ?? updated.purpose ?? channel.purpose);
+            }
+            setChannelHeader(data?.header ?? updated.header ?? channel.header);
+            setServerDefaultCategoryName(defaultCategoryName);
+            setServerManagedCategoryName(managedCategoryName);
+            if (data && 'discoverable' in data) {
+                setDiscoverable(Boolean(data.discoverable));
+            }
 
-        const updated: Partial<Channel> = {};
-        if (!isDMorGroupChannel && hasTextChanged(displayName, channel.display_name)) {
-            updated.display_name = displayName.trim();
-        }
-        if (!isDMorGroupChannel && hasTextChanged(channelUrl, channel.name)) {
-            updated.name = channelUrl.trim();
-        }
-        if (!isDMorGroupChannel && hasTextChanged(channelPurpose, channel.purpose)) {
-            updated.purpose = channelPurpose.trim();
-        }
-        if (hasTextChanged(channelHeader, channel.header)) {
-            updated.header = channelHeader.trim();
-        }
-        if ((defaultCategoryName ?? '') !== (serverDefaultCategoryName ?? '')) {
-            updated.default_category_name = defaultCategoryName ?? '';
-        }
-        if (managedCategoryName !== serverManagedCategoryName) {
-            updated.managed_category_name = managedCategoryName ?? '';
-        }
-
-        // Only include `discoverable` in the patch when (a) the toggle is
-        // actually rendered for this channel (private, FF on, not archived/
-        // shared) AND (b) the value has changed. We never send `discoverable`
-        // for a public channel — the server would 400 with
-        // model.channel.is_valid.discoverable.app_error.
-        if (showDiscoverableToggle && discoverable !== Boolean(channel.discoverable)) {
-            updated.discoverable = discoverable;
-        }
-
-        if (Object.keys(updated).length === 0) {
-            // Return true if no changes were made
             return true;
-        }
-
-        const {data, error} = await dispatch(patchChannel(channel.id, updated));
-        if (error) {
-            handleServerError(error as ServerError);
-            return false;
-        }
-
-        // After every successful save, update local state to match the saved values
-        // with this, we make sure that the unsavedChanges check will return false after saving
-        if (!isDMorGroupChannel) {
-            setDisplayName(data?.display_name ?? updated.display_name ?? channel.display_name);
-            setChannelURL(data?.name ?? updated.name ?? channel.name);
-            setChannelPurpose(data?.purpose ?? updated.purpose ?? channel.purpose);
-        }
-        setChannelHeader(data?.header ?? updated.header ?? channel.header);
-        setServerDefaultCategoryName(defaultCategoryName);
-        setServerManagedCategoryName(managedCategoryName);
-        if (data && 'discoverable' in data) {
-            setDiscoverable(Boolean(data.discoverable));
-        }
-
-        return true;
-    }, [channel, displayName, channelType, isDMorGroupChannel, channelUrl, channelPurpose, channelHeader, dispatch, formatMessage, handleServerError, defaultCategoryName, serverDefaultCategoryName, managedCategoryName, serverManagedCategoryName, discoverable, showDiscoverableToggle, channelKind, requiredAttributesEnforced]);
+        },
+        [
+            channel,
+            displayName,
+            channelType,
+            isDMorGroupChannel,
+            channelUrl,
+            channelPurpose,
+            channelHeader,
+            dispatch,
+            formatMessage,
+            handleServerError,
+            defaultCategoryName,
+            serverDefaultCategoryName,
+            managedCategoryName,
+            serverManagedCategoryName,
+            discoverable,
+            showDiscoverableToggle,
+            channelKind,
+            requiredAttributesEnforced,
+        ],
+    );
 
     // Handle save changes panel actions
     const handleSaveChanges = useCallback(async () => {
         // Check if privacy is changing from public to private
-        const isPrivacyChanging = channel.type === Constants.OPEN_CHANNEL &&
-                                 channelType === Constants.PRIVATE_CHANNEL;
+        const isPrivacyChanging = channel.type === Constants.OPEN_CHANNEL && channelType === Constants.PRIVATE_CHANNEL;
 
         // If privacy is changing, show confirmation modal; staged attribute edits
         // count as filled, so the dialog doesn't ask for them again
@@ -467,7 +523,7 @@ function ChannelSettingsInfoTab({
         setChannelURL(channel?.name ?? '');
         setChannelPurpose(channel?.purpose ?? '');
         setChannelHeader(channel?.header ?? '');
-        setChannelType(channel?.type as ChannelType ?? Constants.OPEN_CHANNEL as ChannelType);
+        setChannelType((channel?.type as ChannelType) ?? (Constants.OPEN_CHANNEL as ChannelType));
         setDefaultCategoryName(serverDefaultCategoryName);
         setManagedCategoryName(serverManagedCategoryName);
         setDiscoverable(Boolean(channel?.discoverable));
@@ -487,11 +543,7 @@ function ChannelSettingsInfoTab({
     }, [channel, onCancel, serverDefaultCategoryName, serverManagedCategoryName, setFormError]);
 
     // Calculate if there are errors
-    const hasErrors = Boolean(formError) ||
-                     characterLimitExceeded ||
-                     Boolean(channelNameError) ||
-                     Boolean(showTabSwitchError) ||
-                     Boolean(internalUrlError);
+    const hasErrors = Boolean(formError) || characterLimitExceeded || Boolean(channelNameError) || Boolean(showTabSwitchError) || Boolean(internalUrlError);
 
     const shouldShowPanel = hasUnsavedChanges || saveChangesPanelState === 'saved';
 
@@ -519,14 +571,10 @@ function ChannelSettingsInfoTab({
                 toPublic={false} // Always false since we're only converting from public to private
             />
 
-            {isReadOnly && <ChannelSettingsReadOnlyNotice/>}
+            {isReadOnly && <ChannelSettingsReadOnlyNotice />}
 
             {/* Channel Name Section*/}
-            <div
-                className='ChannelSettingsModal__infoTabTitle'
-            >
-                {formatMessage(messages.tabTitle[channelKind])}
-            </div>
+            <div className='ChannelSettingsModal__infoTabTitle'>{formatMessage(messages.tabTitle[channelKind])}</div>
             {!isDMorGroupChannel && (
                 <ChannelNameFormField
                     value={displayName}
@@ -636,7 +684,11 @@ function ChannelSettingsInfoTab({
                     onKeyPress={() => {}}
                     descriptionMessage={formatMessage(messages.purposeDescription[channelKind])}
                     hasError={channelPurpose.length > Constants.MAX_CHANNELPURPOSE_LENGTH}
-                    errorMessage={channelPurpose.length > Constants.MAX_CHANNELPURPOSE_LENGTH ? formatMessage(messages.purposeLengthError[channelKind], {maxLength: Constants.MAX_CHANNELPURPOSE_LENGTH}) : undefined}
+                    errorMessage={
+                        channelPurpose.length > Constants.MAX_CHANNELPURPOSE_LENGTH
+                            ? formatMessage(messages.purposeLengthError[channelKind], {maxLength: Constants.MAX_CHANNELPURPOSE_LENGTH})
+                            : undefined
+                    }
                     showCharacterCount={channelPurpose.length > Constants.MAX_CHANNELPURPOSE_LENGTH}
                     readOnly={!canManageChannelProperties}
                     name={formatMessage(messages.purposeLabel[channelKind])}
@@ -657,7 +709,11 @@ function ChannelSettingsInfoTab({
                 onKeyPress={() => {}}
                 descriptionMessage={formatMessage(messages.headerDescription[channelKind])}
                 hasError={channelHeader.length > HEADER_MAX_LENGTH}
-                errorMessage={channelHeader.length > HEADER_MAX_LENGTH ? formatMessage(channelKindMessages.headerLengthError[channelKind], {maxLength: HEADER_MAX_LENGTH}) : undefined}
+                errorMessage={
+                    channelHeader.length > HEADER_MAX_LENGTH
+                        ? formatMessage(channelKindMessages.headerLengthError[channelKind], {maxLength: HEADER_MAX_LENGTH})
+                        : undefined
+                }
                 showCharacterCount={channelHeader.length > HEADER_MAX_LENGTH}
                 readOnly={!canManageChannelProperties}
                 name={formatMessage(messages.headerLabel[channelKind])}
@@ -678,14 +734,15 @@ function ChannelSettingsInfoTab({
             )}
 
             {/* SaveChangesPanel for unsaved changes */}
-            {((canManageChannelProperties || canManageChannelRoles) && shouldShowPanel) && (
+            {(canManageChannelProperties || canManageChannelRoles) && shouldShowPanel && (
                 <SaveChangesPanel
                     handleSubmit={handleSaveChanges}
                     handleCancel={handleCancel}
                     handleClose={handleClose}
                     tabChangeError={hasErrors}
                     state={hasErrors ? 'error' : saveChangesPanelState}
-                    {...(!showTabSwitchError && { // for swowTabShiwthError use the default message
+                    {...(!showTabSwitchError && {
+                        // for swowTabShiwthError use the default message
                         customErrorMessage: formatMessage({
                             id: 'channel_settings.save_changes_panel.standard_error',
                             defaultMessage: 'There are errors in the form above',
@@ -716,11 +773,13 @@ const messages = {
     discoverableDescription: {
         channel: defineMessage({
             id: 'channel_settings.discoverable.description',
-            defaultMessage: 'Non-members can see this channel in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join.',
+            defaultMessage:
+                'Non-members can see this channel in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join.',
         }),
         board: defineMessage({
             id: 'channel_settings.discoverable.description.board',
-            defaultMessage: 'Non-members can see this board in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join.',
+            defaultMessage:
+                'Non-members can see this board in Browse Channels, the channel switcher, and shared permalinks. Message contents stay hidden until they join.',
         }),
     },
     purposeLengthError: {
@@ -846,11 +905,13 @@ const messages = {
     headerDescription: {
         channel: defineMessage({
             id: 'channel_settings.purpose.header',
-            defaultMessage: 'This is the text that will appear in the header of the channel beside the channel name. You can use markdown to include links by typing [Link Title](http://example.com).',
+            defaultMessage:
+                'This is the text that will appear in the header of the channel beside the channel name. You can use markdown to include links by typing [Link Title](http://example.com).',
         }),
         board: defineMessage({
             id: 'channel_settings.purpose.header.board',
-            defaultMessage: 'This is the text that will appear in the header of the board beside the board name. You can use markdown to include links by typing [Link Title](http://example.com).',
+            defaultMessage:
+                'This is the text that will appear in the header of the board beside the board name. You can use markdown to include links by typing [Link Title](http://example.com).',
         }),
     },
     headerLabel: {

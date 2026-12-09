@@ -78,9 +78,17 @@ describe('user utils', () => {
         it('should return correct suggestions for user (without full email)', () => {
             const suggestions = nameSuggestionsForUser(userObj);
             const expectedSuggestions = [
-                'test.user', '.user', 'user',
-                'test', 'user name', 'test user name', 'tester',
-                'software engineer at mattermost', 'engineer at mattermost', 'at mattermost', 'mattermost',
+                'test.user',
+                '.user',
+                'user',
+                'test',
+                'user name',
+                'test user name',
+                'tester',
+                'software engineer at mattermost',
+                'engineer at mattermost',
+                'at mattermost',
+                'mattermost',
                 'test.user_name',
             ];
             expect(suggestions).toEqual(expectedSuggestions);
@@ -89,9 +97,17 @@ describe('user utils', () => {
         it('should return correct suggestions for user (with full email when requested)', () => {
             const suggestions = nameSuggestionsForUser(userObj, true);
             const expectedSuggestions = [
-                'test.user', '.user', 'user',
-                'test', 'user name', 'test user name', 'tester',
-                'software engineer at mattermost', 'engineer at mattermost', 'at mattermost', 'mattermost',
+                'test.user',
+                '.user',
+                'user',
+                'test',
+                'user name',
+                'test user name',
+                'tester',
+                'software engineer at mattermost',
+                'engineer at mattermost',
+                'at mattermost',
+                'mattermost',
                 'test.user_name',
                 'test.user_name@example.com',
             ];
@@ -113,7 +129,8 @@ describe('user utils', () => {
         });
 
         it('should gracefully handle missing values for fields', () => {
-            const suggestions: string[] = nameSuggestionsForUser({...userObj,
+            const suggestions: string[] = nameSuggestionsForUser({
+                ...userObj,
                 username: '',
                 nickname: '',
                 first_name: '',
@@ -126,17 +143,13 @@ describe('user utils', () => {
 
         it('should handle different split username characters correctly', () => {
             const suggestions: string[] = nameSuggestionsForUser({...userObj, username: 'john-doe_jr'});
-            const expectedUsernameSuggestions: string[] = [
-                'john-doe_jr', '-doe_jr', 'doe_jr', '_jr', 'jr',
-            ];
+            const expectedUsernameSuggestions: string[] = ['john-doe_jr', '-doe_jr', 'doe_jr', '_jr', 'jr'];
             expect(suggestions).toEqual(expect.arrayContaining(expectedUsernameSuggestions));
         });
 
         it('should split position on whitespace', () => {
             const suggestions: string[] = nameSuggestionsForUser({...userObj, position: 'test-position split is corre_ct'});
-            const expectedPositionSuggestions: string[] = [
-                'test-position split is corre_ct', 'split is corre_ct', 'is corre_ct', 'corre_ct',
-            ];
+            const expectedPositionSuggestions: string[] = ['test-position split is corre_ct', 'split is corre_ct', 'is corre_ct', 'corre_ct'];
             expect(suggestions).toEqual(expect.arrayContaining(expectedPositionSuggestions));
         });
     });
@@ -460,7 +473,9 @@ describe('user utils', () => {
             expect(applyRolesFilters(nonAdminUser, [General.SYSTEM_USER_ROLE], [], nonAdminMembership)).toBe(true);
             expect(applyRolesFilters(nonAdminUser, [General.TEAM_USER_ROLE], [], nonAdminMembership)).toBe(true);
             expect(applyRolesFilters(nonAdminUser, [General.CHANNEL_USER_ROLE], [], nonAdminMembership)).toBe(true);
-            expect(applyRolesFilters(nonAdminUser, [General.SYSTEM_ADMIN_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_ADMIN_ROLE], [], nonAdminMembership)).toBe(false);
+            expect(
+                applyRolesFilters(nonAdminUser, [General.SYSTEM_ADMIN_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_ADMIN_ROLE], [], nonAdminMembership),
+            ).toBe(false);
             expect(applyRolesFilters(nonAdminUser, [], [General.SYSTEM_ADMIN_ROLE], nonAdminMembership)).toBe(true);
             expect(applyRolesFilters(nonAdminUser, [], [General.SYSTEM_USER_ROLE], nonAdminMembership)).toBe(false);
             expect(applyRolesFilters(nonAdminUser, [], [General.TEAM_USER_ROLE], nonAdminMembership)).toBe(false);
@@ -475,7 +490,9 @@ describe('user utils', () => {
             expect(applyRolesFilters(nonAdminUser, [General.SYSTEM_USER_ROLE], [], adminMembership)).toBe(true);
             expect(applyRolesFilters(nonAdminUser, [General.TEAM_ADMIN_ROLE], [], adminMembership)).toBe(true);
             expect(applyRolesFilters(nonAdminUser, [General.CHANNEL_ADMIN_ROLE], [], adminMembership)).toBe(true);
-            expect(applyRolesFilters(nonAdminUser, [General.SYSTEM_ADMIN_ROLE, General.TEAM_USER_ROLE, General.CHANNEL_USER_ROLE], [], adminMembership)).toBe(false);
+            expect(applyRolesFilters(nonAdminUser, [General.SYSTEM_ADMIN_ROLE, General.TEAM_USER_ROLE, General.CHANNEL_USER_ROLE], [], adminMembership)).toBe(
+                false,
+            );
             expect(applyRolesFilters(nonAdminUser, [], [General.TEAM_ADMIN_ROLE], adminMembership)).toBe(false);
             expect(applyRolesFilters(nonAdminUser, [], [General.CHANNEL_ADMIN_ROLE], adminMembership)).toBe(false);
             expect(applyRolesFilters(nonAdminUser, [General.SYSTEM_USER_ROLE], [General.CHANNEL_ADMIN_ROLE], adminMembership)).toBe(false);
@@ -485,9 +502,23 @@ describe('user utils', () => {
             const nonAdminMembership = {...TestHelper.fakeTeamMember(adminUser.id, team.id), scheme_admin: false, scheme_user: true};
             const adminMembership = {...TestHelper.fakeTeamMember(adminUser.id, team.id), scheme_admin: true, scheme_user: true};
             expect(applyRolesFilters(adminUser, [General.SYSTEM_ADMIN_ROLE], [], nonAdminMembership)).toBe(true);
-            expect(applyRolesFilters(adminUser, [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE], [], nonAdminMembership)).toBe(false);
+            expect(
+                applyRolesFilters(
+                    adminUser,
+                    [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE],
+                    [],
+                    nonAdminMembership,
+                ),
+            ).toBe(false);
             expect(applyRolesFilters(adminUser, [General.SYSTEM_ADMIN_ROLE], [], adminMembership)).toBe(true);
-            expect(applyRolesFilters(adminUser, [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE], [], adminMembership)).toBe(false);
+            expect(
+                applyRolesFilters(
+                    adminUser,
+                    [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE],
+                    [],
+                    adminMembership,
+                ),
+            ).toBe(false);
             expect(applyRolesFilters(adminUser, [], [General.SYSTEM_ADMIN_ROLE], nonAdminMembership)).toBe(false);
             expect(applyRolesFilters(adminUser, [], [General.SYSTEM_USER_ROLE], nonAdminMembership)).toBe(true);
         });
@@ -496,9 +527,23 @@ describe('user utils', () => {
             const nonAdminMembership = {...TestHelper.fakeTeamMember(guestUser.id, team.id), scheme_admin: false, scheme_user: true};
             const adminMembership = {...TestHelper.fakeTeamMember(guestUser.id, team.id), scheme_admin: true, scheme_user: true};
             expect(applyRolesFilters(guestUser, [General.SYSTEM_GUEST_ROLE], [], nonAdminMembership)).toBe(true);
-            expect(applyRolesFilters(guestUser, [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE], [], nonAdminMembership)).toBe(false);
+            expect(
+                applyRolesFilters(
+                    guestUser,
+                    [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE],
+                    [],
+                    nonAdminMembership,
+                ),
+            ).toBe(false);
             expect(applyRolesFilters(guestUser, [General.SYSTEM_GUEST_ROLE], [], adminMembership)).toBe(true);
-            expect(applyRolesFilters(guestUser, [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE], [], adminMembership)).toBe(false);
+            expect(
+                applyRolesFilters(
+                    guestUser,
+                    [General.SYSTEM_USER_ROLE, General.TEAM_USER_ROLE, General.TEAM_ADMIN_ROLE, General.CHANNEL_USER_ROLE, General.CHANNEL_ADMIN_ROLE],
+                    [],
+                    adminMembership,
+                ),
+            ).toBe(false);
             expect(applyRolesFilters(guestUser, [], [General.SYSTEM_GUEST_ROLE], adminMembership)).toBe(false);
         });
     });

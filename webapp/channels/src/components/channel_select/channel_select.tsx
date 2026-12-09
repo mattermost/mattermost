@@ -18,14 +18,7 @@ type Props = {
     selectDm: boolean;
 };
 
-const ChannelSelect = ({
-    channels,
-    selectOpen,
-    selectPrivate,
-    selectDm,
-    value,
-    onChange,
-}: Props) => {
+const ChannelSelect = ({channels, selectOpen, selectPrivate, selectDm, value, onChange}: Props) => {
     const intl = useIntl();
 
     const options = [

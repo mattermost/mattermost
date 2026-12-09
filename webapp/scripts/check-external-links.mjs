@@ -27,12 +27,7 @@ const UNCRAWLABLE_HOSTS = new Set([
 
 const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx'];
 
-const DIRECTORIES_TO_SCAN = [
-    'channels/src',
-    'platform/client/src',
-    'platform/components/src',
-    'platform/mattermost-redux/src',
-];
+const DIRECTORIES_TO_SCAN = ['channels/src', 'platform/client/src', 'platform/components/src', 'platform/mattermost-redux/src'];
 
 function getAllSourceFiles(dir, excludeTests = true) {
     const files = [];
@@ -105,9 +100,7 @@ function findAllMattermostUrls(rootDir, excludeTests = true) {
 }
 
 function isValidPermalink(url) {
-    return PERMALINK_PATTERN.test(url) ||
-        ROOT_DOMAIN_PATTERN.test(url) ||
-        PUSH_SERVER_PATTERN.test(url);
+    return PERMALINK_PATTERN.test(url) || ROOT_DOMAIN_PATTERN.test(url) || PUSH_SERVER_PATTERN.test(url);
 }
 
 function findNonPermalinkUrls(urlMap) {
@@ -124,7 +117,7 @@ const FETCH_HEADERS = {
     'User-Agent': 'Mozilla/5.0 (compatible; MattermostLinkChecker/1.0; +https://github.com/mattermost/mattermost)',
     // Not text/html: forum.mattermost.com (Discourse) answers HTML requests from
     // non-browser clients with a 403 "Checking your browser..." JS challenge.
-    'Accept': '*/*',
+    Accept: '*/*',
     'Accept-Language': 'en-US,en;q=0.5',
 };
 
@@ -364,7 +357,10 @@ function generateMarkdownSummary(results, urlMap, nonPermalinkUrls) {
         lines.push('|-----|-------|');
 
         for (const result of rateLimited) {
-            const files = urlMap.get(result.url).map((f) => `\`${f}\``).join(', ');
+            const files = urlMap
+                .get(result.url)
+                .map((f) => `\`${f}\``)
+                .join(', ');
             lines.push(`| ${result.url} | ${files} |`);
         }
         lines.push('');
@@ -377,7 +373,10 @@ function generateMarkdownSummary(results, urlMap, nonPermalinkUrls) {
 
         for (const result of broken) {
             const statusText = result.error ? `Error: ${result.error}` : `HTTP ${result.status}`;
-            const files = urlMap.get(result.url).map((f) => `\`${f}\``).join(', ');
+            const files = urlMap
+                .get(result.url)
+                .map((f) => `\`${f}\``)
+                .join(', ');
             lines.push(`| ${result.url} | ${statusText} | ${files} |`);
         }
         lines.push('');
@@ -445,17 +444,21 @@ async function main() {
         const output = {
             total: results.length,
             working: results.filter((r) => r.ok && !r.rateLimited).length,
-            rateLimited: results.filter((r) => r.rateLimited).map((r) => ({
-                url: r.url,
-                status: r.status,
-                files: urlMap.get(r.url),
-            })),
-            broken: results.filter((r) => !r.ok).map((r) => ({
-                url: r.url,
-                status: r.status,
-                error: r.error,
-                files: urlMap.get(r.url),
-            })),
+            rateLimited: results
+                .filter((r) => r.rateLimited)
+                .map((r) => ({
+                    url: r.url,
+                    status: r.status,
+                    files: urlMap.get(r.url),
+                })),
+            broken: results
+                .filter((r) => !r.ok)
+                .map((r) => ({
+                    url: r.url,
+                    status: r.status,
+                    error: r.error,
+                    files: urlMap.get(r.url),
+                })),
             nonPermalink: nonPermalinkUrls,
         };
         console.log(JSON.stringify(output, null, 2));
@@ -465,9 +468,11 @@ async function main() {
     return printResults(results, urlMap, nonPermalinkUrls);
 }
 
-main().then((exitCode) => {
-    process.exitCode = exitCode;
-}).catch((error) => {
-    console.error(chalk.red('Error:'), error);
-    process.exitCode = 1;
-});
+main()
+    .then((exitCode) => {
+        process.exitCode = exitCode;
+    })
+    .catch((error) => {
+        console.error(chalk.red('Error:'), error);
+        process.exitCode = 1;
+    });

@@ -55,9 +55,7 @@ class SidebarDirectChannel extends React.PureComponent<Props> {
         }
 
         if (teammate.id && teammate.delete_at) {
-            return (
-                <i className='icon icon-archive-outline'/>
-            );
+            return <i className='icon icon-archive-outline' />;
         }
 
         let className = '';
@@ -89,12 +87,15 @@ class SidebarDirectChannel extends React.PureComponent<Props> {
 
         let displayName = channel.display_name;
         if (this.props.currentUserId === teammate.id) {
-            displayName = this.props.intl.formatMessage({
-                id: 'sidebar.directchannel.you',
-                defaultMessage: '{displayname} (you)',
-            }, {
-                displayname: channel.display_name,
-            });
+            displayName = this.props.intl.formatMessage(
+                {
+                    id: 'sidebar.directchannel.you',
+                    defaultMessage: '{displayname} (you)',
+                },
+                {
+                    displayname: channel.display_name,
+                },
+            );
         }
 
         return (

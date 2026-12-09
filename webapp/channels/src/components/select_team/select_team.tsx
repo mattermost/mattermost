@@ -35,7 +35,13 @@ const TEAM_MEMBERSHIP_DENIAL_ERROR_ID = 'api.team.add_members.user_denied';
 const MATTERMOST_ACADEMY_TEAM_TRAINING_LINK = 'https://mattermost.com/pl/mattermost-academy-team-training';
 
 type Actions = {
-    getTeams: (page?: number, perPage?: number, includeTotalCount?: boolean, excludePolicyConstrained?: boolean, forDirectory?: boolean) => Promise<ActionResult<unknown>>;
+    getTeams: (
+        page?: number,
+        perPage?: number,
+        includeTotalCount?: boolean,
+        excludePolicyConstrained?: boolean,
+        forDirectory?: boolean,
+    ) => Promise<ActionResult<unknown>>;
     loadRolesIfNeeded: (roles: Iterable<string>) => void;
     addUserToTeam: (teamId: string, userId: string) => Promise<ActionResult<unknown>>;
 };
@@ -105,12 +111,9 @@ export default class SelectTeam extends React.PureComponent<Props, State> {
 
         // We don't want to increase the page number if no data came back previously
         if (!response.error && !(response.error instanceof Error)) {
-            this.setState((prevState) => (
-                {
-                    currentPage: prevState.currentPage + 1,
-                }
-            ),
-            );
+            this.setState((prevState) => ({
+                currentPage: prevState.currentPage + 1,
+            }));
         }
     };
 
@@ -131,11 +134,7 @@ export default class SelectTeam extends React.PureComponent<Props, State> {
                             id='join_team_group_constrained_denied_adminText'
                             defaultMessage={'You need to be a member of a linked group to join this team. You can add a group to this team <a>here</a>.'}
                             values={{
-                                a: (chunks) => (
-                                    <Link to='/admin_console/user_management/groups'>
-                                        {chunks}
-                                    </Link>
-                                ),
+                                a: (chunks) => <Link to='/admin_console/user_management/groups'>{chunks}</Link>,
                             }}
                         />
                     );
@@ -185,7 +184,7 @@ export default class SelectTeam extends React.PureComponent<Props, State> {
 
         let openContent;
         if (this.state.loadingTeamId) {
-            openContent = <LoadingScreen/>;
+            openContent = <LoadingScreen />;
         } else if (this.state.error) {
             openContent = (
                 <div className='signup__content'>
@@ -345,9 +344,9 @@ export default class SelectTeam extends React.PureComponent<Props, State> {
 
         let headerButton;
         if (this.state.error) {
-            headerButton = <BackButton onClick={this.clearError}/>;
+            headerButton = <BackButton onClick={this.clearError} />;
         } else if (isMemberOfTeam) {
-            headerButton = <BackButton/>;
+            headerButton = <BackButton />;
         } else {
             headerButton = (
                 <div className='signup-header'>
@@ -356,7 +355,7 @@ export default class SelectTeam extends React.PureComponent<Props, State> {
                         id='logout'
                         onClick={this.handleLogoutClick}
                     >
-                        <LogoutIcon/>
+                        <LogoutIcon />
                         <FormattedMessage
                             id='web.header.logout'
                             defaultMessage='Logout'
@@ -367,12 +366,10 @@ export default class SelectTeam extends React.PureComponent<Props, State> {
         }
         return (
             <div>
-                <AnnouncementBar/>
+                <AnnouncementBar />
                 {headerButton}
                 <div className='col-sm-12'>
-                    <div
-                        className={'select-team__container signup-team__container'}
-                    >
+                    <div className={'select-team__container signup-team__container'}>
                         <img
                             alt={'signup team logo'}
                             className='signup-team-logo'

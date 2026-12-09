@@ -19,18 +19,21 @@ type Props = {
 };
 
 const GifPicker = (props: Props) => {
-    const handleItemClick = useCallback((gif: IGif, event: SyntheticEvent<HTMLElement, Event>) => {
-        if (props.onGifClick) {
-            event.preventDefault();
+    const handleItemClick = useCallback(
+        (gif: IGif, event: SyntheticEvent<HTMLElement, Event>) => {
+            if (props.onGifClick) {
+                event.preventDefault();
 
-            const imageWithMarkdown = `![${gif.title}](${gif.images.fixed_height.url})`;
-            props.onGifClick(imageWithMarkdown);
-        }
-    }, [props.onGifClick]);
+                const imageWithMarkdown = `![${gif.title}](${gif.images.fixed_height.url})`;
+                props.onGifClick(imageWithMarkdown);
+            }
+        },
+        [props.onGifClick],
+    );
 
     const pickerWidth = useMemo(() => {
         const pickerWidth = props.getRootPickerNode?.()?.getBoundingClientRect()?.width ?? GIF_DEFAULT_WIDTH;
-        return (pickerWidth - (2 * GIF_MARGIN_ENDS));
+        return pickerWidth - 2 * GIF_MARGIN_ENDS;
     }, [props.getRootPickerNode]);
 
     return (

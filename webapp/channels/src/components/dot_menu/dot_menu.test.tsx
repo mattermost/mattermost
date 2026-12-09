@@ -112,8 +112,7 @@ describe('components/dot_menu/DotMenu', () => {
                 },
             },
             preferences: {
-                myPreferences: {
-                },
+                myPreferences: {},
             },
             users: {
                 profiles: {
@@ -151,9 +150,7 @@ describe('components/dot_menu/DotMenu', () => {
                     gm_post_id_1: gmPost,
                 },
                 postsInChannel: {
-                    other_gm_channel: [
-                        {order: [latestPost.id], recent: true},
-                    ],
+                    other_gm_channel: [{order: [latestPost.id], recent: true}],
                 },
                 postsInThread: {},
             },
@@ -225,10 +222,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             canEdit: true,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         expect(button).toBeInTheDocument();
@@ -246,10 +240,7 @@ describe('components/dot_menu/DotMenu', () => {
             canEdit: true,
             canDelete: true,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         await userEvent.click(button);
@@ -263,10 +254,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             canMove: true,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         await userEvent.click(button);
@@ -280,10 +268,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             canMove: false,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         await userEvent.click(button);
@@ -326,10 +311,7 @@ describe('components/dot_menu/DotMenu', () => {
             canMove: false, // BoR posts cannot be moved
             isBurnOnReadPost: true,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${borPost.id}`);
         await userEvent.click(button);
@@ -351,7 +333,7 @@ describe('components/dot_menu/DotMenu', () => {
             isBurnOnReadPost: true,
         };
 
-        renderWithContext(<DotMenuRoot {...props}/>, initialState);
+        renderWithContext(<DotMenuRoot {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${borPost.id}`);
         await userEvent.click(button);
@@ -371,10 +353,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             location: Locations.CENTER,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         await userEvent.click(button);
         const menuItem = screen.getByTestId(`unread_post_${baseProps.post.id}`);
@@ -386,10 +365,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             channelIsArchived: true,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         await userEvent.click(button);
         const menuItem = screen.queryByTestId(`unread_post_${baseProps.post.id}`);
@@ -401,10 +377,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             location: Locations.SEARCH,
         };
-        renderWithContext(
-            <DotMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...props} />, initialState);
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         await userEvent.click(button);
         const menuItem = screen.queryByTestId(`unread_post_${baseProps.post.id}`);
@@ -421,10 +394,7 @@ describe('components/dot_menu/DotMenu', () => {
                 ...baseProps,
                 ...caseProps,
             };
-            renderWithContext(
-                <DotMenu {...props}/>,
-                initialState,
-            );
+            renderWithContext(<DotMenu {...props} />, initialState);
             const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
             await userEvent.click(button);
             const menuItem = screen.getByTestId(`follow_post_thread_${baseProps.post.id}`);
@@ -445,10 +415,7 @@ describe('components/dot_menu/DotMenu', () => {
                 // canFollowThread should be false when collapsed threads is disabled or location is not CENTER/RHS
                 canFollowThread: false,
             };
-            renderWithContext(
-                <DotMenu {...props}/>,
-                initialState,
-            );
+            renderWithContext(<DotMenu {...props} />, initialState);
             const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
             await userEvent.click(button);
             const menuItem = screen.queryByTestId(`follow_post_thread_${baseProps.post.id}`);
@@ -466,10 +433,7 @@ describe('components/dot_menu/DotMenu', () => {
                 ...caseProps,
                 location: Locations.RHS_ROOT,
             };
-            renderWithContext(
-                <DotMenu {...props}/>,
-                initialState,
-            );
+            renderWithContext(<DotMenu {...props} />, initialState);
             const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
             await userEvent.click(button);
             const menuItem = screen.getByTestId(`follow_post_thread_${baseProps.post.id}`);
@@ -483,10 +447,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             post: post1,
         };
-        renderWithContext(
-            <DotMenuRoot {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenuRoot {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${post1.id}`);
         await userEvent.click(button);
@@ -500,10 +461,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             post: dmPost,
         };
-        renderWithContext(
-            <DotMenuRoot {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenuRoot {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${dmPost.id}`);
         await userEvent.click(button);
@@ -517,10 +475,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             post: gmPost,
         };
-        renderWithContext(
-            <DotMenuRoot {...props}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenuRoot {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${gmPost.id}`);
         await userEvent.click(button);
@@ -538,7 +493,7 @@ describe('components/dot_menu/DotMenu', () => {
             ...baseProps,
             post: burnOnReadPost,
         };
-        renderWithContext(<DotMenuRoot {...props}/>, initialState);
+        renderWithContext(<DotMenuRoot {...props} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${post1.id}`);
         await userEvent.click(button);
@@ -570,10 +525,7 @@ describe('components/dot_menu/DotMenu', () => {
                 },
             },
         };
-        renderWithContext(
-            <DotMenuRoot {...props}/>,
-            stateWithBorPost,
-        );
+        renderWithContext(<DotMenuRoot {...props} />, stateWithBorPost);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${borPost.id}`);
         await userEvent.click(button);
@@ -605,10 +557,7 @@ describe('components/dot_menu/DotMenu', () => {
                 },
             },
         };
-        renderWithContext(
-            <DotMenuRoot {...props}/>,
-            stateWithBorPost,
-        );
+        renderWithContext(<DotMenuRoot {...props} />, stateWithBorPost);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${borPost.id}`);
         await userEvent.click(button);
@@ -642,7 +591,7 @@ describe('components/dot_menu/DotMenu', () => {
             },
         };
 
-        renderWithContext(<DotMenuRoot {...props}/>, stateWithBorPost);
+        renderWithContext(<DotMenuRoot {...props} />, stateWithBorPost);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${borPost.id}`);
         await userEvent.click(button);
@@ -680,7 +629,14 @@ describe('components/dot_menu/DotMenu', () => {
             updated_by: 'user_1',
         };
 
-        function stateWith({flag, fields, permission, hasValue, channelAdmin, post = post1}: {
+        function stateWith({
+            flag,
+            fields,
+            permission,
+            hasValue,
+            channelAdmin,
+            post = post1,
+        }: {
             flag: boolean;
             fields: boolean;
             permission?: string;
@@ -751,7 +707,7 @@ describe('components/dot_menu/DotMenu', () => {
                 location: Locations.CENTER,
             };
 
-            renderWithContext(<DotMenuRoot {...props}/>, state);
+            renderWithContext(<DotMenuRoot {...props} />, state);
 
             await userEvent.click(screen.getByTestId(`PostDotMenu-Button-${post1.id}`));
         }
@@ -825,7 +781,13 @@ describe('components/dot_menu/DotMenu', () => {
     });
 
     describe('quote', () => {
-        const quotedPost = TestHelper.getPostMock({id: 'post_id_1', channel_id: 'channel_id_1', root_id: 'root_id_1', message: 'line one\n\nline two', type: '' as PostType});
+        const quotedPost = TestHelper.getPostMock({
+            id: 'post_id_1',
+            channel_id: 'channel_id_1',
+            root_id: 'root_id_1',
+            message: 'line one\n\nline two',
+            type: '' as PostType,
+        });
 
         test.each([
             [Locations.CENTER, false],

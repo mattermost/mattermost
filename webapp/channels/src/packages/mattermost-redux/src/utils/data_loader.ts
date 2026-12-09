@@ -14,11 +14,7 @@ abstract class DataLoader<Identifier, Result = unknown> {
 
     protected readonly pendingIdentifiers = new Set<Identifier>();
 
-    constructor(args: {
-        fetchBatch: (identifiers: Identifier[]) => Result;
-        maxBatchSize: number;
-        comparator?: Comparator;
-    }) {
+    constructor(args: {fetchBatch: (identifiers: Identifier[]) => Result; maxBatchSize: number; comparator?: Comparator}) {
         this.fetchBatch = args.fetchBatch;
         this.maxBatchSize = args.maxBatchSize;
         this.comparator = args.comparator;
@@ -152,12 +148,7 @@ export class DelayedDataLoader<Identifier> extends DataLoader<Identifier, Promis
         resolve(): void;
     }>();
 
-    constructor(args: {
-        fetchBatch: (identifiers: Identifier[]) => Promise<unknown>;
-        maxBatchSize: number;
-        wait: number;
-        comparator?: Comparator;
-    }) {
+    constructor(args: {fetchBatch: (identifiers: Identifier[]) => Promise<unknown>; maxBatchSize: number; wait: number; comparator?: Comparator}) {
         super(args);
 
         this.wait = args.wait;

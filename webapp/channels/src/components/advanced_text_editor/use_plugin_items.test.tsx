@@ -30,15 +30,12 @@ describe('components/advanced_text_editor/use_plugin_items', () => {
     }
 
     testPluginComponentErrorHandling((pluginComponent) => {
-        renderWithContext(
-            <TestHost/>,
-            {
-                plugins: {
-                    components: {
-                        PostEditorAction: [pluginComponent],
-                    },
+        renderWithContext(<TestHost />, {
+            plugins: {
+                components: {
+                    PostEditorAction: [pluginComponent],
                 },
-            } as any,
-        );
+            },
+        } as any);
     });
 });

@@ -29,7 +29,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleFavoriteChannel', () => {
                     channelID={channel.id}
                     isFavorite={false}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Add to Favorites');
@@ -42,7 +43,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleFavoriteChannel', () => {
     });
 
     test('should render menu item as disabled when channel is in a managed category', () => {
-        const isChannelInManagedCategorySpy = jest.spyOn(require('mattermost-redux/selectors/entities/channel_categories'), 'isChannelInManagedCategory').mockReturnValue(true);
+        const isChannelInManagedCategorySpy = jest
+            .spyOn(require('mattermost-redux/selectors/entities/channel_categories'), 'isChannelInManagedCategory')
+            .mockReturnValue(true);
 
         renderWithContext(
             <WithTestMenuContext>
@@ -50,7 +53,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleFavoriteChannel', () => {
                     channelID={channel.id}
                     isFavorite={false}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByRole('menuitem', {name: 'Add to Favorites'});
@@ -66,7 +70,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleFavoriteChannel', () => {
                     channelID={channel.id}
                     isFavorite={true}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Remove from Favorites');

@@ -24,7 +24,9 @@ export const CustomizeYourExperienceTour = () => {
         <p>
             <FormattedMessage
                 id='onboardingTour.customizeYourExperience.Description'
-                defaultMessage={'Set your availability, add a custom status, and access Settings and your Profile to configure your experience, including notification preferences and custom theme colors.'}
+                defaultMessage={
+                    'Set your availability, add a custom status, and access Settings and your Profile to configure your experience, including notification preferences and custom theme colors.'
+                }
             />
         </p>
     );
@@ -45,4 +47,3 @@ export const CustomizeYourExperienceTour = () => {
         />
     );
 };
-

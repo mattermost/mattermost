@@ -5,19 +5,14 @@ import React from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import {
-    PhoneIcon,
-} from '@mattermost/compass-icons/components';
+import {PhoneIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import {getChannelByName} from 'mattermost-redux/selectors/entities/channels';
 
-import {
-    isCallsEnabled as getIsCallsEnabled,
-    getSessionsInCalls,
-} from 'selectors/calls';
+import {isCallsEnabled as getIsCallsEnabled, getSessionsInCalls} from 'selectors/calls';
 
 import type {DialablePhone} from 'components/call_options_menu';
 import CallOptionsMenu, {useCanStartCall, usePhoneCallOptions, useStartDMCall} from 'components/call_options_menu';
@@ -48,13 +43,7 @@ export function isUserInCall(state: GlobalState, userId: string, channelId: stri
     return false;
 }
 
-const CallButton = ({
-    userId,
-    currentUserId,
-    fullname,
-    username,
-    hide,
-}: Props) => {
+const CallButton = ({userId, currentUserId, fullname, username, hide}: Props) => {
     const {formatMessage} = useIntl();
 
     const isCallsEnabled = useSelector((state: GlobalState) => getIsCallsEnabled(state));
@@ -105,22 +94,24 @@ const CallButton = ({
 
     // We disable the button if there's already a call ongoing with the user.
     const disabled = hasDMCall;
-    const startCallMessage = hasDMCall ? formatMessage({
-        id: 'user_profile.call.ongoing',
-        defaultMessage: 'Call with {user} is ongoing',
-    }, {user: fullname || username},
-    ) : formatMessage({
-        id: 'user_profile.call.start',
-        defaultMessage: 'Start Call',
-    });
+    const startCallMessage = hasDMCall
+        ? formatMessage(
+              {
+                  id: 'user_profile.call.ongoing',
+                  defaultMessage: 'Call with {user} is ongoing',
+              },
+              {user: fullname || username},
+          )
+        : formatMessage({
+              id: 'user_profile.call.start',
+              defaultMessage: 'Start Call',
+          });
     const callButton = (
-        <WithTooltip
-            title={startCallMessage}
-        >
+        <WithTooltip title={startCallMessage}>
             <IconButton
                 id='startCallButton'
                 size='small'
-                icon={<Icon glyph={<PhoneIcon/>}/>}
+                icon={<Icon glyph={<PhoneIcon />} />}
                 disabled={disabled}
                 aria-label={startCallMessage}
             />

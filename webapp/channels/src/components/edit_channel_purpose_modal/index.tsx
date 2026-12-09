@@ -26,9 +26,12 @@ function mapStateToProps(state: GlobalState, ownProps: {channel?: Channel}) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            patchChannel,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                patchChannel,
+            },
+            dispatch,
+        ),
     };
 }
 

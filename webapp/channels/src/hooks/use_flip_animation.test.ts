@@ -153,8 +153,7 @@ describe('useFLIPAnimation', () => {
                 useFLIPAnimation({
                     items,
                     getElement: (id) => document.getElementById(id),
-                    getAnimationTargets: (row) =>
-                        Array.from(row.querySelectorAll('span')) as HTMLElement[],
+                    getAnimationTargets: (row) => Array.from(row.querySelectorAll('span')) as HTMLElement[],
                 }),
             {initialProps: {items: ['row1', 'row2']}},
         );

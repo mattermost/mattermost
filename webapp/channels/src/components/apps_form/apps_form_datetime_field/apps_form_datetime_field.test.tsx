@@ -22,9 +22,7 @@ jest.mock('components/datetime_input/datetime_input', () => ({
                 data-testid='datetime-input'
                 data-manual-time-entry={String(Boolean(manualTimeEntry))}
             >
-                <button onClick={() => handleChange(time)}>
-                    {time ? time.format('MMM D, YYYY h:mm A') : 'Select datetime'}
-                </button>
+                <button onClick={() => handleChange(time)}>{time ? time.format('MMM D, YYYY h:mm A') : 'Select datetime'}</button>
             </div>
         );
     },

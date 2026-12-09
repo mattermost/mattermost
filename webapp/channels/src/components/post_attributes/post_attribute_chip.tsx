@@ -54,58 +54,56 @@ type Props = {
  */
 export default function PostAttributeChip({field, value, interactive = true}: Props) {
     switch (field.type) {
-    // `select` and `rank` store one option, so the join is that option's label
-    // alone.
-    case 'select':
-    case 'rank':
-    case 'multiselect':
-        return (
-            <OptionsChip
-                field={field}
-                value={value}
-            />
-        );
+        // `select` and `rank` store one option, so the join is that option's label
+        // alone.
+        case 'select':
+        case 'rank':
+        case 'multiselect':
+            return (
+                <OptionsChip
+                    field={field}
+                    value={value}
+                />
+            );
 
-    case 'user':
-        return (
-            <UserChip
-                userId={typeof value.value === 'string' ? value.value : ''}
-                interactive={interactive}
-            />
-        );
-
-    // One person reads as a `user` chip and nobody as nothing, decided here so
-    // that only a chip of several people looks up the profiles it needs.
-    case 'multiuser': {
-        const userIds = toValueList(value.value).map(String);
-        if (userIds.length === 0) {
-            return null;
-        }
-
-        if (userIds.length === 1) {
+        case 'user':
             return (
                 <UserChip
-                    userId={userIds[0]}
+                    userId={typeof value.value === 'string' ? value.value : ''}
                     interactive={interactive}
                 />
             );
+
+        // One person reads as a `user` chip and nobody as nothing, decided here so
+        // that only a chip of several people looks up the profiles it needs.
+        case 'multiuser': {
+            const userIds = toValueList(value.value).map(String);
+            if (userIds.length === 0) {
+                return null;
+            }
+
+            if (userIds.length === 1) {
+                return (
+                    <UserChip
+                        userId={userIds[0]}
+                        interactive={interactive}
+                    />
+                );
+            }
+
+            return <MultiUserChip userIds={userIds} />;
         }
 
-        return (
-            <MultiUserChip userIds={userIds}/>
-        );
-    }
+        case 'text':
+            return (
+                <TextChip
+                    field={field}
+                    value={value}
+                />
+            );
 
-    case 'text':
-        return (
-            <TextChip
-                field={field}
-                value={value}
-            />
-        );
-
-    default:
-        return null;
+        default:
+            return null;
     }
 }
 
@@ -150,7 +148,9 @@ function OptionsChip({field, value}: {field: PropertyField; value: PropertyValue
                         }}
                     />
                 </span>
-            ) : joined}
+            ) : (
+                joined
+            )}
         </Chip>
     );
 }
@@ -188,101 +188,105 @@ function TextChip({field, value}: {field: PropertyField; value: PropertyValue<un
     const stored = value.value === null || value.value === undefined ? '' : String(value.value);
 
     switch (textSubtype(field)) {
-    case 'channel': {
-        const channel = (metadata as ChannelFieldMetadata | undefined)?.channel;
-        const hasIcon = channel?.type === Constants.OPEN_CHANNEL || channel?.type === Constants.PRIVATE_CHANNEL;
+        case 'channel': {
+            const channel = (metadata as ChannelFieldMetadata | undefined)?.channel;
+            const hasIcon = channel?.type === Constants.OPEN_CHANNEL || channel?.type === Constants.PRIVATE_CHANNEL;
 
-        return (
-            <Chip
-                size='small'
-                className='PostAttributeChip PostAttributeChip--capped'
-                data-testid='channel-property'
-                leadingIcon={hasIcon ? <ChannelIcon channel={channel}/> : undefined}
-            >
-                {channel ? channel.display_name : (
-                    <FormattedMessage
-                        id='post_card.channel_property.deleted_channel'
-                        defaultMessage='Deleted channel ID: {channelId}'
-                        values={{channelId: stored}}
-                    />
-                )}
-            </Chip>
-        );
-    }
+            return (
+                <Chip
+                    size='small'
+                    className='PostAttributeChip PostAttributeChip--capped'
+                    data-testid='channel-property'
+                    leadingIcon={hasIcon ? <ChannelIcon channel={channel} /> : undefined}
+                >
+                    {channel ? (
+                        channel.display_name
+                    ) : (
+                        <FormattedMessage
+                            id='post_card.channel_property.deleted_channel'
+                            defaultMessage='Deleted channel ID: {channelId}'
+                            values={{channelId: stored}}
+                        />
+                    )}
+                </Chip>
+            );
+        }
 
-    case 'team': {
-        const team = (metadata as TeamFieldMetadata | undefined)?.team;
-        const image = team ? imageURLForTeam(team) : null;
+        case 'team': {
+            const team = (metadata as TeamFieldMetadata | undefined)?.team;
+            const image = team ? imageURLForTeam(team) : null;
 
-        return (
-            <Chip
-                size='small'
-                className='PostAttributeChip PostAttributeChip--capped'
-                data-testid='team-property'
-                leadingAvatar={image ? {src: image, alt: ''} : undefined}
-            >
-                {team ? team.display_name : (
-                    <FormattedMessage
-                        id='post_card.channel_property.deleted_team'
-                        defaultMessage='Deleted team ID: {teamId}'
-                        values={{teamId: stored}}
-                    />
-                )}
-            </Chip>
-        );
-    }
+            return (
+                <Chip
+                    size='small'
+                    className='PostAttributeChip PostAttributeChip--capped'
+                    data-testid='team-property'
+                    leadingAvatar={image ? {src: image, alt: ''} : undefined}
+                >
+                    {team ? (
+                        team.display_name
+                    ) : (
+                        <FormattedMessage
+                            id='post_card.channel_property.deleted_team'
+                            defaultMessage='Deleted team ID: {teamId}'
+                            values={{teamId: stored}}
+                        />
+                    )}
+                </Chip>
+            );
+        }
 
-    case 'timestamp':
-        return (
-            <Chip
-                size='small'
-                className='PostAttributeChip PostAttributeChip--capped'
-                data-testid='timestamp-property'
-            >
-                <TimestampPropertyRenderer value={value}/>
-            </Chip>
-        );
+        case 'timestamp':
+            return (
+                <Chip
+                    size='small'
+                    className='PostAttributeChip PostAttributeChip--capped'
+                    data-testid='timestamp-property'
+                >
+                    <TimestampPropertyRenderer value={value} />
+                </Chip>
+            );
 
-    // A whole message preview can't sit in a chip. The chip names where the
-    // message is; the hover card and the modal show the rest.
-    case 'post': {
-        const channel = (metadata as PostPreviewFieldMetadata | undefined)?.channel;
+        // A whole message preview can't sit in a chip. The chip names where the
+        // message is; the hover card and the modal show the rest.
+        case 'post': {
+            const channel = (metadata as PostPreviewFieldMetadata | undefined)?.channel;
 
-        return (
-            <Chip
-                size='small'
-                className='PostAttributeChip PostAttributeChip--capped'
-                data-testid='post-preview-property'
-            >
-                {channel ? (
-                    <FormattedMessage
-                        id='post_attributes.chip.post_in_channel'
-                        defaultMessage='Message in ~{channel}'
-                        description='Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in.'
-                        values={{channel: channel.display_name}}
-                    />
-                ) : (
-                    <FormattedMessage
-                        id='post_attributes.chip.post'
-                        defaultMessage='Message'
-                        description='Text of an attribute chip under a post whose value is a link to another message, when that message is not loaded. Noun.'
-                    />
-                )}
-            </Chip>
-        );
-    }
+            return (
+                <Chip
+                    size='small'
+                    className='PostAttributeChip PostAttributeChip--capped'
+                    data-testid='post-preview-property'
+                >
+                    {channel ? (
+                        <FormattedMessage
+                            id='post_attributes.chip.post_in_channel'
+                            defaultMessage='Message in ~{channel}'
+                            description='Text of an attribute chip under a post whose value is a link to another message. {channel} is the name of the channel that message is in.'
+                            values={{channel: channel.display_name}}
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='post_attributes.chip.post'
+                            defaultMessage='Message'
+                            description='Text of an attribute chip under a post whose value is a link to another message, when that message is not loaded. Noun.'
+                        />
+                    )}
+                </Chip>
+            );
+        }
 
-    default:
-        return (
-            <Chip
-                size='small'
-                className='PostAttributeChip PostAttributeChip--capped'
-                data-testid='text-property'
-                title={stored}
-            >
-                {stored}
-            </Chip>
-        );
+        default:
+            return (
+                <Chip
+                    size='small'
+                    className='PostAttributeChip PostAttributeChip--capped'
+                    data-testid='text-property'
+                    title={stored}
+                >
+                    {stored}
+                </Chip>
+            );
     }
 }
 

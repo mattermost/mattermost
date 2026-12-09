@@ -13,7 +13,6 @@ import type {ChannelKind} from 'types/store/plugins';
 import './channel_activity_warning_modal.scss';
 
 type Props = {
-
     /** Whether the modal is open/visible */
     isOpen: boolean;
 
@@ -31,12 +30,7 @@ type Props = {
  * Modal that warns users about exposing channel history when modifying access rules.
  * Requires user acknowledgment before allowing the action to proceed.
  */
-const ChannelActivityWarningModal: React.FC<Props> = ({
-    isOpen,
-    onClose,
-    onConfirm,
-    channelKind = 'channel',
-}) => {
+const ChannelActivityWarningModal: React.FC<Props> = ({isOpen, onClose, onConfirm, channelKind = 'channel'}) => {
     const [acknowledgeRisk, setAcknowledgeRisk] = useState(false);
 
     const handleConfirm = useCallback(() => {
@@ -72,7 +66,7 @@ const ChannelActivityWarningModal: React.FC<Props> = ({
         <ConfirmModal
             id='activityWarningModal'
             show={isOpen}
-            title={<FormattedMessage {...messages.title[channelKind]}/>}
+            title={<FormattedMessage {...messages.title[channelKind]} />}
             message={
                 <div className='channel-activity-warning-content'>
                     <div className='warning-description'>
@@ -85,7 +79,7 @@ const ChannelActivityWarningModal: React.FC<Props> = ({
             }
             showCheckbox={true}
             checkboxClass='checkbox text-left mb-0 activity-warning-checkbox'
-            checkboxText={<FormattedMessage {...messages.acknowledge[channelKind]}/>}
+            checkboxText={<FormattedMessage {...messages.acknowledge[channelKind]} />}
             confirmButtonText={
                 <FormattedMessage
                     id='channel_settings.activity_warning.save_and_apply'

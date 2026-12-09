@@ -56,9 +56,7 @@ describe('useRenderPermission', () => {
     });
 
     test('returns the default while the decision is in flight, then the decision', async () => {
-        const scope = nock(Client4.getBaseRoute()).
-            post('/access_control/decisions/actions/search').
-            reply(200, decisionResponse(false));
+        const scope = nock(Client4.getBaseRoute()).post('/access_control/decisions/actions/search').reply(200, decisionResponse(false));
 
         const {result} = renderHookWithContext(() => useRenderPermission(args, true), baseState());
 
@@ -106,13 +104,9 @@ describe('useRenderPermission', () => {
     });
 
     test('two hooks on the same resource and action issue a single request', async () => {
-        const search = jest.spyOn(Client4, 'searchAccessControlDecisionActions').
-            mockResolvedValue(decisionResponse(true));
+        const search = jest.spyOn(Client4, 'searchAccessControlDecisionActions').mockResolvedValue(decisionResponse(true));
 
-        const {result} = renderHookWithContext(() => [
-            useRenderPermission(args, false),
-            useRenderPermission(args, false),
-        ], baseState());
+        const {result} = renderHookWithContext(() => [useRenderPermission(args, false), useRenderPermission(args, false)], baseState());
 
         await waitFor(() => {
             expect(result.current).toEqual([true, true]);
@@ -134,10 +128,10 @@ describe('useRenderPermission', () => {
             },
         });
 
-        const {result} = renderHookWithContext(() => [
-            useRenderPermission(args, false),
-            useRenderPermission({...args, action: 'download_file_attachment'}, true),
-        ], baseState());
+        const {result} = renderHookWithContext(
+            () => [useRenderPermission(args, false), useRenderPermission({...args, action: 'download_file_attachment'}, true)],
+            baseState(),
+        );
 
         await waitFor(() => {
             expect(result.current).toEqual([true, false]);

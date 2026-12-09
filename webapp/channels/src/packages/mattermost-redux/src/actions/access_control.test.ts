@@ -38,10 +38,7 @@ describe('Actions.AccessControl', () => {
             seedPolicy();
             expect(store.getState().entities.admin.accessControlPolicies.policy1).toBeDefined();
 
-            nock(Client4.getBaseRoute()).
-                delete('/access_control_policies/policy1').
-                query(true).
-                reply(200, {status: 'OK'});
+            nock(Client4.getBaseRoute()).delete('/access_control_policies/policy1').query(true).reply(200, {status: 'OK'});
 
             const result: any = await store.dispatch(AccessControlActions.deleteAccessControlPolicy('policy1'));
 
@@ -52,10 +49,7 @@ describe('Actions.AccessControl', () => {
         it('returns an error and keeps the policy on a server failure', async () => {
             seedPolicy();
 
-            nock(Client4.getBaseRoute()).
-                delete('/access_control_policies/policy1').
-                query(true).
-                reply(403, {message: 'forbidden'});
+            nock(Client4.getBaseRoute()).delete('/access_control_policies/policy1').query(true).reply(403, {message: 'forbidden'});
 
             const result: any = await store.dispatch(AccessControlActions.deleteAccessControlPolicy('policy1'));
 

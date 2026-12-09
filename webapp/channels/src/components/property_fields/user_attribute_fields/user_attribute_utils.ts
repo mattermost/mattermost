@@ -46,22 +46,22 @@ export function canEditUserAttribute(field: UserPropertyField, opts: UserAttribu
     // target the system, so admin resolves to manage_system and empty defaults to member.
     const level = field.permission_values ?? '';
     switch (level) {
-    case 'none':
-    case 'creator':
-        // creator is the author of the entity an action concerns; a user attribute
-        // has no such author, so no one is granted the edit through it.
-        return false;
-    case 'sysadmin':
-    case 'admin':
-        return opts.canEditAdminManaged;
-    case 'everyone':
-    case 'member':
-    case '':
-        return true;
-    default: {
-        const unhandled: never = level;
-        return unhandled;
-    }
+        case 'none':
+        case 'creator':
+            // creator is the author of the entity an action concerns; a user attribute
+            // has no such author, so no one is granted the edit through it.
+            return false;
+        case 'sysadmin':
+        case 'admin':
+            return opts.canEditAdminManaged;
+        case 'everyone':
+        case 'member':
+        case '':
+            return true;
+        default: {
+            const unhandled: never = level;
+            return unhandled;
+        }
     }
 }
 
@@ -88,9 +88,7 @@ export function validateUserAttributeValue(field: UserPropertyField, value: User
 }
 
 export function getVisibleUserAttributeFields(fields: UserPropertyField[]): UserPropertyField[] {
-    return fields.
-        filter((field) => field.attrs?.access_mode !== 'source_only').
-        sort((a, b) => (a.attrs?.sort_order || 0) - (b.attrs?.sort_order || 0));
+    return fields.filter((field) => field.attrs?.access_mode !== 'source_only').sort((a, b) => (a.attrs?.sort_order || 0) - (b.attrs?.sort_order || 0));
 }
 
 export function isSameUserAttributeValue(a?: UserAttributeValue, b?: UserAttributeValue): boolean {
@@ -98,9 +96,7 @@ export function isSameUserAttributeValue(a?: UserAttributeValue, b?: UserAttribu
         return true;
     }
     if (Array.isArray(a) || Array.isArray(b)) {
-        return Array.isArray(a) && Array.isArray(b) &&
-            a.length === b.length &&
-            a.every((item, index) => item === b[index]);
+        return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((item, index) => item === b[index]);
     }
     return a === b;
 }
@@ -109,21 +105,21 @@ export function getEmptyUserAttributeValue(field: UserPropertyField): UserAttrib
     // Number and checkbox fields cannot be user attributes (the access control group refuses
     // them), so those cases are never reached; they are listed to keep the switch exhaustive.
     switch (field.type) {
-    case 'text':
-    case 'select':
-    case 'rank':
-    case 'date':
-    case 'user':
-    case 'number':
-    case 'checkbox':
-        return '';
-    case 'multiselect':
-    case 'graph':
-    case 'multiuser':
-        return [];
-    default: {
-        const unhandled: never = field.type;
-        return unhandled;
-    }
+        case 'text':
+        case 'select':
+        case 'rank':
+        case 'date':
+        case 'user':
+        case 'number':
+        case 'checkbox':
+            return '';
+        case 'multiselect':
+        case 'graph':
+        case 'multiuser':
+            return [];
+        default: {
+            const unhandled: never = field.type;
+            return unhandled;
+        }
     }
 }

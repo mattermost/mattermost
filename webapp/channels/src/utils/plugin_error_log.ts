@@ -15,10 +15,7 @@ export function createPluginErrorLog(label: string, {subject = 'matcher', outcom
         logged.add(pluginId);
 
         // eslint-disable-next-line no-console
-        console.error(
-            `${label}: ${subject} for plugin '${pluginId}' threw — ${outcome}.`,
-            err,
-        );
+        console.error(`${label}: ${subject} for plugin '${pluginId}' threw — ${outcome}.`, err);
     };
 
     // Clears all entries, or just one plugin's, so its next throw logs again (e.g. on re-registration).

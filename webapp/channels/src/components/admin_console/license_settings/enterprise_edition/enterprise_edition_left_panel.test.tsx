@@ -17,7 +17,7 @@ import EnterpriseEditionLeftPanel from './enterprise_edition_left_panel';
 import type {EnterpriseEditionProps} from './enterprise_edition_left_panel';
 
 jest.mock('react-router-dom', () => ({
-    ...jest.requireActual('react-router-dom') as typeof import('react-router-dom'),
+    ...(jest.requireActual('react-router-dom') as typeof import('react-router-dom')),
     useLocation: () => {
         return {
             pathname: '',
@@ -89,12 +89,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
     };
 
     test('should format the Users field', () => {
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...baseProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...baseProps} />, initialState);
 
         expect(screen.getByText('LICENSED SEATS:')).toBeInTheDocument();
         expect(screen.getByText('1,000')).toBeInTheDocument();
@@ -109,12 +104,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             },
         });
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...baseProps} />, testState);
 
         expect(screen.getByText(Intl.NumberFormat('en').format(baseProps.statsActiveUsers))).toHaveClass('value');
         expect(screen.getByText(Intl.NumberFormat('en').format(baseProps.statsActiveUsers))).not.toHaveClass('value--warning-over-seats-purchased');
@@ -139,12 +129,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             },
         });
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...props}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...props} />, testState);
 
         expect(screen.getByText(Intl.NumberFormat('en').format(exceedHighLimitExtraUsersError))).toHaveClass('value');
         expect(screen.getByText(Intl.NumberFormat('en').format(exceedHighLimitExtraUsersError))).toHaveClass('value--over-seats-purchased');
@@ -172,12 +157,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             license: testLicense,
         };
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...props}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...props} />, testState);
 
         expect(screen.getByText('Expires in 6 days')).toHaveClass('expiration-days-warning');
     });
@@ -200,12 +180,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             license: testLicense,
         };
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...props}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...props} />, testState);
 
         expect(screen.getByText('Expires in 5 days')).toHaveClass('expiration-days-danger');
     });
@@ -229,12 +204,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             license: testLicense,
         };
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...props}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...props} />, testState);
 
         // Check for the title section - should only show the plan name, not "Enterprise Edition"
         expect(screen.getByText('Mattermost Entry')).toBeInTheDocument();
@@ -277,12 +247,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             },
         });
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...baseProps} />, testState);
 
         expect(screen.getByText('SINGLE-CHANNEL GUESTS:')).toBeInTheDocument();
         expect(screen.getByText('500')).toBeInTheDocument();
@@ -305,12 +270,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             },
         });
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...baseProps} />, testState);
 
         expect(screen.queryByText('SINGLE-CHANNEL GUESTS:')).not.toBeInTheDocument();
     });
@@ -332,12 +292,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             },
         });
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...baseProps} />, testState);
 
         expect(screen.queryByText('SINGLE-CHANNEL GUESTS:')).not.toBeInTheDocument();
     });
@@ -359,12 +314,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             },
         });
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...baseProps} />, testState);
 
         expect(screen.getByText('SINGLE-CHANNEL GUESTS:')).toHaveClass('legend--over-seats-purchased');
         const valueSpan = document.querySelector('.value--over-seats-purchased');
@@ -389,12 +339,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             },
         });
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...baseProps} />, testState);
 
         expect(screen.getByText('SINGLE-CHANNEL GUESTS:')).not.toHaveClass('legend--over-seats-purchased');
         expect(screen.getByText('500')).not.toHaveClass('value--over-seats-purchased');
@@ -420,12 +365,7 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             isLicenseSetByEnvVar: true,
         };
 
-        renderWithContext(
-            <EnterpriseEditionLeftPanel
-                {...props}
-            />,
-            testState,
-        );
+        renderWithContext(<EnterpriseEditionLeftPanel {...props} />, testState);
 
         const uploadButton = screen.getByRole('button', {name: /Upload license/i});
         expect(uploadButton).toBeDisabled();

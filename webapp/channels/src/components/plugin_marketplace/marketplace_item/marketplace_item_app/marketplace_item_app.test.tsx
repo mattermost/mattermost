@@ -29,9 +29,7 @@ describe('components/MarketplaceItemApp', () => {
                 isDefaultMarketplace: true,
             };
 
-            renderWithContext(
-                <MarketplaceItemApp {...props}/>,
-            );
+            renderWithContext(<MarketplaceItemApp {...props} />);
 
             await userEvent.click(screen.getByText('Install'));
             expect(props.actions.installApp).toHaveBeenCalledWith('id');

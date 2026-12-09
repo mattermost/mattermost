@@ -41,7 +41,7 @@ describe('DataSpillageDownloadReport', () => {
     });
 
     test('renders idle Download Report button', () => {
-        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId}/>);
+        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId} />);
 
         const button = screen.getByTestId('data-spillage-action-download-report');
         expect(button).toBeVisible();
@@ -50,17 +50,12 @@ describe('DataSpillageDownloadReport', () => {
     });
 
     test('click triggers download and returns to idle on success', async () => {
-        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId}/>);
+        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-report'));
 
         await waitFor(() => {
-            expect(Client4.generateFlaggedPostReport).toHaveBeenCalledWith(
-                flaggedPostId,
-                '',
-                undefined,
-                expect.any(AbortSignal),
-            );
+            expect(Client4.generateFlaggedPostReport).toHaveBeenCalledWith(flaggedPostId, '', undefined, expect.any(AbortSignal));
         });
         await waitFor(() => {
             expect(URL.createObjectURL).toHaveBeenCalled();
@@ -76,7 +71,7 @@ describe('DataSpillageDownloadReport', () => {
     test('shows error state when request rejects', async () => {
         Client4.generateFlaggedPostReport = jest.fn().mockRejectedValue(new Error('boom'));
 
-        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId}/>);
+        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-report'));
 
@@ -88,11 +83,11 @@ describe('DataSpillageDownloadReport', () => {
 
     test('saves the report under the filename the server sent', async () => {
         const downloadedNames: string[] = [];
-        const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) {
+        const clickSpy = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
             downloadedNames.push(this.download);
         });
 
-        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId}/>);
+        renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-report'));
 
@@ -111,7 +106,7 @@ describe('DataSpillageDownloadReport', () => {
         });
         Client4.generateFlaggedPostReport = jest.fn().mockReturnValue(requestPromise);
 
-        const {unmount} = renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId}/>);
+        const {unmount} = renderWithContext(<DataSpillageDownloadReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-report'));
 

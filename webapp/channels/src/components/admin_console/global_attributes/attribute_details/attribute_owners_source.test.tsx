@@ -15,24 +15,23 @@ describe('AttributeOwnersSource', () => {
     const plugin: PropertyFieldOwner = {id: 'com.mattermost.scim', type: 'plugin', scopes: []};
     const service: PropertyFieldOwner = {id: 'svc-sync', type: 'service', scopes: []};
 
-    const renderComponent = (
-        owners: PropertyFieldOwner[],
-        {installed = true, pluginInventoryLoaded = true} = {},
-    ) => {
+    const renderComponent = (owners: PropertyFieldOwner[], {installed = true, pluginInventoryLoaded = true} = {}) => {
         return renderWithContext(
             <AttributeOwnersSource
                 owners={owners}
                 pluginInventoryLoaded={pluginInventoryLoaded}
             />,
-            installed ? {
-                entities: {
-                    admin: {
-                        pluginStatuses: {
-                            [plugin.id]: {name: 'SCIM'} as never,
-                        },
-                    },
-                },
-            } : undefined,
+            installed
+                ? {
+                      entities: {
+                          admin: {
+                              pluginStatuses: {
+                                  [plugin.id]: {name: 'SCIM'} as never,
+                              },
+                          },
+                      },
+                  }
+                : undefined,
         );
     };
 

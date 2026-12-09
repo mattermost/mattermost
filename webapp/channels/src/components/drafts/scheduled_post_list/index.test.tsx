@@ -104,10 +104,7 @@ describe('components/drafts/scheduled_post_list', () => {
     });
 
     test('renders the scheduled posts that are provided and fetches their channels', () => {
-        renderList([
-            makeScheduledPost('sp1', 'First scheduled message', 'channel1'),
-            makeScheduledPost('sp2', 'Second scheduled message', 'channel2'),
-        ]);
+        renderList([makeScheduledPost('sp1', 'First scheduled message', 'channel1'), makeScheduledPost('sp2', 'Second scheduled message', 'channel2')]);
 
         expect(screen.getByText('First scheduled message')).toBeInTheDocument();
         expect(screen.getByText('Second scheduled message')).toBeInTheDocument();
@@ -115,10 +112,7 @@ describe('components/drafts/scheduled_post_list', () => {
     });
 
     test('shows the error banner when the team has scheduled-post errors', () => {
-        renderList(
-            [makeScheduledPost('sp1', 'First scheduled message', 'channel1')],
-            ['sp1'],
-        );
+        renderList([makeScheduledPost('sp1', 'First scheduled message', 'channel1')], ['sp1']);
 
         expect(screen.getByText('One of your scheduled drafts cannot be sent.')).toBeInTheDocument();
     });
@@ -234,8 +228,9 @@ describe('components/drafts/scheduled_post_list', () => {
         // Real row heights differ from the ~91px estimate used for the first
         // scroll, which previously left the list a row off from the target.
         // Report a taller height so the post-measurement re-center is exercised.
-        const rectSpy = jest.spyOn(Element.prototype, 'getBoundingClientRect').
-            mockReturnValue({height: 200, width: 100, top: 0, left: 0, bottom: 200, right: 100, x: 0, y: 0, toJSON: () => ({})} as DOMRect);
+        const rectSpy = jest
+            .spyOn(Element.prototype, 'getBoundingClientRect')
+            .mockReturnValue({height: 200, width: 100, top: 0, left: 0, bottom: 200, right: 100, x: 0, y: 0, toJSON: () => ({})} as DOMRect);
         const scrollToItemSpy = jest.spyOn(VariableSizeList.prototype, 'scrollToItem');
 
         try {

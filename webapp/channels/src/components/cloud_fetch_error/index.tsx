@@ -20,23 +20,25 @@ export default function CloudFetchError() {
         return null;
     }
 
-    return (<div className='CloudFetchError '>
-        <div className='CloudFetchError__header '>
-            <FormattedMessage
-                id='cloud.fetch_error'
-                defaultMessage='Error fetching billing data. Please try again later.'
-            />
+    return (
+        <div className='CloudFetchError '>
+            <div className='CloudFetchError__header '>
+                <FormattedMessage
+                    id='cloud.fetch_error'
+                    defaultMessage='Error fetching billing data. Please try again later.'
+                />
+            </div>
+            <Button
+                emphasis='primary'
+                onClick={() => {
+                    dispatch(retryFailedCloudFetches());
+                }}
+            >
+                <FormattedMessage
+                    id='cloud.fetch_error.retry'
+                    defaultMessage='Retry'
+                />
+            </Button>
         </div>
-        <Button
-            emphasis='primary'
-            onClick={() => {
-                dispatch(retryFailedCloudFetches());
-            }}
-        >
-            <FormattedMessage
-                id='cloud.fetch_error.retry'
-                defaultMessage='Retry'
-            />
-        </Button>
-    </div>);
+    );
 }

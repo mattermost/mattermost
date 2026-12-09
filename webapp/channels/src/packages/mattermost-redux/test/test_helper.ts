@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {randomUUID} from 'crypto';
+
 import nock from 'nock';
 
 import {Client4} from '@mattermost/client';
@@ -339,14 +340,13 @@ class TestHelper {
             homepage_url: 'http://myplugin.com',
             download_url: 'http://github.myplugin.tar.gz',
             download_signature_url: 'http://github.myplugin.tar.gz.asc',
-            manifest:
-                {
-                    id: 'com.mattermost.fake-plugin',
-                    name: 'Fake Plugin',
-                    description: 'This plugin is for Redux testing purposes',
-                    version: '0.1.0',
-                    min_server_version: '5.12.0',
-                },
+            manifest: {
+                id: 'com.mattermost.fake-plugin',
+                name: 'Fake Plugin',
+                description: 'This plugin is for Redux testing purposes',
+                version: '0.1.0',
+                min_server_version: '5.12.0',
+            },
         };
     };
 
@@ -752,29 +752,21 @@ class TestHelper {
 
     mockLogin = () => {
         const clientBaseRoute = this.basicClient4!.getBaseRoute();
-        nock(clientBaseRoute).
-            post('/users/login').
-            reply(200, this.basicUser!, {'X-Version-Id': 'Server Version'});
+        nock(clientBaseRoute).post('/users/login').reply(200, this.basicUser!, {'X-Version-Id': 'Server Version'});
 
-        nock(clientBaseRoute).
-            get('/users/me').
-            reply(200, this.basicUser!);
+        nock(clientBaseRoute).get('/users/me').reply(200, this.basicUser!);
 
-        nock(clientBaseRoute).
-            get('/users/me/teams/members').
-            reply(200, [this.basicTeamMember]);
+        nock(clientBaseRoute).get('/users/me/teams/members').reply(200, [this.basicTeamMember]);
 
-        nock(clientBaseRoute).
-            get('/users/me/teams/unread?include_collapsed_threads=true').
-            reply(200, [{team_id: this.basicTeam!.id, msg_count: 0, mention_count: 0}]);
+        nock(clientBaseRoute)
+            .get('/users/me/teams/unread?include_collapsed_threads=true')
+            .reply(200, [{team_id: this.basicTeam!.id, msg_count: 0, mention_count: 0}]);
 
-        nock(clientBaseRoute).
-            get('/users/me/teams').
-            reply(200, [this.basicTeam]);
+        nock(clientBaseRoute).get('/users/me/teams').reply(200, [this.basicTeam]);
 
-        nock(clientBaseRoute).
-            get('/users/me/preferences').
-            reply(200, [{user_id: this.basicUser!.id, category: 'tutorial_step', name: this.basicUser!.id, value: '999'}]);
+        nock(clientBaseRoute)
+            .get('/users/me/preferences')
+            .reply(200, [{user_id: this.basicUser!.id, category: 'tutorial_step', name: this.basicUser!.id, value: '999'}]);
     };
 
     initMockEntities = () => {
@@ -791,9 +783,7 @@ class TestHelper {
                 name: 'system_admin',
                 display_name: 'authentication.roles.global_admin.name',
                 description: 'authentication.roles.global_admin.description',
-                permissions: [
-                    'system_admin_permission',
-                ],
+                permissions: ['system_admin_permission'],
                 scheme_managed: true,
                 built_in: true,
                 create_at: 0,
@@ -805,9 +795,7 @@ class TestHelper {
                 name: 'system_user',
                 display_name: 'authentication.roles.global_user.name',
                 description: 'authentication.roles.global_user.description',
-                permissions: [
-                    'system_user_permission',
-                ],
+                permissions: ['system_user_permission'],
                 scheme_managed: true,
                 built_in: true,
                 create_at: 0,
@@ -819,9 +807,7 @@ class TestHelper {
                 name: 'team_admin',
                 display_name: 'authentication.roles.team_admin.name',
                 description: 'authentication.roles.team_admin.description',
-                permissions: [
-                    'team_admin_permission',
-                ],
+                permissions: ['team_admin_permission'],
                 scheme_managed: true,
                 built_in: true,
                 create_at: 0,
@@ -833,9 +819,7 @@ class TestHelper {
                 name: 'team_user',
                 display_name: 'authentication.roles.team_user.name',
                 description: 'authentication.roles.team_user.description',
-                permissions: [
-                    'team_user_permission',
-                ],
+                permissions: ['team_user_permission'],
                 scheme_managed: true,
                 built_in: true,
                 create_at: 0,
@@ -847,9 +831,7 @@ class TestHelper {
                 name: 'channel_admin',
                 display_name: 'authentication.roles.channel_admin.name',
                 description: 'authentication.roles.channel_admin.description',
-                permissions: [
-                    'channel_admin_permission',
-                ],
+                permissions: ['channel_admin_permission'],
                 scheme_managed: true,
                 built_in: true,
                 create_at: 0,
@@ -861,9 +843,7 @@ class TestHelper {
                 name: 'channel_user',
                 display_name: 'authentication.roles.channel_user.name',
                 description: 'authentication.roles.channel_user.description',
-                permissions: [
-                    'channel_user_permission',
-                ],
+                permissions: ['channel_user_permission'],
                 scheme_managed: true,
                 built_in: true,
                 create_at: 0,

@@ -6,7 +6,13 @@ import React, {type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import type {AccessControlPolicy, AccessControlPolicyRule} from '@mattermost/types/access_control';
-import {getMembershipRule, buildRulesWithMembership, combineMembershipExpressions, getAutoAddFromRules, autoAddModeForToggle} from '@mattermost/types/access_control';
+import {
+    getMembershipRule,
+    buildRulesWithMembership,
+    combineMembershipExpressions,
+    getAutoAddFromRules,
+    autoAddModeForToggle,
+} from '@mattermost/types/access_control';
 import {SyncableType} from '@mattermost/types/groups';
 import type {Group, SyncablePatch} from '@mattermost/types/groups';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -72,7 +78,14 @@ export type Props = {
         saveTeamAccessPolicy: (policy: AccessControlPolicy) => Promise<ActionResult>;
         deleteAccessControlPolicy: (policyId: string) => Promise<ActionResult>;
         getAccessControlFields: (after: string, limit: number) => Promise<ActionResult>;
-        searchUsersForExpression: (expression: string, term: string, after: string, limit: number, channelId?: string, teamId?: string) => Promise<ActionResult>;
+        searchUsersForExpression: (
+            expression: string,
+            term: string,
+            after: string,
+            limit: number,
+            channelId?: string,
+            teamId?: string,
+        ) => Promise<ActionResult>;
     };
 };
 
@@ -208,9 +221,10 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
 
     componentDidMount() {
         const {teamID, actions} = this.props;
-        actions.getTeam(teamID).
-            then(() => actions.getGroups(teamID)).
-            then(() => this.setState({groups: this.props.groups}));
+        actions
+            .getTeam(teamID)
+            .then(() => actions.getGroups(teamID))
+            .then(() => this.setState({groups: this.props.groups}));
         if (this.props.abacSupported) {
             this.loadUserAttributes();
             this.fetchAccessControlPolicies(teamID);
@@ -279,14 +293,16 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 return;
             }
 
-            Promise.all(parentIds.map((policyId) =>
-                this.props.actions.getAccessControlPolicy(policyId).then((policyResult) => {
-                    if (policyResult.error) {
-                        throw new Error(policyResult.error.message || 'Failed to fetch policy');
-                    }
-                    return policyResult.data as AccessControlPolicy;
-                }),
-            )).then((policies) => {
+            Promise.all(
+                parentIds.map((policyId) =>
+                    this.props.actions.getAccessControlPolicy(policyId).then((policyResult) => {
+                        if (policyResult.error) {
+                            throw new Error(policyResult.error.message || 'Failed to fetch policy');
+                        }
+                        return policyResult.data as AccessControlPolicy;
+                    }),
+                ),
+            ).then((policies) => {
                 this.setState({
                     accessControlPolicies: policies,
                     policyEnforced: enforced,
@@ -300,9 +316,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
         // Ignore the child's own hasChanges: it freezes its "original" at first mount,
         // before the policy loads, so removing the only rule reads as "no change". Compare
         // against our own loaded/last-saved originals instead.
-        const hasRealTeamRulesChanges =
-            expression !== this.state.teamRulesOriginalExpression ||
-            autoSync !== this.state.teamRulesOriginalAutoSync;
+        const hasRealTeamRulesChanges = expression !== this.state.teamRulesOriginalExpression || autoSync !== this.state.teamRulesOriginalAutoSync;
 
         this.setState({
             teamRulesExpression: expression,
@@ -426,7 +440,8 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
         }
 
         this.setState({showRemoveConfirmation: false, showArchiveConfirmModal: false, saving: true});
-        const {name, description, groups, allAllowedChecked, allowedDomainsChecked, allowedDomains, syncChecked, usersToAdd, usersToRemove, rolesToUpdate} = this.state;
+        const {name, description, groups, allAllowedChecked, allowedDomainsChecked, allowedDomains, syncChecked, usersToAdd, usersToRemove, rolesToUpdate} =
+            this.state;
 
         let serverError: JSX.Element | undefined;
 
@@ -445,7 +460,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 description,
             });
             if (patchTeamResult.error) {
-                serverError = <FormError error={patchTeamResult.error?.message}/>;
+                serverError = <FormError error={patchTeamResult.error?.message} />;
                 saveNeeded = true;
                 this.setState({serverError, saving: false, saveNeeded, usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}});
                 actions.setNavigationBlocked(saveNeeded);
@@ -454,7 +469,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
 
             const result = await actions.deleteTeam(team.id);
             if ('error' in result) {
-                serverError = <FormError error={result.error.message}/>;
+                serverError = <FormError error={result.error.message} />;
                 saveNeeded = true;
             }
             this.setState({serverError, saving: false, saveNeeded, usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}});
@@ -466,7 +481,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
         } else if (this.teamToBeRestored() && !this.state.serverError) {
             const result = await actions.unarchiveTeam(team.id);
             if ('error' in result) {
-                serverError = <FormError error={result.error.message}/>;
+                serverError = <FormError error={result.error.message} />;
             }
             this.setState({serverError, previousServerError: undefined});
         }
@@ -474,28 +489,28 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
         let saveNeeded = false;
         if (allowedDomainsChecked && allowedDomains.trim().length === 0) {
             saveNeeded = true;
-            serverError = <NeedDomainsError/>;
+            serverError = <NeedDomainsError />;
         } else if (this.state.groups.length === 0 && syncChecked) {
-            serverError = <NeedGroupsError/>;
+            serverError = <NeedGroupsError />;
             saveNeeded = true;
         } else {
-            const patchTeamSyncable = groups.
-                filter((g) => {
+            const patchTeamSyncable = groups
+                .filter((g) => {
                     return origGroups.some((group) => group.id === g.id && group.scheme_admin !== g.scheme_admin);
-                }).
-                map((g) => actions.patchGroupSyncable(g.id, teamID, SyncableType.Team, {scheme_admin: g.scheme_admin}));
+                })
+                .map((g) => actions.patchGroupSyncable(g.id, teamID, SyncableType.Team, {scheme_admin: g.scheme_admin}));
 
-            const link = groups.
-                filter((g) => {
+            const link = groups
+                .filter((g) => {
                     return !origGroups.some((group) => group.id === g.id);
-                }).
-                map((g) => actions.linkGroupSyncable(g.id, teamID, SyncableType.Team, {auto_add: true, scheme_admin: g.scheme_admin}));
+                })
+                .map((g) => actions.linkGroupSyncable(g.id, teamID, SyncableType.Team, {auto_add: true, scheme_admin: g.scheme_admin}));
 
             const groupResult = await Promise.all([...patchTeamSyncable, ...link]);
             const groupResultWithError = groupResult.find((r) => r.error);
 
             if (groupResultWithError) {
-                serverError = <FormError error={groupResultWithError.error?.message}/>;
+                serverError = <FormError error={groupResultWithError.error?.message} />;
             }
 
             const patchTeamResult = await actions.patchTeam({
@@ -508,21 +523,21 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
             });
 
             if (patchTeamResult.error) {
-                serverError = <FormError error={patchTeamResult.error?.message}/>;
+                serverError = <FormError error={patchTeamResult.error?.message} />;
             }
 
-            const unlink = origGroups.
-                filter((g) => {
+            const unlink = origGroups
+                .filter((g) => {
                     return !groups.some((group) => group.id === g.id);
-                }).
-                map((g) => actions.unlinkGroupSyncable(g.id, teamID, SyncableType.Team));
+                })
+                .map((g) => actions.unlinkGroupSyncable(g.id, teamID, SyncableType.Team));
 
             let unlinkResultWithError: ActionResult | undefined;
             if (unlink.length > 0) {
                 const unlinkResult = await Promise.all(unlink);
                 unlinkResultWithError = unlinkResult.find((r) => r.error);
                 if (unlinkResultWithError) {
-                    serverError = <FormError error={unlinkResultWithError.error?.message}/>;
+                    serverError = <FormError error={unlinkResultWithError.error?.message} />;
                 }
             }
 
@@ -550,7 +565,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 const result = await Promise.all(addUserActions);
                 const resultWithError = result.find((r) => r.error);
                 if (resultWithError) {
-                    serverError = <FormError error={resultWithError.error?.message}/>;
+                    serverError = <FormError error={resultWithError.error?.message} />;
                 }
             }
 
@@ -558,7 +573,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 const result = await Promise.all(removeUserActions);
                 const resultWithError = result.find((r) => r.error);
                 if (resultWithError) {
-                    serverError = <FormError error={resultWithError.error?.message}/>;
+                    serverError = <FormError error={resultWithError.error?.message} />;
                 }
             }
 
@@ -577,7 +592,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 const result = await Promise.all(rolesToPromote);
                 const resultWithError = result.find((r) => r.error);
                 if (resultWithError) {
-                    serverError = <FormError error={resultWithError.error?.message}/>;
+                    serverError = <FormError error={resultWithError.error?.message} />;
                 }
             }
 
@@ -585,13 +600,21 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                 const result = await Promise.all(rolesToDemote);
                 const resultWithError = result.find((r) => r.error);
                 if (resultWithError) {
-                    serverError = <FormError error={resultWithError.error?.message}/>;
+                    serverError = <FormError error={resultWithError.error?.message} />;
                 }
             }
         }
 
         if (this.props.abacSupported) {
-            const {policyEnforced, accessControlPolicies, accessControlPoliciesToRemove, teamRulesExpression, teamRulesAutoSync, teamRulesHaveChanges, teamRulesExistingRules} = this.state;
+            const {
+                policyEnforced,
+                accessControlPolicies,
+                accessControlPoliciesToRemove,
+                teamRulesExpression,
+                teamRulesAutoSync,
+                teamRulesHaveChanges,
+                teamRulesExistingRules,
+            } = this.state;
 
             const hasTeamRules = teamRulesExpression && teamRulesExpression.trim().length > 0;
             const hasParentPolicies = accessControlPolicies.length > 0;
@@ -609,13 +632,13 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                     const result = await actions.deleteAccessControlPolicy(teamID);
                     const message = (result?.error as {message?: string} | undefined)?.message ?? '';
                     if (message && !message.includes('not found')) {
-                        serverError = <FormError error={message}/>;
+                        serverError = <FormError error={message} />;
                         saveNeeded = true;
                     }
                 } catch (deleteError) {
                     const message = deleteError instanceof Error ? deleteError.message : String(deleteError);
                     if (message && !message.includes('not found')) {
-                        serverError = <FormError error={message || 'Failed to delete team access policy'}/>;
+                        serverError = <FormError error={message || 'Failed to delete team access policy'} />;
                         saveNeeded = true;
                     }
                 }
@@ -636,27 +659,21 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
 
             const policiesToAssign = accessControlPolicies.filter((policy) => !this.state.originalPolicyIds.includes(policy.id));
             if (policiesToAssign.length > 0) {
-                const result = await Promise.all(
-                    policiesToAssign.map((policy) =>
-                        actions.assignTeamToAccessControlPolicy(policy.id, teamID),
-                    ),
-                );
+                const result = await Promise.all(policiesToAssign.map((policy) => actions.assignTeamToAccessControlPolicy(policy.id, teamID)));
                 const resultWithError = result.find((r) => r.error);
                 if (resultWithError) {
-                    serverError = <FormError error={resultWithError.error?.message}/>;
+                    serverError = <FormError error={resultWithError.error?.message} />;
                     saveNeeded = true;
                 }
             }
 
             if (accessControlPoliciesToRemove.length > 0) {
                 const result = await Promise.all(
-                    accessControlPoliciesToRemove.map((policyId) =>
-                        actions.unassignTeamsFromAccessControlPolicy(policyId, [teamID]),
-                    ),
+                    accessControlPoliciesToRemove.map((policyId) => actions.unassignTeamsFromAccessControlPolicy(policyId, [teamID])),
                 );
                 const resultWithError = result.find((r) => r.error);
                 if (resultWithError) {
-                    serverError = <FormError error={resultWithError.error?.message}/>;
+                    serverError = <FormError error={resultWithError.error?.message} />;
                     saveNeeded = true;
                 }
             }
@@ -679,7 +696,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
 
                     const policyResult = await actions.saveTeamAccessPolicy(teamPolicy);
                     if ('error' in policyResult) {
-                        serverError = <FormError error={this.teamPolicySaveErrorMessage(policyResult.error)}/>;
+                        serverError = <FormError error={this.teamPolicySaveErrorMessage(policyResult.error)} />;
                         saveNeeded = true;
                     } else {
                         // Reconcile now instead of waiting for the scheduler. A private
@@ -700,41 +717,47 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                     }
                 } catch (error) {
                     const message = error instanceof Error ? error.message : String(error);
-                    serverError = <FormError error={message || 'Failed to save team access rules'}/>;
+                    serverError = <FormError error={message || 'Failed to save team access rules'} />;
                     saveNeeded = true;
                 }
             }
         }
 
-        this.setState({
-            usersToRemoveCount: 0,
-            rolesToUpdate: {},
-            usersToAdd: {},
-            usersToRemove: {},
-            accessControlPoliciesToRemove: serverError ? this.state.accessControlPoliciesToRemove : [],
-            serverError,
-            saving: false,
-            saveNeeded,
-            showAbacSaveConfirm: false,
-            abacAffectedCount: null,
-            abacQualifyingCount: null,
-            abacAddCount: null,
-        }, () => {
-            actions.setNavigationBlocked(saveNeeded);
-            if (!saveNeeded && !serverError) {
-                getHistory().push('/admin_console/user_management/teams');
-            }
-        });
+        this.setState(
+            {
+                usersToRemoveCount: 0,
+                rolesToUpdate: {},
+                usersToAdd: {},
+                usersToRemove: {},
+                accessControlPoliciesToRemove: serverError ? this.state.accessControlPoliciesToRemove : [],
+                serverError,
+                saving: false,
+                saveNeeded,
+                showAbacSaveConfirm: false,
+                abacAffectedCount: null,
+                abacQualifyingCount: null,
+                abacAddCount: null,
+            },
+            () => {
+                actions.setNavigationBlocked(saveNeeded);
+                if (!saveNeeded && !serverError) {
+                    getHistory().push('/admin_console/user_management/teams');
+                }
+            },
+        );
     };
 
     setToggles = (syncChecked: boolean, allAllowedChecked: boolean, allowedDomainsChecked: boolean, allowedDomains: string) => {
-        this.setState({
-            saveNeeded: true,
-            syncChecked,
-            allAllowedChecked: !syncChecked && allAllowedChecked,
-            allowedDomainsChecked: !syncChecked && allowedDomainsChecked,
-            allowedDomains,
-        }, () => this.processGroupsChange(this.state.groups));
+        this.setState(
+            {
+                saveNeeded: true,
+                syncChecked,
+                allAllowedChecked: !syncChecked && allAllowedChecked,
+                allowedDomainsChecked: !syncChecked && allowedDomainsChecked,
+                allowedDomains,
+            },
+            () => this.processGroupsChange(this.state.groups),
+        );
         this.props.actions.setNavigationBlocked(true);
     };
 
@@ -747,9 +770,12 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
         if (this.state.syncChecked) {
             try {
                 if (groups.length === 0) {
-                    serverError = <NeedGroupsError warning={true}/>;
+                    serverError = <NeedGroupsError warning={true} />;
                 } else {
-                    const result = await actions.membersMinusGroupMembers(teamID, groups.map((g) => g.id));
+                    const result = await actions.membersMinusGroupMembers(
+                        teamID,
+                        groups.map((g) => g.id),
+                    );
                     usersToRemoveCount = result.data ? result.data.total_count : 0;
                     if (usersToRemoveCount > 0) {
                         serverError = (
@@ -795,7 +821,13 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
             usersToRemove[user.id] = user;
         }
         delete rolesToUpdate[user.id];
-        this.setState({usersToRemove: {...usersToRemove}, usersToAdd: {...usersToAdd}, rolesToUpdate: {...rolesToUpdate}, usersToRemoveCount, saveNeeded: true});
+        this.setState({
+            usersToRemove: {...usersToRemove},
+            usersToAdd: {...usersToAdd},
+            rolesToUpdate: {...rolesToUpdate},
+            usersToRemoveCount,
+            saveNeeded: true,
+        });
         this.props.actions.setNavigationBlocked(true);
     };
 
@@ -823,61 +855,60 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
     hideArchiveConfirmModal = () => this.setState({showArchiveConfirmModal: false});
 
     private combineTeamAndPolicyExpressions = (teamExpression: string): string => {
-        const parentExpressions = this.state.accessControlPolicies.
-            map((policy) => getMembershipRule(policy.rules)?.expression);
+        const parentExpressions = this.state.accessControlPolicies.map((policy) => getMembershipRule(policy.rules)?.expression);
 
         return combineMembershipExpressions([teamExpression, ...parentExpressions]);
     };
 
     private teamPolicySaveErrorMessage = (error: {server_error_id?: string; message?: string}): React.ReactNode => {
         switch (error.server_error_id) {
-        case 'app.pap.save_policy.self_exclusion':
-            return (
-                <FormattedMessage
-                    id='admin.access_control.edit_policy.self_exclusion'
-                    defaultMessage='You do not satisfy one or more conditions in this policy. Contact a System Admin for assistance.'
-                />
-            );
-        case 'app.pap.save_policy.invalid_value':
-            return (
-                <FormattedMessage
-                    id='admin.access_control.edit_policy.invalid_value'
-                    defaultMessage='Invalid value.'
-                />
-            );
-        case 'app.pap.save_policy.forbidden':
-            return (
-                <FormattedMessage
-                    id='admin.access_control.edit_policy.forbidden'
-                    defaultMessage='You do not have permission to make this change to the policy. Contact a System Admin for assistance.'
-                />
-            );
-        case 'app.pap.save_policy.team_resource_attributes':
-        case 'app.pap.save_policy.resource_attributes_disabled': // checked before the team rule when the resource-attributes flag is off
-            // The server raises these for the team's own rule and for an imported parent.
-            if (teamRuleGuardErrorId(this.state.teamRulesExpression) === 'resource_attributes') {
+            case 'app.pap.save_policy.self_exclusion':
                 return (
                     <FormattedMessage
-                        id='admin.team_settings.team_detail.rules.error.resource_attributes'
-                        defaultMessage={'Team membership rules can\'t reference resource attributes.'}
+                        id='admin.access_control.edit_policy.self_exclusion'
+                        defaultMessage='You do not satisfy one or more conditions in this policy. Contact a System Admin for assistance.'
                     />
                 );
-            }
-            return (
-                <FormattedMessage
-                    id='admin.team_settings.team_detail.rules.error.parent_resource_attributes'
-                    defaultMessage={'A linked membership policy references resource attributes, which team membership rules can\'t use.'}
-                />
-            );
-        case 'model.access_policy.is_valid.session_attribute_on_membership.app_error':
-            return (
-                <FormattedMessage
-                    id='admin.team_settings.team_detail.rules.error.session_attributes'
-                    defaultMessage={'Team membership rules can\'t reference session attributes.'}
-                />
-            );
-        default:
-            return error.message;
+            case 'app.pap.save_policy.invalid_value':
+                return (
+                    <FormattedMessage
+                        id='admin.access_control.edit_policy.invalid_value'
+                        defaultMessage='Invalid value.'
+                    />
+                );
+            case 'app.pap.save_policy.forbidden':
+                return (
+                    <FormattedMessage
+                        id='admin.access_control.edit_policy.forbidden'
+                        defaultMessage='You do not have permission to make this change to the policy. Contact a System Admin for assistance.'
+                    />
+                );
+            case 'app.pap.save_policy.team_resource_attributes':
+            case 'app.pap.save_policy.resource_attributes_disabled': // checked before the team rule when the resource-attributes flag is off
+                // The server raises these for the team's own rule and for an imported parent.
+                if (teamRuleGuardErrorId(this.state.teamRulesExpression) === 'resource_attributes') {
+                    return (
+                        <FormattedMessage
+                            id='admin.team_settings.team_detail.rules.error.resource_attributes'
+                            defaultMessage={"Team membership rules can't reference resource attributes."}
+                        />
+                    );
+                }
+                return (
+                    <FormattedMessage
+                        id='admin.team_settings.team_detail.rules.error.parent_resource_attributes'
+                        defaultMessage={"A linked membership policy references resource attributes, which team membership rules can't use."}
+                    />
+                );
+            case 'model.access_policy.is_valid.session_attribute_on_membership.app_error':
+                return (
+                    <FormattedMessage
+                        id='admin.team_settings.team_detail.rules.error.session_attributes'
+                        defaultMessage={"Team membership rules can't reference session attributes."}
+                    />
+                );
+            default:
+                return error.message;
         }
     };
 
@@ -968,11 +999,11 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
         // originals, not teamRulesHaveChanges. Disabling auto-add is additive-only — no confirm.
         const ruleExpressionEdited = this.state.teamRulesExpression !== this.state.teamRulesOriginalExpression;
         const autoAddNewlyEnabled = this.state.teamRulesAutoSync && !this.state.teamRulesOriginalAutoSync;
-        const hasAbacChanges = this.props.abacSupported && this.state.policyEnforced && !isEmptyAbacState && (
-            this.state.accessControlPolicies.some((p) => !this.state.originalPolicyIds.includes(p.id)) ||
-            ruleExpressionEdited ||
-            autoAddNewlyEnabled
-        );
+        const hasAbacChanges =
+            this.props.abacSupported &&
+            this.state.policyEnforced &&
+            !isEmptyAbacState &&
+            (this.state.accessControlPolicies.some((p) => !this.state.originalPolicyIds.includes(p.id)) || ruleExpressionEdited || autoAddNewlyEnabled);
 
         if (hasAbacChanges) {
             // Computing the preview pages through team members and can take a moment on
@@ -997,9 +1028,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                     if (matchResult?.error || !matchResult?.data) {
                         throw new Error('failed to evaluate matching users');
                     }
-                    const matchingUserIds = new Set(
-                        ((matchResult.data as {users?: Array<{id: string}>}).users ?? []).map((u) => u.id),
-                    );
+                    const matchingUserIds = new Set(((matchResult.data as {users?: Array<{id: string}>}).users ?? []).map((u) => u.id));
 
                     // Page through every member — a single 200-row page would undercount
                     // both totals on teams larger than that.
@@ -1038,7 +1067,13 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
 
             // Hand off to the confirmation modal; clear the busy state so the panel isn't
             // spinning behind it (the modal's Apply button drives the actual save).
-            this.setState({saving: false, showAbacSaveConfirm: true, abacAffectedCount: affectedCount, abacQualifyingCount: qualifyingCount, abacAddCount: addCount});
+            this.setState({
+                saving: false,
+                showAbacSaveConfirm: true,
+                abacAffectedCount: affectedCount,
+                abacQualifyingCount: qualifyingCount,
+                abacAddCount: addCount,
+            });
             return;
         }
 
@@ -1089,7 +1124,26 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
             return null;
         }
 
-        const {totalGroups, saving, saveNeeded, serverError, groups, allAllowedChecked, allowedDomainsChecked, allowedDomains, syncChecked, showRemoveConfirmation, usersToRemoveCount, isLocalArchived, showArchiveConfirmModal, showAbacSaveConfirm, abacAffectedCount, abacQualifyingCount, abacAddCount, teamRulesAutoSync} = this.state;
+        const {
+            totalGroups,
+            saving,
+            saveNeeded,
+            serverError,
+            groups,
+            allAllowedChecked,
+            allowedDomainsChecked,
+            allowedDomains,
+            syncChecked,
+            showRemoveConfirmation,
+            usersToRemoveCount,
+            isLocalArchived,
+            showArchiveConfirmModal,
+            showAbacSaveConfirm,
+            abacAffectedCount,
+            abacQualifyingCount,
+            abacAddCount,
+            teamRulesAutoSync,
+        } = this.state;
 
         // Preview lines for the apply-policy confirmation. Use the edited privacy state
         // (allAllowedChecked), not the saved prop, since the admin may flip public/private
@@ -1155,7 +1209,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                     </>
                 )}
 
-                {isLicensedForLDAPGroups && !this.state.policyEnforced &&
+                {isLicensedForLDAPGroups && !this.state.policyEnforced && (
                     <TeamGroups
                         syncChecked={syncChecked}
                         team={team}
@@ -1167,9 +1221,9 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                         setNewGroupRole={this.setNewGroupRole}
                         isDisabled={this.props.isDisabled}
                     />
-                }
+                )}
 
-                {!syncChecked &&
+                {!syncChecked && (
                     <TeamMembers
                         onRemoveCallback={this.addUserToRemove}
                         onAddCallback={this.addUsersToAdd}
@@ -1179,7 +1233,7 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                         teamId={this.props.teamID}
                         isDisabled={this.props.isDisabled}
                     />
-                }
+                )}
             </>
         );
 
@@ -1222,7 +1276,9 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                             message={
                                 <FormattedMessage
                                     id='admin.team_settings.team_detail.archive_confirm.message'
-                                    defaultMessage={'Archiving will remove the team from the user interface but its contents remain in the database and may still be accessible with the API. Are you sure you wish to save and archive this team?'}
+                                    defaultMessage={
+                                        'Archiving will remove the team from the user interface but its contents remain in the database and may still be accessible with the API. Are you sure you wish to save and archive this team?'
+                                    }
                                 />
                             }
                             confirmButtonText={
@@ -1291,7 +1347,15 @@ export default class TeamDetails extends React.PureComponent<Props, State> {
                                 />
                             }
                             onConfirm={this.handleSubmit}
-                            onCancel={() => this.setState({showAbacSaveConfirm: false, abacAffectedCount: null, abacQualifyingCount: null, abacAddCount: null, saving: false})}
+                            onCancel={() =>
+                                this.setState({
+                                    showAbacSaveConfirm: false,
+                                    abacAffectedCount: null,
+                                    abacQualifyingCount: null,
+                                    abacAddCount: null,
+                                    saving: false,
+                                })
+                            }
                         />
                         {!isLocalArchived && nonArchivedContent}
                     </div>

@@ -51,7 +51,7 @@ export default function PreviewPostAvatar({post, user, enablePostIconOverride, h
         />
     );
     if (isSystemMessage && !fromWebhook && !isBot) {
-        avatar = (<MattermostLogo className='icon'/>);
+        avatar = <MattermostLogo className='icon' />;
     } else if (user?.id) {
         avatar = (
             <Avatar

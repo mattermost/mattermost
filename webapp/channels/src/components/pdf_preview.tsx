@@ -18,15 +18,14 @@ import {getSiteURL} from 'utils/url';
 const INITIAL_RENDERED_PAGES = 3;
 
 export type Props = {
-
     /**
-        * Compare file types
-    */
+     * Compare file types
+     */
     fileInfo: FileInfo;
 
     /**
-        *  URL of pdf file to output and compare to update props url
-    */
+     *  URL of pdf file to output and compare to update props url
+     */
     fileUrl: string;
     scale: number;
     handleBgClose: (e: React.MouseEvent<Element, MouseEvent>) => void;
@@ -48,15 +47,7 @@ type PageDraw = {
     task?: RenderTask;
 };
 
-const PDFPreview = memo(({
-    fileInfo,
-    fileUrl,
-    scale,
-    handleBgClose,
-    maxPages,
-    onFirstPageRendered,
-    onLoadError,
-}: Props) => {
+const PDFPreview = memo(({fileInfo, fileUrl, scale, handleBgClose, maxPages, onFirstPageRendered, onLoadError}: Props) => {
     const pdfPagesRendered = useRef<Record<number, boolean>>({});
     const container = useRef<HTMLDivElement>(null);
     const parentNode = useRef<HTMLElement | null>(null);
@@ -168,32 +159,35 @@ const PDFPreview = memo(({
         };
     }, [fileUrl, maxPages]);
 
-    const loadPage = useCallback(async (pdf: PDFDocumentProxy, pageIndex: number) => {
-        if (pdfFromState.pagesLoaded[pageIndex]) {
-            return pdfFromState.pages[pageIndex];
-        }
+    const loadPage = useCallback(
+        async (pdf: PDFDocumentProxy, pageIndex: number) => {
+            if (pdfFromState.pagesLoaded[pageIndex]) {
+                return pdfFromState.pages[pageIndex];
+            }
 
-        const page = await pdf.getPage(pageIndex + 1);
-        if (pdf !== currentPdf.current) {
+            const page = await pdf.getPage(pageIndex + 1);
+            if (pdf !== currentPdf.current) {
+                return page;
+            }
+
+            setPdfFromState((prev) => {
+                return {
+                    ...prev,
+                    pages: {
+                        ...prev.pages,
+                        [pageIndex]: page,
+                    },
+                    pagesLoaded: {
+                        ...prev.pagesLoaded,
+                        [pageIndex]: true,
+                    },
+                };
+            });
+
             return page;
-        }
-
-        setPdfFromState((prev) => {
-            return {
-                ...prev,
-                pages: {
-                    ...prev.pages,
-                    [pageIndex]: page,
-                },
-                pagesLoaded: {
-                    ...prev.pagesLoaded,
-                    [pageIndex]: true,
-                },
-            };
-        });
-
-        return page;
-    }, [pdfFromState.pages, pdfFromState.pagesLoaded]);
+        },
+        [pdfFromState.pages, pdfFromState.pagesLoaded],
+    );
 
     const isInViewport = (page: Element) => {
         // Both rects are relative to the window, so the page is compared with where the
@@ -209,75 +203,78 @@ const PDFPreview = memo(({
         );
     };
 
-    const renderPDFPage = useCallback(async (pageIndex: number) => {
-        const canvas = pdfCanvasRef.current[`pdfCanvasRef-${pageIndex}`].current;
-        if (!canvas) {
-            // Refs are undefined when testing
-            return;
-        }
-
-        // Always render the first INITIAL_RENDERED_PAGES pages to avoid
-        // problems detecting isInViewport during the open animation
-        if (pageIndex >= INITIAL_RENDERED_PAGES && !isInViewport(canvas)) {
-            return;
-        }
-
-        if (pdfPagesRendered.current[pageIndex]) {
-            return;
-        }
-
-        const inProgress = pageDraws.current[pageIndex];
-        if (inProgress) {
-            if (inProgress.scale === scale) {
-                return;
-            }
-            inProgress.task?.cancel();
-        }
-        const draw: PageDraw = {scale};
-        pageDraws.current[pageIndex] = draw;
-
-        const pdf = pdfFromState.pdf!;
-        let aspectRatio = 0;
-        try {
-            const page = await loadPage(pdf, pageIndex);
-            if (pdf !== currentPdf.current || pageDraws.current[pageIndex] !== draw) {
+    const renderPDFPage = useCallback(
+        async (pageIndex: number) => {
+            const canvas = pdfCanvasRef.current[`pdfCanvasRef-${pageIndex}`].current;
+            if (!canvas) {
+                // Refs are undefined when testing
                 return;
             }
 
-            const context = canvas.getContext('2d');
-            const viewport = page.getViewport({scale});
-            canvas.height = viewport.height;
-            canvas.width = viewport.width;
-            aspectRatio = viewport.width / viewport.height;
-
-            const renderContext = {
-                canvasContext: context as object,
-                viewport,
-            } as RenderParameters;
-
-            draw.task = page.render(renderContext);
-            await draw.task.promise;
-        } catch (err) {
-            // A replaced document is closed, which fails its pending page loads and draws,
-            // and a draw cancelled for a new scale rejects; neither is an error.
-            if (pdf === currentPdf.current && pageDraws.current[pageIndex] === draw) {
-                console.log(`Unable to draw PDF page ${pageIndex + 1}: ${err}`); //eslint-disable-line no-console
+            // Always render the first INITIAL_RENDERED_PAGES pages to avoid
+            // problems detecting isInViewport during the open animation
+            if (pageIndex >= INITIAL_RENDERED_PAGES && !isInViewport(canvas)) {
+                return;
             }
-            return;
-        } finally {
-            if (pageDraws.current[pageIndex] === draw) {
-                delete pageDraws.current[pageIndex];
-            }
-        }
-        if (pdf !== currentPdf.current) {
-            return;
-        }
 
-        pdfPagesRendered.current[pageIndex] = true;
-        if (pageIndex === 0) {
-            onFirstPageRendered?.(aspectRatio);
-        }
-    }, [loadPage, pdfFromState.pdf, scale, onFirstPageRendered]);
+            if (pdfPagesRendered.current[pageIndex]) {
+                return;
+            }
+
+            const inProgress = pageDraws.current[pageIndex];
+            if (inProgress) {
+                if (inProgress.scale === scale) {
+                    return;
+                }
+                inProgress.task?.cancel();
+            }
+            const draw: PageDraw = {scale};
+            pageDraws.current[pageIndex] = draw;
+
+            const pdf = pdfFromState.pdf!;
+            let aspectRatio = 0;
+            try {
+                const page = await loadPage(pdf, pageIndex);
+                if (pdf !== currentPdf.current || pageDraws.current[pageIndex] !== draw) {
+                    return;
+                }
+
+                const context = canvas.getContext('2d');
+                const viewport = page.getViewport({scale});
+                canvas.height = viewport.height;
+                canvas.width = viewport.width;
+                aspectRatio = viewport.width / viewport.height;
+
+                const renderContext = {
+                    canvasContext: context as object,
+                    viewport,
+                } as RenderParameters;
+
+                draw.task = page.render(renderContext);
+                await draw.task.promise;
+            } catch (err) {
+                // A replaced document is closed, which fails its pending page loads and draws,
+                // and a draw cancelled for a new scale rejects; neither is an error.
+                if (pdf === currentPdf.current && pageDraws.current[pageIndex] === draw) {
+                    console.log(`Unable to draw PDF page ${pageIndex + 1}: ${err}`); //eslint-disable-line no-console
+                }
+                return;
+            } finally {
+                if (pageDraws.current[pageIndex] === draw) {
+                    delete pageDraws.current[pageIndex];
+                }
+            }
+            if (pdf !== currentPdf.current) {
+                return;
+            }
+
+            pdfPagesRendered.current[pageIndex] = true;
+            if (pageIndex === 0) {
+                onFirstPageRendered?.(aspectRatio);
+            }
+        },
+        [loadPage, pdfFromState.pdf, scale, onFirstPageRendered],
+    );
 
     useEffect(() => {
         const handleScroll = debounce(() => {
@@ -341,7 +338,7 @@ const PDFPreview = memo(({
                 ref={container}
                 className='view-image__loading'
             >
-                <LoadingSpinner size='24'/>
+                <LoadingSpinner size='24' />
             </div>
         );
     }

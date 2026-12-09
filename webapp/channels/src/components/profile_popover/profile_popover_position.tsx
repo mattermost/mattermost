@@ -11,10 +11,8 @@ type Props = {
     position: UserProfile['position'];
 };
 
-const ProfilePopoverPosition = ({
-    position,
-}: Props) => {
-    const positionSubstringed = (position).substring(0, Constants.MAX_POSITION_LENGTH);
+const ProfilePopoverPosition = ({position}: Props) => {
+    const positionSubstringed = position.substring(0, Constants.MAX_POSITION_LENGTH);
 
     return (
         <p

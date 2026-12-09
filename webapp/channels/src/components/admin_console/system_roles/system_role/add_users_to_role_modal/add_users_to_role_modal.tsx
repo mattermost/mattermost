@@ -131,8 +131,8 @@ export class AddUsersToRoleModal extends React.PureComponent<Props, State> {
                 <div className='more-modal__details'>
                     <div className='more-modal__name'>
                         {displayEntireNameForUser(option)}
-                        {option.is_bot && <BotTag/>}
-                        {isGuest(option.roles) && <GuestTag className='popoverlist'/>}
+                        {option.is_bot && <BotTag />}
+                        {isGuest(option.roles) && <GuestTag className='popoverlist' />}
                     </div>
                 </div>
                 <div className='more-modal__actions'>
@@ -140,9 +140,7 @@ export class AddUsersToRoleModal extends React.PureComponent<Props, State> {
                         className='more-modal__actions--round'
                         aria-label={this.props.intl.formatMessage({id: 'admin.accessibility.add_users_to_role', defaultMessage: 'Add users to role'})}
                     >
-                        <i
-                            className='icon icon-plus'
-                        />
+                        <i className='icon icon-plus' />
                     </button>
                 </div>
             </div>
@@ -171,10 +169,9 @@ export class AddUsersToRoleModal extends React.PureComponent<Props, State> {
 
     handlePageChange = (page: number, prevPage: number) => {
         if (page > prevPage) {
-            const needMoreUsers = (this.props.users.length / USERS_PER_PAGE) <= page + 1;
+            const needMoreUsers = this.props.users.length / USERS_PER_PAGE <= page + 1;
             this.setUsersLoadingState(needMoreUsers);
-            this.props.actions.getProfiles(page, USERS_PER_PAGE * 2).
-                then(() => this.setUsersLoadingState(false));
+            this.props.actions.getProfiles(page, USERS_PER_PAGE * 2).then(() => this.setUsersLoadingState(false));
         }
     };
 
@@ -201,7 +198,11 @@ export class AddUsersToRoleModal extends React.PureComponent<Props, State> {
 
         let addError = null;
         if (this.state.addError) {
-            addError = (<div className='has-error col-sm-12'><label className='control-label font-weight--normal'>{this.state.addError}</label></div>);
+            addError = (
+                <div className='has-error col-sm-12'>
+                    <label className='control-label font-weight--normal'>{this.state.addError}</label>
+                </div>
+            );
         }
 
         let usersToDisplay: UserProfile[] = [];
@@ -223,7 +224,7 @@ export class AddUsersToRoleModal extends React.PureComponent<Props, State> {
             return {label: user.username, value: user.id, ...user};
         });
 
-        const name = rolesStrings[this.props.role.name] ? <FormattedMessage {...rolesStrings[this.props.role.name].name}/> : this.props.role.name;
+        const name = rolesStrings[this.props.role.name] ? <FormattedMessage {...rolesStrings[this.props.role.name].name} /> : this.props.role.name;
 
         return (
             <Modal
@@ -239,11 +240,7 @@ export class AddUsersToRoleModal extends React.PureComponent<Props, State> {
                             id='add_users_to_role.title'
                             defaultMessage='Add users to {roleName}'
                             values={{
-                                roleName: (
-                                    <strong>
-                                        {name}
-                                    </strong>
-                                ),
+                                roleName: <strong>{name}</strong>,
                             }}
                         />
                     </Modal.Title>

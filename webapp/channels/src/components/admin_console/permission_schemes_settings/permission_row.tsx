@@ -23,17 +23,7 @@ type Props = {
     additionalValues: Record<string, any>;
 };
 
-const PermissionRow = ({
-    additionalValues,
-    id,
-    onChange,
-    selectRow,
-    uniqId,
-    value,
-    inherited,
-    readOnly,
-    selected,
-}: Props) => {
+const PermissionRow = ({additionalValues, id, onChange, selectRow, uniqId, value, inherited, readOnly, selected}: Props) => {
     const toggleSelect = useCallback(() => {
         if (readOnly) {
             return;
@@ -41,7 +31,7 @@ const PermissionRow = ({
         onChange(id);
     }, [readOnly, onChange, id]);
 
-    const name = permissionRolesStrings[id] ? <FormattedMessage {...permissionRolesStrings[id].name}/> : id;
+    const name = permissionRolesStrings[id] ? <FormattedMessage {...permissionRolesStrings[id].name} /> : id;
     let description: React.JSX.Element | string = '';
     if (permissionRolesStrings[id]) {
         description = (
@@ -63,9 +53,7 @@ const PermissionRow = ({
                 value={value}
                 id={`${uniqId}-checkbox`}
             />
-            <span className='permission-name'>
-                {name}
-            </span>
+            <span className='permission-name'>{name}</span>
             <PermissionDescription
                 inherited={inherited}
                 id={id}

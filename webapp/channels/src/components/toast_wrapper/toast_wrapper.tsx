@@ -26,44 +26,43 @@ import './toast__wrapper.scss';
 
 const TOAST_TEXT_COLLAPSE_WIDTH = 500;
 
-const TOAST_REL_RANGES = [
-    RelativeRanges.TODAY_YESTERDAY,
-];
+const TOAST_REL_RANGES = [RelativeRanges.TODAY_YESTERDAY];
 
-export type Props = WrappedComponentProps & RouteComponentProps<{team: string; path?: string; identifier?: string}> & {
-    channelMarkedAsUnread?: boolean;
-    postListIds: string[];
-    latestPostTimeStamp?: number;
-    atBottom: boolean | null;
-    lastViewedBottom: number;
-    width: number;
-    focusedPostId?: string;
-    initScrollOffsetFromBottom: number;
-    updateNewMessagesAtInChannel: (lastViewedAt?: number) => void;
-    scrollToNewMessage: () => void;
-    scrollToLatestMessages: () => void;
-    scrollToUnreadMessages: () => void;
-    updateLastViewedBottomAt: (lastViewedBottom?: number) => void;
-    showSearchHintToast: boolean;
-    onSearchHintDismiss: () => void;
-    showScrollToBottomToast: boolean;
-    onScrollToBottomToastDismiss: () => void;
-    hideScrollToBottomToast: () => void;
-    shouldStartFromBottomWhenUnread: boolean;
-    isNewMessageLineReached: boolean;
-    rootPosts: Record<string, boolean>;
-    lastViewedAt: number;
-    newRecentMessagesCount: number;
-    unreadScrollPosition: string;
-    isCollapsedThreadsEnabled: boolean;
-    unreadCountInChannel: number;
-    atLatestPost?: boolean;
-    channelId: string;
-    intl: IntlShape;
-    actions: {
-        updateToastStatus: (status: boolean) => void;
+export type Props = WrappedComponentProps &
+    RouteComponentProps<{team: string; path?: string; identifier?: string}> & {
+        channelMarkedAsUnread?: boolean;
+        postListIds: string[];
+        latestPostTimeStamp?: number;
+        atBottom: boolean | null;
+        lastViewedBottom: number;
+        width: number;
+        focusedPostId?: string;
+        initScrollOffsetFromBottom: number;
+        updateNewMessagesAtInChannel: (lastViewedAt?: number) => void;
+        scrollToNewMessage: () => void;
+        scrollToLatestMessages: () => void;
+        scrollToUnreadMessages: () => void;
+        updateLastViewedBottomAt: (lastViewedBottom?: number) => void;
+        showSearchHintToast: boolean;
+        onSearchHintDismiss: () => void;
+        showScrollToBottomToast: boolean;
+        onScrollToBottomToastDismiss: () => void;
+        hideScrollToBottomToast: () => void;
+        shouldStartFromBottomWhenUnread: boolean;
+        isNewMessageLineReached: boolean;
+        rootPosts: Record<string, boolean>;
+        lastViewedAt: number;
+        newRecentMessagesCount: number;
+        unreadScrollPosition: string;
+        isCollapsedThreadsEnabled: boolean;
+        unreadCountInChannel: number;
+        atLatestPost?: boolean;
+        channelId: string;
+        intl: IntlShape;
+        actions: {
+            updateToastStatus: (status: boolean) => void;
+        };
     };
-};
 
 type State = {
     unreadCount: number;
@@ -97,7 +96,8 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
             return 0;
         }
         let newMessages = postListIds.slice(0, mark).filter((id) => !isIdNotPost(id));
-        if (isCollapsedThreadsEnabled) { // in collapsed mode we only count root posts
+        if (isCollapsedThreadsEnabled) {
+            // in collapsed mode we only count root posts
             newMessages = newMessages.filter((id) => rootPosts[id]);
         }
         return newMessages.length;
@@ -133,17 +133,23 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
         }
 
         // show unread toast when a channel is marked as unread
-        if (props.channelMarkedAsUnread && (props.atBottom === false) && !prevState.channelMarkedAsUnread && !prevState.showUnreadToast) {
+        if (props.channelMarkedAsUnread && props.atBottom === false && !prevState.channelMarkedAsUnread && !prevState.showUnreadToast) {
             showUnreadToast = true;
         }
 
         // show unread toast when a channel is remarked as unread using the change in lastViewedAt
         // lastViewedAt changes only if a channel is remarked as unread in channelMarkedAsUnread state
-        if (props.channelMarkedAsUnread && props.lastViewedAt !== prevState.lastViewedAt && (props.atBottom === false)) {
+        if (props.channelMarkedAsUnread && props.lastViewedAt !== prevState.lastViewedAt && props.atBottom === false) {
             showUnreadToast = true;
         }
 
-        if (!showUnreadToast && unreadCount > 0 && (props.atBottom === false) && props.latestPostTimeStamp && (props.lastViewedBottom < props.latestPostTimeStamp)) {
+        if (
+            !showUnreadToast &&
+            unreadCount > 0 &&
+            props.atBottom === false &&
+            props.latestPostTimeStamp &&
+            props.lastViewedBottom < props.latestPostTimeStamp
+        ) {
             showNewMessagesToast = true;
         }
 
@@ -193,14 +199,7 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
 
     componentDidUpdate(prevProps: Props, prevState: State) {
         const {showUnreadToast, showNewMessagesToast, showMessageHistoryToast, showUnreadWithBottomStartToast} = this.state;
-        const {
-            atBottom,
-            atLatestPost,
-            postListIds,
-            lastViewedBottom,
-            updateNewMessagesAtInChannel,
-            actions,
-        } = this.props;
+        const {atBottom, atLatestPost, postListIds, lastViewedBottom, updateNewMessagesAtInChannel, actions} = this.props;
 
         if (!prevProps.atBottom && atBottom && atLatestPost) {
             this.hideNewMessagesToast(false);
@@ -219,10 +218,11 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
             updateNewMessagesAtInChannel(lastViewedBottom);
         }
 
-        const toastStateChanged = prevState.showUnreadToast !== showUnreadToast ||
-                                  prevState.showNewMessagesToast !== showNewMessagesToast ||
-                                  prevState.showMessageHistoryToast !== showMessageHistoryToast ||
-                                  prevState.showUnreadWithBottomStartToast !== showUnreadWithBottomStartToast;
+        const toastStateChanged =
+            prevState.showUnreadToast !== showUnreadToast ||
+            prevState.showNewMessagesToast !== showNewMessagesToast ||
+            prevState.showMessageHistoryToast !== showMessageHistoryToast ||
+            prevState.showUnreadWithBottomStartToast !== showUnreadWithBottomStartToast;
 
         if (toastStateChanged) {
             const toastPresent = Boolean(showUnreadToast || showNewMessagesToast || showMessageHistoryToast || showUnreadWithBottomStartToast);
@@ -337,7 +337,7 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
                 id='postlist.toast.searchHint'
                 defaultMessage='Tip: Try {searchShortcut} to search this channel'
                 values={{
-                    searchShortcut: <SearchShortcut/>,
+                    searchShortcut: <SearchShortcut />,
                 }}
             />
         );
@@ -408,15 +408,11 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
                     defaultMessage='Jump to recents'
                 />
             ),
-            showActions: !atLatestPost || (atLatestPost && (atBottom === false)),
+            showActions: !atLatestPost || (atLatestPost && atBottom === false),
         };
 
         if (showUnreadToast && unreadCount > 0) {
-            return (
-                <Toast {...unreadToastProps}>
-                    {this.newMessagesToastText(unreadCount, lastViewedAt)}
-                </Toast>
-            );
+            return <Toast {...unreadToastProps}>{this.newMessagesToastText(unreadCount, lastViewedAt)}</Toast>;
         }
 
         const unreadWithBottomStartToastProps = {
@@ -435,11 +431,7 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
         };
 
         if (showUnreadWithBottomStartToast && unreadCount > 0) {
-            return (
-                <Toast {...unreadWithBottomStartToastProps}>
-                    {this.newMessagesToastText(unreadCount, lastViewedAt)}
-                </Toast>
-            );
+            return <Toast {...unreadWithBottomStartToastProps}>{this.newMessagesToastText(unreadCount, lastViewedAt)}</Toast>;
         }
 
         if (showNewMessagesToast) {
@@ -480,11 +472,7 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
                 extraClasses: 'toast__history',
             };
 
-            return (
-                <Toast {...archiveToastProps}>
-                    {this.archiveToastText()}
-                </Toast>
-            );
+            return <Toast {...archiveToastProps}>{this.archiveToastText()}</Toast>;
         }
 
         const toasts = [];
@@ -510,11 +498,7 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
         }
 
         if (toasts.length > 0) {
-            return (
-                <div className='toasts-wrapper'>
-                    {toasts}
-                </div>
-            );
+            return <div className='toasts-wrapper'>{toasts}</div>;
         }
 
         return null;
@@ -523,11 +507,7 @@ export class ToastWrapperClass extends React.PureComponent<Props, State> {
     render() {
         const toastToRender = this.getToastToRender();
 
-        return (
-            <>
-                {toastToRender}
-            </>
-        );
+        return <>{toastToRender}</>;
     }
 }
 

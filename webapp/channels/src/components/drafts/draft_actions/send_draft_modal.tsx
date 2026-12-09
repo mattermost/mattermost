@@ -12,11 +12,7 @@ type Props = {
     onExited: () => void;
 };
 
-function SendDraftModal({
-    displayName,
-    onConfirm,
-    onExited,
-}: Props) {
+function SendDraftModal({displayName, onConfirm, onExited}: Props) {
     const {formatMessage} = useIntl();
 
     const title = formatMessage({

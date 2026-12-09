@@ -12,7 +12,6 @@ import AdvancedTextEditor from 'components/advanced_text_editor/advanced_text_ed
 import {Locations} from 'utils/constants';
 
 export type Props = {
-
     // The channel for which this comment is a part of
     channelId: string;
 
@@ -30,15 +29,7 @@ export type Props = {
     onStop?: () => void;
 };
 
-const AdvancedCreateComment = ({
-    channelId,
-    rootId,
-    isThreadView,
-    placeholder,
-    afterSubmit,
-    agentMode,
-    onStop,
-}: Props) => {
+const AdvancedCreateComment = ({channelId, rootId, isThreadView, placeholder, afterSubmit, agentMode, onStop}: Props) => {
     return (
         <AdvancedTextEditor
             location={Locations.RHS_COMMENT}

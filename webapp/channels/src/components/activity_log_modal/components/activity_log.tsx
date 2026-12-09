@@ -16,7 +16,6 @@ import DeviceIcon from './device_icon';
 import MoreInfo from './more_info';
 
 type Props = {
-
     /**
      * The index of this instance within the list
      */
@@ -149,11 +148,7 @@ export default class ActivityLog extends React.PureComponent<Props, State> {
     };
 
     render(): React.ReactNode {
-        const {
-            index,
-            locale,
-            currentSession,
-        } = this.props;
+        const {index, locale, currentSession} = this.props;
 
         const lastAccessTime = new Date(currentSession.last_activity_at);
         const sessionInfo = this.sessionInfo(currentSession);

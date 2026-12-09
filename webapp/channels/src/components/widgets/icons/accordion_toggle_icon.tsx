@@ -3,9 +3,7 @@
 
 import React from 'react';
 
-export default function AccordionToggleIcon(
-    props: React.HTMLAttributes<HTMLSpanElement>,
-) {
+export default function AccordionToggleIcon(props: React.HTMLAttributes<HTMLSpanElement>) {
     return (
         <span {...props}>
             <svg

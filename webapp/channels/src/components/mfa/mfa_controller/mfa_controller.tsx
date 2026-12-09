@@ -64,7 +64,7 @@ export default class MFAController extends React.PureComponent<Props & RouteComp
                         className='style--none color--link'
                         onClick={this.handleOnClick}
                     >
-                        <LogoutIcon/>
+                        <LogoutIcon />
                         <FormattedMessage
                             id='web.header.logout'
                             defaultMessage='Logout'
@@ -73,7 +73,7 @@ export default class MFAController extends React.PureComponent<Props & RouteComp
                 </div>
             );
         } else {
-            backButton = (<BackButton/>);
+            backButton = <BackButton />;
         }
 
         return (
@@ -98,17 +98,11 @@ export default class MFAController extends React.PureComponent<Props & RouteComp
                                     <Switch>
                                         <Route
                                             path={`${this.props.match.url}/setup`}
-                                            render={(props) => (
-                                                <Setup
-                                                    {...props}
-                                                />
-                                            )}
+                                            render={(props) => <Setup {...props} />}
                                         />
                                         <Route
                                             path={`${this.props.match.url}/confirm`}
-                                            render={() => (
-                                                <Confirm/>
-                                            )}
+                                            render={() => <Confirm />}
                                         />
                                     </Switch>
                                 </div>

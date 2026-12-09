@@ -88,7 +88,7 @@ describe('ChannelPopout', () => {
         return renderWithContext(
             <MemoryRouter initialEntries={[url]}>
                 <Route path='/_popout/channel/:team/:path(channels|messages)/:identifier/:postid?'>
-                    <ChannelPopout/>
+                    <ChannelPopout />
                 </Route>
             </MemoryRouter>,
             baseState,
@@ -144,7 +144,7 @@ describe('ChannelPopout', () => {
         renderWithContext(
             <MemoryRouter initialEntries={['/_popout/channel/test-team/channels/town-square']}>
                 <Route path='/_popout/channel/:team/:path(channels|messages)/:identifier/:postid?'>
-                    <ChannelPopout/>
+                    <ChannelPopout />
                 </Route>
             </MemoryRouter>,
             stateWithRhsOpen,

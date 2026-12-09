@@ -31,13 +31,16 @@ export type ChannelBookmarkCreate = {
     image_url?: string;
     emoji?: string;
     type: ChannelBookmarkType;
-} & ({
-    type: 'link';
-    link_url: string;
-} | {
-    type: 'file';
-    file_id: string;
-});
+} & (
+    | {
+          type: 'link';
+          link_url: string;
+      }
+    | {
+          type: 'file';
+          file_id: string;
+      }
+);
 
 export type ChannelBookmarkPatch = {
     file_id?: string;

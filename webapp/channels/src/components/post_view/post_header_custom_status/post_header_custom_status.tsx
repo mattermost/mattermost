@@ -59,7 +59,7 @@ const PostHeaderCustomStatus = (props: ComponentProps) => {
             onClick={updateStatus}
             className='post__header-set-custom-status cursor--pointer style--none'
         >
-            <EmojiIcon className='post__header-set-custom-status-icon'/>
+            <EmojiIcon className='post__header-set-custom-status-icon' />
             <span className='post__header-set-custom-status-text'>
                 <FormattedMessage
                     id='post_header.update_status'

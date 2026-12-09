@@ -50,39 +50,39 @@ describe('components/PostMarkdown', () => {
         renderEmoticonsAsEmoji: true,
     };
 
-    const state = {entities: {
-        posts: {
-            posts: {},
-            postsInThread: {},
-        },
-        channels: {},
-        teams: {
+    const state = {
+        entities: {
+            posts: {
+                posts: {},
+                postsInThread: {},
+            },
+            channels: {},
             teams: {
-                currentTeamId: {},
+                teams: {
+                    currentTeamId: {},
+                },
             },
-        },
-        preferences: {
-            myPreferences: {
+            preferences: {
+                myPreferences: {},
             },
+            groups: {
+                groups: {},
+                myGroups: [],
+            },
+            users: {
+                currentUserId: '',
+                profiles: {},
+            },
+            emojis: {customEmoji: {}},
+            general: {config: {}, license: {}},
         },
-        groups: {
-            groups: {},
-            myGroups: [],
-        },
-        users: {
-            currentUserId: '',
-            profiles: {},
-        },
-        emojis: {customEmoji: {}},
-        general: {config: {}, license: {}},
-    },
     };
 
     test('should not error when rendering without a post', () => {
         const props = {...baseProps};
 
         Reflect.deleteProperty(props, 'post');
-        renderWithContext(<PostMarkdown {...props}/>, state);
+        renderWithContext(<PostMarkdown {...props} />, state);
 
         expect(screen.getByText('message')).toBeInTheDocument();
     });
@@ -92,7 +92,9 @@ describe('components/PostMarkdown', () => {
             <PostMarkdown
                 {...baseProps}
                 post={{} as any}
-            />, state);
+            />,
+            state,
+        );
 
         expect(screen.getByText('message')).toBeInTheDocument();
     });
@@ -128,7 +130,7 @@ describe('components/PostMarkdown', () => {
             },
         };
 
-        renderWithContext(<PostMarkdown {...props}/>, stateWithPost);
+        renderWithContext(<PostMarkdown {...props} />, stateWithPost);
 
         const link = screen.getByRole('link');
 
@@ -157,7 +159,7 @@ describe('components/PostMarkdown', () => {
                 },
             }),
         };
-        renderWithContext(<PostMarkdown {...props}/>, state);
+        renderWithContext(<PostMarkdown {...props} />, state);
         expect(screen.getByText('No highlight')).toBeInTheDocument();
 
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
@@ -174,7 +176,7 @@ describe('components/PostMarkdown', () => {
                 },
             }),
         };
-        renderWithContext(<PostMarkdown {...props}/>, state);
+        renderWithContext(<PostMarkdown {...props} />, state);
 
         const groupMention = screen.getByText('@group');
 
@@ -194,7 +196,7 @@ describe('components/PostMarkdown', () => {
                 id: 'post_id',
             }),
         };
-        renderWithContext(<PostMarkdown {...props}/>, state);
+        renderWithContext(<PostMarkdown {...props} />, state);
         expect(screen.getByText('message')).toBeInTheDocument();
     });
 
@@ -233,7 +235,7 @@ describe('components/PostMarkdown', () => {
             },
         };
 
-        renderWithContext(<PostMarkdown {...props}/>, stateWithPost);
+        renderWithContext(<PostMarkdown {...props} />, stateWithPost);
         expect(screen.getByText('@user')).toBeInTheDocument();
         expect(screen.getByText('updated the channel header')).toBeInTheDocument();
         expect(screen.getByText('From:')).toBeInTheDocument();
@@ -287,7 +289,7 @@ describe('components/PostMarkdown', () => {
                 },
             ],
         };
-        renderWithContext(<PostMarkdown {...props}/>, state);
+        renderWithContext(<PostMarkdown {...props} />, state);
         expect(screen.queryByText('world', {exact: true})).not.toBeInTheDocument();
 
         // hook message
@@ -325,7 +327,7 @@ describe('components/PostMarkdown', () => {
                 },
             ],
         };
-        renderWithContext(<PostMarkdown {...props}/>, state);
+        renderWithContext(<PostMarkdown {...props} />, state);
         expect(screen.queryByText('world', {exact: true})).not.toBeInTheDocument();
         expect(screen.queryByText('world!', {exact: true})).toBeInTheDocument();
     });
@@ -335,17 +337,19 @@ describe('components/PostMarkdown', () => {
         const post = TestHelper.getPostMock({
             message,
             metadata: {
-                entities: [{
-                    id: '8:11',
-                    start: 8,
-                    end: 11,
-                    value: 'MLT',
-                    type_ids: ['com.example:acronym'],
-                    matcher_id: 'com.example:scan',
-                    display_name: 'Acronym',
-                    title: 'Mattermost leadership team',
-                    has_card: true,
-                }],
+                entities: [
+                    {
+                        id: '8:11',
+                        start: 8,
+                        end: 11,
+                        value: 'MLT',
+                        type_ids: ['com.example:acronym'],
+                        matcher_id: 'com.example:scan',
+                        display_name: 'Acronym',
+                        title: 'Mattermost leadership team',
+                        has_card: true,
+                    },
+                ],
             },
         });
 
@@ -370,16 +374,18 @@ describe('components/PostMarkdown', () => {
         const post = TestHelper.getPostMock({
             message,
             metadata: {
-                entities: [{
-                    id: '8:11',
-                    start: 8,
-                    end: 11,
-                    value: 'MLT',
-                    type_ids: ['com.example:acronym'],
-                    matcher_id: 'com.example:scan',
-                    url: '/conflux/team/pages/mlt',
-                    title: 'Mattermost leadership team',
-                }],
+                entities: [
+                    {
+                        id: '8:11',
+                        start: 8,
+                        end: 11,
+                        value: 'MLT',
+                        type_ids: ['com.example:acronym'],
+                        matcher_id: 'com.example:scan',
+                        url: '/conflux/team/pages/mlt',
+                        title: 'Mattermost leadership team',
+                    },
+                ],
             },
         });
 
@@ -403,15 +409,17 @@ describe('components/PostMarkdown', () => {
         const post = TestHelper.getPostMock({
             message: 'ask the MLT today',
             metadata: {
-                entities: [{
-                    id: '8:11',
-                    start: 8,
-                    end: 11,
-                    value: 'MLT',
-                    type_ids: ['com.example:acronym'],
-                    matcher_id: 'com.example:scan',
-                    has_card: true,
-                }],
+                entities: [
+                    {
+                        id: '8:11',
+                        start: 8,
+                        end: 11,
+                        value: 'MLT',
+                        type_ids: ['com.example:acronym'],
+                        matcher_id: 'com.example:scan',
+                        has_card: true,
+                    },
+                ],
             },
         });
 
@@ -450,7 +458,7 @@ describe('components/PostMarkdown', () => {
         };
 
         mockedClient4.getFlaggedPost = jest.fn().mockResolvedValue(reportedPost);
-        renderWithContext(<PostMarkdown {...props}/>, state);
+        renderWithContext(<PostMarkdown {...props} />, state);
         await act(async () => {});
 
         expect(screen.queryByTestId('data-spillage-report')).toBeInTheDocument();

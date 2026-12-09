@@ -24,17 +24,20 @@ describe('component/create_user_groups_modal', () => {
     afterEach(() => {
         window.requestAnimationFrame = originalRAF;
     });
-    const users = [{
-        id: 'user-1',
-        label: 'user-1',
-        value: 'user-1',
-        delete_at: 0,
-    } as UserProfileValue, {
-        id: 'user-2',
-        label: 'user-2',
-        value: 'user-2',
-        delete_at: 0,
-    } as UserProfileValue];
+    const users = [
+        {
+            id: 'user-1',
+            label: 'user-1',
+            value: 'user-1',
+            delete_at: 0,
+        } as UserProfileValue,
+        {
+            id: 'user-2',
+            label: 'user-2',
+            value: 'user-2',
+            delete_at: 0,
+        } as UserProfileValue,
+    ];
 
     const baseProps = {
         intl: defaultIntl,
@@ -195,7 +198,9 @@ describe('component/create_user_groups_modal', () => {
     });
 
     test('should fail to create with duplicate mention error', async () => {
-        const createGroupWithUserIds = jest.fn().mockImplementation(() => Promise.resolve({error: {message: 'test error', server_error_id: 'app.custom_group.unique_name'}}));
+        const createGroupWithUserIds = jest
+            .fn()
+            .mockImplementation(() => Promise.resolve({error: {message: 'test error', server_error_id: 'app.custom_group.unique_name'}}));
 
         const ref = React.createRef<CreateUserGroupsModal>();
         renderWithContext(
@@ -264,7 +269,9 @@ describe('component/create_user_groups_modal', () => {
     });
 
     test('should fail to create with duplicate mention error (username_conflict)', async () => {
-        const createGroupWithUserIds = jest.fn().mockImplementation(() => Promise.resolve({error: {message: 'test error', server_error_id: 'app.group.username_conflict'}}));
+        const createGroupWithUserIds = jest
+            .fn()
+            .mockImplementation(() => Promise.resolve({error: {message: 'test error', server_error_id: 'app.group.username_conflict'}}));
 
         const ref = React.createRef<CreateUserGroupsModal>();
         renderWithContext(
@@ -286,7 +293,9 @@ describe('component/create_user_groups_modal', () => {
         });
         expect(ref.current!.props.actions.createGroupWithUserIds).toHaveBeenCalledTimes(1);
         expect(ref.current!.state.showUnknownError).toEqual(false);
-        expect((ref.current!.state.mentionInputErrorText as React.JSX.Element).props.defaultMessage).toEqual('A username already exists with this name. Mention must be unique.');
+        expect((ref.current!.state.mentionInputErrorText as React.JSX.Element).props.defaultMessage).toEqual(
+            'A username already exists with this name. Mention must be unique.',
+        );
         expect(ref.current!.state.nameInputErrorText).toEqual('');
     });
 });

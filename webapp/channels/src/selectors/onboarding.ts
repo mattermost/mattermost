@@ -62,10 +62,7 @@ export const Steps: StepType[] = [
 // Filter the steps shown by checking if our user has any of the required roles for that step
 export function isStepForUser(step: StepType, roles: string): boolean {
     const userRoles = roles?.split(' ');
-    return (
-        userRoles?.some((role) => step.roles.includes(role)) ||
-          step.roles.length === 0
-    );
+    return userRoles?.some((role) => step.roles.includes(role)) || step.roles.length === 0;
 }
 
 const getSteps = createSelector(
@@ -101,7 +98,7 @@ export const hasLegacyNextStepsPreferences = createSelector(
     getNextStepsPreferences,
     (state: GlobalState) => getSteps(state),
     (stepPreferences, mySteps) => {
-        const checkPref = (step: StepType) => stepPreferences.some((pref) => (pref.name === step.id));
+        const checkPref = (step: StepType) => stepPreferences.some((pref) => pref.name === step.id);
         return mySteps.some(checkPref);
     },
 );
@@ -116,11 +113,12 @@ export const getShowTaskListBool = createSelector(
     (onboardingPreferences, legacyStepsPreferences, isMobileView, taskListStatus, hasAnyOfTheLegacyStepsPreferences) => {
         // conditions to validate scenario where users (initially first_admins) had already set any of the onboarding task list preferences values.
         // We check wether the preference value exists meaning the onboarding tasks list already started no matter what the state of the process is
-        const hasUserStartedOnboardingTaskListProcess = onboardingPreferences?.some((pref) =>
-            pref.name === OnboardingTaskList.ONBOARDING_TASK_LIST_SHOW || pref.name === OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN);
+        const hasUserStartedOnboardingTaskListProcess = onboardingPreferences?.some(
+            (pref) => pref.name === OnboardingTaskList.ONBOARDING_TASK_LIST_SHOW || pref.name === OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
+        );
 
         if (hasUserStartedOnboardingTaskListProcess) {
-            return [(taskListStatus && !isMobileView), false];
+            return [taskListStatus && !isMobileView, false];
         }
 
         // validate is a new user that must do the first time onboarding by checking that:
@@ -130,21 +128,21 @@ export const getShowTaskListBool = createSelector(
         // 4. has completed legacy next steps (hide value for recommended_next_steps category set to false)
 
         // This condition verifies existing users hasn't finished nor skipped legacy next steps or there are still steps not completed
-        const hasSkipLegacyStepsPreference = legacyStepsPreferences.some((pref) => (pref.name === RecommendedNextStepsLegacy.SKIP));
-        const hideLegacyStepsSetToFalse = legacyStepsPreferences.some((pref) => (pref.name === RecommendedNextStepsLegacy.HIDE && pref.value === 'false'));
+        const hasSkipLegacyStepsPreference = legacyStepsPreferences.some((pref) => pref.name === RecommendedNextStepsLegacy.SKIP);
+        const hideLegacyStepsSetToFalse = legacyStepsPreferences.some((pref) => pref.name === RecommendedNextStepsLegacy.HIDE && pref.value === 'false');
         const areFirstUserPrefs = !hasSkipLegacyStepsPreference && hideLegacyStepsSetToFalse && !hasAnyOfTheLegacyStepsPreferences;
 
         const completelyNewUserForOnboarding = !hasUserStartedOnboardingTaskListProcess && areFirstUserPrefs;
 
         if (completelyNewUserForOnboarding) {
-            return [(!isMobileView), true];
+            return [!isMobileView, true];
         }
 
         // If none of the previous conditions matched, then it is an existing user with legacy prefs.
         // To determine if we show the new onboarding task list we need to validate:
         // has not skipped nor completed the legacy steps
-        const hasSkippedLegacySteps = legacyStepsPreferences.some((pref) => (pref.name === RecommendedNextStepsLegacy.SKIP && pref.value === 'true'));
-        const hasCompletedLegacySteps = legacyStepsPreferences.some((pref) => (pref.name === RecommendedNextStepsLegacy.HIDE && pref.value === 'true'));
+        const hasSkippedLegacySteps = legacyStepsPreferences.some((pref) => pref.name === RecommendedNextStepsLegacy.SKIP && pref.value === 'true');
+        const hasCompletedLegacySteps = legacyStepsPreferences.some((pref) => pref.name === RecommendedNextStepsLegacy.HIDE && pref.value === 'true');
 
         const existingUserHasntFinishedNorSkippedLegacyNextSteps = !hasSkippedLegacySteps && !hasCompletedLegacySteps;
 

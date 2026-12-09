@@ -13,23 +13,16 @@ export const getPlugins = (state: GlobalState): MarketplacePlugin[] => state.vie
 
 export const getApps = (state: GlobalState): MarketplaceApp[] => state.views.marketplace.apps;
 
-export const getListing = createSelector(
-    'getListing',
-    getPlugins,
-    getApps,
-    (plugins, apps) => {
-        if (plugins) {
-            return (plugins as Array<MarketplacePlugin | MarketplaceApp>).concat(apps);
-        }
+export const getListing = createSelector('getListing', getPlugins, getApps, (plugins, apps) => {
+    if (plugins) {
+        return (plugins as Array<MarketplacePlugin | MarketplaceApp>).concat(apps);
+    }
 
-        return apps;
-    },
-);
+    return apps;
+});
 
-export const getInstalledListing = createSelector(
-    'getInstalledListing',
-    getListing,
-    (listing) => listing.filter((i) => {
+export const getInstalledListing = createSelector('getInstalledListing', getListing, (listing) =>
+    listing.filter((i) => {
         if (isPlugin(i)) {
             return i.installed_version !== '';
         }
@@ -38,11 +31,9 @@ export const getInstalledListing = createSelector(
     }),
 );
 
-export const getPlugin = (state: GlobalState, id: string): MarketplacePlugin | undefined =>
-    getPlugins(state).find(((p) => p.manifest && p.manifest.id === id));
+export const getPlugin = (state: GlobalState, id: string): MarketplacePlugin | undefined => getPlugins(state).find((p) => p.manifest && p.manifest.id === id);
 
-export const getApp = (state: GlobalState, id: string): MarketplaceApp | undefined =>
-    getApps(state).find(((p) => p.manifest && p.manifest.app_id === id));
+export const getApp = (state: GlobalState, id: string): MarketplaceApp | undefined => getApps(state).find((p) => p.manifest && p.manifest.app_id === id);
 
 export const getFilter = (state: GlobalState): string => state.views.marketplace.filter;
 

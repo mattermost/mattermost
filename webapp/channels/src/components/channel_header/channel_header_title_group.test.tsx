@@ -71,10 +71,7 @@ describe('components/ChannelHeaderTitleGroup', () => {
             }),
         ];
 
-        const wrapper = renderWithContext(
-            <ChannelHeaderTitleGroup gmMembers={gmMembers}/>,
-            state,
-        );
+        const wrapper = renderWithContext(<ChannelHeaderTitleGroup gmMembers={gmMembers} />, state);
         expect(wrapper.queryAllByText('GUEST').length).toBe(1);
     });
 
@@ -99,10 +96,7 @@ describe('components/ChannelHeaderTitleGroup', () => {
             }),
         ];
 
-        const wrapper = renderWithContext(
-            <ChannelHeaderTitleGroup gmMembers={gmMembers}/>,
-            state,
-        );
+        const wrapper = renderWithContext(<ChannelHeaderTitleGroup gmMembers={gmMembers} />, state);
         expect(wrapper.queryAllByText('GUEST').length).toBe(0);
     });
 });

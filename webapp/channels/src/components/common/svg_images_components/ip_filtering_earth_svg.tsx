@@ -178,7 +178,6 @@ const IPFilteringEarthSvg = ({width, height}: SvgProps) => (
             strokeOpacity='0.48'
         />
     </svg>
-
 );
 
 export default IPFilteringEarthSvg;

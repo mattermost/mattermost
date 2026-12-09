@@ -42,9 +42,7 @@ describe('components/delete_channel_modal', () => {
     };
 
     test('should hide on Cancel', async () => {
-        renderWithContext(
-            <DeleteChannelModal {...baseProps}/>,
-        );
+        renderWithContext(<DeleteChannelModal {...baseProps} />);
 
         // Modal should be visible initially
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -61,9 +59,7 @@ describe('components/delete_channel_modal', () => {
     test('should have called actions.deleteChannel on Archive', async () => {
         const actions = {deleteChannel: jest.fn()};
         const props = {...baseProps, actions};
-        renderWithContext(
-            <DeleteChannelModal {...props}/>,
-        );
+        renderWithContext(<DeleteChannelModal {...props} />);
 
         // Modal should be visible
         expect(screen.getByRole('dialog')).toBeInTheDocument();

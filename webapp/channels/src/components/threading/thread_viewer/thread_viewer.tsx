@@ -104,23 +104,18 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
             this.onInit(reconnected);
         }
 
-        if (
-            this.props.isCollapsedThreadsEnabled &&
-            this.props.userThread?.id !== prevProps.userThread?.id
-        ) {
+        if (this.props.isCollapsedThreadsEnabled && this.props.userThread?.id !== prevProps.userThread?.id) {
             this.markThreadRead();
         }
 
-        if (this.props.appsEnabled && (
-            this.props.channel?.id !== prevProps.channel?.id || selectedChanged
-        )) {
+        if (this.props.appsEnabled && (this.props.channel?.id !== prevProps.channel?.id || selectedChanged)) {
             this.props.actions.fetchRHSAppsBindings(this.props.channel?.id || '', this.props.selected.id);
         }
     }
 
     public morePostsToFetch(): boolean {
         const replyCount = this.getReplyCount();
-        return Boolean(this.props.selected) && this.props.postIds.length < (replyCount + 1);
+        return Boolean(this.props.selected) && this.props.postIds.length < replyCount + 1;
     }
 
     public getReplyCount(): number {
@@ -129,21 +124,14 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
 
     fetchThread() {
         const {
-            actions: {
-                getThread,
-            },
+            actions: {getThread},
             currentUserId,
             currentTeamId,
             selected,
         } = this.props;
 
         if (selected && this.getReplyCount() && (this.props.selected as Post)?.is_following) {
-            return getThread(
-                currentUserId,
-                currentTeamId,
-                selected.id,
-                true,
-            );
+            return getThread(currentUserId, currentTeamId, selected.id, true);
         }
 
         return Promise.resolve({data: true});
@@ -152,10 +140,7 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
     markThreadRead() {
         if (this.props.userThread) {
             // update last viewed at for thread before marking as read.
-            this.props.actions.updateThreadLastOpened(
-                this.props.userThread.id,
-                this.props.userThread.last_viewed_at,
-            );
+            this.props.actions.updateThreadLastOpened(this.props.userThread.id, this.props.userThread.last_viewed_at);
 
             if (
                 this.props.userThread.last_viewed_at < this.props.userThread.last_reply_at ||
@@ -198,10 +183,7 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
             }
         }
 
-        if (
-            this.props.isCollapsedThreadsEnabled &&
-            this.props.userThread == null
-        ) {
+        if (this.props.isCollapsedThreadsEnabled && this.props.userThread == null) {
             await this.fetchThread();
         }
 
@@ -221,9 +203,7 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
 
     public render(): JSX.Element {
         if (this.props.postIds == null || this.props.selected == null || !this.props.channel) {
-            return (
-                <span/>
-            );
+            return <span />;
         }
 
         if (this.state.isLoading && this.props.postIds.length < 2) {
@@ -241,7 +221,7 @@ export default class ThreadViewer extends React.PureComponent<Props, State> {
         return (
             <>
                 <div className={classNames('ThreadViewer', this.props.className)}>
-                    <ChannelBanner channelId={this.props.channel?.id || ''}/>
+                    <ChannelBanner channelId={this.props.channel?.id || ''} />
                     <div className='post-right-comments-container'>
                         <>
                             <FileUploadOverlay

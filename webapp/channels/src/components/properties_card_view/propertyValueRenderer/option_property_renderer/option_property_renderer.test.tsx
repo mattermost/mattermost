@@ -42,7 +42,7 @@ const multiselectField = {
     },
 } as SelectPropertyField;
 
-const valueOf = (value: unknown) => ({value} as PropertyValue<unknown>);
+const valueOf = (value: unknown) => ({value}) as PropertyValue<unknown>;
 
 const chipTexts = () => screen.getAllByTestId('select-property').map((chip) => chip.textContent);
 

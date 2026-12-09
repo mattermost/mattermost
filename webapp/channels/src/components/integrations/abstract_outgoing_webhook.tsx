@@ -36,7 +36,6 @@ interface State {
 }
 
 interface Props {
-
     /**
      * The current team
      */
@@ -53,8 +52,8 @@ interface Props {
     footer: MessageDescriptor;
 
     /**
-    * The spinner loading text to render, has id and defaultMessage
-    */
+     * The spinner loading text to render, has id and defaultMessage
+     */
     loading: MessageDescriptor;
 
     /**
@@ -371,16 +370,8 @@ export default class AbstractOutgoingWebhook extends React.PureComponent<Props, 
                                     value={this.state.contentType}
                                     onChange={this.updateContentType}
                                 >
-                                    <option
-                                        value={contentTypeOption1}
-                                    >
-                                        {contentTypeOption1}
-                                    </option>
-                                    <option
-                                        value={contentTypeOption2}
-                                    >
-                                        {contentTypeOption2}
-                                    </option>
+                                    <option value={contentTypeOption1}>{contentTypeOption1}</option>
+                                    <option value={contentTypeOption2}>{contentTypeOption2}</option>
                                 </select>
                                 <div className='form__help'>
                                     <FormattedMessage
@@ -472,15 +463,17 @@ export default class AbstractOutgoingWebhook extends React.PureComponent<Props, 
                                     value={this.state.triggerWhen}
                                     onChange={this.updateTriggerWhen}
                                 >
-                                    <option
-                                        value='0'
-                                    >
-                                        {localizeMessage({id: 'add_outgoing_webhook.triggerWordsTriggerWhenFullWord', defaultMessage: 'First word matches a trigger word exactly'})}
+                                    <option value='0'>
+                                        {localizeMessage({
+                                            id: 'add_outgoing_webhook.triggerWordsTriggerWhenFullWord',
+                                            defaultMessage: 'First word matches a trigger word exactly',
+                                        })}
                                     </option>
-                                    <option
-                                        value='1'
-                                    >
-                                        {localizeMessage({id: 'add_outgoing_webhook.triggerWordsTriggerWhenStartsWith', defaultMessage: 'First word starts with a trigger word'})}
+                                    <option value='1'>
+                                        {localizeMessage({
+                                            id: 'add_outgoing_webhook.triggerWordsTriggerWhenStartsWith',
+                                            defaultMessage: 'First word starts with a trigger word',
+                                        })}
                                     </option>
                                 </select>
                                 <div className='form__help'>
@@ -531,7 +524,7 @@ export default class AbstractOutgoingWebhook extends React.PureComponent<Props, 
                                 </div>
                             </div>
                         </div>
-                        {this.props.enablePostUsernameOverride &&
+                        {this.props.enablePostUsernameOverride && (
                             <div className='form-group'>
                                 <label
                                     className='control-label col-sm-4'
@@ -559,8 +552,8 @@ export default class AbstractOutgoingWebhook extends React.PureComponent<Props, 
                                     </div>
                                 </div>
                             </div>
-                        }
-                        {this.props.enablePostIconOverride &&
+                        )}
+                        {this.props.enablePostIconOverride && (
                             <div className='form-group'>
                                 <label
                                     className='control-label col-sm-4'
@@ -588,7 +581,7 @@ export default class AbstractOutgoingWebhook extends React.PureComponent<Props, 
                                     </div>
                                 </div>
                             </div>
-                        }
+                        )}
                         <div className='backstage-form__footer'>
                             <FormError
                                 type='backstage'

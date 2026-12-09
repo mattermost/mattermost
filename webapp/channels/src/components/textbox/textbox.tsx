@@ -97,11 +97,13 @@ export default class Textbox extends React.PureComponent<Props> {
         this.suggestionProviders = [];
 
         if (props.supportsCommands) {
-            this.suggestionProviders.push(new AppCommandProvider({
-                teamId: this.props.currentTeamId,
-                channelId: this.props.channelId,
-                rootId: this.props.rootId,
-            }));
+            this.suggestionProviders.push(
+                new AppCommandProvider({
+                    teamId: this.props.currentTeamId,
+                    channelId: this.props.channelId,
+                    rootId: this.props.rootId,
+                }),
+            );
         }
 
         this.suggestionProviders.push(
@@ -111,7 +113,8 @@ export default class Textbox extends React.PureComponent<Props> {
                 autocompleteUsersInChannel: (prefix: string) => this.props.actions.autocompleteUsersInChannel(prefix, this.props.channelId),
                 useChannelMentions: this.props.useChannelMentions,
                 autocompleteGroups: this.props.autocompleteGroups,
-                searchAssociatedGroupsForReference: (prefix: string) => this.props.actions.searchAssociatedGroupsForReference(prefix, this.props.currentTeamId, this.props.channelId),
+                searchAssociatedGroupsForReference: (prefix: string) =>
+                    this.props.actions.searchAssociatedGroupsForReference(prefix, this.props.currentTeamId, this.props.channelId),
                 priorityProfiles: this.props.priorityProfiles,
                 defaultAgent: this.props.defaultAgent,
             }),
@@ -120,11 +123,13 @@ export default class Textbox extends React.PureComponent<Props> {
         );
 
         if (props.supportsCommands) {
-            this.suggestionProviders.push(new CommandProvider({
-                teamId: this.props.currentTeamId,
-                channelId: this.props.channelId,
-                rootId: this.props.rootId,
-            }));
+            this.suggestionProviders.push(
+                new CommandProvider({
+                    teamId: this.props.currentTeamId,
+                    channelId: this.props.channelId,
+                    rootId: this.props.rootId,
+                }),
+            );
         }
 
         this.checkMessageLength(props.value);
@@ -144,13 +149,15 @@ export default class Textbox extends React.PureComponent<Props> {
     };
 
     updateSuggestions(prevProps: Props) {
-        if (this.props.channelId !== prevProps.channelId ||
+        if (
+            this.props.channelId !== prevProps.channelId ||
             this.props.currentUserId !== prevProps.currentUserId ||
             this.props.autocompleteGroups !== prevProps.autocompleteGroups ||
             this.props.useChannelMentions !== prevProps.useChannelMentions ||
             this.props.currentTeamId !== prevProps.currentTeamId ||
             this.props.priorityProfiles !== prevProps.priorityProfiles ||
-            this.props.defaultAgent !== prevProps.defaultAgent) {
+            this.props.defaultAgent !== prevProps.defaultAgent
+        ) {
             // Update channel id for AtMentionProvider.
             for (const provider of this.suggestionProviders) {
                 if (provider instanceof AtMentionProvider) {
@@ -160,7 +167,8 @@ export default class Textbox extends React.PureComponent<Props> {
                         autocompleteUsersInChannel: (prefix: string) => this.props.actions.autocompleteUsersInChannel(prefix, this.props.channelId),
                         useChannelMentions: this.props.useChannelMentions,
                         autocompleteGroups: this.props.autocompleteGroups,
-                        searchAssociatedGroupsForReference: (prefix: string) => this.props.actions.searchAssociatedGroupsForReference(prefix, this.props.currentTeamId, this.props.channelId),
+                        searchAssociatedGroupsForReference: (prefix: string) =>
+                            this.props.actions.searchAssociatedGroupsForReference(prefix, this.props.currentTeamId, this.props.channelId),
                         priorityProfiles: this.props.priorityProfiles,
                         defaultAgent: this.props.defaultAgent,
                     });
@@ -168,9 +176,7 @@ export default class Textbox extends React.PureComponent<Props> {
             }
         }
 
-        if (this.props.channelId !== prevProps.channelId ||
-            this.props.currentTeamId !== prevProps.currentTeamId ||
-            this.props.rootId !== prevProps.rootId) {
+        if (this.props.channelId !== prevProps.channelId || this.props.currentTeamId !== prevProps.currentTeamId || this.props.rootId !== prevProps.rootId) {
             // Update channel id for CommandProvider and AppCommandProvider.
             for (const provider of this.suggestionProviders) {
                 if (provider instanceof CommandProvider) {
@@ -223,7 +229,8 @@ export default class Textbox extends React.PureComponent<Props> {
                             length: message.length,
                             limit: this.props.characterLimit,
                         }}
-                    />);
+                    />
+                );
                 this.props.handlePostError(errorMessage);
             } else {
                 this.props.handlePostError(null);
@@ -297,7 +304,10 @@ export default class Textbox extends React.PureComponent<Props> {
         return (
             <div
                 ref={this.wrapper}
-                className={classNames('textarea-wrapper', {'textarea-wrapper-preview': this.props.preview, 'textarea-wrapper-preview--disabled': Boolean(this.props.preview && this.props.disabled)})}
+                className={classNames('textarea-wrapper', {
+                    'textarea-wrapper-preview': this.props.preview,
+                    'textarea-wrapper-preview--disabled': Boolean(this.props.preview && this.props.disabled),
+                })}
             >
                 <div
                     tabIndex={this.props.tabIndex}

@@ -130,9 +130,10 @@ const getRow = (id: string) => within(screen.getByTestId(`${TEST_ID}-option-${id
 const chipHasSwatch = (chip: HTMLElement) => within(chip).queryByTestId(SWATCH) !== null;
 const outsideChips = (elements: HTMLElement[]) => elements.filter((element) => !element.closest('[data-chip]'));
 
-const getChipLabels = (label: string) => within(screen.getByRole('toolbar', {name: `${label} selections`})).
-    queryAllByRole('button').
-    map((chip) => chip.textContent);
+const getChipLabels = (label: string) =>
+    within(screen.getByRole('toolbar', {name: `${label} selections`}))
+        .queryAllByRole('button')
+        .map((chip) => chip.textContent);
 
 describe('AttributeCombobox', () => {
     let documentKeys: string[];
@@ -173,7 +174,7 @@ describe('AttributeCombobox', () => {
     });
 
     test('lists options in definition order with per-option test IDs', async () => {
-        renderWithContext(<SingleHarness/>);
+        renderWithContext(<SingleHarness />);
 
         await userEvent.click(screen.getByRole('combobox', {name: 'Department'}));
 
@@ -199,7 +200,7 @@ describe('AttributeCombobox', () => {
 
     describe('single', () => {
         test('renders a present value with its option label and a named clear button', () => {
-            renderWithContext(<SingleHarness initialValue='opt2'/>);
+            renderWithContext(<SingleHarness initialValue='opt2' />);
 
             expect(screen.getByRole('combobox', {name: 'Department'})).toHaveValue('Option 2');
             expect(screen.getByTestId(`${TEST_ID}-clear`)).toHaveAccessibleName('Clear Department');
@@ -220,26 +221,26 @@ describe('AttributeCombobox', () => {
         });
 
         test('renders a value missing from options with its raw id', () => {
-            renderWithContext(<SingleHarness initialValue='gone'/>);
+            renderWithContext(<SingleHarness initialValue='gone' />);
 
             expect(screen.getByRole('combobox', {name: 'Department'})).toHaveValue('gone');
         });
 
         test('shows the first id of a list', () => {
-            renderWithContext(<SingleHarness initialValue={['opt2', 'opt1']}/>);
+            renderWithContext(<SingleHarness initialValue={['opt2', 'opt1']} />);
 
             expect(screen.getByRole('combobox', {name: 'Department'})).toHaveValue('Option 2');
         });
 
         test('has no clear button while empty', () => {
-            renderWithContext(<SingleHarness/>);
+            renderWithContext(<SingleHarness />);
 
             expect(screen.queryByTestId(`${TEST_ID}-clear`)).not.toBeInTheDocument();
         });
 
         test('passes the picked id, and an empty string rather than null on clear', async () => {
             const onChange = jest.fn();
-            renderWithContext(<SingleHarness onChange={onChange}/>);
+            renderWithContext(<SingleHarness onChange={onChange} />);
 
             await userEvent.click(screen.getByRole('combobox', {name: 'Department'}));
             await userEvent.click(screen.getByRole('option', {name: 'Option 1'}));
@@ -252,7 +253,7 @@ describe('AttributeCombobox', () => {
         test('Enter that picks an option and Escape that closes the menu do not reach document', async () => {
             const user = userEvent.setup();
             const onChange = jest.fn();
-            renderWithContext(<SingleHarness onChange={onChange}/>);
+            renderWithContext(<SingleHarness onChange={onChange} />);
             const input = screen.getByRole('combobox', {name: 'Department'});
 
             await user.click(input);
@@ -306,7 +307,7 @@ describe('AttributeCombobox', () => {
 
     describe('multiple', () => {
         test('renders present values with their option labels and missing values with their raw ids, in value order', () => {
-            renderWithContext(<MultiHarness initialValue={['opt2', 'gone', 'opt3']}/>);
+            renderWithContext(<MultiHarness initialValue={['opt2', 'gone', 'opt3']} />);
 
             expect(getChipLabels('Skills')).toEqual(['Option 2', 'gone', 'Option 3']);
         });
@@ -326,7 +327,7 @@ describe('AttributeCombobox', () => {
         });
 
         test('has no clear button', () => {
-            renderWithContext(<MultiHarness initialValue={['opt1']}/>);
+            renderWithContext(<MultiHarness initialValue={['opt1']} />);
 
             expect(screen.queryByTestId(`${TEST_ID}-clear`)).not.toBeInTheDocument();
         });
@@ -355,7 +356,7 @@ describe('AttributeCombobox', () => {
         test('Enter that toggles an option does not reach document', async () => {
             const user = userEvent.setup();
             const onChange = jest.fn();
-            renderWithContext(<MultiHarness onChange={onChange}/>);
+            renderWithContext(<MultiHarness onChange={onChange} />);
 
             await user.click(screen.getByRole('combobox', {name: 'Skills'}));
             await user.keyboard('{ArrowDown}{Enter}');
@@ -614,7 +615,7 @@ describe('AttributeCombobox', () => {
 
     describe('option visuals', () => {
         test('a single field shows a swatch only for options with a colour', async () => {
-            renderWithContext(<SingleHarness options={COLOURED}/>);
+            renderWithContext(<SingleHarness options={COLOURED} />);
 
             await userEvent.click(screen.getByRole('combobox', {name: 'Department'}));
 
@@ -624,7 +625,7 @@ describe('AttributeCombobox', () => {
         });
 
         test('uncoloured rows get a placeholder when any option has a visual', async () => {
-            renderWithContext(<SingleHarness options={COLOURED}/>);
+            renderWithContext(<SingleHarness options={COLOURED} />);
 
             await userEvent.click(screen.getByRole('combobox', {name: 'Department'}));
 
@@ -634,7 +635,7 @@ describe('AttributeCombobox', () => {
         });
 
         test('rows are unchanged when no option has a colour', async () => {
-            renderWithContext(<SingleHarness/>);
+            renderWithContext(<SingleHarness />);
 
             await userEvent.click(screen.getByRole('combobox', {name: 'Department'}));
 
@@ -674,7 +675,7 @@ describe('AttributeCombobox', () => {
             expect(screen.queryByTestId(PLACEHOLDER)).not.toBeInTheDocument();
         });
 
-        test('the closed single field shows the committed option\'s swatch', async () => {
+        test("the closed single field shows the committed option's swatch", async () => {
             const {container} = renderWithContext(
                 <SingleHarness
                     options={COLOURED}
@@ -722,7 +723,7 @@ describe('AttributeCombobox', () => {
             expect(within(container).queryByTestId(SWATCH)).not.toBeInTheDocument();
         });
 
-        test('the closed multiple field has no icon besides its chips\' swatches', () => {
+        test("the closed multiple field has no icon besides its chips' swatches", () => {
             const {container} = renderWithContext(
                 <MultiHarness
                     options={COLOURED}
@@ -765,7 +766,7 @@ describe('AttributeCombobox', () => {
         });
 
         test('filtering by label keeps the matching row and its swatch', async () => {
-            renderWithContext(<SingleHarness options={COLOURED}/>);
+            renderWithContext(<SingleHarness options={COLOURED} />);
 
             await userEvent.click(screen.getByRole('combobox', {name: 'Department'}));
             await userEvent.keyboard('Red');
@@ -908,7 +909,7 @@ describe('AttributeCombobox', () => {
             }
         });
 
-        test('updates the closed field\'s rank description on pick and clear', async () => {
+        test("updates the closed field's rank description on pick and clear", async () => {
             renderWithContext(
                 <SingleHarness
                     type='rank'
@@ -926,7 +927,7 @@ describe('AttributeCombobox', () => {
             expect(input).not.toHaveAttribute('aria-describedby');
         });
 
-        test('keeps a caller\'s description alongside the rank', () => {
+        test("keeps a caller's description alongside the rank", () => {
             renderWithContext(
                 <>
                     <AttributeCombobox
@@ -954,11 +955,7 @@ describe('AttributeCombobox', () => {
 
             await userEvent.click(screen.getByRole('combobox', {name: 'Department'}));
 
-            expect(optionIds()).toEqual([
-                'attr-input-listbox-option-top',
-                'attr-input-listbox-option-low',
-                'attr-input-listbox-option-odd',
-            ]);
+            expect(optionIds()).toEqual(['attr-input-listbox-option-top', 'attr-input-listbox-option-low', 'attr-input-listbox-option-odd']);
             expect(getRow('odd').getByTestId(PLACEHOLDER)).toBeInTheDocument();
             expect(getRow('odd').queryByTestId(BADGE)).not.toBeInTheDocument();
             expect(screen.getByTestId(`${TEST_ID}-option-odd`)).toHaveAccessibleName('Odd');
@@ -984,7 +981,7 @@ describe('AttributeCombobox', () => {
             expect(within(container).queryByTestId(SWATCH) !== null).toBe(swatch);
         });
 
-        test('stays single-select: shows the first id of a list, emits a string on pick and \'\' on clear', async () => {
+        test("stays single-select: shows the first id of a list, emits a string on pick and '' on clear", async () => {
             const onChange = jest.fn();
             renderWithContext(
                 <SingleHarness
@@ -1159,7 +1156,7 @@ describe('AttributeCombobox', () => {
         test('calls onBlur when the input loses focus', async () => {
             const user = userEvent.setup();
             const onBlur = jest.fn();
-            renderWithContext(<SingleHarness onBlur={onBlur}/>);
+            renderWithContext(<SingleHarness onBlur={onBlur} />);
             const input = screen.getByRole('combobox', {name: 'Department'});
 
             await user.click(input);
@@ -1174,7 +1171,7 @@ describe('AttributeCombobox', () => {
         test('calls onBlur in multiple mode too', async () => {
             const user = userEvent.setup();
             const onBlur = jest.fn();
-            renderWithContext(<MultiHarness onBlur={onBlur}/>);
+            renderWithContext(<MultiHarness onBlur={onBlur} />);
 
             await user.click(screen.getByRole('combobox', {name: 'Skills'}));
             await user.tab();

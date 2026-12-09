@@ -13,10 +13,13 @@ import FailedPostOptions from './failed_post_options';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            createPost,
-            removePost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                createPost,
+                removePost,
+            },
+            dispatch,
+        ),
     };
 }
 

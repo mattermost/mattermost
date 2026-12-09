@@ -8,7 +8,17 @@ import type {MessageDescriptor} from 'react-intl';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 import {css} from 'styled-components';
 
-import {CheckIcon, ChevronDownCircleOutlineIcon, EmailOutlineIcon, FormatListBulletedIcon, LinkVariantIcon, MenuVariantIcon, PoundIcon, SitemapIcon, SortAscendingIcon} from '@mattermost/compass-icons/components';
+import {
+    CheckIcon,
+    ChevronDownCircleOutlineIcon,
+    EmailOutlineIcon,
+    FormatListBulletedIcon,
+    LinkVariantIcon,
+    MenuVariantIcon,
+    PoundIcon,
+    SitemapIcon,
+    SortAscendingIcon,
+} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
 import type {FieldType, FieldValueType} from '@mattermost/types/properties';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -81,7 +91,7 @@ const SelectType = (props: Props) => {
                             size={18}
                             color='rgba(var(--center-channel-color-rgb), 0.64)'
                         />
-                        <FormattedMessage {...currentTypeDescriptor.label}/>
+                        <FormattedMessage {...currentTypeDescriptor.label} />
                     </>
                 ),
                 dataTestId: 'fieldTypeSelectorMenuButton',
@@ -127,14 +137,16 @@ const SelectType = (props: Props) => {
                         disabled={disabled}
                         aria-checked={id === currentTypeDescriptor.id}
                         onClick={() => handleTypeChange(descriptor)}
-                        labels={<FormattedMessage {...label}/>}
-                        leadingElement={<Icon size={18}/>}
-                        trailingElements={id === currentTypeDescriptor.id && (
-                            <CheckIcon
-                                size={16}
-                                color='var(--button-bg, #1c58d9)'
-                            />
-                        )}
+                        labels={<FormattedMessage {...label} />}
+                        leadingElement={<Icon size={18} />}
+                        trailingElements={
+                            id === currentTypeDescriptor.id && (
+                                <CheckIcon
+                                    size={16}
+                                    color='var(--button-bg, #1c58d9)'
+                                />
+                            )
+                        }
                     />
                 );
             })}
@@ -146,10 +158,7 @@ export default SelectType;
 
 const getTypeDescriptor = (field: UserPropertyField): TypeDescriptor => {
     for (const descriptor of Object.values(TYPE_DESCRIPTOR)) {
-        if (
-            descriptor.fieldType === field.type &&
-            descriptor.valueType === (field.attrs?.value_type ?? '')
-        ) {
+        if (descriptor.fieldType === field.type && descriptor.valueType === (field.attrs?.value_type ?? '')) {
             return descriptor;
         }
     }

@@ -9,14 +9,7 @@ import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 import {secureGetFromRecord} from 'mattermost-redux/utils/post_utils';
 import {changeOpacity} from 'mattermost-redux/utils/theme_utils';
 
-const MM_BUTTON_SEMANTIC_STYLES = new Set<MmButtonStyle>([
-    'default',
-    'primary',
-    'danger',
-    'good',
-    'success',
-    'warning',
-]);
+const MM_BUTTON_SEMANTIC_STYLES = new Set<MmButtonStyle>(['default', 'primary', 'danger', 'good', 'success', 'warning']);
 
 const MM_BUTTON_HEX_COLOR = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
 
@@ -48,14 +41,14 @@ export function isMmButtonHexColor(style: string | undefined): boolean {
 /** Base class plus extras for semantic colors Compass Button does not express (good/success/warning). */
 export function mmBlocksButtonClassName(style: string | undefined): string {
     switch (style) {
-    case 'good':
-        return 'mm-blocks-button mm-blocks-button--good';
-    case 'success':
-        return 'mm-blocks-button mm-blocks-button--success';
-    case 'warning':
-        return 'mm-blocks-button mm-blocks-button--warning';
-    default:
-        return 'mm-blocks-button';
+        case 'good':
+            return 'mm-blocks-button mm-blocks-button--good';
+        case 'success':
+            return 'mm-blocks-button mm-blocks-button--success';
+        case 'warning':
+            return 'mm-blocks-button mm-blocks-button--warning';
+        default:
+            return 'mm-blocks-button';
     }
 }
 

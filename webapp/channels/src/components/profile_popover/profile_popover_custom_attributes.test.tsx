@@ -190,7 +190,7 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 
@@ -237,13 +237,15 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 
-        expect(dispatchMock).toHaveBeenCalledWith(expect.objectContaining({
-            type: 'GET_CUSTOM_PROFILE_ATTRIBUTE_VALUES',
-        }));
+        expect(dispatchMock).toHaveBeenCalledWith(
+            expect.objectContaining({
+                type: 'GET_CUSTOM_PROFILE_ATTRIBUTE_VALUES',
+            }),
+        );
     });
 
     test('should respect visibility settings', () => {
@@ -270,7 +272,7 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 
@@ -318,7 +320,7 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 
@@ -349,7 +351,7 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 
@@ -382,7 +384,7 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 
@@ -415,7 +417,7 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         const {unmount} = renderWithContext(
             <Provider store={mockStore(buildState(undefined))}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 
@@ -427,7 +429,7 @@ describe('components/ProfilePopoverCustomAttributes', () => {
 
         renderWithContext(
             <Provider store={mockStore(buildState('   '))}>
-                <ProfilePopoverCustomAttributes {...baseProps}/>
+                <ProfilePopoverCustomAttributes {...baseProps} />
             </Provider>,
         );
 

@@ -52,7 +52,6 @@ const virtListStyles = {
 const OFFSET_TO_SHOW_TOAST = -50;
 
 type Props = {
-
     /*
      * Array of Ids in the channel including date separators, new message indicator, more messages loader,
      * manual load messages trigger and postId in the order of newest to oldest for populating virtual list rows
@@ -100,7 +99,6 @@ type Props = {
     isChannelAutotranslated: boolean;
 
     actions: {
-
         /*
          * Function to get older posts in the channel
          */
@@ -196,10 +194,7 @@ export default class PostList extends React.PureComponent<Props, State> {
         this.newMessageLineIndex = getNewMessagesIndex(props.postListIds || []);
 
         const maxPostsForSlicing = props.focusedPostId ? MAXIMUM_POSTS_FOR_SLICING.permalink : MAXIMUM_POSTS_FOR_SLICING.channel;
-        this.initRangeToRender = [
-            Math.max(postIndex - 30, 0),
-            Math.max(postIndex + 30, Math.min((props.postListIds || []).length - 1, maxPostsForSlicing)),
-        ];
+        this.initRangeToRender = [Math.max(postIndex - 30, 0), Math.max(postIndex + 30, Math.min((props.postListIds || []).length - 1, maxPostsForSlicing))];
         this.showSearchHintThreshold = this.getShowSearchHintThreshold();
     }
 
@@ -212,7 +207,10 @@ export default class PostList extends React.PureComponent<Props, State> {
 
     getSnapshotBeforeUpdate(prevProps: Props) {
         if (this.postListRef && this.postListRef.current) {
-            const postsAddedAtTop = this.props.postListIds && this.props.postListIds.length !== (prevProps.postListIds || []).length && this.props.postListIds[0] === (prevProps.postListIds || [])[0];
+            const postsAddedAtTop =
+                this.props.postListIds &&
+                this.props.postListIds.length !== (prevProps.postListIds || []).length &&
+                this.props.postListIds[0] === (prevProps.postListIds || [])[0];
             const channelHeaderAdded = this.props.atOldestPost !== prevProps.atOldestPost;
             if ((postsAddedAtTop || channelHeaderAdded) && this.state.atBottom !== null) {
                 const postListNode = this.postListRef.current;
@@ -221,8 +219,11 @@ export default class PostList extends React.PureComponent<Props, State> {
 
                 // The list only keeps itself at the bottom when it's within BUFFER_TO_BE_KEPT_AT_BOTTOM of it, otherwise
                 // the visible posts have to be held in place even though the user is considered to be at the bottom
-                const keptAtBottom = this.state.atBottom && this.props.atLatestPost &&
-                    this.getOffsetFromBottom(previousScrollTop ?? 0, previousScrollHeight, postListNode.parentElement?.clientHeight ?? 0) <= BUFFER_TO_BE_KEPT_AT_BOTTOM;
+                const keptAtBottom =
+                    this.state.atBottom &&
+                    this.props.atLatestPost &&
+                    this.getOffsetFromBottom(previousScrollTop ?? 0, previousScrollHeight, postListNode.parentElement?.clientHeight ?? 0) <=
+                        BUFFER_TO_BE_KEPT_AT_BOTTOM;
                 if (!keptAtBottom) {
                     return {
                         previousScrollTop,
@@ -274,7 +275,7 @@ export default class PostList extends React.PureComponent<Props, State> {
             const channelHeaderAdded = this.props.atOldestPost !== prevProps.atOldestPost;
             if (postsAddedAtTop || channelHeaderAdded) {
                 const scrollValue = snapshot.previousScrollTop + (postlistScrollHeight - snapshot.previousScrollHeight);
-                if (scrollValue !== 0 && (scrollValue - snapshot.previousScrollTop) !== 0) {
+                if (scrollValue !== 0 && scrollValue - snapshot.previousScrollTop !== 0) {
                     //true as third param so chrome can use animationFrame when correcting scroll
                     this.listRef.current?.scrollTo(scrollValue, scrollValue - snapshot.previousScrollTop, true);
                 }
@@ -335,8 +336,8 @@ export default class PostList extends React.PureComponent<Props, State> {
         const index = data.indexOf(itemId);
         let className = '';
         const basePaddingClass = 'post-row__padding';
-        const previousItemId = (index !== -1 && index < data.length - 1) ? data[index + 1] : '';
-        const nextItemId = (index > 0 && index < data.length) ? data[index - 1] : '';
+        const previousItemId = index !== -1 && index < data.length - 1 ? data[index + 1] : '';
+        const nextItemId = index > 0 && index < data.length ? data[index - 1] : '';
 
         if (isDateLine(nextItemId) || isStartOfNewMessages(nextItemId)) {
             className += basePaddingClass + ' bottom';
@@ -385,14 +386,14 @@ export default class PostList extends React.PureComponent<Props, State> {
         scrollOffset,
         scrollUpdateWasRequested,
         clientHeight,
-        scrollHeight}:
-        {
-            scrollDirection: string;
-            scrollOffset: number;
-            scrollUpdateWasRequested: boolean;
-            clientHeight: number;
-            scrollHeight: number;
-        }) => {
+        scrollHeight,
+    }: {
+        scrollDirection: string;
+        scrollOffset: number;
+        scrollUpdateWasRequested: boolean;
+        clientHeight: number;
+        scrollHeight: number;
+    }) => {
         if (scrollHeight <= 0) {
             return;
         }
@@ -423,7 +424,8 @@ export default class PostList extends React.PureComponent<Props, State> {
 
         this.checkBottom(scrollOffset, scrollHeight, clientHeight);
 
-        if (scrollUpdateWasRequested) { //if scroll change is programatically requested i.e by calling scrollTo
+        if (scrollUpdateWasRequested) {
+            //if scroll change is programatically requested i.e by calling scrollTo
             //This is a private method on virtlist
             const postsRenderedRange = this.listRef.current?._getRangeToRender(); //eslint-disable-line no-underscore-dangle
 
@@ -561,9 +563,9 @@ export default class PostList extends React.PureComponent<Props, State> {
 
         if (
             this.newMessageLineIndex > 0 &&
-             !this.state.isNewMessageLineReached &&
-             this.newMessageLineIndex <= visibleStartIndex &&
-             this.newMessageLineIndex >= visibleStopIndex
+            !this.state.isNewMessageLineReached &&
+            this.newMessageLineIndex <= visibleStartIndex &&
+            this.newMessageLineIndex >= visibleStopIndex
         ) {
             this.onNewMessageLineReached();
         }
@@ -571,9 +573,7 @@ export default class PostList extends React.PureComponent<Props, State> {
 
     initScrollToIndex: () => InitialScrollIndex = () => {
         if (this.props.focusedPostId) {
-            const index = this.state.postListIds.findIndex(
-                (item) => item === this.props.focusedPostId,
-            );
+            const index = this.state.postListIds.findIndex((item) => item === this.props.focusedPostId);
             return {
                 index,
                 position: 'center',
@@ -688,9 +688,7 @@ export default class PostList extends React.PureComponent<Props, State> {
                     </>
                 )}
                 <div className='post-list-holder-by-time'>
-                    <div
-                        className='post-list__table'
-                    >
+                    <div className='post-list__table'>
                         <div
                             id='postListContent'
                             className='post-list__content'
@@ -704,7 +702,7 @@ export default class PostList extends React.PureComponent<Props, State> {
                                 {({height, width}) => (
                                     <>
                                         <div>
-                                            <Pluggable pluggableName='ChannelToast'/>
+                                            <Pluggable pluggableName='ChannelToast' />
 
                                             {this.renderToasts(width)}
                                         </div>

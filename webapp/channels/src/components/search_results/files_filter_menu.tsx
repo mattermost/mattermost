@@ -30,7 +30,8 @@ export default function FilesFilterMenu(props: Props): JSX.Element {
                         <FormattedMessage
                             id='channel_info_rhs.menu.files.filter'
                             defaultMessage='Filter'
-                        />}
+                        />
+                    }
                 >
                     <IconButton
                         id='filesFilterButton'
@@ -42,11 +43,7 @@ export default function FilesFilterMenu(props: Props): JSX.Element {
                             defaultMessage: 'Filter',
                         })}
                         aria-pressed={props.selectedFilter !== 'all'}
-                        icon={
-                            <Icon
-                                glyph={<FilterVariantIcon color='currentColor'/>}
-                            />
-                        }
+                        icon={<Icon glyph={<FilterVariantIcon color='currentColor' />} />}
                     />
                 </WithTooltip>
 
@@ -58,49 +55,49 @@ export default function FilesFilterMenu(props: Props): JSX.Element {
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.all_file_types', defaultMessage: 'All file types'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.all_file_types', defaultMessage: 'All file types'})}
                         onClick={() => props.onFilter('all')}
-                        icon={props.selectedFilter === 'all' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'all' ? <i className='icon icon-check' /> : null}
                     />
                     <Menu.ItemAction
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.documents', defaultMessage: 'Documents'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.documents', defaultMessage: 'Documents'})}
                         onClick={() => props.onFilter('documents')}
-                        icon={props.selectedFilter === 'documents' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'documents' ? <i className='icon icon-check' /> : null}
                     />
                     <Menu.ItemAction
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.spreadsheets', defaultMessage: 'Spreadsheets'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.spreadsheets', defaultMessage: 'Spreadsheets'})}
                         onClick={() => props.onFilter('spreadsheets')}
-                        icon={props.selectedFilter === 'spreadsheets' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'spreadsheets' ? <i className='icon icon-check' /> : null}
                     />
                     <Menu.ItemAction
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.presentations', defaultMessage: 'Presentations'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.presentations', defaultMessage: 'Presentations'})}
                         onClick={() => props.onFilter('presentations')}
-                        icon={props.selectedFilter === 'presentations' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'presentations' ? <i className='icon icon-check' /> : null}
                     />
                     <Menu.ItemAction
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.code', defaultMessage: 'Code'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.code', defaultMessage: 'Code'})}
                         onClick={() => props.onFilter('code')}
-                        icon={props.selectedFilter === 'code' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'code' ? <i className='icon icon-check' /> : null}
                     />
                     <Menu.ItemAction
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.images', defaultMessage: 'Images'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.images', defaultMessage: 'Images'})}
                         onClick={() => props.onFilter('images')}
-                        icon={props.selectedFilter === 'images' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'images' ? <i className='icon icon-check' /> : null}
                     />
                     <Menu.ItemAction
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.audio', defaultMessage: 'Audio'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.audio', defaultMessage: 'Audio'})}
                         onClick={() => props.onFilter('audio')}
-                        icon={props.selectedFilter === 'audio' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'audio' ? <i className='icon icon-check' /> : null}
                     />
                     <Menu.ItemAction
                         ariaLabel={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.videos', defaultMessage: 'Videos'})}
                         text={intl.formatMessage({id: 'channel_info_rhs.menu.files.filter.videos', defaultMessage: 'Videos'})}
                         onClick={() => props.onFilter('video')}
-                        icon={props.selectedFilter === 'video' ? <i className='icon icon-check'/> : null}
+                        icon={props.selectedFilter === 'video' ? <i className='icon icon-check' /> : null}
                     />
                 </Menu>
             </MenuWrapper>

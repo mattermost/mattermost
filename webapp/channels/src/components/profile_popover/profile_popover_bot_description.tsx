@@ -9,9 +9,7 @@ type Props = {
     botDescription: UserProfile['bot_description'];
 };
 
-const ProfilePopoverBotDescription = ({
-    botDescription,
-}: Props) => {
+const ProfilePopoverBotDescription = ({botDescription}: Props) => {
     return (
         <p
             className='user-profile-popover__non-heading'

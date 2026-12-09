@@ -144,12 +144,7 @@ export type MmColumnSetBlock = {
 export type MmContainerBackground = 'none' | 'gray';
 
 /** Preset left accent bar colors (theme-aligned). */
-export type MmContainerAccentSemantic =
-    | 'default' |
-    'primary' |
-    'good' |
-    'warning' |
-    'danger';
+export type MmContainerAccentSemantic = 'default' | 'primary' | 'good' | 'warning' | 'danger';
 
 export type MmContainerBlock = {
     type: 'container';
@@ -217,13 +212,13 @@ export type MmFieldsBlock = {
 };
 
 export type MmBlock =
-    | MmTextBlock |
-    MmImageBlock |
-    MmDividerBlock |
-    MmButtonBlock |
-    MmStaticSelectBlock |
-    MmColumnSetBlock |
-    MmColumnBlock |
-    MmContainerBlock |
-    MmCollapsibleBlock |
-    MmFieldsBlock;
+    | MmTextBlock
+    | MmImageBlock
+    | MmDividerBlock
+    | MmButtonBlock
+    | MmStaticSelectBlock
+    | MmColumnSetBlock
+    | MmColumnBlock
+    | MmContainerBlock
+    | MmCollapsibleBlock
+    | MmFieldsBlock;

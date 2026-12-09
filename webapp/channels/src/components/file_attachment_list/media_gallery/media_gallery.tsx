@@ -70,14 +70,17 @@ const MediaGallery = ({fileInfos, postId, compactDisplay, isEmbedVisible = true,
         return out;
     }, [fileInfos]);
 
-    const handleClick = useCallback((index: number) => {
-        const file = tiles[index]?.file;
-        if (!file) {
-            return;
-        }
-        const original = fileInfos.findIndex((f) => f.id === file.id);
-        onItemClick(original >= 0 ? original : index);
-    }, [tiles, fileInfos, onItemClick]);
+    const handleClick = useCallback(
+        (index: number) => {
+            const file = tiles[index]?.file;
+            if (!file) {
+                return;
+            }
+            const original = fileInfos.findIndex((f) => f.id === file.id);
+            onItemClick(original >= 0 ? original : index);
+        },
+        [tiles, fileInfos, onItemClick],
+    );
 
     const handleToggle = useCallback(() => {
         if (onToggleCollapse) {
@@ -85,64 +88,68 @@ const MediaGallery = ({fileInfos, postId, compactDisplay, isEmbedVisible = true,
         }
     }, [onToggleCollapse, postId]);
 
-    const handleDownloadAll = useCallback(async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (downloadAbortRef.current || tiles.length === 0) {
-            return;
-        }
-
-        const controller = new AbortController();
-        downloadAbortRef.current = controller;
-        setFilesDownloaded(0);
-        setDownloadError(null);
-        try {
-            const files = tiles.map((tile) => tile.file);
-            const blob = await buildFileArchive(files, {signal: controller.signal, onProgress: setFilesDownloaded});
-            const url = URL.createObjectURL(blob);
-            try {
-                const link = document.createElement('a');
-                link.href = url;
-                link.download = archiveFilename(channelDisplayName, postCreateAt ?? files[0].create_at);
-                link.rel = 'noopener noreferrer';
-                document.body.appendChild(link);
-                link.click();
-                link.remove();
-            } finally {
-                URL.revokeObjectURL(url);
-            }
-        } catch (err) {
-            if (controller.signal.aborted) {
+    const handleDownloadAll = useCallback(
+        async (e: React.MouseEvent) => {
+            e.stopPropagation();
+            if (downloadAbortRef.current || tiles.length === 0) {
                 return;
             }
-            if (err instanceof ArchiveTooLargeError) {
-                setDownloadError(formatMessage({
-                    id: 'media_gallery.download_all_too_large',
-                    defaultMessage: 'These files are too large to download together. Download them one at a time.',
-                }));
-            } else if (err instanceof ArchiveFileError && err.message) {
-                setDownloadError(err.message);
-            } else {
-                setDownloadError(formatMessage({
-                    id: 'media_gallery.download_all_error',
-                    defaultMessage: 'Unable to download these files.',
-                }));
+
+            const controller = new AbortController();
+            downloadAbortRef.current = controller;
+            setFilesDownloaded(0);
+            setDownloadError(null);
+            try {
+                const files = tiles.map((tile) => tile.file);
+                const blob = await buildFileArchive(files, {signal: controller.signal, onProgress: setFilesDownloaded});
+                const url = URL.createObjectURL(blob);
+                try {
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = archiveFilename(channelDisplayName, postCreateAt ?? files[0].create_at);
+                    link.rel = 'noopener noreferrer';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                } finally {
+                    URL.revokeObjectURL(url);
+                }
+            } catch (err) {
+                if (controller.signal.aborted) {
+                    return;
+                }
+                if (err instanceof ArchiveTooLargeError) {
+                    setDownloadError(
+                        formatMessage({
+                            id: 'media_gallery.download_all_too_large',
+                            defaultMessage: 'These files are too large to download together. Download them one at a time.',
+                        }),
+                    );
+                } else if (err instanceof ArchiveFileError && err.message) {
+                    setDownloadError(err.message);
+                } else {
+                    setDownloadError(
+                        formatMessage({
+                            id: 'media_gallery.download_all_error',
+                            defaultMessage: 'Unable to download these files.',
+                        }),
+                    );
+                }
+            } finally {
+                if (downloadAbortRef.current === controller) {
+                    downloadAbortRef.current = null;
+                }
+                setFilesDownloaded(null);
             }
-        } finally {
-            if (downloadAbortRef.current === controller) {
-                downloadAbortRef.current = null;
-            }
-            setFilesDownloaded(null);
-        }
-    }, [tiles, channelDisplayName, postCreateAt, formatMessage]);
+        },
+        [tiles, channelDisplayName, postCreateAt, formatMessage],
+    );
 
     if (tiles.length === 0) {
         return null;
     }
 
-    const groupLabel = formatMessage(
-        {id: 'media_gallery.list_label', defaultMessage: 'Media gallery with {count} items'},
-        {count: tiles.length},
-    );
+    const groupLabel = formatMessage({id: 'media_gallery.list_label', defaultMessage: 'Media gallery with {count} items'}, {count: tiles.length});
     const downloadAllLabel = formatMessage(
         {id: 'media_gallery.download_all_label', defaultMessage: 'Download all {count, plural, one {# item} other {# items}}'},
         {count: tiles.length},
@@ -202,8 +209,10 @@ const MediaGallery = ({fileInfos, postId, compactDisplay, isEmbedVisible = true,
                         aria-label={downloading ? preparingLabel : downloadAllLabel}
                         onClick={handleDownloadAll}
                     >
-                        {downloading ? <LoadingSpinner legacy={true}/> : <DownloadOutlineIcon size={14}/>}
-                        {downloading ? preparingLabel : (
+                        {downloading ? <LoadingSpinner legacy={true} /> : <DownloadOutlineIcon size={14} />}
+                        {downloading ? (
+                            preparingLabel
+                        ) : (
                             <FormattedMessage
                                 id='media_gallery.download_all'
                                 defaultMessage='Download all'

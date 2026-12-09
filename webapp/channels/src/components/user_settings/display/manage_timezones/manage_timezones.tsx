@@ -71,23 +71,11 @@ export default class ManageTimezones extends React.PureComponent<Props, State> {
     };
 
     timezoneNotChanged = () => {
-        const {
-            useAutomaticTimezone,
-            automaticTimezone,
-            manualTimezone,
-        } = this.state;
+        const {useAutomaticTimezone, automaticTimezone, manualTimezone} = this.state;
 
-        const {
-            useAutomaticTimezone: oldUseAutomaticTimezone,
-            automaticTimezone: oldAutomaticTimezone,
-            manualTimezone: oldManualTimezone,
-        } = this.props;
+        const {useAutomaticTimezone: oldUseAutomaticTimezone, automaticTimezone: oldAutomaticTimezone, manualTimezone: oldManualTimezone} = this.props;
 
-        return (
-            useAutomaticTimezone === oldUseAutomaticTimezone &&
-            automaticTimezone === oldAutomaticTimezone &&
-            manualTimezone === oldManualTimezone
-        );
+        return useAutomaticTimezone === oldUseAutomaticTimezone && automaticTimezone === oldAutomaticTimezone && manualTimezone === oldManualTimezone;
     };
 
     changeTimezone = () => {
@@ -115,21 +103,20 @@ export default class ManageTimezones extends React.PureComponent<Props, State> {
         };
 
         const action = this.props.adminMode ? this.props.actions.patchUser : this.props.actions.updateMe;
-        action(updatedUser).
-            then((res) => {
-                if ('data' in res) {
-                    this.props.updateSection('');
-                } else if ('error' in res) {
-                    const {error} = res;
-                    let serverError;
-                    if (error instanceof Error) {
-                        serverError = error.message;
-                    } else {
-                        serverError = error as string;
-                    }
-                    this.setState({serverError, isSaving: false});
+        action(updatedUser).then((res) => {
+            if ('data' in res) {
+                this.props.updateSection('');
+            } else if ('error' in res) {
+                const {error} = res;
+                let serverError;
+                if (error instanceof Error) {
+                    serverError = error.message;
+                } else {
+                    serverError = error as string;
                 }
-            });
+                this.setState({serverError, isSaving: false});
+            }
+        });
     };
 
     handleAutomaticTimezone = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -198,12 +185,10 @@ export default class ManageTimezones extends React.PureComponent<Props, State> {
         };
 
         const reactStyles = {
-
             menuPortal: (provided) => ({
                 ...provided,
                 zIndex: 9999,
             }),
-
         } satisfies StylesConfig<SelectedOption, boolean>;
 
         const noTimezonesFromServer = timezones.length === 0;
@@ -254,7 +239,7 @@ export default class ManageTimezones extends React.PureComponent<Props, State> {
 
         inputs.push(
             <div key={inputId.message}>
-                <br/>
+                <br />
                 <FormattedMessage
                     id='user.settings.timezones.promote'
                     defaultMessage='Select the timezone used for timestamps in the user interface and email notifications.'
@@ -280,4 +265,3 @@ export default class ManageTimezones extends React.PureComponent<Props, State> {
         );
     }
 }
-

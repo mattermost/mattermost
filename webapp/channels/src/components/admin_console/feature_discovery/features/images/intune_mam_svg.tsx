@@ -637,7 +637,7 @@ const IntuneMAMSvg = (props: SvgProps) => (
                 gradientUnits='userSpaceOnUse'
                 gradientTransform='translate(177.764 73.4433) rotate(91.61) scale(9.71986 8.75334)'
             >
-                <stop stopColor='#0068B3'/>
+                <stop stopColor='#0068B3' />
                 <stop
                     offset='0.93'
                     stopColor='#006CB8'
@@ -652,7 +652,7 @@ const IntuneMAMSvg = (props: SvgProps) => (
                 y2='94.2443'
                 gradientUnits='userSpaceOnUse'
             >
-                <stop stopColor='#92EEFE'/>
+                <stop stopColor='#92EEFE' />
                 <stop
                     offset='0.565'
                     stopColor='#35DDFF'

@@ -29,7 +29,7 @@ const minimalState = {
 
 describe('components/channel_intro_renderer/ChannelIntroRenderer', () => {
     it('renders the plugin component with channel prop', () => {
-        const PluginComponent = () => <div data-testid='plugin-component'/>;
+        const PluginComponent = () => <div data-testid='plugin-component' />;
         const reg = makeRegistration(PluginComponent);
 
         renderWithContext(

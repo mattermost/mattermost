@@ -35,7 +35,16 @@ import LDAPTextSetting from './ldap_text_setting';
 import {ldapWizardAdminDefinition} from '../admin_definition_ldap_wizard';
 import {getConfigFromState, isSetByEnv, SchemaAdminSettings} from '../schema_admin_settings';
 import SchemaText from '../schema_text';
-import type {AdminDefinitionConfigSchemaSection, AdminDefinitionSetting, AdminDefinitionSettingButton, AdminDefinitionSettingFileUpload, AdminDefinitionSubSectionSchema, ConsoleAccess, SearchableStrings} from '../types';
+import type {
+    AdminDefinitionConfigSchemaSection,
+    AdminDefinitionSetting,
+    AdminDefinitionSettingButton,
+    AdminDefinitionSettingFileUpload,
+    AdminDefinitionSubSectionSchema,
+    ConsoleAccess,
+    SearchableStrings,
+} from '../types';
+
 import './ldap_wizard.scss';
 
 const SECTION_OBSERVER_OPTIONS: IntersectionObserverInit = {
@@ -120,14 +129,17 @@ const LDAPWizard = (props: Props) => {
     // Combined test results - both filter and attribute test results in one array
     const [testResults, setTestResults] = useState<TestLdapFiltersResponse | null>(null);
 
-    const getTestResult = useCallback((settingKey: string) => {
-        const testName = settingKeyToTestNameMap[settingKey];
-        if (!testName || !testResults) {
-            return null;
-        }
+    const getTestResult = useCallback(
+        (settingKey: string) => {
+            const testName = settingKeyToTestNameMap[settingKey];
+            if (!testName || !testResults) {
+                return null;
+            }
 
-        return testResults.find((result) => result.test_name === testName) || null;
-    }, [testResults]);
+            return testResults.find((result) => result.test_name === testName) || null;
+        },
+        [testResults],
+    );
 
     const handleTestResults = useCallback((results: TestLdapFiltersResponse, testType: 'filter' | 'attribute' | 'groupAttribute') => {
         const filteredResults = results.filter((result) => result.test_value !== '' || result?.error !== '');
@@ -151,7 +163,7 @@ const LDAPWizard = (props: Props) => {
     }, []);
 
     const memoizedSections = useMemo(() => {
-        return (schema && 'sections' in schema && schema.sections) ? schema.sections : [];
+        return schema && 'sections' in schema && schema.sections ? schema.sections : [];
     }, [schema]);
     const memoizedSectionKeys = useMemo(() => {
         return memoizedSections.map((section) => section.key);
@@ -180,7 +192,7 @@ const LDAPWizard = (props: Props) => {
         return (
             <LDAPBooleanSetting
                 key={schema.id + '_bool_' + setting.key}
-                value={state[setting.key!] as boolean || false}
+                value={(state[setting.key!] as boolean) || false}
                 onChange={handleChange}
                 schema={schema}
                 disabled={isDisabled(setting)}
@@ -334,7 +346,15 @@ const LDAPWizard = (props: Props) => {
 
     const isDisabled = (setting: AdminDefinitionSetting) => {
         if (typeof setting.isDisabled === 'function') {
-            return setting.isDisabled(props.config, state, props.license, props.enterpriseReady, props.consoleAccess, props.cloud, props.isCurrentUserSystemAdmin);
+            return setting.isDisabled(
+                props.config,
+                state,
+                props.license,
+                props.enterpriseReady,
+                props.consoleAccess,
+                props.cloud,
+                props.isCurrentUserSystemAdmin,
+            );
         }
         return Boolean(setting.isDisabled);
     };
@@ -352,7 +372,7 @@ const LDAPWizard = (props: Props) => {
         }
 
         let name: string | MessageDescriptor = schema.id;
-        if (('name' in schema)) {
+        if ('name' in schema) {
             name = schema.name;
         }
 
@@ -366,19 +386,13 @@ const LDAPWizard = (props: Props) => {
 
         return (
             <AdminHeader>
-                <FormattedMessage
-                    {...name}
-                />
+                <FormattedMessage {...name} />
             </AdminHeader>
         );
     };
 
     const doSubmit = async (
-        getStateFromConfig: (
-            config: Partial<AdminConfig>,
-            schema: AdminDefinitionSubSectionSchema,
-            roles?: Record<string, Role>,
-        ) => Partial<State>,
+        getStateFromConfig: (config: Partial<AdminConfig>, schema: AdminDefinitionSubSectionSchema, roles?: Record<string, Role>) => Partial<State>,
     ) => {
         if (!schema) {
             return;
@@ -407,7 +421,7 @@ const LDAPWizard = (props: Props) => {
             results.push(saveAction());
         }
 
-        const hasSaveActionError = await Promise.all(results).then((values) => values.some(((value) => value.error && value.error.message)));
+        const hasSaveActionError = await Promise.all(results).then((values) => values.some((value) => value.error && value.error.message));
 
         const hasError = error || hasSaveActionError;
         if (hasError) {
@@ -466,9 +480,7 @@ const LDAPWizard = (props: Props) => {
         props.setNavigationBlocked(true);
     };
 
-    const handleSubmit = async (
-        e: React.MouseEvent<HTMLButtonElement, MouseEvent> | React.FormEvent<HTMLFormElement>,
-    ) => {
+    const handleSubmit = async (e: React.MouseEvent<HTMLButtonElement, MouseEvent> | React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         if (state.confirmNeededId) {
@@ -542,7 +554,15 @@ const LDAPWizard = (props: Props) => {
                 if ('isHidden' in setting) {
                     let hidden = false;
                     if (typeof setting.isHidden === 'function') {
-                        hidden = setting.isHidden?.(props.config, state, props.license, props.enterpriseReady, props.consoleAccess, props.cloud, props.isCurrentUserSystemAdmin);
+                        hidden = setting.isHidden?.(
+                            props.config,
+                            state,
+                            props.license,
+                            props.enterpriseReady,
+                            props.consoleAccess,
+                            props.cloud,
+                            props.isCurrentUserSystemAdmin,
+                        );
                     } else {
                         hidden = Boolean(setting.isHidden);
                     }
@@ -584,7 +604,7 @@ const LDAPWizard = (props: Props) => {
         return (
             <div className='ldap-wizard-sidebar'>
                 <div className='ldap-wizard-sidebar-header'>
-                    <i className='icon icon-text-box-outline'/>
+                    <i className='icon icon-text-box-outline' />
                     <FormattedMessage
                         id='admin.ldap_wizard.sections_header'
                         defaultMessage='Sections'
@@ -603,7 +623,7 @@ const LDAPWizard = (props: Props) => {
                                 }
                             }}
                         >
-                            {isMessageDescriptor(title) ? <FormattedMessage {...title}/> : title}
+                            {isMessageDescriptor(title) ? <FormattedMessage {...title} /> : title}
                         </button>
                     );
                 })}
@@ -679,11 +699,7 @@ const LDAPWizard = (props: Props) => {
             );
         });
 
-        return (
-            <div className='admin-console__schema-sections'>
-                {renderedSections}
-            </div>
-        );
+        return <div className='admin-console__schema-sections'>{renderedSections}</div>;
     };
 
     return (
@@ -723,7 +739,7 @@ const LDAPWizard = (props: Props) => {
                             textClassName='has-warning'
                             error={state.clientWarning}
                         />
-                        <FormError error={state.serverError}/>
+                        <FormError error={state.serverError} />
                     </div>
                 </WithTooltip>
             </div>
@@ -753,7 +769,17 @@ const settingKeyToTestNameMap: Record<string, string> = {
 
 // Helper functions to categorize test types
 const filterTestNames = new Set(['BaseDN', 'UserFilter', 'GroupFilter', 'GuestFilter', 'AdminFilter']);
-const attributeTestNames = new Set(['IdAttribute', 'LoginIdAttribute', 'UsernameAttribute', 'EmailAttribute', 'FirstNameAttribute', 'LastNameAttribute', 'NicknameAttribute', 'PositionAttribute', 'PictureAttribute']);
+const attributeTestNames = new Set([
+    'IdAttribute',
+    'LoginIdAttribute',
+    'UsernameAttribute',
+    'EmailAttribute',
+    'FirstNameAttribute',
+    'LastNameAttribute',
+    'NicknameAttribute',
+    'PositionAttribute',
+    'PictureAttribute',
+]);
 const groupAttributeTestNames = new Set(['GroupDisplayNameAttribute', 'GroupIdAttribute']);
 
 const isFilterTestName = (testName: string) => filterTestNames.has(testName);

@@ -17,11 +17,7 @@ describe('useAppBodyClass', () => {
     function renderUseAppBodyClass(pathname: string) {
         const history = createMemoryHistory({initialEntries: [pathname]});
         const view = renderHook(() => useAppBodyClass(), {
-            wrapper: ({children}) => (
-                <Router history={history}>
-                    {children}
-                </Router>
-            ),
+            wrapper: ({children}) => <Router history={history}>{children}</Router>,
         });
 
         return {...view, history};

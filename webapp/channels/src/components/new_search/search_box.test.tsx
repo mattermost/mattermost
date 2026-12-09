@@ -5,12 +5,7 @@ import React from 'react';
 
 import type {Team} from '@mattermost/types/teams';
 
-import {
-    act,
-    renderWithContext,
-    screen,
-    userEvent,
-} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {ActionTypes} from 'utils/constants';
 
 import SearchBox from './search_box';
@@ -29,25 +24,25 @@ describe('components/new_search/SearchBox', () => {
     const fileSearchEnabledState = {entities: {general: {config: {EnableFileAttachments: 'true', EnableFileSearch: 'true'}}}};
 
     test('should have the focus on the input field', () => {
-        renderWithContext(<SearchBox {...baseProps}/>);
+        renderWithContext(<SearchBox {...baseProps} />);
         expect(screen.getByPlaceholderText('Search messages by keyword')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Search messages by keyword')).toHaveFocus();
     });
 
     test('should have set the initial search terms', () => {
         const props = {...baseProps, initialSearchTerms: 'test'};
-        renderWithContext(<SearchBox {...props}/>);
+        renderWithContext(<SearchBox {...props} />);
         expect(screen.getByPlaceholderText('Search messages by keyword')).toHaveValue('test');
     });
 
     test('should have the focus on the input field after switching search type', async () => {
-        renderWithContext(<SearchBox {...baseProps}/>, fileSearchEnabledState);
+        renderWithContext(<SearchBox {...baseProps} />, fileSearchEnabledState);
         await userEvent.click(screen.getByText('Files'));
         expect(screen.getByPlaceholderText('Search files by keyword')).toHaveFocus();
     });
 
     test('should see files hints when i click on files', async () => {
-        renderWithContext(<SearchBox {...baseProps}/>, fileSearchEnabledState);
+        renderWithContext(<SearchBox {...baseProps} />, fileSearchEnabledState);
         expect(screen.getByText('From:')).toBeInTheDocument();
         expect(screen.queryByText('Ext:')).not.toBeInTheDocument();
         await userEvent.click(screen.getByText('Files'));
@@ -55,7 +50,7 @@ describe('components/new_search/SearchBox', () => {
     });
 
     test('should call close on esc keydown', async () => {
-        renderWithContext(<SearchBox {...baseProps}/>);
+        renderWithContext(<SearchBox {...baseProps} />);
         const input = screen.getByPlaceholderText('Search messages by keyword');
         input.focus();
         await userEvent.keyboard('{Escape}');
@@ -63,7 +58,7 @@ describe('components/new_search/SearchBox', () => {
     });
 
     test('should call search on enter keydown', async () => {
-        renderWithContext(<SearchBox {...baseProps}/>);
+        renderWithContext(<SearchBox {...baseProps} />);
         const input = screen.getByPlaceholderText('Search messages by keyword');
         input.focus();
         await userEvent.keyboard('{Enter}');
@@ -71,7 +66,7 @@ describe('components/new_search/SearchBox', () => {
     });
 
     test('should be able to select with the up and down arrows', async () => {
-        renderWithContext(<SearchBox {...baseProps}/>, fileSearchEnabledState);
+        renderWithContext(<SearchBox {...baseProps} />, fileSearchEnabledState);
         await userEvent.click(screen.getByText('Files'));
         await userEvent.type(screen.getByPlaceholderText('Search files by keyword'), 'ext:');
         expect(screen.getByText('Text file')).toHaveClass('selected');
@@ -92,7 +87,7 @@ describe('components/new_search/SearchBox', () => {
                 {id: 'team2', name: 'team2', display_name: 'Team 2', description: ''} as Team,
             ],
         };
-        renderWithContext(<SearchBox {...props}/>);
+        renderWithContext(<SearchBox {...props} />);
 
         // The select team dropdown should be visible
         const teamSelector = document.querySelector('div[data-testid="searchTeamSelector"]');
@@ -101,7 +96,7 @@ describe('components/new_search/SearchBox', () => {
 
     test('should not show team selector when there is only one team', () => {
         // Base props already has one team
-        renderWithContext(<SearchBox {...baseProps}/>);
+        renderWithContext(<SearchBox {...baseProps} />);
 
         // The select team dropdown should not be visible
         const teamSelector = document.querySelector('div[data-testid="searchTeamSelector"]');
@@ -117,7 +112,7 @@ describe('components/new_search/SearchBox', () => {
                 {id: 'team2', name: 'team2', display_name: 'Team 2', description: ''} as Team,
             ],
         };
-        renderWithContext(<SearchBox {...props}/>);
+        renderWithContext(<SearchBox {...props} />);
 
         // The select team dropdown should not be visible
         const teamSelector = document.querySelector('div[data-testid="searchTeamSelector"]');
@@ -128,7 +123,9 @@ describe('components/new_search/SearchBox', () => {
         const pluginState = (priority?: number) => ({
             plugins: {
                 components: {
-                    SearchButtons: [{id: 'ai', pluginId: 'ai-plugin', component: (() => <span>{'Ask AI'}</span>) as React.ComponentType, action: jest.fn(), priority}],
+                    SearchButtons: [
+                        {id: 'ai', pluginId: 'ai-plugin', component: (() => <span>{'Ask AI'}</span>) as React.ComponentType, action: jest.fn(), priority},
+                    ],
                     SearchSuggestions: [],
                     SearchHints: [],
                 },

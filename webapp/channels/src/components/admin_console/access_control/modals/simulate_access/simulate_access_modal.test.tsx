@@ -22,11 +22,9 @@ jest.mock('mattermost-redux/actions/access_control', () => ({
 }));
 
 jest.mock('mattermost-redux/actions/users', () => ({
-
     // Match real thunks (async functions) so redux-thunk always invokes these.
     searchProfiles: (term: string, opts: any) => async () => mockSearchProfiles(term, opts),
-    getProfilesInChannel: (channelId: string, page: number, perPage: number) => async () =>
-        mockGetProfilesInChannel(channelId, page, perPage),
+    getProfilesInChannel: (channelId: string, page: number, perPage: number) => async () => mockGetProfilesInChannel(channelId, page, perPage),
     getProfiles: (page: number, perPage: number, opts: any) => async () => mockGetProfiles(page, perPage, opts),
 }));
 
@@ -34,12 +32,14 @@ const draftPolicy: AccessControlPolicy = {
     id: 'p1',
     name: 'p1',
     type: 'channel',
-    rules: [{
-        name: 'rule1',
-        role: 'channel_user',
-        actions: ['upload_file_attachment'],
-        expression: 'true',
-    }],
+    rules: [
+        {
+            name: 'rule1',
+            role: 'channel_user',
+            actions: ['upload_file_attachment'],
+            expression: 'true',
+        },
+    ],
 };
 
 // One session-attribute property field with a select+options list is
@@ -148,7 +148,7 @@ describe('SimulateAccessModal — picker UX', () => {
     // for the row to mount in the table — no popover or click on a
     // result item is required.
     async function pickUser(user: any) {
-        const searchInput = await screen.findByTestId('simulate-access-search') as HTMLInputElement;
+        const searchInput = (await screen.findByTestId('simulate-access-search')) as HTMLInputElement;
 
         // Allow the initial page-0 fetch (getProfiles / getProfilesInChannel)
         // to settle before the search dispatch lands so the assertion
@@ -174,15 +174,17 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -287,31 +289,33 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {upload_file_attachment: {decision: true}},
-                    sessions: [
-                        {
-                            id: 's1',
-                            device: 'MacBook Pro',
-                            network: 'WiFi',
-                            last_active_at: Date.now() - 32_000,
-                            decisions: {upload_file_attachment: {decision: true}},
-                        },
-                        {
-                            id: 's2',
-                            device: 'iPhone 14',
-                            network: 'WiFi',
-                            last_active_at: Date.now() - 240_000,
-                            decisions: {
-                                upload_file_attachment: {
-                                    decision: false,
-                                    blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE}],
+                results: [
+                    {
+                        user,
+                        decisions: {upload_file_attachment: {decision: true}},
+                        sessions: [
+                            {
+                                id: 's1',
+                                device: 'MacBook Pro',
+                                network: 'WiFi',
+                                last_active_at: Date.now() - 32_000,
+                                decisions: {upload_file_attachment: {decision: true}},
+                            },
+                            {
+                                id: 's2',
+                                device: 'iPhone 14',
+                                network: 'WiFi',
+                                last_active_at: Date.now() - 240_000,
+                                decisions: {
+                                    upload_file_attachment: {
+                                        decision: false,
+                                        blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE}],
+                                    },
                                 },
                             },
-                        },
-                    ],
-                }],
+                        ],
+                    },
+                ],
                 total: 1,
             },
         });
@@ -354,16 +358,18 @@ describe('SimulateAccessModal — picker UX', () => {
         // down to either side.
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                            },
+                            download_file_attachment: {decision: true},
                         },
-                        download_file_attachment: {decision: true},
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -485,15 +491,17 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -545,17 +553,19 @@ describe('SimulateAccessModal — picker UX', () => {
         // row into a 3-column table layout.
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {upload_file_attachment: {decision: true}},
-                    sessions: [
-                        {
-                            id: 's1',
-                            device: 'Test Device',
-                            decisions: {upload_file_attachment: {decision: true}},
-                        },
-                    ],
-                }],
+                results: [
+                    {
+                        user,
+                        decisions: {upload_file_attachment: {decision: true}},
+                        sessions: [
+                            {
+                                id: 's1',
+                                device: 'Test Device',
+                                decisions: {upload_file_attachment: {decision: true}},
+                            },
+                        ],
+                    },
+                ],
                 total: 1,
             },
         });
@@ -601,16 +611,18 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {decision: true},
-                        download_file_attachment: {
-                            decision: false,
-                            blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {decision: true},
+                            download_file_attachment: {
+                                decision: false,
+                                blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE, rule_name: 'rule1'}],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -650,37 +662,43 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                rule_name: 'rule1',
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        rule_name: 'rule1',
 
-                                // Server enrichment normally fills this
-                                // in for draft-side blame; we still
-                                // exercise the client-side fallback path
-                                // by leaving it blank — the modal looks
-                                // up the expression in `policy.rules`.
-                            }],
+                                        // Server enrichment normally fills this
+                                        // in for draft-side blame; we still
+                                        // exercise the client-side fallback path
+                                        // by leaving it blank — the modal looks
+                                        // up the expression in `policy.rules`.
+                                    },
+                                ],
+                            },
                         },
+                        attributes: {region: 'eu', department: 'sales'},
                     },
-                    attributes: {region: 'eu', department: 'sales'},
-                }],
+                ],
                 total: 1,
             },
         });
 
         const draftWithExpression: AccessControlPolicy = {
             ...draftPolicy,
-            rules: [{
-                name: 'rule1',
-                role: 'system_user',
-                actions: ['upload_file_attachment'],
-                expression: 'user.attributes.region == "us"',
-            }],
+            rules: [
+                {
+                    name: 'rule1',
+                    role: 'system_user',
+                    actions: ['upload_file_attachment'],
+                    expression: 'user.attributes.region == "us"',
+                },
+            ],
         };
 
         renderWithContext(
@@ -755,68 +773,71 @@ describe('SimulateAccessModal — picker UX', () => {
 
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-
-                            // Overall decision is ALLOW: a sibling
-                            // rule allowed even though the editing
-                            // rule alone denied.
-                            decision: true,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED,
-                                rule_name: 'Strict',
-                                role: 'channel_user',
-                                expression: '"Orion" in user.attributes.Program && "Artemis" in user.attributes.Program',
-                                merged_rules: [
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                // Overall decision is ALLOW: a sibling
+                                // rule allowed even though the editing
+                                // rule alone denied.
+                                decision: true,
+                                blame: [
                                     {
-                                        name: 'Strict',
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED,
+                                        rule_name: 'Strict',
+                                        role: 'channel_user',
                                         expression: '"Orion" in user.attributes.Program && "Artemis" in user.attributes.Program',
-                                        evaluation_tree: {
-                                            kind: 'and',
-                                            expression: '"Orion" in user.attributes.Program && "Artemis" in user.attributes.Program',
-                                            outcome: 'false',
-                                            children: [
-                                                {
+                                        merged_rules: [
+                                            {
+                                                name: 'Strict',
+                                                expression: '"Orion" in user.attributes.Program && "Artemis" in user.attributes.Program',
+                                                evaluation_tree: {
+                                                    kind: 'and',
+                                                    expression: '"Orion" in user.attributes.Program && "Artemis" in user.attributes.Program',
+                                                    outcome: 'false',
+                                                    children: [
+                                                        {
+                                                            kind: 'compare',
+                                                            operator: 'in',
+                                                            expression: '"Orion" in user.attributes.Program',
+                                                            outcome: 'false',
+                                                            attribute: 'user.attributes.Program',
+                                                            actual_value: '["Helios"]',
+                                                            expected_value: 'Orion',
+                                                        },
+                                                        {
+                                                            kind: 'compare',
+                                                            operator: 'in',
+                                                            expression: '"Artemis" in user.attributes.Program',
+                                                            outcome: 'false',
+                                                            attribute: 'user.attributes.Program',
+                                                            actual_value: '["Helios"]',
+                                                            expected_value: 'Artemis',
+                                                        },
+                                                    ],
+                                                },
+                                            },
+                                            {
+                                                name: 'Members',
+                                                expression: '"Helios" in user.attributes.Program',
+                                                evaluation_tree: {
                                                     kind: 'compare',
                                                     operator: 'in',
-                                                    expression: '"Orion" in user.attributes.Program',
-                                                    outcome: 'false',
+                                                    expression: '"Helios" in user.attributes.Program',
+                                                    outcome: 'true',
                                                     attribute: 'user.attributes.Program',
                                                     actual_value: '["Helios"]',
-                                                    expected_value: 'Orion',
+                                                    expected_value: 'Helios',
                                                 },
-                                                {
-                                                    kind: 'compare',
-                                                    operator: 'in',
-                                                    expression: '"Artemis" in user.attributes.Program',
-                                                    outcome: 'false',
-                                                    attribute: 'user.attributes.Program',
-                                                    actual_value: '["Helios"]',
-                                                    expected_value: 'Artemis',
-                                                },
-                                            ],
-                                        },
-                                    },
-                                    {
-                                        name: 'Members',
-                                        expression: '"Helios" in user.attributes.Program',
-                                        evaluation_tree: {
-                                            kind: 'compare',
-                                            operator: 'in',
-                                            expression: '"Helios" in user.attributes.Program',
-                                            outcome: 'true',
-                                            attribute: 'user.attributes.Program',
-                                            actual_value: '["Helios"]',
-                                            expected_value: 'Helios',
-                                        },
+                                            },
+                                        ],
                                     },
                                 ],
-                            }],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -874,43 +895,46 @@ describe('SimulateAccessModal — picker UX', () => {
             id: 'p1',
             name: 'p1',
             type: 'channel',
-            rules: [{
-                name: 'Strict',
-                role: 'channel_user',
-                actions: ['upload_file_attachment'],
-                expression: '"Orion" in user.attributes.Program',
-            }],
+            rules: [
+                {
+                    name: 'Strict',
+                    role: 'channel_user',
+                    actions: ['upload_file_attachment'],
+                    expression: '"Orion" in user.attributes.Program',
+                },
+            ],
         };
 
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: true,
-                            blame: [
-
-                                // What the server returns for the
-                                // "this rule only" view: sibling_saved
-                                // stays for trace rendering, and the
-                                // post-process appends the
-                                // no_applicable_rule marker so the
-                                // chip can pick it up over the
-                                // sibling_saved label.
-                                {
-                                    source: POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED,
-                                    rule_name: 'Strict',
-                                    role: 'channel_user',
-                                    expression: '"Orion" in user.attributes.Program',
-                                },
-                                {
-                                    source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE,
-                                },
-                            ],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: true,
+                                blame: [
+                                    // What the server returns for the
+                                    // "this rule only" view: sibling_saved
+                                    // stays for trace rendering, and the
+                                    // post-process appends the
+                                    // no_applicable_rule marker so the
+                                    // chip can pick it up over the
+                                    // sibling_saved label.
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED,
+                                        rule_name: 'Strict',
+                                        role: 'channel_user',
+                                        expression: '"Orion" in user.attributes.Program',
+                                    },
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE,
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -942,21 +966,25 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.PEER_POLICY,
-                                policy_id: 'p2',
-                                policy_name: 'IL5 Block',
-                                rule_name: 'r2',
-                                expression: 'user.attributes.clearance == "il5"',
-                            }],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.PEER_POLICY,
+                                        policy_id: 'p2',
+                                        policy_name: 'IL5 Block',
+                                        rule_name: 'r2',
+                                        expression: 'user.attributes.clearance == "il5"',
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1004,40 +1032,42 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
 
-                            // Mixed-outcome blame array: a peer policy
-                            // denied, AND the editing draft itself
-                            // allowed — the simulator emits the latter
-                            // as an Outcome=allow informational entry
-                            // so the picker can show "your policy
-                            // allowed" alongside the peer denier.
-                            blame: [
-                                {
-                                    source: POLICY_SIMULATION_BLAME_SOURCES.PEER_POLICY,
-                                    outcome: 'deny',
-                                    policy_id: 'p9',
-                                    policy_name: 'Members back up',
-                                    rule_name: 'r9',
-                                    role: 'system_user',
-                                    expression: '"Helios" in user.attributes.Program && "Artemis" in user.attributes.Program',
-                                },
-                                {
-                                    source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                    outcome: 'allow',
-                                    policy_id: 'p1',
-                                    rule_name: 'rule1',
-                                    role: 'system_user',
-                                    expression: '"Helios" in user.attributes.Program || "Orion" in user.attributes.Program',
-                                },
-                            ],
+                                // Mixed-outcome blame array: a peer policy
+                                // denied, AND the editing draft itself
+                                // allowed — the simulator emits the latter
+                                // as an Outcome=allow informational entry
+                                // so the picker can show "your policy
+                                // allowed" alongside the peer denier.
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.PEER_POLICY,
+                                        outcome: 'deny',
+                                        policy_id: 'p9',
+                                        policy_name: 'Members back up',
+                                        rule_name: 'r9',
+                                        role: 'system_user',
+                                        expression: '"Helios" in user.attributes.Program && "Artemis" in user.attributes.Program',
+                                    },
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        outcome: 'allow',
+                                        policy_id: 'p1',
+                                        rule_name: 'rule1',
+                                        role: 'system_user',
+                                        expression: '"Helios" in user.attributes.Program || "Orion" in user.attributes.Program',
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1102,37 +1132,39 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
 
-                            // Two same-scope blames: the editing draft
-                            // (this_rule) and a peer system policy. Both
-                            // ship merged_rules with per-rule eval trees
-                            // so the renderer should expand each policy
-                            // into a numbered section with its own tree.
-                            blame: [
-                                {
-                                    source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                    policy_id: 'p1',
-                                    rule_name: 'rule1',
-                                    role: 'system_user',
-                                    expression: 'user.attributes.region == "us"',
-                                },
-                                {
-                                    source: POLICY_SIMULATION_BLAME_SOURCES.PEER_POLICY,
-                                    policy_id: 'p9',
-                                    policy_name: 'IL5 Block',
-                                    rule_name: 'r9a',
-                                    role: 'system_user',
-                                    expression: 'user.attributes.clearance == "il5"',
-                                },
-                            ],
+                                // Two same-scope blames: the editing draft
+                                // (this_rule) and a peer system policy. Both
+                                // ship merged_rules with per-rule eval trees
+                                // so the renderer should expand each policy
+                                // into a numbered section with its own tree.
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        policy_id: 'p1',
+                                        rule_name: 'rule1',
+                                        role: 'system_user',
+                                        expression: 'user.attributes.region == "us"',
+                                    },
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.PEER_POLICY,
+                                        policy_id: 'p9',
+                                        policy_name: 'IL5 Block',
+                                        rule_name: 'r9a',
+                                        role: 'system_user',
+                                        expression: 'user.attributes.clearance == "il5"',
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1175,9 +1207,7 @@ describe('SimulateAccessModal — picker UX', () => {
         // The single-trace tree element is NOT rendered when
         // multi-policy mode kicks in: each policy section nests its
         // own tree element instead.
-        expect(
-            screen.queryByTestId('simulate-access-details-tree-upload_file_attachment'),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByTestId('simulate-access-details-tree-upload_file_attachment')).not.toBeInTheDocument();
     });
 
     it('renders the evaluation tree with outcome chips when blame.evaluation_tree is present', async () => {
@@ -1191,44 +1221,48 @@ describe('SimulateAccessModal — picker UX', () => {
         // each leaf's actual / expected value.
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                rule_name: 'rule1',
-                                expression: 'user.attributes.region == "us" && user.attributes.clearance == "il5"',
-                                evaluation_tree: {
-                                    kind: 'and',
-                                    expression: 'user.attributes.region == "us" && user.attributes.clearance == "il5"',
-                                    outcome: 'false',
-                                    children: [
-                                        {
-                                            kind: 'compare',
-                                            operator: '==',
-                                            expression: 'user.attributes.region == "us"',
-                                            outcome: 'true',
-                                            attribute: 'user.attributes.region',
-                                            actual_value: 'us',
-                                            expected_value: 'us',
-                                        },
-                                        {
-                                            kind: 'compare',
-                                            operator: '==',
-                                            expression: 'user.attributes.clearance == "il5"',
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        rule_name: 'rule1',
+                                        expression: 'user.attributes.region == "us" && user.attributes.clearance == "il5"',
+                                        evaluation_tree: {
+                                            kind: 'and',
+                                            expression: 'user.attributes.region == "us" && user.attributes.clearance == "il5"',
                                             outcome: 'false',
-                                            attribute: 'user.attributes.clearance',
-                                            actual_value: 'public',
-                                            expected_value: 'il5',
+                                            children: [
+                                                {
+                                                    kind: 'compare',
+                                                    operator: '==',
+                                                    expression: 'user.attributes.region == "us"',
+                                                    outcome: 'true',
+                                                    attribute: 'user.attributes.region',
+                                                    actual_value: 'us',
+                                                    expected_value: 'us',
+                                                },
+                                                {
+                                                    kind: 'compare',
+                                                    operator: '==',
+                                                    expression: 'user.attributes.clearance == "il5"',
+                                                    outcome: 'false',
+                                                    attribute: 'user.attributes.clearance',
+                                                    actual_value: 'public',
+                                                    expected_value: 'il5',
+                                                },
+                                            ],
                                         },
-                                    ],
-                                },
-                            }],
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1315,54 +1349,58 @@ describe('SimulateAccessModal — picker UX', () => {
 
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                rule_name: 'Security officer',
-                                role: 'channel_user',
-                                expression: '(user.attributes.Department == "Information Governance") || ("Orion" in user.attributes.Program)',
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        rule_name: 'Security officer',
+                                        role: 'channel_user',
+                                        expression: '(user.attributes.Department == "Information Governance") || ("Orion" in user.attributes.Program)',
 
-                                // Server-provided per-rule breakdown:
-                                // each entry maps 1:1 to a contributing
-                                // draft rule (in JoinExpressions order)
-                                // and carries that rule's standalone
-                                // evaluation tree.
-                                merged_rules: [
-                                    {
-                                        name: 'Security officer',
-                                        expression: 'user.attributes.Department == "Information Governance"',
-                                        evaluation_tree: {
-                                            kind: 'compare',
-                                            operator: '==',
-                                            expression: 'user.attributes.Department == "Information Governance"',
-                                            outcome: 'false',
-                                            attribute: 'user.attributes.Department',
-                                            actual_value: 'Engineering',
-                                            expected_value: 'Information Governance',
-                                        },
-                                    },
-                                    {
-                                        name: 'Engineers',
-                                        expression: '"Orion" in user.attributes.Program',
-                                        evaluation_tree: {
-                                            kind: 'compare',
-                                            operator: 'in',
-                                            expression: '"Orion" in user.attributes.Program',
-                                            outcome: 'false',
-                                            attribute: 'user.attributes.Program',
-                                            actual_value: '["Helios"]',
-                                            expected_value: 'Orion',
-                                        },
+                                        // Server-provided per-rule breakdown:
+                                        // each entry maps 1:1 to a contributing
+                                        // draft rule (in JoinExpressions order)
+                                        // and carries that rule's standalone
+                                        // evaluation tree.
+                                        merged_rules: [
+                                            {
+                                                name: 'Security officer',
+                                                expression: 'user.attributes.Department == "Information Governance"',
+                                                evaluation_tree: {
+                                                    kind: 'compare',
+                                                    operator: '==',
+                                                    expression: 'user.attributes.Department == "Information Governance"',
+                                                    outcome: 'false',
+                                                    attribute: 'user.attributes.Department',
+                                                    actual_value: 'Engineering',
+                                                    expected_value: 'Information Governance',
+                                                },
+                                            },
+                                            {
+                                                name: 'Engineers',
+                                                expression: '"Orion" in user.attributes.Program',
+                                                evaluation_tree: {
+                                                    kind: 'compare',
+                                                    operator: 'in',
+                                                    expression: '"Orion" in user.attributes.Program',
+                                                    outcome: 'false',
+                                                    attribute: 'user.attributes.Program',
+                                                    actual_value: '["Helios"]',
+                                                    expected_value: 'Orion',
+                                                },
+                                            },
+                                        ],
                                     },
                                 ],
-                            }],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1402,9 +1440,7 @@ describe('SimulateAccessModal — picker UX', () => {
 
         // The help-icon button is wired up so authors can see which
         // rules merged into the trace below.
-        expect(
-            screen.getByTestId('simulate-access-details-origin-help-upload_file_attachment'),
-        ).toBeInTheDocument();
+        expect(screen.getByTestId('simulate-access-details-origin-help-upload_file_attachment')).toBeInTheDocument();
 
         // Numbered per-rule sections replace the single merged tree
         // when the server attached per-rule evaluation trees: each
@@ -1421,9 +1457,7 @@ describe('SimulateAccessModal — picker UX', () => {
 
         // The single merged tree is intentionally NOT rendered in
         // this branch — per-rule sections supersede it.
-        expect(
-            screen.queryByTestId('simulate-access-details-tree-upload_file_attachment'),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByTestId('simulate-access-details-tree-upload_file_attachment')).not.toBeInTheDocument();
     });
 
     // Single-rule policies (the common case) keep the original
@@ -1435,20 +1469,24 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                rule_name: 'rule1',
-                                role: 'channel_user',
-                                expression: 'user.attributes.region == "us"',
-                            }],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        rule_name: 'rule1',
+                                        role: 'channel_user',
+                                        expression: 'user.attributes.region == "us"',
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1476,12 +1514,8 @@ describe('SimulateAccessModal — picker UX', () => {
         // Combined-evaluation affordance is NOT shown when no merging
         // is happening: a single rule only would make the help icon
         // redundant and visually noisy.
-        expect(
-            screen.queryByTestId('simulate-access-details-origin-upload_file_attachment'),
-        ).not.toBeInTheDocument();
-        expect(
-            screen.queryByTestId('simulate-access-details-origin-help-upload_file_attachment'),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByTestId('simulate-access-details-origin-upload_file_attachment')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('simulate-access-details-origin-help-upload_file_attachment')).not.toBeInTheDocument();
     });
 
     it('falls back to a flat expression block when blame.evaluation_tree is absent', async () => {
@@ -1489,24 +1523,28 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                rule_name: 'rule1',
-                                expression: 'user.attributes.region == "us"',
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        rule_name: 'rule1',
+                                        expression: 'user.attributes.region == "us"',
 
-                                // No evaluation_tree — server hasn't
-                                // attached one yet (e.g. older
-                                // simulator). The modal should still
-                                // render the rule + flat expression.
-                            }],
+                                        // No evaluation_tree — server hasn't
+                                        // attached one yet (e.g. older
+                                        // simulator). The modal should still
+                                        // render the rule + flat expression.
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1543,32 +1581,36 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.SYSTEM_PERMISSION,
-                                policy_id: 'p3',
-                                policy_name: 'Org Wide Lockdown',
-                                rule_name: 'r3',
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.SYSTEM_PERMISSION,
+                                        policy_id: 'p3',
+                                        policy_name: 'Org Wide Lockdown',
+                                        rule_name: 'r3',
 
-                                // Even if a misbehaving simulator
-                                // attaches a tree to upper-scoped
-                                // blame, deriveTrace must skip it —
-                                // upper-scoped sources never have
-                                // their expression decomposed in the
-                                // UI.
-                                evaluation_tree: {
-                                    kind: 'compare',
-                                    expression: 'user.attributes.region == "blocked"',
-                                    outcome: 'false',
-                                },
-                            }],
+                                        // Even if a misbehaving simulator
+                                        // attaches a tree to upper-scoped
+                                        // blame, deriveTrace must skip it —
+                                        // upper-scoped sources never have
+                                        // their expression decomposed in the
+                                        // UI.
+                                        evaluation_tree: {
+                                            kind: 'compare',
+                                            expression: 'user.attributes.region == "blocked"',
+                                            outcome: 'false',
+                                        },
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1604,25 +1646,29 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.SYSTEM_PERMISSION,
-                                policy_id: 'p3',
-                                policy_name: 'Org Wide Lockdown',
-                                rule_name: 'r3',
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.SYSTEM_PERMISSION,
+                                        policy_id: 'p3',
+                                        policy_name: 'Org Wide Lockdown',
+                                        rule_name: 'r3',
 
-                                // No `expression` — the server
-                                // intentionally omits it for upper-
-                                // scoped sources to preserve the scope
-                                // privacy boundary.
-                            }],
+                                        // No `expression` — the server
+                                        // intentionally omits it for upper-
+                                        // scoped sources to preserve the scope
+                                        // privacy boundary.
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1661,19 +1707,23 @@ describe('SimulateAccessModal — picker UX', () => {
         mockSearchProfiles.mockResolvedValue({data: [user]});
         mockSimulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user,
-                    decisions: {
-                        upload_file_attachment: {
-                            decision: false,
-                            blame: [{
-                                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                                rule_name: 'rule1',
-                                expression: 'user.attributes.region == "us"',
-                            }],
+                results: [
+                    {
+                        user,
+                        decisions: {
+                            upload_file_attachment: {
+                                decision: false,
+                                blame: [
+                                    {
+                                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                                        rule_name: 'rule1',
+                                        expression: 'user.attributes.region == "us"',
+                                    },
+                                ],
+                            },
                         },
                     },
-                }],
+                ],
                 total: 1,
             },
         });
@@ -1792,12 +1842,8 @@ describe('SimulateAccessModal — picker UX', () => {
     it('exposes a Next button when the first page over-fetches and refetches on click', async () => {
         // PAGE_SIZE is 10 in the modal. Building 11 mocked profiles
         // makes the over-fetch reveal the "next page exists" hint.
-        const pageOne = Array.from({length: 11}, (_, i) =>
-            TestHelper.getUserMock({id: `p1-${i}`, username: `pageone${i}`, roles: 'system_user'}),
-        );
-        const pageTwo = [
-            TestHelper.getUserMock({id: 'p2-0', username: 'pagetwo0', roles: 'system_user'}),
-        ];
+        const pageOne = Array.from({length: 11}, (_, i) => TestHelper.getUserMock({id: `p1-${i}`, username: `pageone${i}`, roles: 'system_user'}));
+        const pageTwo = [TestHelper.getUserMock({id: 'p2-0', username: 'pagetwo0', roles: 'system_user'})];
 
         mockGetProfiles.mockImplementation((page: number) => {
             if (page === 0) {
@@ -1852,9 +1898,7 @@ describe('SimulateAccessModal — picker UX', () => {
         // otherwise be visible — that lets us assert it disappears
         // when the search term lands. PAGE_SIZE=10, so we need >10
         // users in the over-fetch window to reveal the paginator.
-        const initial = Array.from({length: 11}, (_, i) =>
-            TestHelper.getUserMock({id: `init${i}`, username: `init${i}`, roles: 'system_user'}),
-        );
+        const initial = Array.from({length: 11}, (_, i) => TestHelper.getUserMock({id: `init${i}`, username: `init${i}`, roles: 'system_user'}));
         mockGetProfiles.mockResolvedValue({data: initial});
         mockSearchProfiles.mockResolvedValue({data: [matched]});
 
@@ -1873,7 +1917,7 @@ describe('SimulateAccessModal — picker UX', () => {
         await screen.findByTestId('simulate-access-pagination');
 
         // Type a search term → debounced refetch via searchProfiles.
-        const searchInput = await screen.findByTestId('simulate-access-search') as HTMLInputElement;
+        const searchInput = (await screen.findByTestId('simulate-access-search')) as HTMLInputElement;
         fireEvent.change(searchInput, {target: {value: 'searched'}});
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 350));

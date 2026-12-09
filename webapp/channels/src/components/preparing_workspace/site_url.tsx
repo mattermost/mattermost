@@ -35,7 +35,7 @@ const HINT_ID = 'siteUrlHint';
 // like the server does.
 export function normalizeSiteUrl(input: string, protocol = window.location.protocol): string {
     let url = input.trim();
-    const scheme = (/^[a-z][a-z\d+.-]*:\/\//i).exec(url);
+    const scheme = /^[a-z][a-z\d+.-]*:\/\//i.exec(url);
     if (scheme) {
         url = scheme[0].toLowerCase() + url.slice(scheme[0].length);
     } else {
@@ -47,7 +47,7 @@ export function normalizeSiteUrl(input: string, protocol = window.location.proto
 // Matches the server check: an http(s) origin only, with a hostname and an optional port from 1 to 65535,
 // and without a path, query, fragment or user info.
 export function isValidSiteUrl(url: string): boolean {
-    if (!(/^https?:\/\/[^/?#@%\\\s]+$/).test(url) || url.endsWith(':')) {
+    if (!/^https?:\/\/[^/?#@%\\\s]+$/.test(url) || url.endsWith(':')) {
         return false;
     }
     let parsed;
@@ -100,11 +100,7 @@ const SiteUrl = (props: Props) => {
 
     const normalizedUrl = normalizeSiteUrl(props.url);
     const hint = getHostHint(normalizedUrl);
-    const describedBy = [
-        status === SiteUrlStatuses.Invalid && SITE_URL_ERROR_ID,
-        HELP_ID,
-        hint && HINT_ID,
-    ].filter(Boolean).join(' ');
+    const describedBy = [status === SiteUrlStatuses.Invalid && SITE_URL_ERROR_ID, HELP_ID, hint && HINT_ID].filter(Boolean).join(' ');
 
     const onNext = async (e?: React.KeyboardEvent | React.MouseEvent) => {
         if (e && (e as React.KeyboardEvent).key) {
@@ -181,7 +177,7 @@ const SiteUrl = (props: Props) => {
                                         width='180px'
                                         height='124px'
                                     >
-                                        <GlobeSvg/>
+                                        <GlobeSvg />
                                     </Illustration>
                                     <PageLine
                                         style={{
@@ -246,7 +242,7 @@ const SiteUrl = (props: Props) => {
                                         id={HINT_ID}
                                         className='SiteUrl__hint'
                                     >
-                                        <i className='icon icon-information-outline'/>
+                                        <i className='icon icon-information-outline' />
                                         <FormattedMessage
                                             id='onboarding_wizard.site_url.hint_loopback'
                                             defaultMessage='This address only works on this computer. Other people won’t be able to reach Mattermost at it.'
@@ -258,7 +254,7 @@ const SiteUrl = (props: Props) => {
                                         id={HINT_ID}
                                         className='SiteUrl__hint'
                                     >
-                                        <i className='icon icon-information-outline'/>
+                                        <i className='icon icon-information-outline' />
                                         <FormattedMessage
                                             id='onboarding_wizard.site_url.hint_ip'
                                             defaultMessage='An IP address works, but a domain name is easier to share and is needed for most HTTPS certificates.'
@@ -266,7 +262,7 @@ const SiteUrl = (props: Props) => {
                                     </div>
                                 )}
                                 <div role='status'>
-                                    <SiteUrlStatus status={status}/>
+                                    <SiteUrlStatus status={status} />
                                 </div>
                             </PageBody>
                             <div>

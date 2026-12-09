@@ -115,9 +115,12 @@ describe('ButtonElement', () => {
 
     it('shows loading spinner and disables while onAction promise is pending', async () => {
         let resolveAction!: () => void;
-        const onActionPending = jest.fn(() => new Promise<void>((resolve) => {
-            resolveAction = resolve;
-        }));
+        const onActionPending = jest.fn(
+            () =>
+                new Promise<void>((resolve) => {
+                    resolveAction = resolve;
+                }),
+        );
         const user = userEvent.setup();
 
         renderWithContext(

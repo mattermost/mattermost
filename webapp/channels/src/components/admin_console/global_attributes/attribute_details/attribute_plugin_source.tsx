@@ -66,7 +66,7 @@ function AttributePluginSource({pluginId, isOrphaned, pluginInventoryLoaded}: Pr
                         className='AttributePluginSource__link'
                         data-testid='attributePluginSourceLink'
                     >
-                        <FormattedMessage {...messages.pluginSettingsLink}/>
+                        <FormattedMessage {...messages.pluginSettingsLink} />
                         <OpenInNewIcon
                             size={14}
                             aria-hidden={true}

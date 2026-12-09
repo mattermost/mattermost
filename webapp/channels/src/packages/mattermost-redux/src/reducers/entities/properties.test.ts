@@ -820,10 +820,9 @@ describe('propertiesReducer', () => {
         test('a delete after a hydrated load removes that field and leaves the rest', () => {
             const seeded = propertiesReducer(initialState, {
                 type: PostTypes.RECEIVED_POSTS,
-                data: {posts: {p1: post('p1', [
-                    makeValue({id: 'v1', target_id: 'p1', field_id: 'f1'}),
-                    makeValue({id: 'v2', target_id: 'p1', field_id: 'f2'}),
-                ])}},
+                data: {
+                    posts: {p1: post('p1', [makeValue({id: 'v1', target_id: 'p1', field_id: 'f1'}), makeValue({id: 'v2', target_id: 'p1', field_id: 'f2'})])},
+                },
             });
 
             const after = propertiesReducer(seeded, {
@@ -867,10 +866,7 @@ describe('propertiesReducer', () => {
             expect(state.values).toBe(initialState.values);
         });
 
-        test.each([
-            PostTypes.POST_DELETED,
-            PostTypes.POST_REMOVED,
-        ])('%s drops the post\'s values and keeps other posts\' values', (type) => {
+        test.each([PostTypes.POST_DELETED, PostTypes.POST_REMOVED])("%s drops the post's values and keeps other posts' values", (type) => {
             const v1 = makeValue({id: 'v1', target_id: 'p1', field_id: 'f1'});
             const v2 = makeValue({id: 'v2', target_id: 'p1', field_id: 'f2'});
             const v3 = makeValue({id: 'v3', target_id: 'p2', field_id: 'f1'});
@@ -891,10 +887,7 @@ describe('propertiesReducer', () => {
             expect(state.values.byFieldId.f1.p2).toEqual(v3);
         });
 
-        test.each([
-            PostTypes.POST_DELETED,
-            PostTypes.POST_REMOVED,
-        ])('%s for a post with no values leaves the slice untouched, by reference', (type) => {
+        test.each([PostTypes.POST_DELETED, PostTypes.POST_REMOVED])('%s for a post with no values leaves the slice untouched, by reference', (type) => {
             const v = makeValue({id: 'v1', target_id: 'p1', field_id: 'f1'});
             const seeded = propertiesReducer(initialState, {
                 type: PostTypes.RECEIVED_POSTS,
@@ -911,10 +904,11 @@ describe('propertiesReducer', () => {
     });
 
     describe('loadedValueTargetsReducer', () => {
-        const loaded = (state: ReturnType<typeof propertiesReducer>, targetId: string) => propertiesReducer(state, {
-            type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET,
-            data: {targetId},
-        });
+        const loaded = (state: ReturnType<typeof propertiesReducer>, targetId: string) =>
+            propertiesReducer(state, {
+                type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET,
+                data: {targetId},
+            });
 
         test('PROPERTY_VALUES_LOADED_FOR_TARGET marks the target even though no values were received', () => {
             const state = loaded(initialState, 'c1');
@@ -940,10 +934,7 @@ describe('propertiesReducer', () => {
             expect(state.loadedValueTargets).toEqual({c2: true});
         });
 
-        test.each([
-            UserTypes.LOGOUT_SUCCESS,
-            GeneralTypes.WEBSOCKET_SUCCESS,
-        ])('%s clears every marker', (type) => {
+        test.each([UserTypes.LOGOUT_SUCCESS, GeneralTypes.WEBSOCKET_SUCCESS])('%s clears every marker', (type) => {
             const marked = loaded(loaded(initialState, 'c1'), 'c2');
 
             const state = propertiesReducer(marked, {type});

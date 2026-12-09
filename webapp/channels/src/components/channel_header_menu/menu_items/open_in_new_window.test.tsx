@@ -58,7 +58,7 @@ describe('MenuItemOpenInNewWindow', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <MenuItemOpenInNewWindow channel={channel}/>
+                <MenuItemOpenInNewWindow channel={channel} />
             </WithTestMenuContext>,
             baseState,
         );
@@ -72,18 +72,13 @@ describe('MenuItemOpenInNewWindow', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <MenuItemOpenInNewWindow channel={channel}/>
+                <MenuItemOpenInNewWindow channel={channel} />
             </WithTestMenuContext>,
             baseState,
         );
 
         await userEvent.click(screen.getByText('Open in new window'));
 
-        expect(jest.mocked(popoutChannel)).toHaveBeenCalledWith(
-            expect.any(String),
-            'test-team',
-            'channels',
-            'town-square',
-        );
+        expect(jest.mocked(popoutChannel)).toHaveBeenCalledWith(expect.any(String), 'test-team', 'channels', 'town-square');
     });
 });

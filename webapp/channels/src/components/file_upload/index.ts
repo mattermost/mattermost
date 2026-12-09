@@ -37,9 +37,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            uploadFile,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                uploadFile,
+            },
+            dispatch,
+        ),
     };
 }
 

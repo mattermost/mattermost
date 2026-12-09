@@ -32,16 +32,19 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getLicenseConfig,
-            uploadLicense,
-            removeLicense,
-            getPrevTrialLicense,
-            requestTrialLicense,
-            openModal,
-            getFilteredUsersStats,
-            getServerLimits,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getLicenseConfig,
+                uploadLicense,
+                removeLicense,
+                getPrevTrialLicense,
+                requestTrialLicense,
+                openModal,
+                getFilteredUsersStats,
+                getServerLimits,
+            },
+            dispatch,
+        ),
     };
 }
 

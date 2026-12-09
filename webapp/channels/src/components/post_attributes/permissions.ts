@@ -62,21 +62,21 @@ function tierAllowsValueWrite(
     isChannelPropertyAdmin: boolean,
 ): boolean {
     switch (tier) {
-    case 'everyone':
-    case 'member':
-        return true;
+        case 'everyone':
+        case 'member':
+            return true;
 
-    case 'creator':
-        return isSystemAdmin || isChannelPropertyAdmin || post.user_id === currentUserId;
+        case 'creator':
+            return isSystemAdmin || isChannelPropertyAdmin || post.user_id === currentUserId;
 
-    case 'admin':
-        return isSystemAdmin || isChannelPropertyAdmin;
+        case 'admin':
+            return isSystemAdmin || isChannelPropertyAdmin;
 
-    case 'sysadmin':
-        return isSystemAdmin;
+        case 'sysadmin':
+            return isSystemAdmin;
 
-    default:
-        return false;
+        default:
+            return false;
     }
 }
 
@@ -96,12 +96,12 @@ function hasValueWriteGrant(field: PropertyField, currentUserId: string, current
         }
 
         switch (grant.type) {
-        case 'user':
-            return grant.id === currentUserId;
-        case 'role':
-            return roles.has(grant.id);
-        default:
-            return false;
+            case 'user':
+                return grant.id === currentUserId;
+            case 'role':
+                return roles.has(grant.id);
+            default:
+                return false;
         }
     });
 }

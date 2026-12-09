@@ -59,7 +59,7 @@ export const AreaLabel = ({area}: {area: string}) => {
     if (!isKnownArea(area)) {
         return <>{area}</>;
     }
-    return <FormattedMessage {...areaMessages[area]}/>;
+    return <FormattedMessage {...areaMessages[area]} />;
 };
 
 export const AreaIcon = ({area, size = 16}: {area: string; size?: number}) => {
@@ -86,7 +86,5 @@ function worstFiring(findings: HealthFinding[]) {
 
 export function orderAreas(findingsByArea: Record<string, HealthFinding[]>): string[] {
     const worst = Object.fromEntries(Object.entries(findingsByArea).map(([area, findings]) => [area, worstFiring(findings)]));
-    return Object.keys(findingsByArea).sort((a, b) =>
-        (worst[a] - worst[b]) || (areaRank(a) - areaRank(b)) || a.localeCompare(b),
-    );
+    return Object.keys(findingsByArea).sort((a, b) => worst[a] - worst[b] || areaRank(a) - areaRank(b) || a.localeCompare(b));
 }

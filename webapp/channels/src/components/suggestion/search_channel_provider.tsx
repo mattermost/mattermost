@@ -37,7 +37,7 @@ export default class SearchChannelProvider extends Provider {
     }
 
     handlePretextChanged(pretext: string, resultsCallback: ResultsCallback<Channel>, teamId: string) {
-        const captured = (/\b(?:in|channel):\s*(\S*)$/i).exec(pretext.toLowerCase());
+        const captured = /\b(?:in|channel):\s*(\S*)$/i.exec(pretext.toLowerCase());
         if (!captured) {
             return false;
         }
@@ -55,10 +55,8 @@ export default class SearchChannelProvider extends Provider {
             }
         }
 
-        this.debounceServerRequest(() => this.autocompleteChannelsForSearch(
-            prefix,
-            teamId,
-            async (data: Channel[]) => {
+        this.debounceServerRequest(() =>
+            this.autocompleteChannelsForSearch(prefix, teamId, async (data: Channel[]) => {
                 if (this.shouldCancelDispatch(prefix)) {
                     return;
                 }
@@ -72,8 +70,8 @@ export default class SearchChannelProvider extends Provider {
                 }
 
                 showChannels(prefix, data, isAtSearch, resultsCallback);
-            },
-        ));
+            }),
+        );
 
         return true;
     }
@@ -82,19 +80,19 @@ export default class SearchChannelProvider extends Provider {
 function showChannels(prefix: string, data: Channel[], isAtSearch: boolean, resultsCallback: ResultsCallback<Channel>) {
     let channels = data;
     if (isAtSearch) {
-        channels = data.filter((ch: Channel) =>
-            isDirectChannel(ch) || isGroupChannel(ch),
-        );
+        channels = data.filter((ch: Channel) => isDirectChannel(ch) || isGroupChannel(ch));
     }
 
     // Sort channels
     const locale = getCurrentLocale(getState());
-    channels = [...channels].sort(sortChannelsByTypeListAndDisplayName.bind(null, locale, [
-        Constants.OPEN_CHANNEL,
-        Constants.PRIVATE_CHANNEL,
-        Constants.DM_CHANNEL,
-        Constants.GM_CHANNEL,
-    ]));
+    channels = [...channels].sort(
+        sortChannelsByTypeListAndDisplayName.bind(null, locale, [
+            Constants.OPEN_CHANNEL,
+            Constants.PRIVATE_CHANNEL,
+            Constants.DM_CHANNEL,
+            Constants.GM_CHANNEL,
+        ]),
+    );
 
     resultsCallback({
         matchedPretext: prefix,

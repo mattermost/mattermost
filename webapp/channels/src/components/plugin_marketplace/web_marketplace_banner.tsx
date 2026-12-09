@@ -27,15 +27,15 @@ const WebMarketplaceBanner = () => {
             >
                 <Title>
                     {formatMessage({id: 'marketplace_modal.web_marketplace_link.title', defaultMessage: 'Discover community integrations'})}
-                    <ArrowRightIcon size={24}/>
+                    <ArrowRightIcon size={24} />
                 </Title>
                 <Description>
                     {formatMessage({id: 'marketplace_modal.web_marketplace_link.desc', defaultMessage: 'Connect the tools you use most to Mattermost'})}
                 </Description>
                 <IconsContainer>
-                    <PluginIcon src={pluginIconConfluence}/>
-                    <PluginIcon src={pluginIconGiphy}/>
-                    <PluginIcon src={pluginIconPagerDuty}/>
+                    <PluginIcon src={pluginIconConfluence} />
+                    <PluginIcon src={pluginIconGiphy} />
+                    <PluginIcon src={pluginIconPagerDuty} />
                 </IconsContainer>
             </ExternalBannerLink>
         </WebMarketplaceBannerRoot>
@@ -46,7 +46,7 @@ const ExternalBannerLink = styled(ExternalLink)`
     &&,
     &&:hover,
     &&:focus {
-        color: var(--center-channel-bg, #FFF);
+        color: var(--center-channel-bg, #fff);
         text-decoration: none;
     }
     && {
@@ -59,12 +59,12 @@ const ExternalBannerLink = styled(ExternalLink)`
 `;
 
 const WebMarketplaceBannerRoot = styled.section`
-        background-image: url(${webMarketplaceBannerBackground});
-        background-position: center;
-        background-repeat: no-repeat;
-        background-size: cover;
-        border-radius: 0 0 12px 12px !important;
-        margin: -1px;
+    background-image: url(${webMarketplaceBannerBackground});
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    border-radius: 0 0 12px 12px !important;
+    margin: -1px;
 `;
 
 const Title = styled.div`
@@ -75,7 +75,7 @@ const Title = styled.div`
     line-height: 24px;
     margin: 4px 0;
     grid-column: 1;
-    color: var(--neutral-0, #FFF);
+    color: var(--neutral-0, #fff);
 
     svg {
         vertical-align: middle;
@@ -92,7 +92,7 @@ const Description = styled.p`
     line-height: 20px;
     grid-column: 1;
     margin-bottom: 4px;
-    color: var(--neutral-0, #FFF);
+    color: var(--neutral-0, #fff);
 `;
 
 const PluginIcon = styled.img`
@@ -105,7 +105,7 @@ const IconsContainer = styled.div`
     grid-column: 2;
     grid-row: span 2/2;
     ${PluginIcon}:nth-child(n+2) {
-        margin-left: calc(-54px / 1/4);
+        margin-left: calc(-54px / 1 / 4);
     }
 `;
 

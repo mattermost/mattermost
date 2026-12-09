@@ -66,5 +66,5 @@ export const langFiles: {
     uk: uk as unknown as string,
     vi: vi as unknown as string,
     'zh-CN': zhCN as unknown as string,
-    'zh-TW': zhTW as unknown as string
+    'zh-TW': zhTW as unknown as string,
 };

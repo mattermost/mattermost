@@ -6,12 +6,7 @@ import classNames from 'classnames';
 import React from 'react';
 import {defineMessages, useIntl} from 'react-intl';
 
-import {
-    CheckboxBlankOutlineIcon,
-    CheckboxMarkedIcon,
-    ChevronDownIcon,
-    ChevronRightIcon,
-} from '@mattermost/compass-icons/components';
+import {CheckboxBlankOutlineIcon, CheckboxMarkedIcon, ChevronDownIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 
 import * as Menu from 'components/menu';
 
@@ -145,7 +140,7 @@ export default function HierarchicalValueRow({
             className={classNames('hierarchical-value-menu__row', {
                 'hierarchical-value-menu__row--selected': isSelected,
             })}
-            style={{paddingInlineStart: `${ROW_BASE_INSET + ((depth - 1) * ROW_DEPTH_INSET)}px`}}
+            style={{paddingInlineStart: `${ROW_BASE_INSET + (depth - 1) * ROW_DEPTH_INSET}px`}}
             onClick={activate}
             onKeyDown={handleKeyDown}
             isLabelsRowLayout={true}
@@ -157,7 +152,7 @@ export default function HierarchicalValueRow({
                     data-hit='select'
                     aria-hidden={true}
                 >
-                    {isSelected ? <CheckboxMarkedIcon size={16}/> : <CheckboxBlankOutlineIcon size={16}/>}
+                    {isSelected ? <CheckboxMarkedIcon size={16} /> : <CheckboxBlankOutlineIcon size={16} />}
                 </span>
             }
             labels={
@@ -169,7 +164,7 @@ export default function HierarchicalValueRow({
                         <span className='hierarchical-value-menu__label'>{label}</span>
                         {hint ? <span className='hierarchical-value-menu__hint'>{hint}</span> : null}
                     </span>
-                    {(showInsideCount || isBranch) ? (
+                    {showInsideCount || isBranch ? (
                         <span className='hierarchical-value-menu__trailing'>
                             {showInsideCount ? (
                                 <span
@@ -184,7 +179,7 @@ export default function HierarchicalValueRow({
                                     className='hierarchical-value-menu__chevron'
                                     aria-hidden={true}
                                 >
-                                    {isExpanded ? <ChevronDownIcon size={16}/> : <ChevronRightIcon size={16}/>}
+                                    {isExpanded ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
                                 </span>
                             ) : null}
                         </span>

@@ -50,9 +50,9 @@ const PopoutController: React.FC<RouteComponentProps> = (routeProps) => {
 
     return (
         <LoggedIn {...routeProps}>
-            <ModalController/>
-            <QuoteSelectionButton/>
-            <Pluggable pluggableName='Root'/>
+            <ModalController />
+            <QuoteSelectionButton />
+            <Pluggable pluggableName='Root' />
             <Switch>
                 <Route
                     path={`/_popout/thread/:team(${TEAM_NAME_PATH_PATTERN})/:postId(${ID_PATH_PATTERN})`}

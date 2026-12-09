@@ -4,7 +4,17 @@
 import type {AnyAction} from 'redux';
 import {batchActions} from 'redux-batched-actions';
 
-import type {GroupPatch, SyncablePatch, GroupCreateWithUserIds, CustomGroupPatch, GroupSearchParams, GetGroupsParams, GetGroupsForUserParams, Group, GroupMember} from '@mattermost/types/groups';
+import type {
+    GroupPatch,
+    SyncablePatch,
+    GroupCreateWithUserIds,
+    CustomGroupPatch,
+    GroupSearchParams,
+    GetGroupsParams,
+    GetGroupsForUserParams,
+    Group,
+    GroupMember,
+} from '@mattermost/types/groups';
 import {SyncableType, GroupSource} from '@mattermost/types/groups';
 
 import {ChannelTypes, GroupTypes, UserTypes} from 'mattermost-redux/action_types';
@@ -29,15 +39,15 @@ export function linkGroupSyncable(groupID: string, syncableID: string, syncableT
         const dispatches: AnyAction[] = [];
         let type = '';
         switch (syncableType) {
-        case SyncableType.Team:
-            dispatches.push({type: GroupTypes.RECEIVED_GROUP_ASSOCIATED_TO_TEAM, data: {teamID: syncableID, groups: [{id: groupID}]}});
-            type = GroupTypes.LINKED_GROUP_TEAM;
-            break;
-        case SyncableType.Channel:
-            type = GroupTypes.LINKED_GROUP_CHANNEL;
-            break;
-        default:
-            console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
+            case SyncableType.Team:
+                dispatches.push({type: GroupTypes.RECEIVED_GROUP_ASSOCIATED_TO_TEAM, data: {teamID: syncableID, groups: [{id: groupID}]}});
+                type = GroupTypes.LINKED_GROUP_TEAM;
+                break;
+            case SyncableType.Channel:
+                type = GroupTypes.LINKED_GROUP_CHANNEL;
+                break;
+            default:
+                console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
         }
 
         dispatches.push({type, data});
@@ -62,17 +72,17 @@ export function unlinkGroupSyncable(groupID: string, syncableID: string, syncabl
         let type = '';
         const data = {group_id: groupID, syncable_id: syncableID};
         switch (syncableType) {
-        case SyncableType.Team:
-            type = GroupTypes.UNLINKED_GROUP_TEAM;
-            data.syncable_id = syncableID;
-            dispatches.push({type: GroupTypes.RECEIVED_GROUPS_NOT_ASSOCIATED_TO_TEAM, data: {teamID: syncableID, groups: [{id: groupID}]}});
-            break;
-        case SyncableType.Channel:
-            type = GroupTypes.UNLINKED_GROUP_CHANNEL;
-            data.syncable_id = syncableID;
-            break;
-        default:
-            console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
+            case SyncableType.Team:
+                type = GroupTypes.UNLINKED_GROUP_TEAM;
+                data.syncable_id = syncableID;
+                dispatches.push({type: GroupTypes.RECEIVED_GROUPS_NOT_ASSOCIATED_TO_TEAM, data: {teamID: syncableID, groups: [{id: groupID}]}});
+                break;
+            case SyncableType.Channel:
+                type = GroupTypes.UNLINKED_GROUP_CHANNEL;
+                data.syncable_id = syncableID;
+                break;
+            default:
+                console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
         }
 
         dispatches.push({type, data});
@@ -95,19 +105,17 @@ export function getGroupSyncables(groupID: string, syncableType: SyncableType): 
 
         let type = '';
         switch (syncableType) {
-        case SyncableType.Team:
-            type = GroupTypes.RECEIVED_GROUP_TEAMS;
-            break;
-        case SyncableType.Channel:
-            type = GroupTypes.RECEIVED_GROUP_CHANNELS;
-            break;
-        default:
-            console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
+            case SyncableType.Team:
+                type = GroupTypes.RECEIVED_GROUP_TEAMS;
+                break;
+            case SyncableType.Channel:
+                type = GroupTypes.RECEIVED_GROUP_CHANNELS;
+                break;
+            default:
+                console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
         }
 
-        dispatch(batchActions([
-            {type, data, group_id: groupID},
-        ]));
+        dispatch(batchActions([{type, data, group_id: groupID}]));
 
         return {data: true};
     };
@@ -127,19 +135,17 @@ export function patchGroupSyncable(groupID: string, syncableID: string, syncable
 
         let type = '';
         switch (syncableType) {
-        case SyncableType.Team:
-            type = GroupTypes.PATCHED_GROUP_TEAM;
-            break;
-        case SyncableType.Channel:
-            type = GroupTypes.PATCHED_GROUP_CHANNEL;
-            break;
-        default:
-            console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
+            case SyncableType.Team:
+                type = GroupTypes.PATCHED_GROUP_TEAM;
+                break;
+            case SyncableType.Channel:
+                type = GroupTypes.PATCHED_GROUP_CHANNEL;
+                break;
+            default:
+                console.warn(`unhandled syncable type ${syncableType}`); // eslint-disable-line no-console
         }
 
-        dispatches.push(
-            {type, data},
-        );
+        dispatches.push({type, data});
         dispatch(batchActions(dispatches));
 
         return {data: true};
@@ -150,10 +156,7 @@ export function getGroup(id: string, includeMemberCount = false) {
     return bindClientFunc({
         clientFunc: Client4.getGroup,
         onSuccess: [GroupTypes.RECEIVED_GROUP],
-        params: [
-            id,
-            includeMemberCount,
-        ],
+        params: [id, includeMemberCount],
     });
 }
 
@@ -164,40 +167,38 @@ export function getGroups(opts: GetGroupsParams) {
             return result;
         },
         onSuccess: [GroupTypes.RECEIVED_GROUPS],
-        params: [
-            opts,
-        ],
+        params: [opts],
     });
 }
 
-export function getGroupsNotAssociatedToTeam(teamID: string, q = '', page = 0, perPage: number = General.PAGE_SIZE_DEFAULT, source: GroupSource | string = GroupSource.Ldap, onlySyncableSources = false) {
+export function getGroupsNotAssociatedToTeam(
+    teamID: string,
+    q = '',
+    page = 0,
+    perPage: number = General.PAGE_SIZE_DEFAULT,
+    source: GroupSource | string = GroupSource.Ldap,
+    onlySyncableSources = false,
+) {
     return bindClientFunc({
         clientFunc: Client4.getGroupsNotAssociatedToTeam,
         onSuccess: [GroupTypes.RECEIVED_GROUPS],
-        params: [
-            teamID,
-            q,
-            page,
-            perPage,
-            source,
-            onlySyncableSources,
-        ],
+        params: [teamID, q, page, perPage, source, onlySyncableSources],
     });
 }
 
-export function getGroupsNotAssociatedToChannel(channelID: string, q = '', page = 0, perPage: number = General.PAGE_SIZE_DEFAULT, filterParentTeamPermitted = false, source: GroupSource | string = GroupSource.Ldap, onlySyncableSources = false) {
+export function getGroupsNotAssociatedToChannel(
+    channelID: string,
+    q = '',
+    page = 0,
+    perPage: number = General.PAGE_SIZE_DEFAULT,
+    filterParentTeamPermitted = false,
+    source: GroupSource | string = GroupSource.Ldap,
+    onlySyncableSources = false,
+) {
     return bindClientFunc({
         clientFunc: Client4.getGroupsNotAssociatedToChannel,
         onSuccess: [GroupTypes.RECEIVED_GROUPS],
-        params: [
-            channelID,
-            q,
-            page,
-            perPage,
-            filterParentTeamPermitted,
-            source,
-            onlySyncableSources,
-        ],
+        params: [channelID, q, page, perPage, filterParentTeamPermitted, source, onlySyncableSources],
     });
 }
 
@@ -209,11 +210,7 @@ export function getAllGroupsAssociatedToTeam(teamID: string, filterAllowReferenc
             return result;
         },
         onSuccess: [GroupTypes.RECEIVED_ALL_GROUPS_ASSOCIATED_TO_TEAM],
-        params: [
-            teamID,
-            filterAllowReference,
-            includeMemberCount,
-        ],
+        params: [teamID, filterAllowReference, includeMemberCount],
     });
 }
 
@@ -224,10 +221,7 @@ export function getAllGroupsAssociatedToChannelsInTeam(teamID: string, filterAll
             return {groupsByChannelId: result.groups};
         },
         onSuccess: [GroupTypes.RECEIVED_ALL_GROUPS_ASSOCIATED_TO_CHANNELS_IN_TEAM],
-        params: [
-            teamID,
-            filterAllowReference,
-        ],
+        params: [teamID, filterAllowReference],
     });
 }
 
@@ -239,11 +233,7 @@ export function getAllGroupsAssociatedToChannel(channelID: string, filterAllowRe
             return result;
         },
         onSuccess: [GroupTypes.RECEIVED_ALL_GROUPS_ASSOCIATED_TO_CHANNEL],
-        params: [
-            channelID,
-            filterAllowReference,
-            includeMemberCount,
-        ],
+        params: [channelID, filterAllowReference, includeMemberCount],
     });
 }
 
@@ -254,13 +244,7 @@ export function getGroupsAssociatedToTeam(teamID: string, q = '', page = 0, perP
             return {groups: result.groups, totalGroupCount: result.total_group_count, teamID: param1};
         },
         onSuccess: [GroupTypes.RECEIVED_GROUPS_ASSOCIATED_TO_TEAM],
-        params: [
-            teamID,
-            q,
-            page,
-            perPage,
-            filterAllowReference,
-        ],
+        params: [teamID, q, page, perPage, filterAllowReference],
     });
 }
 
@@ -271,13 +255,7 @@ export function getGroupsAssociatedToChannel(channelID: string, q = '', page = 0
             return {groups: result.groups, totalGroupCount: result.total_group_count, channelID: param1};
         },
         onSuccess: [GroupTypes.RECEIVED_GROUPS_ASSOCIATED_TO_CHANNEL],
-        params: [
-            channelID,
-            q,
-            page,
-            perPage,
-            filterAllowReference,
-        ],
+        params: [channelID, q, page, perPage, filterAllowReference],
     });
 }
 
@@ -285,10 +263,7 @@ export function patchGroup(groupID: string, patch: GroupPatch | CustomGroupPatch
     return bindClientFunc({
         clientFunc: Client4.patchGroup,
         onSuccess: [GroupTypes.PATCHED_GROUP],
-        params: [
-            groupID,
-            patch,
-        ],
+        params: [groupID, patch],
     });
 }
 
@@ -296,9 +271,7 @@ export function getGroupsByUserId(userID: string) {
     return bindClientFunc({
         clientFunc: Client4.getGroupsByUserId,
         onSuccess: [GroupTypes.RECEIVED_MY_GROUPS],
-        params: [
-            userID,
-        ],
+        params: [userID],
     });
 }
 
@@ -330,9 +303,7 @@ export function getGroupsByUserIdPaginated(opts: GetGroupsForUserParams) {
             return result;
         },
         onSuccess: [GroupTypes.RECEIVED_MY_GROUPS, GroupTypes.RECEIVED_GROUPS],
-        params: [
-            opts,
-        ],
+        params: [opts],
     });
 }
 
@@ -340,9 +311,7 @@ export function getGroupStats(groupID: string) {
     return bindClientFunc({
         clientFunc: Client4.getGroupStats,
         onSuccess: [GroupTypes.RECEIVED_GROUP_STATS],
-        params: [
-            groupID,
-        ],
+        params: [groupID],
     });
 }
 
@@ -356,9 +325,7 @@ export function createGroupWithUserIds(group: GroupCreateWithUserIds): ActionFun
             return {error};
         }
 
-        dispatch(
-            {type: GroupTypes.CREATE_GROUP_SUCCESS, data},
-        );
+        dispatch({type: GroupTypes.CREATE_GROUP_SUCCESS, data});
 
         return {data};
     };
@@ -374,13 +341,11 @@ export function addUsersToGroup(groupId: string, userIds: string[]): ActionFuncA
             return {error};
         }
 
-        dispatch(
-            {
-                type: UserTypes.RECEIVED_PROFILES_FOR_GROUP,
-                data,
-                id: groupId,
-            },
-        );
+        dispatch({
+            type: UserTypes.RECEIVED_PROFILES_FOR_GROUP,
+            data,
+            id: groupId,
+        });
 
         return {data};
     };
@@ -396,13 +361,11 @@ export function removeUsersFromGroup(groupId: string, userIds: string[]): Action
             return {error};
         }
 
-        dispatch(
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_TO_REMOVE_FROM_GROUP,
-                data,
-                id: groupId,
-            },
-        );
+        dispatch({
+            type: UserTypes.RECEIVED_PROFILES_LIST_TO_REMOVE_FROM_GROUP,
+            data,
+            id: groupId,
+        });
 
         return {data};
     };
@@ -443,13 +406,11 @@ export function archiveGroup(groupId: string): ActionFuncAsync<Group> {
             return {error};
         }
 
-        dispatch(
-            {
-                type: GroupTypes.ARCHIVED_GROUP,
-                id: groupId,
-                data,
-            },
-        );
+        dispatch({
+            type: GroupTypes.ARCHIVED_GROUP,
+            id: groupId,
+            data,
+        });
 
         return {data};
     };
@@ -465,13 +426,11 @@ export function restoreGroup(groupId: string): ActionFuncAsync<Group> {
             return {error};
         }
 
-        dispatch(
-            {
-                type: GroupTypes.RESTORED_GROUP,
-                id: groupId,
-                data,
-            },
-        );
+        dispatch({
+            type: GroupTypes.RESTORED_GROUP,
+            id: groupId,
+            data,
+        });
 
         return {data};
     };

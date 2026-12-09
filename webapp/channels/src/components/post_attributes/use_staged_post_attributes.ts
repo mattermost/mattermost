@@ -8,7 +8,6 @@ import {isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
 export type ComposerPropertyValue = {field_id: string; value: unknown};
 
 type StagedPostAttributes = {
-
     // What goes out on `metadata.property_values` when the post is sent. Never
     // holds an empty value: an attribute the user emptied is simply not sent.
     values: ComposerPropertyValue[];
@@ -87,8 +86,5 @@ export function useStagedPostAttributes(): StagedPostAttributes {
         setJustAdded(null);
     }, []);
 
-    return useMemo(
-        () => ({values, added, justAdded, add, change, remove, clear}),
-        [values, added, justAdded, add, change, remove, clear],
-    );
+    return useMemo(() => ({values, added, justAdded, add, change, remove, clear}), [values, added, justAdded, add, change, remove, clear]);
 }

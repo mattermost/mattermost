@@ -73,8 +73,7 @@ export default class ModalSuggestionList extends React.PureComponent<Props, Stat
 
     onModalScroll = (e: Event) => {
         const eventTarget = e.target as HTMLElement;
-        if (this.state.scroll !== eventTarget.scrollTop &&
-            this.props.open) {
+        if (this.state.scroll !== eventTarget.scrollTop && this.props.open) {
             this.setState({scroll: eventTarget.scrollTop});
         }
     };
@@ -100,18 +99,20 @@ export default class ModalSuggestionList extends React.PureComponent<Props, Stat
             return;
         }
 
-        if (prevProps.open !== this.state.open ||
+        if (
+            prevProps.open !== this.state.open ||
             prevProps.cleared !== this.state.cleared ||
             prevState.scroll !== this.state.scroll ||
             prevState.modalBounds.top !== this.state.modalBounds.top ||
-            prevState.modalBounds.bottom !== this.state.modalBounds.bottom) {
+            prevState.modalBounds.bottom !== this.state.modalBounds.bottom
+        ) {
             const newInputBounds = this.updateInputBounds();
             this.updatePosition(newInputBounds);
 
             if (this.container.current) {
                 const modalBodyContainer = this.container.current.closest('.modal-body');
                 const modalBodyRect = modalBodyContainer?.getBoundingClientRect();
-                if (modalBodyRect && ((newInputBounds.bottom < modalBodyRect.top) || (newInputBounds.top > modalBodyRect.bottom))) {
+                if (modalBodyRect && (newInputBounds.bottom < modalBodyRect.top || newInputBounds.top > modalBodyRect.bottom)) {
                     this.props.onLoseVisibility();
                     return;
                 }
@@ -136,9 +137,11 @@ export default class ModalSuggestionList extends React.PureComponent<Props, Stat
 
     updateInputBounds = () => {
         const inputBounds = this.calculateInputRect();
-        if (inputBounds.top !== this.state.inputBounds.top ||
+        if (
+            inputBounds.top !== this.state.inputBounds.top ||
             inputBounds.bottom !== this.state.inputBounds.bottom ||
-            inputBounds.width !== this.state.inputBounds.width) {
+            inputBounds.width !== this.state.inputBounds.width
+        ) {
             this.setState({inputBounds});
         }
         return inputBounds;
@@ -185,9 +188,7 @@ export default class ModalSuggestionList extends React.PureComponent<Props, Stat
     };
 
     render() {
-        const {
-            ...props
-        } = this.props;
+        const {...props} = this.props;
 
         Reflect.deleteProperty(props, 'onLoseVisibility');
 

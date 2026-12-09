@@ -22,11 +22,7 @@ describe('EnableSectionContent', () => {
     };
 
     test('renders the component', () => {
-        renderWithContext(
-            <EnableSectionContent
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<EnableSectionContent {...baseProps} />);
 
         expect(screen.getByText('Enable IP Filtering')).toBeInTheDocument();
         expect(screen.getByText('Limit access to your workspace by IP address.')).toBeInTheDocument();
@@ -34,11 +30,7 @@ describe('EnableSectionContent', () => {
     });
 
     test('clicking the toggle calls setFilterToggle', async () => {
-        renderWithContext(
-            <EnableSectionContent
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<EnableSectionContent {...baseProps} />);
 
         await userEvent.click(screen.getByRole('switch'));
 
@@ -72,4 +64,3 @@ describe('EnableSectionContent', () => {
         expect(screen.getByRole('switch', {checked: false})).toBeInTheDocument();
     });
 });
-

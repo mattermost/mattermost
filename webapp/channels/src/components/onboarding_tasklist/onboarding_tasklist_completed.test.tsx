@@ -57,12 +57,12 @@ describe('components/onboarding_tasklist/onboarding_tasklist_completed.tsx', () 
     };
 
     test('finds the completed subtitle', () => {
-        const {container} = renderWithContext(<Completed {...props}/>, initialState);
+        const {container} = renderWithContext(<Completed {...props} />, initialState);
         expect(container.querySelectorAll('.completed-subtitle')).toHaveLength(1);
     });
 
     test('displays the no thanks option to close the onboarding list', async () => {
-        const {container} = renderWithContext(<Completed {...props}/>, initialState);
+        const {container} = renderWithContext(<Completed {...props} />, initialState);
         const noThanksLink = container.querySelectorAll('.no-thanks-link');
         expect(noThanksLink).toHaveLength(1);
 
@@ -73,13 +73,13 @@ describe('components/onboarding_tasklist/onboarding_tasklist_completed.tsx', () 
 
     test('displays download apps link when not in desktop app', () => {
         isDesktopAppMock.mockReturnValue(false);
-        const {container} = renderWithContext(<Completed {...props}/>, initialState);
+        const {container} = renderWithContext(<Completed {...props} />, initialState);
         expect(container.querySelectorAll('.download-apps')).toHaveLength(1);
     });
 
     test('hides download apps link when in desktop app', () => {
         isDesktopAppMock.mockReturnValue(true);
-        const {container} = renderWithContext(<Completed {...props}/>, initialState);
+        const {container} = renderWithContext(<Completed {...props} />, initialState);
         expect(container.querySelectorAll('.download-apps')).toHaveLength(0);
         isDesktopAppMock.mockReturnValue(false);
     });

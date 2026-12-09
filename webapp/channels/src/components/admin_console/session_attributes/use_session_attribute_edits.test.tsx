@@ -138,9 +138,12 @@ describe('useSessionAttributeEdits', () => {
 
     it('preserves an edit staged while a save is in flight', async () => {
         let resolvePatch: () => void = () => {};
-        patchPropertyField.mockImplementation((_g, _o, fieldId) => new Promise((resolve) => {
-            resolvePatch = () => resolve(makeField(fieldId));
-        }));
+        patchPropertyField.mockImplementation(
+            (_g, _o, fieldId) =>
+                new Promise((resolve) => {
+                    resolvePatch = () => resolve(makeField(fieldId));
+                }),
+        );
 
         const {result} = renderHookWithContext(() => useSessionAttributeEdits(serverFields));
 

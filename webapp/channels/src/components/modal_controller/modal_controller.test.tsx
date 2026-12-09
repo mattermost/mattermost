@@ -39,8 +39,8 @@ class TestModal extends React.PureComponent<TestModalProps, TestModalState> {
                 onHide={this.hideModal}
                 onExited={this.props.onExited}
             >
-                <Modal.Header closeButton={true}/>
-                <Modal.Body/>
+                <Modal.Header closeButton={true} />
+                <Modal.Body />
             </Modal>
         );
     }
@@ -58,11 +58,7 @@ describe('components/ModalController', () => {
             },
         };
 
-        const {container} = renderWithContext(
-            <ModalController/>,
-            state,
-            {useMockedStore: true},
-        );
+        const {container} = renderWithContext(<ModalController />, state, {useMockedStore: true});
         expect(container.childElementCount).toBe(0);
         expect(document.getElementsByClassName('modal-dialog').length).toBeFalsy();
     });
@@ -82,11 +78,7 @@ describe('components/ModalController', () => {
             },
         };
 
-        renderWithContext(
-            <ModalController/>,
-            state,
-            {useMockedStore: true},
-        );
+        renderWithContext(<ModalController />, state, {useMockedStore: true});
 
         expect(document.getElementsByClassName('modal-dialog').length).toBe(1);
     });
@@ -106,11 +98,7 @@ describe('components/ModalController', () => {
             },
         };
 
-        const {store} = renderWithContext(
-            <ModalController/>,
-            state,
-            {useMockedStore: true},
-        );
+        const {store} = renderWithContext(<ModalController />, state, {useMockedStore: true});
 
         // Verify the modal is rendered
         expect(document.getElementsByClassName('modal-dialog').length).toBe(1);
@@ -123,9 +111,7 @@ describe('components/ModalController', () => {
             await new Promise((resolve) => setTimeout(resolve, 500));
         });
 
-        expect((store as unknown as {getActions: () => unknown[]}).getActions()).toEqual([
-            closeModal(modalId),
-        ]);
+        expect((store as unknown as {getActions: () => unknown[]}).getActions()).toEqual([closeModal(modalId)]);
     });
 
     test('should call a provided onExited in addition to removing the modal', async () => {
@@ -147,11 +133,7 @@ describe('components/ModalController', () => {
             },
         };
 
-        renderWithContext(
-            <ModalController/>,
-            state,
-            {useMockedStore: true},
-        );
+        renderWithContext(<ModalController />, state, {useMockedStore: true});
 
         // Verify the modal is rendered
         expect(document.getElementsByClassName('modal-dialog').length).toBe(1);

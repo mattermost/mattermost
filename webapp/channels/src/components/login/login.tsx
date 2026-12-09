@@ -109,7 +109,9 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
     const initializing = useSelector((state: GlobalState) => state.requests.users.logout.status === RequestStatus.SUCCESS || !state.storage.initialized);
     const currentUser = useSelector(getCurrentUser);
     const experimentalPrimaryTeam = useSelector((state: GlobalState) => (ExperimentalPrimaryTeam ? getTeamByName(state, ExperimentalPrimaryTeam) : undefined));
-    const experimentalPrimaryTeamMember = useSelector((state: GlobalState) => (experimentalPrimaryTeam ? getMyTeamMember(state, experimentalPrimaryTeam.id) : undefined));
+    const experimentalPrimaryTeamMember = useSelector((state: GlobalState) =>
+        experimentalPrimaryTeam ? getMyTeamMember(state, experimentalPrimaryTeam.id) : undefined,
+    );
     const onboardingFlowEnabled = useSelector(getIsOnboardingFlowEnabled);
 
     const loginIdInput = useRef<HTMLInputElement>(null);
@@ -149,9 +151,21 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
     const siteName = SiteName ?? '';
 
     const enableBaseLogin = enableSignInWithEmail || enableSignInWithUsername || ldapEnabled;
-    const enableExternalSignup = enableSignUpWithGitLab || enableSignUpWithOffice365 || enableSignUpWithGoogle || enableSignUpWithOpenId || enableSignUpWithSaml;
+    const enableExternalSignup =
+        enableSignUpWithGitLab || enableSignUpWithOffice365 || enableSignUpWithGoogle || enableSignUpWithOpenId || enableSignUpWithSaml;
     const showSignup = enableOpenServer && (enableExternalSignup || enableSignUpWithEmail || enableLdap);
-    const onlyLdapEnabled = enableLdap && !(enableSaml || enableSignInWithEmail || enableSignInWithUsername || enableSignUpWithEmail || enableSignUpWithGitLab || enableSignUpWithGoogle || enableSignUpWithOffice365 || enableSignUpWithOpenId);
+    const onlyLdapEnabled =
+        enableLdap &&
+        !(
+            enableSaml ||
+            enableSignInWithEmail ||
+            enableSignInWithUsername ||
+            enableSignUpWithEmail ||
+            enableSignUpWithGitLab ||
+            enableSignUpWithGoogle ||
+            enableSignUpWithOffice365 ||
+            enableSignUpWithOpenId
+        );
 
     const [desktopLoginLink, setDesktopLoginLink] = useState('');
 
@@ -167,7 +181,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             externalLoginOptions.push({
                 id: 'gitlab',
                 url,
-                icon: <LoginGitlabIcon/>,
+                icon: <LoginGitlabIcon />,
                 label: GitLabButtonText || formatMessage({id: 'login.gitlab', defaultMessage: 'GitLab'}),
                 style: {color: GitLabButtonColor, borderColor: GitLabButtonColor},
                 onClick: handleExternalAuth(url, 'gitlab'),
@@ -179,7 +193,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             externalLoginOptions.push({
                 id: 'google',
                 url,
-                icon: <LoginGoogleIcon/>,
+                icon: <LoginGoogleIcon />,
                 label: formatMessage({id: 'login.google', defaultMessage: 'Google'}),
                 onClick: handleExternalAuth(url, 'google'),
             });
@@ -190,7 +204,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             externalLoginOptions.push({
                 id: 'office365',
                 url,
-                icon: <EntraIdIcon/>,
+                icon: <EntraIdIcon />,
                 label: formatMessage({id: 'login.office365', defaultMessage: 'Entra ID'}),
                 onClick: handleExternalAuth(url, 'office365'),
             });
@@ -201,7 +215,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             externalLoginOptions.push({
                 id: 'openid',
                 url,
-                icon: <LoginOpenIDIcon/>,
+                icon: <LoginOpenIDIcon />,
                 label: OpenIdButtonText || formatMessage({id: 'login.openid', defaultMessage: 'Open ID'}),
                 style: {color: OpenIdButtonColor, borderColor: OpenIdButtonColor},
                 onClick: handleExternalAuth(url, 'openid'),
@@ -213,7 +227,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             externalLoginOptions.push({
                 id: 'saml',
                 url,
-                icon: <LockIcon/>,
+                icon: <LockIcon />,
                 label: SamlLoginButtonText || formatMessage({id: 'login.saml', defaultMessage: 'SAML'}),
                 onClick: handleExternalAuth(url, 'saml'),
             });
@@ -263,11 +277,14 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
                 });
 
                 // Notify the parent
-                window.parent.postMessage({
-                    type: 'mattermost_external_auth_login',
-                    provider,
-                    href,
-                }, window.location.origin);
+                window.parent.postMessage(
+                    {
+                        type: 'mattermost_external_auth_login',
+                        provider,
+                        href,
+                    },
+                    window.location.origin,
+                );
 
                 // Wait for response or timeout, following with the usual authentication flow
                 messagePromise.then((received) => {
@@ -293,21 +310,21 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
     }, []);
 
     const configureTitle = useCallback(() => {
-        document.title = sessionExpired ? (
-            formatMessage(
-                {
-                    id: 'login.session_expired.title',
-                    defaultMessage: '* Session Expired - {siteName}',
-                },
-                {siteName},
-            )
-        ) : formatMessage(
-            {
-                id: 'login.pageTitle',
-                defaultMessage: 'Log in - {siteName}',
-            },
-            {siteName},
-        );
+        document.title = sessionExpired
+            ? formatMessage(
+                  {
+                      id: 'login.session_expired.title',
+                      defaultMessage: '* Session Expired - {siteName}',
+                  },
+                  {siteName},
+              )
+            : formatMessage(
+                  {
+                      id: 'login.pageTitle',
+                      defaultMessage: 'Log in - {siteName}',
+                  },
+                  {siteName},
+              );
     }, [formatMessage, sessionExpired, siteName]);
 
     const showSessionExpiredNotificationIfNeeded = useCallback(() => {
@@ -329,26 +346,30 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
                     `${Client4.getUrl()}/login`,
                 );
             } else {
-                dispatch(showNotification({
-                    title: siteName,
-                    body: formatMessage({
-                        id: 'login.session_expired.notification',
-                        defaultMessage: 'Session Expired: Please sign in to continue receiving notifications.',
+                dispatch(
+                    showNotification({
+                        title: siteName,
+                        body: formatMessage({
+                            id: 'login.session_expired.notification',
+                            defaultMessage: 'Session Expired: Please sign in to continue receiving notifications.',
+                        }),
+                        requireInteraction: true,
+                        silent: false,
+                        onClick: () => {
+                            window.focus();
+                            if (closeSessionExpiredNotification.current) {
+                                closeSessionExpiredNotification.current();
+                                closeSessionExpiredNotification.current = undefined;
+                            }
+                        },
                     }),
-                    requireInteraction: true,
-                    silent: false,
-                    onClick: () => {
-                        window.focus();
-                        if (closeSessionExpiredNotification.current) {
-                            closeSessionExpiredNotification.current();
-                            closeSessionExpiredNotification.current = undefined;
-                        }
-                    },
-                })).then(({callback: closeNotification}) => {
-                    closeSessionExpiredNotification.current = closeNotification;
-                }).catch(() => {
-                    // Ignore the failure to display the notification.
-                });
+                )
+                    .then(({callback: closeNotification}) => {
+                        closeSessionExpiredNotification.current = closeNotification;
+                    })
+                    .catch(() => {
+                        // Ignore the failure to display the notification.
+                    });
             }
         } else if (!sessionExpired && closeSessionExpiredNotification!.current) {
             closeSessionExpiredNotification.current();
@@ -370,69 +391,72 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
             onDismiss = onDismissSessionExpired;
         } else {
             switch (extraParam) {
-            case Constants.GET_TERMS_ERROR:
-                mode = 'danger';
-                title = formatMessage({
-                    id: 'login.get_terms_error',
-                    defaultMessage: 'Unable to load terms of use. If this issue persists, contact your System Administrator.',
-                });
-                break;
+                case Constants.GET_TERMS_ERROR:
+                    mode = 'danger';
+                    title = formatMessage({
+                        id: 'login.get_terms_error',
+                        defaultMessage: 'Unable to load terms of use. If this issue persists, contact your System Administrator.',
+                    });
+                    break;
 
-            case Constants.TERMS_REJECTED:
-                mode = 'warning';
-                title = formatMessage(
-                    {
-                        id: 'login.terms_rejected',
-                        defaultMessage: 'You must agree to the terms of use before accessing {siteName}. Please contact your System Administrator for more details.',
-                    },
-                    {siteName},
-                );
-                break;
+                case Constants.TERMS_REJECTED:
+                    mode = 'warning';
+                    title = formatMessage(
+                        {
+                            id: 'login.terms_rejected',
+                            defaultMessage:
+                                'You must agree to the terms of use before accessing {siteName}. Please contact your System Administrator for more details.',
+                        },
+                        {siteName},
+                    );
+                    break;
 
-            case Constants.SIGNIN_CHANGE:
-                mode = 'success';
-                title = formatMessage({
-                    id: 'login.changed',
-                    defaultMessage: 'Sign-in method changed successfully',
-                });
-                break;
+                case Constants.SIGNIN_CHANGE:
+                    mode = 'success';
+                    title = formatMessage({
+                        id: 'login.changed',
+                        defaultMessage: 'Sign-in method changed successfully',
+                    });
+                    break;
 
-            case Constants.SIGNIN_VERIFIED:
-                mode = 'success';
-                title = formatMessage({
-                    id: 'login.verified',
-                    defaultMessage: 'Email Verified',
-                });
-                break;
+                case Constants.SIGNIN_VERIFIED:
+                    mode = 'success';
+                    title = formatMessage({
+                        id: 'login.verified',
+                        defaultMessage: 'Email Verified',
+                    });
+                    break;
 
-            case Constants.PASSWORD_CHANGE:
-                mode = 'success';
-                title = formatMessage({
-                    id: 'login.passwordChanged',
-                    defaultMessage: 'Password updated successfully',
-                });
-                break;
+                case Constants.PASSWORD_CHANGE:
+                    mode = 'success';
+                    title = formatMessage({
+                        id: 'login.passwordChanged',
+                        defaultMessage: 'Password updated successfully',
+                    });
+                    break;
 
-            case Constants.CREATE_LDAP:
-                mode = 'success';
-                title = formatMessage({
-                    id: 'login.ldapCreate',
-                    defaultMessage: 'Enter your AD/LDAP username and password to create an account.',
-                });
-                break;
+                case Constants.CREATE_LDAP:
+                    mode = 'success';
+                    title = formatMessage({
+                        id: 'login.ldapCreate',
+                        defaultMessage: 'Enter your AD/LDAP username and password to create an account.',
+                    });
+                    break;
 
-            case 'login_error': {
-                mode = 'danger';
-                const messageParam = searchParam.get('message');
-                title = messageParam || formatMessage({
-                    id: 'login.defaultError',
-                    defaultMessage: 'We were unable to log you in. Please enter your details and try again.',
-                });
-                break;
-            }
+                case 'login_error': {
+                    mode = 'danger';
+                    const messageParam = searchParam.get('message');
+                    title =
+                        messageParam ||
+                        formatMessage({
+                            id: 'login.defaultError',
+                            defaultMessage: 'We were unable to log you in. Please enter your details and try again.',
+                        });
+                    break;
+                }
 
-            default:
-                break;
+                default:
+                    break;
             }
         }
 
@@ -446,7 +470,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
 
         const linkLabel = formatMessage({
             id: 'login.noAccount',
-            defaultMessage: 'Don\'t have an account?',
+            defaultMessage: "Don't have an account?",
         });
         return (
             <AlternateLinkLayout
@@ -470,7 +494,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
     useEffect(() => {
         if (onCustomizeHeader) {
             onCustomizeHeader({
-                onBackButtonClick: (showMfa || desktopLoginLink) ? handleHeaderBackButtonOnClick : undefined,
+                onBackButtonClick: showMfa || desktopLoginLink ? handleHeaderBackButtonOnClick : undefined,
                 alternateLink: isMobileView ? getAlternateLink() : undefined,
             });
         }
@@ -545,7 +569,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
     }, [hasError]);
 
     if (initializing) {
-        return (<LoadingScreen/>);
+        return <LoadingScreen />;
     }
 
     const getInputPlaceholder = () => {
@@ -613,33 +637,36 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
 
             // 3 methods, 2 methods, 1 method - Keep in mind order of cases.
             switch (true) {
-            // three login methods enabled
-            case enableSignInWithEmail && enableSignInWithUsername && ldapEnabled:
-                title = formatMessage({id: 'login.noEmailUsernameLdapUsername', defaultMessage: 'Please enter your email, username or {ldapUsername}'}, {ldapUsername});
-                break;
+                // three login methods enabled
+                case enableSignInWithEmail && enableSignInWithUsername && ldapEnabled:
+                    title = formatMessage(
+                        {id: 'login.noEmailUsernameLdapUsername', defaultMessage: 'Please enter your email, username or {ldapUsername}'},
+                        {ldapUsername},
+                    );
+                    break;
 
-            // two login methods enabled
-            case enableSignInWithEmail && enableSignInWithUsername:
-                title = formatMessage({id: 'login.noEmailUsername', defaultMessage: 'Please enter your email or username'});
-                break;
-            case enableSignInWithEmail && ldapEnabled:
-                title = formatMessage({id: 'login.noEmailLdapUsername', defaultMessage: 'Please enter your email or {ldapUsername}'}, {ldapUsername});
-                break;
-            case enableSignInWithUsername && ldapEnabled:
-                title = formatMessage({id: 'login.noUsernameLdapUsername', defaultMessage: 'Please enter your username or {ldapUsername}'}, {ldapUsername});
-                break;
+                // two login methods enabled
+                case enableSignInWithEmail && enableSignInWithUsername:
+                    title = formatMessage({id: 'login.noEmailUsername', defaultMessage: 'Please enter your email or username'});
+                    break;
+                case enableSignInWithEmail && ldapEnabled:
+                    title = formatMessage({id: 'login.noEmailLdapUsername', defaultMessage: 'Please enter your email or {ldapUsername}'}, {ldapUsername});
+                    break;
+                case enableSignInWithUsername && ldapEnabled:
+                    title = formatMessage({id: 'login.noUsernameLdapUsername', defaultMessage: 'Please enter your username or {ldapUsername}'}, {ldapUsername});
+                    break;
 
-            // one login method enabled
-            case enableSignInWithEmail:
-                title = formatMessage({id: 'login.noEmail', defaultMessage: 'Please enter your email'});
-                break;
-            case ldapEnabled:
-                title = formatMessage({id: 'login.noLdapUsername', defaultMessage: 'Please enter your {ldapUsername}'}, {ldapUsername});
-                break;
-            case enableSignInWithUsername:
-            default:
-                title = formatMessage({id: 'login.noUsername', defaultMessage: 'Please enter your username'});
-                break;
+                // one login method enabled
+                case enableSignInWithEmail:
+                    title = formatMessage({id: 'login.noEmail', defaultMessage: 'Please enter your email'});
+                    break;
+                case ldapEnabled:
+                    title = formatMessage({id: 'login.noLdapUsername', defaultMessage: 'Please enter your {ldapUsername}'}, {ldapUsername});
+                    break;
+                case enableSignInWithUsername:
+                default:
+                    title = formatMessage({id: 'login.noUsername', defaultMessage: 'Please enter your username'});
+                    break;
             }
 
             setAlertBanner({mode: 'danger', title});
@@ -677,8 +704,10 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
         if (loginError && loginError.server_error_id && loginError.server_error_id.length !== 0) {
             if (loginError.server_error_id === 'api.user.login.not_verified.app_error') {
                 history.push('/should_verify_email?&email=' + encodeURIComponent(loginId));
-            } else if (loginError.server_error_id === 'store.sql_user.get_for_login.app_error' ||
-                loginError.server_error_id === 'ent.ldap.do_login.user_not_registered.app_error') {
+            } else if (
+                loginError.server_error_id === 'store.sql_user.get_for_login.app_error' ||
+                loginError.server_error_id === 'ent.ldap.do_login.user_not_registered.app_error'
+            ) {
                 setShowMfa(false);
                 setIsWaiting(false);
                 setAlertBanner({
@@ -689,8 +718,10 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
                     }),
                 });
                 setHasError(true);
-            } else if (loginError.server_error_id === 'api.user.check_user_password.invalid.app_error' ||
-                loginError.server_error_id === 'ent.ldap.do_login.invalid_password.app_error') {
+            } else if (
+                loginError.server_error_id === 'api.user.check_user_password.invalid.app_error' ||
+                loginError.server_error_id === 'ent.ldap.do_login.invalid_password.app_error'
+            ) {
                 setShowMfa(false);
                 setIsWaiting(false);
                 setAlertBanner({
@@ -869,9 +900,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
         }
 
         return (
-            <p className='login-body-message-subtitle'>
-                {formatMessage({id: 'login.subtitle', defaultMessage: 'Collaborate with your team in real-time'})}
-            </p>
+            <p className='login-body-message-subtitle'>{formatMessage({id: 'login.subtitle', defaultMessage: 'Collaborate with your team in real-time'})}</p>
         );
     };
 
@@ -896,9 +925,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
         if (enableSignInWithUsername || enableSignInWithEmail) {
             return (
                 <div className='login-body-card-form-link'>
-                    <Link to='/reset_password'>
-                        {formatMessage({id: 'login.forgot', defaultMessage: 'Forgot your password?'})}
-                    </Link>
+                    <Link to='/reset_password'>{formatMessage({id: 'login.forgot', defaultMessage: 'Forgot your password?'})}</Link>
                 </div>
             );
         }
@@ -944,14 +971,11 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
         return (
             <>
                 <div
-                    className={classNames(
-                        'login-body-message',
-                        {
-                            'custom-branding': enableCustomBrand,
-                            'with-brand-image': enableCustomBrand && !brandImageError,
-                            'with-alternate-link': showSignup && !isMobileView,
-                        },
-                    )}
+                    className={classNames('login-body-message', {
+                        'custom-branding': enableCustomBrand,
+                        'with-brand-image': enableCustomBrand && !brandImageError,
+                        'with-alternate-link': showSignup && !isMobileView,
+                    })}
                 >
                     {enableCustomBrand && !brandImageError ? (
                         <img
@@ -961,9 +985,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
                             onError={handleBrandImageError}
                         />
                     ) : (
-                        <h1 className='login-body-message-title'>
-                            {formatMessage({id: 'login.title', defaultMessage: 'Log in to your account'})}
-                        </h1>
+                        <h1 className='login-body-message-title'>{formatMessage({id: 'login.title', defaultMessage: 'Log in to your account'})}</h1>
                     )}
                     {getMessageSubtitle()}
                 </div>
@@ -975,12 +997,10 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
                             className='login-body-card-content'
                         >
                             {magicLinkSuccessful ? (
-                                <GuestMagicLinkCard/>
+                                <GuestMagicLinkCard />
                             ) : (
                                 <>
-                                    <p className='login-body-card-title'>
-                                        {getCardTitle()}
-                                    </p>
+                                    <p className='login-body-card-title'>{getCardTitle()}</p>
                                     {enableCustomBrand && getMessageSubtitle()}
                                     {alertBanner && (
                                         <AlertBanner
@@ -1066,9 +1086,7 @@ const Login = ({onCustomizeHeader}: LoginProps) => {
 
     return (
         <div className='login-body'>
-            <div className='login-body-content'>
-                {getContent()}
-            </div>
+            <div className='login-body-content'>{getContent()}</div>
         </div>
     );
 };

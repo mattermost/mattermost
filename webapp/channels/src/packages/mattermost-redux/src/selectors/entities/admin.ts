@@ -22,33 +22,27 @@ export function getPlainLogs(state: GlobalState) {
 const entriesWithNode = new WeakMap<LogObject, LogObjectWithNode>();
 
 // Leaves out the entries that mark a scan stopped at its limit, which getScanLimitedLogNodes reports
-export const getAllLogsWithNode = createSelector(
-    'getAllLogsWithNode',
-    getLogs,
-    (logs) => Object.entries(logs).flatMap(([node, entries]) => entries.filter((entry) => !entry.scan_limited).map((entry) => {
-        let tagged = entriesWithNode.get(entry);
-        if (tagged === undefined) {
-            tagged = {...entry, [LogNodeKey]: node};
-            entriesWithNode.set(entry, tagged);
-        }
-        return tagged;
-    })),
+export const getAllLogsWithNode = createSelector('getAllLogsWithNode', getLogs, (logs) =>
+    Object.entries(logs).flatMap(([node, entries]) =>
+        entries
+            .filter((entry) => !entry.scan_limited)
+            .map((entry) => {
+                let tagged = entriesWithNode.get(entry);
+                if (tagged === undefined) {
+                    tagged = {...entry, [LogNodeKey]: node};
+                    entriesWithNode.set(entry, tagged);
+                }
+                return tagged;
+            }),
+    ),
 );
 
 // Includes nodes that returned no entries, which the flattened entries can't show
-export const getLogNodes = createSelector(
-    'getLogNodes',
-    getLogs,
-    (logs) => Object.keys(logs),
-);
+export const getLogNodes = createSelector('getLogNodes', getLogs, (logs) => Object.keys(logs));
 
 // Nodes that returned a full page, so older matching entries were left out
-export const getTruncatedLogNodes = createSelector(
-    'getTruncatedLogNodes',
-    getLogs,
-    (logsByNode) => Object.keys(logsByNode).filter((node) => (
-        logsByNode[node].filter((entry) => !entry.scan_limited).length >= General.LOGS_PAGE_SIZE_DEFAULT
-    )),
+export const getTruncatedLogNodes = createSelector('getTruncatedLogNodes', getLogs, (logsByNode) =>
+    Object.keys(logsByNode).filter((node) => logsByNode[node].filter((entry) => !entry.scan_limited).length >= General.LOGS_PAGE_SIZE_DEFAULT),
 );
 
 export type ScanLimitedLogNode = {
@@ -59,13 +53,13 @@ export type ScanLimitedLogNode = {
 };
 
 // Nodes whose log scan stopped at its time or size limit, so older matching entries may be missing
-export const getScanLimitedLogNodes = createSelector(
-    'getScanLimitedLogNodes',
-    getLogs,
-    (logsByNode) => Object.keys(logsByNode).sort().flatMap((node): ScanLimitedLogNode[] => {
-        const marker = logsByNode[node].find((entry) => entry.scan_limited);
-        return marker ? [{node, scannedBackTo: marker.scanned_back_to || undefined}] : [];
-    }),
+export const getScanLimitedLogNodes = createSelector('getScanLimitedLogNodes', getLogs, (logsByNode) =>
+    Object.keys(logsByNode)
+        .sort()
+        .flatMap((node): ScanLimitedLogNode[] => {
+            const marker = logsByNode[node].find((entry) => entry.scan_limited);
+            return marker ? [{node, scannedBackTo: marker.scanned_back_to || undefined}] : [];
+        }),
 );
 
 export function getAudits(state: GlobalState) {

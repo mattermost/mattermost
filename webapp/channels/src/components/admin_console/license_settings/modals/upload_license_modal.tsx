@@ -87,10 +87,13 @@ const UploadLicenseModal = (props: Props): JSX.Element | null => {
                 const {data, error} = await dispatch(previewLicense(fileObj));
 
                 if (error || !data) {
-                    setServerError(error?.message ?? intl.formatMessage({
-                        id: 'admin.license.preview_error',
-                        defaultMessage: 'Failed to preview license',
-                    }));
+                    setServerError(
+                        error?.message ??
+                            intl.formatMessage({
+                                id: 'admin.license.preview_error',
+                                defaultMessage: 'Failed to preview license',
+                            }),
+                    );
                     setIsLoading(false);
                     return;
                 }
@@ -99,10 +102,13 @@ const UploadLicenseModal = (props: Props): JSX.Element | null => {
                 setIsLoading(false);
                 setStep('preview');
             } catch (err) {
-                setServerError((err as Error)?.message ?? intl.formatMessage({
-                    id: 'admin.license.preview_error',
-                    defaultMessage: 'Failed to preview license',
-                }));
+                setServerError(
+                    (err as Error)?.message ??
+                        intl.formatMessage({
+                            id: 'admin.license.preview_error',
+                            defaultMessage: 'Failed to preview license',
+                        }),
+                );
                 setIsLoading(false);
             }
         };
@@ -135,10 +141,13 @@ const UploadLicenseModal = (props: Props): JSX.Element | null => {
             setIsLoading(false);
             setStep('success');
         } catch (err) {
-            setServerError((err as Error)?.message ?? intl.formatMessage({
-                id: 'admin.license.apply_error',
-                defaultMessage: 'Failed to apply license',
-            }));
+            setServerError(
+                (err as Error)?.message ??
+                    intl.formatMessage({
+                        id: 'admin.license.apply_error',
+                        defaultMessage: 'Failed to apply license',
+                    }),
+            );
             setIsLoading(false);
         }
     };
@@ -197,7 +206,7 @@ const UploadLicenseModal = (props: Props): JSX.Element | null => {
                             loading={true}
                             text={defineMessage({id: 'admin.license.modal.validating', defaultMessage: 'Validating'})}
                         >
-                            <span/>
+                            <span />
                         </LoadingWrapper>
                     </div>
                 </div>
@@ -226,10 +235,8 @@ const UploadLicenseModal = (props: Props): JSX.Element | null => {
                     />
                     {serverError && (
                         <div className='serverError'>
-                            <i className='icon icon-alert-outline'/>
-                            <span className='server-error-text'>
-                                {serverError}
-                            </span>
+                            <i className='icon icon-alert-outline' />
+                            <span className='server-error-text'>{serverError}</span>
                         </div>
                     )}
                 </div>
@@ -276,7 +283,7 @@ const UploadLicenseModal = (props: Props): JSX.Element | null => {
         const appliedExpiresAt = previewedLicense?.expires_at ?? parseInt(currentLicense.ExpiresAt, 10);
         const appliedUsers = previewedLicense?.features?.users ?? Number(currentLicense.Users);
         const appliedSkuShortName = previewedLicense?.sku_short_name ?? currentLicense.SkuShortName;
-        const appliedIsGovSku = previewedLicense?.is_gov_sku ?? (currentLicense.IsGovSku === 'true');
+        const appliedIsGovSku = previewedLicense?.is_gov_sku ?? currentLicense.IsGovSku === 'true';
 
         const startsAt = (
             <FormattedDate

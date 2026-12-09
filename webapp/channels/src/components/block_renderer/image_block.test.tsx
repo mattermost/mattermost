@@ -23,9 +23,7 @@ jest.mock('actions/views/modals', () => ({
 
 jest.mock('components/external_image', () => ({
     __esModule: true,
-    default: jest.fn((props: {children: (src: string) => React.ReactNode; src: string}) => (
-        <>{props.children(props.src)}</>
-    )),
+    default: jest.fn((props: {children: (src: string) => React.ReactNode; src: string}) => <>{props.children(props.src)}</>),
 }));
 
 jest.mock('components/size_aware_image', () => ({
@@ -103,14 +101,18 @@ describe('ImageBlock', () => {
         );
 
         await user.click(screen.getByTestId('size-aware-image'));
-        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-            dialogProps: expect.objectContaining({
-                fileInfos: [expect.objectContaining({
-                    link: 'https://example.com/photo.png?sig=abc123',
-                    extension: 'png',
-                })],
+        expect(openModal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                dialogProps: expect.objectContaining({
+                    fileInfos: [
+                        expect.objectContaining({
+                            link: 'https://example.com/photo.png?sig=abc123',
+                            extension: 'png',
+                        }),
+                    ],
+                }),
             }),
-        }));
+        );
     });
 
     it('opens file preview modal when image is clicked', async () => {
@@ -133,17 +135,21 @@ describe('ImageBlock', () => {
         );
 
         await user.click(screen.getByTestId('size-aware-image'));
-        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogProps: expect.objectContaining({
-                postId: 'post-42',
-                fileInfos: [expect.objectContaining({
-                    link: 'https://example.com/photo.png',
-                    extension: 'png',
-                    name: 'Alt label',
-                })],
+        expect(openModal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                dialogProps: expect.objectContaining({
+                    postId: 'post-42',
+                    fileInfos: [
+                        expect.objectContaining({
+                            link: 'https://example.com/photo.png',
+                            extension: 'png',
+                            name: 'Alt label',
+                        }),
+                    ],
+                }),
             }),
-        }));
+        );
     });
 
     // The style is applied to the placeholder over its own aspect ratio, so it mustn't contain an undefined one

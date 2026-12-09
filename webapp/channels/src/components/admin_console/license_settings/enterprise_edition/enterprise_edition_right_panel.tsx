@@ -18,10 +18,7 @@ export interface EnterpriseEditionProps {
     license: ClientLicense;
 }
 
-const EnterpriseEditionRightPanel = ({
-    isTrialLicense,
-    license,
-}: EnterpriseEditionProps) => {
+const EnterpriseEditionRightPanel = ({isTrialLicense, license}: EnterpriseEditionProps) => {
     const intl = useIntl();
     const [openContactSales] = useOpenSalesLink();
     const upgradeAdvantages = [
@@ -203,7 +200,7 @@ const EnterpriseEditionRightPanel = ({
                             className='item'
                             key={i.toString()}
                         >
-                            <i className='fa fa-lock'/>
+                            <i className='fa fa-lock' />
                             {item}
                         </div>
                     );
@@ -216,15 +213,9 @@ const EnterpriseEditionRightPanel = ({
     if (isEntry) {
         return (
             <div className='EnterpriseEditionRightPannel entry'>
-                <div className='svg-image'>
-                    {svgImage()}
-                </div>
-                <div className='upgrade-title'>
-                    {title()}
-                </div>
-                <div className='upgrade-subtitle'>
-                    {subtitle()}
-                </div>
+                <div className='svg-image'>{svgImage()}</div>
+                <div className='upgrade-title'>{title()}</div>
+                <div className='upgrade-subtitle'>{subtitle()}</div>
                 <div className='purchase_buttons'>
                     <Button
                         emphasis='primary'
@@ -242,18 +233,10 @@ const EnterpriseEditionRightPanel = ({
 
     return (
         <div className='EnterpriseEditionRightPannel'>
-            <div className='svg-image'>
-                {svgImage()}
-            </div>
-            <div className='upgrade-title'>
-                {title()}
-            </div>
-            <div className='upgrade-subtitle'>
-                {subtitle()}
-            </div>
-            <div className='purchase_buttons'>
-                {contactSalesBtn}
-            </div>
+            <div className='svg-image'>{svgImage()}</div>
+            <div className='upgrade-title'>{title()}</div>
+            <div className='upgrade-subtitle'>{subtitle()}</div>
+            <div className='purchase_buttons'>{contactSalesBtn}</div>
         </div>
     );
 };

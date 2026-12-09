@@ -12,7 +12,13 @@ import {Permissions} from 'mattermost-redux/constants';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 
 import * as Menu from 'components/menu';
-import {OnboardingTaskCategory, OnboardingTasksName, TaskNameMapToSteps, useHandleOnBoardingTaskData, VisitSystemConsoleTour} from 'components/onboarding_tasks';
+import {
+    OnboardingTaskCategory,
+    OnboardingTasksName,
+    TaskNameMapToSteps,
+    useHandleOnBoardingTaskData,
+    VisitSystemConsoleTour,
+} from 'components/onboarding_tasks';
 import SystemPermissionGate from 'components/permissions_gates/system_permission_gate';
 
 import type {GlobalState} from 'types/store';
@@ -38,14 +44,14 @@ export default function ProductSwitcherSystemConsoleMenuItem() {
     return (
         <SystemPermissionGate permissions={Permissions.SYSCONSOLE_READ_PERMISSIONS}>
             <Menu.Item
-                leadingElement={<ApplicationCogIcon size={18}/>}
+                leadingElement={<ApplicationCogIcon size={18} />}
                 labels={
                     <FormattedMessage
                         id='globalHeader.productSwitcherMenu.systemConsoleMenuItem.label'
                         defaultMessage='System Console'
                     />
                 }
-                trailingElements={showTour && (<VisitSystemConsoleTour/>)}
+                trailingElements={showTour && <VisitSystemConsoleTour />}
                 onClick={handleClick}
             />
         </SystemPermissionGate>

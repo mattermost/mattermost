@@ -49,7 +49,7 @@ export default class WebSocketClient {
     // server-sent event stream.
     private serverSequence: number;
     private connectFailCount: number;
-    private responseCallbacks: {[x: number]: ((msg: any) => void)};
+    private responseCallbacks: {[x: number]: (msg: any) => void};
     private lastErrCode: string | null;
 
     /**
@@ -166,13 +166,10 @@ export default class WebSocketClient {
 
             // Set a timer to reconnect after a delay to avoid rapid connection attempts
             this.clearReconnectTimeout();
-            this.reconnectTimeout = setTimeout(
-                () => {
-                    this.reconnectTimeout = null;
-                    this.initialize(connectionUrl, token, this.postedAck);
-                },
-                this.config.minWebSocketRetryTime,
-            );
+            this.reconnectTimeout = setTimeout(() => {
+                this.reconnectTimeout = null;
+                this.initialize(connectionUrl, token, this.postedAck);
+            }, this.config.minWebSocketRetryTime);
         };
 
         this.offlineHandler = () => {
@@ -259,13 +256,10 @@ export default class WebSocketClient {
                 return;
             }
 
-            this.reconnectTimeout = setTimeout(
-                () => {
-                    this.reconnectTimeout = null;
-                    this.initialize(connectionUrl, token, this.postedAck);
-                },
-                retryTime,
-            );
+            this.reconnectTimeout = setTimeout(() => {
+                this.reconnectTimeout = null;
+                this.initialize(connectionUrl, token, this.postedAck);
+            }, retryTime);
         };
         this.conn.onclose = onclose;
 
@@ -296,43 +290,41 @@ export default class WebSocketClient {
 
             // And every 30 seconds after, checking to ensure
             // we're getting responses from the server
-            this.pingInterval = setInterval(
-                () => {
-                    if (!this.waitingForPong) {
-                        this.waitingForPong = true;
-                        this.ping(() => {
-                            this.waitingForPong = false;
-                        });
-                        return;
-                    }
-
-                    this.stopPingInterval();
-
-                    // If we aren't connected, we should already be trying to
-                    // re-connect the websocket. So there's nothing more to do here.
-                    if (!this.conn || this.conn.readyState !== WebSocket.OPEN) {
-                        return;
-                    }
-
-                    console.log('ping received no response within time limit: re-establishing websocket'); //eslint-disable-line no-console
-
-                    const closeEvent = new CloseEvent('close', {
-                        code: clientPingTimeoutErrCode,
-                        wasClean: false,
+            this.pingInterval = setInterval(() => {
+                if (!this.waitingForPong) {
+                    this.waitingForPong = true;
+                    this.ping(() => {
+                        this.waitingForPong = false;
                     });
+                    return;
+                }
 
-                    // Calling conn.close() will trigger the onclose callback,
-                    // but sometimes with a significant delay. So instead, we
-                    // call the onclose callback ourselves immediately. We also
-                    // unset the callback on the old connection to ensure it
-                    // is only called once.
-                    this.connectFailCount = 0;
-                    this.responseSequence = 1;
-                    this.conn.onclose = () => {};
-                    this.conn.close();
-                    onclose(closeEvent);
-                },
-                this.config.clientPingInterval);
+                this.stopPingInterval();
+
+                // If we aren't connected, we should already be trying to
+                // re-connect the websocket. So there's nothing more to do here.
+                if (!this.conn || this.conn.readyState !== WebSocket.OPEN) {
+                    return;
+                }
+
+                console.log('ping received no response within time limit: re-establishing websocket'); //eslint-disable-line no-console
+
+                const closeEvent = new CloseEvent('close', {
+                    code: clientPingTimeoutErrCode,
+                    wasClean: false,
+                });
+
+                // Calling conn.close() will trigger the onclose callback,
+                // but sometimes with a significant delay. So instead, we
+                // call the onclose callback ourselves immediately. We also
+                // unset the callback on the old connection to ensure it
+                // is only called once.
+                this.connectFailCount = 0;
+                this.responseSequence = 1;
+                this.conn.onclose = () => {};
+                this.conn.close();
+                onclose(closeEvent);
+            }, this.config.clientPingInterval);
 
             this.connectFailCount = 0;
         };

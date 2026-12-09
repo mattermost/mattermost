@@ -13,8 +13,9 @@ import ExternalLink from 'components/external_link';
 import type {CustomMessageInputType} from 'components/widgets/inputs/input/input';
 import Input from 'components/widgets/inputs/input/input';
 
-import './add_edit_ip_filter_modal.scss';
 import {validateCIDR} from './ip_filtering_utils';
+
+import './add_edit_ip_filter_modal.scss';
 
 type Props = {
     onExited: () => void;
@@ -69,14 +70,22 @@ export default function IPFilteringAddOrEditModal({onExited, onSave, existingRan
         >
             <Modal.Header closeButton={true}>
                 <div className='title'>
-                    {existingRange?.cidr_block ? formatMessage({id: 'admin.ip_filtering.edit_ip_filter', defaultMessage: 'Edit IP Filter'}) : formatMessage({id: 'admin.ip_filtering.add_ip_filter', defaultMessage: 'Add IP Filter'})}
+                    {existingRange?.cidr_block
+                        ? formatMessage({id: 'admin.ip_filtering.edit_ip_filter', defaultMessage: 'Edit IP Filter'})
+                        : formatMessage({id: 'admin.ip_filtering.add_ip_filter', defaultMessage: 'Add IP Filter'})}
                 </div>
             </Modal.Header>
             <Modal.Body>
                 <div className='body'>
                     <div className='current_ip_notice'>
                         <div className='Content'>
-                            <span><InformationOutlineIcon/>{formatMessage({id: 'admin.ip_filtering.your_current_ip_is', defaultMessage: 'Your current IP address is {ip}'}, {ip: currentIP})}</span>
+                            <span>
+                                <InformationOutlineIcon />
+                                {formatMessage(
+                                    {id: 'admin.ip_filtering.your_current_ip_is', defaultMessage: 'Your current IP address is {ip}'},
+                                    {ip: currentIP},
+                                )}
+                            </span>
                         </div>
                     </div>
                     <div className='inputs'>
@@ -92,7 +101,8 @@ export default function IPFilteringAddOrEditModal({onExited, onSave, existingRan
                                 useLegend={false}
                             />
                         </div>
-                        <div>{formatMessage({id: 'admin.ip_filtering.allow_following_range', defaultMessage: 'Allow the following range of IP Addresses'})}
+                        <div>
+                            {formatMessage({id: 'admin.ip_filtering.allow_following_range', defaultMessage: 'Allow the following range of IP Addresses'})}
                             <Input
                                 type='text'
                                 name='ip_address_range'
@@ -139,7 +149,9 @@ export default function IPFilteringAddOrEditModal({onExited, onSave, existingRan
                     onClick={handleSave}
                     disabled={Boolean(CIDRError) || !CIDR.length || !name.length}
                 >
-                    {existingRange ? formatMessage({id: 'admin.ip_filtering.update_filter', defaultMessage: 'Update filter'}) : formatMessage({id: 'admin.ip_filtering.save', defaultMessage: 'Save'})}
+                    {existingRange
+                        ? formatMessage({id: 'admin.ip_filtering.update_filter', defaultMessage: 'Update filter'})
+                        : formatMessage({id: 'admin.ip_filtering.save', defaultMessage: 'Save'})}
                 </Button>
             </Modal.Footer>
         </Modal>

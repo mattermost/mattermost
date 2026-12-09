@@ -20,17 +20,20 @@ import ChannelNavigator from './channel_navigator';
 function mapStateToProps(state: GlobalState) {
     return {
         showUnreadsCategory: shouldShowUnreadsCategory(state),
-        channelKind: getProductRailFilter(state) === 'boards' ? 'board' as const : 'channel' as const,
+        channelKind: getProductRailFilter(state) === 'boards' ? ('board' as const) : ('channel' as const),
         isQuickSwitcherOpen: isModalOpen(state, ModalIdentifiers.QUICK_SWITCH),
     };
 }
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openModal,
-            closeModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+                closeModal,
+            },
+            dispatch,
+        ),
     };
 }
 

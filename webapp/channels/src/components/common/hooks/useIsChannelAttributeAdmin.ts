@@ -21,9 +21,9 @@ export default function useIsChannelAttributeAdmin(channelId: string): boolean {
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
     const isSystemAdmin = useSelector(isCurrentUserSystemAdmin);
 
-    const canManageChannelRoles = useSelector((state: GlobalState) => (
-        channel ? haveIChannelPermission(state, channel.team_id, channelId, Permissions.MANAGE_CHANNEL_ROLES) : false
-    ));
+    const canManageChannelRoles = useSelector((state: GlobalState) =>
+        channel ? haveIChannelPermission(state, channel.team_id, channelId, Permissions.MANAGE_CHANNEL_ROLES) : false,
+    );
 
     return isSystemAdmin || canManageChannelRoles;
 }

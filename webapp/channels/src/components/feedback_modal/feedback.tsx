@@ -34,10 +34,7 @@ export default function FeedbackModal(props: Props) {
 
     const maxFreeFormTextLength = 500;
     const optionOther = {translatedMessage: intl.formatMessage({id: 'feedback.other', defaultMessage: 'Other'}), submissionValue: 'Other'};
-    const feedbackModalOptions: FeedbackOption[] = [
-        ...props.feedbackOptions,
-        optionOther,
-    ];
+    const feedbackModalOptions: FeedbackOption[] = [...props.feedbackOptions, optionOther];
 
     const [reason, setReason] = useState('');
     const [comments, setComments] = useState('');
@@ -87,7 +84,7 @@ export default function FeedbackModal(props: Props) {
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
             />
-            {reasonOther &&
+            {reasonOther && (
                 <>
                     <textarea
                         data-testid={'FeedbackModal__TextInput'}
@@ -100,11 +97,9 @@ export default function FeedbackModal(props: Props) {
                         }}
                         maxLength={maxFreeFormTextLength}
                     />
-                    <span className='FeedbackModal__FreeFormTextLimit'>
-                        {comments.length + '/' + maxFreeFormTextLength}
-                    </span>
+                    <span className='FeedbackModal__FreeFormTextLimit'>{comments.length + '/' + maxFreeFormTextLength}</span>
                 </>
-            }
+            )}
         </GenericModal>
     );
 }

@@ -32,7 +32,7 @@ describe('component/create_team', () => {
             useAnonymousURLs: true,
         };
 
-        renderWithContext(<CreateTeam {...props}/>, {}, {history});
+        renderWithContext(<CreateTeam {...props} />, {}, {history});
 
         // With UseAnonymousURLs=true the team_url route is not registered,
         // so navigating to it should redirect to display_name
@@ -49,7 +49,7 @@ describe('component/create_team', () => {
             useAnonymousURLs: false,
         };
 
-        renderWithContext(<CreateTeam {...props}/>, {}, {history});
+        renderWithContext(<CreateTeam {...props} />, {}, {history});
 
         // With UseAnonymousURLs=false the team_url route is available
         expect(history.location.pathname).toBe('/create_team/team_url');

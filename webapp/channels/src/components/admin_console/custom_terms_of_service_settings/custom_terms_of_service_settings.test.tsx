@@ -31,11 +31,7 @@ describe('components/admin_console/CustomTermsOfServiceSettings', () => {
     });
 
     async function renderLoaded(props: ReturnType<typeof getBaseProps>) {
-        const view = renderWithContext(
-            <CustomTermsOfServiceSettings
-                {...props}
-            />,
-        );
+        const view = renderWithContext(<CustomTermsOfServiceSettings {...props} />);
         expect(await screen.findByText('Enable Custom Terms of Service')).toBeInTheDocument();
         return view;
     }

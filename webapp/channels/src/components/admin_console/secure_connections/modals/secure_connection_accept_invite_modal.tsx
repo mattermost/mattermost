@@ -25,12 +25,7 @@ type Props = {
 
 const noop = () => {};
 
-function SecureConnectionAcceptInviteModal({
-    onExited,
-    onCancel,
-    onConfirm,
-    onHide,
-}: Props) {
+function SecureConnectionAcceptInviteModal({onExited, onCancel, onConfirm, onHide}: Props) {
     const {formatMessage} = useIntl();
     const [displayName, setDisplayName] = useState('');
     const [defaultTeamId, setDefaultTeamId] = useState('');
@@ -100,15 +95,17 @@ function SecureConnectionAcceptInviteModal({
             compassDesign={true}
             bodyOverflowVisible={true}
             autoCloseOnConfirmButton={false}
-            errorText={isErrorState(saving) && (
-                <FormattedMessage
-                    id='admin.secure_connections.accept_invite.saving_changes_error'
-                    defaultMessage='There was an error while accepting the invite.'
-                />
-            )}
+            errorText={
+                isErrorState(saving) && (
+                    <FormattedMessage
+                        id='admin.secure_connections.accept_invite.saving_changes_error'
+                        defaultMessage='There was an error while accepting the invite.'
+                    />
+                )
+            }
         >
             {isPendingState(saving) ? (
-                <LoadingScreen/>
+                <LoadingScreen />
             ) : (
                 <>
                     <FormattedMessage

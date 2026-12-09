@@ -9,10 +9,10 @@ import type {AdminDefinitionSetting, AdminDefinitionSettingInput, AdminDefinitio
 
 const customizationSchema = AdminDefinition.site.subsections.customization.schema as AdminDefinitionSubSectionSchema;
 
-const customizationSettings = ('settings' in customizationSchema && customizationSchema.settings) ? customizationSchema.settings : [];
+const customizationSettings = 'settings' in customizationSchema && customizationSchema.settings ? customizationSchema.settings : [];
 
 const experimentalSchema = AdminDefinition.experimental.subsections.experimental_features.schema;
-const experimentalSettings = (experimentalSchema && 'settings' in experimentalSchema && experimentalSchema.settings) ? experimentalSchema.settings : [];
+const experimentalSettings = experimentalSchema && 'settings' in experimentalSchema && experimentalSchema.settings ? experimentalSchema.settings : [];
 
 const findSetting = (settings: AdminDefinitionSetting[], key: string) => settings.find((setting) => setting.key === key);
 
@@ -54,25 +54,14 @@ describe('AdminDefinition - graduated theme and onboarding settings', () => {
         const schema = {...customizationSchema, settings: [setting]} as AdminDefinitionSubSectionSchema;
         const [section, field] = key.split('.') as [keyof AdminConfig, string];
 
-        const stateFalse = getStateFromConfig(
-            {[section]: {[field]: false}} as unknown as Partial<AdminConfig>,
-            schema,
-        );
+        const stateFalse = getStateFromConfig({[section]: {[field]: false}} as unknown as Partial<AdminConfig>, schema);
         expect(stateFalse[key]).toBe(false);
 
-        const stateTrue = getStateFromConfig(
-            {[section]: {[field]: true}} as unknown as Partial<AdminConfig>,
-            schema,
-        );
+        const stateTrue = getStateFromConfig({[section]: {[field]: true}} as unknown as Partial<AdminConfig>, schema);
         expect(stateTrue[key]).toBe(true);
 
         // The value chosen in the console must be the value written back to config, not the base config value.
-        const config = getConfigFromState(
-            {[section]: {[field]: true}} as unknown as Partial<AdminConfig>,
-            stateFalse,
-            schema,
-            () => false,
-        );
+        const config = getConfigFromState({[section]: {[field]: true}} as unknown as Partial<AdminConfig>, stateFalse, schema, () => false);
         expect((config[section] as Record<string, unknown>)[field]).toBe(false);
     });
 
@@ -84,18 +73,10 @@ describe('AdminDefinition - graduated theme and onboarding settings', () => {
 
         const schema = {...customizationSchema, settings: [setting]} as AdminDefinitionSubSectionSchema;
 
-        const state = getStateFromConfig(
-            {ThemeSettings: {AllowedThemes: ['denim', 'onyx']}} as unknown as Partial<AdminConfig>,
-            schema,
-        );
+        const state = getStateFromConfig({ThemeSettings: {AllowedThemes: ['denim', 'onyx']}} as unknown as Partial<AdminConfig>, schema);
         expect(state['ThemeSettings.AllowedThemes']).toEqual(['denim', 'onyx']);
 
-        const config = getConfigFromState(
-            {ThemeSettings: {AllowedThemes: []}} as unknown as Partial<AdminConfig>,
-            state,
-            schema,
-            () => false,
-        );
+        const config = getConfigFromState({ThemeSettings: {AllowedThemes: []}} as unknown as Partial<AdminConfig>, state, schema, () => false);
         expect(config.ThemeSettings?.AllowedThemes).toEqual(['denim', 'onyx']);
     });
 });

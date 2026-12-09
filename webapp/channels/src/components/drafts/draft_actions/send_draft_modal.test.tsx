@@ -38,9 +38,7 @@ describe('components/drafts/draft_actions/send_draft_modal', () => {
     };
 
     it('should have called onConfirm', async () => {
-        renderWithContext(
-            <SendDraftModal {...baseProps}/>,
-        );
+        renderWithContext(<SendDraftModal {...baseProps} />);
 
         const user = userEvent.setup();
         await user.click(screen.getByRole('button', {name: /yes, send now/i}));
@@ -48,9 +46,7 @@ describe('components/drafts/draft_actions/send_draft_modal', () => {
     });
 
     it('should have called onExited', async () => {
-        renderWithContext(
-            <SendDraftModal {...baseProps}/>,
-        );
+        renderWithContext(<SendDraftModal {...baseProps} />);
 
         const user = userEvent.setup();
         await user.click(screen.getByRole('button', {name: 'onExited'}));

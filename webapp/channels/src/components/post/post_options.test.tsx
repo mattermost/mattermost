@@ -57,11 +57,7 @@ const baseProps = {
     channelIsArchived: false,
     handleDropdownOpened: jest.fn(),
     oneClickReactionsEnabled: true,
-    recentEmojis: [
-        makeSystemEmoji('thumbsup'),
-        makeSystemEmoji('grinning'),
-        makeSystemEmoji('white_check_mark'),
-    ],
+    recentEmojis: [makeSystemEmoji('thumbsup'), makeSystemEmoji('grinning'), makeSystemEmoji('white_check_mark')],
     isMobileView: false,
     location: Locations.RHS_ROOT as keyof typeof Locations,
     pluginActions: [],
@@ -143,9 +139,7 @@ describe('PostOptions - quick reaction count (MM-68681)', () => {
 describe('PostOptions - plugin post actions (MM-68323)', () => {
     test('keeps plugin action visible when its menu is open and hover ends', async () => {
         const PluginAction = ({handleDropdownOpened}: {handleDropdownOpened?: (open: boolean) => void}) => (
-            <button onClick={() => handleDropdownOpened?.(true)}>
-                {'AI Actions'}
-            </button>
+            <button onClick={() => handleDropdownOpened?.(true)}>{'AI Actions'}</button>
         );
         const pluginAction: PostActionComponent = {
             id: 'ai-actions',

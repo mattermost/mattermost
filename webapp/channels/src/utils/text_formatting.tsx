@@ -19,7 +19,8 @@ import * as Markdown from './markdown';
 
 const punctuationRegex = /[^\p{L}\d]/u;
 const UNICODE_EMOJI_REGEX = emojiRegex();
-const htmlEmojiPattern = /^<p>\s*(?:<img class="emoticon"[^>]*>|<span data-emoticon[^>]*>[^<]*<\/span>\s*|<span class="emoticon emoticon--unicode">[^<]*<\/span>\s*)+<\/p>$/;
+const htmlEmojiPattern =
+    /^<p>\s*(?:<img class="emoticon"[^>]*>|<span data-emoticon[^>]*>[^<]*<\/span>\s*|<span class="emoticon emoticon--unicode">[^<]*<\/span>\s*)+<\/p>$/;
 
 const FORMAT_TOKEN_LIMIT = 1000;
 const FORMAT_TOKEN_LIMIT_ERROR = 'maximum number of tokens reached';
@@ -32,10 +33,12 @@ export function isFormatTokenLimitError(error: unknown) {
 // @mentions and ~channels to links by taking a user's message and returning a string of formatted html. Also takes
 // a number of options as part of the second parameter:
 export type ChannelNamesMap = {
-    [name: string]: {
-        display_name: string;
-        team_name?: string;
-    } | string;
+    [name: string]:
+        | {
+              display_name: string;
+              team_name?: string;
+          }
+        | string;
 };
 
 export function isChannelNamesMap(v: unknown): v is ChannelNamesMap {
@@ -77,7 +80,6 @@ export type Team = {
 };
 
 export interface TextFormattingOptionsBase {
-
     /**
      * If specified, this word is highlighted in the resulting html.
      *
@@ -241,24 +243,25 @@ const DEFAULT_OPTIONS: TextFormattingOptions = {
 };
 
 /**
-* pattern to detect the existence of a Chinese, Japanese, or Korean character in a string
-* http://stackoverflow.com/questions/15033196/using-javascript-to-check-whether-a-string-contains-japanese-characters-includi
-* recently enhanced to support some more CJK, Hangul, and Cyrillic characters
-* CJK punctuation: \u3000-\u303f
-* Hiragana: \u3040-\u309f
-* Katakana: \u30a0-\u30ff
-* Full-width ASCII characters: \uff00-\uff9f
-* Common CJK characters: \u4e00-\u9fff
-* Additional CJK characters: \u3400-\u4dbf
-* Hangul characters: \uac00-\ud7af
-* Hangul Jamo: \u1100-\u11ff
-* Hangul Compatibility Jamo: \u3130-\u318f
-* Cyrillic characters: \u0400-\u04ff, \u0500-\u052f
-* Additional CJK and Hangul compatibility characters: \u2de0-\u2dff
-* Thai characters: \u0e00-\u0e7f
-**/
+ * pattern to detect the existence of a Chinese, Japanese, or Korean character in a string
+ * http://stackoverflow.com/questions/15033196/using-javascript-to-check-whether-a-string-contains-japanese-characters-includi
+ * recently enhanced to support some more CJK, Hangul, and Cyrillic characters
+ * CJK punctuation: \u3000-\u303f
+ * Hiragana: \u3040-\u309f
+ * Katakana: \u30a0-\u30ff
+ * Full-width ASCII characters: \uff00-\uff9f
+ * Common CJK characters: \u4e00-\u9fff
+ * Additional CJK characters: \u3400-\u4dbf
+ * Hangul characters: \uac00-\ud7af
+ * Hangul Jamo: \u1100-\u11ff
+ * Hangul Compatibility Jamo: \u3130-\u318f
+ * Cyrillic characters: \u0400-\u04ff, \u0500-\u052f
+ * Additional CJK and Hangul compatibility characters: \u2de0-\u2dff
+ * Thai characters: \u0e00-\u0e7f
+ **/
 // eslint-disable-next-line no-misleading-character-class
-export const cjkrPattern = /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0500-\u052f\u2de0-\u2dff\u0e00-\u0e7f]/;
+export const cjkrPattern =
+    /[\u3000-\u303f\u3040-\u309f\u30a0-\u30ff\uff00-\uff9f\u4e00-\u9faf\u3400-\u4dbf\uac00-\ud7a3\u1100-\u11ff\u3130-\u318f\u0400-\u04ff\u0500-\u052f\u2de0-\u2dff\u0e00-\u0e7f]/;
 
 function applyEntitySentinels(text: string, entities: PostEntity[]): string {
     if (text.includes('\uE000') || text.includes('\uE001')) {
@@ -313,11 +316,7 @@ function replaceEntitySentinels(text: string, tokens: Tokens, entities?: PostEnt
     });
 }
 
-export function formatText(
-    text: string,
-    inputOptions: TextFormattingOptions = DEFAULT_OPTIONS,
-    emojiMap: EmojiMap,
-): string {
+export function formatText(text: string, inputOptions: TextFormattingOptions = DEFAULT_OPTIONS, emojiMap: EmojiMap): string {
     if (!text) {
         return '';
     }
@@ -327,14 +326,16 @@ export function formatText(
     if (options.entities && options.entities.length > 0 && !output.includes('\uE000') && !output.includes('\uE001')) {
         output = applyEntitySentinels(output, options.entities);
     }
-    const hasPhrases = (/"([^"]*)"/).test(options.searchTerm || '');
+    const hasPhrases = /"([^"]*)"/.test(options.searchTerm || '');
 
     if (options.searchMatches && !hasPhrases) {
         options.searchPatterns = options.searchMatches.map(convertSearchTermToRegex);
     } else {
-        options.searchPatterns = parseSearchTerms(options.searchTerm || '').map(convertSearchTermToRegex).sort((a, b) => {
-            return b.term.length - a.term.length;
-        });
+        options.searchPatterns = parseSearchTerms(options.searchTerm || '')
+            .map(convertSearchTermToRegex)
+            .sort((a, b) => {
+                return b.term.length - a.term.length;
+            });
     }
 
     if (options.renderer) {
@@ -430,12 +431,7 @@ export function doFormatText(text: string, options: TextFormattingOptions, emoji
         }
 
         if (options.channelNamesMap) {
-            output = autolinkChannelMentions(
-                output,
-                tokens,
-                options.channelNamesMap,
-                options.team,
-            );
+            output = autolinkChannelMentions(output, tokens, options.channelNamesMap, options.team);
         }
 
         output = autolinkEmails(output, tokens);
@@ -488,14 +484,12 @@ export function sanitizeHtml(text: string): string {
 
 // Copied from our fork of commonmark.js
 // eslint-disable-next-line no-useless-escape
-const emailRegex = /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@))*|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]+")@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
+const emailRegex =
+    /(^|[^\p{L}\d])((?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~](?:[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~]|\.(?!\.|@))*|"[\p{L}\p{Nd}!#$%&'*+\-\/=?^_`{|}~\s(),:;<>@\[\].]+")@[\p{L}\d.\-]+[.]\p{L}{2,5}(?=$|[^\p{L}]))/gu;
 
 // Convert emails into tokens
 function autolinkEmails(text: string, tokens: Tokens) {
-    function replaceEmailWithToken(
-        fullMatch: string,
-        ...args: Array<string | number>
-    ) {
+    function replaceEmailWithToken(fullMatch: string, ...args: Array<string | number>) {
         const prefix = args[0] as string;
         const email = args[1] as string;
 
@@ -536,10 +530,7 @@ export function autolinkAtMentions(text: string, tokens: Tokens): string {
     let output = text;
 
     // handle @channel, @all, @here mentions first (supports trailing punctuation)
-    output = output.replace(
-        Constants.SPECIAL_MENTIONS_REGEX,
-        replaceAtMentionWithToken,
-    );
+    output = output.replace(Constants.SPECIAL_MENTIONS_REGEX, replaceAtMentionWithToken);
 
     // handle all other mentions (supports trailing punctuation)
     let match = output.match(Constants.MENTIONS_REGEX);
@@ -555,12 +546,7 @@ export function allAtMentions(text: string): string[] {
     return text.match(Constants.SPECIAL_MENTIONS_REGEX && Constants.MENTIONS_REGEX) || [];
 }
 
-export function autolinkChannelMentions(
-    text: string,
-    tokens: Tokens,
-    channelNamesMap: ChannelNamesMap,
-    team?: Team,
-) {
+export function autolinkChannelMentions(text: string, tokens: Tokens, channelNamesMap: ChannelNamesMap, team?: Team) {
     function channelMentionExists(c: string) {
         return Object.hasOwn(channelNamesMap, c);
     }
@@ -587,11 +573,7 @@ export function autolinkChannelMentions(
         return alias;
     }
 
-    function replaceChannelMentionWithToken(
-        fullMatch: string,
-        mention: string,
-        channelName: string,
-    ) {
+    function replaceChannelMentionWithToken(fullMatch: string, mention: string, channelName: string) {
         let channelNameLower = channelName.toLowerCase();
 
         if (channelMentionExists(channelNameLower)) {
@@ -607,12 +589,7 @@ export function autolinkChannelMentions(
                 displayName = channelValue;
             }
 
-            return addToken(
-                channelNameLower,
-                teamName,
-                mention,
-                escapeHtml(displayName),
-            );
+            return addToken(channelNameLower, teamName, mention, escapeHtml(displayName));
         }
 
         // Not an exact match, attempt to truncate any punctuation to see if we can find a channel
@@ -636,12 +613,7 @@ export function autolinkChannelMentions(
                         displayName = channelValue;
                     }
 
-                    const alias = addToken(
-                        channelNameLower,
-                        teamName,
-                        '~' + channelNameLower,
-                        escapeHtml(displayName),
-                    );
+                    const alias = addToken(channelNameLower, teamName, '~' + channelNameLower, escapeHtml(displayName));
                     return alias + suffix;
                 }
             } else {
@@ -654,10 +626,7 @@ export function autolinkChannelMentions(
     }
 
     let output = text;
-    output = output.replace(
-        /\B(~([a-z0-9.\-_]*))/gi,
-        replaceChannelMentionWithToken,
-    );
+    output = output.replace(/\B(~([a-z0-9.\-_]*))/gi, replaceChannelMentionWithToken);
 
     return output;
 }
@@ -675,26 +644,19 @@ const htmlEntities = {
 };
 
 export function escapeHtml(text: string): string {
-    return text.replace(
-        /[&<>"']/g,
-        (match: string) => htmlEntities[match as keyof (typeof htmlEntities)],
-    );
+    return text.replace(/[&<>"']/g, (match: string) => htmlEntities[match as keyof typeof htmlEntities]);
 }
 
 export function convertEntityToCharacter(text: string): string {
-    return text.
-        replace(/&lt;/g, '<').
-        replace(/&gt;/g, '>').
-        replace(/&#39;/g, "'").
-        replace(/&quot;/g, '"').
-        replace(/&amp;/g, '&');
+    return text
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&#39;/g, "'")
+        .replace(/&quot;/g, '"')
+        .replace(/&amp;/g, '&');
 }
 
-export function highlightCurrentMentions(
-    text: string,
-    tokens: Tokens,
-    mentionKeys: MentionKey[] = [],
-) {
+export function highlightCurrentMentions(text: string, tokens: Tokens, mentionKeys: MentionKey[] = []) {
     let output = text;
 
     // look for any existing tokens which are self mentions and should be highlighted
@@ -720,12 +682,7 @@ export function highlightCurrentMentions(
     }
 
     // look for self mentions in the text
-    function replaceCurrentMentionWithToken(
-        fullMatch: string,
-        prefix: string,
-        mention: string,
-        suffix = '',
-    ) {
+    function replaceCurrentMentionWithToken(fullMatch: string, prefix: string, mention: string, suffix = '') {
         const index = tokens.size;
         const alias = `$MM_SELFMENTION${index}$`;
 
@@ -752,10 +709,7 @@ export function highlightCurrentMentions(
             // In the case of CJK mention key, even if there's no delimiters (such as spaces) at both ends of a word, it is recognized as a mention key
             pattern = new RegExp(`()(${RegExp.escape(mention.key)})()`, flags);
         } else {
-            pattern = new RegExp(
-                `(^|\\W)(${RegExp.escape(mention.key)})(\\b|_+\\b)`,
-                flags,
-            );
+            pattern = new RegExp(`(^|\\W)(${RegExp.escape(mention.key)})(\\b|_+\\b)`, flags);
         }
         output = output.replace(pattern, replaceCurrentMentionWithToken);
     }
@@ -763,11 +717,7 @@ export function highlightCurrentMentions(
     return output;
 }
 
-export function highlightWithoutNotificationKeywords(
-    text: string,
-    tokens: Tokens,
-    highlightKeys: HighlightWithoutNotificationKey[] = [],
-) {
+export function highlightWithoutNotificationKeywords(text: string, tokens: Tokens, highlightKeys: HighlightWithoutNotificationKey[] = []) {
     let output = text;
 
     // Store the new tokens in a separate map since we can't add objects to a map during iteration
@@ -795,12 +745,7 @@ export function highlightWithoutNotificationKeywords(
     });
 
     // Look for highlighting keywords in the text
-    function replaceHighlightKeywordsWithToken(
-        _: string,
-        prefix: string,
-        highlightKey: string,
-        suffix = '',
-    ) {
+    function replaceHighlightKeywordsWithToken(_: string, prefix: string, highlightKey: string, suffix = '') {
         const index = tokens.size;
         const alias = `$MM_HIGHLIGHTKEYWORD${index}$`;
 
@@ -813,19 +758,19 @@ export function highlightWithoutNotificationKeywords(
         return prefix + alias + suffix;
     }
 
-    highlightKeys.
-        sort((a, b) => b.key.length - a.key.length).
-        forEach(({key}) => {
+    highlightKeys
+        .sort((a, b) => b.key.length - a.key.length)
+        .forEach(({key}) => {
             if (!key) {
                 return;
             }
 
             let pattern;
             if (cjkrPattern.test(key)) {
-            // If the key contains Chinese, Japanese, Korean or Russian characters, don't mark word boundaries
+                // If the key contains Chinese, Japanese, Korean or Russian characters, don't mark word boundaries
                 pattern = new RegExp(`()(${RegExp.escape(key)})()`, 'gi');
             } else {
-            // If the key contains only English characters, mark word boundaries
+                // If the key contains only English characters, mark word boundaries
                 pattern = new RegExp(`(^|\\W)(${RegExp.escape(key)})(\\b|_+\\b)`, 'gi');
             }
 
@@ -838,11 +783,7 @@ export function highlightWithoutNotificationKeywords(
 
 const hashtagRegex = /(^|\W)(#\p{L}[\p{L}\d\-_.]*[\p{L}\d])/gu;
 
-function autolinkHashtags(
-    text: string,
-    tokens: Tokens,
-    minimumHashtagLength = 3,
-) {
+function autolinkHashtags(text: string, tokens: Tokens, minimumHashtagLength = 3) {
     let output = text;
 
     const newTokens = new Map();
@@ -867,11 +808,7 @@ function autolinkHashtags(
     }
 
     // look for hashtags in the text
-    function replaceHashtagWithToken(
-        fullMatch: string,
-        prefix: string,
-        originalText: string,
-    ) {
+    function replaceHashtagWithToken(fullMatch: string, prefix: string, originalText: string) {
         const index = tokens.size;
         const alias = `$MM_HASHTAG${index}$`;
 
@@ -889,10 +826,7 @@ function autolinkHashtags(
         return prefix + alias;
     }
 
-    return output.replace(
-        hashtagRegex,
-        replaceHashtagWithToken,
-    );
+    return output.replace(hashtagRegex, replaceHashtagWithToken);
 }
 
 const puncStart = /^[^\p{L}\d\s#]+/u;
@@ -907,7 +841,7 @@ export function parseSearchTerms(searchTerm: string): string[] {
         let captured;
 
         // check for a quoted string
-        captured = (/^"([^"]*)"/).exec(termString);
+        captured = /^"([^"]*)"/.exec(termString);
         if (captured) {
             termString = termString.substring(captured[0].length);
 
@@ -918,14 +852,14 @@ export function parseSearchTerms(searchTerm: string): string[] {
         }
 
         // check for a search flag (and don't add it to terms)
-        captured = (/^-?(?:in|from|channel|on|before|after): ?\S+/).exec(termString);
+        captured = /^-?(?:in|from|channel|on|before|after): ?\S+/.exec(termString);
         if (captured) {
             termString = termString.substring(captured[0].length);
             continue;
         }
 
         // capture at mentions differently from the server so we can highlight them with the preceeding at sign
-        captured = (/^@[a-z0-9.-_]+\b/).exec(termString);
+        captured = /^@[a-z0-9.-_]+\b/.exec(termString);
         if (captured) {
             termString = termString.substring(captured[0].length);
 
@@ -934,21 +868,17 @@ export function parseSearchTerms(searchTerm: string): string[] {
         }
 
         // capture any plain text up until the next quote or search flag
-        captured = (/^.+?(?=(?:\b|\B-)(?:in:|from:|channel:|on:|before:|after:)|"|$)/).exec(termString);
+        captured = /^.+?(?=(?:\b|\B-)(?:in:|from:|channel:|on:|before:|after:)|"|$)/.exec(termString);
         if (captured) {
             termString = termString.substring(captured[0].length);
 
             // break the text up into words based on how the server splits them in SqlPostStore.SearchPosts and then discard empty terms
-            terms.push(
-                ...captured[0].split(/[ <>+()~@]/).filter((term) => Boolean(term)),
-            );
+            terms.push(...captured[0].split(/[ <>+()~@]/).filter((term) => Boolean(term)));
             continue;
         }
 
         // we should never reach this point since at least one of the regexes should match something in the remaining text
-        throw new Error(
-            'Infinite loop in search term parsing: "' + termString + '"',
-        );
+        throw new Error('Infinite loop in search term parsing: "' + termString + '"');
     }
 
     // remove punctuation from each term
@@ -969,7 +899,7 @@ function convertSearchTermToRegex(term: string): SearchPattern {
     if (cjkrPattern.test(term)) {
         // term contains Chinese, Japanese, or Korean characters so don't mark word boundaries
         pattern = '()(' + RegExp.escape(term.replace(/\*/g, '')) + ')';
-    } else if ((/[^\s][*]$/).test(term)) {
+    } else if (/[^\s][*]$/.test(term)) {
         pattern = '\\b()(' + RegExp.escape(term.substring(0, term.length - 1)) + ')';
     } else if (term.startsWith('@') || term.startsWith('#')) {
         // needs special handling of the first boundary because a word boundary doesn't work before a symbol
@@ -984,22 +914,14 @@ function convertSearchTermToRegex(term: string): SearchPattern {
     };
 }
 
-export function highlightSearchTerms(
-    text: string,
-    tokens: Tokens,
-    searchPatterns: SearchPattern[],
-): string {
+export function highlightSearchTerms(text: string, tokens: Tokens, searchPatterns: SearchPattern[]): string {
     if (!searchPatterns || searchPatterns.length === 0) {
         return text;
     }
 
     let output = text;
 
-    function replaceSearchTermWithToken(
-        match: string,
-        prefix: string,
-        word: string,
-    ) {
+    function replaceSearchTermWithToken(match: string, prefix: string, word: string) {
         const index = tokens.size;
         const alias = `$MM_SEARCHTERM${index}$`;
 
@@ -1026,11 +948,7 @@ export function highlightSearchTerms(
                     term = term.substr(1);
                 }
 
-                if (
-                    alias.startsWith('$MM_HASHTAG') &&
-          alias.endsWith('$') &&
-          originalText.toLowerCase() !== term.toLowerCase()
-                ) {
+                if (alias.startsWith('$MM_HASHTAG') && alias.endsWith('$') && originalText.toLowerCase() !== term.toLowerCase()) {
                     continue;
                 }
 
@@ -1126,7 +1044,7 @@ function fixedCharCodeAt(str: string, idx = 0) {
 
     // High surrogate (could change last hex to 0xDB7F to treat high
     // private surrogates as single characters)
-    if (code >= 0xD800 && code <= 0xDBFF) {
+    if (code >= 0xd800 && code <= 0xdbff) {
         const hi = code;
         const low = str.charCodeAt(idx + 1);
 
@@ -1134,10 +1052,11 @@ function fixedCharCodeAt(str: string, idx = 0) {
             console.log('High surrogate not followed by low surrogate in fixedCharCodeAt()'); // eslint-disable-line
         }
 
-        return ((hi - 0xD800) * 0x400) + (low - 0xDC00) + 0x10000;
+        return (hi - 0xd800) * 0x400 + (low - 0xdc00) + 0x10000;
     }
 
-    if (code >= 0xDC00 && code <= 0xDFFF) { // Low surrogate
+    if (code >= 0xdc00 && code <= 0xdfff) {
+        // Low surrogate
         // We return false to allow loops to skip this iteration since should have
         // already handled high surrogate above in the previous iteration
         return -1;

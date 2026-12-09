@@ -42,7 +42,7 @@ export default function PerformanceDebuggingSection(props: Props) {
 
     let settings;
     if (props.active) {
-        settings = <PerformanceDebuggingSectionExpanded {...props}/>;
+        settings = <PerformanceDebuggingSectionExpanded {...props} />;
     } else {
         settings = (
             <PerformanceDebuggingSectionCollapsed
@@ -54,7 +54,7 @@ export default function PerformanceDebuggingSection(props: Props) {
 
     return (
         <>
-            <div className='divider-light'/>
+            <div className='divider-light' />
             {settings}
         </>
     );
@@ -137,13 +137,7 @@ function PerformanceDebuggingSectionExpanded(props: Props) {
         }
 
         props.onUpdateSection('');
-    }, [
-        props.userId,
-        props.onUpdateSection,
-        props.savePreferences,
-        disableClientPlugins,
-        disableTypingMessages,
-    ]);
+    }, [props.userId, props.onUpdateSection, props.savePreferences, disableClientPlugins, disableTypingMessages]);
 
     return (
         <SettingItemMax
@@ -186,8 +180,8 @@ function PerformanceDebuggingSectionExpanded(props: Props) {
                             id='user.settings.advance.performance.info1'
                             defaultMessage="You may enable these settings temporarily to help isolate performance issues while debugging. We don't recommend leaving these settings enabled for an extended period of time as they can negatively impact your user experience."
                         />
-                        <br/>
-                        <br/>
+                        <br />
+                        <br />
                         <FormattedMessage
                             id='user.settings.advance.performance.info2'
                             defaultMessage='You may need to refresh the page before these settings take effect.'

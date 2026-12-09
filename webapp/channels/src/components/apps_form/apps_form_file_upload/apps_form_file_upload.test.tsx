@@ -74,7 +74,10 @@ jest.mock('components/file_preview/file_progress_preview', () => {
         return (
             <div data-testid={`file-progress-${props.clientId}`}>
                 <span>{props.fileInfo?.name}</span>
-                <span data-testid={`progress-percent-${props.clientId}`}>{props.fileInfo?.percent}{'%'}</span>
+                <span data-testid={`progress-percent-${props.clientId}`}>
+                    {props.fileInfo?.percent}
+                    {'%'}
+                </span>
                 <button
                     data-testid={`remove-progress-${props.clientId}`}
                     onClick={() => props.handleRemove(props.clientId)}
@@ -134,7 +137,7 @@ const baseProps: Props = {
 
 function renderComponent(overrides: Partial<Props> = {}) {
     const props = {...baseProps, ...overrides};
-    return renderWithContext(<AppsFormFileUpload {...props}/>);
+    return renderWithContext(<AppsFormFileUpload {...props} />);
 }
 
 // Simulate a file selection on the hidden input

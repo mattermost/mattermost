@@ -45,9 +45,11 @@ describe('PostPriorityPicker popover presentation', () => {
             await userEvent.click(screen.getByText('Important'));
 
             await waitFor(() => {
-                expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
-                    priority: PostPriority.IMPORTANT,
-                }));
+                expect(onApply).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        priority: PostPriority.IMPORTANT,
+                    }),
+                );
             });
         } finally {
             anchor.remove();
@@ -101,7 +103,7 @@ describe('PostPriorityPicker popover presentation', () => {
         try {
             renderWithContext(
                 <>
-                    <ModalController/>
+                    <ModalController />
                     <PostPriorityPicker
                         presentation='popover'
                         popoverOpen={true}

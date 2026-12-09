@@ -30,9 +30,7 @@ describe('components/GetLinkModal', () => {
         const newOnHide = jest.fn();
         const props = {...requiredProps, onHide: newOnHide};
 
-        const {baseElement} = renderWithContext(
-            <GetLinkModal {...props}/>,
-        );
+        const {baseElement} = renderWithContext(<GetLinkModal {...props} />);
 
         // Click the modal header X button (triggers Modal's onHide)
         await user.click(baseElement.querySelector('.modal-header button.close') as HTMLElement);
@@ -56,9 +54,7 @@ describe('components/GetLinkModal', () => {
 
     test('should have handle copyLink', async () => {
         const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
-        const {baseElement} = renderWithContext(
-            <GetLinkModal {...requiredProps}/>,
-        );
+        const {baseElement} = renderWithContext(<GetLinkModal {...requiredProps} />);
 
         const textarea = baseElement.querySelector('#linkModalTextArea') as HTMLElement;
         const copyButton = screen.getByRole('button', {name: /Copy Link/});
@@ -76,9 +72,7 @@ describe('components/GetLinkModal', () => {
 
     test('should change button state when copying', async () => {
         const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
-        renderWithContext(
-            <GetLinkModal {...requiredProps}/>,
-        );
+        renderWithContext(<GetLinkModal {...requiredProps} />);
 
         const copyButton = screen.getByRole('button', {name: /Copy Link/});
 
@@ -101,9 +95,7 @@ describe('components/GetLinkModal', () => {
 
     test('should cleanup timeout on unmount', async () => {
         const user = userEvent.setup({advanceTimers: jest.advanceTimersByTime});
-        const {unmount} = renderWithContext(
-            <GetLinkModal {...requiredProps}/>,
-        );
+        const {unmount} = renderWithContext(<GetLinkModal {...requiredProps} />);
 
         const copyButton = screen.getByRole('button', {name: /Copy Link/});
         await user.click(copyButton);

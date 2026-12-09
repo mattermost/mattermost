@@ -91,7 +91,10 @@ const allPlatformsSessionField = {
     },
 } as unknown as UserPropertyField;
 
-const boolOptions = [{id: 'true', name: 'true'}, {id: 'false', name: 'false'}];
+const boolOptions = [
+    {id: 'true', name: 'true'},
+    {id: 'false', name: 'false'},
+];
 
 const makeNativeField = (
     name: string,

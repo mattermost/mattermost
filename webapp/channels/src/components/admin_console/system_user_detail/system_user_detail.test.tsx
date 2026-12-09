@@ -2,7 +2,6 @@
 // See LICENSE.txt for license information.
 
 import '@testing-library/jest-dom';
-
 import {fireEvent} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -83,7 +82,7 @@ describe('SystemUserDetail', () => {
 
     test('should render', async () => {
         const props = defaultProps;
-        renderWithContext(<SystemUserDetail {...props}/>);
+        renderWithContext(<SystemUserDetail {...props} />);
 
         await waitForLoadingToFinish();
     });
@@ -94,7 +93,7 @@ describe('SystemUserDetail', () => {
             getUser: getLdapUserMock,
         };
 
-        const {container} = renderWithContext(<SystemUserDetail {...props}/>);
+        const {container} = renderWithContext(<SystemUserDetail {...props} />);
 
         await waitForLoadingToFinish();
 
@@ -112,7 +111,7 @@ describe('SystemUserDetail', () => {
             getCustomProfileAttributeFields,
             getCustomProfileAttributeValues,
         };
-        renderWithContext(<SystemUserDetail {...props}/>);
+        renderWithContext(<SystemUserDetail {...props} />);
 
         await waitForLoadingToFinish();
 
@@ -162,7 +161,7 @@ describe('SystemUserDetail', () => {
     describe('change detection', () => {
         test('should detect email changes and enable save', async () => {
             const userEventInstance = userEvent.setup();
-            renderWithContext(<SystemUserDetail {...defaultProps}/>);
+            renderWithContext(<SystemUserDetail {...defaultProps} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -174,7 +173,7 @@ describe('SystemUserDetail', () => {
 
         test('should detect username changes and enable save', async () => {
             const userEventInstance = userEvent.setup();
-            renderWithContext(<SystemUserDetail {...defaultProps}/>);
+            renderWithContext(<SystemUserDetail {...defaultProps} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -244,10 +243,12 @@ describe('SystemUserDetail', () => {
             await userEventInstance.click(screen.getByRole('button', {name: 'Save Changes'}));
 
             await waitFor(() => {
-                expect(patchUser).toHaveBeenCalledWith(expect.objectContaining({
-                    first_name: 'New First',
-                    last_name: 'New Last',
-                }));
+                expect(patchUser).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        first_name: 'New First',
+                        last_name: 'New Last',
+                    }),
+                );
             });
         });
 
@@ -466,7 +467,7 @@ describe('SystemUserDetail', () => {
     describe('email validation', () => {
         test('should handle email validation and still set navigation blocking', async () => {
             const userEventInstance = userEvent.setup();
-            renderWithContext(<SystemUserDetail {...defaultProps}/>);
+            renderWithContext(<SystemUserDetail {...defaultProps} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -480,7 +481,7 @@ describe('SystemUserDetail', () => {
 
         test('should not show validation error for valid email', async () => {
             const userEventInstance = userEvent.setup();
-            renderWithContext(<SystemUserDetail {...defaultProps}/>);
+            renderWithContext(<SystemUserDetail {...defaultProps} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -495,7 +496,7 @@ describe('SystemUserDetail', () => {
 
         test('should show validation error for empty email', async () => {
             const userEventInstance = userEvent.setup();
-            renderWithContext(<SystemUserDetail {...defaultProps}/>);
+            renderWithContext(<SystemUserDetail {...defaultProps} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -512,7 +513,7 @@ describe('SystemUserDetail', () => {
     describe('username validation', () => {
         test('should show validation error for empty username', async () => {
             const userEventInstance = userEvent.setup();
-            renderWithContext(<SystemUserDetail {...defaultProps}/>);
+            renderWithContext(<SystemUserDetail {...defaultProps} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -536,7 +537,7 @@ describe('SystemUserDetail', () => {
                 ...defaultProps,
                 getUser: getSamlUserMock,
             };
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -555,7 +556,7 @@ describe('SystemUserDetail', () => {
                 ...defaultProps,
                 getUser: getSamlUserMock,
             };
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -575,7 +576,7 @@ describe('SystemUserDetail', () => {
                 ...defaultProps,
                 getUser: getSamlUserMock,
             };
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -606,7 +607,7 @@ describe('SystemUserDetail', () => {
                 getUser: getUserErrorMock,
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitFor(() => {
                 expect(screen.getByText('Cannot load User')).toBeInTheDocument();
@@ -636,7 +637,7 @@ describe('SystemUserDetail', () => {
                 updateUserActive: updateUserActiveMock,
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForElementToBeRemoved(() => screen.queryAllByTestId('loadingSpinner'));
 
@@ -686,7 +687,7 @@ describe('SystemUserDetail', () => {
                 getCustomProfileAttributeFields: jest.fn().mockResolvedValue({data: [cpaField]}),
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForLoadingToFinish();
 
@@ -703,7 +704,7 @@ describe('SystemUserDetail', () => {
                 getCustomProfileAttributeFields: jest.fn().mockResolvedValue({data: [cpaField]}),
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForLoadingToFinish();
 
@@ -721,7 +722,7 @@ describe('SystemUserDetail', () => {
                 getCustomProfileAttributeFields: jest.fn().mockResolvedValue({data: [cpaField]}),
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForLoadingToFinish();
 
@@ -740,7 +741,7 @@ describe('SystemUserDetail', () => {
                 getCustomProfileAttributeFields: jest.fn().mockResolvedValue({data: [cpaField]}),
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForLoadingToFinish();
 
@@ -751,7 +752,7 @@ describe('SystemUserDetail', () => {
             expect(input).toBeDisabled();
         });
 
-        test('should render a graph field\'s stored option ids as names', async () => {
+        test("should render a graph field's stored option ids as names", async () => {
             const graphField = {
                 ...buildCPAField({
                     options: [
@@ -768,7 +769,7 @@ describe('SystemUserDetail', () => {
                 getCustomProfileAttributeValues: jest.fn().mockResolvedValue({data: {[graphField.id]: ['opt-1', 'opt-2']}}),
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForLoadingToFinish();
 
@@ -798,7 +799,7 @@ describe('SystemUserDetail', () => {
                 getCustomProfileAttributeValues: jest.fn().mockResolvedValue({data: {[graphField.id]: ['opt-1', 'opt-2']}}),
             };
 
-            renderWithContext(<SystemUserDetail {...props}/>);
+            renderWithContext(<SystemUserDetail {...props} />);
 
             await waitForLoadingToFinish();
 
@@ -821,15 +822,16 @@ describe('SystemUserDetail', () => {
             const INVALID_EMAIL = 'Invalid email address';
             const ADMIN_MANAGED = 'This field can only be changed by an administrator.';
 
-            const renderWithField = (field: UserPropertyField, value?: string | string[], overrides: Partial<Props> = {}) => renderWithContext(
-                <SystemUserDetail
-                    {...defaultProps}
-                    customProfileAttributeFields={[field]}
-                    getCustomProfileAttributeFields={jest.fn().mockResolvedValue({data: [field]})}
-                    getCustomProfileAttributeValues={jest.fn().mockResolvedValue({data: value === undefined ? {} : {[field.id]: value}})}
-                    {...overrides}
-                />,
-            );
+            const renderWithField = (field: UserPropertyField, value?: string | string[], overrides: Partial<Props> = {}) =>
+                renderWithContext(
+                    <SystemUserDetail
+                        {...defaultProps}
+                        customProfileAttributeFields={[field]}
+                        getCustomProfileAttributeFields={jest.fn().mockResolvedValue({data: [field]})}
+                        getCustomProfileAttributeValues={jest.fn().mockResolvedValue({data: value === undefined ? {} : {[field.id]: value}})}
+                        {...overrides}
+                    />,
+                );
             const cpaField = () => screen.getByTestId('user-detail-custom-attribute-label-cpa-1');
             const cpaInput = () => cpaField().querySelector('input') as HTMLInputElement;
             const fieldAlert = () => within(cpaField()).getByRole('alert');
@@ -962,7 +964,10 @@ describe('SystemUserDetail', () => {
             const OMITTED_COPY = 'This field has too many options to be edited here.';
 
             const graphOption = (id: string, name: string, parents: string[] = []) => ({
-                id, name, parents, create_at: 1,
+                id,
+                name,
+                parents,
+                create_at: 1,
             });
 
             // Regime 1: a small field that inlines every option.
@@ -976,15 +981,13 @@ describe('SystemUserDetail', () => {
 
             // Regime 2: 201-1000 options, still inlined in full, carrying
             // neither options_omitted nor options_count.
-            const REGIME_2 = Array.from(
-                {length: 300},
-                (_, index) => graphOption(`big-${index}`, `Big ${index}`),
-            );
+            const REGIME_2 = Array.from({length: 300}, (_, index) => graphOption(`big-${index}`, `Big ${index}`));
 
-            const buildGraphField = (overrides: Partial<UserPropertyField['attrs']> = {}) => ({
-                ...buildCPAField(overrides),
-                type: 'graph',
-            } as UserPropertyField);
+            const buildGraphField = (overrides: Partial<UserPropertyField['attrs']> = {}) =>
+                ({
+                    ...buildCPAField(overrides),
+                    type: 'graph',
+                }) as UserPropertyField;
 
             const renderDetail = (
                 field: UserPropertyField,
@@ -1001,7 +1004,7 @@ describe('SystemUserDetail', () => {
                     ...propOverrides,
                 };
 
-                return renderWithContext(<SystemUserDetail {...props}/>);
+                return renderWithContext(<SystemUserDetail {...props} />);
             };
 
             const fieldContainer = () => screen.getByTestId('user-detail-custom-attribute-label-cpa-1');
@@ -1054,17 +1057,14 @@ describe('SystemUserDetail', () => {
                 expect(trigger()).not.toHaveTextContent('opt-1');
             });
 
-            test('G2: prefetches an omitted graph field\'s options once on mount', async () => {
+            test("G2: prefetches an omitted graph field's options once on mount", async () => {
                 mockPageAll.mockResolvedValue(REGIME_1);
                 renderDetail(buildGraphField({options_omitted: true}), ['opt-1']);
 
                 await waitForLoadingToFinish();
 
                 await waitFor(() => expect(mockPageAll).toHaveBeenCalledTimes(1));
-                expect(mockPageAll).toHaveBeenCalledWith(
-                    {id: 'cpa-1', object_type: 'user'},
-                    expect.anything(),
-                );
+                expect(mockPageAll).toHaveBeenCalledWith({id: 'cpa-1', object_type: 'user'}, expect.anything());
             });
 
             test('G3: does not prefetch a hydrated graph field whose options name every held value', async () => {
@@ -1132,10 +1132,7 @@ describe('SystemUserDetail', () => {
             });
 
             test('clicking a branch row expands it; checking requires the checkbox', async () => {
-                const options = [
-                    graphOption('opt-air', 'Air'),
-                    graphOption('opt-fighter', 'Fighter', ['Air']),
-                ];
+                const options = [graphOption('opt-air', 'Air'), graphOption('opt-fighter', 'Fighter', ['Air'])];
                 mockPageAll.mockResolvedValue(options);
                 renderDetail(buildGraphField({options}), []);
 
@@ -1171,11 +1168,7 @@ describe('SystemUserDetail', () => {
                 await userEvent.click(screen.getByRole('button', {name: 'Save'}));
                 await userEvent.click(await screen.findByRole('button', {name: 'Save Changes'}));
 
-                await waitFor(() => expect(saveCustomProfileAttribute).toHaveBeenCalledWith(
-                    user.id,
-                    'cpa-1',
-                    ['opt-1', 'opt-3'],
-                ));
+                await waitFor(() => expect(saveCustomProfileAttribute).toHaveBeenCalledWith(user.id, 'cpa-1', ['opt-1', 'opt-3']));
             });
 
             test('G8: shows resolved names in the change summary for an omitted graph field', async () => {
@@ -1207,10 +1200,7 @@ describe('SystemUserDetail', () => {
 
             test('G12: still locks a protected graph field, including shared_only', async () => {
                 mockPageAll.mockResolvedValue([]);
-                renderDetail(
-                    buildGraphField({protected: true, access_mode: 'shared_only', source_plugin_id: 'plugin.x'}),
-                    ['opt-1'],
-                );
+                renderDetail(buildGraphField({protected: true, access_mode: 'shared_only', source_plugin_id: 'plugin.x'}), ['opt-1']);
 
                 await waitForLoadingToFinish();
 
@@ -1220,10 +1210,7 @@ describe('SystemUserDetail', () => {
 
             test('G13: still locks an owner-managed graph field', async () => {
                 mockPageAll.mockResolvedValue(REGIME_1);
-                renderDetail(
-                    buildGraphField({options_omitted: true, owners: [{id: 'plugin.x', type: 'plugin', scopes: []}]}),
-                    ['opt-1'],
-                );
+                renderDetail(buildGraphField({options_omitted: true, owners: [{id: 'plugin.x', type: 'plugin', scopes: []}]}), ['opt-1']);
 
                 await waitForLoadingToFinish();
 
@@ -1242,10 +1229,7 @@ describe('SystemUserDetail', () => {
             });
 
             test('G15: keeps a multiselect field with omitted options locked', async () => {
-                renderDetail(
-                    {...buildCPAField({options_omitted: true}), type: 'multiselect'} as UserPropertyField,
-                    ['opt-1', 'opt-2'],
-                );
+                renderDetail({...buildCPAField({options_omitted: true}), type: 'multiselect'} as UserPropertyField, ['opt-1', 'opt-2']);
 
                 await waitForLoadingToFinish();
 
@@ -1256,10 +1240,7 @@ describe('SystemUserDetail', () => {
             });
 
             test('G16: keeps a select field with omitted options locked', async () => {
-                renderDetail(
-                    {...buildCPAField({options_omitted: true}), type: 'select'} as UserPropertyField,
-                    'opt-1',
-                );
+                renderDetail({...buildCPAField({options_omitted: true}), type: 'select'} as UserPropertyField, 'opt-1');
 
                 await waitForLoadingToFinish();
 
@@ -1270,11 +1251,11 @@ describe('SystemUserDetail', () => {
             });
 
             test('a synced multiselect shows its values without remove buttons', async () => {
-                const options = [{id: 'opt-1', name: 'Alpha'}, {id: 'opt-2', name: 'Beta'}];
-                renderDetail(
-                    {...buildCPAField({options, openid: 'clearances'}), type: 'multiselect'} as UserPropertyField,
-                    ['opt-1'],
-                );
+                const options = [
+                    {id: 'opt-1', name: 'Alpha'},
+                    {id: 'opt-2', name: 'Beta'},
+                ];
+                renderDetail({...buildCPAField({options, openid: 'clearances'}), type: 'multiselect'} as UserPropertyField, ['opt-1']);
 
                 await waitForLoadingToFinish();
 
@@ -1285,7 +1266,10 @@ describe('SystemUserDetail', () => {
             });
 
             test('an editable multiselect keeps its remove buttons', async () => {
-                const options = [{id: 'opt-1', name: 'Alpha'}, {id: 'opt-2', name: 'Beta'}];
+                const options = [
+                    {id: 'opt-1', name: 'Alpha'},
+                    {id: 'opt-2', name: 'Beta'},
+                ];
                 renderDetail({...buildCPAField({options}), type: 'multiselect'} as UserPropertyField, ['opt-1']);
 
                 await waitForLoadingToFinish();
@@ -1357,10 +1341,7 @@ describe('SystemUserDetail', () => {
 
             test('G23: marks the picker invalid and links it to the error when a required graph field is cleared', async () => {
                 mockPageAll.mockResolvedValue(REGIME_1);
-                renderDetail(
-                    buildGraphField({options: REGIME_1, required: true} as Partial<UserPropertyField['attrs']>),
-                    ['opt-1'],
-                );
+                renderDetail(buildGraphField({options: REGIME_1, required: true} as Partial<UserPropertyField['attrs']>), ['opt-1']);
 
                 await waitForLoadingToFinish();
                 await waitFor(() => expect(trigger()).toHaveTextContent('Alpha'));
@@ -1545,11 +1526,7 @@ describe('SystemUserDetail', () => {
                 expect(changesList).not.toHaveTextContent('Value unavailable');
 
                 await userEvent.click(await screen.findByRole('button', {name: 'Save Changes'}));
-                await waitFor(() => expect(saveCustomProfileAttribute).toHaveBeenCalledWith(
-                    user.id,
-                    'cpa-1',
-                    ['opt-1', 'ghost-1', 'opt-3'],
-                ));
+                await waitFor(() => expect(saveCustomProfileAttribute).toHaveBeenCalledWith(user.id, 'cpa-1', ['opt-1', 'ghost-1', 'opt-3']));
             });
         });
     });

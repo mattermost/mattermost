@@ -73,7 +73,7 @@ function AttributeAppliesToUserItem({
                 className={classNames('AttributeAppliesToItem__chevron', {'AttributeAppliesToItem__chevron--open': isOpen})}
             />
             <span className='AttributeAppliesToItem__name'>
-                <ResourceTypeIcon type='user'/>
+                <ResourceTypeIcon type='user' />
                 <span className='AttributeAppliesToItem__label'>{label}</span>
             </span>
         </button>
@@ -90,7 +90,7 @@ function AttributeAppliesToUserItem({
             disabled={disabled || Boolean(removeLockedTooltip)}
             data-testid='attributeAppliesToRow-user-remove'
         >
-            <FormattedMessage {...messages.removeLabel}/>
+            <FormattedMessage {...messages.removeLabel} />
         </Button>
     );
 
@@ -106,7 +106,7 @@ function AttributeAppliesToUserItem({
                     onChange={() => onManagedChange?.('')}
                     data-testid='attributeAppliesToUserWhoCanSet-member'
                 />
-                <FormattedMessage {...messages.whoCanSetMemberLabel}/>
+                <FormattedMessage {...messages.whoCanSetMemberLabel} />
             </label>
             <label className='AttributeAppliesToItem__radioOption'>
                 <input
@@ -117,7 +117,7 @@ function AttributeAppliesToUserItem({
                     onChange={() => onManagedChange?.('admin')}
                     data-testid='attributeAppliesToUserWhoCanSet-admin'
                 />
-                <FormattedMessage {...messages.whoCanSetAdminLabel}/>
+                <FormattedMessage {...messages.whoCanSetAdminLabel} />
             </label>
         </div>
     );
@@ -138,18 +138,23 @@ function AttributeAppliesToUserItem({
                             {toggleButton}
                         </span>
                     </WithTooltip>
-                ) : toggleButton}
-                {isOpen && (removeLockedTooltip ? (
-                    <WithTooltip title={removeLockedTooltip}>
-                        <span
-                            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled Remove is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
-                            tabIndex={0}
-                            data-testid='attributeAppliesToRow-user-removeLockWrap'
-                        >
-                            {removeButton}
-                        </span>
-                    </WithTooltip>
-                ) : removeButton)}
+                ) : (
+                    toggleButton
+                )}
+                {isOpen &&
+                    (removeLockedTooltip ? (
+                        <WithTooltip title={removeLockedTooltip}>
+                            <span
+                                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled Remove is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
+                                tabIndex={0}
+                                data-testid='attributeAppliesToRow-user-removeLockWrap'
+                            >
+                                {removeButton}
+                            </span>
+                        </WithTooltip>
+                    ) : (
+                        removeButton
+                    ))}
             </div>
             {isOpen && (
                 <div
@@ -162,7 +167,7 @@ function AttributeAppliesToUserItem({
                     {externalSource && (
                         <div className='AttributeAppliesToItem__row'>
                             <span className='AttributeAppliesToItem__label'>
-                                <FormattedMessage {...messages.managedByLabel}/>
+                                <FormattedMessage {...messages.managedByLabel} />
                             </span>
                             <div className='AttributeAppliesToItem__managedBy'>
                                 <AttributeSelect
@@ -173,14 +178,14 @@ function AttributeAppliesToUserItem({
                                     ariaLabel={formatMessage(messages.managedByAriaLabel, {value: formatMessage(externalSourceMessages[externalSource].title)})}
                                 />
                                 <div className='AttributeAppliesToItem__helpText'>
-                                    <FormattedMessage {...messages.managedByHelp}/>
+                                    <FormattedMessage {...messages.managedByHelp} />
                                 </div>
                             </div>
                         </div>
                     )}
                     <div className='AttributeAppliesToItem__row'>
                         <span className='AttributeAppliesToItem__label'>
-                            <FormattedMessage {...messages.profileDisplayLabel}/>
+                            <FormattedMessage {...messages.profileDisplayLabel} />
                         </span>
                         <div
                             className='AttributeAppliesToItem__profileDisplaySegments'
@@ -199,14 +204,14 @@ function AttributeAppliesToUserItem({
                                     data-testid={`attributeAppliesToUserProfileDisplay-${value}`}
                                     onClick={() => onVisibilityChange?.(value)}
                                 >
-                                    <FormattedMessage {...profileDisplayValueMessages[value]}/>
+                                    <FormattedMessage {...profileDisplayValueMessages[value]} />
                                 </button>
                             ))}
                         </div>
                     </div>
                     <div className='AttributeAppliesToItem__row'>
                         <span className='AttributeAppliesToItem__label'>
-                            <FormattedMessage {...messages.whoCanSetLabel}/>
+                            <FormattedMessage {...messages.whoCanSetLabel} />
                         </span>
                         <div className='AttributeAppliesToItem__whoCanSet'>
                             {whoCanSetLockedTooltip ? (
@@ -219,9 +224,11 @@ function AttributeAppliesToUserItem({
                                         {whoCanSetRadioList}
                                     </span>
                                 </WithTooltip>
-                            ) : whoCanSetRadioList}
+                            ) : (
+                                whoCanSetRadioList
+                            )}
                             <div className='AttributeAppliesToItem__helpText'>
-                                <FormattedMessage {...messages.whoCanSetHelp}/>
+                                <FormattedMessage {...messages.whoCanSetHelp} />
                             </div>
                         </div>
                     </div>

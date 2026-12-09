@@ -65,21 +65,21 @@ const CreateModalNameInput = ({
             return;
         }
 
-        document.dispatchEvent(new CustomEvent<A11yFocusEventDetail>(
-            A11yCustomEventTypes.FOCUS, {
+        document.dispatchEvent(
+            new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
                 detail: {
                     target: targetRef.current,
                     keyboardOnly: true,
                 },
-            },
-        ));
+            }),
+        );
     };
 
     const toggleEmojiPicker = () => setShowEmojiPicker((prev) => !prev);
 
     const handleEmojiClick = (selectedEmoji: Emoji) => {
         setShowEmojiPicker(false);
-        const emojiName = ('short_name' in selectedEmoji) ? selectedEmoji.short_name : selectedEmoji.name;
+        const emojiName = 'short_name' in selectedEmoji ? selectedEmoji.short_name : selectedEmoji.name;
         setEmoji(`:${emojiName}:`);
         refocusEmojiButton();
     };
@@ -105,11 +105,7 @@ const CreateModalNameInput = ({
         }
     };
 
-    const {
-        emojiPicker,
-        getReferenceProps,
-        setReference,
-    } = useEmojiPicker({
+    const {emojiPicker, getReferenceProps, setReference} = useEmojiPicker({
         showEmojiPicker,
         setShowEmojiPicker,
 
@@ -130,7 +126,7 @@ const CreateModalNameInput = ({
                     {...getReferenceProps()}
                 >
                     {icon}
-                    <ChevronDownIcon size={'12px'}/>
+                    <ChevronDownIcon size={'12px'} />
                 </button>
                 {emojiPicker}
                 <Input
@@ -189,7 +185,6 @@ const NameWrapper = styled.div`
     }
 
     .Input_container {
-
     }
 
     .Input_wrapper {

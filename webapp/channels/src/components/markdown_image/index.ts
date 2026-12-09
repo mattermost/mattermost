@@ -25,9 +25,12 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

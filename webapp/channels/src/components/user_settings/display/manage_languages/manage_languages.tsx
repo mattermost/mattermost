@@ -67,19 +67,13 @@ export class ManageLanguage extends React.PureComponent<Props, State> {
     componentDidMount() {
         const reactSelectContainer = this.reactSelectContainer.current;
         if (reactSelectContainer) {
-            reactSelectContainer.addEventListener(
-                'keydown',
-                this.handleContainerKeyDown,
-            );
+            reactSelectContainer.addEventListener('keydown', this.handleContainerKeyDown);
         }
     }
 
     componentWillUnmount() {
         if (this.reactSelectContainer.current) {
-            this.reactSelectContainer.current.removeEventListener(
-                'keydown',
-                this.handleContainerKeyDown,
-            );
+            this.reactSelectContainer.current.removeEventListener('keydown', this.handleContainerKeyDown);
         }
     }
 
@@ -166,22 +160,20 @@ export class ManageLanguage extends React.PureComponent<Props, State> {
 
         let serverError;
         if (this.state.serverError) {
-            serverError = (
-                <label className='has-error'>{this.state.serverError}</label>
-            );
+            serverError = <label className='has-error'>{this.state.serverError}</label>;
         }
 
         const options: SelectedOption[] = [];
 
-        const languages = Object.keys(locales).
-            map((l) => {
+        const languages = Object.keys(locales)
+            .map((l) => {
                 return {
                     value: locales[l].value as string,
                     name: locales[l].name,
                     order: locales[l].order,
                 };
-            }).
-            sort((a, b) => a.order - b.order);
+            })
+            .sort((a, b) => a.order - b.order);
 
         languages.forEach((lang) => {
             options.push({value: lang.value, label: lang.name});
@@ -202,11 +194,14 @@ export class ManageLanguage extends React.PureComponent<Props, State> {
             return `option ${option.label} selected`;
         };
 
-        const interfaceLanguageLabelAria = intl.formatMessage({id: 'user.settings.languages.dropdown.arialabel', defaultMessage: 'Dropdown selector to change the interface language'});
+        const interfaceLanguageLabelAria = intl.formatMessage({
+            id: 'user.settings.languages.dropdown.arialabel',
+            defaultMessage: 'Dropdown selector to change the interface language',
+        });
 
         const input = (
             <div key='changeLanguage'>
-                <br/>
+                <br />
                 <label
                     aria-label={interfaceLanguageLabelAria}
                     className='control-label'
@@ -246,7 +241,7 @@ export class ManageLanguage extends React.PureComponent<Props, State> {
                     {serverError}
                 </div>
                 <div>
-                    <br/>
+                    <br />
                     <FormattedMessage
                         id='user.settings.languages.promote1'
                         defaultMessage='Select which language Mattermost displays in the user interface.'

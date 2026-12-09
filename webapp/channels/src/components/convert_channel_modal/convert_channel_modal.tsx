@@ -59,11 +59,7 @@ export default class ConvertChannelModal extends React.PureComponent<Props, Stat
     };
 
     render() {
-        const {
-            channelDisplayName,
-            channelKind = 'channel',
-            onExited,
-        } = this.props;
+        const {channelDisplayName, channelKind = 'channel', onExited} = this.props;
 
         return (
             <Modal
@@ -127,7 +123,7 @@ export default class ConvertChannelModal extends React.PureComponent<Props, Stat
                         autoFocus={true}
                         data-testid='convertChannelConfirm'
                     >
-                        <FormattedMessage {...messages.confirm[channelKind]}/>
+                        <FormattedMessage {...messages.confirm[channelKind]} />
                     </Button>
                 </Modal.Footer>
             </Modal>
@@ -150,11 +146,13 @@ const messages = {
     question1: {
         channel: defineMessage({
             id: 'convertChannel.question1',
-            defaultMessage: 'When you convert <b>{display_name}</b> to a private channel, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private channel is by invitation only.',
+            defaultMessage:
+                'When you convert <b>{display_name}</b> to a private channel, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private channel is by invitation only.',
         }),
         board: defineMessage({
             id: 'convertChannel.question1.board',
-            defaultMessage: 'When you convert <b>{display_name}</b> to a private board, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private board is by invitation only.',
+            defaultMessage:
+                'When you convert <b>{display_name}</b> to a private board, history and membership are preserved. Publicly shared files remain accessible to anyone with the link. Membership in a private board is by invitation only.',
         }),
     },
     question3: {

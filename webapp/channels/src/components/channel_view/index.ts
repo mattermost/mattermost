@@ -8,11 +8,7 @@ import {withRouter} from 'react-router-dom';
 import type {Channel} from '@mattermost/types/channels';
 
 import {fetchIsRestrictedDM} from 'mattermost-redux/actions/channels';
-import {
-    getCurrentChannel,
-    getMyChannelMembership,
-    isDeactivatedDirectChannel,
-} from 'mattermost-redux/selectors/entities/channels';
+import {getCurrentChannel, getMyChannelMembership, isDeactivatedDirectChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getRoles} from 'mattermost-redux/selectors/entities/roles_helpers';
 import {getCurrentRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
@@ -61,11 +57,11 @@ function mapStateToProps(state: GlobalState) {
     };
 }
 
-const mapDispatchToProps = ({
+const mapDispatchToProps = {
     goToLastViewedChannel,
     fetchIsRestrictedDM,
     loadPostAttributeFields,
-});
+};
 
 const connector = connect(mapStateToProps, mapDispatchToProps);
 

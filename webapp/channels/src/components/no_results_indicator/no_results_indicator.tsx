@@ -10,6 +10,7 @@ import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
 
 import {renderNoResultsVariantIllustration} from './no_results_variant_illustration';
 import {NoResultsVariant, NoResultsLayout} from './types';
+
 import './no_results_indicator.scss';
 
 interface Props {
@@ -104,7 +105,8 @@ const subtitleMap = defineMessages({
     },
     [NoResultsVariant.PinnedPosts]: {
         id: 'no_results.pinned_messages.subtitle',
-        defaultMessage: 'To pin important messages, open the context menu on a message and choose {text}. Pinned messages will be visible to everyone in this channel.',
+        defaultMessage:
+            'To pin important messages, open the context menu on a message and choose {text}. Pinned messages will be visible to everyone in this channel.',
     },
     [NoResultsVariant.ChannelFiles]: {
         id: 'no_results.channel_files.subtitle',
@@ -176,23 +178,27 @@ const NoResultsIndicator = ({
             >
                 <EmptyState
                     className='no-results__empty-state'
-                    illustration={resolvedIllustration ? {
-                        'aria-label': '',
-                        children: resolvedIllustration,
-                    } : undefined}
-                    title={title == null ? '' : (
-                        <span
-                            className={classNames(titleClassName)}
-                            data-testid='no-results-title'
-                        >
-                            {title}
-                        </span>
-                    )}
-                    description={subtitle ? (
-                        <span className={classNames(subtitleClassName)}>
-                            {subtitle}
-                        </span>
-                    ) : undefined}
+                    illustration={
+                        resolvedIllustration
+                            ? {
+                                  'aria-label': '',
+                                  children: resolvedIllustration,
+                              }
+                            : undefined
+                    }
+                    title={
+                        title == null ? (
+                            ''
+                        ) : (
+                            <span
+                                className={classNames(titleClassName)}
+                                data-testid='no-results-title'
+                            >
+                                {title}
+                            </span>
+                        )
+                    }
+                    description={subtitle ? <span className={classNames(subtitleClassName)}>{subtitle}</span> : undefined}
                 />
             </div>
         );
@@ -215,22 +221,14 @@ const NoResultsIndicator = ({
                         </h3>
                     )}
 
-                    {subtitle && (
-                        <div className={classNames('no-results__subtitle', subtitleClassName)}>
-                            {subtitle}
-                        </div>
-                    )}
+                    {subtitle && <div className={classNames('no-results__subtitle', subtitleClassName)}>{subtitle}</div>}
                 </div>
             </div>
         );
     }
 
     if (expanded) {
-        content = (
-            <div className='no-results__holder'>
-                {content}
-            </div>
-        );
+        content = <div className='no-results__holder'>{content}</div>;
     }
 
     return content;

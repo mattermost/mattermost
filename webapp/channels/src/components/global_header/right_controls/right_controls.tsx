@@ -8,14 +8,8 @@ import type {ProductIdentifier} from '@mattermost/types/products';
 
 import {isCurrentUserGuestUser} from 'mattermost-redux/selectors/entities/users';
 
-import {
-    OnboardingTourSteps,
-    OnboardingTourStepsForGuestUsers,
-} from 'components/tours';
-import {
-    CustomizeYourExperienceTour,
-    useShowOnboardingTutorialStep,
-} from 'components/tours/onboarding_tour';
+import {OnboardingTourSteps, OnboardingTourStepsForGuestUsers} from 'components/tours';
+import {CustomizeYourExperienceTour, useShowOnboardingTutorialStep} from 'components/tours/onboarding_tour';
 import UserAccountMenu from 'components/user_account_menu';
 
 import Pluggable from 'plugins/pluggable';
@@ -36,20 +30,18 @@ export type Props = {
 
 const RightControls = ({productId = null}: Props): JSX.Element => {
     // guest validation to see which point the messaging tour tip starts
-    const isGuestUser = useSelector((state: GlobalState) =>
-        isCurrentUserGuestUser(state),
-    );
+    const isGuestUser = useSelector((state: GlobalState) => isCurrentUserGuestUser(state));
     const tourStep = isGuestUser ? OnboardingTourStepsForGuestUsers.CUSTOMIZE_EXPERIENCE : OnboardingTourSteps.CUSTOMIZE_EXPERIENCE;
 
     const showCustomizeTip = useShowOnboardingTutorialStep(tourStep);
 
     return (
         <div className='globalHeader-rightControls'>
-            <PlanUpgradeButton/>
+            <PlanUpgradeButton />
             {isChannels(productId) ? (
                 <>
-                    <AtMentionsButton/>
-                    <SavedPostsButton/>
+                    <AtMentionsButton />
+                    <SavedPostsButton />
                 </>
             ) : (
                 <Pluggable
@@ -64,11 +56,11 @@ const RightControls = ({productId = null}: Props): JSX.Element => {
             >
                 {isChannels(productId) && (
                     <>
-                        <SettingsButton/>
-                        {showCustomizeTip && <CustomizeYourExperienceTour/>}
+                        <SettingsButton />
+                        {showCustomizeTip && <CustomizeYourExperienceTour />}
                     </>
                 )}
-                <UserAccountMenu/>
+                <UserAccountMenu />
             </div>
         </div>
     );

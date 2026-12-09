@@ -41,23 +41,14 @@ export type GetStateFunc<State extends GlobalState = GlobalState> = MMReduxTypes
 /**
  * A version of {@link MMReduxTypes.ActionFunc} which supports web app state and allows dispatching its actions.
  */
-export type ActionFunc<
-    Data = unknown,
-    State extends GlobalState = GlobalState,
-> = MMReduxTypes.ActionFunc<Data, State, MMAction>;
+export type ActionFunc<Data = unknown, State extends GlobalState = GlobalState> = MMReduxTypes.ActionFunc<Data, State, MMAction>;
 
 /**
  * A version of {@link MMReduxTypes.ActionFuncAsync} which supports web app state and allows dispatching its actions.
  */
-export type ActionFuncAsync<
-    Data = unknown,
-    State extends GlobalState = GlobalState,
-> = MMReduxTypes.ActionFuncAsync<Data, State, MMAction>;
+export type ActionFuncAsync<Data = unknown, State extends GlobalState = GlobalState> = MMReduxTypes.ActionFuncAsync<Data, State, MMAction>;
 
 /**
  * A version of {@link MMReduxTypes.ThunkActionFunc} which supports web app state and allows dispatching its actions.
  */
-export type ThunkActionFunc<
-    ReturnType,
-    State extends GlobalState = GlobalState,
-> = MMReduxTypes.ThunkActionFunc<ReturnType, State, MMAction>;
+export type ThunkActionFunc<ReturnType, State extends GlobalState = GlobalState> = MMReduxTypes.ThunkActionFunc<ReturnType, State, MMAction>;

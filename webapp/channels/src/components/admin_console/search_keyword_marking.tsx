@@ -14,11 +14,7 @@ type Props = {
 
 const DEBOUNCE_WAIT_TIME = 200;
 
-export default function SearchKeywordMarking({
-    keyword = '',
-    pathname,
-    children,
-}: Props) {
+export default function SearchKeywordMarking({keyword = '', pathname, children}: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
     const markJsRef = useRef<Mark>(undefined);
 
@@ -30,36 +26,36 @@ export default function SearchKeywordMarking({
         });
     }
 
-    const debouncedDoMark = useMemo(() => debounce((keywordToMark?: string, markJs?: Mark, container?: HTMLDivElement | null) => {
-        if (!keywordToMark || !container) {
-            return;
-        }
+    const debouncedDoMark = useMemo(
+        () =>
+            debounce((keywordToMark?: string, markJs?: Mark, container?: HTMLDivElement | null) => {
+                if (!keywordToMark || !container) {
+                    return;
+                }
 
-        if (markJs) {
-            // We need to mark again only after its 'done' callback is called
-            // if we dont then there is a possiblity of creating multiple marks in the same container
-            markJs.unmark({done: () => doMark(keywordToMark, container)});
-        } else {
-            // If there's no previous instance, just create a new one
-            doMark(keywordToMark, container);
-        }
-    }, DEBOUNCE_WAIT_TIME), []);
+                if (markJs) {
+                    // We need to mark again only after its 'done' callback is called
+                    // if we dont then there is a possiblity of creating multiple marks in the same container
+                    markJs.unmark({done: () => doMark(keywordToMark, container)});
+                } else {
+                    // If there's no previous instance, just create a new one
+                    doMark(keywordToMark, container);
+                }
+            }, DEBOUNCE_WAIT_TIME),
+        [],
+    );
 
     useEffect(() => {
         debouncedDoMark(keyword, markJsRef.current, containerRef.current);
 
-        return (() => {
+        return () => {
             debouncedDoMark.cancel();
 
             if (markJsRef.current) {
                 markJsRef.current.unmark();
             }
-        });
+        };
     }, [keyword, pathname]);
 
-    return (
-        <div ref={containerRef}>
-            {children}
-        </div>
-    );
+    return <div ref={containerRef}>{children}</div>;
 }

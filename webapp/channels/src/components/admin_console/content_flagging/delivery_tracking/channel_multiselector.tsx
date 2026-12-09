@@ -47,7 +47,7 @@ function Remove(props: React.ComponentProps<'div'>) {
             className='Remove'
             {...props}
         >
-            <CloseCircleSolidIcon/>
+            <CloseCircleSolidIcon />
         </div>
     );
 }
@@ -65,7 +65,7 @@ function ChannelSelectorPill(props: MultiValueProps<ChannelOption, true>) {
                 size={16}
             />
             {data.label}
-            <Remove {...removeProps}/>
+            <Remove {...removeProps} />
         </div>
     );
 }
@@ -122,8 +122,7 @@ export default function ChannelMultiSelector({id, channelIds, onChange, disabled
                 }
             });
 
-            const teamIds = [...new Set(channels.map((c) => c.team_id).filter(Boolean))].
-                filter((teamId) => !teamNames.current[teamId]);
+            const teamIds = [...new Set(channels.map((c) => c.team_id).filter(Boolean))].filter((teamId) => !teamNames.current[teamId]);
             const teamResults = await Promise.allSettled(teamIds.map((teamId) => Client4.getTeam(teamId)));
             teamResults.forEach((result) => {
                 if (result.status === 'fulfilled') {
@@ -164,49 +163,58 @@ export default function ChannelMultiSelector({id, channelIds, onChange, disabled
         resolve();
     }, [channelIds, formatMessage]);
 
-    const value = useMemo(
-        () => channelIds.map((channelId) => optionsById[channelId]).filter(Boolean),
-        [channelIds, optionsById],
+    const value = useMemo(() => channelIds.map((channelId) => optionsById[channelId]).filter(Boolean), [channelIds, optionsById]);
+
+    const loadOptions = useMemo(
+        () =>
+            debounce(async (term: string, callback: (options: ChannelOption[]) => void) => {
+                try {
+                    const channels = (await Client4.searchAllChannels(term, {exclude_default_channels: false})) as ChannelWithTeamData[];
+                    callback(
+                        channels.map((c) => ({
+                            value: c.id,
+                            label: channelLabel(c, c.team_display_name),
+                            raw: c,
+                        })),
+                    );
+                } catch {
+                    callback([]);
+                }
+            }, 200),
+        [],
     );
 
-    const loadOptions = useMemo(() => debounce(async (term: string, callback: (options: ChannelOption[]) => void) => {
-        try {
-            const channels = await Client4.searchAllChannels(term, {exclude_default_channels: false}) as ChannelWithTeamData[];
-            callback(channels.map((c) => ({
-                value: c.id,
-                label: channelLabel(c, c.team_display_name),
-                raw: c,
-            })));
-        } catch {
-            callback([]);
-        }
-    }, 200), []);
+    const handleChange = useCallback(
+        (selected: MultiValue<ChannelOption>) => {
+            const options = selected as ChannelOption[];
 
-    const handleChange = useCallback((selected: MultiValue<ChannelOption>) => {
-        const options = selected as ChannelOption[];
-
-        setOptionsById((prev) => {
-            const next = {...prev};
-            options.forEach((option) => {
-                next[option.value] = option;
+            setOptionsById((prev) => {
+                const next = {...prev};
+                options.forEach((option) => {
+                    next[option.value] = option;
+                });
+                return next;
             });
-            return next;
-        });
-        options.forEach((option) => requestedIds.current.add(option.value));
+            options.forEach((option) => requestedIds.current.add(option.value));
 
-        const selectedIds = options.map((option) => option.value);
-        const pending = channelIds.filter((channelId) => !optionsById[channelId] && !selectedIds.includes(channelId));
+            const selectedIds = options.map((option) => option.value);
+            const pending = channelIds.filter((channelId) => !optionsById[channelId] && !selectedIds.includes(channelId));
 
-        onChange([...selectedIds, ...pending]);
-    }, [channelIds, optionsById, onChange]);
+            onChange([...selectedIds, ...pending]);
+        },
+        [channelIds, optionsById, onChange],
+    );
 
-    const noChannelsMessage = useCallback((input: {inputValue: string}) => {
-        // Don't show "No channels found" before the admin has typed anything.
-        if (!input.inputValue || input.inputValue.trim() === '') {
-            return null;
-        }
-        return formatMessage({id: 'admin.dataSpillage.deliveryTracking.channelSelector.noChannels', defaultMessage: 'No channels found'});
-    }, [formatMessage]);
+    const noChannelsMessage = useCallback(
+        (input: {inputValue: string}) => {
+            // Don't show "No channels found" before the admin has typed anything.
+            if (!input.inputValue || input.inputValue.trim() === '') {
+                return null;
+            }
+            return formatMessage({id: 'admin.dataSpillage.deliveryTracking.channelSelector.noChannels', defaultMessage: 'No channels found'});
+        },
+        [formatMessage],
+    );
 
     const placeholder = formatMessage({id: 'admin.dataSpillage.deliveryTracking.channelSelector.placeholder', defaultMessage: 'Add channels...'});
 

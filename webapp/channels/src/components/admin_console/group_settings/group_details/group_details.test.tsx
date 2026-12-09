@@ -153,10 +153,7 @@ describe('components/admin_console/group_settings/group_details/GroupDetails', (
         );
         expect((ref.current as any).state.groupTeams?.length).toBe(0);
         act(() => {
-            (ref.current as any).addTeams([
-                {id: '11111111111111111111111111'} as Team,
-                {id: '22222222222222222222222222'} as Team,
-            ]);
+            (ref.current as any).addTeams([{id: '11111111111111111111111111'} as Team, {id: '22222222222222222222222222'} as Team]);
         });
         const testStateObj = (stateSubset?: GroupTeam[]) => {
             const teamIDs = stateSubset?.map((gt) => gt.team_id);
@@ -172,10 +169,12 @@ describe('components/admin_console/group_settings/group_details/GroupDetails', (
         renderWithContext(
             <GroupDetails
                 {...defaultProps}
-                group={{
-                    display_name: 'test group',
-                    allow_reference: false,
-                } as Group}
+                group={
+                    {
+                        display_name: 'test group',
+                        allow_reference: false,
+                    } as Group
+                }
                 ref={ref}
             />,
         );
@@ -191,11 +190,13 @@ describe('components/admin_console/group_settings/group_details/GroupDetails', (
         renderWithContext(
             <GroupDetails
                 {...defaultProps}
-                group={{
-                    name: '',
-                    display_name: 'test group',
-                    allow_reference: false,
-                } as Group}
+                group={
+                    {
+                        name: '',
+                        display_name: 'test group',
+                        allow_reference: false,
+                    } as Group
+                }
                 ref={ref}
             />,
         );
@@ -211,11 +212,13 @@ describe('components/admin_console/group_settings/group_details/GroupDetails', (
         renderWithContext(
             <GroupDetails
                 {...defaultProps}
-                group={{
-                    name: 'any_name_at_all',
-                    display_name: 'test group',
-                    allow_reference: false,
-                } as Group}
+                group={
+                    {
+                        name: 'any_name_at_all',
+                        display_name: 'test group',
+                        allow_reference: false,
+                    } as Group
+                }
                 ref={ref}
             />,
         );
@@ -231,7 +234,14 @@ describe('components/admin_console/group_settings/group_details/GroupDetails', (
             Object.freeze({team_id: 'team2', team_display_name: 'Team 2', team_type: 'O', scheme_admin: false}) as GroupTeam,
         ];
         const frozenGroupChannels = [
-            Object.freeze({channel_id: 'channel1', channel_display_name: 'Channel 1', channel_type: 'O', team_id: 'team1', team_display_name: 'Team 1', scheme_admin: false}) as GroupChannel,
+            Object.freeze({
+                channel_id: 'channel1',
+                channel_display_name: 'Channel 1',
+                channel_type: 'O',
+                team_id: 'team1',
+                team_display_name: 'Team 1',
+                scheme_admin: false,
+            }) as GroupChannel,
         ];
 
         const ref = React.createRef<InstanceType<typeof GroupDetails>>();
@@ -305,18 +315,8 @@ describe('components/admin_console/group_settings/group_details/GroupDetails', (
         });
 
         expect(patchGroupSyncable).toHaveBeenCalledTimes(2);
-        expect(patchGroupSyncable).toHaveBeenCalledWith(
-            'xxxxxxxxxxxxxxxxxxxxxxxxxx',
-            'team1',
-            'team',
-            {scheme_admin: true},
-        );
-        expect(patchGroupSyncable).toHaveBeenCalledWith(
-            'xxxxxxxxxxxxxxxxxxxxxxxxxx',
-            'channel1',
-            'channel',
-            {scheme_admin: false},
-        );
+        expect(patchGroupSyncable).toHaveBeenCalledWith('xxxxxxxxxxxxxxxxxxxxxxxxxx', 'team1', 'team', {scheme_admin: true});
+        expect(patchGroupSyncable).toHaveBeenCalledWith('xxxxxxxxxxxxxxxxxxxxxxxxxx', 'channel1', 'channel', {scheme_admin: false});
 
         // Verify auto_add was not included in any of the patch calls
         patchGroupSyncable.mock.calls.forEach((call) => {

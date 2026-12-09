@@ -47,13 +47,15 @@ jest.mock('components/advanced_text_editor/use_priority', () => () => ({onSubmit
 
 // The real action rows call these callbacks with no arguments, so the fakes must too:
 // forwarding the click event into onSend breaks the submit path.
-jest.mock('components/drafts/draft_actions', () => jest.fn((props: DraftActionProps) => (
-    <div>
-        <button onClick={() => props.onSend()}>{'Send draft'}</button>
-        <button onClick={() => props.onSchedule({scheduled_at: SCHEDULED_AT})}>{'Schedule draft'}</button>
-        <button onClick={() => props.onDelete()}>{'Delete draft'}</button>
-    </div>
-)));
+jest.mock('components/drafts/draft_actions', () =>
+    jest.fn((props: DraftActionProps) => (
+        <div>
+            <button onClick={() => props.onSend()}>{'Send draft'}</button>
+            <button onClick={() => props.onSchedule({scheduled_at: SCHEDULED_AT})}>{'Schedule draft'}</button>
+            <button onClick={() => props.onDelete()}>{'Delete draft'}</button>
+        </div>
+    )),
+);
 jest.mock('components/drafts/draft_actions/schedule_post_actions/scheduled_post_actions', () => (props: ScheduledPostActionProps) => (
     <div>
         <button onClick={() => props.onSend()}>{'Send scheduled post'}</button>
@@ -66,9 +68,7 @@ jest.mock('components/common/hooks/useCreateBurnOnReadAccess', () => ({
 }));
 jest.mock('components/drafts/panel/panel_body', () => () => <div>{'Panel Body'}</div>);
 jest.mock('components/edit_scheduled_post', () => () => <div>{'Edit Scheduled Post'}</div>);
-jest.mock('components/drafts/placeholder_scheduled_post_title/placeholder_scheduled_posts_title', () => () => (
-    <div>{'Placeholder Scheduled Post Title'}</div>
-));
+jest.mock('components/drafts/placeholder_scheduled_post_title/placeholder_scheduled_posts_title', () => () => <div>{'Placeholder Scheduled Post Title'}</div>);
 jest.mock('mattermost-redux/actions/posts', () => ({
     ...jest.requireActual('mattermost-redux/actions/posts'),
     getPost: () => ({type: 'MOCK_GET_POST'}),
@@ -175,7 +175,6 @@ describe('components/drafts/drafts_row', () => {
         status: 'online' as UserStatus['status'],
         displayName: 'test',
         isRemote: false,
-
     };
 
     const scheduledPost: ScheduledPost = {
@@ -213,11 +212,13 @@ describe('components/drafts/drafts_row', () => {
     let deleteDraftSpy: jest.SpyInstance;
 
     beforeEach(() => {
-        createPostSpy = jest.spyOn(Client4, 'createPost').mockResolvedValue(TestHelper.getPostMock({
-            id: 'created_post_id',
-            channel_id: channelId,
-            message: 'draft message',
-        }));
+        createPostSpy = jest.spyOn(Client4, 'createPost').mockResolvedValue(
+            TestHelper.getPostMock({
+                id: 'created_post_id',
+                channel_id: channelId,
+                message: 'draft message',
+            }),
+        );
         deleteDraftSpy = jest.spyOn(Client4, 'deleteDraft').mockResolvedValue(null);
     });
 
@@ -227,12 +228,7 @@ describe('components/drafts/drafts_row', () => {
 
     describe('sending a draft', () => {
         it('deletes the draft from the server once the post is created', async () => {
-            renderWithContext(
-                <DraftRow
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            renderWithContext(<DraftRow {...baseProps} />, initialState);
 
             await userEvent.click(screen.getByRole('button', {name: 'Send draft'}));
 
@@ -255,24 +251,15 @@ describe('components/drafts/drafts_row', () => {
                 serverDraft({channel_id: 'other_channel_id', message: 'draft in another channel', update_at: 1}),
             ];
             deleteDraftSpy.mockImplementation((deletedChannelId: string, deletedRootId: string) => {
-                serverDrafts = serverDrafts.filter(
-                    (draft) => draft.channel_id !== deletedChannelId || draft.root_id !== deletedRootId,
-                );
+                serverDrafts = serverDrafts.filter((draft) => draft.channel_id !== deletedChannelId || draft.root_id !== deletedRootId);
                 return Promise.resolve(null);
             });
             jest.spyOn(Client4, 'getUserDrafts').mockImplementation(() => Promise.resolve([...serverDrafts]));
 
             const getDrafts = makeGetDrafts(false);
-            const {store} = renderWithContext(
-                <DraftRow
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            const {store} = renderWithContext(<DraftRow {...baseProps} />, initialState);
 
-            expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(
-                ['draft message', 'draft in another channel'],
-            );
+            expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(['draft message', 'draft in another channel']);
 
             await userEvent.click(screen.getByRole('button', {name: 'Send draft'}));
             await waitFor(() => expect(deleteDraftSpy).toHaveBeenCalledTimes(1));
@@ -281,9 +268,7 @@ describe('components/drafts/drafts_row', () => {
 
             await store.dispatch(getDraftsForTeam(teamId));
 
-            expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(
-                ['draft in another channel'],
-            );
+            expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(['draft in another channel']);
         });
 
         it('deletes the thread draft from the server using its root id', async () => {
@@ -313,12 +298,7 @@ describe('components/drafts/drafts_row', () => {
                 },
             };
 
-            renderWithContext(
-                <DraftRow
-                    {...props}
-                />,
-                state,
-            );
+            renderWithContext(<DraftRow {...props} />, state);
 
             await userEvent.click(screen.getByRole('button', {name: 'Send draft'}));
 
@@ -333,16 +313,14 @@ describe('components/drafts/drafts_row', () => {
             // createPost is resolved by hand because a rejection never reaches afterSubmit at
             // all, so a failing request could not tell the two orderings apart.
             let resolveCreatePost: (post: Post) => void = () => {};
-            createPostSpy.mockImplementation(() => new Promise<Post>((resolve) => {
-                resolveCreatePost = resolve;
-            }));
-
-            renderWithContext(
-                <DraftRow
-                    {...baseProps}
-                />,
-                initialState,
+            createPostSpy.mockImplementation(
+                () =>
+                    new Promise<Post>((resolve) => {
+                        resolveCreatePost = resolve;
+                    }),
             );
+
+            renderWithContext(<DraftRow {...baseProps} />, initialState);
 
             await userEvent.click(screen.getByRole('button', {name: 'Send draft'}));
 
@@ -358,16 +336,10 @@ describe('components/drafts/drafts_row', () => {
     describe('scheduling a draft', () => {
         it('deletes the draft from the server once the post is scheduled', async () => {
             // createScheduledPost goes through doFetchWithResponse, which wraps the body in `data`.
-            const createScheduledPostSpy = jest.spyOn(Client4, 'createScheduledPost').
-                mockResolvedValue({data: scheduledPost} as ClientResponse<ScheduledPost>);
+            const createScheduledPostSpy = jest.spyOn(Client4, 'createScheduledPost').mockResolvedValue({data: scheduledPost} as ClientResponse<ScheduledPost>);
 
             const getDrafts = makeGetDrafts(false);
-            const {store} = renderWithContext(
-                <DraftRow
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            const {store} = renderWithContext(<DraftRow {...baseProps} />, initialState);
 
             await userEvent.click(screen.getByRole('button', {name: 'Schedule draft'}));
 
@@ -378,21 +350,14 @@ describe('components/drafts/drafts_row', () => {
 
             // Scheduling returns before createPost, so handleOnDelete is the only thing that
             // clears the local copy; without it the row stays in the panel.
-            await waitFor(() => expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(
-                ['draft in another channel'],
-            ));
+            await waitFor(() => expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(['draft in another channel']));
         });
 
         // Scheduling is the one send path that reports failure through afterSubmit.
         it('keeps the draft when scheduling fails', async () => {
             const createScheduledPostSpy = jest.spyOn(Client4, 'createScheduledPost').mockRejectedValue({message: 'could not schedule'});
 
-            renderWithContext(
-                <DraftRow
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            renderWithContext(<DraftRow {...baseProps} />, initialState);
 
             await userEvent.click(screen.getByRole('button', {name: 'Schedule draft'}));
 
@@ -405,12 +370,7 @@ describe('components/drafts/drafts_row', () => {
         it('reports the failure to the scheduling dialog so it stays open', async () => {
             jest.spyOn(Client4, 'createScheduledPost').mockRejectedValue({message: 'could not schedule'});
 
-            renderWithContext(
-                <DraftRow
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            renderWithContext(<DraftRow {...baseProps} />, initialState);
 
             const {onSchedule} = jest.mocked(DraftActions).mock.calls.at(-1)![0];
             let response;
@@ -439,9 +399,7 @@ describe('components/drafts/drafts_row', () => {
             await waitFor(() => expect(deleteScheduledPost).toHaveBeenCalledWith(userId, scheduledPost.id, connectionId));
 
             expect(deleteDraftSpy).not.toHaveBeenCalled();
-            expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(
-                ['draft message', 'draft in another channel'],
-            );
+            expect(getDrafts(store.getState()).map((draft) => draft.value.message)).toEqual(['draft message', 'draft in another channel']);
 
             // afterSubmit clears isScheduledPostBeingSent, so a second send must not fall
             // through to the channel draft branch.
@@ -468,7 +426,7 @@ describe('components/drafts/drafts_row', () => {
         it('offers sending a burn-on-read draft while the policy allows it', () => {
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(true);
 
-            renderWithContext(<DraftRow {...burnOnReadProps}/>, initialState);
+            renderWithContext(<DraftRow {...burnOnReadProps} />, initialState);
 
             expect(lastCanSend()).toBe(true);
         });
@@ -478,7 +436,7 @@ describe('components/drafts/drafts_row', () => {
         it('withholds sending a burn-on-read draft once the policy denies it', () => {
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(false);
 
-            renderWithContext(<DraftRow {...burnOnReadProps}/>, initialState);
+            renderWithContext(<DraftRow {...burnOnReadProps} />, initialState);
 
             expect(lastCanSend()).toBe(false);
         });
@@ -488,7 +446,7 @@ describe('components/drafts/drafts_row', () => {
         it('leaves an ordinary draft sendable even where burn-on-read is denied', () => {
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(false);
 
-            renderWithContext(<DraftRow {...baseProps}/>, initialState);
+            renderWithContext(<DraftRow {...baseProps} />, initialState);
 
             expect(lastCanSend()).toBe(true);
         });

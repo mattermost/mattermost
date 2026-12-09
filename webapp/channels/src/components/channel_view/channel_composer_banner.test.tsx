@@ -8,62 +8,58 @@ import {TestHelper} from 'utils/test_helper';
 
 import {ChannelComposerBanner} from './channel_composer_banner';
 
-const makeState = (channelId: string, components: any[] = []) => ({
-    entities: {
-        channels: {
+const makeState = (channelId: string, components: any[] = []) =>
+    ({
+        entities: {
             channels: {
-                [channelId]: TestHelper.getChannelMock({id: channelId}),
+                channels: {
+                    [channelId]: TestHelper.getChannelMock({id: channelId}),
+                },
             },
         },
-    },
-    plugins: {
-        components: {
-            ChannelComposerBanner: components,
+        plugins: {
+            components: {
+                ChannelComposerBanner: components,
+            },
         },
-    },
-} as any);
+    }) as any;
 
 describe('components/channel_view/ChannelComposerBanner', () => {
     const channelId = 'channel_id';
 
     test('no registered component — renders nothing', () => {
-        const {container} = renderWithContext(
-            <ChannelComposerBanner channelId={channelId}/>,
-            makeState(channelId, []),
-        );
+        const {container} = renderWithContext(<ChannelComposerBanner channelId={channelId} />, makeState(channelId, []));
 
         expect(container.firstChild).toBeNull();
     });
 
     test('registered component renders above the composer', () => {
-        const state = makeState(channelId, [{
-            id: 'banner-1',
-            pluginId: 'test-plugin',
-            component: () => <div data-testid='composer-banner-content'/>,
-        }]);
+        const state = makeState(channelId, [
+            {
+                id: 'banner-1',
+                pluginId: 'test-plugin',
+                component: () => <div data-testid='composer-banner-content' />,
+            },
+        ]);
 
-        renderWithContext(
-            <ChannelComposerBanner channelId={channelId}/>,
-            state,
-        );
+        renderWithContext(<ChannelComposerBanner channelId={channelId} />, state);
 
         expect(screen.getByTestId('composer-banner-content')).toBeInTheDocument();
     });
 
     test('missing channel — renders nothing', () => {
-        const state = makeState(channelId, [{
-            id: 'banner-1',
-            pluginId: 'test-plugin',
-            component: () => <div data-testid='composer-banner-content'/>,
-        }]);
+        const state = makeState(channelId, [
+            {
+                id: 'banner-1',
+                pluginId: 'test-plugin',
+                component: () => <div data-testid='composer-banner-content' />,
+            },
+        ]);
 
         // Remove the channel to simulate missing channel entity
         delete state.entities.channels.channels[channelId];
 
-        const {container} = renderWithContext(
-            <ChannelComposerBanner channelId={channelId}/>,
-            state,
-        );
+        const {container} = renderWithContext(<ChannelComposerBanner channelId={channelId} />, state);
 
         expect(container.firstChild).toBeNull();
         expect(screen.queryByTestId('composer-banner-content')).not.toBeInTheDocument();
@@ -74,19 +70,16 @@ describe('components/channel_view/ChannelComposerBanner', () => {
             {
                 id: 'banner-1',
                 pluginId: 'test-plugin',
-                component: () => <div data-testid='composer-banner-content-1'/>,
+                component: () => <div data-testid='composer-banner-content-1' />,
             },
             {
                 id: 'banner-2',
                 pluginId: 'test-plugin',
-                component: () => <div data-testid='composer-banner-content-2'/>,
+                component: () => <div data-testid='composer-banner-content-2' />,
             },
         ]);
 
-        renderWithContext(
-            <ChannelComposerBanner channelId={channelId}/>,
-            state,
-        );
+        renderWithContext(<ChannelComposerBanner channelId={channelId} />, state);
 
         const first = screen.getByTestId('composer-banner-content-1');
         const second = screen.getByTestId('composer-banner-content-2');

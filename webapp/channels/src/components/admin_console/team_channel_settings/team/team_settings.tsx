@@ -30,7 +30,7 @@ export function TeamsSettings(props: Props) {
                         title={defineMessage({id: 'admin.team_settings.title', defaultMessage: 'Teams'})}
                         subtitle={defineMessage({id: 'admin.team_settings.description', defaultMessage: 'Manage team settings.'})}
                     >
-                        <TeamList/>
+                        <TeamList />
                     </AdminPanel>
                 </div>
             </div>

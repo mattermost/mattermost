@@ -36,7 +36,10 @@ describe('components/preparing_workspace/preparing_workspace', () => {
     let completeSetup: jest.SpyInstance;
     let testSiteURL: jest.SpyInstance;
 
-    const mockConfigs = (envConfig: ConfigResult | Promise<ConfigResult>, adminConfig: ConfigResult = {data: {ExperimentalSettings: {RestrictSystemAdmin: false}}}) => {
+    const mockConfigs = (
+        envConfig: ConfigResult | Promise<ConfigResult>,
+        adminConfig: ConfigResult = {data: {ExperimentalSettings: {RestrictSystemAdmin: false}}},
+    ) => {
         (getEnvironmentConfig as jest.Mock).mockReturnValue(() => Promise.resolve(envConfig));
         (getAdminConfig as jest.Mock).mockReturnValue(() => Promise.resolve(adminConfig));
     };
@@ -145,9 +148,12 @@ describe('components/preparing_workspace/preparing_workspace', () => {
         const state = makeState();
         state.entities!.teams = {currentTeamId: '', teams: {}, myMembers: {}};
         let resolveCreateTeam: (result: unknown) => void = () => {};
-        const createTeam = jest.fn(() => new Promise((resolve) => {
-            resolveCreateTeam = resolve;
-        }));
+        const createTeam = jest.fn(
+            () =>
+                new Promise((resolve) => {
+                    resolveCreateTeam = resolve;
+                }),
+        );
         renderWizard(state, createTeam);
         await waitForConfigs();
         await completeOrganization();
@@ -182,12 +188,14 @@ describe('components/preparing_workspace/preparing_workspace', () => {
     });
 
     test('returns to the step with an error when the server rejects the URL', async () => {
-        completeSetup.mockRejectedValue(new ClientError('', {
-            message: 'invalid',
-            server_error_id: 'api.error_invalid_site_url_provided_for_onboarding',
-            status_code: 400,
-            url: '',
-        }));
+        completeSetup.mockRejectedValue(
+            new ClientError('', {
+                message: 'invalid',
+                server_error_id: 'api.error_invalid_site_url_provided_for_onboarding',
+                status_code: 400,
+                url: '',
+            }),
+        );
         renderWizard();
         await waitForConfigs();
         await completeOrganization();
@@ -237,9 +245,11 @@ describe('components/preparing_workspace/preparing_workspace', () => {
 
     test('does not add the step once the admin has left the Organization step', async () => {
         let resolveEnvConfig: (result: ConfigResult) => void = () => {};
-        mockConfigs(new Promise((resolve) => {
-            resolveEnvConfig = resolve;
-        }));
+        mockConfigs(
+            new Promise((resolve) => {
+                resolveEnvConfig = resolve;
+            }),
+        );
         renderWizard();
         await completeOrganization();
         expect(await screen.findByText(inviteTitle)).toBeInTheDocument();

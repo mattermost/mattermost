@@ -157,50 +157,50 @@ class GroupsList extends React.PureComponent<Props, State> {
 
     public renderSelectionActionButton(): JSX.Element {
         switch (this.selectionActionButtonType()) {
-        case 'link':
-            return (
-                <Button
-                    type='button'
-                    emphasis='primary'
-                    onClick={() => this.linkSelectedGroups()}
-                    disabled={this.props.readOnly}
-                    leadingIcon={<Icon glyph={<LinkVariantIcon/>}/>}
-                >
-                    <FormattedMessage
-                        id='admin.group_settings.groups_list.link_selected'
-                        defaultMessage='Link Selected Groups'
-                    />
-                </Button>
-            );
-        case 'unlink':
-            return (
-                <Button
-                    type='button'
-                    emphasis='primary'
-                    onClick={() => this.unlinkSelectedGroups()}
-                    disabled={this.props.readOnly}
-                    leadingIcon={<Icon glyph={<LinkVariantOffIcon/>}/>}
-                >
-                    <FormattedMessage
-                        id='admin.group_settings.groups_list.unlink_selected'
-                        defaultMessage='Unlink Selected Groups'
-                    />
-                </Button>
-            );
-        default:
-            return (
-                <Button
-                    type='button'
-                    emphasis='primary'
-                    disabled={this.props.readOnly}
-                    leadingIcon={<Icon glyph={<LinkVariantIcon/>}/>}
-                >
-                    <FormattedMessage
-                        id='admin.group_settings.groups_list.link_selected'
-                        defaultMessage='Link Selected Groups'
-                    />
-                </Button>
-            );
+            case 'link':
+                return (
+                    <Button
+                        type='button'
+                        emphasis='primary'
+                        onClick={() => this.linkSelectedGroups()}
+                        disabled={this.props.readOnly}
+                        leadingIcon={<Icon glyph={<LinkVariantIcon />} />}
+                    >
+                        <FormattedMessage
+                            id='admin.group_settings.groups_list.link_selected'
+                            defaultMessage='Link Selected Groups'
+                        />
+                    </Button>
+                );
+            case 'unlink':
+                return (
+                    <Button
+                        type='button'
+                        emphasis='primary'
+                        onClick={() => this.unlinkSelectedGroups()}
+                        disabled={this.props.readOnly}
+                        leadingIcon={<Icon glyph={<LinkVariantOffIcon />} />}
+                    >
+                        <FormattedMessage
+                            id='admin.group_settings.groups_list.unlink_selected'
+                            defaultMessage='Unlink Selected Groups'
+                        />
+                    </Button>
+                );
+            default:
+                return (
+                    <Button
+                        type='button'
+                        emphasis='primary'
+                        disabled={this.props.readOnly}
+                        leadingIcon={<Icon glyph={<LinkVariantIcon />} />}
+                    >
+                        <FormattedMessage
+                            id='admin.group_settings.groups_list.link_selected'
+                            defaultMessage='Link Selected Groups'
+                        />
+                    </Button>
+                );
         }
     }
     renderHeader = () => {
@@ -222,7 +222,7 @@ class GroupsList extends React.PureComponent<Props, State> {
                             defaultMessage='Mattermost Linking'
                         />
                     </div>
-                    <div className='group-actions'/>
+                    <div className='group-actions' />
                 </div>
             </div>
         );
@@ -232,7 +232,7 @@ class GroupsList extends React.PureComponent<Props, State> {
         if (this.state.loading) {
             return (
                 <div className='groups-list-loading'>
-                    <i className='fa fa-spinner fa-pulse fa-2x'/>
+                    <i className='fa fa-spinner fa-pulse fa-2x' />
                 </div>
             );
         }
@@ -366,7 +366,12 @@ class GroupsList extends React.PureComponent<Props, State> {
                     <Checkbox
                         className='filter-check'
                         checked={Boolean(this.state.filterIsLinked)}
-                        onChange={() => this.handleFilterCheck([['filterIsLinked', !this.state.filterIsLinked], ['filterIsUnlinked', false]])}
+                        onChange={() =>
+                            this.handleFilterCheck([
+                                ['filterIsLinked', !this.state.filterIsLinked],
+                                ['filterIsUnlinked', false],
+                            ])
+                        }
                     >
                         <FormattedMessage
                             id='admin.group_settings.filters.isLinked'
@@ -378,7 +383,12 @@ class GroupsList extends React.PureComponent<Props, State> {
                     <Checkbox
                         className='filter-check'
                         checked={Boolean(this.state.filterIsUnlinked)}
-                        onChange={() => this.handleFilterCheck([['filterIsUnlinked', !this.state.filterIsUnlinked], ['filterIsLinked', false]])}
+                        onChange={() =>
+                            this.handleFilterCheck([
+                                ['filterIsUnlinked', !this.state.filterIsUnlinked],
+                                ['filterIsLinked', false],
+                            ])
+                        }
                     >
                         <FormattedMessage
                             id='admin.group_settings.filters.isUnlinked'
@@ -390,7 +400,12 @@ class GroupsList extends React.PureComponent<Props, State> {
                     <Checkbox
                         className='filter-check'
                         checked={Boolean(this.state.filterIsConfigured)}
-                        onChange={() => this.handleFilterCheck([['filterIsConfigured', !this.state.filterIsConfigured], ['filterIsUnconfigured', false]])}
+                        onChange={() =>
+                            this.handleFilterCheck([
+                                ['filterIsConfigured', !this.state.filterIsConfigured],
+                                ['filterIsUnconfigured', false],
+                            ])
+                        }
                     >
                         <FormattedMessage
                             id='admin.group_settings.filters.isConfigured'
@@ -402,7 +417,12 @@ class GroupsList extends React.PureComponent<Props, State> {
                     <Checkbox
                         className='filter-check'
                         checked={Boolean(this.state.filterIsUnconfigured)}
-                        onChange={() => this.handleFilterCheck([['filterIsUnconfigured', !this.state.filterIsUnconfigured], ['filterIsConfigured', false]])}
+                        onChange={() =>
+                            this.handleFilterCheck([
+                                ['filterIsUnconfigured', !this.state.filterIsUnconfigured],
+                                ['filterIsConfigured', false],
+                            ])
+                        }
                     >
                         <FormattedMessage
                             id='admin.group_settings.filters.isUnconfigured'
@@ -452,8 +472,8 @@ class GroupsList extends React.PureComponent<Props, State> {
     };
 
     public render(): JSX.Element {
-        const startCount = (this.state.page * LDAP_GROUPS_PAGE_SIZE) + 1;
-        let endCount = (this.state.page * LDAP_GROUPS_PAGE_SIZE) + LDAP_GROUPS_PAGE_SIZE;
+        const startCount = this.state.page * LDAP_GROUPS_PAGE_SIZE + 1;
+        let endCount = this.state.page * LDAP_GROUPS_PAGE_SIZE + LDAP_GROUPS_PAGE_SIZE;
         const total = this.props.total;
         if (endCount > total) {
             endCount = total;
@@ -488,9 +508,7 @@ class GroupsList extends React.PureComponent<Props, State> {
                         />
                     </div>
                     {this.state.showFilters && this.renderSearchFilters()}
-                    <div className='group-list-link-unlink'>
-                        {this.renderSelectionActionButton()}
-                    </div>
+                    <div className='group-list-link-unlink'>{this.renderSelectionActionButton()}</div>
                 </div>
                 {this.renderHeader()}
                 <div
@@ -499,7 +517,7 @@ class GroupsList extends React.PureComponent<Props, State> {
                 >
                     {this.renderRows()}
                 </div>
-                {total > 0 &&
+                {total > 0 && (
                     <div className='groups-list--footer'>
                         <div className='counter'>
                             <FormattedMessage
@@ -521,7 +539,7 @@ class GroupsList extends React.PureComponent<Props, State> {
                             nextButtonTestId='page-link-next'
                         />
                     </div>
-                }
+                )}
             </div>
         );
     }

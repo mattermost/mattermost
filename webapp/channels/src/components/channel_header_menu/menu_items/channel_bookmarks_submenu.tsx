@@ -6,12 +6,7 @@ import React, {memo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import {
-    ChevronRightIcon,
-    LinkVariantIcon,
-    PaperclipIcon,
-    BookmarkOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {ChevronRightIcon, LinkVariantIcon, PaperclipIcon, BookmarkOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
 import {getChannelBookmarks} from 'mattermost-redux/selectors/entities/channel_bookmarks';
@@ -58,7 +53,7 @@ const ChannelBookmarksSubmenu = (props: Props) => {
                 </>
             );
         }
-        return (<>{content}</>);
+        return <>{content}</>;
     };
 
     const channelId = props.channel.id;
@@ -66,22 +61,20 @@ const ChannelBookmarksSubmenu = (props: Props) => {
     return (
         <Menu.SubMenu
             id={`channel-menu-${channelId}-bookmarks`}
-            leadingElement={<BookmarkOutlineIcon size={18}/>}
-            labels={(
+            leadingElement={<BookmarkOutlineIcon size={18} />}
+            labels={
                 <FormattedMessage
                     id='channel_menu.bookmarks'
                     defaultMessage='Bookmarks Bar'
                 />
-            )}
-            trailingElements={(
-                <ChevronRightIcon size={16}/>
-            )}
+            }
+            trailingElements={<ChevronRightIcon size={16} />}
             menuId={`channel-menu-${channelId}-menu`}
             menuAriaLabel={formatMessage({id: 'channel_menu.bookmarks', defaultMessage: 'Bookmarks Bar'})}
         >
             <Menu.Item
                 id={`channel-menu-${channelId}-bookmarks-link`}
-                leadingElement={<LinkVariantIcon size={18}/>}
+                leadingElement={<LinkVariantIcon size={18} />}
                 aria-disabled={limitReached}
                 labels={addItemLabels(
                     <FormattedMessage
@@ -98,7 +91,7 @@ const ChannelBookmarksSubmenu = (props: Props) => {
             {canUploadFiles && (
                 <Menu.Item
                     id={`channel-menu-${channelId}-bookmarks-file`}
-                    leadingElement={<PaperclipIcon size={18}/>}
+                    leadingElement={<PaperclipIcon size={18} />}
                     aria-disabled={limitReached}
                     labels={addItemLabels(
                         <FormattedMessage

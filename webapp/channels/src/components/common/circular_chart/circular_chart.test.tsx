@@ -20,7 +20,8 @@ describe('/components/common/CircularChart', () => {
             <CircularChart
                 {...baseProps}
                 type={'success'}
-            />);
+            />,
+        );
         const circularChartText = screen.getByText('75');
 
         expect(circularChartText).toBeInTheDocument();
@@ -31,7 +32,8 @@ describe('/components/common/CircularChart', () => {
             <CircularChart
                 {...{...baseProps, isPercentage: true}}
                 type={'success'}
-            />);
+            />,
+        );
         const circularChartText = screen.getByText('75 %');
 
         expect(circularChartText).toBeInTheDocument();

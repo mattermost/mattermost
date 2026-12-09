@@ -15,9 +15,7 @@ describe('components/QuickInput', () => {
         ['when value undefined', {clearable: true, onClear: () => {}}],
         ['when value empty', {value: '', clearable: true, onClear: () => {}}],
     ])('should not render clear button', (_description, props) => {
-        renderWithContext(
-            <QuickInput {...props}/>,
-        );
+        renderWithContext(<QuickInput {...props} />);
 
         expect(screen.queryByTestId('input-clear')).not.toBeInTheDocument();
     });
@@ -53,9 +51,7 @@ describe('components/QuickInput', () => {
                 <QuickInput
                     value='mock'
                     clearable={true}
-                    clearableTooltipText={
-                        <span>{'Custom'}</span>
-                    }
+                    clearableTooltipText={<span>{'Custom'}</span>}
                     onClear={() => {}}
                 />,
             );
@@ -69,7 +65,7 @@ describe('components/QuickInput', () => {
         class MockComp extends React.PureComponent {
             focus = focusFn;
             render() {
-                return <div/>;
+                return <div />;
             }
         }
         const {rerender} = renderWithContext(

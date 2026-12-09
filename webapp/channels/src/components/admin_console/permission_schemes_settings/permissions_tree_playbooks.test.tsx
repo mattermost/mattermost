@@ -12,7 +12,7 @@ import {LicenseSkus} from 'utils/constants';
 import type {Group, Permission} from './permissions_tree/types';
 
 jest.mock('components/admin_console/permission_schemes_settings/permission_group', () => {
-    return jest.fn(() => <div data-testid='permission-group'/>);
+    return jest.fn(() => <div data-testid='permission-group' />);
 });
 
 const PermissionGroup = require('components/admin_console/permission_schemes_settings/permission_group');
@@ -25,8 +25,7 @@ describe('components/admin_console/permission_schemes_settings/permissions_tree_
         selectRow: () => null,
         readOnly: false,
         onToggle: () => null,
-        license: {
-        },
+        license: {},
     };
 
     beforeEach(() => {
@@ -35,46 +34,46 @@ describe('components/admin_console/permission_schemes_settings/permissions_tree_
 
     describe('should show playbook permissions', () => {
         describe('for non-enterprise license', () => {
-            ['', LicenseSkus.Starter, LicenseSkus.Professional].forEach((licenseSku) => test(licenseSku, () => {
-                const props = {
-                    ...defaultProps,
-                    license: {
-                        isLicensed: licenseSku === '' ? 'false' : 'true',
-                        SkuShortName: licenseSku,
-                    },
-                };
+            ['', LicenseSkus.Starter, LicenseSkus.Professional].forEach((licenseSku) =>
+                test(licenseSku, () => {
+                    const props = {
+                        ...defaultProps,
+                        license: {
+                            isLicensed: licenseSku === '' ? 'false' : 'true',
+                            SkuShortName: licenseSku,
+                        },
+                    };
 
-                renderWithContext(
-                    <PermissionsTreePlaybooks {...props}/>,
-                );
+                    renderWithContext(<PermissionsTreePlaybooks {...props} />);
 
-                const groups = PermissionGroup.mock.calls[0][0].permissions;
-                expect(groups).toHaveLength(2);
-                expect((groups[0] as Group | Permission).id).toStrictEqual('playbook_public');
-                expect((groups[1] as Group | Permission).id).toStrictEqual('runs');
-            }));
+                    const groups = PermissionGroup.mock.calls[0][0].permissions;
+                    expect(groups).toHaveLength(2);
+                    expect((groups[0] as Group | Permission).id).toStrictEqual('playbook_public');
+                    expect((groups[1] as Group | Permission).id).toStrictEqual('runs');
+                }),
+            );
         });
 
         describe('for enterprise license', () => {
-            [LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced].forEach((licenseSku) => test(licenseSku, () => {
-                const props = {
-                    ...defaultProps,
-                    license: {
-                        isLicensed: 'true',
-                        SkuShortName: licenseSku,
-                    },
-                };
+            [LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced].forEach((licenseSku) =>
+                test(licenseSku, () => {
+                    const props = {
+                        ...defaultProps,
+                        license: {
+                            isLicensed: 'true',
+                            SkuShortName: licenseSku,
+                        },
+                    };
 
-                renderWithContext(
-                    <PermissionsTreePlaybooks {...props}/>,
-                );
+                    renderWithContext(<PermissionsTreePlaybooks {...props} />);
 
-                const groups = PermissionGroup.mock.calls[0][0].permissions;
-                expect(groups).toHaveLength(3);
-                expect((groups[0] as Group | Permission).id).toStrictEqual('playbook_public');
-                expect((groups[1] as Group | Permission).id).toStrictEqual('playbook_private');
-                expect((groups[2] as Group | Permission).id).toStrictEqual('runs');
-            }));
+                    const groups = PermissionGroup.mock.calls[0][0].permissions;
+                    expect(groups).toHaveLength(3);
+                    expect((groups[0] as Group | Permission).id).toStrictEqual('playbook_public');
+                    expect((groups[1] as Group | Permission).id).toStrictEqual('playbook_private');
+                    expect((groups[2] as Group | Permission).id).toStrictEqual('runs');
+                }),
+            );
         });
     });
 });

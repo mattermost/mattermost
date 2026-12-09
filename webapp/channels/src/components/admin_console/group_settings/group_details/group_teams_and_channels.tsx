@@ -32,10 +32,7 @@ type Team = {
     id: string;
     schemeAdmin?: boolean;
 };
-export default class GroupTeamsAndChannels extends React.PureComponent<
-    Props,
-    State
-> {
+export default class GroupTeamsAndChannels extends React.PureComponent<Props, State> {
     constructor(props: Props) {
         super(props);
         this.state = {
@@ -57,10 +54,7 @@ export default class GroupTeamsAndChannels extends React.PureComponent<
         this.props.onChangeRoles(id, type, roleToBe);
     };
 
-    teamsAndChannelsToEntries = (
-        teams?: GroupTeam[],
-        channels?: GroupChannel[],
-    ) => {
+    teamsAndChannelsToEntries = (teams?: GroupTeam[], channels?: GroupChannel[]) => {
         const entries: Team[] = [];
 
         const existingTeams = new Set();
@@ -69,9 +63,7 @@ export default class GroupTeamsAndChannels extends React.PureComponent<
             existingTeams.add(team.team_id);
             teamEntries.push({
                 type: team.team_type === 'O' ? 'public-team' : 'private-team',
-                hasChildren: channels?.some(
-                    (channel) => channel.team_id === team.team_id,
-                ),
+                hasChildren: channels?.some((channel) => channel.team_id === team.team_id),
                 name: team.team_display_name,
                 collapsed: this.state.collapsed[team.team_id],
                 id: team.team_id,
@@ -81,11 +73,9 @@ export default class GroupTeamsAndChannels extends React.PureComponent<
 
         const channelEntriesByTeam: Record<string, Team[]> = {};
         channels?.forEach((channel: GroupChannel) => {
-            channelEntriesByTeam[channel.team_id] =
-                channelEntriesByTeam[channel.team_id] || [];
+            channelEntriesByTeam[channel.team_id] = channelEntriesByTeam[channel.team_id] || [];
             channelEntriesByTeam[channel.team_id].push({
-                type:
-                    channel.channel_type === 'O' ? 'public-channel' : 'private-channel',
+                type: channel.channel_type === 'O' ? 'public-channel' : 'private-channel',
                 name: channel.channel_display_name,
                 id: channel.channel_id,
                 schemeAdmin: channel.scheme_admin,
@@ -94,8 +84,7 @@ export default class GroupTeamsAndChannels extends React.PureComponent<
             if (!existingTeams.has(channel.team_id)) {
                 existingTeams.add(channel.team_id);
                 teamEntries.push({
-                    type:
-                        channel.team_type === 'O' ? 'public-team' : 'private-team',
+                    type: channel.team_type === 'O' ? 'public-team' : 'private-team',
                     hasChildren: true,
                     name: channel.team_display_name,
                     collapsed: this.state.collapsed[channel.team_id],
@@ -103,9 +92,7 @@ export default class GroupTeamsAndChannels extends React.PureComponent<
                 });
             }
         });
-        teamEntries.sort((a, b) =>
-            (a.name && b.name ? a.name.localeCompare(b.name) : 0),
-        );
+        teamEntries.sort((a, b) => (a.name && b.name ? a.name.localeCompare(b.name) : 0));
         teamEntries.forEach((team) => {
             entries.push(team);
             if (team.hasChildren && !team.collapsed) {
@@ -119,16 +106,13 @@ export default class GroupTeamsAndChannels extends React.PureComponent<
     };
 
     render = () => {
-        const entries = this.teamsAndChannelsToEntries(
-            this.props.teams,
-            this.props.channels,
-        );
+        const entries = this.teamsAndChannelsToEntries(this.props.teams, this.props.channels);
 
         if (this.props.loading) {
             return (
                 <div className='group-teams-and-channels'>
                     <div className='group-teams-and-channels-loading'>
-                        <i className='fa fa-spinner fa-pulse fa-2x'/>
+                        <i className='fa fa-spinner fa-pulse fa-2x' />
                     </div>
                 </div>
             );
@@ -173,7 +157,7 @@ export default class GroupTeamsAndChannels extends React.PureComponent<
                                     defaultMessage='Assigned Roles'
                                 />
                             </th>
-                            <th style={{width: '20%'}}/>
+                            <th style={{width: '20%'}} />
                         </tr>
                     </thead>
                     <tbody className='group-teams-and-channels--body'>

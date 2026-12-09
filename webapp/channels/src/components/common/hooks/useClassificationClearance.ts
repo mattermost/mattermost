@@ -7,11 +7,7 @@ import {useDispatch, useSelector} from 'react-redux';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {fetchPropertyFields} from 'mattermost-redux/actions/properties';
-import {
-    ACCESS_CONTROL_PROPERTY_GROUP,
-    SYSTEM_TARGET_TYPE,
-    USER_OBJECT_TYPE,
-} from 'mattermost-redux/constants/properties';
+import {ACCESS_CONTROL_PROPERTY_GROUP, SYSTEM_TARGET_TYPE, USER_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 import {getAccessControlSettings} from 'mattermost-redux/selectors/entities/access_control';
 import {getPropertyGroupByName, makeGetPropertyFieldsForObjectTypeAndGroup} from 'mattermost-redux/selectors/entities/properties';
 

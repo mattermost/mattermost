@@ -88,9 +88,7 @@ describe('AppsFormActionButton', () => {
     });
 
     it('still dispatches the action and shows errors when a description is provided', async () => {
-        mockExecuteDialogAction.mockReturnValue(() =>
-            Promise.resolve({error: {message: 'boom'}}),
-        );
+        mockExecuteDialogAction.mockReturnValue(() => Promise.resolve({error: {message: 'boom'}}));
 
         renderWithContext(
             <AppsFormActionButton
@@ -219,9 +217,7 @@ describe('AppsFormActionButton', () => {
     });
 
     it('shows an error alert when the thunk resolves with {error: ...}', async () => {
-        mockExecuteDialogAction.mockReturnValue(() =>
-            Promise.resolve({error: {message: 'Something went wrong'}}),
-        );
+        mockExecuteDialogAction.mockReturnValue(() => Promise.resolve({error: {message: 'Something went wrong'}}));
 
         renderWithContext(
             <AppsFormActionButton
@@ -241,9 +237,7 @@ describe('AppsFormActionButton', () => {
     });
 
     it('shows an error alert when the thunk throws (catch branch)', async () => {
-        mockExecuteDialogAction.mockReturnValue(() =>
-            Promise.reject(new Error('network error')),
-        );
+        mockExecuteDialogAction.mockReturnValue(() => Promise.reject(new Error('network error')));
 
         renderWithContext(
             <AppsFormActionButton
@@ -296,9 +290,7 @@ describe('AppsFormActionButton', () => {
         await clickPromise;
 
         // No React "Can't perform a state update on an unmounted component" errors.
-        const unmountedErrors = consoleError.mock.calls.filter((args) =>
-            args.some((a) => typeof a === 'string' && a.includes('unmounted')),
-        );
+        const unmountedErrors = consoleError.mock.calls.filter((args) => args.some((a) => typeof a === 'string' && a.includes('unmounted')));
         expect(unmountedErrors).toHaveLength(0);
 
         consoleError.mockRestore();
@@ -333,9 +325,7 @@ describe('AppsFormActionButton', () => {
         rejectAction(new Error('network error'));
         await clickPromise;
 
-        const unmountedErrors = consoleError.mock.calls.filter((args) =>
-            args.some((a) => typeof a === 'string' && a.includes('unmounted')),
-        );
+        const unmountedErrors = consoleError.mock.calls.filter((args) => args.some((a) => typeof a === 'string' && a.includes('unmounted')));
         expect(unmountedErrors).toHaveLength(0);
 
         consoleError.mockRestore();

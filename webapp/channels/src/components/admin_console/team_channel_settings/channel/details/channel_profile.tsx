@@ -26,9 +26,9 @@ interface ChannelProfileProps {
 export const ChannelProfile = (props: ChannelProfileProps): JSX.Element => {
     const {team, channel, isArchived, isDisabled} = props;
 
-    const archiveBtn = isArchived ?
-        defineMessage({id: 'admin.channel_settings.channel_details.unarchiveChannel', defaultMessage: 'Unarchive Channel'}) :
-        defineMessage({id: 'admin.channel_settings.channel_details.archiveChannel', defaultMessage: 'Archive Channel'});
+    const archiveBtn = isArchived
+        ? defineMessage({id: 'admin.channel_settings.channel_details.unarchiveChannel', defaultMessage: 'Unarchive Channel'})
+        : defineMessage({id: 'admin.channel_settings.channel_details.archiveChannel', defaultMessage: 'Archive Channel'});
 
     let sharedBlock;
     if (channel.shared && channel.type) {
@@ -40,10 +40,8 @@ export const ChannelProfile = (props: ChannelProfileProps): JSX.Element => {
                         defaultMessage='Organizations'
                     />
                 </b>
-                <br/>
-                <SharedChannelIndicator
-                    className='shared-channel-icon'
-                />
+                <br />
+                <SharedChannelIndicator className='shared-channel-icon' />
                 <FormattedMessage
                     id='admin.channel_settings.channel_detail.channelOrganizationsMessage'
                     defaultMessage='Shared with trusted organizations'
@@ -56,7 +54,10 @@ export const ChannelProfile = (props: ChannelProfileProps): JSX.Element => {
         <AdminPanel
             id='channel_profile'
             title={defineMessage({id: 'admin.channel_settings.channel_detail.profileTitle', defaultMessage: 'Channel Profile'})}
-            subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.profileDescription', defaultMessage: 'Summary of the channel, including the channel name.'})}
+            subtitle={defineMessage({
+                id: 'admin.channel_settings.channel_detail.profileDescription',
+                defaultMessage: 'Summary of the channel, including the channel name.',
+            })}
             footer={
                 <AdminPanelFooter
                     leftActions={
@@ -66,13 +67,9 @@ export const ChannelProfile = (props: ChannelProfileProps): JSX.Element => {
                             destructive={!isArchived}
                             disabled={isDisabled}
                             onClick={props.onToggleArchive}
-                            leadingIcon={(
-                                <Icon
-                                    glyph={isArchived ? <ArchiveArrowUpOutlineIcon/> : <ArchiveOutlineIcon/>}
-                                />
-                            )}
+                            leadingIcon={<Icon glyph={isArchived ? <ArchiveArrowUpOutlineIcon /> : <ArchiveOutlineIcon />} />}
                         >
-                            <FormattedMessage {...archiveBtn}/>
+                            <FormattedMessage {...archiveBtn} />
                         </Button>
                     }
                 />
@@ -86,7 +83,7 @@ export const ChannelProfile = (props: ChannelProfileProps): JSX.Element => {
                             defaultMessage='Name'
                         />
                     </b>
-                    <br/>
+                    <br />
                     {channel.display_name}
                 </div>
                 <div className='channel-team'>
@@ -96,7 +93,7 @@ export const ChannelProfile = (props: ChannelProfileProps): JSX.Element => {
                             defaultMessage='Team'
                         />
                     </b>
-                    <br/>
+                    <br />
                     {team?.display_name}
                 </div>
                 {sharedBlock}

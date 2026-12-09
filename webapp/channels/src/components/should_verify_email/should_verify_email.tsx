@@ -60,9 +60,12 @@ const ShouldVerifyEmail = () => {
             <div className='should-verify-body-content'>
                 <ColumnLayout
                     title={formatMessage({id: 'email_verify.almost', defaultMessage: 'You’re almost done!'})}
-                    message={formatMessage({id: 'email_verify.notVerifiedBody', defaultMessage: 'Please verify your email address. Check your inbox for an email.'})}
-                    SVGElement={<EmailInboxSVG width={284}/>}
-                    extraContent={(
+                    message={formatMessage({
+                        id: 'email_verify.notVerifiedBody',
+                        defaultMessage: 'Please verify your email address. Check your inbox for an email.',
+                    })}
+                    SVGElement={<EmailInboxSVG width={284} />}
+                    extraContent={
                         <div className='should-verify-body-content-extra'>
                             <div className='should-verify-body-content-buttons'>
                                 <SaveButton
@@ -82,27 +85,21 @@ const ShouldVerifyEmail = () => {
                             </div>
                             <div className={classNames('should-verify-body-content-message', resendStatus)}>
                                 <i
-                                    className={classNames(
-                                        'should-verify-body-content-message-icon',
-                                        'icon',
-                                        'icon-12',
-                                        {
-                                            'icon-check': resendStatus === ResendStatus.SUCCESS,
-                                            'icon-alert-outline': resendStatus === ResendStatus.FAILURE,
-                                        },
-                                    )}
+                                    className={classNames('should-verify-body-content-message-icon', 'icon', 'icon-12', {
+                                        'icon-check': resendStatus === ResendStatus.SUCCESS,
+                                        'icon-alert-outline': resendStatus === ResendStatus.FAILURE,
+                                    })}
                                 />
                                 <span className='should-verify-body-content-message-label'>
-                                    {resendStatus === ResendStatus.SUCCESS ? (
-                                        formatMessage({id: 'email_verify.sent', defaultMessage: 'Verification email sent'})
-                                    ) : (
-                                        (resendStatus === ResendStatus.FAILURE && formatMessage({id: 'email_verify.failed', defaultMessage: 'Failed to send verification email'})) ||
-                                        ''
-                                    )}
+                                    {resendStatus === ResendStatus.SUCCESS
+                                        ? formatMessage({id: 'email_verify.sent', defaultMessage: 'Verification email sent'})
+                                        : (resendStatus === ResendStatus.FAILURE &&
+                                              formatMessage({id: 'email_verify.failed', defaultMessage: 'Failed to send verification email'})) ||
+                                          ''}
                                 </span>
                             </div>
                         </div>
-                    )}
+                    }
                 />
             </div>
         </div>

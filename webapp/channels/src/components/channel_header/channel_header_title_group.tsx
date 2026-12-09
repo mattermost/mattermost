@@ -17,9 +17,7 @@ type Props = {
     gmMembers?: UserProfile[];
 };
 
-const ChannelHeaderTitleGroup = ({
-    gmMembers,
-}: Props) => {
+const ChannelHeaderTitleGroup = ({gmMembers}: Props) => {
     const currentUser = useSelector(getCurrentUser);
     const teammateNameDisplaySetting = useSelector(getTeammateNameDisplaySetting);
     const channel = useSelector(getCurrentChannel);
@@ -60,7 +58,7 @@ const ChannelHeaderTitleGroup = ({
                     <React.Fragment key={user?.id}>
                         {index > 0 && ', '}
                         {displayName}
-                        {isGuest(user?.roles ?? '') && <GuestTag/>}
+                        {isGuest(user?.roles ?? '') && <GuestTag />}
                     </React.Fragment>
                 );
             })}

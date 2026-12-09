@@ -19,27 +19,30 @@ type Props = {
 export default function MsgTyping(props: Props) {
     const {userStartedTyping, userStoppedTyping} = props;
     useWebSocket({
-        handler: useCallback((msg: WebSocketMessage) => {
-            if (msg.event === WebSocketEvents.Typing) {
-                const channelId = msg.broadcast.channel_id;
-                const rootId = msg.data.parent_id;
-                const userId = msg.data.user_id;
+        handler: useCallback(
+            (msg: WebSocketMessage) => {
+                if (msg.event === WebSocketEvents.Typing) {
+                    const channelId = msg.broadcast.channel_id;
+                    const rootId = msg.data.parent_id;
+                    const userId = msg.data.user_id;
 
-                if (props.channelId === channelId && props.rootId === rootId) {
-                    userStartedTyping(userId, channelId, rootId, Date.now());
+                    if (props.channelId === channelId && props.rootId === rootId) {
+                        userStartedTyping(userId, channelId, rootId, Date.now());
+                    }
+                } else if (msg.event === WebSocketEvents.Posted) {
+                    const post = JSON.parse(msg.data.post);
+
+                    const channelId = post.channel_id;
+                    const rootId = post.root_id;
+                    const userId = post.user_id;
+
+                    if (props.channelId === channelId && props.rootId === rootId) {
+                        userStoppedTyping(userId, channelId, rootId, Date.now());
+                    }
                 }
-            } else if (msg.event === WebSocketEvents.Posted) {
-                const post = JSON.parse(msg.data.post);
-
-                const channelId = post.channel_id;
-                const rootId = post.root_id;
-                const userId = post.user_id;
-
-                if (props.channelId === channelId && props.rootId === rootId) {
-                    userStoppedTyping(userId, channelId, rootId, Date.now());
-                }
-            }
-        }, [props.channelId, props.rootId, userStartedTyping, userStoppedTyping]),
+            },
+            [props.channelId, props.rootId, userStartedTyping, userStoppedTyping],
+        ),
     });
 
     const getTypingText = () => {
@@ -70,14 +73,12 @@ export default function MsgTyping(props: Props) {
                 id='msg_typing.areTyping'
                 defaultMessage='{users} and {last} are typing...'
                 values={{
-                    users: (users.join(', ')),
+                    users: users.join(', '),
                     last,
                 }}
             />
         );
     };
 
-    return (
-        <span className='msg-typing'>{getTypingText()}</span>
-    );
+    return <span className='msg-typing'>{getTypingText()}</span>;
 }

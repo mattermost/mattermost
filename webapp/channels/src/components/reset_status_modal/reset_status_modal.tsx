@@ -109,7 +109,6 @@ const messages: Record<string, Record<string, MessageDescriptor>> = {
 };
 
 type Props = {
-
     /*
      * The user's preference for whether their status is automatically reset
      */
@@ -131,12 +130,11 @@ type Props = {
     onHide?: () => void;
 
     /**
-         * Function called after the modal has been hidden
-         */
+     * Function called after the modal has been hidden
+     */
     onExited?: () => void;
 
     actions: {
-
         /*
          * Function to get and then reset the user's status if needed
          */
@@ -172,21 +170,19 @@ export default class ResetStatusModal extends React.PureComponent<Props, State> 
     }
 
     public componentDidMount(): void {
-        this.props.actions.autoResetStatus().then(
-            (result) => {
-                if (result.data! === null) {
-                    return;
-                }
-                const status = result.data!;
-                const statusIsManual = status?.manual;
-                const autoResetPrefNotSet = this.props.autoResetPref === '';
+        this.props.actions.autoResetStatus().then((result) => {
+            if (result.data! === null) {
+                return;
+            }
+            const status = result.data!;
+            const statusIsManual = status?.manual;
+            const autoResetPrefNotSet = this.props.autoResetPref === '';
 
-                this.setState({
-                    currentUserStatus: status, // Set in state until status refactor where we store 'manual' field in redux
-                    show: Boolean(status?.status === UserStatuses.OUT_OF_OFFICE || (statusIsManual && autoResetPrefNotSet)),
-                });
-            },
-        );
+            this.setState({
+                currentUserStatus: status, // Set in state until status refactor where we store 'manual' field in redux
+                show: Boolean(status?.status === UserStatuses.OUT_OF_OFFICE || (statusIsManual && autoResetPrefNotSet)),
+            });
+        });
     }
 
     private hideModal = (): void => this.setState({show: false});
@@ -216,19 +212,19 @@ export default class ResetStatusModal extends React.PureComponent<Props, State> 
 
     private renderModalMessage = () => {
         if (this.props.currentUserStatus === UserStatuses.OUT_OF_OFFICE) {
-            return messages[this.state.newStatus] ? (<FormattedMessage {...messages[this.state.newStatus].auto_responder_message}/>) : '';
+            return messages[this.state.newStatus] ? <FormattedMessage {...messages[this.state.newStatus].auto_responder_message} /> : '';
         }
 
-        return messages[this.state.newStatus] ? (<FormattedMessage {...messages[this.state.newStatus].message}/>) : '';
+        return messages[this.state.newStatus] ? <FormattedMessage {...messages[this.state.newStatus].message} /> : '';
     };
 
     public render(): JSX.Element {
         const userStatus = this.state.currentUserStatus?.status || '';
-        const manualStatusTitle = messages[userStatus] ? (<FormattedMessage {...messages[userStatus].title}/>) : '';
+        const manualStatusTitle = messages[userStatus] ? <FormattedMessage {...messages[userStatus].title} /> : '';
 
         const manualStatusMessage = this.renderModalMessage();
-        const manualStatusButton = messages[this.state.newStatus] ? (<FormattedMessage {...messages[this.state.newStatus].button}/>) : '';
-        const manualStatusCancel = messages[userStatus] ? (<FormattedMessage {...messages[userStatus].cancel}/>) : '';
+        const manualStatusButton = messages[this.state.newStatus] ? <FormattedMessage {...messages[this.state.newStatus].button} /> : '';
+        const manualStatusCancel = messages[userStatus] ? <FormattedMessage {...messages[userStatus].cancel} /> : '';
 
         const manualStatusCheckbox = (
             <FormattedMessage

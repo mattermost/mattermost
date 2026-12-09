@@ -16,7 +16,7 @@ jest.mock('mattermost-redux/actions/channels', () => ({
 // ChannelIcon reads plugin overrides from the store; stub it so the picker can
 // be tested without that wiring.
 jest.mock('components/channel_type_icon', () => ({
-    ChannelIcon: () => <span data-testid='channel-icon'/>,
+    ChannelIcon: () => <span data-testid='channel-icon' />,
 }));
 
 const mockSearchAllChannels = searchAllChannels as jest.MockedFunction<any>;
@@ -36,7 +36,7 @@ describe('TestChannelPicker', () => {
     });
 
     it('searches public and private channels and renders a row per result', async () => {
-        renderWithContext(<TestChannelPicker onSelect={onSelect}/>);
+        renderWithContext(<TestChannelPicker onSelect={onSelect} />);
 
         expect(await screen.findByText('Engineering')).toBeInTheDocument();
         expect(screen.getByText('Design')).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('TestChannelPicker', () => {
     });
 
     it('reports the chosen channel id through onSelect', async () => {
-        renderWithContext(<TestChannelPicker onSelect={onSelect}/>);
+        renderWithContext(<TestChannelPicker onSelect={onSelect} />);
 
         const row = await screen.findByText('Engineering');
         await userEvent.click(row);
@@ -63,7 +63,7 @@ describe('TestChannelPicker', () => {
     });
 
     it('re-queries as the search term changes', async () => {
-        renderWithContext(<TestChannelPicker onSelect={onSelect}/>);
+        renderWithContext(<TestChannelPicker onSelect={onSelect} />);
 
         await screen.findByText('Engineering');
 
@@ -78,7 +78,7 @@ describe('TestChannelPicker', () => {
     it('shows an empty state when there are no results', async () => {
         mockSearchAllChannels.mockReturnValue(() => Promise.resolve({data: []}));
 
-        renderWithContext(<TestChannelPicker onSelect={onSelect}/>);
+        renderWithContext(<TestChannelPicker onSelect={onSelect} />);
 
         expect(await screen.findByText('No channels found')).toBeInTheDocument();
     });
@@ -86,7 +86,7 @@ describe('TestChannelPicker', () => {
     it('surfaces an error state instead of "no results" on a failed search', async () => {
         mockSearchAllChannels.mockReturnValue(() => Promise.resolve({error: new Error('network')}));
 
-        renderWithContext(<TestChannelPicker onSelect={onSelect}/>);
+        renderWithContext(<TestChannelPicker onSelect={onSelect} />);
 
         expect(await screen.findByText('Could not load channels. Check your connection and try again.')).toBeInTheDocument();
         expect(screen.queryByText('No channels found')).not.toBeInTheDocument();

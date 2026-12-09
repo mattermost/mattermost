@@ -72,7 +72,7 @@ describe('TeamSidebar', () => {
             ...props,
         } as unknown as Props;
 
-        return renderWithContext(<TeamSidebar {...allProps}/>, {entities: {teams: {currentTeamId: 'team-one'}}});
+        return renderWithContext(<TeamSidebar {...allProps} />, {entities: {teams: {currentTeamId: 'team-one'}}});
     }
 
     test('should stay in a global product while the product rail is shown', () => {

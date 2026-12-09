@@ -26,11 +26,7 @@ export const HintToast: React.FC<Props> = ({children, onDismiss}: Props) => {
             data-testid={HINT_TOAST_TESTID}
             className='hint-toast'
         >
-            <div
-                className='hint-toast__message'
-            >
-                {children}
-            </div>
+            <div className='hint-toast__message'>{children}</div>
             <div
                 className='hint-toast__dismiss'
                 onClick={handleDismiss}

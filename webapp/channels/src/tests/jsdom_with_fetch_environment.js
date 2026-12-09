@@ -7,15 +7,7 @@ const {TestEnvironment} = require('jest-environment-jsdom');
 
 // jsdom doesn't implement fetch, so expose Node's built-in one, which nock intercepts, along with the globals that
 // nock and fetch need and jsdom is missing.
-const nodeGlobals = [
-    'Headers',
-    'Response',
-    'ReadableStream',
-    'TransformStream',
-    'WritableStream',
-    'TextDecoder',
-    'TextEncoder',
-];
+const nodeGlobals = ['Headers', 'Response', 'ReadableStream', 'TransformStream', 'WritableStream', 'TextDecoder', 'TextEncoder'];
 
 // Node's fetch only accepts its own AbortSignal, so follow jsdom's signals with a Node one.
 function toNodeSignal(signal) {

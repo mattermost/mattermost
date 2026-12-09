@@ -9,9 +9,7 @@ import RedactedFilesPlaceholder from './index';
 
 describe('RedactedFilesPlaceholder', () => {
     it('should render title "Files not available"', () => {
-        renderWithContext(
-            <RedactedFilesPlaceholder count={1}/>,
-        );
+        renderWithContext(<RedactedFilesPlaceholder count={1} />);
 
         const placeholder = screen.getByTestId('redactedFilesPlaceholder');
         expect(placeholder).toBeInTheDocument();
@@ -19,19 +17,13 @@ describe('RedactedFilesPlaceholder', () => {
     });
 
     it('should render subtitle about attribute restriction', () => {
-        renderWithContext(
-            <RedactedFilesPlaceholder count={1}/>,
-        );
+        renderWithContext(<RedactedFilesPlaceholder count={1} />);
 
-        expect(screen.getByTestId('redactedFilesPlaceholder')).toHaveTextContent(
-            /Access to files is restricted based on attributes/,
-        );
+        expect(screen.getByTestId('redactedFilesPlaceholder')).toHaveTextContent(/Access to files is restricted based on attributes/);
     });
 
     it('should render normal (non-compact) layout by default', () => {
-        const {container} = renderWithContext(
-            <RedactedFilesPlaceholder count={2}/>,
-        );
+        const {container} = renderWithContext(<RedactedFilesPlaceholder count={2} />);
 
         expect(container.querySelector('.post-image__columns')).toBeInTheDocument();
         expect(container.querySelector('.post-image__column--redacted')).toBeInTheDocument();
@@ -51,9 +43,7 @@ describe('RedactedFilesPlaceholder', () => {
     });
 
     it('should render file icon', () => {
-        const {container} = renderWithContext(
-            <RedactedFilesPlaceholder count={1}/>,
-        );
+        const {container} = renderWithContext(<RedactedFilesPlaceholder count={1} />);
 
         expect(container.querySelector('svg')).toBeInTheDocument();
     });

@@ -12,10 +12,14 @@ import type {FilterOption} from '../filter';
 
 describe('admin_console/filter/team_filter_dropdown/TeamFilterDropdown', () => {
     const getBaseProps = () => ({
-        getTeams: jest.fn().mockResolvedValue({data: {teams: [
-            {id: 'team-1', display_name: 'Alpha Team'},
-            {id: 'team-2', display_name: 'Beta Team'},
-        ]}}),
+        getTeams: jest.fn().mockResolvedValue({
+            data: {
+                teams: [
+                    {id: 'team-1', display_name: 'Alpha Team'},
+                    {id: 'team-2', display_name: 'Beta Team'},
+                ],
+            },
+        }),
         searchTeams: jest.fn().mockResolvedValue({data: {teams: []}}),
         updateValues: jest.fn(),
     });

@@ -116,13 +116,15 @@ describe('modal_utils', () => {
                 password: 'PASSWORD',
             });
 
-            expect(Client4.acceptInviteRemoteCluster).toHaveBeenCalledWith(expect.objectContaining({
-                display_name: 'Acme',
-                default_team_id: 'team-1',
-                invite: 'INVITE',
-                password: 'PASSWORD',
-                name: 'acme',
-            }));
+            expect(Client4.acceptInviteRemoteCluster).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    display_name: 'Acme',
+                    default_team_id: 'team-1',
+                    invite: 'INVITE',
+                    password: 'PASSWORD',
+                    name: 'acme',
+                }),
+            );
             expect(rc).toBe(accepted);
         });
     });
@@ -187,9 +189,7 @@ describe('modal_utils', () => {
         });
 
         it('onConfirm aggregates per-channel results and errors', async () => {
-            const spy = jest.spyOn(Client4, 'sharedChannelRemoteInvite').
-                mockResolvedValueOnce({status: 'OK'}).
-                mockRejectedValueOnce({server_error_id: 'oops'});
+            const spy = jest.spyOn(Client4, 'sharedChannelRemoteInvite').mockResolvedValueOnce({status: 'OK'}).mockRejectedValueOnce({server_error_id: 'oops'});
 
             const {result} = renderHookWithContext(() => useSharedChannelsAdd('rc-1'));
 
@@ -197,10 +197,7 @@ describe('modal_utils', () => {
                 result.current.promptAdd();
             });
 
-            const channels = [
-                {id: 'ch-ok'},
-                {id: 'ch-fail'},
-            ] as any;
+            const channels = [{id: 'ch-ok'}, {id: 'ch-fail'}] as any;
             const res = await mockOpenedModals[0].dialogProps.onConfirm(channels);
 
             expect(spy).toHaveBeenCalledTimes(2);

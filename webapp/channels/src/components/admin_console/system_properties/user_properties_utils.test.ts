@@ -38,9 +38,7 @@ function getBaseState(): DeepPartial<GlobalState> {
                     [otherUser.id]: otherUser,
                 },
             },
-            general: {
-
-            },
+            general: {},
         },
     };
 }
@@ -122,7 +120,7 @@ describe('useUserPropertyFields', () => {
             const [, read] = result.current;
             expect(read.loading).toBe(false);
         });
-        const [fields2,,, ops2] = result.current;
+        const [fields2, , , ops2] = result.current;
 
         act(() => {
             ops2.update({...fields2.data[field1.id], name: 'changed_attribute_value'});
@@ -145,20 +143,26 @@ describe('useUserPropertyFields', () => {
         });
 
         await waitFor(() => {
-            const [,, pending] = result.current;
+            const [, , pending] = result.current;
             expect(pending.saving).toBe(false);
         });
 
-        expect(patchField).toHaveBeenCalledWith(field1.id, {type: 'text', name: 'changed_attribute_value', attrs: {sort_order: 1, value_type: '', visibility: 'when_set'}});
+        expect(patchField).toHaveBeenCalledWith(field1.id, {
+            type: 'text',
+            name: 'changed_attribute_value',
+            attrs: {sort_order: 1, value_type: '', visibility: 'when_set'},
+        });
 
-        const [fields4,, pendingIO4] = result.current;
+        const [fields4, , pendingIO4] = result.current;
         expect(pendingIO4.hasChanges).toBe(false);
         expect(pendingIO4.error).toBe(undefined);
         expect(fields4.data[field1.id].name).toBe('changed_attribute_value');
     });
 
     it('should successfully handle reordering', async () => {
-        patchField.mockImplementation((id: string, patch: UserPropertyFieldPatch) => Promise.resolve({...baseField, ...patch, id, update_at: Date.now()} as UserPropertyField));
+        patchField.mockImplementation((id: string, patch: UserPropertyFieldPatch) =>
+            Promise.resolve({...baseField, ...patch, id, update_at: Date.now()} as UserPropertyField),
+        );
 
         const {result, rerender} = renderHookWithContext(() => {
             return useUserPropertyFields();
@@ -173,7 +177,7 @@ describe('useUserPropertyFields', () => {
             const [, read] = result.current;
             expect(read.loading).toBe(false);
         });
-        const [fields2,,, ops2] = result.current;
+        const [fields2, , , ops2] = result.current;
 
         act(() => {
             ops2.reorder(fields2.data[field1.id], 0);
@@ -197,14 +201,22 @@ describe('useUserPropertyFields', () => {
         });
 
         await waitFor(() => {
-            const [,, pending] = result.current;
+            const [, , pending] = result.current;
             expect(pending.saving).toBe(false);
         });
 
-        expect(patchField).toHaveBeenCalledWith(field1.id, {type: 'text', name: 'test_attribute_1', attrs: {sort_order: 0, value_type: '', visibility: 'when_set'}});
-        expect(patchField).toHaveBeenCalledWith(field0.id, {type: 'text', name: 'test_attribute_0', attrs: {sort_order: 1, value_type: '', visibility: 'when_set'}});
+        expect(patchField).toHaveBeenCalledWith(field1.id, {
+            type: 'text',
+            name: 'test_attribute_1',
+            attrs: {sort_order: 0, value_type: '', visibility: 'when_set'},
+        });
+        expect(patchField).toHaveBeenCalledWith(field0.id, {
+            type: 'text',
+            name: 'test_attribute_0',
+            attrs: {sort_order: 1, value_type: '', visibility: 'when_set'},
+        });
 
-        const [fields4,, pendingIO4] = result.current;
+        const [fields4, , pendingIO4] = result.current;
         expect(pendingIO4.hasChanges).toBe(false);
         expect(pendingIO4.error).toBe(undefined);
         expect(fields4.order).toEqual([field1.id, field0.id, field2.id, field3.id]);
@@ -224,7 +236,7 @@ describe('useUserPropertyFields', () => {
             const [, read] = result.current;
             expect(read.loading).toBe(false);
         });
-        const [,,, ops2] = result.current;
+        const [, , , ops2] = result.current;
 
         act(() => {
             ops2.delete(field1.id);
@@ -246,13 +258,13 @@ describe('useUserPropertyFields', () => {
         });
 
         await waitFor(() => {
-            const [,, pendingIO4] = result.current;
+            const [, , pendingIO4] = result.current;
             expect(pendingIO4.saving).toBe(false);
         });
 
         expect(deleteField).toHaveBeenCalledWith(field1.id);
 
-        const [fields4,,,] = result.current;
+        const [fields4, , ,] = result.current;
         expect(fields4.data).not.toHaveProperty(field1.id);
         expect(fields4.order).not.toEqual(expect.arrayContaining([field1.id]));
     });
@@ -273,7 +285,7 @@ describe('useUserPropertyFields', () => {
             const [, read] = result.current;
             expect(read.loading).toBe(false);
         });
-        const [,,, ops2] = result.current;
+        const [, , , ops2] = result.current;
 
         act(() => {
             ops2.create();
@@ -294,16 +306,14 @@ describe('useUserPropertyFields', () => {
         });
 
         await waitFor(() => {
-            const [,, pendingIO4] = result.current;
+            const [, , pendingIO4] = result.current;
             expect(pendingIO4.saving).toBe(false);
         });
 
         expect(createField).toHaveBeenCalledWith({type: 'text', name: '', attrs: {sort_order: 4, value_type: '', visibility: 'when_set'}});
 
-        const [fields4,,,] = result.current;
-        expect(Object.values(fields4.data)).toEqual(expect.arrayContaining([
-            expect.objectContaining({name: ''}),
-        ]));
+        const [fields4, , ,] = result.current;
+        expect(Object.values(fields4.data)).toEqual(expect.arrayContaining([expect.objectContaining({name: ''})]));
 
         expect(fields4.order).toEqual(expect.arrayContaining(Object.keys(fields4.data)));
     });
@@ -324,18 +334,20 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({...fields.data[field0.id], name: 'test_attribute_1'});
         });
         rerender();
 
-        const [fields,, pendingIO3] = result.current;
+        const [fields, , pendingIO3] = result.current;
         expect(fields.data[field0.id].name).toBe('test_attribute_1');
         expect(pendingIO3.hasChanges).toBe(true);
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [field0.id]: {name: ValidationWarningNameUnique},
-            [field1.id]: {name: ValidationWarningNameUnique},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [field0.id]: {name: ValidationWarningNameUnique},
+                [field1.id]: {name: ValidationWarningNameUnique},
+            }),
+        );
     });
 
     it('should validate names already taken', async () => {
@@ -354,22 +366,24 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
 
             ops.update({...fields.data[field0.id], name: 'test_attribute_1'});
             ops.update({...fields.data[field1.id], name: 'Test_something_else'});
         });
         rerender();
 
-        const [fields,, pendingIO] = result.current;
+        const [fields, , pendingIO] = result.current;
         expect(pendingIO.hasChanges).toBe(true);
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [field0.id]: {name: ValidationWarningNameTaken},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [field0.id]: {name: ValidationWarningNameTaken},
+            }),
+        );
 
         // no warning when conflict field is to be deleted
         act(() => {
-            const [,,, ops] = result.current;
+            const [, , , ops] = result.current;
             ops.delete(field1.id);
         });
         rerender();
@@ -394,17 +408,19 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
 
             ops.update({...fields.data[field0.id], name: ''});
         });
         rerender();
 
-        const [fields,, pendingIO] = result.current;
+        const [fields, , pendingIO] = result.current;
         expect(pendingIO.hasChanges).toBe(true);
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [field0.id]: {name: ValidationWarningNameRequired},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [field0.id]: {name: ValidationWarningNameRequired},
+            }),
+        );
     });
 
     it('should not warn options required for a select field whose option list was withheld', async () => {
@@ -430,7 +446,7 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({...fields.data[withheldOptionsField.id], name: 'renamed_attribute_withheld'});
         });
         rerender();
@@ -461,15 +477,17 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({...fields.data[emptyOptionsField.id], name: 'renamed_attribute_empty_options'});
         });
         rerender();
 
         const [fields] = result.current;
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [emptyOptionsField.id]: {attrs: ValidationWarningOptionsRequired},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [emptyOptionsField.id]: {attrs: ValidationWarningOptionsRequired},
+            }),
+        );
     });
 
     it('should NOT trigger Required warning for a freshly-created untouched field', async () => {
@@ -486,7 +504,7 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [,,, ops] = result.current;
+            const [, , , ops] = result.current;
             ops.create();
         });
         rerender();
@@ -516,17 +534,19 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({...fields.data[field0.id], name: ''});
             ops.update({...fields.data[field1.id], name: ''});
         });
         rerender();
 
         const [fields] = result.current;
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [field0.id]: {name: ValidationWarningNameRequired},
-            [field1.id]: {name: ValidationWarningNameRequired},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [field0.id]: {name: ValidationWarningNameRequired},
+                [field1.id]: {name: ValidationWarningNameRequired},
+            }),
+        );
     });
 
     it('should flag CEL invalid name on new field', async () => {
@@ -543,16 +563,18 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [,,, ops] = result.current;
+            const [, , , ops] = result.current;
             ops.create({name: 'My Field'});
         });
         rerender();
 
         const [fields] = result.current;
         const createdId = fields.order[fields.order.length - 1];
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [createdId]: {name: ValidationWarningNameInvalidCEL},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [createdId]: {name: ValidationWarningNameInvalidCEL},
+            }),
+        );
     });
 
     it('should flag reserved word name', async () => {
@@ -569,15 +591,17 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({...fields.data[field0.id], name: 'in'});
         });
         rerender();
 
         const [fields] = result.current;
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [field0.id]: {name: ValidationWarningNameInvalidCEL},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [field0.id]: {name: ValidationWarningNameInvalidCEL},
+            }),
+        );
     });
 
     it('should NOT flag CEL error when name is unchanged (grandfather)', async () => {
@@ -597,7 +621,7 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({
                 ...fields.data[legacyField.id],
                 attrs: {
@@ -629,15 +653,17 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({...fields.data[legacyField.id], name: '7invalid'});
         });
         rerender();
 
         const [fields] = result.current;
-        expect(fields.warnings).toEqual(expect.objectContaining({
-            [legacyField.id]: {name: ValidationWarningNameInvalidCEL},
-        }));
+        expect(fields.warnings).toEqual(
+            expect.objectContaining({
+                [legacyField.id]: {name: ValidationWarningNameInvalidCEL},
+            }),
+        );
     });
 
     it('should accept a valid rename of a legacy invalid-named field', async () => {
@@ -657,7 +683,7 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [fields,,, ops] = result.current;
+            const [fields, , , ops] = result.current;
             ops.update({...fields.data[legacyField.id], name: 'my_legacy_field'});
         });
         rerender();
@@ -680,7 +706,7 @@ describe('useUserPropertyFields', () => {
         });
 
         act(() => {
-            const [,,, ops] = result.current;
+            const [, , , ops] = result.current;
             ops.create({name: 'Text'});
             ops.create({name: 'Text'});
         });

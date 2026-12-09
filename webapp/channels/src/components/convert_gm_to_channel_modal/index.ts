@@ -9,10 +9,7 @@ import type {Channel, ChannelPropertyValuePatchItems} from '@mattermost/types/ch
 
 import {convertGroupMessageToPrivateChannel} from 'mattermost-redux/actions/channels';
 import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
-import {
-    getCurrentUserId,
-    makeGetProfilesInChannel,
-} from 'mattermost-redux/selectors/entities/users';
+import {getCurrentUserId, makeGetProfilesInChannel} from 'mattermost-redux/selectors/entities/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import {moveChannelsInSidebar} from 'actions/views/channel_sidebar';
@@ -43,17 +40,26 @@ function makeMapStateToProps() {
 
 export type Actions = {
     closeModal: (modalID: string) => void;
-    convertGroupMessageToPrivateChannel: (channelID: string, teamID: string, displayName: string, name: string, propertyValues?: ChannelPropertyValuePatchItems) => Promise<ActionResult>;
+    convertGroupMessageToPrivateChannel: (
+        channelID: string,
+        teamID: string,
+        displayName: string,
+        name: string,
+        propertyValues?: ChannelPropertyValuePatchItems,
+    ) => Promise<ActionResult>;
     moveChannelsInSidebar: (categoryId: string, targetIndex: number, draggableChannelId: string, setManualSorting?: boolean) => void;
 };
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            closeModal,
-            convertGroupMessageToPrivateChannel,
-            moveChannelsInSidebar,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                closeModal,
+                convertGroupMessageToPrivateChannel,
+                moveChannelsInSidebar,
+            },
+            dispatch,
+        ),
     };
 }
 

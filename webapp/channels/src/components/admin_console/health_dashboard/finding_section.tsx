@@ -51,7 +51,7 @@ const FindingSection = ({section, findings, now, expanded, onToggle, onMute, onU
                         size={20}
                     />
                 </span>
-                <FormattedMessage {...sectionMessages[section]}/>
+                <FormattedMessage {...sectionMessages[section]} />
                 <span className='HealthDashboard__count'>{findings.length}</span>
                 <span
                     className='HealthDashboard__sectionRule'

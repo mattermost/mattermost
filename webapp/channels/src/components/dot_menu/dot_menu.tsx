@@ -66,11 +66,7 @@ type ShortcutKeyProps = {
     shortcutKey: string;
 };
 
-const ShortcutKey = ({shortcutKey: shortcut}: ShortcutKeyProps) => (
-    <span>
-        {shortcut}
-    </span>
-);
+const ShortcutKey = ({shortcutKey: shortcut}: ShortcutKeyProps) => <span>{shortcut}</span>;
 
 function getMessageToCopy(post: Post, isChannelAutotranslated: boolean, locale: string): string {
     const originalMessage = post.message_source || post.message;
@@ -123,7 +119,6 @@ type Props = {
     hasPostAttributes?: boolean;
 
     actions: {
-
         /**
          * Function flag the post
          */
@@ -183,7 +178,6 @@ type Props = {
          * Function to quote text from the post into the message box it's shown with
          */
         quoteTextFromPost: (postId: string, isRHS: boolean, text: string) => void;
-
     }; // TechDebt: Made non-mandatory while converting to typescript
 
     canEdit: boolean;
@@ -240,7 +234,7 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         if (canEdit && isLicensed) {
             if (postEditTimeLimit !== String(Constants.UNSET_POST_EDIT_TIME_LIMIT)) {
                 const milliseconds = 1000;
-                const timeLeft = (post.create_at + (Number(postEditTimeLimit) * milliseconds)) - Utils.getTimestamp();
+                const timeLeft = post.create_at + Number(postEditTimeLimit) * milliseconds - Utils.getTimestamp();
                 if (timeLeft > 0) {
                     this.editDisableAction.fireAfter(timeLeft + milliseconds);
                 }
@@ -310,14 +304,11 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
             const isSender = this.props.post.user_id === this.props.userId;
 
             // Use shared helper to create modal handlers
-            const handlers = createBurnOnReadDeleteModalHandlers(
-                this.props.actions,
-                {
-                    postId: this.props.post.id,
-                    userId: this.props.userId,
-                    isSender,
-                },
-            );
+            const handlers = createBurnOnReadDeleteModalHandlers(this.props.actions, {
+                postId: this.props.post.id,
+                userId: this.props.userId,
+                isSender,
+            });
 
             const burnOnReadModalData = {
                 modalId: ModalIdentifiers.BURN_ON_READ_CONFIRMATION,
@@ -419,19 +410,14 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         } else {
             followingThread = !isFollowingThread;
         }
-        actions.setThreadFollow(
-            userId,
-            teamId,
-            threadId,
-            followingThread,
-        );
+        actions.setThreadFollow(userId, teamId, threadId, followingThread);
     };
 
     handleCommentClick = (e: ChangeEvent) => {
         this.props.handleCommentClick?.(e);
     };
 
-    handleMenuKeydown = (event: React.KeyboardEvent<HTMLDivElement>, forceCloseMenu?: (() => void)) => {
+    handleMenuKeydown = (event: React.KeyboardEvent<HTMLDivElement>, forceCloseMenu?: () => void) => {
         event.preventDefault();
 
         if (!forceCloseMenu) {
@@ -441,94 +427,94 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         const isShiftKeyPressed = event.shiftKey;
 
         switch (true) {
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.R):
-            if (this.props.canReply) {
-                forceCloseMenu();
-                this.handleCommentClick(event);
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.R):
+                if (this.props.canReply) {
+                    forceCloseMenu();
+                    this.handleCommentClick(event);
+                }
+                break;
 
             // edit post
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.E):
-            if (this.state.canEdit) {
-                forceCloseMenu();
-                this.handleEditMenuItemActivated();
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.E):
+                if (this.state.canEdit) {
+                    forceCloseMenu();
+                    this.handleEditMenuItemActivated();
+                }
+                break;
 
             // follow thread
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.F) && !isShiftKeyPressed:
-            if (this.props.canFollowThread) {
-                forceCloseMenu();
-                this.handleSetThreadFollow();
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.F) && !isShiftKeyPressed:
+                if (this.props.canFollowThread) {
+                    forceCloseMenu();
+                    this.handleSetThreadFollow();
+                }
+                break;
 
             // forward post
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.F) && isShiftKeyPressed:
-            if (this.props.canForward) {
-                forceCloseMenu();
-                this.handleForwardMenuItemActivated();
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.F) && isShiftKeyPressed:
+                if (this.props.canForward) {
+                    forceCloseMenu();
+                    this.handleForwardMenuItemActivated();
+                }
+                break;
 
             // copy link
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.K):
-            if (this.props.canCopyLink) {
-                forceCloseMenu();
-                this.copyLink();
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.K):
+                if (this.props.canCopyLink) {
+                    forceCloseMenu();
+                    this.copyLink();
+                }
+                break;
 
             // copy text
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.C):
-            if (this.props.canCopyText) {
-                forceCloseMenu();
-                this.copyText();
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.C):
+                if (this.props.canCopyText) {
+                    forceCloseMenu();
+                    this.copyText();
+                }
+                break;
 
             // quote
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.Q):
-            if (this.canQuotePost()) {
-                forceCloseMenu();
-                this.handleQuote();
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.Q):
+                if (this.canQuotePost()) {
+                    forceCloseMenu();
+                    this.handleQuote();
+                }
+                break;
 
             // delete post
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.DELETE):
-            forceCloseMenu();
-            this.handleDeleteMenuItemActivated();
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.DELETE):
+                forceCloseMenu();
+                this.handleDeleteMenuItemActivated();
+                break;
 
             // move thread
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.W):
-            if (this.props.canMove) {
-                forceCloseMenu();
-                this.handleMoveThreadMenuItemActivated(event);
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.W):
+                if (this.props.canMove) {
+                    forceCloseMenu();
+                    this.handleMoveThreadMenuItemActivated(event);
+                }
+                break;
 
             // pin / unpin
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.P):
-            if (this.props.canPin && !this.props.isReadOnly) {
-                forceCloseMenu();
-                this.handlePinMenuItemActivated();
-            }
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.P):
+                if (this.props.canPin && !this.props.isReadOnly) {
+                    forceCloseMenu();
+                    this.handlePinMenuItemActivated();
+                }
+                break;
 
             // save / unsave
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.S):
-            forceCloseMenu();
-            this.handleFlagMenuItemActivated();
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.S):
+                forceCloseMenu();
+                this.handleFlagMenuItemActivated();
+                break;
 
             // mark as unread
-        case Keyboard.isKeyPressed(event, Constants.KeyCodes.U):
-            forceCloseMenu();
-            this.handleMarkPostAsUnread();
-            break;
+            case Keyboard.isKeyPressed(event, Constants.KeyCodes.U):
+                forceCloseMenu();
+                this.handleMarkPostAsUnread();
+                break;
         }
     };
 
@@ -560,10 +546,10 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         const isBurnOnReadPostSender = isBurnOnReadPost && this.props.post.user_id === this.props.userId;
 
         // Determine if delete should show for BoR posts
-        const shouldShowDeleteForBoR = isBurnOnReadPost && (
-            isBurnOnReadPostSender || // Sender always sees delete
-            !this.props.isUnrevealedBurnOnReadPost // Receiver sees delete only if revealed (not concealed)
-        );
+        const shouldShowDeleteForBoR =
+            isBurnOnReadPost &&
+            (isBurnOnReadPostSender || // Sender always sees delete
+                !this.props.isUnrevealedBurnOnReadPost); // Receiver sees delete only if revealed (not concealed)
 
         const translation = PostUtils.getPostTranslation(this.props.post, this.props.intl.locale);
         const showTranslation = this.props.isChannelAutotranslated && translation?.state === 'ready' && this.props.post.type === '';
@@ -581,25 +567,29 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
             <FormattedMessage
                 id='threading.threadMenu.unfollow'
                 defaultMessage='Unfollow thread'
-            />);
+            />
+        );
 
         const unFollowMessageLabel = (
             <FormattedMessage
                 id='threading.threadMenu.unfollowMessage'
                 defaultMessage='Unfollow message'
-            />);
+            />
+        );
 
         const followThreadLabel = (
             <FormattedMessage
                 id='threading.threadMenu.follow'
                 defaultMessage='Follow thread'
-            />);
+            />
+        );
 
         const followMessageLabel = (
             <FormattedMessage
                 id='threading.threadMenu.followMessage'
                 defaultMessage='Follow message'
-            />);
+            />
+        );
 
         const followPostLabel = () => {
             if (isFollowingThread) {
@@ -657,7 +647,8 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
         // 2. BoR post meeting above criteria
         const showDelete = (!isBurnOnReadPost && this.state.canDelete) || shouldShowDeleteForBoR;
 
-        const firstSectionHasItems = showReply || showQuote || showForward || showReactions || showFollowPost || showMarkAsUnread || showSave || showRemind || showPin || showMove;
+        const firstSectionHasItems =
+            showReply || showQuote || showForward || showReactions || showFollowPost || showMarkAsUnread || showSave || showRemind || showPin || showMove;
         const showPostAttributes = Boolean(!isSystemMessage && !this.props.isUnrevealedBurnOnReadPost && this.props.hasPostAttributes);
         const secondSectionHasItems = showPostAttributes || showShowTranslation || showCopyText || showCopyLink;
         const thirdSectionHasItems = showEdit || showDelete || showFlagContent;
@@ -672,7 +663,7 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                         'post-menu__item--active': this.props.isMenuOpen,
                     }),
                     'aria-label': formatMessage({id: 'post_info.dot_menu.tooltip.more', defaultMessage: 'More'}).toLowerCase(),
-                    children: <Icon glyph={<DotsHorizontalIcon/>}/>,
+                    children: <Icon glyph={<DotsHorizontalIcon />} />,
                 }}
                 menu={{
                     id: `${this.props.location}_dropdown_${this.props.post.id}`,
@@ -686,7 +677,7 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                     class: 'hidden-xs',
                 }}
             >
-                {showReply &&
+                {showReply && (
                     <Menu.Item
                         id={`reply_to_post_${this.props.post.id}`}
                         data-testid={`reply_to_post_${this.props.post.id}`}
@@ -696,12 +687,12 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                                 defaultMessage='Reply'
                             />
                         }
-                        leadingElement={<ReplyOutlineIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='R'/>}
+                        leadingElement={<ReplyOutlineIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='R' />}
                         onClick={this.handleCommentClick}
                     />
-                }
-                {showQuote &&
+                )}
+                {showQuote && (
                     <Menu.Item
                         id={`quote_post_${this.props.post.id}`}
                         data-testid={`quote_post_${this.props.post.id}`}
@@ -711,23 +702,23 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                                 defaultMessage='Quote'
                             />
                         }
-                        leadingElement={<FormatQuoteOpenIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='Q'/>}
+                        leadingElement={<FormatQuoteOpenIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='Q' />}
                         onClick={this.handleQuote}
                     />
-                }
-                {showForward &&
+                )}
+                {showForward && (
                     <Menu.Item
                         id={`forward_post_${this.props.post.id}`}
                         data-testid={`forward_post_${this.props.post.id}`}
                         labels={forwardPostItemText}
                         isLabelsRowLayout={true}
-                        leadingElement={<ArrowRightBoldOutlineIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='Shift + F'/>}
+                        leadingElement={<ArrowRightBoldOutlineIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='Shift + F' />}
                         onClick={this.handleForwardMenuItemActivated}
                     />
-                }
-                {showReactions &&
+                )}
+                {showReactions && (
                     <ChannelPermissionGate
                         channelId={this.props.post.channel_id}
                         teamId={this.props.teamId}
@@ -742,28 +733,22 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                                     defaultMessage='Add Reaction'
                                 />
                             }
-                            leadingElement={<EmoticonPlusOutlineIcon size={18}/>}
+                            leadingElement={<EmoticonPlusOutlineIcon size={18} />}
                             onClick={this.handleAddReactionMenuItemActivated}
                         />
                     </ChannelPermissionGate>
-                }
-                {showFollowPost &&
+                )}
+                {showFollowPost && (
                     <Menu.Item
                         id={`follow_post_thread_${this.props.post.id}`}
                         data-testid={`follow_post_thread_${this.props.post.id}`}
-                        trailingElements={<ShortcutKey shortcutKey='F'/>}
+                        trailingElements={<ShortcutKey shortcutKey='F' />}
                         labels={followPostLabel()}
-                        leadingElement={
-                            isFollowingThread ? (
-                                <MessageMinusOutlineIcon size={18}/>
-                            ) : (
-                                <MessageCheckOutlineIcon size={18}/>
-                            )
-                        }
+                        leadingElement={isFollowingThread ? <MessageMinusOutlineIcon size={18} /> : <MessageCheckOutlineIcon size={18} />}
                         onClick={this.handleSetThreadFollow}
                     />
-                }
-                {showMarkAsUnread &&
+                )}
+                {showMarkAsUnread && (
                     <Menu.Item
                         id={`unread_post_${this.props.post.id}`}
                         data-testid={`unread_post_${this.props.post.id}`}
@@ -773,53 +758,54 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                                 defaultMessage='Mark as Unread'
                             />
                         }
-                        leadingElement={<MarkAsUnreadIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='U'/>}
+                        leadingElement={<MarkAsUnreadIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='U' />}
                         onClick={this.handleMarkPostAsUnread}
                     />
-                }
-                {showSave &&
+                )}
+                {showSave && (
                     <Menu.Item
                         id={`save_post_${this.props.post.id}`}
                         data-testid={`save_post_${this.props.post.id}`}
                         labels={this.props.isFlagged ? removeFlag : saveFlag}
-                        leadingElement={this.props.isFlagged ? <BookmarkIcon size={18}/> : <BookmarkOutlineIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='S'/>}
+                        leadingElement={this.props.isFlagged ? <BookmarkIcon size={18} /> : <BookmarkOutlineIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='S' />}
                         onClick={this.handleFlagMenuItemActivated}
                     />
-                }
-                {showRemind &&
+                )}
+                {showRemind && (
                     <PostReminderSubMenu
                         userId={this.props.userId}
                         post={this.props.post}
                         isMilitaryTime={this.props.isMilitaryTime}
                         timezone={this.props.timezone}
                     />
-                }
-                {showPin &&
+                )}
+                {showPin && (
                     <Menu.Item
                         id={`${this.props.post.is_pinned ? 'unpin' : 'pin'}_post_${this.props.post.id}`}
                         data-testid={`pin_post_${this.props.post.id}`}
                         labels={this.props.post.is_pinned ? unPinPost : pinPost}
-                        leadingElement={this.props.post.is_pinned ? <PinIcon size={18}/> : <PinOutlineIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='P'/>}
+                        leadingElement={this.props.post.is_pinned ? <PinIcon size={18} /> : <PinOutlineIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='P' />}
                         onClick={this.handlePinMenuItemActivated}
                     />
-                }
-                {showMove &&
+                )}
+                {showMove && (
                     <Menu.Item
                         id={`move_thread_${this.props.post.id}`}
                         labels={
                             <FormattedMessage
                                 id={'post_info.move_thread'}
                                 defaultMessage={'Move Thread'}
-                            />}
-                        leadingElement={<MessageArrowRightOutlineIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='W'/>}
+                            />
+                        }
+                        leadingElement={<MessageArrowRightOutlineIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='W' />}
                         onClick={this.handleMoveThreadMenuItemActivated}
                     />
-                }
-                {firstSectionHasItems && secondSectionHasItems && <Menu.Separator/>}
+                )}
+                {firstSectionHasItems && secondSectionHasItems && <Menu.Separator />}
                 {showPostAttributes && (
                     <Menu.Item
                         id={`post_attributes_${this.props.post.id}`}
@@ -831,7 +817,7 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                                 description='Item in the three-dot (More actions) menu of a post that opens the modal for viewing and editing the attributes of that post. Plural noun.'
                             />
                         }
-                        leadingElement={<FormatListBulletedIcon size={18}/>}
+                        leadingElement={<FormatListBulletedIcon size={18} />}
                         onClick={this.handlePostAttributesMenuItemClicked}
                     />
                 )}
@@ -845,11 +831,11 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                                 defaultMessage='Show translation'
                             />
                         }
-                        leadingElement={<TranslateIcon size={18}/>}
+                        leadingElement={<TranslateIcon size={18} />}
                         onClick={this.handleShowTranslation}
                     />
                 )}
-                {showCopyText &&
+                {showCopyText && (
                     <Menu.Item
                         id={`copy_${this.props.post.id}`}
                         data-testid={`copy_${this.props.post.id}`}
@@ -857,13 +843,14 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                             <FormattedMessage
                                 id='post_info.copy'
                                 defaultMessage='Copy Text'
-                            />}
-                        leadingElement={<ContentCopyIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='C'/>}
+                            />
+                        }
+                        leadingElement={<ContentCopyIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='C' />}
                         onClick={this.copyText}
                     />
-                }
-                {showCopyLink &&
+                )}
+                {showCopyLink && (
                     <Menu.Item
                         id={`permalink_${this.props.post.id}`}
                         data-testid={`permalink_${this.props.post.id}`}
@@ -871,14 +858,15 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                             <FormattedMessage
                                 id='post_info.permalink'
                                 defaultMessage='Copy Link'
-                            />}
-                        leadingElement={<LinkVariantIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='K'/>}
+                            />
+                        }
+                        leadingElement={<LinkVariantIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='K' />}
                         onClick={this.copyLink}
                     />
-                }
-                {thirdSectionHasItems && (firstSectionHasItems || secondSectionHasItems) && <Menu.Separator/>}
-                {showEdit &&
+                )}
+                {thirdSectionHasItems && (firstSectionHasItems || secondSectionHasItems) && <Menu.Separator />}
+                {showEdit && (
                     <Menu.Item
                         id={`edit_post_${this.props.post.id}`}
                         data-testid={`edit_post_${this.props.post.id}`}
@@ -886,19 +874,19 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                             <FormattedMessage
                                 id='post_info.edit'
                                 defaultMessage='Edit'
-                            />}
-                        leadingElement={<PencilOutlineIcon size={18}/>}
-                        trailingElements={<ShortcutKey shortcutKey='E'/>}
+                            />
+                        }
+                        leadingElement={<PencilOutlineIcon size={18} />}
+                        trailingElements={<ShortcutKey shortcutKey='E' />}
                         onClick={this.handleEditMenuItemActivated}
                     />
-                }
-                {
-                    showFlagContent &&
+                )}
+                {showFlagContent && (
                     <Menu.Item
                         id={`flag_post_${this.props.post.id}`}
                         className='flag_post_menu_item'
                         data-testid={`flag_post_${this.props.post.id}`}
-                        leadingElement={<AlertOutlineIcon size={18}/>}
+                        leadingElement={<AlertOutlineIcon size={18} />}
                         labels={
                             <FormattedMessage
                                 id='post_info.quarantine'
@@ -908,22 +896,23 @@ export class DotMenuClass extends React.PureComponent<Props, State> {
                         onClick={this.handleFlagPostMenuItemClicked}
                         isDestructive={true}
                     />
-                }
-                {showDelete &&
+                )}
+                {showDelete && (
                     <Menu.Item
                         id={`delete_post_${this.props.post.id}`}
                         data-testid={`delete_post_${this.props.post.id}`}
-                        leadingElement={<TrashCanOutlineIcon size={18}/>}
+                        leadingElement={<TrashCanOutlineIcon size={18} />}
                         trailingElements={<span>{'delete'}</span>}
                         labels={
                             <FormattedMessage
                                 id='post_info.del'
                                 defaultMessage='Delete'
-                            />}
+                            />
+                        }
                         onClick={this.handleDeleteMenuItemActivated}
                         isDestructive={true}
                     />
-                }
+                )}
             </Menu.Container>
         );
     }

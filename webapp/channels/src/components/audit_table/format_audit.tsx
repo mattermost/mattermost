@@ -20,12 +20,7 @@ export type Props = {
     showSession: boolean;
 };
 
-export default function FormatAudit({
-    audit,
-    showUserId,
-    showIp,
-    showSession,
-}: Props) {
+export default function FormatAudit({audit, showUserId, showIp, showSession}: Props) {
     const intl = useIntl();
     const actionURL = audit.action.replace(/\/api\/v[1-9]/, '');
 
@@ -60,103 +55,103 @@ export default function FormatAudit({
         const oauthInfo = audit.extra_info.split(' ');
 
         switch (actionURL) {
-        case '/oauth/register': {
-            const clientIdField = oauthInfo[0].split('=');
+            case '/oauth/register': {
+                const clientIdField = oauthInfo[0].split('=');
 
-            if (clientIdField[0] === 'client_id') {
-                auditDesc = formatMessage(holders.attemptedRegisterApp, {id: clientIdField[1]});
-            }
-
-            break;
-        }
-        case '/oauth/allow':
-            if (oauthInfo[0] === 'attempt') {
-                auditDesc = formatMessage(holders.attemptedAllowOAuthAccess);
-            } else if (oauthInfo[0] === 'success') {
-                auditDesc = formatMessage(holders.successfullOAuthAccess);
-            } else if (oauthInfo[0] === 'fail - redirect_uri did not match registered callback') {
-                auditDesc = formatMessage(holders.failedOAuthAccess);
-            }
-
-            break;
-        case '/oauth/access_token':
-            if (oauthInfo[0] === 'attempt') {
-                auditDesc = formatMessage(holders.attemptedOAuthToken);
-            } else if (oauthInfo[0] === 'success') {
-                auditDesc = formatMessage(holders.successfullOAuthToken);
-            } else {
-                const oauthTokenFailure = oauthInfo[0].split('-');
-
-                if (oauthTokenFailure[0].trim() === 'fail' && oauthTokenFailure[1]) {
-                    auditDesc = formatMessage(holders.oauthTokenFailed, {token: oauthTokenFailure[1].trim()});
+                if (clientIdField[0] === 'client_id') {
+                    auditDesc = formatMessage(holders.attemptedRegisterApp, {id: clientIdField[1]});
                 }
-            }
 
-            break;
-        default:
-            break;
+                break;
+            }
+            case '/oauth/allow':
+                if (oauthInfo[0] === 'attempt') {
+                    auditDesc = formatMessage(holders.attemptedAllowOAuthAccess);
+                } else if (oauthInfo[0] === 'success') {
+                    auditDesc = formatMessage(holders.successfullOAuthAccess);
+                } else if (oauthInfo[0] === 'fail - redirect_uri did not match registered callback') {
+                    auditDesc = formatMessage(holders.failedOAuthAccess);
+                }
+
+                break;
+            case '/oauth/access_token':
+                if (oauthInfo[0] === 'attempt') {
+                    auditDesc = formatMessage(holders.attemptedOAuthToken);
+                } else if (oauthInfo[0] === 'success') {
+                    auditDesc = formatMessage(holders.successfullOAuthToken);
+                } else {
+                    const oauthTokenFailure = oauthInfo[0].split('-');
+
+                    if (oauthTokenFailure[0].trim() === 'fail' && oauthTokenFailure[1]) {
+                        auditDesc = formatMessage(holders.oauthTokenFailed, {token: oauthTokenFailure[1].trim()});
+                    }
+                }
+
+                break;
+            default:
+                break;
         }
     } else if (actionURL.indexOf('/hooks') === 0) {
         const webhookInfo = audit.extra_info;
 
         switch (actionURL) {
-        case '/hooks/incoming/create':
-            if (webhookInfo === 'attempt') {
-                auditDesc = formatMessage(holders.attemptedWebhookCreate);
-            } else if (webhookInfo === 'success') {
-                auditDesc = formatMessage(holders.succcessfullWebhookCreate);
-            } else if (webhookInfo === 'fail - bad channel permissions') {
-                auditDesc = formatMessage(holders.failedWebhookCreate);
-            }
+            case '/hooks/incoming/create':
+                if (webhookInfo === 'attempt') {
+                    auditDesc = formatMessage(holders.attemptedWebhookCreate);
+                } else if (webhookInfo === 'success') {
+                    auditDesc = formatMessage(holders.succcessfullWebhookCreate);
+                } else if (webhookInfo === 'fail - bad channel permissions') {
+                    auditDesc = formatMessage(holders.failedWebhookCreate);
+                }
 
-            break;
-        case '/hooks/incoming/delete':
-            if (webhookInfo === 'attempt') {
-                auditDesc = formatMessage(holders.attemptedWebhookDelete);
-            } else if (webhookInfo === 'success') {
-                auditDesc = formatMessage(holders.successfullWebhookDelete);
-            } else if (webhookInfo === 'fail - inappropriate conditions') {
-                auditDesc = formatMessage(holders.failedWebhookDelete);
-            }
+                break;
+            case '/hooks/incoming/delete':
+                if (webhookInfo === 'attempt') {
+                    auditDesc = formatMessage(holders.attemptedWebhookDelete);
+                } else if (webhookInfo === 'success') {
+                    auditDesc = formatMessage(holders.successfullWebhookDelete);
+                } else if (webhookInfo === 'fail - inappropriate conditions') {
+                    auditDesc = formatMessage(holders.failedWebhookDelete);
+                }
 
-            break;
-        default:
-            break;
+                break;
+            default:
+                break;
         }
     } else if (actionURL.indexOf('/license') === 0) {
         const licenseInfo = audit.extra_info;
 
         switch (actionURL) {
-        case '/license/add':
-            if (licenseInfo === 'attempt') {
-                auditDesc = formatMessage(holders.attemptedLicenseAdd);
-            } else if (licenseInfo === 'success') {
-                auditDesc = formatMessage(holders.successfullLicenseAdd);
-            } else if (licenseInfo === 'failed - expired or non-started license') {
-                auditDesc = formatMessage(holders.failedExpiredLicenseAdd);
-            } else if (licenseInfo === 'failed - invalid license') {
-                auditDesc = formatMessage(holders.failedInvalidLicenseAdd);
-            }
+            case '/license/add':
+                if (licenseInfo === 'attempt') {
+                    auditDesc = formatMessage(holders.attemptedLicenseAdd);
+                } else if (licenseInfo === 'success') {
+                    auditDesc = formatMessage(holders.successfullLicenseAdd);
+                } else if (licenseInfo === 'failed - expired or non-started license') {
+                    auditDesc = formatMessage(holders.failedExpiredLicenseAdd);
+                } else if (licenseInfo === 'failed - invalid license') {
+                    auditDesc = formatMessage(holders.failedInvalidLicenseAdd);
+                }
 
-            break;
-        case '/license/remove':
-            auditDesc = formatMessage(holders.licenseRemoved);
-            break;
-        default:
-            break;
+                break;
+            case '/license/remove':
+                auditDesc = formatMessage(holders.licenseRemoved);
+                break;
+            default:
+                break;
         }
     } else if (actionURL.indexOf('/admin/download_compliance_report') === 0) {
         auditDesc = toTitleCase(audit.extra_info);
     } else {
         switch (actionURL) {
-        case '/logout':
-            auditDesc = formatMessage(holders.logout);
-            break;
-        case '/verify_email':
-            auditDesc = formatMessage(holders.verified);
-            break;
-        default:
-            break;
+            case '/logout':
+                auditDesc = formatMessage(holders.logout);
+                break;
+            case '/verify_email':
+                auditDesc = formatMessage(holders.verified);
+                break;
+            default:
+                break;
         }
     }
 

@@ -45,13 +45,7 @@ type Props = {
 };
 
 const SearchBar: React.FunctionComponent<Props> = (props: Props): JSX.Element => {
-    const {
-        isFocused,
-        keepFocused,
-        searchTerms,
-        suggestionProviders,
-        children = null,
-    } = props;
+    const {isFocused, keepFocused, searchTerms, suggestionProviders, children = null} = props;
 
     const searchRef = useRef<SuggestionBoxComponent>(undefined);
     const intl = useIntl();
@@ -121,7 +115,7 @@ const SearchBar: React.FunctionComponent<Props> = (props: Props): JSX.Element =>
                 aria-labelledby='searchBox'
             >
                 <div className='search__font-icon'>
-                    <i className='icon icon-magnify icon-16'/>
+                    <i className='icon icon-magnify icon-16' />
                 </div>
 
                 {props.searchType !== '' && (
@@ -174,7 +168,7 @@ const SearchBar: React.FunctionComponent<Props> = (props: Props): JSX.Element =>
                     clearable={true}
                     onClear={props.handleClear}
                 />
-                {props.isSearchingTerm && <LoadingSpinner/>}
+                {props.isSearchingTerm && <LoadingSpinner />}
                 {children}
             </form>
         </div>

@@ -54,12 +54,10 @@ function TooltipContent(props: Props) {
                 )}
                 <span className='tooltipContentTitle'>{title}</span>
             </span>
-            {props.hint && (
-                <span className='tooltipContentHint'>{hint}</span>
-            )}
+            {props.hint && <span className='tooltipContentHint'>{hint}</span>}
             {props.shortcut && (
                 <span className='tooltipContentShortcut'>
-                    <TooltipShortcut shortcut={props.shortcut}/>
+                    <TooltipShortcut shortcut={props.shortcut} />
                 </span>
             )}
         </div>

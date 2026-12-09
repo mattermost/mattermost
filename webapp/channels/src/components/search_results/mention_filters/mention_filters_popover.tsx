@@ -59,26 +59,27 @@ export default function MentionFiltersPopover({filters, teamId, showTeamSelector
     const channels = useFilterableChannels(draftTeamId);
     const teamNames = useTeamNames();
 
-    const teams = useMemo(
-        () => filterAndSortTeamsByDisplayName(myTeams, locale, teamsOrder),
-        [myTeams, locale, teamsOrder],
-    );
+    const teams = useMemo(() => filterAndSortTeamsByDisplayName(myTeams, locale, teamsOrder), [myTeams, locale, teamsOrder]);
 
     const allTeamsLabel = formatMessage({id: 'search_results.mention_filters.all_teams', defaultMessage: 'All teams'});
     const teamLabel = formatMessage({id: 'search_results.mention_filters.team', defaultMessage: 'Team'});
     const channelsLabel = formatMessage({id: 'search_results.mention_filters.channels', defaultMessage: 'Channel or Direct Messages'});
     const noChannelsLabel = formatMessage({id: 'search_results.mention_filters.no_channels', defaultMessage: 'No channels found'});
 
-    const teamOptions = useMemo<ComboboxOption[]>(() => [
-        {value: ALL_TEAMS_VALUE, label: allTeamsLabel},
-        ...teams.map((team) => ({value: team.id, label: team.display_name})),
-    ], [allTeamsLabel, teams]);
+    const teamOptions = useMemo<ComboboxOption[]>(
+        () => [{value: ALL_TEAMS_VALUE, label: allTeamsLabel}, ...teams.map((team) => ({value: team.id, label: team.display_name}))],
+        [allTeamsLabel, teams],
+    );
 
-    const channelOptions = useMemo<ComboboxOption[]>(() => channels.map((channel) => ({
-        value: channel.id,
-        label: channel.display_name,
-        secondaryLabel: draftTeamId === null && channel.team_id ? teamNames[channel.team_id] : undefined,
-    })), [channels, draftTeamId, teamNames]);
+    const channelOptions = useMemo<ComboboxOption[]>(
+        () =>
+            channels.map((channel) => ({
+                value: channel.id,
+                label: channel.display_name,
+                secondaryLabel: draftTeamId === null && channel.team_id ? teamNames[channel.team_id] : undefined,
+            })),
+        [channels, draftTeamId, teamNames],
+    );
 
     const filterChannels = (option: ComboboxOption, query: string) => {
         const channel = channels.find((c) => c.id === option.value);
@@ -93,7 +94,7 @@ export default function MentionFiltersPopover({filters, teamId, showTeamSelector
     };
 
     const selectTeam = (value: string | string[] | null) => {
-        const nextValue = Array.isArray(value) ? value[0] ?? null : value;
+        const nextValue = Array.isArray(value) ? (value[0] ?? null) : value;
         const nextTeamId = nextValue && nextValue !== ALL_TEAMS_VALUE ? nextValue : null;
         setDraftTeamId(nextTeamId);
 
@@ -184,16 +185,18 @@ export default function MentionFiltersPopover({filters, teamId, showTeamSelector
                     />
                 </legend>
                 <div className='MentionFilters__choices'>
-                    {mentionTypeOrder.filter((type) => type !== 'group' || groupMentionsAvailable).map((type) => (
-                        <Checkbox
-                            key={type}
-                            className='MentionFilters__choice'
-                            checked={draft.mentionTypes.includes(type)}
-                            onChange={() => toggleMentionType(type)}
-                        >
-                            {formatMessage(mentionTypeLabels[type])}
-                        </Checkbox>
-                    ))}
+                    {mentionTypeOrder
+                        .filter((type) => type !== 'group' || groupMentionsAvailable)
+                        .map((type) => (
+                            <Checkbox
+                                key={type}
+                                className='MentionFilters__choice'
+                                checked={draft.mentionTypes.includes(type)}
+                                onChange={() => toggleMentionType(type)}
+                            >
+                                {formatMessage(mentionTypeLabels[type])}
+                            </Checkbox>
+                        ))}
                 </div>
             </fieldset>
 

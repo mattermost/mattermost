@@ -13,10 +13,7 @@ type Props = {
     inputAndButtonStyle?: boolean;
 };
 
-const InviteMembersLink = ({
-    inviteURL,
-    inputAndButtonStyle = false,
-}: Props) => {
+const InviteMembersLink = ({inviteURL, inputAndButtonStyle = false}: Props) => {
     const copyText = useCopyText({
         text: inviteURL,
     });
@@ -24,7 +21,7 @@ const InviteMembersLink = ({
 
     return (
         <div className='InviteMembersLink'>
-            {inputAndButtonStyle &&
+            {inputAndButtonStyle && (
                 <input
                     className='InviteMembersLink__input'
                     type='text'
@@ -36,7 +33,7 @@ const InviteMembersLink = ({
                     })}
                     data-testid='shareLinkInput'
                 />
-            }
+            )}
             <button
                 className={`InviteMembersLink__button${inputAndButtonStyle ? '' : '--single'}`}
                 onClick={copyText.onClick}
@@ -44,7 +41,7 @@ const InviteMembersLink = ({
             >
                 {copyText.copiedRecently ? (
                     <>
-                        <i className='icon icon-check'/>
+                        <i className='icon icon-check' />
                         <FormattedMessage
                             id='onboarding_wizard.invite_members.copied_link'
                             defaultMessage='Link Copied'
@@ -52,14 +49,13 @@ const InviteMembersLink = ({
                     </>
                 ) : (
                     <>
-                        {inputAndButtonStyle ? <i className='icon icon-link-variant'/> : <i className='icon icon-content-copy'/>}
+                        {inputAndButtonStyle ? <i className='icon icon-link-variant' /> : <i className='icon icon-content-copy' />}
                         <FormattedMessage
                             id='onboarding_wizard.invite_members.copy_link'
                             defaultMessage='Copy Link'
                         />
                     </>
-                )
-                }
+                )}
             </button>
         </div>
     );

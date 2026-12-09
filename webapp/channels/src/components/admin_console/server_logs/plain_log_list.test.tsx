@@ -32,7 +32,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     });
 
     test('should render log lines', () => {
-        renderWithContext(<PlainLogList {...defaultProps}/>);
+        renderWithContext(<PlainLogList {...defaultProps} />);
 
         expect(screen.getByText(/Starting server/)).toBeInTheDocument();
         expect(screen.getByText(/Something went wrong/)).toBeInTheDocument();
@@ -76,7 +76,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     });
 
     test('should call onReload when reload button is clicked', async () => {
-        renderWithContext(<PlainLogList {...defaultProps}/>);
+        renderWithContext(<PlainLogList {...defaultProps} />);
 
         const reloadButton = screen.getByText('Reload');
         await userEvent.click(reloadButton);
@@ -170,7 +170,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     });
 
     test('should toggle line numbers on and off', async () => {
-        renderWithContext(<PlainLogList {...defaultProps}/>);
+        renderWithContext(<PlainLogList {...defaultProps} />);
 
         const content = document.querySelector('.PlainLogViewer__content');
 
@@ -190,7 +190,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     });
 
     test('should expose the line numbers toggle state', async () => {
-        renderWithContext(<PlainLogList {...defaultProps}/>);
+        renderWithContext(<PlainLogList {...defaultProps} />);
 
         const linesButton = screen.getByText('Lines').closest('button');
         expect(linesButton).toHaveAttribute('aria-pressed', 'true');
@@ -200,9 +200,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
         expect(linesButton).toHaveAttribute('aria-pressed', 'false');
     });
 
-    const getLineNumbers = () =>
-        Array.from(document.querySelectorAll('.PlainLogViewer__line')).
-            map((line) => line.getAttribute('data-line-number'));
+    const getLineNumbers = () => Array.from(document.querySelectorAll('.PlainLogViewer__line')).map((line) => line.getAttribute('data-line-number'));
 
     test('should number lines relative to the page in both sort orders', async () => {
         // The API pages backwards from the newest line, so numbering by page offset
@@ -248,7 +246,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     });
 
     test('should toggle wrap text on and off', async () => {
-        renderWithContext(<PlainLogList {...defaultProps}/>);
+        renderWithContext(<PlainLogList {...defaultProps} />);
 
         const content = document.querySelector('.PlainLogViewer__content');
 
@@ -270,7 +268,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     });
 
     test('should toggle newest first ordering', async () => {
-        renderWithContext(<PlainLogList {...defaultProps}/>);
+        renderWithContext(<PlainLogList {...defaultProps} />);
 
         // Default is oldest first, button says "Oldest"
         expect(screen.getByText('Oldest')).toBeInTheDocument();
@@ -355,7 +353,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
         });
 
         test('should copy every displayed line and confirm it', async () => {
-            renderWithContext(<PlainLogList {...defaultProps}/>);
+            renderWithContext(<PlainLogList {...defaultProps} />);
 
             await userEvent.click(screen.getByText('Copy all'));
 
@@ -365,7 +363,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
 
         test('should report a failed copy', async () => {
             writeText.mockRejectedValue(new Error('denied'));
-            renderWithContext(<PlainLogList {...defaultProps}/>);
+            renderWithContext(<PlainLogList {...defaultProps} />);
 
             await userEvent.click(screen.getByText('Copy all'));
 
@@ -375,7 +373,7 @@ describe('components/admin_console/server_logs/PlainLogList', () => {
     });
 
     test('should render download link', () => {
-        renderWithContext(<PlainLogList {...defaultProps}/>);
+        renderWithContext(<PlainLogList {...defaultProps} />);
 
         const downloadLink = screen.getByText('Download');
         expect(downloadLink).toBeInTheDocument();

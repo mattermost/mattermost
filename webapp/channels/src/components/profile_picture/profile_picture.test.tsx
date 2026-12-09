@@ -15,7 +15,7 @@ describe('components/ProfilePicture status badge', () => {
     };
 
     test('shows the status badge with its label for a user', () => {
-        renderWithContext(<ProfilePicture {...baseProps}/>);
+        renderWithContext(<ProfilePicture {...baseProps} />);
 
         expect(screen.getByRole('img', {name: 'Online'})).toBeInTheDocument();
     });

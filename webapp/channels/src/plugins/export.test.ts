@@ -2,9 +2,9 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
+import type {Root} from 'react-dom/client';
 import * as reactJSXDevRuntime from 'react/jsx-dev-runtime';
 import * as reactJSXRuntime from 'react/jsx-runtime';
-import type {Root} from 'react-dom/client';
 
 import {LogLevel} from '@mattermost/types/client4';
 
@@ -36,12 +36,11 @@ describe('window JSX runtime exports', () => {
     test.each(['jsx', 'jsxDEV'] as const)('%s creates keyed content with refs and fragments', (helper) => {
         const ref = React.createRef<HTMLSpanElement>();
         const props = {ref, children: 'Runtime child'};
-        const child = helper === 'jsx' ?
-            hostJSXRuntime.jsx('span', props, 'child-key') :
-            hostJSXDevRuntime.jsxDEV('span', props, 'child-key', false);
-        const fragment = helper === 'jsx' ?
-            hostJSXRuntime.jsxs(hostJSXRuntime.Fragment, {children: [child]}, 'fragment-key') :
-            hostJSXDevRuntime.jsxDEV(hostJSXDevRuntime.Fragment, {children: [child]}, 'fragment-key', true);
+        const child = helper === 'jsx' ? hostJSXRuntime.jsx('span', props, 'child-key') : hostJSXDevRuntime.jsxDEV('span', props, 'child-key', false);
+        const fragment =
+            helper === 'jsx'
+                ? hostJSXRuntime.jsxs(hostJSXRuntime.Fragment, {children: [child]}, 'fragment-key')
+                : hostJSXDevRuntime.jsxDEV(hostJSXDevRuntime.Fragment, {children: [child]}, 'fragment-key', true);
 
         const {getByText} = render(fragment);
         const renderedChild = getByText('Runtime child');

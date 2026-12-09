@@ -13,60 +13,48 @@ import {handleRequest, initialRequestState} from './helpers';
 
 function login(state: RequestStatusType = initialRequestState(), action: AnyAction): RequestStatusType {
     switch (action.type) {
-    case UserTypes.LOGIN_REQUEST:
-        return {...state, status: RequestStatus.STARTED};
+        case UserTypes.LOGIN_REQUEST:
+            return {...state, status: RequestStatus.STARTED};
 
-    case UserTypes.LOGIN_SUCCESS:
-        return {...state, status: RequestStatus.SUCCESS, error: null};
+        case UserTypes.LOGIN_SUCCESS:
+            return {...state, status: RequestStatus.SUCCESS, error: null};
 
-    case UserTypes.LOGIN_FAILURE:
-        return {...state, status: RequestStatus.FAILURE, error: action.error};
+        case UserTypes.LOGIN_FAILURE:
+            return {...state, status: RequestStatus.FAILURE, error: action.error};
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {...state, status: RequestStatus.NOT_STARTED, error: null};
+        case UserTypes.LOGOUT_SUCCESS:
+            return {...state, status: RequestStatus.NOT_STARTED, error: null};
 
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 
 function logout(state: RequestStatusType = initialRequestState(), action: AnyAction): RequestStatusType {
     switch (action.type) {
-    case UserTypes.LOGOUT_REQUEST:
-        return {...state, status: RequestStatus.STARTED};
+        case UserTypes.LOGOUT_REQUEST:
+            return {...state, status: RequestStatus.STARTED};
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {...state, status: RequestStatus.SUCCESS, error: null};
+        case UserTypes.LOGOUT_SUCCESS:
+            return {...state, status: RequestStatus.SUCCESS, error: null};
 
-    case UserTypes.LOGOUT_FAILURE:
-        return {...state, status: RequestStatus.FAILURE, error: action.error};
+        case UserTypes.LOGOUT_FAILURE:
+            return {...state, status: RequestStatus.FAILURE, error: action.error};
 
-    case UserTypes.RESET_LOGOUT_STATE:
-        return initialRequestState();
+        case UserTypes.RESET_LOGOUT_STATE:
+            return initialRequestState();
 
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 
 function autocompleteUsers(state: RequestStatusType = initialRequestState(), action: AnyAction): RequestStatusType {
-    return handleRequest(
-        UserTypes.AUTOCOMPLETE_USERS_REQUEST,
-        UserTypes.AUTOCOMPLETE_USERS_SUCCESS,
-        UserTypes.AUTOCOMPLETE_USERS_FAILURE,
-        state,
-        action,
-    );
+    return handleRequest(UserTypes.AUTOCOMPLETE_USERS_REQUEST, UserTypes.AUTOCOMPLETE_USERS_SUCCESS, UserTypes.AUTOCOMPLETE_USERS_FAILURE, state, action);
 }
 
 function updateMe(state: RequestStatusType = initialRequestState(), action: AnyAction): RequestStatusType {
-    return handleRequest(
-        UserTypes.UPDATE_ME_REQUEST,
-        UserTypes.UPDATE_ME_SUCCESS,
-        UserTypes.UPDATE_ME_FAILURE,
-        state,
-        action,
-    );
+    return handleRequest(UserTypes.UPDATE_ME_REQUEST, UserTypes.UPDATE_ME_SUCCESS, UserTypes.UPDATE_ME_FAILURE, state, action);
 }
 
 export default combineReducers({

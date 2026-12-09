@@ -31,8 +31,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ConvertGMtoPrivate', () => {
     test('renders the component correctly, handle click event', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ConvertGMtoPrivate channel={channel}/>
-            </WithTestMenuContext>, {},
+                <ConvertGMtoPrivate channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Convert to Private Channel');

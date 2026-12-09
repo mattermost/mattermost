@@ -31,15 +31,18 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getUserAccessTokensForUser,
-            createUserAccessToken,
-            revokeUserAccessToken,
-            enableUserAccessToken,
-            disableUserAccessToken,
-            rotateUserAccessToken,
-            clearUserAccessTokens,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getUserAccessTokensForUser,
+                createUserAccessToken,
+                revokeUserAccessToken,
+                enableUserAccessToken,
+                disableUserAccessToken,
+                rotateUserAccessToken,
+                clearUserAccessTokens,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -61,20 +61,26 @@ const WysiwygMention = Node.create({
     },
 
     parseHTML() {
-        return [{
-            tag: 'span[data-mention-name]',
-            getAttrs: (element) => ({
-                char: element.getAttribute('data-mention-char') ?? '@',
-                name: element.getAttribute('data-mention-name'),
-            }),
-        }];
+        return [
+            {
+                tag: 'span[data-mention-name]',
+                getAttrs: (element) => ({
+                    char: element.getAttribute('data-mention-char') ?? '@',
+                    name: element.getAttribute('data-mention-name'),
+                }),
+            },
+        ];
     },
 
     renderHTML({node}) {
-        return ['span', {
-            'data-mention-char': node.attrs.char,
-            'data-mention-name': node.attrs.name,
-        }, `${node.attrs.char}${node.attrs.name}`];
+        return [
+            'span',
+            {
+                'data-mention-char': node.attrs.char,
+                'data-mention-name': node.attrs.name,
+            },
+            `${node.attrs.char}${node.attrs.name}`,
+        ];
     },
 
     renderText({node}) {
@@ -87,7 +93,7 @@ const WysiwygMention = Node.create({
         start: (src) => src.search(MENTION_START),
         tokenize: (src, tokens) => {
             const previous = tokens[tokens.length - 1]?.raw;
-            if (previous && (/[\w@~]$/).test(previous)) {
+            if (previous && /[\w@~]$/.test(previous)) {
                 return undefined;
             }
 

@@ -40,14 +40,16 @@ const ExportMenuTrigger = forwardRef<HTMLButtonElement, MenuButtonComponentProps
             size='small'
             aria-busy={exporting}
             aria-label={exporting ? formatMessage(msg.exporting) : undefined}
-            trailingIcon={exporting ? (
-                <Spinner
-                    size='12'
-                    aria-hidden={true}
-                />
-            ) : (
-                <Icon glyph={<ChevronDownIcon/>}/>
-            )}
+            trailingIcon={
+                exporting ? (
+                    <Spinner
+                        size='12'
+                        aria-hidden={true}
+                    />
+                ) : (
+                    <Icon glyph={<ChevronDownIcon />} />
+                )
+            }
         >
             {children}
         </Button>
@@ -93,12 +95,16 @@ function print(html: string, filename: string) {
     frame.setAttribute('sandbox', 'allow-modals allow-same-origin');
     frame.setAttribute('aria-hidden', 'true');
     frame.style.cssText = 'position: fixed; right: 0; bottom: 0; width: 0; height: 0; border: 0;';
-    frame.addEventListener('load', () => {
-        frame.contentWindow?.addEventListener('afterprint', endPrint);
-        pageTitle = document.title;
-        document.title = filename.replace(/\.[^.]*$/, '');
-        frame.contentWindow?.print();
-    }, {once: true});
+    frame.addEventListener(
+        'load',
+        () => {
+            frame.contentWindow?.addEventListener('afterprint', endPrint);
+            pageTitle = document.title;
+            document.title = filename.replace(/\.[^.]*$/, '');
+            frame.contentWindow?.print();
+        },
+        {once: true},
+    );
     frame.srcdoc = html;
     document.body.appendChild(frame);
 }
@@ -130,7 +136,7 @@ const ExportMenu = ({onError}: Props) => {
                 dataTestId: 'healthDashboardExportButton',
                 as: ExportMenuTrigger,
                 disabled: exporting,
-                children: <FormattedMessage {...msg.button}/>,
+                children: <FormattedMessage {...msg.button} />,
             }}
             anchorOrigin={{vertical: 'bottom', horizontal: 'right'}}
             transformOrigin={{vertical: 'top', horizontal: 'right'}}
@@ -141,20 +147,20 @@ const ExportMenu = ({onError}: Props) => {
         >
             <Menu.Item
                 id={`${menuId}-html`}
-                leadingElement={<DownloadOutlineIcon size={18}/>}
-                labels={<FormattedMessage {...msg.html}/>}
+                leadingElement={<DownloadOutlineIcon size={18} />}
+                labels={<FormattedMessage {...msg.html} />}
                 onClick={() => exportFindings('html', download)}
             />
             <Menu.Item
                 id={`${menuId}-markdown`}
-                leadingElement={<DownloadOutlineIcon size={18}/>}
-                labels={<FormattedMessage {...msg.markdown}/>}
+                leadingElement={<DownloadOutlineIcon size={18} />}
+                labels={<FormattedMessage {...msg.markdown} />}
                 onClick={() => exportFindings('md', download)}
             />
             <Menu.Item
                 id={`${menuId}-print`}
-                leadingElement={<FilePdfOutlineIcon size={18}/>}
-                labels={<FormattedMessage {...msg.print}/>}
+                leadingElement={<FilePdfOutlineIcon size={18} />}
+                labels={<FormattedMessage {...msg.print} />}
                 onClick={() => exportFindings('html', print)}
             />
         </Menu.Container>

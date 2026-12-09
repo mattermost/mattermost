@@ -91,7 +91,7 @@ export default class TeamList extends React.PureComponent<Props, State> {
 
     public getPaginationProps = (): {startCount: number; endCount: number; total: number} => {
         const {page} = this.state;
-        const startCount = (page * PAGE_SIZE) + 1;
+        const startCount = page * PAGE_SIZE + 1;
         const total = this.getVisibleTotalCount();
         let endCount = 0;
 
@@ -111,7 +111,7 @@ export default class TeamList extends React.PureComponent<Props, State> {
         const {endCount} = this.getPaginationProps();
 
         this.props.onRemoveCallback(team);
-        if (endCount > this.getVisibleTotalCount() && (endCount % PAGE_SIZE) === 1 && page > 0) {
+        if (endCount > this.getVisibleTotalCount() && endCount % PAGE_SIZE === 1 && page > 0) {
             page--;
         }
 
@@ -182,9 +182,7 @@ export default class TeamList extends React.PureComponent<Props, State> {
                                 />
                             </div>
                             <div className='TeamList__nameText'>
-                                <b data-testid='team-display-name'>
-                                    {team.display_name}
-                                </b>
+                                <b data-testid='team-display-name'>{team.display_name}</b>
                             </div>
                         </div>
                     ),
@@ -226,18 +224,15 @@ export default class TeamList extends React.PureComponent<Props, State> {
         }
     }
 
-    searchDebounced = debounce(
-        async () => {
-            const {policyId, searchTerm, actions} = this.props;
+    searchDebounced = debounce(async () => {
+        const {policyId, searchTerm, actions} = this.props;
 
-            if (policyId) {
-                await actions.searchTeams(policyId, searchTerm, {});
-            }
+        if (policyId) {
+            await actions.searchTeams(policyId, searchTerm, {});
+        }
 
-            this.setStateLoading(false);
-        },
-        Constants.SEARCH_TIMEOUT_MILLISECONDS,
-    );
+        this.setStateLoading(false);
+    }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
     render() {
         const rows: Row[] = this.getRows();
         const columns: Column[] = this.getColumns();
@@ -261,4 +256,3 @@ export default class TeamList extends React.PureComponent<Props, State> {
         );
     }
 }
-

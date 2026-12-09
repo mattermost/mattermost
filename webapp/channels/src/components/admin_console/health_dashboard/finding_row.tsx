@@ -86,7 +86,9 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                                     defaultMessage='{title} on {node}'
                                     values={{title, node: finding.scope}}
                                 />
-                            ) : title}
+                            ) : (
+                                title
+                            )}
                         </span>
                         {message && (
                             <span className='HealthFinding__message'>
@@ -103,7 +105,7 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                                     className='HealthFinding__badge'
                                     data-testid='healthFindingBadge'
                                 >
-                                    <FormattedMessage {...badges[tone]}/>
+                                    <FormattedMessage {...badges[tone]} />
                                 </span>
                             )}
                             {!hideArea && (
@@ -115,7 +117,7 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                                         area={finding.area}
                                         size={14}
                                     />
-                                    <AreaLabel area={finding.area}/>
+                                    <AreaLabel area={finding.area} />
                                 </span>
                             )}
                             <span className='HealthFinding__tag'>
@@ -139,7 +141,7 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                                         color='currentColor'
                                         aria-hidden={true}
                                     />
-                                    <MutedBy finding={finding}/>
+                                    <MutedBy finding={finding} />
                                 </span>
                             )}
                         </span>

@@ -62,14 +62,14 @@ export const ScheduledRecapTimePeriods = {
     SinceLastRead: 'since_last_read',
 } as const;
 
-export type ScheduledRecapTimePeriod = typeof ScheduledRecapTimePeriods[keyof typeof ScheduledRecapTimePeriods];
+export type ScheduledRecapTimePeriod = (typeof ScheduledRecapTimePeriods)[keyof typeof ScheduledRecapTimePeriods];
 
 export const ScheduledRecapChannelModes = {
     Specific: 'specific',
     AllUnreads: 'all_unreads',
 } as const;
 
-export type ScheduledRecapChannelMode = typeof ScheduledRecapChannelModes[keyof typeof ScheduledRecapChannelModes];
+export type ScheduledRecapChannelMode = (typeof ScheduledRecapChannelModes)[keyof typeof ScheduledRecapChannelModes];
 
 export type ScheduledRecap = {
     id: string;

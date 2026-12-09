@@ -264,7 +264,9 @@ describe('canEditPostAttributeValue', () => {
 
 describe('getCurrentUserSystemRoles', () => {
     it("returns the current user's own roles, not team or channel roles", () => {
-        expect(getCurrentUserSystemRoles(makeState({systemRoles: 'system_user system_admin', channelRoles: ['channel_admin']}))).toBe('system_user system_admin');
+        expect(getCurrentUserSystemRoles(makeState({systemRoles: 'system_user system_admin', channelRoles: ['channel_admin']}))).toBe(
+            'system_user system_admin',
+        );
     });
 });
 
@@ -273,7 +275,6 @@ const TEAM_ID = 'team_1';
 const CHANNEL_ID = 'channel_1';
 
 type StateOverrides = {
-
     // Roles held on the channel membership, e.g. ['channel_user', 'channel_admin'].
     channelRoles?: string[];
 
@@ -296,9 +297,11 @@ function makeState({channelRoles = ['channel_user'], systemRoles = 'system_user'
                 myMembers: {},
             },
             channels: {
-                myMembers: isMember ? {
-                    [CHANNEL_ID]: TestHelper.getChannelMembershipMock({channel_id: CHANNEL_ID, user_id: CURRENT_USER_ID}),
-                } : {},
+                myMembers: isMember
+                    ? {
+                          [CHANNEL_ID]: TestHelper.getChannelMembershipMock({channel_id: CHANNEL_ID, user_id: CURRENT_USER_ID}),
+                      }
+                    : {},
                 roles: isMember ? {[CHANNEL_ID]: new Set(channelRoles)} : {},
             },
             roles: {
@@ -321,7 +324,7 @@ function makeChannel(type: ChannelType): Channel {
 
         // DMs and GMs carry no team; haveIChannelPermission guards the empty
         // string, so it is passed through rather than special-cased.
-        team_id: (type === General.DM_CHANNEL || type === General.GM_CHANNEL) ? '' : TEAM_ID,
+        team_id: type === General.DM_CHANNEL || type === General.GM_CHANNEL ? '' : TEAM_ID,
         type,
     });
 }

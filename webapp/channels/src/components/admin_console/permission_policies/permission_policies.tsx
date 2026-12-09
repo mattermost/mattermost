@@ -186,21 +186,9 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
         return policies.map((policy: AccessControlPolicy) => {
             return {
                 cells: {
-                    name: (
-                        <div className='policy-name'>
-                            {policy.name}
-                        </div>
-                    ),
-                    role: (
-                        <div className='policy-resources'>
-                            {getRoleLabel(policy, intl.formatMessage)}
-                        </div>
-                    ),
-                    policyActions: (
-                        <div className='policy-resources'>
-                            {getActionsLabel(policy)}
-                        </div>
-                    ),
+                    name: <div className='policy-name'>{policy.name}</div>,
+                    role: <div className='policy-resources'>{getRoleLabel(policy, intl.formatMessage)}</div>,
+                    policyActions: <div className='policy-resources'>{getActionsLabel(policy)}</div>,
                     actions: (
                         <div className='policy-actions'>
                             <Menu.Container
@@ -208,7 +196,7 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
                                     id: `policy-menu-${policy.id}`,
                                     as: PolicyMenuTrigger,
                                     'aria-label': policyMenuLabel,
-                                    children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                                    children: <Icon glyph={<DotsVerticalIcon />} />,
                                 }}
                                 menuButtonTooltip={{
                                     text: policyMenuLabel,
@@ -223,7 +211,7 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
                                     onClick={() => {
                                         history.push(`/admin_console/system_attributes/permission_policies/edit_policy/${policy.id}`);
                                     }}
-                                    leadingElement={<i className='icon icon-pencil-outline'/>}
+                                    leadingElement={<i className='icon icon-pencil-outline' />}
                                     labels={
                                         <FormattedMessage
                                             id='admin.permission_policies.edit'
@@ -234,7 +222,7 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
                                 <Menu.Item
                                     id={`policy-menu-delete-${policy.id}`}
                                     onClick={() => handleDelete(policy.id)}
-                                    leadingElement={<i className='icon icon-trash-can-outline'/>}
+                                    leadingElement={<i className='icon icon-trash-can-outline' />}
                                     labels={
                                         <FormattedMessage
                                             id='admin.permission_policies.delete'
@@ -287,9 +275,7 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
                 width: 3,
             },
             {
-                name: (
-                    <span/>
-                ),
+                name: <span />,
                 field: 'actions',
                 className: 'actions-column',
                 width: 1,
@@ -298,8 +284,8 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
     };
 
     const getPaginationProps = () => {
-        const startCount = (page * PAGE_SIZE) + 1;
-        const endCount = (startCount + policies.length) - 1;
+        const startCount = page * PAGE_SIZE + 1;
+        const endCount = startCount + policies.length - 1;
 
         return {
             startCount,
@@ -344,10 +330,10 @@ export default function PermissionPolicyList(props: Props): JSX.Element {
                     onClick={() => {
                         history.push('/admin_console/system_attributes/permission_policies/edit_policy');
                     }}
-                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                    leadingIcon={<Icon glyph={<PlusIcon />} />}
                 >
                     <span>
-                        <FormattedMessage {...panelMessages.addPolicy}/>
+                        <FormattedMessage {...panelMessages.addPolicy} />
                     </span>
                 </Button>
             }

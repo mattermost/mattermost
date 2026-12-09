@@ -20,26 +20,20 @@ type Props = SettingsProps & {
     disabled?: boolean;
 };
 
-const RemoveFileSetting: FC<Props> = ({
-    id,
-    label,
-    helpText,
-    removeButtonText,
-    removingText,
-    fileName,
-    onSubmit,
-    disabled,
-}) => {
+const RemoveFileSetting: FC<Props> = ({id, label, helpText, removeButtonText, removingText, fileName, onSubmit, disabled}) => {
     const [removing, setRemoving] = useState(false);
 
-    const handleRemove = useCallback((e: MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
+    const handleRemove = useCallback(
+        (e: MouseEvent<HTMLButtonElement>) => {
+            e.preventDefault();
 
-        setRemoving(true);
-        onSubmit(id, () => {
-            setRemoving(false);
-        });
-    }, [id, onSubmit]);
+            setRemoving(true);
+            onSubmit(id, () => {
+                setRemoving(false);
+            });
+        },
+        [id, onSubmit],
+    );
 
     return (
         <Setting
@@ -48,9 +42,7 @@ const RemoveFileSetting: FC<Props> = ({
             inputId={id}
         >
             <div>
-                <div className='help-text remove-filename'>
-                    {fileName}
-                </div>
+                <div className='help-text remove-filename'>{fileName}</div>
                 <Button
                     type='button'
                     destructive={true}

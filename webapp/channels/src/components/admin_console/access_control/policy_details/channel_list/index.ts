@@ -46,7 +46,7 @@ function makeMapStateToProps() {
         let totalCount = 0;
 
         if (searchTerm || Object.keys(filters).length !== 0) {
-            channels = policyId ? searchChannelsInheritsPolicy(state, policyId, searchTerm, filters) as ChannelWithTeamData[] : [];
+            channels = policyId ? (searchChannelsInheritsPolicy(state, policyId, searchTerm, filters) as ChannelWithTeamData[]) : [];
             const filteredChannelsToAdd = memoizedSearchChannelsToAdd(channelsToAdd, searchTerm, filters) as Record<string, ChannelWithTeamData>;
             totalCount = channels.length;
             return {
@@ -58,7 +58,7 @@ function makeMapStateToProps() {
             };
         }
 
-        channels = policyId ? getPolicyChannels(state, {policyId}) as ChannelWithTeamData[] : [];
+        channels = policyId ? (getPolicyChannels(state, {policyId}) as ChannelWithTeamData[]) : [];
         totalCount = channels.length;
 
         return {
@@ -73,12 +73,14 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch, ownProps: OwnProps) {
     return {
-        actions: bindActionCreators({
-            searchChannels: (id: string, term: string, opts: ChannelSearchOpts) =>
-                searchChannelsAction(id, term, opts, ownProps.teamId),
-            setChannelListSearch,
-            setChannelListFilters,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                searchChannels: (id: string, term: string, opts: ChannelSearchOpts) => searchChannelsAction(id, term, opts, ownProps.teamId),
+                setChannelListSearch,
+                setChannelListFilters,
+            },
+            dispatch,
+        ),
     };
 }
 

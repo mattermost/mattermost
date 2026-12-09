@@ -5,9 +5,7 @@ import React, {memo, type JSX} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
-import {
-    CogOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {CogOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
 import {openModal} from 'actions/views/modals';
@@ -53,9 +51,9 @@ const ChannelSettingsMenu = ({channel}: Props): JSX.Element | null => {
     return (
         <Menu.Item
             id={'channelSettings'}
-            labels={<FormattedMessage {...channelKindMessages.channelSettings[channelKind]}/>}
+            labels={<FormattedMessage {...channelKindMessages.channelSettings[channelKind]} />}
             onClick={handleOpenChannelSettings}
-            leadingElement={<CogOutlineIcon size={18}/>}
+            leadingElement={<CogOutlineIcon size={18} />}
         />
     );
 };

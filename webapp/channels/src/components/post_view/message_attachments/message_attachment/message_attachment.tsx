@@ -7,9 +7,7 @@ import type {CSSProperties, JSX, KeyboardEvent, MouseEvent} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import type {PostActionOption} from '@mattermost/types/integration_actions';
-import type {
-    MessageAttachment as MessageAttachmentType,
-} from '@mattermost/types/message_attachments';
+import type {MessageAttachment as MessageAttachmentType} from '@mattermost/types/message_attachments';
 import type {PostImage} from '@mattermost/types/posts';
 
 import type {ActionResult} from 'mattermost-redux/types/actions';
@@ -35,7 +33,6 @@ import ActionButton from '../action_button';
 import ActionMenu from '../action_menu';
 
 type Props = {
-
     /**
      * The post id
      */
@@ -152,39 +149,35 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             }
 
             switch (action.type) {
-            case 'select':
-                content.push(
-                    <ActionMenu
-                        key={action.id}
-                        postId={this.props.postId}
-                        action={action}
-                        disabled={action.disabled}
-                    />,
-                );
-                break;
-            case 'button':
-            default:
-                content.push(
-                    <ActionButton
-                        key={action.id}
-                        action={action}
-                        disabled={action.disabled}
-                        handleAction={this.handleAction}
-                        actionExecuting={this.state.actionExecuting}
-                        actionExecutingMessage={this.state.actionExecutingMessage || undefined}
-                    />,
-                );
-                break;
+                case 'select':
+                    content.push(
+                        <ActionMenu
+                            key={action.id}
+                            postId={this.props.postId}
+                            action={action}
+                            disabled={action.disabled}
+                        />,
+                    );
+                    break;
+                case 'button':
+                default:
+                    content.push(
+                        <ActionButton
+                            key={action.id}
+                            action={action}
+                            disabled={action.disabled}
+                            handleAction={this.handleAction}
+                            actionExecuting={this.state.actionExecuting}
+                            actionExecutingMessage={this.state.actionExecutingMessage || undefined}
+                        />,
+                    );
+                    break;
             }
         });
 
         return (
             <div>
-                <div
-                    className='attachment-actions'
-                >
-                    {content}
-                </div>
+                <div className='attachment-actions'>{content}</div>
                 {this.state.actionError && (
                     <div className='has-error'>
                         <label className='control-label'>{this.state.actionError}</label>
@@ -208,47 +201,58 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
         const actionId = e.currentTarget.getAttribute('data-action-id') || '';
         const actionCookie = e.currentTarget.getAttribute('data-action-cookie') || '';
 
-        this.props.actions.doPostActionWithCookie(this.props.postId, actionId, actionCookie).then((result) => {
-            if (result.error) {
-                // Handle errors returned in the result
+        this.props.actions
+            .doPostActionWithCookie(this.props.postId, actionId, actionCookie)
+            .then((result) => {
+                if (result.error) {
+                    // Handle errors returned in the result
+                    this.setState({
+                        actionExecuting: false,
+                        actionExecutingMessage: null,
+                        actionError: result.error.message || (
+                            <FormattedMessage
+                                id='post.message_attachment.action_failed'
+                                defaultMessage='Action failed to execute'
+                            />
+                        ),
+                    });
+                    return;
+                }
+
+                // Success case
+                this.handleCustomActions(actionOptions);
+                if (actionExecutingMessage) {
+                    this.setState({actionExecuting: false, actionExecutingMessage: null});
+                }
+            })
+            .catch((error) => {
+                // Handle promise rejection errors
                 this.setState({
                     actionExecuting: false,
                     actionExecutingMessage: null,
-                    actionError: result.error.message || (
+                    actionError: error.message || (
                         <FormattedMessage
                             id='post.message_attachment.action_failed'
                             defaultMessage='Action failed to execute'
                         />
                     ),
                 });
-                return;
-            }
-
-            // Success case
-            this.handleCustomActions(actionOptions);
-            if (actionExecutingMessage) {
-                this.setState({actionExecuting: false, actionExecutingMessage: null});
-            }
-        }).catch((error) => {
-            // Handle promise rejection errors
-            this.setState({
-                actionExecuting: false,
-                actionExecutingMessage: null,
-                actionError: error.message || (
-                    <FormattedMessage
-                        id='post.message_attachment.action_failed'
-                        defaultMessage='Action failed to execute'
-                    />
-                ),
             });
-        });
     };
 
     handleCustomActions = (actionOptions?: PostActionOption[]) => {
         const extUrlOption = this.getActionOption(actionOptions, 'WarnMetricMailtoUrl');
         if (extUrlOption) {
             const mailtoPayload = JSON.parse(extUrlOption.value);
-            window.location.href = 'mailto:' + mailtoPayload.mail_recipient + '?cc=' + mailtoPayload.mail_cc + '&subject=' + encodeURIComponent(mailtoPayload.mail_subject) + '&body=' + encodeURIComponent(mailtoPayload.mail_body);
+            window.location.href =
+                'mailto:' +
+                mailtoPayload.mail_recipient +
+                '?cc=' +
+                mailtoPayload.mail_cc +
+                '&subject=' +
+                encodeURIComponent(mailtoPayload.mail_subject) +
+                '&body=' +
+                encodeURIComponent(mailtoPayload.mail_body);
         }
     };
 
@@ -283,14 +287,10 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                         key={'attachment__table__' + nrTables}
                     >
                         <thead>
-                            <tr>
-                                {headerCols}
-                            </tr>
+                            <tr>{headerCols}</tr>
                         </thead>
                         <tbody>
-                            <tr>
-                                {bodyCols}
-                            </tr>
+                            <tr>{bodyCols}</tr>
                         </tbody>
                     </table>,
                 );
@@ -328,30 +328,23 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             rowPos += 1;
             lastWasLong = !(field.short === true);
         });
-        if (headerCols.length > 0) { // Flush last fields
+        if (headerCols.length > 0) {
+            // Flush last fields
             fieldTables.push(
                 <table
                     className='attachment-fields'
                     key={'attachment__table__' + nrTables}
                 >
                     <thead>
-                        <tr>
-                            {headerCols}
-                        </tr>
+                        <tr>{headerCols}</tr>
                     </thead>
                     <tbody>
-                        <tr>
-                            {bodyCols}
-                        </tr>
+                        <tr>{bodyCols}</tr>
                     </tbody>
                 </table>,
             );
         }
-        return (
-            <div>
-                {fieldTables}
-            </div>
-        );
+        return <div>{fieldTables}</div>;
     };
 
     handleFormattedTextClick = (e: MouseEvent) => Utils.handleFormattedTextClick(e, this.props.currentRelativeTeamUrl);
@@ -361,7 +354,7 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
         return index > 0 ? url.substring(index + 1) : null;
     };
 
-    showModal = (e: (KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLElement>), link = '') => {
+    showModal = (e: KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLElement>, link = '') => {
         e.preventDefault();
 
         const extension = this.getFileExtensionFromUrl(link);
@@ -371,12 +364,14 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             dialogType: FilePreviewModal,
             dialogProps: {
                 postId: this.props.postId,
-                fileInfos: [{
-                    has_preview_image: false,
-                    link,
-                    extension: extension ?? '',
-                    name: link,
-                }],
+                fileInfos: [
+                    {
+                        has_preview_image: false,
+                        link,
+                        extension: extension ?? '',
+                        name: link,
+                    },
+                ],
                 startIndex: 0,
             },
         });
@@ -433,15 +428,15 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             }
         }
         if (attachment.author_link && isUrlSafe(attachment.author_link)) {
-            author = [(
+            author = [
                 <ExternalLink
                     href={attachment.author_link}
                     key={'attachment__author-name'}
                     location='message_attachment'
                 >
                     {author}
-                </ExternalLink>
-            )];
+                </ExternalLink>,
+            ];
         }
 
         let title;
@@ -585,7 +580,15 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
             useBorderStyle = {borderLeftColor: attachment.color};
         }
 
-        const hasContent = author.length > 0 || Boolean(title) || Boolean(thumb) || Boolean(attachmentText) || Boolean(image) || Boolean(fields) || Boolean(footer) || Boolean(actions);
+        const hasContent =
+            author.length > 0 ||
+            Boolean(title) ||
+            Boolean(thumb) ||
+            Boolean(attachmentText) ||
+            Boolean(image) ||
+            Boolean(fields) ||
+            Boolean(footer) ||
+            Boolean(actions);
 
         return (
             <div
@@ -593,19 +596,18 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                 onClick={this.handleFormattedTextClick}
             >
                 {preText}
-                {
-                    hasContent &&
+                {hasContent && (
                     <div className='attachment__content'>
                         <div
-                            className={useBorderStyle ? 'clearfix attachment__container' : 'clearfix attachment__container attachment__container--' + attachment.color}
+                            className={
+                                useBorderStyle ? 'clearfix attachment__container' : 'clearfix attachment__container attachment__container--' + attachment.color
+                            }
                             style={useBorderStyle}
                         >
                             {author}
                             {title}
                             <div>
-                                <div
-                                    className={thumb ? 'attachment__body' : 'attachment__body attachment__body--no_thumb'}
-                                >
+                                <div className={thumb ? 'attachment__body' : 'attachment__body attachment__body--no_thumb'}>
                                     {attachmentText}
                                     {image}
                                     {fields}
@@ -613,11 +615,11 @@ export default class MessageAttachment extends React.PureComponent<Props, State>
                                     {actions}
                                 </div>
                                 {thumb}
-                                <div style={style.footer}/>
+                                <div style={style.footer} />
                             </div>
                         </div>
                     </div>
-                }
+                )}
             </div>
         );
     }

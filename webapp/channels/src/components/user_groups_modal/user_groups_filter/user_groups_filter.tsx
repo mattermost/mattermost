@@ -13,10 +13,7 @@ type Props = {
 };
 
 const UserGroupsFilter = (props: Props) => {
-    const {
-        selectedFilter,
-        getGroups,
-    } = props;
+    const {selectedFilter, getGroups} = props;
 
     const intl = useIntl();
 
@@ -52,7 +49,7 @@ const UserGroupsFilter = (props: Props) => {
                     children: (
                         <>
                             <span>{filterLabel()}</span>
-                            <span className='icon icon-chevron-down'/>
+                            <span className='icon icon-chevron-down' />
                         </>
                     ),
                 }}
@@ -71,7 +68,7 @@ const UserGroupsFilter = (props: Props) => {
                             defaultMessage='All Groups'
                         />
                     }
-                    trailingElements={selectedFilter === 'all' && <i className='icon icon-check'/>}
+                    trailingElements={selectedFilter === 'all' && <i className='icon icon-check' />}
                 />
                 <Menu.Item
                     id='groupsDropdownMy'
@@ -82,9 +79,9 @@ const UserGroupsFilter = (props: Props) => {
                             defaultMessage='My Groups'
                         />
                     }
-                    trailingElements={selectedFilter === 'my' && <i className='icon icon-check'/>}
+                    trailingElements={selectedFilter === 'my' && <i className='icon icon-check' />}
                 />
-                <Menu.Separator/>
+                <Menu.Separator />
                 <Menu.Item
                     id='groupsDropdownArchived'
                     onClick={archivedGroupsOnClick}
@@ -94,7 +91,7 @@ const UserGroupsFilter = (props: Props) => {
                             defaultMessage='Archived Groups'
                         />
                     }
-                    trailingElements={selectedFilter === 'archived' && <i className='icon icon-check'/>}
+                    trailingElements={selectedFilter === 'archived' && <i className='icon icon-check' />}
                 />
             </Menu.Container>
         </div>

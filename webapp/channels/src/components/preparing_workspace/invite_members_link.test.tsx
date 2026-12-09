@@ -38,14 +38,14 @@ describe('components/preparing-workspace/invite_members_link', () => {
     });
 
     it('renders a button to copy the invite URL', () => {
-        const component = withIntl(<InviteMembersLink inviteURL={inviteURL}/>);
+        const component = withIntl(<InviteMembersLink inviteURL={inviteURL} />);
         render(component);
         const button = screen.getByRole('button', {name: /copy link/i});
         expect(button).toBeInTheDocument();
     });
 
     it('changes the button text to "Link Copied" when the URL is copied', async () => {
-        const component = withIntl(<InviteMembersLink inviteURL={inviteURL}/>);
+        const component = withIntl(<InviteMembersLink inviteURL={inviteURL} />);
         render(component);
         const button = screen.getByRole('button', {name: /copy link/i});
         const originalText = 'Copy Link';

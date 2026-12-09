@@ -96,13 +96,13 @@ describe('QuoteSelectionButton', () => {
     }
 
     test('should not show the button without a selection', () => {
-        renderWithContext(<QuoteSelectionButton/>, initialState);
+        renderWithContext(<QuoteSelectionButton />, initialState);
 
         expect(screen.queryByRole('button', {name: 'Quote selection'})).not.toBeInTheDocument();
     });
 
     test('should quote text selected in the center channel into the channel message box', async () => {
-        const {store} = renderWithContext(<QuoteSelectionButton/>, initialState);
+        const {store} = renderWithContext(<QuoteSelectionButton />, initialState);
 
         selectText('centerText', 0, 11);
         await userEvent.click(await screen.findByRole('button', {name: 'Quote selection'}));
@@ -117,7 +117,7 @@ describe('QuoteSelectionButton', () => {
     });
 
     test('should quote text selected in the RHS into the thread reply box', async () => {
-        const {store} = renderWithContext(<QuoteSelectionButton/>, initialState);
+        const {store} = renderWithContext(<QuoteSelectionButton />, initialState);
 
         selectText('rhsText', 6, 18);
         await userEvent.click(await screen.findByRole('button', {name: 'Quote selection'}));
@@ -130,7 +130,7 @@ describe('QuoteSelectionButton', () => {
     });
 
     test('should not show the button for text outside of a post', async () => {
-        renderWithContext(<QuoteSelectionButton/>, initialState);
+        renderWithContext(<QuoteSelectionButton />, initialState);
 
         selectText('outsideText', 0, 7);
 
@@ -140,15 +140,18 @@ describe('QuoteSelectionButton', () => {
     });
 
     test('should not show the button in an archived channel', async () => {
-        renderWithContext(<QuoteSelectionButton/>, mergeObjects(initialState, {
-            entities: {
-                channels: {
+        renderWithContext(
+            <QuoteSelectionButton />,
+            mergeObjects(initialState, {
+                entities: {
                     channels: {
-                        [channelId]: TestHelper.getChannelMock({id: channelId, team_id: teamId, delete_at: 1234}),
+                        channels: {
+                            [channelId]: TestHelper.getChannelMock({id: channelId, team_id: teamId, delete_at: 1234}),
+                        },
                     },
                 },
-            },
-        }));
+            }),
+        );
 
         selectText('centerText', 0, 11);
 
@@ -168,7 +171,7 @@ describe('QuoteSelectionButton', () => {
         });
 
         test('should move the focus to the button with Tab and quote with Enter', async () => {
-            const {store} = renderWithContext(<QuoteSelectionButton/>, initialState);
+            const {store} = renderWithContext(<QuoteSelectionButton />, initialState);
 
             selectText('centerText', 0, 11);
             const button = await screen.findByRole('button', {name: 'Quote selection'});
@@ -185,7 +188,7 @@ describe('QuoteSelectionButton', () => {
             ['Tab', '{Tab}'],
             ['Shift+Tab', '{Shift>}{Tab}{/Shift}'],
         ])('should hide the button and return the focus when pressing %s on it', async (_, keys) => {
-            renderWithContext(<QuoteSelectionButton/>, initialState);
+            renderWithContext(<QuoteSelectionButton />, initialState);
 
             selectText('centerText', 0, 11);
             await screen.findByRole('button', {name: 'Quote selection'});
@@ -200,7 +203,7 @@ describe('QuoteSelectionButton', () => {
         });
 
         test('should show the button for a selection made without the mouse', async () => {
-            renderWithContext(<QuoteSelectionButton/>, initialState);
+            renderWithContext(<QuoteSelectionButton />, initialState);
 
             const textNode = document.getElementById('centerText')!.firstChild!;
             window.getSelection()!.setBaseAndExtent(textNode, 0, textNode, 11);
@@ -211,7 +214,7 @@ describe('QuoteSelectionButton', () => {
     });
 
     test('should hide the button when the selection is cleared', async () => {
-        renderWithContext(<QuoteSelectionButton/>, initialState);
+        renderWithContext(<QuoteSelectionButton />, initialState);
 
         selectText('centerText', 0, 11);
         expect(await screen.findByRole('button', {name: 'Quote selection'})).toBeVisible();
@@ -225,7 +228,7 @@ describe('QuoteSelectionButton', () => {
     });
 
     test('should hide the button when pressing Escape', async () => {
-        renderWithContext(<QuoteSelectionButton/>, initialState);
+        renderWithContext(<QuoteSelectionButton />, initialState);
 
         selectText('centerText', 0, 11);
         expect(await screen.findByRole('button', {name: 'Quote selection'})).toBeVisible();

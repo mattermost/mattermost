@@ -25,7 +25,7 @@ const SyncGroupsToggle = ({syncChecked, allAllowedChecked, allowedDomainsChecked
         checked={syncChecked}
         last={last}
         onChange={() => onToggle(!syncChecked, allAllowedChecked, allowedDomainsChecked, allowedDomains)}
-        secondaryLabel={(
+        secondaryLabel={
             <FormattedMessage
                 id='admin.team_settings.team_details.syncGroupMembersDescr'
                 defaultMessage='When enabled, adding and removing users from groups will add or remove them from this team. The only way of inviting members to this team is by adding the groups they belong to. <link>Learn More</link>'
@@ -40,7 +40,7 @@ const SyncGroupsToggle = ({syncChecked, allAllowedChecked, allowedDomainsChecked
                     ),
                 }}
             />
-        )}
+        }
     >
         <FormattedMessage
             id='admin.team_settings.team_details.syncGroupMembers'
@@ -50,41 +50,49 @@ const SyncGroupsToggle = ({syncChecked, allAllowedChecked, allowedDomainsChecked
 );
 
 const AllowAllToggle = ({syncChecked, allAllowedChecked, allowedDomainsChecked, allowedDomains, onToggle, isDisabled}: Props) =>
-    (syncChecked ? null : (
+    syncChecked ? null : (
         <AdminSettingsSwitch
             id='allowAllToggleSwitch'
             disabled={isDisabled}
             checked={allAllowedChecked}
             onChange={() => onToggle(syncChecked, !allAllowedChecked, allowedDomainsChecked, allowedDomains)}
-            secondaryLabel={(
+            secondaryLabel={
                 <FormattedMessage
                     id='admin.team_settings.team_details.anyoneCanJoinDescr'
                     defaultMessage='This team can be discovered allowing anyone with an account to join this team.'
                 />
-            )}
+            }
         >
             <FormattedMessage
                 id='admin.team_settings.team_details.anyoneCanJoin'
                 defaultMessage='Anyone can join this team'
             />
         </AdminSettingsSwitch>
-    ));
+    );
 
-const AllowedDomainsToggle = ({syncChecked, allAllowedChecked, allowedDomainsChecked, allowedDomains, onToggle, isDisabled, last = true}: Props & {last?: boolean}) =>
-    (syncChecked ? null : (
+const AllowedDomainsToggle = ({
+    syncChecked,
+    allAllowedChecked,
+    allowedDomainsChecked,
+    allowedDomains,
+    onToggle,
+    isDisabled,
+    last = true,
+}: Props & {last?: boolean}) =>
+    syncChecked ? null : (
         <AdminSettingsSwitch
             id='allowedDomainsToggleSwitch'
             disabled={isDisabled}
             checked={allowedDomainsChecked}
             last={last}
             onChange={() => onToggle(syncChecked, allAllowedChecked, !allowedDomainsChecked, allowedDomains)}
-            secondaryLabel={(
+            secondaryLabel={
                 <FormattedMessage
                     id='admin.team_settings.team_details.specificDomainsDescr'
                     defaultMessage='Users can only join the team if their email matches one of the specified domains'
                 />
-            )}
-            footer={(
+            }
+            footer={
                 <>
                     <div className='help-text csvDomains'>
                         <FormattedMessage
@@ -101,14 +109,14 @@ const AllowedDomainsToggle = ({syncChecked, allAllowedChecked, allowedDomainsChe
                         disabled={isDisabled}
                     />
                 </>
-            )}
+            }
         >
             <FormattedMessage
                 id='admin.team_settings.team_details.specificDomains'
                 defaultMessage='Only specific email domains can join this team'
             />
         </AdminSettingsSwitch>
-    ));
+    );
 
 type PolicyEnforceToggleProps = {
     syncChecked: boolean;
@@ -135,17 +143,19 @@ const PolicyEnforceToggle = ({syncChecked, policyEnforced, policyEnforcedToggleA
             }
             onToggle?.(!policyEnforced);
         }}
-        secondaryLabel={syncChecked ? (
-            <FormattedMessage
-                id='admin.team_settings.team_details.policy_enforced_group_synced'
-                defaultMessage='Group synced teams cannot use a membership policy. Disable group sync to manage access by attributes.'
-            />
-        ) : (
-            <FormattedMessage
-                id='admin.team_settings.team_details.policy_enforced_description'
-                defaultMessage='Restrict which users can be added to this team based on their user attributes and values. Only people who match the specified conditions will be allowed to be selected and added to this team.'
-            />
-        )}
+        secondaryLabel={
+            syncChecked ? (
+                <FormattedMessage
+                    id='admin.team_settings.team_details.policy_enforced_group_synced'
+                    defaultMessage='Group synced teams cannot use a membership policy. Disable group sync to manage access by attributes.'
+                />
+            ) : (
+                <FormattedMessage
+                    id='admin.team_settings.team_details.policy_enforced_description'
+                    defaultMessage='Restrict which users can be added to this team based on their user attributes and values. Only people who match the specified conditions will be allowed to be selected and added to this team.'
+                />
+            )
+        }
     >
         <FormattedMessage
             id='admin.team_settings.team_details.policy_enforced_title'
@@ -162,7 +172,19 @@ type TeamModesProps = Props & {
     onPolicyEnforcedToggle?: (policyEnforced: boolean) => void;
 };
 
-export const TeamModes = ({allAllowedChecked, syncChecked, allowedDomains, allowedDomainsChecked, onToggle, isDisabled, isLicensedForLDAPGroups, abacSupported, policyEnforced, policyEnforcedToggleAvailable, onPolicyEnforcedToggle}: TeamModesProps) => {
+export const TeamModes = ({
+    allAllowedChecked,
+    syncChecked,
+    allowedDomains,
+    allowedDomainsChecked,
+    onToggle,
+    isDisabled,
+    isLicensedForLDAPGroups,
+    abacSupported,
+    policyEnforced,
+    policyEnforcedToggleAvailable,
+    onPolicyEnforcedToggle,
+}: TeamModesProps) => {
     // Omit the Sync row separator only when nothing else in this panel is
     // visible. ABAC still renders (disabled) while synced, so sync-on alone
     // must not set last.
@@ -172,9 +194,12 @@ export const TeamModes = ({allAllowedChecked, syncChecked, allowedDomains, allow
         <AdminPanel
             id='team_manage'
             title={defineMessage({id: 'admin.team_settings.team_detail.manageTitle', defaultMessage: 'Team Management'})}
-            subtitle={defineMessage({id: 'admin.team_settings.team_detail.manageDescription', defaultMessage: 'Choose between inviting members manually or syncing members automatically from groups.'})}
+            subtitle={defineMessage({
+                id: 'admin.team_settings.team_detail.manageDescription',
+                defaultMessage: 'Choose between inviting members manually or syncing members automatically from groups.',
+            })}
         >
-            {isLicensedForLDAPGroups && !policyEnforced &&
+            {isLicensedForLDAPGroups && !policyEnforced && (
                 <SyncGroupsToggle
                     allAllowedChecked={allAllowedChecked}
                     allowedDomainsChecked={allowedDomainsChecked}
@@ -184,7 +209,7 @@ export const TeamModes = ({allAllowedChecked, syncChecked, allowedDomains, allow
                     isDisabled={isDisabled}
                     last={syncIsLastVisible}
                 />
-            }
+            )}
             <AllowAllToggle
                 allAllowedChecked={allAllowedChecked}
                 allowedDomainsChecked={allowedDomainsChecked}
@@ -193,7 +218,7 @@ export const TeamModes = ({allAllowedChecked, syncChecked, allowedDomains, allow
                 onToggle={onToggle}
                 isDisabled={isDisabled}
             />
-            {abacSupported &&
+            {abacSupported && (
                 <PolicyEnforceToggle
                     syncChecked={syncChecked}
                     policyEnforced={Boolean(policyEnforced)}
@@ -201,7 +226,7 @@ export const TeamModes = ({allAllowedChecked, syncChecked, allowedDomains, allow
                     onToggle={onPolicyEnforcedToggle}
                     isDisabled={isDisabled}
                 />
-            }
+            )}
             <AllowedDomainsToggle
                 allAllowedChecked={allAllowedChecked}
                 allowedDomainsChecked={allowedDomainsChecked}

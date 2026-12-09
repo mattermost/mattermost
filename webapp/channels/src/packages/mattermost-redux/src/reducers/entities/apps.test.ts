@@ -24,12 +24,9 @@ describe('bindings', () => {
             },
         ] as AppBinding[];
 
-        const state = Reducers.mainBindings(
-            initialState,
-            {
-                type: AppsTypes.APPS_PLUGIN_DISABLED,
-            },
-        );
+        const state = Reducers.mainBindings(initialState, {
+            type: AppsTypes.APPS_PLUGIN_DISABLED,
+        });
 
         expect(state).toEqual([]);
     });
@@ -37,121 +34,85 @@ describe('bindings', () => {
 
 describe('pluginEnabled', () => {
     test('Apps plugin gets enabled', () => {
-        let state = Reducers.pluginEnabled(
-            true,
-            {
-                type: AppsTypes.APPS_PLUGIN_ENABLED,
-            },
-        );
+        let state = Reducers.pluginEnabled(true, {
+            type: AppsTypes.APPS_PLUGIN_ENABLED,
+        });
 
         expect(state).toBe(true);
 
-        state = Reducers.pluginEnabled(
-            false,
-            {
-                type: AppsTypes.APPS_PLUGIN_ENABLED,
-            },
-        );
+        state = Reducers.pluginEnabled(false, {
+            type: AppsTypes.APPS_PLUGIN_ENABLED,
+        });
 
         expect(state).toBe(true);
     });
 
     test('Apps plugin gets disabled', () => {
-        let state = Reducers.pluginEnabled(
-            true,
-            {
-                type: AppsTypes.APPS_PLUGIN_DISABLED,
-            },
-        );
+        let state = Reducers.pluginEnabled(true, {
+            type: AppsTypes.APPS_PLUGIN_DISABLED,
+        });
 
         expect(state).toBe(false);
 
-        state = Reducers.pluginEnabled(
-            false,
-            {
-                type: AppsTypes.APPS_PLUGIN_DISABLED,
-            },
-        );
+        state = Reducers.pluginEnabled(false, {
+            type: AppsTypes.APPS_PLUGIN_DISABLED,
+        });
 
         expect(state).toBe(false);
     });
 
     test('Apps plugin gets disabled', () => {
-        let state = Reducers.pluginEnabled(
-            true,
-            {
-                type: AppsTypes.APPS_PLUGIN_DISABLED,
-            },
-        );
+        let state = Reducers.pluginEnabled(true, {
+            type: AppsTypes.APPS_PLUGIN_DISABLED,
+        });
 
         expect(state).toBe(false);
 
-        state = Reducers.pluginEnabled(
-            false,
-            {
-                type: AppsTypes.APPS_PLUGIN_DISABLED,
-            },
-        );
+        state = Reducers.pluginEnabled(false, {
+            type: AppsTypes.APPS_PLUGIN_DISABLED,
+        });
 
         expect(state).toBe(false);
     });
 
     test('Apps plugin gets disabled', () => {
-        let state = Reducers.pluginEnabled(
-            true,
-            {
-                type: AppsTypes.APPS_PLUGIN_DISABLED,
-            },
-        );
+        let state = Reducers.pluginEnabled(true, {
+            type: AppsTypes.APPS_PLUGIN_DISABLED,
+        });
 
         expect(state).toBe(false);
 
-        state = Reducers.pluginEnabled(
-            false,
-            {
-                type: AppsTypes.APPS_PLUGIN_DISABLED,
-            },
-        );
+        state = Reducers.pluginEnabled(false, {
+            type: AppsTypes.APPS_PLUGIN_DISABLED,
+        });
 
         expect(state).toBe(false);
     });
 
     test('Bindings are succesfully fetched', () => {
-        let state = Reducers.pluginEnabled(
-            true,
-            {
-                type: AppsTypes.RECEIVED_APP_BINDINGS,
-            },
-        );
+        let state = Reducers.pluginEnabled(true, {
+            type: AppsTypes.RECEIVED_APP_BINDINGS,
+        });
 
         expect(state).toBe(true);
 
-        state = Reducers.pluginEnabled(
-            false,
-            {
-                type: AppsTypes.RECEIVED_APP_BINDINGS,
-            },
-        );
+        state = Reducers.pluginEnabled(false, {
+            type: AppsTypes.RECEIVED_APP_BINDINGS,
+        });
 
         expect(state).toBe(true);
     });
 
     test('Bindings fail to fetch', () => {
-        let state = Reducers.pluginEnabled(
-            true,
-            {
-                type: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
-            },
-        );
+        let state = Reducers.pluginEnabled(true, {
+            type: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
+        });
 
         expect(state).toBe(false);
 
-        state = Reducers.pluginEnabled(
-            false,
-            {
-                type: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
-            },
-        );
+        state = Reducers.pluginEnabled(false, {
+            type: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
+        });
 
         expect(state).toBe(false);
     });

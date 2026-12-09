@@ -45,17 +45,16 @@ export default class Authorize extends React.PureComponent<Props, State> {
         if (blocker && blocker.parentNode) {
             blocker.parentNode.removeChild(blocker);
         }
-        const clientId = (new URLSearchParams(this.props.location.search)).get('client_id');
-        if (!clientId || !((/^[a-z0-9]+$/).test(clientId))) {
+        const clientId = new URLSearchParams(this.props.location.search).get('client_id');
+        if (!clientId || !/^[a-z0-9]+$/.test(clientId)) {
             return;
         }
 
-        this.props.actions.getOAuthAppInfo(clientId).then(
-            ({data}) => {
-                if (data) {
-                    this.setState({app: data});
-                }
-            });
+        this.props.actions.getOAuthAppInfo(clientId).then(({data}) => {
+            if (data) {
+                this.setState({app: data});
+            }
+        });
     }
 
     public handleAllow = (): void => {
@@ -71,19 +70,17 @@ export default class Authorize extends React.PureComponent<Props, State> {
             codeChallengeMethod: searchParams.get('code_challenge_method'),
         };
 
-        this.props.actions.allowOAuth2(params).then(
-            ({data, error}) => {
-                if (data && data.redirect) {
-                    window.location.href = data.redirect;
-                } else if (error) {
-                    this.setState({error: error.message});
-                }
-            },
-        );
+        this.props.actions.allowOAuth2(params).then(({data, error}) => {
+            if (data && data.redirect) {
+                window.location.href = data.redirect;
+            } else if (error) {
+                this.setState({error: error.message});
+            }
+        });
     };
 
     public handleDeny = (): void => {
-        const redirectUri = (new URLSearchParams(this.props.location.search)).get('redirect_uri');
+        const redirectUri = new URLSearchParams(this.props.location.search).get('redirect_uri');
         if (redirectUri && (redirectUri.startsWith('https://') || redirectUri.startsWith('http://'))) {
             window.location.href = redirectUri + '?error=access_denied';
             return;
@@ -109,7 +106,7 @@ export default class Authorize extends React.PureComponent<Props, State> {
         if (this.state.error) {
             error = (
                 <div className='prompt__error form-group'>
-                    <FormError error={this.state.error}/>
+                    <FormError error={this.state.error} />
                 </div>
             );
         }

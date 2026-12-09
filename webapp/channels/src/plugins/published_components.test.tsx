@@ -22,7 +22,7 @@ import {TestHelper} from 'utils/test_helper';
 import {publishedComponents} from './published_components';
 
 describe('publishedComponents', () => {
-    test('publishes core\'s WithTooltip and FileDropZone', () => {
+    test("publishes core's WithTooltip and FileDropZone", () => {
         expect(publishedComponents.WithTooltip).toBe(WithTooltip);
         expect(publishedComponents.FileDropZone).toBe(FileDropZone);
 
@@ -107,7 +107,7 @@ describe('publishedComponents', () => {
             reactionsSpy = undefined;
         });
 
-        test('publishes core\'s PostReactions', () => {
+        test("publishes core's PostReactions", () => {
             expect(publishedComponents.PostReactions).toBe(PublishedPostReactions);
         });
 
@@ -115,10 +115,7 @@ describe('publishedComponents', () => {
             reactionsSpy = jest.spyOn(Client4, 'getReactionsForPost').mockResolvedValue([reaction]);
 
             const {PostReactions} = publishedComponents;
-            const {store} = renderWithContext(
-                <PostReactions post={post}/>,
-                initialState,
-            );
+            const {store} = renderWithContext(<PostReactions post={post} />, initialState);
 
             expect(reactionsSpy).toHaveBeenCalledTimes(1);
             expect(reactionsSpy).toHaveBeenCalledWith(post.id);
@@ -134,10 +131,7 @@ describe('publishedComponents', () => {
             const logSpy = jest.spyOn(Client4, 'logClientError').mockResolvedValue({message: ''});
 
             const {PostReactions} = publishedComponents;
-            renderWithContext(
-                <PostReactions post={post}/>,
-                initialState,
-            );
+            renderWithContext(<PostReactions post={post} />, initialState);
 
             await waitFor(() => expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('fetch failed'), expect.anything()));
             logSpy.mockRestore();
@@ -149,23 +143,20 @@ describe('publishedComponents', () => {
             reactionsSpy = jest.spyOn(Client4, 'getReactionsForPost').mockResolvedValue([reaction, missingReaction]);
 
             const {PostReactions} = publishedComponents;
-            const {store} = renderWithContext(
-                <PostReactions post={post}/>,
-                {
-                    ...initialState,
-                    entities: {
-                        ...initialState.entities,
-                        posts: {
-                            reactions: {
-                                [post.id]: {
-                                    [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
-                                    [`${staleReaction.user_id}-${staleReaction.emoji_name}`]: staleReaction,
-                                },
+            const {store} = renderWithContext(<PostReactions post={post} />, {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        reactions: {
+                            [post.id]: {
+                                [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
+                                [`${staleReaction.user_id}-${staleReaction.emoji_name}`]: staleReaction,
                             },
                         },
                     },
                 },
-            );
+            });
 
             expect(reactionsSpy).toHaveBeenCalledTimes(1);
             expect(reactionsSpy).toHaveBeenCalledWith(post.id);
@@ -183,22 +174,19 @@ describe('publishedComponents', () => {
             reactionsSpy = jest.spyOn(Client4, 'getReactionsForPost').mockResolvedValue(null as unknown as Reaction[]);
 
             const {PostReactions} = publishedComponents;
-            const {store} = renderWithContext(
-                <PostReactions post={post}/>,
-                {
-                    ...initialState,
-                    entities: {
-                        ...initialState.entities,
-                        posts: {
-                            reactions: {
-                                [post.id]: {
-                                    [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
-                                },
+            const {store} = renderWithContext(<PostReactions post={post} />, {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        reactions: {
+                            [post.id]: {
+                                [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
                             },
                         },
                     },
                 },
-            );
+            });
 
             expect(reactionsSpy).toHaveBeenCalledTimes(1);
             expect(screen.getByRole('button', {name: /smile/})).toBeInTheDocument();
@@ -213,28 +201,27 @@ describe('publishedComponents', () => {
             const removedReaction = {...reaction, user_id: userId, emoji_name: 'thumbsup'};
             const arrivedReaction = {...reaction, emoji_name: 'heart'};
             let resolveFetch: (reactions: Array<typeof reaction>) => void = () => {};
-            reactionsSpy = jest.spyOn(Client4, 'getReactionsForPost').mockReturnValue(new Promise((resolve) => {
-                resolveFetch = resolve;
-            }));
+            reactionsSpy = jest.spyOn(Client4, 'getReactionsForPost').mockReturnValue(
+                new Promise((resolve) => {
+                    resolveFetch = resolve;
+                }),
+            );
 
             const {PostReactions} = publishedComponents;
-            const {store} = renderWithContext(
-                <PostReactions post={post}/>,
-                {
-                    ...initialState,
-                    entities: {
-                        ...initialState.entities,
-                        posts: {
-                            reactions: {
-                                [post.id]: {
-                                    [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
-                                    [`${removedReaction.user_id}-${removedReaction.emoji_name}`]: removedReaction,
-                                },
+            const {store} = renderWithContext(<PostReactions post={post} />, {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    posts: {
+                        reactions: {
+                            [post.id]: {
+                                [`${reaction.user_id}-${reaction.emoji_name}`]: reaction,
+                                [`${removedReaction.user_id}-${removedReaction.emoji_name}`]: removedReaction,
                             },
                         },
                     },
                 },
-            );
+            });
 
             expect(reactionsSpy).toHaveBeenCalledTimes(1);
 

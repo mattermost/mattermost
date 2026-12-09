@@ -433,7 +433,6 @@ const GuestAccessSVG = (props: SvgProps) => (
             />
         </defs>
     </svg>
-
 );
 
 export default GuestAccessSVG;

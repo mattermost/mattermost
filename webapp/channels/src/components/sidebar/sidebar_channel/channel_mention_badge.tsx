@@ -25,18 +25,12 @@ export default function ChannelMentionBadge({unreadMentions, hasUrgent, icon, cl
                 data-testid={dataTestId}
             >
                 {icon}
-                <span className='unreadMentions'>
-                    {unreadMentions}
-                </span>
+                <span className='unreadMentions'>{unreadMentions}</span>
             </span>
         );
 
         if (tooltip) {
-            return (
-                <WithTooltip title={tooltip}>
-                    {badge}
-                </WithTooltip>
-            );
+            return <WithTooltip title={tooltip}>{badge}</WithTooltip>;
         }
 
         return badge;

@@ -16,7 +16,7 @@ describe('components/admin_console/workspace-optimization/cta_buttons', () => {
     };
 
     test('test ctaButtons list lenght is 2 as defined in baseProps', () => {
-        render(<CtaButtons {...baseProps}/>);
+        render(<CtaButtons {...baseProps} />);
         const ctaButtons = screen.getAllByRole('button');
 
         expect(ctaButtons.length).toBe(2);

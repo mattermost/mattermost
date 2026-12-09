@@ -22,23 +22,27 @@ export function filterAndSortTeamsByDisplayName<T extends Team>(teams: T[], loca
 
     const teamsOrderList = teamsOrder.split(',');
 
-    const customSortedTeams = teams.filter((team) => {
-        if (team !== null) {
-            return teamsOrderList.includes(team.id);
-        }
-        return false;
-    }).sort((a, b) => {
-        return teamsOrderList.indexOf(a.id) - teamsOrderList.indexOf(b.id);
-    });
+    const customSortedTeams = teams
+        .filter((team) => {
+            if (team !== null) {
+                return teamsOrderList.includes(team.id);
+            }
+            return false;
+        })
+        .sort((a, b) => {
+            return teamsOrderList.indexOf(a.id) - teamsOrderList.indexOf(b.id);
+        });
 
-    const otherTeams = teams.filter((team) => {
-        if (team !== null) {
-            return !teamsOrderList.includes(team.id);
-        }
-        return false;
-    }).sort((a, b) => {
-        return compareTeamsByDisplayName(locale, a, b);
-    });
+    const otherTeams = teams
+        .filter((team) => {
+            if (team !== null) {
+                return !teamsOrderList.includes(team.id);
+            }
+            return false;
+        })
+        .sort((a, b) => {
+            return compareTeamsByDisplayName(locale, a, b);
+        });
 
     return [...customSortedTeams, ...otherTeams].filter((team) => {
         // TODO: Fix. Asserting type right now because do not want to affect in productino behavior.

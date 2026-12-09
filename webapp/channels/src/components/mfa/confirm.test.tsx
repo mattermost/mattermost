@@ -22,7 +22,7 @@ describe('components/mfa/components/Confirm', () => {
     });
 
     test('should submit on form submit', async () => {
-        renderWithContext(<Confirm/>);
+        renderWithContext(<Confirm />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Okay'}));
 
@@ -37,7 +37,7 @@ describe('components/mfa/components/Confirm', () => {
             map[event] = callback;
         });
 
-        renderWithContext(<Confirm/>);
+        renderWithContext(<Confirm />);
 
         const event = {
             preventDefault: jest.fn(),

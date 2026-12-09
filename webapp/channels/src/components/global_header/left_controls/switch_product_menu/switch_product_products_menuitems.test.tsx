@@ -35,18 +35,15 @@ describe('ProductSwitcherProductsMenuItems', () => {
     });
 
     test('should render nothing when there are no products available', () => {
-        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null}/>, getState([]));
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([]));
 
         expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
     });
 
     test('should render one item per available product', () => {
-        const products = [
-            TestHelper.makeProduct(TopLevelProducts.BOARDS),
-            TestHelper.makeProduct(TopLevelProducts.PLAYBOOKS),
-        ];
+        const products = [TestHelper.makeProduct(TopLevelProducts.BOARDS), TestHelper.makeProduct(TopLevelProducts.PLAYBOOKS)];
 
-        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null}/>, getState(products));
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState(products));
 
         expect(screen.getAllByRole('menuitem')).toHaveLength(2);
         expect(screen.getByText(TopLevelProducts.BOARDS)).toBeInTheDocument();
@@ -54,20 +51,14 @@ describe('ProductSwitcherProductsMenuItems', () => {
     });
 
     test('should render the product label', () => {
-        renderWithContext(
-            <ProductSwitcherProductsMenuItems currentProductID={null}/>,
-            getState([TestHelper.makeProduct('Boards')]),
-        );
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([TestHelper.makeProduct('Boards')]));
 
         expect(screen.getByRole('menuitem')).toBeInTheDocument();
         expect(screen.getByText('Boards')).toBeInTheDocument();
     });
 
     test('should render a compass glyph when the icon is a string', () => {
-        renderWithContext(
-            <ProductSwitcherProductsMenuItems currentProductID={null}/>,
-            getState([TestHelper.makeProduct('Boards')]),
-        );
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([TestHelper.makeProduct('Boards')]));
 
         expect(screen.getByRole('menuitem').querySelector('svg')).toBeInTheDocument();
     });
@@ -85,7 +76,7 @@ describe('ProductSwitcherProductsMenuItems', () => {
             ) as unknown as ProductComponent['switcherIcon'],
         };
 
-        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null}/>, getState([product]));
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([product]));
 
         expect(screen.getByTestId('custom-svg-icon')).toBeInTheDocument();
     });
@@ -93,7 +84,7 @@ describe('ProductSwitcherProductsMenuItems', () => {
     test('should show a check icon and no open in new tab button for the active product', () => {
         const product = TestHelper.makeProduct('Boards');
 
-        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={product.id}/>, getState([product]));
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={product.id} />, getState([product]));
 
         // The product icon plus the check icon.
         expect(screen.getByRole('menuitem').querySelectorAll('svg')).toHaveLength(2);
@@ -101,10 +92,7 @@ describe('ProductSwitcherProductsMenuItems', () => {
     });
 
     test('should show an open in new tab button for a product that is not active', () => {
-        renderWithContext(
-            <ProductSwitcherProductsMenuItems currentProductID={null}/>,
-            getState([TestHelper.makeProduct('Boards')]),
-        );
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([TestHelper.makeProduct('Boards')]));
 
         expect(screen.getByLabelText('Open in new tab')).toBeInTheDocument();
     });
@@ -114,7 +102,7 @@ describe('ProductSwitcherProductsMenuItems', () => {
 
         const product = {...TestHelper.makeProduct('Boards'), switcherLinkURL: '/boards'};
 
-        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null}/>, getState([product]));
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([product]));
 
         await userEvent.click(screen.getByLabelText('Open in new tab'), {pointerEventsCheck: 0});
 
@@ -124,10 +112,7 @@ describe('ProductSwitcherProductsMenuItems', () => {
     });
 
     test('should give each product an id derived from its plugin or product id', () => {
-        renderWithContext(
-            <ProductSwitcherProductsMenuItems currentProductID={null}/>,
-            getState([TestHelper.makeProduct('Boards')]),
-        );
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([TestHelper.makeProduct('Boards')]));
 
         expect(screen.getByRole('menuitem')).toHaveAttribute('id', 'product-menu-item-Boards');
     });
@@ -140,10 +125,7 @@ describe('ProductSwitcherProductsMenuItems', () => {
             isTeamScoped: true,
         };
 
-        renderWithContext(
-            <ProductSwitcherProductsMenuItems currentProductID={null}/>,
-            getState([globalProduct, teamScopedProduct]),
-        );
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([globalProduct, teamScopedProduct]));
 
         expect(screen.getByText('Boards')).toBeInTheDocument();
         expect(screen.queryByText('Spaces')).not.toBeInTheDocument();
@@ -159,10 +141,7 @@ describe('ProductSwitcherProductsMenuItems', () => {
             isTeamScoped: true,
         };
 
-        renderWithContext(
-            <ProductSwitcherProductsMenuItems currentProductID={null}/>,
-            getState([teamScopedProduct], 'myteam'),
-        );
+        renderWithContext(<ProductSwitcherProductsMenuItems currentProductID={null} />, getState([teamScopedProduct], 'myteam'));
 
         expect(screen.getByText('Spaces')).toBeInTheDocument();
 

@@ -11,7 +11,7 @@ const selectHeight = 40;
 const getBaseStyles = (bodyHeight: number): StylesConfig<ChannelOption, boolean> => {
     const minMenuHeight = bodyHeight - selectHeight - menuMargin;
 
-    return ({
+    return {
         input: (provided) => ({
             ...provided,
             padding: 0,
@@ -29,7 +29,7 @@ const getBaseStyles = (bodyHeight: number): StylesConfig<ChannelOption, boolean>
         control: (provided, state) => {
             const focusShadow = 'inset 0 0 0 2px var(--button-bg)';
 
-            return ({
+            return {
                 ...provided,
                 color: 'var(--center-channel-color)',
                 backgroundColor: 'var(--center-channel-bg)',
@@ -43,7 +43,7 @@ const getBaseStyles = (bodyHeight: number): StylesConfig<ChannelOption, boolean>
                 ':hover': {
                     color: state.isFocused ? focusShadow : 'inset 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.24)',
                 },
-            });
+            };
         },
         indicatorSeparator: () => ({
             display: 'none',
@@ -137,7 +137,7 @@ const getBaseStyles = (bodyHeight: number): StylesConfig<ChannelOption, boolean>
             ...provided,
             zIndex: 10,
         }),
-    });
+    };
 };
 
 export {getBaseStyles};

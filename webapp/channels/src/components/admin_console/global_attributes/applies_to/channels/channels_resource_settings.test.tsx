@@ -140,9 +140,11 @@ describe('ChannelsResourceSettings', () => {
 
         await userEvent.click(screen.getByTestId(`channelsResourceLocation-${DISPLAY_LABEL_HEADER}`));
 
-        expect(onChange).toHaveBeenCalledWith(expect.objectContaining({
-            displayLocations: [DISPLAY_LABEL_HEADER],
-        }));
+        expect(onChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                displayLocations: [DISPLAY_LABEL_HEADER],
+            }),
+        );
     });
 
     it('disables location checkboxes when disabled', () => {
@@ -165,15 +167,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('does not call onChange when the toggle is clicked while blocked, but the Toggle stays enabled', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 26,
-            sharedCount: 0,
-            uniqueAdminCount: 10,
-            noAdminCount: 2,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 26,
+                    sharedCount: 0,
+                    uniqueAdminCount: 10,
+                    noAdminCount: 2,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         const {onChange} = renderComponent({value: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false}});
 
@@ -187,15 +193,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('opens as an info banner and escalates to warning only after a blocked click', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 26,
-            sharedCount: 0,
-            uniqueAdminCount: 10,
-            noAdminCount: 2,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 26,
+                    sharedCount: 0,
+                    uniqueAdminCount: 10,
+                    noAdminCount: 2,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         renderComponent({value: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false}, channelFieldId: 'field1'});
 
@@ -210,15 +220,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('shows create-mode copy and hides both Notify and View channel list when there is no field id yet', () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 157,
-            sharedCount: 0,
-            uniqueAdminCount: 0,
-            noAdminCount: 0,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 157,
+                    sharedCount: 0,
+                    uniqueAdminCount: 0,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         renderComponent({value: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false}, channelFieldId: undefined});
 
@@ -231,15 +245,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('still calls onChange to turn Required OFF while channels are missing values (the escape hatch)', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 26,
-            sharedCount: 0,
-            uniqueAdminCount: 10,
-            noAdminCount: 2,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 26,
+                    sharedCount: 0,
+                    uniqueAdminCount: 10,
+                    noAdminCount: 2,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         const {onChange} = renderComponent({value: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: true}});
 
@@ -249,15 +267,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('lets an unsaved Off be turned back On on an attribute whose saved state is already Required', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 1,
-            sharedCount: 0,
-            uniqueAdminCount: 1,
-            noAdminCount: 0,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: true,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 1,
+                    sharedCount: 0,
+                    uniqueAdminCount: 1,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: true,
+                },
+            }),
+        );
 
         // The admin has already flipped it Off without saving; the host
         // re-renders with the unsaved value.
@@ -271,15 +293,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('flips normally when nothing is missing', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 0,
-            sharedCount: 0,
-            uniqueAdminCount: 0,
-            noAdminCount: 0,
-            messagePreview: '',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 0,
+                    sharedCount: 0,
+                    uniqueAdminCount: 0,
+                    noAdminCount: 0,
+                    messagePreview: '',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
         const {onChange} = renderComponent({value: {...DEFAULT_CHANNEL_RESOURCE_CONFIG, required: false}});
 
         await userEvent.click(screen.getByTestId('channelsResourceRequired-button'));
@@ -311,15 +337,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('hides both Notify and View list in create mode (no channelFieldId)', () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 5,
-            sharedCount: 0,
-            uniqueAdminCount: 3,
-            noAdminCount: 0,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 5,
+                    sharedCount: 0,
+                    uniqueAdminCount: 3,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         renderComponent({channelFieldId: undefined});
 
@@ -328,15 +358,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('shows both buttons in edit mode (channelFieldId set)', () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 5,
-            sharedCount: 0,
-            uniqueAdminCount: 3,
-            noAdminCount: 0,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 5,
+                    sharedCount: 0,
+                    uniqueAdminCount: 3,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         renderComponent({channelFieldId: 'field1'});
 
@@ -345,15 +379,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('opens the channel list modal with the current field id, display name and counts', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 7,
-            sharedCount: 2,
-            uniqueAdminCount: 3,
-            noAdminCount: 0,
-            messagePreview: 'preview',
-            notifyAvailableAt: 0,
-            required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 7,
+                    sharedCount: 2,
+                    uniqueAdminCount: 3,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         renderComponent({channelFieldId: 'field1', attributeDisplayName: 'Cost center'});
 
@@ -369,10 +407,20 @@ describe('ChannelsResourceSettings', () => {
 
     it('posts the notify request only after the confirmation modal resolves true, then reloads the summary', async () => {
         const reload = jest.fn();
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({
-            summary: {totalCount: 7, sharedCount: 0, uniqueAdminCount: 3, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: 0, required: false},
-            reload,
-        }));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 7,
+                    sharedCount: 0,
+                    uniqueAdminCount: 3,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+                reload,
+            }),
+        );
         promptNotify.mockResolvedValue(true);
         mockNotify.mockResolvedValue({queued_admin_count: 3, queued_channel_count: 7, channels_without_admin_count: 0, truncated: false});
 
@@ -395,9 +443,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('tells the admin the notify run was truncated instead of implying every admin was reached', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({
-            summary: {totalCount: 30000, sharedCount: 0, uniqueAdminCount: 20000, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: 0, required: false},
-        }));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 30000,
+                    sharedCount: 0,
+                    uniqueAdminCount: 20000,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
         promptNotify.mockResolvedValue(true);
         mockNotify.mockResolvedValue({queued_admin_count: 20000, queued_channel_count: 20000, channels_without_admin_count: 0, truncated: true});
 
@@ -411,12 +469,23 @@ describe('ChannelsResourceSettings', () => {
         expect(screen.queryByText('Notification queued for 20000 channel admins.')).not.toBeInTheDocument();
     });
 
-    it('shows the server\'s explanation when notify is throttled', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({
-            summary: {totalCount: 3, sharedCount: 0, uniqueAdminCount: 1, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: 0, required: false},
-        }));
+    it("shows the server's explanation when notify is throttled", async () => {
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 3,
+                    sharedCount: 0,
+                    uniqueAdminCount: 1,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
         promptNotify.mockResolvedValue(true);
-        const throttled = 'The notifications were not sent since channel admins were recently notified about this. You can send another notification in 42 minutes.';
+        const throttled =
+            'The notifications were not sent since channel admins were recently notified about this. You can send another notification in 42 minutes.';
         mockNotify.mockRejectedValue({status_code: 429, message: throttled});
 
         renderComponent({channelFieldId: 'field1'});
@@ -424,15 +493,25 @@ describe('ChannelsResourceSettings', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Notify all channel admins'}));
 
         await waitFor(() => expect(screen.getByText(throttled)).toBeInTheDocument());
-        expect(screen.queryByText('The notifications couldn\'t be sent. Please try again.')).not.toBeInTheDocument();
+        expect(screen.queryByText("The notifications couldn't be sent. Please try again.")).not.toBeInTheDocument();
     });
 
     it('skips the confirmation, shows the wait and refetches the summary when channel admins were notified recently', async () => {
         const reload = jest.fn();
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({
-            summary: {totalCount: 3, sharedCount: 0, uniqueAdminCount: 1, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: Date.now() + (41.5 * 60 * 1000), required: false},
-            reload,
-        }));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 3,
+                    sharedCount: 0,
+                    uniqueAdminCount: 1,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: Date.now() + 41.5 * 60 * 1000,
+                    required: false,
+                },
+                reload,
+            }),
+        );
 
         renderComponent({channelFieldId: 'field1'});
 
@@ -445,9 +524,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('keeps the generic failure copy for errors other than throttling', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({
-            summary: {totalCount: 3, sharedCount: 0, uniqueAdminCount: 1, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: 0, required: false},
-        }));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 3,
+                    sharedCount: 0,
+                    uniqueAdminCount: 1,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
         promptNotify.mockResolvedValue(true);
         mockNotify.mockRejectedValue({status_code: 500, message: 'internal details'});
 
@@ -455,14 +544,24 @@ describe('ChannelsResourceSettings', () => {
 
         await userEvent.click(screen.getByRole('button', {name: 'Notify all channel admins'}));
 
-        await waitFor(() => expect(screen.getByText('The notifications couldn\'t be sent. Please try again.')).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("The notifications couldn't be sent. Please try again.")).toBeInTheDocument());
         expect(screen.queryByText('internal details')).not.toBeInTheDocument();
     });
 
-    it('does not carry a field\'s queued notification result over to a different field', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({
-            summary: {totalCount: 30000, sharedCount: 0, uniqueAdminCount: 20000, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: 0, required: false},
-        }));
+    it("does not carry a field's queued notification result over to a different field", async () => {
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 30000,
+                    sharedCount: 0,
+                    uniqueAdminCount: 20000,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
         promptNotify.mockResolvedValue(true);
         mockNotify.mockResolvedValue({queued_admin_count: 20000, queued_channel_count: 20000, channels_without_admin_count: 0, truncated: true});
 
@@ -502,14 +601,26 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('does not act on a confirmation that resolves after the admin has switched to a different field', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({
-            summary: {totalCount: 7, sharedCount: 0, uniqueAdminCount: 3, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: 0, required: false},
-        }));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 7,
+                    sharedCount: 0,
+                    uniqueAdminCount: 3,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
 
         let resolveConfirm: (value: boolean) => void = () => {};
-        promptNotify.mockReturnValueOnce(new Promise((resolve) => {
-            resolveConfirm = resolve;
-        }));
+        promptNotify.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveConfirm = resolve;
+            }),
+        );
 
         const onChange = jest.fn();
         const {rerender} = renderWithContext(
@@ -544,9 +655,19 @@ describe('ChannelsResourceSettings', () => {
     });
 
     it('does not POST when the confirmation is cancelled', async () => {
-        mockUseChannelMissingValues.mockReturnValue(missingValuesState({summary: {
-            totalCount: 7, sharedCount: 0, uniqueAdminCount: 3, noAdminCount: 0, messagePreview: 'preview', notifyAvailableAt: 0, required: false,
-        }}));
+        mockUseChannelMissingValues.mockReturnValue(
+            missingValuesState({
+                summary: {
+                    totalCount: 7,
+                    sharedCount: 0,
+                    uniqueAdminCount: 3,
+                    noAdminCount: 0,
+                    messagePreview: 'preview',
+                    notifyAvailableAt: 0,
+                    required: false,
+                },
+            }),
+        );
         promptNotify.mockResolvedValue(false);
 
         renderComponent({channelFieldId: 'field1'});
@@ -586,7 +707,9 @@ describe('ChannelsResourceSettings', () => {
 
             const warning = await screen.findByTestId('requiredUnfillableWarning');
             expect(warning).toHaveTextContent("Channel creators can't set this attribute");
-            expect(warning).toHaveTextContent("It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.");
+            expect(warning).toHaveTextContent(
+                "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.",
+            );
             expect(warning.querySelector('button')).toBeNull();
         });
 
@@ -600,7 +723,9 @@ describe('ChannelsResourceSettings', () => {
             await renderWithSavedField(savedField({attrs, permission_values: level}));
 
             const warning = await screen.findByTestId('requiredUnfillableWarning');
-            expect(warning).toHaveTextContent("It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.");
+            expect(warning).toHaveTextContent(
+                "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.",
+            );
             expect(warning.querySelector('button')).toBeNull();
         });
 

@@ -37,7 +37,7 @@ describe('components/ActivityLogModal', () => {
     };
 
     test('should render empty state when no sessions exist', () => {
-        renderWithContext(<ActivityLogModal {...baseProps}/>);
+        renderWithContext(<ActivityLogModal {...baseProps} />);
 
         expect(screen.getByText('Active Sessions')).toBeInTheDocument();
         expect(screen.queryByTestId('activity-log')).not.toBeInTheDocument();
@@ -82,28 +82,24 @@ describe('components/ActivityLogModal', () => {
         };
         const props = {...baseProps, actions};
 
-        renderWithContext(<ActivityLogModal {...props}/>);
+        renderWithContext(<ActivityLogModal {...props} />);
         expect(actions.getSessions).toHaveBeenCalledTimes(1);
         expect(actions.getSessions).toHaveBeenCalledWith('');
     });
 
     test('should call revokeSession when session is revoked', async () => {
-        const revokeSession = jest.fn().mockImplementation(
-            () => {
-                return new Promise<void>((resolve) => {
-                    process.nextTick(() => resolve());
-                });
-            },
-        );
+        const revokeSession = jest.fn().mockImplementation(() => {
+            return new Promise<void>((resolve) => {
+                process.nextTick(() => resolve());
+            });
+        });
         const getSessions = jest.fn();
         const actions = {
             getSessions,
             revokeSession,
         };
 
-        const sessions = [
-            {id: 'session1', props: {type: 'Web'}},
-        ] as any;
+        const sessions = [{id: 'session1', props: {type: 'Web'}}] as any;
 
         renderWithContext(
             <ActivityLogModal

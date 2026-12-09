@@ -69,7 +69,7 @@ const RecapsList = ({recaps}: Props) => {
                 className='recaps-empty-state'
                 illustration={{
                     'aria-label': '',
-                    children: <AICopilotIntroIllustration/>,
+                    children: <AICopilotIntroIllustration />,
                 }}
                 title={formatMessage({id: 'recaps.emptyState.title', defaultMessage: "You're all caught up"})}
                 description={formatMessage({id: 'recaps.emptyState.description', defaultMessage: "You don't have any recaps yet. Create one to get started."})}
@@ -92,4 +92,3 @@ const RecapsList = ({recaps}: Props) => {
 };
 
 export default RecapsList;
-

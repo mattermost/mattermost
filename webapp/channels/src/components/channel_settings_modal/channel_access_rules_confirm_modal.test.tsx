@@ -18,7 +18,7 @@ describe('ChannelAccessRulesConfirmModal', () => {
     };
 
     test('says channel for a channel', () => {
-        renderWithContext(<ChannelAccessRulesConfirmModal {...baseProps}/>);
+        renderWithContext(<ChannelAccessRulesConfirmModal {...baseProps} />);
 
         expect(screen.getByText(/to the channel and remove/)).toBeInTheDocument();
     });
@@ -31,7 +31,9 @@ describe('ChannelAccessRulesConfirmModal', () => {
             />,
         );
 
-        expect(screen.getByText(/to the board and remove/)).toHaveTextContent('Applying these access rules will add 2 users to the board and remove 1 current board member.');
+        expect(screen.getByText(/to the board and remove/)).toHaveTextContent(
+            'Applying these access rules will add 2 users to the board and remove 1 current board member.',
+        );
         expect(screen.queryByText(/to the channel and remove/)).not.toBeInTheDocument();
     });
 });

@@ -23,9 +23,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 value: [],
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             expect(input.value).toEqual('');
@@ -37,9 +35,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 value: ['git'],
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             expect(input.value).toEqual('git');
@@ -51,9 +47,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 value: ['git', 'smtp', 'steam'],
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             expect(input.value).toEqual('git,smtp,steam');
@@ -67,9 +61,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);
@@ -83,9 +75,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);
@@ -100,9 +90,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);
@@ -117,9 +105,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);
@@ -134,9 +120,7 @@ describe('components/AdminConsole/CustomUrlSchemeSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <CustomURLSchemesSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<CustomURLSchemesSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);

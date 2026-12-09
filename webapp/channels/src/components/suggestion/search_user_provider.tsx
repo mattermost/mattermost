@@ -36,11 +36,7 @@ export const SearchUserSuggestion = React.forwardRef<HTMLLIElement, SuggestionPr
 
     let sharedIcon;
     if (item.remote_id) {
-        sharedIcon = (
-            <SharedUserIndicator
-                className='mention__shared-user-icon'
-            />
-        );
+        sharedIcon = <SharedUserIndicator className='mention__shared-user-icon' />;
     }
 
     return (
@@ -59,9 +55,10 @@ export const SearchUserSuggestion = React.forwardRef<HTMLLIElement, SuggestionPr
                     data-testid='suggestion-list__main'
                     className='suggestion-list__main'
                 >
-                    {'@'}{username}
+                    {'@'}
+                    {username}
                 </span>
-                {item.is_bot && <BotTag/>}
+                {item.is_bot && <BotTag />}
                 {description}
             </div>
             {sharedIcon}
@@ -73,16 +70,18 @@ SearchUserSuggestion.displayName = 'SearchUserSuggestion';
 function showUsers(usernamePrefix: string, users: UserProfile[], resultsCallback: ResultsCallback<UserProfile>) {
     resultsCallback({
         matchedPretext: usernamePrefix,
-        groups: [{
-            key: 'users',
-            label: defineMessage({
-                id: 'suggestion.users',
-                defaultMessage: 'Users',
-            }),
-            terms: users.map((user) => user.username),
-            items: users,
-            component: SearchUserSuggestion,
-        }],
+        groups: [
+            {
+                key: 'users',
+                label: defineMessage({
+                    id: 'suggestion.users',
+                    defaultMessage: 'Users',
+                }),
+                terms: users.map((user) => user.username),
+                items: users,
+                component: SearchUserSuggestion,
+            },
+        ],
     });
 }
 
@@ -103,7 +102,7 @@ export default class SearchUserProvider extends Provider {
             return false;
         }
 
-        const captured = (/\bfrom:\s*(\S*)$/i).exec(pretext.toLowerCase());
+        const captured = /\bfrom:\s*(\S*)$/i.exec(pretext.toLowerCase());
 
         this.doAutocomplete(captured, teamId, resultsCallback);
 

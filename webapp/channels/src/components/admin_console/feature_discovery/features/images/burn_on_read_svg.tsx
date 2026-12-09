@@ -326,7 +326,6 @@ const BurnOnReadSVG = (props: SvgProps) => (
             </clipPath>
         </defs>
     </svg>
-
 );
 
 export default BurnOnReadSVG;

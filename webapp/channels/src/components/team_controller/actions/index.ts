@@ -37,9 +37,7 @@ export function initializeTeam(team: Team): ActionFuncAsync<Team> {
 
         const license = getLicense(state);
         const customGroupEnabled = isCustomGroupsEnabled(state);
-        if (license &&
-            license.IsLicensed === 'true' &&
-            (license.LDAPGroups === 'true' || customGroupEnabled)) {
+        if (license && license.IsLicensed === 'true' && (license.LDAPGroups === 'true' || customGroupEnabled)) {
             const groupsParams: GetGroupsParams = {
                 filter_allow_reference: false,
                 page: 0,

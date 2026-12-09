@@ -149,9 +149,7 @@ export default function EditPostTimeLimitModal(props: Props) {
                             defaultMessage='Set the length of time users have to edit their messages after posting.'
                         />
                     </div>
-                    <div className='edit-post-time-limit-modal__error'>
-                        {errorMessage}
-                    </div>
+                    <div className='edit-post-time-limit-modal__error'>{errorMessage}</div>
                 </div>
             </Modal.Body>
             <Modal.Footer>

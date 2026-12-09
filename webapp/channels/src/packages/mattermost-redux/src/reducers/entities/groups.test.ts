@@ -299,9 +299,7 @@ describe('reducers/entities/groups', () => {
             const state = {
                 syncables: {
                     [groupId]: {
-                        teams: [
-                            expectedTeam,
-                        ],
+                        teams: [expectedTeam],
                         channels: [
                             {
                                 team_id: 'ge63nq31sbfy3duzq5f7yqn1kh',

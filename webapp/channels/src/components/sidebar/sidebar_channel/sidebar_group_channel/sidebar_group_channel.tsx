@@ -25,30 +25,23 @@ type Props = {
     };
 };
 
-const SidebarGroupChannel = ({
-    channel,
-    currentUserId,
-    actions,
-    active,
-    currentTeamName,
-    redirectChannel,
-    membersCount,
-}: Props) => {
-    const handleLeaveChannel = useCallback((callback: () => void) => {
-        const id = channel.id;
-        const category = Constants.Preferences.CATEGORY_GROUP_CHANNEL_SHOW;
+const SidebarGroupChannel = ({channel, currentUserId, actions, active, currentTeamName, redirectChannel, membersCount}: Props) => {
+    const handleLeaveChannel = useCallback(
+        (callback: () => void) => {
+            const id = channel.id;
+            const category = Constants.Preferences.CATEGORY_GROUP_CHANNEL_SHOW;
 
-        actions.savePreferences(currentUserId, [{user_id: currentUserId, category, name: id, value: 'false'}]).then(callback);
+            actions.savePreferences(currentUserId, [{user_id: currentUserId, category, name: id, value: 'false'}]).then(callback);
 
-        if (active) {
-            getHistory().push(`/${currentTeamName}/channels/${redirectChannel}`);
-        }
-    }, [channel.id, actions, active, currentTeamName, redirectChannel, currentUserId]);
+            if (active) {
+                getHistory().push(`/${currentTeamName}/channels/${redirectChannel}`);
+            }
+        },
+        [channel.id, actions, active, currentTeamName, redirectChannel, currentUserId],
+    );
 
     const getIcon = () => {
-        return (
-            <div className='status status--group'>{membersCount}</div>
-        );
+        return <div className='status status--group'>{membersCount}</div>;
     };
 
     return (

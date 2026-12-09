@@ -21,14 +21,14 @@ export function makeGetPostOptionBinding(): (state: GlobalState, location?: stri
         (state: GlobalState, location?: string) => location,
         (centerBindings: AppBinding[], rhsBindings: AppBinding[], location?: string) => {
             switch (location) {
-            case Locations.RHS_ROOT:
-            case Locations.RHS_COMMENT:
-                return rhsBindings;
-            case Locations.SEARCH:
-                return null;
-            case Locations.CENTER:
-            default:
-                return centerBindings;
+                case Locations.RHS_ROOT:
+                case Locations.RHS_COMMENT:
+                    return rhsBindings;
+                case Locations.SEARCH:
+                    return null;
+                case Locations.CENTER:
+                default:
+                    return centerBindings;
             }
         },
     );

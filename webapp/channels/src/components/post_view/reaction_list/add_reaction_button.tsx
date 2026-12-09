@@ -32,16 +32,15 @@ export default function AddReactionButton({
 
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
-    const handleEmojiClick = useCallback((emoji: Emoji) => {
-        onEmojiClick(emoji);
-        setShowEmojiPicker(false);
-    }, [onEmojiClick]);
+    const handleEmojiClick = useCallback(
+        (emoji: Emoji) => {
+            onEmojiClick(emoji);
+            setShowEmojiPicker(false);
+        },
+        [onEmojiClick],
+    );
 
-    const {
-        emojiPicker,
-        getReferenceProps,
-        setReference,
-    } = useEmojiPicker({
+    const {emojiPicker, getReferenceProps, setReference} = useEmojiPicker({
         showEmojiPicker,
         setShowEmojiPicker,
 
@@ -67,7 +66,7 @@ export default function AddReactionButton({
                         })}
                         {...getReferenceProps()}
                     >
-                        <AddReactionIcon/>
+                        <AddReactionIcon />
                     </button>
                 </WithTooltip>
             </ChannelPermissionGate>

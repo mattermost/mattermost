@@ -3,6 +3,7 @@
 
 import React from 'react';
 import type {ReactNode} from 'react';
+
 import './separator.scss';
 
 type Props = {
@@ -15,12 +16,8 @@ const BasicSeparator = ({children}: Props) => {
             data-testid='basicSeparator'
             className='Separator BasicSeparator'
         >
-            <hr className='separator__hr'/>
-            {children && (
-                <div className='separator__text'>
-                    {children}
-                </div>
-            )}
+            <hr className='separator__hr' />
+            {children && <div className='separator__text'>{children}</div>}
         </div>
     );
 };

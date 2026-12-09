@@ -15,11 +15,7 @@ type Props = {
     pluginButtons: ChannelIntroButtonAction[];
 };
 
-const PluggableIntroButtons = React.memo(({
-    channel,
-    pluginButtons,
-    channelMember,
-}: Props) => {
+const PluggableIntroButtons = React.memo(({channel, pluginButtons, channelMember}: Props) => {
     const channelIsArchived = channel.delete_at !== 0;
 
     if (channelIsArchived || pluginButtons.length === 0 || !channelMember) {
@@ -31,7 +27,7 @@ const PluggableIntroButtons = React.memo(({
             <TileButton
                 key={buttonProps.id}
                 onClick={() => buttonProps.action?.(channel, channelMember)}
-                icon={<Icon glyph={buttonProps.icon}/>}
+                icon={<Icon glyph={buttonProps.icon} />}
                 label={buttonProps.text}
             />
         );

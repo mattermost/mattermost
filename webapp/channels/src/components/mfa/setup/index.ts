@@ -29,10 +29,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            activateMfa,
-            generateMfaSecret,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                activateMfa,
+                generateMfaSecret,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -42,7 +42,7 @@ describe('AgentDropdown', () => {
     };
 
     test('should render with selected bot name', () => {
-        renderWithContext(<AgentDropdown {...defaultProps}/>);
+        renderWithContext(<AgentDropdown {...defaultProps} />);
 
         expect(screen.getByText('Copilot')).toBeInTheDocument();
     });
@@ -60,7 +60,7 @@ describe('AgentDropdown', () => {
     });
 
     test('should not show label by default', () => {
-        renderWithContext(<AgentDropdown {...defaultProps}/>);
+        renderWithContext(<AgentDropdown {...defaultProps} />);
 
         expect(screen.queryByText('GENERATE WITH:')).not.toBeInTheDocument();
     });
@@ -77,7 +77,7 @@ describe('AgentDropdown', () => {
     });
 
     test('should open menu when button is clicked', async () => {
-        renderWithContext(<AgentDropdown {...defaultProps}/>);
+        renderWithContext(<AgentDropdown {...defaultProps} />);
 
         const button = screen.getByLabelText('Agent selector');
         await userEvent.click(button);
@@ -89,7 +89,7 @@ describe('AgentDropdown', () => {
     });
 
     test('should display default label for default bot', async () => {
-        renderWithContext(<AgentDropdown {...defaultProps}/>);
+        renderWithContext(<AgentDropdown {...defaultProps} />);
 
         const button = screen.getByLabelText('Agent selector');
         await userEvent.click(button);
@@ -98,7 +98,7 @@ describe('AgentDropdown', () => {
     });
 
     test('should not display default label for non-default bots', async () => {
-        renderWithContext(<AgentDropdown {...defaultProps}/>);
+        renderWithContext(<AgentDropdown {...defaultProps} />);
 
         const button = screen.getByLabelText('Agent selector');
         await userEvent.click(button);
@@ -172,7 +172,7 @@ describe('AgentDropdown', () => {
     });
 
     test('should render all bots in the list', async () => {
-        renderWithContext(<AgentDropdown {...defaultProps}/>);
+        renderWithContext(<AgentDropdown {...defaultProps} />);
 
         const button = screen.getByLabelText('Agent selector');
         await userEvent.click(button);
@@ -185,7 +185,7 @@ describe('AgentDropdown', () => {
     });
 
     test('should handle keyboard navigation', async () => {
-        renderWithContext(<AgentDropdown {...defaultProps}/>);
+        renderWithContext(<AgentDropdown {...defaultProps} />);
 
         // Tab to the button
         await userEvent.tab();
@@ -250,4 +250,3 @@ describe('AgentDropdown', () => {
         expect(screen.getByText('Select a bot')).toBeInTheDocument();
     });
 });
-

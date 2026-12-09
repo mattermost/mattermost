@@ -28,17 +28,18 @@ describe('AttributeSelect', () => {
         label: defineMessage({id: 'test.email', defaultMessage: 'Email'}),
     };
 
-    const renderComponent = (props: Partial<React.ComponentProps<typeof AttributeSelect>> = {}) => renderWithContext(
-        <AttributeSelect
-            idPrefix='attribute-type'
-            dataTestId='attributeSelect'
-            selected={text}
-            options={[text, select]}
-            ariaLabel='Type: Text'
-            menuAriaLabel='Select type'
-            {...props}
-        />,
-    );
+    const renderComponent = (props: Partial<React.ComponentProps<typeof AttributeSelect>> = {}) =>
+        renderWithContext(
+            <AttributeSelect
+                idPrefix='attribute-type'
+                dataTestId='attributeSelect'
+                selected={text}
+                options={[text, select]}
+                ariaLabel='Type: Text'
+                menuAriaLabel='Select type'
+                {...props}
+            />,
+        );
 
     it('shows the selected option and opens a menu listing every option, reporting the chosen one', async () => {
         const onChange = jest.fn();

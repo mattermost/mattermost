@@ -222,7 +222,6 @@ const PublicChannelIntroSvg = (props: SvgProps) => (
             </clipPath>
         </defs>
     </svg>
-
 );
 
 export default PublicChannelIntroSvg;

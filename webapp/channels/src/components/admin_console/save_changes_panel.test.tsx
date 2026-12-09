@@ -73,23 +73,15 @@ describe('components/admin_console/SaveChangesPanel', () => {
     test('navigates immediately on Cancel when navigation is not blocked', async () => {
         const history = createBrowserHistory();
         const historyPush = jest.spyOn(history, 'push');
-        renderPanel(
-            {cancelLink: '/admin_console/user_management/teams'},
-            {history},
-        );
+        renderPanel({cancelLink: '/admin_console/user_management/teams'}, {history});
 
         await userEvent.click(screen.getByRole('link', {name: 'Cancel'}));
 
-        expect(historyPush).toHaveBeenCalledWith(
-            expect.objectContaining({pathname: '/admin_console/user_management/teams'}),
-        );
+        expect(historyPush).toHaveBeenCalledWith(expect.objectContaining({pathname: '/admin_console/user_management/teams'}));
     });
 
     test('defers Cancel navigation when navigation is blocked', async () => {
-        const {store} = renderPanel(
-            {cancelLink: '/admin_console/user_management/teams'},
-            {navigationBlocked: true},
-        );
+        const {store} = renderPanel({cancelLink: '/admin_console/user_management/teams'}, {navigationBlocked: true});
 
         await userEvent.click(screen.getByRole('link', {name: 'Cancel'}));
 

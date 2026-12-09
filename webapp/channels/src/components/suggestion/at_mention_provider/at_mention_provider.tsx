@@ -86,7 +86,16 @@ export default class AtMentionProvider extends Provider {
     constructor(props: Props) {
         super();
 
-        const {currentUserId, channelId, autocompleteUsersInChannel, useChannelMentions, autocompleteGroups, searchAssociatedGroupsForReference, priorityProfiles, defaultAgent} = props;
+        const {
+            currentUserId,
+            channelId,
+            autocompleteUsersInChannel,
+            useChannelMentions,
+            autocompleteGroups,
+            searchAssociatedGroupsForReference,
+            priorityProfiles,
+            defaultAgent,
+        } = props;
 
         this.currentUserId = currentUserId;
         this.channelId = channelId;
@@ -105,7 +114,16 @@ export default class AtMentionProvider extends Provider {
         this.addLastViewAtToProfiles = makeAddLastViewAtToProfiles();
     }
 
-    setProps({currentUserId, channelId, autocompleteUsersInChannel, useChannelMentions, autocompleteGroups, searchAssociatedGroupsForReference, priorityProfiles, defaultAgent}: Props) {
+    setProps({
+        currentUserId,
+        channelId,
+        autocompleteUsersInChannel,
+        useChannelMentions,
+        autocompleteGroups,
+        searchAssociatedGroupsForReference,
+        priorityProfiles,
+        defaultAgent,
+    }: Props) {
         this.currentUserId = currentUserId;
         this.channelId = channelId;
         this.autocompleteUsersInChannel = autocompleteUsersInChannel;
@@ -122,11 +140,11 @@ export default class AtMentionProvider extends Provider {
             return [];
         }
 
-        return ['here', 'channel', 'all'].filter((item) =>
-            item.startsWith(this.latestPrefix),
-        ).map((name) => ({
-            username: name,
-        }));
+        return ['here', 'channel', 'all']
+            .filter((item) => item.startsWith(this.latestPrefix))
+            .map((name) => ({
+                username: name,
+            }));
     }
 
     // retrieves the parts of the profile that should be checked
@@ -183,9 +201,7 @@ export default class AtMentionProvider extends Provider {
 
         const prefixLower = this.latestPrefix.toLowerCase();
         const profileSuggestions = this.getProfileSuggestions(profile);
-        return profileSuggestions.some((suggestion) =>
-            this.normalizeString(suggestion).startsWith(this.normalizeString(prefixLower)),
-        );
+        return profileSuggestions.some((suggestion) => this.normalizeString(suggestion).startsWith(this.normalizeString(prefixLower)));
     }
 
     // filterGroup constrains group mentions to those matching the latest prefix.
@@ -210,10 +226,10 @@ export default class AtMentionProvider extends Provider {
 
     // localMembers matches up to 25 local results from the store before the server has responded.
     localMembers() {
-        const localMembers = this.getProfilesWithLastViewAtInChannel().
-            filter((profile) => this.filterProfile(profile)).
-            map((profile) => this.createFromProfile(profile)).
-            splice(0, 25);
+        const localMembers = this.getProfilesWithLastViewAtInChannel()
+            .filter((profile) => this.filterProfile(profile))
+            .map((profile) => this.createFromProfile(profile))
+            .splice(0, 25);
 
         return localMembers;
     }
@@ -223,9 +239,7 @@ export default class AtMentionProvider extends Provider {
             return [];
         }
 
-        const priorityProfiles = this.priorityProfiles.
-            filter((profile) => this.filterProfile(profile)).
-            map((profile) => this.createFromProfile(profile));
+        const priorityProfiles = this.priorityProfiles.filter((profile) => this.filterProfile(profile)).map((profile) => this.createFromProfile(profile));
 
         return priorityProfiles;
     }
@@ -236,10 +250,10 @@ export default class AtMentionProvider extends Provider {
             return [];
         }
 
-        const localGroups = this.autocompleteGroups.
-            filter((group) => this.filterGroup(group)).
-            sort((a, b) => a.name.localeCompare(b.name)).
-            splice(0, 25);
+        const localGroups = this.autocompleteGroups
+            .filter((group) => this.filterGroup(group))
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .splice(0, 25);
 
         return localGroups;
     }
@@ -250,9 +264,9 @@ export default class AtMentionProvider extends Provider {
             return [];
         }
 
-        const remoteMembers = (this.data.users || []).
-            filter((profile: UserProfileWithLastViewAt) => this.filterProfile(profile)).
-            map((profile: UserProfileWithLastViewAt) => this.createFromProfile(profile));
+        const remoteMembers = (this.data.users || [])
+            .filter((profile: UserProfileWithLastViewAt) => this.filterProfile(profile))
+            .map((profile: UserProfileWithLastViewAt) => this.createFromProfile(profile));
 
         return remoteMembers;
     }
@@ -262,8 +276,7 @@ export default class AtMentionProvider extends Provider {
         if (!this.data) {
             return [];
         }
-        const remoteGroups = ((this.data.groups || []) as Group[]).
-            filter((group: Group) => this.filterGroup(group));
+        const remoteGroups = ((this.data.groups || []) as Group[]).filter((group: Group) => this.filterGroup(group));
 
         return remoteGroups;
     }
@@ -275,8 +288,7 @@ export default class AtMentionProvider extends Provider {
             return [];
         }
 
-        return (this.data.out_of_channel || []).
-            filter((profile: UserProfileWithLastViewAt) => this.filterProfile(profile));
+        return (this.data.out_of_channel || []).filter((profile: UserProfileWithLastViewAt) => this.filterProfile(profile));
     }
 
     items() {
@@ -329,10 +341,10 @@ export default class AtMentionProvider extends Provider {
         let agents: CreatedProfile[] = [];
         if (this.data && this.data.agents && Array.isArray(this.data.agents) && this.data.agents.length > 0) {
             const agentUsers = this.data.agents as UserProfileWithLastViewAt[];
-            agents = agentUsers.
-                filter((user: UserProfileWithLastViewAt) => this.filterProfile(user)).
-                map((user: UserProfileWithLastViewAt) => ({...this.createFromProfile(user), isAgent: true})).
-                sort(orderUsers);
+            agents = agentUsers
+                .filter((user: UserProfileWithLastViewAt) => this.filterProfile(user))
+                .map((user: UserProfileWithLastViewAt) => ({...this.createFromProfile(user), isAgent: true}))
+                .sort(orderUsers);
         }
 
         const agentUsernames = new Set(agents.map((agent) => agent.username));
@@ -373,9 +385,9 @@ export default class AtMentionProvider extends Provider {
         // Combine the local and remote groups, sorting to mix the results together.
         const localAndRemoteGroups = localGroups.concat(remoteGroups).sort(orderGroups);
 
-        const remoteNonMembers = this.remoteNonMembers().
-            filter((member) => !localUserIds[member.id]).
-            sort(orderUsers);
+        const remoteNonMembers = this.remoteNonMembers()
+            .filter((member) => !localUserIds[member.id])
+            .sort(orderUsers);
 
         const items = [];
 
@@ -414,7 +426,11 @@ export default class AtMentionProvider extends Provider {
     }
 
     // updateMatches invokes the resultCallback with the metadata for rendering at mentions
-    updateMatches(resultCallback: ResultsCallback<unknown>, groups: Array<ProviderResultsGroup<UserProfile | Group | SpecialMention | Loading>>, matchedPretext: string) {
+    updateMatches(
+        resultCallback: ResultsCallback<unknown>,
+        groups: Array<ProviderResultsGroup<UserProfile | Group | SpecialMention | Loading>>,
+        matchedPretext: string,
+    ) {
         resultCallback({
             matchedPretext,
             groups,
@@ -513,9 +529,7 @@ export default class AtMentionProvider extends Provider {
         if (!this.data?.agents || !Array.isArray(this.data.agents)) {
             return undefined;
         }
-        return (this.data.agents as UserProfileWithLastViewAt[]).find(
-            (user) => user.username === agent.username,
-        );
+        return (this.data.agents as UserProfileWithLastViewAt[]).find((user) => user.username === agent.username);
     }
 }
 
@@ -542,7 +556,7 @@ export function agentsGroup(items: CreatedProfile[]) {
     return {
         key: 'agents',
         label: defineMessage({id: 'suggestion.mention.agents', defaultMessage: 'Agents'}),
-        icon: <CreationOutlineIcon size={16}/>,
+        icon: <CreationOutlineIcon size={16} />,
         items,
         terms: items.map((profile) => '@' + profile.username),
         component: AtMentionSuggestion,
@@ -583,9 +597,11 @@ export function otherMembersGroup() {
     return {
         key: 'otherMembers',
         label: defineMessage({id: 'suggestion.mention.moremembers', defaultMessage: 'Other Members'}),
-        items: [{
-            loading: true as const,
-        }],
+        items: [
+            {
+                loading: true as const,
+            },
+        ],
         terms: [''],
         component: AtMentionSuggestion,
     };

@@ -6,11 +6,7 @@ import {useSelector} from 'react-redux';
 
 import type {Channel} from '@mattermost/types/channels';
 
-import {
-    getAllDirectChannels,
-    getChannelsInAllTeams,
-    getMyChannelMemberships,
-} from 'mattermost-redux/selectors/entities/channels';
+import {getAllDirectChannels, getChannelsInAllTeams, getMyChannelMemberships} from 'mattermost-redux/selectors/entities/channels';
 import {getTeams} from 'mattermost-redux/selectors/entities/teams';
 
 // useFilterableChannels lists the channels the mentions panel can be filtered down to: the ones the
@@ -24,9 +20,7 @@ export default function useFilterableChannels(teamId: string | null): Channel[] 
     return useMemo(() => {
         const inTeams = teamId ? channelsInAllTeams.filter((channel) => channel.team_id === teamId) : channelsInAllTeams;
 
-        return [...inTeams, ...directChannels].
-            filter((channel) => Object.hasOwn(myMemberships, channel.id)).
-            filter((channel) => channel.delete_at === 0);
+        return [...inTeams, ...directChannels].filter((channel) => Object.hasOwn(myMemberships, channel.id)).filter((channel) => channel.delete_at === 0);
     }, [channelsInAllTeams, directChannels, myMemberships, teamId]);
 }
 

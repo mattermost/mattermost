@@ -13,10 +13,8 @@ import type {GlobalState} from 'types/store';
 
 import TeamList from './team_list';
 
-const getSortedListOfTeams = createSelector(
-    'getSortedListOfTeams',
-    getTeams,
-    (teams) => Object.values(teams).sort((a, b) => a.display_name.localeCompare(b.display_name)),
+const getSortedListOfTeams = createSelector('getSortedListOfTeams', getTeams, (teams) =>
+    Object.values(teams).sort((a, b) => a.display_name.localeCompare(b.display_name)),
 );
 
 function mapStateToProps(state: GlobalState) {
@@ -29,10 +27,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getData: (page: number, pageSize: number) => fetchTeams(page, pageSize, true),
-            searchTeams,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getData: (page: number, pageSize: number) => fetchTeams(page, pageSize, true),
+                searchTeams,
+            },
+            dispatch,
+        ),
     };
 }
 

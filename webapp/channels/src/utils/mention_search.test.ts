@@ -19,13 +19,7 @@ describe('mentionKeysForTypes', () => {
     const groupKeys = [{key: '@developers'}, {key: '@design-team'}];
 
     test('returns every kind of key when no type is selected', () => {
-        expect(mentionKeysForTypes([], 'jack', userKeys, groupKeys)).toEqual([
-            '@jack',
-            '@developers',
-            '@design-team',
-            'deploys',
-            'Jack',
-        ]);
+        expect(mentionKeysForTypes([], 'jack', userKeys, groupKeys)).toEqual(['@jack', '@developers', '@design-team', 'deploys', 'Jack']);
     });
 
     test('leaves out the channel wide keys', () => {
@@ -122,8 +116,7 @@ describe('buildMentionSearchQuery', () => {
         // `on:call` is one of the user's notification keywords. Left unquoted the server would read
         // it as a date filter, and the generated modifiers beside it have to stay unquoted to keep
         // filtering, so the two can only be told apart here.
-        expect(buildMentionSearchQuery(['@jack', 'on:call', 'in:'], filters, 'UTC')).
-            toEqual('"@jack" "on:call" "in:" in:abc on:2026-03-12');
+        expect(buildMentionSearchQuery(['@jack', 'on:call', 'in:'], filters, 'UTC')).toEqual('"@jack" "on:call" "in:" in:abc on:2026-03-12');
 
         jest.useRealTimers();
     });

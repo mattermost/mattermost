@@ -26,38 +26,46 @@ export type SystemPolicyIndicatorProps = {
 const singlePolicyMessages = defineMessages({
     summary: {
         id: 'system_policy_indicator.summary.single',
-        defaultMessage: '{resourceType, select, team {This team has a system-level membership policy applied} file {This file has a system-level access policy applied} other {This channel has a system-level membership policy applied}}',
+        defaultMessage:
+            '{resourceType, select, team {This team has a system-level membership policy applied} file {This file has a system-level access policy applied} other {This channel has a system-level membership policy applied}}',
     },
     title: {
         id: 'system_policy_indicator.title.single',
-        defaultMessage: '{resourceType, select, team {System membership policy applied to this team} file {System access policy applied to this file} other {System membership policy applied to this channel}}',
+        defaultMessage:
+            '{resourceType, select, team {System membership policy applied to this team} file {System access policy applied to this file} other {System membership policy applied to this channel}}',
     },
     description: {
         id: 'system_policy_indicator.description.single',
-        defaultMessage: '{resourceType, select, team {This team has a system-level membership policy applied. Any custom membership rules you set here will be applied in addition to this policy.} file {This file has a system-level access policy applied. Any custom access rules you set here will be applied in addition to this policy.} other {This channel has a system-level membership policy applied. Any custom membership rules you set here will be applied in addition to this policy.}}',
+        defaultMessage:
+            '{resourceType, select, team {This team has a system-level membership policy applied. Any custom membership rules you set here will be applied in addition to this policy.} file {This file has a system-level access policy applied. Any custom access rules you set here will be applied in addition to this policy.} other {This channel has a system-level membership policy applied. Any custom membership rules you set here will be applied in addition to this policy.}}',
     },
     descriptionWithNames: {
         id: 'system_policy_indicator.description_with_names.single',
-        defaultMessage: '{resourceType, select, team {This team has a system-level membership policy applied: {policies}. Any custom membership rules you set here will be applied in addition to this policy.} file {This file has a system-level access policy applied: {policies}. Any custom access rules you set here will be applied in addition to this policy.} other {This channel has a system-level membership policy applied: {policies}. Any custom membership rules you set here will be applied in addition to this policy.}}',
+        defaultMessage:
+            '{resourceType, select, team {This team has a system-level membership policy applied: {policies}. Any custom membership rules you set here will be applied in addition to this policy.} file {This file has a system-level access policy applied: {policies}. Any custom access rules you set here will be applied in addition to this policy.} other {This channel has a system-level membership policy applied: {policies}. Any custom membership rules you set here will be applied in addition to this policy.}}',
     },
 });
 
 const multiplePolicyMessages = defineMessages({
     summary: {
         id: 'system_policy_indicator.summary.multiple',
-        defaultMessage: '{resourceType, select, team {This team has system-level membership policies applied} file {This file has system-level access policies applied} other {This channel has system-level membership policies applied}}',
+        defaultMessage:
+            '{resourceType, select, team {This team has system-level membership policies applied} file {This file has system-level access policies applied} other {This channel has system-level membership policies applied}}',
     },
     title: {
         id: 'system_policy_indicator.title.multiple',
-        defaultMessage: '{resourceType, select, team {Multiple system membership policies applied to this team} file {Multiple system access policies applied to this file} other {Multiple system membership policies applied to this channel}}',
+        defaultMessage:
+            '{resourceType, select, team {Multiple system membership policies applied to this team} file {Multiple system access policies applied to this file} other {Multiple system membership policies applied to this channel}}',
     },
     description: {
         id: 'system_policy_indicator.description.multiple',
-        defaultMessage: '{resourceType, select, team {This team has system-level membership policies applied. Any custom membership rules you set here will be applied in addition to these policies.} file {This file has system-level access policies applied. Any custom access rules you set here will be applied in addition to these policies.} other {This channel has system-level membership policies applied. Any custom membership rules you set here will be applied in addition to these policies.}}',
+        defaultMessage:
+            '{resourceType, select, team {This team has system-level membership policies applied. Any custom membership rules you set here will be applied in addition to these policies.} file {This file has system-level access policies applied. Any custom access rules you set here will be applied in addition to these policies.} other {This channel has system-level membership policies applied. Any custom membership rules you set here will be applied in addition to these policies.}}',
     },
     descriptionWithNames: {
         id: 'system_policy_indicator.description_with_names.multiple',
-        defaultMessage: '{resourceType, select, team {This team has system-level membership policies applied: {policies}. Any custom membership rules you set here will be applied in addition to these policies.} file {This file has system-level access policies applied: {policies}. Any custom access rules you set here will be applied in addition to these policies.} other {This channel has system-level membership policies applied: {policies}. Any custom membership rules you set here will be applied in addition to these policies.}}',
+        defaultMessage:
+            '{resourceType, select, team {This team has system-level membership policies applied: {policies}. Any custom membership rules you set here will be applied in addition to these policies.} file {This file has system-level access policies applied: {policies}. Any custom access rules you set here will be applied in addition to these policies.} other {This channel has system-level membership policies applied: {policies}. Any custom membership rules you set here will be applied in addition to these policies.}}',
     },
 });
 
@@ -84,27 +92,35 @@ const SystemPolicyIndicator: React.FC<SystemPolicyIndicatorProps> = ({
 
     const messages = safePolicies.length > 1 ? multiplePolicyMessages : singlePolicyMessages;
 
-    const handleMorePoliciesClick = useCallback((event: React.MouseEvent | React.KeyboardEvent) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (onMorePoliciesClick) {
-            onMorePoliciesClick();
-        }
-    }, [onMorePoliciesClick]);
+    const handleMorePoliciesClick = useCallback(
+        (event: React.MouseEvent | React.KeyboardEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (onMorePoliciesClick) {
+                onMorePoliciesClick();
+            }
+        },
+        [onMorePoliciesClick],
+    );
 
-    const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-            handleMorePoliciesClick(event);
-        }
-    }, [handleMorePoliciesClick]);
+    const handleKeyDown = useCallback(
+        (event: React.KeyboardEvent) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                handleMorePoliciesClick(event);
+            }
+        },
+        [handleMorePoliciesClick],
+    );
 
     const policyList = useMemo(() => {
         const items = safePolicies.slice(0, MAX_NAMED_POLICIES).map((policy) => (
             <strong key={policy.id}>
-                {policy.name || policy.id || formatMessage({
-                    id: 'system_policy_indicator.unknown_policy',
-                    defaultMessage: 'Unknown Policy',
-                })}
+                {policy.name ||
+                    policy.id ||
+                    formatMessage({
+                        id: 'system_policy_indicator.unknown_policy',
+                        defaultMessage: 'Unknown Policy',
+                    })}
             </strong>
         ));
 
@@ -117,10 +133,13 @@ const SystemPolicyIndicator: React.FC<SystemPolicyIndicatorProps> = ({
                     className='system-policy-indicator__more-link'
                     onClick={handleMorePoliciesClick}
                     onKeyDown={handleKeyDown}
-                    aria-label={formatMessage({
-                        id: 'system_policy_indicator.more_policies_aria_label',
-                        defaultMessage: 'View {count, plural, one {# more policy} other {# more policies}}',
-                    }, {count: remainingCount})}
+                    aria-label={formatMessage(
+                        {
+                            id: 'system_policy_indicator.more_policies_aria_label',
+                            defaultMessage: 'View {count, plural, one {# more policy} other {# more policies}}',
+                        },
+                        {count: remainingCount},
+                    )}
                     tabIndex={0}
                 >
                     <FormattedMessage
@@ -186,12 +205,16 @@ const SystemPolicyIndicator: React.FC<SystemPolicyIndicatorProps> = ({
             mode='info'
             className={`system-policy-indicator ${className}`}
             variant='app'
-            message={variant === 'compact' ? (
-                <FormattedMessage
-                    {...messages.summary}
-                    values={{resourceType}}
-                />
-            ) : renderDetailedMessage()}
+            message={
+                variant === 'compact' ? (
+                    <FormattedMessage
+                        {...messages.summary}
+                        values={{resourceType}}
+                    />
+                ) : (
+                    renderDetailedMessage()
+                )
+            }
         />
     );
 };

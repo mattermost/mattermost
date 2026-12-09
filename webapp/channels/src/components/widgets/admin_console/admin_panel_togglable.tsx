@@ -18,15 +18,7 @@ type Props = {
     onToggle?: React.EventHandler<React.MouseEvent>;
 };
 
-const AdminPanelTogglable = ({
-    className = '',
-    open = true,
-    subtitle,
-    title,
-    children,
-    id,
-    onToggle,
-}: Props) => {
+const AdminPanelTogglable = ({className = '', open = true, subtitle, title, children, id, onToggle}: Props) => {
     const intl = useIntl();
 
     const handleExpandedStateChange = () => {
@@ -36,16 +28,9 @@ const AdminPanelTogglable = ({
     return (
         <CompassAdminPanel
             id={id}
-            className={classNames(
-                'AdminPanel',
-                'AdminPanel--expandable',
-                'clearfix',
-                'AdminPanelTogglable',
-                className,
-                {closed: !open},
-            )}
-            title={<FormattedMessage {...title}/>}
-            subtitle={<FormattedMessage {...subtitle}/>}
+            className={classNames('AdminPanel', 'AdminPanel--expandable', 'clearfix', 'AdminPanelTogglable', className, {closed: !open})}
+            title={<FormattedMessage {...title} />}
+            subtitle={<FormattedMessage {...subtitle} />}
             expandable={true}
             expandedState={open ? 'expanded' : 'collapsed'}
             onExpandedStateChange={handleExpandedStateChange}

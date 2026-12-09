@@ -8,15 +8,12 @@ import StarterKit from '@tiptap/starter-kit';
 import WysiwygImage from './wysiwyg_image';
 import {parseMarkdownContent, serializeToMarkdown} from './wysiwyg_markdown';
 
-const createEditor = (hasImageProxy = false) => new Editor({
-    extensions: [
-        StarterKit.configure({link: false}),
-        WysiwygImage.configure({hasImageProxy}),
-        Markdown.configure({markedOptions: {gfm: true}}),
-    ],
-    content: '',
-    contentType: 'markdown',
-});
+const createEditor = (hasImageProxy = false) =>
+    new Editor({
+        extensions: [StarterKit.configure({link: false}), WysiwygImage.configure({hasImageProxy}), Markdown.configure({markedOptions: {gfm: true}})],
+        content: '',
+        contentType: 'markdown',
+    });
 
 const type = (editor: Editor, text: string) => {
     for (const char of text) {
@@ -70,10 +67,12 @@ describe('WysiwygImage', () => {
         editor = createEditor();
         editor.commands.setContent({
             type: 'doc',
-            content: [{
-                type: 'paragraph',
-                content: [{type: 'image', attrs: {src: 'https://example.com/cat.png', alt: 'a [big] cat', title: 'say "hi"'}}],
-            }],
+            content: [
+                {
+                    type: 'paragraph',
+                    content: [{type: 'image', attrs: {src: 'https://example.com/cat.png', alt: 'a [big] cat', title: 'say "hi"'}}],
+                },
+            ],
         });
 
         const markdown = serializeToMarkdown(editor);
@@ -127,15 +126,13 @@ describe('WysiwygImage', () => {
         it('inserts an image that is alone in its paragraph', () => {
             editor = createEditor();
 
-            expect(contentImage(paste('![a kitten](https://example.com/cat.png)'))?.getAttribute('src')).
-                toBe('https://example.com/cat.png');
+            expect(contentImage(paste('![a kitten](https://example.com/cat.png)'))?.getAttribute('src')).toBe('https://example.com/cat.png');
         });
 
         it('inserts an image that follows another paragraph', () => {
             editor = createEditor();
 
-            expect(paste('hello\n\n![a kitten](https://example.com/cat.png)').querySelectorAll('img.markdown-inline-img')).
-                toHaveLength(1);
+            expect(paste('hello\n\n![a kitten](https://example.com/cat.png)').querySelectorAll('img.markdown-inline-img')).toHaveLength(1);
         });
 
         it('inserts an image surrounded by text', () => {

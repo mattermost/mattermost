@@ -29,20 +29,20 @@ export default function DeleteCategoryModal(props: Props) {
             compassDesign={true}
             ariaLabel={intl.formatMessage({id: 'delete_category_modal.deleteCategory', defaultMessage: 'Delete this category?'})}
             onExited={props.onExited}
-            modalHeaderText={(
+            modalHeaderText={
                 <FormattedMessage
                     id='delete_category_modal.deleteCategory'
                     defaultMessage='Delete this category?'
                 />
-            )}
+            }
             handleCancel={props.onExited}
             handleConfirm={handleConfirm}
-            confirmButtonText={(
+            confirmButtonText={
                 <FormattedMessage
                     id='delete_category_modal.delete'
                     defaultMessage='Delete'
                 />
-            )}
+            }
             destructive={true}
         >
             <span className='delete-category__helpText'>

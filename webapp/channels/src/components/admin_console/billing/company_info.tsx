@@ -19,9 +19,7 @@ const messages = defineMessages({
     title: {id: 'admin.billing.company_info.title', defaultMessage: 'Company Information'},
 });
 
-export const searchableStrings = [
-    messages.title,
-];
+export const searchableStrings = [messages.title];
 
 const CompanyInfo: React.FC<Props> = () => {
     const dispatch = useDispatch();
@@ -34,12 +32,10 @@ const CompanyInfo: React.FC<Props> = () => {
     return (
         <div className='wrapper--fixed CompanyInfo'>
             <AdminHeader>
-                <FormattedMessage {...messages.title}/>
+                <FormattedMessage {...messages.title} />
             </AdminHeader>
             <div className='admin-console__wrapper'>
-                <div className='admin-console__content'>
-                    {customerError ? <CloudFetchError/> : <CompanyInfoDisplay/>}
-                </div>
+                <div className='admin-console__content'>{customerError ? <CloudFetchError /> : <CompanyInfoDisplay />}</div>
             </div>
         </div>
     );

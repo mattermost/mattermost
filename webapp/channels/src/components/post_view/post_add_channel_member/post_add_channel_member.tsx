@@ -94,8 +94,8 @@ export default class PostAddChannelMember extends React.PureComponent<Props, Sta
             if (this.state.expanded || usernames.length <= 3) {
                 return (
                     <span>
-                        {
-                            usernames.map((username) => {
+                        {usernames
+                            .map((username) => {
                                 return (
                                     <AtMention
                                         key={username}
@@ -103,7 +103,8 @@ export default class PostAddChannelMember extends React.PureComponent<Props, Sta
                                         channelId={this.props.post?.channel_id}
                                     />
                                 );
-                            }).reduce((acc, el, idx, arr) => {
+                            })
+                            .reduce((acc, el, idx, arr) => {
                                 if (idx === 0) {
                                     return [el];
                                 } else if (idx === arr.length - 1) {
@@ -111,8 +112,7 @@ export default class PostAddChannelMember extends React.PureComponent<Props, Sta
                                 }
 
                                 return [...acc, commaSeparator(idx), el];
-                            }, [] as JSX.Element[])
-                        }
+                            }, [] as JSX.Element[])}
                     </span>
                 );
             }
@@ -170,9 +170,7 @@ export default class PostAddChannelMember extends React.PureComponent<Props, Sta
 
             return (
                 <p>
-                    {allUsersAtMentions}
-                    {' '}
-                    <FormattedMessage {...kindMessages.policyEnforced[channelKind]}/>
+                    {allUsersAtMentions} <FormattedMessage {...kindMessages.policyEnforced[channelKind]} />
                 </p>
             );
         }
@@ -180,9 +178,9 @@ export default class PostAddChannelMember extends React.PureComponent<Props, Sta
         // Regular flow for non-ABAC channels
         let link;
         if (channelType === Constants.PRIVATE_CHANNEL) {
-            link = <FormattedMessage {...kindMessages.linkPrivate[channelKind]}/>;
+            link = <FormattedMessage {...kindMessages.linkPrivate[channelKind]} />;
         } else if (channelType === Constants.OPEN_CHANNEL) {
-            link = <FormattedMessage {...kindMessages.linkPublic[channelKind]}/>;
+            link = <FormattedMessage {...kindMessages.linkPublic[channelKind]} />;
         }
 
         // Separate invitable users from group-constrained users
@@ -195,14 +193,12 @@ export default class PostAddChannelMember extends React.PureComponent<Props, Sta
         if (invitableUsers.length > 0) {
             const invitableAtMentions = this.generateAtMentions(invitableUsers);
             const invitableMessagePart = (
-                <FormattedMessage {...(invitableUsers.length === 1 ? kindMessages.notInChannelOne : kindMessages.notInChannelMultiple)[channelKind]}/>
+                <FormattedMessage {...(invitableUsers.length === 1 ? kindMessages.notInChannelOne : kindMessages.notInChannelMultiple)[channelKind]} />
             );
 
             messages.push(
                 <p key='invitable'>
-                    {invitableAtMentions}
-                    {' '}
-                    {invitableMessagePart}
+                    {invitableAtMentions} {invitableMessagePart}
                     <a
                         className='PostBody_addChannelMemberLink'
                         onClick={this.handleAddChannelMember}
@@ -220,22 +216,16 @@ export default class PostAddChannelMember extends React.PureComponent<Props, Sta
         // Handle users not in required groups with specific messaging
         if (outOfGroupsUsers.length > 0) {
             const outOfGroupsAtMentions = this.generateAtMentions(outOfGroupsUsers);
-            const outOfGroupsMessagePart = <FormattedMessage {...kindMessages.notInGroups[channelKind]}/>;
+            const outOfGroupsMessagePart = <FormattedMessage {...kindMessages.notInGroups[channelKind]} />;
 
             messages.push(
                 <p key='out-of-groups'>
-                    {outOfGroupsAtMentions}
-                    {' '}
-                    {outOfGroupsMessagePart}
+                    {outOfGroupsAtMentions} {outOfGroupsMessagePart}
                 </p>,
             );
         }
 
-        return (
-            <>
-                {messages}
-            </>
-        );
+        return <>{messages}</>;
     }
 }
 
@@ -293,11 +283,13 @@ const kindMessages = {
     notInGroups: {
         channel: defineMessage({
             id: 'post_body.check_for_out_of_channel_groups_mentions.message',
-            defaultMessage: 'did not get notified by this mention because they are not in the channel. They cannot be added to the channel because they are not a member of the linked groups. To add them to this channel, they must be added to the linked groups.',
+            defaultMessage:
+                'did not get notified by this mention because they are not in the channel. They cannot be added to the channel because they are not a member of the linked groups. To add them to this channel, they must be added to the linked groups.',
         }),
         board: defineMessage({
             id: 'post_body.check_for_out_of_channel_groups_mentions.message.board',
-            defaultMessage: 'did not get notified by this mention because they are not in the board. They cannot be added to the board because they are not a member of the linked groups. To add them to this board, they must be added to the linked groups.',
+            defaultMessage:
+                'did not get notified by this mention because they are not in the board. They cannot be added to the board because they are not a member of the linked groups. To add them to this board, they must be added to the linked groups.',
         }),
     },
 } satisfies Record<string, KindMessages>;

@@ -30,11 +30,7 @@ const graphOption = (id: string, name: string, parents: string[] = []): Property
     create_at: 1,
 });
 
-const REGIME_1 = [
-    graphOption('opt1', 'Option 1'),
-    graphOption('opt2', 'Option 2'),
-    graphOption('opt3', 'Option 3'),
-];
+const REGIME_1 = [graphOption('opt1', 'Option 1'), graphOption('opt2', 'Option 2'), graphOption('opt3', 'Option 3')];
 
 describe('components/ProfilePopoverGraphAttribute', () => {
     const attribute: UserPropertyField = {
@@ -77,7 +73,7 @@ describe('components/ProfilePopoverGraphAttribute', () => {
     });
 
     test('should render the selected option name from inlined options', () => {
-        renderWithContext(<ProfilePopoverGraphAttribute {...baseProps}/>);
+        renderWithContext(<ProfilePopoverGraphAttribute {...baseProps} />);
 
         const textElement = screen.getByText('Option 1');
         const paragraph = textElement.closest('p') ?? textElement;
@@ -97,7 +93,7 @@ describe('components/ProfilePopoverGraphAttribute', () => {
                 },
             }),
         };
-        renderWithContext(<ProfilePopoverGraphAttribute {...props}/>);
+        renderWithContext(<ProfilePopoverGraphAttribute {...props} />);
 
         expect(screen.getByText('Option 1 and Option 2')).toBeInTheDocument();
         expect(screen.queryByText('opt1')).not.toBeInTheDocument();
@@ -111,7 +107,7 @@ describe('components/ProfilePopoverGraphAttribute', () => {
                 custom_profile_attributes: {},
             }),
         };
-        const {container} = renderWithContext(<ProfilePopoverGraphAttribute {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverGraphAttribute {...props} />);
         expect(container.firstChild).toBeNull();
         expect(mockPageAll).not.toHaveBeenCalled();
     });
@@ -136,7 +132,7 @@ describe('components/ProfilePopoverGraphAttribute', () => {
         };
 
         mockPageAll.mockResolvedValue(REGIME_1);
-        renderWithContext(<ProfilePopoverGraphAttribute {...props}/>);
+        renderWithContext(<ProfilePopoverGraphAttribute {...props} />);
 
         expect(screen.getByText('2 values selected')).toBeInTheDocument();
         expect(screen.queryByText('opt1')).not.toBeInTheDocument();
@@ -162,7 +158,7 @@ describe('components/ProfilePopoverGraphAttribute', () => {
         };
 
         mockPageAll.mockResolvedValue(REGIME_1);
-        renderWithContext(<ProfilePopoverGraphAttribute {...props}/>);
+        renderWithContext(<ProfilePopoverGraphAttribute {...props} />);
 
         await waitFor(() => expect(screen.getByText('Option 1')).toBeInTheDocument());
         expect(screen.queryByText('opt1')).not.toBeInTheDocument();
@@ -179,7 +175,7 @@ describe('components/ProfilePopoverGraphAttribute', () => {
                 },
             }),
         };
-        renderWithContext(<ProfilePopoverGraphAttribute {...props}/>);
+        renderWithContext(<ProfilePopoverGraphAttribute {...props} />);
 
         expect(screen.getByText('2 values selected')).toBeInTheDocument();
         expect(screen.queryByText('Option 1')).not.toBeInTheDocument();

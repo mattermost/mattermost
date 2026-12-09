@@ -46,13 +46,26 @@ interface State extends BaseState {
 
 const messages = defineMessages({
     title: {id: 'admin.database.title', defaultMessage: 'Database'},
-    recycleDescription: {id: 'admin.recycle.recycleDescription', defaultMessage: 'Deployments using multiple databases can switch from one master database to another without restarting the Mattermost server by updating "config.json" to the new desired configuration and using the {reloadConfiguration} feature to load the new settings while the server is running. The administrator should then use {featureName} feature to recycle the database connections based on the new settings.'},
+    recycleDescription: {
+        id: 'admin.recycle.recycleDescription',
+        defaultMessage:
+            'Deployments using multiple databases can switch from one master database to another without restarting the Mattermost server by updating "config.json" to the new desired configuration and using the {reloadConfiguration} feature to load the new settings while the server is running. The administrator should then use {featureName} feature to recycle the database connections based on the new settings.',
+    },
     featureName: {id: 'admin.recycle.recycleDescription.featureName', defaultMessage: 'Recycle Database Connections'},
-    reloadConfiguration: {id: 'admin.recycle.recycleDescription.reloadConfiguration', defaultMessage: 'Environment > Web Server > Reload Configuration from Disk'},
+    reloadConfiguration: {
+        id: 'admin.recycle.recycleDescription.reloadConfiguration',
+        defaultMessage: 'Environment > Web Server > Reload Configuration from Disk',
+    },
     button: {id: 'admin.recycle.button', defaultMessage: 'Recycle Database Connections'},
-    noteDescription: {id: 'admin.sql.noteDescription', defaultMessage: 'Changing properties in this section will require a server restart before taking effect.'},
+    noteDescription: {
+        id: 'admin.sql.noteDescription',
+        defaultMessage: 'Changing properties in this section will require a server restart before taking effect.',
+    },
     disableDatabaseSearchTitle: {id: 'admin.sql.disableDatabaseSearchTitle', defaultMessage: 'Disable database search: '},
-    disableDatabaseSearchDescription: {id: 'admin.sql.disableDatabaseSearchDescription', defaultMessage: 'Disables the use of the database to perform searches. Should only be used when other <link>search engines</link> are configured.'},
+    disableDatabaseSearchDescription: {
+        id: 'admin.sql.disableDatabaseSearchDescription',
+        defaultMessage: 'Disables the use of the database to perform searches. Should only be used when other <link>search engines</link> are configured.',
+    },
     driverName: {id: 'admin.sql.driverName', defaultMessage: 'Driver Name:'},
     driverNameDescription: {id: 'admin.sql.driverNameDescription', defaultMessage: 'Set the database driver in the config.json file.'},
     dataSource: {id: 'admin.sql.dataSource', defaultMessage: 'Data Source:'},
@@ -62,15 +75,32 @@ const messages = defineMessages({
     maxOpenTitle: {id: 'admin.sql.maxOpenTitle', defaultMessage: 'Maximum Open Connections:'},
     maxOpenDescription: {id: 'admin.sql.maxOpenDescription', defaultMessage: 'Maximum number of open connections held open to the database.'},
     queryTimeoutTitle: {id: 'admin.sql.queryTimeoutTitle', defaultMessage: 'Query Timeout:'},
-    queryTimeoutDescription: {id: 'admin.sql.queryTimeoutDescription', defaultMessage: 'The number of seconds to wait for a response from the database after opening a connection and sending the query. Errors that you see in the UI or in the logs as a result of a query timeout can vary depending on the type of query.'},
+    queryTimeoutDescription: {
+        id: 'admin.sql.queryTimeoutDescription',
+        defaultMessage:
+            'The number of seconds to wait for a response from the database after opening a connection and sending the query. Errors that you see in the UI or in the logs as a result of a query timeout can vary depending on the type of query.',
+    },
     analyticsQueryTimeoutTitle: {id: 'admin.sql.analyticsQueryTimeoutTitle', defaultMessage: 'Analytics Query Timeout:'},
-    analyticsQueryTimeoutDescription: {id: 'admin.sql.analyticsQueryTimeoutDescription', defaultMessage: 'The number of seconds to wait for a response from the database after opening a connection and sending certain analytics queries. This setting only applies to long queries which are run in the background to populate some information in the Team and Site Statistics pages.'},
+    analyticsQueryTimeoutDescription: {
+        id: 'admin.sql.analyticsQueryTimeoutDescription',
+        defaultMessage:
+            'The number of seconds to wait for a response from the database after opening a connection and sending certain analytics queries. This setting only applies to long queries which are run in the background to populate some information in the Team and Site Statistics pages.',
+    },
     connMaxLifetimeTitle: {id: 'admin.sql.connMaxLifetimeTitle', defaultMessage: 'Maximum Connection Lifetime:'},
-    connMaxLifetimeDescription: {id: 'admin.sql.connMaxLifetimeDescription', defaultMessage: 'Maximum lifetime for a connection to the database in milliseconds.'},
+    connMaxLifetimeDescription: {
+        id: 'admin.sql.connMaxLifetimeDescription',
+        defaultMessage: 'Maximum lifetime for a connection to the database in milliseconds.',
+    },
     connMaxIdleTimeTitle: {id: 'admin.sql.connMaxIdleTimeTitle', defaultMessage: 'Maximum Connection Idle Time:'},
-    connMaxIdleTimeDescription: {id: 'admin.sql.connMaxIdleTimeDescription', defaultMessage: 'Maximum idle time for a connection to the database in milliseconds.'},
+    connMaxIdleTimeDescription: {
+        id: 'admin.sql.connMaxIdleTimeDescription',
+        defaultMessage: 'Maximum idle time for a connection to the database in milliseconds.',
+    },
     minimumHashtagLengthTitle: {id: 'admin.service.minimumHashtagLengthTitle', defaultMessage: 'Minimum Hashtag Length:'},
-    minimumHashtagLengthDescription: {id: 'admin.service.minimumHashtagLengthDescription', defaultMessage: 'Minimum number of characters in a hashtag. This must be greater than or equal to 2.'},
+    minimumHashtagLengthDescription: {
+        id: 'admin.service.minimumHashtagLengthDescription',
+        defaultMessage: 'Minimum number of characters in a hashtag. This must be greater than or equal to 2.',
+    },
     traceTitle: {id: 'admin.sql.traceTitle', defaultMessage: 'SQL Statement Logging: '},
     traceDescription: {id: 'admin.sql.traceDescription', defaultMessage: '(Development Mode) When true, executing SQL statements are written to the log.'},
 });
@@ -158,13 +188,13 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
     }
 
     renderTitle() {
-        return (<FormattedMessage {...messages.title}/>);
+        return <FormattedMessage {...messages.title} />;
     }
 
     renderSettings = () => {
         const dataSource = '**********' + this.state.dataSource.substring(this.state.dataSource.indexOf('@'));
 
-        let recycleDbButton = <div/>;
+        let recycleDbButton = <div />;
         if (this.props.license.IsLicensed === 'true') {
             recycleDbButton = (
                 <RequestButton
@@ -175,22 +205,20 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                             values={{
                                 featureName: (
                                     <b>
-                                        <FormattedMessage {...messages.featureName}/>
+                                        <FormattedMessage {...messages.featureName} />
                                     </b>
                                 ),
                                 reloadConfiguration: (
                                     <a href='../environment/web_server'>
                                         <b>
-                                            <FormattedMessage {...messages.reloadConfiguration}/>
+                                            <FormattedMessage {...messages.reloadConfiguration} />
                                         </b>
                                     </a>
                                 ),
                             }}
                         />
                     }
-                    buttonText={
-                        <FormattedMessage {...messages.button}/>
-                    }
+                    buttonText={<FormattedMessage {...messages.button} />}
                     showSuccessMessage={false}
                     errorMessage={defineMessage({
                         id: 'admin.recycle.reloadFail',
@@ -206,14 +234,14 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
         return (
             <SettingsGroup>
                 <div className='banner'>
-                    <FormattedMessage {...messages.noteDescription}/>
+                    <FormattedMessage {...messages.noteDescription} />
                 </div>
                 <div className='form-group'>
                     <label
                         className='control-label col-sm-4'
                         htmlFor='DriverName'
                     >
-                        <FormattedMessage {...messages.driverName}/>
+                        <FormattedMessage {...messages.driverName} />
                     </label>
                     <div className='col-sm-8'>
                         <input
@@ -223,7 +251,7 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                             disabled={true}
                         />
                         <div className='help-text'>
-                            <FormattedMessage {...messages.driverNameDescription}/>
+                            <FormattedMessage {...messages.driverNameDescription} />
                         </div>
                     </div>
                 </div>
@@ -232,7 +260,7 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                         className='control-label col-sm-4'
                         htmlFor='DataSource'
                     >
-                        <FormattedMessage {...messages.dataSource}/>
+                        <FormattedMessage {...messages.dataSource} />
                     </label>
                     <div className='col-sm-8'>
                         <input
@@ -242,19 +270,15 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                             disabled={true}
                         />
                         <div className='help-text'>
-                            <FormattedMessage {...messages.dataSourceDescription}/>
+                            <FormattedMessage {...messages.dataSourceDescription} />
                         </div>
                     </div>
                 </div>
                 <TextSetting
                     id='maxIdleConns'
-                    label={
-                        <FormattedMessage {...messages.maxConnectionsTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.maxConnectionsTitle} />}
                     placeholder={defineMessage({id: 'admin.sql.maxConnectionsExample', defaultMessage: 'E.g.: "10"'})}
-                    helpText={
-                        <FormattedMessage {...messages.maxConnectionsDescription}/>
-                    }
+                    helpText={<FormattedMessage {...messages.maxConnectionsDescription} />}
                     value={this.state.maxIdleConns}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('SqlSettings.MaxIdleConns')}
@@ -263,13 +287,9 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='maxOpenConns'
-                    label={
-                        <FormattedMessage {...messages.maxOpenTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.maxOpenTitle} />}
                     placeholder={defineMessage({id: 'admin.sql.maxOpenExample', defaultMessage: 'E.g.: "10"'})}
-                    helpText={
-                        <FormattedMessage {...messages.maxOpenDescription}/>
-                    }
+                    helpText={<FormattedMessage {...messages.maxOpenDescription} />}
                     value={this.state.maxOpenConns}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('SqlSettings.MaxOpenConns')}
@@ -278,13 +298,9 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='queryTimeout'
-                    label={
-                        <FormattedMessage {...messages.queryTimeoutTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.queryTimeoutTitle} />}
                     placeholder={defineMessage({id: 'admin.sql.queryTimeoutExample', defaultMessage: 'E.g.: "30"'})}
-                    helpText={
-                        <FormattedMessage {...messages.queryTimeoutDescription}/>
-                    }
+                    helpText={<FormattedMessage {...messages.queryTimeoutDescription} />}
                     value={this.state.queryTimeout}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('SqlSettings.QueryTimeout')}
@@ -293,13 +309,9 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='analyticsQueryTimeout'
-                    label={
-                        <FormattedMessage {...messages.analyticsQueryTimeoutTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.analyticsQueryTimeoutTitle} />}
                     placeholder={defineMessage({id: 'admin.sql.analyticsQueryTimeoutExample', defaultMessage: 'E.g.: "300"'})}
-                    helpText={
-                        <FormattedMessage {...messages.analyticsQueryTimeoutDescription}/>
-                    }
+                    helpText={<FormattedMessage {...messages.analyticsQueryTimeoutDescription} />}
                     value={this.state.analyticsQueryTimeout}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('SqlSettings.AnalyticsQueryTimeout')}
@@ -308,13 +320,9 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='connMaxLifetimeMilliseconds'
-                    label={
-                        <FormattedMessage {...messages.connMaxLifetimeTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.connMaxLifetimeTitle} />}
                     placeholder={defineMessage({id: 'admin.sql.connMaxLifetimeExample', defaultMessage: 'E.g.: "3600000"'})}
-                    helpText={
-                        <FormattedMessage {...messages.connMaxLifetimeDescription}/>
-                    }
+                    helpText={<FormattedMessage {...messages.connMaxLifetimeDescription} />}
                     value={this.state.connMaxLifetimeMilliseconds}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('SqlSettings.ConnMaxLifetimeMilliseconds')}
@@ -323,13 +331,9 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='connMaxIdleTimeMilliseconds'
-                    label={
-                        <FormattedMessage {...messages.connMaxIdleTimeTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.connMaxIdleTimeTitle} />}
                     placeholder={defineMessage({id: 'admin.sql.connMaxIdleTimeExample', defaultMessage: 'E.g.: "300000"'})}
-                    helpText={
-                        <FormattedMessage {...messages.connMaxIdleTimeDescription}/>
-                    }
+                    helpText={<FormattedMessage {...messages.connMaxIdleTimeDescription} />}
                     value={this.state.connMaxIdleTimeMilliseconds}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('SqlSettings.ConnMaxIdleTimeMilliseconds')}
@@ -338,13 +342,9 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='minimumHashtagLength'
-                    label={
-                        <FormattedMessage {...messages.minimumHashtagLengthTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.minimumHashtagLengthTitle} />}
                     placeholder={defineMessage({id: 'admin.service.minimumHashtagLengthExample', defaultMessage: 'E.g.: "3"'})}
-                    helpText={
-                        <FormattedMessage {...messages.minimumHashtagLengthDescription}/>
-                    }
+                    helpText={<FormattedMessage {...messages.minimumHashtagLengthDescription} />}
                     value={this.state.minimumHashtagLength}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('ServiceSettings.MinimumHashtagLength')}
@@ -353,12 +353,8 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 />
                 <BooleanSetting
                     id='trace'
-                    label={
-                        <FormattedMessage {...messages.traceTitle}/>
-                    }
-                    helpText={
-                        <FormattedMessage {...messages.traceDescription}/>
-                    }
+                    label={<FormattedMessage {...messages.traceTitle} />}
+                    helpText={<FormattedMessage {...messages.traceDescription} />}
                     value={this.state.trace}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('SqlSettings.Trace')}
@@ -367,9 +363,7 @@ export default class DatabaseSettings extends OLDAdminSettings<Props, State> {
                 {recycleDbButton}
                 <BooleanSetting
                     id='disableDatabaseSearch'
-                    label={
-                        <FormattedMessage {...messages.disableDatabaseSearchTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.disableDatabaseSearchTitle} />}
                     helpText={
                         <FormattedMessage
                             {...messages.disableDatabaseSearchDescription}

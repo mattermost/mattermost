@@ -17,11 +17,7 @@ import {A11yCustomEventTypes} from './constants';
  * @param keyboardOnly - Whether this focus event is triggered by keyboard interaction. Defaults to `true`.
  * @param resetOriginElement - Whether the original element stored data in the a11y controller should be reseted.
  */
-export function focusElement(
-    elementOrId: HTMLElement | React.RefObject<HTMLElement | null> | string,
-    keyboardOnly = true,
-    resetOriginElement = false,
-) {
+export function focusElement(elementOrId: HTMLElement | React.RefObject<HTMLElement | null> | string, keyboardOnly = true, resetOriginElement = false) {
     if (!elementOrId) {
         return;
     }
@@ -31,7 +27,6 @@ export function focusElement(
         // It's an ID string
         target = document.getElementById(elementOrId);
     } else if (
-
         // It's a React ref object
         typeof elementOrId === 'object' &&
         'current' in elementOrId &&

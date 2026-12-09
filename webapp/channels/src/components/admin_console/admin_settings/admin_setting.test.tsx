@@ -24,13 +24,13 @@ describe('AdminSettings', () => {
     it('save button should be disabled if there is no save needed', () => {
         const props = getProps();
         props.saveNeeded = false;
-        const {rerender} = renderWithContext(<AdminSettings {...props}/>);
+        const {rerender} = renderWithContext(<AdminSettings {...props} />);
 
         expect(screen.getByTestId('saveSetting')).toBeDisabled();
 
         props.saveNeeded = true;
 
-        rerender(<AdminSettings {...props}/>);
+        rerender(<AdminSettings {...props} />);
 
         expect(screen.getByTestId('saveSetting')).not.toBeDisabled();
     });
@@ -39,13 +39,13 @@ describe('AdminSettings', () => {
         const props = getProps();
         props.saveNeeded = true;
         props.isDisabled = true;
-        const {rerender} = renderWithContext(<AdminSettings {...props}/>);
+        const {rerender} = renderWithContext(<AdminSettings {...props} />);
 
         expect(screen.getByTestId('saveSetting')).toBeDisabled();
 
         props.isDisabled = false;
 
-        rerender(<AdminSettings {...props}/>);
+        rerender(<AdminSettings {...props} />);
 
         expect(screen.getByTestId('saveSetting')).not.toBeDisabled();
     });
@@ -54,14 +54,14 @@ describe('AdminSettings', () => {
         const props = getProps();
         props.saveNeeded = true;
 
-        const {rerender} = renderWithContext(<AdminSettings {...props}/>);
+        const {rerender} = renderWithContext(<AdminSettings {...props} />);
 
         expect(props.doSubmit).not.toHaveBeenCalled();
         screen.getByTestId('saveSetting').click();
         expect(props.doSubmit).toHaveBeenCalled();
 
         props.doSubmit = jest.fn();
-        rerender(<AdminSettings {...props}/>);
+        rerender(<AdminSettings {...props} />);
 
         expect(props.doSubmit).not.toHaveBeenCalled();
         screen.getByTestId('saveSetting').click();
@@ -71,13 +71,13 @@ describe('AdminSettings', () => {
     it('show saving message while saving', () => {
         const props = getProps();
         props.saving = true;
-        const {rerender} = renderWithContext(<AdminSettings {...props}/>);
+        const {rerender} = renderWithContext(<AdminSettings {...props} />);
 
         expect(screen.getByText('Saving Config...')).toBeInTheDocument();
 
         props.saving = false;
 
-        rerender(<AdminSettings {...props}/>);
+        rerender(<AdminSettings {...props} />);
 
         expect(screen.queryByText('Saving Config...')).not.toBeInTheDocument();
     });
@@ -89,7 +89,7 @@ describe('AdminSettings', () => {
         props.renderTitle = () => <span data-testid={titleTestId}>{'hello world'}</span>;
         props.renderSettings = () => <span data-testid={settingsTestId}>{'hello world'}</span>;
 
-        renderWithContext(<AdminSettings {...props}/>);
+        renderWithContext(<AdminSettings {...props} />);
 
         expect(screen.getByTestId(titleTestId)).toBeInTheDocument();
         expect(screen.getByTestId(settingsTestId)).toBeInTheDocument();
@@ -99,12 +99,12 @@ describe('AdminSettings', () => {
         const serverError = 'some error';
         const props = getProps();
         props.serverError = serverError;
-        const {rerender} = renderWithContext(<AdminSettings {...props}/>);
+        const {rerender} = renderWithContext(<AdminSettings {...props} />);
 
         expect(screen.getByText(serverError)).toBeInTheDocument();
 
         props.serverError = undefined;
-        rerender(<AdminSettings {...props}/>);
+        rerender(<AdminSettings {...props} />);
 
         expect(screen.queryByText(serverError)).not.toBeInTheDocument();
     });

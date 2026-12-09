@@ -3,12 +3,7 @@
 
 import {DateTime} from 'luxon';
 
-import {
-    getRemoteClusterConnectionStatus,
-    isRemoteClusterConfirmed,
-    isRemoteClusterConnected,
-    type RemoteConnectionInfo,
-} from './remote_cluster_connection';
+import {getRemoteClusterConnectionStatus, isRemoteClusterConfirmed, isRemoteClusterConnected, type RemoteConnectionInfo} from './remote_cluster_connection';
 
 describe('remote_cluster_connection', () => {
     describe('isRemoteClusterConfirmed', () => {
@@ -59,33 +54,41 @@ describe('remote_cluster_connection', () => {
         });
 
         it('returns connection_pending when site_url starts with pending_', () => {
-            expect(getRemoteClusterConnectionStatus({
-                site_url: 'pending_https://siteurl',
-                last_ping_at: DateTime.now().toMillis(),
-            })).toBe('connection_pending');
+            expect(
+                getRemoteClusterConnectionStatus({
+                    site_url: 'pending_https://siteurl',
+                    last_ping_at: DateTime.now().toMillis(),
+                }),
+            ).toBe('connection_pending');
         });
 
         it('returns connected when confirmed and last_ping_at is recent', () => {
             const twoMinutesAgo = DateTime.now().minus({minutes: 2}).toMillis();
-            expect(getRemoteClusterConnectionStatus({
-                site_url: 'https://example.com',
-                last_ping_at: twoMinutesAgo,
-            })).toBe('connected');
+            expect(
+                getRemoteClusterConnectionStatus({
+                    site_url: 'https://example.com',
+                    last_ping_at: twoMinutesAgo,
+                }),
+            ).toBe('connected');
         });
 
         it('returns offline when confirmed but last_ping_at is old', () => {
             const tenMinutesAgo = DateTime.now().minus({minutes: 10}).toMillis();
-            expect(getRemoteClusterConnectionStatus({
-                site_url: 'https://example.com',
-                last_ping_at: tenMinutesAgo,
-            })).toBe('offline');
+            expect(
+                getRemoteClusterConnectionStatus({
+                    site_url: 'https://example.com',
+                    last_ping_at: tenMinutesAgo,
+                }),
+            ).toBe('offline');
         });
 
         it('returns offline when confirmed but last_ping_at is 0', () => {
-            expect(getRemoteClusterConnectionStatus({
-                site_url: 'https://example.com',
-                last_ping_at: 0,
-            })).toBe('offline');
+            expect(
+                getRemoteClusterConnectionStatus({
+                    site_url: 'https://example.com',
+                    last_ping_at: 0,
+                }),
+            ).toBe('offline');
         });
     });
 });

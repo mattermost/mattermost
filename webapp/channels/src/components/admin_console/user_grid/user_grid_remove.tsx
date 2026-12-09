@@ -12,11 +12,7 @@ type Props = {
     isDisabled?: boolean;
 };
 
-const UserGridRemove = ({
-    user,
-    removeUser,
-    isDisabled,
-}: Props) => {
+const UserGridRemove = ({user, removeUser, isDisabled}: Props) => {
     const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
         e.preventDefault();
         if (!isDisabled) {

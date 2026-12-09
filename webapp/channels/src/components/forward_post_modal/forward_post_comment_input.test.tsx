@@ -31,7 +31,7 @@ describe('components/forward_post_modal/forward_post_comment_input', () => {
     }
 
     function renderInput() {
-        renderWithContext(<ControlledInput/>);
+        renderWithContext(<ControlledInput />);
         const textbox = screen.getByRole<HTMLTextAreaElement>('textbox');
         textbox.focus();
         textbox.setSelectionRange(8, 12);

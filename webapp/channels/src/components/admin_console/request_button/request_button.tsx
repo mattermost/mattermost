@@ -16,7 +16,6 @@ import {SectionNotice} from '@mattermost/compass-ui/components/section-notice';
  * `message` property of the `err` object.
  */
 type Props = {
-
     /**
      * ID to assign to the form
      */
@@ -25,10 +24,7 @@ type Props = {
     /**
      * The action to be called to carry out the request.
      */
-    requestAction: (
-        success: () => void,
-        error: (error: {message: string; detailed_error?: string}) => void,
-    ) => void;
+    requestAction: (success: () => void, error: (error: {message: string; detailed_error?: string}) => void) => void;
 
     /**
      * A component that displays help text for the request button.
@@ -159,25 +155,26 @@ export default class RequestButton extends React.PureComponent<Props, State> {
             success: false,
         });
 
-        const doRequest = () => this.props.requestAction(
-            () => {
-                this.setState({
-                    busy: false,
-                    success: true,
-                });
-            },
-            (err) => {
-                let errMsg = err.message;
-                if (this.props.includeDetailedError && err.detailed_error) {
-                    errMsg += ' - ' + err.detailed_error;
-                }
+        const doRequest = () =>
+            this.props.requestAction(
+                () => {
+                    this.setState({
+                        busy: false,
+                        success: true,
+                    });
+                },
+                (err) => {
+                    let errMsg = err.message;
+                    if (this.props.includeDetailedError && err.detailed_error) {
+                        errMsg += ' - ' + err.detailed_error;
+                    }
 
-                this.setState({
-                    busy: false,
-                    fail: errMsg,
-                });
-            },
-        );
+                    this.setState({
+                        busy: false,
+                        fail: errMsg,
+                    });
+                },
+            );
 
         if (this.props.saveNeeded && this.props.saveConfigAction) {
             this.props.saveConfigAction(doRequest);
@@ -189,14 +186,17 @@ export default class RequestButton extends React.PureComponent<Props, State> {
     render() {
         let message = null;
         if (this.state.fail) {
-            const text = typeof this.props.errorMessage === 'string' ? this.props.errorMessage : (
-                <FormattedMessage
-                    {...this.props.errorMessage}
-                    values={{
-                        error: this.state.fail,
-                    }}
-                />
-            );
+            const text =
+                typeof this.props.errorMessage === 'string' ? (
+                    this.props.errorMessage
+                ) : (
+                    <FormattedMessage
+                        {...this.props.errorMessage}
+                        values={{
+                            error: this.state.fail,
+                        }}
+                    />
+                );
             message = (
                 <div>
                     <SectionNotice
@@ -206,9 +206,7 @@ export default class RequestButton extends React.PureComponent<Props, State> {
                 </div>
             );
         } else if (this.state.success && this.props.showSuccessMessage) {
-            const text = typeof this.props.successMessage === 'string' ?
-                this.props.successMessage :
-                (<FormattedMessage {...this.props.successMessage}/>);
+            const text = typeof this.props.successMessage === 'string' ? this.props.successMessage : <FormattedMessage {...this.props.successMessage} />;
             message = (
                 <div>
                     <SectionNotice
@@ -223,11 +221,7 @@ export default class RequestButton extends React.PureComponent<Props, State> {
         let label = null;
         if (this.props.label) {
             // When there's a label, widget takes remaining 8 columns regardless of flushLeft
-            label = (
-                <label className='control-label col-sm-4'>
-                    {this.props.label}
-                </label>
-            );
+            label = <label className='control-label col-sm-4'>{this.props.label}</label>;
         } else if (this.props.flushLeft) {
             widgetClassNames = 'col-sm-12';
         } else {
@@ -249,15 +243,14 @@ export default class RequestButton extends React.PureComponent<Props, State> {
                             disabled={this.props.disabled}
                             loading={this.state.busy}
                         >
-                            {this.state.busy ? (
-                                this.props.loadingText ||
-                                (
-                                    <FormattedMessage
-                                        id={'admin.requestButton.loading'}
-                                        defaultMessage={'Loading...'}
-                                    />
-                                )
-                            ) : this.props.buttonText}
+                            {this.state.busy
+                                ? this.props.loadingText || (
+                                      <FormattedMessage
+                                          id={'admin.requestButton.loading'}
+                                          defaultMessage={'Loading...'}
+                                      />
+                                  )
+                                : this.props.buttonText}
                         </Button>
                         {this.props.alternativeActionElement}
                         {message}

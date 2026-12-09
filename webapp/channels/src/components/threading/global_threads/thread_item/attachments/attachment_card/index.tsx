@@ -15,21 +15,11 @@ type Props = {
     author_name?: string;
 };
 
-function AttachmentCard({
-    fallback,
-    title,
-    text,
-    author_name: authorName,
-    pretext,
-}: Props) {
+function AttachmentCard({fallback, title, text, author_name: authorName, pretext}: Props) {
     return (
         <div>
-            <div className='attachment__truncated'>
-                {`${authorName}: ${title}`}
-            </div>
-            <div className='attachment__truncated'>
-                {stripMarkdown(text || pretext || fallback || '')}
-            </div>
+            <div className='attachment__truncated'>{`${authorName}: ${title}`}</div>
+            <div className='attachment__truncated'>{stripMarkdown(text || pretext || fallback || '')}</div>
         </div>
     );
 }

@@ -8,21 +8,14 @@ import {DISPLAY_BANNER_TOP, DISPLAY_LABEL_HEADER, DISPLAY_LABEL_INFO} from 'matt
 
 // Known channel display actions the payload round-trips. display_banner_bottom is
 // still omitted: it validates server-side but the banner always renders at the top.
-export const CHANNEL_DISPLAY_LOCATIONS = [
-    DISPLAY_LABEL_HEADER,
-    DISPLAY_BANNER_TOP,
-    DISPLAY_LABEL_INFO,
-] as const;
+export const CHANNEL_DISPLAY_LOCATIONS = [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP, DISPLAY_LABEL_INFO] as const;
 
-export type ChannelDisplayLocation = typeof CHANNEL_DISPLAY_LOCATIONS[number];
+export type ChannelDisplayLocation = (typeof CHANNEL_DISPLAY_LOCATIONS)[number];
 
 // Checkboxes offered in System Console. Channel Info is hidden here only — every
 // attribute still appears in the Channel Info sidebar, and an existing
 // display_label_info action must survive a save unchanged for the backend owner.
-export const CHANNEL_DISPLAY_LOCATION_OPTIONS = [
-    DISPLAY_LABEL_HEADER,
-    DISPLAY_BANNER_TOP,
-] as const;
+export const CHANNEL_DISPLAY_LOCATION_OPTIONS = [DISPLAY_LABEL_HEADER, DISPLAY_BANNER_TOP] as const;
 
 // How a value may move once it is set. Channel Info enforces the same policy on
 // the same attrs key, so the union lives in @mattermost/types; these aliases keep

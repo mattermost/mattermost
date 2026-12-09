@@ -7,7 +7,15 @@ import type {JSX} from 'react';
 import * as reactJSXDevRuntime from 'react/jsx-dev-runtime';
 import * as reactJSXRuntime from 'react/jsx-runtime';
 
-import type {PublishedComponents, PublishedEditorUtils, PublishedIsolatedFrameUtils, PublishedModalId, PublishedModalIdCandidate, PublishedModalProps, PublishedModalUtils} from '@mattermost/shared/types/global';
+import type {
+    PublishedComponents,
+    PublishedEditorUtils,
+    PublishedIsolatedFrameUtils,
+    PublishedModalId,
+    PublishedModalIdCandidate,
+    PublishedModalProps,
+    PublishedModalUtils,
+} from '@mattermost/shared/types/global';
 
 import {favoriteChannel, unfavoriteChannel} from 'mattermost-redux/actions/channels';
 import {isFavoriteChannel} from 'mattermost-redux/selectors/entities/channels';
@@ -143,9 +151,9 @@ declare let window: WindowWithLibraries;
 window.React = require('react');
 
 // Production React 19 leaves jsxDEV undefined; use the host's jsx/jsxs helpers while preserving keys.
-const jsxDEV: typeof reactJSXDevRuntime.jsxDEV = reactJSXDevRuntime.jsxDEV ?? ((type, props, key, isStaticChildren) => (
-    isStaticChildren ? reactJSXRuntime.jsxs(type, props, key) : reactJSXRuntime.jsx(type, props, key)
-));
+const jsxDEV: typeof reactJSXDevRuntime.jsxDEV =
+    reactJSXDevRuntime.jsxDEV ??
+    ((type, props, key, isStaticChildren) => (isStaticChildren ? reactJSXRuntime.jsxs(type, props, key) : reactJSXRuntime.jsx(type, props, key)));
 
 window.ReactJSXRuntime = reactJSXRuntime;
 window.ReactJSXDevRuntime = {...reactJSXDevRuntime, jsxDEV};

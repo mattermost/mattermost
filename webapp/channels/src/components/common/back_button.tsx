@@ -7,7 +7,6 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import {Link} from 'react-router-dom';
 
 type Props = {
-
     /**
      * URL to return to
      */

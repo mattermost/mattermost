@@ -29,7 +29,7 @@ const CollapseRhsButton: React.FunctionComponent<Props> = (props: Props) => (
                 defaultMessage='Toggle right sidebar'
             />
         </span>
-        <MenuIcon/>
+        <MenuIcon />
     </button>
 );
 

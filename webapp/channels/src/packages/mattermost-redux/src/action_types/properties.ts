@@ -4,7 +4,6 @@
 import keyMirror from 'mattermost-redux/utils/key_mirror';
 
 export default keyMirror({
-
     // Field actions
     RECEIVED_PROPERTY_FIELDS: null,
     RECEIVED_PROPERTY_FIELDS_FOR_SCOPE: null,

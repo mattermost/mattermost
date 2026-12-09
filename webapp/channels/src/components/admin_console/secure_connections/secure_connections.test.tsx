@@ -38,7 +38,7 @@ describe('SecureConnections', () => {
     it('shows the LoadingScreen while remote clusters are loading', async () => {
         getRemoteClusters.mockImplementation(() => new Promise<never>(() => {}));
 
-        renderWithContext(<SecureConnections/>);
+        renderWithContext(<SecureConnections />);
 
         expect(screen.getByText('Loading')).toBeInTheDocument();
     });
@@ -46,7 +46,7 @@ describe('SecureConnections', () => {
     it('renders the placeholder when no remote clusters exist', async () => {
         getRemoteClusters.mockResolvedValue([]);
 
-        renderWithContext(<SecureConnections/>);
+        renderWithContext(<SecureConnections />);
 
         await waitFor(() => {
             expect(screen.getByRole('heading', {name: 'Share channels'})).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe('SecureConnections', () => {
     it('renders one row per remote cluster with their display names', async () => {
         getRemoteClusters.mockResolvedValue(sampleClusters);
 
-        renderWithContext(<SecureConnections/>);
+        renderWithContext(<SecureConnections />);
 
         await waitFor(() => {
             expect(screen.getByText('Acme')).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe('SecureConnections', () => {
     it('shows the "service not running" notice when the API returns the service-not-enabled error', async () => {
         getRemoteClusters.mockRejectedValue(Object.assign(new Error('disabled'), {server_error_id: 'api.remote_cluster.service_not_enabled.app_error'}));
 
-        renderWithContext(<SecureConnections/>);
+        renderWithContext(<SecureConnections />);
 
         await waitFor(() => {
             expect(screen.getByText('Service not running, please restart server.')).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe('SecureConnections', () => {
     it('renders the "Add a connection" button', async () => {
         getRemoteClusters.mockResolvedValue([]);
 
-        renderWithContext(<SecureConnections/>);
+        renderWithContext(<SecureConnections />);
 
         await waitFor(() => {
             expect(screen.getAllByText('Add a connection').length).toBeGreaterThan(0);

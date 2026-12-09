@@ -26,7 +26,14 @@ function baseState(filters: MentionFilters, searchTeam: string | null) {
         entities: {
             channels: {
                 channels: {
-                    channel1: {id: 'channel1', team_id: 'team1', display_name: 'Release Coordination', name: 'release-coordination', type: 'O' as const, delete_at: 0},
+                    channel1: {
+                        id: 'channel1',
+                        team_id: 'team1',
+                        display_name: 'Release Coordination',
+                        name: 'release-coordination',
+                        type: 'O' as const,
+                        delete_at: 0,
+                    },
                 },
                 channelsInTeam: {team1: new Set(['channel1'])},
                 myMembers: {channel1: {channel_id: 'channel1', user_id: 'user1'}},
@@ -61,16 +68,13 @@ describe('MentionFilterChips', () => {
     });
 
     test('renders nothing when no filter is applied', () => {
-        renderWithContext(<MentionFilterChips/>, baseState(defaultMentionFilters, null));
+        renderWithContext(<MentionFilterChips />, baseState(defaultMentionFilters, null));
 
         expect(screen.queryByTestId('mentionFilterChips')).not.toBeInTheDocument();
     });
 
     test('shows a chip per applied filter', () => {
-        renderWithContext(
-            <MentionFilterChips/>,
-            baseState({channelIds: ['channel1'], mentionTypes: ['direct'], date: 'today'}, 'team1'),
-        );
+        renderWithContext(<MentionFilterChips />, baseState({channelIds: ['channel1'], mentionTypes: ['direct'], date: 'today'}, 'team1'));
 
         expect(screen.getByText('Product')).toBeInTheDocument();
         expect(screen.getByText('Release Coordination')).toBeInTheDocument();
@@ -78,11 +82,8 @@ describe('MentionFilterChips', () => {
         expect(screen.getByText('Today')).toBeInTheDocument();
     });
 
-    test('names the channel\'s team when the search spans every team', async () => {
-        renderWithContext(
-            <MentionFilterChips/>,
-            baseState({...defaultMentionFilters, channelIds: ['channel1']}, null),
-        );
+    test("names the channel's team when the search spans every team", async () => {
+        renderWithContext(<MentionFilterChips />, baseState({...defaultMentionFilters, channelIds: ['channel1']}, null));
 
         expect(screen.getByText('Release Coordination (Product)')).toBeInTheDocument();
 
@@ -96,10 +97,7 @@ describe('MentionFilterChips', () => {
     });
 
     test('removing a chip re-runs the search without that one filter', async () => {
-        renderWithContext(
-            <MentionFilterChips/>,
-            baseState({channelIds: ['channel1'], mentionTypes: ['direct'], date: 'today'}, 'team1'),
-        );
+        renderWithContext(<MentionFilterChips />, baseState({channelIds: ['channel1'], mentionTypes: ['direct'], date: 'today'}, 'team1'));
 
         await removeChip('Remove Today filter');
 
@@ -111,7 +109,7 @@ describe('MentionFilterChips', () => {
     });
 
     test('removing the team chip widens the search back out to every team', async () => {
-        renderWithContext(<MentionFilterChips/>, baseState(defaultMentionFilters, 'team1'));
+        renderWithContext(<MentionFilterChips />, baseState(defaultMentionFilters, 'team1'));
 
         await removeChip('Remove Product filter');
 
@@ -123,10 +121,7 @@ describe('MentionFilterChips', () => {
     });
 
     test('removing the team chip drops the channels picked on that team with it', async () => {
-        renderWithContext(
-            <MentionFilterChips/>,
-            baseState({channelIds: ['channel1'], mentionTypes: ['direct'], date: 'any'}, 'team1'),
-        );
+        renderWithContext(<MentionFilterChips />, baseState({channelIds: ['channel1'], mentionTypes: ['direct'], date: 'any'}, 'team1'));
 
         await removeChip('Remove Product filter');
 

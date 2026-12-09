@@ -18,9 +18,7 @@ export function getRolesByNames(rolesNames: string[]) {
         onRequest: RoleTypes.ROLES_BY_NAMES_REQUEST,
         onSuccess: [RoleTypes.RECEIVED_ROLES, RoleTypes.ROLES_BY_NAMES_SUCCESS],
         onFailure: RoleTypes.ROLES_BY_NAMES_FAILURE,
-        params: [
-            rolesNames,
-        ],
+        params: [rolesNames],
     });
 }
 
@@ -30,9 +28,7 @@ export function getRoleByName(roleName: string) {
         onRequest: RoleTypes.ROLE_BY_NAME_REQUEST,
         onSuccess: [RoleTypes.RECEIVED_ROLE, RoleTypes.ROLE_BY_NAME_SUCCESS],
         onFailure: RoleTypes.ROLE_BY_NAME_FAILURE,
-        params: [
-            roleName,
-        ],
+        params: [roleName],
     });
 }
 
@@ -42,9 +38,7 @@ export function getRole(roleId: string) {
         onRequest: RoleTypes.ROLE_BY_ID_REQUEST,
         onSuccess: [RoleTypes.RECEIVED_ROLE, RoleTypes.ROLE_BY_ID_SUCCESS],
         onFailure: RoleTypes.ROLE_BY_ID_FAILURE,
-        params: [
-            roleId,
-        ],
+        params: [roleId],
     });
 }
 
@@ -54,10 +48,7 @@ export function editRole(role: Partial<Role> & {id: string}) {
         onRequest: RoleTypes.EDIT_ROLE_REQUEST,
         onSuccess: [RoleTypes.RECEIVED_ROLE, RoleTypes.EDIT_ROLE_SUCCESS],
         onFailure: RoleTypes.EDIT_ROLE_FAILURE,
-        params: [
-            role.id,
-            role,
-        ],
+        params: [role.id, role],
     });
 }
 

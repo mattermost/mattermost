@@ -91,13 +91,7 @@ export default class AppsFormField extends React.PureComponent<Props> {
     };
 
     render() {
-        const {
-            field,
-            name,
-            value,
-            onChange,
-            errorText,
-        } = this.props;
+        const {field, name, value, onChange, errorText} = this.props;
 
         const placeholder = field.hint || '';
 
@@ -126,227 +120,205 @@ export default class AppsFormField extends React.PureComponent<Props> {
         }
 
         const helpText = field.description;
-        let helpTextContent: React.ReactNode = <Markdown message={helpText}/>;
+        let helpTextContent: React.ReactNode = <Markdown message={helpText} />;
         if (errorText) {
             helpTextContent = (
                 <>
-                    <Markdown message={helpText}/>
-                    <div className='error-text mt-3'>
-                        {errorText}
-                    </div>
+                    <Markdown message={helpText} />
+                    <div className='error-text mt-3'>{errorText}</div>
                 </>
             );
         }
 
         switch (field.type) {
-        case AppFieldTypes.FILE: {
-            return (
-                <React.Suspense fallback={<LoadingSpinner/>}>
-                    <AppsFormFileUpload
+            case AppFieldTypes.FILE: {
+                return (
+                    <React.Suspense fallback={<LoadingSpinner />}>
+                        <AppsFormFileUpload
+                            id={name}
+                            label={displayNameContent}
+                            helpText={helpTextContent}
+                            placeholder={placeholder}
+                            onFileSelected={this.handleFileSelected}
+                            onPendingChange={this.handlePendingChange}
+                            disabled={field.readonly}
+                            value={value ? (value as string).split(',').filter(Boolean) : []}
+                            allowMultiple={field.allow_multiple}
+                        />
+                    </React.Suspense>
+                );
+            }
+            case AppFieldTypes.TEXT: {
+                const subtype = field.subtype || 'text';
+
+                let maxLength = field.max_length;
+                if (!maxLength) {
+                    if (subtype === 'textarea') {
+                        maxLength = TEXTAREA_DEFAULT_MAX_LENGTH;
+                    } else {
+                        maxLength = TEXT_DEFAULT_MAX_LENGTH;
+                    }
+                }
+
+                const textValue = value as string;
+                return (
+                    <TextSetting
+                        autoFocus={this.props.autoFocus}
+                        id={name}
+                        disabled={field.readonly}
+                        type={subtype as InputTypes}
+                        label={displayNameContent}
+                        maxLength={maxLength}
+                        value={textValue || ''}
+                        placeholder={placeholder}
+                        helpText={helpTextContent}
+                        onChange={onChange}
+                        resizable={false}
+                    />
+                );
+            }
+            case AppFieldTypes.CHANNEL:
+            case AppFieldTypes.USER:
+            case AppFieldTypes.STATIC_SELECT:
+            case AppFieldTypes.DYNAMIC_SELECT: {
+                return (
+                    <AppsFormSelectField
+                        {...this.props}
+                        id={name}
+                        teammateNameDisplay={this.props.teammateNameDisplay}
+                        field={field}
+                        label={displayNameContent}
+                        helpText={helpTextContent}
+                        onChange={this.handleSelected}
+                        value={this.props.value as AppSelectOption | null}
+                    />
+                );
+            }
+            case AppFieldTypes.BOOL: {
+                const boolValue = value as boolean;
+                return (
+                    <BoolSetting
+                        autoFocus={this.props.autoFocus}
+                        id={name}
+                        disabled={field.readonly}
+                        label={displayNameContent}
+                        value={boolValue || false}
+                        helpText={helpTextContent}
+                        placeholder={placeholder}
+                        onChange={onChange}
+                        labelPosition={field.label_position}
+                    />
+                );
+            }
+            case AppFieldTypes.RADIO: {
+                // Radio values may be stored as AppSelectOption objects (from initial default)
+                // or plain strings (after user interaction via RadioSetting.onChange)
+                const radioValue = isAppSelectOption(value) ? value.value : ((value as string | null) ?? '');
+                return (
+                    <RadioSetting
                         id={name}
                         label={displayNameContent}
                         helpText={helpTextContent}
-                        placeholder={placeholder}
-                        onFileSelected={this.handleFileSelected}
-                        onPendingChange={this.handlePendingChange}
+                        options={field.options?.map((o) => ({text: o.label, value: o.value}))}
+                        value={radioValue}
+                        onChange={onChange}
+                        labelPosition={field.label_position}
+                        isOptional={!field.is_required}
                         disabled={field.readonly}
-                        value={value ? (value as string).split(',').filter(Boolean) : []}
-                        allowMultiple={field.allow_multiple}
                     />
-                </React.Suspense>
-            );
-        }
-        case AppFieldTypes.TEXT: {
-            const subtype = field.subtype || 'text';
-
-            let maxLength = field.max_length;
-            if (!maxLength) {
-                if (subtype === 'textarea') {
-                    maxLength = TEXTAREA_DEFAULT_MAX_LENGTH;
-                } else {
-                    maxLength = TEXT_DEFAULT_MAX_LENGTH;
+                );
+            }
+            case AppFieldTypes.CHECKBOX_GROUP: {
+                const groupValue = Array.isArray(value) ? (value as string[]) : [];
+                return (
+                    <CheckboxGroupSetting
+                        id={name}
+                        label={displayNameContent}
+                        helpText={helpTextContent}
+                        options={field.options?.map((o) => ({text: o.label, value: o.value}))}
+                        value={groupValue}
+                        onChange={onChange}
+                        labelPosition={field.label_position}
+                        disabled={field.readonly}
+                    />
+                );
+            }
+            case AppFieldTypes.CHECKBOX_MATRIX: {
+                const matrixValue = Array.isArray(value) ? (value as string[]) : [];
+                if (!field.matrix_config) {
+                    return null;
                 }
-            }
-
-            const textValue = value as string;
-            return (
-                <TextSetting
-                    autoFocus={this.props.autoFocus}
-                    id={name}
-                    disabled={field.readonly}
-                    type={subtype as InputTypes}
-                    label={displayNameContent}
-                    maxLength={maxLength}
-                    value={textValue || ''}
-                    placeholder={placeholder}
-                    helpText={helpTextContent}
-                    onChange={onChange}
-                    resizable={false}
-                />
-            );
-        }
-        case AppFieldTypes.CHANNEL:
-        case AppFieldTypes.USER:
-        case AppFieldTypes.STATIC_SELECT:
-        case AppFieldTypes.DYNAMIC_SELECT: {
-            return (
-                <AppsFormSelectField
-                    {...this.props}
-                    id={name}
-                    teammateNameDisplay={this.props.teammateNameDisplay}
-                    field={field}
-                    label={displayNameContent}
-                    helpText={helpTextContent}
-                    onChange={this.handleSelected}
-                    value={this.props.value as AppSelectOption | null}
-                />
-            );
-        }
-        case AppFieldTypes.BOOL: {
-            const boolValue = value as boolean;
-            return (
-                <BoolSetting
-                    autoFocus={this.props.autoFocus}
-                    id={name}
-                    disabled={field.readonly}
-                    label={displayNameContent}
-                    value={boolValue || false}
-                    helpText={helpTextContent}
-                    placeholder={placeholder}
-                    onChange={onChange}
-                    labelPosition={field.label_position}
-                />
-            );
-        }
-        case AppFieldTypes.RADIO: {
-            // Radio values may be stored as AppSelectOption objects (from initial default)
-            // or plain strings (after user interaction via RadioSetting.onChange)
-            const radioValue = isAppSelectOption(value) ? value.value : (value as string | null) ?? '';
-            return (
-                <RadioSetting
-                    id={name}
-                    label={displayNameContent}
-                    helpText={helpTextContent}
-                    options={field.options?.map((o) => ({text: o.label, value: o.value}))}
-                    value={radioValue}
-                    onChange={onChange}
-                    labelPosition={field.label_position}
-                    isOptional={!field.is_required}
-                    disabled={field.readonly}
-                />
-            );
-        }
-        case AppFieldTypes.CHECKBOX_GROUP: {
-            const groupValue = Array.isArray(value) ? value as string[] : [];
-            return (
-                <CheckboxGroupSetting
-                    id={name}
-                    label={displayNameContent}
-                    helpText={helpTextContent}
-                    options={field.options?.map((o) => ({text: o.label, value: o.value}))}
-                    value={groupValue}
-                    onChange={onChange}
-                    labelPosition={field.label_position}
-                    disabled={field.readonly}
-                />
-            );
-        }
-        case AppFieldTypes.CHECKBOX_MATRIX: {
-            const matrixValue = Array.isArray(value) ? value as string[] : [];
-            if (!field.matrix_config) {
-                return null;
-            }
-            return (
-                <CheckboxMatrixSetting
-                    id={name}
-                    label={displayNameContent}
-                    helpText={helpTextContent}
-                    matrixConfig={field.matrix_config}
-                    value={matrixValue}
-                    onChange={onChange}
-                    disabled={field.readonly}
-                />
-            );
-        }
-        case AppFieldTypes.MARKDOWN: {
-            return (
-                <Markdown
-                    message={field.description}
-                />
-            );
-        }
-        case AppFieldTypes.DATE: {
-            return (
-                <div className='form-group'>
-                    {field.label && (
-                        <label className='control-label'>
-                            {displayNameContent}
-                        </label>
-                    )}
-                    <AppsFormDateField
-                        field={field}
-                        value={value as string | null}
+                return (
+                    <CheckboxMatrixSetting
+                        id={name}
+                        label={displayNameContent}
+                        helpText={helpTextContent}
+                        matrixConfig={field.matrix_config}
+                        value={matrixValue}
                         onChange={onChange}
-                        setIsInteracting={this.props.setIsInteracting}
+                        disabled={field.readonly}
                     />
-                    {helpTextContent && (
-                        <div className='help-text'>
-                            {helpTextContent}
-                        </div>
-                    )}
-                </div>
-            );
-        }
-        case AppFieldTypes.DATETIME: {
-            return (
-                <div className='form-group'>
-                    {field.label && (
-                        <label className='control-label'>
-                            {displayNameContent}
-                        </label>
-                    )}
-                    <AppsFormDateTimeField
-                        field={field}
-                        value={value as string | null}
-                        onChange={onChange}
-                        setIsInteracting={this.props.setIsInteracting}
-                    />
-                    {helpTextContent && (
-                        <div className='help-text'>
-                            {helpTextContent}
-                        </div>
-                    )}
-                </div>
-            );
-        }
-        case AppFieldTypes.ACTION_BUTTON: {
-            return (
-                <AppsFormActionButton
-                    name={name}
-                    label={field.label || field.name}
-                    description={field.description}
-                    url={field.action_button_url || ''}
-                    context={field.action_button_context}
-                    channelId={this.props.channelId}
-                />
-            );
-        }
-        case AppFieldTypes.PREVIEW: {
-            if (!field.preview_file_id) {
-                return null;
+                );
             }
-            return (
-                <React.Suspense fallback={<LoadingSpinner/>}>
-                    <AppsFormPreview
-                        fileId={field.preview_file_id}
-                        maxHeight={field.preview_max_height}
-                        mode={field.subtype === 'file' || field.subtype === 'first_page' ? field.subtype : 'inline'}
-                        label={field.label}
+            case AppFieldTypes.MARKDOWN: {
+                return <Markdown message={field.description} />;
+            }
+            case AppFieldTypes.DATE: {
+                return (
+                    <div className='form-group'>
+                        {field.label && <label className='control-label'>{displayNameContent}</label>}
+                        <AppsFormDateField
+                            field={field}
+                            value={value as string | null}
+                            onChange={onChange}
+                            setIsInteracting={this.props.setIsInteracting}
+                        />
+                        {helpTextContent && <div className='help-text'>{helpTextContent}</div>}
+                    </div>
+                );
+            }
+            case AppFieldTypes.DATETIME: {
+                return (
+                    <div className='form-group'>
+                        {field.label && <label className='control-label'>{displayNameContent}</label>}
+                        <AppsFormDateTimeField
+                            field={field}
+                            value={value as string | null}
+                            onChange={onChange}
+                            setIsInteracting={this.props.setIsInteracting}
+                        />
+                        {helpTextContent && <div className='help-text'>{helpTextContent}</div>}
+                    </div>
+                );
+            }
+            case AppFieldTypes.ACTION_BUTTON: {
+                return (
+                    <AppsFormActionButton
+                        name={name}
+                        label={field.label || field.name}
                         description={field.description}
+                        url={field.action_button_url || ''}
+                        context={field.action_button_context}
+                        channelId={this.props.channelId}
                     />
-                </React.Suspense>
-            );
-        }
+                );
+            }
+            case AppFieldTypes.PREVIEW: {
+                if (!field.preview_file_id) {
+                    return null;
+                }
+                return (
+                    <React.Suspense fallback={<LoadingSpinner />}>
+                        <AppsFormPreview
+                            fileId={field.preview_file_id}
+                            maxHeight={field.preview_max_height}
+                            mode={field.subtype === 'file' || field.subtype === 'first_page' ? field.subtype : 'inline'}
+                            label={field.label}
+                            description={field.description}
+                        />
+                    </React.Suspense>
+                );
+            }
         }
 
         return null;

@@ -35,14 +35,7 @@ export type Props = {
     };
 };
 
-export default function ResetPasswordModal({
-    user,
-    currentUserId,
-    onSuccess,
-    onExited,
-    passwordConfig,
-    actions,
-}: Props) {
+export default function ResetPasswordModal({user, currentUserId, onSuccess, onExited, passwordConfig, actions}: Props) {
     const {formatMessage} = useIntl();
 
     const [show, setShow] = useState(true);
@@ -71,10 +64,12 @@ export default function ResetPasswordModal({
 
         // Validate current password if resetting own password
         if (isResettingOwnPassword && currentPassword === '') {
-            setErrorCurrentPass(formatMessage({
-                id: 'admin.reset_password.missing_current',
-                defaultMessage: 'Please enter your current password.',
-            }));
+            setErrorCurrentPass(
+                formatMessage({
+                    id: 'admin.reset_password.missing_current',
+                    defaultMessage: 'Please enter your current password.',
+                }),
+            );
             return;
         }
 
@@ -85,11 +80,7 @@ export default function ResetPasswordModal({
             return;
         }
 
-        const result = await actions.updateUserPassword(
-            user.id,
-            isResettingOwnPassword ? currentPassword : '',
-            newPassword,
-        );
+        const result = await actions.updateUserPassword(user.id, isResettingOwnPassword ? currentPassword : '', newPassword);
 
         if ('error' in result) {
             setErrorCurrentPass(result.error.message);
@@ -107,15 +98,21 @@ export default function ResetPasswordModal({
     const displayName = getFullName(user) || user.username;
     const isAuthUser = Boolean(user.auth_service);
 
-    const title = isAuthUser ?
-        formatMessage({
-            id: 'admin.reset_password.titleSwitchFor',
-            defaultMessage: 'Switch account to Email/Password for {name}',
-        }, {name: displayName}) :
-        formatMessage({
-            id: 'admin.reset_password.titleResetFor',
-            defaultMessage: 'Reset password for {name}',
-        }, {name: displayName});
+    const title = isAuthUser
+        ? formatMessage(
+              {
+                  id: 'admin.reset_password.titleSwitchFor',
+                  defaultMessage: 'Switch account to Email/Password for {name}',
+              },
+              {name: displayName},
+          )
+        : formatMessage(
+              {
+                  id: 'admin.reset_password.titleResetFor',
+                  defaultMessage: 'Reset password for {name}',
+              },
+              {name: displayName},
+          );
 
     return (
         <GenericModal

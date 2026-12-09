@@ -6,15 +6,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {
-    getPlugins,
-    getPluginStatuses,
-    removePlugin,
-    uploadPlugin,
-    installPluginFromUrl,
-    enablePlugin,
-    disablePlugin,
-} from 'mattermost-redux/actions/admin';
+import {getPlugins, getPluginStatuses, removePlugin, uploadPlugin, installPluginFromUrl, enablePlugin, disablePlugin} from 'mattermost-redux/actions/admin';
 import {appsFeatureFlagEnabled} from 'mattermost-redux/selectors/entities/apps';
 
 import usePluginStatusesSync from 'components/common/hooks/usePluginStatusesSync';
@@ -31,15 +23,18 @@ function mapStateToProps(state: any) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            uploadPlugin,
-            installPluginFromUrl,
-            removePlugin,
-            getPlugins,
-            getPluginStatuses,
-            enablePlugin,
-            disablePlugin,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                uploadPlugin,
+                installPluginFromUrl,
+                removePlugin,
+                getPlugins,
+                getPluginStatuses,
+                enablePlugin,
+                disablePlugin,
+            },
+            dispatch,
+        ),
     };
 }
 
@@ -49,5 +44,5 @@ const ConnectedPluginManagement = connect(mapStateToProps, mapDispatchToProps)(P
 // and refetch on demand while the page is mounted.
 export default function PluginManagementWithStatusesSync(props: React.ComponentProps<typeof ConnectedPluginManagement>) {
     usePluginStatusesSync();
-    return <ConnectedPluginManagement {...props}/>;
+    return <ConnectedPluginManagement {...props} />;
 }

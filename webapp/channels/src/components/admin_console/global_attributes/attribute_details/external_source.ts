@@ -61,13 +61,19 @@ export const externalSourceMessages = {
         title: {id: 'admin.global_attributes.attribute_details.external_source.ldap.title', defaultMessage: 'AD/LDAP'},
         subtitle: {id: 'admin.global_attributes.attribute_details.external_source.ldap.subtitle', defaultMessage: 'Sync with your directory of record'},
         modalTitle: {id: 'admin.global_attributes.attribute_details.external_source.ldap.modal_title', defaultMessage: 'Link to AD/LDAP'},
-        helpText: {id: 'admin.global_attributes.attribute_details.external_source.ldap.help_text', defaultMessage: 'The attribute in your AD/LDAP directory to sync this value from.'},
+        helpText: {
+            id: 'admin.global_attributes.attribute_details.external_source.ldap.help_text',
+            defaultMessage: 'The attribute in your AD/LDAP directory to sync this value from.',
+        },
     }),
     saml: defineMessages({
         title: {id: 'admin.global_attributes.attribute_details.external_source.saml.title', defaultMessage: 'SAML'},
         subtitle: {id: 'admin.global_attributes.attribute_details.external_source.saml.subtitle', defaultMessage: 'Map values from SAML at sign-in'},
         modalTitle: {id: 'admin.global_attributes.attribute_details.external_source.saml.modal_title', defaultMessage: 'Link to SAML'},
-        helpText: {id: 'admin.global_attributes.attribute_details.external_source.saml.help_text', defaultMessage: 'The attribute in your SAML response to sync this value from.'},
+        helpText: {
+            id: 'admin.global_attributes.attribute_details.external_source.saml.help_text',
+            defaultMessage: 'The attribute in your SAML response to sync this value from.',
+        },
     }),
     openid: defineMessages({
         title: {id: 'admin.global_attributes.attribute_details.external_source.openid.title', defaultMessage: 'OpenID Connect'},
@@ -75,7 +81,8 @@ export const externalSourceMessages = {
         modalTitle: {id: 'admin.global_attributes.attribute_details.external_source.openid.modal_title', defaultMessage: 'Link to OpenID Connect'},
         helpText: {
             id: 'admin.global_attributes.attribute_details.external_source.openid.help_text',
-            defaultMessage: 'The claim in the ID token or userinfo response to sync this value from, for example department. Use dots for nested claims, such as address.country. If the claim is missing at sign-in, the value is removed.',
+            defaultMessage:
+                'The claim in the ID token or userinfo response to sync this value from, for example department. Use dots for nested claims, such as address.country. If the claim is missing at sign-in, the value is removed.',
         },
     }),
 } as const;

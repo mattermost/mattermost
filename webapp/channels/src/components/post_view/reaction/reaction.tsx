@@ -18,7 +18,6 @@ type State = {
 };
 
 type Props = WrappedComponentProps & {
-
     /*
      * The post to render the reaction for
      */
@@ -60,7 +59,6 @@ type Props = WrappedComponentProps & {
     currentUserReacted: boolean;
 
     actions: {
-
         /*
          * Function to add a reaction to a post
          */
@@ -79,7 +77,6 @@ type Props = WrappedComponentProps & {
 
     // Names of users for tooltip-like aria label, computed via selector
     users?: string[];
-
 };
 
 export class Reaction extends React.PureComponent<Props, State> {
@@ -121,9 +118,7 @@ export class Reaction extends React.PureComponent<Props, State> {
     handleClick = (): void => {
         // only proceed if user has permission to react
         // and we are not animating
-        if (
-            !(this.props.canAddReactions && this.props.canRemoveReactions) || this.animating
-        ) {
+        if (!(this.props.canAddReactions && this.props.canRemoveReactions) || this.animating) {
             return;
         }
 
@@ -178,23 +173,14 @@ export class Reaction extends React.PureComponent<Props, State> {
         if (!this.props.emojiImageUrl) {
             return null;
         }
-        const {
-            canAddReactions,
-            canRemoveReactions,
-            currentUserReacted,
-            emojiName,
-            reactionCount,
-            reactions,
-            users = [],
-            intl,
-        } = this.props;
+        const {canAddReactions, canRemoveReactions, currentUserReacted, emojiName, reactionCount, reactions, users = [], intl} = this.props;
         const {displayNumber} = this.state;
         const reactedNumber = currentUserReacted ? reactionCount : reactionCount + 1;
         const unreactedNumber = currentUserReacted ? reactionCount - 1 : reactionCount;
-        const unreacted = (unreactedNumber > 0) ? unreactedNumber : '';
-        const reacted = (reactedNumber > 0) ? reactedNumber : '';
-        const display = (displayNumber > 0) ? displayNumber : '';
-        const readOnlyClass = (canAddReactions && canRemoveReactions) ? '' : 'Reaction--read-only';
+        const unreacted = unreactedNumber > 0 ? unreactedNumber : '';
+        const reacted = reactedNumber > 0 ? reactedNumber : '';
+        const display = displayNumber > 0 ? displayNumber : '';
+        const readOnlyClass = canAddReactions && canRemoveReactions ? '' : 'Reaction--read-only';
 
         const emojiNameWithSpaces = this.props.emojiName.replace(/_/g, ' ');
         let ariaLabelEmoji = `${emojiNameWithSpaces}`;

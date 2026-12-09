@@ -35,7 +35,8 @@ function isEditable(element: Element | null) {
 const quoteSelectionLabel = defineMessage({
     id: 'quote_selection_button.label',
     defaultMessage: 'Quote selection',
-    description: 'Tooltip and accessible name of the floating button shown next to text selected in a message, which inserts the selected text as a quote into the message box.',
+    description:
+        'Tooltip and accessible name of the floating button shown next to text selected in a message, which inserts the selected text as a quote into the message box.',
 });
 
 /**
@@ -60,11 +61,7 @@ const QuoteSelectionButton = () => {
     const {refs, floatingStyles, placement} = useFloating({
         open: Boolean(selection),
         placement: selection?.isBackward ? 'top' : 'bottom',
-        middleware: [
-            offset(BUTTON_OFFSET),
-            flip({padding: VIEWPORT_PADDING}),
-            shift({padding: VIEWPORT_PADDING}),
-        ],
+        middleware: [offset(BUTTON_OFFSET), flip({padding: VIEWPORT_PADDING}), shift({padding: VIEWPORT_PADDING})],
     });
 
     useLayoutEffect(() => {
@@ -183,21 +180,27 @@ const QuoteSelectionButton = () => {
         };
     }, [findQuotableSelection, hide]);
 
-    const setButtonRef = useCallback((node: HTMLButtonElement | null) => {
-        buttonRef.current = node;
-        refs.setFloating(node);
-    }, [refs]);
+    const setButtonRef = useCallback(
+        (node: HTMLButtonElement | null) => {
+            buttonRef.current = node;
+            refs.setFloating(node);
+        },
+        [refs],
+    );
 
     // Keep the text selected while the button is being pressed.
     const handleMouseDown = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
     }, []);
 
-    const handleButtonKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (e.key === 'Escape') {
-            hide();
-        }
-    }, [hide]);
+    const handleButtonKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                hide();
+            }
+        },
+        [hide],
+    );
 
     const handleClick = useCallback(() => {
         if (!selection) {
@@ -236,7 +239,7 @@ const QuoteSelectionButton = () => {
                     onKeyDown={handleButtonKeyDown}
                     onClick={handleClick}
                 >
-                    <FormatQuoteOpenIcon size={16}/>
+                    <FormatQuoteOpenIcon size={16} />
                 </button>
             </WithTooltip>
         </FloatingPortal>

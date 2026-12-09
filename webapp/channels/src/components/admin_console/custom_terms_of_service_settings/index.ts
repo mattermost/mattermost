@@ -11,10 +11,13 @@ import CustomTermsOfServiceSettings from './custom_terms_of_service_settings';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTermsOfService,
-            createTermsOfService,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTermsOfService,
+                createTermsOfService,
+            },
+            dispatch,
+        ),
     };
 }
 

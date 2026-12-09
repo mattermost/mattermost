@@ -28,7 +28,7 @@ export const InviteType = {
     GUEST: 'GUEST',
 } as const;
 
-export type InviteType = typeof InviteType[keyof typeof InviteType];
+export type InviteType = (typeof InviteType)[keyof typeof InviteType];
 
 export type Props = {
     setInviteAs: (inviteType: InviteType) => void;
@@ -79,7 +79,9 @@ export default function InviteAs(props: Props) {
         if (isFreeTrial) {
             ctaExtraContentMsg = formatMessage({id: 'free.professional_feature.professional', defaultMessage: 'Professional feature'});
         } else {
-            ctaExtraContentMsg = (hasPriorTrial) ? formatMessage({id: 'free.professional_feature.upgrade', defaultMessage: 'Upgrade'}) : formatMessage({id: 'free.professional_feature.try_free', defaultMessage: 'Professional feature - try it out free'});
+            ctaExtraContentMsg = hasPriorTrial
+                ? formatMessage({id: 'free.professional_feature.upgrade', defaultMessage: 'Upgrade'})
+                : formatMessage({id: 'free.professional_feature.try_free', defaultMessage: 'Professional feature - try it out free'});
         }
 
         const restrictedIndicator = (
@@ -91,11 +93,13 @@ export default function InviteAs(props: Props) {
                     id: 'invite_modal.restricted_invite_guest.pre_trial_title',
                     defaultMessage: 'Try inviting guests with a free trial',
                 })}
-                messageAdminPreTrial={formatMessage({
-                    id: 'invite_modal.restricted_invite_guest.pre_trial_description',
-                    defaultMessage: 'Collaborate with users outside of your organization while tightly controlling their access to channels and team members. Get the full experience of Enterprise when you start a free, {trialLength} day trial.',
-                },
-                {trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS},
+                messageAdminPreTrial={formatMessage(
+                    {
+                        id: 'invite_modal.restricted_invite_guest.pre_trial_description',
+                        defaultMessage:
+                            'Collaborate with users outside of your organization while tightly controlling their access to channels and team members. Get the full experience of Enterprise when you start a free, {trialLength} day trial.',
+                    },
+                    {trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS},
                 )}
                 titleAdminPostTrial={formatMessage({
                     id: 'invite_modal.restricted_invite_guest.post_trial_title',
@@ -103,27 +107,30 @@ export default function InviteAs(props: Props) {
                 })}
                 messageAdminPostTrial={formatMessage({
                     id: 'invite_modal.restricted_invite_guest.post_trial_description',
-                    defaultMessage: 'Collaborate with users outside of your organization while tightly controlling their access to channels and team members. Upgrade to the Professional plan to create unlimited user groups.',
+                    defaultMessage:
+                        'Collaborate with users outside of your organization while tightly controlling their access to channels and team members. Upgrade to the Professional plan to create unlimited user groups.',
                 })}
-                ctaExtraContent={(
-                    <span className='tag-text'>
-                        {ctaExtraContentMsg}
-                    </span>
-                )}
+                ctaExtraContent={<span className='tag-text'>{ctaExtraContentMsg}</span>}
                 clickCallback={closeInviteModal}
                 tooltipMessage={hasPriorTrial ? formatMessage({id: 'free.professional_feature.upgrade', defaultMessage: 'Upgrade'}) : undefined}
 
                 // the secondary back button first closes the restricted feature modal and then opens back the invitation modal
-                customSecondaryButtonInModal={hasPriorTrial ? undefined : {
-                    msg: formatMessage({id: 'free.professional_feature.back', defaultMessage: 'Back'}),
-                    action: () => {
-                        dispatch(closeModal(ModalIdentifiers.FEATURE_RESTRICTED_MODAL));
-                        dispatch(openModal({
-                            modalId: ModalIdentifiers.INVITATION,
-                            dialogType: InvitationModal,
-                        }));
-                    },
-                }}
+                customSecondaryButtonInModal={
+                    hasPriorTrial
+                        ? undefined
+                        : {
+                              msg: formatMessage({id: 'free.professional_feature.back', defaultMessage: 'Back'}),
+                              action: () => {
+                                  dispatch(closeModal(ModalIdentifiers.FEATURE_RESTRICTED_MODAL));
+                                  dispatch(
+                                      openModal({
+                                          modalId: ModalIdentifiers.INVITATION,
+                                          dialogType: InvitationModal,
+                                      }),
+                                  );
+                              },
+                          }
+                }
             />
         );
         guestDisabledClass = isFreeTrial ? '' : 'disabled-legend';
@@ -138,7 +145,7 @@ export default function InviteAs(props: Props) {
     // disable the radio button logic (is disabled when is starter - pre and post trial)
     if (isSelfHostedStarter || !props.canInviteGuests) {
         guestDisabled = (id: string) => {
-            return (id === InviteType.GUEST);
+            return id === InviteType.GUEST;
         };
     }
 
@@ -173,13 +180,15 @@ export default function InviteAs(props: Props) {
                                         id='invite_modal.choose_guest_a'
                                         defaultMessage='Guest'
                                     />
-                                    {extraGuestLegend && <span className='InviteAs__label--parenthetical'>
-                                        {' - '}
-                                        <FormattedMessage
-                                            id='invite_modal.choose_guest_b'
-                                            defaultMessage='limited to select channels and teams'
-                                        />
-                                    </span>}
+                                    {extraGuestLegend && (
+                                        <span className='InviteAs__label--parenthetical'>
+                                            {' - '}
+                                            <FormattedMessage
+                                                id='invite_modal.choose_guest_b'
+                                                defaultMessage='limited to select channels and teams'
+                                            />
+                                        </span>
+                                    )}
                                 </span>
                             ),
                             value: InviteType.GUEST,

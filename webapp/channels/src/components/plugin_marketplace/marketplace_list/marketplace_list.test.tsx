@@ -35,10 +35,23 @@ describe('components/marketplace/marketplace_list', () => {
         const {container} = renderWithContext(
             <MarketplaceList
                 listing={[
-                    samplePlugin, samplePlugin, samplePlugin, samplePlugin, samplePlugin,
-                    samplePlugin, samplePlugin, samplePlugin, samplePlugin, samplePlugin,
-                    samplePlugin, samplePlugin, samplePlugin, samplePlugin, samplePlugin,
-                    samplePlugin, samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
+                    samplePlugin,
                 ]}
                 page={0}
                 noResultsMessage=''

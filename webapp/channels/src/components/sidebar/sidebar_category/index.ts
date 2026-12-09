@@ -35,7 +35,7 @@ function makeMapStateToProps() {
         return {
             channelIds,
             hiddenByProductRail,
-            channelKind: getProductRailFilter(state) === 'boards' ? 'board' as const : 'channel' as const,
+            channelKind: getProductRailFilter(state) === 'boards' ? ('board' as const) : ('channel' as const),
             draggingState: getDraggingState(state),
             currentUserId: getCurrentUserId(state),
             isAdmin: isAdmin(getCurrentUser(state).roles),
@@ -45,11 +45,14 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            setCategoryCollapsed,
-            setCategorySorting,
-            savePreferences,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                setCategoryCollapsed,
+                setCategorySorting,
+                savePreferences,
+            },
+            dispatch,
+        ),
     };
 }
 

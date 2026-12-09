@@ -28,4 +28,3 @@ export type StaticPage = {
     id: string;
     isVisible: boolean;
 };
-

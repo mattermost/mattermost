@@ -154,7 +154,8 @@ describe('Actions.User', () => {
                         {
                             order: ['sample_post_id'],
                         },
-                    ]},
+                    ],
+                },
             },
         },
         storage: {
@@ -162,8 +163,7 @@ describe('Actions.User', () => {
             initialized: true,
         },
         views: {
-            channel: {
-            },
+            channel: {},
             channelSidebar: {
                 unreadFilterEnabled: false,
             },
@@ -206,20 +206,21 @@ describe('Actions.User', () => {
         // member store; user_4 is stale only in the profile store. This covers the union
         // pruning across both entities.channels.membersInChannel and
         // entities.users.profilesInChannel.
-        const buildState = (members: Record<string, unknown>, profileIds: string[]) => ({
-            ...initialState,
-            entities: {
-                ...initialState.entities,
-                channels: {
-                    ...initialState.entities.channels,
-                    membersInChannel: {reconcile_channel: members},
+        const buildState = (members: Record<string, unknown>, profileIds: string[]) =>
+            ({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    channels: {
+                        ...initialState.entities.channels,
+                        membersInChannel: {reconcile_channel: members},
+                    },
+                    users: {
+                        ...initialState.entities.users,
+                        profilesInChannel: {reconcile_channel: new Set(profileIds)},
+                    },
                 },
-                users: {
-                    ...initialState.entities.users,
-                    profilesInChannel: {reconcile_channel: new Set(profileIds)},
-                },
-            },
-        }) as unknown as GlobalState;
+            }) as unknown as GlobalState;
 
         const reconcileState = buildState(
             {
@@ -255,10 +256,7 @@ describe('Actions.User', () => {
         test('does not prune members the server still returns', async () => {
             // The server response (user_1) matches the only stored member, so nothing is
             // stale and a present member must never be pruned.
-            const testStore = mockStore(buildState(
-                {user_1: {channel_id: 'reconcile_channel', user_id: 'user_1'} as ChannelMembership},
-                ['user_1'],
-            ));
+            const testStore = mockStore(buildState({user_1: {channel_id: 'reconcile_channel', user_id: 'user_1'} as ChannelMembership}, ['user_1']));
             await testStore.dispatch(UserActions.loadProfilesAndReloadChannelMembers(0, 60, 'reconcile_channel', 'sort', {}, true));
 
             expect(prunedUserIds(testStore.getActions())).toHaveLength(0);
@@ -318,27 +316,17 @@ describe('Actions.User', () => {
 
         // should call getTeamMembersByIds since 'other_user_id' is not loaded yet
         let testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList(
-            [{id: 'other_user_id'} as UserProfile],
-            'team_1',
-        ));
+        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList([{id: 'other_user_id'} as UserProfile], 'team_1'));
         expect(testStore.getActions()).toEqual(expectedActions);
 
         // should not call getTeamMembersByIds since 'current_user_id' is already loaded
         testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList(
-            [{id: 'current_user_id'} as UserProfile],
-            'team_1',
-        ));
+        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList([{id: 'current_user_id'} as UserProfile], 'team_1'));
         expect(testStore.getActions()).toEqual([]);
 
         // should call getTeamMembersByIds when reloadAllMembers = true even though 'current_user_id' is already loaded
         testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList(
-            [{id: 'current_user_id'} as UserProfile],
-            'team_1',
-            true,
-        ));
+        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList([{id: 'current_user_id'} as UserProfile], 'team_1', true));
         expect(testStore.getActions()).toEqual([{args: ['team_1', ['current_user_id']], type: 'MOCK_GET_TEAM_MEMBERS_BY_IDS'}]);
 
         // should not call getTeamMembersByIds since no or empty profile is passed
@@ -355,19 +343,14 @@ describe('Actions.User', () => {
 
         // should call getTeamMembersByIds and getChannelMembersByIds since 'other_user_id' is not loaded yet
         let testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadTeamMembersAndChannelMembersForProfilesList(
-            [{id: 'other_user_id'} as UserProfile],
-            'team_1',
-            'current_channel_id',
-        ));
+        await testStore.dispatch(
+            UserActions.loadTeamMembersAndChannelMembersForProfilesList([{id: 'other_user_id'} as UserProfile], 'team_1', 'current_channel_id'),
+        );
         expect(testStore.getActions()).toEqual(expectedActions);
 
         // should not call getTeamMembersByIds/getChannelMembersByIds since 'current_user_id' is already loaded
         testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList(
-            [{id: 'current_user_id'} as UserProfile],
-            'team_1',
-        ));
+        await testStore.dispatch(UserActions.loadTeamMembersForProfilesList([{id: 'current_user_id'} as UserProfile], 'team_1'));
         expect(testStore.getActions()).toEqual([]);
 
         // should not call getTeamMembersByIds/getChannelMembersByIds since no or empty profile is passed
@@ -381,18 +364,12 @@ describe('Actions.User', () => {
 
         // should call getChannelMembersByIds since 'other_user_id' is not loaded yet
         let testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadChannelMembersForProfilesList(
-            [{id: 'other_user_id'} as UserProfile],
-            'current_channel_id',
-        ));
+        await testStore.dispatch(UserActions.loadChannelMembersForProfilesList([{id: 'other_user_id'} as UserProfile], 'current_channel_id'));
         expect(testStore.getActions()).toEqual(expectedActions);
 
         // should not call getChannelMembersByIds since 'current_user_id' is already loaded
         testStore = mockStore(initialState);
-        await testStore.dispatch(UserActions.loadChannelMembersForProfilesList(
-            [{id: 'current_user_id'} as UserProfile],
-            'current_channel_id',
-        ));
+        await testStore.dispatch(UserActions.loadChannelMembersForProfilesList([{id: 'current_user_id'} as UserProfile], 'current_channel_id'));
         expect(testStore.getActions()).toEqual([]);
 
         // should not call getChannelMembersByIds since no or empty profile is passed

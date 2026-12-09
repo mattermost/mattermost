@@ -39,7 +39,7 @@ export default function StartTrialFormModalResult(props: Props) {
                 id={'start_trial_form_modal.failureModal.subtitle'}
                 defaultMessage={'There was an issue processing your trial request.'}
             />
-            <br/>
+            <br />
             <FormattedMessage
                 id={'start_trial_form_modal.failureModal.subtitle2'}
                 defaultMessage={'Please try again or contact support.'}

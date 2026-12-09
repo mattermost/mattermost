@@ -10,7 +10,6 @@ import {TestHelper} from 'utils/test_helper';
 
 describe('shouldOpenUp', () => {
     test.each([
-
         // Short lists never open up, so a short modal keeps its natural downward menus.
         [0, 1, false],
         [0, 3, false],
@@ -56,7 +55,7 @@ describe('ManageTeamsDropdown', () => {
     });
 
     test('shows the "Team Member" role for a plain member and the member actions when opened', async () => {
-        renderWithContext(<ManageTeamsDropdown {...baseProps}/>);
+        renderWithContext(<ManageTeamsDropdown {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Member/i}));
 
@@ -71,7 +70,7 @@ describe('ManageTeamsDropdown', () => {
             teamMember: {...baseProps.teamMember, scheme_admin: true},
         };
 
-        renderWithContext(<ManageTeamsDropdown {...props}/>);
+        renderWithContext(<ManageTeamsDropdown {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Admin/i}));
 
@@ -86,7 +85,7 @@ describe('ManageTeamsDropdown', () => {
             user: {...baseProps.user, roles: 'system_guest'},
         };
 
-        renderWithContext(<ManageTeamsDropdown {...props}/>);
+        renderWithContext(<ManageTeamsDropdown {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Guest/i}));
 
@@ -101,7 +100,7 @@ describe('ManageTeamsDropdown', () => {
             team: TestHelper.getTeamMock({id: 'teamid', group_constrained: true}),
         };
 
-        renderWithContext(<ManageTeamsDropdown {...props}/>);
+        renderWithContext(<ManageTeamsDropdown {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Member/i}));
 
@@ -110,7 +109,7 @@ describe('ManageTeamsDropdown', () => {
     });
 
     test('promotes the member to team admin and reports the change', async () => {
-        renderWithContext(<ManageTeamsDropdown {...baseProps}/>);
+        renderWithContext(<ManageTeamsDropdown {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Member/i}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Make Team Admin'}));
@@ -127,7 +126,7 @@ describe('ManageTeamsDropdown', () => {
             teamMember: {...baseProps.teamMember, scheme_admin: true},
         };
 
-        renderWithContext(<ManageTeamsDropdown {...props}/>);
+        renderWithContext(<ManageTeamsDropdown {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Admin/i}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Make Team Member'}));
@@ -139,7 +138,7 @@ describe('ManageTeamsDropdown', () => {
     });
 
     test('removes the user from the team', async () => {
-        renderWithContext(<ManageTeamsDropdown {...baseProps}/>);
+        renderWithContext(<ManageTeamsDropdown {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Member/i}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Remove from Team'}));
@@ -158,7 +157,7 @@ describe('ManageTeamsDropdown', () => {
             updateTeamMemberSchemeRoles: jest.fn().mockResolvedValue({error: {message: 'boom'}}),
         };
 
-        renderWithContext(<ManageTeamsDropdown {...props}/>);
+        renderWithContext(<ManageTeamsDropdown {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Member/i}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Make Team Admin'}));
@@ -180,7 +179,7 @@ describe('ManageTeamsDropdown', () => {
             updateTeamMemberSchemeRoles: jest.fn().mockResolvedValue({error: {message: 'boom'}}),
         };
 
-        renderWithContext(<ManageTeamsDropdown {...props}/>);
+        renderWithContext(<ManageTeamsDropdown {...props} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Team Admin/i}));
         await userEvent.click(screen.getByRole('menuitem', {name: 'Make Team Member'}));

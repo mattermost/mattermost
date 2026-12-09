@@ -87,7 +87,10 @@ export class EditChannelPurposeModal extends React.PureComponent<Props, State> {
     };
 
     handleSave = async () => {
-        const {channel, actions: {patchChannel}} = this.props;
+        const {
+            channel,
+            actions: {patchChannel},
+        } = this.props;
         const {purpose} = this.state;
         if (!channel) {
             return;
@@ -119,7 +122,7 @@ export class EditChannelPurposeModal extends React.PureComponent<Props, State> {
         if (this.state.serverError) {
             serverError = (
                 <div className='form-group has-error'>
-                    <br/>
+                    <br />
                     <label className='control-label'>{this.state.serverError.message}</label>
                 </div>
             );
@@ -147,7 +150,7 @@ export class EditChannelPurposeModal extends React.PureComponent<Props, State> {
 
         const {channelKind = 'channel'} = this.props;
         const purposeMessage = this.props.channel?.type === 'P' ? messages.privateBody[channelKind] : messages.body[channelKind];
-        const channelPurposeModal = <FormattedMessage {...purposeMessage}/>;
+        const channelPurposeModal = <FormattedMessage {...purposeMessage} />;
 
         const ariaLabelForTitle = formatMessage({id: 'edit_channel_purpose_modal.title1', defaultMessage: 'Edit Purpose'}).toLowerCase();
         return (
@@ -169,9 +172,7 @@ export class EditChannelPurposeModal extends React.PureComponent<Props, State> {
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
-                    <p>
-                        {channelPurposeModal}
-                    </p>
+                    <p>{channelPurposeModal}</p>
                     <textarea
                         ref={this.purpose}
                         className='form-control no-resize'
@@ -216,11 +217,13 @@ const messages = {
     body: {
         channel: defineMessage({
             id: 'edit_channel_purpose_modal.body',
-            defaultMessage: 'Describe how this channel should be used. This text appears in the channel list in the "More..." menu and helps others decide whether to join.',
+            defaultMessage:
+                'Describe how this channel should be used. This text appears in the channel list in the "More..." menu and helps others decide whether to join.',
         }),
         board: defineMessage({
             id: 'edit_channel_purpose_modal.body.board',
-            defaultMessage: 'Describe how this board should be used. This text appears in the channel list in the "More..." menu and helps others decide whether to join.',
+            defaultMessage:
+                'Describe how this board should be used. This text appears in the channel list in the "More..." menu and helps others decide whether to join.',
         }),
     },
     privateBody: {

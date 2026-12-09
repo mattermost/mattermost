@@ -63,12 +63,15 @@ const ComposerPlusTourTip = ({anchorId, formattingBarOpen, onDismiss}: Props) =>
         setShowTourTip(true);
     }, []);
 
-    const handleDismiss = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        setShowTourTip(false);
-        onDismiss();
-    }, [onDismiss]);
+    const handleDismiss = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setShowTourTip(false);
+            onDismiss();
+        },
+        [onDismiss],
+    );
 
     return (
         <div data-testid='composer-plus-tour'>

@@ -36,12 +36,14 @@ describe('resolveMmImageCaps', () => {
     });
 
     it('allows partial override of preset dimensions', () => {
-        expect(resolveMmImageCaps({
-            type: 'image',
-            url: 'https://example.com/x.png',
-            size: 'medium',
-            max_width: 200,
-        })).toEqual({maxWidth: 200, maxHeight: 184});
+        expect(
+            resolveMmImageCaps({
+                type: 'image',
+                url: 'https://example.com/x.png',
+                size: 'medium',
+                max_width: 200,
+            }),
+        ).toEqual({maxWidth: 200, maxHeight: 184});
     });
 });
 

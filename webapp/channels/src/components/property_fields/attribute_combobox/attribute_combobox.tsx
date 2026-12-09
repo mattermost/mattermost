@@ -23,7 +23,7 @@ const messages = defineMessages({
     listbox: {
         id: 'property_fields.attribute_combobox.listbox',
         defaultMessage: 'Options',
-        description: 'Accessible name of an attribute dropdown\'s option list when no field name is available.',
+        description: "Accessible name of an attribute dropdown's option list when no field name is available.",
     },
     clear: {
         id: 'property_fields.attribute_combobox.clear',
@@ -53,14 +53,13 @@ const messages = defineMessages({
     rank: {
         id: 'property_fields.attribute_combobox.rank',
         defaultMessage: 'Rank {rank}',
-        description: 'Accessible description of a rank attribute field, giving the selected option\'s rank number.',
+        description: "Accessible description of a rank attribute field, giving the selected option's rank number.",
     },
 });
 
 export type AttributeComboboxType = 'select' | 'multiselect' | 'rank';
 
 export type AttributeComboboxProps = {
-
     /**
      * select: one id, with a colour swatch on coloured options. multiselect: an
      * id list shown as chips, with the swatch on coloured rows and their chips.
@@ -120,11 +119,11 @@ function optionRank(option: PropertyFieldOption, type: AttributeComboboxType): n
 
 function optionVisual(option: PropertyFieldOption, type: AttributeComboboxType): ReactElement | undefined {
     if (option.color) {
-        return <AttributeOptionSwatch color={option.color}/>;
+        return <AttributeOptionSwatch color={option.color} />;
     }
     const rank = optionRank(option, type);
     if (rank !== undefined) {
-        return <RankBadge rank={rank}/>;
+        return <RankBadge rank={rank} />;
     }
     return undefined;
 }
@@ -153,7 +152,7 @@ function toComboboxOptions(
         if (visuals[index]) {
             comboboxOption.leadingVisual = visuals[index];
         } else if (reserveSlot) {
-            comboboxOption.leadingVisual = <AttributeOptionVisualPlaceholder/>;
+            comboboxOption.leadingVisual = <AttributeOptionVisualPlaceholder />;
         }
         return comboboxOption;
     });
@@ -179,18 +178,18 @@ export function AttributeCombobox({
 }: AttributeComboboxProps) {
     const {formatMessage} = useIntl();
     const multiple = type === 'multiselect';
-    const labels = useMemo(() => ({
-        listboxLabel: formatMessage(messages.listbox),
-        clearLabel: formatMessage(messages.clear, {label}),
-        selectionsLabel: formatMessage(messages.selections, {label}),
-        emptyMessage: formatMessage(messages.empty),
-        loadingMessage: formatMessage(messages.loading),
-    }), [formatMessage, label]);
-    const orderedOptions = useMemo(() => (type === 'rank' ? sortOptionsByRank(options) : options), [options, type]);
-    const comboboxOptions = useMemo(
-        () => toComboboxOptions(orderedOptions, type, formatMessage, testId),
-        [orderedOptions, type, formatMessage, testId],
+    const labels = useMemo(
+        () => ({
+            listboxLabel: formatMessage(messages.listbox),
+            clearLabel: formatMessage(messages.clear, {label}),
+            selectionsLabel: formatMessage(messages.selections, {label}),
+            emptyMessage: formatMessage(messages.empty),
+            loadingMessage: formatMessage(messages.loading),
+        }),
+        [formatMessage, label],
     );
+    const orderedOptions = useMemo(() => (type === 'rank' ? sortOptionsByRank(options) : options), [options, type]);
+    const comboboxOptions = useMemo(() => toComboboxOptions(orderedOptions, type, formatMessage, testId), [orderedOptions, type, formatMessage, testId]);
     const rankDescriptionId = useId();
 
     const values = useMemo(() => {
@@ -201,17 +200,12 @@ export function AttributeCombobox({
     }, [value]);
 
     // A multiselect's chips carry their own visuals.
-    const selected = useMemo(
-        () => (multiple ? undefined : options.find((option) => option.id === values[0])),
-        [multiple, options, values],
-    );
+    const selected = useMemo(() => (multiple ? undefined : options.find((option) => option.id === values[0])), [multiple, options, values]);
     const leadingIcon = useMemo(() => (selected ? optionVisual(selected, type) : undefined), [selected, type]);
 
     // The leading icon is hidden from assistive tech too, so the closed field describes its rank.
     const selectedRank = selected ? optionRank(selected, type) : undefined;
-    const describedBy = [ariaDescribedBy, selectedRank === undefined ? undefined : rankDescriptionId].
-        filter(Boolean).
-        join(' ') || undefined;
+    const describedBy = [ariaDescribedBy, selectedRank === undefined ? undefined : rankDescriptionId].filter(Boolean).join(' ') || undefined;
 
     // Values found in options resolve from there first; the rest (e.g. deleted
     // options) still render, labelled with their raw id.
@@ -235,7 +229,7 @@ export function AttributeCombobox({
                 className={classNames('AttributeCombobox', className)}
                 options={comboboxOptions}
                 multiple={multiple}
-                value={multiple ? values : values[0] ?? ''}
+                value={multiple ? values : (values[0] ?? '')}
                 selectedOptions={selectedOptions}
                 clearable={true}
                 clearButtonProps={{'data-testid': testId ? `${testId}-clear` : undefined}}

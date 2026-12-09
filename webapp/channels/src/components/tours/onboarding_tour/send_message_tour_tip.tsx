@@ -18,11 +18,7 @@ type Props = {
 
 const translate = {x: -6, y: -6};
 
-export const SendMessageTour = ({
-    prefillMessage,
-    channelId,
-    currentUserId,
-}: Props) => {
+export const SendMessageTour = ({prefillMessage, channelId, currentUserId}: Props) => {
     const chips = (
         <PrewrittenChips
             prefillMessage={prefillMessage}
@@ -43,12 +39,12 @@ export const SendMessageTour = ({
             <p>
                 <FormattedMessage
                     id='onboardingTour.sendMessage.Description'
-                    defaultMessage={'Start collaborating with others by typing or selecting one of the messages below. You can also drag and drop attachments into the text field or upload them using the paperclip icon.'}
+                    defaultMessage={
+                        'Start collaborating with others by typing or selecting one of the messages below. You can also drag and drop attachments into the text field or upload them using the paperclip icon.'
+                    }
                 />
             </p>
-            <div>
-                {chips}
-            </div>
+            <div>{chips}</div>
         </>
     );
     const overlayPunchOut = useMeasurePunchouts(['post-create'], [], {y: -11, height: 11, x: 0, width: 0});
@@ -65,4 +61,3 @@ export const SendMessageTour = ({
         />
     );
 };
-

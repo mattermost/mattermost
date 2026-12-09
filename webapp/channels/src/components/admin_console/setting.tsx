@@ -25,9 +25,7 @@ const Settings = ({children, setByEnv, helpText, inputId, label}: Props) => {
             >
                 {label}
             </label>
-            <div
-                className='col-sm-8'
-            >
+            <div className='col-sm-8'>
                 {children}
                 <div
                     data-testid={inputId + 'help-text'}
@@ -35,7 +33,7 @@ const Settings = ({children, setByEnv, helpText, inputId, label}: Props) => {
                 >
                     {helpText}
                 </div>
-                {setByEnv ? <SetByEnv/> : null}
+                {setByEnv ? <SetByEnv /> : null}
             </div>
         </div>
     );

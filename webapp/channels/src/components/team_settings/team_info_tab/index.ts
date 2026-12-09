@@ -34,12 +34,15 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTeam,
-            patchTeam,
-            removeTeamIcon,
-            setTeamIcon,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTeam,
+                patchTeam,
+                removeTeamIcon,
+                setTeamIcon,
+            },
+            dispatch,
+        ),
     };
 }
 

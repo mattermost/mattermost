@@ -27,7 +27,6 @@ export type PluginConfigurationCustomSection = CustomSection;
 
 /** A declarative section, plus the User Settings save side effect. */
 export type PluginConfigurationSection = SettingsSection & {
-
     /**
      * Called whenever the section is saved.
      *
@@ -38,7 +37,6 @@ export type PluginConfigurationSection = SettingsSection & {
 };
 
 export type PluginConfigurationAction = {
-
     /** Text shown as the title of the action */
     title: string;
 
@@ -53,7 +51,6 @@ export type PluginConfigurationAction = {
 };
 
 export type PluginConfiguration = Omit<SettingsSchema, 'sections'> & {
-
     /** Plugin ID */
     id: string;
 

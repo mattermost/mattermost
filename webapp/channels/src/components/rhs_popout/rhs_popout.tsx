@@ -49,7 +49,7 @@ export default function RhsPopout() {
 
     return (
         <>
-            <UnreadsStatusHandler/>
+            <UnreadsStatusHandler />
             <div className='main-wrapper rhs-popout'>
                 <div className='sidebar--right'>
                     <div className='sidebar-right__body'>
@@ -69,4 +69,3 @@ export default function RhsPopout() {
         </>
     );
 }
-

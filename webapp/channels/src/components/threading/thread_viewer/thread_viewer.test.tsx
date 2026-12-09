@@ -18,13 +18,9 @@ import type {Props} from './thread_viewer';
 
 jest.mock('components/deferComponentRender', () => (component: any) => component);
 
-jest.mock('../virtualized_thread_viewer', () => () => (
-    <div data-testid='virtualized-thread-viewer'/>
-));
+jest.mock('../virtualized_thread_viewer', () => () => <div data-testid='virtualized-thread-viewer' />);
 
-jest.mock('components/file_upload_overlay', () => () => (
-    <div data-testid='file-upload-overlay'/>
-));
+jest.mock('components/file_upload_overlay', () => () => <div data-testid='file-upload-overlay' />);
 
 jest.mock('client/web_websocket_client', () => ({
     __esModule: true,
@@ -107,9 +103,7 @@ describe('components/threading/ThreadViewer', () => {
     test('should render', async () => {
         const reset = fakeDate(new Date(1502715365000));
 
-        renderWithContext(
-            <ThreadViewer {...baseProps}/>,
-        );
+        renderWithContext(<ThreadViewer {...baseProps} />);
 
         await screen.findByTestId('virtualized-thread-viewer');
         expect(actions.getPostThread).toHaveBeenCalled();
@@ -117,9 +111,7 @@ describe('components/threading/ThreadViewer', () => {
     });
 
     test('should make api call to get thread posts on socket reconnect', async () => {
-        const {rerender} = renderWithContext(
-            <ThreadViewer {...baseProps}/>,
-        );
+        const {rerender} = renderWithContext(<ThreadViewer {...baseProps} />);
 
         // ThreadViewer calls getPostThread(rootId, !reconnected, lastUpdateAt) from onInit(reconnected).
         // Initial mount: onInit(false) → fetchThreads true. After reconnect: onInit(true) → fetchThreads false.
@@ -154,7 +146,7 @@ describe('components/threading/ThreadViewer', () => {
         };
 
         expect(() => {
-            renderWithContext(<ThreadViewer {...props}/>);
+            renderWithContext(<ThreadViewer {...props} />);
         }).not.toThrow("Cannot read property 'reply_count' of undefined");
     });
 
@@ -166,7 +158,7 @@ describe('components/threading/ThreadViewer', () => {
         };
 
         expect(() => {
-            renderWithContext(<ThreadViewer {...props}/>);
+            renderWithContext(<ThreadViewer {...props} />);
         }).not.toThrow("Cannot read property 'reply_count' of undefined");
     });
 
@@ -284,11 +276,7 @@ describe('components/threading/ThreadViewer', () => {
     test('should call fetchRHSAppsBindings on mount if appsEnabled', () => {
         const {actions} = baseProps;
 
-        renderWithContext(
-            <ThreadViewer
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<ThreadViewer {...baseProps} />);
 
         expect(actions.fetchRHSAppsBindings).toHaveBeenCalledWith('channel_id', 'id');
     });
@@ -338,11 +326,7 @@ describe('components/threading/ThreadViewer', () => {
             },
         });
 
-        renderWithContext(
-            <ThreadViewer
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<ThreadViewer {...baseProps} />);
 
         await waitFor(() => {
             // Verify updateThreadLastUpdateAt was called with the highest update_at value

@@ -32,18 +32,22 @@ export default function UserAccountAwayMenuItem(props: Props) {
 
     function handleClick() {
         if (props.shouldConfirmBeforeStatusChange) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.RESET_STATUS,
-                dialogType: ResetStatusModal,
-                dialogProps: {
-                    newStatus: UserStatuses.AWAY,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.RESET_STATUS,
+                    dialogType: ResetStatusModal,
+                    dialogProps: {
+                        newStatus: UserStatuses.AWAY,
+                    },
+                }),
+            );
         } else {
-            dispatch(setStatus({
-                user_id: props.userId,
-                status: UserStatuses.AWAY,
-            }));
+            dispatch(
+                setStatus({
+                    user_id: props.userId,
+                    status: UserStatuses.AWAY,
+                }),
+            );
         }
     }
 
@@ -69,7 +73,7 @@ export default function UserAccountAwayMenuItem(props: Props) {
                         className='userAccountMenu_awayMenuItem_icon'
                         aria-hidden='true'
                     >
-                        <StatusBadge {...statusBadgeProps}/>
+                        <StatusBadge {...statusBadgeProps} />
                     </span>
                 )
             }

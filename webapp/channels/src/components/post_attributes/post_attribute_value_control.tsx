@@ -92,55 +92,68 @@ const ABOVE_USER_MENU = {menuPlacement: 'top', menuPosition: 'fixed', menuShould
  * websocket — the row reads the store, always. The text control keeps a draft of
  * what is being typed, which is not the same thing — see `TextInput`.
  */
-export default function PostAttributeValueControl({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
+export default function PostAttributeValueControl({
+    field,
+    value,
+    disabled,
+    onChange,
+    ariaLabel,
+    renderValue,
+    autoOpen,
+    pendingLabel,
+    onCloseEmpty,
+    tooltip,
+    menuMinWidth,
+    menuPlacement,
+}: Props) {
     switch (field.type) {
-    case 'select':
-    case 'rank':
-    case 'multiselect':
-        return (
-            <OptionMenu
-                field={field}
-                value={value}
-                disabled={disabled}
-                onChange={onChange}
-                ariaLabel={ariaLabel}
-                renderValue={renderValue}
-                autoOpen={autoOpen}
-                pendingLabel={pendingLabel}
-                onCloseEmpty={onCloseEmpty}
-                tooltip={tooltip}
-                menuMinWidth={menuMinWidth}
-                menuPlacement={menuPlacement}
-            />
-        );
+        case 'select':
+        case 'rank':
+        case 'multiselect':
+            return (
+                <OptionMenu
+                    field={field}
+                    value={value}
+                    disabled={disabled}
+                    onChange={onChange}
+                    ariaLabel={ariaLabel}
+                    renderValue={renderValue}
+                    autoOpen={autoOpen}
+                    pendingLabel={pendingLabel}
+                    onCloseEmpty={onCloseEmpty}
+                    tooltip={tooltip}
+                    menuMinWidth={menuMinWidth}
+                    menuPlacement={menuPlacement}
+                />
+            );
 
-    case 'user':
-    case 'multiuser':
-        return (
-            <UserPicker
-                field={field}
-                value={value}
-                disabled={disabled}
-                onChange={onChange}
-                autoOpen={autoOpen}
-                menuPlacement={menuPlacement}
-            />
-        );
+        case 'user':
+        case 'multiuser':
+            return (
+                <UserPicker
+                    field={field}
+                    value={value}
+                    disabled={disabled}
+                    onChange={onChange}
+                    autoOpen={autoOpen}
+                    menuPlacement={menuPlacement}
+                />
+            );
 
-    case 'text':
-        return (
-            <TextInput
-                key={storedText(value)}
-                field={field}
-                value={value}
-                disabled={disabled}
-                onChange={onChange}
-                autoOpen={autoOpen}
-            />
-        );
+        case 'text':
+            return (
+                <TextInput
+                    key={storedText(value)}
+                    field={field}
+                    value={value}
+                    disabled={disabled}
+                    onChange={onChange}
+                    autoOpen={autoOpen}
+                />
+            );
 
-    default:
-        return null;
+        default:
+            return null;
     }
 }
 
@@ -157,7 +170,20 @@ function sameEntries(left: string[], right: string[]): boolean {
 /**
  * A menu of the field's options with a check on each chosen one.
  */
-function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, autoOpen, pendingLabel, onCloseEmpty, tooltip, menuMinWidth, menuPlacement}: Props) {
+function OptionMenu({
+    field,
+    value,
+    disabled,
+    onChange,
+    ariaLabel,
+    renderValue,
+    autoOpen,
+    pendingLabel,
+    onCloseEmpty,
+    tooltip,
+    menuMinWidth,
+    menuPlacement,
+}: Props) {
     const label = ariaLabel ?? getPropertyFieldLabel(field);
     const isMulti = field.type === 'multiselect';
     const opensAbove = menuPlacement === 'above';
@@ -187,23 +213,28 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
     // `Menu` also reports `false` on mount, when nothing was ever open; only a
     // menu that was open can be closed empty.
     const wasOpen = useRef(false);
-    const handleToggle = useCallback((open: boolean) => {
-        setIsOpen(open);
+    const handleToggle = useCallback(
+        (open: boolean) => {
+            setIsOpen(open);
 
-        if (open) {
-            wasOpen.current = true;
-            return;
-        }
+            if (open) {
+                wasOpen.current = true;
+                return;
+            }
 
-        if (wasOpen.current && !hasValue.current) {
-            onCloseEmpty?.();
-        }
-        wasOpen.current = false;
-    }, [onCloseEmpty]);
+            if (wasOpen.current && !hasValue.current) {
+                onCloseEmpty?.();
+            }
+            wasOpen.current = false;
+        },
+        [onCloseEmpty],
+    );
 
     let displayValue: React.ReactNode = pendingLabel ?? null;
     if (value) {
-        displayValue = renderValue ? renderValue(field, value) : (
+        displayValue = renderValue ? (
+            renderValue(field, value)
+        ) : (
             <PostAttributeText
                 field={field}
                 value={value}
@@ -232,20 +263,14 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
          */
         const normalised = entries.map((entry) => resolveOption(field, entry)?.id ?? entry);
 
-        const next = isSelected(option) ?
-            normalised.filter((entry) => entry !== option.id) :
-            [...normalised, option.id];
+        const next = isSelected(option) ? normalised.filter((entry) => entry !== option.id) : [...normalised, option.id];
 
         hasValue.current = isPropertyValueSet(next);
         onChange(field.id, next);
     };
 
     if (options.length === 0) {
-        return value ? (
-            <span className='PostAttributesModalRow__readOnly'>
-                {displayValue}
-            </span>
-        ) : null;
+        return value ? <span className='PostAttributesModalRow__readOnly'>{displayValue}</span> : null;
     }
 
     return (
@@ -291,7 +316,7 @@ function OptionMenu({field, value, disabled, onChange, ariaLabel, renderValue, a
                         aria-checked={checked}
                         forceCloseOnSelect={!isMulti}
                         labels={<span>{option.name}</span>}
-                        trailingElements={checked ? <CheckIcon size={16}/> : undefined}
+                        trailingElements={checked ? <CheckIcon size={16} /> : undefined}
                         onClick={() => handlePick(option)}
                     />
                 );
@@ -420,45 +445,54 @@ function UserPicker({field, value, disabled, onChange, autoOpen, menuPlacement}:
      * backspaces that edit a search term — the same condition react-select
      * itself applies.
      */
-    const handleKeyDownCapture = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (event.key !== 'Backspace' || shown.length === 0) {
-            return;
-        }
+    const handleKeyDownCapture = useCallback(
+        (event: React.KeyboardEvent<HTMLDivElement>) => {
+            if (event.key !== 'Backspace' || shown.length === 0) {
+                return;
+            }
 
-        if ((event.target as HTMLInputElement).value !== '') {
-            return;
-        }
+            if ((event.target as HTMLInputElement).value !== '') {
+                return;
+            }
 
-        if (isMulti) {
-            // react-select pops the last name itself, and `handleMultiChange`
-            // turns that into the draft.
-            popping.current = true;
-        } else {
-            // `UserSelector` passes `isClearable: false`, which is what makes
-            // react-select ignore Backspace on a single-valued control, so
-            // there is nothing to intercept — the removal happens here.
-            setDraft([]);
-        }
-    }, [isMulti, shown.length]);
+            if (isMulti) {
+                // react-select pops the last name itself, and `handleMultiChange`
+                // turns that into the draft.
+                popping.current = true;
+            } else {
+                // `UserSelector` passes `isClearable: false`, which is what makes
+                // react-select ignore Backspace on a single-valued control, so
+                // there is nothing to intercept — the removal happens here.
+                setDraft([]);
+            }
+        },
+        [isMulti, shown.length],
+    );
 
-    const handleBlur = useCallback((event: React.FocusEvent<HTMLDivElement>) => {
-        // Picking from the menu does not move the focus out of the control, so a
-        // blur that leaves it is the user done editing.
-        if (event.currentTarget.contains(event.relatedTarget) || draft === null) {
-            return;
-        }
+    const handleBlur = useCallback(
+        (event: React.FocusEvent<HTMLDivElement>) => {
+            // Picking from the menu does not move the focus out of the control, so a
+            // blur that leaves it is the user done editing.
+            if (event.currentTarget.contains(event.relatedTarget) || draft === null) {
+                return;
+            }
 
-        setDraft(null);
+            setDraft(null);
 
-        if (!sameEntries(draft, entries)) {
-            onChange(field.id, isMulti ? draft : (draft[0] ?? ''));
-        }
-    }, [draft, entries, field.id, isMulti, onChange]);
+            if (!sameEntries(draft, entries)) {
+                onChange(field.id, isMulti ? draft : (draft[0] ?? ''));
+            }
+        },
+        [draft, entries, field.id, isMulti, onChange],
+    );
 
-    const handleSingleChange = useCallback((userId: string) => {
-        setDraft(null);
-        onChange(field.id, userId);
-    }, [field.id, onChange]);
+    const handleSingleChange = useCallback(
+        (userId: string) => {
+            setDraft(null);
+            onChange(field.id, userId);
+        },
+        [field.id, onChange],
+    );
 
     /*
      * Everything react-select reports for a multi control: a name picked, a name
@@ -469,20 +503,23 @@ function UserPicker({field, value, disabled, onChange, autoOpen, menuPlacement}:
      * `×` writes too, because clicking it is the whole gesture rather than the
      * start of typing another name.
      */
-    const handleMultiChange = useCallback((userIds: string[]) => {
-        if (popping.current) {
-            popping.current = false;
-            setDraft(userIds);
-            return;
-        }
+    const handleMultiChange = useCallback(
+        (userIds: string[]) => {
+            if (popping.current) {
+                popping.current = false;
+                setDraft(userIds);
+                return;
+            }
 
-        setDraft(null);
-        onChange(field.id, userIds);
-    }, [field.id, onChange]);
+            setDraft(null);
+            onChange(field.id, userIds);
+        },
+        [field.id, onChange],
+    );
 
     const placeholder = (
         <span className='PostAttributesModalRow__userPlaceholder'>
-            <i className='icon icon-account-outline'/>
+            <i className='icon icon-account-outline' />
             {formatMessage({id: 'generic.unassigned', defaultMessage: 'Unassigned'})}
         </span>
     );

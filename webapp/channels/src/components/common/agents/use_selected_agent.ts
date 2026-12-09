@@ -36,15 +36,18 @@ export default function useSelectedAgent(agents: Agent[]): [string, (agentId: st
         return agents.length > 0 ? agents[0].id : '';
     }, [agents, preferredAgentId, defaultAgent]);
 
-    const setSelectedAgent = useCallback((agentId: string) => {
-        const preference: PreferenceType = {
-            category: Preferences.CATEGORY_AGENTS,
-            name: Preferences.SELECTED_AGENT,
-            user_id: userId,
-            value: agentId,
-        };
-        return dispatch(savePreferences(userId, [preference]));
-    }, [dispatch, userId]);
+    const setSelectedAgent = useCallback(
+        (agentId: string) => {
+            const preference: PreferenceType = {
+                category: Preferences.CATEGORY_AGENTS,
+                name: Preferences.SELECTED_AGENT,
+                user_id: userId,
+                value: agentId,
+            };
+            return dispatch(savePreferences(userId, [preference]));
+        },
+        [dispatch, userId],
+    );
 
-    return useMemo(() => ([selectedAgentId, setSelectedAgent]), [selectedAgentId, setSelectedAgent]);
+    return useMemo(() => [selectedAgentId, setSelectedAgent], [selectedAgentId, setSelectedAgent]);
 }

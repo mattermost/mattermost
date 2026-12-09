@@ -13,18 +13,15 @@ import {impactModifiers} from '../dashboard.data';
 import {ItemStatus} from '../dashboard.type';
 import type {ItemModel, Options} from '../dashboard.type';
 
-const search = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-): Promise<ItemModel> => {
-    const testElasticsearch = async (
-        config: Partial<AdminConfig>,
-        options: Options,
-    ) => {
+const search = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options): Promise<ItemModel> => {
+    const testElasticsearch = async (config: Partial<AdminConfig>, options: Options) => {
         let check = ItemStatus.INFO;
 
-        if (!options.isLicensed || !options.isEnterpriseLicense || !(config.ElasticsearchSettings?.EnableIndexing && config.ElasticsearchSettings?.EnableSearching)) {
+        if (
+            !options.isLicensed ||
+            !options.isEnterpriseLicense ||
+            !(config.ElasticsearchSettings?.EnableIndexing && config.ElasticsearchSettings?.EnableSearching)
+        ) {
             return check;
         }
 
@@ -48,12 +45,15 @@ const search = async (
         }),
         description: formatMessage({
             id: 'admin.reporting.workspace_optimization.performance.search.description',
-            defaultMessage: 'Your server has reached over 500 users and 2 million posts which can result in slow search performance. We recommend enabling Elasticsearch for better performance.',
+            defaultMessage:
+                'Your server has reached over 500 users and 2 million posts which can result in slow search performance. We recommend enabling Elasticsearch for better performance.',
         }),
-        ...(options.isLicensed && options.isEnterpriseLicense ? {
-            configUrl: ConsolePages.ELASTICSEARCH,
-            configText: formatMessage({id: 'admin.reporting.workspace_optimization.search.cta', defaultMessage: 'Try Elasticsearch'}),
-        } : options.trialOrEnterpriseCtaConfig),
+        ...(options.isLicensed && options.isEnterpriseLicense
+            ? {
+                  configUrl: ConsolePages.ELASTICSEARCH,
+                  configText: formatMessage({id: 'admin.reporting.workspace_optimization.search.cta', defaultMessage: 'Try Elasticsearch'}),
+              }
+            : options.trialOrEnterpriseCtaConfig),
         infoUrl: DocLinks.ELASTICSEARCH,
         infoText: formatMessage({id: 'admin.reporting.workspace_optimization.cta.learnMore', defaultMessage: 'Learn more'}),
         telemetryAction: 'search-optimization',
@@ -63,14 +63,8 @@ const search = async (
     };
 };
 
-export const runPerformanceChecks = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => {
-    const checks = [
-        search,
-    ];
+export const runPerformanceChecks = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => {
+    const checks = [search];
 
     const results = await Promise.all(checks.map((check) => check(config, formatMessage, options)));
     return results;

@@ -209,21 +209,20 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
         };
 
         const action = this.props.adminMode ? actions.patchUser : actions.updateMe;
-        action(updatedUser).
-            then((res) => {
-                if ('data' in res) {
-                    this.props.updateSection('');
-                } else if ('error' in res) {
-                    const {error} = res;
-                    let serverError;
-                    if (error instanceof Error) {
-                        serverError = error.message;
-                    } else {
-                        serverError = error as string;
-                    }
-                    this.setState({serverError, isSaving: false});
+        action(updatedUser).then((res) => {
+            if ('data' in res) {
+                this.props.updateSection('');
+            } else if ('error' in res) {
+                const {error} = res;
+                let serverError;
+                if (error instanceof Error) {
+                    serverError = error.message;
+                } else {
+                    serverError = error as string;
                 }
-            });
+                this.setState({serverError, isSaving: false});
+            }
+        });
     };
 
     handleSubmit = async () => {
@@ -388,18 +387,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
     };
 
     createSection(props: SectionProps) {
-        const {
-            section,
-            display,
-            value,
-            title,
-            firstOption,
-            secondOption,
-            thirdOption,
-            description,
-            disabled,
-            onSubmit,
-        } = props;
+        const {section, display, value, title, firstOption, secondOption, thirdOption, description, disabled, onSubmit} = props;
         let extraInfo = null;
         let submit: (() => Promise<void>) | (() => void) | null = onSubmit || this.handleSubmit;
 
@@ -519,7 +507,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                 const childDisplay = childOptionToShow.display;
                 childOptionSection = (
                     <div className='checkbox no-padding'>
-                        <hr/>
+                        <hr />
                         <Checkbox
                             id={name + 'childOption'}
                             name={childOptionToShow.label.id}
@@ -540,16 +528,14 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                                 />
                             </span>
                         </Checkbox>
-                        <br/>
+                        <br />
                     </div>
                 );
             }
 
             let inputs = [
                 <fieldset key={key}>
-                    <legend className='form-legend hidden-label'>
-                        {messageTitle}
-                    </legend>
+                    <legend className='form-legend hidden-label'>{messageTitle}</legend>
                     <div className='settings-radio-group'>
                         <Radio
                             id={name + 'A'}
@@ -574,7 +560,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                         {thirdSection}
                     </div>
                     <div>
-                        <br/>
+                        <br />
                         {messageDesc}
                     </div>
                     {childOptionSection}
@@ -602,7 +588,8 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     serverError={this.state.serverError}
                     extraInfo={extraInfo}
                     updateSection={this.updateSection}
-                />);
+                />
+            );
         }
 
         let describe;
@@ -625,7 +612,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     updateSection={this.updateSection}
                     max={max}
                 />
-                <div className='divider-dark'/>
+                <div className='divider-dark' />
             </div>
         );
     }
@@ -660,7 +647,8 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             },
             description: defineMessage({
                 id: 'user.settings.display.collapseDesc',
-                defaultMessage: 'Set whether previews of image links and image attachment thumbnails show as expanded or collapsed by default. This setting can also be controlled using the slash commands /expand and /collapse.',
+                defaultMessage:
+                    'Set whether previews of image links and image attachment thumbnails show as expanded or collapsed by default. This setting can also be controlled using the slash commands /expand and /collapse.',
             }),
         });
 
@@ -813,7 +801,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             },
             description: defineMessage({
                 id: 'user.settings.display.teammateNameDisplayDescription',
-                defaultMessage: 'Set how to display other users\' names in posts and the Direct Messages list.',
+                defaultMessage: "Set how to display other users' names in posts and the Direct Messages list.",
             }),
             disabled: this.props.lockTeammateNameDisplay,
         });
@@ -884,7 +872,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                         updateSection={this.updateSection}
                         max={max}
                     />
-                    <div className='divider-dark'/>
+                    <div className='divider-dark' />
                 </div>
             );
         }
@@ -974,7 +962,8 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                 },
                 description: defineMessage({
                     id: 'user.settings.display.collapsedReplyThreadsDescription',
-                    defaultMessage: 'When enabled, reply messages are not shown in the channel and you\'ll be notified about threads you\'re following in the "Threads" view.',
+                    defaultMessage:
+                        'When enabled, reply messages are not shown in the channel and you\'ll be notified about threads you\'re following in the "Threads" view.',
                 }),
             });
         }
@@ -1074,7 +1063,8 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
             },
             description: defineMessage({
                 id: 'user.settings.display.collapseCategoryWithUnreadsDescription',
-                defaultMessage: 'When enabled, collapsing a sidebar category hides all of its channels, including unread channels and channels with mentions. The channel you are viewing stays visible.',
+                defaultMessage:
+                    'When enabled, collapsing a sidebar category hides all of its channels, including unread channels and channels with mentions. The channel you are viewing stays visible.',
             }),
         });
 
@@ -1096,16 +1086,16 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     describe={localeName}
                     section={'languages'}
                     updateSection={this.updateSection}
-                    max={(
+                    max={
                         <ManageLanguages
                             user={this.props.user}
                             locale={userLocale}
                             updateSection={this.updateSection}
                             adminMode={this.props.adminMode}
                         />
-                    )}
+                    }
                 />
-                <div className='divider-dark'/>
+                <div className='divider-dark' />
             </div>
         );
 
@@ -1124,7 +1114,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                         setRequireConfirm={this.props.setRequireConfirm}
                         allowCustomThemes={this.props.allowCustomThemes}
                     />
-                    <div className='divider-dark'/>
+                    <div className='divider-dark' />
                 </div>
             );
         }
@@ -1191,15 +1181,15 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     }
                     section='renderEmoticonsAsEmoji'
                     updateSection={this.updateSection}
-                    max={(
+                    max={
                         <RenderEmoticonsAsEmoji
                             renderEmoticonsAsEmoji={this.props.renderEmoticonsAsEmoji}
                             user={this.props.user}
                             updateSection={this.updateSection}
                         />
-                    )}
+                    }
                 />
-                <div className='divider-dark'/>
+                <div className='divider-dark' />
             </div>
         );
 
@@ -1212,7 +1202,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                     user={this.props.user}
                     userPreferences={this.props.adminMode ? this.props.userPreferences : undefined}
                 />
-                <div className='divider-dark'/>
+                <div className='divider-dark' />
             </div>
         );
 
@@ -1242,7 +1232,7 @@ export default class UserSettingsDisplay extends React.PureComponent<Props, Stat
                             />
                         }
                     />
-                    <div className='divider-dark first'/>
+                    <div className='divider-dark first' />
                     {themeSection}
                     {collapsedReplyThreads}
                     {clockSection}

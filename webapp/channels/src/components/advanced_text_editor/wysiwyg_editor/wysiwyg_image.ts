@@ -48,17 +48,21 @@ const WysiwygImage = Node.create<WysiwygImageOptions>({
     renderHTML({HTMLAttributes}) {
         const {src, ...rest} = HTMLAttributes;
 
-        return ['img', mergeAttributes(rest, {
-            class: 'markdown-inline-img',
-            src: getImageSrc(String(src ?? ''), this.options.hasImageProxy),
-        })];
+        return [
+            'img',
+            mergeAttributes(rest, {
+                class: 'markdown-inline-img',
+                src: getImageSrc(String(src ?? ''), this.options.hasImageProxy),
+            }),
+        ];
     },
 
-    parseMarkdown: (token, helpers) => helpers.createNode('image', {
-        src: token.href ?? '',
-        alt: token.text ?? '',
-        title: token.title ?? null,
-    }),
+    parseMarkdown: (token, helpers) =>
+        helpers.createNode('image', {
+            src: token.href ?? '',
+            alt: token.text ?? '',
+            title: token.title ?? null,
+        }),
 
     renderMarkdown: (node) => {
         const {src = '', alt = '', title} = node.attrs ?? {};
@@ -72,11 +76,15 @@ const WysiwygImage = Node.create<WysiwygImageOptions>({
             new InputRule({
                 find: INPUT_REGEX,
                 handler: ({state, range, match}) => {
-                    state.tr.replaceWith(range.from, range.to, this.type.create({
-                        alt: match[1],
-                        src: match[2],
-                        title: match[3],
-                    }));
+                    state.tr.replaceWith(
+                        range.from,
+                        range.to,
+                        this.type.create({
+                            alt: match[1],
+                            src: match[2],
+                            title: match[3],
+                        }),
+                    );
                 },
             }),
         ];

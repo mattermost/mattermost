@@ -37,9 +37,9 @@ describe('ChannelMultiSelector', () => {
     let searchAllChannels: jest.SpyInstance;
 
     beforeEach(() => {
-        getChannel = jest.spyOn(Client4, 'getChannel').mockImplementation(
-            (channelId: string) => Promise.resolve(makeChannel(channelId, `Channel ${channelId}`)),
-        );
+        getChannel = jest
+            .spyOn(Client4, 'getChannel')
+            .mockImplementation((channelId: string) => Promise.resolve(makeChannel(channelId, `Channel ${channelId}`)));
         getTeam = jest.spyOn(Client4, 'getTeam').mockResolvedValue(makeTeam('team1', 'Team One'));
         searchAllChannels = jest.spyOn(Client4, 'searchAllChannels').mockResolvedValue([]);
     });
@@ -110,16 +110,17 @@ describe('ChannelMultiSelector', () => {
 
     test('should not drop an id that is still hydrating when a selection is made', async () => {
         let resolveChannel: (channel: ServerChannel) => void = () => {};
-        getChannel.mockImplementation(() => new Promise<ServerChannel>((resolve) => {
-            resolveChannel = resolve;
-        }));
+        getChannel.mockImplementation(
+            () =>
+                new Promise<ServerChannel>((resolve) => {
+                    resolveChannel = resolve;
+                }),
+        );
 
         const {onChange} = renderSelector(['pendingchannel']);
 
         // Simulate the async select emitting a brand-new selection before hydration lands.
-        searchAllChannels.mockResolvedValue([
-            {...makeChannel('newchannel', 'New Channel'), team_display_name: 'Team One'},
-        ]);
+        searchAllChannels.mockResolvedValue([{...makeChannel('newchannel', 'New Channel'), team_display_name: 'Team One'}]);
 
         await userEvent.type(screen.getByRole('combobox'), 'New');
         const option = await screen.findByText('New Channel (Team One)');
@@ -134,9 +135,7 @@ describe('ChannelMultiSelector', () => {
     });
 
     test('should search channels and map results to options', async () => {
-        searchAllChannels.mockResolvedValue([
-            {...makeChannel('found1', 'Found One'), team_display_name: 'Team One'},
-        ]);
+        searchAllChannels.mockResolvedValue([{...makeChannel('found1', 'Found One'), team_display_name: 'Team One'}]);
 
         renderSelector([]);
 

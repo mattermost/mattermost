@@ -25,19 +25,21 @@ const Notification = ({channel, user, ...rest}: Props): JSX.Element => {
     const dispatch = useDispatch();
 
     const handleNotificationPreferences = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
-            dialogType: ChannelNotificationsModal,
-            dialogProps: {
-                channel,
-                currentUser: user,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
+                dialogType: ChannelNotificationsModal,
+                dialogProps: {
+                    channel,
+                    currentUser: user,
+                },
+            }),
+        );
     };
 
     return (
         <Menu.Item
-            leadingElement={<BellOutlineIcon size='18px'/>}
+            leadingElement={<BellOutlineIcon size='18px' />}
             id='channelNotificationPreferences'
             onClick={handleNotificationPreferences}
             labels={

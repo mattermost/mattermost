@@ -43,12 +43,15 @@ function mapStateToProps(state: GlobalState, props: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getProfiles,
-            getProfilesNotInGroup,
-            loadStatusesForProfilesList,
-            searchProfiles,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getProfiles,
+                getProfilesNotInGroup,
+                loadStatusesForProfilesList,
+                searchProfiles,
+            },
+            dispatch,
+        ),
     };
 }
 

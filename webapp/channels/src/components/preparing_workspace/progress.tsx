@@ -22,19 +22,21 @@ export const Progress = React.forwardRef<HTMLDivElement, Props>((props, ref) => 
         return null;
     }
 
-    const dots = props.stepOrder.filter((step) => step !== WizardSteps.LaunchingWorkspace).map((step) => {
-        let className = 'PreparingWorkspaceProgress__circle';
-        if (props.step === step) {
-            className += ' active';
-        }
+    const dots = props.stepOrder
+        .filter((step) => step !== WizardSteps.LaunchingWorkspace)
+        .map((step) => {
+            let className = 'PreparingWorkspaceProgress__circle';
+            if (props.step === step) {
+                className += ' active';
+            }
 
-        return (
-            <div
-                key={step}
-                className={className}
-            />
-        );
-    });
+            return (
+                <div
+                    key={step}
+                    className={className}
+                />
+            );
+        });
 
     return (
         <div

@@ -22,11 +22,7 @@ export function getFullName(user: UserProfile): string {
     return '';
 }
 
-export function displayUsername(
-    user: UserProfile | null | undefined,
-    teammateNameDisplay: string,
-    useFallbackUsername = true,
-): string {
+export function displayUsername(user: UserProfile | null | undefined, teammateNameDisplay: string, useFallbackUsername = true): string {
     let name = useFallbackUsername ? localizeMessage({id: 'channel_loader.someone', defaultMessage: 'Someone'}) : '';
     if (user) {
         if (teammateNameDisplay === Preferences.DISPLAY_PREFER_NICKNAME) {
@@ -34,7 +30,7 @@ export function displayUsername(
         } else if (teammateNameDisplay === Preferences.DISPLAY_PREFER_FULL_NAME) {
             name = getFullName(user);
         } else {
-            name = (user.remote_id && user.props?.RemoteUsername) ? user.props.RemoteUsername : user.username;
+            name = user.remote_id && user.props?.RemoteUsername ? user.props.RemoteUsername : user.username;
         }
 
         if (!name || name.trim().length === 0) {
@@ -223,27 +219,24 @@ export function sortByUsername(a: UserProfile, b: UserProfile): number {
 function checkUserHasRole(user: UserProfile, userIsNotAdminOrGuest: boolean, membership: TeamMembership | ChannelMembership | undefined, role: string) {
     const isSystemRole = role.includes('system');
     return (
-        (
-
-            // If role is system user then user cannot have system admin or system guest roles
-            isSystemRole && user.roles.includes(role) && (
-                (role === General.SYSTEM_USER_ROLE && userIsNotAdminOrGuest) ||
-                role !== General.SYSTEM_USER_ROLE
-            )
-        ) || (
-
-            // If user is a system admin or a system guest then ignore team and channel memberships
-            !isSystemRole && userIsNotAdminOrGuest && (
-                (role === General.TEAM_ADMIN_ROLE && membership?.scheme_admin) ||
+        // If role is system user then user cannot have system admin or system guest roles
+        (isSystemRole && user.roles.includes(role) && ((role === General.SYSTEM_USER_ROLE && userIsNotAdminOrGuest) || role !== General.SYSTEM_USER_ROLE)) ||
+        // If user is a system admin or a system guest then ignore team and channel memberships
+        (!isSystemRole &&
+            userIsNotAdminOrGuest &&
+            ((role === General.TEAM_ADMIN_ROLE && membership?.scheme_admin) ||
                 (role === General.CHANNEL_ADMIN_ROLE && membership?.scheme_admin) ||
                 (role === General.TEAM_USER_ROLE && membership?.scheme_user && !membership?.scheme_admin) ||
-                (role === General.CHANNEL_USER_ROLE && membership?.scheme_user && !membership?.scheme_admin)
-            )
-        )
+                (role === General.CHANNEL_USER_ROLE && membership?.scheme_user && !membership?.scheme_admin)))
     );
 }
 
-export function applyRolesFilters(user: UserProfile, filterRoles: string[], excludeRoles: string[], membership: TeamMembership | ChannelMembership | undefined): boolean {
+export function applyRolesFilters(
+    user: UserProfile,
+    filterRoles: string[],
+    excludeRoles: string[],
+    membership: TeamMembership | ChannelMembership | undefined,
+): boolean {
     const userIsNotAdminOrGuest = !(user.roles.includes(General.SYSTEM_ADMIN_ROLE) || user.roles.includes(General.SYSTEM_GUEST_ROLE));
     const userHasExcludedRole = excludeRoles.some(checkUserHasRole.bind(null, user, userIsNotAdminOrGuest, membership));
     if (userHasExcludedRole) {

@@ -28,15 +28,10 @@ export function useEnabledSessionAttributeFields(enabled: boolean): UserProperty
         if (!enabled) {
             return;
         }
-        dispatch(fetchPropertyFields(
-            SESSION_ATTRIBUTES_GROUP_ID,
-            SESSION_ATTRIBUTES_OBJECT_TYPE,
-            {targetType: SESSION_ATTRIBUTES_TARGET_TYPE},
-        ));
+        dispatch(fetchPropertyFields(SESSION_ATTRIBUTES_GROUP_ID, SESSION_ATTRIBUTES_OBJECT_TYPE, {targetType: SESSION_ATTRIBUTES_TARGET_TYPE}));
     }, [dispatch, enabled]);
 
-    const groupId = useSelector((state: GlobalState) =>
-        getPropertyGroupByName(state, SESSION_ATTRIBUTES_GROUP_ID)?.id ?? '');
+    const groupId = useSelector((state: GlobalState) => getPropertyGroupByName(state, SESSION_ATTRIBUTES_GROUP_ID)?.id ?? '');
 
     const fields = useSelector((state: GlobalState) => {
         if (!enabled || !groupId) {

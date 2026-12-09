@@ -18,14 +18,7 @@ type Props = {
 
 const EMPTY_ERROR_LIST: React.ReactNode[] = [];
 
-const FormError: React.FC<Props> = ({
-    error = null,
-    errors = EMPTY_ERROR_LIST,
-    iconClassName,
-    margin,
-    textClassName,
-    type,
-}) => {
+const FormError: React.FC<Props> = ({error = null, errors = EMPTY_ERROR_LIST, iconClassName, margin, textClassName, type}) => {
     if (!error && errors.length === 0) {
         return null;
     }
@@ -72,10 +65,7 @@ const FormError: React.FC<Props> = ({
     return (
         <div className={`col-sm-12 ${textClassName || 'has-error'}`}>
             <label className='control-label'>
-                <i
-                    className={`fa ${iconClassName || 'fa-exclamation-circle'}`}
-                />{' '}
-                {message}
+                <i className={`fa ${iconClassName || 'fa-exclamation-circle'}`} /> {message}
             </label>
         </div>
     );

@@ -67,9 +67,7 @@ describe('draft actions', () => {
                     },
                 },
                 postsInChannel: {
-                    [channelId]: [
-                        {order: [latestPostId], recent: true},
-                    ],
+                    [channelId]: [{order: [latestPostId], recent: true}],
                 },
                 postsInThread: {
                     [rootId]: [latestPostId],
@@ -148,11 +146,13 @@ describe('draft actions', () => {
             const testStore = mockStore(initialState);
 
             const expectedKey = StoragePrefixes.DRAFT + channelId;
-            testStore.dispatch(setGlobalItem(expectedKey, {
-                ...draft,
-                createAt: 42,
-                updateAt: 42,
-            }));
+            testStore.dispatch(
+                setGlobalItem(expectedKey, {
+                    ...draft,
+                    createAt: 42,
+                    updateAt: 42,
+                }),
+            );
             testStore.dispatch(setGlobalDraftSource(expectedKey, false));
 
             expect(store.getActions()).toEqual(testStore.getActions());
@@ -171,12 +171,14 @@ describe('draft actions', () => {
 
             const testStore = mockStore(initialState);
 
-            testStore.dispatch(setGlobalItem(StoragePrefixes.DRAFT + channelId, {
-                message: '',
-                fileInfos: [],
-                uploadsInProgress: [],
-                metadata: {},
-            }));
+            testStore.dispatch(
+                setGlobalItem(StoragePrefixes.DRAFT + channelId, {
+                    message: '',
+                    fileInfos: [],
+                    uploadsInProgress: [],
+                    metadata: {},
+                }),
+            );
 
             expect(store.getActions()).toEqual(testStore.getActions());
         });

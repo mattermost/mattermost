@@ -210,10 +210,11 @@ export default function JobDetailsModal({job, onExited}: Props): JSX.Element {
     const getFilteredChannels = () => {
         let channels = allChannelsForList;
         if (searchTerm) {
-            channels = channels.filter((channel) =>
-                channel.display_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                channel.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                (channelLookup[channel.id] && teamLookup[channelLookup[channel.id].team_id]?.name.toLowerCase().includes(searchTerm.toLowerCase())),
+            channels = channels.filter(
+                (channel) =>
+                    channel.display_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    channel.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    (channelLookup[channel.id] && teamLookup[channelLookup[channel.id].team_id]?.name.toLowerCase().includes(searchTerm.toLowerCase())),
             );
         }
         return channels;
@@ -222,9 +223,9 @@ export default function JobDetailsModal({job, onExited}: Props): JSX.Element {
     const getFilteredTeams = () => {
         let teams = allTeamsForList;
         if (teamSearchTerm) {
-            teams = teams.filter((team) =>
-                team.display_name.toLowerCase().includes(teamSearchTerm.toLowerCase()) ||
-                team.name.toLowerCase().includes(teamSearchTerm.toLowerCase()),
+            teams = teams.filter(
+                (team) =>
+                    team.display_name.toLowerCase().includes(teamSearchTerm.toLowerCase()) || team.name.toLowerCase().includes(teamSearchTerm.toLowerCase()),
             );
         }
         return teams;
@@ -273,7 +274,7 @@ export default function JobDetailsModal({job, onExited}: Props): JSX.Element {
                         id='admin.jobTable.details.title'
                         defaultMessage='Job Details'
                     />
-                    <StatusIndicator status={job.status}/>
+                    <StatusIndicator status={job.status} />
                 </div>
             }
             modalSubheaderText={

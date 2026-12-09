@@ -122,31 +122,36 @@ export type ClientPluginManifest = {
     };
 };
 
-export type MarketplaceLabel = { // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
+export type MarketplaceLabel = {
+    // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
     name: string;
     description?: string;
     url?: string;
     color?: string;
 };
 
-export enum HostingType { // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
+export enum HostingType {
+    // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
     OnPrem = 'on-prem',
     Cloud = 'cloud',
 }
 
-export enum AuthorType { // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
+export enum AuthorType {
+    // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
     Mattermost = 'mattermost',
     Partner = 'partner',
     Community = 'community',
 }
 
-export enum ReleaseStage { // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
+export enum ReleaseStage {
+    // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
     Production = 'production',
     Beta = 'beta',
     Experimental = 'experimental',
 }
 
-export type MarketplacePlugin = { // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
+export type MarketplacePlugin = {
+    // TODO remove this in favour of the definition in types/marketplace after the mattermost-redux migration
     homepage_url?: string;
     icon_data?: string;
     download_url?: string;
@@ -184,7 +189,4 @@ export type NewChannelFormState = {
  * - `deferred`: plugin will finish creation asynchronously; the modal closes immediately.
  * - `error`: plugin encountered an error; the modal displays `message`.
  */
-export type NewChannelFormResult =
-    {status: 'created'; channel: Channel} |
-    {status: 'deferred'} |
-    {status: 'error'; message: string};
+export type NewChannelFormResult = {status: 'created'; channel: Channel} | {status: 'deferred'} | {status: 'error'; message: string};

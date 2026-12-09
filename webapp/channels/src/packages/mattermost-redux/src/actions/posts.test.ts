@@ -60,9 +60,9 @@ describe('Actions.Posts', () => {
         const channelId = TestHelper.basicChannel!.id;
         const post = TestHelper.fakePost(channelId);
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, {...post, id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/posts')
+            .reply(201, {...post, id: TestHelper.generateId()});
 
         await store.dispatch(Actions.createPost(post));
 
@@ -102,9 +102,7 @@ describe('Actions.Posts', () => {
             url: 'http://localhost:8065/api/v4/posts',
         };
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(400, createPostError);
+        nock(Client4.getBaseRoute()).post('/posts').reply(400, createPostError);
 
         await store.dispatch(Actions.createPost(post));
         await TestHelper.wait(50);
@@ -137,14 +135,11 @@ describe('Actions.Posts', () => {
         const post = TestHelper.fakePost(channelId);
         const files = TestHelper.fakeFiles(3);
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, {...post, id: TestHelper.generateId(), file_ids: [files[0].id, files[1].id, files[2].id]});
+        nock(Client4.getBaseRoute())
+            .post('/posts')
+            .reply(201, {...post, id: TestHelper.generateId(), file_ids: [files[0].id, files[1].id, files[2].id]});
 
-        await store.dispatch(Actions.createPost(
-            post,
-            files,
-        ));
+        await store.dispatch(Actions.createPost(post, files));
 
         const state: GlobalState = store.getState();
         const createRequest = state.requests.posts.createPost;
@@ -185,24 +180,16 @@ describe('Actions.Posts', () => {
     it('editPost', async () => {
         const channelId = TestHelper.basicChannel!.id;
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(channelId));
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(channelId));
 
-        const post = await Client4.createPost(
-            TestHelper.fakePost(channelId),
-        );
+        const post = await Client4.createPost(TestHelper.fakePost(channelId));
         const message = post.message;
 
         post.message = `${message} (edited)`;
 
-        nock(Client4.getBaseRoute()).
-            put(`/posts/${post.id}/patch`).
-            reply(200, post);
+        nock(Client4.getBaseRoute()).put(`/posts/${post.id}/patch`).reply(200, post);
 
-        await store.dispatch(Actions.editPost(
-            post,
-        ));
+        await store.dispatch(Actions.editPost(post));
 
         const state: GlobalState = store.getState();
         const editRequest = state.requests.posts.editPost;
@@ -215,25 +202,18 @@ describe('Actions.Posts', () => {
         expect(posts).toBeTruthy();
         expect(posts[post.id]).toBeTruthy();
 
-        expect(
-            posts[post.id].message).toEqual(
-            `${message} (edited)`,
-        );
+        expect(posts[post.id].message).toEqual(`${message} (edited)`);
     });
 
     it('deletePost', async () => {
         const channelId = TestHelper.basicChannel!.id;
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(channelId));
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(channelId));
         await store.dispatch(Actions.createPost(TestHelper.fakePost(channelId)));
         const initialPosts = store.getState().entities.posts;
         const postId = Object.keys(initialPosts.posts)[0];
 
-        nock(Client4.getBaseRoute()).
-            delete(`/posts/${postId}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/posts/${postId}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.deletePost(initialPosts.posts[postId]));
 
@@ -242,10 +222,7 @@ describe('Actions.Posts', () => {
 
         expect(posts).toBeTruthy();
         expect(posts[postId]).toBeTruthy();
-        expect(
-            posts[postId].state).toEqual(
-            Posts.POST_DELETED,
-        );
+        expect(posts[postId].state).toEqual(Posts.POST_DELETED);
     });
 
     it('deletePostWithReaction', async () => {
@@ -255,19 +232,15 @@ describe('Actions.Posts', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
 
-        const post1 = await Client4.createPost(
-            TestHelper.fakePost(TestHelper.basicChannel!.id),
-        );
+        const post1 = await Client4.createPost(TestHelper.fakePost(TestHelper.basicChannel!.id));
 
         const emojiName = '+1';
 
-        nock(Client4.getBaseRoute()).
-            post('/reactions').
-            reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
+        nock(Client4.getBaseRoute())
+            .post('/reactions')
+            .reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
         await store.dispatch(Actions.addReaction(post1.id, emojiName));
 
         let reactions = store.getState().entities.posts.reactions;
@@ -275,9 +248,7 @@ describe('Actions.Posts', () => {
         expect(reactions[post1.id]).toBeTruthy();
         expect(reactions[post1.id][TestHelper.basicUser!.id + '-' + emojiName]).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            delete(`/posts/${post1.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/posts/${post1.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.deletePost(post1));
 
@@ -302,9 +273,7 @@ describe('Actions.Posts', () => {
                         post4,
                     },
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post4', 'post3', 'post2', 'post1'], recent: false},
-                        ],
+                        channel1: [{order: ['post4', 'post3', 'post2', 'post1'], recent: false}],
                     },
                     postsInThread: {
                         post1: ['post4'],
@@ -332,9 +301,7 @@ describe('Actions.Posts', () => {
             post4,
         });
         expect(state.entities.posts.postsInChannel).toEqual({
-            channel1: [
-                {order: ['post4', 'post1'], recent: false},
-            ],
+            channel1: [{order: ['post4', 'post1'], recent: false}],
         });
         expect(state.entities.posts.postsInThread).toEqual({
             post1: ['post4'],
@@ -349,18 +316,14 @@ describe('Actions.Posts', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
-        const post1 = await Client4.createPost(
-            TestHelper.fakePost(TestHelper.basicChannel!.id),
-        );
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
+        const post1 = await Client4.createPost(TestHelper.fakePost(TestHelper.basicChannel!.id));
 
         const emojiName = '+1';
 
-        nock(Client4.getBaseRoute()).
-            post('/reactions').
-            reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
+        nock(Client4.getBaseRoute())
+            .post('/reactions')
+            .reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
         await store.dispatch(Actions.addReaction(post1.id, emojiName));
 
         let reactions = store.getState().entities.posts.reactions;
@@ -389,10 +352,7 @@ describe('Actions.Posts', () => {
             prev_post_id: '',
         };
 
-        nock(Client4.getUsersRoute()).
-            get(`/${userId}/channels/${channelId}/posts/unread`).
-            query(true).
-            reply(200, response);
+        nock(Client4.getUsersRoute()).get(`/${userId}/channels/${channelId}/posts/unread`).query(true).reply(200, response);
 
         await dispatch(Actions.getPostsUnread(channelId));
         const {posts} = getState().entities.posts;
@@ -445,15 +405,9 @@ describe('Actions.Posts', () => {
             prev_post_id: '',
         };
 
-        nock(Client4.getUsersRoute()).
-            get(`/${userId}/channels/${channelId}/posts/unread`).
-            query(true).
-            reply(200, response);
+        nock(Client4.getUsersRoute()).get(`/${userId}/channels/${channelId}/posts/unread`).query(true).reply(200, response);
 
-        nock(Client4.getChannelsRoute()).
-            get(`/${channelId}/posts`).
-            query(true).
-            reply(200, responseWithRecentPosts);
+        nock(Client4.getChannelsRoute()).get(`/${channelId}/posts`).query(true).reply(200, responseWithRecentPosts);
 
         await dispatch(Actions.getPostsUnread(channelId));
         const {posts} = getState().entities.posts;
@@ -476,18 +430,14 @@ describe('Actions.Posts', () => {
             },
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/posts/${post.id}/thread?skipFetchThreads=false&collapsedThreads=true&collapsedThreadsExtended=false&direction=down&perPage=60`).
-            reply(200, postList);
+        nock(Client4.getBaseRoute())
+            .get(`/posts/${post.id}/thread?skipFetchThreads=false&collapsedThreads=true&collapsedThreadsExtended=false&direction=down&perPage=60`)
+            .reply(200, postList);
         await store.dispatch(Actions.getPostThread(post.id));
 
         const state: GlobalState = store.getState();
         const getRequest = state.requests.posts.getPostThread;
-        const {
-            posts,
-            postsInChannel,
-            postsInThread,
-        } = state.entities.posts;
+        const {posts, postsInChannel, postsInThread} = state.entities.posts;
 
         if (getRequest.status === RequestStatus.FAILURE) {
             throw new Error(JSON.stringify(getRequest.error));
@@ -507,15 +457,15 @@ describe('Actions.Posts', () => {
 
     it('getPostEditHistory', async () => {
         const postId = TestHelper.generateId();
-        const data = [{
-            create_at: 1502715365009,
-            edit_at: 1502715372443,
-            user_id: TestHelper.basicUser!.id,
-        }];
+        const data = [
+            {
+                create_at: 1502715365009,
+                edit_at: 1502715372443,
+                user_id: TestHelper.basicUser!.id,
+            },
+        ];
 
-        nock(Client4.getBaseRoute()).
-            get(`/posts/${postId}/edit_history`).
-            reply(200, data);
+        nock(Client4.getBaseRoute()).get(`/posts/${postId}/edit_history`).reply(200, data);
 
         await store.dispatch(Actions.getPostEditHistory(postId));
 
@@ -544,10 +494,7 @@ describe('Actions.Posts', () => {
             },
         };
 
-        nock(Client4.getChannelsRoute()).
-            get('/channel1/posts').
-            query(true).
-            reply(200, postList);
+        nock(Client4.getChannelsRoute()).get('/channel1/posts').query(true).reply(200, postList);
 
         const result = await store.dispatch(Actions.getPosts('channel1'));
 
@@ -563,9 +510,7 @@ describe('Actions.Posts', () => {
             post4,
         });
         expect(state.entities.posts.postsInChannel).toEqual({
-            channel1: [
-                {order: ['post4', 'post3', 'post2', 'post1'], recent: true, oldest: false},
-            ],
+            channel1: [{order: ['post4', 'post3', 'post2', 'post1'], recent: true, oldest: false}],
         });
         expect(state.entities.posts.postsInThread).toEqual({
             post0: ['post4'],
@@ -646,10 +591,7 @@ describe('Actions.Posts', () => {
                 input: TestHelper.getPostMock({
                     message: '@aaa @bbb',
                     props: {
-                        attachments: [
-                            {text: '@ccc @ddd @zzz'},
-                            {pretext: '@eee @fff', text: '@ggg'},
-                        ],
+                        attachments: [{text: '@ccc @ddd @zzz'}, {pretext: '@eee @fff', text: '@ggg'}],
                     },
                 }),
                 expected: new Set(['bbb', 'ccc', 'ddd', 'eee', 'fff', 'ggg']),
@@ -702,9 +644,7 @@ describe('Actions.Posts', () => {
                         mm_blocks: [
                             {
                                 type: 'container',
-                                content: [
-                                    {type: 'text', text: '@ddd in container'},
-                                ],
+                                content: [{type: 'text', text: '@ddd in container'}],
                             },
                         ],
                     },
@@ -751,14 +691,7 @@ describe('Actions.Posts', () => {
             },
         ];
 
-        for (const specialMention of [
-            '@all',
-            '@here',
-            '@channel',
-            '@all.',
-            '@here.',
-            '@channel.',
-        ]) {
+        for (const specialMention of ['@all', '@here', '@channel', '@all.', '@here.', '@channel.']) {
             testCases.push({
                 name: `should never return special mentions (${specialMention})`,
                 input: TestHelper.getPostMock({message: specialMention}),
@@ -768,10 +701,7 @@ describe('Actions.Posts', () => {
 
         for (const testCase of testCases) {
             test(testCase.name, () => {
-                expect(Actions.getNeededAtMentionedUsernamesAndGroups(
-                    state,
-                    [testCase.input],
-                )).toEqual(testCase.expected);
+                expect(Actions.getNeededAtMentionedUsernamesAndGroups(state, [testCase.input])).toEqual(testCase.expected);
             });
         }
     });
@@ -791,9 +721,7 @@ describe('Actions.Posts', () => {
                         post2,
                     },
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post2', 'post1'], recent: true},
-                        ],
+                        channel1: [{order: ['post2', 'post1'], recent: true}],
                     },
                 },
             },
@@ -809,10 +737,7 @@ describe('Actions.Posts', () => {
             },
         };
 
-        nock(Client4.getChannelsRoute()).
-            get('/channel1/posts').
-            query(true).
-            reply(200, postList);
+        nock(Client4.getChannelsRoute()).get('/channel1/posts').query(true).reply(200, postList);
 
         const result = await store.dispatch(Actions.getPostsSince('channel1', post2.create_at));
 
@@ -828,9 +753,7 @@ describe('Actions.Posts', () => {
             post4,
         });
         expect(state.entities.posts.postsInChannel).toEqual({
-            channel1: [
-                {order: ['post4', 'post3', 'post2', 'post1'], recent: true},
-            ],
+            channel1: [{order: ['post4', 'post3', 'post2', 'post1'], recent: true}],
         });
         expect(state.entities.posts.postsInThread).toEqual({
             post0: ['post4'],
@@ -851,9 +774,7 @@ describe('Actions.Posts', () => {
                         post3,
                     },
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post1'], recent: false, oldest: false},
-                        ],
+                        channel1: [{order: ['post1'], recent: false, oldest: false}],
                     },
                 },
             },
@@ -869,10 +790,7 @@ describe('Actions.Posts', () => {
             next_post_id: 'post3',
         };
 
-        nock(Client4.getChannelsRoute()).
-            get(`/${channelId}/posts`).
-            query(true).
-            reply(200, postList);
+        nock(Client4.getChannelsRoute()).get(`/${channelId}/posts`).query(true).reply(200, postList);
 
         const result = await store.dispatch(Actions.getPostsBefore(channelId, 'post3', 0, 10));
 
@@ -881,9 +799,7 @@ describe('Actions.Posts', () => {
         const state: GlobalState = store.getState();
 
         expect(state.entities.posts.posts).toEqual({post1, post2, post3});
-        expect(state.entities.posts.postsInChannel.channel1).toEqual([
-            {order: ['post3', 'post2', 'post1'], recent: false, oldest: true},
-        ]);
+        expect(state.entities.posts.postsInChannel.channel1).toEqual([{order: ['post3', 'post2', 'post1'], recent: false, oldest: true}]);
         expect(state.entities.posts.postsInThread).toEqual({
             post1: ['post2'],
         });
@@ -903,9 +819,7 @@ describe('Actions.Posts', () => {
                         post1,
                     },
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post1'], recent: false},
-                        ],
+                        channel1: [{order: ['post1'], recent: false}],
                     },
                 },
             },
@@ -919,10 +833,7 @@ describe('Actions.Posts', () => {
             },
         };
 
-        nock(Client4.getChannelsRoute()).
-            get(`/${channelId}/posts`).
-            query(true).
-            reply(200, postList);
+        nock(Client4.getChannelsRoute()).get(`/${channelId}/posts`).query(true).reply(200, postList);
 
         const result = await store.dispatch(Actions.getPostsAfter(channelId, 'post1', 0, 10));
 
@@ -935,9 +846,7 @@ describe('Actions.Posts', () => {
             post2,
             post3,
         });
-        expect(state.entities.posts.postsInChannel.channel1).toEqual([
-            {order: ['post3', 'post2', 'post1'], recent: false},
-        ]);
+        expect(state.entities.posts.postsInChannel.channel1).toEqual([{order: ['post3', 'post2', 'post1'], recent: false}]);
         expect(state.entities.posts.postsInThread).toEqual({
             post1: ['post2'],
         });
@@ -957,9 +866,7 @@ describe('Actions.Posts', () => {
                         post1,
                     },
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post1'], recent: false},
-                        ],
+                        channel1: [{order: ['post1'], recent: false}],
                     },
                 },
             },
@@ -974,10 +881,7 @@ describe('Actions.Posts', () => {
             next_post_id: '',
         };
 
-        nock(Client4.getChannelsRoute()).
-            get(`/${channelId}/posts`).
-            query(true).
-            reply(200, postList);
+        nock(Client4.getChannelsRoute()).get(`/${channelId}/posts`).query(true).reply(200, postList);
 
         const result = await store.dispatch(Actions.getPostsAfter(channelId, 'post1', 0, 10));
 
@@ -990,9 +894,7 @@ describe('Actions.Posts', () => {
             post2,
             post3,
         });
-        expect(state.entities.posts.postsInChannel.channel1).toEqual([
-            {order: ['post3', 'post2', 'post1'], recent: true},
-        ]);
+        expect(state.entities.posts.postsInChannel.channel1).toEqual([{order: ['post3', 'post2', 'post1'], recent: true}]);
     });
 
     it('getPostsAround', async () => {
@@ -1027,18 +929,15 @@ describe('Actions.Posts', () => {
             prev_post_id: 'post6',
         };
 
-        nock(Client4.getChannelsRoute()).
-            get(`/${channelId}/posts`).
-            query((params) => Boolean(params.after)).
-            reply(200, postsAfter);
-        nock(Client4.getChannelsRoute()).
-            get(`/${channelId}/posts`).
-            query((params) => Boolean(params.before)).
-            reply(200, postsBefore);
-        nock(Client4.getBaseRoute()).
-            get(`/posts/${postId}/thread`).
-            query(true).
-            reply(200, postsThread);
+        nock(Client4.getChannelsRoute())
+            .get(`/${channelId}/posts`)
+            .query((params) => Boolean(params.after))
+            .reply(200, postsAfter);
+        nock(Client4.getChannelsRoute())
+            .get(`/${channelId}/posts`)
+            .query((params) => Boolean(params.before))
+            .reply(200, postsBefore);
+        nock(Client4.getBaseRoute()).get(`/posts/${postId}/thread`).query(true).reply(200, postsThread);
 
         const result = await store.dispatch(Actions.getPostsAround(channelId, postId));
 
@@ -1049,11 +948,7 @@ describe('Actions.Posts', () => {
                 ...postsThread.posts,
                 ...postsBefore.posts,
             },
-            order: [
-                ...postsAfter.order,
-                postId,
-                ...postsBefore.order,
-            ],
+            order: [...postsAfter.order, postId, ...postsBefore.order],
             next_post_id: postsAfter.next_post_id,
             prev_post_id: postsBefore.prev_post_id,
             first_inaccessible_post_time: 0,
@@ -1080,9 +975,7 @@ describe('Actions.Posts', () => {
         const {dispatch, getState} = store;
         const channelId = TestHelper.basicChannel!.id;
 
-        nock(Client4.getUsersRoute()).
-            post('/logout').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).post('/logout').reply(200, OK_RESPONSE);
         await TestHelper.basicClient4!.logout();
 
         TestHelper.mockLogin();
@@ -1091,17 +984,11 @@ describe('Actions.Posts', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
 
-        const post1 = await Client4.createPost(
-            TestHelper.fakePost(channelId),
-        );
+        const post1 = await Client4.createPost(TestHelper.fakePost(channelId));
 
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
 
         dispatch(Actions.flagPost(post1.id));
 
@@ -1111,9 +998,7 @@ describe('Actions.Posts', () => {
     it('unflagPost', async () => {
         const {dispatch, getState} = store;
         const channelId = TestHelper.basicChannel!.id;
-        nock(Client4.getUsersRoute()).
-            post('/logout').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).post('/logout').reply(200, OK_RESPONSE);
         await TestHelper.basicClient4!.logout();
 
         TestHelper.mockLogin();
@@ -1122,23 +1007,15 @@ describe('Actions.Posts', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
-        const post1 = await Client4.createPost(
-            TestHelper.fakePost(channelId),
-        );
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
+        const post1 = await Client4.createPost(TestHelper.fakePost(channelId));
 
-        nock(Client4.getUsersRoute()).
-            put(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).put(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         dispatch(Actions.flagPost(post1.id));
 
         expect(isPostFlagged(getState(), post1.id)).toBe(true);
 
-        nock(Client4.getUsersRoute()).
-            delete(`/${TestHelper.basicUser!.id}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).delete(`/${TestHelper.basicUser!.id}/preferences`).reply(200, OK_RESPONSE);
         dispatch(Actions.unflagPost(post1.id));
 
         expect(isPostFlagged(getState(), post1.id)).toBe(false);
@@ -1200,17 +1077,15 @@ describe('Actions.Posts', () => {
 
     describe('pinPost', () => {
         test('should update post and channel stats', async () => {
-            nock(Client4.getBaseRoute()).
-                get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`).
-                reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1, pinnedpost_count: 0});
+            nock(Client4.getBaseRoute())
+                .get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`)
+                .reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1, pinnedpost_count: 0});
             await store.dispatch(getChannelStats(TestHelper.basicChannel!.id));
 
             const post = TestHelper.fakePostWithId(TestHelper.basicChannel!.id);
             store.dispatch(Actions.receivedPost(post));
 
-            nock(Client4.getBaseRoute()).
-                post(`/posts/${post.id}/pin`).
-                reply(200, OK_RESPONSE);
+            nock(Client4.getBaseRoute()).post(`/posts/${post.id}/pin`).reply(200, OK_RESPONSE);
 
             const result = await store.dispatch(Actions.pinPost(post.id));
             expect(result.error).toBeUndefined();
@@ -1228,9 +1103,7 @@ describe('Actions.Posts', () => {
                     emojis: [],
                     files: [],
                     images: {},
-                    reactions: [
-                        TestHelper.getReactionMock({emoji_name: 'test'}),
-                    ],
+                    reactions: [TestHelper.getReactionMock({emoji_name: 'test'})],
                 },
             });
 
@@ -1240,9 +1113,7 @@ describe('Actions.Posts', () => {
             expect(state.entities.posts.posts[post.id].is_pinned).toBe(false);
             expect(Object.keys(state.entities.posts.reactions[post.id])).toHaveLength(1);
 
-            nock(Client4.getBaseRoute()).
-                post(`/posts/${post.id}/pin`).
-                reply(200, OK_RESPONSE);
+            nock(Client4.getBaseRoute()).post(`/posts/${post.id}/pin`).reply(200, OK_RESPONSE);
 
             const result = await store.dispatch(Actions.pinPost(post.id));
             expect(result.error).toBeUndefined();
@@ -1255,17 +1126,15 @@ describe('Actions.Posts', () => {
 
     describe('unpinPost', () => {
         test('should update post and channel stats', async () => {
-            nock(Client4.getBaseRoute()).
-                get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`).
-                reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1, pinnedpost_count: 1});
+            nock(Client4.getBaseRoute())
+                .get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`)
+                .reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1, pinnedpost_count: 1});
             await store.dispatch(getChannelStats(TestHelper.basicChannel!.id));
 
             const post = TestHelper.fakePostWithId(TestHelper.basicChannel!.id);
             store.dispatch(Actions.receivedPost(post));
 
-            nock(Client4.getBaseRoute()).
-                post(`/posts/${post.id}/unpin`).
-                reply(200, OK_RESPONSE);
+            nock(Client4.getBaseRoute()).post(`/posts/${post.id}/unpin`).reply(200, OK_RESPONSE);
 
             const result = await store.dispatch(Actions.unpinPost(post.id));
             expect(result.error).toBeUndefined();
@@ -1284,9 +1153,7 @@ describe('Actions.Posts', () => {
                     emojis: [],
                     files: [],
                     images: {},
-                    reactions: [
-                        TestHelper.getReactionMock({emoji_name: 'test'}),
-                    ],
+                    reactions: [TestHelper.getReactionMock({emoji_name: 'test'})],
                 },
             });
 
@@ -1296,9 +1163,7 @@ describe('Actions.Posts', () => {
             expect(state.entities.posts.posts[post.id].is_pinned).toBe(true);
             expect(Object.keys(state.entities.posts.reactions[post.id])).toHaveLength(1);
 
-            nock(Client4.getBaseRoute()).
-                post(`/posts/${post.id}/unpin`).
-                reply(200, OK_RESPONSE);
+            nock(Client4.getBaseRoute()).post(`/posts/${post.id}/unpin`).reply(200, OK_RESPONSE);
 
             const result = await store.dispatch(Actions.unpinPost(post.id));
             expect(result.error).toBeUndefined();
@@ -1318,18 +1183,14 @@ describe('Actions.Posts', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
-        const post1 = await Client4.createPost(
-            TestHelper.fakePost(TestHelper.basicChannel!.id),
-        );
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
+        const post1 = await Client4.createPost(TestHelper.fakePost(TestHelper.basicChannel!.id));
 
         const emojiName = '+1';
 
-        nock(Client4.getBaseRoute()).
-            post('/reactions').
-            reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
+        nock(Client4.getBaseRoute())
+            .post('/reactions')
+            .reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
         await dispatch(Actions.addReaction(post1.id, emojiName));
 
         const state = getState();
@@ -1347,23 +1208,17 @@ describe('Actions.Posts', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
-        const post1 = await Client4.createPost(
-            TestHelper.fakePost(TestHelper.basicChannel!.id),
-        );
+        nock(Client4.getBaseRoute()).post('/posts').reply(201, TestHelper.fakePostWithId(TestHelper.basicChannel!.id));
+        const post1 = await Client4.createPost(TestHelper.fakePost(TestHelper.basicChannel!.id));
 
         const emojiName = '+1';
 
-        nock(Client4.getBaseRoute()).
-            post('/reactions').
-            reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
+        nock(Client4.getBaseRoute())
+            .post('/reactions')
+            .reply(201, {user_id: TestHelper.basicUser!.id, post_id: post1.id, emoji_name: emojiName, create_at: 1508168444721});
         await dispatch(Actions.addReaction(post1.id, emojiName));
 
-        nock(Client4.getUsersRoute()).
-            delete(`/${TestHelper.basicUser!.id}/posts/${post1.id}/reactions/${emojiName}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getUsersRoute()).delete(`/${TestHelper.basicUser!.id}/posts/${post1.id}/reactions/${emojiName}`).reply(200, OK_RESPONSE);
         await dispatch(Actions.removeReaction(post1.id, emojiName));
 
         const state = getState();
@@ -1376,27 +1231,32 @@ describe('Actions.Posts', () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
         const {dispatch, getState} = store;
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await dispatch(createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await dispatch(
+                createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
-        nock(Client4.getEmojisRoute()).
-            get(`/name/${created.name}`).
-            reply(200, created);
+        nock(Client4.getEmojisRoute()).get(`/name/${created.name}`).reply(200, created);
 
         const missingEmojiName = ':notrealemoji:';
 
-        nock(Client4.getEmojisRoute()).
-            get(`/name/${missingEmojiName}`).
-            reply(404, {message: 'Not found', status_code: 404});
+        nock(Client4.getEmojisRoute()).get(`/name/${missingEmojiName}`).reply(404, {message: 'Not found', status_code: 404});
 
         await dispatch(Actions.getCustomEmojiForReaction(missingEmojiName));
 
@@ -1408,18 +1268,14 @@ describe('Actions.Posts', () => {
     });
 
     it('doPostAction', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/posts/posth67ja7ntdkek6g13dp3wka/actions/action7ja7ntdkek6g13dp3wka').
-            reply(200, {});
+        nock(Client4.getBaseRoute()).post('/posts/posth67ja7ntdkek6g13dp3wka/actions/action7ja7ntdkek6g13dp3wka').reply(200, {});
 
         const {data} = await store.dispatch(Actions.doPostAction('posth67ja7ntdkek6g13dp3wka', 'action7ja7ntdkek6g13dp3wka', 'option'));
         expect(data).toEqual({});
     });
 
     it('doPostActionWithCookie', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/posts/posth67ja7ntdkek6g13dp3wka/actions/action7ja7ntdkek6g13dp3wka').
-            reply(200, {});
+        nock(Client4.getBaseRoute()).post('/posts/posth67ja7ntdkek6g13dp3wka/actions/action7ja7ntdkek6g13dp3wka').reply(200, {});
 
         const {data} = await store.dispatch(Actions.doPostActionWithCookie('posth67ja7ntdkek6g13dp3wka', 'action7ja7ntdkek6g13dp3wka', '', 'option'));
         expect(data).toEqual({});
@@ -1442,9 +1298,7 @@ describe('Actions.Posts', () => {
             },
         });
 
-        nock(Client4.getBaseRoute()).
-            post(`/posts/${postId}/actions/${actionId}`).
-            reply(200, {trigger_id: triggerId});
+        nock(Client4.getBaseRoute()).post(`/posts/${postId}/actions/${actionId}`).reply(200, {trigger_id: triggerId});
 
         const {data} = await store.dispatch(Actions.doPostActionWithCookie(postId, actionId, '', 'option'));
 
@@ -1756,9 +1610,9 @@ describe('getPostThreads', () => {
 
     it('pulls up the thread of missing root post in the same channel', async () => {
         const testStore = await mockStore(initialState);
-        nock(Client4.getBaseRoute()).
-            get(`/posts/${post1.id}/thread?skipFetchThreads=false&collapsedThreads=false&collapsedThreadsExtended=false&direction=down&perPage=60`).
-            reply(200, {
+        nock(Client4.getBaseRoute())
+            .get(`/posts/${post1.id}/thread?skipFetchThreads=false&collapsedThreads=false&collapsedThreadsExtended=false&direction=down&perPage=60`)
+            .reply(200, {
                 order: [post1.id],
                 posts: {
                     [post1.id]: post1,
@@ -1831,12 +1685,18 @@ describe('post attribute hydration', () => {
      * reached the wire without naming which client method a thunk happened to use.
      */
     function sentGroups(): Array<string | undefined> {
-        return Object.entries(spies).flatMap(([name, spy]) => spy.mock.calls.map((call: any[]) => {
-            return name === 'getPaginatedPostThread' ? call[1]?.propertyGroup : call[GROUP_ARGUMENT[name]];
-        }));
+        return Object.entries(spies).flatMap(([name, spy]) =>
+            spy.mock.calls.map((call: any[]) => {
+                return name === 'getPaginatedPostThread' ? call[1]?.propertyGroup : call[GROUP_ARGUMENT[name]];
+            }),
+        );
     }
 
-    function storeWithFlag(enabled: boolean, preferences: Record<string, PreferenceType> = {}, license: Record<string, string> = {IsLicensed: 'true', SkuShortName: 'advanced'}) {
+    function storeWithFlag(
+        enabled: boolean,
+        preferences: Record<string, PreferenceType> = {},
+        license: Record<string, string> = {IsLicensed: 'true', SkuShortName: 'advanced'},
+    ) {
         return configureStore({
             entities: {
                 general: {

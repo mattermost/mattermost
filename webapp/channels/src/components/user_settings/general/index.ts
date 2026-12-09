@@ -70,16 +70,19 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            logError,
-            clearErrors,
-            updateMe,
-            sendVerificationEmail,
-            setDefaultProfileImage,
-            uploadProfileImage,
-            saveCustomProfileAttribute,
-            getCustomProfileAttributeValues,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                logError,
+                clearErrors,
+                updateMe,
+                sendVerificationEmail,
+                setDefaultProfileImage,
+                uploadProfileImage,
+                saveCustomProfileAttribute,
+                getCustomProfileAttributeValues,
+            },
+            dispatch,
+        ),
     };
 }
 

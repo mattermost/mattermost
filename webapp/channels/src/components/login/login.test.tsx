@@ -123,10 +123,7 @@ describe('components/login/Login', () => {
     });
 
     it('should render', () => {
-        renderWithContext(
-            <Login/>,
-            baseState,
-        );
+        renderWithContext(<Login />, baseState);
 
         expect(screen.queryByText('This server doesn’t have any sign-in methods enabled')).toBeVisible();
         expect(screen.queryByText('Log in to your account')).not.toBeInTheDocument();
@@ -143,10 +140,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         expect(screen.queryByText('This server doesn’t have any sign-in methods enabled')).not.toBeInTheDocument();
         expect(screen.queryByText('Log in to your account')).toBeVisible();
@@ -166,10 +160,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         expect(await screen.findByText('Your session has expired. Please log in again.')).toBeVisible();
         expect(showNotification).toHaveBeenCalled();
@@ -192,10 +183,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         expect(showNotification).not.toHaveBeenCalled();
         expect(DesktopApp.dispatchNotification).toHaveBeenCalled();
@@ -213,10 +201,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         expect(screen.getByText('Loading')).toBeVisible();
     });
@@ -228,10 +213,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         expect(screen.getByText('Loading')).toBeVisible();
     });
@@ -240,9 +222,7 @@ describe('components/login/Login', () => {
         LocalStorageStore.setWasLoggedIn(true);
 
         const history = createMemoryHistory({
-            initialEntries: [
-                {search: '?extra=' + Constants.SIGNIN_CHANGE},
-            ],
+            initialEntries: [{search: '?extra=' + Constants.SIGNIN_CHANGE}],
         });
 
         const state = mergeObjects(baseState, {
@@ -255,13 +235,9 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-            {
-                history,
-            },
-        );
+        renderWithContext(<Login />, state, {
+            history,
+        });
 
         expect(LocalStorageStore.getWasLoggedIn()).toEqual(false);
 
@@ -285,10 +261,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         expect(await screen.findByText('Your session has expired. Please log in again.')).toBeVisible();
 
@@ -317,10 +290,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         const button = screen.getByRole('link', {name: 'Gitlab Icon GitLab 2'});
 
@@ -339,15 +309,11 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-            {
-                intlMessages: {
-                    'login.noEmail': 'Please enter your email',
-                },
+        renderWithContext(<Login />, state, {
+            intlMessages: {
+                'login.noEmail': 'Please enter your email',
             },
-        );
+        });
 
         // Try to submit without entering username
         await userEvent.click(screen.getByRole('button', {name: 'Log in'}));
@@ -371,10 +337,7 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
         const button = screen.getByRole('link', {name: 'OpenID Icon OpenID 2'});
 
@@ -388,9 +351,7 @@ describe('components/login/Login', () => {
         const redirectPath = '/boards/team/teamID/boardID';
 
         const history = createMemoryHistory({
-            initialEntries: [
-                {search: '?redirect_to=' + redirectPath},
-            ],
+            initialEntries: [{search: '?redirect_to=' + redirectPath}],
         });
         history.push = jest.fn().mockImplementation(history.push);
 
@@ -407,13 +368,9 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-            {
-                history,
-            },
-        );
+        renderWithContext(<Login />, state, {
+            history,
+        });
 
         expect(history.push).toHaveBeenCalledWith(redirectPath);
     });
@@ -429,12 +386,9 @@ describe('components/login/Login', () => {
             },
         });
 
-        renderWithContext(
-            <Login/>,
-            state,
-        );
+        renderWithContext(<Login />, state);
 
-        expect(screen.queryByText('Don\'t have an account')).not.toBeInTheDocument();
+        expect(screen.queryByText("Don't have an account")).not.toBeInTheDocument();
     });
 
     describe('EnableGuestMagicLink', () => {
@@ -466,20 +420,14 @@ describe('components/login/Login', () => {
                 },
             });
 
-            renderWithContext(
-                <Login/>,
-                state,
-            );
+            renderWithContext(<Login />, state);
 
             // Password field should be visible
             expect(screen.getByLabelText('Password')).toBeVisible();
         });
 
         it('should hide password field initially when EnableGuestMagicLink is true', async () => {
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             // Password field should not be visible initially
             expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
@@ -495,10 +443,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -521,10 +466,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -541,18 +483,13 @@ describe('components/login/Login', () => {
 
         it('should show the server error when the login type request fails', async () => {
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login/type').
-                reply(404, {
-                    id: 'api.user.login.guest_magic_link.disabled.error',
-                    message: 'Login with magic link is disabled.',
-                    status_code: 404,
-                });
+            nock(Client4.getBaseRoute()).post('/users/login/type').reply(404, {
+                id: 'api.user.login.guest_magic_link.disabled.error',
+                message: 'Login with magic link is disabled.',
+                status_code: 404,
+            });
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -564,14 +501,9 @@ describe('components/login/Login', () => {
 
         it('should show an invalid response error when the login type request returns an empty body', async () => {
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login/type').
-                reply(404, '', {'Content-Type': 'application/json'});
+            nock(Client4.getBaseRoute()).post('/users/login/type').reply(404, '', {'Content-Type': 'application/json'});
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -592,10 +524,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -623,10 +552,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'login').mockImplementation(mockLogin);
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -646,10 +572,7 @@ describe('components/login/Login', () => {
         });
 
         it('should not show forgot password link when EnableGuestMagicLink is true and password not required', async () => {
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             // Forgot password link should not be visible when password field is hidden
             expect(screen.queryByText('Forgot your password?')).not.toBeInTheDocument();
@@ -664,10 +587,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -689,10 +609,7 @@ describe('components/login/Login', () => {
             }));
             jest.spyOn(loginActions, 'getUserLoginType').mockImplementation(mockGetUserLoginType);
 
-            renderWithContext(
-                <Login/>,
-                magicLinkState,
-            );
+            renderWithContext(<Login />, magicLinkState);
 
             const emailInput = screen.getByLabelText('Email');
             await userEvent.type(emailInput, 'user@example.com');
@@ -713,19 +630,14 @@ describe('components/login/Login', () => {
         // interceptor is what proves the request was never made
         const expectPasswordLoginWithoutPreCheck = async (state: GlobalState) => {
             TestHelper.initBasic(Client4);
-            const preCheck = nock(Client4.getBaseRoute()).
-                post('/users/login/type').
-                reply(404, '', {'Content-Type': 'application/json'});
+            const preCheck = nock(Client4.getBaseRoute()).post('/users/login/type').reply(404, '', {'Content-Type': 'application/json'});
 
             const mockLogin = jest.fn().mockReturnValue(async () => ({
                 data: true,
             }));
             jest.spyOn(loginActions, 'login').mockImplementation(mockLogin);
 
-            renderWithContext(
-                <Login/>,
-                state,
-            );
+            renderWithContext(<Login />, state);
 
             await userEvent.type(screen.getByLabelText('Email'), 'user@example.com');
             await userEvent.type(screen.getByLabelText('Password'), 'password123');
@@ -737,27 +649,31 @@ describe('components/login/Login', () => {
         };
 
         it('should log in with a password when guest accounts are disabled but EnableGuestMagicLink is true', async () => {
-            await expectPasswordLoginWithoutPreCheck(mergeObjects(magicLinkState, {
-                entities: {
-                    general: {
-                        config: {
-                            EnableGuestAccounts: 'false',
+            await expectPasswordLoginWithoutPreCheck(
+                mergeObjects(magicLinkState, {
+                    entities: {
+                        general: {
+                            config: {
+                                EnableGuestAccounts: 'false',
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
         });
 
         it('should log in with a password when the license does not include guest accounts', async () => {
-            await expectPasswordLoginWithoutPreCheck(mergeObjects(magicLinkState, {
-                entities: {
-                    general: {
-                        license: {
-                            GuestAccounts: 'false',
+            await expectPasswordLoginWithoutPreCheck(
+                mergeObjects(magicLinkState, {
+                    entities: {
+                        general: {
+                            license: {
+                                GuestAccounts: 'false',
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
         });
     });
 });

@@ -9,9 +9,9 @@ import type {AutoTranslationSettings} from '@mattermost/types/config';
 import TextSetting from 'components/admin_console/text_setting';
 import ExternalLink from 'components/external_link';
 
-import './localization.scss';
-
 import {type SystemConsoleCustomSettingsComponentProps} from '../schema_admin_settings';
+
+import './localization.scss';
 
 type LibreTranslateSettings = {
     URL: string;
@@ -22,14 +22,17 @@ export default function LibreTranslateSettings(props: SystemConsoleCustomSetting
     const values = props.value as AutoTranslationSettings;
     const [libreTranslateSettings, setLibreTranslateSettings] = useState<LibreTranslateSettings>(values.LibreTranslate);
 
-    const handleChange = useCallback((id: string, value: any) => {
-        const updatedSettings = {
-            ...libreTranslateSettings,
-            [id]: value,
-        };
-        setLibreTranslateSettings(updatedSettings);
-        props.onChange('LibreTranslate', updatedSettings);
-    }, [props, libreTranslateSettings]);
+    const handleChange = useCallback(
+        (id: string, value: any) => {
+            const updatedSettings = {
+                ...libreTranslateSettings,
+                [id]: value,
+            };
+            setLibreTranslateSettings(updatedSettings);
+            props.onChange('LibreTranslate', updatedSettings);
+        },
+        [props, libreTranslateSettings],
+    );
 
     return (
         <>
@@ -77,7 +80,8 @@ export default function LibreTranslateSettings(props: SystemConsoleCustomSetting
                                 </ExternalLink>
                             ),
                         }}
-                    />}
+                    />
+                }
                 type='password'
                 value={libreTranslateSettings.APIKey}
                 setByEnv={false}

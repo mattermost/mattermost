@@ -26,8 +26,9 @@ describe('components/ChannelHeaderMenu/MenuItems/UnarchiveChannel', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <UnarchiveChannel channel={channel}/>
-            </WithTestMenuContext>, {},
+                <UnarchiveChannel channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Unarchive Channel');
@@ -50,7 +51,8 @@ describe('components/ChannelHeaderMenu/MenuItems/UnarchiveChannel', () => {
                     channel={TestHelper.getChannelMock()}
                     kind='board'
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         expect(screen.getByText('Unarchive Board')).toBeInTheDocument();

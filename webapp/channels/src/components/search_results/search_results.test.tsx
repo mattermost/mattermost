@@ -129,10 +129,7 @@ describe('components/SearchResults', () => {
 
     function renderSearchResults(propOverrides?: Partial<Props>, state: typeof baseState = baseState) {
         const props = {...baseProps, ...propOverrides};
-        return renderWithContext(
-            <SearchResults {...props}/>,
-            state,
-        );
+        return renderWithContext(<SearchResults {...props} />, state);
     }
 
     describe('newWindowHandler', () => {
@@ -143,32 +140,58 @@ describe('components/SearchResults', () => {
 
         test('should resolve mode from boolean props and pass channel only when needed', () => {
             clickPopout({isMentionSearch: true});
-            expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(
-                expect.any(String), team.name, 'hello', 'mention', 'messages', undefined, team.id, {},
-            );
+            expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(expect.any(String), team.name, 'hello', 'mention', 'messages', undefined, team.id, {});
 
             jest.clearAllMocks();
             clickPopout({isFlaggedPosts: true});
             expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(
-                expect.any(String), team.name, 'hello', 'flag', 'messages', undefined, team.id, undefined,
+                expect.any(String),
+                team.name,
+                'hello',
+                'flag',
+                'messages',
+                undefined,
+                team.id,
+                undefined,
             );
 
             jest.clearAllMocks();
             clickPopout({isPinnedPosts: true});
             expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(
-                expect.any(String), team.name, 'hello', 'pin', 'messages', channel.name, team.id, undefined,
+                expect.any(String),
+                team.name,
+                'hello',
+                'pin',
+                'messages',
+                channel.name,
+                team.id,
+                undefined,
             );
 
             jest.clearAllMocks();
             clickPopout({isChannelFiles: true});
             expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(
-                expect.any(String), team.name, 'hello', 'channel-files', 'messages', channel.name, team.id, undefined,
+                expect.any(String),
+                team.name,
+                'hello',
+                'channel-files',
+                'messages',
+                channel.name,
+                team.id,
+                undefined,
             );
 
             jest.clearAllMocks();
             clickPopout();
             expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(
-                expect.any(String), team.name, 'hello', 'search', 'messages', undefined, team.id, undefined,
+                expect.any(String),
+                team.name,
+                'hello',
+                'search',
+                'messages',
+                undefined,
+                team.id,
+                undefined,
             );
         });
 
@@ -179,10 +202,11 @@ describe('components/SearchResults', () => {
             const {container} = renderSearchResults({isMentionSearch: true}, filtered);
             within(container).getByTestId('popout-button').click();
 
-            expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(
-                expect.any(String), team.name, 'hello', 'mention', 'messages', undefined, team.id,
-                {mentionChannels: channel.id, mentionTypes: 'direct', mentionDate: 'today'},
-            );
+            expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(expect.any(String), team.name, 'hello', 'mention', 'messages', undefined, team.id, {
+                mentionChannels: channel.id,
+                mentionTypes: 'direct',
+                mentionDate: 'today',
+            });
         });
 
         test('should tell the popout an unscoped mention search spans every team', () => {
@@ -193,9 +217,7 @@ describe('components/SearchResults', () => {
             const {container} = renderSearchResults({isMentionSearch: true}, allTeams);
             within(container).getByTestId('popout-button').click();
 
-            expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(
-                expect.any(String), team.name, 'hello', 'mention', 'messages', undefined, '', {},
-            );
+            expect(jest.mocked(popoutRhsSearch)).toHaveBeenCalledWith(expect.any(String), team.name, 'hello', 'mention', 'messages', undefined, '', {});
         });
     });
 

@@ -10,14 +10,14 @@ import type {Translations} from 'types/store/i18n';
 
 function translations(state: Translations = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_TRANSLATIONS:
-        return {
-            ...state,
-            [action.data.locale]: action.data.translations,
-        };
+        case ActionTypes.RECEIVED_TRANSLATIONS:
+            return {
+                ...state,
+                [action.data.locale]: action.data.translations,
+            };
 
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 

@@ -14,7 +14,7 @@ export default function EmptyDraftList() {
         <div className='DraftList Drafts__main'>
             <NoResultsIndicator
                 expanded={true}
-                iconGraphic={<DraftsEmptyIllustration/>}
+                iconGraphic={<DraftsEmptyIllustration />}
                 title={formatMessage({
                     id: 'drafts.empty.title',
                     defaultMessage: 'No drafts at the moment',

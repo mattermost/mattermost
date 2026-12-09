@@ -20,12 +20,7 @@ type BodyProps = {
     contentFlaggingConfig: ContentFlaggingConfig | undefined;
 };
 
-export function GeneratingStepBody({
-    action,
-    flaggedPost,
-    reportingUser,
-    contentFlaggingConfig,
-}: BodyProps) {
+export function GeneratingStepBody({action, flaggedPost, reportingUser, contentFlaggingConfig}: BodyProps) {
     return (
         <>
             <FlaggedMessageBody
@@ -37,7 +32,7 @@ export function GeneratingStepBody({
             <ReportNotice
                 variant='info'
                 testId='generating-section'
-                icon={<LoadingSpinner/>}
+                icon={<LoadingSpinner />}
                 title={
                     <FormattedMessage
                         id='keep_remove_quarantined_content_modal.generating.title'

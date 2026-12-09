@@ -21,20 +21,18 @@ type Props = {
     iconOnly?: boolean;
 };
 
-function FollowButton({
-    isFollowing,
-    iconOnly = false,
-    ...props
-}: Props & Exclude<ComponentProps<typeof Button>, Props>) {
+function FollowButton({isFollowing, iconOnly = false, ...props}: Props & Exclude<ComponentProps<typeof Button>, Props>) {
     const {formatMessage} = useIntl();
     const following = isFollowing ?? false;
-    const label = following ? formatMessage({
-        id: 'threading.following',
-        defaultMessage: 'Following',
-    }) : formatMessage({
-        id: 'threading.notFollowing',
-        defaultMessage: 'Follow',
-    });
+    const label = following
+        ? formatMessage({
+              id: 'threading.following',
+              defaultMessage: 'Following',
+          })
+        : formatMessage({
+              id: 'threading.notFollowing',
+              defaultMessage: 'Follow',
+          });
 
     if (iconOnly) {
         const {className, disabled, onClick} = props;
@@ -43,7 +41,7 @@ function FollowButton({
                 <IconButton
                     size='small'
                     className={classNames('FollowButton FollowButton--icon', className)}
-                    icon={<Icon glyph={following ? <BellOutlineIcon/> : <BellOffOutlineIcon/>}/>}
+                    icon={<Icon glyph={following ? <BellOutlineIcon /> : <BellOffOutlineIcon />} />}
                     active={following}
                     disabled={Boolean(disabled)}
                     aria-label={label}

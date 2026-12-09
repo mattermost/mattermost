@@ -20,7 +20,13 @@ import type {GlobalState} from 'types/store';
 
 import PostView from './post_view';
 
-export const isChannelLoading = (params: RouteViewParams, channel?: Channel, team?: Team, teammate?: UserProfile, teamMemberships?: Record<string, TeamMembership>) => {
+export const isChannelLoading = (
+    params: RouteViewParams,
+    channel?: Channel,
+    team?: Team,
+    teammate?: UserProfile,
+    teamMemberships?: Record<string, TeamMembership>,
+) => {
     if (params.postid) {
         return false;
     }

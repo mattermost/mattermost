@@ -11,17 +11,17 @@ import type {MMAction} from 'types/store';
 
 function websocketConnectionErrorCount(state = 0, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.INCREMENT_WS_ERROR_COUNT: {
-        return state + 1;
-    }
-    case ActionTypes.RESET_WS_ERROR_COUNT: {
-        return 0;
-    }
+        case ActionTypes.INCREMENT_WS_ERROR_COUNT: {
+            return state + 1;
+        }
+        case ActionTypes.RESET_WS_ERROR_COUNT: {
+            return 0;
+        }
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return 0;
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return 0;
+        default:
+            return state;
     }
 }
 

@@ -10,7 +10,14 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import {createBot, patchBot} from 'mattermost-redux/actions/bots';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
-import {updateUserRoles, uploadProfileImage, setDefaultProfileImage, createUserAccessToken, getCustomProfileAttributeValues, updateUserCustomProfileAttributeValues} from 'mattermost-redux/actions/users';
+import {
+    updateUserRoles,
+    uploadProfileImage,
+    setDefaultProfileImage,
+    createUserAccessToken,
+    getCustomProfileAttributeValues,
+    updateUserCustomProfileAttributeValues,
+} from 'mattermost-redux/actions/users';
 import {Permissions} from 'mattermost-redux/constants';
 import {getBotAccounts} from 'mattermost-redux/selectors/entities/bots';
 import {getConfig, getCustomProfileAttributes, getLicense} from 'mattermost-redux/selectors/entities/general';
@@ -27,7 +34,6 @@ import {canManageBotAttributes} from './bot_attributes';
 const EMPTY_FIELDS: UserPropertyField[] = [];
 
 type OwnProps = {
-
     /**
      * Search query for the bot
      */
@@ -36,16 +42,18 @@ type OwnProps = {
 
 function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const config = getConfig(state);
-    const botId = (new URLSearchParams(ownProps.location.search)).get('id');
+    const botId = new URLSearchParams(ownProps.location.search).get('id');
     const bots = getBotAccounts(state);
-    const bot = (bots && botId) ? bots[botId] : undefined;
+    const bot = bots && botId ? bots[botId] : undefined;
     const user = bot ? getUser(state, bot.user_id) : undefined;
     const roles = user ? user.roles : undefined;
     const maxLifetimeDays = parseInt(config.MaximumPersonalAccessTokenLifetimeDays || '0', 10);
-    const attributesEnabled = isEnterpriseLicense(getLicense(state)) && canManageBotAttributes(bot, getCurrentUserId(state), {
-        manageBots: haveISystemPermission(state, {permission: Permissions.MANAGE_BOTS}),
-        manageOthersBots: haveISystemPermission(state, {permission: Permissions.MANAGE_OTHERS_BOTS}),
-    });
+    const attributesEnabled =
+        isEnterpriseLicense(getLicense(state)) &&
+        canManageBotAttributes(bot, getCurrentUserId(state), {
+            manageBots: haveISystemPermission(state, {permission: Permissions.MANAGE_BOTS}),
+            manageOthersBots: haveISystemPermission(state, {permission: Permissions.MANAGE_OTHERS_BOTS}),
+        });
     return {
         maxFileSize: parseInt(config.MaxFileSize!, 10),
         maxLifetimeDays: Number.isFinite(maxLifetimeDays) ? maxLifetimeDays : 0,
@@ -61,17 +69,20 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            createBot,
-            patchBot,
-            uploadProfileImage,
-            setDefaultProfileImage,
-            createUserAccessToken,
-            updateUserRoles,
-            getCustomProfileAttributeFields,
-            getCustomProfileAttributeValues,
-            updateUserCustomProfileAttributeValues,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                createBot,
+                patchBot,
+                uploadProfileImage,
+                setDefaultProfileImage,
+                createUserAccessToken,
+                updateUserRoles,
+                getCustomProfileAttributeFields,
+                getCustomProfileAttributeValues,
+                updateUserCustomProfileAttributeValues,
+            },
+            dispatch,
+        ),
     };
 }
 

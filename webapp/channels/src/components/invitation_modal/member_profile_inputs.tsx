@@ -36,10 +36,14 @@ function getUsernameErrorMessage(username: string, formatMessage: ReturnType<typ
             defaultMessage: 'This username is reserved.',
         });
     }
-    return formatMessage({
-        id: 'invite_modal.preset_profile.username_invalid',
-        defaultMessage: 'Usernames have to begin with a lowercase letter and be {min}-{max} characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
-    }, {min: Constants.MIN_USERNAME_LENGTH, max: Constants.MAX_USERNAME_LENGTH});
+    return formatMessage(
+        {
+            id: 'invite_modal.preset_profile.username_invalid',
+            defaultMessage:
+                'Usernames have to begin with a lowercase letter and be {min}-{max} characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
+        },
+        {min: Constants.MIN_USERNAME_LENGTH, max: Constants.MAX_USERNAME_LENGTH},
+    );
 }
 
 type RowProps = {
@@ -114,7 +118,7 @@ function MemberProfileInputRow({email, profile, onProfileChange}: RowProps) {
                     className='MemberProfileInputs__error'
                     role='alert'
                 >
-                    <InputError message={usernameError}/>
+                    <InputError message={usernameError} />
                 </div>
             )}
         </div>

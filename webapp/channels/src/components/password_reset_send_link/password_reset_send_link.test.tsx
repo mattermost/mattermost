@@ -20,7 +20,7 @@ describe('components/PasswordResetSendLink', () => {
 
         renderWithContext(
             <MemoryRouter>
-                <PasswordResetSendLink {...props}/>
+                <PasswordResetSendLink {...props} />
             </MemoryRouter>,
         );
 

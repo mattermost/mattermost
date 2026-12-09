@@ -53,10 +53,7 @@ export default class MemberListGroup extends React.PureComponent<Props, State> {
 
     async componentDidMount() {
         const {actions, groupID} = this.props;
-        await Promise.all([
-            actions.getProfilesInGroup(groupID, 0, USERS_PER_PAGE * 2),
-            actions.getGroupStats(groupID),
-        ]);
+        await Promise.all([actions.getProfilesInGroup(groupID, 0, USERS_PER_PAGE * 2), actions.getGroupStats(groupID)]);
         this.loadComplete();
     }
 
@@ -75,24 +72,19 @@ export default class MemberListGroup extends React.PureComponent<Props, State> {
                 return;
             }
 
-            const searchTimeoutId = window.setTimeout(
-                async () => {
-                    const {
-                        searchProfiles,
-                    } = this.props.actions;
+            const searchTimeoutId = window.setTimeout(async () => {
+                const {searchProfiles} = this.props.actions;
 
-                    this.setState({loading: true});
+                this.setState({loading: true});
 
-                    await searchProfiles(searchTerm, {in_group_id: this.props.groupID});
+                await searchProfiles(searchTerm, {in_group_id: this.props.groupID});
 
-                    if (searchTimeoutId !== this.searchTimeoutId) {
-                        return;
-                    }
+                if (searchTimeoutId !== this.searchTimeoutId) {
+                    return;
+                }
 
-                    this.loadComplete();
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+                this.loadComplete();
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
             this.searchTimeoutId = searchTimeoutId;
         }
@@ -125,11 +117,7 @@ export default class MemberListGroup extends React.PureComponent<Props, State> {
             return {
                 cells: {
                     id: user.id,
-                    name: (
-                        <UserGridName
-                            user={user}
-                        />
-                    ),
+                    name: <UserGridName user={user} />,
                 },
             };
         });
@@ -152,7 +140,7 @@ export default class MemberListGroup extends React.PureComponent<Props, State> {
     private getPaginationProps = () => {
         let {total} = this.props;
         const {page} = this.state;
-        const startCount = (this.state.page * USERS_PER_PAGE) + 1;
+        const startCount = this.state.page * USERS_PER_PAGE + 1;
         let endCount = (page + 1) * USERS_PER_PAGE;
 
         if (this.props.searchTerm !== '') {

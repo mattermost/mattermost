@@ -58,7 +58,7 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
             expect(screen.getByText('Login occurs through GitLab. Password cannot be updated.')).toBeInTheDocument();
         });
@@ -72,7 +72,7 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
             expect(screen.getByText('Login occurs through AD/LDAP. Password cannot be updated.')).toBeInTheDocument();
         });
@@ -86,9 +86,11 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
-            expect(screen.getByText('This field is handled through your login provider. If you want to change it, you need to do so through your login provider.')).toBeInTheDocument();
+            expect(
+                screen.getByText('This field is handled through your login provider. If you want to change it, you need to do so through your login provider.'),
+            ).toBeInTheDocument();
         });
 
         it('should display Google message when user auth_service is google', () => {
@@ -100,7 +102,7 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
             expect(screen.getByText('Login occurs through Google Apps. Password cannot be updated.')).toBeInTheDocument();
         });
@@ -114,7 +116,7 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
             expect(screen.getByText('Login occurs through Entra ID. Password cannot be updated.')).toBeInTheDocument();
         });
@@ -128,7 +130,7 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
             expect(screen.getByText('Login occurs via magic link. Password cannot be updated.')).toBeInTheDocument();
         });
@@ -142,7 +144,7 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
             // OpenID is not explicitly handled in the password section, so it falls through
             // Should not show password input fields
@@ -163,7 +165,7 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
                 } as UserProfile,
             };
 
-            renderWithContext(<SecurityTab {...props}/>);
+            renderWithContext(<SecurityTab {...props} />);
 
             // Should show password input fields, not a message
             expect(screen.getByText('Current Password')).toBeInTheDocument();
@@ -172,4 +174,3 @@ describe('components/user_settings/security/UserSettingsSecurityTab - Auth Servi
         });
     });
 });
-

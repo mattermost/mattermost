@@ -45,20 +45,20 @@ export function parseInlineEntityUrl(url: string): ParsedInlineEntity {
     // Remove query params for matching
     const urlWithoutQuery = url.split('?')[0];
 
-    const postMatch = (/\/([a-z0-9\-_]+)\/pl\/([a-z0-9]+)/).exec(urlWithoutQuery);
+    const postMatch = /\/([a-z0-9\-_]+)\/pl\/([a-z0-9]+)/.exec(urlWithoutQuery);
     if (postMatch) {
         type = InlineEntityTypes.POST;
         teamName = postMatch[1];
         postId = postMatch[2];
     } else {
-        const channelMatch = (/\/([a-z0-9\-_]+)\/channels\/([a-z0-9\-__][a-z0-9\-__.]+)/).exec(urlWithoutQuery);
+        const channelMatch = /\/([a-z0-9\-_]+)\/channels\/([a-z0-9\-__][a-z0-9\-__.]+)/.exec(urlWithoutQuery);
         if (channelMatch) {
             type = InlineEntityTypes.CHANNEL;
             teamName = channelMatch[1];
             channelName = channelMatch[2];
         } else {
             // Fallback for team link if it matches the pattern but isn't a channel/post
-            const teamMatch = (/\/([a-z0-9\-_]+)$/).exec(urlWithoutQuery);
+            const teamMatch = /\/([a-z0-9\-_]+)$/.exec(urlWithoutQuery);
             if (teamMatch) {
                 type = InlineEntityTypes.TEAM;
                 teamName = teamMatch[1];

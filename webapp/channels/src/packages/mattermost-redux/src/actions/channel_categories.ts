@@ -25,10 +25,7 @@ import {
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import type {
-    ActionFuncAsync,
-    ThunkActionFunc,
-} from 'mattermost-redux/types/actions';
+import type {ActionFuncAsync, ThunkActionFunc} from 'mattermost-redux/types/actions';
 import {insertMultipleWithoutDuplicates, insertWithoutDuplicates, removeItem} from 'mattermost-redux/utils/array_utils';
 
 import {General} from '../constants';
@@ -83,10 +80,12 @@ export function setCategoryMuted(categoryId: string, muted: boolean): ActionFunc
         const state = getState();
         const category = getCategory(state, categoryId);
 
-        const result = await dispatch(updateCategory({
-            ...category,
-            muted,
-        }));
+        const result = await dispatch(
+            updateCategory({
+                ...category,
+                muted,
+            }),
+        );
 
         if ('error' in result) {
             return result;
@@ -94,19 +93,21 @@ export function setCategoryMuted(categoryId: string, muted: boolean): ActionFunc
 
         const updated = result.data as ChannelCategory;
 
-        dispatch(batchActions([
-            {
-                type: ChannelCategoryTypes.RECEIVED_CATEGORY,
-                data: updated,
-            },
-            ...(updated.channel_ids.map((channelId) => ({
-                type: ChannelTypes.SET_CHANNEL_MUTED,
-                data: {
-                    channelId,
-                    muted,
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelCategoryTypes.RECEIVED_CATEGORY,
+                    data: updated,
                 },
-            }))),
-        ]));
+                ...updated.channel_ids.map((channelId) => ({
+                    type: ChannelTypes.SET_CHANNEL_MUTED,
+                    data: {
+                        channelId,
+                        muted,
+                    },
+                })),
+            ]),
+        );
 
         return {data: true};
     };
@@ -145,20 +146,22 @@ function fetchNonManagedCategories(teamId: string, isWebSocket?: boolean): Thunk
             return {error};
         }
 
-        return dispatch(batchActions([
-            {
-                type: ChannelCategoryTypes.RECEIVED_CATEGORIES,
-                data: data.categories,
-                isWebSocket,
-            },
-            {
-                type: ChannelCategoryTypes.RECEIVED_CATEGORY_ORDER,
-                data: {
-                    teamId,
-                    order: data.order,
+        return dispatch(
+            batchActions([
+                {
+                    type: ChannelCategoryTypes.RECEIVED_CATEGORIES,
+                    data: data.categories,
+                    isWebSocket,
                 },
-            },
-        ]));
+                {
+                    type: ChannelCategoryTypes.RECEIVED_CATEGORY_ORDER,
+                    data: {
+                        teamId,
+                        order: data.order,
+                    },
+                },
+            ]),
+        );
     };
 }
 
@@ -249,18 +252,18 @@ export function moveChannelToCategory(categoryId: string, channelId: string, new
         // The default sorting needs to behave like alphabetical sorting until the point that the user rearranges their
         // channels at which point, it becomes manual. Other than that, we never change the sorting method automatically.
         let sorting = targetCategory.sorting;
-        if (setManualSorting &&
-            targetCategory.type !== CategoryTypes.DIRECT_MESSAGES &&
-            targetCategory.sorting === CategorySorting.Default) {
+        if (setManualSorting && targetCategory.type !== CategoryTypes.DIRECT_MESSAGES && targetCategory.sorting === CategorySorting.Default) {
             sorting = CategorySorting.Manual;
         }
 
         // Add the channel to the new category
-        const categories = [{
-            ...targetCategory,
-            sorting,
-            channel_ids: insertWithoutDuplicates(targetCategory.channel_ids, channelId, newIndex),
-        }];
+        const categories = [
+            {
+                ...targetCategory,
+                sorting,
+                channel_ids: insertWithoutDuplicates(targetCategory.channel_ids, channelId, newIndex),
+            },
+        ];
 
         // And remove it from the old category
         const sourceCategory = getCategoryInTeamWithChannel(getState(), targetCategory.team_id, channelId);
@@ -307,9 +310,7 @@ export function moveChannelsToCategory(categoryId: string, channelIds: string[],
         // The default sorting needs to behave like alphabetical sorting until the point that the user rearranges their
         // channels at which point, it becomes manual. Other than that, we never change the sorting method automatically.
         let sorting = targetCategory.sorting;
-        if (setManualSorting &&
-            targetCategory.type !== CategoryTypes.DIRECT_MESSAGES &&
-            targetCategory.sorting === CategorySorting.Default) {
+        if (setManualSorting && targetCategory.type !== CategoryTypes.DIRECT_MESSAGES && targetCategory.sorting === CategorySorting.Default) {
             sorting = CategorySorting.Manual;
         }
 
@@ -476,11 +477,7 @@ export function deleteCategory(categoryId: string): ActionFuncAsync {
     };
 }
 
-export function addChannelToManagedCategory(
-    teamId: Team['id'],
-    channelId: Channel['id'],
-    categoryName: string,
-) {
+export function addChannelToManagedCategory(teamId: Team['id'], channelId: Channel['id'], categoryName: string) {
     return {
         type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_SET,
         data: {
@@ -491,10 +488,7 @@ export function addChannelToManagedCategory(
     };
 }
 
-export function removeChannelFromManagedCategory(
-    teamId: Team['id'],
-    channelId: Channel['id'],
-) {
+export function removeChannelFromManagedCategory(teamId: Team['id'], channelId: Channel['id']) {
     return {
         type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_REMOVED,
         data: {
@@ -507,11 +501,7 @@ export function removeChannelFromManagedCategory(
 export function fetchChannelManagedCategoryMapping(channel: Channel): ActionFuncAsync {
     return async (dispatch, getState) => {
         try {
-            const values = await Client4.getPropertyValues<string>(
-                ManagedCategoryPropertyGroupName,
-                'channel',
-                channel.id,
-            );
+            const values = await Client4.getPropertyValues<string>(ManagedCategoryPropertyGroupName, 'channel', channel.id);
             const categoryValue = values[0];
             if (categoryValue && channel.team_id) {
                 dispatch(addChannelToManagedCategory(channel.team_id, channel.id, categoryValue.value));
@@ -575,19 +565,21 @@ function fetchManagedCategories(teamId: string): ThunkActionFunc<unknown> {
                 if (fields.length === 0) {
                     return {error: new Error(`No property fields found for ${ManagedCategoryPropertyGroupName}`)};
                 }
-                dispatch(batchActions([
-                    {
-                        type: PropertyTypes.RECEIVED_PROPERTY_FIELDS,
-                        data: {fields},
-                    },
-                    {
-                        type: PropertyTypes.RECEIVED_PROPERTY_GROUP,
-                        data: {
-                            id: fields[0].group_id,
-                            name: ManagedCategoryPropertyGroupName,
+                dispatch(
+                    batchActions([
+                        {
+                            type: PropertyTypes.RECEIVED_PROPERTY_FIELDS,
+                            data: {fields},
                         },
-                    },
-                ]));
+                        {
+                            type: PropertyTypes.RECEIVED_PROPERTY_GROUP,
+                            data: {
+                                id: fields[0].group_id,
+                                name: ManagedCategoryPropertyGroupName,
+                            },
+                        },
+                    ]),
+                );
             } catch (error) {
                 forceLogoutIfNecessary(error, dispatch, getState);
                 dispatch(logError(error));
@@ -614,10 +606,7 @@ function fetchManagedCategories(teamId: string): ThunkActionFunc<unknown> {
 
 export function fetchMyCategories(teamId: string, isWebSocket?: boolean): ThunkActionFunc<unknown> {
     return async (dispatch) => {
-        const [nonManagedResult] = await Promise.all([
-            dispatch(fetchNonManagedCategories(teamId, isWebSocket)),
-            dispatch(fetchManagedCategories(teamId)),
-        ]);
+        const [nonManagedResult] = await Promise.all([dispatch(fetchNonManagedCategories(teamId, isWebSocket)), dispatch(fetchManagedCategories(teamId))]);
 
         return nonManagedResult;
     };

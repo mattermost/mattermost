@@ -18,10 +18,7 @@ type Props = {
 
 const AdminChannelSharedIndicator: React.FC<Props> = ({channelId, className}) => {
     const dispatch = useDispatch();
-    const remoteNames = useSelector(
-        (state: GlobalState) => getRemoteNamesForChannel(state, channelId),
-        shallowEqual,
-    );
+    const remoteNames = useSelector((state: GlobalState) => getRemoteNamesForChannel(state, channelId), shallowEqual);
 
     useEffect(() => {
         if (channelId && remoteNames.length === 0) {

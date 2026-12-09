@@ -43,149 +43,149 @@ import './plugin_management.scss';
 
 const PluginItemState = ({state}: {state: number}) => {
     switch (state) {
-    case PluginState.PLUGIN_STATE_NOT_RUNNING:
-        return (
-            <FormattedMessage
-                id='admin.plugin.state.not_running'
-                defaultMessage='Not running'
-            />
-        );
-    case PluginState.PLUGIN_STATE_STARTING:
-        return (
-            <FormattedMessage
-                id='admin.plugin.state.starting'
-                defaultMessage='Starting'
-            />
-        );
-    case PluginState.PLUGIN_STATE_RUNNING:
-        return (
-            <FormattedMessage
-                id='admin.plugin.state.running'
-                defaultMessage='Running'
-            />
-        );
-    case PluginState.PLUGIN_STATE_FAILED_TO_START:
-        return (
-            <FormattedMessage
-                id='admin.plugin.state.failed_to_start'
-                defaultMessage='Failed to start'
-            />
-        );
-    case PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING:
-        return (
-            <FormattedMessage
-                id='admin.plugin.state.failed_to_stay_running'
-                defaultMessage='Crashing'
-            />
-        );
-    case PluginState.PLUGIN_STATE_STOPPING:
-        return (
-            <FormattedMessage
-                id='admin.plugin.state.stopping'
-                defaultMessage='Stopping'
-            />
-        );
-    default:
-        return (
-            <FormattedMessage
-                id='admin.plugin.state.unknown'
-                defaultMessage='Unknown'
-            />
-        );
+        case PluginState.PLUGIN_STATE_NOT_RUNNING:
+            return (
+                <FormattedMessage
+                    id='admin.plugin.state.not_running'
+                    defaultMessage='Not running'
+                />
+            );
+        case PluginState.PLUGIN_STATE_STARTING:
+            return (
+                <FormattedMessage
+                    id='admin.plugin.state.starting'
+                    defaultMessage='Starting'
+                />
+            );
+        case PluginState.PLUGIN_STATE_RUNNING:
+            return (
+                <FormattedMessage
+                    id='admin.plugin.state.running'
+                    defaultMessage='Running'
+                />
+            );
+        case PluginState.PLUGIN_STATE_FAILED_TO_START:
+            return (
+                <FormattedMessage
+                    id='admin.plugin.state.failed_to_start'
+                    defaultMessage='Failed to start'
+                />
+            );
+        case PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING:
+            return (
+                <FormattedMessage
+                    id='admin.plugin.state.failed_to_stay_running'
+                    defaultMessage='Crashing'
+                />
+            );
+        case PluginState.PLUGIN_STATE_STOPPING:
+            return (
+                <FormattedMessage
+                    id='admin.plugin.state.stopping'
+                    defaultMessage='Stopping'
+                />
+            );
+        default:
+            return (
+                <FormattedMessage
+                    id='admin.plugin.state.unknown'
+                    defaultMessage='Unknown'
+                />
+            );
     }
 };
 
 const PluginItemStateDescription = ({state, error}: {state: number; error?: string}) => {
     switch (state) {
-    case PluginState.PLUGIN_STATE_NOT_RUNNING:
-        return (
-            <SectionNotice
-                type='info'
-                title={
-                    <FormattedMessage
-                        id='admin.plugin.state.not_running.description'
-                        defaultMessage='This plugin is not enabled.'
-                    />
-                }
-            />
-        );
-    case PluginState.PLUGIN_STATE_STARTING:
-        return (
-            <SectionNotice
-                type='success'
-                title={
-                    <FormattedMessage
-                        id='admin.plugin.state.starting.description'
-                        defaultMessage='This plugin is starting.'
-                    />
-                }
-            />
-        );
-    case PluginState.PLUGIN_STATE_RUNNING:
-        return (
-            <SectionNotice
-                type='success'
-                title={
-                    <FormattedMessage
-                        id='admin.plugin.state.running.description'
-                        defaultMessage='This plugin is running.'
-                    />
-                }
-            />
-        );
-    case PluginState.PLUGIN_STATE_FAILED_TO_START: {
-        const errorMessage = error || (
-            <FormattedMessage
-                id='admin.plugin.state.failed_to_start.check_logs'
-                defaultMessage='Check your system logs for errors.'
-            />
-        );
+        case PluginState.PLUGIN_STATE_NOT_RUNNING:
+            return (
+                <SectionNotice
+                    type='info'
+                    title={
+                        <FormattedMessage
+                            id='admin.plugin.state.not_running.description'
+                            defaultMessage='This plugin is not enabled.'
+                        />
+                    }
+                />
+            );
+        case PluginState.PLUGIN_STATE_STARTING:
+            return (
+                <SectionNotice
+                    type='success'
+                    title={
+                        <FormattedMessage
+                            id='admin.plugin.state.starting.description'
+                            defaultMessage='This plugin is starting.'
+                        />
+                    }
+                />
+            );
+        case PluginState.PLUGIN_STATE_RUNNING:
+            return (
+                <SectionNotice
+                    type='success'
+                    title={
+                        <FormattedMessage
+                            id='admin.plugin.state.running.description'
+                            defaultMessage='This plugin is running.'
+                        />
+                    }
+                />
+            );
+        case PluginState.PLUGIN_STATE_FAILED_TO_START: {
+            const errorMessage = error || (
+                <FormattedMessage
+                    id='admin.plugin.state.failed_to_start.check_logs'
+                    defaultMessage='Check your system logs for errors.'
+                />
+            );
 
-        return (
-            <SectionNotice
-                type='warning'
-                title={
-                    <FormattedMessage
-                        id='admin.plugin.state.failed_to_start.title'
-                        defaultMessage='This plugin failed to start.'
-                    />
-                }
-                description={errorMessage}
-            />
-        );
-    }
-    case PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING:
-        return (
-            <SectionNotice
-                type='warning'
-                title={
-                    <FormattedMessage
-                        id='admin.plugin.state.failed_to_stay_running.title'
-                        defaultMessage='This plugin crashed multiple times and is no longer running.'
-                    />
-                }
-                description={
-                    <FormattedMessage
-                        id='admin.plugin.state.failed_to_start.check_logs'
-                        defaultMessage='Check your system logs for errors.'
-                    />
-                }
-            />
-        );
-    case PluginState.PLUGIN_STATE_STOPPING:
-        return (
-            <SectionNotice
-                type='info'
-                title={
-                    <FormattedMessage
-                        id='admin.plugin.state.stopping.description'
-                        defaultMessage='This plugin is stopping.'
-                    />
-                }
-            />
-        );
-    default:
-        return null;
+            return (
+                <SectionNotice
+                    type='warning'
+                    title={
+                        <FormattedMessage
+                            id='admin.plugin.state.failed_to_start.title'
+                            defaultMessage='This plugin failed to start.'
+                        />
+                    }
+                    description={errorMessage}
+                />
+            );
+        }
+        case PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING:
+            return (
+                <SectionNotice
+                    type='warning'
+                    title={
+                        <FormattedMessage
+                            id='admin.plugin.state.failed_to_stay_running.title'
+                            defaultMessage='This plugin crashed multiple times and is no longer running.'
+                        />
+                    }
+                    description={
+                        <FormattedMessage
+                            id='admin.plugin.state.failed_to_start.check_logs'
+                            defaultMessage='Check your system logs for errors.'
+                        />
+                    }
+                />
+            );
+        case PluginState.PLUGIN_STATE_STOPPING:
+            return (
+                <SectionNotice
+                    type='info'
+                    title={
+                        <FormattedMessage
+                            id='admin.plugin.state.stopping.description'
+                            defaultMessage='This plugin is stopping.'
+                        />
+                    }
+                />
+            );
+        default:
+            return null;
     }
 };
 
@@ -232,26 +232,55 @@ type PluginItemProps = {
 const messages = defineMessages({
     title: {id: 'admin.plugin.management.title', defaultMessage: 'Plugin Management'},
     enable: {id: 'admin.plugins.settings.enable', defaultMessage: 'Enable Plugins: '},
-    enableDesc: {id: 'admin.plugins.settings.enableDesc', defaultMessage: 'When true, enables plugins on your Mattermost server. Use plugins to integrate with third-party systems, extend functionality, or customize the user interface of your Mattermost server. See <link>documentation</link> to learn more.'},
+    enableDesc: {
+        id: 'admin.plugins.settings.enableDesc',
+        defaultMessage:
+            'When true, enables plugins on your Mattermost server. Use plugins to integrate with third-party systems, extend functionality, or customize the user interface of your Mattermost server. See <link>documentation</link> to learn more.',
+    },
     uploadTitle: {id: 'admin.plugin.uploadTitle', defaultMessage: 'Upload Plugin: '},
     installedTitle: {id: 'admin.plugin.installedTitle', defaultMessage: 'Installed Plugins: '},
     installedDesc: {id: 'admin.plugin.installedDesc', defaultMessage: 'Installed plugins on your Mattermost server.'},
     uploadDesc: {id: 'admin.plugin.uploadDesc', defaultMessage: 'Upload a plugin for your Mattermost server. See <link>documentation</link> to learn more.'},
-    uploadDisabledDesc: {id: 'admin.plugin.uploadDisabledDesc', defaultMessage: 'Enable plugin uploads in config.json. See <link>documentation</link> to learn more.'},
+    uploadDisabledDesc: {
+        id: 'admin.plugin.uploadDisabledDesc',
+        defaultMessage: 'Enable plugin uploads in config.json. See <link>documentation</link> to learn more.',
+    },
     enableMarketplace: {id: 'admin.plugins.settings.enableMarketplace', defaultMessage: 'Enable Marketplace:'},
-    enableMarketplaceDesc: {id: 'admin.plugins.settings.enableMarketplaceDesc', defaultMessage: 'When true, enables System Administrators to install plugins from the <link>marketplace</link>.'},
+    enableMarketplaceDesc: {
+        id: 'admin.plugins.settings.enableMarketplaceDesc',
+        defaultMessage: 'When true, enables System Administrators to install plugins from the <link>marketplace</link>.',
+    },
     enableRemoteMarketplace: {id: 'admin.plugins.settings.enableRemoteMarketplace', defaultMessage: 'Enable Remote Marketplace:'},
-    enableRemoteMarketplaceDesc: {id: 'admin.plugins.settings.enableRemoteMarketplaceDesc', defaultMessage: 'When true, marketplace fetches latest plugins from the configured Marketplace URL.'},
+    enableRemoteMarketplaceDesc: {
+        id: 'admin.plugins.settings.enableRemoteMarketplaceDesc',
+        defaultMessage: 'When true, marketplace fetches latest plugins from the configured Marketplace URL.',
+    },
     automaticPrepackagedPlugins: {id: 'admin.plugins.settings.automaticPrepackagedPlugins', defaultMessage: 'Enable Automatic Prepackaged Plugins:'},
-    automaticPrepackagedPluginsDesc: {id: 'admin.plugins.settings.automaticPrepackagedPluginsDesc', defaultMessage: 'When true, automatically installs any prepackaged plugin found to be enabled in the server configuration.'},
-    restrictUnauthenticatedWebappPlugins: {id: 'admin.plugins.settings.restrictUnauthenticatedWebappPlugins', defaultMessage: 'Restrict Plugins Available Before Login:'},
-    restrictUnauthenticatedWebappPluginsDesc: {id: 'admin.plugins.settings.restrictUnauthenticatedWebappPluginsDesc', defaultMessage: 'When true, only plugins that declare <code>webapp.pre_auth</code> in their manifest are listed and loaded for visitors who are not logged in, such as on the login page. All other plugins load after the user logs in. When false, all enabled plugins are listed to visitors who are not logged in.'},
+    automaticPrepackagedPluginsDesc: {
+        id: 'admin.plugins.settings.automaticPrepackagedPluginsDesc',
+        defaultMessage: 'When true, automatically installs any prepackaged plugin found to be enabled in the server configuration.',
+    },
+    restrictUnauthenticatedWebappPlugins: {
+        id: 'admin.plugins.settings.restrictUnauthenticatedWebappPlugins',
+        defaultMessage: 'Restrict Plugins Available Before Login:',
+    },
+    restrictUnauthenticatedWebappPluginsDesc: {
+        id: 'admin.plugins.settings.restrictUnauthenticatedWebappPluginsDesc',
+        defaultMessage:
+            'When true, only plugins that declare <code>webapp.pre_auth</code> in their manifest are listed and loaded for visitors who are not logged in, such as on the login page. All other plugins load after the user logs in. When false, all enabled plugins are listed to visitors who are not logged in.',
+    },
     marketplaceUrl: {id: 'admin.plugins.settings.marketplaceUrl', defaultMessage: 'Marketplace URL:'},
     marketplaceUrlDesc: {id: 'admin.plugins.settings.marketplaceUrlDesc', defaultMessage: 'URL of the marketplace server.'},
     uploadSuccess: {id: 'admin.plugin.upload.success', defaultMessage: 'Successfully uploaded plugin: {pluginName}'},
     uploadSuccessUpdated: {id: 'admin.plugin.upload.success_updated', defaultMessage: 'Successfully updated plugin: {pluginName}'},
-    uploadSuccessUpgraded: {id: 'admin.plugin.upload.success_upgraded', defaultMessage: 'Successfully upgraded plugin: {pluginName} ({previousVersion} → {version})'},
-    uploadSuccessDowngraded: {id: 'admin.plugin.upload.success_downgraded', defaultMessage: 'Successfully downgraded plugin: {pluginName} ({previousVersion} → {version})'},
+    uploadSuccessUpgraded: {
+        id: 'admin.plugin.upload.success_upgraded',
+        defaultMessage: 'Successfully upgraded plugin: {pluginName} ({previousVersion} → {version})',
+    },
+    uploadSuccessDowngraded: {
+        id: 'admin.plugin.upload.success_downgraded',
+        defaultMessage: 'Successfully downgraded plugin: {pluginName} ({previousVersion} → {version})',
+    },
     uploadSuccessSame: {id: 'admin.plugin.upload.success_same', defaultMessage: 'Successfully replaced plugin: {pluginName} (same version {version})'},
 });
 
@@ -345,9 +374,7 @@ const PluginItem = ({
         settingsButton = (
             <span>
                 {' - '}
-                <Link
-                    to={'/admin_console/plugins/plugin_' + pluginStatus.id}
-                >
+                <Link to={'/admin_console/plugins/plugin_' + pluginStatus.id}>
                     <FormattedMessage
                         id='admin.plugin.settingsButton'
                         defaultMessage='Settings'
@@ -403,11 +430,7 @@ const PluginItem = ({
 
     let description;
     if (pluginStatus.description) {
-        description = (
-            <div className='pt-2'>
-                {pluginStatus.description}
-            </div>
-        );
+        description = <div className='pt-2'>{pluginStatus.description}</div>;
     }
 
     const notices = [];
@@ -481,14 +504,10 @@ const PluginItem = ({
                         key={instance.cluster_id}
                         className='row'
                     >
-                        <div className='col-md-6'>
-                            {instance.cluster_id}
-                        </div>
+                        <div className='col-md-6'>{instance.cluster_id}</div>
+                        <div className='col-md-3'>{instance.version}</div>
                         <div className='col-md-3'>
-                            {instance.version}
-                        </div>
-                        <div className='col-md-3'>
-                            <PluginItemState state={instance.state}/>
+                            <PluginItemState state={instance.state} />
                         </div>
                     </div>
                 ))}
@@ -532,13 +551,9 @@ const PluginItem = ({
                 {settingsButton}
                 {logsButton}
             </div>
-            <div className='mt-3'>
-                {notices}
-            </div>
-            <div>
-                {clusterSummary}
-            </div>
-            <hr/>
+            <div className='mt-3'>{notices}</div>
+            <div>{clusterSummary}</div>
+            <hr />
         </div>
     );
 };
@@ -649,9 +664,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
 
     componentDidMount() {
         if (this.state.enable) {
-            this.props.actions.getPluginStatuses().then(
-                () => this.setState({loading: false}),
-            );
+            this.props.actions.getPluginStatuses().then(() => this.setState({loading: false}));
         }
     }
 
@@ -774,10 +787,18 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
     formatUploadOverwriteMessage = (pluginName: string | undefined, previousVersion: string | undefined, newVersion: string | undefined) => {
         if (previousVersion && newVersion && semver.valid(previousVersion) && semver.valid(newVersion)) {
             if (semver.gt(newVersion, previousVersion)) {
-                return this.props.intl.formatMessage(messages.uploadSuccessUpgraded, {pluginName, previousVersion: formatPluginVersion(previousVersion), version: formatPluginVersion(newVersion)});
+                return this.props.intl.formatMessage(messages.uploadSuccessUpgraded, {
+                    pluginName,
+                    previousVersion: formatPluginVersion(previousVersion),
+                    version: formatPluginVersion(newVersion),
+                });
             }
             if (semver.lt(newVersion, previousVersion)) {
-                return this.props.intl.formatMessage(messages.uploadSuccessDowngraded, {pluginName, previousVersion: formatPluginVersion(previousVersion), version: formatPluginVersion(newVersion)});
+                return this.props.intl.formatMessage(messages.uploadSuccessDowngraded, {
+                    pluginName,
+                    previousVersion: formatPluginVersion(previousVersion),
+                    version: formatPluginVersion(newVersion),
+                });
             }
             return this.props.intl.formatMessage(messages.uploadSuccessSame, {pluginName, version: formatPluginVersion(newVersion)});
         }
@@ -806,9 +827,19 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                 overwriteUploadConflict: null,
             });
             if (error.server_error_id === 'app.plugin.activate.app_error') {
-                this.setState({serverError: this.props.intl.formatMessage({id: 'admin.plugin.error.activate', defaultMessage: 'Unable to upload the plugin. It may conflict with another plugin on your server.'})});
+                this.setState({
+                    serverError: this.props.intl.formatMessage({
+                        id: 'admin.plugin.error.activate',
+                        defaultMessage: 'Unable to upload the plugin. It may conflict with another plugin on your server.',
+                    }),
+                });
             } else if (error.server_error_id === 'app.plugin.extract.app_error') {
-                this.setState({serverError: this.props.intl.formatMessage({id: 'admin.plugin.error.extract', defaultMessage: 'Encountered an error when extracting the plugin. Review your plugin file content and try again.'})});
+                this.setState({
+                    serverError: this.props.intl.formatMessage({
+                        id: 'admin.plugin.error.extract',
+                        defaultMessage: 'Encountered an error when extracting the plugin. Review your plugin file content and try again.',
+                    }),
+                });
             } else {
                 this.setState({serverError: error.message});
             }
@@ -823,7 +854,9 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         await this.props.actions.getPlugins();
 
         const pluginName = data?.name || file?.name;
-        const msg = this.state.overwritingUpload ? this.formatUploadOverwriteMessage(pluginName, previousVersion, data?.version) : this.props.intl.formatMessage(messages.uploadSuccess, {pluginName});
+        const msg = this.state.overwritingUpload
+            ? this.formatUploadOverwriteMessage(pluginName, previousVersion, data?.version)
+            : this.props.intl.formatMessage(messages.uploadSuccess, {pluginName});
 
         this.setState({
             file: null,
@@ -884,7 +917,12 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             });
 
             if (error.server_error_id === 'app.plugin.extract.app_error') {
-                this.setState({serverError: this.props.intl.formatMessage({id: 'admin.plugin.error.extract', defaultMessage: 'Encountered an error when extracting the plugin. Review your plugin file content and try again.'})});
+                this.setState({
+                    serverError: this.props.intl.formatMessage({
+                        id: 'admin.plugin.error.extract',
+                        defaultMessage: 'Encountered an error when extracting the plugin. Review your plugin file content and try again.',
+                    }),
+                });
             } else {
                 this.setState({serverError: error.message});
             }
@@ -911,22 +949,17 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
     getMarketplaceURLHelpText = (url: string, enableUploads: boolean) => {
         return (
             <div>
-                {
-                    url === '' && enableUploads &&
+                {url === '' && enableUploads && (
                     <div className='alert-warning'>
-                        <i className='fa fa-warning'/>
+                        <i className='fa fa-warning' />
                         <FormattedMessage
                             id='admin.plugins.settings.marketplaceUrlDesc.empty'
                             defaultMessage=' Marketplace URL is a required field.'
                         />
                     </div>
-                }
-                {
-                    url !== '' && enableUploads &&
-                    <FormattedMessage {...messages.marketplaceUrlDesc}/>
-                }
-                {
-                    !enableUploads &&
+                )}
+                {url !== '' && enableUploads && <FormattedMessage {...messages.marketplaceUrlDesc} />}
+                {!enableUploads && (
                     <FormattedMessage
                         {...messages.uploadDisabledDesc}
                         values={{
@@ -940,7 +973,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                             ),
                         }}
                     />
-                }
+                )}
             </div>
         );
     };
@@ -1033,7 +1066,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
     };
 
     renderTitle() {
-        return (<FormattedMessage {...messages.title}/>);
+        return <FormattedMessage {...messages.title} />;
     }
 
     renderOverwritePluginModal = () => {
@@ -1047,8 +1080,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         );
     };
 
-    renderRemovePluginModal = (
-        show: boolean, onConfirm: (checked: boolean) => void, onCancel: (checked: boolean) => void) => {
+    renderRemovePluginModal = (show: boolean, onConfirm: (checked: boolean) => void, onCancel: (checked: boolean) => void) => {
         const title = (
             <FormattedMessage
                 id='admin.plugin.remove_modal.title'
@@ -1089,7 +1121,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             return (
                 <BooleanSetting
                     id='enable'
-                    label={<FormattedMessage {...messages.enable}/>}
+                    label={<FormattedMessage {...messages.enable} />}
                     helpText={
                         <FormattedMessage
                             {...messages.enableDesc}
@@ -1195,7 +1227,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
         let pluginsListContainer;
         const plugins = Object.values(this.props.pluginStatuses);
         if (this.state.loading) {
-            pluginsList = <LoadingScreen/>;
+            pluginsList = <LoadingScreen />;
         } else if (plugins.length === 0) {
             pluginsListContainer = (
                 <FormattedMessage
@@ -1215,12 +1247,10 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             });
             pluginsList = plugins.map((pluginStatus: PluginStatus) => {
                 const p = this.props.plugins[pluginStatus.id];
-                const hasSettings = Boolean(p?.settings_schema && (
-                    p.settings_schema.header ||
-                    p.settings_schema.footer ||
-                    p.settings_schema.settings?.length ||
-                    p.settings_schema.sections?.length
-                ));
+                const hasSettings = Boolean(
+                    p?.settings_schema &&
+                    (p.settings_schema.header || p.settings_schema.footer || p.settings_schema.settings?.length || p.settings_schema.sections?.length),
+                );
                 return (
                     <PluginItem
                         key={pluginStatus.id}
@@ -1241,22 +1271,16 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                 );
             });
 
-            pluginsListContainer = (
-                <div className='alert alert-transparent'>
-                    {pluginsList}
-                </div>
-            );
+            pluginsListContainer = <div className='alert alert-transparent'>{pluginsList}</div>;
         }
 
         if (enable) {
             pluginsContainer = (
-                <SettingSet
-                    label={<FormattedMessage {...messages.installedTitle}/>}
-                >
+                <SettingSet label={<FormattedMessage {...messages.installedTitle} />}>
                     <p className='help-text'>
-                        <FormattedMessage {...messages.installedDesc}/>
+                        <FormattedMessage {...messages.installedDesc} />
                     </p>
-                    <br/>
+                    <br />
                     {pluginsListContainer}
                 </SettingSet>
             );
@@ -1318,11 +1342,8 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
 
         const overwriteUploadPluginModal = this.state.confirmOverwriteUploadModal && this.renderOverwritePluginModal();
 
-        const removePluginModal = this.state.showRemoveModal && this.renderRemovePluginModal(
-            this.state.showRemoveModal,
-            this.handleRemovePlugin,
-            this.handleRemovePluginCancel,
-        );
+        const removePluginModal =
+            this.state.showRemoveModal && this.renderRemovePluginModal(this.state.showRemoveModal, this.handleRemovePlugin, this.handleRemovePluginCancel);
 
         return (
             <div className='admin-console__wrapper PluginManagement'>
@@ -1333,7 +1354,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                     >
                         {this.renderEnablePluginsSetting()}
 
-                        { !this.props.config.ExperimentalSettings?.RestrictSystemAdmin && (
+                        {!this.props.config.ExperimentalSettings?.RestrictSystemAdmin && (
                             <>
                                 <BooleanSetting
                                     id='requirePluginSignature'
@@ -1366,8 +1387,8 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                 />
                                 <BooleanSetting
                                     id='automaticPrepackagedPlugins'
-                                    label={<FormattedMessage {...messages.automaticPrepackagedPlugins}/>}
-                                    helpText={<FormattedMessage {...messages.automaticPrepackagedPluginsDesc}/>}
+                                    label={<FormattedMessage {...messages.automaticPrepackagedPlugins} />}
+                                    helpText={<FormattedMessage {...messages.automaticPrepackagedPluginsDesc} />}
                                     value={this.state.automaticPrepackagedPlugins}
                                     disabled={this.props.isDisabled || !this.state.enable}
                                     onChange={this.handleChange}
@@ -1375,7 +1396,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                 />
                                 <BooleanSetting
                                     id='restrictUnauthenticatedWebappPlugins'
-                                    label={<FormattedMessage {...messages.restrictUnauthenticatedWebappPlugins}/>}
+                                    label={<FormattedMessage {...messages.restrictUnauthenticatedWebappPlugins} />}
                                     helpText={
                                         <FormattedMessage
                                             {...messages.restrictUnauthenticatedWebappPluginsDesc}
@@ -1391,7 +1412,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                 />
                                 <SettingSet
                                     helpText={uploadHelpText}
-                                    label={<FormattedMessage {...messages.uploadTitle}/>}
+                                    label={<FormattedMessage {...messages.uploadTitle} />}
                                 >
                                     <button
                                         type='button'
@@ -1411,9 +1432,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                                 className='icon icon-upload-outline'
                                                 aria-hidden={true}
                                             />
-                                            <span className='PluginManagement__uploadDropzoneTitleText'>
-                                                {this.renderUploadDropzoneTitleText()}
-                                            </span>
+                                            <span className='PluginManagement__uploadDropzoneTitleText'>{this.renderUploadDropzoneTitleText()}</span>
                                         </span>
                                         {uploadDisabledReason && (
                                             <span
@@ -1428,7 +1447,10 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                                 className='PluginManagement__uploadProgress'
                                                 indeterminate={true}
                                                 size='small'
-                                                aria-label={this.props.intl.formatMessage({id: 'admin.plugin.upload.progress', defaultMessage: 'Plugin upload progress'})}
+                                                aria-label={this.props.intl.formatMessage({
+                                                    id: 'admin.plugin.upload.progress',
+                                                    defaultMessage: 'Plugin upload progress',
+                                                })}
                                             />
                                         )}
                                     </button>
@@ -1445,7 +1467,7 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                 </SettingSet>
                                 <BooleanSetting
                                     id='enableMarketplace'
-                                    label={<FormattedMessage {...messages.enableMarketplace}/>}
+                                    label={<FormattedMessage {...messages.enableMarketplace} />}
                                     helpText={
                                         <FormattedMessage
                                             {...messages.enableMarketplaceDesc}
@@ -1468,8 +1490,8 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                 />
                                 <BooleanSetting
                                     id='enableRemoteMarketplace'
-                                    label={<FormattedMessage {...messages.enableRemoteMarketplace}/>}
-                                    helpText={<FormattedMessage {...messages.enableRemoteMarketplaceDesc}/>}
+                                    label={<FormattedMessage {...messages.enableRemoteMarketplace} />}
+                                    helpText={<FormattedMessage {...messages.enableRemoteMarketplaceDesc} />}
                                     value={this.state.enableRemoteMarketplace}
                                     disabled={this.props.isDisabled || !this.state.enable || !this.state.enableUploads || !this.state.enableMarketplace}
                                     onChange={this.handleChange}
@@ -1477,10 +1499,16 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                 />
                                 <TextSetting
                                     id={'marketplaceUrl'}
-                                    label={<FormattedMessage {...messages.marketplaceUrl}/>}
+                                    label={<FormattedMessage {...messages.marketplaceUrl} />}
                                     helpText={this.getMarketplaceURLHelpText(this.state.marketplaceUrl, this.state.enableUploads)}
                                     value={this.state.marketplaceUrl}
-                                    disabled={this.props.isDisabled || !this.state.enable || !this.state.enableUploads || !this.state.enableMarketplace || !this.state.enableRemoteMarketplace}
+                                    disabled={
+                                        this.props.isDisabled ||
+                                        !this.state.enable ||
+                                        !this.state.enableUploads ||
+                                        !this.state.enableMarketplace ||
+                                        !this.state.enableRemoteMarketplace
+                                    }
                                     onChange={this.handleChange}
                                     setByEnv={this.isSetByEnv('PluginSettings.MarketplaceURL')}
                                 />

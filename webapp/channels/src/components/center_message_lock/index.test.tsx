@@ -70,19 +70,13 @@ const exceededLimitsState = {
 
 describe('CenterMessageLock', () => {
     it('shows message when limits are exceeded', () => {
-        renderWithContext(
-            <CenterMessageLock/>,
-            exceededLimitsState,
-        );
+        renderWithContext(<CenterMessageLock />, exceededLimitsState);
         screen.getByText('Limited history is displayed', {exact: false});
         screen.getByText('Full access to message history is included in');
     });
 
     it('pricing link is clickable', () => {
-        renderWithContext(
-            <CenterMessageLock/>,
-            exceededLimitsState,
-        );
+        renderWithContext(<CenterMessageLock />, exceededLimitsState);
         const pricingLink = screen.getByText('paid plans');
         expect(pricingLink.tagName).toBe('A');
         expect(pricingLink).toHaveAttribute('href', '#');

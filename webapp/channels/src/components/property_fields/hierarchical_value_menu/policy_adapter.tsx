@@ -36,11 +36,7 @@ export function hydratePolicyNamesToIds(
 }
 
 /** Tree ids → policy names. Missing options emit the last known name, then the id. */
-export function emitPolicyIdsToNames(
-    ids: string[],
-    byId: Map<string, PropertyFieldOption>,
-    fallbackLabels: Record<string, string>,
-): string[] {
+export function emitPolicyIdsToNames(ids: string[], byId: Map<string, PropertyFieldOption>, fallbackLabels: Record<string, string>): string[] {
     const names: string[] = [];
     const seen = new Set<string>();
 
@@ -62,34 +58,24 @@ export type PolicyHierarchicalValuesProps = {
     disabled?: boolean;
 } & Pick<
     HierarchicalValueMenuProps,
-'menuId' | 'buttonId' | 'buttonDataTestId' | 'placeholder' | 'ariaLabel' |
-'className' | 'buttonClassName' | 'trailingChips' | 'extraMenuItems'
+    'menuId' | 'buttonId' | 'buttonDataTestId' | 'placeholder' | 'ariaLabel' | 'className' | 'buttonClassName' | 'trailingChips' | 'extraMenuItems'
 >;
 
-export default function PolicyHierarchicalValues({
-    field,
-    names,
-    onNamesChange,
-    disabled,
-    ...chrome
-}: PolicyHierarchicalValuesProps) {
+export default function PolicyHierarchicalValues({field, names, onNamesChange, disabled, ...chrome}: PolicyHierarchicalValuesProps) {
     const [fetchedJoin, setFetchedJoin] = useState<GraphOptionJoin | null>(null);
 
-    const payloadJoin = useMemo(
-        () => joinGraphOptions(field.attrs?.options ?? []),
-        [field.attrs?.options],
-    );
+    const payloadJoin = useMemo(() => joinGraphOptions(field.attrs?.options ?? []), [field.attrs?.options]);
 
     const join = fetchedJoin ?? payloadJoin;
 
-    const {ids, fallbackLabels} = useMemo(
-        () => hydratePolicyNamesToIds(names, join.byExactName),
-        [names, join],
-    );
+    const {ids, fallbackLabels} = useMemo(() => hydratePolicyNamesToIds(names, join.byExactName), [names, join]);
 
-    const handleIdsChange = useCallback((nextIds: string[]) => {
-        onNamesChange(emitPolicyIdsToNames(nextIds, join.byId, fallbackLabels));
-    }, [join, fallbackLabels, onNamesChange]);
+    const handleIdsChange = useCallback(
+        (nextIds: string[]) => {
+            onNamesChange(emitPolicyIdsToNames(nextIds, join.byId, fallbackLabels));
+        },
+        [join, fallbackLabels, onNamesChange],
+    );
 
     const handleOptionsLoaded = useCallback((loaded: GraphOptionJoin) => {
         setFetchedJoin(loaded);

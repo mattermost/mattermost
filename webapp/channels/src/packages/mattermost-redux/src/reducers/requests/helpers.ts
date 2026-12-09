@@ -14,33 +14,27 @@ export function initialRequestState(): RequestStatusType {
     };
 }
 
-export function handleRequest(
-    REQUEST: string,
-    SUCCESS: string,
-    FAILURE: string,
-    state: RequestStatusType,
-    action: AnyAction,
-): RequestStatusType {
+export function handleRequest(REQUEST: string, SUCCESS: string, FAILURE: string, state: RequestStatusType, action: AnyAction): RequestStatusType {
     switch (action.type) {
-    case REQUEST:
-        return {
-            ...state,
-            status: RequestStatus.STARTED,
-        };
-    case SUCCESS:
-        return {
-            ...state,
-            status: RequestStatus.SUCCESS,
-            error: null,
-        };
-    case FAILURE: {
-        return {
-            ...state,
-            status: RequestStatus.FAILURE,
-            error: action.error,
-        };
-    }
-    default:
-        return state;
+        case REQUEST:
+            return {
+                ...state,
+                status: RequestStatus.STARTED,
+            };
+        case SUCCESS:
+            return {
+                ...state,
+                status: RequestStatus.SUCCESS,
+                error: null,
+            };
+        case FAILURE: {
+            return {
+                ...state,
+                status: RequestStatus.FAILURE,
+                error: action.error,
+            };
+        }
+        default:
+            return state;
     }
 }

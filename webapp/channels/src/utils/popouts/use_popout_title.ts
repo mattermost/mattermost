@@ -23,12 +23,14 @@ export default function usePopoutTitle(titleTemplate: MessageDescriptor, params?
         if (!isDesktopApp()) {
             return;
         }
-        DesktopApp.updatePopoutTitleTemplate(intl.formatMessage(titleTemplate, {
-            serverName: '{serverName}',
-            channelName: '{channelName}',
-            teamName: '{teamName}',
-            ...params,
-        }));
+        DesktopApp.updatePopoutTitleTemplate(
+            intl.formatMessage(titleTemplate, {
+                serverName: '{serverName}',
+                channelName: '{channelName}',
+                teamName: '{teamName}',
+                ...params,
+            }),
+        );
     }, [intl, titleTemplate, params]);
 
     useEffect(() => {

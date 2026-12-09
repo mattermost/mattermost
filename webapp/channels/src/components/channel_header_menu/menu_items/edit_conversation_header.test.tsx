@@ -28,8 +28,9 @@ describe('components/ChannelHeaderMenu/MenuItems/EditConversationHeader', () => 
     test('renders the component correctly, handle click event', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <EditConversationHeader channel={channel}/>
-            </WithTestMenuContext>, {},
+                <EditConversationHeader channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Edit Header');

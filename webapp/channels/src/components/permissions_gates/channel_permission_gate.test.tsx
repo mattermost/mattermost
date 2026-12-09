@@ -102,7 +102,7 @@ describe('components/permissions_gates', () => {
 
             expect(screen.queryByText(CONTENT)).toBeInTheDocument();
         });
-        test('should NOT show content when user haven\'t permission', () => {
+        test("should NOT show content when user haven't permission", () => {
             renderWithContext(
                 <ChannelPermissionGate
                     channelId={'channel_id'}
@@ -116,7 +116,7 @@ describe('components/permissions_gates', () => {
 
             expect(screen.queryByText(CONTENT)).not.toBeInTheDocument();
         });
-        test('should NOT show content when the channel doesn\'t exists', () => {
+        test("should NOT show content when the channel doesn't exists", () => {
             renderWithContext(
                 <ChannelPermissionGate
                     channelId={'invalid_id'}

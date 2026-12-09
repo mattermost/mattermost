@@ -51,7 +51,8 @@ export default class Menu extends React.PureComponent<Props> {
         this.observer = new MutationObserver(this.hideUnneededDividers);
     }
 
-    public hideUnneededDividers = () => { //Public because it is used by tests
+    public hideUnneededDividers = () => {
+        //Public because it is used by tests
         if (this.node.current === null) {
             return;
         }

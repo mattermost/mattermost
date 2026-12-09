@@ -9,9 +9,7 @@ import {BlockSwitch, ContainerBlock} from './layout_blocks';
 
 jest.mock('components/markdown', () => ({
     __esModule: true,
-    default: jest.fn((props: {message: string}) => (
-        <div data-testid='markdown-mock'>{props.message}</div>
-    )),
+    default: jest.fn((props: {message: string}) => <div data-testid='markdown-mock'>{props.message}</div>),
 }));
 
 describe('BlockSwitch', () => {
@@ -200,11 +198,7 @@ describe('ContainerBlock', () => {
                 block={{
                     type: 'container',
                     flow: 'horizontal',
-                    content: [
-                        {type: 'text', text: 'A'},
-                        {type: 'divider'},
-                        {type: 'text', text: 'B'},
-                    ],
+                    content: [{type: 'text', text: 'A'}, {type: 'divider'}, {type: 'text', text: 'B'}],
                 }}
                 postId='post-1'
                 onAction={onAction}

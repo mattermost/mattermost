@@ -96,20 +96,24 @@ export default function TopButtons({
         successCopyTimeout: 1000,
     });
 
-    const canAddPeople = !isArchived && (([Constants.OPEN_CHANNEL, Constants.PRIVATE_CHANNEL].includes(channelType) && propsCanAddPeople) || channelType === Constants.GM_CHANNEL);
+    const canAddPeople =
+        !isArchived &&
+        (([Constants.OPEN_CHANNEL, Constants.PRIVATE_CHANNEL].includes(channelType) && propsCanAddPeople) || channelType === Constants.GM_CHANNEL);
 
     const canCopyLink = [Constants.OPEN_CHANNEL, Constants.PRIVATE_CHANNEL].includes(channelType);
 
     // Toggle labels stay constant; state is conveyed by aria-pressed (via TileButton `toggled`).
-    const favoriteIcon = isFavorite ? <StarIcon/> : <StarOutlineIcon/>;
+    const favoriteIcon = isFavorite ? <StarIcon /> : <StarOutlineIcon />;
     const favoriteText = formatMessage({id: 'channel_info_rhs.top_buttons.favorite', defaultMessage: 'Favorite'});
 
-    const mutedIcon = isMuted ? <BellOffOutlineIcon/> : <BellOutlineIcon/>;
+    const mutedIcon = isMuted ? <BellOffOutlineIcon /> : <BellOutlineIcon />;
     const mutedText = formatMessage({id: 'channel_info_rhs.top_buttons.mute', defaultMessage: 'Mute'});
 
     // Copy Button State
-    const copyIcon = copyLink.copiedRecently ? <CheckIcon/> : <LinkVariantIcon/>;
-    const copyText = copyLink.copiedRecently ? formatMessage({id: 'channel_info_rhs.top_buttons.copied', defaultMessage: 'Copied'}) : formatMessage({id: 'channel_info_rhs.top_buttons.copy', defaultMessage: 'Copy Link'});
+    const copyIcon = copyLink.copiedRecently ? <CheckIcon /> : <LinkVariantIcon />;
+    const copyText = copyLink.copiedRecently
+        ? formatMessage({id: 'channel_info_rhs.top_buttons.copied', defaultMessage: 'Copied'})
+        : formatMessage({id: 'channel_info_rhs.top_buttons.copy', defaultMessage: 'Copy Link'});
 
     let favoriteTooltip;
     if (isInManagedCategory) {
@@ -120,46 +124,40 @@ export default function TopButtons({
             />
         );
     } else {
-        favoriteTooltip = <FormattedMessage {...messages.favorite[channelKind]}/>;
+        favoriteTooltip = <FormattedMessage {...messages.favorite[channelKind]} />;
     }
 
     return (
         <ChannelInfoRhsTopButtons>
-            <WithTooltip
-                title={favoriteTooltip}
-            >
+            <WithTooltip title={favoriteTooltip}>
                 <TileButton
                     onClick={actions.toggleFavorite}
                     toggled={isFavorite}
                     disabled={isInManagedCategory}
                     aria-label={favoriteText}
                     id='channelInfoRHSAddFavoriteButton'
-                    icon={<Icon glyph={favoriteIcon}/>}
+                    icon={<Icon glyph={favoriteIcon} />}
                     label={favoriteText}
                 />
             </WithTooltip>
-            <WithTooltip
-                title={<FormattedMessage {...messages.mute[channelKind]}/>}
-            >
+            <WithTooltip title={<FormattedMessage {...messages.mute[channelKind]} />}>
                 <TileButton
                     onClick={actions.toggleMute}
                     toggled={isMuted}
                     aria-label={mutedText}
                     id='channelInfoRHSMuteChannelButton'
-                    icon={<Icon glyph={mutedIcon}/>}
+                    icon={<Icon glyph={mutedIcon} />}
                     label={mutedText}
                 />
             </WithTooltip>
             {canAddPeople && (
-                <WithTooltip
-                    title={<FormattedMessage {...messages.addPeople[channelKind]}/>}
-                >
+                <WithTooltip title={<FormattedMessage {...messages.addPeople[channelKind]} />}>
                     <TileButton
                         onClick={actions.addPeople}
                         id='channelInfoRHSAddPeopleButton'
                         aria-label={formatMessage({id: 'channel_info_rhs.top_buttons.add_people', defaultMessage: 'Add People'})}
                         aria-haspopup='dialog'
-                        icon={<Icon glyph={<AccountPlusOutlineIcon/>}/>}
+                        icon={<Icon glyph={<AccountPlusOutlineIcon />} />}
                         label={
                             <FormattedMessage
                                 id='channel_info_rhs.top_buttons.add_people'
@@ -170,13 +168,11 @@ export default function TopButtons({
                 </WithTooltip>
             )}
             {canCopyLink && (
-                <WithTooltip
-                    title={<FormattedMessage {...messages.copyLink[channelKind]}/>}
-                >
+                <WithTooltip title={<FormattedMessage {...messages.copyLink[channelKind]} />}>
                     <TileButton
                         onClick={copyLink.onClick}
                         aria-label={copyText}
-                        icon={<Icon glyph={copyIcon}/>}
+                        icon={<Icon glyph={copyIcon} />}
                         label={copyText}
                     />
                 </WithTooltip>

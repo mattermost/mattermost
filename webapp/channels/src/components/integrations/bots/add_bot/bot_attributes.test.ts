@@ -40,7 +40,12 @@ const buildField = (overrides: Partial<UserPropertyField> = {}, attrs: Partial<U
     attrs: {sort_order: 0, visibility: 'when_set', value_type: '', ...attrs},
 });
 
-const rowsState = (rows: string[], values: BotAttributeValues, initialValues: BotAttributeValues) => ({...emptyAttributesState('ready'), rows, values, initialValues});
+const rowsState = (rows: string[], values: BotAttributeValues, initialValues: BotAttributeValues) => ({
+    ...emptyAttributesState('ready'),
+    rows,
+    values,
+    initialValues,
+});
 
 const ADMIN = {canEditAdminManaged: true};
 const NON_ADMIN = {canEditAdminManaged: false};
@@ -56,7 +61,7 @@ describe('bot_attributes', () => {
             expect(canManageBotAttributes({owner_id: 'me'}, 'me', {manageBots: false, manageOthersBots: true})).toBe(false);
         });
 
-        test('another user\'s bot uses manageOthersBots', () => {
+        test("another user's bot uses manageOthersBots", () => {
             expect(canManageBotAttributes({owner_id: 'other'}, 'me', {manageBots: true, manageOthersBots: false})).toBe(false);
             expect(canManageBotAttributes({owner_id: 'other'}, 'me', {manageBots: false, manageOthersBots: true})).toBe(true);
         });
@@ -73,16 +78,18 @@ describe('bot_attributes', () => {
         });
 
         test('keeps set strings and string arrays, drops everything else', () => {
-            expect(normalizeAttributeValues({
-                text: 'Eng',
-                multi: ['a'],
-                empty: '',
-                emptyArray: [],
-                nullValue: null,
-                number: 5,
-                mixed: ['a', 1],
-                object: {},
-            })).toEqual({text: 'Eng', multi: ['a']});
+            expect(
+                normalizeAttributeValues({
+                    text: 'Eng',
+                    multi: ['a'],
+                    empty: '',
+                    emptyArray: [],
+                    nullValue: null,
+                    number: 5,
+                    mixed: ['a', 1],
+                    object: {},
+                }),
+            ).toEqual({text: 'Eng', multi: ['a']});
         });
     });
 
@@ -304,7 +311,11 @@ describe('bot_attributes', () => {
         test.each([
             ['no warnings', {}, '/team/integrations/confirm?type=bots&id=bot-id'],
             ['an attributes failure', {attributesFailed: true}, '/team/integrations/confirm?type=bots&id=bot-id&bot_warnings=attributes'],
-            ['roles and attributes failures', {rolesFailed: true, attributesFailed: true}, '/team/integrations/confirm?type=bots&id=bot-id&bot_warnings=roles,attributes'],
+            [
+                'roles and attributes failures',
+                {rolesFailed: true, attributesFailed: true},
+                '/team/integrations/confirm?type=bots&id=bot-id&bot_warnings=roles,attributes',
+            ],
         ])('created bot with %s lands on confirm with type and id', (_, warnings, expected) => {
             const url = getBotCreateRedirectUrl('team', 'bot-id', true, warnings);
             expect(url).toBe(expected);

@@ -51,13 +51,9 @@ describe('PluginTextbox', () => {
             suggestionListStyle: 'bottom' as const,
         };
 
-        renderWithContext(<PluginTextbox {...props}/>);
+        renderWithContext(<PluginTextbox {...props} />);
 
-        expect(mockTextboxProps).toHaveBeenCalledWith(
-            expect.objectContaining({suggestionListPosition: 'bottom'}),
-        );
-        expect(mockTextboxProps).toHaveBeenCalledWith(
-            expect.not.objectContaining({suggestionListStyle: expect.anything()}),
-        );
+        expect(mockTextboxProps).toHaveBeenCalledWith(expect.objectContaining({suggestionListPosition: 'bottom'}));
+        expect(mockTextboxProps).toHaveBeenCalledWith(expect.not.objectContaining({suggestionListStyle: expect.anything()}));
     });
 });

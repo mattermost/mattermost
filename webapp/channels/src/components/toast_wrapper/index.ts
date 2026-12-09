@@ -26,25 +26,17 @@ interface OwnProps {
 }
 
 export function makeGetRootPosts() {
-    return createSelector(
-        'makeGetRootPosts',
-        getAllPosts,
-        getCurrentUserId,
-        getCurrentChannel,
-        (allPosts, currentUserId, channel) => {
-            // Count the number of new posts that haven't been deleted and are root posts
-            return Object.values(allPosts).filter((post) => {
-                return (
-                    post.root_id === '' &&
-                    post.channel_id === channel?.id &&
-                    post.state !== Posts.POST_DELETED
-                );
-            }).reduce((map: Record<string, boolean>, obj) => {
+    return createSelector('makeGetRootPosts', getAllPosts, getCurrentUserId, getCurrentChannel, (allPosts, currentUserId, channel) => {
+        // Count the number of new posts that haven't been deleted and are root posts
+        return Object.values(allPosts)
+            .filter((post) => {
+                return post.root_id === '' && post.channel_id === channel?.id && post.state !== Posts.POST_DELETED;
+            })
+            .reduce((map: Record<string, boolean>, obj) => {
                 map[obj.id] = true;
                 return map;
             }, {});
-        },
-    );
+    });
 }
 
 export function makeCountUnreadsBelow() {
@@ -61,13 +53,17 @@ export function makeCountUnreadsBelow() {
             }
 
             // Count the number of new posts made by other users that haven't been deleted
-            return postIds.map((id) => allPosts[id]).filter((post) => {
-                return post &&
-                    post.user_id !== currentUserId &&
-                    post.state !== Posts.POST_DELETED &&
-                    post.create_at > lastViewedBottom &&
-                    (isCollapsed ? post.root_id === '' : true); // in collapsed threads mode, only count root posts
-            }).length;
+            return postIds
+                .map((id) => allPosts[id])
+                .filter((post) => {
+                    return (
+                        post &&
+                        post.user_id !== currentUserId &&
+                        post.state !== Posts.POST_DELETED &&
+                        post.create_at > lastViewedBottom &&
+                        (isCollapsed ? post.root_id === '' : true)
+                    ); // in collapsed threads mode, only count root posts
+                }).length;
         },
     );
 }
@@ -112,9 +108,12 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateToastStatus,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateToastStatus,
+            },
+            dispatch,
+        ),
     };
 }
 

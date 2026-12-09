@@ -10,11 +10,7 @@ type Props = {
     username: string;
     remoteId?: string;
 };
-const ProfilePopoverFullName = ({
-    fullname,
-    username,
-    remoteId,
-}: Props) => {
+const ProfilePopoverFullName = ({fullname, username, remoteId}: Props) => {
     if (!fullname) {
         return null;
     }

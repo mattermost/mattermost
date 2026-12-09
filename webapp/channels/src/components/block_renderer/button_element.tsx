@@ -43,7 +43,7 @@ export const ButtonElement = ({element, onAction}: ButtonElementProps) => {
         }
     }, [element.action_id, element.cookie, element.query, element.text, interactionsDisabled, isExecuting, onAction]);
 
-    if (!element.text || (!element.action_id)) {
+    if (!element.text || !element.action_id) {
         return null;
     }
 
@@ -71,9 +71,5 @@ export const ButtonElement = ({element, onAction}: ButtonElementProps) => {
         return button;
     }
 
-    return (
-        <WithTooltip title={element.tooltip}>
-            {button}
-        </WithTooltip>
-    );
+    return <WithTooltip title={element.tooltip}>{button}</WithTooltip>;
 };

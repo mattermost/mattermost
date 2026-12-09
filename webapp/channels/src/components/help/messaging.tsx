@@ -111,34 +111,58 @@ const HelpMessaging = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{'_italic_'}</code></td>
-                                <td><em>{'italic'}</em></td>
+                                <td>
+                                    <code>{'_italic_'}</code>
+                                </td>
+                                <td>
+                                    <em>{'italic'}</em>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'**bold**'}</code></td>
-                                <td><strong>{'bold'}</strong></td>
+                                <td>
+                                    <code>{'**bold**'}</code>
+                                </td>
+                                <td>
+                                    <strong>{'bold'}</strong>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'~~strikethrough~~'}</code></td>
-                                <td><del>{'strikethrough'}</del></td>
+                                <td>
+                                    <code>{'~~strikethrough~~'}</code>
+                                </td>
+                                <td>
+                                    <del>{'strikethrough'}</del>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'`In-line code`'}</code></td>
-                                <td><code className='Help__inline-code'>{'In-line code'}</code></td>
+                                <td>
+                                    <code>{'`In-line code`'}</code>
+                                </td>
+                                <td>
+                                    <code className='Help__inline-code'>{'In-line code'}</code>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'[hyperlink](https://mattermost.com)'}</code></td>
-                                <td><a href='https://mattermost.com'>{'hyperlink'}</a></td>
+                                <td>
+                                    <code>{'[hyperlink](https://mattermost.com)'}</code>
+                                </td>
+                                <td>
+                                    <a href='https://mattermost.com'>{'hyperlink'}</a>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'![embedded image](travis-ci.org/mattermost/platform.svg)'}</code></td>
+                                <td>
+                                    <code>{'![embedded image](travis-ci.org/mattermost/platform.svg)'}</code>
+                                </td>
                                 <td>
                                     <span className='Help__badge'>{'build'}</span>
                                     <span className='Help__badge Help__badge--secondary'>{'unknown'}</span>
                                 </td>
                             </tr>
                             <tr>
-                                <td><code>{':smile: :sheep: :alien:'}</code></td>
+                                <td>
+                                    <code>{':smile: :sheep: :alien:'}</code>
+                                </td>
                                 <td>{'😄 🐑 👽'}</td>
                             </tr>
                         </tbody>
@@ -155,7 +179,9 @@ const HelpMessaging = (): JSX.Element => {
                     <p>
                         <FormattedMessage
                             id='help.messaging.emoji.description'
-                            defaultMessage={'Type <code>:</code> to open an emoji autocomplete. If the existing emojis don\'t say what you want to express, you can also create your own <link>Custom Emoji</link>.'}
+                            defaultMessage={
+                                "Type <code>:</code> to open an emoji autocomplete. If the existing emojis don't say what you want to express, you can also create your own <link>Custom Emoji</link>."
+                            }
                             values={{
                                 code: (chunks: React.ReactNode) => <code>{chunks}</code>,
                                 link: (chunks: React.ReactNode) => (
@@ -186,7 +212,7 @@ const HelpMessaging = (): JSX.Element => {
                     </p>
                 </section>
 
-                <HelpLinks excludePage='messaging'/>
+                <HelpLinks excludePage='messaging' />
             </div>
         </div>
     );

@@ -11,7 +11,7 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
         },
         description: {
             id: 'admin.permissions.sysconsole_section_about.description',
-            defaultMessage: 'The ability to install or upgrade your server\'s enterprise licensing.',
+            defaultMessage: "The ability to install or upgrade your server's enterprise licensing.",
         },
     }),
     about_edition_and_license: defineMessages({
@@ -109,7 +109,8 @@ export const sectionStrings: Record<string, Record<string, MessageDescriptor>> =
         },
         description: {
             id: 'admin.permissions.sysconsole_section_user_management_system_roles.description',
-            defaultMessage: 'Restricts the System Console interface only. The underlying API endpoints are accessible to all users in a read-only state for basic product functionality.',
+            defaultMessage:
+                'Restricts the System Console interface only. The underlying API endpoints are accessible to all users in a read-only state for basic product functionality.',
         },
     }),
     environment: defineMessages({

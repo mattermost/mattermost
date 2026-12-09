@@ -44,29 +44,30 @@ type Props = {
 };
 
 const List = React.forwardRef((props: Props, ref?: React.Ref<MultiSelect<OptionValue>>) => {
-    const renderOptionValue = useCallback((
-        option: OptionValue,
-        isSelected: boolean,
-        add: (value: OptionValue) => void,
-        select: (value: OptionValue) => void,
-    ) => {
-        return (
-            <ListItem
-                ref={isSelected ? props.selectedItemRef : undefined}
-                key={'more_direct_channels_list_' + option.value}
-                option={option}
-                isSelected={isSelected}
-                add={add}
-                select={select}
-            />
-        );
-    }, [props.selectedItemRef]);
+    const renderOptionValue = useCallback(
+        (option: OptionValue, isSelected: boolean, add: (value: OptionValue) => void, select: (value: OptionValue) => void) => {
+            return (
+                <ListItem
+                    ref={isSelected ? props.selectedItemRef : undefined}
+                    key={'more_direct_channels_list_' + option.value}
+                    option={option}
+                    isSelected={isSelected}
+                    add={add}
+                    select={select}
+                />
+            );
+        },
+        [props.selectedItemRef],
+    );
 
     const dispatch = useDispatch();
 
-    const handleSubmitImmediatelyOn = useCallback((value: OptionValue) => {
-        return value.id === props.currentUserId || Boolean(value.delete_at);
-    }, [props.currentUserId]);
+    const handleSubmitImmediatelyOn = useCallback(
+        (value: OptionValue) => {
+            return value.id === props.currentUserId || Boolean(value.delete_at);
+        },
+        [props.currentUserId],
+    );
 
     const handleCreateChannel = (e: React.MouseEvent<HTMLAnchorElement, MouseEvent>) => {
         e.preventDefault();
@@ -82,14 +83,14 @@ const List = React.forwardRef((props: Props, ref?: React.Ref<MultiSelect<OptionV
             note = (
                 <FormattedMessage
                     id='more_direct_channels.new_convo_note.full'
-                    defaultMessage={'You\'ve reached the maximum number of people for this conversation. Consider creating a private channel instead.'}
+                    defaultMessage={"You've reached the maximum number of people for this conversation. Consider creating a private channel instead."}
                 />
             );
         } else {
             note = (
                 <FormattedMessage
                     id='more_direct_channels.new_convo_note'
-                    defaultMessage={'This will start a new conversation. If you\'re adding a lot of people, consider creating a private channel instead.'}
+                    defaultMessage={"This will start a new conversation. If you're adding a lot of people, consider creating a private channel instead."}
                 />
             );
         }
@@ -110,7 +111,7 @@ const List = React.forwardRef((props: Props, ref?: React.Ref<MultiSelect<OptionV
         remainingText = (
             <FormattedMessage
                 id={'multiselect.maxPeople'}
-                defaultMessage={'Use ↑↓ to browse, ↵ to select. You can\'t add more than {num} people. Please <a>create a channel</a> to include more people.'}
+                defaultMessage={"Use ↑↓ to browse, ↵ to select. You can't add more than {num} people. Please <a>create a channel</a> to include more people."}
                 values={{
                     num: MAX_SELECTABLE_VALUES,
                     a: (chunks: React.ReactNode) => {
@@ -118,7 +119,9 @@ const List = React.forwardRef((props: Props, ref?: React.Ref<MultiSelect<OptionV
                             <a
                                 href='#'
                                 onClick={(e) => handleCreateChannel(e)}
-                            >{chunks}</a>
+                            >
+                                {chunks}
+                            </a>
                         );
                     },
                 }}

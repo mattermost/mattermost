@@ -36,7 +36,6 @@ describe('FilePreview', () => {
     ];
     const uploadsInProgress = ['clientID_1'];
     const uploadsProgressPercent = {
-
         clientID_1: {
             width: 100,
             height: 100,
@@ -70,9 +69,7 @@ describe('FilePreview', () => {
     test('should call handleRemove when file removed', async () => {
         const newOnRemove = jest.fn();
         const props = {...baseProps, onRemove: newOnRemove};
-        const {container} = renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        const {container} = renderWithContext(<FilePreview {...props} />);
 
         const user = userEvent.setup();
         const removeLink = container.querySelector('a.file-preview__remove');
@@ -85,9 +82,7 @@ describe('FilePreview', () => {
 
     test('should call openModal when image thumbnail is clicked', async () => {
         openModal.mockClear();
-        renderWithContext(
-            <FilePreview {...baseProps}/>,
-        );
+        renderWithContext(<FilePreview {...baseProps} />);
 
         const user = userEvent.setup();
         const thumb = screen.getByLabelText(/file thumbnail.*test_filename/i);
@@ -106,16 +101,18 @@ describe('FilePreview', () => {
     });
 
     test('should call openModal when non-image file thumbnail is clicked', async () => {
-        const pdfFileInfos = [{
-            ...fileInfos[0],
-            id: 'file_id_pdf',
-            name: 'document.pdf',
-            type: 'application/pdf',
-            extension: 'pdf',
-            width: 0,
-            height: 0,
-            has_preview_image: false,
-        }];
+        const pdfFileInfos = [
+            {
+                ...fileInfos[0],
+                id: 'file_id_pdf',
+                name: 'document.pdf',
+                type: 'application/pdf',
+                extension: 'pdf',
+                width: 0,
+                height: 0,
+                has_preview_image: false,
+            },
+        ];
         openModal.mockClear();
         renderWithContext(
             <FilePreview
@@ -192,9 +189,7 @@ describe('FilePreview', () => {
             ],
         };
 
-        const {container} = renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        const {container} = renderWithContext(<FilePreview {...props} />);
 
         expect(screen.queryByAltText('file preview')).not.toBeInTheDocument();
         expect(container.querySelector('.file-icon.generic')).toBeInTheDocument();
@@ -214,9 +209,7 @@ describe('FilePreview', () => {
             ],
         };
 
-        renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        renderWithContext(<FilePreview {...props} />);
 
         expect(screen.getByAltText('file preview')).toHaveAttribute('src', getFileUrl(fileId));
     });
@@ -227,9 +220,7 @@ describe('FilePreview', () => {
             compactMode: true,
         };
 
-        const {container} = renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        const {container} = renderWithContext(<FilePreview {...props} />);
 
         expect(container.querySelector('.file-preview.post-image__column.compact')).toBeInTheDocument();
         expect(container.querySelector('.post-image__detail.compact')).toBeInTheDocument();
@@ -244,9 +235,7 @@ describe('FilePreview', () => {
             disabledRemoveTooltip: 'You do not have permission to edit file attachments',
         };
 
-        const {container} = renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        const {container} = renderWithContext(<FilePreview {...props} />);
 
         const disabledRemove = container.querySelector('.file-preview__remove--disabled');
         expect(disabledRemove).toBeInTheDocument();
@@ -270,9 +259,7 @@ describe('FilePreview', () => {
             disabledRemoveTooltip: 'tooltip text',
         };
 
-        const {container} = renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        const {container} = renderWithContext(<FilePreview {...props} />);
 
         expect(container.querySelector('a.file-preview__remove')).toBeInTheDocument();
         expect(container.querySelector('.file-preview__remove--disabled')).not.toBeInTheDocument();
@@ -286,9 +273,7 @@ describe('FilePreview', () => {
             disabledRemoveTooltip: undefined,
         };
 
-        const {container} = renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        const {container} = renderWithContext(<FilePreview {...props} />);
 
         expect(container.querySelector('a.file-preview__remove')).not.toBeInTheDocument();
         expect(container.querySelector('.file-preview__remove--disabled')).not.toBeInTheDocument();
@@ -300,9 +285,7 @@ describe('FilePreview', () => {
             compactMode: false,
         };
 
-        const {container} = renderWithContext(
-            <FilePreview {...props}/>,
-        );
+        const {container} = renderWithContext(<FilePreview {...props} />);
 
         expect(container.querySelector('.file-preview.post-image__column.compact')).not.toBeInTheDocument();
         expect(container.querySelector('.post-image__detail.compact')).not.toBeInTheDocument();

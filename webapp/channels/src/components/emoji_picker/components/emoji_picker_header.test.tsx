@@ -13,9 +13,7 @@ describe('components/emoji_picker/components/EmojiPickerHeader', () => {
             handleEmojiPickerClose: jest.fn(),
         };
 
-        renderWithContext(
-            <EmojiPickerHeader {...props}/>,
-        );
+        renderWithContext(<EmojiPickerHeader {...props} />);
 
         await userEvent.click(screen.getAllByRole('button')[0]);
         expect(props.handleEmojiPickerClose).toHaveBeenCalledTimes(1);

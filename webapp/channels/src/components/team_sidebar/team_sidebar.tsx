@@ -167,9 +167,7 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
     }
 
     onDragEnd = (result: DropResult) => {
-        const {
-            updateTeamsOrderForUser,
-        } = this.props.actions;
+        const {updateTeamsOrderForUser} = this.props.actions;
 
         if (!result.destination) {
             return;
@@ -186,18 +184,10 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
         };
 
         const pushElement = (list: Team[], idx: number, itemId: string): Team[] => {
-            return [
-                ...list.slice(0, idx),
-                teams.find((team) => team.id === itemId)!,
-                ...list.slice(idx, list.length),
-            ];
+            return [...list.slice(0, idx), teams.find((team) => team.id === itemId)!, ...list.slice(idx, list.length)];
         };
 
-        const newTeamsOrder = pushElement(
-            popElement(teams, sourceIndex),
-            destinationIndex,
-            result.draggableId,
-        );
+        const newTeamsOrder = pushElement(popElement(teams, sourceIndex), destinationIndex, result.draggableId);
         updateTeamsOrderForUser(newTeamsOrder.map((o: Team) => o.id));
         this.setState({teamsOrder: newTeamsOrder});
     };
@@ -302,7 +292,7 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
                     key='team-sidebar-bottom-plugin'
                     className='team-sidebar-bottom-plugin is-empty'
                 >
-                    <Pluggable pluggableName='BottomTeamSidebar'/>
+                    <Pluggable pluggableName='BottomTeamSidebar' />
                 </div>,
             );
         }
@@ -313,7 +303,8 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
             const hideLabel = intl.formatMessage({
                 id: 'team_sidebar.hide',
                 defaultMessage: 'Hide team sidebar',
-                description: 'Tooltip and accessible name of the button at the bottom of the team sidebar that hides it. The teams then move into a menu at the top of the product navigation rail.',
+                description:
+                    'Tooltip and accessible name of the button at the bottom of the team sidebar that hides it. The teams then move into a menu at the top of the product navigation rail.',
             });
             hideButton = (
                 <WithTooltip title={hideLabel}>
@@ -323,7 +314,7 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
                         aria-label={hideLabel}
                         onClick={() => this.props.actions.setTeamSidebarHidden(true)}
                     >
-                        <DockLeftIcon size={20}/>
+                        <DockLeftIcon size={20} />
                     </button>
                 </WithTooltip>
             );
@@ -340,9 +331,7 @@ export class TeamSidebar extends React.PureComponent<Props, State> {
                         className='team-wrapper'
                         id='teamSidebarWrapper'
                     >
-                        <DragDropContext
-                            onDragEnd={this.onDragEnd}
-                        >
+                        <DragDropContext onDragEnd={this.onDragEnd}>
                             <Droppable
                                 droppableId='my_teams'
                                 type='TEAM_BUTTON'

@@ -13,7 +13,7 @@ import InfoToast from './info_toast';
 describe('components/InfoToast', () => {
     const baseProps: ComponentProps<typeof InfoToast> = {
         content: {
-            icon: <CheckIcon/>,
+            icon: <CheckIcon />,
             message: 'test',
             undo: jest.fn(),
         },
@@ -22,7 +22,7 @@ describe('components/InfoToast', () => {
     };
 
     test('should close the toast on undo', async () => {
-        render(<InfoToast {...baseProps}/>);
+        render(<InfoToast {...baseProps} />);
 
         await userEvent.click(screen.getByText(/undo/i));
         expect(baseProps.content.undo).toHaveBeenCalled();
@@ -30,7 +30,7 @@ describe('components/InfoToast', () => {
     });
 
     test('should close the toast on close button click', async () => {
-        render(<InfoToast {...baseProps}/>);
+        render(<InfoToast {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /close/i}));
         expect(baseProps.onExited).toHaveBeenCalled();

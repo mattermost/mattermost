@@ -97,7 +97,7 @@ let mockChannel: Channel;
 let mockState: any;
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useSelector: (selector: (state: typeof mockState) => unknown) => selector(mockState),
     useDispatch: () => mockDispatch,
 }));
@@ -205,7 +205,7 @@ describe('components/threading/global_threads/thread_item', () => {
 
     test('should report total number of replies', () => {
         mockThread.reply_count = 9;
-        renderWithContext(<ThreadItem {...props}/>);
+        renderWithContext(<ThreadItem {...props} />);
         expect(screen.getByText('9 replies')).toBeInTheDocument();
     });
 
@@ -213,7 +213,7 @@ describe('components/threading/global_threads/thread_item', () => {
         mockThread.reply_count = 11;
         mockThread.unread_replies = 2;
 
-        const {container} = renderWithContext(<ThreadItem {...props}/>);
+        const {container} = renderWithContext(<ThreadItem {...props} />);
         expect(container.querySelector('.dot-unreads')).toBeInTheDocument();
         expect(screen.getByText('2 new replies')).toBeInTheDocument();
     });
@@ -223,18 +223,18 @@ describe('components/threading/global_threads/thread_item', () => {
         mockThread.unread_replies = 5;
         mockThread.unread_mentions = 2;
 
-        const {container} = renderWithContext(<ThreadItem {...props}/>);
+        const {container} = renderWithContext(<ThreadItem {...props} />);
         expect(container.querySelector('.dot-mentions')?.textContent).toBe('2');
         expect(screen.getByText('5 new replies')).toBeInTheDocument();
     });
 
     test('should show channel name', () => {
-        renderWithContext(<ThreadItem {...props}/>);
+        renderWithContext(<ThreadItem {...props} />);
         expect(screen.getByText('Team name')).toBeInTheDocument();
     });
 
     test('should pass required props to ThreadMenu', () => {
-        renderWithContext(<ThreadItem {...props}/>);
+        renderWithContext(<ThreadItem {...props} />);
 
         expect(capturedThreadMenuProps).toHaveProperty('hasUnreads', Boolean(mockThread.unread_replies));
         expect(capturedThreadMenuProps).toHaveProperty('threadId', mockThread.id);
@@ -243,7 +243,7 @@ describe('components/threading/global_threads/thread_item', () => {
     });
 
     test('should call Utils.handleFormattedTextClick on click', async () => {
-        const {container} = renderWithContext(<ThreadItem {...props}/>);
+        const {container} = renderWithContext(<ThreadItem {...props} />);
         const spy = jest.spyOn(Utils, 'handleFormattedTextClick').mockImplementationOnce(jest.fn());
         await userEvent.click(container.querySelector('.preview')!);
 
@@ -251,7 +251,7 @@ describe('components/threading/global_threads/thread_item', () => {
     });
 
     test('should allow marking as unread on alt + click', () => {
-        const {container} = renderWithContext(<ThreadItem {...props}/>);
+        const {container} = renderWithContext(<ThreadItem {...props} />);
         fireEvent.click(container.querySelector('div.ThreadItem')!, {altKey: true});
         expect(updateThreadRead).not.toHaveBeenCalled();
         expect(markLastPostInThreadAsUnread).toHaveBeenCalledWith('user_id', 'tid', '1y8hpek81byspd4enyk9mp1ncw');

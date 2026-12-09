@@ -37,10 +37,12 @@ export default function ProductSwitcherMarketplaceMenuItem(props: Props) {
     }
 
     function handleClick() {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.PLUGIN_MARKETPLACE,
-            dialogType: MarketplaceModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.PLUGIN_MARKETPLACE,
+                dialogType: MarketplaceModal,
+            }),
+        );
     }
 
     return (
@@ -49,7 +51,7 @@ export default function ProductSwitcherMarketplaceMenuItem(props: Props) {
             permissions={[Permissions.SYSCONSOLE_WRITE_PLUGINS]}
         >
             <Menu.Item
-                leadingElement={<ViewGridPlusOutlineIcon size={18}/>}
+                leadingElement={<ViewGridPlusOutlineIcon size={18} />}
                 labels={
                     <FormattedMessage
                         id='globalHeader.productSwitcherMenu.marketplaceMenuItem.label'
@@ -61,4 +63,3 @@ export default function ProductSwitcherMarketplaceMenuItem(props: Props) {
         </TeamPermissionGate>
     );
 }
-

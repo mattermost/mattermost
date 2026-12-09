@@ -5,6 +5,7 @@ import React from 'react';
 
 import MultiSelectCard from './multi_select_card';
 import type {Props as CardProps} from './multi_select_card';
+
 import './index.scss';
 
 type Props = {
@@ -17,9 +18,7 @@ export default function MultiSelectCards(props: Props) {
     const size = props.size || 'regular';
 
     return (
-        <div
-            className='MultiSelectCards'
-        >
+        <div className='MultiSelectCards'>
             {props.cards.map((card) => (
                 <MultiSelectCard
                     size={size}

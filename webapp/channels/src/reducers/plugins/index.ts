@@ -15,12 +15,7 @@ import {extractChannelSettingsTab} from 'utils/plugins/channel_settings_extracti
 import {extractPluginUserSettings} from 'utils/plugins/user_settings_extraction';
 
 import type {MMAction} from 'types/store';
-import type {
-    PluginsState,
-    AdminConsolePluginComponent,
-    AdminConsolePluginCustomSection,
-    PostDropdownMenuAction,
-} from 'types/store/plugins';
+import type {PluginsState, AdminConsolePluginComponent, AdminConsolePluginCustomSection, PostDropdownMenuAction} from 'types/store/plugins';
 
 function hasMenuId(menu: PostDropdownMenuAction, menuId: string) {
     if (!menu.subMenu) {
@@ -147,36 +142,36 @@ function removePluginComponent(state: PluginsState['components'], action: AnyAct
 
 function plugins(state: IDMappedObjects<ClientPluginManifest> = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_WEBAPP_PLUGINS: {
-        if (action.data) {
-            const nextState: IDMappedObjects<ClientPluginManifest> = {};
-            action.data.forEach((p: ClientPluginManifest) => {
-                nextState[p.id] = p;
-            });
-            return nextState;
+        case ActionTypes.RECEIVED_WEBAPP_PLUGINS: {
+            if (action.data) {
+                const nextState: IDMappedObjects<ClientPluginManifest> = {};
+                action.data.forEach((p: ClientPluginManifest) => {
+                    nextState[p.id] = p;
+                });
+                return nextState;
+            }
+            return state;
         }
-        return state;
-    }
-    case ActionTypes.RECEIVED_WEBAPP_PLUGIN: {
-        if (action.data) {
-            const nextState = {...state};
-            nextState[action.data.id] = action.data;
-            return nextState;
+        case ActionTypes.RECEIVED_WEBAPP_PLUGIN: {
+            if (action.data) {
+                const nextState = {...state};
+                nextState[action.data.id] = action.data;
+                return nextState;
+            }
+            return state;
         }
-        return state;
-    }
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN: {
-        if (action.data && state[action.data.id]) {
-            const nextState = {...state};
-            Reflect.deleteProperty(nextState, action.data.id);
-            return nextState;
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN: {
+            if (action.data && state[action.data.id]) {
+                const nextState = {...state};
+                Reflect.deleteProperty(nextState, action.data.id);
+                return nextState;
+            }
+            return state;
         }
-        return state;
-    }
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
@@ -244,295 +239,301 @@ const initialComponents: PluginsState['components'] = {
 
 function components(state: PluginsState['components'] = initialComponents, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_PLUGIN_COMPONENT: {
-        if (action.name && action.data) {
-            const pluggableType = action.name as keyof PluginsState['components'];
-            const nextState = {...state};
-            const currentArray = nextState[pluggableType] || [];
-            const nextArray = [...currentArray];
-            let actionData = action.data;
-            if (action.name === 'PostDropdownMenu' && actionData.parentMenuId) {
-                // Remove the menu from nextArray to rebuild it later.
-                const menu = remove(nextArray as PostDropdownMenuAction[], (c) => hasMenuId(c, actionData.parentMenuId) && c.pluginId === actionData.pluginId);
+        case ActionTypes.RECEIVED_PLUGIN_COMPONENT: {
+            if (action.name && action.data) {
+                const pluggableType = action.name as keyof PluginsState['components'];
+                const nextState = {...state};
+                const currentArray = nextState[pluggableType] || [];
+                const nextArray = [...currentArray];
+                let actionData = action.data;
+                if (action.name === 'PostDropdownMenu' && actionData.parentMenuId) {
+                    // Remove the menu from nextArray to rebuild it later.
+                    const menu = remove(
+                        nextArray as PostDropdownMenuAction[],
+                        (c) => hasMenuId(c, actionData.parentMenuId) && c.pluginId === actionData.pluginId,
+                    );
 
-                // Request is for an unknown menuId, return original state.
-                if (!menu[0]) {
-                    return state;
+                    // Request is for an unknown menuId, return original state.
+                    if (!menu[0]) {
+                        return state;
+                    }
+                    actionData = buildMenu(menu[0], actionData);
                 }
-                actionData = buildMenu(menu[0], actionData);
+                nextArray.push(actionData);
+                nextArray.sort(sortComponents);
+                nextState[pluggableType] = nextArray as any;
+                return nextState;
             }
-            nextArray.push(actionData);
-            nextArray.sort(sortComponents);
-            nextState[pluggableType] = nextArray as any;
-            return nextState;
+            return state;
         }
-        return state;
-    }
-    case ActionTypes.REMOVED_PLUGIN_COMPONENT:
-        return removePluginComponent(state, action);
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN:
-        return removePluginComponents(state, action);
+        case ActionTypes.REMOVED_PLUGIN_COMPONENT:
+            return removePluginComponent(state, action);
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN:
+            return removePluginComponents(state, action);
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return initialComponents;
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return initialComponents;
+        default:
+            return state;
     }
 }
 
 function postTypes(state: PluginsState['postTypes'] = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_PLUGIN_POST_COMPONENT: {
-        if (action.data) {
-            // Skip saving the component if one already exists and the new plugin id
-            // is lower alphabetically
-            const currentPost = state[action.data.type];
-            if (currentPost && action.data.pluginId > currentPost.pluginId) {
-                return state;
+        case ActionTypes.RECEIVED_PLUGIN_POST_COMPONENT: {
+            if (action.data) {
+                // Skip saving the component if one already exists and the new plugin id
+                // is lower alphabetically
+                const currentPost = state[action.data.type];
+                if (currentPost && action.data.pluginId > currentPost.pluginId) {
+                    return state;
+                }
+
+                const nextState = {...state};
+                nextState[action.data.type] = action.data;
+                return nextState;
             }
-
-            const nextState = {...state};
-            nextState[action.data.type] = action.data;
-            return nextState;
+            return state;
         }
-        return state;
-    }
-    case ActionTypes.REMOVED_PLUGIN_POST_COMPONENT:
-        return removePostPluginComponent(state, action);
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN:
-        return removePostPluginComponents(state, action);
+        case ActionTypes.REMOVED_PLUGIN_POST_COMPONENT:
+            return removePostPluginComponent(state, action);
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN:
+            return removePostPluginComponents(state, action);
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function postCardTypes(state: PluginsState['postTypes'] = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_PLUGIN_POST_CARD_COMPONENT: {
-        if (action.data) {
-            // Skip saving the component if one already exists and the new plugin id
-            // is lower alphabetically
-            const currentPost = state[action.data.type];
-            if (currentPost && action.data.pluginId > currentPost.pluginId) {
-                return state;
+        case ActionTypes.RECEIVED_PLUGIN_POST_CARD_COMPONENT: {
+            if (action.data) {
+                // Skip saving the component if one already exists and the new plugin id
+                // is lower alphabetically
+                const currentPost = state[action.data.type];
+                if (currentPost && action.data.pluginId > currentPost.pluginId) {
+                    return state;
+                }
+
+                const nextState = {...state};
+                nextState[action.data.type] = action.data;
+                return nextState;
             }
-
-            const nextState = {...state};
-            nextState[action.data.type] = action.data;
-            return nextState;
+            return state;
         }
-        return state;
-    }
-    case ActionTypes.REMOVED_PLUGIN_POST_CARD_COMPONENT:
-        return removePostPluginComponent(state, action);
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN:
-        return removePostPluginComponents(state, action);
+        case ActionTypes.REMOVED_PLUGIN_POST_CARD_COMPONENT:
+            return removePostPluginComponent(state, action);
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN:
+            return removePostPluginComponents(state, action);
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function adminConsoleReducers(state: {[pluginId: string]: any} = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_ADMIN_CONSOLE_REDUCER: {
-        if (action.data) {
-            const nextState = {...state};
-            nextState[action.data.pluginId] = action.data.reducer;
-            return nextState;
+        case ActionTypes.RECEIVED_ADMIN_CONSOLE_REDUCER: {
+            if (action.data) {
+                const nextState = {...state};
+                nextState[action.data.pluginId] = action.data.reducer;
+                return nextState;
+            }
+            return state;
         }
-        return state;
-    }
-    case ActionTypes.REMOVED_ADMIN_CONSOLE_REDUCER: {
-        if (action.data && state[action.data.pluginId]) {
-            const nextState = {...state};
-            delete nextState[action.data.pluginId];
-            return nextState;
+        case ActionTypes.REMOVED_ADMIN_CONSOLE_REDUCER: {
+            if (action.data && state[action.data.pluginId]) {
+                const nextState = {...state};
+                delete nextState[action.data.pluginId];
+                return nextState;
+            }
+            return state;
         }
-        return state;
-    }
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN:
-        if (action.data && state[action.data.id]) {
-            const nextState = {...state};
-            delete nextState[action.data.id];
-            return nextState;
-        }
-        return state;
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN:
+            if (action.data && state[action.data.id]) {
+                const nextState = {...state};
+                delete nextState[action.data.id];
+                return nextState;
+            }
+            return state;
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function adminConsoleCustomComponents(state: {[pluginId: string]: Record<string, AdminConsolePluginComponent>} = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_ADMIN_CONSOLE_CUSTOM_COMPONENT: {
-        if (!action.data) {
+        case ActionTypes.RECEIVED_ADMIN_CONSOLE_CUSTOM_COMPONENT: {
+            if (!action.data) {
+                return state;
+            }
+
+            const pluginId = action.data.pluginId;
+            const key = action.data.key.toLowerCase();
+
+            const nextState = {...state};
+            let nextArray: Record<string, AdminConsolePluginComponent> = {};
+            if (nextState[pluginId]) {
+                nextArray = {...nextState[pluginId]};
+            }
+            nextArray[key] = action.data;
+            nextState[pluginId] = nextArray;
+
+            return nextState;
+        }
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN: {
+            if (!action.data || !state[action.data.id]) {
+                return state;
+            }
+
+            const pluginId = action.data.id;
+            const nextState = {...state};
+            delete nextState[pluginId];
+            return nextState;
+        }
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
             return state;
-        }
-
-        const pluginId = action.data.pluginId;
-        const key = action.data.key.toLowerCase();
-
-        const nextState = {...state};
-        let nextArray: Record<string, AdminConsolePluginComponent> = {};
-        if (nextState[pluginId]) {
-            nextArray = {...nextState[pluginId]};
-        }
-        nextArray[key] = action.data;
-        nextState[pluginId] = nextArray;
-
-        return nextState;
-    }
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN: {
-        if (!action.data || !state[action.data.id]) {
-            return state;
-        }
-
-        const pluginId = action.data.id;
-        const nextState = {...state};
-        delete nextState[pluginId];
-        return nextState;
-    }
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
     }
 }
 
 function adminConsoleCustomSections(state: {[pluginId: string]: Record<string, AdminConsolePluginCustomSection>} = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_ADMIN_CONSOLE_CUSTOM_SECTION: {
-        if (!action.data) {
+        case ActionTypes.RECEIVED_ADMIN_CONSOLE_CUSTOM_SECTION: {
+            if (!action.data) {
+                return state;
+            }
+
+            const pluginId = action.data.pluginId;
+            const key = action.data.key.toLowerCase();
+
+            const nextState = {...state};
+            let nextObject: Record<string, AdminConsolePluginCustomSection> = {};
+            if (nextState[pluginId]) {
+                nextObject = {...nextState[pluginId]};
+            }
+            nextObject[key] = action.data;
+            nextState[pluginId] = nextObject;
+
+            return nextState;
+        }
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN: {
+            if (!action.data || !state[action.data.id]) {
+                return state;
+            }
+
+            const pluginId = action.data.id;
+            const nextState = {...state};
+            delete nextState[pluginId];
+            return nextState;
+        }
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
             return state;
-        }
-
-        const pluginId = action.data.pluginId;
-        const key = action.data.key.toLowerCase();
-
-        const nextState = {...state};
-        let nextObject: Record<string, AdminConsolePluginCustomSection> = {};
-        if (nextState[pluginId]) {
-            nextObject = {...nextState[pluginId]};
-        }
-        nextObject[key] = action.data;
-        nextState[pluginId] = nextObject;
-
-        return nextState;
-    }
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN: {
-        if (!action.data || !state[action.data.id]) {
-            return state;
-        }
-
-        const pluginId = action.data.id;
-        const nextState = {...state};
-        delete nextState[pluginId];
-        return nextState;
-    }
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
     }
 }
 
 function siteStatsHandlers(state: PluginsState['siteStatsHandlers'] = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_PLUGIN_STATS_HANDLER:
-        if (action.data) {
-            const nextState = {...state};
-            nextState[action.data.pluginId] = action.data.handler;
-            return nextState;
-        }
-        return state;
+        case ActionTypes.RECEIVED_PLUGIN_STATS_HANDLER:
+            if (action.data) {
+                const nextState = {...state};
+                nextState[action.data.pluginId] = action.data.handler;
+                return nextState;
+            }
+            return state;
 
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN:
-        if (action.data) {
-            const nextState = {...state};
-            delete nextState[action.data.id];
-            return nextState;
-        }
-        return state;
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN:
+            if (action.data) {
+                const nextState = {...state};
+                delete nextState[action.data.id];
+                return nextState;
+            }
+            return state;
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function channelSettingsTabs(state: PluginsState['channelSettingsTabs'] = [], action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_PLUGIN_CHANNEL_SETTINGS_TAB: {
-        if (!action.data) {
+        case ActionTypes.RECEIVED_PLUGIN_CHANNEL_SETTINGS_TAB: {
+            if (!action.data) {
+                return state;
+            }
+            const normalized = extractChannelSettingsTab(action.data);
+            if (!normalized) {
+                // eslint-disable-next-line no-console
+                console.warn(
+                    `Plugin ${action.data.pluginId} is trying to register an invalid channel settings tab. Contact the plugin developer to fix this issue.`,
+                );
+                return state;
+            }
+            const nextState = [...state, normalized];
+            nextState.sort(sortComponents);
+            return nextState;
+        }
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN:
+            if (action.data) {
+                return state.filter((tab) => tab.pluginId !== action.data.id);
+            }
             return state;
-        }
-        const normalized = extractChannelSettingsTab(action.data);
-        if (!normalized) {
-            // eslint-disable-next-line no-console
-            console.warn(`Plugin ${action.data.pluginId} is trying to register an invalid channel settings tab. Contact the plugin developer to fix this issue.`);
-            return state;
-        }
-        const nextState = [...state, normalized];
-        nextState.sort(sortComponents);
-        return nextState;
-    }
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN:
-        if (action.data) {
-            return state.filter((tab) => tab.pluginId !== action.data.id);
-        }
-        return state;
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return [];
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return [];
+        default:
+            return state;
     }
 }
 
 function userSettings(state: PluginsState['userSettings'] = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.RECEIVED_PLUGIN_USER_SETTINGS:
-        if (action.data) {
-            const extractedConfiguration = extractPluginUserSettings(action.data.setting, action.data.pluginId);
-            if (!extractedConfiguration) {
-                // eslint-disable-next-line no-console
-                console.warn(`Plugin ${action.data.pluginId} is trying to register an invalid configuration. Contact the plugin developer to fix this issue.`);
-                return state;
+        case ActionTypes.RECEIVED_PLUGIN_USER_SETTINGS:
+            if (action.data) {
+                const extractedConfiguration = extractPluginUserSettings(action.data.setting, action.data.pluginId);
+                if (!extractedConfiguration) {
+                    // eslint-disable-next-line no-console
+                    console.warn(
+                        `Plugin ${action.data.pluginId} is trying to register an invalid configuration. Contact the plugin developer to fix this issue.`,
+                    );
+                    return state;
+                }
+                const nextState = {...state};
+                nextState[action.data.pluginId] = extractedConfiguration;
+                return nextState;
             }
-            const nextState = {...state};
-            nextState[action.data.pluginId] = extractedConfiguration;
-            return nextState;
-        }
-        return state;
-    case ActionTypes.REMOVED_WEBAPP_PLUGIN:
-        if (action.data) {
-            const nextState = {...state};
-            delete nextState[action.data.id];
-            return nextState;
-        }
-        return state;
+            return state;
+        case ActionTypes.REMOVED_WEBAPP_PLUGIN:
+            if (action.data) {
+                const nextState = {...state};
+                delete nextState[action.data.id];
+                return nextState;
+            }
+            return state;
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 export default combineReducers({
-
     // object where every key is a plugin id and values are webapp plugin manifests
     plugins,
 

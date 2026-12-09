@@ -31,12 +31,12 @@ type NotificationWrapperProps = {
 const NotificationWrapper = styled.div(({color}: NotificationWrapperProps) => {
     return css`
         display: grid;
-        grid-template-columns: minmax(0px, max-content) 1fr  minmax(0px, max-content);
+        grid-template-columns: minmax(0px, max-content) 1fr minmax(0px, max-content);
         grid-template-rows: auto;
         grid-template-areas:
-          "icon title close"
-          ". text ."
-          ". actions .";
+            'icon title close'
+            '. text .'
+            '. actions .';
         column-gap: 4px;
 
         padding: 16px;
@@ -85,19 +85,19 @@ const NotificationBox = ({variant, title, text, id = ''}: NotificationProps) => 
 
     let icon = null;
     switch (variant) {
-    case 'info':
-        icon = <InformationOutlineIcon {...iconProps}/>;
-        break;
-    case 'success':
-        icon = <CheckIcon {...iconProps}/>;
-        break;
-    case 'warning':
-    case 'danger':
-        icon = <AlertOutlineIcon {...iconProps}/>;
-        break;
-    case 'general':
-    default:
-        break;
+        case 'info':
+            icon = <InformationOutlineIcon {...iconProps} />;
+            break;
+        case 'success':
+            icon = <CheckIcon {...iconProps} />;
+            break;
+        case 'warning':
+        case 'danger':
+            icon = <AlertOutlineIcon {...iconProps} />;
+            break;
+        case 'general':
+        default:
+            break;
     }
 
     return (
@@ -105,9 +105,7 @@ const NotificationBox = ({variant, title, text, id = ''}: NotificationProps) => 
             color={color}
             data-testid={`notification${id ? `_${id}` : ''}`}
         >
-            <NotificationIcon>
-                {icon}
-            </NotificationIcon>
+            <NotificationIcon>{icon}</NotificationIcon>
             {title && <NotificationTitle>{title}</NotificationTitle>}
             {text && (
                 <NotificationText

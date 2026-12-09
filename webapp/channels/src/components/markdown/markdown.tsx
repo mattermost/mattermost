@@ -20,7 +20,6 @@ import type {PropsFromRedux} from './index';
 export type Props = PropsFromRedux & OwnProps;
 
 export type OwnProps = {
-
     /**
      * Any additional text formatting options to be used
      */
@@ -123,18 +122,21 @@ function Markdown({
         );
     }
 
-    const inputOptions = Object.assign({
-        siteURL,
-        mentionKeys,
-        highlightKeys,
-        atMentions: true,
-        channelNamesMap,
-        team,
-        minimumHashtagLength,
-        managedResourcePaths,
-        editedAt,
-        postId,
-    }, options);
+    const inputOptions = Object.assign(
+        {
+            siteURL,
+            mentionKeys,
+            highlightKeys,
+            atMentions: true,
+            channelNamesMap,
+            team,
+            minimumHashtagLength,
+            managedResourcePaths,
+            editedAt,
+            postId,
+        },
+        options,
+    );
 
     const htmlFormattedText = formatText(message, inputOptions, emojiMap);
 

@@ -36,11 +36,7 @@ describe('components/ChannelSelectorModal', () => {
         onChannelsSelected: jest.fn(),
         groupID: '',
         actions: {
-            loadChannels: jest.fn().mockResolvedValue({data: [
-                channel1,
-                channel2,
-                channel3,
-            ]}),
+            loadChannels: jest.fn().mockResolvedValue({data: [channel1, channel2, channel3]}),
             setModalSearchTerm: jest.fn(),
             searchChannels: jest.fn(() => Promise.resolve({data: []})),
             searchAllChannels: jest.fn(() => Promise.resolve({data: []})),
@@ -48,11 +44,7 @@ describe('components/ChannelSelectorModal', () => {
     };
 
     test('should show custom no options message when no channels and no search term', async () => {
-        const customMessage = (
-            <div className='custom-message'>
-                {'No private channels available'}
-            </div>
-        );
+        const customMessage = <div className='custom-message'>{'No private channels available'}</div>;
 
         // Use a loadChannels that resolves with empty data so componentDidMount doesn't populate channels
         const loadChannels = jest.fn().mockResolvedValue({data: []});
@@ -81,11 +73,7 @@ describe('components/ChannelSelectorModal', () => {
     });
 
     test('should not show custom message when user is searching', () => {
-        const customMessage = (
-            <div className='custom-message'>
-                {'No private channels available'}
-            </div>
-        );
+        const customMessage = <div className='custom-message'>{'No private channels available'}</div>;
 
         const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
         const {container} = renderWithContext(
@@ -110,9 +98,7 @@ describe('components/ChannelSelectorModal', () => {
     });
 
     test('renders fallback channel icon when matcher returns false', () => {
-        const openChannel: ChannelWithTeamData = Object.assign(
-            TestHelper.getChannelWithTeamDataMock({id: 'ch-open', type: 'O', delete_at: 0}),
-        );
+        const openChannel: ChannelWithTeamData = Object.assign(TestHelper.getChannelWithTeamDataMock({id: 'ch-open', type: 'O', delete_at: 0}));
         const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
         renderWithContext(
             <ChannelSelectorModal
@@ -132,9 +118,7 @@ describe('components/ChannelSelectorModal', () => {
     });
 
     test('does not render channel icon for DM channels', () => {
-        const dmChannel: ChannelWithTeamData = Object.assign(
-            TestHelper.getChannelWithTeamDataMock({id: 'ch-dm', type: 'D', delete_at: 0}),
-        );
+        const dmChannel: ChannelWithTeamData = Object.assign(TestHelper.getChannelWithTeamDataMock({id: 'ch-dm', type: 'D', delete_at: 0}));
         const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
         renderWithContext(
             <ChannelSelectorModal
@@ -151,9 +135,7 @@ describe('components/ChannelSelectorModal', () => {
     });
 
     test('renders override icon-shield-outline when matcher matches', () => {
-        const openChannel: ChannelWithTeamData = Object.assign(
-            TestHelper.getChannelWithTeamDataMock({id: 'ch-open', type: 'O', delete_at: 0}),
-        );
+        const openChannel: ChannelWithTeamData = Object.assign(TestHelper.getChannelWithTeamDataMock({id: 'ch-open', type: 'O', delete_at: 0}));
         const ref = React.createRef<InstanceType<typeof ChannelSelectorModal>>();
         renderWithContext(
             <ChannelSelectorModal

@@ -14,7 +14,6 @@ import ActivityLog from 'components/activity_log_modal/components/activity_log';
 import './activity_log_modal.scss';
 
 export type Props = {
-
     /**
      * The current user id
      */
@@ -36,7 +35,6 @@ export type Props = {
     onHide: () => void;
 
     actions: {
-
         /**
          * Function to refresh sessions from server
          */
@@ -49,27 +47,21 @@ export type Props = {
     };
 };
 
-const ActivityLogModal = ({
-    currentUserId,
-    sessions,
-    locale,
-    onHide,
-    actions: {
-        getSessions,
-        revokeSession,
-    },
-}: Props) => {
-    const submitRevoke = useCallback((altId: string, e: React.MouseEvent) => {
-        e.preventDefault();
-        const modalContent = (e.target as Element)?.closest('.modal-content');
-        modalContent?.classList.add('animation--highlight');
-        setTimeout(() => {
-            modalContent?.classList.remove('animation--highlight');
-        }, 1500);
-        revokeSession(currentUserId, altId).then(() => {
-            getSessions(currentUserId);
-        });
-    }, [currentUserId, revokeSession, getSessions]);
+const ActivityLogModal = ({currentUserId, sessions, locale, onHide, actions: {getSessions, revokeSession}}: Props) => {
+    const submitRevoke = useCallback(
+        (altId: string, e: React.MouseEvent) => {
+            e.preventDefault();
+            const modalContent = (e.target as Element)?.closest('.modal-content');
+            modalContent?.classList.add('animation--highlight');
+            setTimeout(() => {
+                modalContent?.classList.remove('animation--highlight');
+            }, 1500);
+            revokeSession(currentUserId, altId).then(() => {
+                getSessions(currentUserId);
+            });
+        },
+        [currentUserId, revokeSession, getSessions],
+    );
 
     useEffect(() => {
         getSessions(currentUserId);

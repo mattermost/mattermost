@@ -31,9 +31,7 @@ describe('components/PostProfilePicture', () => {
 
     test('no status and post icon override specified, default props', () => {
         const props: Props = baseProps;
-        renderWithContext(
-            <PostProfilePicture {...props}/>,
-        );
+        renderWithContext(<PostProfilePicture {...props} />);
 
         expect(screen.queryByLabelText('Online')).not.toBeInTheDocument();
 
@@ -46,9 +44,7 @@ describe('components/PostProfilePicture', () => {
             ...baseProps,
             status: 'away',
         };
-        renderWithContext(
-            <PostProfilePicture {...props}/>,
-        );
+        renderWithContext(<PostProfilePicture {...props} />);
 
         // status is given, 'Away' should be in the dom
         expect(screen.getByLabelText('Away')).toBeInTheDocument();

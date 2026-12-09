@@ -5,7 +5,18 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {getAccessControlPolicy, deleteAccessControlPolicy, assignChannelsToAccessControlPolicy, searchAccessControlPolicies, unassignChannelsFromAccessControlPolicy, createAccessControlPolicy, getAccessControlFields, getVisualAST, validateExpressionAgainstRequester, searchUsersForExpression} from 'mattermost-redux/actions/access_control';
+import {
+    getAccessControlPolicy,
+    deleteAccessControlPolicy,
+    assignChannelsToAccessControlPolicy,
+    searchAccessControlPolicies,
+    unassignChannelsFromAccessControlPolicy,
+    createAccessControlPolicy,
+    getAccessControlFields,
+    getVisualAST,
+    validateExpressionAgainstRequester,
+    searchUsersForExpression,
+} from 'mattermost-redux/actions/access_control';
 import {
     addChannelMember,
     deleteChannel,
@@ -115,41 +126,44 @@ function mapDispatchToProps(dispatch: Dispatch) {
     return {
         actions: {
             patchChannelAttributeValues,
-            ...bindActionCreators({
-                getGroups: fetchAssociatedGroups,
-                linkGroupSyncable,
-                unlinkGroupSyncable,
-                membersMinusGroupMembers,
-                setNavigationBlocked: setNavigationBlocked as any,
-                getChannel: fetchChannel,
-                getTeam: fetchTeam,
-                getChannelModerations: fetchChannelModerations,
-                patchChannel,
-                updateChannelPrivacy,
-                patchGroupSyncable,
-                patchChannelModerations,
-                loadScheme,
-                addChannelMember,
-                removeChannelMember,
-                updateChannelMemberSchemeRoles,
-                deleteChannel,
-                unarchiveChannel,
-                getAccessControlPolicy,
-                assignChannelToAccessControlPolicy,
-                unassignChannelsFromAccessControlPolicy,
-                deleteAccessControlPolicy,
-                searchPolicies: searchAccessControlPolicies,
+            ...bindActionCreators(
+                {
+                    getGroups: fetchAssociatedGroups,
+                    linkGroupSyncable,
+                    unlinkGroupSyncable,
+                    membersMinusGroupMembers,
+                    setNavigationBlocked: setNavigationBlocked as any,
+                    getChannel: fetchChannel,
+                    getTeam: fetchTeam,
+                    getChannelModerations: fetchChannelModerations,
+                    patchChannel,
+                    updateChannelPrivacy,
+                    patchGroupSyncable,
+                    patchChannelModerations,
+                    loadScheme,
+                    addChannelMember,
+                    removeChannelMember,
+                    updateChannelMemberSchemeRoles,
+                    deleteChannel,
+                    unarchiveChannel,
+                    getAccessControlPolicy,
+                    assignChannelToAccessControlPolicy,
+                    unassignChannelsFromAccessControlPolicy,
+                    deleteAccessControlPolicy,
+                    searchPolicies: searchAccessControlPolicies,
 
-                // Channel-level access rules actions
-                getAccessControlFields,
-                getVisualAST,
-                saveChannelAccessPolicy: createAccessControlPolicy,
-                validateChannelExpression: validateExpressionAgainstRequester,
-                createAccessControlSyncJob: createJob,
-                searchUsersForExpression,
-                getChannelMembers,
-                getProfilesByIds,
-            }, dispatch),
+                    // Channel-level access rules actions
+                    getAccessControlFields,
+                    getVisualAST,
+                    saveChannelAccessPolicy: createAccessControlPolicy,
+                    validateChannelExpression: validateExpressionAgainstRequester,
+                    createAccessControlSyncJob: createJob,
+                    searchUsersForExpression,
+                    getChannelMembers,
+                    getProfilesByIds,
+                },
+                dispatch,
+            ),
         },
     };
 }

@@ -14,8 +14,7 @@ type Props = {
 };
 
 export function ExportErrorModal({error, onExited}: Props) {
-    const isInProgress = error.status_code === 400 &&
-        error.server_error_id === 'app.report.start_users_batch_export.job_exists';
+    const isInProgress = error.status_code === 400 && error.server_error_id === 'app.report.start_users_batch_export.job_exists';
 
     let title = (
         <FormattedMessage
@@ -44,7 +43,9 @@ export function ExportErrorModal({error, onExited}: Props) {
         message = (
             <FormattedMessage
                 id='export_error_modal.inProgress.desc'
-                defaultMessage={'You\'ve already started an export of this data. Please wait a few more minutes to access the CSV file or to generate the report again.'}
+                defaultMessage={
+                    "You've already started an export of this data. Please wait a few more minutes to access the CSV file or to generate the report again."
+                }
             />
         );
     }

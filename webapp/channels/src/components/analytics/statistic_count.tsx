@@ -16,15 +16,7 @@ type Props = {
     formatter?: (value: number) => string;
 };
 
-const StatisticCount = ({
-    title,
-    icon,
-    count,
-    id,
-    children,
-    status,
-    formatter,
-}: Props) => {
+const StatisticCount = ({title, icon, count, id, children, status, formatter}: Props) => {
     const loading = (
         <FormattedMessage
             id='analytics.chart.loading'
@@ -55,7 +47,7 @@ const StatisticCount = ({
                     })}
                 >
                     {title}
-                    <i className={'fa ' + icon}/>
+                    <i className={'fa ' + icon} />
                 </div>
                 <div
                     data-testid={id}

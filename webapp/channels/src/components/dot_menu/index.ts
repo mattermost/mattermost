@@ -16,26 +16,14 @@ import {getPost} from 'mattermost-redux/selectors/entities/posts';
 import {getBool, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {makeGetPostAttributeFields} from 'mattermost-redux/selectors/entities/properties';
 import {isChannelWriteDenied} from 'mattermost-redux/selectors/entities/roles';
-import {
-    getCurrentTeamId,
-    getCurrentTeam,
-    getTeam,
-    contentFlaggingEnabledInTeam,
-} from 'mattermost-redux/selectors/entities/teams';
+import {getCurrentTeamId, getCurrentTeam, getTeam, contentFlaggingEnabledInTeam} from 'mattermost-redux/selectors/entities/teams';
 import {makeGetThreadOrSynthetic} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUserId, getCurrentUserMentionKeys, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {isSystemMessage} from 'mattermost-redux/utils/post_utils';
 
 import {burnPostNow} from 'actions/burn_on_read_deletion';
-import {
-    flagPost,
-    unflagPost,
-    pinPost,
-    unpinPost,
-    setEditingPost,
-    markPostAsUnread,
-} from 'actions/post_actions';
+import {flagPost, unflagPost, pinPost, unpinPost, setEditingPost, markPostAsUnread} from 'actions/post_actions';
 import {quoteTextFromPost} from 'actions/views/drafts';
 import {openModal, closeModal} from 'actions/views/modals';
 import {isBurnOnReadPost, isThisPostBurnOnReadPost, shouldDisplayConcealedPlaceholder} from 'selectors/burn_on_read_posts';
@@ -90,15 +78,13 @@ function makeMapStateToProps() {
 
         if (
             collapsedThreads &&
-            rootId && !systemMessage &&
-            (
-
-                // default prop location would be CENTER
-                !ownProps.location ||
+            rootId &&
+            !systemMessage &&
+            // default prop location would be CENTER
+            (!ownProps.location ||
                 ownProps.location === Locations.RHS_ROOT ||
                 ownProps.location === Locations.RHS_COMMENT ||
-                ownProps.location === Locations.CENTER
-            )
+                ownProps.location === Locations.CENTER)
         ) {
             const root = getPost(state, rootId);
             if (root) {
@@ -107,8 +93,7 @@ function makeMapStateToProps() {
                 const currentUserMentionKeys = getCurrentUserMentionKeys(state);
                 const rootMessageMentionKeys = allAtMentions(root.message);
                 isFollowingThread = thread.is_following;
-                isMentionedInRootPost = thread.reply_count === 0 &&
-                    matchUserMentionTriggersWithMessageMentions(currentUserMentionKeys, rootMessageMentionKeys);
+                isMentionedInRootPost = thread.reply_count === 0 && matchUserMentionTriggersWithMessageMentions(currentUserMentionKeys, rootMessageMentionKeys);
                 threadId = thread.id;
             }
         }
@@ -163,12 +148,14 @@ function makeMapStateToProps() {
             canMove: channel && !isBoRPost ? canWrangler(state, channel.type, threadReplyCount) : false,
             canReply: !systemMessage && !isBoRPost && ownProps.location === Locations.CENTER && !isChannelWriteDenied(state, post.channel_id),
             canForward: !systemMessage && !isBoRPost,
-            canFollowThread: !systemMessage && !isBoRPost && collapsedThreads && (
-                !ownProps.location ||
-                ownProps.location === Locations.CENTER ||
-                ownProps.location === Locations.RHS_ROOT ||
-                ownProps.location === Locations.RHS_COMMENT
-            ),
+            canFollowThread:
+                !systemMessage &&
+                !isBoRPost &&
+                collapsedThreads &&
+                (!ownProps.location ||
+                    ownProps.location === Locations.CENTER ||
+                    ownProps.location === Locations.RHS_ROOT ||
+                    ownProps.location === Locations.RHS_COMMENT),
             canPin: !systemMessage && !isBoRPost && !isArchivedChannel(channel) && !isChannelWriteDenied(state, post.channel_id),
             canCopyText: !systemMessage && !isBoRPost,
             canQuote: !systemMessage && (isCenter || isRHS) && canQuoteFromPost(state, post.id, isRHS),
@@ -183,20 +170,23 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            flagPost,
-            unflagPost,
-            setEditingPost,
-            pinPost,
-            unpinPost,
-            openModal,
-            closeModal,
-            markPostAsUnread,
-            setThreadFollow,
-            burnPostNow,
-            savePreferences,
-            quoteTextFromPost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                flagPost,
+                unflagPost,
+                setEditingPost,
+                pinPost,
+                unpinPost,
+                openModal,
+                closeModal,
+                markPostAsUnread,
+                setThreadFollow,
+                burnPostNow,
+                savePreferences,
+                quoteTextFromPost,
+            },
+            dispatch,
+        ),
     };
 }
 

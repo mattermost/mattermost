@@ -131,13 +131,7 @@ describe('useRewrite', () => {
 
     function renderHookWithProps(draft: PostDraft = mockDraft, overrides?: Partial<typeof mockDraft>, state: DeepPartial<GlobalState> = getBaseState()) {
         return renderHookWithContext(
-            () => useRewrite(
-                {...draft, ...overrides},
-                mockHandleDraftChange,
-                mockTextboxRef,
-                mockFocusTextbox,
-                mockSetServerError,
-            ),
+            () => useRewrite({...draft, ...overrides}, mockHandleDraftChange, mockTextboxRef, mockFocusTextbox, mockSetServerError),
             state,
         );
     }
@@ -155,30 +149,21 @@ describe('useRewrite', () => {
         });
 
         it('should select the system default agent when no preference is set', () => {
-            const agentsWithDefault: Agent[] = [
-                mockAgents[0],
-                {...mockAgents[1], is_default: true},
-            ];
+            const agentsWithDefault: Agent[] = [mockAgents[0], {...mockAgents[1], is_default: true}];
             const {result} = renderHookWithProps(mockDraft, undefined, getBaseState(agentsWithDefault));
             const props = result.current.rewriteMenuProps;
             expect(props.selectedAgentId).toBe('agent2');
         });
 
         it('should restore the saved preference agent over the default', () => {
-            const agentsWithDefault: Agent[] = [
-                {...mockAgents[0], is_default: true},
-                mockAgents[1],
-            ];
+            const agentsWithDefault: Agent[] = [{...mockAgents[0], is_default: true}, mockAgents[1]];
             const {result} = renderHookWithProps(mockDraft, undefined, getBaseState(agentsWithDefault, 'agent2'));
             const props = result.current.rewriteMenuProps;
             expect(props.selectedAgentId).toBe('agent2');
         });
 
         it('should ignore a saved preference that is no longer available', () => {
-            const agentsWithDefault: Agent[] = [
-                mockAgents[0],
-                {...mockAgents[1], is_default: true},
-            ];
+            const agentsWithDefault: Agent[] = [mockAgents[0], {...mockAgents[1], is_default: true}];
             const {result} = renderHookWithProps(mockDraft, undefined, getBaseState(agentsWithDefault, 'missing_agent'));
             const props = result.current.rewriteMenuProps;
             expect(props.selectedAgentId).toBe('agent2');
@@ -202,12 +187,14 @@ describe('useRewrite', () => {
                 result.current.rewriteMenuProps.setSelectedAgentId('agent2');
             });
 
-            expect(savePreferences).toHaveBeenCalledWith(CURRENT_USER_ID, [{
-                category: Preferences.CATEGORY_AGENTS,
-                name: Preferences.SELECTED_AGENT,
-                user_id: CURRENT_USER_ID,
-                value: 'agent2',
-            }]);
+            expect(savePreferences).toHaveBeenCalledWith(CURRENT_USER_ID, [
+                {
+                    category: Preferences.CATEGORY_AGENTS,
+                    name: Preferences.SELECTED_AGENT,
+                    user_id: CURRENT_USER_ID,
+                    value: 'agent2',
+                },
+            ]);
         });
     });
 
@@ -219,13 +206,7 @@ describe('useRewrite', () => {
             actionHandler();
 
             await waitFor(() => {
-                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith(
-                    'agent1',
-                    'Test message',
-                    RewriteAction.SHORTEN,
-                    undefined,
-                    '',
-                );
+                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith('agent1', 'Test message', RewriteAction.SHORTEN, undefined, '');
             });
 
             await waitFor(() => {
@@ -260,13 +241,7 @@ describe('useRewrite', () => {
             props.onCustomPromptKeyDown(mockEvent);
 
             await waitFor(() => {
-                expect(rewritePromise).toHaveBeenCalledWith(
-                    'agent1',
-                    'Test message',
-                    RewriteAction.CUSTOM,
-                    'Custom prompt',
-                    '',
-                );
+                expect(rewritePromise).toHaveBeenCalledWith('agent1', 'Test message', RewriteAction.CUSTOM, 'Custom prompt', '');
             });
         });
 
@@ -409,13 +384,7 @@ describe('useRewrite', () => {
             props.onRegenerateMessage();
 
             await waitFor(() => {
-                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith(
-                    'agent1',
-                    'Test message',
-                    RewriteAction.SHORTEN,
-                    undefined,
-                    '',
-                );
+                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith('agent1', 'Test message', RewriteAction.SHORTEN, undefined, '');
             });
         });
 
@@ -445,13 +414,7 @@ describe('useRewrite', () => {
             props.onRegenerateMessage();
 
             await waitFor(() => {
-                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith(
-                    'agent1',
-                    'Test message',
-                    RewriteAction.CUSTOM,
-                    'Custom prompt',
-                    '',
-                );
+                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith('agent1', 'Test message', RewriteAction.CUSTOM, 'Custom prompt', '');
             });
         });
     });
@@ -524,13 +487,7 @@ describe('useRewrite', () => {
 
             await waitFor(() => {
                 expect(mockEvent.stopPropagation).toHaveBeenCalled();
-                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith(
-                    'agent1',
-                    'Test message',
-                    RewriteAction.CUSTOM,
-                    'Custom prompt',
-                    '',
-                );
+                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith('agent1', 'Test message', RewriteAction.CUSTOM, 'Custom prompt', '');
             });
         });
 
@@ -562,13 +519,7 @@ describe('useRewrite', () => {
             actionHandler();
 
             await waitFor(() => {
-                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith(
-                    'agent1',
-                    'Test message',
-                    RewriteAction.IMPROVE_WRITING,
-                    undefined,
-                    '',
-                );
+                expect(Client4.getAIRewrittenMessage).toHaveBeenCalledWith('agent1', 'Test message', RewriteAction.IMPROVE_WRITING, undefined, '');
             });
         });
     });
@@ -577,13 +528,7 @@ describe('useRewrite', () => {
         it('should reset state when draft message becomes empty', async () => {
             let currentDraft = mockDraft;
             const {result, rerender} = renderHookWithContext(
-                () => useRewrite(
-                    currentDraft,
-                    mockHandleDraftChange,
-                    mockTextboxRef,
-                    mockFocusTextbox,
-                    mockSetServerError,
-                ),
+                () => useRewrite(currentDraft, mockHandleDraftChange, mockTextboxRef, mockFocusTextbox, mockSetServerError),
                 getBaseState(),
             );
 
@@ -641,20 +586,15 @@ describe('useRewrite', () => {
             document.body.appendChild(root);
 
             let resolveRewrite: (value: string) => void = () => {};
-            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(new Promise((resolve) => {
-                resolveRewrite = resolve;
-            }));
+            (Client4.getAIRewrittenMessage as jest.Mock).mockReturnValue(
+                new Promise((resolve) => {
+                    resolveRewrite = resolve;
+                }),
+            );
 
             let currentDraft: PostDraft = {...mockDraft, message: ''};
             const {result, rerender} = renderHookWithContext(
-                () => useRewrite(
-                    currentDraft,
-                    mockHandleDraftChange,
-                    mockTextboxRef,
-                    mockFocusTextbox,
-                    mockSetServerError,
-                    plusWrapper,
-                ),
+                () => useRewrite(currentDraft, mockHandleDraftChange, mockTextboxRef, mockFocusTextbox, mockSetServerError, plusWrapper),
                 getBaseState(),
             );
 
@@ -743,13 +683,7 @@ describe('useRewrite', () => {
             let currentDraft: PostDraft = {...mockDraft, message: 'Original text'};
             const handleDraftChange = jest.fn();
             const {result, rerender} = renderHookWithContext(
-                () => useRewrite(
-                    currentDraft,
-                    handleDraftChange,
-                    mockTextboxRef,
-                    mockFocusTextbox,
-                    mockSetServerError,
-                ),
+                () => useRewrite(currentDraft, handleDraftChange, mockTextboxRef, mockFocusTextbox, mockSetServerError),
                 getBaseState(),
             );
 
@@ -782,24 +716,18 @@ describe('useRewrite', () => {
 
         it('applies regenerated response when regenerateMessage restores originalMessage before rewrite completes', async () => {
             let resolveSecond!: (v: string) => void;
-            (Client4.getAIRewrittenMessage as jest.Mock).
-                mockResolvedValueOnce('First rewrite').
-                mockReturnValueOnce(new Promise<string>((r) => {
+            (Client4.getAIRewrittenMessage as jest.Mock).mockResolvedValueOnce('First rewrite').mockReturnValueOnce(
+                new Promise<string>((r) => {
                     resolveSecond = r;
-                }));
+                }),
+            );
 
             let currentDraft: PostDraft = {...mockDraft, message: 'Original text'};
             const handleDraftChange = jest.fn((next: PostDraft) => {
                 currentDraft = next;
             });
             const {result, rerender} = renderHookWithContext(
-                () => useRewrite(
-                    currentDraft,
-                    handleDraftChange,
-                    mockTextboxRef,
-                    mockFocusTextbox,
-                    mockSetServerError,
-                ),
+                () => useRewrite(currentDraft, handleDraftChange, mockTextboxRef, mockFocusTextbox, mockSetServerError),
                 getBaseState(),
             );
 
@@ -817,22 +745,13 @@ describe('useRewrite', () => {
             rerender();
 
             expect(currentDraft.message).toBe('Original text');
-            expect(Client4.getAIRewrittenMessage).toHaveBeenLastCalledWith(
-                'agent1',
-                'Original text',
-                RewriteAction.IMPROVE_WRITING,
-                undefined,
-                '',
-            );
+            expect(Client4.getAIRewrittenMessage).toHaveBeenLastCalledWith('agent1', 'Original text', RewriteAction.IMPROVE_WRITING, undefined, '');
 
             await act(async () => {
                 resolveSecond('Second rewrite');
             });
 
-            expect(handleDraftChange).toHaveBeenLastCalledWith(
-                expect.objectContaining({message: 'Second rewrite'}),
-                {instant: true},
-            );
+            expect(handleDraftChange).toHaveBeenLastCalledWith(expect.objectContaining({message: 'Second rewrite'}), {instant: true});
         });
     });
 });

@@ -15,11 +15,7 @@ describe('components/post_view/new_message_separator', () => {
     };
 
     test('should render new_message_separator', () => {
-        renderWithContext(
-            <NewMessageSeparator
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<NewMessageSeparator {...baseProps} />);
 
         const newMessage = screen.getByText('New Messages');
         const separator = screen.getByTestId('NotificationSeparator');

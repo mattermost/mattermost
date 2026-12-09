@@ -9,9 +9,7 @@ type Props = {
     children: React.ReactNode | readonly React.ReactNode[];
 };
 const Title = (props: Props) => {
-    return (<h1 className='PreparingWorkspaceTitle'>
-        {props.children}
-    </h1>);
+    return <h1 className='PreparingWorkspaceTitle'>{props.children}</h1>;
 };
 
 export default Title;

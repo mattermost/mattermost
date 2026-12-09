@@ -24,9 +24,12 @@ const RecapTextFormatter = ({text, className}: Props) => {
     // Remove any existing HTML tags from the text for safety
     const cleanText = text.replace(/<[^>]*>/g, '');
 
-    const handleClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-        handleFormattedTextClick(e, currentRelativeTeamUrl);
-    }, [currentRelativeTeamUrl]);
+    const handleClick = useCallback(
+        (e: React.MouseEvent<HTMLDivElement>) => {
+            handleFormattedTextClick(e, currentRelativeTeamUrl);
+        },
+        [currentRelativeTeamUrl],
+    );
 
     return (
         <div
@@ -50,4 +53,3 @@ const RecapTextFormatter = ({text, className}: Props) => {
 };
 
 export default RecapTextFormatter;
-

@@ -39,10 +39,13 @@ function EmojiPickerItem({emoji, rowIndex, isSelected, onClick, onMouseOver}: Pr
     }, [emoji, isSelected, onMouseOver, rowIndex]);
 
     const throttledMouseOver = useMemo(
-        () => throttle(handleMouseOver, EMOJI_SCROLL_THROTTLE_DELAY, {
-            leading: true,
-            trailing: false,
-        }), [handleMouseOver]);
+        () =>
+            throttle(handleMouseOver, EMOJI_SCROLL_THROTTLE_DELAY, {
+                leading: true,
+                trailing: false,
+            }),
+        [handleMouseOver],
+    );
 
     const handleClick = useCallback(() => {
         onClick(emoji);
@@ -102,9 +105,7 @@ function EmojiPickerItem({emoji, rowIndex, isSelected, onClick, onMouseOver}: Pr
 }
 
 function areEqual(prevProps: Props, nextProps: Props) {
-    return (
-        prevProps.isSelected === nextProps.isSelected
-    );
+    return prevProps.isSelected === nextProps.isSelected;
 }
 
 export default memo(EmojiPickerItem, areEqual);

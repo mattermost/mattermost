@@ -11,11 +11,7 @@ import type {FilePreviewInfo} from 'components/file_preview/file_preview';
 
 import Constants, {FileTypes} from 'utils/constants';
 import {getFileTypeFromMime} from 'utils/file_utils';
-import {
-    getFileType,
-    getIconClassName,
-    isGIFImage,
-} from 'utils/utils';
+import {getFileType, getIconClassName, isGIFImage} from 'utils/utils';
 
 type FilePreviewInfoLimited = Pick<FilePreviewInfo, 'clientId' | 'name' | 'percent' | 'type'>;
 
@@ -26,13 +22,8 @@ type Props = {
     isRejected?: boolean;
 };
 
-const FileThumbnail = ({
-    fileInfo,
-    enableSVGs,
-    disablePreview,
-    isRejected,
-}: Props) => {
-    const {id, extension, has_preview_image: hasPreviewImage, width = 0, height = 0} = (fileInfo as FileInfo);
+const FileThumbnail = ({fileInfo, enableSVGs, disablePreview, isRejected}: Props) => {
+    const {id, extension, has_preview_image: hasPreviewImage, width = 0, height = 0} = fileInfo as FileInfo;
     const mimeType = (fileInfo as FileInfo).mime_type || (fileInfo as FilePreviewInfo | FilePreviewInfoLimited).type;
 
     let type = FileTypes.OTHER;
@@ -78,7 +69,7 @@ const FileThumbnail = ({
         }
     }
 
-    return <div className={'file-icon ' + getIconClassName(type)}/>;
+    return <div className={'file-icon ' + getIconClassName(type)} />;
 };
 
 export default memo(FileThumbnail);

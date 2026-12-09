@@ -12,14 +12,17 @@ import GroupUsers from 'components/admin_console/group_settings/group_details/gr
 import {renderWithContext, screen, act, userEvent} from 'tests/react_testing_utils';
 
 describe('components/admin_console/group_settings/group_details/GroupUsers', () => {
-    const members = range(0, 55).map((i) => ({
-        id: 'id' + i,
-        username: 'username' + i,
-        first_name: 'Name' + i,
-        last_name: 'Surname' + i,
-        email: 'test' + i + '@test.com',
-        last_picture_update: i,
-    } as UserProfile));
+    const members = range(0, 55).map(
+        (i) =>
+            ({
+                id: 'id' + i,
+                username: 'username' + i,
+                first_name: 'Name' + i,
+                last_name: 'Surname' + i,
+                email: 'test' + i + '@test.com',
+                last_picture_update: i,
+            }) as UserProfile,
+    );
 
     const defaultProps = {
         groupID: 'xxxxxxxxxxxxxxxxxxxxxxxxxx',
@@ -62,7 +65,7 @@ describe('components/admin_console/group_settings/group_details/GroupUsers', () 
     });
 
     test('should render on loading with data', () => {
-        renderWithContext(<GroupUsers {...defaultProps}/>);
+        renderWithContext(<GroupUsers {...defaultProps} />);
         expect(screen.getByText(/AD\/LDAP Connector is configured/)).toBeInTheDocument();
         expect(screen.getByText('@username0')).toBeInTheDocument();
         expect(screen.getByText('@username19')).toBeInTheDocument();
@@ -83,7 +86,7 @@ describe('components/admin_console/group_settings/group_details/GroupUsers', () 
 
     test('should render loaded with data', async () => {
         await act(async () => {
-            renderWithContext(<GroupUsers {...defaultProps}/>);
+            renderWithContext(<GroupUsers {...defaultProps} />);
         });
         expect(screen.getByText('@username0')).toBeInTheDocument();
         expect(screen.getByText('@username19')).toBeInTheDocument();
@@ -92,7 +95,7 @@ describe('components/admin_console/group_settings/group_details/GroupUsers', () 
 
     test('should render loaded with one page', async () => {
         const {container} = await act(async () => {
-            return renderWithContext(<GroupUsers {...defaultProps}/>);
+            return renderWithContext(<GroupUsers {...defaultProps} />);
         });
         expect(screen.getByText(/1 - 20 of 20/)).toBeInTheDocument();
         expect(getPrevButton(container)).toBeDisabled();

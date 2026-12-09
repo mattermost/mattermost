@@ -36,7 +36,7 @@ const baseProps = {
 
 describe('SearchableSyncJobTeamList', () => {
     test('renders team rows with added/removed summary', () => {
-        renderWithContext(<SearchableSyncJobTeamList {...baseProps}/>);
+        renderWithContext(<SearchableSyncJobTeamList {...baseProps} />);
 
         expect(screen.getByTestId('TeamRow-engineering')).toBeInTheDocument();
         expect(screen.getByTestId('TeamRow-marketing')).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('SearchableSyncJobTeamList', () => {
     });
 
     test('shows mass-removal warning indicator only on rows with MassRemovalWarning true', () => {
-        renderWithContext(<SearchableSyncJobTeamList {...baseProps}/>);
+        renderWithContext(<SearchableSyncJobTeamList {...baseProps} />);
 
         const marketingRow = screen.getByTestId('TeamRow-marketing');
         expect(marketingRow.querySelector('.mass-removal-warning')).toBeInTheDocument();

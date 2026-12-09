@@ -1,8 +1,6 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import './channel_invite_modal.scss';
-
 import isEqual from 'lodash/isEqual';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import type {IntlShape} from 'react-intl';
@@ -46,6 +44,8 @@ import {sortUsersAndGroups} from 'utils/utils';
 import GroupOption from './group_option';
 import TeamWarningBanner from './team_warning_banner';
 
+import './channel_invite_modal.scss';
+
 const USERS_PER_PAGE = 50;
 const USERS_FROM_DMS = 10;
 const MAX_USERS = 25;
@@ -81,7 +81,14 @@ export type Props = {
     isGroupsEnabled: boolean;
     actions: {
         addUsersToChannel: (channelId: string, userIds: string[]) => Promise<ActionResult>;
-        getProfilesNotInChannel: (teamId: string, channelId: string, groupConstrained: boolean, page: number, perPage?: number, cursorId?: string) => Promise<ActionResult>;
+        getProfilesNotInChannel: (
+            teamId: string,
+            channelId: string,
+            groupConstrained: boolean,
+            page: number,
+            perPage?: number,
+            cursorId?: string,
+        ) => Promise<ActionResult>;
         getProfilesInChannel: (channelId: string, page: number, perPage: number, sort: string, options: {active?: boolean}) => Promise<ActionResult>;
         getTeamStats: (teamId: string) => void;
         loadStatusesForProfilesList: (users: UserProfile[]) => void;
@@ -146,11 +153,7 @@ const ChannelInviteModalComponent = (props: Props) => {
     const indicatorsEnabled = useSelector(areChannelAccessControlIndicatorsEnabled);
 
     // Use the useAccessControlAttributes hook
-    const {structuredAttributes} = useAccessControlAttributes(
-        EntityType.Channel,
-        props.channel.id,
-        isMembershipPolicy && indicatorsEnabled,
-    );
+    const {structuredAttributes} = useAccessControlAttributes(EntityType.Channel, props.channel.id, isMembershipPolicy && indicatorsEnabled);
 
     // Memoise the rendered access-control tags so they don't re-render on
     // every keystroke in the invite text box.
@@ -177,12 +180,21 @@ const ChannelInviteModalComponent = (props: Props) => {
     }, [structuredAttributes]);
 
     // Helper function to add a user or group to the selected list
-    const addValue = useCallback((value: UserProfileValue | GroupValue) => {
-        if (isUser(value)) {
-            const profile = value;
-            if (!props.membersInTeam || !props.membersInTeam[profile.id]) {
-                if (isGuest(profile.roles)) {
-                    setGuestsNotInTeam((prevState) => {
+    const addValue = useCallback(
+        (value: UserProfileValue | GroupValue) => {
+            if (isUser(value)) {
+                const profile = value;
+                if (!props.membersInTeam || !props.membersInTeam[profile.id]) {
+                    if (isGuest(profile.roles)) {
+                        setGuestsNotInTeam((prevState) => {
+                            if (prevState.findIndex((p) => p.id === profile.id) === -1) {
+                                return [...prevState, profile];
+                            }
+                            return prevState;
+                        });
+                        return;
+                    }
+                    setUsersNotInTeam((prevState) => {
                         if (prevState.findIndex((p) => p.id === profile.id) === -1) {
                             return [...prevState, profile];
                         }
@@ -190,31 +202,22 @@ const ChannelInviteModalComponent = (props: Props) => {
                     });
                     return;
                 }
-                setUsersNotInTeam((prevState) => {
+
+                setSelectedUsers((prevState) => {
                     if (prevState.findIndex((p) => p.id === profile.id) === -1) {
                         return [...prevState, profile];
                     }
                     return prevState;
                 });
-                return;
             }
-
-            setSelectedUsers((prevState) => {
-                if (prevState.findIndex((p) => p.id === profile.id) === -1) {
-                    return [...prevState, profile];
-                }
-                return prevState;
-            });
-        }
-    }, [props.membersInTeam, isGuest]);
+        },
+        [props.membersInTeam, isGuest],
+    );
 
     // Get excluded users
     const excludedUsers = useMemo(() => {
         if (props.excludeUsers) {
-            return new Set([
-                ...props.profilesNotInCurrentTeam.map((user) => user.id),
-                ...Object.values(props.excludeUsers).map((user) => user.id),
-            ]);
+            return new Set([...props.profilesNotInCurrentTeam.map((user) => user.id), ...Object.values(props.excludeUsers).map((user) => user.id)]);
         }
         return new Set(props.profilesNotInCurrentTeam.map((user) => user.id));
     }, [props.excludeUsers, props.profilesNotInCurrentTeam]);
@@ -240,8 +243,7 @@ const ChannelInviteModalComponent = (props: Props) => {
 
         let users: UserProfileValue[];
         if (isPolicyEnforcedPrivate) {
-            const sourceList =
-                term.trim().length > 0 ? (privateAbacSearchHits ?? []) : abacFilteredUsers;
+            const sourceList = term.trim().length > 0 ? (privateAbacSearchHits ?? []) : abacFilteredUsers;
             users = filterOutDeletedAndExcludedAndNotInTeamUsers(sourceList, excludedAndNotInTeamUserIds);
         } else {
             // Non-ABAC or advisory (public policy): full team list.
@@ -254,15 +256,11 @@ const ChannelInviteModalComponent = (props: Props) => {
         }
 
         // Groups are suppressed only for the hard-gated private ABAC path.
-        const groupsAndUsers = [
-            ...(isPolicyEnforcedPrivate ? [] : filterGroupsMatchingTerm(props.groups, term) as GroupValue[]),
-            ...users,
-        ].sort(sortUsersAndGroups);
+        const groupsAndUsers = [...(isPolicyEnforcedPrivate ? [] : (filterGroupsMatchingTerm(props.groups, term) as GroupValue[])), ...users].sort(
+            sortUsersAndGroups,
+        );
 
-        let optionValues: Array<UserProfileValue | GroupValue> = [
-            ...dmUsers,
-            ...groupsAndUsers,
-        ];
+        let optionValues: Array<UserProfileValue | GroupValue> = [...dmUsers, ...groupsAndUsers];
 
         // For advisory (public) policies, boost recommended users to the top
         // while keeping the rest of the order stable.
@@ -332,41 +330,44 @@ const ChannelInviteModalComponent = (props: Props) => {
     // We can't merge with Redux profile lists here because the global
     // search/profile actions don't apply the ABAC server-side filter, and
     // doing so would surface non-matching users in the strict-gate UI.
-    const fetchAbacUsers = useCallback(async (page = 0, perPage = USERS_PER_PAGE, cursorId = '') => {
-        const requestId = ++abacProfilesFetchRequestId.current;
-        const isInitialLoad = page === 0 && !cursorId;
-        try {
-            const profiles = await Client4.getProfilesNotInChannel(
-                props.channel.team_id,
-                props.channel.id,
-                props.channel.group_constrained,
-                page,
-                perPage,
-                cursorId,
-            );
-            if (requestId !== abacProfilesFetchRequestId.current) {
+    const fetchAbacUsers = useCallback(
+        async (page = 0, perPage = USERS_PER_PAGE, cursorId = '') => {
+            const requestId = ++abacProfilesFetchRequestId.current;
+            const isInitialLoad = page === 0 && !cursorId;
+            try {
+                const profiles = await Client4.getProfilesNotInChannel(
+                    props.channel.team_id,
+                    props.channel.id,
+                    props.channel.group_constrained,
+                    page,
+                    perPage,
+                    cursorId,
+                );
+                if (requestId !== abacProfilesFetchRequestId.current) {
+                    return {data: profiles || []};
+                }
+                if (isInitialLoad) {
+                    setAbacFilteredUsers(profiles || []);
+                } else if (profiles && profiles.length > 0) {
+                    setAbacFilteredUsers((prev) => {
+                        const seen = new Set(prev.map((u) => u.id));
+                        const additions = profiles.filter((u) => !seen.has(u.id));
+                        return additions.length > 0 ? [...prev, ...additions] : prev;
+                    });
+                }
                 return {data: profiles || []};
-            }
-            if (isInitialLoad) {
-                setAbacFilteredUsers(profiles || []);
-            } else if (profiles && profiles.length > 0) {
-                setAbacFilteredUsers((prev) => {
-                    const seen = new Set(prev.map((u) => u.id));
-                    const additions = profiles.filter((u) => !seen.has(u.id));
-                    return additions.length > 0 ? [...prev, ...additions] : prev;
-                });
-            }
-            return {data: profiles || []};
-        } catch (error) {
-            if (requestId !== abacProfilesFetchRequestId.current) {
+            } catch (error) {
+                if (requestId !== abacProfilesFetchRequestId.current) {
+                    return {error};
+                }
+                if (isInitialLoad) {
+                    setAbacFilteredUsers([]);
+                }
                 return {error};
             }
-            if (isInitialLoad) {
-                setAbacFilteredUsers([]);
-            }
-            return {error};
-        }
-    }, [props.channel.team_id, props.channel.id, props.channel.group_constrained]);
+        },
+        [props.channel.team_id, props.channel.id, props.channel.group_constrained],
+    );
 
     // For advisory (public) policies, fetch the matching-user subset to
     // render a subtle "Recommended" indicator and boost them to the top.
@@ -420,49 +421,56 @@ const ChannelInviteModalComponent = (props: Props) => {
     }, [props.channel.team_id, props.channel.id, props.channel.group_constrained]);
 
     // Handle page change with cursor-based pagination
-    const handlePageChange = useCallback((page: number, prevPage: number) => {
-        if (page > prevPage) {
-            setUsersLoadingState(true);
+    const handlePageChange = useCallback(
+        (page: number, prevPage: number) => {
+            if (page > prevPage) {
+                setUsersLoadingState(true);
 
-            // Get cursor for this page (if we're going forward)
-            const cursorId = page > 0 ? pageCursors[page - 1] : '';
+                // Get cursor for this page (if we're going forward)
+                const cursorId = page > 0 ? pageCursors[page - 1] : '';
 
-            // Private ABAC channels page through Client4 directly so the
-            // result lands in our scoped abacFilteredUsers buffer that
-            // getOptions() reads from. Routing through Redux here would
-            // populate profilesNotInCurrentChannel which getOptions ignores
-            // on the strict-gate path, leaving subsequent pages invisible.
-            const fetchPage = isPolicyEnforcedPrivate ? fetchAbacUsers(page + 1, USERS_PER_PAGE, cursorId) : props.actions.getProfilesNotInChannel(
-                props.channel.team_id,
-                props.channel.id,
-                props.channel.group_constrained,
-                page + 1,
-                USERS_PER_PAGE,
-                cursorId,
-            );
+                // Private ABAC channels page through Client4 directly so the
+                // result lands in our scoped abacFilteredUsers buffer that
+                // getOptions() reads from. Routing through Redux here would
+                // populate profilesNotInCurrentChannel which getOptions ignores
+                // on the strict-gate path, leaving subsequent pages invisible.
+                const fetchPage = isPolicyEnforcedPrivate
+                    ? fetchAbacUsers(page + 1, USERS_PER_PAGE, cursorId)
+                    : props.actions.getProfilesNotInChannel(
+                          props.channel.team_id,
+                          props.channel.id,
+                          props.channel.group_constrained,
+                          page + 1,
+                          USERS_PER_PAGE,
+                          cursorId,
+                      );
 
-            fetchPage.then((result) => {
-                // Store the cursor for the next page (ID of the last user)
-                if (result.data && result.data.length > 0) {
-                    const lastUserId = result.data[result.data.length - 1].id;
-                    setPageCursors((prev) => ({
-                        ...prev,
-                        [page]: lastUserId,
-                    }));
+                fetchPage
+                    .then((result) => {
+                        // Store the cursor for the next page (ID of the last user)
+                        if (result.data && result.data.length > 0) {
+                            const lastUserId = result.data[result.data.length - 1].id;
+                            setPageCursors((prev) => ({
+                                ...prev,
+                                [page]: lastUserId,
+                            }));
+                        }
+                        setUsersLoadingState(false);
+                    })
+                    .catch(() => {
+                        setUsersLoadingState(false);
+                    });
+
+                // Existing channel members are only relevant outside the strict
+                // ABAC path — its in-channel listing comes from policy data, not
+                // from the global Redux profile lists.
+                if (!isPolicyEnforcedPrivate) {
+                    props.actions.getProfilesInChannel(props.channel.id, page + 1, USERS_PER_PAGE, '', {active: true});
                 }
-                setUsersLoadingState(false);
-            }).catch(() => {
-                setUsersLoadingState(false);
-            });
-
-            // Existing channel members are only relevant outside the strict
-            // ABAC path — its in-channel listing comes from policy data, not
-            // from the global Redux profile lists.
-            if (!isPolicyEnforcedPrivate) {
-                props.actions.getProfilesInChannel(props.channel.id, page + 1, USERS_PER_PAGE, '', {active: true});
             }
-        }
-    }, [props.actions, props.channel, setUsersLoadingState, pageCursors, setPageCursors, isPolicyEnforcedPrivate, fetchAbacUsers]);
+        },
+        [props.actions, props.channel, setUsersLoadingState, pageCursors, setPageCursors, isPolicyEnforcedPrivate, fetchAbacUsers],
+    );
 
     // Handle form submission
     const handleSubmit = useCallback(() => {
@@ -495,21 +503,21 @@ const ChannelInviteModalComponent = (props: Props) => {
     }, [props, selectedUsers, handleInviteError, onHide]);
 
     // Handle search
-    const search = useCallback((searchTerm: string) => {
-        const term = searchTerm.trim();
-        clearTimeout(searchTimeoutId.current);
-        setTerm(term);
+    const search = useCallback(
+        (searchTerm: string) => {
+            const term = searchTerm.trim();
+            clearTimeout(searchTimeoutId.current);
+            setTerm(term);
 
-        if (!term) {
-            // Reset cursor state when clearing search
-            setPageCursors({});
-            setPrivateAbacSearchHits(null);
-            setUsersLoadingState(false);
-            return;
-        }
+            if (!term) {
+                // Reset cursor state when clearing search
+                setPageCursors({});
+                setPrivateAbacSearchHits(null);
+                setUsersLoadingState(false);
+                return;
+            }
 
-        searchTimeoutId.current = window.setTimeout(
-            async () => {
+            searchTimeoutId.current = window.setTimeout(async () => {
                 if (isPolicyEnforcedPrivate) {
                     privateAbacSearchSeq.current++;
                     const seq = privateAbacSearchSeq.current;
@@ -551,19 +559,17 @@ const ChannelInviteModalComponent = (props: Props) => {
                     include_member_ids: true,
                 };
 
-                const promises = [
-                    props.actions.searchProfiles(term, options),
-                ];
+                const promises = [props.actions.searchProfiles(term, options)];
 
                 if (props.isGroupsEnabled) {
                     promises.push(props.actions.searchAssociatedGroupsForReference(term, props.channel.team_id, props.channel.id, opts));
                 }
                 await Promise.all(promises);
                 setUsersLoadingState(false);
-            },
-            Constants.SEARCH_TIMEOUT_MILLISECONDS,
-        );
-    }, [props.actions, props.channel, props.isGroupsEnabled, isPolicyEnforcedPrivate, setUsersLoadingState]);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
+        },
+        [props.actions, props.channel, props.isGroupsEnabled, isPolicyEnforcedPrivate, setUsersLoadingState],
+    );
 
     // Render aria label for options
     const renderAriaLabel = useCallback((option: UserProfileValue | GroupValue): string => {
@@ -576,97 +582,112 @@ const ChannelInviteModalComponent = (props: Props) => {
         return option.name;
     }, []);
 
-    const renderValueLabel = useCallback((option: UserProfileValue | GroupValue): React.ReactNode => {
-        if (isUser(option)) {
-            return displayUsername(option, props.teammateNameDisplaySetting);
-        }
-        return option.display_name || option.name;
-    }, [props.teammateNameDisplaySetting]);
+    const renderValueLabel = useCallback(
+        (option: UserProfileValue | GroupValue): React.ReactNode => {
+            if (isUser(option)) {
+                return displayUsername(option, props.teammateNameDisplaySetting);
+            }
+            return option.display_name || option.name;
+        },
+        [props.teammateNameDisplaySetting],
+    );
 
     // Render option for multiselect
-    const renderOption = useCallback((option: UserProfileValue | GroupValue, isSelected: boolean, onAdd: (option: UserProfileValue | GroupValue) => void, onMouseMove: (option: UserProfileValue | GroupValue) => void) => {
-        let rowSelected = '';
-        if (isSelected) {
-            rowSelected = 'more-modal__row--selected';
-        }
-
-        if (isUser(option)) {
-            const ProfilesInGroup = props.profilesInCurrentChannel.map((user) => user.id);
-
-            const userMapping: Record<string, string> = {};
-            for (let i = 0; i < ProfilesInGroup.length; i++) {
-                userMapping[ProfilesInGroup[i]] = props.intl.formatMessage(messages.alreadyMember[channelKind]);
+    const renderOption = useCallback(
+        (
+            option: UserProfileValue | GroupValue,
+            isSelected: boolean,
+            onAdd: (option: UserProfileValue | GroupValue) => void,
+            onMouseMove: (option: UserProfileValue | GroupValue) => void,
+        ) => {
+            let rowSelected = '';
+            if (isSelected) {
+                rowSelected = 'more-modal__row--selected';
             }
-            const displayName = displayUsername(option, props.teammateNameDisplaySetting);
-            const isRecommended = isPolicyRecommendedPublic && recommendedUserIds.has(option.id);
-            return (
-                <div
-                    key={option.id}
-                    ref={isSelected ? selectedItemRef : undefined}
-                    className={'more-modal__row clickable ' + rowSelected}
-                    onClick={() => onAdd(option)}
-                    onMouseMove={() => onMouseMove(option)}
-                >
-                    <ProfilePicture
-                        src={Client4.getProfilePictureUrl(option.id, option.last_picture_update)}
-                        status={props.userStatuses[option.id]}
-                        size='md'
-                        username={option.username}
-                    />
-                    <div className='more-modal__details'>
-                        <div className='more-modal__name'>
-                            <span>
-                                {displayName}
-                                {option.is_bot && <BotTag/>}
-                                {isGuest(option.roles) && <GuestTag className='popoverlist'/>}
-                                {displayName === option.username ? null : <span className='channel-invite__username ml-2 light'>
-                                    {'@'}{option.username}
+
+            if (isUser(option)) {
+                const ProfilesInGroup = props.profilesInCurrentChannel.map((user) => user.id);
+
+                const userMapping: Record<string, string> = {};
+                for (let i = 0; i < ProfilesInGroup.length; i++) {
+                    userMapping[ProfilesInGroup[i]] = props.intl.formatMessage(messages.alreadyMember[channelKind]);
+                }
+                const displayName = displayUsername(option, props.teammateNameDisplaySetting);
+                const isRecommended = isPolicyRecommendedPublic && recommendedUserIds.has(option.id);
+                return (
+                    <div
+                        key={option.id}
+                        ref={isSelected ? selectedItemRef : undefined}
+                        className={'more-modal__row clickable ' + rowSelected}
+                        onClick={() => onAdd(option)}
+                        onMouseMove={() => onMouseMove(option)}
+                    >
+                        <ProfilePicture
+                            src={Client4.getProfilePictureUrl(option.id, option.last_picture_update)}
+                            status={props.userStatuses[option.id]}
+                            size='md'
+                            username={option.username}
+                        />
+                        <div className='more-modal__details'>
+                            <div className='more-modal__name'>
+                                <span>
+                                    {displayName}
+                                    {option.is_bot && <BotTag />}
+                                    {isGuest(option.roles) && <GuestTag className='popoverlist' />}
+                                    {displayName === option.username ? null : (
+                                        <span className='channel-invite__username ml-2 light'>
+                                            {'@'}
+                                            {option.username}
+                                        </span>
+                                    )}
+                                    {isRecommended && (
+                                        <AlertTag
+                                            className='channel-invite__recommended-tag'
+                                            text={props.intl.formatMessage({
+                                                id: 'channel_invite.recommended_tag',
+                                                defaultMessage: 'Recommended',
+                                            })}
+                                            tooltipTitle={props.intl.formatMessage(messages.recommendedTagTooltip[channelKind])}
+                                        />
+                                    )}
+                                    <span className='channel-invite__user-mapping light'>{userMapping[option.id]}</span>
                                 </span>
-                                }
-                                {isRecommended && (
-                                    <AlertTag
-                                        className='channel-invite__recommended-tag'
-                                        text={props.intl.formatMessage({
-                                            id: 'channel_invite.recommended_tag',
-                                            defaultMessage: 'Recommended',
-                                        })}
-                                        tooltipTitle={props.intl.formatMessage(messages.recommendedTagTooltip[channelKind])}
-                                    />
-                                )}
-                                <span
-                                    className='channel-invite__user-mapping light'
-                                >
-                                    {userMapping[option.id]}
-                                </span>
-                            </span>
+                            </div>
+                        </div>
+                        <div className='more-modal__actions'>
+                            <button
+                                className='more-modal__actions--round'
+                                aria-label={props.intl.formatMessage({id: 'accessibility.add_user_to_invite', defaultMessage: 'Add user to invite'})}
+                            >
+                                <i className='icon icon-plus' />
+                            </button>
                         </div>
                     </div>
-                    <div className='more-modal__actions'>
-                        <button
-                            className='more-modal__actions--round'
-                            aria-label={props.intl.formatMessage({id: 'accessibility.add_user_to_invite', defaultMessage: 'Add user to invite'})}
-                        >
-                            <i
-                                className='icon icon-plus'
-                            />
-                        </button>
-                    </div>
-                </div>
-            );
-        }
+                );
+            }
 
-        return (
-            <GroupOption
-                group={option}
-                key={option.id}
-                addUserProfile={onAdd}
-                isSelected={isSelected}
-                rowSelected={rowSelected}
-                onMouseMove={onMouseMove}
-                selectedItemRef={selectedItemRef}
-            />
-        );
-    }, [props.profilesInCurrentChannel, props.teammateNameDisplaySetting, props.userStatuses, props.intl, isPolicyRecommendedPublic, recommendedUserIds, channelKind]);
+            return (
+                <GroupOption
+                    group={option}
+                    key={option.id}
+                    addUserProfile={onAdd}
+                    isSelected={isSelected}
+                    rowSelected={rowSelected}
+                    onMouseMove={onMouseMove}
+                    selectedItemRef={selectedItemRef}
+                />
+            );
+        },
+        [
+            props.profilesInCurrentChannel,
+            props.teammateNameDisplaySetting,
+            props.userStatuses,
+            props.intl,
+            isPolicyRecommendedPublic,
+            recommendedUserIds,
+            channelKind,
+        ],
+    );
 
     // Initial data loading - only run when channel changes or component mounts
     useEffect(() => {
@@ -686,13 +707,7 @@ const ChannelInviteModalComponent = (props: Props) => {
             // Non-ABAC or advisory (public) policy: fetch the full team list
             // via the standard Redux action. The server returns the unfiltered
             // list for public policy-enforced channels.
-            props.actions.getProfilesNotInChannel(
-                props.channel.team_id,
-                props.channel.id,
-                props.channel.group_constrained,
-                0,
-                USERS_PER_PAGE,
-            ).then(() => {
+            props.actions.getProfilesNotInChannel(props.channel.team_id, props.channel.id, props.channel.group_constrained, 0, USERS_PER_PAGE).then(() => {
                 setUsersLoadingState(false);
             });
 
@@ -728,21 +743,24 @@ const ChannelInviteModalComponent = (props: Props) => {
     ]);
 
     // Compute options with useMemo to ensure they're always fresh
-    const computedOptions = useMemo(() => getOptions(), [
-        term,
-        props.profilesFromRecentDMs,
-        props.profilesNotInCurrentChannel,
-        props.profilesInCurrentChannel,
-        props.includeUsers,
-        props.groups,
-        props.profilesNotInCurrentTeam,
-        props.excludeUsers,
-        isPolicyEnforcedPrivate,
-        isPolicyRecommendedPublic,
-        recommendedUserIds,
-        abacFilteredUsers,
-        privateAbacSearchHits,
-    ]);
+    const computedOptions = useMemo(
+        () => getOptions(),
+        [
+            term,
+            props.profilesFromRecentDMs,
+            props.profilesNotInCurrentChannel,
+            props.profilesInCurrentChannel,
+            props.includeUsers,
+            props.groups,
+            props.profilesNotInCurrentTeam,
+            props.excludeUsers,
+            isPolicyEnforcedPrivate,
+            isPolicyRecommendedPublic,
+            recommendedUserIds,
+            abacFilteredUsers,
+            privateAbacSearchHits,
+        ],
+    );
 
     // Update team members when options change
     useEffect(() => {
@@ -784,9 +802,7 @@ const ChannelInviteModalComponent = (props: Props) => {
     }, [closeModal]);
 
     const customNoOptionsMessage = (
-        <div
-            className='custom-no-options-message'
-        >
+        <div className='custom-no-options-message'>
             <FormattedMessage
                 id='channel_invite.no_options_message'
                 defaultMessage='No matches found - <InvitationModalLink>Invite them to the team</InvitationModalLink>'
@@ -830,7 +846,11 @@ const ChannelInviteModalComponent = (props: Props) => {
             buttonSubmitLoadingText={buttonSubmitLoadingText}
             saving={saving}
             loading={loadingUsers}
-            placeholderText={props.isGroupsEnabled ? defineMessage({id: 'multiselect.placeholder.peopleOrGroups', defaultMessage: 'Search for people or groups'}) : defineMessage({id: 'multiselect.placeholder', defaultMessage: 'Search for people'})}
+            placeholderText={
+                props.isGroupsEnabled
+                    ? defineMessage({id: 'multiselect.placeholder.peopleOrGroups', defaultMessage: 'Search for people or groups'})
+                    : defineMessage({id: 'multiselect.placeholder', defaultMessage: 'Search for people'})
+            }
             valueWithImage={true}
             valueLabelRenderer={renderValueLabel}
             backButtonText={defineMessage({id: 'multiselect.cancel', defaultMessage: 'Cancel'})}
@@ -840,8 +860,10 @@ const ChannelInviteModalComponent = (props: Props) => {
     );
 
     const isPublicChannel = channel.type === Constants.OPEN_CHANNEL;
-    const policyBannerTitle = <FormattedMessage {...(isPublicChannel ? messages.policyRecommendedTitle : messages.policyEnforcedTitle)[channelKind]}/>;
-    const policyBannerMessage = <FormattedMessage {...(isPublicChannel ? messages.policyRecommendedDescription : messages.policyEnforcedDescription)[channelKind]}/>;
+    const policyBannerTitle = <FormattedMessage {...(isPublicChannel ? messages.policyRecommendedTitle : messages.policyEnforcedTitle)[channelKind]} />;
+    const policyBannerMessage = (
+        <FormattedMessage {...(isPublicChannel ? messages.policyRecommendedDescription : messages.policyEnforcedDescription)[channelKind]} />
+    );
 
     const inviteGuestLink = (
         <InviteModalLink
@@ -900,7 +922,7 @@ const ChannelInviteModalComponent = (props: Props) => {
                         channelKind={channelKind}
                         users={usersNotInTeam}
                     />
-                    {(props.emailInvitationsEnabled && props.canInviteGuests && !isPolicyEnforcedPrivate) && inviteGuestLink}
+                    {props.emailInvitationsEnabled && props.canInviteGuests && !isPolicyEnforcedPrivate && inviteGuestLink}
                 </div>
             </div>
         </GenericModal>
@@ -920,16 +942,7 @@ interface InviteModalLinkProps extends Pick<Props, 'channel'> {
     size?: ButtonSize;
 }
 
-const InviteModalLink = ({
-    abacChannelPolicyEnforced,
-    channel,
-    children,
-    closeMembersInviteModal,
-    id,
-    inviteAsGuest,
-    size,
-    term,
-}: InviteModalLinkProps) => {
+const InviteModalLink = ({abacChannelPolicyEnforced, channel, children, closeMembersInviteModal, id, inviteAsGuest, size, term}: InviteModalLinkProps) => {
     return (
         <ToggleModalButton
             className={inviteAsGuest ? 'invite-as-guest' : undefined}

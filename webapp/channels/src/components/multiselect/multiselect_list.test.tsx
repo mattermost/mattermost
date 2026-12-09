@@ -27,11 +27,11 @@ describe('components/multiselect/multiselect', () => {
     } as any;
 
     const baseProps = {
-        ariaLabelRenderer: (() => <div/>) as any,
+        ariaLabelRenderer: (() => <div />) as any,
         loading: false,
         onAdd: jest.fn(),
         onSelect: jest.fn(),
-        optionRenderer: (() => <div/>) as any,
+        optionRenderer: (() => <div />) as any,
         selectedItemRef,
         options: users,
     };

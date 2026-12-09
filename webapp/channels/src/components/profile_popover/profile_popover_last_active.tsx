@@ -14,9 +14,7 @@ import type {GlobalState} from 'types/store';
 type Props = {
     userId: string;
 };
-const ProfilePopoverLastActive = ({
-    userId,
-}: Props) => {
+const ProfilePopoverLastActive = ({userId}: Props) => {
     const lastActivityTimestamp = useSelector((state: GlobalState) => getLastActivityForUserId(state, userId));
     const enableLastActiveTime = useSelector<GlobalState>((state) => displayLastActiveLabel(state, userId));
     const timestampUnits = useSelector((state: GlobalState) => getLastActiveTimestampUnits(state, userId));

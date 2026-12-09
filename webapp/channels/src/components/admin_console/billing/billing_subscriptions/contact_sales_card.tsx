@@ -20,10 +20,7 @@ type Props = {
 
 const ContactSalesCard = (props: Props) => {
     const [openSalesLink, contactSalesLink] = useOpenSalesLink();
-    const {
-        isFreeTrial,
-        subscriptionPlan,
-    } = props;
+    const {isFreeTrial, subscriptionPlan} = props;
     let title;
     let description;
 
@@ -67,63 +64,59 @@ const ContactSalesCard = (props: Props) => {
         );
     } else {
         switch (subscriptionPlan) {
-        case CloudProducts.PROFESSIONAL:
-            title = (
-                <FormattedMessage
-                    id='admin.billing.subscription.privateCloudCard.cloudProfessional.title'
-                    defaultMessage='Upgrade to Cloud Enterprise'
-                />
-            );
-            description = (
-                <FormattedMessage
-                    id='admin.billing.subscription.privateCloudCard.cloudProfessional.description'
-                    defaultMessage='Advanced security and compliance features with premium support. See {pricingLink} for more details.'
-                    values={{pricingLink}}
-                />
-            );
-            break;
-        case CloudProducts.ENTERPRISE:
-            title = (
-                <FormattedMessage
-                    id='admin.billing.subscription.privateCloudCard.cloudEnterprise.title'
-                    defaultMessage='Looking to rollout Mattermost for your entire organization? '
-                />
-            );
-            description = (
-                <FormattedMessage
-                    id='admin.billing.subscription.privateCloudCard.cloudEnterprise.description'
-                    defaultMessage="At Mattermost, we work with you and your organization to meet your needs throughout the product. If you're considering a wider rollout, talk to us."
-                />
-            );
-            break;
-        default:
-            title = (
-                <FormattedMessage
-                    id='admin.billing.subscription.privateCloudCard.cloudProfessional.title'
-                    defaultMessage='Upgrade to Cloud Enterprise'
-                />
-            );
-            description = (
-                <FormattedMessage
-                    id='admin.billing.subscription.privateCloudCard.cloudProfessional.description'
-                    defaultMessage='Advanced security and compliance features with premium support. See {pricingLink} for more details.'
-                    values={{pricingLink}}
-                />
-            );
-            break;
+            case CloudProducts.PROFESSIONAL:
+                title = (
+                    <FormattedMessage
+                        id='admin.billing.subscription.privateCloudCard.cloudProfessional.title'
+                        defaultMessage='Upgrade to Cloud Enterprise'
+                    />
+                );
+                description = (
+                    <FormattedMessage
+                        id='admin.billing.subscription.privateCloudCard.cloudProfessional.description'
+                        defaultMessage='Advanced security and compliance features with premium support. See {pricingLink} for more details.'
+                        values={{pricingLink}}
+                    />
+                );
+                break;
+            case CloudProducts.ENTERPRISE:
+                title = (
+                    <FormattedMessage
+                        id='admin.billing.subscription.privateCloudCard.cloudEnterprise.title'
+                        defaultMessage='Looking to rollout Mattermost for your entire organization? '
+                    />
+                );
+                description = (
+                    <FormattedMessage
+                        id='admin.billing.subscription.privateCloudCard.cloudEnterprise.description'
+                        defaultMessage="At Mattermost, we work with you and your organization to meet your needs throughout the product. If you're considering a wider rollout, talk to us."
+                    />
+                );
+                break;
+            default:
+                title = (
+                    <FormattedMessage
+                        id='admin.billing.subscription.privateCloudCard.cloudProfessional.title'
+                        defaultMessage='Upgrade to Cloud Enterprise'
+                    />
+                );
+                description = (
+                    <FormattedMessage
+                        id='admin.billing.subscription.privateCloudCard.cloudProfessional.description'
+                        defaultMessage='Advanced security and compliance features with premium support. See {pricingLink} for more details.'
+                        values={{pricingLink}}
+                    />
+                );
+                break;
         }
     }
 
     return (
         <div className='PrivateCloudCard'>
             <div className='PrivateCloudCard__text'>
-                <div className='PrivateCloudCard__text-title'>
-                    {title}
-                </div>
-                <div className='PrivateCloudCard__text-description'>
-                    {description}
-                </div>
-                {(isFreeTrial || subscriptionPlan === CloudProducts.ENTERPRISE || isCloudLegacyPlan) &&
+                <div className='PrivateCloudCard__text-title'>{title}</div>
+                <div className='PrivateCloudCard__text-description'>{description}</div>
+                {(isFreeTrial || subscriptionPlan === CloudProducts.ENTERPRISE || isCloudLegacyPlan) && (
                     <Button
                         asChild={true}
                         emphasis='tertiary'
@@ -139,8 +132,8 @@ const ContactSalesCard = (props: Props) => {
                             />
                         </ExternalLink>
                     </Button>
-                }
-                {(!isFreeTrial && subscriptionPlan !== CloudProducts.ENTERPRISE && subscriptionPlan !== CloudProducts.LEGACY) &&
+                )}
+                {!isFreeTrial && subscriptionPlan !== CloudProducts.ENTERPRISE && subscriptionPlan !== CloudProducts.LEGACY && (
                     <Button
                         type='button'
                         onClick={openSalesLink}
@@ -152,7 +145,7 @@ const ContactSalesCard = (props: Props) => {
                             defaultMessage='Contact Sales'
                         />
                     </Button>
-                }
+                )}
             </div>
             <div className='PrivateCloudCard__image'>
                 {isFreeTrial ? (
@@ -165,8 +158,7 @@ const ContactSalesCard = (props: Props) => {
                         width={170}
                         height={123}
                     />
-                )
-                }
+                )}
             </div>
         </div>
     );

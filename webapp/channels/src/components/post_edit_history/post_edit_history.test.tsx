@@ -39,7 +39,7 @@ describe('components/post_edit_history', () => {
         ];
         mock.mockResolvedValue(data);
 
-        renderWithContext(<PostEditHistory {...baseProps}/>);
+        renderWithContext(<PostEditHistory {...baseProps} />);
 
         await waitForElementToBeRemoved(() => screen.queryByText('Loading'));
         expect(mock).toHaveBeenCalledWith(baseProps.originalPost.id);
@@ -49,7 +49,7 @@ describe('components/post_edit_history', () => {
         const error = new Error('An example error');
         mock.mockRejectedValue(error);
 
-        renderWithContext(<PostEditHistory {...baseProps}/>);
+        renderWithContext(<PostEditHistory {...baseProps} />);
 
         await waitForElementToBeRemoved(() => screen.queryByText('Loading'));
         expect(mock).toHaveBeenCalledWith(baseProps.originalPost.id);

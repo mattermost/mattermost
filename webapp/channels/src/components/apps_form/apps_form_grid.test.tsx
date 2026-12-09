@@ -62,10 +62,11 @@ describe('AppsFormGrid', () => {
         is_required: true,
     });
 
-    const twoByThree = () => container([
-        row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight'), cell('r1_status', 'Status')]),
-        row('r2', [cell('r2_order', 'Order #'), cell('r2_weight', 'Weight'), cell('r2_status', 'Status')]),
-    ]);
+    const twoByThree = () =>
+        container([
+            row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight'), cell('r1_status', 'Status')]),
+            row('r2', [cell('r2_order', 'Order #'), cell('r2_weight', 'Weight'), cell('r2_status', 'Status')]),
+        ]);
 
     describe('column headers', () => {
         it('takes the column headers from the first row', () => {
@@ -129,9 +130,7 @@ describe('AppsFormGrid', () => {
         });
 
         it("keeps the row's label as the row's accessible name, without drawing it", () => {
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight')]),
-            ]));
+            renderGrid(container([row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight')])]));
 
             // The header cell below it usually repeats the identifier, so the
             // label is clipped rather than drawn, but a screen reader reading
@@ -168,10 +167,12 @@ describe('AppsFormGrid', () => {
 
     describe('ragged rows', () => {
         it('pads a short row instead of shifting its cells under the wrong column', () => {
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight'), cell('r1_status', 'Status')]),
-                row('r2', [cell('r2_order', 'Order #'), cell('r2_weight', 'Weight')]),
-            ]));
+            renderGrid(
+                container([
+                    row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight'), cell('r1_status', 'Status')]),
+                    row('r2', [cell('r2_order', 'Order #'), cell('r2_weight', 'Weight')]),
+                ]),
+            );
 
             // Both rows still have three columns; the missing one is empty.
             const [, , shortRow] = screen.getAllByRole('row');
@@ -183,10 +184,7 @@ describe('AppsFormGrid', () => {
         });
 
         it('widens the table for a row longer than the first rather than dropping its cells', () => {
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #')]),
-                row('r2', [cell('r2_order', 'Order #'), cell('r2_extra', 'Extra')]),
-            ]));
+            renderGrid(container([row('r1', [cell('r1_order', 'Order #')]), row('r2', [cell('r2_order', 'Order #'), cell('r2_extra', 'Extra')])]));
 
             // The extra cell is a real field: it is seeded into the form's
             // values and checked on submit, so dropping it would block the
@@ -210,9 +208,7 @@ describe('AppsFormGrid', () => {
             // cells, so the keys carry the column index as well.
             const warn = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-            renderGrid(container([
-                row('r1', [cell('dup', 'A'), cell('dup', 'B')]),
-            ]));
+            renderGrid(container([row('r1', [cell('dup', 'A'), cell('dup', 'B')])]));
 
             expect(screen.getAllByRole('columnheader')).toHaveLength(2);
             expect(screen.getByRole('rowheader').querySelector('input')).toBeInTheDocument();
@@ -223,10 +219,7 @@ describe('AppsFormGrid', () => {
         });
 
         it('keeps two columns apart when they share a label', () => {
-            renderGrid(container([
-                row('r1', [cell('r1_a', 'Qty'), cell('r1_b', 'Qty')]),
-                row('r2', [cell('r2_a', 'Qty'), cell('r2_b', 'Qty')]),
-            ]));
+            renderGrid(container([row('r1', [cell('r1_a', 'Qty'), cell('r1_b', 'Qty')]), row('r2', [cell('r2_a', 'Qty'), cell('r2_b', 'Qty')])]));
 
             expect(screen.getAllByRole('columnheader')).toHaveLength(2);
             expect(screen.getByTestId('r1_a')).toBeInTheDocument();
@@ -236,10 +229,12 @@ describe('AppsFormGrid', () => {
 
     describe('required cells', () => {
         it('marks the heading when every cell in the column is required', () => {
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #'), requiredCell('r1_weight', 'Weight')]),
-                row('r2', [cell('r2_order', 'Order #'), requiredCell('r2_weight', 'Weight')]),
-            ]));
+            renderGrid(
+                container([
+                    row('r1', [cell('r1_order', 'Order #'), requiredCell('r1_weight', 'Weight')]),
+                    row('r2', [cell('r2_order', 'Order #'), requiredCell('r2_weight', 'Weight')]),
+                ]),
+            );
 
             // The per-cell label carries the marker too, but it is clipped, so
             // the heading is the only place it can be seen.
@@ -257,10 +252,12 @@ describe('AppsFormGrid', () => {
         });
 
         it('moves the marker onto the cells when rows disagree', () => {
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight')]),
-                row('r2', [cell('r2_order', 'Order #'), requiredCell('r2_weight', 'Weight')]),
-            ]));
+            renderGrid(
+                container([
+                    row('r1', [cell('r1_order', 'Order #'), cell('r1_weight', 'Weight')]),
+                    row('r2', [cell('r2_order', 'Order #'), requiredCell('r2_weight', 'Weight')]),
+                ]),
+            );
 
             // A heading speaks for the whole column, so marking it would be
             // wrong for the first row.
@@ -278,10 +275,7 @@ describe('AppsFormGrid', () => {
         });
 
         it('marks a required row header cell when rows disagree there', () => {
-            renderGrid(container([
-                row('r1', [requiredCell('r1_order', 'Order #')]),
-                row('r2', [cell('r2_order', 'Order #')]),
-            ]));
+            renderGrid(container([row('r1', [requiredCell('r1_order', 'Order #')]), row('r2', [cell('r2_order', 'Order #')])]));
 
             expect(screen.getAllByRole('columnheader')[0]).not.toHaveTextContent('*');
 
@@ -293,10 +287,7 @@ describe('AppsFormGrid', () => {
         it('ignores a column position a short row never fills', () => {
             // The second row has no cell in the last column, so it cannot
             // disagree about it: the heading still speaks for the whole column.
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #'), requiredCell('r1_weight', 'Weight')]),
-                row('r2', [cell('r2_order', 'Order #')]),
-            ]));
+            renderGrid(container([row('r1', [cell('r1_order', 'Order #'), requiredCell('r1_weight', 'Weight')]), row('r2', [cell('r2_order', 'Order #')])]));
 
             expect(screen.getAllByRole('columnheader')[1]).toHaveTextContent('Weight *');
             expect(document.querySelectorAll('.apps-form-grid__cell-required')).toHaveLength(0);
@@ -305,20 +296,20 @@ describe('AppsFormGrid', () => {
 
     describe('excludeName', () => {
         it('drops the excluded field from the columns and from every row', () => {
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #'), cell('submit_buttons', 'Submit')]),
-                row('r2', [cell('r2_order', 'Order #'), cell('submit_buttons', 'Submit')]),
-            ]), 'submit_buttons');
+            renderGrid(
+                container([
+                    row('r1', [cell('r1_order', 'Order #'), cell('submit_buttons', 'Submit')]),
+                    row('r2', [cell('r2_order', 'Order #'), cell('submit_buttons', 'Submit')]),
+                ]),
+                'submit_buttons',
+            );
 
             expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Order #']);
             expect(screen.queryByTestId('submit_buttons')).not.toBeInTheDocument();
         });
 
         it('drops an excluded row from the grid', () => {
-            renderGrid(container([
-                row('r1', [cell('r1_order', 'Order #')]),
-                row('submit_buttons', [cell('nope', 'Nope')]),
-            ]), 'submit_buttons');
+            renderGrid(container([row('r1', [cell('r1_order', 'Order #')]), row('submit_buttons', [cell('nope', 'Nope')])]), 'submit_buttons');
 
             // Header row plus the one remaining row.
             expect(screen.getAllByRole('row')).toHaveLength(2);
@@ -357,10 +348,7 @@ describe('AppsFormGrid', () => {
         });
 
         it('falls back rather than drawing an empty table when every row is empty', () => {
-            renderGrid(container([
-                row('r1', []),
-                row('r2', []),
-            ]));
+            renderGrid(container([row('r1', []), row('r2', [])]));
 
             // There is no column to lay anything out in, so a table here would
             // be an empty one with two blank rows.

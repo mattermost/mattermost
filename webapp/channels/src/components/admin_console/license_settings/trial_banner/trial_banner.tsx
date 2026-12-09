@@ -47,13 +47,7 @@ enum TrialLoadStatus {
     Embargoed = 'EMBARGOED',
 }
 
-const TrialBanner = ({
-    isDisabled,
-    gettingTrialError,
-    gettingTrialResponseCode,
-    gettingTrial,
-    openTrialForm,
-}: TrialBannerProps) => {
+const TrialBanner = ({isDisabled, gettingTrialError, gettingTrialResponseCode, gettingTrial, openTrialForm}: TrialBannerProps) => {
     const {formatMessage} = useIntl();
     const [status, setLoadStatus] = useState(TrialLoadStatus.NotStarted);
 
@@ -69,31 +63,32 @@ const TrialBanner = ({
 
     const btnText = (trialStatus: TrialLoadStatus) => {
         switch (trialStatus) {
-        case TrialLoadStatus.Started:
-            return formatMessage({id: 'start_trial.modal.gettingTrial', defaultMessage: 'Getting Trial...'});
-        case TrialLoadStatus.Success:
-            return formatMessage({id: 'start_trial.modal.loaded', defaultMessage: 'Loaded!'});
-        case TrialLoadStatus.Failed:
-            return formatMessage({id: 'start_trial.modal.failed', defaultMessage: 'Failed'});
-        case TrialLoadStatus.Embargoed:
-            return formatMessage(
-                {
-                    id: 'admin.license.trial-request.embargoed',
-                    defaultMessage: 'We were unable to process the request due to limitations for embargoed countries. <link>Learn more in our documentation</link>, or reach out to legal@mattermost.com for questions around export limitations.',
-                },
-                {
-                    link: (text) => (
-                        <ExternalLink
-                            location='trial_banner'
-                            href={LicenseLinks.EMBARGOED_COUNTRIES}
-                        >
-                            {text}
-                        </ExternalLink>
-                    ),
-                },
-            );
-        default:
-            return formatMessage({id: 'admin.license.trial-request.startTrial', defaultMessage: 'Start trial'});
+            case TrialLoadStatus.Started:
+                return formatMessage({id: 'start_trial.modal.gettingTrial', defaultMessage: 'Getting Trial...'});
+            case TrialLoadStatus.Success:
+                return formatMessage({id: 'start_trial.modal.loaded', defaultMessage: 'Loaded!'});
+            case TrialLoadStatus.Failed:
+                return formatMessage({id: 'start_trial.modal.failed', defaultMessage: 'Failed'});
+            case TrialLoadStatus.Embargoed:
+                return formatMessage(
+                    {
+                        id: 'admin.license.trial-request.embargoed',
+                        defaultMessage:
+                            'We were unable to process the request due to limitations for embargoed countries. <link>Learn more in our documentation</link>, or reach out to legal@mattermost.com for questions around export limitations.',
+                    },
+                    {
+                        link: (text) => (
+                            <ExternalLink
+                                location='trial_banner'
+                                href={LicenseLinks.EMBARGOED_COUNTRIES}
+                            >
+                                {text}
+                            </ExternalLink>
+                        ),
+                    },
+                );
+            default:
+                return formatMessage({id: 'admin.license.trial-request.startTrial', defaultMessage: 'Start trial'});
         }
     };
 
@@ -103,29 +98,30 @@ const TrialBanner = ({
 
     let gettingTrialErrorMsg;
     if (gettingTrialError) {
-        gettingTrialErrorMsg = gettingTrialResponseCode === 451 ? (
-            <div className='trial-error'>
-                <EmbargoedEntityTrialError/>
-            </div>
-        ) : (
-            <p className='trial-error'>
-                <FormattedMessage
-                    id='admin.trial_banner.trial-request.error'
-                    defaultMessage='Trial license could not be retrieved. Visit <link>{trialInfoLink}</link> to request a license.'
-                    values={{
-                        link: (msg: React.ReactNode) => (
-                            <ExternalLink
-                                location='trial_banner'
-                                href={LicenseLinks.TRIAL_INFO_LINK}
-                            >
-                                {msg}
-                            </ExternalLink>
-                        ),
-                        trialInfoLink: LicenseLinks.TRIAL_INFO_LINK,
-                    }}
-                />
-            </p>
-        );
+        gettingTrialErrorMsg =
+            gettingTrialResponseCode === 451 ? (
+                <div className='trial-error'>
+                    <EmbargoedEntityTrialError />
+                </div>
+            ) : (
+                <p className='trial-error'>
+                    <FormattedMessage
+                        id='admin.trial_banner.trial-request.error'
+                        defaultMessage='Trial license could not be retrieved. Visit <link>{trialInfoLink}</link> to request a license.'
+                        values={{
+                            link: (msg: React.ReactNode) => (
+                                <ExternalLink
+                                    location='trial_banner'
+                                    href={LicenseLinks.TRIAL_INFO_LINK}
+                                >
+                                    {msg}
+                                </ExternalLink>
+                            ),
+                            trialInfoLink: LicenseLinks.TRIAL_INFO_LINK,
+                        }}
+                    />
+                </p>
+            );
     }
 
     return (

@@ -13,8 +13,5 @@ export function usePagingMeta(groupType: string): [number, (page: number) => voi
         return [myGroupsPage, setMyGroupsPage];
     }
 
-    return [
-        archivedGroupsPage,
-        setArchivedGroupsPage,
-    ];
+    return [archivedGroupsPage, setArchivedGroupsPage];
 }

@@ -44,12 +44,16 @@ export function productRailPathsLoaded(lastPathByTeam: Record<string, Record<str
 export function setTeamSidebarHidden(hidden: boolean): ActionFuncAsync {
     return (dispatch, getState) => {
         const userId = getCurrentUserId(getState());
-        return dispatch(savePreferences(userId, [{
-            category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
-            name: Preferences.HIDE_TEAM_SIDEBAR,
-            user_id: userId,
-            value: String(hidden),
-        }]));
+        return dispatch(
+            savePreferences(userId, [
+                {
+                    category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
+                    name: Preferences.HIDE_TEAM_SIDEBAR,
+                    user_id: userId,
+                    value: String(hidden),
+                },
+            ]),
+        );
     };
 }
 
@@ -57,12 +61,16 @@ export function setTeamSidebarHidden(hidden: boolean): ActionFuncAsync {
 export function setBoardsShownInChannels(shown: boolean): ActionFuncAsync {
     return (dispatch, getState) => {
         const userId = getCurrentUserId(getState());
-        return dispatch(savePreferences(userId, [{
-            category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
-            name: Preferences.SHOW_BOARDS_IN_CHANNELS,
-            user_id: userId,
-            value: String(shown),
-        }]));
+        return dispatch(
+            savePreferences(userId, [
+                {
+                    category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
+                    name: Preferences.SHOW_BOARDS_IN_CHANNELS,
+                    user_id: userId,
+                    value: String(shown),
+                },
+            ]),
+        );
     };
 }
 

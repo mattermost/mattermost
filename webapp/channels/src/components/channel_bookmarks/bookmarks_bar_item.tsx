@@ -25,10 +25,13 @@ interface BookmarksBarItemProps {
 const edges: Edge[] = ['left', 'right'];
 function BookmarksBarItem({id, bookmark, disabled, isDraggingGlobal, keyboardReorderProps, isKeyboardReordering, hidden, onMount}: BookmarksBarItemProps) {
     const [element, setElement] = useState<HTMLDivElement | null>(null);
-    const ref = useCallback((node: HTMLDivElement | null) => {
-        setElement(node);
-        onMount?.(id, node);
-    }, [id, onMount]);
+    const ref = useCallback(
+        (node: HTMLDivElement | null) => {
+            setElement(node);
+            onMount?.(id, node);
+        },
+        [id, onMount],
+    );
 
     const {isDragSelf, closestEdge} = useBookmarkDragDrop({
         id,
@@ -51,9 +54,7 @@ function BookmarksBarItem({id, bookmark, disabled, isDraggingGlobal, keyboardReo
                 aria-hidden='true'
                 className='bookmarkMeasureItem'
             >
-                <BarChip
-                    $isDragging={false}
-                >
+                <BarChip $isDragging={false}>
                     <BookmarkItemContent
                         bookmark={bookmark}
                         disableInteractions={true}
@@ -84,7 +85,8 @@ function BookmarksBarItem({id, bookmark, disabled, isDraggingGlobal, keyboardReo
                     edge={closestEdge}
                     gap='0px'
                     type='no-terminal'
-                />)}
+                />
+            )}
         </BarItemWrapper>
     );
 }
@@ -107,13 +109,16 @@ const BarChip = styled.div<{$isDragging: boolean; $isKeyboardReordering?: boolea
     border-radius: 12px;
     overflow: hidden;
 
-    ${({$isDragging}) => $isDragging && css`
-        opacity: 0.4;
-    `}
+    ${({$isDragging}) =>
+        $isDragging &&
+        css`
+            opacity: 0.4;
+        `}
 
-    ${({$isKeyboardReordering}) => $isKeyboardReordering && css`
-        outline: 3px solid rgb(var(--button-bg-rgb));
-        outline-offset: -3px;
-    `}
+    ${({$isKeyboardReordering}) =>
+        $isKeyboardReordering &&
+        css`
+            outline: 3px solid rgb(var(--button-bg-rgb));
+            outline-offset: -3px;
+        `}
 `;
-

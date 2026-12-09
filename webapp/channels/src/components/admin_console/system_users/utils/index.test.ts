@@ -6,7 +6,14 @@ import type {UserReport} from '@mattermost/types/reports';
 
 import {ColumnNames, RoleFilters, StatusFilter} from '../constants';
 
-import {getSortColumnForOptions, getSortDirectionForOptions, getSortableColumnValueBySortColumn, getStatusFilterOption, getRoleFilterOption, convertTableOptionsToUserReportOptions} from './index';
+import {
+    getSortColumnForOptions,
+    getSortDirectionForOptions,
+    getSortableColumnValueBySortColumn,
+    getStatusFilterOption,
+    getRoleFilterOption,
+    convertTableOptionsToUserReportOptions,
+} from './index';
 
 describe('getSortColumnForOptions', () => {
     it('should return correct sort column for email', () => {

@@ -96,56 +96,54 @@ class SelectBinding extends React.PureComponent<Props, State> {
         const {post, intl} = this.props;
 
         let teamID = '';
-        const {data} = await this.props.actions.getChannel(post.channel_id) as {data?: any; error?: any};
+        const {data} = (await this.props.actions.getChannel(post.channel_id)) as {data?: any; error?: any};
         if (data) {
             const channel = data as Channel;
             teamID = channel.team_id;
         }
 
-        const context = createCallContext(
-            binding.app_id,
-            AppBindingLocations.IN_POST + '/' + binding.location,
-            post.channel_id,
-            teamID,
-            post.id,
-            post.root_id,
-        );
+        const context = createCallContext(binding.app_id, AppBindingLocations.IN_POST + '/' + binding.location, post.channel_id, teamID, post.id, post.root_id);
 
         const res = await this.props.actions.handleBindingClick(binding, context, intl);
 
         if (res.error) {
             const errorResponse = res.error;
-            const errorMessage = errorResponse.text || intl.formatMessage({
-                id: 'apps.error.unknown',
-                defaultMessage: 'Unknown error occurred.',
-            });
+            const errorMessage =
+                errorResponse.text ||
+                intl.formatMessage({
+                    id: 'apps.error.unknown',
+                    defaultMessage: 'Unknown error occurred.',
+                });
             this.props.actions.postEphemeralCallResponseForPost(errorResponse, errorMessage, post);
             return;
         }
 
         const callResp = res.data!;
         switch (callResp.type) {
-        case AppCallResponseTypes.OK:
-            if (callResp.text) {
-                this.props.actions.postEphemeralCallResponseForPost(callResp, callResp.text, post);
+            case AppCallResponseTypes.OK:
+                if (callResp.text) {
+                    this.props.actions.postEphemeralCallResponseForPost(callResp, callResp.text, post);
+                }
+                break;
+            case AppCallResponseTypes.NAVIGATE:
+                break;
+            case AppCallResponseTypes.FORM:
+                if (callResp.form) {
+                    this.props.actions.openAppsModal(callResp.form, context);
+                }
+                break;
+            default: {
+                const errorMessage = this.props.intl.formatMessage(
+                    {
+                        id: 'apps.error.responses.unknown_type',
+                        defaultMessage: 'App response type not supported. Response type: {type}.',
+                    },
+                    {
+                        type: callResp.type,
+                    },
+                );
+                this.props.actions.postEphemeralCallResponseForPost(callResp, errorMessage, post);
             }
-            break;
-        case AppCallResponseTypes.NAVIGATE:
-            break;
-        case AppCallResponseTypes.FORM:
-            if (callResp.form) {
-                this.props.actions.openAppsModal(callResp.form, context);
-            }
-            break;
-        default: {
-            const errorMessage = this.props.intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResp.type,
-            });
-            this.props.actions.postEphemeralCallResponseForPost(callResp, errorMessage, post);
-        }
         }
     };
 

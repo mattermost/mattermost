@@ -62,7 +62,7 @@ const AtMentionsButton = (): JSX.Element => {
                 style='inverted'
                 size='small'
                 padding='compact'
-                icon={<Icon glyph={<AtIcon/>}/>}
+                icon={<Icon glyph={<AtIcon />} />}
                 toggled={rhsState === RHSStates.MENTION}
                 onClick={mentionButtonClick}
                 aria-expanded={rhsState === RHSStates.MENTION}

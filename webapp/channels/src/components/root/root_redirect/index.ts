@@ -31,9 +31,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getFirstAdminSetupComplete,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getFirstAdminSetupComplete,
+            },
+            dispatch,
+        ),
     };
 }
 

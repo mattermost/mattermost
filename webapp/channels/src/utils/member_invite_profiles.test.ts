@@ -97,12 +97,14 @@ describe('member_invite_profiles', () => {
             },
         };
 
-        expect(filterProfilesForEmails(profiles, ['FILLED@example.com', 'empty@example.com'])).toEqual([{
-            email: 'filled@example.com',
-            username: 'filled',
-            first_name: 'Filled',
-            last_name: 'Profile',
-        }]);
+        expect(filterProfilesForEmails(profiles, ['FILLED@example.com', 'empty@example.com'])).toEqual([
+            {
+                email: 'filled@example.com',
+                username: 'filled',
+                first_name: 'Filled',
+                last_name: 'Profile',
+            },
+        ]);
         expect(filterProfilesForEmails(undefined, ['filled@example.com'])).toEqual([]);
     });
 });

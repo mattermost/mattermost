@@ -73,9 +73,7 @@ const PremadeThemeChooser = ({theme, updateTheme, allowedThemes = []}: Props) =>
             className='row appearance-section'
             aria-labelledby='standardThemes'
         >
-            <div className='clearfix'>
-                {premadeThemes}
-            </div>
+            <div className='clearfix'>{premadeThemes}</div>
         </div>
     );
 };

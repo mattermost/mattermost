@@ -34,10 +34,13 @@ describe('productRail reducer', () => {
 
     test('should let paths viewed this session win over saved ones', () => {
         let state = productRailReducer(initial, productRailPathViewed('channels', 'team1', '/one/channels/new'));
-        state = productRailReducer(state, productRailPathsLoaded({
-            channels: {team1: '/one/channels/old', team2: '/two/channels/saved'},
-            threads: {team1: '/one/threads/saved'},
-        }));
+        state = productRailReducer(
+            state,
+            productRailPathsLoaded({
+                channels: {team1: '/one/channels/old', team2: '/two/channels/saved'},
+                threads: {team1: '/one/threads/saved'},
+            }),
+        );
 
         expect(state.lastPathByTeam).toEqual({
             channels: {team1: '/one/channels/new', team2: '/two/channels/saved'},
@@ -61,7 +64,7 @@ describe('productRail reducer', () => {
         expect(productRailReducer(initial, productRailPathsLoaded({})).lastPathsLoaded).toBe(true);
     });
 
-    test('should leave Boards\' path alone for a board viewed in Channels without a section', () => {
+    test("should leave Boards' path alone for a board viewed in Channels without a section", () => {
         let state = productRailReducer(initial, productRailPathViewed('boards', 'team1', '/one/channels/roadmap', 'boards'));
         state = productRailReducer(state, setProductRailSection('channels'));
         state = productRailReducer(state, productRailPathViewed('channels', 'team1', '/one/channels/roadmap'));

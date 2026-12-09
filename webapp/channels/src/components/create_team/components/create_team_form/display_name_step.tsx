@@ -26,7 +26,16 @@ export type Props = {
     nameError: string | JSX.Element;
 };
 
-export default function DisplayNameStep({teamDisplayName, isValidTeamName, onDisplayNameChange, onSubmit, buttonText, buttonTrailingIcon, isLoading, nameError}: Props) {
+export default function DisplayNameStep({
+    teamDisplayName,
+    isValidTeamName,
+    onDisplayNameChange,
+    onSubmit,
+    buttonText,
+    buttonTrailingIcon,
+    isLoading,
+    nameError,
+}: Props) {
     let nameErrorLabel = null;
     let nameDivClass = 'form-group';
     if (nameError) {

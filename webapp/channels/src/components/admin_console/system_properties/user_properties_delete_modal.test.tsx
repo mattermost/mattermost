@@ -114,11 +114,13 @@ describe('useUserPropertyFieldDelete', () => {
 
         result.current.promptDelete(fieldWithDisplayName);
 
-        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-            dialogProps: expect.objectContaining({
-                name: 'Department Head',
+        expect(openModal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                dialogProps: expect.objectContaining({
+                    name: 'Department Head',
+                }),
             }),
-        }));
+        );
     });
 
     it('returns a promise that resolves when onConfirm is called', async () => {

@@ -43,9 +43,7 @@ describe('Actions.patchPropertyField', () => {
     it('patches the field and upserts the response into the store', async () => {
         const updated = makeField('field-1', {enabled: true, ttl_seconds: 3600, grace_period_seconds: 60});
 
-        nock(Client4.getBaseRoute()).
-            patch(`/properties/groups/${GROUP}/${OBJECT_TYPE}/fields/field-1`).
-            reply(200, updated);
+        nock(Client4.getBaseRoute()).patch(`/properties/groups/${GROUP}/${OBJECT_TYPE}/fields/field-1`).reply(200, updated);
 
         const result = await store.dispatch(patchPropertyField(GROUP, OBJECT_TYPE, 'field-1', {attrs: {ttl_seconds: 3600}}));
 
@@ -56,9 +54,7 @@ describe('Actions.patchPropertyField', () => {
     });
 
     it('returns an error and does not upsert when the patch fails', async () => {
-        nock(Client4.getBaseRoute()).
-            patch(`/properties/groups/${GROUP}/${OBJECT_TYPE}/fields/field-missing`).
-            reply(403, {message: 'forbidden'});
+        nock(Client4.getBaseRoute()).patch(`/properties/groups/${GROUP}/${OBJECT_TYPE}/fields/field-missing`).reply(403, {message: 'forbidden'});
 
         const result = await store.dispatch(patchPropertyField(GROUP, OBJECT_TYPE, 'field-missing', {attrs: {enabled: false}}));
 
@@ -144,12 +140,15 @@ describe('Actions.fetchPropertyFields', () => {
 
         let resolveOlderPage: (fields: PropertyField[]) => void = () => {};
 
-        getPropertyFields.
-            mockImplementationOnce(() => new Promise((resolve) => {
-                resolveOlderPage = resolve;
-            })).
-            mockResolvedValueOnce([]). // newer fetch's only page: the field is gone
-            mockResolvedValueOnce([]); // older fetch's terminating (empty) page
+        getPropertyFields
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveOlderPage = resolve;
+                    }),
+            )
+            .mockResolvedValueOnce([]) // newer fetch's only page: the field is gone
+            .mockResolvedValueOnce([]); // older fetch's terminating (empty) page
 
         // Start an older fetch (still in flight) before a newer one for the same scope.
         const olderFetch = store.dispatch(fetchPropertyFields(GROUP, OBJECT_TYPE, {targetType: TARGET_TYPE}));
@@ -213,16 +212,11 @@ describe('Actions.patchPropertyValues', () => {
         // Matched on the body as well as the route: the server contracts on a
         // bare JSON array of patch items, and a spy on the client method would
         // not notice either of those changing.
-        nock(Client4.getBaseRoute()).
-            patch(ROUTE, [{field_id: 'field-1', value: 'opt_b'}]).
-            reply(200, [returned]);
+        nock(Client4.getBaseRoute())
+            .patch(ROUTE, [{field_id: 'field-1', value: 'opt_b'}])
+            .reply(200, [returned]);
 
-        const result = await store.dispatch(patchPropertyValues(
-            VALUES_GROUP,
-            VALUES_OBJECT_TYPE,
-            TARGET_ID,
-            [{field_id: 'field-1', value: 'opt_b'}],
-        ));
+        const result = await store.dispatch(patchPropertyValues(VALUES_GROUP, VALUES_OBJECT_TYPE, TARGET_ID, [{field_id: 'field-1', value: 'opt_b'}]));
 
         expect(result.data).toEqual([returned]);
 
@@ -236,15 +230,17 @@ describe('Actions.patchPropertyValues', () => {
         const second = makeValue('field-2', 'kept');
 
         nock(Client4.getBaseRoute()).patch(ROUTE).reply(200, [first, second]);
-        await store.dispatch(patchPropertyValues(VALUES_GROUP, VALUES_OBJECT_TYPE, TARGET_ID, [
-            {field_id: 'field-1', value: 'opt_a'},
-            {field_id: 'field-2', value: 'kept'},
-        ]));
+        await store.dispatch(
+            patchPropertyValues(VALUES_GROUP, VALUES_OBJECT_TYPE, TARGET_ID, [
+                {field_id: 'field-1', value: 'opt_a'},
+                {field_id: 'field-2', value: 'kept'},
+            ]),
+        );
 
-        nock(Client4.getBaseRoute()).patch(ROUTE).reply(200, [makeValue('field-1', 'opt_b', 2)]);
-        await store.dispatch(patchPropertyValues(VALUES_GROUP, VALUES_OBJECT_TYPE, TARGET_ID, [
-            {field_id: 'field-1', value: 'opt_b'},
-        ]));
+        nock(Client4.getBaseRoute())
+            .patch(ROUTE)
+            .reply(200, [makeValue('field-1', 'opt_b', 2)]);
+        await store.dispatch(patchPropertyValues(VALUES_GROUP, VALUES_OBJECT_TYPE, TARGET_ID, [{field_id: 'field-1', value: 'opt_b'}]));
 
         const state = store.getState() as GlobalState;
         expect(state.entities.properties.values.byTargetId[TARGET_ID]['field-1'].value).toBe('opt_b');
@@ -260,12 +256,7 @@ describe('Actions.patchPropertyValues', () => {
             status_code: 403,
         });
 
-        const result = await store.dispatch(patchPropertyValues(
-            VALUES_GROUP,
-            VALUES_OBJECT_TYPE,
-            TARGET_ID,
-            [{field_id: 'field-1', value: 'opt_b'}],
-        ));
+        const result = await store.dispatch(patchPropertyValues(VALUES_GROUP, VALUES_OBJECT_TYPE, TARGET_ID, [{field_id: 'field-1', value: 'opt_b'}]));
 
         expect(result.error).toBeDefined();
         expect(result.error).toHaveProperty('status_code', 403);

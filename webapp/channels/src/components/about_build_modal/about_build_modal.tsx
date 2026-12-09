@@ -26,7 +26,6 @@ type SocketStatus = {
 };
 
 type Props = {
-
     /**
      * Function called after the modal has been hidden
      */
@@ -158,7 +157,8 @@ export default function AboutBuildModal(props: Props) {
                         id='about.licensed'
                         defaultMessage='Licensed to:'
                     />
-                    <Nbsp/>{license.Company}
+                    <Nbsp />
+                    {license.Company}
                 </div>
             );
         } else {
@@ -212,46 +212,38 @@ export default function AboutBuildModal(props: Props) {
     const getServerVersionString = () => {
         const version = config.BuildNumber === 'dev' ? config.BuildNumber : config.Version;
         const fipsSuffix = config.IsFipsEnabled === 'true' ? ' (FIPS)' : '';
-        return intl.formatMessage(
-            {id: 'about.serverVersion', defaultMessage: 'Server Version:'},
-        ) + '\u00a0' + version + fipsSuffix;
+        return intl.formatMessage({id: 'about.serverVersion', defaultMessage: 'Server Version:'}) + '\u00a0' + version + fipsSuffix;
     };
 
     const getDesktopVersionString = () => {
-        return intl.formatMessage(
-            {id: 'about.desktopVersion', defaultMessage: 'Desktop Version:'},
-        ) + '\u00a0' + getDesktopVersion();
+        return intl.formatMessage({id: 'about.desktopVersion', defaultMessage: 'Desktop Version:'}) + '\u00a0' + getDesktopVersion();
     };
 
     const getLoadMetricString = () => {
-        return intl.formatMessage(
-            {id: 'about.loadmetric', defaultMessage: 'Load Metric:'},
-        ) + '\u00a0' + loadMetric;
+        return intl.formatMessage({id: 'about.loadmetric', defaultMessage: 'Load Metric:'}) + '\u00a0' + loadMetric;
     };
 
     const getDbVersionString = () => {
-        return intl.formatMessage(
-            {id: 'about.dbversion', defaultMessage: 'Database Schema Version:'},
-        ) + '\u00a0' + config.SchemaVersion;
+        return intl.formatMessage({id: 'about.dbversion', defaultMessage: 'Database Schema Version:'}) + '\u00a0' + config.SchemaVersion;
     };
 
     const getBuildNumberString = () => {
-        return intl.formatMessage(
-            {id: 'about.buildnumber', defaultMessage: 'Build Number:'},
-        ) + '\u00a0' + (config.BuildNumber === 'dev' ? 'n/a' : config.BuildNumber);
+        return (
+            intl.formatMessage({id: 'about.buildnumber', defaultMessage: 'Build Number:'}) +
+            '\u00a0' +
+            (config.BuildNumber === 'dev' ? 'n/a' : config.BuildNumber)
+        );
     };
 
     const getDatabaseString = () => {
-        return intl.formatMessage(
-            {id: 'about.database', defaultMessage: 'Database:'},
-        ) + '\u00a0' + config.SQLDriverName;
+        return intl.formatMessage({id: 'about.database', defaultMessage: 'Database:'}) + '\u00a0' + config.SQLDriverName;
     };
 
     const versionInfo = () => {
         const parts = [
             getServerVersionString(),
             isDesktopApp() && getDesktopVersionString(),
-            (loadMetric !== null && loadMetric > 0) && getLoadMetricString(),
+            loadMetric !== null && loadMetric > 0 && getLoadMetricString(),
             getDbVersionString(),
             getBuildNumberString(),
             getDatabaseString(),
@@ -267,7 +259,7 @@ export default function AboutBuildModal(props: Props) {
                     id='about.serverHostname'
                     defaultMessage='Hostname:'
                 />
-                <Nbsp/>
+                <Nbsp />
                 <FormattedMessage
                     id='about.serverDisconnected'
                     defaultMessage='disconnected'
@@ -281,7 +273,7 @@ export default function AboutBuildModal(props: Props) {
                     id='about.serverHostname'
                     defaultMessage='Hostname:'
                 />
-                <Nbsp/>
+                <Nbsp />
                 {props.socketStatus.serverHostname}
             </div>
         );
@@ -292,7 +284,7 @@ export default function AboutBuildModal(props: Props) {
                     id='about.serverHostname'
                     defaultMessage='Hostname:'
                 />
-                <Nbsp/>
+                <Nbsp />
                 <FormattedMessage
                     id='about.serverUnknown'
                     defaultMessage='server did not provide hostname'
@@ -327,7 +319,7 @@ export default function AboutBuildModal(props: Props) {
             <Modal.Body>
                 <div className='about-modal__content'>
                     <div className='about-modal__logo'>
-                        <MattermostLogo/>
+                        <MattermostLogo />
                     </div>
                     <div>
                         <h3 className='about-modal__title'>
@@ -335,28 +327,32 @@ export default function AboutBuildModal(props: Props) {
                                 {'Mattermost'} {title}
                             </strong>
                         </h3>
-                        <p className='about-modal__subtitle pb-2'>
-                            {subTitle}
-                        </p>
+                        <p className='about-modal__subtitle pb-2'>{subTitle}</p>
                         <div className='form-group less'>
                             <div
                                 className='about-modal__version-info'
                                 data-testid='aboutModalVersionInfo'
                             >
-                                {getServerVersionString()}<br/>
+                                {getServerVersionString()}
+                                <br />
                                 {isDesktopApp() && (
                                     <>
-                                        {getDesktopVersionString()}<br/>
+                                        {getDesktopVersionString()}
+                                        <br />
                                     </>
                                 )}
-                                {(loadMetric !== null && loadMetric > 0) && (
+                                {loadMetric !== null && loadMetric > 0 && (
                                     <>
-                                        {getLoadMetricString()}<br/>
+                                        {getLoadMetricString()}
+                                        <br />
                                     </>
                                 )}
-                                {getDbVersionString()}<br/>
-                                {getBuildNumberString()}<br/>
-                                {getDatabaseString()}<br/>
+                                {getDbVersionString()}
+                                <br />
+                                {getBuildNumberString()}
+                                <br />
+                                {getDatabaseString()}
+                                <br />
                                 <CopyButton
                                     className='about-modal__version-info-copy-button'
                                     isForText={true}
@@ -427,14 +423,14 @@ export default function AboutBuildModal(props: Props) {
                             id='about.hash'
                             defaultMessage='Build Hash:'
                         />
-                        <Nbsp/>
+                        <Nbsp />
                         {config.BuildHash}
-                        <br/>
+                        <br />
                         <FormattedMessage
                             id='about.hashee'
                             defaultMessage='EE Build Hash:'
                         />
-                        <Nbsp/>
+                        <Nbsp />
                         {config.BuildHashEnterprise}
                     </p>
                     <p>
@@ -442,7 +438,7 @@ export default function AboutBuildModal(props: Props) {
                             id='about.date'
                             defaultMessage='Build Date:'
                         />
-                        <Nbsp/>
+                        <Nbsp />
                         {config.BuildDate}
                     </p>
                 </div>

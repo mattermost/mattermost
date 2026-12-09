@@ -56,44 +56,23 @@ export function getComponents(inColor: string): {red: number; green: number; blu
 }
 
 export function changeOpacity(oldColor: string, opacity: number): string {
-    const {
-        red,
-        green,
-        blue,
-        alpha,
-    } = getComponents(oldColor);
+    const {red, green, blue, alpha} = getComponents(oldColor);
 
     return `rgba(${red},${green},${blue},${alpha * opacity})`;
 }
 
 function blendComponent(background: number, foreground: number, opacity: number): number {
-    return ((1 - opacity) * background) + (opacity * foreground);
+    return (1 - opacity) * background + opacity * foreground;
 }
 
 export const blendColors = (background: string, foreground: string, opacity: number, hex = false): string => {
     const backgroundComponents = getComponents(background);
     const foregroundComponents = getComponents(foreground);
 
-    const red = Math.floor(blendComponent(
-        backgroundComponents.red,
-        foregroundComponents.red,
-        opacity,
-    ));
-    const green = Math.floor(blendComponent(
-        backgroundComponents.green,
-        foregroundComponents.green,
-        opacity,
-    ));
-    const blue = Math.floor(blendComponent(
-        backgroundComponents.blue,
-        foregroundComponents.blue,
-        opacity,
-    ));
-    const alpha = blendComponent(
-        backgroundComponents.alpha,
-        foregroundComponents.alpha,
-        opacity,
-    );
+    const red = Math.floor(blendComponent(backgroundComponents.red, foregroundComponents.red, opacity));
+    const green = Math.floor(blendComponent(backgroundComponents.green, foregroundComponents.green, opacity));
+    const blue = Math.floor(blendComponent(backgroundComponents.blue, foregroundComponents.blue, opacity));
+    const alpha = blendComponent(backgroundComponents.alpha, foregroundComponents.alpha, opacity);
 
     if (hex) {
         let r = red.toString(16);
@@ -195,7 +174,7 @@ export function getContrastingSimpleColor(colorHexCode: string): string {
     });
 
     // calculate luminance of the whole color by adding percieved luminance of each channel
-    const colorLuminance = (0.2126 * redLuminance) + (0.7152 * greenLuminance) + (0.0722 * blueLuminance);
+    const colorLuminance = 0.2126 * redLuminance + 0.7152 * greenLuminance + 0.0722 * blueLuminance;
 
     // return black or white based on color's luminance
     return colorLuminance > 0.179 ? '#000000' : '#FFFFFF';

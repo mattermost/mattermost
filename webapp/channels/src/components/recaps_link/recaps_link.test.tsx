@@ -11,7 +11,7 @@ import RecapsLink from './recaps_link';
 const mockUseFeatureFlag = jest.fn(() => 'true');
 jest.mock('components/common/hooks/useGetFeatureFlagValue', () => ({
     __esModule: true,
-    default: (...args: unknown[]) => mockUseFeatureFlag(...args as []),
+    default: (...args: unknown[]) => mockUseFeatureFlag(...(args as [])),
 }));
 
 const mockGetBadge = jest.fn(() => ({count: 0, hasFailed: false}));
@@ -36,7 +36,7 @@ function renderLink() {
     return renderWithContext(
         <MemoryRouter initialEntries={['/team1']}>
             <Route path='/:team'>
-                <RecapsLink/>
+                <RecapsLink />
             </Route>
         </MemoryRouter>,
         defaultState,

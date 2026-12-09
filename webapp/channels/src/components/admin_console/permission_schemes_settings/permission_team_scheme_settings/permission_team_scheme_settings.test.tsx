@@ -33,7 +33,7 @@ jest.mock('../permissions_tree', () => ({
     default: (props: any) => {
         const id = mockGetPermissionsTreeId(props);
         mockPermissionsTreeProps[id] = props;
-        return <div data-testid={`permissions-tree-${id}`}/>;
+        return <div data-testid={`permissions-tree-${id}`} />;
     },
     EXCLUDED_PERMISSIONS: [],
 }));
@@ -42,7 +42,7 @@ jest.mock('../guest_permissions_tree', () => ({
     __esModule: true,
     default: (props: any) => {
         mockGuestTreeProps.guests = props;
-        return <div data-testid='guest-permissions-tree-guests'/>;
+        return <div data-testid='guest-permissions-tree-guests' />;
     },
     GUEST_INCLUDED_PERMISSIONS: [],
 }));
@@ -51,7 +51,7 @@ jest.mock('../permissions_tree_playbooks', () => ({
     __esModule: true,
     default: (props: any) => {
         mockPlaybookTreeProps.playbook_admin = props;
-        return <div data-testid='playbook-permissions-tree-playbook_admin'/>;
+        return <div data-testid='playbook-permissions-tree-playbook_admin' />;
     },
 }));
 
@@ -137,8 +137,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
                 permissions: [],
             },
         },
-        teams: [
-        ],
+        teams: [],
         intl: {
             formatMessage: jest.fn(),
         },
@@ -166,9 +165,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
     });
 
     test('should render on new with default roles without permissions', async () => {
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...defaultProps}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...defaultProps} />);
         await waitFor(() => {
             expect(defaultProps.actions.loadRolesIfNeeded).toHaveBeenCalled();
         });
@@ -233,30 +230,30 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
         });
 
         // Verify role data passed to trees includes permissions
-        expect(mockPermissionsTreeProps.all_users.role.permissions).toEqual(
-            expect.arrayContaining(['invite_user', 'add_reaction']),
-        );
+        expect(mockPermissionsTreeProps.all_users.role.permissions).toEqual(expect.arrayContaining(['invite_user', 'add_reaction']));
         expect(mockPermissionsTreeProps.channel_admin.role.permissions).toEqual(['delete_post']);
         expect(mockPermissionsTreeProps.team_admin.role.permissions).toEqual(['add_user_to_team']);
     });
 
     test('should save each role on handleSubmit except system_admin role', async () => {
         const editRole = jest.fn().mockImplementation(() => Promise.resolve({data: {}}));
-        const createScheme = jest.fn().mockImplementation(() => Promise.resolve({
-            data: {
-                id: '123',
-                default_team_user_role: 'aaa',
-                default_team_admin_role: 'bbb',
-                default_channel_user_role: 'ccc',
-                default_channel_admin_role: 'ddd',
-                default_team_guest_role: 'eee',
-                default_channel_guest_role: 'fff',
-                default_playbook_admin_role: 'ggg',
-                default_playbook_member_role: 'hhh',
-                default_run_admin_role: 'iii',
-                default_run_member_role: 'jjj',
-            },
-        }));
+        const createScheme = jest.fn().mockImplementation(() =>
+            Promise.resolve({
+                data: {
+                    id: '123',
+                    default_team_user_role: 'aaa',
+                    default_team_admin_role: 'bbb',
+                    default_channel_user_role: 'ccc',
+                    default_channel_admin_role: 'ddd',
+                    default_team_guest_role: 'eee',
+                    default_channel_guest_role: 'fff',
+                    default_playbook_admin_role: 'ggg',
+                    default_playbook_member_role: 'hhh',
+                    default_run_admin_role: 'iii',
+                    default_run_member_role: 'jjj',
+                },
+            }),
+        );
         const updateTeamScheme = jest.fn().mockImplementation(() => Promise.resolve({}));
         renderWithContext(
             <PermissionTeamSchemeSettings
@@ -303,21 +300,23 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
 
     test('should show error if editRole fails', async () => {
         const editRole = jest.fn().mockImplementation(() => Promise.resolve({error: {message: 'test error'}}));
-        const createScheme = jest.fn().mockImplementation(() => Promise.resolve({
-            data: {
-                id: '123',
-                default_team_user_role: 'aaa',
-                default_team_admin_role: 'bbb',
-                default_channel_user_role: 'ccc',
-                default_channel_admin_role: 'ddd',
-                default_team_guest_role: 'eee',
-                default_channel_guest_role: 'fff',
-                default_playbook_admin_role: 'ggg',
-                default_playbook_member_role: 'hhh',
-                default_run_admin_role: 'iii',
-                default_run_member_role: 'jjj',
-            },
-        }));
+        const createScheme = jest.fn().mockImplementation(() =>
+            Promise.resolve({
+                data: {
+                    id: '123',
+                    default_team_user_role: 'aaa',
+                    default_team_admin_role: 'bbb',
+                    default_channel_user_role: 'ccc',
+                    default_channel_admin_role: 'ddd',
+                    default_team_guest_role: 'eee',
+                    default_channel_guest_role: 'fff',
+                    default_playbook_admin_role: 'ggg',
+                    default_playbook_member_role: 'hhh',
+                    default_run_admin_role: 'iii',
+                    default_run_member_role: 'jjj',
+                },
+            }),
+        );
         const updateTeamScheme = jest.fn().mockImplementation(() => Promise.resolve({}));
         renderWithContext(
             <PermissionTeamSchemeSettings
@@ -339,9 +338,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
     });
 
     test('should open and close correctly roles blocks', async () => {
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...defaultProps}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...defaultProps} />);
 
         // All sections should be open initially (no 'closed' class)
         const guestsPanel = screen.getByTestId('guest-permissions-tree-guests').closest('.AdminPanelTogglable');
@@ -416,9 +413,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
             },
         };
 
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...props}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...props} />);
         await waitFor(() => {
             expect(defaultProps.actions.loadRolesIfNeeded).toHaveBeenCalled();
         });
@@ -491,17 +486,13 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
             },
         };
 
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...props}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...props} />);
         await waitFor(() => {
             expect(defaultProps.actions.loadRolesIfNeeded).toHaveBeenCalled();
         });
 
         // Verify role data is passed to trees
-        expect(mockPermissionsTreeProps.all_users.role.permissions).toEqual(
-            expect.arrayContaining(['invite_user', 'add_reaction']),
-        );
+        expect(mockPermissionsTreeProps.all_users.role.permissions).toEqual(expect.arrayContaining(['invite_user', 'add_reaction']));
         expect(mockPermissionsTreeProps.channel_admin.role.permissions).toEqual(['delete_post']);
         expect(mockPermissionsTreeProps.team_admin.role.permissions).toEqual(['add_user_to_team']);
 
@@ -559,9 +550,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
             },
         };
 
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...props}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...props} />);
         await waitFor(() => {
             expect(defaultProps.actions.loadRolesIfNeeded).toHaveBeenCalled();
         });
@@ -600,9 +589,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
             },
         };
 
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...props}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...props} />);
         await waitFor(() => {
             expect(defaultProps.actions.loadRolesIfNeeded).toHaveBeenCalled();
         });
@@ -618,9 +605,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
     });
 
     test('should set moderated permissions on team/channel admins', () => {
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...defaultProps}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...defaultProps} />);
 
         // A moderated permission should set team/channel admins
         act(() => {
@@ -644,9 +629,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
     });
 
     test('should render the Playbook Administrators role heading as plural', () => {
-        renderWithContext(
-            <PermissionTeamSchemeSettings {...defaultProps}/>,
-        );
+        renderWithContext(<PermissionTeamSchemeSettings {...defaultProps} />);
 
         // Regression test for MM-60599: the Playbook role heading must be plural
         // ("Playbook Administrators") to stay consistent with the other role headings.

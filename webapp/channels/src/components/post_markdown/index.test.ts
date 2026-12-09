@@ -27,11 +27,13 @@ describe('makeGetMentionKeysForPost', () => {
     let user = TestHelper.getUserMock({
         username: 'a123',
     });
-    user = {...user,
+    user = {
+        ...user,
         notify_props: {
             ...user.notify_props,
             channel: 'true',
-        }};
+        },
+    };
     const group = TestHelper.getGroupMock({
         id: '123',
         name: 'developers',
@@ -52,9 +54,7 @@ describe('makeGetMentionKeysForPost', () => {
                 groups: {
                     [group.id]: group,
                 },
-                myGroups: [
-                    group.id,
-                ],
+                myGroups: [group.id],
             },
             teams: {
                 teams: {

@@ -9,9 +9,7 @@ import type {ServerError} from '@mattermost/types/errors';
 import type {Team} from '@mattermost/types/teams';
 
 import {getTeamContentFlaggingStatus} from 'mattermost-redux/actions/content_flagging';
-import {
-    contentFlaggingFeatureEnabled,
-} from 'mattermost-redux/selectors/entities/content_flagging';
+import {contentFlaggingFeatureEnabled} from 'mattermost-redux/selectors/entities/content_flagging';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import {reconnect} from 'actions/websocket_actions';
@@ -31,7 +29,10 @@ import {getTeamScopedProductRoutePath} from 'utils/products';
 
 import type {OwnProps, PropsFromRedux} from './index';
 
-const BackstageController = makeAsyncComponent('BackstageController', lazy(() => import('components/backstage')));
+const BackstageController = makeAsyncComponent(
+    'BackstageController',
+    lazy(() => import('components/backstage')),
+);
 const Pluggable = makeAsyncPluggableComponent();
 
 const WAKEUP_CHECK_INTERVAL = 30000; // 30 seconds
@@ -81,7 +82,7 @@ function TeamController(props: Props) {
 
         const wakeUpIntervalId = setInterval(() => {
             const currentTime = Date.now();
-            if ((currentTime - lastTime.current) > WAKEUP_THRESHOLD) {
+            if (currentTime - lastTime.current > WAKEUP_THRESHOLD) {
                 console.log('computer woke up - reconnecting'); //eslint-disable-line no-console
                 reconnect();
             }
@@ -102,7 +103,7 @@ function TeamController(props: Props) {
             // Temporary flag to disable refetching of channel members on browser focus
             if (!props.disableRefetchingOnBrowserFocus) {
                 const currentTime = Date.now();
-                if ((currentTime - blurTime.current) > UNREAD_CHECK_TIME_MILLISECONDS && props.currentTeamId) {
+                if (currentTime - blurTime.current > UNREAD_CHECK_TIME_MILLISECONDS && props.currentTeamId) {
                     props.fetchChannelsAndMembers(props.currentTeamId);
                 }
             }
@@ -159,7 +160,7 @@ function TeamController(props: Props) {
     }, []);
 
     async function initTeamOrRedirect(team: Team) {
-        const {data: joinedTeam, error} = await props.initializeTeam(team) as ActionResult<Team, ServerError>; // Fix in MM-46907;
+        const {data: joinedTeam, error} = (await props.initializeTeam(team)) as ActionResult<Team, ServerError>; // Fix in MM-46907;
         if (error) {
             history.push('/error?type=team_not_found');
             return;
@@ -172,7 +173,7 @@ function TeamController(props: Props) {
     async function joinTeamOrRedirect(teamNameParam: string, joinedOnFirstLoad: boolean) {
         setTeam(null);
 
-        const {data: joinedTeam, error} = await props.joinTeam(teamNameParam, joinedOnFirstLoad) as ActionResult<Team, ServerError>; // Fix in MM-46907;
+        const {data: joinedTeam, error} = (await props.joinTeam(teamNameParam, joinedOnFirstLoad)) as ActionResult<Team, ServerError>; // Fix in MM-46907;
         if (error) {
             history.push('/error?type=team_not_found');
             return;
@@ -182,7 +183,10 @@ function TeamController(props: Props) {
         }
     }
 
-    const teamsListDependency = props.teamsList.map((team) => team.id).sort().join('+');
+    const teamsListDependency = props.teamsList
+        .map((team) => team.id)
+        .sort()
+        .join('+');
 
     // Effect to run when url for team or teamsList changes
     useEffect(() => {
@@ -254,11 +258,11 @@ function TeamController(props: Props) {
                             return null;
                         }
 
-                        return <ProductPluggable product={product}/>;
+                        return <ProductPluggable product={product} />;
                     }}
                 />
             ))}
-            <ChannelController shouldRenderCenterChannel={initialChannelsLoaded && teamLoaded}/>
+            <ChannelController shouldRenderCenterChannel={initialChannelsLoaded && teamLoaded} />
         </Switch>
     );
 }

@@ -104,7 +104,7 @@ describe('MissingRequiredAttributesNotice', () => {
     });
 
     test('shows the notice when a required value is missing', () => {
-        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1'/>, makeState([field('program')]));
+        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1' />, makeState([field('program')]));
 
         expect(screen.getByTestId('missingRequiredAttributesNotice')).toHaveAttribute('role', 'status');
         expect(screen.getByText('Channel attribute values are missing')).toBeInTheDocument();
@@ -115,19 +115,19 @@ describe('MissingRequiredAttributesNotice', () => {
         const state = makeState([field('program')]);
         (state.entities!.properties!.values as {byTargetId: Record<string, unknown>}).byTargetId = {channel1: {program: value('channel1', 'program')}};
 
-        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1'/>, state);
+        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1' />, state);
 
         expect(screen.queryByTestId('missingRequiredAttributesNotice')).not.toBeInTheDocument();
     });
 
     test('shows nothing while the required flag is off', () => {
-        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1'/>, makeState([field('program')], {flag: 'false'}));
+        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1' />, makeState([field('program')], {flag: 'false'}));
 
         expect(screen.queryByTestId('missingRequiredAttributesNotice')).not.toBeInTheDocument();
     });
 
     test('shows nothing for a direct message', () => {
-        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1'/>, makeState([field('program')], {channelType: 'D'}));
+        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1' />, makeState([field('program')], {channelType: 'D'}));
 
         expect(screen.queryByTestId('missingRequiredAttributesNotice')).not.toBeInTheDocument();
     });
@@ -135,7 +135,7 @@ describe('MissingRequiredAttributesNotice', () => {
     test('Add values opens the editor for the first missing field', async () => {
         const openEditor = jest.spyOn(rhsActions, 'openChannelAttributeEditor').mockReturnValue(() => ({data: true}));
 
-        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1'/>, makeState([field('zulu'), field('alpha')]));
+        renderWithContext(<MissingRequiredAttributesNotice channelId='channel1' />, makeState([field('zulu'), field('alpha')]));
 
         await userEvent.click(screen.getByTestId('missingRequiredAttributesNoticeAddValues'));
 
@@ -143,10 +143,10 @@ describe('MissingRequiredAttributesNotice', () => {
     });
 
     test('switching to a second loaded channel fetches neither values nor fields', () => {
-        const {rerender} = renderWithContext(<MissingRequiredAttributesNotice channelId='channel1'/>, makeState([field('program')]));
+        const {rerender} = renderWithContext(<MissingRequiredAttributesNotice channelId='channel1' />, makeState([field('program')]));
         expect(screen.getByTestId('missingRequiredAttributesNotice')).toBeInTheDocument();
 
-        rerender(<MissingRequiredAttributesNotice channelId='channel2'/>);
+        rerender(<MissingRequiredAttributesNotice channelId='channel2' />);
 
         expect(screen.getByTestId('missingRequiredAttributesNotice')).toBeInTheDocument();
         expect(getPropertyValues).not.toHaveBeenCalled();
@@ -154,7 +154,7 @@ describe('MissingRequiredAttributesNotice', () => {
     });
 
     test('a websocket value for the missing field hides the notice', () => {
-        const {store} = renderWithContext(<MissingRequiredAttributesNotice channelId='channel1'/>, makeState([field('program')]));
+        const {store} = renderWithContext(<MissingRequiredAttributesNotice channelId='channel1' />, makeState([field('program')]));
         expect(screen.getByTestId('missingRequiredAttributesNotice')).toBeInTheDocument();
 
         act(() => {

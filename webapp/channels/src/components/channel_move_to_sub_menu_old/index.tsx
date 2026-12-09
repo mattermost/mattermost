@@ -6,11 +6,7 @@ import React, {memo} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
 
-import {
-    FolderOutlineIcon,
-    StarOutlineIcon,
-    FolderMoveOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {FolderOutlineIcon, StarOutlineIcon, FolderMoveOutlineIcon} from '@mattermost/compass-icons/components';
 import type {ChannelCategory} from '@mattermost/types/channel_categories';
 import type {Channel} from '@mattermost/types/channels';
 
@@ -60,13 +56,15 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
     }
 
     function handleMoveToNewCategory() {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.EDIT_CATEGORY,
-            dialogType: EditCategoryModal,
-            dialogProps: {
-                channelIdsToAdd: multiSelectedChannelIds.indexOf(props.channel.id) === -1 ? [props.channel.id] : multiSelectedChannelIds,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.EDIT_CATEGORY,
+                dialogType: EditCategoryModal,
+                dialogProps: {
+                    channelIdsToAdd: multiSelectedChannelIds.indexOf(props.channel.id) === -1 ? [props.channel.id] : multiSelectedChannelIds,
+                },
+            }),
+        );
     }
 
     function createSubmenuItemsForCategoryArray(categories: ChannelCategory[]): MenuType[] {
@@ -82,7 +80,7 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
 
             return {
                 id: `moveToCategory-${props.channel.id}-${category.id}`,
-                icon: category.type === CategoryTypes.FAVORITES ? (<StarOutlineIcon size={16}/>) : (<FolderOutlineIcon size={16}/>),
+                icon: category.type === CategoryTypes.FAVORITES ? <StarOutlineIcon size={16} /> : <FolderOutlineIcon size={16} />,
                 direction: 'right',
                 text,
                 action: () => handleMoveToCategory(category.id),
@@ -92,11 +90,11 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
         const dividerAndNewCategory = [
             {
                 id: 'ChannelMenu-moveToDivider',
-                text: (<span className='MenuGroup menu-divider'/>),
+                text: <span className='MenuGroup menu-divider' />,
             },
             {
                 id: `moveToNewCategory-${props.channel.id}`,
-                icon: (<FolderMoveOutlineIcon size={16}/>),
+                icon: <FolderMoveOutlineIcon size={16} />,
                 direction: 'right' as any,
                 text: formatMessage({id: 'sidebar_left.sidebar_channel_menu.moveToNewCategory', defaultMessage: 'New Category'}),
                 action: handleMoveToNewCategory,
@@ -124,13 +122,17 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
             return createSubmenuItemsForCategoryArray(filteredCategories);
         }
 
-        const areAllSelectedChannelsDMorGM = multiSelectedChannelIds.every((channelId) => allChannels[channelId].type === Constants.DM_CHANNEL || allChannels[channelId].type === Constants.GM_CHANNEL);
+        const areAllSelectedChannelsDMorGM = multiSelectedChannelIds.every(
+            (channelId) => allChannels[channelId].type === Constants.DM_CHANNEL || allChannels[channelId].type === Constants.GM_CHANNEL,
+        );
         if (areAllSelectedChannelsDMorGM) {
             const filteredCategories = filterCategoriesBasedOnChannelType(categories, true);
             return createSubmenuItemsForCategoryArray(filteredCategories);
         }
 
-        const areAllSelectedChannelsAreNotDMorGM = multiSelectedChannelIds.every((channelId) => allChannels[channelId].type !== Constants.DM_CHANNEL && allChannels[channelId].type !== Constants.GM_CHANNEL);
+        const areAllSelectedChannelsAreNotDMorGM = multiSelectedChannelIds.every(
+            (channelId) => allChannels[channelId].type !== Constants.DM_CHANNEL && allChannels[channelId].type !== Constants.GM_CHANNEL,
+        );
         if (areAllSelectedChannelsAreNotDMorGM) {
             const filteredCategories = filterCategoriesBasedOnChannelType(categories, false);
             return createSubmenuItemsForCategoryArray(filteredCategories);
@@ -152,7 +154,7 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
                 subMenu={getMoveToCategorySubmenuItems(categories)}
                 text={formatMessage({id: 'sidebar_left.sidebar_channel_menu.moveTo', defaultMessage: 'Move to...'})}
                 direction={'right'}
-                icon={props.inHeaderDropdown ? null : <FolderMoveOutlineIcon size={16}/>}
+                icon={props.inHeaderDropdown ? null : <FolderMoveOutlineIcon size={16} />}
                 openUp={props.openUp}
                 styleSelectableItem={true}
                 selectedValueText={currentCategory?.display_name}

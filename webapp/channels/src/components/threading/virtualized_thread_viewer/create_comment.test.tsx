@@ -19,7 +19,7 @@ jest.mock('components/channel_type_icon/compass_icon_resolver', () => ({
     compassIconForName: jest.fn(),
 }));
 
-jest.mock('components/advanced_create_comment', () => () => <div data-testid='advanced-create-comment'/>);
+jest.mock('components/advanced_create_comment', () => () => <div data-testid='advanced-create-comment' />);
 
 function makeState(channel: Channel, threadId: string, overrides: any[] = []): DeepPartial<GlobalState> {
     const post = TestHelper.getPostMock({id: threadId, channel_id: channel.id});
@@ -70,10 +70,7 @@ describe('components/threading/CreateComment', () => {
             delete_at: 1234,
         });
 
-        renderWithContext(
-            <CreateComment threadId={threadId}/>,
-            makeState(channel, threadId),
-        );
+        renderWithContext(<CreateComment threadId={threadId} />, makeState(channel, threadId));
 
         expect(screen.getByText(/archived channel/i)).toBeInTheDocument();
     });
@@ -95,7 +92,7 @@ describe('components/threading/CreateComment', () => {
         });
 
         renderWithContext(
-            <CreateComment threadId={threadId}/>,
+            <CreateComment threadId={threadId} />,
             makeState(channel, threadId, [{id: '1', pluginId: 'p', matcher: () => true, iconName: 'shield-outline'}]),
         );
 
@@ -117,7 +114,7 @@ describe('components/threading/CreateComment', () => {
         });
 
         const {container} = renderWithContext(
-            <CreateComment threadId={threadId}/>,
+            <CreateComment threadId={threadId} />,
             makeState(channel, threadId, [{id: '1', pluginId: 'p', matcher: () => false, iconName: 'shield-outline'}]),
         );
 
@@ -132,10 +129,7 @@ describe('components/threading/CreateComment', () => {
             delete_at: 0,
         });
 
-        renderWithContext(
-            <CreateComment threadId={threadId}/>,
-            makeState(channel, threadId),
-        );
+        renderWithContext(<CreateComment threadId={threadId} />, makeState(channel, threadId));
 
         expect(screen.getByTestId('advanced-create-comment')).toBeInTheDocument();
     });
@@ -152,19 +146,18 @@ describe('components/threading/CreateComment', () => {
             plugins: {
                 components: {
                     ChannelIconOverride: [],
-                    ChannelComposerBanner: [{
-                        id: 'banner-1',
-                        pluginId: 'test-plugin',
-                        component: () => <div data-testid='composer-banner-content'/>,
-                    }],
+                    ChannelComposerBanner: [
+                        {
+                            id: 'banner-1',
+                            pluginId: 'test-plugin',
+                            component: () => <div data-testid='composer-banner-content' />,
+                        },
+                    ],
                 },
             },
         } as any;
 
-        renderWithContext(
-            <CreateComment threadId={threadId}/>,
-            state,
-        );
+        renderWithContext(<CreateComment threadId={threadId} />, state);
 
         expect(screen.getByTestId('composer-banner-content')).toBeInTheDocument();
     });

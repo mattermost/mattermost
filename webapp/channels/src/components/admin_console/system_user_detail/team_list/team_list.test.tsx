@@ -10,17 +10,15 @@ import {renderWithContext} from 'tests/react_testing_utils';
 import TeamList from './team_list';
 
 jest.mock('./team_row', () => {
-    return (props: {team: {id: string; display_name: string}}) => (
-        <div data-testid={`team-row-${props.team.id}`}>{props.team.display_name}</div>
-    );
+    return (props: {team: {id: string; display_name: string}}) => <div data-testid={`team-row-${props.team.id}`}>{props.team.display_name}</div>;
 });
 
 jest.mock('components/widgets/team_icon/team_icon', () => {
-    return () => <div data-testid='team-icon'/>;
+    return () => <div data-testid='team-icon' />;
 });
 
 jest.mock('./team_list_dropdown', () => {
-    return () => <div data-testid='team-list-dropdown'/>;
+    return () => <div data-testid='team-list-dropdown' />;
 });
 
 jest.mock('utils/utils', () => ({
@@ -46,7 +44,7 @@ describe('admin_console/system_user_detail/team_list/TeamList', () => {
     };
 
     test('should render when no teams are found', async () => {
-        const {container} = renderWithContext(<TeamList {...defaultProps}/>);
+        const {container} = renderWithContext(<TeamList {...defaultProps} />);
 
         await waitFor(() => {
             expect(container.querySelector('.AbstractList__loading')).not.toBeInTheDocument();
@@ -65,15 +63,12 @@ describe('admin_console/system_user_detail/team_list/TeamList', () => {
                     ],
                 }),
                 getTeamMembersForUser: jest.fn().mockResolvedValue({
-                    data: [
-                        {team_id: 'id1'},
-                        {team_id: 'id2'},
-                    ],
+                    data: [{team_id: 'id1'}, {team_id: 'id2'}],
                 }),
             },
         };
 
-        const {container} = renderWithContext(<TeamList {...props}/>);
+        const {container} = renderWithContext(<TeamList {...props} />);
 
         await waitFor(() => {
             expect(container.querySelector('.AbstractList__loading')).not.toBeInTheDocument();

@@ -30,18 +30,18 @@ export default function PolicySelectionModal(props: Props): JSX.Element {
             show={show}
             onHide={onHide}
             backdrop='static'
-            modalHeaderText={(
+            modalHeaderText={
                 <FormattedMessage
                     id='admin.channel_settings.channel_detail.select_policy_title'
                     defaultMessage='Select a Membership Policy'
                 />
-            )}
-            modalSubheaderText={(
+            }
+            modalSubheaderText={
                 <FormattedMessage
                     id='admin.channel_settings.channel_detail.select_policy_description'
                     defaultMessage='A membership policy defines who should be in this channel based on user attributes.'
                 />
-            )}
+            }
         >
             <PolicyList
                 simpleMode={true}

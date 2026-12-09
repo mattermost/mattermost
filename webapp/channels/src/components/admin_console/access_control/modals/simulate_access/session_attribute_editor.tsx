@@ -97,14 +97,17 @@ export default function SessionAttributeEditorButton({userId, displayName, field
         setOpen(false);
     }, []);
 
-    const handleApply = useCallback(async (overrides: Record<string, string>) => {
-        // Await keeps the popover open until the upstream commit
-        // finishes — if a future caller swaps the local-state update
-        // for an async API request, the editor won't disappear mid-
-        // flight.
-        await onApply(userId, overrides);
-        setOpen(false);
-    }, [onApply, userId]);
+    const handleApply = useCallback(
+        async (overrides: Record<string, string>) => {
+            // Await keeps the popover open until the upstream commit
+            // finishes — if a future caller swaps the local-state update
+            // for an async API request, the editor won't disappear mid-
+            // flight.
+            await onApply(userId, overrides);
+            setOpen(false);
+        },
+        [onApply, userId],
+    );
 
     return (
         <>
@@ -116,7 +119,7 @@ export default function SessionAttributeEditorButton({userId, displayName, field
                 aria-label={formatMessage({id: 'admin.access_control.simulate_access.row.edit', defaultMessage: 'Edit session attribute values'})}
                 {...getReferenceProps()}
             >
-                <i className='icon icon-pencil-outline'/>
+                <i className='icon icon-pencil-outline' />
             </button>
             {open ? (
                 <FloatingPortal>
@@ -151,7 +154,6 @@ export default function SessionAttributeEditorButton({userId, displayName, field
 }
 
 type SessionAttributeEditorFormProps = {
-
     /** DOM id assigned to the form's title element so the surrounding
      *  popover can reference it via `aria-labelledby` instead of
      *  duplicating the trigger's aria-label. */
@@ -184,10 +186,13 @@ function SessionAttributeEditorForm({titleId, displayName, fields, initialOverri
         });
     }, []);
 
-    const handleSubmit = useCallback(async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        await onApply(values);
-    }, [onApply, values]);
+    const handleSubmit = useCallback(
+        async (e: React.FormEvent<HTMLFormElement>) => {
+            e.preventDefault();
+            await onApply(values);
+        },
+        [onApply, values],
+    );
 
     return (
         <form
@@ -239,9 +244,7 @@ function SessionAttributeEditorForm({titleId, displayName, fields, initialOverri
                         defaultMessage='Cancel'
                     />
                 </Button>
-                <Button
-                    type='submit'
-                >
+                <Button type='submit'>
                     <FormattedMessage
                         id='admin.access_control.simulate_access.editor.apply'
                         defaultMessage='Apply'

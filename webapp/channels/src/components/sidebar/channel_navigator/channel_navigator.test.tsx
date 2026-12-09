@@ -8,7 +8,7 @@ import {renderWithContext, screen} from 'tests/react_testing_utils';
 import ChannelNavigator from './channel_navigator';
 
 // Mock child components
-jest.mock('../channel_filter', () => () => <div id='mock-channel-filter'/>);
+jest.mock('../channel_filter', () => () => <div id='mock-channel-filter' />);
 
 describe('Components/ChannelNavigator', () => {
     const baseProps = {
@@ -21,7 +21,7 @@ describe('Components/ChannelNavigator', () => {
     };
 
     it('should not show BrowserOrAddChannelMenu', () => {
-        renderWithContext(<ChannelNavigator {...baseProps}/>);
+        renderWithContext(<ChannelNavigator {...baseProps} />);
 
         // Component renders find channel button instead of BrowserOrAddChannelMenu
         expect(screen.getByRole('button', {name: /find channels/i})).toBeInTheDocument();

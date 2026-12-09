@@ -33,9 +33,12 @@ const mockedUsePost = require('components/common/hooks/usePost').usePost as jest
 const mockGetPost = require('mattermost-redux/actions/posts').getPost as jest.MockedFunction<any>;
 const useContentFlaggingFields = require('components/common/hooks/useContentFlaggingFields').useContentFlaggingFields as jest.MockedFunction<any>;
 const usePostContentFlaggingValues = require('components/common/hooks/useContentFlaggingFields').usePostContentFlaggingValues as jest.MockedFunction<any>;
-const usePropertyCardViewChannelLoader = require('components/common/hooks/usePropertyCardViewChannelLoader').usePropertyCardViewChannelLoader as jest.MockedFunction<any>;
-const usePropertyCardViewTeamLoader = require('components/common/hooks/usePropertyCardViewTeamLoader').usePropertyCardViewTeamLoader as jest.MockedFunction<any>;
-const usePropertyCardViewPostLoader = require('components/common/hooks/usePropertyCardViewPostLoader').usePropertyCardViewPostLoader as jest.MockedFunction<any>;
+const usePropertyCardViewChannelLoader = require('components/common/hooks/usePropertyCardViewChannelLoader')
+    .usePropertyCardViewChannelLoader as jest.MockedFunction<any>;
+const usePropertyCardViewTeamLoader = require('components/common/hooks/usePropertyCardViewTeamLoader')
+    .usePropertyCardViewTeamLoader as jest.MockedFunction<any>;
+const usePropertyCardViewPostLoader = require('components/common/hooks/usePropertyCardViewPostLoader')
+    .usePropertyCardViewPostLoader as jest.MockedFunction<any>;
 
 describe('components/post_view/data_spillage_report/DataSpillageReport', () => {
     const reportingUser = TestHelper.getUserMock({
@@ -478,7 +481,8 @@ describe('components/post_view/data_spillage_report/DataSpillageReport', () => {
         expect(exposureButton).toHaveTextContent('Download exposure report');
 
         // eslint-disable-next-line no-bitwise
-        const reportFollowsExposure = exposureButton.compareDocumentPosition(screen.getByTestId('data-spillage-action-download-report')) & Node.DOCUMENT_POSITION_FOLLOWING;
+        const reportFollowsExposure =
+            exposureButton.compareDocumentPosition(screen.getByTestId('data-spillage-action-download-report')) & Node.DOCUMENT_POSITION_FOLLOWING;
         expect(reportFollowsExposure).toBeTruthy();
     });
 
@@ -490,9 +494,7 @@ describe('components/post_view/data_spillage_report/DataSpillageReport', () => {
     ])('Download Report button when status is %s', (status, reviewIsOpen) => {
         it('is rendered in action rows in RHS mode', async () => {
             usePostContentFlaggingValues.mockReturnValue(
-                postContentFlaggingValues.map((v) =>
-                    (v.field_id === contentFlaggingFields.status.id ? {...v, value: status} : v),
-                ),
+                postContentFlaggingValues.map((v) => (v.field_id === contentFlaggingFields.status.id ? {...v, value: status} : v)),
             );
 
             renderWithContext(

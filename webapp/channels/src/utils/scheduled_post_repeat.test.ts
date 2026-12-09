@@ -55,10 +55,14 @@ describe('getDraftRepeatDisabledReason', () => {
     });
 
     it('should report attachments first when a burn-on-read message also has one', () => {
-        expect(getDraftRepeatDisabledReason(makeDraft({
-            type: 'burn_on_read',
-            fileInfos: [{id: 'file_id'} as FileInfo],
-        }))).toBe('attachments');
+        expect(
+            getDraftRepeatDisabledReason(
+                makeDraft({
+                    type: 'burn_on_read',
+                    fileInfos: [{id: 'file_id'} as FileInfo],
+                }),
+            ),
+        ).toBe('attachments');
     });
 });
 
@@ -73,9 +77,13 @@ describe('getScheduledPostRepeatDisabledReason', () => {
     });
 
     it('should block repeating when file infos are present', () => {
-        expect(getScheduledPostRepeatDisabledReason(makeScheduledPost({
-            metadata: {files: [{id: 'file_id'} as FileInfo]} as PostMetadata,
-        }))).toBe('attachments');
+        expect(
+            getScheduledPostRepeatDisabledReason(
+                makeScheduledPost({
+                    metadata: {files: [{id: 'file_id'} as FileInfo]} as PostMetadata,
+                }),
+            ),
+        ).toBe('attachments');
     });
 
     it('should block repeating a burn-on-read message', () => {
@@ -83,9 +91,13 @@ describe('getScheduledPostRepeatDisabledReason', () => {
     });
 
     it('should report attachments first when a burn-on-read message also has one', () => {
-        expect(getScheduledPostRepeatDisabledReason(makeScheduledPost({
-            type: 'burn_on_read',
-            file_ids: ['file_id'],
-        }))).toBe('attachments');
+        expect(
+            getScheduledPostRepeatDisabledReason(
+                makeScheduledPost({
+                    type: 'burn_on_read',
+                    file_ids: ['file_id'],
+                }),
+            ),
+        ).toBe('attachments');
     });
 });

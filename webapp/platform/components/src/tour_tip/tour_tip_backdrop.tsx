@@ -17,20 +17,9 @@ type Props = {
 };
 
 const TourTipRootPortal = ({children, show, element}: {children: React.ReactNode; show: boolean; element: Element}) =>
-    (show ? ReactDOM.createPortal(
-        children,
-        element,
-    ) : null);
+    show ? ReactDOM.createPortal(children, element) : null;
 
-export const TourTipBackdrop = ({
-    show,
-    overlayPunchOut,
-    interactivePunchOut,
-    onDismiss,
-    onPunchOut,
-    appendTo,
-    transparent,
-}: Props) => {
+export const TourTipBackdrop = ({show, overlayPunchOut, interactivePunchOut, onDismiss, onPunchOut, appendTo, transparent}: Props) => {
     const vertices = [];
     if (overlayPunchOut) {
         const {x, y, width, height} = overlayPunchOut;
@@ -62,7 +51,9 @@ export const TourTipBackdrop = ({
             }}
         />
     );
-    const overlay = interactivePunchOut ? backdrop : (
+    const overlay = interactivePunchOut ? (
+        backdrop
+    ) : (
         <>
             <div
                 className={'tour-tip__overlay'}

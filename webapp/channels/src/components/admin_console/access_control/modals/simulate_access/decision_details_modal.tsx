@@ -13,11 +13,7 @@ import type {
     PolicySimulationBlame,
     PolicySimulationEvaluationNode,
 } from '@mattermost/types/access_control';
-import {
-    POLICY_SIMULATION_BLAME_SOURCES,
-    POLICY_SIMULATION_EVALUATION_NODE_KIND,
-    POLICY_SIMULATION_EVALUATION_OUTCOME,
-} from '@mattermost/types/access_control';
+import {POLICY_SIMULATION_BLAME_SOURCES, POLICY_SIMULATION_EVALUATION_NODE_KIND, POLICY_SIMULATION_EVALUATION_OUTCOME} from '@mattermost/types/access_control';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {Client4} from 'mattermost-redux/client';
@@ -125,9 +121,9 @@ export default function DecisionDetailsModal({
         >
             <div className='SimulateAccessModal__detailsHeader'>
                 {/* ProfilePicture with userId opens the standard profile
-                  * popover on click — matches the affordance from the
-                  * picker row so authors can drill into attribute/role
-                  * details from this drilled-down view too. */}
+                 * popover on click — matches the affordance from the
+                 * picker row so authors can drill into attribute/role
+                 * details from this drilled-down view too. */}
                 <div className='SimulateAccessModal__detailsAvatar'>
                     <ProfilePicture
                         src={Client4.getProfilePictureUrl(user.id, user.last_picture_update)}
@@ -150,7 +146,7 @@ export default function DecisionDetailsModal({
                 </div>
             </div>
 
-            {(userAttrs || sessionAttrs) ? (
+            {userAttrs || sessionAttrs ? (
                 <div
                     className='SimulateAccessModal__detailsAttributes'
                     data-testid='simulate-access-details-attributes'
@@ -228,9 +224,7 @@ function ActionDetailsRow({action, label, decision, pending, traces}: ActionDeta
             data-testid={`simulate-access-details-${action}`}
         >
             <div className='SimulateAccessModal__detailsRow'>
-                <span className='SimulateAccessModal__detailsLabel'>
-                    {label}
-                </span>
+                <span className='SimulateAccessModal__detailsLabel'>{label}</span>
                 <DecisionChip
                     decision={decision}
                     pending={pending}
@@ -269,10 +263,7 @@ function ActionDetailsRow({action, label, decision, pending, traces}: ActionDeta
                         <div
                             id={`simulate-access-details-rule-${action}`}
                             data-testid={`simulate-access-details-rule-${action}`}
-                            className={classNames(
-                                'SimulateAccessModal__detailsRule',
-                                {'SimulateAccessModal__detailsRule--multiPolicy': traces.length > 1},
-                            )}
+                            className={classNames('SimulateAccessModal__detailsRule', {'SimulateAccessModal__detailsRule--multiPolicy': traces.length > 1})}
                         >
                             {traces.length > 1 ? (
                                 <MultiPolicyTraces
@@ -314,9 +305,7 @@ type SingleTraceBlockProps = {
  */
 function SingleTraceBlock({action, trace, policyIndex}: SingleTraceBlockProps): JSX.Element {
     const isInMultiPolicy = policyIndex !== undefined;
-    const sectionTestId = isInMultiPolicy ?
-        `simulate-access-details-policy-${action}-${policyIndex}` :
-        undefined;
+    const sectionTestId = isInMultiPolicy ? `simulate-access-details-policy-${action}-${policyIndex}` : undefined;
     const showHeader = Boolean(trace.policyName) || isInMultiPolicy;
     return (
         <div
@@ -376,10 +365,7 @@ type PolicyOutcomeChipProps = {
  * apart from peer policies' contributions at a glance.
  */
 function PolicyOutcomeChip({outcome, isEditingDraft}: PolicyOutcomeChipProps): JSX.Element {
-    const className = classNames(
-        'SimulateAccessModal__detailsPolicyOutcome',
-        `SimulateAccessModal__detailsPolicyOutcome--${outcome}`,
-    );
+    const className = classNames('SimulateAccessModal__detailsPolicyOutcome', `SimulateAccessModal__detailsPolicyOutcome--${outcome}`);
     if (isEditingDraft) {
         return (
             <span className={className}>
@@ -442,7 +428,6 @@ function MultiPolicyTraces({action, traces}: MultiPolicyTracesProps): JSX.Elemen
         >
             <div className='SimulateAccessModal__detailsPoliciesHead'>
                 {allowCount > 0 ? (
-
                     // Mixed allow + deny: a peer denied while another policy
                     // (typically the editing draft) allowed. Spell that out
                     // so authors don't think the picker is hiding policies
@@ -607,11 +592,7 @@ function TraceOriginHeader({action, trace}: TraceOriginHeaderProps): JSX.Element
                         defaultMessage='Combined evaluation'
                     />
                 )}
-                <WithTooltip
-                    title={
-                        <CombinedRulesTooltip rules={merged}/>
-                    }
-                >
+                <WithTooltip title={<CombinedRulesTooltip rules={merged} />}>
                     <button
                         type='button'
                         className='SimulateAccessModal__detailsCombinedHelp'
@@ -657,9 +638,7 @@ function CombinedRulesTooltip({rules}: {rules: MergedRuleEntry[]}): JSX.Element 
             </div>
             <ol className='SimulateAccessModal__detailsCombinedTooltipList'>
                 {rules.map((rule, idx) => (
-                    <li key={`${rule.name}-${idx}`}>
-                        {rule.name}
-                    </li>
+                    <li key={`${rule.name}-${idx}`}>{rule.name}</li>
                 ))}
             </ol>
         </div>
@@ -729,16 +708,12 @@ function TraceBody({action, trace, policyIndex}: TraceBodyProps): JSX.Element {
                 className='SimulateAccessModal__detailsTree'
                 data-testid={`simulate-access-details-tree-${action}`}
             >
-                <ExpressionTraceNode node={trace.evaluationTree}/>
+                <ExpressionTraceNode node={trace.evaluationTree} />
             </div>
         );
     }
 
-    return (
-        <code className='SimulateAccessModal__detailsExpression'>
-            {trace.expression}
-        </code>
-    );
+    return <code className='SimulateAccessModal__detailsExpression'>{trace.expression}</code>;
 }
 
 type MergedRuleSectionProps = {
@@ -787,7 +762,7 @@ function MergedRuleSection({action, index, rule, policyIndex}: MergedRuleSection
                     />
                 </span>
             </div>
-            <MergedRuleBody rule={rule}/>
+            <MergedRuleBody rule={rule} />
         </div>
     );
 }
@@ -803,16 +778,12 @@ function MergedRuleBody({rule}: {rule: MergedRuleEntry}): JSX.Element | null {
     if (rule.evaluationTree) {
         return (
             <div className='SimulateAccessModal__detailsTree'>
-                <ExpressionTraceNode node={rule.evaluationTree}/>
+                <ExpressionTraceNode node={rule.evaluationTree} />
             </div>
         );
     }
     if (rule.expression) {
-        return (
-            <code className='SimulateAccessModal__detailsExpression'>
-                {rule.expression}
-            </code>
-        );
+        return <code className='SimulateAccessModal__detailsExpression'>{rule.expression}</code>;
     }
     return null;
 }
@@ -867,11 +838,7 @@ function deriveTraces(decision: PolicySimulationActionDecision, action: string, 
     return traces;
 }
 
-function buildTraceFromBlame(
-    blame: PolicySimulationBlame,
-    action: string,
-    policy?: AccessControlPolicy,
-): DenyTrace | null {
+function buildTraceFromBlame(blame: PolicySimulationBlame, action: string, policy?: AccessControlPolicy): DenyTrace | null {
     const expression = blame.expression || lookupDraftExpression(blame, policy);
     if (!expression) {
         return null;
@@ -923,16 +890,14 @@ function buildTraceFromBlame(
     } else if (
         blame.role &&
         policy &&
-        (
-            blame.source === POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE ||
+        (blame.source === POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE ||
             blame.source === POLICY_SIMULATION_BLAME_SOURCES.SIBLING_RULE ||
-            blame.source === POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED
-        )
+            blame.source === POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED)
     ) {
-        const merged = (policy.rules ?? []).
-            filter((r) => r.role === blame.role && (r.actions ?? []).includes(action)).
-            map((r) => ({name: r.name ?? '', expression: r.expression})).
-            filter((m) => m.name);
+        const merged = (policy.rules ?? [])
+            .filter((r) => r.role === blame.role && (r.actions ?? []).includes(action))
+            .map((r) => ({name: r.name ?? '', expression: r.expression}))
+            .filter((m) => m.name);
         if (merged.length > 1) {
             trace.mergedRules = merged;
         }
@@ -970,7 +935,8 @@ type ExpressionTraceNodeProps = {
  * dragging modal-specific props.
  */
 function ExpressionTraceNode({node}: ExpressionTraceNodeProps): JSX.Element {
-    const isCompound = node.kind === POLICY_SIMULATION_EVALUATION_NODE_KIND.AND ||
+    const isCompound =
+        node.kind === POLICY_SIMULATION_EVALUATION_NODE_KIND.AND ||
         node.kind === POLICY_SIMULATION_EVALUATION_NODE_KIND.OR ||
         node.kind === POLICY_SIMULATION_EVALUATION_NODE_KIND.NOT;
 
@@ -980,12 +946,8 @@ function ExpressionTraceNode({node}: ExpressionTraceNodeProps): JSX.Element {
     // through `node.actual_value` so a leaf without a recorded value
     // also stays quiet (e.g. function-call leaves with no LHS
     // attribute).
-    const showActualLine = !isCompound &&
-        node.outcome === POLICY_SIMULATION_EVALUATION_OUTCOME.FALSE &&
-        node.actual_value != null;
-    const showError = !isCompound &&
-        node.outcome === POLICY_SIMULATION_EVALUATION_OUTCOME.ERROR &&
-        Boolean(node.error);
+    const showActualLine = !isCompound && node.outcome === POLICY_SIMULATION_EVALUATION_OUTCOME.FALSE && node.actual_value != null;
+    const showError = !isCompound && node.outcome === POLICY_SIMULATION_EVALUATION_OUTCOME.ERROR && Boolean(node.error);
 
     // Build a "got: X" tooltip on the expression itself so the value
     // is still discoverable on TRUE leaves (where we hide the line)
@@ -996,18 +958,14 @@ function ExpressionTraceNode({node}: ExpressionTraceNodeProps): JSX.Element {
 
     return (
         <div
-            className={classNames(
-                'SimulateAccessModal__traceNode',
-                outcomeClass(node.outcome),
-                {'SimulateAccessModal__traceNode--compound': isCompound},
-            )}
+            className={classNames('SimulateAccessModal__traceNode', outcomeClass(node.outcome), {'SimulateAccessModal__traceNode--compound': isCompound})}
             data-testid={`simulate-access-trace-node-${node.kind}-${node.outcome}`}
         >
             <div className='SimulateAccessModal__traceHeader'>
-                <OutcomeIcon outcome={node.outcome}/>
+                <OutcomeIcon outcome={node.outcome} />
                 {isCompound ? (
                     <span className='SimulateAccessModal__traceCompoundLabel'>
-                        <CompoundLabel kind={node.kind}/>
+                        <CompoundLabel kind={node.kind} />
                     </span>
                 ) : (
                     <code
@@ -1018,9 +976,7 @@ function ExpressionTraceNode({node}: ExpressionTraceNodeProps): JSX.Element {
                     </code>
                 )}
             </div>
-            {showError ? (
-                <div className='SimulateAccessModal__traceError'>{node.error}</div>
-            ) : null}
+            {showError ? <div className='SimulateAccessModal__traceError'>{node.error}</div> : null}
             {showActualLine ? (
                 <div className='SimulateAccessModal__traceValues'>
                     <span className='SimulateAccessModal__traceActual'>
@@ -1048,14 +1004,14 @@ function ExpressionTraceNode({node}: ExpressionTraceNodeProps): JSX.Element {
 
 function outcomeClass(outcome: string): string {
     switch (outcome) {
-    case POLICY_SIMULATION_EVALUATION_OUTCOME.TRUE:
-        return 'SimulateAccessModal__traceNode--true';
-    case POLICY_SIMULATION_EVALUATION_OUTCOME.FALSE:
-        return 'SimulateAccessModal__traceNode--false';
-    case POLICY_SIMULATION_EVALUATION_OUTCOME.ERROR:
-        return 'SimulateAccessModal__traceNode--error';
-    default:
-        return '';
+        case POLICY_SIMULATION_EVALUATION_OUTCOME.TRUE:
+            return 'SimulateAccessModal__traceNode--true';
+        case POLICY_SIMULATION_EVALUATION_OUTCOME.FALSE:
+            return 'SimulateAccessModal__traceNode--false';
+        case POLICY_SIMULATION_EVALUATION_OUTCOME.ERROR:
+            return 'SimulateAccessModal__traceNode--error';
+        default:
+            return '';
     }
 }
 
@@ -1063,28 +1019,28 @@ type OutcomeIconProps = {outcome: string};
 
 function OutcomeIcon({outcome}: OutcomeIconProps): JSX.Element {
     switch (outcome) {
-    case POLICY_SIMULATION_EVALUATION_OUTCOME.TRUE:
-        return (
-            <i
-                className='icon icon-check-circle SimulateAccessModal__traceIcon SimulateAccessModal__traceIcon--true'
-                aria-hidden='true'
-            />
-        );
-    case POLICY_SIMULATION_EVALUATION_OUTCOME.FALSE:
-        return (
-            <i
-                className='icon icon-close-circle SimulateAccessModal__traceIcon SimulateAccessModal__traceIcon--false'
-                aria-hidden='true'
-            />
-        );
-    case POLICY_SIMULATION_EVALUATION_OUTCOME.ERROR:
-    default:
-        return (
-            <i
-                className='icon icon-alert-circle-outline SimulateAccessModal__traceIcon SimulateAccessModal__traceIcon--error'
-                aria-hidden='true'
-            />
-        );
+        case POLICY_SIMULATION_EVALUATION_OUTCOME.TRUE:
+            return (
+                <i
+                    className='icon icon-check-circle SimulateAccessModal__traceIcon SimulateAccessModal__traceIcon--true'
+                    aria-hidden='true'
+                />
+            );
+        case POLICY_SIMULATION_EVALUATION_OUTCOME.FALSE:
+            return (
+                <i
+                    className='icon icon-close-circle SimulateAccessModal__traceIcon SimulateAccessModal__traceIcon--false'
+                    aria-hidden='true'
+                />
+            );
+        case POLICY_SIMULATION_EVALUATION_OUTCOME.ERROR:
+        default:
+            return (
+                <i
+                    className='icon icon-alert-circle-outline SimulateAccessModal__traceIcon SimulateAccessModal__traceIcon--error'
+                    aria-hidden='true'
+                />
+            );
     }
 }
 
@@ -1092,40 +1048,40 @@ type CompoundLabelProps = {kind: string};
 
 function CompoundLabel({kind}: CompoundLabelProps): JSX.Element {
     switch (kind) {
-    case POLICY_SIMULATION_EVALUATION_NODE_KIND.AND:
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.details.trace.and'
-                defaultMessage='ALL of the following must hold (AND)'
-            />
-        );
-    case POLICY_SIMULATION_EVALUATION_NODE_KIND.OR:
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.details.trace.or'
-                defaultMessage='ANY of the following may hold (OR)'
-            />
-        );
-    case POLICY_SIMULATION_EVALUATION_NODE_KIND.NOT:
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.details.trace.not'
-                defaultMessage='NONE of the following may hold (NOT)'
-            />
-        );
-    default:
-        // A new compound kind landed on the server but the UI hasn't
-        // been taught about it yet. Render a generic label so the
-        // trace doesn't lie ("NONE…" used to be the silent fallback)
-        // and warn loudly so a developer notices in dev builds.
-        // eslint-disable-next-line no-console
-        console.warn('CompoundLabel: unknown evaluation node kind', kind);
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.details.trace.unknown'
-                defaultMessage='Unknown compound evaluation'
-            />
-        );
+        case POLICY_SIMULATION_EVALUATION_NODE_KIND.AND:
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.details.trace.and'
+                    defaultMessage='ALL of the following must hold (AND)'
+                />
+            );
+        case POLICY_SIMULATION_EVALUATION_NODE_KIND.OR:
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.details.trace.or'
+                    defaultMessage='ANY of the following may hold (OR)'
+                />
+            );
+        case POLICY_SIMULATION_EVALUATION_NODE_KIND.NOT:
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.details.trace.not'
+                    defaultMessage='NONE of the following may hold (NOT)'
+                />
+            );
+        default:
+            // A new compound kind landed on the server but the UI hasn't
+            // been taught about it yet. Render a generic label so the
+            // trace doesn't lie ("NONE…" used to be the silent fallback)
+            // and warn loudly so a developer notices in dev builds.
+            // eslint-disable-next-line no-console
+            console.warn('CompoundLabel: unknown evaluation node kind', kind);
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.details.trace.unknown'
+                    defaultMessage='Unknown compound evaluation'
+                />
+            );
     }
 }
 
@@ -1160,7 +1116,7 @@ function rankSameScopeBlames(blame: PolicySimulationBlame[]): PolicySimulationBl
         }
         indexed.push({blame: b, rank, index: i});
     }
-    indexed.sort((a, b) => (a.rank - b.rank) || (a.index - b.index));
+    indexed.sort((a, b) => a.rank - b.rank || a.index - b.index);
     return indexed.map((entry) => entry.blame);
 }
 

@@ -14,12 +14,7 @@ const AdminHeader = (props: Props) => {
     return (
         <div
             data-testid='admin-console-header'
-            className={
-                classNames(
-                    'admin-console__header',
-                    {'with-back': props.withBackButton},
-                )
-            }
+            className={classNames('admin-console__header', {'with-back': props.withBackButton})}
         >
             {props.children}
         </div>

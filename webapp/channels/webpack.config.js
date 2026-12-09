@@ -28,9 +28,7 @@ const targetIsEsLint = !targetIsBuild && !targetIsRun && !targetIsDevServer;
 
 const DEV = targetIsRun || targetIsStats || targetIsDevServer;
 
-const STANDARD_EXCLUDE = [
-    /node_modules/,
-];
+const STANDARD_EXCLUDE = [/node_modules/];
 
 let publicPath = '/static/';
 
@@ -72,9 +70,7 @@ var config = {
             },
             {
                 test: /\.json$/,
-                include: [
-                    path.resolve(__dirname, 'src/i18n'),
-                ],
+                include: [path.resolve(__dirname, 'src/i18n')],
                 exclude: [/en\.json$/],
                 type: 'asset/resource',
                 generator: {
@@ -119,10 +115,7 @@ var config = {
         ],
     },
     resolve: {
-        modules: [
-            'node_modules',
-            './src',
-        ],
+        modules: ['node_modules', './src'],
         alias: {
             'mattermost-redux/test': 'packages/mattermost-redux/test',
             'mattermost-redux': 'packages/mattermost-redux/src',
@@ -215,58 +208,70 @@ var config = {
             fingerprints: false,
             orientation: 'any',
             filename: 'manifest.json',
-            icons: [{
-                src: path.resolve('src/images/favicon/android-chrome-192x192.png'),
-                type: 'image/png',
-                sizes: '192x192',
-            }, {
-                src: path.resolve('src/images/favicon/apple-touch-icon-120x120.png'),
-                type: 'image/png',
-                sizes: '120x120',
-                ios: true,
-            }, {
-                src: path.resolve('src/images/favicon/apple-touch-icon-144x144.png'),
-                type: 'image/png',
-                sizes: '144x144',
-                ios: true,
-            }, {
-                src: path.resolve('src/images/favicon/apple-touch-icon-152x152.png'),
-                type: 'image/png',
-                sizes: '152x152',
-                ios: true,
-            }, {
-                src: path.resolve('src/images/favicon/apple-touch-icon-57x57.png'),
-                type: 'image/png',
-                sizes: '57x57',
-                ios: true,
-            }, {
-                src: path.resolve('src/images/favicon/apple-touch-icon-60x60.png'),
-                type: 'image/png',
-                sizes: '60x60',
-                ios: true,
-            }, {
-                src: path.resolve('src/images/favicon/apple-touch-icon-72x72.png'),
-                type: 'image/png',
-                sizes: '72x72',
-                ios: true,
-            }, {
-                src: path.resolve('src/images/favicon/apple-touch-icon-76x76.png'),
-                type: 'image/png',
-                sizes: '76x76',
-                ios: true,
-            }, {
-                src: path.resolve('src/images/favicon/favicon-16x16.png'),
-                type: 'image/png',
-                sizes: '16x16',
-            }, {
-                src: path.resolve('src/images/favicon/favicon-32x32.png'),
-                type: 'image/png',
-                sizes: '32x32',
-            }, {
-                src: path.resolve('src/images/favicon/favicon-96x96.png'),
-                type: 'image/png',
-                sizes: '96x96',
-            }],
+            icons: [
+                {
+                    src: path.resolve('src/images/favicon/android-chrome-192x192.png'),
+                    type: 'image/png',
+                    sizes: '192x192',
+                },
+                {
+                    src: path.resolve('src/images/favicon/apple-touch-icon-120x120.png'),
+                    type: 'image/png',
+                    sizes: '120x120',
+                    ios: true,
+                },
+                {
+                    src: path.resolve('src/images/favicon/apple-touch-icon-144x144.png'),
+                    type: 'image/png',
+                    sizes: '144x144',
+                    ios: true,
+                },
+                {
+                    src: path.resolve('src/images/favicon/apple-touch-icon-152x152.png'),
+                    type: 'image/png',
+                    sizes: '152x152',
+                    ios: true,
+                },
+                {
+                    src: path.resolve('src/images/favicon/apple-touch-icon-57x57.png'),
+                    type: 'image/png',
+                    sizes: '57x57',
+                    ios: true,
+                },
+                {
+                    src: path.resolve('src/images/favicon/apple-touch-icon-60x60.png'),
+                    type: 'image/png',
+                    sizes: '60x60',
+                    ios: true,
+                },
+                {
+                    src: path.resolve('src/images/favicon/apple-touch-icon-72x72.png'),
+                    type: 'image/png',
+                    sizes: '72x72',
+                    ios: true,
+                },
+                {
+                    src: path.resolve('src/images/favicon/apple-touch-icon-76x76.png'),
+                    type: 'image/png',
+                    sizes: '76x76',
+                    ios: true,
+                },
+                {
+                    src: path.resolve('src/images/favicon/favicon-16x16.png'),
+                    type: 'image/png',
+                    sizes: '16x16',
+                },
+                {
+                    src: path.resolve('src/images/favicon/favicon-32x32.png'),
+                    type: 'image/png',
+                    sizes: '32x32',
+                },
+                {
+                    src: path.resolve('src/images/favicon/favicon-96x96.png'),
+                    type: 'image/png',
+                    sizes: '96x96',
+                },
+            ],
         }),
         new MonacoWebpackPlugin({
             languages: [],
@@ -307,18 +312,17 @@ var config = {
         }),
     ],
     watchOptions: {
-
         // By default, Webpack doesn't watch node_modules for changes, but we want it to watch packages in the monorepo
         ignored: /node_modules([\\]+|\/)(?!@mattermost\/(client|components|types|shared))/,
     },
 };
 
 function generateCSP() {
-    let csp = 'script-src \'self\' js.stripe.com/v3';
+    let csp = "script-src 'self' js.stripe.com/v3";
 
     if (DEV) {
         // Development source maps require eval
-        csp += ' \'unsafe-eval\'';
+        csp += " 'unsafe-eval'";
     }
 
     return csp;
@@ -332,7 +336,6 @@ async function initializeModuleFederation() {
             const version = packageJson.dependencies[packageName];
 
             sharedObject[packageName] = {
-
                 // Ensure only one copy of this package is ever loaded
                 singleton,
 
@@ -365,30 +368,18 @@ async function initializeModuleFederation() {
         name: 'mattermost_webapp',
         remotes,
         shared: [
-
             // Shared modules will be made available to other containers (ie products and plugins using module federation).
             // To allow for better sharing, containers shouldn't require exact versions of packages like the web app does.
 
             // Other containers will use these shared modules if their required versions match. If they don't match, the
             // version packaged with the container will be used.
-            makeSharedModules([
-                '@mattermost/client',
-                '@mattermost/types',
-                'luxon',
-            ], false),
+            makeSharedModules(['@mattermost/client', '@mattermost/types', 'luxon'], false),
 
             // Other containers will be forced to use the exact versions of shared modules that the web app provides.
-            makeSharedModules([
-                '@hello-pangea/dnd',
-                'history',
-                'react',
-                'react-bootstrap',
-                'react-dom',
-                'react-intl',
-                'react-redux',
-                'react-router-dom',
-                'styled-components',
-            ], true),
+            makeSharedModules(
+                ['@hello-pangea/dnd', 'history', 'react', 'react-bootstrap', 'react-dom', 'react-intl', 'react-redux', 'react-router-dom', 'styled-components'],
+                true,
+            ),
         ],
     };
 
@@ -406,9 +397,11 @@ async function initializeModuleFederation() {
     // Add this plugin to perform the substitution of window.basename when loading remote containers
     config.plugins.push(new ExternalTemplateRemotesPlugin());
 
-    config.plugins.push(new webpack.DefinePlugin({
-        REMOTE_CONTAINERS: JSON.stringify(remotes),
-    }));
+    config.plugins.push(
+        new webpack.DefinePlugin({
+            REMOTE_CONTAINERS: JSON.stringify(remotes),
+        }),
+    );
 }
 
 if (DEV) {
@@ -476,9 +469,11 @@ if (DEV) {
     env.NODE_ENV = JSON.stringify('production');
 }
 
-config.plugins.push(new webpack.DefinePlugin({
-    'process.env': env,
-}));
+config.plugins.push(
+    new webpack.DefinePlugin({
+        'process.env': env,
+    }),
+);
 
 if (targetIsDevServer) {
     const proxyToServer = {
@@ -533,7 +528,6 @@ if (process.env.PRODUCTION_PERF_DEBUG) {
     config.resolve.alias['react-dom'] = 'react-dom/profiling';
     config.resolve.alias['schedule/tracing'] = 'schedule/tracing-profiling';
     config.optimization = {
-
         // Skip minification to make the profiled data more useful.
         minimize: false,
     };

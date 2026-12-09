@@ -53,10 +53,7 @@ export function buildChannelFieldAttrs(config: ChannelResourceConfig): Record<st
  * on a linked field, target_type must match the template's, and permission_field
  * and permission_options are left for the server to default.
  */
-export function buildChannelFieldPayload(
-    template: PropertyField,
-    config: ChannelResourceConfig,
-): Partial<PropertyField> & Record<string, unknown> {
+export function buildChannelFieldPayload(template: PropertyField, config: ChannelResourceConfig): Partial<PropertyField> & Record<string, unknown> {
     const attrs = buildChannelFieldAttrs(config);
 
     return {

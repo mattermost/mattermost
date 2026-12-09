@@ -46,9 +46,7 @@ describe('DataSpillageExposureReport', () => {
     });
 
     test('renders idle download button', () => {
-        renderWithContext(
-            <DataSpillageExposureReport flaggedPostId={flaggedPostId}/>,
-        );
+        renderWithContext(<DataSpillageExposureReport flaggedPostId={flaggedPostId} />);
 
         const button = screen.getByTestId('data-spillage-action-download-exposure-report');
         expect(button).toBeVisible();
@@ -57,17 +55,12 @@ describe('DataSpillageExposureReport', () => {
     });
 
     test('click triggers download and returns to idle on success', async () => {
-        renderWithContext(
-            <DataSpillageExposureReport flaggedPostId={flaggedPostId}/>,
-        );
+        renderWithContext(<DataSpillageExposureReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-exposure-report'));
 
         await waitFor(() => {
-            expect(Client4.generatePostExposureReport).toHaveBeenCalledWith(
-                flaggedPostId,
-                expect.any(AbortSignal),
-            );
+            expect(Client4.generatePostExposureReport).toHaveBeenCalledWith(flaggedPostId, expect.any(AbortSignal));
         });
         await waitFor(() => {
             expect(URL.createObjectURL).toHaveBeenCalled();
@@ -92,9 +85,7 @@ describe('DataSpillageExposureReport', () => {
             return element;
         });
 
-        renderWithContext(
-            <DataSpillageExposureReport flaggedPostId={flaggedPostId}/>,
-        );
+        renderWithContext(<DataSpillageExposureReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-exposure-report'));
 
@@ -108,9 +99,7 @@ describe('DataSpillageExposureReport', () => {
     test('shows error state when request rejects', async () => {
         jest.spyOn(Client4, 'generatePostExposureReport').mockRejectedValue(new Error('boom'));
 
-        renderWithContext(
-            <DataSpillageExposureReport flaggedPostId={flaggedPostId}/>,
-        );
+        renderWithContext(<DataSpillageExposureReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-exposure-report'));
 
@@ -128,9 +117,7 @@ describe('DataSpillageExposureReport', () => {
         });
         jest.spyOn(Client4, 'generatePostExposureReport').mockReturnValue(requestPromise);
 
-        const {unmount} = renderWithContext(
-            <DataSpillageExposureReport flaggedPostId={flaggedPostId}/>,
-        );
+        const {unmount} = renderWithContext(<DataSpillageExposureReport flaggedPostId={flaggedPostId} />);
 
         await userEvent.click(screen.getByTestId('data-spillage-action-download-exposure-report'));
 

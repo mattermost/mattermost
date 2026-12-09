@@ -158,7 +158,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should render modal with header including AI agent dropdown', () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         expect(screen.getByText('Set up your recap')).toBeInTheDocument();
         expect(screen.getByText('GENERATE WITH:')).toBeInTheDocument();
@@ -166,13 +166,13 @@ describe('CreateRecapModal', () => {
     });
 
     test('should fetch AI agents on mount', () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         expect(getAgents).toHaveBeenCalledTimes(1);
     });
 
     test('should show AI agent dropdown with default bot selected and label', () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         // The default bot (Copilot) should be displayed
         expect(screen.getByText('Copilot')).toBeInTheDocument();
@@ -182,7 +182,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should open AI agent dropdown and show bot options', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         const dropdownButton = screen.getByLabelText('Agent selector');
         await userEvent.click(dropdownButton);
@@ -194,7 +194,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should change selected bot when clicking on a different bot', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         // Wait for initial bot to be selected
         await waitFor(() => {
@@ -218,7 +218,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should disable AI agent dropdown when submitting', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         // Fill in the form to enable submit
         const nameInput = screen.getByPlaceholderText('Give your recap a name');
@@ -238,21 +238,21 @@ describe('CreateRecapModal', () => {
     });
 
     test('should render step one initially', () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         expect(screen.getByText('Give your recap a name')).toBeInTheDocument();
         expect(screen.getByText('What type of recap would you like?')).toBeInTheDocument();
     });
 
     test('should show pagination dots', () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         const paginationDots = document.querySelectorAll('.pagination-dot');
         expect(paginationDots.length).toBeGreaterThan(0);
     });
 
     test('should show two visible steps for scheduled all-unreads recaps', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByLabelText('Agent selector')).toHaveTextContent('Copilot');
@@ -272,21 +272,21 @@ describe('CreateRecapModal', () => {
     });
 
     test('should show Next button on first step', () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         expect(screen.getByRole('button', {name: /next/i})).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /previous/i})).not.toBeInTheDocument();
     });
 
     test('should disable Next button when form is incomplete', () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         const nextButton = screen.getByRole('button', {name: /next/i});
         expect(nextButton).toBeDisabled();
     });
 
     test('should enable Next button when form is complete', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         // Wait for bot to be selected automatically
         await waitFor(() => {
@@ -305,7 +305,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should show Previous button on later steps', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         // Fill form to enable navigation
         await waitFor(() => {
@@ -330,7 +330,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should not advance to next step when name is empty and show validation error', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         await waitFor(() => {
             const dropdownButton = screen.getByLabelText('Agent selector');
@@ -351,7 +351,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should enable Next on channel selection step when a checkbox is clicked', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         await waitFor(() => {
             const dropdownButton = screen.getByLabelText('Agent selector');
@@ -380,7 +380,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should persist the selected agent as a preference when the user picks a bot', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         await waitFor(() => {
             const dropdownButton = screen.getByLabelText('Agent selector');
@@ -395,16 +395,18 @@ describe('CreateRecapModal', () => {
 
         await waitForElementToBeRemoved(() => screen.queryByText('CHOOSE A BOT'));
 
-        expect(savePreferences).toHaveBeenCalledWith('user1', [{
-            category: Preferences.CATEGORY_AGENTS,
-            name: Preferences.SELECTED_AGENT,
-            user_id: 'user1',
-            value: 'openai-bot',
-        }]);
+        expect(savePreferences).toHaveBeenCalledWith('user1', [
+            {
+                category: Preferences.CATEGORY_AGENTS,
+                name: Preferences.SELECTED_AGENT,
+                user_id: 'user1',
+                value: 'openai-bot',
+            },
+        ]);
     });
 
     test('should maintain selected bot across step navigation', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, initialState);
+        renderWithContext(<CreateRecapModal {...defaultProps} />, initialState);
 
         // Wait for initial bot to be selected
         await waitFor(() => {
@@ -436,7 +438,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should normalize the run once redirect when the team URL is the root path', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, makeRootTeamState());
+        renderWithContext(<CreateRecapModal {...defaultProps} />, makeRootTeamState());
 
         await waitFor(() => {
             expect(screen.getByLabelText('Agent selector')).toHaveTextContent('Copilot');
@@ -456,7 +458,7 @@ describe('CreateRecapModal', () => {
     });
 
     test('should normalize the scheduled recap redirect when the team URL is the root path', async () => {
-        renderWithContext(<CreateRecapModal {...defaultProps}/>, makeRootTeamState());
+        renderWithContext(<CreateRecapModal {...defaultProps} />, makeRootTeamState());
 
         await waitFor(() => {
             expect(screen.getByLabelText('Agent selector')).toHaveTextContent('Copilot');
@@ -476,4 +478,3 @@ describe('CreateRecapModal', () => {
         });
     });
 });
-

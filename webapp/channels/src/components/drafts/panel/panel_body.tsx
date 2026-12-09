@@ -59,9 +59,12 @@ function PanelBody({
     const currentRelativeTeamUrl = useSelector(getCurrentRelativeTeamUrl);
     const isBorFeatureEnabled = useSelector(isBurnOnReadEnabled);
 
-    const handleClick = useCallback((e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
-        handleFormattedTextClick(e, currentRelativeTeamUrl);
-    }, [currentRelativeTeamUrl]);
+    const handleClick = useCallback(
+        (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => {
+            handleFormattedTextClick(e, currentRelativeTeamUrl);
+        },
+        [currentRelativeTeamUrl],
+    );
 
     return (
         <div
@@ -82,9 +85,7 @@ function PanelBody({
                 />
             </div>
             <div className='DraftPanelBody__post_body'>
-                <ShowMore
-                    text={message}
-                >
+                <ShowMore text={message}>
                     <div
                         onClick={handleClick}
                         className='post__content'

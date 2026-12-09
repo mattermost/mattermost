@@ -10,7 +10,16 @@ import {TestHelper} from 'utils/test_helper';
 import type {GlobalState} from 'types/store';
 import type {ProductRailSection} from 'types/store/views';
 
-import {filterChannelIdsForSection, getBoardChannelIds, getProductRailFilter, getProductRailSection, getProductRailTeamIdToRestore, isProductRailShown, isTeamSidebarHidden, toFullListIndex} from './product_rail';
+import {
+    filterChannelIdsForSection,
+    getBoardChannelIds,
+    getProductRailFilter,
+    getProductRailSection,
+    getProductRailTeamIdToRestore,
+    isProductRailShown,
+    isTeamSidebarHidden,
+    toFullListIndex,
+} from './product_rail';
 import type {ChannelKindRegistration} from './product_rail';
 
 const channel = TestHelper.getChannelMock({id: 'channel'});
@@ -23,7 +32,11 @@ const boardKind: ChannelKindRegistration = {
     matcher: (_state, c) => c.id === board.id,
 };
 
-function getState({enabled = true, registrations = [boardKind], section = 'channels'}: {
+function getState({
+    enabled = true,
+    registrations = [boardKind],
+    section = 'channels',
+}: {
     enabled?: boolean;
     registrations?: ChannelKindRegistration[];
     section?: ProductRailSection;
@@ -132,14 +145,24 @@ describe('getProductRailFilter', () => {
                 ...state.entities,
                 preferences: {
                     myPreferences: {
-                        'sidebar_settings--show_boards_in_channels': {category: 'sidebar_settings', name: 'show_boards_in_channels', user_id: 'user', value: 'true'},
+                        'sidebar_settings--show_boards_in_channels': {
+                            category: 'sidebar_settings',
+                            name: 'show_boards_in_channels',
+                            user_id: 'user',
+                            value: 'true',
+                        },
                     },
                 },
             },
         } as unknown as GlobalState;
 
         expect(getProductRailFilter(withBoardsShown)).toBeNull();
-        expect(getProductRailFilter({...withBoardsShown, views: {...withBoardsShown.views, productRail: {...withBoardsShown.views.productRail, section: 'boards'}}})).toBe('boards');
+        expect(
+            getProductRailFilter({
+                ...withBoardsShown,
+                views: {...withBoardsShown.views, productRail: {...withBoardsShown.views.productRail, section: 'boards'}},
+            }),
+        ).toBe('boards');
     });
 });
 
@@ -164,7 +187,7 @@ describe('isTeamSidebarHidden', () => {
         expect(isTeamSidebarHidden(withTeamSidebarHidden('desktopView'))).toBe(true);
     });
 
-    test('should keep the team sidebar on mobile, where the rail\'s team menu is hidden', () => {
+    test("should keep the team sidebar on mobile, where the rail's team menu is hidden", () => {
         expect(isTeamSidebarHidden(withTeamSidebarHidden('mobileView'))).toBe(false);
     });
 
@@ -186,11 +209,12 @@ describe('isTeamSidebarHidden', () => {
 });
 
 describe('isProductRailShown', () => {
-    const withView = (state: GlobalState, {teamId = 'team1', windowSize = 'desktopView'} = {}) => ({
-        ...state,
-        entities: {...state.entities, teams: {...state.entities.teams, currentTeamId: teamId}},
-        views: {...state.views, browser: {windowSize}},
-    } as unknown as GlobalState);
+    const withView = (state: GlobalState, {teamId = 'team1', windowSize = 'desktopView'} = {}) =>
+        ({
+            ...state,
+            entities: {...state.entities, teams: {...state.entities.teams, currentTeamId: teamId}},
+            views: {...state.views, browser: {windowSize}},
+        }) as unknown as GlobalState;
 
     test('should be shown with the flag on, a team and a desktop width', () => {
         expect(isProductRailShown(withView(getState()))).toBe(true);
@@ -238,12 +262,12 @@ describe('getProductRailTeamIdToRestore', () => {
         expect(getProductRailTeamIdToRestore(withTeams())).toBe('beta');
     });
 
-    test('should fall back to the first of the user\'s teams for a team they\'ve left, or none', () => {
+    test("should fall back to the first of the user's teams for a team they've left, or none", () => {
         localStorageStore.setPreviousTeamId('user', 'left');
         expect(getProductRailTeamIdToRestore(withTeams())).toBe('alpha');
     });
 
-    test('should fall back to the first team when storage can\'t be read', () => {
+    test("should fall back to the first team when storage can't be read", () => {
         const getItem = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
             throw new Error('blocked');
         });
@@ -255,9 +279,11 @@ describe('getProductRailTeamIdToRestore', () => {
         localStorageStore.setPreviousTeamId('user', 'beta');
         const state = withTeams();
         expect(getProductRailTeamIdToRestore({...state, views: {...state.views, browser: {windowSize: 'mobileView'}}} as GlobalState)).toBe('');
-        expect(getProductRailTeamIdToRestore({
-            ...state,
-            entities: {...state.entities, general: {...state.entities.general, config: {FeatureFlagProductRail: 'false'}}},
-        } as GlobalState)).toBe('');
+        expect(
+            getProductRailTeamIdToRestore({
+                ...state,
+                entities: {...state.entities, general: {...state.entities.general, config: {FeatureFlagProductRail: 'false'}}},
+            } as GlobalState),
+        ).toBe('');
     });
 });

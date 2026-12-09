@@ -94,38 +94,44 @@ export default function CreateTeamForm({step, state: parentState, updateParent, 
         stopLoading();
     }, [actions, history, parentState.team, startLoading, stopLoading, teamDisplayName, teamURL]);
 
-    const submitDisplayName = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
+    const submitDisplayName = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
 
-        if (!isValidTeamName) {
-            return;
-        }
+            if (!isValidTeamName) {
+                return;
+            }
 
-        if (UseAnonymousURLs) {
-            doCreateTeam();
-            return;
-        }
+            if (UseAnonymousURLs) {
+                doCreateTeam();
+                return;
+            }
 
-        const displayName = teamDisplayName;
-        const newState = parentState;
-        newState.wizard = 'team_url';
-        newState.team!.display_name = displayName;
-        newState.team!.name = cleanUpUrlable(displayName);
-        setTeamURL(newState.team!.name);
+            const displayName = teamDisplayName;
+            const newState = parentState;
+            newState.wizard = 'team_url';
+            newState.team!.display_name = displayName;
+            newState.team!.name = cleanUpUrlable(displayName);
+            setTeamURL(newState.team!.name);
 
-        updateParent(newState);
-    }, [isValidTeamName, UseAnonymousURLs, teamDisplayName, parentState, updateParent, doCreateTeam]);
+            updateParent(newState);
+        },
+        [isValidTeamName, UseAnonymousURLs, teamDisplayName, parentState, updateParent, doCreateTeam],
+    );
 
     const handleDisplayNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         setTeamDisplayName(e.target.value);
     }, []);
 
-    const submitBack = useCallback((e: React.MouseEvent<HTMLElement, MouseEvent>) => {
-        e.preventDefault();
-        const newState = parentState;
-        newState.wizard = 'display_name';
-        updateParent(newState);
-    }, [parentState, updateParent]);
+    const submitBack = useCallback(
+        (e: React.MouseEvent<HTMLElement, MouseEvent>) => {
+            e.preventDefault();
+            const newState = parentState;
+            newState.wizard = 'display_name';
+            updateParent(newState);
+        },
+        [parentState, updateParent],
+    );
 
     const teamNameValidations = useCallback(
         async (name: string): Promise<boolean> => {
@@ -145,10 +151,7 @@ export default function CreateTeamForm({step, state: parentState, updateParent, 
                 return false;
             }
 
-            if (
-                cleanedName.length < Constants.MIN_TEAMNAME_LENGTH ||
-                cleanedName.length > Constants.MAX_TEAMNAME_LENGTH
-            ) {
+            if (cleanedName.length < Constants.MIN_TEAMNAME_LENGTH || cleanedName.length > Constants.MAX_TEAMNAME_LENGTH) {
                 setNameError(
                     <FormattedMessage
                         id='create_team.team_url.charLength'
@@ -174,16 +177,8 @@ export default function CreateTeamForm({step, state: parentState, updateParent, 
                 return false;
             }
 
-            for (
-                let index = 0;
-                index < Constants.RESERVED_TEAM_NAMES.length;
-                index++
-            ) {
-                if (
-                    cleanedName.indexOf(
-                        Constants.RESERVED_TEAM_NAMES[index],
-                    ) === 0
-                ) {
+            for (let index = 0; index < Constants.RESERVED_TEAM_NAMES.length; index++) {
+                if (cleanedName.indexOf(Constants.RESERVED_TEAM_NAMES[index]) === 0) {
                     setNameError(
                         <FormattedMessage
                             id='create_team.team_url.taken'
@@ -223,17 +218,20 @@ export default function CreateTeamForm({step, state: parentState, updateParent, 
         [actions, stopLoading],
     );
 
-    const submitTeamUrl = useCallback(async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        e.preventDefault();
+    const submitTeamUrl = useCallback(
+        async (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+            e.preventDefault();
 
-        const teamNameValid = await teamNameValidations(teamURL.trim());
-        if (!teamNameValid) {
-            stopLoading();
-            return;
-        }
+            const teamNameValid = await teamNameValidations(teamURL.trim());
+            if (!teamNameValid) {
+                stopLoading();
+                return;
+            }
 
-        await doCreateTeam();
-    }, [teamNameValidations, teamURL, doCreateTeam, stopLoading]);
+            await doCreateTeam();
+        },
+        [teamNameValidations, teamURL, doCreateTeam, stopLoading],
+    );
 
     const handleFocus = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
         e.preventDefault();
@@ -291,7 +289,7 @@ export default function CreateTeamForm({step, state: parentState, updateParent, 
             return undefined;
         }
 
-        return <Icon glyph={<ChevronRightIcon/>}/>;
+        return <Icon glyph={<ChevronRightIcon />} />;
     }, [UseAnonymousURLs, isLoading, step]);
 
     if (step === 'team_url') {

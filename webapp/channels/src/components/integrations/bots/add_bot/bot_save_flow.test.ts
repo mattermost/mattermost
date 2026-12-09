@@ -70,8 +70,12 @@ describe('bot_save_flow', () => {
         });
 
         test('either failure returns undefined', async () => {
-            await expect(loadBotAttributeValues(buildActions({getCustomProfileAttributeFields: jest.fn().mockResolvedValue({error: {}})}), undefined)).resolves.toBeUndefined();
-            await expect(loadBotAttributeValues(buildActions({getCustomProfileAttributeValues: jest.fn().mockResolvedValue({error: {}})}), 'id')).resolves.toBeUndefined();
+            await expect(
+                loadBotAttributeValues(buildActions({getCustomProfileAttributeFields: jest.fn().mockResolvedValue({error: {}})}), undefined),
+            ).resolves.toBeUndefined();
+            await expect(
+                loadBotAttributeValues(buildActions({getCustomProfileAttributeValues: jest.fn().mockResolvedValue({error: {}})}), 'id'),
+            ).resolves.toBeUndefined();
         });
     });
 
@@ -87,9 +91,18 @@ describe('bot_save_flow', () => {
         test('an image failure is reported with context and later steps still run', async () => {
             const actions = buildActions({uploadProfileImage: jest.fn().mockResolvedValue({error: {message: 'Too big'}})});
 
-            const result = await saveBotEdit(actions, {...base, pictureFile: png(), roleUpdate: {currentRoles: 'system_user', choice: ADMIN}, attributeChanges: {dept: 'Eng'}});
+            const result = await saveBotEdit(actions, {
+                ...base,
+                pictureFile: png(),
+                roleUpdate: {currentRoles: 'system_user', choice: ADMIN},
+                attributeChanges: {dept: 'Eng'},
+            });
 
-            expect(result).toEqual({ok: true, failures: [{key: 'image', message: botSaveMessages.imageFailed, error: 'Too big'}], savedAttributes: {dept: 'Eng'}});
+            expect(result).toEqual({
+                ok: true,
+                failures: [{key: 'image', message: botSaveMessages.imageFailed, error: 'Too big'}],
+                savedAttributes: {dept: 'Eng'},
+            });
             expect(actions.updateUserRoles).toHaveBeenCalledWith('bot-user-id', 'system_user system_admin');
         });
 
@@ -180,15 +193,18 @@ describe('bot_save_flow', () => {
                     {userId: 'bot-a', token: 'tok-a'},
                     {userId: 'bot-b', token: 'tok-b'},
                 ],
-                takes: [['bot-a', undefined], ['bot-b', 'tok-b']],
+                takes: [
+                    ['bot-a', undefined],
+                    ['bot-b', 'tok-b'],
+                ],
             },
         ])('a created token $name', async ({creates, takes}) => {
             for (const step of creates) {
                 const actions = buildActions({
                     createBot: jest.fn().mockResolvedValue({data: TestHelper.getBotMock({user_id: step.userId})}),
-                    createUserAccessToken: step.error ?
-                        jest.fn().mockResolvedValue({error: {message: 'x'}}) :
-                        jest.fn().mockResolvedValue({data: TestHelper.getUserAccessTokenMock({token: step.token})}),
+                    createUserAccessToken: step.error
+                        ? jest.fn().mockResolvedValue({error: {message: 'x'}})
+                        : jest.fn().mockResolvedValue({data: TestHelper.getUserAccessTokenMock({token: step.token})}),
                 });
                 await saveBotCreate(actions, base); // eslint-disable-line no-await-in-loop
             }
@@ -215,7 +231,10 @@ describe('bot_save_flow', () => {
         test('a failed explicit reset to the default image is surfaced as a warning', async () => {
             const actions = buildActions({setDefaultProfileImage: jest.fn().mockResolvedValue({error: {message: 'Reset failed'}})});
 
-            await expect(saveBotCreate(actions, {...base, pictureFile: 'default'})).resolves.toEqual({ok: true, redirectUrl: `${CONFIRM_URL}&bot_warnings=image`});
+            await expect(saveBotCreate(actions, {...base, pictureFile: 'default'})).resolves.toEqual({
+                ok: true,
+                redirectUrl: `${CONFIRM_URL}&bot_warnings=image`,
+            });
             expect(actions.setDefaultProfileImage).toHaveBeenCalledTimes(1);
         });
 

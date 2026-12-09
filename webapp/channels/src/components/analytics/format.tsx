@@ -9,11 +9,13 @@ export function formatChannelDoughtnutData(totalPublic: any, totalPrivate: any) 
             Utils.localizeMessage({id: 'analytics.system.publicChannels', defaultMessage: 'Public Channels'}),
             Utils.localizeMessage({id: 'analytics.system.privateGroups', defaultMessage: 'Private Channels'}),
         ],
-        datasets: [{
-            data: [totalPublic, totalPrivate],
-            backgroundColor: ['#46BFBD', '#FDB45C'],
-            hoverBackgroundColor: ['#5AD3D1', '#FFC870'],
-        }],
+        datasets: [
+            {
+                data: [totalPublic, totalPrivate],
+                backgroundColor: ['#46BFBD', '#FDB45C'],
+                hoverBackgroundColor: ['#5AD3D1', '#FFC870'],
+            },
+        ],
     };
 
     return channelTypeData;
@@ -22,15 +24,17 @@ export function formatChannelDoughtnutData(totalPublic: any, totalPrivate: any) 
 export function formatPostsPerDayData(labels: string[], data: any) {
     const chartData = {
         labels: [] as string[],
-        datasets: [{
-            fillColor: 'rgba(151,187,205,0.2)',
-            borderColor: 'rgba(151,187,205,1)',
-            pointBackgroundColor: 'rgba(151,187,205,1)',
-            pointBorderColor: '#fff',
-            pointHoverBackgroundColor: '#fff',
-            pointHoverBorderColor: 'rgba(151,187,205,1)',
-            data: [] as any,
-        }],
+        datasets: [
+            {
+                fillColor: 'rgba(151,187,205,0.2)',
+                borderColor: 'rgba(151,187,205,1)',
+                pointBackgroundColor: 'rgba(151,187,205,1)',
+                pointBorderColor: '#fff',
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: 'rgba(151,187,205,1)',
+                data: [] as any,
+            },
+        ],
     };
     return fillChartData(chartData, labels, data);
 }
@@ -50,16 +54,18 @@ export function synchronizeChartLabels(...datas: any) {
 export function formatUsersWithPostsPerDayData(labels: string[], data: any) {
     const chartData = {
         labels: [] as string[],
-        datasets: [{
-            label: '',
-            fillColor: 'rgba(151,187,205,0.2)',
-            borderColor: 'rgba(151,187,205,1)',
-            pointBackgroundColor: 'rgba(151,187,205,1)',
-            pointBorderColor: '#fff',
-            pointHoverBackgroundColor: '#fff',
-            pointHoverBorderColor: 'rgba(151,187,205,1)',
-            data: [] as any,
-        }],
+        datasets: [
+            {
+                label: '',
+                fillColor: 'rgba(151,187,205,0.2)',
+                borderColor: 'rgba(151,187,205,1)',
+                pointBackgroundColor: 'rgba(151,187,205,1)',
+                pointBorderColor: '#fff',
+                pointHoverBackgroundColor: '#fff',
+                pointHoverBorderColor: 'rgba(151,187,205,1)',
+                data: [] as any,
+            },
+        ],
     };
     return fillChartData(chartData, labels, data);
 }

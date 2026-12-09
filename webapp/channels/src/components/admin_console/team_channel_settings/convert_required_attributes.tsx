@@ -24,11 +24,7 @@ type Props = {
     /** The dialog is open for a conversion to private; nothing is fetched otherwise. */
     active: boolean;
     pendingValues?: PendingChannelAttributeValues;
-    children: (state: {
-        content: React.ReactNode;
-        confirmDisabled: boolean;
-        values: ChannelPropertyValuePatchItems | undefined;
-    }) => React.ReactElement;
+    children: (state: {content: React.ReactNode; confirmDisabled: boolean; values: ChannelPropertyValuePatchItems | undefined}) => React.ReactElement;
 };
 
 /**
@@ -64,21 +60,22 @@ const ConvertRequiredAttributes = ({channelId, active, pendingValues, children}:
     const filled = fields.every((field) => hasValue(selection[field.id]));
     const values = fields.length > 0 ? fields.map((field) => ({field_id: field.id, value: selection[field.id]})) : undefined;
 
-    const content = fields.length > 0 ? (
-        <div className='ConvertRequiredAttributes'>
-            <p className='ConvertRequiredAttributes__intro'>
-                <FormattedMessage
-                    id='admin.team_channel_settings.convertConfirmModal.missingRequiredAttributes'
-                    defaultMessage='This channel has no value for these required attributes:'
+    const content =
+        fields.length > 0 ? (
+            <div className='ConvertRequiredAttributes'>
+                <p className='ConvertRequiredAttributes__intro'>
+                    <FormattedMessage
+                        id='admin.team_channel_settings.convertConfirmModal.missingRequiredAttributes'
+                        defaultMessage='This channel has no value for these required attributes:'
+                    />
+                </p>
+                <ChannelAttributesForm
+                    fields={fields}
+                    values={selection}
+                    onChange={handleChange}
                 />
-            </p>
-            <ChannelAttributesForm
-                fields={fields}
-                values={selection}
-                onChange={handleChange}
-            />
-        </div>
-    ) : null;
+            </div>
+        ) : null;
 
     return children({
         content,

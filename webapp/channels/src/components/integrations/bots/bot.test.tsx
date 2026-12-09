@@ -340,7 +340,7 @@ describe('components/integrations/bots/Bot', () => {
         fireEvent.change(screen.getByLabelText('Token Description:'), {target: {value: 'deploy token'}});
         fireEvent.click(screen.getByText('Save'));
 
-        await waitFor(() => expect(createUserAccessToken).toHaveBeenCalledWith(bot.user_id, 'deploy token', FROZEN_NOW + (30 * DAY_MS)));
+        await waitFor(() => expect(createUserAccessToken).toHaveBeenCalledWith(bot.user_id, 'deploy token', FROZEN_NOW + 30 * DAY_MS));
     });
 
     it('hides expiry presets longer than the configured maximum', () => {
@@ -403,7 +403,7 @@ describe('components/integrations/bots/Bot', () => {
             active: UtilsTestHelper.getUserAccessTokenMock({id: 'active', user_id: bot.user_id, is_active: true}),
             expired: UtilsTestHelper.getUserAccessTokenMock({id: 'expired', user_id: bot.user_id, is_active: true, expires_at: FROZEN_NOW - DAY_MS}),
             inactive: UtilsTestHelper.getUserAccessTokenMock({id: 'inactive', user_id: bot.user_id, is_active: false, expires_at: FROZEN_NOW + DAY_MS}),
-            expiring: UtilsTestHelper.getUserAccessTokenMock({id: 'expiring', user_id: bot.user_id, is_active: true, expires_at: FROZEN_NOW + (3 * DAY_MS)}),
+            expiring: UtilsTestHelper.getUserAccessTokenMock({id: 'expiring', user_id: bot.user_id, is_active: true, expires_at: FROZEN_NOW + 3 * DAY_MS}),
         };
 
         renderWithContext(
@@ -430,7 +430,9 @@ describe('components/integrations/bots/Bot', () => {
         const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'owner1'});
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
-        const rotateUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, token: 'new-secret'})});
+        const rotateUserAccessToken = jest
+            .fn()
+            .mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, token: 'new-secret'})});
         const accessTokens = {
             t1: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, is_active: true, description: 'old token'}),
         };
@@ -453,14 +455,16 @@ describe('components/integrations/bots/Bot', () => {
         fireEvent.click(screen.getByText('Yes, Regenerate'));
 
         await screen.findByText(/new-secret/);
-        expect(rotateUserAccessToken).toHaveBeenCalledWith('t1', FROZEN_NOW + (30 * DAY_MS));
+        expect(rotateUserAccessToken).toHaveBeenCalledWith('t1', FROZEN_NOW + 30 * DAY_MS);
     });
 
     it('copies a newly generated bot token secret from the one-time display', async () => {
         const bot = UtilsTestHelper.getBotMock({user_id: '1', owner_id: 'owner1'});
         const owner = UtilsTestHelper.getUserMock({id: bot.owner_id, username: 'owner1'});
         const user = UtilsTestHelper.getUserMock({id: bot.user_id});
-        const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, token: 'new-secret'})});
+        const createUserAccessToken = jest
+            .fn()
+            .mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: bot.user_id, token: 'new-secret'})});
         const writeText = jest.fn().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText}});
 
@@ -512,7 +516,9 @@ describe('components/integrations/bots/Bot', () => {
         };
 
         it('shows the one-time token warning with the token details until it is closed', async () => {
-            const createUserAccessToken = jest.fn().mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: '1', description: 'deploy token', token: 'new-secret'})});
+            const createUserAccessToken = jest
+                .fn()
+                .mockResolvedValue({data: UtilsTestHelper.getUserAccessTokenMock({id: 't1', user_id: '1', description: 'deploy token', token: 'new-secret'})});
             renderBot({actions: {...actions, createUserAccessToken}});
 
             fireEvent.click(screen.getByText('Create New Token'));

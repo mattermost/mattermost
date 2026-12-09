@@ -50,7 +50,10 @@ const IPFiltering = () => {
     };
 
     const savingDescriptionMessages = {
-        SAVING_PREVIOUS_CHANGE: formatMessage({id: 'admin.ip_filtering.saving_previous_change_description', defaultMessage: 'Please wait while changes from another admin are applied.'}),
+        SAVING_PREVIOUS_CHANGE: formatMessage({
+            id: 'admin.ip_filtering.saving_previous_change_description',
+            defaultMessage: 'Please wait while changes from another admin are applied.',
+        }),
         SAVING_CHANGES: formatMessage({id: 'admin.ip_filtering.saving_changes_description', defaultMessage: 'Please wait while your changes are applied.'}),
     };
 
@@ -96,19 +99,23 @@ const IPFiltering = () => {
 
     useEffect(() => {
         if (filterToggle === false) {
-            setIpFilters(ipFilters?.map((filter: AllowedIPRange): AllowedIPRange => {
-                return {
-                    ...filter,
-                    enabled: false,
-                };
-            }) || []);
+            setIpFilters(
+                ipFilters?.map((filter: AllowedIPRange): AllowedIPRange => {
+                    return {
+                        ...filter,
+                        enabled: false,
+                    };
+                }) || [],
+            );
         } else {
-            setIpFilters(ipFilters?.map((filter: AllowedIPRange): AllowedIPRange => {
-                return {
-                    ...filter,
-                    enabled: true,
-                };
-            }) || []);
+            setIpFilters(
+                ipFilters?.map((filter: AllowedIPRange): AllowedIPRange => {
+                    return {
+                        ...filter,
+                        enabled: true,
+                    };
+                }) || [],
+            );
         }
     }, [filterToggle]);
 
@@ -117,11 +124,15 @@ const IPFiltering = () => {
         const interval = setInterval(async () => {
             if (installationFetchAttempts > 15) {
                 // Average time for provisioner to update is around 30 seconds. This allows up to 75 seconds before it will stop fetching, displaying an error
-                setSavingDescription((
+                setSavingDescription(
                     <>
-                        <AlertOutlineIcon size={16}/> {formatMessage({id: 'admin.ip_filtering.failed_to_fetch_installation_state', defaultMessage: 'Failed to fetch your workspace\'s status. Please try again later or contact support.'})}
-                    </>
-                ));
+                        <AlertOutlineIcon size={16} />{' '}
+                        {formatMessage({
+                            id: 'admin.ip_filtering.failed_to_fetch_installation_state',
+                            defaultMessage: "Failed to fetch your workspace's status. Please try again later or contact support.",
+                        })}
+                    </>,
+                );
                 clearInterval(interval);
                 return;
             }
@@ -159,12 +170,7 @@ const IPFiltering = () => {
     }
 
     function changeSavingDescription(text: string) {
-        setSavingDescription((
-            <div className='saving-message-description'>
-                {text}
-            </div>
-        ),
-        );
+        setSavingDescription(<div className='saving-message-description'>{text}</div>);
     }
 
     function handleEditFilter(filter: AllowedIPRange, existingRange?: AllowedIPRange) {
@@ -184,37 +190,43 @@ const IPFiltering = () => {
     }
 
     function showAddModal() {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.IP_FILTERING_ADD_EDIT_MODAL,
-            dialogType: IPFilteringAddOrEditModal,
-            dialogProps: {
-                currentIP: currentUsersIP!,
-                onSave: handleAddFilter,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.IP_FILTERING_ADD_EDIT_MODAL,
+                dialogType: IPFilteringAddOrEditModal,
+                dialogProps: {
+                    currentIP: currentUsersIP!,
+                    onSave: handleAddFilter,
+                },
+            }),
+        );
     }
 
     function showEditModal(editFilter: AllowedIPRange) {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.IP_FILTERING_ADD_EDIT_MODAL,
-            dialogType: IPFilteringAddOrEditModal,
-            dialogProps: {
-                currentIP: currentUsersIP!,
-                onSave: handleEditFilter,
-                existingRange: editFilter!,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.IP_FILTERING_ADD_EDIT_MODAL,
+                dialogType: IPFilteringAddOrEditModal,
+                dialogProps: {
+                    currentIP: currentUsersIP!,
+                    onSave: handleEditFilter,
+                    existingRange: editFilter!,
+                },
+            }),
+        );
     }
 
     function showConfirmDeleteFilterModal(filter: AllowedIPRange) {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.IP_FILTERING_DELETE_CONFIRMATION_MODAL,
-            dialogType: DeleteConfirmationModal,
-            dialogProps: {
-                onConfirm: handleDeleteFilter,
-                filterToDelete: filter,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.IP_FILTERING_DELETE_CONFIRMATION_MODAL,
+                dialogType: DeleteConfirmationModal,
+                dialogProps: {
+                    onConfirm: handleDeleteFilter,
+                    filterToDelete: filter,
+                },
+            }),
+        );
     }
 
     function handleDeleteFilter(filter: AllowedIPRange) {
@@ -254,7 +266,9 @@ const IPFiltering = () => {
             saveConfirmModalProps.subtitle = (
                 <FormattedMessage
                     id={'admin.ip_filtering.no_filters_added'}
-                    defaultMessage={'Are you sure you want to apply these IP filter changes? There are currently no filters added, so <strong>all IP addresses will have access to the workspace.</strong>'}
+                    defaultMessage={
+                        'Are you sure you want to apply these IP filter changes? There are currently no filters added, so <strong>all IP addresses will have access to the workspace.</strong>'
+                    }
                     values={{
                         strong: (content) => <strong>{content}</strong>,
                     }}
@@ -280,7 +294,9 @@ const IPFiltering = () => {
             saveConfirmModalProps.subtitle = (
                 <FormattedMessage
                     id={'admin.ip_filtering.apply_ip_filter_changes_are_you_sure'}
-                    defaultMessage={'Are you sure you want to apply these IP Filter changes? <strong>Users with IP addresses outside of the IP ranges provided will no longer have access to the workspace.</strong>'}
+                    defaultMessage={
+                        'Are you sure you want to apply these IP Filter changes? <strong>Users with IP addresses outside of the IP ranges provided will no longer have access to the workspace.</strong>'
+                    }
                     values={{
                         strong: (content) => <strong>{content}</strong>,
                     }}
@@ -290,11 +306,13 @@ const IPFiltering = () => {
             saveConfirmModalProps.includeDisclaimer = true;
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.IP_FILTERING_SAVE_CONFIRMATION_MODAL,
-            dialogType: SaveConfirmationModal,
-            dialogProps: saveConfirmModalProps,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.IP_FILTERING_SAVE_CONFIRMATION_MODAL,
+                dialogType: SaveConfirmationModal,
+                dialogProps: saveConfirmModalProps,
+            }),
+        );
     }
 
     const saveBarError = () => {
@@ -308,7 +326,8 @@ const IPFiltering = () => {
 
         return (
             <>
-                <AlertOutlineIcon size={16}/> {formatMessage({id: 'admin.ip_filtering.error_on_page', defaultMessage: 'Your IP address is not included in your filters'})}
+                <AlertOutlineIcon size={16} />{' '}
+                {formatMessage({id: 'admin.ip_filtering.error_on_page', defaultMessage: 'Your IP address is not included in your filters'})}
             </>
         );
     };
@@ -324,7 +343,7 @@ const IPFiltering = () => {
                         filterToggle={filterToggle}
                         setFilterToggle={setFilterToggle}
                     />
-                    {ipFilters !== null && currentUsersIP !== null && filterToggle &&
+                    {ipFilters !== null && currentUsersIP !== null && filterToggle && (
                         <EditSection
                             ipFilters={ipFilters}
                             currentUsersIP={currentUsersIP}
@@ -333,7 +352,7 @@ const IPFiltering = () => {
                             handleConfirmDeleteFilter={showConfirmDeleteFilterModal}
                             currentIPIsInRange={currentIPIsInRange()}
                         />
-                    }
+                    )}
                 </>
             </div>
             <SaveChangesPanel

@@ -70,16 +70,10 @@ const getRHSDrafts = makeGetDraftsByPrefix(StoragePrefixes.COMMENT_DRAFT);
  * @param excludeInactive determines if we filter drafts based on active channels.
  */
 export function makeGetDrafts(excludeInactive = true): DraftSelector {
-    return createSelector(
-        'makeGetDrafts',
-        getChannelDrafts,
-        getRHSDrafts,
-        getMyActiveChannelIds,
-        (channelDrafts, rhsDrafts, myChannels) => (
-            [...channelDrafts, ...rhsDrafts]
-        ).
-            filter((draft) => (excludeInactive ? myChannels.indexOf(draft.value.channelId) !== -1 : true)).
-            sort((a, b) => b.value.updateAt - a.value.updateAt),
+    return createSelector('makeGetDrafts', getChannelDrafts, getRHSDrafts, getMyActiveChannelIds, (channelDrafts, rhsDrafts, myChannels) =>
+        [...channelDrafts, ...rhsDrafts]
+            .filter((draft) => (excludeInactive ? myChannels.indexOf(draft.value.channelId) !== -1 : true))
+            .sort((a, b) => b.value.updateAt - a.value.updateAt),
     );
 }
 
@@ -89,8 +83,7 @@ export function makeGetDraftsCount(): DraftCountSelector {
         getChannelDrafts,
         getRHSDrafts,
         getMyActiveChannelIds,
-        (channelDrafts, rhsDrafts, myChannels) => [...channelDrafts, ...rhsDrafts].
-            filter((draft) => myChannels.indexOf(draft.value.channelId) !== -1).length,
+        (channelDrafts, rhsDrafts, myChannels) => [...channelDrafts, ...rhsDrafts].filter((draft) => myChannels.indexOf(draft.value.channelId) !== -1).length,
     );
 }
 
@@ -127,7 +120,10 @@ export function makeGetDraft() {
             }
 
             // Check if the draft has the required values in its properties
-            const isDraftWithRequiredValues = typeof retrievedDraft.message !== 'undefined' && typeof retrievedDraft.uploadsInProgress !== 'undefined' && typeof retrievedDraft.fileInfos !== 'undefined';
+            const isDraftWithRequiredValues =
+                typeof retrievedDraft.message !== 'undefined' &&
+                typeof retrievedDraft.uploadsInProgress !== 'undefined' &&
+                typeof retrievedDraft.fileInfos !== 'undefined';
 
             // Check if draft's channelId or rootId mismatches with the passed one
             const isDraftMismatched = retrievedDraft.channelId !== channelId || retrievedDraft.rootId !== rootId;

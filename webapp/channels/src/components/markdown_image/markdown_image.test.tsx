@@ -42,9 +42,7 @@ describe('components/MarkdownImage', () => {
             },
             src: 'brokenLink',
         };
-        const {container} = renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        const {container} = renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
         expect(img).toBeInTheDocument();
@@ -68,9 +66,7 @@ describe('components/MarkdownImage', () => {
             },
             src: 'brokenLink',
         };
-        const {container, rerender} = renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        const {container, rerender} = renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -79,7 +75,7 @@ describe('components/MarkdownImage', () => {
 
         // Update with new source
         const nextProps = {...baseProps, src: 'https://example.com/image.png'};
-        rerender(<MarkdownImage {...nextProps}/>);
+        rerender(<MarkdownImage {...nextProps} />);
 
         // After source update, broken-image class should be removed
         expect(container.querySelector('img:not(.image-loading__placeholder)')).not.toHaveClass('broken-image');
@@ -87,9 +83,7 @@ describe('components/MarkdownImage', () => {
 
     test('should render a link if the source is unsafe', () => {
         const props = {...baseProps, src: ''};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
         const img = screen.getByRole('img', {hidden: true});
         expect(img).toHaveAttribute('alt', props.alt);
         expect(img).toHaveClass('broken-image');
@@ -97,9 +91,7 @@ describe('components/MarkdownImage', () => {
 
     test('should handle not loaded state properly', () => {
         const props = {...baseProps, src: 'https://example.com/image.png'};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         // Initially image should have loading class
         const img = screen.getByRole('img', {hidden: true});
@@ -108,9 +100,7 @@ describe('components/MarkdownImage', () => {
 
     test('should handle not loaded state properly in case of a header change system message', () => {
         const props = {...baseProps, src: 'https://example.com/image.png', postType: 'system_header_change'};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         // For header change system message, should have scaled-down-loading class
         const img = screen.getByRole('img', {hidden: true});
@@ -119,9 +109,7 @@ describe('components/MarkdownImage', () => {
 
     test('should set loaded state when img loads and call onImageLoaded prop', () => {
         const props = {...baseProps, src: 'https://example.com/image.png'};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -147,9 +135,7 @@ describe('components/MarkdownImage', () => {
             imageMetadata: {format: 'jpg', frameCount: 0, width: 100, height: 90},
             src: 'path/image',
         };
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -164,9 +150,7 @@ describe('components/MarkdownImage', () => {
 
     test('should render an image with preview modal if the source is safe', () => {
         const props = {...baseProps, src: 'https://example.com/image.png'};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -184,9 +168,7 @@ describe('components/MarkdownImage', () => {
 
     test('should render an image with no preview if the source is safe and the image is a link', () => {
         const props = {...baseProps, src: 'https://example.com/image.png', imageIsLink: true};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -203,9 +185,7 @@ describe('components/MarkdownImage', () => {
 
     test('should call openModal when showModal is called', async () => {
         const props = {...baseProps, src: 'https://example.com/image.png'};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -223,9 +203,7 @@ describe('components/MarkdownImage', () => {
 
     test('should properly scale down the image in case of a header change system message', () => {
         const props = {...baseProps, src: 'https://example.com/image.png', postType: 'system_header_change'};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -253,9 +231,7 @@ describe('components/MarkdownImage', () => {
             width: '50',
         };
 
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -281,9 +257,7 @@ describe('components/MarkdownImage', () => {
             width,
             height,
         };
-        const {container} = renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        const {container} = renderWithContext(<MarkdownImage {...props} />);
 
         const placeholder = container.querySelector('img.image-loading__placeholder');
         const img = screen.getByRole('img', {hidden: true});
@@ -306,9 +280,7 @@ describe('components/MarkdownImage', () => {
             width: '50',
         };
 
-        const {container} = renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        const {container} = renderWithContext(<MarkdownImage {...props} />);
 
         const img = screen.getByRole('img', {hidden: true});
 
@@ -323,9 +295,7 @@ describe('components/MarkdownImage', () => {
 
     test('should render a alt text if the link is unsafe', () => {
         const props = {...baseProps, isUnsafeLinksPost: true};
-        renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        renderWithContext(<MarkdownImage {...props} />);
         expect(screen.getByText(props.alt)).toBeInTheDocument();
     });
 
@@ -334,9 +304,7 @@ describe('components/MarkdownImage', () => {
         // live over the websocket often has no server image metadata yet, so the expand control
         // must be driven by the height reported when the image loads.
         const props = {...baseProps, imageMetadata: undefined, height: '', width: '', src: 'https://media.giphy.com/media/abc/giphy.gif'};
-        const {container} = renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        const {container} = renderWithContext(<MarkdownImage {...props} />);
 
         expect(container.querySelector('.markdown-image-expand')).not.toBeInTheDocument();
 
@@ -350,9 +318,7 @@ describe('components/MarkdownImage', () => {
 
     test('should not reuse a previous dimensionless image height after the source changes', () => {
         const props = {...baseProps, imageMetadata: undefined, height: '', width: '', src: 'https://media.giphy.com/media/tall/giphy.gif'};
-        const {container, rerender} = renderWithContext(
-            <MarkdownImage {...props}/>,
-        );
+        const {container, rerender} = renderWithContext(<MarkdownImage {...props} />);
 
         let img = screen.getByRole('img', {hidden: true});
         Object.defineProperty(img, 'naturalHeight', {value: 200, configurable: true});
@@ -363,7 +329,7 @@ describe('components/MarkdownImage', () => {
 
         // Swapping to another dimensionless image must not carry over the previous image's height
         const nextProps = {...props, src: 'https://media.giphy.com/media/short/giphy.gif'};
-        rerender(<MarkdownImage {...nextProps}/>);
+        rerender(<MarkdownImage {...nextProps} />);
 
         expect(container.querySelector('.markdown-image-expand')).not.toBeInTheDocument();
 
@@ -378,22 +344,19 @@ describe('components/MarkdownImage', () => {
 
     test('should collapse a dimensionless image on load when previews are collapsed', () => {
         const props = {...baseProps, imageMetadata: undefined, height: '', width: '', src: 'https://media.giphy.com/media/abc/giphy.gif'};
-        const {container} = renderWithContext(
-            <MarkdownImage {...props}/>,
-            {
-                entities: {
-                    preferences: {
-                        myPreferences: {
-                            'display_settings--collapse_previews': {
-                                category: 'display_settings',
-                                name: 'collapse_previews',
-                                value: 'true',
-                            },
+        const {container} = renderWithContext(<MarkdownImage {...props} />, {
+            entities: {
+                preferences: {
+                    myPreferences: {
+                        'display_settings--collapse_previews': {
+                            category: 'display_settings',
+                            name: 'collapse_previews',
+                            value: 'true',
                         },
                     },
                 },
             },
-        );
+        });
 
         const img = screen.getByRole('img', {hidden: true});
         Object.defineProperty(img, 'naturalHeight', {value: 200, configurable: true});

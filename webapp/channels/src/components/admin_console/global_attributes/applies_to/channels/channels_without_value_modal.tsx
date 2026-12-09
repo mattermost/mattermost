@@ -44,11 +44,13 @@ export const useChannelsWithoutValueModal = () => {
     const dispatch = useDispatch();
 
     return (args: {fieldId: string; attributeDisplayName?: string; totalCount: number; sharedCount?: number}) => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_CHANNELS_WITHOUT_VALUE,
-            dialogType: ChannelsWithoutValueModal,
-            dialogProps: args,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_CHANNELS_WITHOUT_VALUE,
+                dialogType: ChannelsWithoutValueModal,
+                dialogProps: args,
+            }),
+        );
     };
 };
 
@@ -66,46 +68,56 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
     // results.
     const seqRef = useRef(0);
 
-    const load = useCallback((targetPage: number) => {
-        const mySeq = ++seqRef.current;
-        setLoading(true);
-        setFailed(false);
+    const load = useCallback(
+        (targetPage: number) => {
+            const mySeq = ++seqRef.current;
+            setLoading(true);
+            setFailed(false);
 
-        fetchChannelsMissingValue(fieldId, targetPage, PER_PAGE).then((data) => {
-            if (seqRef.current !== mySeq) {
-                return;
-            }
-            setChannels(data.channels);
-            setTotalCount(data.total_count);
-            setLoading(false);
-        }).catch(() => {
-            if (seqRef.current !== mySeq) {
-                return;
-            }
-            setFailed(true);
-            setLoading(false);
-        });
-    }, [fieldId]);
+            fetchChannelsMissingValue(fieldId, targetPage, PER_PAGE)
+                .then((data) => {
+                    if (seqRef.current !== mySeq) {
+                        return;
+                    }
+                    setChannels(data.channels);
+                    setTotalCount(data.total_count);
+                    setLoading(false);
+                })
+                .catch(() => {
+                    if (seqRef.current !== mySeq) {
+                        return;
+                    }
+                    setFailed(true);
+                    setLoading(false);
+                });
+        },
+        [fieldId],
+    );
 
     useEffect(() => {
         load(0);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fieldId]);
 
-    const attribute = attributeDisplayName || formatMessage({
-        id: 'admin.global_attributes.applies_to.channels.missing_values.attribute_fallback',
-        defaultMessage: 'this attribute',
-    });
+    const attribute =
+        attributeDisplayName ||
+        formatMessage({
+            id: 'admin.global_attributes.applies_to.channels.missing_values.attribute_fallback',
+            defaultMessage: 'this attribute',
+        });
 
     const title = formatMessage({
         id: 'admin.global_attributes.applies_to.channels.without_value.title',
         defaultMessage: 'Channels without a value',
     });
 
-    const subtitle = formatMessage({
-        id: 'admin.global_attributes.applies_to.channels.without_value.subtitle',
-        defaultMessage: '{count, plural, one {# channel} other {# channels}} still need a {attribute} value',
-    }, {count: totalCount, attribute});
+    const subtitle = formatMessage(
+        {
+            id: 'admin.global_attributes.applies_to.channels.without_value.subtitle',
+            defaultMessage: '{count, plural, one {# channel} other {# channels}} still need a {attribute} value',
+        },
+        {count: totalCount, attribute},
+    );
 
     const headerNode = (
         <>
@@ -114,9 +126,7 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
                 className='ChannelsWithoutValueModal__header-divider'
                 aria-hidden='true'
             />
-            <span className='ChannelsWithoutValueModal__header-count'>
-                {subtitle}
-            </span>
+            <span className='ChannelsWithoutValueModal__header-count'>{subtitle}</span>
         </>
     );
 
@@ -165,7 +175,7 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
 
             // GenericModal renders either its own confirm/cancel buttons or
             // footerContent, never both, so Close lives here with the pager.
-            footerContent={(
+            footerContent={
                 <div className='ChannelsWithoutValueModal__footer'>
                     <div className='ChannelsWithoutValueModal__pagination'>
                         <Button
@@ -199,7 +209,7 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
                         />
                     </Button>
                 </div>
-            )}
+            }
         >
             {sharedCount > 0 && (
                 <div className='ChannelsWithoutValueModal__filters'>
@@ -208,25 +218,34 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
                         className={filter === 'all' ? 'active' : ''}
                         onClick={() => setFilter('all')}
                     >
-                        {formatMessage({id: 'admin.global_attributes.applies_to.channels.without_value.filter.all', defaultMessage: 'All ({count})'}, {count: totalCount})}
+                        {formatMessage(
+                            {id: 'admin.global_attributes.applies_to.channels.without_value.filter.all', defaultMessage: 'All ({count})'},
+                            {count: totalCount},
+                        )}
                     </button>
                     <button
                         type='button'
                         className={filter === 'local' ? 'active' : ''}
                         onClick={() => setFilter('local')}
                     >
-                        {formatMessage({id: 'admin.global_attributes.applies_to.channels.without_value.filter.local', defaultMessage: 'Local ({count})'}, {count: localCount})}
+                        {formatMessage(
+                            {id: 'admin.global_attributes.applies_to.channels.without_value.filter.local', defaultMessage: 'Local ({count})'},
+                            {count: localCount},
+                        )}
                     </button>
                     <button
                         type='button'
                         className={filter === 'shared' ? 'active' : ''}
                         onClick={() => setFilter('shared')}
                     >
-                        {formatMessage({id: 'admin.global_attributes.applies_to.channels.without_value.filter.shared', defaultMessage: 'Shared ({count})'}, {count: sharedCount})}
+                        {formatMessage(
+                            {id: 'admin.global_attributes.applies_to.channels.without_value.filter.shared', defaultMessage: 'Shared ({count})'},
+                            {count: sharedCount},
+                        )}
                     </button>
                 </div>
             )}
-            {loading && channels.length === 0 && <LoadingScreen/>}
+            {loading && channels.length === 0 && <LoadingScreen />}
             {failed && (
                 <div className='ChannelsWithoutValueModal__error'>
                     <FormattedMessage
@@ -289,17 +308,20 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
                             <tr key={ch.channel_id}>
                                 <td>
                                     <div className='ChannelsWithoutValueModal__channel-cell'>
-                                        {ch.channel_type === 'P' ? <LockOutlineIcon size={16}/> : <GlobeIcon size={16}/>}
+                                        {ch.channel_type === 'P' ? <LockOutlineIcon size={16} /> : <GlobeIcon size={16} />}
                                         <ExternalLink
                                             href={`${getSiteURL()}/admin_console/user_management/channels/${ch.channel_id}`}
                                             location='channels_without_value_modal'
-                                            aria-label={formatMessage({
-                                                id: 'admin.global_attributes.applies_to.channels.without_value.open_channel_aria',
-                                                defaultMessage: 'Open {channel} in a new tab',
-                                            }, {channel: ch.channel_display_name})}
+                                            aria-label={formatMessage(
+                                                {
+                                                    id: 'admin.global_attributes.applies_to.channels.without_value.open_channel_aria',
+                                                    defaultMessage: 'Open {channel} in a new tab',
+                                                },
+                                                {channel: ch.channel_display_name},
+                                            )}
                                         >
                                             <span title={ch.channel_display_name}>{ch.channel_display_name}</span>
-                                            <OpenInNewIcon size={14}/>
+                                            <OpenInNewIcon size={14} />
                                         </ExternalLink>
                                     </div>
                                 </td>
@@ -313,7 +335,9 @@ function ChannelsWithoutValueModal({fieldId, attributeDisplayName, totalCount: s
                                 </td>
                                 <td>
                                     {ch.channel_admins.length > 0 ? (
-                                        ch.channel_admins.map((a) => (a.first_name || a.last_name ? `${a.first_name} ${a.last_name}`.trim() : a.username)).join(', ')
+                                        ch.channel_admins
+                                            .map((a) => (a.first_name || a.last_name ? `${a.first_name} ${a.last_name}`.trim() : a.username))
+                                            .join(', ')
                                     ) : (
                                         <em>
                                             <FormattedMessage

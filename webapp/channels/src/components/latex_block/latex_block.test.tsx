@@ -25,7 +25,7 @@ describe('components/LatexBlock', () => {
     };
 
     test('should render', async () => {
-        renderWithContext(<LatexBlock {...defaultProps}/>);
+        renderWithContext(<LatexBlock {...defaultProps} />);
         const wrapper = await screen.findAllByTestId('latex-enabled');
         expect(wrapper.length).toBe(1);
     });
@@ -36,7 +36,7 @@ describe('components/LatexBlock', () => {
             enableLatex: false,
         };
 
-        const {container} = renderWithContext(<LatexBlock {...props}/>);
+        const {container} = renderWithContext(<LatexBlock {...props} />);
 
         expect(screen.getByText('LaTeX')).toBeInTheDocument();
         expect(container.querySelector('.post-code__line-numbers')).toBeInTheDocument();
@@ -50,7 +50,7 @@ describe('components/LatexBlock', () => {
             enableLatex: true,
         };
 
-        renderWithContext(<LatexBlock {...props}/>);
+        renderWithContext(<LatexBlock {...props} />);
         const wrapper = await screen.findAllByTestId('latex-enabled');
         expect(wrapper.length).toBe(1);
     });

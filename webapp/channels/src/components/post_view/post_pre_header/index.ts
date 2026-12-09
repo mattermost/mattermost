@@ -10,10 +10,13 @@ import {showFlaggedPosts, showPinnedPosts} from 'actions/views/rhs';
 import PostPreHeader from './post_pre_header';
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        showFlaggedPosts,
-        showPinnedPosts,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            showFlaggedPosts,
+            showPinnedPosts,
+        },
+        dispatch,
+    ),
 });
 
 export default connect(null, mapDispatchToProps)(PostPreHeader);

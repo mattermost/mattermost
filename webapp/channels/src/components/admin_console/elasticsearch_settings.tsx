@@ -52,30 +52,72 @@ type Props = BaseProps & {
 export const messages = defineMessages({
     title: {id: 'admin.elasticsearch.title', defaultMessage: 'Elasticsearch'},
     enableIndexingTitle: {id: 'admin.elasticsearch.enableIndexingTitle', defaultMessage: 'Enable Elasticsearch Indexing:'},
-    enableIndexingDescription: {id: 'admin.elasticsearch.enableIndexingDescription', defaultMessage: 'When true, indexing of new posts occurs automatically. Search queries will use database search until "Enable Elasticsearch for search queries" is enabled. <link>Learn more about Elasticsearch in our documentation.</link>'},
+    enableIndexingDescription: {
+        id: 'admin.elasticsearch.enableIndexingDescription',
+        defaultMessage:
+            'When true, indexing of new posts occurs automatically. Search queries will use database search until "Enable Elasticsearch for search queries" is enabled. <link>Learn more about Elasticsearch in our documentation.</link>',
+    },
     connectionUrlTitle: {id: 'admin.elasticsearch.connectionUrlTitle', defaultMessage: 'Server Connection Address:'},
-    connectionUrlDescription: {id: 'admin.elasticsearch.connectionUrlDescription', defaultMessage: 'The address of the Elasticsearch server. <link>Please see documentation with server setup instructions.</link>'},
+    connectionUrlDescription: {
+        id: 'admin.elasticsearch.connectionUrlDescription',
+        defaultMessage: 'The address of the Elasticsearch server. <link>Please see documentation with server setup instructions.</link>',
+    },
     skipTLSVerificationTitle: {id: 'admin.elasticsearch.skipTLSVerificationTitle', defaultMessage: 'Skip TLS Verification:'},
-    skipTLSVerificationDescription: {id: 'admin.elasticsearch.skipTLSVerificationDescription', defaultMessage: 'When true, Mattermost will not require the Elasticsearch certificate to be signed by a trusted Certificate Authority.'},
+    skipTLSVerificationDescription: {
+        id: 'admin.elasticsearch.skipTLSVerificationDescription',
+        defaultMessage: 'When true, Mattermost will not require the Elasticsearch certificate to be signed by a trusted Certificate Authority.',
+    },
     usernameTitle: {id: 'admin.elasticsearch.usernameTitle', defaultMessage: 'Server Username:'},
-    usernameDescription: {id: 'admin.elasticsearch.usernameDescription', defaultMessage: '(Optional) The username to authenticate to the Elasticsearch server.'},
+    usernameDescription: {
+        id: 'admin.elasticsearch.usernameDescription',
+        defaultMessage: '(Optional) The username to authenticate to the Elasticsearch server.',
+    },
     passwordTitle: {id: 'admin.elasticsearch.passwordTitle', defaultMessage: 'Server Password:'},
-    passwordDescription: {id: 'admin.elasticsearch.passwordDescription', defaultMessage: '(Optional) The password to authenticate to the Elasticsearch server.'},
+    passwordDescription: {
+        id: 'admin.elasticsearch.passwordDescription',
+        defaultMessage: '(Optional) The password to authenticate to the Elasticsearch server.',
+    },
     sniffTitle: {id: 'admin.elasticsearch.sniffTitle', defaultMessage: 'Enable Cluster Sniffing:'},
-    sniffDescription: {id: 'admin.elasticsearch.sniffDescription', defaultMessage: 'When true, sniffing finds and connects to all data nodes in your cluster automatically.'},
-    sniffWarning: {id: 'admin.elasticsearch.sniffWarning', defaultMessage: 'Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.'},
-    testHelpText: {id: 'admin.elasticsearch.testHelpText', defaultMessage: 'Tests if the Mattermost server can connect to the Elasticsearch server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started Elasticsearch after starting Mattermost. But this will not restart the workers. To do that, please toggle "Enable Elasticsearch Indexing".'},
+    sniffDescription: {
+        id: 'admin.elasticsearch.sniffDescription',
+        defaultMessage: 'When true, sniffing finds and connects to all data nodes in your cluster automatically.',
+    },
+    sniffWarning: {
+        id: 'admin.elasticsearch.sniffWarning',
+        defaultMessage: 'Do not enable cluster sniffing with cloud-hosted providers such as Elastic Cloud or Amazon OpenSearch Service.',
+    },
+    testHelpText: {
+        id: 'admin.elasticsearch.testHelpText',
+        defaultMessage:
+            'Tests if the Mattermost server can connect to the Elasticsearch server specified. Testing the connection only saves the configuration if the test is successful. A successful test will also re-initialize the client if you have started Elasticsearch after starting Mattermost. But this will not restart the workers. To do that, please toggle "Enable Elasticsearch Indexing".',
+    },
     elasticsearch_test_button: {id: 'admin.elasticsearch.elasticsearch_test_button', defaultMessage: 'Test Connection'},
     bulkIndexingTitle: {id: 'admin.elasticsearch.bulkIndexingTitle', defaultMessage: 'Bulk Indexing:'},
-    help: {id: 'admin.elasticsearch.createJob.help', defaultMessage: 'All users, channels and posts in the database will be indexed from oldest to newest. Elasticsearch is available during indexing but search results may be incomplete until the indexing job is complete.'},
+    help: {
+        id: 'admin.elasticsearch.createJob.help',
+        defaultMessage:
+            'All users, channels and posts in the database will be indexed from oldest to newest. Elasticsearch is available during indexing but search results may be incomplete until the indexing job is complete.',
+    },
     rebuildChannelsIndexTitle: {id: 'admin.elasticsearch.rebuildChannelsIndexTitle', defaultMessage: 'Rebuild Channels Index'},
-    rebuildChannelIndexHelpText: {id: 'admin.elasticsearch.rebuildChannelsIndex.helpText', defaultMessage: 'This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note: Please ensure no other indexing job is in progress in the table above.</b>'}, // eslint-disable-line formatjs/no-multiple-whitespaces
+    rebuildChannelIndexHelpText: {
+        id: 'admin.elasticsearch.rebuildChannelsIndex.helpText',
+        defaultMessage:
+            'This purges the channels index and re-indexes all channels in the database, from oldest to newest. Channel autocomplete is available during indexing but search results may be incomplete until the indexing job is complete.\n\n<b>Note: Please ensure no other indexing job is in progress in the table above.</b>',
+    }, // eslint-disable-line formatjs/no-multiple-whitespaces
     rebuildChannelsIndexButtonText: {id: 'admin.elasticsearch.rebuildChannelsIndex.title', defaultMessage: 'Rebuild Channels Index'},
-    purgeIndexesHelpText: {id: 'admin.elasticsearch.purgeIndexesHelpText', defaultMessage: 'Purging will entirely remove the indexes on the Elasticsearch server. Search results may be incomplete until a bulk index of the existing database is rebuilt.'},
+    purgeIndexesHelpText: {
+        id: 'admin.elasticsearch.purgeIndexesHelpText',
+        defaultMessage:
+            'Purging will entirely remove the indexes on the Elasticsearch server. Search results may be incomplete until a bulk index of the existing database is rebuilt.',
+    },
     purgeIndexesButton: {id: 'admin.elasticsearch.purgeIndexesButton', defaultMessage: 'Purge Indexes'},
     label: {id: 'admin.elasticsearch.purgeIndexesButton.label', defaultMessage: 'Purge Indexes:'},
     enableSearchingTitle: {id: 'admin.elasticsearch.enableSearchingTitle', defaultMessage: 'Enable Elasticsearch for search queries:'},
-    enableSearchingDescription: {id: 'admin.elasticsearch.enableSearchingDescription', defaultMessage: 'Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.'},
+    enableSearchingDescription: {
+        id: 'admin.elasticsearch.enableSearchingDescription',
+        defaultMessage:
+            'Requires a successful connection to the Elasticsearch server. When true, Elasticsearch will be used for all search queries using the latest index. Search results may be incomplete until a bulk index of the existing post database is finished. When false, database search is used.',
+    },
 });
 
 export const searchableStrings: Array<string | MessageDescriptor | [MessageDescriptor, {[key: string]: any}]> = [
@@ -164,7 +206,17 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
             }
         }
 
-        if (id === 'connectionUrl' || id === 'backend' || id === 'skipTLSVerification' || id === 'username' || id === 'password' || id === 'sniff' || id === 'ca' || id === 'clientCert' || id === 'clientKey') {
+        if (
+            id === 'connectionUrl' ||
+            id === 'backend' ||
+            id === 'skipTLSVerification' ||
+            id === 'username' ||
+            id === 'password' ||
+            id === 'sniff' ||
+            id === 'ca' ||
+            id === 'clientCert' ||
+            id === 'clientKey'
+        ) {
             this.setState({
                 configTested: false,
                 canSave: false,
@@ -238,13 +290,16 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
             );
         }
 
-        return (<span>{jobProgress}{jobSubType}</span>);
+        return (
+            <span>
+                {jobProgress}
+                {jobSubType}
+            </span>
+        );
     }
 
     renderTitle() {
-        return (
-            <FormattedMessage {...messages.title}/>
-        );
+        return <FormattedMessage {...messages.title} />;
     }
 
     renderSettings = () => {
@@ -252,9 +307,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
             <SettingsGroup>
                 <BooleanSetting
                     id='enableIndexing'
-                    label={
-                        <FormattedMessage {...messages.enableIndexingTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.enableIndexingTitle} />}
                     helpText={
                         <FormattedMessage
                             {...messages.enableIndexingDescription}
@@ -297,10 +350,11 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                 />
                 <TextSetting
                     id='connectionUrl'
-                    label={
-                        <FormattedMessage {...messages.connectionUrlTitle}/>
-                    }
-                    placeholder={defineMessage({id: 'admin.elasticsearch.connectionUrlExample', defaultMessage: 'E.g.: "https://elasticsearch.example.org:9200"'})}
+                    label={<FormattedMessage {...messages.connectionUrlTitle} />}
+                    placeholder={defineMessage({
+                        id: 'admin.elasticsearch.connectionUrlExample',
+                        defaultMessage: 'E.g.: "https://elasticsearch.example.org:9200"',
+                    })}
                     helpText={
                         <FormattedMessage
                             {...messages.connectionUrlDescription}
@@ -383,8 +437,8 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                 />
                 <BooleanSetting
                     id='skipTLSVerification'
-                    label={<FormattedMessage {...messages.skipTLSVerificationTitle}/>}
-                    helpText={<FormattedMessage {...messages.skipTLSVerificationDescription}/>}
+                    label={<FormattedMessage {...messages.skipTLSVerificationTitle} />}
+                    helpText={<FormattedMessage {...messages.skipTLSVerificationDescription} />}
                     value={this.state.skipTLSVerification}
                     disabled={this.props.isDisabled || !this.state.enableIndexing}
                     onChange={this.handleSettingChanged}
@@ -392,9 +446,9 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                 />
                 <TextSetting
                     id='username'
-                    label={<FormattedMessage {...messages.usernameTitle}/>}
+                    label={<FormattedMessage {...messages.usernameTitle} />}
                     placeholder={defineMessage({id: 'admin.elasticsearch.usernameExample', defaultMessage: 'E.g.: "elastic"'})}
-                    helpText={<FormattedMessage {...messages.usernameDescription}/>}
+                    helpText={<FormattedMessage {...messages.usernameDescription} />}
                     value={this.state.username}
                     disabled={this.props.isDisabled || !this.state.enableIndexing}
                     onChange={this.handleSettingChanged}
@@ -402,9 +456,9 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                 />
                 <TextSetting
                     id='password'
-                    label={<FormattedMessage {...messages.passwordTitle}/>}
+                    label={<FormattedMessage {...messages.passwordTitle} />}
                     placeholder={defineMessage({id: 'admin.elasticsearch.password', defaultMessage: 'E.g.: "yourpassword"'})}
-                    helpText={<FormattedMessage {...messages.passwordDescription}/>}
+                    helpText={<FormattedMessage {...messages.passwordDescription} />}
                     value={this.state.password}
                     disabled={this.props.isDisabled || !this.state.enableIndexing}
                     onChange={this.handleSettingChanged}
@@ -412,14 +466,14 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                 />
                 <BooleanSetting
                     id='sniff'
-                    label={<FormattedMessage {...messages.sniffTitle}/>}
+                    label={<FormattedMessage {...messages.sniffTitle} />}
                     helpText={
                         <>
-                            <FormattedMessage {...messages.sniffDescription}/>
+                            <FormattedMessage {...messages.sniffDescription} />
                             {this.state.sniff && (
                                 <SectionNotice
                                     type='warning'
-                                    title={<FormattedMessage {...messages.sniffWarning}/>}
+                                    title={<FormattedMessage {...messages.sniffWarning} />}
                                 />
                             )}
                         </>
@@ -433,17 +487,15 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                     id='testConfig'
                     requestAction={this.doTestConfig}
                     includeDetailedError={true}
-                    helpText={<FormattedMessage {...messages.testHelpText}/>}
-                    buttonText={<FormattedMessage {...messages.elasticsearch_test_button}/>}
+                    helpText={<FormattedMessage {...messages.testHelpText} />}
+                    buttonText={<FormattedMessage {...messages.elasticsearch_test_button} />}
                     successMessage={defineMessage({
                         id: 'admin.elasticsearch.testConfigSuccess',
                         defaultMessage: 'Test successful. Configuration saved.',
                     })}
                     disabled={!this.state.enableIndexing}
                 />
-                <SettingSet
-                    label={<FormattedMessage {...messages.bulkIndexingTitle}/>}
-                >
+                <SettingSet label={<FormattedMessage {...messages.bulkIndexingTitle} />}>
                     <div className='job-table-setting'>
                         <JobsTable
                             jobType={JobTypes.ELASTICSEARCH_POST_INDEXING as JobType}
@@ -454,7 +506,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                                     defaultMessage='Index Now'
                                 />
                             }
-                            createJobHelpText={<FormattedMessage {...messages.help}/>}
+                            createJobHelpText={<FormattedMessage {...messages.help} />}
                             getExtraInfoText={this.getExtraInfo}
                         />
                     </div>
@@ -466,11 +518,11 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         <FormattedMessage
                             {...messages.rebuildChannelIndexHelpText}
                             values={{
-                                b: (chunks: React.ReactNode) => (<b>{chunks}</b>),
+                                b: (chunks: React.ReactNode) => <b>{chunks}</b>,
                             }}
                         />
                     }
-                    buttonText={<FormattedMessage {...messages.rebuildChannelsIndexButtonText}/>}
+                    buttonText={<FormattedMessage {...messages.rebuildChannelsIndexButtonText} />}
                     successMessage={defineMessage({
                         id: 'admin.elasticsearch.rebuildIndexSuccessfully.success',
                         defaultMessage: 'Channels index rebuild job triggered successfully.',
@@ -481,13 +533,13 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         defaultMessage: 'Failed to trigger channels index rebuild job: {error}',
                     })}
                     disabled={!this.state.canPurgeAndIndex || this.props.isDisabled!}
-                    label={<FormattedMessage {...messages.rebuildChannelsIndexButtonText}/>}
+                    label={<FormattedMessage {...messages.rebuildChannelsIndexButtonText} />}
                 />
                 <RequestButton
                     id='purgeIndexesSection'
                     requestAction={elasticsearchPurgeIndexes}
-                    helpText={<FormattedMessage {...messages.purgeIndexesHelpText}/>}
-                    buttonText={<FormattedMessage {...messages.purgeIndexesButton}/>}
+                    helpText={<FormattedMessage {...messages.purgeIndexesHelpText} />}
+                    buttonText={<FormattedMessage {...messages.purgeIndexesButton} />}
                     successMessage={defineMessage({
                         id: 'admin.elasticsearch.purgeIndexesButton.success',
                         defaultMessage: 'Indexes purged successfully.',
@@ -498,7 +550,7 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                         defaultMessage: 'Failed to purge indexes: {error}',
                     })}
                     disabled={this.props.isDisabled || !this.state.canPurgeAndIndex}
-                    label={<FormattedMessage {...messages.label}/>}
+                    label={<FormattedMessage {...messages.label} />}
                 />
                 <TextSetting
                     id='ignoredPurgeIndexes'
@@ -508,7 +560,10 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                             defaultMessage='Indexes to skip while purging:'
                         />
                     }
-                    placeholder={defineMessage({id: 'admin.elasticsearch.ignoredPurgeIndexesDescription.example', defaultMessage: 'E.g.: .opendistro*,.security*'})}
+                    placeholder={defineMessage({
+                        id: 'admin.elasticsearch.ignoredPurgeIndexesDescription.example',
+                        defaultMessage: 'E.g.: .opendistro*,.security*',
+                    })}
                     helpText={
                         <FormattedMessage
                             id='admin.elasticsearch.ignoredPurgeIndexesDescription'
@@ -522,8 +577,8 @@ export default class ElasticsearchSettings extends OLDAdminSettings<Props, State
                 />
                 <BooleanSetting
                     id='enableSearching'
-                    label={<FormattedMessage {...messages.enableSearchingTitle}/>}
-                    helpText={<FormattedMessage {...messages.enableSearchingDescription}/>}
+                    label={<FormattedMessage {...messages.enableSearchingTitle} />}
+                    helpText={<FormattedMessage {...messages.enableSearchingDescription} />}
                     value={this.state.enableSearching}
                     disabled={this.props.isDisabled || !this.state.enableIndexing || !this.state.configTested}
                     onChange={this.handleSettingChanged}

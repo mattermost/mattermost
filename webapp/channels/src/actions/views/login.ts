@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {loadPluginsIfNecessary} from 'plugins';
 import {batchActions} from 'redux-batched-actions';
 
 import type {ServerError} from '@mattermost/types/errors';
@@ -10,8 +11,6 @@ import {UserTypes} from 'mattermost-redux/action_types';
 import {logError} from 'mattermost-redux/actions/errors';
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {Client4} from 'mattermost-redux/client';
-
-import {loadPluginsIfNecessary} from 'plugins';
 
 import type {ActionFuncAsync, DispatchFunc} from 'types/store';
 
@@ -31,10 +30,7 @@ async function handleLoginSuccess(dispatch: DispatchFunc, loggedInUserProfile: U
     dispatch(loadRolesIfNeeded(loggedInUserProfile.roles.split(' ')));
 }
 
-async function performLogin(
-    dispatch: DispatchFunc,
-    loginFunc: () => Promise<UserProfile>,
-) {
+async function performLogin(dispatch: DispatchFunc, loginFunc: () => Promise<UserProfile>) {
     dispatch({type: UserTypes.LOGIN_REQUEST, data: null});
 
     try {

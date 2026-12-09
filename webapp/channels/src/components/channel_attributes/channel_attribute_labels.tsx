@@ -113,13 +113,15 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
             const fieldLabel = getPropertyFieldLabel(missingField);
             entries.push({
                 field: missingField,
-                specs: [{
-                    chipId: `missing:${missingField.id}`,
-                    fieldLabel,
-                    value: formatMessage({id: 'channel_attributes.labels.set_value', defaultMessage: 'Set {label}'}, {label: fieldLabel}),
-                    missingFieldId: missingField.id,
-                    missingFieldName: missingField.name,
-                }],
+                specs: [
+                    {
+                        chipId: `missing:${missingField.id}`,
+                        fieldLabel,
+                        value: formatMessage({id: 'channel_attributes.labels.set_value', defaultMessage: 'Set {label}'}, {label: fieldLabel}),
+                        missingFieldId: missingField.id,
+                        missingFieldName: missingField.name,
+                    },
+                ],
             });
         }
         for (const attribute of labels) {
@@ -154,14 +156,17 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
     // Stable per chip. An inline arrow is a new function each render, so React
     // detaches and reattaches the node, and the observer refires on every render.
     const chipRefCallbacks = useRef(new Map<string, (element: HTMLElement | null) => void>());
-    const chipRef = useCallback((id: string) => {
-        let callback = chipRefCallbacks.current.get(id);
-        if (!callback) {
-            callback = (element: HTMLElement | null) => registerChipRef(id, element);
-            chipRefCallbacks.current.set(id, callback);
-        }
-        return callback;
-    }, [registerChipRef]);
+    const chipRef = useCallback(
+        (id: string) => {
+            let callback = chipRefCallbacks.current.get(id);
+            if (!callback) {
+                callback = (element: HTMLElement | null) => registerChipRef(id, element);
+                chipRefCallbacks.current.set(id, callback);
+            }
+            return callback;
+        },
+        [registerChipRef],
+    );
 
     // Drop callbacks for chips that no longer exist.
     useEffect(() => {
@@ -180,7 +185,11 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
         setPopoverOpen(false);
     }, [dispatch, channelId]);
 
-    const {refs: {setReference, setFloating}, floatingStyles, context: floatingContext} = useFloating({
+    const {
+        refs: {setReference, setFloating},
+        floatingStyles,
+        context: floatingContext,
+    } = useFloating({
         open: overflowIds.length > 0 && isPopoverOpen,
         onOpenChange: setPopoverOpen,
         whileElementsMounted: autoUpdate,
@@ -225,19 +234,18 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
         </button>
     );
 
-    const wrapChip = (chip: ReactNode) => (interactive ? (
-        <button
-            type='button'
-            className='ChannelAttributeLabels__chipButton'
-            onClick={openChannelInfo}
-        >
-            {chip}
-        </button>
-    ) : (
-        <span className='ChannelAttributeLabels__chipStatic'>
-            {chip}
-        </span>
-    ));
+    const wrapChip = (chip: ReactNode) =>
+        interactive ? (
+            <button
+                type='button'
+                className='ChannelAttributeLabels__chipButton'
+                onClick={openChannelInfo}
+            >
+                {chip}
+            </button>
+        ) : (
+            <span className='ChannelAttributeLabels__chipStatic'>{chip}</span>
+        );
 
     const renderChip = (id: string) => {
         const spec = byChipId.get(id);
@@ -251,7 +259,9 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
                 ref={chipRef(id)}
                 className='ChannelAttributeLabels__item'
             >
-                {spec.missingFieldId ? renderMissingChip(spec, spec.missingFieldId) : (
+                {spec.missingFieldId ? (
+                    renderMissingChip(spec, spec.missingFieldId)
+                ) : (
                     <WithTooltip title={spec.fieldLabel}>
                         {wrapChip(
                             <AttributeChip
@@ -274,11 +284,7 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
             data-testid={`channelAttributeLabels-${surfaceId}`}
             style={measured ? undefined : {visibility: 'hidden'}}
         >
-            {visibleIds.length > 0 && (
-                <div className='ChannelAttributeLabels__visible'>
-                    {visibleIds.map(renderChip)}
-                </div>
-            )}
+            {visibleIds.length > 0 && <div className='ChannelAttributeLabels__visible'>{visibleIds.map(renderChip)}</div>}
 
             {overflowIds.length > 0 && (
                 <button
@@ -289,7 +295,12 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
                     type='button'
                     className='ChannelAttributeLabels__overflow'
                     aria-label={formatMessage(
-                        {id: 'generic.more_attributes', defaultMessage: '{count, plural, one {# more attribute} other {# more attributes}}', description: 'Accessible label (screen readers only) on the overflow badge that stands in for attribute chips that do not fit, shown on channel attribute labels and on post attribute chips. {count} is the number of hidden attributes.'},
+                        {
+                            id: 'generic.more_attributes',
+                            defaultMessage: '{count, plural, one {# more attribute} other {# more attributes}}',
+                            description:
+                                'Accessible label (screen readers only) on the overflow badge that stands in for attribute chips that do not fit, shown on channel attribute labels and on post attribute chips. {count} is the number of hidden attributes.',
+                        },
                         {count: overflowIds.length},
                     )}
                     data-testid={`channelAttributeLabelsOverflow-${surfaceId}`}
@@ -323,18 +334,18 @@ const ChannelAttributeLabels = ({channelId, surface, allowEmptyVisible = false, 
                                     key={id}
                                     className='ChannelAttributeLabels__popoverRow'
                                 >
-                                    <span className='ChannelAttributeLabels__popoverLabel'>
-                                        {spec.fieldLabel}
-                                    </span>
-                                    {spec.missingFieldId ? renderMissingChip(spec, spec.missingFieldId) : wrapChip(
-                                        <AttributeChip
-                                            label={spec.fieldLabel}
-                                            value={spec.value}
-                                            color={spec.color}
-                                            size='medium'
-                                            announceLabel={false}
-                                        />,
-                                    )}
+                                    <span className='ChannelAttributeLabels__popoverLabel'>{spec.fieldLabel}</span>
+                                    {spec.missingFieldId
+                                        ? renderMissingChip(spec, spec.missingFieldId)
+                                        : wrapChip(
+                                              <AttributeChip
+                                                  label={spec.fieldLabel}
+                                                  value={spec.value}
+                                                  color={spec.color}
+                                                  size='medium'
+                                                  announceLabel={false}
+                                              />,
+                                          )}
                                 </div>
                             );
                         })}

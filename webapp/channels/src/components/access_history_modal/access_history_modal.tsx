@@ -21,21 +21,14 @@ type Props = {
     currentUserId: string;
 };
 
-const AccessHistoryModal = ({
-    actions: {
-        getUserAudits,
-    },
-    currentUserId,
-    onHide,
-    userAudits,
-}: Props) => {
+const AccessHistoryModal = ({actions: {getUserAudits}, currentUserId, onHide, userAudits}: Props) => {
     useEffect(() => {
         getUserAudits(currentUserId, 0, 200);
     }, [currentUserId, getUserAudits]);
 
     let content;
     if (userAudits.length === 0) {
-        content = (<LoadingScreen/>);
+        content = <LoadingScreen />;
     } else {
         content = (
             <AuditTable
@@ -64,9 +57,7 @@ const AccessHistoryModal = ({
             compassDesign={true}
             ariaLabelledby='accessHistoryModalLabel'
         >
-            <div className='access-history-modal__body'>
-                {content}
-            </div>
+            <div className='access-history-modal__body'>{content}</div>
         </GenericModal>
     );
 };

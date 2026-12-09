@@ -13,11 +13,7 @@ import {parseImageDimensions} from './helpers';
 export default class Renderer extends marked.Renderer {
     private formattingOptions: TextFormatting.TextFormattingOptions;
     private emojiMap: EmojiMap;
-    public constructor(
-        options: MarkedOptions,
-        formattingOptions: TextFormatting.TextFormattingOptions,
-        emojiMap = new EmojiMap(new Map()),
-    ) {
+    public constructor(options: MarkedOptions, formattingOptions: TextFormatting.TextFormattingOptions, emojiMap = new EmojiMap(new Map())) {
         super(options);
 
         this.heading = this.heading.bind(this);
@@ -43,20 +39,12 @@ export default class Renderer extends marked.Renderer {
                 const tokens = new TextFormatting.Tokens();
 
                 let searched = TextFormatting.sanitizeHtml(code);
-                searched = TextFormatting.highlightSearchTerms(
-                    searched,
-                    tokens,
-                    this.formattingOptions.searchPatterns,
-                );
+                searched = TextFormatting.highlightSearchTerms(searched, tokens, this.formattingOptions.searchPatterns);
 
                 if (tokens.size > 0) {
                     searched = TextFormatting.replaceTokens(searched, tokens);
 
-                    searchedContent = (
-                        '<div class="post-code__search-highlighting">' +
-                            searched +
-                        '</div>'
-                    );
+                    searchedContent = '<div class="post-code__search-highlighting">' + searched + '</div>';
                 }
             } catch (error) {
                 if (!TextFormatting.isFormatTokenLimitError(error)) {
@@ -65,9 +53,17 @@ export default class Renderer extends marked.Renderer {
             }
         }
 
-        return '<div data-codeblock-code="' + TextFormatting.escapeHtml(code) + '" ' +
-                    'data-codeblock-language="' + TextFormatting.escapeHtml(usedLanguage) + '" ' +
-                    'data-codeblock-searchedcontent="' + TextFormatting.escapeHtml(searchedContent) + '"></div>';
+        return (
+            '<div data-codeblock-code="' +
+            TextFormatting.escapeHtml(code) +
+            '" ' +
+            'data-codeblock-language="' +
+            TextFormatting.escapeHtml(usedLanguage) +
+            '" ' +
+            'data-codeblock-searchedcontent="' +
+            TextFormatting.escapeHtml(searchedContent) +
+            '"></div>'
+        );
     }
 
     public codespan(text: string) {
@@ -76,11 +72,7 @@ export default class Renderer extends marked.Renderer {
         if (this.formattingOptions.searchPatterns) {
             try {
                 const tokens = new TextFormatting.Tokens();
-                output = TextFormatting.highlightSearchTerms(
-                    output,
-                    tokens,
-                    this.formattingOptions.searchPatterns,
-                );
+                output = TextFormatting.highlightSearchTerms(output, tokens, this.formattingOptions.searchPatterns);
                 output = TextFormatting.replaceTokens(output, tokens);
             } catch (error) {
                 if (!TextFormatting.isFormatTokenLimitError(error)) {
@@ -90,13 +82,7 @@ export default class Renderer extends marked.Renderer {
             }
         }
 
-        return (
-            '<span class="codespan__pre-wrap">' +
-                '<code>' +
-                    output +
-                '</code>' +
-            '</span>'
-        );
+        return '<span class="codespan__pre-wrap">' + '<code>' + output + '</code>' + '</span>';
     }
 
     public br() {
@@ -171,10 +157,7 @@ export default class Renderer extends marked.Renderer {
         if (openInNewTab || !this.formattingOptions.siteURL) {
             output += ' target="_blank"';
         } else {
-            output += ` data-link="${outHref.replace(
-                this.formattingOptions.siteURL,
-                '',
-            )}"`;
+            output += ` data-link="${outHref.replace(this.formattingOptions.siteURL, '')}"`;
         }
 
         if (title) {
@@ -192,9 +175,9 @@ export default class Renderer extends marked.Renderer {
             let result;
             if (text.includes('class="markdown-inline-img"')) {
                 /*
-         ** use a div tag instead of a p tag to allow other divs to be nested,
-         ** which avoids errors of incorrect DOM nesting (<div> inside <p>)
-         */
+                 ** use a div tag instead of a p tag to allow other divs to be nested,
+                 ** which avoids errors of incorrect DOM nesting (<div> inside <p>)
+                 */
                 result = `<span class="markdown__paragraph-inline">${text}</span>`;
             } else {
                 result = `<p class="markdown__paragraph-inline">${text}</p>`;
@@ -235,25 +218,22 @@ export default class Renderer extends marked.Renderer {
         return output;
     }
 
-    public listitem(text: string, bullet = '') { // eslint-disable-line @typescript-eslint/no-unused-vars
+    public listitem(text: string, bullet = '') {
+        // eslint-disable-line @typescript-eslint/no-unused-vars
         const taskListReg = /^\[([ |xX])] /;
         const isTaskList = taskListReg.exec(text);
 
         if (isTaskList) {
-            return `<li class="list-item--task-list">${'<input type="checkbox" disabled="disabled" ' +
-        (isTaskList[1] === ' ' ? '' : 'checked="checked" ') +
-        '/> '}${text.replace(taskListReg, '')}</li>`;
+            return `<li class="list-item--task-list">${
+                '<input type="checkbox" disabled="disabled" ' + (isTaskList[1] === ' ' ? '' : 'checked="checked" ') + '/> '
+            }${text.replace(taskListReg, '')}</li>`;
         }
 
         return `<li>${text}</li>`;
     }
 
     public text(txt: string) {
-        return TextFormatting.doFormatText(
-            txt,
-            this.formattingOptions,
-            this.emojiMap,
-        );
+        return TextFormatting.doFormatText(txt, this.formattingOptions, this.emojiMap);
     }
 }
 

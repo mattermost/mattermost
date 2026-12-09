@@ -26,18 +26,18 @@ const PostEditedIndicator = ({postId, isMilitaryTime, timeZone, editedAt = 0, po
 
     let date;
     switch (true) {
-    case isSameDay(editedDate):
-        date = formatMessage({id: 'datetime.today', defaultMessage: 'today'});
-        break;
-    case isYesterday(editedDate):
-        date = formatMessage({id: 'datetime.yesterday', defaultMessage: 'yesterday'});
-        break;
-    case isWithinLastWeek(editedDate):
-        date = formatDate(editedDate, {weekday: 'long'});
-        break;
-    case !isWithinLastWeek(editedDate):
-    default:
-        date = formatDate(editedDate, {month: 'long', day: 'numeric'});
+        case isSameDay(editedDate):
+            date = formatMessage({id: 'datetime.today', defaultMessage: 'today'});
+            break;
+        case isYesterday(editedDate):
+            date = formatMessage({id: 'datetime.yesterday', defaultMessage: 'yesterday'});
+            break;
+        case isWithinLastWeek(editedDate):
+            date = formatDate(editedDate, {weekday: 'long'});
+            break;
+        case !isWithinLastWeek(editedDate):
+        default:
+            date = formatDate(editedDate, {month: 'long', day: 'numeric'});
     }
 
     const time = formatTime(editedDate, {hour: 'numeric', minute: '2-digit', hour12: !isMilitaryTime});
@@ -47,22 +47,22 @@ const PostEditedIndicator = ({postId, isMilitaryTime, timeZone, editedAt = 0, po
         defaultMessage: 'Edited',
     });
 
-    const formattedTime = formatMessage({
-        id: 'timestamp.datetime',
-        defaultMessage: '{relativeOrDate} at {time}',
-    },
-    {
-        relativeOrDate: date,
-        time,
-    });
+    const formattedTime = formatMessage(
+        {
+            id: 'timestamp.datetime',
+            defaultMessage: '{relativeOrDate} at {time}',
+        },
+        {
+            relativeOrDate: date,
+            time,
+        },
+    );
     const viewHistoryText = formatMessage({
         id: 'post_message_view.view_post_edit_history',
         defaultMessage: 'Click to view history',
     });
 
-    const postOwnerTooltipInfo = (postOwner && canEdit) ? (
-        <span className='view-history__text'>{viewHistoryText}</span>
-    ) : null;
+    const postOwnerTooltipInfo = postOwner && canEdit ? <span className='view-history__text'>{viewHistoryText}</span> : null;
 
     const showPostEditHistory = (e: MouseEvent<HTMLButtonElement> | KeyboardEvent<unknown>) => {
         e.preventDefault();
@@ -84,22 +84,25 @@ const PostEditedIndicator = ({postId, isMilitaryTime, timeZone, editedAt = 0, po
             data-post-id={postId}
             data-edited-at={editedAt}
         >
-            <PencilOutlineIcon size={12}/>
+            <PencilOutlineIcon size={12} />
             {editedText}
         </span>
     );
 
-    const editedIndicator = (postOwner && canEdit) ? (
-        <button
-            className={'style--none'}
-            tabIndex={0}
-            onClick={showPostEditHistory}
-            onKeyUp={handleKeyPress}
-            aria-label={editedText}
-        >
-            {editedIndicatorContent}
-        </button>
-    ) : editedIndicatorContent;
+    const editedIndicator =
+        postOwner && canEdit ? (
+            <button
+                className={'style--none'}
+                tabIndex={0}
+                onClick={showPostEditHistory}
+                onKeyUp={handleKeyPress}
+                aria-label={editedText}
+            >
+                {editedIndicatorContent}
+            </button>
+        ) : (
+            editedIndicatorContent
+        );
 
     return !postId || editedAt === 0 ? null : (
         <WithTooltip

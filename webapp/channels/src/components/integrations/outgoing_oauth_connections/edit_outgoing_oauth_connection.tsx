@@ -29,7 +29,7 @@ type Props = {
 };
 
 const getConnectionIdFromSearch = (search: string): string => {
-    return (new URLSearchParams(search)).get('id') || '';
+    return new URLSearchParams(search).get('id') || '';
 };
 
 const EditOutgoingOAuthConnection = (props: Props) => {
@@ -58,8 +58,8 @@ const EditOutgoingOAuthConnection = (props: Props) => {
             connection.id = existingConnection.id;
         }
 
-        const audienceUrlsSame = (existingConnection.audiences.length === connection.audiences.length) &&
-            existingConnection.audiences.every((v, i) => v === connection.audiences[i]);
+        const audienceUrlsSame =
+            existingConnection.audiences.length === connection.audiences.length && existingConnection.audiences.every((v, i) => v === connection.audiences[i]);
 
         if (audienceUrlsSame) {
             await createOutgoingOAuthConnection(connection);
@@ -130,7 +130,7 @@ const EditOutgoingOAuthConnection = (props: Props) => {
     };
 
     if (!existingConnection) {
-        return <LoadingScreen/>;
+        return <LoadingScreen />;
     }
 
     return (

@@ -21,7 +21,7 @@ const mockSelectLhsItem = jest.fn((type: string, id?: string) => {
 });
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useDispatch: () => mockDispatch,
     useSelector: (selector: (state: unknown) => unknown) => selector({}),
 }));
@@ -55,8 +55,8 @@ jest.mock('actions/views/modals', () => ({
 
 jest.mock('components/common/hooks/useGetAgentsBridgeEnabled', () => jest.fn(() => ({available: true})));
 jest.mock('components/common/hooks/useGetFeatureFlagValue', () => jest.fn(() => 'true'));
-jest.mock('components/create_recap_modal', () => () => <div data-testid='create-recap-modal'/>);
-jest.mock('./recaps_list', () => ({__esModule: true, default: () => <div data-testid='recaps-list'/>}));
+jest.mock('components/create_recap_modal', () => () => <div data-testid='create-recap-modal' />);
+jest.mock('./recaps_list', () => ({__esModule: true, default: () => <div data-testid='recaps-list' />}));
 
 describe('components/recaps/Recaps', () => {
     beforeEach(() => {
@@ -72,7 +72,7 @@ describe('components/recaps/Recaps', () => {
     test('selects Recaps in the LHS on mount', async () => {
         renderWithContext(
             <MemoryRouter>
-                <Recaps/>
+                <Recaps />
             </MemoryRouter>,
         );
 

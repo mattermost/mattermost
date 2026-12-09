@@ -51,14 +51,7 @@ type Props = {
     unreadIds: Array<UserThread['id']>;
 };
 
-const ThreadList = ({
-    currentFilter = ThreadFilter.none,
-    someUnread,
-    setFilter,
-    selectedThreadId,
-    unreadIds,
-    ids,
-}: PropsWithChildren<Props>) => {
+const ThreadList = ({currentFilter = ThreadFilter.none, someUnread, setFilter, selectedThreadId, unreadIds, ids}: PropsWithChildren<Props>) => {
     const unread = ThreadFilter.unread === currentFilter;
     const data = unread ? unreadIds : ids;
     const ref = React.useRef<HTMLDivElement>(null);
@@ -71,53 +64,56 @@ const ThreadList = ({
     const [isLoading, setLoading] = React.useState<boolean>(false);
     const [hasLoaded, setHasLoaded] = React.useState<boolean>(false);
 
-    const handleKeyDown = useCallback((e: KeyboardEvent) => {
-        // Ensure that arrow keys navigation is not triggered if the textbox is focused
-        const target = e.target as HTMLElement;
-        const tagName = target?.tagName?.toLowerCase();
-        if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
-            return;
-        }
-        const editableHost = target?.closest?.('[contenteditable]');
-        if (editableHost && editableHost.getAttribute('contenteditable') !== 'false') {
-            return;
-        }
-        const comboKeyPressed = e.altKey || e.metaKey || e.shiftKey || e.ctrlKey;
-        if (comboKeyPressed || (!Keyboard.isKeyPressed(e, Constants.KeyCodes.DOWN) && !Keyboard.isKeyPressed(e, Constants.KeyCodes.UP))) {
-            return;
-        }
-
-        // Don't switch threads if a modal or popup is open, since the focus is inside the modal/popup.
-        const noModalsAreOpen = document.getElementsByClassName(A11yClassNames.MODAL).length === 0;
-        const noPopupsDropdownsAreOpen = document.getElementsByClassName(A11yClassNames.POPUP).length === 0;
-        if (!noModalsAreOpen || !noPopupsDropdownsAreOpen) {
-            return;
-        }
-
-        let threadIdToSelect = 0;
-        if (selectedThreadId) {
-            const selectedThreadIndex = data.indexOf(selectedThreadId);
-            if (Keyboard.isKeyPressed(e, Constants.KeyCodes.DOWN)) {
-                if (selectedThreadIndex < data.length - 1) {
-                    threadIdToSelect = selectedThreadIndex + 1;
-                }
-
-                if (selectedThreadIndex === data.length - 1) {
-                    return;
-                }
+    const handleKeyDown = useCallback(
+        (e: KeyboardEvent) => {
+            // Ensure that arrow keys navigation is not triggered if the textbox is focused
+            const target = e.target as HTMLElement;
+            const tagName = target?.tagName?.toLowerCase();
+            if (tagName === 'input' || tagName === 'textarea' || tagName === 'select') {
+                return;
+            }
+            const editableHost = target?.closest?.('[contenteditable]');
+            if (editableHost && editableHost.getAttribute('contenteditable') !== 'false') {
+                return;
+            }
+            const comboKeyPressed = e.altKey || e.metaKey || e.shiftKey || e.ctrlKey;
+            if (comboKeyPressed || (!Keyboard.isKeyPressed(e, Constants.KeyCodes.DOWN) && !Keyboard.isKeyPressed(e, Constants.KeyCodes.UP))) {
+                return;
             }
 
-            if (Keyboard.isKeyPressed(e, Constants.KeyCodes.UP)) {
-                if (selectedThreadIndex > 0) {
-                    threadIdToSelect = selectedThreadIndex - 1;
-                } else {
-                    return;
+            // Don't switch threads if a modal or popup is open, since the focus is inside the modal/popup.
+            const noModalsAreOpen = document.getElementsByClassName(A11yClassNames.MODAL).length === 0;
+            const noPopupsDropdownsAreOpen = document.getElementsByClassName(A11yClassNames.POPUP).length === 0;
+            if (!noModalsAreOpen || !noPopupsDropdownsAreOpen) {
+                return;
+            }
+
+            let threadIdToSelect = 0;
+            if (selectedThreadId) {
+                const selectedThreadIndex = data.indexOf(selectedThreadId);
+                if (Keyboard.isKeyPressed(e, Constants.KeyCodes.DOWN)) {
+                    if (selectedThreadIndex < data.length - 1) {
+                        threadIdToSelect = selectedThreadIndex + 1;
+                    }
+
+                    if (selectedThreadIndex === data.length - 1) {
+                        return;
+                    }
+                }
+
+                if (Keyboard.isKeyPressed(e, Constants.KeyCodes.UP)) {
+                    if (selectedThreadIndex > 0) {
+                        threadIdToSelect = selectedThreadIndex - 1;
+                    } else {
+                        return;
+                    }
                 }
             }
-        }
-        select(data[threadIdToSelect]);
-        e.preventDefault();
-    }, [selectedThreadId, data]);
+            select(data[threadIdToSelect]);
+            e.preventDefault();
+        },
+        [selectedThreadId, data],
+    );
 
     useEffect(() => {
         document.addEventListener('keydown', handleKeyDown);
@@ -126,21 +122,24 @@ const ThreadList = ({
         };
     }, [handleKeyDown]);
 
-    const handleLoadMoreItems = useCallback(async (startIndex: number) => {
-        setLoading(true);
-        let before = data[startIndex - 1];
+    const handleLoadMoreItems = useCallback(
+        async (startIndex: number) => {
+            setLoading(true);
+            let before = data[startIndex - 1];
 
-        if (before === selectedThreadId) {
-            before = data[startIndex - 2];
-        }
+            if (before === selectedThreadId) {
+                before = data[startIndex - 2];
+            }
 
-        await dispatch(getThreadsForCurrentTeam({unread, before}));
+            await dispatch(getThreadsForCurrentTeam({unread, before}));
 
-        setLoading(false);
-        setHasLoaded(true);
+            setLoading(false);
+            setHasLoaded(true);
 
-        return {data: true};
-    }, [currentTeamId, data, unread, selectedThreadId]);
+            return {data: true};
+        },
+        [currentTeamId, data, unread, selectedThreadId],
+    );
 
     const handleAllMarkedRead = useCallback(() => {
         dispatch(markAllThreadsInTeamRead(currentUserId, currentTeamId));
@@ -164,11 +163,13 @@ const ThreadList = ({
             onCancel: handleCloseMarkAllAsReadModal,
         };
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.MARK_ALL_THREADS_AS_READ,
-            dialogType: MarkAllThreadsAsReadModal,
-            dialogProps: modalProp,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.MARK_ALL_THREADS_AS_READ,
+                dialogType: MarkAllThreadsAsReadModal,
+                dialogProps: modalProp,
+            }),
+        );
     }, [handleAllMarkedRead]);
 
     const {tabListProps, tabProps} = useTabs<ThreadFilter>({
@@ -197,7 +198,7 @@ const ThreadList = ({
         >
             <Header
                 id={'tutorial-threads-mobile-header'}
-                heading={(
+                heading={
                     <div
                         className='tab-buttons-list'
                         aria-label={formatMessage({
@@ -235,8 +236,8 @@ const ThreadList = ({
                             </Button>
                         </div>
                     </div>
-                )}
-                right={(
+                }
+                right={
                     <div className='right-anchor'>
                         <WithTooltip
                             title={formatMessage({
@@ -251,12 +252,12 @@ const ThreadList = ({
                                     id: 'threading.threadList.markRead',
                                     defaultMessage: 'Mark all threads as read',
                                 })}
-                                icon={<Icon glyph={<PlaylistCheckIcon/>}/>}
+                                icon={<Icon glyph={<PlaylistCheckIcon />} />}
                                 onClick={handleOpenMarkAllAsReadModal}
                             />
                         </WithTooltip>
                     </div>
-                )}
+                }
             />
             <div
                 id='threads-list'
@@ -276,14 +277,14 @@ const ThreadList = ({
                 {unread && !someUnread && isEmpty(unreadIds) ? (
                     <NoResultsIndicator
                         expanded={true}
-                        iconGraphic={<ThreadsEmptyIllustration/>}
+                        iconGraphic={<ThreadsEmptyIllustration />}
                         title={formatMessage({
                             id: 'globalThreads.threadList.noUnreadThreads',
                             defaultMessage: 'No unread threads',
                         })}
                         subtitle={formatMessage({
                             id: 'globalThreads.threadList.noUnreadThreads.subtitle',
-                            defaultMessage: 'You\'re all caught up',
+                            defaultMessage: "You're all caught up",
                         })}
                     />
                 ) : null}
@@ -308,25 +309,28 @@ function useTabs<TabName extends string>({
     tabListProps: React.HTMLAttributes<HTMLElement>;
     tabProps: Array<React.HTMLAttributes<HTMLElement>>;
 } {
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        let delta = 0;
-        if (Keyboard.isKeyPressed(e, Constants.KeyCodes.RIGHT)) {
-            delta = 1;
-        } else if (Keyboard.isKeyPressed(e, Constants.KeyCodes.LEFT)) {
-            delta = -1;
-        }
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            let delta = 0;
+            if (Keyboard.isKeyPressed(e, Constants.KeyCodes.RIGHT)) {
+                delta = 1;
+            } else if (Keyboard.isKeyPressed(e, Constants.KeyCodes.LEFT)) {
+                delta = -1;
+            }
 
-        if (delta === 0) {
-            return;
-        }
+            if (delta === 0) {
+                return;
+            }
 
-        let index = tabs.findIndex((tab) => tab.name === activeTab);
-        index += delta;
-        index = mod(index, tabs.length);
+            let index = tabs.findIndex((tab) => tab.name === activeTab);
+            index += delta;
+            index = mod(index, tabs.length);
 
-        setActiveTab(tabs[index].name);
-        a11yFocus(document.getElementById(tabs[index].id));
-    }, [activeTab, setActiveTab, tabs]);
+            setActiveTab(tabs[index].name);
+            a11yFocus(document.getElementById(tabs[index].id));
+        },
+        [activeTab, setActiveTab, tabs],
+    );
 
     return {
         tabListProps: {

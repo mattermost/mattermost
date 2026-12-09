@@ -61,7 +61,7 @@ describe('components/widgets/inputs/UsersEmailsInput', () => {
         };
 
         return {
-            ...renderWithContext(<Wrapper/>),
+            ...renderWithContext(<Wrapper />),
             usersLoader,
             onChange,
             onInputChange,
@@ -262,7 +262,9 @@ describe('components/widgets/inputs/UsersEmailsInput', () => {
             expect(input).toHaveValue('nonsense');
             expect(usersLoader).toHaveBeenCalledWith('nonsense', expect.any(Function));
             await waitFor(() => {
-                expect(document.querySelector('.users-emails-input__menu-notice')).toHaveTextContent('No one found matching nonsense. Enter their email to invite them.');
+                expect(document.querySelector('.users-emails-input__menu-notice')).toHaveTextContent(
+                    'No one found matching nonsense. Enter their email to invite them.',
+                );
             });
         });
 
@@ -305,11 +307,7 @@ describe('components/widgets/inputs/UsersEmailsInput', () => {
                 />,
             );
 
-            const count = await ref.current!.appendDelimitedValues(
-                'first@example.com second@example.com',
-                /\s+/,
-                /\s+/,
-            );
+            const count = await ref.current!.appendDelimitedValues('first@example.com second@example.com', /\s+/, /\s+/);
 
             expect(count).toBe(2);
             expect(baseProps.onChange).toHaveBeenCalledWith(['first@example.com', 'second@example.com']);

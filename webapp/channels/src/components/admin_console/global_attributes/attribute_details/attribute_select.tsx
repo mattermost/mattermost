@@ -19,7 +19,6 @@ export type AttributeSelectOption<T extends string> = {
 };
 
 type Props<T extends string> = {
-
     // Button id is `${idPrefix}-menu-button`, menu id `${idPrefix}-menu` and
     // each option's id `${idPrefix}-${option.id}`.
     idPrefix: string;
@@ -66,8 +65,8 @@ function AttributeSelect<T extends string>({
 
     const value = (
         <span className='AttributeSelect__value'>
-            <SelectedIcon size={18}/>
-            <FormattedMessage {...selected.label}/>
+            <SelectedIcon size={18} />
+            <FormattedMessage {...selected.label} />
         </span>
     );
 
@@ -96,7 +95,7 @@ function AttributeSelect<T extends string>({
                 children: (
                     <>
                         {value}
-                        <i className='icon icon-chevron-down'/>
+                        <i className='icon icon-chevron-down' />
                     </>
                 ),
                 dataTestId,
@@ -117,8 +116,8 @@ function AttributeSelect<T extends string>({
                         forceCloseOnSelect={true}
                         aria-checked={option.id === selected.id}
                         onClick={() => onChange?.(option.id)}
-                        leadingElement={<OptionIcon size={18}/>}
-                        labels={<FormattedMessage {...option.label}/>}
+                        leadingElement={<OptionIcon size={18} />}
+                        labels={<FormattedMessage {...option.label} />}
                     />
                 );
             })}

@@ -63,20 +63,38 @@ const HelpFormatting = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{'_italic_'}</code></td>
-                                <td><em>{'italic'}</em></td>
+                                <td>
+                                    <code>{'_italic_'}</code>
+                                </td>
+                                <td>
+                                    <em>{'italic'}</em>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'**bold**'}</code></td>
-                                <td><strong>{'bold'}</strong></td>
+                                <td>
+                                    <code>{'**bold**'}</code>
+                                </td>
+                                <td>
+                                    <strong>{'bold'}</strong>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'~~strikethrough~~'}</code></td>
-                                <td><del>{'strikethrough'}</del></td>
+                                <td>
+                                    <code>{'~~strikethrough~~'}</code>
+                                </td>
+                                <td>
+                                    <del>{'strikethrough'}</del>
+                                </td>
                             </tr>
                             <tr>
-                                <td><code>{'**_bold-italic_**'}</code></td>
-                                <td><strong><em>{'bold-italic'}</em></strong></td>
+                                <td>
+                                    <code>{'**_bold-italic_**'}</code>
+                                </td>
+                                <td>
+                                    <strong>
+                                        <em>{'bold-italic'}</em>
+                                    </strong>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -124,8 +142,10 @@ const HelpFormatting = (): JSX.Element => {
                         <tbody>
                             <tr>
                                 <td>
-                                    <code>{'```'}</code><br/>
-                                    <code>{'Code block'}</code><br/>
+                                    <code>{'```'}</code>
+                                    <br />
+                                    <code>{'Code block'}</code>
+                                    <br />
                                     <code>{'```'}</code>
                                 </td>
                                 <td>
@@ -179,21 +199,45 @@ const HelpFormatting = (): JSX.Element => {
                         <tbody>
                             <tr>
                                 <td>
-                                    <code>{'```go'}</code><br/>
-                                    <code>{'package main'}</code><br/>
-                                    <code>{'import "fmt"'}</code><br/>
-                                    <code>{'func main() {'}</code><br/>
-                                    <code>{'\u00A0\u00A0\u00A0\u00A0fmt.Println("Hello, 世界")'}</code><br/>
-                                    <code>{'}'}</code><br/>
+                                    <code>{'```go'}</code>
+                                    <br />
+                                    <code>{'package main'}</code>
+                                    <br />
+                                    <code>{'import "fmt"'}</code>
+                                    <br />
+                                    <code>{'func main() {'}</code>
+                                    <br />
+                                    <code>{'\u00A0\u00A0\u00A0\u00A0fmt.Println("Hello, 世界")'}</code>
+                                    <br />
+                                    <code>{'}'}</code>
+                                    <br />
                                     <code>{'```'}</code>
                                 </td>
                                 <td>
                                     <pre className='Help__code-preview Help__code-preview--go'>
-                                        <span className='Help__code-line'><span className='Help__code-line-number'>{'1'}</span><span className='Help__code-keyword'>{'package'}</span>{' main'}</span>
-                                        <span className='Help__code-line'><span className='Help__code-line-number'>{'2'}</span><span className='Help__code-keyword'>{'import'}</span>{' "fmt"'}</span>
-                                        <span className='Help__code-line'><span className='Help__code-line-number'>{'3'}</span><span className='Help__code-keyword'>{'func'}</span>{' main() {'}</span>
-                                        <span className='Help__code-line'><span className='Help__code-line-number'>{'4'}</span>{'    fmt.Println("Hello, 世界")'}</span>
-                                        <span className='Help__code-line'><span className='Help__code-line-number'>{'5'}</span>{'}'}</span>
+                                        <span className='Help__code-line'>
+                                            <span className='Help__code-line-number'>{'1'}</span>
+                                            <span className='Help__code-keyword'>{'package'}</span>
+                                            {' main'}
+                                        </span>
+                                        <span className='Help__code-line'>
+                                            <span className='Help__code-line-number'>{'2'}</span>
+                                            <span className='Help__code-keyword'>{'import'}</span>
+                                            {' "fmt"'}
+                                        </span>
+                                        <span className='Help__code-line'>
+                                            <span className='Help__code-line-number'>{'3'}</span>
+                                            <span className='Help__code-keyword'>{'func'}</span>
+                                            {' main() {'}
+                                        </span>
+                                        <span className='Help__code-line'>
+                                            <span className='Help__code-line-number'>{'4'}</span>
+                                            {'    fmt.Println("Hello, 世界")'}
+                                        </span>
+                                        <span className='Help__code-line'>
+                                            <span className='Help__code-line-number'>{'5'}</span>
+                                            {'}'}
+                                        </span>
                                     </pre>
                                 </td>
                             </tr>
@@ -239,8 +283,12 @@ const HelpFormatting = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{'`monospace`'}</code></td>
-                                <td><code className='Help__inline-code'>{'monospace'}</code></td>
+                                <td>
+                                    <code>{'`monospace`'}</code>
+                                </td>
+                                <td>
+                                    <code className='Help__inline-code'>{'monospace'}</code>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -284,8 +332,12 @@ const HelpFormatting = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{'[Check out Mattermost!](https://mattermost.com/)'}</code></td>
-                                <td><a href='https://mattermost.com/'>{'Check out Mattermost!'}</a></td>
+                                <td>
+                                    <code>{'[Check out Mattermost!](https://mattermost.com/)'}</code>
+                                </td>
+                                <td>
+                                    <a href='https://mattermost.com/'>{'Check out Mattermost!'}</a>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -340,7 +392,9 @@ const HelpFormatting = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{'![Mattermost Logo](/static/images/logo_email_dark.png)'}</code></td>
+                                <td>
+                                    <code>{'![Mattermost Logo](/static/images/logo_email_dark.png)'}</code>
+                                </td>
                                 <td>
                                     <img
                                         src='/static/images/logo_email_dark.png'
@@ -363,7 +417,9 @@ const HelpFormatting = (): JSX.Element => {
                     <p>
                         <FormattedMessage
                             id='help.formatting.emojis.description'
-                            defaultMessage={"Open the emoji autocomplete by typing <code>:</code>. A full list of emojis can be found online. It is also possible to create your own <link>Custom Emoji</link> if the emoji you want to use doesn't exist."}
+                            defaultMessage={
+                                "Open the emoji autocomplete by typing <code>:</code>. A full list of emojis can be found online. It is also possible to create your own <link>Custom Emoji</link> if the emoji you want to use doesn't exist."
+                            }
                             values={{
                                 code: (chunks: React.ReactNode) => <code>{chunks}</code>,
                                 link: (chunks: React.ReactNode) => (
@@ -402,7 +458,9 @@ const HelpFormatting = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{':smile: :+1: :sheep:'}</code></td>
+                                <td>
+                                    <code>{':smile: :+1: :sheep:'}</code>
+                                </td>
                                 <td>{'😄 👍 🐑'}</td>
                             </tr>
                         </tbody>
@@ -450,8 +508,12 @@ const HelpFormatting = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{'---'}</code></td>
-                                <td><hr className='Help__hr'/></td>
+                                <td>
+                                    <code>{'---'}</code>
+                                </td>
+                                <td>
+                                    <hr className='Help__hr' />
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -498,8 +560,12 @@ const HelpFormatting = (): JSX.Element => {
                         </thead>
                         <tbody>
                             <tr>
-                                <td><code>{'> block quotes'}</code></td>
-                                <td><blockquote className='Help__blockquote'>{'block quotes'}</blockquote></td>
+                                <td>
+                                    <code>{'> block quotes'}</code>
+                                </td>
+                                <td>
+                                    <blockquote className='Help__blockquote'>{'block quotes'}</blockquote>
+                                </td>
                             </tr>
                         </tbody>
                     </table>
@@ -515,7 +581,9 @@ const HelpFormatting = (): JSX.Element => {
                     <p>
                         <FormattedMessage
                             id='help.formatting.headings.description'
-                            defaultMessage={'Make a heading by typing <code>#</code> and a space before your title. For smaller headings, use multiple <code>#</code>. Alternatively, you can underline the text using <code>===</code> or <code>---</code> to create headings.'}
+                            defaultMessage={
+                                'Make a heading by typing <code>#</code> and a space before your title. For smaller headings, use multiple <code>#</code>. Alternatively, you can underline the text using <code>===</code> or <code>---</code> to create headings.'
+                            }
                             values={{
                                 code: (chunks: React.ReactNode) => <code>{chunks}</code>,
                             }}
@@ -547,19 +615,24 @@ const HelpFormatting = (): JSX.Element => {
                         <tbody>
                             <tr>
                                 <td>
-                                    <code>{'## Large Heading'}</code><br/>
-                                    <code>{'### Smaller Heading'}</code><br/>
+                                    <code>{'## Large Heading'}</code>
+                                    <br />
+                                    <code>{'### Smaller Heading'}</code>
+                                    <br />
                                     <code>{'#### Even Smaller Heading'}</code>
                                 </td>
                                 <td>
-                                    <span className='Help__heading-large'>{'Large Heading'}</span><br/>
-                                    <span className='Help__heading-medium'>{'Smaller Heading'}</span><br/>
+                                    <span className='Help__heading-large'>{'Large Heading'}</span>
+                                    <br />
+                                    <span className='Help__heading-medium'>{'Smaller Heading'}</span>
+                                    <br />
                                     <span className='Help__heading-small'>{'Even Smaller Heading'}</span>
                                 </td>
                             </tr>
                             <tr>
                                 <td>
-                                    <code>{'Large Heading'}</code><br/>
+                                    <code>{'Large Heading'}</code>
+                                    <br />
                                     <code>{'-------------'}</code>
                                 </td>
                                 <td>
@@ -624,14 +697,17 @@ const HelpFormatting = (): JSX.Element => {
                         <tbody>
                             <tr>
                                 <td>
-                                    <code>{'* list item one'}</code><br/>
-                                    <code>{'* list item two'}</code><br/>
+                                    <code>{'* list item one'}</code>
+                                    <br />
+                                    <code>{'* list item two'}</code>
+                                    <br />
                                     <code>{'\u00A0\u00A0* item two sub-point'}</code>
                                 </td>
                                 <td>
                                     <ul>
                                         <li>{'list item one'}</li>
-                                        <li>{'list item two'}
+                                        <li>
+                                            {'list item two'}
                                             <ul>
                                                 <li>{'item two sub-point'}</li>
                                             </ul>
@@ -641,7 +717,8 @@ const HelpFormatting = (): JSX.Element => {
                             </tr>
                             <tr>
                                 <td>
-                                    <code>{'1. Item one'}</code><br/>
+                                    <code>{'1. Item one'}</code>
+                                    <br />
                                     <code>{'2. Item two'}</code>
                                 </td>
                                 <td>
@@ -653,8 +730,10 @@ const HelpFormatting = (): JSX.Element => {
                             </tr>
                             <tr>
                                 <td>
-                                    <code>{'- [ ] Item one'}</code><br/>
-                                    <code>{'- [ ] Item two'}</code><br/>
+                                    <code>{'- [ ] Item one'}</code>
+                                    <br />
+                                    <code>{'- [ ] Item two'}</code>
+                                    <br />
                                     <code>{'- [x] Completed item'}</code>
                                 </td>
                                 <td>
@@ -698,7 +777,9 @@ const HelpFormatting = (): JSX.Element => {
                     <p>
                         <FormattedMessage
                             id='help.formatting.tables.description'
-                            defaultMessage={'Create a table by placing a dashed line under the header row and separating the columns with a pipe <code>|</code>. (The columns don\'t need to line up exactly for it to work). Choose how to align table columns by including colons <code>:</code> within the header row.'}
+                            defaultMessage={
+                                "Create a table by placing a dashed line under the header row and separating the columns with a pipe <code>|</code>. (The columns don't need to line up exactly for it to work). Choose how to align table columns by including colons <code>:</code> within the header row."
+                            }
                             values={{
                                 code: (chunks: React.ReactNode) => <code>{chunks}</code>,
                             }}
@@ -712,10 +793,14 @@ const HelpFormatting = (): JSX.Element => {
                     </p>
                     <div className='Help__code-block'>
                         <code>
-                            {'| Left-Aligned  | Center Aligned  | Right Aligned |'}<br/>
-                            {'| :------------ |:---------------:| -----:|'}<br/>
-                            {'| Left column 1 | this text       |  $100 |'}<br/>
-                            {'| Left column 2 | is              |   $10 |'}<br/>
+                            {'| Left-Aligned  | Center Aligned  | Right Aligned |'}
+                            <br />
+                            {'| :------------ |:---------------:| -----:|'}
+                            <br />
+                            {'| Left column 1 | this text       |  $100 |'}
+                            <br />
+                            {'| Left column 2 | is              |   $10 |'}
+                            <br />
                             {'| Left column 3 | centered        |    $1 |'}
                         </code>
                     </div>
@@ -753,11 +838,10 @@ const HelpFormatting = (): JSX.Element => {
                     </table>
                 </section>
 
-                <HelpLinks excludePage='formatting'/>
+                <HelpLinks excludePage='formatting' />
             </div>
         </div>
     );
 };
 
 export default HelpFormatting;
-

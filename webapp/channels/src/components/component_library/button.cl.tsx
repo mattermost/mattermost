@@ -34,7 +34,7 @@ function iconFromName(name: string | undefined) {
         return undefined;
     }
 
-    return <Icon glyph={<Glyph/>}/>;
+    return <Icon glyph={<Glyph />} />;
 }
 
 export default function ButtonComponentLibrary({backgroundClass}: Props) {
@@ -62,33 +62,14 @@ export default function ButtonComponentLibrary({backgroundClass}: Props) {
     const children = useMemo(() => label.label, [label]);
 
     const components = useMemo(
-        () => buildComponent(
-            Button,
-            propPossibilities,
-            [
-                emphasisPossibilities,
-                sizePossibilities,
-            ], [
-                {children},
-                leadingIconProp,
-                trailingIconProp,
-                emphasis,
-                size,
-                destructive,
-                disabled,
-            ],
-        ),
-        [
-            children,
-            destructive,
-            disabled,
-            emphasis,
-            emphasisPossibilities,
-            leadingIconProp,
-            size,
-            sizePossibilities,
-            trailingIconProp,
-        ],
+        () =>
+            buildComponent(
+                Button,
+                propPossibilities,
+                [emphasisPossibilities, sizePossibilities],
+                [{children}, leadingIconProp, trailingIconProp, emphasis, size, destructive, disabled],
+            ),
+        [children, destructive, disabled, emphasis, emphasisPossibilities, leadingIconProp, size, sizePossibilities, trailingIconProp],
     );
 
     return (
@@ -96,14 +77,14 @@ export default function ButtonComponentLibrary({backgroundClass}: Props) {
             {labelSelector}
             {leadingIconSelector}
             {trailingIconSelector}
-            <hr/>
+            <hr />
             {emphasisSelector}
             {sizeSelector}
             {destructiveSelector}
-            <hr/>
+            <hr />
             {disabledSelector}
             <div className={classNames('clWrapper', backgroundClass)}>{components}</div>
-            <ButtonGrid/>
+            <ButtonGrid />
         </>
     );
 }
@@ -135,9 +116,7 @@ function ButtonGrid() {
                         </th>,
                     );
                 } else {
-                    row.push(
-                        <th key='size'/>,
-                    );
+                    row.push(<th key='size' />);
                 }
 
                 if (state === 'default') {
@@ -150,9 +129,7 @@ function ButtonGrid() {
                         </th>,
                     );
                 } else {
-                    row.push(
-                        <th key='variant'/>,
-                    );
+                    row.push(<th key='variant' />);
                 }
 
                 row.push(
@@ -189,11 +166,7 @@ function ButtonGrid() {
                     );
                 }
 
-                rows.push(
-                    <tr key={`${size}-${appearance.label}-${state}`} >
-                        {row}
-                    </tr>,
-                );
+                rows.push(<tr key={`${size}-${appearance.label}-${state}`}>{row}</tr>);
             }
         }
     }
@@ -202,7 +175,7 @@ function ButtonGrid() {
         <table className='clWrapper clTable'>
             <thead>
                 <tr>
-                    <th colSpan={3}/>
+                    <th colSpan={3} />
                     {emphasisLevels.map((emphasis) => (
                         <th
                             key={emphasis}
@@ -213,9 +186,7 @@ function ButtonGrid() {
                     ))}
                 </tr>
             </thead>
-            <tbody>
-                {rows}
-            </tbody>
+            <tbody>{rows}</tbody>
         </table>
     );
 }

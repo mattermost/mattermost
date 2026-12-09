@@ -51,8 +51,9 @@ describe('renderBannerTemplate', () => {
     });
 
     test('preserves surrounding literal text and markdown', () => {
-        expect(renderBannerTemplate('**{{classification}}** — handle with care', [attribute('classification', 'SECRET')])).
-            toBe('**SECRET** — handle with care');
+        expect(renderBannerTemplate('**{{classification}}** — handle with care', [attribute('classification', 'SECRET')])).toBe(
+            '**SECRET** — handle with care',
+        );
     });
 
     test('tolerates whitespace inside the braces', () => {
@@ -64,16 +65,18 @@ describe('renderBannerTemplate', () => {
     });
 
     test('preserves authored punctuation and URLs when tokens resolve', () => {
-        expect(renderBannerTemplate('https://example.com/{{program}}?ref=1 // Note.. {{classification}}', [
-            attribute('program', 'aurora'),
-            attribute('classification', 'SECRET'),
-        ])).toBe('https://example.com/aurora?ref=1 // Note.. SECRET');
+        expect(
+            renderBannerTemplate('https://example.com/{{program}}?ref=1 // Note.. {{classification}}', [
+                attribute('program', 'aurora'),
+                attribute('classification', 'SECRET'),
+            ]),
+        ).toBe('https://example.com/aurora?ref=1 // Note.. SECRET');
     });
 
     test('does not tidy unrelated punctuation when another token collapses', () => {
-        expect(renderBannerTemplate('https://example.com/a//b?ref=1 · {{missing}} · {{program}}', [
-            attribute('program', 'AURORA'),
-        ])).toBe('https://example.com/a//b?ref=1 · AURORA');
+        expect(renderBannerTemplate('https://example.com/a//b?ref=1 · {{missing}} · {{program}}', [attribute('program', 'AURORA')])).toBe(
+            'https://example.com/a//b?ref=1 · AURORA',
+        );
     });
 
     // The regression that matters: everything written before this feature existed
@@ -118,11 +121,7 @@ describe('renderBannerTemplate', () => {
 
         test('cleans up a two-character separator run', () => {
             expect(renderBannerTemplate('{{gone}} || {{program}}', [attribute('program', 'AURORA')])).toBe('AURORA');
-            expect(renderBannerTemplate('{{a}} .. {{b}} .. {{c}}', [
-                attribute('a', 'ONE'),
-                attribute('b', ''),
-                attribute('c', 'THREE'),
-            ])).toBe('ONE .. THREE');
+            expect(renderBannerTemplate('{{a}} .. {{b}} .. {{c}}', [attribute('a', 'ONE'), attribute('b', ''), attribute('c', 'THREE')])).toBe('ONE .. THREE');
         });
 
         test('leaves surrounding literal text when every attribute is unset', () => {
@@ -212,8 +211,7 @@ describe('withRequiredTokens', () => {
     });
 
     test('appends only the ones missing, keeping what the author wrote', () => {
-        expect(withRequiredTokens('{{classification}}', ['classification', 'program'])).
-            toBe('{{classification}} · {{program}}');
+        expect(withRequiredTokens('{{classification}}', ['classification', 'program'])).toBe('{{classification}} · {{program}}');
     });
 
     test('appends after literal text rather than replacing it', () => {

@@ -138,9 +138,7 @@ const InviteMembers = (props: Props) => {
                             defaultMessage='Collaboration is tough by yourself. Invite a few team members using the invitation link below.'
                         />
                     </Description>
-                    <PageBody>
-                        {inviteLink}
-                    </PageBody>
+                    <PageBody>{inviteLink}</PageBody>
                     <div className='InviteMembers__submit'>
                         <button
                             className='primary-button'
@@ -170,9 +168,7 @@ const InviteMembers = (props: Props) => {
                         defaultMessage='Collaboration is tough by yourself. Invite a few team members. Separate each email address with a comma or semicolon.'
                     />
                 </Description>
-                <PageBody>
-                    {cloudInviteMembersInput}
-                </PageBody>
+                <PageBody>{cloudInviteMembersInput}</PageBody>
                 <div className='InviteMembers__submit'>
                     <button
                         className='primary-button'
@@ -183,10 +179,9 @@ const InviteMembers = (props: Props) => {
                             id={'onboarding_wizard.invite_members.next'}
                             defaultMessage='Send invites'
                         />
-
                     </button>
                     {inviteLink}
-                    {showSkipButton &&
+                    {showSkipButton && (
                         <button
                             className='link-style fade-in-skip-button'
                             onClick={props.skip}
@@ -196,7 +191,7 @@ const InviteMembers = (props: Props) => {
                                 defaultMessage='Skip'
                             />
                         </button>
-                    }
+                    )}
                 </div>
             </>
         );

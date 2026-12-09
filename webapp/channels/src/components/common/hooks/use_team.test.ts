@@ -27,36 +27,29 @@ describe('useTeam', () => {
         });
 
         test("should return the team if it's already in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useTeam('team1'),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => useTeam('team1'), {
+                entities: {
+                    teams: {
                         teams: {
-                            teams: {
-                                team1,
-                            },
+                            team1,
                         },
                     },
                 },
-            );
+            });
 
             expect(result.current).toBe(team1);
             expect(dispatchMock).not.toHaveBeenCalled();
         });
 
         test("should fetch the team if it's not in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useTeam('team1'),
-            );
+            const {result} = renderHookWithContext(() => useTeam('team1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
         });
 
         test('should only attempt to fetch the team once regardless of how many times the hook is used', () => {
-            const {result, rerender} = renderHookWithContext(
-                () => useTeam('team1'),
-            );
+            const {result, rerender} = renderHookWithContext(() => useTeam('team1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -71,9 +64,7 @@ describe('useTeam', () => {
 
         test('should attempt to fetch different teams if the team ID changes', () => {
             let teamId = 'team1';
-            const {result, rerender} = renderHookWithContext(
-                () => useTeam(teamId),
-            );
+            const {result, rerender} = renderHookWithContext(() => useTeam(teamId));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -87,9 +78,7 @@ describe('useTeam', () => {
 
         test("should only attempt to fetch each team once when they aren't loaded", () => {
             let teamId = 'team1';
-            const {result, replaceStoreState, rerender} = renderHookWithContext(
-                () => useTeam(teamId),
-            );
+            const {result, replaceStoreState, rerender} = renderHookWithContext(() => useTeam(teamId));
 
             // Initial state without team1 loaded
             expect(result.current).toBe(undefined);
@@ -142,9 +131,7 @@ describe('useTeam', () => {
         });
 
         test("shouldn't attempt to load anything when given an empty team ID", () => {
-            const {result} = renderHookWithContext(
-                () => useTeam(''),
-            );
+            const {result} = renderHookWithContext(() => useTeam(''));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(0);
@@ -157,14 +144,9 @@ describe('useTeam', () => {
         });
 
         test("should fetch team when it's not loaded", async () => {
-            const teamMock = nock(Client4.getBaseRoute()).
-                get(`/teams/${team1.id}`).
-                once().
-                reply(200, team1);
+            const teamMock = nock(Client4.getBaseRoute()).get(`/teams/${team1.id}`).once().reply(200, team1);
 
-            const {result} = renderHookWithContext(
-                () => useTeam('team1'),
-            );
+            const {result} = renderHookWithContext(() => useTeam('team1'));
 
             // Initial state without team1 loaded
             expect(result.current).toEqual(undefined);
@@ -178,19 +160,11 @@ describe('useTeam', () => {
         });
 
         test("should only attempt to fetch each team once when they aren't loaded", async () => {
-            const team1Mock = nock(Client4.getBaseRoute()).
-                get(`/teams/${team1.id}`).
-                once().
-                reply(200, team1);
-            const team2Mock = nock(Client4.getBaseRoute()).
-                get(`/teams/${team2.id}`).
-                once().
-                reply(200, team2);
+            const team1Mock = nock(Client4.getBaseRoute()).get(`/teams/${team1.id}`).once().reply(200, team1);
+            const team2Mock = nock(Client4.getBaseRoute()).get(`/teams/${team2.id}`).once().reply(200, team2);
 
             let teamId = 'team1';
-            const {result, rerender} = renderHookWithContext(
-                () => useTeam(teamId),
-            );
+            const {result, rerender} = renderHookWithContext(() => useTeam(teamId));
 
             // Initial state without team1 loaded
             expect(result.current).toEqual(undefined);
@@ -244,36 +218,29 @@ describe('useTeamByName', () => {
         });
 
         test("should return the team if it's already in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useTeamByName('team1'),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => useTeamByName('team1'), {
+                entities: {
+                    teams: {
                         teams: {
-                            teams: {
-                                team1,
-                            },
+                            team1,
                         },
                     },
                 },
-            );
+            });
 
             expect(result.current).toBe(team1);
             expect(dispatchMock).not.toHaveBeenCalled();
         });
 
         test("should fetch the team if it's not in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useTeamByName('team1'),
-            );
+            const {result} = renderHookWithContext(() => useTeamByName('team1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
         });
 
         test('should only attempt to fetch the team once regardless of how many times the hook is used', () => {
-            const {result, rerender} = renderHookWithContext(
-                () => useTeamByName('team1'),
-            );
+            const {result, rerender} = renderHookWithContext(() => useTeamByName('team1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -288,9 +255,7 @@ describe('useTeamByName', () => {
 
         test('should attempt to fetch different teams if the team name changes', () => {
             let teamName = 'team1';
-            const {result, rerender} = renderHookWithContext(
-                () => useTeamByName(teamName),
-            );
+            const {result, rerender} = renderHookWithContext(() => useTeamByName(teamName));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -304,9 +269,7 @@ describe('useTeamByName', () => {
 
         test("should only attempt to fetch each team once when they aren't loaded", () => {
             let teamName = 'team1';
-            const {result, replaceStoreState, rerender} = renderHookWithContext(
-                () => useTeamByName(teamName),
-            );
+            const {result, replaceStoreState, rerender} = renderHookWithContext(() => useTeamByName(teamName));
 
             // Initial state without team1 loaded
             expect(result.current).toBe(undefined);
@@ -359,9 +322,7 @@ describe('useTeamByName', () => {
         });
 
         test("shouldn't attempt to load anything when given an empty team name", () => {
-            const {result} = renderHookWithContext(
-                () => useTeamByName(''),
-            );
+            const {result} = renderHookWithContext(() => useTeamByName(''));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(0);
@@ -374,14 +335,9 @@ describe('useTeamByName', () => {
         });
 
         test("should fetch team when it's not loaded", async () => {
-            const teamMock = nock(Client4.getBaseRoute()).
-                get(`/teams/name/${team1.name}`).
-                once().
-                reply(200, team1);
+            const teamMock = nock(Client4.getBaseRoute()).get(`/teams/name/${team1.name}`).once().reply(200, team1);
 
-            const {result} = renderHookWithContext(
-                () => useTeamByName('team1'),
-            );
+            const {result} = renderHookWithContext(() => useTeamByName('team1'));
 
             // Initial state without team1 loaded
             expect(result.current).toEqual(undefined);
@@ -395,19 +351,11 @@ describe('useTeamByName', () => {
         });
 
         test("should only attempt to fetch each team once when they aren't loaded", async () => {
-            const team1Mock = nock(Client4.getBaseRoute()).
-                get(`/teams/name/${team1.name}`).
-                once().
-                reply(200, team1);
-            const team2Mock = nock(Client4.getBaseRoute()).
-                get(`/teams/name/${team2.name}`).
-                once().
-                reply(200, team2);
+            const team1Mock = nock(Client4.getBaseRoute()).get(`/teams/name/${team1.name}`).once().reply(200, team1);
+            const team2Mock = nock(Client4.getBaseRoute()).get(`/teams/name/${team2.name}`).once().reply(200, team2);
 
             let teamName = 'team1';
-            const {result, rerender} = renderHookWithContext(
-                () => useTeamByName(teamName),
-            );
+            const {result, rerender} = renderHookWithContext(() => useTeamByName(teamName));
 
             // Initial state without team1 loaded
             expect(result.current).toEqual(undefined);

@@ -103,7 +103,9 @@ describe('useTimePostBoxIndicator', () => {
     it('should pass base case', () => {
         mockLocalHour(3);
 
-        const {result: {current}} = renderHookWithContext(() => useTimePostBoxIndicator('dm_channel_id'), getBaseState());
+        const {
+            result: {current},
+        } = renderHookWithContext(() => useTimePostBoxIndicator('dm_channel_id'), getBaseState());
 
         expect(current.isDM).toBe(true);
         expect(current.showDndWarning).toBe(false);
@@ -117,7 +119,9 @@ describe('useTimePostBoxIndicator', () => {
 
     it('should work for DM with bots', () => {
         mockLocalHour(3);
-        const {result: {current}} = renderHookWithContext(() => useTimePostBoxIndicator('bot_dm_channel_id'), getBaseState());
+        const {
+            result: {current},
+        } = renderHookWithContext(() => useTimePostBoxIndicator('bot_dm_channel_id'), getBaseState());
 
         expect(current.isDM).toBe(true);
         expect(current.showDndWarning).toBe(false);
@@ -133,7 +137,9 @@ describe('useTimePostBoxIndicator', () => {
     it('should handle teammate not loaded', () => {
         mockLocalHour(1);
 
-        const {result: {current}} = renderHookWithContext(() => useTimePostBoxIndicator('unknown_dm_channel_id'), getBaseState());
+        const {
+            result: {current},
+        } = renderHookWithContext(() => useTimePostBoxIndicator('unknown_dm_channel_id'), getBaseState());
 
         expect(current.isDM).toBe(true);
         expect(current.showDndWarning).toBe(false);
@@ -151,9 +157,14 @@ describe('useTimePostBoxIndicator', () => {
         const initialState = getBaseState();
         const TestComponent = () => {
             const {isBot, showRemoteUserHour} = useTimePostBoxIndicator('dm_channel_id');
-            return <div><div title='isBot'>{isBot.toString()}</div><div title='showRemoteUserHour'>{showRemoteUserHour.toString()}</div></div>;
+            return (
+                <div>
+                    <div title='isBot'>{isBot.toString()}</div>
+                    <div title='showRemoteUserHour'>{showRemoteUserHour.toString()}</div>
+                </div>
+            );
         };
-        const {replaceStoreState} = renderWithContext(<TestComponent/>, initialState);
+        const {replaceStoreState} = renderWithContext(<TestComponent />, initialState);
 
         // Update the state to make the teammate a bot
         const updatedState = {
@@ -187,10 +198,15 @@ describe('useTimePostBoxIndicator', () => {
         const initialState = getBaseState();
         const TestComponent = () => {
             const {isBot, showRemoteUserHour} = useTimePostBoxIndicator('bot_dm_channel_id');
-            return <div><div title='isBot'>{isBot.toString()}</div><div title='showRemoteUserHour'>{showRemoteUserHour.toString()}</div></div>;
+            return (
+                <div>
+                    <div title='isBot'>{isBot.toString()}</div>
+                    <div title='showRemoteUserHour'>{showRemoteUserHour.toString()}</div>
+                </div>
+            );
         };
 
-        const {replaceStoreState} = renderWithContext(<TestComponent/>, initialState);
+        const {replaceStoreState} = renderWithContext(<TestComponent />, initialState);
 
         // Initially a bot
         expect(screen.queryByTitle('isBot')?.textContent).toBe('true');

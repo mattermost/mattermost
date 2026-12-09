@@ -19,11 +19,7 @@ export function searchAssociatedGroupsForReference(
 ): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
-        if (!haveIChannelPermission(state,
-            teamId,
-            channelId,
-            Permissions.USE_GROUP_MENTIONS,
-        )) {
+        if (!haveIChannelPermission(state, teamId, channelId, Permissions.USE_GROUP_MENTIONS)) {
             return {data: []};
         }
         if (isCustomGroupsEnabled(state)) {

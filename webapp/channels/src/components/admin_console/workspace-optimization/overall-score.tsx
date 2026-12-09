@@ -18,12 +18,7 @@ type OverallScoreProps = {
     chartValue: number;
 };
 
-const OverallScore = ({
-    chips,
-    title,
-    description,
-    chartValue,
-}: OverallScoreProps): JSX.Element | null => {
+const OverallScore = ({chips, title, description, chartValue}: OverallScoreProps): JSX.Element | null => {
     const contentTitle = title || (
         <FormattedMessage
             id='admin.reporting.workspace_optimization.overall_workspace_score'
@@ -40,56 +35,48 @@ const OverallScore = ({
     let scoreGraph;
 
     switch (chartValue) {
-    case 0:
-        scoreGraph = (
-            <div className='alertImageScore'>
-                <ExclamationThickIcon
-                    size={48}
-                    color={'var(--sys-dnd-indicator)'}
+        case 0:
+            scoreGraph = (
+                <div className='alertImageScore'>
+                    <ExclamationThickIcon
+                        size={48}
+                        color={'var(--sys-dnd-indicator)'}
+                    />
+                </div>
+            );
+            break;
+        case 100:
+            scoreGraph = (
+                <div className='successImageScore'>
+                    <CheckIcon
+                        size={48}
+                        color={'var(--sys-online-indicator)'}
+                    />
+                </div>
+            );
+            break;
+        default:
+            scoreGraph = (
+                <CircularChart
+                    value={chartValue}
+                    isPercentage={false}
+                    width={140}
+                    height={140}
+                    type={'success'}
                 />
-            </div>
-        );
-        break;
-    case 100:
-        scoreGraph = (
-            <div className='successImageScore'>
-                <CheckIcon
-                    size={48}
-                    color={'var(--sys-online-indicator)'}
-                />
-            </div>
-        );
-        break;
-    default:
-        scoreGraph = (
-            <CircularChart
-                value={chartValue}
-                isPercentage={false}
-                width={140}
-                height={140}
-                type={'success'}
-            />
-        );
-        break;
+            );
+            break;
     }
     return (
         <AdminPanel
             id='overall_score'
             className='OverallScore'
         >
-            <div className='OverallScore__scoreEllipseSvg'>
-                {scoreGraph}
-            </div>
+            <div className='OverallScore__scoreEllipseSvg'>{scoreGraph}</div>
             <div className='OverallScore__content'>
-                <div className='OverallScore__content__title'>
-                    {contentTitle}
-                </div>
-                <div className='OverallScore__content__description'>
-                    {contentDescription}
-                </div>
-                <div className='OverallScore__content__chips'>
-                    {chips}
-                </div>
+                <div className='OverallScore__content__title'>{contentTitle}</div>
+                <div className='OverallScore__content__description'>{contentDescription}</div>
+                <div className='OverallScore__content__chips'>{chips}</div>
             </div>
         </AdminPanel>
     );

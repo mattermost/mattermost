@@ -3,7 +3,15 @@
 
 import type {Dispatch} from 'redux';
 
-import {supportsHierarchy, type ChannelAttributeComplianceSummary, type ChannelAttributeNotifyResult, type ChannelsMissingAttributeValueList, type PropertyField, type PropertyFieldOption, type PropertyPermissionLevel} from '@mattermost/types/properties';
+import {
+    supportsHierarchy,
+    type ChannelAttributeComplianceSummary,
+    type ChannelAttributeNotifyResult,
+    type ChannelsMissingAttributeValueList,
+    type PropertyField,
+    type PropertyFieldOption,
+    type PropertyPermissionLevel,
+} from '@mattermost/types/properties';
 
 import {GeneralTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
@@ -91,15 +99,15 @@ const MAX_PROPERTY_FIELDS_PER_PAGE = 200;
 // the key is a server no-op). Text has no options key at all.
 export function buildOptionsAttr(fieldType: AttributeFieldType, options: PropertyFieldOption[]): PropertyFieldOption[] | undefined {
     switch (fieldType) {
-    case 'select':
-    case 'multiselect':
-        return options.map(({name}) => ({id: '', name}));
-    case 'rank':
-        return options.map(({name, rank}) => ({id: '', name, rank}));
-    case 'graph':
-        return options.map(({name, parents}) => ({id: '', name, parents: parents ?? []}));
-    default:
-        return undefined;
+        case 'select':
+        case 'multiselect':
+            return options.map(({name}) => ({id: '', name}));
+        case 'rank':
+            return options.map(({name, rank}) => ({id: '', name, rank}));
+        case 'graph':
+            return options.map(({name, parents}) => ({id: '', name, parents: parents ?? []}));
+        default:
+            return undefined;
     }
 }
 
@@ -112,18 +120,18 @@ export function buildOptionsAttr(fieldType: AttributeFieldType, options: Propert
 // when switching away from Select/Multiselect/Rank/Graph.
 function buildPatchOptionsAttr(fieldType: AttributeFieldType, options: PropertyFieldOption[]): PropertyFieldOption[] | null {
     switch (fieldType) {
-    case 'select':
-    case 'multiselect':
-    case 'rank':
-        return options.map((option) => ({...option, id: option.id || ''}));
-    case 'graph':
-        return options.map((option) => ({...option, id: option.id || '', parents: option.parents ?? []}));
-    case 'text':
-        return null;
-    default: {
-        const exhaustive: never = fieldType;
-        return exhaustive;
-    }
+        case 'select':
+        case 'multiselect':
+        case 'rank':
+            return options.map((option) => ({...option, id: option.id || ''}));
+        case 'graph':
+            return options.map((option) => ({...option, id: option.id || '', parents: option.parents ?? []}));
+        case 'text':
+            return null;
+        default: {
+            const exhaustive: never = fieldType;
+            return exhaustive;
+        }
     }
 }
 
@@ -134,16 +142,12 @@ export async function listPropertyFields(objectType: string): Promise<PropertyFi
 
     while (true) {
         // eslint-disable-next-line no-await-in-loop
-        const page = await Client4.getPropertyFields(
-            GLOBAL_ATTRIBUTES_GROUP_NAME,
-            objectType,
-            {
-                targetType: GLOBAL_ATTRIBUTES_TARGET_TYPE,
-                perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
-                cursorId,
-                cursorCreateAt,
-            },
-        );
+        const page = await Client4.getPropertyFields(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, {
+            targetType: GLOBAL_ATTRIBUTES_TARGET_TYPE,
+            perPage: MAX_PROPERTY_FIELDS_PER_PAGE,
+            cursorId,
+            cursorCreateAt,
+        });
         fields.push(...page);
         if (page.length === 0) {
             break;
@@ -173,14 +177,10 @@ export async function listPropertyFields(objectType: string): Promise<PropertyFi
 // or template field.
 export async function fetchAttributeField(fieldId: string, allowedTypes: readonly ResourceObjectType[]): Promise<PropertyField | undefined> {
     const objectTypes = [GLOBAL_ATTRIBUTES_OBJECT_TYPE, ...ALL_RESOURCE_TYPES.filter((type) => allowedTypes.includes(type))];
-    const pages = await Promise.all(
-        objectTypes.map((objectType) => listPropertyFields(objectType)),
-    );
-    return pages.flat().find((field) => (
-        field.id === fieldId &&
-        field.delete_at === 0 &&
-        (field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE || !field.linked_field_id)
-    ));
+    const pages = await Promise.all(objectTypes.map((objectType) => listPropertyFields(objectType)));
+    return pages
+        .flat()
+        .find((field) => field.id === fieldId && field.delete_at === 0 && (field.object_type === GLOBAL_ATTRIBUTES_OBJECT_TYPE || !field.linked_field_id));
 }
 
 export function isResourceObjectType(value: string): value is ResourceObjectType {
@@ -195,14 +195,8 @@ export function isResourceObjectType(value: string): value is ResourceObjectType
 // the whole load and bounce the template details page to the list.
 export async function fetchLinkedFieldsForTemplate(templateFieldId: string, allowedTypes: readonly ResourceObjectType[]): Promise<PropertyField[]> {
     const objectTypes = ALL_RESOURCE_TYPES.filter((type) => allowedTypes.includes(type));
-    const pages = await Promise.all(
-        objectTypes.map((objectType) => listPropertyFields(objectType)),
-    );
-    return pages.flat().filter((field) => (
-        field.linked_field_id === templateFieldId &&
-        field.delete_at === 0 &&
-        isResourceObjectType(field.object_type)
-    ));
+    const pages = await Promise.all(objectTypes.map((objectType) => listPropertyFields(objectType)));
+    return pages.flat().filter((field) => field.linked_field_id === templateFieldId && field.delete_at === 0 && isResourceObjectType(field.object_type));
 }
 
 export function linkedFieldsByResourceType(fields: PropertyField[]): Partial<Record<ResourceObjectType, PropertyField>> {
@@ -227,11 +221,10 @@ export function linkedFieldsByResourceType(fields: PropertyField[]): Partial<Rec
 // `clearance`, yet an admin sees the two as one attribute.
 export function findNameConflicts(name: string, fields: PropertyField[], templateId?: string): PropertyField[] {
     const target = name.toLowerCase();
-    return fields.filter((field) => (
-        field.delete_at === 0 &&
-        field.name.toLowerCase() === target &&
-        (!templateId || (field.id !== templateId && field.linked_field_id !== templateId))
-    ));
+    return fields.filter(
+        (field) =>
+            field.delete_at === 0 && field.name.toLowerCase() === target && (!templateId || (field.id !== templateId && field.linked_field_id !== templateId)),
+    );
 }
 
 // Creates a template field in the access_control group. target_type/target_id
@@ -286,11 +279,7 @@ export type UpdateAttributeFieldPatch = {
 // is dropped when switching away. name is omitted when unchanged so the
 // server skips uniqueness re-validation, and options when the patch carries
 // none.
-export function updateAttributeField(
-    objectType: string,
-    fieldId: string,
-    patch: UpdateAttributeFieldPatch,
-): Promise<PropertyField> {
+export function updateAttributeField(objectType: string, fieldId: string, patch: UpdateAttributeFieldPatch): Promise<PropertyField> {
     const fieldType = toServerFieldType(patch.type);
     const valueType = toValueType(patch.type);
     return Client4.patchPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, objectType, fieldId, {
@@ -402,7 +391,11 @@ export function fetchChannelsMissingValueSummary(fieldId?: string): Promise<Chan
     return Client4.getChannelAttributeComplianceSummary(GLOBAL_ATTRIBUTES_GROUP_NAME, fieldId);
 }
 
-export function fetchChannelsMissingValue(fieldId: string, page: number, perPage: number = CHANNEL_MISSING_VALUES_PER_PAGE): Promise<ChannelsMissingAttributeValueList> {
+export function fetchChannelsMissingValue(
+    fieldId: string,
+    page: number,
+    perPage: number = CHANNEL_MISSING_VALUES_PER_PAGE,
+): Promise<ChannelsMissingAttributeValueList> {
     return Client4.getChannelsMissingAttributeValue(GLOBAL_ATTRIBUTES_GROUP_NAME, fieldId, page, perPage);
 }
 

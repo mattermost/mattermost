@@ -29,13 +29,23 @@ type ScopeText = {
 
 const userText = defineMessages({
     attributesTitle: {id: 'admin.permission_policies.edit.who.attributes_title', defaultMessage: 'User attribute requirements'},
-    attributesSubtitle: {id: 'admin.permission_policies.edit.who.attributes_subtitle', defaultMessage: 'Select attributes and values that users must have for this policy'},
+    attributesSubtitle: {
+        id: 'admin.permission_policies.edit.who.attributes_subtitle',
+        defaultMessage: 'Select attributes and values that users must have for this policy',
+    },
 });
 
 const botText = defineMessages({
     attributesTitle: {id: 'admin.permission_policies.edit.who.attributes_title_bot', defaultMessage: 'Bot attribute requirements'},
-    attributesSubtitle: {id: 'admin.permission_policies.edit.who.attributes_subtitle_bot', defaultMessage: 'Select attributes and values that bots must have for this policy'},
-    tableHelp: {id: 'admin.permission_policies.edit.table_help_text_bot', defaultMessage: 'Each row is a single condition that must be met for a bot to comply with the policy. All rules are combined with logical AND operator (`&&`).'},
+    attributesSubtitle: {
+        id: 'admin.permission_policies.edit.who.attributes_subtitle_bot',
+        defaultMessage: 'Select attributes and values that bots must have for this policy',
+    },
+    tableHelp: {
+        id: 'admin.permission_policies.edit.table_help_text_bot',
+        defaultMessage:
+            'Each row is a single condition that must be met for a bot to comply with the policy. All rules are combined with logical AND operator (`&&`).',
+    },
     tableEmpty: {id: 'admin.permission_policies.edit.table_empty_bot', defaultMessage: 'Select a bot attribute and values to create a rule'},
 });
 
@@ -45,7 +55,7 @@ const SCOPE_TEXT: Record<PolicyScope, ScopeText> = {
 };
 
 const SIMULATE_BLOCKED_TOOLTIP: Record<SimulateBlockedReason, MessageDescriptor> = defineMessages({
-    simulation_disabled: {id: 'admin.permission_policies.edit.simulate_disabled_tooltip', defaultMessage: 'Rule simulation isn\'t enabled on this server.'},
+    simulation_disabled: {id: 'admin.permission_policies.edit.simulate_disabled_tooltip', defaultMessage: "Rule simulation isn't enabled on this server."},
     no_permissions: {id: 'admin.permission_policies.edit.simulate_no_permissions_tooltip', defaultMessage: 'Add a permission to this policy to simulate it.'},
 });
 
@@ -98,7 +108,8 @@ function RuleEditorCard({
     const hiddenNativeNames = scope === 'bot' ? BOT_SCOPE_HIDDEN_NATIVE : undefined;
 
     const celUserAttributes = useMemo(
-        () => toCELEditorAttributes(mergeSessionAttributes(excludeHiddenNativeFields(userFields, hiddenNativeNames), sessionFields), enableUserManagedAttributes),
+        () =>
+            toCELEditorAttributes(mergeSessionAttributes(excludeHiddenNativeFields(userFields, hiddenNativeNames), sessionFields), enableUserManagedAttributes),
         [userFields, hiddenNativeNames, sessionFields, enableUserManagedAttributes],
     );
     const editorDisabled = noUsableAttributes || disabled;
@@ -123,15 +134,11 @@ function RuleEditorCard({
             emphasis='primary'
             onClick={() => onEditorModeChange(editorMode === 'table' ? 'cel' : 'table')}
         >
-            <FormattedMessage {...(editorMode === 'table' ? modeMessages.advanced : modeMessages.simple)}/>
+            <FormattedMessage {...(editorMode === 'table' ? modeMessages.advanced : modeMessages.simple)} />
         </Button>
     );
     if (toggleTooltip) {
-        editorModeButton = (
-            <WithTooltip title={toggleTooltip}>
-                {editorModeButton}
-            </WithTooltip>
-        );
+        editorModeButton = <WithTooltip title={toggleTooltip}>{editorModeButton}</WithTooltip>;
     }
 
     // Always override the editors' own test: it matches the bare expression

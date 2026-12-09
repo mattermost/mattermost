@@ -3,10 +3,7 @@
 
 import React from 'react';
 
-import {
-    noBillingHistory,
-    FreeTrial,
-} from './billing_summary';
+import {noBillingHistory, FreeTrial} from './billing_summary';
 
 import './billing_summary.scss';
 
@@ -22,10 +19,5 @@ export default function BillingSummary({isFreeTrial, daysLeftOnTrial}: BillingSu
         // eslint-disable-next-line new-cap
         body = FreeTrial({daysLeftOnTrial});
     }
-    return (
-        <div className={isFreeTrial ? 'BillingSummary' : 'BillingSummary BillingSummary--emptyState'}>
-            {body}
-        </div>
-    );
+    return <div className={isFreeTrial ? 'BillingSummary' : 'BillingSummary BillingSummary--emptyState'}>{body}</div>;
 }
-

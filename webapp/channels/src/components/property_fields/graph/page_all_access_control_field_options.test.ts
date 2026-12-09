@@ -48,10 +48,12 @@ function makePage(count: number, prefix: string, overrides: Partial<PropertyFiel
     return {
         options,
         has_more: hasMore,
-        ...(hasMore && last?.id && last.create_at ? {
-            next_cursor_id: last.id,
-            next_cursor_create_at: last.create_at,
-        } : {}),
+        ...(hasMore && last?.id && last.create_at
+            ? {
+                  next_cursor_id: last.id,
+                  next_cursor_create_at: last.create_at,
+              }
+            : {}),
         ...overrides,
     };
 }
@@ -116,45 +118,43 @@ function makeKeysetServer(all: PropertyFieldOption[]): KeysetServer {
     const served: PropertyFieldOptionPage[] = [];
     const requested = new Set<string>();
 
-    const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockImplementation(
-        async (groupName, objectType, fieldId, options) => {
-            const cursorKey = `${options?.cursorId ?? '(none)'}:${options?.cursorCreateAt ?? 0}`;
-            if (requested.has(cursorKey)) {
+    const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockImplementation(async (groupName, objectType, fieldId, options) => {
+        const cursorKey = `${options?.cursorId ?? '(none)'}:${options?.cursorCreateAt ?? 0}`;
+        if (requested.has(cursorKey)) {
+            throw new Error(`keyset server: cursor ${cursorKey} was requested twice, so the walk is not advancing`);
+        }
+        requested.add(cursorKey);
+
+        let start = 0;
+        if (options?.cursorId) {
+            const previous = all.findIndex((option) => option.id === options.cursorId);
+            if (previous === -1) {
+                throw new Error(`keyset server: no option has cursor id ${options.cursorId}`);
+            }
+            if (all[previous].create_at !== options.cursorCreateAt) {
                 throw new Error(
-                    `keyset server: cursor ${cursorKey} was requested twice, so the walk is not advancing`,
+                    `keyset server: cursor halves disagree -- ${options.cursorId} was created at ${all[previous].create_at}, not ${options.cursorCreateAt}`,
                 );
             }
-            requested.add(cursorKey);
+            start = previous + 1;
+        }
 
-            let start = 0;
-            if (options?.cursorId) {
-                const previous = all.findIndex((option) => option.id === options.cursorId);
-                if (previous === -1) {
-                    throw new Error(`keyset server: no option has cursor id ${options.cursorId}`);
-                }
-                if (all[previous].create_at !== options.cursorCreateAt) {
-                    throw new Error(
-                        `keyset server: cursor halves disagree -- ${options.cursorId} was created at ${all[previous].create_at}, not ${options.cursorCreateAt}`,
-                    );
-                }
-                start = previous + 1;
-            }
-
-            const rows = all.slice(start, start + (options?.perPage ?? PROPERTY_FIELD_OPTIONS_PER_PAGE));
-            const last = rows[rows.length - 1];
-            const hasMore = rows.length === (options?.perPage ?? PROPERTY_FIELD_OPTIONS_PER_PAGE);
-            const page: PropertyFieldOptionPage = {
-                options: rows,
-                has_more: hasMore,
-                ...(hasMore && last ? {
-                    next_cursor_id: last.id,
-                    next_cursor_create_at: last.create_at,
-                } : {}),
-            };
-            served.push(page);
-            return page;
-        },
-    );
+        const rows = all.slice(start, start + (options?.perPage ?? PROPERTY_FIELD_OPTIONS_PER_PAGE));
+        const last = rows[rows.length - 1];
+        const hasMore = rows.length === (options?.perPage ?? PROPERTY_FIELD_OPTIONS_PER_PAGE);
+        const page: PropertyFieldOptionPage = {
+            options: rows,
+            has_more: hasMore,
+            ...(hasMore && last
+                ? {
+                      next_cursor_id: last.id,
+                      next_cursor_create_at: last.create_at,
+                  }
+                : {}),
+        };
+        served.push(page);
+        return page;
+    });
 
     return {spy, served};
 }
@@ -258,7 +258,7 @@ describe('pageAllAccessControlFieldOptions', () => {
             // for, so a frozen cursor looks like a passing walk; the keyset server
             // rejects the repeated request instead. Five pages, so the assertion
             // reaches well past `calls[1]`.
-            const all = makeOptions((PROPERTY_FIELD_OPTIONS_PER_PAGE * 4) + 3);
+            const all = makeOptions(PROPERTY_FIELD_OPTIONS_PER_PAGE * 4 + 3);
             const server = makeKeysetServer(all);
 
             const result = await pageAllAccessControlFieldOptions(FIELD);
@@ -321,14 +321,15 @@ describe('pageAllAccessControlFieldOptions', () => {
         });
 
         it('continues after a short page when has_more is true', async () => {
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce({
+            const spy = jest
+                .spyOn(Client4, 'getPropertyFieldOptions')
+                .mockResolvedValueOnce({
                     options: makePageRows(5, 'p1'),
                     has_more: true,
                     next_cursor_id: 'examined-5',
                     next_cursor_create_at: 2005,
-                }).
-                mockResolvedValueOnce({
+                })
+                .mockResolvedValueOnce({
                     options: makePageRows(3, 'p2'),
                     has_more: false,
                 });
@@ -346,14 +347,15 @@ describe('pageAllAccessControlFieldOptions', () => {
         });
 
         it('continues after an empty page when has_more is true', async () => {
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce({
+            const spy = jest
+                .spyOn(Client4, 'getPropertyFieldOptions')
+                .mockResolvedValueOnce({
                     options: [],
                     has_more: true,
                     next_cursor_id: 'examined-window',
                     next_cursor_create_at: 3000,
-                }).
-                mockResolvedValueOnce({
+                })
+                .mockResolvedValueOnce({
                     options: makePageRows(2, 'p2'),
                     has_more: false,
                 });
@@ -419,9 +421,7 @@ describe('pageAllAccessControlFieldOptions', () => {
             const page = makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'stuck');
             const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValue(page);
 
-            await expect(pageAllAccessControlFieldOptions(FIELD)).rejects.toThrow(
-                /served more than \d+ pages, so the cursor is not advancing/,
-            );
+            await expect(pageAllAccessControlFieldOptions(FIELD)).rejects.toThrow(/served more than \d+ pages, so the cursor is not advancing/);
             expect(spy).toHaveBeenCalledTimes(PROPERTY_FIELD_OPTIONS_MAX_PAGES);
         });
 
@@ -433,9 +433,7 @@ describe('pageAllAccessControlFieldOptions', () => {
             // Names the half that is actually missing: this page has a perfectly
             // good create_at, so reporting one would send the next reader hunting
             // for the wrong fault.
-            await expect(pageAllAccessControlFieldOptions(FIELD)).rejects.toThrow(
-                /field field-1 has no id/,
-            );
+            await expect(pageAllAccessControlFieldOptions(FIELD)).rejects.toThrow(/field field-1 has no id/);
             expect(spy).toHaveBeenCalledTimes(1);
         });
 
@@ -481,9 +479,7 @@ describe('pageAllAccessControlFieldOptions', () => {
         });
 
         it('concurrent callers for different field ids each get their own walk', async () => {
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce(makePage(3, 'p1')).
-                mockResolvedValueOnce(makePage(3, 'p1'));
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValueOnce(makePage(3, 'p1')).mockResolvedValueOnce(makePage(3, 'p1'));
 
             await Promise.all([
                 pageAllAccessControlFieldOptions({id: 'field-1', object_type: 'user'}),
@@ -499,9 +495,7 @@ describe('pageAllAccessControlFieldOptions', () => {
             // one object_type server-side, so a caller that disagrees is holding a
             // malformed field -- it should get its own (404-ing) request rather
             // than quietly receive another object type's options.
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce(makePage(3, 'p1')).
-                mockResolvedValueOnce(makePage(3, 'p1'));
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValueOnce(makePage(3, 'p1')).mockResolvedValueOnce(makePage(3, 'p1'));
 
             await Promise.all([
                 pageAllAccessControlFieldOptions({id: 'field-1', object_type: 'user'}),
@@ -513,9 +507,7 @@ describe('pageAllAccessControlFieldOptions', () => {
         });
 
         it('a caller arriving after a walk settles starts a fresh walk', async () => {
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce(makePage(3, 'p1')).
-                mockResolvedValueOnce(makePage(3, 'p1'));
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValueOnce(makePage(3, 'p1')).mockResolvedValueOnce(makePage(3, 'p1'));
 
             await pageAllAccessControlFieldOptions(FIELD);
             await pageAllAccessControlFieldOptions(FIELD);
@@ -525,9 +517,7 @@ describe('pageAllAccessControlFieldOptions', () => {
 
         it('dedupes across a multi-page walk', async () => {
             const firstPage = deferred<PropertyFieldOptionPage>();
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockReturnValueOnce(firstPage.promise).
-                mockResolvedValueOnce(makePage(3, 'p2'));
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockReturnValueOnce(firstPage.promise).mockResolvedValueOnce(makePage(3, 'p2'));
 
             const a = pageAllAccessControlFieldOptions(FIELD);
             const b = pageAllAccessControlFieldOptions(FIELD);
@@ -544,9 +534,7 @@ describe('pageAllAccessControlFieldOptions', () => {
         it('clearPropertyFieldOptionWalk lets a later caller start a new request', async () => {
             const firstPage = deferred<PropertyFieldOptionPage>();
             const secondPage = deferred<PropertyFieldOptionPage>();
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockReturnValueOnce(firstPage.promise).
-                mockReturnValueOnce(secondPage.promise);
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockReturnValueOnce(firstPage.promise).mockReturnValueOnce(secondPage.promise);
 
             const a = pageAllAccessControlFieldOptions(FIELD);
             const b = pageAllAccessControlFieldOptions(FIELD);
@@ -591,9 +579,10 @@ describe('pageAllAccessControlFieldOptions', () => {
 
         it('never resolves an aborted caller with a partial list', async () => {
             const secondPage = deferred<PropertyFieldOptionPage>();
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce(makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'p1')).
-                mockReturnValueOnce(secondPage.promise);
+            const spy = jest
+                .spyOn(Client4, 'getPropertyFieldOptions')
+                .mockResolvedValueOnce(makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'p1'))
+                .mockReturnValueOnce(secondPage.promise);
 
             const controller = new AbortController();
             const promise = pageAllAccessControlFieldOptions(FIELD, {signal: controller.signal});
@@ -649,7 +638,7 @@ describe('pageAllAccessControlFieldOptions', () => {
             unhandled.stop();
         });
 
-        it('aborting one caller leaves the other caller\'s promise pending', async () => {
+        it("aborting one caller leaves the other caller's promise pending", async () => {
             const page = deferred<PropertyFieldOptionPage>();
             jest.spyOn(Client4, 'getPropertyFieldOptions').mockReturnValueOnce(page.promise);
 
@@ -690,9 +679,7 @@ describe('pageAllAccessControlFieldOptions', () => {
 
         it('aborting one caller does not abort the shared walk', async () => {
             const firstPage = deferred<PropertyFieldOptionPage>();
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockReturnValueOnce(firstPage.promise).
-                mockResolvedValueOnce(makePage(2, 'p2'));
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockReturnValueOnce(firstPage.promise).mockResolvedValueOnce(makePage(2, 'p2'));
 
             const controllerA = new AbortController();
             const controllerB = new AbortController();
@@ -709,7 +696,7 @@ describe('pageAllAccessControlFieldOptions', () => {
             expect(spy).toHaveBeenCalledTimes(2);
         });
 
-        it('an aborted caller does not receive the walk\'s later error', async () => {
+        it("an aborted caller does not receive the walk's later error", async () => {
             const page = deferred<PropertyFieldOptionPage>();
             jest.spyOn(Client4, 'getPropertyFieldOptions').mockReturnValueOnce(page.promise);
 
@@ -762,9 +749,10 @@ describe('pageAllAccessControlFieldOptions', () => {
 
         it('propagates a 404 from a later page', async () => {
             const notFound = new Error('not found');
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce(makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'p1')).
-                mockRejectedValueOnce(notFound);
+            const spy = jest
+                .spyOn(Client4, 'getPropertyFieldOptions')
+                .mockResolvedValueOnce(makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'p1'))
+                .mockRejectedValueOnce(notFound);
 
             const result = await pageAllAccessControlFieldOptions(FIELD).then(
                 (value) => ({resolved: true, value}),
@@ -800,9 +788,7 @@ describe('pageAllAccessControlFieldOptions', () => {
 
         it('clears the in-flight entry after a failed walk so the next caller retries', async () => {
             const succeeded = makePage(3, 'p2');
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockRejectedValueOnce(new Error('forbidden')).
-                mockResolvedValueOnce(succeeded);
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockRejectedValueOnce(new Error('forbidden')).mockResolvedValueOnce(succeeded);
 
             await expect(pageAllAccessControlFieldOptions(FIELD)).rejects.toThrow('forbidden');
             await expect(pageAllAccessControlFieldOptions(FIELD)).resolves.toEqual(succeeded.options);
@@ -815,17 +801,12 @@ describe('pageAllAccessControlFieldOptions', () => {
             // walk`, which proves there is no result cache. This proves the map
             // entry itself is gone: a settled entry left behind would let the
             // concurrent pair below join it instead of sharing one new walk.
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce(makePage(3, 'p1')).
-                mockResolvedValueOnce(makePage(3, 'p1'));
+            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').mockResolvedValueOnce(makePage(3, 'p1')).mockResolvedValueOnce(makePage(3, 'p1'));
 
             await pageAllAccessControlFieldOptions(FIELD);
             expect(spy).toHaveBeenCalledTimes(1);
 
-            const [a, b] = await Promise.all([
-                pageAllAccessControlFieldOptions(FIELD),
-                pageAllAccessControlFieldOptions(FIELD),
-            ]);
+            const [a, b] = await Promise.all([pageAllAccessControlFieldOptions(FIELD), pageAllAccessControlFieldOptions(FIELD)]);
 
             expect(spy).toHaveBeenCalledTimes(2);
             expect(a).toBe(b);
@@ -835,10 +816,11 @@ describe('pageAllAccessControlFieldOptions', () => {
             const badPage = makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'p1');
             delete badPage.next_cursor_create_at;
 
-            const spy = jest.spyOn(Client4, 'getPropertyFieldOptions').
-                mockResolvedValueOnce(badPage).
-                mockResolvedValueOnce(makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'p2')).
-                mockResolvedValueOnce(makePage(4, 'p3'));
+            const spy = jest
+                .spyOn(Client4, 'getPropertyFieldOptions')
+                .mockResolvedValueOnce(badPage)
+                .mockResolvedValueOnce(makePage(PROPERTY_FIELD_OPTIONS_PER_PAGE, 'p2'))
+                .mockResolvedValueOnce(makePage(4, 'p3'));
 
             await expect(pageAllAccessControlFieldOptions(FIELD)).rejects.toThrow(/has no create_at/);
             await expect(pageAllAccessControlFieldOptions(FIELD)).resolves.toHaveLength(204);

@@ -74,19 +74,13 @@ export default class PostProfilePicture extends React.PureComponent<Props> {
     };
 
     render() {
-        const {
-            availabilityStatusOnPosts,
-            compactDisplay,
-            post,
-            user,
-            isBot,
-        } = this.props;
+        const {availabilityStatusOnPosts, compactDisplay, post, user, isBot} = this.props;
 
         const isSystemMessage = PostUtils.isSystemMessage(post);
         const fromWebhook = PostUtils.isFromWebhook(post);
 
         if (isSystemMessage && !compactDisplay && !fromWebhook && !isBot) {
-            return <MattermostLogo className='icon'/>;
+            return <MattermostLogo className='icon' />;
         }
         const fromAutoResponder = PostUtils.fromAutoResponder(post);
 

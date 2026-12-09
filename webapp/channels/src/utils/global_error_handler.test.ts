@@ -38,13 +38,15 @@ describe('registerGlobalErrorHandlers', () => {
         const error = new Error('something broke');
         error.stack = 'stack trace';
 
-        window.dispatchEvent(new ErrorEvent('error', {
-            message: 'Uncaught Error: something broke',
-            filename: 'https://example.com/static/main.js',
-            lineno: 12,
-            colno: 34,
-            error,
-        }));
+        window.dispatchEvent(
+            new ErrorEvent('error', {
+                message: 'Uncaught Error: something broke',
+                filename: 'https://example.com/static/main.js',
+                lineno: 12,
+                colno: 34,
+                error,
+            }),
+        );
 
         expect(logError).toHaveBeenCalledWith(
             {
@@ -59,9 +61,11 @@ describe('registerGlobalErrorHandlers', () => {
     });
 
     test('should ignore benign ResizeObserver errors', () => {
-        window.dispatchEvent(new ErrorEvent('error', {
-            message: 'ResizeObserver loop completed with undelivered notifications.',
-        }));
+        window.dispatchEvent(
+            new ErrorEvent('error', {
+                message: 'ResizeObserver loop completed with undelivered notifications.',
+            }),
+        );
 
         expect(logError).not.toHaveBeenCalled();
         expect(store.dispatch).not.toHaveBeenCalled();

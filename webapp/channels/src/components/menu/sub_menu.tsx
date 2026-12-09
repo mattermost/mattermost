@@ -5,18 +5,8 @@ import MuiMenuList from '@mui/material/MenuList';
 import MuiPopover from '@mui/material/Popover';
 import type {PopoverOrigin} from '@mui/material/Popover';
 import classNames from 'classnames';
-import React, {
-    useState,
-    useEffect,
-    useMemo,
-    useCallback,
-    useContext,
-    useRef,
-} from 'react';
-import type {
-    ReactNode,
-    MouseEvent,
-    KeyboardEvent} from 'react';
+import React, {useState, useEffect, useMemo, useCallback, useContext, useRef} from 'react';
+import type {ReactNode, MouseEvent, KeyboardEvent} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
@@ -149,11 +139,7 @@ export function SubMenu(props: Props) {
     }
 
     function handleKeyDown(event: KeyboardEvent<HTMLLIElement>) {
-        if (
-            isKeyPressed(event, Constants.KeyCodes.ENTER) ||
-            isKeyPressed(event, Constants.KeyCodes.SPACE) ||
-            isKeyPressed(event, Constants.KeyCodes.RIGHT)
-        ) {
+        if (isKeyPressed(event, Constants.KeyCodes.ENTER) || isKeyPressed(event, Constants.KeyCodes.SPACE) || isKeyPressed(event, Constants.KeyCodes.RIGHT)) {
             event.preventDefault();
             clearCloseTimer();
             setAnchorElement(event.currentTarget);
@@ -180,16 +166,18 @@ export function SubMenu(props: Props) {
             setAnchorElement((prev) => (prev ? null : event.currentTarget));
             return;
         }
-        dispatch(openModal<SubMenuModalProps>({
-            modalId: menuId,
-            dialogType: SubMenuModal,
-            dialogProps: {
-                menuId,
-                menuAriaLabel,
-                children,
-                subMenuHeader,
-            },
-        }));
+        dispatch(
+            openModal<SubMenuModalProps>({
+                modalId: menuId,
+                dialogType: SubMenuModal,
+                dialogProps: {
+                    menuId,
+                    menuAriaLabel,
+                    children,
+                    subMenuHeader,
+                },
+            }),
+        );
     }
 
     const passedInTriggerButtonProps = {
@@ -204,11 +192,11 @@ export function SubMenu(props: Props) {
         trailingElements,
         isDestructive,
         role,
-        onClick: (isMobileView || (compass && isMobileScreen)) ? handleOnClick : undefined,
+        onClick: isMobileView || (compass && isMobileScreen) ? handleOnClick : undefined,
     };
 
     if (isMobileView) {
-        return (<MenuItem {...passedInTriggerButtonProps}/>);
+        return <MenuItem {...passedInTriggerButtonProps} />;
     }
 
     const menuList = (
@@ -251,16 +239,20 @@ export function SubMenu(props: Props) {
                         'menu_menuStyled--compass': compass,
                     })}
                     transitionDuration={compass ? 0 : undefined}
-                    PaperProps={compass && useHover ? {
-                        onMouseEnter: clearCloseTimer,
-                        onMouseLeave: () => {
-                            clearCloseTimer();
-                            closeTimerRef.current = window.setTimeout(() => {
-                                closeTimerRef.current = null;
-                                setAnchorElement(null);
-                            }, 80);
-                        },
-                    } : undefined}
+                    PaperProps={
+                        compass && useHover
+                            ? {
+                                  onMouseEnter: clearCloseTimer,
+                                  onMouseLeave: () => {
+                                      clearCloseTimer();
+                                      closeTimerRef.current = window.setTimeout(() => {
+                                          closeTimerRef.current = null;
+                                          setAnchorElement(null);
+                                      }, 80);
+                                  },
+                              }
+                            : undefined
+                    }
                 >
                     {compass ? (
                         <PopoverMenu
@@ -344,7 +336,10 @@ const openAtRight = {
     } as PopoverOrigin,
 };
 
-function getOriginOfAnchorAndTransform(forceOpenOnLeft = false, anchorElement: HTMLElement | null): {anchorOrigin: PopoverOrigin; transformOrigin: PopoverOrigin} {
+function getOriginOfAnchorAndTransform(
+    forceOpenOnLeft = false,
+    anchorElement: HTMLElement | null,
+): {anchorOrigin: PopoverOrigin; transformOrigin: PopoverOrigin} {
     if (!anchorElement) {
         return openAtRight;
     }

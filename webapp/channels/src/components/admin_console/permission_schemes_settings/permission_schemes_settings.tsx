@@ -50,12 +50,22 @@ type State = {
 const messages = defineMessages({
     teamOverrideSchemesNoSchemes: {id: 'admin.permissions.teamOverrideSchemesNoSchemes', defaultMessage: 'No team override schemes created.'},
     loadMoreSchemes: {id: 'admin.permissions.loadMoreSchemes', defaultMessage: 'Load more schemes'},
-    introBanner: {id: 'admin.permissions.introBanner', defaultMessage: 'Permission Schemes set the default permissions for Team Admins, Channel Admins and everyone else. Learn more about permission schemes in our <link>documentation</link>.'},
+    introBanner: {
+        id: 'admin.permissions.introBanner',
+        defaultMessage:
+            'Permission Schemes set the default permissions for Team Admins, Channel Admins and everyone else. Learn more about permission schemes in our <link>documentation</link>.',
+    },
     systemSchemeBannerTitle: {id: 'admin.permissions.systemSchemeBannerTitle', defaultMessage: 'System Scheme'},
-    systemSchemeBannerText: {id: 'admin.permissions.systemSchemeBannerText', defaultMessage: 'Set the default permissions inherited by all teams unless a <link>Team Override Scheme</link> is applied.'},
+    systemSchemeBannerText: {
+        id: 'admin.permissions.systemSchemeBannerText',
+        defaultMessage: 'Set the default permissions inherited by all teams unless a <link>Team Override Scheme</link> is applied.',
+    },
     systemSchemeBannerButton: {id: 'admin.permissions.systemSchemeBannerButton', defaultMessage: 'Edit Scheme'},
     teamOverrideSchemesTitle: {id: 'admin.permissions.teamOverrideSchemesTitle', defaultMessage: 'Team Override Schemes'},
-    teamOverrideSchemesBannerText: {id: 'admin.permissions.teamOverrideSchemesBannerText', defaultMessage: 'Use when specific teams need permission exceptions to the <link>System Scheme</link>.'},
+    teamOverrideSchemesBannerText: {
+        id: 'admin.permissions.teamOverrideSchemesBannerText',
+        defaultMessage: 'Use when specific teams need permission exceptions to the <link>System Scheme</link>.',
+    },
     teamOverrideSchemesNewButton: {id: 'admin.permissions.teamOverrideSchemesNewButton', defaultMessage: 'New Team Override Scheme'},
 });
 
@@ -88,18 +98,21 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
 
     componentDidMount() {
         let phase2MigrationIsComplete = true; // Assume migration is complete unless HTTP status code says otherwise.
-        this.props.actions.loadSchemes('team', 0, PAGE_SIZE).then((schemes) => {
-            if (schemes.error.status_code === PHASE_2_MIGRATION_IMCOMPLETE_STATUS_CODE) {
-                phase2MigrationIsComplete = false;
-            }
-            const promises = [];
-            for (const scheme of schemes.data) {
-                promises.push(this.props.actions.loadSchemeTeams(scheme.id));
-            }
-            Promise.all(promises).then(() => this.setState({loading: false, phase2MigrationIsComplete}));
-        }).catch(() => {
-            this.setState({loading: false, phase2MigrationIsComplete});
-        });
+        this.props.actions
+            .loadSchemes('team', 0, PAGE_SIZE)
+            .then((schemes) => {
+                if (schemes.error.status_code === PHASE_2_MIGRATION_IMCOMPLETE_STATUS_CODE) {
+                    phase2MigrationIsComplete = false;
+                }
+                const promises = [];
+                for (const scheme of schemes.data) {
+                    promises.push(this.props.actions.loadSchemeTeams(scheme.id));
+                }
+                Promise.all(promises).then(() => this.setState({loading: false, phase2MigrationIsComplete}));
+            })
+            .catch(() => {
+                this.setState({loading: false, phase2MigrationIsComplete});
+            });
     }
 
     loadMoreSchemes = () => {
@@ -128,7 +141,8 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
             return this.teamOverrideUnavalableView(
                 defineMessage({
                     id: 'admin.permissions.teamOverrideSchemesInProgress',
-                    defaultMessage: 'Migration job in progress: Team Override Schemes are not available until the job server completes the permissions migration. Learn more in the <link>documentation</link>.',
+                    defaultMessage:
+                        'Migration job in progress: Team Override Schemes are not available until the job server completes the permissions migration. Learn more in the <link>documentation</link>.',
                 }),
             );
         }
@@ -136,7 +150,8 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
         return this.teamOverrideUnavalableView(
             defineMessage({
                 id: 'admin.permissions.teamOverrideSchemesNoJobsEnabled',
-                defaultMessage: 'Migration job on hold: Team Override Schemes are not available until the job server can execute the permissions migration. The job will be automatically started when the job server is enabled. Learn more in the <link>documentation</link>.',
+                defaultMessage:
+                    'Migration job on hold: Team Override Schemes are not available until the job server can execute the permissions migration. The job will be automatically started when the job server is enabled. Learn more in the <link>documentation</link>.',
             }),
         );
     };
@@ -195,18 +210,17 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
                         ),
                     }}
                     url='/admin_console/user_management/permissions/team_override_scheme'
-                    disabled={(teamOverrideView !== null) || this.props.isDisabled}
+                    disabled={teamOverrideView !== null || this.props.isDisabled}
                     linkText={messages.teamOverrideSchemesNewButton}
                 >
-                    {schemes.length === 0 && teamOverrideView === null &&
+                    {schemes.length === 0 && teamOverrideView === null && (
                         <div className='no-team-schemes'>
-                            <FormattedMessage
-                                {...messages.teamOverrideSchemesNoSchemes}
-                            />
-                        </div>}
+                            <FormattedMessage {...messages.teamOverrideSchemesNoSchemes} />
+                        </div>
+                    )}
                     {teamOverrideView}
                     {schemes.length > 0 && schemes}
-                    {schemes.length === (PAGE_SIZE * (this.state.page + 1)) &&
+                    {schemes.length === PAGE_SIZE * (this.state.page + 1) && (
                         <button
                             type='button'
                             className='more-schemes theme style--none color--link'
@@ -218,9 +232,10 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
                                 loading={this.state.loadingMore}
                                 text={defineMessage({id: 'admin.permissions.loadingMoreSchemes', defaultMessage: 'Loading...'})}
                             >
-                                <FormattedMessage {...messages.loadMoreSchemes}/>
+                                <FormattedMessage {...messages.loadMoreSchemes} />
                             </LoadingWrapper>
-                        </button>}
+                        </button>
+                    )}
                 </AdminPanelWithLink>
             );
         }
@@ -229,7 +244,7 @@ export default class PermissionSchemesSettings extends React.PureComponent<Props
 
     render = () => {
         if (this.state.loading) {
-            return (<LoadingScreen/>);
+            return <LoadingScreen />;
         }
 
         const teamOverrideView = this.teamOverrideSchemesMigrationView();

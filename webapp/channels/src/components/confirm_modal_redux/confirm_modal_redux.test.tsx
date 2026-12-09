@@ -15,11 +15,7 @@ describe('ConfirmModalRedux', () => {
     };
 
     test('should call closeModal after confirming', async () => {
-        renderWithContext(
-            <ConfirmModalRedux
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<ConfirmModalRedux {...baseProps} />);
 
         expect(screen.getByRole('dialog')).toBeVisible();
         expect(baseProps.onExited).not.toHaveBeenCalled();
@@ -31,11 +27,7 @@ describe('ConfirmModalRedux', () => {
     });
 
     test('should call onExited after cancelling', async () => {
-        renderWithContext(
-            <ConfirmModalRedux
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<ConfirmModalRedux {...baseProps} />);
 
         expect(screen.getByRole('dialog')).toBeVisible();
         expect(baseProps.onExited).not.toHaveBeenCalled();

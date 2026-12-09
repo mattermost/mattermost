@@ -6,10 +6,7 @@ import type {MessageDescriptor} from 'react-intl';
 
 import type {EmojiCategory, Emoji, SystemEmoji, CustomEmoji} from '@mattermost/types/emojis';
 
-import type {
-    CATEGORY_HEADER_ROW,
-    EMOJIS_ROW,
-} from 'components/emoji_picker/constants';
+import type {CATEGORY_HEADER_ROW, EMOJIS_ROW} from 'components/emoji_picker/constants';
 
 export type Category = {
     name: EmojiCategory;

@@ -153,7 +153,7 @@ describe('ProductSwitcherCloudTrialMenuItem', () => {
     });
 
     test('should show Enterprise Advanced Trial during free trial', () => {
-        const trialEndDate = Date.now() + (14 * 24 * 60 * 60 * 1000);
+        const trialEndDate = Date.now() + 14 * 24 * 60 * 60 * 1000;
         const state: DeepPartial<GlobalState> = {
             entities: {
                 ...initialState.entities,

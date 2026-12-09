@@ -42,9 +42,7 @@ describe('actions/new_post', () => {
                     [latestPost.id]: latestPost,
                 },
                 postsInChannel: {
-                    current_channel_id: [
-                        {order: [latestPost.id], recent: true},
-                    ],
+                    current_channel_id: [{order: [latestPost.id], recent: true}],
                 },
                 postsInThread: {},
                 messagesHistory: {
@@ -97,7 +95,15 @@ describe('actions/new_post', () => {
 
     test('completePostReceive', async () => {
         const testStore = mockStore(initialState);
-        const newPost = {id: 'new_post_id', channel_id: 'current_channel_id', message: 'new message', type: Constants.PostTypes.ADD_TO_CHANNEL, user_id: 'some_user_id', create_at: POST_CREATED_TIME, props: {addedUserId: 'other_user_id'}} as unknown as Post;
+        const newPost = {
+            id: 'new_post_id',
+            channel_id: 'current_channel_id',
+            message: 'new message',
+            type: Constants.PostTypes.ADD_TO_CHANNEL,
+            user_id: 'some_user_id',
+            create_at: POST_CREATED_TIME,
+            props: {addedUserId: 'other_user_id'},
+        } as unknown as Post;
         const websocketProps: NewPostActions.NewPostMessageProps = {
             team_id: 'team_id',
             mentions: JSON.stringify(['current_user_id']),
@@ -114,10 +120,7 @@ describe('actions/new_post', () => {
         expect(testStore.getActions()).toEqual([
             {
                 meta: {batch: true},
-                payload: [
-                    INCREASED_POST_VISIBILITY,
-                    receivedNewPost(newPost, false),
-                ],
+                payload: [INCREASED_POST_VISIBILITY, receivedNewPost(newPost, false)],
                 type: 'BATCHING_REDUCER.BATCH',
             },
         ]);
@@ -370,7 +373,13 @@ describe('actions/new_post', () => {
                 },
             } as unknown as GlobalState);
 
-            const actions = NewPostActions.setChannelReadAndViewed(testStore.dispatch, testStore.getState, post2, {} as NewPostActions.NewPostMessageProps, false);
+            const actions = NewPostActions.setChannelReadAndViewed(
+                testStore.dispatch,
+                testStore.getState,
+                post2,
+                {} as NewPostActions.NewPostMessageProps,
+                false,
+            );
 
             expect(actions).toMatchObject([
                 {

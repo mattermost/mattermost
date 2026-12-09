@@ -9,10 +9,7 @@ import AnnouncementBar from 'components/announcement_bar/default_announcement_ba
 import {renderWithContext, userEvent} from 'tests/react_testing_utils';
 
 describe('components/announcement_bar/default_announcement_bar', () => {
-    const originalOffsetWidth = Object.getOwnPropertyDescriptor(
-        HTMLElement.prototype,
-        'offsetWidth',
-    ) as PropertyDescriptor;
+    const originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth') as PropertyDescriptor;
 
     beforeAll(() => {
         Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
@@ -26,7 +23,7 @@ describe('components/announcement_bar/default_announcement_bar', () => {
     });
 
     test('should not show tooltip by default', () => {
-        const wrapper = renderWithContext(<AnnouncementBar message={<span>{'Lorem Ipsum'}</span>}/>);
+        const wrapper = renderWithContext(<AnnouncementBar message={<span>{'Lorem Ipsum'}</span>} />);
 
         wrapper.getByText('Lorem Ipsum');
 
@@ -34,7 +31,7 @@ describe('components/announcement_bar/default_announcement_bar', () => {
     });
 
     test('should show tooltip on hover', async () => {
-        const wrapper = renderWithContext(<AnnouncementBar message={<span>{'Lorem Ipsum'}</span>}/>);
+        const wrapper = renderWithContext(<AnnouncementBar message={<span>{'Lorem Ipsum'}</span>} />);
 
         userEvent.hover(wrapper.getByText('Lorem Ipsum'));
 

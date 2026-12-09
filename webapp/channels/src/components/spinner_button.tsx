@@ -42,17 +42,10 @@ function isMessageDescriptor(text: ReactNode | MessageDescriptor): text is Messa
 }
 
 function renderSpinningText(text: ReactNode | MessageDescriptor): ReactNode {
-    return isMessageDescriptor(text) ? <FormattedMessage {...text}/> : text;
+    return isMessageDescriptor(text) ? <FormattedMessage {...text} /> : text;
 }
 
-const SpinnerButton = ({
-    spinning = false,
-    spinningText,
-    children,
-    disabled,
-    size,
-    ...otherProps
-}: SpinnerButtonProps) => {
+const SpinnerButton = ({spinning = false, spinningText, children, disabled, size, ...otherProps}: SpinnerButtonProps) => {
     return (
         <Button
             disabled={disabled || spinning}

@@ -11,9 +11,12 @@ import SettingsButton from './settings_button';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -58,7 +58,7 @@ describe('components/RootRedirect', () => {
     });
 
     test('should redirect to /login when currentUserId is empty', () => {
-        renderWithContext(<RootRedirect {...defaultProps}/>);
+        renderWithContext(<RootRedirect {...defaultProps} />);
 
         expect(Redirect).toHaveBeenCalledTimes(1);
         expect(Redirect).toHaveBeenCalledWith(
@@ -78,7 +78,7 @@ describe('components/RootRedirect', () => {
             isElegibleForFirstAdmingOnboarding: false,
         };
 
-        renderWithContext(<RootRedirect {...props}/>);
+        renderWithContext(<RootRedirect {...props} />);
 
         expect(GlobalActions.redirectUserToDefaultTeam).toHaveBeenCalledTimes(1);
     });
@@ -97,7 +97,7 @@ describe('components/RootRedirect', () => {
             },
         };
 
-        renderWithContext(<RootRedirect {...props}/>, {}, {history});
+        renderWithContext(<RootRedirect {...props} />, {}, {history});
 
         expect(props.actions.getFirstAdminSetupComplete).toHaveBeenCalledTimes(1);
 
@@ -120,7 +120,7 @@ describe('components/RootRedirect', () => {
             },
         };
 
-        renderWithContext(<RootRedirect {...props}/>, {}, {history});
+        renderWithContext(<RootRedirect {...props} />, {}, {history});
 
         expect(props.actions.getFirstAdminSetupComplete).toHaveBeenCalledTimes(1);
 
@@ -141,7 +141,7 @@ describe('components/RootRedirect', () => {
             },
         };
 
-        renderWithContext(<RootRedirect {...props}/>);
+        renderWithContext(<RootRedirect {...props} />);
 
         expect(props.actions.getFirstAdminSetupComplete).toHaveBeenCalledTimes(1);
 
@@ -162,7 +162,7 @@ describe('components/RootRedirect', () => {
             },
         };
 
-        renderWithContext(<RootRedirect {...props}/>);
+        renderWithContext(<RootRedirect {...props} />);
 
         expect(props.actions.getFirstAdminSetupComplete).toHaveBeenCalledTimes(1);
 

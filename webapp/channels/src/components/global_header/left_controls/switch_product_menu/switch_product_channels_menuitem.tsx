@@ -22,23 +22,21 @@ export default function ProductChannelsMenuItem({isChannelsProductActive, ...fir
     return (
         <Menu.Item
             className='globalHeader-leftControls-productSwitcherMenu-productMenuItem'
-            leadingElement={(
+            leadingElement={
                 <ProductChannelsIcon
                     size={24}
                     aria-hidden='true'
                 />
-            )}
-            labels={(
-                <span>
-                    {'Channels'}
-                </span>
-            )}
-            trailingElements={isChannelsProductActive && (
-                <CheckIcon
-                    size={18}
-                    aria-hidden='true'
-                />
-            )}
+            }
+            labels={<span>{'Channels'}</span>}
+            trailingElements={
+                isChannelsProductActive && (
+                    <CheckIcon
+                        size={18}
+                        aria-hidden='true'
+                    />
+                )
+            }
             onClick={handleClick}
             {...firstMenuItemProps}
         />

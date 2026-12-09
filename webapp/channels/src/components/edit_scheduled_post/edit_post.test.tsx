@@ -57,7 +57,7 @@ describe('components/edit_scheduled_post/edit_post', () => {
     };
 
     function pasteHtml(html: string) {
-        renderWithContext(<EditPost {...baseProps}/>, initialState);
+        renderWithContext(<EditPost {...baseProps} />, initialState);
 
         const textbox = screen.getByTestId('edit_textbox') as HTMLTextAreaElement;
 
@@ -200,9 +200,7 @@ describe('components/edit_scheduled_post/edit_post', () => {
         });
 
         test('should keep the editor open and show the error when the server rejects the update', async () => {
-            nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                reply(400, {message: 'Unable to update scheduled post'});
+            nock(Client4.getBaseRoute()).put(`/posts/schedule/${scheduledPost.id}`).reply(400, {message: 'Unable to update scheduled post'});
 
             const {afterSave} = renderEditor();
 
@@ -214,9 +212,9 @@ describe('components/edit_scheduled_post/edit_post', () => {
         });
 
         test('should close the editor once and clear the edit draft after a successful update', async () => {
-            nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                reply(200, {...scheduledPost, message: 'Updated message'});
+            nock(Client4.getBaseRoute())
+                .put(`/posts/schedule/${scheduledPost.id}`)
+                .reply(200, {...scheduledPost, message: 'Updated message'});
 
             const {store, afterSave} = renderEditor();
 
@@ -232,10 +230,10 @@ describe('components/edit_scheduled_post/edit_post', () => {
         });
 
         test('should keep text typed while the save is pending as a draft', async () => {
-            nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                delay(100).
-                reply(200, {...scheduledPost, message: 'Updated message'});
+            nock(Client4.getBaseRoute())
+                .put(`/posts/schedule/${scheduledPost.id}`)
+                .delay(100)
+                .reply(200, {...scheduledPost, message: 'Updated message'});
 
             const {store, afterSave, remount} = renderEditor();
 
@@ -255,9 +253,9 @@ describe('components/edit_scheduled_post/edit_post', () => {
 
         test('should not keep a draft when a plugin hook changed the submitted message', async () => {
             const hook = jest.fn().mockImplementation((newPost) => Promise.resolve({post: {...newPost, message: 'Hooked message'}}));
-            nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`, (body: ScheduledPost) => body.message === 'Hooked message').
-                reply(200, {...scheduledPost, message: 'Hooked message'});
+            nock(Client4.getBaseRoute())
+                .put(`/posts/schedule/${scheduledPost.id}`, (body: ScheduledPost) => body.message === 'Hooked message')
+                .reply(200, {...scheduledPost, message: 'Hooked message'});
 
             const {store, afterSave, remount} = renderEditor({
                 ...scheduledPostState,
@@ -280,9 +278,12 @@ describe('components/edit_scheduled_post/edit_post', () => {
 
         test('should keep text typed while a plugin hook is pending when the hook restores the original message', async () => {
             let resolveHook: (result: unknown) => void = () => {};
-            const hook = jest.fn().mockImplementation(() => new Promise((resolve) => {
-                resolveHook = resolve;
-            }));
+            const hook = jest.fn().mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolveHook = resolve;
+                    }),
+            );
 
             const {store, afterSave, remount} = renderEditor({
                 ...scheduledPostState,
@@ -310,10 +311,10 @@ describe('components/edit_scheduled_post/edit_post', () => {
         });
 
         test('should not close a reopened editor when a save finishes after cancelling', async () => {
-            nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                delay(100).
-                reply(200, {...scheduledPost, message: 'Updated message'});
+            nock(Client4.getBaseRoute())
+                .put(`/posts/schedule/${scheduledPost.id}`)
+                .delay(100)
+                .reply(200, {...scheduledPost, message: 'Updated message'});
 
             const {afterSave, onCancel} = renderEditor();
 
@@ -340,12 +341,10 @@ describe('components/edit_scheduled_post/edit_post', () => {
         });
 
         test('should allow retrying the save after a server error without changing the text', async () => {
-            nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                reply(400, {message: 'Unable to update scheduled post'});
-            const retry = nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                reply(200, {...scheduledPost, message: 'Updated message'});
+            nock(Client4.getBaseRoute()).put(`/posts/schedule/${scheduledPost.id}`).reply(400, {message: 'Unable to update scheduled post'});
+            const retry = nock(Client4.getBaseRoute())
+                .put(`/posts/schedule/${scheduledPost.id}`)
+                .reply(200, {...scheduledPost, message: 'Updated message'});
 
             const {afterSave} = renderEditor();
 
@@ -363,12 +362,13 @@ describe('components/edit_scheduled_post/edit_post', () => {
         });
 
         test('should allow retrying the save after a plugin hook error without changing the text', async () => {
-            const hook = jest.fn().
-                mockResolvedValueOnce({error: {message: 'Rejected by plugin'}}).
-                mockImplementation((newPost) => Promise.resolve({post: newPost}));
-            const update = nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                reply(200, {...scheduledPost, message: 'Updated message'});
+            const hook = jest
+                .fn()
+                .mockResolvedValueOnce({error: {message: 'Rejected by plugin'}})
+                .mockImplementation((newPost) => Promise.resolve({post: newPost}));
+            const update = nock(Client4.getBaseRoute())
+                .put(`/posts/schedule/${scheduledPost.id}`)
+                .reply(200, {...scheduledPost, message: 'Updated message'});
 
             const {afterSave} = renderEditor({
                 ...scheduledPostState,
@@ -390,9 +390,9 @@ describe('components/edit_scheduled_post/edit_post', () => {
         });
 
         test('should block saving a message over the length limit until it is shortened', async () => {
-            const update = nock(Client4.getBaseRoute()).
-                put(`/posts/schedule/${scheduledPost.id}`).
-                reply(200, {...scheduledPost, message: 'Short'});
+            const update = nock(Client4.getBaseRoute())
+                .put(`/posts/schedule/${scheduledPost.id}`)
+                .reply(200, {...scheduledPost, message: 'Short'});
 
             const {afterSave} = renderEditor({
                 ...scheduledPostState,
@@ -454,9 +454,12 @@ describe('components/edit_scheduled_post/edit_post', () => {
         test('should not overwrite a newer draft when deleting the scheduled post fails', async () => {
             const {store, onDeleteScheduledPost} = renderEditor();
             let resolveDelete: (result: {error?: string}) => void = () => {};
-            onDeleteScheduledPost.mockImplementation(() => new Promise((resolve) => {
-                resolveDelete = resolve;
-            }));
+            onDeleteScheduledPost.mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolveDelete = resolve;
+                    }),
+            );
 
             await typeAndPersistDraft(store, 'Draft text');
             fireEvent.input(getTextbox(), {target: {value: ''}});
@@ -482,9 +485,12 @@ describe('components/edit_scheduled_post/edit_post', () => {
         test('should not restore the cleared draft over text typed while a failed delete was in flight', async () => {
             const {store, onDeleteScheduledPost} = renderEditor();
             let resolveDelete: (result: {error?: string}) => void = () => {};
-            onDeleteScheduledPost.mockImplementation(() => new Promise((resolve) => {
-                resolveDelete = resolve;
-            }));
+            onDeleteScheduledPost.mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolveDelete = resolve;
+                    }),
+            );
 
             await typeAndPersistDraft(store, 'Draft text');
             fireEvent.input(getTextbox(), {target: {value: ''}});

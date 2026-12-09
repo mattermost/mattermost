@@ -33,9 +33,7 @@ describe('CommandSuggestion', () => {
     };
 
     test('should render', () => {
-        const {container} = renderWithContext(
-            <CommandSuggestion {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<CommandSuggestion {...baseProps} />);
 
         const titleElement = container.querySelector('.slash-command__title');
         expect(titleElement?.textContent).toEqual('invite @[username] ~[channel]');
@@ -78,14 +76,16 @@ describe('CommandProvider', () => {
         test('should fetch command autocomplete results from the server', async () => {
             const f = Client4.getCommandAutocompleteSuggestionsList;
 
-            const mockFunc = jest.fn().mockResolvedValue([{
-                Suggestion: 'issue',
-                Complete: 'jira issue',
-                Hint: 'hint',
-                IconData: 'icon_data',
-                Description: 'description',
-                type: 'commands',
-            }]);
+            const mockFunc = jest.fn().mockResolvedValue([
+                {
+                    Suggestion: 'issue',
+                    Complete: 'jira issue',
+                    Hint: 'hint',
+                    IconData: 'icon_data',
+                    Description: 'description',
+                    type: 'commands',
+                },
+            ]);
             Client4.getCommandAutocompleteSuggestionsList = mockFunc;
 
             const provider = new CommandProvider({
@@ -101,14 +101,18 @@ describe('CommandProvider', () => {
 
             const expected = {
                 matchedPretext: '/jira issue',
-                groups: [commandsGroup([{
-                    Complete: '/jira issue',
-                    Suggestion: '/issue',
-                    Hint: 'hint',
-                    IconData: 'icon_data',
-                    Description: 'description',
-                    type: 'commands',
-                }])],
+                groups: [
+                    commandsGroup([
+                        {
+                            Complete: '/jira issue',
+                            Suggestion: '/issue',
+                            Hint: 'hint',
+                            IconData: 'icon_data',
+                            Description: 'description',
+                            type: 'commands',
+                        },
+                    ]),
+                ],
             };
             expect(callback).toHaveBeenCalledWith(expected);
 
@@ -118,14 +122,16 @@ describe('CommandProvider', () => {
         test('should use the app command parser', async () => {
             const f = Client4.getCommandAutocompleteSuggestionsList;
 
-            const mockFunc = jest.fn().mockResolvedValue([{
-                Suggestion: 'issue',
-                Complete: 'jira issue',
-                Hint: 'hint',
-                IconData: 'icon_data',
-                Description: 'description',
-                type: 'commands',
-            }]);
+            const mockFunc = jest.fn().mockResolvedValue([
+                {
+                    Suggestion: 'issue',
+                    Complete: 'jira issue',
+                    Hint: 'hint',
+                    IconData: 'icon_data',
+                    Description: 'description',
+                    type: 'commands',
+                },
+            ]);
             Client4.getCommandAutocompleteSuggestionsList = mockFunc;
 
             const provider = new CommandProvider({
@@ -141,14 +147,18 @@ describe('CommandProvider', () => {
 
             const expected = {
                 matchedPretext: '/jira issue',
-                groups: [commandsGroup([{
-                    Complete: '/jira issue',
-                    Suggestion: '/issue',
-                    Hint: 'hint',
-                    IconData: 'icon_data',
-                    Description: 'description',
-                    type: 'commands',
-                }])],
+                groups: [
+                    commandsGroup([
+                        {
+                            Complete: '/jira issue',
+                            Suggestion: '/issue',
+                            Hint: 'hint',
+                            IconData: 'icon_data',
+                            Description: 'description',
+                            type: 'commands',
+                        },
+                    ]),
+                ],
             };
             expect(callback).toHaveBeenCalledWith(expected);
 
@@ -210,11 +220,13 @@ test('handleWebapp calls backend with command lowercased but args preserved', as
 
     expect(argTeamId).toBe('current_team');
 
-    expect(argOpts).toEqual(expect.objectContaining({
-        channel_id: 'current_channel',
-        root_id: 'current_root',
-        team_id: 'current_team',
-    }));
+    expect(argOpts).toEqual(
+        expect.objectContaining({
+            channel_id: 'current_channel',
+            root_id: 'current_root',
+            team_id: 'current_team',
+        }),
+    );
 
     Client4.getCommandAutocompleteSuggestionsList = original;
 });
@@ -249,13 +261,18 @@ test('should drop the results of an older command that arrive after those of a n
 
     let resolveOlder: (value: AutocompleteSuggestion[]) => void = () => {};
     let resolveNewer: (value: AutocompleteSuggestion[]) => void = () => {};
-    Client4.getCommandAutocompleteSuggestionsList = jest.fn().
-        mockReturnValueOnce(new Promise((resolve) => {
-            resolveOlder = resolve;
-        })).
-        mockReturnValueOnce(new Promise((resolve) => {
-            resolveNewer = resolve;
-        }));
+    Client4.getCommandAutocompleteSuggestionsList = jest
+        .fn()
+        .mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveOlder = resolve;
+            }),
+        )
+        .mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveNewer = resolve;
+            }),
+        );
 
     const provider = new CommandProvider({
         teamId: 'current_team',

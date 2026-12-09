@@ -36,12 +36,12 @@ jest.mock('../index', () => {
 
 describe('components/admin_console/feature_discovery/features/DataSpillageFeatureDiscovery', () => {
     it('renders the Data Spillage discovery card', () => {
-        renderWithContext(<DataSpillageFeatureDiscovery/>);
+        renderWithContext(<DataSpillageFeatureDiscovery />);
 
         expect(screen.getByText('Handle data spillage with Mattermost Enterprise Advanced')).toBeInTheDocument();
-        expect(screen.getByText(
-            'Set up the ability for users to quarantine messages so designated Content Reviewers can decide whether to keep or remove them.',
-        )).toBeInTheDocument();
+        expect(
+            screen.getByText('Set up the ability for users to quarantine messages so designated Content Reviewers can decide whether to keep or remove them.'),
+        ).toBeInTheDocument();
 
         expect(screen.getByRole('button', {name: 'Contact sales'})).toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Learn more'})).toHaveAttribute(

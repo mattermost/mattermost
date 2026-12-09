@@ -12,15 +12,13 @@ type Props = {
     updateOption: (checked: boolean, name: string) => void;
 };
 
-function FilterCheckbox({
-    name,
-    checked,
-    label,
-    updateOption,
-}: Props) {
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        updateOption(e.target.checked, name);
-    }, [name, updateOption]);
+function FilterCheckbox({name, checked, label, updateOption}: Props) {
+    const handleChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            updateOption(e.target.checked, name);
+        },
+        [name, updateOption],
+    );
 
     return (
         <div className='FilterList_checkbox'>

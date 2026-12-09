@@ -18,10 +18,14 @@ import DataPrefetch from './index';
 
 const mockQueue: Array<() => Promise<void>> = [];
 
-jest.mock('p-queue', () => class PQueueMock {
-    add = (o: () => Promise<void>) => mockQueue.push(o);
-    clear = () => mockQueue.splice(0, mockQueue.length);
-});
+jest.mock(
+    'p-queue',
+    () =>
+        class PQueueMock {
+            add = (o: () => Promise<void>) => mockQueue.push(o);
+            clear = () => mockQueue.splice(0, mockQueue.length);
+        },
+);
 
 jest.mock('actions/user_actions', () => ({
     loadProfilesForSidebar: jest.fn(() => Promise.resolve({})),
@@ -112,7 +116,7 @@ describe('components/data_prefetch (connected)', () => {
     ] as Array<[string, Array<DeepPartial<GlobalState>>]>)(
         'should not load profiles for the sidebar until the %s arrive last',
         async (_, [first, second, last]) => {
-            const {updateStoreState} = renderWithContext(<DataPrefetch/>, nothingLoaded);
+            const {updateStoreState} = renderWithContext(<DataPrefetch />, nothingLoaded);
 
             updateStoreState(first);
             await runPostRenderAct();
@@ -132,7 +136,7 @@ describe('components/data_prefetch (connected)', () => {
     );
 
     test('should only load profiles for the sidebar once', async () => {
-        const {updateStoreState} = renderWithContext(<DataPrefetch/>, nothingLoaded);
+        const {updateStoreState} = renderWithContext(<DataPrefetch />, nothingLoaded);
 
         updateStoreState(categoriesLoaded);
         updateStoreState(initChannelsLoaded);

@@ -2,9 +2,7 @@
 // See LICENSE.txt for license information.
 
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {
-    isCollapsedThreadsEnabled,
-} from 'mattermost-redux/selectors/entities/preferences';
+import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 
 import {makeGetDraftsCount} from 'selectors/drafts';
 

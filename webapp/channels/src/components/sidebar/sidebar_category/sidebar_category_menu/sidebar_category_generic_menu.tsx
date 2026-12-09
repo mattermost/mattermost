@@ -5,9 +5,7 @@ import classNames from 'classnames';
 import React, {memo, useState} from 'react';
 import {useIntl} from 'react-intl';
 
-import {
-    DotsVerticalIcon,
-} from '@mattermost/compass-icons/components';
+import {DotsVerticalIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
 import * as Menu from 'components/menu';
@@ -19,11 +17,7 @@ type Props = {
     name: string;
 };
 
-const SidebarCategoryGenericMenu = ({
-    id,
-    children,
-    name,
-}: Props) => {
+const SidebarCategoryGenericMenu = ({id, children, name}: Props) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     const {formatMessage} = useIntl();
@@ -34,14 +28,10 @@ const SidebarCategoryGenericMenu = ({
 
     return (
         <div
-            className={classNames(
-                'SidebarMenu',
-                'MenuWrapper',
-                {
-                    'MenuWrapper--open': isMenuOpen,
-                    menuOpen: isMenuOpen,
-                },
-            )}
+            className={classNames('SidebarMenu', 'MenuWrapper', {
+                'MenuWrapper--open': isMenuOpen,
+                menuOpen: isMenuOpen,
+            })}
         >
             <Menu.Container
                 menuButton={{
@@ -49,7 +39,7 @@ const SidebarCategoryGenericMenu = ({
                     'aria-label': formatMessage({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name}),
                     as: SidebarMenuTrigger,
                     class: 'SidebarMenu_menuButton',
-                    children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                    children: <Icon glyph={<DotsVerticalIcon />} />,
                 }}
                 menuButtonTooltip={{
                     text: formatMessage({id: 'sidebar_left.sidebar_category_menu.editCategory', defaultMessage: '{name} category options'}, {name}),

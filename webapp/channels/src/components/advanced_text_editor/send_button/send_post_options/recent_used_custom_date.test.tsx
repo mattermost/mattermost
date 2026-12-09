@@ -25,7 +25,7 @@ jest.mock('components/menu', () => ({
             {trailingElements}
         </div>
     )),
-    Separator: jest.fn(() => <div className='menu-separator'/>),
+    Separator: jest.fn(() => <div className='menu-separator' />),
 }));
 
 const initialState = {

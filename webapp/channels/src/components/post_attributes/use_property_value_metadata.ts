@@ -31,10 +31,7 @@ import {textSubtype} from 'components/properties_card_view/propertyValueRenderer
  * the renderer falls back, rather than this firing a request per chip per post
  * across the whole message list.
  */
-export function usePropertyValueMetadata(
-    field: PropertyField,
-    value: PropertyValue<unknown>,
-): FieldMetadata | undefined {
+export function usePropertyValueMetadata(field: PropertyField, value: PropertyValue<unknown>): FieldMetadata | undefined {
     const subType = field.type === 'text' ? textSubtype(field) : '';
     const id = typeof value.value === 'string' ? value.value : '';
 
@@ -50,14 +47,14 @@ export function usePropertyValueMetadata(
 
     return useMemo(() => {
         switch (subType) {
-        case 'post':
-            return {post, channel, team};
-        case 'channel':
-            return {channel};
-        case 'team':
-            return {team};
-        default:
-            return undefined;
+            case 'post':
+                return {post, channel, team};
+            case 'channel':
+                return {channel};
+            case 'team':
+                return {team};
+            default:
+                return undefined;
         }
     }, [subType, post, channel, team]);
 }

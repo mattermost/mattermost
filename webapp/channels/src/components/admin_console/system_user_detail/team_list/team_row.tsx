@@ -94,21 +94,13 @@ export default class TeamRow extends React.PureComponent<Props> {
                         </div>
                         <div className='col-md-auto'>
                             <b>{team.display_name}</b>
-                            {team.description && (
-                                <div className='overflow--ellipsis text-nowrap TeamRow__team-description'>
-                                    {team.description}
-                                </div>)}
+                            {team.description && <div className='overflow--ellipsis text-nowrap TeamRow__team-description'>{team.description}</div>}
                         </div>
-
                     </div>
 
-                    <span className='TeamRow__description'>
-                        {this.renderTeamType(team)}
-                    </span>
+                    <span className='TeamRow__description'>{this.renderTeamType(team)}</span>
 
-                    <span className='TeamRow__description'>
-                        {this.renderTeamRole(team)}
-                    </span>
+                    <span className='TeamRow__description'>{this.renderTeamRole(team)}</span>
 
                     <span className='TeamRow__actions'>
                         <TeamListDropdown

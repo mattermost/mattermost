@@ -64,10 +64,14 @@ describe('Helpers', () => {
         test.each([
             ['"', '\\!'],
             ["'", '\\&'],
-        ])('with an unterminated %p quoted value repeating %p should not backtrack', (quote, escaped) => {
-            const value = escaped.repeat(80);
+        ])(
+            'with an unterminated %p quoted value repeating %p should not backtrack',
+            (quote, escaped) => {
+                const value = escaped.repeat(80);
 
-            expect(extractFilenameFromContentDisposition(`attachment; filename=${quote}${value}`, fallback)).toEqual(`${quote}${value}`);
-        }, 1000);
+                expect(extractFilenameFromContentDisposition(`attachment; filename=${quote}${value}`, fallback)).toEqual(`${quote}${value}`);
+            },
+            1000,
+        );
     });
 });

@@ -45,7 +45,7 @@ export const getChannelIdsForAccessControlPolicy = createSelector(
 ) as (state: GlobalState, parentId: string) => string[];
 
 export function makeGetChannelsInAccessControlPolicy() {
-    return (createSelector(
+    return createSelector(
         'getChannelsInAccessControlPolicy',
         (state: GlobalState) => state.entities.channels.channels,
         (state: GlobalState, props: {policyId: string}) => getChannelIdsForAccessControlPolicy(state, props.policyId),
@@ -72,9 +72,13 @@ export function makeGetChannelsInAccessControlPolicy() {
             });
 
             return policyChannels;
-        }) as (b: GlobalState, a: {
-        policyId: string;
-    }) => ChannelWithTeamData[]);
+        },
+    ) as (
+        b: GlobalState,
+        a: {
+            policyId: string;
+        },
+    ) => ChannelWithTeamData[];
 }
 
 export function searchChannelsInheritsPolicy(state: GlobalState, policyId: string, term: string, filters: ChannelSearchOpts): Channel[] {

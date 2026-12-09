@@ -38,7 +38,6 @@ export type HealthFinding = {
 };
 
 export type HealthFindingList = {
-
     // When the server last evaluated, across every stored finding whatever the filter; 0 if never.
     evaluated_at: number;
     findings: HealthFinding[];

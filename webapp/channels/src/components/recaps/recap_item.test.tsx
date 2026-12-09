@@ -45,13 +45,13 @@ jest.mock('components/confirm_modal', () => {
 
 jest.mock('./recap_channel_card', () => {
     return function RecapChannelCard() {
-        return <div data-testid='recap-channel-card'/>;
+        return <div data-testid='recap-channel-card' />;
     };
 });
 
 jest.mock('./recap_processing', () => {
     return function RecapProcessing() {
-        return <div data-testid='recap-processing'/>;
+        return <div data-testid='recap-processing' />;
     };
 });
 

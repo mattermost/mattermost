@@ -13,12 +13,7 @@ import NotificationPermissionNeverGrantedBar from 'components/announcement_bar/n
 import NotificationPermissionUnsupportedBar from 'components/announcement_bar/notification_permission_bar/notification_permission_unsupported_bar';
 import {useDesktopAppNotificationPermission} from 'components/common/hooks/use_desktop_notification_permission';
 
-import {
-    isNotificationAPISupported,
-    NotificationPermissionDenied,
-    NotificationPermissionNeverGranted,
-    getNotificationPermission,
-} from 'utils/notifications';
+import {isNotificationAPISupported, NotificationPermissionDenied, NotificationPermissionNeverGranted, getNotificationPermission} from 'utils/notifications';
 
 export default function NotificationPermissionBar() {
     const isLoggedIn = Boolean(useSelector(getCurrentUserId));
@@ -38,12 +33,12 @@ export default function NotificationPermissionBar() {
     // When browser does not support notification API, we show the notification bar to update browser
     // Don't show for MS 365 mobile apps (Teams, Outlook) as they intentionally don't support notifications
     if (!isNotificationAPISupported() && !UserAgent.isM365Mobile()) {
-        return <NotificationPermissionUnsupportedBar/>;
+        return <NotificationPermissionUnsupportedBar />;
     }
 
     // When user has not granted permission, we show the notification bar to request permission
     if (getNotificationPermission() === NotificationPermissionNeverGranted) {
-        return <NotificationPermissionNeverGrantedBar/>;
+        return <NotificationPermissionNeverGrantedBar />;
     }
 
     // When user has denied permission, we don't show since user explicitly denied permission

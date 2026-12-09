@@ -48,9 +48,7 @@ const ScheduledRecapItem = ({scheduledRecap, onEdit}: Props) => {
         setIsToggling(true);
 
         try {
-            const action = scheduledRecap.enabled ?
-                pauseScheduledRecap(scheduledRecap.id) :
-                resumeScheduledRecap(scheduledRecap.id);
+            const action = scheduledRecap.enabled ? pauseScheduledRecap(scheduledRecap.id) : resumeScheduledRecap(scheduledRecap.id);
             await dispatch(action);
         } finally {
             setIsToggling(false);
@@ -58,7 +56,7 @@ const ScheduledRecapItem = ({scheduledRecap, onEdit}: Props) => {
     }, [dispatch, scheduledRecap.id, scheduledRecap.enabled, isToggling]);
 
     const handleDelete = useCallback(async () => {
-        const result = await dispatch(deleteScheduledRecap(scheduledRecap.id)) as ActionResult;
+        const result = (await dispatch(deleteScheduledRecap(scheduledRecap.id))) as ActionResult;
         if (result?.error) {
             return;
         }
@@ -109,9 +107,10 @@ const ScheduledRecapItem = ({scheduledRecap, onEdit}: Props) => {
                             disabled={isToggling}
                             data-testid={`toggle-${scheduledRecap.id}-button`}
                             tabIndex={0}
-                            aria-label={scheduledRecap.enabled ?
-                                formatMessage({id: 'recaps.scheduled.toggle.active', defaultMessage: 'Active - click to pause'}) :
-                                formatMessage({id: 'recaps.scheduled.toggle.paused', defaultMessage: 'Paused - click to resume'})
+                            aria-label={
+                                scheduledRecap.enabled
+                                    ? formatMessage({id: 'recaps.scheduled.toggle.active', defaultMessage: 'Active - click to pause'})
+                                    : formatMessage({id: 'recaps.scheduled.toggle.paused', defaultMessage: 'Paused - click to resume'})
                             }
                         />
                     </div>
@@ -121,7 +120,7 @@ const ScheduledRecapItem = ({scheduledRecap, onEdit}: Props) => {
                             id: buttonId,
                             as: ScheduledRecapMenuTrigger,
                             'aria-label': menuLabel,
-                            children: <Icon glyph={<DotsHorizontalIcon/>}/>,
+                            children: <Icon glyph={<DotsHorizontalIcon />} />,
                         }}
                         menuButtonTooltip={{
                             text: menuLabel,
@@ -140,12 +139,12 @@ const ScheduledRecapItem = ({scheduledRecap, onEdit}: Props) => {
                         }}
                     >
                         <Menu.Item
-                            leadingElement={<PencilOutlineIcon size={18}/>}
+                            leadingElement={<PencilOutlineIcon size={18} />}
                             labels={<span>{formatMessage({id: 'recaps.scheduled.menu.edit', defaultMessage: 'Edit'})}</span>}
                             onClick={handleEdit}
                         />
                         <Menu.Item
-                            leadingElement={<TrashCanOutlineIcon size={18}/>}
+                            leadingElement={<TrashCanOutlineIcon size={18} />}
                             labels={<span>{formatMessage({id: 'recaps.scheduled.menu.delete', defaultMessage: 'Delete'})}</span>}
                             onClick={() => setShowDeleteConfirm(true)}
                             isDestructive={true}

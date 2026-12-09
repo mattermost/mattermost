@@ -33,9 +33,7 @@ describe('components/SharedUserIndicator', () => {
     });
 
     test('should render without tooltip', () => {
-        renderWithContext(
-            <SharedUserIndicator withTooltip={false}/>,
-        );
+        renderWithContext(<SharedUserIndicator withTooltip={false} />);
 
         const icon = screen.getByTestId('SharedUserIcon');
         expect(icon).toHaveClass('icon-circle-multiple-outline');
@@ -64,9 +62,7 @@ describe('components/SharedUserIndicator', () => {
     test('should render with default tooltip when no remote names', async () => {
         jest.useFakeTimers();
 
-        renderWithContext(
-            <SharedUserIndicator withTooltip={true}/>,
-        );
+        renderWithContext(<SharedUserIndicator withTooltip={true} />);
 
         const icon = screen.getByTestId('SharedUserIcon');
         expect(icon).toHaveClass('icon-circle-multiple-outline');

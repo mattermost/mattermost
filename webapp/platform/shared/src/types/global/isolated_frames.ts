@@ -13,7 +13,6 @@
 export type IsolatedFrameMessageHandler = (event: MessageEvent) => void;
 
 export type PublishedIsolatedFrameUtils = {
-
     /**
      * Routes every `message` event posted to this window from `frame`, or from any
      * frame nested inside it, to `handler` alone. Messages are matched by the

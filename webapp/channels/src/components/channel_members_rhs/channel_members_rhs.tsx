@@ -95,7 +95,14 @@ export interface Props {
         closeRightHandSide: () => void;
         goBack: () => void;
         setChannelMembersRhsSearchTerm: (terms: string) => void;
-        loadProfilesAndReloadChannelMembers: (page: number, perParge: number, channelId: string, sort: string, options?: Record<string, unknown>, reconcile?: boolean) => void;
+        loadProfilesAndReloadChannelMembers: (
+            page: number,
+            perParge: number,
+            channelId: string,
+            sort: string,
+            options?: Record<string, unknown>,
+            reconcile?: boolean,
+        ) => void;
         loadMyChannelMemberAndRole: (channelId: string) => void;
         setEditChannelMembers: (active: boolean) => void;
         searchProfilesAndChannelMembers: (term: string, options: any) => Promise<{data: UserProfile[]}>;
@@ -141,11 +148,7 @@ export default function ChannelMembersRHS({
     // could not be resumed (e.g. after a server restart), meaning membership events
     // emitted while we were disconnected were not replayed. Reload the roster then.
     const connectionId = useSelector(getConnectionId);
-    const {structuredAttributes, loading} = useAccessControlAttributes(
-        EntityType.Channel,
-        channel.id,
-        isMembershipPolicy && indicatorsEnabled,
-    );
+    const {structuredAttributes, loading} = useAccessControlAttributes(EntityType.Channel, channel.id, isMembershipPolicy && indicatorsEnabled);
 
     // Memoise the rendered access-control tags so they don't re-render on
     // every unrelated state change in the centre channel.
@@ -193,7 +196,7 @@ export default function ChannelMembersRHS({
             if (listcp.length === 0) {
                 let text = null;
                 if (member.membership?.scheme_admin === true) {
-                    text = <FormattedMessage {...messages.adminTitle[channelKind]}/>;
+                    text = <FormattedMessage {...messages.adminTitle[channelKind]} />;
                 } else {
                     text = (
                         <FormattedMessage
@@ -211,12 +214,14 @@ export default function ChannelMembersRHS({
             } else if (!memberDone && member.membership?.scheme_admin === false) {
                 listcp.push({
                     type: ListItemType.Separator,
-                    data: <div className='channel-members-rhs__member-list-separator'>
-                        <FormattedMessage
-                            id='channel_members_rhs.list.channel_members_title'
-                            defaultMessage='MEMBERS'
-                        />
-                    </div>,
+                    data: (
+                        <div className='channel-members-rhs__member-list-separator'>
+                            <FormattedMessage
+                                id='channel_members_rhs.list.channel_members_title'
+                                defaultMessage='MEMBERS'
+                            />
+                        </div>
+                    ),
                 });
                 memberDone = true;
             }
@@ -249,19 +254,23 @@ export default function ChannelMembersRHS({
             actions.countPendingChannelJoinRequests(channel.id);
         }
 
-    // connectionId is included so the roster is reloaded on a fresh websocket
-    // connection: adds/removes that happened while we were disconnected (e.g. a
-    // shared-channel membership sync during a server restart) are otherwise never
-    // reflected, since the missed websocket events are not replayed.
+        // connectionId is included so the roster is reloaded on a fresh websocket
+        // connection: adds/removes that happened while we were disconnected (e.g. a
+        // shared-channel membership sync during a server restart) are otherwise never
+        // reflected, since the missed websocket events are not replayed.
     }, [channel.id, channel.type, canManageJoinRequests, connectionId]);
 
     const setSearchTerms = async (terms: string) => {
         actions.setChannelMembersRhsSearchTerm(terms);
     };
 
-    const doSearch = useMemo(() => debounce(async (terms: string) => {
-        await actions.searchProfilesAndChannelMembers(terms, {in_team_id: channel.team_id, in_channel_id: channel.id});
-    }, Constants.SEARCH_TIMEOUT_MILLISECONDS), [actions.searchProfilesAndChannelMembers, channel]);
+    const doSearch = useMemo(
+        () =>
+            debounce(async (terms: string) => {
+                await actions.searchProfilesAndChannelMembers(terms, {in_team_id: channel.team_id, in_channel_id: channel.id});
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS),
+        [actions.searchProfilesAndChannelMembers, channel],
+    );
 
     useEffect(() => {
         if (searchTerms) {
@@ -285,15 +294,18 @@ export default function ChannelMembersRHS({
         });
     };
 
-    const openDirectMessage = useCallback(async (user: UserProfile) => {
-        // we first prepare the DM channel...
-        await actions.openDirectChannelToUserId(user.id);
+    const openDirectMessage = useCallback(
+        async (user: UserProfile) => {
+            // we first prepare the DM channel...
+            await actions.openDirectChannelToUserId(user.id);
 
-        // ... and then redirect to it
-        history.push(teamUrl + '/messages/@' + user.username);
+            // ... and then redirect to it
+            history.push(teamUrl + '/messages/@' + user.username);
 
-        await actions.closeRightHandSide();
-    }, [actions.openDirectChannelToUserId, history, teamUrl, actions.closeRightHandSide]);
+            await actions.closeRightHandSide();
+        },
+        [actions.openDirectChannelToUserId, history, teamUrl, actions.closeRightHandSide],
+    );
 
     const loadMore = useCallback(async () => {
         setIsNextPageLoading(true);
@@ -302,8 +314,7 @@ export default function ChannelMembersRHS({
         setPage(page + 1);
 
         setIsNextPageLoading(false);
-    }, [actions.loadProfilesAndReloadChannelMembers, page, channel.id],
-    );
+    }, [actions.loadProfilesAndReloadChannelMembers, page, channel.id]);
 
     const showPendingJoinRequests = canManageJoinRequests;
 
@@ -312,7 +323,6 @@ export default function ChannelMembersRHS({
             id='rhsContainer'
             className='sidebar-right__body channel-members-rhs'
         >
-
             <Header
                 channel={channel}
                 canGoBack={canGoBack}
@@ -346,24 +356,27 @@ export default function ChannelMembersRHS({
             />
 
             {/* Users with user management permissions have special restrictions in the default channel */}
-            {(editing && isDefaultChannel && !currentUserIsChannelAdmin) && (
+            {editing && isDefaultChannel && !currentUserIsChannelAdmin && (
                 <div className='channel-members-rhs__alert-container'>
                     <AlertBanner
                         mode='info'
                         variant='app'
-                        message={formatMessage({
-                            id: 'channel_members_rhs.default_channel_moderation_restrictions',
-                            defaultMessage: 'In this channel, you can only remove guests. Only <link>channel admins</link> can manage other members.',
-                        }, {
-                            link: (msg: React.ReactNode) => (
-                                <ExternalLink
-                                    href='https://docs.mattermost.com/welcome/about-user-roles.html#channel-admin'
-                                    location='channel_members_rhs'
-                                >
-                                    {msg}
-                                </ExternalLink>
-                            ),
-                        })}
+                        message={formatMessage(
+                            {
+                                id: 'channel_members_rhs.default_channel_moderation_restrictions',
+                                defaultMessage: 'In this channel, you can only remove guests. Only <link>channel admins</link> can manage other members.',
+                            },
+                            {
+                                link: (msg: React.ReactNode) => (
+                                    <ExternalLink
+                                        href='https://docs.mattermost.com/welcome/about-user-roles.html#channel-admin'
+                                        location='channel_members_rhs'
+                                    >
+                                        {msg}
+                                    </ExternalLink>
+                                ),
+                            },
+                        )}
                     />
                 </div>
             )}

@@ -12,34 +12,27 @@ describe('usePropertyCardViewTeamLoader', () => {
 
     describe('with store team loading', () => {
         test('should return the team from store when available and no getTeam provided', () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader('team1'),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePropertyCardViewTeamLoader('team1'), {
+                entities: {
+                    teams: {
                         teams: {
-                            teams: {
-                                team1,
-                            },
+                            team1,
                         },
                     },
                 },
-            );
+            });
 
             expect(result.current).toBe(team1);
         });
 
         test('should return undefined when team not in store and no getTeam provided', () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader('team1'),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewTeamLoader('team1'));
 
             expect(result.current).toBe(undefined);
         });
 
         test('should return undefined when no teamId provided', () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader(),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewTeamLoader());
 
             expect(result.current).toBe(undefined);
         });
@@ -49,9 +42,7 @@ describe('usePropertyCardViewTeamLoader', () => {
         test('should use getTeam when provided and team not in store', async () => {
             const getTeamMock = jest.fn().mockResolvedValue(team1);
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader('team1', getTeamMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewTeamLoader('team1', getTeamMock));
 
             expect(result.current).toBe(undefined);
             expect(getTeamMock).toHaveBeenCalledWith('team1');
@@ -65,18 +56,15 @@ describe('usePropertyCardViewTeamLoader', () => {
             const mockedTeam1 = TestHelper.getTeamMock({id: 'team1', display_name: 'Mocked Team 1'});
             const getTeamMock = jest.fn().mockResolvedValue(mockedTeam1);
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader('team1', getTeamMock),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePropertyCardViewTeamLoader('team1', getTeamMock), {
+                entities: {
+                    teams: {
                         teams: {
-                            teams: {
-                                team1,
-                            },
+                            team1,
                         },
                     },
                 },
-            );
+            });
 
             await waitFor(() => {
                 expect(result.current).toBe(mockedTeam1);
@@ -88,17 +76,12 @@ describe('usePropertyCardViewTeamLoader', () => {
             const getTeamMock = jest.fn().mockRejectedValue(new Error('Network error'));
             const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader('team1', getTeamMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewTeamLoader('team1', getTeamMock));
 
             expect(result.current).toBe(undefined);
 
             await waitFor(() => {
-                expect(consoleSpy).toHaveBeenCalledWith(
-                    'Error occurred while fetching team for post preview property renderer',
-                    expect.any(Error),
-                );
+                expect(consoleSpy).toHaveBeenCalledWith('Error occurred while fetching team for post preview property renderer', expect.any(Error));
             });
 
             expect(result.current).toBe(undefined);
@@ -108,9 +91,7 @@ describe('usePropertyCardViewTeamLoader', () => {
         test('should only call getTeam once per teamId', async () => {
             const getTeamMock = jest.fn().mockResolvedValue(team1);
 
-            const {result, rerender} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader('team1', getTeamMock),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePropertyCardViewTeamLoader('team1', getTeamMock));
 
             expect(getTeamMock).toHaveBeenCalledTimes(1);
 
@@ -127,14 +108,10 @@ describe('usePropertyCardViewTeamLoader', () => {
         });
 
         test('should call getTeam again when teamId changes', async () => {
-            const getTeamMock = jest.fn().
-                mockResolvedValueOnce(team1).
-                mockResolvedValueOnce(team2);
+            const getTeamMock = jest.fn().mockResolvedValueOnce(team1).mockResolvedValueOnce(team2);
 
             let teamId = 'team1';
-            const {result, rerender} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader(teamId, getTeamMock),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePropertyCardViewTeamLoader(teamId, getTeamMock));
 
             expect(getTeamMock).toHaveBeenCalledWith('team1');
 
@@ -158,9 +135,7 @@ describe('usePropertyCardViewTeamLoader', () => {
         test('should not call getTeam when teamId is empty', () => {
             const getTeamMock = jest.fn();
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewTeamLoader('', getTeamMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewTeamLoader('', getTeamMock));
 
             expect(result.current).toBe(undefined);
             expect(getTeamMock).not.toHaveBeenCalled();

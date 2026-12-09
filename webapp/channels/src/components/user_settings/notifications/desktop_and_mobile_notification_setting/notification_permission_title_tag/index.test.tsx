@@ -19,7 +19,7 @@ describe('NotificationPermissionTitleTag', () => {
     test('should render "Not supported" tag when notifications are not supported', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(false);
 
-        renderWithContext(<NotificationPermissionTitleTag/>);
+        renderWithContext(<NotificationPermissionTitleTag />);
 
         expect(screen.queryByText('Not supported')).toBeInTheDocument();
     });
@@ -28,7 +28,7 @@ describe('NotificationPermissionTitleTag', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue(utilsNotifications.NotificationPermissionNeverGranted);
 
-        renderWithContext(<NotificationPermissionTitleTag/>);
+        renderWithContext(<NotificationPermissionTitleTag />);
 
         expect(screen.queryByText('Permission required')).toBeInTheDocument();
     });
@@ -37,7 +37,7 @@ describe('NotificationPermissionTitleTag', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue(utilsNotifications.NotificationPermissionDenied);
 
-        renderWithContext(<NotificationPermissionTitleTag/>);
+        renderWithContext(<NotificationPermissionTitleTag />);
 
         expect(screen.queryByText('Permission required')).toBeInTheDocument();
     });
@@ -46,25 +46,31 @@ describe('NotificationPermissionTitleTag', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue(utilsNotifications.NotificationPermissionGranted);
 
-        const {container} = renderWithContext(<NotificationPermissionTitleTag/>);
+        const {container} = renderWithContext(<NotificationPermissionTitleTag />);
 
         expect(container).toBeEmptyDOMElement();
     });
 
     test('should render "Permission required" tag when desktop permission is denied', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
-        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([utilsNotifications.NotificationPermissionDenied as DesktopNotificationPermission, jest.fn()]);
+        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([
+            utilsNotifications.NotificationPermissionDenied as DesktopNotificationPermission,
+            jest.fn(),
+        ]);
 
-        renderWithContext(<NotificationPermissionTitleTag/>);
+        renderWithContext(<NotificationPermissionTitleTag />);
 
         expect(screen.queryByText('Permission required')).toBeInTheDocument();
     });
 
     test('should render nothing when desktop permission is granted', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
-        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([utilsNotifications.NotificationPermissionGranted as DesktopNotificationPermission, jest.fn()]);
+        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([
+            utilsNotifications.NotificationPermissionGranted as DesktopNotificationPermission,
+            jest.fn(),
+        ]);
 
-        const {container} = renderWithContext(<NotificationPermissionTitleTag/>);
+        const {container} = renderWithContext(<NotificationPermissionTitleTag />);
 
         expect(container).toBeEmptyDOMElement();
     });

@@ -6,9 +6,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {
-    updateChannelNotifyProps,
-} from 'mattermost-redux/actions/channels';
+import {updateChannelNotifyProps} from 'mattermost-redux/actions/channels';
 import {getCustomEmojisInText} from 'mattermost-redux/actions/emojis';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
 import {General} from 'mattermost-redux/constants';
@@ -34,12 +32,7 @@ import {
 } from 'mattermost-redux/selectors/entities/users';
 import {getUserIdFromChannelName} from 'mattermost-redux/utils/channel_utils';
 
-import {
-    showPinnedPosts,
-    showChannelFiles,
-    closeRightHandSide,
-    showChannelMembers,
-} from 'actions/views/rhs';
+import {showPinnedPosts, showChannelFiles, closeRightHandSide, showChannelMembers} from 'actions/views/rhs';
 import {getRhsState} from 'selectors/rhs';
 import {makeGetCustomStatus, isCustomStatusEnabled, isCustomStatusExpired} from 'selectors/views/custom_status';
 
@@ -87,11 +80,7 @@ function makeMapStateToProps() {
         }
 
         const canManageJoinRequests = canManageChannelJoinRequests(state, channel);
-        const hasPendingJoinRequests = Boolean(
-            canManageJoinRequests &&
-            channel &&
-            getPendingJoinRequestsCount(state, channel.id) > 0,
-        );
+        const hasPendingJoinRequests = Boolean(canManageJoinRequests && channel && getPendingJoinRequestsCount(state, channel.id) > 0);
 
         return {
             team: getCurrentTeam(state),
@@ -122,15 +111,18 @@ function makeMapStateToProps() {
 }
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        showPinnedPosts,
-        showChannelFiles,
-        closeRightHandSide,
-        getCustomEmojisInText,
-        updateChannelNotifyProps,
-        showChannelMembers,
-        fetchChannelRemotes,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            showPinnedPosts,
+            showChannelFiles,
+            closeRightHandSide,
+            getCustomEmojisInText,
+            updateChannelNotifyProps,
+            showChannelMembers,
+            fetchChannelRemotes,
+        },
+        dispatch,
+    ),
 });
 
 const connector = connect(makeMapStateToProps, mapDispatchToProps);

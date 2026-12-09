@@ -15,11 +15,7 @@ describe('aggregateDecisions', () => {
     });
 
     test('pending when one action has no verdict yet', () => {
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: {decision: true}},
-            false,
-        )).toBe('pending');
+        expect(aggregateDecisions(['a', 'b'], {a: {decision: true}}, false)).toBe('pending');
     });
 
     test('pending when actions array is empty', () => {
@@ -27,27 +23,15 @@ describe('aggregateDecisions', () => {
     });
 
     test('allowed when every action allows', () => {
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: {decision: true}, b: {decision: true}},
-            false,
-        )).toBe('allowed');
+        expect(aggregateDecisions(['a', 'b'], {a: {decision: true}, b: {decision: true}}, false)).toBe('allowed');
     });
 
     test('denied when every action denies', () => {
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: {decision: false}, b: {decision: false}},
-            false,
-        )).toBe('denied');
+        expect(aggregateDecisions(['a', 'b'], {a: {decision: false}, b: {decision: false}}, false)).toBe('denied');
     });
 
     test('mixed when at least one allow + one deny', () => {
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: {decision: true}, b: {decision: false}},
-            false,
-        )).toBe('mixed');
+        expect(aggregateDecisions(['a', 'b'], {a: {decision: true}, b: {decision: false}}, false)).toBe('mixed');
     });
 
     test('not-applicable only when every action is no_applicable_policy', () => {
@@ -55,11 +39,7 @@ describe('aggregateDecisions', () => {
             decision: true,
             blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY}],
         };
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: inapplicable, b: inapplicable},
-            false,
-        )).toBe('not-applicable');
+        expect(aggregateDecisions(['a', 'b'], {a: inapplicable, b: inapplicable}, false)).toBe('not-applicable');
     });
 
     test('inapplicable + real allow rolls up to allowed', () => {
@@ -67,11 +47,7 @@ describe('aggregateDecisions', () => {
             decision: true,
             blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY}],
         };
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: inapplicable, b: {decision: true}},
-            false,
-        )).toBe('allowed');
+        expect(aggregateDecisions(['a', 'b'], {a: inapplicable, b: {decision: true}}, false)).toBe('allowed');
     });
 
     test('inapplicable + real deny rolls up to denied', () => {
@@ -79,19 +55,11 @@ describe('aggregateDecisions', () => {
             decision: true,
             blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY}],
         };
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: inapplicable, b: {decision: false}},
-            false,
-        )).toBe('denied');
+        expect(aggregateDecisions(['a', 'b'], {a: inapplicable, b: {decision: false}}, false)).toBe('denied');
     });
 
     test('single-action allow short-circuits to allowed', () => {
-        expect(aggregateDecisions(
-            ['a'],
-            {a: {decision: true}},
-            false,
-        )).toBe('allowed');
+        expect(aggregateDecisions(['a'], {a: {decision: true}}, false)).toBe('allowed');
     });
 
     test('not-applicable when every action is no_applicable_rule', () => {
@@ -104,11 +72,7 @@ describe('aggregateDecisions', () => {
             decision: true,
             blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE}],
         };
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: inapplicable, b: inapplicable},
-            false,
-        )).toBe('not-applicable');
+        expect(aggregateDecisions(['a', 'b'], {a: inapplicable, b: inapplicable}, false)).toBe('not-applicable');
     });
 
     test('no_applicable_rule + real allow rolls up to allowed', () => {
@@ -116,11 +80,7 @@ describe('aggregateDecisions', () => {
             decision: true,
             blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE}],
         };
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: inapplicable, b: {decision: true}},
-            false,
-        )).toBe('allowed');
+        expect(aggregateDecisions(['a', 'b'], {a: inapplicable, b: {decision: true}}, false)).toBe('allowed');
     });
 
     test('no_applicable_rule + real deny rolls up to denied', () => {
@@ -128,11 +88,7 @@ describe('aggregateDecisions', () => {
             decision: true,
             blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE}],
         };
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: inapplicable, b: {decision: false}},
-            false,
-        )).toBe('denied');
+        expect(aggregateDecisions(['a', 'b'], {a: inapplicable, b: {decision: false}}, false)).toBe('denied');
     });
 
     test('not-applicable when every action is no_session_data', () => {
@@ -140,11 +96,7 @@ describe('aggregateDecisions', () => {
             decision: true,
             blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_SESSION_DATA}],
         };
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {a: inapplicable, b: inapplicable},
-            false,
-        )).toBe('not-applicable');
+        expect(aggregateDecisions(['a', 'b'], {a: inapplicable, b: inapplicable}, false)).toBe('not-applicable');
     });
 
     test('mixed no_applicable_rule + no_applicable_policy still rolls up to not-applicable', () => {
@@ -152,13 +104,15 @@ describe('aggregateDecisions', () => {
         // actions of the same row (e.g. one action falls outside
         // the policy entirely, another falls outside this rule).
         // Both count as inapplicable for the row-level rollup.
-        expect(aggregateDecisions(
-            ['a', 'b'],
-            {
-                a: {decision: true, blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY}]},
-                b: {decision: true, blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE}]},
-            },
-            false,
-        )).toBe('not-applicable');
+        expect(
+            aggregateDecisions(
+                ['a', 'b'],
+                {
+                    a: {decision: true, blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY}]},
+                    b: {decision: true, blame: [{source: POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE}]},
+                },
+                false,
+            ),
+        ).toBe('not-applicable');
     });
 });

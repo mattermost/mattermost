@@ -70,10 +70,7 @@ describe('components/TextBox', () => {
         currentUserId: 'currentUserId',
         currentTeamId: 'currentTeamId',
         delayChannelAutocomplete: false,
-        autocompleteGroups: [
-            TestHelper.getGroupMock({id: 'gid1'}),
-            TestHelper.getGroupMock({id: 'gid2'}),
-        ],
+        autocompleteGroups: [TestHelper.getGroupMock({id: 'gid1'}), TestHelper.getGroupMock({id: 'gid2'})],
         actions: {
             autocompleteUsersInChannel: jest.fn(),
             autocompleteChannels: jest.fn(),
@@ -111,9 +108,7 @@ describe('components/TextBox', () => {
             handlePostError,
         };
 
-        renderWithContext(
-            <Textbox {...props}/>,
-        );
+        renderWithContext(<Textbox {...props} />);
 
         expect(gotError).toEqual(true);
     });
@@ -139,18 +134,14 @@ describe('components/TextBox', () => {
             handlePostError,
         };
 
-        const {rerender} = renderWithContext(
-            <Textbox {...props}/>,
-        );
+        const {rerender} = renderWithContext(<Textbox {...props} />);
 
         const newProps = {
             ...props,
             value: 'some test text that exceeds char limit',
         };
 
-        rerender(
-            <Textbox {...newProps}/>,
-        );
+        rerender(<Textbox {...newProps} />);
 
         expect(gotError).toEqual(true);
     });

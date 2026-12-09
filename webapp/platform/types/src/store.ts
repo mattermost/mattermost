@@ -24,10 +24,14 @@ import type {PropertiesState} from './properties';
 import type {Recap, ScheduledRecap, RecapLimitStatus} from './recaps';
 import type {RenderPermissionsState} from './render_permissions';
 import type {
-    AdminRequestsStatuses, ChannelsRequestsStatuses,
-    FilesRequestsStatuses, GeneralRequestsStatuses,
-    PostsRequestsStatuses, RolesRequestsStatuses,
-    TeamsRequestsStatuses, UsersRequestsStatuses,
+    AdminRequestsStatuses,
+    ChannelsRequestsStatuses,
+    FilesRequestsStatuses,
+    GeneralRequestsStatuses,
+    PostsRequestsStatuses,
+    RolesRequestsStatuses,
+    TeamsRequestsStatuses,
+    UsersRequestsStatuses,
 } from './requests';
 import type {Role} from './roles';
 import type {ScheduledPostsState} from './schedule_post';

@@ -53,10 +53,7 @@ export const isRedundantLinkText = (text: string, href: string): boolean => {
         return false;
     }
 
-    return text === href ||
-        href === `mailto:${text}` ||
-        href === `http://${text}` ||
-        href === `https://${text}`;
+    return text === href || href === `mailto:${text}` || href === `http://${text}` || href === `https://${text}`;
 };
 
 const getLinkHref = (node?: JSONContent): string | undefined => {
@@ -156,20 +153,20 @@ export const insertMarkdown = (editor: Editor, markdown: string): boolean => {
     }
 };
 
-export const plainTextContent = (text: string): JSONContent[] => text.split(/\r?\n/).map((line) => ({
-    type: 'paragraph',
-    content: line ? [{type: 'text', text: line}] : [],
-}));
+export const plainTextContent = (text: string): JSONContent[] =>
+    text.split(/\r?\n/).map((line) => ({
+        type: 'paragraph',
+        content: line ? [{type: 'text', text: line}] : [],
+    }));
 
 export const serializeToMarkdown = (editor: Editor): string => {
-    const markdown = editor.markdown ?
-        editor.markdown.serialize(stripRedundantLinkMarks(editor.getJSON())) :
-        editor.getMarkdown();
+    const markdown = editor.markdown ? editor.markdown.serialize(stripRedundantLinkMarks(editor.getJSON())) : editor.getMarkdown();
 
     // Strip &nbsp; artifacts the @tiptap/markdown serializer leaves around
     // empty paragraphs at doc start/end.
-    return markdown.trimEnd().
-        replace(/\n\n&nbsp;\n/g, '\n').
-        replace(/\n\n&nbsp;$/g, '').
-        replace(/^&nbsp;$/, '');
+    return markdown
+        .trimEnd()
+        .replace(/\n\n&nbsp;\n/g, '\n')
+        .replace(/\n\n&nbsp;$/g, '')
+        .replace(/^&nbsp;$/, '');
 };

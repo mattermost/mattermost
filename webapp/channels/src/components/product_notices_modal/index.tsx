@@ -32,10 +32,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getInProductNotices,
-            updateNoticesAsViewed,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getInProductNotices,
+                updateNoticesAsViewed,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -92,10 +92,7 @@ describe('components/sidebar', () => {
     };
 
     test('should render the sidebar components correctly', () => {
-        renderWithContext(
-            <Sidebar {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<Sidebar {...baseProps} />, initialState);
 
         // Check for SidebarContainer that is the parent of the sidebar
         expect(document.getElementById('SidebarContainer')).toBeInTheDocument();
@@ -108,10 +105,7 @@ describe('components/sidebar', () => {
             ...baseProps,
             teamId: '',
         };
-        renderWithContext(
-            <Sidebar {...props}/>,
-            initialState,
-        );
+        renderWithContext(<Sidebar {...props} />, initialState);
 
         expect(screen.queryByRole('application', {name: /channel sidebar region/i})).toBeNull();
     });
@@ -207,16 +201,17 @@ describe('components/sidebar', () => {
                     preferences: {
                         myPreferences: TestHelper.getPreferencesMock([
                             {category: Preferences.CATEGORY_SIDEBAR_SETTINGS, name: Preferences.SHOW_UNREAD_SECTION, value: 'false'},
-                            {category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.COLLAPSED_REPLY_THREADS, value: Preferences.COLLAPSED_REPLY_THREADS_OFF},
+                            {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.COLLAPSED_REPLY_THREADS,
+                                value: Preferences.COLLAPSED_REPLY_THREADS_OFF,
+                            },
                         ]),
                     },
                 },
             };
 
-            renderWithContext(
-                <Sidebar {...baseProps}/>,
-                mergeObjects(baseState, testState),
-            );
+            renderWithContext(<Sidebar {...baseProps} />, mergeObjects(baseState, testState));
 
             await waitFor(() => {
                 expect(screen.queryByText('UNREADS')).not.toBeInTheDocument();
@@ -234,16 +229,17 @@ describe('components/sidebar', () => {
                     preferences: {
                         myPreferences: TestHelper.getPreferencesMock([
                             {category: Preferences.CATEGORY_SIDEBAR_SETTINGS, name: Preferences.SHOW_UNREAD_SECTION, value: 'true'},
-                            {category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.COLLAPSED_REPLY_THREADS, value: Preferences.COLLAPSED_REPLY_THREADS_OFF},
+                            {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.COLLAPSED_REPLY_THREADS,
+                                value: Preferences.COLLAPSED_REPLY_THREADS_OFF,
+                            },
                         ]),
                     },
                 },
             };
 
-            renderWithContext(
-                <Sidebar {...baseProps}/>,
-                mergeObjects(baseState, testState),
-            );
+            renderWithContext(<Sidebar {...baseProps} />, mergeObjects(baseState, testState));
 
             expect(await screen.findByText('UNREADS')).toBeInTheDocument();
         });
@@ -254,16 +250,17 @@ describe('components/sidebar', () => {
                     preferences: {
                         myPreferences: TestHelper.getPreferencesMock([
                             {category: Preferences.CATEGORY_SIDEBAR_SETTINGS, name: Preferences.SHOW_UNREAD_SECTION, value: 'true'},
-                            {category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.COLLAPSED_REPLY_THREADS, value: Preferences.COLLAPSED_REPLY_THREADS_OFF},
+                            {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.COLLAPSED_REPLY_THREADS,
+                                value: Preferences.COLLAPSED_REPLY_THREADS_OFF,
+                            },
                         ]),
                     },
                 },
             };
 
-            renderWithContext(
-                <Sidebar {...baseProps}/>,
-                mergeObjects(baseState, testState),
-            );
+            renderWithContext(<Sidebar {...baseProps} />, mergeObjects(baseState, testState));
 
             await waitFor(() => {
                 expect(screen.queryByText('UNREADS')).not.toBeInTheDocument();
@@ -276,7 +273,11 @@ describe('components/sidebar', () => {
                     preferences: {
                         myPreferences: TestHelper.getPreferencesMock([
                             {category: Preferences.CATEGORY_SIDEBAR_SETTINGS, name: Preferences.SHOW_UNREAD_SECTION, value: 'true'},
-                            {category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.COLLAPSED_REPLY_THREADS, value: Preferences.COLLAPSED_REPLY_THREADS_OFF},
+                            {
+                                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                                name: Preferences.COLLAPSED_REPLY_THREADS,
+                                value: Preferences.COLLAPSED_REPLY_THREADS_OFF,
+                            },
                         ]),
                     },
                 },
@@ -287,10 +288,7 @@ describe('components/sidebar', () => {
                 },
             };
 
-            renderWithContext(
-                <Sidebar {...baseProps}/>,
-                mergeObjects(baseState, testState),
-            );
+            renderWithContext(<Sidebar {...baseProps} />, mergeObjects(baseState, testState));
 
             expect(await screen.findByText('UNREADS')).toBeInTheDocument();
         });
@@ -311,10 +309,7 @@ describe('components/sidebar', () => {
                 },
             };
 
-            renderWithContext(
-                <Sidebar {...props}/>,
-                initialState,
-            );
+            renderWithContext(<Sidebar {...props} />, initialState);
             expect(document.getElementById('SidebarContainer')).toBeInTheDocument();
 
             // Test with backslash key (should not trigger the modal)
@@ -335,9 +330,11 @@ describe('components/sidebar', () => {
                 keyCode: Constants.KeyCodes.FORWARD_SLASH[1],
                 ctrlKey: true,
             });
-            expect(openModalSpy).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.KEYBOARD_SHORTCUTS_MODAL,
-            }));
+            expect(openModalSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.KEYBOARD_SHORTCUTS_MODAL,
+                }),
+            );
 
             // Reset the spy
             openModalSpy.mockClear();
@@ -350,9 +347,11 @@ describe('components/sidebar', () => {
                 keyCode: Constants.KeyCodes.SEVEN[1],
                 ctrlKey: true,
             });
-            expect(openModalSpy).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.KEYBOARD_SHORTCUTS_MODAL,
-            }));
+            expect(openModalSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.KEYBOARD_SHORTCUTS_MODAL,
+                }),
+            );
 
             // Reset the spy
             openModalSpy.mockClear();
@@ -365,9 +364,11 @@ describe('components/sidebar', () => {
                 keyCode: Constants.KeyCodes.FORWARD_SLASH[1],
                 ctrlKey: true,
             });
-            expect(openModalSpy).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.KEYBOARD_SHORTCUTS_MODAL,
-            }));
+            expect(openModalSpy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.KEYBOARD_SHORTCUTS_MODAL,
+                }),
+            );
         });
 
         test('should close Shortcut modal on FORWARD_SLASH+ctrl/meta when already open', () => {
@@ -384,10 +385,7 @@ describe('components/sidebar', () => {
                 },
             };
 
-            renderWithContext(
-                <Sidebar {...props}/>,
-                initialState,
-            );
+            renderWithContext(<Sidebar {...props} />, initialState);
 
             expect(document.getElementById('SidebarContainer')).toBeInTheDocument();
 

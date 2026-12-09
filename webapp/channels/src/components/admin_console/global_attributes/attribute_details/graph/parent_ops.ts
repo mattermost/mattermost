@@ -3,12 +3,7 @@
 
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {
-    addParentEdge,
-    checkParentEdge,
-    replaceOccurrenceParent,
-    type CheckParentEdgeResult,
-} from './graph_utils';
+import {addParentEdge, checkParentEdge, replaceOccurrenceParent, type CheckParentEdgeResult} from './graph_utils';
 
 export type GrantConfirmRequest = {
     parentName: string;
@@ -19,17 +14,13 @@ export type GrantConfirmRequest = {
 export type ConfirmGrant = (req: GrantConfirmRequest) => Promise<boolean>;
 
 export type ProposeParentResult =
-    | {status: 'applied'; options: PropertyFieldOption[]} |
-    {status: 'noOp'} |
-    {status: 'cancelled'} |
-    {status: 'fail-closed'} |
-    {status: 'invalid'; check: Extract<CheckParentEdgeResult, {ok: false}>};
+    | {status: 'applied'; options: PropertyFieldOption[]}
+    | {status: 'noOp'}
+    | {status: 'cancelled'}
+    | {status: 'fail-closed'}
+    | {status: 'invalid'; check: Extract<CheckParentEdgeResult, {ok: false}>};
 
-function toGrantReq(
-    childName: string,
-    parentName: string,
-    check: Extract<CheckParentEdgeResult, {ok: true; noOp?: false}>,
-): GrantConfirmRequest {
+function toGrantReq(childName: string, parentName: string, check: Extract<CheckParentEdgeResult, {ok: true; noOp?: false}>): GrantConfirmRequest {
     return {
         parentName,
         childName,
@@ -69,13 +60,7 @@ export async function proposeAddParent(
     confirmGrant?: ConfirmGrant,
 ): Promise<ProposeParentResult> {
     const check = checkParentEdge(options, childName, parentName);
-    return maybeConfirmAndApply(
-        childName,
-        parentName,
-        check,
-        confirmGrant,
-        () => addParentEdge(options, childName, parentName),
-    );
+    return maybeConfirmAndApply(childName, parentName, check, confirmGrant, () => addParentEdge(options, childName, parentName));
 }
 
 export async function proposeReplaceOccurrenceParent(
@@ -88,11 +73,5 @@ export async function proposeReplaceOccurrenceParent(
     const check = checkParentEdge(options, childName, newParentName, {
         removeParent: oldParentName,
     });
-    return maybeConfirmAndApply(
-        childName,
-        newParentName,
-        check,
-        confirmGrant,
-        () => replaceOccurrenceParent(options, childName, oldParentName, newParentName),
-    );
+    return maybeConfirmAndApply(childName, newParentName, check, confirmGrant, () => replaceOccurrenceParent(options, childName, oldParentName, newParentName));
 }

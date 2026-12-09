@@ -21,7 +21,6 @@ import ButtonBinding from '../button_binding';
 import SelectBinding from '../select_binding';
 
 type Props = {
-
     /**
      * The post id
      */
@@ -123,13 +122,7 @@ export default class EmbeddedBinding extends React.PureComponent<Props, State> {
             );
         });
 
-        return (
-            <div
-                className='attachment-actions'
-            >
-                {content}
-            </div>
-        );
+        return <div className='attachment-actions'>{content}</div>;
     };
 
     handleFormattedTextClick = (e: React.MouseEvent) => Utils.handleFormattedTextClick(e, this.props.currentRelativeTeamUrl);
@@ -194,18 +187,14 @@ export default class EmbeddedBinding extends React.PureComponent<Props, State> {
                 onClick={this.handleFormattedTextClick}
             >
                 <div className='attachment__content'>
-                    <div
-                        className={'clearfix attachment__container attachment__container--'}
-                    >
+                    <div className={'clearfix attachment__container attachment__container--'}>
                         {title}
                         <div>
-                            <div
-                                className={'attachment__body attachment__body--no_thumb'}
-                            >
+                            <div className={'attachment__body attachment__body--no_thumb'}>
                                 {attachmentText}
                                 {bindings}
                             </div>
-                            <div style={style.footer}/>
+                            <div style={style.footer} />
                         </div>
                     </div>
                 </div>

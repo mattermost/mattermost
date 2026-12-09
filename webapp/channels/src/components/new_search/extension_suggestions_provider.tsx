@@ -32,7 +32,7 @@ globalExtensions.sort((a, b) => a.label.localeCompare(b.label));
 
 export class SearchFileExtensionProvider extends Provider {
     handlePretextChanged(pretext: string, resultsCallback: ResultsCallback<ExtensionItem>) {
-        const captured = (/\b(?:ext):\s*(\S*)$/i).exec(pretext.toLowerCase());
+        const captured = /\b(?:ext):\s*(\S*)$/i.exec(pretext.toLowerCase());
         if (captured) {
             const matchedPretext = captured[1];
 
@@ -58,13 +58,15 @@ export class SearchFileExtensionProvider extends Provider {
 
             resultsCallback({
                 matchedPretext,
-                groups: [{
-                    key: 'file_types',
-                    label: defineMessage({id: 'search_bar.file_types', defaultMessage: 'File types'}),
-                    terms,
-                    items: extensions,
-                    component: SearchFileExtensionSuggestion,
-                }],
+                groups: [
+                    {
+                        key: 'file_types',
+                        label: defineMessage({id: 'search_bar.file_types', defaultMessage: 'File types'}),
+                        terms,
+                        items: extensions,
+                        component: SearchFileExtensionSuggestion,
+                    },
+                ],
             });
         }
 

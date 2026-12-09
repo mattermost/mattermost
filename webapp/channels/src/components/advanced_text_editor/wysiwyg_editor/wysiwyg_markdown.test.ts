@@ -54,45 +54,49 @@ describe('stripRedundantLinkMarks', () => {
     });
 
     it('keeps other marks on the same text node', () => {
-        const stripped = stripRedundantLinkMarks(paragraph({
-            type: 'text',
-            text: 'https://example.com',
-            marks: [{type: 'bold'}, {type: 'link', attrs: {href: 'https://example.com'}}],
-        }));
+        const stripped = stripRedundantLinkMarks(
+            paragraph({
+                type: 'text',
+                text: 'https://example.com',
+                marks: [{type: 'bold'}, {type: 'link', attrs: {href: 'https://example.com'}}],
+            }),
+        );
 
-        expect(stripped).toEqual(paragraph({
-            type: 'text',
-            text: 'https://example.com',
-            marks: [{type: 'bold'}],
-        }));
+        expect(stripped).toEqual(
+            paragraph({
+                type: 'text',
+                text: 'https://example.com',
+                marks: [{type: 'bold'}],
+            }),
+        );
     });
 
     it('compares the whole run when a link spans several text nodes', () => {
         const href = 'https://example.com/a_b';
-        const stripped = stripRedundantLinkMarks(paragraph(
-            linkText('https://example.com', href),
-            linkText('/a_b', href),
-        ));
+        const stripped = stripRedundantLinkMarks(paragraph(linkText('https://example.com', href), linkText('/a_b', href)));
 
-        expect(stripped).toEqual(paragraph(
-            {type: 'text', text: 'https://example.com', marks: undefined},
-            {type: 'text', text: '/a_b', marks: undefined},
-        ));
+        expect(stripped).toEqual(paragraph({type: 'text', text: 'https://example.com', marks: undefined}, {type: 'text', text: '/a_b', marks: undefined}));
     });
 
     it('recurses into nested content', () => {
         const stripped = stripRedundantLinkMarks({
             type: 'doc',
-            content: [{
-                type: 'bulletList',
-                content: [{
-                    type: 'listItem',
-                    content: [{
-                        type: 'paragraph',
-                        content: [linkText('https://example.com', 'https://example.com')],
-                    }],
-                }],
-            }],
+            content: [
+                {
+                    type: 'bulletList',
+                    content: [
+                        {
+                            type: 'listItem',
+                            content: [
+                                {
+                                    type: 'paragraph',
+                                    content: [linkText('https://example.com', 'https://example.com')],
+                                },
+                            ],
+                        },
+                    ],
+                },
+            ],
         });
 
         const listItemParagraph = stripped.content?.[0].content?.[0].content?.[0];
@@ -126,10 +130,9 @@ describe('serializeToMarkdown', () => {
     });
 
     it('keeps a slash command intact', () => {
-        editor.commands.setContent(paragraph(
-            {type: 'text', text: '/jira instance install cloud-oauth '},
-            linkText('https://mmtest.atlassian.net/', 'https://mmtest.atlassian.net/'),
-        ));
+        editor.commands.setContent(
+            paragraph({type: 'text', text: '/jira instance install cloud-oauth '}, linkText('https://mmtest.atlassian.net/', 'https://mmtest.atlassian.net/')),
+        );
 
         expect(serializeToMarkdown(editor)).toBe('/jira instance install cloud-oauth https://mmtest.atlassian.net/');
     });
@@ -190,4 +193,3 @@ describe('markdown parsing', () => {
         expect(roundTrip('- Task List\n  - [ ] To-do item')).toContain('- [ ] To-do item');
     });
 });
-

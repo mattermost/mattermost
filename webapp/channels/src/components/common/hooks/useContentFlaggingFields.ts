@@ -4,16 +4,8 @@
 import type {ContentFlaggingConfig} from '@mattermost/types/content_flagging';
 import type {NameMappedPropertyFields, PropertyValue} from '@mattermost/types/properties';
 
-import {
-    getContentFlaggingConfig,
-    getPostContentFlaggingValues,
-    loadPostContentFlaggingFields,
-} from 'mattermost-redux/actions/content_flagging';
-import {
-    contentFlaggingConfig,
-    contentFlaggingFields,
-    postContentFlaggingValues,
-} from 'mattermost-redux/selectors/entities/content_flagging';
+import {getContentFlaggingConfig, getPostContentFlaggingValues, loadPostContentFlaggingFields} from 'mattermost-redux/actions/content_flagging';
+import {contentFlaggingConfig, contentFlaggingFields, postContentFlaggingValues} from 'mattermost-redux/selectors/entities/content_flagging';
 
 import {makeUseEntity} from 'components/common/hooks/useEntity';
 

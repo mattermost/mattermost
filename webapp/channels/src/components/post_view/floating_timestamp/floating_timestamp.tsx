@@ -6,10 +6,7 @@ import React from 'react';
 
 import Timestamp, {RelativeRanges} from 'components/timestamp';
 
-const DATE_RANGES = [
-    RelativeRanges.TODAY_TITLE_CASE,
-    RelativeRanges.YESTERDAY_TITLE_CASE,
-];
+const DATE_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.YESTERDAY_TITLE_CASE];
 type Props = {
     isScrolling: boolean;
     createAt: Date | number;

@@ -489,8 +489,8 @@ const CloudTrialSvg = (props: SvgProps) => (
                     values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0'
                     result='hardAlpha'
                 />
-                <feOffset dy='8'/>
-                <feGaussianBlur stdDeviation='6'/>
+                <feOffset dy='8' />
+                <feGaussianBlur stdDeviation='6' />
                 <feColorMatrix
                     type='matrix'
                     values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.12 0'
@@ -516,7 +516,6 @@ const CloudTrialSvg = (props: SvgProps) => (
             </clipPath>
         </defs>
     </svg>
-
 );
 
 export default CloudTrialSvg;

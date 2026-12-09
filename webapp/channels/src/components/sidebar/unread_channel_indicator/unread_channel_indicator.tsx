@@ -9,7 +9,6 @@ import UnreadBelowIcon from 'components/widgets/icons/unread_below_icon';
 import './unread_channel_indicator.scss';
 
 type Props = {
-
     /**
      * Function to call when the indicator is clicked
      */
@@ -36,22 +35,20 @@ type Props = {
     name?: string;
 };
 
-function UnreadChannelIndicator({
-    onClick,
-    show = false,
-    extraClass = '',
-    content = '',
-    name,
-}: Props) {
+function UnreadChannelIndicator({onClick, show = false, extraClass = '', content = '', name}: Props) {
     return (
         <div
             id={'unreadIndicator' + name}
-            className={classNames('nav-pills__unread-indicator', {
-                'nav-pills__unread-indicator--visible': show,
-            }, extraClass)}
+            className={classNames(
+                'nav-pills__unread-indicator',
+                {
+                    'nav-pills__unread-indicator--visible': show,
+                },
+                extraClass,
+            )}
             onClick={onClick}
         >
-            <UnreadBelowIcon className='icon icon__unread'/>
+            <UnreadBelowIcon className='icon icon__unread' />
             {content}
         </div>
     );

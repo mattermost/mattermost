@@ -76,30 +76,32 @@ export default function useChannelMissingValues(args: {fieldId?: string; enabled
         setLoading(true);
         setFailed(false);
 
-        fetchChannelsMissingValueSummary(fieldId).then((data) => {
-            if (seqRef.current !== mySeq) {
-                return;
-            }
-            setSummary({
-                fieldKey: fetchedFor,
-                value: {
-                    totalCount: data.missing_channel_count,
-                    sharedCount: data.shared_channel_count,
-                    uniqueAdminCount: data.unique_admin_count,
-                    noAdminCount: data.channels_without_admin_count,
-                    messagePreview: data.message_preview,
-                    notifyAvailableAt: data.notify_cooldown_ms > 0 ? Date.now() + data.notify_cooldown_ms : 0,
-                    required: data.required,
-                },
+        fetchChannelsMissingValueSummary(fieldId)
+            .then((data) => {
+                if (seqRef.current !== mySeq) {
+                    return;
+                }
+                setSummary({
+                    fieldKey: fetchedFor,
+                    value: {
+                        totalCount: data.missing_channel_count,
+                        sharedCount: data.shared_channel_count,
+                        uniqueAdminCount: data.unique_admin_count,
+                        noAdminCount: data.channels_without_admin_count,
+                        messagePreview: data.message_preview,
+                        notifyAvailableAt: data.notify_cooldown_ms > 0 ? Date.now() + data.notify_cooldown_ms : 0,
+                        required: data.required,
+                    },
+                });
+                setLoading(false);
+            })
+            .catch(() => {
+                if (seqRef.current !== mySeq) {
+                    return;
+                }
+                setFailed(true);
+                setLoading(false);
             });
-            setLoading(false);
-        }).catch(() => {
-            if (seqRef.current !== mySeq) {
-                return;
-            }
-            setFailed(true);
-            setLoading(false);
-        });
 
         // Invalidates mySeq on unmount or on any dependency change (fieldId,
         // enabled, or a reload), so a response that lands after either can

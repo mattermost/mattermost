@@ -19,13 +19,7 @@ type Props = {
     onPreviousPage: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
 };
 
-export const FooterPagination = ({
-    page,
-    total,
-    itemsPerPage,
-    onNextPage,
-    onPreviousPage,
-}: Props) => {
+export const FooterPagination = ({page, total, itemsPerPage, onNextPage, onPreviousPage}: Props) => {
     const {formatMessage} = useIntl();
 
     const startCount = page * itemsPerPage;
@@ -38,7 +32,7 @@ export const FooterPagination = ({
     return (
         <div className='footer-pagination'>
             <div className='footer-pagination__legend'>
-                {Boolean(total) && (
+                {Boolean(total) &&
                     formatMessage(
                         {
                             id: 'footer_pagination.count',
@@ -49,20 +43,16 @@ export const FooterPagination = ({
                             endCount,
                             total,
                         },
-                    )
-                )}
+                    )}
             </div>
             <div className='footer-pagination__button-container'>
                 <button
                     type='button'
-                    className={classNames(
-                        'footer-pagination__button-container__button',
-                        {disabled: prevDisabled},
-                    )}
+                    className={classNames('footer-pagination__button-container__button', {disabled: prevDisabled})}
                     onClick={onPreviousPage}
                     disabled={prevDisabled}
                 >
-                    <ChevronLeftIcon size={BUTTON_ICON_SIZE}/>
+                    <ChevronLeftIcon size={BUTTON_ICON_SIZE} />
                     <span>
                         {formatMessage({
                             id: 'footer_pagination.prev',
@@ -72,10 +62,7 @@ export const FooterPagination = ({
                 </button>
                 <button
                     type='button'
-                    className={classNames(
-                        'footer-pagination__button-container__button',
-                        {disabled: nextDisabled},
-                    )}
+                    className={classNames('footer-pagination__button-container__button', {disabled: nextDisabled})}
                     onClick={onNextPage}
                     disabled={nextDisabled}
                 >
@@ -85,7 +72,7 @@ export const FooterPagination = ({
                             defaultMessage: 'Next',
                         })}
                     </span>
-                    <ChevronRightIcon size={BUTTON_ICON_SIZE}/>
+                    <ChevronRightIcon size={BUTTON_ICON_SIZE} />
                 </button>
             </div>
         </div>

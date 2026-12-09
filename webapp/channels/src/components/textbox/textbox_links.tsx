@@ -15,13 +15,7 @@ type Props = {
     updatePreview?: (showPreview: boolean) => void;
 };
 
-function TextboxLinks({
-    showPreview,
-    previewMessageLink,
-    hasText = false,
-    hasExceededCharacterLimit = false,
-    updatePreview,
-}: Props) {
+function TextboxLinks({showPreview, previewMessageLink, hasText = false, hasExceededCharacterLimit = false, updatePreview}: Props) {
     const togglePreview = (e: MouseEvent) => {
         e.preventDefault();
         updatePreview?.(!showPreview);

@@ -86,8 +86,10 @@ export const AddLevelButton = ({style, ...props}: ComponentProps<typeof Button>)
 
 export const TableWrapper = styled.div`
     table.adminConsoleListTable {
-        td, th {
-            &:after, &:before {
+        td,
+        th {
+            &:after,
+            &:before {
                 display: none;
             }
         }

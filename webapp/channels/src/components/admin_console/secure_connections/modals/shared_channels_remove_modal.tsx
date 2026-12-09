@@ -16,44 +16,40 @@ type Props = {
 
 const noop = () => {};
 
-function SharedChannelsRemoveModal({
-    onExited,
-    onCancel,
-    onConfirm,
-}: Props) {
+function SharedChannelsRemoveModal({onExited, onCancel, onConfirm}: Props) {
     const handleConfirm = () => {
         onConfirm();
     };
 
     return (
         <GenericModal
-            modalHeaderText={(
+            modalHeaderText={
                 <FormattedMessage
                     id='admin.secure_connections.shared_channels.confirm.remove.title'
                     defaultMessage='Remove channel'
                 />
-            )}
-            modalSubheaderText={(
+            }
+            modalSubheaderText={
                 <FormattedMessage
                     tagName={ModalParagraph}
                     id={'admin.secure_connections.shared_channels.confirm.remove.message'}
                     defaultMessage={'The channel will be removed from this connection and will no longer be shared with it.'}
                 />
-            )}
+            }
             handleCancel={onCancel ?? noop}
             handleConfirm={handleConfirm}
-            confirmButtonText={(
+            confirmButtonText={
                 <FormattedMessage
                     id='admin.secure_connections.shared_channels.confirm.remove.button'
                     defaultMessage='Remove'
                 />
-            )}
+            }
             destructive={true}
             onExited={onExited}
             compassDesign={true}
             bodyPadding={false}
         >
-            <ModalBody/>
+            <ModalBody />
         </GenericModal>
     );
 }

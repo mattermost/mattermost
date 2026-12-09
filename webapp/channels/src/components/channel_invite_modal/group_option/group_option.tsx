@@ -32,14 +32,7 @@ export type Props = {
 const displayNameGetter = makeDisplayNameGetter();
 
 const GroupOption = (props: Props) => {
-    const {
-        group,
-        isSelected,
-        rowSelected,
-        selectedItemRef,
-        onMouseMove,
-        addUserProfile,
-    } = props;
+    const {group, isSelected, rowSelected, selectedItemRef, onMouseMove, addUserProfile} = props;
 
     const getProfilesByIdsAndUsernames = useMemo(() => makeGetProfilesByIdsAndUsernames(), []);
 
@@ -57,12 +50,15 @@ const GroupOption = (props: Props) => {
         }
     }, [addUserProfile, profiles]);
 
-    const onKeyDown = useCallback((e: KeyboardEvent) => {
-        if (e.key === Constants.KeyCodes.ENTER[0] && isSelected) {
-            e.stopPropagation();
-            onAdd();
-        }
-    }, [isSelected, onAdd]);
+    const onKeyDown = useCallback(
+        (e: KeyboardEvent) => {
+            if (e.key === Constants.KeyCodes.ENTER[0] && isSelected) {
+                e.stopPropagation();
+                onAdd();
+            }
+        },
+        [isSelected, onAdd],
+    );
 
     useEffect(() => {
         // Bind the event listener
@@ -81,9 +77,7 @@ const GroupOption = (props: Props) => {
             onClick={onAdd}
             onMouseMove={() => onMouseMove(group)}
         >
-            <span
-                className='more-modal__group-image'
-            >
+            <span className='more-modal__group-image'>
                 <AccountMultipleOutlineIcon
                     size={16}
                     color={'rgba(var(--center-channel-color-rgb), 0.56)'}
@@ -91,20 +85,13 @@ const GroupOption = (props: Props) => {
             </span>
             <div className='more-modal__details'>
                 <div className='more-modal__name'>
-                    <span className='group-display-name'>
-                        {group.display_name}
+                    <span className='group-display-name'>{group.display_name}</span>
+                    <span className='ml-2 light group-name'>
+                        {'@'}
+                        {group.name}
                     </span>
-                    <span
-                        className='ml-2 light group-name'
-                    >
-                        {'@'}{group.name}
-                    </span>
-                    <WithTooltip
-                        title={overflowNames}
-                    >
-                        <span
-                            className='add-group-members'
-                        >
+                    <WithTooltip title={overflowNames}>
+                        <span className='add-group-members'>
                             <FormattedMessage
                                 id='multiselect.addGroupMembers'
                                 defaultMessage='Add {number} people'

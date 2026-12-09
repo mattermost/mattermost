@@ -68,7 +68,7 @@ function Harness({rows, onReorder, isRowDragDisabled, onRowClick}: HarnessProps)
         meta,
     });
 
-    return <ListTable table={table}/>;
+    return <ListTable table={table} />;
 }
 
 function makeRows(n: number): Row[] {
@@ -78,7 +78,7 @@ function makeRows(n: number): Row[] {
 describe('ListTable', () => {
     describe('drag handle rendering', () => {
         test('does not render any drag handle when onReorder is omitted', () => {
-            renderWithContext(<Harness rows={makeRows(3)}/>);
+            renderWithContext(<Harness rows={makeRows(3)} />);
 
             expect(screen.queryAllByRole('button', {name: /reorder row/i})).toHaveLength(0);
         });

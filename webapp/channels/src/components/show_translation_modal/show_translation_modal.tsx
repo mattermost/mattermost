@@ -60,10 +60,12 @@ function ShowTranslationModal({postId, onExited, onHide}: Props) {
                 <div className='ShowTranslationModal__messageBlock ShowTranslationModal__messageBlock--original'>
                     <div className='ShowTranslationModal__badgeContainer'>
                         <span className='ShowTranslationModal__languageText'>
-                            {originalLanguage === 'unknown' ? intl.formatMessage({
-                                id: 'show_translation.unknown_language',
-                                defaultMessage: 'Unknown',
-                            }) : intl.formatDisplayName(originalLanguage, {type: 'language'})}
+                            {originalLanguage === 'unknown'
+                                ? intl.formatMessage({
+                                      id: 'show_translation.unknown_language',
+                                      defaultMessage: 'Unknown',
+                                  })
+                                : intl.formatDisplayName(originalLanguage, {type: 'language'})}
                         </span>
                         <Tag
                             text={intl.formatMessage({
@@ -87,9 +89,7 @@ function ShowTranslationModal({postId, onExited, onHide}: Props) {
                 {/* Translated Message */}
                 <div className='ShowTranslationModal__messageBlock ShowTranslationModal__messageBlock--translated'>
                     <div className='ShowTranslationModal__badgeContainer'>
-                        <span className='ShowTranslationModal__languageText'>
-                            {intl.formatDisplayName(intl.locale, {type: 'language'})}
-                        </span>
+                        <span className='ShowTranslationModal__languageText'>{intl.formatDisplayName(intl.locale, {type: 'language'})}</span>
                         <Tag
                             text={intl.formatMessage({
                                 id: 'show_translation.auto_translated_badge',
@@ -114,4 +114,3 @@ function ShowTranslationModal({postId, onExited, onHide}: Props) {
 }
 
 export default ShowTranslationModal;
-

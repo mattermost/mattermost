@@ -80,9 +80,7 @@ describe('WorkspaceList', () => {
     });
 
     it('shows Pending save when workspace has pendingSave', () => {
-        const workspaces: WorkspaceWithStatus[] = [
-            {...baseWorkspace, pendingSave: true},
-        ];
+        const workspaces: WorkspaceWithStatus[] = [{...baseWorkspace, pendingSave: true}];
 
         renderWithContext(
             <WorkspaceList

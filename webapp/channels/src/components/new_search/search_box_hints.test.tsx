@@ -3,11 +3,7 @@
 
 import React from 'react';
 
-import {
-    renderWithContext,
-    screen,
-    userEvent,
-} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import SearchBoxHints from './search_box_hints';
 
@@ -52,12 +48,12 @@ describe('components/new_search/SearchBoxHints', () => {
     };
 
     test('should show the hints for messages', () => {
-        renderWithContext(<SearchBoxHints {...baseProps}/>);
+        renderWithContext(<SearchBoxHints {...baseProps} />);
         expect(screen.getByText('From:')).toBeInTheDocument();
     });
 
     test('should change the search term and focus on click', async () => {
-        renderWithContext(<SearchBoxHints {...baseProps}/>);
+        renderWithContext(<SearchBoxHints {...baseProps} />);
         await userEvent.click(screen.getByText('From:'));
         expect(baseProps.setSearchTerms).toHaveBeenCalledWith('From:');
         expect(baseProps.focus).toHaveBeenCalledWith(5);
@@ -65,45 +61,36 @@ describe('components/new_search/SearchBoxHints', () => {
 
     test('should set the selected option if it is passed from the parent', () => {
         const props = {...baseProps, selectedTerm: 'user1'};
-        renderWithContext(<SearchBoxHints {...props}/>);
+        renderWithContext(<SearchBoxHints {...props} />);
         expect(screen.getByText('Press Enter to select')).toBeInTheDocument();
     });
 
     test('should not show the plugin suggestions without license', () => {
         const props = {...baseProps, searchType: 'test-id', searchTerms: 'test-search-terms'};
-        renderWithContext(
-            <SearchBoxHints {...props}/>,
-            {
-                plugins: {components: {SearchHints: [{component: TestPluginProviderComponent as React.ComponentType, pluginId: 'test-id'}]}},
-                entities: {general: {license: {IsLicensed: 'false'}}},
-            },
-        );
+        renderWithContext(<SearchBoxHints {...props} />, {
+            plugins: {components: {SearchHints: [{component: TestPluginProviderComponent as React.ComponentType, pluginId: 'test-id'}]}},
+            entities: {general: {license: {IsLicensed: 'false'}}},
+        });
         expect(screen.queryByText('Plugin suggestion')).not.toBeInTheDocument();
         expect(screen.queryByText('test-search-terms')).not.toBeInTheDocument();
     });
 
     test('should show the plugin suggestions', () => {
         const props = {...baseProps, searchType: 'test-id', searchTerms: 'test-search-terms'};
-        renderWithContext(
-            <SearchBoxHints {...props}/>,
-            {
-                plugins: {components: {SearchHints: [{component: TestPluginProviderComponent as React.ComponentType, pluginId: 'test-id'}]}},
-                entities: {general: {license: {IsLicensed: 'true'}}},
-            },
-        );
+        renderWithContext(<SearchBoxHints {...props} />, {
+            plugins: {components: {SearchHints: [{component: TestPluginProviderComponent as React.ComponentType, pluginId: 'test-id'}]}},
+            entities: {general: {license: {IsLicensed: 'true'}}},
+        });
         expect(screen.getByText('Plugin suggestion')).toBeInTheDocument();
         expect(screen.getByText('test-search-terms')).toBeInTheDocument();
     });
 
     test('should on search change change the search term and focus', () => {
         const props = {...baseProps, searchType: 'test-id', searchTerms: 'something from:t'};
-        renderWithContext(
-            <SearchBoxHints {...props}/>,
-            {
-                plugins: {components: {SearchHints: [{component: TestPluginProviderComponent as React.ComponentType, pluginId: 'test-id'}]}},
-                entities: {general: {license: {IsLicensed: 'true'}}},
-            },
-        );
+        renderWithContext(<SearchBoxHints {...props} />, {
+            plugins: {components: {SearchHints: [{component: TestPluginProviderComponent as React.ComponentType, pluginId: 'test-id'}]}},
+            entities: {general: {license: {IsLicensed: 'true'}}},
+        });
         screen.getByText('onChangeSearch').click();
         expect(baseProps.setSearchTerms).toHaveBeenCalledWith('something from:test ');
         expect(baseProps.focus).toHaveBeenCalledWith(20);

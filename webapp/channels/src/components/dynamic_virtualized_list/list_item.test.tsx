@@ -39,14 +39,14 @@ describe('ListItem', () => {
     });
 
     test('renders the item content correctly', () => {
-        render(<ListItem {...defaultProps}/>);
+        render(<ListItem {...defaultProps} />);
 
         expect(screen.getByTestId('test-item')).toBeInTheDocument();
         expect(screen.getByText('Test Item Content')).toBeInTheDocument();
     });
 
     test('applies correct attributes to the wrapper div', () => {
-        render(<ListItem {...defaultProps}/>);
+        render(<ListItem {...defaultProps} />);
 
         const wrapper = screen.getByRole('listitem');
         expect(wrapper).toHaveClass('item_measurer');

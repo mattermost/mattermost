@@ -31,7 +31,7 @@ describe('components/admin_console/brand_image_setting', () => {
     });
 
     test('should register and unregister save handler when mounted and unmounted respectively', () => {
-        const {unmount} = renderWithContext(<BrandImageSetting {...baseProps}/>);
+        const {unmount} = renderWithContext(<BrandImageSetting {...baseProps} />);
 
         expect(baseProps.registerSaveAction).toHaveBeenCalledTimes(1);
 
@@ -41,7 +41,7 @@ describe('components/admin_console/brand_image_setting', () => {
     });
 
     test('should show delete button if brand image exists', async () => {
-        renderWithContext(<BrandImageSetting {...baseProps}/>);
+        renderWithContext(<BrandImageSetting {...baseProps} />);
 
         expect(await screen.findByTestId(deleteButtonTestId)).toBeVisible();
     });
@@ -49,13 +49,13 @@ describe('components/admin_console/brand_image_setting', () => {
     test('should hide delete button if the setting is disabled', async () => {
         const props = {...baseProps, disabled: true};
 
-        renderWithContext(<BrandImageSetting {...props}/>);
+        renderWithContext(<BrandImageSetting {...props} />);
 
         await waitFor(() => expect(screen.queryByTestId(deleteButtonTestId)).toBe(null));
     });
 
     test('should call setSaveNeeded when a brand image is uploaded', async () => {
-        renderWithContext(<BrandImageSetting {...baseProps}/>);
+        renderWithContext(<BrandImageSetting {...baseProps} />);
 
         await userEvent.upload(screen.getByTestId('file__upload-input'), new File(['brand_image_file'], 'brand_image_file.png', {type: 'image/png'}));
 
@@ -63,7 +63,7 @@ describe('components/admin_console/brand_image_setting', () => {
     });
 
     test('should clear the previous preview while a replacement image is still being read', async () => {
-        renderWithContext(<BrandImageSetting {...baseProps}/>);
+        renderWithContext(<BrandImageSetting {...baseProps} />);
 
         const fileInput = screen.getByTestId('file__upload-input');
 
@@ -85,7 +85,7 @@ describe('components/admin_console/brand_image_setting', () => {
     });
 
     test('should call setSaveNeeded when the delete button is pressed', async () => {
-        renderWithContext(<BrandImageSetting {...baseProps}/>);
+        renderWithContext(<BrandImageSetting {...baseProps} />);
 
         const deleteButton = await screen.findByTestId(deleteButtonTestId);
 

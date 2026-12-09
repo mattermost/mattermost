@@ -33,4 +33,3 @@ export const agentsBridgeMessages = defineMessages({
         defaultMessage: 'Mattermost Agents plugin is unavailable.',
     },
 });
-

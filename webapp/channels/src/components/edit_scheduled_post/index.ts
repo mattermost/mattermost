@@ -86,15 +86,18 @@ function mapStateToProps(state: GlobalState, props: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            scrollPostListToBottom,
-            addMessageIntoHistory,
-            editPost,
-            setDraft: setGlobalItem,
-            unsetEditingPost,
-            runMessageWillBeUpdatedHooks,
-            updateScheduledPost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                scrollPostListToBottom,
+                addMessageIntoHistory,
+                editPost,
+                setDraft: setGlobalItem,
+                unsetEditingPost,
+                runMessageWillBeUpdatedHooks,
+                updateScheduledPost,
+            },
+            dispatch,
+        ),
     };
 }
 

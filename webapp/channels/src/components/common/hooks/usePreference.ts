@@ -19,15 +19,18 @@ export default function usePreference(category: string, name: string): [string |
     const userId = useSelector(getCurrentUserId);
     const preferenceValue = useSelector((state: GlobalState) => getPreference(state, category, name));
 
-    const setPreference = useCallback((value: string) => {
-        const preference: PreferenceType = {
-            category,
-            name,
-            user_id: userId,
-            value,
-        };
-        return dispatch(savePreferences(userId, [preference]));
-    }, [category, dispatch, name, userId]);
+    const setPreference = useCallback(
+        (value: string) => {
+            const preference: PreferenceType = {
+                category,
+                name,
+                user_id: userId,
+                value,
+            };
+            return dispatch(savePreferences(userId, [preference]));
+        },
+        [category, dispatch, name, userId],
+    );
 
-    return useMemo(() => ([preferenceValue, setPreference]), [preferenceValue, setPreference]);
+    return useMemo(() => [preferenceValue, setPreference], [preferenceValue, setPreference]);
 }

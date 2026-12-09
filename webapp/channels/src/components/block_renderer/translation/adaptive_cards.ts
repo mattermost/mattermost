@@ -3,14 +3,7 @@
 
 // Microsoft Adaptive Cards (`props.cards`) → mm_blocks
 
-import type {
-    MmBlock,
-    MmButtonStyle,
-    MmColumnBlock,
-    MmContainerBlock,
-    MmImageBlock,
-    MmImageSize,
-} from '@mattermost/types/mm_blocks';
+import type {MmBlock, MmButtonStyle, MmColumnBlock, MmContainerBlock, MmImageBlock, MmImageSize} from '@mattermost/types/mm_blocks';
 import {ensureString} from '@mattermost/types/utilities';
 
 export function translateAdaptiveCards(cards: unknown[]): MmBlock[] {
@@ -43,100 +36,98 @@ export function translateAdaptiveCards(cards: unknown[]): MmBlock[] {
     return result;
 }
 
-function translateAdaptiveCardItem(
-    item: unknown,
-): MmBlock | null {
+function translateAdaptiveCardItem(item: unknown): MmBlock | null {
     if (typeof item !== 'object' || item === null) {
         return null;
     }
     const i = item as Record<string, unknown>;
 
     switch (i.type) {
-    case 'TextBlock': {
-        if (typeof i.text !== 'string' || !i.text) {
-            return null;
-        }
-        const acSize = ensureString(i.size);
-        const size = acSize === 'Small' ? 'small' as const : undefined;
-        return {
-            type: 'text',
-            text: i.text,
-            is_subtle: i.isSubtle === true || undefined,
-            ...(size ? {size} : {}),
-        };
-    }
-    case 'Container': {
-        if (!Array.isArray(i.items)) {
-            return null;
-        }
-        const items: MmBlock[] = [];
-        for (const sub of i.items) {
-            const translated = translateAdaptiveCardItem(sub);
-            if (translated) {
-                items.push(...(Array.isArray(translated) ? translated : [translated]));
+        case 'TextBlock': {
+            if (typeof i.text !== 'string' || !i.text) {
+                return null;
             }
+            const acSize = ensureString(i.size);
+            const size = acSize === 'Small' ? ('small' as const) : undefined;
+            return {
+                type: 'text',
+                text: i.text,
+                is_subtle: i.isSubtle === true || undefined,
+                ...(size ? {size} : {}),
+            };
         }
-        if (items.length === 0) {
-            return null;
-        }
-        return {type: 'container', content: items};
-    }
-    case 'ColumnSet': {
-        if (!Array.isArray(i.columns)) {
-            return null;
-        }
-        const columns: MmColumnBlock[] = [];
-        for (const col of i.columns) {
-            if (typeof col !== 'object' || col === null) {
-                continue;
+        case 'Container': {
+            if (!Array.isArray(i.items)) {
+                return null;
             }
-            const colRecord = col as Record<string, unknown>;
-            const colItems: MmBlock[] = [];
-            if (Array.isArray(colRecord.items)) {
-                for (const sub of colRecord.items) {
-                    const translated = translateAdaptiveCardItem(sub);
-                    if (translated) {
-                        colItems.push(...(Array.isArray(translated) ? translated : [translated]));
-                    }
+            const items: MmBlock[] = [];
+            for (const sub of i.items) {
+                const translated = translateAdaptiveCardItem(sub);
+                if (translated) {
+                    items.push(...(Array.isArray(translated) ? translated : [translated]));
                 }
             }
-            const width = colRecord.width === 'stretch' ? 'stretch' : 'auto';
-            columns.push({type: 'column', items: colItems, width});
+            if (items.length === 0) {
+                return null;
+            }
+            return {type: 'container', content: items};
         }
-        if (columns.length === 0) {
+        case 'ColumnSet': {
+            if (!Array.isArray(i.columns)) {
+                return null;
+            }
+            const columns: MmColumnBlock[] = [];
+            for (const col of i.columns) {
+                if (typeof col !== 'object' || col === null) {
+                    continue;
+                }
+                const colRecord = col as Record<string, unknown>;
+                const colItems: MmBlock[] = [];
+                if (Array.isArray(colRecord.items)) {
+                    for (const sub of colRecord.items) {
+                        const translated = translateAdaptiveCardItem(sub);
+                        if (translated) {
+                            colItems.push(...(Array.isArray(translated) ? translated : [translated]));
+                        }
+                    }
+                }
+                const width = colRecord.width === 'stretch' ? 'stretch' : 'auto';
+                columns.push({type: 'column', items: colItems, width});
+            }
+            if (columns.length === 0) {
+                return null;
+            }
+            return {type: 'column_set', columns};
+        }
+        case 'Image': {
+            if (typeof i.url !== 'string' || !i.url) {
+                return null;
+            }
+            const altText = ensureString(i.altText);
+            const size = mapAdaptiveCardImageSize(i.size);
+            const maxWidth = parseAdaptiveCardPixelDimension(i.width);
+            const maxHeight = parseAdaptiveCardPixelDimension(i.height);
+            const horizontalAlignment = mapAdaptiveCardHorizontalAlignment(i.horizontalAlignment);
+            const imageBlock: MmImageBlock = {
+                type: 'image',
+                url: i.url,
+                alt_text: altText,
+                ...(size ? {size} : {}),
+                ...(maxWidth === undefined ? {} : {max_width: maxWidth}),
+                ...(maxHeight === undefined ? {} : {max_height: maxHeight}),
+                ...(i.style === 'person' ? {image_style: 'person' as const} : {}),
+                ...(horizontalAlignment ? {horizontal_alignment: horizontalAlignment} : {}),
+            };
+            return imageBlock;
+        }
+        case 'ActionSet': {
+            if (!Array.isArray(i.actions)) {
+                return null;
+            }
+            return translateAdaptiveCardActions(i.actions);
+        }
+        default:
             return null;
-        }
-        return {type: 'column_set', columns};
-    }
-    case 'Image': {
-        if (typeof i.url !== 'string' || !i.url) {
-            return null;
-        }
-        const altText = ensureString(i.altText);
-        const size = mapAdaptiveCardImageSize(i.size);
-        const maxWidth = parseAdaptiveCardPixelDimension(i.width);
-        const maxHeight = parseAdaptiveCardPixelDimension(i.height);
-        const horizontalAlignment = mapAdaptiveCardHorizontalAlignment(i.horizontalAlignment);
-        const imageBlock: MmImageBlock = {
-            type: 'image',
-            url: i.url,
-            alt_text: altText,
-            ...(size ? {size} : {}),
-            ...(maxWidth === undefined ? {} : {max_width: maxWidth}),
-            ...(maxHeight === undefined ? {} : {max_height: maxHeight}),
-            ...(i.style === 'person' ? {image_style: 'person' as const} : {}),
-            ...(horizontalAlignment ? {horizontal_alignment: horizontalAlignment} : {}),
-        };
-        return imageBlock;
-    }
-    case 'ActionSet': {
-        if (!Array.isArray(i.actions)) {
-            return null;
-        }
-        return translateAdaptiveCardActions(i.actions);
-    }
-    default:
-        return null;
     }
 }
 
@@ -178,12 +169,12 @@ function translateAdaptiveCardActions(actions: unknown[]) {
 
 function adaptiveCardStyleToMm(style: string | undefined): MmButtonStyle {
     switch (style) {
-    case 'positive':
-        return 'primary';
-    case 'destructive':
-        return 'danger';
-    default:
-        return 'default';
+        case 'positive':
+            return 'primary';
+        case 'destructive':
+            return 'danger';
+        default:
+            return 'default';
     }
 }
 
@@ -214,11 +205,11 @@ function parseAdaptiveCardPixelDimension(v: unknown): number | undefined {
         return undefined;
     }
     const trimmed = v.trim();
-    const px = (/^(\d+)px$/i).exec(trimmed);
+    const px = /^(\d+)px$/i.exec(trimmed);
     if (px) {
         return parseInt(px[1], 10);
     }
-    if (!(/^\d+(\.\d+)?$/).test(trimmed)) {
+    if (!/^\d+(\.\d+)?$/.test(trimmed)) {
         return undefined;
     }
     const num = Number.parseFloat(trimmed);

@@ -78,7 +78,8 @@ const PlanUpgradeButton = (): JSX.Element | null => {
             >
                 {formatMessage({id: 'pricing_modal.btn.viewPlans', defaultMessage: 'View plans'})}
             </Button>
-        </WithTooltip>);
+        </WithTooltip>
+    );
 };
 
 export default PlanUpgradeButton;

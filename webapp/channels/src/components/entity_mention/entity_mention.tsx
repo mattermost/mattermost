@@ -84,7 +84,9 @@ function MentionBadge({text, icon, color}: {text?: string; icon?: string; color?
                     className={`icon icon-${icon}`}
                     style={{fontSize: 12, margin: 0}}
                 />
-            ) : text}
+            ) : (
+                text
+            )}
         </span>
     );
 }
@@ -121,7 +123,7 @@ function writeCardCache(key: string, card: EntityCard) {
 }
 
 function entityHref(url?: string): string | undefined {
-    if (!url || (/[\s\\]/).test(url) || url.includes('..')) {
+    if (!url || /[\s\\]/.test(url) || url.includes('..')) {
         return undefined;
     }
     if (url.startsWith('https://') || url.startsWith('http://')) {
@@ -211,7 +213,20 @@ function placeCard(anchor: DOMRect, cardBox: DOMRect) {
     return {top, left: Math.max(margin, left)};
 }
 
-export default function EntityMention({typeId, value, url, label: labelProp, title, hasCard, postId, occurrence, badgeText, badgeIcon, badgeColor, children}: Props) {
+export default function EntityMention({
+    typeId,
+    value,
+    url,
+    label: labelProp,
+    title,
+    hasCard,
+    postId,
+    occurrence,
+    badgeText,
+    badgeIcon,
+    badgeColor,
+    children,
+}: Props) {
     const dispatch = useDispatch();
     const intl = useIntl();
     const timezone = useSelector(getCurrentTimezone);
@@ -261,17 +276,19 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
             return undefined;
         }
         let cancel = false;
-        Client4.getEntityCard(typeId, value, postId, occurrence).then((next) => {
-            if (cancel) {
-                return;
-            }
-            writeCardCache(cacheKey, next);
-            setHoverCardState({key: cacheKey, card: next});
-        }).catch(() => {
-            if (!cancel) {
-                setHoverCardState(null);
-            }
-        });
+        Client4.getEntityCard(typeId, value, postId, occurrence)
+            .then((next) => {
+                if (cancel) {
+                    return;
+                }
+                writeCardCache(cacheKey, next);
+                setHoverCardState({key: cacheKey, card: next});
+            })
+            .catch(() => {
+                if (!cancel) {
+                    setHoverCardState(null);
+                }
+            });
         return () => {
             cancel = true;
         };
@@ -316,39 +333,41 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
     const localTime = hoverCard?.instant ? formatInstant(hoverCard.instant, timezone, military, intl) : '';
     const primary = localTime || (title && title !== value ? title : value);
 
-    const tip = open ? createPortal(
-        <div
-            ref={cardRef}
-            role='tooltip'
-            data-testid='entity-mention-card'
-            style={{...card, top: position.top, left: position.left, visibility: placed ? 'visible' : 'hidden'}}
-            onMouseEnter={scheduleOpen}
-            onMouseLeave={scheduleClose}
-            onClick={openSidebar}
-        >
-            <span style={{display: 'block', fontWeight: 600}}>{label}</span>
-            <span
-                style={{display: 'block'}}
-                data-testid='entity-mention-card-primary'
-            >{primary}</span>
-            {localTime && value !== localTime && (
-                <span style={{display: 'block', marginTop: 4, opacity: 0.64, fontSize: 12}}>{value}</span>
-            )}
-            {safeURL && (
-                <a
-                    href={safeURL}
-                    style={{display: 'inline-block', marginTop: 6}}
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    <FormattedMessage
-                        id='entity_mention.open'
-                        defaultMessage='Open'
-                    />
-                </a>
-            )}
-        </div>,
-        document.getElementById('root-portal') ?? document.body,
-    ) : null;
+    const tip = open
+        ? createPortal(
+              <div
+                  ref={cardRef}
+                  role='tooltip'
+                  data-testid='entity-mention-card'
+                  style={{...card, top: position.top, left: position.left, visibility: placed ? 'visible' : 'hidden'}}
+                  onMouseEnter={scheduleOpen}
+                  onMouseLeave={scheduleClose}
+                  onClick={openSidebar}
+              >
+                  <span style={{display: 'block', fontWeight: 600}}>{label}</span>
+                  <span
+                      style={{display: 'block'}}
+                      data-testid='entity-mention-card-primary'
+                  >
+                      {primary}
+                  </span>
+                  {localTime && value !== localTime && <span style={{display: 'block', marginTop: 4, opacity: 0.64, fontSize: 12}}>{value}</span>}
+                  {safeURL && (
+                      <a
+                          href={safeURL}
+                          style={{display: 'inline-block', marginTop: 6}}
+                          onClick={(event) => event.stopPropagation()}
+                      >
+                          <FormattedMessage
+                              id='entity_mention.open'
+                              defaultMessage='Open'
+                          />
+                      </a>
+                  )}
+              </div>,
+              document.getElementById('root-portal') ?? document.body,
+          )
+        : null;
 
     const badge = (
         <MentionBadge
@@ -357,10 +376,7 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
             color={badgeColor}
         />
     );
-    const hasBadge = Boolean(
-        (badgeText && !(badgeIcon && BADGE_ICONS.has(badgeIcon))) ||
-        (!badgeText && badgeIcon && BADGE_ICONS.has(badgeIcon)),
-    );
+    const hasBadge = Boolean((badgeText && !(badgeIcon && BADGE_ICONS.has(badgeIcon))) || (!badgeText && badgeIcon && BADGE_ICONS.has(badgeIcon)));
     const ariaLabel = [value, label, badgeText].filter(Boolean).join(', ');
     const rootStyle = hasBadge ? mentionWithBadge : mention;
     const body = hasBadge ? (
@@ -368,24 +384,30 @@ export default function EntityMention({typeId, value, url, label: labelProp, tit
             {badge}
             <span style={mentionText}>{children}</span>
         </>
-    ) : children;
+    ) : (
+        children
+    );
 
     if (!hasCard && safeURL) {
         const showTitle = Boolean(title && title !== value);
-        const linkStyle = hasBadge ? {
-            ...mentionWithBadge,
-            color: 'var(--link-color)',
-        } : {
-            ...mention,
-            textDecorationStyle: 'solid' as const,
-            color: 'var(--link-color)',
-        };
+        const linkStyle = hasBadge
+            ? {
+                  ...mentionWithBadge,
+                  color: 'var(--link-color)',
+              }
+            : {
+                  ...mention,
+                  textDecorationStyle: 'solid' as const,
+                  color: 'var(--link-color)',
+              };
         const linkBody = hasBadge ? (
             <>
                 {badge}
                 <span style={{...mentionText, textDecorationStyle: 'solid'}}>{children}</span>
             </>
-        ) : body;
+        ) : (
+            body
+        );
         return (
             <a
                 ref={anchorRef as React.RefObject<HTMLAnchorElement>}

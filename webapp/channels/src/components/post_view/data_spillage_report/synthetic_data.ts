@@ -98,7 +98,14 @@ export function getSyntheticPropertyFields(groupId: string): NameMappedPropertyF
     };
 }
 
-export function getSyntheticPropertyValues(groupId: string, reportedPostId: string, channelId: string, teamId: string, postAuthorId: string, postCreateAt: number): Array<PropertyValue<unknown>> {
+export function getSyntheticPropertyValues(
+    groupId: string,
+    reportedPostId: string,
+    channelId: string,
+    teamId: string,
+    postAuthorId: string,
+    postCreateAt: number,
+): Array<PropertyValue<unknown>> {
     return [
         {
             id: 'post_preview_value_id',

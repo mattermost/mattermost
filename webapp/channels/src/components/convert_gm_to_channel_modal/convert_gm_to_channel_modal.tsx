@@ -7,8 +7,6 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
-import './convert_gm_to_channel_modal.scss';
-
 import {GenericModal} from '@mattermost/components';
 import type {Channel} from '@mattermost/types/channels';
 import type {Team} from '@mattermost/types/teams';
@@ -30,6 +28,8 @@ import TeamSelector from './team_selector/team_selector';
 import WarningTextSection from './warning_text_section/warning_text_section';
 
 import type {Actions} from './index';
+
+import './convert_gm_to_channel_modal.scss';
 
 const enum ServerErrorId {
     CHANNEL_NAME_EXISTS = 'store.sql_channel.save_channel.exists.app_error',
@@ -60,9 +60,9 @@ const ConvertGmToChannelModal = (props: Props) => {
     const [channelMemberNames, setChannelMemberNames] = useState<string[]>([]);
 
     useEffect(() => {
-        const validProfilesInChannel = props.profilesInChannel.
-            filter((user) => user.id !== props.currentUserId && user.delete_at === 0).
-            map((user) => displayUsername(user, props.teammateNameDisplaySetting));
+        const validProfilesInChannel = props.profilesInChannel
+            .filter((user) => user.id !== props.currentUserId && user.delete_at === 0)
+            .map((user) => displayUsername(user, props.teammateNameDisplaySetting));
 
         setChannelMemberNames(validProfilesInChannel);
     }, [props.profilesInChannel, props.currentUserId, props.teammateNameDisplaySetting]);
@@ -80,7 +80,10 @@ const ConvertGmToChannelModal = (props: Props) => {
     // the create dialog offers is not part of a conversion. Source-managed fields
     // are written by their owner only: the server refuses a value for them, and
     // doesn't wait for one.
-    const requiredFields = useMemo(() => attributesToAsk.fields.filter((field) => isPropertyFieldRequired(field) && !isPropertyFieldSourceManaged(field)), [attributesToAsk.fields]);
+    const requiredFields = useMemo(
+        () => attributesToAsk.fields.filter((field) => isPropertyFieldRequired(field) && !isPropertyFieldSourceManaged(field)),
+        [attributesToAsk.fields],
+    );
     const [attributeValues, setAttributeValues] = useState<ChannelAttributeSelection>({});
     const [converting, setConverting] = useState(false);
 
@@ -96,19 +99,23 @@ const ConvertGmToChannelModal = (props: Props) => {
         });
     }, []);
 
-    const requiredAttributesFilled = useMemo(() => requiredFields.every((field) => {
-        const value = attributeValues[field.id];
-        return Array.isArray(value) ? value.length > 0 : Boolean(value);
-    }), [requiredFields, attributeValues]);
+    const requiredAttributesFilled = useMemo(
+        () =>
+            requiredFields.every((field) => {
+                const value = attributeValues[field.id];
+                return Array.isArray(value) ? value.length > 0 : Boolean(value);
+            }),
+        [requiredFields, attributeValues],
+    );
 
     const dispatch = useDispatch();
 
     const mounted = useRef(false);
     useEffect(() => {
         mounted.current = true;
-        return (() => {
+        return () => {
             mounted.current = false;
-        });
+        };
     }, []);
 
     useEffect(() => {
@@ -184,7 +191,13 @@ const ConvertGmToChannelModal = (props: Props) => {
     }, [selectedTeamId, props, channelName, formatMessage, requiredFields, attributeValues]);
 
     const showLoader = !commonTeamsFetched || !loadingAnimationTimeout;
-    const canCreate = selectedTeamId !== undefined && channelName !== '' && !nameError && !urlError && requiredAttributesFilled && !(attributesToAsk.enabled && (attributesToAsk.loading || converting));
+    const canCreate =
+        selectedTeamId !== undefined &&
+        channelName !== '' &&
+        !nameError &&
+        !urlError &&
+        requiredAttributesFilled &&
+        !(attributesToAsk.enabled && (attributesToAsk.loading || converting));
     const modalProps: Partial<ComponentProps<typeof GenericModal>> = {};
     let modalBody;
 
@@ -194,40 +207,45 @@ const ConvertGmToChannelModal = (props: Props) => {
 
         modalBody = (
             <div className='convert-gm-to-channel-modal-body error'>
-                <NoCommonTeamsError/>
+                <NoCommonTeamsError />
             </div>
         );
     } else {
         modalProps.handleCancel = showLoader ? undefined : props.onExited;
         modalProps.destructive = true;
         modalProps.cancelButtonText = formatMessage({id: 'channel_modal.cancel', defaultMessage: 'Cancel'});
-        modalProps.confirmButtonText = formatMessage({id: 'sidebar_left.sidebar_channel_modal.confirmation_text', defaultMessage: 'Convert to private channel'});
+        modalProps.confirmButtonText = formatMessage({
+            id: 'sidebar_left.sidebar_channel_modal.confirmation_text',
+            defaultMessage: 'Convert to private channel',
+        });
         modalProps.isConfirmDisabled = !canCreate;
 
         let subBody;
         if (showLoader) {
             subBody = (
                 <div className='loadingIndicator'>
-                    <LoadingSpinner size='32'/>
+                    <LoadingSpinner size='32' />
                 </div>
             );
         } else {
             subBody = (
                 <>
-                    <WarningTextSection channelMemberNames={channelMemberNames}/>
+                    <WarningTextSection channelMemberNames={channelMemberNames} />
 
-                    {
-                        Object.keys(commonTeamsById).length > 1 &&
+                    {Object.keys(commonTeamsById).length > 1 && (
                         <TeamSelector
                             teamsById={commonTeamsById}
                             onChange={setSelectedTeamId}
                         />
-                    }
+                    )}
 
                     <ChannelNameFormField
                         value={channelName}
                         name='convert-gm-to-channel-modal-channel-name'
-                        placeholder={formatMessage({id: 'sidebar_left.sidebar_channel_modal.channel_name_placeholder', defaultMessage: 'Enter a name for the channel'})}
+                        placeholder={formatMessage({
+                            id: 'sidebar_left.sidebar_channel_modal.channel_name_placeholder',
+                            defaultMessage: 'Enter a name for the channel',
+                        })}
                         autoFocus={false}
                         onDisplayNameChange={setChannelName}
                         onURLChange={handleChannelURLChange}
@@ -243,14 +261,12 @@ const ConvertGmToChannelModal = (props: Props) => {
                         disabled={converting}
                     />
 
-                    {
-                        conversionError &&
+                    {conversionError && (
                         <div className='conversion-error'>
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             <span>{conversionError}</span>
                         </div>
-                    }
-
+                    )}
                 </>
             );
         }

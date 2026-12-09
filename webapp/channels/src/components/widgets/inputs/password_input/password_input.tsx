@@ -27,72 +27,63 @@ type PasswordInputProps = {
     inputSize?: SIZE;
 };
 
-const PasswordInput = React.forwardRef((
-    {
-        className,
-        value,
-        onChange,
-        onBlur,
-        onFocus,
-        hasError,
-        info,
-        error,
-        createMode,
-        disabled,
-        inputSize,
-        ...otherProps
-    }: PasswordInputProps,
-    ref?: React.Ref<HTMLInputElement>,
-) => {
-    const {formatMessage} = useIntl();
+const PasswordInput = React.forwardRef(
+    (
+        {className, value, onChange, onBlur, onFocus, hasError, info, error, createMode, disabled, inputSize, ...otherProps}: PasswordInputProps,
+        ref?: React.Ref<HTMLInputElement>,
+    ) => {
+        const {formatMessage} = useIntl();
 
-    const [showPassword, setShowPassword] = useState(false);
+        const [showPassword, setShowPassword] = useState(false);
 
-    const toggleShowPassword = () => setShowPassword(!showPassword);
+        const toggleShowPassword = () => setShowPassword(!showPassword);
 
-    const customMessageError: CustomMessageInputType | null = error ? {type: ItemStatus.ERROR, value: error} : null;
-    const customMessageInfo: CustomMessageInputType | null = info ? {type: ItemStatus.INFO, value: info} : null;
-    const customMessage = error ? customMessageError : customMessageInfo;
+        const customMessageError: CustomMessageInputType | null = error ? {type: ItemStatus.ERROR, value: error} : null;
+        const customMessageInfo: CustomMessageInputType | null = info ? {type: ItemStatus.INFO, value: info} : null;
+        const customMessage = error ? customMessageError : customMessageInfo;
 
-    const placeHolder = createMode ? formatMessage({id: 'widget.passwordInput.createPassword', defaultMessage: 'Choose a Password'}) : formatMessage({id: 'widget.passwordInput.password', defaultMessage: 'Password'});
+        const placeHolder = createMode
+            ? formatMessage({id: 'widget.passwordInput.createPassword', defaultMessage: 'Choose a Password'})
+            : formatMessage({id: 'widget.passwordInput.password', defaultMessage: 'Password'});
 
-    return (
-        <Input
-            className={classNames('password-input', className)}
-            wrapperClassName={'password-input-with-toggle'}
-            name='password-input'
-            type={showPassword && !disabled ? 'text' : 'password'}
-            inputSize={inputSize}
-            addon={
-                <button
-                    id='password_toggle'
-                    type='button'
-                    aria-label={formatMessage({
-                        id: showPassword ? 'widget.passwordInput.hidePassword' : 'widget.passwordInput.showPassword',
-                        defaultMessage: showPassword ? 'Hide password' : 'Show password',
-                    })}
-                    className='password-input-toggle'
-                    onClick={toggleShowPassword}
-                    disabled={disabled}
-                >
-                    <i
-                        className={showPassword && !disabled ? 'icon-eye-off-outline' : 'icon-eye-outline'}
-                        aria-hidden='true'
-                    />
-                </button>
-            }
-            value={value}
-            onChange={onChange}
-            onBlur={onBlur}
-            onFocus={onFocus}
-            placeholder={placeHolder}
-            hasError={hasError}
-            customMessage={error || info ? customMessage : undefined}
-            disabled={disabled}
-            ref={ref}
-            {...otherProps}
-        />
-    );
-});
+        return (
+            <Input
+                className={classNames('password-input', className)}
+                wrapperClassName={'password-input-with-toggle'}
+                name='password-input'
+                type={showPassword && !disabled ? 'text' : 'password'}
+                inputSize={inputSize}
+                addon={
+                    <button
+                        id='password_toggle'
+                        type='button'
+                        aria-label={formatMessage({
+                            id: showPassword ? 'widget.passwordInput.hidePassword' : 'widget.passwordInput.showPassword',
+                            defaultMessage: showPassword ? 'Hide password' : 'Show password',
+                        })}
+                        className='password-input-toggle'
+                        onClick={toggleShowPassword}
+                        disabled={disabled}
+                    >
+                        <i
+                            className={showPassword && !disabled ? 'icon-eye-off-outline' : 'icon-eye-outline'}
+                            aria-hidden='true'
+                        />
+                    </button>
+                }
+                value={value}
+                onChange={onChange}
+                onBlur={onBlur}
+                onFocus={onFocus}
+                placeholder={placeHolder}
+                hasError={hasError}
+                customMessage={error || info ? customMessage : undefined}
+                disabled={disabled}
+                ref={ref}
+                {...otherProps}
+            />
+        );
+    },
+);
 
 export default PasswordInput;

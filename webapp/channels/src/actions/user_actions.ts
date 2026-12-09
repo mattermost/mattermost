@@ -46,17 +46,21 @@ export function loadProfilesAndReloadTeamMembers(page: number, perPage: number, 
         const newTeamId = teamId || getCurrentTeamId(doGetState());
         const {data} = await doDispatch(UserActions.getProfilesInTeam(newTeamId, page, perPage, '', options));
         if (data) {
-            await Promise.all([
-                doDispatch(loadTeamMembersForProfilesList(data, newTeamId, true)),
-                doDispatch(loadStatusesForProfilesList(data)),
-            ]);
+            await Promise.all([doDispatch(loadTeamMembersForProfilesList(data, newTeamId, true)), doDispatch(loadStatusesForProfilesList(data))]);
         }
 
         return {data: true};
     };
 }
 
-export function loadProfilesAndReloadChannelMembers(page: number, perPage?: number, channelId?: string, sort = '', options = {}, reconcile = false): ActionFuncAsync {
+export function loadProfilesAndReloadChannelMembers(
+    page: number,
+    perPage?: number,
+    channelId?: string,
+    sort = '',
+    options = {},
+    reconcile = false,
+): ActionFuncAsync {
     return async (doDispatch, doGetState) => {
         const newChannelId = channelId || getCurrentChannelId(doGetState());
         const {data} = await doDispatch(UserActions.getProfilesInChannel(newChannelId, page, perPage, sort, options));
@@ -69,10 +73,7 @@ export function loadProfilesAndReloadChannelMembers(page: number, perPage?: numb
             if (reconcile && page === 0 && perPage !== undefined && data.length < perPage) {
                 doDispatch(pruneStaleChannelMembers(newChannelId, data));
             }
-            await Promise.all([
-                doDispatch(loadChannelMembersForProfilesList(data, newChannelId, true)),
-                doDispatch(loadStatusesForProfilesList(data)),
-            ]);
+            await Promise.all([doDispatch(loadChannelMembersForProfilesList(data, newChannelId, true)), doDispatch(loadStatusesForProfilesList(data))]);
         }
 
         return {data: true};
@@ -106,10 +107,14 @@ function pruneStaleChannelMembers(channelId: string, currentProfiles: UserProfil
             return {data: false};
         }
 
-        doDispatch(batchActions(Array.from(staleIds).map((userId) => ({
-            type: UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL,
-            data: {id: channelId, user_id: userId},
-        }))));
+        doDispatch(
+            batchActions(
+                Array.from(staleIds).map((userId) => ({
+                    type: UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL,
+                    data: {id: channelId, user_id: userId},
+                })),
+            ),
+        );
 
         return {data: true};
     };
@@ -133,10 +138,7 @@ export function searchProfilesAndTeamMembers(term = '', options: Record<string, 
         const newTeamId = options.team_id || getCurrentTeamId(doGetState());
         const {data} = await doDispatch(UserActions.searchProfiles(term, options));
         if (data) {
-            await Promise.all([
-                doDispatch(loadTeamMembersForProfilesList(data, newTeamId)),
-                doDispatch(loadStatusesForProfilesList(data)),
-            ]);
+            await Promise.all([doDispatch(loadTeamMembersForProfilesList(data, newTeamId)), doDispatch(loadStatusesForProfilesList(data))]);
         }
 
         return {data: true};
@@ -148,17 +150,20 @@ export function searchProfilesAndChannelMembers(term: string, options: Record<st
         const newChannelId = options.in_channel_id || getCurrentChannelId(doGetState());
         const {data} = await doDispatch(UserActions.searchProfiles(term, options));
         if (data) {
-            await Promise.all([
-                doDispatch(loadChannelMembersForProfilesList(data, newChannelId)),
-                doDispatch(loadStatusesForProfilesList(data)),
-            ]);
+            await Promise.all([doDispatch(loadChannelMembersForProfilesList(data, newChannelId)), doDispatch(loadStatusesForProfilesList(data))]);
         }
 
         return {data: true};
     };
 }
 
-export function loadProfilesAndTeamMembersAndChannelMembers(page: number, perPage: number, teamId: string, channelId: string, options?: {active?: boolean}): ActionFuncAsync {
+export function loadProfilesAndTeamMembersAndChannelMembers(
+    page: number,
+    perPage: number,
+    teamId: string,
+    channelId: string,
+    options?: {active?: boolean},
+): ActionFuncAsync {
     return async (doDispatch, doGetState) => {
         const state = doGetState();
         const teamIdParam = teamId || getCurrentTeamId(state);
@@ -253,10 +258,12 @@ export function loadNewDMIfNeeded(channelId: string): ActionFuncAsync {
             const pref = getBool(state, Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, userId, false);
             if (pref === false) {
                 const now = Utils.getTimestamp();
-                doDispatch(savePreferences(currentUserId, [
-                    {user_id: currentUserId, category: Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, name: userId, value: 'true'},
-                    {user_id: currentUserId, category: Preferences.CATEGORY_CHANNEL_OPEN_TIME, name: channelId, value: now.toString()},
-                ]));
+                doDispatch(
+                    savePreferences(currentUserId, [
+                        {user_id: currentUserId, category: Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, name: userId, value: 'true'},
+                        {user_id: currentUserId, category: Preferences.CATEGORY_CHANNEL_OPEN_TIME, name: channelId, value: now.toString()},
+                    ]),
+                );
                 loadProfilesForDM();
                 return {data: true};
             }
@@ -286,7 +293,11 @@ export function loadNewGMIfNeeded(channelId: string): ActionFuncAsync {
         function checkPreference() {
             const pref = getBool(state, Preferences.CATEGORY_GROUP_CHANNEL_SHOW, channelId, false);
             if (pref === false) {
-                dispatch(savePreferences(currentUserId, [{user_id: currentUserId, category: Preferences.CATEGORY_GROUP_CHANNEL_SHOW, name: channelId, value: 'true'}]));
+                dispatch(
+                    savePreferences(currentUserId, [
+                        {user_id: currentUserId, category: Preferences.CATEGORY_GROUP_CHANNEL_SHOW, name: channelId, value: 'true'},
+                    ]),
+                );
                 loadProfilesForGM();
                 return {data: true};
             }
@@ -307,13 +318,13 @@ export function loadProfilesForGroupChannels(groupChannels: Channel[]): ActionFu
         const userIdsInChannels = Selectors.getUserIdsInChannels(state);
 
         const groupChannelsToFetch = groupChannels.reduce((acc, {id}) => {
-            const userIdsInGroupChannel = (userIdsInChannels[id] || new Set());
+            const userIdsInGroupChannel = userIdsInChannels[id] || new Set();
 
             if (userIdsInGroupChannel.size === 0) {
                 acc.push(id);
             }
             return acc;
-        }, ([] as string[]));
+        }, [] as string[]);
 
         if (groupChannelsToFetch.length > 0) {
             doDispatch(UserActions.getProfilesInGroupChannels(groupChannelsToFetch));

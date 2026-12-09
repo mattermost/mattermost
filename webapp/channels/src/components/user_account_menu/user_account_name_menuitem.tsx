@@ -24,39 +24,30 @@ export default function UserAccountNameMenuItem({profilePicture, ...rest}: Props
     const currentUser = useSelector(getCurrentUser);
 
     function handleClick() {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.USER_SETTINGS,
-            dialogType: UserSettingsModal,
-            dialogProps: {isContentProductSettings: false},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.USER_SETTINGS,
+                dialogType: UserSettingsModal,
+                dialogProps: {isContentProductSettings: false},
+            }),
+        );
     }
 
     function getLabel() {
-        if (
-            currentUser?.first_name?.length > 0 ||
-            currentUser?.last_name?.length > 0
-        ) {
+        if (currentUser?.first_name?.length > 0 || currentUser?.last_name?.length > 0) {
             const name = `${currentUser?.first_name} ${currentUser?.last_name}`?.trim();
 
             return (
                 <>
-                    <span className='userAccountMenu_nameMenuItem_primaryLabel'>
-                        {name}
-                    </span>
-                    <span className='userAccountMenu_nameMenuItem_secondaryLabel'>
-                        {'@' + currentUser?.username}
-                    </span>
+                    <span className='userAccountMenu_nameMenuItem_primaryLabel'>{name}</span>
+                    <span className='userAccountMenu_nameMenuItem_secondaryLabel'>{'@' + currentUser?.username}</span>
                 </>
             );
         }
 
         const username = `@${currentUser?.username}`?.trim();
 
-        return (
-            <span className='userAccountMenu_nameMenuItem_primaryLabel'>
-                {username}
-            </span>
-        );
+        return <span className='userAccountMenu_nameMenuItem_primaryLabel'>{username}</span>;
     }
 
     return (

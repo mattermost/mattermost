@@ -40,10 +40,13 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            savePreferences,
-            leaveDirectChannel,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                savePreferences,
+                leaveDirectChannel,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -118,7 +118,7 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
             // user profile component checks and add bot tag in case webhook is from bot account, but if webhook is from user account we need this.
 
             if (!isBot) {
-                botIndicator = (<BotTag/>);
+                botIndicator = <BotTag />;
             }
         } else if (isFromAutoResponder) {
             userProfile = (
@@ -167,13 +167,15 @@ const PostUserProfile = (props: Props): JSX.Element | null => {
         }
     }
 
-    return (<div className='col col__name'>
-        {userProfile}
-        {colon}
-        {botIndicator}
-        {customStatus}
-        {aiIndicator}
-    </div>);
+    return (
+        <div className='col col__name'>
+            {userProfile}
+            {colon}
+            {botIndicator}
+            {customStatus}
+            {aiIndicator}
+        </div>
+    );
 };
 
 export default PostUserProfile;

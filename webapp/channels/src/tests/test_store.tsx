@@ -16,9 +16,7 @@ import type {GlobalState} from 'types/store';
 import {defaultIntl} from './helpers/intl-test-helper';
 
 export default function testConfigureStore<State extends GlobalState>(initialState?: DeepPartial<State>) {
-    return configureStore<State, ThunkDispatch<State, Record<string, never>, AnyAction>>([
-        thunkWithExtraArgument({loaders: {}}),
-    ])(initialState as State);
+    return configureStore<State, ThunkDispatch<State, Record<string, never>, AnyAction>>([thunkWithExtraArgument({loaders: {}})])(initialState as State);
 }
 
 type MockStoreMountOptions = {
@@ -33,20 +31,20 @@ export function mockStore<State extends GlobalState>(
     const store = testConfigureStore(initialState);
     return {
         store,
-        mountOptions: intl ? {
-            wrappingComponent: ({children, ...props}: {children: React.ReactNode} & React.ComponentProps<typeof IntlProvider>) => (
-                <IntlProvider {...props}>
-                    <Provider store={store}>
-                        {children}
-                    </Provider>
-                </IntlProvider>
-            ),
-            wrappingComponentProps: {
-                ...intl,
-            },
-        } : {
-            wrappingComponent: Provider,
-            wrappingComponentProps: {store},
-        },
+        mountOptions: intl
+            ? {
+                  wrappingComponent: ({children, ...props}: {children: React.ReactNode} & React.ComponentProps<typeof IntlProvider>) => (
+                      <IntlProvider {...props}>
+                          <Provider store={store}>{children}</Provider>
+                      </IntlProvider>
+                  ),
+                  wrappingComponentProps: {
+                      ...intl,
+                  },
+              }
+            : {
+                  wrappingComponent: Provider,
+                  wrappingComponentProps: {store},
+              },
     };
 }

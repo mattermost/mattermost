@@ -78,12 +78,12 @@ type BannerConfig = {
 const normalizeSku = (skuShortName: string | undefined): string | undefined => {
     const lower = skuShortName?.toLowerCase();
     switch (lower) {
-    case LicenseSkus.E10.toLowerCase():
-        return LicenseSkus.Professional;
-    case LicenseSkus.E20.toLowerCase():
-        return LicenseSkus.Enterprise;
-    default:
-        return lower;
+        case LicenseSkus.E10.toLowerCase():
+            return LicenseSkus.Professional;
+        case LicenseSkus.E20.toLowerCase():
+            return LicenseSkus.Enterprise;
+        default:
+            return lower;
     }
 };
 
@@ -109,47 +109,50 @@ const getEntryTransitionBanner = (newSkuShortName: string | undefined): BannerCo
     const sku = normalizeSku(newSkuShortName);
 
     switch (sku) {
-    case LicenseSkus.Professional:
-        return {
-            mode: 'warning',
-            title: defineMessage({
-                id: 'admin.license.diff.banner.entry_to_professional.title',
-                defaultMessage: 'This license changes your available features',
-            }),
-            description: defineMessage({
-                id: 'admin.license.diff.banner.entry_to_professional.description',
-                defaultMessage: 'Mattermost Professional adds paid-tier capabilities such as unlimited message history. Some features in Mattermost Entry are not included in Professional (see plan differences).',
-            }),
-            showPlanDiffLink: true,
-        };
-    case LicenseSkus.Enterprise:
-        return {
-            mode: 'info',
-            title: defineMessage({
-                id: 'admin.license.diff.banner.entry_to_enterprise.title',
-                defaultMessage: 'This license adds Enterprise capabilities, with feature changes',
-            }),
-            description: defineMessage({
-                id: 'admin.license.diff.banner.entry_to_enterprise.description',
-                defaultMessage: 'Mattermost Enterprise includes unlimited message history and adds enterprise-grade scale, compliance, and administration capabilities. Some features in Mattermost Entry are not included in Enterprise.',
-            }),
-            showPlanDiffLink: true,
-        };
-    case LicenseSkus.EnterpriseAdvanced:
-        return {
-            mode: 'success',
-            title: defineMessage({
-                id: 'admin.license.diff.banner.entry_to_advanced.title',
-                defaultMessage: 'This license adds Enterprise Advanced capabilities',
-            }),
-            description: defineMessage({
-                id: 'admin.license.diff.banner.entry_to_advanced.description',
-                defaultMessage: 'Mattermost Enterprise Advanced includes all Enterprise features, unlocks unlimited message history, and adds exclusive capabilities like Zero Trust security, sensitive information controls, and mobile security hardening for mission-critical operations.',
-            }),
-            showPlanDiffLink: false,
-        };
-    default:
-        return null;
+        case LicenseSkus.Professional:
+            return {
+                mode: 'warning',
+                title: defineMessage({
+                    id: 'admin.license.diff.banner.entry_to_professional.title',
+                    defaultMessage: 'This license changes your available features',
+                }),
+                description: defineMessage({
+                    id: 'admin.license.diff.banner.entry_to_professional.description',
+                    defaultMessage:
+                        'Mattermost Professional adds paid-tier capabilities such as unlimited message history. Some features in Mattermost Entry are not included in Professional (see plan differences).',
+                }),
+                showPlanDiffLink: true,
+            };
+        case LicenseSkus.Enterprise:
+            return {
+                mode: 'info',
+                title: defineMessage({
+                    id: 'admin.license.diff.banner.entry_to_enterprise.title',
+                    defaultMessage: 'This license adds Enterprise capabilities, with feature changes',
+                }),
+                description: defineMessage({
+                    id: 'admin.license.diff.banner.entry_to_enterprise.description',
+                    defaultMessage:
+                        'Mattermost Enterprise includes unlimited message history and adds enterprise-grade scale, compliance, and administration capabilities. Some features in Mattermost Entry are not included in Enterprise.',
+                }),
+                showPlanDiffLink: true,
+            };
+        case LicenseSkus.EnterpriseAdvanced:
+            return {
+                mode: 'success',
+                title: defineMessage({
+                    id: 'admin.license.diff.banner.entry_to_advanced.title',
+                    defaultMessage: 'This license adds Enterprise Advanced capabilities',
+                }),
+                description: defineMessage({
+                    id: 'admin.license.diff.banner.entry_to_advanced.description',
+                    defaultMessage:
+                        'Mattermost Enterprise Advanced includes all Enterprise features, unlocks unlimited message history, and adds exclusive capabilities like Zero Trust security, sensitive information controls, and mobile security hardening for mission-critical operations.',
+                }),
+                showPlanDiffLink: false,
+            };
+        default:
+            return null;
     }
 };
 
@@ -169,7 +172,8 @@ const getUpgradeBanner = (currentSkuShortName: string | undefined, newSkuShortNa
             }),
             description: defineMessage({
                 id: 'admin.license.diff.banner.upgrade_professional_to_enterprise.description',
-                defaultMessage: 'Mattermost Enterprise includes all features available in Mattermost Professional, plus enterprise scale and high availability, advanced compliance and administration features, and enterprise support options.',
+                defaultMessage:
+                    'Mattermost Enterprise includes all features available in Mattermost Professional, plus enterprise scale and high availability, advanced compliance and administration features, and enterprise support options.',
             }),
             showPlanDiffLink: false,
         };
@@ -184,7 +188,8 @@ const getUpgradeBanner = (currentSkuShortName: string | undefined, newSkuShortNa
             }),
             description: defineMessage({
                 id: 'admin.license.diff.banner.upgrade_professional_to_advanced.description',
-                defaultMessage: 'Mattermost Enterprise Advanced includes all Professional and Enterprise features — enterprise scale, advanced compliance and administration — plus Zero Trust security, sensitive information controls, and mobile security hardening for mission-critical operations.',
+                defaultMessage:
+                    'Mattermost Enterprise Advanced includes all Professional and Enterprise features — enterprise scale, advanced compliance and administration — plus Zero Trust security, sensitive information controls, and mobile security hardening for mission-critical operations.',
             }),
             showPlanDiffLink: false,
         };
@@ -199,7 +204,8 @@ const getUpgradeBanner = (currentSkuShortName: string | undefined, newSkuShortNa
             }),
             description: defineMessage({
                 id: 'admin.license.diff.banner.upgrade_enterprise_to_advanced.description',
-                defaultMessage: 'Mattermost Enterprise Advanced includes all Enterprise features, plus Zero Trust security, sensitive information controls, and mobile security hardening for mission-critical operations.',
+                defaultMessage:
+                    'Mattermost Enterprise Advanced includes all Enterprise features, plus Zero Trust security, sensitive information controls, and mobile security hardening for mission-critical operations.',
             }),
             showPlanDiffLink: false,
         };
@@ -222,7 +228,8 @@ const getDowngradeBanner = (currentSkuShortName: string | undefined, newSkuShort
             }),
             description: defineMessage({
                 id: 'admin.license.diff.banner.downgrade_enterprise_to_professional.description',
-                defaultMessage: 'You will lose access to Enterprise features including enterprise scale and high availability, advanced compliance and administration features, and enterprise support options.',
+                defaultMessage:
+                    'You will lose access to Enterprise features including enterprise scale and high availability, advanced compliance and administration features, and enterprise support options.',
             }),
             showPlanDiffLink: true,
         };
@@ -237,7 +244,8 @@ const getDowngradeBanner = (currentSkuShortName: string | undefined, newSkuShort
             }),
             description: defineMessage({
                 id: 'admin.license.diff.banner.downgrade_advanced_to_enterprise.description',
-                defaultMessage: 'You will lose access to Mattermost Enterprise Advanced features, including Zero Trust security, sensitive information controls, and mobile security hardening.',
+                defaultMessage:
+                    'You will lose access to Mattermost Enterprise Advanced features, including Zero Trust security, sensitive information controls, and mobile security hardening.',
             }),
             showPlanDiffLink: true,
         };
@@ -252,7 +260,8 @@ const getDowngradeBanner = (currentSkuShortName: string | undefined, newSkuShort
             }),
             description: defineMessage({
                 id: 'admin.license.diff.banner.downgrade_advanced_to_professional.description',
-                defaultMessage: 'You will lose access to Enterprise features for high availability administration, as well as Enterprise Advanced features including Zero Trust security, sensitive information controls, and advanced mobile security controls for mission-critical operations.',
+                defaultMessage:
+                    'You will lose access to Enterprise features for high availability administration, as well as Enterprise Advanced features including Zero Trust security, sensitive information controls, and advanced mobile security controls for mission-critical operations.',
             }),
             showPlanDiffLink: true,
         };
@@ -269,7 +278,8 @@ const getSameLicenseBanner = (): BannerConfig => ({
     }),
     description: defineMessage({
         id: 'admin.license.diff.banner.same_license.description',
-        defaultMessage: 'The selected license matches the license currently applied to this workspace. Applying it again will not change any features or limits.',
+        defaultMessage:
+            'The selected license matches the license currently applied to this workspace. Applying it again will not change any features or limits.',
     }),
     showPlanDiffLink: false,
 });

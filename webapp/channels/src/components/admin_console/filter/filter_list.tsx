@@ -14,21 +14,20 @@ type Props = {
     updateValues: (values: FilterValues, optionKey: string) => void;
 };
 
-const FilterList = ({
-    option,
-    optionKey,
-    updateValues,
-}: Props) => {
-    const updateOption = useCallback(async (value: boolean, key: string) => {
-        const values = {
-            ...option.values,
-            [key]: {
-                ...option.values[key],
-                value,
-            },
-        };
-        await updateValues(values, optionKey);
-    }, [option.values, optionKey, updateValues]);
+const FilterList = ({option, optionKey, updateValues}: Props) => {
+    const updateOption = useCallback(
+        async (value: boolean, key: string) => {
+            const values = {
+                ...option.values,
+                [key]: {
+                    ...option.values[key],
+                    value,
+                },
+            };
+            await updateValues(values, optionKey);
+        },
+        [option.values, optionKey, updateValues],
+    );
 
     const valuesToRender = option.keys.map((optionKey: string, index: number) => {
         const currentValue = option.values[optionKey];
@@ -53,13 +52,9 @@ const FilterList = ({
 
     return (
         <div className='FilterList'>
-            <div className='FilterList_name'>
-                {option.name}
-            </div>
+            <div className='FilterList_name'>{option.name}</div>
 
-            <div className='FilterList_items'>
-                {valuesToRender}
-            </div>
+            <div className='FilterList_items'>{valuesToRender}</div>
         </div>
     );
 };

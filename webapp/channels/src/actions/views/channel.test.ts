@@ -76,7 +76,10 @@ describe('channel view actions', () => {
         entities: {
             users: {
                 currentUserId: 'userid1',
-                profiles: {userid1: {id: 'userid1', username: 'username1', roles: 'system_user'}, userid2: {id: 'userid2', username: 'username2', roles: 'system_user'}},
+                profiles: {
+                    userid1: {id: 'userid1', username: 'username1', roles: 'system_user'},
+                    userid2: {id: 'userid2', username: 'username2', roles: 'system_user'},
+                },
                 profilesInChannel: {},
             },
             teams: {
@@ -217,7 +220,7 @@ describe('channel view actions', () => {
 
             jest.mocked(PostActions.getPosts).mockReturnValue(async () => ({data: posts}));
 
-            const result = await store.dispatch(Actions.loadLatestPosts('channel')) as {data: PostList; atLatestMessage: boolean; atOldestmessage: boolean};
+            const result = (await store.dispatch(Actions.loadLatestPosts('channel'))) as {data: PostList; atLatestMessage: boolean; atOldestmessage: boolean};
 
             expect(result.data).toBe(posts);
 
@@ -229,7 +232,7 @@ describe('channel view actions', () => {
 
             jest.mocked(PostActions.getPosts).mockReturnValue(async () => ({data: posts}));
 
-            const result = await store.dispatch(Actions.loadLatestPosts('channel')) as {data: PostList; atLatestMessage: boolean; atOldestmessage: boolean};
+            const result = (await store.dispatch(Actions.loadLatestPosts('channel'))) as {data: PostList; atLatestMessage: boolean; atOldestmessage: boolean};
 
             expect(result.atLatestMessage).toBe(false);
             expect(result.atOldestmessage).toBe(true);
@@ -238,11 +241,11 @@ describe('channel view actions', () => {
         test('when latest posts are received', async () => {
             Date.now = jest.fn().mockReturnValue(12344);
 
-            const posts = makePostList({posts: {}, order: new Array((Posts.POST_CHUNK_SIZE / 2) - 1), next_post_id: '', prev_post_id: 'test'});
+            const posts = makePostList({posts: {}, order: new Array(Posts.POST_CHUNK_SIZE / 2 - 1), next_post_id: '', prev_post_id: 'test'});
 
             jest.mocked(PostActions.getPosts).mockReturnValue(async () => ({data: posts}));
 
-            const result = await store.dispatch(Actions.loadLatestPosts('channel')) as {data: PostList; atLatestMessage: boolean; atOldestmessage: boolean};
+            const result = (await store.dispatch(Actions.loadLatestPosts('channel'))) as {data: PostList; atLatestMessage: boolean; atOldestmessage: boolean};
 
             expect(result.atLatestMessage).toBe(true);
             expect(result.atOldestmessage).toBe(false);
@@ -305,7 +308,8 @@ describe('channel view actions', () => {
                             channelId: 'channel',
                             time: 12344,
                             type: 'RECEIVED_POSTS_FOR_CHANNEL_AT_TIME',
-                        }],
+                        },
+                    ],
                     type: 'BATCHING_REDUCER.BATCH',
                 },
             ]);
@@ -318,27 +322,29 @@ describe('channel view actions', () => {
 
             await store.dispatch(Actions.loadUnreads('channel', true));
 
-            expect(store.getActions()).toEqual([{
-                channelId: 'channel',
-                status: RequestStatus.STARTED,
-                type: 'PREFETCH_POSTS_FOR_CHANNEL',
-            },
-            {
-                meta: {batch: true},
-                payload: [
-                    {amount: 0, data: 'channel', type: 'INCREASE_POST_VISIBILITY'},
-                    {
-                        channelId: 'channel',
-                        status: RequestStatus.SUCCESS,
-                        type: 'PREFETCH_POSTS_FOR_CHANNEL',
-                    },
-                    {
-                        channelId: 'channel',
-                        time: 12344,
-                        type: 'RECEIVED_POSTS_FOR_CHANNEL_AT_TIME',
-                    }],
-                type: 'BATCHING_REDUCER.BATCH',
-            },
+            expect(store.getActions()).toEqual([
+                {
+                    channelId: 'channel',
+                    status: RequestStatus.STARTED,
+                    type: 'PREFETCH_POSTS_FOR_CHANNEL',
+                },
+                {
+                    meta: {batch: true},
+                    payload: [
+                        {amount: 0, data: 'channel', type: 'INCREASE_POST_VISIBILITY'},
+                        {
+                            channelId: 'channel',
+                            status: RequestStatus.SUCCESS,
+                            type: 'PREFETCH_POSTS_FOR_CHANNEL',
+                        },
+                        {
+                            channelId: 'channel',
+                            time: 12344,
+                            type: 'RECEIVED_POSTS_FOR_CHANNEL_AT_TIME',
+                        },
+                    ],
+                    type: 'BATCHING_REDUCER.BATCH',
+                },
             ]);
         });
 
@@ -347,16 +353,17 @@ describe('channel view actions', () => {
 
             await store.dispatch(Actions.loadUnreads('channel', true));
 
-            expect(store.getActions()).toEqual([{
-                channelId: 'channel',
-                status: RequestStatus.STARTED,
-                type: 'PREFETCH_POSTS_FOR_CHANNEL',
-            },
-            {
-                channelId: 'channel',
-                status: RequestStatus.FAILURE,
-                type: 'PREFETCH_POSTS_FOR_CHANNEL',
-            },
+            expect(store.getActions()).toEqual([
+                {
+                    channelId: 'channel',
+                    status: RequestStatus.STARTED,
+                    type: 'PREFETCH_POSTS_FOR_CHANNEL',
+                },
+                {
+                    channelId: 'channel',
+                    status: RequestStatus.FAILURE,
+                    type: 'PREFETCH_POSTS_FOR_CHANNEL',
+                },
             ]);
         });
     });
@@ -399,7 +406,7 @@ describe('channel view actions', () => {
                 order: [
                     ...new Array(Posts.POST_CHUNK_SIZE / 2), // after
                     'post',
-                    ...new Array((Posts.POST_CHUNK_SIZE / 2) - 1), // before
+                    ...new Array(Posts.POST_CHUNK_SIZE / 2 - 1), // before
                 ],
                 next_post_id: '',
                 prev_post_id: 'test',
@@ -416,7 +423,7 @@ describe('channel view actions', () => {
             const posts = makePostList({
                 posts: {},
                 order: [
-                    ...new Array((Posts.POST_CHUNK_SIZE / 2) - 1), // after
+                    ...new Array(Posts.POST_CHUNK_SIZE / 2 - 1), // after
                     'post',
                     ...new Array(Posts.POST_CHUNK_SIZE / 2), // before
                 ],
@@ -435,9 +442,9 @@ describe('channel view actions', () => {
             const posts = makePostList({
                 posts: {},
                 order: [
-                    ...new Array((Posts.POST_CHUNK_SIZE / 2) - 1), // after
+                    ...new Array(Posts.POST_CHUNK_SIZE / 2 - 1), // after
                     'post',
-                    ...new Array((Posts.POST_CHUNK_SIZE / 2) - 1), // before
+                    ...new Array(Posts.POST_CHUNK_SIZE / 2 - 1), // before
                 ],
                 next_post_id: '',
                 prev_post_id: '',
@@ -462,7 +469,9 @@ describe('channel view actions', () => {
 
             jest.mocked(PostActions.getPostsBefore).mockReturnValue(async () => ({data: posts}));
 
-            await store.dispatch(Actions.loadPosts({channelId: 'current_channel_id', postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters));
+            await store.dispatch(
+                Actions.loadPosts({channelId: 'current_channel_id', postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters),
+            );
 
             expect(store.getActions()).toEqual([
                 {channelId: 'current_channel_id', data: true, type: 'LOADING_POSTS'},
@@ -518,7 +527,9 @@ describe('channel view actions', () => {
 
             jest.mocked(PostActions.getPostsBefore).mockReturnValue(async () => ({data: posts}));
 
-            const result = await store.dispatch(Actions.loadPosts({channelId, postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters));
+            const result = await store.dispatch(
+                Actions.loadPosts({channelId, postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters),
+            );
 
             expect(result).toEqual({
                 moreToLoad: true,
@@ -529,13 +540,15 @@ describe('channel view actions', () => {
             const channelId = 'channel1';
             const posts = makePostList({
                 posts: {},
-                order: new Array((Posts.POST_CHUNK_SIZE / 2) - 1),
+                order: new Array(Posts.POST_CHUNK_SIZE / 2 - 1),
                 prev_post_id: '',
             });
 
             jest.mocked(PostActions.getPostsBefore).mockReturnValue(async () => ({data: posts}));
 
-            const result = await store.dispatch(Actions.loadPosts({channelId, postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters));
+            const result = await store.dispatch(
+                Actions.loadPosts({channelId, postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters),
+            );
 
             expect(result).toEqual({
                 moreToLoad: false,
@@ -548,7 +561,9 @@ describe('channel view actions', () => {
 
             jest.mocked(PostActions.getPostsBefore).mockReturnValue(async () => ({error}));
 
-            const result = await store.dispatch(Actions.loadPosts({channelId, postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters));
+            const result = await store.dispatch(
+                Actions.loadPosts({channelId, postId: 'oldest_post_id', type: PostRequestTypes.BEFORE_ID} as Actions.LoadPostsParameters),
+            );
 
             expect(result).toEqual({
                 error,
@@ -682,24 +697,28 @@ describe('channel view actions', () => {
 
             await store.dispatch(Actions.syncPostsInChannel(channelId, 12350, true));
 
-            expect(store.getActions()).toEqual([{
-                channelId: 'channel1',
-                status: RequestStatus.STARTED,
-                type: 'PREFETCH_POSTS_FOR_CHANNEL',
-            },
-            {
-                meta: {batch: true},
-                payload: [{
+            expect(store.getActions()).toEqual([
+                {
                     channelId: 'channel1',
-                    time: 12344,
-                    type: 'RECEIVED_POSTS_FOR_CHANNEL_AT_TIME',
-                }, {
-                    channelId: 'channel1',
-                    status: RequestStatus.SUCCESS,
+                    status: RequestStatus.STARTED,
                     type: 'PREFETCH_POSTS_FOR_CHANNEL',
-                }],
-                type: 'BATCHING_REDUCER.BATCH',
-            },
+                },
+                {
+                    meta: {batch: true},
+                    payload: [
+                        {
+                            channelId: 'channel1',
+                            time: 12344,
+                            type: 'RECEIVED_POSTS_FOR_CHANNEL_AT_TIME',
+                        },
+                        {
+                            channelId: 'channel1',
+                            status: RequestStatus.SUCCESS,
+                            type: 'PREFETCH_POSTS_FOR_CHANNEL',
+                        },
+                    ],
+                    type: 'BATCHING_REDUCER.BATCH',
+                },
             ]);
         });
 
@@ -725,20 +744,23 @@ describe('channel view actions', () => {
 
             await store.dispatch(Actions.syncPostsInChannel(channelId, 12350, true));
 
-            expect(store.getActions()).toEqual([{
-                channelId: 'channel1',
-                status: RequestStatus.STARTED,
-                type: 'PREFETCH_POSTS_FOR_CHANNEL',
-            },
-            {
-                meta: {batch: true},
-                payload: [{
+            expect(store.getActions()).toEqual([
+                {
                     channelId: 'channel1',
-                    status: RequestStatus.FAILURE,
+                    status: RequestStatus.STARTED,
                     type: 'PREFETCH_POSTS_FOR_CHANNEL',
-                }],
-                type: 'BATCHING_REDUCER.BATCH',
-            },
+                },
+                {
+                    meta: {batch: true},
+                    payload: [
+                        {
+                            channelId: 'channel1',
+                            status: RequestStatus.FAILURE,
+                            type: 'PREFETCH_POSTS_FOR_CHANNEL',
+                        },
+                    ],
+                    type: 'BATCHING_REDUCER.BATCH',
+                },
             ]);
         });
     });
@@ -747,10 +769,12 @@ describe('channel view actions', () => {
         test('should disptach updateToastStatus action with the true as argument', async () => {
             await store.dispatch(Actions.updateToastStatus(true));
 
-            expect(store.getActions()).toEqual([{
-                data: true,
-                type: 'UPDATE_TOAST_STATUS',
-            }]);
+            expect(store.getActions()).toEqual([
+                {
+                    data: true,
+                    type: 'UPDATE_TOAST_STATUS',
+                },
+            ]);
         });
     });
 

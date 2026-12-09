@@ -142,13 +142,16 @@ export function useBookmarksOverflow(order: string[]) {
 
     const [visibleItems, overflowItems] = useMemo(() => partitionAt(order, overflowStartIndex), [order, overflowStartIndex]);
 
-    const pauseRecalc = useCallback((paused: boolean) => {
-        isPausedRef.current = paused;
-        if (!paused && pendingRecalcRef.current) {
-            pendingRecalcRef.current = false;
-            calculateOverflow();
-        }
-    }, [calculateOverflow]);
+    const pauseRecalc = useCallback(
+        (paused: boolean) => {
+            isPausedRef.current = paused;
+            if (!paused && pendingRecalcRef.current) {
+                pendingRecalcRef.current = false;
+                calculateOverflow();
+            }
+        },
+        [calculateOverflow],
+    );
 
     return {
         containerRef,

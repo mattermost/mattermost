@@ -21,7 +21,9 @@ const LoadingWrapper = ({loading = true, text, children, legacy}: Props) => {
                     text={text}
                     legacy={legacy}
                 />
-            ) : children}
+            ) : (
+                children
+            )}
         </>
     );
 };

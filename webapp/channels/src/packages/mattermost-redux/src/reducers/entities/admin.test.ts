@@ -595,7 +595,11 @@ describe('reducers.entities.admin', () => {
 
     describe('convertAnalyticsRowsToStats', () => {
         it('data should not be mutated', () => {
-            const data = deepFreezeAndThrowOnMutation([{name: '1', value: 1}, {name: '2', value: 2}, {name: '3', value: 3}]);
+            const data = deepFreezeAndThrowOnMutation([
+                {name: '1', value: 1},
+                {name: '2', value: 2},
+                {name: '3', value: 3},
+            ]);
             convertAnalyticsRowsToStats(data, 'post_counts_day');
             convertAnalyticsRowsToStats(data, 'bot_post_counts_day');
         });
@@ -1115,7 +1119,7 @@ describe('reducers.entities.admin', () => {
             expect(recovered['node-a']).toEqual([a1]);
         });
 
-        it('RECEIVED_NEW_LOGS keeps the loaded scan limit entry at the end and drops a poll\'s own', () => {
+        it("RECEIVED_NEW_LOGS keeps the loaded scan limit entry at the end and drops a poll's own", () => {
             const limited = (timestamp: string) => makeLog('Log scan stopped at its limit', timestamp, {scan_limited: true, scanned_back_to: t1});
             const a1 = makeLog('a1', t1);
             const a2 = makeLog('a2', t2);

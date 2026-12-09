@@ -13,9 +13,11 @@ import {ModalIdentifiers} from 'utils/constants';
 export default function useOpenInvitePeopleModal() {
     const dispatch = useDispatch();
     return useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.INVITATION,
-            dialogType: InvitationModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.INVITATION,
+                dialogType: InvitationModal,
+            }),
+        );
     }, [dispatch]);
 }

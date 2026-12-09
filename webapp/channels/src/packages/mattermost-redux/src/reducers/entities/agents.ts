@@ -17,34 +17,34 @@ export interface AgentsState {
 
 function agents(state: Agent[] = [], action: MMReduxAction): Agent[] {
     switch (action.type) {
-    case AgentTypes.RECEIVED_AGENTS:
-        return action.data || [];
-    case AgentTypes.AGENTS_FAILURE:
-        return [];
-    default:
-        return state;
+        case AgentTypes.RECEIVED_AGENTS:
+            return action.data || [];
+        case AgentTypes.AGENTS_FAILURE:
+            return [];
+        default:
+            return state;
     }
 }
 
 function agentsStatus(state: {available: boolean; reason?: string} = {available: false}, action: MMReduxAction): {available: boolean; reason?: string} {
     switch (action.type) {
-    case AgentTypes.RECEIVED_AGENTS_STATUS:
-        return action.data || {available: false};
-    case AgentTypes.AGENTS_STATUS_FAILURE:
-        return {available: false};
-    default:
-        return state;
+        case AgentTypes.RECEIVED_AGENTS_STATUS:
+            return action.data || {available: false};
+        case AgentTypes.AGENTS_STATUS_FAILURE:
+            return {available: false};
+        default:
+            return state;
     }
 }
 
 function llmServices(state: LLMService[] = [], action: MMReduxAction): LLMService[] {
     switch (action.type) {
-    case AgentTypes.RECEIVED_LLM_SERVICES:
-        return action.data || [];
-    case AgentTypes.LLM_SERVICES_FAILURE:
-        return [];
-    default:
-        return state;
+        case AgentTypes.RECEIVED_LLM_SERVICES:
+            return action.data || [];
+        case AgentTypes.LLM_SERVICES_FAILURE:
+            return [];
+        default:
+            return state;
     }
 }
 

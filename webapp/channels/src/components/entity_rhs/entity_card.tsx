@@ -135,7 +135,9 @@ function ValueText({value}: {value: string}) {
         <ExternalLink
             href={href}
             location='entity_card'
-        >{value}</ExternalLink>
+        >
+            {value}
+        </ExternalLink>
     );
 }
 
@@ -150,23 +152,19 @@ function relatedHopValue(link: NonNullable<EntityCard['related']>[number]): stri
         return text;
     }
     const token = id[1];
-    return (/^T/i).test(token) ? `T${token.slice(1)}` : token.toUpperCase();
+    return /^T/i.test(token) ? `T${token.slice(1)}` : token.toUpperCase();
 }
 
-function RelatedValue({
-    link,
-    onOpen,
-}: {
-    link: NonNullable<EntityCard['related']>[number];
-    onOpen?: (target: EntityOpenTarget) => void;
-}) {
+function RelatedValue({link, onOpen}: {link: NonNullable<EntityCard['related']>[number]; onOpen?: (target: EntityOpenTarget) => void}) {
     const href = link.url ? externalHref(link.url) : '';
     if (href) {
         return (
             <ExternalLink
                 href={href}
                 location='entity_card'
-            >{link.text || link.label}</ExternalLink>
+            >
+                {link.text || link.label}
+            </ExternalLink>
         );
     }
     const hopValue = relatedHopValue(link);
@@ -176,7 +174,9 @@ function RelatedValue({
                 type='button'
                 onClick={() => onOpen({typeId: link.type_id!, value: hopValue, label: link.label})}
                 style={{background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'var(--link-color)', cursor: 'pointer', textAlign: 'left'}}
-            >{link.text || hopValue}</button>
+            >
+                {link.text || hopValue}
+            </button>
         );
     }
     return <span>{link.text}</span>;
@@ -187,7 +187,15 @@ const Summary = ({text}: {text: string}) => {
     const long = text.length > 420;
     return (
         <div>
-            <p style={long && !expanded ? {...summaryStyle, display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden'} : summaryStyle}>{text}</p>
+            <p
+                style={
+                    long && !expanded
+                        ? {...summaryStyle, display: '-webkit-box', WebkitLineClamp: 6, WebkitBoxOrient: 'vertical', overflow: 'hidden'}
+                        : summaryStyle
+                }
+            >
+                {text}
+            </p>
             {long && (
                 <button
                     type='button'
@@ -243,10 +251,7 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
     const severityKey = (card.severity || '').toLowerCase();
     const severity = severityKey && Object.hasOwn(severityStyle, severityKey) ? severityKey : '';
     const cardHref = card.url ? externalHref(card.url) : '';
-    const bodyBlocks = useMemo(
-        () => (Array.isArray(card.blocks) && card.blocks.length > 0 ? translateMMBlocks(card.blocks) : []),
-        [card.blocks],
-    );
+    const bodyBlocks = useMemo(() => (Array.isArray(card.blocks) && card.blocks.length > 0 ? translateMMBlocks(card.blocks) : []), [card.blocks]);
     const hasBlockBody = bodyBlocks.length > 0;
     const urlInRows = Boolean(!hasBlockBody && cardHref && card.rows?.some((row) => row.value === card.url));
     const localInstant = card.instant ? formatCardInstant(card.instant, timezone, military, intl) : '';
@@ -263,13 +268,18 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                             style={{...badge, ...severityStyle[severity]}}
                         >
                             {card.score && <span style={{fontWeight: 600}}>{card.score}</span>}
-                            <FormattedMessage {...severityMessages[severity as keyof typeof severityMessages]}/>
+                            <FormattedMessage {...severityMessages[severity as keyof typeof severityMessages]} />
                         </span>
                     )}
                     {card.exploited && (
                         <span
                             data-testid='entity-exploited'
-                            style={{...badge, background: 'rgba(210, 75, 78, 0.12)', color: 'var(--error-text, #d24b4e)', boxShadow: 'inset 0 0 0 1px var(--error-text, #d24b4e)'}}
+                            style={{
+                                ...badge,
+                                background: 'rgba(210, 75, 78, 0.12)',
+                                color: 'var(--error-text, #d24b4e)',
+                                boxShadow: 'inset 0 0 0 1px var(--error-text, #d24b4e)',
+                            }}
                         >
                             <FormattedMessage
                                 id='entity_card.known_exploited'
@@ -294,26 +304,27 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                     </MmBlocksFieldOpenContext.Provider>
                 </div>
             ) : (
-                card.summary && <Summary text={card.summary}/>
+                card.summary && <Summary text={card.summary} />
             )}
-            {card.map && Boolean(card.map.points?.length || card.map.geojson) && (
-                mapParts.length > 0 ? mapParts.map((part) => {
-                    const Part = part.component;
-                    return (
-                        <Part
-                            key={part.id}
-                            card={card}
-                            reload={reload}
-                        />
-                    );
-                }) : (
-                    card.map.points && card.map.points.length > 0 && (
-                        <p style={{marginTop: 16, color: 'var(--center-channel-color)'}}>
-                            {card.map.points.map((point) => `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`).join(' · ')}
-                        </p>
-                    )
-                )
-            )}
+            {card.map &&
+                Boolean(card.map.points?.length || card.map.geojson) &&
+                (mapParts.length > 0
+                    ? mapParts.map((part) => {
+                          const Part = part.component;
+                          return (
+                              <Part
+                                  key={part.id}
+                                  card={card}
+                                  reload={reload}
+                              />
+                          );
+                      })
+                    : card.map.points &&
+                      card.map.points.length > 0 && (
+                          <p style={{marginTop: 16, color: 'var(--center-channel-color)'}}>
+                              {card.map.points.map((point) => `${point.lat.toFixed(4)}, ${point.lon.toFixed(4)}`).join(' · ')}
+                          </p>
+                      ))}
             {clockParts.map((part) => {
                 const Part = part.component;
                 return (
@@ -332,8 +343,12 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                                 <th
                                     scope='row'
                                     style={labelCell}
-                                >{row.label}</th>
-                                <td style={valueCell}><ValueText value={row.value}/></td>
+                                >
+                                    {row.label}
+                                </th>
+                                <td style={valueCell}>
+                                    <ValueText value={row.value} />
+                                </td>
                             </tr>
                         ))}
                     </tbody>
@@ -345,7 +360,9 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                         href={cardHref}
                         location='entity_card'
                         data-testid='entity-card-link'
-                    >{card.url}</ExternalLink>
+                    >
+                        {card.url}
+                    </ExternalLink>
                 </p>
             )}
             {!hasBlockBody && card.vector && card.vector.length > 0 && (
@@ -360,49 +377,67 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                         {card.vector.map((metric) => (
                             <React.Fragment key={metric.metric}>
                                 <dt style={{margin: 0, opacity: 0.72}}>{metric.metric}</dt>
-                                <dd style={{margin: 0, textAlign: 'right', color: metric.severe ? 'var(--error-text, #d24b4e)' : undefined, fontWeight: metric.severe ? 600 : 400}}>{metric.value}</dd>
+                                <dd
+                                    style={{
+                                        margin: 0,
+                                        textAlign: 'right',
+                                        color: metric.severe ? 'var(--error-text, #d24b4e)' : undefined,
+                                        fontWeight: metric.severe ? 600 : 400,
+                                    }}
+                                >
+                                    {metric.value}
+                                </dd>
                             </React.Fragment>
                         ))}
                     </dl>
                 </>
             )}
-            {!hasBlockBody && card.sections?.map((section) => (
-                <details
-                    key={section.title}
-                    style={{marginTop: 16, borderTop: rule, paddingTop: 12}}
-                >
-                    <summary style={{fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, cursor: 'pointer'}}>
-                        <span style={{opacity: 0.64}}>{section.title}</span>
-                        <span style={{marginLeft: 6, padding: '0 6px', borderRadius: 8, background: 'rgba(var(--center-channel-color-rgb), 0.08)'}}>{section.count}</span>
-                    </summary>
-                    <div style={{marginTop: 10, fontSize: 13}}>
-                        {section.items && section.items.length > 0 ? section.items.map((item) => (
-                            <div
-                                key={item.url || item.head}
-                                style={{padding: '6px 0', borderBottom: '1px solid rgba(var(--center-channel-color-rgb), 0.04)'}}
-                            >
-                                {item.url ? (
-                                    <ExternalLink
-                                        href={item.url}
-                                        location='entity_card'
-                                    >{hostOf(item.url)}</ExternalLink>
-                                ) : <span>{item.head}</span>}
-                                {item.text && <div style={{opacity: 0.64}}>{item.text}</div>}
-                            </div>
-                        )) : section.url && (
-                            <ExternalLink
-                                href={section.url}
-                                location='entity_card'
-                            >
-                                <FormattedMessage
-                                    id='entity_card.open_full_list'
-                                    defaultMessage='Open the full list'
-                                />
-                            </ExternalLink>
-                        )}
-                    </div>
-                </details>
-            ))}
+            {!hasBlockBody &&
+                card.sections?.map((section) => (
+                    <details
+                        key={section.title}
+                        style={{marginTop: 16, borderTop: rule, paddingTop: 12}}
+                    >
+                        <summary style={{fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, cursor: 'pointer'}}>
+                            <span style={{opacity: 0.64}}>{section.title}</span>
+                            <span style={{marginLeft: 6, padding: '0 6px', borderRadius: 8, background: 'rgba(var(--center-channel-color-rgb), 0.08)'}}>
+                                {section.count}
+                            </span>
+                        </summary>
+                        <div style={{marginTop: 10, fontSize: 13}}>
+                            {section.items && section.items.length > 0
+                                ? section.items.map((item) => (
+                                      <div
+                                          key={item.url || item.head}
+                                          style={{padding: '6px 0', borderBottom: '1px solid rgba(var(--center-channel-color-rgb), 0.04)'}}
+                                      >
+                                          {item.url ? (
+                                              <ExternalLink
+                                                  href={item.url}
+                                                  location='entity_card'
+                                              >
+                                                  {hostOf(item.url)}
+                                              </ExternalLink>
+                                          ) : (
+                                              <span>{item.head}</span>
+                                          )}
+                                          {item.text && <div style={{opacity: 0.64}}>{item.text}</div>}
+                                      </div>
+                                  ))
+                                : section.url && (
+                                      <ExternalLink
+                                          href={section.url}
+                                          location='entity_card'
+                                      >
+                                          <FormattedMessage
+                                              id='entity_card.open_full_list'
+                                              defaultMessage='Open the full list'
+                                          />
+                                      </ExternalLink>
+                                  )}
+                        </div>
+                    </details>
+                ))}
             {card.related && card.related.length > 0 && (
                 <>
                     <p style={{...labelCell, display: 'block', width: 'auto', borderTop: 'none', margin: '24px 0 8px', padding: 0}}>
@@ -415,7 +450,13 @@ export default function EntityCardView({card, onOpen, reload}: {card: EntityCard
                         {card.related.map((link, index) => (
                             <li
                                 key={`${link.label}-${link.text || link.url || index}`}
-                                style={{display: 'flex', gap: 8, alignItems: 'flex-start', padding: '6px 0', borderBottom: '1px solid rgba(var(--center-channel-color-rgb), 0.04)'}}
+                                style={{
+                                    display: 'flex',
+                                    gap: 8,
+                                    alignItems: 'flex-start',
+                                    padding: '6px 0',
+                                    borderBottom: '1px solid rgba(var(--center-channel-color-rgb), 0.04)',
+                                }}
                             >
                                 <span style={{...ident, margin: 0, flex: '0 0 7.5rem', whiteSpace: 'nowrap'}}>{link.label}</span>
                                 <span style={{minWidth: 0, overflowWrap: 'anywhere'}}>

@@ -27,7 +27,7 @@ function EmojiPickerCategoryRow({categoryName, style}: Props) {
                 className='emoji-picker__category-header'
                 id={`emojipickercat-${categoryName}`}
             >
-                <FormattedMessage {...category.label}/>
+                <FormattedMessage {...category.label} />
             </div>
         </div>
     );

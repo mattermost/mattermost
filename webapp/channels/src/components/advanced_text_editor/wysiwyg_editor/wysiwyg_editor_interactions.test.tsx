@@ -12,14 +12,16 @@ import WysiwygEditor from './wysiwyg_editor';
 import type {WysiwygEditorHandle} from './wysiwyg_editor';
 import {serializeToMarkdown} from './wysiwyg_markdown';
 
-const press = (editor: Editor, key: string, init: KeyboardEventInit = {}) => act(() => {
-    const event = new KeyboardEvent('keydown', {key, cancelable: true, ...init});
-    editor.view.someProp('handleKeyDown', (handler) => handler(editor.view, event));
-});
+const press = (editor: Editor, key: string, init: KeyboardEventInit = {}) =>
+    act(() => {
+        const event = new KeyboardEvent('keydown', {key, cancelable: true, ...init});
+        editor.view.someProp('handleKeyDown', (handler) => handler(editor.view, event));
+    });
 
-const typeText = (editor: Editor, text: string) => act(() => {
-    editor.view.dispatch(editor.state.tr.insertText(text));
-});
+const typeText = (editor: Editor, text: string) =>
+    act(() => {
+        editor.view.dispatch(editor.state.tr.insertText(text));
+    });
 
 const pasteText = (editor: Editor, text: string, data: Record<string, string> = {}) => {
     const clipboard: Record<string, string> = {'text/plain': text, ...data};
@@ -207,7 +209,7 @@ describe('WysiwygEditor interactions', () => {
                 />
             );
         };
-        renderWithContext(<Composer/>);
+        renderWithContext(<Composer />);
         const editor = ref.current!.getEditor()!;
 
         typeText(editor, 'x.fjfj');
@@ -235,7 +237,7 @@ describe('WysiwygEditor interactions', () => {
                 />
             );
         };
-        renderWithContext(<Composer/>);
+        renderWithContext(<Composer />);
         const editor = ref.current!.getEditor()!;
 
         typeText(editor, 'hello');
@@ -430,11 +432,7 @@ describe('WysiwygEditor interactions', () => {
 
             expect(editor.getJSON().content?.[0]).toMatchObject({
                 type: 'blockquote',
-                content: [
-                    {type: 'heading', attrs: {level: 2}},
-                    {type: 'bulletList'},
-                    {type: 'codeBlock', attrs: {language: 'javascript'}},
-                ],
+                content: [{type: 'heading', attrs: {level: 2}}, {type: 'bulletList'}, {type: 'codeBlock', attrs: {language: 'javascript'}}],
             });
         });
 

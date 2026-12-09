@@ -21,8 +21,7 @@ function writeAccessTo(resourceKey: string): ConsoleAccess {
 }
 
 describe('AdminDefinition - Enable Channel Viewed WebSocket Messages setting', () => {
-    const getSetting = () => settingsOf(AdminDefinition.environment.subsections.web_server).
-        find((setting) => setting.key === CHANNEL_VIEWED_MESSAGES_KEY);
+    const getSetting = () => settingsOf(AdminDefinition.environment.subsections.web_server).find((setting) => setting.key === CHANNEL_VIEWED_MESSAGES_KEY);
 
     test('is rendered on the Environment > Web Server page and not under Experimental Features', () => {
         const setting = getSetting();

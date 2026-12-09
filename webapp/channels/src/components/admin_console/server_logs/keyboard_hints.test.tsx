@@ -9,7 +9,7 @@ import KeyboardHints from './keyboard_hints';
 
 describe('components/admin_console/server_logs/KeyboardHints', () => {
     test('should list each shortcut next to its keys', () => {
-        renderWithContext(<KeyboardHints/>);
+        renderWithContext(<KeyboardHints />);
 
         const rows = Array.from(document.querySelectorAll('.LogKeyboardHints__row')).map((row) => ({
             keys: Array.from(row.querySelectorAll('.shortcut-key')).map((key) => key.textContent),

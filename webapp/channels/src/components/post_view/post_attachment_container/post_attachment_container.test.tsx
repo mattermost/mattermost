@@ -48,9 +48,7 @@ describe('PostAttachmentContainer', () => {
     });
 
     test('should render correctly', () => {
-        renderWithContext(
-            <PostAttachmentContainer {...baseProps}/>, initialState,
-        );
+        renderWithContext(<PostAttachmentContainer {...baseProps} />, initialState);
 
         const button = screen.getByRole('button');
         expect(button).toBeInTheDocument();
@@ -75,9 +73,7 @@ describe('PostAttachmentContainer', () => {
     });
 
     test('should handle clicks on elements with non-string className without throwing error', () => {
-        renderWithContext(
-            <PostAttachmentContainer {...baseProps}/>, initialState,
-        );
+        renderWithContext(<PostAttachmentContainer {...baseProps} />, initialState);
 
         const button = screen.getByRole('button');
 
@@ -104,9 +100,7 @@ describe('PostAttachmentContainer', () => {
     });
 
     test('should handle clicks on elements without className property', () => {
-        renderWithContext(
-            <PostAttachmentContainer {...baseProps}/>, initialState,
-        );
+        renderWithContext(<PostAttachmentContainer {...baseProps} />, initialState);
 
         const button = screen.getByRole('button');
 
@@ -158,7 +152,9 @@ describe('PostAttachmentContainer', () => {
         test('should not navigate when clicking formatted text inside a link', async () => {
             renderWithChildren(
                 <p>
-                    <a href='https://example.com'><strong>{'bold link'}</strong></a>
+                    <a href='https://example.com'>
+                        <strong>{'bold link'}</strong>
+                    </a>
                 </p>,
             );
 
@@ -183,7 +179,9 @@ describe('PostAttachmentContainer', () => {
 
         test('should not navigate when clicking content inside a nested button', async () => {
             renderWithChildren(
-                <button><span>{'button label'}</span></button>,
+                <button>
+                    <span>{'button label'}</span>
+                </button>,
             );
 
             await userEvent.click(screen.getByText('button label'));
@@ -193,7 +191,9 @@ describe('PostAttachmentContainer', () => {
 
         test('should not navigate when clicking content inside a nested role="button" element', async () => {
             renderWithChildren(
-                <div role='button'><span>{'role button label'}</span></div>,
+                <div role='button'>
+                    <span>{'role button label'}</span>
+                </div>,
             );
 
             await userEvent.click(screen.getByText('role button label'));

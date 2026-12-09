@@ -7,12 +7,7 @@ import {useIntl} from 'react-intl';
 
 import {CloseIcon, MenuDownIcon, MenuRightIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import type {
-    OpenGraphMetadata,
-    OpenGraphMetadataImage,
-    Post,
-    PostImage,
-} from '@mattermost/types/posts';
+import type {OpenGraphMetadata, OpenGraphMetadataImage, Post, PostImage} from '@mattermost/types/posts';
 
 import AutoHeightSwitcher from 'components/common/auto_height_switcher';
 import ExternalImage from 'components/external_image';
@@ -82,7 +77,7 @@ export const getIsLargeImage = (data: ImageMetadata | null) => {
 
     const {height, width} = data;
 
-    return width >= OPEN_GRAPH_LARGE_IMAGE_MIN_WIDTH && (width / height) >= OPEN_GRAPH_LARGE_IMAGE_RATIO;
+    return width >= OPEN_GRAPH_LARGE_IMAGE_MIN_WIDTH && width / height >= OPEN_GRAPH_LARGE_IMAGE_RATIO;
 };
 
 export function getScaledImageDimensions(imageMetadata: ImageMetadata, large: boolean): Partial<PostImage> {
@@ -93,11 +88,7 @@ export function getScaledImageDimensions(imageMetadata: ImageMetadata, large: bo
     }
 
     if (large) {
-        const ratio = Math.min(
-            OPEN_GRAPH_MAX_IMAGE_WIDTH / width,
-            OPEN_GRAPH_MAX_IMAGE_HEIGHT / height,
-            1,
-        );
+        const ratio = Math.min(OPEN_GRAPH_MAX_IMAGE_WIDTH / width, OPEN_GRAPH_MAX_IMAGE_HEIGHT / height, 1);
 
         return {
             width: width * ratio,
@@ -105,11 +96,7 @@ export function getScaledImageDimensions(imageMetadata: ImageMetadata, large: bo
         };
     }
 
-    const ratio = Math.min(
-        OPEN_GRAPH_THUMBNAIL_SIZE / width,
-        OPEN_GRAPH_THUMBNAIL_SIZE / height,
-        1,
-    );
+    const ratio = Math.min(OPEN_GRAPH_THUMBNAIL_SIZE / width, OPEN_GRAPH_THUMBNAIL_SIZE / height, 1);
 
     return {
         width: width * ratio,
@@ -161,16 +148,16 @@ const PostAttachmentOpenGraph = ({openGraphData, post, actions, link, isInPermal
             title={openGraphData?.title || openGraphData?.url || link}
             location='post_attachment_opengraph'
             data-testid='link-preview'
-            style={{
-                '--open-graph-thumbnail-size': `${OPEN_GRAPH_THUMBNAIL_SIZE}px`,
-                '--open-graph-max-image-width': `${OPEN_GRAPH_MAX_IMAGE_WIDTH}px`,
-                '--open-graph-max-image-height': `${OPEN_GRAPH_MAX_IMAGE_HEIGHT}px`,
-            } as React.CSSProperties}
+            style={
+                {
+                    '--open-graph-thumbnail-size': `${OPEN_GRAPH_THUMBNAIL_SIZE}px`,
+                    '--open-graph-max-image-width': `${OPEN_GRAPH_MAX_IMAGE_WIDTH}px`,
+                    '--open-graph-max-image-height': `${OPEN_GRAPH_MAX_IMAGE_HEIGHT}px`,
+                } as React.CSSProperties
+            }
         >
             {rest.currentUserId === post.user_id && !isInPermalink && (
-                <WithTooltip
-                    title={formatMessage({id: 'link_preview.remove_link_preview', defaultMessage: 'Remove link preview'})}
-                >
+                <WithTooltip title={formatMessage({id: 'link_preview.remove_link_preview', defaultMessage: 'Remove link preview'})}>
                     <button
                         type='button'
                         className='remove-button style--none'
@@ -212,7 +199,7 @@ type BodyProps = {
 export const PostAttachmentOpenGraphBody = memo(({title, isInPermalink, sitename = '', description = ''}: BodyProps) => {
     return title ? (
         <div className={classNames('PostAttachmentOpenGraph__body', {isInPermalink})}>
-            {(!isInPermalink && sitename) && <span className='sitename'>{sitename}</span>}
+            {!isInPermalink && sitename && <span className='sitename'>{sitename}</span>}
             <span className='title'>{title}</span>
             {description && <span className='description'>{description}</span>}
         </div>
@@ -301,7 +288,9 @@ export const PostAttachmentOpenGraphImage = memo(({imageMetadata, isInPermalink,
                     slot1={image}
                     slot2={imageCollapseButton}
                 />
-            ) : image}
+            ) : (
+                image
+            )}
         </div>
     );
 });

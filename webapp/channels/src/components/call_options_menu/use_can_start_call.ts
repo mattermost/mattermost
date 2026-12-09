@@ -6,12 +6,7 @@ import {useSelector} from 'react-redux';
 import {getUser} from 'mattermost-redux/selectors/entities/users';
 import {isSystemAdmin} from 'mattermost-redux/utils/user_utils';
 
-import {
-    callsChannelExplicitlyDisabled,
-    callsChannelExplicitlyEnabled,
-    getCallsConfig,
-    isCallsEnabled,
-} from 'selectors/calls';
+import {callsChannelExplicitlyDisabled, callsChannelExplicitlyEnabled, getCallsConfig, isCallsEnabled} from 'selectors/calls';
 
 import type {GlobalState} from 'types/store';
 

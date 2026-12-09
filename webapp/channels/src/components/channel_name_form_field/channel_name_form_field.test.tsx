@@ -39,10 +39,7 @@ const makeState = (UseAnonymousURLs: string) => ({
 
 describe('ChannelNameFormField - URL editor visibility', () => {
     test('should show URL editor when UseAnonymousURLs is false and creating a new channel', () => {
-        renderWithContext(
-            <ChannelNameFormField {...baseProps}/>,
-            makeState('false'),
-        );
+        renderWithContext(<ChannelNameFormField {...baseProps} />, makeState('false'));
 
         expect(screen.getByTestId('urlInputLabel')).toBeVisible();
     });
@@ -60,10 +57,7 @@ describe('ChannelNameFormField - URL editor visibility', () => {
     });
 
     test('should not show URL editor when UseAnonymousURLs is true and creating a new channel', () => {
-        renderWithContext(
-            <ChannelNameFormField {...baseProps}/>,
-            makeState('true'),
-        );
+        renderWithContext(<ChannelNameFormField {...baseProps} />, makeState('true'));
 
         expect(screen.queryByTestId('urlInputLabel')).not.toBeInTheDocument();
     });
@@ -98,10 +92,7 @@ describe('ChannelNameFormField - default channel URL', () => {
     };
 
     test('should not offer the URL Edit button for the default channel', () => {
-        renderWithContext(
-            <ChannelNameFormField {...defaultChannelProps}/>,
-            makeState('false'),
-        );
+        renderWithContext(<ChannelNameFormField {...defaultChannelProps} />, makeState('false'));
 
         expect(screen.getByTestId('urlInputLabel')).toHaveTextContent('town-square');
         expect(screen.queryByRole('button', {name: 'Edit'})).not.toBeInTheDocument();
@@ -184,7 +175,7 @@ describe('ChannelNameFormField - display name validation', () => {
 
     test('should not report an error when focus leaves an untouched pre-filled field', async () => {
         const onErrorStateChange = jest.fn();
-        renderWithContext(<ControlledField onErrorStateChange={onErrorStateChange}/>, makeState('false'));
+        renderWithContext(<ControlledField onErrorStateChange={onErrorStateChange} />, makeState('false'));
 
         await userEvent.click(screen.getByRole('textbox', {name: 'Channel name'}));
         await userEvent.tab();
@@ -218,7 +209,7 @@ describe('ChannelNameFormField - display name validation', () => {
 
     test('should report an error when focus leaves a field the user emptied', async () => {
         const onErrorStateChange = jest.fn();
-        renderWithContext(<ControlledField onErrorStateChange={onErrorStateChange}/>, makeState('false'));
+        renderWithContext(<ControlledField onErrorStateChange={onErrorStateChange} />, makeState('false'));
 
         const nameInput = screen.getByRole('textbox', {name: 'Channel name'});
         await userEvent.clear(nameInput);
@@ -230,7 +221,7 @@ describe('ChannelNameFormField - display name validation', () => {
     });
 
     test('should clear the error once the user types a valid name again', async () => {
-        renderWithContext(<ControlledField/>, makeState('false'));
+        renderWithContext(<ControlledField />, makeState('false'));
 
         const nameInput = screen.getByRole('textbox', {name: 'Channel name'});
         await userEvent.clear(nameInput);

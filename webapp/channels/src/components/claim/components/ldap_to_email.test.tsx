@@ -28,7 +28,7 @@ describe('components/claim/components/ldap_to_email.jsx', () => {
     test('submit via MFA should call switchLdapToEmail with empty passwords', async () => {
         const token = 'abcd1234';
 
-        renderWithContext(<LDAPToEmail {...requiredProps}/>);
+        renderWithContext(<LDAPToEmail {...requiredProps} />);
 
         // The component initially renders LoginMfa (showMfa starts as true).
         // In this flow, password and ldapPassword state are still empty.
@@ -38,8 +38,7 @@ describe('components/claim/components/ldap_to_email.jsx', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Submit'}));
 
         expect(requiredProps.switchLdapToEmail).toHaveBeenCalledTimes(1);
-        expect(requiredProps.switchLdapToEmail).
-            toHaveBeenCalledWith('', requiredProps.email, '', token);
+        expect(requiredProps.switchLdapToEmail).toHaveBeenCalledWith('', requiredProps.email, '', token);
     });
 
     test('full flow: password form then MFA should call switchLdapToEmail with passwords and token', async () => {
@@ -50,10 +49,11 @@ describe('components/claim/components/ldap_to_email.jsx', () => {
         // First call: MFA submission returns a generic error to show the password form
         // Second call: password form submission returns MFA required
         // Third call: MFA submission with token succeeds
-        const switchLdapToEmail = jest.fn().
-            mockResolvedValueOnce({error: {server_error_id: 'some.generic.error', message: 'Error'}}).
-            mockResolvedValueOnce({error: {server_error_id: ClaimErrors.MFA_VALIDATE_TOKEN_AUTHENTICATE, message: 'MFA required'}}).
-            mockResolvedValueOnce({data: {follow_link: '/login'}});
+        const switchLdapToEmail = jest
+            .fn()
+            .mockResolvedValueOnce({error: {server_error_id: 'some.generic.error', message: 'Error'}})
+            .mockResolvedValueOnce({error: {server_error_id: ClaimErrors.MFA_VALIDATE_TOKEN_AUTHENTICATE, message: 'MFA required'}})
+            .mockResolvedValueOnce({data: {follow_link: '/login'}});
 
         const props = {
             ...requiredProps,
@@ -61,7 +61,7 @@ describe('components/claim/components/ldap_to_email.jsx', () => {
             switchLdapToEmail,
         };
 
-        renderWithContext(<LDAPToEmail {...props}/>);
+        renderWithContext(<LDAPToEmail {...props} />);
 
         // Step 1: Submit the initial MFA form to trigger an error that shows the password form
         const mfaInput = screen.getByLabelText('MFA Token');

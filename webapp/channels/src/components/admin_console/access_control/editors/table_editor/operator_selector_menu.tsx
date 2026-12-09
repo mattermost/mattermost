@@ -7,7 +7,19 @@ import React, {useMemo, useState} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {defineMessage, FormattedMessage, useIntl} from 'react-intl';
 
-import {ArrowDownBoldCircleOutlineIcon, ArrowDownIcon, ArrowUpBoldCircleOutlineIcon, ArrowUpIcon, CheckAllIcon, CheckIcon, ClockOutlineIcon, ElementOfIcon, EqualIcon, FunctionIcon, NotEqualVariantIcon} from '@mattermost/compass-icons/components';
+import {
+    ArrowDownBoldCircleOutlineIcon,
+    ArrowDownIcon,
+    ArrowUpBoldCircleOutlineIcon,
+    ArrowUpIcon,
+    CheckAllIcon,
+    CheckIcon,
+    ClockOutlineIcon,
+    ElementOfIcon,
+    EqualIcon,
+    FunctionIcon,
+    NotEqualVariantIcon,
+} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
@@ -15,6 +27,7 @@ import type {IDMappedObjects} from '@mattermost/types/utilities';
 import * as Menu from 'components/menu';
 
 import {OperatorLabel} from '../shared';
+
 import './selector_menus.scss';
 
 // The compass icon set has no greater-than / less-than glyphs, so the ordinal
@@ -62,10 +75,13 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
     const {formatMessage} = useIntl();
     const [filter, setFilter] = useState('');
 
-    const handleOperatorChange = React.useCallback((descriptor: OperatorDescriptor) => {
-        onChange(descriptor.id);
-        setFilter('');
-    }, [onChange]);
+    const handleOperatorChange = React.useCallback(
+        (descriptor: OperatorDescriptor) => {
+            onChange(descriptor.id);
+            setFilter('');
+        },
+        [onChange],
+    );
 
     const currentOperatorDescriptor = useMemo(() => {
         return getOperatorDescriptor(currentOperator);
@@ -105,17 +121,15 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
         // Native attributes advertise an explicit, ordered operator set; unknown
         // labels are filtered out defensively.
         if (allowedOperators) {
-            return allowedOperators.
-                map((label) => OPERATOR_DESCRIPTORS[label as OperatorLabel] as OperatorDescriptor | undefined).
-                filter((desc): desc is OperatorDescriptor => Boolean(desc)).
-                filter(matchesFilter);
+            return allowedOperators
+                .map((label) => OPERATOR_DESCRIPTORS[label as OperatorLabel] as OperatorDescriptor | undefined)
+                .filter((desc): desc is OperatorDescriptor => Boolean(desc))
+                .filter(matchesFilter);
         }
 
         // Otherwise fall back to the per-attribute-type ordering (which already
         // excludes native-only operators such as "younger than").
-        return operatorIds.
-            map((id) => OPERATOR_DESCRIPTORS[id]).
-            filter(matchesFilter);
+        return operatorIds.map((id) => OPERATOR_DESCRIPTORS[id]).filter(matchesFilter);
     }, [operatorIds, allowedOperators, matchesFilter]);
 
     // The graph menu is the only one split into titled groups and the only one
@@ -128,18 +142,19 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
             return [{key: 'operators', entries: filteredOperators.map((descriptor) => ({descriptor}))}];
         }
 
-        return GRAPH_OPERATOR_GROUPS.
-            map((group) => ({
+        return (
+            GRAPH_OPERATOR_GROUPS.map((group) => ({
                 key: group.key,
                 title: group.title,
-                entries: group.operators.
-                    map((operator) => ({...operator, descriptor: OPERATOR_DESCRIPTORS[operator.id]})).
-                    filter(({descriptor}) => matchesFilter(descriptor)),
-            })).
+                entries: group.operators
+                    .map((operator) => ({...operator, descriptor: OPERATOR_DESCRIPTORS[operator.id]}))
+                    .filter(({descriptor}) => matchesFilter(descriptor)),
+            }))
 
-            // A group whose every operator was filtered out loses its title too,
-            // so a narrowed menu never shows a heading over nothing.
-            filter((section) => section.entries.length > 0);
+                // A group whose every operator was filtered out loses its title too,
+                // so a narrowed menu never shows a heading over nothing.
+                .filter((section) => section.entries.length > 0)
+        );
     }, [isGraphMenu, filteredOperators, matchesFilter]);
 
     // One flat array rather than a fragment per section: MUI's MenuList walks
@@ -170,27 +185,27 @@ const OperatorSelectorMenu = ({currentOperator, disabled, onChange, attributeTyp
                     forceCloseOnSelect={true}
                     aria-checked={id === currentOperatorDescriptor.id}
                     onClick={() => handleOperatorChange(descriptor)}
-                    labels={description ? (
-                        <>
-                            <span><FormattedMessage {...label}/></span>
-                            <span>
-                                <FormattedMessage
-                                    {...description}
-                                    values={{
-                                        functionName: (
-                                            <span className='operator-selector-menu__function-name'>
-                                                {`(${functionName})`}
-                                            </span>
-                                        ),
-                                    }}
-                                />
-                            </span>
-                        </>
-                    ) : <FormattedMessage {...label}/>}
-                    leadingElement={<Icon size={18}/>}
-                    trailingElements={id === currentOperatorDescriptor.id && (
-                        <CheckIcon/>
-                    )}
+                    labels={
+                        description ? (
+                            <>
+                                <span>
+                                    <FormattedMessage {...label} />
+                                </span>
+                                <span>
+                                    <FormattedMessage
+                                        {...description}
+                                        values={{
+                                            functionName: <span className='operator-selector-menu__function-name'>{`(${functionName})`}</span>,
+                                        }}
+                                    />
+                                </span>
+                            </>
+                        ) : (
+                            <FormattedMessage {...label} />
+                        )
+                    }
+                    leadingElement={<Icon size={18} />}
+                    trailingElements={id === currentOperatorDescriptor.id && <CheckIcon />}
                 />,
             );
         }
@@ -584,10 +599,7 @@ const DEFAULT_OPERATOR_ORDER: OperatorLabel[] = [
     OperatorLabel.CONTAINS,
 ];
 
-const MULTISELECT_OPERATOR_ORDER: OperatorLabel[] = [
-    OperatorLabel.HAS_ANY_OF,
-    OperatorLabel.HAS_ALL_OF,
-];
+const MULTISELECT_OPERATOR_ORDER: OperatorLabel[] = [OperatorLabel.HAS_ANY_OF, OperatorLabel.HAS_ALL_OF];
 
 const RANK_OPERATOR_ORDER: OperatorLabel[] = [
     OperatorLabel.IS_EXACTLY,

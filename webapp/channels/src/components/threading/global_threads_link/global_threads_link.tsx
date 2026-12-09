@@ -46,15 +46,18 @@ const GlobalThreadsLink = () => {
     const someUnreadThreads = counts?.total_unread_threads;
     const rhsOpen = useSelector(getIsRhsOpen);
     const rhsState = useSelector(getRhsState);
-    const openThreads = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
+    const openThreads = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
 
-        performance.mark(Mark.GlobalThreadsLinkClicked);
+            performance.mark(Mark.GlobalThreadsLinkClicked);
 
-        if (rhsOpen && rhsState === RHSStates.EDIT_HISTORY) {
-            dispatch(closeRightHandSide());
-        }
-    }, [rhsOpen, rhsState]);
+            if (rhsOpen && rhsState === RHSStates.EDIT_HISTORY) {
+                dispatch(closeRightHandSide());
+            }
+        },
+        [rhsOpen, rhsState],
+    );
 
     useEffect(() => {
         // load counts if necessary
@@ -89,7 +92,7 @@ const GlobalThreadsLink = () => {
                     tabIndex={0}
                 >
                     <span className='icon'>
-                        <ThreadsIcon/>
+                        <ThreadsIcon />
                     </span>
                     <div className='SidebarChannelLinkLabel_wrapper'>
                         <span className='SidebarChannelLinkLabel sidebar-item__name'>

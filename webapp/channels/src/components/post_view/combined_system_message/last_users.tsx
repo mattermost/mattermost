@@ -131,13 +131,7 @@ export class LastUsers extends React.PureComponent<Props, State> {
     render(): JSX.Element {
         const {formatMessage} = this.props.intl;
         const {expand} = this.state;
-        const {
-            actor,
-            channelKind = 'channel',
-            expandedLocale,
-            postType,
-            usernames,
-        } = this.props;
+        const {actor, channelKind = 'channel', expandedLocale, postType, usernames} = this.props;
 
         const firstUser = usernames[0];
         const lastIndex = usernames.length - 1;
@@ -153,29 +147,20 @@ export class LastUsers extends React.PureComponent<Props, State> {
             return this.renderMessage(formattedMessage);
         }
 
-        const firstUserMessage = formatMessage(
-            {id: 'last_users_message.first', defaultMessage: '{firstUser} and '},
-            {firstUser},
-        );
+        const firstUserMessage = formatMessage({id: 'last_users_message.first', defaultMessage: '{firstUser} and '}, {firstUser});
 
-        const otherUsersMessage = formatMessage(
-            {id: 'last_users_message.others', defaultMessage: '{numOthers} others '},
-            {numOthers: lastIndex},
-        );
+        const otherUsersMessage = formatMessage({id: 'last_users_message.others', defaultMessage: '{numOthers} others '}, {numOthers: lastIndex});
 
         const selectedTypeMessage = secureGetFromRecord(channelTypeMessage, postType)?.[channelKind] ?? secureGetFromRecord(teamTypeMessage, postType);
 
-        const actorMessage = selectedTypeMessage ? formatMessage(
-            {id: selectedTypeMessage.id, defaultMessage: selectedTypeMessage.defaultMessage},
-            {actor},
-        ) : '';
+        const actorMessage = selectedTypeMessage
+            ? formatMessage({id: selectedTypeMessage.id, defaultMessage: selectedTypeMessage.defaultMessage}, {actor})
+            : '';
 
         return (
             <span>
                 {this.renderMessage(firstUserMessage)}
-                <a onClick={this.handleOnClick}>
-                    {otherUsersMessage}
-                </a>
+                <a onClick={this.handleOnClick}>{otherUsersMessage}</a>
                 {this.renderMessage(actorMessage)}
             </span>
         );

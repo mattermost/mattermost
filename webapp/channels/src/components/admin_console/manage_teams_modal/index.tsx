@@ -21,12 +21,15 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTeamMembersForUser,
-            getTeamsForUser,
-            updateTeamMemberSchemeRoles,
-            removeUserFromTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTeamMembersForUser,
+                getTeamsForUser,
+                updateTeamMemberSchemeRoles,
+                removeUserFromTeam,
+            },
+            dispatch,
+        ),
     };
 }
 

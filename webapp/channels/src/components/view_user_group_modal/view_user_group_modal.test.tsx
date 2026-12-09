@@ -97,13 +97,7 @@ describe('component/view_user_group_modal', () => {
     };
 
     test('should render', () => {
-        renderWithContext(
-            <ViewUserGroupModal
-                {...baseProps}
-            />,
-            initialState as any,
-            {useMockedStore: true},
-        );
+        renderWithContext(<ViewUserGroupModal {...baseProps} />, initialState as any, {useMockedStore: true});
         expect(screen.getByRole('dialog', {name: group.display_name})).toBeInTheDocument();
     });
 

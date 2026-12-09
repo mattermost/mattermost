@@ -32,10 +32,7 @@ export default class ManageAutoResponder extends React.PureComponent<Props> {
     };
 
     render() {
-        const {
-            autoResponderActive,
-            autoResponderMessage,
-        } = this.props;
+        const {autoResponderActive, autoResponderMessage} = this.props;
 
         let serverError;
         if (this.props.error) {
@@ -88,7 +85,7 @@ export default class ManageAutoResponder extends React.PureComponent<Props> {
         if (autoResponderActive) {
             inputs.push(message);
         }
-        inputs.push((
+        inputs.push(
             <div
                 key='autoResponderHint'
                 className='mt-5'
@@ -97,8 +94,8 @@ export default class ManageAutoResponder extends React.PureComponent<Props> {
                     id='user.settings.notifications.autoResponderHint'
                     defaultMessage='Set a custom message that will be automatically sent in response to Direct Messages. Mentions in Public and Private Channels will not trigger the automated reply. Enabling Automatic Replies sets your status to Out of Office and disables email and push notifications.'
                 />
-            </div>
-        ));
+            </div>,
+        );
 
         return (
             <SettingItemMax

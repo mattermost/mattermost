@@ -4,7 +4,12 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useDispatch} from 'react-redux';
 
-import type {GlobalAttributeListingRow, GlobalAttributeListingSearch, GlobalAttributeResourceType, GlobalAttributeSource} from '@mattermost/types/global_attributes';
+import type {
+    GlobalAttributeListingRow,
+    GlobalAttributeListingSearch,
+    GlobalAttributeResourceType,
+    GlobalAttributeSource,
+} from '@mattermost/types/global_attributes';
 
 import PropertyTypes from 'mattermost-redux/action_types/properties';
 import {Client4} from 'mattermost-redux/client';
@@ -50,11 +55,7 @@ function useDebouncedValue<T>(value: T, delay: number): T {
 // Owns the listing request: the search term (debounced) and the source and
 // resource type filters, one in-flight request at a time that matters, and the
 // refetch triggers.
-export default function useGlobalAttributesListing({
-    term = '',
-    source,
-    resourceType,
-}: GlobalAttributesListingOptions = {}): GlobalAttributesListingResult {
+export default function useGlobalAttributesListing({term = '', source, resourceType}: GlobalAttributesListingOptions = {}): GlobalAttributesListingResult {
     const dispatch = useDispatch();
 
     const debouncedTerm = useDebouncedValue(term.trim(), LISTING_DEBOUNCE_MS);
@@ -109,13 +110,17 @@ export default function useGlobalAttributesListing({
 
     const scheduleRefetch = useDebounce(fetchListing, LISTING_DEBOUNCE_MS);
     const knownGroupId = useLatest(rows?.[0]?.field.group_id);
-    useEffect(() => subscribeToAttributeFieldChanges((groupId) => {
-        // Rows only ever belong to one group, so another group's change is not ours.
-        if (groupId && knownGroupId.current && groupId !== knownGroupId.current) {
-            return;
-        }
-        scheduleRefetch();
-    }), [knownGroupId, scheduleRefetch]);
+    useEffect(
+        () =>
+            subscribeToAttributeFieldChanges((groupId) => {
+                // Rows only ever belong to one group, so another group's change is not ours.
+                if (groupId && knownGroupId.current && groupId !== knownGroupId.current) {
+                    return;
+                }
+                scheduleRefetch();
+            }),
+        [knownGroupId, scheduleRefetch],
+    );
 
     return {
         rows: rows ?? [],

@@ -65,9 +65,7 @@ export function ElapsedDurationCell(props: Props) {
     }
 
     return (
-        <WithTooltip
-            title={exactPassedInDate}
-        >
+        <WithTooltip title={exactPassedInDate}>
             <span>{elapsedDaysText}</span>
         </WithTooltip>
     );

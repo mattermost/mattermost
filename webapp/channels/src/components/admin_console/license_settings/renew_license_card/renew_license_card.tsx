@@ -27,9 +27,7 @@ const RenewLicenseCard: React.FC<RenewLicenseCardProps> = ({license, totalUsers,
     const daysToEndLicense = getRemainingDaysFromFutureTimestamp(parseInt(license?.ExpiresAt, 10));
     const contactSalesBtn = (
         <div className='purchase-card'>
-            <ContactUsButton
-                emphasis='primary'
-            />
+            <ContactUsButton emphasis='primary' />
         </div>
     );
 
@@ -90,9 +88,7 @@ const RenewLicenseCard: React.FC<RenewLicenseCardProps> = ({license, totalUsers,
                 </strong>
                 {totalUsers}
             </div>
-            <div className='RenewLicenseCard__buttons'>
-                {contactSalesBtn}
-            </div>
+            <div className='RenewLicenseCard__buttons'>{contactSalesBtn}</div>
         </div>
     );
     return (

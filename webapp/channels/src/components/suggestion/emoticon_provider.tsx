@@ -44,9 +44,7 @@ const EmoticonSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Emoji
                     alt=''
                 />
             </div>
-            <div className='pull-left'>
-                {displayName}
-            </div>
+            <div className='pull-left'>{displayName}</div>
         </SuggestionContainer>
     );
 });
@@ -61,7 +59,7 @@ export default class EmoticonProvider extends Provider {
 
     handlePretextChanged(pretext: string, resultsCallback: ResultsCallback<EmojiItem>) {
         // Look for the potential emoticons at the start of the text, after whitespace, and at the start of emoji reaction commands
-        const captured = (/(^|\s|^\+|^-)(:([^:\s]*))$/g).exec(pretext.toLowerCase());
+        const captured = /(^|\s|^\+|^-)(:([^:\s]*))$/g.exec(pretext.toLowerCase());
         if (!captured) {
             return false;
         }
@@ -167,26 +165,22 @@ export default class EmoticonProvider extends Provider {
 
         matched.sort(sortEmojisHelper);
 
-        const terms = [
-            ...this.formatEmojis(recentMatched),
-            ...this.formatEmojis(matched),
-        ];
+        const terms = [...this.formatEmojis(recentMatched), ...this.formatEmojis(matched)];
 
-        const items = [
-            ...recentMatched,
-            ...matched,
-        ];
+        const items = [...recentMatched, ...matched];
 
         // Required to get past the dispatch during dispatch error
         resultsCallback({
             matchedPretext: text,
-            groups: [{
-                key: 'emojis',
-                label: defineMessage({id: 'suggestion.emoji', defaultMessage: 'Emoji'}),
-                terms,
-                items,
-                component: EmoticonSuggestion,
-            }],
+            groups: [
+                {
+                    key: 'emojis',
+                    label: defineMessage({id: 'suggestion.emoji', defaultMessage: 'Emoji'}),
+                    terms,
+                    items,
+                    component: EmoticonSuggestion,
+                },
+            ],
         });
     }
 }

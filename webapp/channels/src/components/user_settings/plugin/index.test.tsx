@@ -76,19 +76,19 @@ function getBaseProps(): Props {
 const CUSTOM_SECTION_TEXT = 'custom section content';
 
 function CustomSection() {
-    return (<div>{CUSTOM_SECTION_TEXT}</div>);
+    return <div>{CUSTOM_SECTION_TEXT}</div>;
 }
 
 function CustomSectionThrows() {
     const throwError = () => {
         throw new Error('component error');
     };
-    return (<div>{throwError()}</div>);
+    return <div>{throwError()}</div>;
 }
 
 describe('plugin tab', () => {
     it('setting name is properly set', () => {
-        renderWithContext(<PluginTab {...getBaseProps()}/>);
+        renderWithContext(<PluginTab {...getBaseProps()} />);
         expect(screen.queryAllByText('plugin A Settings')).toHaveLength(2);
     });
 
@@ -98,7 +98,7 @@ describe('plugin tab', () => {
             title: 'custom section',
             component: CustomSection,
         });
-        renderWithContext(<PluginTab {...props}/>);
+        renderWithContext(<PluginTab {...props} />);
         expect(screen.queryAllByText('plugin A Settings')).toHaveLength(2);
         expect(screen.queryByText(CUSTOM_SECTION_TEXT)).toBeInTheDocument();
     });
@@ -112,7 +112,7 @@ describe('plugin tab', () => {
             title: 'custom section',
             component: CustomSectionThrows,
         });
-        renderWithContext(<PluginTab {...props}/>);
+        renderWithContext(<PluginTab {...props} />);
         expect(screen.queryAllByText('plugin A Settings')).toHaveLength(2);
         expect(screen.queryByText(CUSTOM_SECTION_TEXT)).not.toBeInTheDocument();
         expect(screen.queryByText('An error occurred in the pluginA plugin.')).toBeInTheDocument();

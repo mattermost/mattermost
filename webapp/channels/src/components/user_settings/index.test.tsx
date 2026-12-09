@@ -45,7 +45,7 @@ describe('plugin tabs', () => {
     it('render the correct plugin tab', () => {
         const props = getBaseProps();
         props.activeTab = PLUGIN_ID;
-        renderWithContext(<UserSettings {...props}/>);
+        renderWithContext(<UserSettings {...props} />);
 
         expect(screen.queryAllByText(`${UINAME} Settings`)).not.toHaveLength(0);
         expect(screen.queryAllByText(`${UINAME2} Settings`)).toHaveLength(0);

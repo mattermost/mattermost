@@ -90,9 +90,7 @@ function ProfilePicture(props: Props) {
     }
 
     return (
-        <span
-            className={classNames('status-wrapper', 'style--none', props.wrapperClass)}
-        >
+        <span className={classNames('status-wrapper', 'style--none', props.wrapperClass)}>
             <span
                 className={profileIconClass}
                 data-testid='profile-icon'

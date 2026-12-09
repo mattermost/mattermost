@@ -27,9 +27,7 @@ type Props = {
 
 type ButtonState = 'idle' | 'sending' | 'sent' | 'error';
 
-const SendTestNotificationNotice = ({
-    adminMode = false,
-}: Props) => {
+const SendTestNotificationNotice = ({adminMode = false}: Props) => {
     const intl = useIntl();
     const [buttonState, setButtonState] = useState<ButtonState>('idle');
     const isSending = useRef(false);
@@ -84,25 +82,34 @@ const SendTestNotificationNotice = ({
 
     const sendButton = useMemo(() => {
         switch (buttonState) {
-        case 'sending':
-            return {
-                text: intl.formatMessage({id: 'user_settings.notifications.test_notification.send_button.sending', defaultMessage: 'Sending a test notification'}),
-                loading: true,
-            };
-        case 'sent':
-            return {
-                text: intl.formatMessage({id: 'user_settings.notifications.test_notification.send_button.sent', defaultMessage: 'Test notification sent'}),
-                icon: <Icon glyph={<CheckIcon/>}/>,
-            };
-        case 'error':
-            return {
-                text: intl.formatMessage({id: 'user_settings.notifications.test_notification.send_button.error', defaultMessage: 'Error sending test notification'}),
-                icon: <Icon glyph={<AlertOutlineIcon/>}/>,
-            };
-        default:
-            return {
-                text: intl.formatMessage({id: 'user_settings.notifications.test_notification.send_button.send', defaultMessage: 'Send a test notification'}),
-            };
+            case 'sending':
+                return {
+                    text: intl.formatMessage({
+                        id: 'user_settings.notifications.test_notification.send_button.sending',
+                        defaultMessage: 'Sending a test notification',
+                    }),
+                    loading: true,
+                };
+            case 'sent':
+                return {
+                    text: intl.formatMessage({id: 'user_settings.notifications.test_notification.send_button.sent', defaultMessage: 'Test notification sent'}),
+                    icon: <Icon glyph={<CheckIcon />} />,
+                };
+            case 'error':
+                return {
+                    text: intl.formatMessage({
+                        id: 'user_settings.notifications.test_notification.send_button.error',
+                        defaultMessage: 'Error sending test notification',
+                    }),
+                    icon: <Icon glyph={<AlertOutlineIcon />} />,
+                };
+            default:
+                return {
+                    text: intl.formatMessage({
+                        id: 'user_settings.notifications.test_notification.send_button.send',
+                        defaultMessage: 'Send a test notification',
+                    }),
+                };
         }
     }, [buttonState, intl]);
 
@@ -112,17 +119,18 @@ const SendTestNotificationNotice = ({
 
     return (
         <>
-            <div className='divider-light'/>
+            <div className='divider-light' />
             <div style={sectionNoticeContainerStyle}>
                 <SectionNotice
                     type='hint'
-                    icon={<Icon glyph={<LightbulbOutlineIcon/>}/>}
+                    icon={<Icon glyph={<LightbulbOutlineIcon />} />}
                     title={intl.formatMessage({id: 'user_settings.notifications.test_notification.title', defaultMessage: 'Troubleshooting notifications'})}
                     description={
                         <>
                             {intl.formatMessage({
                                 id: 'user_settings.notifications.test_notification.body',
-                                defaultMessage: 'Not receiving notifications? Start by sending a test notification to all your devices to check if they’re working as expected. If issues persist, explore ways to solve them with troubleshooting steps.',
+                                defaultMessage:
+                                    'Not receiving notifications? Start by sending a test notification to all your devices to check if they’re working as expected. If issues persist, explore ways to solve them with troubleshooting steps.',
                             })}
                             <SectionNoticeActions>
                                 <Button
@@ -138,9 +146,12 @@ const SendTestNotificationNotice = ({
                                     emphasis='tertiary'
                                     size='small'
                                     onClick={onGoToNotificationDocumentation}
-                                    trailingIcon={<Icon glyph={<OpenInNewIcon/>}/>}
+                                    trailingIcon={<Icon glyph={<OpenInNewIcon />} />}
                                 >
-                                    {intl.formatMessage({id: 'user_settings.notifications.test_notification.go_to_docs', defaultMessage: 'Troubleshooting docs'})}
+                                    {intl.formatMessage({
+                                        id: 'user_settings.notifications.test_notification.go_to_docs',
+                                        defaultMessage: 'Troubleshooting docs',
+                                    })}
                                 </Button>
                             </SectionNoticeActions>
                         </>

@@ -159,13 +159,16 @@ describe('Utils.getSuggestionBoxAlgn', () => {
     }
 
     function mockComputedStyle(overrides = new Map<Element, Partial<CSSStyleDeclaration>>()) {
-        window.getComputedStyle = jest.fn((element: Element) => ({
-            lineHeight: '20px',
-            overflow: 'visible',
-            overflowX: 'visible',
-            overflowY: 'visible',
-            ...overrides.get(element),
-        } as CSSStyleDeclaration)) as typeof window.getComputedStyle;
+        window.getComputedStyle = jest.fn(
+            (element: Element) =>
+                ({
+                    lineHeight: '20px',
+                    overflow: 'visible',
+                    overflowX: 'visible',
+                    overflowY: 'visible',
+                    ...overrides.get(element),
+                }) as CSSStyleDeclaration,
+        ) as typeof window.getComputedStyle;
     }
 
     test('keeps the suggestion list inside the nearest clipping container', () => {
@@ -173,11 +176,18 @@ describe('Utils.getSuggestionBoxAlgn', () => {
         Object.defineProperty(window, 'innerHeight', {configurable: true, value: 900});
 
         const {textArea, clippingAncestor} = createTextArea(654);
-        mockComputedStyle(new Map([[clippingAncestor, {
-            overflow: 'hidden',
-            overflowX: 'hidden',
-            overflowY: 'hidden',
-        }]]));
+        mockComputedStyle(
+            new Map([
+                [
+                    clippingAncestor,
+                    {
+                        overflow: 'hidden',
+                        overflowX: 'hidden',
+                        overflowY: 'hidden',
+                    },
+                ],
+            ]),
+        );
 
         expect(getSuggestionBoxAlgn(textArea)).toMatchObject({
             pixelsToMoveX: 0,
@@ -195,11 +205,18 @@ describe('Utils.getSuggestionBoxAlgn', () => {
             right: 654,
         })) as unknown as typeof clippingAncestor.getBoundingClientRect;
 
-        mockComputedStyle(new Map([[clippingAncestor, {
-            overflow: 'hidden',
-            overflowX: 'hidden',
-            overflowY: 'hidden',
-        }]]));
+        mockComputedStyle(
+            new Map([
+                [
+                    clippingAncestor,
+                    {
+                        overflow: 'hidden',
+                        overflowX: 'hidden',
+                        overflowY: 'hidden',
+                    },
+                ],
+            ]),
+        );
 
         expect(getSuggestionBoxAlgn(textArea)).toMatchObject({
             pixelsToMoveX: 0,
@@ -244,18 +261,26 @@ describe('Utils.getSuggestionBoxAlgn', () => {
         innerAncestor.appendChild(textArea);
         document.body.appendChild(outerAncestor);
 
-        mockComputedStyle(new Map([
-            [innerAncestor, {
-                overflow: 'hidden',
-                overflowX: 'hidden',
-                overflowY: 'hidden',
-            }],
-            [outerAncestor, {
-                overflow: 'hidden',
-                overflowX: 'hidden',
-                overflowY: 'hidden',
-            }],
-        ]));
+        mockComputedStyle(
+            new Map([
+                [
+                    innerAncestor,
+                    {
+                        overflow: 'hidden',
+                        overflowX: 'hidden',
+                        overflowY: 'hidden',
+                    },
+                ],
+                [
+                    outerAncestor,
+                    {
+                        overflow: 'hidden',
+                        overflowX: 'hidden',
+                        overflowY: 'hidden',
+                    },
+                ],
+            ]),
+        );
 
         expect(getSuggestionBoxAlgn(textArea)).toMatchObject({
             pixelsToMoveX: 200,
@@ -268,11 +293,18 @@ describe('Utils.getSuggestionBoxAlgn', () => {
         Object.defineProperty(window, 'innerHeight', {configurable: true, value: 900});
 
         const {textArea, clippingAncestor} = createTextArea(654);
-        mockComputedStyle(new Map([[clippingAncestor, {
-            overflow: 'visible',
-            overflowX: 'hidden',
-            overflowY: 'visible',
-        }]]));
+        mockComputedStyle(
+            new Map([
+                [
+                    clippingAncestor,
+                    {
+                        overflow: 'visible',
+                        overflowX: 'hidden',
+                        overflowY: 'visible',
+                    },
+                ],
+            ]),
+        );
 
         expect(getSuggestionBoxAlgn(textArea)).toMatchObject({
             pixelsToMoveX: 0,

@@ -97,10 +97,7 @@ export default function PickerRow({
     // per-rule blame label stays visible without a click. Multi-action
     // rows collapse to a stacked Allowed/Mixed/Denied chip and reveal
     // the per-action breakdown via DecisionDetailsModal.
-    const aggregate = useMemo(
-        () => aggregateDecisions(actions, bundle?.decisions, pending),
-        [actions, bundle, pending],
-    );
+    const aggregate = useMemo(() => aggregateDecisions(actions, bundle?.decisions, pending), [actions, bundle, pending]);
 
     // For single-action rows the chip is the only deny affordance, so
     // wrap it in a button when there's something to drill into. We open
@@ -191,22 +188,28 @@ export default function PickerRow({
         onToggleExpand(user.id);
     }, [onToggleExpand, user.id]);
 
-    const handleActivityButtonClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-        // The whole row is also clickable as a mouse convenience, so
-        // stop the button's click from bubbling up and toggling twice.
-        e.stopPropagation();
-        onToggleExpand(user.id);
-    }, [onToggleExpand, user.id]);
-
-    const handleActivityButtonKeyDown = useCallback((e: React.KeyboardEvent<HTMLButtonElement>) => {
-        // Space defaults to scrolling the modal body — intercept both
-        // Enter and Space so the activity button activates like a real
-        // disclosure widget.
-        if (isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) {
-            e.preventDefault();
+    const handleActivityButtonClick = useCallback(
+        (e: React.MouseEvent<HTMLButtonElement>) => {
+            // The whole row is also clickable as a mouse convenience, so
+            // stop the button's click from bubbling up and toggling twice.
+            e.stopPropagation();
             onToggleExpand(user.id);
-        }
-    }, [onToggleExpand, user.id]);
+        },
+        [onToggleExpand, user.id],
+    );
+
+    const handleActivityButtonKeyDown = useCallback(
+        (e: React.KeyboardEvent<HTMLButtonElement>) => {
+            // Space defaults to scrolling the modal body — intercept both
+            // Enter and Space so the activity button activates like a real
+            // disclosure widget.
+            if (isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) {
+                e.preventDefault();
+                onToggleExpand(user.id);
+            }
+        },
+        [onToggleExpand, user.id],
+    );
 
     return (
         <>
@@ -237,16 +240,16 @@ export default function PickerRow({
                         <span
                             className='SimulateAccessModal__rowDisplayName'
                             title={displayUsername(user, 'full_name')}
-                        >{displayUsername(user, 'full_name')}</span>
+                        >
+                            {displayUsername(user, 'full_name')}
+                        </span>
                         <span
                             className='SimulateAccessModal__rowUsername'
                             title={`@${user.username}`}
                         >{`@${user.username}`}</span>
                     </div>
                 </td>
-                <td className='SimulateAccessModal__rowResult'>
-                    {chipNode}
-                </td>
+                <td className='SimulateAccessModal__rowResult'>{chipNode}</td>
                 {sessionAttributesEnabled ? (
                     <td className='SimulateAccessModal__rowActivity'>
                         {recentActivityLabel ? (
@@ -289,15 +292,15 @@ export default function PickerRow({
                     </td>
                 ) : null}
             </tr>
-            {expanded && bundle?.sessions ? (
-                bundle.sessions.map((session, idx) => (
-                    <SessionRow
-                        key={session.id || `${user.id}-session-${idx}`}
-                        session={session}
-                        actions={actions}
-                    />
-                ))
-            ) : null}
+            {expanded && bundle?.sessions
+                ? bundle.sessions.map((session, idx) => (
+                      <SessionRow
+                          key={session.id || `${user.id}-session-${idx}`}
+                          session={session}
+                          actions={actions}
+                      />
+                  ))
+                : null}
             {showDetails ? (
                 <DecisionDetailsModal
                     onExited={handleCloseDetails}
@@ -339,7 +342,5 @@ function shouldShowDecisionDetails(decision: PolicySimulationActionDecision | un
 
     // Skip informational allow entries — only deny-side SIBLING_SAVED
     // blame should make the row eligible for the details drill-down.
-    return decision.blame.some(
-        (b) => b.source === POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED && b.outcome !== 'allow',
-    );
+    return decision.blame.some((b) => b.source === POLICY_SIMULATION_BLAME_SOURCES.SIBLING_SAVED && b.outcome !== 'allow');
 }

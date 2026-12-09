@@ -67,10 +67,7 @@ export function makeFilterPostsAndAddSeparators() {
             for (let i = posts.length - 1; i >= 0; i--) {
                 const post = posts[i];
 
-                if (
-                    !post ||
-                    (post.type === Posts.POST_TYPES.EPHEMERAL_ADD_TO_CHANNEL && !selectedPostId)
-                ) {
+                if (!post || (post.type === Posts.POST_TYPES.EPHEMERAL_ADD_TO_CHANNEL && !selectedPostId)) {
                     continue;
                 }
 
@@ -246,7 +243,7 @@ export function getDateForDateLine(item: string) {
 }
 
 export function isCombinedUserActivityPost(item: string) {
-    return (/^user-activity-(?:[^_]+_)*[^_]+$/).test(item);
+    return /^user-activity-(?:[^_]+_)*[^_]+$/.test(item);
 }
 
 export function getPostIdsForCombinedUserActivityPost(item: string) {
@@ -401,11 +398,7 @@ export function extractUserActivityData(userActivities: ActivityEntry[]) {
     };
 }
 function isUsersRelatedPost(postType: string) {
-    return (
-        postType === Posts.POST_TYPES.ADD_TO_TEAM ||
-        postType === Posts.POST_TYPES.ADD_TO_CHANNEL ||
-        postType === Posts.POST_TYPES.REMOVE_FROM_CHANNEL
-    );
+    return postType === Posts.POST_TYPES.ADD_TO_TEAM || postType === Posts.POST_TYPES.ADD_TO_CHANNEL || postType === Posts.POST_TYPES.REMOVE_FROM_CHANNEL;
 }
 function mergeLastSimilarPosts(userActivities: ActivityEntry[]) {
     const prevPost = userActivities[userActivities.length - 1];
@@ -466,7 +459,7 @@ export function combineUserActivitySystemPost(systemPosts: Post[] = []): UserAct
             prevPost.usernames.push(username);
         } else if (isSamePostType && !isSameActor && !isUsersRelatedPost(postType)) {
             prevPost.actorId.push(actorId);
-            const isSameActors = (prePrevPost && isSameActorsInUserActivities(prePrevPost, prevPost));
+            const isSameActors = prePrevPost && isSameActorsInUserActivities(prePrevPost, prevPost);
             if (isJoinedPrePrevPost && isLeftPrevPost && isSameActors) {
                 userActivities.pop();
                 prePrevPost.postType = Posts.POST_TYPES.JOIN_LEAVE_CHANNEL;

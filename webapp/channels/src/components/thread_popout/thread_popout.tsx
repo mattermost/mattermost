@@ -155,7 +155,7 @@ export default function ThreadPopout() {
 
     return (
         <>
-            {isDesktopApp() && <UnreadsStatusHandler/>}
+            {isDesktopApp() && <UnreadsStatusHandler />}
             <ThreadPane
                 thread={thread}
                 backAction={returnTo ? backAction : undefined}

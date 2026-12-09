@@ -23,18 +23,14 @@ describe('components/admin_console/manage_tokens_modal/manage_tokens_modal.tsx',
     };
 
     test('should render on initial call', () => {
-        const {baseElement} = renderWithContext(
-            <ManageTokensModal {...baseProps}/>,
-        );
+        const {baseElement} = renderWithContext(<ManageTokensModal {...baseProps} />);
         expect(baseProps.actions.getUserAccessTokensForUser).toHaveBeenCalledTimes(1);
         expect(screen.getByText('Manage Personal Access Tokens')).toBeInTheDocument();
         expect(baseElement.querySelector('.manage-teams__teams')).toBeInTheDocument();
     });
 
     test('should replace loading screen on update', () => {
-        const {baseElement, rerender} = renderWithContext(
-            <ManageTokensModal {...baseProps}/>,
-        );
+        const {baseElement, rerender} = renderWithContext(<ManageTokensModal {...baseProps} />);
 
         expect(screen.queryByText('No personal access tokens.')).not.toBeInTheDocument();
         expect(baseElement.querySelector('.loading-screen')).toBeInTheDocument();
@@ -97,12 +93,13 @@ describe('components/admin_console/manage_tokens_modal/manage_tokens_modal.tsx',
             jest.useRealTimers();
         });
 
-        const renderWithToken = (token: Partial<UserAccessToken>) => renderWithContext(
-            <ManageTokensModal
-                {...baseProps}
-                userAccessTokens={{tokenId: {id: 'tokenId', description: 'a token', user_id: 'defaultuser', is_active: true, ...token}}}
-            />,
-        );
+        const renderWithToken = (token: Partial<UserAccessToken>) =>
+            renderWithContext(
+                <ManageTokensModal
+                    {...baseProps}
+                    userAccessTokens={{tokenId: {id: 'tokenId', description: 'a token', user_id: 'defaultuser', is_active: true, ...token}}}
+                />,
+            );
 
         test('shows an Active badge and "Never" for an active token without expiry', () => {
             renderWithToken({is_active: true});
@@ -124,7 +121,7 @@ describe('components/admin_console/manage_tokens_modal/manage_tokens_modal.tsx',
         });
 
         test('shows an Active badge and the expiry date (not "Never") for an active token expiring in the future', () => {
-            renderWithToken({is_active: true, expires_at: FROZEN_NOW + (30 * DAY_MS)});
+            renderWithToken({is_active: true, expires_at: FROZEN_NOW + 30 * DAY_MS});
             expect(screen.getByText('Active')).toBeInTheDocument();
             expect(screen.queryByText(/Never/)).not.toBeInTheDocument();
         });

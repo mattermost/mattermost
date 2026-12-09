@@ -134,7 +134,7 @@ export default function AccessControlSyncJobTable(props: Props): JSX.Element {
                     emphasis='primary'
                     onClick={handleCreateJob}
                     disabled={isSubmitting}
-                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                    leadingIcon={<Icon glyph={<PlusIcon />} />}
                 >
                     {renderButtonLabel()}
                 </Button>
@@ -152,7 +152,8 @@ export default function AccessControlSyncJobTable(props: Props): JSX.Element {
                             <Markdown
                                 message={formatMessage({
                                     id: 'admin.access_control.sync_jobs.team_sync_note',
-                                    defaultMessage: 'To re-sync team membership, use **Sync now** in Team Settings → Team Membership or the team’s page in the System Console.',
+                                    defaultMessage:
+                                        'To re-sync team membership, use **Sync now** in Team Settings → Team Membership or the team’s page in the System Console.',
                                 })}
                             />
                         }
@@ -181,4 +182,3 @@ export default function AccessControlSyncJobTable(props: Props): JSX.Element {
         </AdminPanel>
     );
 }
-

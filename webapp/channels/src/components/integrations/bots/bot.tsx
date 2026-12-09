@@ -50,37 +50,38 @@ export function matchesFilter(bot: BotType, filter?: string, owner?: UserProfile
     if (owner && owner.username) {
         ownerUsername = owner.username;
     }
-    return !(username.toLowerCase().indexOf(filter) === -1 &&
+    return !(
+        username.toLowerCase().indexOf(filter) === -1 &&
         displayName.toLowerCase().indexOf(filter) === -1 &&
         description.toLowerCase().indexOf(filter) === -1 &&
-        ownerUsername.toLowerCase().indexOf(filter) === -1);
+        ownerUsername.toLowerCase().indexOf(filter) === -1
+    );
 }
 
 type Props = {
-
     /**
-    *  Bot that we are displaying
-    */
+     *  Bot that we are displaying
+     */
     bot: BotType;
 
     /**
-    * Owner of the bot we are displaying
-    */
+     * Owner of the bot we are displaying
+     */
     owner?: UserProfile;
 
     /**
-    * User of the bot we are displaying
-    */
+     * User of the bot we are displaying
+     */
     user: UserProfile;
 
     /**
-    * The access tokens of the bot user
-    */
+     * The access tokens of the bot user
+     */
     accessTokens: Record<string, UserAccessToken>;
 
     /**
-    * String used for filtering bot items
-    */
+     * String used for filtering bot items
+     */
     filter?: string;
 
     /**
@@ -93,20 +94,19 @@ type Props = {
     maxLifetimeDays: number;
 
     actions: {
-
         /**
-        * Disable a bot
-        */
+         * Disable a bot
+         */
         disableBot: (userId: string) => Promise<ActionResult>;
 
         /**
-        * Enable a bot
-        */
+         * Enable a bot
+         */
         enableBot: (userId: string) => Promise<ActionResult>;
 
         /**
-        * Access token managment
-        */
+         * Access token managment
+         */
         createUserAccessToken: (userId: string, description: string, expiresAt?: number) => Promise<ActionResult<UserAccessToken>>;
 
         revokeUserAccessToken: (tokenId: string) => Promise<ActionResult>;
@@ -116,8 +116,8 @@ type Props = {
     };
 
     /**
-    *  Only used for routing since backstage is team based.
-    */
+     *  Only used for routing since backstage is team based.
+     */
     team: Team;
 };
 
@@ -208,7 +208,10 @@ export default class Bot extends React.PureComponent<Props, State> {
         return resolveTokenExpiresAt(expiryPreset, customExpiryDate, this.isUserOwnedBot());
     };
 
-    getExpiryValidationError = (expiryPreset: ExpiryPreset = this.state.expiryPreset, customExpiryDate: string = this.state.customExpiryDate): ReactNode | null => {
+    getExpiryValidationError = (
+        expiryPreset: ExpiryPreset = this.state.expiryPreset,
+        customExpiryDate: string = this.state.customExpiryDate,
+    ): ReactNode | null => {
         return getExpiryValidationError(expiryPreset, customExpiryDate, this.props.maxLifetimeDays, this.isExpiryEnforced(), this.isUserOwnedBot());
     };
 
@@ -264,12 +267,14 @@ export default class Bot extends React.PureComponent<Props, State> {
 
         const description = this.state.token.description?.trim() || '';
         if (description === '') {
-            this.setState({error: (
-                <FormattedMessage
-                    id='bot.token.error.description'
-                    defaultMessage='Please enter a description.'
-                />
-            )});
+            this.setState({
+                error: (
+                    <FormattedMessage
+                        id='bot.token.error.description'
+                        defaultMessage='Please enter a description.'
+                    />
+                ),
+            });
             return;
         }
 
@@ -283,7 +288,11 @@ export default class Bot extends React.PureComponent<Props, State> {
         const clampedExpiresAt = clampExpiresAtToMaxLifetime(expiresAt, this.props.maxLifetimeDays);
 
         this.setState({saving: true, error: '', serverError: ''});
-        const {data, error} = await this.props.actions.createUserAccessToken(this.props.bot.user_id, description, clampedExpiresAt > 0 ? clampedExpiresAt : undefined);
+        const {data, error} = await this.props.actions.createUserAccessToken(
+            this.props.bot.user_id,
+            description,
+            clampedExpiresAt > 0 ? clampedExpiresAt : undefined,
+        );
         if (data) {
             this.setState({creatingTokenState: 'CREATED', token: data, saving: false});
         } else if (error) {
@@ -322,7 +331,10 @@ export default class Bot extends React.PureComponent<Props, State> {
         const clampedExpiresAt = clampExpiresAtToMaxLifetime(expiresAt, this.props.maxLifetimeDays);
 
         this.setState({saving: true, serverError: ''});
-        const {data, error} = await this.props.actions.rotateUserAccessToken(this.state.regeneratingTokenId, clampedExpiresAt > 0 ? clampedExpiresAt : undefined);
+        const {data, error} = await this.props.actions.rotateUserAccessToken(
+            this.state.regeneratingTokenId,
+            clampedExpiresAt > 0 ? clampedExpiresAt : undefined,
+        );
 
         if (data) {
             this.setState({creatingTokenState: 'CREATED', token: data, regeneratingTokenId: '', saving: false});
@@ -410,7 +422,8 @@ export default class Bot extends React.PureComponent<Props, State> {
                             id='user.settings.tokens.deactivate'
                             defaultMessage='Disable'
                         />
-                    </a>);
+                    </a>
+                );
             } else {
                 if (!isUserOwnedBot) {
                     disableClass = 'light';
@@ -487,14 +500,12 @@ export default class Bot extends React.PureComponent<Props, State> {
                                     year='numeric'
                                     month='short'
                                     day='2-digit'
-                                />
-                                {' '}
-                                <FormattedTime value={token.expires_at}/>
+                                />{' '}
+                                <FormattedTime value={token.expires_at} />
                                 {approachingExpiry && (
                                     <span className='bot-token__expiry-warning'>
                                         {' '}
-                                        <WarningIcon/>
-                                        {' '}
+                                        <WarningIcon />{' '}
                                         <FormattedMessage
                                             id='user.settings.tokens.expiresSoon'
                                             defaultMessage='Expires in {days, number} {days, plural, one {day} other {days}}'
@@ -527,9 +538,7 @@ export default class Bot extends React.PureComponent<Props, State> {
                                         defaultMessage='Token Description: '
                                     />
                                 </b>
-                                {token.description}
-                                {' '}
-                                {statusBadge}
+                                {token.description} {statusBadge}
                             </div>
                             <div className='setting-box__token-id whitespace--nowrap overflow--ellipsis'>
                                 <b>
@@ -642,7 +651,13 @@ export default class Bot extends React.PureComponent<Props, State> {
         if (this.state.creatingTokenState === 'OPEN') {
             const expiryError = this.getExpiryValidationError();
             const descriptionEmpty = !this.state.token.description || this.state.token.description.trim() === '';
-            const expirySection = this.renderExpiryPicker('botToken', this.state.expiryPreset, this.state.customExpiryDate, this.handleExpiryPresetChange, this.handleCustomExpiryChange);
+            const expirySection = this.renderExpiryPicker(
+                'botToken',
+                this.state.expiryPreset,
+                this.state.customExpiryDate,
+                this.handleExpiryPresetChange,
+                this.handleCustomExpiryChange,
+            );
 
             tokenList.push(
                 <div
@@ -807,19 +822,20 @@ export default class Bot extends React.PureComponent<Props, State> {
                 />
             );
         } else if (this.props.bot.owner_id) {
-            managedBy = this.props.pluginDisplayName && this.props.pluginDisplayName !== this.props.bot.owner_id ? (
-                <FormattedMessage
-                    id='bots.managed_by.plugin_named'
-                    defaultMessage='Managed by {pluginName} plugin'
-                    values={{pluginName: this.props.pluginDisplayName}}
-                />
-            ) : (
-                <FormattedMessage
-                    id='bots.managed_by.plugin'
-                    defaultMessage='Managed by plugin {pluginId}'
-                    values={{pluginId: this.props.bot.owner_id}}
-                />
-            );
+            managedBy =
+                this.props.pluginDisplayName && this.props.pluginDisplayName !== this.props.bot.owner_id ? (
+                    <FormattedMessage
+                        id='bots.managed_by.plugin_named'
+                        defaultMessage='Managed by {pluginName} plugin'
+                        values={{pluginName: this.props.pluginDisplayName}}
+                    />
+                ) : (
+                    <FormattedMessage
+                        id='bots.managed_by.plugin'
+                        defaultMessage='Managed by plugin {pluginId}'
+                        values={{pluginId: this.props.bot.owner_id}}
+                    />
+                );
         } else {
             managedBy = (
                 <FormattedMessage
@@ -844,25 +860,15 @@ export default class Bot extends React.PureComponent<Props, State> {
                 </div>
                 <div className='item-details'>
                     <div className='item-details__row d-flex flex-column flex-md-row justify-content-between'>
-                        <strong className='item-details__name'>
-                            {displayName + ' (@' + username + ')'}
-                        </strong>
+                        <strong className='item-details__name'>{displayName + ' (@' + username + ')'}</strong>
                         {options}
                     </div>
                     <div className='bot-details__description'>
-                        <Markdown message={description}/>
+                        <Markdown message={description} />
                     </div>
-                    <div className='light small'>
-                        {managedBy}
-                    </div>
-                    {this.state.serverError && (
-                        <div className='has-error mt-2'>
-                            {this.state.serverError}
-                        </div>
-                    )}
-                    <div className='bot-list is-empty'>
-                        {tokenList}
-                    </div>
+                    <div className='light small'>{managedBy}</div>
+                    {this.state.serverError && <div className='has-error mt-2'>{this.state.serverError}</div>}
+                    <div className='bot-list is-empty'>{tokenList}</div>
                 </div>
                 <ConfirmModal
                     title={
@@ -895,42 +901,46 @@ export default class Bot extends React.PureComponent<Props, State> {
                             defaultMessage='Regenerate Token?'
                         />
                     }
-                    message={regenerateToken ? (
-                        <div>
-                            <SectionNotice
-                                className='integration-delete-notice'
-                                type='danger'
-                                title={
-                                    <FormattedMessage
-                                        id='user.settings.tokens.confirmRegenerate.title'
-                                        defaultMessage='The current secret for this token will stop working immediately.'
-                                    />
-                                }
-                                description={
-                                    <FormattedMessage
-                                        id='user.settings.tokens.confirmRegenerate.details'
-                                        defaultMessage='Any integrations using it will need to be updated with the new secret. You cannot undo this action.'
-                                    />
-                                }
-                            />
-                            {this.renderExpiryPicker('regenerateBotToken', this.state.regenerateExpiryPreset, this.state.regenerateCustomExpiryDate, this.handleRegenerateExpiryPresetChange, this.handleRegenerateCustomExpiryChange)}
-                            {regenerateExpiryError && (
-                                <div className='has-error mt-2'>
-                                    {regenerateExpiryError}
-                                </div>
-                            )}
-                            <p className='pt-3'>
-                                <FormattedMessage
-                                    id='user.settings.tokens.confirmRegenerate.confirmation'
-                                    defaultMessage='Are you sure you want to regenerate the <b>{description}</b> token?'
-                                    values={{
-                                        description: regenerateToken.description,
-                                        b: (chunks) => <b>{chunks}</b>,
-                                    }}
+                    message={
+                        regenerateToken ? (
+                            <div>
+                                <SectionNotice
+                                    className='integration-delete-notice'
+                                    type='danger'
+                                    title={
+                                        <FormattedMessage
+                                            id='user.settings.tokens.confirmRegenerate.title'
+                                            defaultMessage='The current secret for this token will stop working immediately.'
+                                        />
+                                    }
+                                    description={
+                                        <FormattedMessage
+                                            id='user.settings.tokens.confirmRegenerate.details'
+                                            defaultMessage='Any integrations using it will need to be updated with the new secret. You cannot undo this action.'
+                                        />
+                                    }
                                 />
-                            </p>
-                        </div>
-                    ) : null}
+                                {this.renderExpiryPicker(
+                                    'regenerateBotToken',
+                                    this.state.regenerateExpiryPreset,
+                                    this.state.regenerateCustomExpiryDate,
+                                    this.handleRegenerateExpiryPresetChange,
+                                    this.handleRegenerateCustomExpiryChange,
+                                )}
+                                {regenerateExpiryError && <div className='has-error mt-2'>{regenerateExpiryError}</div>}
+                                <p className='pt-3'>
+                                    <FormattedMessage
+                                        id='user.settings.tokens.confirmRegenerate.confirmation'
+                                        defaultMessage='Are you sure you want to regenerate the <b>{description}</b> token?'
+                                        values={{
+                                            description: regenerateToken.description,
+                                            b: (chunks) => <b>{chunks}</b>,
+                                        }}
+                                    />
+                                </p>
+                            </div>
+                        ) : null
+                    }
                     confirmButtonText={
                         <FormattedMessage
                             id='user.settings.tokens.confirmRegenerateButton'

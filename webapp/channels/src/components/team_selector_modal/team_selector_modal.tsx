@@ -20,7 +20,7 @@ import {imageURLForTeam} from 'utils/utils';
 
 const TEAMS_PER_PAGE = 50;
 
-type TeamValue = (Team & Value);
+type TeamValue = Team & Value;
 
 export type Props = {
     alreadySelected?: string[];
@@ -84,14 +84,11 @@ export class TeamSelectorModal extends React.PureComponent<Props, State> {
                 return;
             }
 
-            this.searchTimeoutId = window.setTimeout(
-                async () => {
-                    this.setTeamsLoadingState(true);
-                    await this.props.actions.searchTeams(searchTerm);
-                    this.setTeamsLoadingState(false);
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+            this.searchTimeoutId = window.setTimeout(async () => {
+                this.setTeamsLoadingState(true);
+                await this.props.actions.searchTeams(searchTerm);
+                this.setTeamsLoadingState(false);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
         }
     }
 
@@ -173,9 +170,7 @@ export class TeamSelectorModal extends React.PureComponent<Props, State> {
                 onClick={() => onAdd(option)}
                 onMouseMove={() => onMouseMove(option)}
             >
-                <div
-                    className='more-modal__details'
-                >
+                <div className='more-modal__details'>
                     <div className='team-info-block'>
                         <TeamIcon
                             content={option.display_name}
@@ -189,12 +184,15 @@ export class TeamSelectorModal extends React.PureComponent<Props, State> {
                 <div className='more-modal__actions'>
                     <button
                         className='more-modal__actions--round'
-                        aria-label={this.props.intl.formatMessage({
-                            id: 'add_teams_to_scheme.select_team.label',
-                            defaultMessage: 'Select team {label}',
-                        }, {label: option.label})}
+                        aria-label={this.props.intl.formatMessage(
+                            {
+                                id: 'add_teams_to_scheme.select_team.label',
+                                defaultMessage: 'Select team {label}',
+                            },
+                            {label: option.label},
+                        )}
                     >
-                        <i className='fa fa-plus'/>
+                        <i className='fa fa-plus' />
                     </button>
                 </div>
             </div>

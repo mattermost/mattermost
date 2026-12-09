@@ -7,10 +7,7 @@ import {Grid} from '@giphy/react-components';
 import React, {memo, useCallback} from 'react';
 import {useSelector} from 'react-redux';
 
-import {
-    getGiphyFetchInstance,
-    getGiphyLanguageCode,
-} from 'selectors/views/gif_picker';
+import {getGiphyFetchInstance, getGiphyLanguageCode} from 'selectors/views/gif_picker';
 
 import NoResultsIndicator from 'components/no_results_indicator';
 import {NoResultsVariant} from 'components/no_results_indicator/types';

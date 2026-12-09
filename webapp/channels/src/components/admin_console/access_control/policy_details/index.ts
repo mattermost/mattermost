@@ -5,7 +5,15 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {getAccessControlPolicy as fetchPolicy, createAccessControlPolicy as createPolicy, deleteAccessControlPolicy as deletePolicy, searchAccessControlPolicyChannels as searchChannels, assignChannelsToAccessControlPolicy, unassignChannelsFromAccessControlPolicy, updateAccessControlPoliciesActive} from 'mattermost-redux/actions/access_control';
+import {
+    getAccessControlPolicy as fetchPolicy,
+    createAccessControlPolicy as createPolicy,
+    deleteAccessControlPolicy as deletePolicy,
+    searchAccessControlPolicyChannels as searchChannels,
+    assignChannelsToAccessControlPolicy,
+    unassignChannelsFromAccessControlPolicy,
+    updateAccessControlPoliciesActive,
+} from 'mattermost-redux/actions/access_control';
 import {createJob} from 'mattermost-redux/actions/jobs';
 import {getTeam} from 'mattermost-redux/actions/teams';
 import {getAccessControlSettings, getAccessControlPolicy as getPolicy} from 'mattermost-redux/selectors/entities/access_control';
@@ -37,18 +45,21 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            fetchPolicy,
-            createPolicy,
-            deletePolicy,
-            searchChannels,
-            assignChannelsToAccessControlPolicy,
-            unassignChannelsFromAccessControlPolicy,
-            setNavigationBlocked,
-            createJob,
-            updateAccessControlPoliciesActive,
-            getTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                fetchPolicy,
+                createPolicy,
+                deletePolicy,
+                searchChannels,
+                assignChannelsToAccessControlPolicy,
+                unassignChannelsFromAccessControlPolicy,
+                setNavigationBlocked,
+                createJob,
+                updateAccessControlPoliciesActive,
+                getTeam,
+            },
+            dispatch,
+        ),
     };
 }
 

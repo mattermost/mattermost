@@ -27,31 +27,31 @@ describe('RecapProcessing', () => {
     };
 
     test('should render recap title', () => {
-        renderWithContext(<RecapProcessing recap={mockRecap}/>);
+        renderWithContext(<RecapProcessing recap={mockRecap} />);
 
         expect(screen.getByText('Daily Standup Recap')).toBeInTheDocument();
     });
 
     test('should render processing subtitle message', () => {
-        renderWithContext(<RecapProcessing recap={mockRecap}/>);
+        renderWithContext(<RecapProcessing recap={mockRecap} />);
 
         expect(screen.getByText("Recap created. You'll receive a summary shortly")).toBeInTheDocument();
     });
 
     test('should render processing message', () => {
-        renderWithContext(<RecapProcessing recap={mockRecap}/>);
+        renderWithContext(<RecapProcessing recap={mockRecap} />);
 
         expect(screen.getByText("We're working on your recap. Check back shortly")).toBeInTheDocument();
     });
 
     test('should render spinner', () => {
-        const {container} = renderWithContext(<RecapProcessing recap={mockRecap}/>);
+        const {container} = renderWithContext(<RecapProcessing recap={mockRecap} />);
 
         expect(container.querySelector('.spinner-large')).toBeInTheDocument();
     });
 
     test('should have correct CSS classes', () => {
-        const {container} = renderWithContext(<RecapProcessing recap={mockRecap}/>);
+        const {container} = renderWithContext(<RecapProcessing recap={mockRecap} />);
 
         expect(container.querySelector('.recap-processing')).toBeInTheDocument();
         expect(container.querySelector('.recap-processing-header')).toBeInTheDocument();
@@ -59,4 +59,3 @@ describe('RecapProcessing', () => {
         expect(container.querySelector('.recap-processing-spinner')).toBeInTheDocument();
     });
 });
-

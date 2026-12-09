@@ -58,7 +58,14 @@ class FullScreenModal extends React.PureComponent<Props> {
         }
 
         const currentActiveElement = document.activeElement;
-        if (!this.props.overrideTargetEvent && e.key === 'Escape' && this.props.show && e.target && this.modal.current && this.modal.current.contains(currentActiveElement)) {
+        if (
+            !this.props.overrideTargetEvent &&
+            e.key === 'Escape' &&
+            this.props.show &&
+            e.target &&
+            this.modal.current &&
+            this.modal.current.contains(currentActiveElement)
+        ) {
             this.close();
         }
         if (this.props.overrideTargetEvent && e.key === 'Escape' && this.props.show) {
@@ -91,20 +98,21 @@ class FullScreenModal extends React.PureComponent<Props> {
                         aria-labelledby={this.props.ariaLabelledBy}
                         role='none'
                     >
-                        {this.props.onGoBack &&
+                        {this.props.onGoBack && (
                             <button
                                 onClick={this.props.onGoBack}
                                 className='back'
                                 aria-label={this.props.intl.formatMessage({id: 'full_screen_modal.back', defaultMessage: 'Back'})}
                             >
-                                <BackIcon id='backIcon'/>
-                            </button>}
+                                <BackIcon id='backIcon' />
+                            </button>
+                        )}
                         <button
                             onClick={this.close}
                             className='close-x'
                             aria-label={this.props.intl.formatMessage({id: 'full_screen_modal.close', defaultMessage: 'Close'})}
                         >
-                            <CloseIcon id='closeIcon'/>
+                            <CloseIcon id='closeIcon' />
                         </button>
                         {this.props.children}
                     </div>

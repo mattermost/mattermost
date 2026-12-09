@@ -31,18 +31,21 @@ const ClusterTableContainer = () => {
         };
     }, []);
 
-    const reload = useCallback((e: MouseEvent<HTMLButtonElement>) => {
-        if (e) {
-            e.preventDefault();
-        }
+    const reload = useCallback(
+        (e: MouseEvent<HTMLButtonElement>) => {
+            if (e) {
+                e.preventDefault();
+            }
 
-        setClusterInfos(null);
+            setClusterInfos(null);
 
-        load();
-    }, [load]);
+            load();
+        },
+        [load],
+    );
 
     if (clusterInfos == null) {
-        return (<LoadingScreen/>);
+        return <LoadingScreen />;
     }
 
     return (

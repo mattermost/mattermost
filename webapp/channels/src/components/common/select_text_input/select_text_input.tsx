@@ -84,18 +84,21 @@ const SelectTextInput = ({placeholder, value, handleNewSelection, onChange, id, 
         setInputValue('');
     }, [handleNewSelection, inputValue, value]);
 
-    const handleKeyDown: KeyboardEventHandler = useCallback((event) => {
-        if (!inputValue) {
-            return;
-        }
-        switch (event.key) {
-        case ' ':
-        case ',':
-        case 'Enter':
-            handleTextEnter();
-            event.preventDefault();
-        }
-    }, [inputValue, handleTextEnter]);
+    const handleKeyDown: KeyboardEventHandler = useCallback(
+        (event) => {
+            if (!inputValue) {
+                return;
+            }
+            switch (event.key) {
+                case ' ':
+                case ',':
+                case 'Enter':
+                    handleTextEnter();
+                    event.preventDefault();
+            }
+        },
+        [inputValue, handleTextEnter],
+    );
 
     const selectValues = useMemo(() => {
         return value.map((singleValue) => ({label: singleValue, value: singleValue}));

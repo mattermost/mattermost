@@ -20,11 +20,7 @@ type Props = {
     translationState: PostTranslation['state'] | undefined;
     postType: PostType;
 };
-function PostHeaderTranslateIcon({
-    postId,
-    translationState,
-    postType,
-}: Props) {
+function PostHeaderTranslateIcon({postId, translationState, postType}: Props) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
 
@@ -32,11 +28,13 @@ function PostHeaderTranslateIcon({
         // Use dynamic import to avoid circular dependency
         // This breaks the cycle because the import only happens at runtime, not at module load time
         const {default: ShowTranslationModal} = await import('components/show_translation_modal');
-        dispatch(openModal({
-            modalId: ModalIdentifiers.SHOW_TRANSLATION,
-            dialogType: ShowTranslationModal,
-            dialogProps: {postId},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.SHOW_TRANSLATION,
+                dialogType: ShowTranslationModal,
+                dialogProps: {postId},
+            }),
+        );
     }, [dispatch, postId]);
 
     if (postType !== '') {
@@ -81,9 +79,7 @@ function PostHeaderTranslateIcon({
 
     if (translationState === 'unavailable') {
         return (
-            <WithTooltip
-                title={formatMessage({id: 'post_info.translation_icon_unavailable', defaultMessage: 'Translation unavailable'})}
-            >
+            <WithTooltip title={formatMessage({id: 'post_info.translation_icon_unavailable', defaultMessage: 'Translation unavailable'})}>
                 <div className='post__translation-icon-unavailable'>
                     <TranslateIcon
                         size={12}

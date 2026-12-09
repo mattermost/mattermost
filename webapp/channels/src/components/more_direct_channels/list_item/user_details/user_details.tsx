@@ -33,9 +33,7 @@ type Props = {
 export default function UserDetails(props: Props): JSX.Element {
     const {currentUserId, option, status, actions} = props;
 
-    const remoteDisplayName = useSelector((state: GlobalState) => (
-        option.remote_id ? getRemoteDisplayName(state, option.remote_id) : null
-    ));
+    const remoteDisplayName = useSelector((state: GlobalState) => (option.remote_id ? getRemoteDisplayName(state, option.remote_id) : null));
 
     // Fetch remote info when component mounts for remote users
     useEffect(() => {
@@ -44,12 +42,7 @@ export default function UserDetails(props: Props): JSX.Element {
         }
     }, [option.remote_id]);
 
-    const {
-        id,
-        delete_at: deleteAt,
-        is_bot: isBot = false,
-        last_picture_update: lastPictureUpdate,
-    } = option;
+    const {id, delete_at: deleteAt, is_bot: isBot = false, last_picture_update: lastPictureUpdate} = option;
 
     const displayName = displayEntireNameForUser(option);
 
@@ -86,8 +79,8 @@ export default function UserDetails(props: Props): JSX.Element {
             <div className='more-modal__details'>
                 <div className='more-modal__name'>
                     {modalName}
-                    {isBot && <BotTag/>}
-                    {isGuest(option.roles) && <GuestTag/>}
+                    {isBot && <BotTag />}
+                    {isGuest(option.roles) && <GuestTag />}
                     {option.remote_id && (
                         <SharedUserIndicator
                             withTooltip={true}
@@ -106,11 +99,7 @@ export default function UserDetails(props: Props): JSX.Element {
                         }}
                     />
                 </div>
-                {!isBot && (
-                    <div className='more-modal__description'>
-                        {option.email}
-                    </div>
-                )}
+                {!isBot && <div className='more-modal__description'>{option.email}</div>}
             </div>
         </>
     );

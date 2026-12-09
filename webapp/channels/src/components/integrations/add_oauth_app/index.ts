@@ -11,9 +11,12 @@ import AddOAuthApp from './add_oauth_app';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addOAuthApp,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addOAuthApp,
+            },
+            dispatch,
+        ),
     };
 }
 

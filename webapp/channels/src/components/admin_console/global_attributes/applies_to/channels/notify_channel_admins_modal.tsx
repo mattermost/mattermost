@@ -57,16 +57,18 @@ export const useNotifyChannelAdmins = () => {
                 }
             };
 
-            dispatch(openModal({
-                modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_NOTIFY_CHANNEL_ADMINS,
-                dialogType: NotifyChannelAdminsModal,
-                dialogProps: {
-                    ...stats,
-                    onConfirm: () => resolveOnce(true),
-                    onCancel: () => resolveOnce(false),
-                    onExited: () => resolveOnce(false),
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_NOTIFY_CHANNEL_ADMINS,
+                    dialogType: NotifyChannelAdminsModal,
+                    dialogProps: {
+                        ...stats,
+                        onConfirm: () => resolveOnce(true),
+                        onCancel: () => resolveOnce(false),
+                        onExited: () => resolveOnce(false),
+                    },
+                }),
+            );
         });
     };
 };
@@ -84,10 +86,12 @@ function NotifyChannelAdminsModal({
 }: Props) {
     const {formatMessage} = useIntl();
 
-    const attribute = attributeDisplayName || formatMessage({
-        id: 'admin.global_attributes.applies_to.channels.missing_values.attribute_fallback',
-        defaultMessage: 'this attribute',
-    });
+    const attribute =
+        attributeDisplayName ||
+        formatMessage({
+            id: 'admin.global_attributes.applies_to.channels.missing_values.attribute_fallback',
+            defaultMessage: 'this attribute',
+        });
 
     const title = formatMessage({
         id: 'admin.global_attributes.confirm.notify_channel_admins.title',
@@ -155,7 +159,7 @@ function NotifyChannelAdminsModal({
             {/* Rendered as the DM will be, so the admin previews the message,
                 not its markdown source. */}
             <blockquote className='NotifyChannelAdminsModal__preview'>
-                <Markdown message={messagePreview}/>
+                <Markdown message={messagePreview} />
             </blockquote>
         </GenericModal>
     );

@@ -21,7 +21,7 @@ type Props = {
 
 function mapStateToProps(state: GlobalState, ownProps: Props) {
     const config = getConfig(state);
-    const oauthAppId: string = (new URLSearchParams(ownProps.location.search)).get('id') || '';
+    const oauthAppId: string = new URLSearchParams(ownProps.location.search).get('id') || '';
     const enableOAuthServiceProvider = config.EnableOAuthServiceProvider === 'true';
 
     return {
@@ -33,10 +33,13 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getOAuthApp,
-            editOAuthApp,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getOAuthApp,
+                editOAuthApp,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -48,7 +48,7 @@ function EmojiPickerCategory({category, categoryRowIndex, selected, enable, onCl
                     disable: !enable,
                 })}
                 onClick={handleClick}
-                icon={<Icon glyph={<CategoryIcon/>}/>}
+                icon={<Icon glyph={<CategoryIcon />} />}
             />
         </WithTooltip>
     );

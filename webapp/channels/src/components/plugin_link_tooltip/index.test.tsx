@@ -43,7 +43,7 @@ describe('PluginLinkTooltip', () => {
                 >
                     {'This is a link'}
                 </PluginLinkTooltip>
-                <div id={RootHtmlPortalId}/>
+                <div id={RootHtmlPortalId} />
             </>,
             baseState,
         );
@@ -64,7 +64,7 @@ describe('PluginLinkTooltip', () => {
     test('should not take focus when the tooltip appears', async () => {
         renderWithContext(
             <>
-                <textarea data-testid='textarea'/>
+                <textarea data-testid='textarea' />
                 <PluginLinkTooltip
                     nodeAttributes={{
                         href: 'https://example.com/tooltip',
@@ -72,7 +72,7 @@ describe('PluginLinkTooltip', () => {
                 >
                     {'This is a link'}
                 </PluginLinkTooltip>
-                <div id={RootHtmlPortalId}/>
+                <div id={RootHtmlPortalId} />
             </>,
             baseState,
         );
@@ -108,7 +108,7 @@ describe('PluginLinkTooltip', () => {
                 >
                     {'This is a link'}
                 </PluginLinkTooltip>
-                <div id={RootHtmlPortalId}/>
+                <div id={RootHtmlPortalId} />
             </>,
             baseState,
         );
@@ -128,7 +128,7 @@ describe('PluginLinkTooltip', () => {
     test('should not take focus when hovered without a tooltip', async () => {
         renderWithContext(
             <>
-                <textarea data-testid='textarea'/>
+                <textarea data-testid='textarea' />
                 <PluginLinkTooltip
                     nodeAttributes={{
                         href: 'https://example.com',
@@ -136,7 +136,7 @@ describe('PluginLinkTooltip', () => {
                 >
                     {'This is a link'}
                 </PluginLinkTooltip>
-                <div id={RootHtmlPortalId}/>
+                <div id={RootHtmlPortalId} />
             </>,
             baseState,
         );

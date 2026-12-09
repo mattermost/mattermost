@@ -25,15 +25,7 @@ type Props = {
     modalHeaderText: JSX.Element;
 };
 
-const AttributeModal = ({
-    initialValue,
-    fieldType,
-    onExited,
-    onSave,
-    error,
-    helpText,
-    modalHeaderText,
-}: Props) => {
+const AttributeModal = ({initialValue, fieldType, onExited, onSave, error, helpText, modalHeaderText}: Props) => {
     const [value, setValue] = useState(initialValue);
     const handleClear = () => setValue('');
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => setValue(e.target.value);
@@ -73,9 +65,7 @@ const AttributeModal = ({
                 onClear={handleClear}
                 onChange={handleChange}
             />
-            <span className='help-text'>
-                {helpText}
-            </span>
+            <span className='help-text'>{helpText}</span>
             {showTypeWarning && (
                 <div style={{marginTop: '12px'}}>
                     <SectionNotice

@@ -7,7 +7,6 @@
  * The region names map to values of model.AcceptedLCPRegions on the server.
  */
 const elementIdentifiers = [
-
     // Post list
     ['post__content', 'post'],
     ['create_post', 'post_textbox'],
@@ -26,7 +25,7 @@ const elementIdentifiers = [
     ['modal-content', 'modal_content'],
 ] as const satisfies Array<[string, string]>;
 
-export type ElementIdentifier = 'other' | typeof elementIdentifiers[number][1];
+export type ElementIdentifier = 'other' | (typeof elementIdentifiers)[number][1];
 
 export function identifyElementRegion(element: Element): ElementIdentifier {
     let currentElement: Element | null = element;

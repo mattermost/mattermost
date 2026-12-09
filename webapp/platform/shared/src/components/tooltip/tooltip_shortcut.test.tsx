@@ -28,9 +28,7 @@ describe('TooltipShortcut', () => {
             mac: ['⌘', 'K'],
         };
 
-        renderWithContext(
-            <TooltipShortcut shortcut={shortcut}/>,
-        );
+        renderWithContext(<TooltipShortcut shortcut={shortcut} />);
 
         expect(screen.getByText('Ctrl')).toBeInTheDocument();
         expect(screen.getByText('K')).toBeInTheDocument();
@@ -46,9 +44,7 @@ describe('TooltipShortcut', () => {
             mac: ['⌘', 'K'],
         };
 
-        renderWithContext(
-            <TooltipShortcut shortcut={shortcut}/>,
-        );
+        renderWithContext(<TooltipShortcut shortcut={shortcut} />);
 
         expect(screen.getByText('⌘')).toBeInTheDocument();
         expect(screen.getByText('K')).toBeInTheDocument();
@@ -58,14 +54,10 @@ describe('TooltipShortcut', () => {
 
     test('show shortcut with message descriptor', () => {
         const shortcut = {
-            default: [
-                ShortcutKeys.enter,
-            ],
+            default: [ShortcutKeys.enter],
         };
 
-        renderWithContext(
-            <TooltipShortcut shortcut={shortcut}/>,
-        );
+        renderWithContext(<TooltipShortcut shortcut={shortcut} />);
 
         expect(screen.getByText('Enter')).toBeInTheDocument();
     });
@@ -75,9 +67,7 @@ describe('TooltipShortcut', () => {
             default: ['K'],
         };
 
-        renderWithContext(
-            <TooltipShortcut shortcut={shortcut}/>,
-        );
+        renderWithContext(<TooltipShortcut shortcut={shortcut} />);
 
         const keyElement = screen.getByText('K');
         expect(keyElement).toHaveClass('shortcut-key--tooltip');

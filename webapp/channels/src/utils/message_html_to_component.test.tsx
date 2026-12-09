@@ -228,9 +228,7 @@ describe('messageHtmlToComponent — mmaction:// → InlineActionButton', () => 
     test('converts <a href="mmaction://..."> to a button when allowInlineActions is set', () => {
         const html = '<a href="mmaction://mx?tail=214">Click</a>';
 
-        const {container} = renderWithContext(
-            <>{messageHtmlToComponent(html, {allowInlineActions: true, postId: 'p1'})}</>,
-        );
+        const {container} = renderWithContext(<>{messageHtmlToComponent(html, {allowInlineActions: true, postId: 'p1'})}</>);
 
         const button = container.querySelector('button.InlineActionButton');
         expect(button).not.toBeNull();
@@ -248,9 +246,7 @@ describe('messageHtmlToComponent — mmaction:// → InlineActionButton', () => 
         // surface a non-functional affordance.
         const html = '<a href="mmaction://mx?tail=214">Click</a>';
 
-        const {container} = renderWithContext(
-            <>{messageHtmlToComponent(html, {postId: 'p1'})}</>,
-        );
+        const {container} = renderWithContext(<>{messageHtmlToComponent(html, {postId: 'p1'})}</>);
 
         expect(container.querySelector('button.InlineActionButton')).toBeNull();
         expect(container.querySelector('a[href^="mmaction://"]')).not.toBeNull();
@@ -259,9 +255,7 @@ describe('messageHtmlToComponent — mmaction:// → InlineActionButton', () => 
     test('does not convert <a> tags with non-mmaction schemes', () => {
         const html = '<a href="https://example.com">Click</a>';
 
-        const {container} = renderWithContext(
-            <>{messageHtmlToComponent(html, {allowInlineActions: true, postId: 'p1'})}</>,
-        );
+        const {container} = renderWithContext(<>{messageHtmlToComponent(html, {allowInlineActions: true, postId: 'p1'})}</>);
 
         expect(container.querySelector('button.InlineActionButton')).toBeNull();
         expect(container.querySelector('a[href="https://example.com"]')).not.toBeNull();

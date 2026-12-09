@@ -50,4 +50,3 @@ describe('ScrollToBottomToast Component', () => {
         expect(mockOnDismiss).toHaveBeenCalled();
     });
 });
-

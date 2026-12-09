@@ -23,54 +23,58 @@ type Props = {
 
 const MENU_ID = 'add_workspace_to_channel_menu';
 
-export default function AddWorkspaceDropdown({
-    currentRemoteIds,
-    onAdd,
-    remoteClusters = undefined,
-    disabled = false,
-}: Props) {
+export default function AddWorkspaceDropdown({currentRemoteIds, onAdd, remoteClusters = undefined, disabled = false}: Props) {
     const {formatMessage} = useIntl();
 
-    const handleSelect = useCallback((rc: RemoteCluster) => {
-        onAdd({
-            remote_id: rc.remote_id,
-            display_name: rc.display_name || rc.name,
-        });
-    }, [onAdd]);
+    const handleSelect = useCallback(
+        (rc: RemoteCluster) => {
+            onAdd({
+                remote_id: rc.remote_id,
+                display_name: rc.display_name || rc.name,
+            });
+        },
+        [onAdd],
+    );
 
     const loading = remoteClusters === null;
     const remotes = remoteClusters ?? [];
     const available = remotes.filter((r) => !currentRemoteIds.has(r.remote_id));
 
-    const menuButton = useMemo(() => ({
-        id: `${MENU_ID}-button`,
-        disabled,
-        class: buttonClassNames({emphasis: 'tertiary', size: 'sm'}, 'ShareChannelWithWorkspaces__addBtn'),
-        children: (
-            <>
-                <i
-                    aria-hidden='true'
-                    className='icon icon-plus'
-                />
-                <FormattedMessage
-                    id='channel_settings.share_channel_with_workspaces.add'
-                    defaultMessage='Add workspace'
-                />
-                <i
-                    aria-hidden='true'
-                    className='icon icon-chevron-down'
-                />
-            </>
-        ),
-    }), [disabled]);
-    const menu = useMemo(() => ({
-        id: MENU_ID,
-        className: 'ShareChannelWithWorkspaces__dropdown',
-        'aria-label': formatMessage({
-            id: 'channel_settings.share_channel_with_workspaces.add_aria',
-            defaultMessage: 'Add workspace',
+    const menuButton = useMemo(
+        () => ({
+            id: `${MENU_ID}-button`,
+            disabled,
+            class: buttonClassNames({emphasis: 'tertiary', size: 'sm'}, 'ShareChannelWithWorkspaces__addBtn'),
+            children: (
+                <>
+                    <i
+                        aria-hidden='true'
+                        className='icon icon-plus'
+                    />
+                    <FormattedMessage
+                        id='channel_settings.share_channel_with_workspaces.add'
+                        defaultMessage='Add workspace'
+                    />
+                    <i
+                        aria-hidden='true'
+                        className='icon icon-chevron-down'
+                    />
+                </>
+            ),
         }),
-    }), [formatMessage]);
+        [disabled],
+    );
+    const menu = useMemo(
+        () => ({
+            id: MENU_ID,
+            className: 'ShareChannelWithWorkspaces__dropdown',
+            'aria-label': formatMessage({
+                id: 'channel_settings.share_channel_with_workspaces.add_aria',
+                defaultMessage: 'Add workspace',
+            }),
+        }),
+        [formatMessage],
+    );
 
     return (
         <Menu.Container
@@ -102,14 +106,15 @@ export default function AddWorkspaceDropdown({
                 />
             )}
             {/* A remote cluster is keyed on (remote_id, name), so remote_id alone can repeat here. */}
-            {!loading && available.map((rc) => (
-                <Menu.Item
-                    key={`${rc.remote_id}-${rc.name}`}
-                    id={`${MENU_ID}-item-${rc.remote_id}-${rc.name}`}
-                    labels={<span>{rc.display_name || rc.name}</span>}
-                    onClick={() => handleSelect(rc)}
-                />
-            ))}
+            {!loading &&
+                available.map((rc) => (
+                    <Menu.Item
+                        key={`${rc.remote_id}-${rc.name}`}
+                        id={`${MENU_ID}-item-${rc.remote_id}-${rc.name}`}
+                        labels={<span>{rc.display_name || rc.name}</span>}
+                        onClick={() => handleSelect(rc)}
+                    />
+                ))}
         </Menu.Container>
     );
 }

@@ -21,7 +21,7 @@ type Props = {
 };
 
 export default function UserPropertyRenderer({field, value, metadata}: Props) {
-    const userId = value ? value.value as string : '';
+    const userId = value ? (value.value as string) : '';
     const user = useUser(userId);
 
     if (field.attrs?.editable) {
@@ -39,15 +39,8 @@ export default function UserPropertyRenderer({field, value, metadata}: Props) {
             className='UserPropertyRenderer'
             data-testid='user-property'
         >
-            {
-                user &&
-                <PreviewPostAvatar
-                    user={user}
-                />
-            }
-            <UserProfileComponent
-                userId={user?.id || ''}
-            />
+            {user && <PreviewPostAvatar user={user} />}
+            <UserProfileComponent userId={user?.id || ''} />
         </div>
     );
 }

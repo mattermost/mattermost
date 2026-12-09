@@ -14,134 +14,134 @@ import type {MMAction} from 'types/store';
 // plugins tracks the set of marketplace plugins returned by the server
 function plugins(state: MarketplacePlugin[] = [], action: MMAction): MarketplacePlugin[] {
     switch (action.type) {
-    case ActionTypes.RECEIVED_MARKETPLACE_PLUGINS:
-        return action.plugins ? action.plugins : [];
+        case ActionTypes.RECEIVED_MARKETPLACE_PLUGINS:
+            return action.plugins ? action.plugins : [];
 
-    case ActionTypes.MODAL_CLOSE:
-        if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+        case ActionTypes.MODAL_CLOSE:
+            if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+                return state;
+            }
+
+            return [];
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return [];
+        default:
             return state;
-        }
-
-        return [];
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return [];
-    default:
-        return state;
     }
 }
 
 // apps tracks the set of marketplace apps returned by the apps plugin
 function apps(state: MarketplaceApp[] = [], action: MMAction): MarketplaceApp[] {
     switch (action.type) {
-    case ActionTypes.RECEIVED_MARKETPLACE_APPS:
-        return action.apps ? action.apps : [];
+        case ActionTypes.RECEIVED_MARKETPLACE_APPS:
+            return action.apps ? action.apps : [];
 
-    case ActionTypes.MODAL_CLOSE:
-        if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+        case ActionTypes.MODAL_CLOSE:
+            if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+                return state;
+            }
+
+            return [];
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return [];
+        default:
             return state;
-        }
-
-        return [];
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return [];
-    default:
-        return state;
     }
 }
 
 // installing tracks the items pending installation
 function installing(state: {[id: string]: boolean} = {}, action: MMAction): {[id: string]: boolean} {
     switch (action.type) {
-    case ActionTypes.INSTALLING_MARKETPLACE_ITEM:
-        if (state[action.id]) {
-            return state;
+        case ActionTypes.INSTALLING_MARKETPLACE_ITEM:
+            if (state[action.id]) {
+                return state;
+            }
+
+            return {
+                ...state,
+                [action.id]: true,
+            };
+
+        case ActionTypes.INSTALLING_MARKETPLACE_ITEM_SUCCEEDED:
+        case ActionTypes.INSTALLING_MARKETPLACE_ITEM_FAILED: {
+            if (!Object.hasOwn(state, action.id)) {
+                return state;
+            }
+
+            const newState = {...state};
+            delete newState[action.id];
+
+            return newState;
         }
 
-        return {
-            ...state,
-            [action.id]: true,
-        };
+        case ActionTypes.MODAL_CLOSE:
+            if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+                return state;
+            }
 
-    case ActionTypes.INSTALLING_MARKETPLACE_ITEM_SUCCEEDED:
-    case ActionTypes.INSTALLING_MARKETPLACE_ITEM_FAILED: {
-        if (!Object.hasOwn(state, action.id)) {
+            return {};
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
             return state;
-        }
-
-        const newState = {...state};
-        delete newState[action.id];
-
-        return newState;
-    }
-
-    case ActionTypes.MODAL_CLOSE:
-        if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
-            return state;
-        }
-
-        return {};
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
     }
 }
 
 // errors tracks the error messages for items that failed installation
 function errors(state: {[id: string]: string} = {}, action: MMAction): {[id: string]: string} {
     switch (action.type) {
-    case ActionTypes.INSTALLING_MARKETPLACE_ITEM_FAILED:
-        return {
-            ...state,
-            [action.id]: action.error,
-        };
+        case ActionTypes.INSTALLING_MARKETPLACE_ITEM_FAILED:
+            return {
+                ...state,
+                [action.id]: action.error,
+            };
 
-    case ActionTypes.INSTALLING_MARKETPLACE_ITEM_SUCCEEDED:
-    case ActionTypes.INSTALLING_MARKETPLACE_ITEM: {
-        if (!Object.hasOwn(state, action.id)) {
-            return state;
+        case ActionTypes.INSTALLING_MARKETPLACE_ITEM_SUCCEEDED:
+        case ActionTypes.INSTALLING_MARKETPLACE_ITEM: {
+            if (!Object.hasOwn(state, action.id)) {
+                return state;
+            }
+
+            const newState = {...state};
+            delete newState[action.id];
+
+            return newState;
         }
 
-        const newState = {...state};
-        delete newState[action.id];
+        case ActionTypes.MODAL_CLOSE:
+            if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+                return state;
+            }
 
-        return newState;
-    }
+            return {};
 
-    case ActionTypes.MODAL_CLOSE:
-        if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
             return state;
-        }
-
-        return {};
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
     }
 }
 
 // filter tracks the current marketplace search query filter
 function filter(state = '', action: MMAction): string {
     switch (action.type) {
-    case ActionTypes.FILTER_MARKETPLACE_LISTING:
-        return action.filter;
+        case ActionTypes.FILTER_MARKETPLACE_LISTING:
+            return action.filter;
 
-    case ActionTypes.MODAL_CLOSE:
-        if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+        case ActionTypes.MODAL_CLOSE:
+            if (action.modalId !== ModalIdentifiers.PLUGIN_MARKETPLACE) {
+                return state;
+            }
+
+            return '';
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return '';
+        default:
             return state;
-        }
-
-        return '';
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return '';
-    default:
-        return state;
     }
 }
 

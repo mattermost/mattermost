@@ -29,45 +29,25 @@ export const getRecapsByStatus = createSelector(
     },
 );
 
-export const getSortedRecaps = createSelector(
-    'getSortedRecaps',
-    getAllRecaps,
-    (recaps) => {
-        return [...recaps].sort((a, b) => b.create_at - a.create_at);
-    },
-);
+export const getSortedRecaps = createSelector('getSortedRecaps', getAllRecaps, (recaps) => {
+    return [...recaps].sort((a, b) => b.create_at - a.create_at);
+});
 
-export const getCompletedRecaps = createSelector(
-    'getCompletedRecaps',
-    getAllRecaps,
-    (recaps) => {
-        return recaps.filter((recap) => recap.status === RecapStatus.COMPLETED).sort((a, b) => b.create_at - a.create_at);
-    },
-);
+export const getCompletedRecaps = createSelector('getCompletedRecaps', getAllRecaps, (recaps) => {
+    return recaps.filter((recap) => recap.status === RecapStatus.COMPLETED).sort((a, b) => b.create_at - a.create_at);
+});
 
-export const getPendingRecaps = createSelector(
-    'getPendingRecaps',
-    getAllRecaps,
-    (recaps) => {
-        return recaps.filter((recap) => recap.status === RecapStatus.PENDING || recap.status === RecapStatus.PROCESSING);
-    },
-);
+export const getPendingRecaps = createSelector('getPendingRecaps', getAllRecaps, (recaps) => {
+    return recaps.filter((recap) => recap.status === RecapStatus.PENDING || recap.status === RecapStatus.PROCESSING);
+});
 
-export const getUnreadRecaps = createSelector(
-    'getUnreadRecaps',
-    getAllRecaps,
-    (recaps) => {
-        return recaps.filter((recap) => recap.read_at === 0).sort((a, b) => b.create_at - a.create_at);
-    },
-);
+export const getUnreadRecaps = createSelector('getUnreadRecaps', getAllRecaps, (recaps) => {
+    return recaps.filter((recap) => recap.read_at === 0).sort((a, b) => b.create_at - a.create_at);
+});
 
-export const getReadRecaps = createSelector(
-    'getReadRecaps',
-    getAllRecaps,
-    (recaps) => {
-        return recaps.filter((recap) => recap.read_at > 0).sort((a, b) => b.read_at - a.read_at);
-    },
-);
+export const getReadRecaps = createSelector('getReadRecaps', getAllRecaps, (recaps) => {
+    return recaps.filter((recap) => recap.read_at > 0).sort((a, b) => b.read_at - a.read_at);
+});
 
 // Scheduled Recap Selectors
 
@@ -75,22 +55,16 @@ export function getScheduledRecapsState(state: GlobalState): Record<string, Sche
     return state.entities.recaps.scheduledRecaps || {};
 }
 
-export const getAllScheduledRecaps = createSelector(
-    'getAllScheduledRecaps',
-    getScheduledRecapsState,
-    (scheduledRecaps) => Object.values(scheduledRecaps).sort((a, b) => b.create_at - a.create_at),
+export const getAllScheduledRecaps = createSelector('getAllScheduledRecaps', getScheduledRecapsState, (scheduledRecaps) =>
+    Object.values(scheduledRecaps).sort((a, b) => b.create_at - a.create_at),
 );
 
-export const getActiveScheduledRecaps = createSelector(
-    'getActiveScheduledRecaps',
-    getAllScheduledRecaps,
-    (scheduledRecaps) => scheduledRecaps.filter((sr) => sr.enabled && sr.delete_at === 0),
+export const getActiveScheduledRecaps = createSelector('getActiveScheduledRecaps', getAllScheduledRecaps, (scheduledRecaps) =>
+    scheduledRecaps.filter((sr) => sr.enabled && sr.delete_at === 0),
 );
 
-export const getPausedScheduledRecaps = createSelector(
-    'getPausedScheduledRecaps',
-    getAllScheduledRecaps,
-    (scheduledRecaps) => scheduledRecaps.filter((sr) => !sr.enabled && sr.delete_at === 0),
+export const getPausedScheduledRecaps = createSelector('getPausedScheduledRecaps', getAllScheduledRecaps, (scheduledRecaps) =>
+    scheduledRecaps.filter((sr) => !sr.enabled && sr.delete_at === 0),
 );
 
 export function getScheduledRecapById(state: GlobalState, id: string): ScheduledRecap | undefined {
@@ -99,24 +73,20 @@ export function getScheduledRecapById(state: GlobalState, id: string): Scheduled
 
 const getRecapsSlice = (state: GlobalState) => state.entities.recaps;
 
-export const getUnreadFinishedRecapsBadge = createSelector(
-    'getUnreadFinishedRecapsBadge',
-    getRecapsSlice,
-    ({byId, allIds}) => {
-        let count = 0;
-        let hasFailed = false;
-        for (const id of allIds) {
-            const recap = byId[id];
-            if (!recap || recap.viewed_at !== 0) {
-                continue;
-            }
-            if (recap.status === RecapStatus.COMPLETED) {
-                count++;
-            } else if (recap.status === RecapStatus.FAILED) {
-                count++;
-                hasFailed = true;
-            }
+export const getUnreadFinishedRecapsBadge = createSelector('getUnreadFinishedRecapsBadge', getRecapsSlice, ({byId, allIds}) => {
+    let count = 0;
+    let hasFailed = false;
+    for (const id of allIds) {
+        const recap = byId[id];
+        if (!recap || recap.viewed_at !== 0) {
+            continue;
         }
-        return {count, hasFailed};
-    },
-);
+        if (recap.status === RecapStatus.COMPLETED) {
+            count++;
+        } else if (recap.status === RecapStatus.FAILED) {
+            count++;
+            hasFailed = true;
+        }
+    }
+    return {count, hasFailed};
+});

@@ -46,8 +46,7 @@ export function isChannelAccessControlEnabled(state: GlobalState): boolean {
 export function isTeamMembershipAccessControlEnabled(state: GlobalState): boolean {
     const accessControlSettings = getAccessControlSettings(state);
     const config = getConfig(state);
-    return accessControlSettings.EnableAttributeBasedAccessControl &&
-        config?.FeatureFlagTeamMembershipAccessControl === 'true';
+    return accessControlSettings.EnableAttributeBasedAccessControl && config?.FeatureFlagTeamMembershipAccessControl === 'true';
 }
 
 // Whether the channel access-control attribute indicators (the attribute

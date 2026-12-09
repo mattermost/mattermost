@@ -21,23 +21,21 @@ export type IDMappedCollection<T extends {id: string}> = {
 };
 
 export type DeepPartial<T> = {
-
     // For each field of T, make it optional and...
-    [K in keyof T]?: (
-
-        // If that field is a Set or a Map, don't go further
-        T[K] extends Set<any> ? T[K] :
-            T[K] extends Map<any, any> ? T[K] :
-
-            // If that field is an object, make it a deep partial object
-            T[K] extends object ? DeepPartial<T[K]> :
-
-            // Else if that field is an optional object, make that a deep partial object
-            T[K] extends object | undefined ? DeepPartial<T[K]> :
-
-            // Else leave it as an optional primitive
-            T[K]
-    );
+    [
+        K in keyof T // If that field is a Set or a Map, don't go further
+    ]?: T[K] extends Set<any>
+        ? T[K]
+        : T[K] extends Map<any, any>
+          ? T[K]
+          : // If that field is an object, make it a deep partial object
+            T[K] extends object
+            ? DeepPartial<T[K]>
+            : // Else if that field is an optional object, make that a deep partial object
+              T[K] extends object | undefined
+              ? DeepPartial<T[K]>
+              : // Else leave it as an optional primitive
+                T[K];
 };
 
 export type ValueOf<T> = T[keyof T];
@@ -45,10 +43,10 @@ export type ValueOf<T> = T[keyof T];
 /**
  * Based on https://stackoverflow.com/a/49725198
  */
-export type RequireOnlyOne<T, Keys extends keyof T = keyof T> =
-Pick<T, Exclude<keyof T, Keys>> & {[K in Keys]-?: Required<Pick<T, K>> & Partial<Record<Exclude<Keys, K>, undefined>>}[Keys];
+export type RequireOnlyOne<T, Keys extends keyof T = keyof T> = Pick<T, Exclude<keyof T, Keys>> &
+    {[K in Keys]-?: Required<Pick<T, K>> & Partial<Record<Exclude<Keys, K>, undefined>>}[Keys];
 
-export type Intersection<T1, T2> = Omit<Omit<T1 & T2, keyof(Omit<T1, keyof(T2)>)>, keyof(Omit<T2, keyof(T1)>)>;
+export type Intersection<T1, T2> = Omit<Omit<T1 & T2, keyof Omit<T1, keyof T2>>, keyof Omit<T2, keyof T1>>;
 
 /** https://stackoverflow.com/a/66605669 */
 type Only<T, U> = {[P in keyof T]: T[P]} & {[P in keyof U]?: never};
@@ -73,11 +71,11 @@ export function isRecordOf<T>(v: unknown, check: (e: unknown) => boolean): v is 
         return false;
     }
 
-    if (!(Object.keys(v).every((k) => typeof k === 'string'))) {
+    if (!Object.keys(v).every((k) => typeof k === 'string')) {
         return false;
     }
 
-    if (!(Object.values(v).every(check))) {
+    if (!Object.values(v).every(check)) {
         return false;
     }
 
@@ -85,11 +83,14 @@ export function isRecordOf<T>(v: unknown, check: (e: unknown) => boolean): v is 
 }
 
 export const collectionFromArray = <T extends {id: string}>(arr: T[] = []): IDMappedCollection<T> => {
-    return arr.reduce((current, item) => {
-        current.data = {...current.data, [item.id]: item};
-        current.order.push(item.id);
-        return current;
-    }, {data: {} as IDMappedObjects<T>, order: [] as string[]});
+    return arr.reduce(
+        (current, item) => {
+            current.data = {...current.data, [item.id]: item};
+            current.order.push(item.id);
+            return current;
+        },
+        {data: {} as IDMappedObjects<T>, order: [] as string[]},
+    );
 };
 
 export const collectionToArray = <T extends {id: string}>({data, order}: IDMappedCollection<T>): T[] => {

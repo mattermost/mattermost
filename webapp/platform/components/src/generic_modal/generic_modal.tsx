@@ -14,6 +14,7 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import {useFocusTrap} from '../hooks/useFocusTrap';
 import {useStackedModal} from '../hooks/useStackedModal';
+
 import './generic_modal.scss';
 
 export type ModalLocation = 'top' | 'center' | 'bottom';
@@ -175,44 +176,49 @@ export const GenericModal: React.FC<Props> = ({
     // discovery stays scoped to this modal's own stack rather than every
     // backdrop in the document.
     const stackedModalContainer = container instanceof HTMLElement ? container : undefined;
-    const {
-        shouldRenderBackdrop,
-        modalStyle,
-        backdropStyle,
-    } = useStackedModal(Boolean(isStacked), showState, stackedModalContainer);
+    const {shouldRenderBackdrop, modalStyle, backdropStyle} = useStackedModal(Boolean(isStacked), showState, stackedModalContainer);
 
     useEffect(() => {
         setShowState(show);
     }, [show]);
 
-    const handleCancelCallback = useCallback((event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        event.preventDefault();
-        if (autoCloseOnCancelButton) {
-            onHideCallback();
-        }
-        handleCancel?.();
-    }, [autoCloseOnCancelButton, onHideCallback, handleCancel]);
-
-    const handleConfirmCallback = useCallback((event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
-        event.preventDefault();
-        if (autoCloseOnConfirmButton) {
-            onHideCallback();
-        }
-        handleConfirm?.();
-    }, [autoCloseOnConfirmButton, onHideCallback, handleConfirm]);
-
-    const onEnterKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-        if (event.key === 'Enter') {
-            if (event.nativeEvent.isComposing) {
-                return;
-            }
-            if (handleConfirm && autoCloseOnConfirmButton) {
+    const handleCancelCallback = useCallback(
+        (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+            event.preventDefault();
+            if (autoCloseOnCancelButton) {
                 onHideCallback();
             }
-            handleEnterKeyPress?.();
-        }
-        handleKeydown?.(event);
-    }, [handleConfirm, autoCloseOnConfirmButton, onHideCallback, handleEnterKeyPress, handleKeydown]);
+            handleCancel?.();
+        },
+        [autoCloseOnCancelButton, onHideCallback, handleCancel],
+    );
+
+    const handleConfirmCallback = useCallback(
+        (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
+            event.preventDefault();
+            if (autoCloseOnConfirmButton) {
+                onHideCallback();
+            }
+            handleConfirm?.();
+        },
+        [autoCloseOnConfirmButton, onHideCallback, handleConfirm],
+    );
+
+    const onEnterKeyDown = useCallback(
+        (event: React.KeyboardEvent<HTMLDivElement>) => {
+            if (event.key === 'Enter') {
+                if (event.nativeEvent.isComposing) {
+                    return;
+                }
+                if (handleConfirm && autoCloseOnConfirmButton) {
+                    onHideCallback();
+                }
+                handleEnterKeyPress?.();
+            }
+            handleKeydown?.(event);
+        },
+        [handleConfirm, autoCloseOnConfirmButton, onHideCallback, handleEnterKeyPress, handleKeydown],
+    );
 
     // Build confirm button if provided.
     let confirmButtonElement;
@@ -272,7 +278,10 @@ export const GenericModal: React.FC<Props> = ({
     // Build header text if provided.
     const headerText = modalHeaderText && (
         <div className='GenericModal__header'>
-            <h1 id={modalHeaderTextId || 'genericModalLabel'} className='modal-title'>
+            <h1
+                id={modalHeaderTextId || 'genericModalLabel'}
+                className='modal-title'
+            >
                 {modalHeaderText}
             </h1>
             {headerButton}
@@ -343,7 +352,10 @@ export const GenericModal: React.FC<Props> = ({
                             )}
                             {modalSubheaderText && (
                                 <div className='modal-subheading-container'>
-                                    <div id='genericModalSubheading' className='modal-subheading'>
+                                    <div
+                                        id='genericModalSubheading'
+                                        className='modal-subheading'
+                                    >
                                         {modalSubheaderText}
                                     </div>
                                 </div>
@@ -354,7 +366,7 @@ export const GenericModal: React.FC<Props> = ({
                                 <IconButton
                                     className='GenericModal__close'
                                     size='medium'
-                                    icon={<Icon glyph={<CloseIcon/>}/>}
+                                    icon={<Icon glyph={<CloseIcon />} />}
                                     onClick={onHideCallback}
                                     aria-label={intl.formatMessage({id: 'generic_modal.close', defaultMessage: 'Close'})}
                                 />
@@ -363,23 +375,19 @@ export const GenericModal: React.FC<Props> = ({
                     </Modal.Header>
                 )}
                 <Modal.Body className={classNames({divider: bodyDivider, 'overflow-visible': bodyOverflowVisible})}>
-                    {compassDesign ? (
-                        errorText && (
-                            <div className='genericModalError'>
-                                <i className='icon icon-alert-outline'/>
-                                <span>{errorText}</span>
-                            </div>
-                        )
-                    ) : (
-                        headerText
-                    )}
-                    <div className={classNames('GenericModal__body', {padding: bodyPadding})}>
-                        {children}
-                    </div>
+                    {compassDesign
+                        ? errorText && (
+                              <div className='genericModalError'>
+                                  <i className='icon icon-alert-outline' />
+                                  <span>{errorText}</span>
+                              </div>
+                          )
+                        : headerText}
+                    <div className={classNames('GenericModal__body', {padding: bodyPadding})}>{children}</div>
                 </Modal.Body>
                 {(cancelButtonElement || confirmButtonElement || footerContent) && (
                     <Modal.Footer className={classNames({divider: footerDivider})}>
-                        {(cancelButtonElement || confirmButtonElement) ? (
+                        {cancelButtonElement || confirmButtonElement ? (
                             <>
                                 {cancelButtonElement}
                                 {confirmButtonElement}

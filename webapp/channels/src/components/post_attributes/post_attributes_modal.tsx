@@ -9,10 +9,7 @@ import {GenericModal} from '@mattermost/components';
 import type {ServerError} from '@mattermost/types/errors';
 import type {Post} from '@mattermost/types/posts';
 import type {PropertyField} from '@mattermost/types/properties';
-import {
-    POST_ATTRIBUTES_PROPERTY_GROUP_NAME,
-    POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE,
-} from '@mattermost/types/properties_post';
+import {POST_ATTRIBUTES_PROPERTY_GROUP_NAME, POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE} from '@mattermost/types/properties_post';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {patchPropertyValues} from 'mattermost-redux/actions/properties';
@@ -96,8 +93,7 @@ export default function PostAttributesModal({post, onExited}: Props) {
      * `useMemo` recompute every time.
      */
     const canEdit = useCallback(
-        (field: PropertyField) =>
-            canEditPostAttributeValue(field, post, currentUserId, currentUserRoles, isSystemAdmin, isChannelAdmin),
+        (field: PropertyField) => canEditPostAttributeValue(field, post, currentUserId, currentUserRoles, isSystemAdmin, isChannelAdmin),
         [post, currentUserId, currentUserRoles, isSystemAdmin, isChannelAdmin],
     );
 
@@ -127,35 +123,35 @@ export default function PostAttributesModal({post, onExited}: Props) {
     const [writing, setWriting] = useState<ReadonlySet<string>>(() => new Set());
     const [errors, setErrors] = useState<Record<string, string>>({});
 
-    const handleChange = useCallback(async (fieldId: string, next: unknown) => {
-        setWriting((current) => new Set(current).add(fieldId));
-        setErrors((current) => {
-            if (!(fieldId in current)) {
-                return current;
+    const handleChange = useCallback(
+        async (fieldId: string, next: unknown) => {
+            setWriting((current) => new Set(current).add(fieldId));
+            setErrors((current) => {
+                if (!(fieldId in current)) {
+                    return current;
+                }
+
+                const remaining = {...current};
+                delete remaining[fieldId];
+                return remaining;
+            });
+
+            const {error: writeError} = await dispatch(
+                patchPropertyValues(POST_ATTRIBUTES_PROPERTY_GROUP_NAME, POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE, post.id, [{field_id: fieldId, value: next}]),
+            );
+
+            setWriting((current) => {
+                const remaining = new Set(current);
+                remaining.delete(fieldId);
+                return remaining;
+            });
+
+            if (writeError) {
+                setErrors((current) => ({...current, [fieldId]: messageFor(writeError as ServerError, formatMessage)}));
             }
-
-            const remaining = {...current};
-            delete remaining[fieldId];
-            return remaining;
-        });
-
-        const {error: writeError} = await dispatch(patchPropertyValues(
-            POST_ATTRIBUTES_PROPERTY_GROUP_NAME,
-            POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE,
-            post.id,
-            [{field_id: fieldId, value: next}],
-        ));
-
-        setWriting((current) => {
-            const remaining = new Set(current);
-            remaining.delete(fieldId);
-            return remaining;
-        });
-
-        if (writeError) {
-            setErrors((current) => ({...current, [fieldId]: messageFor(writeError as ServerError, formatMessage)}));
-        }
-    }, [dispatch, post.id, formatMessage]);
+        },
+        [dispatch, post.id, formatMessage],
+    );
 
     return (
         <GenericModal
@@ -222,9 +218,9 @@ export default function PostAttributesModal({post, onExited}: Props) {
                 )}
 
                 {/*
-                  * Omitted rather than disabled when there is nothing left to
-                  * offer, the same rule the row's trash button follows.
-                  */}
+                 * Omitted rather than disabled when there is nothing left to
+                 * offer, the same rule the row's trash button follows.
+                 */}
                 {addable.length > 0 && (
                     <PostAttributesFieldPicker
                         fields={addable}

@@ -55,9 +55,7 @@ function EmojiPickerPreview({emoji}: Props) {
 
     return (
         <div className='emoji-picker__preview'>
-            <div className='emoji-picker__preview-image-box'>
-                {previewImage}
-            </div>
+            <div className='emoji-picker__preview-image-box'>{previewImage}</div>
             <div className='emoji-picker__preview-image-label-box'>
                 <span
                     className='emoji-picker__preview-name'

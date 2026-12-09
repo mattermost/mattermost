@@ -29,15 +29,22 @@ function buildPropString(inputProps: {[x: string]: any}) {
         return undefined;
     }
 
-    const result = [(<React.Fragment key='propsTitle'>{'PROPS: '}</React.Fragment>)];
+    const result = [<React.Fragment key='propsTitle'>{'PROPS: '}</React.Fragment>];
     propKeys.forEach((v) => {
-        result.push((<React.Fragment key={v}><b>{v}</b>{`: ${inputProps[v]}, `}</React.Fragment >));
+        result.push(
+            <React.Fragment key={v}>
+                <b>{v}</b>
+                {`: ${inputProps[v]}, `}
+            </React.Fragment>,
+        );
     });
     return result;
 }
 
 function buildPropValueKey(inputProps: {[x: string]: any}) {
-    return Object.entries(inputProps).map(([key, value]) => `${key}:${value}`).join('-');
+    return Object.entries(inputProps)
+        .map(([key, value]) => `${key}:${value}`)
+        .join('-');
 }
 
 export function buildComponent(

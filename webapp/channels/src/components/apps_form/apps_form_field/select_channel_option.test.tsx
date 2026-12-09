@@ -42,15 +42,16 @@ function makeOptionProps(channel: Channel): OptionProps<Channel> {
 }
 
 describe('SelectChannelOption', () => {
-    const overrideState = (overrides: any[]) => ({
-        plugins: {components: {ChannelIconOverride: overrides}},
-    } as any);
+    const overrideState = (overrides: any[]) =>
+        ({
+            plugins: {components: {ChannelIconOverride: overrides}},
+        }) as any;
 
     it('renders fallback globe icon for open channel when matcher returns false', () => {
         const channel = TestHelper.getChannelMock({id: 'ch-1', type: 'O', delete_at: 0});
 
         const {container} = renderWithContext(
-            <SelectChannelOption {...makeOptionProps(channel)}/>,
+            <SelectChannelOption {...makeOptionProps(channel)} />,
             overrideState([{id: '1', pluginId: 'p', matcher: () => false, iconName: 'shield-outline'}]),
         );
 
@@ -64,7 +65,7 @@ describe('SelectChannelOption', () => {
         const channel = TestHelper.getChannelMock({id: 'ch-1', type: 'O', delete_at: 0});
 
         const {container} = renderWithContext(
-            <SelectChannelOption {...makeOptionProps(channel)}/>,
+            <SelectChannelOption {...makeOptionProps(channel)} />,
             overrideState([{id: '1', pluginId: 'p', matcher: () => true, iconName: 'shield-outline'}]),
         );
 
@@ -77,10 +78,7 @@ describe('SelectChannelOption', () => {
     it('renders lock icon for private channel when no override', () => {
         const channel = TestHelper.getChannelMock({id: 'ch-1', type: 'P', delete_at: 0});
 
-        const {container} = renderWithContext(
-            <SelectChannelOption {...makeOptionProps(channel)}/>,
-            overrideState([]),
-        );
+        const {container} = renderWithContext(<SelectChannelOption {...makeOptionProps(channel)} />, overrideState([]));
 
         const icon = container.querySelector('.select-option-icon i');
         expect(icon).toBeInTheDocument();

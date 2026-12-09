@@ -162,13 +162,15 @@ describe('BookmarksBarMenu — plugin items', () => {
     const pluginState = {
         plugins: {
             components: {
-                ChannelBookmarksMenu: [{
-                    id: 'artifacts',
-                    pluginId: 'ai',
-                    text: 'Add channel artifact',
-                    action,
-                    icon: <i className='icon'/>,
-                }],
+                ChannelBookmarksMenu: [
+                    {
+                        id: 'artifacts',
+                        pluginId: 'ai',
+                        text: 'Add channel artifact',
+                        action,
+                        icon: <i className='icon' />,
+                    },
+                ],
             },
         },
     };

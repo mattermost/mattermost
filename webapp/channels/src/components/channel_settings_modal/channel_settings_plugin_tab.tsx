@@ -28,13 +28,7 @@ type Props = {
 // custom component) and owns its save bar, mirroring how the built-in tabs
 // manage their own save state. The tab body drives the bar by registering
 // save/reset handlers and reporting unsaved changes through `setUnsaved`.
-export default function ChannelSettingsPluginTab({
-    channel,
-    registration,
-    areThereUnsavedChanges,
-    showTabSwitchError,
-    setUnsaved,
-}: Props) {
+export default function ChannelSettingsPluginTab({channel, registration, areThereUnsavedChanges, showTabSwitchError, setUnsaved}: Props) {
     const handlersRef = useRef<ChannelSettingsTabHandlers | null>(null);
 
     const registerHandlers = useCallback((handlers: ChannelSettingsTabHandlers | null) => {

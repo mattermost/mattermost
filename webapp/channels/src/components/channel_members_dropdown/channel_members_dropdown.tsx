@@ -71,17 +71,19 @@ export default function ChannelMembersDropdown({
 
         if (user.id === currentUserId) {
             setRemoving(true);
-            dispatch(actions.openModal({
-                modalId: ModalIdentifiers.LEAVE_PRIVATE_CHANNEL_MODAL,
-                dialogType: LeaveChannelModal,
-                dialogProps: {
-                    channel,
-                    callback: () => {
-                        actions.getChannelStats(channel.id);
-                        setRemoving(false);
+            dispatch(
+                actions.openModal({
+                    modalId: ModalIdentifiers.LEAVE_PRIVATE_CHANNEL_MODAL,
+                    dialogType: LeaveChannelModal,
+                    dialogProps: {
+                        channel,
+                        callback: () => {
+                            actions.getChannelStats(channel.id);
+                            setRemoving(false);
+                        },
                     },
-                },
-            }));
+                }),
+            );
         } else {
             setRemoving(true);
             const {error} = await actions.removeChannelMember(channel.id, user.id);
@@ -155,13 +157,16 @@ export default function ChannelMembersDropdown({
     const currentRole = renderRole(isChannelAdmin, isGuest);
 
     if (user.remote_id) {
-        return (<></>);
+        return <></>;
     }
 
     const canMakeUserChannelMember = canChangeMemberRoles && isChannelAdmin;
     const canMakeUserChannelAdmin = canChangeMemberRoles && isMember;
     const canRemoveUserFromChannel = canRemoveMember && (!channel.group_constrained || user.is_bot) && (!isDefaultChannel || isGuest);
-    const removeFromChannelText = user.id === currentUserId ? intl.formatMessage({id: 'channel_header.leave', defaultMessage: 'Leave Channel'}) : intl.formatMessage({id: 'channel_members_dropdown.remove_from_channel', defaultMessage: 'Remove from Channel'});
+    const removeFromChannelText =
+        user.id === currentUserId
+            ? intl.formatMessage({id: 'channel_header.leave', defaultMessage: 'Leave Channel'})
+            : intl.formatMessage({id: 'channel_members_dropdown.remove_from_channel', defaultMessage: 'Remove from Channel'});
     const removeFromChannelTestId = user.id === currentUserId ? 'leaveChannel' : 'removeFromChannel';
 
     if (canMakeUserChannelMember || canMakeUserChannelAdmin || canRemoveUserFromChannel) {
@@ -198,7 +203,7 @@ export default function ChannelMembersDropdown({
                 >
                     <span className='sr-only'>{user.username}</span>
                     <span>{currentRole} </span>
-                    <DropdownIcon/>
+                    <DropdownIcon />
                 </button>
                 <Menu
                     openLeft={true}
@@ -219,14 +224,8 @@ export default function ChannelMembersDropdown({
     }
 
     if (isDefaultChannel) {
-        return (
-            <div/>
-        );
+        return <div />;
     }
 
-    return (
-        <div>
-            {currentRole}
-        </div>
-    );
+    return <div>{currentRole}</div>;
 }

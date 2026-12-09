@@ -15,7 +15,7 @@ describe('components/notify_counts', () => {
     test('should show unread mention count', () => {
         getUnreadStatusInCurrentTeam.mockReturnValue(22);
 
-        const {container} = renderWithContext(<NotifyCounts/>);
+        const {container} = renderWithContext(<NotifyCounts />);
 
         expect(container.querySelector('.badge-notify')?.textContent).toBe('22');
     });
@@ -23,7 +23,7 @@ describe('components/notify_counts', () => {
     test('should show unread messages', () => {
         getUnreadStatusInCurrentTeam.mockReturnValue(true);
 
-        const {container} = renderWithContext(<NotifyCounts/>);
+        const {container} = renderWithContext(<NotifyCounts />);
 
         expect(container.querySelector('.badge-notify')?.textContent).toBe('•');
     });
@@ -31,7 +31,7 @@ describe('components/notify_counts', () => {
     test('should show not show unread indicator', () => {
         getUnreadStatusInCurrentTeam.mockReturnValue(false);
 
-        const {container} = renderWithContext(<NotifyCounts/>);
+        const {container} = renderWithContext(<NotifyCounts />);
 
         expect(container.querySelector('.badge-notify')).toBeNull();
     });

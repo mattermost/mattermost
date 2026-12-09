@@ -8,16 +8,9 @@ const baseConfig = require('./jest.config.js');
 const config = {
     ...baseConfig,
     displayName: 'mattermost-redux',
-    testMatch: [
-        '<rootDir>/src/packages/mattermost-redux/src/**/*.test.{js,jsx,ts,tsx}',
-    ],
-    collectCoverageFrom: [
-        'src/packages/mattermost-redux/src/**/*.{js,jsx,ts,tsx}',
-    ],
-    coveragePathIgnorePatterns: [
-        '/node_modules/',
-        'src/packages/mattermost-redux/src/selectors/create_selector',
-    ],
+    testMatch: ['<rootDir>/src/packages/mattermost-redux/src/**/*.test.{js,jsx,ts,tsx}'],
+    collectCoverageFrom: ['src/packages/mattermost-redux/src/**/*.{js,jsx,ts,tsx}'],
+    coveragePathIgnorePatterns: ['/node_modules/', 'src/packages/mattermost-redux/src/selectors/create_selector'],
 };
 
 module.exports = config;

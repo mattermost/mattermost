@@ -68,16 +68,19 @@ const FeatureRestrictedModal = ({
     const isCloud = license?.Cloud === 'true';
     const {openPricingModal, isAirGapped} = useOpenPricingModal();
 
-    const [notifyAdminBtnText, notifyAdmin, notifyRequestStatus] = useNotifyAdmin({
-        ctaText: formatMessage({
-            id: 'feature_restricted_modal.button.notify',
-            defaultMessage: 'Notify admin',
-        }),
-    }, {
-        required_feature: feature || '',
-        required_plan: minimumPlanRequiredForFeature || '',
-        trial_notification: false,
-    });
+    const [notifyAdminBtnText, notifyAdmin, notifyRequestStatus] = useNotifyAdmin(
+        {
+            ctaText: formatMessage({
+                id: 'feature_restricted_modal.button.notify',
+                defaultMessage: 'Notify admin',
+            }),
+        },
+        {
+            required_feature: feature || '',
+            required_plan: minimumPlanRequiredForFeature || '',
+            trial_notification: false,
+        },
+    );
 
     if (!show) {
         return null;
@@ -98,7 +101,7 @@ const FeatureRestrictedModal = ({
 
     const getTitle = () => {
         if (isSystemAdmin) {
-            return (hasPriorTrial) ? titleAdminPostTrial : titleAdminPreTrial;
+            return hasPriorTrial ? titleAdminPostTrial : titleAdminPreTrial;
         }
 
         return titleEndUser;
@@ -106,7 +109,7 @@ const FeatureRestrictedModal = ({
 
     const getMessage = () => {
         if (isSystemAdmin) {
-            return (hasPriorTrial) ? messageAdminPostTrial : messageAdminPreTrial;
+            return hasPriorTrial ? messageAdminPostTrial : messageAdminPreTrial;
         }
 
         return messageEndUser;
@@ -144,9 +147,7 @@ const FeatureRestrictedModal = ({
             onExited={dismissAction}
         >
             <div className='FeatureRestrictedModal__body'>
-                <p className='FeatureRestrictedModal__description'>
-                    {getMessage()}
-                </p>
+                <p className='FeatureRestrictedModal__description'>{getMessage()}</p>
                 {showStartTrial && (
                     <p className='FeatureRestrictedModal__terms'>
                         <FormattedMessage
@@ -154,9 +155,7 @@ const FeatureRestrictedModal = ({
                             defaultMessage='By selecting <highlight>Try free for {trialLength} days</highlight>, I agree to the <linkEvaluation>Mattermost Software Evaluation Agreement</linkEvaluation>, <linkPrivacy>Privacy Policy</linkPrivacy>, and receiving product emails.'
                             values={{
                                 trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS,
-                                highlight: (msg: React.ReactNode) => (
-                                    <strong>{msg}</strong>
-                                ),
+                                highlight: (msg: React.ReactNode) => <strong>{msg}</strong>,
                                 linkEvaluation: (msg: React.ReactNode) => (
                                     <ExternalLink
                                         href={LicenseLinks.SOFTWARE_SERVICES_LICENSE_AGREEMENT}
@@ -188,9 +187,7 @@ const FeatureRestrictedModal = ({
                             {secondaryBtnMsg}
                         </button>
                     )}
-                    {showStartTrial && (
-                        trialBtn
-                    )}
+                    {showStartTrial && trialBtn}
                 </div>
             </div>
         </GenericModal>

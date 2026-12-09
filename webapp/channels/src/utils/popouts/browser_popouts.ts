@@ -34,34 +34,34 @@ export class BrowserPopouts {
             }
 
             switch (event.data.channel) {
-            case NAVIGATE_CHANNEL:
-                window.focus();
-                getHistory().push(event.data.args[0]);
-                return;
-            case CLOSE_CHANNEL: {
-                // Unfortunately, there is no way to know if the window is
-                // closed other than checking the beforeunload event
-                // so we need to poll until it is closed or we reach the max tries,
-                // to ensure the close listener is called at the right time and that
-                // the listeners are not deleted prematurely.
-                let tries = 0;
-                const checkInterval = setInterval(() => {
-                    tries++;
-                    if (popout.closed) {
-                        clearInterval(checkInterval);
-                        this.closeListeners.get(target)?.forEach((listener) => {
-                            listener();
-                        });
-                        this.listeners.delete(target);
-                        this.closeListeners.delete(target);
-                        this.popoutWindows.delete(popout);
-                    }
-                    if (tries >= CLOSE_POLL_MAX_TRIES) {
-                        clearInterval(checkInterval);
-                    }
-                }, CLOSE_POLL_INTERVAL);
-                return;
-            }
+                case NAVIGATE_CHANNEL:
+                    window.focus();
+                    getHistory().push(event.data.args[0]);
+                    return;
+                case CLOSE_CHANNEL: {
+                    // Unfortunately, there is no way to know if the window is
+                    // closed other than checking the beforeunload event
+                    // so we need to poll until it is closed or we reach the max tries,
+                    // to ensure the close listener is called at the right time and that
+                    // the listeners are not deleted prematurely.
+                    let tries = 0;
+                    const checkInterval = setInterval(() => {
+                        tries++;
+                        if (popout.closed) {
+                            clearInterval(checkInterval);
+                            this.closeListeners.get(target)?.forEach((listener) => {
+                                listener();
+                            });
+                            this.listeners.delete(target);
+                            this.closeListeners.delete(target);
+                            this.popoutWindows.delete(popout);
+                        }
+                        if (tries >= CLOSE_POLL_MAX_TRIES) {
+                            clearInterval(checkInterval);
+                        }
+                    }, CLOSE_POLL_INTERVAL);
+                    return;
+                }
             }
 
             this.listeners.get(target)?.forEach((listener) => {
@@ -78,10 +78,10 @@ export class BrowserPopouts {
             target,
             [
                 'popup=true',
-                `left=${(window.screenX + window.outerWidth) - POPOUT_WIDTH}`,
+                `left=${window.screenX + window.outerWidth - POPOUT_WIDTH}`,
                 `top=${window.screenY + POPOUT_HEIGHT_OFFSET}`,
                 `width=${POPOUT_WIDTH}`,
-                `height=${window.innerHeight - (POPOUT_HEIGHT_OFFSET * 2)}`,
+                `height=${window.innerHeight - POPOUT_HEIGHT_OFFSET * 2}`,
             ].join(','),
         );
 
@@ -95,10 +95,13 @@ export class BrowserPopouts {
 
         return {
             sendToPopout: (channel: string, ...args: any[]) => {
-                popoutWindow.postMessage({
-                    channel,
-                    args,
-                }, window.location.origin);
+                popoutWindow.postMessage(
+                    {
+                        channel,
+                        args,
+                    },
+                    window.location.origin,
+                );
             },
             onMessageFromPopout: (listener: (channel: string, ...args: any[]) => void) => {
                 this.listeners.get(target)?.add(listener);

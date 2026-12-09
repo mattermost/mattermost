@@ -16,13 +16,13 @@ const ProductBranding = (): JSX.Element => {
     // Products may register either a compass icon name or a React element.
     const renderIcon = () => {
         if (!currentProduct?.switcherIcon) {
-            return <ProductChannelsIcon size={24}/>;
+            return <ProductChannelsIcon size={24} />;
         }
 
         if (typeof currentProduct.switcherIcon === 'string') {
             const Icon = glyphMap[currentProduct.switcherIcon as IconGlyphTypes];
 
-            return Icon ? <Icon size={24}/> : <ProductChannelsIcon size={24}/>;
+            return Icon ? <Icon size={24} /> : <ProductChannelsIcon size={24} />;
         }
 
         return <>{currentProduct.switcherIcon}</>;
@@ -31,10 +31,8 @@ const ProductBranding = (): JSX.Element => {
     return (
         <span className='globalHeader-leftControls-productBranding-licensedEdition'>
             {renderIcon()}
-            <span className='globalHeader-leftControls-productBranding-licensedEdition-heading'>
-                {productName}
-            </span>
-        </span >
+            <span className='globalHeader-leftControls-productBranding-licensedEdition-heading'>{productName}</span>
+        </span>
     );
 };
 

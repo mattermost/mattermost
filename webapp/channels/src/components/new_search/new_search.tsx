@@ -1,17 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    useFloating,
-    autoUpdate,
-    useClick,
-    useDismiss,
-    useInteractions,
-    useRole,
-    FloatingFocusManager,
-    FloatingPortal,
-    offset,
-} from '@floating-ui/react';
+import {useFloating, autoUpdate, useClick, useDismiss, useInteractions, useRole, FloatingFocusManager, FloatingPortal, offset} from '@floating-ui/react';
 import React, {useEffect, useState, useRef, useCallback, type JSX} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector, useDispatch} from 'react-redux';
@@ -107,7 +97,9 @@ const SearchBoxContainer = styled.div`
     max-height: 90vh;
     overflow-y: auto;
     background: var(--center-channel-bg);
-    box-shadow: 0 0 0 1px rgba(var(--center-channel-color-rgb), 0.16), 0 4px 6px rgba(0, 0, 0, 0.12);
+    box-shadow:
+        0 0 0 1px rgba(var(--center-channel-color-rgb), 0.16),
+        0 4px 6px rgba(0, 0, 0, 0.12);
     z-index: 1050;
 `;
 
@@ -127,7 +119,11 @@ const NewSearch = (): JSX.Element => {
     const [currentChannel, setCurrentChannel] = useState('');
     const searchBoxRef = useRef<HTMLDivElement | null>(null);
 
-    const {refs, floatingStyles, context: floatingContext} = useFloating<HTMLDivElement>({
+    const {
+        refs,
+        floatingStyles,
+        context: floatingContext,
+    } = useFloating<HTMLDivElement>({
         open: focused,
         onOpenChange: setFocused,
         whileElementsMounted: autoUpdate,
@@ -140,11 +136,7 @@ const NewSearch = (): JSX.Element => {
     const dismissInteraction = useDismiss(floatingContext);
     const role = useRole(floatingContext);
 
-    const {getReferenceProps, getFloatingProps} = useInteractions([
-        clickInteractions,
-        dismissInteraction,
-        role,
-    ]);
+    const {getReferenceProps, getFloatingProps} = useInteractions([clickInteractions, dismissInteraction, role]);
 
     useEffect(() => {
         const isDesktop = isDesktopApp() && isServerVersionGreaterThanOrEqualTo(getDesktopVersion(), '4.7.0');
@@ -254,7 +246,9 @@ const NewSearch = (): JSX.Element => {
             }
             setFocused(false);
             setCurrentChannel('');
-        }, [pluginSearch, currentTeamId]);
+        },
+        [pluginSearch, currentTeamId],
+    );
 
     const onClose = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -277,7 +271,7 @@ const NewSearch = (): JSX.Element => {
                     onClick: openSearchBox,
                 })}
             >
-                <i className='icon icon-magnify'/>
+                <i className='icon icon-magnify' />
                 {(searchType === 'messages' || searchType === 'files') && (
                     <SearchTypeBadge data-testid='searchTypeBadge'>
                         {searchType === 'messages' && (
@@ -309,7 +303,7 @@ const NewSearch = (): JSX.Element => {
                             className='input-clear-x'
                             aria-hidden='true'
                         >
-                            <i className='icon icon-close-circle'/>
+                            <i className='icon icon-close-circle' />
                         </span>
                     </CloseIcon>
                 )}

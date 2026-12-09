@@ -71,10 +71,7 @@ export default class SuggestionList extends React.PureComponent<Props> {
 
         const inputHeight = (this.props.inputRef as React.RefObject<HTMLInputElement | null>).current?.clientHeight ?? 0;
 
-        this.maxHeight = Math.min(
-            window.innerHeight - (inputHeight + Constants.POST_MODAL_PADDING),
-            Constants.SUGGESTION_LIST_MAXHEIGHT,
-        );
+        this.maxHeight = Math.min(window.innerHeight - (inputHeight + Constants.POST_MODAL_PADDING), Constants.SUGGESTION_LIST_MAXHEIGHT);
 
         if (this.contentRef.current) {
             this.contentRef.current.style.maxHeight = `${this.maxHeight}px`;
@@ -112,7 +109,7 @@ export default class SuggestionList extends React.PureComponent<Props> {
                 content.scrollTop = itemTop - contentTopPadding;
             } else if (itemBottom + contentTopPadding + contentBottomPadding > contentTop + visibleContentHeight) {
                 // the item has gone off the bottom of the visible space
-                content.scrollTop = (itemBottom - visibleContentHeight) + contentTopPadding + contentBottomPadding;
+                content.scrollTop = itemBottom - visibleContentHeight + contentTopPadding + contentBottomPadding;
             }
         }
     };
@@ -223,7 +220,7 @@ export default class SuggestionList extends React.PureComponent<Props> {
                 className={mainClass}
             >
                 {contents}
-                <SuggestionListStatus results={this.props.results}/>
+                <SuggestionListStatus results={this.props.results} />
             </div>
         );
     }

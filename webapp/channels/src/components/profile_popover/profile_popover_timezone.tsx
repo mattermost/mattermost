@@ -17,14 +17,7 @@ type ProfileTimezoneProps = {
     haveOverrideProp: boolean;
 };
 
-const TimeZoneDifference = ({
-    currentUserTimezone,
-    profileUserTimezone,
-}: {
-    currentUserTimezone: string | undefined | null;
-    profileUserTimezone: string;
-},
-) => {
+const TimeZoneDifference = ({currentUserTimezone, profileUserTimezone}: {currentUserTimezone: string | undefined | null; profileUserTimezone: string}) => {
     const {formatMessage} = useIntl();
 
     if (!currentUserTimezone) {
@@ -55,24 +48,18 @@ const TimeZoneDifference = ({
         </>
     ) : (
         <>
-            {
-                formatMessage(
-                    {
-                        id: 'user_profile.account.hoursBehind',
-                        defaultMessage: '({timeOffset} behind)',
-                    },
-                    {timeOffset},
-                )
-            }
+            {formatMessage(
+                {
+                    id: 'user_profile.account.hoursBehind',
+                    defaultMessage: '({timeOffset} behind)',
+                },
+                {timeOffset},
+            )}
         </>
     );
 };
 
-const ProfileTimezone = ({
-    currentUserTimezone,
-    profileUserTimezone,
-    haveOverrideProp,
-}: ProfileTimezoneProps) => {
+const ProfileTimezone = ({currentUserTimezone, profileUserTimezone, haveOverrideProp}: ProfileTimezoneProps) => {
     const {formatMessage} = useIntl();
 
     if (haveOverrideProp || !profileUserTimezone) {
@@ -83,25 +70,25 @@ const ProfileTimezone = ({
     const profileTimezoneShort = profileTimezone ? DateTime.now().setZone(profileTimezone).offsetNameShort : undefined;
 
     return (
-        <div
-            className='user-popover__time-status-container'
-        >
+        <div className='user-popover__time-status-container'>
             <strong
                 id='user-popover__timezone-title'
                 className='user-popover__subtitle'
             >
-                {profileTimezoneShort ? formatMessage(
-                    {
-                        id: 'user_profile.account.localTimeWithTimezone',
-                        defaultMessage: 'Local Time ({timezone})',
-                    },
-                    {
-                        timezone: profileTimezoneShort,
-                    },
-                ) : formatMessage({
-                    id: 'user_profile.account.localTime',
-                    defaultMessage: 'Local Time',
-                })}
+                {profileTimezoneShort
+                    ? formatMessage(
+                          {
+                              id: 'user_profile.account.localTimeWithTimezone',
+                              defaultMessage: 'Local Time ({timezone})',
+                          },
+                          {
+                              timezone: profileTimezoneShort,
+                          },
+                      )
+                    : formatMessage({
+                          id: 'user_profile.account.localTime',
+                          defaultMessage: 'Local Time',
+                      })}
             </strong>
             <p
                 aria-labelledby='user-popover__timezone-title'
@@ -115,8 +102,7 @@ const ProfileTimezone = ({
                         hour: 'numeric',
                         minute: 'numeric',
                     }}
-                />
-                {' '}
+                />{' '}
                 <TimeZoneDifference
                     currentUserTimezone={currentUserTimezone}
                     profileUserTimezone={profileTimezone}

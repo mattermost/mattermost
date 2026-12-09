@@ -26,10 +26,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadSchemes,
-            loadSchemeTeams,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadSchemes,
+                loadSchemeTeams,
+            },
+            dispatch,
+        ),
     };
 }
 

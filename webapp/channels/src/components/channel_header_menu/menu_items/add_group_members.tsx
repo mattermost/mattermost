@@ -30,7 +30,7 @@ const AddGroupMembers = (): JSX.Element => {
     return (
         <Menu.Item
             id='channelAddMembers'
-            leadingElement={<AccountMultipleOutlineIcon size='18px'/>}
+            leadingElement={<AccountMultipleOutlineIcon size='18px' />}
             onClick={handleAddGroupMembers}
             labels={
                 <FormattedMessage

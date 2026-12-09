@@ -26,4 +26,3 @@ export const shouldSnapWhenSizeShrunk = (newWidth: number, prevWidth: number, de
 };
 
 export const shouldRhsOverlapChannelView = (size: SidebarSize) => size === SidebarSize.MEDIUM;
-

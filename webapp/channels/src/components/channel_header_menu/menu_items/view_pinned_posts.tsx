@@ -16,9 +16,7 @@ type Props = {
     channelID: string;
 };
 
-const ViewPinnedPosts = ({
-    channelID,
-}: Props) => {
+const ViewPinnedPosts = ({channelID}: Props) => {
     const dispatch = useDispatch();
     const rhsState = useSelector(getRhsState);
     const hasPinnedPosts = rhsState === RHSStates.PIN;

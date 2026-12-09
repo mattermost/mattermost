@@ -74,7 +74,7 @@ const Trend = ({finding, now}: Props) => {
             <FormattedMessage
                 id='admin.health_dashboard.trend.node_left'
                 defaultMessage='Last seen {time}'
-                values={{time: <RelativeTime value={finding.last_seen_at}/>}}
+                values={{time: <RelativeTime value={finding.last_seen_at} />}}
             />
         );
     }
@@ -84,7 +84,7 @@ const Trend = ({finding, now}: Props) => {
             <FormattedMessage
                 id='admin.health_dashboard.trend.resolved'
                 defaultMessage='Resolved {time}'
-                values={{time: <RelativeTime value={finding.state_since}/>}}
+                values={{time: <RelativeTime value={finding.state_since} />}}
             />
         );
     }

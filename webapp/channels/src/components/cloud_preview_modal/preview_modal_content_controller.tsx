@@ -64,7 +64,9 @@ const PreviewModalController: React.FC<Props> = ({show, onClose, contentData}) =
                     ))}
                 </div>
                 <span className='preview-modal-controller__page-counter'>
-                    {currentIndex + 1}{'/'}{activeContentData.length}
+                    {currentIndex + 1}
+                    {'/'}
+                    {activeContentData.length}
                 </span>
             </div>
 
@@ -85,7 +87,7 @@ const PreviewModalController: React.FC<Props> = ({show, onClose, contentData}) =
                     <Button
                         emphasis='tertiary'
                         onClick={handlePrevious}
-                        leadingIcon={<Icon glyph={<ArrowLeftIcon/>}/>}
+                        leadingIcon={<Icon glyph={<ArrowLeftIcon />} />}
                     >
                         {intl.formatMessage({
                             id: 'cloud_preview_modal.previous',
@@ -97,19 +99,17 @@ const PreviewModalController: React.FC<Props> = ({show, onClose, contentData}) =
                 <Button
                     emphasis='primary'
                     onClick={isLastSlide ? onClose : handleNext}
-                    trailingIcon={isLastSlide ? undefined : <Icon glyph={<ArrowRightIcon/>}/>}
+                    trailingIcon={isLastSlide ? undefined : <Icon glyph={<ArrowRightIcon />} />}
                 >
-                    {isLastSlide ? (
-                        intl.formatMessage({
-                            id: 'cloud_preview_modal.done',
-                            defaultMessage: 'Finish',
-                        })
-                    ) : (
-                        intl.formatMessage({
-                            id: 'cloud_preview_modal.next',
-                            defaultMessage: 'Next',
-                        })
-                    )}
+                    {isLastSlide
+                        ? intl.formatMessage({
+                              id: 'cloud_preview_modal.done',
+                              defaultMessage: 'Finish',
+                          })
+                        : intl.formatMessage({
+                              id: 'cloud_preview_modal.next',
+                              defaultMessage: 'Next',
+                          })}
                 </Button>
             </div>
         </div>
@@ -131,7 +131,7 @@ const PreviewModalController: React.FC<Props> = ({show, onClose, contentData}) =
             footerContent={footerContent}
             className='preview-modal-controller'
         >
-            <PreviewModalContent content={activeContentData[currentIndex]}/>
+            <PreviewModalContent content={activeContentData[currentIndex]} />
         </GenericModal>
     );
 };

@@ -15,7 +15,7 @@ const nowMiliseconds = new Date().getTime();
 const oneDayMs = 24 * 60 * 60 * 1000;
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useSelector: (selector: (state: typeof mockState) => unknown) => selector(mockState),
     useDispatch: () => mockDispatch,
 }));
@@ -51,7 +51,7 @@ describe('components/sidebar/show_three_days_left_trial_modal', () => {
                 cloud: {
                     subscription: {
                         product_id: 'test_prod_1',
-                        trial_end_at: nowMiliseconds + (2 * oneDayMs),
+                        trial_end_at: nowMiliseconds + 2 * oneDayMs,
                         is_free_trial: 'true',
                     },
                     products: {
@@ -136,9 +136,7 @@ describe('components/sidebar/show_three_days_left_trial_modal', () => {
     });
 
     test('should show the modal when is cloud, free trial, admin, have not dimissed previously and there are less than 3 days in the trial, ', () => {
-        render(
-            <ShowThreeDaysLeftTrialModal/>,
-        );
+        render(<ShowThreeDaysLeftTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(1);
     });
 
@@ -158,18 +156,14 @@ describe('components/sidebar/show_three_days_left_trial_modal', () => {
             },
         };
 
-        render(
-            <ShowThreeDaysLeftTrialModal/>,
-        );
+        render(<ShowThreeDaysLeftTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
     test('should NOT show the modal when is not Cloud', () => {
         mockState = {...mockState, entities: {...mockState.entities, general: {...mockState.general, license: {Cloud: 'false'}}}};
 
-        render(
-            <ShowThreeDaysLeftTrialModal/>,
-        );
+        render(<ShowThreeDaysLeftTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -188,9 +182,7 @@ describe('components/sidebar/show_three_days_left_trial_modal', () => {
             },
         };
 
-        render(
-            <ShowThreeDaysLeftTrialModal/>,
-        );
+        render(<ShowThreeDaysLeftTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -210,14 +202,12 @@ describe('components/sidebar/show_three_days_left_trial_modal', () => {
                     subscription: {
                         ...mockState.entities.cloud.subscription,
                         is_free_trial: 'true',
-                        trial_end_at: nowMiliseconds + (6 * oneDayMs),
+                        trial_end_at: nowMiliseconds + 6 * oneDayMs,
                     },
                 },
             },
         };
-        render(
-            <ShowThreeDaysLeftTrialModal/>,
-        );
+        render(<ShowThreeDaysLeftTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -238,9 +228,7 @@ describe('components/sidebar/show_three_days_left_trial_modal', () => {
                 preferences: modalDismissedPreference,
             },
         };
-        render(
-            <ShowThreeDaysLeftTrialModal/>,
-        );
+        render(<ShowThreeDaysLeftTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 });

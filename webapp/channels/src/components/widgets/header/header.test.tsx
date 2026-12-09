@@ -17,9 +17,7 @@ describe('components/widgets/header', () => {
                 level={1}
                 heading={'Title'}
                 subtitle='Subheading'
-                right={(
-                    <div>{'addons'}</div>
-                )}
+                right={<div>{'addons'}</div>}
             />,
         );
 
@@ -29,24 +27,21 @@ describe('components/widgets/header', () => {
         expect(container.querySelector('.Header')).toBeInTheDocument();
     });
 
-    test.each(levels)(
-        'should render heading level %p',
-        (level) => {
-            render(
-                <Header
-                    level={level}
-                    heading={'Title'}
-                />,
-            );
+    test.each(levels)('should render heading level %p', (level) => {
+        render(
+            <Header
+                level={level}
+                heading={'Title'}
+            />,
+        );
 
-            if (level === 0) {
-                expect(screen.queryByRole('heading')).not.toBeInTheDocument();
-                expect(screen.getByText('Title')).toBeInTheDocument();
-            } else {
-                expect(screen.getByRole('heading', {level, name: 'Title'})).toBeInTheDocument();
-            }
-        },
-    );
+        if (level === 0) {
+            expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+            expect(screen.getByText('Title')).toBeInTheDocument();
+        } else {
+            expect(screen.getByRole('heading', {level, name: 'Title'})).toBeInTheDocument();
+        }
+    });
 
     test('should support subheadings', () => {
         render(
@@ -62,11 +57,7 @@ describe('components/widgets/header', () => {
     });
 
     test('should support custom heading', () => {
-        const {container} = render(
-            <Header
-                heading={<h2 className='custom-heading'>{'Test title'}</h2>}
-            />,
-        );
+        const {container} = render(<Header heading={<h2 className='custom-heading'>{'Test title'}</h2>} />);
 
         const customHeading = container.querySelector('h2.custom-heading');
         expect(customHeading).toBeInTheDocument();

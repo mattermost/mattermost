@@ -32,8 +32,7 @@ const LDAPDropdownSetting = (props: Props) => {
 
     const options: AdminDefinitionSettingDropdownOption[] = [];
     props.setting.options.forEach((option) => {
-        if (!option.isHidden || (typeof option.isHidden === 'function' &&
-            !option.isHidden(props.config, props.state, props.license, props.enterpriseReady))) {
+        if (!option.isHidden || (typeof option.isHidden === 'function' && !option.isHidden(props.config, props.state, props.license, props.enterpriseReady))) {
             options.push(option);
         }
     });
@@ -51,7 +50,9 @@ const LDAPDropdownSetting = (props: Props) => {
 
     const label = renderLabel(props.setting, props.schema, intl);
 
-    const helpText = selectedOptionForHelpText ? renderDropdownOptionHelpText(selectedOptionForHelpText) : renderSettingHelpText(props.setting, props.schema, Boolean(props.disabled));
+    const helpText = selectedOptionForHelpText
+        ? renderDropdownOptionHelpText(selectedOptionForHelpText)
+        : renderSettingHelpText(props.setting, props.schema, Boolean(props.disabled));
     return (
         <DropdownSetting
             key={props.schema.id + '_dropdown_' + props.setting.key}

@@ -40,8 +40,8 @@ const ExternalSourceMenuTrigger = forwardRef<HTMLButtonElement, MenuButtonCompon
             ref={ref}
             emphasis='quaternary'
             className='AttributeExternalSource__trigger'
-            leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
-            trailingIcon={<Icon glyph={<ChevronDownIcon/>}/>}
+            leadingIcon={<Icon glyph={<RefreshIcon />} />}
+            trailingIcon={<Icon glyph={<ChevronDownIcon />} />}
         >
             {children}
         </Button>
@@ -115,23 +115,28 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
         prevCountRef.current = linkedCount;
     }, [linkedCount, fieldType, formatMessage]);
 
-    const openLinkModal = useCallback((source: ExternalSource) => {
-        dispatch(openModal({
-            modalId: LINK_MODAL_IDS[source],
-            dialogType: AttributeModal,
-            dialogProps: {
-                initialValue: links[source],
-                fieldType: toServerFieldType(fieldType),
-                onExited: () => {},
-                onSave: async (value: string) => {
-                    onLink(source, value);
-                },
-                error: null,
-                helpText: <FormattedMessage {...sourceMessages[source].helpText}/>,
-                modalHeaderText: <FormattedMessage {...sourceMessages[source].modalTitle}/>,
-            },
-        }));
-    }, [dispatch, fieldType, links, onLink]);
+    const openLinkModal = useCallback(
+        (source: ExternalSource) => {
+            dispatch(
+                openModal({
+                    modalId: LINK_MODAL_IDS[source],
+                    dialogType: AttributeModal,
+                    dialogProps: {
+                        initialValue: links[source],
+                        fieldType: toServerFieldType(fieldType),
+                        onExited: () => {},
+                        onSave: async (value: string) => {
+                            onLink(source, value);
+                        },
+                        error: null,
+                        helpText: <FormattedMessage {...sourceMessages[source].helpText} />,
+                        modalHeaderText: <FormattedMessage {...sourceMessages[source].modalTitle} />,
+                    },
+                }),
+            );
+        },
+        [dispatch, fieldType, links, onLink],
+    );
 
     // Closing the link modal restores focus to the trigger programmatically,
     // and it comes from a keyboard-focused control (a text input always matches
@@ -170,7 +175,10 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
         let blockedLabel = '';
         let blockedTooltip = '';
         if (conflicts.length > 0) {
-            const linkedTitles = formatList(conflicts.map((other) => formatMessage(sourceMessages[other].title)), {type: 'conjunction'});
+            const linkedTitles = formatList(
+                conflicts.map((other) => formatMessage(sourceMessages[other].title)),
+                {type: 'conjunction'},
+            );
             blockedLabel = formatMessage(messages.conflictLabel, {sources: linkedTitles});
             blockedTooltip = formatMessage(messages.conflictTooltip, {source: sourceTitle, sources: linkedTitles, count: conflicts.length});
         } else if (reason) {
@@ -182,15 +190,15 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
             <Menu.Item
                 id={`attribute-external-source-${source}`}
                 key={source}
-                leadingElement={<SyncIcon size={18}/>}
+                leadingElement={<SyncIcon size={18} />}
                 onClick={() => openLinkModal(source)}
                 disabled={blocked}
-                labels={(
+                labels={
                     <>
-                        <FormattedMessage {...sourceMessages[source].title}/>
-                        {blocked ? <span>{blockedLabel}</span> : <FormattedMessage {...sourceMessages[source].subtitle}/>}
+                        <FormattedMessage {...sourceMessages[source].title} />
+                        {blocked ? <span>{blockedLabel}</span> : <FormattedMessage {...sourceMessages[source].subtitle} />}
                     </>
-                )}
+                }
             />
         );
 
@@ -206,9 +214,7 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
                 title={blockedTooltip}
                 isVertical={false}
             >
-                <div data-testid={`attributeExternalSourceBlocked-${source}`}>
-                    {item}
-                </div>
+                <div data-testid={`attributeExternalSourceBlocked-${source}`}>{item}</div>
             </WithTooltip>
         );
     };
@@ -218,16 +224,14 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
             className='AttributeExternalSource'
             data-testid='attributeExternalSource'
         >
-            {linkedSources.length === 0 && (
-                <Divider className='AttributeExternalSource__divider'/>
-            )}
+            {linkedSources.length === 0 && <Divider className='AttributeExternalSource__divider' />}
             {linkedSources.length > 0 && (
                 <div
                     className='AttributeExternalSource__synced'
                     data-testid='attributeExternalSourceSynced'
                 >
                     <span className='AttributeExternalSource__syncedLabel'>
-                        <FormattedMessage {...messages.syncedWith}/>
+                        <FormattedMessage {...messages.syncedWith} />
                     </span>
                     <div className='AttributeExternalSource__chips'>
                         {linkedSources.map((source) => (
@@ -243,7 +247,7 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
                     </div>
                 </div>
             )}
-            {unlinkedSources.length > 0 && (
+            {unlinkedSources.length > 0 &&
                 (() => {
                     const trigger = (
                         <Menu.Container
@@ -252,9 +256,7 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
                                 as: ExternalSourceMenuTrigger,
                                 disabled: disabled || disableAdding,
                                 onMouseDown: handleTriggerMouseDown,
-                                children: (
-                                    <FormattedMessage {...messages.triggerLabel}/>
-                                ),
+                                children: <FormattedMessage {...messages.triggerLabel} />,
                                 dataTestId: 'attributeExternalSourceTrigger',
                             }}
                             menu={{
@@ -276,9 +278,10 @@ function AttributeExternalSource({links, fieldType, onLink, disabled = false, di
                                 {trigger}
                             </span>
                         </WithTooltip>
-                    ) : trigger;
-                })()
-            )}
+                    ) : (
+                        trigger
+                    );
+                })()}
             <span
                 role='status'
                 className='sr-only'
@@ -310,10 +313,8 @@ function ExternalSourceChip({source, value, onEdit, onRemove, disabled = false}:
             className='AttributeExternalSource__chip'
             data-testid={`attributeExternalSourceChip-${source}`}
         >
-            <SyncIcon size={16}/>
-            <span className='AttributeExternalSource__chipLabel'>
-                {formatMessage(messages.chipLabel, {source: sourceTitle, value})}
-            </span>
+            <SyncIcon size={16} />
+            <span className='AttributeExternalSource__chipLabel'>{formatMessage(messages.chipLabel, {source: sourceTitle, value})}</span>
             <button
                 type='button'
                 className='AttributeExternalSource__chipAction'
@@ -322,7 +323,7 @@ function ExternalSourceChip({source, value, onEdit, onRemove, disabled = false}:
                 disabled={disabled}
                 aria-label={editLabel}
             >
-                <PencilOutlineIcon size={14}/>
+                <PencilOutlineIcon size={14} />
             </button>
             <button
                 type='button'
@@ -359,11 +360,12 @@ const messages = defineMessages({
     },
     conflictLabel: {
         id: 'admin.global_attributes.attribute_details.external_source.conflict_label',
-        defaultMessage: 'Can\'t be combined with {sources}',
+        defaultMessage: "Can't be combined with {sources}",
     },
     conflictTooltip: {
         id: 'admin.global_attributes.attribute_details.external_source.conflict_tooltip',
-        defaultMessage: 'An attribute synced from OpenID Connect can\'t also sync from AD/LDAP or SAML. Remove the {sources} {count, plural, one {link} other {links}} to link {source}.',
+        defaultMessage:
+            "An attribute synced from OpenID Connect can't also sync from AD/LDAP or SAML. Remove the {sources} {count, plural, one {link} other {links}} to link {source}.",
     },
     flagOffLabel: {
         id: 'admin.global_attributes.attribute_details.external_source.unavailable.flag_off.label',
@@ -379,7 +381,7 @@ const messages = defineMessages({
     },
     unlicensedTooltip: {
         id: 'admin.global_attributes.attribute_details.external_source.unavailable.unlicensed.tooltip',
-        defaultMessage: 'Your license doesn\'t include {source}.',
+        defaultMessage: "Your license doesn't include {source}.",
     },
     notEnabledLabel: {
         id: 'admin.global_attributes.attribute_details.external_source.unavailable.not_enabled.label',
@@ -396,4 +398,3 @@ const UNAVAILABLE_MESSAGES: Record<ExternalSourceUnavailableReason, {label: Mess
     unlicensed: {label: messages.unlicensedLabel, tooltip: messages.unlicensedTooltip},
     not_enabled: {label: messages.notEnabledLabel, tooltip: messages.notEnabledTooltip},
 };
-

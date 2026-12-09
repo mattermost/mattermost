@@ -22,7 +22,7 @@ function makeState(overrides: any[] = []) {
     return {plugins: {components: {ChannelIconOverride: overrides}}} as any;
 }
 
-const baseIcon = <i className='icon icon-globe'/>;
+const baseIcon = <i className='icon icon-globe' />;
 
 describe('components/sidebar/sidebar_channel/sidebar_channel_icon', () => {
     test('should render the provided icon when channel is not deleted', () => {

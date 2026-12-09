@@ -367,22 +367,20 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
                 modalLocation='top'
                 delayFocusTrap={true}
             >
-                <div
-                    ref={this.modalBodyRef}
-                >
+                <div ref={this.modalBodyRef}>
                     {/* Admin Mode: wait for user + preferences */}
-                    {this.props.adminMode &&
+                    {this.props.adminMode && (
                         <SmartLoader
                             loading={this.props.adminMode && (!this.props.userPreferences || !this.props.user)}
                             className='loadingIndicator'
                             onLoaded={this.setLoadingFinished}
                         >
-                            <LoadingSpinner size='32'/>
+                            <LoadingSpinner size='32' />
                         </SmartLoader>
-                    }
+                    )}
 
                     {/* Show content only when not loading */}
-                    {!this.state.loading && this.props.user &&
+                    {!this.state.loading && this.props.user && (
                         <>
                             <div className='settings-table'>
                                 <div className='settings-links'>
@@ -413,7 +411,7 @@ class UserSettingsModal extends React.PureComponent<Props, State> {
                                 </div>
                             </div>
                         </>
-                    }
+                    )}
                 </div>
 
                 <ConfirmModal

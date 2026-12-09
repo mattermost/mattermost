@@ -18,32 +18,18 @@ export type ThreeDaysLeftTrialCardProps = {
     onClose?: () => void;
 };
 
-const ThreeDaysLeftTrialCard = (
-    {
-        id,
-        title,
-        description,
-        svgWrapperClassName,
-        svgElement,
-        buttonLabel,
-        pageURL,
-        onClose,
-    }: ThreeDaysLeftTrialCardProps) => {
+const ThreeDaysLeftTrialCard = ({id, title, description, svgWrapperClassName, svgElement, buttonLabel, pageURL, onClose}: ThreeDaysLeftTrialCardProps) => {
     return (
         <div
             id={`threeDaysLeftTrialCard-${id}`}
             className='three-days-left-card slide-container'
         >
-            <div className={`${svgWrapperClassName} svg-wrapper`}>
-                {svgElement}
-            </div>
+            <div className={`${svgWrapperClassName} svg-wrapper`}>{svgElement}</div>
             <div className='content-wrapper'>
-                <div className='title'>
-                    {title}
-                </div>
+                <div className='title'>{title}</div>
                 <div className='description'>
                     {description}
-                    {(pageURL && buttonLabel) && (
+                    {pageURL && buttonLabel && (
                         <LearnMoreActionButton
                             route={pageURL}
                             message={buttonLabel}

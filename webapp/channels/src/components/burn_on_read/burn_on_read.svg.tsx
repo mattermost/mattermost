@@ -77,7 +77,6 @@ const BurnOnReadSVG = (props: SvgProps) => (
             />
         </defs>
     </svg>
-
 );
 
 export default BurnOnReadSVG;

@@ -40,11 +40,7 @@ export function occurrenceHasChildren(occurrence: GraphOccurrence): boolean {
     return occurrence.children.length > 0;
 }
 
-export function expandAncestorsForOption(
-    collapsedKeys: Set<string>,
-    occurrences: GraphOccurrence[],
-    optionName: string,
-): Set<string> {
+export function expandAncestorsForOption(collapsedKeys: Set<string>, occurrences: GraphOccurrence[], optionName: string): Set<string> {
     const target = occurrences.find((occurrence) => occurrence.option.name === optionName);
     if (!target) {
         return collapsedKeys;
@@ -64,14 +60,13 @@ export function expandAncestorsForOption(
 }
 
 export function remapOccurrenceKey(key: string, oldName: string, newName: string): string {
-    return key.split(OCCURRENCE_KEY_SEPARATOR).map((part) => (part === oldName ? newName : part)).join(OCCURRENCE_KEY_SEPARATOR);
+    return key
+        .split(OCCURRENCE_KEY_SEPARATOR)
+        .map((part) => (part === oldName ? newName : part))
+        .join(OCCURRENCE_KEY_SEPARATOR);
 }
 
-export function subtreeInsertAfterIndex(
-    occurrences: GraphOccurrence[],
-    occurrence: GraphOccurrence,
-    index: number,
-): number {
+export function subtreeInsertAfterIndex(occurrences: GraphOccurrence[], occurrence: GraphOccurrence, index: number): number {
     const prefix = occurrencePath(occurrence);
     let insertAfterIndex = index;
     for (let j = index; j < occurrences.length; j++) {

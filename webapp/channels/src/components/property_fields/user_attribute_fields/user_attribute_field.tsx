@@ -77,7 +77,7 @@ const CpaFieldManagementIndicator: React.FC<CpaFieldManagementIndicatorProps> = 
 
     if (hasSyncedSources) {
         const ownerPills = owners.map((owner, idx) => {
-            const provenance = owner.type === 'plugin' ? (pluginsById[owner.id]?.name || owner.id) : owner.id;
+            const provenance = owner.type === 'plugin' ? pluginsById[owner.id]?.name || owner.id : owner.id;
             const key = `${field.name}-owner-${owner.type}-${owner.id}-${idx}`;
 
             let content: React.ReactNode;
@@ -122,12 +122,12 @@ const CpaFieldManagementIndicator: React.FC<CpaFieldManagementIndicatorProps> = 
 
         return (
             <div className='user-property-field-values__sync-indicator'>
-                <SyncIcon size={18}/>
+                <SyncIcon size={18} />
                 <span>
                     <FormattedMessage
                         id='admin.system_properties.user_properties.table.values.synced_with'
                         defaultMessage='Synced with: {syncedProperties}'
-                        values={{syncedProperties: <FormattedList value={syncedProperties}/>}}
+                        values={{syncedProperties: <FormattedList value={syncedProperties} />}}
                     />
                 </span>
             </div>
@@ -137,13 +137,13 @@ const CpaFieldManagementIndicator: React.FC<CpaFieldManagementIndicatorProps> = 
     if (isProtected) {
         return (
             <div className='user-property-field-values__sync-indicator'>
-                <PowerPlugOutlineIcon size={18}/>
+                <PowerPlugOutlineIcon size={18} />
                 <span>
                     <FormattedMessage
                         id='admin.userManagement.userDetail.managedByPlugin'
                         defaultMessage='Managed by plugin: {pluginId}'
                         values={{
-                            pluginId: <PluginDisplayName pluginId={field.attrs?.source_plugin_id}/>,
+                            pluginId: <PluginDisplayName pluginId={field.attrs?.source_plugin_id} />,
                         }}
                     />
                 </span>
@@ -226,77 +226,77 @@ export default function UserAttributeField({
         }
 
         switch (field.type) {
-        case 'select':
-        case 'multiselect':
-        case 'rank': {
-            const comboboxId = `${testIdPrefix}-combobox-${field.id}`;
-            const multiple = field.type === 'multiselect';
-            return {
-                controlId: comboboxId,
-                control: (
-                    <AttributeCombobox
-                        type={field.type}
-                        id={comboboxId}
-                        testId={comboboxId}
-                        label={fieldLabel}
-                        options={field.attrs?.options || []}
-                        value={value}
-                        onChange={(next) => onChange(field.id, next)}
-                        disabled={isDisabled}
-                        invalid={Boolean(error)}
-                        aria-describedby={describedErrorId}
-                        placeholder={intl.formatMessage(multiple ? propertyFieldMessages.selectOptions : propertyFieldMessages.selectOption)}
-                        className='UserAttributeField__combobox'
-                        submitOnEnter={false}
-                    />
-                ),
-            };
-        }
-        case 'graph': {
-            const buttonId = `cpa-graph-button-${field.id}`;
-            return {
-                controlId: buttonId,
+            case 'select':
+            case 'multiselect':
+            case 'rank': {
+                const comboboxId = `${testIdPrefix}-combobox-${field.id}`;
+                const multiple = field.type === 'multiselect';
+                return {
+                    controlId: comboboxId,
+                    control: (
+                        <AttributeCombobox
+                            type={field.type}
+                            id={comboboxId}
+                            testId={comboboxId}
+                            label={fieldLabel}
+                            options={field.attrs?.options || []}
+                            value={value}
+                            onChange={(next) => onChange(field.id, next)}
+                            disabled={isDisabled}
+                            invalid={Boolean(error)}
+                            aria-describedby={describedErrorId}
+                            placeholder={intl.formatMessage(multiple ? propertyFieldMessages.selectOptions : propertyFieldMessages.selectOption)}
+                            className='UserAttributeField__combobox'
+                            submitOnEnter={false}
+                        />
+                    ),
+                };
+            }
+            case 'graph': {
+                const buttonId = `cpa-graph-button-${field.id}`;
+                return {
+                    controlId: buttonId,
 
-                // Graph Menu triggers are <div role="button"> so chip removes
-                // can be real buttons. Divs are not labelable, so htmlFor alone
-                // does not open the menu.
-                onNameClick: () => document.getElementById(buttonId)?.click(),
-                control: (
-                    <AssignmentGraphPicker
-                        field={field}
-                        ids={asGraphValueIds(value)}
-                        onIdsChange={(values) => onChange(field.id, values)}
-                        disabled={isDisabled}
-                        menuId={`cpa-graph-menu-${field.id}`}
-                        buttonId={buttonId}
-                        buttonDataTestId={`cpa-graph-select-${field.id}`}
-                        placeholder={intl.formatMessage(propertyFieldMessages.selectOptions)}
-                        ariaLabel={fieldLabel}
-                        invalid={Boolean(error)}
-                        ariaDescribedBy={describedErrorId}
-                    />
-                ),
-            };
-        }
-        case 'text':
-        default:
-            return {
-                controlId: inputId,
-                control: (
-                    <input
-                        id={inputId}
-                        className={classNames('form-control', {
-                            error,
-                        })}
-                        type={getInputTypeFromValueType(field.attrs?.value_type)}
-                        value={Array.isArray(value) ? joinValues(value) : value}
-                        onChange={(e) => onChange(field.id, e.target.value)}
-                        disabled={isDisabled}
-                        aria-describedby={describedErrorId}
-                        aria-invalid={error ? 'true' : 'false'}
-                    />
-                ),
-            };
+                    // Graph Menu triggers are <div role="button"> so chip removes
+                    // can be real buttons. Divs are not labelable, so htmlFor alone
+                    // does not open the menu.
+                    onNameClick: () => document.getElementById(buttonId)?.click(),
+                    control: (
+                        <AssignmentGraphPicker
+                            field={field}
+                            ids={asGraphValueIds(value)}
+                            onIdsChange={(values) => onChange(field.id, values)}
+                            disabled={isDisabled}
+                            menuId={`cpa-graph-menu-${field.id}`}
+                            buttonId={buttonId}
+                            buttonDataTestId={`cpa-graph-select-${field.id}`}
+                            placeholder={intl.formatMessage(propertyFieldMessages.selectOptions)}
+                            ariaLabel={fieldLabel}
+                            invalid={Boolean(error)}
+                            ariaDescribedBy={describedErrorId}
+                        />
+                    ),
+                };
+            }
+            case 'text':
+            default:
+                return {
+                    controlId: inputId,
+                    control: (
+                        <input
+                            id={inputId}
+                            className={classNames('form-control', {
+                                error,
+                            })}
+                            type={getInputTypeFromValueType(field.attrs?.value_type)}
+                            value={Array.isArray(value) ? joinValues(value) : value}
+                            onChange={(e) => onChange(field.id, e.target.value)}
+                            disabled={isDisabled}
+                            aria-describedby={describedErrorId}
+                            aria-invalid={error ? 'true' : 'false'}
+                        />
+                    ),
+                };
         }
     })();
 

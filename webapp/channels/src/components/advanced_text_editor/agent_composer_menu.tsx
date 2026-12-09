@@ -65,7 +65,6 @@ type Props = {
 
     // Opens the field picker from this + button. Omitted when there is nothing to add.
     attributes?: {
-
         // Why nothing can be added right now. Shown under the label; the row is disabled.
         blockedReason?: string;
         onOpen: () => void;
@@ -125,17 +124,20 @@ const TagOutlineIcon = ({size, color}: {size?: number | string; color?: string})
         viewBox='0 0 24 24'
         aria-hidden={true}
     >
-        <path d='M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z'/>
+        <path d='M21.41 11.58L12.41 2.58A2 2 0 0 0 11 2H4A2 2 0 0 0 2 4V11A2 2 0 0 0 2.59 12.42L11.59 21.42A2 2 0 0 0 13 22A2 2 0 0 0 14.41 21.41L21.41 14.41A2 2 0 0 0 22 13A2 2 0 0 0 21.41 11.58M13 20L4 11V4H11L20 13M6.5 5A1.5 1.5 0 1 1 5 6.5A1.5 1.5 0 0 1 6.5 5Z' />
     </svg>
 );
 
 // A label with the reason it can't be used right now under it.
-const withReason = (label: ReactElement<any>, reason?: string): ReactElement<any> => (reason ? (
-    <>
-        {label}
-        <span>{reason}</span>
-    </>
-) : label);
+const withReason = (label: ReactElement<any>, reason?: string): ReactElement<any> =>
+    reason ? (
+        <>
+            {label}
+            <span>{reason}</span>
+        </>
+    ) : (
+        label
+    );
 
 const showFormattingLabel = (
     <FormattedMessage
@@ -215,13 +217,17 @@ const AgentComposerMenu = ({
     const label = formatMessage({
         id: 'textbox.agent_menu',
         defaultMessage: 'Message options',
-        description: 'Accessible name of the + button on the composer. Opens a menu of attach, attributes, and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden.',
+        description:
+            'Accessible name of the + button on the composer. Opens a menu of attach, attributes, and formatting. Emoji, priority, burn-on-read, skills, and rewrite join this menu while the formatting bar is hidden.',
     });
-    const handleToggle = useCallback((open: boolean) => {
-        if (open) {
-            onOpen?.();
-        }
-    }, [onOpen]);
+    const handleToggle = useCallback(
+        (open: boolean) => {
+            if (open) {
+                onOpen?.();
+            }
+        },
+        [onOpen],
+    );
 
     return (
         <Menu.Container
@@ -231,7 +237,7 @@ const AgentComposerMenu = ({
                 as: AgentComposerMenuTrigger,
                 'aria-label': label,
                 disabled,
-                children: <Icon glyph={<PlusIcon/>}/>,
+                children: <Icon glyph={<PlusIcon />} />,
             }}
             menuButtonTooltip={{text: label}}
             menu={{
@@ -247,24 +253,27 @@ const AgentComposerMenu = ({
                 <ImmediateMenuRow
                     menuId={menuId}
                     labels={withReason(attachLabel, attachBlockedReason)}
-                    icon={<PaperclipIcon size={18}/>}
+                    icon={<PaperclipIcon size={18} />}
                     disabled={attachDisabled}
                     onSelect={onAttach}
                 />
             )}
-            {canAttach && !attachDisabled && onPluginUploadMethod && pluginUploadMethods?.map((method) => (
-                <ImmediateMenuRow
-                    key={`${method.pluginId}_${method.id}_upload`}
-                    menuId={menuId}
-                    labels={<span>{method.text}</span>}
-                    icon={method.icon}
-                    onSelect={() => onPluginUploadMethod(method.action)}
-                />
-            ))}
+            {canAttach &&
+                !attachDisabled &&
+                onPluginUploadMethod &&
+                pluginUploadMethods?.map((method) => (
+                    <ImmediateMenuRow
+                        key={`${method.pluginId}_${method.id}_upload`}
+                        menuId={menuId}
+                        labels={<span>{method.text}</span>}
+                        icon={method.icon}
+                        onSelect={() => onPluginUploadMethod(method.action)}
+                    />
+                ))}
             {enableEmojiPicker && (
                 <Menu.Item
                     labels={emojiLabel}
-                    leadingElement={<EmoticonHappyOutlineIcon size={18}/>}
+                    leadingElement={<EmoticonHappyOutlineIcon size={18} />}
                     disabled={emojiDisabled}
                     onClick={onEmoji}
                 />
@@ -272,7 +281,7 @@ const AgentComposerMenu = ({
             {attributes && (
                 <Menu.Item
                     labels={withReason(attributesLabel, attributes.blockedReason)}
-                    leadingElement={<TagOutlineIcon size={18}/>}
+                    leadingElement={<TagOutlineIcon size={18} />}
                     disabled={Boolean(attributes.blockedReason)}
                     onClick={attributes.onOpen}
                 />
@@ -281,7 +290,7 @@ const AgentComposerMenu = ({
                 <Menu.Item
                     id='messagePriority'
                     labels={priorityLabel}
-                    leadingElement={<AlertCircleOutlineIcon size={18}/>}
+                    leadingElement={<AlertCircleOutlineIcon size={18} />}
                     disabled={priority.disabled}
                     onClick={priority.onOpen}
                 />
@@ -289,8 +298,8 @@ const AgentComposerMenu = ({
             {burnOnRead && (
                 <Menu.Item
                     labels={withReason(burnOnReadLabel, burnOnRead.on ? undefined : burnOnRead.blockedReason)}
-                    leadingElement={<FireIcon size={18}/>}
-                    trailingElements={burnOnRead.on ? <CheckIcon size={18}/> : undefined}
+                    leadingElement={<FireIcon size={18} />}
+                    trailingElements={burnOnRead.on ? <CheckIcon size={18} /> : undefined}
                     disabled={burnOnRead.disabled || (!burnOnRead.on && Boolean(burnOnRead.blockedReason))}
                     onClick={burnOnRead.onToggle}
                 />
@@ -301,12 +310,10 @@ const AgentComposerMenu = ({
                     embedded={true}
                 />
             )}
-            {(canAttach || enableEmojiPicker || Boolean(attributes) || Boolean(priority) || Boolean(burnOnRead) || Boolean(aiActions)) && (
-                <Menu.Separator/>
-            )}
+            {(canAttach || enableEmojiPicker || Boolean(attributes) || Boolean(priority) || Boolean(burnOnRead) || Boolean(aiActions)) && <Menu.Separator />}
             <Menu.Item
                 labels={formattingOpen ? hideFormattingLabel : showFormattingLabel}
-                leadingElement={<FormatLetterCaseIcon size={18}/>}
+                leadingElement={<FormatLetterCaseIcon size={18} />}
                 onClick={onToggleFormatting}
                 disabled={formattingDisabled}
             />

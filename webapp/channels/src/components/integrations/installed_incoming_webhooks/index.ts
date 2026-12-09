@@ -40,10 +40,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadIncomingHooksAndProfilesForTeam,
-            removeIncomingHook,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadIncomingHooksAndProfilesForTeam,
+                removeIncomingHook,
+            },
+            dispatch,
+        ),
     };
 }
 

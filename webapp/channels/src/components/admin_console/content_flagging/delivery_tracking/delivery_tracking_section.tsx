@@ -34,11 +34,7 @@ type Props = {
 // Unlike the other Data Spillage sections, this one takes no `disabled` prop. Post delivery
 // audit logging is governed only by its own toggle and channel list, so it stays editable
 // when EnableContentFlagging is off.
-export default function DeliveryTrackingSection({
-    value,
-    onChange,
-    hasError = false,
-}: Props) {
+export default function DeliveryTrackingSection({value, onChange, hasError = false}: Props) {
     const handleEnableChange = useCallback(
         (e: React.ChangeEvent<HTMLInputElement>) => {
             onChange({...value, Enable: e.target.value === 'true'});

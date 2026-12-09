@@ -31,8 +31,9 @@ describe('components/ChannelHeaderMenu/MenuItems/LeaveChannelTest', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <LeaveChannel channel={channel}/>
-            </WithTestMenuContext>, {},
+                <LeaveChannel channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Leave Channel');
@@ -49,7 +50,7 @@ describe('components/ChannelHeaderMenu/MenuItems/LeaveChannelTest', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <LeaveChannel channel={channel}/>
+                <LeaveChannel channel={channel} />
             </WithTestMenuContext>,
             boardChannelsState('board1'),
         );
@@ -63,8 +64,9 @@ describe('components/ChannelHeaderMenu/MenuItems/LeaveChannelTest', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <LeaveChannel channel={channel}/>
-            </WithTestMenuContext>, {},
+                <LeaveChannel channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItemMG = screen.getByText('Leave Channel');
@@ -87,8 +89,9 @@ describe('components/ChannelHeaderMenu/MenuItems/LeaveChannelTest', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <LeaveChannel channel={channel}/>
-            </WithTestMenuContext>, {},
+                <LeaveChannel channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Leave Channel');

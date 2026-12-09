@@ -92,23 +92,26 @@ describe('components/apps_form/AppsFormContainer', () => {
                 },
             });
 
-            expect(props.actions.doAppSubmit).toHaveBeenCalledWith({
-                context: {
-                    app_id: 'app',
-                    channel_id: 'channel',
-                    post_id: 'post',
-                    team_id: 'team',
-                },
-                path: '/form_url',
-                expand: {},
-                values: {
-                    field1: 'value1',
-                    field2: {
-                        label: 'label2',
-                        value: 'value2',
+            expect(props.actions.doAppSubmit).toHaveBeenCalledWith(
+                {
+                    context: {
+                        app_id: 'app',
+                        channel_id: 'channel',
+                        post_id: 'post',
+                        team_id: 'team',
+                    },
+                    path: '/form_url',
+                    expand: {},
+                    values: {
+                        field1: 'value1',
+                        field2: {
+                            label: 'label2',
+                            value: 'value2',
+                        },
                     },
                 },
-            }, expect.any(Object));
+                expect.any(Object),
+            );
 
             expect(result).toEqual({
                 data: {
@@ -144,22 +147,27 @@ describe('components/apps_form/AppsFormContainer', () => {
 
             expect(doAppFetchForm).toHaveBeenCalledTimes(1);
             const request = doAppFetchForm.mock.calls[0][0];
-            expect(request).toEqual(expect.objectContaining({
-                path: '/form_source',
-                context: appContext,
-                values: {field1: 'typed'},
-            }));
+            expect(request).toEqual(
+                expect.objectContaining({
+                    path: '/form_source',
+                    context: appContext,
+                    values: {field1: 'typed'},
+                }),
+            );
             expect(request.selected_field).toBeUndefined();
             expect(result).toEqual(response);
         });
 
         test('should ignore a superseded response', async () => {
             let resolveFirst!: (v: unknown) => void;
-            const doAppFetchForm = jest.fn().
-                mockReturnValueOnce(new Promise((res) => {
-                    resolveFirst = res;
-                })).
-                mockResolvedValueOnce({data: {type: AppCallResponseTypes.FORM, form: refreshedForm}});
+            const doAppFetchForm = jest
+                .fn()
+                .mockReturnValueOnce(
+                    new Promise((res) => {
+                        resolveFirst = res;
+                    }),
+                )
+                .mockResolvedValueOnce({data: {type: AppCallResponseTypes.FORM, form: refreshedForm}});
             const {ref} = renderContainer(doAppFetchForm);
 
             const first = ref.current!.refreshForm({});
@@ -172,9 +180,11 @@ describe('components/apps_form/AppsFormContainer', () => {
 
         test('should ignore a response that arrives after unmount', async () => {
             let resolveFetch!: (v: unknown) => void;
-            const doAppFetchForm = jest.fn().mockReturnValue(new Promise((res) => {
-                resolveFetch = res;
-            }));
+            const doAppFetchForm = jest.fn().mockReturnValue(
+                new Promise((res) => {
+                    resolveFetch = res;
+                }),
+            );
             const {ref, view} = renderContainer(doAppFetchForm);
 
             const pending = ref.current!.refreshForm({});
@@ -186,9 +196,11 @@ describe('components/apps_form/AppsFormContainer', () => {
 
         test('should ignore a refresh response once a submit has returned a newer form', async () => {
             let resolveFetch!: (v: unknown) => void;
-            const doAppFetchForm = jest.fn().mockReturnValue(new Promise((res) => {
-                resolveFetch = res;
-            }));
+            const doAppFetchForm = jest.fn().mockReturnValue(
+                new Promise((res) => {
+                    resolveFetch = res;
+                }),
+            );
             const nextForm = {title: 'Step 2', fields: [], submit: {path: '/form_url'}};
             const doAppSubmit = jest.fn().mockResolvedValue({data: {type: AppCallResponseTypes.FORM, form: nextForm}});
             const onFormChange = jest.fn();
@@ -243,10 +255,12 @@ describe('components/apps_form/AppsFormContainer', () => {
                 data: {
                     type: AppCallResponseTypes.OK,
                     data: {
-                        items: [{
-                            label: 'Fetched Label',
-                            value: 'fetched_value',
-                        }],
+                        items: [
+                            {
+                                label: 'Fetched Label',
+                                value: 'fetched_value',
+                            },
+                        ],
                     },
                 },
             };
@@ -277,26 +291,29 @@ describe('components/apps_form/AppsFormContainer', () => {
                 'My search',
             );
 
-            expect(props.actions.doAppLookup).toHaveBeenCalledWith({
-                context: {
-                    app_id: 'app',
-                    channel_id: 'channel',
-                    post_id: 'post',
-                    team_id: 'team',
-                },
-                path: '/form_lookup',
-                expand: {},
-                query: 'My search',
-                raw_command: undefined,
-                selected_field: 'field2',
-                values: {
-                    field1: 'value1',
-                    field2: {
-                        label: 'label2',
-                        value: 'value2',
+            expect(props.actions.doAppLookup).toHaveBeenCalledWith(
+                {
+                    context: {
+                        app_id: 'app',
+                        channel_id: 'channel',
+                        post_id: 'post',
+                        team_id: 'team',
+                    },
+                    path: '/form_lookup',
+                    expand: {},
+                    query: 'My search',
+                    raw_command: undefined,
+                    selected_field: 'field2',
+                    values: {
+                        field1: 'value1',
+                        field2: {
+                            label: 'label2',
+                            value: 'value2',
+                        },
                     },
                 },
-            }, expect.any(Object));
+                expect.any(Object),
+            );
 
             expect(result).toEqual(response);
         });

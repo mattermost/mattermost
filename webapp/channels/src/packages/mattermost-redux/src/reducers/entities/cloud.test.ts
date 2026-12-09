@@ -23,12 +23,9 @@ describe('limits reducer', () => {
     });
 
     test('returns prior limits on unmatched action', () => {
-        const unchangedLimits = limits(
-            minimalLimits,
-            {
-                type: 'testinit',
-            },
-        );
+        const unchangedLimits = limits(minimalLimits, {
+            type: 'testinit',
+        });
         expect(unchangedLimits).toEqual(minimalLimits);
     });
 
@@ -39,24 +36,18 @@ describe('limits reducer', () => {
                 enabled: 10,
             },
         };
-        const unchangedLimits = limits(
-            minimalLimits,
-            {
-                type: CloudTypes.RECEIVED_CLOUD_LIMITS,
-                data: updatedLimits,
-            },
-        );
+        const unchangedLimits = limits(minimalLimits, {
+            type: CloudTypes.RECEIVED_CLOUD_LIMITS,
+            data: updatedLimits,
+        });
         expect(unchangedLimits).toEqual({limits: {...updatedLimits}, limitsLoaded: true});
     });
 
     test('clears limits when new subscription received', () => {
-        const emptyLimits = limits(
-            minimalLimits,
-            {
-                type: CloudTypes.RECEIVED_CLOUD_SUBSCRIPTION,
-                data: {},
-            },
-        );
+        const emptyLimits = limits(minimalLimits, {
+            type: CloudTypes.RECEIVED_CLOUD_SUBSCRIPTION,
+            data: {},
+        });
         expect(emptyLimits).toEqual({limits: {}, limitsLoaded: false});
     });
 });

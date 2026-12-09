@@ -14,8 +14,8 @@ const TestModal = () => (
         show={true}
         onHide={jest.fn()}
     >
-        <Modal.Header closeButton={true}/>
-        <Modal.Body/>
+        <Modal.Header closeButton={true} />
+        <Modal.Body />
     </Modal>
 );
 

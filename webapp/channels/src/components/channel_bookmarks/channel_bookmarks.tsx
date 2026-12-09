@@ -27,21 +27,10 @@ function ChannelBookmarks({channelId}: Props) {
     const canDrag = canReorder && order.length > 1;
 
     // --- Overflow detection ---
-    const {
-        containerRef,
-        registerItemRef,
-        overflowStartIndex,
-        visibleItems,
-        overflowItems,
-        pauseRecalc,
-    } = useBookmarksOverflow(order);
+    const {containerRef, registerItemRef, overflowStartIndex, visibleItems, overflowItems, pauseRecalc} = useBookmarksOverflow(order);
 
     // --- DnD coordination ---
-    const {
-        isDragging,
-        forceOverflowOpen,
-        setForceOverflowOpen,
-    } = useBookmarksDnd({
+    const {isDragging, forceOverflowOpen, setForceOverflowOpen} = useBookmarksDnd({
         order,
         visibleItems,
         onReorder: reorder,

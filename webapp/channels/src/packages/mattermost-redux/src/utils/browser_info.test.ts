@@ -29,7 +29,8 @@ describe('utils/browser_info', () => {
         const browserTestCases = [
             {
                 name: 'Mattermost Desktop App',
-                userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.6834.83 Electron/34.0.1 Safari/537.36 Mattermost/34.0.1',
+                userAgent:
+                    'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.6834.83 Electron/34.0.1 Safari/537.36 Mattermost/34.0.1',
                 expectedBrowser: 'Mattermost Desktop App',
                 expectedVersion: '34.0.1',
             },
@@ -77,16 +78,13 @@ describe('utils/browser_info', () => {
             },
         ];
 
-        test.each(browserTestCases)(
-            'should detect $name',
-            ({userAgent, expectedBrowser, expectedVersion}) => {
-                // @ts-expect-error we can override the userAgent in tests
-                window.navigator.userAgent = userAgent;
-                const {browser, browserVersion} = getBrowserInfo();
-                expect(browser).toBe(expectedBrowser);
-                expect(browserVersion).toBe(expectedVersion);
-            },
-        );
+        test.each(browserTestCases)('should detect $name', ({userAgent, expectedBrowser, expectedVersion}) => {
+            // @ts-expect-error we can override the userAgent in tests
+            window.navigator.userAgent = userAgent;
+            const {browser, browserVersion} = getBrowserInfo();
+            expect(browser).toBe(expectedBrowser);
+            expect(browserVersion).toBe(expectedVersion);
+        });
     });
 
     describe('getPlatformInfo', () => {
@@ -135,16 +133,13 @@ describe('utils/browser_info', () => {
             },
         ];
 
-        test.each(platformTestCases)(
-            'should detect $name',
-            ({platform, userAgent, expectedPlatform}) => {
-                // @ts-expect-error we can override the platform in tests
-                window.navigator.platform = platform;
+        test.each(platformTestCases)('should detect $name', ({platform, userAgent, expectedPlatform}) => {
+            // @ts-expect-error we can override the platform in tests
+            window.navigator.platform = platform;
 
-                // @ts-expect-error we can override the userAgent in tests
-                window.navigator.userAgent = userAgent;
-                expect(getPlatformInfo()).toBe(expectedPlatform);
-            },
-        );
+            // @ts-expect-error we can override the userAgent in tests
+            window.navigator.userAgent = userAgent;
+            expect(getPlatformInfo()).toBe(expectedPlatform);
+        });
     });
 });

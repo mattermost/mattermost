@@ -28,14 +28,7 @@ type EditSectionProps = {
     handleConfirmDeleteFilter: (filter: AllowedIPRange) => void;
 };
 
-const EditSection = ({
-    ipFilters,
-    currentUsersIP,
-    setShowAddModal,
-    setEditFilter,
-    handleConfirmDeleteFilter,
-    currentIPIsInRange,
-}: EditSectionProps) => {
+const EditSection = ({ipFilters, currentUsersIP, setShowAddModal, setEditFilter, handleConfirmDeleteFilter, currentIPIsInRange}: EditSectionProps) => {
     const {formatMessage} = useIntl();
     const [hoveredRow, setHoveredRow] = useState<number | null>(null);
     return (
@@ -111,7 +104,7 @@ const EditSection = ({
                     </div>
                 </div>
             )}
-            {ipFilters?.length === 0 && <NoFiltersPanel setShowAddModal={setShowAddModal}/>}
+            {ipFilters?.length === 0 && <NoFiltersPanel setShowAddModal={setShowAddModal} />}
         </AdminPanel>
     );
 };

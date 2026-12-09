@@ -28,19 +28,23 @@ describe('components/post_view/CombinedSystemMessage', () => {
         currentUsername: 'current_username',
         allUserIds: ['added_user_id_1', 'added_user_id_2', 'current_user_id', 'user_id_1'],
         allUsernames: [],
-        messageData: [{
-            actorId: 'user_id_1',
-            postType: Posts.POST_TYPES.ADD_TO_CHANNEL,
-            userIds: ['added_user_id_1'],
-        }, {
-            actorId: 'user_id_1',
-            postType: Posts.POST_TYPES.ADD_TO_CHANNEL,
-            userIds: ['current_user_id'],
-        }, {
-            actorId: 'current_user_id',
-            postType: Posts.POST_TYPES.ADD_TO_CHANNEL,
-            userIds: ['added_user_id_2'],
-        }],
+        messageData: [
+            {
+                actorId: 'user_id_1',
+                postType: Posts.POST_TYPES.ADD_TO_CHANNEL,
+                userIds: ['added_user_id_1'],
+            },
+            {
+                actorId: 'user_id_1',
+                postType: Posts.POST_TYPES.ADD_TO_CHANNEL,
+                userIds: ['current_user_id'],
+            },
+            {
+                actorId: 'current_user_id',
+                postType: Posts.POST_TYPES.ADD_TO_CHANNEL,
+                userIds: ['added_user_id_2'],
+            },
+        ],
         showJoinLeave: true,
         teammateNameDisplay: General.TEAMMATE_NAME_DISPLAY.SHOW_USERNAME,
         userProfiles,
@@ -65,9 +69,7 @@ describe('components/post_view/CombinedSystemMessage', () => {
     });
 
     test('says channel in the messages for a channel', () => {
-        const {container} = renderWithContext(
-            <CombinedSystemMessage {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<CombinedSystemMessage {...baseProps} />);
 
         expect(container).toHaveTextContent('@AddedUser1 added to the channel by @User1.');
         expect(container).not.toHaveTextContent('added to the board');

@@ -42,14 +42,14 @@ const AtMention = (props: Props) => {
     }, [props.mentionName]);
 
     const returnFocus = () => {
-        document.dispatchEvent(new CustomEvent<A11yFocusEventDetail>(
-            A11yCustomEventTypes.FOCUS, {
+        document.dispatchEvent(
+            new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
                 detail: {
                     target: ref.current,
                     keyboardOnly: true,
                 },
-            },
-        ));
+            }),
+        );
     };
 
     if (user) {

@@ -13,7 +13,10 @@ import EmojiPickerHeader from 'components/emoji_picker/components/emoji_picker_h
 import EmojiIcon from 'components/widgets/icons/emoji_icon';
 import GifIcon from 'components/widgets/icons/giphy_icon';
 
-const GifPicker = makeAsyncComponent('GifPicker', React.lazy(() => import('components/gif_picker/gif_picker')));
+const GifPicker = makeAsyncComponent(
+    'GifPicker',
+    React.lazy(() => import('components/gif_picker/gif_picker')),
+);
 
 export interface Props {
     onEmojiClose: () => void;
@@ -39,10 +42,14 @@ export default function EmojiPickerTabs(props: Props) {
                 ref={rootPickerNodeRef}
                 className='a11y__popup emoji-picker'
                 role='dialog'
-                aria-label={activeKey === 1 ? intl.formatMessage({id: 'emoji_gif_picker.dialog.emojis', defaultMessage: 'Emoji Picker'}) : intl.formatMessage({id: 'emoji_gif_picker.dialog.gifs', defaultMessage: 'GIF Picker'})}
+                aria-label={
+                    activeKey === 1
+                        ? intl.formatMessage({id: 'emoji_gif_picker.dialog.emojis', defaultMessage: 'Emoji Picker'})
+                        : intl.formatMessage({id: 'emoji_gif_picker.dialog.gifs', defaultMessage: 'GIF Picker'})
+                }
                 aria-modal='true'
             >
-                <EmojiPickerHeader handleEmojiPickerClose={props.onEmojiClose}/>
+                <EmojiPickerHeader handleEmojiPickerClose={props.onEmojiClose} />
                 <Tabs
                     id='emoji-picker-tabs'
                     defaultActiveKey={1}
@@ -113,7 +120,7 @@ export default function EmojiPickerTabs(props: Props) {
             aria-label={intl.formatMessage({id: 'emoji_gif_picker.dialog.emojis', defaultMessage: 'Emoji Picker'})}
             aria-modal='true'
         >
-            <EmojiPickerHeader handleEmojiPickerClose={props.onEmojiClose}/>
+            <EmojiPickerHeader handleEmojiPickerClose={props.onEmojiClose} />
             <EmojiPicker
                 filter={filter}
                 onEmojiClick={props.onEmojiClick}

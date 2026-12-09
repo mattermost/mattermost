@@ -17,7 +17,6 @@ type Props = {
     // String Link destination
     to: string;
     actions: {
-
         // Function for deferring navigation while blocked
         deferNavigation: (func: () => void) => void;
     };
@@ -28,16 +27,19 @@ type Props = {
 };
 
 const BlockableLink = ({blocked, actions, onClick, to, ...restProps}: Props) => {
-    const handleClick = useCallback((e: MouseEvent) => {
-        onClick?.(e);
+    const handleClick = useCallback(
+        (e: MouseEvent) => {
+            onClick?.(e);
 
-        if (blocked) {
-            e.preventDefault();
-            actions.deferNavigation(() => {
-                getHistory().push(to);
-            });
-        }
-    }, [actions, blocked, onClick, to]);
+            if (blocked) {
+                e.preventDefault();
+                actions.deferNavigation(() => {
+                    getHistory().push(to);
+                });
+            }
+        },
+        [actions, blocked, onClick, to],
+    );
 
     return (
         <NavLink

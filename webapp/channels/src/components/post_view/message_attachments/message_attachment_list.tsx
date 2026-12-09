@@ -11,7 +11,6 @@ import type {TextFormattingOptions} from 'utils/text_formatting';
 import MessageAttachment from './message_attachment';
 
 type Props = {
-
     /**
      * The post id
      */
@@ -35,12 +34,7 @@ type Props = {
 
 const EMPTY_METADATA: Record<string, PostImage> = {};
 
-const MessageAttachmentList = ({
-    imagesMetadata = EMPTY_METADATA,
-    attachments,
-    postId,
-    options,
-}: Props) => (
+const MessageAttachmentList = ({imagesMetadata = EMPTY_METADATA, attachments, postId, options}: Props) => (
     <div
         id={`messageAttachmentList_${postId}`}
         className='attachment__list'

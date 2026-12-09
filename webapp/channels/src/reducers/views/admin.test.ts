@@ -13,16 +13,10 @@ describe('views/admin reducers', () => {
         });
 
         it('is set by NEEDS_LOGGED_IN_LIMIT_REACHED_CHECK', () => {
-            const falseValue = needsLoggedInLimitReachedCheck(
-                undefined,
-                {type: ActionTypes.NEEDS_LOGGED_IN_LIMIT_REACHED_CHECK, data: false},
-            );
+            const falseValue = needsLoggedInLimitReachedCheck(undefined, {type: ActionTypes.NEEDS_LOGGED_IN_LIMIT_REACHED_CHECK, data: false});
             expect(falseValue).toBe(false);
 
-            const trueValue = needsLoggedInLimitReachedCheck(
-                false,
-                {type: ActionTypes.NEEDS_LOGGED_IN_LIMIT_REACHED_CHECK, data: true},
-            );
+            const trueValue = needsLoggedInLimitReachedCheck(false, {type: ActionTypes.NEEDS_LOGGED_IN_LIMIT_REACHED_CHECK, data: true});
             expect(trueValue).toBe(true);
         });
     });

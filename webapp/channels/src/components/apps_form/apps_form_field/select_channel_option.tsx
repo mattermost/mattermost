@@ -35,18 +35,11 @@ export const SelectChannelOption = (props: OptionProps<Channel>) => {
             <div className='select-option-item'>
                 {icon}
                 <div className='select-option-item-label'>
-                    <span className='select-option-main'>
-                        {channelName}
-                    </span>
-                    <span className='ml-2'>
-                        {' '}
-                        {description}
-                    </span>
-                    <span className='ml-2'>
-                        {' '}
-                        {purpose}
-                    </span>
+                    <span className='select-option-main'>{channelName}</span>
+                    <span className='ml-2'> {description}</span>
+                    <span className='ml-2'> {purpose}</span>
                 </div>
             </div>
-        </Option>);
+        </Option>
+    );
 };

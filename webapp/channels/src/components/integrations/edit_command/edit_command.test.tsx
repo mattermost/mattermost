@@ -14,13 +14,11 @@ import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 describe('components/integrations/EditCommand', () => {
-    const getCustomTeamCommands = jest.fn(
-        () => {
-            return new Promise<ActionResult<Command[]>>((resolve) => {
-                process.nextTick(() => resolve({data: []}));
-            });
-        },
-    );
+    const getCustomTeamCommands = jest.fn(() => {
+        return new Promise<ActionResult<Command[]>>((resolve) => {
+            process.nextTick(() => resolve({data: []}));
+        });
+    });
 
     const commands = {
         r5tpgt4iepf45jt768jz84djic: TestHelper.getCommandMock({
@@ -66,9 +64,7 @@ describe('components/integrations/EditCommand', () => {
     };
 
     test('should render', async () => {
-        const {container} = renderWithContext(
-            <EditCommand {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<EditCommand {...baseProps} />);
 
         // Wait for getCustomTeamCommands to resolve and command form to render
         await waitFor(() => {
@@ -85,9 +81,7 @@ describe('components/integrations/EditCommand', () => {
             editCommand: jest.fn(),
         };
         const props = {...baseProps, actions, enableCommands: false};
-        renderWithContext(
-            <EditCommand {...props}/>,
-        );
+        renderWithContext(<EditCommand {...props} />);
         expect(actions.getCustomTeamCommands).not.toHaveBeenCalled();
     });
 
@@ -100,9 +94,7 @@ describe('components/integrations/EditCommand', () => {
                 editCommand: jest.fn(),
             },
         };
-        const {container} = renderWithContext(
-            <EditCommand {...props}/>,
-        );
+        const {container} = renderWithContext(<EditCommand {...props} />);
 
         // Wait for the form to render after commands are loaded
         await waitFor(() => {
@@ -137,9 +129,7 @@ describe('components/integrations/EditCommand', () => {
                 editCommand: jest.fn(),
             },
         };
-        const {container} = renderWithContext(
-            <EditCommand {...props}/>,
-        );
+        const {container} = renderWithContext(<EditCommand {...props} />);
 
         // Wait for the form to render
         await waitFor(() => {
@@ -178,9 +168,7 @@ describe('components/integrations/EditCommand', () => {
                 editCommand: jest.fn(),
             },
         };
-        const {container} = renderWithContext(
-            <EditCommand {...props}/>,
-        );
+        const {container} = renderWithContext(<EditCommand {...props} />);
 
         // Wait for the form to render
         await waitFor(() => {
@@ -198,9 +186,7 @@ describe('components/integrations/EditCommand', () => {
                 editCommand,
             },
         };
-        const {container} = renderWithContext(
-            <EditCommand {...props}/>,
-        );
+        const {container} = renderWithContext(<EditCommand {...props} />);
 
         // Wait for the form to render
         await waitFor(() => {

@@ -10,9 +10,7 @@ type Props = {
 };
 
 const Description = (props: Props) => {
-    return (<p className='PreparingWorkspaceDescription'>
-        {props.children}
-    </p>);
+    return <p className='PreparingWorkspaceDescription'>{props.children}</p>;
 };
 
 export default Description;

@@ -144,10 +144,7 @@ describe('useChannelLabels', () => {
 
     test('a graph attribute shows committed option names, one per value', () => {
         commitGraphOptionNames('dept', {a: 'Alpha', b: 'Beta'});
-        const state = makeState(
-            [field('dept', ['display_label_header'], 'graph')],
-            [value('dept', ['a', 'b'])],
-        );
+        const state = makeState([field('dept', ['display_label_header'], 'graph')], [value('dept', ['a', 'b'])]);
 
         const {result} = renderHookWithContext(() => useChannelLabels(CHANNEL_ID, 'header'), state);
         expect(result.current[0].displayValues).toEqual(['Alpha', 'Beta']);
@@ -155,10 +152,7 @@ describe('useChannelLabels', () => {
     });
 
     test('a graph attribute with no names yet keeps its raw ids and stays a label', () => {
-        const state = makeState(
-            [field('dept', ['display_label_header'], 'graph')],
-            [value('dept', ['a', 'b'])],
-        );
+        const state = makeState([field('dept', ['display_label_header'], 'graph')], [value('dept', ['a', 'b'])]);
 
         const {result} = renderHookWithContext(() => useChannelLabels(CHANNEL_ID, 'header'), state);
         expect(result.current[0].displayValue).toBe('a, b');

@@ -18,7 +18,14 @@ type Props = {
     saving?: boolean;
 };
 
-export default function TeamPolicyConfirmationModal({channelsAffected, publicChannelsAffected = 0, privateChannelsAffected = 0, onExited, onConfirm, saving}: Props) {
+export default function TeamPolicyConfirmationModal({
+    channelsAffected,
+    publicChannelsAffected = 0,
+    privateChannelsAffected = 0,
+    onExited,
+    onConfirm,
+    saving,
+}: Props) {
     const {formatMessage} = useIntl();
 
     const hasMix = publicChannelsAffected > 0 && privateChannelsAffected > 0;

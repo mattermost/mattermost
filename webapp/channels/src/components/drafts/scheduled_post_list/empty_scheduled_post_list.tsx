@@ -13,7 +13,7 @@ export default function EmptyScheduledPostList() {
     return (
         <NoResultsIndicator
             expanded={true}
-            iconGraphic={<ScheduledEmptyIllustration/>}
+            iconGraphic={<ScheduledEmptyIllustration />}
             title={formatMessage({
                 id: 'Schedule_post.empty_state.title',
                 defaultMessage: 'No scheduled drafts at the moment',

@@ -38,9 +38,7 @@ const BoolSetting = ({
     };
 
     const isAfter = labelPosition === 'after';
-    const checkboxLabel = (
-        <span className='inline-choice-setting__text'>{placeholder}</span>
-    );
+    const checkboxLabel = <span className='inline-choice-setting__text'>{placeholder}</span>;
 
     return (
         <Setting

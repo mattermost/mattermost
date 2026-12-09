@@ -26,15 +26,7 @@ type Props = BaseSettingItemProps & {
     handleChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
 };
 
-function RadioSettingItem({
-    title,
-    description,
-    className,
-    inputFieldData,
-    inputFieldValue,
-    handleChange,
-    dataTestId,
-}: Props): JSX.Element {
+function RadioSettingItem({title, description, className, inputFieldData, inputFieldValue, handleChange, dataTestId}: Props): JSX.Element {
     const fields = inputFieldData.options.map((option) => {
         return (
             <Radio
@@ -53,12 +45,8 @@ function RadioSettingItem({
     });
 
     const content = (
-        <fieldset
-            className='mm-modal-generic-section-item__fieldset-radio'
-        >
-            <legend className='hidden-label'>
-                {title}
-            </legend>
+        <fieldset className='mm-modal-generic-section-item__fieldset-radio'>
+            <legend className='hidden-label'>{title}</legend>
             {[...fields]}
         </fieldset>
     );

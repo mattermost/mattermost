@@ -49,9 +49,7 @@ describe('components/ListModal', () => {
     };
 
     it('should render', async () => {
-        renderWithContext(
-            <ListModal {...baseProps}/>,
-        );
+        renderWithContext(<ListModal {...baseProps} />);
 
         // Wait for items to load
         await waitFor(() => {
@@ -69,9 +67,7 @@ describe('components/ListModal', () => {
     it('should update numPerPage', async () => {
         const numPerPage = totalCount - 1; // numPerPage = 2
         const props = {...baseProps, numPerPage};
-        renderWithContext(
-            <ListModal {...props}/>,
-        );
+        renderWithContext(<ListModal {...props} />);
 
         // Wait for items to load
         await waitFor(() => {
@@ -90,9 +86,7 @@ describe('components/ListModal', () => {
             titleBarButtonText: 'Add Foo',
             titleBarButtonOnClick: jest.fn(),
         };
-        renderWithContext(
-            <ListModal {...props}/>,
-        );
+        renderWithContext(<ListModal {...props} />);
 
         // Wait for items to load
         await waitFor(() => {
@@ -106,9 +100,7 @@ describe('components/ListModal', () => {
     test('should have called onHide when handleExit is called', async () => {
         const onHide = jest.fn();
         const props = {...baseProps, onHide};
-        renderWithContext(
-            <ListModal {...props}/>,
-        );
+        renderWithContext(<ListModal {...props} />);
 
         // Wait for items to load
         await waitFor(() => {
@@ -129,9 +121,7 @@ describe('components/ListModal', () => {
             ...baseProps,
             numPerPage: 2, // Set to 2 so Next button appears when we have 2 items
         };
-        renderWithContext(
-            <ListModal {...props}/>,
-        );
+        renderWithContext(<ListModal {...props} />);
 
         // Wait for initial items to load
         await waitFor(() => {
@@ -168,9 +158,7 @@ describe('components/ListModal', () => {
     });
 
     test('search input', async () => {
-        renderWithContext(
-            <ListModal {...baseProps}/>,
-        );
+        renderWithContext(<ListModal {...baseProps} />);
 
         // Wait for initial items to load
         await waitFor(() => {

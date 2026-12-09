@@ -31,11 +31,7 @@ describe('components/admin_console/data_retention_settings/custom_policy_form', 
 
     test('should render with creating new policy', () => {
         const props = {...defaultProps};
-        renderWithContext(
-            <CustomPolicyForm {...props}/>,
-            {},
-            {useMockedStore: true},
-        );
+        renderWithContext(<CustomPolicyForm {...props} />, {}, {useMockedStore: true});
 
         expect(screen.getByText('Custom Retention Policy')).toBeInTheDocument();
         expect(screen.getByText('Name and retention')).toBeInTheDocument();

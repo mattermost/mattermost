@@ -38,10 +38,7 @@ export const getSelectedThreadIdInCurrentTeam: (state: GlobalState) => ViewsStat
     'getSelectedThreadIdInCurrentTeam',
     getCurrentTeamId,
     getSelectedThreadIdInTeam,
-    (
-        currentTeamId,
-        selectedThreadIdInTeam,
-    ) => {
+    (currentTeamId, selectedThreadIdInTeam) => {
         return selectedThreadIdInTeam?.[currentTeamId] ?? null;
     },
 );
@@ -51,11 +48,7 @@ export const getSelectedThreadInCurrentTeam: (state: GlobalState) => UserThread 
     getCurrentTeamId,
     getSelectedThreadIdInTeam,
     getThreads,
-    (
-        currentTeamId,
-        selectedThreadIdInTeam,
-        threads,
-    ) => {
+    (currentTeamId, selectedThreadIdInTeam, threads) => {
         const threadId = selectedThreadIdInTeam?.[currentTeamId];
         return threadId ? threads[threadId] : null;
     },
@@ -135,7 +128,7 @@ export function makeFilterRepliesAndAddSeparators() {
                         }
                     }
 
-                    if ((!lastDate || lastDate.toDateString() !== postDate.toDateString())) {
+                    if (!lastDate || lastDate.toDateString() !== postDate.toDateString()) {
                         out.push(DATE_LINE + postDate.getTime());
                         lastDate = postDate;
                     }
@@ -144,7 +137,7 @@ export function makeFilterRepliesAndAddSeparators() {
                 if (
                     typeof lastViewedAt === 'number' &&
                     post.create_at >= lastViewedAt &&
-                    (i < posts.length - 1) &&
+                    i < posts.length - 1 &&
                     (post.user_id !== currentUser.id || isFromWebhook(post)) &&
                     !isNotificationSuppressed(post) &&
                     !addedNewMessagesIndicator

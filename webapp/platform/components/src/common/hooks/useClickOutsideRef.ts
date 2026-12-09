@@ -21,4 +21,3 @@ export function useClickOutsideRef(ref: MutableRefObject<HTMLElement | null>, ha
         };
     }, [ref, handler]);
 }
-

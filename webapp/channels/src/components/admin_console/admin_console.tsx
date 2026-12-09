@@ -55,33 +55,36 @@ type ExtraProps = {
 const useFocusScroller = (location: Location): RefCallback<HTMLElement> => {
     const lastFocusedLocation = useRef<Location>(undefined);
 
-    return useCallback((node) => {
-        if (!node || !location.hash || lastFocusedLocation.current === location) {
-            // if there is no node or hash, or if we've already focused the hash for this location
-            return;
-        }
+    return useCallback(
+        (node) => {
+            if (!node || !location.hash || lastFocusedLocation.current === location) {
+                // if there is no node or hash, or if we've already focused the hash for this location
+                return;
+            }
 
-        const id = decodeURIComponent(location.hash.substring(1));
+            const id = decodeURIComponent(location.hash.substring(1));
 
-        if (!id) {
-            return;
-        }
+            if (!id) {
+                return;
+            }
 
-        const element = document.getElementById(id);
+            const element = document.getElementById(id);
 
-        if (!element) {
-            return;
-        }
+            if (!element) {
+                return;
+            }
 
-        // focus the element, or scroll it into view if it couldn't be focused as a fallback
-        element.focus();
-        if (document.activeElement !== element) {
-            element.scrollIntoView({behavior: 'auto'});
-        }
+            // focus the element, or scroll it into view if it couldn't be focused as a fallback
+            element.focus();
+            if (document.activeElement !== element) {
+                element.scrollIntoView({behavior: 'auto'});
+            }
 
-        // only focus a hash for a given location once
-        lastFocusedLocation.current = location;
-    }, [location]);
+            // only focus a hash for a given location once
+            lastFocusedLocation.current = location;
+        },
+        [location],
+    );
 };
 
 const AdminConsole = (props: Props) => {
@@ -95,7 +98,19 @@ const AdminConsole = (props: Props) => {
     useEffect(() => {
         props.actions.getConfig();
         props.actions.getEnvironmentConfig();
-        props.actions.loadRolesIfNeeded(['channel_user', 'team_user', 'system_user', 'channel_admin', 'team_admin', 'system_admin', 'system_user_manager', 'system_custom_group_admin', 'system_read_only_admin', 'system_manager', 'system_shared_channel_manager']);
+        props.actions.loadRolesIfNeeded([
+            'channel_user',
+            'team_user',
+            'system_user',
+            'channel_admin',
+            'team_admin',
+            'system_admin',
+            'system_user_manager',
+            'system_custom_group_admin',
+            'system_read_only_admin',
+            'system_manager',
+            'system_shared_channel_manager',
+        ]);
         props.actions.selectLhsItem(LhsItemType.None);
         props.actions.selectTeam('');
         document.body.classList.add('console__body');
@@ -151,7 +166,10 @@ const AdminConsole = (props: Props) => {
 
         const schemaRoutes = schemas.map((item: AdminDefinitionSubSection, index: number) => {
             if (typeof item.isHidden !== 'undefined') {
-                const isHidden = (typeof item.isHidden === 'function') ? item.isHidden(config, {search}, license, buildEnterpriseReady, consoleAccess, cloud, isCurrentUserSystemAdmin) : Boolean(item.isHidden);
+                const isHidden =
+                    typeof item.isHidden === 'function'
+                        ? item.isHidden(config, {search}, license, buildEnterpriseReady, consoleAccess, cloud, isCurrentUserSystemAdmin)
+                        : Boolean(item.isHidden);
                 if (isHidden) {
                     return false;
                 }
@@ -195,24 +213,16 @@ const AdminConsole = (props: Props) => {
         return (
             <Switch>
                 {schemaRoutes}
-                {<Redirect to={`${props.match.url}/${defaultUrl}`}/>}
+                {<Redirect to={`${props.match.url}/${defaultUrl}`} />}
             </Switch>
         );
     };
 
-    const {
-        license,
-        config,
-        environmentConfig,
-        showNavigationPrompt,
-        roles,
-    } = props;
+    const {license, config, environmentConfig, showNavigationPrompt, roles} = props;
     const {setNavigationBlocked, cancelNavigation, confirmNavigation, editRole, patchConfig} = props.actions;
 
     if (!props.currentUserHasAnAdminRole) {
-        return (
-            <Redirect to={props.unauthorizedRoute}/>
-        );
+        return <Redirect to={props.unauthorizedRoute} />;
     }
 
     if (!mainRolesLoaded(props.roles)) {
@@ -220,13 +230,11 @@ const AdminConsole = (props: Props) => {
     }
 
     if (Object.keys(config).length === 0) {
-        return <div/>;
+        return <div />;
     }
 
     if (config && Object.keys(config).length === 0 && config.constructor === Object) {
-        return (
-            <div className='admin-console__wrapper admin-console'/>
-        );
+        return <div className='admin-console__wrapper admin-console' />;
     }
 
     const extraProps: ExtraProps = {
@@ -244,11 +252,11 @@ const AdminConsole = (props: Props) => {
 
     return (
         <>
-            <GlobalClassificationBanner position='top'/>
-            <AnnouncementBarController/>
-            <SystemNotice/>
-            <BackstageNavbar team={props.team}/>
-            <AdminSidebar onSearchChange={handleSearchChange}/>
+            <GlobalClassificationBanner position='top' />
+            <AnnouncementBarController />
+            <SystemNotice />
+            <BackstageNavbar team={props.team} />
+            <AdminSidebar onSearchChange={handleSearchChange} />
             <div
                 className='admin-console__wrapper admin-console'
                 id='adminConsoleWrapper'
@@ -261,13 +269,13 @@ const AdminConsole = (props: Props) => {
                     {renderRoutes(extraProps)}
                 </SearchKeywordMarking>
             </div>
-            <GlobalClassificationBanner position='bottom'/>
+            <GlobalClassificationBanner position='bottom' />
             <DiscardChangesModal
                 show={showNavigationPrompt}
                 onConfirm={confirmNavigation}
                 onCancel={cancelNavigation}
             />
-            <ModalController/>
+            <ModalController />
         </>
     );
 };

@@ -174,8 +174,8 @@ const StartCallMenuButton = (props: MenuButtonComponentProps) => (
         {...props}
         emphasis='quaternary'
         size='small'
-        leadingIcon={<Icon glyph={<PhoneIcon/>}/>}
-        trailingIcon={<Icon glyph={<ChevronDownIcon/>}/>}
+        leadingIcon={<Icon glyph={<PhoneIcon />} />}
+        trailingIcon={<Icon glyph={<ChevronDownIcon />} />}
     >
         <FormattedMessage
             id='call_button.start_call'

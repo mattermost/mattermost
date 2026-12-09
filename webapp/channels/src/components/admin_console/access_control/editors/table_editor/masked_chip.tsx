@@ -29,9 +29,7 @@ const MaskedChip = (): JSX.Element => {
                 role='img'
                 aria-label={ariaLabel}
             >
-                <div className='select__multi-value__label'>
-                    {'••••••••'}
-                </div>
+                <div className='select__multi-value__label'>{'••••••••'}</div>
             </div>
         </WithTooltip>
     );

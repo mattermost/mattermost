@@ -25,9 +25,7 @@ import type {DispatchFunc, GetStateFunc, ThunkActionFunc} from 'types/store';
 // carried it. DMs and GMs are exempt from channel_read_access on the server, and the
 // channel list omits archived channels whatever the policy says.
 function isGoverned(channel: Channel): boolean {
-    return channel.type !== General.DM_CHANNEL &&
-        channel.type !== General.GM_CHANNEL &&
-        channel.delete_at === 0;
+    return channel.type !== General.DM_CHANNEL && channel.type !== General.GM_CHANNEL && channel.delete_at === 0;
 }
 
 /**
@@ -67,14 +65,18 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
         return;
     }
 
-    doDispatch(batchActions(dropped.map((channelId) => ({
-        type: ChannelTypes.LEAVE_CHANNEL,
-        data: {
-            id: channelId,
-            user_id: after.entities.users.currentUserId,
-            team_id: after.entities.channels.channels[channelId]?.team_id,
-        },
-    }))));
+    doDispatch(
+        batchActions(
+            dropped.map((channelId) => ({
+                type: ChannelTypes.LEAVE_CHANNEL,
+                data: {
+                    id: channelId,
+                    user_id: after.entities.users.currentUserId,
+                    team_id: after.entities.channels.channels[channelId]?.team_id,
+                },
+            })),
+        ),
+    );
 
     const rhsChannelId = getSelectedChannelId(after);
     if (rhsChannelId && dropped.includes(rhsChannelId)) {
@@ -82,11 +84,13 @@ async function reconcile(doDispatch: DispatchFunc, doGetState: GetStateFunc) {
     }
 
     if (currentChannelId && dropped.includes(currentChannelId)) {
-        doDispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_ACCESS_DENIED,
-            dialogType: ChannelReadAccessDeniedModal,
-            dialogProps: {channelName: before.entities.channels.channels[currentChannelId]?.display_name},
-        }));
+        doDispatch(
+            openModal({
+                modalId: ModalIdentifiers.CHANNEL_ACCESS_DENIED,
+                dialogType: ChannelReadAccessDeniedModal,
+                dialogProps: {channelName: before.entities.channels.channels[currentChannelId]?.display_name},
+            }),
+        );
         redirectUserToDefaultTeam();
     }
 }

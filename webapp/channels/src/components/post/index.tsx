@@ -14,13 +14,16 @@ import {General, Preferences as ReduxPreferences} from 'mattermost-redux/constan
 import {getDirectTeammate, isMyChannelAutotranslated} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, isPermissionPoliciesEnabled, isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
-import {getPost, makeGetCommentCountForPost, makeIsPostCommentMention, isPostAcknowledgementsEnabled, isPostPriorityEnabled, isPostFlagged} from 'mattermost-redux/selectors/entities/posts';
-import type {UserActivityPost} from 'mattermost-redux/selectors/entities/posts';
 import {
-    get,
-    getBool,
-    isCollapsedThreadsEnabled,
-} from 'mattermost-redux/selectors/entities/preferences';
+    getPost,
+    makeGetCommentCountForPost,
+    makeIsPostCommentMention,
+    isPostAcknowledgementsEnabled,
+    isPostPriorityEnabled,
+    isPostFlagged,
+} from 'mattermost-redux/selectors/entities/posts';
+import type {UserActivityPost} from 'mattermost-redux/selectors/entities/posts';
+import {get, getBool, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {isChannelWriteDenied} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam, getTeam, getTeamMemberships} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId, getUser} from 'mattermost-redux/selectors/entities/users';
@@ -139,7 +142,9 @@ function makeMapStateToProps() {
         const selectedCard = getSelectedPostCard(state);
 
         let emojis: Emoji[] = [];
-        const oneClickReactionsEnabled = get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.ONE_CLICK_REACTIONS_ENABLED, Preferences.ONE_CLICK_REACTIONS_ENABLED_DEFAULT) === 'true';
+        const oneClickReactionsEnabled =
+            get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.ONE_CLICK_REACTIONS_ENABLED, Preferences.ONE_CLICK_REACTIONS_ENABLED_DEFAULT) ===
+            'true';
         if (oneClickReactionsEnabled) {
             emojis = getOneClickReactionEmojis(state);
         }
@@ -166,7 +171,8 @@ function makeMapStateToProps() {
         if (
             rhsState !== RHSStates.PIN && // Not show in pinned posts since they are all for the same channel
             !isDMorGM && // Not show for DM or GMs since they don't belong to a team
-            memberships && Object.values(memberships).length > 1 // Not show if the user only belongs to one team
+            memberships &&
+            Object.values(memberships).length > 1 // Not show if the user only belongs to one team
         ) {
             teamDisplayName = team?.display_name;
             teamName = team?.name || currentTeam?.name;
@@ -174,15 +180,10 @@ function makeMapStateToProps() {
 
         const isPostBurnOnRead = isBurnOnReadPost(state, post.id);
         const isSearchPopout = isPopoutWindow() && ownProps.location === Locations.SEARCH;
-        const canReply = !isPostBurnOnRead && !isChannelWriteDenied(state, channel.id) && (isDMorGM || isSearchPopout || (channel.team_id === currentTeam?.id));
+        const canReply = !isPostBurnOnRead && !isChannelWriteDenied(state, channel.id) && (isDMorGM || isSearchPopout || channel.team_id === currentTeam?.id);
         const directTeammate = getDirectTeammate(state, channel.id);
 
-        const previewCollapsed = get(
-            state,
-            Preferences.CATEGORY_DISPLAY_SETTINGS,
-            Preferences.COLLAPSE_DISPLAY,
-            Preferences.COLLAPSE_DISPLAY_DEFAULT,
-        );
+        const previewCollapsed = get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLLAPSE_DISPLAY, Preferences.COLLAPSE_DISPLAY_DEFAULT);
 
         const previewEnabled = getBool(
             state,
@@ -209,8 +210,11 @@ function makeMapStateToProps() {
             isConsecutivePost: isConsecutivePost(state, ownProps, locale),
             previousPostIsComment,
             isFlagged: isPostFlagged(state, post.id),
-            compactDisplay: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.MESSAGE_DISPLAY, Preferences.MESSAGE_DISPLAY_DEFAULT) === Preferences.MESSAGE_DISPLAY_COMPACT,
-            colorizeUsernames: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLORIZE_USERNAMES, Preferences.COLORIZE_USERNAMES_DEFAULT) === 'true',
+            compactDisplay:
+                get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.MESSAGE_DISPLAY, Preferences.MESSAGE_DISPLAY_DEFAULT) ===
+                Preferences.MESSAGE_DISPLAY_COMPACT,
+            colorizeUsernames:
+                get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLORIZE_USERNAMES, Preferences.COLORIZE_USERNAMES_DEFAULT) === 'true',
             shouldShowActionsMenu: shouldShowActionsMenu(state, post),
             currentTeam,
             team,
@@ -220,10 +224,15 @@ function makeMapStateToProps() {
             shouldHighlight: ownProps.shouldHighlight || highlightedPostId === post.id,
             oneClickReactionsEnabled,
             recentEmojis: emojis,
-            center: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) === Preferences.CHANNEL_DISPLAY_MODE_CENTERED,
+            center:
+                get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) ===
+                Preferences.CHANNEL_DISPLAY_MODE_CENTERED,
             isCollapsedThreadsEnabled: isCollapsedThreadsEnabled(state),
             isExpanded: state.views.rhs.isSidebarExpanded || getIsGlobalThreadsView(state),
-            isPostBeingEdited: ownProps.location === Locations.CENTER ? !getIsPostBeingEditedInRHS(state, post.id) && getIsPostBeingEdited(state, post.id) : getIsPostBeingEditedInRHS(state, post.id),
+            isPostBeingEdited:
+                ownProps.location === Locations.CENTER
+                    ? !getIsPostBeingEditedInRHS(state, post.id) && getIsPostBeingEdited(state, post.id)
+                    : getIsPostBeingEditedInRHS(state, post.id),
             isMobileView: getIsMobileView(state),
             previewCollapsed,
             previewEnabled,
@@ -258,22 +267,25 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            markPostAsUnread,
-            emitShortcutReactToLastPostFrom,
-            highlightPostInChannelPopout,
-            selectPost,
-            selectPostFromRightHandSideSearch,
-            setRhsExpanded,
-            removePost: removePostCloseRHSDeleteDraft,
-            closeRightHandSide,
-            selectPostCard,
-            revealBurnOnReadPost,
-            burnPostNow,
-            savePreferences,
-            openModal,
-            closeModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                markPostAsUnread,
+                emitShortcutReactToLastPostFrom,
+                highlightPostInChannelPopout,
+                selectPost,
+                selectPostFromRightHandSideSearch,
+                setRhsExpanded,
+                removePost: removePostCloseRHSDeleteDraft,
+                closeRightHandSide,
+                selectPostCard,
+                revealBurnOnReadPost,
+                burnPostNow,
+                savePreferences,
+                openModal,
+                closeModal,
+            },
+            dispatch,
+        ),
     };
 }
 
@@ -282,4 +294,3 @@ const connector = connect(makeMapStateToProps, mapDispatchToProps);
 export type PropsFromRedux = ConnectedProps<typeof connector>;
 
 export default connector(PostComponent);
-

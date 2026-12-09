@@ -12,11 +12,13 @@ import TeamList from './team_list';
 
 describe('admin_console/team_channel_settings/team/TeamList', () => {
     test('should render team list with data', async () => {
-        const testTeams = [TestHelper.getTeamMock({
-            id: '123',
-            display_name: 'DN',
-            name: 'DN',
-        })];
+        const testTeams = [
+            TestHelper.getTeamMock({
+                id: '123',
+                display_name: 'DN',
+                name: 'DN',
+            }),
+        ];
 
         const actions = {
             getData: jest.fn().mockResolvedValue(testTeams),
@@ -43,11 +45,13 @@ describe('admin_console/team_channel_settings/team/TeamList', () => {
     test('should render team list with paging', async () => {
         const testTeams = [];
         for (let i = 0; i < 30; i++) {
-            testTeams.push(TestHelper.getTeamMock({
-                id: 'id' + i,
-                display_name: 'DN' + i,
-                name: 'DN' + i,
-            }));
+            testTeams.push(
+                TestHelper.getTeamMock({
+                    id: 'id' + i,
+                    display_name: 'DN' + i,
+                    name: 'DN' + i,
+                }),
+            );
         }
         const actions = {
             getData: jest.fn().mockResolvedValue(Promise.resolve(testTeams)),
@@ -81,9 +85,7 @@ describe('admin_console/team_channel_settings/team/TeamList', () => {
             TestHelper.getTeamMock({id: '2', display_name: 'Team Beta', name: 'beta'}),
         ];
 
-        const searchResults = [
-            TestHelper.getTeamMock({id: '1', display_name: 'Team Alpha', name: 'alpha'}),
-        ];
+        const searchResults = [TestHelper.getTeamMock({id: '1', display_name: 'Team Alpha', name: 'alpha'})];
 
         const actions = {
             getData: jest.fn().mockResolvedValue(testTeams),
@@ -112,21 +114,20 @@ describe('admin_console/team_channel_settings/team/TeamList', () => {
 
         // Wait for search to be called
         await waitFor(() => {
-            expect(actions.searchTeams).toHaveBeenCalledWith(
-                'Alpha',
-                expect.objectContaining({page: 0, per_page: PAGE_SIZE}),
-            );
+            expect(actions.searchTeams).toHaveBeenCalledWith('Alpha', expect.objectContaining({page: 0, per_page: PAGE_SIZE}));
         });
     });
 
     test('should handle pagination next button', async () => {
         const testTeams = [];
         for (let i = 0; i < 30; i++) {
-            testTeams.push(TestHelper.getTeamMock({
-                id: 'id' + i,
-                display_name: 'DN' + i,
-                name: 'DN' + i,
-            }));
+            testTeams.push(
+                TestHelper.getTeamMock({
+                    id: 'id' + i,
+                    display_name: 'DN' + i,
+                    name: 'DN' + i,
+                }),
+            );
         }
 
         const actions = {
@@ -162,11 +163,13 @@ describe('admin_console/team_channel_settings/team/TeamList', () => {
     test('should handle pagination previous button', async () => {
         const testTeams = [];
         for (let i = 0; i < 30; i++) {
-            testTeams.push(TestHelper.getTeamMock({
-                id: 'id' + i,
-                display_name: 'DN' + i,
-                name: 'DN' + i,
-            }));
+            testTeams.push(
+                TestHelper.getTeamMock({
+                    id: 'id' + i,
+                    display_name: 'DN' + i,
+                    name: 'DN' + i,
+                }),
+            );
         }
 
         const actions = {

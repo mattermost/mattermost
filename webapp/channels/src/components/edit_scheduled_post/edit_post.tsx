@@ -32,13 +32,7 @@ import {replaceTextboxValue} from 'utils/exec_commands';
 import * as Keyboard from 'utils/keyboard';
 import type {ApplyMarkdownOptions} from 'utils/markdown/apply_markdown';
 import {applyMarkdown} from 'utils/markdown/apply_markdown';
-import {
-    formatGithubCodePaste,
-    formatMarkdownMessage,
-    getHtmlTable,
-    hasMarkdownFormatting,
-    isGitHubCodeBlock,
-} from 'utils/paste';
+import {formatGithubCodePaste, formatMarkdownMessage, getHtmlTable, hasMarkdownFormatting, isGitHubCodeBlock} from 'utils/paste';
 import {postMessageOnKeyPress, splitMessageBasedOnCaretPosition} from 'utils/post_utils';
 import {allAtMentions} from 'utils/text_formatting';
 import * as Utils from 'utils/utils';
@@ -104,7 +98,19 @@ export type State = {
 
 const {KeyCodes} = Constants;
 
-const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, scheduledPost, afterSave, onCancel, onDeleteScheduledPost, ...rest}: Props): JSX.Element | null => {
+const EditPost = ({
+    editingPost,
+    actions,
+    canEditPost,
+    config,
+    channelId,
+    draft,
+    scheduledPost,
+    afterSave,
+    onCancel,
+    onDeleteScheduledPost,
+    ...rest
+}: Props): JSX.Element | null => {
     const connectionId = useSelector(getConnectionId);
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
 
@@ -112,7 +118,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
     const store = useStore<GlobalState>();
 
     const [editText, setEditText] = useState<string>(
-        draft.message.trim() ? draft.message : (editingPost?.post?.message_source || editingPost?.post?.message || scheduledPost?.message || ''),
+        draft.message.trim() ? draft.message : editingPost?.post?.message_source || editingPost?.post?.message || scheduledPost?.message || '',
     );
     const [selectionRange, setSelectionRange] = useState<State['selectionRange']>({start: editText.length, end: editText.length});
     const caretPosition = useRef<number>(editText.length);
@@ -199,39 +205,42 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
         caretPosition.current = target.selectionEnd;
     };
 
-    const handlePaste = useCallback((e: React.ClipboardEvent<TextboxElement>) => {
-        const {clipboardData, target} = e;
-        if (
-            !clipboardData ||
-            !clipboardData.items ||
-            !canEditPost ||
-            (target as HTMLTextAreaElement).id !== 'edit_textbox'
-        ) {
-            return;
-        }
+    const handlePaste = useCallback(
+        (e: React.ClipboardEvent<TextboxElement>) => {
+            const {clipboardData, target} = e;
+            if (!clipboardData || !clipboardData.items || !canEditPost || (target as HTMLTextAreaElement).id !== 'edit_textbox') {
+                return;
+            }
 
-        const table = getHtmlTable(clipboardData);
-        if (!hasMarkdownFormatting(clipboardData)) {
-            return;
-        }
+            const table = getHtmlTable(clipboardData);
+            if (!hasMarkdownFormatting(clipboardData)) {
+                return;
+            }
 
-        e.preventDefault();
+            e.preventDefault();
 
-        let message = editText;
-        let newCaretPosition = selectionRange.start;
+            let message = editText;
+            let newCaretPosition = selectionRange.start;
 
-        if (table && isGitHubCodeBlock(table.className)) {
-            const {formattedMessage, formattedCodeBlock} = formatGithubCodePaste({selectionStart: (target as any).selectionStart, selectionEnd: (target as any).selectionEnd, message, clipboardData});
-            message = formattedMessage;
-            newCaretPosition = selectionRange.start + formattedCodeBlock.length;
-        } else {
-            message = formatMarkdownMessage(clipboardData, editText.trim(), newCaretPosition).formattedMessage;
-            newCaretPosition = message.length - (editText.length - newCaretPosition);
-        }
+            if (table && isGitHubCodeBlock(table.className)) {
+                const {formattedMessage, formattedCodeBlock} = formatGithubCodePaste({
+                    selectionStart: (target as any).selectionStart,
+                    selectionEnd: (target as any).selectionEnd,
+                    message,
+                    clipboardData,
+                });
+                message = formattedMessage;
+                newCaretPosition = selectionRange.start + formattedCodeBlock.length;
+            } else {
+                message = formatMarkdownMessage(clipboardData, editText.trim(), newCaretPosition).formattedMessage;
+                newCaretPosition = message.length - (editText.length - newCaretPosition);
+            }
 
-        setEditText(message);
-        setSelectionRangeByCaretPosition(newCaretPosition);
-    }, [canEditPost, selectionRange, editText]);
+            setEditText(message);
+            setSelectionRangeByCaretPosition(newCaretPosition);
+        },
+        [canEditPost, selectionRange, editText],
+    );
 
     const isSaveDisabled = () => {
         const {post} = editingPost;
@@ -323,9 +332,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
             return;
         }
 
-        const hasAttachment = Boolean(
-            editingPost.post?.file_ids && editingPost.post?.file_ids.length > 0,
-        );
+        const hasAttachment = Boolean(editingPost.post?.file_ids && editingPost.post?.file_ids.length > 0);
         if (updatedPost.message.trim().length === 0 && !hasAttachment) {
             handleRefocusAndExit(null);
 
@@ -403,9 +410,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
             return;
         }
 
-        const hasAttachment = Boolean(
-            scheduledPost.file_ids && scheduledPost.file_ids.length > 0,
-        );
+        const hasAttachment = Boolean(scheduledPost.file_ids && scheduledPost.file_ids.length > 0);
         if (updatedPost.message.trim().length === 0 && !hasAttachment) {
             handleRefocusAndExit(null);
 
@@ -414,7 +419,8 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
                 discardDraft();
 
                 const response = await onDeleteScheduledPost();
-                const hasNewerDraft = draftRef.current.message !== pendingDraft.message ||
+                const hasNewerDraft =
+                    draftRef.current.message !== pendingDraft.message ||
                     Boolean(getPostDraft(store.getState(), StoragePrefixes.EDIT_DRAFT, scheduledPost.id).message);
                 if (response.error && !hasNewerDraft) {
                     actions.setDraft(draftStorageId, pendingDraft);
@@ -470,14 +476,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
     const handleEditKeyPress = (e: React.KeyboardEvent) => {
         const {ctrlSend, codeBlockOnCtrlEnter} = rest;
 
-        const {allowSending, ignoreKeyPress} = postMessageOnKeyPress(
-            e,
-            editText,
-            ctrlSend,
-            codeBlockOnCtrlEnter,
-            Date.now(),
-            0,
-        );
+        const {allowSending, ignoreKeyPress} = postMessageOnKeyPress(e, editText, ctrlSend, codeBlockOnCtrlEnter, Date.now(), 0);
 
         if (ignoreKeyPress) {
             e.preventDefault();
@@ -498,10 +497,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
         const ctrlOrMetaKeyPressed = e.ctrlKey || e.metaKey;
         const ctrlKeyCombo = Keyboard.cmdOrCtrlPressed(e) && !e.altKey && !e.shiftKey;
         const ctrlAltCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.altKey;
-        const ctrlEnterKeyCombo =
-            (ctrlSend || codeBlockOnCtrlEnter) &&
-            Keyboard.isKeyPressed(e, KeyCodes.ENTER) &&
-            ctrlOrMetaKeyPressed;
+        const ctrlEnterKeyCombo = (ctrlSend || codeBlockOnCtrlEnter) && Keyboard.isKeyPressed(e, KeyCodes.ENTER) && ctrlOrMetaKeyPressed;
         const markdownLinkKey = Keyboard.isKeyPressed(e, KeyCodes.K);
         const ctrlShiftCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.shiftKey;
         const lastMessageReactionKeyCombo = ctrlShiftCombo && Keyboard.isKeyPressed(e, KeyCodes.BACK_SLASH);
@@ -588,10 +584,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
         let newCaretPosition = newMessage.length;
 
         if (editText.length > 0) {
-            const {firstPiece, lastPiece} = splitMessageBasedOnCaretPosition(
-                caretPosition.current,
-                editText,
-            );
+            const {firstPiece, lastPiece} = splitMessageBasedOnCaretPosition(caretPosition.current, editText);
 
             if (isUnicode) {
                 newMessage = firstPiece + emojiText + lastPiece;
@@ -617,7 +610,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
         let newMessage = gif;
 
         if (editText.length > 0) {
-            newMessage = (/\s+$/).test(editText) ? `${editText}${gif}` : `${editText} ${gif}`;
+            newMessage = /\s+$/.test(editText) ? `${editText}${gif}` : `${editText} ${gif}`;
         }
 
         draftRef.current = {
@@ -638,11 +631,7 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
         }
     };
 
-    const {
-        emojiPicker,
-        getReferenceProps,
-        setReference,
-    } = useEmojiPicker({
+    const {emojiPicker, getReferenceProps, setReference} = useEmojiPicker({
         showEmojiPicker,
         setShowEmojiPicker,
 
@@ -706,10 +695,8 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
                 characterLimit={rest.maxPostSize}
                 useChannelMentions={rest.useChannelMentions}
             />
-            <div className='post-body__actions'>
-                {emojiPickerControls}
-            </div>
-            { showMentionHelper ? (
+            <div className='post-body__actions'>{emojiPickerControls}</div>
+            {showMentionHelper ? (
                 <div className='post-body__info'>
                     <span className='post-body__info__icon'>
                         <InformationOutlineIcon
@@ -717,14 +704,14 @@ const EditPost = ({editingPost, actions, canEditPost, config, channelId, draft, 
                             color='currentColor'
                         />
                     </span>
-                    <span>{
-                        formatMessage({
+                    <span>
+                        {formatMessage({
                             id: 'edit_post.no_notification_trigger_on_mention',
                             defaultMessage: "Editing this message with an '@mention' will not notify the recipient.",
-                        })
-                    }</span>
-                </div>) : null
-            }
+                        })}
+                    </span>
+                </div>
+            ) : null}
             <EditPostFooter
                 onSave={handleEdit}
                 onCancel={handleCancel}

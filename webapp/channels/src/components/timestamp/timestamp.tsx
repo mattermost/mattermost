@@ -7,14 +7,8 @@ import type {Moment} from 'moment-timezone';
 import moment from 'moment-timezone';
 import React, {PureComponent} from 'react';
 import type {ReactNode} from 'react';
-import {
-    injectIntl,
-    FormattedMessage,
-} from 'react-intl';
-import type {
-    IntlShape,
-    FormatDateOptions,
-    FormatRelativeTimeOptions} from 'react-intl';
+import {injectIntl, FormattedMessage} from 'react-intl';
+import type {IntlShape, FormatDateOptions, FormatRelativeTimeOptions} from 'react-intl';
 import {isValidElementType} from 'react-is';
 
 import type {RequireOnlyOne} from '@mattermost/types/utilities';
@@ -29,7 +23,7 @@ import SemanticTime from './semantic_time';
 // Feature test the browser for support of hourCycle.
 // Note that Intl.DateTimeFormatOptions typings are stale and do not have definitions of hourCycle, dateStyle, etc..
 // See https://github.com/microsoft/TypeScript/issues/34399
-export const supportsHourCycle = Boolean(((new Intl.DateTimeFormat('en-US', {hour: 'numeric'})).resolvedOptions() as DateTimeOptions).hourCycle);
+export const supportsHourCycle = Boolean((new Intl.DateTimeFormat('en-US', {hour: 'numeric'}).resolvedOptions() as DateTimeOptions).hourCycle);
 
 export type DateTimeOptions = FormatDateOptions & {
     hourCycle?: string;
@@ -181,7 +175,6 @@ class Timestamp extends PureComponent<Props, State> {
     }
 
     static defaultProps: Partial<Props> = {
-
         // relative
         numeric: 'auto',
         style: 'long',
@@ -226,10 +219,7 @@ class Timestamp extends PureComponent<Props, State> {
             }
 
             if (timeFormat) {
-                const {
-                    hourCycle,
-                    hour12 = supportsHourCycle ? undefined : is12HourTime(hourCycle),
-                } = this.props;
+                const {hourCycle, hour12 = supportsHourCycle ? undefined : is12HourTime(hourCycle)} = this.props;
 
                 time = this.formatDateTime(value, {hourCycle, hour12, ...timeFormat});
             }
@@ -273,9 +263,12 @@ class Timestamp extends PureComponent<Props, State> {
     }
 
     formatDateTime(value: Date, format: DateTimeOptions): string {
-        const {timeZone, intl: {locale}} = this.props;
+        const {
+            timeZone,
+            intl: {locale},
+        } = this.props;
 
-        return (new Intl.DateTimeFormat(locale, {timeZone, ...format} as any)).format(value); // TODO remove any when React-Intl is next updated
+        return new Intl.DateTimeFormat(locale, {timeZone, ...format} as any).format(value); // TODO remove any when React-Intl is next updated
     }
 
     static momentTime(value: Moment, {hour, minute, hourCycle, hour12}: DateTimeOptions): string | undefined {
@@ -298,7 +291,7 @@ class Timestamp extends PureComponent<Props, State> {
         return undefined;
     }
 
-    autoRange(value: Date, units: Props['units'] = (this.props.units || this.props.ranges)): ResolvedRange {
+    autoRange(value: Date, units: Props['units'] = this.props.units || this.props.ranges): ResolvedRange {
         const range = units?.map(normalizeRangeDescriptor).find(({equals, within}) => {
             if (equals != null) {
                 return isEqual(value, this.state.now, this.props.timeZone, ...equals);
@@ -346,11 +339,7 @@ class Timestamp extends PureComponent<Props, State> {
                         };
                     }
 
-                    const [
-                        unit,
-                        relNearest = this.props.relNearest,
-                        truncateEndpoints = this.props.truncateEndpoints,
-                    ] = display as UnitDescriptor;
+                    const [unit, relNearest = this.props.relNearest, truncateEndpoints = this.props.truncateEndpoints] = display as UnitDescriptor;
 
                     if (unit) {
                         return {
@@ -405,7 +394,7 @@ class Timestamp extends PureComponent<Props, State> {
 
     static getDerivedStateFromProps(props: Props, state: State) {
         if (props.value !== state.prevValue) {
-            return ({now: new Date(), prevValue: props.value});
+            return {now: new Date(), prevValue: props.value};
         }
 
         return null;
@@ -453,7 +442,9 @@ class Timestamp extends PureComponent<Props, State> {
                     time,
                 }}
             />
-        ) : relative || date || time;
+        ) : (
+            relative || date || time
+        );
     }
 
     static formatLabel(value: Date, timeZone?: string) {
@@ -467,14 +458,7 @@ class Timestamp extends PureComponent<Props, State> {
     }
 
     render() {
-        const {
-            value: unparsed = this.state.now,
-            children,
-            useSemanticOutput = true,
-            timeZone,
-            label,
-            className,
-        } = this.props;
+        const {value: unparsed = this.state.now, children, useSemanticOutput = true, timeZone, label, className} = this.props;
 
         const value = unparsed instanceof Date ? unparsed : new Date(unparsed);
         const formats = this.getFormats(value);

@@ -9,10 +9,7 @@ import {useListTableDnd} from './use_list_table_dnd';
 
 type MonitorConfig = {
     canMonitor: (args: {source: {data: Record<string, unknown>}}) => boolean;
-    onDrop: (args: {
-        source: {data: Record<string, unknown>};
-        location: {current: {dropTargets: Array<{data: Record<string, unknown>}>}};
-    }) => void;
+    onDrop: (args: {source: {data: Record<string, unknown>}; location: {current: {dropTargets: Array<{data: Record<string, unknown>}>}}}) => void;
 };
 
 // Capture PDND registrations so tests can invoke the callbacks directly.
@@ -58,23 +55,20 @@ describe('useListTableDnd', () => {
     });
 
     test('does not register a monitor when onReorder is not provided', () => {
-        renderHookWithContext(() =>
-            useListTableDnd({dragKind: 'kind-a', onReorder: undefined}));
+        renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder: undefined}));
 
         expect(mockRegisteredMonitors).toHaveLength(0);
         expect(mockCleanupSpies).toHaveLength(0);
     });
 
     test('registers exactly one monitor when onReorder is provided', () => {
-        renderHookWithContext(() =>
-            useListTableDnd({dragKind: 'kind-a', onReorder: jest.fn()}));
+        renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder: jest.fn()}));
 
         expect(mockRegisteredMonitors).toHaveLength(1);
     });
 
     test('unmount runs the monitor cleanup', () => {
-        const {unmount} = renderHookWithContext(() =>
-            useListTableDnd({dragKind: 'kind-a', onReorder: jest.fn()}));
+        const {unmount} = renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder: jest.fn()}));
 
         expect(mockCleanupSpies).toHaveLength(1);
         expect(mockCleanupSpies[0]).not.toHaveBeenCalled();
@@ -86,8 +80,7 @@ describe('useListTableDnd', () => {
     });
 
     test('canMonitor accepts only sources whose kind matches dragKind', () => {
-        renderHookWithContext(() =>
-            useListTableDnd({dragKind: 'kind-a', onReorder: jest.fn()}));
+        renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder: jest.fn()}));
 
         const {canMonitor} = mockRegisteredMonitors[0];
         expect(canMonitor({source: {data: {kind: 'kind-a'}}})).toBe(true);
@@ -97,8 +90,7 @@ describe('useListTableDnd', () => {
 
     test('onDrop is a no-op when the location has no drop targets', () => {
         const onReorder = jest.fn();
-        renderHookWithContext(() =>
-            useListTableDnd({dragKind: 'kind-a', onReorder}));
+        renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder}));
 
         act(() => {
             mockRegisteredMonitors[0].onDrop({
@@ -117,8 +109,7 @@ describe('useListTableDnd', () => {
         test('drop on TOP edge of a target BELOW the source → target - 1', () => {
             mockNextExtractedEdge = 'top';
             const onReorder = jest.fn();
-            renderHookWithContext(() =>
-                useListTableDnd({dragKind: 'kind-a', onReorder}));
+            renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder}));
 
             act(() => {
                 mockRegisteredMonitors[0].onDrop({
@@ -133,8 +124,7 @@ describe('useListTableDnd', () => {
         test('drop on TOP edge of a target ABOVE the source → target', () => {
             mockNextExtractedEdge = 'top';
             const onReorder = jest.fn();
-            renderHookWithContext(() =>
-                useListTableDnd({dragKind: 'kind-a', onReorder}));
+            renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder}));
 
             act(() => {
                 mockRegisteredMonitors[0].onDrop({
@@ -149,8 +139,7 @@ describe('useListTableDnd', () => {
         test('drop on BOTTOM edge of a target BELOW the source → target', () => {
             mockNextExtractedEdge = 'bottom';
             const onReorder = jest.fn();
-            renderHookWithContext(() =>
-                useListTableDnd({dragKind: 'kind-a', onReorder}));
+            renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder}));
 
             act(() => {
                 mockRegisteredMonitors[0].onDrop({
@@ -165,8 +154,7 @@ describe('useListTableDnd', () => {
         test('drop on BOTTOM edge of a target ABOVE the source → target + 1', () => {
             mockNextExtractedEdge = 'bottom';
             const onReorder = jest.fn();
-            renderHookWithContext(() =>
-                useListTableDnd({dragKind: 'kind-a', onReorder}));
+            renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder}));
 
             act(() => {
                 mockRegisteredMonitors[0].onDrop({
@@ -183,8 +171,7 @@ describe('useListTableDnd', () => {
             // resolves to 3, which is a no-op.
             mockNextExtractedEdge = 'top';
             const onReorder = jest.fn();
-            renderHookWithContext(() =>
-                useListTableDnd({dragKind: 'kind-a', onReorder}));
+            renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder}));
 
             act(() => {
                 mockRegisteredMonitors[0].onDrop({
@@ -204,8 +191,7 @@ describe('useListTableDnd', () => {
         // registration is not torn down on every parent render.
         let currentOnReorder: jest.Mock = jest.fn();
 
-        const {rerender} = renderHookWithContext(() =>
-            useListTableDnd({dragKind: 'kind-a', onReorder: currentOnReorder}));
+        const {rerender} = renderHookWithContext(() => useListTableDnd({dragKind: 'kind-a', onReorder: currentOnReorder}));
 
         expect(mockRegisteredMonitors).toHaveLength(1);
         const firstMonitor = mockRegisteredMonitors[0];
@@ -234,8 +220,7 @@ describe('useListTableDnd', () => {
         // must re-register.
         let currentKind = 'kind-a';
 
-        const {rerender} = renderHookWithContext(() =>
-            useListTableDnd({dragKind: currentKind, onReorder: jest.fn()}));
+        const {rerender} = renderHookWithContext(() => useListTableDnd({dragKind: currentKind, onReorder: jest.fn()}));
 
         expect(mockRegisteredMonitors).toHaveLength(1);
 

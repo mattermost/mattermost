@@ -48,20 +48,31 @@ const AttributeOptionsRankValues = ({options, onOptionsChange, disabled = false,
     const ascOptions = useMemo(() => sortOptionsByRankAsc(options), [options]);
     const sortedRanks = useMemo(() => ascOptions.map((option) => option.rank ?? 0), [ascOptions]);
 
-    const buildNewOption = useCallback(
-        (name: string): PropertyFieldOption => ({id: '', name, rank: nextRank(options)}),
-        [options],
-    );
+    const buildNewOption = useCallback((name: string): PropertyFieldOption => ({id: '', name, rank: nextRank(options)}), [options]);
 
     const {
-        query, setQuery, addInputRef, isDuplicate, nameCollidesWith,
-        handleRename, handleRemove, removalGuard, addValue, handleQueryKeyDown,
-        placeholderText, showPlaceholder, focusInput, maxOptionNameLength,
+        query,
+        setQuery,
+        addInputRef,
+        isDuplicate,
+        nameCollidesWith,
+        handleRename,
+        handleRemove,
+        removalGuard,
+        addValue,
+        handleQueryKeyDown,
+        placeholderText,
+        showPlaceholder,
+        focusInput,
+        maxOptionNameLength,
     } = useOptionChipEditor({orderedOptions: ascOptions, onOptionsChange, buildNewOption, usageCheck});
 
-    const handleMoveToPosition = useCallback((ascIndex: number, targetAscIndex: number) => {
-        onOptionsChange(moveOptionByAscIndex(options, ascIndex, targetAscIndex));
-    }, [options, onOptionsChange]);
+    const handleMoveToPosition = useCallback(
+        (ascIndex: number, targetAscIndex: number) => {
+            onOptionsChange(moveOptionByAscIndex(options, ascIndex, targetAscIndex));
+        },
+        [options, onOptionsChange],
+    );
 
     return (
         <div
@@ -142,7 +153,18 @@ type RankChipProps = {
 };
 
 // A single ranked chip plus its inline editing popover.
-const RankChip = ({option, ascIndex, sortedRanks, maxOptionNameLength, nameCollidesWith, onRename, onMoveToPosition, onRemove, removing = false, disabled = false}: RankChipProps) => {
+const RankChip = ({
+    option,
+    ascIndex,
+    sortedRanks,
+    maxOptionNameLength,
+    nameCollidesWith,
+    onRename,
+    onMoveToPosition,
+    onRemove,
+    removing = false,
+    disabled = false,
+}: RankChipProps) => {
     const {formatMessage} = useIntl();
     const total = sortedRanks.length;
     const [label, setLabel] = useState(option.name);
@@ -175,16 +197,22 @@ const RankChip = ({option, ascIndex, sortedRanks, maxOptionNameLength, nameColli
 
     const rankSuffix = (() => {
         if (ascIndex === 0) {
-            return formatMessage({
-                id: 'admin.global_attributes.attribute_details.options.rank_lowest',
-                defaultMessage: '{rank} (Lowest)',
-            }, {rank: option.rank});
+            return formatMessage(
+                {
+                    id: 'admin.global_attributes.attribute_details.options.rank_lowest',
+                    defaultMessage: '{rank} (Lowest)',
+                },
+                {rank: option.rank},
+            );
         }
         if (ascIndex === total - 1) {
-            return formatMessage({
-                id: 'admin.global_attributes.attribute_details.options.rank_highest',
-                defaultMessage: '{rank} (Highest)',
-            }, {rank: option.rank});
+            return formatMessage(
+                {
+                    id: 'admin.global_attributes.attribute_details.options.rank_highest',
+                    defaultMessage: '{rank} (Highest)',
+                },
+                {rank: option.rank},
+            );
         }
         return String(option.rank);
     })();
@@ -199,7 +227,7 @@ const RankChip = ({option, ascIndex, sortedRanks, maxOptionNameLength, nameColli
             className='attribute-options-rank-values__chip'
             data-testid='attributeOptionsRankValues__chip'
         >
-            <RankBadge rank={option.rank}/>
+            <RankBadge rank={option.rank} />
             <Menu.Container
                 menuButton={{
                     id: chipId,
@@ -209,7 +237,9 @@ const RankChip = ({option, ascIndex, sortedRanks, maxOptionNameLength, nameColli
                         <span
                             className='attribute-options-rank-values__chip-label'
                             data-testid='attributeOptionsRankValues__chipLabel'
-                        >{option.name}</span>
+                        >
+                            {option.name}
+                        </span>
                     ),
                     dataTestId: chipId,
                 }}
@@ -252,18 +282,20 @@ const RankChip = ({option, ascIndex, sortedRanks, maxOptionNameLength, nameColli
                 <Menu.SubMenu
                     id={`${chipId}-rank`}
                     menuId={`${chipId}-rank-menu`}
-                    labels={(
-                        <span>{formatMessage({
-                            id: 'admin.global_attributes.attribute_details.options.rank_menu_label',
-                            defaultMessage: 'Rank',
-                        })}</span>
-                    )}
-                    trailingElements={(
+                    labels={
+                        <span>
+                            {formatMessage({
+                                id: 'admin.global_attributes.attribute_details.options.rank_menu_label',
+                                defaultMessage: 'Rank',
+                            })}
+                        </span>
+                    }
+                    trailingElements={
                         <>
                             <span className='attribute-options-rank-values__rank-current'>{rankSuffix}</span>
-                            <ChevronRightIcon size={16}/>
+                            <ChevronRightIcon size={16} />
                         </>
-                    )}
+                    }
                     forceOpenOnLeft={false}
                 >
                     {sortedRanks.map((rankValue, position) => (
@@ -275,7 +307,7 @@ const RankChip = ({option, ascIndex, sortedRanks, maxOptionNameLength, nameColli
                             aria-checked={position === ascIndex}
                             onClick={() => onMoveToPosition(ascIndex, position)}
                             labels={<span>{rankValue}</span>}
-                            trailingElements={position === ascIndex ? <CheckIcon size={16}/> : undefined}
+                            trailingElements={position === ascIndex ? <CheckIcon size={16} /> : undefined}
                         />
                     ))}
                 </Menu.SubMenu>

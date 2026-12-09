@@ -18,7 +18,6 @@ const messages = defineMessages({
 });
 
 type Props = {
-
     // The resource types this server offers; only these are options.
     allowedTypes: GlobalAttributeResourceType[];
     value: GlobalAttributeResourceType | undefined;
@@ -26,10 +25,10 @@ type Props = {
 };
 
 export default function ResourceTypeFilter({allowedTypes, value, onChange}: Props) {
-    const options = useMemo<Array<FilterMenuOption<GlobalAttributeResourceType>>>(() => [
-        {value: undefined, label: messages.all},
-        ...allowedTypes.map((type) => ({value: type, label: resourceTypeLabels[type]})),
-    ], [allowedTypes]);
+    const options = useMemo<Array<FilterMenuOption<GlobalAttributeResourceType>>>(
+        () => [{value: undefined, label: messages.all}, ...allowedTypes.map((type) => ({value: type, label: resourceTypeLabels[type]}))],
+        [allowedTypes],
+    );
 
     return (
         <FilterMenu

@@ -9,11 +9,7 @@ import AlertTag from './alert_tag';
 
 describe('components/widgets/tag/AlertTag', () => {
     test('should render the text correctly', () => {
-        render(
-            <AlertTag
-                text='Tag Text'
-            />,
-        );
+        render(<AlertTag text='Tag Text' />);
 
         expect(screen.getByText('Tag Text')).toBeInTheDocument();
     });
@@ -88,11 +84,7 @@ describe('components/widgets/tag/AlertTag', () => {
     });
 
     test('should use span element when onClick is not provided', () => {
-        render(
-            <AlertTag
-                text='Tag Text'
-            />,
-        );
+        render(<AlertTag text='Tag Text' />);
 
         const element = screen.getByText('Tag Text');
         expect(element.tagName).toBe('SPAN');

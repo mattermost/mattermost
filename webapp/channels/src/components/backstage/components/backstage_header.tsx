@@ -33,9 +33,7 @@ const BackstageHeader = ({children}: Props) => {
 
     return (
         <div className='backstage-header'>
-            <h1>
-                {childrenElements}
-            </h1>
+            <h1>{childrenElements}</h1>
         </div>
     );
 };

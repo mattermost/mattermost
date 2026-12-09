@@ -28,8 +28,8 @@ const CollapseLhsButton: React.FunctionComponent<Props> = (props: Props) => (
                 defaultMessage='Toggle sidebar'
             />
         </span>
-        <MenuIcon className='style--none icon icon__menu icon--sidebarHeaderTextColor'/>
-        <NotifyCounts/>
+        <MenuIcon className='style--none icon icon__menu icon--sidebarHeaderTextColor' />
+        <NotifyCounts />
     </button>
 );
 

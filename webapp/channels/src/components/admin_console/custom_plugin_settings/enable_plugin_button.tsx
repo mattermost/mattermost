@@ -144,13 +144,15 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
         getHistory().push('/admin_console/plugins/plugin_management');
     }, [actions, actionsDisabled, guardUnsavedChanges, pluginId]);
 
-    const toggleAriaLabel = pluginEnabled ? formatMessage({
-        id: 'admin.plugin.disable_plugin.button',
-        defaultMessage: 'Disable plugin',
-    }) : formatMessage({
-        id: 'admin.plugin.enable_plugin.button',
-        defaultMessage: 'Enable plugin',
-    });
+    const toggleAriaLabel = pluginEnabled
+        ? formatMessage({
+              id: 'admin.plugin.disable_plugin.button',
+              defaultMessage: 'Disable plugin',
+          })
+        : formatMessage({
+              id: 'admin.plugin.enable_plugin.button',
+              defaultMessage: 'Enable plugin',
+          });
 
     const loadingLabel = pluginEnabled ? (
         <FormattedMessage
@@ -196,7 +198,7 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
             <div className='PluginMetadataPanel__actions'>
                 <div className='PluginMetadataPanel__enable'>
                     {toggling ? (
-                        <LoadingSpinner text={loadingLabel}/>
+                        <LoadingSpinner text={loadingLabel} />
                     ) : (
                         <FormattedMessage
                             id={pluginEnabled ? 'admin.plugin.enabled.toggle' : 'admin.plugin.disabled.toggle'}
@@ -221,7 +223,7 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
                         asChild={true}
                         emphasis='tertiary'
                         size='small'
-                        leadingIcon={<Icon glyph={<TextBoxOutlineIcon/>}/>}
+                        leadingIcon={<Icon glyph={<TextBoxOutlineIcon />} />}
                     >
                         <BlockableLink to={logsPath}>
                             <FormattedMessage
@@ -237,7 +239,7 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
                         as: PluginActionsMenuTrigger,
                         disabled: actionsDisabled,
                         'aria-label': formatMessage({id: 'admin.plugin.actions.menu.aria_label', defaultMessage: 'Plugin actions'}),
-                        children: <Icon glyph={<DotsHorizontalIcon/>}/>,
+                        children: <Icon glyph={<DotsHorizontalIcon />} />,
                     }}
                     menuButtonTooltip={{
                         text: formatMessage({id: 'admin.plugin.actions.menu.tooltip', defaultMessage: 'More plugin actions'}),
@@ -250,7 +252,7 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
                     {homepageUrl && (
                         <Menu.Item
                             id={`plugin-actions-more-about-${pluginId}`}
-                            leadingElement={<OpenInNewIcon size={18}/>}
+                            leadingElement={<OpenInNewIcon size={18} />}
                             labels={
                                 <FormattedMessage
                                     id='admin.plugin.more_about.button'
@@ -263,7 +265,7 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
                     <Menu.Item
                         id={`plugin-actions-uninstall-${pluginId}`}
                         isDestructive={true}
-                        leadingElement={<TrashCanOutlineIcon size={18}/>}
+                        leadingElement={<TrashCanOutlineIcon size={18} />}
                         labels={
                             <FormattedMessage
                                 id='admin.plugin.uninstall_plugin.button'
@@ -276,7 +278,7 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
             </div>
             {serverError && (
                 <div className='PluginMetadataPanel__actionError'>
-                    <i className='fa fa-exclamation-circle'/>
+                    <i className='fa fa-exclamation-circle' />
                     {serverError}
                 </div>
             )}
@@ -287,11 +289,14 @@ export function PluginEnableButton({actions, disabled, homepageUrl, id, logsPath
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            disablePlugin,
-            enablePlugin,
-            removePlugin,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                disablePlugin,
+                enablePlugin,
+                removePlugin,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -61,13 +61,13 @@ export default class TeamList extends React.PureComponent<Props, State> {
     }
 
     isSearching = (term: string, filters: TeamSearchOpts) => {
-        return (term.length + Object.keys(filters).length) > 0;
+        return term.length + Object.keys(filters).length > 0;
     };
 
     getPaginationProps = () => {
         const {page, term, filters} = this.state;
         const total = this.isSearching(term, filters) ? this.state.total : this.props.total;
-        const startCount = (page * PAGE_SIZE) + 1;
+        const startCount = page * PAGE_SIZE + 1;
         let endCount = (page + 1) * PAGE_SIZE;
         endCount = endCount > total ? total : endCount;
         return {startCount, endCount, total};
@@ -102,7 +102,12 @@ export default class TeamList extends React.PureComponent<Props, State> {
         this.setState({page, loading: false, teams, total, searchErrored});
     };
 
-    searchTeamsDebounced = debounce((page, term, filters = {}) => this.searchTeams(page, term, filters), 300, false, () => {});
+    searchTeamsDebounced = debounce(
+        (page, term, filters = {}) => this.searchTeams(page, term, filters),
+        300,
+        false,
+        () => {},
+    );
 
     nextPage = () => {
         this.loadPage(this.state.page + 1, this.state.term, this.state.filters);
@@ -253,11 +258,7 @@ export default class TeamList extends React.PureComponent<Props, State> {
                                         </span>
                                     )}
                                 </b>
-                                {team.description && (
-                                    <div className='TeamList_descriptionText'>
-                                        {team.description}
-                                    </div>
-                                )}
+                                {team.description && <div className='TeamList_descriptionText'>{team.description}</div>}
                             </div>
                         </div>
                     ),
@@ -408,4 +409,3 @@ export default class TeamList extends React.PureComponent<Props, State> {
         );
     }
 }
-

@@ -51,7 +51,7 @@ describe('UserPropertyRankValues', () => {
         expect(screen.getByTestId('rank-chip-b')).toBeInTheDocument();
     });
 
-    it('shows a duplicate-name error and blocks the rename when renaming an option to another option\'s name', async () => {
+    it("shows a duplicate-name error and blocks the rename when renaming an option to another option's name", async () => {
         const updateField = jest.fn();
         renderWithContext(
             <UserPropertyRankValues
@@ -72,7 +72,7 @@ describe('UserPropertyRankValues', () => {
         expect(updateField).not.toHaveBeenCalled();
     });
 
-    it('applies a rename to a unique name and keeps the option\'s rank', async () => {
+    it("applies a rename to a unique name and keeps the option's rank", async () => {
         const updateField = jest.fn();
         renderWithContext(
             <UserPropertyRankValues
@@ -105,7 +105,7 @@ describe('UserPropertyRankValues', () => {
         expect(screen.queryByTestId('user-property-rank-values__add-input')).not.toBeInTheDocument();
     });
 
-    it('does not show the duplicate error while the label still matches the option\'s own name', async () => {
+    it("does not show the duplicate error while the label still matches the option's own name", async () => {
         renderWithContext(
             <UserPropertyRankValues
                 field={baseField()}

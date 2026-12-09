@@ -25,7 +25,17 @@ const BODY_ID = 'attribute-applies-to-channel-panel';
 // own it, and its open-row tracking is by array index, which misattributes
 // state when a row is removed from the middle of the list). Remove is only
 // reachable once expanded -- there is no collapsed-row remove affordance.
-function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disabled = false, lockedTooltip, removeLockedTooltip, onRemove, channelFieldId, attributeDisplayName}: AttributeAppliesToChannelItemProps): JSX.Element {
+function AttributeAppliesToChannelItem({
+    config,
+    onConfigChange,
+    ordered,
+    disabled = false,
+    lockedTooltip,
+    removeLockedTooltip,
+    onRemove,
+    channelFieldId,
+    attributeDisplayName,
+}: AttributeAppliesToChannelItemProps): JSX.Element {
     const intl = useIntl();
     const {formatMessage} = intl;
     const [isOpen, setIsOpen] = useState(false);
@@ -54,7 +64,7 @@ function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disable
             />
             <span className='AttributeAppliesToItem__heading'>
                 <span className='AttributeAppliesToItem__name'>
-                    <ResourceTypeIcon type='channel'/>
+                    <ResourceTypeIcon type='channel' />
                     <span className='AttributeAppliesToItem__label'>{label}</span>
                 </span>
                 <span
@@ -78,7 +88,7 @@ function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disable
             disabled={disabled || Boolean(removeLockedTooltip)}
             data-testid='attributeAppliesToRow-channel-remove'
         >
-            <FormattedMessage {...messages.removeLabel}/>
+            <FormattedMessage {...messages.removeLabel} />
         </Button>
     );
 
@@ -98,18 +108,23 @@ function AttributeAppliesToChannelItem({config, onConfigChange, ordered, disable
                             {toggleButton}
                         </span>
                     </WithTooltip>
-                ) : toggleButton}
-                {isOpen && (removeLockedTooltip ? (
-                    <WithTooltip title={removeLockedTooltip}>
-                        <span
-                            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled Remove is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
-                            tabIndex={0}
-                            data-testid='attributeAppliesToRow-channel-removeLockWrap'
-                        >
-                            {removeButton}
-                        </span>
-                    </WithTooltip>
-                ) : removeButton)}
+                ) : (
+                    toggleButton
+                )}
+                {isOpen &&
+                    (removeLockedTooltip ? (
+                        <WithTooltip title={removeLockedTooltip}>
+                            <span
+                                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- WithTooltip's useFocus only fires on its cloned child; without this the disabled Remove is unreachable by keyboard, so the tooltip explaining the lock is mouse-only
+                                tabIndex={0}
+                                data-testid='attributeAppliesToRow-channel-removeLockWrap'
+                            >
+                                {removeButton}
+                            </span>
+                        </WithTooltip>
+                    ) : (
+                        removeButton
+                    ))}
             </div>
             {isOpen && (
                 <div

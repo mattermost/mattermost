@@ -9,8 +9,10 @@ import ReactSelect, {components} from 'react-select';
 import type {Props as SelectProps, IndicatorsContainerProps, ControlProps, OptionProps, StylesConfig, SingleValue, GroupBase} from 'react-select';
 
 import 'components/widgets/inputs/input/input.scss';
-import './dropdown_input_hybrid.scss';
+
 import {formatAsString} from 'utils/i18n';
+
+import './dropdown_input_hybrid.scss';
 
 type OptionType = {
     label: string | JSX.Element;
@@ -62,14 +64,14 @@ const baseStyles = {
 const IndicatorsContainer = <T extends OptionType>(props: IndicatorsContainerProps<T, false>) => (
     <div className='DropdownInput__indicatorsContainer'>
         <components.IndicatorsContainer {...props}>
-            <i className='icon icon-chevron-down'/>
+            <i className='icon icon-chevron-down' />
         </components.IndicatorsContainer>
     </div>
 );
 
 const Control = <T extends OptionType>(props: ControlProps<T, false>) => (
     <div className='DropdownInput__controlContainer'>
-        <components.Control {...props}/>
+        <components.Control {...props} />
     </div>
 );
 
@@ -80,7 +82,7 @@ const Option = <T extends OptionType>(props: OptionProps<T, false, GroupBase<T>>
             focused: props.isFocused,
         })}
     >
-        <components.Option {...props}/>
+        <components.Option {...props} />
     </div>
 );
 
@@ -132,13 +134,15 @@ const DropdownInputHybrid = <T extends OptionType = OptionType>(props: Props<T>)
     }, [focused, inputFocused]);
 
     const getMenuStyles = () =>
-        (showInput ? {
-            menu: (provided) => ({
-                ...provided,
-                width: containerRef.current ? `${containerRef.current.offsetWidth}px` : '0px',
-                left: inputRef.current ? `-${inputRef.current.offsetWidth}px` : '0px',
-            }),
-        } satisfies StylesConfig<OptionType, false> : {});
+        showInput
+            ? ({
+                  menu: (provided) => ({
+                      ...provided,
+                      width: containerRef.current ? `${containerRef.current.offsetWidth}px` : '0px',
+                      left: inputRef.current ? `-${inputRef.current.offsetWidth}px` : '0px',
+                  }),
+              } satisfies StylesConfig<OptionType, false>)
+            : {};
 
     const onInputBlur = () => setInputFocused(false);
 

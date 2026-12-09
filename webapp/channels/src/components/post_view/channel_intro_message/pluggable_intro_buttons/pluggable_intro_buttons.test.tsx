@@ -16,23 +16,21 @@ describe('components/post_view/channel_intro_message/PluggableIntroButtons', () 
     const channel = {id: 'channel_id', delete_at: 0} as Channel;
     const channelMember = {channel_id: 'channel_id', user_id: 'user_id'} as ChannelMembership;
 
-    const makeButton = (id: string, text: string, action = jest.fn()) => ({
-        id,
-        pluginId: 'test-plugin',
-        text,
-        icon: <span data-testid={`${id}-icon`}/>,
-        action,
-    }) as unknown as ChannelIntroButtonAction;
+    const makeButton = (id: string, text: string, action = jest.fn()) =>
+        ({
+            id,
+            pluginId: 'test-plugin',
+            text,
+            icon: <span data-testid={`${id}-icon`} />,
+            action,
+        }) as unknown as ChannelIntroButtonAction;
 
     test('should render each plugin button with its label and icon', () => {
         renderWithContext(
             <PluggableIntroButtons
                 channel={channel}
                 channelMember={channelMember}
-                pluginButtons={[
-                    makeButton('one', 'Create a board'),
-                    makeButton('two', 'Start a call'),
-                ]}
+                pluginButtons={[makeButton('one', 'Create a board'), makeButton('two', 'Start a call')]}
             />,
         );
 

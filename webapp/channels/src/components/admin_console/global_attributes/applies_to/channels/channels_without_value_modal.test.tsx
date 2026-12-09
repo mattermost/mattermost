@@ -34,34 +34,36 @@ describe('ChannelsWithoutValueModal', () => {
     });
 
     it('renders rows with a team-scoped link and comma-joined admins', async () => {
-        mockedFetch.mockResolvedValue(page({
-            total_count: 2,
-            channels: [
-                {
-                    channel_id: 'c1',
-                    channel_name: 'ops-planning',
-                    channel_display_name: 'ops-planning',
-                    channel_type: 'O',
-                    team_id: 't1',
-                    team_display_name: 'Team 1',
-                    is_local: true,
-                    channel_admins: [
-                        {id: 'u1', username: 'maya', first_name: 'Maya', last_name: 'Chen', nickname: ''},
-                        {id: 'u2', username: 'jonah', first_name: 'Jonah', last_name: 'Blake', nickname: ''},
-                    ],
-                },
-                {
-                    channel_id: 'c2',
-                    channel_name: 'logistics-sync',
-                    channel_display_name: 'logistics-sync',
-                    channel_type: 'P',
-                    team_id: 't1',
-                    team_display_name: 'Team 1',
-                    is_local: true,
-                    channel_admins: [],
-                },
-            ],
-        }));
+        mockedFetch.mockResolvedValue(
+            page({
+                total_count: 2,
+                channels: [
+                    {
+                        channel_id: 'c1',
+                        channel_name: 'ops-planning',
+                        channel_display_name: 'ops-planning',
+                        channel_type: 'O',
+                        team_id: 't1',
+                        team_display_name: 'Team 1',
+                        is_local: true,
+                        channel_admins: [
+                            {id: 'u1', username: 'maya', first_name: 'Maya', last_name: 'Chen', nickname: ''},
+                            {id: 'u2', username: 'jonah', first_name: 'Jonah', last_name: 'Blake', nickname: ''},
+                        ],
+                    },
+                    {
+                        channel_id: 'c2',
+                        channel_name: 'logistics-sync',
+                        channel_display_name: 'logistics-sync',
+                        channel_type: 'P',
+                        team_id: 't1',
+                        team_display_name: 'Team 1',
+                        is_local: true,
+                        channel_admins: [],
+                    },
+                ],
+            }),
+        );
 
         // Served under a subpath, the link must keep it.
         const previousBasename = window.basename;
@@ -78,7 +80,9 @@ describe('ChannelsWithoutValueModal', () => {
 
             await waitFor(() => expect(screen.getByText('ops-planning')).toBeInTheDocument());
 
-            expect(screen.getByRole('link', {name: /ops-planning/}).getAttribute('href')).toMatch(/\/mattermost\/admin_console\/user_management\/channels\/c1$/);
+            expect(screen.getByRole('link', {name: /ops-planning/}).getAttribute('href')).toMatch(
+                /\/mattermost\/admin_console\/user_management\/channels\/c1$/,
+            );
         } finally {
             window.basename = previousBasename;
         }
@@ -121,19 +125,23 @@ describe('ChannelsWithoutValueModal', () => {
 
     it('shows an error state with a retry that refetches', async () => {
         mockedFetch.mockRejectedValueOnce(new Error('boom'));
-        mockedFetch.mockResolvedValueOnce(page({
-            total_count: 1,
-            channels: [{
-                channel_id: 'c1',
-                channel_name: 'ops-planning',
-                channel_display_name: 'ops-planning',
-                channel_type: 'O',
-                team_id: 't1',
-                team_display_name: 'Team 1',
-                is_local: true,
-                channel_admins: [],
-            }],
-        }));
+        mockedFetch.mockResolvedValueOnce(
+            page({
+                total_count: 1,
+                channels: [
+                    {
+                        channel_id: 'c1',
+                        channel_name: 'ops-planning',
+                        channel_display_name: 'ops-planning',
+                        channel_type: 'O',
+                        team_id: 't1',
+                        team_display_name: 'Team 1',
+                        is_local: true,
+                        channel_admins: [],
+                    },
+                ],
+            }),
+        );
 
         renderWithContext(
             <ChannelsWithoutValueModal
@@ -143,7 +151,7 @@ describe('ChannelsWithoutValueModal', () => {
             />,
         );
 
-        await waitFor(() => expect(screen.getByText('The channel list couldn\'t be loaded.')).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText("The channel list couldn't be loaded.")).toBeInTheDocument());
 
         await userEvent.click(screen.getByRole('button', {name: 'Try again'}));
 
@@ -151,19 +159,23 @@ describe('ChannelsWithoutValueModal', () => {
     });
 
     it('drives the filter tabs from whole-list totals, not the current page', async () => {
-        mockedFetch.mockResolvedValue(page({
-            total_count: 30,
-            channels: [{
-                channel_id: 'c1',
-                channel_name: 'ops-planning',
-                channel_display_name: 'ops-planning',
-                channel_type: 'O',
-                team_id: 't1',
-                team_display_name: 'Team 1',
-                is_local: true,
-                channel_admins: [],
-            }],
-        }));
+        mockedFetch.mockResolvedValue(
+            page({
+                total_count: 30,
+                channels: [
+                    {
+                        channel_id: 'c1',
+                        channel_name: 'ops-planning',
+                        channel_display_name: 'ops-planning',
+                        channel_type: 'O',
+                        team_id: 't1',
+                        team_display_name: 'Team 1',
+                        is_local: true,
+                        channel_admins: [],
+                    },
+                ],
+            }),
+        );
 
         renderWithContext(
             <ChannelsWithoutValueModal
@@ -183,19 +195,23 @@ describe('ChannelsWithoutValueModal', () => {
     });
 
     it('shows a page-level empty message, not the all-clear, when the filter matches nothing on this page', async () => {
-        mockedFetch.mockResolvedValue(page({
-            total_count: 30,
-            channels: [{
-                channel_id: 'c1',
-                channel_name: 'ops-planning',
-                channel_display_name: 'ops-planning',
-                channel_type: 'O',
-                team_id: 't1',
-                team_display_name: 'Team 1',
-                is_local: true,
-                channel_admins: [],
-            }],
-        }));
+        mockedFetch.mockResolvedValue(
+            page({
+                total_count: 30,
+                channels: [
+                    {
+                        channel_id: 'c1',
+                        channel_name: 'ops-planning',
+                        channel_display_name: 'ops-planning',
+                        channel_type: 'O',
+                        team_id: 't1',
+                        team_display_name: 'Team 1',
+                        is_local: true,
+                        channel_admins: [],
+                    },
+                ],
+            }),
+        );
 
         renderWithContext(
             <ChannelsWithoutValueModal

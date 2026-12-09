@@ -16,15 +16,14 @@ type Props = {
 
 const handleCancel = () => null;
 
-const MarkAsReadConfirmModal = ({
-    handleConfirm,
-    numChannels,
-    onExited,
-}: Props) => {
+const MarkAsReadConfirmModal = ({handleConfirm, numChannels, onExited}: Props) => {
     const intl = useIntl();
 
     const header = intl.formatMessage({id: 'mark_as_read_confirm_modal.header', defaultMessage: 'Mark as read'});
-    const body = intl.formatMessage({id: 'mark_as_read_confirm_modal.body', defaultMessage: 'Are you sure you want to mark {numChannels} channels as read?'}, {numChannels});
+    const body = intl.formatMessage(
+        {id: 'mark_as_read_confirm_modal.body', defaultMessage: 'Are you sure you want to mark {numChannels} channels as read?'},
+        {numChannels},
+    );
     const confirm = intl.formatMessage({id: 'mark_as_read_confirm_modal.confirm', defaultMessage: 'Mark as read'});
 
     return (
@@ -37,9 +36,7 @@ const MarkAsReadConfirmModal = ({
             onExited={onExited}
             confirmButtonText={confirm}
         >
-            <span className='mark-as-read__helpText'>
-                {body}
-            </span>
+            <span className='mark-as-read__helpText'>{body}</span>
         </GenericModal>
     );
 };

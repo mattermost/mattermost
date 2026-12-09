@@ -17,7 +17,7 @@ import CodeBlock from './code_block';
 
 const ToggleableCodeBlock = (props: React.ComponentProps<typeof CodeBlock>) => (
     <MarkdownToggleContext.Provider value={true}>
-        <CodeBlock {...props}/>
+        <CodeBlock {...props} />
     </MarkdownToggleContext.Provider>
 );
 
@@ -34,9 +34,10 @@ describe('codeBlock', () => {
         highlightSpy.mockRestore();
     });
 
-    const waitForHighlightCalls = () => act(async () => {
-        await Promise.all(highlightSpy.mock.results.map((result) => result.value));
-    });
+    const waitForHighlightCalls = () =>
+        act(async () => {
+            await Promise.all(highlightSpy.mock.results.map((result) => result.value));
+        });
 
     test('should render typescript code block with syntax highlighting', async () => {
         const language = 'typescript';
@@ -133,7 +134,8 @@ it shouldn't highlight, it's just garbage`;
     test('MM-54468 should not add an extra space before highlighted code in search results', async () => {
         const language = '';
         const input = 'foo foo foo foo';
-        const searchedInput = '<span class="search-highlight">foo</span> <span class="search-highlight">foo</span> ' +
+        const searchedInput =
+            '<span class="search-highlight">foo</span> <span class="search-highlight">foo</span> ' +
             '<span class="search-highlight">foo</span> <span class="search-highlight">foo</span>';
 
         const {container} = renderWithContext(

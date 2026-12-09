@@ -4,14 +4,7 @@
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
 import type {SessionAttributeField} from './utils';
-import {
-    DURATION_PRESETS_SECONDS,
-    formatDuration,
-    getDisplayType,
-    getSessionAttrs,
-    getSessionDisplayName,
-    isServerSourced,
-} from './utils';
+import {DURATION_PRESETS_SECONDS, formatDuration, getDisplayType, getSessionAttrs, getSessionDisplayName, isServerSourced} from './utils';
 
 function makeField(overrides: Partial<SessionAttributeField> = {}): SessionAttributeField {
     return {

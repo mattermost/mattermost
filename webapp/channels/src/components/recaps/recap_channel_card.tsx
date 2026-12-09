@@ -62,12 +62,15 @@ const RecapChannelCard = ({channel}: Props) => {
     const hasHighlights = channel.highlights && channel.highlights.length > 0;
     const hasActionItems = channel.action_items && channel.action_items.length > 0;
 
-    const handleChannelClick = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        if (channelObject) {
-            dispatch(switchToChannel(channelObject));
-        }
-    }, [dispatch, channelObject]);
+    const handleChannelClick = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            if (channelObject) {
+                dispatch(switchToChannel(channelObject));
+            }
+        },
+        [dispatch, channelObject],
+    );
 
     const handleMarkChannelRead = useCallback(() => {
         dispatch(readMultipleChannels([channel.channel_id]));
@@ -89,27 +92,29 @@ const RecapChannelCard = ({channel}: Props) => {
         }
     }, []);
 
-    const menuActions: RecapMenuAction[] = useMemo(() => [
-
-        {
-            id: 'mark-channel-read',
-            icon: <CheckAllIcon size={18}/>,
-            label: formatMessage({
-                id: 'recaps.menu.markChannelRead',
-                defaultMessage: 'Mark this channel as read',
-            }),
-            onClick: handleMarkChannelRead,
-        },
-        {
-            id: 'open-channel',
-            icon: <ArrowExpandIcon size={18}/>,
-            label: formatMessage({
-                id: 'recaps.menu.openChannel',
-                defaultMessage: 'Open channel',
-            }),
-            onClick: handleOpenChannel,
-        },
-    ], [formatMessage, handleMarkChannelRead, handleOpenChannel]);
+    const menuActions: RecapMenuAction[] = useMemo(
+        () => [
+            {
+                id: 'mark-channel-read',
+                icon: <CheckAllIcon size={18} />,
+                label: formatMessage({
+                    id: 'recaps.menu.markChannelRead',
+                    defaultMessage: 'Mark this channel as read',
+                }),
+                onClick: handleMarkChannelRead,
+            },
+            {
+                id: 'open-channel',
+                icon: <ArrowExpandIcon size={18} />,
+                label: formatMessage({
+                    id: 'recaps.menu.openChannel',
+                    defaultMessage: 'Open channel',
+                }),
+                onClick: handleOpenChannel,
+            },
+        ],
+        [formatMessage, handleMarkChannelRead, handleOpenChannel],
+    );
 
     if (!hasHighlights && !hasActionItems) {
         return null;
@@ -227,9 +232,7 @@ const RecapChannelCard = ({channel}: Props) => {
                                                     {badgeNumber}
                                                 </ExternalLink>
                                             ) : (
-                                                <span className='recap-item-badge'>
-                                                    {badgeNumber}
-                                                </span>
+                                                <span className='recap-item-badge'>{badgeNumber}</span>
                                             )}
                                         </li>
                                     );
@@ -244,4 +247,3 @@ const RecapChannelCard = ({channel}: Props) => {
 };
 
 export default RecapChannelCard;
-

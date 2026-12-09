@@ -85,7 +85,7 @@ function createAddTrigger(look: Pick<React.ComponentProps<typeof Button>, 'empha
                 {...props}
                 {...look}
                 className={className || undefined}
-                leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                leadingIcon={<Icon glyph={<PlusIcon />} />}
             >
                 {children}
             </Button>
@@ -185,7 +185,7 @@ function renderFieldItems({fields, search, onSelect, id, dataTestId}: ItemsProps
             key={field.id}
             id={`postAttributeAdd-${field.id}`}
             data-testid={`post-attribute-add-${field.name}`}
-            leadingElement={<FieldTypeIcon type={field.type}/>}
+            leadingElement={<FieldTypeIcon type={field.type} />}
             labels={<span>{getPropertyFieldLabel(field)}</span>}
             onClick={() => onSelect(field.id)}
         />
@@ -245,19 +245,23 @@ function PickerSearchBox({search, onSearch, id, dataTestId, inList = false}: Sea
     // The search box sits above the list, outside its keyboard handling, so
     // ArrowDown moves into the list from here. Escape reaches the popover,
     // which closes the menu.
-    const handleKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key !== 'ArrowDown') {
-            return;
-        }
+    const handleKeyDown = useCallback(
+        (event: KeyboardEvent<HTMLInputElement>) => {
+            if (event.key !== 'ArrowDown') {
+                return;
+            }
 
-        event.preventDefault();
-        document.getElementById(`${id}Menu`)?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    }, [id]);
+            event.preventDefault();
+            document.getElementById(`${id}Menu`)?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+        },
+        [id],
+    );
 
     const searchLabel = formatMessage({
         id: 'post_attributes.picker.search',
         defaultMessage: 'Search attributes',
-        description: 'Placeholder and accessible name of the search box at the top of the menu that lists the attributes that can be added to a post. Filters the list as the user types.',
+        description:
+            'Placeholder and accessible name of the search box at the top of the menu that lists the attributes that can be added to a post. Filters the list as the user types.',
     });
 
     // The wrapper only stops clicks and keys from reaching the menu around
@@ -336,7 +340,17 @@ function LivePickerItems({store, id, dataTestId}: LiveContentProps) {
  * in the same order, which is the channel's field order, so a field found in one
  * is where the other left it.
  */
-export default function PostAttributesFieldPicker({fields, onSelect, id = 'postAttributesAdd', dataTestId = 'post-attributes-add', trigger, compact, disabledReason, hidden = false, align = 'right'}: Props) {
+export default function PostAttributesFieldPicker({
+    fields,
+    onSelect,
+    id = 'postAttributesAdd',
+    dataTestId = 'post-attributes-add',
+    trigger,
+    compact,
+    disabledReason,
+    hidden = false,
+    align = 'right',
+}: Props) {
     const {formatMessage} = useIntl();
     const isMobileView = useSelector(getIsMobileView);
 
@@ -348,11 +362,14 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
     const searchable = hasSearchBox(fields);
 
     // A fresh search each time the menu opens.
-    const handleToggle = useCallback((open: boolean) => {
-        if (!open) {
-            setSearch('');
-        }
-    }, [setSearch]);
+    const handleToggle = useCallback(
+        (open: boolean) => {
+            if (!open) {
+                setSearch('');
+            }
+        },
+        [setSearch],
+    );
 
     // Inside the edit modal, the menu renders in the dialog: the modal takes
     // back any focus that leaves it, so a search box rendered in the page body
@@ -463,7 +480,8 @@ export default function PostAttributesFieldPicker({fields, onSelect, id = 'postA
                 'aria-label': formatMessage({
                     id: 'post_attributes.modal.picker.label',
                     defaultMessage: 'Add an attribute',
-                    description: 'Accessible label (screen readers only) of the menu, opened by the add attribute buttons in the post attributes modal and in the message composer, that lists attributes which can be added to the post.',
+                    description:
+                        'Accessible label (screen readers only) of the menu, opened by the add attribute buttons in the post attributes modal and in the message composer, that lists attributes which can be added to the post.',
                 }),
             }}
         >
@@ -507,5 +525,5 @@ function FieldTypeIcon({type}: {type: FieldType}) {
      * already labelled, and a generic glyph on one of six reads as a type of
      * its own.
      */
-    return Icon ? <Icon size={18}/> : null;
+    return Icon ? <Icon size={18} /> : null;
 }

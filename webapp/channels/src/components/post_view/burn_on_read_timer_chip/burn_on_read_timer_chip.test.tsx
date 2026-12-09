@@ -9,7 +9,7 @@ import BurnOnReadTimerChip from './burn_on_read_timer_chip';
 
 describe('BurnOnReadTimerChip', () => {
     const baseProps = {
-        expireAt: Date.now() + (10 * 60 * 1000),
+        expireAt: Date.now() + 10 * 60 * 1000,
         onClick: jest.fn(),
     };
 
@@ -22,7 +22,7 @@ describe('BurnOnReadTimerChip', () => {
     });
 
     it('should render timer with duration', () => {
-        renderWithContext(<BurnOnReadTimerChip {...baseProps}/>);
+        renderWithContext(<BurnOnReadTimerChip {...baseProps} />);
 
         expect(screen.getByRole('button')).toBeInTheDocument();
         expect(screen.getByText('10:00')).toBeInTheDocument();
@@ -66,7 +66,7 @@ describe('BurnOnReadTimerChip', () => {
         renderWithContext(
             <BurnOnReadTimerChip
                 {...baseProps}
-                expireAt={Date.now() + (30 * 1000)}
+                expireAt={Date.now() + 30 * 1000}
             />,
         );
 
@@ -82,7 +82,7 @@ describe('BurnOnReadTimerChip', () => {
         renderWithContext(
             <BurnOnReadTimerChip
                 {...baseProps}
-                expireAt={Date.now() + (2 * 1000)}
+                expireAt={Date.now() + 2 * 1000}
             />,
         );
 
@@ -93,7 +93,7 @@ describe('BurnOnReadTimerChip', () => {
     });
 
     it('should have accessibility attributes', () => {
-        const {container} = renderWithContext(<BurnOnReadTimerChip {...baseProps}/>);
+        const {container} = renderWithContext(<BurnOnReadTimerChip {...baseProps} />);
 
         const chip = screen.getByRole('button');
         expect(chip).toHaveAttribute('aria-label');

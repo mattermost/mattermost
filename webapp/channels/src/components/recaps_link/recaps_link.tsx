@@ -61,7 +61,7 @@ const RecapsLink = () => {
                     tabIndex={0}
                 >
                     <span className='icon'>
-                        <CreationOutlineIcon size={18}/>
+                        <CreationOutlineIcon size={18} />
                     </span>
                     <div className='SidebarChannelLinkLabel_wrapper'>
                         <span className='SidebarChannelLinkLabel sidebar-item__name'>
@@ -71,18 +71,19 @@ const RecapsLink = () => {
                             />
                         </span>
                     </div>
-                    {hasUnread && (hasFailed ? (
-                        <WithTooltip title={failedTooltip}>
-                            <span
-                                className='RecapsFailedIcon'
-                                aria-label={formatMessage(failedTooltip)}
-                            >
-                                <AlertOutlineIcon size={14}/>
-                            </span>
-                        </WithTooltip>
-                    ) : (
-                        <ChannelMentionBadge unreadMentions={unreadCount}/>
-                    ))}
+                    {hasUnread &&
+                        (hasFailed ? (
+                            <WithTooltip title={failedTooltip}>
+                                <span
+                                    className='RecapsFailedIcon'
+                                    aria-label={formatMessage(failedTooltip)}
+                                >
+                                    <AlertOutlineIcon size={14} />
+                                </span>
+                            </WithTooltip>
+                        ) : (
+                            <ChannelMentionBadge unreadMentions={unreadCount} />
+                        ))}
                 </Link>
             </li>
         </ul>

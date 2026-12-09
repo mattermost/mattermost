@@ -1,7 +1,15 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {isAppSelectOption, type AppForm, type AppField, type AppFormValue, type AppSelectOption, type AppFormValues, type DateTimeConfig} from '@mattermost/types/apps';
+import {
+    isAppSelectOption,
+    type AppForm,
+    type AppField,
+    type AppFormValue,
+    type AppSelectOption,
+    type AppFormValues,
+    type DateTimeConfig,
+} from '@mattermost/types/apps';
 import type {DialogElement} from '@mattermost/types/integrations';
 
 import {AppFieldLayouts, AppFieldTypes} from 'mattermost-redux/constants/apps';
@@ -88,7 +96,6 @@ type TransformedDialogProps = {
 export const DIALOG_REFRESH_PLACEHOLDER_PATH = '/refresh';
 
 export type ConversionOptions = {
-
     // Enhanced mode enables stricter validation and error handling
     // When false: Legacy mode with minimal validation (backwards compatible)
     // When true: Enhanced mode with full validation and blocking errors
@@ -160,7 +167,10 @@ export function validateDialogElement(element: DialogElement, index: number, opt
     }
 
     // Validation for select/radio/checkbox_group options
-    if ((element.type === DialogElementTypes.SELECT || element.type === DialogElementTypes.RADIO || element.type === DialogElementTypes.CHECKBOX_GROUP) && element.options) {
+    if (
+        (element.type === DialogElementTypes.SELECT || element.type === DialogElementTypes.RADIO || element.type === DialogElementTypes.CHECKBOX_GROUP) &&
+        element.options
+    ) {
         for (let optIndex = 0; optIndex < element.options.length; optIndex++) {
             const option = element.options[optIndex];
 
@@ -229,43 +239,43 @@ export function validateDialogElement(element: DialogElement, index: number, opt
  */
 export function getFieldType(element: DialogElement): string | null {
     switch (element.type) {
-    case DialogElementTypes.TEXT:
-        return AppFieldTypes.TEXT;
-    case DialogElementTypes.TEXTAREA:
-        return AppFieldTypes.TEXT;
-    case DialogElementTypes.SELECT:
-        if (element.data_source === 'users') {
-            return AppFieldTypes.USER;
-        }
-        if (element.data_source === 'channels') {
-            return AppFieldTypes.CHANNEL;
-        }
-        if (element.data_source === 'dynamic') {
-            return AppFieldTypes.DYNAMIC_SELECT;
-        }
-        return AppFieldTypes.STATIC_SELECT;
-    case DialogElementTypes.BOOL:
-        return AppFieldTypes.BOOL;
-    case DialogElementTypes.RADIO:
-        return AppFieldTypes.RADIO;
-    case DialogElementTypes.DATE:
-        return AppFieldTypes.DATE;
-    case DialogElementTypes.DATETIME:
-        return AppFieldTypes.DATETIME;
-    case DialogElementTypes.COLLAPSIBLE:
-        return AppFieldTypes.COLLAPSIBLE;
-    case DialogElementTypes.CHECKBOX_GROUP:
-        return AppFieldTypes.CHECKBOX_GROUP;
-    case DialogElementTypes.CHECKBOX_MATRIX:
-        return AppFieldTypes.CHECKBOX_MATRIX;
-    case DialogElementTypes.FILE:
-        return AppFieldTypes.FILE;
-    case DialogElementTypes.ACTION_BUTTON:
-        return AppFieldTypes.ACTION_BUTTON;
-    case DialogElementTypes.PREVIEW:
-        return AppFieldTypes.PREVIEW;
-    default:
-        return null; // Skip unknown field types
+        case DialogElementTypes.TEXT:
+            return AppFieldTypes.TEXT;
+        case DialogElementTypes.TEXTAREA:
+            return AppFieldTypes.TEXT;
+        case DialogElementTypes.SELECT:
+            if (element.data_source === 'users') {
+                return AppFieldTypes.USER;
+            }
+            if (element.data_source === 'channels') {
+                return AppFieldTypes.CHANNEL;
+            }
+            if (element.data_source === 'dynamic') {
+                return AppFieldTypes.DYNAMIC_SELECT;
+            }
+            return AppFieldTypes.STATIC_SELECT;
+        case DialogElementTypes.BOOL:
+            return AppFieldTypes.BOOL;
+        case DialogElementTypes.RADIO:
+            return AppFieldTypes.RADIO;
+        case DialogElementTypes.DATE:
+            return AppFieldTypes.DATE;
+        case DialogElementTypes.DATETIME:
+            return AppFieldTypes.DATETIME;
+        case DialogElementTypes.COLLAPSIBLE:
+            return AppFieldTypes.COLLAPSIBLE;
+        case DialogElementTypes.CHECKBOX_GROUP:
+            return AppFieldTypes.CHECKBOX_GROUP;
+        case DialogElementTypes.CHECKBOX_MATRIX:
+            return AppFieldTypes.CHECKBOX_MATRIX;
+        case DialogElementTypes.FILE:
+            return AppFieldTypes.FILE;
+        case DialogElementTypes.ACTION_BUTTON:
+            return AppFieldTypes.ACTION_BUTTON;
+        case DialogElementTypes.PREVIEW:
+            return AppFieldTypes.PREVIEW;
+        default:
+            return null; // Skip unknown field types
     }
 }
 
@@ -285,119 +295,121 @@ export function getDefaultValue(element: DialogElement): AppFormValue {
     }
 
     switch (element.type) {
-    case DialogElementTypes.BOOL: {
-        if (typeof element.default === 'boolean') {
-            return element.default;
-        }
-        const boolString = String(element.default).toLowerCase().trim();
-        return boolString === 'true' || boolString === '1' || boolString === 'yes';
-    }
-
-    case DialogElementTypes.RADIO: {
-        // Radio values are always plain strings (RadioSetting.onChange returns e.target.value).
-        // Normalize to string from the start so the value shape never changes after user interaction.
-        if (element.options && element.default) {
-            const match = element.options.find((opt) => opt.value === element.default);
-            return match ? match.value : null;
-        }
-        return element.default ? String(element.default) : null;
-    }
-
-    case DialogElementTypes.SELECT: {
-        // Handle dynamic selects that use data_source instead of static options
-        if (element.data_source === 'dynamic' && element.default) {
-            if (element.multiselect) {
-                const values = Array.isArray(element.default) ?
-                    element.default :
-                    String(element.default).split(',');
-                const normalizedValues = values.
-                    map((val) => String(val).trim()).
-                    filter((val) => val.length > 0);
-                return normalizedValues.length > 0 ? normalizedValues.map((v) => ({label: v, value: v})) : null;
+        case DialogElementTypes.BOOL: {
+            if (typeof element.default === 'boolean') {
+                return element.default;
             }
-            return {
-                label: String(element.default),
-                value: String(element.default),
-            };
+            const boolString = String(element.default).toLowerCase().trim();
+            return boolString === 'true' || boolString === '1' || boolString === 'yes';
         }
 
-        if (element.options && element.default) {
-            // Handle multiselect defaults (comma-separated values)
-            if (element.multiselect) {
-                const defaultValues = Array.isArray(element.default) ? element.default : String(element.default).split(',').map((val) => val.trim());
-
-                const defaultOptions = defaultValues.map((value) => {
-                    const option = element.options!.find((opt) => opt.value === value);
-                    if (option) {
-                        return {
-                            label: String(option.text),
-                            value: option.value,
-                        };
-                    }
-                    return null;
-                }).filter(Boolean) as AppSelectOption[];
-
-                return defaultOptions.length > 0 ? defaultOptions : null;
+        case DialogElementTypes.RADIO: {
+            // Radio values are always plain strings (RadioSetting.onChange returns e.target.value).
+            // Normalize to string from the start so the value shape never changes after user interaction.
+            if (element.options && element.default) {
+                const match = element.options.find((opt) => opt.value === element.default);
+                return match ? match.value : null;
             }
+            return element.default ? String(element.default) : null;
+        }
 
-            // Single select default
-            const defaultOption = element.options.find((option) => option.value === element.default);
-            if (defaultOption) {
+        case DialogElementTypes.SELECT: {
+            // Handle dynamic selects that use data_source instead of static options
+            if (element.data_source === 'dynamic' && element.default) {
+                if (element.multiselect) {
+                    const values = Array.isArray(element.default) ? element.default : String(element.default).split(',');
+                    const normalizedValues = values.map((val) => String(val).trim()).filter((val) => val.length > 0);
+                    return normalizedValues.length > 0 ? normalizedValues.map((v) => ({label: v, value: v})) : null;
+                }
                 return {
-                    label: String(defaultOption.text),
-                    value: defaultOption.value,
+                    label: String(element.default),
+                    value: String(element.default),
                 };
             }
-        }
-        return null;
-    }
 
-    case DialogElementTypes.TEXT:
-    case DialogElementTypes.TEXTAREA: {
-        const defaultValue = element.default ?? null;
-        return defaultValue === null ? null : String(defaultValue);
-    }
+            if (element.options && element.default) {
+                // Handle multiselect defaults (comma-separated values)
+                if (element.multiselect) {
+                    const defaultValues = Array.isArray(element.default)
+                        ? element.default
+                        : String(element.default)
+                              .split(',')
+                              .map((val) => val.trim());
 
-    case DialogElementTypes.ACTION_BUTTON:
-    case DialogElementTypes.PREVIEW:
-        return null;
+                    const defaultOptions = defaultValues
+                        .map((value) => {
+                            const option = element.options!.find((opt) => opt.value === value);
+                            if (option) {
+                                return {
+                                    label: String(option.text),
+                                    value: option.value,
+                                };
+                            }
+                            return null;
+                        })
+                        .filter(Boolean) as AppSelectOption[];
 
-    case DialogElementTypes.DATE:
-    case DialogElementTypes.DATETIME: {
-        // Date and datetime values should be passed through as strings (ISO format)
-        const defaultValue = element.default;
-        if (defaultValue === null || defaultValue === undefined) {
+                    return defaultOptions.length > 0 ? defaultOptions : null;
+                }
+
+                // Single select default
+                const defaultOption = element.options.find((option) => option.value === element.default);
+                if (defaultOption) {
+                    return {
+                        label: String(defaultOption.text),
+                        value: defaultOption.value,
+                    };
+                }
+            }
             return null;
         }
 
-        // Validate the default value is a valid date/datetime string
-        const stringValue = String(defaultValue);
-
-        // If empty string, return it as-is
-        if (stringValue === '') {
-            return stringValue;
+        case DialogElementTypes.TEXT:
+        case DialogElementTypes.TEXTAREA: {
+            const defaultValue = element.default ?? null;
+            return defaultValue === null ? null : String(defaultValue);
         }
 
-        const testMoment = stringToMoment(stringValue);
+        case DialogElementTypes.ACTION_BUTTON:
+        case DialogElementTypes.PREVIEW:
+            return null;
 
-        // If invalid, return null instead of passing invalid data
-        return testMoment?.isValid() ? stringValue : null;
-    }
+        case DialogElementTypes.DATE:
+        case DialogElementTypes.DATETIME: {
+            // Date and datetime values should be passed through as strings (ISO format)
+            const defaultValue = element.default;
+            if (defaultValue === null || defaultValue === undefined) {
+                return null;
+            }
 
-    case DialogElementTypes.CHECKBOX_GROUP:
-        return String(element.default).
-            split(',').
-            map((val) => val.trim()).
-            filter((val) => val.length > 0);
+            // Validate the default value is a valid date/datetime string
+            const stringValue = String(defaultValue);
 
-    case DialogElementTypes.CHECKBOX_MATRIX:
-        return String(element.default).
-            split(';').
-            map((val) => val.trim()).
-            filter((val) => val.length > 0);
+            // If empty string, return it as-is
+            if (stringValue === '') {
+                return stringValue;
+            }
 
-    default:
-        return String(element.default);
+            const testMoment = stringToMoment(stringValue);
+
+            // If invalid, return null instead of passing invalid data
+            return testMoment?.isValid() ? stringValue : null;
+        }
+
+        case DialogElementTypes.CHECKBOX_GROUP:
+            return String(element.default)
+                .split(',')
+                .map((val) => val.trim())
+                .filter((val) => val.length > 0);
+
+        case DialogElementTypes.CHECKBOX_MATRIX:
+            return String(element.default)
+                .split(';')
+                .map((val) => val.trim())
+                .filter((val) => val.length > 0);
+
+        default:
+            return String(element.default);
     }
 }
 
@@ -419,10 +431,11 @@ function getMatrixConfig(element: DialogElement) {
     if (!element.matrix_config) {
         return undefined;
     }
-    const mapOptions = (options: Array<{text: string; value: string}>) => options.map((option) => ({
-        label: String(option.text || ''),
-        value: option.value || '',
-    }));
+    const mapOptions = (options: Array<{text: string; value: string}>) =>
+        options.map((option) => ({
+            label: String(option.text || ''),
+            value: option.value || '',
+        }));
     return {
         rows: mapOptions(element.matrix_config.rows || []),
         columns: mapOptions(element.matrix_config.columns || []),
@@ -753,9 +766,7 @@ export function extractPrimitiveValues(values: Record<string, any>, clearEmptyFi
 
     return Object.entries(values).reduce<Record<string, any>>((acc, [key, value]) => {
         if (Array.isArray(value)) {
-            const extracted = value.
-                map((item) => (isAppSelectOption(item) ? item.value : item)).
-                filter(isMeaningful);
+            const extracted = value.map((item) => (isAppSelectOption(item) ? item.value : item)).filter(isMeaningful);
 
             if (extracted.length > 0 || clearEmptyFields) {
                 acc[key] = extracted;
@@ -779,10 +790,7 @@ export function extractPrimitiveValues(values: Record<string, any>, clearEmptyFi
  * Convert server dialog response directly to AppForm
  * Combines server response transformation with dialog-to-form conversion
  */
-export function convertServerDialogResponseToAppForm(
-    serverResponse: any,
-    options: ConversionOptions,
-): ConversionResult {
+export function convertServerDialogResponseToAppForm(serverResponse: any, options: ConversionOptions): ConversionResult {
     // Transform server response format to props format
     const transformedDialog = transformServerDialogToProps(serverResponse);
 
@@ -808,11 +816,7 @@ export function convertServerDialogResponseToAppForm(
  * Shared by flattenDialogElements (DialogElement) and flattenFields (AppField)
  * so the two stay in sync.
  */
-export function flattenCollapsible<T>(
-    items: T[],
-    isCollapsible: (item: T) => boolean,
-    getChildren: (item: T) => T[] | undefined,
-): T[] {
+export function flattenCollapsible<T>(items: T[], isCollapsible: (item: T) => boolean, getChildren: (item: T) => T[] | undefined): T[] {
     return items.flatMap((item) => (isCollapsible(item) ? flattenCollapsible(getChildren(item) || [], isCollapsible, getChildren) : [item]));
 }
 
@@ -878,133 +882,135 @@ export function convertAppFormValuesToDialogSubmission(
         }
 
         switch (element.type) {
-        case DialogElementTypes.TEXT:
-        case DialogElementTypes.TEXTAREA:
-            if (element.subtype === 'number') {
-                const numValue = Number(value);
-                submission[element.name] = isNaN(numValue) ? String(value) : numValue;
-            } else {
-                const stringValue = String(value);
+            case DialogElementTypes.TEXT:
+            case DialogElementTypes.TEXTAREA:
+                if (element.subtype === 'number') {
+                    const numValue = Number(value);
+                    submission[element.name] = isNaN(numValue) ? String(value) : numValue;
+                } else {
+                    const stringValue = String(value);
 
-                if (options.enhanced) {
-                    if (element.min_length !== undefined && stringValue.length < element.min_length) {
-                        errors.push({
-                            field: element.name,
-                            message: `"${element.name}" field is not valid: Field value too short (${stringValue.length} < ${element.min_length})`,
-                            code: ValidationErrorCode.TOO_SHORT,
-                        });
+                    if (options.enhanced) {
+                        if (element.min_length !== undefined && stringValue.length < element.min_length) {
+                            errors.push({
+                                field: element.name,
+                                message: `"${element.name}" field is not valid: Field value too short (${stringValue.length} < ${element.min_length})`,
+                                code: ValidationErrorCode.TOO_SHORT,
+                            });
+                        }
+                        if (element.max_length !== undefined && stringValue.length > element.max_length) {
+                            errors.push({
+                                field: element.name,
+                                message: `"${element.name}" field is not valid: Field value too long (${stringValue.length} > ${element.max_length})`,
+                                code: ValidationErrorCode.TOO_LONG,
+                            });
+                        }
                     }
-                    if (element.max_length !== undefined && stringValue.length > element.max_length) {
-                        errors.push({
-                            field: element.name,
-                            message: `"${element.name}" field is not valid: Field value too long (${stringValue.length} > ${element.max_length})`,
-                            code: ValidationErrorCode.TOO_LONG,
-                        });
-                    }
+                    submission[element.name] = stringValue;
                 }
-                submission[element.name] = stringValue;
-            }
-            break;
+                break;
 
-        case DialogElementTypes.BOOL:
-            submission[element.name] = Boolean(value);
-            break;
+            case DialogElementTypes.BOOL:
+                submission[element.name] = Boolean(value);
+                break;
 
-        case DialogElementTypes.RADIO:
-            // Radio values are normally plain strings, but accept {label, value}
-            // objects for backwards compatibility with older code paths.
-            if (isAppSelectOption(value)) {
-                submission[element.name] = value.value;
-            } else {
-                submission[element.name] = String(value);
-            }
-            break;
+            case DialogElementTypes.RADIO:
+                // Radio values are normally plain strings, but accept {label, value}
+                // objects for backwards compatibility with older code paths.
+                if (isAppSelectOption(value)) {
+                    submission[element.name] = value.value;
+                } else {
+                    submission[element.name] = String(value);
+                }
+                break;
 
-        case DialogElementTypes.SELECT:
-            // Values are already converted to primitives by extractPrimitiveValues
-            // Only validate that the values exist in the options list
-            if (Array.isArray(value)) {
-                if (element.multiselect) {
-                    // Validate each value in multiselect array
-                    const validatedValues = element.options ? value.filter((val) => {
-                        const isValid = element.options!.some((opt) => opt.value === val);
+            case DialogElementTypes.SELECT:
+                // Values are already converted to primitives by extractPrimitiveValues
+                // Only validate that the values exist in the options list
+                if (Array.isArray(value)) {
+                    if (element.multiselect) {
+                        // Validate each value in multiselect array
+                        const validatedValues = element.options
+                            ? value.filter((val) => {
+                                  const isValid = element.options!.some((opt) => opt.value === val);
+                                  if (!isValid) {
+                                      errors.push({
+                                          field: element.name,
+                                          message: `"${element.name}" field is not valid: Selected value not found in options: ${val}`,
+                                          code: ValidationErrorCode.INVALID_FORMAT,
+                                      });
+                                  }
+                                  return isValid;
+                              })
+                            : value;
+                        submission[element.name] = validatedValues;
+                    } else {
+                        // Single select with array - take first value and validate
+                        const firstValue = value[0];
+                        if (firstValue !== undefined && element.options) {
+                            const isValid = element.options.some((opt) => opt.value === firstValue);
+                            if (isValid) {
+                                submission[element.name] = firstValue;
+                            } else {
+                                errors.push({
+                                    field: element.name,
+                                    message: `"${element.name}" field is not valid: Selected value not found in options: ${firstValue}`,
+                                    code: ValidationErrorCode.INVALID_FORMAT,
+                                });
+                                submission[element.name] = null;
+                            }
+                        } else {
+                            submission[element.name] = firstValue || null;
+                        }
+                    }
+                } else {
+                    // Single primitive value - validate if options exist
+                    if (element.options && options.enhanced && value !== null && value !== undefined) {
+                        const isValid = element.options.some((opt) => opt.value === value);
                         if (!isValid) {
                             errors.push({
                                 field: element.name,
-                                message: `"${element.name}" field is not valid: Selected value not found in options: ${val}`,
+                                message: `"${element.name}" field is not valid: Selected value not found in options: ${value}`,
                                 code: ValidationErrorCode.INVALID_FORMAT,
                             });
                         }
-                        return isValid;
-                    }) : value;
-                    submission[element.name] = validatedValues;
-                } else {
-                    // Single select with array - take first value and validate
-                    const firstValue = value[0];
-                    if (firstValue !== undefined && element.options) {
-                        const isValid = element.options.some((opt) => opt.value === firstValue);
-                        if (isValid) {
-                            submission[element.name] = firstValue;
-                        } else {
-                            errors.push({
-                                field: element.name,
-                                message: `"${element.name}" field is not valid: Selected value not found in options: ${firstValue}`,
-                                code: ValidationErrorCode.INVALID_FORMAT,
-                            });
-                            submission[element.name] = null;
-                        }
-                    } else {
-                        submission[element.name] = firstValue || null;
                     }
+                    submission[element.name] = value;
                 }
-            } else {
-                // Single primitive value - validate if options exist
-                if (element.options && options.enhanced && value !== null && value !== undefined) {
-                    const isValid = element.options.some((opt) => opt.value === value);
-                    if (!isValid) {
-                        errors.push({
-                            field: element.name,
-                            message: `"${element.name}" field is not valid: Selected value not found in options: ${value}`,
-                            code: ValidationErrorCode.INVALID_FORMAT,
-                        });
-                    }
+                break;
+            case DialogElementTypes.DATE:
+            case DialogElementTypes.DATETIME:
+                // Date and datetime values should be passed through as strings (ISO format)
+                submission[element.name] = String(value);
+                break;
+
+            case DialogElementTypes.CHECKBOX_GROUP:
+            case DialogElementTypes.CHECKBOX_MATRIX: {
+                const arrayValue = Array.isArray(value) ? value.map(String) : [String(value)];
+
+                // An empty array is a distinct "nothing selected" state that the
+                // null/undefined guard above does not catch, so enforce required here.
+                if (arrayValue.length === 0 && !element.optional && options.enhanced) {
+                    errors.push({
+                        field: element.name,
+                        message: `"${element.name}" field is not valid: Required field has no selected values`,
+                        code: ValidationErrorCode.REQUIRED,
+                    });
                 }
-                submission[element.name] = value;
+                submission[element.name] = arrayValue;
+                break;
             }
-            break;
-        case DialogElementTypes.DATE:
-        case DialogElementTypes.DATETIME:
-            // Date and datetime values should be passed through as strings (ISO format)
-            submission[element.name] = String(value);
-            break;
 
-        case DialogElementTypes.CHECKBOX_GROUP:
-        case DialogElementTypes.CHECKBOX_MATRIX: {
-            const arrayValue = Array.isArray(value) ? value.map(String) : [String(value)];
+            case DialogElementTypes.FILE:
+                // File elements store file IDs as strings
+                submission[element.name] = String(value || '');
+                break;
 
-            // An empty array is a distinct "nothing selected" state that the
-            // null/undefined guard above does not catch, so enforce required here.
-            if (arrayValue.length === 0 && !element.optional && options.enhanced) {
-                errors.push({
-                    field: element.name,
-                    message: `"${element.name}" field is not valid: Required field has no selected values`,
-                    code: ValidationErrorCode.REQUIRED,
-                });
-            }
-            submission[element.name] = arrayValue;
-            break;
-        }
+            case DialogElementTypes.ACTION_BUTTON:
+                break;
 
-        case DialogElementTypes.FILE:
-            // File elements store file IDs as strings
-            submission[element.name] = String(value || '');
-            break;
-
-        case DialogElementTypes.ACTION_BUTTON:
-            break;
-
-        default:
-            submission[element.name] = String(value);
+            default:
+                submission[element.name] = String(value);
         }
     });
 

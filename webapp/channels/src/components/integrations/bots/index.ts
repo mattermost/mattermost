@@ -10,7 +10,15 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {loadBots, disableBot, enableBot} from 'mattermost-redux/actions/bots';
 import {getAppsBotIDs as fetchAppsBotIDs} from 'mattermost-redux/actions/integrations';
-import {createUserAccessToken, revokeUserAccessToken, enableUserAccessToken, disableUserAccessToken, getUserAccessTokensForUser, getUser, rotateUserAccessToken} from 'mattermost-redux/actions/users';
+import {
+    createUserAccessToken,
+    revokeUserAccessToken,
+    enableUserAccessToken,
+    disableUserAccessToken,
+    getUserAccessTokensForUser,
+    getUser,
+    rotateUserAccessToken,
+} from 'mattermost-redux/actions/users';
 import {appsEnabled} from 'mattermost-redux/selectors/entities/apps';
 import {getExternalBotAccounts} from 'mattermost-redux/selectors/entities/bots';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
@@ -29,21 +37,18 @@ function mapStateToProps(state: GlobalState) {
     const maxLifetimeDays = parseInt(config.MaximumPersonalAccessTokenLifetimeDays || '0', 10);
     const bots = getExternalBotAccounts(state);
     const botValues = Object.values(bots);
-    const owners = botValues.
-        reduce((result: Record<string, UserProfile>, bot: BotType) => {
-            result[bot.user_id] = UserSelectors.getUser(state, bot.owner_id);
-            return result;
-        }, {});
-    const users = botValues.
-        reduce((result: Record<string, UserProfile>, bot: BotType) => {
-            result[bot.user_id] = UserSelectors.getUser(state, bot.user_id);
-            return result;
-        }, {});
-    const pluginDisplayNames = botValues.
-        reduce((result: Record<string, string>, bot: BotType) => {
-            result[bot.user_id] = getPluginDisplayName(state, bot.owner_id);
-            return result;
-        }, {});
+    const owners = botValues.reduce((result: Record<string, UserProfile>, bot: BotType) => {
+        result[bot.user_id] = UserSelectors.getUser(state, bot.owner_id);
+        return result;
+    }, {});
+    const users = botValues.reduce((result: Record<string, UserProfile>, bot: BotType) => {
+        result[bot.user_id] = UserSelectors.getUser(state, bot.user_id);
+        return result;
+    }, {});
+    const pluginDisplayNames = botValues.reduce((result: Record<string, string>, bot: BotType) => {
+        result[bot.user_id] = getPluginDisplayName(state, bot.owner_id);
+        return result;
+    }, {});
 
     return {
         createBots,
@@ -60,19 +65,22 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            fetchAppsBotIDs,
-            loadBots,
-            getUserAccessTokensForUser,
-            createUserAccessToken,
-            revokeUserAccessToken,
-            enableUserAccessToken,
-            disableUserAccessToken,
-            rotateUserAccessToken,
-            getUser,
-            disableBot,
-            enableBot,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                fetchAppsBotIDs,
+                loadBots,
+                getUserAccessTokensForUser,
+                createUserAccessToken,
+                revokeUserAccessToken,
+                enableUserAccessToken,
+                disableUserAccessToken,
+                rotateUserAccessToken,
+                getUser,
+                disableBot,
+                enableBot,
+            },
+            dispatch,
+        ),
     };
 }
 

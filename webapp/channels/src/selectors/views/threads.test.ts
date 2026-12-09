@@ -8,39 +8,40 @@ import type {GlobalState} from 'types/store';
 import * as selectors from './threads';
 
 describe('selectors/views/threads', () => {
-    const makeState = (selectedThreadId: string | null, selectedPostId: string, isSidebarOpen = true) => ({
-        entities: {
-            teams: {
-                currentTeamId: 'current_team_id',
+    const makeState = (selectedThreadId: string | null, selectedPostId: string, isSidebarOpen = true) =>
+        ({
+            entities: {
                 teams: {
-                    current_team_id: TestHelper.getTeamMock({id: 'current_team_id', name: 'current-team'}),
+                    currentTeamId: 'current_team_id',
+                    teams: {
+                        current_team_id: TestHelper.getTeamMock({id: 'current_team_id', name: 'current-team'}),
+                    },
+                },
+                threads: {
+                    selected_thread_id: {
+                        id: 'selected_thread_id',
+                    },
+                    selected_post_id: {
+                        id: 'selected_post_id',
+                    },
+                    post_id: {
+                        id: 'post_id',
+                    },
                 },
             },
-            threads: {
-                selected_thread_id: {
-                    id: 'selected_thread_id',
+            views: {
+                threads: {
+                    selectedThreadIdInTeam: {
+                        current_team_id: selectedThreadId,
+                    },
                 },
-                selected_post_id: {
-                    id: 'selected_post_id',
+                rhs: {
+                    selectedPostId,
+                    isSidebarOpen,
                 },
-                post_id: {
-                    id: 'post_id',
-                },
+                rhsSuppressed: false,
             },
-        },
-        views: {
-            threads: {
-                selectedThreadIdInTeam: {
-                    current_team_id: selectedThreadId,
-                },
-            },
-            rhs: {
-                selectedPostId,
-                isSidebarOpen,
-            },
-            rhsSuppressed: false,
-        },
-    }) as unknown as GlobalState;
+        }) as unknown as GlobalState;
 
     describe('isThreadOpen', () => {
         test('should return true when a specific thread is open', () => {

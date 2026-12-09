@@ -11,9 +11,9 @@ import type {AutoTranslationSettings} from '@mattermost/types/config';
 import DropdownSetting from 'components/admin_console/dropdown_setting';
 import useGetLLMServices from 'components/common/hooks/useGetLLMServices';
 
-import './localization.scss';
-
 import {type SystemConsoleCustomSettingsComponentProps} from '../schema_admin_settings';
+
+import './localization.scss';
 
 type AgentsSettingsState = {
     LLMServiceID: string;
@@ -27,14 +27,17 @@ export default function AgentsSettings(props: SystemConsoleCustomSettingsCompone
         LLMServiceID: values.Agents?.LLMServiceID || '',
     });
 
-    const handleChange = useCallback((id: string, value: string) => {
-        const updatedSettings = {
-            ...agentsSettings,
-            [id]: value,
-        };
-        setAgentsSettings(updatedSettings);
-        props.onChange('Agents', updatedSettings);
-    }, [props, agentsSettings]);
+    const handleChange = useCallback(
+        (id: string, value: string) => {
+            const updatedSettings = {
+                ...agentsSettings,
+                [id]: value,
+            };
+            setAgentsSettings(updatedSettings);
+            props.onChange('Agents', updatedSettings);
+        },
+        [props, agentsSettings],
+    );
 
     const llmServicesOptions = useMemo(() => {
         return ((services || []) as LLMService[]).map((service: LLMService) => ({value: service.id, text: service.name}));
@@ -44,9 +47,8 @@ export default function AgentsSettings(props: SystemConsoleCustomSettingsCompone
 
     // A saved ID that matches no service would otherwise render as the first option,
     // making the broken selection look valid and impossible to re-select.
-    const selectedServiceUnavailable = hasLLMServices &&
-        Boolean(agentsSettings.LLMServiceID) &&
-        !llmServicesOptions.some((option) => option.value === agentsSettings.LLMServiceID);
+    const selectedServiceUnavailable =
+        hasLLMServices && Boolean(agentsSettings.LLMServiceID) && !llmServicesOptions.some((option) => option.value === agentsSettings.LLMServiceID);
 
     const dropdownValues = useMemo(() => {
         if (!hasLLMServices) {
@@ -56,10 +58,13 @@ export default function AgentsSettings(props: SystemConsoleCustomSettingsCompone
             return [
                 {
                     value: agentsSettings.LLMServiceID,
-                    text: formatMessage({
-                        id: 'admin.site.localization.autoTranslationLLMServiceUnavailableOption',
-                        defaultMessage: 'Unavailable service ({serviceId})',
-                    }, {serviceId: agentsSettings.LLMServiceID}),
+                    text: formatMessage(
+                        {
+                            id: 'admin.site.localization.autoTranslationLLMServiceUnavailableOption',
+                            defaultMessage: 'Unavailable service ({serviceId})',
+                        },
+                        {serviceId: agentsSettings.LLMServiceID},
+                    ),
                 },
                 ...llmServicesOptions,
             ];
@@ -88,7 +93,7 @@ export default function AgentsSettings(props: SystemConsoleCustomSettingsCompone
                     <div className='ai-service-help-text'>
                         {selectedServiceUnavailable && (
                             <div className='auto-translation-provider-error-message'>
-                                <i className='icon icon-alert-outline'/>
+                                <i className='icon icon-alert-outline' />
                                 <FormattedMessage
                                     id='admin.site.localization.autoTranslationLLMServiceUnavailable'
                                     defaultMessage='The selected AI service is no longer available in the Agents plugin. Select an available service and save.'
@@ -107,7 +112,7 @@ export default function AgentsSettings(props: SystemConsoleCustomSettingsCompone
                                 id='admin.site.localization.goToAgentsConfig'
                                 defaultMessage='Go to Agents plugin config'
                             />
-                            <i className='icon icon-chevron-right'/>
+                            <i className='icon icon-chevron-right' />
                         </Link>
                     </div>
                 }

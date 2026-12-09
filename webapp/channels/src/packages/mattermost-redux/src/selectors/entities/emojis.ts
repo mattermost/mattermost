@@ -26,17 +26,13 @@ export const getCustomEmojis: (state: GlobalState) => IDMappedObjects<CustomEmoj
     },
 );
 
-export const getCustomEmojisAsMap: (state: GlobalState) => Map<string, CustomEmoji> = createSelector(
-    'getCustomEmojisAsMap',
-    getCustomEmojis,
-    (emojis) => {
-        const map = new Map();
-        Object.keys(emojis).forEach((key: string) => {
-            map.set(key, emojis[key]);
-        });
-        return map;
-    },
-);
+export const getCustomEmojisAsMap: (state: GlobalState) => Map<string, CustomEmoji> = createSelector('getCustomEmojisAsMap', getCustomEmojis, (emojis) => {
+    const map = new Map();
+    Object.keys(emojis).forEach((key: string) => {
+        map.set(key, emojis[key]);
+    });
+    return map;
+});
 
 export const getCustomEmojisByName: (state: GlobalState) => Map<string, CustomEmoji> = createSelector(
     'getCustomEmojisByName',
@@ -56,8 +52,6 @@ export const getCustomEmojiIdsSortedByName: (state: GlobalState) => string[] = c
     'getCustomEmojiIdsSortedByName',
     getCustomEmojis,
     (emojis: IDMappedObjects<CustomEmoji>): string[] => {
-        return Object.keys(emojis).sort(
-            (a: string, b: string): number => emojis[a].name.localeCompare(emojis[b].name),
-        );
+        return Object.keys(emojis).sort((a: string, b: string): number => emojis[a].name.localeCompare(emojis[b].name));
     },
 );

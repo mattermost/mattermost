@@ -219,7 +219,7 @@ export function quoteTextFromPost(postId: string, isRHS: boolean, text: string):
             return {data: false};
         }
 
-        const rootId = isRHS ? (post.root_id || post.id) : '';
+        const rootId = isRHS ? post.root_id || post.id : '';
         dispatch(quoteTextInDraft(post.channel_id, rootId, text));
 
         return {data: true};

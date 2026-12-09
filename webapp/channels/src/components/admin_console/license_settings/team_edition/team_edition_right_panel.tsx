@@ -12,12 +12,7 @@ import ExternalLink from 'components/external_link';
 import {LicenseLinks} from 'utils/constants';
 
 const TeamEditionRightPanel: React.FC = () => {
-    const upgradeAdvantages = [
-        'AD/LDAP Group Sync',
-        'High Availability',
-        'Advanced compliance',
-        'And more...',
-    ];
+    const upgradeAdvantages = ['AD/LDAP Group Sync', 'High Availability', 'Advanced compliance', 'And more...'];
 
     return (
         <div className='TeamEditionRightPanel'>
@@ -46,7 +41,8 @@ const TeamEditionRightPanel: React.FC = () => {
                             className='item'
                             key={i.toString()}
                         >
-                            <i className='fa fa-lock'/>{item}
+                            <i className='fa fa-lock' />
+                            {item}
                         </div>
                     );
                 })}

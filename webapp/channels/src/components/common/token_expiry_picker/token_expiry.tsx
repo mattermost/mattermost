@@ -40,7 +40,7 @@ export function endOfLocalDayFromIsoDate(isoDate: string): number {
 // cap slightly later than this, so the clamped value stays safely under it.
 export function clampExpiresAtToMaxLifetime(expiresAt: number, maxLifetimeDays: number): number {
     if (expiresAt > 0 && maxLifetimeDays > 0) {
-        return Math.min(expiresAt, Date.now() + (maxLifetimeDays * MS_PER_DAY));
+        return Math.min(expiresAt, Date.now() + maxLifetimeDays * MS_PER_DAY);
     }
     return expiresAt;
 }
@@ -113,37 +113,43 @@ export function deriveTokenStatus(token: {is_active: boolean; expires_at?: numbe
 
 export function mapServerErrorIdToMessage(errorId?: string, maxDays?: number): React.ReactNode | null {
     switch (errorId) {
-    case 'app.user_access_token.expires_at_required.app_error':
-    case 'expires_at_required':
-        return (
-            <FormattedMessage
-                id='user.settings.tokens.expiryRequired'
-                defaultMessage='An expiry date is required.'
-            />
-        );
-    case 'app.user_access_token.expires_at_in_past.app_error':
-    case 'expires_at_in_past':
-        return (
-            <FormattedMessage
-                id='user.settings.tokens.expiryInPast'
-                defaultMessage='Expiry must be in the future.'
-            />
-        );
-    case 'app.user_access_token.expires_at_too_far.app_error':
-    case 'expires_at_too_far':
-        return (
-            <FormattedMessage
-                id='user.settings.tokens.expiryTooFar'
-                defaultMessage='Expiry can be at most {days, number} {days, plural, one {day} other {days}} from now.'
-                values={{days: maxDays ?? 0}}
-            />
-        );
-    default:
-        return null;
+        case 'app.user_access_token.expires_at_required.app_error':
+        case 'expires_at_required':
+            return (
+                <FormattedMessage
+                    id='user.settings.tokens.expiryRequired'
+                    defaultMessage='An expiry date is required.'
+                />
+            );
+        case 'app.user_access_token.expires_at_in_past.app_error':
+        case 'expires_at_in_past':
+            return (
+                <FormattedMessage
+                    id='user.settings.tokens.expiryInPast'
+                    defaultMessage='Expiry must be in the future.'
+                />
+            );
+        case 'app.user_access_token.expires_at_too_far.app_error':
+        case 'expires_at_too_far':
+            return (
+                <FormattedMessage
+                    id='user.settings.tokens.expiryTooFar'
+                    defaultMessage='Expiry can be at most {days, number} {days, plural, one {day} other {days}} from now.'
+                    values={{days: maxDays ?? 0}}
+                />
+            );
+        default:
+            return null;
     }
 }
 
-export function getExpiryValidationError(expiryPreset: ExpiryPreset, customExpiryDate: string, maxLifetimeDays: number, enforceExpiry: boolean, allowExpiry = true): React.ReactNode | null {
+export function getExpiryValidationError(
+    expiryPreset: ExpiryPreset,
+    customExpiryDate: string,
+    maxLifetimeDays: number,
+    enforceExpiry: boolean,
+    allowExpiry = true,
+): React.ReactNode | null {
     if (!allowExpiry) {
         return null;
     }

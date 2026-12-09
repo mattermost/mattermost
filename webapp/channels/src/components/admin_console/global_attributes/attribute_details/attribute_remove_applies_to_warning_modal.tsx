@@ -47,16 +47,18 @@ export const useConfirmRemoveAppliesTo = () => {
                 }
             };
 
-            dispatch(openModal({
-                modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_REMOVE_APPLIES_TO,
-                dialogType: ConfirmRemoveAppliesToModal,
-                dialogProps: {
-                    resourceTypes,
-                    onConfirm: () => resolveOnce(true),
-                    onCancel: () => resolveOnce(false),
-                    onExited: () => resolveOnce(false),
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_REMOVE_APPLIES_TO,
+                    dialogType: ConfirmRemoveAppliesToModal,
+                    dialogProps: {
+                        resourceTypes,
+                        onConfirm: () => resolveOnce(true),
+                        onCancel: () => resolveOnce(false),
+                        onExited: () => resolveOnce(false),
+                    },
+                }),
+            );
         });
     };
 };
@@ -66,10 +68,13 @@ function ConfirmRemoveAppliesToModal({resourceTypes, onConfirm, onCancel, onExit
 
     const resources = resourceTypes.map((type) => formatMessage(resourceTypeLabels[type])).join(', ');
 
-    const title = formatMessage({
-        id: 'admin.global_attributes.confirm.remove_applies_to.title',
-        defaultMessage: 'Remove {resources}?',
-    }, {resources});
+    const title = formatMessage(
+        {
+            id: 'admin.global_attributes.confirm.remove_applies_to.title',
+            defaultMessage: 'Remove {resources}?',
+        },
+        {resources},
+    );
 
     const confirmButtonText = formatMessage({
         id: 'admin.global_attributes.confirm.remove_applies_to.button',

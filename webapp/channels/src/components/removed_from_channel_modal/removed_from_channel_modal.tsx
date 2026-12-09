@@ -75,9 +75,7 @@ export default class RemovedFromChannelModal extends React.PureComponent<Props, 
                             id='removed_channel.from'
                             defaultMessage='Removed from '
                         />
-                        <span className='name'>
-                            {channelName}
-                        </span>
+                        <span className='name'>{channelName}</span>
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
@@ -87,7 +85,7 @@ export default class RemovedFromChannelModal extends React.PureComponent<Props, 
                             defaultMessage='{remover} removed you from {channel}'
                             values={{
                                 remover,
-                                channel: (channelName),
+                                channel: channelName,
                             }}
                         />
                     </p>

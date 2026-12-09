@@ -22,91 +22,90 @@ const initialState: RecapsState = {
 
 export default function recapsReducer(state = initialState, action: MMReduxAction): RecapsState {
     switch (action.type) {
-    case RecapTypes.RECEIVED_RECAP: {
-        const recap = action.data as Recap;
-        const nextState = {...state};
-        nextState.byId = {
-            ...state.byId,
-            [recap.id]: recap,
-        };
-        if (!state.allIds.includes(recap.id)) {
-            nextState.allIds = [...state.allIds, recap.id];
-        }
-        return nextState;
-    }
-
-    case RecapTypes.RECEIVED_RECAPS: {
-        const recaps = action.data as Recap[];
-        const nextState = {...state};
-        const newById: Record<string, Recap> = {...state.byId};
-        const newAllIds = new Set(state.allIds);
-
-        recaps.forEach((recap) => {
-            newById[recap.id] = recap;
-            newAllIds.add(recap.id);
-        });
-
-        nextState.byId = newById;
-        nextState.allIds = Array.from(newAllIds);
-        return nextState;
-    }
-
-    case RecapTypes.DELETE_RECAP_SUCCESS: {
-        const {recapId} = action.data as {recapId: string};
-        const nextState = {...state};
-        const newById = {...state.byId};
-        delete newById[recapId];
-
-        nextState.byId = newById;
-        nextState.allIds = state.allIds.filter((id) => id !== recapId);
-        return nextState;
-    }
-
-    // Scheduled Recap Actions
-    case RecapTypes.RECEIVED_SCHEDULED_RECAP: {
-        const recap = action.data as ScheduledRecap;
-        return {
-            ...state,
-            scheduledRecaps: {
-                ...state.scheduledRecaps,
+        case RecapTypes.RECEIVED_RECAP: {
+            const recap = action.data as Recap;
+            const nextState = {...state};
+            nextState.byId = {
+                ...state.byId,
                 [recap.id]: recap,
-            },
-        };
-    }
-
-    case RecapTypes.RECEIVED_SCHEDULED_RECAPS: {
-        const recaps = action.data as ScheduledRecap[];
-        const newScheduledRecaps: Record<string, ScheduledRecap> = {};
-        for (const recap of recaps) {
-            newScheduledRecaps[recap.id] = recap;
+            };
+            if (!state.allIds.includes(recap.id)) {
+                nextState.allIds = [...state.allIds, recap.id];
+            }
+            return nextState;
         }
-        return {
-            ...state,
-            scheduledRecaps: newScheduledRecaps,
-        };
-    }
 
-    case RecapTypes.RECEIVED_RECAP_LIMIT_STATUS:
-        return {
-            ...state,
-            limitStatus: action.data as RecapLimitStatus,
-        };
+        case RecapTypes.RECEIVED_RECAPS: {
+            const recaps = action.data as Recap[];
+            const nextState = {...state};
+            const newById: Record<string, Recap> = {...state.byId};
+            const newAllIds = new Set(state.allIds);
 
-    case RecapTypes.DELETE_SCHEDULED_RECAP_SUCCESS: {
-        const {id} = action.data as {id: string};
-        const newScheduledRecaps = {...state.scheduledRecaps};
-        delete newScheduledRecaps[id];
-        return {
-            ...state,
-            scheduledRecaps: newScheduledRecaps,
-        };
-    }
+            recaps.forEach((recap) => {
+                newById[recap.id] = recap;
+                newAllIds.add(recap.id);
+            });
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return initialState;
+            nextState.byId = newById;
+            nextState.allIds = Array.from(newAllIds);
+            return nextState;
+        }
 
-    default:
-        return state;
+        case RecapTypes.DELETE_RECAP_SUCCESS: {
+            const {recapId} = action.data as {recapId: string};
+            const nextState = {...state};
+            const newById = {...state.byId};
+            delete newById[recapId];
+
+            nextState.byId = newById;
+            nextState.allIds = state.allIds.filter((id) => id !== recapId);
+            return nextState;
+        }
+
+        // Scheduled Recap Actions
+        case RecapTypes.RECEIVED_SCHEDULED_RECAP: {
+            const recap = action.data as ScheduledRecap;
+            return {
+                ...state,
+                scheduledRecaps: {
+                    ...state.scheduledRecaps,
+                    [recap.id]: recap,
+                },
+            };
+        }
+
+        case RecapTypes.RECEIVED_SCHEDULED_RECAPS: {
+            const recaps = action.data as ScheduledRecap[];
+            const newScheduledRecaps: Record<string, ScheduledRecap> = {};
+            for (const recap of recaps) {
+                newScheduledRecaps[recap.id] = recap;
+            }
+            return {
+                ...state,
+                scheduledRecaps: newScheduledRecaps,
+            };
+        }
+
+        case RecapTypes.RECEIVED_RECAP_LIMIT_STATUS:
+            return {
+                ...state,
+                limitStatus: action.data as RecapLimitStatus,
+            };
+
+        case RecapTypes.DELETE_SCHEDULED_RECAP_SUCCESS: {
+            const {id} = action.data as {id: string};
+            const newScheduledRecaps = {...state.scheduledRecaps};
+            delete newScheduledRecaps[id];
+            return {
+                ...state,
+                scheduledRecaps: newScheduledRecaps,
+            };
+        }
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return initialState;
+
+        default:
+            return state;
     }
 }
-

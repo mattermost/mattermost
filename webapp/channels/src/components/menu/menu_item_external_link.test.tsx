@@ -3,11 +3,7 @@
 
 import React from 'react';
 
-import {
-    fireEvent,
-    renderWithContext,
-    screen,
-} from 'tests/react_testing_utils';
+import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
 
 import {WithTestMenuContext} from './menu_context_test';
 import {MenuItemExternalLink} from './menu_item_external_link';

@@ -14,18 +14,14 @@ import {oxfordJoinNames} from 'components/property_fields/graph';
 
 import {ModalIdentifiers} from 'utils/constants';
 
-import {
-    findOrphansAfterDelete,
-    getChildren,
-    removeOption,
-} from './graph_utils';
+import {findOrphansAfterDelete, getChildren, removeOption} from './graph_utils';
 
 import './delete_modal.scss';
 
 export type GraphNodeDeleteViewModel =
-    | {variant: 'direct'; optionName: string} |
-    {variant: 'blocked'; optionName: string; orphanCount: number; firstOrphan: string} |
-    {variant: 'safe'; optionName: string; survivingChildren: string[]};
+    | {variant: 'direct'; optionName: string}
+    | {variant: 'blocked'; optionName: string; orphanCount: number; firstOrphan: string}
+    | {variant: 'safe'; optionName: string; survivingChildren: string[]};
 
 type Props = {
     optionName: string;
@@ -37,10 +33,7 @@ type Props = {
 // GenericModal only shows Cancel when handleCancel is set.
 const noop = () => {};
 
-export function buildGraphNodeDeleteViewModel(
-    options: PropertyFieldOption[],
-    optionName: string,
-): GraphNodeDeleteViewModel | null {
+export function buildGraphNodeDeleteViewModel(options: PropertyFieldOption[], optionName: string): GraphNodeDeleteViewModel | null {
     if (!options.some((option) => option.name === optionName)) {
         return null;
     }
@@ -74,7 +67,8 @@ const messages = defineMessages({
     },
     blockedLead: {
         id: 'admin.global_attributes.attribute_details.graph.delete.blocked.lead',
-        defaultMessage: "{count, plural, one {Child values need a parent. {name} is the only parent of 1 child value, so it can't be deleted until that child is moved or deleted.} other {Child values need a parent. {name} is the only parent of {count} child values, so it can't be deleted until those children are moved or deleted.}}",
+        defaultMessage:
+            "{count, plural, one {Child values need a parent. {name} is the only parent of 1 child value, so it can't be deleted until that child is moved or deleted.} other {Child values need a parent. {name} is the only parent of {count} child values, so it can't be deleted until those children are moved or deleted.}}",
     },
     goToOrphan: {
         id: 'admin.global_attributes.attribute_details.graph.delete.blocked.go_to',
@@ -86,7 +80,8 @@ const messages = defineMessages({
     },
     safeLead: {
         id: 'admin.global_attributes.attribute_details.graph.delete.safe.lead',
-        defaultMessage: '{count, plural, one {1 child ({children}) of this value has other parent values, so it will not be removed. Are you sure you want to delete {name}?} other {{count} children ({children}) of this value have other parent values, so they will not be removed. Are you sure you want to delete {name}?}}',
+        defaultMessage:
+            '{count, plural, one {1 child ({children}) of this value has other parent values, so it will not be removed. Are you sure you want to delete {name}?} other {{count} children ({children}) of this value have other parent values, so they will not be removed. Are you sure you want to delete {name}?}}',
     },
     deleteValue: {
         id: 'admin.global_attributes.attribute_details.graph.delete.safe.confirm',
@@ -101,40 +96,45 @@ export function useGraphNodeDelete(
 ): (optionName: string) => void {
     const dispatch = useDispatch();
 
-    return useCallback((optionName: string) => {
-        const model = buildGraphNodeDeleteViewModel(options, optionName);
-        if (!model) {
-            return;
-        }
+    return useCallback(
+        (optionName: string) => {
+            const model = buildGraphNodeDeleteViewModel(options, optionName);
+            if (!model) {
+                return;
+            }
 
-        if (model.variant === 'direct') {
-            onOptionsChange(removeOption(options, optionName));
-            return;
-        }
+            if (model.variant === 'direct') {
+                onOptionsChange(removeOption(options, optionName));
+                return;
+            }
 
-        let pendingGoTo: string | null = null;
+            let pendingGoTo: string | null = null;
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.GRAPH_NODE_DELETE,
-            dialogType: AttributeGraphDeleteModal,
-            dialogProps: {
-                optionName,
-                options,
-                onConfirm: () => {
-                    if (model.variant === 'blocked') {
-                        pendingGoTo = model.firstOrphan;
-                        return;
-                    }
-                    onOptionsChange(removeOption(options, optionName));
-                },
-                onExited: () => {
-                    if (pendingGoTo) {
-                        onGoToOrphan(pendingGoTo);
-                    }
-                },
-            },
-        }));
-    }, [dispatch, options, onOptionsChange, onGoToOrphan]);
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.GRAPH_NODE_DELETE,
+                    dialogType: AttributeGraphDeleteModal,
+                    dialogProps: {
+                        optionName,
+                        options,
+                        onConfirm: () => {
+                            if (model.variant === 'blocked') {
+                                pendingGoTo = model.firstOrphan;
+                                return;
+                            }
+                            onOptionsChange(removeOption(options, optionName));
+                        },
+                        onExited: () => {
+                            if (pendingGoTo) {
+                                onGoToOrphan(pendingGoTo);
+                            }
+                        },
+                    },
+                }),
+            );
+        },
+        [dispatch, options, onOptionsChange, onGoToOrphan],
+    );
 }
 
 function AttributeGraphDeleteModal({optionName, options, onConfirm, onExited}: Props) {
@@ -145,62 +145,62 @@ function AttributeGraphDeleteModal({optionName, options, onConfirm, onExited}: P
     }
 
     switch (model.variant) {
-    case 'direct':
-        return null;
-    case 'blocked':
-        return (
-            <GenericModal
-                compassDesign={true}
-                modalHeaderText={formatMessage(messages.blockedTitle, {name: model.optionName})}
-                confirmButtonText={formatMessage(messages.goToOrphan, {name: model.firstOrphan})}
-                handleCancel={noop}
-                handleConfirm={onConfirm}
-                onExited={onExited}
-                dataTestId='attributeGraphDeleteModal'
-            >
-                <div className='attribute-graph-delete-modal'>
-                    <p>
-                        <FormattedMessage
-                            {...messages.blockedLead}
-                            values={{
-                                count: model.orphanCount,
-                                name: <strong>{model.optionName}</strong>,
-                            }}
-                        />
-                    </p>
-                </div>
-            </GenericModal>
-        );
-    case 'safe':
-        return (
-            <GenericModal
-                compassDesign={true}
-                modalHeaderText={formatMessage(messages.safeTitle, {name: model.optionName})}
-                confirmButtonText={formatMessage(messages.deleteValue)}
-                destructive={true}
-                handleCancel={noop}
-                handleConfirm={onConfirm}
-                onExited={onExited}
-                dataTestId='attributeGraphDeleteModal'
-            >
-                <div className='attribute-graph-delete-modal'>
-                    <p>
-                        <FormattedMessage
-                            {...messages.safeLead}
-                            values={{
-                                count: model.survivingChildren.length,
-                                children: oxfordJoinNames(model.survivingChildren),
-                                name: <strong>{model.optionName}</strong>,
-                            }}
-                        />
-                    </p>
-                </div>
-            </GenericModal>
-        );
-    default: {
-        const exhaustiveCheck: never = model;
-        return exhaustiveCheck;
-    }
+        case 'direct':
+            return null;
+        case 'blocked':
+            return (
+                <GenericModal
+                    compassDesign={true}
+                    modalHeaderText={formatMessage(messages.blockedTitle, {name: model.optionName})}
+                    confirmButtonText={formatMessage(messages.goToOrphan, {name: model.firstOrphan})}
+                    handleCancel={noop}
+                    handleConfirm={onConfirm}
+                    onExited={onExited}
+                    dataTestId='attributeGraphDeleteModal'
+                >
+                    <div className='attribute-graph-delete-modal'>
+                        <p>
+                            <FormattedMessage
+                                {...messages.blockedLead}
+                                values={{
+                                    count: model.orphanCount,
+                                    name: <strong>{model.optionName}</strong>,
+                                }}
+                            />
+                        </p>
+                    </div>
+                </GenericModal>
+            );
+        case 'safe':
+            return (
+                <GenericModal
+                    compassDesign={true}
+                    modalHeaderText={formatMessage(messages.safeTitle, {name: model.optionName})}
+                    confirmButtonText={formatMessage(messages.deleteValue)}
+                    destructive={true}
+                    handleCancel={noop}
+                    handleConfirm={onConfirm}
+                    onExited={onExited}
+                    dataTestId='attributeGraphDeleteModal'
+                >
+                    <div className='attribute-graph-delete-modal'>
+                        <p>
+                            <FormattedMessage
+                                {...messages.safeLead}
+                                values={{
+                                    count: model.survivingChildren.length,
+                                    children: oxfordJoinNames(model.survivingChildren),
+                                    name: <strong>{model.optionName}</strong>,
+                                }}
+                            />
+                        </p>
+                    </div>
+                </GenericModal>
+            );
+        default: {
+            const exhaustiveCheck: never = model;
+            return exhaustiveCheck;
+        }
     }
 }
 

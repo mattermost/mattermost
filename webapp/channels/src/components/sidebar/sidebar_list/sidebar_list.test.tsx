@@ -18,9 +18,7 @@ import {SidebarList as SidebarListComponent} from './sidebar_list';
 
 jest.mock('components/async_load', () => ({
     makeAsyncComponent: (displayName: string) => {
-        const Component = (props: {children?: React.ReactNode}) => (
-            <div data-testid={displayName}>{props.children}</div>
-        );
+        const Component = (props: {children?: React.ReactNode}) => <div data-testid={displayName}>{props.children}</div>;
         Component.displayName = displayName;
         return Component;
     },
@@ -55,7 +53,7 @@ jest.mock('components/common/scrollbars', () => {
     });
 });
 
-jest.mock('components/sidebar/sidebar_category', () => () => <div data-testid='sidebar-category'/>);
+jest.mock('components/sidebar/sidebar_category', () => () => <div data-testid='sidebar-category' />);
 
 describe('SidebarList', () => {
     const intl = {
@@ -303,9 +301,11 @@ describe('SidebarList', () => {
     });
 
     test('should set the dragging state based on type', () => {
-        const querySpy = jest.spyOn(document, 'querySelectorAll').mockReturnValue([{
-            style: {},
-        }] as any);
+        const querySpy = jest.spyOn(document, 'querySelectorAll').mockReturnValue([
+            {
+                style: {},
+            },
+        ] as any);
 
         const sidebarListRef = React.createRef<SidebarListComponent>();
         renderWithContext(
@@ -468,6 +468,10 @@ describe('SidebarList', () => {
         };
 
         instance.onDragEnd(channelResult);
-        expect(baseProps.actions.moveChannelsInSidebar).toHaveBeenCalledWith(channelResult.destination!.droppableId, channelResult.destination!.index, channelResult.draggableId);
+        expect(baseProps.actions.moveChannelsInSidebar).toHaveBeenCalledWith(
+            channelResult.destination!.droppableId,
+            channelResult.destination!.index,
+            channelResult.draggableId,
+        );
     });
 });

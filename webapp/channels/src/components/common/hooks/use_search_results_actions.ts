@@ -8,7 +8,14 @@ import {getMoreFilesForSearch, getMorePostsForSearch} from 'mattermost-redux/act
 import {getCurrentChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 
-import {filterFilesSearchByExt, showChannelFiles, showSearchResults, updateSearchTeam as updateSearchTeamAction, updateSearchTerms as updateSearchTermsAction, updateSearchType as updateSearchTypeAction} from 'actions/views/rhs';
+import {
+    filterFilesSearchByExt,
+    showChannelFiles,
+    showSearchResults,
+    updateSearchTeam as updateSearchTeamAction,
+    updateSearchTerms as updateSearchTermsAction,
+    updateSearchType as updateSearchTypeAction,
+} from 'actions/views/rhs';
 import {getExplicitSearchTeam, getRhsState, getSearchTeam, getSearchTerms} from 'selectors/rhs';
 
 import type {SearchFilterType} from 'components/search/types';
@@ -47,70 +54,106 @@ export default function useSearchResultsActions() {
         dispatch(getMoreFilesForSearch(isAllTeamsSearch ? '' : searchTeam));
     }, [dispatch, isFileSearchAvailable, isAllTeamsSearch, searchTeam]);
 
-    const handleSetSearchFilter = useCallback((filterType: SearchFilterType) => {
-        switch (filterType) {
-        case 'documents':
-            dispatch(filterFilesSearchByExt(['doc', 'pdf', 'docx', 'odt', 'rtf', 'txt']));
-            break;
-        case 'spreadsheets':
-            dispatch(filterFilesSearchByExt(['xls', 'xlsx', 'ods']));
-            break;
-        case 'presentations':
-            dispatch(filterFilesSearchByExt(['ppt', 'pptx', 'odp']));
-            break;
-        case 'code':
-            dispatch(filterFilesSearchByExt(['py', 'go', 'java', 'kt', 'c', 'cpp', 'h', 'html', 'js', 'ts', 'cs', 'vb', 'php', 'pl', 'r', 'rb', 'sql', 'swift', 'json']));
-            break;
-        case 'images':
-            dispatch(filterFilesSearchByExt(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'svg', 'xcf']));
-            break;
-        case 'audio':
-            dispatch(filterFilesSearchByExt(['ogg', 'mp3', 'wav', 'flac']));
-            break;
-        case 'video':
-            dispatch(filterFilesSearchByExt(['ogm', 'mp4', 'avi', 'webm', 'mov', 'mkv', 'mpeg', 'mpg']));
-            break;
-        default:
-            dispatch(filterFilesSearchByExt([]));
-        }
+    const handleSetSearchFilter = useCallback(
+        (filterType: SearchFilterType) => {
+            switch (filterType) {
+                case 'documents':
+                    dispatch(filterFilesSearchByExt(['doc', 'pdf', 'docx', 'odt', 'rtf', 'txt']));
+                    break;
+                case 'spreadsheets':
+                    dispatch(filterFilesSearchByExt(['xls', 'xlsx', 'ods']));
+                    break;
+                case 'presentations':
+                    dispatch(filterFilesSearchByExt(['ppt', 'pptx', 'odp']));
+                    break;
+                case 'code':
+                    dispatch(
+                        filterFilesSearchByExt([
+                            'py',
+                            'go',
+                            'java',
+                            'kt',
+                            'c',
+                            'cpp',
+                            'h',
+                            'html',
+                            'js',
+                            'ts',
+                            'cs',
+                            'vb',
+                            'php',
+                            'pl',
+                            'r',
+                            'rb',
+                            'sql',
+                            'swift',
+                            'json',
+                        ]),
+                    );
+                    break;
+                case 'images':
+                    dispatch(filterFilesSearchByExt(['png', 'jpg', 'jpeg', 'bmp', 'tiff', 'svg', 'xcf']));
+                    break;
+                case 'audio':
+                    dispatch(filterFilesSearchByExt(['ogg', 'mp3', 'wav', 'flac']));
+                    break;
+                case 'video':
+                    dispatch(filterFilesSearchByExt(['ogm', 'mp4', 'avi', 'webm', 'mov', 'mkv', 'mpeg', 'mpg']));
+                    break;
+                default:
+                    dispatch(filterFilesSearchByExt([]));
+            }
 
-        setSearchFilterType(filterType);
-        if (isChannelFiles && currentChannel?.id) {
-            dispatch(showChannelFiles(currentChannel.id));
-        } else {
-            dispatch(showSearchResults(false));
-        }
-    }, [dispatch, isChannelFiles, currentChannel?.id]);
+            setSearchFilterType(filterType);
+            if (isChannelFiles && currentChannel?.id) {
+                dispatch(showChannelFiles(currentChannel.id));
+            } else {
+                dispatch(showSearchResults(false));
+            }
+        },
+        [dispatch, isChannelFiles, currentChannel?.id],
+    );
 
-    const handleUpdateSearchTerms = useCallback((term: string) => {
-        const pretextArray = searchTerms?.split(' ') || [];
-        pretextArray.pop();
-        pretextArray.push(term.toLowerCase());
-        dispatch(updateSearchTermsAction(pretextArray.join(' ')));
-    }, [dispatch, searchTerms]);
+    const handleUpdateSearchTerms = useCallback(
+        (term: string) => {
+            const pretextArray = searchTerms?.split(' ') || [];
+            pretextArray.pop();
+            pretextArray.push(term.toLowerCase());
+            dispatch(updateSearchTermsAction(pretextArray.join(' ')));
+        },
+        [dispatch, searchTerms],
+    );
 
-    const handleSetSearchType = useCallback((type: SearchType) => {
-        dispatch(updateSearchTypeAction(type));
-    }, [dispatch]);
+    const handleSetSearchType = useCallback(
+        (type: SearchType) => {
+            dispatch(updateSearchTypeAction(type));
+        },
+        [dispatch],
+    );
 
-    const handleUpdateSearchTeam = useCallback((teamId: string): string => {
-        dispatch(updateSearchTeamAction(teamId));
+    const handleUpdateSearchTeam = useCallback(
+        (teamId: string): string => {
+            dispatch(updateSearchTeamAction(teamId));
 
-        // When we switch teams, we need to remove the in: and from: filters from the search terms
-        // since the channel and user filters might not be valid for the new team.
-        const cleanedTerms = searchTerms.
-            replace(/\bin:[^\s]*/gi, '').replace(/\s{2,}/g, ' ').
-            replace(/\bfrom:[^\s]*/gi, '').replace(/\s{2,}/g, ' ').
-            trim();
+            // When we switch teams, we need to remove the in: and from: filters from the search terms
+            // since the channel and user filters might not be valid for the new team.
+            const cleanedTerms = searchTerms
+                .replace(/\bin:[^\s]*/gi, '')
+                .replace(/\s{2,}/g, ' ')
+                .replace(/\bfrom:[^\s]*/gi, '')
+                .replace(/\s{2,}/g, ' ')
+                .trim();
 
-        if (cleanedTerms.trim() !== searchTerms.trim()) {
-            dispatch(updateSearchTermsAction(cleanedTerms));
-        }
+            if (cleanedTerms.trim() !== searchTerms.trim()) {
+                dispatch(updateSearchTermsAction(cleanedTerms));
+            }
 
-        dispatch(showSearchResults(isMentionSearch));
+            dispatch(showSearchResults(isMentionSearch));
 
-        return cleanedTerms;
-    }, [dispatch, searchTerms, isMentionSearch]);
+            return cleanedTerms;
+        },
+        [dispatch, searchTerms, isMentionSearch],
+    );
 
     return {
         searchFilterType,

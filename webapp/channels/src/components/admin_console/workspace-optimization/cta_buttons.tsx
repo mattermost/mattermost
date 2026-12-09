@@ -16,13 +16,7 @@ type CtaButtonsProps = {
     actionButtonCallback?: () => void;
 };
 
-const CtaButtons = ({
-    learnMoreLink,
-    learnMoreText,
-    actionLink,
-    actionText,
-    actionButtonCallback,
-}: CtaButtonsProps): JSX.Element => {
+const CtaButtons = ({learnMoreLink, learnMoreText, actionLink, actionText, actionButtonCallback}: CtaButtonsProps): JSX.Element => {
     const history = useHistory();
 
     const getClickHandler = (id: string, link?: string) => () => {

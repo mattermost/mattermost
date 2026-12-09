@@ -20,47 +20,45 @@ import SystemPermissionGate from 'components/permissions_gates/system_permission
 import SpinnerButton from 'components/spinner_button';
 
 type Props = {
-
     /**
-   * The current team
-   */
+     * The current team
+     */
     team: Team;
 
     /**
-   * The header text to render, has id and defaultMessage
-   */
+     * The header text to render, has id and defaultMessage
+     */
     header: MessageDescriptor;
 
     /**
-   * The footer text to render, has id and defaultMessage
-   */
+     * The footer text to render, has id and defaultMessage
+     */
     footer: MessageDescriptor;
 
     /**
-   * The spinner loading text to render, has id and defaultMessage
-   */
+     * The spinner loading text to render, has id and defaultMessage
+     */
     loading: MessageDescriptor;
 
     /**
-   * Any extra component/node to render
-   */
+     * Any extra component/node to render
+     */
     renderExtra?: JSX.Element;
 
     /**
-    * The server error text after a failed action
-    */
+     * The server error text after a failed action
+     */
     serverError: string;
 
     /**
-   * The OAuthApp used to set the initial state
-   */
+     * The OAuthApp used to set the initial state
+     */
     initialApp?: OAuthApp;
 
     /**
-    * The async function to run when the action button is pressed
-    */
+     * The async function to run when the action button is pressed
+     */
     action: (app: OAuthApp) => Promise<void>;
-
 };
 
 type State = {
@@ -86,7 +84,7 @@ export default class AbstractOAuthApp extends React.PureComponent<Props, State> 
         this.image = new Image();
         this.image.onload = this.imageLoaded;
         this.icon_url = React.createRef();
-        this.state = this.getStateFromApp(this.props.initialApp || {} as OAuthApp);
+        this.state = this.getStateFromApp(this.props.initialApp || ({} as OAuthApp));
     }
 
     getStateFromApp = (app: OAuthApp) => {

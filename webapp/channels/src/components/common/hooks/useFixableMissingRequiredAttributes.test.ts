@@ -25,9 +25,7 @@ jest.mock('mattermost-redux/client', () => ({
 let mockChannelPermissions: Record<string, boolean> = {};
 jest.mock('mattermost-redux/selectors/entities/roles', () => ({
     ...jest.requireActual('mattermost-redux/selectors/entities/roles'),
-    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => (
-        mockChannelPermissions[permission] ?? false
-    )),
+    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => mockChannelPermissions[permission] ?? false),
 }));
 
 const mockUseChannelAttributes = jest.mocked(useChannelAttributes);
@@ -165,7 +163,10 @@ describe('useFixableMissingRequiredAttributes', () => {
     });
 
     test('a board gets nothing', () => {
-        const {result} = renderHookWithContext(() => useFixableMissingRequiredAttributes(CHANNEL_ID), mergeObjects(makeState(), boardChannelsState(CHANNEL_ID)));
+        const {result} = renderHookWithContext(
+            () => useFixableMissingRequiredAttributes(CHANNEL_ID),
+            mergeObjects(makeState(), boardChannelsState(CHANNEL_ID)),
+        );
 
         expect(result.current.fields).toEqual([]);
     });

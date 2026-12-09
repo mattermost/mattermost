@@ -20,7 +20,10 @@ jest.mock('components/property_fields/graph/page_all_access_control_field_option
 const mockPageAll = jest.mocked(pageAllAccessControlFieldOptions);
 
 const opt = (id: string, name: string): PropertyFieldOption => ({
-    id, name, parents: [], create_at: 1,
+    id,
+    name,
+    parents: [],
+    create_at: 1,
 });
 
 function graphField(id: string, attrs?: PropertyField['attrs']): PropertyField {
@@ -78,9 +81,7 @@ describe('useGraphAttributeNames', () => {
     test('a graph attribute renders raw ids first, then the fetched names comma-joined', async () => {
         mockPageAll.mockResolvedValue([opt('a', 'A'), opt('b', 'B')]);
 
-        const {result} = renderHookWithContext(() => useGraphAttributeNames([
-            graphAttribute('field1', ['a', 'b'], {options_omitted: true}),
-        ]));
+        const {result} = renderHookWithContext(() => useGraphAttributeNames([graphAttribute('field1', ['a', 'b'], {options_omitted: true})]));
 
         expect(result.current[0].displayValue).toBe('a, b');
 
@@ -91,18 +92,14 @@ describe('useGraphAttributeNames', () => {
     test('names already committed for the field are used on first render, without a walk', () => {
         commitGraphOptionNames('field1', {a: 'A', b: 'B'});
 
-        const {result} = renderHookWithContext(() => useGraphAttributeNames([
-            graphAttribute('field1', ['a', 'b'], {options_omitted: true}),
-        ]));
+        const {result} = renderHookWithContext(() => useGraphAttributeNames([graphAttribute('field1', ['a', 'b'], {options_omitted: true})]));
 
         expect(result.current[0].displayValue).toBe('A, B');
         expect(mockPageAll).not.toHaveBeenCalled();
     });
 
     test('a graph attribute with no stored value triggers no walk', () => {
-        renderHookWithContext(() => useGraphAttributeNames([
-            graphAttribute('field1', undefined, {options_omitted: true}),
-        ]));
+        renderHookWithContext(() => useGraphAttributeNames([graphAttribute('field1', undefined, {options_omitted: true})]));
 
         expect(mockPageAll).not.toHaveBeenCalled();
     });
@@ -110,9 +107,7 @@ describe('useGraphAttributeNames', () => {
     test('a failed walk leaves the raw ids on screen', async () => {
         mockPageAll.mockRejectedValue(new Error('boom'));
 
-        const {result} = renderHookWithContext(() => useGraphAttributeNames([
-            graphAttribute('field1', ['a'], {options_omitted: true}),
-        ]));
+        const {result} = renderHookWithContext(() => useGraphAttributeNames([graphAttribute('field1', ['a'], {options_omitted: true})]));
 
         await waitFor(() => expect(mockPageAll).toHaveBeenCalledTimes(1));
         expect(result.current[0].displayValue).toBe('a');
@@ -121,9 +116,7 @@ describe('useGraphAttributeNames', () => {
     test('unresolvedOptionIds holds the ids with no name, whether or not the field resolved', async () => {
         mockPageAll.mockResolvedValue([opt('a', 'A')]);
 
-        const {result} = renderHookWithContext(() => useGraphAttributeNames([
-            graphAttribute('field1', ['a', 'ghost'], {options_omitted: true}),
-        ]));
+        const {result} = renderHookWithContext(() => useGraphAttributeNames([graphAttribute('field1', ['a', 'ghost'], {options_omitted: true})]));
 
         // The walk is still in flight, so neither id counts as named yet.
         expect(result.current[0].unresolvedOptionIds).toEqual(['a', 'ghost']);
@@ -135,19 +128,19 @@ describe('useGraphAttributeNames', () => {
     test('unresolvedOptionIds is absent once every id is named', () => {
         commitGraphOptionNames('field1', {a: 'A'});
 
-        const {result} = renderHookWithContext(() => useGraphAttributeNames([
-            graphAttribute('field1', ['a'], {options_omitted: true}),
-        ]));
+        const {result} = renderHookWithContext(() => useGraphAttributeNames([graphAttribute('field1', ['a'], {options_omitted: true})]));
 
         expect(result.current[0]).not.toHaveProperty('unresolvedOptionIds');
     });
 
     test('a list with no graph attribute keeps the identity it was given', () => {
-        const attributes: ResolvedChannelAttribute[] = [{
-            field: {...graphField('field1'), type: 'text'},
-            displayValue: 'hello',
-            displayValues: ['hello'],
-        }];
+        const attributes: ResolvedChannelAttribute[] = [
+            {
+                field: {...graphField('field1'), type: 'text'},
+                displayValue: 'hello',
+                displayValues: ['hello'],
+            },
+        ];
 
         const {result} = renderHookWithContext(() => useGraphAttributeNames(attributes));
 

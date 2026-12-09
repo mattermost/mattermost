@@ -25,13 +25,10 @@ export const LDAPHelpTextWithHover: React.FC<{
                 isMarkdown={baseIsMarkdown}
                 text={baseText}
                 textValues={baseTextValues}
-            />
-            {' '}
+            />{' '}
             <WithTooltip
                 className='ldap-help-text-hover-tooltip'
-                title={(
-                    <SchemaText text={hoverText}/>
-                )}
+                title={<SchemaText text={hoverText} />}
             >
                 <button
                     type='button'
@@ -50,11 +47,7 @@ export const LDAPHelpTextWithHover: React.FC<{
 /**
  * LDAP-specific help text renderer that supports hover text
  */
-export const renderLDAPSettingHelpText = (
-    setting: GeneralSettingProps['setting'],
-    schema: GeneralSettingProps['schema'],
-    isDisabled: boolean,
-) => {
+export const renderLDAPSettingHelpText = (setting: GeneralSettingProps['setting'], schema: GeneralSettingProps['schema'], isDisabled: boolean) => {
     if (!schema || setting.type === 'banner' || !setting.help_text) {
         return <span>{''}</span>;
     }

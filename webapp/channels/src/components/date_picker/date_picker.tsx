@@ -1,16 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    useFloating,
-    autoUpdate,
-    offset,
-    flip,
-    shift,
-    useInteractions,
-    FloatingFocusManager,
-    useDismiss,
-} from '@floating-ui/react';
+import {useFloating, autoUpdate, offset, flip, shift, useInteractions, FloatingFocusManager, useDismiss} from '@floating-ui/react';
 import type {Locale} from 'date-fns';
 import React, {useCallback, useEffect, useState} from 'react';
 import {DayPicker} from 'react-day-picker';
@@ -34,17 +25,19 @@ type Props = {
 
 const DatePicker = ({children, datePickerProps, isPopperOpen, handlePopperOpenState, locale, label, icon, value}: Props) => {
     const [loadedLocales, setLoadedLocales] = useState<Record<string, Locale>>({});
-    const {x, y, strategy, context, refs: {setReference, setFloating}} = useFloating({
+    const {
+        x,
+        y,
+        strategy,
+        context,
+        refs: {setReference, setFloating},
+    } = useFloating({
         open: isPopperOpen,
         onOpenChange: () => handlePopperOpenState(false),
         strategy: 'fixed',
         placement: 'bottom-start',
         whileElementsMounted: autoUpdate,
-        middleware: [
-            offset(5),
-            flip({fallbackPlacements: ['bottom-end', 'top-start', 'top-end', 'right-start', 'left-start'], padding: 5}),
-            shift(),
-        ],
+        middleware: [offset(5), flip({fallbackPlacements: ['bottom-end', 'top-start', 'top-end', 'right-start', 'left-start'], padding: 5}), shift()],
     });
 
     const {getReferenceProps, getFloatingProps} = useInteractions([
@@ -59,24 +52,23 @@ const DatePicker = ({children, datePickerProps, isPopperOpen, handlePopperOpenSt
     }, [loadedLocales, locale]);
 
     const iconLeft = useCallback(() => {
-        return (
-            <i className='icon icon-chevron-left'/>
-        );
+        return <i className='icon icon-chevron-left' />;
     }, []);
 
     const iconRight = useCallback(() => {
-        return (
-            <i className='icon icon-chevron-right'/>
-        );
+        return <i className='icon icon-chevron-right' />;
     }, []);
 
-    const handleWrapperClick = useCallback((e: React.MouseEvent) => {
-        // Prevent click from bubbling up to parent elements
-        e.stopPropagation();
+    const handleWrapperClick = useCallback(
+        (e: React.MouseEvent) => {
+            // Prevent click from bubbling up to parent elements
+            e.stopPropagation();
 
-        // Open the popper when clicking anywhere in the wrapper
-        handlePopperOpenState(true);
-    }, [handlePopperOpenState]);
+            // Open the popper when clicking anywhere in the wrapper
+            handlePopperOpenState(true);
+        },
+        [handlePopperOpenState],
+    );
 
     return (
         <div className='date-picker__wrapper'>

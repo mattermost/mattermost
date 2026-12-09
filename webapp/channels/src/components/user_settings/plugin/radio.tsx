@@ -19,18 +19,19 @@ type Props = {
 };
 
 // Binds the controlled shared Radio control to user preferences.
-const RadioInput = ({
-    setting,
-    pluginId,
-    informChange,
-}: Props) => {
-    const preference = useSelector<GlobalState, string>((state: GlobalState) => getPreference(state, getPluginPreferenceKey(pluginId), setting.name, setting.default));
+const RadioInput = ({setting, pluginId, informChange}: Props) => {
+    const preference = useSelector<GlobalState, string>((state: GlobalState) =>
+        getPreference(state, getPluginPreferenceKey(pluginId), setting.name, setting.default),
+    );
     const [value, setValue] = useState(preference);
 
-    const onChange = useCallback((newValue: string) => {
-        setValue(newValue);
-        informChange(setting.name, newValue);
-    }, [informChange, setting.name]);
+    const onChange = useCallback(
+        (newValue: string) => {
+            setValue(newValue);
+            informChange(setting.name, newValue);
+        },
+        [informChange, setting.name],
+    );
 
     return (
         <Radio

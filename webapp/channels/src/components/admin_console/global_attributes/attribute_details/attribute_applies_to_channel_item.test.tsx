@@ -73,7 +73,7 @@ describe('AttributeAppliesToChannelItem', () => {
         // the prop change, letting Remove's own disabled state be asserted directly.
         await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
         const disabledProps = {config: DEFAULT_CHANNEL_RESOURCE_CONFIG, onConfigChange, onRemove, disabled: true};
-        rerender(<AttributeAppliesToChannelItem {...disabledProps}/>);
+        rerender(<AttributeAppliesToChannelItem {...disabledProps} />);
 
         expect(screen.getByTestId('attributeAppliesToRow-channel-toggle')).toBeDisabled();
         expect(screen.getByTestId('attributeAppliesToRow-channel-remove')).toBeDisabled();
@@ -104,12 +104,10 @@ describe('AttributeAppliesToChannelItem', () => {
     it('states the configuration in the row summary', async () => {
         renderComponent({config: {required: true, changePolicy: 'never', displayLocations: ['display_label_header']}});
 
-        expect(screen.getByTestId('attributeAppliesToRow-channel-summary')).
-            toHaveTextContent('Required · Display: Header · Locked once set');
+        expect(screen.getByTestId('attributeAppliesToRow-channel-summary')).toHaveTextContent('Required · Display: Header · Locked once set');
 
         await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
-        expect(screen.getByTestId('attributeAppliesToRow-channel-summary')).
-            toHaveTextContent('Required · Display: Header · Locked once set');
+        expect(screen.getByTestId('attributeAppliesToRow-channel-summary')).toHaveTextContent('Required · Display: Header · Locked once set');
     });
 
     it('reports a settings change without holding it itself', async () => {
@@ -118,9 +116,11 @@ describe('AttributeAppliesToChannelItem', () => {
         await userEvent.click(screen.getByTestId('attributeAppliesToRow-channel-toggle'));
         await userEvent.click(screen.getByTestId('channelsResourceLocation-display_label_header'));
 
-        expect(onConfigChange).toHaveBeenCalledWith(expect.objectContaining({
-            displayLocations: ['display_label_header'],
-        }));
+        expect(onConfigChange).toHaveBeenCalledWith(
+            expect.objectContaining({
+                displayLocations: ['display_label_header'],
+            }),
+        );
     });
 
     it('makes no Client4 calls and no data-mutating dispatch', async () => {

@@ -61,15 +61,18 @@ export default function KeepRemoveFlaggedMessageConfirmationModal({action, onExi
         onExited();
     }, [onExited]);
 
-    const handleCommentChange = useCallback((e: React.ChangeEvent<TextboxElement>) => {
-        setComment(e.target.value);
+    const handleCommentChange = useCallback(
+        (e: React.ChangeEvent<TextboxElement>) => {
+            setComment(e.target.value);
 
-        if (contentFlaggingConfig?.reviewer_comment_required && e.target.value.trim() === '') {
-            setCommentError(formatMessage({id: 'keep_remove_quarantined_content_modal.comment_required.error', defaultMessage: 'Please add a comment.'}));
-        } else {
-            setCommentError('');
-        }
-    }, [contentFlaggingConfig?.reviewer_comment_required, formatMessage]);
+            if (contentFlaggingConfig?.reviewer_comment_required && e.target.value.trim() === '') {
+                setCommentError(formatMessage({id: 'keep_remove_quarantined_content_modal.comment_required.error', defaultMessage: 'Please add a comment.'}));
+            } else {
+                setCommentError('');
+            }
+        },
+        [contentFlaggingConfig?.reviewer_comment_required, formatMessage],
+    );
 
     const handleToggleCommentPreview = useCallback(() => {
         setShowCommentPreview((prev) => !prev);
@@ -191,7 +194,10 @@ export default function KeepRemoveFlaggedMessageConfirmationModal({action, onExi
     const removeLabel = formatMessage({id: 'keep_remove_quarantined_content_modal.action_remove.title', defaultMessage: 'Remove message from channel'});
     const keepLabel = formatMessage({id: 'keep_remove_quarantined_content_modal.action_keep.title', defaultMessage: 'Keep message'});
 
-    const removeWithoutReportLabel = formatMessage({id: 'keep_remove_quarantined_content_modal.action_remove_without_report.title', defaultMessage: 'Remove without report?'});
+    const removeWithoutReportLabel = formatMessage({
+        id: 'keep_remove_quarantined_content_modal.action_remove_without_report.title',
+        defaultMessage: 'Remove without report?',
+    });
 
     const bodyContentProps = {
         action,
@@ -205,80 +211,81 @@ export default function KeepRemoveFlaggedMessageConfirmationModal({action, onExi
     let footer: React.ReactNode = null;
 
     switch (step) {
-    case 'form':
-        modalBody = (
-            <FormStepBody
-                {...bodyContentProps}
-                comment={comment}
-                commentError={commentError}
-                showCommentPreview={showCommentPreview}
-                onCommentChange={handleCommentChange}
-                onToggleCommentPreview={handleToggleCommentPreview}
-            />
-        );
-        footer = (
-            <FormStepFooter
-                action={action}
-                downloadReport={downloadReport}
-                submitting={submitting}
-                onToggleDownloadReport={handleToggleDownloadReport}
-                onCancel={handleClose}
-                onPrimary={handleFormPrimary}
-            />
-        );
-        break;
-    case 'skip_confirm':
-        label = removeWithoutReportLabel;
-        modalBody = (
-            <SkipConfirmStepBody
-                flaggedPost={flaggedPost}
-                reportingUser={reportingUser}
-            />);
-        footer = (
-            <SkipConfirmStepFooter
-                submitting={submitting}
-                onBack={handleSkipConfirmBack}
-                onPrimary={callActionAPI}
-            />
-        );
-        break;
-    case 'generating':
-        modalBody = <GeneratingStepBody {...bodyContentProps}/>;
-        footer = (
-            <GeneratingStepFooter
-                action={action}
-                onSkip={handleSkipFromGenerating}
-                onBack={handleBackToForm}
-            />
-        );
-        break;
-    case 'generated':
-        modalBody = <GeneratedStepBody {...bodyContentProps}/>;
-        footer = (
-            <GeneratedStepFooter
-                action={action}
-                submitting={submitting}
-                onDownloadAgain={handleRetryGeneration}
-                onBack={handleBackToForm}
-                onPermanent={callActionAPI}
-            />
-        );
-        break;
-    case 'error':
-        modalBody = (
-            <ErrorStepBody
-                {...bodyContentProps}
-                onRetry={handleRetryGeneration}
-            />
-        );
-        footer = (
-            <ErrorStepFooter
-                action={action}
-                onSkip={handleSkipFromGenerating}
-                onBack={handleBackToForm}
-            />
-        );
-        break;
+        case 'form':
+            modalBody = (
+                <FormStepBody
+                    {...bodyContentProps}
+                    comment={comment}
+                    commentError={commentError}
+                    showCommentPreview={showCommentPreview}
+                    onCommentChange={handleCommentChange}
+                    onToggleCommentPreview={handleToggleCommentPreview}
+                />
+            );
+            footer = (
+                <FormStepFooter
+                    action={action}
+                    downloadReport={downloadReport}
+                    submitting={submitting}
+                    onToggleDownloadReport={handleToggleDownloadReport}
+                    onCancel={handleClose}
+                    onPrimary={handleFormPrimary}
+                />
+            );
+            break;
+        case 'skip_confirm':
+            label = removeWithoutReportLabel;
+            modalBody = (
+                <SkipConfirmStepBody
+                    flaggedPost={flaggedPost}
+                    reportingUser={reportingUser}
+                />
+            );
+            footer = (
+                <SkipConfirmStepFooter
+                    submitting={submitting}
+                    onBack={handleSkipConfirmBack}
+                    onPrimary={callActionAPI}
+                />
+            );
+            break;
+        case 'generating':
+            modalBody = <GeneratingStepBody {...bodyContentProps} />;
+            footer = (
+                <GeneratingStepFooter
+                    action={action}
+                    onSkip={handleSkipFromGenerating}
+                    onBack={handleBackToForm}
+                />
+            );
+            break;
+        case 'generated':
+            modalBody = <GeneratedStepBody {...bodyContentProps} />;
+            footer = (
+                <GeneratedStepFooter
+                    action={action}
+                    submitting={submitting}
+                    onDownloadAgain={handleRetryGeneration}
+                    onBack={handleBackToForm}
+                    onPermanent={callActionAPI}
+                />
+            );
+            break;
+        case 'error':
+            modalBody = (
+                <ErrorStepBody
+                    {...bodyContentProps}
+                    onRetry={handleRetryGeneration}
+                />
+            );
+            footer = (
+                <ErrorStepFooter
+                    action={action}
+                    onSkip={handleSkipFromGenerating}
+                    onBack={handleBackToForm}
+                />
+            );
+            break;
     }
 
     return (
@@ -301,7 +308,7 @@ export default function KeepRemoveFlaggedMessageConfirmationModal({action, onExi
                         className='request_error'
                         data-testid='keep-remove-flagged-message-request-error'
                     >
-                        <i className='icon icon-alert-outline'/>
+                        <i className='icon icon-alert-outline' />
                         <span>{requestError}</span>
                     </div>
                 )}

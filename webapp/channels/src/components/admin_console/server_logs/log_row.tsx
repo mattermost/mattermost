@@ -59,10 +59,7 @@ const ADMIN_LINK_FIELDS: Record<string, string> = {
 };
 
 // Fields where a copy button is useful
-const COPYABLE_FIELDS = new Set([
-    'user_id', 'team_id', 'channel_id', 'post_id', 'request_id',
-    'job_id', 'session_id', 'token_id', 'caller', 'url',
-]);
+const COPYABLE_FIELDS = new Set(['user_id', 'team_id', 'channel_id', 'post_id', 'request_id', 'job_id', 'session_id', 'token_id', 'caller', 'url']);
 
 const USER_ID_FIELDS = new Set(['user_id', 'sender_id', 'creator_id', 'bot_id']);
 
@@ -114,11 +111,14 @@ function CopyButton({value}: {value: string}) {
     const intl = useIntl();
     const {copiedRecently, copy} = useCopyText({successCopyTimeout: COPY_FEEDBACK_TIMEOUT});
 
-    const handleCopy = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        e.preventDefault();
-        copy(value);
-    }, [copy, value]);
+    const handleCopy = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            e.preventDefault();
+            copy(value);
+        },
+        [copy, value],
+    );
 
     return (
         <button
@@ -127,7 +127,7 @@ function CopyButton({value}: {value: string}) {
             onClick={handleCopy}
             aria-label={intl.formatMessage({id: 'admin.logs.copyToClipboard', defaultMessage: 'Copy to clipboard'})}
         >
-            <i className={copiedRecently ? 'icon icon-check' : 'icon icon-content-copy'}/>
+            <i className={copiedRecently ? 'icon icon-check' : 'icon icon-content-copy'} />
         </button>
     );
 }
@@ -140,7 +140,7 @@ function UserIdValue({value}: {value: string}) {
     return (
         <span className='LogRow__detail-value LogRow__detail-value--mono'>
             {value}
-            <CopyButton value={value}/>
+            <CopyButton value={value} />
             {user && (
                 <span className='LogRow__user'>
                     {'('}
@@ -168,7 +168,7 @@ function UserIdValue({value}: {value: string}) {
 function DetailValue({fieldKey, value}: {fieldKey: string; value: string}) {
     const intl = useIntl();
     if (isUserIdField(fieldKey) && MM_ID_PATTERN.test(value)) {
-        return <UserIdValue value={value}/>;
+        return <UserIdValue value={value} />;
     }
 
     const isCopyable = COPYABLE_FIELDS.has(fieldKey) || fieldKey.endsWith('_id');
@@ -185,14 +185,12 @@ function DetailValue({fieldKey, value}: {fieldKey: string; value: string}) {
                     title={intl.formatMessage({id: 'admin.logs.viewInAdmin', defaultMessage: 'View in admin console'})}
                 >
                     {value}
-                    <i className='icon icon-open-in-new LogRow__detail-link-icon'/>
+                    <i className='icon icon-open-in-new LogRow__detail-link-icon' />
                 </Link>
             ) : (
                 value
             )}
-            {isCopyable && value && (
-                <CopyButton value={value}/>
-            )}
+            {isCopyable && value && <CopyButton value={value} />}
         </span>
     );
 }
@@ -206,43 +204,55 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
     const group = levelGroup(log.level);
     const levelClassName = LEVEL_CONFIG[group ?? 'debug'].className;
 
-    const handleClick = useCallback((e: React.MouseEvent<HTMLElement>) => {
-        // Finishing a text selection in the row ends with a click, which shouldn't toggle it
-        const selection = window.getSelection();
-        if (selection && !selection.isCollapsed && e.currentTarget.contains(selection.anchorNode)) {
-            return;
-        }
-        onToggleExpand(log);
-    }, [log, onToggleExpand]);
+    const handleClick = useCallback(
+        (e: React.MouseEvent<HTMLElement>) => {
+            // Finishing a text selection in the row ends with a click, which shouldn't toggle it
+            const selection = window.getSelection();
+            if (selection && !selection.isCollapsed && e.currentTarget.contains(selection.anchorNode)) {
+                return;
+            }
+            onToggleExpand(log);
+        },
+        [log, onToggleExpand],
+    );
 
     const handleFocus = useCallback(() => {
         onFocus(log);
     }, [log, onFocus]);
 
-    const handleCopyJson = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        copyJson(JSON.stringify(log, undefined, 2));
-    }, [copyJson, log]);
-
-    const handleCopyLine = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        copyLine(`${log.timestamp} [${log.level?.toUpperCase()}] ${log.msg} (${log.caller})`);
-    }, [copyLine, log]);
-
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        // Ignore events from interactive descendants (buttons, links)
-        const target = e.target as HTMLElement;
-        if (target !== e.currentTarget && (target.tagName === 'BUTTON' || target.tagName === 'A' || target.tagName === 'INPUT')) {
-            return;
-        }
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onToggleExpand(log);
-        }
-        if (e.key === 'c' && !e.ctrlKey && !e.metaKey) {
+    const handleCopyJson = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
             copyJson(JSON.stringify(log, undefined, 2));
-        }
-    }, [copyJson, log, onToggleExpand]);
+        },
+        [copyJson, log],
+    );
+
+    const handleCopyLine = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            copyLine(`${log.timestamp} [${log.level?.toUpperCase()}] ${log.msg} (${log.caller})`);
+        },
+        [copyLine, log],
+    );
+
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            // Ignore events from interactive descendants (buttons, links)
+            const target = e.target as HTMLElement;
+            if (target !== e.currentTarget && (target.tagName === 'BUTTON' || target.tagName === 'A' || target.tagName === 'INPUT')) {
+                return;
+            }
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onToggleExpand(log);
+            }
+            if (e.key === 'c' && !e.ctrlKey && !e.metaKey) {
+                copyJson(JSON.stringify(log, undefined, 2));
+            }
+        },
+        [copyJson, log, onToggleExpand],
+    );
 
     const rowClasses = [
         'LogRow',
@@ -254,7 +264,9 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
         group === 'warn' ? 'LogRow--warn-bg' : '',
         wrapText || isExpanded ? 'LogRow--wrap' : 'LogRow--nowrap',
         showNode ? 'LogRow--with-node' : '',
-    ].filter(Boolean).join(' ');
+    ]
+        .filter(Boolean)
+        .join(' ');
 
     // Collect extra fields (not timestamp, level, msg, caller)
     const extraFields: Array<[string, string]> = [];
@@ -280,9 +292,7 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
                 tabIndex={0}
                 aria-expanded={isExpanded}
             >
-                <span className={`LogRow__level ${levelClassName}`}>
-                    {levelConfig ? <FormattedMessage {...levelConfig.label}/> : log.level}
-                </span>
+                <span className={`LogRow__level ${levelClassName}`}>{levelConfig ? <FormattedMessage {...levelConfig.label} /> : log.level}</span>
                 <span
                     className='LogRow__timestamp'
                     title={log.timestamp}
@@ -297,9 +307,7 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
                         {log[LogNodeKey]}
                     </span>
                 )}
-                <span className='LogRow__message'>
-                    {highlightSearchTerm(log.msg || '', searchTerm)}
-                </span>
+                <span className='LogRow__message'>{highlightSearchTerm(log.msg || '', searchTerm)}</span>
                 <span
                     className='LogRow__caller'
                     title={log.caller}
@@ -335,7 +343,7 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
                             </span>
                             <span className='LogRow__detail-value LogRow__detail-value--mono'>
                                 {log.caller}
-                                <CopyButton value={log.caller}/>
+                                <CopyButton value={log.caller} />
                             </span>
                         </div>
                     </div>
@@ -364,7 +372,7 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
                             emphasis='tertiary'
                             size='small'
                             onClick={handleCopyJson}
-                            leadingIcon={<Icon glyph={copyJsonSuccess ? <CheckIcon/> : <ContentCopyIcon/>}/>}
+                            leadingIcon={<Icon glyph={copyJsonSuccess ? <CheckIcon /> : <ContentCopyIcon />} />}
                         >
                             {copyJsonSuccess ? (
                                 <FormattedMessage
@@ -382,7 +390,7 @@ function LogRow({log, isExpanded, isFocused, isNew, onToggleExpand, onFocus, sea
                             emphasis='tertiary'
                             size='small'
                             onClick={handleCopyLine}
-                            leadingIcon={<Icon glyph={copyLineSuccess ? <CheckIcon/> : <ContentCopyIcon/>}/>}
+                            leadingIcon={<Icon glyph={copyLineSuccess ? <CheckIcon /> : <ContentCopyIcon />} />}
                         >
                             {copyLineSuccess ? (
                                 <FormattedMessage

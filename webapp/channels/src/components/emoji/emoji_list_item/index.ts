@@ -31,9 +31,12 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            deleteCustomEmoji,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                deleteCustomEmoji,
+            },
+            dispatch,
+        ),
     };
 }
 

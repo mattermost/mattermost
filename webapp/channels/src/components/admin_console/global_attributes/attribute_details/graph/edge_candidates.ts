@@ -3,37 +3,17 @@
 
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {
-    GRAPH_MAX_DEPTH,
-    GRAPH_MAX_PARENTS_PER_VALUE,
-    indexOptions,
-    optionKey,
-    type GraphIndex,
-} from 'components/property_fields/graph';
+import {GRAPH_MAX_DEPTH, GRAPH_MAX_PARENTS_PER_VALUE, indexOptions, optionKey, type GraphIndex} from 'components/property_fields/graph';
 
-import {
-    checkParentEdgeValidity,
-    isNameUnique,
-    wouldExceedMaxEdges,
-    wouldExceedMaxOptions,
-} from './graph_utils';
+import {checkParentEdgeValidity, isNameUnique, wouldExceedMaxEdges, wouldExceedMaxOptions} from './graph_utils';
 
 export type EdgeDirection = 'parents' | 'children';
 
-export type ParentCandidateClass =
-    | {kind: 'omit'} |
-    {kind: 'disabled'; reason: 'self' | 'depth' | 'max-parents'} |
-    {kind: 'enabled'};
+export type ParentCandidateClass = {kind: 'omit'} | {kind: 'disabled'; reason: 'self' | 'depth' | 'max-parents'} | {kind: 'enabled'};
 
-export type Suggestion =
-    {kind: 'existing'; name: string} |
-    {kind: 'create'; name: string};
+export type Suggestion = {kind: 'existing'; name: string} | {kind: 'create'; name: string};
 
-export function classifyParentCandidate(
-    options: PropertyFieldOption[],
-    childName: string,
-    candidateName: string,
-): ParentCandidateClass {
+export function classifyParentCandidate(options: PropertyFieldOption[], childName: string, candidateName: string): ParentCandidateClass {
     const listed = (options.find((o) => o.name === childName)?.parents ?? []).includes(candidateName);
     if (listed) {
         return {kind: 'omit'};
@@ -41,28 +21,24 @@ export function classifyParentCandidate(
     const result = checkParentEdgeValidity(options, childName, candidateName);
     if (!result.ok) {
         switch (result.error) {
-        case 'cycle':
-            return {kind: 'omit'};
-        case 'self':
-            return {kind: 'disabled', reason: 'self'};
-        case 'depth':
-            return {kind: 'disabled', reason: 'depth'};
-        case 'max-parents':
-            return {kind: 'disabled', reason: 'max-parents'};
-        default: {
-            const exhaustive: never = result;
-            return exhaustive;
-        }
+            case 'cycle':
+                return {kind: 'omit'};
+            case 'self':
+                return {kind: 'disabled', reason: 'self'};
+            case 'depth':
+                return {kind: 'disabled', reason: 'depth'};
+            case 'max-parents':
+                return {kind: 'disabled', reason: 'max-parents'};
+            default: {
+                const exhaustive: never = result;
+                return exhaustive;
+            }
         }
     }
     return {kind: 'enabled'};
 }
 
-export function enabledSuggestionNames(
-    options: PropertyFieldOption[],
-    optionName: string,
-    direction: EdgeDirection,
-): string[] {
+export function enabledSuggestionNames(options: PropertyFieldOption[], optionName: string, direction: EdgeDirection): string[] {
     const index = indexOptions(options);
     const ancestors = walkNames(index, optionName, index.parentKeysByChildKey);
     const descendants = walkNames(index, optionName, index.childKeysByParentKey);
@@ -92,20 +68,20 @@ export function enabledSuggestionNames(
         }
 
         switch (direction) {
-        case 'parents':
-            if (descendants.has(candidate.name)) {
-                continue;
+            case 'parents':
+                if (descendants.has(candidate.name)) {
+                    continue;
+                }
+                break;
+            case 'children':
+                if (ancestors.has(candidate.name)) {
+                    continue;
+                }
+                break;
+            default: {
+                const exhaustive: never = direction;
+                return exhaustive;
             }
-            break;
-        case 'children':
-            if (ancestors.has(candidate.name)) {
-                continue;
-            }
-            break;
-        default: {
-            const exhaustive: never = direction;
-            return exhaustive;
-        }
         }
 
         const parentKey = keyOfName(index, parentName);

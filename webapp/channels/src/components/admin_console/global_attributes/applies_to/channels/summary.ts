@@ -51,20 +51,16 @@ export function displayLocationLabel(location: ChannelDisplayLocation, intl: Int
  * optional slots, which translators cannot work with.
  */
 export function summarizeChannelResource(config: ChannelResourceConfig, intl: IntlShape): string {
-    const segments: string[] = [
-        intl.formatMessage(config.required ? messages.required : messages.optional),
-    ];
+    const segments: string[] = [intl.formatMessage(config.required ? messages.required : messages.optional)];
 
     // Channel Info is always available, so it is omitted from the Display: list —
     // including when it is the only stored action (UI-hidden checkbox).
-    const visibleLocations = config.displayLocations.filter((location) => (
-        (CHANNEL_DISPLAY_LOCATION_OPTIONS as readonly string[]).includes(location)
-    ));
+    const visibleLocations = config.displayLocations.filter((location) => (CHANNEL_DISPLAY_LOCATION_OPTIONS as readonly string[]).includes(location));
 
     if (visibleLocations.length > 0) {
-        const locations = visibleLocations.
-            map((location) => displayLocationLabel(location, intl)).
-            reduce((joined, location) => intl.formatMessage(messages.locationsJoin, {locations: joined, location}));
+        const locations = visibleLocations
+            .map((location) => displayLocationLabel(location, intl))
+            .reduce((joined, location) => intl.formatMessage(messages.locationsJoin, {locations: joined, location}));
         segments.push(intl.formatMessage(messages.display, {locations}));
     } else {
         segments.push(intl.formatMessage(messages.infoOnly));

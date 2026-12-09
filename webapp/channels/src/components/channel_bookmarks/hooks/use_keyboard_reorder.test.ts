@@ -26,18 +26,13 @@ interface SetupOpts {
     canReorder?: boolean;
 }
 
-function setup({
-    order = ['a', 'b', 'c', 'd', 'e'],
-    visibleItems = ['a', 'b', 'c'],
-    overflowItems = ['d', 'e'],
-    canReorder = true,
-}: SetupOpts = {}) {
+function setup({order = ['a', 'b', 'c', 'd', 'e'], visibleItems = ['a', 'b', 'c'], overflowItems = ['d', 'e'], canReorder = true}: SetupOpts = {}) {
     const onReorder = jest.fn().mockResolvedValue(undefined);
     const onOverflowOpenChange = jest.fn();
     const getName = jest.fn((id: string) => `name-${id}`);
 
-    const {result} = renderHookWithContext(
-        () => useKeyboardReorder({
+    const {result} = renderHookWithContext(() =>
+        useKeyboardReorder({
             order,
             visibleItems,
             overflowItems,

@@ -1,11 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {getModule} from 'module_registry';
 import React from 'react';
 import {FormattedMessage, defineMessage} from 'react-intl';
 import type {IntlShape, MessageDescriptor} from 'react-intl';
 
-import {getModule} from 'module_registry';
 import Constants from 'utils/constants';
 import {latinise} from 'utils/latinise';
 
@@ -23,7 +23,12 @@ type WindowObject = {
 
 export function cleanUpUrlable(input: string): string {
     let cleaned: string = latinise(input);
-    cleaned = cleaned.trim().replace(/-/g, ' ').replace(/[^\w\s]/gi, '').toLowerCase().replace(/\s/g, '-');
+    cleaned = cleaned
+        .trim()
+        .replace(/-/g, ' ')
+        .replace(/[^\w\s]/gi, '')
+        .toLowerCase()
+        .replace(/\s/g, '-');
     cleaned = cleaned.replace(/^-+/, '');
     cleaned = cleaned.replace(/-+$/, '');
     return cleaned;
@@ -87,9 +92,11 @@ export function isUrlSafe(url: string): boolean {
 
     unescaped = unescaped.replace(/[^\w:]/g, '').toLowerCase();
 
-    return !unescaped.startsWith('javascript:') && // eslint-disable-line no-script-url
+    return (
+        !unescaped.startsWith('javascript:') && // eslint-disable-line no-script-url
         !unescaped.startsWith('vbscript:') &&
-        !unescaped.startsWith('data:');
+        !unescaped.startsWith('data:')
+    );
 }
 
 export function makeUrlSafe(url: string, defaultUrl = ''): string {
@@ -101,7 +108,7 @@ export function makeUrlSafe(url: string, defaultUrl = ''): string {
 }
 
 export function getScheme(url: string): string | null {
-    const match = (/^!?([a-z0-9+.-]+):/i).exec(url);
+    const match = /^!?([a-z0-9+.-]+):/i.exec(url);
 
     return match && match[1];
 }
@@ -117,10 +124,8 @@ function formattedError(message: MessageDescriptor, intl?: IntlShape): React.Rea
 
     return (
         <span key={message.id}>
-            <FormattedMessage
-                {...message}
-            />
-            <br/>
+            <FormattedMessage {...message} />
+            <br />
         </span>
     );
 }
@@ -139,82 +144,98 @@ export function validateChannelUrl(url: string, intl?: IntlShape): Array<React.R
 
     if (cleanedURL !== url || !urlMatched || urlMatched[0] !== url || isDirectMessageFormat || urlLonger || urlShorter) {
         if (urlLonger) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.longer',
-                    defaultMessage: 'URLs must have at least 1 character.',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.longer',
+                        defaultMessage: 'URLs must have at least 1 character.',
+                    }),
+                    intl,
+                ),
+            );
         }
 
         if (urlShorter) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.shorter',
-                    defaultMessage: 'URLs must have maximum 64 characters.',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.shorter',
+                        defaultMessage: 'URLs must have maximum 64 characters.',
+                    }),
+                    intl,
+                ),
+            );
         }
 
         if (url.match(/[^A-Za-z0-9-_]/)) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.noSpecialChars',
-                    defaultMessage: 'URLs cannot use special characters.',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.noSpecialChars',
+                        defaultMessage: 'URLs cannot use special characters.',
+                    }),
+                    intl,
+                ),
+            );
         }
 
         if (isDirectMessageFormat) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.invalidDirectMessage',
-                    defaultMessage: 'User IDs are not allowed in channel URLs.',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.invalidDirectMessage',
+                        defaultMessage: 'User IDs are not allowed in channel URLs.',
+                    }),
+                    intl,
+                ),
+            );
         }
 
         const startsWithoutLetter = url.charAt(0) === '-' || url.charAt(0) === '_';
         const endsWithoutLetter = url.length > 1 && (url.charAt(url.length - 1) === '-' || url.charAt(url.length - 1) === '_');
         if (startsWithoutLetter && endsWithoutLetter) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.startAndEndWithLetter',
-                    defaultMessage: 'URLs must start and end with a lowercase letter or number.',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.startAndEndWithLetter',
+                        defaultMessage: 'URLs must start and end with a lowercase letter or number.',
+                    }),
+                    intl,
+                ),
+            );
         } else if (startsWithoutLetter) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.startWithLetter',
-                    defaultMessage: 'URLs must start with a lowercase letter or number.',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.startWithLetter',
+                        defaultMessage: 'URLs must start with a lowercase letter or number.',
+                    }),
+                    intl,
+                ),
+            );
         } else if (endsWithoutLetter) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.endWithLetter',
-                    defaultMessage: 'URLs must end with a lowercase letter or number.',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.endWithLetter',
+                        defaultMessage: 'URLs must end with a lowercase letter or number.',
+                    }),
+                    intl,
+                ),
+            );
         }
 
         // In case of error we don't detect
         if (errors.length === 0) {
-            errors.push(formattedError(
-                defineMessage({
-                    id: 'change_url.invalidUrl',
-                    defaultMessage: 'Invalid URL',
-                }),
-                intl,
-            ));
+            errors.push(
+                formattedError(
+                    defineMessage({
+                        id: 'change_url.invalidUrl',
+                        defaultMessage: 'Invalid URL',
+                    }),
+                    intl,
+                ),
+            );
         }
     }
 
@@ -251,7 +272,6 @@ export function shouldOpenInNewTab(url: string, siteURL?: string, managedResourc
     const path = url.startsWith('/') ? url : url.substring(siteURL?.length || 0);
 
     const unhandledPaths = [
-
         // Paths managed by plugins and public file links aren't handled by the web app
         'plugins',
         'files',
@@ -279,7 +299,7 @@ export function isPermalinkURL(url: string): boolean {
 
     const regexp = new RegExp(`^(${siteURL})?/[a-z0-9]+([a-z\\-0-9]+|(__)?)[a-z0-9]+/pl/\\w+`, 'gu');
 
-    return isInternalURL(url, siteURL) && (regexp.test(url));
+    return isInternalURL(url, siteURL) && regexp.test(url);
 }
 
 export function isValidUrl(url = '') {
@@ -294,7 +314,7 @@ export function isStringContainingUrl(text: string): boolean {
 
 export type UrlValidationCheck = {
     url: string;
-    error: typeof BadUrlReasons[keyof typeof BadUrlReasons] | false;
+    error: (typeof BadUrlReasons)[keyof typeof BadUrlReasons] | false;
 };
 
 export const BadUrlReasons = {

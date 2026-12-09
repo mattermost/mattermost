@@ -37,12 +37,12 @@ describe('Actions.Storage', () => {
         store.dispatch(Actions.setGlobalItem('prefix_test2', 2));
         store.dispatch(Actions.setGlobalItem('not_prefix_test', 3));
 
-        store.dispatch(Actions.actionOnGlobalItemsWithPrefix(
-            'prefix',
-            (key, value) => touchedPairs.push([key, value]),
-        ));
+        store.dispatch(Actions.actionOnGlobalItemsWithPrefix('prefix', (key, value) => touchedPairs.push([key, value])));
 
-        expect(touchedPairs).toEqual([['prefix_test1', 1], ['prefix_test2', 2]]);
+        expect(touchedPairs).toEqual([
+            ['prefix_test1', 1],
+            ['prefix_test2', 2],
+        ]);
     });
 });
 
@@ -56,13 +56,7 @@ describe('cleanLocalStorage', () => {
     });
 
     test('should clear keys used for user profile colors in compact mode', () => {
-        const keys = [
-            'harrison-#0a111f',
-            'harrison-#090a0b',
-            'jira-#0a111f',
-            'jira-#090a0b',
-            'github-#090a0b',
-        ];
+        const keys = ['harrison-#0a111f', 'harrison-#090a0b', 'jira-#0a111f', 'jira-#090a0b', 'github-#090a0b'];
 
         for (const key of keys) {
             localStorage.setItem(key, key);
@@ -74,12 +68,7 @@ describe('cleanLocalStorage', () => {
     });
 
     test('should not clear keys used for other things', () => {
-        const keys = [
-            'theme',
-            'was_logged_in',
-            '__landingPageSeen__',
-            'emoji-mart.frequently',
-        ];
+        const keys = ['theme', 'was_logged_in', '__landingPageSeen__', 'emoji-mart.frequently'];
 
         for (const key of keys) {
             localStorage.setItem(key, key);

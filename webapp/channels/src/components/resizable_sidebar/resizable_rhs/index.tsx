@@ -18,15 +18,7 @@ interface Props extends HTMLAttributes<'div'> {
     ariaLabeledby?: string;
 }
 
-function ResizableRhs({
-    role,
-    children,
-    id,
-    className,
-    rightWidthHolderRef,
-    ariaLabel,
-    ariaLabeledby,
-}: Props) {
+function ResizableRhs({role, children, id, className, rightWidthHolderRef, ariaLabel, ariaLabeledby}: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
 
     const rhsSize = useSelector(getRhsSize);

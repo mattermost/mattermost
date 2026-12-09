@@ -17,11 +17,7 @@ type Props = {
     user: UserProfile;
     fullname: string;
 };
-const ProfilePopoverName = ({
-    user,
-    haveOverrideProp,
-    fullname,
-}: Props) => {
+const ProfilePopoverName = ({user, haveOverrideProp, fullname}: Props) => {
     return (
         <>
             <FullName
@@ -29,20 +25,12 @@ const ProfilePopoverName = ({
                 remoteId={user.remote_id}
                 username={user.username}
             />
-            {(user.is_bot && !haveOverrideProp) && (
-                <BotDescription
-                    botDescription={user.bot_description}
-                />
-            )}
+            {user.is_bot && !haveOverrideProp && <BotDescription botDescription={user.bot_description} />}
             <UserName
                 hasFullName={Boolean(fullname)}
                 username={getUsername(user)}
             />
-            {(user.position && !haveOverrideProp) && (
-                <Position
-                    position={user.position}
-                />
-            )}
+            {user.position && !haveOverrideProp && <Position position={user.position} />}
         </>
     );
 };

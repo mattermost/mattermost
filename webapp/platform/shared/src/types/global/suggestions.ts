@@ -52,8 +52,10 @@ type ProviderResultsUngrouped<Item = unknown> = {
     items: Array<Item | Loading>;
 } & ComponentOrComponents;
 
-type ComponentOrComponents = {
-    component: ElementType;
-} | {
-    components: ElementType[];
-};
+type ComponentOrComponents =
+    | {
+          component: ElementType;
+      }
+    | {
+          components: ElementType[];
+      };

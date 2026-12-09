@@ -17,15 +17,8 @@ import type {Options} from '../dashboard.type';
  *
  * @description Checks if they they have a global policy deletion enabled, or if a custom policy has been created.
  */
-const dataRetentionCheck = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => {
-    const testDataRetention = async (
-        config: Partial<AdminConfig>,
-        options: Options,
-    ) => {
+const dataRetentionCheck = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => {
+    const testDataRetention = async (config: Partial<AdminConfig>, options: Options) => {
         if (!options.isLicensed || !options.isEnterpriseLicense) {
             return ItemStatus.INFO;
         }
@@ -47,12 +40,15 @@ const dataRetentionCheck = async (
         }),
         description: formatMessage({
             id: 'admin.reporting.workspace_optimization.data_privacy.retention.description',
-            defaultMessage: 'Organizations in highly regulated industries require more control and insight with their data. We recommend enabling Data Retention and Compliance features.',
+            defaultMessage:
+                'Organizations in highly regulated industries require more control and insight with their data. We recommend enabling Data Retention and Compliance features.',
         }),
-        ...(options.isLicensed && options.isEnterpriseLicense ? {
-            configUrl: ConsolePages.DATA_RETENTION,
-            configText: formatMessage({id: 'admin.reporting.workspace_optimization.data_privacy.retention.cta', defaultMessage: 'Try data retention'}),
-        } : options.trialOrEnterpriseCtaConfig),
+        ...(options.isLicensed && options.isEnterpriseLicense
+            ? {
+                  configUrl: ConsolePages.DATA_RETENTION,
+                  configText: formatMessage({id: 'admin.reporting.workspace_optimization.data_privacy.retention.cta', defaultMessage: 'Try data retention'}),
+              }
+            : options.trialOrEnterpriseCtaConfig),
         infoUrl: DocLinks.DATA_RETENTION_POLICY,
         infoText: formatMessage({id: 'admin.reporting.workspace_optimization.cta.learnMore', defaultMessage: 'Learn more'}),
         telemetryAction: 'data-retention',
@@ -62,14 +58,8 @@ const dataRetentionCheck = async (
     };
 };
 
-export const runDataPrivacyChecks = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => {
-    const checks = [
-        dataRetentionCheck,
-    ];
+export const runDataPrivacyChecks = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => {
+    const checks = [dataRetentionCheck];
     const results = await Promise.all(checks.map((check) => check(config, formatMessage, options)));
     return results;
 };

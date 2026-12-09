@@ -94,12 +94,7 @@ export const getSelectedPost = createSelector(
     getRealSelectedPost,
     getSelectedChannelId,
     getCurrentUserId,
-    (
-        selectedPostId: Post['id'],
-        selectedPost: Post,
-        selectedPostChannelId: Channel['id'],
-        currentUserId,
-    ): Post | FakePost => {
+    (selectedPostId: Post['id'], selectedPost: Post, selectedPostChannelId: Channel['id'], currentUserId): Post | FakePost => {
         if (selectedPost) {
             return selectedPost;
         }
@@ -111,8 +106,7 @@ export const getSelectedPost = createSelector(
             type: PostTypes.FAKE_PARENT_DELETED as PostType,
             message: localizeMessage({
                 id: 'rhs_thread.rootPostDeletedMessage.body',
-                defaultMessage:
-                    'Part of this thread has been deleted due to a data retention policy. You can no longer reply to this thread.',
+                defaultMessage: 'Part of this thread has been deleted due to a data retention policy. You can no longer reply to this thread.',
             }),
             channel_id: selectedPostChannelId,
             user_id: currentUserId,
@@ -128,7 +122,7 @@ export const getCurrentSearchForSearchTeam: (state: GlobalState) => Record<strin
     getExplicitSearchTeam,
     (state: GlobalState) => getRhsState(state) === RHSStates.MENTION,
     (current, teamId, explicitTeamId, isMentionSearch) => {
-        const team = (isMentionSearch && !explicitTeamId) ? 'ALL_TEAMS' : teamId || 'ALL_TEAMS';
+        const team = isMentionSearch && !explicitTeamId ? 'ALL_TEAMS' : teamId || 'ALL_TEAMS';
         return current[team];
     },
 );
@@ -219,11 +213,7 @@ export function makeGetChannelDraft() {
         }
 
         const draft = getDraft(state, StoragePrefixes.DRAFT + channelId);
-        if (
-            typeof draft.message !== 'undefined' &&
-            typeof draft.uploadsInProgress !== 'undefined' &&
-            typeof draft.fileInfos !== 'undefined'
-        ) {
+        if (typeof draft.message !== 'undefined' && typeof draft.uploadsInProgress !== 'undefined' && typeof draft.fileInfos !== 'undefined') {
             return draft;
         }
 
@@ -247,11 +237,7 @@ export function getPostDraft(state: GlobalState, prefixId: string, suffixId: str
     }
     const draft = makeGetGlobalItem(prefixId + suffixId, defaultDraft)(state);
 
-    if (
-        typeof draft.message !== 'undefined' &&
-        typeof draft.uploadsInProgress !== 'undefined' &&
-        typeof draft.fileInfos !== 'undefined'
-    ) {
+    if (typeof draft.message !== 'undefined' && typeof draft.uploadsInProgress !== 'undefined' && typeof draft.fileInfos !== 'undefined') {
         return draft;
     }
 

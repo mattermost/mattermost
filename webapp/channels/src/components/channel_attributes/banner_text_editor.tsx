@@ -114,7 +114,6 @@ function templateOffsetFor(segments: BannerSegment[], labels: Map<string, string
 }
 
 type Props = {
-
     // The banner text as authored, tokens included.
     value: string;
 
@@ -175,9 +174,7 @@ const BannerTextEditor = ({value, attributes, onChange, disabled, maxLength, has
     // Known attributes with no value on this channel: their chips render nothing in
     // the banner yet. A token for an attribute that no longer exists is not flagged,
     // since no value can ever arrive for it.
-    const unset = useMemo(() => new Set(
-        attributes.filter((attribute) => !attribute.displayValue).map((attribute) => attribute.field.name),
-    ), [attributes]);
+    const unset = useMemo(() => new Set(attributes.filter((attribute) => !attribute.displayValue).map((attribute) => attribute.field.name)), [attributes]);
 
     const {segments} = snapshot;
 
@@ -242,7 +239,7 @@ const BannerTextEditor = ({value, attributes, onChange, disabled, maxLength, has
             const token = node.getAttribute(TOKEN_ATTRIBUTE);
 
             // Pasted or browser-injected markup contributes its text, never its markup.
-            template += token ? `{{${token}}}` : node.textContent ?? '';
+            template += token ? `{{${token}}}` : (node.textContent ?? '');
         });
 
         return template;
@@ -269,49 +266,55 @@ const BannerTextEditor = ({value, attributes, onChange, disabled, maxLength, has
         }
     }, []);
 
-    const handleInsertToken = useCallback((token: string) => {
-        const editor = editorRef.current;
-        if (!editor || disabled) {
-            return;
-        }
+    const handleInsertToken = useCallback(
+        (token: string) => {
+            const editor = editorRef.current;
+            if (!editor || disabled) {
+                return;
+            }
 
-        const name = token.replace(/[{}]/g, '');
-        const label = labels.get(name) ?? name;
+            const name = token.replace(/[{}]/g, '');
+            const label = labels.get(name) ?? name;
 
-        // Spliced into the template rather than inserted into the DOM: the template is
-        // what gets saved, and rebuilding from it is the only way the new chip arrives
-        // with its remove control and contentEditable=false.
-        const template = serialize();
-        const segments = parseBannerTemplate(template);
-        const visibleTotal = segments.reduce((total, segment) => total + visibleLength(segment, labels), 0);
-        const caret = Math.min(caretRef.current ?? visibleTotal, visibleTotal);
-        const at = templateOffsetFor(segments, labels, caret);
+            // Spliced into the template rather than inserted into the DOM: the template is
+            // what gets saved, and rebuilding from it is the only way the new chip arrives
+            // with its remove control and contentEditable=false.
+            const template = serialize();
+            const segments = parseBannerTemplate(template);
+            const visibleTotal = segments.reduce((total, segment) => total + visibleLength(segment, labels), 0);
+            const caret = Math.min(caretRef.current ?? visibleTotal, visibleTotal);
+            const at = templateOffsetFor(segments, labels, caret);
 
-        const {template: next, leadingSpace} = insertToken(template, at, attributeToken(name));
-        emittedRef.current = next;
-        onChange(next);
+            const {template: next, leadingSpace} = insertToken(template, at, attributeToken(name));
+            emittedRef.current = next;
+            onChange(next);
 
-        // The menu took focus, so the editor is refocused regardless, with the caret
-        // left after the chip just inserted.
-        caretRef.current = caret + (leadingSpace ? 1 : 0) + label.length;
-        rebuild(next, {focused: true, caret: caretRef.current});
-    }, [disabled, labels, onChange, rebuild, serialize]);
+            // The menu took focus, so the editor is refocused regardless, with the caret
+            // left after the chip just inserted.
+            caretRef.current = caret + (leadingSpace ? 1 : 0) + label.length;
+            rebuild(next, {focused: true, caret: caretRef.current});
+        },
+        [disabled, labels, onChange, rebuild, serialize],
+    );
 
     // Reads the chip out of the DOM rather than off a segment index: the DOM is the
     // live document once the user has typed into it, and the snapshot may be older.
-    const handleRemoveToken = useCallback((event: React.MouseEvent<HTMLButtonElement>) => {
-        const chip = event.currentTarget.closest(`[${TOKEN_ATTRIBUTE}]`);
-        if (!chip) {
-            return;
-        }
-        chip.remove();
-        caretRef.current = null;
+    const handleRemoveToken = useCallback(
+        (event: React.MouseEvent<HTMLButtonElement>) => {
+            const chip = event.currentTarget.closest(`[${TOKEN_ATTRIBUTE}]`);
+            if (!chip) {
+                return;
+            }
+            chip.remove();
+            caretRef.current = null;
 
-        const next = serialize();
-        emittedRef.current = next;
-        onChange(next);
-        rebuild(next);
-    }, [onChange, rebuild, serialize]);
+            const next = serialize();
+            emittedRef.current = next;
+            onChange(next);
+            rebuild(next);
+        },
+        [onChange, rebuild, serialize],
+    );
 
     const handlePaste = useCallback((event: React.ClipboardEvent<HTMLDivElement>) => {
         // Plain text only: pasted markup would serialize as its text anyway, and
@@ -321,17 +324,20 @@ const BannerTextEditor = ({value, attributes, onChange, disabled, maxLength, has
         document.execCommand('insertText', false, text);
     }, []);
 
-    const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
-        // The banner is a single line; Enter would insert a <br> that serializes to nothing.
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            return;
-        }
+    const handleKeyDown = useCallback(
+        (event: React.KeyboardEvent<HTMLDivElement>) => {
+            // The banner is a single line; Enter would insert a <br> that serializes to nothing.
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                return;
+            }
 
-        if (maxLength !== undefined && serialize().length >= maxLength && event.key.length === 1 && !event.metaKey && !event.ctrlKey) {
-            event.preventDefault();
-        }
-    }, [maxLength, serialize]);
+            if (maxLength !== undefined && serialize().length >= maxLength && event.key.length === 1 && !event.metaKey && !event.ctrlKey) {
+                event.preventDefault();
+            }
+        },
+        [maxLength, serialize],
+    );
 
     return (
         <div className='BannerTextEditor'>
@@ -409,7 +415,9 @@ const BannerTextEditor = ({value, attributes, onChange, disabled, maxLength, has
                             >
                                 {chip}
                             </WithTooltip>
-                        ) : chip;
+                        ) : (
+                            chip
+                        );
                     })}
                 </div>
 

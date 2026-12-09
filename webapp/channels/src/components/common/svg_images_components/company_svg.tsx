@@ -441,7 +441,6 @@ const CompanySvg = (props: SvgProps) => (
             strokeWidth='1.24706'
         />
     </svg>
-
 );
 
 export default CompanySvg;

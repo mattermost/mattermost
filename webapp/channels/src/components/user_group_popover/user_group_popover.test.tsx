@@ -97,12 +97,7 @@ describe('component/user_group_popover', () => {
     });
 
     test('should show users', async () => {
-        const {container} = renderWithContext(
-            <UserGroupPopover
-                {...baseProps}
-            />,
-            initialState as any,
-        );
+        const {container} = renderWithContext(<UserGroupPopover {...baseProps} />, initialState as any);
         expect(container.querySelectorAll('.group-member-list_item').length).toBeGreaterThan(0);
     });
 });

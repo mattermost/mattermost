@@ -75,12 +75,12 @@ export function getSortDirectionForOptions(desc?: SortingState[0]['desc']): Pick
  */
 export function getSortableColumnValueBySortColumn(row: UserReport, sortColumn: AdminConsoleUserManagementTableProperties['sortColumn']): string {
     switch (sortColumn) {
-    case ColumnNames.email:
-        return row.email;
-    case ColumnNames.createAt:
-        return String(row.create_at);
-    default:
-        return row.username;
+        case ColumnNames.email:
+            return row.email;
+        case ColumnNames.createAt:
+            return String(row.create_at);
+        default:
+            return row.username;
     }
 }
 
@@ -130,8 +130,8 @@ export function getPaginationInfo(pageIndex: number, pageSize: number, currentLe
         );
     }
 
-    const firstPage = (pageIndex * pageSize) + 1;
-    const lastPage = (pageIndex * pageSize) + currentLength;
+    const firstPage = pageIndex * pageSize + 1;
+    const lastPage = pageIndex * pageSize + currentLength;
     const totalItems = total || 0;
 
     return (

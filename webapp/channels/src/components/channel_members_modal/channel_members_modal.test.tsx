@@ -39,9 +39,7 @@ describe('components/ChannelMembersModal', () => {
     };
 
     test('should hide the modal when close button is clicked', async () => {
-        renderWithContext(
-            <ChannelMembersModal {...baseProps}/>,
-        );
+        renderWithContext(<ChannelMembersModal {...baseProps} />);
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
@@ -53,9 +51,7 @@ describe('components/ChannelMembersModal', () => {
     });
 
     test('should call openModal and hide modal when Add Members is clicked', async () => {
-        renderWithContext(
-            <ChannelMembersModal {...baseProps}/>,
-        );
+        renderWithContext(<ChannelMembersModal {...baseProps} />);
 
         await userEvent.click(screen.getByText('Add Members'));
 
@@ -67,25 +63,19 @@ describe('components/ChannelMembersModal', () => {
     });
 
     test('renders the channel display name', () => {
-        renderWithContext(
-            <ChannelMembersModal {...baseProps}/>,
-        );
+        renderWithContext(<ChannelMembersModal {...baseProps} />);
         expect(screen.getByText(baseProps.channel.display_name)).toBeInTheDocument();
     });
 
     test('should show the invite modal link if the user can manage channel members', () => {
         const newProps = {...baseProps, canManageChannelMembers: true};
-        renderWithContext(
-            <ChannelMembersModal {...newProps}/>,
-        );
+        renderWithContext(<ChannelMembersModal {...newProps} />);
         expect(document.querySelector('#showInviteModal')).toBeInTheDocument();
     });
 
     test('should not show the invite modal link if the user can not manage channel members', () => {
         const newProps = {...baseProps, canManageChannelMembers: false};
-        renderWithContext(
-            <ChannelMembersModal {...newProps}/>,
-        );
+        renderWithContext(<ChannelMembersModal {...newProps} />);
         expect(document.querySelector('#showInviteModal')).not.toBeInTheDocument();
     });
 
@@ -98,9 +88,7 @@ describe('components/ChannelMembersModal', () => {
                 openModal,
             },
         };
-        renderWithContext(
-            <ChannelMembersModal {...newProps}/>,
-        );
+        renderWithContext(<ChannelMembersModal {...newProps} />);
         expect(openModal).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByText('Add Members'));

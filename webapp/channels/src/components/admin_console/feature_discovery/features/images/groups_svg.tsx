@@ -299,7 +299,6 @@ const GroupsSVG = (props: SvgProps) => (
             </clipPath>
         </defs>
     </svg>
-
 );
 
 export default GroupsSVG;

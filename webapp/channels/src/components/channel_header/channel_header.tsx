@@ -6,12 +6,7 @@ import type {MouseEvent, ReactNode, RefObject} from 'react';
 import {defineMessage, defineMessages, FormattedMessage, injectIntl} from 'react-intl';
 import type {WrappedComponentProps} from 'react-intl';
 
-import {
-    AccountOutlineIcon,
-    BellOffOutlineIcon,
-    FileTextOutlineIcon,
-    PinOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {AccountOutlineIcon, BellOffOutlineIcon, FileTextOutlineIcon, PinOutlineIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -29,11 +24,7 @@ import ChannelHeaderPlug from 'plugins/channel_header_plug';
 import Pluggable from 'plugins/pluggable';
 import type {KindMessages} from 'utils/channel_kind';
 import {getChannelRoutePathAndIdentifier} from 'utils/channel_utils';
-import {
-    Constants,
-    NotificationLevels,
-    RHSStates,
-} from 'utils/constants';
+import {Constants, NotificationLevels, RHSStates} from 'utils/constants';
 import {canPopout, getPopoutChannelTitle, isChannelPopoutWindow, popoutChannel} from 'utils/popouts/popout_windows';
 import {isEmptyObject} from 'utils/utils';
 
@@ -60,8 +51,14 @@ const messages = {
         board: defineMessage({id: 'channel_header.channelHasGuests.board', defaultMessage: 'Board has guests'}),
     },
     autotranslationHint: {
-        channel: defineMessage({id: 'channel_header.autotranslationMessage.tooltip.hint', defaultMessage: 'This channel is being automatically translated to your language'}),
-        board: defineMessage({id: 'channel_header.autotranslationMessage.tooltip.hint.board', defaultMessage: 'This board is being automatically translated to your language'}),
+        channel: defineMessage({
+            id: 'channel_header.autotranslationMessage.tooltip.hint',
+            defaultMessage: 'This channel is being automatically translated to your language',
+        }),
+        board: defineMessage({
+            id: 'channel_header.autotranslationMessage.tooltip.hint.board',
+            defaultMessage: 'This board is being automatically translated to your language',
+        }),
     },
     files: {
         channel: defineMessage({id: 'channel_header.channelFiles', defaultMessage: 'Channel files'}),
@@ -178,19 +175,7 @@ class ChannelHeader extends React.PureComponent<Props> {
     };
 
     render() {
-        const {
-            team,
-            currentUser,
-            gmMembers,
-            channel,
-            channelMember,
-            isChannelMuted,
-            dmUser,
-            rhsState,
-            hasGuests,
-            hideGuestTags,
-            channelKind,
-        } = this.props;
+        const {team, currentUser, gmMembers, channel, channelMember, isChannelMuted, dmUser, rhsState, hasGuests, hideGuestTags, channelKind} = this.props;
         if (!channel) {
             return null;
         }
@@ -202,7 +187,7 @@ class ChannelHeader extends React.PureComponent<Props> {
             hasGuestsText = (
                 <span className='has-guest-header'>
                     <span tabIndex={0}>
-                        <FormattedMessage {...messages.hasGuests[channelKind]}/>
+                        <FormattedMessage {...messages.hasGuests[channelKind]} />
                     </span>
                 </span>
             );
@@ -212,7 +197,10 @@ class ChannelHeader extends React.PureComponent<Props> {
         if (this.props.isChannelAutotranslated) {
             autotranslationMessage = (
                 <WithTooltip
-                    title={this.props.intl.formatMessage({id: 'channel_header.autotranslationMessage.tooltip.title', defaultMessage: 'Auto-translation is enabled'})}
+                    title={this.props.intl.formatMessage({
+                        id: 'channel_header.autotranslationMessage.tooltip.title',
+                        defaultMessage: 'Auto-translation is enabled',
+                    })}
                     hint={this.props.intl.formatMessage(messages.autotranslationHint[channelKind])}
                 >
                     <div
@@ -230,19 +218,13 @@ class ChannelHeader extends React.PureComponent<Props> {
             );
         }
 
-        if (isEmptyObject(channel) ||
-            isEmptyObject(channelMember) ||
-            isEmptyObject(currentUser) ||
-            (!dmUser && channel.type === Constants.DM_CHANNEL)
-        ) {
+        if (isEmptyObject(channel) || isEmptyObject(channelMember) || isEmptyObject(currentUser) || (!dmUser && channel.type === Constants.DM_CHANNEL)) {
             // Use an empty div to make sure the header's height stays constant
-            return (
-                <div className='channel-header'/>
-            );
+            return <div className='channel-header' />;
         }
 
-        const isDirect = (channel.type === Constants.DM_CHANNEL);
-        const isGroup = (channel.type === Constants.GM_CHANNEL);
+        const isDirect = channel.type === Constants.DM_CHANNEL;
+        const isGroup = channel.type === Constants.GM_CHANNEL;
 
         if (isGroup) {
             if (hasGuests && !hideGuestTags) {
@@ -259,11 +241,7 @@ class ChannelHeader extends React.PureComponent<Props> {
 
         let dmHeaderTextStatus: ReactNode;
         if (isDirect && !dmUser?.delete_at && !dmUser?.is_bot) {
-            dmHeaderTextStatus = (
-                <span className='header-status__text'>
-                    {this.renderCustomStatus()}
-                </span>
-            );
+            dmHeaderTextStatus = <span className='header-status__text'>{this.renderCustomStatus()}</span>;
 
             if (this.props.isLastActiveEnabled && this.props.lastActivityTimestamp && this.props.timestampUnits) {
                 dmHeaderTextStatus = (
@@ -290,8 +268,8 @@ class ChannelHeader extends React.PureComponent<Props> {
             }
         }
 
-        const channelFilesIcon = <Icon glyph={<FileTextOutlineIcon/>}/>;
-        const pinnedIcon = <Icon glyph={<PinOutlineIcon/>}/>;
+        const channelFilesIcon = <Icon glyph={<FileTextOutlineIcon />} />;
+        const pinnedIcon = <Icon glyph={<PinOutlineIcon />} />;
 
         const pinnedButton = this.props.pinnedPostsCount ? (
             <HeaderIconWrapper
@@ -305,15 +283,13 @@ class ChannelHeader extends React.PureComponent<Props> {
             >
                 {pinnedIcon}
             </HeaderIconWrapper>
-        ) : (
-            null
-        );
+        ) : null;
 
         let memberListButton = null;
         if (!isDirect) {
             const membersIcon = (
                 <span className='channel-header__members-icon-wrapper'>
-                    <Icon glyph={<AccountOutlineIcon/>}/>
+                    <Icon glyph={<AccountOutlineIcon />} />
                     {this.props.hasPendingJoinRequests && (
                         <span
                             className='channel-header__join-request-badge'
@@ -356,7 +332,7 @@ class ChannelHeader extends React.PureComponent<Props> {
                         id='toggleMute'
                         size='x-small'
                         className='channel-header__mute channel-header__icon'
-                        icon={<Icon glyph={<BellOffOutlineIcon/>}/>}
+                        icon={<Icon glyph={<BellOffOutlineIcon />} />}
                         onClick={this.unmute}
                         aria-label={this.props.intl.formatMessage({id: 'channelHeader.unmute', defaultMessage: 'Unmute'})}
                     />
@@ -374,28 +350,24 @@ class ChannelHeader extends React.PureComponent<Props> {
                 className='channel-header alt a11y__region'
                 data-a11y-sort-order='8'
             >
-                <ChannelJoinRequestCountSync/>
+                <ChannelJoinRequestCountSync />
                 <div className='flex-parent'>
                     <div className='flex-child'>
                         <div
                             id='channelHeaderInfo'
                             className='channel-header__info'
                         >
-                            <div
-                                className='channel-header__title dropdown'
-                            >
+                            <div className='channel-header__title dropdown'>
                                 <ChannelHeaderTitle
                                     dmUser={dmUser}
                                     gmMembers={gmMembers}
                                     remoteNames={this.props.remoteNames}
                                 />
-                                <div
-                                    className='channel-header__icons'
-                                >
+                                <div className='channel-header__icons'>
                                     {muteTrigger}
                                     {memberListButton}
                                     {pinnedButton}
-                                    {this.props.canSearchFiles &&
+                                    {this.props.canSearchFiles && (
                                         <HeaderIconWrapper
                                             active={rhsState === RHSStates.CHANNEL_FILES}
                                             buttonClass='channel-header__icon'
@@ -405,7 +377,7 @@ class ChannelHeader extends React.PureComponent<Props> {
                                         >
                                             {channelFilesIcon}
                                         </HeaderIconWrapper>
-                                    }
+                                    )}
                                     <Pluggable
                                         pluggableName='ChannelHeaderIcon'
                                         channel={channel}
@@ -439,14 +411,14 @@ class ChannelHeader extends React.PureComponent<Props> {
                         channel={channel}
                         channelMember={channelMember}
                     />
-                    <CallButton/>
+                    <CallButton />
                     {canPopout() && !isChannelPopoutWindow() && (
                         <PopoutButton
                             className='channel-header__icon channel-header__icon--small'
                             onClick={this.popoutChannelView}
                         />
                     )}
-                    <ChannelInfoButton channel={channel}/>
+                    <ChannelInfoButton channel={channel} />
                 </div>
             </div>
         );

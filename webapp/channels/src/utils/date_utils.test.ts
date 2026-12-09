@@ -3,13 +3,7 @@
 
 import moment from 'moment-timezone';
 
-import {
-    DateReference,
-    stringToMoment,
-    momentToString,
-    resolveRelativeDate,
-    formatDateForDisplay,
-} from './date_utils';
+import {DateReference, stringToMoment, momentToString, resolveRelativeDate, formatDateForDisplay} from './date_utils';
 
 describe('date_utils', () => {
     const testTimezone = 'America/New_York';
@@ -75,13 +69,7 @@ describe('date_utils', () => {
         });
 
         it('should accept various datetime formats', () => {
-            const formats = [
-                '2025-01-15T14:30:00Z',
-                '2025-01-15T14:30:00',
-                '2025-01-15T14:30',
-                '2025-01-15T14:30:00.123Z',
-                '2025-01-15T14:30:00-05:00',
-            ];
+            const formats = ['2025-01-15T14:30:00Z', '2025-01-15T14:30:00', '2025-01-15T14:30', '2025-01-15T14:30:00.123Z', '2025-01-15T14:30:00-05:00'];
 
             formats.forEach((format) => {
                 const result = stringToMoment(format, testTimezone);

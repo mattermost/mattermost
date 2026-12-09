@@ -23,10 +23,7 @@ type Props = {
     nextMonday: number;
 };
 
-const DATE_RANGES = [
-    RelativeRanges.TODAY_TITLE_CASE,
-    RelativeRanges.TOMORROW_TITLE_CASE,
-];
+const DATE_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.TOMORROW_TITLE_CASE];
 
 interface RecentlyUsedCustomDate {
     update_at?: number;
@@ -51,13 +48,15 @@ function shouldShowRecentlyUsedCustomTime(
     tomorrow9amTime: number,
     nextMonday: number,
 ) {
-    return recentlyUsedCustomDateVal &&
-    typeof recentlyUsedCustomDateVal.update_at === 'number' &&
-    typeof recentlyUsedCustomDateVal.timestamp === 'number' &&
-    recentlyUsedCustomDateVal.timestamp > nowMillis && // is in the future
-    recentlyUsedCustomDateVal.timestamp !== tomorrow9amTime && // is not the existing option tomorrow 9a.m
-    recentlyUsedCustomDateVal.timestamp !== nextMonday && // is not the existing option tomorrow 9a.m
-    isTimestampWithinLast30Days(recentlyUsedCustomDateVal.update_at, userCurrentTimezone);
+    return (
+        recentlyUsedCustomDateVal &&
+        typeof recentlyUsedCustomDateVal.update_at === 'number' &&
+        typeof recentlyUsedCustomDateVal.timestamp === 'number' &&
+        recentlyUsedCustomDateVal.timestamp > nowMillis && // is in the future
+        recentlyUsedCustomDateVal.timestamp !== tomorrow9amTime && // is not the existing option tomorrow 9a.m
+        recentlyUsedCustomDateVal.timestamp !== nextMonday && // is not the existing option tomorrow 9a.m
+        isTimestampWithinLast30Days(recentlyUsedCustomDateVal.update_at, userCurrentTimezone)
+    );
 }
 
 const USE_DATE_WEEKDAY_LONG = {weekday: 'long'} as const;
@@ -75,7 +74,9 @@ function getDateOption(now: DateTime, timestamp: number | undefined, userCurrent
 
 function RecentUsedCustomDate({handleOnSelect, userCurrentTimezone, nextMonday, tomorrow9amTime}: Props) {
     const now = DateTime.now().setZone(userCurrentTimezone);
-    const recentlyUsedCustomDate = useSelector((state: GlobalState) => getPreference(state, scheduledPosts.SCHEDULED_POSTS, scheduledPosts.RECENTLY_USED_CUSTOM_TIME));
+    const recentlyUsedCustomDate = useSelector((state: GlobalState) =>
+        getPreference(state, scheduledPosts.SCHEDULED_POSTS, scheduledPosts.RECENTLY_USED_CUSTOM_TIME),
+    );
     const recentlyUsedCustomDateVal: RecentlyUsedCustomDate = useMemo(() => {
         if (recentlyUsedCustomDate) {
             try {
@@ -86,11 +87,12 @@ function RecentUsedCustomDate({handleOnSelect, userCurrentTimezone, nextMonday, 
         }
         return {};
     }, [recentlyUsedCustomDate]);
-    const handleRecentlyUsedCustomTime = useCallback((e: React.UIEvent) => handleOnSelect(e, recentlyUsedCustomDateVal.timestamp!), [handleOnSelect, recentlyUsedCustomDateVal.timestamp]);
+    const handleRecentlyUsedCustomTime = useCallback(
+        (e: React.UIEvent) => handleOnSelect(e, recentlyUsedCustomDateVal.timestamp!),
+        [handleOnSelect, recentlyUsedCustomDateVal.timestamp],
+    );
 
-    if (
-        !shouldShowRecentlyUsedCustomTime(now.toMillis(), recentlyUsedCustomDateVal, userCurrentTimezone, tomorrow9amTime, nextMonday)
-    ) {
+    if (!shouldShowRecentlyUsedCustomTime(now.toMillis(), recentlyUsedCustomDateVal, userCurrentTimezone, tomorrow9amTime, nextMonday)) {
         return null;
     }
 
@@ -115,7 +117,7 @@ function RecentUsedCustomDate({handleOnSelect, userCurrentTimezone, nextMonday, 
 
     return (
         <>
-            <Menu.Separator key='recent_custom_separator'/>
+            <Menu.Separator key='recent_custom_separator' />
             <Menu.Item
                 key='recently_used_custom_time'
                 data-testid='recently_used_custom_time'

@@ -9,13 +9,13 @@ import ProductSwitcherAboutMenuItem from './switch_product_about_menuitem';
 
 describe('ProductSwitcherAboutMenuItem', () => {
     test('should show the configured site name', () => {
-        renderWithContext(<ProductSwitcherAboutMenuItem siteName='Contoso Chat'/>);
+        renderWithContext(<ProductSwitcherAboutMenuItem siteName='Contoso Chat' />);
 
         expect(screen.getByText('About Contoso Chat')).toBeInTheDocument();
     });
 
     test('should fall back to Mattermost when no site name is configured', () => {
-        renderWithContext(<ProductSwitcherAboutMenuItem/>);
+        renderWithContext(<ProductSwitcherAboutMenuItem />);
 
         expect(screen.getByText('About Mattermost')).toBeInTheDocument();
     });

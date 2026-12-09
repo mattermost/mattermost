@@ -27,9 +27,7 @@ describe('components/ChannelHeaderMenu/MenuItems/AddGroupMembers', () => {
     });
 
     test('renders the component correctly', () => {
-        renderWithContext(
-            <AddGroupMembers/>, {},
-        );
+        renderWithContext(<AddGroupMembers />, {});
 
         const menuItem = screen.getByText('Add Members');
         expect(menuItem).toBeInTheDocument(); // Check if text "Add Members" renders
@@ -38,8 +36,9 @@ describe('components/ChannelHeaderMenu/MenuItems/AddGroupMembers', () => {
     test('dispatches openModal action on click', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <AddGroupMembers/>
-            </WithTestMenuContext>, {},
+                <AddGroupMembers />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Add Members');

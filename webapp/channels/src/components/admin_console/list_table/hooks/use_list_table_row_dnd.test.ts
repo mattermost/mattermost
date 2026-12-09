@@ -101,33 +101,39 @@ describe('useListTableRowDnd', () => {
     });
 
     test('returns {closestEdge: null} initially', () => {
-        const {result} = renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: makeRow(),
-            handleElement: null,
-        }));
+        const {result} = renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: makeRow(),
+                handleElement: null,
+            }),
+        );
 
         expect(result.current.closestEdge).toBeNull();
     });
 
     test('does not register when rowElement is null', () => {
-        renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: null,
-            handleElement: null,
-        }));
+        renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: null,
+                handleElement: null,
+            }),
+        );
 
         expect(mockDraggableRegistrations).toHaveLength(0);
         expect(mockDropTargetRegistrations).toHaveLength(0);
     });
 
     test('does not register when enabled is false', () => {
-        renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            enabled: false,
-            rowElement: makeRow(),
-            handleElement: makeHandle(),
-        }));
+        renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                enabled: false,
+                rowElement: makeRow(),
+                handleElement: makeHandle(),
+            }),
+        );
 
         expect(mockDraggableRegistrations).toHaveLength(0);
         expect(mockDropTargetRegistrations).toHaveLength(0);
@@ -137,11 +143,13 @@ describe('useListTableRowDnd', () => {
         const rowElement = makeRow();
         const handleElement = makeHandle();
 
-        renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement,
-            handleElement,
-        }));
+        renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement,
+                handleElement,
+            }),
+        );
 
         expect(mockDraggableRegistrations).toHaveLength(1);
         expect(mockDropTargetRegistrations).toHaveLength(1);
@@ -157,11 +165,13 @@ describe('useListTableRowDnd', () => {
     });
 
     test('canDrop accepts other rows with the same kind and rejects the source row itself', () => {
-        renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: makeRow(),
-            handleElement: null,
-        }));
+        renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: makeRow(),
+                handleElement: null,
+            }),
+        );
 
         const {canDrop} = mockDropTargetRegistrations[0];
 
@@ -171,11 +181,13 @@ describe('useListTableRowDnd', () => {
     });
 
     test('getData attaches the row identity together with the closest-edge payload', () => {
-        renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: makeRow(),
-            handleElement: null,
-        }));
+        renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: makeRow(),
+                handleElement: null,
+            }),
+        );
 
         const data = mockDropTargetRegistrations[0].getData({
             input: {clientX: 0, clientY: 0},
@@ -192,11 +204,13 @@ describe('useListTableRowDnd', () => {
 
     test('onDrag updates closestEdge; onDragLeave and onDrop reset it to null', () => {
         mockNextExtractedEdge = 'top';
-        const {result} = renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: makeRow(),
-            handleElement: null,
-        }));
+        const {result} = renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: makeRow(),
+                handleElement: null,
+            }),
+        );
 
         const target = mockDropTargetRegistrations[0];
 
@@ -223,11 +237,13 @@ describe('useListTableRowDnd', () => {
     });
 
     test('unmount runs the combined cleanup so both draggable and dropTarget are torn down', () => {
-        const {unmount} = renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: makeRow(),
-            handleElement: null,
-        }));
+        const {unmount} = renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: makeRow(),
+                handleElement: null,
+            }),
+        );
 
         expect(mockCleanupSpies).toHaveLength(2);
         expect(mockCleanupSpies.every((s) => !s.mock.calls.length)).toBe(true);
@@ -241,12 +257,14 @@ describe('useListTableRowDnd', () => {
         const previewEl = document.createElement('div');
         previewEl.textContent = 'preview';
 
-        renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: makeRow(),
-            handleElement: null,
-            getDragPreview: () => previewEl,
-        }));
+        renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: makeRow(),
+                handleElement: null,
+                getDragPreview: () => previewEl,
+            }),
+        );
 
         const draggable = mockDraggableRegistrations[0];
         draggable.onGenerateDragPreview({nativeSetDragImage: jest.fn()});
@@ -255,12 +273,14 @@ describe('useListTableRowDnd', () => {
     });
 
     test('onGenerateDragPreview is a no-op when getDragPreview returns nothing', () => {
-        renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement: makeRow(),
-            handleElement: null,
-            getDragPreview: () => undefined,
-        }));
+        renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement: makeRow(),
+                handleElement: null,
+                getDragPreview: () => undefined,
+            }),
+        );
 
         const draggable = mockDraggableRegistrations[0];
         draggable.onGenerateDragPreview({nativeSetDragImage: jest.fn()});
@@ -278,12 +298,14 @@ describe('useListTableRowDnd', () => {
         const rowElement = makeRow();
         let getDragPreview = () => stalePreview;
 
-        const {rerender} = renderHookWithContext(() => useListTableRowDnd({
-            ...baseOptions,
-            rowElement,
-            handleElement: null,
-            getDragPreview,
-        }));
+        const {rerender} = renderHookWithContext(() =>
+            useListTableRowDnd({
+                ...baseOptions,
+                rowElement,
+                handleElement: null,
+                getDragPreview,
+            }),
+        );
 
         getDragPreview = () => latestPreview;
         rerender();

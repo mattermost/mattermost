@@ -19,14 +19,9 @@ export const appsFeatureFlagEnabled = createSelector(
     },
 );
 
-export const appsEnabled = createSelector(
-    'appsEnabled',
-    appsFeatureFlagEnabled,
-    appsPluginIsEnabled,
-    (featureFlagEnabled: boolean, pluginEnabled: boolean) => {
-        return featureFlagEnabled && pluginEnabled;
-    },
-);
+export const appsEnabled = createSelector('appsEnabled', appsFeatureFlagEnabled, appsPluginIsEnabled, (featureFlagEnabled: boolean, pluginEnabled: boolean) => {
+    return featureFlagEnabled && pluginEnabled;
+});
 
 export const appBarEnabled = createSelector(
     'appBarEnabled',

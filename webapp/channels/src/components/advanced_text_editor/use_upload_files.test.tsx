@@ -27,32 +27,38 @@ describe('useUploadFiles ABAC upload gate', () => {
                     license: {},
                 },
                 renderPermissions: {
-                    byResource: decision ? {
-                        channel: {
-                            [channelId]: {
-                                upload_file_attachment: {...decision, generation: 1},
-                            },
-                        },
-                    } : {},
+                    byResource: decision
+                        ? {
+                              channel: {
+                                  [channelId]: {
+                                      upload_file_attachment: {...decision, generation: 1},
+                                  },
+                              },
+                          }
+                        : {},
                 },
             },
         };
     }
 
     function renderUpload(initialState: ReturnType<typeof stateWithDecision>) {
-        return renderHookWithContext(() => useUploadFiles(
-            draft,
-            '',
-            channelId,
-            false,
-            {current: {}},
-            false, // isDisabled
-            {current: null} as any,
-            jest.fn(),
-            jest.fn(),
-            jest.fn(),
-            false, // isPostBeingEdited
-        ), initialState);
+        return renderHookWithContext(
+            () =>
+                useUploadFiles(
+                    draft,
+                    '',
+                    channelId,
+                    false,
+                    {current: {}},
+                    false, // isDisabled
+                    {current: null} as any,
+                    jest.fn(),
+                    jest.fn(),
+                    jest.fn(),
+                    false, // isPostBeingEdited
+                ),
+            initialState,
+        );
     }
 
     test('renders the upload control enabled when policy allows upload', () => {

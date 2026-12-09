@@ -64,22 +64,22 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
         pluginMenuItems: state.plugins.components.PostDropdownMenu,
         teamId: getCurrentTeamId(state),
         isMobileView: getIsMobileView(state),
-        canOpenMarketplace: (
-            isMarketplaceEnabled(state) &&
-            haveICurrentTeamPermission(state, Permissions.SYSCONSOLE_WRITE_PLUGINS)
-        ),
+        canOpenMarketplace: isMarketplaceEnabled(state) && haveICurrentTeamPermission(state, Permissions.SYSCONSOLE_WRITE_PLUGINS),
     };
 }
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            handleBindingClick,
-            fetchBindings,
-            openModal,
-            openAppsModal,
-            postEphemeralCallResponseForPost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                handleBindingClick,
+                fetchBindings,
+                openModal,
+                openAppsModal,
+                postEphemeralCallResponseForPost,
+            },
+            dispatch,
+        ),
     };
 }
 

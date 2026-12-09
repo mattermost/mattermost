@@ -12,12 +12,7 @@ import type {PropertyFieldOption} from '@mattermost/types/properties';
 import {useLatest} from 'hooks/useLatest';
 
 import {createGraphRowDragPreview, GRAPH_ROW_DRAG_PREVIEW_PAD_PX, graphRowDragDataAtPoint} from './drag_preview';
-import {
-    classifyGraphDrop,
-    GRAPH_ROW_DRAG_KIND,
-    isGraphRowDragData,
-    type GraphRowDragData,
-} from './drop_classifier';
+import {classifyGraphDrop, GRAPH_ROW_DRAG_KIND, isGraphRowDragData, type GraphRowDragData} from './drop_classifier';
 import {proposeReplaceOccurrenceParent, type ConfirmGrant, type ProposeParentResult} from './parent_ops';
 
 export type GraphDropAlert = {
@@ -26,25 +21,22 @@ export type GraphDropAlert = {
     parentName: string;
 };
 
-export function dropAlertFromProposeResult(
-    result: ProposeParentResult,
-    names: {childName: string; parentName: string},
-): GraphDropAlert | null {
+export function dropAlertFromProposeResult(result: ProposeParentResult, names: {childName: string; parentName: string}): GraphDropAlert | null {
     switch (result.status) {
-    case 'applied':
-    case 'noOp':
-    case 'cancelled':
-    case 'fail-closed':
-        return null;
-    case 'invalid':
-        if (result.check.error === 'self') {
+        case 'applied':
+        case 'noOp':
+        case 'cancelled':
+        case 'fail-closed':
             return null;
+        case 'invalid':
+            if (result.check.error === 'self') {
+                return null;
+            }
+            return {check: result.check, childName: names.childName, parentName: names.parentName};
+        default: {
+            const exhaustive: never = result;
+            return exhaustive;
         }
-        return {check: result.check, childName: names.childName, parentName: names.parentName};
-    default: {
-        const exhaustive: never = result;
-        return exhaustive;
-    }
     }
 }
 
@@ -64,30 +56,24 @@ export async function applyGraphDrop(args: {
     const kind = classifyGraphDrop(sourceData, target, options);
 
     switch (kind) {
-    case 'ignore':
-    case 'blocked-max-edges':
-        return;
-    case 'alert-cycle':
-        onDropResult({status: 'invalid', check: {ok: false, error: 'cycle'}}, names);
-        return;
-    case 'reparent': {
-        const result = await proposeReplaceOccurrenceParent(
-            options,
-            sourceData.optionName,
-            sourceData.parentName,
-            target.optionName,
-            confirmGrant,
-        );
-        if (result.status === 'applied') {
-            onOptionsChange(result.options);
+        case 'ignore':
+        case 'blocked-max-edges':
+            return;
+        case 'alert-cycle':
+            onDropResult({status: 'invalid', check: {ok: false, error: 'cycle'}}, names);
+            return;
+        case 'reparent': {
+            const result = await proposeReplaceOccurrenceParent(options, sourceData.optionName, sourceData.parentName, target.optionName, confirmGrant);
+            if (result.status === 'applied') {
+                onOptionsChange(result.options);
+            }
+            onDropResult(result, names);
+            return;
         }
-        onDropResult(result, names);
-        return;
-    }
-    default: {
-        const exhaustive: never = kind;
-        throw new Error(exhaustive);
-    }
+        default: {
+            const exhaustive: never = kind;
+            throw new Error(exhaustive);
+        }
     }
 }
 
@@ -105,28 +91,28 @@ export async function alertOnMissedNativeGraphRowDrop(args: {
     }
     const kind = classifyGraphDrop(args.sourceData, target, args.options);
     switch (kind) {
-    case 'reparent':
-        // Honey-pot recovery is alert-only. A missed native drop must not
-        // mutate. Legal reparents apply only through drop-target onDrop
-        // → applyGraphDrop.
-        return;
-    case 'alert-cycle':
-        await applyGraphDrop({
-            sourceData: args.sourceData,
-            target,
-            options: args.options,
-            confirmGrant: args.confirmGrant,
-            onOptionsChange: args.onOptionsChange,
-            onDropResult: args.onDropResult,
-        });
-        return;
-    case 'ignore':
-    case 'blocked-max-edges':
-        return;
-    default: {
-        const exhaustive: never = kind;
-        throw new Error(exhaustive);
-    }
+        case 'reparent':
+            // Honey-pot recovery is alert-only. A missed native drop must not
+            // mutate. Legal reparents apply only through drop-target onDrop
+            // → applyGraphDrop.
+            return;
+        case 'alert-cycle':
+            await applyGraphDrop({
+                sourceData: args.sourceData,
+                target,
+                options: args.options,
+                confirmGrant: args.confirmGrant,
+                onOptionsChange: args.onOptionsChange,
+                onDropResult: args.onDropResult,
+            });
+            return;
+        case 'ignore':
+        case 'blocked-max-edges':
+            return;
+        default: {
+            const exhaustive: never = kind;
+            throw new Error(exhaustive);
+        }
     }
 }
 
@@ -224,19 +210,19 @@ export function useGraphRowDnd({
                 canDrop: ({source}) => {
                     const kind = classifyGraphDrop(source.data, target, optionsRef.current);
                     switch (kind) {
-                    case 'reparent':
-                    case 'alert-cycle':
-                        return true;
-                    case 'blocked-max-edges':
-                        return false;
-                    case 'ignore':
-                        return isGraphRowDragData(source.data) &&
-                            source.data.optionName === target.optionName &&
-                            source.data.parentName !== target.parentName;
-                    default: {
-                        const exhaustive: never = kind;
-                        return exhaustive;
-                    }
+                        case 'reparent':
+                        case 'alert-cycle':
+                            return true;
+                        case 'blocked-max-edges':
+                            return false;
+                        case 'ignore':
+                            return (
+                                isGraphRowDragData(source.data) && source.data.optionName === target.optionName && source.data.parentName !== target.parentName
+                            );
+                        default: {
+                            const exhaustive: never = kind;
+                            return exhaustive;
+                        }
                     }
                 },
                 getData: () => target,
@@ -258,8 +244,8 @@ export function useGraphRowDnd({
             }),
         );
 
-    // options / callbacks read via refs. Re-registering mid-drag tears down PDND.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // options / callbacks read via refs. Re-registering mid-drag tears down PDND.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rowElement, handleElement, optionName, parentName, disabled]);
 
     return {isOver};

@@ -42,7 +42,18 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, disabled, menuPlacement, menuPosition, menuShouldScrollIntoView, singleSelectInitialValue, singleSelectOnChange, multiSelectInitialValue, multiSelectOnChange}: UserSelectorStubProps) => {
+    UserSelector: ({
+        id,
+        isMulti,
+        disabled,
+        menuPlacement,
+        menuPosition,
+        menuShouldScrollIntoView,
+        singleSelectInitialValue,
+        singleSelectOnChange,
+        multiSelectInitialValue,
+        multiSelectOnChange,
+    }: UserSelectorStubProps) => {
         const stored = isMulti ? (multiSelectInitialValue ?? []) : [singleSelectInitialValue ?? ''];
 
         return (
@@ -277,11 +288,7 @@ describe('PostAttributesModal', () => {
 
         const labels = screen.getAllByTestId(/^post-attribute-row-/).map((row) => row.getAttribute('data-testid'));
 
-        expect(labels).toEqual([
-            'post-attribute-row-alpha',
-            'post-attribute-row-beta',
-            'post-attribute-row-caveats',
-        ]);
+        expect(labels).toEqual(['post-attribute-row-alpha', 'post-attribute-row-beta', 'post-attribute-row-caveats']);
     });
 
     test('unset, only an `always` field is a row — `when_set` and `hidden` both wait for a value', () => {
@@ -315,10 +322,7 @@ describe('PostAttributesModal', () => {
             makeField({id: 'f_hidden', name: 'hidden_field', attrs: {options: OPTIONS, visibility: 'hidden'}}),
             makeField({id: 'f_when_set', name: 'when_set_field', attrs: {options: OPTIONS, visibility: 'when_set'}}),
         ];
-        const values = [
-            makeValue({field_id: 'f_hidden'}),
-            makeValue({field_id: 'f_when_set'}),
-        ];
+        const values = [makeValue({field_id: 'f_hidden'}), makeValue({field_id: 'f_when_set'})];
 
         renderModal(fields, values);
 
@@ -326,7 +330,7 @@ describe('PostAttributesModal', () => {
         expect(screen.getByTestId('post-attribute-row-when_set_field')).toBeInTheDocument();
     });
 
-    test('opening on a post with no values shows the channel\'s `always` fields and no empty state', () => {
+    test("opening on a post with no values shows the channel's `always` fields and no empty state", () => {
         patchSpy.mockResolvedValue([]);
 
         // The spare field is what keeps the `+ Add attribute` assertion below
@@ -400,7 +404,7 @@ describe('PostAttributesModal', () => {
             expect(screen.queryByTestId('post-attribute-row-classification')).not.toBeInTheDocument();
         });
 
-        test('shows, with nothing editable, when the post\'s channel is not loaded', () => {
+        test("shows, with nothing editable, when the post's channel is not loaded", () => {
             // Fields a channel admin could set. Without the channel there is no
             // admin check to pass, so none of them may open up.
             const fields = [
@@ -457,19 +461,16 @@ describe('PostAttributesModal', () => {
 
         await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
 
-        expect(patchSpy).toHaveBeenCalledWith(
-            'access_control',
-            'post',
-            POST_ID,
-            [{field_id: 'field_1', value: 'opt_unclassified'}],
-        );
+        expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', POST_ID, [{field_id: 'field_1', value: 'opt_unclassified'}]);
     });
 
     test('the displayed value does not change until the write resolves, and the row is disabled while pending', async () => {
         let resolveWrite: (values: Array<PropertyValue<unknown>>) => void = () => {};
-        patchSpy.mockReturnValue(new Promise((resolve) => {
-            resolveWrite = resolve;
-        }));
+        patchSpy.mockReturnValue(
+            new Promise((resolve) => {
+                resolveWrite = resolve;
+            }),
+        );
 
         renderModal([makeField()], [makeValue()]);
 
@@ -488,11 +489,14 @@ describe('PostAttributesModal', () => {
         expect(screen.getByTestId('post-attribute-trigger-classification')).not.toBeDisabled();
     });
 
-    test('a write to one row leaves another row\'s in-flight state alone', async () => {
+    test("a write to one row leaves another row's in-flight state alone", async () => {
         const resolvers: Array<(values: Array<PropertyValue<unknown>>) => void> = [];
-        patchSpy.mockImplementation(() => new Promise((resolve) => {
-            resolvers.push(resolve);
-        }));
+        patchSpy.mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    resolvers.push(resolve);
+                }),
+        );
 
         renderModal(
             [makeField(), makeField({id: 'field_2', name: 'caveat', attrs: {options: OPTIONS, display_name: 'Caveat'}})],
@@ -539,9 +543,11 @@ describe('PostAttributesModal', () => {
         await screen.findByTestId('post-attribute-error-classification');
 
         let resolveSecond: (values: Array<PropertyValue<unknown>>) => void = () => {};
-        patchSpy.mockReturnValue(new Promise((resolve) => {
-            resolveSecond = resolve;
-        }));
+        patchSpy.mockReturnValue(
+            new Promise((resolve) => {
+                resolveSecond = resolve;
+            }),
+        );
 
         await openMenu('caveat');
         await userEvent.click(screen.getByRole('menuitemradio', {name: /UNCLASSIFIED/}));
@@ -572,10 +578,7 @@ describe('PostAttributesModal', () => {
     test('a 403 on one row shows the permission message and leaves the other rows enabled', async () => {
         patchSpy.mockRejectedValue({message: 'forbidden', status_code: 403});
 
-        const fields = [
-            makeField(),
-            makeField({id: 'field_2', name: 'caveats', attrs: {options: OPTIONS, display_name: 'Caveats'}}),
-        ];
+        const fields = [makeField(), makeField({id: 'field_2', name: 'caveats', attrs: {options: OPTIONS, display_name: 'Caveats'}})];
         const values = [makeValue(), makeValue({id: 'value_2', field_id: 'field_2'})];
 
         renderModal(fields, values);
@@ -583,8 +586,7 @@ describe('PostAttributesModal', () => {
         await openMenu('classification');
         await userEvent.click(screen.getByRole('menuitemradio', {name: /UNCLASSIFIED/}));
 
-        expect(await screen.findByTestId('post-attribute-error-classification')).
-            toHaveTextContent('You do not have permission to change this attribute');
+        expect(await screen.findByTestId('post-attribute-error-classification')).toHaveTextContent('You do not have permission to change this attribute');
 
         expect(screen.queryByTestId('post-attribute-error-caveats')).not.toBeInTheDocument();
         expect(screen.getByTestId('post-attribute-trigger-caveats')).not.toBeDisabled();
@@ -598,12 +600,7 @@ describe('PostAttributesModal', () => {
 
         await userEvent.click(screen.getByTestId('post-attribute-clear-classification'));
 
-        await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-            'access_control',
-            'post',
-            POST_ID,
-            [{field_id: 'field_1', value: ''}],
-        ));
+        await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', POST_ID, [{field_id: 'field_1', value: ''}]));
 
         /*
          * `hasValue` treats an empty value as unset, so the trash button goes
@@ -809,12 +806,7 @@ describe('PostAttributesModal', () => {
             await userEvent.click(screen.getByTestId('postAttributeValueUser-field_user-pick'));
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
-            expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'post',
-                POST_ID,
-                [{field_id: 'field_user', value: 'user_carol'}],
-            );
+            expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', POST_ID, [{field_id: 'field_user', value: 'user_carol'}]);
         });
 
         test("the modal's user picker passes react-select no menu placement, position or scroll setting", () => {
@@ -834,12 +826,7 @@ describe('PostAttributesModal', () => {
             await userEvent.click(screen.getByTestId('postAttributeValueUser-field_multiuser-pick'));
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
-            expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'post',
-                POST_ID,
-                [{field_id: 'field_multiuser', value: ['user_alice', 'user_carol']}],
-            );
+            expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', POST_ID, [{field_id: 'field_multiuser', value: ['user_alice', 'user_carol']}]);
         });
 
         test('deselecting one user of a multiuser writes the remaining array', async () => {
@@ -850,12 +837,7 @@ describe('PostAttributesModal', () => {
             await userEvent.click(screen.getByTestId('postAttributeValueUser-field_multiuser-deselect'));
 
             await waitFor(() => expect(patchSpy).toHaveBeenCalledTimes(1));
-            expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'post',
-                POST_ID,
-                [{field_id: 'field_multiuser', value: ['user_alice']}],
-            );
+            expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', POST_ID, [{field_id: 'field_multiuser', value: ['user_alice']}]);
         });
 
         // No staged value, on the two controls that arrived last. The picker
@@ -863,9 +845,11 @@ describe('PostAttributesModal', () => {
         // stored — staging here would show `user_carol` before the server agreed.
         test('the row stays disabled and the picker keeps the stored value while a write is in flight', async () => {
             let resolveWrite: (values: Array<PropertyValue<unknown>>) => void = () => {};
-            patchSpy.mockReturnValue(new Promise((resolve) => {
-                resolveWrite = resolve;
-            }));
+            patchSpy.mockReturnValue(
+                new Promise((resolve) => {
+                    resolveWrite = resolve;
+                }),
+            );
 
             renderModal([userField], [makeValue({id: 'value_user', field_id: 'field_user', value: 'user_alice'})]);
 
@@ -914,12 +898,9 @@ describe('PostAttributesModal', () => {
 
         await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /UNCLASSIFIED/}));
 
-        await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-            'access_control',
-            'post',
-            POST_ID,
-            [{field_id: 'field_multi', value: ['opt_secret', 'opt_unclassified']}],
-        ));
+        await waitFor(() =>
+            expect(patchSpy).toHaveBeenCalledWith('access_control', 'post', POST_ID, [{field_id: 'field_multi', value: ['opt_secret', 'opt_unclassified']}]),
+        );
 
         // Still open, so a second option can be picked without reopening.
         expect(screen.getByRole('menuitemcheckbox', {name: /SECRET/})).toBeInTheDocument();

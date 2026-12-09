@@ -134,7 +134,11 @@ const CATEGORY_ORDER = ['zero', 'one', 'two', 'few', 'many', 'other'];
  */
 function missingCategories(node, locale) {
     const rule = pluralRule(locale, node.pluralType || 'cardinal');
-    const exact = new Set(Object.keys(node.options).filter((c) => c.startsWith('=')).map((c) => Number(c.slice(1))));
+    const exact = new Set(
+        Object.keys(node.options)
+            .filter((c) => c.startsWith('='))
+            .map((c) => Number(c.slice(1))),
+    );
     const examples = new Map();
     for (const n of COUNTS) {
         if (exact.has(n)) {
@@ -259,7 +263,13 @@ export function checkMessage(source, message, locale) {
     // own, and blaming each translation for it would report the one source
     // defect once per locale.
     if (UNESCAPED_APOSTROPHE.test(message) && !UNESCAPED_APOSTROPHE.test(source.message)) {
-        findings.push(finding('apostrophe', 'error', 'ASCII apostrophe before ICU syntax opens a quoted literal and swallows the rest of the message; use ’ or \'\' instead'));
+        findings.push(
+            finding(
+                'apostrophe',
+                'error',
+                "ASCII apostrophe before ICU syntax opens a quoted literal and swallows the rest of the message; use ’ or '' instead",
+            ),
+        );
     }
 
     // ICU falls back to "other" for a category the message lacks, so this
@@ -271,13 +281,21 @@ export function checkMessage(source, message, locale) {
             if (missing.size) {
                 const forms = [...missing.keys()].join('/');
                 const counts = [...missing.values()].join(', ');
-                findings.push(finding('plural-category', 'warning', `plural "${node.value}" has no ${forms} form, so counts such as ${counts} render with "other"`));
+                findings.push(
+                    finding('plural-category', 'warning', `plural "${node.value}" has no ${forms} form, so counts such as ${counts} render with "other"`),
+                );
             }
         }
         if ((node.pluralType || 'cardinal') === 'cardinal') {
             const unused = Object.keys(node.options).filter((c) => !c.startsWith('=') && !used.includes(c));
             if (unused.length) {
-                findings.push(finding('plural-unused-category', 'warning', `plural "${node.value}" has a ${unused.join('/')} form that ${locale} never selects${unused.includes('one') ? '; for exactly one, write =1' : ''}`));
+                findings.push(
+                    finding(
+                        'plural-unused-category',
+                        'warning',
+                        `plural "${node.value}" has a ${unused.join('/')} form that ${locale} never selects${unused.includes('one') ? '; for exactly one, write =1' : ''}`,
+                    ),
+                );
             }
         }
     }

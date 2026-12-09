@@ -16,12 +16,7 @@ type Props = {
     onHeaderClick?: <T>(ref: RefObject<HTMLLIElement | null>) => T | void;
 };
 
-const AccordionCard = ({
-    data,
-    isExpanded,
-    onButtonClick,
-    onHeaderClick,
-}: Props): JSX.Element | null => {
+const AccordionCard = ({data, isExpanded, onButtonClick, onHeaderClick}: Props): JSX.Element | null => {
     const contentRef = useRef<HTMLDivElement>(null);
     const itemRef = useRef<HTMLLIElement>(null);
 
@@ -63,29 +58,15 @@ const AccordionCard = ({
                 onClick={hasItems ? toggle : undefined}
                 role={hasItems ? 'button' : undefined}
             >
-                {data.icon && (
-                    <div className='accordion-card-header__icon'>
-                        {data.icon}
-                    </div>
-                )}
+                {data.icon && <div className='accordion-card-header__icon'>{data.icon}</div>}
                 <div className='accordion-card-header__body'>
-                    <div className='accordion-card-header__body__title'>
-                        {data.title}
-                    </div>
-                    {data.description && (
-                        <div className='accordion-card-header__body__description'>
-                            {data.description}
-                        </div>
-                    )}
+                    <div className='accordion-card-header__body__title'>{data.title}</div>
+                    {data.description && <div className='accordion-card-header__body__description'>{data.description}</div>}
                 </div>
-                {data.extraContent && (
-                    <div className='accordion-card-header__extraContent'>
-                        {data.extraContent}
-                    </div>
-                )}
+                {data.extraContent && <div className='accordion-card-header__extraContent'>{data.extraContent}</div>}
                 {hasItems && (
                     <div className='accordion-card-header__chevron'>
-                        <i className='icon-chevron-down'/>
+                        <i className='icon-chevron-down' />
                     </div>
                 )}
             </div>

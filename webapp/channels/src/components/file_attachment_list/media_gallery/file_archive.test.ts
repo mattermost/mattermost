@@ -5,14 +5,7 @@ import {strFromU8, strToU8, unzipSync} from 'fflate';
 
 import type {FileInfo} from '@mattermost/types/files';
 
-import {
-    ArchiveFileError,
-    ArchiveTooLargeError,
-    MAX_ARCHIVE_BYTES,
-    archiveEntryNames,
-    archiveFilename,
-    buildFileArchive,
-} from './file_archive';
+import {ArchiveFileError, ArchiveTooLargeError, MAX_ARCHIVE_BYTES, archiveEntryNames, archiveFilename, buildFileArchive} from './file_archive';
 
 function fileInfo(id: string, name: string, size = 3): FileInfo {
     return {id, name, size} as FileInfo;

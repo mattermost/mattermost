@@ -81,35 +81,35 @@ export default function DataSpillageExposureReport({flaggedPostId}: Props) {
         let destructive = false;
 
         switch (status) {
-        case 'generating':
-            label = (
-                <FormattedMessage
-                    id='data_spillage_report.exposure_report.generating.button_text'
-                    defaultMessage='Generating…'
-                />
-            );
-            break;
-        case 'error':
-            icon = <Icon glyph={<AlertOutlineIcon/>}/>;
-            label = (
-                <FormattedMessage
-                    id='data_spillage_report.exposure_report.failed.button_text'
-                    defaultMessage='Generation failed. Try again.'
-                />
-            );
-            emphasis = 'primary';
-            destructive = true;
-            break;
-        case 'idle':
-        default:
-            icon = null;
-            label = (
-                <FormattedMessage
-                    id='data_spillage_report.exposure_report.button_text'
-                    defaultMessage='Download exposure report'
-                />
-            );
-            break;
+            case 'generating':
+                label = (
+                    <FormattedMessage
+                        id='data_spillage_report.exposure_report.generating.button_text'
+                        defaultMessage='Generating…'
+                    />
+                );
+                break;
+            case 'error':
+                icon = <Icon glyph={<AlertOutlineIcon />} />;
+                label = (
+                    <FormattedMessage
+                        id='data_spillage_report.exposure_report.failed.button_text'
+                        defaultMessage='Generation failed. Try again.'
+                    />
+                );
+                emphasis = 'primary';
+                destructive = true;
+                break;
+            case 'idle':
+            default:
+                icon = null;
+                label = (
+                    <FormattedMessage
+                        id='data_spillage_report.exposure_report.button_text'
+                        defaultMessage='Download exposure report'
+                    />
+                );
+                break;
         }
 
         return {icon, label, emphasis, destructive};

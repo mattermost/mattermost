@@ -24,12 +24,8 @@ const Banner: React.FC<Props> = (props: Props) => {
     return (
         <div className='banner'>
             <div className='banner__content'>
-                <h4 className='banner__heading'>
-                    {title}
-                </h4>
-                <p>
-                    {props.description}
-                </p>
+                <h4 className='banner__heading'>{title}</h4>
+                <p>{props.description}</p>
             </div>
         </div>
     );

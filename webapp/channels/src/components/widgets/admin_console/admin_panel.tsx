@@ -40,10 +40,7 @@ function isMessageDescriptor(value: PanelText): value is MessageDescriptor {
     return typeof value === 'object' && value !== null && 'id' in value;
 }
 
-function renderPanelText(
-    message: PanelText | undefined,
-    values?: Record<string, unknown>,
-): React.ReactNode | undefined {
+function renderPanelText(message: PanelText | undefined, values?: Record<string, unknown>): React.ReactNode | undefined {
     if (message == null || message === '') {
         return undefined;
     }
@@ -87,18 +84,7 @@ function hasCompassHeaderChrome(props: {
     );
 }
 
-const AdminPanel = ({
-    subtitle,
-    title,
-    button,
-    children,
-    className = '',
-    id,
-    subtitleValues,
-    expandable,
-    footer,
-    ...rest
-}: Props) => {
+const AdminPanel = ({subtitle, title, button, children, className = '', id, subtitleValues, expandable, footer, ...rest}: Props) => {
     const classNameWithFlags = classNames('AdminPanel', 'clearfix', className, {
         'AdminPanel--expandable': expandable,
     });
@@ -114,11 +100,7 @@ const AdminPanel = ({
             ...rest,
         } as CompassAdminPanelProps;
 
-        return (
-            <CompassAdminPanel
-                {...headerlessProps}
-            />
-        );
+        return <CompassAdminPanel {...headerlessProps} />;
     }
 
     const titleNode = renderPanelText(title);
@@ -145,11 +127,7 @@ const AdminPanel = ({
         ...rest,
     } as CompassAdminPanelProps;
 
-    return (
-        <CompassAdminPanel
-            {...headedProps}
-        />
-    );
+    return <CompassAdminPanel {...headedProps} />;
 };
 
 export default AdminPanel;

@@ -4,10 +4,7 @@
 import React from 'react';
 import {useIntl} from 'react-intl';
 
-import {
-    PencilOutlineIcon,
-    TrashCanOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {PencilOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {AllowedIPRange} from '@mattermost/types/config';
 
@@ -42,21 +39,17 @@ const EditTableRow = ({
             <div className='Actions'>
                 {hoveredRow === index && (
                     <>
-                        <WithTooltip
-                            title={formatMessage({id: 'admin.ip_filtering.edit', defaultMessage: 'Edit'})}
-                        >
+                        <WithTooltip title={formatMessage({id: 'admin.ip_filtering.edit', defaultMessage: 'Edit'})}>
                             <div
                                 className='edit'
                                 aria-label={formatMessage({id: 'admin.ip_filtering.edit', defaultMessage: 'Edit'})}
                                 role='button'
                                 onClick={() => setEditFilter(allowedIPRange)}
                             >
-                                <PencilOutlineIcon size={20}/>
+                                <PencilOutlineIcon size={20} />
                             </div>
                         </WithTooltip>
-                        <WithTooltip
-                            title={formatMessage({id: 'admin.ip_filtering.delete', defaultMessage: 'Delete'})}
-                        >
+                        <WithTooltip title={formatMessage({id: 'admin.ip_filtering.delete', defaultMessage: 'Delete'})}>
                             <div
                                 className='delete'
                                 aria-label={formatMessage({id: 'admin.ip_filtering.delete', defaultMessage: 'Delete'})}

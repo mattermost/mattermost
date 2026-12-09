@@ -77,14 +77,26 @@ const publishedModals = {
 
     // team_settings reads its own visibility from isOpen, which ModalController
     // doesn't supply; pin it true rather than leak it to plugins.
-    team_settings: withFixedProps(lazyModal(() => import('components/team_settings_modal')), {isOpen: true}),
+    team_settings: withFixedProps(
+        lazyModal(() => import('components/team_settings_modal')),
+        {isOpen: true},
+    ),
     team_members: lazyModal(() => import('components/team_members_modal')),
     leave_team: lazyModal(() => import('components/leave_team_modal')),
-    file_preview_modal: withDefaultProps(lazyModal(() => import('components/file_preview_modal')), {startIndex: 0}),
+    file_preview_modal: withDefaultProps(
+        lazyModal(() => import('components/file_preview_modal')),
+        {startIndex: 0},
+    ),
     new_channel_modal: lazyModal(() => import('components/new_channel_modal/new_channel_modal')),
 
     // Like team_settings, pinned open; initialTab can name a plugin's own tab.
-    channel_settings: withLoadedChannel(withFixedProps(lazyModal(() => import('components/channel_settings_modal/channel_settings_modal')), {isOpen: true}), 'channel_settings'),
+    channel_settings: withLoadedChannel(
+        withFixedProps(
+            lazyModal(() => import('components/channel_settings_modal/channel_settings_modal')),
+            {isOpen: true},
+        ),
+        'channel_settings',
+    ),
 } satisfies Record<PublishedModalId, React.ComponentType<any>>;
 
 // Fails the build here if a modal's real props drift from the published contract,

@@ -13,18 +13,15 @@ describe('usePropertyCardViewPostLoader', () => {
 
     describe('with store post loading', () => {
         test('should return the post from store when available and not deleted', async () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader('post1', undefined, false),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePropertyCardViewPostLoader('post1', undefined, false), {
+                entities: {
+                    posts: {
                         posts: {
-                            posts: {
-                                post1,
-                            },
+                            post1,
                         },
                     },
                 },
-            );
+            });
 
             await waitFor(() => {
                 expect(result.current).toBe(post1);
@@ -32,26 +29,21 @@ describe('usePropertyCardViewPostLoader', () => {
         });
 
         test('should return undefined when post not in store and no getPost provided', () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader('post1'),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewPostLoader('post1'));
 
             expect(result.current).toBe(undefined);
         });
 
         test('should return deleted post from store', async () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader('post2', undefined, false),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePropertyCardViewPostLoader('post2', undefined, false), {
+                entities: {
+                    posts: {
                         posts: {
-                            posts: {
-                                post2: deletedPost,
-                            },
+                            post2: deletedPost,
                         },
                     },
                 },
-            );
+            });
 
             await waitFor(() => {
                 expect(result.current).toBe(deletedPost);
@@ -63,9 +55,7 @@ describe('usePropertyCardViewPostLoader', () => {
         test('should use getPost when provided and post not in store', async () => {
             const getPostMock = jest.fn().mockResolvedValue(post1);
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader('post1', getPostMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewPostLoader('post1', getPostMock));
 
             expect(result.current).toBe(undefined);
             expect(getPostMock).toHaveBeenCalledWith('post1');
@@ -79,18 +69,15 @@ describe('usePropertyCardViewPostLoader', () => {
             const mockedPost1 = TestHelper.getPostMock({id: 'post1', delete_at: 0, message: 'Mocked post1'});
             const getPostMock = jest.fn().mockResolvedValue(mockedPost1);
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader('post1', getPostMock),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePropertyCardViewPostLoader('post1', getPostMock), {
+                entities: {
+                    posts: {
                         posts: {
-                            posts: {
-                                post1,
-                            },
+                            post1,
                         },
                     },
                 },
-            );
+            });
 
             await waitFor(() => {
                 expect(result.current).toBe(mockedPost1);
@@ -102,17 +89,12 @@ describe('usePropertyCardViewPostLoader', () => {
             const getPostMock = jest.fn().mockRejectedValue(new Error('Network error'));
             const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader('post1', getPostMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewPostLoader('post1', getPostMock));
 
             expect(result.current).toBe(undefined);
 
             await waitFor(() => {
-                expect(consoleSpy).toHaveBeenCalledWith(
-                    'Error occurred while fetching post for post preview property renderer',
-                    expect.any(Error),
-                );
+                expect(consoleSpy).toHaveBeenCalledWith('Error occurred while fetching post for post preview property renderer', expect.any(Error));
             });
 
             expect(result.current).toBe(undefined);
@@ -122,9 +104,7 @@ describe('usePropertyCardViewPostLoader', () => {
         test('should only call getPost once per postId', async () => {
             const getPostMock = jest.fn().mockResolvedValue(post1);
 
-            const {result, rerender} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader('post1', getPostMock),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePropertyCardViewPostLoader('post1', getPostMock));
 
             expect(getPostMock).toHaveBeenCalledTimes(1);
 
@@ -141,14 +121,10 @@ describe('usePropertyCardViewPostLoader', () => {
         });
 
         test('should call getPost again when postId changes', async () => {
-            const getPostMock = jest.fn().
-                mockResolvedValueOnce(post1).
-                mockResolvedValueOnce(post2);
+            const getPostMock = jest.fn().mockResolvedValueOnce(post1).mockResolvedValueOnce(post2);
 
             let postId = 'post1';
-            const {result, rerender} = renderHookWithContext(
-                () => usePropertyCardViewPostLoader(postId, getPostMock),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePropertyCardViewPostLoader(postId, getPostMock));
 
             expect(getPostMock).toHaveBeenCalledWith('post1');
 

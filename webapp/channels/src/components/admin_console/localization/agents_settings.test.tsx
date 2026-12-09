@@ -33,10 +33,7 @@ function renderAgentsSettings(llmServiceID: string, llmServices: LLMService[] = 
         onChange,
     } as unknown as SystemConsoleCustomSettingsComponentProps;
 
-    renderWithContext(
-        <AgentsSettings {...props}/>,
-        {entities: {agents: {agents: [], agentsStatus: {available: true}, llmServices}}},
-    );
+    renderWithContext(<AgentsSettings {...props} />, {entities: {agents: {agents: [], agentsStatus: {available: true}, llmServices}}});
 
     return {onChange, select: screen.getByTestId('LLMServiceIDdropdown') as HTMLSelectElement};
 }

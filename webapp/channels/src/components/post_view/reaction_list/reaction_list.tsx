@@ -16,7 +16,6 @@ import {localizeMessage} from 'utils/utils';
 import AddReactionButton from './add_reaction_button';
 
 type Props = {
-
     /**
      * The post to render reactions for
      */
@@ -43,7 +42,6 @@ type Props = {
     showAddButtonWhenEmpty?: boolean;
 
     actions: {
-
         /**
          * Function to add a reaction to the post
          */
@@ -73,7 +71,7 @@ export default class ReactionList extends React.PureComponent<Props, State> {
             }
         }
 
-        return (emojiNames === state.emojiNames) ? null : {emojiNames};
+        return emojiNames === state.emojiNames ? null : {emojiNames};
     }
 
     handleEmojiClick = (emoji: Emoji): void => {

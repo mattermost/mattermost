@@ -38,10 +38,13 @@ const CopyButton: React.FC<Props> = (props: Props) => {
         successCopyTimeout: COPY_FEEDBACK_TIMEOUT,
     });
 
-    const copyText = useCallback((e: React.MouseEvent<HTMLElement, MouseEvent>): void => {
-        e.preventDefault();
-        onClick();
-    }, [onClick]);
+    const copyText = useCallback(
+        (e: React.MouseEvent<HTMLElement, MouseEvent>): void => {
+            e.preventDefault();
+            onClick();
+        },
+        [onClick],
+    );
 
     let tooltipMessage;
     if (copiedRecently) {
@@ -56,28 +59,24 @@ const CopyButton: React.FC<Props> = (props: Props) => {
         tooltipMessage = messages.copyCode;
     }
 
-    const tooltipText = (
-        <FormattedMessage {...tooltipMessage}/>
-    );
+    const tooltipText = <FormattedMessage {...tooltipMessage} />;
 
     if (props.iconButtonProps) {
-        let glyph = <ContentCopyIcon/>;
+        let glyph = <ContentCopyIcon />;
         if (copiedRecently) {
-            glyph = <CheckIcon/>;
+            glyph = <CheckIcon />;
         } else if (copyError) {
-            glyph = <AlertCircleOutlineIcon/>;
+            glyph = <AlertCircleOutlineIcon />;
         }
 
         return (
-            <WithTooltip
-                title={tooltipText}
-            >
+            <WithTooltip title={tooltipText}>
                 <IconButton
                     {...props.iconButtonProps}
                     data-testid={props.testId}
                     className={props.className}
                     destructive={copyError}
-                    icon={<Icon glyph={glyph}/>}
+                    icon={<Icon glyph={glyph} />}
                     onClick={copyText}
                     aria-label={intl.formatMessage(tooltipMessage)}
                 />
@@ -95,9 +94,7 @@ const CopyButton: React.FC<Props> = (props: Props) => {
     }
 
     return (
-        <WithTooltip
-            title={tooltipText}
-        >
+        <WithTooltip title={tooltipText}>
             <span
                 className={spanClassName}
                 onClick={copyText}
@@ -105,7 +102,7 @@ const CopyButton: React.FC<Props> = (props: Props) => {
                 role='button'
                 data-testid={props.testId}
             >
-                <i className={iconClassName}/>
+                <i className={iconClassName} />
             </span>
         </WithTooltip>
     );

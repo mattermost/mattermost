@@ -25,7 +25,7 @@ const Badge = styled.span`
 
     background-color: ${(props: {priority: PostPriority}) => {
         return props.priority === PostPriority.URGENT ? 'rgb(var(--semantic-color-danger))' : 'rgb(var(--semantic-color-info))';
-    }}
+    }};
 `;
 
 export default function PriorityLabel({priority, className}: Props) {
@@ -38,11 +38,7 @@ export default function PriorityLabel({priority, className}: Props) {
             className={className}
             priority={priority}
         >
-            {priority === PostPriority.URGENT ? (
-                <AlertOutlineIcon size={14}/>
-            ) : (
-                <AlertCircleOutlineIcon size={14}/>
-            )}
+            {priority === PostPriority.URGENT ? <AlertOutlineIcon size={14} /> : <AlertCircleOutlineIcon size={14} />}
         </Badge>
     );
 }

@@ -38,7 +38,7 @@ describe('SidebarBrowseOrAddChannelMenu', () => {
     });
 
     async function menuItemIds(items: Parameters<typeof stateWithPluginItems>[0]) {
-        renderWithContext(<SidebarBrowseOrAddChannelMenu {...props}/>, stateWithPluginItems(items));
+        renderWithContext(<SidebarBrowseOrAddChannelMenu {...props} />, stateWithPluginItems(items));
         await userEvent.click(screen.getByRole('button', {name: 'Browse or create channels'}));
         return screen.getAllByRole('menuitem').map((item) => item.id);
     }

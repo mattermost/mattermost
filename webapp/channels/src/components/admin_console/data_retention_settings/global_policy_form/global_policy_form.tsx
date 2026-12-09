@@ -11,7 +11,15 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import BlockableLink from 'components/admin_console/blockable_link';
-import {keepForeverOption, yearsOption, daysOption, FOREVER, YEARS, DAYS, hoursOption} from 'components/admin_console/data_retention_settings/dropdown_options/dropdown_options';
+import {
+    keepForeverOption,
+    yearsOption,
+    daysOption,
+    FOREVER,
+    YEARS,
+    DAYS,
+    hoursOption,
+} from 'components/admin_console/data_retention_settings/dropdown_options/dropdown_options';
 import SetByEnv from 'components/admin_console/set_by_env';
 import SaveButton from 'components/save_button';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
@@ -102,7 +110,10 @@ export default class GlobalPolicyForm extends React.PureComponent<Props, State> 
 
         this.setState({saving: true});
 
-        if ((messageRetentionDropdownValue.value !== FOREVER && parseInt(messageRetentionInputValue, 10) < 1) || (fileRetentionDropdownValue.value !== FOREVER && parseInt(fileRetentionInputValue, 10) < 1)) {
+        if (
+            (messageRetentionDropdownValue.value !== FOREVER && parseInt(messageRetentionInputValue, 10) < 1) ||
+            (fileRetentionDropdownValue.value !== FOREVER && parseInt(fileRetentionInputValue, 10) < 1)
+        ) {
             this.setState({
                 formErrorText: (
                     <FormattedMessage
@@ -157,15 +168,27 @@ export default class GlobalPolicyForm extends React.PureComponent<Props, State> 
     };
 
     isMessageRetentionSetByEnv = () => {
-        return (this.props.environmentConfig?.DataRetentionSettings?.MessageRetentionDays && this.props.config.DataRetentionSettings?.MessageRetentionDays && this.props.config.DataRetentionSettings.MessageRetentionDays > 0) ||
-        (this.props.environmentConfig?.DataRetentionSettings?.MessageRetentionHours && this.props.config.DataRetentionSettings?.MessageRetentionHours && this.props.config.DataRetentionSettings.MessageRetentionHours > 0) ||
-        (this.props.environmentConfig?.DataRetentionSettings?.EnableMessageDeletion && !this.props.config.DataRetentionSettings?.EnableMessageDeletion);
+        return (
+            (this.props.environmentConfig?.DataRetentionSettings?.MessageRetentionDays &&
+                this.props.config.DataRetentionSettings?.MessageRetentionDays &&
+                this.props.config.DataRetentionSettings.MessageRetentionDays > 0) ||
+            (this.props.environmentConfig?.DataRetentionSettings?.MessageRetentionHours &&
+                this.props.config.DataRetentionSettings?.MessageRetentionHours &&
+                this.props.config.DataRetentionSettings.MessageRetentionHours > 0) ||
+            (this.props.environmentConfig?.DataRetentionSettings?.EnableMessageDeletion && !this.props.config.DataRetentionSettings?.EnableMessageDeletion)
+        );
     };
 
     isFileRetentionSetByEnv = () => {
-        return (this.props.environmentConfig?.DataRetentionSettings?.FileRetentionDays && this.props.config.DataRetentionSettings?.FileRetentionDays && this.props.config.DataRetentionSettings.FileRetentionDays > 0) ||
-        (this.props.environmentConfig?.DataRetentionSettings?.FileRetentionHours && this.props.config.DataRetentionSettings?.FileRetentionHours && this.props.config.DataRetentionSettings.FileRetentionHours > 0) ||
-        (this.props.environmentConfig?.DataRetentionSettings?.EnableFileDeletion && !this.props.config.DataRetentionSettings?.EnableFileDeletion);
+        return (
+            (this.props.environmentConfig?.DataRetentionSettings?.FileRetentionDays &&
+                this.props.config.DataRetentionSettings?.FileRetentionDays &&
+                this.props.config.DataRetentionSettings.FileRetentionDays > 0) ||
+            (this.props.environmentConfig?.DataRetentionSettings?.FileRetentionHours &&
+                this.props.config.DataRetentionSettings?.FileRetentionHours &&
+                this.props.config.DataRetentionSettings.FileRetentionHours > 0) ||
+            (this.props.environmentConfig?.DataRetentionSettings?.EnableFileDeletion && !this.props.config.DataRetentionSettings?.EnableFileDeletion)
+        );
     };
 
     render = () => {
@@ -217,7 +240,7 @@ export default class GlobalPolicyForm extends React.PureComponent<Props, State> 
                                         dropdownClassNamePrefix={'channel_message_retention_dropdown'}
                                         inputId={'channel_message_retention_input'}
                                     />
-                                    {this.isMessageRetentionSetByEnv() && <SetByEnv/>}
+                                    {this.isMessageRetentionSetByEnv() && <SetByEnv />}
                                 </div>
                                 <div id='global_file_dropdown'>
                                     <DropdownInputHybrid
@@ -245,7 +268,7 @@ export default class GlobalPolicyForm extends React.PureComponent<Props, State> 
                                         dropdownClassNamePrefix={'file_retention_dropdown'}
                                         inputId={'file_retention_input'}
                                     />
-                                    {this.isFileRetentionSetByEnv() && <SetByEnv/>}
+                                    {this.isFileRetentionSetByEnv() && <SetByEnv />}
                                 </div>
                             </div>
                         </AdminPanel>
@@ -256,12 +279,12 @@ export default class GlobalPolicyForm extends React.PureComponent<Props, State> 
                         saving={this.state.saving}
                         disabled={!this.state.saveNeeded}
                         onClick={this.handleSubmit}
-                        defaultMessage={(
+                        defaultMessage={
                             <FormattedMessage
                                 id='admin.data_retention.custom_policy.save'
                                 defaultMessage='Save'
                             />
-                        )}
+                        }
                     />
                     <Button
                         asChild={true}
@@ -274,19 +297,18 @@ export default class GlobalPolicyForm extends React.PureComponent<Props, State> 
                             />
                         </BlockableLink>
                     </Button>
-                    {this.state.serverError &&
+                    {this.state.serverError && (
                         <span className='CustomPolicy__error'>
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             {this.state.serverError}
                         </span>
-                    }
-                    {
-                        this.state.formErrorText &&
+                    )}
+                    {this.state.formErrorText && (
                         <span className='CustomPolicy__error'>
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             {this.state.formErrorText}
                         </span>
-                    }
+                    )}
                 </div>
             </div>
         );

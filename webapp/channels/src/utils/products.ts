@@ -28,21 +28,17 @@ export const getProductSwitcherLinkURL = (product: ProductComponent, currentTeam
     return product.switcherLinkURL;
 };
 
-export const getCurrentProductId = (
-    products: ProductComponent[],
-    pathname: string,
-): ProductIdentifier => {
+export const getCurrentProductId = (products: ProductComponent[], pathname: string): ProductIdentifier => {
     return getCurrentProduct(products, pathname)?.id ?? null;
 };
 
-export const getCurrentProduct = (
-    products: ProductComponent[],
-    pathname: string,
-): ProductComponent | null => {
-    return products?.find((product) => {
-        const path = isTeamScopedProduct(product) ? getTeamScopedProductRoutePath(product.baseURL) : product.baseURL;
-        return matchPath(pathname, {path, exact: false, strict: false});
-    }) ?? null;
+export const getCurrentProduct = (products: ProductComponent[], pathname: string): ProductComponent | null => {
+    return (
+        products?.find((product) => {
+            const path = isTeamScopedProduct(product) ? getTeamScopedProductRoutePath(product.baseURL) : product.baseURL;
+            return matchPath(pathname, {path, exact: false, strict: false});
+        }) ?? null
+    );
 };
 
 export const useProducts = (): ProductComponent[] | undefined => {
@@ -73,21 +69,21 @@ export const isChannels = (productId: ProductIdentifier) => productId === null;
 
 // find a product based on its SKU an RecurringInterval
 export const findProductBySkuAndInterval = (products: Record<string, Product>, sku: string, interval: string) => {
-    return Object.values(products).find(((product) => {
+    return Object.values(products).find((product) => {
         return product.sku === sku && product.recurring_interval === interval;
-    }));
+    });
 };
 
 export const findProductBySku = (products: Record<string, Product>, sku: string) => {
-    return Object.values(products).find(((product) => {
+    return Object.values(products).find((product) => {
         return product.sku === sku;
-    }));
+    });
 };
 
 export const findProductByID = (products: Record<string, Product>, id: string) => {
-    return Object.values(products).find(((product) => {
+    return Object.values(products).find((product) => {
         return product.id === id;
-    }));
+    });
 };
 
 const filterProductsRecord = (data: Record<string, Product>, predicate: (product: Product) => boolean): Record<string, Product> => {

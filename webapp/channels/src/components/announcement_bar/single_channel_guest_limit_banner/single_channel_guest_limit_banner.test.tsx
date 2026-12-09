@@ -43,10 +43,7 @@ const bannerMessage = 'Your workspace has reached the limit for single-channel g
 
 describe('SingleChannelGuestLimitBanner', () => {
     test('does not render when user is not admin', () => {
-        renderWithContext(
-            <SingleChannelGuestLimitBanner userIsAdmin={false}/>,
-            baseState,
-        );
+        renderWithContext(<SingleChannelGuestLimitBanner userIsAdmin={false} />, baseState);
 
         expect(screen.queryByText(bannerMessage)).not.toBeInTheDocument();
     });
@@ -66,10 +63,7 @@ describe('SingleChannelGuestLimitBanner', () => {
             },
         };
 
-        renderWithContext(
-            <SingleChannelGuestLimitBanner userIsAdmin={true}/>,
-            state,
-        );
+        renderWithContext(<SingleChannelGuestLimitBanner userIsAdmin={true} />, state);
 
         expect(screen.queryByText(bannerMessage)).not.toBeInTheDocument();
     });
@@ -89,10 +83,7 @@ describe('SingleChannelGuestLimitBanner', () => {
             },
         };
 
-        renderWithContext(
-            <SingleChannelGuestLimitBanner userIsAdmin={true}/>,
-            state,
-        );
+        renderWithContext(<SingleChannelGuestLimitBanner userIsAdmin={true} />, state);
 
         expect(screen.queryByText(bannerMessage)).not.toBeInTheDocument();
     });
@@ -111,19 +102,13 @@ describe('SingleChannelGuestLimitBanner', () => {
             },
         };
 
-        renderWithContext(
-            <SingleChannelGuestLimitBanner userIsAdmin={true}/>,
-            state,
-        );
+        renderWithContext(<SingleChannelGuestLimitBanner userIsAdmin={true} />, state);
 
         expect(screen.queryByText(bannerMessage)).not.toBeInTheDocument();
     });
 
     test('renders banner when guest count exceeds limit for admin user with eligible license', () => {
-        renderWithContext(
-            <SingleChannelGuestLimitBanner userIsAdmin={true}/>,
-            baseState,
-        );
+        renderWithContext(<SingleChannelGuestLimitBanner userIsAdmin={true} />, baseState);
 
         expect(screen.getByText(bannerMessage)).toBeInTheDocument();
     });
@@ -145,10 +130,7 @@ describe('SingleChannelGuestLimitBanner', () => {
             },
         };
 
-        renderWithContext(
-            <SingleChannelGuestLimitBanner userIsAdmin={true}/>,
-            state,
-        );
+        renderWithContext(<SingleChannelGuestLimitBanner userIsAdmin={true} />, state);
 
         expect(screen.queryByText(bannerMessage)).not.toBeInTheDocument();
     });
@@ -167,10 +149,7 @@ describe('SingleChannelGuestLimitBanner', () => {
             },
         };
 
-        renderWithContext(
-            <SingleChannelGuestLimitBanner userIsAdmin={true}/>,
-            state,
-        );
+        renderWithContext(<SingleChannelGuestLimitBanner userIsAdmin={true} />, state);
 
         expect(screen.queryByText(bannerMessage)).not.toBeInTheDocument();
     });

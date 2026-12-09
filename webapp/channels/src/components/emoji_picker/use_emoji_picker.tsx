@@ -42,14 +42,14 @@ export function getTransformOrigin(placement: string): string {
     }
 
     switch (side) {
-    case 'top':
-        return `${crossAxis} bottom`;
-    case 'bottom':
-        return `${crossAxis} top`;
-    case 'left':
-        return 'right center';
-    default:
-        return 'left center';
+        case 'top':
+            return `${crossAxis} bottom`;
+        case 'bottom':
+            return `${crossAxis} top`;
+        case 'left':
+            return 'right center';
+        default:
+            return 'left center';
     }
 }
 
@@ -121,7 +121,11 @@ export default function useEmojiPicker({
     }
 
     // Set up Floating UI
-    const {context: floatingContext, floatingStyles, refs} = useFloating({
+    const {
+        context: floatingContext,
+        floatingStyles,
+        refs,
+    } = useFloating({
         open: showEmojiPicker,
         onOpenChange: setShowEmojiPicker,
 
@@ -133,11 +137,7 @@ export default function useEmojiPicker({
     const dismissInteraction = useDismiss(floatingContext);
     const role = useRole(floatingContext);
 
-    const {getReferenceProps, getFloatingProps} = useInteractions([
-        clickInteractions,
-        dismissInteraction,
-        role,
-    ]);
+    const {getReferenceProps, getFloatingProps} = useInteractions([clickInteractions, dismissInteraction, role]);
 
     const emojiPickerTabs = (
         <EmojiPickerTabs
@@ -153,11 +153,7 @@ export default function useEmojiPicker({
     if (isMobileView) {
         // On mobile, we use Floating UI to manage the portal and opening/closing the picker, but we don't use its
         // position because the picker is fullscreen
-        emojiPicker = (
-            <div ref={refs.setFloating}>
-                {emojiPickerTabs}
-            </div>
-        );
+        emojiPicker = <div ref={refs.setFloating}>{emojiPickerTabs}</div>;
     } else {
         emojiPicker = (
             <div
@@ -182,12 +178,10 @@ export default function useEmojiPicker({
     }
 
     return {
-        emojiPicker: (
-            (isMobileView ? showEmojiPicker : present) && <FloatingPortal id={RootHtmlPortalId}>
+        emojiPicker: (isMobileView ? showEmojiPicker : present) && (
+            <FloatingPortal id={RootHtmlPortalId}>
                 <FloatingOverlay className='emoji-picker-overlay'>
-                    <FloatingFocusManager context={floatingContext}>
-                        {emojiPicker}
-                    </FloatingFocusManager>
+                    <FloatingFocusManager context={floatingContext}>{emojiPicker}</FloatingFocusManager>
                 </FloatingOverlay>
             </FloatingPortal>
         ),

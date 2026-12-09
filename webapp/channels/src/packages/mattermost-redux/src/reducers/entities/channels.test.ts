@@ -22,16 +22,21 @@ function makeInitialState(state: DeepPartial<ReducerState>): ReducerState {
 describe('channels', () => {
     describe('RECEIVED_CHANNEL_DELETED', () => {
         test('should mark channel as deleted', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_DELETED,
@@ -50,16 +55,21 @@ describe('channels', () => {
         });
 
         test('should do nothing for a channel that is not loaded', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_DELETED,
@@ -75,17 +85,22 @@ describe('channels', () => {
 
     describe('RECEIVED_CHANNEL_UNARCHIVED', () => {
         test('should mark channel as active', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        delete_at: 1000,
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                delete_at: 1000,
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_UNARCHIVED,
@@ -103,16 +118,21 @@ describe('channels', () => {
         });
 
         test('should do nothing for a channel that is not loaded', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_UNARCHIVED,
@@ -152,17 +172,22 @@ describe('channels', () => {
         });
 
         test("should update a channel's stats", () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                stats: {
-                    channel1: {
-                        channel_id: 'channel1',
-                        member_count: 1,
-                        guest_count: 1,
-                        pinnedpost_count: 1,
-                        files_count: 1,
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        stats: {
+                            channel1: {
+                                channel_id: 'channel1',
+                                member_count: 1,
+                                guest_count: 1,
+                                pinnedpost_count: 1,
+                                files_count: 1,
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_STATS,
                 data: {
@@ -187,17 +212,22 @@ describe('channels', () => {
         });
 
         test("should return the same object when a channel's stats are unchanged", () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                stats: {
-                    channel1: {
-                        channel_id: 'channel1',
-                        member_count: 2,
-                        guest_count: 3,
-                        pinnedpost_count: 4,
-                        files_count: 5,
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        stats: {
+                            channel1: {
+                                channel_id: 'channel1',
+                                member_count: 2,
+                                guest_count: 3,
+                                pinnedpost_count: 4,
+                                files_count: 5,
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_STATS,
                 data: {
@@ -216,14 +246,19 @@ describe('channels', () => {
     describe('INCREMENT_FILE_COUNT', () => {
         test('should change channel file count stats', () => {
             // This fixture keys the stats by `id` instead of `channel_id`, so it can't be checked against ChannelStats.
-            const state = deepFreeze(channelsReducer({
-                stats: {
-                    channel1: {
-                        id: 'channel1',
-                        files_count: 1,
-                    },
-                },
-            } as unknown as ReducerState, {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    {
+                        stats: {
+                            channel1: {
+                                id: 'channel1',
+                                files_count: 1,
+                            },
+                        },
+                    } as unknown as ReducerState,
+                    {} as AnyAction,
+                ),
+            );
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.INCREMENT_FILE_COUNT,
                 id: 'channel1',
@@ -237,14 +272,19 @@ describe('channels', () => {
 
     describe('ADD_CHANNEL_MEMBER_SUCCESS', () => {
         // This fixture keys the stats by `id` instead of `channel_id`, so it can't be checked against ChannelStats.
-        const state = deepFreeze(channelsReducer({
-            stats: {
-                channel1: {
-                    id: 'channel1',
-                    member_count: 1,
-                },
-            },
-        } as unknown as ReducerState, {} as AnyAction));
+        const state = deepFreeze(
+            channelsReducer(
+                {
+                    stats: {
+                        channel1: {
+                            id: 'channel1',
+                            member_count: 1,
+                        },
+                    },
+                } as unknown as ReducerState,
+                {} as AnyAction,
+            ),
+        );
         test('should increment by 1 default', () => {
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.ADD_CHANNEL_MEMBER_SUCCESS,
@@ -268,16 +308,21 @@ describe('channels', () => {
 
     describe('REMOVE_MEMBER_FROM_CHANNEL', () => {
         test('should remove the channel member', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                membersInChannel: {
-                    channel1: {
-                        memberId1: 'member-data-1',
-                    },
-                    channel2: {
-                        memberId2: 'member-data-2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        membersInChannel: {
+                            channel1: {
+                                memberId1: 'member-data-1',
+                            },
+                            channel2: {
+                                memberId2: 'member-data-2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.REMOVE_MEMBER_FROM_CHANNEL,
@@ -291,17 +336,22 @@ describe('channels', () => {
             expect(nextState.membersInChannel.channel1).toEqual(state.membersInChannel.channel1);
         });
 
-        test('should work when channel member doesn\'t exist', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                membersInChannel: {
-                    channel1: {
-                        memberId1: 'member-data-1',
-                    },
-                    channel2: {
-                        memberId2: 'member-data-2',
-                    },
-                },
-            }), {} as AnyAction));
+        test("should work when channel member doesn't exist", () => {
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        membersInChannel: {
+                            channel1: {
+                                memberId1: 'member-data-1',
+                            },
+                            channel2: {
+                                memberId2: 'member-data-2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.REMOVE_MEMBER_FROM_CHANNEL,
@@ -314,17 +364,22 @@ describe('channels', () => {
             expect(nextState).toEqual(state);
         });
 
-        test('should work when channel doesn\'t exist', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                membersInChannel: {
-                    channel1: {
-                        memberId1: 'member-data-1',
-                    },
-                    channel2: {
-                        memberId2: 'member-data-2',
-                    },
-                },
-            }), {} as AnyAction));
+        test("should work when channel doesn't exist", () => {
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        membersInChannel: {
+                            channel1: {
+                                memberId1: 'member-data-1',
+                            },
+                            channel2: {
+                                memberId2: 'member-data-2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.REMOVE_MEMBER_FROM_CHANNEL,
@@ -340,18 +395,23 @@ describe('channels', () => {
 
     describe('RECEIVED_NEW_POST', () => {
         test('should update channel last_post_at', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        last_post_at: 1234,
-                        last_root_post_at: 1234,
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                last_post_at: 1234,
+                                last_root_post_at: 1234,
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: PostTypes.RECEIVED_NEW_POST,
@@ -373,18 +433,23 @@ describe('channels', () => {
         });
 
         test('should not update channel last_root_post_at for threads with crtEnabled', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        last_post_at: 1234,
-                        last_root_post_at: 1234,
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                last_post_at: 1234,
+                                last_root_post_at: 1234,
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: PostTypes.RECEIVED_NEW_POST,
@@ -405,16 +470,21 @@ describe('channels', () => {
             expect(nextState.channels.channel2).toBe(state.channels.channel2);
         });
         test('should do nothing for a channel that is not loaded', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: PostTypes.RECEIVED_NEW_POST,
@@ -427,18 +497,23 @@ describe('channels', () => {
         });
 
         test('should not update channel last_post_at if existing value is greater than new post timestamp', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        last_post_at: 1237,
-                        last_root_post_at: 1236,
-                    },
-                    channel2: {
-                        id: 'channel2',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                last_post_at: 1237,
+                                last_root_post_at: 1236,
+                            },
+                            channel2: {
+                                id: 'channel2',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: PostTypes.RECEIVED_NEW_POST,
@@ -470,8 +545,7 @@ describe('channels', () => {
             expect(nextState.channel1).toBe(true);
         });
         test('should mark channel as manually unread even if undefined', () => {
-            const state = deepFreeze({
-            });
+            const state = deepFreeze({});
             const nextState = Reducers.manuallyUnread(state, {
                 type: ChannelTypes.POST_UNREAD_SUCCESS,
                 data: {channelId: 'channel1'},
@@ -488,9 +562,8 @@ describe('channels', () => {
             });
             expect(nextState.channel1).toBe(undefined);
         });
-        test('shouldn\'t do nothing if channel was undefined', () => {
-            const state = deepFreeze({
-            });
+        test("shouldn't do nothing if channel was undefined", () => {
+            const state = deepFreeze({});
             const nextState = Reducers.manuallyUnread(state, {
                 type: ChannelTypes.REMOVE_MANUALLY_UNREAD,
                 data: {channelId: 'channel1'},
@@ -513,13 +586,18 @@ describe('channels', () => {
 
     describe('RECEIVED_CHANNEL', () => {
         test('should not store message count sent by server', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             let nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL,
@@ -558,31 +636,38 @@ describe('channels', () => {
 
     describe('RECEIVED_CHANNELS', () => {
         test('should not remove current channel', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                        team_id: 'team',
-                    },
-                    channel3: {
-                        id: 'channel3',
-                        team_id: 'team',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                                team_id: 'team',
+                            },
+                            channel3: {
+                                id: 'channel3',
+                                team_id: 'team',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNELS,
                 currentChannelId: 'channel3',
                 teamId: 'team',
-                data: [{
-                    id: 'channel1',
-                    team_id: 'team',
-                }],
+                data: [
+                    {
+                        id: 'channel1',
+                        team_id: 'team',
+                    },
+                ],
             });
 
             expect(nextState).not.toBe(state);
@@ -601,76 +686,84 @@ describe('channels', () => {
         });
 
         test('should preserve existing display_name if none incoming on DMs', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    no_display_name: {
-                        id: 'no_display_name',
-                        team_id: 'team',
-                        type: General.DM_CHANNEL,
-                    },
-                    empty_display_name: {
-                        id: 'empty_display_name',
-                        team_id: 'team',
-                        display_name: '', // empty display name
-                        type: General.DM_CHANNEL,
-                    },
-                    existing_display_name: {
-                        id: 'existing_display_name',
-                        team_id: 'team',
-                        display_name: 'existing',
-                        type: General.DM_CHANNEL,
-                    },
-                    replaced_display_name: {
-                        id: 'new_display_name',
-                        team_id: 'team',
-                        display_name: 'existing',
-                        type: General.DM_CHANNEL,
-                    },
-                    not_a_dm: {
-                        id: 'not_a_dm',
-                        team_id: 'team',
-                        display_name: 'not a dm, replaced',
-                        type: General.GM_CHANNEL,
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            no_display_name: {
+                                id: 'no_display_name',
+                                team_id: 'team',
+                                type: General.DM_CHANNEL,
+                            },
+                            empty_display_name: {
+                                id: 'empty_display_name',
+                                team_id: 'team',
+                                display_name: '', // empty display name
+                                type: General.DM_CHANNEL,
+                            },
+                            existing_display_name: {
+                                id: 'existing_display_name',
+                                team_id: 'team',
+                                display_name: 'existing',
+                                type: General.DM_CHANNEL,
+                            },
+                            replaced_display_name: {
+                                id: 'new_display_name',
+                                team_id: 'team',
+                                display_name: 'existing',
+                                type: General.DM_CHANNEL,
+                            },
+                            not_a_dm: {
+                                id: 'not_a_dm',
+                                team_id: 'team',
+                                display_name: 'not a dm, replaced',
+                                type: General.GM_CHANNEL,
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
-            const nextState = channelsReducer(state, deepFreeze({
-                type: ChannelTypes.RECEIVED_CHANNELS,
-                currentChannelId: 'existing_display_name',
-                teamId: 'team',
-                data: [
-                    {
-                        id: 'no_display_name',
-                        team_id: 'team',
-                        display_name: 'new for no_display_name',
-                        type: General.DM_CHANNEL,
-                    },
-                    {
-                        id: 'empty_display_name',
-                        team_id: 'team',
-                        display_name: 'new for empty_display_name',
-                        type: General.DM_CHANNEL,
-                    },
-                    {
-                        id: 'existing_display_name',
-                        team_id: 'team',
-                        type: General.DM_CHANNEL,
-                    },
-                    {
-                        id: 'new_display_name',
-                        team_id: 'team',
-                        display_name: 'new for new_display_name',
-                        type: General.DM_CHANNEL,
-                    },
-                    {
-                        id: 'not_a_dm',
-                        team_id: 'team',
-                        display_name: 'new for not_a_dm',
-                        type: General.GM_CHANNEL,
-                    },
-                ],
-            }));
+            const nextState = channelsReducer(
+                state,
+                deepFreeze({
+                    type: ChannelTypes.RECEIVED_CHANNELS,
+                    currentChannelId: 'existing_display_name',
+                    teamId: 'team',
+                    data: [
+                        {
+                            id: 'no_display_name',
+                            team_id: 'team',
+                            display_name: 'new for no_display_name',
+                            type: General.DM_CHANNEL,
+                        },
+                        {
+                            id: 'empty_display_name',
+                            team_id: 'team',
+                            display_name: 'new for empty_display_name',
+                            type: General.DM_CHANNEL,
+                        },
+                        {
+                            id: 'existing_display_name',
+                            team_id: 'team',
+                            type: General.DM_CHANNEL,
+                        },
+                        {
+                            id: 'new_display_name',
+                            team_id: 'team',
+                            display_name: 'new for new_display_name',
+                            type: General.DM_CHANNEL,
+                        },
+                        {
+                            id: 'not_a_dm',
+                            team_id: 'team',
+                            display_name: 'new for not_a_dm',
+                            type: General.GM_CHANNEL,
+                        },
+                    ],
+                }),
+            );
 
             expect(nextState).not.toBe(state);
             expect(nextState.channels.no_display_name).toEqual({
@@ -706,13 +799,18 @@ describe('channels', () => {
         });
 
         test('should not store message count sent by server', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNELS,
@@ -744,14 +842,19 @@ describe('channels', () => {
 
     describe('RECEIVED_CHANNEL_MODERATIONS', () => {
         test('Should add new channel moderations', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_MODERATIONS,
@@ -775,22 +878,29 @@ describe('channels', () => {
             expect(nextState.channelModerations.channel1[0].roles.members).toEqual(true);
         });
         test('Should replace existing channel moderations', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                },
-                channelModerations: {
-                    channel1: [{
-                        name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST,
-                        roles: {
-                            members: true,
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
                         },
-                    }],
-                },
-            }), {} as AnyAction));
+                        channelModerations: {
+                            channel1: [
+                                {
+                                    name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST,
+                                    roles: {
+                                        members: true,
+                                    },
+                                },
+                            ],
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_MODERATIONS,
@@ -819,14 +929,19 @@ describe('channels', () => {
 
     describe('RECEIVED_CHANNEL_MEMBER_COUNTS_BY_GROUP', () => {
         test('Should add new channel member counts', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_MEMBER_COUNTS_BY_GROUP,
@@ -857,26 +972,31 @@ describe('channels', () => {
             expect(nextState.channelMemberCountsByGroup.channel1['group-2'].channel_member_timezones_count).toEqual(131);
         });
         test('Should replace existing channel member counts', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                },
-                channelMemberCountsByGroup: {
-                    'group-1': {
-                        group_id: 'group-1',
-                        channel_member_count: 1,
-                        channel_member_timezones_count: 1,
-                    },
-                    'group-2': {
-                        group_id: 'group-2',
-                        channel_member_count: 999,
-                        channel_member_timezones_count: 131,
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                        },
+                        channelMemberCountsByGroup: {
+                            'group-1': {
+                                group_id: 'group-1',
+                                channel_member_count: 1,
+                                channel_member_timezones_count: 1,
+                            },
+                            'group-2': {
+                                group_id: 'group-2',
+                                channel_member_count: 999,
+                                channel_member_timezones_count: 131,
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_MEMBER_COUNTS_BY_GROUP,
@@ -918,14 +1038,19 @@ describe('channels', () => {
 
     describe('RECEIVED_CHANNEL_MEMBER_COUNTS_FROM_GROUPS_LIST', () => {
         test('Should add new channel member counts', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_MEMBER_COUNTS_FROM_GROUPS_LIST,
@@ -955,26 +1080,31 @@ describe('channels', () => {
             expect(nextState.channelMemberCountsByGroup.channel1['group-2'].channel_member_timezones_count).toEqual(131);
         });
         test('Should replace existing channel member counts', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                },
-                channelMemberCountsByGroup: {
-                    'group-1': {
-                        id: 'group-1',
-                        member_count: 1,
-                        channel_member_timezones_count: 1,
-                    },
-                    'group-2': {
-                        id: 'group-2',
-                        member_count: 999,
-                        channel_member_timezones_count: 131,
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                        },
+                        channelMemberCountsByGroup: {
+                            'group-1': {
+                                id: 'group-1',
+                                member_count: 1,
+                                channel_member_timezones_count: 1,
+                            },
+                            'group-2': {
+                                id: 'group-2',
+                                member_count: 999,
+                                channel_member_timezones_count: 131,
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: ChannelTypes.RECEIVED_CHANNEL_MEMBER_COUNTS_FROM_GROUPS_LIST,
@@ -1013,30 +1143,37 @@ describe('channels', () => {
 
     describe('Data Retention Channels', () => {
         test('RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                        team_id: 'team',
-                    },
-                    channel3: {
-                        id: 'channel3',
-                        team_id: 'team',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                                team_id: 'team',
+                            },
+                            channel3: {
+                                id: 'channel3',
+                                team_id: 'team',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS,
                 data: {
-                    channels: [{
-                        id: 'channel4',
-                        team_id: 'team',
-                    }],
+                    channels: [
+                        {
+                            id: 'channel4',
+                            team_id: 'team',
+                        },
+                    ],
                     total_count: 1,
                 },
             });
@@ -1061,25 +1198,30 @@ describe('channels', () => {
         });
 
         test('REMOVE_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SUCCESS', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                        policy_id: 'policy1',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                        team_id: 'team',
-                        policy_id: 'policy1',
-                    },
-                    channel3: {
-                        id: 'channel3',
-                        team_id: 'team',
-                        policy_id: 'policy1',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                                policy_id: 'policy1',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                                team_id: 'team',
+                                policy_id: 'policy1',
+                            },
+                            channel3: {
+                                id: 'channel3',
+                                team_id: 'team',
+                                policy_id: 'policy1',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SUCCESS,
@@ -1106,22 +1248,27 @@ describe('channels', () => {
             });
         });
         test('RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SEARCH', () => {
-            const state = deepFreeze(channelsReducer(makeInitialState({
-                channels: {
-                    channel1: {
-                        id: 'channel1',
-                        team_id: 'team',
-                    },
-                    channel2: {
-                        id: 'channel2',
-                        team_id: 'team',
-                    },
-                    channel3: {
-                        id: 'channel3',
-                        team_id: 'team',
-                    },
-                },
-            }), {} as AnyAction));
+            const state = deepFreeze(
+                channelsReducer(
+                    makeInitialState({
+                        channels: {
+                            channel1: {
+                                id: 'channel1',
+                                team_id: 'team',
+                            },
+                            channel2: {
+                                id: 'channel2',
+                                team_id: 'team',
+                            },
+                            channel3: {
+                                id: 'channel3',
+                                team_id: 'team',
+                            },
+                        },
+                    }),
+                    {} as AnyAction,
+                ),
+            );
 
             const nextState = channelsReducer(state, {
                 type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SEARCH,
@@ -1343,7 +1490,7 @@ describe('myMembers', () => {
             });
         });
 
-        test('shouldn\'t make any changes if the channel member hasn\t been loaded yet', () => {
+        test("shouldn't make any changes if the channel member hasn\t been loaded yet", () => {
             const state = deepFreeze({});
 
             const nextState = Reducers.myMembers(state, {

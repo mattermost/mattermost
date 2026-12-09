@@ -14,7 +14,8 @@ export function memoizeResult<F extends Function>(func: F, measure: Function | u
 
     // we reference arguments instead of spreading them for performance reasons
     return function memoizedFunc() {
-        if (!shallowEqual(lastArgs, arguments)) { //eslint-disable-line prefer-rest-params
+        if (!shallowEqual(lastArgs, arguments)) {
+            //eslint-disable-line prefer-rest-params
             // apply arguments instead of spreading for performance.
             const result = Reflect.apply(func, null, arguments); //eslint-disable-line prefer-rest-params
             if (!shallowEqual(lastResult, result)) {
@@ -107,7 +108,7 @@ export function isEmail(email: string): boolean {
     // - followed by a single @ symbol
     // - followed by at least one character that is not a space, comma, or @ symbol
     // this prevents <Outlook Style> outlook.style@domain.com addresses and multiple comma-separated addresses from being accepted
-    return (/^[^ ,@]+@[^ ,@]+$/).test(email);
+    return /^[^ ,@]+@[^ ,@]+$/.test(email);
 }
 
 // maps Custom Profile Attribute value types to appropriate HTML schemes (only different for phone -> tel)

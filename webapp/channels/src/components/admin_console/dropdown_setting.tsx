@@ -19,29 +19,26 @@ type Props = {
     helpText?: ReactNode;
 };
 
-const DropdownSetting = ({
-    id,
-    values,
-    label,
-    value,
-    onChange,
-    disabled = false,
-    setByEnv,
-    helpText,
-}: Props) => {
-    const handleChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
-        onChange(id, e.target.value);
-    }, [onChange, id]);
+const DropdownSetting = ({id, values, label, value, onChange, disabled = false, setByEnv, helpText}: Props) => {
+    const handleChange = useCallback(
+        (e: ChangeEvent<HTMLSelectElement>) => {
+            onChange(id, e.target.value);
+        },
+        [onChange, id],
+    );
 
-    const options = useMemo(() =>
-        values.map(({value: val, text}) => (
-            <option
-                value={val}
-                key={val}
-            >
-                {text}
-            </option>
-        )), [values]);
+    const options = useMemo(
+        () =>
+            values.map(({value: val, text}) => (
+                <option
+                    value={val}
+                    key={val}
+                >
+                    {text}
+                </option>
+            )),
+        [values],
+    );
 
     return (
         <Setting

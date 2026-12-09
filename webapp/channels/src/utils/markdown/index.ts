@@ -39,23 +39,17 @@ export function formatWithRenderer(text: string, renderer: marked.Renderer) {
     return marked(text, markdownOptions).trim();
 }
 
-const getAutolinkedUrlSchemeFilter = createSelector(
-    'getAutolinkedUrlSchemeFilter',
-    getAutolinkedUrlSchemes,
-    (autolinkedUrlSchemes: string[]) => {
-        return (url: string) => {
-            const scheme = getScheme(url);
+const getAutolinkedUrlSchemeFilter = createSelector('getAutolinkedUrlSchemeFilter', getAutolinkedUrlSchemes, (autolinkedUrlSchemes: string[]) => {
+    return (url: string) => {
+        const scheme = getScheme(url);
 
-            return !scheme || autolinkedUrlSchemes.includes(scheme);
-        };
-    },
-);
+        return !scheme || autolinkedUrlSchemes.includes(scheme);
+    };
+});
 
 export function stripMarkdown(text: string) {
     if (typeof text === 'string' && text.length > 0) {
-        return convertEntityToCharacter(
-            formatWithRenderer(text, removeMarkdown),
-        ).trim();
+        return convertEntityToCharacter(formatWithRenderer(text, removeMarkdown)).trim();
     }
 
     return text;

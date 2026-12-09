@@ -38,9 +38,7 @@ describe('FileThumbnail', () => {
             enableSVGs: true,
         };
 
-        const {container} = render(
-            <FileThumbnail {...props}/>,
-        );
+        const {container} = render(<FileThumbnail {...props} />);
         expect(container.querySelector('img')).toBeInTheDocument();
     });
 
@@ -54,9 +52,7 @@ describe('FileThumbnail', () => {
             enableSVGs: false,
         };
 
-        const {container} = render(
-            <FileThumbnail {...props}/>,
-        );
+        const {container} = render(<FileThumbnail {...props} />);
         expect(container.querySelector('div.file-icon')).toBeInTheDocument();
     });
 
@@ -69,9 +65,7 @@ describe('FileThumbnail', () => {
             },
         };
 
-        const {container} = render(
-            <FileThumbnail {...props}/>,
-        );
+        const {container} = render(<FileThumbnail {...props} />);
         expect(container.querySelector('div.file-icon')).toBeInTheDocument();
     });
 
@@ -84,9 +78,7 @@ describe('FileThumbnail', () => {
             },
         };
 
-        const {container} = render(
-            <FileThumbnail {...props}/>,
-        );
+        const {container} = render(<FileThumbnail {...props} />);
         expect(container.querySelector('div.file-icon')).toBeInTheDocument();
     });
 });

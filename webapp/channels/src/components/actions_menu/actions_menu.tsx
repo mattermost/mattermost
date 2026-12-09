@@ -54,7 +54,6 @@ export type Props = {
     pluginMenuItemComponents: PostDropdownMenuItemComponent[];
 
     actions: {
-
         /**
          * Function to open a modal
          */
@@ -79,7 +78,6 @@ export type Props = {
          * Function to get the post menu bindings for this post.
          */
         fetchBindings: (channelId: string, teamId: string) => Promise<ActionResult<AppBinding[]>>;
-
     }; // TechDebt: Made non-mandatory while converting to typescript
 };
 
@@ -160,37 +158,42 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
 
         if (res.error) {
             const errorResponse = res.error;
-            const errorMessage = errorResponse.text || intl.formatMessage({
-                id: 'apps.error.unknown',
-                defaultMessage: 'Unknown error occurred.',
-            });
+            const errorMessage =
+                errorResponse.text ||
+                intl.formatMessage({
+                    id: 'apps.error.unknown',
+                    defaultMessage: 'Unknown error occurred.',
+                });
             this.props.actions.postEphemeralCallResponseForPost(errorResponse, errorMessage, post);
             return;
         }
 
         const callResp = res.data!;
         switch (callResp.type) {
-        case AppCallResponseTypes.OK:
-            if (callResp.text) {
-                this.props.actions.postEphemeralCallResponseForPost(callResp, callResp.text, post);
+            case AppCallResponseTypes.OK:
+                if (callResp.text) {
+                    this.props.actions.postEphemeralCallResponseForPost(callResp, callResp.text, post);
+                }
+                break;
+            case AppCallResponseTypes.NAVIGATE:
+                break;
+            case AppCallResponseTypes.FORM:
+                if (callResp.form) {
+                    this.props.actions.openAppsModal(callResp.form, context);
+                }
+                break;
+            default: {
+                const errorMessage = intl.formatMessage(
+                    {
+                        id: 'apps.error.responses.unknown_type',
+                        defaultMessage: 'App response type not supported. Response type: {type}.',
+                    },
+                    {
+                        type: callResp.type,
+                    },
+                );
+                this.props.actions.postEphemeralCallResponseForPost(callResp, errorMessage, post);
             }
-            break;
-        case AppCallResponseTypes.NAVIGATE:
-            break;
-        case AppCallResponseTypes.FORM:
-            if (callResp.form) {
-                this.props.actions.openAppsModal(callResp.form, context);
-            }
-            break;
-        default: {
-            const errorMessage = intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResp.type,
-            });
-            this.props.actions.postEphemeralCallResponseForPost(callResp, errorMessage, post);
-        }
         }
     };
 
@@ -230,10 +233,10 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
 
         const totalSpace = windowHeight - MENU_BOTTOM_MARGIN;
         const spaceOnTop = y - Constants.CHANNEL_HEADER_HEIGHT;
-        const spaceOnBottom = (totalSpace - (spaceOnTop + Constants.POST_AREA_HEIGHT));
+        const spaceOnBottom = totalSpace - (spaceOnTop + Constants.POST_AREA_HEIGHT);
 
         this.setState({
-            openUp: (spaceOnTop > spaceOnBottom),
+            openUp: spaceOnTop > spaceOnBottom,
         });
     };
 
@@ -243,11 +246,11 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
             return null;
         }
 
-        const pluginItems = this.props.pluginMenuItems?.
-            filter((item) => {
+        const pluginItems = this.props.pluginMenuItems
+            ?.filter((item) => {
                 return item.filter ? item.filter(this.props.post.id) : item;
-            }).
-            map((item) => {
+            })
+            .map((item) => {
                 if (item.subMenu) {
                     return (
                         <Menu.ItemSubMenu
@@ -283,7 +286,8 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
                         <img
                             key={item.app_id + 'app_icon'}
                             src={item.icon}
-                        />);
+                        />
+                    );
                 }
 
                 return (
@@ -309,7 +313,7 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
                         key={`marketplace_${this.props.post.id}`}
                         show={true}
                         text={formatMessage({id: 'post_info.marketplace', defaultMessage: 'App Marketplace'})}
-                        icon={<ActionsMenuIcon name='icon-view-grid-plus-outline'/>}
+                        icon={<ActionsMenuIcon name='icon-view-grid-plus-outline' />}
                         onClick={this.handleOpenMarketplace}
                     />
                 </React.Fragment>
@@ -337,12 +341,7 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
                 />
             );
 
-            const menuItems = [
-                pluginItems,
-                appBindings,
-                pluggable,
-                marketPlace,
-            ];
+            const menuItems = [pluginItems, appBindings, pluggable, marketPlace];
 
             const menu = (
                 <Menu
@@ -372,21 +371,22 @@ export class ActionMenuClass extends React.PureComponent<Props, State> {
                         popupId={popupId}
                         isMenuOpen={this.props.isMenuOpen}
                     />
-                    {this.props.isMobileView ? createPortal(
-                        <div
-                            className='post-actions-menu-mobile'
-                            ref={this.menuPortalRef}
-                        >
-                            {menu}
-                        </div>,
-                        document.body,
-                    ) : menu}
+                    {this.props.isMobileView
+                        ? createPortal(
+                              <div
+                                  className='post-actions-menu-mobile'
+                                  ref={this.menuPortalRef}
+                              >
+                                  {menu}
+                              </div>,
+                              document.body,
+                          )
+                        : menu}
                 </MenuWrapper>
             );
         } else if (this.props.isSysAdmin) {
             return (
                 <>
-
                     <ActionsMenuButton
                         ref={this.buttonRef}
                         buttonId={buttonId}

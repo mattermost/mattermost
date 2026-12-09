@@ -3,7 +3,14 @@
 
 import {batchActions} from 'redux-batched-actions';
 
-import type {AccessControlPoliciesResult, AccessControlPolicy, AccessControlPolicyActiveUpdate, AccessControlTestResult, PolicySimulationResponse, PolicySimulationByUsersParams} from '@mattermost/types/access_control';
+import type {
+    AccessControlPoliciesResult,
+    AccessControlPolicy,
+    AccessControlPolicyActiveUpdate,
+    AccessControlTestResult,
+    PolicySimulationResponse,
+    PolicySimulationByUsersParams,
+} from '@mattermost/types/access_control';
 import type {ChannelSearchOpts, ChannelsWithTotalCount} from '@mattermost/types/channels';
 import type {ServerError} from '@mattermost/types/errors';
 
@@ -31,9 +38,7 @@ export function createAccessControlPolicy(policy: AccessControlPolicy, teamId?: 
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.CREATE_ACCESS_CONTROL_POLICY_SUCCESS, data},
-        );
+        dispatch({type: AdminTypes.CREATE_ACCESS_CONTROL_POLICY_SUCCESS, data});
 
         return {data};
     };
@@ -68,9 +73,7 @@ export function searchAccessControlPolicies(term: string, type: string, after: s
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: data.policies},
-        );
+        dispatch({type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: data.policies});
 
         return {data};
     };
@@ -86,15 +89,19 @@ export function searchPermissionPolicies(term: string, after: string, limit: num
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: data.policies},
-        );
+        dispatch({type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: data.policies});
 
         return {data};
     };
 }
 
-export function searchTeamAccessControlPolicies(teamId: string, term: string, type: string, after: string, limit: number): ActionFuncAsync<AccessControlPoliciesResult> {
+export function searchTeamAccessControlPolicies(
+    teamId: string,
+    term: string,
+    type: string,
+    after: string,
+    limit: number,
+): ActionFuncAsync<AccessControlPoliciesResult> {
     return async (dispatch, getState) => {
         if (!teamId) {
             return {error: new Error('teamId is required for team-scoped policy search')};
@@ -108,9 +115,7 @@ export function searchTeamAccessControlPolicies(teamId: string, term: string, ty
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: data.policies},
-        );
+        dispatch({type: AdminTypes.RECEIVED_ACCESS_CONTROL_POLICIES_SEARCH, data: data.policies});
 
         return {data};
     };
@@ -129,10 +134,12 @@ export function searchAccessControlPolicyChannels(id: string, term: string, opts
         const childs: Record<string, string[]> = {};
         childs[id] = data.channels.map((channel) => channel.id);
 
-        dispatch(batchActions([
-            {type: AdminTypes.RECEIVED_ACCESS_CONTROL_CHILD_POLICIES, data: childs},
-            {type: ChannelTypes.RECEIVED_CHANNELS, data: data.channels},
-        ]));
+        dispatch(
+            batchActions([
+                {type: AdminTypes.RECEIVED_ACCESS_CONTROL_CHILD_POLICIES, data: childs},
+                {type: ChannelTypes.RECEIVED_CHANNELS, data: data.channels},
+            ]),
+        );
 
         return {data};
     };
@@ -182,7 +189,14 @@ export function getAccessControlFields(after: string, limit: number, channelId?:
     });
 }
 
-export function searchUsersForExpression(expression: string, term: string, after: string, limit: number, channelId?: string, teamId?: string): ActionFuncAsync<AccessControlTestResult> {
+export function searchUsersForExpression(
+    expression: string,
+    term: string,
+    after: string,
+    limit: number,
+    channelId?: string,
+    teamId?: string,
+): ActionFuncAsync<AccessControlTestResult> {
     return async (dispatch, getState) => {
         let data;
         try {
@@ -192,9 +206,7 @@ export function searchUsersForExpression(expression: string, term: string, after
             return {error};
         }
 
-        dispatch(
-            {type: UserTypes.RECEIVED_PROFILES, data: data.users},
-        );
+        dispatch({type: UserTypes.RECEIVED_PROFILES, data: data.users});
 
         return {data};
     };

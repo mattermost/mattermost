@@ -23,7 +23,7 @@ import ConnectedChannelView from './index';
 
 jest.mock('components/async_load', () => ({
     makeAsyncComponent: (name: string) => {
-        const Component = () => <div data-testid={name}/>;
+        const Component = () => <div data-testid={name} />;
         Component.displayName = name;
         return Component;
     },
@@ -43,7 +43,7 @@ jest.mock('components/deferComponentRender', () => {
     });
 });
 
-jest.mock('components/post_view', () => () => <div data-testid='post-view'/>);
+jest.mock('components/post_view', () => () => <div data-testid='post-view' />);
 
 const channelHeaderMounts = {current: 0};
 jest.mock('components/channel_header', () => {
@@ -56,14 +56,14 @@ jest.mock('components/channel_header', () => {
     };
 });
 
-jest.mock('components/advanced_create_post', () => () => <div data-testid='advanced-create-post'/>);
+jest.mock('components/advanced_create_post', () => () => <div data-testid='advanced-create-post' />);
 
 jest.mock('client/web_websocket_client', () => ({
     __esModule: true,
     default: {updateActiveChannel: jest.fn()},
 }));
 
-jest.mock('./input_loading', () => () => <div data-testid='input-loading'/>);
+jest.mock('./input_loading', () => () => <div data-testid='input-loading' />);
 
 jest.mock('mattermost-redux/actions/channels', () => ({
     ...jest.requireActual('mattermost-redux/actions/channels'),
@@ -118,7 +118,7 @@ describe('components/channel_view', () => {
     });
 
     it('Should have focusedPostId state based on props', () => {
-        const {rerender} = renderWithContext(<ChannelView {...baseProps}/>);
+        const {rerender} = renderWithContext(<ChannelView {...baseProps} />);
 
         // Initially no focusedPostId
         expect(screen.getByTestId('deferred-post-view')).not.toHaveAttribute('data-focused-post-id');
@@ -168,14 +168,14 @@ describe('components/channel_view', () => {
     // user is actually looking at.
     describe('post attribute fields', () => {
         it('loads them once on mount, for the channel in view', () => {
-            renderWithContext(<ChannelView {...baseProps}/>);
+            renderWithContext(<ChannelView {...baseProps} />);
 
             expect(baseProps.loadPostAttributeFields).toHaveBeenCalledTimes(1);
             expect(baseProps.loadPostAttributeFields).toHaveBeenCalledWith('channelId');
         });
 
         it('loads them again on a channel change', () => {
-            const {rerender} = renderWithContext(<ChannelView {...baseProps}/>);
+            const {rerender} = renderWithContext(<ChannelView {...baseProps} />);
 
             rerender(
                 <ChannelView
@@ -189,9 +189,9 @@ describe('components/channel_view', () => {
         });
 
         it('does not reload them when the channel has not changed', () => {
-            const {rerender} = renderWithContext(<ChannelView {...baseProps}/>);
+            const {rerender} = renderWithContext(<ChannelView {...baseProps} />);
 
-            rerender(<ChannelView {...baseProps}/>);
+            rerender(<ChannelView {...baseProps} />);
 
             expect(baseProps.loadPostAttributeFields).toHaveBeenCalledTimes(1);
         });
@@ -264,7 +264,7 @@ describe('components/channel_view', () => {
         });
 
         it('does not mark the channel as read itself when no plugin view is rendered', () => {
-            renderWithContext(<ChannelView {...baseProps}/>, state);
+            renderWithContext(<ChannelView {...baseProps} />, state);
 
             expect(screen.getByTestId('deferred-post-view')).toBeInTheDocument();
             expect(markChannelAsRead).not.toHaveBeenCalled();
@@ -321,7 +321,7 @@ describe('components/channel_view', () => {
         });
 
         it('keeps the channel header mounted when the center switches to the plugin view', () => {
-            const {rerender} = renderWithContext(<ChannelView {...baseProps}/>, state);
+            const {rerender} = renderWithContext(<ChannelView {...baseProps} />, state);
             const mountsAfterFirstRender = channelHeaderMounts.current;
             expect(mountsAfterFirstRender).toBeGreaterThan(0);
 
@@ -451,13 +451,13 @@ describe('components/channel_view connected', () => {
             id: 'channel-view-reg',
             pluginId: 'test-plugin',
             matcher: () => true,
-            component: () => <div data-testid='plugin-channel-view'/>,
+            component: () => <div data-testid='plugin-channel-view' />,
             ...partial,
         };
     }
 
     it('renders the post list and composer when no registration exists', () => {
-        renderWithContext(<ConnectedChannelView/>, makeState([]));
+        renderWithContext(<ConnectedChannelView />, makeState([]));
 
         expect(screen.getByTestId('channel-header')).toBeInTheDocument();
         expect(screen.getByTestId('deferred-post-view')).toBeInTheDocument();
@@ -466,7 +466,7 @@ describe('components/channel_view connected', () => {
     });
 
     it('renders the post list and composer when no matcher matches', () => {
-        renderWithContext(<ConnectedChannelView/>, makeState([makeRegistration({matcher: () => false})]));
+        renderWithContext(<ConnectedChannelView />, makeState([makeRegistration({matcher: () => false})]));
 
         expect(screen.getByTestId('deferred-post-view')).toBeInTheDocument();
         expect(screen.getByTestId('post-create')).toBeInTheDocument();
@@ -475,7 +475,7 @@ describe('components/channel_view connected', () => {
 
     it('renders the plugin component for a matching registration and passes the matcher the channel', () => {
         const matcher = jest.fn((_state: GlobalState, ch: Channel) => ch.id === channel.id);
-        renderWithContext(<ConnectedChannelView/>, makeState([makeRegistration({matcher})]));
+        renderWithContext(<ConnectedChannelView />, makeState([makeRegistration({matcher})]));
 
         expect(matcher).toHaveBeenCalledWith(expect.anything(), channel);
         expect(screen.getByTestId('channel-header')).toBeInTheDocument();
@@ -495,7 +495,7 @@ describe('components/channel_view connected', () => {
             },
         });
 
-        renderWithContext(<ConnectedChannelView/>, makeState([throwing]));
+        renderWithContext(<ConnectedChannelView />, makeState([throwing]));
         expect(screen.getByTestId('deferred-post-view')).toBeInTheDocument();
         expect(screen.getByTestId('post-create')).toBeInTheDocument();
         expect(screen.queryByTestId('plugin-channel-view')).not.toBeInTheDocument();

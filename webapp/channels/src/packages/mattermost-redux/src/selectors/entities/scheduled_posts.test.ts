@@ -92,10 +92,7 @@ describe('showChannelOrThreadScheduledPostIndicator', () => {
     }
 
     it('should return null when every scheduled post is recurring', () => {
-        const state = makeState([
-            makePost('post1', {repeat_type: 'weekly'}),
-            makePost('post2', {repeat_type: 'weekly'}),
-        ]);
+        const state = makeState([makePost('post1', {repeat_type: 'weekly'}), makePost('post2', {repeat_type: 'weekly'})]);
 
         expect(showChannelOrThreadScheduledPostIndicator(state, 'channel1')).toBeNull();
     });
@@ -111,10 +108,7 @@ describe('showChannelOrThreadScheduledPostIndicator', () => {
     });
 
     it('should count recurring posts alongside a non-recurring one', () => {
-        const state = makeState([
-            makePost('post1', {repeat_type: 'weekly'}),
-            makePost('post2'),
-        ]);
+        const state = makeState([makePost('post1', {repeat_type: 'weekly'}), makePost('post2')]);
 
         expect(showChannelOrThreadScheduledPostIndicator(state, 'channel1')).toEqual({
             count: 2,
@@ -122,10 +116,7 @@ describe('showChannelOrThreadScheduledPostIndicator', () => {
     });
 
     it('should ignore errored posts', () => {
-        const state = makeState([
-            makePost('post1', {error_code: 'unknown'}),
-            makePost('post2', {repeat_type: 'weekly'}),
-        ]);
+        const state = makeState([makePost('post1', {error_code: 'unknown'}), makePost('post2', {repeat_type: 'weekly'})]);
 
         expect(showChannelOrThreadScheduledPostIndicator(state, 'channel1')).toBeNull();
     });

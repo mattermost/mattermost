@@ -57,7 +57,9 @@ const HiddenControlsContainer = styled.div`
     background: var(--center-channel-bg);
     z-index: -1;
 
-    transition: transform 250ms ease, opacity 250ms ease;
+    transition:
+        transform 250ms ease,
+        opacity 250ms ease;
     transform: scale(0);
     opacity: 0;
     display: flex;
@@ -104,7 +106,6 @@ export interface FormattingBarHandle {
 }
 
 interface FormattingBarProps {
-
     /**
      * Apply a formatting toggle for the given markdown mode. The parent decides
      * whether this targets the legacy markdown textbox or the WYSIWYG editor.
@@ -172,14 +173,7 @@ function computeActiveModes(editor: Editor | null, modes: MarkdownMode[]): Parti
 const ALL_FORMATTING_MODES: MarkdownMode[] = ['bold', 'italic', 'strike', 'heading', 'link', 'code', 'quote', 'ul', 'ol'];
 
 const FormattingBar = forwardRef<FormattingBarHandle, FormattingBarProps>((props, ref) => {
-    const {
-        applyFormatting,
-        disableControls,
-        location,
-        additionalControls,
-        aiActionsMenu,
-        getEditor,
-    } = props;
+    const {applyFormatting, disableControls, location, additionalControls, aiActionsMenu, getEditor} = props;
     const [showHiddenControls, setShowHiddenControls] = useState(false);
     const [linkPopoverOpen, setLinkPopoverOpen] = useState(false);
 
@@ -187,12 +181,14 @@ const FormattingBar = forwardRef<FormattingBarHandle, FormattingBarProps>((props
         return Array.isArray(additionalControls) ? additionalControls.filter(Boolean).length : 0;
     }, [additionalControls]);
 
-    const {formattingBarRef, controls, hiddenControls, layoutMode, showTextStyleDropdown} = useFormattingBarControls(additionalControlsCount, location, Boolean(getEditor));
+    const {formattingBarRef, controls, hiddenControls, layoutMode, showTextStyleDropdown} = useFormattingBarControls(
+        additionalControlsCount,
+        location,
+        Boolean(getEditor),
+    );
 
     const editorInstance = getEditor?.() ?? null;
-    const [activeModes, setActiveModes] = useState<Partial<Record<MarkdownMode, boolean>>>(() =>
-        computeActiveModes(editorInstance, ALL_FORMATTING_MODES),
-    );
+    const [activeModes, setActiveModes] = useState<Partial<Record<MarkdownMode, boolean>>>(() => computeActiveModes(editorInstance, ALL_FORMATTING_MODES));
 
     useEffect(() => {
         const editor = getEditor?.();
@@ -223,13 +219,17 @@ const FormattingBar = forwardRef<FormattingBarHandle, FormattingBarProps>((props
         };
     }, [getEditor]);
 
-    useImperativeHandle(ref, () => ({
-        openLinkPopover: () => {
-            if (getEditor?.()) {
-                setLinkPopoverOpen(true);
-            }
-        },
-    }), [getEditor]);
+    useImperativeHandle(
+        ref,
+        () => ({
+            openLinkPopover: () => {
+                if (getEditor?.()) {
+                    setLinkPopoverOpen(true);
+                }
+            },
+        }),
+        [getEditor],
+    );
 
     const {formatMessage} = useIntl();
     const HiddenControlsButtonAriaLabel = formatMessage({id: 'accessibility.button.hidden_controls_button', defaultMessage: 'show hidden formatting options'});
@@ -243,14 +243,10 @@ const FormattingBar = forwardRef<FormattingBarHandle, FormattingBarProps>((props
     const {setReference, setFloating} = refs;
 
     const click = useClick(context);
-    const {getReferenceProps: getClickReferenceProps, getFloatingProps: getClickFloatingProps} = useInteractions([
-        click,
-    ]);
+    const {getReferenceProps: getClickReferenceProps, getFloatingProps: getClickFloatingProps} = useInteractions([click]);
 
     const dismiss = useDismiss(context);
-    const {getReferenceProps: getDismissReferenceProps, getFloatingProps: getDismissFloatingProps} = useInteractions([
-        dismiss,
-    ]);
+    const {getReferenceProps: getDismissReferenceProps, getFloatingProps: getDismissFloatingProps} = useInteractions([dismiss]);
 
     useEffect(() => {
         update?.();
@@ -263,24 +259,27 @@ const FormattingBar = forwardRef<FormattingBarHandle, FormattingBarProps>((props
      * function signature as if we would define it directly in the props of
      * the FormattingIcon component. This should improve render-performance
      */
-    const makeFormattingHandler = useCallback((mode: MarkdownMode) => () => {
-        if (disableControls) {
-            return;
-        }
+    const makeFormattingHandler = useCallback(
+        (mode: MarkdownMode) => () => {
+            if (disableControls) {
+                return;
+            }
 
-        if (mode === 'link' && getEditor?.()) {
-            setLinkPopoverOpen(true);
-            return;
-        }
+            if (mode === 'link' && getEditor?.()) {
+                setLinkPopoverOpen(true);
+                return;
+            }
 
-        applyFormatting(mode);
+            applyFormatting(mode);
 
-        if (showHiddenControls) {
-            setShowHiddenControls(true);
-        }
-    }, [applyFormatting, disableControls, getEditor, showHiddenControls]);
+            if (showHiddenControls) {
+                setShowHiddenControls(true);
+            }
+        },
+        [applyFormatting, disableControls, getEditor, showHiddenControls],
+    );
 
-    const leftPosition = layoutMode === LayoutModes.Min ? (x ?? 0) + DEFAULT_MIN_MODE_X_COORD : x ?? 0;
+    const leftPosition = layoutMode === LayoutModes.Min ? (x ?? 0) + DEFAULT_MIN_MODE_X_COORD : (x ?? 0);
 
     const hiddenControlsContainerStyles: React.CSSProperties = {
         position: strategy,
@@ -310,26 +309,26 @@ const FormattingBar = forwardRef<FormattingBarHandle, FormattingBarProps>((props
             data-testid='formattingBarContainer'
         >
             {aiActionsMenu}
-            {aiActionsMenu && showSeparators && <Separator/>}
+            {aiActionsMenu && showSeparators && <Separator />}
             {getEditor && showTextStyleDropdown && (
                 <>
                     <TextStyleDropdown
                         getWysiwygEditor={getEditor}
                         disabled={disableControls}
                     />
-                    {showSeparators && <Separator/>}
+                    {showSeparators && <Separator />}
                 </>
             )}
             {controls.map((mode) => (
                 <React.Fragment key={mode}>
                     {renderFormattingIcon(mode)}
-                    {mode === 'heading' && showSeparators && <Separator/>}
+                    {mode === 'heading' && showSeparators && <Separator />}
                 </React.Fragment>
             ))}
 
             {Array.isArray(additionalControls) && additionalControls.length > 0 && (
                 <>
-                    {showSeparators && <Separator/>}
+                    {showSeparators && <Separator />}
                     {additionalControls}
                 </>
             )}
@@ -349,11 +348,7 @@ const FormattingBar = forwardRef<FormattingBarHandle, FormattingBarProps>((props
                             size='small'
                             active={showHiddenControls}
                             aria-label={HiddenControlsButtonAriaLabel}
-                            icon={
-                                <Icon
-                                    glyph={<DotsHorizontalIcon color='currentColor'/>}
-                                />
-                            }
+                            icon={<Icon glyph={<DotsHorizontalIcon color='currentColor' />} />}
                             {...getClickReferenceProps()}
                             {...getDismissReferenceProps()}
                         />

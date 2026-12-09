@@ -10,7 +10,6 @@ import MenuWrapperAnimation from './menu_wrapper_animation';
 import './menu_wrapper.scss';
 
 declare module 'react' {
-
     // This isn't a valid HTML attribute, but we use it in enough places now that it'll require some work to remove it
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -140,7 +139,7 @@ export default class MenuWrapper extends React.PureComponent<Props, State> {
          * version (ie the one that uses a modal) needs propagation to close the modal after selecting something
          * We need to refactor this so that the modal is explicitly closed on toggle, but for now I am aiming to preserve the existing logic
          * so as to not break other things
-        **/
+         **/
         if (this.props.stopPropagationOnToggle) {
             e.preventDefault();
             e.stopPropagation();
@@ -167,9 +166,7 @@ export default class MenuWrapper extends React.PureComponent<Props, State> {
                 disabled={this.props.isDisabled}
             >
                 {children ? Object.values(children)[0] : {}}
-                <Animation show={this.state.open}>
-                    {children ? Object.values(children)[1] : {}}
-                </Animation>
+                <Animation show={this.state.open}>{children ? Object.values(children)[1] : {}}</Animation>
             </div>
         );
     }

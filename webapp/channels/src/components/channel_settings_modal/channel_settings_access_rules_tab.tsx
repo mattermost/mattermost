@@ -7,12 +7,7 @@ import {useSelector} from 'react-redux';
 
 import {Checkbox} from '@mattermost/compass-ui/components/checkbox';
 import type {AccessControlPolicyRule} from '@mattermost/types/access_control';
-import {
-    getMembershipRule,
-    buildRulesWithMembership,
-    getAutoAddFromRules,
-    autoAddModeForToggle,
-} from '@mattermost/types/access_control';
+import {getMembershipRule, buildRulesWithMembership, getAutoAddFromRules, autoAddModeForToggle} from '@mattermost/types/access_control';
 import type {Channel} from '@mattermost/types/channels';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
@@ -57,12 +52,7 @@ type ChannelSettingsAccessRulesTabProps = {
     isReadOnly?: boolean;
 };
 
-function ChannelSettingsAccessRulesTab({
-    channel,
-    setAreThereUnsavedChanges,
-    showTabSwitchError,
-    isReadOnly = false,
-}: ChannelSettingsAccessRulesTabProps) {
+function ChannelSettingsAccessRulesTab({channel, setAreThereUnsavedChanges, showTabSwitchError, isReadOnly = false}: ChannelSettingsAccessRulesTabProps) {
     const {formatMessage} = useIntl();
     const channelKind = useChannelKind(channel);
 
@@ -169,9 +159,7 @@ function ChannelSettingsAccessRulesTab({
 
     // Update parent component when changes occur
     useEffect(() => {
-        const unsavedChanges =
-            expression !== originalExpression ||
-            autoSyncMembers !== originalAutoSyncMembers;
+        const unsavedChanges = expression !== originalExpression || autoSyncMembers !== originalAutoSyncMembers;
 
         setAreThereUnsavedChanges?.(unsavedChanges);
     }, [expression, originalExpression, autoSyncMembers, originalAutoSyncMembers, setAreThereUnsavedChanges]);
@@ -183,19 +171,24 @@ function ChannelSettingsAccessRulesTab({
         setSaveChangesPanelState(undefined);
     }, []);
 
-    const handleParseError = useCallback((errorMessage?: string) => {
-        // eslint-disable-next-line no-console
-        console.warn('Failed to parse expression in table editor');
+    const handleParseError = useCallback(
+        (errorMessage?: string) => {
+            // eslint-disable-next-line no-console
+            console.warn('Failed to parse expression in table editor');
 
-        // Don't show UI errors for permission issues (403/Forbidden)
-        if (errorMessage?.includes('403') || errorMessage?.includes('Forbidden')) {
-            return;
-        }
-        setFormError(formatMessage({
-            id: 'channel_settings.access_rules.parse_error',
-            defaultMessage: 'Invalid expression format',
-        }));
-    }, [formatMessage]);
+            // Don't show UI errors for permission issues (403/Forbidden)
+            if (errorMessage?.includes('403') || errorMessage?.includes('Forbidden')) {
+                return;
+            }
+            setFormError(
+                formatMessage({
+                    id: 'channel_settings.access_rules.parse_error',
+                    defaultMessage: 'Invalid expression format',
+                }),
+            );
+        },
+        [formatMessage],
+    );
 
     const rulesLocked = savedRuleStatus === 'locked';
     const rulesEditable = savedRuleStatus === 'editable';
@@ -231,174 +224,188 @@ function ChannelSettingsAccessRulesTab({
     }, [isEmptyRulesState, rulesEditable]);
 
     // Helper function to combine system policy expressions with channel expression
-    const combineSystemAndChannelExpressions = useCallback((channelExpression: string): string => {
-        // Get expressions from system policies
-        const systemExpressions = systemPolicies.
-            map((policy) => getMembershipRule(policy.rules)?.expression).
-            filter((expr): expr is string => Boolean(expr && expr.trim()));
+    const combineSystemAndChannelExpressions = useCallback(
+        (channelExpression: string): string => {
+            // Get expressions from system policies
+            const systemExpressions = systemPolicies
+                .map((policy) => getMembershipRule(policy.rules)?.expression)
+                .filter((expr): expr is string => Boolean(expr && expr.trim()));
 
-        // Combine channel expression with system expressions
-        const allExpressions = [];
+            // Combine channel expression with system expressions
+            const allExpressions = [];
 
-        // Add channel expression first (if it exists)
-        if (channelExpression.trim()) {
-            allExpressions.push(channelExpression.trim());
-        }
+            // Add channel expression first (if it exists)
+            if (channelExpression.trim()) {
+                allExpressions.push(channelExpression.trim());
+            }
 
-        // Add system policy expressions
-        if (systemExpressions.length > 0) {
-            allExpressions.push(...systemExpressions);
-        }
+            // Add system policy expressions
+            if (systemExpressions.length > 0) {
+                allExpressions.push(...systemExpressions);
+            }
 
-        // Combine with AND logic (same as sync job does)
-        if (allExpressions.length === 0) {
-            return '';
-        } else if (allExpressions.length === 1) {
-            return allExpressions[0]!;
-        }
+            // Combine with AND logic (same as sync job does)
+            if (allExpressions.length === 0) {
+                return '';
+            } else if (allExpressions.length === 1) {
+                return allExpressions[0]!;
+            }
 
-        // Wrap each expression in parentheses and combine with &&
-        return allExpressions.
-            map((expr) => `(${expr})`).
-            join(' && ');
-    }, [systemPolicies]);
+            // Wrap each expression in parentheses and combine with &&
+            return allExpressions.map((expr) => `(${expr})`).join(' && ');
+        },
+        [systemPolicies],
+    );
 
     // Validate that current user satisfies the expression
-    const validateSelfExclusion = useCallback(async (testExpression: string): Promise<boolean> => {
-        if (!testExpression.trim()) {
-            return true; // No expression, skip validation
-        }
+    const validateSelfExclusion = useCallback(
+        async (testExpression: string): Promise<boolean> => {
+            if (!testExpression.trim()) {
+                return true; // No expression, skip validation
+            }
 
-        // Public-channel ABAC is advisory: rules can recommend / auto-add members
-        // but never remove anyone. A non-matching admin cannot lock themselves
-        // out of a public channel, so the self-inclusion check has no purpose
-        // here and just blocks legitimate admin workflows (e.g. configuring a
-        // policy intended for a department the admin doesn't belong to).
-        if (channel.type === Constants.OPEN_CHANNEL) {
-            return true;
-        }
+            // Public-channel ABAC is advisory: rules can recommend / auto-add members
+            // but never remove anyone. A non-matching admin cannot lock themselves
+            // out of a public channel, so the self-inclusion check has no purpose
+            // here and just blocks legitimate admin workflows (e.g. configuring a
+            // policy intended for a department the admin doesn't belong to).
+            if (channel.type === Constants.OPEN_CHANNEL) {
+                return true;
+            }
 
-        if (!currentUser?.id) {
-            setFormError(formatMessage({
-                id: 'channel_settings.access_rules.error.no_current_user',
-                defaultMessage: 'Cannot validate access rules: current user not found',
-            }));
-            return false;
-        }
-
-        try {
-            // use backend endpoint for direct validation
-            const result = await actions.validateExpressionAgainstRequester(testExpression);
-
-            if (!result.data?.requester_matches) {
-                setShowSelfExclusionModal(true);
+            if (!currentUser?.id) {
+                setFormError(
+                    formatMessage({
+                        id: 'channel_settings.access_rules.error.no_current_user',
+                        defaultMessage: 'Cannot validate access rules: current user not found',
+                    }),
+                );
                 return false;
             }
 
-            return true;
-        } catch (error) {
-            // If validation fails, prevent save for security - don't risk self-exclusion
-            // eslint-disable-next-line no-console
-            console.error('Failed to validate self-exclusion:', error);
-            setFormError(formatMessage({
-                id: 'channel_settings.access_rules.error.validation_failed',
-                defaultMessage: 'Failed to validate access rules. Please try again.',
-            }));
-            return false;
-        }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentUser?.id, channel.type]);
+            try {
+                // use backend endpoint for direct validation
+                const result = await actions.validateExpressionAgainstRequester(testExpression);
+
+                if (!result.data?.requester_matches) {
+                    setShowSelfExclusionModal(true);
+                    return false;
+                }
+
+                return true;
+            } catch (error) {
+                // If validation fails, prevent save for security - don't risk self-exclusion
+                // eslint-disable-next-line no-console
+                console.error('Failed to validate self-exclusion:', error);
+                setFormError(
+                    formatMessage({
+                        id: 'channel_settings.access_rules.error.validation_failed',
+                        defaultMessage: 'Failed to validate access rules. Please try again.',
+                    }),
+                );
+                return false;
+            }
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        },
+        [currentUser?.id, channel.type],
+    );
 
     // Check if rules are becoming less restrictive by comparing user matches
-    const isBecomingLessRestrictive = useCallback(async (oldExpression: string, newExpression: string): Promise<boolean> => {
-        try {
-            const hadRules = oldExpression.trim().length > 0;
-            const hasRules = newExpression.trim().length > 0;
+    const isBecomingLessRestrictive = useCallback(
+        async (oldExpression: string, newExpression: string): Promise<boolean> => {
+            try {
+                const hadRules = oldExpression.trim().length > 0;
+                const hasRules = newExpression.trim().length > 0;
 
-            // If there were no rules before, we can't be removing rules
-            if (!hadRules) {
-                return false;
-            }
+                // If there were no rules before, we can't be removing rules
+                if (!hadRules) {
+                    return false;
+                }
 
-            // If removing all rules, definitely more permissive
-            if (!hasRules) {
+                // If removing all rules, definitely more permissive
+                if (!hasRules) {
+                    return true;
+                }
+
+                // Compare the actual user matches between old and new expressions
+                const oldCombined = combineSystemAndChannelExpressions(oldExpression);
+                const newCombined = combineSystemAndChannelExpressions(newExpression);
+
+                // Search users matching old expression
+                const oldMatchResult = await actions.searchUsers(oldCombined, '', '', MAX_USERS_SEARCH_LIMIT);
+                const oldMatchingUserIds = oldMatchResult.data?.users.map((u) => u.id) || [];
+
+                // Search users matching new expression
+                const newMatchResult = await actions.searchUsers(newCombined, '', '', MAX_USERS_SEARCH_LIMIT);
+                const newMatchingUserIds = newMatchResult.data?.users.map((u) => u.id) || [];
+
+                // Check if there are users who match the new expression but not the old one
+                // If yes, the new rules are definitely less restrictive
+                const newlyMatchingUsers = newMatchingUserIds.filter((id) => !oldMatchingUserIds.includes(id));
+                if (newlyMatchingUsers.length > 0) {
+                    return true;
+                }
+
+                // Check if there are users who match the old expression but not the new one
+                // If yes, the new rules are more restrictive
+                const removedUsers = oldMatchingUserIds.filter((id) => !newMatchingUserIds.includes(id));
+                if (removedUsers.length > 0) {
+                    return false;
+                }
+
+                // If we reach here, the same users match both expressions
+                // This could mean:
+                // 1. The expressions are functionally equivalent, OR
+                // 2. There are no users in the system that would expose the difference
+                // To be safe, if the expressions are different, assume it could be less restrictive
+                return oldExpression.trim() !== newExpression.trim();
+            } catch (error) {
+                // eslint-disable-next-line no-console
+                console.error('Failed to compare expression restrictiveness:', error);
+
+                // On error, be conservative and show warning
                 return true;
             }
-
-            // Compare the actual user matches between old and new expressions
-            const oldCombined = combineSystemAndChannelExpressions(oldExpression);
-            const newCombined = combineSystemAndChannelExpressions(newExpression);
-
-            // Search users matching old expression
-            const oldMatchResult = await actions.searchUsers(oldCombined, '', '', MAX_USERS_SEARCH_LIMIT);
-            const oldMatchingUserIds = oldMatchResult.data?.users.map((u) => u.id) || [];
-
-            // Search users matching new expression
-            const newMatchResult = await actions.searchUsers(newCombined, '', '', MAX_USERS_SEARCH_LIMIT);
-            const newMatchingUserIds = newMatchResult.data?.users.map((u) => u.id) || [];
-
-            // Check if there are users who match the new expression but not the old one
-            // If yes, the new rules are definitely less restrictive
-            const newlyMatchingUsers = newMatchingUserIds.filter((id) => !oldMatchingUserIds.includes(id));
-            if (newlyMatchingUsers.length > 0) {
-                return true;
-            }
-
-            // Check if there are users who match the old expression but not the new one
-            // If yes, the new rules are more restrictive
-            const removedUsers = oldMatchingUserIds.filter((id) => !newMatchingUserIds.includes(id));
-            if (removedUsers.length > 0) {
-                return false;
-            }
-
-            // If we reach here, the same users match both expressions
-            // This could mean:
-            // 1. The expressions are functionally equivalent, OR
-            // 2. There are no users in the system that would expose the difference
-            // To be safe, if the expressions are different, assume it could be less restrictive
-            return oldExpression.trim() !== newExpression.trim();
-        } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error('Failed to compare expression restrictiveness:', error);
-
-            // On error, be conservative and show warning
-            return true;
-        }
-    }, [actions, combineSystemAndChannelExpressions]);
+        },
+        [actions, combineSystemAndChannelExpressions],
+    );
 
     // Calculate membership changes
-    const calculateMembershipChanges = useCallback(async (channelExpression: string): Promise<{toAdd: string[]; toRemove: string[]; potentialToAdd: string[]}> => {
-        // Combine system and channel expressions (same logic as sync job)
-        const combinedExpression = combineSystemAndChannelExpressions(channelExpression);
-        if (!combinedExpression.trim()) {
-            return {toAdd: [], toRemove: [], potentialToAdd: []};
-        }
+    const calculateMembershipChanges = useCallback(
+        async (channelExpression: string): Promise<{toAdd: string[]; toRemove: string[]; potentialToAdd: string[]}> => {
+            // Combine system and channel expressions (same logic as sync job)
+            const combinedExpression = combineSystemAndChannelExpressions(channelExpression);
+            if (!combinedExpression.trim()) {
+                return {toAdd: [], toRemove: [], potentialToAdd: []};
+            }
 
-        try {
-            // Get users who match the COMBINED expression (system + channel)
-            const matchResult = await actions.searchUsers(combinedExpression, '', '', MAX_USERS_SEARCH_LIMIT);
-            const matchingUserIds = matchResult.data?.users.map((u) => u.id) || [];
+            try {
+                // Get users who match the COMBINED expression (system + channel)
+                const matchResult = await actions.searchUsers(combinedExpression, '', '', MAX_USERS_SEARCH_LIMIT);
+                const matchingUserIds = matchResult.data?.users.map((u) => u.id) || [];
 
-            // Get current channel members
-            const membersResult = await actions.getChannelMembers(channel.id);
-            const currentMemberIds = membersResult.data?.map((m: {user_id: string}) => m.user_id) || [];
+                // Get current channel members
+                const membersResult = await actions.getChannelMembers(channel.id);
+                const currentMemberIds = membersResult.data?.map((m: {user_id: string}) => m.user_id) || [];
 
-            // Calculate who COULD potentially be added (regardless of auto-sync)
-            const potentialToAdd = matchingUserIds.filter((id) => !currentMemberIds.includes(id));
+                // Calculate who COULD potentially be added (regardless of auto-sync)
+                const potentialToAdd = matchingUserIds.filter((id) => !currentMemberIds.includes(id));
 
-            // Calculate who will be added (if auto-sync is enabled)
-            const toAdd = autoSyncMembers ? potentialToAdd : [];
+                // Calculate who will be added (if auto-sync is enabled)
+                const toAdd = autoSyncMembers ? potentialToAdd : [];
 
-            // Calculate who will be removed (users who don't match the expression)
-            const toRemove = currentMemberIds.filter((id) => !matchingUserIds.includes(id));
+                // Calculate who will be removed (users who don't match the expression)
+                const toRemove = currentMemberIds.filter((id) => !matchingUserIds.includes(id));
 
-            return {toAdd, toRemove, potentialToAdd};
-        } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error('Failed to calculate membership changes:', error);
-            return {toAdd: [], toRemove: [], potentialToAdd: []};
-        }
-    }, [channel.id, autoSyncMembers, actions, combineSystemAndChannelExpressions]);
+                return {toAdd, toRemove, potentialToAdd};
+            } catch (error) {
+                // eslint-disable-next-line no-console
+                console.error('Failed to calculate membership changes:', error);
+                return {toAdd: [], toRemove: [], potentialToAdd: []};
+            }
+        },
+        [channel.id, autoSyncMembers, actions, combineSystemAndChannelExpressions],
+    );
 
     // Perform the actual save
     const performSave = useCallback(async (): Promise<boolean> => {
@@ -477,10 +484,13 @@ function ChannelSettingsAccessRulesTab({
             // eslint-disable-next-line no-console
             console.error('Failed to save access rules:', error);
             const message = error instanceof Error ? error.message : '';
-            setFormError(message || formatMessage({
-                id: 'channel_settings.access_rules.save_error',
-                defaultMessage: 'Failed to save access rules',
-            }));
+            setFormError(
+                message ||
+                    formatMessage({
+                        id: 'channel_settings.access_rules.save_error',
+                        defaultMessage: 'Failed to save access rules',
+                    }),
+            );
             return false;
         } finally {
             setIsProcessingSave(false);
@@ -500,10 +510,12 @@ function ChannelSettingsAccessRulesTab({
             // and the impact preview would incorrectly imply removals. Save without confirmation.
             if (channel.type === Constants.OPEN_CHANNEL) {
                 if (autoSyncMembers && isEmptyRulesState) {
-                    setFormError(formatMessage({
-                        id: 'channel_settings.access_rules.expression_required_for_autosync',
-                        defaultMessage: 'Access rules are required when auto-add members is enabled',
-                    }));
+                    setFormError(
+                        formatMessage({
+                            id: 'channel_settings.access_rules.expression_required_for_autosync',
+                            defaultMessage: 'Access rules are required when auto-add members is enabled',
+                        }),
+                    );
                     return SAVE_RESULT_ERROR;
                 }
 
@@ -536,10 +548,12 @@ function ChannelSettingsAccessRulesTab({
 
             // Validate expression if auto-sync is enabled
             if (autoSyncMembers && isEmptyRulesState) {
-                setFormError(formatMessage({
-                    id: 'channel_settings.access_rules.expression_required_for_autosync',
-                    defaultMessage: 'Access rules are required when auto-add members is enabled',
-                }));
+                setFormError(
+                    formatMessage({
+                        id: 'channel_settings.access_rules.expression_required_for_autosync',
+                        defaultMessage: 'Access rules are required when auto-add members is enabled',
+                    }),
+                );
                 return SAVE_RESULT_ERROR;
             }
 
@@ -564,12 +578,13 @@ function ChannelSettingsAccessRulesTab({
             const addingUsersWithAutoAddEnabled = autoSyncMembers && willImmediatelyAddUsers;
 
             // Determine if warning should be shown
-            const shouldShowWarning = hasChannelHistory && (
-                isRemovingAllRules ||
-                rulesBecomingLessRestrictiveWithAutoAddDisabled ||
-                rulesBecomingLessRestrictiveWithAutoAddEnabled ||
-                addingUsersWithAutoAddEnabled
-            ) && !isAddingFirstRules;
+            const shouldShowWarning =
+                hasChannelHistory &&
+                (isRemovingAllRules ||
+                    rulesBecomingLessRestrictiveWithAutoAddDisabled ||
+                    rulesBecomingLessRestrictiveWithAutoAddEnabled ||
+                    addingUsersWithAutoAddEnabled) &&
+                !isAddingFirstRules;
 
             // If there are membership changes, show confirmation modal
             if (changes.toAdd.length > 0 || changes.toRemove.length > 0) {
@@ -595,13 +610,27 @@ function ChannelSettingsAccessRulesTab({
         } catch (error) {
             // eslint-disable-next-line no-console
             console.error('handleSave: Caught error in save process:', error);
-            setFormError(formatMessage({
-                id: 'channel_settings.access_rules.save_error',
-                defaultMessage: 'Failed to save access rules',
-            }));
+            setFormError(
+                formatMessage({
+                    id: 'channel_settings.access_rules.save_error',
+                    defaultMessage: 'Failed to save access rules',
+                }),
+            );
             return SAVE_RESULT_ERROR;
         }
-    }, [expression, originalExpression, autoSyncMembers, formatMessage, validateSelfExclusion, calculateMembershipChanges, performSave, isEmptyRulesState, channelMessageCount, isBecomingLessRestrictive, channel.type]);
+    }, [
+        expression,
+        originalExpression,
+        autoSyncMembers,
+        formatMessage,
+        validateSelfExclusion,
+        calculateMembershipChanges,
+        performSave,
+        isEmptyRulesState,
+        channelMessageCount,
+        isBecomingLessRestrictive,
+        channel.type,
+    ]);
 
     // Prevent duplicate saves with immediate response
     const saveInProgressRef = useRef(false);
@@ -705,9 +734,7 @@ function ChannelSettingsAccessRulesTab({
 
     // Calculate whether to show the save changes panel
     const shouldShowPanel = useMemo(() => {
-        const unsavedChanges =
-            expression !== originalExpression ||
-            autoSyncMembers !== originalAutoSyncMembers;
+        const unsavedChanges = expression !== originalExpression || autoSyncMembers !== originalAutoSyncMembers;
 
         if (isReadOnly) {
             return false;
@@ -721,7 +748,7 @@ function ChannelSettingsAccessRulesTab({
 
     return (
         <div className='ChannelSettingsModal__accessRulesTab'>
-            {isReadOnly && <ChannelSettingsReadOnlyNotice/>}
+            {isReadOnly && <ChannelSettingsReadOnlyNotice />}
             {/* Display system policies indicator if any are applied */}
             {!policiesLoading && systemPolicies.length > 0 && (
                 <div className='ChannelSettingsModal__systemPolicies'>
@@ -736,17 +763,17 @@ function ChannelSettingsAccessRulesTab({
 
             <div className='ChannelSettingsModal__accessRulesHeader'>
                 <h3 className='ChannelSettingsModal__accessRulesTitle'>
-                    {channel.type === Constants.OPEN_CHANNEL ? formatMessage({
-                        id: 'channel_settings.access_rules.title_public',
-                        defaultMessage: 'Membership Rules',
-                    }) : formatMessage({
-                        id: 'channel_settings.access_rules.title',
-                        defaultMessage: 'Access Rules',
-                    })}
+                    {channel.type === Constants.OPEN_CHANNEL
+                        ? formatMessage({
+                              id: 'channel_settings.access_rules.title_public',
+                              defaultMessage: 'Membership Rules',
+                          })
+                        : formatMessage({
+                              id: 'channel_settings.access_rules.title',
+                              defaultMessage: 'Access Rules',
+                          })}
                 </h3>
-                <p className='ChannelSettingsModal__accessRulesSubtitle'>
-                    {accessRulesSubtitle}
-                </p>
+                <p className='ChannelSettingsModal__accessRulesSubtitle'>{accessRulesSubtitle}</p>
             </div>
 
             {rulesLocked && (
@@ -758,7 +785,7 @@ function ChannelSettingsAccessRulesTab({
                         className='ChannelSettingsModal__lockedNotice'
                         role='status'
                     >
-                        <i className='icon icon-information-outline'/>
+                        <i className='icon icon-information-outline' />
                         <span>
                             {isSystemAdmin ? (
                                 <FormattedMessage
@@ -803,7 +830,7 @@ function ChannelSettingsAccessRulesTab({
             )}
 
             {/* Divider between access rules and auto-sync */}
-            <hr className='ChannelSettingsModal__divider'/>
+            <hr className='ChannelSettingsModal__divider' />
 
             {/* Auto-sync members toggle */}
             <div className='ChannelSettingsModal__autoSyncSection'>
@@ -832,7 +859,9 @@ function ChannelSettingsAccessRulesTab({
                             return undefined;
                         })()}
                     >
-                        <span className={`ChannelSettingsModal__autoSyncText ${((isEmptyRulesState && systemPolicies.length === 0) || !rulesEditable) ? 'disabled' : ''}`}>
+                        <span
+                            className={`ChannelSettingsModal__autoSyncText ${(isEmptyRulesState && systemPolicies.length === 0) || !rulesEditable ? 'disabled' : ''}`}
+                        >
                             {formatMessage({
                                 id: 'channel_settings.access_rules.auto_sync',
                                 defaultMessage: 'Auto-add members based on access rules',
@@ -859,7 +888,8 @@ function ChannelSettingsAccessRulesTab({
 
                         return formatMessage({
                             id: 'channel_settings.access_rules.auto_sync_disabled_description',
-                            defaultMessage: 'Access rules will prevent users who do not match from being added, but qualifying users will not be added automatically.',
+                            defaultMessage:
+                                'Access rules will prevent users who do not match from being added, but qualifying users will not be added automatically.',
                         });
                     })()}
                 </p>
@@ -873,10 +903,15 @@ function ChannelSettingsAccessRulesTab({
                     handleClose={handleClose}
                     tabChangeError={hasErrors}
                     state={hasErrors ? SAVE_RESULT_ERROR : saveChangesPanelState}
-                    customErrorMessage={formError || (showTabSwitchError ? undefined : formatMessage({
-                        id: 'channel_settings.access_rules.form_error',
-                        defaultMessage: 'There are errors in the form above',
-                    }))}
+                    customErrorMessage={
+                        formError ||
+                        (showTabSwitchError
+                            ? undefined
+                            : formatMessage({
+                                  id: 'channel_settings.access_rules.form_error',
+                                  defaultMessage: 'There are errors in the form above',
+                              }))
+                    }
                     cancelButtonText={formatMessage({
                         id: 'channel_settings.save_changes_panel.reset',
                         defaultMessage: 'Reset',
@@ -893,7 +928,7 @@ function ChannelSettingsAccessRulesTab({
                         defaultMessage='Cannot save access rules'
                     />
                 }
-                message={<FormattedMessage {...messages.selfExclusion[channelKind]}/>}
+                message={<FormattedMessage {...messages.selfExclusion[channelKind]} />}
                 confirmButtonText={
                     <FormattedMessage
                         id='channel_settings.access_rules.error.back_to_editing'
@@ -966,11 +1001,11 @@ const messages = {
     autoSyncEnabledPublic: {
         channel: defineMessage({
             id: 'channel_settings.access_rules.auto_sync_enabled_public_description',
-            defaultMessage: 'Users who match these rules will be added to this channel. They can leave anytime and won\'t be re-added.',
+            defaultMessage: "Users who match these rules will be added to this channel. They can leave anytime and won't be re-added.",
         }),
         board: defineMessage({
             id: 'channel_settings.access_rules.auto_sync_enabled_public_description.board',
-            defaultMessage: 'Users who match these rules will be added to this board. They can leave anytime and won\'t be re-added.',
+            defaultMessage: "Users who match these rules will be added to this board. They can leave anytime and won't be re-added.",
         }),
     },
     autoSyncDisabledPublic: {
@@ -986,11 +1021,13 @@ const messages = {
     selfExclusion: {
         channel: defineMessage({
             id: 'channel_settings.access_rules.error.self_exclusion_message',
-            defaultMessage: "You cannot set this rule because it would remove you from the channel. Please update the access rules to make sure you satisfy them and they don't cause any unintended issues.",
+            defaultMessage:
+                "You cannot set this rule because it would remove you from the channel. Please update the access rules to make sure you satisfy them and they don't cause any unintended issues.",
         }),
         board: defineMessage({
             id: 'channel_settings.access_rules.error.self_exclusion_message.board',
-            defaultMessage: "You cannot set this rule because it would remove you from the board. Please update the access rules to make sure you satisfy them and they don't cause any unintended issues.",
+            defaultMessage:
+                "You cannot set this rule because it would remove you from the board. Please update the access rules to make sure you satisfy them and they don't cause any unintended issues.",
         }),
     },
 } satisfies Record<string, KindMessages>;

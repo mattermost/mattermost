@@ -25,11 +25,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadRolesIfNeeded,
-            editRole,
-            setNavigationBlocked,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadRolesIfNeeded,
+                editRole,
+                setNavigationBlocked,
+            },
+            dispatch,
+        ),
     };
 }
 

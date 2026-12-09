@@ -34,7 +34,7 @@ export default function PostSearchResultsItem(props: Props) {
             <PostComponent
                 post={props.post}
                 matches={props.matches}
-                term={(!props.isFlaggedPosts && !props.isPinnedPosts && !props.isMentionSearch) ? props.searchTerm : ''}
+                term={!props.isFlaggedPosts && !props.isPinnedPosts && !props.isMentionSearch ? props.searchTerm : ''}
                 isMentionSearch={props.isMentionSearch}
                 a11yIndex={props.a11yIndex}
                 location={Locations.SEARCH}

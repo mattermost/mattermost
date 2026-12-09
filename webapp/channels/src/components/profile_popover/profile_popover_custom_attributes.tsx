@@ -24,9 +24,7 @@ import ProfilePopoverUrl from './profile_popover_url';
 type Props = {
     userID: string;
 };
-const ProfilePopoverCustomAttributes = ({
-    userID,
-}: Props) => {
+const ProfilePopoverCustomAttributes = ({userID}: Props) => {
     const dispatch = useDispatch();
     const userProfile = useSelector((state: GlobalState) => getUser(state, userID));
     const customProfileAttributeFields = useSelector((state: GlobalState) => getCustomProfileAttributes(state));
@@ -60,9 +58,11 @@ const ProfilePopoverCustomAttributes = ({
                 // make sure attribute contains legitimate values
                 if (Array.isArray(attributeValue)) {
                     // Handle multiselect
-                    const options = attributeValue.map((value) => {
-                        return attribute.attrs.options?.find((o) => o.id === value);
-                    }).filter((o) => o != null);
+                    const options = attributeValue
+                        .map((value) => {
+                            return attribute.attrs.options?.find((o) => o.id === value);
+                        })
+                        .filter((o) => o != null);
                     if (options.length === 0) {
                         return null;
                     }
@@ -125,9 +125,7 @@ const ProfilePopoverCustomAttributes = ({
         return null;
     });
 
-    return (
-        <>{attributeSections}</>
-    );
+    return <>{attributeSections}</>;
 };
 
 export default ProfilePopoverCustomAttributes;

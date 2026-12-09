@@ -44,11 +44,7 @@ function makeFailedNodeLog(node: string, timestamp = '2026-03-12 10:00:02.000 +0
 
 // Entries one second apart, oldest first, so the sort order is unambiguous
 function makeLogs(count: number, level = LogLevelEnum.INFO): LogObjectWithAdditionalInfo[] {
-    return Array.from({length: count}, (_, i) => makeLog(
-        `msg ${i + 1}`,
-        new Date(Date.UTC(2026, 2, 12, 10, 0, i)).toISOString(),
-        level,
-    ));
+    return Array.from({length: count}, (_, i) => makeLog(`msg ${i + 1}`, new Date(Date.UTC(2026, 2, 12, 10, 0, i)).toISOString(), level));
 }
 
 const baseProps = {
@@ -112,15 +108,20 @@ function renderListWith(props: Partial<ListProps>, settings?: AdminSettings) {
             logs={[]}
             {...props}
         />,
-        settings && {entities: {
-            users: {
-                currentUserId: 'user1',
-                profiles: {user1: {id: 'user1', timezone: {useAutomaticTimezone: 'false', automaticTimezone: '', manualTimezone: timezone}}},
+        settings && {
+            entities: {
+                users: {
+                    currentUserId: 'user1',
+                    profiles: {user1: {id: 'user1', timezone: {useAutomaticTimezone: 'false', automaticTimezone: '', manualTimezone: timezone}}},
+                },
+                preferences: {
+                    myPreferences: TestHelper.getPreferencesMock(
+                        [{category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.USE_MILITARY_TIME, value: String(militaryTime)}],
+                        'user1',
+                    ),
+                },
             },
-            preferences: {myPreferences: TestHelper.getPreferencesMock([
-                {category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.USE_MILITARY_TIME, value: String(militaryTime)},
-            ], 'user1')},
-        }},
+        },
     );
 }
 
@@ -430,13 +431,14 @@ describe('components/admin_console/server_logs/LogList', () => {
             const {rerender} = renderListWith(twoNodes);
             expect(footer()).toHaveTextContent(/^Showing 1 - 2 of 2\+$/);
 
-            const renderSelected = (node: string) => rerender(
-                <StatefulLogList
-                    {...baseProps}
-                    {...twoNodes}
-                    selectedNode={node}
-                />,
-            );
+            const renderSelected = (node: string) =>
+                rerender(
+                    <StatefulLogList
+                        {...baseProps}
+                        {...twoNodes}
+                        selectedNode={node}
+                    />,
+                );
 
             renderSelected('node-a');
             expect(footer()).toHaveTextContent(/^Showing 1 - 1 of 1$/);
@@ -476,10 +478,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             renderListWith({
                 logs: [makeNodeLog('node-a', 'a'), makeNodeLog('node-b', 'b'), makeNodeLog('node-c', 'c')],
                 nodes: ['node-a', 'node-b', 'node-c'],
-                scanLimitedNodes: [
-                    {node: 'node-a', scannedBackTo: '2026-03-10 09:15:00.000 Z'},
-                    {node: 'node-c'},
-                ],
+                scanLimitedNodes: [{node: 'node-a', scannedBackTo: '2026-03-10 09:15:00.000 Z'}, {node: 'node-c'}],
             });
 
             expect(screen.getByText(/^Searched node-a back to Mar 10, 9:15\sAM\.$/)).toBeInTheDocument();
@@ -601,12 +600,15 @@ describe('components/admin_console/server_logs/LogList', () => {
 
     describe('stored preferences', () => {
         test('should restore the stored preferences on mount', () => {
-            localStorage.setItem(PREFS_KEY, JSON.stringify({
-                pageSize: 50,
-                wrapText: false,
-                enabledLevels: ['error'],
-                sortAsc: false,
-            }));
+            localStorage.setItem(
+                PREFS_KEY,
+                JSON.stringify({
+                    pageSize: 50,
+                    wrapText: false,
+                    enabledLevels: ['error'],
+                    sortAsc: false,
+                }),
+            );
 
             renderList([
                 makeLog('an error', '2026-03-12T10:00:01.000Z', LogLevelEnum.ERROR),
@@ -647,13 +649,16 @@ describe('components/admin_console/server_logs/LogList', () => {
         });
 
         test('should ignore stored values outside the supported set', () => {
-            localStorage.setItem(PREFS_KEY, JSON.stringify({
-                pageSize: 7,
-                wrapText: 'yes',
-                enabledLevels: ['nope'],
-                sortAsc: 'maybe',
-                node: 42,
-            }));
+            localStorage.setItem(
+                PREFS_KEY,
+                JSON.stringify({
+                    pageSize: 7,
+                    wrapText: 'yes',
+                    enabledLevels: ['nope'],
+                    sortAsc: 'maybe',
+                    node: 42,
+                }),
+            );
 
             renderList([first]);
 
@@ -719,7 +724,11 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(document.querySelector('.LogViewer__header-node')).toHaveTextContent('Node');
 
             openNodeMenu();
-            expect(within(screen.getByRole('menu', {name: 'Node menu'})).getAllByRole('menuitemradio').map((item) => item.textContent)).toEqual(['All nodes', 'node-a', 'node-b']);
+            expect(
+                within(screen.getByRole('menu', {name: 'Node menu'}))
+                    .getAllByRole('menuitemradio')
+                    .map((item) => item.textContent),
+            ).toEqual(['All nodes', 'node-a', 'node-b']);
             expect(screen.getByRole('menuitemradio', {name: 'All nodes'})).toHaveAttribute('aria-checked', 'true');
             expect(screen.getByRole('menuitemradio', {name: 'node-a'})).toHaveAttribute('aria-checked', 'false');
         });
@@ -753,7 +762,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             await waitFor(() => expect(onSelectedNodeChange).toHaveBeenCalledWith(''));
         });
 
-        test('should only show the selected node\'s entries', () => {
+        test("should only show the selected node's entries", () => {
             renderListWith({
                 logs: [
                     makeNodeLog('node-a', 'a 1', '2026-03-12T10:00:01.000Z'),
@@ -768,7 +777,7 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(document.querySelector('.LogViewer__footer-info')).toHaveTextContent('Showing 1 - 2 of 2');
         });
 
-        test('should count only the selected node\'s entries per level', () => {
+        test("should count only the selected node's entries per level", () => {
             renderListWith({
                 logs: [
                     makeNodeLog('node-a', 'a', '2026-03-12T10:00:01.000Z', LogLevelEnum.ERROR),
@@ -1028,10 +1037,12 @@ describe('components/admin_console/server_logs/LogList', () => {
         });
 
         test('should show the year of a range from an earlier year', () => {
-            renderListWith({timeRange: {
-                from: Date.parse('2025-12-31T23:00:00.000Z'),
-                to: Date.parse('2026-01-01T01:00:00.000Z'),
-            }});
+            renderListWith({
+                timeRange: {
+                    from: Date.parse('2025-12-31T23:00:00.000Z'),
+                    to: Date.parse('2026-01-01T01:00:00.000Z'),
+                },
+            });
 
             expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toBe('Dec 31, 2025, 11:00 PM – Jan 1, 2026, 1:00 AM');
 
@@ -1039,13 +1050,10 @@ describe('components/admin_console/server_logs/LogList', () => {
             expect(screen.getByLabelText('Open menu to select a time range')).toHaveClass('LogViewer__duration--custom-year');
         });
 
-        test('should decide on the year in the user\'s timezone', () => {
+        test("should decide on the year in the user's timezone", () => {
             // Already 2027 in Tokyo, still 2026 in UTC
             fakeNow('2026-12-31T16:00:00.000Z');
-            renderListWith(
-                {timeRange: {from: Date.parse('2026-12-31T14:00:00.000Z'), to: Date.parse('2026-12-31T14:30:00.000Z')}},
-                {timezone: 'Asia/Tokyo'},
-            );
+            renderListWith({timeRange: {from: Date.parse('2026-12-31T14:00:00.000Z'), to: Date.parse('2026-12-31T14:30:00.000Z')}}, {timezone: 'Asia/Tokyo'});
 
             expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toBe('Dec 31, 2026, 11:00 – 11:30 PM');
         });
@@ -1079,14 +1087,15 @@ describe('components/admin_console/server_logs/LogList', () => {
             const result = renderListWith({logs, ...props});
             return {
                 ...result,
-                update: (next: LogObjectWithAdditionalInfo[], nextProps: Partial<ListProps> = {}) => result.rerender(
-                    <StatefulLogList
-                        {...baseProps}
-                        {...props}
-                        logs={next}
-                        {...nextProps}
-                    />,
-                ),
+                update: (next: LogObjectWithAdditionalInfo[], nextProps: Partial<ListProps> = {}) =>
+                    result.rerender(
+                        <StatefulLogList
+                            {...baseProps}
+                            {...props}
+                            logs={next}
+                            {...nextProps}
+                        />,
+                    ),
             };
         }
 
@@ -1249,7 +1258,10 @@ describe('components/admin_console/server_logs/LogList', () => {
 
         test('should drop entries that age out when the parent moves the time range on', () => {
             const props = {timeRange: 5, timePresets: [{label: {id: 'test.time.5m', defaultMessage: 'Last 5 minutes'}, minutes: 5}]};
-            const {update} = renderUpdatable([first, makeLog('recent', '2026-03-12T10:04:00.000Z')], {...props, timeRangeStart: Date.parse('2026-03-12T10:00:00.000Z')});
+            const {update} = renderUpdatable([first, makeLog('recent', '2026-03-12T10:04:00.000Z')], {
+                ...props,
+                timeRangeStart: Date.parse('2026-03-12T10:00:00.000Z'),
+            });
             expect(rowMessages()).toEqual(['recent', 'msg 1']);
 
             update([first, makeLog('recent', '2026-03-12T10:04:00.000Z')], {timeRangeStart: Date.parse('2026-03-12T10:00:05.000Z')});
@@ -1282,11 +1294,11 @@ describe('components/admin_console/server_logs/LogList', () => {
         const rowTimes = () => Array.from(document.querySelectorAll('.LogRow__timestamp')).map((el) => el.textContent);
         const timeColumnChars = () => (document.querySelector('.LogViewer') as HTMLElement).style.getPropertyValue('--log-timestamp-chars');
 
-        test('should show the times in the admin\'s timezone rather than the server\'s', () => {
-            renderListWith({logs: [
-                makeLog('utc', '2026-03-12 14:30:00.000 +00:00'),
-                makeLog('offset', '2026-03-12 10:45:00.000 -04:00'),
-            ]}, {timezone: 'Europe/Berlin', militaryTime: true});
+        test("should show the times in the admin's timezone rather than the server's", () => {
+            renderListWith(
+                {logs: [makeLog('utc', '2026-03-12 14:30:00.000 +00:00'), makeLog('offset', '2026-03-12 10:45:00.000 -04:00')]},
+                {timezone: 'Europe/Berlin', militaryTime: true},
+            );
 
             expect(rowTimes()).toEqual(['15:30:00.000', '15:45:00.000']);
         });
@@ -1294,7 +1306,13 @@ describe('components/admin_console/server_logs/LogList', () => {
         // The formats themselves are covered by the utils tests; this checks they reach the rows and the column
         test.each([
             ['24-hour, only today', [first, second], true, ['10:00:01.000', '10:00:02.000'], '12'],
-            ['12-hour, across midnight', [makeLog('a', '2026-03-11T23:59:59.000Z'), makeLog('b', '2026-03-12T00:00:01.000Z')], false, ['2026-03-11 11:59:59.000 PM', '2026-03-12 12:00:01.000 AM'], '26'],
+            [
+                '12-hour, across midnight',
+                [makeLog('a', '2026-03-11T23:59:59.000Z'), makeLog('b', '2026-03-12T00:00:01.000Z')],
+                false,
+                ['2026-03-11 11:59:59.000 PM', '2026-03-12 12:00:01.000 AM'],
+                '26',
+            ],
         ])('should size the time column to the format: %s', (_, logs, militaryTime, times, chars) => {
             renderListWith({logs}, {militaryTime});
 
@@ -1345,7 +1363,10 @@ describe('components/admin_console/server_logs/LogList', () => {
 });
 
 describe('components/admin_console/server_logs/LogList plugin filter', () => {
-    const plugins = [{id: 'github', name: 'GitHub'}, {id: 'jira', name: 'Jira'}];
+    const plugins = [
+        {id: 'github', name: 'GitHub'},
+        {id: 'jira', name: 'Jira'},
+    ];
 
     function renderPlugins(selectedPlugins: string[], onSelectedPluginsChange = jest.fn()) {
         renderListWith({plugins, selectedPlugins, onSelectedPluginsChange});

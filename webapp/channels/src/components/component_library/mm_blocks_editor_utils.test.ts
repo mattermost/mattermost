@@ -29,7 +29,10 @@ describe('mm_blocks_editor_utils', () => {
     ];
 
     test('getBlockAt resolves nested path', () => {
-        const path = [{list: 'root', index: 1}, {list: 'content', index: 0}] as const;
+        const path = [
+            {list: 'root', index: 1},
+            {list: 'content', index: 0},
+        ] as const;
         expect(getBlockAt(sample, [...path])?.type).toBe('divider');
     });
 
@@ -58,7 +61,12 @@ describe('mm_blocks_editor_utils', () => {
     });
 
     test('pathKey is stable', () => {
-        expect(pathKey([{list: 'root', index: 0}, {list: 'content', index: 1}])).toBe('root:0/content:1');
+        expect(
+            pathKey([
+                {list: 'root', index: 0},
+                {list: 'content', index: 1},
+            ]),
+        ).toBe('root:0/content:1');
     });
 
     test('createDefaultBlock returns valid shapes', () => {
@@ -84,23 +92,36 @@ describe('mm_blocks_editor_utils', () => {
     });
 
     test('parsePathKey round-trips pathKey', () => {
-        const path = [{list: 'root', index: 1}, {list: 'content', index: 0}] as const;
+        const path = [
+            {list: 'root', index: 1},
+            {list: 'content', index: 0},
+        ] as const;
         expect(parsePathKey(pathKey([...path]))).toEqual([...path]);
     });
 
     test('sameParentList detects siblings', () => {
-        expect(sameParentList(
-            [{list: 'root', index: 0}],
-            [{list: 'root', index: 1}],
-        )).toBe(true);
-        expect(sameParentList(
-            [{list: 'root', index: 0}, {list: 'content', index: 0}],
-            [{list: 'root', index: 0}, {list: 'content', index: 1}],
-        )).toBe(true);
-        expect(sameParentList(
-            [{list: 'root', index: 0}],
-            [{list: 'root', index: 0}, {list: 'content', index: 0}],
-        )).toBe(false);
+        expect(sameParentList([{list: 'root', index: 0}], [{list: 'root', index: 1}])).toBe(true);
+        expect(
+            sameParentList(
+                [
+                    {list: 'root', index: 0},
+                    {list: 'content', index: 0},
+                ],
+                [
+                    {list: 'root', index: 0},
+                    {list: 'content', index: 1},
+                ],
+            ),
+        ).toBe(true);
+        expect(
+            sameParentList(
+                [{list: 'root', index: 0}],
+                [
+                    {list: 'root', index: 0},
+                    {list: 'content', index: 0},
+                ],
+            ),
+        ).toBe(false);
     });
 
     test('moveBlockAt reorders within a list', () => {

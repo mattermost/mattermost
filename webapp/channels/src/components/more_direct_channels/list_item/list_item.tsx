@@ -11,10 +11,7 @@ import Timestamp from 'components/timestamp';
 import UserDetails from './user_details';
 
 import {isGroupChannel} from '../types';
-import type {
-    GroupChannel,
-    OptionValue,
-} from '../types';
+import type {GroupChannel, OptionValue} from '../types';
 
 const TIME_SPEC: React.ComponentProps<typeof Timestamp> = {
     useTime: false,
@@ -38,22 +35,16 @@ export type Props = {
 };
 
 const ListItem = React.forwardRef((props: Props, ref?: React.Ref<HTMLDivElement>) => {
-    const {
-        option,
-        isMobileView,
-        isSelected,
-        add,
-        select,
-    } = props;
+    const {option, isMobileView, isSelected, add, select} = props;
     const intl = useIntl();
 
     const {last_post_at: lastPostAt} = option;
 
     let details;
     if (isGroupChannel(option)) {
-        details = <GMDetails option={option}/>;
+        details = <GMDetails option={option} />;
     } else {
-        details = <UserDetails option={option}/>;
+        details = <UserDetails option={option} />;
     }
 
     const handleClick = useCallback(() => add(option), [option, add]);
@@ -69,24 +60,27 @@ const ListItem = React.forwardRef((props: Props, ref?: React.Ref<HTMLDivElement>
         >
             {details}
 
-            {isMobileView && Boolean(lastPostAt) &&
+            {isMobileView && Boolean(lastPostAt) && (
                 <div className='more-modal__lastPostAt'>
                     <Timestamp
                         {...TIME_SPEC}
                         value={lastPostAt}
                     />
                 </div>
-            }
+            )}
 
             <div className='more-modal__actions'>
                 <button
                     className='more-modal__actions--round'
-                    aria-label={intl.formatMessage({
-                        id: 'more_direct_channels.new_convo_add.label',
-                        defaultMessage: 'Add option {label}',
-                    }, {label: option.label})}
+                    aria-label={intl.formatMessage(
+                        {
+                            id: 'more_direct_channels.new_convo_add.label',
+                            defaultMessage: 'Add option {label}',
+                        },
+                        {label: option.label},
+                    )}
                 >
-                    <i className='icon icon-plus'/>
+                    <i className='icon icon-plus' />
                 </button>
             </div>
         </div>
@@ -104,14 +98,10 @@ function GMDetails(props: {option: GroupChannel}) {
 
     return (
         <>
-            <div className='more-modal__gm-icon'>
-                {option.profiles.length}
-            </div>
+            <div className='more-modal__gm-icon'>{option.profiles.length}</div>
             <div className='more-modal__details'>
                 <div className='more-modal__name'>
-                    <span>
-                        {option.profiles.map((profile) => `@${profile.username}`).join(', ')}
-                    </span>
+                    <span>{option.profiles.map((profile) => `@${profile.username}`).join(', ')}</span>
                 </div>
             </div>
         </>

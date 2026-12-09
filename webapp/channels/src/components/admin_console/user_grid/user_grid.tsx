@@ -104,7 +104,7 @@ export default class UserGrid extends React.PureComponent<Props, State> {
 
         let total: number;
         let endCount = 0;
-        const startCount = (page * USERS_PER_PAGE) + 1;
+        const startCount = page * USERS_PER_PAGE + 1;
 
         if (term === '') {
             total = this.getVisibleTotalCount();
@@ -133,7 +133,7 @@ export default class UserGrid extends React.PureComponent<Props, State> {
         const {endCount} = this.getPaginationProps();
 
         this.props.removeUser(user);
-        if (endCount > this.getVisibleTotalCount() && (endCount % USERS_PER_PAGE) === 1 && page > 0) {
+        if (endCount > this.getVisibleTotalCount() && endCount % USERS_PER_PAGE === 1 && page > 0) {
             page--;
         }
 
@@ -192,20 +192,16 @@ export default class UserGrid extends React.PureComponent<Props, State> {
             return {
                 cells: {
                     id: user.id,
-                    name: (
-                        <UserGridName
-                            user={user}
-                        />
-                    ),
+                    name: <UserGridName user={user} />,
                     new: includeUsers[user.id] ? (
                         <Tag
                             className='NewUserBadge'
-                            text={(
+                            text={
                                 <FormattedMessage
                                     id='admin.user_grid.new'
                                     defaultMessage='New'
                                 />
-                            )}
+                            }
                         />
                     ) : null,
                     role: (

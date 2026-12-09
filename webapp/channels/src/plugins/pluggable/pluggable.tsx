@@ -13,14 +13,14 @@ import type {PluginsState, ProductComponent, ProductSubComponentNames} from 'typ
 
 import PluggableErrorBoundary from './error_boundary';
 
-type ComponentProps<
-    Key extends keyof PluginsState['components'],
-    SubKey extends ProductSubComponentNames,
-> = Key extends 'Product' ?
-    (PluginsState['components'][Key][number][SubKey] extends React.ComponentType<any> ? React.ComponentProps<PluginsState['components'][Key][number][SubKey]> : never) :
-    (PluginsState['components'][Key][number] extends {component: React.ComponentType<any>} ? React.ComponentProps<PluginsState['components'][Key][number]['component']> : never);
+type ComponentProps<Key extends keyof PluginsState['components'], SubKey extends ProductSubComponentNames> = Key extends 'Product'
+    ? PluginsState['components'][Key][number][SubKey] extends React.ComponentType<any>
+        ? React.ComponentProps<PluginsState['components'][Key][number][SubKey]>
+        : never
+    : PluginsState['components'][Key][number] extends {component: React.ComponentType<any>}
+      ? React.ComponentProps<PluginsState['components'][Key][number]['component']>
+      : never;
 type WrapperProps<T extends keyof PluginsState['components'], U extends ProductSubComponentNames> = {
-
     /*
      * Override the component to be plugged
      */
@@ -39,15 +39,11 @@ type WrapperProps<T extends keyof PluginsState['components'], U extends ProductS
     subComponentName?: U;
 };
 
-export type PluggableProps<Key extends keyof PluginsState['components'], SubKey extends ProductSubComponentNames> = WrapperProps<Key, SubKey> & Omit<ComponentProps<Key, SubKey>, keyof WrapperProps<Key, SubKey> | 'theme' | (Key extends 'Product' ? never : 'webSocketClient')>;
+export type PluggableProps<Key extends keyof PluginsState['components'], SubKey extends ProductSubComponentNames> = WrapperProps<Key, SubKey> &
+    Omit<ComponentProps<Key, SubKey>, keyof WrapperProps<Key, SubKey> | 'theme' | (Key extends 'Product' ? never : 'webSocketClient')>;
 
 export default function Pluggable<Key extends keyof PluginsState['components'], SubKey extends ProductSubComponentNames>(props: PluggableProps<Key, SubKey>) {
-    const {
-        pluggableId,
-        pluggableName,
-        subComponentName = '',
-        ...otherProps
-    } = props;
+    const {pluggableId, pluggableName, subComponentName = '', ...otherProps} = props;
 
     type PluggableType = PluginsState['components'][Key][number];
     const theme = useSelector(getTheme);
@@ -64,8 +60,7 @@ export default function Pluggable<Key extends keyof PluginsState['components'], 
 
     let pluginComponents: PluggableType[] = [...allPluginComponents];
     if (pluggableId) {
-        pluginComponents = pluginComponents.filter(
-            (element) => element.id === pluggableId);
+        pluginComponents = pluginComponents.filter((element) => element.id === pluggableId);
     }
 
     // Override the default component with any registered plugin's component
@@ -74,7 +69,7 @@ export default function Pluggable<Key extends keyof PluginsState['components'], 
 
     if (pluggableName === 'Product') {
         const productComponents = pluginComponents as ProductComponent[];
-        content = (productComponents).map((pc) => {
+        content = productComponents.map((pc) => {
             if (!subComponentName || !pc[subComponentName]) {
                 return null;
             }
@@ -122,11 +117,7 @@ export default function Pluggable<Key extends keyof PluginsState['components'], 
         });
     }
 
-    return (
-        <>
-            {content}
-        </>
-    );
+    return <>{content}</>;
 }
 
 export type PluggableComponentType = typeof Pluggable;

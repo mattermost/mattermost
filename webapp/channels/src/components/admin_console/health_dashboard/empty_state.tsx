@@ -26,7 +26,10 @@ const bodies: Record<HealthFindingTab, MessageDescriptor> = {
     critical: severityBody,
     warning: severityBody,
     info: severityBody,
-    resolved: defineMessage({id: 'admin.health_dashboard.empty_tab.resolved_body', defaultMessage: 'Findings that clear on their own are listed here for 7 days.'}),
+    resolved: defineMessage({
+        id: 'admin.health_dashboard.empty_tab.resolved_body',
+        defaultMessage: 'Findings that clear on their own are listed here for 7 days.',
+    }),
     unknown: defineMessage({id: 'admin.health_dashboard.empty_tab.unknown_body', defaultMessage: "Checks that can't run are listed here, never as healthy."}),
 };
 
@@ -58,10 +61,10 @@ export const TabEmptyState = ({tab, muted}: {tab: HealthFindingTab; muted: numbe
             className='HealthDashboard__empty'
             illustration={{
                 'aria-label': '',
-                children: <SuccessIllustration/>,
+                children: <SuccessIllustration />,
             }}
-            title={<FormattedMessage {...titles[tab]}/>}
-            description={<FormattedMessage {...bodies[tab]}/>}
+            title={<FormattedMessage {...titles[tab]} />}
+            description={<FormattedMessage {...bodies[tab]} />}
         />
     );
 };

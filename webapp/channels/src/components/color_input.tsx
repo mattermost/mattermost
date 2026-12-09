@@ -13,12 +13,7 @@ export interface ColorInputProps {
     isDisabled?: boolean;
 }
 
-const ColorInput = ({
-    id,
-    onChange: onChangeFromProps,
-    value: valueFromProps,
-    isDisabled,
-}: ColorInputProps) => {
+const ColorInput = ({id, onChange: onChangeFromProps, value: valueFromProps, isDisabled}: ColorInputProps) => {
     const container = useRef<HTMLDivElement>(null);
     const colorInput = useRef<HTMLInputElement>(null);
 
@@ -53,10 +48,13 @@ const ColorInput = ({
         setIsOpened(true);
     };
 
-    const handleColorChange = useCallback((newColorData: ColorResult) => {
-        setIsFocused(false);
-        onChangeFromProps(newColorData.hex);
-    }, [onChangeFromProps]);
+    const handleColorChange = useCallback(
+        (newColorData: ColorResult) => {
+            setIsFocused(false);
+            onChangeFromProps(newColorData.hex);
+        },
+        [onChangeFromProps],
+    );
 
     const onChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         const value = event.target.value;

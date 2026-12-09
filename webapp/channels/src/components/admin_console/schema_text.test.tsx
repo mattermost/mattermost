@@ -21,7 +21,7 @@ describe('SchemaText', () => {
             text: 'This is [a link](https://example.com)',
         };
 
-        const {container} = renderWithContext(<SchemaText {...props}/>);
+        const {container} = renderWithContext(<SchemaText {...props} />);
 
         const span = container.querySelector('span');
         expect(span).toHaveProperty('innerHTML', 'This is <a href="https://example.com" rel="noopener noreferrer" target="_blank">a link</a>');
@@ -34,7 +34,7 @@ describe('SchemaText', () => {
             text: 'This is [a link](http://localhost:8065/api/v4/users/src_id)',
         };
 
-        const {container} = renderWithContext(<SchemaText {...props}/>);
+        const {container} = renderWithContext(<SchemaText {...props} />);
 
         const span = container.querySelector('span');
         expect(span).toHaveProperty('innerHTML', 'This is <a href="http://localhost:8065/api/v4/users/src_id">a link</a>');
@@ -47,7 +47,7 @@ describe('SchemaText', () => {
             text: 'This is [a link](!https://example.com)',
         };
 
-        const {container} = renderWithContext(<SchemaText {...props}/>);
+        const {container} = renderWithContext(<SchemaText {...props} />);
 
         const span = container.querySelector('span');
         expect(span).toHaveProperty('innerHTML', 'This is <a href="https://example.com" rel="noopener noreferrer" target="_blank">a link</a>');

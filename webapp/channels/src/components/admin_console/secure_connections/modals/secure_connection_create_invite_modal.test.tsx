@@ -74,9 +74,12 @@ describe('SecureConnectionCreateInviteModal', () => {
 
     it('flips the confirm button label from "Save" to "Done" once both invite and password are populated', async () => {
         let resolveConfirm!: (value: typeof shareResult) => void;
-        const onConfirm = jest.fn(() => new Promise<typeof shareResult>((resolve) => {
-            resolveConfirm = resolve;
-        }));
+        const onConfirm = jest.fn(
+            () =>
+                new Promise<typeof shareResult>((resolve) => {
+                    resolveConfirm = resolve;
+                }),
+        );
 
         renderWithContext(
             <SecureConnectionCreateInviteModal

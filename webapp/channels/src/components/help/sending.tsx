@@ -101,7 +101,9 @@ const HelpSending = (): JSX.Element => {
                     <p>
                         <FormattedMessage
                             id='help.sending.edit.description'
-                            defaultMessage={"Edit a message by selecting the <b>More Actions [...]</b> icon next to any message text that you've composed, then select <b>Edit</b>. After making modifications to the message text, press <b>ENTER</b> to save the modifications. Message edits don't trigger new @mention notifications, desktop notifications, or notification sounds."}
+                            defaultMessage={
+                                "Edit a message by selecting the <b>More Actions [...]</b> icon next to any message text that you've composed, then select <b>Edit</b>. After making modifications to the message text, press <b>ENTER</b> to save the modifications. Message edits don't trigger new @mention notifications, desktop notifications, or notification sounds."
+                            }
                             values={{
                                 b: (chunks: React.ReactNode) => <b>{chunks}</b>,
                             }}
@@ -119,7 +121,9 @@ const HelpSending = (): JSX.Element => {
                     <p>
                         <FormattedMessage
                             id='help.sending.delete.description'
-                            defaultMessage={"Delete a message by selecting the <b>More Actions [...] icon</b> next to any message text that you've composed, then select <b>Delete</b>. System and Team Admins can delete any message on their system or team."}
+                            defaultMessage={
+                                "Delete a message by selecting the <b>More Actions [...] icon</b> next to any message text that you've composed, then select <b>Delete</b>. System and Team Admins can delete any message on their system or team."
+                            }
                             values={{
                                 b: (chunks: React.ReactNode) => <b>{chunks}</b>,
                             }}
@@ -145,11 +149,10 @@ const HelpSending = (): JSX.Element => {
                     </p>
                 </section>
 
-                <HelpLinks excludePage='sending'/>
+                <HelpLinks excludePage='sending' />
             </div>
         </div>
     );
 };
 
 export default HelpSending;
-

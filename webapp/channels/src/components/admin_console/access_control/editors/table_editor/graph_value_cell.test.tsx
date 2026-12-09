@@ -68,12 +68,13 @@ describe('GraphValueCell — graph value cell via ValueSelectorMenu', () => {
         } as unknown as UserPropertyField;
     }
 
-    const graphRow = (overrides: Partial<TableRow> = {}) => baseRow({
-        attribute: 'programs',
-        operator: 'coversAll',
-        attribute_type: 'graph',
-        ...overrides,
-    });
+    const graphRow = (overrides: Partial<TableRow> = {}) =>
+        baseRow({
+            attribute: 'programs',
+            operator: 'coversAll',
+            attribute_type: 'graph',
+            ...overrides,
+        });
 
     function renderGraph(field: UserPropertyField, row: TableRow, extra: Partial<React.ComponentProps<typeof ValueSelectorMenu>> = {}) {
         renderWithContext(

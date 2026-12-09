@@ -19,30 +19,29 @@ import type {OwnProps, PropsFromRedux} from './index';
 type Props = OwnProps & PropsFromRedux;
 
 export default function FileAttachmentList(props: Props) {
-    const handleImageClick = useCallback((indexClicked: number) => {
-        props.actions.openModal({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogType: FilePreviewModal,
-            dialogProps: {
-                postId: props.post.id,
-                fileInfos: props.fileInfos,
-                startIndex: indexClicked,
-            },
-        });
-    }, [props.actions, props.post.id, props.fileInfos]);
+    const handleImageClick = useCallback(
+        (indexClicked: number) => {
+            props.actions.openModal({
+                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                dialogType: FilePreviewModal,
+                dialogProps: {
+                    postId: props.post.id,
+                    fileInfos: props.fileInfos,
+                    startIndex: indexClicked,
+                },
+            });
+        },
+        [props.actions, props.post.id, props.fileInfos],
+    );
 
-    const handleToggleCollapse = useCallback((postId: string) => {
-        props.actions.toggleEmbedVisibility(postId);
-    }, [props.actions]);
+    const handleToggleCollapse = useCallback(
+        (postId: string) => {
+            props.actions.toggleEmbedVisibility(postId);
+        },
+        [props.actions],
+    );
 
-    const {
-        compactDisplay,
-        enableSVGs,
-        fileInfos,
-        fileCount,
-        locale,
-        isInPermalink,
-    } = props;
+    const {compactDisplay, enableSVGs, fileInfos, fileCount, locale, isInPermalink} = props;
 
     const sortedFileInfos = useMemo(() => sortFileInfos(fileInfos ? [...fileInfos] : [], locale), [fileInfos, locale]);
 
@@ -55,13 +54,14 @@ export default function FileAttachmentList(props: Props) {
 
     if (!isInPermalink && !props.firstFileRejected && !hasDeletedFile && !isEditHistory) {
         const isMulti = fileInfos.length > 1;
-        const isSingleVideo = fileInfos.length === 1 &&
-            getFileType(fileInfos[0].extension) === FileTypes.VIDEO;
+        const isSingleVideo = fileInfos.length === 1 && getFileType(fileInfos[0].extension) === FileTypes.VIDEO;
 
-        const allMedia = sortedFileInfos.length > 0 && sortedFileInfos.every((f) => {
-            const t = getFileType(f.extension);
-            return t === FileTypes.IMAGE || t === FileTypes.VIDEO;
-        });
+        const allMedia =
+            sortedFileInfos.length > 0 &&
+            sortedFileInfos.every((f) => {
+                const t = getFileType(f.extension);
+                return t === FileTypes.IMAGE || t === FileTypes.VIDEO;
+            });
 
         if ((isMulti || isSingleVideo) && allMedia) {
             return (
@@ -95,9 +95,7 @@ export default function FileAttachmentList(props: Props) {
             );
         }
     } else if (fileCount === 1 && props.isEmbedVisible && !fileInfos?.[0]) {
-        return (
-            <div style={style.minHeightPlaceholder}/>
-        );
+        return <div style={style.minHeightPlaceholder} />;
     }
 
     const postFiles = [];

@@ -15,9 +15,7 @@ type Props = {
     action?: PluginConfigurationAction;
 };
 
-const PluginAction = ({
-    action,
-}: Props) => {
+const PluginAction = ({action}: Props) => {
     if (!action) {
         return null;
     }
@@ -26,7 +24,7 @@ const PluginAction = ({
         <div className={'pluginActionContainer'}>
             <SectionNotice
                 title={action.title}
-                description={action.text ? <Markdown message={action.text}/> : undefined}
+                description={action.text ? <Markdown message={action.text} /> : undefined}
                 primaryButtonLabel={action.buttonText}
                 onPrimaryAction={action.onClick}
             />

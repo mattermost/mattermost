@@ -23,7 +23,7 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
     const enableIncomingWebhooks = config.EnableIncomingWebhooks === 'true';
     const enablePostUsernameOverride = config.EnablePostUsernameOverride === 'true';
     const enablePostIconOverride = config.EnablePostIconOverride === 'true';
-    const hookId = (new URLSearchParams(ownProps.location.search)).get('id') || '';
+    const hookId = new URLSearchParams(ownProps.location.search).get('id') || '';
     const canBypassChannelLock = haveICurrentTeamPermission(state, Permissions.BYPASS_INCOMING_WEBHOOK_CHANNEL_LOCK);
 
     return {
@@ -38,10 +38,13 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateIncomingHook,
-            getIncomingHook,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateIncomingHook,
+                getIncomingHook,
+            },
+            dispatch,
+        ),
     };
 }
 

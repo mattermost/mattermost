@@ -46,7 +46,7 @@ function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}:
                 className={classNames('AttributeAppliesToItem__chevron', {'AttributeAppliesToItem__chevron--open': isOpen})}
             />
             <span className='AttributeAppliesToItem__name'>
-                <ResourceTypeIcon type='post'/>
+                <ResourceTypeIcon type='post' />
                 <span className='AttributeAppliesToItem__label'>{label}</span>
             </span>
         </button>
@@ -68,7 +68,9 @@ function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}:
                             {toggleButton}
                         </span>
                     </WithTooltip>
-                ) : toggleButton}
+                ) : (
+                    toggleButton
+                )}
                 {isOpen && (
                     <Button
                         type='button'
@@ -80,7 +82,7 @@ function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}:
                         disabled={disabled}
                         data-testid='attributeAppliesToRow-post-remove'
                     >
-                        <FormattedMessage {...messages.removeLabel}/>
+                        <FormattedMessage {...messages.removeLabel} />
                     </Button>
                 )}
             </div>
@@ -94,7 +96,7 @@ function AttributeAppliesToPostItem({disabled = false, lockedTooltip, onRemove}:
                 >
                     <div className='AttributeAppliesToItem__row'>
                         <span>
-                            <FormattedMessage {...messages.bodyPlaceholder}/>
+                            <FormattedMessage {...messages.bodyPlaceholder} />
                         </span>
                     </div>
                 </div>

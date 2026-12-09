@@ -24,7 +24,7 @@ describe('components/admin_console/admin_user_card/admin_user_card', () => {
 
     test('should render', () => {
         const props = defaultProps;
-        renderWithContext(<AdminUserCard {...props}/>);
+        renderWithContext(<AdminUserCard {...props} />);
         screen.getByText(props.user.first_name, {exact: false});
         screen.getByText(props.user.last_name, {exact: false});
         screen.getByText(props.user.nickname, {exact: false});
@@ -38,7 +38,7 @@ describe('components/admin_console/admin_user_card/admin_user_card', () => {
                 nickname: null,
             },
         };
-        renderWithContext(<AdminUserCard {...props}/>);
+        renderWithContext(<AdminUserCard {...props} />);
         screen.getByText(props.user.first_name, {exact: false});
         screen.getByText(props.user.last_name, {exact: false});
         expect(screen.queryByText(defaultProps.user.nickname)).not.toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('components/admin_console/admin_user_card/admin_user_card', () => {
                 last_name: null,
             },
         };
-        renderWithContext(<AdminUserCard {...props}/>);
+        renderWithContext(<AdminUserCard {...props} />);
         expect(screen.queryByText(defaultProps.user.first_name)).not.toBeInTheDocument();
         expect(screen.queryByText(defaultProps.user.last_name)).not.toBeInTheDocument();
         screen.getByText(props.user.nickname, {exact: false});
@@ -69,7 +69,7 @@ describe('components/admin_console/admin_user_card/admin_user_card', () => {
                 nickname: null,
             },
         };
-        renderWithContext(<AdminUserCard {...props}/>);
+        renderWithContext(<AdminUserCard {...props} />);
         expect(screen.queryByText(defaultProps.user.first_name)).not.toBeInTheDocument();
         expect(screen.queryByText(defaultProps.user.last_name)).not.toBeInTheDocument();
         expect(screen.queryByText(defaultProps.user.nickname)).not.toBeInTheDocument();
@@ -78,7 +78,7 @@ describe('components/admin_console/admin_user_card/admin_user_card', () => {
 
     describe('profile picture editing', () => {
         test('should not render the edit control when no upload handler is provided', () => {
-            renderWithContext(<AdminUserCard {...defaultProps}/>);
+            renderWithContext(<AdminUserCard {...defaultProps} />);
 
             expect(screen.queryByTestId('adminUserCardPictureButton')).not.toBeInTheDocument();
         });

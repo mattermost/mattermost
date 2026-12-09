@@ -27,23 +27,25 @@ const dmChannel = TestHelper.getChannelMock({
 const openChannel = TestHelper.getChannelMock({id: 'open_channel_id', name: 'town-square', type: 'O', delete_at: 0});
 const channelMember = TestHelper.getChannelMembershipMock({channel_id: dmChannel.id});
 
-const phoneField = (id: string, name: string, attrs: Partial<UserPropertyField['attrs']> = {}) => ({
-    id,
-    name,
-    type: 'text',
-    attrs: {sort_order: 0, visibility: 'when_set', value_type: 'phone', ...attrs},
-} as UserPropertyField);
+const phoneField = (id: string, name: string, attrs: Partial<UserPropertyField['attrs']> = {}) =>
+    ({
+        id,
+        name,
+        type: 'text',
+        attrs: {sort_order: 0, visibility: 'when_set', value_type: 'phone', ...attrs},
+    }) as UserPropertyField;
 
 const dsnField = phoneField('dsn', 'DSN');
 
-const makeCallButton = (withPhoneAction = true) => ({
-    id: 'call_button',
-    pluginId: 'com.mattermost.calls',
-    button: <button>{'Plugin call button'}</button>,
-    dropdownButton: <span>{'Plugin dropdown button'}</span>,
-    action: jest.fn(),
-    phoneAction: withPhoneAction ? jest.fn() : undefined,
-} as unknown as CallButtonAction);
+const makeCallButton = (withPhoneAction = true) =>
+    ({
+        id: 'call_button',
+        pluginId: 'com.mattermost.calls',
+        button: <button>{'Plugin call button'}</button>,
+        dropdownButton: <span>{'Plugin dropdown button'}</span>,
+        action: jest.fn(),
+        phoneAction: withPhoneAction ? jest.fn() : undefined,
+    }) as unknown as CallButtonAction;
 
 const makeState = (opts: {callButtons: CallButtonAction[]; dialing?: boolean; sessions?: object}) => ({
     'plugins-com.mattermost.calls': {
@@ -89,10 +91,7 @@ describe('getDialablePhones', () => {
     });
 
     test('skips attributes the profile popover hides', () => {
-        const fields = [
-            phoneField('hidden', 'Hidden', {visibility: 'hidden'}),
-            phoneField('source_only', 'Source only', {access_mode: 'source_only'}),
-        ];
+        const fields = [phoneField('hidden', 'Hidden', {visibility: 'hidden'}), phoneField('source_only', 'Source only', {access_mode: 'source_only'})];
 
         expect(getDialablePhones(fields, {hidden: '1', source_only: '2'})).toEqual([]);
     });
@@ -103,17 +102,18 @@ describe('getDialablePhones', () => {
 });
 
 describe('profile popover call button', () => {
-    const renderPopoverButton = (state: ReturnType<typeof makeState>, hide = jest.fn()) => renderWithContext(
-        <ProfilePopoverCallButtonWrapper
-            userId={userId}
-            currentUserId={currentUserId}
-            fullname='Leonard Riley'
-            username='leonard'
-            hide={hide}
-        />,
-        state,
-        {pluginReducers: ['plugins-com.mattermost.calls']},
-    );
+    const renderPopoverButton = (state: ReturnType<typeof makeState>, hide = jest.fn()) =>
+        renderWithContext(
+            <ProfilePopoverCallButtonWrapper
+                userId={userId}
+                currentUserId={currentUserId}
+                fullname='Leonard Riley'
+                username='leonard'
+                hide={hide}
+            />,
+            state,
+            {pluginReducers: ['plugins-com.mattermost.calls']},
+        );
 
     test('opens the menu instead of starting a call', async () => {
         const callButton = makeCallButton();
@@ -162,10 +162,12 @@ describe('profile popover call button', () => {
     });
 
     test('keeps the disabled button while a call is ongoing', () => {
-        renderPopoverButton(makeState({
-            callButtons: [makeCallButton()],
-            sessions: {[dmChannel.id]: {session1: {user_id: userId}}},
-        }));
+        renderPopoverButton(
+            makeState({
+                callButtons: [makeCallButton()],
+                sessions: {[dmChannel.id]: {session1: {user_id: userId}}},
+            }),
+        );
 
         expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
         expect(screen.getByLabelText('Call with Leonard Riley is ongoing')).toBeDisabled();
@@ -173,16 +175,17 @@ describe('profile popover call button', () => {
 });
 
 describe('channel header call button', () => {
-    const renderHeaderButton = (callButtons: CallButtonAction[], channel = dmChannel, state = makeState({callButtons})) => renderWithContext(
-        <CallButton
-            pluginCallComponents={callButtons}
-            currentChannel={channel}
-            channelMember={channelMember}
-            sidebarOpen={false}
-        />,
-        state,
-        {pluginReducers: ['plugins-com.mattermost.calls']},
-    );
+    const renderHeaderButton = (callButtons: CallButtonAction[], channel = dmChannel, state = makeState({callButtons})) =>
+        renderWithContext(
+            <CallButton
+                pluginCallComponents={callButtons}
+                currentChannel={channel}
+                channelMember={channelMember}
+                sidebarOpen={false}
+            />,
+            state,
+            {pluginReducers: ['plugins-com.mattermost.calls']},
+        );
 
     test('in a DM, opens the menu instead of starting a call', async () => {
         const callButton = makeCallButton();
@@ -219,10 +222,14 @@ describe('channel header call button', () => {
 
     test('keeps the plugin button while a call is ongoing', () => {
         const callButton = makeCallButton();
-        renderHeaderButton([callButton], dmChannel, makeState({
-            callButtons: [callButton],
-            sessions: {[dmChannel.id]: {session1: {user_id: userId}}},
-        }));
+        renderHeaderButton(
+            [callButton],
+            dmChannel,
+            makeState({
+                callButtons: [callButton],
+                sessions: {[dmChannel.id]: {session1: {user_id: userId}}},
+            }),
+        );
 
         expect(screen.queryByRole('button', {name: 'Call options'})).not.toBeInTheDocument();
         expect(screen.getByText('Plugin call button')).toBeInTheDocument();

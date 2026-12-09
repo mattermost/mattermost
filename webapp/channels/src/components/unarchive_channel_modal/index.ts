@@ -27,9 +27,12 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            unarchiveChannel,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                unarchiveChannel,
+            },
+            dispatch,
+        ),
     };
 }
 

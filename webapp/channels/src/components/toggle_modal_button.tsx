@@ -64,7 +64,7 @@ const ToggleModalButton = ({
         dispatch(openModal(modalData));
     };
 
-    const badge = showUnread ? <span className={'unread-badge'}/> : null;
+    const badge = showUnread ? <span className={'unread-badge'} /> : null;
 
     // allow callers to provide an onClick which will be called before the modal is shown
     const clickHandler = (e: MouseEvent<HTMLButtonElement>) => {

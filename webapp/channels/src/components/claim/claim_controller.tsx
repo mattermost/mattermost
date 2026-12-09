@@ -43,13 +43,13 @@ export type Props = {
 
 export default class ClaimController extends React.PureComponent<Props> {
     render(): JSX.Element {
-        const email = (new URLSearchParams(this.props.location.search)).get('email');
-        const newType = (new URLSearchParams(this.props.location.search)).get('new_type');
-        const currentType = (new URLSearchParams(this.props.location.search)).get('old_type');
+        const email = new URLSearchParams(this.props.location.search).get('email');
+        const newType = new URLSearchParams(this.props.location.search).get('new_type');
+        const currentType = new URLSearchParams(this.props.location.search).get('old_type');
 
         return (
             <div>
-                <BackButton/>
+                <BackButton />
                 <div className='col-sm-12'>
                     <div className='signup-team__container'>
                         <img

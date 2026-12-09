@@ -23,10 +23,12 @@ export const RECENTLY_RESOLVED_WINDOW = 7 * 24 * 60 * 60 * 1000;
 
 // Most severe first, then the most recent change of state.
 export function compareHealthFindings(a: HealthFinding, b: HealthFinding) {
-    return (HEALTH_SEVERITIES.indexOf(a.severity) - HEALTH_SEVERITIES.indexOf(b.severity)) ||
-        (b.state_since - a.state_since) ||
+    return (
+        HEALTH_SEVERITIES.indexOf(a.severity) - HEALTH_SEVERITIES.indexOf(b.severity) ||
+        b.state_since - a.state_since ||
         (a.title ?? '').localeCompare(b.title ?? '') ||
-        a.scope.localeCompare(b.scope);
+        a.scope.localeCompare(b.scope)
+    );
 }
 
 export function isHealthFindingMuted(finding: HealthFinding) {
@@ -44,9 +46,7 @@ export function isHealthFindingNodeLeft(finding: HealthFinding) {
 
 // A check that passed on its first run is stored as resolved without ever having changed state.
 export function isRecentlyResolved(finding: HealthFinding, now: number) {
-    return finding.state === 'resolved' &&
-        finding.state_since !== finding.first_seen_at &&
-        now - finding.state_since <= RECENTLY_RESOLVED_WINDOW;
+    return finding.state === 'resolved' && finding.state_since !== finding.first_seen_at && now - finding.state_since <= RECENTLY_RESOLVED_WINDOW;
 }
 
 export function getHealthFindingSection(finding: HealthFinding): HealthFindingSection {
@@ -59,14 +59,14 @@ export function getHealthFindingTone(finding: HealthFinding): HealthFindingTone 
 
 export function isInHealthFindingTab(finding: HealthFinding, tab: HealthFindingTab, now: number) {
     switch (tab) {
-    case 'open':
-        return isHealthFindingOpen(finding);
-    case 'resolved':
-        return isRecentlyResolved(finding, now);
-    case 'unknown':
-        return finding.state === 'unknown';
-    default:
-        return finding.state === 'firing' && finding.severity === tab;
+        case 'open':
+            return isHealthFindingOpen(finding);
+        case 'resolved':
+            return isRecentlyResolved(finding, now);
+        case 'unknown':
+            return finding.state === 'unknown';
+        default:
+            return finding.state === 'firing' && finding.severity === tab;
     }
 }
 
@@ -75,9 +75,10 @@ export function filterHealthFindingsByTab(findings: HealthFinding[], tab: Health
 }
 
 export function countHealthFindingsByTab(findings: HealthFinding[], now: number) {
-    return Object.fromEntries(
-        HEALTH_FINDING_TABS.map((tab) => [tab, filterHealthFindingsByTab(findings, tab, now).length]),
-    ) as Record<HealthFindingTab, number>;
+    return Object.fromEntries(HEALTH_FINDING_TABS.map((tab) => [tab, filterHealthFindingsByTab(findings, tab, now).length])) as Record<
+        HealthFindingTab,
+        number
+    >;
 }
 
 // Non-empty sections in display order; findings keep their incoming order.

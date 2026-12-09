@@ -13,14 +13,7 @@ import * as Utils from 'utils/utils';
 
 import type {SuggestionProvider} from '../provider';
 import type {ProviderResults, SuggestionResults} from '../suggestion_results';
-import {
-    emptyResults,
-    flattenTerms,
-    getItemForTerm,
-    hasLoadedResults,
-    hasResults,
-    normalizeResultsFromProvider,
-} from '../suggestion_results';
+import {emptyResults, flattenTerms, getItemForTerm, hasLoadedResults, hasResults, normalizeResultsFromProvider} from '../suggestion_results';
 
 const EXECUTE_CURRENT_COMMAND_ITEM_ID = Constants.Integrations.EXECUTE_CURRENT_COMMAND_ITEM_ID;
 const OPEN_COMMAND_IN_MODAL_ITEM_ID = Constants.Integrations.OPEN_COMMAND_IN_MODAL_ITEM_ID;
@@ -47,7 +40,6 @@ type FakeInputEvent = {
 };
 
 export type SuggestionBoxProps = {
-
     /**
      * The list component to render, usually SuggestionList
      */
@@ -211,7 +203,6 @@ type State = {
 
 export default class SuggestionBox extends React.PureComponent<SuggestionBoxProps, State> {
     static defaultProps = {
-
         // This must be narrowed rather than widened to `string`, or connect() can't reconcile the defaulted
         // props against SuggestionBoxProps and infers `never` for the connected component's props
         listPosition: 'top' as const,
@@ -497,7 +488,9 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
             let ke = e;
             if (!e || Keyboard.isKeyPressed(e, Constants.KeyCodes.TAB)) {
                 ke = new KeyboardEvent('keydown', {
-                    bubbles: true, cancelable: true, keyCode: 13,
+                    bubbles: true,
+                    cancelable: true,
+                    keyCode: 13,
                 } as KeyboardEventInit);
                 if (e) {
                     e.preventDefault();
@@ -595,7 +588,10 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
             } else if (Keyboard.isKeyPressed(e, KeyCodes.DOWN)) {
                 this.selectNext();
                 e.preventDefault();
-            } else if ((Keyboard.isKeyPressed(e, KeyCodes.ENTER) && !ctrlOrMetaKeyPressed) || (this.props.completeOnTab && Keyboard.isKeyPressed(e, KeyCodes.TAB))) {
+            } else if (
+                (Keyboard.isKeyPressed(e, KeyCodes.ENTER) && !ctrlOrMetaKeyPressed) ||
+                (this.props.completeOnTab && Keyboard.isKeyPressed(e, KeyCodes.TAB))
+            ) {
                 e.stopPropagation();
                 const matchedPretext = this.state.results.matchedPretext;
 
@@ -625,14 +621,14 @@ export default class SuggestionBox extends React.PureComponent<SuggestionBoxProp
 
     focusInputOnEscape = () => {
         if (this.inputRef.current) {
-            document.dispatchEvent(new CustomEvent(
-                A11yCustomEventTypes.FOCUS, {
+            document.dispatchEvent(
+                new CustomEvent(A11yCustomEventTypes.FOCUS, {
                     detail: {
                         target: this.inputRef.current,
                         keyboardOnly: true,
                     },
-                },
-            ));
+                }),
+            );
         }
     };
 

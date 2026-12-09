@@ -92,8 +92,8 @@ export function SwitchProductMenu(props: Props) {
                 // name opens the menu too, not just the icon.
                 children: (
                     <>
-                        <i className='icon-products'/>
-                        <ProductBranding/>
+                        <i className='icon-products' />
+                        <ProductBranding />
                     </>
                 ),
                 'aria-label': formatMessage({id: 'globalHeader.productSwitcherMenu.menuButtonLabel', defaultMessage: 'Open product menu'}),
@@ -108,24 +108,16 @@ export function SwitchProductMenu(props: Props) {
                 'aria-label': formatMessage({id: 'globalHeader.productSwitcherMenu.ariaLabel', defaultMessage: 'Product menu'}),
             }}
         >
-            {!productRailShown && (
-                <ProductSwitcherChannelsMenuItem
-                    isChannelsProductActive={isChannelsProductActive}
-                />
-            )}
-            {!productRailShown && (
-                <ProductSwitcherProductsMenuItems
-                    currentProductID={props.productId}
-                />
-            )}
-            <ProductSwitcherPluginMenuItems/>
-            {!productRailShown && <Menu.Separator/>}
+            {!productRailShown && <ProductSwitcherChannelsMenuItem isChannelsProductActive={isChannelsProductActive} />}
+            {!productRailShown && <ProductSwitcherProductsMenuItems currentProductID={props.productId} />}
+            <ProductSwitcherPluginMenuItems />
+            {!productRailShown && <Menu.Separator />}
             <ProductSwitcherCloudTrialMenuItem
                 isUserAdmin={isUserAdmin}
                 isCloudLicensed={isCloudLicensed}
                 isFreeTrialSubscription={isFreeTrialSubscription}
             />
-            <ProductSwitcherSystemConsoleMenuItem/>
+            <ProductSwitcherSystemConsoleMenuItem />
             <ProductSwitcherIntegrationsMenuItem
                 isChannelsProductActive={isChannelsProductActive}
                 haveEnabledIncomingWebhooks={haveEnabledIncomingWebhooks}
@@ -144,9 +136,9 @@ export function SwitchProductMenu(props: Props) {
                 isChannelsProductActive={isChannelsProductActive}
                 currentTeamId={currentTeamId}
             />
-            <ProductSwitcherDownloadMenuItem appDownloadLink={appDownloadLink}/>
-            <ProductSwitcherAboutMenuItem siteName={siteName}/>
-            <ProductSwitcherEditionMenuItem/>
+            <ProductSwitcherDownloadMenuItem appDownloadLink={appDownloadLink} />
+            <ProductSwitcherAboutMenuItem siteName={siteName} />
+            <ProductSwitcherEditionMenuItem />
         </Menu.Container>
     );
 }

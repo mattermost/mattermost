@@ -14,12 +14,7 @@ export interface Props extends InputProps {
 }
 
 export function MenuItemInput(props: Props) {
-    const {
-        type,
-        customStyles,
-        onChange,
-        ...otherProps
-    } = props;
+    const {type, customStyles, onChange, ...otherProps} = props;
 
     const changeHandler = (event: React.ChangeEvent<HTMLInputElement>) => {
         event.stopPropagation();

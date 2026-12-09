@@ -103,7 +103,10 @@ describe('components/admin_console/custom_plugin_settings/PluginEnableButton', (
             />,
         );
 
-        expect(screen.getByRole('link', {name: 'View logs'})).toHaveAttribute('href', '/admin_console/reporting/server_logs?field.plugin_id=com.mattermost.calls');
+        expect(screen.getByRole('link', {name: 'View logs'})).toHaveAttribute(
+            'href',
+            '/admin_console/reporting/server_logs?field.plugin_id=com.mattermost.calls',
+        );
         expect(screen.getByRole('switch', {name: 'Disable plugin'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Plugin actions'})).toBeDisabled();
     });
@@ -144,9 +147,12 @@ describe('components/admin_console/custom_plugin_settings/PluginEnableButton', (
     it('shows a loading state while enabling', async () => {
         let resolveEnable: (value: {data: true}) => void = () => {};
         const disablePlugin = jest.fn();
-        const enablePlugin = jest.fn(() => new Promise<{data: true}>((resolve) => {
-            resolveEnable = resolve;
-        }));
+        const enablePlugin = jest.fn(
+            () =>
+                new Promise<{data: true}>((resolve) => {
+                    resolveEnable = resolve;
+                }),
+        );
         const removePlugin = jest.fn();
 
         renderWithContext(

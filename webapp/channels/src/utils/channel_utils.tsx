@@ -27,21 +27,11 @@ import {cleanUpUrlable} from './url';
 
 export function canManageMembers(state: GlobalState, channel: Channel) {
     if (channel.type === Constants.PRIVATE_CHANNEL) {
-        return haveIChannelPermission(
-            state,
-            channel.team_id,
-            channel.id,
-            Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS,
-        );
+        return haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS);
     }
 
     if (channel.type === Constants.OPEN_CHANNEL) {
-        return haveIChannelPermission(
-            state,
-            channel.team_id,
-            channel.id,
-            Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS,
-        );
+        return haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS);
     }
 
     return true;
@@ -51,7 +41,7 @@ export function findNextUnreadChannelId(curChannelId: string, allChannelIds: str
     const curIndex = allChannelIds.indexOf(curChannelId);
 
     for (let i = 1; i < allChannelIds.length; i++) {
-        const index = Utils.mod(curIndex + (i * direction), allChannelIds.length);
+        const index = Utils.mod(curIndex + i * direction, allChannelIds.length);
 
         if (unreadChannelIds.includes(allChannelIds[index])) {
             return index;
@@ -140,7 +130,11 @@ type JoinPrivateChannelPromptResult = {
     };
 };
 
-export function joinPrivateChannelPrompt(team: Team, channelDisplayName: string, handleOnCancel = true): ActionFuncAsync<JoinPrivateChannelPromptResult['data']> {
+export function joinPrivateChannelPrompt(
+    team: Team,
+    channelDisplayName: string,
+    handleOnCancel = true,
+): ActionFuncAsync<JoinPrivateChannelPromptResult['data']> {
     return async (dispatch, getState) => {
         const result: JoinPrivateChannelPromptResult = await new Promise((resolve) => {
             const modalData = {

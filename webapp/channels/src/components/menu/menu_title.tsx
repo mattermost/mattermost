@@ -1,9 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {
-    ReactNode,
-} from 'react';
+import type {ReactNode} from 'react';
 import React from 'react';
 import styled from 'styled-components';
 
@@ -13,16 +11,9 @@ export interface Props {
 }
 
 export function MenuTitle(props: Props) {
-    const {
-        children,
-        role,
-    } = props;
+    const {children, role} = props;
 
-    return (
-        <Title role={role}>
-            {children}
-        </Title>
-    );
+    return <Title role={role}>{children}</Title>;
 }
 
 const Title = styled.h4`

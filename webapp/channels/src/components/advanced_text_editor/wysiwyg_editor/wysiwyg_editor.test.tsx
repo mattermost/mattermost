@@ -138,7 +138,7 @@ describe('WysiwygEditor', () => {
     });
 
     test('markdown mode (default) registers the Markdown extension', () => {
-        renderWithContext(<WysiwygEditor {...baseProps}/>);
+        renderWithContext(<WysiwygEditor {...baseProps} />);
 
         expect(extensionNames()).toContain('markdown');
         expect(mockCapturedConfig.current?.contentType).toBe('markdown');
@@ -269,7 +269,7 @@ describe('WysiwygEditor', () => {
     });
 
     test('markdown mode leaves enableContentCheck off', () => {
-        renderWithContext(<WysiwygEditor {...baseProps}/>);
+        renderWithContext(<WysiwygEditor {...baseProps} />);
 
         expect(mockCapturedConfig.current?.enableContentCheck).toBe(false);
     });
@@ -341,7 +341,7 @@ describe('WysiwygEditor', () => {
             );
         };
 
-        renderWithContext(<Parent/>);
+        renderWithContext(<Parent />);
 
         expect(seen[seen.length - 1]).toBe(constructorError);
         expect(consoleError).not.toHaveBeenCalled();
@@ -410,12 +410,13 @@ describe('WysiwygEditor', () => {
     });
 
     test('handlePaste short-circuits in json mode; markdown mode still handles pastes', () => {
-        const mkEvent = () => ({
-            preventDefault: jest.fn(),
-            clipboardData: {
-                getData: (type: string) => (type === 'text/plain' ? '# heading' : ''),
-            },
-        }) as any;
+        const mkEvent = () =>
+            ({
+                preventDefault: jest.fn(),
+                clipboardData: {
+                    getData: (type: string) => (type === 'text/plain' ? '# heading' : ''),
+                },
+            }) as any;
 
         renderWithContext(
             <WysiwygEditor
@@ -426,7 +427,7 @@ describe('WysiwygEditor', () => {
         expect(mockCapturedConfig.current?.editorProps?.handlePaste?.({} as any, mkEvent())).toBe(false);
 
         mockCapturedConfig.current = null;
-        renderWithContext(<WysiwygEditor {...baseProps}/>);
+        renderWithContext(<WysiwygEditor {...baseProps} />);
 
         const result = mockCapturedConfig.current?.editorProps?.handlePaste?.({} as any, mkEvent());
         expect(result).toBe(true);
@@ -434,11 +435,14 @@ describe('WysiwygEditor', () => {
 
     describe('handlePaste and the text/html flavour', () => {
         const paste = (text: string, html: string) => {
-            renderWithContext(<WysiwygEditor {...baseProps}/>);
-            return mockCapturedConfig.current?.editorProps?.handlePaste?.({} as any, {
-                preventDefault: jest.fn(),
-                clipboardData: {getData: (type: string) => (type === 'text/plain' ? text : html)},
-            } as any);
+            renderWithContext(<WysiwygEditor {...baseProps} />);
+            return mockCapturedConfig.current?.editorProps?.handlePaste?.(
+                {} as any,
+                {
+                    preventDefault: jest.fn(),
+                    clipboardData: {getData: (type: string) => (type === 'text/plain' ? text : html)},
+                } as any,
+            );
         };
 
         test('parses markdown even when the clipboard also carries HTML', () => {
@@ -471,14 +475,17 @@ describe('WysiwygEditor', () => {
 
     describe('handlePaste with clipboard files', () => {
         const paste = (text: string, files: File[]) => {
-            renderWithContext(<WysiwygEditor {...baseProps}/>);
-            return mockCapturedConfig.current?.editorProps?.handlePaste?.({} as any, {
-                preventDefault: jest.fn(),
-                clipboardData: {
-                    getData: (type: string) => (type === 'text/plain' ? text : '<img src="blob:image">'),
-                    files,
-                },
-            } as any);
+            renderWithContext(<WysiwygEditor {...baseProps} />);
+            return mockCapturedConfig.current?.editorProps?.handlePaste?.(
+                {} as any,
+                {
+                    preventDefault: jest.fn(),
+                    clipboardData: {
+                        getData: (type: string) => (type === 'text/plain' ? text : '<img src="blob:image">'),
+                        files,
+                    },
+                } as any,
+            );
         };
 
         test('swallows image-only pastes so the image is attached, not embedded', () => {
@@ -575,7 +582,7 @@ describe('WysiwygEditor', () => {
         const domAttributes = () => mockCapturedConfig.current?.editorProps?.attributes?.();
 
         test('an editable editor is a textbox that is not disabled', () => {
-            renderWithContext(<WysiwygEditor {...baseProps}/>);
+            renderWithContext(<WysiwygEditor {...baseProps} />);
 
             expect(mockCapturedConfig.current?.editable).toBe(true);
             expect(domAttributes()).toMatchObject({role: 'textbox', 'aria-disabled': 'false'});
@@ -646,7 +653,7 @@ describe('WysiwygEditor', () => {
 
             expect(queryByTestId('suggestion-list')).toBeNull();
 
-            rerender(<WysiwygEditor {...baseProps}/>);
+            rerender(<WysiwygEditor {...baseProps} />);
             expect(queryByTestId('suggestion-list')).not.toBeNull();
         });
 
@@ -731,13 +738,10 @@ describe('WysiwygEditor', () => {
         });
 
         const pressEnter = () => {
-            renderWithContext(<WysiwygEditor {...baseProps}/>);
+            renderWithContext(<WysiwygEditor {...baseProps} />);
 
             const event = enterEvent();
-            const handled = mockCapturedConfig.current.editorProps.handleKeyDown(
-                headingView() as any,
-                event as unknown as KeyboardEvent,
-            );
+            const handled = mockCapturedConfig.current.editorProps.handleKeyDown(headingView() as any, event as unknown as KeyboardEvent);
 
             return {handled, event};
         };
@@ -757,10 +761,7 @@ describe('WysiwygEditor', () => {
 
             expect(handled).toBe(true);
             expect(event.preventDefault).toHaveBeenCalled();
-            expect(mockChainCalls.current).toEqual([
-                'focus', 'splitBlock', 'setNode',
-                'focus', 'splitBlock', 'run',
-            ]);
+            expect(mockChainCalls.current).toEqual(['focus', 'splitBlock', 'setNode', 'focus', 'splitBlock', 'run']);
         });
 
         test('does not split a second time when run() reports failure', () => {

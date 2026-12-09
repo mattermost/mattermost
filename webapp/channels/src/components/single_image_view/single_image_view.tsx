@@ -16,9 +16,7 @@ import FilePreviewModal from 'components/file_preview_modal';
 import SizeAwareImage from 'components/size_aware_image';
 
 import {FileTypes, HttpHeaders, ModalIdentifiers} from 'utils/constants';
-import {
-    getFileType,
-} from 'utils/utils';
+import {getFileType} from 'utils/utils';
 
 import type {PropsFromRedux} from './index';
 
@@ -87,28 +85,30 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
         // This includes the Bearer token and all required headers
         const options = Client4.getOptions({method: 'HEAD'});
 
-        fetch(thumbnailUrl, options).then((response) => {
-            if (this.mounted) {
-                // 403 Forbidden with X-Reject-Reason header = rejected by plugin
-                const rejected = response.status === 403 && response.headers.get(HttpHeaders.REJECT_REASON) !== null;
-                this.setState({
-                    thumbnailCheckComplete: true,
-                    thumbnailRejected: rejected,
-                });
-            }
-        }).catch(() => {
-            // On error, assume not rejected (fail open for compatibility)
-            if (this.mounted) {
-                this.setState({
-                    thumbnailCheckComplete: true,
-                    thumbnailRejected: false,
-                });
-            }
-        });
+        fetch(thumbnailUrl, options)
+            .then((response) => {
+                if (this.mounted) {
+                    // 403 Forbidden with X-Reject-Reason header = rejected by plugin
+                    const rejected = response.status === 403 && response.headers.get(HttpHeaders.REJECT_REASON) !== null;
+                    this.setState({
+                        thumbnailCheckComplete: true,
+                        thumbnailRejected: rejected,
+                    });
+                }
+            })
+            .catch(() => {
+                // On error, assume not rejected (fail open for compatibility)
+                if (this.mounted) {
+                    this.setState({
+                        thumbnailCheckComplete: true,
+                        thumbnailRejected: false,
+                    });
+                }
+            });
     };
 
     static getDerivedStateFromProps(props: Props, state: State) {
-        if ((props.fileInfo?.width !== state.dimensions.width) || props.fileInfo.height !== state.dimensions.height) {
+        if (props.fileInfo?.width !== state.dimensions.width || props.fileInfo.height !== state.dimensions.height) {
             return {
                 dimensions: {
                     width: props.fileInfo?.width,
@@ -129,7 +129,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
         }
     };
 
-    handleImageClick = (e: (KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLDivElement | HTMLImageElement>)) => {
+    handleImageClick = (e: KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLDivElement | HTMLImageElement>) => {
         e.preventDefault();
 
         this.props.actions.openModal({
@@ -156,11 +156,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
 
     render() {
         const {fileInfo, compactDisplay, isInPermalink} = this.props;
-        const {
-            loaded,
-            thumbnailCheckComplete,
-            thumbnailRejected,
-        } = this.state;
+        const {loaded, thumbnailCheckComplete, thumbnailRejected} = this.state;
 
         if (fileInfo === undefined) {
             return <></>;
@@ -199,10 +195,7 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
 
         const hasDisproportionateHeight = previewHeight / previewWidth > DISPROPORTIONATE_HEIGHT_RATIO;
         let minPreviewClass = '';
-        if (
-            (previewWidth < PREVIEW_IMAGE_MIN_DIMENSION ||
-            previewHeight < PREVIEW_IMAGE_MIN_DIMENSION) && !hasDisproportionateHeight
-        ) {
+        if ((previewWidth < PREVIEW_IMAGE_MIN_DIMENSION || previewHeight < PREVIEW_IMAGE_MIN_DIMENSION) && !hasDisproportionateHeight) {
             minPreviewClass = 'min-preview ';
 
             if (previewHeight > previewWidth) {
@@ -290,43 +283,39 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
         }
 
         return (
-            <div
-                className={classNames('file-view--single', permalinkClass)}
-            >
-                <div
-                    className='file__image'
-                >
+            <div className={classNames('file-view--single', permalinkClass)}>
+                <div className='file__image'>
                     {fileHeader}
-                    {this.props.isEmbedVisible &&
-                    <div
-                        className={classNames('image-container', permalinkClass)}
-                        style={imageContainerStyle}
-                    >
+                    {this.props.isEmbedVisible && (
                         <div
-                            className={classNames('image-loaded', fadeInClass, svgClass)}
-                            style={styleIfSvgWithDimensions}
+                            className={classNames('image-container', permalinkClass)}
+                            style={imageContainerStyle}
                         >
-                            <div className={classNames(permalinkClass)}>
-                                <SizeAwareImage
-                                    onClick={this.handleImageClick}
-                                    className={classNames(minPreviewClass, permalinkClass)}
-                                    src={previewURL}
-                                    dimensions={this.state.dimensions}
-                                    fileInfo={this.props.fileInfo}
-                                    fileURL={fileURL}
-                                    onImageLoaded={this.imageLoaded}
-                                    showLoader={this.props.isEmbedVisible}
-                                    renderPlaceholderOnly={renderPlaceholderOnly}
-                                    handleSmallImageContainer={true}
-                                    enablePublicLink={this.props.enablePublicLink}
-                                    getFilePublicLink={this.getFilePublicLink}
-                                    hideUtilities={this.props.disableActions}
-                                    isFileRejected={effectivelyRejected}
-                                />
+                            <div
+                                className={classNames('image-loaded', fadeInClass, svgClass)}
+                                style={styleIfSvgWithDimensions}
+                            >
+                                <div className={classNames(permalinkClass)}>
+                                    <SizeAwareImage
+                                        onClick={this.handleImageClick}
+                                        className={classNames(minPreviewClass, permalinkClass)}
+                                        src={previewURL}
+                                        dimensions={this.state.dimensions}
+                                        fileInfo={this.props.fileInfo}
+                                        fileURL={fileURL}
+                                        onImageLoaded={this.imageLoaded}
+                                        showLoader={this.props.isEmbedVisible}
+                                        renderPlaceholderOnly={renderPlaceholderOnly}
+                                        handleSmallImageContainer={true}
+                                        enablePublicLink={this.props.enablePublicLink}
+                                        getFilePublicLink={this.getFilePublicLink}
+                                        hideUtilities={this.props.disableActions}
+                                        isFileRejected={effectivelyRejected}
+                                    />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                    }
+                    )}
                 </div>
             </div>
         );

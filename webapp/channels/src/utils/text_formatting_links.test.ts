@@ -12,35 +12,19 @@ const emojiMap = new EmojiMap(new Map());
 
 describe('Markdown.Links', () => {
     it('Not links', () => {
-        expect(Markdown.format('example.com').trim()).toBe(
-            '<p>example.com</p>',
-        );
+        expect(Markdown.format('example.com').trim()).toBe('<p>example.com</p>');
 
-        expect(Markdown.format('readme.md').trim()).toBe(
-            '<p>readme.md</p>',
-        );
+        expect(Markdown.format('readme.md').trim()).toBe('<p>readme.md</p>');
 
-        expect(Markdown.format('@example.com').trim()).toBe(
-            '<p>@example.com</p>',
-        );
+        expect(Markdown.format('@example.com').trim()).toBe('<p>@example.com</p>');
 
-        expect(Markdown.format('./make-compiled-client.sh').trim()).toBe(
-            '<p>./make-compiled-client.sh</p>',
-        );
+        expect(Markdown.format('./make-compiled-client.sh').trim()).toBe('<p>./make-compiled-client.sh</p>');
 
         expect(Markdown.format('`https://example.com`').trim()).toBe(
-            '<p>' +
-                '<span class="codespan__pre-wrap">' +
-                    '<code>' +
-                        'https://example.com' +
-                    '</code>' +
-                '</span>' +
-            '</p>',
+            '<p>' + '<span class="codespan__pre-wrap">' + '<code>' + 'https://example.com' + '</code>' + '</span>' + '</p>',
         );
 
-        expect(Markdown.format('[link](example.com').trim()).toBe(
-            '<p>[link](example.com</p>',
-        );
+        expect(Markdown.format('[link](example.com').trim()).toBe('<p>[link](example.com</p>');
     });
 
     it('External links', () => {
@@ -399,23 +383,15 @@ describe('Markdown.Links', () => {
 
         expect(Markdown.format('tel:+44.20.7946.0958').trim()).toBe(`<p>${link('tel:+44.20.7946.0958')}</p>`);
 
-        expect(Markdown.format('Call me at tel:+34600517276 today').trim()).toBe(
-            `<p>Call me at ${link('tel:+34600517276')} today</p>`,
-        );
+        expect(Markdown.format('Call me at tel:+34600517276 today').trim()).toBe(`<p>Call me at ${link('tel:+34600517276')} today</p>`);
 
-        expect(Markdown.format('Call me at tel:+34600517276.').trim()).toBe(
-            `<p>Call me at ${link('tel:+34600517276')}.</p>`,
-        );
+        expect(Markdown.format('Call me at tel:+34600517276.').trim()).toBe(`<p>Call me at ${link('tel:+34600517276')}.</p>`);
 
-        expect(Markdown.format('Call tel:+34600517276, or email me').trim()).toBe(
-            `<p>Call ${link('tel:+34600517276')}, or email me</p>`,
-        );
+        expect(Markdown.format('Call tel:+34600517276, or email me').trim()).toBe(`<p>Call ${link('tel:+34600517276')}, or email me</p>`);
 
         expect(Markdown.format('(tel:+34600517276)').trim()).toBe(`<p>(${link('tel:+34600517276')})</p>`);
 
-        expect(Markdown.format('[+34 600 517 276](tel:+34600517276)').trim()).toBe(
-            `<p>${link('tel:+34600517276', '+34 600 517 276')}</p>`,
-        );
+        expect(Markdown.format('[+34 600 517 276](tel:+34600517276)').trim()).toBe(`<p>${link('tel:+34600517276', '+34 600 517 276')}</p>`);
 
         expect(Markdown.format('tel:+').trim()).toBe('<p>tel:+</p>');
 
@@ -430,15 +406,17 @@ describe('Markdown.Links', () => {
 
     describe('autolinkedUrlSchemes', () => {
         test('only some types of links are rendered when there are custom URL schemes defined', () => {
-            jest.spyOn(store, 'getState').mockReturnValue(makeInitialState({
-                entities: {
-                    general: {
-                        config: {
-                            CustomUrlSchemes: '',
+            jest.spyOn(store, 'getState').mockReturnValue(
+                makeInitialState({
+                    entities: {
+                        general: {
+                            config: {
+                                CustomUrlSchemes: '',
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
 
             // These are always linked
             expect(Markdown.format('http://example.com').trim()).toBe(`<p>${link('http://example.com')}</p>`);
@@ -466,15 +444,17 @@ describe('Markdown.Links', () => {
         });
 
         test('matching links are rendered when schemes are provided', () => {
-            jest.spyOn(store, 'getState').mockReturnValue(makeInitialState({
-                entities: {
-                    general: {
-                        config: {
-                            CustomUrlSchemes: 'git,test,test.,taco+what,taco.what',
+            jest.spyOn(store, 'getState').mockReturnValue(
+                makeInitialState({
+                    entities: {
+                        general: {
+                            config: {
+                                CustomUrlSchemes: 'git,test,test.,taco+what,taco.what',
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
 
             // These are always linked
             expect(Markdown.format('http://example.com').trim()).toBe(`<p>${link('http://example.com')}</p>`);
@@ -502,15 +482,17 @@ describe('Markdown.Links', () => {
         });
 
         test('explicit links are not affected by this setting', () => {
-            jest.spyOn(store, 'getState').mockReturnValue(makeInitialState({
-                entities: {
-                    general: {
-                        config: {
-                            CustomUrlSchemes: '',
+            jest.spyOn(store, 'getState').mockReturnValue(
+                makeInitialState({
+                    entities: {
+                        general: {
+                            config: {
+                                CustomUrlSchemes: '',
+                            },
                         },
                     },
-                },
-            }));
+                }),
+            );
 
             expect(Markdown.format('www.example.com').trim()).toBe(`<p>${link('http://www.example.com', 'www.example.com')}</p>`);
 

@@ -166,8 +166,7 @@ export const OPERATOR_CONFIG: Record<string, {type: OperatorType; celOp: CELOper
 };
 
 export function isMultiValueOperator(op: string): boolean {
-    return op === OperatorLabel.IN || op === OperatorLabel.HAS_ANY_OF || op === OperatorLabel.HAS_ALL_OF ||
-        isGraphOperator(op);
+    return op === OperatorLabel.IN || op === OperatorLabel.HAS_ANY_OF || op === OperatorLabel.HAS_ALL_OF || isGraphOperator(op);
 }
 
 export function isMultiselectOperator(op: string): boolean {
@@ -180,29 +179,27 @@ export function isMultiselectOperator(op: string): boolean {
 // shapes each take a single literal or none at all — so the predicates are
 // deliberately absent from it and every site that would consult it asks here.
 export function isGraphOperator(op: string): boolean {
-    return op === OperatorLabel.COVERS_ALL ||
-        op === OperatorLabel.COVERS_ANY ||
-        op === OperatorLabel.WITHIN_ALL ||
-        op === OperatorLabel.WITHIN_ANY;
+    return op === OperatorLabel.COVERS_ALL || op === OperatorLabel.COVERS_ANY || op === OperatorLabel.WITHIN_ALL || op === OperatorLabel.WITHIN_ANY;
 }
 
 // Whether a row's right-hand side may be the accessed channel's attribute
 // (resource.attributes.*) rather than literal values: true for the comparison
 // operators, the multiselect list operators and the graph hierarchy predicates.
 export function operatorSupportsChannelTarget(op: string): boolean {
-    return isGraphOperator(op) || isMultiselectOperator(op) ||
-        OPERATOR_CONFIG[op]?.type === 'comparison';
+    return isGraphOperator(op) || isMultiselectOperator(op) || OPERATOR_CONFIG[op]?.type === 'comparison';
 }
 
 // Ordinal comparison operators exclusive to ranked attributes. IS_NOT is
 // intentionally excluded — it is shared with the standard operator set — so it
 // is not filtered out of non-ranked attribute menus.
 export function isRankOperator(op: string): boolean {
-    return op === OperatorLabel.IS_EXACTLY ||
+    return (
+        op === OperatorLabel.IS_EXACTLY ||
         op === OperatorLabel.IS_AT_LEAST ||
         op === OperatorLabel.IS_GREATER_THAN ||
         op === OperatorLabel.IS_AT_MOST ||
-        op === OperatorLabel.IS_LESS_THAN;
+        op === OperatorLabel.IS_LESS_THAN
+    );
 }
 
 // native_method operators (e.g. "younger than") are exclusive to the specific
@@ -221,12 +218,14 @@ export function isFieldAdvertisedOperator(op: string): boolean {
     if (!config || config.type !== 'method') {
         return false;
     }
-    return config.celOp === CELOperator.IN_CIDR ||
+    return (
+        config.celOp === CELOperator.IN_CIDR ||
         config.celOp === CELOperator.VERSION_EQ ||
         config.celOp === CELOperator.VERSION_GT ||
         config.celOp === CELOperator.VERSION_GTE ||
         config.celOp === CELOperator.VERSION_LT ||
-        config.celOp === CELOperator.VERSION_LTE;
+        config.celOp === CELOperator.VERSION_LTE
+    );
 }
 
 // Native user attributes are referenced as `user.<name>` rather than the custom
@@ -266,7 +265,7 @@ export function celPathFor(name: string, isNative: boolean): string {
 // number of days). Anything else (e.g. "ten", "-5", "3.5") is rejected so the
 // editor surfaces an error instead of silently coercing the value.
 export function isValidYoungerThanDaysValue(value: string): boolean {
-    return (/^\d+$/).test(value.trim());
+    return /^\d+$/.test(value.trim());
 }
 
 const daysValuePlaceholder = defineMessage({
@@ -307,9 +306,7 @@ export function allowedOperatorLabelsForField(field?: UserPropertyField): string
     if (!field?.attrs?.operators) {
         return undefined;
     }
-    return field.attrs.operators.
-        map((token) => OPERATOR_LABELS[token]).
-        filter((label): label is string => Boolean(label));
+    return field.attrs.operators.map((token) => OPERATOR_LABELS[token]).filter((label): label is string => Boolean(label));
 }
 
 // Picks the operator a freshly added row should default to for the given field.
@@ -327,18 +324,15 @@ export type CELEditorAttribute = {attribute: string; values: string[]; isNative?
 // native attributes and enabled session attributes (both always usable)
 // alongside the safe custom profile attributes. Every attribute carries its
 // object_type so the editor can bucket it (user vs user.session.*).
-export function toCELEditorAttributes(
-    fields: UserPropertyField[],
-    enableUserManagedAttributes: boolean,
-): CELEditorAttribute[] {
-    return fields.
-        filter((attr) => {
+export function toCELEditorAttributes(fields: UserPropertyField[], enableUserManagedAttributes: boolean): CELEditorAttribute[] {
+    return fields
+        .filter((attr) => {
             if (isSessionAttributeField(attr) || isNativeField(attr) || enableUserManagedAttributes) {
                 return true;
             }
             return hasControlledAttributeValues(attr);
-        }).
-        map((attr) => ({
+        })
+        .map((attr) => ({
             attribute: attr.name,
             values: [],
             isNative: isNativeField(attr),
@@ -444,10 +438,7 @@ export function isSimpleExpression(expr: string): boolean {
 // The server parser behind the table editor decides what the table can show;
 // isSimpleExpression is only a text heuristic. Any failure, including a 403,
 // counts as not renderable so a rule nobody can see is never overwritten.
-export async function canTableEditorRender(
-    getVisualAST: (expression: string) => Promise<{error?: unknown}>,
-    expression: string,
-): Promise<boolean> {
+export async function canTableEditorRender(getVisualAST: (expression: string) => Promise<{error?: unknown}>, expression: string): Promise<boolean> {
     if (!expression.trim()) {
         return true;
     }
@@ -465,10 +456,7 @@ export async function canTableEditorRender(
 // 2. Its values come from a controlled source (synced from LDAP/SAML, admin-managed,
 //    plugin-protected, or owner-managed), it's a native attribute, OR user-managed
 //    attributes are enabled
-export function hasUsableAttributes(
-    userAttributes: UserPropertyField[],
-    enableUserManagedAttributes: boolean,
-): boolean {
+export function hasUsableAttributes(userAttributes: UserPropertyField[], enableUserManagedAttributes: boolean): boolean {
     return userAttributes.some((attr) => {
         const hasSpaces = attr.name.includes(' ');
         const allowed = isNativeField(attr) || hasControlledAttributeValues(attr) || enableUserManagedAttributes;
@@ -506,17 +494,13 @@ export function celPrefixForField(field: Pick<UserPropertyField, 'object_type'>)
 // attributes. Dedups by id and by object_type:name in case the autocomplete
 // endpoint ever starts returning session attributes again. Returns the original
 // array when there's nothing to add to preserve referential stability.
-export function mergeSessionAttributes(
-    autocomplete: UserPropertyField[],
-    sessionFields: UserPropertyField[],
-): UserPropertyField[] {
+export function mergeSessionAttributes(autocomplete: UserPropertyField[], sessionFields: UserPropertyField[]): UserPropertyField[] {
     if (sessionFields.length === 0) {
         return autocomplete;
     }
     const seenIds = new Set(autocomplete.map((field) => field.id));
     const seenKeys = new Set(autocomplete.map((field) => `${field.object_type}:${field.name}`));
-    const additions = sessionFields.filter(
-        (field) => !seenIds.has(field.id) && !seenKeys.has(`${field.object_type}:${field.name}`));
+    const additions = sessionFields.filter((field) => !seenIds.has(field.id) && !seenKeys.has(`${field.object_type}:${field.name}`));
     return additions.length ? [...autocomplete, ...additions] : autocomplete;
 }
 
@@ -548,7 +532,7 @@ export function TestButton({onClick, disabled, disabledTooltip, label}: TestButt
             size='small'
             onClick={onClick}
             disabled={disabled}
-            leadingIcon={<Icon glyph={<LockOutlineIcon/>}/>}
+            leadingIcon={<Icon glyph={<LockOutlineIcon />} />}
         >
             {label ?? (
                 <FormattedMessage
@@ -560,11 +544,7 @@ export function TestButton({onClick, disabled, disabledTooltip, label}: TestButt
     );
 
     if (disabled && disabledTooltip) {
-        return (
-            <WithTooltip title={disabledTooltip}>
-                {button}
-            </WithTooltip>
-        );
+        return <WithTooltip title={disabledTooltip}>{button}</WithTooltip>;
     }
 
     return button;
@@ -637,7 +617,7 @@ export function AddAttributeButton({onClick, disabled}: AddAttributeButtonProps)
             size='small'
             onClick={onClick}
             disabled={disabled}
-            leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+            leadingIcon={<Icon glyph={<PlusIcon />} />}
         >
             <FormattedMessage
                 id='admin.access_control.table_editor.add_attribute'

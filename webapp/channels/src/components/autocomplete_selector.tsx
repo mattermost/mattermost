@@ -134,9 +134,7 @@ export default class AutocompleteSelector extends React.PureComponent<Props, Sta
             listPosition: listPositionProp,
         } = this.props;
 
-        const listPosition = listPositionProp === 'auto' ?
-            this.state.computedListPosition :
-            listPositionProp;
+        const listPosition = listPositionProp === 'auto' ? this.state.computedListPosition : listPositionProp;
 
         const {focused} = this.state;
         let {input} = this.state;
@@ -147,22 +145,12 @@ export default class AutocompleteSelector extends React.PureComponent<Props, Sta
 
         let labelContent;
         if (label) {
-            labelContent = (
-                <label
-                    className={'control-label ' + labelClassName}
-                >
-                    {label}
-                </label>
-            );
+            labelContent = <label className={'control-label ' + labelClassName}>{label}</label>;
         }
 
         let helpTextContent;
         if (helpText) {
-            helpTextContent = (
-                <div className='help-text'>
-                    {helpText}
-                </div>
-            );
+            helpTextContent = <div className='help-text'>{helpText}</div>;
         }
 
         return (

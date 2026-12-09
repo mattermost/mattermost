@@ -10,10 +10,5 @@ type Props = {
 };
 
 export default function PageBody(props: Props) {
-    return (
-        <div className='PreparingWorkspacePageBody'>
-            {props.children}
-        </div>
-    );
+    return <div className='PreparingWorkspacePageBody'>{props.children}</div>;
 }
-

@@ -37,11 +37,7 @@ export type Props = {
     trialJustStarted?: boolean;
 };
 
-const TrialBenefitsModal = ({
-    onClose,
-    onExited,
-    trialJustStarted,
-}: Props): JSX.Element | null => {
+const TrialBenefitsModal = ({onClose, onExited, trialJustStarted}: Props): JSX.Element | null => {
     const {formatMessage} = useIntl();
 
     const license = useSelector((state: GlobalState) => getLicense(state));
@@ -57,71 +53,90 @@ const TrialBenefitsModal = ({
     const openInvitePeopleModal = useOpenInvitePeopleModal();
 
     // by default all licence last 30 days plus 8 hours. We use this value as a fallback for the trial license duration information shown in the modal
-    const trialLicenseDuration = (1000 * 60 * 60 * 24 * 30) + (1000 * 60 * 60 * 8);
+    const trialLicenseDuration = 1000 * 60 * 60 * 24 * 30 + 1000 * 60 * 60 * 8;
     const trialEndDate = moment.unix((Number(license?.ExpiresAt) || new Date(Date.now()).getTime() + trialLicenseDuration) / 1000).format('MMMM,DD,YYYY');
 
     const buttonLabel = formatMessage({id: 'learn_more_trial_modal_step.learnMoreAboutFeature', defaultMessage: 'Learn more about this feature.'});
 
-    const steps: TrialBenefitsModalStepProps[] = useMemo(() => [
-        {
-            id: 'useSso',
-            title: formatMessage({id: 'trial_benefits.modal.useSsoTitle', defaultMessage: 'Use SSO (with OpenID, SAML, Google, O365)'}),
-            description: formatMessage({id: 'trial_benefits.modal.useSsoDescription', defaultMessage: 'Sign on quickly and easily with our SSO feature that works with OpenID, SAML, Google, and O365.'}),
-            svgWrapperClassName: 'guestAccessSvg',
-            svgElement: (
-                <GuestAccessSvg
-                    width={400}
-                    height={180}
-                />
-            ),
-            pageURL: DocLinks.SETUP_SAML,
-            buttonLabel,
-        },
-        {
-            id: 'ldap',
-            title: formatMessage({id: 'trial_benefits.modal.ldapTitle', defaultMessage: 'Synchronize your Active Directory/LDAP groups'}),
-            description: formatMessage({id: 'trial_benefits.modal.ldapDescription', defaultMessage: 'Use AD/LDAP groups to organize and apply actions to multiple users at once. Manage team and channel memberships, permissions and more.'}),
-            svgWrapperClassName: 'personMacSvg',
-            svgElement: (
-                <MonitorImacLikeSVG
-                    width={400}
-                    height={180}
-                />
-            ),
-            pageURL: DocLinks.SETUP_LDAP,
-            buttonLabel,
-        },
-        {
-            id: 'systemConsole',
-            title: formatMessage({id: 'trial_benefits.modal.systemConsoleTitle', defaultMessage: 'Provide controlled access to the System Console'}),
-            description: formatMessage({id: 'trial_benefits.modal.systemConsoleDescription', defaultMessage: 'Assign customizable admin roles to give designated users read and/or write access to select sections of System Console.'}),
-            svgWrapperClassName: 'personBoxSvg',
-            svgElement: (
-                <SystemRolesSVG
-                    width={400}
-                    height={180}
-                />
-            ),
-            pageURL: ConsolePages.LICENSE,
-            buttonLabel,
-        },
-        {
-            id: 'playbooks',
-            title: formatMessage({id: 'trial_benefits.modal.playbooksTitle', defaultMessage: 'Playbooks get superpowers'}),
-            description: formatMessage({id: 'trial_benefits.modal.playbooksDescription', defaultMessage: 'Create private playbooks, manage granular permissions schemes, and track custom metrics with a dedicated dashboard.'}),
-            svgWrapperClassName: 'personSheetSvg',
-            svgElement: (
-                <PersonWithChecklistSvg
-                    width={250}
-                    height={200}
-                />
-            ),
-            pageURL: '/playbooks/start',
-            buttonLabel: formatMessage({id: 'trial_benefits.modal.playbooksButton', defaultMessage: 'Open Playbooks'}),
-        },
-    ], []);
+    const steps: TrialBenefitsModalStepProps[] = useMemo(
+        () => [
+            {
+                id: 'useSso',
+                title: formatMessage({id: 'trial_benefits.modal.useSsoTitle', defaultMessage: 'Use SSO (with OpenID, SAML, Google, O365)'}),
+                description: formatMessage({
+                    id: 'trial_benefits.modal.useSsoDescription',
+                    defaultMessage: 'Sign on quickly and easily with our SSO feature that works with OpenID, SAML, Google, and O365.',
+                }),
+                svgWrapperClassName: 'guestAccessSvg',
+                svgElement: (
+                    <GuestAccessSvg
+                        width={400}
+                        height={180}
+                    />
+                ),
+                pageURL: DocLinks.SETUP_SAML,
+                buttonLabel,
+            },
+            {
+                id: 'ldap',
+                title: formatMessage({id: 'trial_benefits.modal.ldapTitle', defaultMessage: 'Synchronize your Active Directory/LDAP groups'}),
+                description: formatMessage({
+                    id: 'trial_benefits.modal.ldapDescription',
+                    defaultMessage:
+                        'Use AD/LDAP groups to organize and apply actions to multiple users at once. Manage team and channel memberships, permissions and more.',
+                }),
+                svgWrapperClassName: 'personMacSvg',
+                svgElement: (
+                    <MonitorImacLikeSVG
+                        width={400}
+                        height={180}
+                    />
+                ),
+                pageURL: DocLinks.SETUP_LDAP,
+                buttonLabel,
+            },
+            {
+                id: 'systemConsole',
+                title: formatMessage({id: 'trial_benefits.modal.systemConsoleTitle', defaultMessage: 'Provide controlled access to the System Console'}),
+                description: formatMessage({
+                    id: 'trial_benefits.modal.systemConsoleDescription',
+                    defaultMessage: 'Assign customizable admin roles to give designated users read and/or write access to select sections of System Console.',
+                }),
+                svgWrapperClassName: 'personBoxSvg',
+                svgElement: (
+                    <SystemRolesSVG
+                        width={400}
+                        height={180}
+                    />
+                ),
+                pageURL: ConsolePages.LICENSE,
+                buttonLabel,
+            },
+            {
+                id: 'playbooks',
+                title: formatMessage({id: 'trial_benefits.modal.playbooksTitle', defaultMessage: 'Playbooks get superpowers'}),
+                description: formatMessage({
+                    id: 'trial_benefits.modal.playbooksDescription',
+                    defaultMessage: 'Create private playbooks, manage granular permissions schemes, and track custom metrics with a dedicated dashboard.',
+                }),
+                svgWrapperClassName: 'personSheetSvg',
+                svgElement: (
+                    <PersonWithChecklistSvg
+                        width={250}
+                        height={200}
+                    />
+                ),
+                pageURL: '/playbooks/start',
+                buttonLabel: formatMessage({id: 'trial_benefits.modal.playbooksButton', defaultMessage: 'Open Playbooks'}),
+            },
+        ],
+        [],
+    );
 
-    let trialJustStartedTitle = formatMessage({id: 'trial_benefits.modal.trialStartTitle', defaultMessage: 'Your trial has started! Explore the benefits of Enterprise'});
+    let trialJustStartedTitle = formatMessage({
+        id: 'trial_benefits.modal.trialStartTitle',
+        defaultMessage: 'Your trial has started! Explore the benefits of Enterprise',
+    });
 
     if (isCloud) {
         trialJustStartedTitle = formatMessage({id: 'trial_benefits.modal.trialStartTitleCloud', defaultMessage: 'Your trial has started!'});
@@ -176,8 +191,7 @@ const TrialBenefitsModal = ({
         svgElement: (
             <SuccessSvg
                 width={162}
-                height={103.5
-                }
+                height={103.5}
             />
         ),
         bottomLeftMessage: formatMessage({id: 'trial_benefits.modal.onlyVisibleToAdmins', defaultMessage: 'Only visible to admins'}),
@@ -197,24 +211,20 @@ const TrialBenefitsModal = ({
         handleOnClose();
     };
 
-    const getSlides = useCallback(() => steps.map(({id, ...rest}) => (
-        <TrialBenefitsModalStep
-            {...rest}
-            id={id}
-            key={id}
-            onClose={handleOnClose}
-        />
-    )), [steps, handleOnClose]);
+    const getSlides = useCallback(
+        () =>
+            steps.map(({id, ...rest}) => (
+                <TrialBenefitsModalStep
+                    {...rest}
+                    id={id}
+                    key={id}
+                    onClose={handleOnClose}
+                />
+            )),
+        [steps, handleOnClose],
+    );
 
-    const trialJustStartedScreen = ({
-        id,
-        title,
-        description,
-        svgWrapperClassName,
-        svgElement,
-        bottomLeftMessage,
-        isCloud,
-    }: TrialBenefitsModalStepProps) => {
+    const trialJustStartedScreen = ({id, title, description, svgWrapperClassName, svgElement, bottomLeftMessage, isCloud}: TrialBenefitsModalStepProps) => {
         // when we are in cloud, ommit the cta to go to the system console, this because the license changes take some time to get applied (see MM-44463)
         // also, the design of the modal changes a little bit by placing the svg image on top and the title changes too.
         let actionButton = (
@@ -247,21 +257,13 @@ const TrialBenefitsModal = ({
                 id={`trialBenefitsModalStarted-${id}`}
                 className='TrialBenefitsModalStep trial-just-started slide-container'
             >
-                {isCloud && <div className={`${svgWrapperClassName} svg-wrapper`}>
-                    {svgElement}
-                </div>}
-                <div className='title'>
-                    {title}
-                </div>
-                <div className='description'>
-                    {description}
-                </div>
-                {!isCloud && <div className={`${svgWrapperClassName} svg-wrapper`}>
-                    {svgElement}
-                </div>}
+                {isCloud && <div className={`${svgWrapperClassName} svg-wrapper`}>{svgElement}</div>}
+                <div className='title'>{title}</div>
+                <div className='description'>{description}</div>
+                {!isCloud && <div className={`${svgWrapperClassName} svg-wrapper`}>{svgElement}</div>}
                 <div className='buttons-section-wrapper'>
                     {actionButton}
-                    {!isCloud &&
+                    {!isCloud && (
                         <BlockableLink
                             className='primary-button'
                             to={ConsolePages.GUEST_ACCOUNTS}
@@ -272,13 +274,9 @@ const TrialBenefitsModal = ({
                                 defaultMessage='Set up system console'
                             />
                         </BlockableLink>
-                    }
+                    )}
                 </div>
-                {bottomLeftMessage && (
-                    <div className='bottom-text-left-message'>
-                        {bottomLeftMessage}
-                    </div>
-                )}
+                {bottomLeftMessage && <div className='bottom-text-left-message'>{bottomLeftMessage}</div>}
             </div>
         );
     };

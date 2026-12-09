@@ -258,20 +258,24 @@ describe('Channel Utils', () => {
             // When policy_actions is present, the helper trusts it over the
             // broader policy_enforced flag — this is the whole point of the
             // Phase 2 migration.
-            expect(Utils.isMembershipPolicyEnforced({
-                policy_enforced: true,
-                policy_actions: {membership: true},
-            })).toBe(true);
+            expect(
+                Utils.isMembershipPolicyEnforced({
+                    policy_enforced: true,
+                    policy_actions: {membership: true},
+                }),
+            ).toBe(true);
         });
 
         test('returns false for permission-only policy (the bug-fix invariant)', () => {
             // policy_enforced=true but no membership action — the consumer
             // must NOT treat this as a membership-controlled channel. This
             // is the regression test for the permission-only-policy bug.
-            expect(Utils.isMembershipPolicyEnforced({
-                policy_enforced: true,
-                policy_actions: {upload_file_attachment: true},
-            })).toBe(false);
+            expect(
+                Utils.isMembershipPolicyEnforced({
+                    policy_enforced: true,
+                    policy_actions: {upload_file_attachment: true},
+                }),
+            ).toBe(false);
         });
 
         test('falls back to policy_enforced when policy_actions is undefined (backward compat)', () => {
@@ -288,10 +292,12 @@ describe('Channel Utils', () => {
             // between channel read and hydration. We must NOT fall back to
             // policy_enforced in that case — the hydrator's empty-map
             // signal is authoritative.
-            expect(Utils.isMembershipPolicyEnforced({
-                policy_enforced: true,
-                policy_actions: {},
-            })).toBe(false);
+            expect(
+                Utils.isMembershipPolicyEnforced({
+                    policy_enforced: true,
+                    policy_actions: {},
+                }),
+            ).toBe(false);
         });
     });
 

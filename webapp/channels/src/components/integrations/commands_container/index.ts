@@ -28,9 +28,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch<AnyAction>) {
     return {
-        actions: bindActionCreators({
-            loadCommandsAndProfilesForTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadCommandsAndProfilesForTeam,
+            },
+            dispatch,
+        ),
     };
 }
 

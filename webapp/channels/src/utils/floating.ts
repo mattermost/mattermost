@@ -5,7 +5,6 @@ import {detectOverflow} from '@floating-ui/react';
 import type {Boundary, MiddlewareState} from '@floating-ui/react-dom';
 
 export type HorizontallyWithinOptions = {
-
     /**
      * An element or Rect that the floating element should be aligned with. Often, this will be the result of calling
      * document.getElementById with the ID of a parent element (like the post textbox for the emoji picker).
@@ -22,7 +21,7 @@ export type HorizontallyWithinOptions = {
  * If the floating element is wider than the boundary, it'll be positioned right aligned with the boundary.
  */
 export function horizontallyWithin(options: HorizontallyWithinOptions = {}) {
-    return ({
+    return {
         name: 'horizontallyWithin',
         options,
         async fn(state: MiddlewareState) {
@@ -53,5 +52,5 @@ export function horizontallyWithin(options: HorizontallyWithinOptions = {}) {
             // The floating element is horizontally within the boundary, so do nothing
             return {};
         },
-    });
+    };
 }

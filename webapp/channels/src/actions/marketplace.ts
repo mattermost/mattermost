@@ -156,7 +156,7 @@ export function installApp(id: string): ThunkActionFunc<Promise<boolean>> {
 
         const creq = createCallRequest(call, context, expand, values);
 
-        const res = await dispatch(doAppSubmit(creq, intl)) as DoAppCallResult;
+        const res = (await dispatch(doAppSubmit(creq, intl))) as DoAppCallResult;
 
         if (res.error) {
             const errorResponse = res.error;

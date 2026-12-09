@@ -44,7 +44,7 @@ describe('components/channel_layout/ChannelIdentifierRouter', () => {
     });
 
     test('should call onChannelByIdentifierEnter on props change', () => {
-        const {rerender} = render(<ChannelIdentifierRouter {...baseProps}/>);
+        const {rerender} = render(<ChannelIdentifierRouter {...baseProps} />);
         expect(baseProps.actions.onChannelByIdentifierEnter).toHaveBeenCalledTimes(1);
         expect(baseProps.actions.onChannelByIdentifierEnter).toHaveBeenLastCalledWith(baseProps);
 
@@ -61,7 +61,7 @@ describe('components/channel_layout/ChannelIdentifierRouter', () => {
                 url: '/team2/channel/identifier2',
             },
         };
-        rerender(<ChannelIdentifierRouter {...props2}/>);
+        rerender(<ChannelIdentifierRouter {...props2} />);
 
         expect(clearTimeout).toHaveBeenCalled();
         expect(baseProps.actions.onChannelByIdentifierEnter).toHaveBeenCalledTimes(2);
@@ -83,7 +83,7 @@ describe('components/channel_layout/ChannelIdentifierRouter', () => {
                 url: '/team/channel/identifier/abcd',
             },
         };
-        render(<ChannelIdentifierRouter {...props}/>);
+        render(<ChannelIdentifierRouter {...props} />);
         jest.runOnlyPendingTimers();
         expect(getHistory().replace).toHaveBeenLastCalledWith('/team/channel/identifier');
     });
@@ -104,8 +104,8 @@ describe('components/channel_layout/ChannelIdentifierRouter', () => {
             },
         };
 
-        const {rerender} = render(<ChannelIdentifierRouter {...baseProps}/>);
-        rerender(<ChannelIdentifierRouter {...props}/>);
+        const {rerender} = render(<ChannelIdentifierRouter {...baseProps} />);
+        rerender(<ChannelIdentifierRouter {...props} />);
 
         jest.runOnlyPendingTimers();
         expect(getHistory().replace).toHaveBeenLastCalledWith('/team1/channel/identifier1');

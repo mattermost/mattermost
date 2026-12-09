@@ -52,15 +52,15 @@ function isDependencyWarning(params: string[]) {
         return params.some((param) => param.includes(name));
     }
 
-    return params[0].includes('Please update the following components:') && (
-
+    return (
+        params[0].includes('Please update the following components:') &&
         // React Bootstrap
-        paramsHasComponent('Modal') ||
-        paramsHasComponent('Portal') ||
-        paramsHasComponent('Overlay') ||
-        paramsHasComponent('Position') ||
-        paramsHasComponent('Dropdown') ||
-        paramsHasComponent('Tabs')
+        (paramsHasComponent('Modal') ||
+            paramsHasComponent('Portal') ||
+            paramsHasComponent('Overlay') ||
+            paramsHasComponent('Position') ||
+            paramsHasComponent('Dropdown') ||
+            paramsHasComponent('Tabs'))
     );
 }
 
@@ -94,10 +94,9 @@ afterEach(() => {
 
     for (const call of errorSpy.mock.calls) {
         if (
-            typeof call[0] === 'string' && (
-                call[0].includes('inside a test was not wrapped in act') ||
-                call[0].includes('A suspended resource finished loading inside a test, but the event was not wrapped in act')
-            )
+            typeof call[0] === 'string' &&
+            (call[0].includes('inside a test was not wrapped in act') ||
+                call[0].includes('A suspended resource finished loading inside a test, but the event was not wrapped in act'))
         ) {
             // These warnings indicate that we're not using React Testing Library properly because we're not waiting
             // for some async action to complete. Sometimes, these are side effects during the test which are missed
@@ -150,14 +149,12 @@ expect.extend({
         const pass = received.sort().join(',') === actual.sort().join(',');
         if (pass) {
             return {
-                message: () =>
-                    `expected ${received} to not contain the exact same values as ${actual}`,
+                message: () => `expected ${received} to not contain the exact same values as ${actual}`,
                 pass: true,
             };
         }
         return {
-            message: () =>
-                `expected ${received} to not contain the exact same values as ${actual}`,
+            message: () => `expected ${received} to not contain the exact same values as ${actual}`,
             pass: false,
         };
     },

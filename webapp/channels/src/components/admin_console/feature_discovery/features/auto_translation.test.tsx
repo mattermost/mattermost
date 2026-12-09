@@ -36,7 +36,7 @@ jest.mock('../index', () => {
 
 describe('components/admin_console/feature_discovery/features/AutoTranslationFeatureDiscovery', () => {
     it('renders the Auto-translation discovery card with a Contact sales CTA and a Learn more link to the auto-translation docs', () => {
-        renderWithContext(<AutoTranslationFeatureDiscovery/>);
+        renderWithContext(<AutoTranslationFeatureDiscovery />);
 
         expect(screen.getByText('Remove language barriers with auto-translation')).toBeInTheDocument();
         expect(screen.getByText(/Effortlessly collaborate across languages/)).toBeInTheDocument();

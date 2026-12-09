@@ -21,13 +21,7 @@ type Props = {
     };
 };
 
-function NewRepliesBanner({
-    hasNewReplies,
-    onClick,
-    onDismiss,
-    width,
-    actions,
-}: Props) {
+function NewRepliesBanner({hasNewReplies, onClick, onDismiss, width, actions}: Props) {
     const intl = useIntl();
     const onClickMessage = intl.formatMessage({id: 'postlist.toast.scrollToLatest', defaultMessage: 'Jump to new messages'});
 
@@ -35,13 +29,16 @@ function NewRepliesBanner({
         actions.updateThreadToastStatus(hasNewReplies);
     }, [hasNewReplies]);
 
-    const handleShortcut = useCallback((e: KeyboardEvent) => {
-        if (isKeyPressed(e, Constants.KeyCodes.ESCAPE)) {
-            if (hasNewReplies) {
-                onDismiss();
+    const handleShortcut = useCallback(
+        (e: KeyboardEvent) => {
+            if (isKeyPressed(e, Constants.KeyCodes.ESCAPE)) {
+                if (hasNewReplies) {
+                    onDismiss();
+                }
             }
-        }
-    }, [hasNewReplies]);
+        },
+        [hasNewReplies],
+    );
 
     useEffect(() => {
         document.addEventListener('keydown', handleShortcut);

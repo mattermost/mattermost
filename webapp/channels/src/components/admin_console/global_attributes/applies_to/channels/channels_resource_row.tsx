@@ -72,11 +72,11 @@ const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, chan
                     onClick={() => setExpanded((current) => !current)}
                     data-testid='channelsResourceRowDisclosure'
                 >
-                    {expanded ? <ChevronDownIcon size={16}/> : <ChevronRightIcon size={16}/>}
+                    {expanded ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
                     <span className='ChannelsResourceRow__heading'>
                         <span className='ChannelsResourceRow__title'>
-                            <ResourceTypeIcon type='channel'/>
-                            <FormattedMessage {...messages.title}/>
+                            <ResourceTypeIcon type='channel' />
+                            <FormattedMessage {...messages.title} />
                         </span>
                         <span
                             className='ChannelsResourceRow__summary'
@@ -97,7 +97,7 @@ const ChannelsResourceRow = ({value, onChange, onRemove, ordered, disabled, chan
                         disabled={disabled}
                         data-testid='channelsResourceRowRemove'
                     >
-                        <FormattedMessage {...messages.remove}/>
+                        <FormattedMessage {...messages.remove} />
                     </Button>
                 )}
             </div>

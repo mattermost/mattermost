@@ -32,9 +32,7 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
     };
 
     test('Should render with buttonActive initially false', () => {
-        const {container} = renderWithContext(
-            <UserGuideDropdown {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<UserGuideDropdown {...baseProps} />);
 
         // The button should not be pressed/expanded initially
         const button = container.querySelector('button[aria-label="Help"]');
@@ -43,9 +41,7 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
     });
 
     test('Should open keyboard shortcuts modal on click', async () => {
-        renderWithContext(
-            <UserGuideDropdown {...baseProps}/>,
-        );
+        renderWithContext(<UserGuideDropdown {...baseProps} />);
 
         openMenu();
         const shortcutsItem = screen.getByText('Keyboard shortcuts');
@@ -56,13 +52,10 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
     test('should have plugin menu items appended to the menu', () => {
         const props = {
             ...baseProps,
-            pluginMenuItems: [{id: 'testId', pluginId: 'testPluginId', text: 'Test Plugin Item', action: () => {}},
-            ],
+            pluginMenuItems: [{id: 'testId', pluginId: 'testPluginId', text: 'Test Plugin Item', action: () => {}}],
         };
 
-        renderWithContext(
-            <UserGuideDropdown {...props}/>,
-        );
+        renderWithContext(<UserGuideDropdown {...props} />);
 
         openMenu();
 
@@ -71,9 +64,7 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
     });
 
     test('should only render Report a Problem link when its value is non-empty', () => {
-        const {rerender} = renderWithContext(
-            <UserGuideDropdown {...baseProps}/>,
-        );
+        const {rerender} = renderWithContext(<UserGuideDropdown {...baseProps} />);
 
         openMenu();
         expect(screen.getByText('Report a problem')).toBeInTheDocument();
@@ -97,10 +88,7 @@ describe('components/channel_header/components/UserGuideDropdown', () => {
         );
 
         openMenu();
-        expect(screen.getByRole('link', {name: 'Mattermost documentation'})).toHaveAttribute(
-            'href',
-            'https://chat.example.com/_documentation/',
-        );
+        expect(screen.getByRole('link', {name: 'Mattermost documentation'})).toHaveAttribute('href', 'https://chat.example.com/_documentation/');
     });
 
     test('links Mattermost documentation to the public docs site when SiteURL has a subpath', () => {

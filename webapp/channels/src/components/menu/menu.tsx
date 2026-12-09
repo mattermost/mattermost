@@ -5,20 +5,8 @@ import MuiMenuList from '@mui/material/MenuList';
 import MuiPopover from '@mui/material/Popover';
 import type {PopoverOrigin, PopoverProps} from '@mui/material/Popover';
 import classNames from 'classnames';
-import React, {
-    useState,
-    useEffect,
-    useCallback,
-    useRef,
-} from 'react';
-import type {
-    ButtonHTMLAttributes,
-    ComponentType,
-    ReactNode,
-    MouseEvent,
-    KeyboardEvent,
-    Ref,
-} from 'react';
+import React, {useState, useEffect, useCallback, useRef} from 'react';
+import type {ButtonHTMLAttributes, ComponentType, ReactNode, MouseEvent, KeyboardEvent, Ref} from 'react';
 import {useDispatch, useSelector} from 'react-redux';
 
 import {PopoverMenu} from '@mattermost/compass-ui/components/popover-menu';
@@ -91,7 +79,6 @@ type MenuButtonTooltipProps = {
 };
 
 type MenuProps = {
-
     /**
      * ID is mandatory as it is used in mobileWebview to open modal equivalent to menu
      */
@@ -572,12 +559,15 @@ export function Menu(props: Props) {
     }, [isMobileView, isMenuOpen, props.children, props.menuHeader, props.menuFooter]);
 
     // Close the mobile modal if this menu unmounts while it is open.
-    useEffect(() => () => {
-        if (mobileModalOpenedRef.current) {
-            mobileModalOpenedRef.current = false;
-            dispatch(closeModal(props.menu.id));
-        }
-    }, [dispatch, props.menu.id]);
+    useEffect(
+        () => () => {
+            if (mobileModalOpenedRef.current) {
+                mobileModalOpenedRef.current = false;
+                dispatch(closeModal(props.menu.id));
+            }
+        },
+        [dispatch, props.menu.id],
+    );
 
     const compass = Boolean(props.menu.compass);
     const providerValue = useMenuContextValue(closeMenu, isMenuOpen, compass);
@@ -614,7 +604,6 @@ export function Menu(props: Props) {
                     open/close transitions still run. */}
                 {effectiveAnchor && (
                     <MuiPopover
-
                         // A new popover when a click takes over a hover-opened menu (see hoverSession).
                         key={hoverSession ? 'hover' : 'click'}
                         anchorEl={effectiveAnchor}
@@ -652,10 +641,12 @@ export function Menu(props: Props) {
                         TransitionProps={{
                             mountOnEnter: true,
                             unmountOnExit: true,
-                            timeout: compass ? 0 : {
-                                enter: MENU_OPEN_ANIMATION_DURATION,
-                                exit: MENU_CLOSE_ANIMATION_DURATION,
-                            },
+                            timeout: compass
+                                ? 0
+                                : {
+                                      enter: MENU_OPEN_ANIMATION_DURATION,
+                                      exit: MENU_CLOSE_ANIMATION_DURATION,
+                                  },
                         }}
                         slotProps={{
                             root: {
@@ -670,12 +661,16 @@ export function Menu(props: Props) {
                                 },
                             },
                         }}
-                        onTransitionExited={compass ? undefined : () => {
-                            providerValue.handleClosed();
+                        onTransitionExited={
+                            compass
+                                ? undefined
+                                : () => {
+                                      providerValue.handleClosed();
 
-                            // Only once closed: switching containers remounts the menu.
-                            setHoverSession(false);
-                        }}
+                                      // Only once closed: switching containers remounts the menu.
+                                      setHoverSession(false);
+                                  }
+                        }
                     >
                         {renderMenuSurface({
                             compass,

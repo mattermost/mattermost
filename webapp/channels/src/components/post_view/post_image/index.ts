@@ -11,9 +11,12 @@ import PostImage from './post_image';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

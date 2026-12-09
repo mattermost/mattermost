@@ -57,12 +57,15 @@ const messages = defineMessages({
 export const useGetNotifyAdmin = (args: UseNotifyAdminArgs) => {
     const [notifyStatus, setStatus] = useState<ValueOf<typeof NotifyStatus>>(NotifyStatus.NotStarted);
 
-    const btnText = useCallback((status: ValueOf<typeof NotifyStatus>): {id: string; defaultMessage: string} => {
-        if (args.ctaText && status === NotifyStatus.NotStarted) {
-            return args.ctaText;
-        }
-        return messages[status];
-    }, [args.ctaText]);
+    const btnText = useCallback(
+        (status: ValueOf<typeof NotifyStatus>): {id: string; defaultMessage: string} => {
+            if (args.ctaText && status === NotifyStatus.NotStarted) {
+                return args.ctaText;
+            }
+            return messages[status];
+        },
+        [args.ctaText],
+    );
 
     const notifyAdmin = useCallback(async ({requestData}: NotifyAdminArgs) => {
         try {

@@ -90,11 +90,7 @@ export default class ProductNoticesModal extends React.PureComponent<Props, Stat
         const noOfNotices = this.state.noticesData.length;
 
         if (noOfNotices === 1 && presentNoticeInfo.actionText) {
-            return (
-                <span>
-                    {presentNoticeInfo.actionText}
-                </span>
-            );
+            return <span>{presentNoticeInfo.actionText}</span>;
         } else if (noOfNotices === this.state.presentNoticeIndex + 1) {
             return (
                 <FormattedMessage
@@ -109,7 +105,7 @@ export default class ProductNoticesModal extends React.PureComponent<Props, Stat
                     id={'generic.next'}
                     defaultMessage='Next'
                 />
-                <NextIcon/>
+                <NextIcon />
             </>
         );
     }
@@ -118,7 +114,7 @@ export default class ProductNoticesModal extends React.PureComponent<Props, Stat
         if (this.state.presentNoticeIndex !== 0) {
             return (
                 <>
-                    <PreviousIcon/>
+                    <PreviousIcon />
                     <FormattedMessage
                         id={'generic.previous'}
                         defaultMessage='Previous'
@@ -151,18 +147,14 @@ export default class ProductNoticesModal extends React.PureComponent<Props, Stat
                 />,
             );
         }
-        return (
-            <span className='tutorial__circles'>
-                {indicators}
-            </span>
-        );
+        return <span className='tutorial__circles'>{indicators}</span>;
     }
 
     private renderAdminOnlyText() {
         if (this.state.noticesData[this.state.presentNoticeIndex].sysAdminOnly) {
             return (
                 <>
-                    <AdminEyeIcon/>
+                    <AdminEyeIcon />
                     <FormattedMessage
                         id={'inProduct_notices.adminOnlyMessage'}
                         defaultMessage='Visible to Admins only'
@@ -251,11 +243,7 @@ export default class ProductNoticesModal extends React.PureComponent<Props, Stat
                 handleConfirm={this.handleNextButton}
                 handleEnterKeyPress={this.handleNextButton}
                 handleCancel={handlePreviousButton}
-                modalHeaderText={(
-                    <span>
-                        {presentNoticeInfo.title}
-                    </span>
-                )}
+                modalHeaderText={<span>{presentNoticeInfo.title}</span>}
                 confirmButtonText={this.confirmButtonText(presentNoticeInfo)}
                 cancelButtonText={this.cancelButtonText()}
                 className='productNotices'
@@ -263,14 +251,10 @@ export default class ProductNoticesModal extends React.PureComponent<Props, Stat
                 autoCloseOnCancelButton={false}
             >
                 <span className='productNotices__helpText'>
-                    <Markdown
-                        message={presentNoticeInfo.description}
-                    />
+                    <Markdown message={presentNoticeInfo.description} />
                 </span>
                 {this.renderActionButton(presentNoticeInfo)}
-                <div className='productNotices__imageDiv'>
-                    {this.renderImage(presentNoticeInfo.image)}
-                </div>
+                <div className='productNotices__imageDiv'>{this.renderImage(presentNoticeInfo.image)}</div>
                 <div className='productNotices__info'>
                     {this.renderCicrleIndicators()}
                     {this.renderAdminOnlyText()}

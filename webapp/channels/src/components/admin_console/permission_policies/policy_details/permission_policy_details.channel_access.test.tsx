@@ -6,13 +6,7 @@ import React from 'react';
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import PermissionPolicyDetails from './permission_policy_details';
-import {
-    E,
-    baseProps,
-    mockCreatePolicy,
-    renderWithPolicy,
-    setUpPolicyDetailsMocks,
-} from './test_utils';
+import {E, baseProps, mockCreatePolicy, renderWithPolicy, setUpPolicyDetailsMocks} from './test_utils';
 
 jest.mock('utils/browser_history', () => ({
     getHistory: () => ({push: jest.fn()}),
@@ -94,7 +88,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
 
     test('does not offer the channel access actions while the ChannelPermissionActions flag is off', async () => {
         const flagOffState = {entities: {general: {config: {FeatureFlagPermissionPolicies: 'true'}}}};
-        renderWithContext(<PermissionPolicyDetails {...baseProps}/>, flagOffState);
+        renderWithContext(<PermissionPolicyDetails {...baseProps} />, flagOffState);
         await screen.findByText('Add permission');
         await userEvent.click(document.getElementById('pp-add-permission-btn')!);
 
@@ -118,9 +112,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
         await waitFor(() => {
             expect(mockCreatePolicy).toHaveBeenCalledTimes(1);
         });
-        expect(mockCreatePolicy.mock.calls[0][0].rules[0].actions).toEqual(
-            expect.arrayContaining(['download_file_attachment', 'channel_read_access']),
-        );
+        expect(mockCreatePolicy.mock.calls[0][0].rules[0].actions).toEqual(expect.arrayContaining(['download_file_attachment', 'channel_read_access']));
     });
 
     test('confirms before saving a policy that carries channel_management_access', async () => {
@@ -130,7 +122,9 @@ describe('components/admin_console/permission_policies/policy_details/Permission
         await userEvent.click(screen.getByText('Save'));
 
         expect(await screen.findByText('Save this policy?')).toBeInTheDocument();
-        expect(screen.getByText('This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.')).toBeInTheDocument();
+        expect(
+            screen.getByText('This policy controls Manage Channel across every channel in the workspace, except direct messages and group messages.'),
+        ).toBeInTheDocument();
         expect(mockCreatePolicy).not.toHaveBeenCalled();
 
         await userEvent.click(screen.getByRole('button', {name: 'Save policy'}));
@@ -138,9 +132,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
         await waitFor(() => {
             expect(mockCreatePolicy).toHaveBeenCalledTimes(1);
         });
-        expect(mockCreatePolicy.mock.calls[0][0].rules[0].actions).toEqual(
-            expect.arrayContaining(['channel_management_access']),
-        );
+        expect(mockCreatePolicy.mock.calls[0][0].rules[0].actions).toEqual(expect.arrayContaining(['channel_management_access']));
     });
 
     test('cancelling the confirmation leaves the policy unsaved', async () => {

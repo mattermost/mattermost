@@ -103,7 +103,8 @@ export function useFocusTrap(
             if (e.shiftKey && document.activeElement === firstElement) {
                 e.preventDefault();
                 lastElement.focus();
-            } else if (!e.shiftKey && document.activeElement === lastElement) { // If tab on last element, move to first element
+            } else if (!e.shiftKey && document.activeElement === lastElement) {
+                // If tab on last element, move to first element
                 e.preventDefault();
                 firstElement.focus();
             }
@@ -199,11 +200,7 @@ function isElementVisible(element: HTMLElement): boolean {
         // mouse/touch hit-testing, not keyboard focusability, and an ancestor's
         // `pointer-events: none` can be re-enabled on descendants, so walking the
         // ancestor chain for it wrongly excludes still-focusable elements.
-        if (
-            style.display === 'none' ||
-            style.visibility === 'hidden' ||
-            currentElement.hasAttribute('hidden')
-        ) {
+        if (style.display === 'none' || style.visibility === 'hidden' || currentElement.hasAttribute('hidden')) {
             return false;
         }
 

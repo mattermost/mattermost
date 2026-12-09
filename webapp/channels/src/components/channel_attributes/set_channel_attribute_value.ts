@@ -16,20 +16,12 @@ export type ChannelAttributeValue = string | string[] | null;
  * with an upserted null-valued row, not a delete event, so without this the
  * cleared value lingers until a refetch.
  */
-export async function setChannelAttributeValue(
-    dispatch: Dispatch,
-    channelId: string,
-    fieldId: string,
-    value: ChannelAttributeValue,
-): Promise<void> {
+export async function setChannelAttributeValue(dispatch: Dispatch, channelId: string, fieldId: string, value: ChannelAttributeValue): Promise<void> {
     const isClearing = value === null || value === '' || (Array.isArray(value) && value.length === 0);
 
-    const values = await Client4.patchPropertyValues(
-        ACCESS_CONTROL_PROPERTY_GROUP,
-        CHANNEL_OBJECT_TYPE,
-        channelId,
-        [{field_id: fieldId, value: isClearing ? null : value}],
-    );
+    const values = await Client4.patchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId, [
+        {field_id: fieldId, value: isClearing ? null : value},
+    ]);
 
     if (isClearing) {
         dispatch({

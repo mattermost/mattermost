@@ -37,39 +37,47 @@ const DisableAutotranslationModal = ({channel}: Props) => {
         // Disabling autotranslations removes all the posts in a channel,
         // so we need to wait for the posts to be removed before sending the ephemeral post.
         requestAnimationFrame(() => {
-            dispatch(sendEphemeralPost(
-                intl.formatMessage({id: 'channel_header.autotranslation.disable_confirm.ephemeral_message', defaultMessage: 'You disabled Auto-translation for this channel. All messages will show original text. This only affects your view.'}),
-                channel.id,
-            ));
+            dispatch(
+                sendEphemeralPost(
+                    intl.formatMessage({
+                        id: 'channel_header.autotranslation.disable_confirm.ephemeral_message',
+                        defaultMessage: 'You disabled Auto-translation for this channel. All messages will show original text. This only affects your view.',
+                    }),
+                    channel.id,
+                ),
+            );
         });
     }, [channel.id, dispatch, handleHide, intl]);
 
-    const texts = useMemo(() => ({
-        title: (
-            <FormattedMessage
-                id='channel_header.autotranslation.disable_confirm.title'
-                defaultMessage='Turn off auto-translation'
-            />
-        ),
-        message: (
-            <FormattedMessage
-                id='channel_header.autotranslation.disable_confirm.message'
-                defaultMessage="Messages in this channel will revert to their original language. This will only affect how you see this channel. Other members won't be affected."
-            />
-        ),
-        confirmButtonText: (
-            <FormattedMessage
-                id='channel_header.autotranslation.disable_confirm.confirm'
-                defaultMessage='Turn off auto-translation'
-            />
-        ),
-        cancelButtonText: (
-            <FormattedMessage
-                id='channel_header.autotranslation.disable_confirm.cancel'
-                defaultMessage='Cancel'
-            />
-        ),
-    }), []);
+    const texts = useMemo(
+        () => ({
+            title: (
+                <FormattedMessage
+                    id='channel_header.autotranslation.disable_confirm.title'
+                    defaultMessage='Turn off auto-translation'
+                />
+            ),
+            message: (
+                <FormattedMessage
+                    id='channel_header.autotranslation.disable_confirm.message'
+                    defaultMessage="Messages in this channel will revert to their original language. This will only affect how you see this channel. Other members won't be affected."
+                />
+            ),
+            confirmButtonText: (
+                <FormattedMessage
+                    id='channel_header.autotranslation.disable_confirm.confirm'
+                    defaultMessage='Turn off auto-translation'
+                />
+            ),
+            cancelButtonText: (
+                <FormattedMessage
+                    id='channel_header.autotranslation.disable_confirm.cancel'
+                    defaultMessage='Cancel'
+                />
+            ),
+        }),
+        [],
+    );
 
     return (
         <ConfirmModal
@@ -87,4 +95,3 @@ const DisableAutotranslationModal = ({channel}: Props) => {
 };
 
 export default DisableAutotranslationModal;
-

@@ -85,17 +85,14 @@ export default class SystemRoleUsers extends React.PureComponent<Props, State> {
                 return;
             }
 
-            const searchTimeoutId = window.setTimeout(
-                async () => {
-                    await prevProps.actions.searchProfiles(term, {role: this.props.role.name});
+            const searchTimeoutId = window.setTimeout(async () => {
+                await prevProps.actions.searchProfiles(term, {role: this.props.role.name});
 
-                    if (searchTimeoutId !== this.searchTimeoutId) {
-                        return;
-                    }
-                    this.setStateLoading(false);
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+                if (searchTimeoutId !== this.searchTimeoutId) {
+                    return;
+                }
+                this.setStateLoading(false);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
             this.searchTimeoutId = searchTimeoutId;
         }
@@ -118,7 +115,7 @@ export default class SystemRoleUsers extends React.PureComponent<Props, State> {
 
         let total: number;
         let endCount = 0;
-        const startCount = (page * USERS_PER_PAGE) + 1;
+        const startCount = page * USERS_PER_PAGE + 1;
 
         if (term === '') {
             total = this.getVisibleTotalCount();
@@ -172,17 +169,17 @@ export default class SystemRoleUsers extends React.PureComponent<Props, State> {
             return {
                 cells: {
                     id: user.id,
-                    name: <UserGridName user={user}/>,
+                    name: <UserGridName user={user} />,
                     new: usersToAdd[user.id] ? (
                         <Tag
                             variant={'info'}
                             uppercase={true}
-                            text={(
+                            text={
                                 <FormattedMessage
                                     id='admin.user_grid.new'
                                     defaultMessage='New'
                                 />
-                            )}
+                            }
                         />
                     ) : null,
                     remove: (
@@ -240,11 +237,13 @@ export default class SystemRoleUsers extends React.PureComponent<Props, State> {
         const {term, role, usersToAdd, usersToRemove, readOnly} = this.props;
         const {startCount, endCount, total} = this.getPaginationProps();
         return (
-
             <AdminPanel
                 id='SystemRoleUsers'
                 title={defineMessage({id: 'admin.permissions.system_role_users.title', defaultMessage: 'Assigned People'})}
-                subtitle={defineMessage({id: 'admin.permissions.system_role_users.description', defaultMessage: 'List of people assigned to this system role.'})}
+                subtitle={defineMessage({
+                    id: 'admin.permissions.system_role_users.description',
+                    defaultMessage: 'List of people assigned to this system role.',
+                })}
                 button={
                     <ToggleModalButton
                         id='addRoleMembers'
@@ -283,4 +282,3 @@ export default class SystemRoleUsers extends React.PureComponent<Props, State> {
         );
     }
 }
-

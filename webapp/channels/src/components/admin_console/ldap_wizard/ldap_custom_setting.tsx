@@ -54,7 +54,8 @@ const LDAPCustomSetting = (props: Props) => {
             unRegisterSaveAction={props.unRegisterSaveAction}
             cancelSubmit={props.cancelSubmit}
             showConfirm={props.showConfirmId === props.setting.key}
-        />);
+        />
+    );
 
     // Show the plugin custom setting title
     // consistently as other settings with the Setting component

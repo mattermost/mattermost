@@ -21,12 +21,14 @@ const JobRunLength = React.memo(({job}: {job: Job}): JSX.Element => {
     let lastActivity = intl.formatMessage({id: 'admin.jobTable.lastActivityAt', defaultMessage: 'Last Activity: '}) + '--';
 
     if (job.last_activity_at > 0) {
-        lastActivity = intl.formatMessage({id: 'admin.jobTable.lastActivityAt', defaultMessage: 'Last Activity: '}) +
+        lastActivity =
+            intl.formatMessage({id: 'admin.jobTable.lastActivityAt', defaultMessage: 'Last Activity: '}) +
             intl.formatDate(new Date(job.last_activity_at), {
                 year: 'numeric',
                 month: 'short',
                 day: '2-digit',
-            }) + ' - ' +
+            }) +
+            ' - ' +
             intl.formatTime(new Date(job.last_activity_at), {
                 hour: '2-digit',
                 minute: '2-digit',
@@ -38,9 +40,7 @@ const JobRunLength = React.memo(({job}: {job: Job}): JSX.Element => {
     const minutes = Math.round(millis / (1000 * 60));
 
     if (millis <= 0 || job.status === JobStatuses.CANCELED) {
-        return (
-            <span className='JobRunLength whitespace--nowrap'>{'--'}</span>
-        );
+        return <span className='JobRunLength whitespace--nowrap'>{'--'}</span>;
     }
 
     if (seconds <= 120) {

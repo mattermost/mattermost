@@ -56,7 +56,7 @@ export default function ProductSwitcherCloudTrialMenuItem(props: Props) {
     return (
         <Menu.Item
             className='globalHeader-leftControls-productSwitcherMenu-trialMenuItem'
-            leadingElement={<ArrowUpBoldCircleOutlineIcon size={18}/>}
+            leadingElement={<ArrowUpBoldCircleOutlineIcon size={18} />}
             labels={
                 <>
                     <FormattedMessage

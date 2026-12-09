@@ -12,16 +12,13 @@ type Props = {
     message: MessageDescriptor;
 };
 
-const ErrorLink: React.FC<Props> = ({
-    url = '',
-    message,
-}: Props) => {
+const ErrorLink: React.FC<Props> = ({url = '', message}: Props) => {
     return (
         <ExternalLink
             href={url}
             location='error_link'
         >
-            <FormattedMessage {...message}/>
+            <FormattedMessage {...message} />
         </ExternalLink>
     );
 };

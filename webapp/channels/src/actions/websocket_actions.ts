@@ -3,6 +3,7 @@
 
 /* eslint-disable max-lines */
 
+import {loadPlugin, loadPluginsIfNecessary, removePlugin} from 'plugins';
 import React from 'react';
 import {batchActions} from 'redux-batched-actions';
 
@@ -56,7 +57,12 @@ import {
 } from 'mattermost-redux/action_types';
 import {getStandardAnalytics} from 'mattermost-redux/actions/admin';
 import {fetchAppBindings, fetchRHSAppsBindings} from 'mattermost-redux/actions/apps';
-import {addChannelToInitialCategory, fetchMyCategories, handleManagedCategoryPropertyValuesUpdated, receivedCategoryOrder} from 'mattermost-redux/actions/channel_categories';
+import {
+    addChannelToInitialCategory,
+    fetchMyCategories,
+    handleManagedCategoryPropertyValuesUpdated,
+    receivedCategoryOrder,
+} from 'mattermost-redux/actions/channel_categories';
 import {
     getChannelAndMyMember,
     getChannelMember,
@@ -83,11 +89,7 @@ import {
     resetReloadPostsInChannel,
     resetReloadPostsInTranslatedChannels,
 } from 'mattermost-redux/actions/posts';
-import {
-    fetchPropertyFields,
-    fetchPropertyValues,
-    fetchSystemPropertyValues,
-} from 'mattermost-redux/actions/properties';
+import {fetchPropertyFields, fetchPropertyValues, fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {getRecap} from 'mattermost-redux/actions/recaps';
 import {invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'mattermost-redux/actions/render_permissions';
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
@@ -106,11 +108,7 @@ import {
     updateThreadRead,
     decrementThreadCounts,
 } from 'mattermost-redux/actions/threads';
-import {
-    checkForModifiedUsers,
-    getCustomProfileAttributeValues,
-    getUser as loadUser,
-} from 'mattermost-redux/actions/users';
+import {checkForModifiedUsers, getCustomProfileAttributeValues, getUser as loadUser} from 'mattermost-redux/actions/users';
 import {removeNotVisibleUsers} from 'mattermost-redux/actions/websocket';
 import {Client4} from 'mattermost-redux/client';
 import {General, Permissions} from 'mattermost-redux/constants';
@@ -127,21 +125,21 @@ import {
     hasAutotranslationBecomeEnabled,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getIsUserStatusesConfigEnabled} from 'mattermost-redux/selectors/entities/common';
-import {getConfig, getCustomProfileAttributes, getFeatureFlagValue, getLicense, isChannelPermissionActionsEnabled, isPermissionPoliciesEnabled} from 'mattermost-redux/selectors/entities/general';
+import {
+    getConfig,
+    getCustomProfileAttributes,
+    getFeatureFlagValue,
+    getLicense,
+    isChannelPermissionActionsEnabled,
+    isPermissionPoliciesEnabled,
+} from 'mattermost-redux/selectors/entities/general';
 import {getGroup} from 'mattermost-redux/selectors/entities/groups';
 import {getPost, getMostRecentPostIdInChannel, getTeamIdFromPost} from 'mattermost-redux/selectors/entities/posts';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getScheduledPostTeamId, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
-import {
-    getTeamIdByChannelId,
-    getMyTeams,
-    getCurrentTeamId,
-    getCurrentTeamUrl,
-    getTeam,
-    getRelativeTeamUrl,
-} from 'mattermost-redux/selectors/entities/teams';
+import {getTeamIdByChannelId, getMyTeams, getCurrentTeamId, getCurrentTeamUrl, getTeam, getRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
 import {getNewestThreadInTeam, getThread, getThreads} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUser, getCurrentUserId, getUser, getIsManualStatusForUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
@@ -150,9 +148,7 @@ import {handlePostExpired} from 'actions/burn_on_read_deletion';
 import {handleBurnOnReadPostRevealed, handleBurnOnReadAllRevealed} from 'actions/burn_on_read_websocket';
 import {loadChannelsForCurrentUser} from 'actions/channel_actions';
 import {reconcileChannelReadAccess, reconcileChannelReadAccessWithJitter} from 'actions/channel_read_access';
-import {
-    getTeamsUsage,
-} from 'actions/cloud';
+import {getTeamsUsage} from 'actions/cloud';
 import {loadCustomEmojisIfNeeded} from 'actions/emoji_actions';
 import {redirectUserToDefaultTeam} from 'actions/global_actions';
 import {sendDesktopNotification} from 'actions/notification_actions';
@@ -185,7 +181,6 @@ import {clearGraphOptionNamesForField, commitGraphOptionNames} from 'components/
 import RemovedFromChannelModal from 'components/removed_from_channel_modal';
 
 import WebSocketClient from 'client/web_websocket_client';
-import {loadPlugin, loadPluginsIfNecessary, removePlugin} from 'plugins';
 import {getHistory} from 'utils/browser_history';
 import {ActionTypes, Constants, AnnouncementBarMessages, SocketEvents, UserStatuses, ModalIdentifiers, PageLoadContext} from 'utils/constants';
 import DesktopApp from 'utils/desktop_api';
@@ -232,7 +227,7 @@ export function initialize() {
         }
 
         // append a port number if one isn't already specified
-        if (!(/:\d+$/).test(url.host)) {
+        if (!/:\d+$/.test(url.host)) {
             if (url.protocol === 'wss:') {
                 url.host += ':' + config.WebsocketSecurePort;
             } else {
@@ -369,18 +364,16 @@ export function reconnect() {
     // Refresh classification fields and values on reconnect when the feature flag is active
     if (getFeatureFlagValue(state, 'ClassificationMarkings') === 'true') {
         dispatch(
-            fetchPropertyFields(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE,
-                {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
-            ),
+            fetchPropertyFields(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE, {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+            }),
         );
         dispatch(
-            fetchPropertyFields(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
-                {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
-            ),
+            fetchPropertyFields(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, {
+                targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+            }),
         );
         dispatch(fetchSystemPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP));
     }
@@ -428,13 +421,15 @@ export function unregisterAllPluginWebSocketEvents(pluginId: string) {
 }
 
 function handleFirstConnect() {
-    dispatch(batchActions([
-        {
-            type: GeneralTypes.WEBSOCKET_SUCCESS,
-            timestamp: Date.now(),
-        },
-        clearErrors(),
-    ]));
+    dispatch(
+        batchActions([
+            {
+                type: GeneralTypes.WEBSOCKET_SUCCESS,
+                timestamp: Date.now(),
+            },
+            clearErrors(),
+        ]),
+    );
 
     // Tell the Desktop App to re-deliver its session attributes on the next request.
     DesktopApp.resendSessionAttributes();
@@ -444,375 +439,367 @@ function handleClose(failCount: number) {
     if (failCount > MAX_WEBSOCKET_FAILS) {
         dispatch(logError({type: 'critical', message: AnnouncementBarMessages.WEBSOCKET_PORT_ERROR}));
     }
-    dispatch(batchActions([
-        {
-            type: GeneralTypes.WEBSOCKET_FAILURE,
-            timestamp: Date.now(),
-        },
+    dispatch(
+        batchActions([
+            {
+                type: GeneralTypes.WEBSOCKET_FAILURE,
+                timestamp: Date.now(),
+            },
 
-        // TODO The accompanying logic causes the post textbox to turn yellow when there are WebSocket issues,
-        // and it's been broken since https://github.com/mattermost/mattermost-webapp/pull/2981. Either this and the
-        // batchActions should be removed, or we should fix this by changing incrementWsErrorCount to be a non-thunk
-        // action.
-        // incrementWsErrorCount(),
-    ]));
+            // TODO The accompanying logic causes the post textbox to turn yellow when there are WebSocket issues,
+            // and it's been broken since https://github.com/mattermost/mattermost-webapp/pull/2981. Either this and the
+            // batchActions should be removed, or we should fix this by changing incrementWsErrorCount to be a non-thunk
+            // action.
+            // incrementWsErrorCount(),
+        ]),
+    );
 }
 
 export function handleEvent(msg: WebSocketMessage) {
     switch (msg.event) {
-    case WebSocketEvents.Posted:
-    case WebSocketEvents.EphemeralMessage:
-        handleNewPostEventDebounced(msg);
-        break;
+        case WebSocketEvents.Posted:
+        case WebSocketEvents.EphemeralMessage:
+            handleNewPostEventDebounced(msg);
+            break;
 
-    case WebSocketEvents.PostEdited:
-        handlePostEditEvent(msg);
-        break;
+        case WebSocketEvents.PostEdited:
+            handlePostEditEvent(msg);
+            break;
 
-    case WebSocketEvents.PostDeleted:
-        handlePostDeleteEvent(msg);
-        break;
+        case WebSocketEvents.PostDeleted:
+            handlePostDeleteEvent(msg);
+            break;
 
-    case WebSocketEvents.PostUnread:
-        handlePostUnreadEvent(msg);
-        break;
+        case WebSocketEvents.PostUnread:
+            handlePostUnreadEvent(msg);
+            break;
 
-    case WebSocketEvents.BurnOnReadPostRevealed:
-        dispatch(handleBurnOnReadPostRevealed(msg.data));
-        break;
+        case WebSocketEvents.BurnOnReadPostRevealed:
+            dispatch(handleBurnOnReadPostRevealed(msg.data));
+            break;
 
-    case WebSocketEvents.BurnOnReadPostBurned:
-        dispatch(handlePostExpired(msg.data.post_id));
-        break;
+        case WebSocketEvents.BurnOnReadPostBurned:
+            dispatch(handlePostExpired(msg.data.post_id));
+            break;
 
-    case WebSocketEvents.BurnOnReadPostAllRevealed:
-        dispatch(handleBurnOnReadAllRevealed(msg.data));
-        break;
+        case WebSocketEvents.BurnOnReadPostAllRevealed:
+            dispatch(handleBurnOnReadAllRevealed(msg.data));
+            break;
 
-    case WebSocketEvents.LeaveTeam:
-        handleLeaveTeamEvent(msg);
-        break;
+        case WebSocketEvents.LeaveTeam:
+            handleLeaveTeamEvent(msg);
+            break;
 
-    case WebSocketEvents.UpdateTeam:
-        handleUpdateTeamEvent(msg);
-        break;
+        case WebSocketEvents.UpdateTeam:
+            handleUpdateTeamEvent(msg);
+            break;
 
-    case WebSocketEvents.UpdateTeamScheme:
-        handleUpdateTeamSchemeEvent();
-        break;
+        case WebSocketEvents.UpdateTeamScheme:
+            handleUpdateTeamSchemeEvent();
+            break;
 
-    case WebSocketEvents.DeleteTeam:
-        handleDeleteTeamEvent(msg);
-        break;
+        case WebSocketEvents.DeleteTeam:
+            handleDeleteTeamEvent(msg);
+            break;
 
-    case WebSocketEvents.AddedToTeam:
-        handleTeamAddedEvent(msg);
-        break;
+        case WebSocketEvents.AddedToTeam:
+            handleTeamAddedEvent(msg);
+            break;
 
-    case WebSocketEvents.UserAdded:
-        dispatch(handleUserAddedEvent(msg));
-        break;
+        case WebSocketEvents.UserAdded:
+            dispatch(handleUserAddedEvent(msg));
+            break;
 
-    case WebSocketEvents.UserRemoved:
-        handleUserRemovedEvent(msg);
-        break;
+        case WebSocketEvents.UserRemoved:
+            handleUserRemovedEvent(msg);
+            break;
 
-    case WebSocketEvents.UserUpdated:
-        handleUserUpdatedEvent(msg);
-        break;
+        case WebSocketEvents.UserUpdated:
+            handleUserUpdatedEvent(msg);
+            break;
 
-    case WebSocketEvents.ChannelSchemeUpdated:
-        handleChannelSchemeUpdatedEvent(msg);
-        break;
+        case WebSocketEvents.ChannelSchemeUpdated:
+            handleChannelSchemeUpdatedEvent(msg);
+            break;
 
-    case WebSocketEvents.MemberRoleUpdated:
-        handleUpdateMemberRoleEvent(msg);
-        break;
+        case WebSocketEvents.MemberRoleUpdated:
+            handleUpdateMemberRoleEvent(msg);
+            break;
 
-    case WebSocketEvents.RoleUpdated:
-        handleRoleUpdatedEvent(msg);
-        break;
+        case WebSocketEvents.RoleUpdated:
+            handleRoleUpdatedEvent(msg);
+            break;
 
-    case WebSocketEvents.ChannelCreated:
-        dispatch(handleChannelCreatedEvent(msg));
-        break;
+        case WebSocketEvents.ChannelCreated:
+            dispatch(handleChannelCreatedEvent(msg));
+            break;
 
-    case WebSocketEvents.ChannelDeleted:
-        handleChannelDeletedEvent(msg);
-        break;
+        case WebSocketEvents.ChannelDeleted:
+            handleChannelDeletedEvent(msg);
+            break;
 
-    case WebSocketEvents.ChannelRestored:
-        handleChannelUnarchivedEvent(msg);
-        break;
+        case WebSocketEvents.ChannelRestored:
+            handleChannelUnarchivedEvent(msg);
+            break;
 
-    case WebSocketEvents.ChannelConverted:
-        handleChannelConvertedEvent(msg);
-        break;
+        case WebSocketEvents.ChannelConverted:
+            handleChannelConvertedEvent(msg);
+            break;
 
-    case WebSocketEvents.SharedChannelRemoteUpdated:
-        handleSharedChannelRemoteUpdatedEvent(msg);
-        break;
+        case WebSocketEvents.SharedChannelRemoteUpdated:
+            handleSharedChannelRemoteUpdatedEvent(msg);
+            break;
 
-    case WebSocketEvents.ChannelUpdated:
-        dispatch(handleChannelUpdatedEvent(msg));
-        break;
+        case WebSocketEvents.ChannelUpdated:
+            dispatch(handleChannelUpdatedEvent(msg));
+            break;
 
-    case WebSocketEvents.ChannelMemberUpdated:
-        dispatch(handleChannelMemberUpdatedEvent(msg));
-        break;
+        case WebSocketEvents.ChannelMemberUpdated:
+            dispatch(handleChannelMemberUpdatedEvent(msg));
+            break;
 
-    case WebSocketEvents.ChannelBookmarkCreated:
-        dispatch(handleChannelBookmarkCreated(msg));
-        break;
+        case WebSocketEvents.ChannelBookmarkCreated:
+            dispatch(handleChannelBookmarkCreated(msg));
+            break;
 
-    case WebSocketEvents.ChannelBookmarkUpdated:
-        dispatch(handleChannelBookmarkUpdated(msg));
-        break;
+        case WebSocketEvents.ChannelBookmarkUpdated:
+            dispatch(handleChannelBookmarkUpdated(msg));
+            break;
 
-    case WebSocketEvents.ChannelBookmarkDeleted:
-        dispatch(handleChannelBookmarkDeleted(msg));
-        break;
+        case WebSocketEvents.ChannelBookmarkDeleted:
+            dispatch(handleChannelBookmarkDeleted(msg));
+            break;
 
-    case WebSocketEvents.ChannelBookmarkSorted:
-        dispatch(handleChannelBookmarkSorted(msg));
-        break;
+        case WebSocketEvents.ChannelBookmarkSorted:
+            dispatch(handleChannelBookmarkSorted(msg));
+            break;
 
-    case WebSocketEvents.ChannelAccessControlUpdated:
-        dispatch(handleChannelAccessControlUpdatedEvent(msg));
-        break;
+        case WebSocketEvents.ChannelAccessControlUpdated:
+            dispatch(handleChannelAccessControlUpdatedEvent(msg));
+            break;
 
-    case WebSocketEvents.PermissionPolicyUpdated:
-        dispatch(handlePermissionPolicyUpdatedEvent(msg));
-        break;
+        case WebSocketEvents.PermissionPolicyUpdated:
+            dispatch(handlePermissionPolicyUpdatedEvent(msg));
+            break;
 
-    case WebSocketEvents.TeamAccessControlUpdated:
-        dispatch(handleTeamAccessControlUpdatedEvent(msg));
-        break;
+        case WebSocketEvents.TeamAccessControlUpdated:
+            dispatch(handleTeamAccessControlUpdatedEvent(msg));
+            break;
 
-    case WebSocketEvents.ChannelJoinRequestCreated:
-        dispatch(handleChannelJoinRequestCreated(msg));
-        break;
+        case WebSocketEvents.ChannelJoinRequestCreated:
+            dispatch(handleChannelJoinRequestCreated(msg));
+            break;
 
-    case WebSocketEvents.ChannelJoinRequestUpdated:
-        dispatch(handleChannelJoinRequestUpdated(msg));
-        break;
+        case WebSocketEvents.ChannelJoinRequestUpdated:
+            dispatch(handleChannelJoinRequestUpdated(msg));
+            break;
 
-    case WebSocketEvents.DirectAdded:
-        dispatch(handleDirectAddedEvent(msg));
-        break;
+        case WebSocketEvents.DirectAdded:
+            dispatch(handleDirectAddedEvent(msg));
+            break;
 
-    case WebSocketEvents.GroupAdded:
-        dispatch(handleGroupAddedEvent(msg));
-        break;
+        case WebSocketEvents.GroupAdded:
+            dispatch(handleGroupAddedEvent(msg));
+            break;
 
-    case WebSocketEvents.PreferenceChanged:
-        handlePreferenceChangedEvent(msg);
-        break;
+        case WebSocketEvents.PreferenceChanged:
+            handlePreferenceChangedEvent(msg);
+            break;
 
-    case WebSocketEvents.PreferencesChanged:
-        handlePreferencesChangedEvent(msg);
-        break;
+        case WebSocketEvents.PreferencesChanged:
+            handlePreferencesChangedEvent(msg);
+            break;
 
-    case WebSocketEvents.PreferencesDeleted:
-        handlePreferencesDeletedEvent(msg);
-        break;
+        case WebSocketEvents.PreferencesDeleted:
+            handlePreferencesDeletedEvent(msg);
+            break;
 
-    case WebSocketEvents.StatusChange:
-        dispatch(handleStatusChangedEvent(msg));
-        break;
+        case WebSocketEvents.StatusChange:
+            dispatch(handleStatusChangedEvent(msg));
+            break;
 
-    case WebSocketEvents.Hello:
-        handleHelloEvent(msg);
-        break;
+        case WebSocketEvents.Hello:
+            handleHelloEvent(msg);
+            break;
 
-    case WebSocketEvents.ReactionAdded:
-        handleReactionAddedEvent(msg);
-        break;
+        case WebSocketEvents.ReactionAdded:
+            handleReactionAddedEvent(msg);
+            break;
 
-    case WebSocketEvents.ReactionRemoved:
-        handleReactionRemovedEvent(msg);
-        break;
+        case WebSocketEvents.ReactionRemoved:
+            handleReactionRemovedEvent(msg);
+            break;
 
-    case WebSocketEvents.EmojiAdded:
-        handleAddEmoji(msg);
-        break;
+        case WebSocketEvents.EmojiAdded:
+            handleAddEmoji(msg);
+            break;
 
-    case WebSocketEvents.MultipleChannelsViewed:
-        handleMultipleChannelsViewedEvent(msg);
-        break;
+        case WebSocketEvents.MultipleChannelsViewed:
+            handleMultipleChannelsViewedEvent(msg);
+            break;
 
-    case WebSocketEvents.PluginEnabled:
-        handlePluginEnabled(msg);
-        break;
+        case WebSocketEvents.PluginEnabled:
+            handlePluginEnabled(msg);
+            break;
 
-    case WebSocketEvents.PluginDisabled:
-        handlePluginDisabled(msg);
-        break;
+        case WebSocketEvents.PluginDisabled:
+            handlePluginDisabled(msg);
+            break;
 
-    case WebSocketEvents.UserRoleUpdated:
-        handleUserRoleUpdated(msg);
-        break;
+        case WebSocketEvents.UserRoleUpdated:
+            handleUserRoleUpdated(msg);
+            break;
 
-    case WebSocketEvents.ConfigChanged:
-        handleConfigChanged(msg);
-        break;
+        case WebSocketEvents.ConfigChanged:
+            handleConfigChanged(msg);
+            break;
 
-    case WebSocketEvents.LicenseChanged:
-        handleLicenseChanged(msg);
-        break;
+        case WebSocketEvents.LicenseChanged:
+            handleLicenseChanged(msg);
+            break;
 
-    case WebSocketEvents.OpenDialog:
-        handleOpenDialogEvent(msg);
-        break;
+        case WebSocketEvents.OpenDialog:
+            handleOpenDialogEvent(msg);
+            break;
 
-    case WebSocketEvents.ReceivedGroup:
-        handleGroupUpdatedEvent(msg);
-        break;
+        case WebSocketEvents.ReceivedGroup:
+            handleGroupUpdatedEvent(msg);
+            break;
 
-    case WebSocketEvents.GroupMemberAdded:
-        dispatch(handleGroupAddedMemberEvent(msg));
-        break;
+        case WebSocketEvents.GroupMemberAdded:
+            dispatch(handleGroupAddedMemberEvent(msg));
+            break;
 
-    case WebSocketEvents.GroupMemberDeleted:
-        dispatch(handleGroupDeletedMemberEvent(msg));
-        break;
+        case WebSocketEvents.GroupMemberDeleted:
+            dispatch(handleGroupDeletedMemberEvent(msg));
+            break;
 
-    case WebSocketEvents.ReceivedGroupAssociatedToTeam:
-        handleGroupAssociatedToTeamEvent(msg);
-        break;
+        case WebSocketEvents.ReceivedGroupAssociatedToTeam:
+            handleGroupAssociatedToTeamEvent(msg);
+            break;
 
-    case WebSocketEvents.ReceivedGroupNotAssociatedToTeam:
-        handleGroupNotAssociatedToTeamEvent(msg);
-        break;
+        case WebSocketEvents.ReceivedGroupNotAssociatedToTeam:
+            handleGroupNotAssociatedToTeamEvent(msg);
+            break;
 
-    case WebSocketEvents.ReceivedGroupAssociatedToChannel:
-        handleGroupAssociatedToChannelEvent(msg);
-        break;
+        case WebSocketEvents.ReceivedGroupAssociatedToChannel:
+            handleGroupAssociatedToChannelEvent(msg);
+            break;
 
-    case WebSocketEvents.ReceivedGroupNotAssociatedToChannel:
-        handleGroupNotAssociatedToChannelEvent(msg);
-        break;
+        case WebSocketEvents.ReceivedGroupNotAssociatedToChannel:
+            handleGroupNotAssociatedToChannelEvent(msg);
+            break;
 
-    case WebSocketEvents.SidebarCategoryCreated:
-        dispatch(handleSidebarCategoryCreated(msg));
-        break;
+        case WebSocketEvents.SidebarCategoryCreated:
+            dispatch(handleSidebarCategoryCreated(msg));
+            break;
 
-    case WebSocketEvents.SidebarCategoryUpdated:
-        dispatch(handleSidebarCategoryUpdated(msg));
-        break;
+        case WebSocketEvents.SidebarCategoryUpdated:
+            dispatch(handleSidebarCategoryUpdated(msg));
+            break;
 
-    case WebSocketEvents.SidebarCategoryDeleted:
-        dispatch(handleSidebarCategoryDeleted(msg));
-        break;
-    case WebSocketEvents.SidebarCategoryOrderUpdated:
-        dispatch(handleSidebarCategoryOrderUpdated(msg));
-        break;
-    case WebSocketEvents.PropertyFieldCreated:
-    case WebSocketEvents.PropertyFieldUpdated:
-        dispatch(
-            handlePropertyFieldCreatedOrUpdated(
-                msg as
-                    WebSocketMessages.PropertyFieldCreated |
-                    WebSocketMessages.PropertyFieldUpdated,
-            ),
-        );
-        break;
-    case WebSocketEvents.PropertyFieldDeleted:
-        dispatch(
-            handlePropertyFieldDeleted(
-                msg as WebSocketMessages.PropertyFieldDeleted,
-            ),
-        );
-        break;
-    case WebSocketEvents.PropertyValuesUpdated:
-        dispatch(handlePropertyValuesUpdated(msg));
-        break;
-    case WebSocketEvents.UserActivationStatusChange:
-        dispatch(handleUserActivationStatusChange());
-        break;
-    case WebSocketEvents.CloudSubscriptionChanged:
-        dispatch(handleCloudSubscriptionChanged(msg));
-        break;
-    case WebSocketEvents.FirstAdminVisitMarketplaceStatusReceived:
-        handleFirstAdminVisitMarketplaceStatusReceivedEvent(msg);
-        break;
-    case WebSocketEvents.ThreadFollowChanged:
-        dispatch(handleThreadFollowChanged(msg));
-        break;
-    case WebSocketEvents.ThreadReadChanged:
-        dispatch(handleThreadReadChanged(msg));
-        break;
-    case WebSocketEvents.ThreadUpdated:
-        dispatch(handleThreadUpdated(msg));
-        break;
-    case SocketEvents.APPS_FRAMEWORK_REFRESH_BINDINGS:
-        dispatch(handleRefreshAppsBindings());
-        break;
-    case SocketEvents.APPS_FRAMEWORK_PLUGIN_ENABLED:
-        dispatch(handleAppsPluginEnabled());
-        break;
-    case SocketEvents.APPS_FRAMEWORK_PLUGIN_DISABLED:
-        dispatch(handleAppsPluginDisabled());
-        break;
-    case WebSocketEvents.PostAcknowledgementAdded:
-        dispatch(handlePostAcknowledgementAdded(msg));
-        break;
-    case WebSocketEvents.PostAcknowledgementRemoved:
-        dispatch(handlePostAcknowledgementRemoved(msg));
-        break;
-    case WebSocketEvents.DraftCreated:
-    case WebSocketEvents.DraftUpdated:
-        dispatch(handleUpsertDraftEvent(msg));
-        break;
-    case WebSocketEvents.DraftDeleted:
-        dispatch(handleDeleteDraftEvent(msg));
-        break;
-    case WebSocketEvents.ScheduledPostCreated:
-        dispatch(handleCreateScheduledPostEvent(msg));
-        break;
-    case WebSocketEvents.ScheduledPostUpdated:
-        dispatch(handleUpdateScheduledPostEvent(msg));
-        break;
-    case WebSocketEvents.ScheduledPostDeleted:
-        dispatch(handleDeleteScheduledPostEvent(msg));
-        break;
-    case WebSocketEvents.PersistentNotificationTriggered:
-        dispatch(handlePersistentNotification(msg));
-        break;
-    case WebSocketEvents.CPAValuesUpdated:
-        dispatch(handleCustomAttributeValuesUpdated(msg));
-        break;
-    case WebSocketEvents.CPAFieldCreated:
-        dispatch(handleCustomAttributesCreated(msg));
-        break;
-    case WebSocketEvents.CPAFieldUpdated:
-        dispatch(handleCustomAttributesUpdated(msg));
-        break;
-    case WebSocketEvents.CPAFieldDeleted:
-        dispatch(handleCustomAttributesDeleted(msg));
-        break;
-    case WebSocketEvents.ContentFlaggingReportValueUpdated:
-        dispatch(handleContentFlaggingReportValueChanged(msg));
-        break;
-    case WebSocketEvents.PostTranslationUpdated:
-        dispatch(handlePostTranslationUpdated(msg));
-        break;
-    case WebSocketEvents.JobUpdated:
-        dispatch(handleJobUpdated(msg as WebSocketMessages.JobUpdated));
-        break;
-    case WebSocketEvents.RecapUpdated:
-        dispatch(handleRecapUpdated(msg));
-        break;
-    case WebSocketEvents.FileDownloadRejected:
-        dispatch(handleFileDownloadRejected(msg));
-        break;
-    case WebSocketEvents.FileUploadRejected:
-        dispatch(handleFileUploadRejected(msg));
-        break;
-    case WebSocketEvents.ShowToast:
-        dispatch(handleShowToast(msg));
-        break;
-    default:
+        case WebSocketEvents.SidebarCategoryDeleted:
+            dispatch(handleSidebarCategoryDeleted(msg));
+            break;
+        case WebSocketEvents.SidebarCategoryOrderUpdated:
+            dispatch(handleSidebarCategoryOrderUpdated(msg));
+            break;
+        case WebSocketEvents.PropertyFieldCreated:
+        case WebSocketEvents.PropertyFieldUpdated:
+            dispatch(handlePropertyFieldCreatedOrUpdated(msg as WebSocketMessages.PropertyFieldCreated | WebSocketMessages.PropertyFieldUpdated));
+            break;
+        case WebSocketEvents.PropertyFieldDeleted:
+            dispatch(handlePropertyFieldDeleted(msg as WebSocketMessages.PropertyFieldDeleted));
+            break;
+        case WebSocketEvents.PropertyValuesUpdated:
+            dispatch(handlePropertyValuesUpdated(msg));
+            break;
+        case WebSocketEvents.UserActivationStatusChange:
+            dispatch(handleUserActivationStatusChange());
+            break;
+        case WebSocketEvents.CloudSubscriptionChanged:
+            dispatch(handleCloudSubscriptionChanged(msg));
+            break;
+        case WebSocketEvents.FirstAdminVisitMarketplaceStatusReceived:
+            handleFirstAdminVisitMarketplaceStatusReceivedEvent(msg);
+            break;
+        case WebSocketEvents.ThreadFollowChanged:
+            dispatch(handleThreadFollowChanged(msg));
+            break;
+        case WebSocketEvents.ThreadReadChanged:
+            dispatch(handleThreadReadChanged(msg));
+            break;
+        case WebSocketEvents.ThreadUpdated:
+            dispatch(handleThreadUpdated(msg));
+            break;
+        case SocketEvents.APPS_FRAMEWORK_REFRESH_BINDINGS:
+            dispatch(handleRefreshAppsBindings());
+            break;
+        case SocketEvents.APPS_FRAMEWORK_PLUGIN_ENABLED:
+            dispatch(handleAppsPluginEnabled());
+            break;
+        case SocketEvents.APPS_FRAMEWORK_PLUGIN_DISABLED:
+            dispatch(handleAppsPluginDisabled());
+            break;
+        case WebSocketEvents.PostAcknowledgementAdded:
+            dispatch(handlePostAcknowledgementAdded(msg));
+            break;
+        case WebSocketEvents.PostAcknowledgementRemoved:
+            dispatch(handlePostAcknowledgementRemoved(msg));
+            break;
+        case WebSocketEvents.DraftCreated:
+        case WebSocketEvents.DraftUpdated:
+            dispatch(handleUpsertDraftEvent(msg));
+            break;
+        case WebSocketEvents.DraftDeleted:
+            dispatch(handleDeleteDraftEvent(msg));
+            break;
+        case WebSocketEvents.ScheduledPostCreated:
+            dispatch(handleCreateScheduledPostEvent(msg));
+            break;
+        case WebSocketEvents.ScheduledPostUpdated:
+            dispatch(handleUpdateScheduledPostEvent(msg));
+            break;
+        case WebSocketEvents.ScheduledPostDeleted:
+            dispatch(handleDeleteScheduledPostEvent(msg));
+            break;
+        case WebSocketEvents.PersistentNotificationTriggered:
+            dispatch(handlePersistentNotification(msg));
+            break;
+        case WebSocketEvents.CPAValuesUpdated:
+            dispatch(handleCustomAttributeValuesUpdated(msg));
+            break;
+        case WebSocketEvents.CPAFieldCreated:
+            dispatch(handleCustomAttributesCreated(msg));
+            break;
+        case WebSocketEvents.CPAFieldUpdated:
+            dispatch(handleCustomAttributesUpdated(msg));
+            break;
+        case WebSocketEvents.CPAFieldDeleted:
+            dispatch(handleCustomAttributesDeleted(msg));
+            break;
+        case WebSocketEvents.ContentFlaggingReportValueUpdated:
+            dispatch(handleContentFlaggingReportValueChanged(msg));
+            break;
+        case WebSocketEvents.PostTranslationUpdated:
+            dispatch(handlePostTranslationUpdated(msg));
+            break;
+        case WebSocketEvents.JobUpdated:
+            dispatch(handleJobUpdated(msg as WebSocketMessages.JobUpdated));
+            break;
+        case WebSocketEvents.RecapUpdated:
+            dispatch(handleRecapUpdated(msg));
+            break;
+        case WebSocketEvents.FileDownloadRejected:
+            dispatch(handleFileDownloadRejected(msg));
+            break;
+        case WebSocketEvents.FileUploadRejected:
+            dispatch(handleFileUploadRejected(msg));
+            break;
+        case WebSocketEvents.ShowToast:
+            dispatch(handleShowToast(msg));
+            break;
+        default:
     }
 
     Object.values(pluginEventHandlers).forEach((pluginEvents) => {
@@ -1100,9 +1087,7 @@ function hasChannelRoleChanged(state: GlobalState, member: ChannelMembership): b
         return false;
     }
 
-    return previous.roles !== member.roles ||
-        previous.scheme_admin !== member.scheme_admin ||
-        previous.scheme_user !== member.scheme_user;
+    return previous.roles !== member.roles || previous.scheme_admin !== member.scheme_admin || previous.scheme_user !== member.scheme_user;
 }
 
 function debouncePostEvent(wait: number) {
@@ -1164,7 +1149,8 @@ export function handleNewPostEvent(msg: WebSocketMessages.Posted | WebSocketMess
         if (
             post.user_id !== getCurrentUserId(myGetState()) &&
             !getIsManualStatusForUserId(myGetState(), post.user_id) &&
-            'set_online' in msg.data && msg.data.set_online
+            'set_online' in msg.data &&
+            msg.data.set_online
         ) {
             myDispatch({
                 type: UserTypes.RECEIVED_STATUSES,
@@ -1292,20 +1278,18 @@ async function handlePostDeleteEvent(msg: WebSocketMessages.PostDeleted) {
 }
 
 export function handlePostUnreadEvent(msg: WebSocketMessages.PostUnread) {
-    dispatch(
-        {
-            type: ActionTypes.POST_UNREAD_SUCCESS,
-            data: {
-                lastViewedAt: msg.data.last_viewed_at,
-                channelId: msg.broadcast.channel_id,
-                msgCount: msg.data.msg_count,
-                msgCountRoot: msg.data.msg_count_root,
-                mentionCount: msg.data.mention_count,
-                mentionCountRoot: msg.data.mention_count_root,
-                urgentMentionCount: msg.data.urgent_mention_count,
-            },
+    dispatch({
+        type: ActionTypes.POST_UNREAD_SUCCESS,
+        data: {
+            lastViewedAt: msg.data.last_viewed_at,
+            channelId: msg.broadcast.channel_id,
+            msgCount: msg.data.msg_count,
+            msgCountRoot: msg.data.msg_count_root,
+            mentionCount: msg.data.mention_count,
+            mentionCountRoot: msg.data.mention_count_root,
+            urgentMentionCount: msg.data.urgent_mention_count,
         },
-    );
+    });
 }
 
 async function handleTeamAddedEvent(msg: WebSocketMessages.UserAddedToTeam) {
@@ -1370,16 +1354,18 @@ export function handleLeaveTeamEvent(msg: WebSocketMessages.UserRemovedFromTeam)
         const members = getChannelMembersInChannels(state);
         const isMember = Object.values(members).some((member) => member[msg.data.user_id]);
         if (team && isGuest(currentUser.roles) && !isMember) {
-            dispatch(batchActions([
-                {
-                    type: UserTypes.PROFILE_NO_LONGER_VISIBLE,
-                    data: {user_id: msg.data.user_id},
-                },
-                {
-                    type: TeamTypes.REMOVE_MEMBER_FROM_TEAM,
-                    data: {team_id: team.id, user_id: msg.data.user_id},
-                },
-            ]));
+            dispatch(
+                batchActions([
+                    {
+                        type: UserTypes.PROFILE_NO_LONGER_VISIBLE,
+                        data: {user_id: msg.data.user_id},
+                    },
+                    {
+                        type: TeamTypes.REMOVE_MEMBER_FROM_TEAM,
+                        data: {team_id: team.id, user_id: msg.data.user_id},
+                    },
+                ]),
+            );
         }
     }
 }
@@ -1405,23 +1391,14 @@ function handleDeleteTeamEvent(msg: WebSocketMessages.Team) {
     if (license.Cloud === 'true') {
         dispatch(getTeamsUsage());
     }
-    if (
-        deletedTeam &&
-        teams &&
-        teams[deletedTeam.id] &&
-        teams[deletedTeam.id].delete_at === 0
-    ) {
+    if (deletedTeam && teams && teams[deletedTeam.id] && teams[deletedTeam.id].delete_at === 0) {
         const {currentUserId} = state.entities.users;
         const {currentTeamId, myMembers} = state.entities.teams;
         const teamMembers = Object.values(myMembers);
         const teamMember = teamMembers.find((m) => m.user_id === currentUserId && m.team_id === currentTeamId);
 
         let newTeamId = '';
-        if (
-            deletedTeam &&
-            teamMember &&
-            deletedTeam.id === teamMember.team_id
-        ) {
+        if (deletedTeam && teamMember && deletedTeam.id === teamMember.team_id) {
             const myTeams: Record<string, Team> = {};
             getMyTeams(state).forEach((t) => {
                 myTeams[t.id] = t;
@@ -1429,22 +1406,19 @@ function handleDeleteTeamEvent(msg: WebSocketMessages.Team) {
 
             for (let i = 0; i < teamMembers.length; i++) {
                 const memberTeamId = teamMembers[i].team_id;
-                if (
-                    myTeams &&
-                    myTeams[memberTeamId] &&
-                    myTeams[memberTeamId].delete_at === 0 &&
-                    deletedTeam.id !== memberTeamId
-                ) {
+                if (myTeams && myTeams[memberTeamId] && myTeams[memberTeamId].delete_at === 0 && deletedTeam.id !== memberTeamId) {
                     newTeamId = memberTeamId;
                     break;
                 }
             }
         }
 
-        dispatch(batchActions([
-            {type: TeamTypes.RECEIVED_TEAM_DELETED, data: {id: deletedTeam.id}},
-            {type: TeamTypes.UPDATED_TEAM, data: deletedTeam},
-        ]));
+        dispatch(
+            batchActions([
+                {type: TeamTypes.RECEIVED_TEAM_DELETED, data: {id: deletedTeam.id}},
+                {type: TeamTypes.UPDATED_TEAM, data: deletedTeam},
+            ]),
+        );
 
         if (currentTeamId === deletedTeam.id) {
             if (newTeamId) {
@@ -1562,9 +1536,7 @@ function isUserAttributeField(state: GlobalState, field: PropertyField): boolean
 }
 
 export function handlePropertyFieldCreatedOrUpdated(
-    msg:
-    | WebSocketMessages.PropertyFieldCreated |
-    WebSocketMessages.PropertyFieldUpdated,
+    msg: WebSocketMessages.PropertyFieldCreated | WebSocketMessages.PropertyFieldUpdated,
 ): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         let field;
@@ -1603,10 +1575,12 @@ export function handlePropertyFieldCreatedOrUpdated(
                  * existed, and the scope is spread straight into the query, so
                  * the request is unchanged.
                  */
-                doDispatch(fetchPropertyFields(groupName, field.object_type, {
-                    targetType: field.target_type,
-                    targetId: field.target_id,
-                } as PropertyFieldsScope));
+                doDispatch(
+                    fetchPropertyFields(groupName, field.object_type, {
+                        targetType: field.target_type,
+                        targetId: field.target_id,
+                    } as PropertyFieldsScope),
+                );
             }
         }
 
@@ -1673,7 +1647,10 @@ export function handlePropertyFieldCreatedOrUpdated(
                 }
             } else {
                 doDispatch({
-                    type: msg.event === WebSocketEvents.PropertyFieldCreated ? GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED : GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED,
+                    type:
+                        msg.event === WebSocketEvents.PropertyFieldCreated
+                            ? GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_CREATED
+                            : GeneralTypes.CUSTOM_PROFILE_ATTRIBUTE_FIELD_PATCHED,
                     data: field,
                 });
             }
@@ -1686,9 +1663,7 @@ export function handlePropertyFieldCreatedOrUpdated(
     };
 }
 
-export function handlePropertyFieldDeleted(
-    msg: WebSocketMessages.PropertyFieldDeleted,
-): ThunkActionFunc<void> {
+export function handlePropertyFieldDeleted(msg: WebSocketMessages.PropertyFieldDeleted): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         // Read before the reducer drops the field; the payload itself names no group.
         const groupId = getPropertyFieldById(doGetState(), msg.data.field_id)?.group_id;
@@ -1827,14 +1802,16 @@ export function handleUserRemovedEvent(msg: WebSocketMessages.UserRemovedFromCha
                     dispatch(loadUser(msg.data.remover_id));
                 }
 
-                dispatch(openModal({
-                    modalId: ModalIdentifiers.REMOVED_FROM_CHANNEL,
-                    dialogType: RemovedFromChannelModal,
-                    dialogProps: {
-                        channelName: currentChannel.display_name,
-                        removerId: msg.data.remover_id,
-                    },
-                }));
+                dispatch(
+                    openModal({
+                        modalId: ModalIdentifiers.REMOVED_FROM_CHANNEL,
+                        dialogType: RemovedFromChannelModal,
+                        dialogProps: {
+                            channelName: currentChannel.display_name,
+                            removerId: msg.data.remover_id,
+                        },
+                    }),
+                );
             }
         }
 
@@ -1892,17 +1869,23 @@ export function handleUserRemovedEvent(msg: WebSocketMessages.UserRemovedFromCha
     const channelId = msg.broadcast.channel_id || msg.data.channel_id || '';
     const userId = msg.broadcast.user_id || msg.data.user_id;
     const channel = getChannel(state, channelId);
-    if (channel && !haveISystemPermission(state, {permission: Permissions.VIEW_MEMBERS}) && !haveITeamPermission(state, channel.team_id, Permissions.VIEW_MEMBERS)) {
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILE_NOT_IN_TEAM,
-                data: {id: channel.team_id, user_id: userId},
-            },
-            {
-                type: TeamTypes.REMOVE_MEMBER_FROM_TEAM,
-                data: {team_id: channel.team_id, user_id: userId},
-            },
-        ]));
+    if (
+        channel &&
+        !haveISystemPermission(state, {permission: Permissions.VIEW_MEMBERS}) &&
+        !haveITeamPermission(state, channel.team_id, Permissions.VIEW_MEMBERS)
+    ) {
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.RECEIVED_PROFILE_NOT_IN_TEAM,
+                    data: {id: channel.team_id, user_id: userId},
+                },
+                {
+                    type: TeamTypes.REMOVE_MEMBER_FROM_TEAM,
+                    data: {team_id: channel.team_id, user_id: userId},
+                },
+            ]),
+        );
     }
 }
 
@@ -1978,7 +1961,10 @@ function handleChannelCreatedEvent(msg: WebSocketMessages.ChannelCreated): Thunk
 }
 
 function handleChannelDeletedEvent(msg: WebSocketMessages.ChannelDeleted) {
-    dispatch({type: ChannelTypes.RECEIVED_CHANNEL_DELETED, data: {id: msg.data.channel_id, team_id: msg.broadcast.team_id, deleteAt: msg.data.delete_at, viewArchivedChannels: true}});
+    dispatch({
+        type: ChannelTypes.RECEIVED_CHANNEL_DELETED,
+        data: {id: msg.data.channel_id, team_id: msg.broadcast.team_id, deleteAt: msg.data.delete_at, viewArchivedChannels: true},
+    });
 }
 
 function handleChannelUnarchivedEvent(msg: WebSocketMessages.ChannelRestored) {
@@ -2111,14 +2097,12 @@ function handleUserRoleUpdated(msg: WebSocketMessages.UserRoleUpdated) {
         store.dispatch({type: UserTypes.RECEIVED_PROFILE, data: {...user, roles}});
         dispatch(loadRolesIfNeeded(newRoles));
 
-        if (msg.data.user_id === getCurrentUserId(store.getState()) &&
-                isPermissionPoliciesEnabled(store.getState())) {
+        if (msg.data.user_id === getCurrentUserId(store.getState()) && isPermissionPoliciesEnabled(store.getState())) {
             store.dispatch(clearRenderDecisions());
             store.dispatch(refreshPostsAfterPolicyChange());
         }
 
-        if (msg.data.user_id === getCurrentUserId(store.getState()) &&
-                isChannelPermissionActionsEnabled(store.getState())) {
+        if (msg.data.user_id === getCurrentUserId(store.getState()) && isChannelPermissionActionsEnabled(store.getState())) {
             store.dispatch(reconcileChannelReadAccess());
         }
 
@@ -2162,8 +2146,8 @@ function handleLicenseChanged(msg: WebSocketMessages.LicenseChanged) {
 }
 
 function handleOpenDialogEvent(msg: WebSocketMessages.OpenDialog) {
-    const data = (msg.data && msg.data.dialog);
-    const dialog = JSON.parse(data) as OpenDialogRequest || {};
+    const data = msg.data && msg.data.dialog;
+    const dialog = (JSON.parse(data) as OpenDialogRequest) || {};
 
     // Store the dialog before the trigger-id guard. The WS open_dialog event can
     // arrive before the command/action response has set dialogTriggerId; storing
@@ -2185,43 +2169,45 @@ function handleOpenDialogEvent(msg: WebSocketMessages.OpenDialog) {
     }
 
     const modalId = `${ModalIdentifiers.INTERACTIVE_DIALOG}_${dialog.trigger_id}`;
-    store.dispatch(openModal({
-        modalId,
-        dialogType: DialogRouter,
-        dialogProps: {
-            triggerId: dialog.trigger_id,
-            onExited: () => store.dispatch({type: IntegrationTypes.REMOVE_DIALOG, data: dialog.trigger_id}),
-        },
-    }));
+    store.dispatch(
+        openModal({
+            modalId,
+            dialogType: DialogRouter,
+            dialogProps: {
+                triggerId: dialog.trigger_id,
+                onExited: () => store.dispatch({type: IntegrationTypes.REMOVE_DIALOG, data: dialog.trigger_id}),
+            },
+        }),
+    );
 }
 
 function handleGroupUpdatedEvent(msg: WebSocketMessages.ReceivedGroup) {
     const data = JSON.parse(msg.data.group) as Group;
-    dispatch(
-        {
-            type: GroupTypes.PATCHED_GROUP,
-            data,
-        },
-    );
+    dispatch({
+        type: GroupTypes.PATCHED_GROUP,
+        data,
+    });
 }
 
 function handleMyGroupUpdate(groupMember: GroupMember) {
-    dispatch(batchActions([
-        {
-            type: GroupTypes.ADD_MY_GROUP,
-            id: groupMember.group_id,
-        },
-        {
-            type: GroupTypes.RECEIVED_MEMBER_TO_ADD_TO_GROUP,
-            data: groupMember,
-            id: groupMember.group_id,
-        },
-        {
-            type: UserTypes.RECEIVED_PROFILES_FOR_GROUP,
-            data: [groupMember],
-            id: groupMember.group_id,
-        },
-    ]));
+    dispatch(
+        batchActions([
+            {
+                type: GroupTypes.ADD_MY_GROUP,
+                id: groupMember.group_id,
+            },
+            {
+                type: GroupTypes.RECEIVED_MEMBER_TO_ADD_TO_GROUP,
+                data: groupMember,
+                id: groupMember.group_id,
+            },
+            {
+                type: UserTypes.RECEIVED_PROFILES_FOR_GROUP,
+                data: [groupMember],
+                id: groupMember.group_id,
+            },
+        ]),
+    );
 }
 
 export function handleGroupAddedMemberEvent(msg: WebSocketMessages.GroupMember): ThunkActionFunc<void> {
@@ -2251,23 +2237,25 @@ function handleGroupDeletedMemberEvent(msg: WebSocketMessages.GroupMember): Thun
         const data = JSON.parse(msg.data.group_member) as GroupMember;
 
         if (currentUserId === data.user_id) {
-            dispatch(batchActions([
-                {
-                    type: GroupTypes.REMOVE_MY_GROUP,
-                    data,
-                    id: data.group_id,
-                },
-                {
-                    type: UserTypes.RECEIVED_PROFILES_LIST_TO_REMOVE_FROM_GROUP,
-                    data: [data],
-                    id: data.group_id,
-                },
-                {
-                    type: GroupTypes.RECEIVED_MEMBER_TO_REMOVE_FROM_GROUP,
-                    data,
-                    id: data.group_id,
-                },
-            ]));
+            dispatch(
+                batchActions([
+                    {
+                        type: GroupTypes.REMOVE_MY_GROUP,
+                        data,
+                        id: data.group_id,
+                    },
+                    {
+                        type: UserTypes.RECEIVED_PROFILES_LIST_TO_REMOVE_FROM_GROUP,
+                        data: [data],
+                        id: data.group_id,
+                    },
+                    {
+                        type: GroupTypes.RECEIVED_MEMBER_TO_REMOVE_FROM_GROUP,
+                        data,
+                        id: data.group_id,
+                    },
+                ]),
+            );
         }
     };
 }
@@ -2453,18 +2441,13 @@ function handleThreadReadChanged(msg: WebSocketMessages.ThreadReadChanged): Thun
             }
 
             doDispatch(
-                handleReadChanged(
-                    msg.data.thread_id,
-                    msg.broadcast.team_id,
-                    msg.data.channel_id,
-                    {
-                        lastViewedAt: msg.data.timestamp,
-                        prevUnreadMentions: thread?.unread_mentions ?? msg.data.previous_unread_mentions,
-                        newUnreadMentions: msg.data.unread_mentions,
-                        prevUnreadReplies: thread?.unread_replies ?? msg.data.previous_unread_replies,
-                        newUnreadReplies: msg.data.unread_replies,
-                    },
-                ),
+                handleReadChanged(msg.data.thread_id, msg.broadcast.team_id, msg.data.channel_id, {
+                    lastViewedAt: msg.data.timestamp,
+                    prevUnreadMentions: thread?.unread_mentions ?? msg.data.previous_unread_mentions,
+                    newUnreadMentions: msg.data.unread_mentions,
+                    prevUnreadReplies: thread?.unread_replies ?? msg.data.previous_unread_replies,
+                    newUnreadReplies: msg.data.unread_replies,
+                }),
             );
         } else if (msg.broadcast.channel_id) {
             doDispatch(handleAllThreadsInChannelMarkedRead(msg.broadcast.channel_id, msg.data.timestamp));
@@ -2610,11 +2593,13 @@ function handleDeleteDraftEvent(msg: WebSocketMessages.PostDraft): ThunkActionFu
         const draft = JSON.parse(msg.data.draft) as Draft;
         const {key} = transformServerDraft(draft);
 
-        doDispatch(setGlobalItem(key, {
-            message: '',
-            fileInfos: [],
-            uploadsInProgress: [],
-        }));
+        doDispatch(
+            setGlobalItem(key, {
+                message: '',
+                fileInfos: [],
+                uploadsInProgress: [],
+            }),
+        );
     };
 }
 
@@ -2695,8 +2680,7 @@ export function handleCustomAttributeValuesUpdated(msg: WebSocketMessages.CPAVal
         // The current user's attribute values are an input to ABAC evaluation, so
         // their render decisions are now stale. Other users' updates do not affect
         // the current user's own decisions.
-        if (msg.data.user_id === getCurrentUserId(doGetState()) &&
-                isPermissionPoliciesEnabled(doGetState())) {
+        if (msg.data.user_id === getCurrentUserId(doGetState()) && isPermissionPoliciesEnabled(doGetState())) {
             doDispatch(clearRenderDecisions());
             doDispatch(refreshPostsAfterPolicyChange());
         }
@@ -2790,7 +2774,14 @@ export function handleRecapUpdated(msg: WebSocketMessages.RecapUpdated): ThunkAc
 
 export function handleFileDownloadRejected(msg: WebSocketMessages.FileDownloadRejected): ThunkActionFunc<void> {
     return (dispatch, getState) => {
-        const {file_id: fileId, file_name: fileName, rejection_reason: rejectionReason, channel_id: channelId, post_id: postId, download_type: downloadType} = msg.data;
+        const {
+            file_id: fileId,
+            file_name: fileName,
+            rejection_reason: rejectionReason,
+            channel_id: channelId,
+            post_id: postId,
+            download_type: downloadType,
+        } = msg.data;
 
         // Store the rejected file ID in Redux state
         dispatch({
@@ -2848,21 +2839,23 @@ export function handleFileDownloadRejected(msg: WebSocketMessages.FileDownloadRe
         );
 
         // Show toast notification using the existing InfoToast system
-        dispatch(openModal({
-            modalId: ModalIdentifiers.INFO_TOAST,
-            dialogType: InfoToast,
-            dialogProps: {
-                content: {
-                    icon: React.createElement(AlertCircleOutlineIcon, {size: 18}),
-                    message: displayMessage,
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.INFO_TOAST,
+                dialogType: InfoToast,
+                dialogProps: {
+                    content: {
+                        icon: React.createElement(AlertCircleOutlineIcon, {size: 18}),
+                        message: displayMessage,
+                    },
+                    position: 'bottom-center',
+                    onExited: () => {
+                        // Close the modal when the toast is dismissed
+                        dispatch(closeModal(ModalIdentifiers.INFO_TOAST));
+                    },
                 },
-                position: 'bottom-center',
-                onExited: () => {
-                    // Close the modal when the toast is dismissed
-                    dispatch(closeModal(ModalIdentifiers.INFO_TOAST));
-                },
-            },
-        }));
+            }),
+        );
     };
 }
 
@@ -2876,20 +2869,22 @@ export function handleFileUploadRejected(msg: WebSocketMessages.FileUploadReject
             {reason: rejectionReason},
         );
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.INFO_TOAST,
-            dialogType: InfoToast,
-            dialogProps: {
-                content: {
-                    icon: React.createElement(AlertCircleOutlineIcon, {size: 18}),
-                    message: displayMessage,
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.INFO_TOAST,
+                dialogType: InfoToast,
+                dialogProps: {
+                    content: {
+                        icon: React.createElement(AlertCircleOutlineIcon, {size: 18}),
+                        message: displayMessage,
+                    },
+                    position: 'bottom-center',
+                    onExited: () => {
+                        dispatch(closeModal(ModalIdentifiers.INFO_TOAST));
+                    },
                 },
-                position: 'bottom-center',
-                onExited: () => {
-                    dispatch(closeModal(ModalIdentifiers.INFO_TOAST));
-                },
-            },
-        }));
+            }),
+        );
     };
 }
 
@@ -2898,20 +2893,22 @@ function handleShowToast(msg: WebSocketMessages.ShowToast): ThunkActionFunc<void
         const {message, position} = msg.data;
         if (message) {
             const toastPosition = position as 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right' | undefined;
-            doDispatch(openModal({
-                modalId: ModalIdentifiers.INFO_TOAST,
-                dialogType: InfoToast,
-                dialogProps: {
-                    content: {
-                        message,
-                        icon: React.createElement(InformationOutlineIcon, {size: 18}),
+            doDispatch(
+                openModal({
+                    modalId: ModalIdentifiers.INFO_TOAST,
+                    dialogType: InfoToast,
+                    dialogProps: {
+                        content: {
+                            message,
+                            icon: React.createElement(InformationOutlineIcon, {size: 18}),
+                        },
+                        position: toastPosition || 'bottom-right',
+                        onExited: () => {
+                            doDispatch(closeModal(ModalIdentifiers.INFO_TOAST));
+                        },
                     },
-                    position: toastPosition || 'bottom-right',
-                    onExited: () => {
-                        doDispatch(closeModal(ModalIdentifiers.INFO_TOAST));
-                    },
-                },
-            }));
+                }),
+            );
         }
     };
 }

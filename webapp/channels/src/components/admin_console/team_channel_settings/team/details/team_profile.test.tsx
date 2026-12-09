@@ -31,7 +31,7 @@ describe('admin_console/team_channel_settings/team/TeamProfile editing', () => {
     });
 
     test('renders the team name and description as editable fields prefilled with the current values', () => {
-        renderWithContext(<TeamProfile {...baseProps}/>, initialState);
+        renderWithContext(<TeamProfile {...baseProps} />, initialState);
 
         expect(screen.getByTestId('teamNameInput')).toHaveValue('Cyber Defense HQ');
         expect(screen.getByTestId('teamDescriptionInput')).toHaveValue('Original description');

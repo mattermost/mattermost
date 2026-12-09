@@ -11,9 +11,12 @@ import ChannelInfoButton from './channel_info_button';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            showChannelInfo,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                showChannelInfo,
+            },
+            dispatch,
+        ),
     };
 }
 

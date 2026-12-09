@@ -71,11 +71,14 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addReaction,
-            removeReaction,
-            getMissingProfilesByIds,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addReaction,
+                removeReaction,
+                getMissingProfilesByIds,
+            },
+            dispatch,
+        ),
     };
 }
 

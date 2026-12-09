@@ -18,9 +18,7 @@ import type {PropertyFieldOwner, UserPropertyField} from '@mattermost/types/prop
  *   - HTML element ids             → use field.name or field.id
  *   - Comparison with currentAttribute in ABAC selectors → use field.name
  */
-export function getUserPropertyFieldLabel(
-    field: Pick<UserPropertyField, 'name' | 'attrs'>,
-): string {
+export function getUserPropertyFieldLabel(field: Pick<UserPropertyField, 'name' | 'attrs'>): string {
     const displayName = field.attrs?.display_name?.trim();
     return displayName || field.name;
 }
@@ -50,12 +48,27 @@ export const CPA_FIELD_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
  * 21 CEL keywords. Case-sensitive: only lowercase forms are reserved.
  */
 export const CPA_FIELD_NAME_RESERVED_WORDS = new Set<string>([
-    'true', 'false', 'null',
-    'in', 'as',
-    'break', 'const', 'continue', 'else',
-    'for', 'function', 'if', 'import',
-    'let', 'loop', 'package', 'namespace',
-    'return', 'var', 'void', 'while',
+    'true',
+    'false',
+    'null',
+    'in',
+    'as',
+    'break',
+    'const',
+    'continue',
+    'else',
+    'for',
+    'function',
+    'if',
+    'import',
+    'let',
+    'loop',
+    'package',
+    'namespace',
+    'return',
+    'var',
+    'void',
+    'while',
 ]);
 
 /** Max runes for a CPA field name. Mirrors server PropertyFieldNameMaxRunes. */
@@ -69,16 +82,13 @@ export const CPA_FIELD_NAME_MAX_RUNES = 255;
  */
 export function filterCELIdentifier(input: string): string {
     let stripped = input.replace(/[^A-Za-z0-9_]/g, '');
-    if (stripped.length > 0 && (/^[0-9]/).test(stripped)) {
+    if (stripped.length > 0 && /^[0-9]/.test(stripped)) {
         stripped = '_' + stripped;
     }
     return stripped;
 }
 
-export type CPAFieldNameValidationError =
-    {kind: 'invalid_charset'} |
-    {kind: 'reserved_word'; word: string} |
-    {kind: 'too_long'; max: number};
+export type CPAFieldNameValidationError = {kind: 'invalid_charset'} | {kind: 'reserved_word'; word: string} | {kind: 'too_long'; max: number};
 
 /**
  * Client-side mirror of server ValidateCPAFieldName.
@@ -117,12 +127,12 @@ export function validateCPAFieldName(name: string): CPAFieldNameValidationError 
  * the entire input normalizes to empty.
  */
 export function slugifyForCEL(name: string): string {
-    let slug = name.
-        replace(/([a-z0-9])([A-Z])/g, '$1_$2').
-        replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2').
-        toLowerCase().
-        replace(/[^a-z0-9_]/g, '_');
-    if ((/^[0-9]/).test(slug)) {
+    let slug = name
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .replace(/([A-Z]+)([A-Z][a-z])/g, '$1_$2')
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, '_');
+    if (/^[0-9]/.test(slug)) {
         slug = '_' + slug;
     }
     slug = slug.replace(/_+/g, '_').replace(/_+$/, '');
@@ -140,10 +150,7 @@ export function slugifyForCEL(name: string): string {
  * plugin-owned field as orphaned. Callers are responsible for having fetched the
  * plugin list before acting on the result.
  */
-export function isFieldOrphaned(
-    field: Pick<PropertyField, 'attrs'>,
-    installedPluginIds: ReadonlySet<string>,
-): boolean {
+export function isFieldOrphaned(field: Pick<PropertyField, 'attrs'>, installedPluginIds: ReadonlySet<string>): boolean {
     const sourcePluginId = field.attrs?.source_plugin_id as string | undefined;
 
     if (!sourcePluginId || !field.attrs?.protected) {
@@ -154,10 +161,7 @@ export function isFieldOrphaned(
 }
 
 // True only when every owner is a plugin that is no longer installed, i.e. nothing is left to manage the field.
-export function allOwnersAreUninstalledPlugins(
-    owners: PropertyFieldOwner[],
-    installedPluginIds: ReadonlySet<string>,
-): boolean {
+export function allOwnersAreUninstalledPlugins(owners: PropertyFieldOwner[], installedPluginIds: ReadonlySet<string>): boolean {
     return owners.length > 0 && owners.every((owner) => owner.type === 'plugin' && !installedPluginIds.has(owner.id));
 }
 

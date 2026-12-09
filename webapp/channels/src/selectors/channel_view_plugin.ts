@@ -19,10 +19,7 @@ export const clearLoggedChannelViewErrors = matcherErrorLog.clear;
  * Not memoized: matchers receive the full Redux state, so the slices they depend on can't be
  * known here. Plugins with expensive matchers should memoize inside their own predicate.
  */
-export function getChannelViewPluginComponent(
-    state: GlobalState,
-    channel?: Channel,
-): ChannelViewRegistration | null {
+export function getChannelViewPluginComponent(state: GlobalState, channel?: Channel): ChannelViewRegistration | null {
     const regs = state.plugins.components.ChannelView;
     if (!channel || !regs?.length) {
         return null;

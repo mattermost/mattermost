@@ -17,25 +17,27 @@ jest.mock('@mattermost/shared/utils/user_agent', () => ({
 }));
 
 describe('ProductNoticesModal', () => {
-    const noticesData = [{
-        id: '124',
-        title: 'for sysadmin',
-        description: 'your eyes only! [test](https://test.com)',
-        image: 'https://raw.githubusercontent.com/reflog/notices-experiment/master/images/2020-08-11_11-42.png',
-        actionText: 'Download',
-        actionParam: 'http://download.com/path',
-        sysAdminOnly: true,
-        teamAdminOnly: false,
-    },
-    {
-        id: '123',
-        title: 'title',
-        description: 'descr',
-        actionText: 'Download',
-        actionParam: 'http://download.com/path',
-        sysAdminOnly: false,
-        teamAdminOnly: false,
-    }];
+    const noticesData = [
+        {
+            id: '124',
+            title: 'for sysadmin',
+            description: 'your eyes only! [test](https://test.com)',
+            image: 'https://raw.githubusercontent.com/reflog/notices-experiment/master/images/2020-08-11_11-42.png',
+            actionText: 'Download',
+            actionParam: 'http://download.com/path',
+            sysAdminOnly: true,
+            teamAdminOnly: false,
+        },
+        {
+            id: '123',
+            title: 'title',
+            description: 'descr',
+            actionText: 'Download',
+            actionParam: 'http://download.com/path',
+            sysAdminOnly: false,
+            teamAdminOnly: false,
+        },
+    ];
 
     const baseProps = {
         version: '5.28.0',
@@ -61,7 +63,7 @@ describe('ProductNoticesModal', () => {
     });
 
     test('should render system admin notice', async () => {
-        renderWithContext(<ProductNoticesModal {...baseProps}/>);
+        renderWithContext(<ProductNoticesModal {...baseProps} />);
         await waitFor(() => {
             expect(screen.getByText('for sysadmin')).toBeInTheDocument();
         });
@@ -93,7 +95,7 @@ describe('ProductNoticesModal', () => {
                 getInProductNotices: jest.fn().mockResolvedValue({data: [noticesData[1]]}),
             },
         };
-        renderWithContext(<ProductNoticesModal {...singleNoticeProps}/>);
+        renderWithContext(<ProductNoticesModal {...singleNoticeProps} />);
         await waitFor(() => {
             expect(screen.getByText('title')).toBeInTheDocument();
         });
@@ -118,7 +120,7 @@ describe('ProductNoticesModal', () => {
     });
 
     test('Should not have previous button if there is only one notice', async () => {
-        renderWithContext(<ProductNoticesModal {...baseProps}/>);
+        renderWithContext(<ProductNoticesModal {...baseProps} />);
         await waitFor(() => {
             expect(screen.getByText('for sysadmin')).toBeInTheDocument();
         });
@@ -134,7 +136,7 @@ describe('ProductNoticesModal', () => {
                 getInProductNotices: jest.fn().mockResolvedValue({data: [noticesData[1]]}),
             },
         };
-        renderWithContext(<ProductNoticesModal {...singleNoticeProps}/>);
+        renderWithContext(<ProductNoticesModal {...singleNoticeProps} />);
         await waitFor(() => {
             expect(screen.getByText('title')).toBeInTheDocument();
         });
@@ -145,7 +147,7 @@ describe('ProductNoticesModal', () => {
     });
 
     test('Should call for getInProductNotices and updateNoticesAsViewed on mount', async () => {
-        renderWithContext(<ProductNoticesModal {...baseProps}/>);
+        renderWithContext(<ProductNoticesModal {...baseProps} />);
         expect(baseProps.actions.getInProductNotices).toHaveBeenCalledWith(baseProps.currentTeamId, 'web', baseProps.version);
         await waitFor(() => {
             expect(baseProps.actions.updateNoticesAsViewed).toHaveBeenCalledWith([noticesData[0].id]);
@@ -153,7 +155,7 @@ describe('ProductNoticesModal', () => {
     });
 
     test('Should call for updateNoticesAsViewed on click of next button', async () => {
-        renderWithContext(<ProductNoticesModal {...baseProps}/>);
+        renderWithContext(<ProductNoticesModal {...baseProps} />);
         await waitFor(() => {
             expect(screen.getByText('for sysadmin')).toBeInTheDocument();
         });
@@ -229,7 +231,7 @@ describe('ProductNoticesModal', () => {
     test('Should call for getInProductNotices with desktop as client if isDesktopApp returns true', () => {
         getDesktopVersionMock.mockReturnValue('4.5.0');
         isDesktopAppMock.mockReturnValue(true);
-        renderWithContext(<ProductNoticesModal {...baseProps}/>);
+        renderWithContext(<ProductNoticesModal {...baseProps} />);
         expect(baseProps.actions.getInProductNotices).toHaveBeenCalledWith(baseProps.currentTeamId, 'desktop', '4.5.0');
     });
 

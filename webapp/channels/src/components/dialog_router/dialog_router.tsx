@@ -23,7 +23,7 @@ const DialogRouter: React.FC<Props> = (props) => {
         return null; // Let calling code show ephemeral error
     }
 
-    return <InteractiveDialogAdapter {...props}/>;
+    return <InteractiveDialogAdapter {...props} />;
 };
 
 export default DialogRouter;

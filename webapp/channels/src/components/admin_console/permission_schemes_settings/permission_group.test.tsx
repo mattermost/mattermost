@@ -24,9 +24,7 @@ describe('components/admin_console/permission_schemes_settings/permission_group'
     };
 
     test('should expand and collapse correctly, expanded by default, collapsed and then expanded again', async () => {
-        const {container} = renderWithContext(
-            <PermissionGroup {...defaultProps}/>,
-        );
+        const {container} = renderWithContext(<PermissionGroup {...defaultProps} />);
 
         // Expanded by default
         const arrow = container.querySelector('.permission-arrow')!;
@@ -82,7 +80,7 @@ describe('components/admin_console/permission_schemes_settings/permission_group'
         expect(onChange).toHaveBeenCalledWith(['invite_user', 'add_user_to_team']);
     });
 
-    test('shouldn\'t call onChange function on click when is read-only', async () => {
+    test("shouldn't call onChange function on click when is read-only", async () => {
         const onChange = jest.fn();
         const {container} = renderWithContext(
             <PermissionGroup

@@ -13,12 +13,7 @@ export type Props = React.HTMLProps<HTMLDivElement> & {
 };
 
 const PostAriaLabelDiv = React.forwardRef((props: Props, ref: React.Ref<HTMLDivElement>) => {
-    const {
-        children,
-        post,
-        autotranslated,
-        ...otherProps
-    } = props;
+    const {children, post, autotranslated, ...otherProps} = props;
 
     const ariaLabel = usePostAriaLabel(post, autotranslated);
 

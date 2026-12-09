@@ -30,9 +30,12 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            removeUsersFromGroup,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                removeUsersFromGroup,
+            },
+            dispatch,
+        ),
     };
 }
 

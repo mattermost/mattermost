@@ -30,11 +30,7 @@ describe('useScheduleDisplay', () => {
         const {result} = renderHookWithContext(() => useScheduleDisplay());
 
         // 23:30 UTC is 18:30 EST on 2026-03-06 (before US DST), so the schedule timezone must win.
-        const nextRun = result.current.formatNextRun(
-            new Date('2026-03-06T23:30:00.000Z').getTime(),
-            true,
-            'America/New_York',
-        );
+        const nextRun = result.current.formatNextRun(new Date('2026-03-06T23:30:00.000Z').getTime(), true, 'America/New_York');
 
         expect(nextRun).toContain('6:30');
         expect(nextRun).toContain('EST');

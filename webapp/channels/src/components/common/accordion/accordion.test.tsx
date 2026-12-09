@@ -17,50 +17,44 @@ describe('/components/common/Accordion', () => {
                 title: 'First Accordion Item',
                 description: 'First accordion Item Description',
                 items: [
-                    (
-                        <p
-                            className='accordion-item-content-el'
-                            key={1}
-                        >
-                            {texts[0]}
-                        </p>
-                    ),
-                    (
-                        <p
-                            className='accordion-item-content-el'
-                            key={2}
-                        >
-                            {texts[1]}
-                        </p>
-                    ),
+                    <p
+                        className='accordion-item-content-el'
+                        key={1}
+                    >
+                        {texts[0]}
+                    </p>,
+                    <p
+                        className='accordion-item-content-el'
+                        key={2}
+                    >
+                        {texts[1]}
+                    </p>,
                 ],
             },
             {
                 title: 'Second Accordion Item',
                 description: 'Second accordion Item Description',
                 items: [
-                    (
-                        <p
-                            className='accordion-item-content-el'
-                            key={1}
-                        >
-                            {texts[2]}
-                        </p>
-                    ),
+                    <p
+                        className='accordion-item-content-el'
+                        key={1}
+                    >
+                        {texts[2]}
+                    </p>,
                 ],
             },
         ],
     };
 
     test('test accordion items length is 2 as specified in items property in baseProps', () => {
-        const {container} = renderWithContext(<Accordion {...baseProps}/>);
+        const {container} = renderWithContext(<Accordion {...baseProps} />);
         const accordionItems = container.querySelectorAll('.accordion-card');
 
         expect(accordionItems.length).toBe(2);
     });
 
     test('test accordion opens first accordion item when clicked', async () => {
-        const {container} = renderWithContext(<Accordion {...baseProps}/>);
+        const {container} = renderWithContext(<Accordion {...baseProps} />);
         const firstAccordionCard = container.querySelector('ul li.accordion-card');
         const header = firstAccordionCard!.querySelector('.accordion-card-header') as HTMLElement;
         await userEvent.click(header);
@@ -71,7 +65,7 @@ describe('/components/common/Accordion', () => {
     });
 
     test('test accordion opens ONLY one accordion item at a time if NO openMultiple prop is set or set to FALSE', async () => {
-        const {container} = renderWithContext(<Accordion {...baseProps}/>);
+        const {container} = renderWithContext(<Accordion {...baseProps} />);
         const accordionCards = container.querySelectorAll('ul li.accordion-card');
         const firstAccordionCard = accordionCards[0];
         const secondAccordionCard = accordionCards[1];
@@ -97,7 +91,8 @@ describe('/components/common/Accordion', () => {
             <Accordion
                 {...baseProps}
                 expandMultiple={true}
-            />);
+            />,
+        );
         const accordionCards = container.querySelectorAll('ul li.accordion-card');
         const firstAccordionCard = accordionCards[0];
         const secondAccordionCard = accordionCards[1];

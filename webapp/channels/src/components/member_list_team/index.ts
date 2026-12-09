@@ -50,15 +50,18 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            searchProfiles,
-            getTeamStats,
-            getTeamMembers,
-            loadProfilesAndTeamMembers,
-            loadStatusesForProfilesList,
-            loadTeamMembersForProfilesList,
-            setModalSearchTerm,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                searchProfiles,
+                getTeamStats,
+                getTeamMembers,
+                loadProfilesAndTeamMembers,
+                loadStatusesForProfilesList,
+                loadTeamMembersForProfilesList,
+                setModalSearchTerm,
+            },
+            dispatch,
+        ),
     };
 }
 

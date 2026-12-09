@@ -27,9 +27,12 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            fetchRemoteClusterInfo,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                fetchRemoteClusterInfo,
+            },
+            dispatch,
+        ),
     };
 }
 

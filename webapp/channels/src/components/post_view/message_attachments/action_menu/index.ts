@@ -24,7 +24,7 @@ export type OwnProps = {
 
 function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const actions = state.views.posts.menuActions[ownProps.postId];
-    const selected = (ownProps.action?.id) ? secureGetFromRecord(actions, ownProps.action.id) : undefined;
+    const selected = ownProps.action?.id ? secureGetFromRecord(actions, ownProps.action.id) : undefined;
 
     return {
         selected,

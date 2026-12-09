@@ -180,7 +180,10 @@ export function getSkin(emoji: Emoji) {
 }
 
 export function unifiedToUnicode(unified: string): string {
-    return unified.split('-').map((cp) => String.fromCodePoint(parseInt(cp, 16))).join('');
+    return unified
+        .split('-')
+        .map((cp) => String.fromCodePoint(parseInt(cp, 16)))
+        .join('');
 }
 
 export function trimmedEmojiName(emojiName: string) {

@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {monitorForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import {extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
+import {monitorForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import {useEffect, useState} from 'react';
 
 import {useLatest} from 'hooks/useLatest';
@@ -21,11 +21,7 @@ interface UseBookmarksDndResult {
     setForceOverflowOpen: (open: boolean | undefined) => void;
 }
 
-function getDropIndex(
-    sourceIndex: number,
-    targetIndex: number,
-    edge: Edge | null,
-): number {
+function getDropIndex(sourceIndex: number, targetIndex: number, edge: Edge | null): number {
     // When dropping on an edge, we want to insert before or after the target
     // Account for the source being removed from the list first
 
@@ -44,11 +40,7 @@ function getDropIndex(
     return targetIndex + 1;
 }
 
-export function useBookmarksDnd({
-    order,
-    visibleItems,
-    onReorder,
-}: UseBookmarksDndOptions): UseBookmarksDndResult {
+export function useBookmarksDnd({order, visibleItems, onReorder}: UseBookmarksDndOptions): UseBookmarksDndResult {
     const [activeId, setActiveId] = useState<string | null>(null);
     const isDragging = Boolean(activeId);
     const [forceOverflowOpen, setForceOverflowOpen] = useState<boolean | undefined>(undefined);
@@ -78,9 +70,7 @@ export function useBookmarksDnd({
 
                 const dropTarget = location.current.dropTargets[0];
                 const hasOverflow = orderRef.current.length > visibleItemsRef.current.length;
-                const droppedInOverflow =
-                    dropTarget?.data.container === 'overflow' ||
-                    (dropTarget?.data.type === 'overflow-trigger' && hasOverflow);
+                const droppedInOverflow = dropTarget?.data.container === 'overflow' || (dropTarget?.data.type === 'overflow-trigger' && hasOverflow);
                 setForceOverflowOpen(droppedInOverflow);
 
                 const sourceId = source.data.bookmarkId as string;
@@ -135,7 +125,7 @@ export function useBookmarksDnd({
             },
         });
 
-    // Refs handle freshness; setForceOverflowOpen is a stable setState
+        // Refs handle freshness; setForceOverflowOpen is a stable setState
     }, [setForceOverflowOpen]);
 
     return {

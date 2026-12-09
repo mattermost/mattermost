@@ -36,11 +36,7 @@ export type Props = {
     returnFocus: () => void;
 };
 
-const UserGroupPopover = ({
-    group,
-    hide,
-    returnFocus,
-}: Props) => {
+const UserGroupPopover = ({group, hide, returnFocus}: Props) => {
     const {formatMessage} = useIntl();
     const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -50,25 +46,29 @@ const UserGroupPopover = ({
 
     const [searchState, setSearchState] = useState(Load.DONE);
 
-    const doSearch = useMemo(() => debounce(async (term) => {
-        const res = await dispatch(searchProfiles(term, {in_group_id: group.id}));
-        if (res.data) {
-            setSearchState(Load.DONE);
-        } else {
-            setSearchState(Load.FAILED);
-        }
-    }, Constants.SEARCH_TIMEOUT_MILLISECONDS), []);
+    const doSearch = useMemo(
+        () =>
+            debounce(async (term) => {
+                const res = await dispatch(searchProfiles(term, {in_group_id: group.id}));
+                if (res.data) {
+                    setSearchState(Load.DONE);
+                } else {
+                    setSearchState(Load.FAILED);
+                }
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS),
+        [],
+    );
 
     useEffect(() => {
         // Focus the close button when the popover first opens
-        document.dispatchEvent(new CustomEvent<A11yFocusEventDetail>(
-            A11yCustomEventTypes.FOCUS, {
+        document.dispatchEvent(
+            new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
                 detail: {
                     target: closeRef.current,
                     keyboardOnly: true,
                 },
-            },
-        ));
+            }),
+        );
 
         // Unset the popover search term on mount and unmount
         // This is to prevent some odd rendering issues when quickly opening and closing popovers
@@ -89,28 +89,32 @@ const UserGroupPopover = ({
     }, [searchTerm, doSearch]);
 
     const openGroupsModal = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.USER_GROUPS,
-            dialogType: UserGroupsModal,
-            dialogProps: {
-                backButtonAction: openGroupsModal,
-                onExited: returnFocus,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.USER_GROUPS,
+                dialogType: UserGroupsModal,
+                dialogProps: {
+                    backButtonAction: openGroupsModal,
+                    onExited: returnFocus,
+                },
+            }),
+        );
     };
 
     const openViewGroupModal = () => {
         hide();
-        dispatch(openModal({
-            modalId: ModalIdentifiers.VIEW_USER_GROUP,
-            dialogType: ViewUserGroupModal,
-            dialogProps: {
-                groupId: group.id,
-                backButtonCallback: openGroupsModal,
-                backButtonAction: openViewGroupModal,
-                onExited: returnFocus,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.VIEW_USER_GROUP,
+                dialogType: ViewUserGroupModal,
+                dialogProps: {
+                    groupId: group.id,
+                    backButtonCallback: openGroupsModal,
+                    backButtonAction: openViewGroupModal,
+                    onExited: returnFocus,
+                },
+            }),
+        );
     };
 
     const handleClose = () => {
@@ -130,24 +134,21 @@ const UserGroupPopover = ({
         <Body>
             <Header>
                 <Heading>
-                    <Title
-                        className='overflow--ellipsis text-nowrap'
-                    >
-                        {group.display_name}
-                    </Title>
+                    <Title className='overflow--ellipsis text-nowrap'>{group.display_name}</Title>
                     <CloseButton
                         className='btn btn-sm btn-compact btn-icon'
                         aria-label={formatMessage({id: 'user_group_popover.close', defaultMessage: 'Close user group popover'})}
                         onClick={handleClose}
                         ref={closeRef}
                     >
-                        <i
-                            className='icon icon-close'
-                        />
+                        <i className='icon icon-close' />
                     </CloseButton>
                 </Heading>
                 <Subtitle>
-                    <span className='overflow--ellipsis text-nowrap'>{'@'}{group.name}</span>
+                    <span className='overflow--ellipsis text-nowrap'>
+                        {'@'}
+                        {group.name}
+                    </span>
                     <Dot>{'•'}</Dot>
                     <FormattedMessage
                         id='user_group_popover.memberCount'
@@ -166,7 +167,7 @@ const UserGroupPopover = ({
             </Header>
             {group.member_count > 10 ? (
                 <SearchBar>
-                    <MagnifyIcon/>
+                    <MagnifyIcon />
                     <QuickInput
                         type='text'
                         className='user-group-popover_search-bar'

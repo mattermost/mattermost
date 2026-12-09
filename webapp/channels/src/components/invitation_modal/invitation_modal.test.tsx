@@ -102,10 +102,7 @@ describe('InvitationModal', () => {
     });
 
     it('shows invite view when view state is invite', () => {
-        renderWithContext(
-            <InvitationModal {...props}/>,
-            state,
-        );
+        renderWithContext(<InvitationModal {...props} />, state);
         expect(screen.getByTestId('inviteButton')).toBeInTheDocument();
     });
 
@@ -133,10 +130,7 @@ describe('InvitationModal', () => {
             canAddUsers: false,
             canInviteGuests: false,
         };
-        renderWithContext(
-            <InvitationModal {...props}/>,
-            state,
-        );
+        renderWithContext(<InvitationModal {...props} />, state);
 
         expect(screen.getByTestId('confirm-done')).toBeInTheDocument();
     });
@@ -272,9 +266,7 @@ describe('InvitationModal', () => {
         });
 
         const guestChannels = await instance.channelsLoader('');
-        expect(guestChannels.map((c) => c.id)).toEqual(
-            expect.arrayContaining(['regular-channel', 'permission-only-channel']),
-        );
+        expect(guestChannels.map((c) => c.id)).toEqual(expect.arrayContaining(['regular-channel', 'permission-only-channel']));
         expect(guestChannels.length).toBe(2);
     });
 
@@ -340,10 +332,7 @@ describe('InvitationModal', () => {
     });
 
     it('queries the server with an empty term when the picker is focused', async () => {
-        const matching = [
-            TestHelper.getUserMock({id: 'u1', username: 'alice'}),
-            TestHelper.getUserMock({id: 'u2', username: 'bob'}),
-        ];
+        const matching = [TestHelper.getUserMock({id: 'u1', username: 'alice'}), TestHelper.getUserMock({id: 'u2', username: 'bob'})];
         const spy = jest.spyOn(Client4, 'getProfilesMatchingTeamPolicy').mockResolvedValue(matching);
 
         const localProps = {
@@ -399,9 +388,10 @@ describe('InvitationModal', () => {
     });
 
     it('short-circuits refinements of a term that returned no results', async () => {
-        const spy = jest.spyOn(Client4, 'getProfilesMatchingTeamPolicy').
-            mockResolvedValueOnce([]).
-            mockResolvedValueOnce([TestHelper.getUserMock({id: 'late', username: 'late'})]);
+        const spy = jest
+            .spyOn(Client4, 'getProfilesMatchingTeamPolicy')
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce([TestHelper.getUserMock({id: 'late', username: 'late'})]);
 
         const localProps = {
             ...props,
@@ -445,10 +435,7 @@ describe('InvitationModal', () => {
             ...props,
             currentTeam: {id: 'team1', display_name: 'Team One'} as Team,
         };
-        renderWithContext(
-            <InvitationModal {...localProps}/>,
-            state,
-        );
+        renderWithContext(<InvitationModal {...localProps} />, state);
 
         expect(spy).not.toHaveBeenCalled();
         spy.mockRestore();
@@ -461,10 +448,7 @@ describe('InvitationModal', () => {
             ...props,
             currentTeam: {id: 'team1', display_name: 'Team One', policy_enforced: true, allow_open_invite: true, type: 'O'} as Team,
         };
-        renderWithContext(
-            <InvitationModal {...localProps}/>,
-            state,
-        );
+        renderWithContext(<InvitationModal {...localProps} />, state);
 
         expect(spy).not.toHaveBeenCalled();
         spy.mockRestore();

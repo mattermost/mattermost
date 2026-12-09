@@ -25,9 +25,7 @@ describe('components/activity_log_modal/ActivityLog', () => {
     };
 
     test('submitRevoke is called correctly', async () => {
-        renderWithContext(
-            <ActivityLog {...baseProps}/>,
-        );
+        renderWithContext(<ActivityLog {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Log Out'}));
         expect(baseProps.submitRevoke).toHaveBeenCalled();
@@ -36,9 +34,7 @@ describe('components/activity_log_modal/ActivityLog', () => {
     });
 
     test('handleMoreInfo updates state correctly', async () => {
-        renderWithContext(
-            <ActivityLog {...baseProps}/>,
-        );
+        renderWithContext(<ActivityLog {...baseProps} />);
 
         await userEvent.click(screen.getByText('More info'));
         expect(screen.getByText(/First time active:/)).toBeInTheDocument();

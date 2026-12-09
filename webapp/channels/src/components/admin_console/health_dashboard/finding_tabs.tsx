@@ -93,8 +93,8 @@ const FindingTabs = ({idPrefix, panelId, active, counts, onChange}: Props) => {
                         onClick={() => onChange(tab)}
                         onKeyDown={handleKeyDown}
                     >
-                        {tab !== 'open' && <ToneIcon tone={tab}/>}
-                        <FormattedMessage {...tabMessages[tab]}/>
+                        {tab !== 'open' && <ToneIcon tone={tab} />}
+                        <FormattedMessage {...tabMessages[tab]} />
                         <span className='HealthDashboard__count'>{counts[tab]}</span>
                     </button>
                 );

@@ -32,7 +32,9 @@ type Props = {
 };
 
 const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, onUpdateSection, user, userPreferences, actions}) => {
-    const wysiwygEditorPref = useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.WYSIWYG_EDITOR, Preferences.WYSIWYG_EDITOR_DEFAULT, userPreferences));
+    const wysiwygEditorPref = useSelector((state: GlobalState) =>
+        get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.WYSIWYG_EDITOR, Preferences.WYSIWYG_EDITOR_DEFAULT, userPreferences),
+    );
 
     const [value, setValue] = useState<string>(wysiwygEditorPref);
     const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -41,10 +43,13 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
         setValue(e.currentTarget.value);
     }, []);
 
-    const handleUpdateSection = useCallback((section: string) => {
-        setValue(wysiwygEditorPref);
-        onUpdateSection(section);
-    }, [onUpdateSection, wysiwygEditorPref]);
+    const handleUpdateSection = useCallback(
+        (section: string) => {
+            setValue(wysiwygEditorPref);
+            onUpdateSection(section);
+        },
+        [onUpdateSection, wysiwygEditorPref],
+    );
 
     const submitPreference = useCallback(() => {
         setIsSaving(true);
@@ -92,9 +97,7 @@ const WysiwygEditorSection: React.FC<Props> = ({active, areAllSectionsInactive, 
 
         const input = (
             <fieldset key='wysiwygEditorSetting'>
-                <legend className='form-legend hidden-label'>
-                    {title}
-                </legend>
+                <legend className='form-legend hidden-label'>{title}</legend>
                 <div className='settings-radio-group'>
                     {options.map(({option, inputId, messageId, defaultMessage}) => (
                         <Radio

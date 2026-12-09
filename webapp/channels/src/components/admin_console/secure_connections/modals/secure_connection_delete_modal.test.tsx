@@ -20,7 +20,7 @@ describe('SecureConnectionDeleteModal', () => {
     });
 
     it('renders the title and the displayName in the message', () => {
-        renderWithContext(<SecureConnectionDeleteModal {...baseProps}/>);
+        renderWithContext(<SecureConnectionDeleteModal {...baseProps} />);
 
         expect(screen.getByText('Delete secure connection')).toBeInTheDocument();
         expect(screen.getByText('Acme')).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe('SecureConnectionDeleteModal', () => {
 
     it('calls onConfirm when the confirm button is clicked', async () => {
         const user = userEvent.setup();
-        renderWithContext(<SecureConnectionDeleteModal {...baseProps}/>);
+        renderWithContext(<SecureConnectionDeleteModal {...baseProps} />);
 
         await user.click(screen.getByRole('button', {name: 'Yes, delete'}));
 
@@ -37,7 +37,7 @@ describe('SecureConnectionDeleteModal', () => {
 
     it('calls onCancel when the cancel button is clicked', async () => {
         const user = userEvent.setup();
-        renderWithContext(<SecureConnectionDeleteModal {...baseProps}/>);
+        renderWithContext(<SecureConnectionDeleteModal {...baseProps} />);
 
         await user.click(screen.getByRole('button', {name: 'Cancel'}));
 
@@ -48,7 +48,7 @@ describe('SecureConnectionDeleteModal', () => {
         const user = userEvent.setup();
         const props = {...baseProps, onCancel: undefined};
 
-        renderWithContext(<SecureConnectionDeleteModal {...props}/>);
+        renderWithContext(<SecureConnectionDeleteModal {...props} />);
 
         await user.click(screen.getByRole('button', {name: 'Cancel'}));
     });

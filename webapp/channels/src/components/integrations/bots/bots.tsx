@@ -31,10 +31,9 @@ import BotCreateWarningsBanner from './bot_create_warnings_banner';
 const BOTS_PER_PAGE = 200;
 
 type Props = {
-
     /**
-    *  Map from botUserId to bot.
-    */
+     *  Map from botUserId to bot.
+     */
     bots: Record<string, BotType>;
 
     /**
@@ -48,38 +47,37 @@ type Props = {
     appsEnabled: boolean;
 
     /**
-    *  Map from botUserId to accessTokens.
-    */
+     *  Map from botUserId to accessTokens.
+     */
     accessTokens?: RelationOneToOne<UserProfile, Record<string, UserAccessToken>>;
 
     /**
-    *  Map from botUserId to owner.
-    */
+     *  Map from botUserId to owner.
+     */
     owners: Record<string, UserProfile>;
 
     /**
-    *  Map from botUserId to user.
-    */
+     *  Map from botUserId to user.
+     */
     users: Record<string, UserProfile>;
     pluginDisplayNames?: Record<string, string>;
     createBots?: boolean;
     maxLifetimeDays: number;
 
     actions: {
-
         /**
          * Ensure we have bot accounts
          */
         loadBots: (page?: number, perPage?: number) => Promise<ActionResult<BotType[]>>;
 
         /**
-        * Load access tokens for bot accounts
-        */
+         * Load access tokens for bot accounts
+         */
         getUserAccessTokensForUser: (userId: string, page?: number, perPage?: number) => void;
 
         /**
-        * Access token managment
-        */
+         * Access token managment
+         */
         createUserAccessToken: (userId: string, description: string, expiresAt?: number) => Promise<ActionResult<UserAccessToken>>;
 
         revokeUserAccessToken: (tokenId: string) => Promise<ActionResult>;
@@ -88,18 +86,18 @@ type Props = {
         rotateUserAccessToken: (tokenId: string, expiresAt?: number) => Promise<ActionResult<UserAccessToken>>;
 
         /**
-        * Load owner of bot account
-        */
+         * Load owner of bot account
+         */
         getUser: (userId: string) => void;
 
         /**
-        * Disable a bot
-        */
+         * Disable a bot
+         */
         disableBot: (userId: string) => Promise<ActionResult>;
 
         /**
-        * Enable a bot
-        */
+         * Enable a bot
+         */
         enableBot: (userId: string) => Promise<ActionResult>;
 
         /**
@@ -109,8 +107,8 @@ type Props = {
     };
 
     /**
-    *  Only used for routing since backstage is team based.
-    */
+     *  Only used for routing since backstage is team based.
+     */
     team: Team;
 
     /**
@@ -264,9 +262,7 @@ export default class Bots extends React.PureComponent<Props, State> {
                         values={{count: props.disabledBots.length}}
                     />
                 </div>
-                <div className='bot-list__disabled'>
-                    {botsToDisplay}
-                </div>
+                <div className='bot-list__disabled'>{botsToDisplay}</div>
             </>
         );
     }
@@ -334,23 +330,25 @@ export default class Bots extends React.PureComponent<Props, State> {
     bots = (filter?: string): [JSX.Element[], boolean] => {
         const bots = Object.values(this.props.bots).sort((a, b) => a.username.localeCompare(b.username));
         const match = (bot: BotType) => matchesFilter(bot, filter, this.props.owners[bot.user_id]);
-        const enabledBots = bots.filter((bot) => bot.delete_at === 0).filter(match).map(this.botToJSX);
-        const disabledBots = bots.filter((bot) => bot.delete_at > 0).filter(match).map(this.botToJSX);
+        const enabledBots = bots
+            .filter((bot) => bot.delete_at === 0)
+            .filter(match)
+            .map(this.botToJSX);
+        const disabledBots = bots
+            .filter((bot) => bot.delete_at > 0)
+            .filter(match)
+            .map(this.botToJSX);
         const matching = enabledBots.length + disabledBots.length;
-        const sections = [(
+        const sections = [
             <div key='sections'>
-                <div className='bot-list__summary'>
-                    {this.renderSummary(bots.length, matching, filter)}
-                </div>
-                <this.EnabledSection
-                    enabledBots={enabledBots}
-                />
+                <div className='bot-list__summary'>{this.renderSummary(bots.length, matching, filter)}</div>
+                <this.EnabledSection enabledBots={enabledBots} />
                 <this.DisabledSection
                     hasDisabled={disabledBots.length > 0}
                     disabledBots={disabledBots}
                 />
-            </div>
-        )];
+            </div>,
+        ];
 
         return [sections, matching > 0];
     };
@@ -364,15 +362,17 @@ export default class Bots extends React.PureComponent<Props, State> {
                         defaultMessage='Bot Accounts'
                     />
                 }
-                addText={this.props.createBots &&
-                    <FormattedMessage
-                        id='bots.manage.add'
-                        defaultMessage='Add Bot Account'
-                    />
+                addText={
+                    this.props.createBots && (
+                        <FormattedMessage
+                            id='bots.manage.add'
+                            defaultMessage='Add Bot Account'
+                        />
+                    )
                 }
                 addLink={'/' + this.props.team.name + '/integrations/bots/add'}
                 addButtonId='addBotAccount'
-                emptyIllustration={<BotAccountsSvg/>}
+                emptyIllustration={<BotAccountsSvg />}
                 emptyText={
                     <FormattedMessage
                         id='bots.manage.empty'

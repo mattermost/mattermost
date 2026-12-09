@@ -42,7 +42,7 @@ const AppBarMarketplace = () => {
                 style='inverted'
                 size='small'
                 padding='compact'
-                icon={<Icon glyph={<ViewGridPlusOutlineIcon/>}/>}
+                icon={<Icon glyph={<ViewGridPlusOutlineIcon />} />}
                 aria-label={label}
                 onClick={handleOpenMarketplace}
             />

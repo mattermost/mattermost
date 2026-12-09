@@ -253,11 +253,13 @@ describe('components/FileUpload', () => {
         const event = new Event('paste');
         event.preventDefault = jest.fn();
         const getAsString = jest.fn();
-        (event as any).clipboardData = {items: [{getAsString, kind: 'string', type: 'text/plain'}],
+        (event as any).clipboardData = {
+            items: [{getAsString, kind: 'string', type: 'text/plain'}],
             types: ['text/plain'],
             getData: () => {
                 return '';
-            }};
+            },
+        };
 
         const ref = React.createRef<FileUploadClass>();
         renderWithContext(
@@ -292,10 +294,7 @@ describe('components/FileUpload', () => {
         expect(uploadFile).toHaveBeenCalledTimes(2);
 
         expect(baseProps.onUploadStart).toHaveBeenCalledTimes(1);
-        expect(baseProps.onUploadStart).toHaveBeenCalledWith(
-            Array(2).fill(expect.stringMatching(generatedIdRegex)),
-            baseProps.channelId,
-        );
+        expect(baseProps.onUploadStart).toHaveBeenCalledWith(Array(2).fill(expect.stringMatching(generatedIdRegex)), baseProps.channelId);
 
         expect(baseProps.onUploadError).toHaveBeenCalledTimes(1);
         expect(baseProps.onUploadError).toHaveBeenCalledWith(null);

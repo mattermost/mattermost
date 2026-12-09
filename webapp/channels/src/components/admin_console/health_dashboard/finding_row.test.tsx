@@ -89,10 +89,7 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         expect(screen.queryByText('Warning')).not.toBeInTheDocument();
     });
 
-    test.each([
-        ['unknown' as const],
-        ['resolved' as const],
-    ])('hideSeverity omits the badge of a %s finding but keeps the severity in the detail', (state) => {
+    test.each([['unknown' as const], ['resolved' as const]])('hideSeverity omits the badge of a %s finding but keeps the severity in the detail', (state) => {
         renderRow(makeFinding({state, severity: 'warning'}), {hideSeverity: true, expanded: true});
 
         expect(screen.queryByTestId('healthFindingBadge')).not.toBeInTheDocument();
@@ -102,7 +99,7 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
     });
 
     test('an unknown finding shows its message as the cause and how long it has been unable to run', () => {
-        renderRow(makeFinding({state: 'unknown', message: 'Config section unavailable.', state_since: now - (125 * 60000)}));
+        renderRow(makeFinding({state: 'unknown', message: 'Config section unavailable.', state_since: now - 125 * 60000}));
 
         expect(screen.getByText('Config section unavailable.')).toBeInTheDocument();
         expect(screen.getByTestId('healthFindingBadge')).toHaveTextContent(/^Couldn't run$/);
@@ -117,22 +114,25 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
     });
 
     test('a resolved finding says when it resolved', () => {
-        renderRow(makeFinding({state: 'resolved', state_since: now - (2 * 60 * 60000)}));
+        renderRow(makeFinding({state: 'resolved', state_since: now - 2 * 60 * 60000}));
 
         expect(screen.getByTestId('healthFindingBadge')).toHaveTextContent(/^Resolved$/);
         expect(screen.getByRole('button', {name: /Resolved 2 hours ago/})).toBeInTheDocument();
     });
 
     test('a finding resolved because its node left says so instead of claiming it was fixed', () => {
-        renderRow(makeFinding({
-            scope: 'node-3',
-            state: 'resolved',
-            state_since: now - (2 * 60 * 60000),
-            last_seen_at: now - (3 * 60 * 60000),
-            message: 'PushNotificationServer http://push.example.com uses http://.',
-            details: {url: 'http://push.example.com'},
-            resolved_reason: 'node_left',
-        }), {expanded: true, hideSeverity: true});
+        renderRow(
+            makeFinding({
+                scope: 'node-3',
+                state: 'resolved',
+                state_since: now - 2 * 60 * 60000,
+                last_seen_at: now - 3 * 60 * 60000,
+                message: 'PushNotificationServer http://push.example.com uses http://.',
+                details: {url: 'http://push.example.com'},
+                resolved_reason: 'node_left',
+            }),
+            {expanded: true, hideSeverity: true},
+        );
 
         const row = screen.getByTestId('healthFinding-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
         expect(row).toHaveClass('HealthFinding--nodeLeft');
@@ -150,7 +150,7 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
     });
 
     test('a resolved finding with no resolved reason is not shown as a node that left', () => {
-        renderRow(makeFinding({state: 'resolved', scope: 'node-3', state_since: now - (2 * 60 * 60000)}), {expanded: true});
+        renderRow(makeFinding({state: 'resolved', scope: 'node-3', state_since: now - 2 * 60 * 60000}), {expanded: true});
 
         expect(screen.getByTestId('healthFinding-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')).not.toHaveClass('HealthFinding--nodeLeft');
         expect(screen.getByTestId('healthFindingBadge')).toHaveTextContent(/^Resolved$/);
@@ -241,11 +241,8 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         expect(within(detail).getByText('Node').nextElementSibling).toHaveTextContent('node-3');
     });
 
-    test.each([
-        ['resolved' as const],
-        ['unknown' as const],
-    ])('a %s finding shows its severity but not when it was first detected', (state) => {
-        renderRow(makeFinding({state, first_seen_at: now - (3 * 24 * 60 * 60000), state_since: now - 60000}), {expanded: true});
+    test.each([['resolved' as const], ['unknown' as const]])('a %s finding shows its severity but not when it was first detected', (state) => {
+        renderRow(makeFinding({state, first_seen_at: now - 3 * 24 * 60 * 60000, state_since: now - 60000}), {expanded: true});
 
         const detail = expandedDetail();
         expect(detailTerms(detail)).toEqual(['Severity', 'url']);
@@ -351,10 +348,7 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
     });
 
     describe('mute', () => {
-        test.each([
-            ['firing' as const],
-            ['unknown' as const],
-        ])('a %s finding offers Mute next to the row, without expanding it', async (state) => {
+        test.each([['firing' as const], ['unknown' as const]])('a %s finding offers Mute next to the row, without expanding it', async (state) => {
             const {onMute, onToggle} = renderRow(makeFinding({state}));
 
             await userEvent.click(screen.getByRole('button', {name: 'Mute'}));
@@ -371,10 +365,9 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         });
 
         test('a muted finding offers Unmute and says who muted it and when', async () => {
-            const {onUnmute} = renderRow(
-                makeFinding({muted_at: now - (3 * 60 * 60000), muted_by: 'user1'}),
-                {state: {entities: {users: {profiles: {user1: {id: 'user1', username: 'alice', first_name: '', last_name: '', nickname: ''}}}}}},
-            );
+            const {onUnmute} = renderRow(makeFinding({muted_at: now - 3 * 60 * 60000, muted_by: 'user1'}), {
+                state: {entities: {users: {profiles: {user1: {id: 'user1', username: 'alice', first_name: '', last_name: '', nickname: ''}}}}},
+            });
 
             expect(screen.getByTestId('healthFindingMutedBy')).toHaveTextContent('Muted by @alice 3 hours ago');
             expect(screen.queryByRole('button', {name: 'Mute'})).not.toBeInTheDocument();
@@ -385,22 +378,22 @@ describe('components/admin_console/health_dashboard/finding_row', () => {
         });
 
         test('a finding muted moments ago says just now', () => {
-            renderRow(
-                makeFinding({muted_at: Date.now(), muted_by: 'user1'}),
-                {state: {entities: {users: {profiles: {user1: {id: 'user1', username: 'alice', first_name: '', last_name: '', nickname: ''}}}}}},
-            );
+            renderRow(makeFinding({muted_at: Date.now(), muted_by: 'user1'}), {
+                state: {entities: {users: {profiles: {user1: {id: 'user1', username: 'alice', first_name: '', last_name: '', nickname: ''}}}}},
+            });
 
             expect(screen.getByTestId('healthFindingMutedBy')).toHaveTextContent('Muted by @alice just now');
         });
 
         test('the muter is shown by full name, with their avatar, when names are displayed that way', () => {
-            renderRow(
-                makeFinding({muted_at: now - (3 * 60 * 60000), muted_by: 'user1'}),
-                {state: {entities: {
-                    general: {config: {TeammateNameDisplay: 'full_name'}},
-                    users: {profiles: {user1: {id: 'user1', username: 'alice', first_name: 'Alice', last_name: 'Liddell', nickname: ''}}},
-                }}},
-            );
+            renderRow(makeFinding({muted_at: now - 3 * 60 * 60000, muted_by: 'user1'}), {
+                state: {
+                    entities: {
+                        general: {config: {TeammateNameDisplay: 'full_name'}},
+                        users: {profiles: {user1: {id: 'user1', username: 'alice', first_name: 'Alice', last_name: 'Liddell', nickname: ''}}},
+                    },
+                },
+            });
 
             const mutedBy = screen.getByTestId('healthFindingMutedBy');
             expect(mutedBy).toHaveTextContent('Muted by Alice Liddell 3 hours ago');

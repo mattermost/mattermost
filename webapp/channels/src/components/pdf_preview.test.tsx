@@ -3,7 +3,6 @@
 
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import React from 'react';
-
 // All pdfjs-dist/* imports map to the same file via moduleNameMapper.
 // Use the imported reference directly — separate jest.mock() calls for different
 // pdfjs paths resolve to the same key and silently overwrite each other.
@@ -51,14 +50,19 @@ describe('component/PDFPreview', () => {
 
     beforeEach(() => {
         mockGetDocument.mockReset();
-        mockGetDocument.mockReturnValue(loadingTask(Promise.resolve({
-            numPages: 3,
-            getPage: (i: number) => Promise.resolve({
-                pageIndex: i,
-                getViewport: () => ({height: 100, width: 100}),
-                render: () => ({promise: Promise.resolve()}),
-            }),
-        })));
+        mockGetDocument.mockReturnValue(
+            loadingTask(
+                Promise.resolve({
+                    numPages: 3,
+                    getPage: (i: number) =>
+                        Promise.resolve({
+                            pageIndex: i,
+                            getViewport: () => ({height: 100, width: 100}),
+                            render: () => ({promise: Promise.resolve()}),
+                        }),
+                }),
+            ),
+        );
     });
 
     test('should render not successful', async () => {
@@ -66,9 +70,7 @@ describe('component/PDFPreview', () => {
         mockGetDocument.mockReturnValue(loadingTask(Promise.reject(new Error('Failed to load PDF'))));
 
         // Use renderWithContext because FileInfoPreview requires Redux store
-        const {container} = renderWithContext(
-            <PDFPreview {...requiredProps}/>,
-        );
+        const {container} = renderWithContext(<PDFPreview {...requiredProps} />);
 
         // Wait for loading to complete (and fail)
         await waitFor(() => {
@@ -77,9 +79,7 @@ describe('component/PDFPreview', () => {
     });
 
     test('should update state with new value from props when prop changes', async () => {
-        const {container, rerender} = render(
-            <PDFPreview {...requiredProps}/>,
-        );
+        const {container, rerender} = render(<PDFPreview {...requiredProps} />);
 
         // Wait for initial PDF to load
         await waitFor(() => {
@@ -105,21 +105,21 @@ describe('component/PDFPreview', () => {
         });
 
         // Verify getDocument was called with new URL
-        expect(mockGetDocument).toHaveBeenLastCalledWith(
-            expect.objectContaining({url: newFileUrl}),
-        );
+        expect(mockGetDocument).toHaveBeenLastCalledWith(expect.objectContaining({url: newFileUrl}));
     });
 
     test('should return correct state when onDocumentLoad is called', async () => {
         // Test with 0 pages
-        mockGetDocument.mockReturnValueOnce(loadingTask(Promise.resolve({
-            numPages: 0,
-            getPage: jest.fn(),
-        })));
-
-        const {container, rerender} = render(
-            <PDFPreview {...requiredProps}/>,
+        mockGetDocument.mockReturnValueOnce(
+            loadingTask(
+                Promise.resolve({
+                    numPages: 0,
+                    getPage: jest.fn(),
+                }),
+            ),
         );
+
+        const {container, rerender} = render(<PDFPreview {...requiredProps} />);
 
         // Wait for PDF to load with 0 pages
         await waitFor(() => {
@@ -130,14 +130,19 @@ describe('component/PDFPreview', () => {
         expect(container.querySelectorAll('canvas')).toHaveLength(0);
 
         // Test with 100 pages
-        mockGetDocument.mockReturnValueOnce(loadingTask(Promise.resolve({
-            numPages: 100,
-            getPage: (i: number) => Promise.resolve({
-                pageIndex: i,
-                getViewport: () => ({height: 100, width: 100}),
-                render: () => ({promise: Promise.resolve()}),
-            }),
-        })));
+        mockGetDocument.mockReturnValueOnce(
+            loadingTask(
+                Promise.resolve({
+                    numPages: 100,
+                    getPage: (i: number) =>
+                        Promise.resolve({
+                            pageIndex: i,
+                            getViewport: () => ({height: 100, width: 100}),
+                            render: () => ({promise: Promise.resolve()}),
+                        }),
+                }),
+            ),
+        );
 
         const newFileUrl = 'https://another-url';
         rerender(
@@ -171,8 +176,17 @@ describe('component/PDFPreview', () => {
         expect(container.querySelectorAll('canvas')).toHaveLength(1);
     });
 
-    test('should report the first page\'s aspect ratio once it renders', async () => {
-        mockGetDocument.mockReturnValue(loadingTask(Promise.resolve(mockDocument(2, jest.fn(() => Promise.resolve(mockPage(100, 200)))))));
+    test("should report the first page's aspect ratio once it renders", async () => {
+        mockGetDocument.mockReturnValue(
+            loadingTask(
+                Promise.resolve(
+                    mockDocument(
+                        2,
+                        jest.fn(() => Promise.resolve(mockPage(100, 200))),
+                    ),
+                ),
+            ),
+        );
         const onFirstPageRendered = jest.fn();
 
         render(
@@ -186,7 +200,7 @@ describe('component/PDFPreview', () => {
         expect(onFirstPageRendered).toHaveBeenCalledTimes(1);
     });
 
-    test('should call onLoadError when the PDF can\'t be loaded', async () => {
+    test("should call onLoadError when the PDF can't be loaded", async () => {
         const log = jest.spyOn(console, 'log').mockImplementation(() => {});
         mockGetDocument.mockReturnValue(loadingTask(Promise.reject(new Error('Failed to load PDF'))));
         const onLoadError = jest.fn();
@@ -205,11 +219,9 @@ describe('component/PDFPreview', () => {
     test('should show the latest file when an earlier file finishes loading last', async () => {
         const first = deferred<ReturnType<typeof mockDocument>>();
         const second = deferred<ReturnType<typeof mockDocument>>();
-        mockGetDocument.
-            mockReturnValueOnce(loadingTask(first.promise)).
-            mockReturnValueOnce(loadingTask(second.promise));
+        mockGetDocument.mockReturnValueOnce(loadingTask(first.promise)).mockReturnValueOnce(loadingTask(second.promise));
 
-        const {container, rerender} = render(<PDFPreview {...requiredProps}/>);
+        const {container, rerender} = render(<PDFPreview {...requiredProps} />);
         rerender(
             <PDFPreview
                 {...requiredProps}
@@ -225,17 +237,21 @@ describe('component/PDFPreview', () => {
         expect(container.querySelectorAll('canvas')).toHaveLength(2);
     });
 
-    test('should draw the new file\'s first page when the old file\'s page finishes last', async () => {
+    test("should draw the new file's first page when the old file's page finishes last", async () => {
         const oldPage = deferred<ReturnType<typeof mockPage>>();
-        const oldDocument = mockDocument(1, jest.fn(() => oldPage.promise));
+        const oldDocument = mockDocument(
+            1,
+            jest.fn(() => oldPage.promise),
+        );
         const newRender = jest.fn(() => ({promise: Promise.resolve()}));
-        const newDocument = mockDocument(1, jest.fn(() => Promise.resolve({getViewport: () => ({width: 100, height: 200}), render: newRender})));
+        const newDocument = mockDocument(
+            1,
+            jest.fn(() => Promise.resolve({getViewport: () => ({width: 100, height: 200}), render: newRender})),
+        );
         const newLoad = deferred<ReturnType<typeof mockDocument>>();
-        mockGetDocument.
-            mockReturnValueOnce(loadingTask(Promise.resolve(oldDocument))).
-            mockReturnValueOnce(loadingTask(newLoad.promise));
+        mockGetDocument.mockReturnValueOnce(loadingTask(Promise.resolve(oldDocument))).mockReturnValueOnce(loadingTask(newLoad.promise));
 
-        const {rerender} = render(<PDFPreview {...requiredProps}/>);
+        const {rerender} = render(<PDFPreview {...requiredProps} />);
 
         // # The old file starts drawing its first page, then the file changes
         await waitFor(() => expect(oldDocument.getPage).toHaveBeenCalledWith(1));
@@ -259,11 +275,9 @@ describe('component/PDFPreview', () => {
         const second = mockDocument(1);
         const firstTask = loadingTask(Promise.resolve(mockDocument(1)));
         const secondTask = loadingTask(Promise.resolve(second));
-        mockGetDocument.
-            mockReturnValueOnce(firstTask).
-            mockReturnValueOnce(secondTask);
+        mockGetDocument.mockReturnValueOnce(firstTask).mockReturnValueOnce(secondTask);
 
-        const {container, rerender} = render(<PDFPreview {...requiredProps}/>);
+        const {container, rerender} = render(<PDFPreview {...requiredProps} />);
         await waitFor(() => expect(container.querySelector('canvas')).toBeInTheDocument());
 
         rerender(
@@ -281,11 +295,9 @@ describe('component/PDFPreview', () => {
     test('should stop loading the previous file when the file changes before it loads', async () => {
         const firstLoad = deferred<ReturnType<typeof mockDocument>>();
         const firstTask = loadingTask(firstLoad.promise);
-        mockGetDocument.
-            mockReturnValueOnce(firstTask).
-            mockReturnValueOnce(loadingTask(Promise.resolve(mockDocument(1))));
+        mockGetDocument.mockReturnValueOnce(firstTask).mockReturnValueOnce(loadingTask(Promise.resolve(mockDocument(1))));
 
-        const {container, rerender} = render(<PDFPreview {...requiredProps}/>);
+        const {container, rerender} = render(<PDFPreview {...requiredProps} />);
         rerender(
             <PDFPreview
                 {...requiredProps}
@@ -305,7 +317,7 @@ describe('component/PDFPreview', () => {
         const task = loadingTask(deferred<ReturnType<typeof mockDocument>>().promise);
         mockGetDocument.mockReturnValueOnce(task);
 
-        const {unmount} = render(<PDFPreview {...requiredProps}/>);
+        const {unmount} = render(<PDFPreview {...requiredProps} />);
         unmount();
 
         expect(task.destroy).toHaveBeenCalledTimes(1);
@@ -315,10 +327,13 @@ describe('component/PDFPreview', () => {
         // Each draw stays in progress until the test ends, as a slow page would.
         const draws = deferred<void>();
         const render = jest.fn(() => ({promise: draws.promise, cancel: jest.fn()}));
-        const document = mockDocument(3, jest.fn(() => Promise.resolve({getViewport: () => ({width: 100, height: 100}), render})));
+        const document = mockDocument(
+            3,
+            jest.fn(() => Promise.resolve({getViewport: () => ({width: 100, height: 100}), render})),
+        );
         mockGetDocument.mockReturnValueOnce(loadingTask(Promise.resolve(document)));
 
-        renderWithContext(<PDFPreview {...requiredProps}/>);
+        renderWithContext(<PDFPreview {...requiredProps} />);
         await waitFor(() => expect(render).toHaveBeenCalledTimes(3));
 
         // # Wait past the 100ms visibility check that runs after each page loads
@@ -338,13 +353,14 @@ describe('component/PDFPreview', () => {
             rejectFirstDraw = reject;
         });
         const cancel = jest.fn(() => rejectFirstDraw(new Error('Rendering cancelled, page 1')));
-        const render = jest.fn().
-            mockReturnValueOnce({promise: firstDraw, cancel}).
-            mockReturnValue({promise: Promise.resolve(), cancel: jest.fn()});
-        const document = mockDocument(1, jest.fn(() => Promise.resolve({getViewport: () => ({width: 100, height: 100}), render})));
+        const render = jest.fn().mockReturnValueOnce({promise: firstDraw, cancel}).mockReturnValue({promise: Promise.resolve(), cancel: jest.fn()});
+        const document = mockDocument(
+            1,
+            jest.fn(() => Promise.resolve({getViewport: () => ({width: 100, height: 100}), render})),
+        );
         mockGetDocument.mockReturnValueOnce(loadingTask(Promise.resolve(document)));
 
-        const {rerender} = renderWithContext(<PDFPreview {...requiredProps}/>);
+        const {rerender} = renderWithContext(<PDFPreview {...requiredProps} />);
         await waitFor(() => expect(render).toHaveBeenCalledTimes(1));
 
         // # Zoom while the first draw is still in progress
@@ -369,13 +385,15 @@ describe('component/PDFPreview', () => {
     test('should log a page that fails to draw and still draw the other pages', async () => {
         const log = jest.spyOn(console, 'log').mockImplementation(() => {});
         const good = jest.fn(() => ({promise: Promise.resolve(), cancel: jest.fn()}));
-        const getPage = jest.fn((pageNumber: number) => Promise.resolve({
-            getViewport: () => ({width: 100, height: 100}),
-            render: pageNumber === 1 ? () => ({promise: Promise.reject(new Error('corrupt page')), cancel: jest.fn()}) : good,
-        }));
+        const getPage = jest.fn((pageNumber: number) =>
+            Promise.resolve({
+                getViewport: () => ({width: 100, height: 100}),
+                render: pageNumber === 1 ? () => ({promise: Promise.reject(new Error('corrupt page')), cancel: jest.fn()}) : good,
+            }),
+        );
         mockGetDocument.mockReturnValueOnce(loadingTask(Promise.resolve({numPages: 3, getPage})));
 
-        renderWithContext(<PDFPreview {...requiredProps}/>);
+        renderWithContext(<PDFPreview {...requiredProps} />);
 
         // * The failure is logged rather than thrown, and pages 2 and 3 are drawn
         await waitFor(() => expect(log).toHaveBeenCalledWith(expect.stringContaining('corrupt page')));
@@ -387,7 +405,7 @@ describe('component/PDFPreview', () => {
         const task = loadingTask(Promise.resolve(mockDocument(1)));
         mockGetDocument.mockReturnValueOnce(task);
 
-        const {container, unmount} = render(<PDFPreview {...requiredProps}/>);
+        const {container, unmount} = render(<PDFPreview {...requiredProps} />);
         await waitFor(() => expect(container.querySelector('canvas')).toBeInTheDocument());
         unmount();
 

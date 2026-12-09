@@ -23,7 +23,7 @@ export function getScheme(state: GlobalState, id: string): Scheme {
 }
 
 export function makeGetSchemeChannels() {
-    return (createSelector(
+    return createSelector(
         'makeGetSchemeChannels',
         getAllChannels,
         (state: GlobalState, props: {schemeId: string}) => getScheme(state, props.schemeId),
@@ -48,13 +48,17 @@ export function makeGetSchemeChannels() {
             });
 
             return schemeChannels;
-        }) as (b: GlobalState, a: {
-        schemeId: string;
-    }) => Channel[]);
+        },
+    ) as (
+        b: GlobalState,
+        a: {
+            schemeId: string;
+        },
+    ) => Channel[];
 }
 
 export function makeGetSchemeTeams() {
-    return (createSelector(
+    return createSelector(
         'makeGetSchemeTeams',
         getTeams,
         (state: GlobalState, props: {schemeId: string}) => getScheme(state, props.schemeId),
@@ -79,7 +83,11 @@ export function makeGetSchemeTeams() {
             });
 
             return schemeTeams;
-        }) as (b: GlobalState, a: {
-        schemeId: string;
-    }) => Team[]);
+        },
+    ) as (
+        b: GlobalState,
+        a: {
+            schemeId: string;
+        },
+    ) => Team[];
 }

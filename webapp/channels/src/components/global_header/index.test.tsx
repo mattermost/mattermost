@@ -18,15 +18,9 @@ jest.mock('utils/products', () => ({
 }));
 
 // The controls are mocked so these tests stay focused on the header shell.
-jest.mock('./left_controls/left_controls', () => ({productId}: {productId?: string | null}) => (
-    <div id='mock-left-controls'>{productId}</div>
-));
-jest.mock('./center_controls/center_controls', () => ({productId}: {productId?: string | null}) => (
-    <div id='mock-center-controls'>{productId}</div>
-));
-jest.mock('./right_controls/right_controls', () => ({productId}: {productId?: string | null}) => (
-    <div id='mock-right-controls'>{productId}</div>
-));
+jest.mock('./left_controls/left_controls', () => ({productId}: {productId?: string | null}) => <div id='mock-left-controls'>{productId}</div>);
+jest.mock('./center_controls/center_controls', () => ({productId}: {productId?: string | null}) => <div id='mock-center-controls'>{productId}</div>);
+jest.mock('./right_controls/right_controls', () => ({productId}: {productId?: string | null}) => <div id='mock-right-controls'>{productId}</div>);
 
 describe('components/global/GlobalHeader', () => {
     const initialState = {
@@ -79,7 +73,7 @@ describe('components/global/GlobalHeader', () => {
             },
         };
 
-        renderWithContext(<GlobalHeader/>, state);
+        renderWithContext(<GlobalHeader />, state);
 
         expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     });
@@ -94,13 +88,13 @@ describe('components/global/GlobalHeader', () => {
             },
         };
 
-        renderWithContext(<GlobalHeader/>, state);
+        renderWithContext(<GlobalHeader />, state);
 
         expect(screen.queryByRole('banner')).not.toBeInTheDocument();
     });
 
     test('should render as a banner landmark when user is logged in and not in mobile view', () => {
-        renderWithContext(<GlobalHeader/>, loggedInState);
+        renderWithContext(<GlobalHeader />, loggedInState);
 
         expect(screen.getByRole('banner')).toBeInTheDocument();
     });
@@ -108,7 +102,7 @@ describe('components/global/GlobalHeader', () => {
     test('should pass the current product id to each of the controls', () => {
         jest.spyOn(productUtils, 'useCurrentProductId').mockReturnValue('product_id');
 
-        renderWithContext(<GlobalHeader/>, loggedInState);
+        renderWithContext(<GlobalHeader />, loggedInState);
 
         expect(screen.getByRole('banner')).toBeInTheDocument();
         expect(screen.getAllByText('product_id')).toHaveLength(3);

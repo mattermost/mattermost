@@ -5,20 +5,8 @@ import MuiMenuItem from '@mui/material/MenuItem';
 import type {MenuItemProps as MuiMenuItemProps} from '@mui/material/MenuItem';
 import {styled} from '@mui/material/styles';
 import cloneDeep from 'lodash/cloneDeep';
-import React, {
-    Children,
-    forwardRef,
-    isValidElement,
-    useContext,
-    useRef,
-} from 'react';
-import type {
-    ReactElement,
-    ReactNode,
-    KeyboardEvent,
-    MouseEvent,
-    AriaRole,
-} from 'react';
+import React, {Children, forwardRef, isValidElement, useContext, useRef} from 'react';
+import type {ReactElement, ReactNode, KeyboardEvent, MouseEvent, AriaRole} from 'react';
 import {useSelector} from 'react-redux';
 
 import {MenuItem as CompassMenuItem} from '@mattermost/compass-ui/components/menu-item';
@@ -31,7 +19,6 @@ import {isKeyPressed} from 'utils/keyboard';
 import {MenuContext, SubMenuContext} from './menu_context';
 
 export interface Props extends MuiMenuItemProps {
-
     /**
      * To support quick recognition of menu item. Could be icon, avatar or emoji.
      */
@@ -116,16 +103,7 @@ export interface Props extends MuiMenuItemProps {
  *     <Menu.Item/>
  * </Menu.Container>
  */
-export type FirstMenuItemProps = Omit<
-    Props,
-    'onClick' |
-    'leadingElement' |
-    'labels' |
-    'trailingElements' |
-    'isDestructive' |
-    'isLabelsRowLayout' |
-    'children'
->;
+export type FirstMenuItemProps = Omit<Props, 'onClick' | 'leadingElement' | 'labels' | 'trailingElements' | 'isDestructive' | 'isLabelsRowLayout' | 'children'>;
 
 /**
  * To be used as a child of Menu component.
@@ -221,10 +199,7 @@ export const MenuItem = forwardRef<HTMLLIElement, Props>((props, ref) => {
 
     // When both primary and secondary labels are passed, we need to apply minor changes to the styling. Check below in styled component for more details.
     // we count after converting to array as it removes falsy values from labels.props.children
-    const hasSecondaryLabel = labels &&
-        labels.props &&
-        labels.props.children &&
-        Children.count(Children.toArray(labels.props.children)) === 2;
+    const hasSecondaryLabel = labels && labels.props && labels.props.children && Children.count(Children.toArray(labels.props.children)) === 2;
 
     if (menuContext.compass) {
         return renderCompassMenuItem({
@@ -284,110 +259,107 @@ interface MenuItemStyledProps extends MuiMenuItemProps {
 }
 
 export const MenuItemStyled = styled(MuiMenuItem, {
-    shouldForwardProp: (prop) => prop !== 'isDestructive' &&
-        prop !== 'hasSecondaryLabel' && prop !== 'isLabelsRowLayout',
-})<MenuItemStyledProps>(
-    ({isDestructive = false, hasSecondaryLabel = false, isLabelsRowLayout = false}) => {
-        const hasOnlyPrimaryLabel = !hasSecondaryLabel;
-        const isRegular = !isDestructive;
+    shouldForwardProp: (prop) => prop !== 'isDestructive' && prop !== 'hasSecondaryLabel' && prop !== 'isLabelsRowLayout',
+})<MenuItemStyledProps>(({isDestructive = false, hasSecondaryLabel = false, isLabelsRowLayout = false}) => {
+    const hasOnlyPrimaryLabel = !hasSecondaryLabel;
+    const isRegular = !isDestructive;
 
-        return ({
-            '&.MuiMenuItem-root': {
-                fontFamily: '"Open Sans", sans-serif',
+    return {
+        '&.MuiMenuItem-root': {
+            fontFamily: '"Open Sans", sans-serif',
+            color: isRegular ? 'var(--center-channel-color)' : 'var(--error-text)',
+            padding: '6px 20px',
+            display: 'flex',
+            flexDirection: 'row',
+            flexWrap: 'nowrap',
+            justifyContent: 'flex-start',
+            alignItems: hasOnlyPrimaryLabel || isLabelsRowLayout ? 'center' : 'flex-start',
+            minHeight: '36px',
+
+            // aria expanded to add the active styling on parent sub menu item
+            '&.Mui-active, &[aria-expanded="true"]': {
+                'background-color': isRegular ? 'rgba(var(--button-bg-rgb), 0.08)' : 'background-color: rgba(var(--error-text-color-rgb), 0.16)',
+            },
+
+            '&:hover': {
+                backgroundColor: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.08)' : 'var(--error-text)',
+                color: isDestructive && 'var(--button-color)',
+            },
+
+            '&.Mui-disabled': {
+                color: 'rgba(var(--center-channel-color-rgb), 0.32)',
+            },
+
+            '&.Mui-focusVisible': {
+                boxShadow: isRegular ? '0 0 0 2px var(--sidebar-text-active-border) inset' : '0 0 0 2px rgba(var(--button-color-rgb), 0.16) inset',
+                backgroundColor: isRegular ? 'var(--center-channel-bg)' : 'var(--error-text)',
+                color: isDestructive && 'var(--button-color)',
+            },
+            '&.Mui-focusVisible .label-elements>:last-child, &.Mui-focusVisible .label-elements>:first-child, &.Mui-focusVisible .label-elements>:only-child': {
+                color: isDestructive && 'var(--button-color)',
+            },
+            '&.Mui-focusVisible .leading-element, &.Mui-focusVisible .trailing-elements': {
+                color: isDestructive && 'var(--button-color)',
+            },
+
+            '&>.leading-element': {
+                width: '18px',
+                height: '18px',
+                marginInlineEnd: '10px',
+                color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.64)' : 'var(--error-text)',
+            },
+            '&:hover .leading-element': {
+                color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.8)' : 'var(--button-color)',
+            },
+
+            '&>.label-elements': {
+                display: 'flex',
+                flex: '1 0 auto',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                alignItems: 'flex-start',
+                flexWrap: 'nowrap',
+                alignSelf: 'stretch',
+                fontWeight: 400,
+                textAlign: 'start',
+                gap: '4px',
+                lineHeight: '16px',
+            },
+
+            '&>.label-elements>:last-child': {
+                fontSize: '12px',
+                color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.75)' : 'var(--error-text)',
+            },
+            '&:hover .label-elements>:last-child': {
+                color: isDestructive && 'var(--button-color)',
+            },
+
+            '&>.label-elements>:first-child, &>.label-elements>:only-child': {
+                fontSize: '14px',
                 color: isRegular ? 'var(--center-channel-color)' : 'var(--error-text)',
-                padding: '6px 20px',
+            },
+            '&:hover .label-elements>:first-child, &:hover .label-elements>:only-child': {
+                color: isDestructive && 'var(--button-color)',
+            },
+
+            '&>.trailing-elements': {
                 display: 'flex',
                 flexDirection: 'row',
                 flexWrap: 'nowrap',
-                justifyContent: 'flex-start',
-                alignItems: hasOnlyPrimaryLabel || isLabelsRowLayout ? 'center' : 'flex-start',
-                minHeight: '36px',
-
-                // aria expanded to add the active styling on parent sub menu item
-                '&.Mui-active, &[aria-expanded="true"]': {
-                    'background-color': isRegular ? 'rgba(var(--button-bg-rgb), 0.08)' : 'background-color: rgba(var(--error-text-color-rgb), 0.16)',
-                },
-
-                '&:hover': {
-                    backgroundColor: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.08)' : 'var(--error-text)',
-                    color: isDestructive && 'var(--button-color)',
-                },
-
-                '&.Mui-disabled': {
-                    color: 'rgba(var(--center-channel-color-rgb), 0.32)',
-                },
-
-                '&.Mui-focusVisible': {
-                    boxShadow: isRegular ? '0 0 0 2px var(--sidebar-text-active-border) inset' : '0 0 0 2px rgba(var(--button-color-rgb), 0.16) inset',
-                    backgroundColor: isRegular ? 'var(--center-channel-bg)' : 'var(--error-text)',
-                    color: isDestructive && 'var(--button-color)',
-                },
-                '&.Mui-focusVisible .label-elements>:last-child, &.Mui-focusVisible .label-elements>:first-child, &.Mui-focusVisible .label-elements>:only-child': {
-                    color: isDestructive && 'var(--button-color)',
-                },
-                '&.Mui-focusVisible .leading-element, &.Mui-focusVisible .trailing-elements': {
-                    color: isDestructive && 'var(--button-color)',
-                },
-
-                '&>.leading-element': {
-                    width: '18px',
-                    height: '18px',
-                    marginInlineEnd: '10px',
-                    color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.64)' : 'var(--error-text)',
-                },
-                '&:hover .leading-element': {
-                    color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.8)' : 'var(--button-color)',
-                },
-
-                '&>.label-elements': {
-                    display: 'flex',
-                    flex: '1 0 auto',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    alignItems: 'flex-start',
-                    flexWrap: 'nowrap',
-                    alignSelf: 'stretch',
-                    fontWeight: 400,
-                    textAlign: 'start',
-                    gap: '4px',
-                    lineHeight: '16px',
-                },
-
-                '&>.label-elements>:last-child': {
-                    fontSize: '12px',
-                    color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.75)' : 'var(--error-text)',
-                },
-                '&:hover .label-elements>:last-child': {
-                    color: isDestructive && 'var(--button-color)',
-                },
-
-                '&>.label-elements>:first-child, &>.label-elements>:only-child': {
-                    fontSize: '14px',
-                    color: isRegular ? 'var(--center-channel-color)' : 'var(--error-text)',
-                },
-                '&:hover .label-elements>:first-child, &:hover .label-elements>:only-child': {
-                    color: isDestructive && 'var(--button-color)',
-                },
-
-                '&>.trailing-elements': {
-                    display: 'flex',
-                    flexDirection: 'row',
-                    flexWrap: 'nowrap',
-                    justifyContent: 'flex-end',
-                    color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.75)' : 'var(--error-text)',
-                    marginInlineStart: '24px',
-                    gap: '4px',
-                    fontSize: '12px',
-                    lineHeight: '16px',
-                    alignItems: 'center',
-                },
-                '&:hover .trailing-elements': {
-                    color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.75)' : 'var(--button-color)',
-                },
+                justifyContent: 'flex-end',
+                color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.75)' : 'var(--error-text)',
+                marginInlineStart: '24px',
+                gap: '4px',
+                fontSize: '12px',
+                lineHeight: '16px',
+                alignItems: 'center',
             },
-        });
-    },
-);
+            '&:hover .trailing-elements': {
+                color: isRegular ? 'rgba(var(--center-channel-color-rgb), 0.75)' : 'var(--button-color)',
+            },
+        },
+    };
+});
 
 /**
  * Checks if the menu item was activated per WAI-ARIA guidelines.
@@ -404,17 +376,7 @@ function isCorrectKeyPressedOnMenuItem(event: MouseEvent<HTMLElement> | Keyboard
     return false;
 }
 
-const COMPASS_PASSTHROUGH = new Set([
-    'id',
-    'className',
-    'autoFocus',
-    'onMouseEnter',
-    'onMouseLeave',
-    'onMouseDown',
-    'onFocus',
-    'onBlur',
-    'title',
-]);
+const COMPASS_PASSTHROUGH = new Set(['id', 'className', 'autoFocus', 'onMouseEnter', 'onMouseLeave', 'onMouseDown', 'onFocus', 'onBlur', 'title']);
 
 function renderCompassMenuItem({
     labels,
@@ -435,7 +397,19 @@ function renderCompassMenuItem({
     trailingElements?: ReactNode;
     isDestructive?: boolean;
     role: AriaRole;
-    otherProps: Omit<Props, 'leadingElement' | 'labels' | 'trailingElements' | 'isDestructive' | 'isLabelsRowLayout' | 'children' | 'onClick' | 'role' | 'forceCloseOnSelect' | 'disableCloseOnSelect'>;
+    otherProps: Omit<
+        Props,
+        | 'leadingElement'
+        | 'labels'
+        | 'trailingElements'
+        | 'isDestructive'
+        | 'isLabelsRowLayout'
+        | 'children'
+        | 'onClick'
+        | 'role'
+        | 'forceCloseOnSelect'
+        | 'disableCloseOnSelect'
+    >;
     children?: ReactNode;
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
     onClick: (event: MouseEvent<HTMLElement>) => void;
@@ -493,4 +467,3 @@ function renderCompassMenuItem({
 function isRoleCheckboxOrRadio(role: AriaRole) {
     return role === 'menuitemcheckbox' || role === 'menuitemradio';
 }
-

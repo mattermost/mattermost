@@ -11,11 +11,7 @@ import PluggableErrorBoundary from 'plugins/pluggable/error_boundary';
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
 
-const usePluginItems = (
-    draft: PostDraft,
-    textboxRef: React.RefObject<TextboxClass | null>,
-    handleDraftChange: (draft: PostDraft) => void,
-) => {
+const usePluginItems = (draft: PostDraft, textboxRef: React.RefObject<TextboxClass | null>, handleDraftChange: (draft: PostDraft) => void) => {
     const postEditorActions = useSelector((state: GlobalState) => state.plugins.components.PostEditorAction);
 
     const getSelectedText = useCallback(() => {
@@ -27,14 +23,17 @@ const usePluginItems = (
         };
     }, [textboxRef]);
 
-    const updateText = useCallback((message: string) => {
-        handleDraftChange({
-            ...draft,
-            message,
-        });
+    const updateText = useCallback(
+        (message: string) => {
+            handleDraftChange({
+                ...draft,
+                message,
+            });
 
-        // Missing setting the state eventually?
-    }, [handleDraftChange, draft]);
+            // Missing setting the state eventually?
+        },
+        [handleDraftChange, draft],
+    );
 
     const items = useMemo(() => {
         return postEditorActions?.map((item) => {

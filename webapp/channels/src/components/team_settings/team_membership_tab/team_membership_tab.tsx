@@ -13,10 +13,7 @@ import type {JobType} from '@mattermost/types/jobs';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 import type {Team} from '@mattermost/types/teams';
 
-import {
-    createAccessControlTeamSyncJob,
-    getTeamAccessControlPolicy,
-} from 'mattermost-redux/actions/access_control';
+import {createAccessControlTeamSyncJob, getTeamAccessControlPolicy} from 'mattermost-redux/actions/access_control';
 import {getJobsByType} from 'mattermost-redux/actions/jobs';
 import {getTeamStats} from 'mattermost-redux/actions/teams';
 import {getAccessControlSettings} from 'mattermost-redux/selectors/entities/access_control';
@@ -30,13 +27,13 @@ import ConfirmModal from 'components/confirm_modal';
 import SystemPolicyIndicator from 'components/system_policy_indicator';
 import LoadingSpinner from 'components/widgets/loading/loading_spinner';
 import SaveChangesPanel, {type SaveChangesPanelState} from 'components/widgets/modals/components/save_changes_panel';
+import 'components/team_settings/team_access_policies_tab/sync_status_footer.scss';
 
 import {useChannelAccessControlActions} from 'hooks/useChannelAccessControlActions';
 import {ModalIdentifiers} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
-import 'components/team_settings/team_access_policies_tab/sync_status_footer.scss';
 import './team_membership_tab.scss';
 
 const MAX_USERS_SEARCH_LIMIT = 1000;
@@ -81,12 +78,7 @@ type Props = {
     setShowTabSwitchError: (error: boolean) => void;
 };
 
-function TeamMembershipTab({
-    team,
-    setAreThereUnsavedChanges,
-    showTabSwitchError,
-    setShowTabSwitchError,
-}: Props) {
+function TeamMembershipTab({team, setAreThereUnsavedChanges, showTabSwitchError, setShowTabSwitchError}: Props) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
@@ -207,7 +199,10 @@ function TeamMembershipTab({
             setSavedRuleStatus('checking');
             let editable = true;
             try {
-                const result = await dispatch(getTeamAccessControlPolicy(team.id)) as {data?: {policy: AccessControlPolicy | null; enforced: boolean; parent_policies?: AccessControlPolicy[]} | null; error?: unknown};
+                const result = (await dispatch(getTeamAccessControlPolicy(team.id))) as {
+                    data?: {policy: AccessControlPolicy | null; enforced: boolean; parent_policies?: AccessControlPolicy[]} | null;
+                    error?: unknown;
+                };
                 if (cancelled) {
                     return;
                 }
@@ -255,26 +250,34 @@ function TeamMembershipTab({
         setAreThereUnsavedChanges(unsaved);
     }, [expression, originalExpression, autoAddMembers, originalAutoAddMembers, setAreThereUnsavedChanges]);
 
-    const handleExpressionChange = useCallback((newExpression: string) => {
-        setExpression(newExpression);
-        setSaveChangesPanelState(undefined);
+    const handleExpressionChange = useCallback(
+        (newExpression: string) => {
+            setExpression(newExpression);
+            setSaveChangesPanelState(undefined);
 
-        // Auto-add can't apply without rules; clear it (not just disable it) so the
-        // checkbox doesn't sit greyed-out-but-checked when the last rule is removed.
-        if (!newExpression.trim() && systemPolicies.length === 0) {
-            setAutoAddMembers(false);
-        }
-    }, [systemPolicies]);
+            // Auto-add can't apply without rules; clear it (not just disable it) so the
+            // checkbox doesn't sit greyed-out-but-checked when the last rule is removed.
+            if (!newExpression.trim() && systemPolicies.length === 0) {
+                setAutoAddMembers(false);
+            }
+        },
+        [systemPolicies],
+    );
 
-    const handleParseError = useCallback((errorMessage?: string) => {
-        if (errorMessage?.includes('403') || errorMessage?.includes('Forbidden')) {
-            return;
-        }
-        setFormError(formatMessage({
-            id: 'team_settings.membership_tab.parse_error',
-            defaultMessage: 'Invalid expression format',
-        }));
-    }, [formatMessage]);
+    const handleParseError = useCallback(
+        (errorMessage?: string) => {
+            if (errorMessage?.includes('403') || errorMessage?.includes('Forbidden')) {
+                return;
+            }
+            setFormError(
+                formatMessage({
+                    id: 'team_settings.membership_tab.parse_error',
+                    defaultMessage: 'Invalid expression format',
+                }),
+            );
+        },
+        [formatMessage],
+    );
 
     const rulesLocked = savedRuleStatus === 'locked';
     const rulesEditable = savedRuleStatus === 'editable';
@@ -290,28 +293,33 @@ function TeamMembershipTab({
         setAutoAddMembers((prev) => !prev);
     }, [isEmptyRulesState]);
 
-    const validateSelfExclusion = useCallback(async (testExpression: string): Promise<boolean> => {
-        // Only strict (private) teams remove non-matching members, so self-exclusion
-        // is a real risk there. On advisory (public) teams the sync never removes, so
-        // don't block the admin from saving rules that exclude themselves.
-        if (team.allow_open_invite || !testExpression.trim()) {
-            return true;
-        }
-        try {
-            const result = await actions.validateExpressionAgainstRequester(testExpression);
-            if (!result.data?.requester_matches) {
-                setShowSelfExclusionModal(true);
+    const validateSelfExclusion = useCallback(
+        async (testExpression: string): Promise<boolean> => {
+            // Only strict (private) teams remove non-matching members, so self-exclusion
+            // is a real risk there. On advisory (public) teams the sync never removes, so
+            // don't block the admin from saving rules that exclude themselves.
+            if (team.allow_open_invite || !testExpression.trim()) {
+                return true;
+            }
+            try {
+                const result = await actions.validateExpressionAgainstRequester(testExpression);
+                if (!result.data?.requester_matches) {
+                    setShowSelfExclusionModal(true);
+                    return false;
+                }
+                return true;
+            } catch {
+                setFormError(
+                    formatMessage({
+                        id: 'team_settings.membership_tab.error.validation_failed',
+                        defaultMessage: 'Failed to validate access rules. Please try again.',
+                    }),
+                );
                 return false;
             }
-            return true;
-        } catch {
-            setFormError(formatMessage({
-                id: 'team_settings.membership_tab.error.validation_failed',
-                defaultMessage: 'Failed to validate access rules. Please try again.',
-            }));
-            return false;
-        }
-    }, [actions, formatMessage, team.allow_open_invite]);
+        },
+        [actions, formatMessage, team.allow_open_invite],
+    );
 
     // The sync enforces the team's own membership rule ANDed with the expressions of
     // any imported system/parent policies (see the server's ResolveRule/MergeExpressions).
@@ -424,10 +432,12 @@ function TeamMembershipTab({
 
             return true;
         } catch {
-            setFormError(formatMessage({
-                id: 'team_settings.membership_tab.save_error',
-                defaultMessage: 'Failed to save access rules',
-            }));
+            setFormError(
+                formatMessage({
+                    id: 'team_settings.membership_tab.save_error',
+                    defaultMessage: 'Failed to save access rules',
+                }),
+            );
             return false;
         } finally {
             setIsProcessingSave(false);
@@ -525,21 +535,25 @@ function TeamMembershipTab({
     // auto-add legend must not promise enforcement.
     let autoAddDescription: string;
     if (team.allow_open_invite) {
-        autoAddDescription = autoAddMembers ? formatMessage({
-            id: 'team_settings.membership_tab.auto_add_enabled_description_advisory',
-            defaultMessage: 'Qualifying users are automatically added as members and shown as recommended. No members are removed.',
-        }) : formatMessage({
-            id: 'team_settings.membership_tab.auto_add_disabled_description_advisory',
-            defaultMessage: 'Qualifying users are shown as recommended but are not added automatically. No one is blocked from joining.',
-        });
+        autoAddDescription = autoAddMembers
+            ? formatMessage({
+                  id: 'team_settings.membership_tab.auto_add_enabled_description_advisory',
+                  defaultMessage: 'Qualifying users are automatically added as members and shown as recommended. No members are removed.',
+              })
+            : formatMessage({
+                  id: 'team_settings.membership_tab.auto_add_disabled_description_advisory',
+                  defaultMessage: 'Qualifying users are shown as recommended but are not added automatically. No one is blocked from joining.',
+              });
     } else {
-        autoAddDescription = autoAddMembers ? formatMessage({
-            id: 'team_settings.membership_tab.auto_add_enabled_description',
-            defaultMessage: 'Qualifying users are automatically added as members, and members who no longer match will be removed.',
-        }) : formatMessage({
-            id: 'team_settings.membership_tab.auto_add_disabled_description',
-            defaultMessage: 'Access rules will restrict who can join the team, but qualifying users will not be added automatically.',
-        });
+        autoAddDescription = autoAddMembers
+            ? formatMessage({
+                  id: 'team_settings.membership_tab.auto_add_enabled_description',
+                  defaultMessage: 'Qualifying users are automatically added as members, and members who no longer match will be removed.',
+              })
+            : formatMessage({
+                  id: 'team_settings.membership_tab.auto_add_disabled_description',
+                  defaultMessage: 'Access rules will restrict who can join the team, but qualifying users will not be added automatically.',
+              });
     }
 
     const removeRulesMessage = (
@@ -682,7 +696,7 @@ function TeamMembershipTab({
                         className='TeamMembershipTab__lockedNotice'
                         role='status'
                     >
-                        <i className='icon icon-information-outline'/>
+                        <i className='icon icon-information-outline' />
                         <span>
                             {isSystemAdmin ? (
                                 <FormattedMessage
@@ -728,7 +742,7 @@ function TeamMembershipTab({
                 </div>
             )}
 
-            <hr className='TeamMembershipTab__divider'/>
+            <hr className='TeamMembershipTab__divider' />
 
             <div className='TeamMembershipTab__autoAddSection'>
                 <div className='TeamMembershipTab__autoAddCheckboxContainer'>
@@ -748,23 +762,19 @@ function TeamMembershipTab({
                         </span>
                     </Checkbox>
                 </div>
-                <p className='TeamMembershipTab__autoAddDescription'>
-                    {autoAddDescription}
-                </p>
+                <p className='TeamMembershipTab__autoAddDescription'>{autoAddDescription}</p>
             </div>
 
             {hasPolicy && syncLoaded && (
                 <div className='SyncStatusFooter'>
-                    <i className='icon icon-information-outline SyncStatusFooter__icon'/>
-                    <span className='SyncStatusFooter__text'>
-                        {getSyncTimeText(lastSyncedAt, formatMessage)}
-                    </span>
+                    <i className='icon icon-information-outline SyncStatusFooter__icon' />
+                    <span className='SyncStatusFooter__text'>{getSyncTimeText(lastSyncedAt, formatMessage)}</span>
                     {syncing ? (
                         <>
                             <span className='SyncStatusFooter__syncing'>
                                 {formatMessage({id: 'team_settings.sync_status.syncing', defaultMessage: 'Syncing...'})}
                             </span>
-                            <LoadingSpinner/>
+                            <LoadingSpinner />
                         </>
                     ) : (
                         <button
@@ -821,17 +831,19 @@ function TeamMembershipTab({
 
             <ConfirmModal
                 show={showConfirmModal}
-                title={isRemovingAllRules ? (
-                    <FormattedMessage
-                        id='team_settings.membership_tab.confirm.remove_title'
-                        defaultMessage='Remove membership rules?'
-                    />
-                ) : (
-                    <FormattedMessage
-                        id='team_settings.membership_tab.confirm.title'
-                        defaultMessage='Save team membership rules?'
-                    />
-                )}
+                title={
+                    isRemovingAllRules ? (
+                        <FormattedMessage
+                            id='team_settings.membership_tab.confirm.remove_title'
+                            defaultMessage='Remove membership rules?'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='team_settings.membership_tab.confirm.title'
+                            defaultMessage='Save team membership rules?'
+                        />
+                    )
+                }
                 message={confirmModalMessage}
                 confirmButtonText={confirmModalButtonText}
                 cancelButtonText={

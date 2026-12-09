@@ -22,18 +22,13 @@ interface MonacoLanguageProviderProps {
 export function MonacoLanguageProvider({schemas}: MonacoLanguageProviderProps) {
     useEffect(() => {
         // Register our custom expression language
-        if (
-            !monaco.languages.
-                getLanguages().
-                some((lang) => lang.id === POLICY_LANGUAGE_NAME)
-        ) {
+        if (!monaco.languages.getLanguages().some((lang) => lang.id === POLICY_LANGUAGE_NAME)) {
             monaco.languages.register({id: POLICY_LANGUAGE_NAME});
 
             // Define language tokenizer
             monaco.languages.setMonarchTokensProvider(POLICY_LANGUAGE_NAME, {
                 tokenizer: {
                     root: [
-
                         // Comments
                         [/\/\/.*$/, 'comment'],
 
@@ -55,10 +50,7 @@ export function MonacoLanguageProvider({schemas}: MonacoLanguageProviderProps) {
                         [/"([^"\\]|\\.)*$/, 'string.invalid'],
                         [/"/, {token: 'string.quote', bracket: '@open', next: '@string'}],
                         [/'([^'\\]|\\.)*$/, 'string.invalid'],
-                        [
-                            /'/,
-                            {token: 'string.quote', bracket: '@open', next: '@string2'},
-                        ],
+                        [/'/, {token: 'string.quote', bracket: '@open', next: '@string2'}],
 
                         // Numbers
                         [/\d+/, 'number'],
@@ -130,69 +122,85 @@ export function MonacoLanguageProvider({schemas}: MonacoLanguageProviderProps) {
         };
 
         // Create a completion item provider for our language
-        const disposable = monaco.languages.registerCompletionItemProvider(
-            'expressionLanguage',
-            {
-                triggerCharacters: ['.', ' ', '"', "'", '='],
-                provideCompletionItems: (model, position) => {
-                    const lineNumber = position.lineNumber;
-                    const column = position.column;
-                    const lineContent = model.getLineContent(lineNumber);
-                    const textBeforePosition = lineContent.substring(0, column - 1);
+        const disposable = monaco.languages.registerCompletionItemProvider('expressionLanguage', {
+            triggerCharacters: ['.', ' ', '"', "'", '='],
+            provideCompletionItems: (model, position) => {
+                const lineNumber = position.lineNumber;
+                const column = position.column;
+                const lineContent = model.getLineContent(lineNumber);
+                const textBeforePosition = lineContent.substring(0, column - 1);
 
-                    // Check if we're after an operator that expects a value
-                    // Pattern: path followed by an operator that expects a value
-                    const valueOperatorPattern =
-                        /(\w+(?:\.\w+)*)\s+(==|!=|>|<|>=|<=)\s+["']?(\w*)$/;
-                    const valueMatch = textBeforePosition.match(valueOperatorPattern);
+                // Check if we're after an operator that expects a value
+                // Pattern: path followed by an operator that expects a value
+                const valueOperatorPattern = /(\w+(?:\.\w+)*)\s+(==|!=|>|<|>=|<=)\s+["']?(\w*)$/;
+                const valueMatch = textBeforePosition.match(valueOperatorPattern);
 
-                    if (valueMatch) {
-                        const [, fullPath, , currentValue] = valueMatch;
+                if (valueMatch) {
+                    const [, fullPath, , currentValue] = valueMatch;
 
-                        // Get values for this full path
-                        const allowedValues = getValuesForPath(fullPath);
+                    // Get values for this full path
+                    const allowedValues = getValuesForPath(fullPath);
 
-                        if (allowedValues && allowedValues.length > 0) {
-                            // Create range that includes the characters already typed
-                            const wordStartColumn = column - currentValue.length;
-
-                            return {
-                                suggestions: allowedValues.
-                                    filter((val) =>
-                                        val.
-                                            toString().
-                                            toLowerCase().
-                                            startsWith(currentValue.toLowerCase()),
-                                    ).
-                                    map((val) => ({
-                                        label: val.toString(),
-                                        kind: monaco.languages.CompletionItemKind.Value,
-                                        insertText: `"${val}"`,
-                                        range: {
-                                            startLineNumber: lineNumber,
-                                            startColumn: wordStartColumn,
-                                            endLineNumber: lineNumber,
-                                            endColumn: column,
-                                        },
-                                    })),
-                            };
-                        }
-                    }
-
-                    // Check if we should suggest operators
-                    // Pattern: an entity (word possibly with dots) followed by space
-                    const operatorPattern = /(\w+(?:\.\w+)*)\s+$/;
-                    const operatorMatch = textBeforePosition.match(operatorPattern);
-
-                    if (operatorMatch) {
-                        // We have an entity followed by space - suggest operators
-                        const operators = ['&&', '||', '==', '!=', 'in'];
+                    if (allowedValues && allowedValues.length > 0) {
+                        // Create range that includes the characters already typed
+                        const wordStartColumn = column - currentValue.length;
 
                         return {
-                            suggestions: operators.map((op) => ({
-                                label: op,
-                                kind: monaco.languages.CompletionItemKind.Operator,
-                                insertText: op + ' ',
+                            suggestions: allowedValues
+                                .filter((val) => val.toString().toLowerCase().startsWith(currentValue.toLowerCase()))
+                                .map((val) => ({
+                                    label: val.toString(),
+                                    kind: monaco.languages.CompletionItemKind.Value,
+                                    insertText: `"${val}"`,
+                                    range: {
+                                        startLineNumber: lineNumber,
+                                        startColumn: wordStartColumn,
+                                        endLineNumber: lineNumber,
+                                        endColumn: column,
+                                    },
+                                })),
+                        };
+                    }
+                }
+
+                // Check if we should suggest operators
+                // Pattern: an entity (word possibly with dots) followed by space
+                const operatorPattern = /(\w+(?:\.\w+)*)\s+$/;
+                const operatorMatch = textBeforePosition.match(operatorPattern);
+
+                if (operatorMatch) {
+                    // We have an entity followed by space - suggest operators
+                    const operators = ['&&', '||', '==', '!=', 'in'];
+
+                    return {
+                        suggestions: operators.map((op) => ({
+                            label: op,
+                            kind: monaco.languages.CompletionItemKind.Operator,
+                            insertText: op + ' ',
+                            range: {
+                                startLineNumber: lineNumber,
+                                startColumn: column,
+                                endLineNumber: lineNumber,
+                                endColumn: column,
+                            },
+                        })),
+                    };
+                }
+
+                // Check for dot completion (property access)
+                const dotMatch = textBeforePosition.match(/(\w+)(?:\.(\w+))*\.$/);
+                if (dotMatch) {
+                    const fullPath = dotMatch[0].slice(0, -1); // Remove trailing dot
+
+                    // Get properties for this path
+                    const properties = getPropertiesFromPath(fullPath);
+
+                    if (properties.length > 0) {
+                        return {
+                            suggestions: properties.map((field) => ({
+                                label: field,
+                                kind: monaco.languages.CompletionItemKind.Field,
+                                insertText: field,
                                 range: {
                                     startLineNumber: lineNumber,
                                     startColumn: column,
@@ -202,68 +210,37 @@ export function MonacoLanguageProvider({schemas}: MonacoLanguageProviderProps) {
                             })),
                         };
                     }
+                }
 
-                    // Check for dot completion (property access)
-                    const dotMatch = textBeforePosition.match(/(\w+)(?:\.(\w+))*\.$/);
-                    if (dotMatch) {
-                        const fullPath = dotMatch[0].slice(0, -1); // Remove trailing dot
+                // When not after a dot or space, suggest root objects
+                const wordMatch = textBeforePosition.match(/(?:^|\s+|[&|=!<>()]|\()(\w*)$/);
+                if (wordMatch) {
+                    const word = wordMatch[1] || '';
+                    const wordStartColumn = column - word.length;
 
-                        // Get properties for this path
-                        const properties = getPropertiesFromPath(fullPath);
+                    // Filter schemas that are root objects (don't contain dots)
+                    const rootSchemas = Object.keys(schemas).filter((key) => !key.includes('.'));
 
-                        if (properties.length > 0) {
-                            return {
-                                suggestions: properties.map((field) => ({
-                                    label: field,
-                                    kind: monaco.languages.CompletionItemKind.Field,
-                                    insertText: field,
-                                    range: {
-                                        startLineNumber: lineNumber,
-                                        startColumn: column,
-                                        endLineNumber: lineNumber,
-                                        endColumn: column,
-                                    },
-                                })),
-                            };
-                        }
-                    }
+                    const suggestions = rootSchemas
+                        .filter((schema) => schema.toLowerCase().startsWith(word.toLowerCase()))
+                        .map((schema) => ({
+                            label: schema,
+                            kind: monaco.languages.CompletionItemKind.Class,
+                            insertText: schema,
+                            range: {
+                                startLineNumber: lineNumber,
+                                startColumn: wordStartColumn,
+                                endLineNumber: lineNumber,
+                                endColumn: column,
+                            },
+                        }));
 
-                    // When not after a dot or space, suggest root objects
-                    const wordMatch = textBeforePosition.match(
-                        /(?:^|\s+|[&|=!<>()]|\()(\w*)$/,
-                    );
-                    if (wordMatch) {
-                        const word = wordMatch[1] || '';
-                        const wordStartColumn = column - word.length;
+                    return {suggestions};
+                }
 
-                        // Filter schemas that are root objects (don't contain dots)
-                        const rootSchemas = Object.keys(schemas).filter(
-                            (key) => !key.includes('.'),
-                        );
-
-                        const suggestions = rootSchemas.
-                            filter((schema) =>
-                                schema.toLowerCase().startsWith(word.toLowerCase()),
-                            ).
-                            map((schema) => ({
-                                label: schema,
-                                kind: monaco.languages.CompletionItemKind.Class,
-                                insertText: schema,
-                                range: {
-                                    startLineNumber: lineNumber,
-                                    startColumn: wordStartColumn,
-                                    endLineNumber: lineNumber,
-                                    endColumn: column,
-                                },
-                            }));
-
-                        return {suggestions};
-                    }
-
-                    return {suggestions: []};
-                },
+                return {suggestions: []};
             },
-        );
+        });
 
         // Cleanup function
         return () => {

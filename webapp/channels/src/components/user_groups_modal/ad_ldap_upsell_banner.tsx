@@ -55,10 +55,19 @@ function ADLDAPUpsellBanner() {
 
     const confirmBanner = (
         <div className='ad_ldap_upsell_confirm'>
-            <div className='upsell-confirm-backdrop'/>
+            <div className='upsell-confirm-backdrop' />
             <div className='upsell-confirm-foreground'>
                 <p className='title'>{formatMessage({id: 'adldap_upsell_banner.confirm.title', defaultMessage: 'Your trial has started!'})}</p>
-                <p className='subtitle'>{formatMessage({id: 'adldap_upsell_banner.confirm.license_trial', defaultMessage: 'Welcome to your Mattermost Enterprise trial! It expires on {endDate}. You now have access to high-security Enterprise features, for free.'}, {endDate: moment(currentLicenseEndDate).tz(getBrowserTimezone()).format('MMMM Do YYYY')})}</p>
+                <p className='subtitle'>
+                    {formatMessage(
+                        {
+                            id: 'adldap_upsell_banner.confirm.license_trial',
+                            defaultMessage:
+                                'Welcome to your Mattermost Enterprise trial! It expires on {endDate}. You now have access to high-security Enterprise features, for free.',
+                        },
+                        {endDate: moment(currentLicenseEndDate).tz(getBrowserTimezone()).format('MMMM Do YYYY')},
+                    )}
+                </p>
                 <div className='btns-container'>
                     <button
                         className='confrim-btn learn-more'
@@ -94,7 +103,8 @@ function ADLDAPUpsellBanner() {
             className='ad-ldap-banner-btn'
             emphasis='link'
             onClick={() => setConfirmed(true)}
-        />);
+        />
+    );
 
     if (prevTrialed || isCloud) {
         btn = (
@@ -115,7 +125,7 @@ function ADLDAPUpsellBanner() {
             className='ad_ldap_upsell_banner'
         >
             <div className='message'>
-                <i className='icon icon-information-outline'/>
+                <i className='icon icon-information-outline' />
                 {formatMessage({id: 'adldap_upsell_banner.banner_message', defaultMessage: 'AD/LDAP group sync creates groups faster'})}
             </div>
             <div className='btn-container'>

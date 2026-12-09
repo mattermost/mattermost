@@ -18,7 +18,6 @@ const getTimeFormat: ComponentProps<typeof Timestamp>['useTime'] = (_, {hour, mi
 const getDateFormat: ComponentProps<typeof Timestamp>['useDate'] = {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'};
 
 type Props = {
-
     /*
      * If true, time will be rendered as a permalink to the post
      */
@@ -53,14 +52,7 @@ export default class PostTime extends React.PureComponent<Props> {
     };
 
     render() {
-        const {
-            eventTime,
-            isPermalink,
-            location,
-            postId,
-            teamUrl,
-            timestampProps = {},
-        } = this.props;
+        const {eventTime, isPermalink, location, postId, teamUrl, timestampProps = {}} = this.props;
 
         const postTime = (
             <Timestamp
@@ -71,24 +63,25 @@ export default class PostTime extends React.PureComponent<Props> {
             />
         );
 
-        const content = isMobile() || !isPermalink ? (
-            <div
-                role='presentation'
-                className='post__permalink post_permalink_mobile_view'
-            >
-                {postTime}
-            </div>
-        ) : (
-            <Link
-                id={`${location}_time_${postId}`}
-                to={`${teamUrl}/pl/${postId}`}
-                className='post__permalink'
-                onClick={this.handleClick}
-                aria-labelledby={eventTime.toString()}
-            >
-                {postTime}
-            </Link>
-        );
+        const content =
+            isMobile() || !isPermalink ? (
+                <div
+                    role='presentation'
+                    className='post__permalink post_permalink_mobile_view'
+                >
+                    {postTime}
+                </div>
+            ) : (
+                <Link
+                    id={`${location}_time_${postId}`}
+                    to={`${teamUrl}/pl/${postId}`}
+                    className='post__permalink'
+                    onClick={this.handleClick}
+                    aria-labelledby={eventTime.toString()}
+                >
+                    {postTime}
+                </Link>
+            );
 
         return (
             <WithTooltip

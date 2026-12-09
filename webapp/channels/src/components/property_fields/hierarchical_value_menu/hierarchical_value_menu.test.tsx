@@ -63,7 +63,7 @@ const renderStatefulMenu = (initialIds: string[], overrides: Partial<Hierarchica
             />
         );
     };
-    return renderWithContext(<Host/>);
+    return renderWithContext(<Host />);
 };
 
 describe('HierarchicalValueMenu', () => {
@@ -480,11 +480,7 @@ describe('HierarchicalValueMenu', () => {
         });
 
         test('leaves unrelated branches collapsed', async () => {
-            mockPageAll.mockResolvedValue([
-                ...hierarchy(),
-                opt('opt-sea', 'Sea Program'),
-                opt('opt-sub', 'Submarine', ['Sea Program']),
-            ]);
+            mockPageAll.mockResolvedValue([...hierarchy(), opt('opt-sea', 'Sea Program'), opt('opt-sub', 'Submarine', ['Sea Program'])]);
             renderMenu({selectedIds: ['opt-f18']});
 
             await openMenu();
@@ -634,10 +630,7 @@ describe('HierarchicalValueMenu', () => {
         });
 
         const openParentsOf = async (parents: string[]) => {
-            mockPageAll.mockResolvedValue([
-                ...parents.map((name) => opt(name.toLowerCase(), name)),
-                opt('v', 'V', parents),
-            ]);
+            mockPageAll.mockResolvedValue([...parents.map((name) => opt(name.toLowerCase(), name)), opt('v', 'V', parents)]);
             renderMenu();
 
             await openMenu();
@@ -846,10 +839,7 @@ describe('HierarchicalValueMenu', () => {
             await userEvent.keyboard('f');
 
             expect(searchBox()).toHaveValue('f');
-            expect(everyRow().map((element) => element.getAttribute('aria-label'))).toEqual([
-                'Fighter Jet',
-                'F-18 Program',
-            ]);
+            expect(everyRow().map((element) => element.getAttribute('aria-label'))).toEqual(['Fighter Jet', 'F-18 Program']);
         });
 
         test("MUI's own row typeahead does not run", async () => {
@@ -977,7 +967,7 @@ describe('HierarchicalValueMenu', () => {
         test('Delete on the only chip still focuses the trigger when a trailing chip is shown', async () => {
             renderStatefulMenu(['opt-air'], {
                 fallbackLabels: {'opt-air': 'Air Program'},
-                trailingChips: <span data-testid='trailing'/>,
+                trailingChips: <span data-testid='trailing' />,
             });
             await act(async () => {
                 screen.getByRole('button', {name: 'Remove Air Program'}).focus();
@@ -1044,7 +1034,7 @@ describe('HierarchicalValueMenu', () => {
             rerenderWith({selectedIds: ['opt-air'], fallbackLabels: {'opt-air': 'Air Program'}});
             expect(trigger()).toHaveClass('hierarchical-value-menu__button--has-chips');
 
-            rerenderWith({selectedIds: [], trailingChips: <span data-testid='trailing'/>});
+            rerenderWith({selectedIds: [], trailingChips: <span data-testid='trailing' />});
             expect(trigger()).toHaveClass('hierarchical-value-menu__button--has-chips');
         });
 
@@ -1168,12 +1158,7 @@ describe('HierarchicalValueMenu', () => {
             await openMenu();
 
             expect(await screen.findByRole('menuitemcheckbox', {name: 'Air Program'})).toBeInTheDocument();
-            expect(spy).toHaveBeenCalledWith(
-                'access_control',
-                'user',
-                'field-1',
-                expect.objectContaining({perPage: 200}),
-            );
+            expect(spy).toHaveBeenCalledWith('access_control', 'user', 'field-1', expect.objectContaining({perPage: 200}));
         });
     });
 });

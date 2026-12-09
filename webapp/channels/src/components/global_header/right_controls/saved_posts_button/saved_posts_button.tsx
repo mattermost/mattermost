@@ -45,7 +45,7 @@ const SavedPostsButton = (): JSX.Element | null => {
                 style='inverted'
                 size='small'
                 padding='compact'
-                icon={<Icon glyph={<BookmarkOutlineIcon/>}/>}
+                icon={<Icon glyph={<BookmarkOutlineIcon />} />}
                 toggled={rhsState === RHSStates.FLAG}
                 onClick={savedPostsButtonClick}
                 aria-expanded={rhsState === RHSStates.FLAG}

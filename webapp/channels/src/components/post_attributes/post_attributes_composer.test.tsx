@@ -35,7 +35,17 @@ type UserSelectorStubProps = {
 
 jest.mock('components/admin_console/content_flagging/user_multiselector/user_multiselector', () => ({
     __esModule: true,
-    UserSelector: ({id, isMulti, ariaLabel, menuPlacement, menuPosition, menuShouldScrollIntoView, singleSelectOnChange, multiSelectOnChange, multiSelectInitialValue}: UserSelectorStubProps) => (
+    UserSelector: ({
+        id,
+        isMulti,
+        ariaLabel,
+        menuPlacement,
+        menuPosition,
+        menuShouldScrollIntoView,
+        singleSelectOnChange,
+        multiSelectOnChange,
+        multiSelectInitialValue,
+    }: UserSelectorStubProps) => (
         <div
             data-testid={`user-selector-${id}`}
             data-menu-placement={menuPlacement}
@@ -147,7 +157,7 @@ function Host({initialValues = []}: {initialValues?: ComposerPropertyValue[]}) {
     useEffect(() => {
         initialValues.forEach(({field_id: fieldId, value}) => staged.change(fieldId, value));
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     return (
@@ -170,10 +180,7 @@ function stagedValues(): ComposerPropertyValue[] {
 }
 
 function renderComposer(fields: PropertyField[], initialValues: ComposerPropertyValue[] = []) {
-    return renderWithContext(
-        <Host initialValues={initialValues}/>,
-        makeState(fields),
-    );
+    return renderWithContext(<Host initialValues={initialValues} />, makeState(fields));
 }
 
 async function addAttribute(fieldName: string) {
@@ -192,11 +199,21 @@ async function addAttribute(fieldName: string) {
  * edge (top 520) when it opens below.
  */
 function mockLayout() {
-    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         const isTrigger = this.getAttribute('data-testid')?.startsWith('post-attribute-trigger-');
-        return {x: 0, y: isTrigger ? 500 : 0, top: isTrigger ? 500 : 0, bottom: isTrigger ? 520 : 0, left: 0, right: 100, width: 100, height: isTrigger ? 20 : 0, toJSON: () => ({})};
+        return {
+            x: 0,
+            y: isTrigger ? 500 : 0,
+            top: isTrigger ? 500 : 0,
+            bottom: isTrigger ? 520 : 0,
+            left: 0,
+            right: 100,
+            width: 100,
+            height: isTrigger ? 20 : 0,
+            toJSON: () => ({}),
+        };
     });
-    const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function(this: HTMLElement) {
+    const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
         return this.classList.contains('MuiPaper-root') ? 100 : 0;
     });
 
@@ -256,10 +273,7 @@ describe('PostAttributesComposer', () => {
     });
 
     test('picking a field from the picker opens its value menu immediately', async () => {
-        renderComposer(
-            [makeField(), spareField()],
-            [{field_id: 'field_1', value: 'opt_secret'}],
-        );
+        renderComposer([makeField(), spareField()], [{field_id: 'field_1', value: 'opt_secret'}]);
 
         await addAttribute('spare');
 
@@ -342,10 +356,7 @@ describe('PostAttributesComposer', () => {
     });
 
     test('the picker offers only fields not already staged', async () => {
-        renderComposer(
-            [makeField(), spareField()],
-            [{field_id: 'field_1', value: 'opt_secret'}],
-        );
+        renderComposer([makeField(), spareField()], [{field_id: 'field_1', value: 'opt_secret'}]);
 
         await userEvent.click(screen.getByTestId('post-attributes-add'));
         expect(screen.queryByTestId('post-attribute-add-classification')).not.toBeInTheDocument();
@@ -370,7 +381,10 @@ describe('PostAttributesComposer', () => {
 
         renderComposer(
             [locked, lockedAlways, editable, spareField()],
-            [{field_id: 'field_1', value: 'opt_secret'}, {field_id: 'f_editable', value: 'opt_secret'}],
+            [
+                {field_id: 'field_1', value: 'opt_secret'},
+                {field_id: 'f_editable', value: 'opt_secret'},
+            ],
         );
 
         expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument();
@@ -388,7 +402,13 @@ describe('PostAttributesComposer', () => {
     test('a field the composer has no control for is neither shown nor offered by the picker', async () => {
         const due = makeField({id: 'f_due', name: 'due', type: 'date' as FieldType, attrs: {display_name: 'Due'}});
 
-        renderComposer([due, makeField(), spareField()], [{field_id: 'f_due', value: 1700000000000}, {field_id: 'field_1', value: 'opt_secret'}]);
+        renderComposer(
+            [due, makeField(), spareField()],
+            [
+                {field_id: 'f_due', value: 1700000000000},
+                {field_id: 'field_1', value: 'opt_secret'},
+            ],
+        );
 
         expect(screen.queryByTestId('post-attribute-chip-due')).not.toBeInTheDocument();
         expect(screen.getByTestId('post-attribute-chip-classification')).toBeInTheDocument();
@@ -575,7 +595,7 @@ describe('PostAttributesComposer', () => {
         expect(stagedValues()).toEqual([{field_id: 'field_1', value: 'opt_secret'}]);
     });
 
-    test('removing an `always` field\'s chip drops it, as for any other field, and offers it again', async () => {
+    test("removing an `always` field's chip drops it, as for any other field, and offers it again", async () => {
         const field = makeField({attrs: {options: OPTIONS, display_name: 'Classification', visibility: 'always'}});
 
         renderComposer([field, spareField()], [{field_id: 'f_spare', value: 'opt_secret'}]);

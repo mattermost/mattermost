@@ -3,17 +3,9 @@
 
 import nock from 'nock';
 
-import {
-    getThread as fetchThread,
-    getThreadsForCurrentTeam,
-    getThreadCounts as fetchThreadCounts,
-} from 'mattermost-redux/actions/threads';
+import {getThread as fetchThread, getThreadsForCurrentTeam, getThreadCounts as fetchThreadCounts} from 'mattermost-redux/actions/threads';
 import {Client4} from 'mattermost-redux/client';
-import {
-    getThread,
-    getThreadsInCurrentTeam,
-    getThreadCountsInCurrentTeam,
-} from 'mattermost-redux/selectors/entities/threads';
+import {getThread, getThreadsInCurrentTeam, getThreadCountsInCurrentTeam} from 'mattermost-redux/selectors/entities/threads';
 
 import TestHelper from '../../test/test_helper';
 import configureStore from '../../test/test_store';
@@ -43,10 +35,7 @@ function mockUserThread({
         reply_count: 5,
         last_reply_at: 1611786714949,
         last_viewed_at: 1611786716048,
-        participants: [
-            {id: userId},
-            {id: otherUserId},
-        ],
+        participants: [{id: userId}, {id: otherUserId}],
         post: {
             id: postId,
             create_at: 1610486901110,
@@ -115,9 +104,9 @@ describe('Actions.Threads', () => {
     test('getThread', async () => {
         const [mockThread, {threadId}] = mockUserThread({channelId: channel.id});
 
-        nock(Client4.getBaseRoute()).
-            get((uri) => uri.includes(`/users/${currentUserId}/teams/${currentTeamId}/threads/${threadId}`)).
-            reply(200, mockThread);
+        nock(Client4.getBaseRoute())
+            .get((uri) => uri.includes(`/users/${currentUserId}/teams/${currentTeamId}/threads/${threadId}`))
+            .reply(200, mockThread);
 
         const {error, data} = await store.dispatch(fetchThread(currentUserId, currentTeamId, threadId, false));
         const state = store.getState();
@@ -139,9 +128,9 @@ describe('Actions.Threads', () => {
             total_unread_threads: 0,
         };
 
-        nock(Client4.getBaseRoute()).
-            get((uri) => uri.includes(`/users/${currentUserId}/teams/${currentTeamId}/threads`)).
-            reply(200, mockResponse);
+        nock(Client4.getBaseRoute())
+            .get((uri) => uri.includes(`/users/${currentUserId}/teams/${currentTeamId}/threads`))
+            .reply(200, mockResponse);
 
         const {error, data} = await store.dispatch(getThreadsForCurrentTeam());
         const state = store.getState();
@@ -159,9 +148,9 @@ describe('Actions.Threads', () => {
             total_unread_threads: 2,
         };
 
-        nock(Client4.getBaseRoute()).
-            get((uri) => uri.includes(`/users/${currentUserId}/teams/${currentTeamId}/threads`)).
-            reply(200, mockResponse);
+        nock(Client4.getBaseRoute())
+            .get((uri) => uri.includes(`/users/${currentUserId}/teams/${currentTeamId}/threads`))
+            .reply(200, mockResponse);
 
         const {error, data} = await store.dispatch(fetchThreadCounts(currentUserId, currentTeamId));
         const state = store.getState();

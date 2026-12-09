@@ -72,22 +72,19 @@ export default function ResultTable(props: Props) {
     }
 
     function messageWithLink(reason: I18nLike, link: string) {
-        return intl.formatMessage(
-            reason,
-            {
-                a: (chunks: React.ReactNode | readonly React.ReactNode[]) => (
-                    <a
-                        href={link}
-                        onClick={(e: React.MouseEvent) => {
-                            e.preventDefault();
-                            window.open(link);
-                        }}
-                    >
-                        {chunks}
-                    </a>
-                ),
-            },
-        );
+        return intl.formatMessage(reason, {
+            a: (chunks: React.ReactNode | readonly React.ReactNode[]) => (
+                <a
+                    href={link}
+                    onClick={(e: React.MouseEvent) => {
+                        e.preventDefault();
+                        window.open(link);
+                    }}
+                >
+                    {chunks}
+                </a>
+            ),
+        });
     }
     return (
         <div
@@ -135,22 +132,22 @@ export default function ResultTable(props: Props) {
                             );
                             username = getLongDisplayName(user);
                             if (user.is_bot) {
-                                botBadge = <BotTag/>;
+                                botBadge = <BotTag />;
                             }
                             if (isGuest(user.roles)) {
-                                guestBadge = <GuestTag/>;
+                                guestBadge = <GuestTag />;
                             }
                         } else if (Object.hasOwn(invitation, 'email')) {
                             const email = (invitation as InviteEmail).email;
                             reactKey = email;
                             className = 'email';
-                            icon = <EmailIcon className='mail-icon'/>;
+                            icon = <EmailIcon className='mail-icon' />;
                             username = email;
                         } else {
                             const text = (invitation as InviteNotSent).text;
                             reactKey = typeof text === 'string' ? text : text?.toString() || 'result_table_unknown_text';
                             className = 'name';
-                            icon = <AlertIcon className='alert-icon'/>;
+                            icon = <AlertIcon className='alert-icon' />;
                             username = text;
                         }
 

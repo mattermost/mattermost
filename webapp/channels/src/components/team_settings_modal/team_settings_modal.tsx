@@ -41,37 +41,34 @@ const TeamSettingsModal = ({isOpen, onExited, focusOriginElement}: Props) => {
     const {formatMessage} = useIntl();
 
     const teamId = useSelector(getCurrentTeamId);
-    const canInviteUsers = useSelector((state: GlobalState) =>
-        haveITeamPermission(state, teamId, Permissions.INVITE_USER),
-    );
+    const canInviteUsers = useSelector((state: GlobalState) => haveITeamPermission(state, teamId, Permissions.INVITE_USER));
     const abacEnabled = useSelector(isChannelAccessControlEnabled);
     const teamMembershipAbacEnabled = useSelector(isTeamMembershipAccessControlEnabled);
-    const isSystemAdmin = useSelector((state: GlobalState) =>
-        haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}),
-    );
-    const hasTeamAccessRulesPermission = useSelector((state: GlobalState) =>
-        haveITeamPermission(state, teamId, Permissions.MANAGE_TEAM_ACCESS_RULES),
-    );
+    const isSystemAdmin = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_SYSTEM}));
+    const hasTeamAccessRulesPermission = useSelector((state: GlobalState) => haveITeamPermission(state, teamId, Permissions.MANAGE_TEAM_ACCESS_RULES));
     const canManageTeamAccessRules = isSystemAdmin || hasTeamAccessRulesPermission;
 
     useEffect(() => {
         setShow(isOpen);
     }, [isOpen]);
 
-    const updateTab = useCallback((tab: string) => {
-        if (areThereUnsavedChanges) {
-            setShowTabSwitchError(true);
-            setTimeout(() => {
-                setShowTabSwitchError(false);
-            }, SHOW_PANEL_ERROR_STATE_TAB_SWITCH_TIMEOUT);
-            return;
-        }
-        setActiveTab(tab);
+    const updateTab = useCallback(
+        (tab: string) => {
+            if (areThereUnsavedChanges) {
+                setShowTabSwitchError(true);
+                setTimeout(() => {
+                    setShowTabSwitchError(false);
+                }, SHOW_PANEL_ERROR_STATE_TAB_SWITCH_TIMEOUT);
+                return;
+            }
+            setActiveTab(tab);
 
-        if (modalBodyRef.current) {
-            modalBodyRef.current.scrollTop = 0;
-        }
-    }, [areThereUnsavedChanges]);
+            if (modalBodyRef.current) {
+                modalBodyRef.current.scrollTop = 0;
+            }
+        },
+        [areThereUnsavedChanges],
+    );
 
     const handleHide = useCallback(() => {
         // Prevent modal closing if there are unsaved changes (warn once, then allow)

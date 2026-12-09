@@ -10,9 +10,12 @@ import SuggestionBox from './suggestion_box';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addMessageIntoHistory,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addMessageIntoHistory,
+            },
+            dispatch,
+        ),
     };
 }
 export default connect(null, mapDispatchToProps, null, {forwardRef: true})(SuggestionBox);

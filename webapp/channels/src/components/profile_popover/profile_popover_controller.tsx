@@ -28,7 +28,6 @@ import {A11yClassNames, OverlaysTimings, OverlayTransitionStyles, RootHtmlPortal
 import ProfilePopover from './profile_popover';
 
 interface Props<TriggerComponentType> {
-
     /**
      * The Props for the trigger component
      */
@@ -86,17 +85,23 @@ export function ProfilePopoverController<TriggerComponentType = HTMLSpanElement>
     const intl = useIntl();
 
     const profileAriaLabel = intl.formatMessage({id: 'profile_popover.aria_label.without_username', defaultMessage: 'profile popover'});
-    const userProfileAriaLabel = intl.formatMessage({
-        id: 'profile_popover.aria_label.with_username',
-        defaultMessage: '{userName}\'s profile popover',
-    },
-    {
-        userName: props.username,
-    });
+    const userProfileAriaLabel = intl.formatMessage(
+        {
+            id: 'profile_popover.aria_label.with_username',
+            defaultMessage: "{userName}'s profile popover",
+        },
+        {
+            userName: props.username,
+        },
+    );
 
     const [isOpen, setOpen] = useState(false);
 
-    const {refs, floatingStyles, context: floatingContext} = useFloating({
+    const {
+        refs,
+        floatingStyles,
+        context: floatingContext,
+    } = useFloating({
         open: isOpen,
         onOpenChange: setOpen,
         whileElementsMounted: autoUpdate,
@@ -109,11 +114,7 @@ export function ProfilePopoverController<TriggerComponentType = HTMLSpanElement>
     const dismissInteraction = useDismiss(floatingContext);
     const role = useRole(floatingContext);
 
-    const {getReferenceProps, getFloatingProps} = useInteractions([
-        clickInteractions,
-        dismissInteraction,
-        role,
-    ]);
+    const {getReferenceProps, getFloatingProps} = useInteractions([clickInteractions, dismissInteraction, role]);
 
     const handleHide = useCallback(() => {
         setOpen(false);

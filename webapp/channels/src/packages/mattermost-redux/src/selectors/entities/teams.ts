@@ -33,7 +33,7 @@ export function getTeams(state: GlobalState) {
 }
 
 export function getTeamsInPolicy() {
-    return (createSelector(
+    return createSelector(
         'getTeamsInPolicy',
         getTeams,
         (state: GlobalState, props: {policyId: string}) => getDataRetentionCustomPolicy(state, props.policyId),
@@ -52,9 +52,13 @@ export function getTeamsInPolicy() {
             });
 
             return policyTeams;
-        }) as (b: GlobalState, a: {
-        policyId: string;
-    }) => Team[]);
+        },
+    ) as (
+        b: GlobalState,
+        a: {
+            policyId: string;
+        },
+    ) => Team[];
 }
 
 export function getTeamStats(state: GlobalState) {
@@ -69,30 +73,17 @@ export function getMembersInTeams(state: GlobalState) {
     return state.entities.teams.membersInTeam;
 }
 
-export const getTeamsList: (state: GlobalState) => Team[] = createSelector(
-    'getTeamsList',
-    getTeams,
-    (teams) => {
-        return Object.values(teams);
-    },
-);
+export const getTeamsList: (state: GlobalState) => Team[] = createSelector('getTeamsList', getTeams, (teams) => {
+    return Object.values(teams);
+});
 
-export const getActiveTeamsList: (state: GlobalState) => Team[] = createSelector(
-    'getActiveTeamsList',
-    getTeamsList,
-    (teams) => {
-        return teams.filter((team) => team.delete_at === 0);
-    },
-);
+export const getActiveTeamsList: (state: GlobalState) => Team[] = createSelector('getActiveTeamsList', getTeamsList, (teams) => {
+    return teams.filter((team) => team.delete_at === 0);
+});
 
-export const getCurrentTeam: (state: GlobalState) => Team | undefined = createSelector(
-    'getCurrentTeam',
-    getTeams,
-    getCurrentTeamId,
-    (teams, currentTeamId) => {
-        return teams[currentTeamId];
-    },
-);
+export const getCurrentTeam: (state: GlobalState) => Team | undefined = createSelector('getCurrentTeam', getTeams, getCurrentTeamId, (teams, currentTeamId) => {
+    return teams[currentTeamId];
+});
 
 export function getTeam(state: GlobalState, id: string): Team | undefined {
     const teams = getTeams(state);
@@ -133,16 +124,12 @@ export const getCurrentTeamUrl: (state: GlobalState) => string = createSelector(
     },
 );
 
-export const getCurrentRelativeTeamUrl: (state: GlobalState) => string = createSelector(
-    'getCurrentRelativeTeamUrl',
-    getCurrentTeam,
-    (currentTeam) => {
-        if (!currentTeam) {
-            return '/';
-        }
-        return `/${currentTeam.name}`;
-    },
-);
+export const getCurrentRelativeTeamUrl: (state: GlobalState) => string = createSelector('getCurrentRelativeTeamUrl', getCurrentTeam, (currentTeam) => {
+    if (!currentTeam) {
+        return '/';
+    }
+    return `/${currentTeam.name}`;
+});
 
 export function getRelativeTeamUrl(state: GlobalState, teamId: string): string {
     const team = getTeam(state, teamId);
@@ -161,23 +148,13 @@ export const getCurrentTeamStats: (state: GlobalState) => TeamStats | undefined 
     },
 );
 
-export const getMyTeams: (state: GlobalState) => Team[] = createSelector(
-    'getMyTeams',
-    getTeams,
-    getTeamMemberships,
-    (teams, members) => {
-        return Object.values(teams).filter((t) => members[t.id] && t.delete_at === 0);
-    },
-);
+export const getMyTeams: (state: GlobalState) => Team[] = createSelector('getMyTeams', getTeams, getTeamMemberships, (teams, members) => {
+    return Object.values(teams).filter((t) => members[t.id] && t.delete_at === 0);
+});
 
-export const getMyDeletedTeams: (state: GlobalState) => Team[] = createSelector(
-    'getMyDeletedTeams',
-    getTeams,
-    getTeamMemberships,
-    (teams, members) => {
-        return Object.values(teams).filter((t) => members[t.id] && t.delete_at !== 0);
-    },
-);
+export const getMyDeletedTeams: (state: GlobalState) => Team[] = createSelector('getMyDeletedTeams', getTeams, getTeamMemberships, (teams, members) => {
+    return Object.values(teams).filter((t) => members[t.id] && t.delete_at !== 0);
+});
 
 export const getMyTeamMember: (state: GlobalState, teamId: string) => TeamMembership | undefined = createSelector(
     'getMyTeamMember',
@@ -266,14 +243,9 @@ export const getJoinableTeamIds: (state: GlobalState) => Array<Team['id']> = cre
     },
 );
 
-export const getJoinableTeams: (state: GlobalState) => Team[] = createSelector(
-    'getJoinableTeams',
-    getTeams,
-    getJoinableTeamIds,
-    (teams, joinableTeamIds) => {
-        return joinableTeamIds.map((id) => teams[id]);
-    },
-);
+export const getJoinableTeams: (state: GlobalState) => Team[] = createSelector('getJoinableTeams', getTeams, getJoinableTeamIds, (teams, joinableTeamIds) => {
+    return joinableTeamIds.map((id) => teams[id]);
+});
 
 export const getSortedJoinableTeams: (state: GlobalState, locale: string) => Team[] = createSelector(
     'getSortedJoinableTeams',
@@ -318,8 +290,8 @@ export const getChannelDrawerBadgeCount: (state: GlobalState) => number = create
         let messageCount = 0;
         Object.values(teamMembers).forEach((m: TeamMembership) => {
             if (m.team_id !== currentTeamId) {
-                mentionCount += collapsed ? (m.mention_count_root || 0) : (m.mention_count || 0);
-                messageCount += collapsed ? (m.msg_count_root || 0) : (m.msg_count || 0);
+                mentionCount += collapsed ? m.mention_count_root || 0 : m.mention_count || 0;
+                messageCount += collapsed ? m.msg_count_root || 0 : m.msg_count || 0;
             }
         });
 

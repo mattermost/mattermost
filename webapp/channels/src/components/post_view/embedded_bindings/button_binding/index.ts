@@ -13,12 +13,15 @@ import ButtonBinding from './button_binding';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            handleBindingClick,
-            getChannel,
-            postEphemeralCallResponseForPost,
-            openAppsModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                handleBindingClick,
+                getChannel,
+                postEphemeralCallResponseForPost,
+                openAppsModal,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -91,7 +91,7 @@ describe('components/admin_console/server_logs/LogRow', () => {
             expect(document.querySelector('.LogRow__timestamp')).toHaveTextContent(/^not a timestamp$/);
         });
 
-        test('should move to the next day in the admin\'s timezone', () => {
+        test("should move to the next day in the admin's timezone", () => {
             renderLogRow({log: {...baseLog, timestamp: '2023-12-31 23:30:00.000 +00:00'}, timezone: 'Europe/Berlin', timeFormat: DATE_TIME_FORMAT});
 
             expect(document.querySelector('.LogRow__timestamp')).toHaveTextContent(/^2024-01-01 00:30:00\.000$/);
@@ -114,7 +114,7 @@ describe('components/admin_console/server_logs/LogRow', () => {
             [LogLevelEnum.CRITICAL, 'error'],
             [LogLevelEnum.STDLOG, 'info'],
             [LogLevelEnum.TRACE, 'debug'],
-        ])('should show the %s level by name in its group\'s color', (level, group) => {
+        ])("should show the %s level by name in its group's color", (level, group) => {
             renderLogRow({log: {...baseLog, level}});
 
             expect(screen.getByText(level)).toHaveClass(`LogRow__level--${group}`);
@@ -366,8 +366,7 @@ describe('components/admin_console/server_logs/LogRow', () => {
         test('should not repeat the core fields in the extra fields grid', () => {
             renderLogRow({isExpanded: true});
 
-            const extraKeys = Array.from(document.querySelectorAll('.LogRow__details-grid .LogRow__detail-label')).
-                map((label) => label.textContent);
+            const extraKeys = Array.from(document.querySelectorAll('.LogRow__details-grid .LogRow__detail-label')).map((label) => label.textContent);
 
             expect(extraKeys).toEqual(['job_id', 'worker']);
         });
@@ -397,10 +396,7 @@ describe('components/admin_console/server_logs/LogRow', () => {
             const teamId = 'abcdefghijklmnopqrstuvwxyz';
             renderLogRow({isExpanded: true, log: {...baseLog, team_id: teamId}});
 
-            expect(screen.getByText(teamId).closest('a')).toHaveAttribute(
-                'href',
-                `/admin_console/user_management/teams/${teamId}`,
-            );
+            expect(screen.getByText(teamId).closest('a')).toHaveAttribute('href', `/admin_console/user_management/teams/${teamId}`);
         });
 
         test('should not link values that are not valid Mattermost IDs', () => {
@@ -409,15 +405,15 @@ describe('components/admin_console/server_logs/LogRow', () => {
             expect(screen.getByText('not-an-id').closest('a')).toBeNull();
         });
 
-        test.each(['user_id', 'sender_id', 'creator_id', 'bot_id', 'actor_user_id'])('should show the user behind %s and link them to the admin console', (field) => {
-            renderLogRow({isExpanded: true, log: {...baseLog, [field]: user.id}});
+        test.each(['user_id', 'sender_id', 'creator_id', 'bot_id', 'actor_user_id'])(
+            'should show the user behind %s and link them to the admin console',
+            (field) => {
+                renderLogRow({isExpanded: true, log: {...baseLog, [field]: user.id}});
 
-            expect(screen.getByText(user.id).closest('a')).toBeNull();
-            expect(screen.getByText('@admin').closest('a')).toHaveAttribute(
-                'href',
-                `/admin_console/user_management/user/${user.id}`,
-            );
-        });
+                expect(screen.getByText(user.id).closest('a')).toBeNull();
+                expect(screen.getByText('@admin').closest('a')).toHaveAttribute('href', `/admin_console/user_management/user/${user.id}`);
+            },
+        );
 
         test('should show only the ID when the user is unknown', () => {
             const unknownId = 'zyxwvutsrqponmlkjihgfedcba';
@@ -456,9 +452,7 @@ describe('components/admin_console/server_logs/LogRow', () => {
 
             await userEvent.click(screen.getByText('Copy log line'));
 
-            expect(writeText).toHaveBeenCalledWith(
-                '2024-01-01 12:34:56.789 +00:00 [INFO] Something happened (app/server.go:123)',
-            );
+            expect(writeText).toHaveBeenCalledWith('2024-01-01 12:34:56.789 +00:00 [INFO] Something happened (app/server.go:123)');
         });
 
         test('should copy the value of a copyable extra field', async () => {
@@ -561,8 +555,7 @@ describe('components/admin_console/server_logs/LogRow', () => {
         test('should not list the node among the extra fields', () => {
             renderLogRow({log: nodeLog, showNode: true, isExpanded: true});
 
-            const extraKeys = Array.from(document.querySelectorAll('.LogRow__details-grid .LogRow__detail-label')).
-                map((el) => el.textContent);
+            const extraKeys = Array.from(document.querySelectorAll('.LogRow__details-grid .LogRow__detail-label')).map((el) => el.textContent);
             expect(extraKeys).toEqual(['job_id', 'worker']);
         });
 
@@ -590,8 +583,7 @@ describe('components/admin_console/server_logs/LogRow', () => {
             renderLogRow({log: {...serverLog, [LogNodeKey]: 'node-a'}, showNode: true, isExpanded: true});
 
             expect(document.querySelector('.LogRow__node')).toHaveTextContent('node-a');
-            const extraKeys = Array.from(document.querySelectorAll('.LogRow__details-grid .LogRow__detail-label')).
-                map((el) => el.textContent);
+            const extraKeys = Array.from(document.querySelectorAll('.LogRow__details-grid .LogRow__detail-label')).map((el) => el.textContent);
             expect(extraKeys).toEqual(['job_id', 'worker', 'node']);
 
             await userEvent.click(screen.getByText('Copy JSON'));
@@ -632,17 +624,14 @@ describe('components/admin_console/server_logs/LogRow', () => {
             });
         });
 
-        test.each(['{Control>}c{/Control}', '{Meta>}c{/Meta}'])(
-            'should not copy for %s so the native copy still works',
-            async (keys) => {
-                renderLogRow();
+        test.each(['{Control>}c{/Control}', '{Meta>}c{/Meta}'])('should not copy for %s so the native copy still works', async (keys) => {
+            renderLogRow();
 
-                getRowSummary().focus();
-                await userEvent.keyboard(keys);
+            getRowSummary().focus();
+            await userEvent.keyboard(keys);
 
-                expect(writeText).not.toHaveBeenCalled();
-            },
-        );
+            expect(writeText).not.toHaveBeenCalled();
+        });
 
         test('should ignore key presses coming from interactive descendants', async () => {
             renderLogRow({isExpanded: true});

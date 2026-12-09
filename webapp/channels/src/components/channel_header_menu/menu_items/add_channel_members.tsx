@@ -23,17 +23,19 @@ const AddChannelMembers = ({channel}: Props): JSX.Element => {
     const dispatch = useDispatch();
 
     const handleAddMembers = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_INVITE,
-            dialogType: ChannelInviteModal,
-            dialogProps: {channel},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CHANNEL_INVITE,
+                dialogType: ChannelInviteModal,
+                dialogProps: {channel},
+            }),
+        );
     };
 
     return (
         <Menu.Item
             id='channelAddMembers'
-            leadingElement={<AccountPlusOutlineIcon size='18px'/>}
+            leadingElement={<AccountPlusOutlineIcon size='18px' />}
             onClick={handleAddMembers}
             labels={
                 <FormattedMessage

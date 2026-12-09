@@ -26,14 +26,17 @@ type PunchOutOffset = {
 export const useMeasurePunchouts = (elementIds: string[], additionalDeps: any[], offset?: PunchOutOffset): Props | null => {
     const elementsAvailable = useElementAvailable(elementIds);
     const [size, setSize] = useState({x: window.innerWidth, y: window.innerHeight});
-    const updateSize = throttle(() => {
-        setSize({x: window.innerWidth, y: window.innerHeight});
-    }, 100, {trailing: true});
+    const updateSize = throttle(
+        () => {
+            setSize({x: window.innerWidth, y: window.innerHeight});
+        },
+        100,
+        {trailing: true},
+    );
 
     useLayoutEffect(() => {
         window.addEventListener('resize', updateSize);
-        return () =>
-            window.removeEventListener('resize', updateSize);
+        return () => window.removeEventListener('resize', updateSize);
     }, []);
 
     const channelPunchout = useMemo(() => {
@@ -63,8 +66,8 @@ export const useMeasurePunchouts = (elementIds: string[], additionalDeps: any[],
         return {
             x: `${minX + (offset ? offset.x : 0)}px`,
             y: `${minY + (offset ? offset.y : 0)}px`,
-            width: `${(maxX - minX) + (offset ? offset.width : 0)}px`,
-            height: `${(maxY - minY) + (offset ? offset.height : 0)}px`,
+            width: `${maxX - minX + (offset ? offset.width : 0)}px`,
+            height: `${maxY - minY + (offset ? offset.height : 0)}px`,
         };
     }, [...elementIds, ...additionalDeps, size, elementsAvailable]);
     return channelPunchout;

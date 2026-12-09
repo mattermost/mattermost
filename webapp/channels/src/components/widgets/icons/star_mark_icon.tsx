@@ -17,6 +17,5 @@ export default function StarMarkSvg() {
                 fill='#FFBC1F'
             />
         </svg>
-
     );
 }

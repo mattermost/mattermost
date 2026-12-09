@@ -12,7 +12,7 @@ describe('components/widgets/links/UpgradeLink', () => {
         const mockWindowOpen = jest.fn();
         global.window.open = mockWindowOpen;
 
-        renderWithContext(<UpgradeLink/>, {
+        renderWithContext(<UpgradeLink />, {
             entities: {
                 general: {},
                 cloud: {

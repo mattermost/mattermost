@@ -11,10 +11,7 @@ type Props = Omit<React.ComponentPropsWithRef<typeof Textbox>, 'suggestionListPo
 };
 
 const PluginTextbox = React.forwardRef((props: Props, ref?: React.Ref<BaseTextbox>) => {
-    const {
-        suggestionListStyle,
-        ...otherProps
-    } = props;
+    const {suggestionListStyle, ...otherProps} = props;
 
     return (
         <Textbox

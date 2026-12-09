@@ -35,7 +35,14 @@ const state = {
         },
         channels: {
             channels: {
-                channel1: {id: 'channel1', team_id: 'team1', display_name: 'Release Coordination', name: 'release-coordination', type: 'O' as const, delete_at: 0},
+                channel1: {
+                    id: 'channel1',
+                    team_id: 'team1',
+                    display_name: 'Release Coordination',
+                    name: 'release-coordination',
+                    type: 'O' as const,
+                    delete_at: 0,
+                },
             },
             channelsInTeam: {team1: new Set(['channel1'])},
             myMembers: {channel1: {channel_id: 'channel1', user_id: 'user1'}},
@@ -74,14 +81,14 @@ async function chooseOption(name: string | RegExp) {
 
 describe('MentionFiltersButton', () => {
     test('counts nothing before a filter is applied', () => {
-        renderWithContext(<MentionFiltersButton/>, state);
+        renderWithContext(<MentionFiltersButton />, state);
 
         expect(screen.getByTestId('mentionFiltersButton')).toHaveTextContent('Filters');
         expect(screen.getByTestId('mentionFiltersButton')).not.toHaveTextContent('Filters (');
     });
 
     test('Apply applies the draft to the store', async () => {
-        renderWithContext(<MentionFiltersButton/>, state);
+        renderWithContext(<MentionFiltersButton />, state);
 
         await openPopover();
         await userEvent.click(screen.getByLabelText('Directly mentioning you'));
@@ -97,7 +104,7 @@ describe('MentionFiltersButton', () => {
     });
 
     test('Escape discards the draft', async () => {
-        renderWithContext(<MentionFiltersButton/>, state);
+        renderWithContext(<MentionFiltersButton />, state);
 
         await openPopover();
         await userEvent.click(screen.getByLabelText('Directly mentioning you'));
@@ -113,7 +120,7 @@ describe('MentionFiltersButton', () => {
     });
 
     test('opening from the keyboard moves focus onto the popover', async () => {
-        renderWithContext(<MentionFiltersButton/>, crossTeamState);
+        renderWithContext(<MentionFiltersButton />, crossTeamState);
 
         screen.getByTestId('mentionFiltersButton').focus();
         await userEvent.keyboard('{Enter}');
@@ -130,7 +137,7 @@ describe('MentionFiltersButton', () => {
     });
 
     test('opening with the mouse leaves focus on the button', async () => {
-        renderWithContext(<MentionFiltersButton/>, crossTeamState);
+        renderWithContext(<MentionFiltersButton />, crossTeamState);
 
         await openPopover();
 
@@ -139,7 +146,7 @@ describe('MentionFiltersButton', () => {
     });
 
     test('Escape closes an open combobox first and the popover on the next press', async () => {
-        renderWithContext(<MentionFiltersButton/>, crossTeamState);
+        renderWithContext(<MentionFiltersButton />, crossTeamState);
 
         await openPopover();
         await openCombobox('Team');
@@ -160,7 +167,7 @@ describe('MentionFiltersButton', () => {
     test('keeps channels picked after a team change when Apply is selected', async () => {
         // The apply used to compare the incoming team against the applied one, which made it clear
         // the channels on the Apply click, after the popover had already cleared the old team's.
-        renderWithContext(<MentionFiltersButton/>, crossTeamState);
+        renderWithContext(<MentionFiltersButton />, crossTeamState);
 
         await openPopover();
         await openCombobox('Team');

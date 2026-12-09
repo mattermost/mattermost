@@ -46,16 +46,16 @@ export default function RequestJoinChannelModal({channel, teamName, onExited}: P
     const mapServerError = (err: ServerError): string => {
         const errId = (err as ServerError & {server_error_id?: string})?.server_error_id;
         switch (errId) {
-        case 'api.channel.discoverable_join_request.guest.app_error':
-            return formatMessage({id: 'request_join_channel.error.guest', defaultMessage: 'Guests cannot request to join channels.'});
-        case 'api.channel.discoverable_join_request.duplicate.app_error':
-            return formatMessage({id: 'request_join_channel.error.duplicate', defaultMessage: 'You already have a pending request for this channel.'});
-        case 'api.channel.discoverable_join_request.policy_denied.app_error':
-            return formatMessage({id: 'request_join_channel.error.policy_denied', defaultMessage: 'You don\'t match this channel\'s Membership Policy.'});
-        case 'api.channel.discoverable_join_request.already_member.app_error':
-            return formatMessage({id: 'request_join_channel.error.already_member', defaultMessage: 'You\'re already a member of this channel.'});
-        default:
-            return err.message || formatMessage({id: 'request_join_channel.error.generic', defaultMessage: 'Something went wrong. Please try again.'});
+            case 'api.channel.discoverable_join_request.guest.app_error':
+                return formatMessage({id: 'request_join_channel.error.guest', defaultMessage: 'Guests cannot request to join channels.'});
+            case 'api.channel.discoverable_join_request.duplicate.app_error':
+                return formatMessage({id: 'request_join_channel.error.duplicate', defaultMessage: 'You already have a pending request for this channel.'});
+            case 'api.channel.discoverable_join_request.policy_denied.app_error':
+                return formatMessage({id: 'request_join_channel.error.policy_denied', defaultMessage: "You don't match this channel's Membership Policy."});
+            case 'api.channel.discoverable_join_request.already_member.app_error':
+                return formatMessage({id: 'request_join_channel.error.already_member', defaultMessage: "You're already a member of this channel."});
+            default:
+                return err.message || formatMessage({id: 'request_join_channel.error.generic', defaultMessage: 'Something went wrong. Please try again.'});
         }
     };
 
@@ -75,7 +75,7 @@ export default function RequestJoinChannelModal({channel, teamName, onExited}: P
             getHistory().push(getRelativeChannelURL(teamName, channel.name));
         }
         handleHide();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [channel.id, channel.name, teamName]);
 
     return (
@@ -88,16 +88,12 @@ export default function RequestJoinChannelModal({channel, teamName, onExited}: P
             isStacked={true}
             modalHeaderText={
                 <span className='RequestJoinChannelModal__header'>
-                    <span className='RequestJoinChannelModal__header-title'>
-                        {modalTitle}
-                    </span>
+                    <span className='RequestJoinChannelModal__header-title'>{modalTitle}</span>
                     <span
                         className='RequestJoinChannelModal__header-separator'
                         aria-hidden='true'
                     />
-                    <span className='RequestJoinChannelModal__header-channel'>
-                        {channel.display_name}
-                    </span>
+                    <span className='RequestJoinChannelModal__header-channel'>{channel.display_name}</span>
                 </span>
             }
             confirmButtonText={formatMessage({id: 'request_join_channel.send', defaultMessage: 'Send Request'})}

@@ -24,11 +24,7 @@ const AlternateLink = ({className, alternateMessage, alternateLinkPath, alternat
             className={classNames('alternate-link', className)}
             data-testid='alternate-link'
         >
-            {alternateMessage && (
-                <span className='alternate-link__message'>
-                    {alternateMessage}
-                </span>
-            )}
+            {alternateMessage && <span className='alternate-link__message'>{alternateMessage}</span>}
             {alternateLinkPath && alternateLinkLabel && (
                 <Link
                     className='alternate-link__link'

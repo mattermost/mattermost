@@ -33,8 +33,8 @@ jest.mock('@mattermost/compass-icons/components', () => ({
             {...props}
         />
     ),
-    GlobeIcon: () => <span data-testid='default-globe-icon'/>,
-    LockOutlineIcon: () => <span data-testid='default-lock-icon'/>,
+    GlobeIcon: () => <span data-testid='default-globe-icon' />,
+    LockOutlineIcon: () => <span data-testid='default-lock-icon' />,
 }));
 
 describe('components/SearchableChannelList', () => {
@@ -74,10 +74,7 @@ describe('components/SearchableChannelList', () => {
     };
 
     test('should set page to 0 when starting search', () => {
-        const {rerender} = renderWithContext(
-            <SearchableChannelList {...baseProps}/>,
-            initialState,
-        );
+        const {rerender} = renderWithContext(<SearchableChannelList {...baseProps} />, initialState);
 
         // Rerender with isSearch=true to trigger the page reset
         rerender(
@@ -130,10 +127,7 @@ describe('components/SearchableChannelList', () => {
     });
 
     test('renders the Hide Archived checkbox reflecting the persisted preference', () => {
-        renderWithContext(
-            <SearchableChannelList {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<SearchableChannelList {...baseProps} />, initialState);
 
         const hideArchived = screen.getByLabelText('Hide archived channels');
         expect(hideArchived).toBeInTheDocument();
@@ -285,12 +279,14 @@ describe('components/SearchableChannelList', () => {
                 ...initialState,
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => true,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => true,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
@@ -332,12 +328,14 @@ describe('components/SearchableChannelList', () => {
                 ...initialState,
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => false,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => false,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
@@ -392,8 +390,14 @@ describe('components/SearchableChannelList', () => {
         );
 
         const [boardRow, channelRow] = container.querySelectorAll('.more-modal__row');
-        expect(boardRow.querySelector('#channelPurposeContainer')).toHaveAttribute('aria-label', 'Board Information: Membership Indicator: Joined, Member count 0, Purpose: plans');
-        expect(channelRow.querySelector('#channelPurposeContainer')).toHaveAttribute('aria-label', 'Channel Information: Membership Indicator: Joined, Member count 0, Purpose: chat');
+        expect(boardRow.querySelector('#channelPurposeContainer')).toHaveAttribute(
+            'aria-label',
+            'Board Information: Membership Indicator: Joined, Member count 0, Purpose: plans',
+        );
+        expect(channelRow.querySelector('#channelPurposeContainer')).toHaveAttribute(
+            'aria-label',
+            'Channel Information: Membership Indicator: Joined, Member count 0, Purpose: chat',
+        );
         expect(screen.getByTestId('discoverable-indicator')).toHaveAttribute('aria-label', 'Discoverable private board');
     });
 

@@ -113,11 +113,7 @@ describe('Selectors.Groups', () => {
                     [expectedAssociatedGroupID2]: group2,
                     [expectedAssociatedGroupID5]: group5,
                 },
-                myGroups: [
-                    group1.id,
-                    group4.id,
-                    group2.id,
-                ],
+                myGroups: [group1.id, group4.id, group2.id],
             },
             teams: {
                 teams: {
@@ -157,34 +153,22 @@ describe('Selectors.Groups', () => {
     });
 
     it('getGroupsAssociatedToTeam', () => {
-        const expected = [
-            group1,
-            group2,
-        ];
+        const expected = [group1, group2];
         expect(Selectors.getGroupsAssociatedToTeam(testState, teamID)).toEqual(expected);
     });
 
     it('getGroupsNotAssociatedToTeam', () => {
-        const expected = [
-            group3,
-            group4,
-        ];
+        const expected = [group3, group4];
         expect(Selectors.getGroupsNotAssociatedToTeam(testState, teamID)).toEqual(expected);
     });
 
     it('getGroupsAssociatedToChannel', () => {
-        const expected = [
-            group3,
-            group4,
-        ];
+        const expected = [group3, group4];
         expect(Selectors.getGroupsAssociatedToChannel(testState, channelID)).toEqual(expected);
     });
 
     it('getGroupsNotAssociatedToChannel', () => {
-        const expected = [
-            group1,
-            group2,
-        ];
+        const expected = [group1, group2];
         expect(Selectors.getGroupsNotAssociatedToChannel(testState, channelID, teamID)).toEqual(expected);
 
         let cloneState = JSON.parse(JSON.stringify(testState));
@@ -196,25 +180,17 @@ describe('Selectors.Groups', () => {
     });
 
     it('getGroupsAssociatedToTeamForReference', () => {
-        const expected = [
-            group1,
-        ];
+        const expected = [group1];
         expect(Selectors.getGroupsAssociatedToTeamForReference(testState, teamID)).toEqual(expected);
     });
 
     it('getGroupsAssociatedToChannelForReference', () => {
-        const expected = [
-            group4,
-        ];
+        const expected = [group4];
         expect(Selectors.getGroupsAssociatedToChannelForReference(testState, channelID)).toEqual(expected);
     });
 
     it('makeGetAllAssociatedGroupsForReference', () => {
-        const expected = [
-            group1,
-            group4,
-            group5,
-        ];
+        const expected = [group1, group4, group5];
         const getAllAssociatedGroupsForReference = Selectors.makeGetAllAssociatedGroupsForReference();
         expect(getAllAssociatedGroupsForReference(testState, false)).toEqual(expected);
     });
@@ -244,36 +220,22 @@ describe('Selectors.Groups', () => {
     });
 
     it('getAssociatedGroupsForReference team constrained', () => {
-        const expected = [
-            group5,
-            group1,
-        ];
+        const expected = [group5, group1];
         expect(Selectors.getAssociatedGroupsForReference(testState, teamID, '')).toEqual(expected);
     });
 
     it('getAssociatedGroupsForReference channel constrained', () => {
-        const expected = [
-            group5,
-            group4,
-        ];
+        const expected = [group5, group4];
         expect(Selectors.getAssociatedGroupsForReference(testState, '', channelID)).toEqual(expected);
     });
 
     it('getAssociatedGroupsForReference team and channel constrained', () => {
-        const expected = [
-            group4,
-            group1,
-            group5,
-        ];
+        const expected = [group4, group1, group5];
         expect(Selectors.getAssociatedGroupsForReference(testState, teamID, channelID)).toEqual(expected);
     });
 
     it('getAssociatedGroupsForReference no constraints', () => {
-        const expected = [
-            group1,
-            group4,
-            group5,
-        ];
+        const expected = [group1, group4, group5];
         expect(Selectors.getAssociatedGroupsForReference(testState, '', '')).toEqual(expected);
     });
 });

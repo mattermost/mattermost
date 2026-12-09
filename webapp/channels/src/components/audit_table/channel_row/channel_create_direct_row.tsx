@@ -24,22 +24,13 @@ type Props = {
     channelObj?: Channel | null;
 };
 
-export default function ChannelCreateDirectRow({
-    audit,
-    actionURL,
-    showUserId,
-    showIp,
-    showSession,
-    channelObj,
-}: Props) {
+export default function ChannelCreateDirectRow({audit, actionURL, showUserId, showIp, showSession, channelObj}: Props) {
     const intl = useIntl();
 
     const channelId = channelObj?.id ?? '';
 
     const desc = intl.formatMessage(holders.establishedDM, {
-        username: useSelector((state: GlobalState) =>
-            getDirectTeammate(state, channelId),
-        )?.username,
+        username: useSelector((state: GlobalState) => getDirectTeammate(state, channelId))?.username,
     });
     return (
         <AuditRow

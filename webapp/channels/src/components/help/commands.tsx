@@ -184,11 +184,10 @@ const HelpCommands = (): JSX.Element => {
                     </p>
                 </section>
 
-                <HelpLinks excludePage='commands'/>
+                <HelpLinks excludePage='commands' />
             </div>
         </div>
     );
 };
 
 export default HelpCommands;
-

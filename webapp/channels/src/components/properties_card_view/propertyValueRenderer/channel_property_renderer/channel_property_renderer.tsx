@@ -25,26 +25,20 @@ export default function ChannelPropertyRenderer({value, metadata}: Props) {
             className='ChannelPropertyRenderer'
             data-testid='channel-property'
         >
-            {
-                channel &&
-                (
-                    <>
-                        <SidebarBaseChannelIcon
-                            channel={channel}
-                        />
-                        {channel.display_name}
-                    </>
-                )
-            }
+            {channel && (
+                <>
+                    <SidebarBaseChannelIcon channel={channel} />
+                    {channel.display_name}
+                </>
+            )}
 
-            {
-                !channel &&
+            {!channel && (
                 <FormattedMessage
                     id='post_card.channel_property.deleted_channel'
                     defaultMessage='Deleted channel ID: {channelId}'
                     values={{channelId}}
                 />
-            }
+            )}
         </div>
     );
 }

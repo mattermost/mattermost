@@ -21,7 +21,8 @@ const GroupsFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.groups_feature_discovery.copy',
-                defaultMessage: 'Use AD/LDAP groups to organize and apply actions to multiple users at once. Manage team and channel memberships, permissions, and more.',
+                defaultMessage:
+                    'Use AD/LDAP groups to organize and apply actions to multiple users at once. Manage team and channel memberships, permissions, and more.',
             })}
             learnMoreURL='https://docs.mattermost.com/deployment/ldap-group-sync.html'
             featureDiscoveryImage={

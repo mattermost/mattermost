@@ -76,10 +76,9 @@ describe('useChannelMissingValues', () => {
     it('refetches when the revision changes, so a save on the same page is picked up', async () => {
         mockedFetch.mockResolvedValueOnce(summary({required: true}));
 
-        const {result, rerender} = renderHook(
-            ({revision}: {revision: number}) => useChannelMissingValues({fieldId: 'field1', enabled: true, revision}),
-            {initialProps: {revision: 1}},
-        );
+        const {result, rerender} = renderHook(({revision}: {revision: number}) => useChannelMissingValues({fieldId: 'field1', enabled: true, revision}), {
+            initialProps: {revision: 1},
+        });
         await waitFor(() => expect(result.current.summary?.required).toBe(true));
 
         mockedFetch.mockResolvedValueOnce(summary({required: false}));
@@ -92,10 +91,9 @@ describe('useChannelMissingValues', () => {
     it("does not show the previous field's counts while another field's load", async () => {
         mockedFetch.mockResolvedValueOnce(summary({missing_channel_count: 0}));
 
-        const {result, rerender} = renderHook(
-            ({fieldId}: {fieldId: string}) => useChannelMissingValues({fieldId, enabled: true}),
-            {initialProps: {fieldId: 'field1'}},
-        );
+        const {result, rerender} = renderHook(({fieldId}: {fieldId: string}) => useChannelMissingValues({fieldId, enabled: true}), {
+            initialProps: {fieldId: 'field1'},
+        });
         await waitFor(() => expect(result.current.summary?.totalCount).toBe(0));
 
         mockedFetch.mockReturnValueOnce(new Promise(() => {}));
@@ -122,10 +120,7 @@ describe('useChannelMissingValues', () => {
         mockedFetch.mockReturnValueOnce(first);
         mockedFetch.mockResolvedValueOnce(summary({missing_channel_count: 9}));
 
-        const {result, rerender} = renderHook(
-            ({fieldId}) => useChannelMissingValues({fieldId, enabled: true}),
-            {initialProps: {fieldId: 'field1'}},
-        );
+        const {result, rerender} = renderHook(({fieldId}) => useChannelMissingValues({fieldId, enabled: true}), {initialProps: {fieldId: 'field1'}});
 
         rerender({fieldId: 'field2'});
 
@@ -141,14 +136,13 @@ describe('useChannelMissingValues', () => {
 
     it('ignores a response that resolves after the hook has been disabled', async () => {
         let resolveFetch: (value: ReturnType<typeof summary>) => void = () => {};
-        mockedFetch.mockReturnValueOnce(new Promise((resolve) => {
-            resolveFetch = resolve;
-        }));
-
-        const {result, rerender} = renderHook(
-            ({enabled}) => useChannelMissingValues({fieldId: 'field1', enabled}),
-            {initialProps: {enabled: true}},
+        mockedFetch.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveFetch = resolve;
+            }),
         );
+
+        const {result, rerender} = renderHook(({enabled}) => useChannelMissingValues({fieldId: 'field1', enabled}), {initialProps: {enabled: true}});
 
         await waitFor(() => expect(mockedFetch).toHaveBeenCalledTimes(1));
 

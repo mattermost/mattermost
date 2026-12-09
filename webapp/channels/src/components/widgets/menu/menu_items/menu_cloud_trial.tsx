@@ -34,10 +34,12 @@ const MenuCloudTrial = ({id}: Props): JSX.Element | null => {
     const {openPricingModal, isAirGapped} = useOpenPricingModal();
 
     const openTrialBenefitsModal = async () => {
-        await dispatch(openModal({
-            modalId: ModalIdentifiers.TRIAL_BENEFITS_MODAL,
-            dialogType: TrialBenefitsModal,
-        }));
+        await dispatch(
+            openModal({
+                modalId: ModalIdentifiers.TRIAL_BENEFITS_MODAL,
+                dialogType: TrialBenefitsModal,
+            }),
+        );
     };
 
     if (!isCloud || !isFreeTrial) {
@@ -59,24 +61,22 @@ const MenuCloudTrial = ({id}: Props): JSX.Element | null => {
             </h5>
             <div className='MenuCloudTrial__free-trial__content-section'>
                 <div className='MenuCloudTrial__free-trial__content-section__icon-section'>
-                    <i className='icon-arrow-up-bold-circle-outline'/>
+                    <i className='icon-arrow-up-bold-circle-outline' />
                 </div>
                 <FormattedMessage
                     id='menu.cloudFree.enterpriseTrialDescription'
                     defaultMessage='Your trial is active until {trialEndDay}. Discover our top Enterprise features. <openModalLink>Learn more</openModalLink>'
-                    values={
-                        {
-                            trialEndDay: freeTrialEndDay,
-                            openModalLink: (msg) => (
-                                <a
-                                    className='open-trial-benefits-modal style-link'
-                                    onClick={isAdmin ? openTrialBenefitsModal : () => openPricingModal()}
-                                >
-                                    {msg}
-                                </a>
-                            ),
-                        }
-                    }
+                    values={{
+                        trialEndDay: freeTrialEndDay,
+                        openModalLink: (msg) => (
+                            <a
+                                className='open-trial-benefits-modal style-link'
+                                onClick={isAdmin ? openTrialBenefitsModal : () => openPricingModal()}
+                            >
+                                {msg}
+                            </a>
+                        ),
+                    }}
                 />
             </div>
         </div>

@@ -37,11 +37,14 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            toggleEmbedVisibility,
-            openModal,
-            getFilePublicLink,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                toggleEmbedVisibility,
+                openModal,
+                getFilePublicLink,
+            },
+            dispatch,
+        ),
     };
 }
 

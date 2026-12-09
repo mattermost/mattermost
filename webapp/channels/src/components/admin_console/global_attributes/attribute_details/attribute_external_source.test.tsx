@@ -29,7 +29,7 @@ describe('AttributeExternalSource', () => {
                     onLink={onLink}
                     {...props}
                 />
-                <ModalController/>
+                <ModalController />
             </div>,
             initialState,
         );
@@ -63,7 +63,7 @@ describe('AttributeExternalSource', () => {
         expect(screen.getByRole('menuitem', {name: /^SAML/})).toBeInTheDocument();
     });
 
-    it('disables the add-source trigger when disableAdding is set, without disabling an existing chip\'s edit/remove actions', () => {
+    it("disables the add-source trigger when disableAdding is set, without disabling an existing chip's edit/remove actions", () => {
         renderComponent({links: links({ldap: 'department'}), disableAdding: true});
 
         expect(screen.getByTestId('attributeExternalSourceTrigger')).toBeDisabled();
@@ -101,7 +101,7 @@ describe('AttributeExternalSource', () => {
         expect(screen.getAllByRole('menuitem')).toHaveLength(1);
         const openid = screen.getByRole('menuitem', {name: /^OpenID Connect/});
         expect(openid).toHaveAttribute('aria-disabled', 'true');
-        expect(openid).toHaveTextContent('Can\'t be combined with AD/LDAP and SAML');
+        expect(openid).toHaveTextContent("Can't be combined with AD/LDAP and SAML");
     });
 
     describe('OpenID Connect', () => {
@@ -125,8 +125,12 @@ describe('AttributeExternalSource', () => {
 
         it.each([
             [{flag: false}, 'Turned off on this server', 'Syncing attributes from OpenID Connect is turned off on this server.'],
-            [{licensed: false}, 'Not included in your license', 'Your license doesn\'t include OpenID Connect.'],
-            [{enabled: false}, 'Set up OpenID Connect first', 'Turn on OpenID Connect in System Console > Authentication > OpenID Connect to link attributes to its claims.'],
+            [{licensed: false}, 'Not included in your license', "Your license doesn't include OpenID Connect."],
+            [
+                {enabled: false},
+                'Set up OpenID Connect first',
+                'Turn on OpenID Connect in System Console > Authentication > OpenID Connect to link attributes to its claims.',
+            ],
         ])('disables OpenID Connect when %p, saying why inline and in a tooltip', async (broken, label, tooltip) => {
             renderComponent({}, openIdState(broken));
 
@@ -158,11 +162,15 @@ describe('AttributeExternalSource', () => {
             for (const name of [/^AD\/LDAP/, /^SAML/]) {
                 const item = screen.getByRole('menuitem', {name});
                 expect(item).toHaveAttribute('aria-disabled', 'true');
-                expect(item).toHaveTextContent('Can\'t be combined with OpenID Connect');
+                expect(item).toHaveTextContent("Can't be combined with OpenID Connect");
             }
 
             await userEvent.hover(screen.getByTestId('attributeExternalSourceBlocked-saml'));
-            expect(await screen.findByText('An attribute synced from OpenID Connect can\'t also sync from AD/LDAP or SAML. Remove the OpenID Connect link to link SAML.')).toBeInTheDocument();
+            expect(
+                await screen.findByText(
+                    "An attribute synced from OpenID Connect can't also sync from AD/LDAP or SAML. Remove the OpenID Connect link to link SAML.",
+                ),
+            ).toBeInTheDocument();
         });
 
         it('disables OpenID Connect while AD/LDAP is linked, and names the link to remove', async () => {
@@ -173,7 +181,11 @@ describe('AttributeExternalSource', () => {
             expect(screen.getByRole('menuitem', {name: /^OpenID Connect/})).toHaveAttribute('aria-disabled', 'true');
 
             await userEvent.hover(screen.getByTestId('attributeExternalSourceBlocked-openid'));
-            expect(await screen.findByText('An attribute synced from OpenID Connect can\'t also sync from AD/LDAP or SAML. Remove the AD/LDAP link to link OpenID Connect.')).toBeInTheDocument();
+            expect(
+                await screen.findByText(
+                    "An attribute synced from OpenID Connect can't also sync from AD/LDAP or SAML. Remove the AD/LDAP link to link OpenID Connect.",
+                ),
+            ).toBeInTheDocument();
         });
     });
 
@@ -208,7 +220,7 @@ describe('AttributeExternalSource', () => {
         expect(screen.queryByText(/converted to a TEXT attribute/i)).not.toBeInTheDocument();
     });
 
-    it('opens a linked chip\'s edit action pre-filled with the current value', async () => {
+    it("opens a linked chip's edit action pre-filled with the current value", async () => {
         renderComponent({links: links({ldap: 'department'})});
 
         await userEvent.click(screen.getByTestId('attributeExternalSourceChip-ldap-edit'));
@@ -241,7 +253,7 @@ describe('AttributeExternalSource', () => {
         expect(onLink).toHaveBeenCalledWith('ldap', '');
     });
 
-    it('calls onLink directly with an empty value when a chip\'s remove action is clicked, without opening the modal', async () => {
+    it("calls onLink directly with an empty value when a chip's remove action is clicked, without opening the modal", async () => {
         renderComponent({links: links({ldap: 'department'})});
 
         await userEvent.click(screen.getByTestId('attributeExternalSourceChip-ldap-remove'));
@@ -260,7 +272,7 @@ describe('AttributeExternalSource', () => {
                     fieldType='text'
                     onLink={onLink}
                 />
-                <ModalController/>
+                <ModalController />
             </div>,
         );
 
@@ -277,7 +289,7 @@ describe('AttributeExternalSource', () => {
                     fieldType='select'
                     onLink={onLink}
                 />
-                <ModalController/>
+                <ModalController />
             </div>,
         );
 
@@ -295,7 +307,7 @@ describe('AttributeExternalSource', () => {
                     fieldType='rank'
                     onLink={onLink}
                 />
-                <ModalController/>
+                <ModalController />
             </div>,
         );
 
@@ -313,7 +325,7 @@ describe('AttributeExternalSource', () => {
                     fieldType='rank'
                     onLink={onLink}
                 />
-                <ModalController/>
+                <ModalController />
             </div>,
         );
 
@@ -324,26 +336,28 @@ describe('AttributeExternalSource', () => {
     it('re-announces the status message on a second occurrence of the same transition', async () => {
         const {rerender} = renderComponent({links: links({ldap: 'department', saml: 'dept'})});
 
-        const clearBoth = () => rerender(
-            <div>
-                <AttributeExternalSource
-                    links={NO_EXTERNAL_SOURCE_LINKS}
-                    fieldType='rank'
-                    onLink={onLink}
-                />
-                <ModalController/>
-            </div>,
-        );
-        const relinkBoth = () => rerender(
-            <div>
-                <AttributeExternalSource
-                    links={links({ldap: 'department', saml: 'dept'})}
-                    fieldType='text'
-                    onLink={onLink}
-                />
-                <ModalController/>
-            </div>,
-        );
+        const clearBoth = () =>
+            rerender(
+                <div>
+                    <AttributeExternalSource
+                        links={NO_EXTERNAL_SOURCE_LINKS}
+                        fieldType='rank'
+                        onLink={onLink}
+                    />
+                    <ModalController />
+                </div>,
+            );
+        const relinkBoth = () =>
+            rerender(
+                <div>
+                    <AttributeExternalSource
+                        links={links({ldap: 'department', saml: 'dept'})}
+                        fieldType='text'
+                        onLink={onLink}
+                    />
+                    <ModalController />
+                </div>,
+            );
 
         clearBoth();
         await waitFor(() => expect(screen.getByTestId('attributeExternalSourceStatus')).toHaveTextContent('External source links removed'));

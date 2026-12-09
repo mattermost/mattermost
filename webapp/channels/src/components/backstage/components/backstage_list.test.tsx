@@ -28,7 +28,7 @@ describe('components/backstage/components/BackstageList', () => {
         renderWithContext(
             <BackstageList
                 {...baseProps}
-                emptyIllustration={<span data-testid='empty-illustration'/>}
+                emptyIllustration={<span data-testid='empty-illustration' />}
             />,
         );
 
@@ -40,13 +40,13 @@ describe('components/backstage/components/BackstageList', () => {
         const withIllustration = renderWithContext(
             <BackstageList
                 {...baseProps}
-                emptyIllustration={<span data-testid='empty-illustration'/>}
+                emptyIllustration={<span data-testid='empty-illustration' />}
             />,
         );
         const nodesWithIllustration = withIllustration.container.querySelectorAll('*').length;
         withIllustration.unmount();
 
-        const {container} = renderWithContext(<BackstageList {...baseProps}/>);
+        const {container} = renderWithContext(<BackstageList {...baseProps} />);
 
         expect(screen.getByText('No things yet')).toBeInTheDocument();
         expect(container.querySelectorAll('*').length).toBeLessThan(nodesWithIllustration);
@@ -56,7 +56,7 @@ describe('components/backstage/components/BackstageList', () => {
         renderWithContext(
             <BackstageList
                 {...baseProps}
-                emptyIllustration={<span data-testid='empty-illustration'/>}
+                emptyIllustration={<span data-testid='empty-illustration' />}
             />,
         );
 
@@ -80,11 +80,7 @@ describe('components/backstage/components/BackstageList', () => {
         ];
 
         it('shows the item count in the footer by default', () => {
-            renderWithContext(
-                <BackstageList {...baseProps}>
-                    {items}
-                </BackstageList>,
-            );
+            renderWithContext(<BackstageList {...baseProps}>{items}</BackstageList>);
 
             expect(screen.getByText('1 - 2 of 2')).toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Next page'})).toBeInTheDocument();

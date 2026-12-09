@@ -16,9 +16,7 @@ describe('BurnOnReadButton', () => {
     };
 
     it('should render correctly when disabled', () => {
-        renderWithContext(
-            <BurnOnReadButton {...defaultProps}/>,
-        );
+        renderWithContext(<BurnOnReadButton {...defaultProps} />);
 
         const button = screen.getByRole('button');
         expect(button).toBeInTheDocument();
@@ -60,9 +58,7 @@ describe('BurnOnReadButton', () => {
     });
 
     it('without a blocked reason, has no wrapper and keeps its usual tooltip', async () => {
-        renderWithContext(
-            <BurnOnReadButton {...defaultProps}/>,
-        );
+        renderWithContext(<BurnOnReadButton {...defaultProps} />);
 
         expect(screen.queryByTestId('burn-on-read-blocked')).not.toBeInTheDocument();
 

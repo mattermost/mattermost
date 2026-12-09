@@ -5,20 +5,26 @@ import {isSetByEnv, parseIntNonNegative, parseIntNonZero, parseIntZeroOrMin} fro
 
 describe('isSetByEnv', () => {
     it('properly returns true when the environment set the path', () => {
-        const result = isSetByEnv({
-            AnalyticsSettings: {
-                MaxUsersForStatistics: true,
+        const result = isSetByEnv(
+            {
+                AnalyticsSettings: {
+                    MaxUsersForStatistics: true,
+                },
             },
-        }, 'AnalyticsSettings.MaxUsersForStatistics');
+            'AnalyticsSettings.MaxUsersForStatistics',
+        );
         expect(result).toBe(true);
     });
 
     it('properly returns false when the environment does not set the path', () => {
-        const result = isSetByEnv({
-            AnalyticsSettings: {
-                MaxUsersForStatistics: false,
+        const result = isSetByEnv(
+            {
+                AnalyticsSettings: {
+                    MaxUsersForStatistics: false,
+                },
             },
-        }, 'AnalyticsSettings.MaxUsersForStatistics');
+            'AnalyticsSettings.MaxUsersForStatistics',
+        );
         expect(result).toBe(false);
     });
 
@@ -26,11 +32,14 @@ describe('isSetByEnv', () => {
         let result = isSetByEnv({}, 'AnalyticsSettings.MaxUsersForStatistics');
         expect(result).toBe(false);
 
-        result = isSetByEnv({
-            AnalyticsSettings: {
-                MaxUsersForStatistics: true,
+        result = isSetByEnv(
+            {
+                AnalyticsSettings: {
+                    MaxUsersForStatistics: true,
+                },
             },
-        }, 'not.available.path');
+            'not.available.path',
+        );
         expect(result).toBe(false);
     });
 });

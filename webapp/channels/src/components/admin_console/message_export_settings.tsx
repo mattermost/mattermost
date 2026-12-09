@@ -41,33 +41,58 @@ interface State extends BaseState {
 
 const messages = defineMessages({
     globalRelayCustomerType_title: {id: 'admin.complianceExport.globalRelayCustomerType.title', defaultMessage: 'Customer Type:'},
-    globalRelayCustomerType_description: {id: 'admin.complianceExport.globalRelayCustomerType.description', defaultMessage: 'The type of GlobalRelay customer account that your organization has.'},
+    globalRelayCustomerType_description: {
+        id: 'admin.complianceExport.globalRelayCustomerType.description',
+        defaultMessage: 'The type of GlobalRelay customer account that your organization has.',
+    },
     globalRelaySMTPUsername_title: {id: 'admin.complianceExport.globalRelaySMTPUsername.title', defaultMessage: 'SMTP Username:'},
-    globalRelaySMTPUsername_description: {id: 'admin.complianceExport.globalRelaySMTPUsername.description', defaultMessage: 'The username that is used to authenticate against the GlobalRelay SMTP server.'},
+    globalRelaySMTPUsername_description: {
+        id: 'admin.complianceExport.globalRelaySMTPUsername.description',
+        defaultMessage: 'The username that is used to authenticate against the GlobalRelay SMTP server.',
+    },
     globalRelaySMTPPassword_title: {id: 'admin.complianceExport.globalRelaySMTPPassword.title', defaultMessage: 'SMTP Password:'},
-    globalRelaySMTPPassword_description: {id: 'admin.complianceExport.globalRelaySMTPPassword.description', defaultMessage: 'The password that is used to authenticate against the GlobalRelay SMTP server.'},
+    globalRelaySMTPPassword_description: {
+        id: 'admin.complianceExport.globalRelaySMTPPassword.description',
+        defaultMessage: 'The password that is used to authenticate against the GlobalRelay SMTP server.',
+    },
     globalRelayEmailAddress_title: {id: 'admin.complianceExport.globalRelayEmailAddress.title', defaultMessage: 'Email Address:'},
-    globalRelayEmailAddress_description: {id: 'admin.complianceExport.globalRelayEmailAddress.description', defaultMessage: 'The email address that your GlobalRelay server monitors for incoming Compliance Exports.'},
+    globalRelayEmailAddress_description: {
+        id: 'admin.complianceExport.globalRelayEmailAddress.description',
+        defaultMessage: 'The email address that your GlobalRelay server monitors for incoming Compliance Exports.',
+    },
     globalRelaySenderAddress_title: {id: 'admin.complianceExport.globalRelaySenderAddress.title', defaultMessage: 'Sender Address:'},
-    globalRelaySenderAddress_description: {id: 'admin.complianceExport.globalRelaySenderAddress.description', defaultMessage: 'Optional fixed From address used for every exported EML and as the SMTP envelope sender. Leave blank to use the first channel participant by username. Participant emails remain in the To header.'},
+    globalRelaySenderAddress_description: {
+        id: 'admin.complianceExport.globalRelaySenderAddress.description',
+        defaultMessage:
+            'Optional fixed From address used for every exported EML and as the SMTP envelope sender. Leave blank to use the first channel participant by username. Participant emails remain in the To header.',
+    },
     complianceExportTitle: {id: 'admin.service.complianceExportTitle', defaultMessage: 'Enable Compliance Export:'},
-    complianceExportDesc: {id: 'admin.service.complianceExportDesc', defaultMessage: 'When true, Mattermost will export all messages that were posted in the last 24 hours. The export task is scheduled to run once per day. See <link>the documentation</link> to learn more.'},
+    complianceExportDesc: {
+        id: 'admin.service.complianceExportDesc',
+        defaultMessage:
+            'When true, Mattermost will export all messages that were posted in the last 24 hours. The export task is scheduled to run once per day. See <link>the documentation</link> to learn more.',
+    },
     exportJobStartTime_title: {id: 'admin.complianceExport.exportJobStartTime.title', defaultMessage: 'Compliance Export Time:'},
-    exportJobStartTime_description: {id: 'admin.complianceExport.exportJobStartTime.description', defaultMessage: 'Set the start time of the daily scheduled compliance export job. Choose a time when fewer people are using your system. Must be a 24-hour time stamp in the form HH:MM.'},
+    exportJobStartTime_description: {
+        id: 'admin.complianceExport.exportJobStartTime.description',
+        defaultMessage:
+            'Set the start time of the daily scheduled compliance export job. Choose a time when fewer people are using your system. Must be a 24-hour time stamp in the form HH:MM.',
+    },
     exportFormat_title: {id: 'admin.complianceExport.exportFormat.title', defaultMessage: 'Export Format:'},
     exportFormat_description_intro: {
         id: 'admin.complianceExport.exportFormatDetail.intro',
-        defaultMessage: 'Format of the compliance export. Corresponds to the system that you want to import the data into.'},
+        defaultMessage: 'Format of the compliance export. Corresponds to the system that you want to import the data into.',
+    },
     exportFormat_description_details: {
         id: 'admin.complianceExport.exportFormatDetail.details',
-        defaultMessage: 'For Actiance XML, compliance export files are written to the exports subdirectory of the configured <a>Local Storage Directory</a>. For Global Relay EML, they are emailed to the configured email address.'},
+        defaultMessage:
+            'For Actiance XML, compliance export files are written to the exports subdirectory of the configured <a>Local Storage Directory</a>. For Global Relay EML, they are emailed to the configured email address.',
+    },
     createJob_title: {id: 'admin.complianceExport.createJob.title', defaultMessage: 'Run Compliance Export Job Now'},
     createJob_help: {id: 'admin.complianceExport.createJob.help', defaultMessage: 'Initiates a Compliance Export job immediately.'},
 });
 
-export const searchableStrings: Array<
-string | MessageDescriptor | [MessageDescriptor, {[key: string]: any}]
-> = [
+export const searchableStrings: Array<string | MessageDescriptor | [MessageDescriptor, {[key: string]: any}]> = [
     messages.exportFormat_description_intro,
     messages.exportFormat_description_details,
     messages.complianceExportTitle,
@@ -187,9 +212,7 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
                 }
             }
             if (job.data.progress_message) {
-                message.push(
-                    <div>{job.data.progress_message}</div>,
-                );
+                message.push(<div>{job.data.progress_message}</div>);
             }
             return message;
         }
@@ -207,9 +230,18 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
 
     renderSettings = () => {
         const exportFormatOptions = [
-            {value: exportFormats.EXPORT_FORMAT_ACTIANCE, text: this.props.intl.formatMessage({id: 'admin.complianceExport.exportFormat.actiance', defaultMessage: 'Actiance XML'})},
-            {value: exportFormats.EXPORT_FORMAT_CSV, text: this.props.intl.formatMessage({id: 'admin.complianceExport.exportFormat.csv', defaultMessage: 'CSV'})},
-            {value: exportFormats.EXPORT_FORMAT_GLOBALRELAY, text: this.props.intl.formatMessage({id: 'admin.complianceExport.exportFormat.globalrelay', defaultMessage: 'Global Relay EML'})},
+            {
+                value: exportFormats.EXPORT_FORMAT_ACTIANCE,
+                text: this.props.intl.formatMessage({id: 'admin.complianceExport.exportFormat.actiance', defaultMessage: 'Actiance XML'}),
+            },
+            {
+                value: exportFormats.EXPORT_FORMAT_CSV,
+                text: this.props.intl.formatMessage({id: 'admin.complianceExport.exportFormat.csv', defaultMessage: 'CSV'}),
+            },
+            {
+                value: exportFormats.EXPORT_FORMAT_GLOBALRELAY,
+                text: this.props.intl.formatMessage({id: 'admin.complianceExport.exportFormat.globalrelay', defaultMessage: 'Global Relay EML'}),
+            },
         ];
 
         // if the export format is globalrelay, the user needs to set some additional parameters
@@ -219,12 +251,30 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
                 <RadioSetting
                     id='globalRelayCustomerType'
                     values={[
-                        {value: 'A9', text: this.props.intl.formatMessage({id: 'admin.complianceExport.globalRelayCustomerType.a9.description', defaultMessage: 'A9/Type 9'})},
-                        {value: 'A10', text: this.props.intl.formatMessage({id: 'admin.complianceExport.globalRelayCustomerType.a10.description', defaultMessage: 'A10/Type 10'})},
-                        {value: 'CUSTOM', text: this.props.intl.formatMessage({id: 'admin.complianceExport.globalRelayCustomerType.custom.description', defaultMessage: 'Custom'})},
+                        {
+                            value: 'A9',
+                            text: this.props.intl.formatMessage({
+                                id: 'admin.complianceExport.globalRelayCustomerType.a9.description',
+                                defaultMessage: 'A9/Type 9',
+                            }),
+                        },
+                        {
+                            value: 'A10',
+                            text: this.props.intl.formatMessage({
+                                id: 'admin.complianceExport.globalRelayCustomerType.a10.description',
+                                defaultMessage: 'A10/Type 10',
+                            }),
+                        },
+                        {
+                            value: 'CUSTOM',
+                            text: this.props.intl.formatMessage({
+                                id: 'admin.complianceExport.globalRelayCustomerType.custom.description',
+                                defaultMessage: 'Custom',
+                            }),
+                        },
                     ]}
-                    label={<FormattedMessage {...messages.globalRelayCustomerType_title}/>}
-                    helpText={<FormattedMessage {...messages.globalRelayCustomerType_description}/>}
+                    label={<FormattedMessage {...messages.globalRelayCustomerType_title} />}
+                    helpText={<FormattedMessage {...messages.globalRelayCustomerType_description} />}
                     value={this.state.globalRelayCustomerType ? this.state.globalRelayCustomerType : ''}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('MessageExportSettings.GlobalRelaySettings.CustomerType')}
@@ -235,9 +285,9 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
             const globalRelaySMTPUsername = (
                 <TextSetting
                     id='globalRelaySMTPUsername'
-                    label={<FormattedMessage {...messages.globalRelaySMTPUsername_title}/>}
+                    label={<FormattedMessage {...messages.globalRelaySMTPUsername_title} />}
                     placeholder={defineMessage({id: 'admin.complianceExport.globalRelaySMTPUsername.example', defaultMessage: 'E.g.: "globalRelayUser"'})}
-                    helpText={<FormattedMessage {...messages.globalRelaySMTPUsername_description}/>}
+                    helpText={<FormattedMessage {...messages.globalRelaySMTPUsername_description} />}
                     value={this.state.globalRelaySMTPUsername ? this.state.globalRelaySMTPUsername : ''}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('MessageExportSettings.GlobalRelaySettings.SMTPUsername')}
@@ -248,9 +298,9 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
             const globalRelaySMTPPassword = (
                 <TextSetting
                     id='globalRelaySMTPPassword'
-                    label={<FormattedMessage {...messages.globalRelaySMTPPassword_title}/>}
+                    label={<FormattedMessage {...messages.globalRelaySMTPPassword_title} />}
                     placeholder={defineMessage({id: 'admin.complianceExport.globalRelaySMTPPassword.example', defaultMessage: 'E.g.: "globalRelayPassword"'})}
-                    helpText={<FormattedMessage {...messages.globalRelaySMTPPassword_description}/>}
+                    helpText={<FormattedMessage {...messages.globalRelaySMTPPassword_description} />}
                     value={this.state.globalRelaySMTPPassword ? this.state.globalRelaySMTPPassword : ''}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('MessageExportSettings.GlobalRelaySettings.SMTPPassword')}
@@ -261,9 +311,12 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
             const globalRelayEmail = (
                 <TextSetting
                     id='globalRelayEmailAddress'
-                    label={<FormattedMessage {...messages.globalRelayEmailAddress_title}/>}
-                    placeholder={defineMessage({id: 'admin.complianceExport.globalRelayEmailAddress.example', defaultMessage: 'E.g.: "globalrelay@mattermost.com"'})}
-                    helpText={<FormattedMessage {...messages.globalRelayEmailAddress_description}/>}
+                    label={<FormattedMessage {...messages.globalRelayEmailAddress_title} />}
+                    placeholder={defineMessage({
+                        id: 'admin.complianceExport.globalRelayEmailAddress.example',
+                        defaultMessage: 'E.g.: "globalrelay@mattermost.com"',
+                    })}
+                    helpText={<FormattedMessage {...messages.globalRelayEmailAddress_description} />}
                     value={this.state.globalRelayEmailAddress ? this.state.globalRelayEmailAddress : ''}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('MessageExportSettings.GlobalRelaySettings.EmailAddress')}
@@ -274,9 +327,12 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
             const globalRelaySenderAddress = (
                 <TextSetting
                     id='globalRelaySenderAddress'
-                    label={<FormattedMessage {...messages.globalRelaySenderAddress_title}/>}
-                    placeholder={defineMessage({id: 'admin.complianceExport.globalRelaySenderAddress.example', defaultMessage: 'E.g.: "compliance-export@mattermost.com"'})}
-                    helpText={<FormattedMessage {...messages.globalRelaySenderAddress_description}/>}
+                    label={<FormattedMessage {...messages.globalRelaySenderAddress_title} />}
+                    placeholder={defineMessage({
+                        id: 'admin.complianceExport.globalRelaySenderAddress.example',
+                        defaultMessage: 'E.g.: "compliance-export@mattermost.com"',
+                    })}
+                    helpText={<FormattedMessage {...messages.globalRelaySenderAddress_description} />}
                     value={this.state.globalRelaySenderAddress ? this.state.globalRelaySenderAddress : ''}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('MessageExportSettings.GlobalRelaySettings.SenderAddress')}
@@ -293,7 +349,10 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
                             defaultMessage='SMTP Server Name:'
                         />
                     }
-                    placeholder={defineMessage({id: 'admin.complianceExport.globalRelayCustomSMTPServerName.example', defaultMessage: 'E.g.: "feeds.globalrelay.com"'})}
+                    placeholder={defineMessage({
+                        id: 'admin.complianceExport.globalRelayCustomSMTPServerName.example',
+                        defaultMessage: 'E.g.: "feeds.globalrelay.com"',
+                    })}
                     helpText={
                         <FormattedMessage
                             id='admin.complianceExport.globalRelayCustomSMTPServerName.description'
@@ -339,7 +398,10 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
                             defaultMessage='Custom Header Name:'
                         />
                     }
-                    placeholder={defineMessage({id: 'admin.complianceExport.globalRelayCustomHeaderName.example', defaultMessage: 'E.g.: "X-ProofpointArchiveMediaType"'})}
+                    placeholder={defineMessage({
+                        id: 'admin.complianceExport.globalRelayCustomHeaderName.example',
+                        defaultMessage: 'E.g.: "X-ProofpointArchiveMediaType"',
+                    })}
                     helpText={
                         <FormattedMessage
                             id='admin.complianceExport.globalRelayCustomHeaderName.description'
@@ -377,28 +439,16 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
             );
 
             globalRelaySettings = (
-                <SettingsGroup id={'globalRelaySettings'} >
+                <SettingsGroup id={'globalRelaySettings'}>
                     {globalRelayCustomerType}
                     {globalRelaySMTPUsername}
                     {globalRelaySMTPPassword}
                     {globalRelayEmail}
                     {globalRelaySenderAddress}
-                    {
-                        this.state.globalRelayCustomerType === 'CUSTOM' &&
-                        globalRelaySMTPServerName
-                    }
-                    {
-                        this.state.globalRelayCustomerType === 'CUSTOM' &&
-                        globalRelaySMTPPort
-                    }
-                    {
-                        this.state.globalRelayCustomerType === 'CUSTOM' &&
-                        globalRelayCustomHeaderName
-                    }
-                    {
-                        this.state.globalRelayCustomerType === 'CUSTOM' &&
-                        globalRelayCustomHeaderValue
-                    }
+                    {this.state.globalRelayCustomerType === 'CUSTOM' && globalRelaySMTPServerName}
+                    {this.state.globalRelayCustomerType === 'CUSTOM' && globalRelaySMTPPort}
+                    {this.state.globalRelayCustomerType === 'CUSTOM' && globalRelayCustomHeaderName}
+                    {this.state.globalRelayCustomerType === 'CUSTOM' && globalRelayCustomHeaderValue}
                 </SettingsGroup>
             );
         }
@@ -406,19 +456,13 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
         const dropdownHelpText = (
             <>
                 <p>
-                    <FormattedMessage
-                        {...messages.exportFormat_description_intro}
-                    />
+                    <FormattedMessage {...messages.exportFormat_description_intro} />
                 </p>
                 <p>
                     <FormattedMessage
                         {...messages.exportFormat_description_details}
                         values={{
-                            a: (chunks) => (
-                                <Link to='/admin_console/environment/file_storage'>
-                                    {chunks}
-                                </Link>
-                            ),
+                            a: (chunks) => <Link to='/admin_console/environment/file_storage'>{chunks}</Link>,
                         }}
                     />
                 </p>
@@ -429,7 +473,7 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
             <SettingsGroup>
                 <BooleanSetting
                     id='enableComplianceExport'
-                    label={<FormattedMessage {...messages.complianceExportTitle}/>}
+                    label={<FormattedMessage {...messages.complianceExportTitle} />}
                     helpText={
                         <FormattedMessage
                             {...messages.complianceExportDesc}
@@ -453,9 +497,9 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
 
                 <TextSetting
                     id='exportJobStartTime'
-                    label={<FormattedMessage {...messages.exportJobStartTime_title}/>}
+                    label={<FormattedMessage {...messages.exportJobStartTime_title} />}
                     placeholder={defineMessage({id: 'admin.complianceExport.exportJobStartTime.example', defaultMessage: 'E.g.: "02:00"'})}
-                    helpText={<FormattedMessage {...messages.exportJobStartTime_description}/>}
+                    helpText={<FormattedMessage {...messages.exportJobStartTime_description} />}
                     value={this.state.exportJobStartTime}
                     onChange={this.handleChange}
                     setByEnv={this.isSetByEnv('MessageExportSettings.DailyRunTime')}
@@ -465,7 +509,7 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
                 <DropdownSetting
                     id='exportFormat'
                     values={exportFormatOptions}
-                    label={<FormattedMessage {...messages.exportFormat_title}/>}
+                    label={<FormattedMessage {...messages.exportFormat_title} />}
                     helpText={dropdownHelpText}
                     value={this.state.exportFormat}
                     onChange={this.handleChange}
@@ -477,8 +521,8 @@ export class MessageExportSettings extends OLDAdminSettings<BaseProps & WrappedC
 
                 <JobsTable
                     jobType={JobTypes.MESSAGE_EXPORT}
-                    createJobButtonText={<FormattedMessage {...messages.createJob_title}/>}
-                    createJobHelpText={<FormattedMessage {...messages.createJob_help}/>}
+                    createJobButtonText={<FormattedMessage {...messages.createJob_title} />}
+                    createJobHelpText={<FormattedMessage {...messages.createJob_help} />}
                     getExtraInfoText={this.getJobDetails}
                     disabled={this.props.isDisabled || !this.state.enableComplianceExport}
                 />

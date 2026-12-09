@@ -34,22 +34,18 @@ export function getAllGroups(state: GlobalState) {
     return state.entities.groups.groups;
 }
 
-export const getAllGroupsByName: (state: GlobalState) => Record<string, Group> = createSelector(
-    'getAllGroupsByName',
-    getAllGroups,
-    (groups) => {
-        const groupsByName: Record<string, Group> = {};
+export const getAllGroupsByName: (state: GlobalState) => Record<string, Group> = createSelector('getAllGroupsByName', getAllGroups, (groups) => {
+    const groupsByName: Record<string, Group> = {};
 
-        for (const id in groups) {
-            if (Object.hasOwn(groups, id)) {
-                const group = groups[id];
-                groupsByName[group.name] = group;
-            }
+    for (const id in groups) {
+        if (Object.hasOwn(groups, id)) {
+            const group = groups[id];
+            groupsByName[group.name] = group;
         }
+    }
 
-        return groupsByName;
-    },
-);
+    return groupsByName;
+});
 
 export function getMyGroupIds(state: GlobalState) {
     return state.entities.groups.myGroups;
@@ -83,20 +79,21 @@ export function getGroupChannels(state: GlobalState, id: string) {
     return getGroupSyncables(state, id).channels;
 }
 
-export const getAllCustomGroups: (state: GlobalState) => Group[] = createSelector(
-    'getAllCustomGroups',
-    getAllGroups,
-    (groups) => {
-        return Object.entries(groups).filter((entry) => (entry[1].allow_reference && entry[1].delete_at === 0 && entry[1].source === GroupSource.Custom)).map((entry) => entry[1]);
-    },
-);
+export const getAllCustomGroups: (state: GlobalState) => Group[] = createSelector('getAllCustomGroups', getAllGroups, (groups) => {
+    return Object.entries(groups)
+        .filter((entry) => entry[1].allow_reference && entry[1].delete_at === 0 && entry[1].source === GroupSource.Custom)
+        .map((entry) => entry[1]);
+});
 
 export const getGroupsAssociatedToTeamForReference: (state: GlobalState, teamID: string) => Group[] = createSelector(
     'getGroupsAssociatedToTeamForReference',
     getAllGroups,
     (state: GlobalState, teamID: string) => getTeamGroupIDSet(state, teamID),
     (allGroups, teamGroupIDSet) => {
-        return Object.entries(allGroups).filter(([groupID]) => teamGroupIDSet.has(groupID)).filter((entry) => (entry[1].allow_reference && entry[1].delete_at === 0)).map((entry) => entry[1]);
+        return Object.entries(allGroups)
+            .filter(([groupID]) => teamGroupIDSet.has(groupID))
+            .filter((entry) => entry[1].allow_reference && entry[1].delete_at === 0)
+            .map((entry) => entry[1]);
     },
 );
 
@@ -108,17 +105,10 @@ export const getAssociatedGroupsForReference: (state: GlobalState, teamId: strin
     (state, _, channelId) => (channelId ? getGroupsAssociatedToChannelForReference(state, channelId) : undefined),
     getAllCustomGroups,
     (state) => getAllAssociatedGroupsForReference(state, false),
-    (
-        teamConstrained,
-        channelConstrained,
-        groupsFromTeam,
-        groupsFromChannel,
-        customGroups,
-        allGroups,
-    ) => {
+    (teamConstrained, channelConstrained, groupsFromTeam, groupsFromChannel, customGroups, allGroups) => {
         if (teamConstrained && channelConstrained) {
             const groupSet = new Set<Group>(groupsFromChannel);
-            return [...(groupsFromChannel || []), ...(groupsFromTeam.filter((item) => !groupSet.has(item))), ...customGroups];
+            return [...(groupsFromChannel || []), ...groupsFromTeam.filter((item) => !groupSet.has(item)), ...customGroups];
         }
 
         if (teamConstrained) {
@@ -171,17 +161,9 @@ const teamGroupIDs = (state: GlobalState, teamID: string) => state.entities.team
 
 const channelGroupIDs = (state: GlobalState, channelID: string) => state.entities.channels.groupsAssociatedToChannel[channelID]?.ids || [];
 
-const getTeamGroupIDSet = createSelector(
-    'getTeamGroupIDSet',
-    teamGroupIDs,
-    (teamIDs) => new Set(teamIDs),
-);
+const getTeamGroupIDSet = createSelector('getTeamGroupIDSet', teamGroupIDs, (teamIDs) => new Set(teamIDs));
 
-const getChannelGroupIDSet = createSelector(
-    'getChannelGroupIDSet',
-    channelGroupIDs,
-    (channelIDs) => new Set(channelIDs),
-);
+const getChannelGroupIDSet = createSelector('getChannelGroupIDSet', channelGroupIDs, (channelIDs) => new Set(channelIDs));
 
 export const getMyGroups: (state: GlobalState) => Group[] = createSelector(
     'getGroupsNotAssociatedToTeam',
@@ -197,7 +179,9 @@ export const getGroupsNotAssociatedToTeam: (state: GlobalState, teamID: string) 
     getAllGroups,
     (state: GlobalState, teamID: string) => getTeamGroupIDSet(state, teamID),
     (allGroups, teamGroupIDSet) => {
-        return Object.entries(allGroups).filter(([groupID, group]) => !teamGroupIDSet.has(groupID) && isSyncableSource(group.source)).map((entry) => entry[1]);
+        return Object.entries(allGroups)
+            .filter(([groupID, group]) => !teamGroupIDSet.has(groupID) && isSyncableSource(group.source))
+            .map((entry) => entry[1]);
     },
 );
 
@@ -206,7 +190,9 @@ export const getGroupsAssociatedToTeam: (state: GlobalState, teamID: string) => 
     getAllGroups,
     (state: GlobalState, teamID: string) => getTeamGroupIDSet(state, teamID),
     (allGroups, teamGroupIDSet) => {
-        return Object.entries(allGroups).filter(([groupID]) => teamGroupIDSet.has(groupID)).map((entry) => entry[1]);
+        return Object.entries(allGroups)
+            .filter(([groupID]) => teamGroupIDSet.has(groupID))
+            .map((entry) => entry[1]);
     },
 );
 
@@ -231,7 +217,9 @@ export const getGroupsAssociatedToChannel: (state: GlobalState, channelID: strin
     getAllGroups,
     (state: GlobalState, channelID: string) => getChannelGroupIDSet(state, channelID),
     (allGroups, channelGroupIDSet) => {
-        return Object.entries(allGroups).filter(([groupID]) => channelGroupIDSet.has(groupID)).map((entry) => entry[1]);
+        return Object.entries(allGroups)
+            .filter(([groupID]) => channelGroupIDSet.has(groupID))
+            .map((entry) => entry[1]);
     },
 );
 
@@ -240,7 +228,10 @@ export const getGroupsAssociatedToChannelForReference: (state: GlobalState, chan
     getAllGroups,
     (state: GlobalState, channelID: string) => getChannelGroupIDSet(state, channelID),
     (allGroups, channelGroupIDSet) => {
-        return Object.entries(allGroups).filter(([groupID]) => channelGroupIDSet.has(groupID)).filter((entry) => (entry[1].allow_reference && entry[1].delete_at === 0)).map((entry) => entry[1]);
+        return Object.entries(allGroups)
+            .filter(([groupID]) => channelGroupIDSet.has(groupID))
+            .filter((entry) => entry[1].allow_reference && entry[1].delete_at === 0)
+            .map((entry) => entry[1]);
     },
 );
 
@@ -251,12 +242,14 @@ export const makeGetAllAssociatedGroupsForReference = () => {
         (state: GlobalState) => getCurrentUserLocale(state),
         (_: GlobalState, includeArchived: boolean) => includeArchived,
         (allGroups, locale, includeArchived) => {
-            const groups = Object.entries(allGroups).filter((entry) => {
-                if (includeArchived) {
-                    return entry[1].allow_reference;
-                }
-                return entry[1].allow_reference && entry[1].delete_at === 0;
-            }).map((entry) => entry[1]);
+            const groups = Object.entries(allGroups)
+                .filter((entry) => {
+                    if (includeArchived) {
+                        return entry[1].allow_reference;
+                    }
+                    return entry[1].allow_reference && entry[1].delete_at === 0;
+                })
+                .map((entry) => entry[1]);
             return sortGroups(groups, locale);
         },
     );
@@ -374,9 +367,11 @@ export const getArchivedGroups: (state: GlobalState) => Group[] = createSelector
     (state: GlobalState) => getAllGroups(state),
     (state: GlobalState) => getCurrentUserLocale(state),
     (allGroups, locale) => {
-        const groups = Object.entries(allGroups).filter((entry) => {
-            return entry[1].allow_reference && entry[1].delete_at > 0;
-        }).map((entry) => entry[1]);
+        const groups = Object.entries(allGroups)
+            .filter((entry) => {
+                return entry[1].allow_reference && entry[1].delete_at > 0;
+            })
+            .map((entry) => entry[1]);
         return sortGroups(groups, locale);
     },
 );

@@ -67,13 +67,13 @@ describe('FileAttachmentList', () => {
             ...baseProps,
         };
 
-        renderWithContext(<FileAttachmentList {...props}/>, defaultState);
+        renderWithContext(<FileAttachmentList {...props} />, defaultState);
 
         expect(screen.getByTestId('fileAttachmentList').querySelectorAll('[data-testid="media-gallery-tile"]').length).toBe(3);
     });
 
     test('should render multiple, sorted MediaGallery tiles for multiple files', () => {
-        renderWithContext(<FileAttachmentList {...baseProps}/>, defaultState);
+        renderWithContext(<FileAttachmentList {...baseProps} />, defaultState);
 
         const tiles = Array.from(screen.getByTestId('fileAttachmentList').querySelectorAll('[data-testid="media-gallery-tile"]'));
         expect(tiles.length).toBe(3);
@@ -105,7 +105,7 @@ describe('FileAttachmentList', () => {
             },
         } as unknown as GlobalState;
 
-        const {container} = renderWithContext(<FileAttachmentList {...props}/>, state);
+        const {container} = renderWithContext(<FileAttachmentList {...props} />, state);
 
         expect(container.querySelector('.file-view--single')).toBeInTheDocument();
     });
@@ -135,7 +135,7 @@ describe('FileAttachmentList', () => {
             enableSVGs: true,
         };
 
-        const {container} = renderWithContext(<FileAttachmentList {...props}/>, state);
+        const {container} = renderWithContext(<FileAttachmentList {...props} />, state);
 
         expect(container.querySelector('.file-view--single')).toBeInTheDocument();
     });
@@ -164,7 +164,7 @@ describe('FileAttachmentList', () => {
             ...baseProps,
         };
 
-        renderWithContext(<FileAttachmentList {...props}/>, state);
+        renderWithContext(<FileAttachmentList {...props} />, state);
 
         expect(screen.getByTestId('fileAttachmentList').querySelector('.file-view--single')).not.toBeInTheDocument();
         expect(screen.getByTestId('fileAttachmentList').querySelector('.post-image__column')).toBeInTheDocument();
@@ -190,7 +190,7 @@ describe('FileAttachmentList', () => {
         const props = {
             ...baseProps,
         };
-        renderWithContext(<FileAttachmentList {...props}/>, state);
+        renderWithContext(<FileAttachmentList {...props} />, state);
 
         const fileAttachments = screen.getByTestId('fileAttachmentList').querySelectorAll('.post-image__column');
         expect(fileAttachments.length).toBe(3);
@@ -243,7 +243,7 @@ describe('FileAttachmentList', () => {
                 } as PostMetadata,
             },
         };
-        renderWithContext(<FileAttachmentList {...props}/>, state);
+        renderWithContext(<FileAttachmentList {...props} />, state);
 
         const fileAttachments = screen.getByTestId('fileAttachmentList').querySelectorAll('.post-image__column');
         expect(fileAttachments.length).toBe(3);

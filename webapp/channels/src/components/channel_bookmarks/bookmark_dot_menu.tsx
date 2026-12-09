@@ -48,14 +48,7 @@ type Props = {
     onBeforeAction?: () => void;
     onMenuKeyDown?: (event: React.KeyboardEvent<HTMLDivElement>, closeMenu?: () => void) => void;
 };
-const BookmarkItemDotMenu = ({
-    bookmark,
-    open,
-    buttonClassName,
-    isInOverflowMenu = false,
-    onBeforeAction,
-    onMenuKeyDown,
-}: Props) => {
+const BookmarkItemDotMenu = ({bookmark, open, buttonClassName, isInOverflowMenu = false, onBeforeAction, onMenuKeyDown}: Props) => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const fileInfo = useSelector((state: GlobalState) => (bookmark?.file_id && getFile(state, bookmark.file_id)) || undefined);
@@ -65,9 +58,9 @@ const BookmarkItemDotMenu = ({
 
     let openIcon;
     if (bookmark.type === 'file') {
-        openIcon = <ArrowExpandIcon size={18}/>;
+        openIcon = <ArrowExpandIcon size={18} />;
     } else if (bookmark.link_url) {
-        openIcon = openInNewTab ? <OpenInNewIcon size={18}/> : <BookOutlineIcon size={18}/>;
+        openIcon = openInNewTab ? <OpenInNewIcon size={18} /> : <BookOutlineIcon size={18} />;
     }
 
     const canEdit = useChannelBookmarkPermission(bookmark.channel_id, 'edit');
@@ -84,15 +77,17 @@ const BookmarkItemDotMenu = ({
 
     const handleEdit = useCallback(() => {
         onBeforeAction?.();
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_BOOKMARK_CREATE,
-            dialogType: ChannelBookmarksCreateModal,
-            dialogProps: {
-                bookmark,
-                channelId: bookmark.channel_id,
-                onConfirm: async (data: ChannelBookmarkPatch) => dispatch(editBookmark(bookmark.channel_id, bookmark.id, data)) as ActionResult<boolean>,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CHANNEL_BOOKMARK_CREATE,
+                dialogType: ChannelBookmarksCreateModal,
+                dialogProps: {
+                    bookmark,
+                    channelId: bookmark.channel_id,
+                    onConfirm: async (data: ChannelBookmarkPatch) => dispatch(editBookmark(bookmark.channel_id, bookmark.id, data)) as ActionResult<boolean>,
+                },
+            }),
+        );
     }, [editBookmark, dispatch, bookmark, onBeforeAction]);
 
     const copyLink = useCallback(() => {
@@ -102,14 +97,16 @@ const BookmarkItemDotMenu = ({
 
     const handleDelete = useCallback(() => {
         onBeforeAction?.();
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_BOOKMARK_DELETE,
-            dialogType: BookmarkDeleteModal,
-            dialogProps: {
-                displayName: bookmark.display_name,
-                onConfirm: () => dispatch(deleteBookmark(bookmark.channel_id, bookmark.id)),
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CHANNEL_BOOKMARK_DELETE,
+                dialogType: BookmarkDeleteModal,
+                dialogProps: {
+                    displayName: bookmark.display_name,
+                    onConfirm: () => dispatch(deleteBookmark(bookmark.channel_id, bookmark.id)),
+                },
+            }),
+        );
     }, [deleteBookmark, dispatch, bookmark, onBeforeAction]);
 
     const handleGetPublicLink = useCallback(() => {
@@ -118,13 +115,15 @@ const BookmarkItemDotMenu = ({
             return;
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.GET_PUBLIC_LINK_MODAL,
-            dialogType: GetPublicModal,
-            dialogProps: {
-                fileId: bookmark.file_id,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.GET_PUBLIC_LINK_MODAL,
+                dialogType: GetPublicModal,
+                dialogProps: {
+                    fileId: bookmark.file_id,
+                },
+            }),
+        );
     }, [bookmark.file_id, dispatch, onBeforeAction]);
 
     const handleDownload = useCallback(() => {
@@ -141,7 +140,7 @@ const BookmarkItemDotMenu = ({
                 id: `channelBookmarksDotMenuButton-${bookmark.id}`,
                 as: isInOverflowMenu ? BookmarkOverflowDotMenuTrigger : BookmarkBarDotMenuTrigger,
                 class: `channelBookmarksDotMenuButton ${buttonClassName ?? ''}`,
-                children: <Icon glyph={<DotsHorizontalIcon/>}/>,
+                children: <Icon glyph={<DotsHorizontalIcon />} />,
                 'aria-label': menuLabel,
             }}
             menuButtonTooltip={{
@@ -165,7 +164,7 @@ const BookmarkItemDotMenu = ({
                     key='channelBookmarksEdit'
                     id='channelBookmarksEdit'
                     onClick={handleEdit}
-                    leadingElement={<PencilOutlineIcon size={18}/>}
+                    leadingElement={<PencilOutlineIcon size={18} />}
                     labels={<span>{editLabel}</span>}
                     aria-label={editLabel}
                 />
@@ -175,7 +174,7 @@ const BookmarkItemDotMenu = ({
                     key='channelBookmarksLinkCopy'
                     id='channelBookmarksLinkCopy'
                     onClick={copyLink}
-                    leadingElement={<LinkVariantIcon size={18}/>}
+                    leadingElement={<LinkVariantIcon size={18} />}
                     labels={<span>{copyLinkLabel}</span>}
                     aria-label={copyLinkLabel}
                 />
@@ -185,7 +184,7 @@ const BookmarkItemDotMenu = ({
                     key='channelBookmarksFileCopy'
                     id='channelBookmarksFileCopy'
                     onClick={handleGetPublicLink}
-                    leadingElement={<LinkVariantIcon size={18}/>}
+                    leadingElement={<LinkVariantIcon size={18} />}
                     labels={<span>{copyFileLabel}</span>}
                     aria-label={copyFileLabel}
                 />
@@ -195,7 +194,7 @@ const BookmarkItemDotMenu = ({
                     key='channelBookmarksDownload'
                     id='channelBookmarksDownload'
                     onClick={handleDownload}
-                    leadingElement={<DownloadOutlineIcon size={18}/>}
+                    leadingElement={<DownloadOutlineIcon size={18} />}
                     labels={<span>{downloadLabel}</span>}
                     aria-label={downloadLabel}
                 />
@@ -205,7 +204,7 @@ const BookmarkItemDotMenu = ({
                     key='channelBookmarksDelete'
                     id='channelBookmarksDelete'
                     onClick={handleDelete}
-                    leadingElement={<TrashCanOutlineIcon size={18}/>}
+                    leadingElement={<TrashCanOutlineIcon size={18} />}
                     labels={<span>{deleteLabel}</span>}
                     aria-label={deleteLabel}
                     isDestructive={true}

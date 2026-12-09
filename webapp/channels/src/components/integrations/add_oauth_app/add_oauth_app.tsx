@@ -28,17 +28,15 @@ const messages = defineMessages({
 });
 
 export type Props = {
-
     /**
-    * The team data
-    */
+     * The team data
+     */
     team: Team;
 
     actions: {
-
         /**
-        * The function to call to add new OAuthApp
-        */
+         * The function to call to add new OAuthApp
+         */
         addOAuthApp: (app: OAuthApp) => Promise<ActionResult<OAuthApp>>;
     };
 };

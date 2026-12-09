@@ -19,7 +19,10 @@ import type {GlobalState} from 'types/store';
 
 import type {Props} from './file_preview_modal';
 
-const FilePreviewModal = makeAsyncComponent('FilePreviewModal', React.lazy<React.ComponentType<Props>>(() => import('./file_preview_modal')));
+const FilePreviewModal = makeAsyncComponent(
+    'FilePreviewModal',
+    React.lazy<React.ComponentType<Props>>(() => import('./file_preview_modal')),
+);
 
 type OwnProps = {
     post?: Post;

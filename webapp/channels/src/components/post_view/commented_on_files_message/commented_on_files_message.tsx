@@ -7,16 +7,13 @@ import {FormattedMessage} from 'react-intl';
 import type {FileInfo} from '@mattermost/types/files';
 
 type Props = {
-
     /*
      * An array of file metadata for the parent post
      */
     fileInfos?: FileInfo[];
 };
 
-const CommentedOnFilesMessage = ({
-    fileInfos,
-}: Props) => {
+const CommentedOnFilesMessage = ({fileInfos}: Props) => {
     if (!fileInfos?.length) {
         return null;
     }

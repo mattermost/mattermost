@@ -57,7 +57,6 @@ const BackstageRoute = ({component: Component, extraProps, ...rest}: BackstageRo
 );
 
 type Props = {
-
     /**
      * Current user.
      */
@@ -111,7 +110,7 @@ const BackstageController = (props: Props) => {
                 className='backstage-body'
                 ref={listRef}
             >
-                <Pluggable pluggableName='Root'/>
+                <Pluggable pluggableName='Root' />
                 <BackstageSidebar
                     team={props.team}
                     enableCustomEmoji={props.enableCustomEmoji}
@@ -234,7 +233,7 @@ const BackstageController = (props: Props) => {
                     />
                 </Switch>
             </div>
-            <BackstageGlobalStyle/>
+            <BackstageGlobalStyle />
         </>
     );
 };

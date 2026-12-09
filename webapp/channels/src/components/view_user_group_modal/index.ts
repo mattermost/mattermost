@@ -44,13 +44,16 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getGroup,
-            getUsersInGroup,
-            setModalSearchTerm,
-            openModal,
-            searchProfiles,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getGroup,
+                getUsersInGroup,
+                setModalSearchTerm,
+                openModal,
+                searchProfiles,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -46,23 +46,27 @@ describe('components/admin_console/server_logs/utils', () => {
         }
 
         test('should find the newest entry per node, whatever order the entries are in', () => {
-            expect(newestLogTimes([
-                log('node-a', '2026-10-20 11:00:02.500 +02:00'),
-                log('node-a', '2026-10-20 11:00:01.000 +02:00'),
-                log('node-b', '2026-10-20 09:00:03.000 Z'),
-            ])).toEqual({
+            expect(
+                newestLogTimes([
+                    log('node-a', '2026-10-20 11:00:02.500 +02:00'),
+                    log('node-a', '2026-10-20 11:00:01.000 +02:00'),
+                    log('node-b', '2026-10-20 09:00:03.000 Z'),
+                ]),
+            ).toEqual({
                 'node-a': Date.UTC(2026, 9, 20, 9, 0, 2, 500),
                 'node-b': Date.UTC(2026, 9, 20, 9, 0, 3),
             });
         });
 
         test('should skip failed node entries and unparsable timestamps', () => {
-            expect(newestLogTimes([
-                log('node-a', '2026-10-20 09:00:01.000 Z'),
-                log('node-a', '2026-10-20 09:05:00.000 Z', {failed_node: true}),
-                log('node-a', 'not a time'),
-                log('node-b', '2026-10-20 09:05:00.000 Z', {failed_node: true}),
-            ])).toEqual({'node-a': Date.UTC(2026, 9, 20, 9, 0, 1)});
+            expect(
+                newestLogTimes([
+                    log('node-a', '2026-10-20 09:00:01.000 Z'),
+                    log('node-a', '2026-10-20 09:05:00.000 Z', {failed_node: true}),
+                    log('node-a', 'not a time'),
+                    log('node-b', '2026-10-20 09:05:00.000 Z', {failed_node: true}),
+                ]),
+            ).toEqual({'node-a': Date.UTC(2026, 9, 20, 9, 0, 1)});
         });
     });
 
@@ -88,9 +92,9 @@ describe('components/admin_console/server_logs/utils', () => {
             ['only entries from today', ['2026-03-12T00:00:00.000Z', '2026-03-12T17:59:59.999Z'], 'UTC', false],
             ['all entries on one earlier day', ['2026-03-10T10:00:00.000Z', '2026-03-10T11:00:00.000Z'], 'UTC', true],
             ['entries from yesterday and today', ['2026-03-11T23:59:59.999Z', '2026-03-12T10:00:00.000Z'], 'UTC', true],
-            ['entries that are from today only in the admin\'s timezone', ['2026-03-11T23:30:00.000Z'], 'Europe/Berlin', false],
-            ['entries from today in UTC that are yesterday in the admin\'s timezone', ['2026-03-12T02:00:00.000Z'], 'America/New_York', true],
-            ['a timestamp that does not parse among today\'s', ['2026-03-12T10:00:00.000Z', 'not a timestamp'], 'UTC', false],
+            ["entries that are from today only in the admin's timezone", ['2026-03-11T23:30:00.000Z'], 'Europe/Berlin', false],
+            ["entries from today in UTC that are yesterday in the admin's timezone", ['2026-03-12T02:00:00.000Z'], 'America/New_York', true],
+            ["a timestamp that does not parse among today's", ['2026-03-12T10:00:00.000Z', 'not a timestamp'], 'UTC', false],
         ])('with %s', (_, timestamps, timezone, expected) => {
             expect(logsNeedDate(timestamps.map(at), timezone, now)).toBe(expected);
         });

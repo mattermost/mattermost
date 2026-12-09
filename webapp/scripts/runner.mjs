@@ -26,7 +26,10 @@ class Runner {
             write: (chunk, encoding, callback) => this.writeToStream(chunk, encoding, callback),
         });
 
-        this.makeUi(commands.map((command) => command.name), this.onFilter);
+        this.makeUi(
+            commands.map((command) => command.name),
+            this.onFilter,
+        );
         this.registerHotkeys();
     }
 
@@ -200,7 +203,7 @@ class Runner {
 
     appendToBuffer(line) {
         // This regex is more complicated than expected because it
-        const match = (/^\[([^\]]*)\]\s*(.*)$/).exec(stripAnsi(line));
+        const match = /^\[([^\]]*)\]\s*(.*)$/.exec(stripAnsi(line));
 
         if (match) {
             this.buffer.push({tag: match[1], text: match[2]});

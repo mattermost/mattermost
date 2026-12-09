@@ -10,11 +10,7 @@ export type Props = {
     children?: ReactNode;
 } & TimeHTMLAttributes<HTMLTimeElement>;
 
-const SemanticTime: FC<Props> = ({
-    value,
-    children,
-    ...props
-}: Props) => {
+const SemanticTime: FC<Props> = ({value, children, ...props}: Props) => {
     return (
         <time
             {...props}

@@ -14,13 +14,13 @@ import ThreadFooter from './thread_footer';
 let capturedAvatarsProps: any = {};
 jest.mock('components/widgets/users/avatars', () => (props: any) => {
     capturedAvatarsProps = props;
-    return <div data-testid='mock-avatars'/>;
+    return <div data-testid='mock-avatars' />;
 });
 
 let capturedTimestampProps: any = {};
 jest.mock('components/timestamp', () => (props: any) => {
     capturedTimestampProps = props;
-    return <span data-testid='mock-timestamp'/>;
+    return <span data-testid='mock-timestamp' />;
 });
 
 let capturedFollowButtonProps: any = {};
@@ -115,13 +115,7 @@ describe('components/threading/channel_threads/thread_footer', () => {
                 threads: {
                     postthreadid: {
                         id: 'postthreadid',
-                        participants: [
-                            {id: '1'},
-                            {id: '2'},
-                            {id: '3'},
-                            {id: '4'},
-                            {id: '5'},
-                        ],
+                        participants: [{id: '1'}, {id: '2'}, {id: '3'}, {id: '4'}, {id: '5'}],
                         reply_count: 9,
                         unread_replies: 0,
                         unread_mentions: 0,
@@ -158,13 +152,7 @@ describe('components/threading/channel_threads/thread_footer', () => {
     });
 
     test('should report total number of replies', () => {
-        const {container} = renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        const {container} = renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
         expect(container.querySelector('.dot-unreads')).not.toBeInTheDocument();
         expect(screen.getByText('9 replies')).toBeInTheDocument();
     });
@@ -172,13 +160,7 @@ describe('components/threading/channel_threads/thread_footer', () => {
     test('should show unread indicator', () => {
         thread.unread_replies = 2;
 
-        const {container} = renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        const {container} = renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
         expect(container.querySelector('.dot-unreads')).toBeInTheDocument();
     });
 
@@ -186,47 +168,23 @@ describe('components/threading/channel_threads/thread_footer', () => {
         thread.unread_replies = 2;
         thread.is_following = false;
 
-        const {container} = renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        const {container} = renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
 
         expect(container.querySelector('.dot-unreads')).not.toBeInTheDocument();
     });
 
     test('should have avatars', () => {
-        renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
         expect(capturedAvatarsProps).toHaveProperty('userIds', ['5', '4', '3', '2', '1']);
     });
 
     test('should have a timestamp', () => {
-        renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
         expect(capturedTimestampProps).toHaveProperty('value', thread.last_reply_at);
     });
 
     test('should have a reply button', async () => {
-        const {container, store} = renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        const {container, store} = renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
         await userEvent.click(container.querySelector('button.separated')!);
         expect((store as any).getActions()).toEqual([
             {
@@ -241,13 +199,7 @@ describe('components/threading/channel_threads/thread_footer', () => {
     test('should have a follow button', async () => {
         thread.is_following = false;
 
-        const {container, store} = renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        const {container, store} = renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
 
         expect(screen.getByTestId('mock-follow-button')).toBeInTheDocument();
         expect(capturedFollowButtonProps).toHaveProperty('isFollowing', thread.is_following);
@@ -270,13 +222,7 @@ describe('components/threading/channel_threads/thread_footer', () => {
 
     test('should have an unfollow button', async () => {
         thread.is_following = true;
-        const {container, store} = renderWithContext(
-            <ThreadFooter
-                {...props}
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        const {container, store} = renderWithContext(<ThreadFooter {...props} />, state, {useMockedStore: true});
         expect(screen.getByTestId('mock-follow-button')).toBeInTheDocument();
         expect(capturedFollowButtonProps).toHaveProperty('isFollowing', thread.is_following);
 
@@ -297,13 +243,7 @@ describe('components/threading/channel_threads/thread_footer', () => {
     });
 
     test('should render when a single message is followed', () => {
-        renderWithContext(
-            <ThreadFooter
-                threadId='singlemessageid'
-            />,
-            state,
-            {useMockedStore: true},
-        );
+        renderWithContext(<ThreadFooter threadId='singlemessageid' />, state, {useMockedStore: true});
         expect(screen.getByTestId('mock-follow-button')).toBeInTheDocument();
         expect(capturedFollowButtonProps).toHaveProperty('isFollowing', true);
     });

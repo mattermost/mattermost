@@ -13,7 +13,7 @@ describe('components/NoResultsIndicator', () => {
         renderWithContext(
             <NoResultsIndicator
                 layout={NoResultsLayout.Horizontal}
-                iconGraphic={<svg data-testid='custom-graphic'/>}
+                iconGraphic={<svg data-testid='custom-graphic' />}
                 title='End of the list'
             />,
         );
@@ -26,11 +26,7 @@ describe('components/NoResultsIndicator', () => {
     });
 
     test('vertical layout renders through the Compass empty state', () => {
-        renderWithContext(
-            <NoResultsIndicator
-                variant={NoResultsVariant.Mentions}
-            />,
-        );
+        renderWithContext(<NoResultsIndicator variant={NoResultsVariant.Mentions} />);
 
         const wrapper = screen.getByTestId('no-results-wrapper');
         expect(wrapper).toHaveClass('no-results__wrapper--compass');

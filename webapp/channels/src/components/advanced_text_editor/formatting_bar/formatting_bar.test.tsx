@@ -23,9 +23,7 @@ describe('FormattingBar', () => {
     test('should render hidden formatting button when screen size is min', () => {
         jest.spyOn(Hooks, 'useFormattingBarControls').mockReturnValue({layoutMode: LayoutModes.Min, ...splitFormattingBarControls('min')});
 
-        renderWithContext(
-            <FormattingBar {...baseProps}/>,
-        );
+        renderWithContext(<FormattingBar {...baseProps} />);
 
         expect(screen.getByLabelText('show hidden formatting options')).toBeInTheDocument();
     });
@@ -33,9 +31,7 @@ describe('FormattingBar', () => {
     test('should render hidden formatting button when screen size is narrow', () => {
         jest.spyOn(Hooks, 'useFormattingBarControls').mockReturnValue({layoutMode: LayoutModes.Narrow, ...splitFormattingBarControls('narrow')});
 
-        renderWithContext(
-            <FormattingBar {...baseProps}/>,
-        );
+        renderWithContext(<FormattingBar {...baseProps} />);
 
         expect(screen.getByLabelText('show hidden formatting options')).toBeInTheDocument();
     });
@@ -43,9 +39,7 @@ describe('FormattingBar', () => {
     test('should render hidden formatting button when screen size is normal', () => {
         jest.spyOn(Hooks, 'useFormattingBarControls').mockReturnValue({layoutMode: LayoutModes.Normal, ...splitFormattingBarControls('normal')});
 
-        renderWithContext(
-            <FormattingBar {...baseProps}/>,
-        );
+        renderWithContext(<FormattingBar {...baseProps} />);
 
         expect(screen.getByLabelText('show hidden formatting options')).toBeInTheDocument();
     });
@@ -53,9 +47,7 @@ describe('FormattingBar', () => {
     test('should not render hidden formatting button when screen size is wide', () => {
         jest.spyOn(Hooks, 'useFormattingBarControls').mockReturnValue({layoutMode: LayoutModes.Wide, ...splitFormattingBarControls('wide')});
 
-        renderWithContext(
-            <FormattingBar {...baseProps}/>,
-        );
+        renderWithContext(<FormattingBar {...baseProps} />);
 
         expect(screen.queryByLabelText('show hidden formatting options')).not.toBeInTheDocument();
     });
@@ -67,7 +59,7 @@ describe('FormattingBar', () => {
 
         renderWithContext(
             <form onSubmit={onSubmit}>
-                <FormattingBar {...baseProps}/>
+                <FormattingBar {...baseProps} />
             </form>,
         );
 
@@ -82,9 +74,7 @@ describe('FormattingBar', () => {
     test('should disable tooltip when hidden controls are shown', async () => {
         jest.spyOn(Hooks, 'useFormattingBarControls').mockReturnValue({layoutMode: LayoutModes.Narrow, ...splitFormattingBarControls('narrow')});
 
-        const {container} = renderWithContext(
-            <FormattingBar {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<FormattingBar {...baseProps} />);
 
         const hiddenControlsButton = screen.getByLabelText('show hidden formatting options');
 
@@ -99,9 +89,7 @@ describe('FormattingBar', () => {
     test('MM-67352 should prevent formatting buttons from stealing editor focus on mouse down', () => {
         jest.spyOn(Hooks, 'useFormattingBarControls').mockReturnValue({layoutMode: LayoutModes.Wide, ...splitFormattingBarControls('wide')});
 
-        renderWithContext(
-            <FormattingBar {...baseProps}/>,
-        );
+        renderWithContext(<FormattingBar {...baseProps} />);
 
         expect(fireEvent.mouseDown(screen.getByLabelText('code'))).toBe(false);
     });

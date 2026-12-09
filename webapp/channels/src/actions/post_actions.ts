@@ -38,23 +38,11 @@ import {getGlobalItem} from 'selectors/storage';
 
 import ReactionLimitReachedModal from 'components/reaction_limit_reached_modal';
 
-import {
-    ActionTypes,
-    Constants,
-    ModalIdentifiers,
-    RHSStates,
-    StoragePrefixes,
-} from 'utils/constants';
+import {ActionTypes, Constants, ModalIdentifiers, RHSStates, StoragePrefixes} from 'utils/constants';
 import {matchEmoticons} from 'utils/emoticons';
 import {makeGetIsReactionAlreadyAddedToPost, makeGetUniqueEmojiNameReactionsForPost} from 'utils/post_utils';
 
-import type {
-    GlobalState,
-    DispatchFunc,
-    ActionFunc,
-    ActionFuncAsync,
-    ThunkActionFunc,
-} from 'types/store';
+import type {GlobalState, DispatchFunc, ActionFunc, ActionFuncAsync, ThunkActionFunc} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
 import type {StorageItem} from 'types/store/storage';
 
@@ -230,14 +218,16 @@ export function addReaction(postId: string, emojiName: string): ActionFuncAsync<
 
         // If we're adding a new reaction but we're already at or over the limit, stop
         if (uniqueEmojiNames.length >= Number(config.UniqueEmojiReactionLimitPerPost) && !uniqueEmojiNames.some((name) => name === emojiName)) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.REACTION_LIMIT_REACHED,
-                dialogType: ReactionLimitReachedModal,
-                dialogProps: {
-                    isAdmin: isCurrentUserSystemAdmin(state),
-                    onExited: () => closeModal(ModalIdentifiers.REACTION_LIMIT_REACHED),
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.REACTION_LIMIT_REACHED,
+                    dialogType: ReactionLimitReachedModal,
+                    dialogProps: {
+                        isAdmin: isCurrentUserSystemAdmin(state),
+                        onExited: () => closeModal(ModalIdentifiers.REACTION_LIMIT_REACHED),
+                    },
+                }),
+            );
             return {error: new Error('reached reaction limit')};
         }
 
@@ -262,10 +252,13 @@ function addPostToSearchResults(postId: string): ActionFunc {
         const index = results.indexOf(postId);
         if (index === -1) {
             const newPost = PostSelectors.getPost(state, postId);
-            const posts = getPostsForIds(state, results).reduce((acc, post) => {
-                acc[post.id] = post;
-                return acc;
-            }, {} as Record<string, Post>);
+            const posts = getPostsForIds(state, results).reduce(
+                (acc, post) => {
+                    acc[post.id] = post;
+                    return acc;
+                },
+                {} as Record<string, Post>,
+            );
             posts[newPost.id] = newPost;
 
             const newResults = [...results, postId];
@@ -354,21 +347,22 @@ export function setEditingPost(postId = '', refocusId = '', isRHS = false): Acti
 
         const storageKey = `${StoragePrefixes.EDIT_DRAFT}${post.id}`;
 
-        const actions: AnyAction[] = [{
-            type: ActionTypes.TOGGLE_EDITING_POST,
-            data: {postId, refocusId, isRHS, show: true},
-        }];
+        const actions: AnyAction[] = [
+            {
+                type: ActionTypes.TOGGLE_EDITING_POST,
+                data: {postId, refocusId, isRHS, show: true},
+            },
+        ];
 
         // We need to see if post's draft is already in store, if it is, we don't need to set it again
         const editDraftInStore = getGlobalItem(state, storageKey, null) as StorageItem<PostDraft>['value'] | null;
 
         if (
             !editDraftInStore ||
-                (editDraftInStore &&
-                    editDraftInStore?.message?.length === 0 &&
-                    editDraftInStore?.fileInfos?.length === 0 &&
-                    editDraftInStore?.uploadsInProgress?.length === 0
-                )
+            (editDraftInStore &&
+                editDraftInStore?.message?.length === 0 &&
+                editDraftInStore?.fileInfos?.length === 0 &&
+                editDraftInStore?.uploadsInProgress?.length === 0)
         ) {
             actions.push(setGlobalItem(storageKey, post));
         }
@@ -383,12 +377,14 @@ export function unsetEditingPost(): ActionFunc<boolean, GlobalState> {
     return (dispatch, getState) => {
         const editingPostId = getState().views.posts.editingPost.postId;
 
-        const actions: AnyAction[] = [{
-            type: ActionTypes.TOGGLE_EDITING_POST,
-            data: {
-                show: false,
+        const actions: AnyAction[] = [
+            {
+                type: ActionTypes.TOGGLE_EDITING_POST,
+                data: {
+                    show: false,
+                },
             },
-        }];
+        ];
 
         if (editingPostId) {
             const storageKey = `${StoragePrefixes.EDIT_DRAFT}${editingPostId}`;

@@ -74,7 +74,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderPublicMenu', () => {
     it('shows group menu items on a group constrained channel with manage channel roles permission', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelHeaderPublicMenu {...defaultProps}/>
+                <ChannelHeaderPublicMenu {...defaultProps} />
             </WithTestMenuContext>,
             getState([Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS, Permissions.MANAGE_CHANNEL_ROLES]),
         );
@@ -86,7 +86,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderPublicMenu', () => {
     it('hides group menu items on a group constrained channel without manage channel roles permission', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelHeaderPublicMenu {...defaultProps}/>
+                <ChannelHeaderPublicMenu {...defaultProps} />
             </WithTestMenuContext>,
             getState([Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS]),
         );
@@ -99,7 +99,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderPublicMenu', () => {
     it('shows group menu items on a group constrained channel with manage channel roles but not manage members permission', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelHeaderPublicMenu {...defaultProps}/>
+                <ChannelHeaderPublicMenu {...defaultProps} />
             </WithTestMenuContext>,
             getState([Permissions.MANAGE_CHANNEL_ROLES]),
         );

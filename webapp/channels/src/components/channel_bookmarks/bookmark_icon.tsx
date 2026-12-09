@@ -28,16 +28,10 @@ type Props = {
     size?: 16 | 24;
 };
 
-const BookmarkIcon = ({
-    type,
-    emoji,
-    imageUrl,
-    fileInfo,
-    size = 16,
-}: Props) => {
-    let icon = <BookOutlineIcon size={size}/>;
+const BookmarkIcon = ({type, emoji, imageUrl, fileInfo, size = 16}: Props) => {
+    let icon = <BookOutlineIcon size={size} />;
     if (type === 'file') {
-        icon = <FileGenericOutlineIcon size={size}/>;
+        icon = <FileGenericOutlineIcon size={size} />;
     }
     const emojiName = emoji && trimmedEmojiName(emoji);
     const hasImageProxy = useSelector((state: GlobalState) => getConfig(state).HasImageProxy === 'true');
@@ -100,7 +94,6 @@ const Icon = styled.div<{$size: number}>`
         background-size: ${({$size: size}) => size * 0.8}px ${({$size: size}) => size}px;
         margin-top: 1px;
     }
-
 `;
 
 const BookmarkIconImg = styled.img<{size: number}>`

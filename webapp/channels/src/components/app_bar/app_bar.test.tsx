@@ -119,10 +119,7 @@ describe('components/app_bar/app_bar', () => {
             },
         });
 
-        renderWithContext(
-            <AppBar/>,
-            testState,
-        );
+        renderWithContext(<AppBar />, testState);
 
         expect(screen.queryByLabelText('App Marketplace')).not.toBeInTheDocument();
     });
@@ -141,19 +138,14 @@ describe('components/app_bar/app_bar', () => {
                 roles: {
                     roles: {
                         system_user: {
-                            permissions: [
-                                Permissions.SYSCONSOLE_WRITE_PLUGINS,
-                            ],
+                            permissions: [Permissions.SYSCONSOLE_WRITE_PLUGINS],
                         },
                     },
                 },
             },
         });
 
-        renderWithContext(
-            <AppBar/>,
-            testState,
-        );
+        renderWithContext(<AppBar />, testState);
 
         expect(screen.queryByLabelText('App Marketplace')).toBeInTheDocument();
     });

@@ -73,12 +73,7 @@ describe('UserGroupPopoverController', () => {
 
         await userEvent.click(screen.getByText('@test-group'));
 
-        expect(userActions.getProfilesInGroup).toHaveBeenCalledWith(
-            'group1',
-            0,
-            100,
-            'display_name',
-        );
+        expect(userActions.getProfilesInGroup).toHaveBeenCalledWith('group1', 0, 100, 'display_name');
     });
 
     test('should not fetch additional group members when popover closes', async () => {

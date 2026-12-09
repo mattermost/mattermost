@@ -27,11 +27,7 @@ export function ShortScheduledPostIndicator({scheduledPostData, scheduledPostLin
                 defaultMessage='You have {count, plural, =1 {one} other {#}} <a>scheduled {count, plural, =1 {message} other {messages}}</a>.'
                 values={{
                     count: scheduledPostData.count,
-                    a: (chunks) => (
-                        <Link to={scheduledPostLinkURL}>
-                            {chunks}
-                        </Link>
-                    ),
+                    a: (chunks) => <Link to={scheduledPostLinkURL}>{chunks}</Link>,
                 }}
             />
         </div>

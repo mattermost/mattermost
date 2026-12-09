@@ -101,7 +101,7 @@ const FilePreviewModalMainActions: React.FC<Props> = ({
             <IconButton
                 {...FILE_PREVIEW_ICON_BUTTON_PROPS}
                 className={FILE_PREVIEW_ICON_BUTTON_CLASS}
-                icon={<Icon glyph={<CloseIcon/>}/>}
+                icon={<Icon glyph={<CloseIcon />} />}
                 onClick={handleModalClose}
                 aria-label={closeMessage}
             />
@@ -128,7 +128,7 @@ const FilePreviewModalMainActions: React.FC<Props> = ({
             <IconButton
                 {...FILE_PREVIEW_ICON_BUTTON_PROPS}
                 className={FILE_PREVIEW_ICON_BUTTON_CLASS}
-                icon={<Icon glyph={<LinkVariantIcon/>}/>}
+                icon={<Icon glyph={<LinkVariantIcon />} />}
                 onClick={copyPublicLink}
                 aria-label={publicTooltipMessage}
             />
@@ -148,7 +148,7 @@ const FilePreviewModalMainActions: React.FC<Props> = ({
                 {...FILE_PREVIEW_ICON_BUTTON_PROPS}
                 className={`${FILE_PREVIEW_ICON_BUTTON_CLASS} file-preview-modal-main-actions__download`}
                 asChild={true}
-                icon={<Icon glyph={<DownloadOutlineIcon/>}/>}
+                icon={<Icon glyph={<DownloadOutlineIcon />} />}
                 aria-label={downloadMessage}
             >
                 <ExternalLink

@@ -23,7 +23,7 @@ describe('components/admin_console/workspace-optimization/chips_list', () => {
     };
 
     test('test chips list lenght is 3 as defined in baseProps', () => {
-        renderWithContext(<ChipsList {...baseProps}/>);
+        renderWithContext(<ChipsList {...baseProps} />);
         const chips = screen.getAllByRole('button');
 
         expect(chips.length).toBe(3);
@@ -34,7 +34,7 @@ describe('components/admin_console/workspace-optimization/chips_list', () => {
             chipsData: {...overallScoreChips, [ItemStatus.ERROR]: 0},
             hideCountZeroChips: true,
         };
-        renderWithContext(<ChipsList {...zeroErrorProps}/>);
+        renderWithContext(<ChipsList {...zeroErrorProps} />);
         const chips = screen.getAllByRole('button');
 
         expect(chips.length).toBe(2);
@@ -45,7 +45,7 @@ describe('components/admin_console/workspace-optimization/chips_list', () => {
             chipsData: {...overallScoreChips, [ItemStatus.ERROR]: 0},
             hideCountZeroChips: false,
         };
-        renderWithContext(<ChipsList {...zeroErrorProps}/>);
+        renderWithContext(<ChipsList {...zeroErrorProps} />);
         const chips = screen.getAllByRole('button');
 
         expect(chips.length).toBe(3);

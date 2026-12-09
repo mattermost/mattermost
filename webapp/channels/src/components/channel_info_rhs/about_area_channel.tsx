@@ -140,25 +140,25 @@ const AboutAreaChannel = ({channel, canEditChannelProperties, actions}: Props) =
                 />
             </ChannelName>
 
-            <ChannelInfoAttributes channelId={channel.id}/>
+            <ChannelInfoAttributes channelId={channel.id} />
 
             {(channel.purpose || canEditChannelProperties) && (
                 <ChannelPurpose>
-                    <ChannelDescriptionHeading>
-                        {formatMessage(messages.purposeHeading[channelKind])}
-                    </ChannelDescriptionHeading>
+                    <ChannelDescriptionHeading>{formatMessage(messages.purposeHeading[channelKind])}</ChannelDescriptionHeading>
                     <EditableArea
                         editable={canEditChannelProperties}
-                        content={channel.purpose && (
-                            <LineLimiter
-                                maxLines={4}
-                                lineHeight={20}
-                                moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_purpose.line_limiter.more', defaultMessage: 'more'})}
-                                lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_purpose.line_limiter.less', defaultMessage: 'less'})}
-                            >
-                                <Markdown message={channel.purpose}/>
-                            </LineLimiter>
-                        )}
+                        content={
+                            channel.purpose && (
+                                <LineLimiter
+                                    maxLines={4}
+                                    lineHeight={20}
+                                    moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_purpose.line_limiter.more', defaultMessage: 'more'})}
+                                    lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_purpose.line_limiter.less', defaultMessage: 'less'})}
+                                >
+                                    <Markdown message={channel.purpose} />
+                                </LineLimiter>
+                            )
+                        }
                         onEdit={actions.editChannelPurpose}
                         editTooltip={formatMessage(messages.editPurpose[channelKind])}
                         emptyLabel={formatMessage(messages.addPurpose[channelKind])}
@@ -168,20 +168,20 @@ const AboutAreaChannel = ({channel, canEditChannelProperties, actions}: Props) =
 
             {(channel.header || canEditChannelProperties) && (
                 <ChannelHeader>
-                    <ChannelDescriptionHeading>
-                        {formatMessage(messages.headerHeading[channelKind])}
-                    </ChannelDescriptionHeading>
+                    <ChannelDescriptionHeading>{formatMessage(messages.headerHeading[channelKind])}</ChannelDescriptionHeading>
                     <EditableArea
-                        content={channel.header && (
-                            <LineLimiter
-                                maxLines={4}
-                                lineHeight={20}
-                                moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
-                                lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
-                            >
-                                <Markdown message={channel.header}/>
-                            </LineLimiter>
-                        )}
+                        content={
+                            channel.header && (
+                                <LineLimiter
+                                    maxLines={4}
+                                    lineHeight={20}
+                                    moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
+                                    lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
+                                >
+                                    <Markdown message={channel.header} />
+                                </LineLimiter>
+                            )
+                        }
                         editable={canEditChannelProperties}
                         onEdit={actions.editChannelHeader}
                         editTooltip={formatMessage(messages.editHeader[channelKind])}
@@ -204,7 +204,6 @@ const AboutAreaChannel = ({channel, canEditChannelProperties, actions}: Props) =
                     isForText={true}
                 />
             </ChannelId>
-
         </>
     );
 };

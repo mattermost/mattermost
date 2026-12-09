@@ -32,29 +32,23 @@ describe('components/global/AtMentionsButton', () => {
     });
 
     test('should show active mentions', async () => {
-        renderWithContext(
-            <AtMentionsButton/>,
-            initialState,
-        );
+        renderWithContext(<AtMentionsButton />, initialState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Recent mentions'}));
         expect(showMentions).toHaveBeenCalledTimes(1);
     });
 
     test('should close the right-hand side when the unscoped mentions view is already showing', async () => {
-        renderWithContext(
-            <AtMentionsButton/>,
-            {
-                views: {
-                    rhs: {
-                        isSidebarOpen: true,
-                        rhsState: RHSStates.MENTION,
-                        searchTeam: null,
-                        mentionFilters: defaultMentionFilters,
-                    },
+        renderWithContext(<AtMentionsButton />, {
+            views: {
+                rhs: {
+                    isSidebarOpen: true,
+                    rhsState: RHSStates.MENTION,
+                    searchTeam: null,
+                    mentionFilters: defaultMentionFilters,
                 },
-            } as unknown as GlobalState,
-        );
+            },
+        } as unknown as GlobalState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Recent mentions'}));
         expect(closeRightHandSide).toHaveBeenCalledTimes(1);
@@ -62,19 +56,16 @@ describe('components/global/AtMentionsButton', () => {
     });
 
     test('should reopen all mentions when the mentions view is scoped to a single team', async () => {
-        renderWithContext(
-            <AtMentionsButton/>,
-            {
-                views: {
-                    rhs: {
-                        isSidebarOpen: true,
-                        rhsState: RHSStates.MENTION,
-                        searchTeam: 'team_id',
-                        mentionFilters: defaultMentionFilters,
-                    },
+        renderWithContext(<AtMentionsButton />, {
+            views: {
+                rhs: {
+                    isSidebarOpen: true,
+                    rhsState: RHSStates.MENTION,
+                    searchTeam: 'team_id',
+                    mentionFilters: defaultMentionFilters,
                 },
-            } as unknown as GlobalState,
-        );
+            },
+        } as unknown as GlobalState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Recent mentions'}));
         expect(showMentions).toHaveBeenCalledTimes(1);
@@ -84,19 +75,16 @@ describe('components/global/AtMentionsButton', () => {
     test('should reopen all mentions when the mentions view is filtered but not scoped to a team', async () => {
         // A channel, type or date filter narrows the view just as a team does, without setting
         // searchTeam. Closing on it would leave no way back to all mentions from this button.
-        renderWithContext(
-            <AtMentionsButton/>,
-            {
-                views: {
-                    rhs: {
-                        isSidebarOpen: true,
-                        rhsState: RHSStates.MENTION,
-                        searchTeam: null,
-                        mentionFilters: {...defaultMentionFilters, channelIds: ['channel_id']},
-                    },
+        renderWithContext(<AtMentionsButton />, {
+            views: {
+                rhs: {
+                    isSidebarOpen: true,
+                    rhsState: RHSStates.MENTION,
+                    searchTeam: null,
+                    mentionFilters: {...defaultMentionFilters, channelIds: ['channel_id']},
                 },
-            } as unknown as GlobalState,
-        );
+            },
+        } as unknown as GlobalState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Recent mentions'}));
         expect(showMentions).toHaveBeenCalledTimes(1);

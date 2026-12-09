@@ -22,20 +22,17 @@ jest.mock('actions/views/rhs', () => ({
 describe('components/GlobalSearchNav', () => {
     describe('the mentions shortcut', () => {
         function renderWithMentions(mentionFilters: MentionFilters, searchTeam: string | null) {
-            renderWithContext(
-                <GlobalSearchNav/>,
-                {
-                    entities: {general: {config: {}}},
-                    views: {
-                        rhs: {
-                            rhsState: RHSStates.MENTION,
-                            isSidebarOpen: true,
-                            searchTeam,
-                            mentionFilters,
-                        },
+            renderWithContext(<GlobalSearchNav />, {
+                entities: {general: {config: {}}},
+                views: {
+                    rhs: {
+                        rhsState: RHSStates.MENTION,
+                        isSidebarOpen: true,
+                        searchTeam,
+                        mentionFilters,
                     },
                 },
-            );
+            });
         }
 
         beforeEach(() => {

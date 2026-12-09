@@ -28,11 +28,7 @@ export default function ProductPluggable({product}: Props) {
     );
 
     if (product.wrapped) {
-        return (
-            <div className={classNames(['product-wrapper', {wide: !product.showTeamSidebar}])}>
-                {pluggable}
-            </div>
-        );
+        return <div className={classNames(['product-wrapper', {wide: !product.showTeamSidebar}])}>{pluggable}</div>;
     }
 
     return pluggable;

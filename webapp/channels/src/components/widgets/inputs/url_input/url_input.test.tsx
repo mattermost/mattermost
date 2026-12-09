@@ -94,7 +94,7 @@ describe('URLInput', () => {
         });
 
         test('should not render help text when it is not provided', () => {
-            renderWithContext(<URLInput {...baseProps}/>);
+            renderWithContext(<URLInput {...baseProps} />);
 
             expect(document.querySelector('.url-input-help-text')).not.toBeInTheDocument();
         });

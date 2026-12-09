@@ -60,10 +60,7 @@ describe('components/sidebar/invite_members_button', () => {
         };
         const noPermissionsState = {...state, entities: {...state.entities, users: guestUser}};
 
-        const {container} = renderWithContext(
-            <InviteMembersButton {...props}/>,
-            noPermissionsState,
-        );
+        const {container} = renderWithContext(<InviteMembersButton {...props} />, noPermissionsState);
         expect(container.querySelector('i')).toBeNull();
     });
 });

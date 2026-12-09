@@ -7,7 +7,6 @@ import type {Moment} from 'moment-timezone';
 import {getCurrentMomentForTimezone, parseDateInTimezone} from './timezone';
 
 export enum DateReference {
-
     // Absolute
     TODAY = 'today',
     TOMORROW = 'tomorrow',
@@ -96,47 +95,47 @@ function resolveRelativeDateToMoment(dateStr: string, timezone?: string): Moment
     const now = getCurrentMomentForTimezone(timezone);
 
     switch (dateStr) {
-    case DateReference.TODAY:
-        return now.startOf('day');
+        case DateReference.TODAY:
+            return now.startOf('day');
 
-    case DateReference.TOMORROW:
-        return now.add(1, 'day').startOf('day');
+        case DateReference.TOMORROW:
+            return now.add(1, 'day').startOf('day');
 
-    case DateReference.YESTERDAY:
-        return now.subtract(1, 'day').startOf('day');
+        case DateReference.YESTERDAY:
+            return now.subtract(1, 'day').startOf('day');
 
-    default: {
-        // Handle dynamic patterns like "+5d", "+2w", "+1m", "+2H", "+30M", "+90S"
-        // Case-sensitive: d=days, w=weeks, m=months, H=hours, M=minutes, S=seconds
-        const dynamicMatch = dateStr.match(/^([+-]\d{1,3})([dwmHMS])$/);
-        if (dynamicMatch) {
-            const [, amount, unit] = dynamicMatch;
-            const value = parseInt(amount, 10);
+        default: {
+            // Handle dynamic patterns like "+5d", "+2w", "+1m", "+2H", "+30M", "+90S"
+            // Case-sensitive: d=days, w=weeks, m=months, H=hours, M=minutes, S=seconds
+            const dynamicMatch = dateStr.match(/^([+-]\d{1,3})([dwmHMS])$/);
+            if (dynamicMatch) {
+                const [, amount, unit] = dynamicMatch;
+                const value = parseInt(amount, 10);
 
-            if (Math.abs(value) > 999) {
-                return null;
+                if (Math.abs(value) > 999) {
+                    return null;
+                }
+
+                switch (unit) {
+                    case 'd':
+                        return now.add(value, 'day').startOf('day');
+                    case 'w':
+                        return now.add(value, 'week').startOf('day');
+                    case 'm':
+                        return now.add(value, 'month').startOf('day');
+                    case 'H':
+                        return now.add(value, 'hour');
+                    case 'M':
+                        return now.add(value, 'minute');
+                    case 'S':
+                        return now.add(value, 'second');
+                    default:
+                        return null;
+                }
             }
 
-            switch (unit) {
-            case 'd':
-                return now.add(value, 'day').startOf('day');
-            case 'w':
-                return now.add(value, 'week').startOf('day');
-            case 'm':
-                return now.add(value, 'month').startOf('day');
-            case 'H':
-                return now.add(value, 'hour');
-            case 'M':
-                return now.add(value, 'minute');
-            case 'S':
-                return now.add(value, 'second');
-            default:
-                return null;
-            }
+            return null;
         }
-
-        return null;
-    }
     }
 }
 
@@ -186,4 +185,3 @@ export function dateToString(date: Date | null): string | null {
     }
     return format(date, DATE_FORMAT);
 }
-

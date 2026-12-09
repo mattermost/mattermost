@@ -62,7 +62,7 @@ export default class PluggableErrorBoundary extends React.PureComponent<Props, S
                             pluginId: this.props.pluginId,
                         }}
                     />
-                    <br/>
+                    <br />
                     <a
                         href='#'
                         onClick={this.clearErrorState}

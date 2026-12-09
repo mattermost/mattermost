@@ -24,10 +24,22 @@ import UnreadsStatusHandler from 'components/unreads_status_handler';
 import Pluggable from 'plugins/pluggable';
 import {Constants} from 'utils/constants';
 
-const ProductNoticesModal = makeAsyncComponent('ProductNoticesModal', lazy(() => import('components/product_notices_modal')));
-const ResetStatusModal = makeAsyncComponent('ResetStatusModal', lazy(() => import('components/reset_status_modal')));
-const MobileSidebarRight = makeAsyncComponent('MobileSidebarRight', lazy(() => import('components/mobile_sidebar_right')));
-const MarkAllAsReadToast = makeAsyncComponent('MarkAllAsReadToast', lazy(() => import('components/feature_toast/features/mark_all_as_read_toast')));
+const ProductNoticesModal = makeAsyncComponent(
+    'ProductNoticesModal',
+    lazy(() => import('components/product_notices_modal')),
+);
+const ResetStatusModal = makeAsyncComponent(
+    'ResetStatusModal',
+    lazy(() => import('components/reset_status_modal')),
+);
+const MobileSidebarRight = makeAsyncComponent(
+    'MobileSidebarRight',
+    lazy(() => import('components/mobile_sidebar_right')),
+);
+const MarkAllAsReadToast = makeAsyncComponent(
+    'MarkAllAsReadToast',
+    lazy(() => import('components/feature_toast/features/mark_all_as_read_toast')),
+);
 
 const BODY_CLASS_FOR_CHANNEL = ['channel-view'];
 
@@ -74,25 +86,25 @@ export default function ChannelController(props: Props) {
 
     return (
         <>
-            <CRTPostsChannelResetWatcher/>
-            <QueryParamActionController/>
-            <Sidebar/>
+            <CRTPostsChannelResetWatcher />
+            <QueryParamActionController />
+            <Sidebar />
             <div
                 id='channel_view'
                 className='channel-view'
                 data-testid='channel_view'
             >
-                <UnreadsStatusHandler/>
-                <ProductNoticesModal/>
-                <QuoteSelectionButton/>
-                {enableMarkAllReadShortcut && <MarkAllAsReadToast/>}
+                <UnreadsStatusHandler />
+                <ProductNoticesModal />
+                <QuoteSelectionButton />
+                {enableMarkAllReadShortcut && <MarkAllAsReadToast />}
                 <div className={classNames('container-fluid channel-view-inner')}>
-                    {props.shouldRenderCenterChannel ? <CenterChannel/> : <LoadingScreen centered={true}/>}
-                    <Pluggable pluggableName='Root'/>
-                    <ResetStatusModal/>
+                    {props.shouldRenderCenterChannel ? <CenterChannel /> : <LoadingScreen centered={true} />}
+                    <Pluggable pluggableName='Root' />
+                    <ResetStatusModal />
                 </div>
             </div>
-            {isMobileView && <MobileSidebarRight/>}
+            {isMobileView && <MobileSidebarRight />}
         </>
     );
 }

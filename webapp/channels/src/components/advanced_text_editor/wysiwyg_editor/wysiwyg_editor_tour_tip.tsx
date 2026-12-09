@@ -30,12 +30,15 @@ const WysiwygEditorTourTip = ({anchorId}: Props) => {
     const [showTourTip, setShowTourTip] = useState(false);
     const overlayPunchOut = useMeasurePunchouts([anchorId], [anchorId]);
 
-    const seenPreference = useMemo(() => ({
-        user_id: currentUserId,
-        category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE,
-        name: currentUserId,
-        value: '1',
-    }), [currentUserId]);
+    const seenPreference = useMemo(
+        () => ({
+            user_id: currentUserId,
+            category: WYSIWYG_EDITOR_TOUR_TIP_PREFERENCE,
+            name: currentUserId,
+            value: '1',
+        }),
+        [currentUserId],
+    );
 
     const handleOpen = useCallback((e: React.MouseEvent) => {
         e.preventDefault();
@@ -43,27 +46,35 @@ const WysiwygEditorTourTip = ({anchorId}: Props) => {
         setShowTourTip(true);
     }, []);
 
-    const handleDismiss = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dispatch(savePreferences(currentUserId, [seenPreference]));
-        setShowTourTip(false);
-    }, [currentUserId, dispatch, seenPreference]);
+    const handleDismiss = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dispatch(savePreferences(currentUserId, [seenPreference]));
+            setShowTourTip(false);
+        },
+        [currentUserId, dispatch, seenPreference],
+    );
 
-    const handleTryItOut = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dispatch(savePreferences(currentUserId, [
-            seenPreference,
-            {
-                user_id: currentUserId,
-                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
-                name: Preferences.WYSIWYG_EDITOR,
-                value: 'true',
-            },
-        ]));
-        setShowTourTip(false);
-    }, [currentUserId, dispatch, seenPreference]);
+    const handleTryItOut = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            dispatch(
+                savePreferences(currentUserId, [
+                    seenPreference,
+                    {
+                        user_id: currentUserId,
+                        category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                        name: Preferences.WYSIWYG_EDITOR,
+                        value: 'true',
+                    },
+                ]),
+            );
+            setShowTourTip(false);
+        },
+        [currentUserId, dispatch, seenPreference],
+    );
 
     if (hasSeenTip) {
         return null;

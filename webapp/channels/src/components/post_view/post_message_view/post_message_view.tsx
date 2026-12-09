@@ -26,24 +26,22 @@ import type {PostPluginComponent} from 'types/store/plugins';
 import MessageBodyFooterMountNotify from './message_body_footer_mount_notify';
 
 // These posts types must not be rendered with the collapsible "Show More" container.
-const FULL_HEIGHT_POST_TYPES = new Set([
-    PostTypes.CUSTOM_DATA_SPILLAGE_REPORT,
-]);
+const FULL_HEIGHT_POST_TYPES = new Set([PostTypes.CUSTOM_DATA_SPILLAGE_REPORT]);
 
 type Props = {
-    post: Post; /* The post to render the message for */
-    enableFormatting?: boolean; /* Set to enable Markdown formatting */
-    options?: TextFormattingOptions; /* Options specific to text formatting */
-    compactDisplay?: boolean; /* Set to render post body compactly */
-    isRHS?: boolean; /* Flags if the post_message_view is for the RHS (Reply). */
-    theme: Theme; /* Logged in user's theme */
+    post: Post /* The post to render the message for */;
+    enableFormatting?: boolean /* Set to enable Markdown formatting */;
+    options?: TextFormattingOptions /* Options specific to text formatting */;
+    compactDisplay?: boolean /* Set to render post body compactly */;
+    isRHS?: boolean /* Flags if the post_message_view is for the RHS (Reply). */;
+    theme: Theme /* Logged in user's theme */;
     pluginPostTypes?: {
         [postType: string]: PostPluginComponent;
-    }; /* Post type components from plugins */
+    } /* Post type components from plugins */;
     currentRelativeTeamUrl: string;
     overflowType?: AttachmentTextOverflowType;
-    maxHeight?: number; /* The max height used by the show more component */
-    showPostEditedIndicator?: boolean; /* Whether or not to render the post edited indicator */
+    maxHeight?: number /* The max height used by the show more component */;
+    showPostEditedIndicator?: boolean /* Whether or not to render the post edited indicator */;
     isChannelAutotranslated: boolean;
     userLanguage: string;
 
@@ -111,8 +109,7 @@ export default class PostMessageView extends React.PureComponent<Props, State> {
         );
     }
 
-    handleFormattedTextClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) =>
-        Utils.handleFormattedTextClick(e, this.props.currentRelativeTeamUrl);
+    handleFormattedTextClick = (e: React.MouseEvent<HTMLDivElement, MouseEvent>) => Utils.handleFormattedTextClick(e, this.props.currentRelativeTeamUrl);
 
     render() {
         const {
@@ -189,9 +186,7 @@ export default class PostMessageView extends React.PureComponent<Props, State> {
                     />
                 </div>
                 {messageBodyFooter != null && (
-                    <MessageBodyFooterMountNotify onHeightChange={this.checkPostOverflow}>
-                        {messageBodyFooter}
-                    </MessageBodyFooterMountNotify>
+                    <MessageBodyFooterMountNotify onHeightChange={this.checkPostOverflow}>{messageBodyFooter}</MessageBodyFooterMountNotify>
                 )}
                 <Pluggable
                     pluggableName='PostMessageAttachment'

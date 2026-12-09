@@ -142,10 +142,7 @@ describe('PostAttributesChips', () => {
     });
 
     test('renders nothing without a channel, so no scope chain resolves', () => {
-        renderWithContext(
-            <PostAttributesChips post={post}/>,
-            makeState([makeField()], [makeValue()]),
-        );
+        renderWithContext(<PostAttributesChips post={post} />, makeState([makeField()], [makeValue()]));
 
         expect(screen.queryByTestId('post-attributes-chips')).not.toBeInTheDocument();
     });
@@ -176,7 +173,7 @@ describe('PostAttributesChips', () => {
 
     // teamId is derived from the channel inside the selector rather than passed in, so
     // these two cover the derivation, not just the filter.
-    test('renders a team-scoped field when it targets the channel\'s team', () => {
+    test("renders a team-scoped field when it targets the channel's team", () => {
         renderWithContext(
             <PostAttributesChips
                 post={post}
@@ -556,12 +553,8 @@ describe('PostAttributesChips', () => {
         });
 
         test('renders a multiselect as one chip', () => {
-            const fields = [
-                makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MULTI_OPTIONS, sort_order: 10}}),
-            ];
-            const values = [
-                makeValue({id: 'v_tags', field_id: 'f_tags', value: ['opt_a', 'opt_b']}),
-            ];
+            const fields = [makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MULTI_OPTIONS, sort_order: 10}})];
+            const values = [makeValue({id: 'v_tags', field_id: 'f_tags', value: ['opt_a', 'opt_b']})];
 
             renderWithContext(
                 <PostAttributesChips
@@ -643,10 +636,7 @@ describe('PostAttributesChips', () => {
                 makeField({id: 'f_a', name: 'alpha', attrs: {options: OPTIONS, sort_order: 10}}),
                 makeField({id: 'f_b', name: 'bravo', attrs: {options: OPTIONS, sort_order: 20}}),
             ];
-            const values = [
-                makeValue({id: 'v_a', field_id: 'f_a', value: 'opt_secret'}),
-                makeValue({id: 'v_b', field_id: 'f_b', value: 'opt_unclassified'}),
-            ];
+            const values = [makeValue({id: 'v_a', field_id: 'f_a', value: 'opt_secret'}), makeValue({id: 'v_b', field_id: 'f_b', value: 'opt_unclassified'})];
 
             renderWithContext(
                 <PostAttributesChips
@@ -933,12 +923,7 @@ describe('PostAttributesChips', () => {
             expect(chipLabels()).toEqual(['SECRET', 'UNCLASSIFIED']);
             expect(screen.getByTestId('post-attributes-overflow')).toHaveTextContent('+2');
 
-            expect(cardRows()).toEqual([
-                'alphaSECRET',
-                'bravoUNCLASSIFIED',
-                'charlieSECRET',
-                'deltaUNCLASSIFIED',
-            ]);
+            expect(cardRows()).toEqual(['alphaSECRET', 'bravoUNCLASSIFIED', 'charlieSECRET', 'deltaUNCLASSIFIED']);
         });
 
         // Catches any future divergence between the row's filter and the card's.
@@ -956,12 +941,8 @@ describe('PostAttributesChips', () => {
 
         // A multiselect is one row and one chip, however many values it holds.
         test('counts a multiselect as one row and one chip', () => {
-            const fields = [
-                makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MANY_OPTIONS, sort_order: 10}}),
-            ];
-            const values = [
-                makeValue({id: 'v_tags', field_id: 'f_tags', value: ['opt_a', 'opt_b', 'opt_c']}),
-            ];
+            const fields = [makeField({id: 'f_tags', name: 'tags', type: 'multiselect', attrs: {options: MANY_OPTIONS, sort_order: 10}})];
+            const values = [makeValue({id: 'v_tags', field_id: 'f_tags', value: ['opt_a', 'opt_b', 'opt_c']})];
 
             open(fields, values);
 

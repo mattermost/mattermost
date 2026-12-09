@@ -84,7 +84,7 @@ export const MarkdownViews = {
 // Holds a code block's raw Markdown while it is shown rendered, since the source isn't in the DOM then
 export const MARKDOWN_SOURCE_ATTRIBUTE = 'data-markdown-source';
 
-export type MarkdownView = typeof MarkdownViews[keyof typeof MarkdownViews];
+export type MarkdownView = (typeof MarkdownViews)[keyof typeof MarkdownViews];
 
 export const Preferences = {
     CATEGORY_CHANNEL_OPEN_TIME: 'channel_open_time',
@@ -537,7 +537,6 @@ export const EventTypes = Object.assign(
 );
 
 export const CloudProducts = {
-
     // STARTER sku is used by both free cloud starter
     // and paid cloud starter (legacy cloud starter).
     // Where differentiation is needed, check whether any limits are applied.
@@ -585,15 +584,15 @@ export enum LicenseSkus {
 
 export function getLicenseTier(licenseSku: string): number {
     switch (licenseSku) {
-    case LicenseSkus.Professional:
-        return 10;
-    case LicenseSkus.Enterprise:
-        return 20;
-    case LicenseSkus.Entry:
-    case LicenseSkus.EnterpriseAdvanced:
-        return 30;
-    default:
-        return 0;
+        case LicenseSkus.Professional:
+            return 10;
+        case LicenseSkus.Enterprise:
+            return 20;
+        case LicenseSkus.Entry:
+        case LicenseSkus.EnterpriseAdvanced:
+            return 30;
+        default:
+            return 0;
     }
 }
 
@@ -936,7 +935,8 @@ defineMessages({
     },
     socketError: {
         id: 'channel_loader.socketError',
-        defaultMessage: 'Please check connection, Mattermost unreachable. If issue persists, ask administrator to [check WebSocket port](!https://docs.mattermost.com/install/troubleshooting.html#please-check-connection-mattermost-unreachable-if-issue-persists-ask-administrator-to-check-websocket-port).',
+        defaultMessage:
+            'Please check connection, Mattermost unreachable. If issue persists, ask administrator to [check WebSocket port](!https://docs.mattermost.com/install/troubleshooting.html#please-check-connection-mattermost-unreachable-if-issue-persists-ask-administrator-to-check-websocket-port).',
     },
     trialLicenseExpiring: {
         id: 'announcement_bar.error.trial_license_expiring',
@@ -1491,7 +1491,15 @@ export const Constants = {
     REMOTE_USERS_HOUR_LIMIT_END_OF_THE_DAY: 22,
     REMOTE_USERS_HOUR_LIMIT_BEGINNING_OF_THE_DAY: 6,
 
-    IGNORE_POST_TYPES: [PostTypes.JOIN_LEAVE, PostTypes.JOIN_TEAM, PostTypes.LEAVE_TEAM, PostTypes.JOIN_CHANNEL, PostTypes.LEAVE_CHANNEL, PostTypes.REMOVE_FROM_CHANNEL, PostTypes.ADD_REMOVE],
+    IGNORE_POST_TYPES: [
+        PostTypes.JOIN_LEAVE,
+        PostTypes.JOIN_TEAM,
+        PostTypes.LEAVE_TEAM,
+        PostTypes.JOIN_CHANNEL,
+        PostTypes.LEAVE_CHANNEL,
+        PostTypes.REMOVE_FROM_CHANNEL,
+        PostTypes.ADD_REMOVE,
+    ],
 
     PayloadSources: keyMirror({
         SERVER_ACTION: null,
@@ -1537,7 +1545,141 @@ export const Constants = {
     SPREADSHEET_TYPES: ['xlsx', 'csv'],
     WORD_TYPES: ['doc', 'docx'],
     CHANNEL_HEADER_HEIGHT: 62,
-    CODE_TYPES: ['applescript', 'as', 'atom', 'bas', 'bash', 'boot', 'c', 'c++', 'cake', 'cc', 'cjsx', 'cl2', 'clj', 'cljc', 'cljs', 'cljs.hl', 'cljscm', 'cljx', '_coffee', 'coffee', 'cpp', 'cs', 'csharp', 'cson', 'css', 'd', 'dart', 'delphi', 'dfm', 'di', 'diff', 'django', 'docker', 'dockerfile', 'dpr', 'erl', 'ex', 'exs', 'f90', 'f95', 'freepascal', 'fs', 'fsharp', 'gcode', 'gemspec', 'go', 'groovy', 'gyp', 'h', 'h++', 'handlebars', 'hbs', 'hic', 'hpp', 'hs', 'html', 'html.handlebars', 'html.hbs', 'hx', 'iced', 'irb', 'java', 'jinja', 'jl', 'js', 'json', 'jsp', 'jsx', 'kt', 'ktm', 'kts', 'lazarus', 'less', 'lfm', 'lisp', 'log', 'lpr', 'lua', 'm', 'mak', 'matlab', 'md', 'mk', 'mkd', 'mkdown', 'ml', 'mm', 'nc', 'obj-c', 'objc', 'osascript', 'pas', 'pascal', 'perl', 'php', 'php3', 'php4', 'php5', 'php6', 'pl', 'plist', 'podspec', 'pp', 'ps', 'ps1', 'py', 'r', 'rb', 'rs', 'rss', 'ruby', 'scala', 'scm', 'scpt', 'scss', 'sh', 'sld', 'sql', 'st', 'styl', 'swift', 'tex', 'thor', 'v', 'vb', 'vbnet', 'vbs', 'veo', 'xhtml', 'xml', 'xsl', 'yaml', 'zsh'],
+    CODE_TYPES: [
+        'applescript',
+        'as',
+        'atom',
+        'bas',
+        'bash',
+        'boot',
+        'c',
+        'c++',
+        'cake',
+        'cc',
+        'cjsx',
+        'cl2',
+        'clj',
+        'cljc',
+        'cljs',
+        'cljs.hl',
+        'cljscm',
+        'cljx',
+        '_coffee',
+        'coffee',
+        'cpp',
+        'cs',
+        'csharp',
+        'cson',
+        'css',
+        'd',
+        'dart',
+        'delphi',
+        'dfm',
+        'di',
+        'diff',
+        'django',
+        'docker',
+        'dockerfile',
+        'dpr',
+        'erl',
+        'ex',
+        'exs',
+        'f90',
+        'f95',
+        'freepascal',
+        'fs',
+        'fsharp',
+        'gcode',
+        'gemspec',
+        'go',
+        'groovy',
+        'gyp',
+        'h',
+        'h++',
+        'handlebars',
+        'hbs',
+        'hic',
+        'hpp',
+        'hs',
+        'html',
+        'html.handlebars',
+        'html.hbs',
+        'hx',
+        'iced',
+        'irb',
+        'java',
+        'jinja',
+        'jl',
+        'js',
+        'json',
+        'jsp',
+        'jsx',
+        'kt',
+        'ktm',
+        'kts',
+        'lazarus',
+        'less',
+        'lfm',
+        'lisp',
+        'log',
+        'lpr',
+        'lua',
+        'm',
+        'mak',
+        'matlab',
+        'md',
+        'mk',
+        'mkd',
+        'mkdown',
+        'ml',
+        'mm',
+        'nc',
+        'obj-c',
+        'objc',
+        'osascript',
+        'pas',
+        'pascal',
+        'perl',
+        'php',
+        'php3',
+        'php4',
+        'php5',
+        'php6',
+        'pl',
+        'plist',
+        'podspec',
+        'pp',
+        'ps',
+        'ps1',
+        'py',
+        'r',
+        'rb',
+        'rs',
+        'rss',
+        'ruby',
+        'scala',
+        'scm',
+        'scpt',
+        'scss',
+        'sh',
+        'sld',
+        'sql',
+        'st',
+        'styl',
+        'swift',
+        'tex',
+        'thor',
+        'v',
+        'vb',
+        'vbnet',
+        'vbs',
+        'veo',
+        'xhtml',
+        'xml',
+        'xsl',
+        'yaml',
+        'zsh',
+    ],
     PDF_TYPES: ['pdf'],
     PATCH_TYPES: ['patch'],
     SVG_TYPES: ['svg'],
@@ -1627,28 +1769,8 @@ export const Constants = {
     MENTION_NAME_PADDING_LEFT: 2.4,
     AVATAR_WIDTH: 24,
     AUTO_RESPONDER: 'system_auto_responder',
-    RESERVED_TEAM_NAMES: [
-        'signup',
-        'login',
-        'admin',
-        'channel',
-        'post',
-        'api',
-        'oauth',
-        'error',
-        'help',
-        'plugins',
-        'playbooks',
-        'boards',
-    ],
-    RESERVED_USERNAMES: [
-        'valet',
-        'all',
-        'channel',
-        'here',
-        'matterbot',
-        'system',
-    ],
+    RESERVED_TEAM_NAMES: ['signup', 'login', 'admin', 'channel', 'post', 'api', 'oauth', 'error', 'help', 'plugins', 'playbooks', 'boards'],
+    RESERVED_USERNAMES: ['valet', 'all', 'channel', 'here', 'matterbot', 'system'],
     MONTHS: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
     MAX_DMS: 20,
     MAX_USERS_IN_GM: 8,
@@ -1824,7 +1946,7 @@ export const Constants = {
     //  KeyboardEvent.code is used as primary check to support multiple keyborad layouts
     //  support of KeyboardEvent.code is just in chrome and firefox so using key and keyCode for better browser support
 
-    KeyCodes: ({
+    KeyCodes: {
         BACKSPACE: ['Backspace', 8],
         TAB: ['Tab', 9],
         ENTER: ['Enter', 13],
@@ -1921,7 +2043,7 @@ export const Constants = {
         BACK_SLASH: ['\\', 220],
         CLOSE_BRACKET: [']', 221],
         COMPOSING: ['Composing', 229],
-    } as Record<string, [string, number]>),
+    } as Record<string, [string, number]>,
     CODE_PREVIEW_MAX_FILE_SIZE: 500000, // 500 KB
     HighlightedLanguages: {
         '1c': {name: '1C:Enterprise', extensions: ['bsl', 'os'], aliases: ['bsl']},
@@ -2138,7 +2260,8 @@ export const WindowSizes = {
 
 export const AcceptedProfileImageTypes = ['image/jpeg', 'image/png', 'image/bmp'];
 
-export const searchHintOptions = [{searchTerm: 'From:', message: defineMessage({id: 'search_list_option.from', defaultMessage: 'Messages from a user'})},
+export const searchHintOptions = [
+    {searchTerm: 'From:', message: defineMessage({id: 'search_list_option.from', defaultMessage: 'Messages from a user'})},
     {searchTerm: 'In:', message: defineMessage({id: 'search_list_option.in', defaultMessage: 'Messages in a channel'})},
     {searchTerm: 'On:', message: defineMessage({id: 'search_list_option.on', defaultMessage: 'Messages on a date'})},
     {searchTerm: 'Before:', message: defineMessage({id: 'search_list_option.before', defaultMessage: 'Messages before a date'})},
@@ -2147,7 +2270,8 @@ export const searchHintOptions = [{searchTerm: 'From:', message: defineMessage({
     {searchTerm: '""', message: defineMessage({id: 'search_list_option.phrases', defaultMessage: 'Messages with phrases'})},
 ];
 
-export const searchFilesHintOptions = [{searchTerm: 'From:', message: defineMessage({id: 'search_files_list_option.from', defaultMessage: 'Files from a user'})},
+export const searchFilesHintOptions = [
+    {searchTerm: 'From:', message: defineMessage({id: 'search_files_list_option.from', defaultMessage: 'Files from a user'})},
     {searchTerm: 'In:', message: defineMessage({id: 'search_files_list_option.in', defaultMessage: 'Files in a channel'})},
     {searchTerm: 'On:', message: defineMessage({id: 'search_files_list_option.on', defaultMessage: 'Files on a date'})},
     {searchTerm: 'Before:', message: defineMessage({id: 'search_files_list_option.before', defaultMessage: 'Files before a date'})},
@@ -2157,16 +2281,7 @@ export const searchFilesHintOptions = [{searchTerm: 'From:', message: defineMess
     {searchTerm: '""', message: defineMessage({id: 'search_files_list_option.phrases', defaultMessage: 'Files with phrases'})},
 ];
 
-const {
-    DONT_CLEAR,
-    THIRTY_MINUTES,
-    ONE_HOUR,
-    FOUR_HOURS,
-    TODAY,
-    THIS_WEEK,
-    DATE_AND_TIME,
-    CUSTOM_DATE_TIME,
-} = CustomStatusDuration;
+const {DONT_CLEAR, THIRTY_MINUTES, ONE_HOUR, FOUR_HOURS, TODAY, THIS_WEEK, DATE_AND_TIME, CUSTOM_DATE_TIME} = CustomStatusDuration;
 
 export const durationValues = defineMessages({
     [DONT_CLEAR]: {

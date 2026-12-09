@@ -37,7 +37,7 @@ export default function VirtualizedDraftList(props: Props) {
 
         // If current height is not cached or if there is a significant difference, update the cache
         // This prevents layout thrashing when the height variations are small
-        if (!currentItemHeight || (Math.abs(currentItemHeight - size) > ROW_HEIGHT_CHANGE_TOLERANCE)) {
+        if (!currentItemHeight || Math.abs(currentItemHeight - size) > ROW_HEIGHT_CHANGE_TOLERANCE) {
             itemHeightCacheMap.current.set(draftKey, size);
 
             // Reset the list UI in response to the row height changing
@@ -47,19 +47,25 @@ export default function VirtualizedDraftList(props: Props) {
         }
     }, []);
 
-    const getItemSize = useCallback((index: number) => {
-        const draftKey = index < props.drafts.length ? props.drafts[index].key : '';
-        return draftKey ? (itemHeightCacheMap.current.get(draftKey) || 0) : 0;
-    }, [props.drafts]);
+    const getItemSize = useCallback(
+        (index: number) => {
+            const draftKey = index < props.drafts.length ? props.drafts[index].key : '';
+            return draftKey ? itemHeightCacheMap.current.get(draftKey) || 0 : 0;
+        },
+        [props.drafts],
+    );
 
-    const itemData = useMemo(() => ({
-        drafts: props.drafts,
-        userDisplayName: props.userDisplayName,
-        draftRemotes: props.draftRemotes,
-        currentUser: props.currentUser,
-        userStatus: props.userStatus,
-        setRowHeight,
-    }), [props.drafts, props.userDisplayName, props.draftRemotes, props.currentUser, props.userStatus, setRowHeight]);
+    const itemData = useMemo(
+        () => ({
+            drafts: props.drafts,
+            userDisplayName: props.userDisplayName,
+            draftRemotes: props.draftRemotes,
+            currentUser: props.currentUser,
+            userStatus: props.userStatus,
+            setRowHeight,
+        }),
+        [props.drafts, props.userDisplayName, props.draftRemotes, props.currentUser, props.userStatus, setRowHeight],
+    );
 
     return (
         <div className='DraftList Drafts__main'>
@@ -157,11 +163,7 @@ function RowComponent({index, style, data: {drafts, userDisplayName, draftRemote
             }
 
             // Notify the parent list about this row's height
-            setRowHeightRef.current(
-                indexRef.current,
-                draftKeyRef.current,
-                height,
-            );
+            setRowHeightRef.current(indexRef.current, draftKeyRef.current, height);
         }, RESIZE_DEBOUNCE_TIME);
 
         // This ResizeObserver API notifies us when the element's size changes
@@ -188,7 +190,9 @@ function RowComponent({index, style, data: {drafts, userDisplayName, draftRemote
     }, []);
 
     return (
-        <div style={style}> {/* To avoid interference with virtualized list styles we are not using this div for height measurement */}
+        <div style={style}>
+            {' '}
+            {/* To avoid interference with virtualized list styles we are not using this div for height measurement */}
             <div
                 ref={rowRef}
                 className={classNames('virtualizedVariableListRowWrapper', {

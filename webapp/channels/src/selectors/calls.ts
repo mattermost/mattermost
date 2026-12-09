@@ -18,8 +18,10 @@ const CALLS_PLUGIN = `plugins-${suitePluginIds.calls}`;
 const pluginState = (state: GlobalState) => state[CALLS_PLUGIN];
 
 export function isCallsEnabled(state: GlobalState, minVersion = '0.4.2') {
-    return Boolean(state.plugins.plugins[suitePluginIds.calls] &&
-        semver.gte(String(semver.clean(state.plugins.plugins[suitePluginIds.calls].version || '0.0.0')), minVersion));
+    return Boolean(
+        state.plugins.plugins[suitePluginIds.calls] &&
+        semver.gte(String(semver.clean(state.plugins.plugins[suitePluginIds.calls].version || '0.0.0')), minVersion),
+    );
 }
 
 // isCallsRingingEnabledOnServer is the flag for the ringing/notification feature in calls
@@ -32,21 +34,13 @@ export function isCallsPhoneDialingEnabled(state: GlobalState) {
     return Boolean(pluginState(state)?.callsConfig?.EnableSIPOutbound);
 }
 
-export const getSessionsInCalls = createSelector(
-    'getSessionsInCalls',
-    pluginState,
-    (state): Record<string, Record<string, UserSessionState>> => {
-        return state?.sessions || {};
-    },
-);
+export const getSessionsInCalls = createSelector('getSessionsInCalls', pluginState, (state): Record<string, Record<string, UserSessionState>> => {
+    return state?.sessions || {};
+});
 
-export const getCallsConfig = createSelector(
-    'getCallsConfig',
-    pluginState,
-    (state): CallsConfig => {
-        return state?.callsConfig || {};
-    },
-);
+export const getCallsConfig = createSelector('getCallsConfig', pluginState, (state): CallsConfig => {
+    return state?.callsConfig || {};
+});
 
 export function getCallsChannelState(state: GlobalState, channelId: string): {enabled?: boolean} {
     const callsState = pluginState(state);
@@ -64,5 +58,5 @@ export function callsChannelExplicitlyEnabled(state: GlobalState, channelId: str
 
 export function callsChannelExplicitlyDisabled(state: GlobalState, channelId: string) {
     const enabled = getCallsChannelState(state, channelId).enabled;
-    return (typeof enabled !== 'undefined') && !enabled;
+    return typeof enabled !== 'undefined' && !enabled;
 }

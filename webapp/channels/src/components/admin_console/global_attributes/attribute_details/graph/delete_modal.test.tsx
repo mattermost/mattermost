@@ -10,10 +10,7 @@ import {openModal} from 'actions/views/modals';
 import {renderHookWithContext, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {ModalIdentifiers} from 'utils/constants';
 
-import AttributeGraphDeleteModal, {
-    buildGraphNodeDeleteViewModel,
-    useGraphNodeDelete,
-} from './delete_modal';
+import AttributeGraphDeleteModal, {buildGraphNodeDeleteViewModel, useGraphNodeDelete} from './delete_modal';
 import {removeOption} from './graph_utils';
 
 jest.mock('actions/views/modals', () => ({
@@ -22,44 +19,17 @@ jest.mock('actions/views/modals', () => ({
 
 const opt = (name: string, parents: string[] = []): PropertyFieldOption => ({id: '', name, parents});
 
-const blockedOptions = [
-    opt('X'),
-    opt('Keep'),
-    opt('Orphan', ['X']),
-    opt('Shared', ['X', 'Keep']),
-    opt('Grandchild', ['Orphan']),
-];
+const blockedOptions = [opt('X'), opt('Keep'), opt('Orphan', ['X']), opt('Shared', ['X', 'Keep']), opt('Grandchild', ['Orphan'])];
 
-const diamondOptions = [
-    opt('A'),
-    opt('B', ['A']),
-    opt('C', ['B', 'D']),
-    opt('D'),
-];
+const diamondOptions = [opt('A'), opt('B', ['A']), opt('C', ['B', 'D']), opt('D')];
 
-const leafOptions = [
-    opt('A'),
-    opt('B', ['A']),
-];
+const leafOptions = [opt('A'), opt('B', ['A'])];
 
-const twoExclusiveChildren = [
-    opt('X'),
-    opt('A', ['X']),
-    opt('B', ['X']),
-];
+const twoExclusiveChildren = [opt('X'), opt('A', ['X']), opt('B', ['X'])];
 
-const twoDescendants = [
-    opt('B'),
-    opt('C', ['B', 'X']),
-    opt('E', ['B', 'X']),
-    opt('X'),
-];
+const twoDescendants = [opt('B'), opt('C', ['B', 'X']), opt('E', ['B', 'X']), opt('X')];
 
-const safeDeleteXOptions = [
-    opt('X'),
-    opt('Keep'),
-    opt('Shared', ['X', 'Keep']),
-];
+const safeDeleteXOptions = [opt('X'), opt('Keep'), opt('Shared', ['X', 'Keep'])];
 
 function getDeleteModalBody() {
     const paragraph = screen.getByTestId('attributeGraphDeleteModal').querySelector('p');
@@ -137,11 +107,11 @@ describe('AttributeGraphDeleteModal blocked', () => {
             onConfirm: jest.fn(),
             onExited: jest.fn(),
         };
-        renderWithContext(<AttributeGraphDeleteModal {...props}/>);
+        renderWithContext(<AttributeGraphDeleteModal {...props} />);
         return props;
     };
 
-    it('shows the singular can\'t-delete title and lead', () => {
+    it("shows the singular can't-delete title and lead", () => {
         renderBlocked();
 
         expect(screen.getByRole('heading', {name: "Can't delete X"})).toBeInTheDocument();
@@ -179,7 +149,7 @@ describe('AttributeGraphDeleteModal blocked', () => {
         expect(props.onConfirm).not.toHaveBeenCalled();
     });
 
-    it('uses can\'t-delete title, 2 child values, and Go to A', () => {
+    it("uses can't-delete title, 2 child values, and Go to A", () => {
         renderBlocked(twoExclusiveChildren, 'X');
 
         expect(screen.getByRole('heading', {name: "Can't delete X"})).toBeInTheDocument();
@@ -207,7 +177,7 @@ describe('AttributeGraphDeleteModal safe', () => {
             onConfirm: jest.fn(),
             onExited: jest.fn(),
         };
-        renderWithContext(<AttributeGraphDeleteModal {...props}/>);
+        renderWithContext(<AttributeGraphDeleteModal {...props} />);
         return props;
     };
 
@@ -283,9 +253,7 @@ describe('useGraphNodeDelete', () => {
     const dialogProps = () => (openModal as jest.Mock).mock.calls[0][0].dialogProps;
 
     it('dispatches openModal with GRAPH_NODE_DELETE and the modal component', () => {
-        const {result} = renderHookWithContext(() =>
-            useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan),
-        );
+        const {result} = renderHookWithContext(() => useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan));
 
         result.current('X');
 
@@ -302,9 +270,7 @@ describe('useGraphNodeDelete', () => {
     });
 
     it('does not open the modal for an unknown name', () => {
-        const {result} = renderHookWithContext(() =>
-            useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan),
-        );
+        const {result} = renderHookWithContext(() => useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan));
 
         result.current('Nope');
 
@@ -313,9 +279,7 @@ describe('useGraphNodeDelete', () => {
     });
 
     it('deletes a leaf immediately without opening the modal', () => {
-        const {result} = renderHookWithContext(() =>
-            useGraphNodeDelete(leafOptions, onOptionsChange, onGoToOrphan),
-        );
+        const {result} = renderHookWithContext(() => useGraphNodeDelete(leafOptions, onOptionsChange, onGoToOrphan));
 
         result.current('B');
 
@@ -326,9 +290,7 @@ describe('useGraphNodeDelete', () => {
 
     it('deletes an isolated root immediately without opening the modal', () => {
         const isolated = [opt('Only')];
-        const {result} = renderHookWithContext(() =>
-            useGraphNodeDelete(isolated, onOptionsChange, onGoToOrphan),
-        );
+        const {result} = renderHookWithContext(() => useGraphNodeDelete(isolated, onOptionsChange, onGoToOrphan));
 
         result.current('Only');
 
@@ -338,9 +300,7 @@ describe('useGraphNodeDelete', () => {
     });
 
     it('removes the option on safe confirm and does not Go to on exit', () => {
-        const {result} = renderHookWithContext(() =>
-            useGraphNodeDelete(safeDeleteXOptions, onOptionsChange, onGoToOrphan),
-        );
+        const {result} = renderHookWithContext(() => useGraphNodeDelete(safeDeleteXOptions, onOptionsChange, onGoToOrphan));
 
         result.current('X');
         dialogProps().onConfirm();
@@ -357,9 +317,7 @@ describe('useGraphNodeDelete', () => {
     });
 
     it('does not delete on blocked confirm and Goes to the first orphan on exit', () => {
-        const {result} = renderHookWithContext(() =>
-            useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan),
-        );
+        const {result} = renderHookWithContext(() => useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan));
 
         result.current('X');
         dialogProps().onConfirm();
@@ -374,9 +332,7 @@ describe('useGraphNodeDelete', () => {
     });
 
     it('does not Go to on blocked cancel', () => {
-        const {result} = renderHookWithContext(() =>
-            useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan),
-        );
+        const {result} = renderHookWithContext(() => useGraphNodeDelete(blockedOptions, onOptionsChange, onGoToOrphan));
 
         result.current('X');
         dialogProps().onExited();

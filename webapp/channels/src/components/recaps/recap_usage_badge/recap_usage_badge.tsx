@@ -1,18 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    useFloating,
-    autoUpdate,
-    offset,
-    flip,
-    shift,
-    useHover,
-    useFocus,
-    useDismiss,
-    useInteractions,
-    FloatingPortal,
-} from '@floating-ui/react';
+import {useFloating, autoUpdate, offset, flip, shift, useHover, useFocus, useDismiss, useInteractions, FloatingPortal} from '@floating-ui/react';
 import React, {useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
@@ -40,11 +29,7 @@ const RecapUsageBadge = () => {
     const focus = useFocus(context);
     const dismiss = useDismiss(context);
 
-    const {getReferenceProps, getFloatingProps} = useInteractions([
-        hover,
-        focus,
-        dismiss,
-    ]);
+    const {getReferenceProps, getFloatingProps} = useInteractions([hover, focus, dismiss]);
 
     if (!limitStatus) {
         return null;
@@ -70,9 +55,7 @@ const RecapUsageBadge = () => {
     }
 
     // Format badge text
-    const badgeText = isUnlimited ?
-        `${daily.used}` :
-        `${daily.used}/${daily.limit}`;
+    const badgeText = isUnlimited ? `${daily.used}` : `${daily.used}/${daily.limit}`;
     const unlimitedLabel = formatMessage({
         id: 'recaps.usageBadge.unlimited',
         defaultMessage: 'unlimited',
@@ -86,17 +69,11 @@ const RecapUsageBadge = () => {
     });
 
     // Format cooldown available time
-    const cooldownTime = cooldown.is_active ?
-        new Date(cooldown.available_at) :
-        null;
-    const formattedCooldownTime = cooldownTime ?
-        formatTime(cooldownTime, {hour: 'numeric', minute: '2-digit'}) :
-        null;
+    const cooldownTime = cooldown.is_active ? new Date(cooldown.available_at) : null;
+    const formattedCooldownTime = cooldownTime ? formatTime(cooldownTime, {hour: 'numeric', minute: '2-digit'}) : null;
 
     // Calculate relative cooldown time
-    const cooldownRelative = cooldown.is_active ?
-        formatCooldownRelative(cooldown.retry_after_seconds, formatMessage) :
-        null;
+    const cooldownRelative = cooldown.is_active ? formatCooldownRelative(cooldown.retry_after_seconds, formatMessage) : null;
 
     return (
         <>
@@ -105,12 +82,15 @@ const RecapUsageBadge = () => {
                 ref={refs.setReference}
                 className={`RecapUsageBadge RecapUsageBadge--${badgeState}`}
                 {...getReferenceProps()}
-                aria-label={formatMessage({
-                    id: 'recaps.usageBadge.ariaLabel',
-                    defaultMessage: 'Daily recap usage: {used} of {limit}',
-                }, {used: daily.used, limit: isUnlimited ? unlimitedLabel : daily.limit})}
+                aria-label={formatMessage(
+                    {
+                        id: 'recaps.usageBadge.ariaLabel',
+                        defaultMessage: 'Daily recap usage: {used} of {limit}',
+                    },
+                    {used: daily.used, limit: isUnlimited ? unlimitedLabel : daily.limit},
+                )}
             >
-                <i className='icon icon-clock-outline'/>
+                <i className='icon icon-clock-outline' />
                 <span className='RecapUsageBadge__text'>{badgeText}</span>
             </button>
 
@@ -147,7 +127,7 @@ const RecapUsageBadge = () => {
 
                             {badgeState === 'warning' && !cooldown.is_active && (
                                 <div className='RecapUsageBadge__popover-warning'>
-                                    <i className='icon icon-alert-outline'/>
+                                    <i className='icon icon-alert-outline' />
                                     <FormattedMessage
                                         id='recaps.usageBadge.popover.approachingLimit'
                                         defaultMessage='Approaching daily limit'
@@ -157,7 +137,7 @@ const RecapUsageBadge = () => {
 
                             {badgeState === 'error' && daily.used >= daily.limit && !isUnlimited && (
                                 <div className='RecapUsageBadge__popover-error'>
-                                    <i className='icon icon-alert-circle-outline'/>
+                                    <i className='icon icon-alert-circle-outline' />
                                     <FormattedMessage
                                         id='recaps.usageBadge.popover.limitReached'
                                         defaultMessage='Daily limit reached. Resets at {time}.'
@@ -168,7 +148,7 @@ const RecapUsageBadge = () => {
 
                             {cooldown.is_active && (
                                 <div className='RecapUsageBadge__popover-cooldown'>
-                                    <i className='icon icon-timer-outline'/>
+                                    <i className='icon icon-timer-outline' />
                                     <FormattedMessage
                                         id='recaps.usageBadge.popover.cooldown'
                                         defaultMessage='Available again in {relative} ({time})'
@@ -198,23 +178,14 @@ const RecapUsageBadge = () => {
 };
 
 // Helper to format cooldown as relative time
-function formatCooldownRelative(
-    seconds: number,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-): string {
+function formatCooldownRelative(seconds: number, formatMessage: ReturnType<typeof useIntl>['formatMessage']): string {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
 
     if (hours > 0) {
-        return formatMessage(
-            {id: 'recaps.cooldown.hoursMinutes', defaultMessage: '~{hours}h {minutes}m'},
-            {hours, minutes},
-        );
+        return formatMessage({id: 'recaps.cooldown.hoursMinutes', defaultMessage: '~{hours}h {minutes}m'}, {hours, minutes});
     }
-    return formatMessage(
-        {id: 'recaps.cooldown.minutes', defaultMessage: '~{minutes}m'},
-        {minutes: Math.max(1, minutes)},
-    );
+    return formatMessage({id: 'recaps.cooldown.minutes', defaultMessage: '~{minutes}m'}, {minutes: Math.max(1, minutes)});
 }
 
 export default RecapUsageBadge;

@@ -59,10 +59,7 @@ describe('components/learn_more_trial_modal/learn_more_trial_modal', () => {
     };
 
     test('should show the learn more about trial modal carousel slides', () => {
-        renderWithContext(
-            <LearnMoreTrialModal {...props}/>,
-            state,
-        );
+        renderWithContext(<LearnMoreTrialModal {...props} />, state);
         expect(document.querySelector('#learnMoreTrialModalCarousel')).not.toBeNull();
     });
 
@@ -103,12 +100,7 @@ describe('components/learn_more_trial_modal/learn_more_trial_modal', () => {
     });
 
     test('should move the slides when clicking carousel next and prev buttons', async () => {
-        renderWithContext(
-            <LearnMoreTrialModal
-                {...props}
-            />,
-            state,
-        );
+        renderWithContext(<LearnMoreTrialModal {...props} />, state);
 
         // validate the value of the first slide
         expect(document.querySelector('.slide.active-anim #learnMoreTrialModalStep-useSso')).not.toBeNull();
@@ -147,12 +139,7 @@ describe('components/learn_more_trial_modal/learn_more_trial_modal', () => {
             },
         };
 
-        renderWithContext(
-            <LearnMoreTrialModal
-                {...props}
-            />,
-            nonCloudState,
-        );
+        renderWithContext(<LearnMoreTrialModal {...props} />, nonCloudState);
 
         // validate the cloud start trial button is not present
         expect(document.querySelector('#start_trial_btn')).not.toBeNull();

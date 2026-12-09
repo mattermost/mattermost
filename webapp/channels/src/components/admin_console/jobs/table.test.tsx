@@ -37,83 +37,89 @@ describe('components/admin_console/jobs/table', () => {
             getJobsByType,
         },
         jobType: 'data_retention',
-        jobs: [{
-            create_at: 1540834294674,
-            last_activity_at: 1540834294674,
-            id: '1231',
-            status: 'success',
-            type: 'data_retention',
-            priority: 0,
-            start_at: 0,
-            progress: 0,
-            data: '',
-        }, {
-            create_at: 1540834294674,
-            last_activity_at: 1540834294674,
-            id: '1232',
-            status: 'pending',
-            type: 'data_retention',
-            priority: 0,
-            start_at: 0,
-            progress: 0,
-            data: '',
-        }, {
-            create_at: 1540834294674,
-            last_activity_at: 1540834294674,
-            id: '1233',
-            status: 'in_progress',
-            type: 'data_retention',
-            priority: 0,
-            start_at: 0,
-            progress: 0,
-            data: '',
-        }, {
-            create_at: 1540834294674,
-            last_activity_at: 1540834294674,
-            id: '1234',
-            status: 'cancel_requested',
-            type: 'data_retention',
-            priority: 0,
-            start_at: 0,
-            progress: 0,
-            data: '',
-        }, {
-            create_at: 1540834294674,
-            last_activity_at: 1540834294674,
-            id: '1235',
-            status: 'canceled',
-            type: 'data_retention',
-            priority: 0,
-            start_at: 0,
-            progress: 0,
-            data: '',
-        }, {
-            create_at: 1540834294674,
-            last_activity_at: 1540834294674,
-            id: '1236',
-            status: 'error',
-            type: 'data_retention',
-            priority: 0,
-            start_at: 0,
-            progress: 0,
-            data: '',
-        }, {
-            create_at: 1540834294674,
-            last_activity_at: 1540834294674,
-            id: '1237',
-            status: 'warning',
-            type: 'data_retention',
-            priority: 0,
-            start_at: 0,
-            progress: 0,
-            data: '',
-        }],
+        jobs: [
+            {
+                create_at: 1540834294674,
+                last_activity_at: 1540834294674,
+                id: '1231',
+                status: 'success',
+                type: 'data_retention',
+                priority: 0,
+                start_at: 0,
+                progress: 0,
+                data: '',
+            },
+            {
+                create_at: 1540834294674,
+                last_activity_at: 1540834294674,
+                id: '1232',
+                status: 'pending',
+                type: 'data_retention',
+                priority: 0,
+                start_at: 0,
+                progress: 0,
+                data: '',
+            },
+            {
+                create_at: 1540834294674,
+                last_activity_at: 1540834294674,
+                id: '1233',
+                status: 'in_progress',
+                type: 'data_retention',
+                priority: 0,
+                start_at: 0,
+                progress: 0,
+                data: '',
+            },
+            {
+                create_at: 1540834294674,
+                last_activity_at: 1540834294674,
+                id: '1234',
+                status: 'cancel_requested',
+                type: 'data_retention',
+                priority: 0,
+                start_at: 0,
+                progress: 0,
+                data: '',
+            },
+            {
+                create_at: 1540834294674,
+                last_activity_at: 1540834294674,
+                id: '1235',
+                status: 'canceled',
+                type: 'data_retention',
+                priority: 0,
+                start_at: 0,
+                progress: 0,
+                data: '',
+            },
+            {
+                create_at: 1540834294674,
+                last_activity_at: 1540834294674,
+                id: '1236',
+                status: 'error',
+                type: 'data_retention',
+                priority: 0,
+                start_at: 0,
+                progress: 0,
+                data: '',
+            },
+            {
+                create_at: 1540834294674,
+                last_activity_at: 1540834294674,
+                id: '1237',
+                status: 'warning',
+                type: 'data_retention',
+                priority: 0,
+                start_at: 0,
+                progress: 0,
+                data: '',
+            },
+        ],
     };
 
     test('should call create job func', async () => {
-        renderWithContext(
-            <JobTable {...baseProps}/>,
-        );
+        renderWithContext(<JobTable {...baseProps} />);
 
         const createButton = screen.getByRole('button', {name: 'Run Compliance Export Job Now'});
         await userEvent.click(createButton);
@@ -121,9 +127,7 @@ describe('components/admin_console/jobs/table', () => {
     });
 
     test('should call cancel job func', async () => {
-        const {container} = renderWithContext(
-            <JobTable {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<JobTable {...baseProps} />);
 
         // JobCancelButton only shows for jobs with status 'pending' or 'in_progress'
         const cancelButtons = container.querySelectorAll('.JobCancelButton');
@@ -134,14 +138,7 @@ describe('components/admin_console/jobs/table', () => {
     });
 
     test('files column should show', () => {
-        const cols = [
-            {header: ''},
-            {header: 'Status'},
-            {header: 'Files'},
-            {header: 'Finish Time'},
-            {header: 'Run Time'},
-            {header: 'Details'},
-        ];
+        const cols = [{header: ''}, {header: 'Status'}, {header: 'Files'}, {header: 'Finish Time'}, {header: 'Run Time'}, {header: 'Details'}];
 
         const {container} = renderWithContext(
             <JobTable
@@ -165,13 +162,7 @@ describe('components/admin_console/jobs/table', () => {
     });
 
     test('files column should not show', () => {
-        const cols = [
-            {header: ''},
-            {header: 'Status'},
-            {header: 'Finish Time'},
-            {header: 'Run Time'},
-            {header: 'Details'},
-        ];
+        const cols = [{header: ''}, {header: 'Status'}, {header: 'Finish Time'}, {header: 'Run Time'}, {header: 'Details'}];
 
         const {container} = renderWithContext(
             <JobTable
@@ -208,9 +199,7 @@ describe('components/admin_console/jobs/table', () => {
     test('should load jobs on mount without polling', () => {
         jest.useFakeTimers();
         try {
-            renderWithContext(
-                <JobTable {...baseProps}/>,
-            );
+            renderWithContext(<JobTable {...baseProps} />);
 
             expect(getJobsByType).toHaveBeenCalledTimes(1);
 
@@ -257,9 +246,7 @@ describe('components/admin_console/jobs/table', () => {
     });
 
     test('hides the View details affordance when onRowClick is not provided', () => {
-        renderWithContext(
-            <JobTable {...baseProps}/>,
-        );
+        renderWithContext(<JobTable {...baseProps} />);
 
         expect(screen.queryByText('View details')).not.toBeInTheDocument();
     });

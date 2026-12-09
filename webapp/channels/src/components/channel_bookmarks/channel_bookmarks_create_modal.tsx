@@ -32,10 +32,10 @@ import {generateId} from 'utils/utils';
 
 import type {GlobalState} from 'types/store';
 
-import './bookmark_create_modal.scss';
-
 import CreateModalNameInput from './create_modal_name_input';
 import {MAX_BOOKMARK_TITLE_LENGTH, truncateBookmarkTitle, useCanUploadFiles} from './utils';
+
+import './bookmark_create_modal.scss';
 
 const MAX_LINK_LENGTH = 1024;
 
@@ -45,23 +45,18 @@ type Props = {
     file?: File;
     onExited: () => void;
     onHide: () => void;
-} & ({
-    bookmark: ChannelBookmark;
-    onConfirm: (data: ChannelBookmarkPatch) => Promise<ActionResult<boolean, any>> | ActionResult<boolean, any>;
-} | {
-    bookmark?: never;
-    onConfirm: (data: ChannelBookmarkCreate) => Promise<ActionResult<boolean, any>> | ActionResult<boolean, any>;
-});
+} & (
+    | {
+          bookmark: ChannelBookmark;
+          onConfirm: (data: ChannelBookmarkPatch) => Promise<ActionResult<boolean, any>> | ActionResult<boolean, any>;
+      }
+    | {
+          bookmark?: never;
+          onConfirm: (data: ChannelBookmarkCreate) => Promise<ActionResult<boolean, any>> | ActionResult<boolean, any>;
+      }
+);
 
-function ChannelBookmarkCreateModal({
-    bookmark,
-    bookmarkType,
-    file: promptedFile,
-    channelId,
-    onExited,
-    onConfirm,
-    onHide,
-}: Props) {
+function ChannelBookmarkCreateModal({bookmark, bookmarkType, file: promptedFile, channelId, onExited, onConfirm, onHide}: Props) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
@@ -74,11 +69,14 @@ function ChannelBookmarkCreateModal({
     const [saving, setSaving] = useState(false);
     const [saveError, setSaveError] = useState('');
 
-    const handleKeyDown = useCallback((event: KeyboardEvent) => {
-        if (isKeyPressed(event, Constants.KeyCodes.ESCAPE) && !showEmojiPicker) {
-            onHide();
-        }
-    }, [showEmojiPicker, onHide]);
+    const handleKeyDown = useCallback(
+        (event: KeyboardEvent) => {
+            if (isKeyPressed(event, Constants.KeyCodes.ESCAPE) && !showEmojiPicker) {
+                onHide();
+            }
+        },
+        [showEmojiPicker, onHide],
+    );
 
     useEffect(() => {
         document.addEventListener('keydown', handleKeyDown);
@@ -103,14 +101,17 @@ function ChannelBookmarkCreateModal({
         }
     }, []);
 
-    const [linkError, {loading: checkingLink, suppressed: linkErrorBypass}] = useBookmarkLinkValidation(link === prevLink.current ? '' : link, (validatedLink, forced) => {
-        if (!forced) {
-            setValidatedLink(validatedLink);
-        }
-        const parsed = removeScheme(validatedLink);
-        setParsedDisplayName(parsed);
-        setDisplayName(parsed);
-    });
+    const [linkError, {loading: checkingLink, suppressed: linkErrorBypass}] = useBookmarkLinkValidation(
+        link === prevLink.current ? '' : link,
+        (validatedLink, forced) => {
+            if (!forced) {
+                setValidatedLink(validatedLink);
+            }
+            const parsed = removeScheme(validatedLink);
+            setParsedDisplayName(parsed);
+            setDisplayName(parsed);
+        },
+    );
 
     const handleLinkChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
         const {value} = e.target;
@@ -136,10 +137,7 @@ function ChannelBookmarkCreateModal({
             .channel-bookmarks-create-modal .post-image__download a,
             .channel-bookmarks-create-modal a.file-preview__remove
         `);
-        if (
-            innerClick === e.target ||
-            innerClick?.contains(e.target as HTMLElement)
-        ) {
+        if (innerClick === e.target || innerClick?.contains(e.target as HTMLElement)) {
             return;
         }
 
@@ -196,19 +194,29 @@ function ChannelBookmarkCreateModal({
         setFileId('');
 
         if (file.size > maxFileSize) {
-            setFileError(formatMessage({
-                id: 'file_upload.fileAbove',
-                defaultMessage: 'File above {max}MB could not be uploaded: {filename}',
-            }, {max: maxFileSizeMB, filename: file.name}));
+            setFileError(
+                formatMessage(
+                    {
+                        id: 'file_upload.fileAbove',
+                        defaultMessage: 'File above {max}MB could not be uploaded: {filename}',
+                    },
+                    {max: maxFileSizeMB, filename: file.name},
+                ),
+            );
 
             return;
         }
 
         if (file.size === 0) {
-            setFileError(formatMessage({
-                id: 'file_upload.zeroBytesFile',
-                defaultMessage: 'You are uploading an empty file: {filename}',
-            }, {filename: file.name}));
+            setFileError(
+                formatMessage(
+                    {
+                        id: 'file_upload.zeroBytesFile',
+                        defaultMessage: 'You are uploading an empty file: {filename}',
+                    },
+                    {filename: file.name},
+                ),
+            );
 
             return;
         }
@@ -221,17 +229,22 @@ function ChannelBookmarkCreateModal({
 
         const clientId = generateId();
 
-        uploadRequestRef.current = dispatch(uploadFile({
-            file,
-            name: file.name,
-            type: file.type,
-            rootId: '',
-            channelId,
-            clientId,
-            onProgress,
-            onSuccess,
-            onError,
-        }, true)) as unknown as XMLHttpRequest;
+        uploadRequestRef.current = dispatch(
+            uploadFile(
+                {
+                    file,
+                    name: file.name,
+                    type: file.type,
+                    rootId: '',
+                    channelId,
+                    clientId,
+                    onProgress,
+                    onSuccess,
+                    onError,
+                },
+                true,
+            ),
+        ) as unknown as XMLHttpRequest;
     };
 
     useEffect(() => {
@@ -352,7 +365,7 @@ function ChannelBookmarkCreateModal({
     let linkStatusIndicator;
     if (checkingLink) {
         // loading
-        linkStatusIndicator = <LoadingSpinner/>;
+        linkStatusIndicator = <LoadingSpinner />;
     } else if (validatedLink && !linkError) {
         // validated
         linkStatusIndicator = checkedIcon;
@@ -440,23 +453,20 @@ function ChannelBookmarkCreateModal({
                                     handleRemove={handleFileRemove}
                                 />
                             )}
-                            {!fileInfo && !pendingFile && (
-                                <div className='file-preview__container empty'/>
-                            )}
+                            {!fileInfo && !pendingFile && <div className='file-preview__container empty' />}
                             <VisualButton>
-                                <PencilOutlineIcon size={24}/>
+                                <PencilOutlineIcon size={24} />
                                 {formatMessage(msg.fileInputEdit)}
                             </VisualButton>
                             {fileInput}
                         </FileInputContainer>
                         {fileError && (
                             <div className='Input___customMessage Input___error'>
-                                <i className='icon error icon-alert-circle-outline'/>
+                                <i className='icon error icon-alert-circle-outline' />
                                 <span>{fileError}</span>
                             </div>
                         )}
                     </>
-
                 )}
 
                 <TitleWrapper>
@@ -551,7 +561,7 @@ const FileInputContainer = styled.div`
         }
     }
 
-    input[type="file"] {
+    input[type='file'] {
         opacity: 0;
         width: 0;
         height: 0;
@@ -566,7 +576,7 @@ const FileInputContainer = styled.div`
 
         &.empty {
             border: 2px dashed rgba(var(--center-channel-color-rgb), 0.16);
-            border-radius : 4px;
+            border-radius: 4px;
         }
 
         .post-image__column {
@@ -680,11 +690,13 @@ export const useBookmarkLinkValidation = (link: string, onValidated: (validatedL
                 onValidated(link);
             } catch {
                 if (signal === abort.current?.signal) {
-                    setError(continuableLinkErr(url, () => {
-                        onValidated(link, true);
-                        setSuppressed(true);
-                        setError(undefined);
-                    }));
+                    setError(
+                        continuableLinkErr(url, () => {
+                            onValidated(link, true);
+                            setSuppressed(true);
+                            setError(undefined);
+                        }),
+                    );
                 }
             } finally {
                 setLoading((currentUrl) => {

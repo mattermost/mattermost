@@ -49,13 +49,7 @@ function isDirty(values: ChannelSettingsValues, baseline: ChannelSettingsValues)
     return false;
 }
 
-const ChannelSettingsPluginSchemaTab = ({
-    schema,
-    pluginId,
-    channel,
-    setUnsaved,
-    registerHandlers,
-}: Props) => {
+const ChannelSettingsPluginSchemaTab = ({schema, pluginId, channel, setUnsaved, registerHandlers}: Props) => {
     const defaultValues = useMemo(() => getDefaultValues(schema), [schema]);
     const [baseline, setBaseline] = useState<ChannelSettingsValues>(defaultValues);
     const [values, setValues] = useState<ChannelSettingsValues>(defaultValues);
@@ -78,22 +72,24 @@ const ChannelSettingsPluginSchemaTab = ({
 
         let active = true;
         setLoading(true);
-        Promise.resolve(schema.loadValues(channel)).then((loaded) => {
-            if (!active) {
-                return;
-            }
-            const hydrated = {...defaultValues, ...loaded};
-            setBaseline(hydrated);
-            setValues(hydrated);
-            setLoading(false);
-        }).catch(() => {
-            if (!active) {
-                return;
-            }
+        Promise.resolve(schema.loadValues(channel))
+            .then((loaded) => {
+                if (!active) {
+                    return;
+                }
+                const hydrated = {...defaultValues, ...loaded};
+                setBaseline(hydrated);
+                setValues(hydrated);
+                setLoading(false);
+            })
+            .catch(() => {
+                if (!active) {
+                    return;
+                }
 
-            // Fall back to defaults; the plugin owns surfacing its own errors.
-            setLoading(false);
-        });
+                // Fall back to defaults; the plugin owns surfacing its own errors.
+                setLoading(false);
+            });
 
         return () => {
             active = false;
@@ -139,7 +135,6 @@ const ChannelSettingsPluginSchemaTab = ({
         <div className='ChannelSettingsModal__schemaTab'>
             {schema.sections.map((section, index) => (
                 <section
-
                     // Section titles are unique post-extraction, but index keeps the
                     // key stable without depending on that invariant in the renderer.
                     // eslint-disable-next-line react/no-array-index-key
@@ -164,7 +159,7 @@ function renderSectionBody(
         const CustomComponent = section.component;
         return (
             <PluggableErrorBoundary pluginId={pluginId}>
-                <CustomComponent/>
+                <CustomComponent />
             </PluggableErrorBoundary>
         );
     }
@@ -172,35 +167,30 @@ function renderSectionBody(
     return section.settings.map((setting) => renderSetting(setting, pluginId, values, onChange));
 }
 
-function renderSetting(
-    setting: Setting,
-    pluginId: string,
-    values: ChannelSettingsValues,
-    onChange: (name: string, value: string) => void,
-) {
+function renderSetting(setting: Setting, pluginId: string, values: ChannelSettingsValues, onChange: (name: string, value: string) => void) {
     switch (setting.type) {
-    case 'radio':
-        return (
-            <Radio
-                key={setting.name}
-                setting={setting}
-                value={values[setting.name] ?? setting.default}
-                onChange={(value) => onChange(setting.name, value)}
-            />
-        );
-    case 'custom': {
-        const CustomComponent = setting.component;
-        return (
-            <PluggableErrorBoundary
-                key={setting.name}
-                pluginId={pluginId}
-            >
-                <CustomComponent informChange={onChange}/>
-            </PluggableErrorBoundary>
-        );
-    }
-    default:
-        return null;
+        case 'radio':
+            return (
+                <Radio
+                    key={setting.name}
+                    setting={setting}
+                    value={values[setting.name] ?? setting.default}
+                    onChange={(value) => onChange(setting.name, value)}
+                />
+            );
+        case 'custom': {
+            const CustomComponent = setting.component;
+            return (
+                <PluggableErrorBoundary
+                    key={setting.name}
+                    pluginId={pluginId}
+                >
+                    <CustomComponent informChange={onChange} />
+                </PluggableErrorBoundary>
+            );
+        }
+        default:
+            return null;
     }
 }
 

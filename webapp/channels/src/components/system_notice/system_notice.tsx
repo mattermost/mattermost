@@ -61,13 +61,7 @@ export class SystemNotice extends React.PureComponent<Props> {
                 continue;
             }
 
-            if (!notice.show?.(
-                this.props.serverVersion,
-                this.props.config,
-                this.props.license,
-                this.props.analytics,
-                this.props.currentChannel,
-            )) {
+            if (!notice.show?.(this.props.serverVersion, this.props.config, this.props.license, this.props.analytics, this.props.currentChannel)) {
                 continue;
             }
 
@@ -83,12 +77,14 @@ export class SystemNotice extends React.PureComponent<Props> {
         }
 
         if (!remind) {
-            this.props.actions.savePreferences(this.props.currentUserId, [{
-                user_id: this.props.currentUserId,
-                category: Preferences.CATEGORY_SYSTEM_NOTICE,
-                name: notice.name,
-                value: 'dismissed',
-            }]);
+            this.props.actions.savePreferences(this.props.currentUserId, [
+                {
+                    user_id: this.props.currentUserId,
+                    category: Preferences.CATEGORY_SYSTEM_NOTICE,
+                    name: notice.name,
+                    value: 'dismissed',
+                },
+            ]);
         }
 
         this.props.actions.dismissNotice(notice.name);
@@ -125,19 +121,13 @@ export class SystemNotice extends React.PureComponent<Props> {
             );
         }
 
-        const icon = notice.icon || <MattermostLogo/>;
+        const icon = notice.icon || <MattermostLogo />;
 
         return (
-            <div
-                className='system-notice bg--white'
-            >
-                <div className='system-notice__logo'>
-                    {icon}
-                </div>
+            <div className='system-notice bg--white'>
+                <div className='system-notice__logo'>{icon}</div>
                 <div className='system-notice__body'>
-                    <div className='system-notice__title'>
-                        {notice.title}
-                    </div>
+                    <div className='system-notice__title'>{notice.title}</div>
                     {notice.body}
                     {visibleMessage}
                     <div className='system-notice__footer'>
@@ -152,7 +142,7 @@ export class SystemNotice extends React.PureComponent<Props> {
                                 defaultMessage='Remind Me Later'
                             />
                         </Button>
-                        {notice.allowForget &&
+                        {notice.allowForget && (
                             <Button
                                 id='systemnotice_dontshow'
                                 emphasis='tertiary'
@@ -163,7 +153,8 @@ export class SystemNotice extends React.PureComponent<Props> {
                                     id='system_notice.dont_show'
                                     defaultMessage="Don't Show Again"
                                 />
-                            </Button>}
+                            </Button>
+                        )}
                     </div>
                 </div>
             </div>

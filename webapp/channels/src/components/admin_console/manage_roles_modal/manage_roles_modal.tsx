@@ -246,7 +246,7 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                                 onChange={this.handleDelegatedRoleChange(name)}
                             />
                             <strong>
-                                <FormattedMessage {...rolesStrings[name].name}/>
+                                <FormattedMessage {...rolesStrings[name].name} />
                             </strong>
                         </label>
                     </div>
@@ -259,7 +259,7 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
         const {user} = this.props;
 
         if (user == null) {
-            return <div/>;
+            return <div />;
         }
 
         let name = UserUtils.getFullName(user);
@@ -348,9 +348,7 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
             if (user.is_bot) {
                 userAccessTokenContent = (
                     <div>
-                        <div className='member-row--padded member-row-lone-padding'>
-                            {additionalRoles}
-                        </div>
+                        <div className='member-row--padded member-row-lone-padding'>{additionalRoles}</div>
                     </div>
                 );
             } else {
@@ -394,9 +392,7 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                                 </span>
                             </label>
                         </div>
-                        <div className='member-row--padded'>
-                            {additionalRoles}
-                        </div>
+                        <div className='member-row--padded'>{additionalRoles}</div>
                     </div>
                 );
             }
@@ -418,11 +414,9 @@ export default class ManageRolesModal extends React.PureComponent<Props, State> 
                     <div className='manage-teams__info'>
                         <div className='manage-teams__name'>
                             {name}
-                            {user.is_bot && <BotTag/>}
+                            {user.is_bot && <BotTag />}
                         </div>
-                        <div className='manage-teams__email'>
-                            {email}
-                        </div>
+                        <div className='manage-teams__email'>{email}</div>
                     </div>
                 </div>
                 <div>

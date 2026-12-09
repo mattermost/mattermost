@@ -17,15 +17,9 @@ const IntegrationOption = ({image, title, description, link}: Props) => {
             to={link}
             className='integration-option'
         >
-            <div className='integration-option__image'>
-                {image}
-            </div>
-            <div className='integration-option__title'>
-                {title}
-            </div>
-            <div className='integration-option__description'>
-                {description}
-            </div>
+            <div className='integration-option__image'>{image}</div>
+            <div className='integration-option__title'>{title}</div>
+            <div className='integration-option__description'>{description}</div>
         </Link>
     );
 };

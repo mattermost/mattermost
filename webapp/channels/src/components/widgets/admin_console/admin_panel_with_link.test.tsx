@@ -25,9 +25,7 @@ describe('components/widgets/admin_console/AdminPanelWithLink', () => {
     };
 
     test('should render with link button', () => {
-        const {container} = renderWithContext(
-            <AdminPanelWithLink {...defaultProps}>{'Test'}</AdminPanelWithLink>,
-        );
+        const {container} = renderWithContext(<AdminPanelWithLink {...defaultProps}>{'Test'}</AdminPanelWithLink>);
 
         const panel = container.querySelector('#test-id');
         expect(panel).toBeInTheDocument();
@@ -126,9 +124,7 @@ describe('components/widgets/admin_console/AdminPanelWithLink', () => {
     });
 
     test('should render without children', () => {
-        const {container} = renderWithContext(
-            <AdminPanelWithLink {...defaultProps}/>,
-        );
+        const {container} = renderWithContext(<AdminPanelWithLink {...defaultProps} />);
 
         const panel = container.querySelector('#test-id');
         expect(panel).toBeInTheDocument();

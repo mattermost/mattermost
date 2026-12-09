@@ -45,12 +45,9 @@ const OverageUsersBanner = () => {
     const currentUser = useSelector((state: GlobalState) => getCurrentUser(state));
     const overagePreferences = useSelector(getOverageBannerPreferences);
     const serverLimits = useSelector(getServerLimits);
-    const statsTotalUsers = ((stats ?? {})[StatTypes.TOTAL_USERS]) as number | undefined;
+    const statsTotalUsers = (stats ?? {})[StatTypes.TOTAL_USERS] as number | undefined;
     const activeUsers = serverLimits?.activeUserCount ?? statsTotalUsers ?? 0;
-    const {
-        isBetween5PercerntAnd10PercentPurchasedSeats,
-        isOver10PercerntPurchasedSeats,
-    } = calculateOverageUserActivated({
+    const {isBetween5PercerntAnd10PercentPurchasedSeats, isOver10PercerntPurchasedSeats} = calculateOverageUserActivated({
         activeUsers,
         seatsPurchased,
     });
@@ -62,17 +59,19 @@ const OverageUsersBanner = () => {
 
     const isOverageState = overageByUsers > 0 && (isBetween5PercerntAnd10PercentPurchasedSeats || isOver10PercerntPurchasedSeats);
     const hasPermission = isAdmin && isOverageState && !isCloud;
-    const {
-        cta,
-    } = useExpandOverageUsersCheck();
+    const {cta} = useExpandOverageUsersCheck();
 
     const handleClose = () => {
-        dispatch(savePreferences(currentUser.id, [{
-            category: Preferences.OVERAGE_USERS_BANNER,
-            name: preferenceName,
-            user_id: currentUser.id,
-            value: 'Overage users banner watched',
-        }]));
+        dispatch(
+            savePreferences(currentUser.id, [
+                {
+                    category: Preferences.OVERAGE_USERS_BANNER,
+                    name: preferenceName,
+                    user_id: currentUser.id,
+                    value: 'Overage users banner watched',
+                },
+            ]),
+        );
     };
 
     const handleContactSalesClick = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
@@ -94,7 +93,8 @@ const OverageUsersBanner = () => {
             values={{
                 seats: overageByUsers,
             }}
-        />);
+        />
+    );
 
     return (
         <AnnouncementBar
@@ -105,7 +105,7 @@ const OverageUsersBanner = () => {
             message={message}
             showLinkAsButton={true}
             isTallBanner={true}
-            icon={<i className='icon icon-alert-outline'/>}
+            icon={<i className='icon icon-alert-outline' />}
             handleClose={handleClose}
         />
     );

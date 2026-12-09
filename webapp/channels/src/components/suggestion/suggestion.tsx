@@ -40,17 +40,23 @@ const SuggestionContainer = React.forwardRef<HTMLLIElement, SuggestionProps<unkn
     // `dispatch` prop that the suggestion then forwards here along with the rest of its props.
     Reflect.deleteProperty(otherProps, 'dispatch');
 
-    const handleClick = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
+    const handleClick = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
 
-        onClick(term, matchedPretext);
-    }, [onClick, term, matchedPretext]);
+            onClick(term, matchedPretext);
+        },
+        [onClick, term, matchedPretext],
+    );
 
-    const handleMouseMove = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
+    const handleMouseMove = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
 
-        onMouseMove(term);
-    }, [onMouseMove, term]);
+            onMouseMove(term);
+        },
+        [onMouseMove, term],
+    );
 
     return (
         <li

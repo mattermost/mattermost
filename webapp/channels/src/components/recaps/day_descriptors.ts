@@ -57,7 +57,4 @@ export const DAY_DESCRIPTORS: DayDescriptor[] = [
 ];
 
 // Monday-first ordering for the toggle selector, which is more intuitive for work schedules.
-export const SELECTOR_DAY_DESCRIPTORS: DayDescriptor[] = [
-    ...DAY_DESCRIPTORS.slice(1),
-    DAY_DESCRIPTORS[0],
-];
+export const SELECTOR_DAY_DESCRIPTORS: DayDescriptor[] = [...DAY_DESCRIPTORS.slice(1), DAY_DESCRIPTORS[0]];

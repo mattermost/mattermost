@@ -7,11 +7,12 @@ import StarterKit from '@tiptap/starter-kit';
 
 import {applyWysiwygFormatting} from './apply_wysiwyg_formatting';
 
-const createEditor = (markdown: string) => new Editor({
-    extensions: [StarterKit, Markdown],
-    content: markdown,
-    contentType: 'markdown',
-});
+const createEditor = (markdown: string) =>
+    new Editor({
+        extensions: [StarterKit, Markdown],
+        content: markdown,
+        contentType: 'markdown',
+    });
 
 const typeText = (editor: Editor, text: string) => {
     editor.view.dispatch(editor.state.tr.insertText(text));

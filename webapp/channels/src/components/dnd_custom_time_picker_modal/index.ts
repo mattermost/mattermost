@@ -14,7 +14,10 @@ import {makeAsyncComponent} from 'components/async_load';
 
 import type {GlobalState} from 'types/store';
 
-const DndCustomTimePicker = makeAsyncComponent('DndCustomTimePicker', React.lazy(() => import('./dnd_custom_time_picker_modal')));
+const DndCustomTimePicker = makeAsyncComponent(
+    'DndCustomTimePicker',
+    React.lazy(() => import('./dnd_custom_time_picker_modal')),
+);
 
 function mapStateToProps(state: GlobalState) {
     const userId = getCurrentUserId(state);
@@ -28,9 +31,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            setStatus,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                setStatus,
+            },
+            dispatch,
+        ),
     };
 }
 

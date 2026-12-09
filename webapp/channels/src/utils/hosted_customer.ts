@@ -10,7 +10,7 @@ import type {UserProfile} from '@mattermost/types/users';
 export const findSelfHostedProductBySku = (products: Record<string, Product>, sku: string): Product | null => {
     const matches = Object.values(products).filter((p) => p.sku === sku);
     if (matches.length > 1) {
-    // eslint-disable-next-line no-console
+        // eslint-disable-next-line no-console
         console.error(`Found more than one match for sku ${sku}: ${matches.map((x) => x.id).join(', ')}`);
     } else if (matches.length === 0) {
         return null;

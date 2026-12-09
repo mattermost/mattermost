@@ -29,13 +29,11 @@ enum ImageLoadState {
     ERROR = 'error',
 }
 
-export const isAppBarComponent = (x: Record<string, any> | undefined): x is (ChannelHeaderButtonAction | AppBarAction) => {
+export const isAppBarComponent = (x: Record<string, any> | undefined): x is ChannelHeaderButtonAction | AppBarAction => {
     return Boolean(x?.id && x?.pluginId);
 };
 
-const AppBarPluginComponent = ({
-    component,
-}: AppBarComponentProps) => {
+const AppBarPluginComponent = ({component}: AppBarComponentProps) => {
     const channel = useSelector(getCurrentChannel);
     const channelMember = useSelector(getMyCurrentChannelMembership);
     const activeRhsComponent = useSelector(getActiveRhsComponent);
@@ -92,9 +90,7 @@ const AppBarPluginComponent = ({
     }
 
     if (imageLoadState === ImageLoadState.ERROR) {
-        content = (
-            <PluginIcon className='icon__plugin'/>
-        );
+        content = <PluginIcon className='icon__plugin' />;
     }
 
     const boardsEnabled = component.pluginId === suitePluginIds.focalboard;
@@ -117,7 +113,7 @@ const AppBarPluginComponent = ({
                 }}
             >
                 {content}
-                {boardsEnabled && <NewChannelWithBoardTourTip/>}
+                {boardsEnabled && <NewChannelWithBoardTourTip />}
             </div>
         </WithTooltip>
     );

@@ -112,29 +112,28 @@ export default class InfiniteScroll extends React.PureComponent<Props, State> {
         const nearBottom = node!.scrollTop > toScroll;
 
         if (nearBottom && !isEndofData && !isFetching) {
-            this.setState({isFetching: true},
-                async () => {
-                    await callBack();
+            this.setState({isFetching: true}, async () => {
+                await callBack();
 
-                    this.setState({
-                        isFetching: false,
-                    });
-
-                    if (totalItems === 0) {
-                        this.setState({
-                            isEndofData: true,
-                        });
-                        return;
-                    }
-
-                    const amountOfPages = this.getAmountOfPages(totalItems, itemsPerPage);
-
-                    if (pageNumber === amountOfPages) {
-                        this.setState({
-                            isEndofData: true,
-                        });
-                    }
+                this.setState({
+                    isFetching: false,
                 });
+
+                if (totalItems === 0) {
+                    this.setState({
+                        isEndofData: true,
+                    });
+                    return;
+                }
+
+                const amountOfPages = this.getAmountOfPages(totalItems, itemsPerPage);
+
+                if (pageNumber === amountOfPages) {
+                    this.setState({
+                        isEndofData: true,
+                    });
+                }
+            });
         }
     };
 

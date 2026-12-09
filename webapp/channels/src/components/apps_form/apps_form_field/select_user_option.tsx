@@ -45,16 +45,11 @@ export const SelectUserOption = (props: OptionProps<UserProfile>) => {
                     url={imageURLForUser(props.data.id)}
                 />
                 <div className='select-option-item-label'>
-                    <span className='select-option-main'>
-                        {'@' + username}
-                    </span>
-                    <span>
-                        {' '}
-                        {description}
-                    </span>
+                    <span className='select-option-main'>{'@' + username}</span>
+                    <span> {description}</span>
                 </div>
-                {props.data.is_bot && <BotTag/>}
-                {isGuest(props.data.roles) && <GuestTag/>}
+                {props.data.is_bot && <BotTag />}
+                {isGuest(props.data.roles) && <GuestTag />}
             </div>
         </Option>
     );

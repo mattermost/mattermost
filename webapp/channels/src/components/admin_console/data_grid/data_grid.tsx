@@ -25,7 +25,20 @@ export type Column = {
     // Optional styling overrides
     className?: string;
     width?: number;
-    textAlign?: '-moz-initial' | 'inherit' | 'initial' | 'revert' | 'unset' | 'center' | 'end' | 'justify' | 'left' | 'match-parent' | 'right' | 'start' | undefined;
+    textAlign?:
+        | '-moz-initial'
+        | 'inherit'
+        | 'initial'
+        | 'revert'
+        | 'unset'
+        | 'center'
+        | 'end'
+        | 'justify'
+        | 'left'
+        | 'match-parent'
+        | 'right'
+        | 'start'
+        | undefined;
     overflow?: string;
 };
 
@@ -118,7 +131,7 @@ class DataGrid extends React.PureComponent<Props, State> {
         }
 
         const {minimumColumnWidth, fixedColumns} = this.state;
-        const fixedColumnWidth = (fixedColumns.length * minimumColumnWidth);
+        const fixedColumnWidth = fixedColumns.length * minimumColumnWidth;
 
         let visibleColumns: Column[] = this.props.columns;
         let availableWidth = this.ref.current.clientWidth - fixedColumnWidth - 50;
@@ -142,15 +155,11 @@ class DataGrid extends React.PureComponent<Props, State> {
 
         if (this.props.loading) {
             if (this.props.loadingIndicator) {
-                rowsToRender = (
-                    <div className='DataGrid_loading'>
-                        {this.props.loadingIndicator}
-                    </div>
-                );
+                rowsToRender = <div className='DataGrid_loading'>{this.props.loadingIndicator}</div>;
             } else {
                 rowsToRender = (
                     <div className='DataGrid_loading'>
-                        <LoadingSpinner/>
+                        <LoadingSpinner />
                         <FormattedMessage
                             id='admin.data_grid.loading'
                             defaultMessage='Loading'
@@ -165,11 +174,7 @@ class DataGrid extends React.PureComponent<Props, State> {
                     defaultMessage='No items found'
                 />
             );
-            rowsToRender = (
-                <div className='DataGrid_empty'>
-                    {placeholder}
-                </div>
-            );
+            rowsToRender = <div className='DataGrid_empty'>{placeholder}</div>;
         } else {
             rowsToRender = rows.map((row, index) => {
                 return (
@@ -193,11 +198,7 @@ class DataGrid extends React.PureComponent<Props, State> {
     }
 
     private renderHeader(): JSX.Element {
-        return (
-            <DataGridHeader
-                columns={this.state.visibleColumns}
-            />
-        );
+        return <DataGridHeader columns={this.state.visibleColumns} />;
     }
 
     private renderSearch(): JSX.Element | null {

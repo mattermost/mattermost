@@ -36,7 +36,7 @@ export function RowDropIndicator({rowElement, edge}: Props) {
                 className='listTableRowDropIndicator'
                 style={floatingStyles}
             >
-                <DropIndicator edge={edge}/>
+                <DropIndicator edge={edge} />
             </div>
         </FloatingPortal>
     );

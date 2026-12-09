@@ -45,14 +45,14 @@ async function clickSave() {
 describe('admin_console/manage_roles_modal', () => {
     test('loads the delegated roles when mounted', () => {
         const props = getBaseProps();
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(props.actions.loadRolesIfNeeded).toHaveBeenCalledWith(DELEGATED_ROLE_NAMES);
     });
 
     test('renders a checkbox for every available delegated role, pre-checked from the user roles', () => {
         const props = getBaseProps({roles: 'system_user system_manager'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.getByText('Delegated Administration Roles')).toBeInTheDocument();
 
@@ -65,7 +65,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('only renders checkboxes for roles that are available in the store', () => {
         const props = {...getBaseProps(), roles: buildRoles(['system_manager'])};
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.getByRole('checkbox', {name: /System Manager/})).toBeInTheDocument();
         expect(screen.queryByRole('checkbox', {name: /User Manager/})).not.toBeInTheDocument();
@@ -73,14 +73,14 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('does not render the delegated roles section for bot accounts', () => {
         const props = getBaseProps({is_bot: true, roles: 'system_user'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.queryByText('Delegated Administration Roles')).not.toBeInTheDocument();
     });
 
     test('merges a newly checked delegated role into the saved roles', async () => {
         const props = getBaseProps({roles: 'system_user'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         await userEvent.click(screen.getByRole('checkbox', {name: /User Manager/}));
         await clickSave();
@@ -93,7 +93,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('removes an unchecked delegated role from the saved roles', async () => {
         const props = getBaseProps({roles: 'system_user system_manager'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         await userEvent.click(screen.getByRole('checkbox', {name: /System Manager/}));
         await clickSave();
@@ -105,7 +105,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('keeps delegated roles when toggling to System Admin and back to Member', async () => {
         const props = getBaseProps({roles: 'system_user system_manager'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         await userEvent.click(screen.getByRole('radio', {name: 'System Admin'}));
         await userEvent.click(screen.getByRole('radio', {name: 'Member'}));
@@ -118,7 +118,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('does not save delegated roles when the account is set to System Admin', async () => {
         const props = getBaseProps({roles: 'system_user system_manager'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         await userEvent.click(screen.getByRole('radio', {name: 'System Admin'}));
         await clickSave();
@@ -130,7 +130,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('hides the delegated roles section when the account is a System Admin', () => {
         const props = getBaseProps({roles: 'system_user system_admin system_manager'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.queryByText('Delegated Administration Roles')).not.toBeInTheDocument();
         expect(screen.queryByRole('checkbox', {name: /System Manager/})).not.toBeInTheDocument();
@@ -138,7 +138,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('hides the delegated roles section when toggling to System Admin', async () => {
         const props = getBaseProps({roles: 'system_user'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.getByText('Delegated Administration Roles')).toBeInTheDocument();
 
@@ -149,14 +149,14 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('renders the Personal Access Tokens section heading when tokens are enabled', () => {
         const props = {...getBaseProps({roles: 'system_user'}), userAccessTokensEnabled: true};
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.getByText('Personal Access Tokens')).toBeInTheDocument();
     });
 
     test('appends multiple selected delegated roles in a stable order', async () => {
         const props = getBaseProps({roles: 'system_user'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         // Click in reverse order to prove the saved order follows DELEGATED_ROLE_NAMES, not click order.
         await userEvent.click(screen.getByRole('checkbox', {name: /Viewer/}));
@@ -170,7 +170,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('does not grant a role that is checked and then unchecked before saving', async () => {
         const props = getBaseProps({roles: 'system_user'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         const checkbox = screen.getByRole('checkbox', {name: /User Manager/});
         await userEvent.click(checkbox);
@@ -184,7 +184,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('does not render the delegated roles section without an enterprise license', () => {
         const props = {...getBaseProps({roles: 'system_user system_manager'}), isLicensedForDelegatedAdmin: false};
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.queryByText('Delegated Administration Roles')).not.toBeInTheDocument();
         expect(screen.queryByRole('checkbox', {name: /System Manager/})).not.toBeInTheDocument();
@@ -192,7 +192,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('renders the delegated roles section with an enterprise license', () => {
         const props = {...getBaseProps({roles: 'system_user'}), isLicensedForDelegatedAdmin: true};
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.getByText('Delegated Administration Roles')).toBeInTheDocument();
 
@@ -203,7 +203,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('does not render the delegated roles section when no delegated roles are available', () => {
         const props = {...getBaseProps({roles: 'system_user'}), roles: {}};
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.queryByText('Delegated Administration Roles')).not.toBeInTheDocument();
     });
@@ -211,7 +211,7 @@ describe('admin_console/manage_roles_modal', () => {
     test('shows an error and does not report success when saving fails', async () => {
         const props = getBaseProps({roles: 'system_user'});
         props.actions.updateUserRoles.mockResolvedValue({error: {message: 'boom'}});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         await userEvent.click(screen.getByRole('checkbox', {name: /User Manager/}));
         await clickSave();
@@ -223,7 +223,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('closes the modal after a successful save', async () => {
         const props = getBaseProps({roles: 'system_user'});
-        renderWithContext(<ManageRolesModal {...props}/>);
+        renderWithContext(<ManageRolesModal {...props} />);
 
         await clickSave();
 
@@ -234,7 +234,7 @@ describe('admin_console/manage_roles_modal', () => {
 
     test('resets the delegated role selection when a different user is provided', () => {
         const props = getBaseProps({id: 'user_1', roles: 'system_user system_manager'});
-        const {rerender} = renderWithContext(<ManageRolesModal {...props}/>);
+        const {rerender} = renderWithContext(<ManageRolesModal {...props} />);
 
         expect(screen.getByRole('checkbox', {name: /System Manager/})).toBeChecked();
         expect(screen.getByRole('checkbox', {name: /User Manager/})).not.toBeChecked();
@@ -243,7 +243,7 @@ describe('admin_console/manage_roles_modal', () => {
             ...props,
             user: TestHelper.getUserMock({id: 'user_2', username: 'other', roles: 'system_user system_user_manager'}),
         };
-        rerender(<ManageRolesModal {...nextProps}/>);
+        rerender(<ManageRolesModal {...nextProps} />);
 
         expect(screen.getByRole('checkbox', {name: /System Manager/})).not.toBeChecked();
         expect(screen.getByRole('checkbox', {name: /User Manager/})).toBeChecked();

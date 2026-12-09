@@ -28,8 +28,7 @@ export default function TeamPropertyRenderer({value, metadata}: Props) {
             className='TeamPropertyRenderer'
             data-testid='team-property'
         >
-            {
-                team &&
+            {team && (
                 <>
                     <TeamIcon
                         size='xxs'
@@ -40,16 +39,15 @@ export default function TeamPropertyRenderer({value, metadata}: Props) {
 
                     {team.display_name}
                 </>
-            }
+            )}
 
-            {
-                !team &&
+            {!team && (
                 <FormattedMessage
                     id='post_card.channel_property.deleted_team'
                     defaultMessage='Deleted team ID: {teamId}'
                     values={{teamId}}
                 />
-            }
+            )}
         </div>
     );
 }

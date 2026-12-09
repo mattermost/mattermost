@@ -82,7 +82,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
     it('shows Channel Settings when RestrictDMAndGMAutotranslation is not enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelHeaderGroupMenu {...defaultProps}/>
+                <ChannelHeaderGroupMenu {...defaultProps} />
             </WithTestMenuContext>,
             getBaseState(),
         );
@@ -94,7 +94,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderGroupMenu', () => {
     it('shows Settings submenu when RestrictDMAndGMAutotranslation is enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelHeaderGroupMenu {...defaultProps}/>
+                <ChannelHeaderGroupMenu {...defaultProps} />
             </WithTestMenuContext>,
             getStateWithRestrictedDMAndGM(),
         );

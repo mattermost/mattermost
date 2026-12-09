@@ -80,8 +80,8 @@ export default class GetLinkModal extends React.PureComponent<Props, State> {
             helpText = (
                 <p>
                     {this.props.helpText}
-                    <br/>
-                    <br/>
+                    <br />
+                    <br />
                 </p>
             );
         }
@@ -99,7 +99,7 @@ export default class GetLinkModal extends React.PureComponent<Props, State> {
                         GetLinkModal__copied: this.state.copiedLink,
                     })}
                     onClick={this.copyLink}
-                    leadingIcon={<Icon glyph={this.state.copiedLink ? <CheckIcon/> : <LinkVariantIcon/>}/>}
+                    leadingIcon={<Icon glyph={this.state.copiedLink ? <CheckIcon /> : <LinkVariantIcon />} />}
                 >
                     {this.state.copiedLink ? (
                         <FormattedMessage

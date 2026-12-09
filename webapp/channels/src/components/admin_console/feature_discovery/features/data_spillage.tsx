@@ -21,7 +21,8 @@ const DataSpillageFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.data_spillage_feature_discovery.desc',
-                defaultMessage: 'Set up the ability for users to quarantine messages so designated Content Reviewers can decide whether to keep or remove them.',
+                defaultMessage:
+                    'Set up the ability for users to quarantine messages so designated Content Reviewers can decide whether to keep or remove them.',
             })}
             learnMoreURL='https://docs.mattermost.com/administration-guide/manage/admin/content-flagging.html'
             featureDiscoveryImage={

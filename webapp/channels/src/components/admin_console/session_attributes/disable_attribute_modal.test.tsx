@@ -20,7 +20,7 @@ describe('DisableAttributeModal', () => {
     });
 
     it('renders the destructive header and confirm button', () => {
-        renderWithContext(<DisableAttributeModal {...baseProps}/>);
+        renderWithContext(<DisableAttributeModal {...baseProps} />);
 
         expect(screen.getByText('Disable attribute')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Disable'})).toBeInTheDocument();
@@ -28,7 +28,7 @@ describe('DisableAttributeModal', () => {
     });
 
     it('fires onConfirm when the confirm button is clicked', async () => {
-        renderWithContext(<DisableAttributeModal {...baseProps}/>);
+        renderWithContext(<DisableAttributeModal {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Disable'}));
 
@@ -36,7 +36,7 @@ describe('DisableAttributeModal', () => {
     });
 
     it('fires onCancel and onExited when cancelled', async () => {
-        renderWithContext(<DisableAttributeModal {...baseProps}/>);
+        renderWithContext(<DisableAttributeModal {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
 

@@ -15,7 +15,7 @@ import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing
 import {ModalIdentifiers} from 'utils/constants';
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useDispatch: () => mockDispatch,
 }));
 
@@ -86,9 +86,7 @@ describe('components/channel_members_dropdown', () => {
             },
         };
 
-        const {container} = renderWithContext(
-            <ChannelMembersDropdown {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelMembersDropdown {...props} />);
 
         // Open the dropdown menu and click remove
         const dropdownToggle = container.querySelector('button.dropdown-toggle') as HTMLElement;
@@ -114,9 +112,7 @@ describe('components/channel_members_dropdown', () => {
             },
         };
 
-        const {container} = renderWithContext(
-            <ChannelMembersDropdown {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelMembersDropdown {...props} />);
 
         const dropdownToggle = container.querySelector('button.dropdown-toggle') as HTMLElement;
         await userEvent.click(dropdownToggle);
@@ -141,9 +137,7 @@ describe('components/channel_members_dropdown', () => {
             },
         };
 
-        const {container} = renderWithContext(
-            <ChannelMembersDropdown {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelMembersDropdown {...props} />);
 
         const dropdownToggle = container.querySelector('button.dropdown-toggle') as HTMLElement;
         await userEvent.click(dropdownToggle);
@@ -176,9 +170,7 @@ describe('components/channel_members_dropdown', () => {
                 removeChannelMember: removeMock,
             },
         };
-        const {container} = renderWithContext(
-            <ChannelMembersDropdown {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelMembersDropdown {...props} />);
 
         const dropdownToggle = container.querySelector('button.dropdown-toggle') as HTMLElement;
         await userEvent.click(dropdownToggle);
@@ -192,6 +184,7 @@ describe('components/channel_members_dropdown', () => {
                 dialogProps: expect.objectContaining({
                     channel: expect.objectContaining({id: props.channel.id}),
                 }),
-            }));
+            }),
+        );
     });
 });

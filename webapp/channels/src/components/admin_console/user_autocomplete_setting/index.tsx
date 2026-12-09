@@ -11,9 +11,12 @@ import UserAutocompleteSetting from './user_autocomplete_setting';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            autocompleteUsers,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                autocompleteUsers,
+            },
+            dispatch,
+        ),
     };
 }
 export default connect(null, mapDispatchToProps)(UserAutocompleteSetting);

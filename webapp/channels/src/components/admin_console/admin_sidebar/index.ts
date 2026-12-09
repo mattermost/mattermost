@@ -50,9 +50,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getPlugins,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getPlugins,
+            },
+            dispatch,
+        ),
     };
 }
 

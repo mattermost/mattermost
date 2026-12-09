@@ -38,20 +38,23 @@ type Props = HookProps & {
 
 type ValueOf<T> = T[keyof T];
 
-export function useNotifyAdmin<T = HTMLAnchorElement | HTMLButtonElement>(props: HookProps, reqData: NotifyAdminRequest): [React.ReactNode, (e: React.MouseEvent<T, MouseEvent>) => void, ValueOf<typeof NotifyStatus>] {
+export function useNotifyAdmin<T = HTMLAnchorElement | HTMLButtonElement>(
+    props: HookProps,
+    reqData: NotifyAdminRequest,
+): [React.ReactNode, (e: React.MouseEvent<T, MouseEvent>) => void, ValueOf<typeof NotifyStatus>] {
     const {btnText: btnFormaText, notifyAdmin, notifyStatus} = useGetNotifyAdmin({});
     const {formatMessage} = useIntl();
 
     const btnText = (status: NotifyStatusValues): React.ReactNode => {
         switch (status) {
-        case NotifyStatus.Started:
-        case NotifyStatus.Success:
-            return props.successText || formatMessage(btnFormaText(NotifyStatus.Success));
-        case NotifyStatus.AlreadyComplete:
-        case NotifyStatus.Failed:
-            return formatMessage(btnFormaText(status));
-        default:
-            return props.ctaText || formatMessage(btnFormaText(NotifyStatus.NotStarted));
+            case NotifyStatus.Started:
+            case NotifyStatus.Success:
+                return props.successText || formatMessage(btnFormaText(NotifyStatus.Success));
+            case NotifyStatus.AlreadyComplete:
+            case NotifyStatus.Failed:
+                return formatMessage(btnFormaText(status));
+            default:
+                return props.ctaText || formatMessage(btnFormaText(NotifyStatus.NotStarted));
         }
     };
 

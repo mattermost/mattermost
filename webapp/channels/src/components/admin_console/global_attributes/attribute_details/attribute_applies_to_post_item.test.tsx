@@ -60,7 +60,7 @@ describe('AttributeAppliesToPostItem', () => {
         // the prop change, letting Remove's own disabled state be asserted directly.
         await userEvent.click(screen.getByTestId('attributeAppliesToRow-post-toggle'));
         const disabledProps = {onRemove, disabled: true};
-        rerender(<AttributeAppliesToPostItem {...disabledProps}/>);
+        rerender(<AttributeAppliesToPostItem {...disabledProps} />);
 
         expect(screen.getByTestId('attributeAppliesToRow-post-toggle')).toBeDisabled();
         expect(screen.getByTestId('attributeAppliesToRow-post-remove')).toBeDisabled();

@@ -18,7 +18,7 @@ describe('components/FeatureToast', () => {
     };
 
     test('should render when show is true', () => {
-        renderWithContext(<FeatureToast {...baseProps}/>);
+        renderWithContext(<FeatureToast {...baseProps} />);
 
         expect(screen.getByRole('status')).toBeInTheDocument();
         expect(screen.getByText('New Feature')).toBeInTheDocument();
@@ -37,7 +37,12 @@ describe('components/FeatureToast', () => {
     });
 
     test('should render with JSX element as message', () => {
-        const jsxMessage = <span>{'JSX Message with '}<mark>{'marked text'}</mark></span>;
+        const jsxMessage = (
+            <span>
+                {'JSX Message with '}
+                <mark>{'marked text'}</mark>
+            </span>
+        );
         renderWithContext(
             <FeatureToast
                 {...baseProps}
@@ -50,7 +55,7 @@ describe('components/FeatureToast', () => {
     });
 
     test('should have correct ARIA attributes', () => {
-        renderWithContext(<FeatureToast {...baseProps}/>);
+        renderWithContext(<FeatureToast {...baseProps} />);
 
         const toast = screen.getByRole('status');
         expect(toast).toHaveAttribute('aria-live', 'polite');
@@ -58,7 +63,7 @@ describe('components/FeatureToast', () => {
     });
 
     test('should have accessible close button', () => {
-        renderWithContext(<FeatureToast {...baseProps}/>);
+        renderWithContext(<FeatureToast {...baseProps} />);
 
         const closeButton = screen.getByRole('button', {name: /close/i});
         expect(closeButton).toBeInTheDocument();
@@ -105,7 +110,7 @@ describe('components/FeatureToast', () => {
     });
 
     test('should not render action button when showButton is undefined', () => {
-        renderWithContext(<FeatureToast {...baseProps}/>);
+        renderWithContext(<FeatureToast {...baseProps} />);
 
         // Should only have the close button
         const buttons = screen.getAllByRole('button');

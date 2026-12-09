@@ -58,7 +58,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         const updateSection = jest.fn();
 
         const props = {...requiredProps, updateSection, activeSection: 'formatting'};
-        renderWithContext(<AdvancedSettingsDisplay {...props}/>);
+        renderWithContext(<AdvancedSettingsDisplay {...props} />);
 
         await userEvent.click(screen.getByTestId('saveSetting'));
         expect(updateSection).toHaveBeenCalledWith('');
@@ -67,7 +67,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
     test('should have called updateSection', async () => {
         const updateSection = jest.fn();
         const props = {...requiredProps, updateSection, activeSection: 'formatting'};
-        renderWithContext(<AdvancedSettingsDisplay {...props}/>);
+        renderWithContext(<AdvancedSettingsDisplay {...props} />);
 
         // Click Save → handleSubmit → handleUpdateSection('') → updateSection('')
         await userEvent.click(screen.getByTestId('saveSetting'));
@@ -83,7 +83,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'deactivateAccount',
             actions: {...requiredProps.actions, updateUserActive, revokeAllSessionsForUser},
         };
-        renderWithContext(<AdvancedSettingsDisplay {...props}/>);
+        renderWithContext(<AdvancedSettingsDisplay {...props} />);
 
         // Click "Deactivate" button in SettingItemMax to show the modal
         await userEvent.click(screen.getByText('Deactivate'));
@@ -103,7 +103,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'deactivateAccount',
             actions: {...requiredProps.actions, revokeAllSessionsForUser},
         };
-        renderWithContext(<AdvancedSettingsDisplay {...props}/>);
+        renderWithContext(<AdvancedSettingsDisplay {...props} />);
 
         // Click "Deactivate" button then confirm
         await userEvent.click(screen.getByText('Deactivate'));
@@ -122,7 +122,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'deactivateAccount',
             actions: {...requiredProps.actions, revokeAllSessionsForUser},
         };
-        renderWithContext(<AdvancedSettingsDisplay {...props}/>);
+        renderWithContext(<AdvancedSettingsDisplay {...props} />);
 
         // Click "Deactivate" button then confirm
         await userEvent.click(screen.getByText('Deactivate'));
@@ -135,7 +135,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         isMacMock.mockReturnValue(true);
         const props = {...requiredProps};
 
-        renderWithContext(<AdvancedSettingsDisplay {...props}/>);
+        renderWithContext(<AdvancedSettingsDisplay {...props} />);
         expect(screen.getByText('Send Messages on ⌘+ENTER')).toBeInTheDocument();
     });
 
@@ -143,7 +143,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         isMacMock.mockReturnValue(false);
         const props = {...requiredProps};
 
-        renderWithContext(<AdvancedSettingsDisplay {...props}/>);
+        renderWithContext(<AdvancedSettingsDisplay {...props} />);
         expect(screen.getByText('Send Messages on CTRL+ENTER')).toBeInTheDocument();
     });
 
@@ -151,10 +151,10 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         const getSettingRow = (title: string) => screen.getByRole('heading', {name: title}).closest('[data-testid="section-min"]')!;
         const isDivider = (element: Element | null) => element?.classList.contains('divider-light') ?? false;
 
-        const renderWithPerformanceDebugging = (enabled: boolean) => renderWithContext(
-            <AdvancedSettingsDisplay {...requiredProps}/>,
-            {entities: {general: {config: {EnableClientPerformanceDebugging: enabled.toString()}}}},
-        );
+        const renderWithPerformanceDebugging = (enabled: boolean) =>
+            renderWithContext(<AdvancedSettingsDisplay {...requiredProps} />, {
+                entities: {general: {config: {EnableClientPerformanceDebugging: enabled.toString()}}},
+            });
 
         test('should separate Performance Debugging from its neighbours with exactly one divider each when enabled', () => {
             renderWithPerformanceDebugging(true);

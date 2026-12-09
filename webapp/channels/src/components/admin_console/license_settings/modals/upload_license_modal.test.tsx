@@ -18,15 +18,20 @@ import UploadLicenseModal from './upload_license_modal';
 jest.mock('selectors/i18n');
 jest.mock('mattermost-redux/actions/admin', () => ({
     uploadLicense: jest.fn(() => () => Promise.resolve({data: true})),
-    previewLicense: jest.fn(() => () => Promise.resolve({data: {
-        id: 'preview-id',
-        issued_at: 1517714643650,
-        starts_at: 1517714643650,
-        expires_at: 1620335443650,
-        sku_name: 'Enterprise',
-        sku_short_name: 'Enterprise',
-        features: {},
-    }})),
+    previewLicense: jest.fn(
+        () => () =>
+            Promise.resolve({
+                data: {
+                    id: 'preview-id',
+                    issued_at: 1517714643650,
+                    starts_at: 1517714643650,
+                    expires_at: 1620335443650,
+                    sku_name: 'Enterprise',
+                    sku_short_name: 'Enterprise',
+                    features: {},
+                },
+            }),
+    ),
 }));
 jest.mock('mattermost-redux/actions/general', () => ({
     ...jest.requireActual('mattermost-redux/actions/general'),
@@ -83,19 +88,13 @@ describe('components/admin_console/license_settings/modals/upload_license_modal'
 
     test('should not show apply button when no file is selected', () => {
         const newProps = {...props, fileObjFromProps: null};
-        renderWithContext(
-            <UploadLicenseModal {...newProps}/>,
-            state,
-        );
+        renderWithContext(<UploadLicenseModal {...newProps} />, state);
         expect(screen.queryByRole('button', {name: 'Apply License'})).not.toBeInTheDocument();
     });
 
     test('should show apply button enabled after preview when file is loaded', async () => {
         await act(async () => {
-            renderWithContext(
-                <UploadLicenseModal {...props}/>,
-                state,
-            );
+            renderWithContext(<UploadLicenseModal {...props} />, state);
         });
         const applyButton = screen.getByRole('button', {name: 'Apply License'});
         expect(applyButton).not.toBeDisabled();
@@ -103,19 +102,13 @@ describe('components/admin_console/license_settings/modals/upload_license_modal'
 
     test('should show loading state when no file is loaded', () => {
         const newProps = {...props, fileObjFromProps: null};
-        renderWithContext(
-            <UploadLicenseModal {...newProps}/>,
-            state,
-        );
+        renderWithContext(<UploadLicenseModal {...newProps} />, state);
         expect(screen.getByText('Validating License')).toBeInTheDocument();
     });
 
     test('should show preview step after file is loaded', async () => {
         await act(async () => {
-            renderWithContext(
-                <UploadLicenseModal {...props}/>,
-                state,
-            );
+            renderWithContext(<UploadLicenseModal {...props} />, state);
         });
         expect(screen.getByText('Review License Changes')).toBeInTheDocument();
     });
@@ -131,10 +124,7 @@ describe('components/admin_console/license_settings/modals/upload_license_modal'
         };
 
         await act(async () => {
-            renderWithContext(
-                <UploadLicenseModal {...props}/>,
-                localState,
-            );
+            renderWithContext(<UploadLicenseModal {...props} />, localState);
         });
 
         await act(async () => {
@@ -156,10 +146,7 @@ describe('components/admin_console/license_settings/modals/upload_license_modal'
         };
 
         await act(async () => {
-            renderWithContext(
-                <UploadLicenseModal {...props}/>,
-                localState,
-            );
+            renderWithContext(<UploadLicenseModal {...props} />, localState);
         });
 
         await act(async () => {
@@ -174,10 +161,7 @@ describe('components/admin_console/license_settings/modals/upload_license_modal'
         previewLicenseMock.mockImplementationOnce(() => () => Promise.resolve({error: {message: 'Invalid license file.'}}));
 
         await act(async () => {
-            renderWithContext(
-                <UploadLicenseModal {...props}/>,
-                state,
-            );
+            renderWithContext(<UploadLicenseModal {...props} />, state);
         });
 
         expect(screen.getByText('License validation failed')).toBeInTheDocument();
@@ -196,10 +180,7 @@ describe('components/admin_console/license_settings/modals/upload_license_modal'
                 },
             },
         };
-        renderWithContext(
-            <UploadLicenseModal {...props}/>,
-            localState,
-        );
+        renderWithContext(<UploadLicenseModal {...props} />, localState);
 
         expect(screen.queryByText('Validating License')).not.toBeInTheDocument();
     });

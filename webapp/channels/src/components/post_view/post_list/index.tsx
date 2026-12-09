@@ -9,19 +9,20 @@ import {markChannelAsRead} from 'mattermost-redux/actions/channels';
 import {getTotalUsersStats} from 'mattermost-redux/actions/users';
 import {RequestStatus} from 'mattermost-redux/constants';
 import {getChannel, isMyChannelAutotranslated} from 'mattermost-redux/selectors/entities/channels';
-import {getRecentPostsChunkInChannel, makeGetPostsChunkAroundPost, getUnreadPostsChunk, getPost, isPostsChunkIncludingUnreadsPosts, getLimitedViews} from 'mattermost-redux/selectors/entities/posts';
+import {
+    getRecentPostsChunkInChannel,
+    makeGetPostsChunkAroundPost,
+    getUnreadPostsChunk,
+    getPost,
+    isPostsChunkIncludingUnreadsPosts,
+    getLimitedViews,
+} from 'mattermost-redux/selectors/entities/posts';
 import {getTotalUsersStats as getTotalUsersStatsSelector} from 'mattermost-redux/selectors/entities/users';
 import {memoizeResult} from 'mattermost-redux/utils/helpers';
 import {makePreparePostIdsForPostList} from 'mattermost-redux/utils/post_list';
 
 import {updateNewMessagesAtInChannel} from 'actions/global_actions';
-import {
-    loadPosts,
-    loadUnreads,
-    loadPostsAround,
-    syncPostsInChannel,
-    loadLatestPosts,
-} from 'actions/views/channel';
+import {loadPosts, loadUnreads, loadPostsAround, syncPostsInChannel, loadLatestPosts} from 'actions/views/channel';
 import {getIsMobileView} from 'selectors/views/browser';
 
 import {Constants} from 'utils/constants';
@@ -55,7 +56,10 @@ function makeMapStateToProps() {
     const getPostsChunkAroundPost = makeGetPostsChunkAroundPost();
     const preparePostIdsForPostList = makePreparePostIdsForPostList();
 
-    return function mapStateToProps(state: GlobalState, ownProps: Pick<Props, 'focusedPostId' | 'unreadChunkTimeStamp' | 'channelId'> & {shouldStartFromBottomWhenUnread: boolean}) {
+    return function mapStateToProps(
+        state: GlobalState,
+        ownProps: Pick<Props, 'focusedPostId' | 'unreadChunkTimeStamp' | 'channelId'> & {shouldStartFromBottomWhenUnread: boolean},
+    ) {
         let latestPostTimeStamp = 0;
         let postIds: string[] | undefined;
         let chunk;
@@ -121,16 +125,19 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadUnreads,
-            loadPosts,
-            loadLatestPosts,
-            loadPostsAround,
-            syncPostsInChannel,
-            markChannelAsRead,
-            updateNewMessagesAtInChannel,
-            getTotalUsersStats,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadUnreads,
+                loadPosts,
+                loadLatestPosts,
+                loadPostsAround,
+                syncPostsInChannel,
+                markChannelAsRead,
+                updateNewMessagesAtInChannel,
+                getTotalUsersStats,
+            },
+            dispatch,
+        ),
     };
 }
 

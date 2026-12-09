@@ -56,10 +56,7 @@ export function logClientError(message: string, level = LogLevel.Error) {
         onRequest: GeneralTypes.LOG_CLIENT_ERROR_REQUEST,
         onSuccess: GeneralTypes.LOG_CLIENT_ERROR_SUCCESS,
         onFailure: GeneralTypes.LOG_CLIENT_ERROR_FAILURE,
-        params: [
-            message,
-            level,
-        ],
+        params: [message, level],
     });
 }
 

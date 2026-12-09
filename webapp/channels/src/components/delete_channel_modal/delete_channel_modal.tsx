@@ -66,13 +66,13 @@ export default class DeleteChannelModal extends React.PureComponent<Props, State
                         componentClass='h1'
                         id='deleteChannelModalLabel'
                     >
-                        <FormattedMessage {...messages.title[channelKind]}/>
+                        <FormattedMessage {...messages.title[channelKind]} />
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
                     <SectionNotice
                         type='danger'
-                        title={<FormattedMessage {...channelKindMessages.archivedChannelsWarning[channelKind]}/>}
+                        title={<FormattedMessage {...channelKindMessages.archivedChannelsWarning[channelKind]} />}
                         description={
                             <FormattedMessage
                                 {...channelKindMessages.confirmArchive[channelKind]}

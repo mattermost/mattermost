@@ -37,7 +37,7 @@ export default function ProductSwitcherPluginMenuItems() {
 
     return (
         <>
-            <Menu.Separator/>
+            <Menu.Separator />
             {visibleItems.map((item) => (
                 <ProductSwitcherPluginMenuItem
                     key={item.id}
@@ -69,12 +69,16 @@ function ProductSwitcherPluginMenuItem(props: Props) {
     return (
         <Menu.Item
             id={`product-switcher-menu-item-${item.id}`}
-            leadingElement={Icon ? (
-                <Icon
-                    size={20}
-                    aria-hidden='true'
-                />
-            ) : item.icon}
+            leadingElement={
+                Icon ? (
+                    <Icon
+                        size={20}
+                        aria-hidden='true'
+                    />
+                ) : (
+                    item.icon
+                )
+            }
             labels={<span>{item.text}</span>}
             onClick={handleClick}
         />

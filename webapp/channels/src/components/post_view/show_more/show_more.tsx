@@ -99,17 +99,9 @@ export default class ShowMore extends React.PureComponent<Props, State> {
     };
 
     render() {
-        const {
-            isCollapsed,
-            isOverflow,
-        } = this.state;
+        const {isCollapsed, isOverflow} = this.state;
 
-        const {
-            children,
-            isAttachmentText,
-            compactDisplay,
-            overflowType,
-        } = this.props;
+        const {children, isAttachmentText, compactDisplay, overflowType} = this.props;
 
         let className = 'post-message';
         let collapsedMaxHeightStyle: number | undefined;
@@ -151,38 +143,38 @@ export default class ShowMore extends React.PureComponent<Props, State> {
                 );
             }
             switch (overflowType) {
-            case 'ellipsis':
-                attachmentTextOverflow = (
-                    <button
-                        id='showMoreButton'
-                        className='post-preview-collapse__show-more-button color--link'
-                        onClick={this.toggleCollapse}
-                    >
-                        {showText}
-                    </button>
-                );
-                className += ' post-message-preview--overflow';
-                break;
+                case 'ellipsis':
+                    attachmentTextOverflow = (
+                        <button
+                            id='showMoreButton'
+                            className='post-preview-collapse__show-more-button color--link'
+                            onClick={this.toggleCollapse}
+                        >
+                            {showText}
+                        </button>
+                    );
+                    className += ' post-message-preview--overflow';
+                    break;
 
-            default:
-                attachmentTextOverflow = (
-                    <div className='post-collapse'>
-                        <div className={collapseShowMoreClass}>
-                            <div className='post-collapse__show-more-line'/>
-                            <button
-                                id='showMoreButton'
-                                className='post-collapse__show-more-button'
-                                onClick={this.toggleCollapse}
-                            >
-                                <span className={showIcon}/>
-                                {showText}
-                            </button>
-                            <div className='post-collapse__show-more-line'/>
+                default:
+                    attachmentTextOverflow = (
+                        <div className='post-collapse'>
+                            <div className={collapseShowMoreClass}>
+                                <div className='post-collapse__show-more-line' />
+                                <button
+                                    id='showMoreButton'
+                                    className='post-collapse__show-more-button'
+                                    onClick={this.toggleCollapse}
+                                >
+                                    <span className={showIcon} />
+                                    {showText}
+                                </button>
+                                <div className='post-collapse__show-more-line' />
+                            </div>
                         </div>
-                    </div>
-                );
-                className += ' post-message--overflow';
-                break;
+                    );
+                    className += ' post-message--overflow';
+                    break;
             }
         }
 

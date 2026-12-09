@@ -66,9 +66,9 @@ describe('Actions.StatusProfilePolling', () => {
         });
         const posts = [post1, post2];
 
-        const usernameMock = nock(Client4.getBaseRoute()).
-            post('/users/usernames').
-            reply(200, [{id: 'user3', username: 'user3'}]);
+        const usernameMock = nock(Client4.getBaseRoute())
+            .post('/users/usernames')
+            .reply(200, [{id: 'user3', username: 'user3'}]);
 
         const {data} = await store.dispatch(Actions.batchFetchStatusesProfilesGroupsFromPosts(posts));
         expect(data).toBe(true);
@@ -81,10 +81,12 @@ describe('Actions.StatusProfilePolling', () => {
             user_id: 'user1',
             message: 'test',
             metadata: {
-                embeds: [{
-                    type: 'opengraph',
-                    url: 'https://example.com/image.png',
-                }],
+                embeds: [
+                    {
+                        type: 'opengraph',
+                        url: 'https://example.com/image.png',
+                    },
+                ],
             } as PostMetadata,
         });
         const posts = [post];
@@ -96,13 +98,13 @@ describe('Actions.StatusProfilePolling', () => {
     it('getUsersFromMentionedUsernamesAndGroups', async () => {
         const usernamesAndGroups = ['user1', 'group1'];
 
-        const usernameMock = nock(Client4.getBaseRoute()).
-            post('/users/usernames').
-            reply(200, [{id: 'user1', username: 'user1'}]);
+        const usernameMock = nock(Client4.getBaseRoute())
+            .post('/users/usernames')
+            .reply(200, [{id: 'user1', username: 'user1'}]);
 
-        const groupMock = nock(Client4.getBaseRoute()).
-            post('/groups/names', ['group1']).
-            reply(200, [{id: 'group1', name: 'group1'}]);
+        const groupMock = nock(Client4.getBaseRoute())
+            .post('/groups/names', ['group1'])
+            .reply(200, [{id: 'group1', name: 'group1'}]);
 
         const {data} = await store.dispatch(Actions.getUsersFromMentionedUsernamesAndGroups(usernamesAndGroups, true));
         await waitFor(() => expect(usernameMock.isDone()).toBe(true));
@@ -113,13 +115,13 @@ describe('Actions.StatusProfilePolling', () => {
     it('getUsersFromMentionedUsernamesAndGroups without license', async () => {
         const usernamesAndGroups = ['user1', 'group1'];
 
-        const usernameMock = nock(Client4.getBaseRoute()).
-            post('/users/usernames').
-            reply(200, [{id: 'user1', username: 'user1'}]);
+        const usernameMock = nock(Client4.getBaseRoute())
+            .post('/users/usernames')
+            .reply(200, [{id: 'user1', username: 'user1'}]);
 
-        const groupMock = nock(Client4.getBaseRoute()).
-            post('/groups/names', ['group1']).
-            reply(200, [{id: 'group1', name: 'group1'}]);
+        const groupMock = nock(Client4.getBaseRoute())
+            .post('/groups/names', ['group1'])
+            .reply(200, [{id: 'group1', name: 'group1'}]);
 
         const {data} = await store.dispatch(Actions.getUsersFromMentionedUsernamesAndGroups(usernamesAndGroups, false));
         await waitFor(() => expect(usernameMock.isDone()).toBe(true));

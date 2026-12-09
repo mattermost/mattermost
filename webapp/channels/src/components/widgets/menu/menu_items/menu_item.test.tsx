@@ -19,14 +19,14 @@ describe('components/MenuItem', () => {
 
     test('should not render when show is false', () => {
         const props = {...defaultProps, show: false};
-        const {container} = render(<TestComponent {...props}/>);
+        const {container} = render(<TestComponent {...props} />);
 
         expect(container.firstChild).toBeNull();
     });
 
     test('should render with icon and appropriate classes', () => {
         const props = {...defaultProps, icon: 'test-icon'};
-        const {container} = render(<TestComponent {...props}/>);
+        const {container} = render(<TestComponent {...props} />);
 
         const menuItem = screen.getByRole('menuitem');
         expect(menuItem).toBeInTheDocument();
@@ -45,7 +45,7 @@ describe('components/MenuItem', () => {
     });
 
     test('should render without icon when icon prop is not provided', () => {
-        const {container} = render(<TestComponent {...defaultProps}/>);
+        const {container} = render(<TestComponent {...defaultProps} />);
 
         const menuItem = screen.getByRole('menuitem');
         expect(menuItem).toBeInTheDocument();

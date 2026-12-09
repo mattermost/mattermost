@@ -38,9 +38,7 @@ export const maxUserIdsPerStatusesRequest = 200; // users ids per 'users/status/
 export function generateMfaSecret(userId: string) {
     return bindClientFunc({
         clientFunc: Client4.generateMfaSecret,
-        params: [
-            userId,
-        ],
+        params: [userId],
     });
 }
 
@@ -262,7 +260,13 @@ export function getProfilesByUsernames(usernames: string[]): ActionFuncAsync<Use
     };
 }
 
-export function getProfilesInTeam(teamId: string, page: number, perPage: number = General.PROFILE_CHUNK_SIZE, sort = '', options: any = {}): ActionFuncAsync<UserProfile[]> {
+export function getProfilesInTeam(
+    teamId: string,
+    page: number,
+    perPage: number = General.PROFILE_CHUNK_SIZE,
+    sort = '',
+    options: any = {},
+): ActionFuncAsync<UserProfile[]> {
     return async (dispatch, getState) => {
         let profiles;
 
@@ -274,23 +278,30 @@ export function getProfilesInTeam(teamId: string, page: number, perPage: number 
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM,
-                data: profiles,
-                id: teamId,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST,
-                data: profiles,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM,
+                    data: profiles,
+                    id: teamId,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST,
+                    data: profiles,
+                },
+            ]),
+        );
 
         return {data: profiles};
     };
 }
 
-export function getProfilesNotInTeam(teamId: string, groupConstrained: boolean, page: number, perPage: number = General.PROFILE_CHUNK_SIZE): ActionFuncAsync<UserProfile[]> {
+export function getProfilesNotInTeam(
+    teamId: string,
+    groupConstrained: boolean,
+    page: number,
+    perPage: number = General.PROFILE_CHUNK_SIZE,
+): ActionFuncAsync<UserProfile[]> {
     return async (dispatch, getState) => {
         let profiles;
         try {
@@ -301,19 +312,23 @@ export function getProfilesNotInTeam(teamId: string, groupConstrained: boolean, 
             return {error};
         }
 
-        const receivedProfilesListActionType = groupConstrained ? UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM_AND_REPLACE : UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM;
+        const receivedProfilesListActionType = groupConstrained
+            ? UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM_AND_REPLACE
+            : UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM;
 
-        dispatch(batchActions([
-            {
-                type: receivedProfilesListActionType,
-                data: profiles,
-                id: teamId,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST,
-                data: profiles,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: receivedProfilesListActionType,
+                    data: profiles,
+                    id: teamId,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST,
+                    data: profiles,
+                },
+            ]),
+        );
 
         return {data: profiles};
     };
@@ -324,7 +339,13 @@ export enum ProfilesInChannelSortBy {
     Admin = 'admin',
 }
 
-export function getProfilesInChannel(channelId: string, page: number, perPage: number = General.PROFILE_CHUNK_SIZE, sort = '', options: {active?: boolean} = {}): ActionFuncAsync<UserProfile[]> {
+export function getProfilesInChannel(
+    channelId: string,
+    page: number,
+    perPage: number = General.PROFILE_CHUNK_SIZE,
+    sort = '',
+    options: {active?: boolean} = {},
+): ActionFuncAsync<UserProfile[]> {
     return async (dispatch, getState) => {
         let profiles;
 
@@ -336,17 +357,19 @@ export function getProfilesInChannel(channelId: string, page: number, perPage: n
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
-                data: profiles,
-                id: channelId,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST,
-                data: profiles,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
+                    data: profiles,
+                    id: channelId,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST,
+                    data: profiles,
+                },
+            ]),
+        );
 
         return {data: profiles};
     };
@@ -404,7 +427,14 @@ export function getProfilesInGroupChannels(channelsIds: string[]): ActionFuncAsy
     };
 }
 
-export function getProfilesNotInChannel(teamId: string, channelId: string, groupConstrained: boolean, page: number, perPage: number = General.PROFILE_CHUNK_SIZE, cursorId = ''): ActionFuncAsync<UserProfile[]> {
+export function getProfilesNotInChannel(
+    teamId: string,
+    channelId: string,
+    groupConstrained: boolean,
+    page: number,
+    perPage: number = General.PROFILE_CHUNK_SIZE,
+    cursorId = '',
+): ActionFuncAsync<UserProfile[]> {
     return async (dispatch, getState) => {
         let profiles;
 
@@ -416,19 +446,23 @@ export function getProfilesNotInChannel(teamId: string, channelId: string, group
             return {error};
         }
 
-        const receivedProfilesListActionType = groupConstrained ? UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL_AND_REPLACE : UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL;
+        const receivedProfilesListActionType = groupConstrained
+            ? UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL_AND_REPLACE
+            : UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL;
 
-        dispatch(batchActions([
-            {
-                type: receivedProfilesListActionType,
-                data: profiles,
-                id: channelId,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST,
-                data: profiles,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: receivedProfilesListActionType,
+                    data: profiles,
+                    id: channelId,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST,
+                    data: profiles,
+                },
+            ]),
+        );
 
         return {data: profiles};
     };
@@ -472,13 +506,12 @@ export function getCustomProfileAttributeValues(userID: string): ActionFuncAsync
 
 export function updateMyTermsOfServiceStatus(termsOfServiceId: string, accepted: boolean): ActionFuncAsync {
     return async (dispatch, getState) => {
-        const response = await dispatch(bindClientFunc({
-            clientFunc: Client4.updateMyTermsOfServiceStatus,
-            params: [
-                termsOfServiceId,
-                accepted,
-            ],
-        }));
+        const response = await dispatch(
+            bindClientFunc({
+                clientFunc: Client4.updateMyTermsOfServiceStatus,
+                params: [termsOfServiceId, accepted],
+            }),
+        );
 
         if ('data' in response) {
             if (accepted) {
@@ -515,17 +548,19 @@ export function getProfilesInGroup(groupId: string, page = 0, perPage: number = 
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_IN_GROUP,
-                data: profiles,
-                id: groupId,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST,
-                data: profiles,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_GROUP,
+                    data: profiles,
+                    id: groupId,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST,
+                    data: profiles,
+                },
+            ]),
+        );
 
         return {data: profiles};
     };
@@ -543,17 +578,19 @@ export function getProfilesNotInGroup(groupId: string, page = 0, perPage: number
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_GROUP,
-                data: profiles,
-                id: groupId,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST,
-                data: profiles,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_GROUP,
+                    data: profiles,
+                    id: groupId,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST,
+                    data: profiles,
+                },
+            ]),
+        );
 
         return {data: profiles};
     };
@@ -582,9 +619,7 @@ export function demoteUserToGuest(userId: string) {
 export function createTermsOfService(text: string) {
     return bindClientFunc({
         clientFunc: Client4.createTermsOfService,
-        params: [
-            text,
-        ],
+        params: [text],
     });
 }
 
@@ -592,9 +627,7 @@ export function getUser(id: string) {
     return bindClientFunc({
         clientFunc: Client4.getUser,
         onSuccess: UserTypes.RECEIVED_PROFILE,
-        params: [
-            id,
-        ],
+        params: [id],
     });
 }
 
@@ -602,9 +635,7 @@ export function getUserByUsername(username: string) {
     return bindClientFunc({
         clientFunc: Client4.getUserByUsername,
         onSuccess: UserTypes.RECEIVED_PROFILE,
-        params: [
-            username,
-        ],
+        params: [username],
     });
 }
 
@@ -612,9 +643,7 @@ export function getUserByEmail(email: string) {
     return bindClientFunc({
         clientFunc: Client4.getUserByEmail,
         onSuccess: UserTypes.RECEIVED_PROFILE,
-        params: [
-            email,
-        ],
+        params: [email],
     });
 }
 
@@ -658,26 +687,29 @@ export function getStatusesByIds(userIds: Array<UserProfile['id']>): ActionFuncA
             lastActivity[receivedStatus.user_id] = receivedStatus?.last_activity_at ?? 0;
         }
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_STATUSES,
-                data: statuses,
-            },
-            {
-                type: UserTypes.RECEIVED_DND_END_TIMES,
-                data: dndEndTimes,
-            },
-            {
-                type: UserTypes.RECEIVED_STATUSES_IS_MANUAL,
-                data: isManualStatuses,
-            },
-            {
-                type: UserTypes.RECEIVED_LAST_ACTIVITIES,
-                data: lastActivity,
-            },
-        ],
-        'BATCHING_STATUSES',
-        ));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: UserTypes.RECEIVED_STATUSES,
+                        data: statuses,
+                    },
+                    {
+                        type: UserTypes.RECEIVED_DND_END_TIMES,
+                        data: dndEndTimes,
+                    },
+                    {
+                        type: UserTypes.RECEIVED_STATUSES_IS_MANUAL,
+                        data: isManualStatuses,
+                    },
+                    {
+                        type: UserTypes.RECEIVED_LAST_ACTIVITIES,
+                        data: lastActivity,
+                    },
+                ],
+                'BATCHING_STATUSES',
+            ),
+        );
 
         return {data: receivedStatuses};
     };
@@ -699,24 +731,29 @@ export function setStatus(status: UserStatus): ActionFuncAsync<UserStatus> {
         const isManualStatus = {[receivedStatus.user_id]: receivedStatus?.manual ?? false};
         const lastActivity = {[receivedStatus.user_id]: receivedStatus?.last_activity_at ?? 0};
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_STATUSES,
-                data: updatedStatus,
-            },
-            {
-                type: UserTypes.RECEIVED_DND_END_TIMES,
-                data: dndEndTimes,
-            },
-            {
-                type: UserTypes.RECEIVED_STATUSES_IS_MANUAL,
-                data: isManualStatus,
-            },
-            {
-                type: UserTypes.RECEIVED_LAST_ACTIVITIES,
-                data: lastActivity,
-            },
-        ], 'BATCHING_STATUS'));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: UserTypes.RECEIVED_STATUSES,
+                        data: updatedStatus,
+                    },
+                    {
+                        type: UserTypes.RECEIVED_DND_END_TIMES,
+                        data: dndEndTimes,
+                    },
+                    {
+                        type: UserTypes.RECEIVED_STATUSES_IS_MANUAL,
+                        data: isManualStatus,
+                    },
+                    {
+                        type: UserTypes.RECEIVED_LAST_ACTIVITIES,
+                        data: lastActivity,
+                    },
+                ],
+                'BATCHING_STATUS',
+            ),
+        );
 
         return {data: receivedStatus};
     };
@@ -725,9 +762,7 @@ export function setStatus(status: UserStatus): ActionFuncAsync<UserStatus> {
 export function setCustomStatus(customStatus: UserCustomStatus) {
     return bindClientFunc({
         clientFunc: Client4.updateCustomStatus,
-        params: [
-            customStatus,
-        ],
+        params: [customStatus],
     });
 }
 
@@ -740,9 +775,7 @@ export function unsetCustomStatus() {
 export function removeRecentCustomStatus(customStatus: UserCustomStatus) {
     return bindClientFunc({
         clientFunc: Client4.removeRecentCustomStatus,
-        params: [
-            customStatus,
-        ],
+        params: [customStatus],
     });
 }
 
@@ -750,9 +783,7 @@ export function getSessions(userId: string) {
     return bindClientFunc({
         clientFunc: Client4.getSessions,
         onSuccess: UserTypes.RECEIVED_SESSIONS,
-        params: [
-            userId,
-        ],
+        params: [userId],
     });
 }
 
@@ -786,12 +817,14 @@ export function revokeAllSessionsForUser(userId: string): ActionFuncAsync<boolea
             return {error};
         }
         const data = {isCurrentUser: userId === getCurrentUserId(getState())};
-        dispatch(batchActions([
-            {
-                type: UserTypes.REVOKE_ALL_USER_SESSIONS_SUCCESS,
-                data,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.REVOKE_ALL_USER_SESSIONS_SUCCESS,
+                    data,
+                },
+            ]),
+        );
 
         return {data: true};
     };
@@ -820,17 +853,18 @@ export function getUserAudits(userId: string, page = 0, perPage: number = Genera
     return bindClientFunc({
         clientFunc: Client4.getUserAudits,
         onSuccess: UserTypes.RECEIVED_AUDITS,
-        params: [
-            userId,
-            page,
-            perPage,
-        ],
+        params: [userId, page, perPage],
     });
 }
 
-export function autocompleteUsers(term: string, teamId = '', channelId = '', options?: {
-    limit: number;
-}): ActionFuncAsync<UserAutocomplete> {
+export function autocompleteUsers(
+    term: string,
+    teamId = '',
+    channelId = '',
+    options?: {
+        limit: number;
+    },
+): ActionFuncAsync<UserAutocomplete> {
     return async (dispatch, getState) => {
         dispatch({type: UserTypes.AUTOCOMPLETE_USERS_REQUEST, data: null});
         let data;
@@ -847,38 +881,35 @@ export function autocompleteUsers(term: string, teamId = '', channelId = '', opt
         if (data.out_of_channel) {
             users = [...users, ...data.out_of_channel];
         }
-        const actions: AnyAction[] = [{
-            type: UserTypes.RECEIVED_PROFILES_LIST,
-            data: users,
-        }, {
-            type: UserTypes.AUTOCOMPLETE_USERS_SUCCESS,
-        }];
+        const actions: AnyAction[] = [
+            {
+                type: UserTypes.RECEIVED_PROFILES_LIST,
+                data: users,
+            },
+            {
+                type: UserTypes.AUTOCOMPLETE_USERS_SUCCESS,
+            },
+        ];
 
         if (channelId) {
-            actions.push(
-                {
-                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
-                    data: data.users,
-                    id: channelId,
-                },
-            );
-            actions.push(
-                {
-                    type: UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL,
-                    data: data.out_of_channel || [],
-                    id: channelId,
-                },
-            );
+            actions.push({
+                type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
+                data: data.users,
+                id: channelId,
+            });
+            actions.push({
+                type: UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL,
+                data: data.out_of_channel || [],
+                id: channelId,
+            });
         }
 
         if (teamId) {
-            actions.push(
-                {
-                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM,
-                    data: users,
-                    id: teamId,
-                },
-            );
+            actions.push({
+                type: UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM,
+                data: users,
+                id: teamId,
+            });
         }
 
         dispatch(batchActions(actions));
@@ -967,17 +998,18 @@ export function updateMe(user: Partial<UserProfile>): ActionFuncAsync<UserProfil
             return {error};
         }
 
-        dispatch(batchActions([
-            {type: UserTypes.RECEIVED_ME, data},
-            {type: UserTypes.UPDATE_ME_SUCCESS},
-        ]));
+        dispatch(batchActions([{type: UserTypes.RECEIVED_ME, data}, {type: UserTypes.UPDATE_ME_SUCCESS}]));
         dispatch(loadRolesIfNeeded(data.roles.split(' ')));
 
         return {data};
     };
 }
 
-export function saveCustomProfileAttribute(userID: string, attributeID: string, attributeValue: string | string[]): ActionFuncAsync<Record<string, string | string[]>> {
+export function saveCustomProfileAttribute(
+    userID: string,
+    attributeID: string,
+    attributeValue: string | string[],
+): ActionFuncAsync<Record<string, string | string[]>> {
     return async (dispatch) => {
         try {
             const values = {[attributeID]: attributeValue || ''};
@@ -1002,7 +1034,10 @@ export function saveCustomProfileAttribute(userID: string, attributeID: string, 
     };
 }
 
-export function updateUserCustomProfileAttributeValues(userID: string, values: Record<string, string | string[]>): ActionFuncAsync<Record<string, string | string[]>> {
+export function updateUserCustomProfileAttributeValues(
+    userID: string,
+    values: Record<string, string | string[]>,
+): ActionFuncAsync<Record<string, string | string[]>> {
     return async (dispatch, getState) => {
         let data;
         try {
@@ -1150,37 +1185,28 @@ export function updateUserActive(userId: string, active: boolean): ActionFuncAsy
 export function verifyUserEmail(token: string) {
     return bindClientFunc({
         clientFunc: Client4.verifyUserEmail,
-        params: [
-            token,
-        ],
+        params: [token],
     });
 }
 
 export function sendVerificationEmail(email: string) {
     return bindClientFunc({
         clientFunc: Client4.sendVerificationEmail,
-        params: [
-            email,
-        ],
+        params: [email],
     });
 }
 
 export function resetUserPassword(token: string, newPassword: string) {
     return bindClientFunc({
         clientFunc: Client4.resetUserPassword,
-        params: [
-            token,
-            newPassword,
-        ],
+        params: [token, newPassword],
     });
 }
 
 export function sendPasswordResetEmail(email: string) {
     return bindClientFunc({
         clientFunc: Client4.sendPasswordResetEmail,
-        params: [
-            email,
-        ],
+        params: [email],
     });
 }
 
@@ -1222,48 +1248,28 @@ export function uploadProfileImage(userId: string, imageData: any): ActionFuncAs
 export function switchEmailToOAuth(service: string, email: string, password: string, mfaCode = '') {
     return bindClientFunc({
         clientFunc: Client4.switchEmailToOAuth,
-        params: [
-            service,
-            email,
-            password,
-            mfaCode,
-        ],
+        params: [service, email, password, mfaCode],
     });
 }
 
 export function switchOAuthToEmail(currentService: string, email: string, password: string) {
     return bindClientFunc({
         clientFunc: Client4.switchOAuthToEmail,
-        params: [
-            currentService,
-            email,
-            password,
-        ],
+        params: [currentService, email, password],
     });
 }
 
 export function switchEmailToLdap(email: string, emailPassword: string, ldapId: string, ldapPassword: string, mfaCode = '') {
     return bindClientFunc({
         clientFunc: Client4.switchEmailToLdap,
-        params: [
-            email,
-            emailPassword,
-            ldapId,
-            ldapPassword,
-            mfaCode,
-        ],
+        params: [email, emailPassword, ldapId, ldapPassword, mfaCode],
     });
 }
 
 export function switchLdapToEmail(ldapPassword: string, email: string, emailPassword: string, mfaCode = '') {
     return bindClientFunc({
         clientFunc: Client4.switchLdapToEmail,
-        params: [
-            ldapPassword,
-            email,
-            emailPassword,
-            mfaCode,
-        ],
+        params: [ldapPassword, email, emailPassword, mfaCode],
     });
 }
 
@@ -1279,21 +1285,19 @@ export function createUserAccessToken(userId: string, description: string, expir
             return {error};
         }
 
-        const actions: AnyAction[] = [{
-            type: AdminTypes.RECEIVED_USER_ACCESS_TOKEN,
-            data: {...data,
-                token: '',
+        const actions: AnyAction[] = [
+            {
+                type: AdminTypes.RECEIVED_USER_ACCESS_TOKEN,
+                data: {...data, token: ''},
             },
-        }];
+        ];
 
         const {currentUserId} = getState().entities.users;
         if (userId === currentUserId) {
-            actions.push(
-                {
-                    type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN,
-                    data: {...data, token: ''},
-                },
-            );
+            actions.push({
+                type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN,
+                data: {...data, token: ''},
+            });
         }
 
         dispatch(batchActions(actions));
@@ -1313,19 +1317,19 @@ export function getUserAccessToken(tokenId: string): ActionFuncAsync<UserAccessT
             return {error};
         }
 
-        const actions: AnyAction[] = [{
-            type: AdminTypes.RECEIVED_USER_ACCESS_TOKEN,
-            data,
-        }];
+        const actions: AnyAction[] = [
+            {
+                type: AdminTypes.RECEIVED_USER_ACCESS_TOKEN,
+                data,
+            },
+        ];
 
         const {currentUserId} = getState().entities.users;
         if (data.user_id === currentUserId) {
-            actions.push(
-                {
-                    type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN,
-                    data,
-                },
-            );
+            actions.push({
+                type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN,
+                data,
+            });
         }
 
         dispatch(batchActions(actions));
@@ -1345,20 +1349,20 @@ export function getUserAccessTokensForUser(userId: string, page = 0, perPage: nu
             return {error};
         }
 
-        const actions: AnyAction[] = [{
-            type: AdminTypes.RECEIVED_USER_ACCESS_TOKENS_FOR_USER,
-            data,
-            userId,
-        }];
+        const actions: AnyAction[] = [
+            {
+                type: AdminTypes.RECEIVED_USER_ACCESS_TOKENS_FOR_USER,
+                data,
+                userId,
+            },
+        ];
 
         const {currentUserId} = getState().entities.users;
         if (userId === currentUserId) {
-            actions.push(
-                {
-                    type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKENS,
-                    data,
-                },
-            );
+            actions.push({
+                type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKENS,
+                data,
+            });
         }
 
         dispatch(batchActions(actions));
@@ -1436,21 +1440,19 @@ export function rotateUserAccessToken(tokenId: string, expiresAt?: number): Acti
             return {error};
         }
 
-        const actions: AnyAction[] = [{
-            type: AdminTypes.RECEIVED_USER_ACCESS_TOKEN,
-            data: {...data,
-                token: '',
+        const actions: AnyAction[] = [
+            {
+                type: AdminTypes.RECEIVED_USER_ACCESS_TOKEN,
+                data: {...data, token: ''},
             },
-        }];
+        ];
 
         const {currentUserId} = getState().entities.users;
         if (data.user_id === currentUserId) {
-            actions.push(
-                {
-                    type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN,
-                    data: {...data, token: ''},
-                },
-            );
+            actions.push({
+                type: UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN,
+                data: {...data, token: ''},
+            });
         }
 
         dispatch(batchActions(actions));

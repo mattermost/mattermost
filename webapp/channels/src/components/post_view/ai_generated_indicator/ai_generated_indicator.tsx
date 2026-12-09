@@ -41,7 +41,7 @@ function AiGeneratedIndicator({userId, username, postAuthorId}: Props) {
                 className='ai-generated-indicator'
                 aria-label={tooltipText}
             >
-                <CreationOutlineIcon/>
+                <CreationOutlineIcon />
             </span>
         </WithTooltip>
     );

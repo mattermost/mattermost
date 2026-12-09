@@ -12,18 +12,14 @@ const mockEmojisByName = {
         name: 'SSMILING FACE WITH OPEN MOUTH AND SMILING EYES',
         unified: '1F604',
         short_name: 'smile',
-        short_names: [
-            'smile',
-        ],
+        short_names: ['smile'],
         category: 'smileys-emotion',
     } as SystemEmoji,
     smiley: {
         name: 'SMILING FACE WITH OPEN MOUTH',
         unified: '1F603',
         short_name: 'smiley',
-        short_names: [
-            'smiley',
-        ],
+        short_names: ['smiley'],
         category: 'smileys-emotion',
     } as SystemEmoji,
     'custom-emoji-1': {
@@ -37,41 +33,41 @@ const mockEmojisByName = {
     } as CustomEmoji,
 };
 
-export function useMockSharedContext({
-    useEmojiByName,
-    useEmojiUrl,
-}: Partial<Omit<SharedProviderProps, 'children'>>) {
+export function useMockSharedContext({useEmojiByName, useEmojiUrl}: Partial<Omit<SharedProviderProps, 'children'>>) {
     const propsWithOverrides = useMemo(() => {
         return {
-            useEmojiByName: useEmojiByName ?? ((name: string) => {
-                if (!Object.hasOwn(mockEmojisByName, name)) {
-                    return undefined;
-                }
+            useEmojiByName:
+                useEmojiByName ??
+                ((name: string) => {
+                    if (!Object.hasOwn(mockEmojisByName, name)) {
+                        return undefined;
+                    }
 
-                return mockEmojisByName[name as keyof typeof mockEmojisByName];
-            }),
-            useEmojiUrl: useEmojiUrl ?? ((emoji?: Emoji) => {
-                // This doesn't 100% follow getEmojiImageUrl, but it's close enough for testing
-                if (!emoji) {
-                    return '';
-                }
+                    return mockEmojisByName[name as keyof typeof mockEmojisByName];
+                }),
+            useEmojiUrl:
+                useEmojiUrl ??
+                ((emoji?: Emoji) => {
+                    // This doesn't 100% follow getEmojiImageUrl, but it's close enough for testing
+                    if (!emoji) {
+                        return '';
+                    }
 
-                if (isSystemEmoji(emoji)) {
-                    return `/static/emoji/${emoji.unified}.png`;
-                }
+                    if (isSystemEmoji(emoji)) {
+                        return `/static/emoji/${emoji.unified}.png`;
+                    }
 
-                return `/api/v4/emojis/${emoji.id}`;
-            }),
+                    return `/api/v4/emojis/${emoji.id}`;
+                }),
         };
     }, [useEmojiByName, useEmojiUrl]);
 
-    const SharedContextProvider = useCallback(({children}: Pick<SharedProviderProps, 'children'>) => {
-        return (
-            <SharedProvider {...propsWithOverrides}>
-                {children}
-            </SharedProvider>
-        );
-    }, [propsWithOverrides]);
+    const SharedContextProvider = useCallback(
+        ({children}: Pick<SharedProviderProps, 'children'>) => {
+            return <SharedProvider {...propsWithOverrides}>{children}</SharedProvider>;
+        },
+        [propsWithOverrides],
+    );
 
     return {SharedContextProvider};
 }

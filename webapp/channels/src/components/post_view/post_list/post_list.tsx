@@ -55,7 +55,6 @@ function markAndMeasureChannelSwitchEnd(fresh = false) {
 }
 
 export interface Props {
-
     /**
      *  Array of formatted post ids in the channel
      *  This will be different from postListIds because of grouping and filtering of posts
@@ -126,7 +125,6 @@ export interface Props {
     needsTotalUsersStats?: boolean;
 
     actions: {
-
         /*
          * Used for getting permalink view posts
          */
@@ -215,7 +213,8 @@ export default class PostList extends React.PureComponent<Props, State> {
     }
 
     static getDerivedStateFromProps(props: Props, state: State): Partial<State> {
-        const postListShown = (props.channelId === state.channelId && state.postListShown) ||
+        const postListShown =
+            (props.channelId === state.channelId && state.postListShown) ||
             (Boolean(props.postListIds) && !isWaitingForTotalUsersStats(props.needsTotalUsersStats, {...state, postListShown: false}));
 
         return {channelId: props.channelId, postListShown};
@@ -413,9 +412,7 @@ export default class PostList extends React.PureComponent<Props, State> {
 
     render() {
         if (!this.props.postListIds || isWaitingForTotalUsersStats(this.props.needsTotalUsersStats, this.state)) {
-            return (
-                <LoadingScreen centered={true}/>
-            );
+            return <LoadingScreen centered={true} />;
         }
 
         return (

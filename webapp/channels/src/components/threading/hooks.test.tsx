@@ -54,7 +54,9 @@ describe('components/threading/hooks', () => {
                 history.push('/team-a/threads/thread-1');
 
                 renderWithContext(
-                    <Route path='/:team/threads'><Probe/></Route>,
+                    <Route path='/:team/threads'>
+                        <Probe />
+                    </Route>,
                     mockState,
                     {history},
                 );

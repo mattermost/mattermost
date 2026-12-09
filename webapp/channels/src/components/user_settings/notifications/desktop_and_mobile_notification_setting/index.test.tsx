@@ -19,8 +19,8 @@ import DesktopNotificationSettings, {
 
 const validNotificationLevels = Object.values(NotificationLevels);
 
-jest.mock('components/user_settings/notifications/desktop_and_mobile_notification_setting/notification_permission_section_notice', () => () => <div/>);
-jest.mock('components/user_settings/notifications/desktop_and_mobile_notification_setting/notification_permission_title_tag', () => () => <div/>);
+jest.mock('components/user_settings/notifications/desktop_and_mobile_notification_setting/notification_permission_section_notice', () => () => <div />);
+jest.mock('components/user_settings/notifications/desktop_and_mobile_notification_setting/notification_permission_title_tag', () => () => <div />);
 
 describe('DesktopNotificationSettings', () => {
     const baseProps: Props = {
@@ -44,54 +44,42 @@ describe('DesktopNotificationSettings', () => {
 
     test('should not show desktop thread notification checkbox when collapsed threads are not enabled', () => {
         const props = {...baseProps, isCollapsedThreadsEnabled: false};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
-        expect(screen.queryByText('Notify me about replies to threads I\'m following')).toBeNull();
+        expect(screen.queryByText("Notify me about replies to threads I'm following")).toBeNull();
     });
 
     test('should not show desktop thread notification checkbox when desktop is all', () => {
         const props = {...baseProps, desktopActivity: NotificationLevels.ALL};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
-        expect(screen.queryByText('Notify me about replies to threads I\'m following')).toBeNull();
+        expect(screen.queryByText("Notify me about replies to threads I'm following")).toBeNull();
     });
 
     test('should not show desktop thread notification checkbox when desktop is none', () => {
         const props = {...baseProps, desktopActivity: NotificationLevels.NONE};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
-        expect(screen.queryByText('Notify me about replies to threads I\'m following')).toBeNull();
+        expect(screen.queryByText("Notify me about replies to threads I'm following")).toBeNull();
     });
 
     test('should show desktop thread notification checkbox when desktop is mention', () => {
         const props = {...baseProps, desktopActivity: NotificationLevels.MENTION};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
-        expect(screen.getByText('Notify me about replies to threads I\'m following')).toBeInTheDocument();
+        expect(screen.getByText("Notify me about replies to threads I'm following")).toBeInTheDocument();
     });
 
     test('should show mobile notification when checkbox for use different mobile settings is checked', () => {
         const props = {...baseProps, desktopAndMobileSettingsDifferent: true};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
         expect(screen.getByText('Send mobile notifications for:')).toBeInTheDocument();
     });
 
     test('should not show mobile notification when checkbox for use different mobile settings is not checked', () => {
         const props = {...baseProps, desktopAndMobileSettingsDifferent: false};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
         expect(screen.queryByText('Send mobile notifications for:')).toBeNull();
     });
@@ -106,7 +94,7 @@ describe('DesktopNotificationSettings', () => {
             />,
         );
 
-        expect(screen.getByText('Notify me on mobile about replies to threads I\'m following')).toBeInTheDocument();
+        expect(screen.getByText("Notify me on mobile about replies to threads I'm following")).toBeInTheDocument();
 
         rerender(
             <DesktopNotificationSettings
@@ -117,7 +105,7 @@ describe('DesktopNotificationSettings', () => {
             />,
         );
 
-        expect(screen.getByText('Notify me on mobile about replies to threads I\'m following')).toBeInTheDocument();
+        expect(screen.getByText("Notify me on mobile about replies to threads I'm following")).toBeInTheDocument();
     });
 
     test('should not show notify me about mobile threads when mobile setting is anything other than mention', () => {
@@ -130,7 +118,7 @@ describe('DesktopNotificationSettings', () => {
             />,
         );
 
-        expect(screen.queryByText('Notify me on mobile about replies to threads I\'m following')).toBeNull();
+        expect(screen.queryByText("Notify me on mobile about replies to threads I'm following")).toBeNull();
 
         rerender(
             <DesktopNotificationSettings
@@ -141,23 +129,19 @@ describe('DesktopNotificationSettings', () => {
             />,
         );
 
-        expect(screen.queryByText('Notify me on mobile about replies to threads I\'m following')).toBeNull();
+        expect(screen.queryByText("Notify me on mobile about replies to threads I'm following")).toBeNull();
     });
 
     test('should show trigger mobile notifications section when desktop setting is mention', () => {
         const props = {...baseProps, desktopActivity: NotificationLevels.MENTION, desktopAndMobileSettingsDifferent: false};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
         expect(screen.getByText('Trigger mobile notifications when I am:')).toBeInTheDocument();
     });
 
     test('should not show trigger mobile notifications section when desktop setting is none', () => {
         const props = {...baseProps, desktopActivity: NotificationLevels.NONE, desktopAndMobileSettingsDifferent: false};
-        renderWithContext(
-            <DesktopNotificationSettings {...props}/>,
-        );
+        renderWithContext(<DesktopNotificationSettings {...props} />);
 
         expect(screen.queryByText('Trigger mobile notifications when I am:')).toBeNull();
     });
@@ -165,9 +149,7 @@ describe('DesktopNotificationSettings', () => {
     // New accessibility tests for the option labels fix
     describe('Accessibility - Option Labels', () => {
         test('should render notification option labels as proper text for screen readers', () => {
-            renderWithContext(
-                <DesktopNotificationSettings {...baseProps}/>,
-            );
+            renderWithContext(<DesktopNotificationSettings {...baseProps} />);
 
             // Check that the radio button labels are properly rendered as text
             expect(screen.getByText('All new messages')).toBeInTheDocument();
@@ -177,9 +159,7 @@ describe('DesktopNotificationSettings', () => {
 
         test('should render mobile notification option labels correctly in select dropdown', () => {
             const props = {...baseProps, desktopAndMobileSettingsDifferent: true};
-            renderWithContext(
-                <DesktopNotificationSettings {...props}/>,
-            );
+            renderWithContext(<DesktopNotificationSettings {...props} />);
 
             // The select component should be present - use more specific selector since there are multiple comboboxes
             const selectElement = screen.getByLabelText(/Send mobile notifications for:/);
@@ -191,9 +171,7 @@ describe('DesktopNotificationSettings', () => {
 
         test('should render mobile notification status options correctly', () => {
             const props = {...baseProps, desktopActivity: NotificationLevels.MENTION, desktopAndMobileSettingsDifferent: false};
-            renderWithContext(
-                <DesktopNotificationSettings {...props}/>,
-            );
+            renderWithContext(<DesktopNotificationSettings {...props} />);
 
             // The trigger mobile notifications select should be present
             const selectElement = screen.getByLabelText(/Trigger mobile notifications when I am:/);
@@ -308,9 +286,9 @@ describe('getValueOfSendMobileNotificationForSelect', () => {
     });
 
     test('should return the same option when input is a valid option', () => {
-        validNotificationLevels.
-            filter((level) => level !== NotificationLevels.DEFAULT).
-            forEach((level) => {
+        validNotificationLevels
+            .filter((level) => level !== NotificationLevels.DEFAULT)
+            .forEach((level) => {
                 expect(getValueOfSendMobileNotificationForSelect(level)).not.toBeUndefined();
 
                 const result = getValueOfSendMobileNotificationForSelect(level) as SelectOption;

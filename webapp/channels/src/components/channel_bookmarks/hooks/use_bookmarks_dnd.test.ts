@@ -10,13 +10,8 @@ import {useBookmarksDnd} from './use_bookmarks_dnd';
 type MonitorConfig = {
     canMonitor: (args: {source: {data: Record<string, unknown>}}) => boolean;
     onDragStart: (args: {source: {data: Record<string, unknown>}}) => void;
-    onDrop: (args: {
-        source: {data: Record<string, unknown>};
-        location: {current: {dropTargets: Array<{data: Record<string, unknown>}>}};
-    }) => void;
-    onDropTargetChange: (args: {
-        location: {current: {dropTargets: Array<{data: Record<string, unknown>}>}};
-    }) => void;
+    onDrop: (args: {source: {data: Record<string, unknown>}; location: {current: {dropTargets: Array<{data: Record<string, unknown>}>}}}) => void;
+    onDropTargetChange: (args: {location: {current: {dropTargets: Array<{data: Record<string, unknown>}>}}}) => void;
 };
 
 const registeredMonitors: MonitorConfig[] = [];
@@ -49,11 +44,13 @@ describe('useBookmarksDnd — overflow open guard', () => {
     test('onDropTargetChange forces overflow open when overflow exists', () => {
         const onReorder = jest.fn().mockResolvedValue(undefined);
 
-        const {result} = renderHookWithContext(() => useBookmarksDnd({
-            order: ['a', 'b', 'c', 'd'],
-            visibleItems: ['a', 'b'],
-            onReorder,
-        }));
+        const {result} = renderHookWithContext(() =>
+            useBookmarksDnd({
+                order: ['a', 'b', 'c', 'd'],
+                visibleItems: ['a', 'b'],
+                onReorder,
+            }),
+        );
 
         expect(registeredMonitors).toHaveLength(1);
         const monitor = registeredMonitors[0];
@@ -70,11 +67,13 @@ describe('useBookmarksDnd — overflow open guard', () => {
     test('onDropTargetChange does NOT force overflow open when there is no overflow', () => {
         const onReorder = jest.fn().mockResolvedValue(undefined);
 
-        const {result} = renderHookWithContext(() => useBookmarksDnd({
-            order: ['a', 'b', 'c'],
-            visibleItems: ['a', 'b', 'c'],
-            onReorder,
-        }));
+        const {result} = renderHookWithContext(() =>
+            useBookmarksDnd({
+                order: ['a', 'b', 'c'],
+                visibleItems: ['a', 'b', 'c'],
+                onReorder,
+            }),
+        );
 
         const monitor = registeredMonitors[0];
 
@@ -90,11 +89,13 @@ describe('useBookmarksDnd — overflow open guard', () => {
     test('onDrop does NOT force overflow open when dropping on overflow-trigger without overflow', () => {
         const onReorder = jest.fn().mockResolvedValue(undefined);
 
-        const {result} = renderHookWithContext(() => useBookmarksDnd({
-            order: ['a', 'b', 'c'],
-            visibleItems: ['a', 'b', 'c'],
-            onReorder,
-        }));
+        const {result} = renderHookWithContext(() =>
+            useBookmarksDnd({
+                order: ['a', 'b', 'c'],
+                visibleItems: ['a', 'b', 'c'],
+                onReorder,
+            }),
+        );
 
         const monitor = registeredMonitors[0];
 
@@ -114,11 +115,13 @@ describe('useBookmarksDnd — overflow open guard', () => {
     test('onDrop does NOT call onReorder when dropping on overflow-trigger without overflow', () => {
         const onReorder = jest.fn().mockResolvedValue(undefined);
 
-        renderHookWithContext(() => useBookmarksDnd({
-            order: ['a', 'b', 'c'],
-            visibleItems: ['a', 'b', 'c'],
-            onReorder,
-        }));
+        renderHookWithContext(() =>
+            useBookmarksDnd({
+                order: ['a', 'b', 'c'],
+                visibleItems: ['a', 'b', 'c'],
+                onReorder,
+            }),
+        );
 
         const monitor = registeredMonitors[0];
 

@@ -60,15 +60,14 @@ const AdminUserCard = ({isLoading = false, ...props}: Props) => {
                     </div>
                 </div>
                 <div className='noUserBody'>
-                    {isLoading && <LoadingSpinner/>}
-                    {!isLoading &&
+                    {isLoading && <LoadingSpinner />}
+                    {!isLoading && (
                         <FormattedMessage
                             id='admin.userManagement.userDetail.notFound'
                             defaultMessage='User not found'
                         />
-                    }
+                    )}
                 </div>
-
             </div>
         );
     }
@@ -116,7 +115,7 @@ const AdminUserCard = ({isLoading = false, ...props}: Props) => {
                                                 id: 'admin.userManagement.userDetail.picture.edit',
                                                 defaultMessage: 'Edit profile picture',
                                             }),
-                                            children: props.isUploadingPicture ? <LoadingSpinner legacy={true}/> : <CameraOutlineIcon size={14}/>,
+                                            children: props.isUploadingPicture ? <LoadingSpinner legacy={true} /> : <CameraOutlineIcon size={14} />,
                                         }}
                                         menu={{
                                             id: 'adminUserCardPictureMenu',
@@ -199,7 +198,8 @@ const AdminUserCard = ({isLoading = false, ...props}: Props) => {
             >
                 {props.footer}
             </div>
-        </div>);
+        </div>
+    );
 };
 
 export default AdminUserCard;

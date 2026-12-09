@@ -33,14 +33,19 @@ type Props = {
     team: Team;
 };
 
-export default class Integrations extends React.PureComponent <Props> {
+export default class Integrations extends React.PureComponent<Props> {
     componentDidMount() {
         this.updateTitle();
     }
 
     updateTitle = () => {
         const currentSiteName = this.props.siteName || '';
-        document.title = Utils.localizeMessage({id: 'admin.sidebar.integrations', defaultMessage: 'Integrations'}) + ' - ' + this.props.team.display_name + ' ' + currentSiteName;
+        document.title =
+            Utils.localizeMessage({id: 'admin.sidebar.integrations', defaultMessage: 'Integrations'}) +
+            ' - ' +
+            this.props.team.display_name +
+            ' ' +
+            currentSiteName;
     };
 
     render() {
@@ -55,14 +60,14 @@ export default class Integrations extends React.PureComponent <Props> {
                 >
                     <IntegrationOption
                         key='incomingWebhook'
-                        image={(
+                        image={
                             <Illustration
                                 height='80px'
                                 width='116px'
                             >
-                                <IncomingWebhookSvg/>
+                                <IncomingWebhookSvg />
                             </Illustration>
-                        )}
+                        }
                         title={
                             <FormattedMessage
                                 id='integrations.incomingWebhook.title'
@@ -90,14 +95,14 @@ export default class Integrations extends React.PureComponent <Props> {
                 >
                     <IntegrationOption
                         key='outgoingWebhook'
-                        image={(
+                        image={
                             <Illustration
                                 height='80px'
                                 width='116px'
                             >
-                                <OutgoingWebhookSvg/>
+                                <OutgoingWebhookSvg />
                             </Illustration>
-                        )}
+                        }
                         title={
                             <FormattedMessage
                                 id='integrations.outgoingWebhook.title'
@@ -125,14 +130,14 @@ export default class Integrations extends React.PureComponent <Props> {
                 >
                     <IntegrationOption
                         key='command'
-                        image={(
+                        image={
                             <Illustration
                                 height='80px'
                                 width='136px'
                             >
-                                <SlashCommandsSvg/>
+                                <SlashCommandsSvg />
                             </Illustration>
-                        )}
+                        }
                         title={
                             <FormattedMessage
                                 id='integrations.command.title'
@@ -159,14 +164,14 @@ export default class Integrations extends React.PureComponent <Props> {
                 >
                     <IntegrationOption
                         key='oauth2Apps'
-                        image={(
+                        image={
                             <Illustration
                                 height='80px'
                                 width='106px'
                             >
-                                <OauthApplicationsSvg/>
+                                <OauthApplicationsSvg />
                             </Illustration>
-                        )}
+                        }
                         title={
                             <FormattedMessage
                                 id='integrations.oauthApps.title'
@@ -194,14 +199,14 @@ export default class Integrations extends React.PureComponent <Props> {
                 >
                     <IntegrationOption
                         key='outgoingOAuthConnections'
-                        image={(
+                        image={
                             <Illustration
                                 height='80px'
                                 width='106px'
                             >
-                                <OutgoingOauthConnectionsSvg/>
+                                <OutgoingOauthConnectionsSvg />
                             </Illustration>
-                        )}
+                        }
                         title={
                             <FormattedMessage
                                 id='integrations.outgoingOAuthConnections.title'
@@ -226,14 +231,14 @@ export default class Integrations extends React.PureComponent <Props> {
                 key='botsPermissions'
             >
                 <IntegrationOption
-                    image={(
+                    image={
                         <Illustration
                             height='80px'
                             width='106px'
                         >
-                            <BotAccountsSvg/>
+                            <BotAccountsSvg />
                         </Illustration>
-                    )}
+                    }
                     title={
                         <FormattedMessage
                             id='bots.manage.header'
@@ -280,9 +285,7 @@ export default class Integrations extends React.PureComponent <Props> {
                         }}
                     />
                 </div>
-                <div className='integrations-list'>
-                    {options}
-                </div>
+                <div className='integrations-list'>{options}</div>
             </div>
         );
     }

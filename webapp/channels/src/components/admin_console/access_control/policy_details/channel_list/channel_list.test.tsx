@@ -75,7 +75,7 @@ describe('components/admin_console/access_control/channel_list', () => {
             totalCount: 2,
         };
 
-        renderWithContext(<ChannelList {...props}/>);
+        renderWithContext(<ChannelList {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-header-checkbox')).toBeInTheDocument();
@@ -94,16 +94,14 @@ describe('components/admin_console/access_control/channel_list', () => {
             totalCount: 2,
         };
 
-        renderWithContext(<ChannelList {...props}/>);
+        renderWithContext(<ChannelList {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-checkbox-channel1')).toBeInTheDocument();
         });
 
         fireEvent.click(screen.getByTestId('auto-add-checkbox-channel1'));
-        expect(mockOnPolicyActiveStatusChange).toHaveBeenCalledWith([
-            {id: 'channel1', active: false},
-        ]);
+        expect(mockOnPolicyActiveStatusChange).toHaveBeenCalledWith([{id: 'channel1', active: false}]);
 
         mockOnPolicyActiveStatusChange.mockClear();
         fireEvent.click(screen.getByTestId('auto-add-header-checkbox'));

@@ -201,7 +201,7 @@ describe('JobDetailsModal', () => {
         expect(screen.getByText('Engineering')).toBeInTheDocument();
     });
 
-    test('keeps each list\'s search when switching between the Channels and Teams tabs', async () => {
+    test("keeps each list's search when switching between the Channels and Teams tabs", async () => {
         const channelJob = makeChannelSyncJob({
             id: 'channel-job',
             data: {

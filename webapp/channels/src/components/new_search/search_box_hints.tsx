@@ -24,21 +24,27 @@ type Props = {
 };
 
 const SearchBoxHints = ({searchTerms, searchTeam, setSearchTerms, searchType, results, selectedTerm, focus}: Props) => {
-    const filterSelectedCallback = useCallback((filter: string) => {
-        if (searchTerms.endsWith(' ') || searchTerms.length === 0) {
-            setSearchTerms(searchTerms + filter);
-            focus(searchTerms.length + filter.length);
-        } else {
-            setSearchTerms(searchTerms + ' ' + filter);
-            focus(searchTerms.length + filter.length + 1);
-        }
-    }, [searchTerms, setSearchTerms, focus]);
+    const filterSelectedCallback = useCallback(
+        (filter: string) => {
+            if (searchTerms.endsWith(' ') || searchTerms.length === 0) {
+                setSearchTerms(searchTerms + filter);
+                focus(searchTerms.length + filter.length);
+            } else {
+                setSearchTerms(searchTerms + ' ' + filter);
+                focus(searchTerms.length + filter.length + 1);
+            }
+        },
+        [searchTerms, setSearchTerms, focus],
+    );
 
-    const searchChangeCallback = useCallback((value: string, matchedPretext: string) => {
-        const changedValue = value.replace(matchedPretext, '');
-        setSearchTerms(searchTerms + changedValue + ' ');
-        focus(searchTerms.length + changedValue.length + 1);
-    }, [searchTerms, setSearchTerms, focus]);
+    const searchChangeCallback = useCallback(
+        (value: string, matchedPretext: string) => {
+            const changedValue = value.replace(matchedPretext, '');
+            setSearchTerms(searchTerms + changedValue + ' ');
+            focus(searchTerms.length + changedValue.length + 1);
+        },
+        [searchTerms, setSearchTerms, focus],
+    );
 
     const searchPluginHints = useSelector(getSearchBoxHints);
 

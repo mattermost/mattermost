@@ -15,16 +15,16 @@ const initialState: ReadoutState = {
 
 function readout(state: ReadoutState = initialState, action: MMAction): ReadoutState {
     switch (action.type) {
-    case ActionTypes.SET_READOUT:
-        return {
-            message: action.data,
-        };
-    case ActionTypes.CLEAR_READOUT:
-        return {
-            message: null,
-        };
-    default:
-        return state;
+        case ActionTypes.SET_READOUT:
+            return {
+                message: action.data,
+            };
+        case ActionTypes.CLEAR_READOUT:
+            return {
+                message: null,
+            };
+        default:
+            return state;
     }
 }
 

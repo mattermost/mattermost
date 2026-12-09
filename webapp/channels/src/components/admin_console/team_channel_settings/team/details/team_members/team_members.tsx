@@ -97,17 +97,14 @@ export default class TeamMembers extends React.PureComponent<Props, State> {
                 return;
             }
 
-            const searchTimeoutId = window.setTimeout(
-                async () => {
-                    await prevProps.actions.searchProfilesAndTeamMembers(searchTerm, {...filters, team_id: this.props.teamId, allow_inactive: false});
+            const searchTimeoutId = window.setTimeout(async () => {
+                await prevProps.actions.searchProfilesAndTeamMembers(searchTerm, {...filters, team_id: this.props.teamId, allow_inactive: false});
 
-                    if (searchTimeoutId !== this.searchTimeoutId) {
-                        return;
-                    }
-                    this.setStateLoading(false);
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+                if (searchTimeoutId !== this.searchTimeoutId) {
+                    return;
+                }
+                this.setStateLoading(false);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
             this.searchTimeoutId = searchTimeoutId;
         }
@@ -218,7 +215,12 @@ export default class TeamMembers extends React.PureComponent<Props, State> {
                         value: false,
                     },
                 },
-                keys: [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.TEAM_USER_ROLE, GeneralConstants.TEAM_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE],
+                keys: [
+                    GeneralConstants.SYSTEM_GUEST_ROLE,
+                    GeneralConstants.TEAM_USER_ROLE,
+                    GeneralConstants.TEAM_ADMIN_ROLE,
+                    GeneralConstants.SYSTEM_ADMIN_ROLE,
+                ],
             },
         };
         if (!this.props.enableGuestAccounts) {
@@ -236,7 +238,10 @@ export default class TeamMembers extends React.PureComponent<Props, State> {
             <AdminPanel
                 id='teamMembers'
                 title={defineMessage({id: 'admin.team_settings.team_detail.membersTitle', defaultMessage: 'Members'})}
-                subtitle={defineMessage({id: 'admin.team_settings.team_detail.membersDescription', defaultMessage: 'A list of users who are currently in the team right now'})}
+                subtitle={defineMessage({
+                    id: 'admin.team_settings.team_detail.membersDescription',
+                    defaultMessage: 'A list of users who are currently in the team right now',
+                })}
                 button={
                     <ToggleModalButton
                         id='addTeamMembers'

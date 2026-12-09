@@ -144,7 +144,13 @@ function getDefaultStateFromProps(props: Props): State {
         }
 
         if (props.user.notify_props.desktop && props.user.notify_props.push) {
-            desktopAndMobileSettingsDifferent = areDesktopAndMobileSettingsDifferent(props.user.notify_props.desktop, props.user.notify_props.push, props.user.notify_props?.desktop_threads, props.user.notify_props?.push_threads, props.isCollapsedThreadsEnabled);
+            desktopAndMobileSettingsDifferent = areDesktopAndMobileSettingsDifferent(
+                props.user.notify_props.desktop,
+                props.user.notify_props.push,
+                props.user.notify_props?.desktop_threads,
+                props.user.notify_props?.push_threads,
+                props.isCollapsedThreadsEnabled,
+            );
         }
     }
 
@@ -230,7 +236,8 @@ export const CreatableReactSelectInput = (props: InputProps<MultiInputValue, tru
         <components.Input
             {...props}
             {...ariaProps}
-        />);
+        />
+    );
 };
 
 class NotificationsTab extends React.PureComponent<Props, State> {
@@ -354,17 +361,23 @@ class NotificationsTab extends React.PureComponent<Props, State> {
     };
 
     handleChangeForUsernameKeyCheckbox = (event: ChangeEvent<HTMLInputElement>) => {
-        const {target: {checked}} = event;
+        const {
+            target: {checked},
+        } = event;
         this.setState({usernameKey: checked});
     };
 
     handleChangeForFirstNameKeyCheckbox = (event: ChangeEvent<HTMLInputElement>) => {
-        const {target: {checked}} = event;
+        const {
+            target: {checked},
+        } = event;
         this.setState({firstNameKey: checked});
     };
 
     handleChangeForChannelKeyCheckbox = (event: ChangeEvent<HTMLInputElement>) => {
-        const {target: {checked}} = event;
+        const {
+            target: {checked},
+        } = event;
         this.setState({channelKey: checked});
     };
 
@@ -373,7 +386,9 @@ class NotificationsTab extends React.PureComponent<Props, State> {
     };
 
     handleChangeForCustomKeysWithNotificationCheckbox = (event: ChangeEvent<HTMLInputElement>) => {
-        const {target: {checked}} = event;
+        const {
+            target: {checked},
+        } = event;
         this.setState({isCustomKeysWithNotificationInputChecked: checked});
     };
 
@@ -386,13 +401,13 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                 });
             }
 
-            const customKeysWithNotification = values.
-                map((value: MultiInputValue) => {
+            const customKeysWithNotification = values
+                .map((value: MultiInputValue) => {
                     // Remove all spaces from the value
                     const formattedValue = value.value.trim().replace(WHITE_SPACE_REGEX, '');
                     return {value: formattedValue, label: formattedValue};
-                }).
-                filter((value) => value.value.length > 0);
+                })
+                .filter((value) => value.value.length > 0);
             this.setState({customKeysWithNotification});
         } else {
             this.setState({
@@ -423,7 +438,8 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
     handleOnKeydownForCustomKeysWithNotificationInput = (event: React.KeyboardEvent) => {
         if (event.key === Constants.KeyCodes.COMMA[0] || event.key === Constants.KeyCodes.TAB[0]) {
-            const unsavedCustomKeyWithNotification = this.state.customKeysWithNotificationInputValue?.trim()?.replace(WHITE_SPACE_REGEX, '')?.replace(COMMA_REGEX, '') ?? '';
+            const unsavedCustomKeyWithNotification =
+                this.state.customKeysWithNotificationInputValue?.trim()?.replace(WHITE_SPACE_REGEX, '')?.replace(COMMA_REGEX, '') ?? '';
             if (unsavedCustomKeyWithNotification.length > 0) {
                 this.updateCustomKeysWithNotificationWithInputValue(unsavedCustomKeyWithNotification);
             }
@@ -439,7 +455,8 @@ class NotificationsTab extends React.PureComponent<Props, State> {
     };
 
     handleBlurForCustomKeysWithNotificationInput = () => {
-        const unsavedCustomKeyWithNotification = this.state.customKeysWithNotificationInputValue?.trim()?.replace(WHITE_SPACE_REGEX, '')?.replace(COMMA_REGEX, '') ?? '';
+        const unsavedCustomKeyWithNotification =
+            this.state.customKeysWithNotificationInputValue?.trim()?.replace(WHITE_SPACE_REGEX, '')?.replace(COMMA_REGEX, '') ?? '';
         if (unsavedCustomKeyWithNotification.length > 0) {
             this.updateCustomKeysWithNotificationWithInputValue(unsavedCustomKeyWithNotification);
         }
@@ -447,12 +464,12 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
     handleChangeForCustomKeysWithHighlightInput = (values: OnChangeValue<{value: string}, true>) => {
         if (values && Array.isArray(values) && values.length > 0) {
-            const customKeysWithHighlight = values.
-                map((value: MultiInputValue) => {
+            const customKeysWithHighlight = values
+                .map((value: MultiInputValue) => {
                     const formattedValue = value.value.trim();
                     return {value: formattedValue, label: formattedValue};
-                }).
-                filter((value) => value.value.length > 0);
+                })
+                .filter((value) => value.value.length > 0);
             this.setState({customKeysWithHighlight});
         } else {
             this.setState({
@@ -508,7 +525,10 @@ class NotificationsTab extends React.PureComponent<Props, State> {
         if (isSectionExpanded) {
             max = (
                 <SettingItemMax
-                    title={this.props.intl.formatMessage({id: 'user.settings.notifications.channelMentionAutoFollow.title', defaultMessage: 'Auto-follow threads on channel-wide mentions'})}
+                    title={this.props.intl.formatMessage({
+                        id: 'user.settings.notifications.channelMentionAutoFollow.title',
+                        defaultMessage: 'Auto-follow threads on channel-wide mentions',
+                    })}
                     inputs={
                         <fieldset>
                             <legend className='form-legend hidden-label'>
@@ -573,7 +593,10 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
         return (
             <SettingItem
-                title={this.props.intl.formatMessage({id: 'user.settings.notifications.channelMentionAutoFollow.title', defaultMessage: 'Auto-follow threads on channel-wide mentions'})}
+                title={this.props.intl.formatMessage({
+                    id: 'user.settings.notifications.channelMentionAutoFollow.title',
+                    defaultMessage: 'Auto-follow threads on channel-wide mentions',
+                })}
                 active={isSectionExpanded}
                 describe={describe}
                 section={UserSettingsNotificationSections.CHANNEL_MENTION_AUTO_FOLLOW}
@@ -704,15 +727,19 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
             expandedSection = (
                 <SettingItemMax
-                    title={this.props.intl.formatMessage({id: 'user.settings.notifications.keywordsWithNotification.title', defaultMessage: 'Keywords that trigger notifications'})}
+                    title={this.props.intl.formatMessage({
+                        id: 'user.settings.notifications.keywordsWithNotification.title',
+                        defaultMessage: 'Keywords that trigger notifications',
+                    })}
                     inputs={
                         <fieldset>
                             <legend className='hidden-label'>
-                                {this.props.intl.formatMessage({id: 'user.settings.notifications.keywordsWithNotification.title', defaultMessage: 'Keywords that trigger notifications'})}
+                                {this.props.intl.formatMessage({
+                                    id: 'user.settings.notifications.keywordsWithNotification.title',
+                                    defaultMessage: 'Keywords that trigger notifications',
+                                })}
                             </legend>
-                            <div>
-                                {inputs}
-                            </div>
+                            <div>{inputs}</div>
                         </fieldset>
                     }
                     submit={this.handleSubmit}
@@ -740,18 +767,25 @@ class NotificationsTab extends React.PureComponent<Props, State> {
             const customKeysWithNotificationStringArray = this.state.customKeysWithNotification.map((key) => key.value);
             selectedMentionKeys.push(...customKeysWithNotificationStringArray);
         }
-        const collapsedDescription = selectedMentionKeys.filter((key) => key.trim().length !== 0).map((key) => `"${key}"`).join(', ');
+        const collapsedDescription = selectedMentionKeys
+            .filter((key) => key.trim().length !== 0)
+            .map((key) => `"${key}"`)
+            .join(', ');
 
         return (
             <SettingItem
-                title={this.props.intl.formatMessage({id: 'user.settings.notifications.keywordsWithNotification.title', defaultMessage: 'Keywords that trigger notifications'})}
+                title={this.props.intl.formatMessage({
+                    id: 'user.settings.notifications.keywordsWithNotification.title',
+                    defaultMessage: 'Keywords that trigger notifications',
+                })}
                 section={UserSettingsNotificationSections.KEYWORDS_MENTIONS}
                 active={isSectionExpanded}
                 areAllSectionsInactive={this.props.activeSection === ''}
                 describe={collapsedDescription}
                 updateSection={this.handleUpdateSection}
                 max={expandedSection}
-            />);
+            />
+        );
     };
 
     createKeywordsWithHighlightSection = () => {
@@ -759,7 +793,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
         let expandedSection = null;
         if (isSectionExpanded) {
-            const inputs = [(
+            const inputs = [
                 <div
                     key='userNotificationHighlightOption'
                     className='customKeywordsWithNotificationSubsection'
@@ -790,8 +824,8 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                         onBlur={this.handleBlurForCustomKeysWithHighlightInput}
                         onKeyDown={this.handleOnKeydownForCustomKeysWithHighlightInput}
                     />
-                </div>
-            )];
+                </div>,
+            ];
 
             const extraInfo = (
                 <FormattedMessage
@@ -802,7 +836,10 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
             expandedSection = (
                 <SettingItemMax
-                    title={this.props.intl.formatMessage({id: 'user.settings.notifications.keywordsWithHighlight.title', defaultMessage: 'Keywords that get highlighted (without notifications)'})}
+                    title={this.props.intl.formatMessage({
+                        id: 'user.settings.notifications.keywordsWithHighlight.title',
+                        defaultMessage: 'Keywords that get highlighted (without notifications)',
+                    })}
                     inputs={inputs}
                     submit={this.handleSubmit}
                     saving={this.state.isSaving}
@@ -830,8 +867,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                 })}
                 tooltipMessageBlocked={this.props.intl.formatMessage({
                     id: 'user.settings.notifications.keywordsWithHighlight.disabledTooltipMessage',
-                    defaultMessage:
-                        'This feature is available on the Professional plan',
+                    defaultMessage: 'This feature is available on the Professional plan',
                 })}
                 titleAdminPreTrial={this.props.intl.formatMessage({
                     id: 'user.settings.notifications.keywordsWithHighlight.userModal.titleAdminPreTrial',
@@ -848,8 +884,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                 messageAdminPostTrial={this.props.intl.formatMessage({
                     id: 'user.settings.notifications.keywordsWithHighlight.userModal.messageAdminPostTrial',
                     defaultMessage: 'Get the ability to passively highlight keywords that you care about. Upgrade to Professional plan to unlock this feature.',
-                },
-                )}
+                })}
                 titleEndUser={this.props.intl.formatMessage({
                     id: 'user.settings.notifications.keywordsWithHighlight.userModal.titleEndUser',
                     defaultMessage: 'Highlight keywords without notifications with Mattermost Professional',
@@ -857,10 +892,11 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                 messageEndUser={this.props.intl.formatMessage(
                     {
                         id: 'user.settings.notifications.keywordsWithHighlight.userModal.messageEndUser',
-                        defaultMessage: 'Get the ability to passively highlight keywords that you care about.{br}{br}Request your admin to upgrade to Mattermost Professional to access this feature.',
+                        defaultMessage:
+                            'Get the ability to passively highlight keywords that you care about.{br}{br}Request your admin to upgrade to Mattermost Professional to access this feature.',
                     },
                     {
-                        br: <br/>,
+                        br: <br />,
                     },
                 )}
                 ctaExtraContent={
@@ -875,7 +911,10 @@ class NotificationsTab extends React.PureComponent<Props, State> {
 
         return (
             <SettingItem
-                title={this.props.intl.formatMessage({id: 'user.settings.notifications.keywordsWithHighlight.title', defaultMessage: 'Keywords that get highlighted (without notifications)'})}
+                title={this.props.intl.formatMessage({
+                    id: 'user.settings.notifications.keywordsWithHighlight.title',
+                    defaultMessage: 'Keywords that get highlighted (without notifications)',
+                })}
                 section={UserSettingsNotificationSections.KEYWORDS_HIGHLIGHT}
                 active={isSectionExpanded}
                 areAllSectionsInactive={this.props.activeSection === ''}
@@ -884,7 +923,8 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                 max={expandedSection}
                 isDisabled={this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady}
                 collapsedEditButtonWhenDisabled={collapsedEditButtonWhenDisabled}
-            />);
+            />
+        );
     };
 
     createCommentsSection = () => {
@@ -1034,7 +1074,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                 describe={describe}
                 section={UserSettingsNotificationSections.AUTO_RESPONDER}
                 updateSection={this.handleUpdateSection}
-                max={(
+                max={
                     <div>
                         <ManageAutoResponder
                             autoResponderActive={this.state.autoResponderActive}
@@ -1045,9 +1085,9 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                             error={this.state.serverError}
                             saving={this.state.isSaving}
                         />
-                        <div className='divider-dark'/>
+                        <div className='divider-dark' />
                     </div>
-                )}
+                }
             />
         );
     };
@@ -1077,9 +1117,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                         />
                     }
                 />
-                <div
-                    className='user-settings'
-                >
+                <div className='user-settings'>
                     <SettingDesktopHeader
                         id='notificationSettingsTitle'
                         text={
@@ -1093,12 +1131,12 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                                 id='user.settings.notifications.learnMore'
                                 defaultMessage='<a>Learn more about notifications</a>'
                                 values={{
-                                    a: (chunks) => ((
+                                    a: (chunks) => (
                                         <Button
                                             asChild={true}
                                             emphasis='quaternary'
                                             size='small'
-                                            leadingIcon={<Icon glyph={<LightbulbOutlineIcon/>}/>}
+                                            leadingIcon={<Icon glyph={<LightbulbOutlineIcon />} />}
                                         >
                                             <ExternalLink
                                                 location='user_settings_notifications'
@@ -1107,12 +1145,12 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                                                 <span>{chunks}</span>
                                             </ExternalLink>
                                         </Button>
-                                    )),
+                                    ),
                                 }}
                             />
                         }
                     />
-                    <div className='divider-dark first'/>
+                    <div className='divider-dark first' />
                     <DesktopAndMobileNotificationSettings
                         active={this.props.activeSection === UserSettingsNotificationSections.DESKTOP_AND_MOBILE}
                         updateSection={this.handleUpdateSection}
@@ -1131,7 +1169,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                         pushThreads={this.state.pushThreads}
                         desktopAndMobileSettingsDifferent={this.state.desktopAndMobileSettingsDifferent}
                     />
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     <DesktopNotificationSoundsSettings
                         active={this.props.activeSection === UserSettingsNotificationSections.DESKTOP_NOTIFICATION_SOUND}
                         updateSection={this.handleUpdateSection}
@@ -1147,7 +1185,7 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                         callsDesktopSound={this.state.callsDesktopSound}
                         callsNotificationSound={this.state.callsNotificationSound}
                     />
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     <EmailNotificationSetting
                         active={this.props.activeSection === UserSettingsNotificationSections.EMAIL}
                         updateSection={this.handleUpdateSection}
@@ -1162,75 +1200,74 @@ class NotificationsTab extends React.PureComponent<Props, State> {
                         onChange={this.handleEmailRadio}
                         threads={this.state.emailThreads || ''}
                     />
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {channelMentionAutoFollowSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {keywordsWithNotificationSection}
-                    {(!this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady) && (
+                    {!this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady && (
                         <>
-                            <div className='divider-light'/>
+                            <div className='divider-light' />
                             {keywordsWithHighlightSection}
                         </>
                     )}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {!this.props.isCollapsedThreadsEnabled && (
                         <>
-                            <div className='divider-light'/>
+                            <div className='divider-light' />
                             {commentsSection}
                         </>
                     )}
                     {this.props.enableAutoResponder && (
                         <>
-                            <div className='divider-light'/>
+                            <div className='divider-light' />
                             {autoResponderSection}
                         </>
                     )}
 
                     {/*  We placed the disabled items in the last */}
-                    {(this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady) && (
+                    {this.props.isEnterpriseOrSKUStarterFree && this.props.isEnterpriseReady && (
                         <>
-                            <div className='divider-light'/>
+                            <div className='divider-light' />
                             {keywordsWithHighlightSection}
                         </>
                     )}
-                    <SendTestNotificationNotice adminMode={this.props.adminMode}/>
+                    <SendTestNotificationNotice adminMode={this.props.adminMode} />
                 </div>
             </div>
-
         );
     }
 }
 
 const customKeywordsSelectorStyles = {
-    container: ((baseStyle) => ({
+    container: (baseStyle) => ({
         ...baseStyle,
         marginBlockStart: '10px',
-    })),
-    control: ((baseStyles) => ({
+    }),
+    control: (baseStyles) => ({
         ...baseStyles,
         backgroundColor: 'var(--center-channel-bg)',
         border: '1px solid rgba(var(--center-channel-color-rgb), 0.16);',
         ':hover': {
             borderColor: 'rgba(var(--center-channel-color-rgb), 0.48);',
         },
-    })),
-    multiValue: ((baseStyles) => ({
+    }),
+    multiValue: (baseStyles) => ({
         ...baseStyles,
         background: 'rgba(var(--center-channel-color-rgb), 0.08)',
-    })),
-    multiValueLabel: ((baseStyles) => ({
+    }),
+    multiValueLabel: (baseStyles) => ({
         ...baseStyles,
         color: 'var(--center-channel-color);',
-    })),
-    input: ((baseStyles) => ({
+    }),
+    input: (baseStyles) => ({
         ...baseStyles,
         color: 'var(--center-channel-color)',
-    })),
-    indicatorSeparator: ((indicatorSeperatorStyles) => ({
+    }),
+    indicatorSeparator: (indicatorSeperatorStyles) => ({
         ...indicatorSeperatorStyles,
         display: 'none',
-    })),
-    multiValueRemove: ((multiValueRemoveStyles) => ({
+    }),
+    multiValueRemove: (multiValueRemoveStyles) => ({
         ...multiValueRemoveStyles,
         cursor: 'pointer',
         color: 'rgba(var(--center-channel-color-rgb),0.32);',
@@ -1238,7 +1275,7 @@ const customKeywordsSelectorStyles = {
             backgroundColor: 'rgba(var(--center-channel-color-rgb), 0.16)',
             color: 'rgba(var(--center-channel-color-rgb), 0.56);',
         },
-    })),
+    }),
 } satisfies StylesConfig<MultiInputValue, true>;
 
 const validNotificationLevels = Object.values(NotificationLevels);

@@ -84,7 +84,7 @@ describe('FileDropZone', () => {
                 overlayType='right'
             >
                 <div className='nested-child'>
-                    <ConnectedFileUpload uploadFile={uploadFile}/>
+                    <ConnectedFileUpload uploadFile={uploadFile} />
                 </div>
             </FileDropZone>,
         );
@@ -124,7 +124,7 @@ describe('FileDropZone', () => {
             const {container} = renderWithContext(
                 <FileDropZone id='zone'>
                     <div className='post--editing'>
-                        <textarea data-testid='edit-box'/>
+                        <textarea data-testid='edit-box' />
                         <ConnectedFileUpload
                             postType='edit_post'
                             uploadFile={editUploadFile}
@@ -191,7 +191,7 @@ describe('FileDropZone', () => {
     test('hides the overlay if the composer unmounts mid-drag', () => {
         const {container, rerender} = renderWithContext(
             <FileDropZone id='zone'>
-                <ConnectedFileUpload/>
+                <ConnectedFileUpload />
             </FileDropZone>,
         );
 
@@ -212,7 +212,7 @@ describe('FileDropZone', () => {
     test('ignores non-file drags', () => {
         const {container} = renderWithContext(
             <FileDropZone id='zone'>
-                <ConnectedFileUpload/>
+                <ConnectedFileUpload />
             </FileDropZone>,
         );
 

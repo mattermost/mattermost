@@ -10,17 +10,17 @@ import {CloudProducts} from 'utils/constants';
 import InviteAs, {InviteType} from './invite_as';
 
 jest.mock('mattermost-redux/selectors/entities/users', () => ({
-    ...jest.requireActual('mattermost-redux/selectors/entities/users') as typeof import('mattermost-redux/selectors/entities/users'),
+    ...(jest.requireActual('mattermost-redux/selectors/entities/users') as typeof import('mattermost-redux/selectors/entities/users')),
     isCurrentUserSystemAdmin: () => true,
 }));
 
 jest.mock('mattermost-redux/actions/admin', () => ({
-    ...jest.requireActual('mattermost-redux/actions/admin') as typeof import('mattermost-redux/actions/admin'),
+    ...(jest.requireActual('mattermost-redux/actions/admin') as typeof import('mattermost-redux/actions/admin')),
     getPrevTrialLicense: () => ({type: 'MOCK_GET_PREV_TRIAL_LICENSE'}),
 }));
 
 describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
-    const THIRTY_DAYS = (60 * 60 * 24 * 30 * 1000);
+    const THIRTY_DAYS = 60 * 60 * 24 * 30 * 1000;
     const subscriptionCreateAt = Date.now();
     const subscriptionEndAt = subscriptionCreateAt + THIRTY_DAYS;
 
@@ -63,11 +63,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
     };
 
     test('shows the radio buttons', () => {
-        renderWithContext(
-            <InviteAs {...props}/>,
-            state,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...props} />, state, {useMockedStore: true});
         expect(screen.getAllByRole('radio')).toHaveLength(2);
     });
 
@@ -101,11 +97,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...props}/>,
-            testState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...props} />, testState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).toBeDisabled();
@@ -138,11 +130,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...props}/>,
-            testState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...props} />, testState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).toBeDisabled();
@@ -175,11 +163,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...props}/>,
-            testState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...props} />, testState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).toBeDisabled();
@@ -219,11 +203,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...props}/>,
-            testState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...props} />, testState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).not.toBeDisabled();
@@ -257,11 +237,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...props}/>,
-            testState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...props} />, testState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).not.toBeDisabled();
@@ -314,11 +290,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...propsWithCanInviteGuestsFalse}/>,
-            paidState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...propsWithCanInviteGuestsFalse} />, paidState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).toBeDisabled();
@@ -369,11 +341,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...propsWithCanInviteGuestsTrue}/>,
-            paidState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...propsWithCanInviteGuestsTrue} />, paidState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).not.toBeDisabled();
@@ -410,11 +378,7 @@ describe('components/cloud_start_trial_btn/cloud_start_trial_btn', () => {
                 },
             },
         };
-        renderWithContext(
-            <InviteAs {...props}/>,
-            testState,
-            {useMockedStore: true},
-        );
+        renderWithContext(<InviteAs {...props} />, testState, {useMockedStore: true});
 
         const guestRadioButton = screen.getByDisplayValue('GUEST');
         expect(guestRadioButton).toBeDisabled();

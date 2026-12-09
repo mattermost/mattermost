@@ -29,7 +29,7 @@ describe('components/post_view/acknowledgements/PostAcknowledgements', () => {
     });
 
     test('acknowledges the post on click', async () => {
-        renderWithContext(<PostAcknowledgements {...baseProps}/>);
+        renderWithContext(<PostAcknowledgements {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Acknowledge'}));
 

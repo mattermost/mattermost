@@ -34,7 +34,7 @@ export default function LogFormatMenu({isPlainLogs, onChange}: Props) {
                         name='serverLogsFormat'
                         value={formatMessage(isPlainLogs ? messages.plain : messages.structured)}
                         readOnly={true}
-                        inputSuffix={<i className='icon icon-chevron-down'/>}
+                        inputSuffix={<i className='icon icon-chevron-down' />}
                     />
                 ),
             }}
@@ -48,8 +48,8 @@ export default function LogFormatMenu({isPlainLogs, onChange}: Props) {
                 role='menuitemradio'
                 aria-checked={!isPlainLogs}
                 forceCloseOnSelect={true}
-                labels={<FormattedMessage {...messages.structured}/>}
-                trailingElements={!isPlainLogs && <i className='icon icon-check'/>}
+                labels={<FormattedMessage {...messages.structured} />}
+                trailingElements={!isPlainLogs && <i className='icon icon-check' />}
                 onClick={() => onChange(false)}
             />
             <Menu.Item
@@ -57,8 +57,8 @@ export default function LogFormatMenu({isPlainLogs, onChange}: Props) {
                 role='menuitemradio'
                 aria-checked={isPlainLogs}
                 forceCloseOnSelect={true}
-                labels={<FormattedMessage {...messages.plain}/>}
-                trailingElements={isPlainLogs && <i className='icon icon-check'/>}
+                labels={<FormattedMessage {...messages.plain} />}
+                trailingElements={isPlainLogs && <i className='icon icon-check' />}
                 onClick={() => onChange(true)}
             />
         </Menu.Container>

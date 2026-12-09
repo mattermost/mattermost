@@ -38,9 +38,7 @@ describe('components/SettingItemMin', () => {
 
     test('should hide the image with removeSrc state active', async () => {
         const props = {...baseProps, onRemove: jest.fn()};
-        const {container} = renderWithContext(
-            <SettingPicture {...props}/>,
-        );
+        const {container} = renderWithContext(<SettingPicture {...props} />);
 
         // Click the remove button to set removeSrc state
         const removeButton = screen.getByTestId('removeSettingPicture');
@@ -52,9 +50,7 @@ describe('components/SettingItemMin', () => {
 
     test('should match state and call props.updateSection on handleCancel', async () => {
         const props = {...baseProps, updateSection: jest.fn(), onRemove: jest.fn()};
-        const {container} = renderWithContext(
-            <SettingPicture {...props}/>,
-        );
+        const {container} = renderWithContext(<SettingPicture {...props} />);
 
         // First click remove to set removeSrc state
         const removeButton = screen.getByTestId('removeSettingPicture');
@@ -72,9 +68,7 @@ describe('components/SettingItemMin', () => {
 
     test('should call props.onRemove on handleSave', async () => {
         const props = {...baseProps, onRemove: jest.fn()};
-        renderWithContext(
-            <SettingPicture {...props}/>,
-        );
+        renderWithContext(<SettingPicture {...props} />);
 
         // First click remove to set removeSrc state
         const removeButton = screen.getByTestId('removeSettingPicture');
@@ -89,9 +83,7 @@ describe('components/SettingItemMin', () => {
 
     test('should call props.onSetDefault on handleSave', async () => {
         const props = {...baseProps, onSetDefault: jest.fn()};
-        renderWithContext(
-            <SettingPicture {...props}/>,
-        );
+        renderWithContext(<SettingPicture {...props} />);
 
         // First click remove/setDefault button to set setDefaultSrc state
         const removeButton = screen.getByTestId('removeSettingPicture');
@@ -106,9 +98,7 @@ describe('components/SettingItemMin', () => {
 
     test('should match state and call props.onSubmit on handleSave', async () => {
         const props = {...baseProps, onSubmit: jest.fn(), submitActive: true};
-        renderWithContext(
-            <SettingPicture {...props}/>,
-        );
+        renderWithContext(<SettingPicture {...props} />);
 
         const saveButton = screen.getByTestId('saveSettingPicture');
         await userEvent.click(saveButton);
@@ -118,9 +108,7 @@ describe('components/SettingItemMin', () => {
 
     test('should match state on handleRemoveSrc', async () => {
         const props = {...baseProps, onRemove: jest.fn()};
-        const {container} = renderWithContext(
-            <SettingPicture {...props}/>,
-        );
+        const {container} = renderWithContext(<SettingPicture {...props} />);
 
         // Initially image should be visible
         expect(container.querySelector('.profile-img')).toBeInTheDocument();
@@ -135,9 +123,7 @@ describe('components/SettingItemMin', () => {
 
     test('should match state and call props.onFileChange on handleFileChange', async () => {
         const props = {...baseProps, onFileChange: jest.fn(), onRemove: jest.fn()};
-        const {container} = renderWithContext(
-            <SettingPicture {...props}/>,
-        );
+        const {container} = renderWithContext(<SettingPicture {...props} />);
 
         // First click remove to set removeSrc state
         const removeButton = screen.getByTestId('removeSettingPicture');

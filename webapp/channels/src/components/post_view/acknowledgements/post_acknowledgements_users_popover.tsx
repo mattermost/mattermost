@@ -92,7 +92,7 @@ function Row({
                     {displayName}
                     {isMe && (
                         <>
-                            <Nbsp/>
+                            <Nbsp />
                             <FormattedMessage
                                 id={'post_priority.you.acknowledge'}
                                 defaultMessage={'(you)'}
@@ -101,7 +101,7 @@ function Row({
                     )}
                 </div>
                 <Span>
-                    <Timestamp value={acknowledgedAt}/>
+                    <Timestamp value={acknowledgedAt} />
                 </Span>
             </Info>
         </Item>

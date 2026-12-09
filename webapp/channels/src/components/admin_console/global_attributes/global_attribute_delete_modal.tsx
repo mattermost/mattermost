@@ -48,28 +48,33 @@ export const useGlobalAttributeFieldDelete = () => {
     const dispatch = useDispatch();
 
     return (name: string, onConfirm: () => void, orphan?: {sourcePluginId?: string} | {ownerPluginIds: string[]}, onExited?: () => void) => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_FIELD_DELETE,
-            dialogType: GlobalAttributeDeleteModal,
-            dialogProps: {
-                name,
-                onConfirm,
-                isOrphaned: Boolean(orphan),
-                sourcePluginId: orphan && 'sourcePluginId' in orphan ? orphan.sourcePluginId : undefined,
-                ownerPluginIds: orphan && 'ownerPluginIds' in orphan ? orphan.ownerPluginIds : undefined,
-                onExited,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.GLOBAL_ATTRIBUTE_FIELD_DELETE,
+                dialogType: GlobalAttributeDeleteModal,
+                dialogProps: {
+                    name,
+                    onConfirm,
+                    isOrphaned: Boolean(orphan),
+                    sourcePluginId: orphan && 'sourcePluginId' in orphan ? orphan.sourcePluginId : undefined,
+                    ownerPluginIds: orphan && 'ownerPluginIds' in orphan ? orphan.ownerPluginIds : undefined,
+                    onExited,
+                },
+            }),
+        );
     };
 };
 
 function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = false, sourcePluginId, ownerPluginIds}: Props) {
     const {formatMessage, formatList} = useIntl();
 
-    const title = formatMessage({
-        id: 'admin.global_attributes.confirm.delete.title',
-        defaultMessage: 'Delete {name} attribute',
-    }, {name});
+    const title = formatMessage(
+        {
+            id: 'admin.global_attributes.confirm.delete.title',
+            defaultMessage: 'Delete {name} attribute',
+        },
+        {name},
+    );
 
     const confirmButtonText = formatMessage({
         id: 'admin.system_properties.confirm.delete.button',
@@ -100,14 +105,16 @@ function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = fal
                         }}
                     />
                 </p>
-            ) : isOrphaned && (
-                <p>
-                    <FormattedMessage
-                        id='admin.global_attributes.confirm.delete.orphaned_body'
-                        defaultMessage='This attribute was created by the plugin "{pluginId}", which is no longer installed.'
-                        values={{pluginId: sourcePluginId || 'unknown'}}
-                    />
-                </p>
+            ) : (
+                isOrphaned && (
+                    <p>
+                        <FormattedMessage
+                            id='admin.global_attributes.confirm.delete.orphaned_body'
+                            defaultMessage='This attribute was created by the plugin "{pluginId}", which is no longer installed.'
+                            values={{pluginId: sourcePluginId || 'unknown'}}
+                        />
+                    </p>
+                )
             )}
             <FormattedMessage
                 id='admin.global_attributes.confirm.delete.body'

@@ -77,10 +77,7 @@ describe('UserPropertyValues', () => {
             ...baseField,
             attrs: {
                 ...baseField.attrs,
-                options: [
-                    ...baseField.attrs.options || [],
-                    {id: '', name: 'New Option'},
-                ],
+                options: [...(baseField.attrs.options || []), {id: '', name: 'New Option'}],
             },
         });
     });
@@ -99,10 +96,7 @@ describe('UserPropertyValues', () => {
             ...baseField,
             attrs: {
                 ...baseField.attrs,
-                options: [
-                    ...baseField.attrs.options || [],
-                    {id: '', name: 'New Option'},
-                ],
+                options: [...(baseField.attrs.options || []), {id: '', name: 'New Option'}],
             },
         });
     });
@@ -261,9 +255,7 @@ describe('UserPropertyValues', () => {
             ...baseField,
             attrs: {
                 ...baseField.attrs,
-                owners: [
-                    {id: 'com.mattermost.scim', type: 'plugin' as const, scopes: ['entra']},
-                ],
+                owners: [{id: 'com.mattermost.scim', type: 'plugin' as const, scopes: ['entra']}],
             },
         };
 
@@ -286,9 +278,7 @@ describe('UserPropertyValues', () => {
             attrs: {
                 ...baseField.attrs,
                 options: undefined,
-                owners: [
-                    {id: 'com.mattermost.scim', type: 'plugin' as const, scopes: ['entra']},
-                ],
+                owners: [{id: 'com.mattermost.scim', type: 'plugin' as const, scopes: ['entra']}],
             },
         };
 
@@ -320,9 +310,7 @@ describe('UserPropertyValues', () => {
             ...baseField,
             attrs: {
                 ...baseField.attrs,
-                owners: [
-                    {id: 'com.mattermost.scim', type: 'plugin' as const, scopes: ['entra']},
-                ],
+                owners: [{id: 'com.mattermost.scim', type: 'plugin' as const, scopes: ['entra']}],
             },
         };
 
@@ -337,10 +325,7 @@ describe('UserPropertyValues', () => {
             ...ownedField,
             attrs: {
                 ...ownedField.attrs,
-                options: [
-                    ...ownedField.attrs.options || [],
-                    {id: '', name: 'New Option'},
-                ],
+                options: [...(ownedField.attrs.options || []), {id: '', name: 'New Option'}],
             },
         });
     });

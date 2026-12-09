@@ -30,7 +30,7 @@ const NonProductionLicenseAnnouncementBar: React.FC = () => {
                     defaultMessage='Non-production license. Test or staging use only.'
                 />
             }
-            icon={<AlertOutlineIcon size={16}/>}
+            icon={<AlertOutlineIcon size={16} />}
         />
     );
 };

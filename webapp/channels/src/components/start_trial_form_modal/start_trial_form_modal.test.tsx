@@ -6,11 +6,7 @@ import {BrowserRouter} from 'react-router-dom';
 
 import type {DeepPartial} from '@mattermost/types/utilities';
 
-import {
-    renderWithContext,
-    screen,
-    waitFor,
-} from 'tests/react_testing_utils';
+import {renderWithContext, screen, waitFor} from 'tests/react_testing_utils';
 import {ModalIdentifiers} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
@@ -66,7 +62,7 @@ describe('components/start_trial_form_modal/start_trial_form_modal', () => {
     test('should pre-fill email', async () => {
         renderWithContext(
             <BrowserRouter>
-                <StartTrialFormModal {...props}/>
+                <StartTrialFormModal {...props} />
             </BrowserRouter>,
             state,
         );
@@ -79,7 +75,7 @@ describe('components/start_trial_form_modal/start_trial_form_modal', () => {
     test('Start trial button should be disabled on load', async () => {
         renderWithContext(
             <BrowserRouter>
-                <StartTrialFormModal {...props}/>
+                <StartTrialFormModal {...props} />
             </BrowserRouter>,
             state,
         );

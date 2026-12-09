@@ -16,17 +16,20 @@ import type {AddUserToGroupMultiSelect as AddUserToGroupMultiSelectClass} from '
 type UserProfileValue = Value & UserProfile;
 
 describe('component/add_user_to_group_multiselect', () => {
-    const users = [{
-        id: 'user-1',
-        label: 'user-1',
-        value: 'user-1',
-        delete_at: 0,
-    } as UserProfileValue, {
-        id: 'user-2',
-        label: 'user-2',
-        value: 'user-2',
-        delete_at: 0,
-    } as UserProfileValue];
+    const users = [
+        {
+            id: 'user-1',
+            label: 'user-1',
+            value: 'user-1',
+            delete_at: 0,
+        } as UserProfileValue,
+        {
+            id: 'user-2',
+            label: 'user-2',
+            value: 'user-2',
+            delete_at: 0,
+        } as UserProfileValue,
+    ];
 
     const baseProps = {
         multilSelectKey: 'addUsersToGroupKey',

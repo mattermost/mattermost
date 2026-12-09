@@ -14,6 +14,7 @@ import * as I18n from 'i18n/i18n';
 
 import type {SystemConsoleCustomSettingsComponentProps} from '../schema_admin_settings';
 import type {SearchableStrings} from '../types';
+
 import './localization.scss';
 
 const locales = I18n.getAllLanguages();
@@ -49,7 +50,8 @@ const messages = defineMessages({
     },
     availableLocalesDescription: {
         id: 'admin.general.localization.availableLocalesHelpText',
-        defaultMessage: "Set which languages are available for users in <strong>Settings > Display > Language</strong> (leave this field blank to have all supported languages available). If you're manually adding new languages, the <strong>Default Client Language</strong> must be added before saving this setting.",
+        defaultMessage:
+            "Set which languages are available for users in <strong>Settings > Display > Language</strong> (leave this field blank to have all supported languages available). If you're manually adding new languages, the <strong>Default Client Language</strong> must be added before saving this setting.",
     },
     availableLocalesNoResults: {
         id: 'admin.general.localization.availableLocalesNoResults',
@@ -62,14 +64,17 @@ export const searchableStrings: SearchableStrings = Object.values(messages);
 export default function Localization(props: SystemConsoleCustomSettingsComponentProps) {
     const [localizationSettings, setLocalizationSettings] = useState<LocalizationSettings>(props.value as LocalizationSettings);
 
-    const handleChange = useCallback((id: string, value: any) => {
-        const updatedSettings = {
-            ...localizationSettings,
-            [id]: value,
-        };
-        setLocalizationSettings(updatedSettings);
-        props.onChange(props.id, updatedSettings);
-    }, [props, localizationSettings]);
+    const handleChange = useCallback(
+        (id: string, value: any) => {
+            const updatedSettings = {
+                ...localizationSettings,
+                [id]: value,
+            };
+            setLocalizationSettings(updatedSettings);
+            props.onChange(props.id, updatedSettings);
+        },
+        [props, localizationSettings],
+    );
 
     const availableLanguages = useMemo(() => {
         const values: Array<{value: string; text: string; order: number}> = [];
@@ -88,13 +93,9 @@ export default function Localization(props: SystemConsoleCustomSettingsComponent
         >
             <DropdownSetting
                 id={'DefaultServerLocale'}
-                label={
-                    <FormattedMessage {...messages.serverLocaleTitle}/>
-                }
+                label={<FormattedMessage {...messages.serverLocaleTitle} />}
                 values={availableLanguages}
-                helpText={
-                    <FormattedMessage {...messages.serverLocaleDescription}/>
-                }
+                helpText={<FormattedMessage {...messages.serverLocaleDescription} />}
                 value={localizationSettings.DefaultServerLocale || availableLanguages[0].value}
                 disabled={props.disabled}
                 setByEnv={props.setByEnv}
@@ -102,13 +103,9 @@ export default function Localization(props: SystemConsoleCustomSettingsComponent
             />
             <DropdownSetting
                 id={'DefaultClientLocale'}
-                label={
-                    <FormattedMessage {...messages.clientLocaleTitle}/>
-                }
+                label={<FormattedMessage {...messages.clientLocaleTitle} />}
                 values={availableLanguages}
-                helpText={
-                    <FormattedMessage {...messages.clientLocaleDescription}/>
-                }
+                helpText={<FormattedMessage {...messages.clientLocaleDescription} />}
                 value={localizationSettings.DefaultClientLocale || availableLanguages[0].value}
                 disabled={props.disabled}
                 setByEnv={props.setByEnv}
@@ -116,9 +113,7 @@ export default function Localization(props: SystemConsoleCustomSettingsComponent
             />
             <MultiSelectSetting
                 id={'AvailableLocales'}
-                label={
-                    <FormattedMessage {...messages.availableLocalesTitle}/>
-                }
+                label={<FormattedMessage {...messages.availableLocalesTitle} />}
                 values={availableLanguages}
                 helpText={
                     <FormattedMessage
@@ -128,13 +123,11 @@ export default function Localization(props: SystemConsoleCustomSettingsComponent
                         }}
                     />
                 }
-                selected={(localizationSettings.AvailableLocales.split(',')) || []}
+                selected={localizationSettings.AvailableLocales.split(',') || []}
                 disabled={props.disabled}
                 setByEnv={props.setByEnv}
                 onChange={(changedId, value) => handleChange(changedId, value.join(','))}
-                noOptionsMessage={
-                    <FormattedMessage {...messages.availableLocalesNoResults}/>
-                }
+                noOptionsMessage={<FormattedMessage {...messages.availableLocalesNoResults} />}
             />
         </AdminPanel>
     );

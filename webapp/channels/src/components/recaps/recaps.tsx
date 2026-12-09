@@ -53,21 +53,24 @@ const Recaps = () => {
     const [isLoading, setIsLoading] = useState(true);
 
     // Handle tab change: update state and URL
-    const handleTabChange = useCallback((tab: TabName) => {
-        setActiveTab(tab);
+    const handleTabChange = useCallback(
+        (tab: TabName) => {
+            setActiveTab(tab);
 
-        // Update URL with the new tab parameter using replace to avoid polluting history
-        const newSearchParams = new URLSearchParams(location.search);
-        if (tab === 'unread') {
-            // Remove tab param for default tab to keep URL clean
-            newSearchParams.delete('tab');
-        } else {
-            newSearchParams.set('tab', tab);
-        }
-        const newSearch = newSearchParams.toString();
-        const newUrl = newSearch ? `${location.pathname}?${newSearch}` : location.pathname;
-        history.replace(newUrl);
-    }, [history, location.pathname, location.search]);
+            // Update URL with the new tab parameter using replace to avoid polluting history
+            const newSearchParams = new URLSearchParams(location.search);
+            if (tab === 'unread') {
+                // Remove tab param for default tab to keep URL clean
+                newSearchParams.delete('tab');
+            } else {
+                newSearchParams.set('tab', tab);
+            }
+            const newSearch = newSearchParams.toString();
+            const newUrl = newSearch ? `${location.pathname}?${newSearch}` : location.pathname;
+            history.replace(newUrl);
+        },
+        [history, location.pathname, location.search],
+    );
     const enableAIRecaps = useGetFeatureFlagValue('EnableAIRecaps');
     const agentsBridgeEnabled = useGetAgentsBridgeEnabled();
 
@@ -108,14 +111,16 @@ const Recaps = () => {
 
     // Redirect if feature flag is disabled
     if (enableAIRecaps !== 'true') {
-        return <Redirect to='/'/>;
+        return <Redirect to='/' />;
     }
 
     const handleAddRecap = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CREATE_RECAP_MODAL,
-            dialogType: CreateRecapModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CREATE_RECAP_MODAL,
+                dialogType: CreateRecapModal,
+            }),
+        );
     };
 
     const handleEditScheduledRecap = (id: string) => {
@@ -126,13 +131,15 @@ const Recaps = () => {
             return;
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CREATE_RECAP_MODAL,
-            dialogType: CreateRecapModal,
-            dialogProps: {
-                editScheduledRecap: scheduledRecapToEdit,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CREATE_RECAP_MODAL,
+                dialogType: CreateRecapModal,
+                dialogProps: {
+                    editScheduledRecap: scheduledRecapToEdit,
+                },
+            }),
+        );
     };
 
     const displayedRecaps = activeTab === 'unread' ? unreadRecaps : readRecaps;
@@ -154,7 +161,7 @@ const Recaps = () => {
             />
         );
     } else {
-        recapsContent = <RecapsList recaps={displayedRecaps}/>;
+        recapsContent = <RecapsList recaps={displayedRecaps} />;
     }
 
     return (
@@ -162,11 +169,9 @@ const Recaps = () => {
             <div className='recaps-header'>
                 <div className='recaps-header-left'>
                     <div className='recaps-title-container'>
-                        <i className='icon icon-robot-outline'/>
-                        <h1 className='recaps-title'>
-                            {formatMessage({id: 'recaps.title', defaultMessage: 'Recaps'})}
-                        </h1>
-                        <RecapUsageBadge/>
+                        <i className='icon icon-robot-outline' />
+                        <h1 className='recaps-title'>{formatMessage({id: 'recaps.title', defaultMessage: 'Recaps'})}</h1>
+                        <RecapUsageBadge />
                     </div>
                     <div className='recaps-tabs'>
                         <button
@@ -195,17 +200,19 @@ const Recaps = () => {
                         size='small'
                         onClick={handleAddRecap}
                         disabled={!agentsBridgeEnabled.available}
-                        title={agentsBridgeEnabled.available ? undefined : formatMessage({id: 'recaps.addRecap.disabled', defaultMessage: 'Agents Bridge is not enabled'})}
-                        leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                        title={
+                            agentsBridgeEnabled.available
+                                ? undefined
+                                : formatMessage({id: 'recaps.addRecap.disabled', defaultMessage: 'Agents Bridge is not enabled'})
+                        }
+                        leadingIcon={<Icon glyph={<PlusIcon />} />}
                     >
                         {formatMessage({id: 'recaps.addRecap', defaultMessage: 'Add a recap'})}
                     </Button>
                 )}
             </div>
 
-            <div className='recaps-content'>
-                {recapsContent}
-            </div>
+            <div className='recaps-content'>{recapsContent}</div>
         </div>
     );
 };

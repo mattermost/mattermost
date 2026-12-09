@@ -18,10 +18,7 @@ import ChannelPermissionGate from 'components/permissions_gates/channel_permissi
 
 import {useChannelKind} from 'hooks/useChannelKind';
 import type {KindMessages} from 'utils/channel_kind';
-import {
-    Constants,
-    ModalIdentifiers,
-} from 'utils/constants';
+import {Constants, ModalIdentifiers} from 'utils/constants';
 import {isChannelNamesMap} from 'utils/text_formatting';
 
 import {ChannelHeaderTextPopover} from './channel_header_text_popover';
@@ -38,7 +35,7 @@ export default function ChannelHeaderText(props: Props) {
     const isGroupChannel = props.channel.type === Constants.GM_CHANNEL;
     const isBotDMChannel = isDirectChannel && (props.dmUser?.is_bot ?? false);
     const isPrivateChannel = props.channel.type === Constants.PRIVATE_CHANNEL;
-    const headerText = isBotDMChannel ? props.dmUser?.bot_description ?? '' : props.channel?.header ?? '';
+    const headerText = isBotDMChannel ? (props.dmUser?.bot_description ?? '') : (props.channel?.header ?? '');
     const hasHeaderText = headerText.trim().length > 0;
 
     // If it has a channel then show the channel irrespective of the channel type/state etc
@@ -46,9 +43,7 @@ export default function ChannelHeaderText(props: Props) {
         return (
             <ChannelHeaderTextPopover
                 text={headerText}
-                channelMentionsNameMap={
-                    isChannelNamesMap(props.channel?.props?.channel_mentions) ? props.channel.props.channel_mentions : undefined
-                }
+                channelMentionsNameMap={isChannelNamesMap(props.channel?.props?.channel_mentions) ? props.channel.props.channel_mentions : undefined}
             />
         );
     }
@@ -65,7 +60,7 @@ export default function ChannelHeaderText(props: Props) {
     }
 
     if (isDirectChannel || isGroupChannel) {
-        return <AddChannelHeaderTextButton channel={props.channel}/>;
+        return <AddChannelHeaderTextButton channel={props.channel} />;
     }
 
     // should show option to add channel header text for any channel
@@ -74,11 +69,9 @@ export default function ChannelHeaderText(props: Props) {
         <ChannelPermissionGate
             channelId={props.channel.id}
             teamId={props.teamId}
-            permissions={[
-                isPrivateChannel ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES,
-            ]}
+            permissions={[isPrivateChannel ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES]}
         >
-            <AddChannelHeaderTextButton channel={props.channel}/>
+            <AddChannelHeaderTextButton channel={props.channel} />
         </ChannelPermissionGate>
     );
 }
@@ -99,11 +92,13 @@ function AddChannelHeaderTextButton({channel}: {channel: Channel}) {
     const channelKind = useChannelKind(channel);
 
     function handleClick() {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
-            dialogType: EditChannelHeaderModal,
-            dialogProps: {channel},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+                dialogType: EditChannelHeaderModal,
+                dialogProps: {channel},
+            }),
+        );
     }
 
     return (
@@ -111,7 +106,7 @@ function AddChannelHeaderTextButton({channel}: {channel: Channel}) {
             className='header-placeholder style--none'
             onClick={handleClick}
         >
-            <FormattedMessage {...addHeaderMessages[channelKind]}/>
+            <FormattedMessage {...addHeaderMessages[channelKind]} />
             <i
                 className='icon icon-pencil-outline edit-icon'
                 aria-hidden={true}

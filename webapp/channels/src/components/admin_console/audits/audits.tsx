@@ -30,17 +30,9 @@ const messages = defineMessages({
     reload: {id: 'admin.audits.reload', defaultMessage: 'Reload User Activity Logs'},
 });
 
-export const searchableStrings = [
-    messages.title,
-    messages.reload,
-];
+export const searchableStrings = [messages.title, messages.reload];
 
-const Audits = ({
-    isLicensed,
-    audits,
-    isDisabled,
-    actions,
-}: Props) => {
+const Audits = ({isLicensed, audits, isDisabled, actions}: Props) => {
     const [isLoadingAudits, setIsLoadingAudits] = useState(true);
 
     useEffect(() => {
@@ -58,15 +50,15 @@ const Audits = ({
 
     const renderComplianceReports = () => {
         if (!isLicensed) {
-            return <div/>;
+            return <div />;
         }
-        return <ComplianceReports readOnly={isDisabled}/>;
+        return <ComplianceReports readOnly={isDisabled} />;
     };
 
     let content = null;
 
     if (isLoadingAudits) {
-        content = <LoadingScreen/>;
+        content = <LoadingScreen />;
     } else {
         content = (
             <AuditTable
@@ -90,15 +82,13 @@ const Audits = ({
                         type='button'
                         emphasis='tertiary'
                         onClick={reload}
-                        leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
+                        leadingIcon={<Icon glyph={<RefreshIcon />} />}
                     >
-                        <FormattedMessage {...messages.reload}/>
+                        <FormattedMessage {...messages.reload} />
                     </Button>
                 }
             >
-                <div className='compliance-panel__table'>
-                    {content}
-                </div>
+                <div className='compliance-panel__table'>{content}</div>
             </AdminPanel>
         </>
     );

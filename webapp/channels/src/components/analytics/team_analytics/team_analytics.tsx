@@ -33,7 +33,6 @@ import {formatPostsPerDayData, formatUsersWithPostsPerDayData, synchronizeChartL
 const LAST_ANALYTICS_TEAM = 'last_analytics_team';
 
 type Props = {
-
     /*
      * Array of team objects
      */
@@ -54,7 +53,6 @@ type Props = {
     stats: RelationOneToOne<Team, AnalyticsState>;
 
     actions: {
-
         /*
          * Function to get teams
          */
@@ -63,7 +61,13 @@ type Props = {
         /*
          * Function to get users in a team
          */
-        getProfilesInTeam: (teamId: string, page: number, perPage?: number, sort?: string, options?: undefined) => Promise<{
+        getProfilesInTeam: (
+            teamId: string,
+            page: number,
+            perPage?: number,
+            sort?: string,
+            options?: undefined,
+        ) => Promise<{
             data?: UserProfile[];
         }>;
 
@@ -82,7 +86,10 @@ type State = {
 
 const messages = defineMessages({
     title: {id: 'analytics.team.title', defaultMessage: 'Team Statistics for {team}'},
-    info: {id: 'analytics.system.info', defaultMessage: 'Use data for only the chosen team. Exclude posts in direct message channels that are not tied to a team.'},
+    info: {
+        id: 'analytics.system.info',
+        defaultMessage: 'Use data for only the chosen team. Exclude posts in direct message channels that are not tied to a team.',
+    },
     totalPosts: {id: 'analytics.team.totalPosts', defaultMessage: 'Total Posts'},
     activeUsers: {id: 'analytics.team.activeUsers', defaultMessage: 'Active Users With Posts'},
     publicChannels: {id: 'analytics.team.publicChannels', defaultMessage: 'Public Channels'},
@@ -171,7 +178,7 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
 
     public render(): JSX.Element {
         if (this.props.teams.length === 0 || !this.state.team || !this.props.stats[this.state.team.id]) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         if (this.state.team == null) {
@@ -199,7 +206,7 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
                 className='banner'
             >
                 <div className='banner__content'>
-                    <FormattedMessage {...messages.info}/>
+                    <FormattedMessage {...messages.info} />
                 </div>
             </div>
         );
@@ -218,7 +225,7 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
                             id='analytics.system.infoAndSkippedIntensiveQueries1'
                             defaultMessage='Use data for only the chosen team. Exclude posts in direct message channels that are not tied to a team.'
                         />
-                        <p/>
+                        <p />
                         <FormattedMessage
                             id='analytics.system.infoAndSkippedIntensiveQueries2'
                             defaultMessage='To maximize performance, some statistics are disabled. You can <link>re-enable them in config.json</link>.'
@@ -240,7 +247,7 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
             totalPostsCount = (
                 <StatisticCount
                     id='totalPosts'
-                    title={<FormattedMessage {...messages.totalPosts}/>}
+                    title={<FormattedMessage {...messages.totalPosts} />}
                     icon='fa-comment'
                     count={this.getStatValue(stats[StatTypes.TOTAL_POSTS])}
                 />
@@ -250,7 +257,7 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
                 <div className='row'>
                     <LineChart
                         key={this.state.team.id}
-                        title={<FormattedMessage {...messages.totalPosts}/>}
+                        title={<FormattedMessage {...messages.totalPosts} />}
                         id='totalPosts'
                         data={postCountsDay}
                         width={740}
@@ -263,7 +270,7 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
                 <div className='row'>
                     <LineChart
                         key={this.state.team.id}
-                        title={<FormattedMessage {...messages.activeUsers}/>}
+                        title={<FormattedMessage {...messages.activeUsers} />}
                         id='activeUsersWithPosts'
                         data={userCountsWithPostsDay}
                         width={740}
@@ -276,26 +283,28 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
         const recentActiveUsers = formatRecentUsersData(this.state.recentlyActiveUsers!, this.props.locale);
         const newlyCreatedUsers = formatNewUsersData(this.state.newUsers!, this.props.locale);
 
-        const teams = this.props.teams.sort((a, b) => {
-            const aName = a.display_name.toUpperCase();
-            const bName = b.display_name.toUpperCase();
-            if (aName === bName) {
-                return 0;
-            }
-            if (aName > bName) {
-                return 1;
-            }
-            return -1;
-        }).map((team) => {
-            return (
-                <option
-                    key={team.id}
-                    value={team.id}
-                >
-                    {team.display_name}
-                </option>
-            );
-        });
+        const teams = this.props.teams
+            .sort((a, b) => {
+                const aName = a.display_name.toUpperCase();
+                const bName = b.display_name.toUpperCase();
+                if (aName === bName) {
+                    return 0;
+                }
+                if (aName > bName) {
+                    return 1;
+                }
+                return -1;
+            })
+            .map((team) => {
+                return (
+                    <option
+                        key={team.id}
+                        value={team.id}
+                    >
+                        {team.display_name}
+                    </option>
+                );
+            });
 
         return (
             <div className='wrapper--fixed team_statistics'>
@@ -337,13 +346,13 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
                             />
                             <StatisticCount
                                 id='publicChannels'
-                                title={<FormattedMessage {...messages.publicChannels}/>}
+                                title={<FormattedMessage {...messages.publicChannels} />}
                                 icon='fa-globe'
                                 count={this.getStatValue(stats[StatTypes.TOTAL_PUBLIC_CHANNELS])}
                             />
                             <StatisticCount
                                 id='privateChannels'
-                                title={<FormattedMessage {...messages.privateGroups}/>}
+                                title={<FormattedMessage {...messages.privateGroups} />}
                                 icon='fa-lock'
                                 count={this.getStatValue(stats[StatTypes.TOTAL_PRIVATE_GROUPS])}
                             />
@@ -354,12 +363,12 @@ export default class TeamAnalytics extends React.PureComponent<Props, State> {
                         <div className='row'>
                             <TableChart
                                 id='recentActiveUsers'
-                                title={<FormattedMessage {...messages.recentUsers}/>}
+                                title={<FormattedMessage {...messages.recentUsers} />}
                                 data={recentActiveUsers}
                             />
                             <TableChart
                                 id='newlyCreatedUsers'
-                                title={<FormattedMessage {...messages.newlyCreated}/>}
+                                title={<FormattedMessage {...messages.newlyCreated} />}
                                 data={newlyCreatedUsers}
                             />
                         </div>

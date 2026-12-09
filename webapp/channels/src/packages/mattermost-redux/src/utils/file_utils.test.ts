@@ -38,30 +38,20 @@ describe('FileUtils', () => {
 
     it('getFileMiniPreviewUrl', () => {
         expect(FileUtils.getFileMiniPreviewUrl(TestHelper.getFileInfoMock({}))).toEqual(undefined);
-        expect(FileUtils.getFileMiniPreviewUrl(TestHelper.getFileInfoMock({mime_type: 'mime_type', mini_preview: 'mini_preview'}))).toEqual('data:mime_type;base64,mini_preview');
+        expect(FileUtils.getFileMiniPreviewUrl(TestHelper.getFileInfoMock({mime_type: 'mime_type', mini_preview: 'mini_preview'}))).toEqual(
+            'data:mime_type;base64,mini_preview',
+        );
     });
 
     it('sortFileInfos', () => {
         const testCases = [
             {
-                inputFileInfos: [
-                    TestHelper.getFileInfoMock({name: 'aaa', create_at: 100}),
-                    TestHelper.getFileInfoMock({name: 'bbb', create_at: 200}),
-                ],
-                outputFileInfos: [
-                    TestHelper.getFileInfoMock({name: 'aaa', create_at: 100}),
-                    TestHelper.getFileInfoMock({name: 'bbb', create_at: 200}),
-                ],
+                inputFileInfos: [TestHelper.getFileInfoMock({name: 'aaa', create_at: 100}), TestHelper.getFileInfoMock({name: 'bbb', create_at: 200})],
+                outputFileInfos: [TestHelper.getFileInfoMock({name: 'aaa', create_at: 100}), TestHelper.getFileInfoMock({name: 'bbb', create_at: 200})],
             },
             {
-                inputFileInfos: [
-                    TestHelper.getFileInfoMock({name: 'bbb', create_at: 200}),
-                    TestHelper.getFileInfoMock({name: 'aaa', create_at: 100}),
-                ],
-                outputFileInfos: [
-                    TestHelper.getFileInfoMock({name: 'aaa', create_at: 100}),
-                    TestHelper.getFileInfoMock({name: 'bbb', create_at: 200}),
-                ],
+                inputFileInfos: [TestHelper.getFileInfoMock({name: 'bbb', create_at: 200}), TestHelper.getFileInfoMock({name: 'aaa', create_at: 100})],
+                outputFileInfos: [TestHelper.getFileInfoMock({name: 'aaa', create_at: 100}), TestHelper.getFileInfoMock({name: 'bbb', create_at: 200})],
             },
             {
                 inputFileInfos: [

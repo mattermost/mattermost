@@ -63,43 +63,47 @@ export default class AppCommandProvider extends Provider {
             return false;
         }
 
-        this.debounceServerRequest(() => this.appCommandParser.getSuggestions(pretext).then((suggestions) => {
-            const element: React.ElementType[] = [];
-            const matches = suggestions.map((suggestion) => {
-                switch (suggestion.type) {
-                case COMMAND_SUGGESTION_USER:
-                    element.push(AtMentionSuggestion);
-                    return {...suggestion.item! as UserProfile, type: Constants.Integrations.COMMAND};
-                case COMMAND_SUGGESTION_CHANNEL:
-                    element.push(ChannelMentionSuggestion);
-                    return {channel: suggestion.item! as Channel, type: Constants.Integrations.COMMAND};
-                default:
-                    element.push(CommandSuggestion);
-                    return {
-                        ...suggestion,
-                        Complete: '/' + suggestion.Complete,
-                        Suggestion: '/' + suggestion.Suggestion,
-                        type: Constants.Integrations.COMMAND,
-                    };
-                }
-            });
+        this.debounceServerRequest(() =>
+            this.appCommandParser.getSuggestions(pretext).then((suggestions) => {
+                const element: React.ElementType[] = [];
+                const matches = suggestions.map((suggestion) => {
+                    switch (suggestion.type) {
+                        case COMMAND_SUGGESTION_USER:
+                            element.push(AtMentionSuggestion);
+                            return {...(suggestion.item! as UserProfile), type: Constants.Integrations.COMMAND};
+                        case COMMAND_SUGGESTION_CHANNEL:
+                            element.push(ChannelMentionSuggestion);
+                            return {channel: suggestion.item! as Channel, type: Constants.Integrations.COMMAND};
+                        default:
+                            element.push(CommandSuggestion);
+                            return {
+                                ...suggestion,
+                                Complete: '/' + suggestion.Complete,
+                                Suggestion: '/' + suggestion.Suggestion,
+                                type: Constants.Integrations.COMMAND,
+                            };
+                    }
+                });
 
-            const terms = suggestions.map((suggestion) => '/' + suggestion.Complete);
+                const terms = suggestions.map((suggestion) => '/' + suggestion.Complete);
 
-            resultCallback({
-                matchedPretext: pretext,
-                groups: [{
-                    key: 'appCommands',
-                    label: defineMessage({
-                        id: 'suggestion.commands',
-                        defaultMessage: 'Commands',
-                    }),
-                    terms,
-                    items: matches,
-                    components: element,
-                }],
-            });
-        }));
+                resultCallback({
+                    matchedPretext: pretext,
+                    groups: [
+                        {
+                            key: 'appCommands',
+                            label: defineMessage({
+                                id: 'suggestion.commands',
+                                defaultMessage: 'Commands',
+                            }),
+                            terms,
+                            items: matches,
+                            components: element,
+                        },
+                    ],
+                });
+            }),
+        );
         return true;
     }
 

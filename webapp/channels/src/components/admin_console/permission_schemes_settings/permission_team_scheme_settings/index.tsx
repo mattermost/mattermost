@@ -44,16 +44,19 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadRolesIfNeeded,
-            loadScheme,
-            loadSchemeTeams,
-            editRole,
-            patchScheme,
-            updateTeamScheme,
-            createScheme,
-            setNavigationBlocked,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadRolesIfNeeded,
+                loadScheme,
+                loadSchemeTeams,
+                editRole,
+                patchScheme,
+                updateTeamScheme,
+                createScheme,
+                setNavigationBlocked,
+            },
+            dispatch,
+        ),
     };
 }
 

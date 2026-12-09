@@ -32,7 +32,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
     });
 
     test('renders a "New attribute" button that navigates to the create page', async () => {
-        renderWithContext(<GlobalAttributes/>);
+        renderWithContext(<GlobalAttributes />);
 
         await userEvent.click(screen.getByRole('button', {name: 'New attribute'}));
 
@@ -40,13 +40,13 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
     });
 
     test('disables the New attribute button when the page is read-only', async () => {
-        renderWithContext(<GlobalAttributes disabled={true}/>);
+        renderWithContext(<GlobalAttributes disabled={true} />);
 
         expect(screen.getByRole('button', {name: 'New attribute'})).toBeDisabled();
     });
 
     test('renders the header and section frame, and renders the attributes table', async () => {
-        renderWithContext(<GlobalAttributes/>);
+        renderWithContext(<GlobalAttributes />);
 
         // * Title, subtitle, and the create action all live inside the AdminHeader
         // bar (not a separate boxed section below it) — the page has one title,
@@ -59,10 +59,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
 
         // Content container is a real AdminPanel, scoped with GlobalAttributes__panel
         // for this page's wider max-width and table-radius overflow clipping.
-        expect(screen.getByTestId('global_attributes')).toHaveClass(
-            'AdminPanel',
-            'GlobalAttributes__panel',
-        );
+        expect(screen.getByTestId('global_attributes')).toHaveClass('AdminPanel', 'GlobalAttributes__panel');
 
         await waitFor(() => {
             expect(screen.getByTestId('global-attributes-empty')).toBeInTheDocument();
@@ -113,13 +110,11 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
 
         // The server does the matching, so the mock answers by the term it is sent.
         searchGlobalAttributes.mockImplementation(async ({term}) => {
-            const rows = fields.
-                filter((field) => !term || String(field.attrs?.display_name).toLowerCase().includes(term)).
-                map(rowFor);
+            const rows = fields.filter((field) => !term || String(field.attrs?.display_name).toLowerCase().includes(term)).map(rowFor);
             return {rows};
         });
 
-        renderWithContext(<GlobalAttributes/>);
+        renderWithContext(<GlobalAttributes />);
 
         expect(await screen.findByText('Clearance')).toBeInTheDocument();
         expect(screen.getByText('Department')).toBeInTheDocument();
@@ -152,16 +147,18 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         const shownSource = () => within(screen.getByTestId('global-attributes-source-filter')).getByRole('textbox', {hidden: true});
 
         test('renders beside the search field, defaulting to All, and sends no source', async () => {
-            renderWithContext(<GlobalAttributes/>);
+            renderWithContext(<GlobalAttributes />);
 
-            expect(screen.getByTestId('global-attributes-search').closest('.GlobalAttributes__actions')).toContainElement(screen.getByTestId('global-attributes-source-filter'));
+            expect(screen.getByTestId('global-attributes-search').closest('.GlobalAttributes__actions')).toContainElement(
+                screen.getByTestId('global-attributes-source-filter'),
+            );
             expect(shownSource()).toHaveValue('All');
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
             expect(searchGlobalAttributes.mock.calls[0][0].source).toBeUndefined();
         });
 
         test('picking a source requests it, and All drops it again', async () => {
-            renderWithContext(<GlobalAttributes/>);
+            renderWithContext(<GlobalAttributes />);
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await pickSource('AD/LDAP');
@@ -177,7 +174,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('combines with the search term', async () => {
-            renderWithContext(<GlobalAttributes/>);
+            renderWithContext(<GlobalAttributes />);
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await pickSource('SAML');
@@ -189,7 +186,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('stays usable when the page is read-only, like the search field', async () => {
-            renderWithContext(<GlobalAttributes disabled={true}/>);
+            renderWithContext(<GlobalAttributes disabled={true} />);
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await pickSource('Plugin');
@@ -200,7 +197,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('Clear filters in the no-match state resets the search and the source', async () => {
-            renderWithContext(<GlobalAttributes/>);
+            renderWithContext(<GlobalAttributes />);
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await userEvent.type(screen.getByTestId('global-attributes-search'), 'zzz');
@@ -246,7 +243,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         const lastSearch = () => searchGlobalAttributes.mock.calls[searchGlobalAttributes.mock.calls.length - 1][0];
 
         test('renders beside the source filter, defaulting to All, and sends no resource type', async () => {
-            renderWithContext(<GlobalAttributes/>, stateOffering());
+            renderWithContext(<GlobalAttributes />, stateOffering());
 
             expect(screen.getByTestId('global-attributes-source-filter').closest('.GlobalAttributes__actions')).toContainElement(trigger());
             expect(shownResourceType()).toHaveValue('All');
@@ -255,7 +252,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('offers only the resource types the server allows', async () => {
-            renderWithContext(<GlobalAttributes/>, stateOffering({channel: false}));
+            renderWithContext(<GlobalAttributes />, stateOffering({channel: false}));
 
             await userEvent.click(trigger());
 
@@ -263,7 +260,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('is not shown when users are the only resource type on offer', async () => {
-            renderWithContext(<GlobalAttributes/>, stateOffering({channel: false, post: false}));
+            renderWithContext(<GlobalAttributes />, stateOffering({channel: false, post: false}));
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             expect(screen.queryByTestId('global-attributes-resource-type-filter')).not.toBeInTheDocument();
@@ -271,7 +268,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('picking a resource type requests it, and All drops it again', async () => {
-            renderWithContext(<GlobalAttributes/>, stateOffering());
+            renderWithContext(<GlobalAttributes />, stateOffering());
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await pickResourceType('Channels');
@@ -285,7 +282,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('combines with the search term and the source', async () => {
-            renderWithContext(<GlobalAttributes/>, stateOffering());
+            renderWithContext(<GlobalAttributes />, stateOffering());
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await pickResourceType('Posts');
@@ -298,7 +295,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('Clear filters in the no-match state resets the resource type with the search and source', async () => {
-            renderWithContext(<GlobalAttributes/>, stateOffering());
+            renderWithContext(<GlobalAttributes />, stateOffering());
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await pickResourceType('Users');
@@ -318,7 +315,7 @@ describe('components/admin_console/global_attributes/GlobalAttributes', () => {
         });
 
         test('drops a picked type the server stops offering', async () => {
-            const {replaceStoreState} = renderWithContext(<GlobalAttributes/>, stateOffering());
+            const {replaceStoreState} = renderWithContext(<GlobalAttributes />, stateOffering());
             await waitFor(() => expect(searchGlobalAttributes).toHaveBeenCalledTimes(1));
 
             await pickResourceType('Channels');

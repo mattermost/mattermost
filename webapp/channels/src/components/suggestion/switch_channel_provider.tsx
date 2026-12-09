@@ -33,12 +33,7 @@ import {
 } from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getMyPreferences, isGroupChannelManuallyVisible, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
-import {
-    getActiveTeamsList,
-    getCurrentTeamId,
-    getMyTeams,
-    getTeam,
-} from 'mattermost-redux/selectors/entities/teams';
+import {getActiveTeamsList, getCurrentTeamId, getMyTeams, getTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getThreadCountsInCurrentTeam} from 'mattermost-redux/selectors/entities/threads';
 import {
     getCurrentUserId,
@@ -134,305 +129,307 @@ type Props = SuggestionProps<WrappedChannel> & {
     hasPendingJoinRequest: boolean;
 };
 
-export const SwitchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
-    id,
-    item,
-    channelMember: member,
-    collapsedThreads,
-    dmChannelTeammate: teammate,
-    hasDraft,
-    isPartOfOnlyOneTeam,
-    status,
-    team,
-    discoverableNonMember,
-    hasPendingJoinRequest,
-    ...otherProps
-}, ref) => {
-    const {formatMessage} = useIntl();
+export const SwitchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(
+    (
+        {
+            id,
+            item,
+            channelMember: member,
+            collapsedThreads,
+            dmChannelTeammate: teammate,
+            hasDraft,
+            isPartOfOnlyOneTeam,
+            status,
+            team,
+            discoverableNonMember,
+            hasPendingJoinRequest,
+            ...otherProps
+        },
+        ref,
+    ) => {
+        const {formatMessage} = useIntl();
 
-    const channel = item.channel;
-    const channelIsArchived = channel.delete_at && channel.delete_at !== 0;
+        const channel = item.channel;
+        const channelIsArchived = channel.delete_at && channel.delete_at !== 0;
 
-    const currentUserId = useSelector(getCurrentUserId);
+        const currentUserId = useSelector(getCurrentUserId);
 
-    const channelNameRef = useRef<HTMLSpanElement>(null);
-    const [isChannelNameTruncated, setIsChannelNameTruncated] = useState(false);
-    const teamNameRef = useRef<HTMLSpanElement>(null);
-    const [isTeamNameTruncated, setIsTeamNameTruncated] = useState(false);
+        const channelNameRef = useRef<HTMLSpanElement>(null);
+        const [isChannelNameTruncated, setIsChannelNameTruncated] = useState(false);
+        const teamNameRef = useRef<HTMLSpanElement>(null);
+        const [isTeamNameTruncated, setIsTeamNameTruncated] = useState(false);
 
-    const ids = usePrefixedIds(id, {
-        name: null,
-        channelType: null,
-        description: null,
-        sharedIcon: null,
-        tag: null,
-        teamName: null,
-        unreadBadge: null,
-    });
+        const ids = usePrefixedIds(id, {
+            name: null,
+            channelType: null,
+            description: null,
+            sharedIcon: null,
+            tag: null,
+            teamName: null,
+            unreadBadge: null,
+        });
 
-    let badge = null;
-    if ((member && member.notify_props) || item.unread_mentions) {
-        let unreadMentions;
-        if (item.unread_mentions) {
-            unreadMentions = item.unread_mentions;
-        } else {
-            unreadMentions = collapsedThreads ? member.mention_count_root : member.mention_count;
+        let badge = null;
+        if ((member && member.notify_props) || item.unread_mentions) {
+            let unreadMentions;
+            if (item.unread_mentions) {
+                unreadMentions = item.unread_mentions;
+            } else {
+                unreadMentions = collapsedThreads ? member.mention_count_root : member.mention_count;
+            }
+            if (unreadMentions > 0 && !channelIsArchived) {
+                badge = (
+                    <div
+                        id={ids.unreadBadge}
+                        className={classNames('suggestion-list_unread-mentions', isPartOfOnlyOneTeam ? 'position-end' : '')}
+                        aria-label={formatMessage(
+                            {
+                                id: 'channel_switch_modal.unreadMentions',
+                                defaultMessage: '{count, number} {count, plural, one {unread notification} other {unread notifications}}',
+                            },
+                            {
+                                count: unreadMentions,
+                            },
+                        )}
+                    >
+                        <span className='badge'>{unreadMentions}</span>
+                    </div>
+                );
+            }
         }
-        if (unreadMentions > 0 && !channelIsArchived) {
-            badge = (
-                <div
-                    id={ids.unreadBadge}
-                    className={classNames('suggestion-list_unread-mentions', (isPartOfOnlyOneTeam ? 'position-end' : ''))}
+
+        let name = channel.display_name;
+        let description = '~' + channel.name;
+        let icon;
+        if (channelIsArchived) {
+            icon = (
+                <span
+                    id={ids.channelType}
+                    className='suggestion-list__icon suggestion-list__icon--large'
                     aria-label={formatMessage({
-                        id: 'channel_switch_modal.unreadMentions',
-                        defaultMessage: '{count, number} {count, plural, one {unread notification} other {unread notifications}}',
-                    }, {
-                        count: unreadMentions,
+                        id: 'suggestion.archived_channel',
+                        defaultMessage: 'Archived channel',
                     })}
                 >
-                    <span className='badge'>
-                        {unreadMentions}
+                    {isRealChannel(channel) ? <ChannelTypeIcon channel={channel} /> : <i className='icon icon-archive-outline' />}
+                </span>
+            );
+        } else if (hasDraft) {
+            icon = (
+                <span
+                    id={ids.channelType}
+                    className='suggestion-list__icon suggestion-list__icon--large'
+                    aria-label={formatMessage({
+                        id: 'channel_switch_modal.has_draft',
+                        defaultMessage: 'Has draft',
+                    })}
+                >
+                    <i className='icon icon-pencil-outline' />
+                </span>
+            );
+        } else if (channel.type === Constants.OPEN_CHANNEL) {
+            icon = (
+                <span
+                    id={ids.channelType}
+                    className='suggestion-list__icon suggestion-list__icon--large'
+                    aria-label={formatMessage({
+                        id: 'suggestion.public_channel',
+                        defaultMessage: 'Public channel',
+                    })}
+                >
+                    {isRealChannel(channel) && <ChannelTypeIcon channel={channel} />}
+                </span>
+            );
+        } else if (channel.type === Constants.PRIVATE_CHANNEL) {
+            icon = (
+                <span
+                    id={ids.channelType}
+                    className='suggestion-list__icon suggestion-list__icon--large'
+                    aria-label={formatMessage({
+                        id: 'suggestion.private_channel',
+                        defaultMessage: 'Private channel',
+                    })}
+                >
+                    {isRealChannel(channel) && <ChannelTypeIcon channel={channel} />}
+                </span>
+            );
+        } else if (channel.type === Constants.THREADS) {
+            icon = (
+                <span className='suggestion-list__icon suggestion-list__icon--large'>
+                    <i className='icon icon-message-text-outline' />
+                </span>
+            );
+        } else if (channel.type === Constants.GM_CHANNEL) {
+            icon = (
+                <span
+                    id={ids.channelType}
+                    aria-label={formatMessage({
+                        id: 'suggestion.group_channel',
+                        defaultMessage: 'Group channel',
+                    })}
+                    className='suggestion-list__icon suggestion-list__icon--large'
+                >
+                    <div className='status status--group'>{'G'}</div>
+                </span>
+            );
+        } else if (teammate) {
+            icon = (
+                <ProfilePicture
+                    src={Utils.imageURLForUser(teammate.id, teammate.last_picture_update)}
+                    status={teammate.is_bot ? undefined : status}
+                    size='sm'
+                />
+            );
+        }
+
+        let tag = null;
+        let customStatus = null;
+        if (channel.type === Constants.DM_CHANNEL && teammate) {
+            if (teammate && teammate.is_bot) {
+                tag = <BotTag />;
+            } else if (isGuest(teammate ? teammate.roles : '')) {
+                tag = <GuestTag />;
+            }
+
+            customStatus = (
+                <CustomStatusEmoji
+                    showTooltip={true}
+                    userID={teammate.id}
+                    emojiStyle={{
+                        marginBottom: 2,
+                    }}
+                />
+            );
+
+            let deactivated = '';
+            if (teammate.delete_at) {
+                deactivated = ' - ' + formatMessage({id: 'channel_switch_modal.deactivated', defaultMessage: 'Deactivated'});
+            }
+
+            if (channel.display_name && !(teammate && teammate.is_bot)) {
+                description = '@' + teammate.username + deactivated;
+            } else {
+                name = teammate.username;
+                if (teammate.id === currentUserId) {
+                    name += ' ' + formatMessage({id: 'suggestion.user.isCurrent', defaultMessage: '(you)'});
+                }
+                description = deactivated;
+            }
+        } else if (channel.type === Constants.GM_CHANNEL) {
+            // remove the slug from the option
+            name = channel.display_name;
+            description = '';
+        }
+
+        let sharedIcon = null;
+        if (isRealChannel(channel) && channel.shared) {
+            sharedIcon = (
+                <span id={ids.sharedIcon}>
+                    <SharedChannelIndicator className='shared-channel-icon' />
+                </span>
+            );
+        }
+
+        let teamName = null;
+        if (isRealChannel(channel) && channel.team_id && team) {
+            teamName = (
+                <WithTooltip
+                    title={team.display_name}
+                    disabled={!isTeamNameTruncated}
+                >
+                    <span
+                        id={ids.teamName}
+                        ref={teamNameRef}
+                        className='ml-2 suggestion-list__team-name'
+                    >
+                        {team.display_name}
                     </span>
+                </WithTooltip>
+            );
+        }
+        const showSlug = (isPartOfOnlyOneTeam || channel.type === Constants.DM_CHANNEL) && channel.type !== Constants.THREADS;
+
+        Reflect.deleteProperty(otherProps, 'dispatch');
+
+        let discoverableAction = null;
+        if (discoverableNonMember && isRealChannel(channel) && !channelIsArchived) {
+            // Visual affordance only. Selecting the row (click, or ENTER via the
+            // suggestion list) bubbles to QuickSwitchModal.handleSubmit, which is
+            // the single place that requests or withdraws, keeping mouse and
+            // keyboard behavior consistent.
+            discoverableAction = (
+                <div className='suggestion-list__discoverable-action'>
+                    <Button
+                        emphasis={hasPendingJoinRequest ? 'tertiary' : 'primary'}
+                        size='small'
+                        tabIndex={-1}
+                    >
+                        {hasPendingJoinRequest
+                            ? formatMessage({id: 'more_channels.withdrawRequest', defaultMessage: 'Withdraw request'})
+                            : formatMessage({id: 'more_channels.requestToJoin', defaultMessage: 'Request to join'})}
+                    </Button>
                 </div>
             );
         }
-    }
 
-    let name = channel.display_name;
-    let description = '~' + channel.name;
-    let icon;
-    if (channelIsArchived) {
-        icon = (
-            <span
-                id={ids.channelType}
-                className='suggestion-list__icon suggestion-list__icon--large'
-                aria-label={formatMessage({
-                    id: 'suggestion.archived_channel',
-                    defaultMessage: 'Archived channel',
-                })}
+        useLayoutEffect(() => {
+            const channelEl = channelNameRef.current;
+            setIsChannelNameTruncated(Boolean(channelEl && channelEl.scrollWidth > channelEl.clientWidth));
+
+            const teamEl = teamNameRef.current;
+            setIsTeamNameTruncated(Boolean(teamEl && teamEl.scrollWidth > teamEl.clientWidth));
+        }, [name, description, showSlug, isPartOfOnlyOneTeam, team?.display_name, item.unread, channelIsArchived]);
+
+        return (
+            <SuggestionContainer
+                ref={ref}
+                id={id}
+                data-testid={channel.name}
+                item={item}
+                {...otherProps}
+                aria-labelledby={ids.name}
+                aria-describedby={joinIds(ids.unreadBadge, ids.description, ids.teamName, ids.channelType, ids.sharedIcon, ids.tag)}
             >
-                {isRealChannel(channel) ? (
-                    <ChannelTypeIcon channel={channel}/>
-                ) : (
-                    <i className='icon icon-archive-outline'/>
-                )}
-            </span>
-        );
-    } else if (hasDraft) {
-        icon = (
-            <span
-                id={ids.channelType}
-                className='suggestion-list__icon suggestion-list__icon--large'
-                aria-label={formatMessage({
-                    id: 'channel_switch_modal.has_draft',
-                    defaultMessage: 'Has draft',
-                })}
-            >
-                <i className='icon icon-pencil-outline'/>
-            </span>
-        );
-    } else if (channel.type === Constants.OPEN_CHANNEL) {
-        icon = (
-            <span
-                id={ids.channelType}
-                className='suggestion-list__icon suggestion-list__icon--large'
-                aria-label={formatMessage({
-                    id: 'suggestion.public_channel',
-                    defaultMessage: 'Public channel',
-                })}
-            >
-                {isRealChannel(channel) && <ChannelTypeIcon channel={channel}/>}
-            </span>
-        );
-    } else if (channel.type === Constants.PRIVATE_CHANNEL) {
-        icon = (
-            <span
-                id={ids.channelType}
-                className='suggestion-list__icon suggestion-list__icon--large'
-                aria-label={formatMessage({
-                    id: 'suggestion.private_channel',
-                    defaultMessage: 'Private channel',
-                })}
-            >
-                {isRealChannel(channel) && <ChannelTypeIcon channel={channel}/>}
-            </span>
-        );
-    } else if (channel.type === Constants.THREADS) {
-        icon = (
-            <span className='suggestion-list__icon suggestion-list__icon--large'>
-                <i className='icon icon-message-text-outline'/>
-            </span>
-        );
-    } else if (channel.type === Constants.GM_CHANNEL) {
-        icon = (
-            <span
-                id={ids.channelType}
-                aria-label={formatMessage({
-                    id: 'suggestion.group_channel',
-                    defaultMessage: 'Group channel',
-                })}
-                className='suggestion-list__icon suggestion-list__icon--large'
-            >
-                <div className='status status--group'>{'G'}</div>
-            </span>
-        );
-    } else if (teammate) {
-        icon = (
-            <ProfilePicture
-                src={Utils.imageURLForUser(teammate.id, teammate.last_picture_update)}
-                status={teammate.is_bot ? undefined : status}
-                size='sm'
-            />
-        );
-    }
-
-    let tag = null;
-    let customStatus = null;
-    if (channel.type === Constants.DM_CHANNEL && teammate) {
-        if (teammate && teammate.is_bot) {
-            tag = <BotTag/>;
-        } else if (isGuest(teammate ? teammate.roles : '')) {
-            tag = <GuestTag/>;
-        }
-
-        customStatus = (
-            <CustomStatusEmoji
-                showTooltip={true}
-                userID={teammate.id}
-                emojiStyle={{
-                    marginBottom: 2,
-                }}
-            />
-        );
-
-        let deactivated = '';
-        if (teammate.delete_at) {
-            deactivated = (' - ' + formatMessage({id: 'channel_switch_modal.deactivated', defaultMessage: 'Deactivated'}));
-        }
-
-        if (channel.display_name && !(teammate && teammate.is_bot)) {
-            description = '@' + teammate.username + deactivated;
-        } else {
-            name = teammate.username;
-            if (teammate.id === currentUserId) {
-                name += (' ' + formatMessage({id: 'suggestion.user.isCurrent', defaultMessage: '(you)'}));
-            }
-            description = deactivated;
-        }
-    } else if (channel.type === Constants.GM_CHANNEL) {
-        // remove the slug from the option
-        name = channel.display_name;
-        description = '';
-    }
-
-    let sharedIcon = null;
-    if (isRealChannel(channel) && channel.shared) {
-        sharedIcon = (
-            <span id={ids.sharedIcon}>
-                <SharedChannelIndicator
-                    className='shared-channel-icon'
-                />
-            </span>
-        );
-    }
-
-    let teamName = null;
-    if (isRealChannel(channel) && channel.team_id && team) {
-        teamName = (
-            <WithTooltip
-                title={team.display_name}
-                disabled={!isTeamNameTruncated}
-            >
-                <span
-                    id={ids.teamName}
-                    ref={teamNameRef}
-                    className='ml-2 suggestion-list__team-name'
-                >
-                    {team.display_name}
-                </span>
-            </WithTooltip>
-        );
-    }
-    const showSlug = (isPartOfOnlyOneTeam || channel.type === Constants.DM_CHANNEL) && channel.type !== Constants.THREADS;
-
-    Reflect.deleteProperty(otherProps, 'dispatch');
-
-    let discoverableAction = null;
-    if (discoverableNonMember && isRealChannel(channel) && !channelIsArchived) {
-        // Visual affordance only. Selecting the row (click, or ENTER via the
-        // suggestion list) bubbles to QuickSwitchModal.handleSubmit, which is
-        // the single place that requests or withdraws, keeping mouse and
-        // keyboard behavior consistent.
-        discoverableAction = (
-            <div className='suggestion-list__discoverable-action'>
-                <Button
-                    emphasis={hasPendingJoinRequest ? 'tertiary' : 'primary'}
-                    size='small'
-                    tabIndex={-1}
-                >
-                    {hasPendingJoinRequest ? formatMessage({id: 'more_channels.withdrawRequest', defaultMessage: 'Withdraw request'}) : formatMessage({id: 'more_channels.requestToJoin', defaultMessage: 'Request to join'})}
-                </Button>
-            </div>
-        );
-    }
-
-    useLayoutEffect(() => {
-        const channelEl = channelNameRef.current;
-        setIsChannelNameTruncated(Boolean(channelEl && channelEl.scrollWidth > channelEl.clientWidth));
-
-        const teamEl = teamNameRef.current;
-        setIsTeamNameTruncated(Boolean(teamEl && teamEl.scrollWidth > teamEl.clientWidth));
-    }, [name, description, showSlug, isPartOfOnlyOneTeam, team?.display_name, item.unread, channelIsArchived]);
-
-    return (
-        <SuggestionContainer
-            ref={ref}
-            id={id}
-            data-testid={channel.name}
-            item={item}
-            {...otherProps}
-            aria-labelledby={ids.name}
-            aria-describedby={joinIds(ids.unreadBadge, ids.description, ids.teamName, ids.channelType, ids.sharedIcon, ids.tag)}
-        >
-            {icon}
-            <div className='suggestion-list__ellipsis suggestion-list__flex'>
-                <div className='suggestion-list__switch-channel-primary'>
-                    <span
-                        data-testid='suggestion-list__main'
-                        className='suggestion-list__main'
-                    >
-                        <WithTooltip
-                            title={name}
-                            disabled={!isChannelNameTruncated}
+                {icon}
+                <div className='suggestion-list__ellipsis suggestion-list__flex'>
+                    <div className='suggestion-list__switch-channel-primary'>
+                        <span
+                            data-testid='suggestion-list__main'
+                            className='suggestion-list__main'
                         >
-                            <span
-                                id={ids.name}
-                                ref={channelNameRef}
-                                className={classNames('suggestion-list__channel-name-text', {'suggestion-list__unread': item.unread && !channelIsArchived})}
+                            <WithTooltip
+                                title={name}
+                                disabled={!isChannelNameTruncated}
                             >
-                                {name}
-                            </span>
-                        </WithTooltip>
-                        {showSlug && description && (
-                            <span
-                                id={ids.description}
-                                className='ml-2 suggestion-list__desc'
-                            >
-                                {description}
-                            </span>
-                        )}
-                    </span>
-                    {customStatus}
-                    {sharedIcon}
-                    {tag && <span id={ids.tag}>{tag}</span>}
-                    {badge}
+                                <span
+                                    id={ids.name}
+                                    ref={channelNameRef}
+                                    className={classNames('suggestion-list__channel-name-text', {'suggestion-list__unread': item.unread && !channelIsArchived})}
+                                >
+                                    {name}
+                                </span>
+                            </WithTooltip>
+                            {showSlug && description && (
+                                <span
+                                    id={ids.description}
+                                    className='ml-2 suggestion-list__desc'
+                                >
+                                    {description}
+                                </span>
+                            )}
+                        </span>
+                        {customStatus}
+                        {sharedIcon}
+                        {tag && <span id={ids.tag}>{tag}</span>}
+                        {badge}
+                    </div>
+                    {discoverableAction}
+                    {!isPartOfOnlyOneTeam && teamName}
                 </div>
-                {discoverableAction}
-                {!isPartOfOnlyOneTeam && teamName}
-            </div>
-        </SuggestionContainer>
-    );
-});
+            </SuggestionContainer>
+        );
+    },
+);
 SwitchChannelSuggestion.displayName = 'SwitchChannelSuggestion';
 
 type OwnProps = SuggestionProps<WrappedChannel>;
@@ -478,12 +475,7 @@ function mapStateToPropsForSwitchChannelSuggestion(state: GlobalState, ownProps:
     };
 }
 
-export const ConnectedSwitchChannelSuggestion = connect(
-    mapStateToPropsForSwitchChannelSuggestion,
-    null,
-    null,
-    {forwardRef: true},
-)(SwitchChannelSuggestion);
+export const ConnectedSwitchChannelSuggestion = connect(mapStateToPropsForSwitchChannelSuggestion, null, null, {forwardRef: true})(SwitchChannelSuggestion);
 
 function getWrappedChannelTerm(wrappedChannel: WrappedChannel) {
     if (isFakeDirectChannel(wrappedChannel.channel) && wrappedChannel.channel.userId) {
@@ -596,12 +588,7 @@ function rankPenalties(wrapped: WrappedChannel, searchTerm: string) {
 function searchRank(wrapped: WrappedChannel, searchTerm: string) {
     const penalties = rankPenalties(wrapped, searchTerm);
 
-    return penalties.archived +
-        penalties.deactivated +
-        penalties.activity +
-        penalties.nonPrefixMatch +
-        penalties.type +
-        penalties.hiddenInSidebar;
+    return penalties.archived + penalties.deactivated + penalties.activity + penalties.nonPrefixMatch + penalties.type + penalties.hiddenInSidebar;
 }
 
 export function makeQuickSwitchSorter(searchTerm: string) {
@@ -629,10 +616,9 @@ function makeChannelSearchFilter(curState: GlobalState, channelPrefix: string) {
         // Direct and group channel names are opaque identifiers (userId__userId or a hex hash)
         // that are never shown in the UI. Matching the search term against them produces false
         // positives whenever the term happens to appear in the id (e.g. "ac" inside a GM hash).
-        const isDirectOrGroup =
-            channel.type === Constants.GM_CHANNEL || channel.type === Constants.DM_CHANNEL;
+        const isDirectOrGroup = channel.type === Constants.GM_CHANNEL || channel.type === Constants.DM_CHANNEL;
 
-        let searchString = isDirectOrGroup ? (channel.display_name || '') : `${channel.display_name}${SEPARATOR}${channel.name}`;
+        let searchString = isDirectOrGroup ? channel.display_name || '' : `${channel.display_name}${SEPARATOR}${channel.name}`;
         if (isDirectOrGroup) {
             const usersInChannel = usersInChannels[channel.id] || new Set([]);
 
@@ -715,7 +701,9 @@ export default class SwitchChannelProvider extends Provider {
             }
 
             // Dispatch suggestions for local data (filter out deleted and archived channels from local store data)
-            let channels = getChannelsInAllTeams(this.store.getState()).concat(getDirectAndGroupChannels(this.store.getState())).filter((c) => c.delete_at === 0);
+            let channels = getChannelsInAllTeams(this.store.getState())
+                .concat(getDirectAndGroupChannels(this.store.getState()))
+                .filter((c) => c.delete_at === 0);
             channels = this.removeChannelsFromArchivedTeams(channels);
             const users = searchProfilesMatchingWithTerm(this.store.getState(), channelPrefix, false);
             const formattedData = this.formatGroup(channelPrefix, [ThreadsChannel, ...channels], users, true);
@@ -739,21 +727,25 @@ export default class SwitchChannelProvider extends Provider {
         let groups;
 
         if (items) {
-            groups = [{
-                key: 'channels',
-                label: defineMessage({id: 'suggestion.channels', defaultMessage: 'Channels'}),
-                items,
-                terms,
-                component: ConnectedSwitchChannelSuggestion,
-            }];
+            groups = [
+                {
+                    key: 'channels',
+                    label: defineMessage({id: 'suggestion.channels', defaultMessage: 'Channels'}),
+                    items,
+                    terms,
+                    component: ConnectedSwitchChannelSuggestion,
+                },
+            ];
         } else {
-            groups = [{
-                key: 'moreChannels',
-                label: defineMessage({id: 'suggestion.mention.morechannels', defaultMessage: 'Other Channels'}),
-                items: [{type: '', loading: true}],
-                terms: [''],
-                component: ConnectedSwitchChannelSuggestion,
-            }];
+            groups = [
+                {
+                    key: 'moreChannels',
+                    label: defineMessage({id: 'suggestion.mention.morechannels', defaultMessage: 'Other Channels'}),
+                    items: [{type: '', loading: true}],
+                    terms: [''],
+                    component: ConnectedSwitchChannelSuggestion,
+                },
+            ];
         }
 
         return {
@@ -799,7 +791,10 @@ export default class SwitchChannelProvider extends Provider {
         const currentUserId = getCurrentUserId(state);
 
         // filter out deleted and archived channels from local store data
-        let localChannelData = getChannelsInAllTeams(state).concat(getDirectAndGroupChannels(state)).filter((c) => c.delete_at === 0) || [];
+        let localChannelData =
+            getChannelsInAllTeams(state)
+                .concat(getDirectAndGroupChannels(state))
+                .filter((c) => c.delete_at === 0) || [];
         localChannelData = this.removeChannelsFromArchivedTeams(localChannelData);
         const localUserData = searchProfilesMatchingWithTerm(state, channelPrefix, false);
         const localFormattedData = this.formatGroup(channelPrefix, [ThreadsChannel, ...localChannelData], localUserData);
@@ -819,13 +814,15 @@ export default class SwitchChannelProvider extends Provider {
 
         resultsCallback({
             matchedPretext: channelPrefix,
-            groups: [{
-                key: 'channels',
-                label: defineMessage({id: 'suggestion.channels', defaultMessage: 'Channels'}),
-                items: combined.items,
-                terms: combined.terms,
-                component: ConnectedSwitchChannelSuggestion,
-            }],
+            groups: [
+                {
+                    key: 'channels',
+                    label: defineMessage({id: 'suggestion.channels', defaultMessage: 'Channels'}),
+                    items: combined.items,
+                    terms: combined.terms,
+                    component: ConnectedSwitchChannelSuggestion,
+                },
+            ],
         });
     }
 
@@ -849,7 +846,7 @@ export default class SwitchChannelProvider extends Provider {
         }
 
         if (user.id === currentUserId && displayName) {
-            displayName += (' ' + intl.formatMessage({id: 'suggestion.user.isCurrent', defaultMessage: '(you)'}));
+            displayName += ' ' + intl.formatMessage({id: 'suggestion.user.isCurrent', defaultMessage: '(you)'});
         }
 
         return {
@@ -893,7 +890,7 @@ export default class SwitchChannelProvider extends Provider {
                 let wrappedChannel: WrappedChannel = {channel: newChannel, name: newChannel.name, deactivated: false};
                 if (members[channel.id]) {
                     wrappedChannel.last_viewed_at = members[channel.id].last_viewed_at;
-                } else if (skipNotMember && (newChannel.type !== Constants.THREADS)) {
+                } else if (skipNotMember && newChannel.type !== Constants.THREADS) {
                     continue;
                 }
 
@@ -927,10 +924,7 @@ export default class SwitchChannelProvider extends Provider {
 
                     if (user) {
                         completedChannels[user.id] = true;
-                        wrappedChannel = this.userWrappedChannel(
-                            user,
-                            newChannel,
-                        );
+                        wrappedChannel = this.userWrappedChannel(user, newChannel);
                         if (members[channel.id]) {
                             wrappedChannel.last_viewed_at = members[channel.id].last_viewed_at;
                         }
@@ -980,9 +974,7 @@ export default class SwitchChannelProvider extends Provider {
             channels.push(wrappedChannel);
         }
 
-        const channelNames = channels.
-            sort(makeQuickSwitchSorter(channelPrefix)).
-            map(getWrappedChannelTerm);
+        const channelNames = channels.sort(makeQuickSwitchSorter(channelPrefix)).map(getWrappedChannelTerm);
 
         return {
             items: channels,
@@ -1009,18 +1001,22 @@ export default class SwitchChannelProvider extends Provider {
         const wrappedRecentChannels = this.wrapChannels(recentChannels, Constants.MENTION_RECENT_CHANNELS);
         const unreadChannels = getSortedAllTeamsUnreadChannels(state);
         const myMembers = getMyChannelMemberships(state);
-        const unreadChannelsExclMuted = unreadChannels.filter((channel) => {
-            const member = myMembers[channel.id];
-            return !isChannelMuted(member);
-        }).slice(0, 5);
+        const unreadChannelsExclMuted = unreadChannels
+            .filter((channel) => {
+                const member = myMembers[channel.id];
+                return !isChannelMuted(member);
+            })
+            .slice(0, 5);
         let sortedUnreadChannels = this.wrapChannels(unreadChannelsExclMuted, Constants.MENTION_UNREAD);
         if (wrappedRecentChannels.length === 0) {
             this.startNewRequest('');
             this.fetchChannels(resultsCallback);
         }
         const sortedUnreadChannelIDs = sortedUnreadChannels.map((wrappedChannel) => wrappedChannel.channel.id);
-        const sortedRecentChannels = wrappedRecentChannels.filter((wrappedChannel) => !sortedUnreadChannelIDs.includes(wrappedChannel.channel.id)).
-            sort(sortChannelsByRecencyAndTypeAndDisplayName).slice(0, 20);
+        const sortedRecentChannels = wrappedRecentChannels
+            .filter((wrappedChannel) => !sortedUnreadChannelIDs.includes(wrappedChannel.channel.id))
+            .sort(sortChannelsByRecencyAndTypeAndDisplayName)
+            .slice(0, 20);
         const threadsItem = this.getThreadsItem('unread', Constants.MENTION_UNREAD);
         if (threadsItem) {
             sortedUnreadChannels = [threadsItem, ...sortedUnreadChannels].slice(0, 5);
@@ -1063,7 +1059,7 @@ export default class SwitchChannelProvider extends Provider {
         if (itemType) {
             threadsItem = {...threadsItem, type: itemType};
         }
-        if (collapsedThreads && ((countType === 'unread' && counts?.total_unread_threads) || (countType === 'total'))) {
+        if (collapsedThreads && ((countType === 'unread' && counts?.total_unread_threads) || countType === 'total')) {
             return threadsItem;
         }
 
@@ -1093,10 +1089,13 @@ export default class SwitchChannelProvider extends Provider {
     // channel-list path (search, recent, unread); otherwise non-search rows drop
     // the flag and fall through to the broken join flow (MM-68764).
     private applyDiscoverableFlags(wrappedChannel: WrappedChannel, channel: ChannelItem, state: GlobalState, isMember: boolean) {
-        if (isDiscoverableChannelsEnabled(state) &&
+        if (
+            isDiscoverableChannelsEnabled(state) &&
             channel.type === Constants.PRIVATE_CHANNEL &&
-            'discoverable' in channel && channel.discoverable &&
-            !isMember) {
+            'discoverable' in channel &&
+            channel.discoverable &&
+            !isMember
+        ) {
             wrappedChannel.discoverableNonMember = true;
             wrappedChannel.hasPendingJoinRequest = Boolean(getMyPendingJoinRequestsByChannel(state)[channel.id]);
         }
@@ -1129,10 +1128,7 @@ export default class SwitchChannelProvider extends Provider {
                 if (!user) {
                     continue;
                 }
-                const userWrappedChannel = this.userWrappedChannel(
-                    user,
-                    channel,
-                );
+                const userWrappedChannel = this.userWrappedChannel(user, channel);
                 wrappedChannel = {...wrappedChannel, ...userWrappedChannel};
             }
             const unread = allUnreadChannelIdsSet.has(channel.id) && !isChannelMuted(member);
@@ -1173,13 +1169,15 @@ export default class SwitchChannelProvider extends Provider {
 
         resultsCallback({
             matchedPretext: '',
-            groups: [{
-                key: 'channels',
-                label: defineMessage({id: 'suggestion.channels', defaultMessage: 'Channels'}),
-                items: sortedChannels,
-                terms: channelNames,
-                component: ConnectedSwitchChannelSuggestion,
-            }],
+            groups: [
+                {
+                    key: 'channels',
+                    label: defineMessage({id: 'suggestion.channels', defaultMessage: 'Channels'}),
+                    items: sortedChannels,
+                    terms: channelNames,
+                    component: ConnectedSwitchChannelSuggestion,
+                },
+            ],
         });
     }
 }

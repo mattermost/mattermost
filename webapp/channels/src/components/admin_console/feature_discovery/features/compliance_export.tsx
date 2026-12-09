@@ -21,14 +21,16 @@ const ComplianceExportFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.compliance_export_feature_discovery.copy',
-                defaultMessage: 'Run daily compliance reports and export them to a variety of formats consumable by third-party integration tools such as Smarsh (Actiance).',
+                defaultMessage:
+                    'Run daily compliance reports and export them to a variety of formats consumable by third-party integration tools such as Smarsh (Actiance).',
             })}
             learnMoreURL={DocLinks.COMPILANCE_EXPORT}
             featureDiscoveryImage={
                 <ComplianceExportSVG
                     width={283}
                     height={174}
-                />}
+                />
+            }
         />
     );
 };

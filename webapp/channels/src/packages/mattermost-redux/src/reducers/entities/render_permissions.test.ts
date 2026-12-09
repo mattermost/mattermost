@@ -96,7 +96,10 @@ describe('reducers.entities.renderPermissions', () => {
             const received1 = reducer(rehydrated, received('chan1', {upload_file_attachment: {allowed: true, evaluated: true}}, 1));
             expect(received1.byResource.channel.chan1.upload_file_attachment.allowed).toBe(true);
 
-            const invalidated = reducer(rehydrated, {type: RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL, data: {channelId: 'chan1', generation: 1}});
+            const invalidated = reducer(rehydrated, {
+                type: RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL,
+                data: {channelId: 'chan1', generation: 1},
+            });
             expect(invalidated.invalidatedAtByResource.channel.chan1).toBe(1);
         });
     });

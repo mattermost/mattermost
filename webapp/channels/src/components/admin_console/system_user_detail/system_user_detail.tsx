@@ -32,7 +32,12 @@ import ConfirmModal from 'components/confirm_modal';
 import FormError from 'components/form_error';
 import {asGraphValueIds} from 'components/property_fields/graph';
 import {useGraphOptionNames} from 'components/property_fields/graph/use_graph_option_names';
-import {UserAttributeField, getVisibleUserAttributeFields, isSameUserAttributeValue, validateUserAttributeValue} from 'components/property_fields/user_attribute_fields';
+import {
+    UserAttributeField,
+    getVisibleUserAttributeFields,
+    isSameUserAttributeValue,
+    validateUserAttributeValue,
+} from 'components/property_fields/user_attribute_fields';
 import type {UserAttributeValue} from 'components/property_fields/user_attribute_fields';
 import SaveButton from 'components/save_button';
 import TeamSelectorModal from 'components/team_selector_modal';
@@ -55,19 +60,21 @@ function GraphConfirmLabels({field, ids}: {field: UserPropertyField; ids: string
     const {formatMessage, formatList} = useIntl();
     const {labelForId} = useGraphOptionNames(field, ids, {walk: true});
 
-    return formatList(ids.map((id) => {
-        const label = labelForId(id);
-        if (label.kind === 'name') {
-            return label.text;
-        }
-        if (label.kind === 'id') {
-            return id;
-        }
-        return formatMessage({
-            id: 'property_fields.hierarchical_value_menu.unavailable_value',
-            defaultMessage: 'Value unavailable',
-        });
-    }));
+    return formatList(
+        ids.map((id) => {
+            const label = labelForId(id);
+            if (label.kind === 'name') {
+                return label.text;
+            }
+            if (label.kind === 'id') {
+                return id;
+            }
+            return formatMessage({
+                id: 'property_fields.hierarchical_value_menu.unavailable_value',
+                defaultMessage: 'Value unavailable',
+            });
+        }),
+    );
 }
 
 export type Params = {
@@ -164,7 +171,11 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     usernameError: null,
                 });
             } else {
-                throw new Error(userResult.error ? userResult.error.message : this.props.intl.formatMessage({id: 'admin.user_item.unknownError', defaultMessage: 'Unknown error'}));
+                throw new Error(
+                    userResult.error
+                        ? userResult.error.message
+                        : this.props.intl.formatMessage({id: 'admin.user_item.unknownError', defaultMessage: 'Unknown error'}),
+                );
             }
         } catch (error) {
             console.error('SystemUserDetails-getUser: ', error); // eslint-disable-line no-console
@@ -177,8 +188,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
     };
 
     getCustomProfileAttributeValues = async (userId: UserProfile['id']) => {
-        return this.props.getCustomProfileAttributeValues(userId).
-            then((result: {data?: Record<string, string | string[]>}) => result.data || {});
+        return this.props.getCustomProfileAttributeValues(userId).then((result: {data?: Record<string, string | string[]>}) => result.data || {});
     };
 
     componentDidMount() {
@@ -210,13 +220,12 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         const hasCpaBeenEnabled = !prevProps.customProfileAttributeEnabled && this.props.customProfileAttributeEnabled;
         if (hasCpaBeenEnabled) {
             if (this.state.user) {
-                this.getCustomProfileAttributeValues(this.state.user.id).
-                    then((cpaValues) => {
-                        this.setState({
-                            customProfileAttributeValues: cpaValues,
-                            originalCpaValues: {...cpaValues}, // Deep copy for change tracking
-                        });
+                this.getCustomProfileAttributeValues(this.state.user.id).then((cpaValues) => {
+                    this.setState({
+                        customProfileAttributeValues: cpaValues,
+                        originalCpaValues: {...cpaValues}, // Deep copy for change tracking
                     });
+                });
             }
 
             if (this.props.customProfileAttributeFields.length === 0) {
@@ -272,24 +281,18 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         // Profile pictures synced from a login provider cannot be changed here;
         // they would be overwritten on the next sync.
         const authService = state.user.auth_service;
-        const isManagedByProvider = (authService === Constants.LDAP_SERVICE || authService === Constants.SAML_SERVICE) &&
-            this.props.ldapPictureAttributeSet;
+        const isManagedByProvider = (authService === Constants.LDAP_SERVICE || authService === Constants.SAML_SERVICE) && this.props.ldapPictureAttributeSet;
 
         return !isManagedByProvider;
     };
 
     private isEditingOwnEmail = (state: State = this.state): boolean => {
-        return Boolean(
-            state.user &&
-            this.props.currentUserId === state.user.id &&
-            state.emailField !== state.user.email,
-        );
+        return Boolean(state.user && this.props.currentUserId === state.user.id && state.emailField !== state.user.email);
     };
 
     private isCpaValueChanged = (currentValue: string | string[] | undefined, originalValue: string | string[] | undefined): boolean => {
         if (Array.isArray(currentValue) && Array.isArray(originalValue)) {
-            return currentValue.length !== originalValue.length ||
-                   currentValue.some((val, idx) => val !== originalValue[idx]);
+            return currentValue.length !== originalValue.length || currentValue.some((val, idx) => val !== originalValue[idx]);
         }
         return currentValue !== originalValue;
     };
@@ -324,7 +327,9 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         }
 
         // For non-select fields, display as-is
-        return Array.isArray(value) ? value.join(this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.arrayValueSeparator', defaultMessage: ', '})) : value;
+        return Array.isArray(value)
+            ? value.join(this.props.intl.formatMessage({id: 'admin.userManagement.userDetail.arrayValueSeparator', defaultMessage: ', '}))
+            : value;
     };
 
     handleTeamsLoaded = (teams: TeamMembership[]) => {
@@ -345,9 +350,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         for (const team of teams) {
             promises.push(this.props.addUserToTeam(team.id, this.state.user.id));
         }
-        Promise.all(promises).finally(() =>
-            this.setState({refreshTeams: true}),
-        );
+        Promise.all(promises).finally(() => this.setState({refreshTeams: true}));
     };
 
     handleActivateUser = async () => {
@@ -366,7 +369,10 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             console.error('SystemUserDetails-handleActivateUser', err); // eslint-disable-line no-console
 
             // Show the actual server error message instead of generic message
-            const errorMessage = err instanceof Error ? err.message : this.props.intl.formatMessage({id: 'admin.user_item.userActivateFailed', defaultMessage: 'Failed to activate user'});
+            const errorMessage =
+                err instanceof Error
+                    ? err.message
+                    : this.props.intl.formatMessage({id: 'admin.user_item.userActivateFailed', defaultMessage: 'Failed to activate user'});
             this.setState({error: errorMessage});
         }
     };
@@ -387,7 +393,10 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             console.error('SystemUserDetails-handleDeactivateMember', err); // eslint-disable-line no-console
 
             // Show the actual server error message instead of generic message
-            const errorMessage = err instanceof Error ? err.message : this.props.intl.formatMessage({id: 'admin.user_item.userDeactivateFailed', defaultMessage: 'Failed to deactivate user'});
+            const errorMessage =
+                err instanceof Error
+                    ? err.message
+                    : this.props.intl.formatMessage({id: 'admin.user_item.userDeactivateFailed', defaultMessage: 'Failed to deactivate user'});
             this.setState({error: errorMessage});
         }
 
@@ -409,7 +418,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         } catch (err) {
             console.error('SystemUserDetails-handleRemoveMFA', err); // eslint-disable-line no-console
 
-            this.setState({error: this.props.intl.formatMessage({id: 'admin.user_item.userMFARemoveFailed', defaultMessage: 'Failed to remove user\'s MFA'})});
+            this.setState({error: this.props.intl.formatMessage({id: 'admin.user_item.userMFARemoveFailed', defaultMessage: "Failed to remove user's MFA"})});
         }
     };
 
@@ -418,7 +427,9 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             return;
         }
 
-        const {target: {value}} = event;
+        const {
+            target: {value},
+        } = event;
 
         // Validate email
         let emailError = null;
@@ -464,7 +475,9 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             return;
         }
 
-        const {target: {value}} = event;
+        const {
+            target: {value},
+        } = event;
 
         // Validate username
         let usernameError = null;
@@ -508,18 +521,25 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         const {formatMessage} = this.props.intl;
 
         if (!AcceptedProfileImageTypes.includes(file.type)) {
-            this.setState({pictureError: formatMessage({
-                id: 'admin.userManagement.userDetail.picture.wrongType',
-                defaultMessage: 'Only BMP, JPG, JPEG, or PNG images are supported.',
-            })});
+            this.setState({
+                pictureError: formatMessage({
+                    id: 'admin.userManagement.userDetail.picture.wrongType',
+                    defaultMessage: 'Only BMP, JPG, JPEG, or PNG images are supported.',
+                }),
+            });
             return;
         }
 
         if (this.props.maxFileSize && file.size > this.props.maxFileSize) {
-            this.setState({pictureError: formatMessage({
-                id: 'admin.userManagement.userDetail.picture.tooLarge',
-                defaultMessage: 'Unable to upload profile image. File is too large. Maximum file size: {max}',
-            }, {max: fileSizeToString(this.props.maxFileSize)})});
+            this.setState({
+                pictureError: formatMessage(
+                    {
+                        id: 'admin.userManagement.userDetail.picture.tooLarge',
+                        defaultMessage: 'Unable to upload profile image. File is too large. Maximum file size: {max}',
+                    },
+                    {max: fileSizeToString(this.props.maxFileSize)},
+                ),
+            });
             return;
         }
 
@@ -565,7 +585,9 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             return;
         }
 
-        const {target: {value}} = event;
+        const {
+            target: {value},
+        } = event;
 
         // Validate auth data
         let authDataError = null;
@@ -608,19 +630,22 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     />
                 </span>
                 <div className='field-control'>
-                    <AtIcon/>
+                    <AtIcon />
                     {this.state.user?.auth_service ? (
                         <WithTooltip
                             title={this.props.intl.formatMessage({
                                 id: 'admin.userManagement.userDetail.managedByProvider.title',
                                 defaultMessage: 'Managed by login provider',
                             })}
-                            hint={this.props.intl.formatMessage({
-                                id: 'admin.userManagement.userDetail.managedByProvider.username',
-                                defaultMessage: 'This username is managed by the {authService} login provider and cannot be changed here.',
-                            }, {
-                                authService: this.state.user.auth_service.toUpperCase(),
-                            })}
+                            hint={this.props.intl.formatMessage(
+                                {
+                                    id: 'admin.userManagement.userDetail.managedByProvider.username',
+                                    defaultMessage: 'This username is managed by the {authService} login provider and cannot be changed here.',
+                                },
+                                {
+                                    authService: this.state.user.auth_service.toUpperCase(),
+                                },
+                            )}
                         >
                             <input
                                 className='form-control'
@@ -676,19 +701,22 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     />
                 </span>
                 <div className='field-control'>
-                    <EmailIcon/>
+                    <EmailIcon />
                     {this.state.user?.auth_service ? (
                         <WithTooltip
                             title={this.props.intl.formatMessage({
                                 id: 'admin.userManagement.userDetail.managedByProvider.title',
                                 defaultMessage: 'Managed by login provider',
                             })}
-                            hint={this.props.intl.formatMessage({
-                                id: 'admin.userManagement.userDetail.managedByProvider.email',
-                                defaultMessage: 'This email is managed by the {authService} login provider and cannot be changed here.',
-                            }, {
-                                authService: this.state.user.auth_service.toUpperCase(),
-                            })}
+                            hint={this.props.intl.formatMessage(
+                                {
+                                    id: 'admin.userManagement.userDetail.managedByProvider.email',
+                                    defaultMessage: 'This email is managed by the {authService} login provider and cannot be changed here.',
+                                },
+                                {
+                                    authService: this.state.user.auth_service.toUpperCase(),
+                                },
+                            )}
                         >
                             <input
                                 className='form-control'
@@ -727,23 +755,30 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             </label>,
         );
 
-        const nameField = (fieldKey: 'firstNameField' | 'lastNameField', label: React.ReactNode, onChange: (event: ChangeEvent<HTMLInputElement>) => void, placeholder: string, maxLength: number) => (
+        const nameField = (
+            fieldKey: 'firstNameField' | 'lastNameField',
+            label: React.ReactNode,
+            onChange: (event: ChangeEvent<HTMLInputElement>) => void,
+            placeholder: string,
+            maxLength: number,
+        ) => (
             <label key={fieldKey}>
-                <span className='field-label'>
-                    {label}
-                </span>
+                <span className='field-label'>{label}</span>
                 {this.state.user?.auth_service ? (
                     <WithTooltip
                         title={this.props.intl.formatMessage({
                             id: 'admin.userManagement.userDetail.managedByProvider.title',
                             defaultMessage: 'Managed by login provider',
                         })}
-                        hint={this.props.intl.formatMessage({
-                            id: 'admin.userManagement.userDetail.managedByProvider.name',
-                            defaultMessage: 'This name is managed by the {authService} login provider and cannot be changed here.',
-                        }, {
-                            authService: this.state.user.auth_service.toUpperCase(),
-                        })}
+                        hint={this.props.intl.formatMessage(
+                            {
+                                id: 'admin.userManagement.userDetail.managedByProvider.name',
+                                defaultMessage: 'This name is managed by the {authService} login provider and cannot be changed here.',
+                            },
+                            {
+                                authService: this.state.user.auth_service.toUpperCase(),
+                            },
+                        )}
                     >
                         <input
                             className='form-control'
@@ -768,33 +803,37 @@ export class SystemUserDetail extends PureComponent<Props, State> {
             </label>
         );
 
-        fields.push(nameField(
-            'firstNameField',
-            <FormattedMessage
-                id='admin.userManagement.userDetail.firstName'
-                defaultMessage='First Name'
-            />,
-            this.handleFirstNameChange,
-            this.props.intl.formatMessage({
-                id: 'admin.userManagement.userDetail.firstName.input',
-                defaultMessage: 'Enter first name',
-            }),
-            Constants.MAX_FIRSTNAME_LENGTH,
-        ));
+        fields.push(
+            nameField(
+                'firstNameField',
+                <FormattedMessage
+                    id='admin.userManagement.userDetail.firstName'
+                    defaultMessage='First Name'
+                />,
+                this.handleFirstNameChange,
+                this.props.intl.formatMessage({
+                    id: 'admin.userManagement.userDetail.firstName.input',
+                    defaultMessage: 'Enter first name',
+                }),
+                Constants.MAX_FIRSTNAME_LENGTH,
+            ),
+        );
 
-        fields.push(nameField(
-            'lastNameField',
-            <FormattedMessage
-                id='admin.userManagement.userDetail.lastName'
-                defaultMessage='Last Name'
-            />,
-            this.handleLastNameChange,
-            this.props.intl.formatMessage({
-                id: 'admin.userManagement.userDetail.lastName.input',
-                defaultMessage: 'Enter last name',
-            }),
-            Constants.MAX_LASTNAME_LENGTH,
-        ));
+        fields.push(
+            nameField(
+                'lastNameField',
+                <FormattedMessage
+                    id='admin.userManagement.userDetail.lastName'
+                    defaultMessage='Last Name'
+                />,
+                this.handleLastNameChange,
+                this.props.intl.formatMessage({
+                    id: 'admin.userManagement.userDetail.lastName.input',
+                    defaultMessage: 'Enter last name',
+                }),
+                Constants.MAX_LASTNAME_LENGTH,
+            ),
+        );
 
         fields.push(
             <div key='authMethod'>
@@ -805,8 +844,10 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     />
                 </span>
                 <div className='field-control field-control--text'>
-                    <ShieldOutlineIcon/>
-                    <span data-testid='authenticationMethodValue'>{getUserAuthenticationTextField(this.props.intl, this.props.mfaEnabled, this.state.user)}</span>
+                    <ShieldOutlineIcon />
+                    <span data-testid='authenticationMethodValue'>
+                        {getUserAuthenticationTextField(this.props.intl, this.props.mfaEnabled, this.state.user)}
+                    </span>
                 </div>
             </div>,
         );
@@ -821,7 +862,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                         />
                     </span>
                     <div className='field-control'>
-                        <ShieldOutlineIcon/>
+                        <ShieldOutlineIcon />
                         <input
                             className={classNames('form-control', {
                                 error: this.state.authDataError,
@@ -881,31 +922,34 @@ export class SystemUserDetail extends PureComponent<Props, State> {
         }
 
         const renderFieldRows = (fieldList: Array<React.ReactNode | null>, keyPrefix: string) => {
-            return fieldList.map((field, index) => {
-                if (index % 2 === 0) { // Start of new row
-                    return (
-                        <div
-                            key={`${keyPrefix}-row-${Math.trunc(index / 2)}`}
-                            className='field-row'
-                            data-testid='fieldRow'
-                        >
+            return fieldList
+                .map((field, index) => {
+                    if (index % 2 === 0) {
+                        // Start of new row
+                        return (
                             <div
-                                className='field-column left'
-                                data-testid='fieldColumn'
+                                key={`${keyPrefix}-row-${Math.trunc(index / 2)}`}
+                                className='field-row'
+                                data-testid='fieldRow'
                             >
-                                {field}
+                                <div
+                                    className='field-column left'
+                                    data-testid='fieldColumn'
+                                >
+                                    {field}
+                                </div>
+                                <div
+                                    className='field-column right'
+                                    data-testid='fieldColumn'
+                                >
+                                    {fieldList[index + 1]}
+                                </div>
                             </div>
-                            <div
-                                className='field-column right'
-                                data-testid='fieldColumn'
-                            >
-                                {fieldList[index + 1]}
-                            </div>
-                        </div>
-                    );
-                }
-                return null; // Skip odd indices
-            }).filter(Boolean);
+                        );
+                    }
+                    return null; // Skip odd indices
+                })
+                .filter(Boolean);
         };
 
         return (
@@ -932,7 +976,9 @@ export class SystemUserDetail extends PureComponent<Props, State> {
     };
 
     handleConfirmPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
-        const {target: {value}} = event;
+        const {
+            target: {value},
+        } = event;
         this.setState({
             confirmPassword: value,
             confirmPasswordError: null,
@@ -1067,11 +1113,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     data-testid='changesList'
                 >
                     {fields.map((field, index) => {
-                        return (
-                            <li key={index}>
-                                {field}
-                            </li>
-                        );
+                        return <li key={index}>{field}</li>;
                     })}
                 </ul>
                 {isEditingOwnEmail && (
@@ -1221,10 +1263,12 @@ export class SystemUserDetail extends PureComponent<Props, State> {
 
             // Update auth_data if changed
             if (authDataChanged) {
-                promises.push(this.props.updateUserAuth(this.state.user.id, {
-                    auth_data: this.state.authDataField.trim(),
-                    auth_service: this.state.user.auth_service,
-                }));
+                promises.push(
+                    this.props.updateUserAuth(this.state.user.id, {
+                        auth_data: this.state.authDataField.trim(),
+                        auth_service: this.state.user.auth_service,
+                    }),
+                );
             }
 
             // Update CPA values if changed
@@ -1435,7 +1479,6 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                 </AdminHeader>
                 <div className='admin-console__wrapper'>
                     <div className='admin-console__content'>
-
                         {/* User details */}
                         <AdminUserCard
                             user={this.state.user}
@@ -1451,7 +1494,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                             className='SystemUserDetail__pictureError'
                                             role='alert'
                                         >
-                                            <FormError error={this.state.pictureError}/>
+                                            <FormError error={this.state.pictureError} />
                                         </div>
                                     )}
                                     <span>{this.state.user?.position ?? ''}</span>
@@ -1517,8 +1560,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                         </Button>
                                     )}
 
-                                    {
-                                        this.props.showManageUserSettings &&
+                                    {this.props.showManageUserSettings && (
                                         <Button
                                             emphasis='tertiary'
                                             className='manageUserSettingsBtn'
@@ -1530,10 +1572,9 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                                 defaultMessage='Manage User Settings'
                                             />
                                         </Button>
-                                    }
+                                    )}
 
-                                    {
-                                        this.props.showLockedManageUserSettings &&
+                                    {this.props.showLockedManageUserSettings && (
                                         <WithTooltip
                                             title={defineMessage({
                                                 id: 'generic.enterprise_feature',
@@ -1548,7 +1589,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                                 emphasis='tertiary'
                                                 className='manageUserSettingsBtn disabled'
                                                 disabled={true}
-                                                leadingIcon={<Icon glyph={<KeyVariantIcon/>}/>}
+                                                leadingIcon={<Icon glyph={<KeyVariantIcon />} />}
                                             >
                                                 <FormattedMessage
                                                     id='admin.user_item.manageSettings'
@@ -1556,7 +1597,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                                                 />
                                             </Button>
                                         </WithTooltip>
-                                    }
+                                    )}
                                 </>
                             }
                         />
@@ -1590,7 +1631,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                         >
                             {this.state.isLoading && (
                                 <div className='teamlistLoading'>
-                                    <LoadingSpinner/>
+                                    <LoadingSpinner />
                                 </div>
                             )}
                             {!this.state.isLoading && this.state.user?.id && (
@@ -1609,7 +1650,10 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                     <div className='admin-console-save-buttons'>
                         <SaveButton
                             saving={this.state.isSaving}
-                            disabled={!this.hasUnsavedChanges() || this.state.isLoading || this.state.isSaving ||
+                            disabled={
+                                !this.hasUnsavedChanges() ||
+                                this.state.isLoading ||
+                                this.state.isSaving ||
                                 this.state.emailError !== null ||
                                 this.state.usernameError !== null ||
                                 this.state.authDataError !== null ||
@@ -1637,7 +1681,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                         role='alert'
                         aria-live='polite'
                     >
-                        <FormError error={this.state.error}/>
+                        <FormError error={this.state.error} />
                     </div>
                 </div>
                 {/* mounting of Modals */}
@@ -1663,8 +1707,8 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                             />
                             {this.state.user?.auth_service !== '' && this.state.user?.auth_service !== Constants.EMAIL_SERVICE && (
                                 <strong>
-                                    <br/>
-                                    <br/>
+                                    <br />
+                                    <br />
                                     <FormattedMessage
                                         id='deactivate_member_modal.sso_warning'
                                         defaultMessage='You must also deactivate this user in the SSO provider or they will be reactivated on next login or sync.'
@@ -1702,9 +1746,7 @@ export class SystemUserDetail extends PureComponent<Props, State> {
                             defaultMessage='Confirm Changes'
                         />
                     }
-                    message={
-                        this.renderConfirmModal()
-                    }
+                    message={this.renderConfirmModal()}
                     confirmButtonText={
                         <FormattedMessage
                             id='admin.userDetail.saveChangesModal.save'

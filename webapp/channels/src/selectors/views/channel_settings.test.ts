@@ -113,11 +113,9 @@ describe('Selectors.Views.ChannelSettings', () => {
     // Helper to set permission check results for specific tests
     const setPermissionCheckResults = (permissionResults: Record<string, boolean>) => {
         const mockFunction = require('mattermost-redux/selectors/entities/roles').haveIChannelPermission as jest.Mock;
-        mockFunction.mockImplementation(
-            (_state: GlobalState, _teamId: string, _channelId: string, permission: string) => {
-                return permissionResults[permission] || false;
-            },
-        );
+        mockFunction.mockImplementation((_state: GlobalState, _teamId: string, _channelId: string, permission: string) => {
+            return permissionResults[permission] || false;
+        });
     };
 
     it('should return false when channel does not exist', () => {
@@ -274,8 +272,8 @@ describe('Selectors.Views.ChannelSettings', () => {
             [Permissions.DELETE_PUBLIC_CHANNEL]: false,
         });
         const haveISystemPermissionMock = require('mattermost-redux/selectors/entities/roles').haveISystemPermission as jest.Mock;
-        haveISystemPermissionMock.mockImplementation((_state: GlobalState, {permission}: {permission: string}) =>
-            permission === Permissions.MANAGE_SHARED_CHANNELS,
+        haveISystemPermissionMock.mockImplementation(
+            (_state: GlobalState, {permission}: {permission: string}) => permission === Permissions.MANAGE_SHARED_CHANNELS,
         );
         const result = canAccessChannelSettings(state, channelId);
         expect(result).toBe(true);

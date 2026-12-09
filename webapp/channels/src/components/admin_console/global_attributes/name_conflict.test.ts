@@ -32,33 +32,32 @@ describe('global_attributes/name_conflict', () => {
         it("resolves ownerTemplate from the conflicting field's linked_field_id", () => {
             const owner = makeField({id: 'markings-template', object_type: 'template', name: 'classification'});
 
-            const conflict = findNameConflict('clearance', [
-                makeField({id: 'u1', name: 'clearance', linked_field_id: 'markings-template'}),
-            ], [
-                makeField({id: 'other-template', object_type: 'template', name: 'department'}),
-                owner,
-            ]);
+            const conflict = findNameConflict(
+                'clearance',
+                [makeField({id: 'u1', name: 'clearance', linked_field_id: 'markings-template'})],
+                [makeField({id: 'other-template', object_type: 'template', name: 'department'}), owner],
+            );
 
             expect(conflict?.ownerTemplate).toBe(owner);
         });
 
         it('leaves ownerTemplate undefined for a standalone user field', () => {
-            const conflict = findNameConflict('clearance', [
-                makeField({id: 'u1', name: 'clearance'}),
-            ], [
-                makeField({id: 'markings-template', object_type: 'template', name: 'classification'}),
-            ]);
+            const conflict = findNameConflict(
+                'clearance',
+                [makeField({id: 'u1', name: 'clearance'})],
+                [makeField({id: 'markings-template', object_type: 'template', name: 'classification'})],
+            );
 
             expect(conflict?.field.id).toBe('u1');
             expect(conflict?.ownerTemplate).toBeUndefined();
         });
 
         it('leaves ownerTemplate undefined when no supplied template matches linked_field_id', () => {
-            const conflict = findNameConflict('clearance', [
-                makeField({id: 'u1', name: 'clearance', linked_field_id: 'missing-template'}),
-            ], [
-                makeField({id: 'markings-template', object_type: 'template', name: 'classification'}),
-            ]);
+            const conflict = findNameConflict(
+                'clearance',
+                [makeField({id: 'u1', name: 'clearance', linked_field_id: 'missing-template'})],
+                [makeField({id: 'markings-template', object_type: 'template', name: 'classification'})],
+            );
 
             expect(conflict?.field.id).toBe('u1');
             expect(conflict?.ownerTemplate).toBeUndefined();
@@ -94,11 +93,14 @@ describe('global_attributes/name_conflict', () => {
 
     describe('nameConflictText', () => {
         it('names the owning template by its display name when it has one', () => {
-            const text = nameConflictText({
-                field: makeField({id: 'u1', name: 'clearance'}),
-                ownerTemplate: makeField({id: 't1', object_type: 'template', name: 'markings', attrs: {display_name: 'Classification Markings'}}),
-                exact: true,
-            }, formatMessage);
+            const text = nameConflictText(
+                {
+                    field: makeField({id: 'u1', name: 'clearance'}),
+                    ownerTemplate: makeField({id: 't1', object_type: 'template', name: 'markings', attrs: {display_name: 'Classification Markings'}}),
+                    exact: true,
+                },
+                formatMessage,
+            );
 
             expect(text).toContain('clearance');
             expect(text).toContain('Classification Markings');
@@ -106,21 +108,27 @@ describe('global_attributes/name_conflict', () => {
         });
 
         it("falls back to the owning template's name when it has no display name", () => {
-            const text = nameConflictText({
-                field: makeField({id: 'u1', name: 'clearance'}),
-                ownerTemplate: makeField({id: 't1', object_type: 'template', name: 'markings'}),
-                exact: true,
-            }, formatMessage);
+            const text = nameConflictText(
+                {
+                    field: makeField({id: 'u1', name: 'clearance'}),
+                    ownerTemplate: makeField({id: 't1', object_type: 'template', name: 'markings'}),
+                    exact: true,
+                },
+                formatMessage,
+            );
 
             expect(text).toContain('clearance');
             expect(text).toContain('markings');
         });
 
         it('uses the standalone wording when the conflicting field has no owner', () => {
-            const text = nameConflictText({
-                field: makeField({id: 'u1', name: 'clearance'}),
-                exact: true,
-            }, formatMessage);
+            const text = nameConflictText(
+                {
+                    field: makeField({id: 'u1', name: 'clearance'}),
+                    exact: true,
+                },
+                formatMessage,
+            );
 
             expect(text).toContain('standalone user attribute named "clearance"');
             expect(text).not.toContain('linked to');

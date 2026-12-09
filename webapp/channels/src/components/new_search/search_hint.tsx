@@ -67,7 +67,7 @@ const SearchHints = ({onSelectFilter, searchType, searchTerms, searchTeam, hasSe
     if (hasSelectedOption) {
         return (
             <SearchHintsContainer id='searchHints'>
-                <i className='icon icon-keyboard-return'/>
+                <i className='icon icon-keyboard-return' />
                 <FormattedMessage
                     id='search_hint.enter_to_select'
                     defaultMessage='Press Enter to select'
@@ -79,7 +79,7 @@ const SearchHints = ({onSelectFilter, searchType, searchTerms, searchTeam, hasSe
     if (searchTerms.length > 0 && searchTerms[searchTerms.length - 1] !== ' ') {
         return (
             <SearchHintsContainer id='searchHints'>
-                <i className='icon icon-keyboard-return'/>
+                <i className='icon icon-keyboard-return' />
                 <FormattedMessage
                     id='search_hint.enter_to_search'
                     defaultMessage='Press Enter to search'
@@ -105,9 +105,7 @@ const SearchHints = ({onSelectFilter, searchType, searchTerms, searchTeam, hasSe
                     key={filter.searchTerm}
                     onClick={() => onSelectFilter(filter.searchTerm)}
                 >
-                    <span title={intl.formatMessage(filter.message)}>
-                        {filter.searchTerm}
-                    </span>
+                    <span title={intl.formatMessage(filter.message)}>{filter.searchTerm}</span>
                 </SearchFilter>
             ))}
         </SearchHintsContainer>

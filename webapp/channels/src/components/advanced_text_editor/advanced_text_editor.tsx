@@ -44,7 +44,8 @@ import DeletePostModal from 'components/delete_post_modal';
 import {
     DropOverlayIdCreateComment,
     DropOverlayIdCreatePost,
-    DropOverlayIdEditPost, FileUploadOverlay,
+    DropOverlayIdEditPost,
+    FileUploadOverlay,
 } from 'components/file_upload_overlay/file_upload_overlay';
 import {openMenu} from 'components/menu';
 import PostAttributesComposer from 'components/post_attributes/post_attributes_composer';
@@ -112,7 +113,6 @@ import useUploadFiles from './use_upload_files';
 import './advanced_text_editor.scss';
 
 export type Props = {
-
     /**
      * location of the advanced text editor in the UI (center channel / RHS)
      */
@@ -178,7 +178,7 @@ function measureWysiwygUsesFullWidth(body: HTMLElement, roomBesideButtons: numbe
     // AdvancedTextEditor--plus-overlay, unlike paddingLeft) so toggling the
     // overlay cannot oscillate isMessageLong via ResizeObserver.
     const baseHorizontalPadding = (parseFloat(style.paddingRight) || 16) * 2;
-    return (rect.width + baseHorizontalPadding) >= roomBesideButtons;
+    return rect.width + baseHorizontalPadding >= roomBesideButtons;
 }
 
 const AdvancedTextEditor = ({
@@ -248,7 +248,11 @@ const AdvancedTextEditor = ({
     const maxPostSize = useSelector((state: GlobalState) => parseInt(getConfig(state).MaxPostSize || '', 10) || Constants.DEFAULT_CHARACTER_LIMIT);
     const canUploadFiles = useSelector((state: GlobalState) => canUploadFilesAccordingToConfig(getConfig(state)));
     const pluginUploadMethods = useSelector((state: GlobalState) => state.plugins.components.FileUploadMethod);
-    const fullWidthTextBox = useSelector((state: GlobalState) => get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) === Preferences.CHANNEL_DISPLAY_MODE_FULL_SCREEN);
+    const fullWidthTextBox = useSelector(
+        (state: GlobalState) =>
+            get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) ===
+            Preferences.CHANNEL_DISPLAY_MODE_FULL_SCREEN,
+    );
     const isFormattingBarHidden = useSelector((state: GlobalState) => {
         const preferenceName = getFormattingBarPreferenceName();
         return getBool(state, Preferences.ADVANCED_TEXT_EDITOR, preferenceName);
@@ -305,16 +309,20 @@ const AdvancedTextEditor = ({
         const isGuestUser = isCurrentUserGuestUser(state);
         const tourStep = isGuestUser ? OnboardingTourStepsForGuestUsers.SEND_MESSAGE : OnboardingTourSteps.SEND_MESSAGE;
 
-        return enableTutorial && (tutorialStep === tourStep);
+        return enableTutorial && tutorialStep === tourStep;
     });
     const hasSeenComposerPlusTour = useSelector(hasSeenComposerPlusTourTip);
     const dismissComposerPlusTour = useCallback(() => {
-        dispatch(savePreferences(currentUserId, [{
-            user_id: currentUserId,
-            category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-            name: currentUserId,
-            value: '1',
-        }]));
+        dispatch(
+            savePreferences(currentUserId, [
+                {
+                    user_id: currentUserId,
+                    category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                    name: currentUserId,
+                    value: '1',
+                },
+            ]),
+        );
     }, [currentUserId, dispatch]);
 
     const [plusButtonWrapper, setPlusButtonWrapper] = useState<HTMLDivElement | null>(null);
@@ -380,126 +388,132 @@ const AdvancedTextEditor = ({
         GlobalActions.emitLocalUserTypingEvent(channelId, rootId);
     }, [channelId, rootId]);
 
-    const handleDraftChange = useCallback((draftToChange: PostDraft, options: {instant?: boolean; show?: boolean} = {instant: false, show: false}) => {
-        let prefix = StoragePrefixes.DRAFT;
-        let suffix = draftToChange.channelId;
-        if (draftToChange.rootId) {
-            prefix = StoragePrefixes.COMMENT_DRAFT;
-            suffix = draftToChange.rootId;
-        }
-        const key = storageKey || `${prefix}${suffix}`;
-
-        const pendingSave = pendingDraftSave.current;
-        if (pendingSave) {
-            clearTimeout(pendingSave.timeout);
-            pendingDraftSave.current = undefined;
-
-            // A save still pending for another channel or thread is the only copy of that draft.
-            if (pendingSave.key !== key) {
-                pendingSave.save();
+    const handleDraftChange = useCallback(
+        (draftToChange: PostDraft, options: {instant?: boolean; show?: boolean} = {instant: false, show: false}) => {
+            let prefix = StoragePrefixes.DRAFT;
+            let suffix = draftToChange.channelId;
+            if (draftToChange.rootId) {
+                prefix = StoragePrefixes.COMMENT_DRAFT;
+                suffix = draftToChange.rootId;
             }
-        }
+            const key = storageKey || `${prefix}${suffix}`;
 
-        // A draft for a channel or thread the user has left is saved right away, as leaving it does.
-        const location = locationRef.current;
-        const leftLocation = draftToChange.channelId !== location.channelId || draftToChange.rootId !== location.rootId;
-        const instant = options.instant || leftLocation;
-        const show = options.show || leftLocation;
-
-        // A late async callback (slow submit, finished file upload) may call handleDraftChange
-        // with the channelId/rootId captured when it started. If the user has since moved to
-        // another channel or thread, do not overwrite the text they have typed here.
-        setDraft((currentDraft) => {
-            if (currentDraft.channelId !== draftToChange.channelId || currentDraft.rootId !== draftToChange.rootId) {
-                // The current channel/thread has changed, so don't update the draft displayed to the user
-                return currentDraft;
-            }
-
-            return draftToChange;
-        });
-
-        const saveDraft = () => {
-            if (isPostDraftEmpty(draftToChange)) {
-                dispatch(removeDraft(key, draftToChange.channelId, draftToChange.rootId));
-                return;
-            }
-
-            // Editing an existing post must never create a synced/visible draft. Edit
-            // content is only persisted locally under the edit_draft_* key, so skip the
-            // show + server-upsert paths that would surface it in the drafts UI.
-            if (isInEditMode) {
-                dispatch(updateDraft(key, draftToChange, draftToChange.rootId));
-                return;
-            }
-
-            if (show) {
-                dispatch(updateDraft(key, {...draftToChange, show: true}, draftToChange.rootId, true));
-                return;
-            }
-
-            dispatch(updateDraft(key, draftToChange, draftToChange.rootId));
-        };
-
-        if (instant) {
-            saveDraft();
-        } else {
-            const timeout = setTimeout(() => {
+            const pendingSave = pendingDraftSave.current;
+            if (pendingSave) {
+                clearTimeout(pendingSave.timeout);
                 pendingDraftSave.current = undefined;
-                saveDraft();
-            }, Constants.SAVE_DRAFT_TIMEOUT);
-            pendingDraftSave.current = {key, save: saveDraft, timeout};
-        }
 
-        storedDrafts.current[draftToChange.rootId || draftToChange.channelId] = draftToChange;
-    }, [dispatch, isInEditMode, locationRef, storageKey]);
-
-    const applyFormatting = useCallback((mode: MarkdownMode) => {
-        if (showPreview) {
-            return;
-        }
-
-        if (wysiwygEnabled) {
-            const editor = wysiwygRef.current?.getEditor();
-            if (!editor || editor.isDestroyed) {
-                return;
-            }
-            if (mode === 'link') {
-                if (formattingBarRef.current) {
-                    formattingBarRef.current.openLinkPopover();
-                } else {
-                    setLinkPopoverOpen(true);
+                // A save still pending for another channel or thread is the only copy of that draft.
+                if (pendingSave.key !== key) {
+                    pendingSave.save();
                 }
+            }
+
+            // A draft for a channel or thread the user has left is saved right away, as leaving it does.
+            const location = locationRef.current;
+            const leftLocation = draftToChange.channelId !== location.channelId || draftToChange.rootId !== location.rootId;
+            const instant = options.instant || leftLocation;
+            const show = options.show || leftLocation;
+
+            // A late async callback (slow submit, finished file upload) may call handleDraftChange
+            // with the channelId/rootId captured when it started. If the user has since moved to
+            // another channel or thread, do not overwrite the text they have typed here.
+            setDraft((currentDraft) => {
+                if (currentDraft.channelId !== draftToChange.channelId || currentDraft.rootId !== draftToChange.rootId) {
+                    // The current channel/thread has changed, so don't update the draft displayed to the user
+                    return currentDraft;
+                }
+
+                return draftToChange;
+            });
+
+            const saveDraft = () => {
+                if (isPostDraftEmpty(draftToChange)) {
+                    dispatch(removeDraft(key, draftToChange.channelId, draftToChange.rootId));
+                    return;
+                }
+
+                // Editing an existing post must never create a synced/visible draft. Edit
+                // content is only persisted locally under the edit_draft_* key, so skip the
+                // show + server-upsert paths that would surface it in the drafts UI.
+                if (isInEditMode) {
+                    dispatch(updateDraft(key, draftToChange, draftToChange.rootId));
+                    return;
+                }
+
+                if (show) {
+                    dispatch(updateDraft(key, {...draftToChange, show: true}, draftToChange.rootId, true));
+                    return;
+                }
+
+                dispatch(updateDraft(key, draftToChange, draftToChange.rootId));
+            };
+
+            if (instant) {
+                saveDraft();
+            } else {
+                const timeout = setTimeout(() => {
+                    pendingDraftSave.current = undefined;
+                    saveDraft();
+                }, Constants.SAVE_DRAFT_TIMEOUT);
+                pendingDraftSave.current = {key, save: saveDraft, timeout};
+            }
+
+            storedDrafts.current[draftToChange.rootId || draftToChange.channelId] = draftToChange;
+        },
+        [dispatch, isInEditMode, locationRef, storageKey],
+    );
+
+    const applyFormatting = useCallback(
+        (mode: MarkdownMode) => {
+            if (showPreview) {
                 return;
             }
-            applyWysiwygFormatting(editor, mode);
-            return;
-        }
 
-        const input = textboxRef.current?.getInputBox();
-        if (!input) {
-            return;
-        }
-        const res = applyMarkdownUtil({
-            markdownMode: mode,
-            selectionStart: input.selectionStart ?? 0,
-            selectionEnd: input.selectionEnd ?? 0,
-            message: input.value ?? '',
-        });
-
-        if (!replaceTextboxValue(input, res.message)) {
-            handleDraftChange({
-                ...draftRef.current,
-                message: res.message,
-            });
-        }
-
-        setTimeout(() => {
-            const textbox = textboxRef.current?.getInputBox();
-            if (textbox) {
-                Utils.setSelectionRange(textbox, res.selectionStart, res.selectionEnd);
+            if (wysiwygEnabled) {
+                const editor = wysiwygRef.current?.getEditor();
+                if (!editor || editor.isDestroyed) {
+                    return;
+                }
+                if (mode === 'link') {
+                    if (formattingBarRef.current) {
+                        formattingBarRef.current.openLinkPopover();
+                    } else {
+                        setLinkPopoverOpen(true);
+                    }
+                    return;
+                }
+                applyWysiwygFormatting(editor, mode);
+                return;
             }
-        });
-    }, [showPreview, wysiwygEnabled, handleDraftChange]);
+
+            const input = textboxRef.current?.getInputBox();
+            if (!input) {
+                return;
+            }
+            const res = applyMarkdownUtil({
+                markdownMode: mode,
+                selectionStart: input.selectionStart ?? 0,
+                selectionEnd: input.selectionEnd ?? 0,
+                message: input.value ?? '',
+            });
+
+            if (!replaceTextboxValue(input, res.message)) {
+                handleDraftChange({
+                    ...draftRef.current,
+                    message: res.message,
+                });
+            }
+
+            setTimeout(() => {
+                const textbox = textboxRef.current?.getInputBox();
+                if (textbox) {
+                    Utils.setSelectionRange(textbox, res.selectionStart, res.selectionEnd);
+                }
+            });
+        },
+        [showPreview, wysiwygEnabled, handleDraftChange],
+    );
 
     const toggleAdvanceTextEditor = useCallback(() => {
         if (agentMode) {
@@ -507,14 +521,18 @@ const AdvancedTextEditor = ({
             return;
         }
 
-        dispatch(savePreferences(currentUserId, [{
-            category: Preferences.ADVANCED_TEXT_EDITOR,
-            user_id: currentUserId,
+        dispatch(
+            savePreferences(currentUserId, [
+                {
+                    category: Preferences.ADVANCED_TEXT_EDITOR,
+                    user_id: currentUserId,
 
-            // name: isRHS ? AdvancedTextEditorConst.COMMENT : AdvancedTextEditorConst.POST,
-            name: getFormattingBarPreferenceName(),
-            value: String(!isFormattingBarHidden),
-        }]));
+                    // name: isRHS ? AdvancedTextEditorConst.COMMENT : AdvancedTextEditorConst.POST,
+                    name: getFormattingBarPreferenceName(),
+                    value: String(!isFormattingBarHidden),
+                },
+            ]),
+        );
     }, [agentMode, dispatch, currentUserId, getFormattingBarPreferenceName, isFormattingBarHidden]);
 
     const pluginItems = usePluginItems(draft, textboxRef, handleDraftChange);
@@ -542,14 +560,7 @@ const AdvancedTextEditor = ({
         dropOverlayId = DropOverlayIdCreateComment;
     }
 
-    const {
-        attachmentPreview,
-        fileUploadJSX,
-        openFileDialog,
-        uploadDisabledByPolicy,
-        editAttachmentsDisabled,
-        runPluginUploadMethod,
-    } = useUploadFiles(
+    const {attachmentPreview, fileUploadJSX, openFileDialog, uploadDisabledByPolicy, editAttachmentsDisabled, runPluginUploadMethod} = useUploadFiles(
         draft,
         rootId,
         channelId,
@@ -567,13 +578,7 @@ const AdvancedTextEditor = ({
         wysiwygRef.current?.insertText(text);
     }, []);
 
-    const {
-        emojiButton,
-        emojiPicker,
-        enableEmojiPicker,
-        toggleEmojiPicker,
-        openEmojiPickerFromMenu,
-    } = useEditorEmojiPicker(
+    const {emojiButton, emojiPicker, enableEmojiPicker, toggleEmojiPicker, openEmojiPickerFromMenu} = useEditorEmojiPicker(
         textboxId,
         isDisabled,
         showPreview,
@@ -589,24 +594,21 @@ const AdvancedTextEditor = ({
         openFromMenu: openPriorityFromMenu,
         isValidPersistentNotifications,
         onSubmitCheck: prioritySubmitCheck,
-    } = usePriority(
-        draft,
-        handleDraftChange,
-        focusTextbox,
-        showPreview,
-        false,
-        plusButtonWrapper,
-    );
+    } = usePriority(draft, handleDraftChange, focusTextbox, showPreview, false, plusButtonWrapper);
 
     // The server refuses a burn-on-read post with attributes, every time, so
     // the composer doesn't let the two meet: a staged chip disables
     // burn-on-read, and burn-on-read disables adding attributes. Any chip, not
     // only one with a value, since an empty text chip can still be filled in.
-    const burnOnReadBlockedReason = !agentMode && postAttributesEnabled && composerAttributes.chips.length > 0 ? formatMessage({
-        id: 'post_attributes.composer.cannot_burn_on_read',
-        defaultMessage: 'Messages with attributes can’t be burn-on-read',
-        description: 'Tooltip on the disabled burn-on-read button in the message composer while attributes are attached to the message being written.',
-    }) : undefined;
+    const burnOnReadBlockedReason =
+        !agentMode && postAttributesEnabled && composerAttributes.chips.length > 0
+            ? formatMessage({
+                  id: 'post_attributes.composer.cannot_burn_on_read',
+                  defaultMessage: 'Messages with attributes can’t be burn-on-read',
+                  description:
+                      'Tooltip on the disabled burn-on-read button in the message composer while attributes are attached to the message being written.',
+              })
+            : undefined;
     const {
         labels: burnOnReadLabels,
         additionalControl: burnOnReadAdditionalControl,
@@ -617,22 +619,29 @@ const AdvancedTextEditor = ({
     } = useBurnOnRead(draft, handleDraftChange, focusTextbox, showPreview, false, burnOnReadBlockedReason, !agentMode && hasSeenComposerPlusTour);
     const visiblePriorityLabels = agentMode ? undefined : priorityLabels;
     const visibleBurnOnReadLabels = burnOnReadLabels;
-    const addAttributesBlockedReason = !agentMode && hasBurnOnReadSet ? formatMessage({
-        id: 'post_attributes.composer.cannot_add_burn_on_read',
-        defaultMessage: 'Burn-on-read messages can’t have attributes',
-        description: 'Tooltip on the disabled button for adding attributes in the message composer while the message being written is set to burn-on-read.',
-    }) : undefined;
-    const sanitizeDraftForSubmit = useCallback((d: PostDraft): PostDraft => {
-        if (!agentMode || !d.metadata?.priority) {
-            return d;
-        }
-        const nextMetadata = {...d.metadata};
-        delete nextMetadata.priority;
-        return {
-            ...d,
-            metadata: nextMetadata,
-        };
-    }, [agentMode]);
+    const addAttributesBlockedReason =
+        !agentMode && hasBurnOnReadSet
+            ? formatMessage({
+                  id: 'post_attributes.composer.cannot_add_burn_on_read',
+                  defaultMessage: 'Burn-on-read messages can’t have attributes',
+                  description:
+                      'Tooltip on the disabled button for adding attributes in the message composer while the message being written is set to burn-on-read.',
+              })
+            : undefined;
+    const sanitizeDraftForSubmit = useCallback(
+        (d: PostDraft): PostDraft => {
+            if (!agentMode || !d.metadata?.priority) {
+                return d;
+            }
+            const nextMetadata = {...d.metadata};
+            delete nextMetadata.priority;
+            return {
+                ...d,
+                metadata: nextMetadata,
+            };
+        },
+        [agentMode],
+    );
 
     const submitDraft = useMemo(() => sanitizeDraftForSubmit(draft), [draft, sanitizeDraftForSubmit]);
 
@@ -657,37 +666,40 @@ const AdvancedTextEditor = ({
         isStopActive,
     );
 
-    const handleSubmitWithErrorHandling = useCallback((submittingDraft?: PostDraft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions) => {
-        const announceMessageSent = () => {
-            const messageStatusElement = messageStatusRef.current;
-            if (!messageStatusElement) {
-                return;
+    const handleSubmitWithErrorHandling = useCallback(
+        (submittingDraft?: PostDraft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions) => {
+            const announceMessageSent = () => {
+                const messageStatusElement = messageStatusRef.current;
+                if (!messageStatusElement) {
+                    return;
+                }
+                if (messageStatusElement.textContent === 'Message Sent') {
+                    messageStatusElement.textContent = 'Message Sent &nbsp;';
+                } else {
+                    messageStatusElement.textContent = 'Message Sent';
+                }
+            };
+
+            const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
+            const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
+            if (errorClass) {
+                return result;
             }
-            if (messageStatusElement.textContent === 'Message Sent') {
-                messageStatusElement.textContent = 'Message Sent &nbsp;';
-            } else {
-                messageStatusElement.textContent = 'Message Sent';
-            }
-        };
 
-        const sanitizedSubmittingDraft = submittingDraft ? sanitizeDraftForSubmit(submittingDraft) : undefined;
-        const result = handleSubmit(sanitizedSubmittingDraft, schedulingInfo, options);
-        if (errorClass) {
-            return result;
-        }
-
-        if (!schedulingInfo) {
-            announceMessageSent();
-            return result;
-        }
-
-        return result.then((response) => {
-            if (!response?.error && !response?.skipped) {
+            if (!schedulingInfo) {
                 announceMessageSent();
+                return result;
             }
-            return response;
-        });
-    }, [errorClass, handleSubmit, sanitizeDraftForSubmit]);
+
+            return result.then((response) => {
+                if (!response?.error && !response?.skipped) {
+                    announceMessageSent();
+                }
+                return response;
+            });
+        },
+        [errorClass, handleSubmit, sanitizeDraftForSubmit],
+    );
 
     const handleCancel = useCallback(() => {
         handleDraftChange({
@@ -718,7 +730,7 @@ const AdvancedTextEditor = ({
         focusTextbox();
     }, [draft, handleDraftChange, focusTextbox]);
 
-    const isDraftSendable = agentMode ? (!stopActive && burnOnReadSendable) : (isValidPersistentNotifications && burnOnReadSendable);
+    const isDraftSendable = agentMode ? !stopActive && burnOnReadSendable : isValidPersistentNotifications && burnOnReadSendable;
 
     const handleSubmitWrapper = useCallback(() => {
         if (readOnlyChannel) {
@@ -772,13 +784,16 @@ const AdvancedTextEditor = ({
         handleCancel,
     );
 
-    const handleSubmitWithEvent = useCallback((e: React.FormEvent) => {
-        e.preventDefault();
-        if (readOnlyChannel || stopActive) {
-            return;
-        }
-        handleSubmitWithErrorHandling();
-    }, [handleSubmitWithErrorHandling, readOnlyChannel, stopActive]);
+    const handleSubmitWithEvent = useCallback(
+        (e: React.FormEvent) => {
+            e.preventDefault();
+            if (readOnlyChannel || stopActive) {
+                return;
+            }
+            handleSubmitWithErrorHandling();
+        },
+        [handleSubmitWithErrorHandling, readOnlyChannel, stopActive],
+    );
 
     const handlePostError = useCallback((err: React.ReactNode) => {
         setPostError(err);
@@ -797,29 +812,35 @@ const AdvancedTextEditor = ({
         setKeepEditorInFocus(true);
     }, []);
 
-    const handleChange = useCallback((e: React.ChangeEvent<TextboxElement>) => {
-        const message = e.target.value;
+    const handleChange = useCallback(
+        (e: React.ChangeEvent<TextboxElement>) => {
+            const message = e.target.value;
 
-        if (!isErrorInvalidSlashCommand(serverError)) {
-            setServerError(null);
-        }
+            if (!isErrorInvalidSlashCommand(serverError)) {
+                setServerError(null);
+            }
 
-        handleDraftChange({
-            ...draft,
-            message,
-        });
-    }, [draft, handleDraftChange, serverError]);
+            handleDraftChange({
+                ...draft,
+                message,
+            });
+        },
+        [draft, handleDraftChange, serverError],
+    );
 
-    const handleWysiwygChange = useCallback((markdown: string) => {
-        emitTypingEvent();
-        if (!isErrorInvalidSlashCommand(serverError)) {
-            setServerError(null);
-        }
-        handleDraftChange({
-            ...draft,
-            message: markdown,
-        });
-    }, [draft, handleDraftChange, serverError, emitTypingEvent]);
+    const handleWysiwygChange = useCallback(
+        (markdown: string) => {
+            emitTypingEvent();
+            if (!isErrorInvalidSlashCommand(serverError)) {
+                setServerError(null);
+            }
+            handleDraftChange({
+                ...draft,
+                message: markdown,
+            });
+        },
+        [draft, handleDraftChange, serverError, emitTypingEvent],
+    );
 
     const getSelectedText = useCallback(() => {
         const input = textboxRef.current?.getInputBox();
@@ -829,46 +850,52 @@ const AdvancedTextEditor = ({
         };
     }, [textboxRef]);
 
-    const updateText = useCallback((message: string) => {
-        handleDraftChange({
-            ...draftRef.current,
-            message,
-        });
-    }, [handleDraftChange]);
+    const updateText = useCallback(
+        (message: string) => {
+            handleDraftChange({
+                ...draftRef.current,
+                message,
+            });
+        },
+        [handleDraftChange],
+    );
 
     const message = draft?.message ?? '';
     const lastMeasuredWidthRef = useRef<number | undefined>(undefined);
 
-    const handleWidthChange = useCallback((width?: number) => {
-        if (typeof width === 'number') {
-            lastMeasuredWidthRef.current = width;
-        }
-        const body = editorBodyRef.current;
-        const actions = editorActionsRef.current;
-        if (!body || !actions) {
-            return;
-        }
+    const handleWidthChange = useCallback(
+        (width?: number) => {
+            if (typeof width === 'number') {
+                lastMeasuredWidthRef.current = width;
+            }
+            const body = editorBodyRef.current;
+            const actions = editorActionsRef.current;
+            if (!body || !actions) {
+                return;
+            }
 
-        if (!hasDraftMessage) {
-            setIsMessageLong(false);
-            return;
-        }
+            if (!hasDraftMessage) {
+                setIsMessageLong(false);
+                return;
+            }
 
-        if (message.includes('\n')) {
-            setIsMessageLong(true);
-            return;
-        }
+            if (message.includes('\n')) {
+                setIsMessageLong(true);
+                return;
+            }
 
-        const roomBesideButtons = body.offsetWidth - actions.offsetWidth - (showPlus ? PLUS_ROW_CLEARANCE : 0);
-        if (wysiwygEnabled) {
-            setIsMessageLong(measureWysiwygUsesFullWidth(body, roomBesideButtons));
-            return;
-        }
-        const measured = typeof width === 'number' ? width : lastMeasuredWidthRef.current;
-        if (typeof measured === 'number') {
-            setIsMessageLong(measured >= roomBesideButtons);
-        }
-    }, [hasDraftMessage, message, showPlus, wysiwygEnabled]);
+            const roomBesideButtons = body.offsetWidth - actions.offsetWidth - (showPlus ? PLUS_ROW_CLEARANCE : 0);
+            if (wysiwygEnabled) {
+                setIsMessageLong(measureWysiwygUsesFullWidth(body, roomBesideButtons));
+                return;
+            }
+            const measured = typeof width === 'number' ? width : lastMeasuredWidthRef.current;
+            if (typeof measured === 'number') {
+                setIsMessageLong(measured >= roomBesideButtons);
+            }
+        },
+        [hasDraftMessage, message, showPlus, wysiwygEnabled],
+    );
 
     useEffect(() => {
         if (!hasDraftMessage) {
@@ -893,16 +920,19 @@ const AdvancedTextEditor = ({
         return () => observer.disconnect();
     }, [handleWidthChange]);
 
-    const prefillMessage = useCallback((message: string) => {
-        handleDraftChange({
-            ...draft,
-            message,
-        });
+    const prefillMessage = useCallback(
+        (message: string) => {
+            handleDraftChange({
+                ...draft,
+                message,
+            });
 
-        const inputBox = textboxRef.current?.getInputBox();
-        inputBox?.click();
-        focusTextbox(true);
-    }, [handleDraftChange, focusTextbox, draft, textboxRef]);
+            const inputBox = textboxRef.current?.getInputBox();
+            inputBox?.click();
+            focusTextbox(true);
+        },
+        [handleDraftChange, focusTextbox, draft, textboxRef],
+    );
 
     // Clear timeout on unmount
     useEffect(() => {
@@ -921,7 +951,7 @@ const AdvancedTextEditor = ({
         if (selectedPostFocussedAt) {
             focusTextbox();
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [selectedPostFocussedAt]);
 
     // Remove show preview and shortcut-opened link popover when we switch channels or posts
@@ -956,9 +986,12 @@ const AdvancedTextEditor = ({
         draftRef.current = draft;
     }, [draft]);
 
-    const handleSubmitPostAndScheduledMessage = useCallback((schedulingInfo?: SchedulingInfo) => {
-        return handleSubmitWithErrorHandling(undefined, schedulingInfo);
-    }, [handleSubmitWithErrorHandling]);
+    const handleSubmitPostAndScheduledMessage = useCallback(
+        (schedulingInfo?: SchedulingInfo) => {
+            return handleSubmitWithErrorHandling(undefined, schedulingInfo);
+        },
+        [handleSubmitWithErrorHandling],
+    );
 
     // Store the previous draft when changing post or channels
     useEffect(() => {
@@ -973,11 +1006,14 @@ const AdvancedTextEditor = ({
     }, [channelId, rootId]);
 
     const disableSendButton = Boolean(isDisabled || (!draft.message.trim().length && !draft.fileInfos.length)) || !isDraftSendable;
-    const schedulingBlockedReason = composerAttributes.values.length > 0 ? formatMessage({
-        id: 'post_attributes.composer.cannot_schedule',
-        defaultMessage: 'Messages with attributes can’t be scheduled',
-        description: 'Tooltip on the disabled schedule button in the message composer while attributes are attached to the message being written.',
-    }) : undefined;
+    const schedulingBlockedReason =
+        composerAttributes.values.length > 0
+            ? formatMessage({
+                  id: 'post_attributes.composer.cannot_schedule',
+                  defaultMessage: 'Messages with attributes can’t be scheduled',
+                  description: 'Tooltip on the disabled schedule button in the message composer while attributes are attached to the message being written.',
+              })
+            : undefined;
     const stopLabel = formatMessage({
         id: 'textbox.stop_generating',
         defaultMessage: 'Stop generating',
@@ -987,39 +1023,44 @@ const AdvancedTextEditor = ({
         onStop?.();
         focusTextbox(true);
     }, [onStop, focusTextbox]);
-    const sendButton = readOnlyChannel || isInEditMode ? null : (
-        <SendButton
-            disabled={disableSendButton}
-            handleSubmit={handleSubmitPostAndScheduledMessage}
-            channelId={channelId}
-            repeatDisabledReason={getDraftRepeatDisabledReason(draft)}
-            agentMode={agentMode}
-            schedulingBlockedReason={schedulingBlockedReason}
-        />
-    );
-    const sendControl = stopActive && !readOnlyChannel && !isInEditMode ? (
-        <WithTooltip title={stopLabel}>
-            <button
-                type='button'
-                className='AdvancedTextEditor__stop-button'
-                aria-label={stopLabel}
-                data-testid='StopGeneratingButton'
-                onClick={handleStopClick}
-            >
-                <SquareIcon
-                    size={18}
-                    color='currentColor'
-                />
-            </button>
-        </WithTooltip>
-    ) : sendButton;
+    const sendButton =
+        readOnlyChannel || isInEditMode ? null : (
+            <SendButton
+                disabled={disableSendButton}
+                handleSubmit={handleSubmitPostAndScheduledMessage}
+                channelId={channelId}
+                repeatDisabledReason={getDraftRepeatDisabledReason(draft)}
+                agentMode={agentMode}
+                schedulingBlockedReason={schedulingBlockedReason}
+            />
+        );
+    const sendControl =
+        stopActive && !readOnlyChannel && !isInEditMode ? (
+            <WithTooltip title={stopLabel}>
+                <button
+                    type='button'
+                    className='AdvancedTextEditor__stop-button'
+                    aria-label={stopLabel}
+                    data-testid='StopGeneratingButton'
+                    onClick={handleStopClick}
+                >
+                    <SquareIcon
+                        size={18}
+                        color='currentColor'
+                    />
+                </button>
+            </WithTooltip>
+        ) : (
+            sendButton
+        );
 
-    const showFormatJSX = (disableSendButton || wysiwygEnabled) ? null : (
-        <ShowFormat
-            onClick={handleShowPreview}
-            active={showPreview}
-        />
-    );
+    const showFormatJSX =
+        disableSendButton || wysiwygEnabled ? null : (
+            <ShowFormat
+                onClick={handleShowPreview}
+                active={showPreview}
+            />
+        );
 
     let createMessage;
     if (placeholder) {
@@ -1033,26 +1074,20 @@ const AdvancedTextEditor = ({
             {channelDisplayName},
         );
     } else if (!writeAllowedByPolicy) {
-        createMessage = formatMessage(
-            {
-                id: 'create_post.write_access_denied',
-                defaultMessage: 'You do not have permission to post in this channel.',
-            },
-        );
+        createMessage = formatMessage({
+            id: 'create_post.write_access_denied',
+            defaultMessage: 'You do not have permission to post in this channel.',
+        });
     } else if (readOnlyChannel) {
-        createMessage = formatMessage(
-            {
-                id: 'create_post.read_only',
-                defaultMessage: 'This channel is read-only. Only members with permission can post here.',
-            },
-        );
+        createMessage = formatMessage({
+            id: 'create_post.read_only',
+            defaultMessage: 'This channel is read-only. Only members with permission can post here.',
+        });
     } else if (!enableSharedChannelsDMs && isDMOrGMRemote) {
-        createMessage = formatMessage(
-            {
-                id: 'create_post.dm_or_gm_remote',
-                defaultMessage: 'Direct Messages and Group Messages with remote users are not supported.',
-            },
-        );
+        createMessage = formatMessage({
+            id: 'create_post.dm_or_gm_remote',
+            defaultMessage: 'Direct Messages and Group Messages with remote users are not supported.',
+        });
     } else {
         createMessage = formatMessage({id: 'create_comment.addComment', defaultMessage: 'Reply to this thread...'});
     }
@@ -1087,7 +1122,7 @@ const AdvancedTextEditor = ({
     });
 
     const ariaLabel = loginSuccessfulLabel ? `${loginSuccessfulLabel} ${ariaLabelMessageInput}` : ariaLabelMessageInput;
-    const linkPopoverEditor = linkPopoverOpen ? wysiwygRef.current?.getEditor() ?? null : null;
+    const linkPopoverEditor = linkPopoverOpen ? (wysiwygRef.current?.getEditor() ?? null) : null;
 
     // Emoji, message priority, burn-on-read, and AI actions sit in the
     // formatting bar while it is open, and fall back to the + menu while it is
@@ -1128,13 +1163,13 @@ const AdvancedTextEditor = ({
             return null;
         }
 
-        return <AIActionsMenu {...aiActionsProps}/>;
+        return <AIActionsMenu {...aiActionsProps} />;
     }, [aiActionsProps, controlsInToolbar]);
 
     const formattingBar = (
         <AutoHeightSwitcher
             showSlot={showFormattingBar ? 1 : 2}
-            slot1={(
+            slot1={
                 <FormattingBar
                     ref={formattingBarRef}
                     applyFormatting={applyFormatting}
@@ -1144,7 +1179,7 @@ const AdvancedTextEditor = ({
                     aiActionsMenu={aiActionsMenu}
                     getEditor={wysiwygEnabled ? () => wysiwygRef.current?.getEditor() ?? null : undefined}
                 />
-            )}
+            }
             slot2={null}
             shouldScrollIntoView={keepEditorInFocus}
         />
@@ -1214,44 +1249,57 @@ const AdvancedTextEditor = ({
         />
     );
 
-    const fileInput = showPlusButton && (
-        <div className='AdvancedTextEditor__agent-file-input'>
-            {fileUploadJSX}
-        </div>
-    );
+    const fileInput = showPlusButton && <div className='AdvancedTextEditor__agent-file-input'>{fileUploadJSX}</div>;
 
     // The field picker is opened from the + menu's Add attributes row. Its trigger
     // sits over the + button, invisible, so the picker's menu opens from there.
     const showAttributes = !agentMode && postAttributesEnabled && !isInEditMode && composerAttributes.addable.length > 0;
     const showComposerPlusTour = !agentMode && showPlus && location === Locations.CENTER && !isInEditMode && !showSendTutorialTip && !hasSeenComposerPlusTour;
-    const showWysiwygTourTip = !agentMode && showPlus && hasSeenComposerPlusTour && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip && !showPreview;
+    const showWysiwygTourTip =
+        !agentMode && showPlus && hasSeenComposerPlusTour && !wysiwygEnabled && !rootId && !isInEditMode && !showSendTutorialTip && !showPreview;
 
     // AgentComposerMenu is memoised. Keep object props stable across keystrokes.
     const handleBurnOnReadApplyRef = useRef(handleBurnOnReadApply);
     handleBurnOnReadApplyRef.current = handleBurnOnReadApply;
-    const plusPriority = useMemo(() => (
-        !agentMode && !showFormattingBar && !isInEditMode && canSetPriority ? {
-            disabled: showPreview,
-            onOpen: openPriorityFromMenu,
-        } : null
-    ), [agentMode, showFormattingBar, isInEditMode, canSetPriority, showPreview, openPriorityFromMenu]);
-    const plusBurnOnRead = useMemo(() => (
-        !agentMode && !showFormattingBar && !isInEditMode && canSetBurnOnRead ? {
-            on: hasBurnOnReadSet,
-            disabled: showPreview,
-            blockedReason: burnOnReadBlockedReason,
-            onToggle: () => handleBurnOnReadApplyRef.current(!hasBurnOnReadSet),
-        } : null
-    ), [agentMode, showFormattingBar, isInEditMode, canSetBurnOnRead, hasBurnOnReadSet, showPreview, burnOnReadBlockedReason]);
-    const plusAttributes = useMemo(() => (showAttributes ? {
-        blockedReason: addAttributesBlockedReason,
-        onOpen: () => openMenu(attributesPickerId),
-    } : null), [showAttributes, addAttributesBlockedReason, attributesPickerId]);
+    const plusPriority = useMemo(
+        () =>
+            !agentMode && !showFormattingBar && !isInEditMode && canSetPriority
+                ? {
+                      disabled: showPreview,
+                      onOpen: openPriorityFromMenu,
+                  }
+                : null,
+        [agentMode, showFormattingBar, isInEditMode, canSetPriority, showPreview, openPriorityFromMenu],
+    );
+    const plusBurnOnRead = useMemo(
+        () =>
+            !agentMode && !showFormattingBar && !isInEditMode && canSetBurnOnRead
+                ? {
+                      on: hasBurnOnReadSet,
+                      disabled: showPreview,
+                      blockedReason: burnOnReadBlockedReason,
+                      onToggle: () => handleBurnOnReadApplyRef.current(!hasBurnOnReadSet),
+                  }
+                : null,
+        [agentMode, showFormattingBar, isInEditMode, canSetBurnOnRead, hasBurnOnReadSet, showPreview, burnOnReadBlockedReason],
+    );
+    const plusAttributes = useMemo(
+        () =>
+            showAttributes
+                ? {
+                      blockedReason: addAttributesBlockedReason,
+                      onOpen: () => openMenu(attributesPickerId),
+                  }
+                : null,
+        [showAttributes, addAttributesBlockedReason, attributesPickerId],
+    );
 
-    const attachBlockedReason = uploadDisabledByPolicy ? formatMessage({
-        id: 'file_upload.disabled_by_policy',
-        defaultMessage: 'File uploads are restricted in this channel',
-    }) : undefined;
+    const attachBlockedReason = uploadDisabledByPolicy
+        ? formatMessage({
+              id: 'file_upload.disabled_by_policy',
+              defaultMessage: 'File uploads are restricted in this channel',
+          })
+        : undefined;
 
     const plusButton = showPlusButton && (
         <div
@@ -1266,7 +1314,7 @@ const AdvancedTextEditor = ({
                     onDismiss={dismissComposerPlusTour}
                 />
             )}
-            {showWysiwygTourTip && <WysiwygEditorTourTip anchorId={plusButtonId}/>}
+            {showWysiwygTourTip && <WysiwygEditorTourTip anchorId={plusButtonId} />}
             <AgentComposerMenu
                 buttonId={plusButtonId}
                 menuId={plusMenuId}
@@ -1317,11 +1365,11 @@ const AdvancedTextEditor = ({
         <form
             id={rootId ? undefined : 'create_post'}
             data-testid={rootId ? undefined : 'create-post'}
-            className={(!rootId && !fullWidthTextBox) ? 'center' : undefined}
+            className={!rootId && !fullWidthTextBox ? 'center' : undefined}
             onSubmit={handleSubmitWithEvent}
         >
-            {showDndWarning && <DoNotDisturbWarning displayName={teammateDisplayName}/>}
-            {showOooWarning && <OutOfOfficeWarning displayName={teammateDisplayName}/>}
+            {showDndWarning && <DoNotDisturbWarning displayName={teammateDisplayName} />}
+            {showOooWarning && <OutOfOfficeWarning displayName={teammateDisplayName} />}
             {!isInEditMode && (
                 <PostBoxIndicator
                     channelId={channelId}
@@ -1392,9 +1440,7 @@ const AdvancedTextEditor = ({
                         )}
                         <div className='AdvancedTextEditor__message'>
                             {messageEditor}
-                            {rewriteIsProcessing && (
-                                <div className='rewrite-overlay'/>
-                            )}
+                            {rewriteIsProcessing && <div className='rewrite-overlay' />}
                         </div>
                         {attachmentPreview}
                         {!agentMode && !isDisabled && (showFormattingBar || showPreview) && (
@@ -1405,11 +1451,7 @@ const AdvancedTextEditor = ({
                                 {showFormatJSX}
                             </TexteditorActions>
                         )}
-                        {showFormattingSpacer ? (
-                            <FormattingBarSpacer $compact={!showFormattingBar}>
-                                {formattingBar}
-                            </FormattingBarSpacer>
-                        ) : formattingBar}
+                        {showFormattingSpacer ? <FormattingBarSpacer $compact={!showFormattingBar}>{formattingBar}</FormattingBarSpacer> : formattingBar}
                         {fileInput}
                         {plusButton}
                         {emojiPicker}
@@ -1424,9 +1466,7 @@ const AdvancedTextEditor = ({
                     )}
                 </div>
             </div>
-            {isInEditMode && containsAtMentionsInMessage && (
-                <MessageWithMentionsFooter/>
-            )}
+            {isInEditMode && containsAtMentionsInMessage && <MessageWithMentionsFooter />}
             <Footer
                 postError={postError}
                 errorClass={errorClass}

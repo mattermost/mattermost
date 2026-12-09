@@ -37,7 +37,7 @@ describe('RecapConfiguration', () => {
 
     describe('Recap Name Input', () => {
         it('should render name input field', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             expect(screen.getByPlaceholderText('Give your recap a name')).toBeInTheDocument();
         });
@@ -70,7 +70,7 @@ describe('RecapConfiguration', () => {
         });
 
         it('should enforce maxLength of 100 characters', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             const input = screen.getByPlaceholderText('Give your recap a name') as HTMLInputElement;
             expect(input.maxLength).toBe(100);
@@ -79,7 +79,7 @@ describe('RecapConfiguration', () => {
 
     describe('Recap Type Selection', () => {
         it('should render both recap type options', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             expect(screen.getByText('Recap selected channels')).toBeInTheDocument();
             expect(screen.getByText('Recap all my unreads')).toBeInTheDocument();
@@ -180,7 +180,7 @@ describe('RecapConfiguration', () => {
         });
 
         it('should enable all unreads option when unread channels exist', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             const allUnreadsButton = screen.getByText('Recap all my unreads').closest('button');
             expect(allUnreadsButton).not.toBeDisabled();
@@ -279,7 +279,7 @@ describe('RecapConfiguration', () => {
 
     describe('Auto-focus', () => {
         it('should auto-focus the name input on mount', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             const input = screen.getByPlaceholderText('Give your recap a name');
             expect(input).toHaveFocus();
@@ -288,13 +288,13 @@ describe('RecapConfiguration', () => {
 
     describe('Name Validation', () => {
         it('should not show error before input is blurred', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             expect(screen.queryByText('This field is required')).not.toBeInTheDocument();
         });
 
         it('should show error message when input is blurred with empty name', async () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             const input = screen.getByPlaceholderText('Give your recap a name');
             await userEvent.click(input);
@@ -319,7 +319,7 @@ describe('RecapConfiguration', () => {
         });
 
         it('should add input-error class when error is shown', async () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             const input = screen.getByPlaceholderText('Give your recap a name');
             await userEvent.click(input);
@@ -329,7 +329,7 @@ describe('RecapConfiguration', () => {
         });
 
         it('should set aria-invalid when error is shown', async () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             const input = screen.getByPlaceholderText('Give your recap a name');
             await userEvent.click(input);
@@ -341,13 +341,13 @@ describe('RecapConfiguration', () => {
 
     describe('Form Labels', () => {
         it('should display name label', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             expect(screen.getByText('Give your recap a name')).toBeInTheDocument();
         });
 
         it('should display type selection label', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             expect(screen.getByText('What type of recap would you like?')).toBeInTheDocument();
         });
@@ -355,16 +355,15 @@ describe('RecapConfiguration', () => {
 
     describe('Type Descriptions', () => {
         it('should show description for selected channels option', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             expect(screen.getByText('Choose the channels you would like included in your recap')).toBeInTheDocument();
         });
 
         it('should show description for all unreads option', () => {
-            renderWithContext(<RecapConfiguration {...defaultProps}/>);
+            renderWithContext(<RecapConfiguration {...defaultProps} />);
 
             expect(screen.getByText('Create a recap of all unread messages across your channels.')).toBeInTheDocument();
         });
     });
 });
-

@@ -42,17 +42,21 @@ jest.mock('mattermost-redux/client', () => {
 
 jest.mock('mattermost-redux/actions/channels', () => ({
     ...jest.requireActual('mattermost-redux/actions/channels'),
-    searchAllChannels: () => jest.fn().mockResolvedValue(Promise.resolve({
-        data: [{
-            id: 'channel_other_user1',
-            type: 'O',
-            name: 'other_user',
-            display_name: 'other_user',
-            delete_at: 0,
-            team_id: 'currentTeamId',
-        },
-        ],
-    })),
+    searchAllChannels: () =>
+        jest.fn().mockResolvedValue(
+            Promise.resolve({
+                data: [
+                    {
+                        id: 'channel_other_user1',
+                        type: 'O',
+                        name: 'other_user',
+                        display_name: 'other_user',
+                        delete_at: 0,
+                        team_id: 'currentTeamId',
+                    },
+                ],
+            }),
+        ),
 }));
 
 describe('components/SwitchChannelProvider', () => {
@@ -135,9 +139,7 @@ describe('components/SwitchChannelProvider', () => {
                     [latestPost.id]: latestPost,
                 },
                 postsInChannel: {
-                    other_gm_channel: [
-                        {order: [latestPost.id], recent: true},
-                    ],
+                    other_gm_channel: [{order: [latestPost.id], recent: true}],
                 },
                 postsInThread: {},
             },
@@ -155,22 +157,24 @@ describe('components/SwitchChannelProvider', () => {
                 username: 'other_user',
             }),
         ];
-        const channels = [{
-            id: 'channel_other_user',
-            type: 'O',
-            name: 'other_user',
-            display_name: 'other_user',
-            update_at: 0,
-            delete_at: 0,
-        },
-        {
-            id: 'direct_other_user',
-            type: 'D',
-            name: 'current_user_id__other_user',
-            display_name: 'other_user',
-            update_at: 0,
-            delete_at: 0,
-        }];
+        const channels = [
+            {
+                id: 'channel_other_user',
+                type: 'O',
+                name: 'other_user',
+                display_name: 'other_user',
+                update_at: 0,
+                delete_at: 0,
+            },
+            {
+                id: 'direct_other_user',
+                type: 'D',
+                name: 'current_user_id__other_user',
+                display_name: 'other_user',
+                update_at: 0,
+                delete_at: 0,
+            },
+        ];
         const searchText = 'other';
 
         switchProvider.startNewRequest('');
@@ -179,13 +183,15 @@ describe('components/SwitchChannelProvider', () => {
         const set = new Set(result.terms);
         expect(set.size).toEqual(result.items.length);
 
-        const set2 = new Set(result.items.map((o) => {
-            if ('channel' in o) {
-                return o.channel.name;
-            }
+        const set2 = new Set(
+            result.items.map((o) => {
+                if ('channel' in o) {
+                    return o.channel.name;
+                }
 
-            return null;
-        }));
+                return null;
+            }),
+        );
         expect(set2.size).toEqual(1);
         expect(result.items.length).toEqual(2);
     });
@@ -199,15 +205,18 @@ describe('components/SwitchChannelProvider', () => {
             TestHelper.getUserMock({
                 id: 'other_user',
                 username: 'other_user',
-            })];
-        const channels = [{
-            id: 'channel_other_user',
-            type: 'O',
-            name: 'other_user',
-            display_name: 'other_user',
-            update_at: 0,
-            delete_at: 0,
-        }];
+            }),
+        ];
+        const channels = [
+            {
+                id: 'channel_other_user',
+                type: 'O',
+                name: 'other_user',
+                display_name: 'other_user',
+                update_at: 0,
+                delete_at: 0,
+            },
+        ];
         const searchText = 'other';
 
         switchProvider.startNewRequest('');
@@ -216,13 +225,15 @@ describe('components/SwitchChannelProvider', () => {
         const set = new Set(result.terms);
         expect(set.size).toEqual(result.items.length);
 
-        const set2 = new Set(result.items.map((o) => {
-            if ('channel' in o) {
-                return o.channel.name;
-            }
+        const set2 = new Set(
+            result.items.map((o) => {
+                if ('channel' in o) {
+                    return o.channel.name;
+                }
 
-            return null;
-        }));
+                return null;
+            }),
+        );
         expect(set2.size).toEqual(1);
         expect(result.items.length).toEqual(2);
     });
@@ -377,8 +388,8 @@ describe('components/SwitchChannelProvider', () => {
             const switchProvider = new SwitchChannelProvider();
             switchProvider.store = mockStore(defaultState);
             const resultsCallback = jest.fn();
-            const showsServerChannel = (callIndex: number) => resultsCallback.mock.calls[callIndex][0].groups[0].items.
-                some((item: WrappedChannel) => item.channel.id === 'channel_other_user1');
+            const showsServerChannel = (callIndex: number) =>
+                resultsCallback.mock.calls[callIndex][0].groups[0].items.some((item: WrappedChannel) => item.channel.id === 'channel_other_user1');
 
             switchProvider.handlePretextChanged('other_u', resultsCallback);
             expect(showsServerChannel(0)).toBe(false);
@@ -413,22 +424,24 @@ describe('components/SwitchChannelProvider', () => {
         switchProvider.store = store;
 
         const users: UserProfile[] = [];
-        const channels = [{
-            id: 'channel_other_user',
-            type: 'O',
-            name: 'other_user',
-            display_name: 'other_user',
-            update_at: 0,
-            delete_at: 0,
-        },
-        {
-            id: 'direct_other_user',
-            type: 'D',
-            name: 'current_user_id__other_user',
-            display_name: 'other_user',
-            update_at: 0,
-            delete_at: 0,
-        }];
+        const channels = [
+            {
+                id: 'channel_other_user',
+                type: 'O',
+                name: 'other_user',
+                display_name: 'other_user',
+                update_at: 0,
+                delete_at: 0,
+            },
+            {
+                id: 'direct_other_user',
+                type: 'D',
+                name: 'current_user_id__other_user',
+                display_name: 'other_user',
+                update_at: 0,
+                delete_at: 0,
+            },
+        ];
         const searchText = 'something else';
 
         switchProvider.startNewRequest('');
@@ -579,11 +592,7 @@ describe('components/SwitchChannelProvider', () => {
         switchProvider.startNewRequest('');
         const results = switchProvider.formatGroup(searchText, channels, users);
 
-        const expectedOrder = [
-            'other_user1',
-            'other_user2',
-            'channel_other_user',
-        ];
+        const expectedOrder = ['other_user1', 'other_user2', 'channel_other_user'];
 
         expect(results.terms).toEqual(expectedOrder);
     });
@@ -696,11 +705,7 @@ describe('components/SwitchChannelProvider', () => {
         switchProvider.startNewRequest('');
         const results = switchProvider.formatGroup(searchText, channels, users);
 
-        const expectedOrder = [
-            'other_user4',
-            'other_user1',
-            'channel_other_user',
-        ];
+        const expectedOrder = ['other_user4', 'other_user1', 'channel_other_user'];
 
         expect(results.terms).toEqual(expectedOrder);
     });
@@ -766,20 +771,18 @@ describe('components/SwitchChannelProvider', () => {
 
         // other_user1 has no last_viewed_at, so the group message the user has actually opened
         // outranks the never-messaged person even though a direct message wins within a band
-        const expectedOrder = [
-            'other_gm_channel',
-            'other_user1',
-            'channel_other_user1',
-        ];
+        const expectedOrder = ['other_gm_channel', 'other_user1', 'channel_other_user1'];
 
-        expect(resultsCallback).toHaveBeenCalledWith(expect.objectContaining({
-            groups: expect.arrayContaining([
-                expect.objectContaining({
-                    key: 'channels',
-                    terms: expectedOrder,
-                }),
-            ]),
-        }));
+        expect(resultsCallback).toHaveBeenCalledWith(
+            expect.objectContaining({
+                groups: expect.arrayContaining([
+                    expect.objectContaining({
+                        key: 'channels',
+                        terms: expectedOrder,
+                    }),
+                ]),
+            }),
+        );
     });
 
     it('should start with DM (user name with dot) before GM"s if both DM & GM have last_viewed_at irrespective of value of last_viewed_at', async () => {
@@ -855,19 +858,18 @@ describe('components/SwitchChannelProvider', () => {
 
         switchProvider.startNewRequest('');
         await switchProvider.fetchUsersAndChannels(searchText, resultsCallback);
-        const expectedOrder = [
-            'other_user1',
-            'other_gm_channel',
-        ];
+        const expectedOrder = ['other_user1', 'other_gm_channel'];
 
-        expect(resultsCallback).toHaveBeenCalledWith(expect.objectContaining({
-            groups: expect.arrayContaining([
-                expect.objectContaining({
-                    key: 'channels',
-                    terms: expectedOrder,
-                }),
-            ]),
-        }));
+        expect(resultsCallback).toHaveBeenCalledWith(
+            expect.objectContaining({
+                groups: expect.arrayContaining([
+                    expect.objectContaining({
+                        key: 'channels',
+                        terms: expectedOrder,
+                    }),
+                ]),
+            }),
+        );
     });
 
     it('GM should not be first result as it is hidden in LHS', async () => {
@@ -953,19 +955,17 @@ describe('components/SwitchChannelProvider', () => {
 
         // The DM and GM are in the same recency band, so the direct message leads and the hidden
         // group message is demoted below it rather than surfacing first
-        const expectedOrder = [
-            'other_user1',
-            'other_gm_channel',
-            'channel_other_user1',
-        ];
-        expect(resultsCallback).toHaveBeenCalledWith(expect.objectContaining({
-            groups: expect.arrayContaining([
-                expect.objectContaining({
-                    key: 'channels',
-                    terms: expectedOrder,
-                }),
-            ]),
-        }));
+        const expectedOrder = ['other_user1', 'other_gm_channel', 'channel_other_user1'];
+        expect(resultsCallback).toHaveBeenCalledWith(
+            expect.objectContaining({
+                groups: expect.arrayContaining([
+                    expect.objectContaining({
+                        key: 'channels',
+                        terms: expectedOrder,
+                    }),
+                ]),
+            }),
+        );
     });
 
     it('Should match GM even with space in search term', () => {
@@ -1044,25 +1044,25 @@ describe('components/SwitchChannelProvider', () => {
             }),
         ];
 
-        const channels = [{
-            id: 'other_gm_channel',
-            msg_count: 1,
-            last_viewed_at: 3,
-            type: 'G',
-            name: 'other_gm_channel',
-            delete_at: 0,
-            update_at: 0,
-            display_name: 'other_user1, current_user_id',
-        }];
+        const channels = [
+            {
+                id: 'other_gm_channel',
+                msg_count: 1,
+                last_viewed_at: 3,
+                type: 'G',
+                name: 'other_gm_channel',
+                delete_at: 0,
+                update_at: 0,
+                display_name: 'other_user1, current_user_id',
+            },
+        ];
 
         const searchText = 'other current';
 
         switchProvider.startNewRequest('');
         const results = switchProvider.formatGroup(searchText, channels, users);
 
-        const expectedOrder = [
-            'other_gm_channel',
-        ];
+        const expectedOrder = ['other_gm_channel'];
 
         expect(results.terms).toEqual(expectedOrder);
     });
@@ -1159,10 +1159,7 @@ describe('components/SwitchChannelProvider', () => {
         const switchProvider = new SwitchChannelProvider();
         switchProvider.store = mockStore(modifiedState);
 
-        const channels = [
-            modifiedState.entities.channels.channels.calls_gm,
-            modifiedState.entities.channels.channels.dm_with_ac_in_name,
-        ];
+        const channels = [modifiedState.entities.channels.channels.calls_gm, modifiedState.entities.channels.channels.dm_with_ac_in_name];
 
         // Users are already filtered by the caller; pass none so this only exercises channel filtering
         switchProvider.startNewRequest('');
@@ -1213,18 +1210,18 @@ describe('components/SwitchChannelProvider', () => {
 
         switchProvider.startNewRequest('');
         await switchProvider.fetchUsersAndChannels(searchText, resultsCallback);
-        const channelsFromActiveTeams = [
-            'channel_1',
-        ];
+        const channelsFromActiveTeams = ['channel_1'];
 
-        expect(resultsCallback).toHaveBeenCalledWith(expect.objectContaining({
-            groups: expect.arrayContaining([
-                expect.objectContaining({
-                    key: 'channels',
-                    terms: channelsFromActiveTeams,
-                }),
-            ]),
-        }));
+        expect(resultsCallback).toHaveBeenCalledWith(
+            expect.objectContaining({
+                groups: expect.arrayContaining([
+                    expect.objectContaining({
+                        key: 'channels',
+                        terms: channelsFromActiveTeams,
+                    }),
+                ]),
+            }),
+        );
     });
 
     it('Should show threads as the first item in the list if search term matches', async () => {
@@ -1303,19 +1300,18 @@ describe('components/SwitchChannelProvider', () => {
 
         switchProvider.startNewRequest(searchText);
         await switchProvider.fetchUsersAndChannels(searchText, resultsCallback);
-        const expectedOrder = [
-            'threads',
-            'thread_gm_channel',
-        ];
+        const expectedOrder = ['threads', 'thread_gm_channel'];
 
-        expect(resultsCallback).toHaveBeenCalledWith(expect.objectContaining({
-            groups: expect.arrayContaining([
-                expect.objectContaining({
-                    key: 'channels',
-                    terms: expectedOrder,
-                }),
-            ]),
-        }));
+        expect(resultsCallback).toHaveBeenCalledWith(
+            expect.objectContaining({
+                groups: expect.arrayContaining([
+                    expect.objectContaining({
+                        key: 'channels',
+                        terms: expectedOrder,
+                    }),
+                ]),
+            }),
+        );
     });
 
     describe('Smart Email Search Functionality', () => {
@@ -1399,14 +1395,8 @@ describe('components/SwitchChannelProvider', () => {
         });
 
         it('should match by email prefix when searching without @', () => {
-            const channels = [
-                modifiedState.entities.channels.channels.dm_channel_1,
-                modifiedState.entities.channels.channels.dm_channel_2,
-            ];
-            const users = [
-                modifiedState.entities.users.profiles.user_with_email,
-                modifiedState.entities.users.profiles.user_with_common_domain,
-            ];
+            const channels = [modifiedState.entities.channels.channels.dm_channel_1, modifiedState.entities.channels.channels.dm_channel_2];
+            const users = [modifiedState.entities.users.profiles.user_with_email, modifiedState.entities.users.profiles.user_with_common_domain];
 
             // These should work - searching by email prefix (before @)
             switchProvider.startNewRequest('');
@@ -1420,14 +1410,8 @@ describe('components/SwitchChannelProvider', () => {
         });
 
         it('should match by full email when searching WITH @ symbol', () => {
-            const channels = [
-                modifiedState.entities.channels.channels.dm_channel_1,
-                modifiedState.entities.channels.channels.dm_channel_2,
-            ];
-            const users = [
-                modifiedState.entities.users.profiles.user_with_email,
-                modifiedState.entities.users.profiles.user_with_common_domain,
-            ];
+            const channels = [modifiedState.entities.channels.channels.dm_channel_1, modifiedState.entities.channels.channels.dm_channel_2];
+            const users = [modifiedState.entities.users.profiles.user_with_email, modifiedState.entities.users.profiles.user_with_common_domain];
 
             // These should work - searching by full email when @ is present
             switchProvider.startNewRequest('');
@@ -1445,14 +1429,8 @@ describe('components/SwitchChannelProvider', () => {
         });
 
         it('should match by partial email with @ symbol', () => {
-            const channels = [
-                modifiedState.entities.channels.channels.dm_channel_1,
-                modifiedState.entities.channels.channels.dm_channel_2,
-            ];
-            const users = [
-                modifiedState.entities.users.profiles.user_with_email,
-                modifiedState.entities.users.profiles.user_with_common_domain,
-            ];
+            const channels = [modifiedState.entities.channels.channels.dm_channel_1, modifiedState.entities.channels.channels.dm_channel_2];
+            const users = [modifiedState.entities.users.profiles.user_with_email, modifiedState.entities.users.profiles.user_with_common_domain];
 
             // Partial email searches with @ should work
             switchProvider.startNewRequest('');
@@ -1466,14 +1444,8 @@ describe('components/SwitchChannelProvider', () => {
         });
 
         it('should handle @ at the beginning correctly', () => {
-            const channels = [
-                modifiedState.entities.channels.channels.dm_channel_1,
-                modifiedState.entities.channels.channels.dm_channel_2,
-            ];
-            const users = [
-                modifiedState.entities.users.profiles.user_with_email,
-                modifiedState.entities.users.profiles.user_with_common_domain,
-            ];
+            const channels = [modifiedState.entities.channels.channels.dm_channel_1, modifiedState.entities.channels.channels.dm_channel_2];
+            const users = [modifiedState.entities.users.profiles.user_with_email, modifiedState.entities.users.profiles.user_with_common_domain];
 
             // @ at the beginning should be stripped and then apply smart logic
             switchProvider.startNewRequest('');
@@ -1487,14 +1459,8 @@ describe('components/SwitchChannelProvider', () => {
         });
 
         it('should match domain when @ is present in search term', () => {
-            const channels = [
-                modifiedState.entities.channels.channels.dm_channel_1,
-                modifiedState.entities.channels.channels.dm_channel_2,
-            ];
-            const users = [
-                modifiedState.entities.users.profiles.user_with_email,
-                modifiedState.entities.users.profiles.user_with_common_domain,
-            ];
+            const channels = [modifiedState.entities.channels.channels.dm_channel_1, modifiedState.entities.channels.channels.dm_channel_2];
+            const users = [modifiedState.entities.users.profiles.user_with_email, modifiedState.entities.users.profiles.user_with_common_domain];
 
             // When @ is present, domain matching should work
             switchProvider.startNewRequest('');
@@ -1520,8 +1486,9 @@ describe('components/SwitchChannelProvider', () => {
             last_name: 'Marlow',
         });
 
-        const otherMembers = ['esme.fielder', 'bruno.castellani', 'bianca.rossi', 'clive.mercer', 'wanda.pryor'].
-            map((username) => TestHelper.getUserMock({id: `${username}_id`, username}));
+        const otherMembers = ['esme.fielder', 'bruno.castellani', 'bianca.rossi', 'clive.mercer', 'wanda.pryor'].map((username) =>
+            TestHelper.getUserMock({id: `${username}_id`, username}),
+        );
 
         // A GM's display name is its members listed alphabetically, so it starts with the searched
         // username whenever that member sorts first, which is how a GM can look like a prefix match
@@ -1673,9 +1640,9 @@ describe('components/SwitchChannelProvider', () => {
             expect(mergedResults.terms).toEqual(['gm_channel_2', 'gm_channel_1', 'gm_channel_0', delphine.id]);
 
             // Selecting a suggestion resolves it by term, so the two have to stay in lockstep
-            expect(mergedResults.items.map((item: WrappedChannel) => (
-                (item.channel as {userId?: string}).userId ?? item.channel.id
-            ))).toEqual(mergedResults.terms);
+            expect(mergedResults.items.map((item: WrappedChannel) => (item.channel as {userId?: string}).userId ?? item.channel.id)).toEqual(
+                mergedResults.terms,
+            );
         });
 
         it('sorts an existing direct message above group messages in the same recency band', async () => {
@@ -1734,9 +1701,7 @@ describe('components/SwitchChannelProvider', () => {
                 return [items];
             }
 
-            return items.flatMap((item, i) => (
-                permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest])
-            ));
+            return items.flatMap((item, i) => permutations([...items.slice(0, i), ...items.slice(i + 1)]).map((rest) => [item, ...rest]));
         }
 
         const DAY = 24 * 60 * 60 * 1000;
@@ -1750,9 +1715,12 @@ describe('components/SwitchChannelProvider', () => {
                 wrap('open', Constants.OPEN_CHANNEL, 500, 'project-sam'),
             ];
 
-            const orderings = permutations(results).map((ordering) => (
-                [...ordering].sort(makeQuickSwitchSorter('sam')).map((result) => result.channel.id).join(',')
-            ));
+            const orderings = permutations(results).map((ordering) =>
+                [...ordering]
+                    .sort(makeQuickSwitchSorter('sam'))
+                    .map((result) => result.channel.id)
+                    .join(','),
+            );
 
             // All three were last read long ago, so they share a recency band. The direct message is
             // a prefix match on the term while the group message and channel only contain it, so the
@@ -1762,7 +1730,7 @@ describe('components/SwitchChannelProvider', () => {
 
         it('ranks recently used conversations above stale ones regardless of type', () => {
             const recent = Date.now();
-            const stale = Date.now() - (90 * DAY);
+            const stale = Date.now() - 90 * DAY;
 
             const results = [
                 wrap('stale-dm', Constants.DM_CHANNEL, stale, 'sam.stale'),
@@ -1770,8 +1738,7 @@ describe('components/SwitchChannelProvider', () => {
                 wrap('recent-channel', Constants.OPEN_CHANNEL, recent, 'project-sam'),
             ];
 
-            expect([...results].sort(makeQuickSwitchSorter('sam')).map((result) => result.channel.id)).
-                toEqual(['recent-gm', 'recent-channel', 'stale-dm']);
+            expect([...results].sort(makeQuickSwitchSorter('sam')).map((result) => result.channel.id)).toEqual(['recent-gm', 'recent-channel', 'stale-dm']);
         });
 
         it('ranks a direct message above a group message and channel within the same recency band', () => {
@@ -1783,8 +1750,7 @@ describe('components/SwitchChannelProvider', () => {
                 wrap('recent-channel', Constants.OPEN_CHANNEL, recent, 'project-sam'),
             ];
 
-            expect([...results].sort(makeQuickSwitchSorter('sam')).map((result) => result.channel.id)).
-                toEqual(['recent-dm', 'recent-gm', 'recent-channel']);
+            expect([...results].sort(makeQuickSwitchSorter('sam')).map((result) => result.channel.id)).toEqual(['recent-dm', 'recent-gm', 'recent-channel']);
         });
 
         it('ranks a channel the term is a prefix of above a direct message that only contains it', () => {
@@ -1798,20 +1764,18 @@ describe('components/SwitchChannelProvider', () => {
                 wrap('prefix-channel', Constants.OPEN_CHANNEL, recent, 'off-topic'),
             ];
 
-            expect([...results].sort(makeQuickSwitchSorter('off')).map((result) => result.channel.id)).
-                toEqual(['prefix-channel', 'midstring-dm']);
+            expect([...results].sort(makeQuickSwitchSorter('off')).map((result) => result.channel.id)).toEqual(['prefix-channel', 'midstring-dm']);
         });
 
         it('sorts a never-opened direct message below any conversation with activity', () => {
-            const stale = Date.now() - (90 * DAY);
+            const stale = Date.now() - 90 * DAY;
 
             const results = [
                 wrap('never-dm', Constants.DM_CHANNEL, 0, 'sam.newperson'),
                 wrap('stale-gm', Constants.GM_CHANNEL, stale, 'sam.smith, wanda.pryor'),
             ];
 
-            expect([...results].sort(makeQuickSwitchSorter('sam')).map((result) => result.channel.id)).
-                toEqual(['stale-gm', 'never-dm']);
+            expect([...results].sort(makeQuickSwitchSorter('sam')).map((result) => result.channel.id)).toEqual(['stale-gm', 'never-dm']);
         });
     });
 });
@@ -1835,17 +1799,23 @@ describe('SwitchChannelSuggestion', () => {
             entities: {
                 channels: {
                     channels: channels.reduce((channelsMap, channel) => ({...channelsMap, [channel.id]: channel}), {}),
-                    myMembers: channels.reduce((membersMap, channel) => ({
-                        ...membersMap,
-                        [channel.id]: TestHelper.getChannelMembershipMock({channel_id: channel.id, user_id: currentUserId}),
-                    }), {}),
+                    myMembers: channels.reduce(
+                        (membersMap, channel) => ({
+                            ...membersMap,
+                            [channel.id]: TestHelper.getChannelMembershipMock({channel_id: channel.id, user_id: currentUserId}),
+                        }),
+                        {},
+                    ),
                 },
                 teams: {
                     teams: teams.reduce((teamsMap, team) => ({...teamsMap, [team.id]: team}), {}),
-                    myMembers: teams.reduce((membersMap, team) => ({
-                        ...membersMap,
-                        [team.id]: TestHelper.getTeamMembershipMock({team_id: team.id, user_id: currentUserId}),
-                    }), {}),
+                    myMembers: teams.reduce(
+                        (membersMap, team) => ({
+                            ...membersMap,
+                            [team.id]: TestHelper.getTeamMembershipMock({team_id: team.id, user_id: currentUserId}),
+                        }),
+                        {},
+                    ),
                 },
             },
         };
@@ -1883,8 +1853,20 @@ describe('SwitchChannelSuggestion', () => {
     });
 
     test('should show the type of channel', () => {
-        const channel1 = TestHelper.getChannelMock({id: 'channel1', team_id: 'team1', name: 'channel_one', display_name: 'Channel One', type: General.OPEN_CHANNEL});
-        const channel2 = TestHelper.getChannelMock({id: 'channel2', team_id: 'team1', name: 'channel_two', display_name: 'Channel Two', type: General.PRIVATE_CHANNEL});
+        const channel1 = TestHelper.getChannelMock({
+            id: 'channel1',
+            team_id: 'team1',
+            name: 'channel_one',
+            display_name: 'Channel One',
+            type: General.OPEN_CHANNEL,
+        });
+        const channel2 = TestHelper.getChannelMock({
+            id: 'channel2',
+            team_id: 'team1',
+            name: 'channel_two',
+            display_name: 'Channel Two',
+            type: General.PRIVATE_CHANNEL,
+        });
 
         const {rerender} = renderWithContext(
             <ConnectedSwitchChannelSuggestion

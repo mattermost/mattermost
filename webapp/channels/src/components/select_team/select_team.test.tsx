@@ -44,7 +44,7 @@ describe('components/select_team/SelectTeam', () => {
 
     test('should render', () => {
         const props = {...baseProps};
-        renderWithContext(<SelectTeam {...props}/>);
+        renderWithContext(<SelectTeam {...props} />);
 
         // on componentDidMount
         expect(props.actions.getTeams).toHaveBeenCalledTimes(1);
@@ -61,7 +61,7 @@ describe('components/select_team/SelectTeam', () => {
                 addUserToTeam,
             },
         };
-        renderWithContext(<SelectTeam {...props}/>);
+        renderWithContext(<SelectTeam {...props} />);
 
         // Click on a team to trigger loading state
         await userEvent.click(screen.getByText('Team A'));
@@ -80,7 +80,7 @@ describe('components/select_team/SelectTeam', () => {
                 addUserToTeam,
             },
         };
-        renderWithContext(<SelectTeam {...props}/>);
+        renderWithContext(<SelectTeam {...props} />);
 
         // Click on a team to trigger error state
         await userEvent.click(screen.getByText('Team A'));
@@ -99,7 +99,7 @@ describe('components/select_team/SelectTeam', () => {
                 addUserToTeam,
             },
         };
-        renderWithContext(<SelectTeam {...props}/>);
+        renderWithContext(<SelectTeam {...props} />);
 
         // Click on the first team
         await userEvent.click(screen.getByText('Team A'));
@@ -112,7 +112,7 @@ describe('components/select_team/SelectTeam', () => {
 
     test('should call emitUserLoggedOutEvent on logout', async () => {
         const props = {...baseProps, isMemberOfTeam: false};
-        renderWithContext(<SelectTeam {...props}/>);
+        renderWithContext(<SelectTeam {...props} />);
 
         // Click the logout link (shown when user is not a member of a team)
         await userEvent.click(screen.getByRole('link', {name: /logout/i}));
@@ -130,7 +130,7 @@ describe('components/select_team/SelectTeam', () => {
                 addUserToTeam,
             },
         };
-        renderWithContext(<SelectTeam {...props}/>);
+        renderWithContext(<SelectTeam {...props} />);
 
         // Trigger error by clicking a team
         await userEvent.click(screen.getByText('Team A'));
@@ -158,7 +158,7 @@ describe('components/select_team/SelectTeam', () => {
             ],
         };
 
-        renderWithContext(<SelectTeam {...props}/>);
+        renderWithContext(<SelectTeam {...props} />);
 
         // Should show teams that are not group-constrained (false, undefined, null)
         expect(screen.getByText('Team A')).toBeInTheDocument(); // group_constrained: false

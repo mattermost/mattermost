@@ -51,7 +51,10 @@ export const getTimeInIntervals = (startTime: Moment, interval = CUSTOM_STATUS_T
 
         // Account for DST end if needed to avoid displaying duplicates
         if (utcOffset > time.utcOffset()) {
-            time = time.add(utcOffset - time.utcOffset(), 'minutes').seconds(0).milliseconds(0);
+            time = time
+                .add(utcOffset - time.utcOffset(), 'minutes')
+                .seconds(0)
+                .milliseconds(0);
         }
     }
 
@@ -68,8 +71,8 @@ export const parseTimeString = (input: string): {hours: number; minutes: number}
     const trimmed = input.trim().toLowerCase();
 
     // Check for AM/PM
-    const hasAM = (/am?$/).test(trimmed);
-    const hasPM = (/pm?$/).test(trimmed);
+    const hasAM = /am?$/.test(trimmed);
+    const hasPM = /pm?$/.test(trimmed);
     const is12Hour = hasAM || hasPM;
 
     // Remove AM/PM and extra spaces
@@ -147,10 +150,13 @@ const TimeInputManual: React.FC<TimeInputManualProps> = ({
     // time would be. An effect's update can land after a click that blurred the input, letting that click act on it.
     // Through a ref, so a new callback each render doesn't re-run the sync below and reset what's typed
     const onTimeInputErrorRef = useLatest(onTimeInputError);
-    const setTimeInputError = useCallback((hasError: boolean) => {
-        setTimeInputErrorState(hasError);
-        onTimeInputErrorRef.current?.(hasError);
-    }, [onTimeInputErrorRef]);
+    const setTimeInputError = useCallback(
+        (hasError: boolean) => {
+            setTimeInputErrorState(hasError);
+            onTimeInputErrorRef.current?.(hasError);
+        },
+        [onTimeInputErrorRef],
+    );
 
     // Sync input value with time prop changes
     useEffect(() => {
@@ -163,10 +169,13 @@ const TimeInputManual: React.FC<TimeInputManualProps> = ({
         setTimeInputError(false);
     }, [time, isMilitaryTime, dayPickCount, setTimeInputError]);
 
-    const handleTimeInputChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-        setTimeInputValue(event.target.value);
-        setTimeInputError(false); // Clear error as user types
-    }, [setTimeInputError]);
+    const handleTimeInputChange = useCallback(
+        (event: React.ChangeEvent<HTMLInputElement>) => {
+            setTimeInputValue(event.target.value);
+            setTimeInputError(false); // Clear error as user types
+        },
+        [setTimeInputError],
+    );
 
     const handleTimeInputBlur = useCallback(() => {
         const parsed = parseTimeString(timeInputValue);
@@ -184,15 +193,7 @@ const TimeInputManual: React.FC<TimeInputManualProps> = ({
         let targetMoment: Moment;
 
         if (timezone) {
-            targetMoment = moment.tz([
-                baseMoment.year(),
-                baseMoment.month(),
-                baseMoment.date(),
-                parsed.hours,
-                parsed.minutes,
-                0,
-                0,
-            ], timezone);
+            targetMoment = moment.tz([baseMoment.year(), baseMoment.month(), baseMoment.date(), parsed.hours, parsed.minutes, 0, 0], timezone);
         } else {
             baseMoment.hour(parsed.hours);
             baseMoment.minute(parsed.minutes);
@@ -282,45 +283,57 @@ const DateTimeInputContainer: React.FC<Props> = ({
     const {formatMessage} = useIntl();
     const timeContainerRef = useRef<HTMLDivElement>(null);
 
-    const handlePopperOpenState = useCallback((isOpen: boolean) => {
-        setIsPopperOpen(isOpen);
-        setIsInteracting?.(isOpen);
-    }, [setIsInteracting]);
+    const handlePopperOpenState = useCallback(
+        (isOpen: boolean) => {
+            setIsPopperOpen(isOpen);
+            setIsInteracting?.(isOpen);
+        },
+        [setIsInteracting],
+    );
 
-    const handleTimeMenuToggle = useCallback((isOpen: boolean) => {
-        setIsTimeMenuOpen(isOpen);
-        setIsInteracting?.(isOpen);
+    const handleTimeMenuToggle = useCallback(
+        (isOpen: boolean) => {
+            setIsTimeMenuOpen(isOpen);
+            setIsInteracting?.(isOpen);
 
-        // Measure and set menu width when opening
-        if (isOpen && timeContainerRef.current) {
-            const button = timeContainerRef.current.querySelector('button');
-            if (button) {
-                const buttonWidth = button.getBoundingClientRect().width;
-                setMenuWidth(`${Math.max(buttonWidth, 200)}px`); // Ensure minimum width of 200px
+            // Measure and set menu width when opening
+            if (isOpen && timeContainerRef.current) {
+                const button = timeContainerRef.current.querySelector('button');
+                if (button) {
+                    const buttonWidth = button.getBoundingClientRect().width;
+                    setMenuWidth(`${Math.max(buttonWidth, 200)}px`); // Ensure minimum width of 200px
+                }
             }
-        }
-    }, [setIsInteracting]);
+        },
+        [setIsInteracting],
+    );
 
-    const handleTimeChange = useCallback((selectedTime: Moment) => {
-        // selectedTime is already a Moment with correct timezone from getTimeInIntervals
-        let result = selectedTime.clone().second(0).millisecond(0);
-        if (minDateTime) {
-            result = moment.max(result, minDateTime);
-        }
-        if (maxDateTime) {
-            result = moment.min(result, maxDateTime);
-        }
-        handleChange(result);
-    }, [handleChange, minDateTime, maxDateTime]);
-
-    const handleKeyDown = useCallback((event: KeyboardEvent) => {
-        // Handle escape key for date picker when time menu is not open
-        if (isKeyPressed(event, Constants.KeyCodes.ESCAPE)) {
-            if (isPopperOpen && !isTimeMenuOpen) {
-                handlePopperOpenState(false);
+    const handleTimeChange = useCallback(
+        (selectedTime: Moment) => {
+            // selectedTime is already a Moment with correct timezone from getTimeInIntervals
+            let result = selectedTime.clone().second(0).millisecond(0);
+            if (minDateTime) {
+                result = moment.max(result, minDateTime);
             }
-        }
-    }, [isPopperOpen, isTimeMenuOpen, handlePopperOpenState]);
+            if (maxDateTime) {
+                result = moment.min(result, maxDateTime);
+            }
+            handleChange(result);
+        },
+        [handleChange, minDateTime, maxDateTime],
+    );
+
+    const handleKeyDown = useCallback(
+        (event: KeyboardEvent) => {
+            // Handle escape key for date picker when time menu is not open
+            if (isKeyPressed(event, Constants.KeyCodes.ESCAPE)) {
+                if (isPopperOpen && !isTimeMenuOpen) {
+                    handlePopperOpenState(false);
+                }
+            }
+        },
+        [isPopperOpen, isTimeMenuOpen, handlePopperOpenState],
+    );
 
     useEffect(() => {
         document.addEventListener('keydown', handleKeyDown);
@@ -426,15 +439,7 @@ const DateTimeInputContainer: React.FC<Props> = ({
             // Use moment.tz array syntax to create moment directly in timezone
             // This is the same pattern used by manual entry (which works correctly)
             const dayMoment = moment(day);
-            result = moment.tz([
-                dayMoment.year(),
-                dayMoment.month(),
-                dayMoment.date(),
-                effectiveTime.hour(),
-                effectiveTime.minute(),
-                0,
-                0,
-            ], timezone);
+            result = moment.tz([dayMoment.year(), dayMoment.month(), dayMoment.date(), effectiveTime.hour(), effectiveTime.minute(), 0, 0], timezone);
         } else {
             const effectiveTime = getEffectiveTime();
             day.setHours(effectiveTime.hour(), effectiveTime.minute());
@@ -464,13 +469,9 @@ const DateTimeInputContainer: React.FC<Props> = ({
         return formatDateForDisplay(dateInTimezone, locale);
     };
 
-    const calendarIcon = (
-        <i className='icon-calendar-outline'/>
-    );
+    const calendarIcon = <i className='icon-calendar-outline' />;
 
-    const clockIcon = (
-        <i className='icon-clock-outline'/>
-    );
+    const clockIcon = <i className='icon-clock-outline' />;
 
     // Use date-only string as dep so the memo only recomputes when the calendar date changes,
     // not on every render (currentTime is a new Moment each render).
@@ -554,16 +555,16 @@ const DateTimeInputContainer: React.FC<Props> = ({
                             class: isTimeMenuOpen ? 'date-time-input date-time-input--open' : 'date-time-input',
                             children: (
                                 <>
-                                    <span className='date-time-input__label'>{formatMessage({
-                                        id: 'datetime.time',
-                                        defaultMessage: 'Time',
-                                    })}</span>
+                                    <span className='date-time-input__label'>
+                                        {formatMessage({
+                                            id: 'datetime.time',
+                                            defaultMessage: 'Time',
+                                        })}
+                                    </span>
                                     <span className='date-time-input__icon'>{clockIcon}</span>
                                     <span className='date-time-input__value'>
                                         {displayTime ? (
-                                            <time dateTime={displayTime.toISOString()}>
-                                                {displayTime.format(isMilitaryTime ? 'HH:mm' : 'LT')}
-                                            </time>
+                                            <time dateTime={displayTime.toISOString()}>{displayTime.format(isMilitaryTime ? 'HH:mm' : 'LT')}</time>
                                         ) : (
                                             <span>{'--:--'}</span>
                                         )}
@@ -584,9 +585,7 @@ const DateTimeInputContainer: React.FC<Props> = ({
                                 key={index}
                                 id={`time_option_${index}`}
                                 data-testid={`time_option_${index}`}
-                                labels={
-                                    <span>{option.format(isMilitaryTime ? 'HH:mm' : 'LT')}</span>
-                                }
+                                labels={<span>{option.format(isMilitaryTime ? 'HH:mm' : 'LT')}</span>}
                                 onClick={() => handleTimeChange(option)}
                             />
                         ))}

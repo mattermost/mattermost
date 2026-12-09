@@ -5,14 +5,7 @@ import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {Link, useHistory} from 'react-router-dom';
 
-import {
-    ArrowRightIcon,
-    BookOutlineIcon,
-    ChevronRightIcon,
-    CogOutlineIcon,
-    InformationOutlineIcon,
-    OpenInNewIcon,
-} from '@mattermost/compass-icons/components';
+import {ArrowRightIcon, BookOutlineIcon, ChevronRightIcon, CogOutlineIcon, InformationOutlineIcon, OpenInNewIcon} from '@mattermost/compass-icons/components';
 import type {HealthFinding} from '@mattermost/types/health';
 
 import {isHealthFindingNodeLeft} from 'mattermost-redux/utils/health_utils';
@@ -52,7 +45,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
         >
             {isHealthFindingNodeLeft(finding) && (
                 <p className='HealthFinding__detailSection HealthFinding__note'>
-                    <InformationOutlineIcon {...iconProps}/>
+                    <InformationOutlineIcon {...iconProps} />
                     <FormattedMessage
                         id='admin.health_dashboard.detail.node_left'
                         defaultMessage='No running server reports this hostname any more, for example because the server was renamed, replaced or removed. The check no longer runs here, so this does not mean the problem was fixed.'
@@ -67,7 +60,9 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                             defaultMessage='How to fix it'
                         />
                     </h4>
-                    <p><FindingText text={finding.remediation}/></p>
+                    <p>
+                        <FindingText text={finding.remediation} />
+                    </p>
                 </section>
             )}
             {hasLinks && (
@@ -84,7 +79,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                             className='HealthFinding__link'
                         >
                             <span className='HealthFinding__linkIcon'>
-                                <CogOutlineIcon {...iconProps}/>
+                                <CogOutlineIcon {...iconProps} />
                             </span>
                             <span className='HealthFinding__linkText'>
                                 <FormattedMessage
@@ -92,7 +87,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                                     defaultMessage='Open this setting in the System Console'
                                 />
                             </span>
-                            <ChevronRightIcon {...iconProps}/>
+                            <ChevronRightIcon {...iconProps} />
                         </Link>
                     )}
                     {finding.docs_url && (
@@ -102,7 +97,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                             className='HealthFinding__link'
                         >
                             <span className='HealthFinding__linkIcon'>
-                                <BookOutlineIcon {...iconProps}/>
+                                <BookOutlineIcon {...iconProps} />
                             </span>
                             <span className='HealthFinding__linkText'>
                                 <FormattedMessage
@@ -110,7 +105,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                                     defaultMessage='Read the documentation'
                                 />
                             </span>
-                            <OpenInNewIcon {...iconProps}/>
+                            <OpenInNewIcon {...iconProps} />
                         </ExternalLink>
                     )}
                 </section>
@@ -132,7 +127,9 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                                         defaultMessage='Severity'
                                     />
                                 </dt>
-                                <dd><FormattedMessage {...severityMessages[finding.severity]}/></dd>
+                                <dd>
+                                    <FormattedMessage {...severityMessages[finding.severity]} />
+                                </dd>
                             </>
                         )}
                         {seenEarlier && (
@@ -166,7 +163,9 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                         )}
                         {details.map(([key, value]) => (
                             <React.Fragment key={key}>
-                                <dt><code>{key}</code></dt>
+                                <dt>
+                                    <code>{key}</code>
+                                </dt>
                                 <dd>{value}</dd>
                             </React.Fragment>
                         ))}
@@ -184,7 +183,7 @@ const FindingDetail = ({id, finding, hidden}: Props) => {
                             id='admin.health_dashboard.detail.go_to_setting'
                             defaultMessage='Go to setting'
                         />
-                        <ArrowRightIcon {...iconProps}/>
+                        <ArrowRightIcon {...iconProps} />
                     </button>
                 </div>
             )}

@@ -22,10 +22,7 @@ type Props = {
     selectedTime?: Date;
 };
 
-const DATE_RANGES = [
-    RelativeRanges.TODAY_TITLE_CASE,
-    RelativeRanges.TOMORROW_TITLE_CASE,
-];
+const DATE_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.TOMORROW_TITLE_CASE];
 
 export function DMUserTimezone({channelId, selectedTime}: Props) {
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));

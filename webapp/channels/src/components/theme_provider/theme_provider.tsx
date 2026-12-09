@@ -31,14 +31,13 @@ export default function ThemeProvider({children}: {children: React.ReactNode}) {
         applyTheme(theme);
     }, [theme]);
 
-    const context = useMemo(() => ({
-        startUsingUserTheme: () => setUsingUserTheme((count) => count + 1),
-        stopUsingUserTheme: () => setUsingUserTheme((count) => count - 1),
-    }), []);
-
-    return (
-        <ThemeContext.Provider value={context}>
-            {children}
-        </ThemeContext.Provider>
+    const context = useMemo(
+        () => ({
+            startUsingUserTheme: () => setUsingUserTheme((count) => count + 1),
+            stopUsingUserTheme: () => setUsingUserTheme((count) => count - 1),
+        }),
+        [],
     );
+
+    return <ThemeContext.Provider value={context}>{children}</ThemeContext.Provider>;
 }

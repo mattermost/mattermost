@@ -33,8 +33,12 @@ type Props = {
     enableIncomingWebhooks: boolean;
     actions: {
         removeIncomingHook: (hookId: string) => Promise<ActionResult>;
-        loadIncomingHooksAndProfilesForTeam: (teamId: string, startPageNumber: number,
-            pageSize: number, includeTotalCount: boolean) => Promise<ActionResult<IncomingWebhook[] | IncomingWebhooksWithCount>>;
+        loadIncomingHooksAndProfilesForTeam: (
+            teamId: string,
+            startPageNumber: number,
+            pageSize: number,
+            includeTotalCount: boolean,
+        ) => Promise<ActionResult<IncomingWebhook[] | IncomingWebhooksWithCount>>;
     };
 };
 
@@ -63,17 +67,10 @@ export default class InstalledIncomingWebhooks extends React.PureComponent<Props
 
     loadPage = async (pageToLoad: number) => {
         if (this.props.enableIncomingWebhooks) {
-            this.setState({loading: true},
-                async () => {
-                    await this.props.actions.loadIncomingHooksAndProfilesForTeam(
-                        this.props.team.id,
-                        pageToLoad,
-                        PAGE_SIZE,
-                        true,
-                    );
-                    this.setState({page: pageToLoad, loading: false});
-                },
-            );
+            this.setState({loading: true}, async () => {
+                await this.props.actions.loadIncomingHooksAndProfilesForTeam(this.props.team.id, pageToLoad, PAGE_SIZE, true);
+                this.setState({page: pageToLoad, loading: false});
+            });
         }
     };
 
@@ -109,24 +106,25 @@ export default class InstalledIncomingWebhooks extends React.PureComponent<Props
         return displayNameA.localeCompare(displayNameB);
     };
 
-    incomingWebhooks = (filter: string) => [...this.props.incomingHooks].
-        sort(this.incomingWebhookCompare).
-        filter((incomingWebhook: IncomingWebhook) => matchesFilter(incomingWebhook, this.props.channels[incomingWebhook.channel_id], filter)).
-        map((incomingWebhook: IncomingWebhook) => {
-            const canChange = this.props.canManageOthersWebhooks || this.props.user.id === incomingWebhook.user_id;
-            const channel = this.props.channels[incomingWebhook.channel_id];
-            return (
-                <InstalledIncomingWebhook
-                    key={incomingWebhook.id}
-                    incomingWebhook={incomingWebhook}
-                    onDelete={this.deleteIncomingWebhook}
-                    creator={this.props.users[incomingWebhook.user_id] || {}}
-                    canChange={canChange}
-                    team={this.props.team}
-                    channel={channel}
-                />
-            );
-        });
+    incomingWebhooks = (filter: string) =>
+        [...this.props.incomingHooks]
+            .sort(this.incomingWebhookCompare)
+            .filter((incomingWebhook: IncomingWebhook) => matchesFilter(incomingWebhook, this.props.channels[incomingWebhook.channel_id], filter))
+            .map((incomingWebhook: IncomingWebhook) => {
+                const canChange = this.props.canManageOthersWebhooks || this.props.user.id === incomingWebhook.user_id;
+                const channel = this.props.channels[incomingWebhook.channel_id];
+                return (
+                    <InstalledIncomingWebhook
+                        key={incomingWebhook.id}
+                        incomingWebhook={incomingWebhook}
+                        onDelete={this.deleteIncomingWebhook}
+                        creator={this.props.users[incomingWebhook.user_id] || {}}
+                        canChange={canChange}
+                        team={this.props.team}
+                        channel={channel}
+                    />
+                );
+            });
 
     render() {
         return (
@@ -145,7 +143,7 @@ export default class InstalledIncomingWebhooks extends React.PureComponent<Props
                 }
                 addLink={'/' + this.props.team.name + '/integrations/incoming_webhooks/add'}
                 addButtonId='addIncomingWebhook'
-                emptyIllustration={<IncomingWebhookSvg/>}
+                emptyIllustration={<IncomingWebhookSvg />}
                 emptyText={
                     <FormattedMessage
                         id='installed_incoming_webhooks.empty'

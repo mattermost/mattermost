@@ -32,7 +32,6 @@ type Props = {
     // Set to allow changes to installed slash commands
     canManageOthersSlashCommands: boolean;
     actions: {
-
         // The function to call when Regenerate Token link is clicked
         regenCommandToken: (id: string) => Promise<ActionResult>;
 
@@ -65,24 +64,26 @@ export default class InstalledCommands extends React.PureComponent<Props> {
     }
 
     public render(): JSX.Element {
-        const commands = (filter: string) => this.props.commands.
-            filter((command) => command.team_id === this.props.team.id).
-            filter((command) => matchesFilter(command, filter)).
-            sort(this.commandCompare).map((command) => {
-            const canChange = this.props.canManageOthersSlashCommands || this.props.user.id === command.creator_id;
+        const commands = (filter: string) =>
+            this.props.commands
+                .filter((command) => command.team_id === this.props.team.id)
+                .filter((command) => matchesFilter(command, filter))
+                .sort(this.commandCompare)
+                .map((command) => {
+                    const canChange = this.props.canManageOthersSlashCommands || this.props.user.id === command.creator_id;
 
-            return (
-                <InstalledCommand
-                    key={command.id}
-                    team={this.props.team}
-                    command={command}
-                    onRegenToken={this.regenCommandToken}
-                    onDelete={this.deleteCommand}
-                    creator={this.props.users[command.creator_id] || {}}
-                    canChange={canChange}
-                />
-            );
-        });
+                    return (
+                        <InstalledCommand
+                            key={command.id}
+                            team={this.props.team}
+                            command={command}
+                            onRegenToken={this.regenCommandToken}
+                            onDelete={this.deleteCommand}
+                            creator={this.props.users[command.creator_id] || {}}
+                            canChange={canChange}
+                        />
+                    );
+                });
 
         return (
             <BackstageList
@@ -100,7 +101,7 @@ export default class InstalledCommands extends React.PureComponent<Props> {
                 }
                 addLink={'/' + this.props.team.name + '/integrations/commands/add'}
                 addButtonId='addSlashCommand'
-                emptyIllustration={<SlashCommandsSvg/>}
+                emptyIllustration={<SlashCommandsSvg />}
                 emptyText={
                     <FormattedMessage
                         id='installed_commands.empty'

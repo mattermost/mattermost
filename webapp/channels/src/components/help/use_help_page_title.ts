@@ -16,9 +16,6 @@ export default function useHelpPageTitle(titleDescriptor: MessageDescriptor) {
 
     useEffect(() => {
         const pageTitle = formatMessage(titleDescriptor);
-        document.title = formatMessage(
-            {id: 'help.document_title', defaultMessage: 'Help - {pageTitle} - {siteName}'},
-            {pageTitle, siteName},
-        );
+        document.title = formatMessage({id: 'help.document_title', defaultMessage: 'Help - {pageTitle} - {siteName}'}, {pageTitle, siteName});
     }, [formatMessage, siteName, titleDescriptor]);
 }

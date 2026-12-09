@@ -23,20 +23,14 @@ export default function ProductSwitcherEditionFooter() {
 
     const isEntryLicense = isLicensedVersion && isEntrySKU;
 
-    const badgeLabel = (
-        <FormattedMessage {...(isEntryLicense ? messages.entryEditionBadge : messages.teamEditionBadge)}/>
-    );
+    const badgeLabel = <FormattedMessage {...(isEntryLicense ? messages.entryEditionBadge : messages.teamEditionBadge)} />;
 
     let label = (
         <FormattedMessage
             id='globalHeader.productSwitcherMenu.editionMenuitem.unsupported'
             defaultMessage='This is the free <b>unsupported</b> edition of Mattermost. See pricing.'
             values={{
-                b: (msg: React.ReactNode) => (
-                    <b>
-                        {msg}
-                    </b>
-                ),
+                b: (msg: React.ReactNode) => <b>{msg}</b>,
             }}
         />
     );
@@ -46,11 +40,7 @@ export default function ProductSwitcherEditionFooter() {
                 id='globalHeader.productSwitcherMenu.editionMenuitem.entry'
                 defaultMessage='Entry offers Enterprise Advanced capabilities <b>with limits</b> designed to support evaluation. Learn more.'
                 values={{
-                    b: (msg: React.ReactNode) => (
-                        <b>
-                            {msg}
-                        </b>
-                    ),
+                    b: (msg: React.ReactNode) => <b>{msg}</b>,
                 }}
             />
         );
@@ -66,7 +56,7 @@ export default function ProductSwitcherEditionFooter() {
 
     return (
         <>
-            <Menu.Separator/>
+            <Menu.Separator />
             <Menu.Item
                 className='globalHeader-leftControls-productSwitcherMenu-editionMenuItem'
                 labels={

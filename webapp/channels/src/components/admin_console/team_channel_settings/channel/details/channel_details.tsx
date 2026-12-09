@@ -243,13 +243,14 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
 
         // If we don't have the team and channel on mount, we need to request the team after we load the channel
         if (!prevProps.team?.id && !prevProps.channel?.team_id && channel?.team_id) {
-            actions.getTeam(channel.team_id).
-                then(async (data: any) => {
+            actions
+                .getTeam(channel.team_id)
+                .then(async (data: any) => {
                     if (data.data && data.data.scheme_id) {
                         await actions.loadScheme(data.data.scheme_id);
                     }
-                }).
-                then(() => this.setState({teamScheme: this.props.teamScheme}));
+                })
+                .then(() => this.setState({teamScheme: this.props.teamScheme}));
         }
     }
 
@@ -257,8 +258,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         const {channelID, channel, actions} = this.props;
         if (channelID) {
             if (this.props.channelModerationEnabled) {
-                actions.getGroups(channelID).
-                    then(() => this.setState({groups: this.props.groups}));
+                actions.getGroups(channelID).then(() => this.setState({groups: this.props.groups}));
                 actions.getChannelModerations(channelID).then(() => this.restrictChannelMentions());
             }
             actions.getChannel(channelID);
@@ -276,13 +276,14 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         }
 
         if (channel?.team_id) {
-            actions.getTeam(channel.team_id).
-                then(async (data: any) => {
+            actions
+                .getTeam(channel.team_id)
+                .then(async (data: any) => {
                     if (data.data && data.data.scheme_id) {
                         await actions.loadScheme(data.data.scheme_id);
                     }
-                }).
-                then(() => this.setState({teamScheme: this.props.teamScheme}));
+                })
+                .then(() => this.setState({teamScheme: this.props.teamScheme}));
         }
     }
 
@@ -293,7 +294,10 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         if (currentCreatePostRoles) {
             for (const channelRole of Object.keys(currentCreatePostRoles)) {
                 channelPermissions = channelPermissions.map((permission) => {
-                    if (permission.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.USE_CHANNEL_MENTIONS && (!currentCreatePostRoles[channelRole].value || !currentCreatePostRoles[channelRole].enabled)) {
+                    if (
+                        permission.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.USE_CHANNEL_MENTIONS &&
+                        (!currentCreatePostRoles[channelRole].value || !currentCreatePostRoles[channelRole].enabled)
+                    ) {
                         return {
                             name: permission.name,
                             roles: {
@@ -347,7 +351,10 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                         return;
                     }
 
-                    const result = await actions.membersMinusGroupMembers(channelID, groups.map((g) => g.id));
+                    const result = await actions.membersMinusGroupMembers(
+                        channelID,
+                        groups.map((g) => g.id),
+                    );
                     if ('data' in result) {
                         usersToRemoveCount = result.data.total_count;
                         if (usersToRemoveCount > 0) {
@@ -393,7 +400,9 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
             let channelPermissions = [...state.channelPermissions];
 
             if (name === Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST) {
-                const originalObj = this.props.channelPermissions.find((element) => element.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.USE_CHANNEL_MENTIONS)?.roles![channelRole];
+                const originalObj = this.props.channelPermissions.find(
+                    (element) => element.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.USE_CHANNEL_MENTIONS,
+                )?.roles![channelRole];
                 channelPermissions = channelPermissions.map((permission) => {
                     if (permission.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.USE_CHANNEL_MENTIONS && !newValue) {
                         return {
@@ -540,8 +549,26 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
             return;
         }
 
-        this.setState({showConvertConfirmModal: false, showRemoveConfirmModal: false, showConvertAndRemoveConfirmModal: false, showArchiveConfirmModal: false, saving: true});
-        const {groups, isSynced, isPublic, isPrivacyChanging, channelPermissions, usersToAdd, usersToRemove, rolesToUpdate, policyToggled, accessControlPolicies, accessControlPoliciesToRemove} = this.state;
+        this.setState({
+            showConvertConfirmModal: false,
+            showRemoveConfirmModal: false,
+            showConvertAndRemoveConfirmModal: false,
+            showArchiveConfirmModal: false,
+            saving: true,
+        });
+        const {
+            groups,
+            isSynced,
+            isPublic,
+            isPrivacyChanging,
+            channelPermissions,
+            usersToAdd,
+            usersToRemove,
+            rolesToUpdate,
+            policyToggled,
+            accessControlPolicies,
+            accessControlPoliciesToRemove,
+        } = this.state;
         let serverError: JSX.Element | undefined;
         let saveNeeded = false;
         let sentWithRestore = new Set<string>();
@@ -549,15 +576,18 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         if (this.channelToBeArchived()) {
             const result = await actions.deleteChannel(channel.id);
             if ('error' in result) {
-                serverError = <FormError error={result.error.message}/>;
+                serverError = <FormError error={result.error.message} />;
                 saveNeeded = true;
             }
-            this.setState({serverError, saving: false, saveNeeded, isPrivacyChanging: false, usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}}, () => {
-                actions.setNavigationBlocked(saveNeeded);
-                if (!saveNeeded) {
-                    getHistory().push('/admin_console/user_management/channels');
-                }
-            });
+            this.setState(
+                {serverError, saving: false, saveNeeded, isPrivacyChanging: false, usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}},
+                () => {
+                    actions.setNavigationBlocked(saveNeeded);
+                    if (!saveNeeded) {
+                        getHistory().push('/admin_console/user_management/channels');
+                    }
+                },
+            );
             return;
         } else if (this.channelToBeRestored() && (!this.state.serverError || this.restoreNeedsRetry)) {
             this.restoreNeedsRetry = false;
@@ -567,13 +597,16 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
             // are then left out of the attribute patch below, so nothing is
             // written twice. Cleared values can't be sent that way and still go
             // through the patch.
-            const valuesForRestore: ChannelPropertyValuePatchItems = this.props.channelAttributesRequiredEnabled ? Object.entries(this.state.channelAttributeValues).
-                filter(([, value]) => (Array.isArray(value) ? value.length > 0 : Boolean(value))).
-                map(([fieldId, value]) => ({field_id: fieldId, value})) : [];
+            const valuesForRestore: ChannelPropertyValuePatchItems = this.props.channelAttributesRequiredEnabled
+                ? Object.entries(this.state.channelAttributeValues)
+                      .filter(([, value]) => (Array.isArray(value) ? value.length > 0 : Boolean(value)))
+                      .map(([fieldId, value]) => ({field_id: fieldId, value}))
+                : [];
 
-            const result = valuesForRestore.length > 0 ? await actions.unarchiveChannel(channel.id, valuesForRestore) : await actions.unarchiveChannel(channel.id);
+            const result =
+                valuesForRestore.length > 0 ? await actions.unarchiveChannel(channel.id, valuesForRestore) : await actions.unarchiveChannel(channel.id);
             if ('error' in result) {
-                serverError = <FormError error={result.error.message}/>;
+                serverError = <FormError error={result.error.message} />;
                 if (valuesForRestore.length > 0) {
                     this.restoreNeedsRetry = true;
                     this.setState({serverError, saving: false, saveNeeded: true});
@@ -587,7 +620,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         }
 
         if (this.state.groups.length === 0 && isSynced) {
-            serverError = <NeedGroupsError isChannel={true}/>;
+            serverError = <NeedGroupsError isChannel={true} />;
             saveNeeded = true;
             this.setState({serverError, saving: false, saveNeeded});
             actions.setNavigationBlocked(saveNeeded);
@@ -596,12 +629,15 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
 
         const channelAttributeValuesToPatch = Object.entries(this.state.channelAttributeValues).filter(([fieldId]) => !sentWithRestore.has(fieldId));
         if (Object.keys(this.state.channelAttributeValues).length > 0) {
-            const attributeResult = channelAttributeValuesToPatch.length > 0 ? await actions.patchChannelAttributeValues(
-                channel.id,
-                channelAttributeValuesToPatch.map(([fieldId, value]) => ({field_id: fieldId, value})),
-            ) : {data: true};
+            const attributeResult =
+                channelAttributeValuesToPatch.length > 0
+                    ? await actions.patchChannelAttributeValues(
+                          channel.id,
+                          channelAttributeValuesToPatch.map(([fieldId, value]) => ({field_id: fieldId, value})),
+                      )
+                    : {data: true};
             if ('error' in attributeResult) {
-                serverError = <FormError error={attributeResult.error.message}/>;
+                serverError = <FormError error={attributeResult.error.message} />;
                 saveNeeded = true;
                 this.setState({serverError, saving: false, saveNeeded});
                 actions.setNavigationBlocked(saveNeeded);
@@ -625,17 +661,17 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
             }
         }
 
-        const patchChannelSyncable = groups.
-            filter((g) => {
+        const patchChannelSyncable = groups
+            .filter((g) => {
                 return origGroups.some((group) => group.id === g.id && group.scheme_admin !== g.scheme_admin);
-            }).
-            map((g) => actions.patchGroupSyncable(g.id, channelID, SyncableType.Channel, {scheme_admin: g.scheme_admin}));
+            })
+            .map((g) => actions.patchGroupSyncable(g.id, channelID, SyncableType.Channel, {scheme_admin: g.scheme_admin}));
 
-        const link = groups.
-            filter((g) => {
+        const link = groups
+            .filter((g) => {
                 return !origGroups.some((group) => group.id === g.id);
-            }).
-            map((g) => actions.linkGroupSyncable(g.id, channelID, SyncableType.Channel, {auto_add: true, scheme_admin: g.scheme_admin}));
+            })
+            .map((g) => actions.linkGroupSyncable(g.id, channelID, SyncableType.Channel, {auto_add: true, scheme_admin: g.scheme_admin}));
 
         // First execute link operations
         const promisesToExecute = [...patchChannelSyncable, ...link];
@@ -645,7 +681,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         const linkResult = await Promise.all(promisesToExecute);
         let resultWithError = linkResult.find((r) => 'error' in r);
         if (resultWithError && 'error' in resultWithError) {
-            serverError = <FormError error={resultWithError.error.message}/>;
+            serverError = <FormError error={resultWithError.error.message} />;
         }
 
         // Then patch the channel
@@ -654,21 +690,21 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         });
 
         if ('error' in patchResult) {
-            serverError = <FormError error={patchResult.error.message}/>;
+            serverError = <FormError error={patchResult.error.message} />;
         }
 
-        const unlink = origGroups.
-            filter((g) => {
+        const unlink = origGroups
+            .filter((g) => {
                 return !groups.some((group) => group.id === g.id);
-            }).
-            map((g) => actions.unlinkGroupSyncable(g.id, channelID, SyncableType.Channel));
+            })
+            .map((g) => actions.unlinkGroupSyncable(g.id, channelID, SyncableType.Channel));
 
         // Finally execute unlink operations
         if (unlink.length > 0) {
             const unlinkResult = await Promise.all(unlink);
             resultWithError = unlinkResult.find((r) => 'error' in r);
             if (resultWithError && 'error' in resultWithError) {
-                serverError = <FormError error={resultWithError.error.message}/>;
+                serverError = <FormError error={resultWithError.error.message} />;
             }
         }
 
@@ -682,9 +718,13 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 if (this.props.channelModerationEnabled) {
                     actionsToAwait.push(
                         actions.getChannelModerations(channelID).then(() => {
-                            const manageMembersIndex = channelPermissions.findIndex((element) => element.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.MANAGE_MEMBERS);
+                            const manageMembersIndex = channelPermissions.findIndex(
+                                (element) => element.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.MANAGE_MEMBERS,
+                            );
                             if (channelPermissions) {
-                                const updatedManageMembers = this.props.channelPermissions.find((element) => element.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.MANAGE_MEMBERS);
+                                const updatedManageMembers = this.props.channelPermissions.find(
+                                    (element) => element.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.MANAGE_MEMBERS,
+                                );
                                 channelPermissions[manageMembersIndex] = updatedManageMembers || channelPermissions[manageMembersIndex];
                             }
                             this.setState({channelPermissions});
@@ -710,7 +750,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
 
             const patchChannelModerationsResult = await actions.patchChannelModerations(channelID, patchChannelPermissionsArray);
             if (patchChannelModerationsResult.error) {
-                serverError = <FormError error={patchChannelModerationsResult.error.message}/>;
+                serverError = <FormError error={patchChannelModerationsResult.error.message} />;
             }
             this.restrictChannelMentions();
         }
@@ -723,7 +763,8 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                             <FormattedMessage
                                 id='admin.channel_details.policy_public_error'
                                 defaultMessage='You cannot assign a policy to a public channel.'
-                            />}
+                            />
+                        }
                     />
                 );
                 saveNeeded = true;
@@ -739,7 +780,8 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                             <FormattedMessage
                                 id='admin.channel_details.policy_synced_error'
                                 defaultMessage='You cannot assign a policy to a synced channel.'
-                            />}
+                            />
+                        }
                     />
                 );
                 saveNeeded = true;
@@ -759,7 +801,8 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                             <FormattedMessage
                                 id='admin.channel_details.policy_required_error'
                                 defaultMessage='You must select an access policy or define channel-specific access rules when attribute-based channel access is enabled.'
-                            />}
+                            />
+                        }
                     />
                 );
                 saveNeeded = true;
@@ -770,33 +813,25 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
 
             if (accessControlPolicies.length > 0) {
                 try {
-                    await Promise.all(
-                        accessControlPolicies.map((policy) =>
-                            actions.assignChannelToAccessControlPolicy(policy.id, channelID),
-                        ),
-                    );
+                    await Promise.all(accessControlPolicies.map((policy) => actions.assignChannelToAccessControlPolicy(policy.id, channelID)));
                 } catch (error) {
-                    serverError = <FormError error={error.message}/>;
+                    serverError = <FormError error={error.message} />;
                     saveNeeded = true;
                 }
             }
 
             if (accessControlPoliciesToRemove.length > 0) {
                 try {
-                    await Promise.all(
-                        accessControlPoliciesToRemove.map((policyId) =>
-                            actions.unassignChannelsFromAccessControlPolicy(policyId, [channelID]),
-                        ),
-                    );
+                    await Promise.all(accessControlPoliciesToRemove.map((policyId) => actions.unassignChannelsFromAccessControlPolicy(policyId, [channelID])));
                 } catch (error) {
-                    serverError = <FormError error={error.message}/>;
+                    serverError = <FormError error={error.message} />;
                     saveNeeded = true;
                 }
             }
         } else {
             await actions.deleteAccessControlPolicy(channelID).catch((error) => {
                 if (error.message && !error.message.includes('not found')) {
-                    serverError = <FormError error={error.message}/>;
+                    serverError = <FormError error={error.message} />;
                     saveNeeded = true;
                 }
             });
@@ -850,7 +885,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                         // Ignore "not found" errors - policy might not exist yet
                         const errorMessage = deleteError instanceof Error ? deleteError.message : String(deleteError);
                         if (errorMessage && !errorMessage.includes('not found')) {
-                            serverError = <FormError error={errorMessage || 'Failed to delete channel policy'}/>;
+                            serverError = <FormError error={errorMessage || 'Failed to delete channel policy'} />;
                             saveNeeded = true;
                         }
                     }
@@ -865,105 +900,108 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                             accessControlPolicy: undefined,
                         });
                     }
-                } else
-                    if (channelRulesExpression.trim()) {
+                } else if (channelRulesExpression.trim()) {
                     // Create or update channel-level access policy
-                        const channelPolicy: AccessControlPolicy = {
-                            id: channelID, // Channel-level policies use the channel ID as policy ID
-                            name: accessControlPolicy?.name || `Channel Rules for ${channel.display_name}`,
+                    const channelPolicy: AccessControlPolicy = {
+                        id: channelID, // Channel-level policies use the channel ID as policy ID
+                        name: accessControlPolicy?.name || `Channel Rules for ${channel.display_name}`,
+                        type: 'channel',
+                        revision: accessControlPolicy ? (accessControlPolicy.revision || 1) + 1 : 1,
+                        created_at: accessControlPolicy?.created_at || Date.now(),
+
+                        // Include parent policies as imports
+                        imports: this.state.accessControlPolicies.map((p) => p.id),
+
+                        rules: buildRulesWithMembership(
+                            this.state.channelRulesExistingRules,
+                            channelRulesExpression,
+                            autoAddModeForToggle(channelRulesAutoSync),
+                        ),
+                    };
+
+                    // Save the channel-level policy using the existing action
+                    const result = await actions.saveChannelAccessPolicy(channelPolicy);
+                    if ('error' in result) {
+                        serverError = <FormError error={result.error.message} />;
+                        saveNeeded = true;
+                    } else {
+                        // Create a job to immediately sync channel membership when rules exist.
+                        // This ensures both user removal (always) and addition (conditional) happen immediately
+                        // EXACT SAME LOGIC as Channel Settings Modal
+                        if (channelRulesExpression.trim()) {
+                            try {
+                                const job: JobTypeBase & {data: {policy_id: string}} = {
+                                    type: JobTypes.ACCESS_CONTROL_SYNC,
+                                    data: {
+                                        policy_id: channelID, // Sync only this specific channel policy
+                                    },
+                                };
+                                await actions.createAccessControlSyncJob(job);
+                            } catch (jobError) {
+                                // Log job creation error but don't fail the save operation
+                                // eslint-disable-next-line no-console
+                                console.error('Failed to create access control sync job:', jobError);
+                            }
+                        }
+
+                        // Update the original values to reflect successful save
+                        this.setState({
+                            channelRulesOriginalExpression: channelRulesExpression,
+                            channelRulesOriginalAutoSync: channelRulesAutoSync,
+                            channelRulesHaveChanges: false,
+                            accessRulesConfirmed: false, // Reset confirmation flag for future saves
+                            accessControlPolicy: channelPolicy,
+                        });
+                    }
+                } else {
+                    // If expression is empty, keep policy with parent policies but remove channel rules
+                    if (this.state.accessControlPolicies.length > 0) {
+                        const updatedPolicy: AccessControlPolicy = {
+                            id: accessControlPolicy?.id || channelID,
+                            name: accessControlPolicy?.name || channel.display_name,
                             type: 'channel',
-                            revision: accessControlPolicy ? (accessControlPolicy.revision || 1) + 1 : 1,
                             created_at: accessControlPolicy?.created_at || Date.now(),
-
-                            // Include parent policies as imports
-                            imports: this.state.accessControlPolicies.map((p) => p.id),
-
-                            rules: buildRulesWithMembership(this.state.channelRulesExistingRules, channelRulesExpression, autoAddModeForToggle(channelRulesAutoSync)),
+                            revision: (accessControlPolicy?.revision || 1) + 1,
+                            rules: buildRulesWithMembership(this.state.channelRulesExistingRules, '', autoAddModeForToggle(channelRulesAutoSync)),
+                            imports: this.state.accessControlPolicies.map((p) => p.id), // SAME LOGIC as Channel Settings Modal
                         };
 
-                        // Save the channel-level policy using the existing action
-                        const result = await actions.saveChannelAccessPolicy(channelPolicy);
+                        const result = await actions.saveChannelAccessPolicy(updatedPolicy);
                         if ('error' in result) {
-                            serverError = <FormError error={result.error.message}/>;
+                            serverError = <FormError error={result.error.message} />;
                             saveNeeded = true;
                         } else {
-                            // Create a job to immediately sync channel membership when rules exist.
-                            // This ensures both user removal (always) and addition (conditional) happen immediately
-                            // EXACT SAME LOGIC as Channel Settings Modal
-                            if (channelRulesExpression.trim()) {
-                                try {
-                                    const job: JobTypeBase & {data: {policy_id: string}} = {
-                                        type: JobTypes.ACCESS_CONTROL_SYNC,
-                                        data: {
-                                            policy_id: channelID, // Sync only this specific channel policy
-                                        },
-                                    };
-                                    await actions.createAccessControlSyncJob(job);
-                                } catch (jobError) {
-                                    // Log job creation error but don't fail the save operation
-                                    // eslint-disable-next-line no-console
-                                    console.error('Failed to create access control sync job:', jobError);
-                                }
-                            }
-
-                            // Update the original values to reflect successful save
                             this.setState({
-                                channelRulesOriginalExpression: channelRulesExpression,
+                                channelRulesOriginalExpression: '',
                                 channelRulesOriginalAutoSync: channelRulesAutoSync,
                                 channelRulesHaveChanges: false,
                                 accessRulesConfirmed: false, // Reset confirmation flag for future saves
-                                accessControlPolicy: channelPolicy,
-                            });
-                        }
-                    } else {
-                        // If expression is empty, keep policy with parent policies but remove channel rules
-                        if (this.state.accessControlPolicies.length > 0) {
-                            const updatedPolicy: AccessControlPolicy = {
-                                id: accessControlPolicy?.id || channelID,
-                                name: accessControlPolicy?.name || channel.display_name,
-                                type: 'channel',
-                                created_at: accessControlPolicy?.created_at || Date.now(),
-                                revision: (accessControlPolicy?.revision || 1) + 1,
-                                rules: buildRulesWithMembership(this.state.channelRulesExistingRules, '', autoAddModeForToggle(channelRulesAutoSync)),
-                                imports: this.state.accessControlPolicies.map((p) => p.id), // SAME LOGIC as Channel Settings Modal
-                            };
-
-                            const result = await actions.saveChannelAccessPolicy(updatedPolicy);
-                            if ('error' in result) {
-                                serverError = <FormError error={result.error.message}/>;
-                                saveNeeded = true;
-                            } else {
-                                this.setState({
-                                    channelRulesOriginalExpression: '',
-                                    channelRulesOriginalAutoSync: channelRulesAutoSync,
-                                    channelRulesHaveChanges: false,
-                                    accessRulesConfirmed: false, // Reset confirmation flag for future saves
-                                    accessControlPolicy: updatedPolicy,
-                                });
-                            }
-                        }
-
-                        // No parent policies, delete policy entirely
-                        if (this.state.accessControlPolicies.length === 0) {
-                            await actions.deleteAccessControlPolicy(channelID).catch((error) => {
-                                if (error.message && !error.message.includes('not found')) {
-                                    serverError = <FormError error={error.message}/>;
-                                    saveNeeded = true;
-                                }
-                            });
-
-                            // Reset original values after deletion
-                            this.setState({
-                                channelRulesOriginalExpression: '',
-                                channelRulesOriginalAutoSync: false,
-                                channelRulesHaveChanges: false,
-                                accessRulesConfirmed: false, // Reset confirmation flag for future saves
-                                accessControlPolicy: undefined,
+                                accessControlPolicy: updatedPolicy,
                             });
                         }
                     }
+
+                    // No parent policies, delete policy entirely
+                    if (this.state.accessControlPolicies.length === 0) {
+                        await actions.deleteAccessControlPolicy(channelID).catch((error) => {
+                            if (error.message && !error.message.includes('not found')) {
+                                serverError = <FormError error={error.message} />;
+                                saveNeeded = true;
+                            }
+                        });
+
+                        // Reset original values after deletion
+                        this.setState({
+                            channelRulesOriginalExpression: '',
+                            channelRulesOriginalAutoSync: false,
+                            channelRulesHaveChanges: false,
+                            accessRulesConfirmed: false, // Reset confirmation flag for future saves
+                            accessControlPolicy: undefined,
+                        });
+                    }
+                }
             } catch (error) {
-                serverError = <FormError error={error.message || 'Failed to save channel access rules'}/>;
+                serverError = <FormError error={error.message || 'Failed to save channel access rules'} />;
                 saveNeeded = true;
             }
         }
@@ -992,7 +1030,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 const result = await Promise.all(addUserActions);
                 const resultWithError = result.find((r) => 'error' in r);
                 if (resultWithError && 'error' in resultWithError) {
-                    serverError = <FormError error={resultWithError.error.message}/>;
+                    serverError = <FormError error={resultWithError.error.message} />;
                 }
             }
 
@@ -1000,7 +1038,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 const result = await Promise.all(removeUserActions);
                 const resultWithError = result.find((r) => 'error' in r);
                 if (resultWithError && 'error' in resultWithError) {
-                    serverError = <FormError error={resultWithError.error.message}/>;
+                    serverError = <FormError error={resultWithError.error.message} />;
                 }
             }
 
@@ -1019,7 +1057,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 const result = await Promise.all(rolesToPromote);
                 const resultWithError = result.find((r) => 'error' in r);
                 if (resultWithError && 'error' in resultWithError) {
-                    serverError = <FormError error={resultWithError.error.message}/>;
+                    serverError = <FormError error={resultWithError.error.message} />;
                 }
             }
 
@@ -1027,29 +1065,32 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 const result = await Promise.all(rolesToDemote);
                 const resultWithError = result.find((r) => 'error' in r);
                 if (resultWithError && 'error' in resultWithError) {
-                    serverError = <FormError error={resultWithError.error.message}/>;
+                    serverError = <FormError error={resultWithError.error.message} />;
                 }
             }
         }
 
-        this.setState({
-            serverError,
-            saving: false,
-            saveNeeded,
-            isPrivacyChanging: privacyChanging,
-            usersToRemoveCount: 0,
-            rolesToUpdate: {},
-            usersToAdd: {},
-            usersToRemove: {},
+        this.setState(
+            {
+                serverError,
+                saving: false,
+                saveNeeded,
+                isPrivacyChanging: privacyChanging,
+                usersToRemoveCount: 0,
+                rolesToUpdate: {},
+                usersToAdd: {},
+                usersToRemove: {},
 
-            // Clear removal list on successful save
-            accessControlPoliciesToRemove: !serverError && !saveNeeded ? [] : this.state.accessControlPoliciesToRemove,
-        }, () => {
-            actions.setNavigationBlocked(saveNeeded);
-            if (!saveNeeded && !serverError) {
-                getHistory().push('/admin_console/user_management/channels');
-            }
-        });
+                // Clear removal list on successful save
+                accessControlPoliciesToRemove: !serverError && !saveNeeded ? [] : this.state.accessControlPoliciesToRemove,
+            },
+            () => {
+                actions.setNavigationBlocked(saveNeeded);
+                if (!saveNeeded && !serverError) {
+                    getHistory().push('/admin_console/user_management/channels');
+                }
+            },
+        );
     };
 
     private channelToBeArchived = (): boolean => {
@@ -1081,7 +1122,13 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
             usersToRemove[user.id] = user;
         }
         delete rolesToUpdate[user.id];
-        this.setState({usersToRemove: {...usersToRemove}, usersToAdd: {...usersToAdd}, rolesToUpdate: {...rolesToUpdate}, usersToRemoveCount, saveNeeded: true});
+        this.setState({
+            usersToRemove: {...usersToRemove},
+            usersToAdd: {...usersToAdd},
+            rolesToUpdate: {...rolesToUpdate},
+            usersToRemoveCount,
+            saveNeeded: true,
+        });
         this.props.actions.setNavigationBlocked(true);
     };
 
@@ -1161,9 +1208,11 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
     private requiredChannelAttributesHoldSave = (): boolean => {
         const active = !this.state.isLocalArchived && Boolean(this.props.channelAttributesEnabled);
         const unarchiving = active && Boolean(this.props.channel?.delete_at);
-        return this.requiredChannelAttributesBlockSave() ||
+        return (
+            this.requiredChannelAttributesBlockSave() ||
             (active && this.state.checkingRequiredChannelAttributes) ||
-            (unarchiving && this.state.requiredChannelAttributesCheckFailed);
+            (unarchiving && this.state.requiredChannelAttributesCheckFailed)
+        );
     };
 
     private handleChannelAttributeValuesChange = (values: Record<string, string | string[] | null>) => {
@@ -1213,10 +1262,8 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
 
     private handleChannelRulesChange = (hasChanges: boolean, expression: string, autoSync: boolean) => {
         // Check if there are actual changes compared to original values
-        const hasRealChannelRulesChanges = hasChanges && (
-            expression !== this.state.channelRulesOriginalExpression ||
-            autoSync !== this.state.channelRulesOriginalAutoSync
-        );
+        const hasRealChannelRulesChanges =
+            hasChanges && (expression !== this.state.channelRulesOriginalExpression || autoSync !== this.state.channelRulesOriginalAutoSync);
 
         // Update the channel rules state
         this.setState({
@@ -1306,9 +1353,9 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
      */
     private combineParentAndChannelExpressions = (channelExpression: string): string => {
         // Get expressions from parent policies
-        const parentExpressions = this.state.accessControlPolicies.
-            map((policy) => getMembershipRule(policy.rules)?.expression).
-            filter((expr): expr is string => Boolean(expr && expr.trim()));
+        const parentExpressions = this.state.accessControlPolicies
+            .map((policy) => getMembershipRule(policy.rules)?.expression)
+            .filter((expr): expr is string => Boolean(expr && expr.trim()));
 
         // Combine channel expression with parent expressions
         const allExpressions = [];
@@ -1331,9 +1378,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         }
 
         // Wrap each expression in parentheses and combine with &&
-        return allExpressions.
-            map((expr) => `(${expr})`).
-            join(' && ');
+        return allExpressions.map((expr) => `(${expr})`).join(' && ');
     };
 
     /**
@@ -1458,7 +1503,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                     pendingValues={channelAttributeValues}
                 />
 
-                {this.props.channelModerationEnabled &&
+                {this.props.channelModerationEnabled && (
                     <ChannelModeration
                         channelPermissions={channelPermissions}
                         onChannelPermissionsChanged={this.channelPermissionsChanged}
@@ -1468,7 +1513,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                         isPublic={channel.type === Constants.OPEN_CHANNEL}
                         readOnly={this.props.isDisabled}
                     />
-                }
+                )}
 
                 <RemoveConfirmModal
                     show={showRemoveConfirmModal}
@@ -1535,7 +1580,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                     </>
                 )}
 
-                {this.props.channelGroupsEnabled && !policyToggled &&
+                {this.props.channelGroupsEnabled && !policyToggled && (
                     <ChannelGroups
                         synced={isSynced}
                         channel={channel}
@@ -1547,9 +1592,9 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                         setNewGroupRole={this.setNewGroupRole}
                         isDisabled={this.props.isDisabled}
                     />
-                }
+                )}
 
-                {!isSynced &&
+                {!isSynced && (
                     <ChannelMembers
                         onRemoveCallback={this.addUserToRemove}
                         onAddCallback={this.addUsersToAdd}
@@ -1559,7 +1604,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                         channelId={this.props.channelID}
                         isDisabled={this.props.isDisabled}
                     />
-                }
+                )}
             </>
         );
         return (
@@ -1596,7 +1641,9 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                             message={
                                 <FormattedMessage
                                     id='admin.channel_settings.channel_detail.archive_confirm.message'
-                                    defaultMessage={'Saving will archive the channel from the team and make it\'s contents inaccessible for all users. Are you sure you wish to save and archive this channel?'}
+                                    defaultMessage={
+                                        "Saving will archive the channel from the team and make it's contents inaccessible for all users. Are you sure you wish to save and archive this channel?"
+                                    }
                                 />
                             }
                             confirmButtonText={
@@ -1631,25 +1678,29 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                     saving={saving}
                     saveNeeded={saveNeeded}
                     onClick={this.onSave}
-                    serverError={attributesBlockSave ? (
-                        <>
-                            {serverError}
-                            <div data-testid='channelAttributesRequiredToSave'>
-                                <FormError
-                                    error={(
-                                        <FormattedMessage
-                                            id='admin.channel_settings.channel_detail.attributes.required_missing'
-                                            defaultMessage='Set a value for {attributes} before saving. {count, plural, one {This attribute is} other {These attributes are}} required.'
-                                            values={{
-                                                attributes: missingRequiredChannelAttributes.map((m) => m.label).join(', '),
-                                                count: missingRequiredChannelAttributes.length,
-                                            }}
-                                        />
-                                    )}
-                                />
-                            </div>
-                        </>
-                    ) : serverError}
+                    serverError={
+                        attributesBlockSave ? (
+                            <>
+                                {serverError}
+                                <div data-testid='channelAttributesRequiredToSave'>
+                                    <FormError
+                                        error={
+                                            <FormattedMessage
+                                                id='admin.channel_settings.channel_detail.attributes.required_missing'
+                                                defaultMessage='Set a value for {attributes} before saving. {count, plural, one {This attribute is} other {These attributes are}} required.'
+                                                values={{
+                                                    attributes: missingRequiredChannelAttributes.map((m) => m.label).join(', '),
+                                                    count: missingRequiredChannelAttributes.length,
+                                                }}
+                                            />
+                                        }
+                                    />
+                                </div>
+                            </>
+                        ) : (
+                            serverError
+                        )
+                    }
                     cancelLink='/admin_console/user_management/channels'
                     isDisabled={this.props.isDisabled || this.requiredChannelAttributesHoldSave()}
                 />

@@ -12,15 +12,10 @@ import {sortChannelsByTypeAndDisplayName} from 'mattermost-redux/utils/channel_u
 
 import ChannelSelect from './channel_select';
 
-const getMyChannelsSorted = createSelector(
-    'getMyChannelsSorted',
-    getMyChannels,
-    getCurrentUserLocale,
-    (channels, locale) => {
-        const activeChannels = channels.filter((channel) => channel.delete_at === 0);
-        return [...activeChannels].sort(sortChannelsByTypeAndDisplayName.bind(null, locale));
-    },
-);
+const getMyChannelsSorted = createSelector('getMyChannelsSorted', getMyChannels, getCurrentUserLocale, (channels, locale) => {
+    const activeChannels = channels.filter((channel) => channel.delete_at === 0);
+    return [...activeChannels].sort(sortChannelsByTypeAndDisplayName.bind(null, locale));
+});
 
 function mapStateToProps(state: GlobalState) {
     return {

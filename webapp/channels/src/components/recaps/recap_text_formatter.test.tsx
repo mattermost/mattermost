@@ -37,20 +37,14 @@ describe('RecapTextFormatter', () => {
 
     test('should render text content', () => {
         const text = 'This is a recap message';
-        renderWithContext(
-            <RecapTextFormatter text={text}/>,
-            baseState,
-        );
+        renderWithContext(<RecapTextFormatter text={text} />, baseState);
 
         expect(screen.getByTestId('markdown')).toHaveTextContent(text);
     });
 
     test('should strip HTML tags from text', () => {
         const text = 'This is <strong>bold</strong> text';
-        renderWithContext(
-            <RecapTextFormatter text={text}/>,
-            baseState,
-        );
+        renderWithContext(<RecapTextFormatter text={text} />, baseState);
 
         expect(screen.getByTestId('markdown')).toHaveTextContent('This is bold text');
     });
@@ -71,32 +65,22 @@ describe('RecapTextFormatter', () => {
 
     test('should handle text with multiple HTML tags', () => {
         const text = '<div><p>Nested <span>HTML</span> tags</p></div>';
-        renderWithContext(
-            <RecapTextFormatter text={text}/>,
-            baseState,
-        );
+        renderWithContext(<RecapTextFormatter text={text} />, baseState);
 
         expect(screen.getByTestId('markdown')).toHaveTextContent('Nested HTML tags');
     });
 
     test('should handle empty text', () => {
-        renderWithContext(
-            <RecapTextFormatter text=''/>,
-            baseState,
-        );
+        renderWithContext(<RecapTextFormatter text='' />, baseState);
 
         expect(screen.getByTestId('markdown')).toBeInTheDocument();
     });
 
     test('should render with default props when className not provided', () => {
         const text = 'Default styling test';
-        const {container} = renderWithContext(
-            <RecapTextFormatter text={text}/>,
-            baseState,
-        );
+        const {container} = renderWithContext(<RecapTextFormatter text={text} />, baseState);
 
         // Should render a div wrapper
         expect(container.querySelector('div')).toBeInTheDocument();
     });
 });
-

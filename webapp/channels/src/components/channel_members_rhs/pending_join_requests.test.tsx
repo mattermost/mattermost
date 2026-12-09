@@ -98,21 +98,22 @@ describe('PendingJoinRequests', () => {
         expect(container).toBeEmptyDOMElement();
     });
 
-    const renderRow = () => renderWithContext(
-        <PendingJoinRequests
-            channelId='channel1'
-            requests={[baseRequest]}
-        />,
-        {
-            entities: {
-                users: {
-                    profiles: {
-                        user1: baseUser,
+    const renderRow = () =>
+        renderWithContext(
+            <PendingJoinRequests
+                channelId='channel1'
+                requests={[baseRequest]}
+            />,
+            {
+                entities: {
+                    users: {
+                        profiles: {
+                            user1: baseUser,
+                        },
                     },
                 },
             },
-        },
-    );
+        );
 
     test('denies a request through the confirmation modal', async () => {
         mockPatchChannelJoinRequest.mockReturnValue({

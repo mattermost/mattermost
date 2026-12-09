@@ -68,19 +68,22 @@ jest.mock('mattermost-redux/client', () => ({
 }));
 
 describe('components/channel_invite_modal', () => {
-    const users = [{
-        id: 'user-1',
-        label: 'user-1',
-        value: 'user-1',
-        username: 'user-1',
-        delete_at: 0,
-    } as UserProfileValue, {
-        id: 'user-2',
-        label: 'user-2',
-        value: 'user-2',
-        username: 'user-2',
-        delete_at: 0,
-    } as UserProfileValue];
+    const users = [
+        {
+            id: 'user-1',
+            label: 'user-1',
+            value: 'user-1',
+            username: 'user-1',
+            delete_at: 0,
+        } as UserProfileValue,
+        {
+            id: 'user-2',
+            label: 'user-2',
+            value: 'user-2',
+            username: 'user-2',
+            delete_at: 0,
+        } as UserProfileValue,
+    ];
 
     const channel = {
         create_at: 1508265709607,
@@ -165,9 +168,7 @@ describe('components/channel_invite_modal', () => {
     });
 
     test('should hide modal when onHide is called', () => {
-        renderWithContext(
-            <ChannelInviteModal {...baseProps}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...baseProps} />);
 
         // Find the close button and click it to trigger onHide
         const closeButton = screen.getByRole('button', {name: /close/i});
@@ -179,9 +180,7 @@ describe('components/channel_invite_modal', () => {
 
     test('should have called props.onExited when GenericModal.onExited is called', () => {
         const props = {...baseProps, onExited: jest.fn()};
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Close the modal to trigger onExited
         const closeButton = screen.getByRole('button', {name: /close/i});
@@ -206,14 +205,24 @@ describe('components/channel_invite_modal', () => {
             },
             profilesNotInCurrentChannel: [users[0]],
             includeUsers: {'user-1': users[0]},
-            membersInTeam: {'user-1': {user_id: 'user-1', team_id: channel.team_id, roles: '', delete_at: 0, scheme_admin: false, scheme_guest: false, scheme_user: true, mention_count: 0, mention_count_root: 0, msg_count: 0, msg_count_root: 0} as TeamMembership},
+            membersInTeam: {
+                'user-1': {
+                    user_id: 'user-1',
+                    team_id: channel.team_id,
+                    roles: '',
+                    delete_at: 0,
+                    scheme_admin: false,
+                    scheme_guest: false,
+                    scheme_user: true,
+                    mention_count: 0,
+                    mention_count_root: 0,
+                    msg_count: 0,
+                    msg_count_root: 0,
+                } as TeamMembership,
+            },
         };
 
-        const {getByText} = renderWithContext(
-            <ChannelInviteModal
-                {...props}
-            />,
-        );
+        const {getByText} = renderWithContext(<ChannelInviteModal {...props} />);
 
         // First, we need to simulate selecting a user
         const input = screen.getByRole('combobox', {name: /search for people/i});
@@ -254,14 +263,24 @@ describe('components/channel_invite_modal', () => {
             },
             profilesNotInCurrentChannel: [users[0]],
             includeUsers: {'user-1': users[0]},
-            membersInTeam: {'user-1': {user_id: 'user-1', team_id: channel.team_id, roles: '', delete_at: 0, scheme_admin: false, scheme_guest: false, scheme_user: true, mention_count: 0, mention_count_root: 0, msg_count: 0, msg_count_root: 0} as TeamMembership},
+            membersInTeam: {
+                'user-1': {
+                    user_id: 'user-1',
+                    team_id: channel.team_id,
+                    roles: '',
+                    delete_at: 0,
+                    scheme_admin: false,
+                    scheme_guest: false,
+                    scheme_user: true,
+                    mention_count: 0,
+                    mention_count_root: 0,
+                    msg_count: 0,
+                    msg_count_root: 0,
+                } as TeamMembership,
+            },
         };
 
-        const {getByText} = renderWithContext(
-            <ChannelInviteModal
-                {...props}
-            />,
-        );
+        const {getByText} = renderWithContext(<ChannelInviteModal {...props} />);
 
         // First, we need to simulate selecting a user
         const input = screen.getByRole('combobox', {name: /search for people/i});
@@ -301,14 +320,24 @@ describe('components/channel_invite_modal', () => {
             teammateNameDisplaySetting: General.TEAMMATE_NAME_DISPLAY.SHOW_USERNAME,
             profilesNotInCurrentChannel: [userWithNickname],
             includeUsers: {'user-1': userWithNickname},
-            membersInTeam: {'user-1': {user_id: 'user-1', team_id: channel.team_id, roles: '', delete_at: 0, scheme_admin: false, scheme_guest: false, scheme_user: true, mention_count: 0, mention_count_root: 0, msg_count: 0, msg_count_root: 0} as TeamMembership},
+            membersInTeam: {
+                'user-1': {
+                    user_id: 'user-1',
+                    team_id: channel.team_id,
+                    roles: '',
+                    delete_at: 0,
+                    scheme_admin: false,
+                    scheme_guest: false,
+                    scheme_user: true,
+                    mention_count: 0,
+                    mention_count_root: 0,
+                    msg_count: 0,
+                    msg_count_root: 0,
+                } as TeamMembership,
+            },
         };
 
-        renderWithContext(
-            <ChannelInviteModal
-                {...props}
-            />,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         const input = screen.getByRole('combobox', {name: /search for people/i});
         await userEvent.type(input, 'user-with-nick');
@@ -329,15 +358,24 @@ describe('components/channel_invite_modal', () => {
             onAddCallback,
             profilesNotInCurrentChannel: [users[0]],
             includeUsers: {'user-1': users[0]},
-            membersInTeam: {'user-1': {user_id: 'user-1', team_id: channel.team_id, roles: '', delete_at: 0, scheme_admin: false, scheme_guest: false, scheme_user: true, mention_count: 0, mention_count_root: 0, msg_count: 0, msg_count_root: 0} as TeamMembership},
-
+            membersInTeam: {
+                'user-1': {
+                    user_id: 'user-1',
+                    team_id: channel.team_id,
+                    roles: '',
+                    delete_at: 0,
+                    scheme_admin: false,
+                    scheme_guest: false,
+                    scheme_user: true,
+                    mention_count: 0,
+                    mention_count_root: 0,
+                    msg_count: 0,
+                    msg_count_root: 0,
+                } as TeamMembership,
+            },
         };
 
-        const {getByText} = renderWithContext(
-            <ChannelInviteModal
-                {...props}
-            />,
-        );
+        const {getByText} = renderWithContext(<ChannelInviteModal {...props} />);
 
         // First, we need to simulate selecting a user
         const input = screen.getByRole('combobox', {name: /search for people/i});
@@ -371,11 +409,7 @@ describe('components/channel_invite_modal', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelInviteModal
-                {...props}
-            />,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Find the search input
         const input = screen.getByRole('combobox', {name: /search for people/i});
@@ -386,10 +420,7 @@ describe('components/channel_invite_modal', () => {
 
         // Verify the search was called with the trimmed term
         await waitFor(() => {
-            expect(searchProfilesMock).toHaveBeenCalledWith(
-                expect.stringContaining('something'),
-                expect.any(Object),
-            );
+            expect(searchProfilesMock).toHaveBeenCalledWith(expect.stringContaining('something'), expect.any(Object));
         });
     });
 
@@ -399,9 +430,7 @@ describe('components/channel_invite_modal', () => {
             canInviteGuests: true,
             emailInvitationsEnabled: true,
         };
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Look for the invite link text
         expect(screen.getByText('Invite as a Guest')).toBeInTheDocument();
@@ -413,9 +442,7 @@ describe('components/channel_invite_modal', () => {
             canInviteGuests: false,
             emailInvitationsEnabled: false,
         };
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // The invite as guest link should not be present
         expect(screen.queryByText('Invite as a Guest')).not.toBeInTheDocument();
@@ -432,9 +459,7 @@ describe('components/channel_invite_modal', () => {
             channel: channelWithPolicy,
         };
 
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Modal renders in a portal, so query from document instead of container
         expect(document.querySelector('.AlertBanner')).not.toBeNull();
@@ -450,7 +475,9 @@ describe('components/channel_invite_modal', () => {
         );
 
         expect(screen.getByText('This board has recommended members based on user attributes')).toBeInTheDocument();
-        expect(screen.getByText('A membership policy suggests who should be members of this board. You can still add anyone who can join a public board.')).toBeInTheDocument();
+        expect(
+            screen.getByText('A membership policy suggests who should be members of this board. You can still add anyone who can join a public board.'),
+        ).toBeInTheDocument();
         expect(screen.queryByText('This channel has recommended members based on user attributes')).not.toBeInTheDocument();
     });
 
@@ -479,9 +506,7 @@ describe('components/channel_invite_modal', () => {
             channel: channelWithPolicy,
         };
 
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Modal renders in a portal, so query from document instead of container
         expect(document.querySelector('.AlertBanner')).not.toBeNull();
@@ -504,18 +529,15 @@ describe('components/channel_invite_modal', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-            {
-                entities: {
-                    general: {
-                        config: {
-                            EnableChannelPolicyIndicators: 'false',
-                        },
+        renderWithContext(<ChannelInviteModal {...props} />, {
+            entities: {
+                general: {
+                    config: {
+                        EnableChannelPolicyIndicators: 'false',
                     },
                 },
             },
-        );
+        });
 
         // hasAccessControl is false so no attribute fetch is triggered for
         // rendering policy tags.
@@ -533,9 +555,7 @@ describe('components/channel_invite_modal', () => {
             channel: channelWithoutPolicy,
         };
 
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Modal renders in a portal, so query from document instead of container
         expect(document.querySelector('.AlertBanner')).toBeNull();
@@ -567,9 +587,7 @@ describe('components/channel_invite_modal', () => {
                 channel: channelWithPolicy,
             };
 
-            renderWithContext(
-                <ChannelInviteModal {...props}/>,
-            );
+            renderWithContext(<ChannelInviteModal {...props} />);
 
             // Modal renders in a portal, so query from document instead of container
             expect(document.querySelector('.AlertBanner')).not.toBeNull();
@@ -610,9 +628,7 @@ describe('components/channel_invite_modal', () => {
                 channel: channelWithPolicy,
             };
 
-            renderWithContext(
-                <ChannelInviteModal {...props}/>,
-            );
+            renderWithContext(<ChannelInviteModal {...props} />);
 
             // Modal renders in a portal, so query from document instead of container
             expect(document.querySelector('.AlertBanner')).not.toBeNull();
@@ -631,20 +647,14 @@ describe('components/channel_invite_modal', () => {
     });
 
     // the multiselect returns several elements with the same text, usiing a custom function to get the correct one specifing the tagName
-    const getUserSpan = (user: string) =>
-        screen.getByText((text, element) =>
-            element?.tagName === 'SPAN' && text.trim() === user,
-        ) as HTMLElement;
+    const getUserSpan = (user: string) => screen.getByText((text, element) => element?.tagName === 'SPAN' && text.trim() === user) as HTMLElement;
 
     // Async variant for the private-ABAC search path. `Client4.searchUsers` resolving
     // is two renders ahead of the option appearing: the resolution sets
     // privateAbacSearchHits, and only the effect that mirrors the recomputed options
     // into groupAndUserOptions actually feeds MultiSelect. Waiting on the call alone
     // asserts against the pre-search DOM.
-    const findUserSpan = (user: string) =>
-        screen.findByText((text, element) =>
-            element?.tagName === 'SPAN' && text.trim() === user,
-        ) as Promise<HTMLElement>;
+    const findUserSpan = (user: string) => screen.findByText((text, element) => element?.tagName === 'SPAN' && text.trim() === user) as Promise<HTMLElement>;
 
     test('should not include DM users when ABAC is enabled on a private channel', async () => {
         // Mock Client4 to return user-1 for ABAC channels
@@ -661,7 +671,7 @@ describe('components/channel_invite_modal', () => {
             profilesFromRecentDMs: [users[1]],
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Wait for the API call to complete and state to update
         await act(async () => {
@@ -691,7 +701,7 @@ describe('components/channel_invite_modal', () => {
             profilesFromRecentDMs: [users[1]],
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         const input = screen.getByRole('combobox', {name: /search for people/i});
         await userEvent.type(input, 'user');
@@ -719,9 +729,7 @@ describe('components/channel_invite_modal', () => {
         };
 
         // Render the component
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Reset the mock after component mount to ignore initial data loading
         getProfilesNotInChannelMock.mockClear();
@@ -757,9 +765,7 @@ describe('components/channel_invite_modal', () => {
             emailInvitationsEnabled: true,
         };
 
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Check that the invite as guest link is not shown when policy is enforced
         expect(screen.queryByText('Invite as a Guest')).not.toBeInTheDocument();
@@ -780,9 +786,7 @@ describe('components/channel_invite_modal', () => {
             emailInvitationsEnabled: true,
         };
 
-        renderWithContext(
-            <ChannelInviteModal {...props}/>,
-        );
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         expect(screen.queryByText('Invite as a Guest')).toBeInTheDocument();
     });
@@ -818,7 +822,7 @@ describe('components/channel_invite_modal', () => {
             profilesNotInCurrentChannel: [users[0]],
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         const input = screen.getByRole('combobox', {name: /search for people/i});
         await userEvent.type(input, '@');
@@ -868,7 +872,7 @@ describe('components/channel_invite_modal', () => {
             profilesNotInCurrentChannel: [users[0]],
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Wait for the API call to complete and state to update
         await act(async () => {
@@ -899,21 +903,14 @@ describe('components/channel_invite_modal', () => {
             channel: {...channel, type: 'P' as ChannelType, policy_enforced: true},
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         // Wait for the API call to complete
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
 
-        expect(Client4.getProfilesNotInChannel).toHaveBeenCalledWith(
-            props.channel.team_id,
-            props.channel.id,
-            props.channel.group_constrained,
-            0,
-            50,
-            '',
-        );
+        expect(Client4.getProfilesNotInChannel).toHaveBeenCalledWith(props.channel.team_id, props.channel.id, props.channel.group_constrained, 0, 50, '');
     });
 
     test('should ignore contaminated Redux data when ABAC is enforced on a private channel', async () => {
@@ -931,7 +928,7 @@ describe('components/channel_invite_modal', () => {
             includeUsers: {[users[1].id]: users[1]}, // Contaminated data
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
@@ -962,7 +959,7 @@ describe('components/channel_invite_modal', () => {
             profilesNotInCurrentChannel: [users[0], users[1]],
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
@@ -992,13 +989,7 @@ describe('components/channel_invite_modal', () => {
 
         // The recommended-users endpoint was queried with an empty cursor
         // for the first page; pagination terminates after a short batch.
-        expect(Client4.getProfilesMatchingChannelPolicy).toHaveBeenCalledWith(
-            props.channel.team_id,
-            props.channel.id,
-            props.channel.group_constrained,
-            50,
-            '',
-        );
+        expect(Client4.getProfilesMatchingChannelPolicy).toHaveBeenCalledWith(props.channel.team_id, props.channel.id, props.channel.group_constrained, 50, '');
     });
 
     // Bug-fix regression: a channel carrying ONLY a permission policy (e.g.
@@ -1024,7 +1015,7 @@ describe('components/channel_invite_modal', () => {
             channel: channelWithPermissionOnlyPolicy,
         };
 
-        renderWithContext(<ChannelInviteModal {...props}/>);
+        renderWithContext(<ChannelInviteModal {...props} />);
 
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));

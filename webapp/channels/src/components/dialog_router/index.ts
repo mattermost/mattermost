@@ -28,7 +28,6 @@ function mapStateToProps(state: GlobalState, ownProps: {triggerId?: string}) {
     }
 
     return {
-
         // The channel the trigger was created in, resolved by the server and sent with
         // the dialog. The server is the only party that knows it for dialogs this client
         // never initiated, such as a command a plugin ran server-side.
@@ -63,10 +62,13 @@ function mapStateToProps(state: GlobalState, ownProps: {triggerId?: string}) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            submitInteractiveDialog,
-            lookupInteractiveDialog,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                submitInteractiveDialog,
+                lookupInteractiveDialog,
+            },
+            dispatch,
+        ),
     };
 }
 

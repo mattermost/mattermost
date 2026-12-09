@@ -10,7 +10,7 @@ function getConfigValue(config: AdminConfig | Partial<EnvironmentConfig>, path: 
         if (!obj) {
             return null;
         }
-        return obj[(pathPart as keyof object)];
+        return obj[pathPart as keyof object];
     }, config);
 }
 

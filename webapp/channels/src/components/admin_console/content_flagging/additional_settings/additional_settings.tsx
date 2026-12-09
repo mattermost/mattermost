@@ -36,16 +36,8 @@ type Props = {
     disabled?: boolean;
 };
 
-export default function ContentFlaggingAdditionalSettingsSection({
-    id,
-    onChange,
-    value,
-    disabled = false,
-}: Props) {
-    const [additionalSettings, setAdditionalSettings] =
-        React.useState<ContentFlaggingAdditionalSettings>(
-            value as ContentFlaggingAdditionalSettings,
-        );
+export default function ContentFlaggingAdditionalSettingsSection({id, onChange, value, disabled = false}: Props) {
+    const [additionalSettings, setAdditionalSettings] = React.useState<ContentFlaggingAdditionalSettings>(value as ContentFlaggingAdditionalSettings);
 
     const handleReasonsChange = useCallback(
         (newValues: OnChangeValue<{value: string}, true>) => {
@@ -170,9 +162,7 @@ export default function ContentFlaggingAdditionalSettingsSection({
                             id='requireReporterComment_false'
                             name='requireReporterComment'
                             value='false'
-                            checked={
-                                !additionalSettings.ReporterCommentRequired
-                            }
+                            checked={!additionalSettings.ReporterCommentRequired}
                             onChange={handleRequireReporterCommentChange}
                             disabled={disabled}
                         >
@@ -213,9 +203,7 @@ export default function ContentFlaggingAdditionalSettingsSection({
                             id='requireReviewerComment_false'
                             name='requireReviewerComment'
                             value='false'
-                            checked={
-                                !additionalSettings.ReviewerCommentRequired
-                            }
+                            checked={!additionalSettings.ReviewerCommentRequired}
                             onChange={handleRequireReviewerCommentChange}
                             disabled={disabled}
                         >

@@ -26,12 +26,14 @@ describe('components/app_bar/app_bar_plugin_component', () => {
     const channel = TestHelper.getChannelMock({id: 'channel1'});
     const channelMember = TestHelper.getChannelMembershipMock({channel_id: 'channel1', user_id: 'user1'});
 
-    const rhsComponents: RightHandSidebarComponent[] = [{
-        id: rhsComponentId,
-        pluginId,
-        component: () => null,
-        title: 'Test Plugin',
-    }];
+    const rhsComponents: RightHandSidebarComponent[] = [
+        {
+            id: rhsComponentId,
+            pluginId,
+            component: () => null,
+            title: 'Test Plugin',
+        },
+    ];
 
     const inChannelState = {
         entities: {
@@ -81,7 +83,7 @@ describe('components/app_bar/app_bar_plugin_component', () => {
     const channelHeaderButton: ChannelHeaderButtonAction = {
         id: 'the_channel_header_button_id',
         pluginId,
-        icon: <i className='icon icon-test'/>,
+        icon: <i className='icon icon-test' />,
         dropdownText: 'Test Plugin',
         tooltipText: 'Test Plugin',
         action: jest.fn(() => {
@@ -103,10 +105,7 @@ describe('components/app_bar/app_bar_plugin_component', () => {
     };
 
     const renderAppBarIcon = (component: ChannelHeaderButtonAction | AppBarAction, state: DeepPartial<GlobalState>) => {
-        const rendered = renderWithContext(
-            <AppBarPluginComponent component={component}/>,
-            state,
-        );
+        const rendered = renderWithContext(<AppBarPluginComponent component={component} />, state);
         store = rendered.store;
         return rendered;
     };

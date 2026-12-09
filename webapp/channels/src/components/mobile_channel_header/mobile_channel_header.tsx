@@ -78,9 +78,7 @@ export default class MobileChannelHeader extends React.PureComponent<Props> {
         } else if (channel) {
             heading = (
                 <>
-                    <ChannelHeaderMenu
-                        isMobile={true}
-                    />
+                    <ChannelHeaderMenu isMobile={true} />
 
                     {isMuted && (
                         <UnmuteChannelButton
@@ -102,24 +100,18 @@ export default class MobileChannelHeader extends React.PureComponent<Props> {
                     >
                         <div className='container-fluid theme'>
                             <div className='navbar-header'>
-                                <CollapseLhsButton/>
-                                <div className={classNames('navbar-brand', {GlobalThreads___title: inGlobalThreads})}>
-                                    {heading}
-                                </div>
-                                <div className='spacer'/>
-                                {channel && (
-                                    <ChannelInfoButton
-                                        channel={channel}
-                                    />
-                                )}
+                                <CollapseLhsButton />
+                                <div className={classNames('navbar-brand', {GlobalThreads___title: inGlobalThreads})}>{heading}</div>
+                                <div className='spacer' />
+                                {channel && <ChannelInfoButton channel={channel} />}
                                 {channel && (
                                     <MobileChannelHeaderPlugins
                                         channel={channel}
                                         isDropdown={false}
                                     />
                                 )}
-                                <ShowSearchButton/>
-                                <CollapseRhsButton/>
+                                <ShowSearchButton />
+                                <CollapseRhsButton />
                             </div>
                         </div>
                     </nav>

@@ -9,7 +9,6 @@ import {FormattedMessage} from 'react-intl';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 export type Props = {
-
     /**
      * An optional React component that will be used instead of an HTML input when rendering
      */
@@ -63,7 +62,10 @@ export type Props = {
      */
     clearableWithoutValue?: boolean;
 
-    forwardedRef?: ((instance: HTMLInputElement | HTMLTextAreaElement | null) => void) | React.MutableRefObject<HTMLInputElement | HTMLTextAreaElement | null> | null;
+    forwardedRef?:
+        | ((instance: HTMLInputElement | HTMLTextAreaElement | null) => void)
+        | React.MutableRefObject<HTMLInputElement | HTMLTextAreaElement | null>
+        | null;
 
     maxLength?: number;
     className?: string;
@@ -82,105 +84,111 @@ const defaultClearableTooltipText = (
     <FormattedMessage
         id={'input.clear'}
         defaultMessage='Clear'
-    />);
+    />
+);
 
 // A component that can be used to make controlled inputs that function properly in certain
 // environments (ie. IE11) where typing quickly would sometimes miss inputs
-export const QuickInput = React.memo(({
-    value = '',
-    clearable = false,
-    autoFocus,
-    forwardedRef,
-    inputComponent,
-    clearClassName,
-    clearableWithoutValue,
-    clearableTooltipText,
-    onClear: onClearFromProps,
-    className,
-    size = 'md',
-    ...restProps
-}: Props) => {
-    const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+export const QuickInput = React.memo(
+    ({
+        value = '',
+        clearable = false,
+        autoFocus,
+        forwardedRef,
+        inputComponent,
+        clearClassName,
+        clearableWithoutValue,
+        clearableTooltipText,
+        onClear: onClearFromProps,
+        className,
+        size = 'md',
+        ...restProps
+    }: Props) => {
+        const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
 
-    useEffect(() => {
-        if (autoFocus) {
-            requestAnimationFrame(() => {
-                inputRef.current?.focus();
-            });
-        }
-
-        /* eslint-disable-next-line react-hooks/exhaustive-deps --
-         * This 'useEffect' should only run once during mount.
-         **/
-    }, []);
-
-    useEffect(() => {
-        if (!inputRef.current || inputRef.current.value === value) {
-            return;
-        }
-
-        inputRef.current.value = value;
-    }, [value]);
-
-    const setInputRef = useCallback((input: HTMLInputElement) => {
-        if (forwardedRef) {
-            if (typeof forwardedRef === 'function') {
-                forwardedRef(input);
-            } else {
-                forwardedRef.current = input;
+        useEffect(() => {
+            if (autoFocus) {
+                requestAnimationFrame(() => {
+                    inputRef.current?.focus();
+                });
             }
-        }
 
-        inputRef.current = input;
-    }, [forwardedRef]);
+            /* eslint-disable-next-line react-hooks/exhaustive-deps --
+             * This 'useEffect' should only run once during mount.
+             **/
+        }, []);
 
-    const onClear = useCallback((e: React.MouseEvent<HTMLButtonElement> | React.TouchEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
+        useEffect(() => {
+            if (!inputRef.current || inputRef.current.value === value) {
+                return;
+            }
 
-        if (onClearFromProps) {
-            onClearFromProps();
-        }
+            inputRef.current.value = value;
+        }, [value]);
 
-        inputRef.current?.focus();
-    }, [onClearFromProps]);
+        const setInputRef = useCallback(
+            (input: HTMLInputElement) => {
+                if (forwardedRef) {
+                    if (typeof forwardedRef === 'function') {
+                        forwardedRef(input);
+                    } else {
+                        forwardedRef.current = input;
+                    }
+                }
 
-    const showClearButton = onClearFromProps && (clearableWithoutValue || (clearable && value));
+                inputRef.current = input;
+            },
+            [forwardedRef],
+        );
 
-    const inputElement = React.createElement(
-        inputComponent || 'input',
-        {
+        const onClear = useCallback(
+            (e: React.MouseEvent<HTMLButtonElement> | React.TouchEvent) => {
+                e.preventDefault();
+                e.stopPropagation();
+
+                if (onClearFromProps) {
+                    onClearFromProps();
+                }
+
+                inputRef.current?.focus();
+            },
+            [onClearFromProps],
+        );
+
+        const showClearButton = onClearFromProps && (clearableWithoutValue || (clearable && value));
+
+        const inputElement = React.createElement(inputComponent || 'input', {
             ...restProps,
             ref: setInputRef,
             defaultValue: value, // Only set the defaultValue since the real one will be updated using the 'useEffect' above
             className: classNames(className, {
                 'form-control--lg': size === 'lg',
             }),
-        },
-    );
+        });
 
-    return (
-        <div className='input-wrapper'>
-            {inputElement}
-            {showClearButton && (
-                <WithTooltip title={clearableTooltipText || defaultClearableTooltipText}>
-                    <button
-                        data-testid='input-clear'
-                        className={classNames(clearClassName, 'input-clear visible')}
-                        onClick={onClear}
-                    >
-                        <span
-                            className='input-clear-x'
-                            aria-hidden='true'
+        return (
+            <div className='input-wrapper'>
+                {inputElement}
+                {showClearButton && (
+                    <WithTooltip title={clearableTooltipText || defaultClearableTooltipText}>
+                        <button
+                            data-testid='input-clear'
+                            className={classNames(clearClassName, 'input-clear visible')}
+                            onClick={onClear}
                         >
-                            <i className='icon icon-close-circle'/>
-                        </span>
-                    </button>
-                </WithTooltip>
-            )}
-        </div>
-    );
-});
+                            <span
+                                className='input-clear-x'
+                                aria-hidden='true'
+                            >
+                                <i className='icon icon-close-circle' />
+                            </span>
+                        </button>
+                    </WithTooltip>
+                )}
+            </div>
+        );
+    },
+);
 
 type ForwardedProps = Omit<React.ComponentPropsWithoutRef<typeof QuickInput>, 'forwardedRef'>;
 

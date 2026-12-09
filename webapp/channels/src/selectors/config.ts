@@ -11,8 +11,5 @@ export function isAnonymousURLEnabled(state: GlobalState): boolean {
     const license = getLicense(state);
     const config = getConfig(state);
 
-    return (
-        config.UseAnonymousURLs === 'true' &&
-        isMinimumEnterpriseAdvancedLicense(license)
-    );
+    return config.UseAnonymousURLs === 'true' && isMinimumEnterpriseAdvancedLicense(license);
 }

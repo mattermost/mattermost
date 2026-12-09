@@ -7,11 +7,7 @@ import type {ChannelType} from '@mattermost/types/channels';
 
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 
-import {
-    GenericTaskSteps,
-    OnboardingTaskCategory,
-    OnboardingTasksName,
-} from 'components/onboarding_tasks';
+import {GenericTaskSteps, OnboardingTaskCategory, OnboardingTasksName} from 'components/onboarding_tasks';
 import SidebarChannelLink from 'components/sidebar/sidebar_channel/sidebar_channel_link';
 import {OnboardingTourSteps, TutorialTourName} from 'components/tours';
 
@@ -26,7 +22,7 @@ jest.mock('@mattermost/shared/utils/user_agent', () => ({
 // not the internals of the shared TourTip component.
 jest.mock('components/tours/onboarding_tour', () => ({
     ...jest.requireActual('components/tours/onboarding_tour'),
-    ChannelsAndDirectMessagesTour: () => <div data-testid='channels-tour-tip'/>,
+    ChannelsAndDirectMessagesTour: () => <div data-testid='channels-tour-tip' />,
 }));
 
 describe('components/sidebar/sidebar_channel_link - EnableTutorial effect', () => {
@@ -95,13 +91,13 @@ describe('components/sidebar/sidebar_channel_link - EnableTutorial effect', () =
     });
 
     test('shows the Channels tour tip when EnableTutorial is true', () => {
-        renderWithContext(<SidebarChannelLink {...ownProps}/>, armedTutorialState('true'));
+        renderWithContext(<SidebarChannelLink {...ownProps} />, armedTutorialState('true'));
 
         expect(screen.getByTestId('channels-tour-tip')).toBeInTheDocument();
     });
 
     test('hides the Channels tour tip when EnableTutorial is false', () => {
-        renderWithContext(<SidebarChannelLink {...ownProps}/>, armedTutorialState('false'));
+        renderWithContext(<SidebarChannelLink {...ownProps} />, armedTutorialState('false'));
 
         expect(screen.queryByTestId('channels-tour-tip')).not.toBeInTheDocument();
     });

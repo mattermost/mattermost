@@ -72,7 +72,7 @@ describe('components/MenuWrapper', () => {
         console.error = jest.fn();
 
         expect(() => {
-            render(<MenuWrapper/>);
+            render(<MenuWrapper />);
         }).toThrow();
         expect(() => {
             render(

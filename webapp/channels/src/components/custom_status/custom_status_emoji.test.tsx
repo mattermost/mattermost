@@ -26,7 +26,7 @@ describe('components/custom_status/custom_status_emoji', () => {
 
     it('should not render when EnableCustomStatus in config is false', () => {
         (CustomStatusSelectors.isCustomStatusEnabled as any as jest.Mock).mockReturnValue(false);
-        const {container} = renderWithContext(<CustomStatusEmoji/>);
+        const {container} = renderWithContext(<CustomStatusEmoji />);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -34,7 +34,7 @@ describe('components/custom_status/custom_status_emoji', () => {
     it('should not render when custom status is expired', () => {
         (CustomStatusSelectors.isCustomStatusEnabled as any as jest.Mock).mockReturnValue(true);
         (CustomStatusSelectors.isCustomStatusExpired as jest.Mock).mockReturnValue(true);
-        const {container} = renderWithContext(<CustomStatusEmoji/>);
+        const {container} = renderWithContext(<CustomStatusEmoji />);
 
         expect(container).toBeEmptyDOMElement();
     });

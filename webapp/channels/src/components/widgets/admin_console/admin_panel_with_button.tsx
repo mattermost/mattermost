@@ -25,20 +25,10 @@ type Props = {
     destructive?: boolean;
 };
 
-const AdminPanelWithButton = ({
-    className = '',
-    subtitle,
-    title,
-    buttonText,
-    children,
-    destructive,
-    disabled,
-    id,
-    onButtonClick,
-}: Props) => {
+const AdminPanelWithButton = ({className = '', subtitle, title, buttonText, children, destructive, disabled, id, onButtonClick}: Props) => {
     let button;
     if (onButtonClick && buttonText) {
-        const buttonId = (buttonText.defaultMessage as string || '').split(' ').join('-').toLowerCase();
+        const buttonId = ((buttonText.defaultMessage as string) || '').split(' ').join('-').toLowerCase();
         button = (
             <Button
                 emphasis='primary'
@@ -47,9 +37,7 @@ const AdminPanelWithButton = ({
                 onClick={onButtonClick}
                 data-testid={buttonId}
             >
-                <FormattedMessage
-                    {...buttonText}
-                />
+                <FormattedMessage {...buttonText} />
             </Button>
         );
     }

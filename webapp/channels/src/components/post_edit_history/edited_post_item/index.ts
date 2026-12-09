@@ -27,11 +27,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            editPost,
-            closeRightHandSide,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                editPost,
+                closeRightHandSide,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

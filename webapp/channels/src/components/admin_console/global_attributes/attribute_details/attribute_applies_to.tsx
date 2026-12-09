@@ -142,7 +142,7 @@ function AttributeAppliesTo({
                 'aria-label': label,
                 children: (
                     <>
-                        <PlusIcon size={16}/>
+                        <PlusIcon size={16} />
                         {label}
                     </>
                 ),
@@ -160,26 +160,31 @@ function AttributeAppliesTo({
                         id={`${triggerId}-${type}`}
                         key={type}
                         disabled={Boolean(blockedReason)}
-                        leadingElement={<ResourceTypeIcon type={type}/>}
+                        leadingElement={<ResourceTypeIcon type={type} />}
                         onClick={() => onAdd(type)}
-                        labels={(
+                        labels={
                             <>
-                                <span><FormattedMessage {...resourceTypeLabels[type]}/></span>
+                                <span>
+                                    <FormattedMessage {...resourceTypeLabels[type]} />
+                                </span>
                                 {blockedReason && <span>{blockedReason}</span>}
                             </>
-                        )}
+                        }
                     />
                 );
             })}
         </Menu.Container>
     );
 
-    const headerAddResource = availableTypes.length > 0 && !hideAddResource ? renderAddResourceMenu(
-        ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID,
-        'attributeAppliesToAddResourceButtonHeader',
-        formatMessage(messages.addResourceHeader),
-        'tertiary',
-    ) : undefined;
+    const headerAddResource =
+        availableTypes.length > 0 && !hideAddResource
+            ? renderAddResourceMenu(
+                  ATTRIBUTE_APPLIES_TO_ADD_HEADER_TRIGGER_ID,
+                  'attributeAppliesToAddResourceButtonHeader',
+                  formatMessage(messages.addResourceHeader),
+                  'tertiary',
+              )
+            : undefined;
 
     return (
         <div data-testid='attributeAppliesTo'>
@@ -194,14 +199,18 @@ function AttributeAppliesTo({
                     <EmptyState
                         className='AttributeAppliesTo__emptyState'
                         data-testid='attributeAppliesToEmptyState'
-                        title={<FormattedMessage {...messages.emptyStateHeading}/>}
-                        description={<FormattedMessage {...(hideAddResource ? messages.emptyStateHelperTextPluginOwned : messages.emptyStateHelperText)}/>}
-                        actionSlot={availableTypes.length > 0 && !hideAddResource ? renderAddResourceMenu(
-                            'attribute-applies-to-add-inline',
-                            'attributeAppliesToAddResourceButtonInline',
-                            formatMessage(messages.addResourceHeader),
-                            'primary',
-                        ) : undefined}
+                        title={<FormattedMessage {...messages.emptyStateHeading} />}
+                        description={<FormattedMessage {...(hideAddResource ? messages.emptyStateHelperTextPluginOwned : messages.emptyStateHelperText)} />}
+                        actionSlot={
+                            availableTypes.length > 0 && !hideAddResource
+                                ? renderAddResourceMenu(
+                                      'attribute-applies-to-add-inline',
+                                      'attributeAppliesToAddResourceButtonInline',
+                                      formatMessage(messages.addResourceHeader),
+                                      'primary',
+                                  )
+                                : undefined
+                        }
                     />
                 ) : (
                     <>
@@ -225,14 +234,17 @@ function AttributeAppliesTo({
                                 }
 
                                 const Item = RESOURCE_TYPE_ITEM_COMPONENTS[type];
-                                const userProps = type === 'user' ? {
-                                    visibility: userVisibility,
-                                    onVisibilityChange: onUserVisibilityChange,
-                                    managed: userManaged,
-                                    onManagedChange: onUserManagedChange,
-                                    externalSource,
-                                    whoCanSetLockedTooltip: userWhoCanSetLockedTooltip,
-                                } : {};
+                                const userProps =
+                                    type === 'user'
+                                        ? {
+                                              visibility: userVisibility,
+                                              onVisibilityChange: onUserVisibilityChange,
+                                              managed: userManaged,
+                                              onManagedChange: onUserManagedChange,
+                                              externalSource,
+                                              whoCanSetLockedTooltip: userWhoCanSetLockedTooltip,
+                                          }
+                                        : {};
                                 return (
                                     <Item
                                         key={type}
@@ -245,12 +257,14 @@ function AttributeAppliesTo({
                                 );
                             })}
                         </div>
-                        {availableTypes.length > 0 && !hideAddResource && renderAddResourceMenu(
-                            'attribute-applies-to-add-inline',
-                            'attributeAppliesToAddResourceButtonInline',
-                            formatMessage(messages.addResourceInline),
-                            'tertiary',
-                        )}
+                        {availableTypes.length > 0 &&
+                            !hideAddResource &&
+                            renderAddResourceMenu(
+                                'attribute-applies-to-add-inline',
+                                'attributeAppliesToAddResourceButtonInline',
+                                formatMessage(messages.addResourceInline),
+                                'tertiary',
+                            )}
                     </>
                 )}
             </AdminPanel>
@@ -262,7 +276,10 @@ export default AttributeAppliesTo;
 
 const messages = defineMessages({
     title: {id: 'admin.global_attributes.attribute_details.applies_to.title', defaultMessage: 'Applies to'},
-    subtitle: {id: 'admin.global_attributes.attribute_details.applies_to.subtitle', defaultMessage: 'Resources this attribute applies to, and who can set the value on each.'},
+    subtitle: {
+        id: 'admin.global_attributes.attribute_details.applies_to.subtitle',
+        defaultMessage: 'Resources this attribute applies to, and who can set the value on each.',
+    },
     emptyStateHeading: {id: 'admin.global_attributes.attribute_details.applies_to.empty_state.heading', defaultMessage: 'No resources yet'},
     emptyStateHelperText: {
         id: 'admin.global_attributes.attribute_details.applies_to.empty_state.helper_text',

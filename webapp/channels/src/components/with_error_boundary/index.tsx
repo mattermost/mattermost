@@ -46,7 +46,7 @@ export default function withErrorBoundary<P>(component: React.ComponentType<P>, 
                 });
             }
 
-            return <Component {...this.props}/>;
+            return <Component {...this.props} />;
         }
     };
 

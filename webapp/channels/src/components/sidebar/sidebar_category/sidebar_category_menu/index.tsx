@@ -42,9 +42,7 @@ type Props = {
     category: ChannelCategory;
 };
 
-const SidebarCategoryMenu = ({
-    category,
-}: Props) => {
+const SidebarCategoryMenu = ({category}: Props) => {
     const dispatch = useDispatch();
     const showUnreadsCategory = useSelector(shouldShowUnreadsCategory);
     const getUnreadsIdsForCategory = useMemo(() => makeGetUnreadIdsForCategory(), []);
@@ -61,7 +59,7 @@ const SidebarCategoryMenu = ({
             <Menu.Item
                 id={`mute-${category.id}`}
                 onClick={toggleCategoryMute}
-                leadingElement={<BellOutlineIcon size={18}/>}
+                leadingElement={<BellOutlineIcon size={18} />}
                 labels={
                     category.muted ? (
                         <FormattedMessage
@@ -83,13 +81,15 @@ const SidebarCategoryMenu = ({
     let renameCategoryMenuItem: JSX.Element | null = null;
     if (category.type === CategoryTypes.CUSTOM) {
         function handleDeleteCategory() {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.DELETE_CATEGORY,
-                dialogType: DeleteCategoryModal,
-                dialogProps: {
-                    category,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.DELETE_CATEGORY,
+                    dialogType: DeleteCategoryModal,
+                    dialogProps: {
+                        category,
+                    },
+                }),
+            );
         }
 
         deleteCategoryMenuItem = (
@@ -98,25 +98,27 @@ const SidebarCategoryMenu = ({
                 isDestructive={true}
                 aria-haspopup={true}
                 onClick={handleDeleteCategory}
-                leadingElement={<TrashCanOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<TrashCanOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_category_menu.deleteCategory'
                         defaultMessage='Delete Category'
                     />
-                )}
+                }
             />
         );
 
         function handleRenameCategory() {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.EDIT_CATEGORY,
-                dialogType: EditCategoryModal,
-                dialogProps: {
-                    categoryId: category.id,
-                    initialCategoryName: category.display_name,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.EDIT_CATEGORY,
+                    dialogType: EditCategoryModal,
+                    dialogProps: {
+                        categoryId: category.id,
+                        initialCategoryName: category.display_name,
+                    },
+                }),
+            );
         }
 
         renameCategoryMenuItem = (
@@ -124,13 +126,13 @@ const SidebarCategoryMenu = ({
                 id={`rename-${category.id}`}
                 onClick={handleRenameCategory}
                 aria-haspopup={true}
-                leadingElement={<PencilOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<PencilOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebar_left.sidebar_category_menu.renameCategory'
                         defaultMessage='Rename Category'
                     />
-                )}
+                }
             />
         );
     }
@@ -145,7 +147,7 @@ const SidebarCategoryMenu = ({
             defaultMessage='Manually'
         />
     );
-    let sortChannelsIcon = <FormatListBulletedIcon size={18}/>;
+    let sortChannelsIcon = <FormatListBulletedIcon size={18} />;
     if (category.sorting === CategorySorting.Alphabetical) {
         sortChannelsSelectedValue = (
             <FormattedMessage
@@ -153,7 +155,7 @@ const SidebarCategoryMenu = ({
                 defaultMessage='Alphabetically'
             />
         );
-        sortChannelsIcon = <SortAlphabeticalAscendingIcon size={18}/>;
+        sortChannelsIcon = <SortAlphabeticalAscendingIcon size={18} />;
     } else if (category.sorting === CategorySorting.Recency) {
         sortChannelsSelectedValue = (
             <FormattedMessage
@@ -161,60 +163,60 @@ const SidebarCategoryMenu = ({
                 defaultMessage='Recent activity'
             />
         );
-        sortChannelsIcon = <ClockOutlineIcon size={18}/>;
+        sortChannelsIcon = <ClockOutlineIcon size={18} />;
     }
 
     const sortChannelsMenuItem = (
         <Menu.SubMenu
             id={`sortChannels-${category.id}`}
             leadingElement={sortChannelsIcon}
-            labels={(
+            labels={
                 <FormattedMessage
                     id='sidebar.sort'
                     defaultMessage='Sort'
                 />
-            )}
-            trailingElements={(
+            }
+            trailingElements={
                 <>
                     {sortChannelsSelectedValue}
-                    <ChevronRightIcon size={16}/>
+                    <ChevronRightIcon size={16} />
                 </>
-            )}
+            }
             menuId={`sortChannels-${category.id}-menu`}
             menuAriaLabel={formatMessage({id: 'sidebar_left.sidebar_category_menu.sort.dropdownAriaLabel', defaultMessage: 'Sort submenu'})}
         >
             <Menu.Item
                 id={`sortAplhabetical-${category.id}`}
-                labels={(
+                labels={
                     <FormattedMessage
                         id='user.settings.sidebar.sortAlpha'
                         defaultMessage='Alphabetically'
                     />
-                )}
+                }
                 onClick={() => handleSortChannels(CategorySorting.Alphabetical)}
-                trailingElements={category.sorting === CategorySorting.Alphabetical ? <CheckIcon size={16}/> : null}
+                trailingElements={category.sorting === CategorySorting.Alphabetical ? <CheckIcon size={16} /> : null}
             />
             <Menu.Item
                 id={`sortByMostRecent-${category.id}`}
-                labels={(
+                labels={
                     <FormattedMessage
                         id='sidebar.sortedByRecencyLabel'
                         defaultMessage='Recent activity'
                     />
-                )}
+                }
                 onClick={() => handleSortChannels(CategorySorting.Recency)}
-                trailingElements={category.sorting === CategorySorting.Recency ? <CheckIcon size={16}/> : null}
+                trailingElements={category.sorting === CategorySorting.Recency ? <CheckIcon size={16} /> : null}
             />
             <Menu.Item
                 id={`sortManual-${category.id}`}
-                labels={(
+                labels={
                     <FormattedMessage
                         id='sidebar.sortedManually'
                         defaultMessage='Manually'
                     />
-                )}
+                }
                 onClick={() => handleSortChannels(CategorySorting.Manual)}
-                trailingElements={category.sorting === CategorySorting.Manual ? <CheckIcon size={16}/> : null}
+                trailingElements={category.sorting === CategorySorting.Manual ? <CheckIcon size={16} /> : null}
             />
         </Menu.SubMenu>
     );
@@ -223,13 +225,14 @@ const SidebarCategoryMenu = ({
         dispatch(readMultipleChannels(unreadsIds));
     }, [dispatch, unreadsIds]);
 
-    const markAsReadMenuItem = showUnreadsCategory === false ? (
-        <MarkAsReadMenuItem
-            id={category.id}
-            handleViewCategory={handleViewCategory}
-            numChannels={unreadsIds.length}
-        />
-    ) : null;
+    const markAsReadMenuItem =
+        showUnreadsCategory === false ? (
+            <MarkAsReadMenuItem
+                id={category.id}
+                handleViewCategory={handleViewCategory}
+                numChannels={unreadsIds.length}
+            />
+        ) : null;
 
     return (
         <SidebarCategoryGenericMenu
@@ -237,14 +240,14 @@ const SidebarCategoryMenu = ({
             name={category.display_name}
         >
             {markAsReadMenuItem}
-            {markAsReadMenuItem && <Menu.Separator/>}
+            {markAsReadMenuItem && <Menu.Separator />}
             {muteUnmuteCategoryMenuItem}
             {renameCategoryMenuItem}
             {deleteCategoryMenuItem}
-            <Menu.Separator/>
+            <Menu.Separator />
             {sortChannelsMenuItem}
-            <Menu.Separator/>
-            <CreateNewCategoryMenuItem id={category.id}/>
+            <Menu.Separator />
+            <CreateNewCategoryMenuItem id={category.id} />
         </SidebarCategoryGenericMenu>
     );
 };

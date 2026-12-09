@@ -7,7 +7,6 @@ import React from 'react';
 import './tag_group.scss';
 
 export type TagGroupProps = {
-
     /**
      * Child elements (typically Tag components)
      */
@@ -22,15 +21,8 @@ export type TagGroupProps = {
 /**
  * A component for grouping and displaying multiple tags
  */
-const TagGroup: React.FC<TagGroupProps> = ({
-    children,
-    className,
-}) => {
-    return (
-        <div className={classNames('TagGroup', className)}>
-            {children}
-        </div>
-    );
+const TagGroup: React.FC<TagGroupProps> = ({children, className}) => {
+    return <div className={classNames('TagGroup', className)}>{children}</div>;
 };
 
 export default TagGroup;

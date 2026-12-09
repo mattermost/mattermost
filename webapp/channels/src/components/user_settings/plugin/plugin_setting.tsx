@@ -26,15 +26,12 @@ type Props = {
     section: PluginConfigurationSection;
 };
 
-const PluginSetting = ({
-    pluginId,
-    section,
-    activeSection,
-    updateSection,
-}: Props) => {
+const PluginSetting = ({pluginId, section, activeSection, updateSection}: Props) => {
     const dispatch = useDispatch();
     const userId = useSelector(getCurrentUserId);
-    const preferenceMin = useSelector<GlobalState, string>((state: GlobalState) => getPreference(state, getPluginPreferenceKey(pluginId), section.settings[0].name, section.settings[0].default));
+    const preferenceMin = useSelector<GlobalState, string>((state: GlobalState) =>
+        getPreference(state, getPluginPreferenceKey(pluginId), section.settings[0].name, section.settings[0].default),
+    );
     const toUpdate = useRef<{[name: string]: string}>({});
 
     const minDescribe = useMemo(() => {
@@ -87,7 +84,8 @@ const PluginSetting = ({
                     setting={setting}
                     informChange={onSettingChanged}
                     pluginId={pluginId}
-                />);
+                />,
+            );
         } else if (setting.type === 'custom') {
             const CustomComponent = setting.component;
             const inputEl = (
@@ -95,7 +93,7 @@ const PluginSetting = ({
                     key={setting.name}
                     pluginId={pluginId}
                 >
-                    <CustomComponent informChange={onSettingChanged}/>
+                    <CustomComponent informChange={onSettingChanged} />
                 </PluggableErrorBoundary>
             );
             inputs.push(inputEl);

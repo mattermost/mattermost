@@ -22,13 +22,13 @@ describe('ProductSwitcherDownloadMenuItem', () => {
     });
 
     test('should show when an app download link is configured and not in the desktop app', () => {
-        renderWithContext(<ProductSwitcherDownloadMenuItem appDownloadLink='https://mattermost.com/download'/>);
+        renderWithContext(<ProductSwitcherDownloadMenuItem appDownloadLink='https://mattermost.com/download' />);
 
         expect(screen.getByText('Download Apps')).toBeInTheDocument();
     });
 
     test('should not show when there is no app download link', () => {
-        renderWithContext(<ProductSwitcherDownloadMenuItem/>);
+        renderWithContext(<ProductSwitcherDownloadMenuItem />);
 
         expect(screen.queryByText('Download Apps')).not.toBeInTheDocument();
     });
@@ -36,7 +36,7 @@ describe('ProductSwitcherDownloadMenuItem', () => {
     test('should not show when running in the desktop app', () => {
         mockedIsDesktopApp.mockReturnValue(true);
 
-        renderWithContext(<ProductSwitcherDownloadMenuItem appDownloadLink='https://mattermost.com/download'/>);
+        renderWithContext(<ProductSwitcherDownloadMenuItem appDownloadLink='https://mattermost.com/download' />);
 
         expect(screen.queryByText('Download Apps')).not.toBeInTheDocument();
     });
@@ -45,7 +45,7 @@ describe('ProductSwitcherDownloadMenuItem', () => {
         // eslint-disable-next-line no-script-url -- the unsafe scheme is the point of the test
         const unsafeLink = 'javascript:alert(1)';
 
-        renderWithContext(<ProductSwitcherDownloadMenuItem appDownloadLink={unsafeLink}/>);
+        renderWithContext(<ProductSwitcherDownloadMenuItem appDownloadLink={unsafeLink} />);
 
         expect(screen.queryByText('Download Apps')).not.toBeInTheDocument();
     });

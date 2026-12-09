@@ -44,7 +44,8 @@ const siteURLCheck = async (config: Partial<AdminConfig>, formatMessage: ReturnT
         }),
         description: formatMessage({
             id: 'admin.reporting.workspace_optimization.access.site_url.description',
-            defaultMessage: 'Your web server settings aren\'t passing a live URL test which means your workspace may not be accessible to users. We recommend updating your web server settings.',
+            defaultMessage:
+                "Your web server settings aren't passing a live URL test which means your workspace may not be accessible to users. We recommend updating your web server settings.",
         }),
         configUrl: ConsolePages.WEB_SERVER,
         configText: formatMessage({id: 'admin.reporting.workspace_optimization.access.site_url.cta', defaultMessage: 'Configure web server'}),
@@ -57,15 +58,9 @@ const siteURLCheck = async (config: Partial<AdminConfig>, formatMessage: ReturnT
     };
 };
 
-const checks = [
-    siteURLCheck,
-];
+const checks = [siteURLCheck];
 
-export const runAccessChecks = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-) => {
+export const runAccessChecks = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage']) => {
     const results = await Promise.all(checks.map((check) => check(config, formatMessage)));
     return results;
 };
-

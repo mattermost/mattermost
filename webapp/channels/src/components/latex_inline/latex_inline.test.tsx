@@ -15,7 +15,7 @@ describe('components/LatexInline', () => {
     };
 
     test('should render', async () => {
-        const {container} = renderWithContext(withIntl(<LatexInline {...defaultProps}/>));
+        const {container} = renderWithContext(withIntl(<LatexInline {...defaultProps} />));
         await waitFor(() => {
             expect(container.querySelector('[data-testid="latex-enabled"]')).toBeInTheDocument();
         });
@@ -27,7 +27,7 @@ describe('components/LatexInline', () => {
             enableInlineLatex: true,
         };
 
-        const {container} = renderWithContext(withIntl(<LatexInline {...props}/>));
+        const {container} = renderWithContext(withIntl(<LatexInline {...props} />));
         await waitFor(() => {
             expect(container.querySelector('[data-testid="latex-enabled"]')).toBeInTheDocument();
         });

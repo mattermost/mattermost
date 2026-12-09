@@ -44,10 +44,7 @@ describe('Reducers.RHS', () => {
     };
 
     test('Initial state', () => {
-        const nextState = rhsReducer(
-            {},
-            {} as AnyAction,
-        );
+        const nextState = rhsReducer({}, {} as AnyAction);
 
         expect(nextState).toEqual(initialState);
     });
@@ -126,7 +123,10 @@ describe('Reducers.RHS', () => {
         const closed = rhsReducer({pendingChannelAttributeEdit: edit}, {type: ActionTypes.UPDATE_RHS_STATE, state: null});
         expect(closed.pendingChannelAttributeEdit).toBeNull();
 
-        const switched = rhsReducer({pendingChannelAttributeEdit: edit}, {type: ActionTypes.UPDATE_RHS_STATE, state: RHSStates.CHANNEL_INFO, channelId: 'channel1'});
+        const switched = rhsReducer(
+            {pendingChannelAttributeEdit: edit},
+            {type: ActionTypes.UPDATE_RHS_STATE, state: RHSStates.CHANNEL_INFO, channelId: 'channel1'},
+        );
         expect(switched.pendingChannelAttributeEdit).toEqual(edit);
 
         const loggedOut = rhsReducer({pendingChannelAttributeEdit: edit}, {type: UserTypes.LOGOUT_SUCCESS});
@@ -370,10 +370,7 @@ describe('Reducers.RHS', () => {
     test('should clear the mention filters when the panel moves to anything else', () => {
         const filters: MentionFilters = {channelIds: ['channel1'], mentionTypes: ['direct'], date: 'today'};
 
-        for (const action of [
-            {type: ActionTypes.UPDATE_RHS_STATE, state: RHSStates.SEARCH},
-            {type: UserTypes.LOGOUT_SUCCESS},
-        ]) {
+        for (const action of [{type: ActionTypes.UPDATE_RHS_STATE, state: RHSStates.SEARCH}, {type: UserTypes.LOGOUT_SUCCESS}]) {
             const nextState = rhsReducer({mentionFilters: filters}, action);
 
             expect(nextState.mentionFilters).toEqual(defaultMentionFilters);
@@ -414,8 +411,7 @@ describe('Reducers.RHS', () => {
         });
 
         const nextState2 = rhsReducer(
-            {
-            },
+            {},
             {
                 type: ActionTypes.SELECT_POST,
                 postId: '123',
@@ -477,8 +473,7 @@ describe('Reducers.RHS', () => {
         });
 
         const nextState2 = rhsReducer(
-            {
-            },
+            {},
             {
                 type: ActionTypes.SELECT_POST_CARD,
                 postId: '123',
@@ -636,10 +631,7 @@ describe('Reducers.RHS', () => {
     });
 
     describe('should close menu and sidebar', () => {
-        [
-            ActionTypes.TOGGLE_LHS,
-            ActionTypes.OPEN_LHS,
-        ].forEach((action) => {
+        [ActionTypes.TOGGLE_LHS, ActionTypes.OPEN_LHS].forEach((action) => {
             it(`on ${action}`, () => {
                 const nextState = rhsReducer(
                     {

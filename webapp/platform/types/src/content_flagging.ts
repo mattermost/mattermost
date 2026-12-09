@@ -3,10 +3,7 @@
 
 import type {Channel} from './channels';
 import type {Post} from './posts';
-import type {
-    NameMappedPropertyFields,
-    PropertyValue,
-} from './properties';
+import type {NameMappedPropertyFields, PropertyValue} from './properties';
 import type {Team} from './teams';
 
 export type ContentFlaggingEvent = 'flagged' | 'assigned' | 'removed' | 'dismissed';

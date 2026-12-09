@@ -20,10 +20,7 @@ describe('components/announcement_bar/NonProductionLicenseAnnouncementBar', () =
     };
 
     it('should show banner when license is non-production', () => {
-        const {container} = renderWithContext(
-            <NonProductionLicenseAnnouncementBar/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<NonProductionLicenseAnnouncementBar />, initialState);
 
         expect(container.querySelector('.announcement-bar')).not.toBeNull();
         expect(container.textContent).toContain('Non-production license. Test or staging use only.');
@@ -33,10 +30,7 @@ describe('components/announcement_bar/NonProductionLicenseAnnouncementBar', () =
         const state = JSON.parse(JSON.stringify(initialState));
         state.entities.general.license.IsNonProduction = 'false';
 
-        const {container} = renderWithContext(
-            <NonProductionLicenseAnnouncementBar/>,
-            state,
-        );
+        const {container} = renderWithContext(<NonProductionLicenseAnnouncementBar />, state);
 
         expect(container.querySelector('.announcement-bar')).toBeNull();
     });
@@ -45,28 +39,19 @@ describe('components/announcement_bar/NonProductionLicenseAnnouncementBar', () =
         const state = JSON.parse(JSON.stringify(initialState));
         delete state.entities.general.license.IsNonProduction;
 
-        const {container} = renderWithContext(
-            <NonProductionLicenseAnnouncementBar/>,
-            state,
-        );
+        const {container} = renderWithContext(<NonProductionLicenseAnnouncementBar />, state);
 
         expect(container.querySelector('.announcement-bar')).toBeNull();
     });
 
     it('should not be dismissable', () => {
-        const {container} = renderWithContext(
-            <NonProductionLicenseAnnouncementBar/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<NonProductionLicenseAnnouncementBar />, initialState);
 
         expect(container.querySelector('.announcement-bar__close')).toBeNull();
     });
 
     it('should have advisor type', () => {
-        const {container} = renderWithContext(
-            <NonProductionLicenseAnnouncementBar/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<NonProductionLicenseAnnouncementBar />, initialState);
 
         expect(container.querySelector('.announcement-bar.announcement-bar-advisor')).not.toBeNull();
     });

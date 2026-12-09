@@ -21,7 +21,7 @@ const PageLine = (props: Props) => {
     if (!styles.height) {
         styles.height = '100vh';
     }
-    if ((!props.style?.height && styles.height === '100vh') && !styles.marginTop) {
+    if (!props.style?.height && styles.height === '100vh' && !styles.marginTop) {
         styles.marginTop = '50px';
     }
     return (

@@ -15,12 +15,7 @@ export type GraphOccurrence = {
     children: GraphOccurrence[];
 };
 
-export type OccurrenceKeyOf = (args: {
-    option: PropertyFieldOption;
-    valueKey: string;
-    parentKey: string | null;
-    path: string[];
-}) => string;
+export type OccurrenceKeyOf = (args: {option: PropertyFieldOption; valueKey: string; parentKey: string | null; path: string[]}) => string;
 
 export type ExpandOccurrencesOpts = {
     keyOf: OccurrenceKeyOf;
@@ -45,13 +40,7 @@ export function expandOccurrences(index: ExpandIndex, opts: ExpandOccurrencesOpt
     const rootDepth = opts.rootDepth ?? 0;
     let emitted = 0;
 
-    const expand = (
-        valueKey: string,
-        parentKey: string | null,
-        depth: number,
-        ancestors: Set<string>,
-        path: string[],
-    ): GraphOccurrence => {
+    const expand = (valueKey: string, parentKey: string | null, depth: number, ancestors: Set<string>, path: string[]): GraphOccurrence => {
         const option = index.byId.get(valueKey) ?? fallbackOption(valueKey);
         const parentKeys = index.parentKeysByChildKey.get(valueKey) ?? [];
         const occurrence: GraphOccurrence = {
@@ -60,9 +49,7 @@ export function expandOccurrences(index: ExpandIndex, opts: ExpandOccurrencesOpt
             parentKey,
             option,
             depth,
-            alsoUnder: parentKeys.
-                filter((key) => key !== parentKey).
-                map((key) => index.byId.get(key)?.name ?? key),
+            alsoUnder: parentKeys.filter((key) => key !== parentKey).map((key) => index.byId.get(key)?.name ?? key),
             children: [],
         };
         emitted++;

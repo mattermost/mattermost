@@ -50,7 +50,7 @@ function getBaseProps(): Props {
 describe('radio', () => {
     it('all texts are displayed', () => {
         const props = getBaseProps();
-        renderWithContext(<RadioInput {...getBaseProps()}/>);
+        renderWithContext(<RadioInput {...getBaseProps()} />);
 
         expect(screen.queryByText(props.setting.helpText!)).toBeInTheDocument();
         expect(screen.queryByText(props.setting.title!)).toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('radio', () => {
 
     it('inform change is called', async () => {
         const props = getBaseProps();
-        renderWithContext(<RadioInput {...props}/>);
+        renderWithContext(<RadioInput {...props} />);
 
         await userEvent.click(screen.getByText(OPTION_1_TEXT));
 
@@ -82,7 +82,7 @@ describe('radio', () => {
                 },
             },
         };
-        renderWithContext(<RadioInput {...getBaseProps()}/>, state);
+        renderWithContext(<RadioInput {...getBaseProps()} />, state);
 
         expect(screen.getByRole('radio', {name: OPTION_0_TEXT})).not.toBeChecked();
         expect(screen.getByRole('radio', {name: OPTION_1_TEXT})).toBeChecked();
@@ -107,14 +107,14 @@ describe('radio', () => {
         };
         const props = getBaseProps();
         props.setting.default = '1';
-        renderWithContext(<RadioInput {...props}/>, state);
+        renderWithContext(<RadioInput {...props} />, state);
 
         expect(screen.getByRole('radio', {name: OPTION_0_TEXT})).not.toBeChecked();
         expect(screen.getByRole('radio', {name: OPTION_1_TEXT})).toBeChecked();
     });
 
     it('properly persist changes', async () => {
-        renderWithContext(<RadioInput {...getBaseProps()}/>);
+        renderWithContext(<RadioInput {...getBaseProps()} />);
 
         expect(screen.getByRole('radio', {name: OPTION_0_TEXT})).toBeChecked();
         expect(screen.getByRole('radio', {name: OPTION_1_TEXT})).not.toBeChecked();

@@ -6,15 +6,19 @@ import type {MmImageBlock} from '@mattermost/types/mm_blocks';
 import {translateAdaptiveCards} from './adaptive_cards';
 
 function imageFromCards(width: unknown, height?: unknown): MmImageBlock | undefined {
-    const blocks = translateAdaptiveCards([{
-        type: 'AdaptiveCard',
-        body: [{
-            type: 'Image',
-            url: 'https://example.com/x.png',
-            width,
-            ...(height === undefined ? {} : {height}),
-        }],
-    }]);
+    const blocks = translateAdaptiveCards([
+        {
+            type: 'AdaptiveCard',
+            body: [
+                {
+                    type: 'Image',
+                    url: 'https://example.com/x.png',
+                    width,
+                    ...(height === undefined ? {} : {height}),
+                },
+            ],
+        },
+    ]);
     return blocks.find((b): b is MmImageBlock => b.type === 'image');
 }
 

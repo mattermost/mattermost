@@ -25,11 +25,7 @@ describe('components/threading/common/follow_button', () => {
     });
 
     test('should say following', () => {
-        renderWithContext(
-            <FollowButton
-                isFollowing={true}
-            />,
-        );
+        renderWithContext(<FollowButton isFollowing={true} />);
 
         expect(screen.getByText('Following')).toBeInTheDocument();
     });

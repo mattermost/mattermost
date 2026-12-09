@@ -47,8 +47,19 @@ import {getUserPropertyFieldLabel} from 'utils/properties';
 import RuleEditorCard, {type EditorMode, type PolicyScope, type SimulateBlockedReason} from './rule_editor_card';
 
 import {SYSTEM_BOT_ROLE, getHiddenNativeReferences, getSyncedAttributeReferences} from '../../access_control/bot_scope';
-import {everyPathRequires, referencedNativeUserAttributeNames, referencedSessionAttributeNames, referencedUserAttributeNames} from '../../access_control/cel_lexer';
-import {hasControlledAttributeValues, hasUsableAttributes, isNativeField, isSimpleExpression, mergeSessionAttributes} from '../../access_control/editors/shared';
+import {
+    everyPathRequires,
+    referencedNativeUserAttributeNames,
+    referencedSessionAttributeNames,
+    referencedUserAttributeNames,
+} from '../../access_control/cel_lexer';
+import {
+    hasControlledAttributeValues,
+    hasUsableAttributes,
+    isNativeField,
+    isSimpleExpression,
+    mergeSessionAttributes,
+} from '../../access_control/editors/shared';
 import {AVAILABLE_ROLES, roleMessages} from '../roles';
 
 import './permission_policy_details.scss';
@@ -62,7 +73,7 @@ const AddPermissionMenuTrigger = forwardRef<HTMLButtonElement, MenuButtonCompone
             emphasis='tertiary'
             size='small'
             className='pp-add-permission-button'
-            leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+            leadingIcon={<Icon glyph={<PlusIcon />} />}
         >
             {children}
         </Button>
@@ -72,15 +83,30 @@ AddPermissionMenuTrigger.displayName = 'AddPermissionMenuTrigger';
 
 const permissionMessages = defineMessages({
     downloadLabel: {id: 'admin.permission_policies.permission.download_file.label', defaultMessage: 'Download Files'},
-    downloadDescription: {id: 'admin.permission_policies.permission.download_file.description', defaultMessage: 'Allow users to download files to their device'},
+    downloadDescription: {
+        id: 'admin.permission_policies.permission.download_file.description',
+        defaultMessage: 'Allow users to download files to their device',
+    },
     uploadLabel: {id: 'admin.permission_policies.permission.upload_file.label', defaultMessage: 'Upload Files'},
-    uploadDescription: {id: 'admin.permission_policies.permission.upload_file.description', defaultMessage: 'Allow users to upload files while sending a message'},
+    uploadDescription: {
+        id: 'admin.permission_policies.permission.upload_file.description',
+        defaultMessage: 'Allow users to upload files while sending a message',
+    },
     channelReadAccessLabel: {id: 'admin.permission_policies.permission.channel_read_access.label', defaultMessage: 'Channel Read Access'},
-    channelReadAccessDescription: {id: 'admin.permission_policies.permission.channel_read_access.description', defaultMessage: 'Allow users to read the channel and its content'},
+    channelReadAccessDescription: {
+        id: 'admin.permission_policies.permission.channel_read_access.description',
+        defaultMessage: 'Allow users to read the channel and its content',
+    },
     channelWriteAccessLabel: {id: 'admin.permission_policies.permission.channel_write_access.label', defaultMessage: 'Channel Write Access'},
-    channelWriteAccessDescription: {id: 'admin.permission_policies.permission.channel_write_access.description', defaultMessage: 'Allow users to post in the channel and change its content'},
+    channelWriteAccessDescription: {
+        id: 'admin.permission_policies.permission.channel_write_access.description',
+        defaultMessage: 'Allow users to post in the channel and change its content',
+    },
     channelManagementAccessLabel: {id: 'admin.permission_policies.permission.channel_management_access.label', defaultMessage: 'Manage Channel'},
-    channelManagementAccessDescription: {id: 'admin.permission_policies.permission.channel_management_access.description', defaultMessage: "Allow users to change the channel's settings, bookmarks, members and access rules"},
+    channelManagementAccessDescription: {
+        id: 'admin.permission_policies.permission.channel_management_access.description',
+        defaultMessage: "Allow users to change the channel's settings, bookmarks, members and access rules",
+    },
     createBorLabel: {id: 'admin.permission_policies.permission.create_bor.label', defaultMessage: 'Create Burn-on-Read Message'},
     createBorDescription: {id: 'admin.permission_policies.permission.create_bor.description', defaultMessage: 'Allow users to send burn-on-read messages'},
 });
@@ -93,26 +119,28 @@ const whoSubtitleMessages = defineMessages({
 const syncedBotMessages = defineMessages({
     title: {
         id: 'admin.permission_policies.edit.notice.synced_bot.title',
-        defaultMessage: 'Bots can\'t hold synced attributes',
+        defaultMessage: "Bots can't hold synced attributes",
     },
     text: {
         id: 'admin.permission_policies.edit.notice.synced_bot.text',
-        defaultMessage: '{attributes} {count, plural, one {is} other {are}} synced from LDAP or SAML, and bots can\'t hold synced values. This policy will deny every bot.',
+        defaultMessage:
+            "{attributes} {count, plural, one {is} other {are}} synced from LDAP or SAML, and bots can't hold synced values. This policy will deny every bot.",
     },
 });
 
 const hiddenNativeBotMessages = defineMessages({
     title: {
         id: 'admin.permission_policies.edit.notice.hidden_native_bot.title',
-        defaultMessage: 'Some attributes aren\'t available for bots',
+        defaultMessage: "Some attributes aren't available for bots",
     },
     text: {
         id: 'admin.permission_policies.edit.notice.hidden_native_bot.text',
-        defaultMessage: '{count, plural, one {{attributes} can\'t be used in Bot accounts policies. Remove it from the rules to save this policy.} other {{attributes} can\'t be used in Bot accounts policies. Remove them from the rules to save this policy.}}',
+        defaultMessage:
+            "{count, plural, one {{attributes} can't be used in Bot accounts policies. Remove it from the rules to save this policy.} other {{attributes} can't be used in Bot accounts policies. Remove them from the rules to save this policy.}}",
     },
     error: {
         id: 'admin.permission_policies.edit.error.hidden_native_bot',
-        defaultMessage: 'Remove {attributes} from the rules. Bot accounts policies can\'t use {count, plural, one {this attribute} other {these attributes}}.',
+        defaultMessage: "Remove {attributes} from the rules. Bot accounts policies can't use {count, plural, one {this attribute} other {these attributes}}.",
     },
 });
 
@@ -122,7 +150,7 @@ const SERVER_VERIFIED_SESSION_ATTRIBUTES = ['ip_address'];
 const unverifiedAttributeMessages = defineMessages({
     title: {
         id: 'admin.permission_policies.edit.notice.unverified.title',
-        defaultMessage: 'Some attributes in these rules aren\'t verified',
+        defaultMessage: "Some attributes in these rules aren't verified",
     },
     session: {
         id: 'admin.permission_policies.edit.notice.unverified.session',
@@ -141,7 +169,10 @@ const unverifiedAttributeMessages = defineMessages({
 const panelMessages = defineMessages({
     whoTitle: {id: 'admin.permission_policies.edit.who.title', defaultMessage: 'Who this policy applies to'},
     permissionsTitle: {id: 'admin.permission_policies.edit.permissions.title', defaultMessage: 'What permissions are modified'},
-    permissionsSubtitle: {id: 'admin.permission_policies.edit.permissions.subtitle', defaultMessage: 'These permissions override the default system permission scheme when policy conditions are met'},
+    permissionsSubtitle: {
+        id: 'admin.permission_policies.edit.permissions.subtitle',
+        defaultMessage: 'These permissions override the default system permission scheme when policy conditions are met',
+    },
     deleteTitle: {id: 'admin.permission_policies.edit.delete.title', defaultMessage: 'Delete policy'},
     deleteSubtitle: {id: 'admin.permission_policies.edit.delete.subtitle', defaultMessage: 'This policy will be deleted and cannot be recovered.'},
     deleteButton: {id: 'admin.permission_policies.edit.delete.button', defaultMessage: 'Delete'},
@@ -214,13 +245,7 @@ function buildRulesWithActions(expression: string, selectedActions: string[]): A
     return [{actions: selectedActions, expression: trimmed}];
 }
 
-function PermissionPolicyDetails({
-    policy,
-    policyId,
-    actions,
-    accessControlSettings,
-    sessionAttributesEnabled,
-}: PermissionPolicyDetailsProps): JSX.Element {
+function PermissionPolicyDetails({policy, policyId, actions, accessControlSettings, sessionAttributesEnabled}: PermissionPolicyDetailsProps): JSX.Element {
     const [policyName, setPolicyName] = useState(policy?.name || '');
 
     // Not seeded from `policy`: the list leaves the search endpoint's copy in the
@@ -230,9 +255,7 @@ function PermissionPolicyDetails({
     // source; it also sets the name, role and permissions seeded here.
     const [expression, setExpression] = useState('');
     const [selectedRole, setSelectedRole] = useState(policy?.roles?.[0] || 'system_user');
-    const [selectedPermissions, setSelectedPermissions] = useState<string[]>(
-        getPermissionActions(policy?.rules || []),
-    );
+    const [selectedPermissions, setSelectedPermissions] = useState<string[]>(getPermissionActions(policy?.rules || []));
     const [serverError, setServerError] = useState<string | undefined>(undefined);
     const [editorMode, setEditorMode] = useState<EditorMode>('table');
     const [saveNeeded, setSaveNeeded] = useState(false);
@@ -287,18 +310,13 @@ function PermissionPolicyDetails({
 
     // Permission policies can reference session attributes (e.g. user.session.ip_address),
     // so the editor stays usable even without any configured user attributes when SessionAttributes is on.
-    const noUsableAttributes = attributesLoaded && !sessionAttributesEnabled && !hasUsableAttributes(userFields, accessControlSettings.EnableUserManagedAttributes);
+    const noUsableAttributes =
+        attributesLoaded && !sessionAttributesEnabled && !hasUsableAttributes(userFields, accessControlSettings.EnableUserManagedAttributes);
 
     const sessionFields = useEnabledSessionAttributeFields(sessionAttributesEnabled);
-    const mergedAttributes = useMemo(
-        () => mergeSessionAttributes(autocompleteResult, sessionFields),
-        [autocompleteResult, sessionFields],
-    );
+    const mergedAttributes = useMemo(() => mergeSessionAttributes(autocompleteResult, sessionFields), [autocompleteResult, sessionFields]);
 
-    const syncedRefs = useMemo(
-        () => (isBotScope ? getSyncedAttributeReferences(expression, userFields) : []),
-        [isBotScope, expression, userFields],
-    );
+    const syncedRefs = useMemo(() => (isBotScope ? getSyncedAttributeReferences(expression, userFields) : []), [isBotScope, expression, userFields]);
 
     const hiddenNativeLabels = useMemo(() => {
         if (!isBotScope) {
@@ -314,7 +332,8 @@ function PermissionPolicyDetails({
     // their device can't control. Unknown custom attributes count as trusted to avoid false alarms.
     const unverifiedNotice = useMemo(() => {
         const findCustomField = (name: string) => userFields.find((f) => f.name === name && !isNativeField(f));
-        const isTrustedCondition = (condition: string) => referencedNativeUserAttributeNames(condition).length > 0 ||
+        const isTrustedCondition = (condition: string) =>
+            referencedNativeUserAttributeNames(condition).length > 0 ||
             referencedSessionAttributeNames(condition).some((name) => SERVER_VERIFIED_SESSION_ATTRIBUTES.includes(name)) ||
             referencedUserAttributeNames(condition).some((name) => {
                 const field = findCustomField(name);
@@ -324,13 +343,15 @@ function PermissionPolicyDetails({
             return undefined;
         }
 
-        const sessionLabels = isBotScope ? [] : referencedSessionAttributeNames(expression).flatMap((name) => {
-            if (SERVER_VERIFIED_SESSION_ATTRIBUTES.includes(name)) {
-                return [];
-            }
-            const field = sessionFields.find((f) => f.name === name);
-            return [field ? getUserPropertyFieldLabel(field) : name];
-        });
+        const sessionLabels = isBotScope
+            ? []
+            : referencedSessionAttributeNames(expression).flatMap((name) => {
+                  if (SERVER_VERIFIED_SESSION_ATTRIBUTES.includes(name)) {
+                      return [];
+                  }
+                  const field = sessionFields.find((f) => f.name === name);
+                  return [field ? getUserPropertyFieldLabel(field) : name];
+              });
         const userManagedLabels = referencedUserAttributeNames(expression).flatMap((name) => {
             const field = findCustomField(name);
             return field && !hasControlledAttributeValues(field) ? [getUserPropertyFieldLabel(field)] : [];
@@ -370,10 +391,13 @@ function PermissionPolicyDetails({
             const policyPromise = actions.fetchPolicy(policyId).then((result: ActionResult) => {
                 if (result.error) {
                     setLoadFailed(true);
-                    setServerError(result.error.message || formatMessage({
-                        id: 'admin.permission_policies.edit.error.load',
-                        defaultMessage: 'Failed to load policy',
-                    }));
+                    setServerError(
+                        result.error.message ||
+                            formatMessage({
+                                id: 'admin.permission_policies.edit.error.load',
+                                defaultMessage: 'Failed to load policy',
+                            }),
+                    );
                     return;
                 }
                 const loaded: AccessControlPolicy | undefined = result.data;
@@ -404,38 +428,48 @@ function PermissionPolicyDetails({
 
     const preSaveCheck = () => {
         if (policyName.trim().length === 0) {
-            setServerError(formatMessage({
-                id: 'admin.permission_policies.edit.error.name_required',
-                defaultMessage: 'Please add a name to the policy',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'admin.permission_policies.edit.error.name_required',
+                    defaultMessage: 'Please add a name to the policy',
+                }),
+            );
             return false;
         }
         if (expression.trim().length === 0) {
-            setServerError(formatMessage({
-                id: 'admin.permission_policies.edit.error.expression_required',
-                defaultMessage: 'Please add an expression to the policy',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'admin.permission_policies.edit.error.expression_required',
+                    defaultMessage: 'Please add an expression to the policy',
+                }),
+            );
             return false;
         }
         if (!AVAILABLE_ROLES.some((role) => role.value === selectedRole)) {
-            setServerError(formatMessage({
-                id: 'admin.permission_policies.edit.error.role_required',
-                defaultMessage: 'Please select a role',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'admin.permission_policies.edit.error.role_required',
+                    defaultMessage: 'Please select a role',
+                }),
+            );
             return false;
         }
         if (hiddenNativeLabels.length > 0) {
-            setServerError(formatMessage(hiddenNativeBotMessages.error, {
-                attributes: formatList(hiddenNativeLabels, {type: 'conjunction'}),
-                count: hiddenNativeLabels.length,
-            }));
+            setServerError(
+                formatMessage(hiddenNativeBotMessages.error, {
+                    attributes: formatList(hiddenNativeLabels, {type: 'conjunction'}),
+                    count: hiddenNativeLabels.length,
+                }),
+            );
             return false;
         }
         if (selectedPermissions.length === 0) {
-            setServerError(formatMessage({
-                id: 'admin.permission_policies.edit.error.permissions_required',
-                defaultMessage: 'Please select at least one permission',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'admin.permission_policies.edit.error.permissions_required',
+                    defaultMessage: 'Please select at least one permission',
+                }),
+            );
             return false;
         }
         return true;
@@ -464,10 +498,12 @@ function PermissionPolicyDetails({
 
             if (result.error) {
                 if (result.error.server_error_id === 'app.pap.save_policy.name_exists.app_error') {
-                    setServerError(formatMessage({
-                        id: 'admin.permission_policies.edit.name_exists',
-                        defaultMessage: 'A policy with this name already exists. Please choose a different name.',
-                    }));
+                    setServerError(
+                        formatMessage({
+                            id: 'admin.permission_policies.edit.name_exists',
+                            defaultMessage: 'A policy with this name already exists. Please choose a different name.',
+                        }),
+                    );
                 } else {
                     setServerError(result.error.message);
                 }
@@ -488,10 +524,13 @@ function PermissionPolicyDetails({
     // Channel Read Access hides channels from users without telling them, and Manage
     // Channel can take editing away from the people maintaining them, so either gets a
     // confirmation step. Other policies save straight through.
-    const confirmableActions = useMemo(() => selectedPermissions.filter((permission) =>
-        permission === ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS ||
-        permission === ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
-    ), [selectedPermissions]);
+    const confirmableActions = useMemo(
+        () =>
+            selectedPermissions.filter(
+                (permission) => permission === ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS || permission === ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
+            ),
+        [selectedPermissions],
+    );
 
     const handleSubmit = async () => {
         if (!preSaveCheck()) {
@@ -513,19 +552,29 @@ function PermissionPolicyDetails({
         try {
             const result = await actions.deletePolicy(policyId);
             if (result.error) {
-                setServerError(formatMessage({
-                    id: 'admin.permission_policies.edit.error.delete',
-                    defaultMessage: 'Error deleting policy: {error}',
-                }, {error: String(result.error.message || result.error)}));
+                setServerError(
+                    formatMessage(
+                        {
+                            id: 'admin.permission_policies.edit.error.delete',
+                            defaultMessage: 'Error deleting policy: {error}',
+                        },
+                        {error: String(result.error.message || result.error)},
+                    ),
+                );
                 return;
             }
             actions.setNavigationBlocked(false);
             getHistory().push('/admin_console/system_attributes/permission_policies');
         } catch (error: any) {
-            setServerError(formatMessage({
-                id: 'admin.permission_policies.edit.error.delete',
-                defaultMessage: 'Error deleting policy: {error}',
-            }, {error: error.message}));
+            setServerError(
+                formatMessage(
+                    {
+                        id: 'admin.permission_policies.edit.error.delete',
+                        defaultMessage: 'Error deleting policy: {error}',
+                    },
+                    {error: error.message},
+                ),
+            );
         }
     };
 
@@ -542,8 +591,7 @@ function PermissionPolicyDetails({
     };
 
     const availableToAdd = AVAILABLE_PERMISSIONS.filter(
-        (p) => !selectedPermissions.includes(p.value) &&
-            (channelPermissionActionsEnabled || !ACCESS_CONTROL_CHANNEL_PERMISSION_ACTIONS.includes(p.value)),
+        (p) => !selectedPermissions.includes(p.value) && (channelPermissionActionsEnabled || !ACCESS_CONTROL_CHANNEL_PERMISSION_ACTIONS.includes(p.value)),
     );
 
     return (
@@ -645,7 +693,8 @@ function PermissionPolicyDetails({
                                         }
                                         description={formatMessage({
                                             id: 'admin.permission_policies.edit.notice.text',
-                                            defaultMessage: 'You haven\'t configured any user attributes yet. Attribute-Based Access Control requires user attributes that are either synced from an external system (like LDAP or SAML) or manually configured and enabled on this server.',
+                                            defaultMessage:
+                                                "You haven't configured any user attributes yet. Attribute-Based Access Control requires user attributes that are either synced from an external system (like LDAP or SAML) or manually configured and enabled on this server.",
                                         })}
                                         primaryButtonLabel={formatMessage({
                                             id: 'admin.permission_policies.edit.notice.button',
@@ -677,11 +726,13 @@ function PermissionPolicyDetails({
                                             class: 'pp-role-dropdown-button',
                                             children: (
                                                 <>
-                                                    <span>{(() => {
-                                                        const found = AVAILABLE_ROLES.find((r) => r.value === selectedRole);
-                                                        return found ? formatMessage(found.label) : formatMessage(roleMessages.selectRole);
-                                                    })()}</span>
-                                                    <i className='icon icon-chevron-down'/>
+                                                    <span>
+                                                        {(() => {
+                                                            const found = AVAILABLE_ROLES.find((r) => r.value === selectedRole);
+                                                            return found ? formatMessage(found.label) : formatMessage(roleMessages.selectRole);
+                                                        })()}
+                                                    </span>
+                                                    <i className='icon icon-chevron-down' />
                                                 </>
                                             ),
                                         }}
@@ -707,7 +758,7 @@ function PermissionPolicyDetails({
                                                         <span>{formatMessage(role.description)}</span>
                                                     </>
                                                 }
-                                                trailingElements={selectedRole === role.value ? <i className='icon icon-check'/> : undefined}
+                                                trailingElements={selectedRole === role.value ? <i className='icon icon-check' /> : undefined}
                                             />
                                         ))}
                                     </Menu.Container>
@@ -722,7 +773,10 @@ function PermissionPolicyDetails({
                                         description={
                                             <Markdown
                                                 message={formatMessage(syncedBotMessages.text, {
-                                                    attributes: formatList(syncedRefs.map((f) => `\`${getUserPropertyFieldLabel(f).replace(/`/g, '')}\``), {type: 'conjunction'}),
+                                                    attributes: formatList(
+                                                        syncedRefs.map((f) => `\`${getUserPropertyFieldLabel(f).replace(/`/g, '')}\``),
+                                                        {type: 'conjunction'},
+                                                    ),
                                                     count: syncedRefs.length,
                                                 })}
                                             />
@@ -739,7 +793,10 @@ function PermissionPolicyDetails({
                                         description={
                                             <Markdown
                                                 message={formatMessage(hiddenNativeBotMessages.text, {
-                                                    attributes: formatList(hiddenNativeLabels.map((label) => `\`${label.replace(/`/g, '')}\``), {type: 'conjunction'}),
+                                                    attributes: formatList(
+                                                        hiddenNativeLabels.map((label) => `\`${label.replace(/`/g, '')}\``),
+                                                        {type: 'conjunction'},
+                                                    ),
                                                     count: hiddenNativeLabels.length,
                                                 })}
                                             />
@@ -770,7 +827,7 @@ function PermissionPolicyDetails({
                                         <SectionNotice
                                             type='warning'
                                             title={formatMessage(unverifiedAttributeMessages.title)}
-                                            description={<Markdown message={unverifiedNotice}/>}
+                                            description={<Markdown message={unverifiedNotice} />}
                                         />
                                     </div>
                                 )}
@@ -804,9 +861,7 @@ function PermissionPolicyDetails({
                                                     key={permValue}
                                                     className='pp-permissions-table-row'
                                                 >
-                                                    <span className='pp-permission-label'>
-                                                        {permDef ? formatMessage(permDef.label) : permValue}
-                                                    </span>
+                                                    <span className='pp-permission-label'>{permDef ? formatMessage(permDef.label) : permValue}</span>
                                                     <button
                                                         className='pp-permission-remove'
                                                         onClick={() => removePermission(permValue)}
@@ -815,7 +870,7 @@ function PermissionPolicyDetails({
                                                             defaultMessage: 'Remove permission',
                                                         })}
                                                     >
-                                                        <i className='icon icon-trash-can-outline'/>
+                                                        <i className='icon icon-trash-can-outline' />
                                                     </button>
                                                 </div>
                                             );
@@ -873,7 +928,7 @@ function PermissionPolicyDetails({
                                             destructive={true}
                                             onClick={() => setShowDeleteConfirmationModal(true)}
                                         >
-                                            <FormattedMessage {...panelMessages.deleteButton}/>
+                                            <FormattedMessage {...panelMessages.deleteButton} />
                                         </Button>
                                     }
                                 />
@@ -975,7 +1030,7 @@ function PermissionPolicyDetails({
                         </Button>
                         {serverError && (
                             <span className='pp-error'>
-                                <i className='icon icon-alert-outline'/>
+                                <i className='icon icon-alert-outline' />
                                 <FormattedMessage
                                     id='admin.permission_policies.edit.serverError'
                                     defaultMessage='There are errors in the form above: {serverError}'
@@ -988,7 +1043,7 @@ function PermissionPolicyDetails({
             )}
             {!pageLoaded && (
                 <div className='admin-console__wrapper'>
-                    <div className='admin-console__content'/>
+                    <div className='admin-console__content' />
                 </div>
             )}
         </div>

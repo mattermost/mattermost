@@ -42,17 +42,19 @@ describe('components/user_settings/display/manage_timezones/manage_timezones', (
             useAutomaticTimezone: false,
             automaticTimezone: 'Europe/London',
             manualTimezone: 'Europe/London',
-            timezones: [{
-                value: 'GMT Standard Time',
-                abbr: 'GMT',
-                offset: 0,
-                isdst: false,
-                text: '(UTC) London',
-                utc: ['Europe/London'],
-            }],
+            timezones: [
+                {
+                    value: 'GMT Standard Time',
+                    abbr: 'GMT',
+                    offset: 0,
+                    isdst: false,
+                    text: '(UTC) London',
+                    utc: ['Europe/London'],
+                },
+            ],
             actions: {...requiredProps.actions, updateMe},
         };
-        renderWithContext(<ManageTimezones {...props}/>);
+        renderWithContext(<ManageTimezones {...props} />);
 
         // Toggle the automatic timezone checkbox to create a state diff
         await userEvent.click(screen.getByRole('checkbox', {name: /automatic/i}));

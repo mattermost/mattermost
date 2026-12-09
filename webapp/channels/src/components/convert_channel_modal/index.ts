@@ -25,9 +25,12 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateChannelPrivacy,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateChannelPrivacy,
+            },
+            dispatch,
+        ),
     };
 }
 

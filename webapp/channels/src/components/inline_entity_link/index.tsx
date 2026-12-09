@@ -47,15 +47,15 @@ export default function InlineEntityLink({url, text, className}: Props) {
 
     let tooltipText = '';
     switch (type) {
-    case InlineEntityTypes.POST:
-        tooltipText = intl.formatMessage({id: 'inline_entity_link.tooltip.post', defaultMessage: 'Go to post'});
-        break;
-    case InlineEntityTypes.CHANNEL:
-        tooltipText = intl.formatMessage({id: 'inline_entity_link.tooltip.channel', defaultMessage: 'Go to channel'});
-        break;
-    case InlineEntityTypes.TEAM:
-        tooltipText = intl.formatMessage({id: 'inline_entity_link.tooltip.team', defaultMessage: 'Go to team'});
-        break;
+        case InlineEntityTypes.POST:
+            tooltipText = intl.formatMessage({id: 'inline_entity_link.tooltip.post', defaultMessage: 'Go to post'});
+            break;
+        case InlineEntityTypes.CHANNEL:
+            tooltipText = intl.formatMessage({id: 'inline_entity_link.tooltip.channel', defaultMessage: 'Go to channel'});
+            break;
+        case InlineEntityTypes.TEAM:
+            tooltipText = intl.formatMessage({id: 'inline_entity_link.tooltip.team', defaultMessage: 'Go to team'});
+            break;
     }
 
     return (
@@ -69,9 +69,7 @@ export default function InlineEntityLink({url, text, className}: Props) {
                 onClick={handleClick}
                 aria-label={tooltipText}
             >
-                <LinkVariantIcon
-                    size={14}
-                />
+                <LinkVariantIcon size={14} />
             </a>
         </WithTooltip>
     );

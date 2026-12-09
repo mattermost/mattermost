@@ -12,7 +12,13 @@ import {getCurrentChannel, getDirectTeammate, getMyCurrentChannelMembership, isC
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {get} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
-import {getCurrentUser, getProfilesInCurrentChannel, getCurrentUserId, getUser, getTotalUsersStats as getTotalUsersStatsSelector} from 'mattermost-redux/selectors/entities/users';
+import {
+    getCurrentUser,
+    getProfilesInCurrentChannel,
+    getCurrentUserId,
+    getUser,
+    getTotalUsersStats as getTotalUsersStatsSelector,
+} from 'mattermost-redux/selectors/entities/users';
 
 import {getCurrentLocale} from 'selectors/i18n';
 import {getIsMobileView} from 'selectors/views/browser';
@@ -43,7 +49,9 @@ function mapStateToProps(state: GlobalState) {
     return {
         currentUserId: getCurrentUserId(state),
         channel,
-        fullWidth: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) === Preferences.CHANNEL_DISPLAY_MODE_FULL_SCREEN,
+        fullWidth:
+            get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT) ===
+            Preferences.CHANNEL_DISPLAY_MODE_FULL_SCREEN,
         locale: getCurrentLocale(state),
         channelProfiles: getProfilesInCurrentChannel(state),
         enableUserCreation,
@@ -65,11 +73,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTotalUsersStats,
-            favoriteChannel,
-            unfavoriteChannel,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTotalUsersStats,
+                favoriteChannel,
+                unfavoriteChannel,
+            },
+            dispatch,
+        ),
     };
 }
 

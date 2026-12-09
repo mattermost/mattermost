@@ -32,9 +32,7 @@ export function filterGroupsMatchingTerm(groups: Group[], term: string): Group[]
         const suggestions = getSuggestionsSplitBy(group.display_name.toLowerCase(), ' ');
         groupSuggestions.push(...suggestions);
 
-        return groupSuggestions.
-            filter((suggestion) => suggestion !== '').
-            some((suggestion) => suggestion.startsWith(trimmedTerm));
+        return groupSuggestions.filter((suggestion) => suggestion !== '').some((suggestion) => suggestion.startsWith(trimmedTerm));
     });
 }
 

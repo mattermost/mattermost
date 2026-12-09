@@ -113,10 +113,7 @@ describe('useDebounce', () => {
         const firstCallback = jest.fn();
         const secondCallback = jest.fn();
 
-        const {result, rerender} = renderHook(
-            ({cb}) => useDebounce(cb, 300),
-            {initialProps: {cb: firstCallback}},
-        );
+        const {result, rerender} = renderHook(({cb}) => useDebounce(cb, 300), {initialProps: {cb: firstCallback}});
 
         // Schedule with firstCallback
         act(() => {

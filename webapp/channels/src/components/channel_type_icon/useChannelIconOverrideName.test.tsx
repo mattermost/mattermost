@@ -23,77 +23,60 @@ describe('hooks/useChannelIconOverrideName', () => {
     });
 
     it('returns null when channel is undefined', () => {
-        const {result} = renderHookWithContext(
-            () => useChannelIconOverrideName(undefined),
-            {plugins: {components: {ChannelIconOverride: []}}} as any,
-        );
+        const {result} = renderHookWithContext(() => useChannelIconOverrideName(undefined), {plugins: {components: {ChannelIconOverride: []}}} as any);
         expect(result.current).toBeNull();
     });
 
     it('returns null for a channel with no overrides', () => {
-        const {result} = renderHookWithContext(
-            () => useChannelIconOverrideName(makeChannel({type: 'O'})),
-            {plugins: {components: {ChannelIconOverride: []}}} as any,
-        );
+        const {result} = renderHookWithContext(() => useChannelIconOverrideName(makeChannel({type: 'O'})), {
+            plugins: {components: {ChannelIconOverride: []}},
+        } as any);
         expect(result.current).toBeNull();
     });
 
     it('returns iconName when a matcher matches', () => {
         const channel = makeChannel({type: 'O'});
-        const {result} = renderHookWithContext(
-            () => useChannelIconOverrideName(channel),
-            {
-                plugins: {
-                    components: {
-                        ChannelIconOverride: [
-                            {id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'},
-                        ],
-                    },
+        const {result} = renderHookWithContext(() => useChannelIconOverrideName(channel), {
+            plugins: {
+                components: {
+                    ChannelIconOverride: [{id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'}],
                 },
-            } as any,
-        );
+            },
+        } as any);
         expect(result.current).toBe('shield-outline');
     });
 
     it('returns null when matcher returns false', () => {
         const channel = makeChannel({type: 'O'});
-        const {result} = renderHookWithContext(
-            () => useChannelIconOverrideName(channel),
-            {
-                plugins: {
-                    components: {
-                        ChannelIconOverride: [
-                            {id: '1', pluginId: 'mbe', matcher: () => false, iconName: 'shield-outline'},
-                        ],
-                    },
+        const {result} = renderHookWithContext(() => useChannelIconOverrideName(channel), {
+            plugins: {
+                components: {
+                    ChannelIconOverride: [{id: '1', pluginId: 'mbe', matcher: () => false, iconName: 'shield-outline'}],
                 },
-            } as any,
-        );
+            },
+        } as any);
         expect(result.current).toBeNull();
     });
 
     it('returns null when matcher throws', () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const channel = makeChannel({type: 'O'});
-        const {result} = renderHookWithContext(
-            () => useChannelIconOverrideName(channel),
-            {
-                plugins: {
-                    components: {
-                        ChannelIconOverride: [
-                            {
-                                id: '1',
-                                pluginId: 'hook-bad-plugin',
-                                matcher: () => {
-                                    throw new Error('boom');
-                                },
-                                iconName: 'shield-outline',
+        const {result} = renderHookWithContext(() => useChannelIconOverrideName(channel), {
+            plugins: {
+                components: {
+                    ChannelIconOverride: [
+                        {
+                            id: '1',
+                            pluginId: 'hook-bad-plugin',
+                            matcher: () => {
+                                throw new Error('boom');
                             },
-                        ],
-                    },
+                            iconName: 'shield-outline',
+                        },
+                    ],
                 },
-            } as any,
-        );
+            },
+        } as any);
         expect(result.current).toBeNull();
         expect(consoleSpy).toHaveBeenCalledTimes(1);
         expect(consoleSpy.mock.calls[0][0]).toContain("ChannelIconOverride: matcher for plugin 'hook-bad-plugin' threw — treating as no-match.");

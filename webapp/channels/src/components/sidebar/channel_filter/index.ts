@@ -29,10 +29,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            setUnreadFilterEnabled,
-            setBoardsShownInChannels,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                setUnreadFilterEnabled,
+                setBoardsShownInChannels,
+            },
+            dispatch,
+        ),
     };
 }
 

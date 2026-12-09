@@ -26,11 +26,7 @@ interface RecapMenuProps {
     ariaLabel?: string;
 }
 
-export const RecapMenu: React.FC<RecapMenuProps> = ({
-    actions,
-    buttonClassName,
-    ariaLabel = 'Recap options',
-}) => {
+export const RecapMenu: React.FC<RecapMenuProps> = ({actions, buttonClassName, ariaLabel = 'Recap options'}) => {
     const menuId = `recap-menu-${Math.random().toString(36).substr(2, 9)}`;
     const buttonId = `${menuId}-button`;
 
@@ -41,7 +37,7 @@ export const RecapMenu: React.FC<RecapMenuProps> = ({
                 as: RecapMenuTrigger,
                 class: buttonClassName,
                 'aria-label': ariaLabel,
-                children: <Icon glyph={<DotsHorizontalIcon/>}/>,
+                children: <Icon glyph={<DotsHorizontalIcon />} />,
             }}
             menuButtonTooltip={{
                 text: ariaLabel,
@@ -74,4 +70,3 @@ export const RecapMenu: React.FC<RecapMenuProps> = ({
 };
 
 export default RecapMenu;
-

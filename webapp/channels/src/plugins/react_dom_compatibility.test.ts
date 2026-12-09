@@ -49,10 +49,7 @@ describe('plugin React DOM root logging', () => {
             stack = `${frame.replace('URL', script.src)}\n    at initialize (${olderScript.src}:1:2)`;
             wrapReactDOMRoot('createRoot', jest.fn())();
 
-            expect(log).toHaveBeenCalledWith(
-                `plugin_react_dom_shim_used api=createRoot plugin_id=${script.id.slice(7)} plugin_version=1.2.3`,
-                LogLevel.Debug,
-            );
+            expect(log).toHaveBeenCalledWith(`plugin_react_dom_shim_used api=createRoot plugin_id=${script.id.slice(7)} plugin_version=1.2.3`, LogLevel.Debug);
         } finally {
             olderScript.remove();
         }
@@ -76,19 +73,13 @@ describe('plugin React DOM root logging', () => {
 
         expect(original).toHaveBeenCalledTimes(frames.length);
         expect(log).toHaveBeenCalledTimes(1);
-        expect(log).toHaveBeenCalledWith(
-            'plugin_react_dom_shim_used api=createRoot plugin_id=unknown plugin_version=unknown',
-            LogLevel.Debug,
-        );
+        expect(log).toHaveBeenCalledWith('plugin_react_dom_shim_used api=createRoot plugin_id=unknown plugin_version=unknown', LogLevel.Debug);
     });
 
     test('uses unknown when the matched script has no version', () => {
         delete script.dataset.pluginVersion;
         wrapReactDOMRoot('createRoot', jest.fn())();
-        expect(log).toHaveBeenCalledWith(
-            `plugin_react_dom_shim_used api=createRoot plugin_id=${script.id.slice(7)} plugin_version=unknown`,
-            LogLevel.Debug,
-        );
+        expect(log).toHaveBeenCalledWith(`plugin_react_dom_shim_used api=createRoot plugin_id=${script.id.slice(7)} plugin_version=unknown`, LogLevel.Debug);
     });
 
     test('preserves the receiver, arguments, return value, and synchronous event order', () => {
@@ -96,7 +87,7 @@ describe('plugin React DOM root logging', () => {
         const container = {};
         const options = {};
         const root = {};
-        const original = jest.fn(function(this: unknown, ...args: unknown[]) {
+        const original = jest.fn(function (this: unknown, ...args: unknown[]) {
             expect(this).toBe(receiver);
             expect(args).toEqual([container, options]);
             expect(log).toHaveBeenCalledTimes(1);

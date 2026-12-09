@@ -23,7 +23,20 @@ type Props = {
     onClick?: () => void;
 };
 
-export const MenuItemToggleModalReduxImpl: React.FC<Props> = ({modalId, dialogType, dialogProps, text, ariaLabel, extraText, children, className, sibling, showUnread, disabled, onClick}: Props) => (
+export const MenuItemToggleModalReduxImpl: React.FC<Props> = ({
+    modalId,
+    dialogType,
+    dialogProps,
+    text,
+    ariaLabel,
+    extraText,
+    children,
+    className,
+    sibling,
+    showUnread,
+    disabled,
+    onClick,
+}: Props) => (
     <>
         <ToggleModalButton
             ariaLabel={ariaLabel}

@@ -14,28 +14,18 @@ type Props = {
     canDownloadFiles: boolean;
 };
 
-const FileInfoPreview = ({
-    fileInfo,
-    fileUrl,
-    canDownloadFiles,
-}: Props) => {
+const FileInfoPreview = ({fileInfo, fileUrl, canDownloadFiles}: Props) => {
     const intl = useIntl();
 
     // non-image files include a section providing details about the file
     const infoParts = [];
 
     if (fileInfo.extension !== '') {
-        infoParts.push(
-            intl.formatMessage({id: 'file_info_preview.type', defaultMessage: 'File type '}) +
-        fileInfo.extension.toUpperCase(),
-        );
+        infoParts.push(intl.formatMessage({id: 'file_info_preview.type', defaultMessage: 'File type '}) + fileInfo.extension.toUpperCase());
     }
 
     if (fileInfo.size) {
-        infoParts.push(
-            intl.formatMessage({id: 'file_info_preview.size', defaultMessage: 'Size '}) +
-        Utils.fileSizeToString(fileInfo.size),
-        );
+        infoParts.push(intl.formatMessage({id: 'file_info_preview.size', defaultMessage: 'Size '}) + Utils.fileSizeToString(fileInfo.size));
     }
 
     const infoString = infoParts.join(', ');
@@ -47,7 +37,7 @@ const FileInfoPreview = ({
                 className='file-details__preview'
                 href={fileUrl}
             >
-                <span className='file-details__preview-helper'/>
+                <span className='file-details__preview-helper' />
                 <img
                     alt={'file preview'}
                     src={Utils.getFileIconPath(fileInfo)}
@@ -57,7 +47,7 @@ const FileInfoPreview = ({
     } else {
         preview = (
             <span className='file-details__preview'>
-                <span className='file-details__preview-helper'/>
+                <span className='file-details__preview-helper' />
                 <img
                     alt={'file preview'}
                     src={Utils.getFileIconPath(fileInfo)}

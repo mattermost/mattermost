@@ -10,11 +10,7 @@ import {isCurrentLicenseCloud} from 'mattermost-redux/selectors/entities/cloud';
 import {getUsage} from 'mattermost-redux/selectors/entities/usage';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
-import {
-    getMessagesUsage,
-    getFilesUsage,
-    getTeamsUsage,
-} from 'actions/cloud';
+import {getMessagesUsage, getFilesUsage, getTeamsUsage} from 'actions/cloud';
 
 export default function useGetUsage(): CloudUsage {
     const usage = useSelector(getUsage);

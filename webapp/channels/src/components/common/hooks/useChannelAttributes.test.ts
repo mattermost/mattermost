@@ -52,10 +52,12 @@ function stateWith({groupResolved}: {groupResolved: boolean}): PartialState {
                 license: {IsLicensed: 'true', SkuShortName: 'advanced'},
             },
             properties: {
-                groups: groupResolved ? {
-                    byId: {[GROUP_ID]: {id: GROUP_ID, name: ACCESS_CONTROL_PROPERTY_GROUP}},
-                    byName: {[ACCESS_CONTROL_PROPERTY_GROUP]: {id: GROUP_ID, name: ACCESS_CONTROL_PROPERTY_GROUP}},
-                } : {byId: {}, byName: {}},
+                groups: groupResolved
+                    ? {
+                          byId: {[GROUP_ID]: {id: GROUP_ID, name: ACCESS_CONTROL_PROPERTY_GROUP}},
+                          byName: {[ACCESS_CONTROL_PROPERTY_GROUP]: {id: GROUP_ID, name: ACCESS_CONTROL_PROPERTY_GROUP}},
+                      }
+                    : {byId: {}, byName: {}},
                 fields: {
                     byId: {[field.id]: field},
                     byObjectType: {[CHANNEL_OBJECT_TYPE]: {[GROUP_ID]: {[field.id]: field}}},

@@ -139,7 +139,7 @@ export default class SettingsSidebar extends React.PureComponent<Props> {
 
         return (
             <React.Fragment key={key}>
-                {tab.newGroup && <hr/>}
+                {tab.newGroup && <hr />}
                 <button
                     data-testid={`${tab.name}-tab-button`}
                     ref={(element: HTMLButtonElement) => {
@@ -179,7 +179,7 @@ export default class SettingsSidebar extends React.PureComponent<Props> {
             if (visiblePluginTabs.length) {
                 pluginTabList = (
                     <>
-                        <hr/>
+                        <hr />
                         <div
                             role='group'
                             aria-labelledby='settingsSidebar_pluginSection_header'
@@ -210,9 +210,7 @@ export default class SettingsSidebar extends React.PureComponent<Props> {
                 role='tablist'
                 aria-orientation='vertical'
             >
-                <div role='group'>
-                    {tabList}
-                </div>
+                <div role='group'>{tabList}</div>
                 {pluginTabList}
             </div>
         );

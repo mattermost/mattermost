@@ -18,7 +18,7 @@ type Props = {location: Location};
 function mapStateToProps(state: GlobalState, {location: {pathname}}: Props) {
     const config = getConfig(state);
     const currentChannel = getCurrentChannel(state);
-    const currentTeammate = (currentChannel && currentChannel.teammate_id) ? currentChannel : null;
+    const currentTeammate = currentChannel && currentChannel.teammate_id ? currentChannel : null;
     const currentTeam = getCurrentTeam(state);
 
     return {

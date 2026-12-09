@@ -36,7 +36,7 @@ export default class SystemRolePermission extends React.PureComponent<Props> {
         if (!section.subsections || section.subsections.length === 0) {
             return null;
         }
-        const chevron = isSectionVisible ? (<i className='Icon icon-chevron-up'/>) : (<i className='Icon icon-chevron-down'/>);
+        const chevron = isSectionVisible ? <i className='Icon icon-chevron-up' /> : <i className='Icon icon-chevron-down' />;
         const message = isSectionVisible ? (
             <FormattedMessage
                 id='admin.permissions.system_role_permissions.hide_subsections'
@@ -64,27 +64,37 @@ export default class SystemRolePermission extends React.PureComponent<Props> {
         );
     };
 
-    renderSubsections = (section: SystemSection, permissionsMap: Record<string, boolean>, permissionsToUpdate: PermissionsToUpdate, isSectionVisible: boolean) => {
+    renderSubsections = (
+        section: SystemSection,
+        permissionsMap: Record<string, boolean>,
+        permissionsToUpdate: PermissionsToUpdate,
+        isSectionVisible: boolean,
+    ) => {
         if (!section.subsections || section.subsections.length === 0) {
             return null;
         }
         return (
             <div>
-                {isSectionVisible &&
+                {isSectionVisible && (
                     <div
                         className='PermissionSubsections'
                         data-testid='permissionSubsections'
                     >
                         {section.subsections.map((subsection) => this.renderSectionRow(subsection, permissionsMap, permissionsToUpdate, isSectionVisible))}
                     </div>
-                }
+                )}
             </div>
         );
     };
 
-    renderSectionRow = (section: SystemSection, permissionsMap: Record<string, boolean>, permissionsToUpdate: PermissionsToUpdate, isSectionVisible: boolean) => {
-        const name = sectionStrings[section.name] ? <FormattedMessage {...sectionStrings[section.name].name}/> : section.name;
-        const description = sectionStrings[section.name] ? <FormattedMessage {...sectionStrings[section.name].description}/> : '';
+    renderSectionRow = (
+        section: SystemSection,
+        permissionsMap: Record<string, boolean>,
+        permissionsToUpdate: PermissionsToUpdate,
+        isSectionVisible: boolean,
+    ) => {
+        const name = sectionStrings[section.name] ? <FormattedMessage {...sectionStrings[section.name].name} /> : section.name;
+        const description = sectionStrings[section.name] ? <FormattedMessage {...sectionStrings[section.name].description} /> : '';
         return (
             <div
                 key={section.name}
@@ -99,14 +109,14 @@ export default class SystemRolePermission extends React.PureComponent<Props> {
                         {name}
                     </div>
 
-                    {section.hasDescription && description &&
+                    {section.hasDescription && description && (
                         <div
                             className='PermissionSection_description'
                             data-testid='permissionSection-description'
                         >
                             {description}
                         </div>
-                    }
+                    )}
 
                     {this.renderSubsectionToggle(section, isSectionVisible)}
                 </div>
@@ -130,15 +140,15 @@ export default class SystemRolePermission extends React.PureComponent<Props> {
             let canWrite = false;
             section.subsections.forEach((subsection) => {
                 switch (this.getAccessForSectionByName(subsection.name, permissions, permissionsToUpdate)) {
-                case readAccess:
-                    canRead = true;
-                    break;
-                case writeAccess:
-                    canWrite = true;
-                    break;
-                default:
-                    hasNoAccess = true;
-                    break;
+                    case readAccess:
+                        canRead = true;
+                        break;
+                    case writeAccess:
+                        canWrite = true;
+                        break;
+                    default:
+                        hasNoAccess = true;
+                        break;
                 }
             });
 

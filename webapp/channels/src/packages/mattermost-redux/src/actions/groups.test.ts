@@ -79,13 +79,9 @@ describe('Actions.Groups', () => {
             },
         ];
 
-        nock(Client4.getBaseRoute()).
-            get(`/groups/${groupID}/teams`).
-            reply(200, groupTeams);
+        nock(Client4.getBaseRoute()).get(`/groups/${groupID}/teams`).reply(200, groupTeams);
 
-        nock(Client4.getBaseRoute()).
-            get(`/groups/${groupID}/channels`).
-            reply(200, groupChannels);
+        nock(Client4.getBaseRoute()).get(`/groups/${groupID}/channels`).reply(200, groupChannels);
 
         await store.dispatch(Actions.getGroupSyncables(groupID, SyncableType.Team));
         await store.dispatch(Actions.getGroupSyncables(groupID, SyncableType.Channel));
@@ -117,9 +113,7 @@ describe('Actions.Groups', () => {
             has_syncables: false,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/groups/${groupID}?include_member_count=false`).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).get(`/groups/${groupID}?include_member_count=false`).reply(200, response);
 
         await store.dispatch(Actions.getGroup(groupID));
 
@@ -155,13 +149,9 @@ describe('Actions.Groups', () => {
             update_at: 1542662607342,
         };
 
-        nock(Client4.getBaseRoute()).
-            post(`/groups/${groupID}/teams/${teamID}/link`).
-            reply(200, groupTeamResponse);
+        nock(Client4.getBaseRoute()).post(`/groups/${groupID}/teams/${teamID}/link`).reply(200, groupTeamResponse);
 
-        nock(Client4.getBaseRoute()).
-            post(`/groups/${groupID}/channels/${channelID}/link`).
-            reply(200, groupChannelResponse);
+        nock(Client4.getBaseRoute()).post(`/groups/${groupID}/channels/${channelID}/link`).reply(200, groupChannelResponse);
 
         await store.dispatch(Actions.linkGroupSyncable(groupID, teamID, SyncableType.Team, {}));
         await store.dispatch(Actions.linkGroupSyncable(groupID, channelID, SyncableType.Channel, {}));
@@ -197,13 +187,9 @@ describe('Actions.Groups', () => {
             update_at: 1542662607342,
         };
 
-        nock(Client4.getBaseRoute()).
-            post(`/groups/${groupID}/teams/${teamID}/link`).
-            reply(200, groupTeamResponse);
+        nock(Client4.getBaseRoute()).post(`/groups/${groupID}/teams/${teamID}/link`).reply(200, groupTeamResponse);
 
-        nock(Client4.getBaseRoute()).
-            post(`/groups/${groupID}/channels/${channelID}/link`).
-            reply(200, groupChannelResponse);
+        nock(Client4.getBaseRoute()).post(`/groups/${groupID}/channels/${channelID}/link`).reply(200, groupChannelResponse);
 
         await store.dispatch(Actions.linkGroupSyncable(groupID, teamID, SyncableType.Team, {}));
         await store.dispatch(Actions.linkGroupSyncable(groupID, channelID, SyncableType.Channel, {}));
@@ -218,13 +204,9 @@ describe('Actions.Groups', () => {
         const beforeTeamsLength = syncables[groupID].teams.length;
         const beforeChannelsLength = syncables[groupID].channels.length;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/groups/${groupID}/teams/${teamID}/link`).
-            reply(204);
+        nock(Client4.getBaseRoute()).delete(`/groups/${groupID}/teams/${teamID}/link`).reply(204);
 
-        nock(Client4.getBaseRoute()).
-            delete(`/groups/${groupID}/channels/${channelID}/link`).
-            reply(204);
+        nock(Client4.getBaseRoute()).delete(`/groups/${groupID}/channels/${channelID}/link`).reply(204);
 
         await store.dispatch(Actions.unlinkGroupSyncable(groupID, teamID, SyncableType.Team));
         await store.dispatch(Actions.unlinkGroupSyncable(groupID, channelID, SyncableType.Channel));
@@ -272,9 +254,7 @@ describe('Actions.Groups', () => {
             total_group_count: 2,
         };
 
-        nock(Client4.getBaseRoute()).
-            get('/groups?filter_allow_reference=true&page=0&per_page=0').
-            reply(200, response1.groups);
+        nock(Client4.getBaseRoute()).get('/groups?filter_allow_reference=true&page=0&per_page=0').reply(200, response1.groups);
 
         const groupParams: GetGroupsParams = {
             filter_allow_reference: true,
@@ -345,9 +325,7 @@ describe('Actions.Groups', () => {
             total_group_count: 3,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/teams/${teamID}/groups?paginate=false&filter_allow_reference=false&include_member_count=true`).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).get(`/teams/${teamID}/groups?paginate=false&filter_allow_reference=false&include_member_count=true`).reply(200, response);
 
         await store.dispatch(Actions.getAllGroupsAssociatedToTeam(teamID, false, true));
 
@@ -397,9 +375,9 @@ describe('Actions.Groups', () => {
             total_group_count: 3,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/teams/${teamID}/groups?page=100&per_page=60&q=0&include_member_count=true&filter_allow_reference=false`).
-            reply(200, response);
+        nock(Client4.getBaseRoute())
+            .get(`/teams/${teamID}/groups?page=100&per_page=60&q=0&include_member_count=true&filter_allow_reference=false`)
+            .reply(200, response);
 
         await store.dispatch(Actions.getGroupsAssociatedToTeam(teamID, '0', 100));
 
@@ -446,9 +424,7 @@ describe('Actions.Groups', () => {
             },
         ];
 
-        nock(Client4.getBaseRoute()).
-            get(`/groups?not_associated_to_team=${teamID}&page=100&per_page=60&q=0&include_member_count=true`).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).get(`/groups?not_associated_to_team=${teamID}&page=100&per_page=60&q=0&include_member_count=true`).reply(200, response);
 
         await store.dispatch(Actions.getGroupsNotAssociatedToTeam(teamID, '0', 100));
 
@@ -509,9 +485,9 @@ describe('Actions.Groups', () => {
             total_group_count: 3,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${channelID}/groups?paginate=false&filter_allow_reference=false&include_member_count=true`).
-            reply(200, response);
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${channelID}/groups?paginate=false&filter_allow_reference=false&include_member_count=true`)
+            .reply(200, response);
 
         await store.dispatch(Actions.getAllGroupsAssociatedToChannel(channelID, false, true));
 
@@ -530,88 +506,81 @@ describe('Actions.Groups', () => {
 
         const response1 = {
             groups: {
-                '5rgoajywb3nfbdtyafbod47ryb':
-                    [
-                        {
-                            id: 'xh585kyz3tn55q6ipfo57btwnc',
-                            name: 'abc',
-                            display_name: 'abc',
-                            description: '',
-                            source: 'ldap',
-                            remote_id: 'abc',
-                            create_at: 1553808969975,
-                            update_at: 1553808969975,
-                            delete_at: 0,
-                            has_syncables: false,
-                            member_count: 2,
-                            allow_reference: true,
-                        },
-                        {
-                            id: 'tnd8zod9f3fdtqosxjmhwucbth',
-                            name: 'abc',
-                            display_name: 'software engineering',
-                            description: '',
-                            source: 'ldap',
-                            remote_id: 'engineering',
-                            create_at: 1553808971099,
-                            update_at: 1553808971099,
-                            delete_at: 0,
-                            has_syncables: false,
-                            member_count: 8,
-                            allow_reference: false,
-                        },
-                    ],
-                o3tdawqxot8kikzq8bk54zggbc:
-                    [
-                        {
-                            id: 'qhdp6g7aubbpiyja7c4sgpe7tc',
-                            name: 'qa',
-                            display_name: 'qa',
-                            description: '',
-                            source: 'ldap',
-                            remote_id: 'qa',
-                            create_at: 1553808971548,
-                            update_at: 1553808971548,
-                            delete_at: 0,
-                            has_syncables: false,
-                            member_count: 2,
-                            allow_reference: false,
-                        },
-                    ],
+                '5rgoajywb3nfbdtyafbod47ryb': [
+                    {
+                        id: 'xh585kyz3tn55q6ipfo57btwnc',
+                        name: 'abc',
+                        display_name: 'abc',
+                        description: '',
+                        source: 'ldap',
+                        remote_id: 'abc',
+                        create_at: 1553808969975,
+                        update_at: 1553808969975,
+                        delete_at: 0,
+                        has_syncables: false,
+                        member_count: 2,
+                        allow_reference: true,
+                    },
+                    {
+                        id: 'tnd8zod9f3fdtqosxjmhwucbth',
+                        name: 'abc',
+                        display_name: 'software engineering',
+                        description: '',
+                        source: 'ldap',
+                        remote_id: 'engineering',
+                        create_at: 1553808971099,
+                        update_at: 1553808971099,
+                        delete_at: 0,
+                        has_syncables: false,
+                        member_count: 8,
+                        allow_reference: false,
+                    },
+                ],
+                o3tdawqxot8kikzq8bk54zggbc: [
+                    {
+                        id: 'qhdp6g7aubbpiyja7c4sgpe7tc',
+                        name: 'qa',
+                        display_name: 'qa',
+                        description: '',
+                        source: 'ldap',
+                        remote_id: 'qa',
+                        create_at: 1553808971548,
+                        update_at: 1553808971548,
+                        delete_at: 0,
+                        has_syncables: false,
+                        member_count: 2,
+                        allow_reference: false,
+                    },
+                ],
             },
             total_group_count: 3,
         };
 
         const response2 = {
             groups: {
-                '5rgoajywb3nfbdtyafbod47ryb':
-                    [
-                        {
-                            id: 'xh585kyz3tn55q6ipfo57btwnc',
-                            name: 'abc',
-                            display_name: 'abc',
-                            description: '',
-                            source: 'ldap',
-                            remote_id: 'abc',
-                            create_at: 1553808969975,
-                            update_at: 1553808969975,
-                            delete_at: 0,
-                            has_syncables: false,
-                            member_count: 2,
-                            allow_reference: true,
-                        },
-                    ],
+                '5rgoajywb3nfbdtyafbod47ryb': [
+                    {
+                        id: 'xh585kyz3tn55q6ipfo57btwnc',
+                        name: 'abc',
+                        display_name: 'abc',
+                        description: '',
+                        source: 'ldap',
+                        remote_id: 'abc',
+                        create_at: 1553808969975,
+                        update_at: 1553808969975,
+                        delete_at: 0,
+                        has_syncables: false,
+                        member_count: 2,
+                        allow_reference: true,
+                    },
+                ],
             },
             total_group_count: 1,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/teams/${teamID}/groups_by_channels?paginate=false&filter_allow_reference=false`).
-            reply(200, response1);
+        nock(Client4.getBaseRoute()).get(`/teams/${teamID}/groups_by_channels?paginate=false&filter_allow_reference=false`).reply(200, response1);
 
-        nock(Client4.getBaseRoute()).
-            get(`/teams/${teamID}/groups_by_channels?paginate=false&filter_allow_reference=true`).
-            reply(200, response2);
+        nock(Client4.getBaseRoute()).get(`/teams/${teamID}/groups_by_channels?paginate=false&filter_allow_reference=true`).reply(200, response2);
 
         await store.dispatch(Actions.getAllGroupsAssociatedToChannelsInTeam(teamID, false));
 
@@ -671,9 +640,9 @@ describe('Actions.Groups', () => {
             total_group_count: 3,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${channelID}/groups?page=100&per_page=60&q=0&include_member_count=true&filter_allow_reference=false`).
-            reply(200, response);
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${channelID}/groups?page=100&per_page=60&q=0&include_member_count=true&filter_allow_reference=false`)
+            .reply(200, response);
 
         await store.dispatch(Actions.getGroupsAssociatedToChannel(channelID, '0', 100));
 
@@ -720,9 +689,9 @@ describe('Actions.Groups', () => {
             },
         ];
 
-        nock(Client4.getBaseRoute()).
-            get(`/groups?not_associated_to_channel=${channelID}&page=100&per_page=60&q=0&include_member_count=true`).
-            reply(200, response);
+        nock(Client4.getBaseRoute())
+            .get(`/groups?not_associated_to_channel=${channelID}&page=100&per_page=60&q=0&include_member_count=true`)
+            .reply(200, response);
 
         await store.dispatch(Actions.getGroupsNotAssociatedToChannel(channelID, '0', 100));
 
@@ -766,13 +735,9 @@ describe('Actions.Groups', () => {
             update_at: 1542662607342,
         };
 
-        nock(Client4.getBaseRoute()).
-            put(`/groups/${groupID}/teams/${teamID}/patch`).
-            reply(200, groupTeamResponse);
+        nock(Client4.getBaseRoute()).put(`/groups/${groupID}/teams/${teamID}/patch`).reply(200, groupTeamResponse);
 
-        nock(Client4.getBaseRoute()).
-            put(`/groups/${groupID}/channels/${channelID}/patch`).
-            reply(200, groupChannelResponse);
+        nock(Client4.getBaseRoute()).put(`/groups/${groupID}/channels/${channelID}/patch`).reply(200, groupChannelResponse);
 
         await store.dispatch(Actions.patchGroupSyncable(groupID, teamID, SyncableType.Team, groupSyncablePatch));
         await store.dispatch(Actions.patchGroupSyncable(groupID, channelID, SyncableType.Channel, groupSyncablePatch));
@@ -809,9 +774,7 @@ describe('Actions.Groups', () => {
             allow_reference: true,
         };
 
-        nock(Client4.getBaseRoute()).
-            put(`/groups/${groupID}/patch`).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).put(`/groups/${groupID}/patch`).reply(200, response);
 
         await store.dispatch(Actions.patchGroup(groupID, groupPatch));
 
@@ -827,9 +790,7 @@ describe('Actions.Groups', () => {
         groupPatch.allow_reference = false;
         response.allow_reference = false;
 
-        nock(Client4.getBaseRoute()).
-            put(`/groups/${groupID}/patch`).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).put(`/groups/${groupID}/patch`).reply(200, response);
 
         await store.dispatch(Actions.patchGroup(groupID, groupPatch));
 
@@ -845,9 +806,7 @@ describe('Actions.Groups', () => {
         (groupPatch as any).name = 'newname';
         response.name = 'newname';
 
-        nock(Client4.getBaseRoute()).
-            put(`/groups/${groupID}/patch`).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).put(`/groups/${groupID}/patch`).reply(200, response);
 
         await store.dispatch(Actions.patchGroup(groupID, groupPatch));
 
@@ -868,9 +827,7 @@ describe('Actions.Groups', () => {
             total_member_count: 55,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/groups/${groupID}/stats`).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).get(`/groups/${groupID}/stats`).reply(200, response);
 
         await store.dispatch(Actions.getGroupStats(groupID));
 

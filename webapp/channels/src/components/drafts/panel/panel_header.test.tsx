@@ -8,9 +8,7 @@ import {renderWithContext, screen} from 'tests/react_testing_utils';
 import PanelHeader from './panel_header';
 
 jest.mock('@mattermost/shared/components/tooltip', () => ({
-    WithTooltip: ({children}: {children: React.ReactNode}) => (
-        <div data-testid='with-tooltip'>{children}</div>
-    ),
+    WithTooltip: ({children}: {children: React.ReactNode}) => <div data-testid='with-tooltip'>{children}</div>,
 }));
 
 describe('components/drafts/panel/panel_header', () => {
@@ -24,11 +22,7 @@ describe('components/drafts/panel/panel_header', () => {
     };
 
     it('should render', () => {
-        renderWithContext(
-            <PanelHeader
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<PanelHeader {...baseProps} />);
 
         expect(screen.queryByTestId('with-tooltip')).not.toBeInTheDocument();
         expect(screen.getByText('actions').closest('.PanelHeader__actions')).not.toHaveClass('show');
@@ -40,11 +34,7 @@ describe('components/drafts/panel/panel_header', () => {
             remote: true,
         };
 
-        renderWithContext(
-            <PanelHeader
-                {...props}
-            />,
-        );
+        renderWithContext(<PanelHeader {...props} />);
 
         expect(screen.getByTestId('with-tooltip')).toBeInTheDocument();
     });

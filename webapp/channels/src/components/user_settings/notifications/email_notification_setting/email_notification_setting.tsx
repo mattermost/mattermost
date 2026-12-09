@@ -58,13 +58,7 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
     constructor(props: Props) {
         super(props);
 
-        const {
-            emailInterval,
-            enableEmail,
-            enableEmailBatching,
-            sendEmailNotifications,
-            active,
-        } = props;
+        const {emailInterval, enableEmail, enableEmailBatching, sendEmailNotifications, active} = props;
 
         this.state = {
             active,
@@ -79,13 +73,7 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
     }
 
     static getDerivedStateFromProps(nextProps: Props, prevState: State) {
-        const {
-            emailInterval,
-            enableEmail,
-            enableEmailBatching,
-            sendEmailNotifications,
-            active,
-        } = nextProps;
+        const {emailInterval, enableEmail, enableEmailBatching, sendEmailNotifications, active} = nextProps;
 
         // If we're re-opening this section, reset to defaults from props
         if (active && !prevState.active) {
@@ -99,7 +87,8 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
             };
         }
 
-        if (sendEmailNotifications !== prevState.sendEmailNotifications ||
+        if (
+            sendEmailNotifications !== prevState.sendEmailNotifications ||
             enableEmailBatching !== prevState.enableEmailBatching ||
             emailInterval !== prevState.emailInterval ||
             active !== prevState.active
@@ -175,10 +164,7 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
     };
 
     renderMinSettingView = () => {
-        const {
-            enableEmail,
-            sendEmailNotifications,
-        } = this.props;
+        const {enableEmail, sendEmailNotifications} = this.props;
 
         const {newInterval} = this.state;
 
@@ -192,52 +178,52 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
             );
         } else if (enableEmail) {
             switch (newInterval) {
-            case Preferences.INTERVAL_IMMEDIATE:
-                if (this.props.enableEmailBatching) {
+                case Preferences.INTERVAL_IMMEDIATE:
+                    if (this.props.enableEmailBatching) {
+                        description = (
+                            <FormattedMessage
+                                id='user.settings.notifications.email.asSoonAsYouAreAwayForFiveMinutes'
+                                defaultMessage='As soon as you’re away for 5 minutes'
+                            />
+                        );
+                    } else {
+                        description = (
+                            <FormattedMessage
+                                id='user.settings.notifications.email.on'
+                                defaultMessage='On'
+                            />
+                        );
+                    }
+                    break;
+                case Preferences.INTERVAL_HOUR:
                     description = (
                         <FormattedMessage
-                            id='user.settings.notifications.email.asSoonAsYouAreAwayForFiveMinutes'
-                            defaultMessage='As soon as you’re away for 5 minutes'
+                            id='user.settings.notifications.email.everyHour'
+                            defaultMessage='Every hour'
                         />
                     );
-                } else {
+                    break;
+                case Preferences.INTERVAL_FIFTEEN_MINUTES:
                     description = (
                         <FormattedMessage
-                            id='user.settings.notifications.email.on'
-                            defaultMessage='On'
+                            id='user.settings.notifications.email.everyXMinutes'
+                            defaultMessage='Every {count, plural, one {minute} other {{count, number} minutes}}'
+                            values={{count: newInterval / SECONDS_PER_MINUTE}}
                         />
                     );
-                }
-                break;
-            case Preferences.INTERVAL_HOUR:
-                description = (
-                    <FormattedMessage
-                        id='user.settings.notifications.email.everyHour'
-                        defaultMessage='Every hour'
-                    />
-                );
-                break;
-            case Preferences.INTERVAL_FIFTEEN_MINUTES:
-                description = (
-                    <FormattedMessage
-                        id='user.settings.notifications.email.everyXMinutes'
-                        defaultMessage='Every {count, plural, one {minute} other {{count, number} minutes}}'
-                        values={{count: newInterval / SECONDS_PER_MINUTE}}
-                    />
-                );
-                break;
-            default:
-                description = this.props.enableEmailBatching ? (
-                    <FormattedMessage
-                        id='user.settings.notifications.email.never'
-                        defaultMessage='Never'
-                    />
-                ) : (
-                    <FormattedMessage
-                        id='user.settings.notifications.email.off'
-                        defaultMessage='Off'
-                    />
-                );
+                    break;
+                default:
+                    description = this.props.enableEmailBatching ? (
+                        <FormattedMessage
+                            id='user.settings.notifications.email.never'
+                            defaultMessage='Never'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='user.settings.notifications.email.off'
+                            defaultMessage='Off'
+                        />
+                    );
             }
         } else {
             description = this.props.enableEmailBatching ? (
@@ -369,7 +355,8 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
                 />
             );
 
-            emailTitle = ( // Renders only in case emails are batched
+            emailTitle = (
+                // Renders only in case emails are batched
                 <legend className='form-legend'>
                     <FormattedMessage
                         id='user.settings.notifications.email.send'
@@ -423,7 +410,7 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
         if (this.props.isCollapsedThreadsEnabled && this.props.enableEmail) {
             threadsNotificationSelection = (
                 <React.Fragment key='userNotificationEmailThreadsOptions'>
-                    <hr/>
+                    <hr />
                     <fieldset>
                         <div className='checkbox single-checkbox no-padding'>
                             <Checkbox
@@ -455,9 +442,7 @@ export default class EmailNotificationSetting extends React.PureComponent<Props,
                     <fieldset key='userNotificationEmailOptions'>
                         {emailTitle}
                         {emailOptions}
-                        <div className='mt-3'>
-                            {emailInfo}
-                        </div>
+                        <div className='mt-3'>{emailInfo}</div>
                     </fieldset>,
                     threadsNotificationSelection,
                 ]}

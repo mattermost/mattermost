@@ -1,21 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {
-    Loading,
-    ProviderResults,
-    SuggestionResults,
-} from '@mattermost/shared/types/global';
+import type {Loading, ProviderResults, SuggestionResults} from '@mattermost/shared/types/global';
 
 import deepFreezeAndThrowOnMutation from 'mattermost-redux/utils/deep_freeze';
 
-export type {
-    Loading,
-    ProviderResults,
-    ProviderResultsGroup,
-    SuggestionResults,
-    SuggestionResultsUngrouped,
-} from '@mattermost/shared/types/global';
+export type {Loading, ProviderResults, ProviderResultsGroup, SuggestionResults, SuggestionResultsUngrouped} from '@mattermost/shared/types/global';
 
 export function isItemLoaded<Item>(item: Item | Loading): item is Item {
     return !item || typeof item !== 'object' || !('loading' in item) || !item.loading;
@@ -63,7 +53,7 @@ export function getItemForTerm<Item>(results: SuggestionResults<Item>, term: str
     }
 
     const index = results.terms.indexOf(term);
-    return index === -1 ? undefined : results.items[index] as Item;
+    return index === -1 ? undefined : (results.items[index] as Item);
 }
 
 export function flattenTerms(results: SuggestionResults | ProviderResults): string[] {

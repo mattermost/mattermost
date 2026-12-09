@@ -28,43 +28,36 @@ export const getAdminDefinition = createSelector(
     },
 );
 
-export const getAdminConsoleCustomComponents = (state: GlobalState, pluginId: string) =>
-    state.plugins.adminConsoleCustomComponents[pluginId] || {};
+export const getAdminConsoleCustomComponents = (state: GlobalState, pluginId: string) => state.plugins.adminConsoleCustomComponents[pluginId] || {};
 
-export const getAdminConsoleCustomSections = (state: GlobalState, pluginId: string) =>
-    state.plugins.adminConsoleCustomSections[pluginId] || {};
+export const getAdminConsoleCustomSections = (state: GlobalState, pluginId: string) => state.plugins.adminConsoleCustomSections[pluginId] || {};
 
-export const getConsoleAccess = createSelector(
-    'getConsoleAccess',
-    getAdminDefinition,
-    getMySystemPermissions,
-    (adminDefinition, mySystemPermissions) => {
-        const consoleAccess: {
-            read: Record<string, boolean>;
-            write: Record<string, boolean>;
-        } = {
-            read: {},
-            write: {},
-        };
-        const addEntriesForKey = (entryKey: string) => {
-            const permissions = ResourceToSysConsolePermissionsTable[entryKey].filter((x) => mySystemPermissions.has(x));
-            consoleAccess.read[entryKey] = permissions.length !== 0;
-            consoleAccess.write[entryKey] = permissions.some((permission) => permission.startsWith('sysconsole_write_'));
-        };
-        const mapAccessValuesForKey = (key: string) => {
-            const upperKey = key.toUpperCase() as keyof typeof RESOURCE_KEYS;
-            if (upperKey in RESOURCE_KEYS && typeof RESOURCE_KEYS[upperKey] === 'object') {
-                Object.values(RESOURCE_KEYS[upperKey]).forEach((entry) => {
-                    addEntriesForKey(entry);
-                });
-            } else {
-                addEntriesForKey(key);
-            }
-        };
-        Object.keys(adminDefinition).forEach(mapAccessValuesForKey);
-        return consoleAccess;
-    },
-);
+export const getConsoleAccess = createSelector('getConsoleAccess', getAdminDefinition, getMySystemPermissions, (adminDefinition, mySystemPermissions) => {
+    const consoleAccess: {
+        read: Record<string, boolean>;
+        write: Record<string, boolean>;
+    } = {
+        read: {},
+        write: {},
+    };
+    const addEntriesForKey = (entryKey: string) => {
+        const permissions = ResourceToSysConsolePermissionsTable[entryKey].filter((x) => mySystemPermissions.has(x));
+        consoleAccess.read[entryKey] = permissions.length !== 0;
+        consoleAccess.write[entryKey] = permissions.some((permission) => permission.startsWith('sysconsole_write_'));
+    };
+    const mapAccessValuesForKey = (key: string) => {
+        const upperKey = key.toUpperCase() as keyof typeof RESOURCE_KEYS;
+        if (upperKey in RESOURCE_KEYS && typeof RESOURCE_KEYS[upperKey] === 'object') {
+            Object.values(RESOURCE_KEYS[upperKey]).forEach((entry) => {
+                addEntriesForKey(entry);
+            });
+        } else {
+            addEntriesForKey(key);
+        }
+    };
+    Object.keys(adminDefinition).forEach(mapAccessValuesForKey);
+    return consoleAccess;
+});
 
 export const getShowManageUserSettings = createSelector(
     'showManageUserSettings',

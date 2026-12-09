@@ -122,4 +122,3 @@ describe('use_browser_popout', () => {
         });
     });
 });
-

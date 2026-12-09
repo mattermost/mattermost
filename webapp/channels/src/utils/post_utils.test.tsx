@@ -499,23 +499,28 @@ describe('PostUtils.shouldFocusMainTextbox', () => {
 
 describe('PostUtils.postMessageOnKeyPress', () => {
     // null/empty cases
-    const emptyCases = [{
-        name: 'null/empty: Test for null event',
-        input: {event: null, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'null/empty: Test for empty message',
-        input: {event: {}, message: '', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'null/empty: Test for shiftKey event',
-        input: {event: {shiftKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'null/empty: Test for altKey event',
-        input: {event: {altKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }];
+    const emptyCases = [
+        {
+            name: 'null/empty: Test for null event',
+            input: {event: null, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'null/empty: Test for empty message',
+            input: {event: {}, message: '', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'null/empty: Test for shiftKey event',
+            input: {event: {shiftKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'null/empty: Test for altKey event',
+            input: {event: {altKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+    ];
 
     for (const testCase of emptyCases) {
         it(testCase.name, () => {
@@ -534,15 +539,18 @@ describe('PostUtils.postMessageOnKeyPress', () => {
     }
 
     // no override case
-    const noOverrideCases = [{
-        name: 'no override: Test no override setting',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'no override: empty message',
-        input: {event: {keyCode: 13}, message: '', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }];
+    const noOverrideCases = [
+        {
+            name: 'no override: Test no override setting',
+            input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'no override: empty message',
+            input: {event: {keyCode: 13}, message: '', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+    ];
 
     for (const testCase of noOverrideCases) {
         it(testCase.name, () => {
@@ -561,83 +569,108 @@ describe('PostUtils.postMessageOnKeyPress', () => {
     }
 
     // on sending of message on Ctrl + Enter
-    const sendMessageOnCtrlEnterCases = [{
-        name: 'sendMessageOnCtrlEnter: Test for empty message on CTRL+ENTER setting, no ctrlKey|metaKey - should not allow sending (attachment-only messages)',
-        input: {event: {keyCode: 13}, message: '', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for empty message on CTRL+ENTER setting, with ctrlKey - should allow sending',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for empty message on CTRL+ENTER setting, with metaKey - should allow sending',
-        input: {event: {keyCode: 13, metaKey: true}, message: '', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
-        input: {event: {keyCode: 13}, message: '```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
-        input: {event: {keyCode: 13}, message: '```\nfunc(){}', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
-        input: {event: {keyCode: 13}, message: '```\nfunc(){}\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening and closing backticks',
-        input: {event: {keyCode: 13}, message: '```\nfunc(){}\n```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: 'message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with metaKey',
-        input: {event: {keyCode: 13, metaKey: true}, message: 'message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks, with language set',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true, message: '```\nfunction(){}\n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks, with line break on last line',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true, message: '```\nfunction(){}\n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks, with multiple line breaks on last lines',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}\n\n\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true, message: '```\nfunction(){}\n\n\n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening and closing backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}\n```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening and closing backticks, with language set',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript\nfunction(){}\n```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with inline opening backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '``` message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }];
+    const sendMessageOnCtrlEnterCases = [
+        {
+            name: 'sendMessageOnCtrlEnter: Test for empty message on CTRL+ENTER setting, no ctrlKey|metaKey - should not allow sending (attachment-only messages)',
+            input: {event: {keyCode: 13}, message: '', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for empty message on CTRL+ENTER setting, with ctrlKey - should allow sending',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for empty message on CTRL+ENTER setting, with metaKey - should allow sending',
+            input: {event: {keyCode: 13, metaKey: true}, message: '', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey',
+            input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
+            input: {event: {keyCode: 13}, message: '```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
+            input: {event: {keyCode: 13}, message: '```\nfunc(){}', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
+            input: {event: {keyCode: 13}, message: '```\nfunc(){}\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, no ctrlKey|metaKey, with opening and closing backticks',
+            input: {event: {keyCode: 13}, message: '```\nfunc(){}\n```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: 'message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with metaKey',
+            input: {event: {keyCode: 13, metaKey: true}, message: 'message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks, with language set',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true, message: '```\nfunction(){}\n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks, with line break on last line',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true, message: '```\nfunction(){}\n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening backticks, with multiple line breaks on last lines',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}\n\n\n', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true, message: '```\nfunction(){}\n\n\n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening and closing backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```\nfunction(){}\n```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with opening and closing backticks, with language set',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '```javascript\nfunction(){}\n```',
+                sendMessageOnCtrlEnter: true,
+                sendCodeBlockOnCtrlEnter: false,
+            },
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendMessageOnCtrlEnter: Test for overriding sending of message on CTRL+ENTER, with ctrlKey, with inline opening backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '``` message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+    ];
 
     for (const testCase of sendMessageOnCtrlEnterCases) {
         it(testCase.name, () => {
@@ -656,91 +689,155 @@ describe('PostUtils.postMessageOnKeyPress', () => {
     }
 
     // on sending and/or closing of code block on Ctrl + Enter
-    const sendCodeBlockOnCtrlEnterCases = [{
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, without opening backticks',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
-        input: {event: {keyCode: 13}, message: '```', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
-        input: {event: {keyCode: 13}, message: '```javascript', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
-        input: {event: {keyCode: 13}, message: '```javascript\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
-        input: {event: {keyCode: 13}, message: '```javascript\n    function(){}', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, without opening backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with metaKey, without opening backticks',
-        input: {event: {keyCode: 13, metaKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with line break',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with multiple line breaks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '\n\n\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with language set',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening and closing backticks, with language set',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript\n    function(){}\n```', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening and closing backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```\n    function(){}\n```', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with last line of empty spaces',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript\n    function(){}\n    ', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true, message: '```javascript\n    function(){}\n    \n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with empty line break on last line',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript\n    function(){}\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true, message: '```javascript\n    function(){}\n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with multiple empty line breaks on last lines',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript\n    function(){}\n\n\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true, message: '```javascript\n    function(){}\n\n\n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with multiple empty line breaks and spaces on last lines',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript\n    function(){}\n    \n\n    ', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true, message: '```javascript\n    function(){}\n    \n\n    \n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, without line break on last line',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript\n    function(){}', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
-        expected: {allowSending: true, message: '```javascript\n    function(){}\n```', withClosedCodeBlock: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with inline opening backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '``` message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
-        expected: {allowSending: true},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with cursor between backticks',
-        input: {event: {keyCode: 13, ctrlKey: false}, message: '``` message ```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: true, cursorPosition: 5},
-        expected: {allowSending: false},
-    }, {
-        name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with cursor between backticks',
-        input: {event: {keyCode: 13, ctrlKey: true}, message: '``` message ```', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: true, cursorPosition: 5},
-        expected: {allowSending: true},
-    }];
+    const sendCodeBlockOnCtrlEnterCases = [
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, without opening backticks',
+            input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
+            input: {event: {keyCode: 13}, message: '```', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
+            input: {event: {keyCode: 13}, message: '```javascript', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
+            input: {event: {keyCode: 13}, message: '```javascript\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with opening backticks',
+            input: {event: {keyCode: 13}, message: '```javascript\n    function(){}', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, without opening backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with metaKey, without opening backticks',
+            input: {event: {keyCode: 13, metaKey: true}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with line break',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with multiple line breaks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '\n\n\n', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with language set',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```javascript', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening and closing backticks, with language set',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '```javascript\n    function(){}\n```',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+            },
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening and closing backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '```\n    function(){}\n```', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with last line of empty spaces',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '```javascript\n    function(){}\n    ',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+            },
+            expected: {allowSending: true, message: '```javascript\n    function(){}\n    \n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with empty line break on last line',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '```javascript\n    function(){}\n',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+            },
+            expected: {allowSending: true, message: '```javascript\n    function(){}\n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with multiple empty line breaks on last lines',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '```javascript\n    function(){}\n\n\n',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+            },
+            expected: {allowSending: true, message: '```javascript\n    function(){}\n\n\n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, with multiple empty line breaks and spaces on last lines',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '```javascript\n    function(){}\n    \n\n    ',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+            },
+            expected: {allowSending: true, message: '```javascript\n    function(){}\n    \n\n    \n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with opening backticks, without line break on last line',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '```javascript\n    function(){}',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+            },
+            expected: {allowSending: true, message: '```javascript\n    function(){}\n```', withClosedCodeBlock: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with inline opening backticks',
+            input: {event: {keyCode: 13, ctrlKey: true}, message: '``` message', sendMessageOnCtrlEnter: true, sendCodeBlockOnCtrlEnter: false},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, no ctrlKey|metaKey, with cursor between backticks',
+            input: {
+                event: {keyCode: 13, ctrlKey: false},
+                message: '``` message ```',
+                sendMessageOnCtrlEnter: true,
+                sendCodeBlockOnCtrlEnter: true,
+                cursorPosition: 5,
+            },
+            expected: {allowSending: false},
+        },
+        {
+            name: 'sendCodeBlockOnCtrlEnter: Test for overriding sending of code block on CTRL+ENTER, with ctrlKey, with cursor between backticks',
+            input: {
+                event: {keyCode: 13, ctrlKey: true},
+                message: '``` message ```',
+                sendMessageOnCtrlEnter: true,
+                sendCodeBlockOnCtrlEnter: true,
+                cursorPosition: 5,
+            },
+            expected: {allowSending: true},
+        },
+    ];
 
     for (const testCase of sendCodeBlockOnCtrlEnterCases) {
         it(testCase.name, () => {
@@ -759,35 +856,85 @@ describe('PostUtils.postMessageOnKeyPress', () => {
     }
 
     // on sending within channel threshold
-    const channelThresholdCases = [{
-        name: 'now unspecified, last channel switch unspecified',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 0, lastChannelSwitch: 0},
-        expected: {allowSending: true},
-    }, {
-        name: 'now specified, last channel switch unspecified',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 1541658920334, lastChannelSwitch: 0},
-        expected: {allowSending: true},
-    }, {
-        name: 'now specified, last channel switch unspecified',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 0, lastChannelSwitch: 1541658920334},
-        expected: {allowSending: true},
-    }, {
-        name: 'last channel switch within threshold',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 1541658920334, lastChannelSwitch: 1541658920334 - 250},
-        expected: {allowSending: false, ignoreKeyPress: true},
-    }, {
-        name: 'last channel switch at threshold',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 1541658920334, lastChannelSwitch: 1541658920334 - 500},
-        expected: {allowSending: false, ignoreKeyPress: true},
-    }, {
-        name: 'last channel switch outside threshold',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 1541658920334, lastChannelSwitch: 1541658920334 - 501},
-        expected: {allowSending: true},
-    }, {
-        name: 'last channel switch well outside threshold',
-        input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 1541658920334, lastChannelSwitch: 1541658920334 - 1500},
-        expected: {allowSending: true},
-    }];
+    const channelThresholdCases = [
+        {
+            name: 'now unspecified, last channel switch unspecified',
+            input: {event: {keyCode: 13}, message: 'message', sendMessageOnCtrlEnter: false, sendCodeBlockOnCtrlEnter: true, now: 0, lastChannelSwitch: 0},
+            expected: {allowSending: true},
+        },
+        {
+            name: 'now specified, last channel switch unspecified',
+            input: {
+                event: {keyCode: 13},
+                message: 'message',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+                now: 1541658920334,
+                lastChannelSwitch: 0,
+            },
+            expected: {allowSending: true},
+        },
+        {
+            name: 'now specified, last channel switch unspecified',
+            input: {
+                event: {keyCode: 13},
+                message: 'message',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+                now: 0,
+                lastChannelSwitch: 1541658920334,
+            },
+            expected: {allowSending: true},
+        },
+        {
+            name: 'last channel switch within threshold',
+            input: {
+                event: {keyCode: 13},
+                message: 'message',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+                now: 1541658920334,
+                lastChannelSwitch: 1541658920334 - 250,
+            },
+            expected: {allowSending: false, ignoreKeyPress: true},
+        },
+        {
+            name: 'last channel switch at threshold',
+            input: {
+                event: {keyCode: 13},
+                message: 'message',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+                now: 1541658920334,
+                lastChannelSwitch: 1541658920334 - 500,
+            },
+            expected: {allowSending: false, ignoreKeyPress: true},
+        },
+        {
+            name: 'last channel switch outside threshold',
+            input: {
+                event: {keyCode: 13},
+                message: 'message',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+                now: 1541658920334,
+                lastChannelSwitch: 1541658920334 - 501,
+            },
+            expected: {allowSending: true},
+        },
+        {
+            name: 'last channel switch well outside threshold',
+            input: {
+                event: {keyCode: 13},
+                message: 'message',
+                sendMessageOnCtrlEnter: false,
+                sendCodeBlockOnCtrlEnter: true,
+                now: 1541658920334,
+                lastChannelSwitch: 1541658920334 - 1500,
+            },
+            expected: {allowSending: true},
+        },
+    ];
 
     for (const testCase of channelThresholdCases) {
         it(testCase.name, () => {
@@ -899,12 +1046,9 @@ describe('PostUtils.createAriaLabelForPost', () => {
 
         const testPost = TestHelper.getPostMock({
             message: 'test_message',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
             props: {
-                attachments: [
-                    {i: 'am attachment 1'},
-                    {and: 'i am attachment 2'},
-                ],
+                attachments: [{i: 'am attachment 1'}, {and: 'i am attachment 2'}],
             },
             file_ids: ['test_file_id_1'],
             is_pinned: true,
@@ -930,7 +1074,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
         const testPost = TestHelper.getPostMock({
             message: 'test_message',
             root_id: 'test_id',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
         });
         const author = 'test_author';
         const reactions = {};
@@ -945,7 +1089,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
 
         const testPost = TestHelper.getPostMock({
             message: 'emoji_test :smile: :+1: :non-potable_water: :space emoji: :not_an_emoji:',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
         });
         const author = 'test_author';
         const reactions = {};
@@ -965,13 +1109,15 @@ describe('PostUtils.createAriaLabelForPost', () => {
         const testPost = TestHelper.getPostMock({
             id: '32',
             message: undefined,
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
         });
         const author = 'test_author';
         const reactions = {};
         const isFlagged = true;
 
-        expect(() => PostUtils.createAriaLabelForPost(testPost, author, isFlagged, reactions, intl, emojiMap, users, teammateNameDisplaySetting, false)).not.toThrow();
+        expect(() =>
+            PostUtils.createAriaLabelForPost(testPost, author, isFlagged, reactions, intl, emojiMap, users, teammateNameDisplaySetting, false),
+        ).not.toThrow();
     });
 
     test('Should not mention reactions if passed an empty object', () => {
@@ -980,7 +1126,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
         const testPost = TestHelper.getPostMock({
             message: 'test_message',
             root_id: 'test_id',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
         });
         const author = 'test_author';
         const reactions = {};
@@ -996,7 +1142,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
         const testPost = TestHelper.getPostMock({
             message: 'test_message @benjamin.cooke',
             root_id: 'test_id',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
         });
         const author = 'test_author';
         const reactions = {};
@@ -1012,7 +1158,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
         const testPost = TestHelper.getPostMock({
             message: 'test_message @benjamin.cooke',
             root_id: 'test_id',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
         });
         const author = 'test_author';
         const reactions = {};
@@ -1027,7 +1173,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
 
         const testPost = TestHelper.getPostMock({
             message: 'test_message in Spanish',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
             type: '',
         });
         testPost.metadata.translations = {
@@ -1054,7 +1200,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
 
         const testPost = TestHelper.getPostMock({
             message: 'test_message in Spanish',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
             type: '',
         });
         testPost.metadata.translations = {
@@ -1081,7 +1227,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
 
         const testPost = TestHelper.getPostMock({
             message: 'test_message in Spanish',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
             type: '',
         });
         testPost.metadata.translations = {
@@ -1108,7 +1254,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
 
         const testPost = TestHelper.getPostMock({
             message: 'test_message in Spanish',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
             type: '',
         });
         testPost.metadata.translations = {
@@ -1135,7 +1281,7 @@ describe('PostUtils.createAriaLabelForPost', () => {
 
         const testPost = TestHelper.getPostMock({
             message: 'test_message in Spanish',
-            create_at: (new Date().getTime() / 1000) || 0,
+            create_at: new Date().getTime() / 1000 || 0,
             type: 'system_autotranslation',
         });
         testPost.metadata.translations = {
@@ -1202,58 +1348,59 @@ describe('PostUtils.getPostURL', () => {
     const gmReply = TestHelper.getPostMock({id: 'gm_reply_id', root_id: 'root_post_id_1', channel_id: gmChannel.id});
     const reply = TestHelper.getPostMock({id: 'reply_id', root_id: 'root_post_id_1', channel_id: channel.id});
 
-    const getState = (collapsedThreads: boolean) => ({
-        entities: {
-            general: {
-                config: {
-                    CollapsedThreads: 'default_off',
-                },
-            },
-            preferences: {
-                myPreferences: {
-                    [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.COLLAPSED_REPLY_THREADS}`]: {
-                        value: collapsedThreads ? 'on' : 'off',
+    const getState = (collapsedThreads: boolean) =>
+        ({
+            entities: {
+                general: {
+                    config: {
+                        CollapsedThreads: 'default_off',
                     },
                 },
-            },
-            users: {
-                currentUserId: 'current_user_id',
-                profiles: {
-                    user_id_1: {
-                        id: 'user_id_1',
-                        username: 'jessicahyde',
-                    },
-                    current_user_id: {
-                        id: 'current_user_id',
-                        username: 'currentuser',
+                preferences: {
+                    myPreferences: {
+                        [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.COLLAPSED_REPLY_THREADS}`]: {
+                            value: collapsedThreads ? 'on' : 'off',
+                        },
                     },
                 },
-            },
-            channels: {
+                users: {
+                    currentUserId: 'current_user_id',
+                    profiles: {
+                        user_id_1: {
+                            id: 'user_id_1',
+                            username: 'jessicahyde',
+                        },
+                        current_user_id: {
+                            id: 'current_user_id',
+                            username: 'currentuser',
+                        },
+                    },
+                },
                 channels: {
-                    gm_channel_id: gmChannel,
-                    dm_channel_id: dmChannel,
-                    channel_id: channel,
+                    channels: {
+                        gm_channel_id: gmChannel,
+                        dm_channel_id: dmChannel,
+                        channel_id: channel,
+                    },
+                    myMembers: {channelid1: {channel_id: 'channelid1', user_id: 'current_user_id'}},
                 },
-                myMembers: {channelid1: {channel_id: 'channelid1', user_id: 'current_user_id'}},
-            },
-            teams: {
-                currentTeamId: currentTeam.id,
                 teams: {
-                    current_team_id: currentTeam,
-                    team_id_1: team,
+                    currentTeamId: currentTeam.id,
+                    teams: {
+                        current_team_id: currentTeam,
+                        team_id_1: team,
+                    },
+                },
+                posts: {
+                    dm_post_id: dmPost,
+                    gm_post_id: gmPost,
+                    post_id: post,
+                    dm_reply_id: dmReply,
+                    gm_reply_id: gmReply,
+                    reply_id: reply,
                 },
             },
-            posts: {
-                dm_post_id: dmPost,
-                gm_post_id: gmPost,
-                post_id: post,
-                dm_reply_id: dmReply,
-                gm_reply_id: gmReply,
-                reply_id: reply,
-            },
-        },
-    } as unknown as GlobalState);
+        }) as unknown as GlobalState;
 
     test.each([
         ['/current_team_name/messages/@jessicahyde/dm_post_id', dmPost, true],
@@ -1287,7 +1434,10 @@ describe('PostUtils.isWithinCodeBlock', () => {
     const TRIPLE_BACKTICKS = '```';
 
     const getCaretAndMsg = (textWithCaret: string): [number, string] => {
-        const normalizedText = textWithCaret.split('\n').map((line) => line.replace(/^\s*\|/, '')).join('\n');
+        const normalizedText = textWithCaret
+            .split('\n')
+            .map((line) => line.replace(/^\s*\|/, ''))
+            .join('\n');
 
         return [normalizedText.indexOf(CARET_MARKER), normalizedText];
     };
@@ -1471,13 +1621,7 @@ describe('PostUtils.getUserOrGroupFromMentionName', () => {
         ['no group when groups highlights are disabled', groupMention, true, [undefined, undefined]],
         ['user when there is a matching user and group mention', userAndGroupMention, false, [user2, undefined]],
     ])('should return %s', (description, mention, disabledGroups, expected) => {
-        const result = PostUtils.getUserOrGroupFromMentionName(
-            mention,
-            users,
-            groups,
-            disabledGroups,
-            (usersOrGroups, mention) => usersOrGroups[mention],
-        );
+        const result = PostUtils.getUserOrGroupFromMentionName(mention, users, groups, disabledGroups, (usersOrGroups, mention) => usersOrGroups[mention]);
 
         expect(result).toEqual(expected);
     });
@@ -1500,14 +1644,14 @@ describe('makeGetIsReactionAlreadyAddedToPost', () => {
                             post_id: 'post_id_1',
                         },
                     },
-
                 },
             },
             general: {
                 config: {},
             },
             emojis: {},
-        }} as unknown as GlobalState;
+        },
+    } as unknown as GlobalState;
 
     test('should return true if the post has an emoji that the user has reacted to.', () => {
         const getIsReactionAlreadyAddedToPost = PostUtils.makeGetIsReactionAlreadyAddedToPost();
@@ -1583,7 +1727,6 @@ describe('makeGetUniqueEmojiNameReactionsForPost', () => {
                             post_id: 'post_id_1',
                         },
                     },
-
                 },
             },
             general: {

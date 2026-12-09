@@ -22,11 +22,8 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
-import KeyboardShortcutSequence, {
-    KEYBOARD_SHORTCUTS,
-} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
-import type {
-    KeyboardShortcutDescriptor} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+import KeyboardShortcutSequence, {KEYBOARD_SHORTCUTS} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+import type {KeyboardShortcutDescriptor} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 
 import type {MarkdownMode} from 'utils/markdown/apply_markdown';
 
@@ -102,7 +99,7 @@ const FormattingIcon = forwardRef<HTMLButtonElement, FormattingIconProps>((props
                 ref={ref}
                 id={props.id || `FormattingControl_${mode}`}
                 size='small'
-                icon={<Icon glyph={<CompassIcon/>}/>}
+                icon={<Icon glyph={<CompassIcon />} />}
                 onClick={onClick}
                 onMouseDown={handleMouseDown}
                 aria-label={buttonAriaLabel}

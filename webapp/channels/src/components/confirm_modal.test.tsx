@@ -23,7 +23,7 @@ describe('ConfirmModal', () => {
             confirmButtonText: 'Confirm',
         };
 
-        const {getByRole} = renderWithContext(<ConfirmModal {...props}/>);
+        const {getByRole} = renderWithContext(<ConfirmModal {...props} />);
 
         // Wait for component to be fully rendered
         await waitFor(() => {
@@ -57,7 +57,7 @@ describe('ConfirmModal', () => {
             cancelButtonText: 'Cancel',
         };
 
-        const {getByRole} = renderWithContext(<ConfirmModal {...props}/>);
+        const {getByRole} = renderWithContext(<ConfirmModal {...props} />);
 
         // Wait for component to be fully rendered
         await waitFor(() => {
@@ -90,7 +90,7 @@ describe('ConfirmModal', () => {
             confirmButtonText: 'Confirm',
         };
 
-        const {getByRole} = renderWithContext(<ConfirmModal {...props}/>);
+        const {getByRole} = renderWithContext(<ConfirmModal {...props} />);
         const confirmButton = getByRole('button', {name: 'Confirm'});
 
         expect(confirmButton).toBeDisabled();
@@ -103,7 +103,7 @@ describe('ConfirmModal', () => {
             confirmButtonText: 'Confirm',
         };
 
-        const {getByRole} = renderWithContext(<ConfirmModal {...props}/>);
+        const {getByRole} = renderWithContext(<ConfirmModal {...props} />);
         const confirmButton = getByRole('button', {name: 'Confirm'});
 
         expect(confirmButton).not.toBeDisabled();
@@ -116,7 +116,7 @@ describe('ConfirmModal', () => {
             checkboxClass: 'custom-checkbox-class',
         };
 
-        renderWithContext(<ConfirmModal {...props}/>);
+        renderWithContext(<ConfirmModal {...props} />);
         const checkboxContainer = document.querySelector('.custom-checkbox-class');
 
         expect(checkboxContainer).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('ConfirmModal', () => {
             onCheckboxChange: mockOnCheckboxChange,
         };
 
-        const {getByRole} = renderWithContext(<ConfirmModal {...props}/>);
+        const {getByRole} = renderWithContext(<ConfirmModal {...props} />);
 
         // Wait for component to be fully rendered
         await waitFor(() => {

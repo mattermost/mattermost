@@ -6,7 +6,7 @@
 // otherwise, the returned dimensions will both be the empty string. If only one dimension is provided, the other will
 // be the string "auto".
 export function parseImageDimensions(input: string): {href: string; height: string; width: string} {
-    const match = (/ =(\d*)(?:x(\d+))?$/).exec(input);
+    const match = / =(\d*)(?:x(\d+))?$/.exec(input);
     if (!match) {
         return {
             href: input,

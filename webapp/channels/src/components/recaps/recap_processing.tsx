@@ -28,7 +28,7 @@ const RecapProcessing = ({recap}: Props) => {
 
             <div className='recap-processing-content'>
                 <div className='recap-processing-spinner'>
-                    <div className='spinner-large'/>
+                    <div className='spinner-large' />
                 </div>
                 <p className='recap-processing-message'>
                     <FormattedMessage
@@ -42,4 +42,3 @@ const RecapProcessing = ({recap}: Props) => {
 };
 
 export default RecapProcessing;
-

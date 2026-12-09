@@ -170,18 +170,16 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                 all_users: {
                     name: 'all_users',
                     display_name: 'All members',
-                    permissions: props.roles.system_user.permissions?.
-                        concat(props.roles.team_user.permissions).
-                        concat(props.roles.channel_user.permissions).
-                        concat(props.roles.playbook_member.permissions).
-                        concat(props.roles.run_member.permissions),
+                    permissions: props.roles.system_user.permissions
+                        ?.concat(props.roles.team_user.permissions)
+                        .concat(props.roles.channel_user.permissions)
+                        .concat(props.roles.playbook_member.permissions)
+                        .concat(props.roles.run_member.permissions),
                 },
                 guests: {
                     name: 'guests',
                     display_name: 'Guests',
-                    permissions: props.roles.system_guest.permissions?.
-                        concat(props.roles.team_guest.permissions).
-                        concat(props.roles.channel_guest.permissions),
+                    permissions: props.roles.system_guest.permissions?.concat(props.roles.team_guest.permissions).concat(props.roles.channel_guest.permissions),
                 },
             },
         });
@@ -384,7 +382,7 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
 
     render = () => {
         if (!this.state.loaded) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         const isLicensed = this.props.license?.IsLicensed === 'true';
@@ -426,14 +424,17 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                             </div>
                         </div>
 
-                        {isLicensed && this.props.config.EnableGuestAccounts === 'true' &&
+                        {isLicensed && this.props.config.EnableGuestAccounts === 'true' && (
                             <AdminPanelTogglable
                                 className='permissions-block'
                                 open={this.state.openRoles.guests}
                                 id='all_users'
                                 onToggle={() => this.toggleRole('guests')}
                                 title={defineMessage({id: 'admin.permissions.systemScheme.GuestsTitle', defaultMessage: 'Guests'})}
-                                subtitle={defineMessage({id: 'admin.permissions.systemScheme.GuestsDescription', defaultMessage: 'Permissions granted to guest users.'})}
+                                subtitle={defineMessage({
+                                    id: 'admin.permissions.systemScheme.GuestsDescription',
+                                    defaultMessage: 'Permissions granted to guest users.',
+                                })}
                             >
                                 <GuestPermissionsTree
                                     selected={this.state.selectedPermission}
@@ -443,7 +444,8 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                                     selectRow={this.selectRow}
                                     readOnly={this.props.isDisabled || !this.haveGuestAccountsPermissions()}
                                 />
-                            </AdminPanelTogglable>}
+                            </AdminPanelTogglable>
+                        )}
 
                         <AdminPanelTogglable
                             className='permissions-block'
@@ -451,7 +453,10 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                             id='all_users'
                             onToggle={() => this.toggleRole('all_users')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.allMembersTitle', defaultMessage: 'All Members'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.allMembersDescription', defaultMessage: 'Permissions granted to all members, including administrators and newly created users.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.allMembersDescription',
+                                defaultMessage: 'Permissions granted to all members, including administrators and newly created users.',
+                            })}
                         >
                             <PermissionsTree
                                 selected={this.state.selectedPermission}
@@ -469,7 +474,10 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                             open={this.state.openRoles.channel_admin}
                             onToggle={() => this.toggleRole('channel_admin')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.channelAdminsTitle', defaultMessage: 'Channel Administrators'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.channelAdminsDescription', defaultMessage: 'Permissions granted to channel creators and any users promoted to Channel Administrator.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.channelAdminsDescription',
+                                defaultMessage: 'Permissions granted to channel creators and any users promoted to Channel Administrator.',
+                            })}
                         >
                             <PermissionsTree
                                 parentRole={this.state.roles.all_users}
@@ -486,7 +494,10 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                             open={this.state.openRoles.playbook_admin}
                             onToggle={() => this.toggleRole('playbook_admin')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.playbookAdmin', defaultMessage: 'Playbook Administrators'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.playbookAdminSubtitle', defaultMessage: 'Permissions granted to administrators of a playbook.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.playbookAdminSubtitle',
+                                defaultMessage: 'Permissions granted to administrators of a playbook.',
+                            })}
                         >
                             <PermissionsTreePlaybooks
                                 role={this.state.roles.playbook_admin}
@@ -505,7 +516,10 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                             open={this.state.openRoles.team_admin}
                             onToggle={() => this.toggleRole('team_admin')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.teamAdminsTitle', defaultMessage: 'Team Administrators'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.teamAdminsDescription', defaultMessage: 'Permissions granted to team creators and any users promoted to Team Administrator.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.teamAdminsDescription',
+                                defaultMessage: 'Permissions granted to team creators and any users promoted to Team Administrator.',
+                            })}
                         >
                             <PermissionsTree
                                 parentRole={this.state.roles.all_users}
@@ -523,7 +537,10 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                             open={this.state.openRoles.system_admin}
                             onToggle={() => this.toggleRole('system_admin')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.systemAdminsTitle', defaultMessage: 'System Administrators'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.systemAdminsDescription', defaultMessage: 'Full permissions granted to System Administrators.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.systemAdminsDescription',
+                                defaultMessage: 'Full permissions granted to System Administrators.',
+                            })}
                         >
                             <PermissionsTree
                                 readOnly={true}
@@ -566,7 +583,7 @@ export class PermissionSystemSchemeSettings extends React.PureComponent<Props, S
                         />
                     </Button>
                     <div className='error-message'>
-                        <FormError error={this.state.serverError}/>
+                        <FormError error={this.state.serverError} />
                     </div>
                 </div>
 

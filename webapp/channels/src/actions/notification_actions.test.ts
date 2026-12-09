@@ -36,7 +36,9 @@ describe('notification_actions', () => {
         let userSettings: Partial<UserNotifyProps>;
 
         beforeEach(() => {
-            spy = jest.spyOn(utils, 'showNotification').mockReturnValue((async () => ({status: 'success'})) as unknown as ReturnType<typeof utils.showNotification>);
+            spy = jest
+                .spyOn(utils, 'showNotification')
+                .mockReturnValue((async () => ({status: 'success'})) as unknown as ReturnType<typeof utils.showNotification>);
             (NotificationSounds as {ding: typeof NotificationSounds.ding}).ding = jest.fn();
 
             crt = {
@@ -281,7 +283,7 @@ describe('notification_actions', () => {
             });
         });
 
-        test('should notify user when notify props is set to mention and there are no mentions but it\'s a DM_CHANNEL', () => {
+        test("should notify user when notify props is set to mention and there are no mentions but it's a DM_CHANNEL", () => {
             userSettings.desktop = NotificationLevels.MENTION;
             msgProps.channel_type = Constants.DM_CHANNEL as ChannelType;
 
@@ -302,7 +304,7 @@ describe('notification_actions', () => {
             });
         });
 
-        test('should not notify user on user\'s webhook', async () => {
+        test("should not notify user on user's webhook", async () => {
             const store = testConfigureStore(baseState);
             post.props.from_webhook = true;
             post.user_id = 'current_user_id';
@@ -393,10 +395,7 @@ describe('notification_actions', () => {
             });
         });
 
-        test.each([
-            UserStatuses.DND,
-            UserStatuses.OUT_OF_OFFICE,
-        ])('should not notify user on user status %s', (status) => {
+        test.each([UserStatuses.DND, UserStatuses.OUT_OF_OFFICE])('should not notify user on user status %s', (status) => {
             baseState.entities.users.statuses.current_user_id = status;
             const store = testConfigureStore(baseState);
             return store.dispatch(sendDesktopNotification(post, msgProps)).then(() => {
@@ -404,11 +403,7 @@ describe('notification_actions', () => {
             });
         });
 
-        test.each([
-            UserStatuses.OFFLINE,
-            UserStatuses.AWAY,
-            UserStatuses.ONLINE,
-        ])('should notify user on user status %s', (status) => {
+        test.each([UserStatuses.OFFLINE, UserStatuses.AWAY, UserStatuses.ONLINE])('should notify user on user status %s', (status) => {
             baseState.entities.users.statuses.current_user_id = status;
             const store = testConfigureStore(baseState);
             return store.dispatch(sendDesktopNotification(post, msgProps)).then(() => {

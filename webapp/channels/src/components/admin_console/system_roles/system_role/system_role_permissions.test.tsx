@@ -23,11 +23,7 @@ describe('admin_console/system_role_permissions', () => {
     };
 
     test('ensure that when you change a prop and component is re-rendered, SystemRolePermission is not being deleted due to isLicensedForCloud being false (test for bug MM-31403)', () => {
-        const {rerender} = renderWithContext(
-            <SystemRolePermissions
-                {...props}
-            />,
-        );
+        const {rerender} = renderWithContext(<SystemRolePermissions {...props} />);
 
         // Count the permission sections rendered
         const getSectionCount = () => screen.getAllByTestId(/^permission_section_/).length;

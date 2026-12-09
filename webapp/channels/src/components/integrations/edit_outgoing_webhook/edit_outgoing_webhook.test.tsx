@@ -97,10 +97,7 @@ describe('components/integrations/EditOutgoingWebhook', () => {
             updateOutgoingHook: jest.fn().mockReturnValue({data: 'data'}),
         };
         const props = {...baseProps, hook, actions: newActions};
-        const {container} = renderWithContext(
-            <EditOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<EditOutgoingWebhook {...props} />, initialState as GlobalState);
 
         // Change the callback URLs to trigger the confirm modal
         const callbackUrlsTextarea = container.querySelector('#callbackUrls') as HTMLTextAreaElement;
@@ -122,10 +119,7 @@ describe('components/integrations/EditOutgoingWebhook', () => {
             updateOutgoingHook: jest.fn().mockReturnValue({data: 'data'}),
         };
         const props = {...baseProps, hook, actions: newActions};
-        const {container} = renderWithContext(
-            <EditOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<EditOutgoingWebhook {...props} />, initialState as GlobalState);
 
         // Change callback URLs to trigger confirm modal
         const callbackUrlsTextarea = container.querySelector('#callbackUrls') as HTMLTextAreaElement;
@@ -142,7 +136,9 @@ describe('components/integrations/EditOutgoingWebhook', () => {
         await userEvent.click(screen.getByTestId('cancel-button'));
 
         await waitFor(() => {
-            expect(screen.queryByText('Your changes may break the existing outgoing webhook. Are you sure you would like to update it?')).not.toBeInTheDocument();
+            expect(
+                screen.queryByText('Your changes may break the existing outgoing webhook. Are you sure you would like to update it?'),
+            ).not.toBeInTheDocument();
         });
     });
 
@@ -152,10 +148,7 @@ describe('components/integrations/EditOutgoingWebhook', () => {
             updateOutgoingHook: jest.fn().mockReturnValue({data: 'data'}),
         };
         const props = {...baseProps, hook, actions: newActions};
-        const {container} = renderWithContext(
-            <EditOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<EditOutgoingWebhook {...props} />, initialState as GlobalState);
 
         // Submit form without changing content_type, trigger_words or callback_urls
         // should call submitHook directly (no confirm modal)
@@ -174,10 +167,7 @@ describe('components/integrations/EditOutgoingWebhook', () => {
             updateOutgoingHook: jest.fn().mockReturnValue({data: 'data'}),
         };
         const props = {...baseProps, hook, actions: newActions};
-        const {container} = renderWithContext(
-            <EditOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<EditOutgoingWebhook {...props} />, initialState as GlobalState);
 
         // Submit form - no breaking changes so submitHook is called directly
         await userEvent.click(container.querySelector('#saveWebhook') as HTMLButtonElement);
@@ -194,10 +184,7 @@ describe('components/integrations/EditOutgoingWebhook', () => {
             updateOutgoingHook: jest.fn().mockReturnValue({data: ''}),
         };
         const props = {...baseProps, hook, actions: newActions};
-        const {container} = renderWithContext(
-            <EditOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<EditOutgoingWebhook {...props} />, initialState as GlobalState);
 
         // Submit form
         await userEvent.click(container.querySelector('#saveWebhook') as HTMLButtonElement);

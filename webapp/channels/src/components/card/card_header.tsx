@@ -17,7 +17,7 @@ const CardHeader: React.FC<Props> = (props: Props) => {
             onClick={props.onClick}
         >
             {props.children}
-            {props.expanded && <hr className='Card__hr'/>}
+            {props.expanded && <hr className='Card__hr' />}
         </div>
     );
 };

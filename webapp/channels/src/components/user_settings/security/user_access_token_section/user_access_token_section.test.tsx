@@ -54,9 +54,7 @@ describe('user_access_token_section helpers', () => {
     });
 
     describe('mapServerErrorIdToMessage', () => {
-        const renderNode = (node: React.ReactNode) => render(
-            <IntlProvider locale='en'>{node as React.ReactElement<any>}</IntlProvider>,
-        ).container.textContent;
+        const renderNode = (node: React.ReactNode) => render(<IntlProvider locale='en'>{node as React.ReactElement<any>}</IntlProvider>).container.textContent;
 
         test('maps expires_at_required (short and app_error variants)', () => {
             expect(renderNode(mapServerErrorIdToMessage('expires_at_required'))).toBe('An expiry date is required.');
@@ -71,7 +69,9 @@ describe('user_access_token_section helpers', () => {
         test('maps expires_at_too_far with the maxDays interpolated', () => {
             expect(renderNode(mapServerErrorIdToMessage('expires_at_too_far', 30))).toBe('Expiry can be at most 30 days from now.');
             expect(renderNode(mapServerErrorIdToMessage('expires_at_too_far', 1))).toBe('Expiry can be at most 1 day from now.');
-            expect(renderNode(mapServerErrorIdToMessage('app.user_access_token.expires_at_too_far.app_error', 30))).toBe('Expiry can be at most 30 days from now.');
+            expect(renderNode(mapServerErrorIdToMessage('app.user_access_token.expires_at_too_far.app_error', 30))).toBe(
+                'Expiry can be at most 30 days from now.',
+            );
         });
 
         test('returns null for unknown or missing ids', () => {
@@ -143,11 +143,11 @@ describe('user_access_token_section helpers', () => {
 
         test('clamps the end-of-day preset equal to the cap down to the server cap', () => {
             // endOfLocalDayPlusDays(30) is end-of-day, ~12h past the exact 30-day cap.
-            expect(clampExpiresAtToMaxLifetime(endOfLocalDayPlusDays(30), 30)).toBe(FROZEN_NOW + (30 * MS_PER_DAY));
+            expect(clampExpiresAtToMaxLifetime(endOfLocalDayPlusDays(30), 30)).toBe(FROZEN_NOW + 30 * MS_PER_DAY);
         });
 
         test('clamps an over-the-cap custom date down to the server cap', () => {
-            expect(clampExpiresAtToMaxLifetime(endOfLocalDayFromIsoDate('2027-01-01'), 30)).toBe(FROZEN_NOW + (30 * MS_PER_DAY));
+            expect(clampExpiresAtToMaxLifetime(endOfLocalDayFromIsoDate('2027-01-01'), 30)).toBe(FROZEN_NOW + 30 * MS_PER_DAY);
         });
     });
 });
@@ -194,7 +194,7 @@ describe('UserAccessTokenSection component', () => {
 
     const renderSection = (overrides: Partial<SectionProps> = {}) => {
         const props = getBaseProps(overrides);
-        const {container} = renderWithContext(<UserAccessTokenSection {...props}/>);
+        const {container} = renderWithContext(<UserAccessTokenSection {...props} />);
         return {props, container};
     };
 
@@ -268,7 +268,9 @@ describe('UserAccessTokenSection component', () => {
         test('announces a newly created token secret and copies it', async () => {
             const writeText = jest.fn().mockResolvedValue(undefined);
             Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText}});
-            const createUserAccessToken = jest.fn().mockResolvedValue({data: {id: 'created-token-id', description: 'my token', is_active: true, token: 'created-secret'}});
+            const createUserAccessToken = jest
+                .fn()
+                .mockResolvedValue({data: {id: 'created-token-id', description: 'my token', is_active: true, token: 'created-secret'}});
             const {container} = renderSection({
                 actions: {...getBaseProps().actions, createUserAccessToken},
             });
@@ -367,7 +369,7 @@ describe('UserAccessTokenSection component', () => {
         });
 
         test('shows an "expires soon" warning for a token within 7 days of expiry', () => {
-            renderSection({userAccessTokens: {t1: {id: 't1', description: 'desc', is_active: true, expires_at: FROZEN_NOW + (3 * DAY_MS)}}});
+            renderSection({userAccessTokens: {t1: {id: 't1', description: 'desc', is_active: true, expires_at: FROZEN_NOW + 3 * DAY_MS}}});
             expect(screen.getByText('Active')).toBeInTheDocument();
             expect(screen.getByText('Expires in 3 days')).toBeInTheDocument();
         });
@@ -450,7 +452,9 @@ describe('UserAccessTokenSection component', () => {
 
     describe('section notices', () => {
         test('shows the one-time token warning with the token details after creating a token', async () => {
-            const createUserAccessToken = jest.fn().mockResolvedValue({data: {id: 'created-token-id', description: 'my token', is_active: true, token: 'created-secret'}});
+            const createUserAccessToken = jest
+                .fn()
+                .mockResolvedValue({data: {id: 'created-token-id', description: 'my token', is_active: true, token: 'created-secret'}});
             const {container} = renderSection({
                 actions: {...getBaseProps().actions, createUserAccessToken},
             });
@@ -466,7 +470,9 @@ describe('UserAccessTokenSection component', () => {
         });
 
         test('warns before creating a token with System Admin permissions and only creates it once confirmed', async () => {
-            const createUserAccessToken = jest.fn().mockResolvedValue({data: {id: 'created-token-id', description: 'admin token', is_active: true, token: 'admin-secret'}});
+            const createUserAccessToken = jest
+                .fn()
+                .mockResolvedValue({data: {id: 'created-token-id', description: 'admin token', is_active: true, token: 'admin-secret'}});
             const {container} = renderSection({
                 user: TestHelper.getUserMock({id: 'user_id', roles: 'system_admin'}) as UserProfile,
                 actions: {...getBaseProps().actions, createUserAccessToken},

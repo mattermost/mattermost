@@ -57,7 +57,7 @@ const UserInfo = styled.div`
 
 const UsernameContainer = styled.div`
     display: flex;
-    gap: 8px
+    gap: 8px;
 `;
 
 const UserPosition = styled.div`
@@ -104,11 +104,11 @@ const AboutAreaDM = ({channel, dmUser, actions}: Props) => {
                 <UserInfo>
                     <UsernameContainer>
                         <Username>{dmUser.display_name}</Username>
-                        {dmUser.user.is_bot && <BotTag/>}
-                        {dmUser.is_guest && <GuestTag/>}
+                        {dmUser.user.is_bot && <BotTag />}
+                        {dmUser.is_guest && <GuestTag />}
                     </UsernameContainer>
                     <UserPosition>
-                        <Markdown message={dmUser.user.is_bot ? dmUser.user.bot_description : dmUser.user.position}/>
+                        <Markdown message={dmUser.user.is_bot ? dmUser.user.bot_description : dmUser.user.position} />
                     </UserPosition>
                 </UserInfo>
             </UserInfoContainer>
@@ -116,16 +116,18 @@ const AboutAreaDM = ({channel, dmUser, actions}: Props) => {
             {!dmUser.user.is_bot && (
                 <ChannelHeader>
                     <EditableArea
-                        content={channel.header && (
-                            <LineLimiter
-                                maxLines={4}
-                                lineHeight={20}
-                                moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
-                                lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
-                            >
-                                <Markdown message={channel.header}/>
-                            </LineLimiter>
-                        )}
+                        content={
+                            channel.header && (
+                                <LineLimiter
+                                    maxLines={4}
+                                    lineHeight={20}
+                                    moreText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.more', defaultMessage: 'more'})}
+                                    lessText={formatMessage({id: 'channel_info_rhs.about_area.channel_header.line_limiter.less', defaultMessage: 'less'})}
+                                >
+                                    <Markdown message={channel.header} />
+                                </LineLimiter>
+                            )
+                        }
                         editable={true}
                         onEdit={actions.editChannelHeader}
                         editTooltip={formatMessage({id: 'channel_info_rhs.about_area.edit_channel_header', defaultMessage: 'Edit channel header'})}

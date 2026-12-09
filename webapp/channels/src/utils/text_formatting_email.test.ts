@@ -45,49 +45,31 @@ describe('TextFormatting.Emails', () => {
     });
 
     it('Should be valid, but matching GitHub', () => {
-        expect(TextFormatting.formatText('email@123.123.123.123', {}, emojiMap).trim()).toBe(
-            '<p>email@123.123.123.123</p>',
-        );
+        expect(TextFormatting.formatText('email@123.123.123.123', {}, emojiMap).trim()).toBe('<p>email@123.123.123.123</p>');
 
-        expect(TextFormatting.formatText('email@[123.123.123.123]', {}, emojiMap).trim()).toBe(
-            '<p>email@[123.123.123.123]</p>',
-        );
+        expect(TextFormatting.formatText('email@[123.123.123.123]', {}, emojiMap).trim()).toBe('<p>email@[123.123.123.123]</p>');
 
-        expect(TextFormatting.formatText('"email"@domain.com', {}, emojiMap).trim()).toBe(
-            '<p>&quot;email&quot;@domain.com</p>',
-        );
+        expect(TextFormatting.formatText('"email"@domain.com', {}, emojiMap).trim()).toBe('<p>&quot;email&quot;@domain.com</p>');
     });
 
     it('Should be valid, but broken due to Markdown parsing happening before email autolinking', () => {
-        expect(TextFormatting.formatText('_______@domain.com', {}, emojiMap).trim()).toBe(
-            '<p><strong>___</strong>@domain.com</p>',
-        );
+        expect(TextFormatting.formatText('_______@domain.com', {}, emojiMap).trim()).toBe('<p><strong>___</strong>@domain.com</p>');
     });
 
     it('Not valid emails', () => {
-        expect(TextFormatting.formatText('plainaddress', {}, emojiMap).trim()).toBe(
-            '<p>plainaddress</p>',
-        );
+        expect(TextFormatting.formatText('plainaddress', {}, emojiMap).trim()).toBe('<p>plainaddress</p>');
 
-        expect(TextFormatting.formatText('#@%^%#$@#$@#.com', {}, emojiMap).trim()).toBe(
-            '<p>#@%^%#$@#$@#.com</p>',
-        );
+        expect(TextFormatting.formatText('#@%^%#$@#$@#.com', {}, emojiMap).trim()).toBe('<p>#@%^%#$@#$@#.com</p>');
 
-        expect(TextFormatting.formatText('@domain.com', {}, emojiMap).trim()).toBe(
-            '<p>@domain.com</p>',
-        );
+        expect(TextFormatting.formatText('@domain.com', {}, emojiMap).trim()).toBe('<p>@domain.com</p>');
 
         expect(TextFormatting.formatText('Joe Smith <email@domain.com>', {}, emojiMap).trim()).toBe(
             '<p>Joe Smith <a class="theme markdown__link" href="mailto:email@domain.com" rel="noreferrer" target="_blank">email@domain.com</a></p>',
         );
 
-        expect(TextFormatting.formatText('email.domain.com', {}, emojiMap).trim()).toBe(
-            '<p>email.domain.com</p>',
-        );
+        expect(TextFormatting.formatText('email.domain.com', {}, emojiMap).trim()).toBe('<p>email.domain.com</p>');
 
-        expect(TextFormatting.formatText('email.@domain.com', {}, emojiMap).trim()).toBe(
-            '<p>email.@domain.com</p>',
-        );
+        expect(TextFormatting.formatText('email.@domain.com', {}, emojiMap).trim()).toBe('<p>email.@domain.com</p>');
     });
 
     it('Should be invalid, but matching GitHub', () => {

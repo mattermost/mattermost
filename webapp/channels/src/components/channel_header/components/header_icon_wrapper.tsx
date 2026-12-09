@@ -12,7 +12,6 @@ import NewChannelWithBoardTourTip from 'components/app_bar/new_channel_with_boar
 import {suitePluginIds} from 'utils/constants';
 
 type Props = {
-
     /**
      * ariaLabelOverride lets you override the aria-label which would otherwise use the tooltip text. This typically
      * shouldn't be needed.
@@ -100,12 +99,12 @@ const HeaderIconWrapper = (props: Props) => {
                     aria-label={ariaLabelText}
                 />
             </WithTooltip>
-            {boardsEnabled &&
+            {boardsEnabled && (
                 <NewChannelWithBoardTourTip
                     pulsatingDotPlacement={'start'}
                     pulsatingDotTranslate={{x: 0, y: -22}}
                 />
-            }
+            )}
         </>
     );
 };

@@ -19,33 +19,26 @@ export type LearnMoreTrialModalStepProps = {
     handleOnClose?: () => void;
 };
 
-const LearnMoreTrialModalStep = (
-    {
-        id,
-        title,
-        description,
-        svgWrapperClassName,
-        svgElement,
-        bottomLeftMessage,
-        pageURL,
-        buttonLabel,
-        handleOnClose,
-    }: LearnMoreTrialModalStepProps) => {
+const LearnMoreTrialModalStep = ({
+    id,
+    title,
+    description,
+    svgWrapperClassName,
+    svgElement,
+    bottomLeftMessage,
+    pageURL,
+    buttonLabel,
+    handleOnClose,
+}: LearnMoreTrialModalStepProps) => {
     return (
         <div
             id={`learnMoreTrialModalStep-${id}`}
             className='LearnMoreTrialModalStep slide-container'
         >
-            <div className={`${svgWrapperClassName} svg-wrapper`}>
-                {svgElement}
-            </div>
-            <div className='title'>
-                {title}
-            </div>
-            <div className='description'>
-                {description}
-            </div>
-            {(pageURL && buttonLabel) && (
+            <div className={`${svgWrapperClassName} svg-wrapper`}>{svgElement}</div>
+            <div className='title'>{title}</div>
+            <div className='description'>{description}</div>
+            {pageURL && buttonLabel && (
                 <TrialBenefitsModalStepMore
                     route={pageURL}
                     message={buttonLabel}
@@ -53,11 +46,7 @@ const LearnMoreTrialModalStep = (
                     styleLink={true}
                 />
             )}
-            {bottomLeftMessage && (
-                <div className='bottom-text-left-message'>
-                    {bottomLeftMessage}
-                </div>
-            )}
+            {bottomLeftMessage && <div className='bottom-text-left-message'>{bottomLeftMessage}</div>}
         </div>
     );
 };

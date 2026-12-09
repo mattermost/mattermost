@@ -106,14 +106,15 @@ describe('RewriteMenuPopover', () => {
         openMenu: jest.fn(),
     };
 
-    const renderPopover = (overrides: Partial<RewriteMenuProps> = {}) => renderWithContext(
-        <RewriteMenuPopover
-            {...baseProps}
-            {...overrides}
-            anchor={anchor}
-            onClose={jest.fn()}
-        />,
-    );
+    const renderPopover = (overrides: Partial<RewriteMenuProps> = {}) =>
+        renderWithContext(
+            <RewriteMenuPopover
+                {...baseProps}
+                {...overrides}
+                anchor={anchor}
+                onClose={jest.fn()}
+            />,
+        );
 
     test('renders rewrite options, prompt input, and agent dropdown when open', () => {
         renderPopover();

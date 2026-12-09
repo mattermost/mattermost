@@ -16,9 +16,7 @@ const TEAM_ID = 'team1';
 let mockChannelPermissions: Record<string, boolean> = {};
 jest.mock('mattermost-redux/selectors/entities/roles', () => ({
     ...jest.requireActual('mattermost-redux/selectors/entities/roles'),
-    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => (
-        mockChannelPermissions[permission] ?? false
-    )),
+    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => mockChannelPermissions[permission] ?? false),
 }));
 
 function field(permissionValues: PropertyField['permission_values'], changePolicy?: string, attrs: Record<string, unknown> = {}): PropertyField {
@@ -176,16 +174,13 @@ describe('useCanSetChannelAttributes', () => {
 
         // Unlike a change policy, ownership does not wait for a value to exist,
         // so both directions of hasValue have to be refused.
-        test.each(ownership)(
-            '%s is not settable by a system admin on the member tier, set or unset',
-            (_name, attrs) => {
-                mockChannelPermissions = {read_channel: true, manage_channel_roles: true};
-                const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState(true));
+        test.each(ownership)('%s is not settable by a system admin on the member tier, set or unset', (_name, attrs) => {
+            mockChannelPermissions = {read_channel: true, manage_channel_roles: true};
+            const {result} = renderHookWithContext(() => useCanSetChannelAttributes(CHANNEL_ID), makeState(true));
 
-                expect(result.current(field('member', undefined, attrs), true)).toBe(false);
-                expect(result.current(field('member', undefined, attrs), false)).toBe(false);
-            },
-        );
+            expect(result.current(field('member', undefined, attrs), true)).toBe(false);
+            expect(result.current(field('member', undefined, attrs), false)).toBe(false);
+        });
 
         // The gate has to key off the ownership attrs alone: a field the same
         // plugin created but did not reserve stays an ordinary attribute.

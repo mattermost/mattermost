@@ -11,13 +11,7 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {setGlobalItem} from 'actions/storage';
 import {makeGetGlobalItem} from 'selectors/storage';
 
-const currentUserAndTeamSuffix = createSelector('currentUserAndTeamSuffix', [
-    getCurrentUserId,
-    getCurrentTeamId,
-], (
-    userId,
-    teamId,
-) => {
+const currentUserAndTeamSuffix = createSelector('currentUserAndTeamSuffix', [getCurrentUserId, getCurrentTeamId], (userId, teamId) => {
     return `:${userId}:${teamId}`;
 });
 
@@ -27,11 +21,7 @@ const currentUserAndTeamSuffix = createSelector('currentUserAndTeamSuffix', [
  * @param name name of stored value, prepended to suffix
  * @param suffix to provide scope; defaults to user and team
  */
-export function useGlobalState<TVal>(
-    initialValue: TVal,
-    name: string,
-    suffix?: string,
-): [TVal, (value: TVal) => ReturnType<typeof setGlobalItem>] {
+export function useGlobalState<TVal>(initialValue: TVal, name: string, suffix?: string): [TVal, (value: TVal) => ReturnType<typeof setGlobalItem>] {
     const dispatch = useDispatch();
     const defaultSuffix = useSelector(currentUserAndTeamSuffix);
     const suffixToUse = suffix || defaultSuffix;
@@ -40,10 +30,7 @@ export function useGlobalState<TVal>(
     const value = useSelector(makeGetGlobalItem(storedKey, initialValue), shallowEqual);
     const setValue = useCallback((newValue: TVal) => dispatch(setGlobalItem(storedKey, newValue)), [storedKey]);
 
-    return [
-        value,
-        setValue,
-    ];
+    return [value, setValue];
 }
 
 /**

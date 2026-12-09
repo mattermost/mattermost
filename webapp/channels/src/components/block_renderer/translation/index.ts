@@ -36,15 +36,17 @@ export function buildTranslationErrorBlocks(intl: IntlShape, error: unknown): Mm
         id: 'interactive_messages.translation_error',
         defaultMessage: 'This interactive message could not be displayed.',
     });
-    return [{
-        type: 'container',
-        accent_color: 'danger',
-        border: true,
-        content: [
-            {type: 'text', text: `**${title}**`},
-            {type: 'text', text: translationErrorMessage(error), is_subtle: true},
-        ],
-    }];
+    return [
+        {
+            type: 'container',
+            accent_color: 'danger',
+            border: true,
+            content: [
+                {type: 'text', text: `**${title}**`},
+                {type: 'text', text: translationErrorMessage(error), is_subtle: true},
+            ],
+        },
+    ];
 }
 
 /** True when post props include a non-empty interactive payload (any supported format). */

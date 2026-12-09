@@ -15,41 +15,36 @@ describe('/components/common/Carousel', () => {
         id: 'test-string',
         infiniteSlide: true,
         dataSlides: [
-            (
-                <p
-                    className='slide'
-                    key={1}
-                >
-                    {texts[0]}
-                </p>),
-            (
-                <p
-                    className='slide'
-                    key={2}
-                >
-                    {texts[1]}
-                </p>
-            ),
-            (
-                <p
-                    className='slide'
-                    key={3}
-                >
-                    {texts[2]}
-                </p>
-            ),
+            <p
+                className='slide'
+                key={1}
+            >
+                {texts[0]}
+            </p>,
+            <p
+                className='slide'
+                key={2}
+            >
+                {texts[1]}
+            </p>,
+            <p
+                className='slide'
+                key={3}
+            >
+                {texts[2]}
+            </p>,
         ],
     };
 
     test('test carouse slides lenght is as expected', () => {
-        const {container} = renderWithContext(<Carousel {...baseProps}/>);
+        const {container} = renderWithContext(<Carousel {...baseProps} />);
         const slides = container.querySelectorAll('p.slide');
 
         expect(slides.length).toBe(3);
     });
 
     test('test carousel shows next and previous button', () => {
-        const {container} = renderWithContext(<Carousel {...baseProps}/>);
+        const {container} = renderWithContext(<Carousel {...baseProps} />);
         const buttonNext = container.querySelector('a.next');
         const buttonPrev = container.querySelector('a.prev');
 
@@ -72,7 +67,7 @@ describe('/components/common/Carousel', () => {
     });
 
     test('test carousel shows first slide as active', () => {
-        const {container} = renderWithContext(<Carousel {...baseProps}/>);
+        const {container} = renderWithContext(<Carousel {...baseProps} />);
         const activeSlide = container.querySelector('div.active-anim');
 
         const slideText = activeSlide!.querySelector('p.slide')!.textContent;
@@ -80,7 +75,7 @@ describe('/components/common/Carousel', () => {
     });
 
     test('test carousel moves slides when clicking buttons', async () => {
-        const {container} = renderWithContext(<Carousel {...baseProps}/>);
+        const {container} = renderWithContext(<Carousel {...baseProps} />);
         const activeSlide = container.querySelector('div.active-anim');
 
         const slide1Text = activeSlide!.querySelector('p.slide')!.textContent;
@@ -103,9 +98,10 @@ describe('/components/common/Carousel', () => {
         const props = {
             ...baseProps,
             onPrevSlideClick,
-            onNextSlideClick};
+            onNextSlideClick,
+        };
 
-        const {container} = renderWithContext(<Carousel {...props}/>);
+        const {container} = renderWithContext(<Carousel {...props} />);
         const buttonNext = container.querySelector('a.next') as HTMLElement;
         const buttonPrev = container.querySelector('a.prev') as HTMLElement;
 

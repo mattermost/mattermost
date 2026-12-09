@@ -2,14 +2,8 @@
 // See LICENSE.txt for license information.
 
 import {composeWithDevTools} from '@redux-devtools/extension';
-import {
-    applyMiddleware,
-    legacy_createStore,
-} from 'redux';
-import type {
-    Reducer,
-    Store,
-} from 'redux';
+import {applyMiddleware, legacy_createStore} from 'redux';
+import type {Reducer, Store} from 'redux';
 import {withExtraArgument as thunkWithExtraArgument} from 'redux-thunk';
 
 import type {GlobalState} from '@mattermost/types/store';
@@ -48,7 +42,6 @@ export default function configureStore<S extends GlobalState>({
     });
 
     const middleware = applyMiddleware(
-
         // @hmhealey I've added this extra argument to Thunks to store information related to the store that can't be
         // part of Redux state itself. At the moment, this is so that I can attach let DataLoaders dispatch actions.
         // If you want to make use of this, talk to me first since I want to know more.
@@ -59,11 +52,7 @@ export default function configureStore<S extends GlobalState>({
 
     const baseReducer = createReducer(serviceReducers, appReducers);
 
-    const store = legacy_createStore(
-        baseReducer,
-        baseState,
-        enhancers,
-    );
+    const store = legacy_createStore(baseReducer, baseState, enhancers);
 
     reducerRegistry.setChangeListener((reducers: Record<string, Reducer>) => {
         store.replaceReducer(createReducer(reducers, serviceReducers, appReducers));

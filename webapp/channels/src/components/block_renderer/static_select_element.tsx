@@ -37,10 +37,7 @@ type StaticSelectElementProps = {
     onAction: ActionHandler;
 };
 
-function staticSelectDisplayValue(
-    element: MmStaticSelectBlock,
-    reduxText: string | undefined,
-): string {
+function staticSelectDisplayValue(element: MmStaticSelectBlock, reduxText: string | undefined): string {
     if (reduxText) {
         return reduxText;
     }
@@ -61,10 +58,7 @@ export const StaticSelectElement = ({element, postId, onAction}: StaticSelectEle
         return element.action_id ? secureGetFromRecord(actions, element.action_id) : undefined;
     });
 
-    const wrapAutocompleteUsers = useCallback(
-        (username: string) => dispatch(autocompleteUsers(username)) as Promise<UserAutocomplete>,
-        [dispatch],
-    );
+    const wrapAutocompleteUsers = useCallback((username: string) => dispatch(autocompleteUsers(username)) as Promise<UserAutocomplete>, [dispatch]);
 
     const wrapAutocompleteChannels = useCallback(
         (term: string, success: (channels: Channel[]) => void, error?: (err: ServerError) => void) => {

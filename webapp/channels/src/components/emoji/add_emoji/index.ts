@@ -21,9 +21,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            createCustomEmoji,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                createCustomEmoji,
+            },
+            dispatch,
+        ),
     };
 }
 

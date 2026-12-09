@@ -7,7 +7,19 @@ import type {RefObject} from 'react';
 import type {MessageDescriptor, IntlShape} from 'react-intl';
 import {FormattedMessage, defineMessages, injectIntl} from 'react-intl';
 import {components} from 'react-select';
-import type {FormatOptionLabelMeta, InputActionMeta, InputProps, Options, StylesConfig, SelectInstance, MultiValue, SingleValue, OptionsOrGroups, GroupBase, MultiValueRemoveProps} from 'react-select';
+import type {
+    FormatOptionLabelMeta,
+    InputActionMeta,
+    InputProps,
+    Options,
+    StylesConfig,
+    SelectInstance,
+    MultiValue,
+    SingleValue,
+    OptionsOrGroups,
+    GroupBase,
+    MultiValueRemoveProps,
+} from 'react-select';
 import AsyncCreatable from 'react-select/async-creatable';
 
 import type {UserProfile} from '@mattermost/types/users';
@@ -66,9 +78,7 @@ const typedInputDelimiter = /[,;]+/;
 const pasteDelimiter = /[\n\r,;]+/;
 const spaceSeparatedPasteDelimiter = /\s+/;
 
-type PasteHandling =
-    {mode: 'draft'} |
-    {mode: 'bulk'; delimiter: RegExp};
+type PasteHandling = {mode: 'draft'} | {mode: 'bulk'; delimiter: RegExp};
 
 const getPasteHandling = (value: string): PasteHandling => {
     const trimmedValue = value.trim();
@@ -80,11 +90,14 @@ const getPasteHandling = (value: string): PasteHandling => {
         return {mode: 'bulk', delimiter: pasteDelimiter};
     }
 
-    if ((/[,;\n\r]/).test(trimmedValue)) {
+    if (/[,;\n\r]/.test(trimmedValue)) {
         return {mode: 'bulk', delimiter: pasteDelimiter};
     }
 
-    const entries = trimmedValue.split(spaceSeparatedPasteDelimiter).map((entry) => entry.trim()).filter(Boolean);
+    const entries = trimmedValue
+        .split(spaceSeparatedPasteDelimiter)
+        .map((entry) => entry.trim())
+        .filter(Boolean);
     if (entries.length > 1 && entries.every((entry) => isEmail(entry))) {
         return {mode: 'bulk', delimiter: spaceSeparatedPasteDelimiter};
     }
@@ -137,11 +150,11 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         const parts = getLongDisplayNameParts(user);
         let fullName = null;
         if (parts.fullName) {
-            fullName = (<span className='fullname'>{parts.fullName}</span>);
+            fullName = <span className='fullname'>{parts.fullName}</span>;
         }
         let nickname = null;
         if (parts.nickname) {
-            nickname = (<span className='nickname'>{parts.nickname}</span>);
+            nickname = <span className='nickname'>{parts.nickname}</span>;
         }
 
         return (
@@ -154,14 +167,10 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
     };
 
     loadingMessage = (): string => {
-        const text = (
-            <FormattedMessage
-                {...this.props.loadingMessage}
-            />
-        );
+        const text = <FormattedMessage {...this.props.loadingMessage} />;
 
         // faking types to satisfy the interface for the version of react-select we are on.
-        return (<LoadingSpinner text={text}/>) as unknown as string;
+        return (<LoadingSpinner text={text} />) as unknown as string;
     };
 
     getOptionValue = (obj: UserProfile | EmailInvite): string => {
@@ -177,11 +186,11 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         let botBadge = null;
 
         if ((user as UserProfile).is_bot) {
-            botBadge = <BotTag/>;
+            botBadge = <BotTag />;
         }
 
         if (!isEmail((user as EmailInvite).value) && isGuest((user as UserProfile).roles)) {
-            guestBadge = <GuestTag/>;
+            guestBadge = <GuestTag />;
         }
 
         if (options.context === 'menu') {
@@ -205,7 +214,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         if ((user as EmailInvite).value && isEmail((user as EmailInvite).value)) {
             return (
                 <>
-                    <MailIcon className='mail-icon'/>
+                    <MailIcon className='mail-icon' />
                     <span>{(user as EmailInvite).value}</span>
                 </>
             );
@@ -228,12 +237,14 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
     onChange = (value: MultiValue<EmailInvite | UserProfile> | SingleValue<EmailInvite | UserProfile>) => {
         if (this.props.onChange) {
             if (value) {
-                this.props.onChange((value as Array<UserProfile | EmailInvite>).map((v) => {
-                    if (this.isUserProfile(v)) {
-                        return v;
-                    }
-                    return v.value;
-                }));
+                this.props.onChange(
+                    (value as Array<UserProfile | EmailInvite>).map((v) => {
+                        if (this.isUserProfile(v)) {
+                            return v;
+                        }
+                        return v.value;
+                    }),
+                );
             } else {
                 this.props.onChange([]);
             }
@@ -242,7 +253,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
 
     getCreateLabel = (value: string) => (
         <>
-            <MailPlusIcon className='mail-plus-icon'/>
+            <MailPlusIcon className='mail-plus-icon' />
             <FormattedMarkdownMessage
                 key='widgets.users_emails_input.valid_email'
                 {...this.props.validAddressMessage}
@@ -318,12 +329,15 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 {...innerProps}
                 role='button'
                 tabIndex={0}
-                aria-label={this.props.intl.formatMessage({
-                    id: 'multiselect.remove',
-                    defaultMessage: 'Remove {label}',
-                }, {
-                    label: this.renderAriaLabel(props.data),
-                })}
+                aria-label={this.props.intl.formatMessage(
+                    {
+                        id: 'multiselect.remove',
+                        defaultMessage: 'Remove {label}',
+                    },
+                    {
+                        label: this.renderAriaLabel(props.data),
+                    },
+                )}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
@@ -332,7 +346,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                     }
                 }}
             >
-                {children || <CloseCircleSolidIcon/>}
+                {children || <CloseCircleSolidIcon />}
             </div>
         );
     };
@@ -349,9 +363,8 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
             const values = this.formatValuesForCreatable();
 
             // Check if the input is an existing user by username or email.
-            const option = this.state.options.find((o) =>
-                action.prevInputValue === o.username || action.prevInputValue === ('@' + o.username) ||
-                action.prevInputValue === o.email,
+            const option = this.state.options.find(
+                (o) => action.prevInputValue === o.username || action.prevInputValue === '@' + o.username || action.prevInputValue === o.email,
             );
 
             if (option) {
@@ -424,7 +437,11 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         }
     };
 
-    showAddEmail = (inputValue: string, value: Options<UserProfile | EmailInvite>, options: OptionsOrGroups<EmailInvite | UserProfile, GroupBase<EmailInvite | UserProfile>>): boolean => {
+    showAddEmail = (
+        inputValue: string,
+        value: Options<UserProfile | EmailInvite>,
+        options: OptionsOrGroups<EmailInvite | UserProfile, GroupBase<EmailInvite | UserProfile>>,
+    ): boolean => {
         return this.props.emailInvitationsEnabled && options.length === 0 && isEmail(inputValue);
     };
 
@@ -432,11 +449,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         this.selectRef.current?.onInputChange(this.props.inputValue, {action: 'set-value', prevInputValue: this.props.inputValue});
     };
 
-    appendDelimitedValues = async (
-        values: string,
-        delimiter: RegExp = pasteDelimiter,
-        inputCleanupDelimiter: RegExp = delimiter,
-    ): Promise<number> => {
+    appendDelimitedValues = async (values: string, delimiter: RegExp = pasteDelimiter, inputCleanupDelimiter: RegExp = delimiter): Promise<number> => {
         const existingValues = this.formatValuesForCreatable();
         const entries = [...new Set(values.split(delimiter).map((e) => e.trim()))];
 
@@ -445,9 +458,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
         }
 
         const isUniqueEmail = (values: Array<UserProfile | EmailInvite>, email: string): boolean => {
-            return values.findIndex((v) => (
-                this.isEmailInvite(v) && v.value === email) || (this.isUserProfile(v) && v.email === email),
-            ) === -1;
+            return values.findIndex((v) => (this.isEmailInvite(v) && v.value === email) || (this.isUserProfile(v) && v.email === email)) === -1;
         };
 
         const handleEmail = async (email: string): Promise<UserProfile | string | null> => {
@@ -491,29 +502,37 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
 
         const newValues: Array<UserProfile | EmailInvite> = [];
 
-        (await Promise.allSettled(promises)).reduce((acc, v) => {
-            if (v.status === 'fulfilled') {
-                acc.push(v.value);
-            }
-            return acc;
-        }, [] as Array<UserProfile | EmailInvite | null>).forEach((v) => {
-            if (!v) {
-                return;
-            }
+        (await Promise.allSettled(promises))
+            .reduce(
+                (acc, v) => {
+                    if (v.status === 'fulfilled') {
+                        acc.push(v.value);
+                    }
+                    return acc;
+                },
+                [] as Array<UserProfile | EmailInvite | null>,
+            )
+            .forEach((v) => {
+                if (!v) {
+                    return;
+                }
 
-            if (this.isEmailInvite(v) && (!isUniqueEmail(existingValues, v.value) || !isUniqueEmail(newValues, v.value))) {
-                return;
-            }
+                if (this.isEmailInvite(v) && (!isUniqueEmail(existingValues, v.value) || !isUniqueEmail(newValues, v.value))) {
+                    return;
+                }
 
-            if (this.isUserProfile(v) && (
-                !isUniqueUsername(existingValues, v.username) || !isUniqueEmail(existingValues, v.email) ||
-                !isUniqueUsername(newValues, v.username) || !isUniqueEmail(newValues, v.email)
-            )) {
-                return;
-            }
+                if (
+                    this.isUserProfile(v) &&
+                    (!isUniqueUsername(existingValues, v.username) ||
+                        !isUniqueEmail(existingValues, v.email) ||
+                        !isUniqueUsername(newValues, v.username) ||
+                        !isUniqueEmail(newValues, v.email))
+                ) {
+                    return;
+                }
 
-            newValues.push(v);
-        });
+                newValues.push(v);
+            });
 
         this.onChange([...existingValues, ...newValues]);
 
@@ -593,7 +612,7 @@ export class UsersEmailsInput extends React.PureComponent<Props, State> {
                 ...css,
                 gridTemplateColumns: 'minmax(0, 1fr)',
             }),
-        } satisfies StylesConfig<UserProfile | EmailInvite, true >;
+        } satisfies StylesConfig<UserProfile | EmailInvite, true>;
 
         return (
             <>

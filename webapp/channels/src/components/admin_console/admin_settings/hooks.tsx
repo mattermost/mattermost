@@ -37,14 +37,17 @@ export const useAdminSettingState = <T extends Record<string, any>>(
     const [serverError, setServerError] = useState<string | undefined>(undefined);
     const [settingValues, setSettingValues] = useState<T>(() => getStateFromConfig(config, license));
 
-    const handleChange = useCallback((id: string, value: unknown) => {
-        setSaveNeeded(true);
-        setSettingValues((prev) => ({
-            ...prev,
-            [id]: value,
-        }));
-        dispatch(setNavigationBlocked(true));
-    }, [dispatch]);
+    const handleChange = useCallback(
+        (id: string, value: unknown) => {
+            setSaveNeeded(true);
+            setSettingValues((prev) => ({
+                ...prev,
+                [id]: value,
+            }));
+            dispatch(setNavigationBlocked(true));
+        },
+        [dispatch],
+    );
 
     const doSubmit = useCallback(async () => {
         setSaving(true);

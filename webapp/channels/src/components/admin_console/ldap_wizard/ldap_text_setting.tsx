@@ -52,7 +52,7 @@ const LDAPTextSetting = (props: TextSettingProps) => {
         const arrayValue = props.state[props.setting.key] ? (props.state[props.setting.key] as string[]).join(',') : '';
         value = sanitizeValue(arrayValue);
     } else {
-        const rawValue = (props.state[props.setting.key] as string) ?? (props.setting.default as string || '');
+        const rawValue = (props.state[props.setting.key] as string) ?? ((props.setting.default as string) || '');
         value = sanitizeValue(rawValue);
     }
 
@@ -64,7 +64,9 @@ const LDAPTextSetting = (props: TextSettingProps) => {
                 type={TYPE_BACKSTAGE}
                 error={err}
             />
-        ) : footer;
+        ) : (
+            footer
+        );
     }
 
     const label = renderLabel(props.setting, props.schema, intl);
@@ -72,8 +74,7 @@ const LDAPTextSetting = (props: TextSettingProps) => {
 
     // Show icon if there was a test_value, even if there's no user input (to show effect of default settings)
     // loose equality operator is intentional
-    const showFilterIcon = props.filterResult != null &&
-        (props.filterResult.test_value !== '' || props.filterResult?.error !== '');
+    const showFilterIcon = props.filterResult != null && (props.filterResult.test_value !== '' || props.filterResult?.error !== '');
 
     // Determine icon type and content - three states
     const isFilter = isFilterTest(props.filterResult);
@@ -108,8 +109,8 @@ const LDAPTextSetting = (props: TextSettingProps) => {
         }
 
         const totalCount = props.filterResult.total_count || 0;
-        const showDefaultDetails = showFilterIcon &&
-            (value === '' || props.filterResult.test_name === 'UserFilter' || props.filterResult.test_name === 'GroupFilter');
+        const showDefaultDetails =
+            showFilterIcon && (value === '' || props.filterResult.test_name === 'UserFilter' || props.filterResult.test_name === 'GroupFilter');
         const testValue = showDefaultDetails ? props.filterResult.test_value : '';
         const showTestValue = showDefaultDetails;
 
@@ -176,7 +177,7 @@ const LDAPTextSetting = (props: TextSettingProps) => {
                     title={getTooltipContent()}
                     forcedPlacement='top'
                 >
-                    <i className={`${iconClass} filter-icon ${iconCssClass}`}/>
+                    <i className={`${iconClass} filter-icon ${iconCssClass}`} />
                 </WithTooltip>
             )}
         </div>
@@ -210,15 +211,18 @@ function isGroupAttributeTest(testResult: LdapDiagnosticResult | null) {
 const ldapTestMessages = defineMessages({
     filterTestSuccess: {
         id: 'admin.ldap.filterTestSuccess',
-        defaultMessage: 'Filter test successful: {countReturned, number} {countReturned, plural, one {result} other {results}} found{showTestValue, select, true {. Value used: {testValue}} other {}}',
+        defaultMessage:
+            'Filter test successful: {countReturned, number} {countReturned, plural, one {result} other {results}} found{showTestValue, select, true {. Value used: {testValue}} other {}}',
     },
     attributeTestSuccess: {
         id: 'admin.ldap.attributeTestSuccess',
-        defaultMessage: 'Attribute test successful: {countReturned, number} {countReturned, plural, one {result} other {results}} found out of {totalCount} {totalCount, plural, one {user} other {users}} returned by the user filter',
+        defaultMessage:
+            'Attribute test successful: {countReturned, number} {countReturned, plural, one {result} other {results}} found out of {totalCount} {totalCount, plural, one {user} other {users}} returned by the user filter',
     },
     filterTestWarning: {
         id: 'admin.ldap.filterTestWarning',
-        defaultMessage: 'Filter test successful but no results found. Your filter may be too restrictive.{showTestValue, select, true { Value used: {testValue}} other {}}',
+        defaultMessage:
+            'Filter test successful but no results found. Your filter may be too restrictive.{showTestValue, select, true { Value used: {testValue}} other {}}',
     },
     attributeTestWarning: {
         id: 'admin.ldap.attributeTestWarning',
@@ -234,11 +238,13 @@ const ldapTestMessages = defineMessages({
     },
     groupAttributeTestSuccess: {
         id: 'admin.ldap.groupAttributeTestSuccess',
-        defaultMessage: 'Group attribute test successful: {countReturned, plural, one {# result} other {# results}} found out of {totalCount, plural, one {# group} other {# groups}} returned by the group filter',
+        defaultMessage:
+            'Group attribute test successful: {countReturned, plural, one {# result} other {# results}} found out of {totalCount, plural, one {# group} other {# groups}} returned by the group filter',
     },
     groupAttributeTestWarning: {
         id: 'admin.ldap.groupAttributeTestWarning',
-        defaultMessage: 'The group attribute was not found in any of the {totalCount} {totalCount, plural, one {group} other {groups}} returned by the group filter',
+        defaultMessage:
+            'The group attribute was not found in any of the {totalCount} {totalCount, plural, one {group} other {groups}} returned by the group filter',
     },
     groupAttributeTestFailed: {
         id: 'admin.ldap.groupAttributeTestFailed',

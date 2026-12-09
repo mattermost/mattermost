@@ -31,21 +31,23 @@ export type ActionResult<Data = any, Error = any> = {
  * ActionFunc should be the return type of most non-async Thunk action creators. If that action requires web app state,
  * the second type parameter should be used to pass the version of GlobalState from 'types/store'.
  */
-export type ActionFunc<
-    Data = unknown,
-    State extends GlobalState = GlobalState,
-    TAction extends Action = MMReduxAction,
-> = ThunkAction<ActionResult<Data>, State, unknown, TAction>;
+export type ActionFunc<Data = unknown, State extends GlobalState = GlobalState, TAction extends Action = MMReduxAction> = ThunkAction<
+    ActionResult<Data>,
+    State,
+    unknown,
+    TAction
+>;
 
 /**
  * ActionFuncAsync should be the return type of most async Thunk action creators. If that action requires web app state,
  * the second type parameter should be used to pass the version of GlobalState from 'types/store'.
  */
-export type ActionFuncAsync<
-    Data = unknown,
-    State extends GlobalState = GlobalState,
-    TAction extends Action = MMReduxAction,
-> = ThunkAction<Promise<ActionResult<Data>>, State, unknown, TAction>;
+export type ActionFuncAsync<Data = unknown, State extends GlobalState = GlobalState, TAction extends Action = MMReduxAction> = ThunkAction<
+    Promise<ActionResult<Data>>,
+    State,
+    unknown,
+    TAction
+>;
 
 /**
  * ThunkActionFunc is a type that extends ActionFunc with defaults that match our other ActionFunc variants to save
@@ -53,8 +55,9 @@ export type ActionFuncAsync<
  *
  * ActionFunc or ActionFuncAsync should generally be preferred, but this type is available for legacy code.
  */
-export type ThunkActionFunc<
+export type ThunkActionFunc<ReturnType, State extends GlobalState = GlobalState, TAction extends Action = MMReduxAction> = ThunkAction<
     ReturnType,
-    State extends GlobalState = GlobalState,
-    TAction extends Action = MMReduxAction,
-> = ThunkAction<ReturnType, State, unknown, TAction>;
+    State,
+    unknown,
+    TAction
+>;

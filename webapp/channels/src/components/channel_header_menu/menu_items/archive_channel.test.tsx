@@ -50,7 +50,8 @@ describe('components/ChannelHeaderMenu/MenuItems/ArchiveChannel', () => {
                 profiles: {
                     current_user_id: {
                         locale: 'en',
-                        roles: 'system_role'},
+                        roles: 'system_role',
+                    },
                 },
             },
         },
@@ -67,9 +68,7 @@ describe('components/ChannelHeaderMenu/MenuItems/ArchiveChannel', () => {
     });
 
     test('renders the component correctly', () => {
-        renderWithContext(
-            <ArchiveChannel channel={channel}/>, initialState,
-        );
+        renderWithContext(<ArchiveChannel channel={channel} />, initialState);
 
         const menuItem = screen.getByText('Archive Channel');
         expect(menuItem).toBeInTheDocument(); // Check if text "Add Members" renders
@@ -78,8 +77,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ArchiveChannel', () => {
     test('dispatches openModal action on click with default channel', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ArchiveChannel channel={channel}/>
-            </WithTestMenuContext>, initialState,
+                <ArchiveChannel channel={channel} />
+            </WithTestMenuContext>,
+            initialState,
         );
 
         const menuItem = screen.getByText('Archive Channel');
@@ -106,8 +106,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ArchiveChannel', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <ArchiveChannel channel={publicChannel}/>
-            </WithTestMenuContext>, initialState,
+                <ArchiveChannel channel={publicChannel} />
+            </WithTestMenuContext>,
+            initialState,
         );
 
         // Check that the component renders without error
@@ -123,8 +124,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ArchiveChannel', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <ArchiveChannel channel={privateChannel}/>
-            </WithTestMenuContext>, initialState,
+                <ArchiveChannel channel={privateChannel} />
+            </WithTestMenuContext>,
+            initialState,
         );
 
         // Check that the component renders without error

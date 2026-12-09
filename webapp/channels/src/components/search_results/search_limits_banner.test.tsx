@@ -70,7 +70,7 @@ describe('components/select_results/SearchLimitsBanner', () => {
                 },
             },
         };
-        const {container} = renderWithContext(<SearchLimitsBanner searchType='messages'/>, state);
+        const {container} = renderWithContext(<SearchLimitsBanner searchType='messages' />, state);
         expect(container.querySelector('#messages_search_limits_banner')).toBeNull();
     });
     test('should show banner when doing messages search above the limit in Entry with limits', () => {
@@ -123,7 +123,7 @@ describe('components/select_results/SearchLimitsBanner', () => {
                 },
             },
         };
-        const {container} = renderWithContext(<SearchLimitsBanner searchType='messages'/>, state);
+        const {container} = renderWithContext(<SearchLimitsBanner searchType='messages' />, state);
         expect(container.querySelector('#messages_search_limits_banner')).not.toBeNull();
     });
 
@@ -179,7 +179,7 @@ describe('components/select_results/SearchLimitsBanner', () => {
             },
         };
 
-        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE}/>, state);
+        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE} />, state);
 
         expect(container.querySelector('#messages_search_limits_banner')).not.toBeNull();
         expect(container.textContent).toContain('paid plans');
@@ -237,7 +237,7 @@ describe('components/select_results/SearchLimitsBanner', () => {
             },
         };
 
-        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE}/>, state);
+        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE} />, state);
 
         const bannerText = container.textContent;
         expect(bannerText).toContain('Limited history is displayed');
@@ -298,7 +298,7 @@ describe('components/select_results/SearchLimitsBanner', () => {
             },
         };
 
-        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE}/>, state);
+        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE} />, state);
 
         // Verify the banner is shown and contains the CTA link
         expect(container.querySelector('#messages_search_limits_banner')).not.toBeNull();
@@ -361,7 +361,7 @@ describe('components/select_results/SearchLimitsBanner', () => {
             },
         };
 
-        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE}/>, state);
+        const {container} = renderWithContext(<SearchLimitsBanner searchType={DataSearchTypes.MESSAGES_SEARCH_TYPE} />, state);
 
         // Banner should NOT show because RHS is showing pinned posts, not search results
         expect(container.querySelector('#messages_search_limits_banner')).toBeNull();

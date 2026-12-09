@@ -20,8 +20,4 @@ export function selectCurrentProductId(state: GlobalState, pathname: string): Pr
 
 export const selectProducts = (state: GlobalState) => state.plugins.components.Product;
 
-export const selectTeamScopedProducts = createSelector(
-    'selectTeamScopedProducts',
-    selectProducts,
-    (products) => products.filter(isTeamScopedProduct),
-);
+export const selectTeamScopedProducts = createSelector('selectTeamScopedProducts', selectProducts, (products) => products.filter(isTeamScopedProduct));

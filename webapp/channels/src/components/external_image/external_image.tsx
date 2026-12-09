@@ -23,7 +23,7 @@ const ExternalImage = (props: Props) => {
     if (!shouldRenderImage) {
         src = '';
     }
-    return (<>{props.children(src)}</>);
+    return <>{props.children(src)}</>;
 };
 
 export default memo(ExternalImage);

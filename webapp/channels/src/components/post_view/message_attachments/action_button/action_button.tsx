@@ -40,14 +40,7 @@ type Props = {
     actionExecutingMessage?: string;
 };
 
-const ActionButton = ({
-    action,
-    handleAction,
-    disabled,
-    theme,
-    actionExecuting = false,
-    actionExecutingMessage,
-}: Props) => {
+const ActionButton = ({action, handleAction, disabled, theme, actionExecuting = false, actionExecutingMessage}: Props) => {
     const handleActionClick = useCallback((e: React.MouseEvent) => handleAction(e, action.options), [action.options, handleAction]);
     let hexColor: string | null | undefined;
 
@@ -104,11 +97,7 @@ const ActionButton = ({
         return button;
     }
 
-    return (
-        <WithTooltip title={action.tooltip}>
-            {button}
-        </WithTooltip>
-    );
+    return <WithTooltip title={action.tooltip}>{button}</WithTooltip>;
 };
 
 export default memo(ActionButton);

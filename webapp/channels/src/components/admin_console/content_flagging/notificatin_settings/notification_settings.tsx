@@ -15,7 +15,10 @@ import '../content_flagging_section_base.scss';
 
 const messages = defineMessages({
     title: {id: 'admin.dataSpillage.notificationSettings.title', defaultMessage: 'Notification Settings'},
-    description: {id: 'admin.dataSpillage.notificationSettings.description', defaultMessage: 'Choose who receives notifications from the System bot when content is quarantined and reviewed'},
+    description: {
+        id: 'admin.dataSpillage.notificationSettings.description',
+        defaultMessage: 'Choose who receives notifications from the System bot when content is quarantined and reviewed',
+    },
 });
 
 type Props = {
@@ -28,56 +31,62 @@ type Props = {
 export default function ContentFlaggingNotificationSettingsSection({id, value, onChange, disabled}: Props) {
     const [notificationSettings, setNotificationSettings] = useState<ContentFlaggingNotificationSettings>(value as ContentFlaggingNotificationSettings);
 
-    const handleChange = useCallback((inputId: string, value: boolean) => {
-        const [actionRaw, targetRaw] = inputId.split('_');
-        const action = actionRaw as ContentFlaggingEvent;
-        const target = targetRaw as NotificationTarget;
-        if (!action || !target) {
-            return;
-        }
+    const handleChange = useCallback(
+        (inputId: string, value: boolean) => {
+            const [actionRaw, targetRaw] = inputId.split('_');
+            const action = actionRaw as ContentFlaggingEvent;
+            const target = targetRaw as NotificationTarget;
+            if (!action || !target) {
+                return;
+            }
 
-        const updatedSettings = {...notificationSettings};
-        if (!updatedSettings.EventTargetMapping) {
-            updatedSettings.EventTargetMapping = {
-                flagged: [],
-                assigned: [],
-                removed: [],
-                dismissed: [],
-            };
-        }
-
-        if (!updatedSettings.EventTargetMapping[action]) {
-            updatedSettings.EventTargetMapping[action] = [];
-        }
-
-        if (value) {
-            // Add target to the action's list if not already present
-            if (!updatedSettings.EventTargetMapping[action].includes(target)) {
+            const updatedSettings = {...notificationSettings};
+            if (!updatedSettings.EventTargetMapping) {
                 updatedSettings.EventTargetMapping = {
-                    ...updatedSettings.EventTargetMapping,
-                    [action]: [...updatedSettings.EventTargetMapping[action], target],
+                    flagged: [],
+                    assigned: [],
+                    removed: [],
+                    dismissed: [],
                 };
             }
-        } else {
-            // Remove target from the action's list if present
-            updatedSettings.EventTargetMapping = {
-                ...updatedSettings.EventTargetMapping,
-                [action]: updatedSettings.EventTargetMapping[action].filter((t: NotificationTarget) => t !== target),
-            };
-        }
 
-        setNotificationSettings(updatedSettings);
+            if (!updatedSettings.EventTargetMapping[action]) {
+                updatedSettings.EventTargetMapping[action] = [];
+            }
 
-        onChange(id, updatedSettings);
-    }, [id, notificationSettings, onChange]);
+            if (value) {
+                // Add target to the action's list if not already present
+                if (!updatedSettings.EventTargetMapping[action].includes(target)) {
+                    updatedSettings.EventTargetMapping = {
+                        ...updatedSettings.EventTargetMapping,
+                        [action]: [...updatedSettings.EventTargetMapping[action], target],
+                    };
+                }
+            } else {
+                // Remove target from the action's list if present
+                updatedSettings.EventTargetMapping = {
+                    ...updatedSettings.EventTargetMapping,
+                    [action]: updatedSettings.EventTargetMapping[action].filter((t: NotificationTarget) => t !== target),
+                };
+            }
 
-    const getValue = useCallback((event: ContentFlaggingEvent, target: NotificationTarget): boolean => {
-        if (!notificationSettings || !notificationSettings.EventTargetMapping) {
-            return false;
-        }
+            setNotificationSettings(updatedSettings);
 
-        return notificationSettings.EventTargetMapping[event]?.includes(target) || false;
-    }, [notificationSettings]);
+            onChange(id, updatedSettings);
+        },
+        [id, notificationSettings, onChange],
+    );
+
+    const getValue = useCallback(
+        (event: ContentFlaggingEvent, target: NotificationTarget): boolean => {
+            if (!notificationSettings || !notificationSettings.EventTargetMapping) {
+                return false;
+            }
+
+            return notificationSettings.EventTargetMapping[event]?.includes(target) || false;
+        },
+        [notificationSettings],
+    );
 
     return (
         <AdminPanel
@@ -86,7 +95,6 @@ export default function ContentFlaggingNotificationSettingsSection({id, value, o
             subtitle={messages.description}
         >
             <div className='content-flagging-section-setting-wrapper'>
-
                 {/*Notify on flagging*/}
                 <div className='content-flagging-section-setting'>
                     <div className='setting-title'>

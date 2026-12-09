@@ -16,9 +16,7 @@ import {isRecurringScheduledPostsEnabled} from 'mattermost-redux/selectors/entit
 import {generateCurrentTimezoneLabel, getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
-import {
-    DMUserTimezone,
-} from 'components/advanced_text_editor/send_button/scheduled_post_custom_time_modal/dm_user_timezone';
+import {DMUserTimezone} from 'components/advanced_text_editor/send_button/scheduled_post_custom_time_modal/dm_user_timezone';
 import DateTimePickerModal from 'components/date_time_picker_modal/date_time_picker_modal';
 
 import {scheduledPosts} from 'utils/constants';
@@ -49,14 +47,7 @@ type Props = {
     repeatDisabledReason?: RepeatDisabledReason;
 };
 
-export default function ScheduledPostCustomTimeModal({
-    channelId,
-    onExited,
-    onConfirm,
-    initialTime,
-    initialRepeatWeekly = false,
-    repeatDisabledReason,
-}: Props) {
+export default function ScheduledPostCustomTimeModal({channelId, onExited, onConfirm, initialTime, initialRepeatWeekly = false, repeatDisabledReason}: Props) {
     const allowRecurring = !repeatDisabledReason;
     const {formatMessage} = useIntl();
     const [errorMessage, setErrorMessage] = useState<string>();
@@ -96,53 +87,55 @@ export default function ScheduledPostCustomTimeModal({
         setErrorMessage(undefined);
     }, []);
 
-    const handleOnConfirm = useCallback(async (dateTime: Moment) => {
-        if (isPending.current) {
-            return;
-        }
-
-        const selectedTime = dateTime.valueOf();
-        const schedulingInfo: SchedulingInfo = {
-            scheduled_at: selectedTime,
-            repeat_type: repeatWeekly ? 'weekly' : '',
-            repeat_timezone: repeatWeekly ? userTimezone : '',
-        };
-        isPending.current = true;
-        setIsConfirming(true);
-        let response: {error?: string};
-        try {
-            response = await onConfirm(schedulingInfo);
-        } finally {
-            // Always release the pending guard, even if onConfirm rejects. Skip the state
-            // update if the modal was dismissed while the request was in flight.
-            isPending.current = false;
-            if (isMounted.current) {
-                setIsConfirming(false);
+    const handleOnConfirm = useCallback(
+        async (dateTime: Moment) => {
+            if (isPending.current) {
+                return;
             }
-        }
 
-        dispatch(
-            savePreferences(
-                currentUserId,
-                [{
-                    user_id: currentUserId,
-                    category: scheduledPosts.SCHEDULED_POSTS,
-                    name: scheduledPosts.RECENTLY_USED_CUSTOM_TIME,
-                    value: JSON.stringify({update_at: moment().tz(userTimezone).valueOf(), timestamp: selectedTime}),
-                }],
-            ),
-        );
+            const selectedTime = dateTime.valueOf();
+            const schedulingInfo: SchedulingInfo = {
+                scheduled_at: selectedTime,
+                repeat_type: repeatWeekly ? 'weekly' : '',
+                repeat_timezone: repeatWeekly ? userTimezone : '',
+            };
+            isPending.current = true;
+            setIsConfirming(true);
+            let response: {error?: string};
+            try {
+                response = await onConfirm(schedulingInfo);
+            } finally {
+                // Always release the pending guard, even if onConfirm rejects. Skip the state
+                // update if the modal was dismissed while the request was in flight.
+                isPending.current = false;
+                if (isMounted.current) {
+                    setIsConfirming(false);
+                }
+            }
 
-        if (!isMounted.current) {
-            return;
-        }
+            dispatch(
+                savePreferences(currentUserId, [
+                    {
+                        user_id: currentUserId,
+                        category: scheduledPosts.SCHEDULED_POSTS,
+                        name: scheduledPosts.RECENTLY_USED_CUSTOM_TIME,
+                        value: JSON.stringify({update_at: moment().tz(userTimezone).valueOf(), timestamp: selectedTime}),
+                    },
+                ]),
+            );
 
-        if (response.error) {
-            setErrorMessage(response.error);
-        } else {
-            onExited();
-        }
-    }, [onConfirm, onExited, repeatWeekly, userTimezone, dispatch, currentUserId]);
+            if (!isMounted.current) {
+                return;
+            }
+
+            if (response.error) {
+                setErrorMessage(response.error);
+            } else {
+                onExited();
+            }
+        },
+        [onConfirm, onExited, repeatWeekly, userTimezone, dispatch, currentUserId],
+    );
 
     const bodySuffix = useMemo(() => {
         const repeatRow = (

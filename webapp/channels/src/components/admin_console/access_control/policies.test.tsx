@@ -36,7 +36,7 @@ describe('components/admin_console/access_control/PolicyList', () => {
 
     test('should render with no policies', async () => {
         mockSearchPolicies.mockResolvedValue({data: {policies: [], total: 0}} as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('No policies found')).toBeInTheDocument();
         });
@@ -45,14 +45,11 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('should render with policies', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [
-                    {id: 'policy1', name: 'Policy 1'} as AccessControlPolicy,
-                    {id: 'policy2', name: 'Policy 2'} as AccessControlPolicy,
-                ],
+                policies: [{id: 'policy1', name: 'Policy 1'} as AccessControlPolicy, {id: 'policy2', name: 'Policy 2'} as AccessControlPolicy],
                 total: 2,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });
@@ -60,7 +57,7 @@ describe('components/admin_console/access_control/PolicyList', () => {
 
     test('should render with search error', async () => {
         mockSearchPolicies.mockRejectedValue(new Error('Search failed'));
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Something went wrong. Try again')).toBeInTheDocument();
         });
@@ -69,14 +66,11 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('should not call searchPolicies when clicking previous page on the first page', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [
-                    {id: 'policy1', name: 'Policy 1'} as AccessControlPolicy,
-                    {id: 'policy2', name: 'Policy 2'} as AccessControlPolicy,
-                ],
+                policies: [{id: 'policy1', name: 'Policy 1'} as AccessControlPolicy, {id: 'policy2', name: 'Policy 2'} as AccessControlPolicy],
                 total: 2,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });
@@ -92,9 +86,7 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('should hide delete menu item when hideDeleteAction is true', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [
-                    {id: 'policy1', name: 'Policy 1', props: {child_ids: ['ch1']}} as unknown as AccessControlPolicy,
-                ],
+                policies: [{id: 'policy1', name: 'Policy 1', props: {child_ids: ['ch1']}} as unknown as AccessControlPolicy],
                 total: 1,
             },
         } as ActionResult);
@@ -120,13 +112,11 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('should show delete menu item by default', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [
-                    {id: 'policy1', name: 'Policy 1', props: {child_ids: ['ch1']}} as unknown as AccessControlPolicy,
-                ],
+                policies: [{id: 'policy1', name: 'Policy 1', props: {child_ids: ['ch1']}} as unknown as AccessControlPolicy],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });
@@ -143,13 +133,11 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('Edit menu item should navigate to membership policy editor', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [
-                    {id: 'policy1', name: 'Policy 1'} as AccessControlPolicy,
-                ],
+                policies: [{id: 'policy1', name: 'Policy 1'} as AccessControlPolicy],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });
@@ -171,15 +159,17 @@ describe('components/admin_console/access_control/PolicyList', () => {
         // confirmation modal → 403 round-trip.
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [{
-                    id: 'masked-policy',
-                    name: 'Masked Policy',
-                    rules: [{actions: ['*'], expression: 'user.attributes.program in ["Alpha", "--------"]'}],
-                } as unknown as AccessControlPolicy],
+                policies: [
+                    {
+                        id: 'masked-policy',
+                        name: 'Masked Policy',
+                        rules: [{actions: ['*'], expression: 'user.attributes.program in ["Alpha", "--------"]'}],
+                    } as unknown as AccessControlPolicy,
+                ],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Masked Policy')).toBeInTheDocument();
         });
@@ -196,15 +186,17 @@ describe('components/admin_console/access_control/PolicyList', () => {
         // must keep Delete enabled.
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [{
-                    id: 'clean-policy',
-                    name: 'Clean Policy',
-                    rules: [{actions: ['*'], expression: 'user.attributes.program in ["Alpha"]'}],
-                } as unknown as AccessControlPolicy],
+                policies: [
+                    {
+                        id: 'clean-policy',
+                        name: 'Clean Policy',
+                        rules: [{actions: ['*'], expression: 'user.attributes.program in ["Alpha"]'}],
+                    } as unknown as AccessControlPolicy,
+                ],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Clean Policy')).toBeInTheDocument();
         });
@@ -222,15 +214,17 @@ describe('components/admin_console/access_control/PolicyList', () => {
         // Open the modal on a clean policy and assert the warning text is gone.
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [{
-                    id: 'clean-policy',
-                    name: 'Clean Policy',
-                    rules: [{actions: ['*'], expression: 'user.attributes.program in ["Alpha"]'}],
-                } as unknown as AccessControlPolicy],
+                policies: [
+                    {
+                        id: 'clean-policy',
+                        name: 'Clean Policy',
+                        rules: [{actions: ['*'], expression: 'user.attributes.program in ["Alpha"]'}],
+                    } as unknown as AccessControlPolicy,
+                ],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Clean Policy')).toBeInTheDocument();
         });
@@ -248,7 +242,7 @@ describe('components/admin_console/access_control/PolicyList', () => {
 
     test('should get columns correctly', async () => {
         mockSearchPolicies.mockResolvedValue({data: {policies: [], total: 0}} as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('No policies found')).toBeInTheDocument();
         });
@@ -261,15 +255,17 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('Applies to renders both channel and team counts', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [{
-                    id: 'policy1',
-                    name: 'Policy 1',
-                    props: {child_ids: ['c1', 'c2', 'c3', 't1', 't2'], channel_count: 3, team_count: 2},
-                } as unknown as AccessControlPolicy],
+                policies: [
+                    {
+                        id: 'policy1',
+                        name: 'Policy 1',
+                        props: {child_ids: ['c1', 'c2', 'c3', 't1', 't2'], channel_count: 3, team_count: 2},
+                    } as unknown as AccessControlPolicy,
+                ],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });
@@ -284,15 +280,17 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('Applies to omits the team side when team_count is zero', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [{
-                    id: 'policy1',
-                    name: 'Policy 1',
-                    props: {child_ids: ['c1', 'c2'], channel_count: 2, team_count: 0},
-                } as unknown as AccessControlPolicy],
+                policies: [
+                    {
+                        id: 'policy1',
+                        name: 'Policy 1',
+                        props: {child_ids: ['c1', 'c2'], channel_count: 2, team_count: 0},
+                    } as unknown as AccessControlPolicy,
+                ],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });
@@ -307,15 +305,17 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('Applies to omits the channel side when channel_count is zero', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [{
-                    id: 'policy1',
-                    name: 'Policy 1',
-                    props: {child_ids: ['t1', 't2', 't3'], channel_count: 0, team_count: 3},
-                } as unknown as AccessControlPolicy],
+                policies: [
+                    {
+                        id: 'policy1',
+                        name: 'Policy 1',
+                        props: {child_ids: ['t1', 't2', 't3'], channel_count: 0, team_count: 3},
+                    } as unknown as AccessControlPolicy,
+                ],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });
@@ -330,15 +330,17 @@ describe('components/admin_console/access_control/PolicyList', () => {
     test('Applies to shows None when both counts are zero', async () => {
         mockSearchPolicies.mockResolvedValue({
             data: {
-                policies: [{
-                    id: 'policy1',
-                    name: 'Policy 1',
-                    props: {child_ids: [], channel_count: 0, team_count: 0},
-                } as unknown as AccessControlPolicy],
+                policies: [
+                    {
+                        id: 'policy1',
+                        name: 'Policy 1',
+                        props: {child_ids: [], channel_count: 0, team_count: 0},
+                    } as unknown as AccessControlPolicy,
+                ],
                 total: 1,
             },
         } as ActionResult);
-        renderWithContext(<PolicyList {...defaultProps}/>);
+        renderWithContext(<PolicyList {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Policy 1')).toBeInTheDocument();
         });

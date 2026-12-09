@@ -9,15 +9,8 @@ import {ChevronDownIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {ChannelWithTeamData} from '@mattermost/types/channels';
-import {
-    SyncableType,
-} from '@mattermost/types/groups';
-import type {
-    Group,
-    GroupChannel,
-    GroupPatch,
-    GroupTeam,
-    SyncablePatch} from '@mattermost/types/groups';
+import {SyncableType} from '@mattermost/types/groups';
+import type {Group, GroupChannel, GroupPatch, GroupTeam, SyncablePatch} from '@mattermost/types/groups';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -46,33 +39,12 @@ export type Props = {
     isDisabled?: boolean;
     actions: {
         getGroup: (id: string) => Promise<ActionResult>;
-        getMembers: (
-            id: string,
-            page?: number,
-            perPage?: number,
-        ) => Promise<ActionResult>;
+        getMembers: (id: string, page?: number, perPage?: number) => Promise<ActionResult>;
         getGroupStats: (id: string) => Promise<ActionResult>;
-        getGroupSyncables: (
-            id: string,
-            syncableType: SyncableType,
-        ) => Promise<ActionResult>;
-        link: (
-            id: string,
-            syncableID: string,
-            syncableType: SyncableType,
-            patch: SyncablePatch,
-        ) => Promise<ActionResult>;
-        unlink: (
-            id: string,
-            syncableID: string,
-            syncableType: SyncableType,
-        ) => Promise<ActionResult>;
-        patchGroupSyncable: (
-            id: string,
-            syncableID: string,
-            syncableType: SyncableType,
-            patch: Partial<SyncablePatch>,
-        ) => Promise<ActionResult>;
+        getGroupSyncables: (id: string, syncableType: SyncableType) => Promise<ActionResult>;
+        link: (id: string, syncableID: string, syncableType: SyncableType, patch: SyncablePatch) => Promise<ActionResult>;
+        unlink: (id: string, syncableID: string, syncableType: SyncableType) => Promise<ActionResult>;
+        patchGroupSyncable: (id: string, syncableID: string, syncableType: SyncableType, patch: Partial<SyncablePatch>) => Promise<ActionResult>;
         patchGroup: (id: string, patch: GroupPatch) => Promise<ActionResult>;
         setNavigationBlocked: (blocked: boolean) => {
             type: 'SET_NAVIGATION_BLOCKED';
@@ -151,11 +123,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
 
     componentDidUpdate(prevProps: Props, prevState: State) {
         // groupchannels
-        if (
-            prevState.saveNeeded !== this.state.saveNeeded &&
-            !this.state.saveNeeded &&
-            prevProps.groupChannels === this.props.groupChannels
-        ) {
+        if (prevState.saveNeeded !== this.state.saveNeeded && !this.state.saveNeeded && prevProps.groupChannels === this.props.groupChannels) {
             this.setState({groupChannels: this.props.groupChannels});
         }
         if (prevProps.groupChannels !== this.props.groupChannels) {
@@ -163,9 +131,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
             if (this.state.saveNeeded) {
                 const {groupChannels = []} = this.state;
                 const stateIDs = groupChannels.map((gc) => gc.channel_id);
-                gcs = this.props.groupChannels.
-                    filter((gc) => !stateIDs.includes(gc.channel_id)).
-                    concat(groupChannels);
+                gcs = this.props.groupChannels.filter((gc) => !stateIDs.includes(gc.channel_id)).concat(groupChannels);
             } else {
                 gcs = this.props.groupChannels;
             }
@@ -173,11 +139,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
         }
 
         // groupteams
-        if (
-            prevState.saveNeeded !== this.state.saveNeeded &&
-            !this.state.saveNeeded &&
-            prevProps.groupTeams === this.props.groupTeams
-        ) {
+        if (prevState.saveNeeded !== this.state.saveNeeded && !this.state.saveNeeded && prevProps.groupTeams === this.props.groupTeams) {
             this.setState({groupTeams: this.props.groupTeams});
         }
         if (prevProps.groupTeams !== this.props.groupTeams) {
@@ -185,9 +147,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
             if (this.state.saveNeeded) {
                 const {groupTeams = []} = this.state;
                 const stateIDs = groupTeams.map((gc) => gc.team_id);
-                gcs = this.props.groupTeams.
-                    filter((gc) => !stateIDs.includes(gc.team_id)).
-                    concat(groupTeams);
+                gcs = this.props.groupTeams.filter((gc) => !stateIDs.includes(gc.team_id)).concat(groupTeams);
             } else {
                 gcs = this.props.groupTeams;
             }
@@ -250,13 +210,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
     };
 
     onRemoveTeamOrChannel = (id: string, type: string) => {
-        const {
-            groupTeams,
-            groupChannels,
-            itemsToRemove = [],
-            channelsToAdd,
-            teamsToAdd,
-        } = this.state;
+        const {groupTeams, groupChannels, itemsToRemove = [], channelsToAdd, teamsToAdd} = this.state;
         const newState: Partial<State> = {
             saveNeeded: true,
             itemsToRemove,
@@ -266,18 +220,12 @@ export class GroupDetails extends React.PureComponent<Props, State> {
 
         let makeAPIRequest = true;
         if (syncableType === SyncableType.Channel) {
-            newState.channelsToAdd = channelsToAdd?.filter(
-                (item) => item.channel_id !== id,
-            );
-            if (
-                !this.props.groupChannels.some((item) => item.channel_id === id)
-            ) {
+            newState.channelsToAdd = channelsToAdd?.filter((item) => item.channel_id !== id);
+            if (!this.props.groupChannels.some((item) => item.channel_id === id)) {
                 makeAPIRequest = false;
             }
         } else if (syncableType === SyncableType.Team) {
-            newState.teamsToAdd = teamsToAdd?.filter(
-                (item) => item.team_id !== id,
-            );
+            newState.teamsToAdd = teamsToAdd?.filter((item) => item.team_id !== id);
             if (!this.props.groupTeams.some((item) => item.team_id === id)) {
                 makeAPIRequest = false;
             }
@@ -286,14 +234,10 @@ export class GroupDetails extends React.PureComponent<Props, State> {
             itemsToRemove.push({id, type});
         }
 
-        if (
-            this.syncableTypeFromEntryType(type) === SyncableType.Team
-        ) {
+        if (this.syncableTypeFromEntryType(type) === SyncableType.Team) {
             newState.groupTeams = groupTeams?.filter((gt) => gt.team_id !== id);
         } else {
-            newState.groupChannels = groupChannels?.filter(
-                (gc) => gc.channel_id !== id,
-            );
+            newState.groupChannels = groupChannels?.filter((gc) => gc.channel_id !== id);
         }
         this.setState(newState as any);
         this.props.actions.setNavigationBlocked(true);
@@ -301,23 +245,19 @@ export class GroupDetails extends React.PureComponent<Props, State> {
 
     syncableTypeFromEntryType = (entryType?: string) => {
         switch (entryType) {
-        case 'public-team':
-        case 'private-team':
-            return SyncableType.Team;
-        case 'public-channel':
-        case 'private-channel':
-            return SyncableType.Channel;
-        default:
-            return null;
+            case 'public-team':
+            case 'private-team':
+                return SyncableType.Team;
+            case 'public-channel':
+            case 'private-channel':
+                return SyncableType.Channel;
+            default:
+                return null;
         }
     };
 
     onChangeRoles = (id: string, type: string, schemeAdmin: boolean) => {
-        const {
-            rolesToChange: prevRolesToChange = {},
-            groupTeams = [],
-            groupChannels = [],
-        } = this.state;
+        const {rolesToChange: prevRolesToChange = {}, groupTeams = [], groupChannels = []} = this.state;
         let listToUpdate;
         let getId: (item: any) => string;
         let stateKey;
@@ -325,9 +265,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
         const key = `${id}/${type}`;
         const rolesToChange = {...prevRolesToChange, [key]: schemeAdmin};
 
-        if (
-            this.syncableTypeFromEntryType(type) === SyncableType.Team
-        ) {
+        if (this.syncableTypeFromEntryType(type) === SyncableType.Team) {
             listToUpdate = groupTeams;
             getId = (item: GroupTeam) => item.team_id;
             stateKey = 'groupTeams';
@@ -361,9 +299,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
         let {groupMentionName} = this.state;
 
         if (!originalAllowReference && allowReference && !groupMentionName) {
-            groupMentionName = group.display_name.
-                toLowerCase().
-                replace(/\s/g, '-');
+            groupMentionName = group.display_name.toLowerCase().replace(/\s/g, '-');
         }
 
         this.setState({
@@ -384,8 +320,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
         this.setState({
             saveNeeded,
             groupMentionName,
-            hasGroupMentionNameChanged:
-                groupMentionName !== originalGroupMentionName,
+            hasGroupMentionNameChanged: groupMentionName !== originalGroupMentionName,
         });
         this.props.actions.setNavigationBlocked(saveNeeded);
     };
@@ -399,33 +334,18 @@ export class GroupDetails extends React.PureComponent<Props, State> {
         const rolesSuccessful = await this.handleRolesToUpdate();
 
         await Promise.all([
-            this.props.actions.getGroupSyncables(
-                this.props.groupID,
-                SyncableType.Channel,
-            ),
-            this.props.actions.getGroupSyncables(
-                this.props.groupID,
-                SyncableType.Team,
-            ),
+            this.props.actions.getGroupSyncables(this.props.groupID, SyncableType.Channel),
+            this.props.actions.getGroupSyncables(this.props.groupID, SyncableType.Team),
         ]);
 
-        const allSuccuessful =
-            patchGroupSuccessful &&
-            addsSuccessful &&
-            removesSuccessful &&
-            rolesSuccessful;
+        const allSuccuessful = patchGroupSuccessful && addsSuccessful && removesSuccessful && rolesSuccessful;
 
         this.setState({saveNeeded: !allSuccuessful, saving: false});
 
         this.props.actions.setNavigationBlocked(!allSuccuessful);
     };
 
-    roleChangeKey = (groupTeamOrChannel: {
-        type?: SyncableType;
-        id?: string;
-        team_id?: string;
-        channel_id?: string;
-    }) => {
+    roleChangeKey = (groupTeamOrChannel: {type?: SyncableType; id?: string; team_id?: string; channel_id?: string}) => {
         // Items in itemsToRemove use a generic `id`, while items coming from
         // teamsToAdd/channelsToAdd use `team_id`/`channel_id`. The key must
         // be identical regardless of source so the dedup in
@@ -433,10 +353,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
         // matches the key produced by onChangeRoles.
         let id = groupTeamOrChannel.id;
         if (!id) {
-            if (
-                this.syncableTypeFromEntryType(groupTeamOrChannel.type) ===
-                SyncableType.Team
-            ) {
+            if (this.syncableTypeFromEntryType(groupTeamOrChannel.type) === SyncableType.Team) {
                 id = groupTeamOrChannel.team_id;
             } else {
                 id = groupTeamOrChannel.channel_id;
@@ -446,12 +363,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
     };
 
     handlePatchGroup = async () => {
-        const {
-            allowReference,
-            groupMentionName,
-            hasAllowReferenceChanged,
-            hasGroupMentionNameChanged,
-        } = this.state;
+        const {allowReference, groupMentionName, hasAllowReferenceChanged, hasGroupMentionNameChanged} = this.state;
         let serverError;
 
         const GroupNameIsTakenError = (
@@ -475,20 +387,11 @@ export class GroupDetails extends React.PureComponent<Props, State> {
             if (allowReference) {
                 lcGroupMentionName = groupMentionName?.toLowerCase();
             }
-            const result = await this.props.actions.patchGroup(
-                this.props.groupID,
-                {allow_reference: Boolean(allowReference), name: lcGroupMentionName},
-            );
+            const result = await this.props.actions.patchGroup(this.props.groupID, {allow_reference: Boolean(allowReference), name: lcGroupMentionName});
             if (result.error) {
-                if (
-                    result.error.server_error_id ===
-                    'store.sql_group.unique_constraint'
-                ) {
+                if (result.error.server_error_id === 'store.sql_group.unique_constraint') {
                     serverError = GroupNameIsTakenError;
-                } else if (
-                    result.error.server_error_id ===
-                    'model.group.name.invalid_chars.app_error'
-                ) {
+                } else if (result.error.server_error_id === 'model.group.name.invalid_chars.app_error') {
                     serverError = (
                         <FormattedMessage
                             id='admin.group_settings.group_detail.invalidOrReservedMentionNameError'
@@ -496,18 +399,12 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                         />
                     );
                 } else if (
-                    result.error.server_error_id ===
-                        'api.ldap_groups.existing_reserved_name_error' ||
-                    result.error.server_error_id ===
-                        'api.ldap_groups.existing_user_name_error' ||
-                    result.error.server_error_id ===
-                        'api.ldap_groups.existing_group_name_error'
+                    result.error.server_error_id === 'api.ldap_groups.existing_reserved_name_error' ||
+                    result.error.server_error_id === 'api.ldap_groups.existing_user_name_error' ||
+                    result.error.server_error_id === 'api.ldap_groups.existing_group_name_error'
                 ) {
                     serverError = GroupNameIsTakenError;
-                } else if (
-                    result.error.server_error_id ===
-                    'model.group.name.invalid_length.app_error'
-                ) {
+                } else if (result.error.server_error_id === 'model.group.name.invalid_length.app_error') {
                     serverError = (
                         <FormattedMessage
                             id='admin.group_settings.group_detail.invalid_length'
@@ -539,21 +436,12 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                 const [syncableID, type] = key.split('/');
                 const syncableType = this.syncableTypeFromEntryType(type);
                 if (syncableType) {
-                    promises.push(
-                        this.props.actions.patchGroupSyncable(
-                            this.props.groupID,
-                            syncableID,
-                            syncableType,
-                            {scheme_admin: value},
-                        ),
-                    );
+                    promises.push(this.props.actions.patchGroupSyncable(this.props.groupID, syncableID, syncableType, {scheme_admin: value}));
                 }
             });
         }
         const results = await Promise.all(promises);
-        const errors = results.
-            map((r) => r.error?.message).
-            filter((item) => item);
+        const errors = results.map((r) => r.error?.message).filter((item) => item);
         if (errors.length) {
             this.setState({serverError: <>{errors[0]}</>});
             return false;
@@ -571,15 +459,10 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                 groupTeam.scheme_admin = rolesToChange?.[roleChangeKey];
                 delete rolesToChange?.[roleChangeKey]; // delete the key because it won't need a patch, it's being handled by the link request.
                 promises.push(
-                    this.props.actions.link(
-                        this.props.groupID,
-                        groupTeam.team_id,
-                        SyncableType.Team,
-                        {
-                            auto_add: true,
-                            scheme_admin: Boolean(groupTeam.scheme_admin),
-                        },
-                    ),
+                    this.props.actions.link(this.props.groupID, groupTeam.team_id, SyncableType.Team, {
+                        auto_add: true,
+                        scheme_admin: Boolean(groupTeam.scheme_admin),
+                    }),
                 );
             });
         }
@@ -589,22 +472,15 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                 groupChannel.scheme_admin = rolesToChange?.[roleChangeKey];
                 delete rolesToChange?.[roleChangeKey]; // delete the key because it won't need a patch, it's being handled by the link request.
                 promises.push(
-                    this.props.actions.link(
-                        this.props.groupID,
-                        groupChannel.channel_id,
-                        SyncableType.Channel,
-                        {
-                            auto_add: true,
-                            scheme_admin: groupChannel.scheme_admin,
-                        },
-                    ),
+                    this.props.actions.link(this.props.groupID, groupChannel.channel_id, SyncableType.Channel, {
+                        auto_add: true,
+                        scheme_admin: groupChannel.scheme_admin,
+                    }),
                 );
             });
         }
         const results = await Promise.all(promises);
-        const errors = results.
-            map((r) => r.error?.message).
-            filter((item) => item);
+        const errors = results.map((r) => r.error?.message).filter((item) => item);
         if (errors.length) {
             this.setState({serverError: <>{errors[0]}</>});
             return false;
@@ -621,20 +497,12 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                 delete rolesToChange[this.roleChangeKey(item)]; // no need to update the roles of group-teams that were unlinked.
                 const syncableType = this.syncableTypeFromEntryType(item.type);
                 if (syncableType) {
-                    promises.push(
-                        this.props.actions.unlink(
-                            this.props.groupID,
-                            item.id,
-                            syncableType,
-                        ),
-                    );
+                    promises.push(this.props.actions.unlink(this.props.groupID, item.id, syncableType));
                 }
             });
         }
         const results = await Promise.all(promises);
-        const errors = results.
-            map((r) => r.error?.message).
-            filter((item) => item);
+        const errors = results.map((r) => r.error?.message).filter((item) => item);
         if (errors.length) {
             this.setState({serverError: <>{errors[0]}</>});
             return false;
@@ -646,13 +514,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
     render = () => {
         const {group, members, memberCount, isDisabled} = this.props;
         const {groupTeams, groupChannels} = this.state;
-        const {
-            allowReference,
-            groupMentionName,
-            saving,
-            saveNeeded,
-            serverError,
-        } = this.state;
+        const {allowReference, groupMentionName, saving, saveNeeded, serverError} = this.state;
 
         return (
             <div className='wrapper--fixed'>
@@ -691,8 +553,15 @@ export class GroupDetails extends React.PureComponent<Props, State> {
 
                         <AdminPanel
                             id='group_teams_and_channels'
-                            title={defineMessage({id: 'admin.group_settings.group_detail.groupTeamsAndChannelsTitle', defaultMessage: 'Team and Channel Membership'})}
-                            subtitle={defineMessage({id: 'admin.group_settings.group_detail.groupTeamsAndChannelsDescription', defaultMessage: 'Set default teams and channels for group members. Teams added will include default channels, town-square, and off-topic. Adding a channel without setting the team will add the implied team to the listing below.'})}
+                            title={defineMessage({
+                                id: 'admin.group_settings.group_detail.groupTeamsAndChannelsTitle',
+                                defaultMessage: 'Team and Channel Membership',
+                            })}
+                            subtitle={defineMessage({
+                                id: 'admin.group_settings.group_detail.groupTeamsAndChannelsDescription',
+                                defaultMessage:
+                                    'Set default teams and channels for group members. Teams added will include default channels, town-square, and off-topic. Adding a channel without setting the team will add the implied team to the listing below.',
+                            })}
                             button={
                                 <div className='group-profile-add-menu'>
                                     <MenuWrapper isDisabled={isDisabled}>
@@ -700,7 +569,7 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                                             type='button'
                                             id='add_team_or_channel'
                                             emphasis='primary'
-                                            trailingIcon={<Icon glyph={<ChevronDownIcon/>}/>}
+                                            trailingIcon={<Icon glyph={<ChevronDownIcon />} />}
                                         >
                                             <FormattedMessage
                                                 id='admin.group_settings.group_details.add_team_or_channel'
@@ -748,18 +617,14 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                             <TeamSelectorModal
                                 onModalDismissed={this.closeAddTeam}
                                 onTeamsSelected={this.addTeams}
-                                alreadySelected={this.props.groupTeams.map(
-                                    (team) => team.team_id,
-                                )}
+                                alreadySelected={this.props.groupTeams.map((team) => team.team_id)}
                             />
                         )}
                         {this.state.addChannelOpen && (
                             <ChannelSelectorModal
                                 onModalDismissed={this.closeAddChannel}
                                 onChannelsSelected={this.addChannels}
-                                alreadySelected={this.props.groupChannels.map(
-                                    (channel) => channel.channel_id,
-                                )}
+                                alreadySelected={this.props.groupChannels.map((channel) => channel.channel_id)}
                                 groupID={this.props.groupID}
                             />
                         )}
@@ -767,7 +632,10 @@ export class GroupDetails extends React.PureComponent<Props, State> {
                         <AdminPanel
                             id='group_users'
                             title={defineMessage({id: 'admin.group_settings.group_detail.groupUsersTitle', defaultMessage: 'Users'})}
-                            subtitle={defineMessage({id: 'admin.group_settings.group_detail.groupUsersDescription', defaultMessage: 'Listing of users in Mattermost associated with this group.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.group_settings.group_detail.groupUsersDescription',
+                                defaultMessage: 'Listing of users in Mattermost associated with this group.',
+                            })}
                         >
                             <GroupUsers
                                 members={members}

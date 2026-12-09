@@ -11,10 +11,13 @@ import PostFlagIcon from './post_flag_icon';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            flagPost,
-            unflagPost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                flagPost,
+                unflagPost,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -10,10 +10,13 @@ import ColorInput, {type ColorInputProps} from './color_input';
 function ColorInputWrapper({onChange, value: initialValue, ...otherProps}: ColorInputProps) {
     const [value, setValue] = useState(initialValue);
 
-    const handleChange = useCallback((value: string) => {
-        setValue(value);
-        onChange(value);
-    }, [onChange]);
+    const handleChange = useCallback(
+        (value: string) => {
+            setValue(value);
+            onChange(value);
+        },
+        [onChange],
+    );
 
     return (
         <ColorInput
@@ -32,7 +35,7 @@ describe('components/ColorInput', () => {
     };
 
     test('should hide color picker when first rendered', () => {
-        const {getByTestId} = renderWithContext(<ColorInputWrapper {...baseProps}/>);
+        const {getByTestId} = renderWithContext(<ColorInputWrapper {...baseProps} />);
 
         const inputElement = getByTestId('color-inputColorValue');
 
@@ -42,7 +45,7 @@ describe('components/ColorInput', () => {
     });
 
     test('should show color picker when color picker button is clicked', async () => {
-        const {getByTestId} = renderWithContext(<ColorInputWrapper {...baseProps}/>);
+        const {getByTestId} = renderWithContext(<ColorInputWrapper {...baseProps} />);
 
         const colorPickerToggleButton = getByTestId('color-togglerButton');
 
@@ -60,7 +63,7 @@ describe('components/ColorInput', () => {
     });
 
     test('should change color when the color picker is clicked', async () => {
-        const {getByTestId} = renderWithContext(<ColorInputWrapper {...baseProps}/>);
+        const {getByTestId} = renderWithContext(<ColorInputWrapper {...baseProps} />);
 
         await userEvent.click(getByTestId('color-togglerButton'));
 
@@ -73,7 +76,7 @@ describe('components/ColorInput', () => {
     });
 
     test('should keep what the user types in the textbox until blur', async () => {
-        const {getByTestId} = renderWithContext(<ColorInputWrapper{...baseProps}/>);
+        const {getByTestId} = renderWithContext(<ColorInputWrapper {...baseProps} />);
 
         const inputElement = getByTestId('color-inputColorValue');
 

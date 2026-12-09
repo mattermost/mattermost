@@ -85,23 +85,23 @@ const FindingText = ({text, links = true}: Props) => (
     <>
         {splitFindingText(text).map((segment, i) => {
             switch (segment.kind) {
-            case 'code':
-                return <code key={i}>{segment.text}</code>;
-            case 'url':
-                if (!links) {
+                case 'code':
+                    return <code key={i}>{segment.text}</code>;
+                case 'url':
+                    if (!links) {
+                        return segment.text;
+                    }
+                    return (
+                        <ExternalLink
+                            key={i}
+                            href={segment.text}
+                            location='health_dashboard_finding_text'
+                        >
+                            {segment.text}
+                        </ExternalLink>
+                    );
+                default:
                     return segment.text;
-                }
-                return (
-                    <ExternalLink
-                        key={i}
-                        href={segment.text}
-                        location='health_dashboard_finding_text'
-                    >
-                        {segment.text}
-                    </ExternalLink>
-                );
-            default:
-                return segment.text;
             }
         })}
     </>

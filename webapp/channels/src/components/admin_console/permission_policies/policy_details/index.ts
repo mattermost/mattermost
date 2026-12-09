@@ -5,7 +5,11 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
-import {getAccessControlPolicy as fetchPolicy, createAccessControlPolicy as createPolicy, deleteAccessControlPolicy as deletePolicy} from 'mattermost-redux/actions/access_control';
+import {
+    getAccessControlPolicy as fetchPolicy,
+    createAccessControlPolicy as createPolicy,
+    deleteAccessControlPolicy as deletePolicy,
+} from 'mattermost-redux/actions/access_control';
 import {getAccessControlSettings, getAccessControlPolicy as getPolicy} from 'mattermost-redux/selectors/entities/access_control';
 import {getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 
@@ -37,12 +41,15 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            fetchPolicy,
-            createPolicy,
-            deletePolicy,
-            setNavigationBlocked,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                fetchPolicy,
+                createPolicy,
+                deletePolicy,
+                setNavigationBlocked,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -4,10 +4,7 @@
 import {batchActions} from 'redux-batched-actions';
 
 import type {LogFilter, LogFilterQuery, LogsByNode} from '@mattermost/types/admin';
-import type {
-    Channel,
-    ChannelSearchOpts,
-} from '@mattermost/types/channels';
+import type {Channel, ChannelSearchOpts} from '@mattermost/types/channels';
 import type {Compliance} from '@mattermost/types/compliance';
 import type {AdminConfig, AllowedIPRange, LdapSettings} from '@mattermost/types/config';
 import type {
@@ -19,10 +16,7 @@ import type {
 import type {ServerError} from '@mattermost/types/errors';
 import type {GroupSearchOpts} from '@mattermost/types/groups';
 import type {CompleteOnboardingRequest} from '@mattermost/types/setup';
-import type {
-    Team,
-    TeamSearchOpts,
-} from '@mattermost/types/teams';
+import type {Team, TeamSearchOpts} from '@mattermost/types/teams';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {AdminTypes} from 'mattermost-redux/action_types';
@@ -74,9 +68,7 @@ export function getNewLogs(logFilter: LogFilter) {
     return bindClientFunc({
         clientFunc: Client4.getLogs,
         onSuccess: [AdminTypes.RECEIVED_NEW_LOGS],
-        params: [
-            toLogFilterQuery(logFilter),
-        ],
+        params: [toLogFilterQuery(logFilter)],
     });
 }
 
@@ -84,10 +76,7 @@ export function getPlainLogs(page = 0, perPage: number = General.LOGS_PAGE_SIZE_
     return bindClientFunc({
         clientFunc: Client4.getPlainLogs,
         onSuccess: [AdminTypes.RECEIVED_PLAIN_LOGS],
-        params: [
-            page,
-            perPage,
-        ],
+        params: [page, perPage],
     });
 }
 
@@ -95,10 +84,7 @@ export function getAudits(page = 0, perPage: number = General.PAGE_SIZE_DEFAULT)
     return bindClientFunc({
         clientFunc: Client4.getAudits,
         onSuccess: [AdminTypes.RECEIVED_AUDITS],
-        params: [
-            page,
-            perPage,
-        ],
+        params: [page, perPage],
     });
 }
 
@@ -113,9 +99,7 @@ export function patchConfig(config: DeepPartial<AdminConfig>) {
     return bindClientFunc({
         clientFunc: Client4.patchConfig,
         onSuccess: [AdminTypes.RECEIVED_CONFIG],
-        params: [
-            config,
-        ],
+        params: [config],
     });
 }
 
@@ -135,18 +119,14 @@ export function getEnvironmentConfig() {
 export function testEmail(config?: AdminConfig) {
     return bindClientFunc({
         clientFunc: Client4.testEmail,
-        params: [
-            config,
-        ],
+        params: [config],
     });
 }
 
 export function testSiteURL(siteURL: string) {
     return bindClientFunc({
         clientFunc: Client4.testSiteURL,
-        params: [
-            siteURL,
-        ],
+        params: [siteURL],
     });
 }
 
@@ -158,18 +138,14 @@ export function testSiteURL(siteURL: string) {
 export function testS3Connection(config?: AdminConfig) {
     return bindClientFunc({
         clientFunc: Client4.testS3Connection,
-        params: [
-            config,
-        ],
+        params: [config],
     });
 }
 
 export function testFileStoreConnection(config?: AdminConfig) {
     return bindClientFunc({
         clientFunc: Client4.testFileStoreConnection,
-        params: [
-            config,
-        ],
+        params: [config],
     });
 }
 
@@ -191,9 +167,7 @@ export function createComplianceReport(job: Partial<Compliance>) {
         onRequest: AdminTypes.CREATE_COMPLIANCE_REQUEST,
         onSuccess: [AdminTypes.RECEIVED_COMPLIANCE_REPORT, AdminTypes.CREATE_COMPLIANCE_SUCCESS],
         onFailure: AdminTypes.CREATE_COMPLIANCE_FAILURE,
-        params: [
-            job,
-        ],
+        params: [job],
     });
 }
 
@@ -201,9 +175,7 @@ export function getComplianceReport(reportId: string) {
     return bindClientFunc({
         clientFunc: Client4.getComplianceReport,
         onSuccess: [AdminTypes.RECEIVED_COMPLIANCE_REPORT],
-        params: [
-            reportId,
-        ],
+        params: [reportId],
     });
 }
 
@@ -211,19 +183,14 @@ export function getComplianceReports(page = 0, perPage: number = General.PAGE_SI
     return bindClientFunc({
         clientFunc: Client4.getComplianceReports,
         onSuccess: [AdminTypes.RECEIVED_COMPLIANCE_REPORTS],
-        params: [
-            page,
-            perPage,
-        ],
+        params: [page, perPage],
     });
 }
 
 export function uploadBrandImage(imageData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadBrandImage,
-        params: [
-            imageData,
-        ],
+        params: [imageData],
     });
 }
 
@@ -249,36 +216,28 @@ export function testLdap() {
 export function testLdapConnection(settings: LdapSettings) {
     return bindClientFunc({
         clientFunc: Client4.testLdapConnection,
-        params: [
-            settings,
-        ],
+        params: [settings],
     });
 }
 
 export function testLdapFilters(settings: LdapSettings) {
     return bindClientFunc({
         clientFunc: Client4.testLdapFilters,
-        params: [
-            settings,
-        ],
+        params: [settings],
     });
 }
 
 export function testLdapAttributes(settings: LdapSettings) {
     return bindClientFunc({
         clientFunc: Client4.testLdapAttributes,
-        params: [
-            settings,
-        ],
+        params: [settings],
     });
 }
 
 export function testLdapGroupAttributes(settings: LdapSettings) {
     return bindClientFunc({
         clientFunc: Client4.testLdapGroupAttributes,
-        params: [
-            settings,
-        ],
+        params: [settings],
     });
 }
 
@@ -292,11 +251,7 @@ export function getLdapGroups(page = 0, perPage: number = General.PAGE_SIZE_MAXI
     return bindClientFunc({
         clientFunc: Client4.getLdapGroups,
         onSuccess: [AdminTypes.RECEIVED_LDAP_GROUPS],
-        params: [
-            page,
-            perPage,
-            opts,
-        ],
+        params: [page, perPage, opts],
     });
 }
 
@@ -356,54 +311,42 @@ export function getSamlCertificateStatus() {
 export function uploadPublicSamlCertificate(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadPublicSamlCertificate,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
 export function uploadPrivateSamlCertificate(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadPrivateSamlCertificate,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
 export function uploadPublicLdapCertificate(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadPublicLdapCertificate,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
 export function uploadPrivateLdapCertificate(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadPrivateLdapCertificate,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
 export function uploadIdpSamlCertificate(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadIdpSamlCertificate,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
 export function uploadAuditCertificate(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadAuditLogCertificate,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
@@ -446,36 +389,28 @@ export function removeIdpSamlCertificate() {
 export function testElasticsearch(config?: AdminConfig) {
     return bindClientFunc({
         clientFunc: Client4.testElasticsearch,
-        params: [
-            config,
-        ],
+        params: [config],
     });
 }
 
 export function purgeElasticsearchIndexes(indexes?: string[]) {
     return bindClientFunc({
         clientFunc: Client4.purgeElasticsearchIndexes,
-        params: [
-            indexes,
-        ],
+        params: [indexes],
     });
 }
 
 export function uploadLicense(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.uploadLicense,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
 export function previewLicense(fileData: File) {
     return bindClientFunc({
         clientFunc: Client4.previewLicense,
-        params: [
-            fileData,
-        ],
+        params: [fileData],
     });
 }
 
@@ -624,10 +559,12 @@ export function removePlugin(pluginId: string): ActionFuncAsync {
             return {error};
         }
 
-        dispatch(batchActions([
-            {type: AdminTypes.REMOVED_PLUGIN, data: pluginId},
-            {type: AdminTypes.DISABLED_PLUGIN, data: pluginId},
-        ]));
+        dispatch(
+            batchActions([
+                {type: AdminTypes.REMOVED_PLUGIN, data: pluginId},
+                {type: AdminTypes.DISABLED_PLUGIN, data: pluginId},
+            ]),
+        );
 
         return {data: true};
     };
@@ -671,18 +608,14 @@ export function getSamlMetadataFromIdp(samlMetadataURL: string) {
     return bindClientFunc({
         clientFunc: Client4.getSamlMetadataFromIdp,
         onSuccess: AdminTypes.RECEIVED_SAML_METADATA_RESPONSE,
-        params: [
-            samlMetadataURL,
-        ],
+        params: [samlMetadataURL],
     });
 }
 
 export function setSamlIdpCertificateFromMetadata(certData: string) {
     return bindClientFunc({
         clientFunc: Client4.setSamlIdpCertificateFromMetadata,
-        params: [
-            certData,
-        ],
+        params: [certData],
     });
 }
 
@@ -693,18 +626,14 @@ export function getDataRetentionCustomPolicies(page = 0, perPage = 10): ActionFu
             data = await Client4.getDataRetentionCustomPolicies(page, perPage);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICIES,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICIES,
+                error,
+            });
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICIES, data},
-        );
+        dispatch({type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICIES, data});
 
         return {data};
     };
@@ -717,18 +646,14 @@ export function getDataRetentionCustomPolicy(id: string): ActionFuncAsync<DataRe
             data = await Client4.getDataRetentionCustomPolicy(id);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY,
+                error,
+            });
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY, data},
-        );
+        dispatch({type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY, data});
 
         return {data};
     };
@@ -740,20 +665,16 @@ export function deleteDataRetentionCustomPolicy(id: string): ActionFuncAsync<{id
             await Client4.deleteDataRetentionCustomPolicy(id);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.DELETE_DATA_RETENTION_CUSTOM_POLICY_FAILURE,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.DELETE_DATA_RETENTION_CUSTOM_POLICY_FAILURE,
+                error,
+            });
             return {error};
         }
         const data = {
             id,
         };
-        dispatch(
-            {type: AdminTypes.DELETE_DATA_RETENTION_CUSTOM_POLICY_SUCCESS, data},
-        );
+        dispatch({type: AdminTypes.DELETE_DATA_RETENTION_CUSTOM_POLICY_SUCCESS, data});
 
         return {data};
     };
@@ -766,42 +687,38 @@ export function getDataRetentionCustomPolicyTeams(id: string, page = 0, perPage:
             data = await Client4.getDataRetentionCustomPolicyTeams(id, page, perPage);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS,
+                error,
+            });
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS, data},
-        );
+        dispatch({type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS, data});
 
         return {data};
     };
 }
 
-export function getDataRetentionCustomPolicyChannels(id: string, page = 0, perPage: number = General.TEAMS_CHUNK_SIZE): ActionFuncAsync<{channels: Channel[]; total_count: number}> {
+export function getDataRetentionCustomPolicyChannels(
+    id: string,
+    page = 0,
+    perPage: number = General.TEAMS_CHUNK_SIZE,
+): ActionFuncAsync<{channels: Channel[]; total_count: number}> {
     return async (dispatch, getState) => {
         let data;
         try {
             data = await Client4.getDataRetentionCustomPolicyChannels(id, page, perPage);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS,
+                error,
+            });
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS, data},
-        );
+        dispatch({type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS, data});
 
         return {data};
     };
@@ -814,18 +731,14 @@ export function searchDataRetentionCustomPolicyTeams(id: string, term: string, o
             data = await Client4.searchDataRetentionCustomPolicyTeams(id, term, opts);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS_SEARCH,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS_SEARCH,
+                error,
+            });
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS_SEARCH, data},
-        );
+        dispatch({type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS_SEARCH, data});
 
         return {data};
     };
@@ -838,18 +751,14 @@ export function searchDataRetentionCustomPolicyChannels(id: string, term: string
             data = await Client4.searchDataRetentionCustomPolicyChannels(id, term, opts);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SEARCH,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SEARCH,
+                error,
+            });
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SEARCH, data},
-        );
+        dispatch({type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SEARCH, data});
 
         return {data};
     };
@@ -865,9 +774,7 @@ export function createDataRetentionCustomPolicy(policy: CreateDataRetentionCusto
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.CREATE_DATA_RETENTION_CUSTOM_POLICY_SUCCESS, data},
-        );
+        dispatch({type: AdminTypes.CREATE_DATA_RETENTION_CUSTOM_POLICY_SUCCESS, data});
 
         return {data};
     };
@@ -883,9 +790,7 @@ export function updateDataRetentionCustomPolicy(id: string, policy: PatchDataRet
             return {error};
         }
 
-        dispatch(
-            {type: AdminTypes.UPDATE_DATA_RETENTION_CUSTOM_POLICY_SUCCESS, data},
-        );
+        dispatch({type: AdminTypes.UPDATE_DATA_RETENTION_CUSTOM_POLICY_SUCCESS, data});
 
         return {data};
     };
@@ -895,10 +800,7 @@ export function addDataRetentionCustomPolicyTeams(id: string, teams: string[]) {
     return bindClientFunc({
         clientFunc: Client4.addDataRetentionPolicyTeams,
         onSuccess: AdminTypes.ADD_DATA_RETENTION_CUSTOM_POLICY_TEAMS_SUCCESS,
-        params: [
-            id,
-            teams,
-        ],
+        params: [id, teams],
     });
 }
 
@@ -908,20 +810,16 @@ export function removeDataRetentionCustomPolicyTeams(id: string, teams: string[]
             await Client4.removeDataRetentionPolicyTeams(id, teams);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_TEAMS_FAILURE,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_TEAMS_FAILURE,
+                error,
+            });
             return {error};
         }
         const data = {
             teams,
         };
-        dispatch(
-            {type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_TEAMS_SUCCESS, data},
-        );
+        dispatch({type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_TEAMS_SUCCESS, data});
 
         return {data};
     };
@@ -931,10 +829,7 @@ export function addDataRetentionCustomPolicyChannels(id: string, channels: strin
     return bindClientFunc({
         clientFunc: Client4.addDataRetentionPolicyChannels,
         onSuccess: AdminTypes.ADD_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SUCCESS,
-        params: [
-            id,
-            channels,
-        ],
+        params: [id, channels],
     });
 }
 
@@ -944,20 +839,16 @@ export function removeDataRetentionCustomPolicyChannels(id: string, channels: st
             await Client4.removeDataRetentionPolicyChannels(id, channels);
         } catch (error) {
             forceLogoutIfNecessary(error as ServerError, dispatch, getState);
-            dispatch(
-                {
-                    type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_FAILURE,
-                    error,
-                },
-            );
+            dispatch({
+                type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_FAILURE,
+                error,
+            });
             return {error};
         }
         const data = {
             channels,
         };
-        dispatch(
-            {type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SUCCESS, data},
-        );
+        dispatch({type: AdminTypes.REMOVE_DATA_RETENTION_CUSTOM_POLICY_CHANNELS_SUCCESS, data});
 
         return {data};
     };

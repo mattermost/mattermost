@@ -20,7 +20,6 @@ import {renderReminderSystemBotMessage, renderSystemMessage, renderWranglerSyste
 import {type PropsFromRedux} from './index';
 
 export type OwnProps = {
-
     /**
      * Any extra props that should be passed into the image component
      */
@@ -73,20 +72,25 @@ export default class PostMarkdown extends React.PureComponent<Props> {
                 editedAt,
                 renderEmoticonsAsEmoji,
             };
-        });
+        },
+    );
 
     render() {
         let message = this.props.message;
 
         if (this.props.post) {
-            const renderedSystemMessage = this.props.channel ? renderSystemMessage(this.props.post,
-                this.props.currentTeam?.name ?? '',
-                this.props.channel,
-                this.props.hideGuestTags,
-                this.props.isUserCanManageMembers,
-                this.props.isMilitaryTime,
-                this.props.timezone,
-                this.props.channelKind) : null;
+            const renderedSystemMessage = this.props.channel
+                ? renderSystemMessage(
+                      this.props.post,
+                      this.props.currentTeam?.name ?? '',
+                      this.props.channel,
+                      this.props.hideGuestTags,
+                      this.props.isUserCanManageMembers,
+                      this.props.isMilitaryTime,
+                      this.props.timezone,
+                      this.props.channelKind,
+                  )
+                : null;
             if (renderedSystemMessage) {
                 return <div>{renderedSystemMessage}</div>;
             }
@@ -135,9 +139,7 @@ export default class PostMarkdown extends React.PureComponent<Props> {
 
         const allowInlineActions = !this.props.disableInteractions && (isBot || isWebhook || isPlugin);
         const postProps = this.props.post?.props as Record<string, unknown> | undefined;
-        const mmBlocksActionsCookie = typeof postProps?.mm_blocks_actions === 'string' ?
-            postProps.mm_blocks_actions :
-            undefined;
+        const mmBlocksActionsCookie = typeof postProps?.mm_blocks_actions === 'string' ? postProps.mm_blocks_actions : undefined;
         const integrationFormat = mmBlocksActionsCookie ? 'mm_block' : undefined;
 
         const options = {

@@ -46,7 +46,6 @@ export type ChannelSettingsTabHandlers = {
  * the host save bar by registering handlers and reporting unsaved changes.
  */
 export type ChannelSettingsTabBodyProps = {
-
     /** The current channel being configured. */
     channel: Channel;
 
@@ -58,7 +57,6 @@ export type ChannelSettingsTabBodyProps = {
 };
 
 type ChannelSettingsTabBase = {
-
     /** The plain string label shown for the tab in the UI. */
     uiName: string;
 
@@ -70,9 +68,10 @@ type ChannelSettingsTabBase = {
 };
 
 /** A declarative tab: the host renders the schema and owns the save bar. */
-export type ChannelSettingsSchemaTab = ChannelSettingsTabBase & ChannelSettingsSchema & {
-    component?: never;
-};
+export type ChannelSettingsSchemaTab = ChannelSettingsTabBase &
+    ChannelSettingsSchema & {
+        component?: never;
+    };
 
 /** A custom tab: the plugin renders the whole tab body (escape hatch). */
 export type ChannelSettingsCustomTab = ChannelSettingsTabBase & {

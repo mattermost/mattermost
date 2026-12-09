@@ -22,30 +22,17 @@ export type ConfigOption = {
     GuestAccountsEnforceMultifactorAuthentication?: string;
 };
 
-export function checkIfMFARequired(
-    user: UserProfile | undefined,
-    license: ClientLicense,
-    config: ConfigOption,
-    path: string,
-): boolean {
+export function checkIfMFARequired(user: UserProfile | undefined, license: ClientLicense, config: ConfigOption, path: string): boolean {
     if (
         license.MFA === 'true' &&
         config.EnableMultifactorAuthentication === 'true' &&
         config.EnforceMultifactorAuthentication === 'true' &&
         mfaPaths.indexOf(path) === -1
     ) {
-        if (
-            user &&
-            isGuest(user.roles) &&
-            config.GuestAccountsEnforceMultifactorAuthentication !== 'true'
-        ) {
+        if (user && isGuest(user.roles) && config.GuestAccountsEnforceMultifactorAuthentication !== 'true') {
             return false;
         }
-        if (
-            user &&
-            !user.mfa_active &&
-            mfaAuthServices.indexOf(user.auth_service) !== -1
-        ) {
+        if (user && !user.mfa_active && mfaAuthServices.indexOf(user.auth_service) !== -1) {
             return true;
         }
     }

@@ -108,106 +108,106 @@ const InlineActionButton: React.FC<Props> = ({href, postId, children, label, mmB
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
 
-    useEffect(() => () => {
-        mountedRef.current = false;
+    useEffect(
+        () => () => {
+            mountedRef.current = false;
 
-        // Clear any in-flight timeout so its closure (and the captured
-        // dispatch / setState) can be GC'd as soon as the component is
-        // unmounted, rather than hanging until the 15s race resolves.
-        if (timeoutRef.current !== null) {
-            clearTimeout(timeoutRef.current);
-            timeoutRef.current = null;
-        }
-    }, []);
-
-    const handleClick = useCallback(async (e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        if (executingRef.current || !postId || !parsed) {
-            return;
-        }
-
-        executingRef.current = true;
-        setExecuting(true);
-        setActionError(null);
-
-        // Race the dispatch against a client-side timeout. When the
-        // timeout wins, surface a "took too long" error; the dispatch
-        // promise keeps running in the background and is ignored
-        // (mountedRef + the local timedOut flag prevent stale state).
-        let timedOut = false;
-        const timeoutPromise = new Promise<{error: Error}>((resolve) => {
-            timeoutRef.current = setTimeout(() => {
-                timedOut = true;
-                resolve({error: new Error('timeout')});
-            }, INLINE_ACTION_TIMEOUT_MS);
-        });
-
-        try {
-            const result = await Promise.race([
-                dispatch(doPostActionWithCookie(
-                    postId,
-                    parsed.actionId,
-                    mmBlocksActionCookie ?? '',
-                    '',
-                    parsed.query,
-                    integrationFormat ?? '',
-                )) as unknown as Promise<{error?: {message?: string}; data?: {goto_location?: string}}>,
-                timeoutPromise,
-            ]);
-            if (mountedRef.current && result?.error) {
-                if (timedOut) {
-                    setActionError(formatMessage({
-                        id: 'inline_action_button.timeout',
-                        defaultMessage: 'Action timed out. Try again.',
-                    }));
-                } else {
-                    setActionError(
-                        result.error.message || (
-                            <FormattedMessage
-                                id='post.message_attachment.action_failed'
-                                defaultMessage='Action failed to execute'
-                            />
-                        ),
-                    );
-                }
-            } else if (
-                mountedRef.current &&
-                result &&
-                'data' in result &&
-                result.data?.goto_location
-            ) {
-                applyIntegrationGotoLocation(result.data.goto_location);
-            }
-        } catch {
-            if (mountedRef.current && !timedOut) {
-                setActionError(
-                    <FormattedMessage
-                        id='post.message_attachment.action_failed'
-                        defaultMessage='Action failed to execute'
-                    />,
-                );
-            } else if (mountedRef.current && timedOut) {
-                setActionError(formatMessage({
-                    id: 'inline_action_button.timeout',
-                    defaultMessage: 'Action timed out. Try again.',
-                }));
-            }
-        } finally {
-            // The race may have resolved via timeout while the dispatch
-            // still runs in the background; clearing the handle here
-            // covers the dispatch-wins-first path too.
+            // Clear any in-flight timeout so its closure (and the captured
+            // dispatch / setState) can be GC'd as soon as the component is
+            // unmounted, rather than hanging until the 15s race resolves.
             if (timeoutRef.current !== null) {
                 clearTimeout(timeoutRef.current);
                 timeoutRef.current = null;
             }
-            executingRef.current = false;
-            if (mountedRef.current) {
-                setExecuting(false);
+        },
+        [],
+    );
+
+    const handleClick = useCallback(
+        async (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            if (executingRef.current || !postId || !parsed) {
+                return;
             }
-        }
-    }, [parsed, postId, dispatch, formatMessage, mmBlocksActionCookie, integrationFormat]);
+
+            executingRef.current = true;
+            setExecuting(true);
+            setActionError(null);
+
+            // Race the dispatch against a client-side timeout. When the
+            // timeout wins, surface a "took too long" error; the dispatch
+            // promise keeps running in the background and is ignored
+            // (mountedRef + the local timedOut flag prevent stale state).
+            let timedOut = false;
+            const timeoutPromise = new Promise<{error: Error}>((resolve) => {
+                timeoutRef.current = setTimeout(() => {
+                    timedOut = true;
+                    resolve({error: new Error('timeout')});
+                }, INLINE_ACTION_TIMEOUT_MS);
+            });
+
+            try {
+                const result = await Promise.race([
+                    dispatch(
+                        doPostActionWithCookie(postId, parsed.actionId, mmBlocksActionCookie ?? '', '', parsed.query, integrationFormat ?? ''),
+                    ) as unknown as Promise<{error?: {message?: string}; data?: {goto_location?: string}}>,
+                    timeoutPromise,
+                ]);
+                if (mountedRef.current && result?.error) {
+                    if (timedOut) {
+                        setActionError(
+                            formatMessage({
+                                id: 'inline_action_button.timeout',
+                                defaultMessage: 'Action timed out. Try again.',
+                            }),
+                        );
+                    } else {
+                        setActionError(
+                            result.error.message || (
+                                <FormattedMessage
+                                    id='post.message_attachment.action_failed'
+                                    defaultMessage='Action failed to execute'
+                                />
+                            ),
+                        );
+                    }
+                } else if (mountedRef.current && result && 'data' in result && result.data?.goto_location) {
+                    applyIntegrationGotoLocation(result.data.goto_location);
+                }
+            } catch {
+                if (mountedRef.current && !timedOut) {
+                    setActionError(
+                        <FormattedMessage
+                            id='post.message_attachment.action_failed'
+                            defaultMessage='Action failed to execute'
+                        />,
+                    );
+                } else if (mountedRef.current && timedOut) {
+                    setActionError(
+                        formatMessage({
+                            id: 'inline_action_button.timeout',
+                            defaultMessage: 'Action timed out. Try again.',
+                        }),
+                    );
+                }
+            } finally {
+                // The race may have resolved via timeout while the dispatch
+                // still runs in the background; clearing the handle here
+                // covers the dispatch-wins-first path too.
+                if (timeoutRef.current !== null) {
+                    clearTimeout(timeoutRef.current);
+                    timeoutRef.current = null;
+                }
+                executingRef.current = false;
+                if (mountedRef.current) {
+                    setExecuting(false);
+                }
+            }
+        },
+        [parsed, postId, dispatch, formatMessage, mmBlocksActionCookie, integrationFormat],
+    );
 
     // Malformed href (or empty postId): render the link body as plain text
     // so users see something readable rather than a broken button.

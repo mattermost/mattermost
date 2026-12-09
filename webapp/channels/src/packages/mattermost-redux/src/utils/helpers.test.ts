@@ -68,7 +68,7 @@ describe('Utils.isEmail', () => {
                 valid: true,
             },
             {
-                email: '#!$%&\'*+-/=?^_`{}|~@example.org',
+                email: "#!$%&'*+-/=?^_`{}|~@example.org",
                 valid: true,
             },
             {

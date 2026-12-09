@@ -54,14 +54,8 @@ const base = {
         '@mattermost/no-dispatch-getstate': 2,
         '@mattermost/no-redundant-admin-config-deps': 2,
         '@mattermost/use-external-link': 2,
-        '@stylistic/array-bracket-spacing': [
-            2,
-            'never',
-        ],
-        '@stylistic/arrow-parens': [
-            2,
-            'always',
-        ],
+        '@stylistic/array-bracket-spacing': [2, 'never'],
+        '@stylistic/arrow-parens': [2, 'always'],
         '@stylistic/arrow-spacing': [
             2,
             {
@@ -76,10 +70,7 @@ const base = {
                 allowSingleLine: false,
             },
         ],
-        '@stylistic/comma-dangle': [
-            2,
-            'always-multiline',
-        ],
+        '@stylistic/comma-dangle': [2, 'always-multiline'],
         '@stylistic/comma-spacing': [
             2,
             {
@@ -87,23 +78,11 @@ const base = {
                 after: true,
             },
         ],
-        '@stylistic/comma-style': [
-            2,
-            'last',
-        ],
-        '@stylistic/computed-property-spacing': [
-            2,
-            'never',
-        ],
-        '@stylistic/dot-location': [
-            2,
-            'object',
-        ],
+        '@stylistic/comma-style': [2, 'last'],
+        '@stylistic/computed-property-spacing': [2, 'never'],
+        '@stylistic/dot-location': [2, 'object'],
         '@stylistic/eol-last': ['error', 'always'],
-        '@stylistic/function-call-spacing': [
-            2,
-            'never',
-        ],
+        '@stylistic/function-call-spacing': [2, 'never'],
         '@stylistic/generator-star-spacing': [
             2,
             {
@@ -118,10 +97,7 @@ const base = {
                 SwitchCase: 0,
             },
         ],
-        '@stylistic/jsx-quotes': [
-            2,
-            'prefer-single',
-        ],
+        '@stylistic/jsx-quotes': [2, 'prefer-single'],
         '@stylistic/key-spacing': [
             2,
             {
@@ -155,10 +131,7 @@ const base = {
             },
         ],
         '@stylistic/member-delimiter-style': 2,
-        '@stylistic/multiline-ternary': [
-            1,
-            'never',
-        ],
+        '@stylistic/multiline-ternary': [1, 'never'],
         '@stylistic/new-parens': 2,
         '@stylistic/no-confusing-arrow': 2,
         '@stylistic/no-extra-parens': 0,
@@ -194,10 +167,7 @@ const base = {
         ],
         '@stylistic/no-whitespace-before-property': 2,
         '@stylistic/object-curly-newline': 0,
-        '@stylistic/object-curly-spacing': [
-            2,
-            'never',
-        ],
+        '@stylistic/object-curly-spacing': [2, 'never'],
         '@stylistic/object-property-newline': [
             2,
             {
@@ -205,18 +175,9 @@ const base = {
             },
         ],
         '@stylistic/one-var-declaration-per-line': 0,
-        '@stylistic/operator-linebreak': [
-            2,
-            'after',
-        ],
-        '@stylistic/padded-blocks': [
-            2,
-            'never',
-        ],
-        '@stylistic/quote-props': [
-            2,
-            'as-needed',
-        ],
+        '@stylistic/operator-linebreak': [2, 'after'],
+        '@stylistic/padded-blocks': [2, 'never'],
+        '@stylistic/quote-props': [2, 'as-needed'],
         '@stylistic/quotes': [
             2,
             'single',
@@ -224,14 +185,8 @@ const base = {
                 avoidEscape: true,
             },
         ],
-        '@stylistic/rest-spread-spacing': [
-            2,
-            'never',
-        ],
-        '@stylistic/semi': [
-            2,
-            'always',
-        ],
+        '@stylistic/rest-spread-spacing': [2, 'never'],
+        '@stylistic/semi': [2, 'always'],
         '@stylistic/semi-spacing': [
             2,
             {
@@ -239,10 +194,7 @@ const base = {
                 after: true,
             },
         ],
-        '@stylistic/space-before-blocks': [
-            2,
-            'always',
-        ],
+        '@stylistic/space-before-blocks': [2, 'always'],
         '@stylistic/space-before-function-paren': [
             2,
             {
@@ -251,10 +203,7 @@ const base = {
                 asyncArrow: 'always',
             },
         ],
-        '@stylistic/space-in-parens': [
-            2,
-            'never',
-        ],
+        '@stylistic/space-in-parens': [2, 'never'],
         '@stylistic/space-infix-ops': 2,
         '@stylistic/space-unary-ops': [
             2,
@@ -263,15 +212,9 @@ const base = {
                 nonwords: false,
             },
         ],
-        '@stylistic/template-curly-spacing': [
-            2,
-            'never',
-        ],
+        '@stylistic/template-curly-spacing': [2, 'never'],
         '@stylistic/type-annotation-spacing': 2,
-        '@stylistic/wrap-iife': [
-            2,
-            'outside',
-        ],
+        '@stylistic/wrap-iife': [2, 'outside'],
         '@stylistic/wrap-regex': 2,
         '@typescript-eslint/array-type': [2, {default: 'array-simple'}],
         '@typescript-eslint/consistent-type-imports': ['error', {disallowTypeAnnotations: false}],
@@ -327,25 +270,13 @@ const base = {
         'block-scoped-var': 2,
         'capitalized-comments': 0,
         'class-methods-use-this': 0,
-        complexity: [
-            0,
-            10,
-        ],
+        complexity: [0, 10],
         'consistent-return': 2,
-        'consistent-this': [
-            2,
-            'self',
-        ],
+        'consistent-this': [2, 'self'],
         'constructor-super': 2,
-        curly: [
-            2,
-            'all',
-        ],
+        curly: [2, 'all'],
         'dot-notation': 2,
-        eqeqeq: [
-            2,
-            'smart',
-        ],
+        eqeqeq: [2, 'smart'],
         'func-name-matching': 0,
         'func-names': 2,
         'func-style': [
@@ -373,14 +304,7 @@ const base = {
             2,
             {
                 'newlines-between': 'always',
-                groups: [
-                    'builtin',
-                    'external',
-                    'internal',
-                    'sibling',
-                    'parent',
-                    'index',
-                ],
+                groups: ['builtin', 'external', 'internal', 'sibling', 'parent', 'index'],
                 pathGroups: [
                     {
                         pattern: '@mattermost/**',
@@ -436,10 +360,7 @@ const base = {
         'no-case-declarations': 2,
         'no-class-assign': 2,
         'no-compare-neg-zero': 2,
-        'no-cond-assign': [
-            2,
-            'except-parens',
-        ],
+        'no-cond-assign': [2, 'except-parens'],
         'no-console': 2,
         'no-const-assign': 2,
         'no-constant-binary-expression': 2,
@@ -507,10 +428,7 @@ const base = {
                 ],
             },
         ],
-        'no-return-assign': [
-            2,
-            'always',
-        ],
+        'no-return-assign': [2, 'always'],
         'no-return-await': 2,
         'no-script-url': 2,
         'no-self-assign': [
@@ -554,18 +472,9 @@ const base = {
         'no-void': 2,
         'no-warning-comments': 1,
         'no-with': 2,
-        'object-shorthand': [
-            2,
-            'always',
-        ],
-        'one-var': [
-            2,
-            'never',
-        ],
-        'operator-assignment': [
-            2,
-            'always',
-        ],
+        'object-shorthand': [2, 'always'],
+        'one-var': [2, 'never'],
+        'operator-assignment': [2, 'always'],
         'prefer-arrow-callback': 2,
         'prefer-const': 2,
         'prefer-destructuring': 0,

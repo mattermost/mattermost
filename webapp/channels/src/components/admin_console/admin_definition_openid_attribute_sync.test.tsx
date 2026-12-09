@@ -32,7 +32,14 @@ function getSetting(key: string): AdminDefinitionSetting {
     return setting;
 }
 
-function check(setting: AdminDefinitionSetting, prop: 'isHidden' | 'isDisabled', config: Partial<AdminConfig>, state: Record<string, unknown>, license: ClientLicense, access = consoleAccess) {
+function check(
+    setting: AdminDefinitionSetting,
+    prop: 'isHidden' | 'isDisabled',
+    config: Partial<AdminConfig>,
+    state: Record<string, unknown>,
+    license: ClientLicense,
+    access = consoleAccess,
+) {
     const fn = setting[prop] as Extract<Check, (...args: any[]) => boolean>;
     return fn(config, state, license, true, access);
 }

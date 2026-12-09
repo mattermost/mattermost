@@ -47,20 +47,23 @@ export default function PostAttributesHoverCard({attributes, onEdit}: Props) {
                 aria-hidden='true'
             />
             <ul className='PostAttributesHoverCard__list'>
-                {attributes.map(({field, value}) => value && (
-                    <li
-                        key={field.id}
-                        className='PostAttributesHoverCard__row'
-                    >
-                        <span className='PostAttributesHoverCard__name'>{getPropertyFieldLabel(field)}</span>
-                        <span className='PostAttributesHoverCard__value'>
-                            <PostAttributeText
-                                field={field}
-                                value={value}
-                            />
-                        </span>
-                    </li>
-                ))}
+                {attributes.map(
+                    ({field, value}) =>
+                        value && (
+                            <li
+                                key={field.id}
+                                className='PostAttributesHoverCard__row'
+                            >
+                                <span className='PostAttributesHoverCard__name'>{getPropertyFieldLabel(field)}</span>
+                                <span className='PostAttributesHoverCard__value'>
+                                    <PostAttributeText
+                                        field={field}
+                                        value={value}
+                                    />
+                                </span>
+                            </li>
+                        ),
+                )}
             </ul>
         </div>
     );

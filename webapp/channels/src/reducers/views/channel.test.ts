@@ -23,24 +23,18 @@ describe('Reducers.channel', () => {
     };
 
     test('Initial state', () => {
-        const nextState = channelReducer(
-            {},
-            {} as AnyAction,
-        );
+        const nextState = channelReducer({}, {} as AnyAction);
 
         expect(nextState).toEqual(initialState);
     });
 
     describe('channelPrefetchStatus', () => {
         test('should change status on dispatch of PREFETCH_POSTS_FOR_CHANNEL', () => {
-            const nextState = channelReducer(
-                initialState,
-                {
-                    type: ActionTypes.PREFETCH_POSTS_FOR_CHANNEL,
-                    channelId: 'channelId',
-                    status: 'success',
-                },
-            );
+            const nextState = channelReducer(initialState, {
+                type: ActionTypes.PREFETCH_POSTS_FOR_CHANNEL,
+                channelId: 'channelId',
+                status: 'success',
+            });
 
             expect(nextState).toEqual({
                 ...initialState,
@@ -58,12 +52,9 @@ describe('Reducers.channel', () => {
                 },
             };
 
-            const nextState = channelReducer(
-                modifiedState,
-                {
-                    type: GeneralTypes.WEBSOCKET_FAILURE,
-                },
-            );
+            const nextState = channelReducer(modifiedState, {
+                type: GeneralTypes.WEBSOCKET_FAILURE,
+            });
 
             expect(nextState).toEqual(initialState);
         });
@@ -76,12 +67,9 @@ describe('Reducers.channel', () => {
                 },
             };
 
-            const nextState = channelReducer(
-                modifiedState,
-                {
-                    type: GeneralTypes.WEBSOCKET_CLOSED,
-                },
-            );
+            const nextState = channelReducer(modifiedState, {
+                type: GeneralTypes.WEBSOCKET_CLOSED,
+            });
 
             expect(nextState).toEqual(initialState);
         });
@@ -94,12 +82,9 @@ describe('Reducers.channel', () => {
                 },
             };
 
-            const nextState = channelReducer(
-                modifiedState,
-                {
-                    type: UserTypes.LOGOUT_SUCCESS,
-                },
-            );
+            const nextState = channelReducer(modifiedState, {
+                type: UserTypes.LOGOUT_SUCCESS,
+            });
 
             expect(nextState).toEqual(initialState);
         });
@@ -113,13 +98,10 @@ describe('Reducers.channel', () => {
                 },
             };
 
-            const nextState = channelReducer(
-                modifiedState,
-                {
-                    type: ChannelTypes.LEAVE_CHANNEL,
-                    data: {id: '1'},
-                },
-            );
+            const nextState = channelReducer(modifiedState, {
+                type: ChannelTypes.LEAVE_CHANNEL,
+                data: {id: '1'},
+            });
 
             expect(nextState).toEqual(initialState);
         });
@@ -133,13 +115,10 @@ describe('Reducers.channel', () => {
                 },
             };
 
-            const nextState = channelReducer(
-                modifiedState,
-                {
-                    type: ChannelTypes.LEAVE_CHANNEL,
-                    data: {id: '2'},
-                },
-            );
+            const nextState = channelReducer(modifiedState, {
+                type: ChannelTypes.LEAVE_CHANNEL,
+                data: {id: '2'},
+            });
 
             expect(nextState).toEqual(modifiedState);
         });

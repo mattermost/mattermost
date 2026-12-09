@@ -24,34 +24,30 @@ const MarkdownImageExpand: React.FC<Props> = ({children, alt, isExpanded, postId
 
     return (
         <div className={wrapperClassName}>
-            {
-                isExpanded &&
+            {isExpanded && (
                 <>
                     <button
                         className='markdown-image-expand__collapse-button'
                         type='button'
                         onClick={handleToggleButtonClick}
                     >
-                        <span className='icon icon-menu-down'/>
+                        <span className='icon icon-menu-down' />
                     </button>
                     {children}
                 </>
-            }
+            )}
 
-            {
-                !isExpanded &&
+            {!isExpanded && (
                 <button
                     className='markdown-image-expand__expand-button'
                     type='button'
                     onClick={handleToggleButtonClick}
                 >
-                    <span className='icon icon-menu-right markdown-image-expand__expand-icon'/>
+                    <span className='icon icon-menu-right markdown-image-expand__expand-icon' />
 
-                    <span className='markdown-image-expand__alt-text'>
-                        {alt}
-                    </span>
+                    <span className='markdown-image-expand__alt-text'>{alt}</span>
                 </button>
-            }
+            )}
         </div>
     );
 };

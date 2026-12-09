@@ -30,7 +30,6 @@ export default function LoginOpenIdIcon(props: React.HTMLAttributes<HTMLSpanElem
                     fill='#AEB0B3'
                 />
             </svg>
-
         </span>
     );
 }

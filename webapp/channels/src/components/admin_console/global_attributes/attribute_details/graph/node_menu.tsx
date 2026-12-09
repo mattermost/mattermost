@@ -4,12 +4,7 @@
 import React, {useRef} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
-import {
-    ChevronRightIcon,
-    SitemapIcon,
-    SourceBranchIcon,
-    TrashCanOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {ChevronRightIcon, SitemapIcon, SourceBranchIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 
 import * as Menu from 'components/menu';
 import Input from 'components/widgets/inputs/input/input';
@@ -97,15 +92,13 @@ export function NodeMenu({
                         }}
                         maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
                         hasError={renameIsDuplicate}
-                        customMessage={renameIsDuplicate ?
-                            {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmedName})} :
-                            null}
+                        customMessage={renameIsDuplicate ? {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmedName})} : null}
                         data-testid='attributeGraphParentsPane__nameInput'
                         autoFocus={true}
                     />
                 </div>
             )}
-            <Menu.Separator className='attribute-graph-parents-pane__divider'/>
+            <Menu.Separator className='attribute-graph-parents-pane__divider' />
             <Menu.Item
                 id='attributeGraphParentsPane__openParents'
                 data-testid='attributeGraphParentsPane__openParents'
@@ -117,12 +110,16 @@ export function NodeMenu({
                         aria-hidden={true}
                     />
                 }
-                labels={<span><FormattedMessage {...messages.parents}/></span>}
-                trailingElements={(
+                labels={
+                    <span>
+                        <FormattedMessage {...messages.parents} />
+                    </span>
+                }
+                trailingElements={
                     <>
                         <span className='attribute-graph-parents-pane__nav-value'>
                             {parentCount === 0 ? (
-                                <FormattedMessage {...messages.topLevel}/>
+                                <FormattedMessage {...messages.topLevel} />
                             ) : (
                                 <FormattedMessage
                                     {...messages.parentCount}
@@ -130,9 +127,9 @@ export function NodeMenu({
                                 />
                             )}
                         </span>
-                        <ChevronRightIcon size={16}/>
+                        <ChevronRightIcon size={16} />
                     </>
-                )}
+                }
             />
             <Menu.Item
                 id='attributeGraphParentsPane__openChildren'
@@ -145,21 +142,21 @@ export function NodeMenu({
                         aria-hidden={true}
                     />
                 }
-                labels={<span><FormattedMessage {...messages.children}/></span>}
-                trailingElements={(
+                labels={
+                    <span>
+                        <FormattedMessage {...messages.children} />
+                    </span>
+                }
+                trailingElements={
                     <>
                         <span className='attribute-graph-parents-pane__nav-value'>
-                            {childCount === 0 ? (
-                                <FormattedMessage {...messages.none}/>
-                            ) : (
-                                childCount
-                            )}
+                            {childCount === 0 ? <FormattedMessage {...messages.none} /> : childCount}
                         </span>
-                        <ChevronRightIcon size={16}/>
+                        <ChevronRightIcon size={16} />
                     </>
-                )}
+                }
             />
-            <Menu.Separator className='attribute-graph-parents-pane__divider'/>
+            <Menu.Separator className='attribute-graph-parents-pane__divider' />
             <Menu.Item
                 isDestructive={true}
                 disabled={disabled}
@@ -171,7 +168,11 @@ export function NodeMenu({
                         aria-hidden={true}
                     />
                 }
-                labels={<span><FormattedMessage {...messages.deleteThisValue}/></span>}
+                labels={
+                    <span>
+                        <FormattedMessage {...messages.deleteThisValue} />
+                    </span>
+                }
             />
         </>
     );

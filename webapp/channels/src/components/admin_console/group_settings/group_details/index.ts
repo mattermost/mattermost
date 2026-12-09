@@ -17,12 +17,7 @@ import {
     unlinkGroupSyncable,
 } from 'mattermost-redux/actions/groups';
 import {getProfilesInGroup} from 'mattermost-redux/actions/users';
-import {
-    getGroup,
-    getGroupChannels,
-    getGroupMemberCount,
-    getGroupTeams,
-} from 'mattermost-redux/selectors/entities/groups';
+import {getGroup, getGroupChannels, getGroupMemberCount, getGroupTeams} from 'mattermost-redux/selectors/entities/groups';
 import {getProfilesInGroup as selectProfilesInGroup} from 'mattermost-redux/selectors/entities/users';
 
 import {setNavigationBlocked} from 'actions/admin_actions';

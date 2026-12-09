@@ -169,15 +169,17 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
                     data: {
                         id: 'policy1',
                         name: 'Policy 1',
-                        rules: [{
-                            actions: ['*'],
-                            expression: 'user.attributes.program in ["Alpha", "--------"]',
-                        }],
+                        rules: [
+                            {
+                                actions: ['*'],
+                                expression: 'user.attributes.program in ["Alpha", "--------"]',
+                            },
+                        ],
                     },
                 }),
             },
         };
-        renderWithContext(<PolicyDetails {...props}/>);
+        renderWithContext(<PolicyDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('This policy contains restricted values')).toBeInTheDocument();
@@ -186,7 +188,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
     });
 
     test('should not show masked values warning banner when no masked rows', async () => {
-        renderWithContext(<PolicyDetails {...defaultProps}/>);
+        renderWithContext(<PolicyDetails {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.queryByText('This policy contains restricted values')).not.toBeInTheDocument();
@@ -202,7 +204,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
             ],
         });
 
-        renderWithContext(<PolicyDetails {...defaultProps}/>);
+        renderWithContext(<PolicyDetails {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -246,7 +248,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
             },
         };
 
-        renderWithContext(<PolicyDetails {...props}/>);
+        renderWithContext(<PolicyDetails {...props} />);
 
         await waitFor(() => {
             const values = MockedTableEditor.mock.calls.map((call) => call[0].value);
@@ -283,7 +285,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
                     }),
                 },
             };
-            return renderWithContext(<PolicyDetails {...props}/>);
+            return renderWithContext(<PolicyDetails {...props} />);
         };
 
         test('shows as soon as a channel attribute is referenced, before any channel is assigned', async () => {
@@ -334,15 +336,17 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
                     data: {
                         id: 'policy1',
                         name: 'Policy 1',
-                        rules: [{
-                            actions: ['*'],
-                            expression: 'user.attributes.program in ["Alpha", "--------"]',
-                        }],
+                        rules: [
+                            {
+                                actions: ['*'],
+                                expression: 'user.attributes.program in ["Alpha", "--------"]',
+                            },
+                        ],
                     },
                 }),
             },
         };
-        renderWithContext(<PolicyDetails {...props}/>);
+        renderWithContext(<PolicyDetails {...props} />);
 
         // Banner present after initial load (Simple mode).
         await waitFor(() => {
@@ -374,15 +378,17 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
                     data: {
                         id: 'policy1',
                         name: 'Policy 1',
-                        rules: [{
-                            actions: ['*'],
-                            expression: 'user.attributes.program in ["Alpha", "Bravo"]',
-                        }],
+                        rules: [
+                            {
+                                actions: ['*'],
+                                expression: 'user.attributes.program in ["Alpha", "Bravo"]',
+                            },
+                        ],
                     },
                 }),
             },
         };
-        renderWithContext(<PolicyDetails {...props}/>);
+        renderWithContext(<PolicyDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Delete policy')).toBeInTheDocument();
@@ -395,7 +401,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
     // reachable through normal UI flow. Test only the no-masked-rows path here.
 
     test('should not show masked values warning in delete confirmation modal when no masked rows', async () => {
-        renderWithContext(<PolicyDetails {...defaultProps}/>);
+        renderWithContext(<PolicyDetails {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByText('Delete policy')).toBeInTheDocument();
@@ -421,7 +427,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
             },
         };
 
-        renderWithContext(<PolicyDetails {...props}/>);
+        renderWithContext(<PolicyDetails {...props} />);
 
         // Find and click the delete button
         await waitFor(() => {
@@ -470,13 +476,14 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
 
                 // child_ids lists channels first, then teams; with no channels the
                 // ids are the two team ids, resolved to names for the warning list.
-                getTeam: jest.fn().
-                    mockResolvedValueOnce({data: {id: 't1', display_name: 'Engineering'}}).
-                    mockResolvedValueOnce({data: {id: 't2', display_name: 'Design'}}),
+                getTeam: jest
+                    .fn()
+                    .mockResolvedValueOnce({data: {id: 't1', display_name: 'Engineering'}})
+                    .mockResolvedValueOnce({data: {id: 't2', display_name: 'Design'}}),
             },
         };
 
-        renderWithContext(<PolicyDetails {...props}/>);
+        renderWithContext(<PolicyDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Delete policy')).toBeInTheDocument();
@@ -507,7 +514,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
         // A page that links here (e.g. the per-team System Console page) may have
         // left navigationBlocked=true. If the editor inherits it, its own leave-guard
         // raises a spurious "Discard changes?" prompt even though nothing was edited.
-        renderWithContext(<PolicyDetails {...defaultProps}/>);
+        renderWithContext(<PolicyDetails {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSetNavigationBlocked).toHaveBeenCalledWith(false);
@@ -537,7 +544,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
                     }),
                 },
             };
-            return renderWithContext(<PolicyDetails {...props}/>);
+            return renderWithContext(<PolicyDetails {...props} />);
         };
 
         test('a double-quoted apostrophe value stays switchable back to Simple Mode', async () => {
@@ -551,10 +558,7 @@ describe('components/admin_console/access_control/policy_details/PolicyDetails',
         });
 
         test('an apostrophe multiselect "has any of" group stays switchable back to Simple Mode', async () => {
-            renderWithLoadedExpression(
-                '("Matt\'s" in user.attributes.program || "Phoenix" in user.attributes.program)',
-                'program',
-            );
+            renderWithLoadedExpression('("Matt\'s" in user.attributes.program || "Phoenix" in user.attributes.program)', 'program');
 
             await userEvent.click(await screen.findByText('Switch to Advanced Mode'));
 

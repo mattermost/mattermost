@@ -9,8 +9,6 @@ import type {RouteComponentProps} from 'react-router-dom';
 // fields now live in Manage Attributes as non-template fields. This keeps
 // the old bookmarked/linked URL working instead of falling through to the
 // admin console's unrelated default-page redirect.
-const UserAttributesRedirect: React.FC<RouteComponentProps> = ({match}) => (
-    <Redirect to={match.url.replace(/user_attributes\/?$/, 'manage_attributes')}/>
-);
+const UserAttributesRedirect: React.FC<RouteComponentProps> = ({match}) => <Redirect to={match.url.replace(/user_attributes\/?$/, 'manage_attributes')} />;
 
 export default UserAttributesRedirect;

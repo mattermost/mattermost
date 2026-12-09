@@ -76,7 +76,6 @@ const AlertSvg = (props: SvgProps) => (
             strokeLinecap='round'
         />
     </svg>
-
 );
 
 export default AlertSvg;

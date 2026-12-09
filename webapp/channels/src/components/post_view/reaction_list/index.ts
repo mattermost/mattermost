@@ -42,9 +42,12 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            toggleReaction,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                toggleReaction,
+            },
+            dispatch,
+        ),
     };
 }
 

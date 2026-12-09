@@ -42,17 +42,7 @@ export interface Props {
     loadMore: () => void;
 }
 
-const MemberList = ({
-    hasNextPage,
-    isNextPageLoading,
-    channel,
-    members,
-    searchTerms,
-    editing,
-    openDirectMessage,
-    fetchRemoteClusterInfo,
-    loadMore,
-}: Props) => {
+const MemberList = ({hasNextPage, isNextPageLoading, channel, members, searchTerms, editing, openDirectMessage, fetchRemoteClusterInfo, loadMore}: Props) => {
     const infiniteLoaderRef = useRef<InfiniteLoader | null>(null);
     const variableSizeListRef = useRef<VariableSizeList | null>(null);
     const [hasMounted, setHasMounted] = useState(false);
@@ -83,29 +73,29 @@ const MemberList = ({
         }
 
         switch (members[index].type) {
-        case ListItemType.FirstSeparator:
-            return 28;
-        case ListItemType.Separator:
-            return 16 + 28;
+            case ListItemType.FirstSeparator:
+                return 28;
+            case ListItemType.Separator:
+                return 16 + 28;
         }
 
         return 48;
     };
 
-    const totalMemberCount = useMemo(
-        () => members.filter((l) => l.type === ListItemType.Member).length,
-        [members],
-    );
+    const totalMemberCount = useMemo(() => members.filter((l) => l.type === ListItemType.Member).length, [members]);
 
-    const itemData: ItemData = useMemo(() => ({
-        members,
-        hasNextPage,
-        channel,
-        editing,
-        totalMemberCount,
-        openDirectMessage,
-        fetchRemoteClusterInfo,
-    }), [members, hasNextPage, channel, editing, totalMemberCount, openDirectMessage, fetchRemoteClusterInfo]);
+    const itemData: ItemData = useMemo(
+        () => ({
+            members,
+            hasNextPage,
+            channel,
+            editing,
+            totalMemberCount,
+            openDirectMessage,
+            fetchRemoteClusterInfo,
+        }),
+        [members, hasNextPage, channel, editing, totalMemberCount, openDirectMessage, fetchRemoteClusterInfo],
+    );
 
     if (members.length === 0) {
         return null;
@@ -121,7 +111,6 @@ const MemberList = ({
                     loadMoreItems={loadMoreItems}
                 >
                     {({onItemsRendered, ref}) => (
-
                         <VariableSizeList
                             itemCount={itemCount}
                             onItemsRendered={onItemsRendered}

@@ -69,79 +69,81 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
         for (const c of postWillRenderEmbedComponents) {
             if (c.match(embed)) {
                 const Component = c.component;
-                return this.props.isEmbedVisible && (
-                    <PluggableErrorBoundary pluginId={c.pluginId}>
-                        <Component
-                            embed={embed}
-                            webSocketClient={webSocketClient}
-                        />
-                    </PluggableErrorBoundary>
+                return (
+                    this.props.isEmbedVisible && (
+                        <PluggableErrorBoundary pluginId={c.pluginId}>
+                            <Component
+                                embed={embed}
+                                webSocketClient={webSocketClient}
+                            />
+                        </PluggableErrorBoundary>
+                    )
                 );
             }
         }
         switch (embed.type) {
-        case 'image':
-            if (!this.props.isEmbedVisible) {
-                return null;
-            }
-
-            return (
-                <PostImage
-                    imageMetadata={this.props.post.metadata.images[embed.url]}
-                    link={embed.url}
-                    post={this.props.post}
-                />
-            );
-
-        case 'message_attachment': {
-            const attachments = isMessageAttachmentArray(this.props.post.props?.attachments) ? this.props.post.props?.attachments : [];
-
-            return (
-                <MessageAttachmentList
-                    attachments={attachments}
-                    postId={this.props.post.id}
-                    options={this.props.options}
-                    imagesMetadata={this.props.post.metadata.images}
-                />
-            );
-        }
-
-        case 'opengraph':
-            if (YoutubeVideo.isYoutubeLink(embed.url)) {
+            case 'image':
                 if (!this.props.isEmbedVisible) {
                     return null;
                 }
 
                 return (
-                    <YoutubeVideo
-                        postId={this.props.post.id}
+                    <PostImage
+                        imageMetadata={this.props.post.metadata.images[embed.url]}
                         link={embed.url}
-                        show={this.props.isEmbedVisible}
+                        post={this.props.post}
+                    />
+                );
+
+            case 'message_attachment': {
+                const attachments = isMessageAttachmentArray(this.props.post.props?.attachments) ? this.props.post.props?.attachments : [];
+
+                return (
+                    <MessageAttachmentList
+                        attachments={attachments}
+                        postId={this.props.post.id}
+                        options={this.props.options}
+                        imagesMetadata={this.props.post.metadata.images}
                     />
                 );
             }
 
-            return (
-                <PostAttachmentOpenGraph
-                    postId={this.props.post.id}
-                    link={embed.url}
-                    isEmbedVisible={this.props.isEmbedVisible}
-                    post={this.props.post}
-                    toggleEmbedVisibility={this.toggleEmbedVisibility}
-                />
-            );
-        case 'permalink':
-            if (embed.data && 'post_id' in embed.data && embed.data.post_id) {
+            case 'opengraph':
+                if (YoutubeVideo.isYoutubeLink(embed.url)) {
+                    if (!this.props.isEmbedVisible) {
+                        return null;
+                    }
+
+                    return (
+                        <YoutubeVideo
+                            postId={this.props.post.id}
+                            link={embed.url}
+                            show={this.props.isEmbedVisible}
+                        />
+                    );
+                }
+
                 return (
-                    <PostMessagePreview
-                        metadata={embed.data}
-                        handleFileDropdownOpened={this.props.handleFileDropdownOpened}
+                    <PostAttachmentOpenGraph
+                        postId={this.props.post.id}
+                        link={embed.url}
+                        isEmbedVisible={this.props.isEmbedVisible}
+                        post={this.props.post}
+                        toggleEmbedVisibility={this.toggleEmbedVisibility}
                     />
                 );
-            }
-            return null;
-        default:
-            return null;
+            case 'permalink':
+                if (embed.data && 'post_id' in embed.data && embed.data.post_id) {
+                    return (
+                        <PostMessagePreview
+                            metadata={embed.data}
+                            handleFileDropdownOpened={this.props.handleFileDropdownOpened}
+                        />
+                    );
+                }
+                return null;
+            default:
+                return null;
         }
     };
 
@@ -170,14 +172,16 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
                 return (
                     <>
                         {this.props.children}
-                        <InteractiveMessages post={this.props.post}/>
+                        <InteractiveMessages post={this.props.post} />
                     </>
                 );
             }
         }
 
         if (this.props.appsEnabled) {
-            const appEmbeds = isArrayOf<AppBinding>(this.props.post.props?.app_bindings, isAppBinding) ? validateBindings(this.props.post.props?.app_bindings) : [];
+            const appEmbeds = isArrayOf<AppBinding>(this.props.post.props?.app_bindings, isAppBinding)
+                ? validateBindings(this.props.post.props?.app_bindings)
+                : [];
             if (appEmbeds.length) {
                 // TODO Put some log / message if the form is not valid?
                 return (
@@ -194,13 +198,13 @@ class PostBodyAdditionalContent extends React.PureComponent<Props & WrappedCompo
 
         if (embed) {
             const toggleable = this.isEmbedToggleable(embed);
-            const prependToggle = (/^\s*https?:\/\/.*$/).test(this.props.post.message);
+            const prependToggle = /^\s*https?:\/\/.*$/.test(this.props.post.message);
 
             return (
                 <div>
-                    {(toggleable && prependToggle) && this.renderToggle(true)}
+                    {toggleable && prependToggle && this.renderToggle(true)}
                     {this.props.children}
-                    {(toggleable && !prependToggle) && this.renderToggle(false)}
+                    {toggleable && !prependToggle && this.renderToggle(false)}
                     {this.renderEmbed(embed)}
                 </div>
             );

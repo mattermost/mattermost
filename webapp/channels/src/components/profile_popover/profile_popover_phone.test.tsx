@@ -61,7 +61,7 @@ describe('components/ProfilePopoverPhone', () => {
                 custom_profile_attributes: {},
             }),
         };
-        const {container} = renderWithContext(<ProfilePopoverPhone {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverPhone {...props} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -75,12 +75,12 @@ describe('components/ProfilePopoverPhone', () => {
                 },
             }),
         };
-        const {container} = renderWithContext(<ProfilePopoverPhone {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverPhone {...props} />);
         expect(container.firstChild).toBeNull();
     });
 
     test('should render phone with icon', () => {
-        renderWithContext(<ProfilePopoverPhone {...baseProps}/>);
+        renderWithContext(<ProfilePopoverPhone {...baseProps} />);
 
         const phone = '+1 (555) 123-4567';
         const phoneLink = screen.getByText(phone);
@@ -100,7 +100,7 @@ describe('components/ProfilePopoverPhone', () => {
                 },
             }),
         };
-        renderWithContext(<ProfilePopoverPhone {...props}/>);
+        renderWithContext(<ProfilePopoverPhone {...props} />);
 
         const phone = '+44 20 7123 4567';
         const phoneLink = screen.getByText(phone);
@@ -109,7 +109,7 @@ describe('components/ProfilePopoverPhone', () => {
     });
 
     test('should open phone dialer when clicked', async () => {
-        renderWithContext(<ProfilePopoverPhone {...baseProps}/>);
+        renderWithContext(<ProfilePopoverPhone {...baseProps} />);
 
         const phone = '+1 (555) 123-4567';
         const phoneLink = screen.getByText(phone);
@@ -120,7 +120,7 @@ describe('components/ProfilePopoverPhone', () => {
     });
 
     test('should prevent default click behavior', async () => {
-        renderWithContext(<ProfilePopoverPhone {...baseProps}/>);
+        renderWithContext(<ProfilePopoverPhone {...baseProps} />);
 
         const phone = '+1 (555) 123-4567';
         const phoneLink = screen.getByText(phone);

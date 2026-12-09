@@ -38,11 +38,9 @@ jest.mock('hooks/useEnabledSessionAttributeFields', () => ({
 // failed save, and the `onChange` prop is used (via mock.calls) to populate it.
 jest.mock('components/admin_console/access_control/editors/table_editor/table_editor', () => {
     const React = require('react');
-    return jest.fn((props: {value: string}) => React.createElement(
-        'div',
-        {'data-testid': 'table-editor'},
-        React.createElement('span', {'data-testid': 'table-editor-value'}, props.value),
-    ));
+    return jest.fn((props: {value: string}) =>
+        React.createElement('div', {'data-testid': 'table-editor'}, React.createElement('span', {'data-testid': 'table-editor-value'}, props.value)),
+    );
 });
 
 // Render the dropdown menus inline so their items can be clicked directly.
@@ -52,12 +50,7 @@ jest.mock('components/menu', () => {
         createMenuIconButtonTrigger: () => 'button',
         Container: ({children, menuButton}: any) => {
             const {class: className, dataTestId, children: btnChildren, as, ...rest} = menuButton || {}; // eslint-disable-line @typescript-eslint/no-unused-vars
-            return React.createElement(
-                'div',
-                null,
-                React.createElement('button', {className, 'data-testid': dataTestId, ...rest}, btnChildren),
-                children,
-            );
+            return React.createElement('div', null, React.createElement('button', {className, 'data-testid': dataTestId, ...rest}, btnChildren), children);
         },
         Item: ({id, onClick, labels}: any) => React.createElement('button', {'data-testid': id, onClick}, labels),
     };
@@ -180,7 +173,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
     };
 
     const openNewRuleEditor = async () => {
-        const view = renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        const view = renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         const addRuleButton = await screen.findByTestId('permissions-policy-add-rule');
         await waitFor(() => expect(addRuleButton).toBeEnabled());
@@ -194,16 +187,18 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
     const openExistingRuleEditor = async (props = baseProps) => {
         mockActions.getChannelPolicy.mockResolvedValue({
             data: {
-                rules: [{
-                    name: 'Existing rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: 'user.attributes.team == "eng"',
-                }],
+                rules: [
+                    {
+                        name: 'Existing rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: 'user.attributes.team == "eng"',
+                    },
+                ],
             },
         });
 
-        const view = renderWithContext(<ChannelSettingsPermissionsPolicyTab {...props}/>, initialState);
+        const view = renderWithContext(<ChannelSettingsPermissionsPolicyTab {...props} />, initialState);
 
         await userEvent.click(await screen.findByText('Existing rule'));
         await screen.findByTestId('permissions-policy-editor');
@@ -228,10 +223,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
     };
 
     test('says board rather than channel for a board', async () => {
-        renderWithContext(
-            <ChannelSettingsPermissionsPolicyTab {...baseProps}/>,
-            mergeObjects(initialState, boardChannelsState(baseProps.channel.id)),
-        );
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, mergeObjects(initialState, boardChannelsState(baseProps.channel.id)));
 
         expect(await screen.findByText('Board permission rules')).toBeInTheDocument();
         expect(screen.queryByText('Channel permission rules')).not.toBeInTheDocument();
@@ -251,16 +243,11 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
 
     test('merges the fetched enabled session attributes into the rule editor picker', async () => {
         mockActions.getAccessControlFields.mockResolvedValue({
-            data: [
-                {id: 'u1', name: 'department', group_id: 'custom_profile_attributes', object_type: 'user', attrs: {managed: 'admin'}},
-            ],
+            data: [{id: 'u1', name: 'department', group_id: 'custom_profile_attributes', object_type: 'user', attrs: {managed: 'admin'}}],
         });
         mockUseEnabledSessionAttributeFields.mockReturnValue([makeSessionField('s1', 'network_name')]);
 
-        renderWithContext(
-            <ChannelSettingsPermissionsPolicyTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         const addRuleButton = await screen.findByTestId('permissions-policy-add-rule');
         await waitFor(() => {
@@ -281,16 +268,11 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
 
     test('shows no session attributes when none are enabled', async () => {
         mockActions.getAccessControlFields.mockResolvedValue({
-            data: [
-                {id: 'u1', name: 'department', group_id: 'custom_profile_attributes', object_type: 'user', attrs: {managed: 'admin'}},
-            ],
+            data: [{id: 'u1', name: 'department', group_id: 'custom_profile_attributes', object_type: 'user', attrs: {managed: 'admin'}}],
         });
         mockUseEnabledSessionAttributeFields.mockReturnValue([]);
 
-        renderWithContext(
-            <ChannelSettingsPermissionsPolicyTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         const addRuleButton = await screen.findByTestId('permissions-policy-add-rule');
         await waitFor(() => {
@@ -415,18 +397,20 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         mockActions.getChannelPolicy.mockResolvedValue({
             data: {
                 id: 'channel_id',
-                rules: [{
-                    name: 'Only rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: 'user.attributes.department == "eng"',
-                }],
+                rules: [
+                    {
+                        name: 'Only rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: 'user.attributes.department == "eng"',
+                    },
+                ],
                 imports: [],
             },
         });
         mockActions.deleteChannelPolicy.mockResolvedValue({data: true});
 
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         // Delete the only rule from the list.
         await userEvent.click(await screen.findByTestId(/^permissions-policy-row-delete-/));
@@ -455,28 +439,32 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
             data: {
                 id: 'channel_id',
                 active: true,
-                rules: [{
-                    name: 'Only rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: 'user.attributes.department == "eng"',
-                }],
+                rules: [
+                    {
+                        name: 'Only rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: 'user.attributes.department == "eng"',
+                    },
+                ],
                 imports: [],
             },
         });
         mockActions.deleteChannelPolicy.mockResolvedValue({data: true});
         mockActions.saveChannelPolicy.mockResolvedValue({
             data: {
-                rules: [{
-                    name: 'Recreated rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: EXPRESSION,
-                }],
+                rules: [
+                    {
+                        name: 'Recreated rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: EXPRESSION,
+                    },
+                ],
             },
         });
 
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         // Delete the only rule and persist (triggers channel-policy delete).
         await userEvent.click(await screen.findByTestId(/^permissions-policy-row-delete-/));
@@ -530,7 +518,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         });
         mockActions.saveChannelPolicy.mockResolvedValue({data: {rules: [{actions: ['membership'], expression: 'user.attributes.team == "ops"'}]}});
 
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         // Remove the single permission rule (the membership rule is not listed here).
         await userEvent.click(await screen.findByTestId(/^permissions-policy-row-delete-/));
@@ -554,18 +542,20 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         mockActions.getChannelPolicy.mockResolvedValue({
             data: {
                 id: 'channel_id',
-                rules: [{
-                    name: 'Only rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: 'user.attributes.department == "eng"',
-                }],
+                rules: [
+                    {
+                        name: 'Only rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: 'user.attributes.department == "eng"',
+                    },
+                ],
                 imports: [],
             },
         });
         mockActions.deleteChannelPolicy.mockResolvedValue({error: {status_code: 404}});
 
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         await userEvent.click(await screen.findByTestId(/^permissions-policy-row-delete-/));
         await userEvent.click(await screen.findByTestId('SaveChangesPanel__save-btn'));
@@ -580,18 +570,20 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         mockActions.getChannelPolicy.mockResolvedValue({
             data: {
                 id: 'channel_id',
-                rules: [{
-                    name: 'Only rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: 'user.attributes.department == "eng"',
-                }],
+                rules: [
+                    {
+                        name: 'Only rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: 'user.attributes.department == "eng"',
+                    },
+                ],
                 imports: ['parent-policy-id'],
             },
         });
         mockActions.saveChannelPolicy.mockResolvedValue({data: {rules: [], imports: ['parent-policy-id']}});
 
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         await userEvent.click(await screen.findByTestId(/^permissions-policy-row-delete-/));
         await userEvent.click(await screen.findByTestId('SaveChangesPanel__save-btn'));
@@ -611,18 +603,20 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         mockActions.getChannelPolicy.mockResolvedValue({
             data: {
                 id: 'channel_id',
-                rules: [{
-                    name: 'Only rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: 'user.attributes.department == "eng"',
-                }],
+                rules: [
+                    {
+                        name: 'Only rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: 'user.attributes.department == "eng"',
+                    },
+                ],
                 imports: [],
             },
         });
         mockActions.deleteChannelPolicy.mockResolvedValue({error: {message: 'boom', status_code: 500}});
 
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         await userEvent.click(await screen.findByTestId(/^permissions-policy-row-delete-/));
         await userEvent.click(await screen.findByTestId('SaveChangesPanel__save-btn'));
@@ -636,16 +630,18 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         // edit path are exercised.
         mockActions.getChannelPolicy.mockResolvedValue({
             data: {
-                rules: [{
-                    name: 'Existing rule',
-                    role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-                    actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
-                    expression: 'user.attributes.team == "eng"',
-                }],
+                rules: [
+                    {
+                        name: 'Existing rule',
+                        role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                        actions: [ACCESS_CONTROL_ACTION_UPLOAD_FILE],
+                        expression: 'user.attributes.team == "eng"',
+                    },
+                ],
             },
         });
 
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
         // Open the existing rule from the list.
         await userEvent.click(await screen.findByText('Existing rule'));
@@ -692,7 +688,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab'
         it('still reports a genuine load failure when not read-only', async () => {
             mockActions.getChannelPolicy.mockResolvedValue({error: {status_code: 500, message: 'boom'}});
 
-            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, initialState);
+            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, initialState);
 
             expect(await screen.findByTestId('permissions-policy-load-error')).toBeInTheDocument();
             expect(screen.queryByTestId('permissions-policy-read-only')).not.toBeInTheDocument();
@@ -880,10 +876,12 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
 
         mockActions.simulatePolicyForUsers.mockResolvedValue({
             data: {
-                results: [{
-                    user: {id: 'current_user_id'},
-                    decisions: {[ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS]: {decision: true}},
-                }],
+                results: [
+                    {
+                        user: {id: 'current_user_id'},
+                        decisions: {[ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS]: {decision: true}},
+                    },
+                ],
                 total: 1,
             },
         });
@@ -897,7 +895,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
     });
 
     const openEditor = async (state: typeof baseState = baseState) => {
-        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, state);
+        renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, state);
         const addRuleButton = await screen.findByTestId('permissions-policy-add-rule');
         await waitFor(() => expect(addRuleButton).toBeEnabled());
         await userEvent.click(addRuleButton);
@@ -1009,10 +1007,12 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
 
         const selfDecision = (decision: boolean, action = ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS) => ({
             data: {
-                results: [{
-                    user: {id: 'current_user_id'},
-                    decisions: {[action]: {decision}},
-                }],
+                results: [
+                    {
+                        user: {id: 'current_user_id'},
+                        decisions: {[action]: {decision}},
+                    },
+                ],
                 total: 1,
             },
         });
@@ -1021,7 +1021,7 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
         // by default) and clicks through to the confirmation.
         const authorAccessChannelRule = async (state: object, channel?: Channel, ruleActions = [ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS]) => {
             const props = channel ? {...baseProps, channel} : baseProps;
-            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...props}/>, state);
+            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...props} />, state);
 
             const addRuleButton = await screen.findByTestId('permissions-policy-add-rule');
             await waitFor(() => expect(addRuleButton).toBeEnabled());
@@ -1107,18 +1107,21 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
         test('guards a public channel too', async () => {
             mockActions.simulatePolicyForUsers.mockResolvedValue(selfDecision(false));
 
-            await authorAccessChannelRule(stateWith(), TestHelper.getChannelMock({
-                id: 'channel_id',
-                type: 'O',
-                display_name: 'Public Channel',
-            }));
+            await authorAccessChannelRule(
+                stateWith(),
+                TestHelper.getChannelMock({
+                    id: 'channel_id',
+                    type: 'O',
+                    display_name: 'Public Channel',
+                }),
+            );
 
             expect(await screen.findByText('Cannot save permission rules')).toBeInTheDocument();
             expect(mockActions.saveChannelPolicy).not.toHaveBeenCalled();
         });
 
         test('does not simulate for a policy without channel_read_access', async () => {
-            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps}/>, stateWith());
+            renderWithContext(<ChannelSettingsPermissionsPolicyTab {...baseProps} />, stateWith());
 
             const addRuleButton = await screen.findByTestId('permissions-policy-add-rule');
             await waitFor(() => expect(addRuleButton).toBeEnabled());
@@ -1188,7 +1191,11 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
 
             await authorAccessChannelRule(stateWith({roles: 'system_user'}), undefined, [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]);
 
-            expect(await screen.findByText('You cannot save these rules because they would remove your own ability to manage this channel. Update the Manage channel rules so that you still satisfy them, then try again.')).toBeInTheDocument();
+            expect(
+                await screen.findByText(
+                    'You cannot save these rules because they would remove your own ability to manage this channel. Update the Manage channel rules so that you still satisfy them, then try again.',
+                ),
+            ).toBeInTheDocument();
             expect(mockActions.saveChannelPolicy).not.toHaveBeenCalled();
             const params = mockActions.simulatePolicyForUsers.mock.calls[0][0];
             expect(params.actions).toEqual([ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]);
@@ -1197,18 +1204,23 @@ describe('components/channel_settings_modal/ChannelSettingsPermissionsPolicyTab 
         test('checks both actions in one simulation when the rules carry both', async () => {
             mockActions.simulatePolicyForUsers.mockResolvedValue({
                 data: {
-                    results: [{
-                        user: {id: 'current_user_id'},
-                        decisions: {
-                            [ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS]: {decision: true},
-                            [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]: {decision: true},
+                    results: [
+                        {
+                            user: {id: 'current_user_id'},
+                            decisions: {
+                                [ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS]: {decision: true},
+                                [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]: {decision: true},
+                            },
                         },
-                    }],
+                    ],
                     total: 1,
                 },
             });
 
-            await authorAccessChannelRule(stateWith({roles: 'system_user'}), undefined, [ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS, ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]);
+            await authorAccessChannelRule(stateWith({roles: 'system_user'}), undefined, [
+                ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS,
+                ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
+            ]);
 
             await waitFor(() => expect(mockActions.saveChannelPolicy).toHaveBeenCalledTimes(1));
             expect(mockActions.simulatePolicyForUsers).toHaveBeenCalledTimes(1);

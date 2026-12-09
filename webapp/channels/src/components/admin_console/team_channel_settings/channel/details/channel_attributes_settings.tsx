@@ -13,7 +13,13 @@ import {PropertyTypes} from 'mattermost-redux/action_types';
 import {Client4} from 'mattermost-redux/client';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
 import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
-import {canMoveToOption, getPropertyFieldChangePolicy, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {
+    canMoveToOption,
+    getPropertyFieldChangePolicy,
+    getPropertyFieldLabel,
+    isPropertyFieldRequired,
+    isPropertyValueSet,
+} from 'mattermost-redux/utils/property_utils';
 
 import {hasEditor} from 'components/channel_attributes/channel_attribute_editor_support';
 import useCanSetChannelAttributes from 'components/common/hooks/useCanSetChannelAttributes';
@@ -98,7 +104,16 @@ function selectedOptionIds(rawValue: unknown): string[] {
  * Attributes and Channel Info use: a bordered dropdown with wrapping value
  * chips for select/multiselect/rank, and the hierarchical picker for graph.
  */
-const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, onMissingRequiredChange, onCheckingRequiredChange, onRequiredCheckFailedChange, showRequiredErrors}: Props) => {
+const ChannelAttributesSettings = ({
+    channelId,
+    isDisabled,
+    isSaving,
+    onChange,
+    onMissingRequiredChange,
+    onCheckingRequiredChange,
+    onRequiredCheckFailedChange,
+    showRequiredErrors,
+}: Props) => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
@@ -115,21 +130,23 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
         }
         setValuesLoaded(false);
         setValuesFailed(false);
-        Client4.getPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId).then((values) => {
-            if (values && values.length > 0) {
-                dispatch({
-                    type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
-                    data: {values},
-                });
-            }
-            setValuesLoaded(true);
-        }).catch(() => {
-            // Fields still render with "Not set"; a fetch failure here should
-            // not hide the whole section. It also must not read as "every value
-            // empty", which would block Save on a channel that is fully set.
-            setValuesFailed(true);
-            setValuesLoaded(true);
-        });
+        Client4.getPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId)
+            .then((values) => {
+                if (values && values.length > 0) {
+                    dispatch({
+                        type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
+                        data: {values},
+                    });
+                }
+                setValuesLoaded(true);
+            })
+            .catch(() => {
+                // Fields still render with "Not set"; a fetch failure here should
+                // not hide the whole section. It also must not read as "every value
+                // empty", which would block Save on a channel that is fully set.
+                setValuesFailed(true);
+                setValuesLoaded(true);
+            });
     }, [enabled, channelId, dispatch]);
 
     const attributes = useResolvedChannelAttributes(channelId);
@@ -146,18 +163,21 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
     // An edit that lands back on the saved value is dropped rather than
     // sent: the server refuses some same-value writes (e.g. under a
     // directional change policy), which would fail the whole save.
-    const handleFieldChange = useCallback((fieldId: string, value: PendingChannelAttributeValue) => {
-        setPending((prev) => {
-            const next = {...prev};
-            if (samePropertyValue(value, savedValues.get(fieldId))) {
-                Reflect.deleteProperty(next, fieldId);
-            } else {
-                next[fieldId] = value;
-            }
-            onChange(next);
-            return next;
-        });
-    }, [onChange, savedValues]);
+    const handleFieldChange = useCallback(
+        (fieldId: string, value: PendingChannelAttributeValue) => {
+            setPending((prev) => {
+                const next = {...prev};
+                if (samePropertyValue(value, savedValues.get(fieldId))) {
+                    Reflect.deleteProperty(next, fieldId);
+                } else {
+                    next[fieldId] = value;
+                }
+                onChange(next);
+                return next;
+            });
+        },
+        [onChange, savedValues],
+    );
 
     // Empty until the channel's values load, so a slow fetch never reads as
     // every required attribute being unset. A failed fetch counts the same:
@@ -216,7 +236,10 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
         <AdminPanel
             id='channel_attributes_settings'
             title={defineMessage({id: 'admin.channel_settings.channel_detail.attributesTitle', defaultMessage: 'Channel attributes'})}
-            subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.attributesDescription', defaultMessage: 'Set this channel\'s value for each channel attribute.'})}
+            subtitle={defineMessage({
+                id: 'admin.channel_settings.channel_detail.attributesDescription',
+                defaultMessage: "Set this channel's value for each channel attribute.",
+            })}
         >
             <div
                 className='ChannelAttributesSettings AdminPanel__content'
@@ -290,7 +313,9 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                         // pluggable trigger renderer) so both consumers stay in sync.
                         const isMulti = field.type === 'multiselect';
                         const selectedIds = selectedOptionIds(rawValue);
-                        const selectedOptions = selectedIds.map((id) => options.find((option) => option.id === id)).filter((option): option is PropertyFieldOption => Boolean(option));
+                        const selectedOptions = selectedIds
+                            .map((id) => options.find((option) => option.id === id))
+                            .filter((option): option is PropertyFieldOption => Boolean(option));
 
                         const handlePick = (optionId: string) => {
                             if (isMulti) {
@@ -334,7 +359,13 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                                                     className='ChannelAttributesSettings__chipRemove'
                                                                     role='button'
                                                                     tabIndex={0}
-                                                                    aria-label={formatMessage({id: 'admin.channel_settings.channel_detail.attributes.remove_value', defaultMessage: 'Remove {value}'}, {value: option.name})}
+                                                                    aria-label={formatMessage(
+                                                                        {
+                                                                            id: 'admin.channel_settings.channel_detail.attributes.remove_value',
+                                                                            defaultMessage: 'Remove {value}',
+                                                                        },
+                                                                        {value: option.name},
+                                                                    )}
 
                                                                     // Inside the trigger button: pointerdown must be canceled
                                                                     // or the button activates and reopens the menu the removal
@@ -359,7 +390,7 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                                                         }
                                                                     }}
                                                                 >
-                                                                    <CloseCircleIcon size={14}/>
+                                                                    <CloseCircleIcon size={14} />
                                                                 </span>
                                                             )}
                                                         </span>
@@ -373,7 +404,7 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                                     />
                                                 </span>
                                             )}
-                                            <ChevronDownIcon size={16}/>
+                                            <ChevronDownIcon size={16} />
                                         </span>
                                     ),
                                 }}
@@ -388,12 +419,14 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                         id={`${inputId}-${option.id}`}
                                         data-testid={option === reachableOptions[0] ? inputId : undefined}
                                         labels={<span>{option.name}</span>}
-                                        trailingElements={selectedIds.includes(option.id) ? (
-                                            <CheckIcon
-                                                size={16}
-                                                aria-hidden={true}
-                                            />
-                                        ) : undefined}
+                                        trailingElements={
+                                            selectedIds.includes(option.id) ? (
+                                                <CheckIcon
+                                                    size={16}
+                                                    aria-hidden={true}
+                                                />
+                                            ) : undefined
+                                        }
                                         onClick={() => handlePick(option.id)}
                                     />
                                 ))}
@@ -418,9 +451,7 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                             key={field.id}
                             data-testid={`channelAttributesSettingsRow-${field.name}`}
                         >
-                            <label htmlFor={field.type === 'date' || field.type === 'user' || field.type === 'multiuser' ? undefined : inputId}>
-                                {label}
-                            </label>
+                            <label htmlFor={field.type === 'date' || field.type === 'user' || field.type === 'multiuser' ? undefined : inputId}>{label}</label>
                             {control}
                             {showRequiredError && (
                                 <span

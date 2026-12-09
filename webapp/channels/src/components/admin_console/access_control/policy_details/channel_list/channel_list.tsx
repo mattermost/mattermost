@@ -70,16 +70,13 @@ class ChannelList extends React.PureComponent<Props, State> {
             cursorHistory: [],
         };
 
-        this.searchDebounced = debounce(
-            async () => {
-                const {policyId, searchTerm, filters, actions} = this.props;
-                if (policyId) {
-                    await actions.searchChannels(policyId, searchTerm, filters);
-                }
-                this.setState({loading: false});
-            },
-            Constants.SEARCH_TIMEOUT_MILLISECONDS,
-        );
+        this.searchDebounced = debounce(async () => {
+            const {policyId, searchTerm, filters, actions} = this.props;
+            if (policyId) {
+                await actions.searchChannels(policyId, searchTerm, filters);
+            }
+            this.setState({loading: false});
+        }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
     }
 
     componentDidMount = () => {
@@ -191,12 +188,12 @@ class ChannelList extends React.PureComponent<Props, State> {
     private getVisibleTotalCount = (): number => {
         const {channelsToAdd, totalCount} = this.props;
         const channelsToAddCount = Object.keys(channelsToAdd).length;
-        return (totalCount + channelsToAddCount);
+        return totalCount + channelsToAddCount;
     };
 
     public getPaginationProps = (): {startCount: number; endCount: number; total: number} => {
         const {page} = this.state;
-        const startCount = (page * PAGE_SIZE) + 1;
+        const startCount = page * PAGE_SIZE + 1;
         const total = this.getVisibleTotalCount();
         const endCount = Math.min((page + 1) * PAGE_SIZE, total);
 
@@ -211,7 +208,7 @@ class ChannelList extends React.PureComponent<Props, State> {
         onRemoveCallback(channel);
 
         const {endCount} = this.getPaginationProps();
-        if (endCount > this.getVisibleTotalCount() && (endCount % PAGE_SIZE) === 1 && page > 0) {
+        if (endCount > this.getVisibleTotalCount() && endCount % PAGE_SIZE === 1 && page > 0) {
             this.setState({page: page - 1});
         }
     };
@@ -264,10 +261,10 @@ class ChannelList extends React.PureComponent<Props, State> {
         const {startCount, endCount} = this.getPaginationProps();
 
         // Get all visible channels
-        const channelsToDisplay = [
-            ...Object.values(channelsToAdd),
-            ...channels.filter((channel) => !channelsToRemove[channel.id]),
-        ].slice(startCount - 1, endCount);
+        const channelsToDisplay = [...Object.values(channelsToAdd), ...channels.filter((channel) => !channelsToRemove[channel.id])].slice(
+            startCount - 1,
+            endCount,
+        );
 
         if (channelsToDisplay.length === 0) {
             return {allActive: false, allInactive: false, mixed: false};
@@ -296,10 +293,10 @@ class ChannelList extends React.PureComponent<Props, State> {
         }
 
         // Get all visible channels
-        const channelsToDisplay = [
-            ...Object.values(channelsToAdd),
-            ...channels.filter((channel) => !channelsToRemove[channel.id]),
-        ].slice(startCount - 1, endCount);
+        const channelsToDisplay = [...Object.values(channelsToAdd), ...channels.filter((channel) => !channelsToRemove[channel.id])].slice(
+            startCount - 1,
+            endCount,
+        );
 
         const {allActive} = this.getAllChannelsAutoAddStatus();
         const newStatus = !allActive; // If all are active, make them inactive; otherwise make them all active
@@ -386,7 +383,7 @@ class ChannelList extends React.PureComponent<Props, State> {
                                 defaultMessage: 'Channel administrators can modify this setting',
                             })}
                         >
-                            <i className='icon icon-information-outline ChannelList__autoAddInfoIcon'/>
+                            <i className='icon icon-information-outline ChannelList__autoAddInfoIcon' />
                         </WithTooltip>
                     </div>
                 ),
@@ -412,10 +409,10 @@ class ChannelList extends React.PureComponent<Props, State> {
         const {startCount, endCount} = this.getPaginationProps();
 
         // Combine channels to add with existing channels
-        const channelsToDisplay = [
-            ...Object.values(channelsToAdd),
-            ...channels.filter((channel) => !channelsToRemove[channel.id]),
-        ].slice(startCount - 1, endCount);
+        const channelsToDisplay = [...Object.values(channelsToAdd), ...channels.filter((channel) => !channelsToRemove[channel.id])].slice(
+            startCount - 1,
+            endCount,
+        );
 
         return channelsToDisplay.map((channel) => {
             const iconToDisplay = (
@@ -446,9 +443,7 @@ class ChannelList extends React.PureComponent<Props, State> {
                         >
                             {iconToDisplay}
                             <div className='ChannelList__nameText'>
-                                <b id={`display-name-channel-${channel.id}`}>
-                                    {channel.display_name}
-                                </b>
+                                <b id={`display-name-channel-${channel.id}`}>{channel.display_name}</b>
                             </div>
                         </div>
                     ),
@@ -532,11 +527,13 @@ class ChannelList extends React.PureComponent<Props, State> {
             },
         };
 
-        const filterProps = this.props.hideTeamColumn ? undefined : {
-            options: filterOptions,
-            keys: ['teams'],
-            onFilter: this.onFilter,
-        };
+        const filterProps = this.props.hideTeamColumn
+            ? undefined
+            : {
+                  options: filterOptions,
+                  keys: ['teams'],
+                  onFilter: this.onFilter,
+              };
 
         return (
             <div className='AccessControlPolicyChannelsList'>

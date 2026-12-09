@@ -25,7 +25,7 @@ export const getFilesDropdownPluginMenuItems = createSelector(
     'getFilesDropdownPluginMenuItems',
     (state: GlobalState) => state.plugins.components.FilesDropdown,
     (components) => {
-        return (components || []);
+        return components || [];
     },
 );
 
@@ -229,18 +229,12 @@ export const getSearchButtons = createSelector(
  * Plugin search types that should be shown before, and selected over, the built-in keyword search types,
  * ordered from highest to lowest priority.
  */
-export const getPrimarySearchButtons = createSelector(
-    'getPrimarySearchButtons',
-    getSearchButtons,
-    (buttons) => buttons.
-        filter((button) => (button.priority ?? 0) > 0).
-        sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
+export const getPrimarySearchButtons = createSelector('getPrimarySearchButtons', getSearchButtons, (buttons) =>
+    buttons.filter((button) => (button.priority ?? 0) > 0).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
 );
 
-export const getSecondarySearchButtons = createSelector(
-    'getSecondarySearchButtons',
-    getSearchButtons,
-    (buttons) => buttons.filter((button) => (button.priority ?? 0) <= 0),
+export const getSecondarySearchButtons = createSelector('getSecondarySearchButtons', getSearchButtons, (buttons) =>
+    buttons.filter((button) => (button.priority ?? 0) <= 0),
 );
 
 export const getDefaultSearchType = (state: GlobalState): string => {

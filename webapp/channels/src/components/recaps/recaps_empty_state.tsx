@@ -25,10 +25,13 @@ const RecapsEmptyState = ({onCreateClick, disabled, title, className}: Props) =>
             className={classNames('recaps-empty-state', className)}
             illustration={{
                 'aria-label': '',
-                children: <AICopilotIntroIllustration/>,
+                children: <AICopilotIntroIllustration />,
             }}
             title={title ?? formatMessage({id: 'recaps.placeholder.title', defaultMessage: 'Set up your recap'})}
-            description={formatMessage({id: 'recaps.placeholder.description', defaultMessage: 'Recaps help you get caught up quickly on discussions that are most important to you with a summarized report.'})}
+            description={formatMessage({
+                id: 'recaps.placeholder.description',
+                defaultMessage: 'Recaps help you get caught up quickly on discussions that are most important to you with a summarized report.',
+            })}
             action={{
                 emphasis: 'primary',
                 onClick: onCreateClick,

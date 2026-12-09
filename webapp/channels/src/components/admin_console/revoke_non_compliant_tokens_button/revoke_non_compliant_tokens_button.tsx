@@ -14,7 +14,6 @@ import ConfirmModal from 'components/confirm_modal';
 type SaveAction = () => Promise<{error?: {message?: string}}>;
 
 type Props = {
-
     // True when the surrounding setting is read-only for this admin.
     disabled?: boolean;
 
@@ -113,68 +112,70 @@ const RevokeNonCompliantTokensButton = ({disabled, registerSaveAction, unRegiste
                 <SectionNotice
                     className='mt-2'
                     type='danger'
-                    title={(
+                    title={
                         <FormattedMessage
                             id='admin.service.revokeNonCompliantTokens.error'
                             defaultMessage='Unable to revoke non-compliant tokens: {error}'
                             values={{error}}
                         />
-                    )}
+                    }
                 />
             )}
             {!error && revokedCount !== null && (
                 <SectionNotice
                     className='mt-2'
                     type='success'
-                    title={(
+                    title={
                         <FormattedMessage
                             id='admin.service.revokeNonCompliantTokens.success'
                             defaultMessage='Revoked {count, number} non-compliant personal access {count, plural, one {token} other {tokens}}.'
                             values={{count: revokedCount}}
                         />
-                    )}
+                    }
                 />
             )}
             {!error && revokedCount === null && count !== null && (
                 <SectionNotice
                     className='mt-2'
                     type={count > 0 ? 'danger' : 'success'}
-                    title={count > 0 ? (
-                        <FormattedMessage
-                            id='admin.service.revokeNonCompliantTokens.count'
-                            defaultMessage='{count, number} personal access {count, plural, one {token} other {tokens}} currently {count, plural, one {violates} other {violate}} the maximum lifetime policy.'
-                            values={{count}}
-                        />
-                    ) : (
-                        <FormattedMessage
-                            id='admin.service.revokeNonCompliantTokens.none'
-                            defaultMessage='No personal access tokens currently need to be revoked.'
-                        />
-                    )}
+                    title={
+                        count > 0 ? (
+                            <FormattedMessage
+                                id='admin.service.revokeNonCompliantTokens.count'
+                                defaultMessage='{count, number} personal access {count, plural, one {token} other {tokens}} currently {count, plural, one {violates} other {violate}} the maximum lifetime policy.'
+                                values={{count}}
+                            />
+                        ) : (
+                            <FormattedMessage
+                                id='admin.service.revokeNonCompliantTokens.none'
+                                defaultMessage='No personal access tokens currently need to be revoked.'
+                            />
+                        )
+                    }
                 />
             )}
             <ConfirmModal
                 show={showConfirm}
-                title={(
+                title={
                     <FormattedMessage
                         id='admin.service.revokeNonCompliantTokens.confirmTitle'
                         defaultMessage='Revoke non-compliant personal access tokens?'
                     />
-                )}
-                message={(
+                }
+                message={
                     <FormattedMessage
                         id='admin.service.revokeNonCompliantTokens.confirmBody'
                         defaultMessage='This will permanently revoke {count, number} personal access {count, plural, one {token} other {tokens}} that {count, plural, one {does} other {do}} not comply with the current maximum lifetime policy, including tokens for user-owned bot accounts. Plugin-owned bot account tokens are exempt. This cannot be undone.'
                         values={{count: count ?? 0}}
                     />
-                )}
+                }
                 destructive={true}
-                confirmButtonText={(
+                confirmButtonText={
                     <FormattedMessage
                         id='admin.service.revokeNonCompliantTokens.confirmButton'
                         defaultMessage='Revoke tokens'
                     />
-                )}
+                }
                 onConfirm={handleConfirm}
                 onCancel={handleCancel}
             />

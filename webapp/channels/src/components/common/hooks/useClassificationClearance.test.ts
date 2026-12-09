@@ -33,9 +33,14 @@ describe('useClassificationClearance', () => {
 
     it('stays resolving until the lookup settles, then reports no clearance', async () => {
         let resolveFetch: (fields: unknown[]) => void = () => {};
-        getPropertyFields.mockImplementationOnce(() => new Promise((resolve) => {
-            resolveFetch = resolve;
-        })).mockResolvedValue([]);
+        getPropertyFields
+            .mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveFetch = resolve;
+                    }),
+            )
+            .mockResolvedValue([]);
 
         const {result} = renderHookWithContext(() => useClassificationClearance('template1'), abacEnabledState);
         expect(result.current).toEqual({clearanceEnabled: false, isResolving: true});

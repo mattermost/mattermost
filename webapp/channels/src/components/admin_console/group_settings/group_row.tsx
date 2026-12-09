@@ -89,7 +89,11 @@ const GroupRow = (props: Props) => {
             return (
                 <a href='#'>
                     <LoadingSpinner
-                        text={props.mattermost_group_id ? formatMessage({id: 'admin.group_settings.group_row.unlinking', defaultMessage: 'Unlinking'}) : formatMessage({id: 'admin.group_settings.group_row.linking', defaultMessage: 'Linking'})}
+                        text={
+                            props.mattermost_group_id
+                                ? formatMessage({id: 'admin.group_settings.group_row.unlinking', defaultMessage: 'Unlinking'})
+                                : formatMessage({id: 'admin.group_settings.group_row.linking', defaultMessage: 'Linking'})
+                        }
                     />
                 </a>
             );
@@ -102,7 +106,7 @@ const GroupRow = (props: Props) => {
                         onClick={unlinkHandler}
                         className='warning'
                     >
-                        <i className='icon fa fa-exclamation-triangle'/>
+                        <i className='icon fa fa-exclamation-triangle' />
                         <FormattedMessage
                             id='admin.group_settings.group_row.unlink_failed'
                             defaultMessage='Unlink failed'
@@ -116,7 +120,7 @@ const GroupRow = (props: Props) => {
                     onClick={unlinkHandler}
                     className={props.readOnly ? 'disabled' : ''}
                 >
-                    <i className='icon fa fa-link'/>
+                    <i className='icon fa fa-link' />
                     <FormattedMessage
                         id='admin.group_settings.group_row.linked'
                         defaultMessage='Linked'
@@ -131,7 +135,7 @@ const GroupRow = (props: Props) => {
                     onClick={linkHandler}
                     className='warning'
                 >
-                    <i className='icon fa fa-exclamation-triangle'/>
+                    <i className='icon fa fa-exclamation-triangle' />
                     <FormattedMessage
                         id='admin.group_settings.group_row.link_failed'
                         defaultMessage='Link failed'
@@ -145,7 +149,7 @@ const GroupRow = (props: Props) => {
                 onClick={linkHandler}
                 className={props.readOnly ? 'disabled' : ''}
             >
-                <i className='icon fa fa-unlink'/>
+                <i className='icon fa fa-unlink' />
                 <FormattedMessage
                     id='admin.group_settings.group_row.not_linked'
                     defaultMessage='Not Linked'
@@ -171,12 +175,8 @@ const GroupRow = (props: Props) => {
                     </Checkbox>
                 </div>
                 <div className='group-content'>
-                    <span className='group-description'>
-                        {renderLinked()}
-                    </span>
-                    <span className='group-actions'>
-                        {renderActions()}
-                    </span>
+                    <span className='group-description'>{renderLinked()}</span>
+                    <span className='group-actions'>{renderActions()}</span>
                 </div>
             </div>
         </div>

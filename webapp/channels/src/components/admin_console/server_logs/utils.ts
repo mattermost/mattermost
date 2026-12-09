@@ -11,7 +11,7 @@ import type {LogObjectWithAdditionalInfo} from './types';
 
 // The level filter offers these four groups, most severe first
 export const LEVEL_GROUPS = ['error', 'warn', 'info', 'debug'] as const;
-export type LevelGroup = typeof LEVEL_GROUPS[number];
+export type LevelGroup = (typeof LEVEL_GROUPS)[number];
 
 // The server rejects longer terms (model.LogFilterSearchMaxLength)
 export const SEARCH_MAX_LENGTH = 256;
@@ -30,9 +30,7 @@ const GROUP_LEVELS: Record<LevelGroup, readonly LogLevelEnum[]> = {
     debug: [LogLevelEnum.DEBUG, LogLevelEnum.TRACE],
 };
 
-const LEVEL_TO_GROUP = new Map<string, LevelGroup>(
-    LEVEL_GROUPS.flatMap((group) => GROUP_LEVELS[group].map((level) => [level, group] as const)),
-);
+const LEVEL_TO_GROUP = new Map<string, LevelGroup>(LEVEL_GROUPS.flatMap((group) => GROUP_LEVELS[group].map((level) => [level, group] as const)));
 
 // The server levels a group stands for, as sent with the query
 export function groupLevels(group: LevelGroup): readonly LogLevelEnum[] {
@@ -50,7 +48,7 @@ export function formatLogValue(value: unknown): string {
 }
 
 export function presetStartMs(minutes: number): number {
-    return Date.now() - (minutes * 60 * 1000);
+    return Date.now() - minutes * 60 * 1000;
 }
 
 // The newest entry's time per node. A failed-node entry carries the time of the request,

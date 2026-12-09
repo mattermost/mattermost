@@ -99,10 +99,9 @@ describe('useBurnOnReadTimer', () => {
     });
 
     it('should update when expireAt prop changes', () => {
-        const {result, rerender} = renderHook(
-            ({expireAt}) => useBurnOnReadTimer({expireAt}),
-            {initialProps: {expireAt: new Date('2025-01-01T00:05:00.000Z').getTime()}},
-        );
+        const {result, rerender} = renderHook(({expireAt}) => useBurnOnReadTimer({expireAt}), {
+            initialProps: {expireAt: new Date('2025-01-01T00:05:00.000Z').getTime()},
+        });
 
         expect(result.current.displayText).toBe('05:00');
 

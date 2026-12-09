@@ -66,9 +66,7 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
     describe('with overrides', () => {
         it('returns the first matching plugin icon class', () => {
             const matcher = jest.fn().mockReturnValue(true);
-            const state = makeState([
-                {id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'}]);
             const channel = makeChannel();
             expect(getChannelIconClassNameForChannel(state, channel)).toBe('icon-shield-outline');
             expect(matcher).toHaveBeenCalledWith(state, channel);
@@ -91,17 +89,13 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
         });
 
         it('falls back to core icon when no matcher returns true', () => {
-            const state = makeState([
-                {id: '1', pluginId: 'aaa', matcher: () => false, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'aaa', matcher: () => false, iconName: 'shield-outline'}]);
             expect(getChannelIconClassNameForChannel(state, makeChannel({type: 'P'}))).toBe('icon-lock-outline');
         });
 
         it('skips matchers when channel is undefined, returning icon-globe', () => {
             const matcher = jest.fn().mockReturnValue(true);
-            const state = makeState([
-                {id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'}]);
             expect(getChannelIconClassNameForChannel(state, undefined)).toBe('icon-globe');
             expect(matcher).not.toHaveBeenCalled();
         });
@@ -110,13 +104,14 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
             const stateWithPluginSlice = {
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'mbe',
-                            matcher: (state: GlobalState) =>
-                                (state as any)['plugins-mbe']?.someValue === 42,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'mbe',
+                                matcher: (state: GlobalState) => (state as any)['plugins-mbe']?.someValue === 42,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
                 'plugins-mbe': {someValue: 42},
@@ -129,13 +124,14 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
             const stateWithoutPluginSlice = {
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'mbe',
-                            matcher: (state: GlobalState) =>
-                                (state as any)['plugins-mbe']?.someValue === 42,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'mbe',
+                                matcher: (state: GlobalState) => (state as any)['plugins-mbe']?.someValue === 42,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as unknown as GlobalState;
@@ -146,17 +142,13 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
 
     describe('archive fallback vs override precedence', () => {
         it('override wins over archive fallback for an archived open channel', () => {
-            const state = makeState([
-                {id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'}]);
             const archivedOpen = makeChannel({type: 'O', delete_at: 1234});
             expect(getChannelIconClassNameForChannel(state, archivedOpen)).toBe('icon-shield-outline');
         });
 
         it('override wins over archive fallback for an archived private channel', () => {
-            const state = makeState([
-                {id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'}]);
             const archivedPrivate = makeChannel({type: 'P', delete_at: 1234});
             expect(getChannelIconClassNameForChannel(state, archivedPrivate)).toBe('icon-shield-outline');
         });
@@ -168,9 +160,7 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
             const throwingMatcher = () => {
                 throw new Error('boom');
             };
-            const state = makeState([
-                {id: '1', pluginId: 'bad-plugin-fallback', matcher: throwingMatcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'bad-plugin-fallback', matcher: throwingMatcher, iconName: 'shield-outline'}]);
             expect(getChannelIconClassNameForChannel(state, makeChannel())).toBe('icon-globe');
             consoleSpy.mockRestore();
         });
@@ -180,9 +170,7 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
             const throwingMatcher = () => {
                 throw new Error('boom');
             };
-            const state = makeState([
-                {id: '1', pluginId: 'bad-plugin-log-once', matcher: throwingMatcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'bad-plugin-log-once', matcher: throwingMatcher, iconName: 'shield-outline'}]);
             const channel = makeChannel();
             getChannelIconClassNameForChannel(state, channel);
             getChannelIconClassNameForChannel(state, channel);
@@ -198,9 +186,7 @@ describe('selectors/getChannelIconClassNameForChannel', () => {
             const throwingMatcher = () => {
                 throw new Error('boom');
             };
-            const state = makeState([
-                {id: '1', pluginId: 'reset-plugin', matcher: throwingMatcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'reset-plugin', matcher: throwingMatcher, iconName: 'shield-outline'}]);
             const channel = makeChannel();
 
             getChannelIconClassNameForChannel(state, channel);
@@ -249,9 +235,7 @@ describe('selectors/getChannelIconOverrideForChannel', () => {
     describe('with overrides', () => {
         it('returns the iconName of the first matching override', () => {
             const matcher = jest.fn().mockReturnValue(true);
-            const state = makeState([
-                {id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'}]);
             const channel = makeChannel();
             expect(getChannelIconOverrideForChannel(state, channel)).toBe('shield-outline');
             expect(matcher).toHaveBeenCalledWith(state, channel);
@@ -274,17 +258,13 @@ describe('selectors/getChannelIconOverrideForChannel', () => {
         });
 
         it('returns null when no matcher returns true', () => {
-            const state = makeState([
-                {id: '1', pluginId: 'aaa', matcher: () => false, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'aaa', matcher: () => false, iconName: 'shield-outline'}]);
             expect(getChannelIconOverrideForChannel(state, makeChannel())).toBeNull();
         });
 
         it('skips matchers when channel is undefined, returning null', () => {
             const matcher = jest.fn().mockReturnValue(true);
-            const state = makeState([
-                {id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'mbe', matcher, iconName: 'shield-outline'}]);
             expect(getChannelIconOverrideForChannel(state, undefined)).toBeNull();
             expect(matcher).not.toHaveBeenCalled();
         });
@@ -296,9 +276,7 @@ describe('selectors/getChannelIconOverrideForChannel', () => {
             const throwingMatcher = () => {
                 throw new Error('boom');
             };
-            const state = makeState([
-                {id: '1', pluginId: 'override-bad-fallback', matcher: throwingMatcher, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'override-bad-fallback', matcher: throwingMatcher, iconName: 'shield-outline'}]);
             expect(getChannelIconOverrideForChannel(state, makeChannel())).toBeNull();
             consoleSpy.mockRestore();
         });
@@ -319,19 +297,14 @@ describe('selectors/getChannelIconOverrideForChannel', () => {
         it('returns null when matcher is async (returns a Promise, not a boolean)', () => {
             // async functions always return a Promise, which is truthy — must not match
             const asyncMatcher = async () => true;
-            const state = makeState([
-                {id: '1', pluginId: 'async-plugin', matcher: asyncMatcher as any, iconName: 'shield-outline'},
-            ]);
+            const state = makeState([{id: '1', pluginId: 'async-plugin', matcher: asyncMatcher as any, iconName: 'shield-outline'}]);
             expect(getChannelIconOverrideForChannel(state, makeChannel())).toBeNull();
         });
 
         it('returns null when matcher returns a non-boolean truthy value', () => {
-            const truthyMatcher = () => ({some: 'object'} as any);
-            const state = makeState([
-                {id: '1', pluginId: 'truthy-plugin', matcher: truthyMatcher, iconName: 'shield-outline'},
-            ]);
+            const truthyMatcher = () => ({some: 'object'}) as any;
+            const state = makeState([{id: '1', pluginId: 'truthy-plugin', matcher: truthyMatcher, iconName: 'shield-outline'}]);
             expect(getChannelIconOverrideForChannel(state, makeChannel())).toBeNull();
         });
     });
 });
-

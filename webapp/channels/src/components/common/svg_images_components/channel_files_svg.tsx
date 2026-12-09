@@ -252,7 +252,6 @@ export function ChannelFilesSVG(props: React.HTMLAttributes<HTMLSpanElement>) {
                     </clipPath>
                 </defs>
             </svg>
-
         </span>
     );
 }

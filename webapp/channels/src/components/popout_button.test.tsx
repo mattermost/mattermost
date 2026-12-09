@@ -31,9 +31,7 @@ describe('PopoutButton', () => {
 
     it('should not render when cannot popout', async () => {
         mockCanPopout = false;
-        const {container} = renderWithContext(
-            <PopoutButton {...defaultProps}/>,
-        );
+        const {container} = renderWithContext(<PopoutButton {...defaultProps} />);
 
         await waitFor(() => {
             expect(container.firstChild).toBeNull();
@@ -41,9 +39,7 @@ describe('PopoutButton', () => {
     });
 
     it('should render with correct button attributes', async () => {
-        renderWithContext(
-            <PopoutButton {...defaultProps}/>,
-        );
+        renderWithContext(<PopoutButton {...defaultProps} />);
 
         await waitFor(() => {
             const button = screen.getByRole('button');
@@ -73,9 +69,7 @@ describe('PopoutButton', () => {
     it('should call onClick when clicked', async () => {
         const onClick = jest.fn();
 
-        renderWithContext(
-            <PopoutButton onClick={onClick}/>,
-        );
+        renderWithContext(<PopoutButton onClick={onClick} />);
 
         await waitFor(() => {
             const button = screen.getByRole('button');
@@ -86,4 +80,3 @@ describe('PopoutButton', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 });
-

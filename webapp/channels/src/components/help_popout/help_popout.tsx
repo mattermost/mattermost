@@ -10,7 +10,7 @@ import './help_popout.scss';
 export default function HelpPopout() {
     return (
         <div className='HelpPopout'>
-            <Help/>
+            <Help />
         </div>
     );
 }

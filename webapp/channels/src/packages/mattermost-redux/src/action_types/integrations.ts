@@ -4,7 +4,6 @@
 import keyMirror from 'mattermost-redux/utils/key_mirror';
 
 export default keyMirror({
-
     RECEIVED_INCOMING_HOOK: null,
     RECEIVED_INCOMING_HOOKS: null,
     RECEIVED_INCOMING_HOOKS_TOTAL_COUNT: null,

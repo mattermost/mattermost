@@ -124,7 +124,7 @@ describe('components/admin_console/add_users_to_team_modal/AddUsersToTeamModal',
             actions: {...baseProps.actions, getProfilesNotInTeam: jest.fn().mockResolvedValue({data: [user1, user2]})},
         };
 
-        renderWithContext(<AddUsersToTeamModal {...props}/>);
+        renderWithContext(<AddUsersToTeamModal {...props} />);
 
         // user-2 is not in the policy-matching set, so the row is labelled and blocked.
         expect(await screen.findByText('Does not meet membership requirements')).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('components/admin_console/add_users_to_team_modal/AddUsersToTeamModal',
         const getProfilesNotInTeam = jest.fn().mockResolvedValue({data: [user1, user2]});
         const props = {...baseProps, team: publicTeam, actions: {...baseProps.actions, getProfilesNotInTeam}};
 
-        renderWithContext(<AddUsersToTeamModal {...props}/>);
+        renderWithContext(<AddUsersToTeamModal {...props} />);
 
         await waitFor(() => expect(getProfilesNotInTeam).toHaveBeenCalled());
 
@@ -157,7 +157,7 @@ describe('components/admin_console/add_users_to_team_modal/AddUsersToTeamModal',
         const getProfilesNotInTeam = jest.fn().mockResolvedValue({data: [user1, user2]});
         const props = {...baseProps, actions: {...baseProps.actions, getProfilesNotInTeam}};
 
-        renderWithContext(<AddUsersToTeamModal {...props}/>);
+        renderWithContext(<AddUsersToTeamModal {...props} />);
 
         await waitFor(() => expect(getProfilesNotInTeam).toHaveBeenCalled());
 

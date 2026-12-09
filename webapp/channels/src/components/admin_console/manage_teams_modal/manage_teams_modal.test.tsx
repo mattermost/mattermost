@@ -42,9 +42,7 @@ describe('ManageTeamsModal', () => {
     });
 
     test('should render init', async () => {
-        renderWithContext(
-            <ManageTeamsModal {...baseProps}/>,
-        );
+        renderWithContext(<ManageTeamsModal {...baseProps} />);
 
         await runPostRenderAct(MANAGE_TEAMS_MODAL_ASYNC_ROUNDS);
 
@@ -57,9 +55,7 @@ describe('ManageTeamsModal', () => {
     });
 
     test('should call api calls on mount', async () => {
-        renderWithContext(
-            <ManageTeamsModal {...baseProps}/>,
-        );
+        renderWithContext(<ManageTeamsModal {...baseProps} />);
         await runPostRenderAct(MANAGE_TEAMS_MODAL_ASYNC_ROUNDS);
 
         expect(baseProps.actions.getTeamMembersForUser).toHaveBeenCalledTimes(1);
@@ -88,9 +84,7 @@ describe('ManageTeamsModal', () => {
             },
         };
 
-        renderWithContext(
-            <ManageTeamsModal {...props}/>,
-        );
+        renderWithContext(<ManageTeamsModal {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText(mockTeamData.display_name)).toBeInTheDocument();

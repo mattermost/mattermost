@@ -14,19 +14,16 @@ import ErrorPage from './error_page';
 describe('ErrorPage', () => {
     it('displays cloud archived page correctly', () => {
         renderWithContext(
-            (
-                <ErrorPage
-                    location={{
-                        search: `?type=${ErrorPageTypes.CLOUD_ARCHIVED}`,
-                    }}
-                />
-            ),
+            <ErrorPage
+                location={{
+                    search: `?type=${ErrorPageTypes.CLOUD_ARCHIVED}`,
+                }}
+            />,
             {
                 entities: {
                     cloud: {
                         subscription: TestHelper.getSubscriptionMock({
                             product_id: 'prod_a',
-
                         }),
                         products: {
                             prod_a: TestHelper.getProductMock({

@@ -21,9 +21,7 @@ type Props = {
     setChannelRef: (channelId: string, ref: HTMLLIElement) => void;
 };
 
-export default function UnreadChannels({
-    setChannelRef,
-}: Props) {
+export default function UnreadChannels({setChannelRef}: Props) {
     const intl = useIntl();
     const unreadChannels = useSelector(getUnreadChannels);
     const dispatch = useDispatch();
@@ -52,8 +50,8 @@ export default function UnreadChannels({
                         handleViewCategory={handleViewCategory}
                         numChannels={unreadChannels.length}
                     />
-                    <Menu.Separator/>
-                    <CreateNewCategoryMenuItem id={'unreads'}/>
+                    <Menu.Separator />
+                    <CreateNewCategoryMenuItem id={'unreads'} />
                 </SidebarCategoryGenericMenu>
             </SidebarCategoryHeaderStatic>
             <div className='SidebarChannelGroup_content'>

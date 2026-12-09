@@ -31,9 +31,7 @@ describe('components/user_settings/advanced/JoinLeaveSection', () => {
     };
 
     test('should render', () => {
-        const {rerender} = renderWithContext(
-            <JoinLeaveSection {...defaultProps}/>,
-        );
+        const {rerender} = renderWithContext(<JoinLeaveSection {...defaultProps} />);
         expect(screen.queryByTestId('saveSetting')).not.toBeInTheDocument();
         expect(screen.getByText('Enable Join/Leave Messages')).toBeInTheDocument();
 
@@ -146,7 +144,6 @@ describe('mapStateToProps', () => {
                     },
                 },
             },
-
         },
     } as unknown as GlobalState;
 

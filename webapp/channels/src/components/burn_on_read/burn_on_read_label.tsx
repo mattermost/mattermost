@@ -9,7 +9,6 @@ import {CloseIcon, FireIcon} from '@mattermost/compass-icons/components';
 import './burn_on_read_label.scss';
 
 type Props = {
-
     // Whether the close button should be shown
     canRemove: boolean;
 
@@ -66,9 +65,7 @@ const BurnOnReadLabel = ({canRemove, onRemove, durationMinutes}: Props) => {
                     size={10}
                     className='BurnOnReadLabel__icon'
                 />
-                <span className='BurnOnReadLabel__text'>
-                    {formatDuration()}
-                </span>
+                <span className='BurnOnReadLabel__text'>{formatDuration()}</span>
             </div>
             {canRemove && (
                 <button
@@ -79,7 +76,7 @@ const BurnOnReadLabel = ({canRemove, onRemove, durationMinutes}: Props) => {
                         defaultMessage: 'Remove burn-on-read',
                     })}
                 >
-                    <CloseIcon size={14}/>
+                    <CloseIcon size={14} />
                 </button>
             )}
         </div>

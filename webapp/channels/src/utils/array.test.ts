@@ -5,7 +5,10 @@ import {partitionAt} from './array';
 
 describe('partitionAt', () => {
     it('splits at the given index', () => {
-        expect(partitionAt(['a', 'b', 'c', 'd'], 2)).toEqual([['a', 'b'], ['c', 'd']]);
+        expect(partitionAt(['a', 'b', 'c', 'd'], 2)).toEqual([
+            ['a', 'b'],
+            ['c', 'd'],
+        ]);
     });
 
     it('returns everything in first half when index equals length', () => {

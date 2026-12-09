@@ -77,10 +77,7 @@ function attribute(name: string, displayValue: string, displayName?: string): Re
     return {field, displayValue, displayValues: [displayValue]};
 }
 
-const ATTRIBUTES = [
-    attribute('classification', 'TOP SECRET', 'Classification'),
-    attribute('program', 'AURORA', 'Program'),
-];
+const ATTRIBUTES = [attribute('classification', 'TOP SECRET', 'Classification'), attribute('program', 'AURORA', 'Program')];
 
 describe('BannerTextEditor', () => {
     test('tints a chip whose attribute has no value on this channel, and only that one', () => {
@@ -347,7 +344,7 @@ describe('BannerTextEditor', () => {
     // the start of the banner, or vanished.
     test('inserts a second token at the caret, after the first chip and the typed text', async () => {
         const onChange = jest.fn();
-        renderWithContext(<Host onChange={onChange}/>);
+        renderWithContext(<Host onChange={onChange} />);
 
         await userEvent.click(screen.getByTestId('insertClassification'));
         expect(onChange).toHaveBeenLastCalledWith('{{classification}}');
@@ -366,7 +363,7 @@ describe('BannerTextEditor', () => {
 
     test('inserts at the caret rather than the end when the caret sits mid-text', async () => {
         const onChange = jest.fn();
-        renderWithContext(<Host onChange={onChange}/>);
+        renderWithContext(<Host onChange={onChange} />);
 
         const editor = screen.getByTestId('bannerTextEditor');
         editor.appendChild(document.createTextNode('AB'));
@@ -385,7 +382,7 @@ describe('BannerTextEditor', () => {
 
     test('appends when the caret was never placed in the editor', async () => {
         const onChange = jest.fn();
-        renderWithContext(<Host onChange={onChange}/>);
+        renderWithContext(<Host onChange={onChange} />);
 
         await userEvent.click(screen.getByTestId('insertClassification'));
         await userEvent.click(screen.getByTestId('insertProgram'));

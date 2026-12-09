@@ -33,10 +33,7 @@ type State = {
     showConfirmationModal: boolean;
 };
 
-export default class GroupTeamsAndChannelsRow extends React.PureComponent<
-    Props,
-    State
-> {
+export default class GroupTeamsAndChannelsRow extends React.PureComponent<Props, State> {
     constructor(props: Props) {
         super(props);
         this.state = {
@@ -50,11 +47,7 @@ export default class GroupTeamsAndChannelsRow extends React.PureComponent<
     };
 
     changeRoles = () => {
-        this.props.onChangeRoles(
-            this.props.id,
-            this.props.type,
-            !this.props.schemeAdmin,
-        );
+        this.props.onChangeRoles(this.props.id, this.props.type, !this.props.schemeAdmin);
     };
 
     toggleCollapse = () => {
@@ -95,7 +88,7 @@ export default class GroupTeamsAndChannelsRow extends React.PureComponent<
                         <div data-testid={`${name}_current_role`}>
                             <a>
                                 <span>{currentRole} </span>
-                                <span className='caret'/>
+                                <span className='caret' />
                             </a>
                         </div>
                         <Menu
@@ -127,10 +120,7 @@ export default class GroupTeamsAndChannelsRow extends React.PureComponent<
         if (this.props.hasChildren) {
             arrowIcon = (
                 <i
-                    className={
-                        'fa ' +
-                        (this.props.collapsed ? 'fa-caret-right' : 'fa-caret-down')
-                    }
+                    className={'fa ' + (this.props.collapsed ? 'fa-caret-right' : 'fa-caret-down')}
                     onClick={this.toggleCollapse}
                 />
             );
@@ -144,51 +134,51 @@ export default class GroupTeamsAndChannelsRow extends React.PureComponent<
         let channelIcon = null;
         let typeText = null;
         switch (this.props.type) {
-        case 'public-team':
-            typeText = (
-                <FormattedMessage
-                    id='admin.group_settings.group_details.group_teams_and_channels_row.publicTeam'
-                    defaultMessage='Team'
-                />
-            );
-            break;
-        case 'private-team':
-            typeText = (
-                <FormattedMessage
-                    id='admin.group_settings.group_details.group_teams_and_channels_row.privateTeam'
-                    defaultMessage='Team (Private)'
-                />
-            );
-            break;
+            case 'public-team':
+                typeText = (
+                    <FormattedMessage
+                        id='admin.group_settings.group_details.group_teams_and_channels_row.publicTeam'
+                        defaultMessage='Team'
+                    />
+                );
+                break;
+            case 'private-team':
+                typeText = (
+                    <FormattedMessage
+                        id='admin.group_settings.group_details.group_teams_and_channels_row.privateTeam'
+                        defaultMessage='Team (Private)'
+                    />
+                );
+                break;
         }
 
         switch (this.props.type) {
-        case 'public-channel':
-            channelIcon = (
-                <span className='channel-icon'>
-                    <GlobeIcon className='icon icon__globe'/>
-                </span>
-            );
-            typeText = (
-                <FormattedMessage
-                    id='admin.group_settings.group_details.group_teams_and_channels_row.publicChannel'
-                    defaultMessage='Channel'
-                />
-            );
-            break;
-        case 'private-channel':
-            channelIcon = (
-                <span className='channel-icon'>
-                    <LockIcon className='icon icon__lock'/>
-                </span>
-            );
-            typeText = (
-                <FormattedMessage
-                    id='admin.group_settings.group_details.group_teams_and_channels_row.privateChannel'
-                    defaultMessage='Channel (Private)'
-                />
-            );
-            break;
+            case 'public-channel':
+                channelIcon = (
+                    <span className='channel-icon'>
+                        <GlobeIcon className='icon icon__globe' />
+                    </span>
+                );
+                typeText = (
+                    <FormattedMessage
+                        id='admin.group_settings.group_details.group_teams_and_channels_row.publicChannel'
+                        defaultMessage='Channel'
+                    />
+                );
+                break;
+            case 'private-channel':
+                channelIcon = (
+                    <span className='channel-icon'>
+                        <LockIcon className='icon icon__lock' />
+                    </span>
+                );
+                typeText = (
+                    <FormattedMessage
+                        id='admin.group_settings.group_details.group_teams_and_channels_row.privateChannel'
+                        defaultMessage='Channel (Private)'
+                    />
+                );
+                break;
         }
 
         const displayType = this.props.type.split('-')[1];
@@ -218,17 +208,14 @@ export default class GroupTeamsAndChannelsRow extends React.PureComponent<
                         />
                     }
                     onConfirm={this.removeItem}
-                    onCancel={() =>
-                        this.setState({showConfirmationModal: false})
-                    }
+                    onCancel={() => this.setState({showConfirmationModal: false})}
                 />
                 <td>
                     <span className='arrow-icon'>{arrowIcon}</span>
                     {channelIcon}
                     <span
                         className={classNames({
-                            'name-no-arrow':
-                                isNil(arrowIcon) && isNil(channelIcon),
+                            'name-no-arrow': isNil(arrowIcon) && isNil(channelIcon),
                         })}
                     >
                         {this.props.name}
@@ -240,9 +227,7 @@ export default class GroupTeamsAndChannelsRow extends React.PureComponent<
                     <Button
                         type='button'
                         emphasis='tertiary'
-                        onClick={() =>
-                            this.setState({showConfirmationModal: true})
-                        }
+                        onClick={() => this.setState({showConfirmationModal: true})}
                         data-testid={`${this.props.name}_groupsyncable_remove`}
                         disabled={this.props.isDisabled}
                     >

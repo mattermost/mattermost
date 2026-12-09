@@ -37,14 +37,7 @@ type StateProps = {
 
 type Props = OwnProps & StateProps;
 
-const LicensedSectionContainer: React.FC<Props> = ({
-    settingsList,
-    requiredSku,
-    sectionTitle,
-    sectionDescription,
-    featureDiscoveryConfig,
-    license,
-}) => {
+const LicensedSectionContainer: React.FC<Props> = ({settingsList, requiredSku, sectionTitle, sectionDescription, featureDiscoveryConfig, license}) => {
     // Determine if user has sufficient licensing to access the feature
     const isEntryLicense = license?.SkuShortName === LicenseSkus.Entry;
     const hasEnterpriseAdvanced = license ? isMinimumEnterpriseAdvancedLicense(license) : false;
@@ -82,4 +75,3 @@ function mapStateToProps(state: GlobalState): StateProps {
 }
 
 export default connect(mapStateToProps)(LicensedSectionContainer);
-

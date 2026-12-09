@@ -89,9 +89,9 @@ export function parseUrlFilters(query: string, presetMinutes: readonly number[])
     }
 
     // Values the server would reject are left out, keeping the first ones up to its limit
-    const plugins = Array.from(new Set(params.getAll(PLUGIN_PARAM))).
-        filter((id) => id && Array.from(id).length <= FIELD_MAX_LENGTH).
-        slice(0, FIELD_MAX_VALUES);
+    const plugins = Array.from(new Set(params.getAll(PLUGIN_PARAM)))
+        .filter((id) => id && Array.from(id).length <= FIELD_MAX_LENGTH)
+        .slice(0, FIELD_MAX_VALUES);
     if (plugins.length) {
         filters.plugins = plugins;
     }
@@ -104,7 +104,9 @@ export function parseUrlFilters(query: string, presetMinutes: readonly number[])
 export function withUrlFilters(query: string, filters: UrlFilters | null): string {
     const params = new URLSearchParams(query);
     PARAMS.forEach((param) => params.delete(param));
-    Array.from(params.keys()).filter((param) => param.startsWith(FIELD_PARAM_PREFIX)).forEach((param) => params.delete(param));
+    Array.from(params.keys())
+        .filter((param) => param.startsWith(FIELD_PARAM_PREFIX))
+        .forEach((param) => params.delete(param));
 
     if (filters) {
         const {search, enabledLevels, node, timeRange, plugins} = filters;
@@ -133,13 +135,16 @@ const SERVER_LOGS_PATH = '/admin_console/reporting/server_logs';
 // Opens the viewer on everything one plugin logged. The saved prefs can't hide the info lines before a failure, or a
 // node other than the one that failed
 export function pluginLogsPath(pluginId: string): string {
-    return SERVER_LOGS_PATH + withUrlFilters('', {
-        search: '',
-        enabledLevels: new Set(LEVEL_GROUPS),
-        node: '',
-        timeRange: null,
-        plugins: [pluginId],
-    });
+    return (
+        SERVER_LOGS_PATH +
+        withUrlFilters('', {
+            search: '',
+            enabledLevels: new Set(LEVEL_GROUPS),
+            node: '',
+            timeRange: null,
+            plugins: [pluginId],
+        })
+    );
 }
 
 // Whether the admin can open the Server Logs page. The admin definition hides the page with it too, so links to it

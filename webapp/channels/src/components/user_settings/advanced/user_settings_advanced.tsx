@@ -122,12 +122,11 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
 
         this.setState({isSaving: true});
 
-        this.props.actions.updateUserActive(userId, false).
-            then(({error}) => {
-                if (error) {
-                    this.setState({serverError: error.message});
-                }
-            });
+        this.props.actions.updateUserActive(userId, false).then(({error}) => {
+            if (error) {
+                this.setState({serverError: error.message});
+            }
+        });
 
         const {data, error} = await this.props.actions.revokeAllSessionsForUser(userId);
         if (data) {
@@ -356,7 +355,11 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                                     id='unreadPositionStartFromLeftOff'
                                     name='unreadScrollPosition'
                                     checked={this.state.settings.unread_scroll_position === Preferences.UNREAD_SCROLL_POSITION_START_FROM_LEFT}
-                                    onChange={this.updateSetting.bind(this, Preferences.UNREAD_SCROLL_POSITION, Preferences.UNREAD_SCROLL_POSITION_START_FROM_LEFT)}
+                                    onChange={this.updateSetting.bind(
+                                        this,
+                                        Preferences.UNREAD_SCROLL_POSITION,
+                                        Preferences.UNREAD_SCROLL_POSITION_START_FROM_LEFT,
+                                    )}
                                 >
                                     <FormattedMessage
                                         id='user.settings.advance.startFromLeftOff'
@@ -367,7 +370,11 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                                     id='unreadPositionStartFromNewest'
                                     name='unreadScrollPosition'
                                     checked={this.state.settings.unread_scroll_position === Preferences.UNREAD_SCROLL_POSITION_START_FROM_NEWEST}
-                                    onChange={this.updateSetting.bind(this, Preferences.UNREAD_SCROLL_POSITION, Preferences.UNREAD_SCROLL_POSITION_START_FROM_NEWEST)}
+                                    onChange={this.updateSetting.bind(
+                                        this,
+                                        Preferences.UNREAD_SCROLL_POSITION,
+                                        Preferences.UNREAD_SCROLL_POSITION_START_FROM_NEWEST,
+                                    )}
                                 >
                                     <FormattedMessage
                                         id='user.settings.advance.startFromNewest'
@@ -503,7 +510,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
             const inputs = [
                 <fieldset key='ctrlSendSetting'>
                     <legend className='form-legend hidden-label'>
-                        <FormattedMessage {...ctrlSendTitle}/>
+                        <FormattedMessage {...ctrlSendTitle} />
                     </legend>
                     <div className='settings-radio-group'>
                         <Radio
@@ -553,16 +560,14 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                         </Radio>
                     </div>
                     <div>
-                        <br/>
-                        <FormattedMessage {...ctrlSendDesc}/>
+                        <br />
+                        <FormattedMessage {...ctrlSendDesc} />
                     </div>
                 </fieldset>,
             ];
             max = (
                 <SettingItemMax
-                    title={
-                        <FormattedMessage {...ctrlSendTitle}/>
-                    }
+                    title={<FormattedMessage {...ctrlSendTitle} />}
                     inputs={inputs}
                     submit={this.handleSubmit.bind(this, ['send_on_ctrl_enter', 'code_block_ctrl_enter'])}
                     saving={this.state.isSaving}
@@ -575,9 +580,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
             <SettingItem
                 active={active}
                 areAllSectionsInactive={this.props.activeSection === ''}
-                title={
-                    <FormattedMessage {...ctrlSendTitle}/>
-                }
+                title={<FormattedMessage {...ctrlSendTitle} />}
                 describe={this.renderCtrlEnterLabel()}
                 section={'advancedCtrlSend'}
                 updateSection={this.handleUpdateSection}
@@ -592,7 +595,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
         const formattingSection = this.renderFormattingSection();
         let formattingSectionDivider = null;
         if (formattingSection) {
-            formattingSectionDivider = <div className='divider-light'/>;
+            formattingSectionDivider = <div className='divider-light' />;
         }
 
         let deactivateAccountSection: ReactNode = '';
@@ -613,7 +616,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                         inputs={[
                             <div key='formattingSetting'>
                                 <div>
-                                    <br/>
+                                    <br />
                                     <FormattedMessage
                                         id='user.settings.advance.deactivateDesc'
                                         defaultMessage='Deactivating your account removes your ability to log in to this server and disables all email and mobile notifications. To reactivate your account, contact your System Administrator.'
@@ -686,7 +689,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
         const unreadScrollPositionSection = this.renderUnreadScrollPositionSection();
         let unreadScrollPositionSectionDivider = null;
         if (unreadScrollPositionSection) {
-            unreadScrollPositionSectionDivider = <div className='divider-light'/>;
+            unreadScrollPositionSectionDivider = <div className='divider-light' />;
         }
 
         let syncDraftsSection = null;
@@ -694,7 +697,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
         if (this.props.syncedDraftsAreAllowed) {
             syncDraftsSection = this.renderSyncDraftsSection();
             if (syncDraftsSection) {
-                syncDraftsSectionDivider = <div className='divider-light'/>;
+                syncDraftsSectionDivider = <div className='divider-light' />;
             }
         }
 
@@ -723,11 +726,11 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                             />
                         }
                     />
-                    <div className='divider-dark first'/>
+                    <div className='divider-dark first' />
                     {ctrlSendSection}
                     {formattingSectionDivider}
                     {formattingSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     <JoinLeaveSection
                         active={this.props.activeSection === AdvancedSections.JOIN_LEAVE}
                         areAllSectionsInactive={this.props.activeSection === ''}
@@ -750,7 +753,7 @@ export default class AdvancedSettingsDisplay extends React.PureComponent<Props, 
                     {syncDraftsSection}
                     {formattingSectionDivider}
                     {deactivateAccountSection}
-                    <div className='divider-dark'/>
+                    <div className='divider-dark' />
                     {makeConfirmationModal}
                 </div>
             </div>

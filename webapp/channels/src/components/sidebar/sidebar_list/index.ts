@@ -20,12 +20,7 @@ import {getThreadCountsInCurrentTeam} from 'mattermost-redux/selectors/entities/
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {switchToChannelById} from 'actions/views/channel';
-import {
-    moveChannelsInSidebar,
-    setDraggingState,
-    stopDragging,
-    clearChannelSelection,
-} from 'actions/views/channel_sidebar';
+import {moveChannelsInSidebar, setDraggingState, stopDragging, clearChannelSelection} from 'actions/views/channel_sidebar';
 import {close, switchToLhsStaticPage} from 'actions/views/lhs';
 import {openModal} from 'actions/views/modals';
 import {getCurrentStaticPageId, getVisibleStaticPages} from 'selectors/lhs';
@@ -88,20 +83,23 @@ function mapDispatchToProps(dispatch: Dispatch) {
     };
 
     return {
-        actions: bindActionCreators({
-            close,
-            switchToChannelById,
-            moveChannelsInSidebar,
-            moveCategory,
-            setDraggingState,
-            stopDragging,
-            clearChannelSelection,
-            switchToLhsStaticPage,
-            readAllMessages,
-            markAllInTeamAsRead,
-            setMarkAllAsReadWithoutConfirm,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                close,
+                switchToChannelById,
+                moveChannelsInSidebar,
+                moveCategory,
+                setDraggingState,
+                stopDragging,
+                clearChannelSelection,
+                switchToLhsStaticPage,
+                readAllMessages,
+                markAllInTeamAsRead,
+                setMarkAllAsReadWithoutConfirm,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

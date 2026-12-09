@@ -61,7 +61,7 @@ const SidebarHeader = ({currentUser: me}: Props) => {
                                     id='admin.sidebarHeader.systemConsole'
                                     defaultMessage='System Console'
                                 />
-                                <ChevronDownIcon size={20}/>
+                                <ChevronDownIcon size={20} />
                             </div>
                             <div className='user__name overflow--ellipsis whitespace--nowrap'>{'@' + me.username}</div>
                         </div>
@@ -76,7 +76,7 @@ const SidebarHeader = ({currentUser: me}: Props) => {
             anchorOrigin={anchorOrigin}
             transformOrigin={transformOrigin}
         >
-            <AdminNavbarDropdown/>
+            <AdminNavbarDropdown />
         </Menu.Container>
     );
 };

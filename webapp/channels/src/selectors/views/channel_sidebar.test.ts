@@ -41,7 +41,7 @@ describe('isUnreadFilterEnabled', () => {
         expect(Selectors.isUnreadFilterEnabled(state)).toBe(false);
     });
 
-    test('should return true when filter is enabled and unreads aren\'t separate', () => {
+    test("should return true when filter is enabled and unreads aren't separate", () => {
         const state = mergeObjects(baseState, {
             views: {
                 channelSidebar: {
@@ -217,9 +217,14 @@ describe('getUnreadChannels', () => {
         expect(Selectors.getUnreadChannels(state)).toEqual([readChannel, unreadChannel2, unreadChannel1]);
     });
 
-    test('with the unread filter enabled, should leave out a current channel from outside the product rail\'s section', () => {
+    test("with the unread filter enabled, should leave out a current channel from outside the product rail's section", () => {
         // The rail shows Boards, and only the unread channels are boards; the read current channel isn't one.
-        const boardKind = {id: 'board-kind', pluginId: 'boards', kind: 'board', matcher: (_state: unknown, channel: {id: string}) => channel.id.startsWith('unread')};
+        const boardKind = {
+            id: 'board-kind',
+            pluginId: 'boards',
+            kind: 'board',
+            matcher: (_state: unknown, channel: {id: string}) => channel.id.startsWith('unread'),
+        };
         const state = {
             ...baseState,
             entities: {
@@ -413,10 +418,7 @@ describe('getUnreadChannels', () => {
                     },
                     channelsInTeam: {
                         ...baseState.entities.channels.channelsInTeam,
-                        team1: new Set([
-                            ...baseState.entities.channels.channelsInTeam.team1,
-                            'archivedChannel',
-                        ]),
+                        team1: new Set([...baseState.entities.channels.channelsInTeam.team1, 'archivedChannel']),
                     },
                     messageCounts: {
                         ...baseState.entities.channels.messageCounts,
@@ -534,12 +536,7 @@ describe('getDisplayedChannels', () => {
     test('should return channels in the order that they appear in each category', () => {
         const state = baseState;
 
-        expect(Selectors.getDisplayedChannels(state)).toEqual([
-            currentChannel,
-            unreadChannel1,
-            readChannel,
-            unreadChannel2,
-        ]);
+        expect(Selectors.getDisplayedChannels(state)).toEqual([currentChannel, unreadChannel1, readChannel, unreadChannel2]);
     });
 
     test('with unread filter enabled, should not return read channels', () => {
@@ -553,11 +550,7 @@ describe('getDisplayedChannels', () => {
             },
         } as GlobalState;
 
-        expect(Selectors.getDisplayedChannels(state)).toEqual([
-            unreadChannel2,
-            unreadChannel1,
-            currentChannel,
-        ]);
+        expect(Selectors.getDisplayedChannels(state)).toEqual([unreadChannel2, unreadChannel1, currentChannel]);
     });
 
     test('with unreads section enabled, should have unread channels first', () => {
@@ -576,12 +569,7 @@ describe('getDisplayedChannels', () => {
             },
         } as GlobalState;
 
-        expect(Selectors.getDisplayedChannels(state)).toEqual([
-            unreadChannel2,
-            unreadChannel1,
-            currentChannel,
-            readChannel,
-        ]);
+        expect(Selectors.getDisplayedChannels(state)).toEqual([unreadChannel2, unreadChannel1, currentChannel, readChannel]);
     });
 
     describe('memoization', () => {
@@ -754,11 +742,7 @@ describe('getChannelsInCategoryOrder with a collapsed category', () => {
     });
 
     test('with the setting on, should hide unread channels and muted channels with mentions in a collapsed category', () => {
-        expect(Selectors.getChannelsInCategoryOrder(enabledState)).toEqual([
-            currentChannel,
-            otherReadChannel,
-            otherUnreadChannel,
-        ]);
+        expect(Selectors.getChannelsInCategoryOrder(enabledState)).toEqual([currentChannel, otherReadChannel, otherUnreadChannel]);
     });
 
     test('with the setting on, should keep every channel in an open category', () => {
@@ -783,11 +767,7 @@ describe('getChannelsInCategoryOrder with a collapsed category', () => {
     });
 
     test('with the setting on, should leave hidden channels out of the displayed channels', () => {
-        expect(Selectors.getDisplayedChannels(enabledState)).toEqual([
-            currentChannel,
-            otherReadChannel,
-            otherUnreadChannel,
-        ]);
+        expect(Selectors.getDisplayedChannels(enabledState)).toEqual([currentChannel, otherReadChannel, otherUnreadChannel]);
     });
 
     test('with the unread filter enabled, should include unread channels hidden by a collapsed category', () => {
@@ -799,12 +779,7 @@ describe('getChannelsInCategoryOrder with a collapsed category', () => {
             },
         }) as GlobalState;
 
-        expect(Selectors.getDisplayedChannels(state)).toEqual([
-            otherUnreadChannel,
-            unreadChannel,
-            currentChannel,
-            mutedMentionChannel,
-        ]);
+        expect(Selectors.getDisplayedChannels(state)).toEqual([otherUnreadChannel, unreadChannel, currentChannel, mutedMentionChannel]);
     });
 });
 
@@ -895,7 +870,11 @@ describe('makeGetFilteredChannelIdsForCategory', () => {
     });
 
     test('with the unreads category enabled, should not include unread channels', () => {
-        const category1 = {id: 'category1', team_id: 'team1', channel_ids: [currentChannel.id, readChannel.id, unreadChannel1.id, unreadChannel2.id]} as ChannelCategory;
+        const category1 = {
+            id: 'category1',
+            team_id: 'team1',
+            channel_ids: [currentChannel.id, readChannel.id, unreadChannel1.id, unreadChannel2.id],
+        } as ChannelCategory;
 
         const state = {
             ...baseState,
@@ -924,7 +903,11 @@ describe('makeGetFilteredChannelIdsForCategory', () => {
     });
 
     test('with the unreads category enabled, should not include the current channel if it was previously unread', () => {
-        const category1 = {id: 'category1', team_id: 'team1', channel_ids: [currentChannel.id, readChannel.id, unreadChannel1.id, unreadChannel2.id]} as ChannelCategory;
+        const category1 = {
+            id: 'category1',
+            team_id: 'team1',
+            channel_ids: [currentChannel.id, readChannel.id, unreadChannel1.id, unreadChannel2.id],
+        } as ChannelCategory;
 
         const state = {
             ...baseState,

@@ -12,7 +12,8 @@ import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {
     get,
     getUnreadScrollPositionPreference,
-    makeGetCategory, makeGetUserCategory,
+    makeGetCategory,
+    makeGetUserCategory,
     syncedDraftsAreAllowed,
 } from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
@@ -55,11 +56,14 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            savePreferences,
-            updateUserActive,
-            revokeAllSessionsForUser,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                savePreferences,
+                updateUserActive,
+                revokeAllSessionsForUser,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -98,7 +98,7 @@ export const View = {
     RESULT: 'RESULT',
 } as const;
 
-type View = typeof View[keyof typeof View];
+type View = (typeof View)[keyof typeof View];
 
 type State = {
     view: View;
@@ -127,7 +127,7 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
             ...this.defaultState,
             invite: {
                 ...this.defaultState.invite,
-                inviteType: (!props.canAddUsers && props.canInviteGuests) ? InviteType.GUEST : this.defaultState.invite.inviteType,
+                inviteType: !props.canAddUsers && props.canInviteGuests ? InviteType.GUEST : this.defaultState.invite.inviteType,
                 inviteChannels: {
                     ...this.defaultState.invite.inviteChannels,
                     channels: props.channelToInvite ? [...defaultStateChannels, props.channelToInvite] : defaultStateChannels,
@@ -310,8 +310,7 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
             // If there's a search term, filter by name match
             if (searchTerm) {
                 const lowerSearchTerm = searchTerm.toLowerCase();
-                return channel.display_name.toLowerCase().includes(lowerSearchTerm) ||
-                       channel.name.toLowerCase().includes(lowerSearchTerm);
+                return channel.display_name.toLowerCase().includes(lowerSearchTerm) || channel.name.toLowerCase().includes(lowerSearchTerm);
             }
 
             return true;
@@ -327,11 +326,7 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
         }
 
         // Apply filtering to the channels
-        return this.filterChannels(
-            this.props.invitableChannels,
-            isGuestInvite,
-            value,
-        );
+        return this.filterChannels(this.props.invitableChannels, isGuestInvite, value);
     };
 
     onChannelsChange = (channels: Channel[]) => {
@@ -361,16 +356,17 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
     };
 
     debouncedSearchProfiles = debounce((term: string, callback: (users: UserProfile[]) => void) => {
-        this.props.actions.searchProfiles(term).
-            then(({data}: ActionResult<UserProfile[]>) => {
+        this.props.actions
+            .searchProfiles(term)
+            .then(({data}: ActionResult<UserProfile[]>) => {
                 callback(data!);
                 if (data!.length === 0) {
                     this.setState({termWithoutResults: term});
                 } else {
                     this.setState({termWithoutResults: null});
                 }
-            }).
-            catch(() => {
+            })
+            .catch(() => {
                 callback([]);
             });
     }, 150);
@@ -383,12 +379,12 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
             callback([]);
             return;
         }
-        Client4.getProfilesMatchingTeamPolicy(teamId, 100, '', term).
-            then((profiles: UserProfile[]) => {
+        Client4.getProfilesMatchingTeamPolicy(teamId, 100, '', term)
+            .then((profiles: UserProfile[]) => {
                 callback(profiles.slice(0, 20));
                 this.setState({termWithoutResults: profiles.length === 0 ? term : null});
-            }).
-            catch(() => {
+            })
+            .catch(() => {
                 callback([]);
             });
     }, 150);
@@ -397,10 +393,7 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
         // Strict (private + policy) teams: invite only from the server-matched
         // candidate set. Never falls back to the unfiltered profile search.
         if (this.isStrictlyFilteredTeam()) {
-            if (
-                this.state.termWithoutResults &&
-                term.startsWith(this.state.termWithoutResults)
-            ) {
+            if (this.state.termWithoutResults && term.startsWith(this.state.termWithoutResults)) {
                 callback([]);
                 return;
             }
@@ -412,10 +405,7 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
             return;
         }
 
-        if (
-            this.state.termWithoutResults &&
-            term.startsWith(this.state.termWithoutResults)
-        ) {
+        if (this.state.termWithoutResults && term.startsWith(this.state.termWithoutResults)) {
             callback([]);
             return;
         }
@@ -427,8 +417,7 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
     };
 
     presetProfilesEnabled = () => {
-        return this.props.emailInvitationsEnabled &&
-            this.props.lockProfileFieldsForEmailUsers !== Constants.LOCK_PROFILE_FIELDS.NONE;
+        return this.props.emailInvitationsEnabled && this.props.lockProfileFieldsForEmailUsers !== Constants.LOCK_PROFILE_FIELDS.NONE;
     };
 
     onChangeUsersEmails = (usersEmails: Array<UserProfile | string>) => {
@@ -485,9 +474,7 @@ export default class InvitationModal extends React.PureComponent<Props, State> {
         if (!emptyInvites) {
             return 'static';
         } else if (this.state.invite.inviteType === InviteType.GUEST) {
-            if (this.state.invite.inviteChannels.channels.length !== 0 ||
-                this.state.invite.inviteChannels.search !== ''
-            ) {
+            if (this.state.invite.inviteChannels.channels.length !== 0 || this.state.invite.inviteChannels.search !== '') {
                 return 'static';
             }
         }

@@ -32,55 +32,54 @@ interface State {
 }
 
 interface Props {
-
     /**
-    * The current team
-    */
+     * The current team
+     */
     team: Team;
 
     /**
-    * The header text to render, has id and defaultMessage
-    */
+     * The header text to render, has id and defaultMessage
+     */
     header: MessageDescriptor;
 
     /**
-    * The footer text to render, has id and defaultMessage
-    */
+     * The footer text to render, has id and defaultMessage
+     */
     footer: MessageDescriptor;
 
     /**
-    * The spinner loading text to render, has id and defaultMessage
-    */
+     * The spinner loading text to render, has id and defaultMessage
+     */
     loading: MessageDescriptor;
 
     /**
-    * The server error text after a failed action
-    */
+     * The server error text after a failed action
+     */
     serverError: string;
 
     /**
-    * The hook used to set the initial state
-    */
+     * The hook used to set the initial state
+     */
     initialHook?: IncomingWebhook;
 
     /**
-    * Whether to allow configuration of the default post username.
-    */
+     * Whether to allow configuration of the default post username.
+     */
     enablePostUsernameOverride: boolean;
 
     /**
-    * Whether to allow configuration of the default post icon.
-    */
+     * Whether to allow configuration of the default post icon.
+     */
     enablePostIconOverride: boolean;
 
     /**
-    * Whether the user can bypass the channel lock requirement.
-    */
+     * Whether the user can bypass the channel lock requirement.
+     */
     canBypassChannelLock?: boolean;
 
     /**
-    * The async function to run when the action button is pressed
-    */
+     * The async function to run when the action button is pressed
+     */
     action: (hook: IncomingWebhook) => Promise<void>;
 }
 
@@ -301,7 +300,7 @@ export default class AbstractIncomingWebhook extends PureComponent<Props, State>
                                 </div>
                             </div>
                         </div>
-                        { this.props.canBypassChannelLock &&
+                        {this.props.canBypassChannelLock && (
                             <div className='form-group'>
                                 <label
                                     className='control-label col-sm-4'
@@ -327,8 +326,8 @@ export default class AbstractIncomingWebhook extends PureComponent<Props, State>
                                     </div>
                                 </div>
                             </div>
-                        }
-                        { this.props.enablePostUsernameOverride &&
+                        )}
+                        {this.props.enablePostUsernameOverride && (
                             <div className='form-group'>
                                 <label
                                     className='control-label col-sm-4'
@@ -356,8 +355,8 @@ export default class AbstractIncomingWebhook extends PureComponent<Props, State>
                                     </div>
                                 </div>
                             </div>
-                        }
-                        { this.props.enablePostIconOverride &&
+                        )}
+                        {this.props.enablePostIconOverride && (
                             <div className='form-group'>
                                 <label
                                     className='control-label col-sm-4'
@@ -385,7 +384,7 @@ export default class AbstractIncomingWebhook extends PureComponent<Props, State>
                                     </div>
                                 </div>
                             </div>
-                        }
+                        )}
                         <div className='backstage-form__footer'>
                             <FormError
                                 type='backstage'

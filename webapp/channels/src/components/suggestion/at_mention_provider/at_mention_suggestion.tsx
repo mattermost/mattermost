@@ -76,7 +76,7 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
                 className='suggestion-list__icon suggestion-list__icon--large'
                 aria-hidden='true'
             >
-                <i className='icon icon-account-multiple-outline'/>
+                <i className='icon icon-account-multiple-outline' />
             </span>
         );
     } else if (item.username === 'channel') {
@@ -92,7 +92,7 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
                 className='suggestion-list__icon suggestion-list__icon--large'
                 aria-hidden='true'
             >
-                <i className='icon icon-account-multiple-outline'/>
+                <i className='icon icon-account-multiple-outline' />
             </span>
         );
     } else if (item.username === 'here') {
@@ -108,20 +108,23 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
                 className='suggestion-list__icon suggestion-list__icon--large'
                 aria-hidden='true'
             >
-                <i className='icon icon-account-multiple-outline'/>
+                <i className='icon icon-account-multiple-outline' />
             </span>
         );
     } else if (isGroup(item)) {
         itemname = item.name;
         description = (
-            <span className='ml-1'>{'- '}{item.display_name}</span>
+            <span className='ml-1'>
+                {'- '}
+                {item.display_name}
+            </span>
         );
         icon = (
             <span
                 className='suggestion-list__icon suggestion-list__icon--large'
                 aria-hidden='true'
             >
-                <i className='icon icon-account-multiple-outline'/>
+                <i className='icon icon-account-multiple-outline' />
             </span>
         );
     } else {
@@ -181,9 +184,7 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
 
     const sharedIcon = item.remote_id ? (
         <span id={ids.sharedIcon}>
-            <SharedUserIndicator
-                className='shared-user-icon'
-            />
+            <SharedUserIndicator className='shared-user-icon' />
         </span>
     ) : null;
 
@@ -215,7 +216,16 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
             {...props}
             className={classNames({'suggestion-list__item--default-agent': item.isDefaultAgent})}
             aria-labelledby={ids.atMention}
-            aria-describedby={joinIds(ids.description, ids.youElement, ids.status, ids.botTag, ids.sharedIcon, ids.guestTag, ids.groupMembers, ids.importedInactiveTag)}
+            aria-describedby={joinIds(
+                ids.description,
+                ids.youElement,
+                ids.status,
+                ids.botTag,
+                ids.sharedIcon,
+                ids.guestTag,
+                ids.groupMembers,
+                ids.importedInactiveTag,
+            )}
             data-testid={`mentionSuggestion_${itemname}`}
         >
             {icon}
@@ -227,13 +237,17 @@ const AtMentionSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Item
                 >
                     {'@' + itemname}
                 </span>
-                {item.is_bot && <span id={ids.botTag}>{item.isAgent ? <AgentTag/> : <BotTag/>}</span>}
+                {item.is_bot && <span id={ids.botTag}>{item.isAgent ? <AgentTag /> : <BotTag />}</span>}
                 {description && <span id={ids.description}>{description}</span>}
                 {youElement}
                 {customStatus}
                 {sharedIcon}
-                {isGuest(item.roles) && <GuestTag/>}
-                {item.props?.importedInactive === 'true' && <span id={ids.importedInactiveTag}><ImportedInactiveTag/></span>}
+                {isGuest(item.roles) && <GuestTag />}
+                {item.props?.importedInactive === 'true' && (
+                    <span id={ids.importedInactiveTag}>
+                        <ImportedInactiveTag />
+                    </span>
+                )}
             </span>
             {countBadge}
         </SuggestionContainer>

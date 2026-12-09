@@ -9,16 +9,12 @@ import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentUser, getUser} from 'mattermost-redux/selectors/entities/users';
 import {getDirectChannelName, getUserIdFromChannelName, isDirectChannel} from 'mattermost-redux/utils/channel_utils';
 
-import {
-    isBurnOnReadEnabled,
-    getBurnOnReadDurationMinutes,
-} from 'selectors/burn_on_read';
+import {isBurnOnReadEnabled, getBurnOnReadDurationMinutes} from 'selectors/burn_on_read';
 
 import BurnOnReadButton from 'components/burn_on_read/burn_on_read_button';
 import BurnOnReadLabel from 'components/burn_on_read/burn_on_read_label';
 import BurnOnReadTourTip from 'components/burn_on_read/burn_on_read_tour_tip';
 import {useCreateBurnOnReadAccess} from 'components/common/hooks/useCreateBurnOnReadAccess';
-
 import 'components/burn_on_read/burn_on_read_control.scss';
 
 import type {GlobalState} from 'types/store';
@@ -93,68 +89,85 @@ const useBurnOnRead = (
 
     const hasBurnOnReadSet = isEnabled && draft.type === PostTypes.BURN_ON_READ;
 
-    const handleBurnOnReadApply = useCallback((enabled: boolean) => {
-        // Every way of turning it on goes through here, the tour tip's
-        // "Try it out" included, so a blocked message can't get it from any of them.
-        if (enabled && blockedReason) {
-            return;
-        }
+    const handleBurnOnReadApply = useCallback(
+        (enabled: boolean) => {
+            // Every way of turning it on goes through here, the tour tip's
+            // "Try it out" included, so a blocked message can't get it from any of them.
+            if (enabled && blockedReason) {
+                return;
+            }
 
-        const updatedDraft = {
-            ...draft,
-            type: enabled ? PostTypes.BURN_ON_READ : undefined,
-        };
+            const updatedDraft = {
+                ...draft,
+                type: enabled ? PostTypes.BURN_ON_READ : undefined,
+            };
 
-        handleDraftChange(updatedDraft, {instant: true});
-        focusTextbox();
-    }, [draft, handleDraftChange, focusTextbox, blockedReason]);
+            handleDraftChange(updatedDraft, {instant: true});
+            focusTextbox();
+        },
+        [draft, handleDraftChange, focusTextbox, blockedReason],
+    );
 
     const handleRemoveBurnOnRead = useCallback(() => {
         handleBurnOnReadApply(false);
     }, [handleBurnOnReadApply]);
 
     // For the edge case where a draft was in Burn-on-Read and the policy was revoked, do not allow sending.
-    const isBurnOnReadSendable = useMemo(() => (
-        !(hasBurnOnReadSet && !allowedByPolicy)
-    ), [hasBurnOnReadSet, allowedByPolicy]);
+    const isBurnOnReadSendable = useMemo(() => !(hasBurnOnReadSet && !allowedByPolicy), [hasBurnOnReadSet, allowedByPolicy]);
 
     // Label component (shows above editor when active)
-    const labels = useMemo(() => (
-        (hasBurnOnReadSet && !rootId) ? (
-            <BurnOnReadLabel
-                canRemove={showIndividualCloseButton && !shouldShowPreview}
-                onRemove={handleRemoveBurnOnRead}
-                durationMinutes={durationMinutes}
-            />
-        ) : undefined
-    ), [hasBurnOnReadSet, rootId, showIndividualCloseButton, shouldShowPreview, handleRemoveBurnOnRead, durationMinutes]);
+    const labels = useMemo(
+        () =>
+            hasBurnOnReadSet && !rootId ? (
+                <BurnOnReadLabel
+                    canRemove={showIndividualCloseButton && !shouldShowPreview}
+                    onRemove={handleRemoveBurnOnRead}
+                    durationMinutes={durationMinutes}
+                />
+            ) : undefined,
+        [hasBurnOnReadSet, rootId, showIndividualCloseButton, shouldShowPreview, handleRemoveBurnOnRead, durationMinutes],
+    );
 
     const canSetBurnOnRead = Boolean(!rootId && isEnabled && allowedByPolicy && isAllowedInChannel);
 
     // Formatting-bar control. The + menu row is separate and only mounted while
     // this control is not in the bar. The tour tip anchors to this button.
-    const additionalControl = useMemo(() =>
-        (canSetBurnOnRead ? (
-            <div
-                key='burn-on-read-control-key'
-                className='BurnOnReadControl'
-            >
-                <BurnOnReadButton
-                    key='burn-on-read-button-key'
-                    enabled={hasBurnOnReadSet}
-                    onToggle={handleBurnOnReadApply}
-                    disabled={shouldShowPreview}
-                    durationMinutes={durationMinutes}
-                    blockedReason={blockedReason}
-                />
-                {showTourTip && (
-                    <BurnOnReadTourTip
-                        key='burn-on-read-tour-tip-key'
-                        onTryItOut={() => handleBurnOnReadApply(true)}
+    const additionalControl = useMemo(
+        () =>
+            canSetBurnOnRead ? (
+                <div
+                    key='burn-on-read-control-key'
+                    className='BurnOnReadControl'
+                >
+                    <BurnOnReadButton
+                        key='burn-on-read-button-key'
+                        enabled={hasBurnOnReadSet}
+                        onToggle={handleBurnOnReadApply}
+                        disabled={shouldShowPreview}
+                        durationMinutes={durationMinutes}
+                        blockedReason={blockedReason}
                     />
-                )}
-            </div>
-        ) : undefined), [rootId, isEnabled, allowedByPolicy, isAllowedInChannel, hasBurnOnReadSet, handleBurnOnReadApply, shouldShowPreview, durationMinutes, blockedReason, showTourTip]);
+                    {showTourTip && (
+                        <BurnOnReadTourTip
+                            key='burn-on-read-tour-tip-key'
+                            onTryItOut={() => handleBurnOnReadApply(true)}
+                        />
+                    )}
+                </div>
+            ) : undefined,
+        [
+            rootId,
+            isEnabled,
+            allowedByPolicy,
+            isAllowedInChannel,
+            hasBurnOnReadSet,
+            handleBurnOnReadApply,
+            shouldShowPreview,
+            durationMinutes,
+            blockedReason,
+            showTourTip,
+        ],
+    );
 
     return {
         labels,

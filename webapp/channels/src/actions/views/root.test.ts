@@ -39,13 +39,15 @@ describe('root view actions', () => {
             jest.spyOn(i18nSelectors, 'getCurrentLocale').mockReturnValue('en');
 
             testStore.dispatch(Actions.registerPluginTranslationsSource('plugin_id', jest.fn()));
-            expect(testStore.getActions()).toEqual([{
-                data: {
-                    locale: 'en',
-                    translations: {},
+            expect(testStore.getActions()).toEqual([
+                {
+                    data: {
+                        locale: 'en',
+                        translations: {},
+                    },
+                    type: ActionTypes.RECEIVED_TRANSLATIONS,
                 },
-                type: ActionTypes.RECEIVED_TRANSLATIONS,
-            }]);
+            ]);
         });
     });
 });

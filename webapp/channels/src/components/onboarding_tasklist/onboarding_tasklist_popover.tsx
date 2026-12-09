@@ -67,12 +67,19 @@ export const TaskListPopover = ({
     children,
     onClick,
 }: TaskListPopoverProps): JSX.Element | null => {
-    const {x, y, strategy, refs: {setReference, setFloating}} = useFloating({
+    const {
+        x,
+        y,
+        strategy,
+        refs: {setReference, setFloating},
+    } = useFloating({
         placement,
-        middleware: [floatingOffset({
-            mainAxis: offset[1],
-            crossAxis: offset[0],
-        })],
+        middleware: [
+            floatingOffset({
+                mainAxis: offset[1],
+                crossAxis: offset[0],
+            }),
+        ],
         whileElementsMounted: autoUpdate,
     });
     const overlayRef = useRef<HTMLDivElement>(null);
@@ -113,4 +120,3 @@ export const TaskListPopover = ({
         </FloatingPortal>
     );
 };
-

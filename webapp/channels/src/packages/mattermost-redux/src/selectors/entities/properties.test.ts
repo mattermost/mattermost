@@ -511,10 +511,12 @@ function makeAttrState(fields: PropertyField[], values: Array<PropertyValue<unkn
     return deepFreeze({
         entities: {
             properties: {
-                groups: groupLoaded ? {
-                    byId: {[GROUP_ID]: {id: GROUP_ID, name: 'access_control'}},
-                    byName: {access_control: {id: GROUP_ID, name: 'access_control'}},
-                } : {byId: {}, byName: {}},
+                groups: groupLoaded
+                    ? {
+                          byId: {[GROUP_ID]: {id: GROUP_ID, name: 'access_control'}},
+                          byName: {access_control: {id: GROUP_ID, name: 'access_control'}},
+                      }
+                    : {byId: {}, byName: {}},
                 fields: {
                     byId: Object.fromEntries(fields.map((f) => [f.id, f])),
                     byObjectType: {
@@ -548,9 +550,7 @@ describe('getChannelAttributeFields', () => {
             attrField({id: 'unranked_a', create_at: 9}),
         ]);
 
-        expect(getChannelAttributeFields(state).map((f) => f.id)).toEqual([
-            'first', 'second', 'third', 'unranked_a', 'unranked_b',
-        ]);
+        expect(getChannelAttributeFields(state).map((f) => f.id)).toEqual(['first', 'second', 'third', 'unranked_a', 'unranked_b']);
     });
 
     // Order is what a viewer is told to read, so it has to be a property of the
@@ -566,10 +566,7 @@ describe('getChannelAttributeFields', () => {
     });
 
     test('omits a deleted field, which must not be offered for assignment', () => {
-        const state = makeAttrState([
-            attrField({id: 'live'}),
-            attrField({id: 'gone', delete_at: 12345}),
-        ]);
+        const state = makeAttrState([attrField({id: 'live'}), attrField({id: 'gone', delete_at: 12345})]);
 
         expect(getChannelAttributeFields(state).map((f) => f.id)).toEqual(['live']);
     });
@@ -609,7 +606,11 @@ describe('getUnlinkedSystemFieldsForGroup', () => {
             attrField({id: 'p1', object_type: 'post'}),
         ]);
 
-        expect(getUnlinkedSystemFieldsForGroup(state, GROUP_ID).map((f) => f.id).sort()).toEqual(['c1', 'p1', 'u1']);
+        expect(
+            getUnlinkedSystemFieldsForGroup(state, GROUP_ID)
+                .map((f) => f.id)
+                .sort(),
+        ).toEqual(['c1', 'p1', 'u1']);
     });
 
     test('excludes a field with linked_field_id set', () => {
@@ -622,10 +623,7 @@ describe('getUnlinkedSystemFieldsForGroup', () => {
     });
 
     test('excludes a deleted field', () => {
-        const state = makeUnlinkedFieldsState([
-            attrField({id: 'live', object_type: 'user'}),
-            attrField({id: 'gone', object_type: 'user', delete_at: 12345}),
-        ]);
+        const state = makeUnlinkedFieldsState([attrField({id: 'live', object_type: 'user'}), attrField({id: 'gone', object_type: 'user', delete_at: 12345})]);
 
         expect(getUnlinkedSystemFieldsForGroup(state, GROUP_ID).map((f) => f.id)).toEqual(['live']);
     });
@@ -640,10 +638,7 @@ describe('getUnlinkedSystemFieldsForGroup', () => {
     });
 
     test('excludes a template-object-type field in the same group', () => {
-        const state = makeUnlinkedFieldsState([
-            attrField({id: 'template1', object_type: 'template'}),
-            attrField({id: 'user1', object_type: 'user'}),
-        ]);
+        const state = makeUnlinkedFieldsState([attrField({id: 'template1', object_type: 'template'}), attrField({id: 'user1', object_type: 'user'})]);
 
         expect(getUnlinkedSystemFieldsForGroup(state, GROUP_ID).map((f) => f.id)).toEqual(['user1']);
     });
@@ -669,7 +664,10 @@ describe('getChannelLabelFields', () => {
 });
 
 describe('makeGetResolvedChannelAttributes', () => {
-    const options = [{id: 'opt_a', name: 'AURORA'}, {id: 'opt_b', name: 'NOFORN'}];
+    const options = [
+        {id: 'opt_a', name: 'AURORA'},
+        {id: 'opt_b', name: 'NOFORN'},
+    ];
 
     let getResolvedChannelAttributes: ReturnType<typeof makeGetResolvedChannelAttributes>;
 
@@ -728,7 +726,10 @@ describe('makeGetResolvedChannelAttributes', () => {
     });
 
     test('multiselect reports every stale id when none of the stored options resolve', () => {
-        const state = makeAttrState([attrField({id: 'caveats', type: 'multiselect', attrs: {options}})], [attrValue('caveats', ['opt_deleted_1', 'opt_deleted_2'])]);
+        const state = makeAttrState(
+            [attrField({id: 'caveats', type: 'multiselect', attrs: {options}})],
+            [attrValue('caveats', ['opt_deleted_1', 'opt_deleted_2'])],
+        );
 
         const [resolved] = getResolvedChannelAttributes(state, CHANNEL_ID);
         expect(resolved.unresolvedOptionIds).toEqual(['opt_deleted_1', 'opt_deleted_2']);
@@ -804,10 +805,12 @@ function makePostAttrState(fields: PropertyField[], groupLoaded = true, otherFie
                 },
             },
             properties: {
-                groups: groupLoaded ? {
-                    byId: {[POST_GROUP_ID]: {id: POST_GROUP_ID, name: 'access_control'}},
-                    byName: {access_control: {id: POST_GROUP_ID, name: 'access_control'}},
-                } : {byId: {}, byName: {}},
+                groups: groupLoaded
+                    ? {
+                          byId: {[POST_GROUP_ID]: {id: POST_GROUP_ID, name: 'access_control'}},
+                          byName: {access_control: {id: POST_GROUP_ID, name: 'access_control'}},
+                      }
+                    : {byId: {}, byName: {}},
                 fields: {
                     byId: Object.fromEntries([...fields, ...otherFields].map((f) => [f.id, f])),
                     byObjectType: {
@@ -816,11 +819,14 @@ function makePostAttrState(fields: PropertyField[], groupLoaded = true, otherFie
                         },
 
                         // The access_control group also holds user and channel fields.
-                        ...Object.fromEntries(['user', 'channel'].map((objectType) => [objectType, {
-                            [POST_GROUP_ID]: Object.fromEntries(otherFields.
-                                filter((f) => f.object_type === objectType).
-                                map((f) => [f.id, f])),
-                        }])),
+                        ...Object.fromEntries(
+                            ['user', 'channel'].map((objectType) => [
+                                objectType,
+                                {
+                                    [POST_GROUP_ID]: Object.fromEntries(otherFields.filter((f) => f.object_type === objectType).map((f) => [f.id, f])),
+                                },
+                            ]),
+                        ),
                     },
                 },
                 values: {byTargetId: {}, byFieldId: {}},

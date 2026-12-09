@@ -24,16 +24,7 @@ type Props = {
     handleDurationChange: (expiryValue: CustomStatusDuration) => void;
 };
 
-const {
-    DONT_CLEAR,
-    THIRTY_MINUTES,
-    ONE_HOUR,
-    FOUR_HOURS,
-    TODAY,
-    THIS_WEEK,
-    DATE_AND_TIME,
-    CUSTOM_DATE_TIME,
-} = CustomStatusDuration;
+const {DONT_CLEAR, THIRTY_MINUTES, ONE_HOUR, FOUR_HOURS, TODAY, THIS_WEEK, DATE_AND_TIME, CUSTOM_DATE_TIME} = CustomStatusDuration;
 
 const ExpiryMenu: React.FC<Props> = (props: Props) => {
     const {duration, handleDurationChange, expiryTime} = props;
@@ -91,14 +82,13 @@ const ExpiryMenu: React.FC<Props> = (props: Props) => {
     return (
         <div className='statusExpiry'>
             <div className='statusExpiry__content'>
-                <MenuWrapper
-                    className={'statusExpiry__menu'}
-                >
+                <MenuWrapper className={'statusExpiry__menu'}>
                     <button className='style--none expiry-wrapper expiry-selector'>
                         <FormattedMessage
                             id='custom_status.expiry_dropdown.clear_after'
                             defaultMessage='Clear after'
-                        />{': '}
+                        />
+                        {': '}
                         {expiryTime && duration !== DONT_CLEAR ? (
                             <ExpiryTime
                                 time={expiryTime}
@@ -106,9 +96,7 @@ const ExpiryMenu: React.FC<Props> = (props: Props) => {
                                 showPrefix={false}
                             />
                         ) : (
-                            <span className='expiry-value'>
-                                {expiryMenuItems[duration === DATE_AND_TIME ? CUSTOM_DATE_TIME : duration]?.value}
-                            </span>
+                            <span className='expiry-value'>{expiryMenuItems[duration === DATE_AND_TIME ? CUSTOM_DATE_TIME : duration]?.value}</span>
                         )}
                         <span>
                             <i
@@ -121,9 +109,7 @@ const ExpiryMenu: React.FC<Props> = (props: Props) => {
                         ariaLabel={formatMessage({id: 'custom_status.expiry_dropdown.clear_after', defaultMessage: 'Clear after'})}
                         id='statusExpiryMenu'
                     >
-                        <Menu.Group>
-                            {menuItems}
-                        </Menu.Group>
+                        <Menu.Group>{menuItems}</Menu.Group>
                     </Menu>
                 </MenuWrapper>
             </div>

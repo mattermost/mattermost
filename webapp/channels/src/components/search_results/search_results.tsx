@@ -49,25 +49,26 @@ import './search_results.scss';
 
 const GET_MORE_BUFFER = 30;
 
-export type Props = OwnProps & PropsFromRedux & {
-    channelDisplayName?: string;
-    crossTeamSearchEnabled: boolean;
-    isCard?: boolean;
-    isChannelFiles: boolean;
-    isFlaggedPosts: boolean;
-    isMentionSearch: boolean;
-    isOpened?: boolean;
-    isSideBarExpanded: boolean;
-    searchFilterType: SearchFilterType;
-    searchType: SearchType;
+export type Props = OwnProps &
+    PropsFromRedux & {
+        channelDisplayName?: string;
+        crossTeamSearchEnabled: boolean;
+        isCard?: boolean;
+        isChannelFiles: boolean;
+        isFlaggedPosts: boolean;
+        isMentionSearch: boolean;
+        isOpened?: boolean;
+        isSideBarExpanded: boolean;
+        searchFilterType: SearchFilterType;
+        searchType: SearchType;
 
-    getMoreFilesForSearch: () => void;
-    getMorePostsForSearch: () => void;
-    handleSearchHintSelection?: () => void;
-    setSearchFilterType: (filterType: SearchFilterType) => void;
-    updateSearchTeam: (teamId: string) => void;
-    updateSearchTerms: (terms: string) => void;
-};
+        getMoreFilesForSearch: () => void;
+        getMorePostsForSearch: () => void;
+        handleSearchHintSelection?: () => void;
+        setSearchFilterType: (filterType: SearchFilterType) => void;
+        updateSearchTeam: (teamId: string) => void;
+        updateSearchTerms: (terms: string) => void;
+    };
 
 interface NoResultsProps {
     variant: NoResultsVariant;
@@ -121,7 +122,7 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
             const scrollHeight = scrollbars.current?.scrollHeight || 0;
             const scrollTop = scrollbars.current?.scrollTop || 0;
             const clientHeight = scrollbars.current?.clientHeight || 0;
-            if ((scrollTop + clientHeight + GET_MORE_BUFFER) >= scrollHeight) {
+            if (scrollTop + clientHeight + GET_MORE_BUFFER >= scrollHeight) {
                 if (searchType === DataSearchTypes.FILES_SEARCH_TYPE) {
                     loadMoreFiles();
                 } else {
@@ -175,8 +176,8 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
         setSearchFilterType,
     } = props;
 
-    const noResults = (!results || !Array.isArray(results) || results.length === 0);
-    const noFileResults = (!fileResults || !Array.isArray(fileResults) || fileResults.length === 0);
+    const noResults = !results || !Array.isArray(results) || results.length === 0;
+    const noFileResults = !fileResults || !Array.isArray(fileResults) || fileResults.length === 0;
 
     // The `results` prop is typed as `Array<Post | string>`. Strings are
     // non-Post entries (date separators injected by
@@ -185,9 +186,10 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
     // per date group (see MM-67904).
     const messagesCount = Array.isArray(results) ? results.filter((item) => typeof item !== 'string').length : 0;
     const isLoading = isSearchingTerm || isSearchingFlaggedPost || isSearchingPinnedPost || !isOpened;
-    const isAtEnd = (searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE && isSearchAtEnd) || (searchType === DataSearchTypes.FILES_SEARCH_TYPE && isSearchFilesAtEnd);
+    const isAtEnd =
+        (searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE && isSearchAtEnd) || (searchType === DataSearchTypes.FILES_SEARCH_TYPE && isSearchFilesAtEnd);
     const showLoadMore = !isAtEnd && !isChannelFiles && !isFlaggedPosts && !isPinnedPosts;
-    const isMessagesSearch = (!isFlaggedPosts && !isMentionSearch && !isCard && !isPinnedPosts && !isChannelFiles);
+    const isMessagesSearch = !isFlaggedPosts && !isMentionSearch && !isCard && !isPinnedPosts && !isChannelFiles;
 
     let contentItems;
     let loadingMorePostsComponent;
@@ -208,22 +210,32 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
         });
     } else if (isFlaggedPosts) {
         noResultsProps.variant = NoResultsVariant.FlaggedPosts;
-        noResultsProps.subtitleValues = {buttonText: <strong>{
-            intl.formatMessage({
-                id: 'flag_post.flag',
-                defaultMessage: 'Save Message'},
-            )}</strong>};
+        noResultsProps.subtitleValues = {
+            buttonText: (
+                <strong>
+                    {intl.formatMessage({
+                        id: 'flag_post.flag',
+                        defaultMessage: 'Save Message',
+                    })}
+                </strong>
+            ),
+        };
         titleDescriptor = defineMessage({
             id: 'search_header.title3',
             defaultMessage: 'Saved messages',
         });
     } else if (isPinnedPosts) {
         noResultsProps.variant = NoResultsVariant.PinnedPosts;
-        noResultsProps.subtitleValues = {text: <strong>{
-            intl.formatMessage({
-                id: 'post_info.pin',
-                defaultMessage: 'Pin to Channel',
-            })}</strong>};
+        noResultsProps.subtitleValues = {
+            text: (
+                <strong>
+                    {intl.formatMessage({
+                        id: 'post_info.pin',
+                        defaultMessage: 'Pin to Channel',
+                    })}
+                </strong>
+            ),
+        };
 
         sortedResults = [...results];
 
@@ -303,107 +315,110 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
             isMentionSearch ? (explicitSearchTeamId ?? '') : searchTeamId,
             isMentionSearch ? mentionFiltersToSearchParams(mentionFilters) : undefined,
         );
-    }, [isMentionSearch, isFlaggedPosts, isPinnedPosts, isChannelFiles, intl, searchTerms, searchType, currentTeam?.name, currentChannel?.name, searchTeamId, explicitSearchTeamId, mentionFilters]);
+    }, [
+        isMentionSearch,
+        isFlaggedPosts,
+        isPinnedPosts,
+        isChannelFiles,
+        intl,
+        searchTerms,
+        searchType,
+        currentTeam?.name,
+        currentChannel?.name,
+        searchTeamId,
+        explicitSearchTeamId,
+        mentionFilters,
+    ]);
 
     switch (true) {
-    case isLoading:
-        contentItems = (
-            <div className='sidebar--right__subheader a11y__section'>
-                <div className='sidebar--right__loading'>
-                    <LoadingWrapper text={defineMessage({id: 'search_header.loading', defaultMessage: 'Searching...'})}/>
+        case isLoading:
+            contentItems = (
+                <div className='sidebar--right__subheader a11y__section'>
+                    <div className='sidebar--right__loading'>
+                        <LoadingWrapper text={defineMessage({id: 'search_header.loading', defaultMessage: 'Searching...'})} />
+                    </div>
                 </div>
-            </div>
-        );
-        break;
-    case (noResults && !searchTerms && !isMentionSearch && !isPinnedPosts && !isFlaggedPosts && !isChannelFiles):
-        contentItems = (
-            <div className='sidebar--right__subheader search__hints a11y__section'>
-                <SearchHint
-                    onOptionSelected={handleOptionSelection}
-                    options={searchHintOptions}
-                />
-            </div>
-        );
-        break;
-    case noResults && (searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE && !isChannelFiles):
-        contentItems = (
-            <div
-                className={classNames([
-                    'sidebar--right__subheader a11y__section',
-                    {'sidebar-expanded': isSideBarExpanded},
-                ])}
-                aria-live='polite'
-            >
-                <NoResultsIndicator
-                    {...noResultsProps}
-                />
-            </div>
-        );
-        break;
-    case noFileResults && (searchType === DataSearchTypes.FILES_SEARCH_TYPE || isChannelFiles):
-        contentItems = (
-            <div
-                className={classNames([
-                    'sidebar--right__subheader a11y__section',
-                    {'sidebar-expanded': isSideBarExpanded},
-                ])}
-                aria-live='polite'
-            >
-                <NoResultsIndicator
-                    {...noResultsProps}
-                />
-            </div>
-        );
-        break;
-    default:
-        if (searchType === DataSearchTypes.FILES_SEARCH_TYPE || isChannelFiles) {
-            sortedResults = fileResults;
-        }
+            );
+            break;
+        case noResults && !searchTerms && !isMentionSearch && !isPinnedPosts && !isFlaggedPosts && !isChannelFiles:
+            contentItems = (
+                <div className='sidebar--right__subheader search__hints a11y__section'>
+                    <SearchHint
+                        onOptionSelected={handleOptionSelection}
+                        options={searchHintOptions}
+                    />
+                </div>
+            );
+            break;
+        case noResults && searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE && !isChannelFiles:
+            contentItems = (
+                <div
+                    className={classNames(['sidebar--right__subheader a11y__section', {'sidebar-expanded': isSideBarExpanded}])}
+                    aria-live='polite'
+                >
+                    <NoResultsIndicator {...noResultsProps} />
+                </div>
+            );
+            break;
+        case noFileResults && (searchType === DataSearchTypes.FILES_SEARCH_TYPE || isChannelFiles):
+            contentItems = (
+                <div
+                    className={classNames(['sidebar--right__subheader a11y__section', {'sidebar-expanded': isSideBarExpanded}])}
+                    aria-live='polite'
+                >
+                    <NoResultsIndicator {...noResultsProps} />
+                </div>
+            );
+            break;
+        default:
+            if (searchType === DataSearchTypes.FILES_SEARCH_TYPE || isChannelFiles) {
+                sortedResults = fileResults;
+            }
 
-        contentItems = sortedResults.map((item: string | Post | FileSearchResultItemType, index: number) => {
-            if (searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE && !props.isChannelFiles) {
-                if (typeof item === 'string' && isDateLine(item)) {
-                    const date = getDateForDateLine(item);
+            contentItems = sortedResults.map((item: string | Post | FileSearchResultItemType, index: number) => {
+                if (searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE && !props.isChannelFiles) {
+                    if (typeof item === 'string' && isDateLine(item)) {
+                        const date = getDateForDateLine(item);
+                        return (
+                            <DateSeparator
+                                key={date}
+                                date={date}
+                            />
+                        );
+                    }
+
+                    const post = item as Post;
                     return (
-                        <DateSeparator
-                            key={date}
-                            date={date}
+                        <PostSearchResultsItem
+                            key={post.id}
+                            post={post}
+                            matches={props.matches[post.id]}
+                            searchTerm={searchTerms}
+                            isFlaggedPosts={props.isFlaggedPosts}
+                            isMentionSearch={props.isMentionSearch}
+                            isPinnedPosts={props.isPinnedPosts}
+                            a11yIndex={index}
                         />
                     );
                 }
-
-                const post = item as Post;
                 return (
-                    <PostSearchResultsItem
-                        key={post.id}
-                        post={post}
-                        matches={props.matches[post.id]}
-                        searchTerm={searchTerms}
-                        isFlaggedPosts={props.isFlaggedPosts}
-                        isMentionSearch={props.isMentionSearch}
-                        isPinnedPosts={props.isPinnedPosts}
-                        a11yIndex={index}
+                    <FileSearchResultItem
+                        key={(item as FileSearchResultItemType).id}
+                        channelId={(item as FileSearchResultItemType).channel_id}
+                        fileInfo={item as FileSearchResultItemType}
+                        teamName={props.currentTeamName}
+                        pluginMenuItems={filesDropdownPluginMenuItems}
                     />
                 );
-            }
-            return (
-                <FileSearchResultItem
-                    key={(item as FileSearchResultItemType).id}
-                    channelId={(item as FileSearchResultItemType).channel_id}
-                    fileInfo={item as FileSearchResultItemType}
-                    teamName={props.currentTeamName}
-                    pluginMenuItems={filesDropdownPluginMenuItems}
-                />
-            );
-        });
+            });
 
-        loadingMorePostsComponent = (showLoadMore) ? (
-            <div className='loading-screen'>
-                <div className='loading__content'>
-                    <LoadingSpinner/>
+            loadingMorePostsComponent = showLoadMore ? (
+                <div className='loading-screen'>
+                    <div className='loading__content'>
+                        <LoadingSpinner />
+                    </div>
                 </div>
-            </div>
-        ) : null;
+            ) : null;
     }
 
     return (
@@ -411,17 +426,13 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
             id='searchContainer'
             className='SearchResults sidebar-right__body'
         >
-            <SearchResultsHeader
-                newWindowHandler={newWindowHandler}
-            >
-                <h2 id='rhsPanelTitle'>
-                    {formattedTitle}
-                </h2>
-                {isMentionSearch && <MentionFiltersButton/>}
+            <SearchResultsHeader newWindowHandler={newWindowHandler}>
+                <h2 id='rhsPanelTitle'>{formattedTitle}</h2>
+                {isMentionSearch && <MentionFiltersButton />}
                 {props.channelDisplayName && <div className='sidebar--right__title__channel'>{props.channelDisplayName}</div>}
             </SearchResultsHeader>
-            {isMentionSearch && <MentionFilterChips/>}
-            {isMessagesSearch &&
+            {isMentionSearch && <MentionFilterChips />}
+            {isMessagesSearch && (
                 <MessageOrFileSelector
                     selected={searchType}
                     selectedFilter={searchFilterType}
@@ -432,8 +443,9 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                     onFilter={setSearchFilterType}
                     onTeamChange={setSearchTeam}
                     crossTeamSearchEnabled={props.crossTeamSearchEnabled}
-                />}
-            {isChannelFiles &&
+                />
+            )}
+            {isChannelFiles && (
                 <div className='channel-files__header'>
                     <div className='channel-files__title'>
                         <FormattedMessage
@@ -446,10 +458,8 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                         onFilter={setSearchFilterType}
                     />
                 </div>
-            }
-            <SearchLimitsBanner
-                searchType={searchType}
-            />
+            )}
+            <SearchLimitsBanner searchType={searchType} />
             <Scrollbars
                 ref={scrollbars}
                 color='--center-channel-color-rgb'
@@ -460,19 +470,24 @@ const SearchResults: React.FC<Props> = (props: Props): JSX.Element => {
                     className={classNames([
                         'search-items-container post-list__table a11y__region',
                         {
-                            'no-results': (noResults && searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE) || (noFileResults && (searchType === DataSearchTypes.FILES_SEARCH_TYPE || isChannelFiles)),
+                            'no-results':
+                                (noResults && searchType === DataSearchTypes.MESSAGES_SEARCH_TYPE) ||
+                                (noFileResults && (searchType === DataSearchTypes.FILES_SEARCH_TYPE || isChannelFiles)),
                             'channel-files-container': isChannelFiles,
                         },
                     ])}
                     data-a11y-sort-order='3'
                     data-a11y-focus-child={true}
                     data-a11y-loop-navigation={false}
-                    aria-label={intl.formatMessage({
-                        id: 'accessibility.sections.rhs',
-                        defaultMessage: '{regionTitle} complementary region',
-                    }, {
-                        regionTitle: formattedTitle,
-                    })}
+                    aria-label={intl.formatMessage(
+                        {
+                            id: 'accessibility.sections.rhs',
+                            defaultMessage: '{regionTitle} complementary region',
+                        },
+                        {
+                            regionTitle: formattedTitle,
+                        },
+                    )}
                 >
                     <div
                         id={`${searchType}Panel`}

@@ -62,21 +62,12 @@ describe('flattenOccurrenceTree', () => {
     });
 
     test('walks in DFS order', () => {
-        const options = [
-            opt('A'),
-            opt('B', ['A']),
-            opt('C', ['A']),
-            opt('D'),
-        ];
+        const options = [opt('A'), opt('B', ['A']), opt('C', ['A']), opt('D')];
         expect(flattenCanvas(options).map((row) => row.option.name)).toEqual(['A', 'B', 'C', 'D']);
     });
 
     test('skips a child already on the path (cycle guard)', () => {
-        const cyclic = [
-            opt('A'),
-            opt('B', ['A', 'C']),
-            opt('C', ['B']),
-        ];
+        const cyclic = [opt('A'), opt('B', ['A', 'C']), opt('C', ['B'])];
         const names = flattenCanvas(cyclic).map((row) => `${row.option.name}:${occurrencePath(row).join('>')}`);
         expect(names).toEqual(['A:A', 'B:A>B', 'C:A>B>C']);
     });
@@ -124,11 +115,7 @@ describe('occurrenceHasChildren', () => {
     });
 
     test('false when every child is already on the path', () => {
-        const options = [
-            opt('A'),
-            opt('B', ['A', 'C']),
-            opt('C', ['B']),
-        ];
+        const options = [opt('A'), opt('B', ['A', 'C']), opt('C', ['B'])];
         const leaf = flattenCanvas(options).find((row) => row.option.name === 'C');
         expect(leaf).toBeDefined();
         expect(occurrenceHasChildren(leaf!)).toBe(false);
@@ -172,12 +159,7 @@ describe('remapOccurrenceKey', () => {
 });
 
 describe('subtreeInsertAfterIndex', () => {
-    const occurrences = flattenCanvas([
-        opt('A'),
-        opt('B', ['A']),
-        opt('C', ['A']),
-        opt('D'),
-    ]);
+    const occurrences = flattenCanvas([opt('A'), opt('B', ['A']), opt('C', ['A']), opt('D')]);
 
     test('insert-after is the last descendant of that occurrence', () => {
         expect(subtreeInsertAfterIndex(occurrences, occurrences[0], 0)).toBe(2);

@@ -3,12 +3,7 @@
 
 import type {IntlShape} from 'react-intl';
 
-import {
-    ADAPTIVE_CARDS_COMPLEX,
-    ATTACHMENTS_COMPLEX,
-    BLOCK_KIT_COMPLEX,
-    MM_BLOCKS_COMPLEX,
-} from './test_fixtures';
+import {ADAPTIVE_CARDS_COMPLEX, ATTACHMENTS_COMPLEX, BLOCK_KIT_COMPLEX, MM_BLOCKS_COMPLEX} from './test_fixtures';
 
 import {translatePostProps} from './index';
 
@@ -55,10 +50,7 @@ function runTranslationBenchmark({label, props}: BenchmarkFormat) {
     const perPostMs = elapsedMs / POST_COUNT;
 
     console.log(
-        `[translatePostProps benchmark] ${label}: ` +
-        `${elapsedMs.toFixed(2)}ms total, ` +
-        `${perPostMs.toFixed(3)}ms per post, ` +
-        `${POST_COUNT} posts`,
+        `[translatePostProps benchmark] ${label}: ` + `${elapsedMs.toFixed(2)}ms total, ` + `${perPostMs.toFixed(3)}ms per post, ` + `${POST_COUNT} posts`,
     );
 
     return {elapsedMs, perPostMs, totalBlocks};

@@ -54,17 +54,18 @@ describe('useEditorEmojiPicker', () => {
         portal.id = 'root-portal';
         const textbox = document.createElement('textarea');
         textbox.id = 'post_textbox';
-        textbox.getBoundingClientRect = () => ({
-            top: 80,
-            left: 40,
-            right: 760,
-            bottom: 520,
-            width: 720,
-            height: 440,
-            x: 40,
-            y: 80,
-            toJSON: () => '',
-        } as DOMRect);
+        textbox.getBoundingClientRect = () =>
+            ({
+                top: 80,
+                left: 40,
+                right: 760,
+                bottom: 520,
+                width: 720,
+                height: 440,
+                x: 40,
+                y: 80,
+                toJSON: () => '',
+            }) as DOMRect;
 
         let otherReads = 0;
         let ownReads = 0;
@@ -82,7 +83,7 @@ describe('useEditorEmojiPicker', () => {
         document.body.append(portal, textbox, otherButton, ownAnchor);
 
         try {
-            renderWithContext(<Harness plusAnchor={ownAnchor}/>, state);
+            renderWithContext(<Harness plusAnchor={ownAnchor} />, state);
             await userEvent.click(screen.getByRole('button', {name: 'Open from menu'}));
 
             await waitFor(() => {

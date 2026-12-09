@@ -70,7 +70,7 @@ const EmailToOAuth = (props: Props) => {
         );
     };
 
-    const type = (props.newType === Constants.SAML_SERVICE ? Constants.SAML_SERVICE.toUpperCase() : toTitleCase(props.newType || ''));
+    const type = props.newType === Constants.SAML_SERVICE ? Constants.SAML_SERVICE.toUpperCase() : toTitleCase(props.newType || '');
     const uiType = `${type} SSO`;
 
     if (showMfa) {
@@ -125,7 +125,7 @@ const EmailToOAuth = (props: Props) => {
                         spellCheck='false'
                     />
                 </div>
-                <ErrorLabel errorText={serverError}/>
+                <ErrorLabel errorText={serverError} />
                 <Button
                     type='submit'
                     emphasis='primary'
@@ -142,4 +142,3 @@ const EmailToOAuth = (props: Props) => {
 };
 
 export default EmailToOAuth;
-

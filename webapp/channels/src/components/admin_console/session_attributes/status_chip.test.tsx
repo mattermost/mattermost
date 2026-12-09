@@ -9,7 +9,7 @@ import StatusChip from './status_chip';
 
 describe('StatusChip', () => {
     it('renders the enabled state', () => {
-        renderWithContext(<StatusChip enabled={true}/>);
+        renderWithContext(<StatusChip enabled={true} />);
 
         const chip = screen.getByTestId('session-attribute-status');
         expect(chip).toHaveTextContent('Enabled');
@@ -18,7 +18,7 @@ describe('StatusChip', () => {
     });
 
     it('renders the disabled state', () => {
-        renderWithContext(<StatusChip enabled={false}/>);
+        renderWithContext(<StatusChip enabled={false} />);
 
         const chip = screen.getByTestId('session-attribute-status');
         expect(chip).toHaveTextContent('Disabled');

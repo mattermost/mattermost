@@ -25,10 +25,7 @@ export function generateColor(username: string, background: string): string {
     for (let tries = 10; tries > 0; tries--) {
         const textColor = colorHash.hex(userAndSalt);
 
-        const cr = checker.getContrastRatio(
-            checker.hexToLuminance(textColor),
-            backgroundLuminance,
-        );
+        const cr = checker.getContrastRatio(checker.hexToLuminance(textColor), backgroundLuminance);
 
         if (cr > contrastRatio) {
             userColor = textColor;

@@ -48,12 +48,7 @@ const orderedFieldName = [
     'post_creation_time',
 ];
 
-const shortModeFieldOrder = [
-    'status',
-    'reporting_reason',
-    'post_preview',
-    'reviewer_user_id',
-];
+const shortModeFieldOrder = ['status', 'reporting_reason', 'post_preview', 'reviewer_user_id'];
 
 type Props = {
     post: Post;
@@ -103,17 +98,20 @@ export function DataSpillageReport({post, isRHS}: Props) {
     const reportingUserFieldId = propertyFields[DataSpillagePropertyNames.FlaggedBy];
     const reportingUserIdValue = propertyValues.find((value) => value.field_id === reportingUserFieldId?.id);
 
-    const reportingUserId = reportingUserIdValue ? reportingUserIdValue.value as string : '';
+    const reportingUserId = reportingUserIdValue ? (reportingUserIdValue.value as string) : '';
     const reportingUser = useUser(reportingUserId);
 
-    const title = formatMessage({
-        id: 'data_spillage_report_post.title',
-        defaultMessage: '{user} submitted a message for review',
-    }, {
-        user: (<AtMention mentionName={reportingUser?.username || ''}/>),
-    });
+    const title = formatMessage(
+        {
+            id: 'data_spillage_report_post.title',
+            defaultMessage: '{user} submitted a message for review',
+        },
+        {
+            user: <AtMention mentionName={reportingUser?.username || ''} />,
+        },
+    );
 
-    const mode = (isRHS && !inGlobalThreadsView) ? 'full' : 'short';
+    const mode = isRHS && !inGlobalThreadsView ? 'full' : 'short';
 
     const metadata = useMemo<PropertiesCardViewMetadata>(() => {
         const fieldMetadata: PropertiesCardViewMetadata = {
@@ -181,9 +179,7 @@ export function DataSpillageReport({post, isRHS}: Props) {
                     defaultMessage='Exposure report'
                 />
             ),
-            content: (
-                <DataSpillageExposureReport flaggedPostId={reportedPost.id}/>
-            ),
+            content: <DataSpillageExposureReport flaggedPostId={reportedPost.id} />,
             testId: 'data-spillage-exposure-report-row',
         });
 
@@ -194,7 +190,7 @@ export function DataSpillageReport({post, isRHS}: Props) {
                     defaultMessage='Report'
                 />
             ),
-            content: <DataSpillageDownloadReport flaggedPostId={reportedPost.id}/>,
+            content: <DataSpillageDownloadReport flaggedPostId={reportedPost.id} />,
         });
 
         if (reportingUser && reviewIsOpen) {

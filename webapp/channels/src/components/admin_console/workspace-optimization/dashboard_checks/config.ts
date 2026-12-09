@@ -19,11 +19,7 @@ import type {ItemModel, Options} from '../dashboard.type';
  *
  * @description This checks to see if the user's active session is done over https. This does not check if the server is configured to use https.
  */
-const ssl = (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-): ItemModel => {
+const ssl = (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options): ItemModel => {
     const status = document.location.protocol === 'https:' ? ItemStatus.OK : ItemStatus.ERROR;
 
     return {
@@ -49,11 +45,7 @@ const ssl = (
  *
  * @description This checks to see if the user has adjusted the default session lengths to something other than 720 hours.
  */
-const sessionLength = (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-): ItemModel => {
+const sessionLength = (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options): ItemModel => {
     const status = config.ServiceSettings?.SessionLengthMobileInHours === 720 ? ItemStatus.INFO : ItemStatus.OK;
     return {
         id: 'session-length',
@@ -63,7 +55,8 @@ const sessionLength = (
         }),
         description: formatMessage({
             id: 'admin.reporting.workspace_optimization.configuration.session_length.description',
-            defaultMessage: 'Your session length is set to the default of 30 days. A longer session length provides convenience, and a shorter session provides tighter security. We recommend adjusting this based on your organization\'s security policies.',
+            defaultMessage:
+                "Your session length is set to the default of 30 days. A longer session length provides convenience, and a shorter session provides tighter security. We recommend adjusting this based on your organization's security policies.",
         }),
         configUrl: ConsolePages.SESSION_LENGTHS,
         configText: formatMessage({id: 'admin.reporting.workspace_optimization.configuration.session_length.cta', defaultMessage: 'Configure session length'}),
@@ -80,11 +73,7 @@ const sessionLength = (
  *
  * @description This checks to see if Mattermost is running as root.
  */
-const rootUserCheck = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => {
+const rootUserCheck = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => {
     const fetchRootStatus = async () => {
         const result = await Client4.ping(true);
         return result.root_status ? ItemStatus.WARNING : ItemStatus.OK;
@@ -109,11 +98,7 @@ const rootUserCheck = async (
     };
 };
 
-const fileStorage = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => {
+const fileStorage = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => {
     const testFileStorage = async () => {
         const pingResponse = await Client4.ping(true);
 
@@ -143,17 +128,8 @@ const fileStorage = async (
     };
 };
 
-export const runConfigChecks = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => {
-    const checks = [
-        ssl,
-        sessionLength,
-        fileStorage,
-        rootUserCheck,
-    ];
+export const runConfigChecks = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => {
+    const checks = [ssl, sessionLength, fileStorage, rootUserCheck];
     const results = await Promise.all(checks.map((check) => check(config, formatMessage, options)));
     return results;
 };

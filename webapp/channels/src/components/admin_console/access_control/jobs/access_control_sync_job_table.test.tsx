@@ -32,7 +32,7 @@ describe('components/admin_console/access_control/jobs/AccessControlSyncJobTable
     });
 
     test('names the channel scope and shows the team-sync note when team ABAC is enabled', () => {
-        renderWithContext(<AccessControlSyncJobTable {...baseProps}/>, stateWith(true));
+        renderWithContext(<AccessControlSyncJobTable {...baseProps} />, stateWith(true));
 
         expect(screen.getByText('Run Channel Sync')).toBeInTheDocument();
         expect(screen.getByText(/Re-sync channel membership/)).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('components/admin_console/access_control/jobs/AccessControlSyncJobTable
     });
 
     test('keeps the generic copy and hides the team-sync note when team ABAC is disabled', () => {
-        renderWithContext(<AccessControlSyncJobTable {...baseProps}/>, stateWith(false));
+        renderWithContext(<AccessControlSyncJobTable {...baseProps} />, stateWith(false));
 
         expect(screen.getByText('Run Sync Job')).toBeInTheDocument();
         expect(screen.getByText('Apply membership policies to their assigned resources.')).toBeInTheDocument();

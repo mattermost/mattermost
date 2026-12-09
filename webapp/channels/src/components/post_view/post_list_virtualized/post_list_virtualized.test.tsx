@@ -15,49 +15,45 @@ import PostList from './post_list_virtualized';
 
 jest.mock('react-virtualized-auto-sizer', () => ({
     __esModule: true,
-    default: ({children}: {children: (size: {height: number; width: number}) => React.ReactNode}) => (
-        <>{children({height: 500, width: 500})}</>
-    ),
+    default: ({children}: {children: (size: {height: number; width: number}) => React.ReactNode}) => <>{children({height: 500, width: 500})}</>,
 }));
 
 jest.mock('components/dynamic_virtualized_list', () => {
     const {forwardRef, createElement} = require('react');
     return {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars -- mock shell; forwardRef arity
-        DynamicVirtualizedList: forwardRef((_props: unknown, _ref: unknown) =>
-            createElement('div', {'data-testid': 'dynamic-virtualized-list'}),
-        ),
+        DynamicVirtualizedList: forwardRef((_props: unknown, _ref: unknown) => createElement('div', {'data-testid': 'dynamic-virtualized-list'})),
     };
 });
 
 jest.mock('components/post_view/floating_timestamp', () => ({
     __esModule: true,
-    default: () => <div data-testid='floating-timestamp'/>,
+    default: () => <div data-testid='floating-timestamp' />,
 }));
 
 jest.mock('components/post_view/post_list_row', () => ({
     __esModule: true,
-    default: (props: any) => <div data-testid={`post-list-row-${props.listId}`}/>,
+    default: (props: any) => <div data-testid={`post-list-row-${props.listId}`} />,
 }));
 
 jest.mock('components/post_view/scroll_to_bottom_arrows', () => ({
     __esModule: true,
-    default: () => <div data-testid='scroll-to-bottom-arrows'/>,
+    default: () => <div data-testid='scroll-to-bottom-arrows' />,
 }));
 
 jest.mock('components/toast_wrapper', () => ({
     __esModule: true,
-    default: () => <div data-testid='toast-wrapper'/>,
+    default: () => <div data-testid='toast-wrapper' />,
 }));
 
 jest.mock('plugins/pluggable', () => ({
     __esModule: true,
-    default: () => <div data-testid='pluggable'/>,
+    default: () => <div data-testid='pluggable' />,
 }));
 
 jest.mock('./latest_post_reader', () => ({
     __esModule: true,
-    default: () => <div data-testid='latest-post-reader'/>,
+    default: () => <div data-testid='latest-post-reader' />,
 }));
 
 jest.mock('mattermost-redux/utils/event_emitter', () => ({
@@ -88,12 +84,7 @@ describe('PostList', () => {
     const baseProps: ComponentProps<typeof PostList> = {
         channelId: 'channel',
         focusedPostId: '',
-        postListIds: [
-            'post1',
-            'post2',
-            'post3',
-            DATE_LINE + 1551711600000,
-        ],
+        postListIds: ['post1', 'post2', 'post3', DATE_LINE + 1551711600000],
         latestPostTimeStamp: 12345,
         loadingNewerPosts: false,
         loadingOlderPosts: false,
@@ -640,13 +631,7 @@ describe('PostList', () => {
                     ref={ref}
                     {...baseProps}
                     atOldestPost={true}
-                    postListIds={[
-                        'post1',
-                        'post2',
-                        'post3',
-                        DATE_LINE + 1551711600000,
-                        'post4',
-                    ]}
+                    postListIds={['post1', 'post2', 'post3', DATE_LINE + 1551711600000, 'post4']}
                 />,
             );
 
@@ -698,12 +683,14 @@ describe('PostList', () => {
 
                 // The older posts are rendered above the viewport in the same commit, adding 500px
                 const scrollHeight = jest.fn().mockReturnValueOnce(1000).mockReturnValue(1500);
-                instance.postListRef = {current: {
-                    get scrollHeight() {
-                        return scrollHeight();
+                instance.postListRef = {
+                    current: {
+                        get scrollHeight() {
+                            return scrollHeight();
+                        },
+                        parentElement: {scrollTop: 500 - offsetFromBottom, clientHeight: 500},
                     },
-                    parentElement: {scrollTop: 500 - offsetFromBottom, clientHeight: 500},
-                }} as unknown as React.RefObject<HTMLDivElement>;
+                } as unknown as React.RefObject<HTMLDivElement>;
 
                 act(() => {
                     instance.updateAtBottom(instance.isAtBottom(500 - offsetFromBottom, 1000, 500));
@@ -820,15 +807,7 @@ describe('PostList', () => {
         test('should have both top and bottom classNames as post is in between DATE_LINE and START_OF_NEW_MESSAGES', () => {
             const props = {
                 ...baseProps,
-                postListIds: [
-                    'post1',
-                    'post2',
-                    'post3',
-                    DATE_LINE + 1551711600000,
-                    'post4',
-                    PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000,
-                    'post5',
-                ],
+                postListIds: ['post1', 'post2', 'post3', DATE_LINE + 1551711600000, 'post4', PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000, 'post5'],
             };
 
             const ref = React.createRef<PostList>();
@@ -850,15 +829,7 @@ describe('PostList', () => {
         test('should have empty string as className when both previousItemId and nextItemId are posts', () => {
             const props = {
                 ...baseProps,
-                postListIds: [
-                    'post1',
-                    'post2',
-                    'post3',
-                    DATE_LINE + 1551711600000,
-                    'post4',
-                    PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000,
-                    'post5',
-                ],
+                postListIds: ['post1', 'post2', 'post3', DATE_LINE + 1551711600000, 'post4', PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000, 'post5'],
             };
 
             const ref = React.createRef<PostList>();
@@ -1013,14 +984,7 @@ describe('PostList', () => {
     });
 
     test('return new message line index if there is no date just above it', () => {
-        const postListIds = [
-            'post1',
-            'post2',
-            'post3',
-            'post4',
-            PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000,
-            'post5',
-        ];
+        const postListIds = ['post1', 'post2', 'post3', 'post4', PostListRowListIds.START_OF_NEW_MESSAGES + 1551711601000, 'post5'];
 
         const props = {
             ...baseProps,

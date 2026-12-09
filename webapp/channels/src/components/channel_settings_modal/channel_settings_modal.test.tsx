@@ -60,17 +60,13 @@ jest.mock('mattermost-redux/selectors/entities/roles', () => {
     };
 
     return {
-        haveIChannelPermissionRBACOnly: jest.fn().mockImplementation(
-            (state, teamId, channelId, permission) => rbacOnly(permission),
-        ),
+        haveIChannelPermissionRBACOnly: jest.fn().mockImplementation((state, teamId, channelId, permission) => rbacOnly(permission)),
 
         // Mirrors the real selector: the role grant minus anything a management denial covers.
         // Every permission the tabs check is in that set, so a test that asserts a tab is
         // still visible under a denial only passes while the modal asks the RBAC-only
         // variant for visibility.
-        haveIChannelPermission: jest.fn().mockImplementation(
-            (state, teamId, channelId, permission) => !mockIsChannelManagementDenied && rbacOnly(permission),
-        ),
+        haveIChannelPermission: jest.fn().mockImplementation((state, teamId, channelId, permission) => !mockIsChannelManagementDenied && rbacOnly(permission)),
         haveISystemPermission: jest.fn().mockImplementation((state, {permission}) => {
             if (permission === 'manage_shared_channels') {
                 return mockManageSharedChannelsPermission;
@@ -88,7 +84,7 @@ jest.mock('selectors/general', () => ({
 }));
 
 jest.mock('utils/url', () => ({
-    isValidUrl: jest.fn((url = '') => (/^https?:\/\//i).test(url)),
+    isValidUrl: jest.fn((url = '') => /^https?:\/\//i.test(url)),
 }));
 
 // Mock child components to provide controlled testing interfaces
@@ -109,35 +105,61 @@ jest.mock('./channel_settings_info_tab', () => {
 
             // Stands in for the disabled controls and the explanatory banner the real tab
             // renders, so the modal test can assert the flag is threaded through.
-            isReadOnly && React.createElement('div', {
-                key: 'read-only',
-                'data-testid': 'info-tab-read-only',
-            }, 'Read only'),
+            isReadOnly &&
+                React.createElement(
+                    'div',
+                    {
+                        key: 'read-only',
+                        'data-testid': 'info-tab-read-only',
+                    },
+                    'Read only',
+                ),
 
             // Provide test controls for state management
-            setAreThereUnsavedChanges && React.createElement('button', {
-                key: 'set-unsaved',
-                'data-testid': 'set-unsaved-changes',
-                onClick: () => setAreThereUnsavedChanges(true),
-            }, 'Make Unsaved Changes'),
+            setAreThereUnsavedChanges &&
+                React.createElement(
+                    'button',
+                    {
+                        key: 'set-unsaved',
+                        'data-testid': 'set-unsaved-changes',
+                        onClick: () => setAreThereUnsavedChanges(true),
+                    },
+                    'Make Unsaved Changes',
+                ),
 
-            setAreThereUnsavedChanges && React.createElement('button', {
-                key: 'save',
-                'data-testid': 'save-changes',
-                onClick: () => setAreThereUnsavedChanges(false),
-            }, 'Save Changes'),
+            setAreThereUnsavedChanges &&
+                React.createElement(
+                    'button',
+                    {
+                        key: 'save',
+                        'data-testid': 'save-changes',
+                        onClick: () => setAreThereUnsavedChanges(false),
+                    },
+                    'Save Changes',
+                ),
 
             // Display warning message during error states
-            showTabSwitchError && React.createElement('div', {
-                key: 'warning',
-                'data-testid': 'warning-panel',
-            }, 'You have unsaved changes'),
+            showTabSwitchError &&
+                React.createElement(
+                    'div',
+                    {
+                        key: 'warning',
+                        'data-testid': 'warning-panel',
+                    },
+                    'You have unsaved changes',
+                ),
         ]);
     };
 });
 
 jest.mock('./channel_settings_configuration_tab', () => {
-    return function MockConfigTab({canManageBanner, canManageJoinLeaveMessages}: {canManageBanner?: boolean; canManageJoinLeaveMessages?: boolean}): JSX.Element {
+    return function MockConfigTab({
+        canManageBanner,
+        canManageJoinLeaveMessages,
+    }: {
+        canManageBanner?: boolean;
+        canManageJoinLeaveMessages?: boolean;
+    }): JSX.Element {
         return (
             <div data-testid='config-tab'>
                 {canManageBanner && <div data-testid='banner-section'>{'Banner'}</div>}
@@ -176,9 +198,7 @@ jest.mock('./channel_settings_permissions_policy_tab', () => {
                 >
                     {'Open Rule Editor'}
                 </button>
-                {showTabSwitchError && (
-                    <div data-testid='permissions-policy-tab-switch-error'>{'You have unsaved changes'}</div>
-                )}
+                {showTabSwitchError && <div data-testid='permissions-policy-tab-switch-error'>{'You have unsaved changes'}</div>}
             </div>
         );
     };
@@ -212,10 +232,7 @@ jest.mock('components/settings_sidebar', () => {
             updateTab,
         });
 
-        const visibleTabs = [
-            ...tabs.filter((tab) => tab.display !== false),
-            ...pluginTabs.filter((tab) => tab.display !== false),
-        ];
+        const visibleTabs = [...tabs.filter((tab) => tab.display !== false), ...pluginTabs.filter((tab) => tab.display !== false)];
 
         return (
             <div data-testid='settings-sidebar'>
@@ -265,11 +282,7 @@ describe('ChannelSettingsModal', () => {
     }
 
     function createPluginComponent(registrationId: string, registerHandlersFlag = true) {
-        return function TestChannelSettingsPluginTab({
-            channel,
-            setUnsaved,
-            registerHandlers,
-        }: ChannelSettingsTabBodyProps) {
+        return function TestChannelSettingsPluginTab({channel, setUnsaved, registerHandlers}: ChannelSettingsTabBodyProps) {
             React.useEffect(() => {
                 if (!registerHandlersFlag || !registerHandlers) {
                     return undefined;
@@ -411,7 +424,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.channels.channels = {};
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         await waitFor(() => {
             expect(baseProps.onExited).toHaveBeenCalled();
@@ -422,7 +435,7 @@ describe('ChannelSettingsModal', () => {
     it('should render the modal with correct header text', async () => {
         const testState = makeTestState();
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Use wait for to ensure the component is completely loaded and avoid
         // act related errors during test.
@@ -434,7 +447,7 @@ describe('ChannelSettingsModal', () => {
     it('says Board Settings and Archive Board for a board', async () => {
         const testState = mergeObjects(makeTestState(), boardChannelsState(channelId));
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         await waitFor(() => {
             expect(screen.getByText('Board Settings')).toBeInTheDocument();
@@ -447,7 +460,7 @@ describe('ChannelSettingsModal', () => {
     it('should render Info tab by default', async () => {
         const testState = makeTestState();
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Wait for the lazy-loaded components
         await waitFor(() => {
@@ -458,7 +471,7 @@ describe('ChannelSettingsModal', () => {
     it('should switch tabs when clicked', async () => {
         const testState = makeTestState();
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Wait for the sidebar to load
         await waitFor(() => {
@@ -481,7 +494,7 @@ describe('ChannelSettingsModal', () => {
 
         testState.entities.channels.channels[channelId].name = 'town-square';
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Wait for the sidebar to load
         await waitFor(() => {
@@ -500,7 +513,7 @@ describe('ChannelSettingsModal', () => {
 
         const testState = makeTestState();
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Wait for the sidebar to load
         await waitFor(() => {
@@ -516,7 +529,7 @@ describe('ChannelSettingsModal', () => {
 
         const testState = makeTestState();
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Wait for the sidebar to load
         await waitFor(() => {
@@ -533,7 +546,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Wait for the sidebar to load
         await waitFor(() => {
@@ -550,7 +563,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
         // Wait for the sidebar to load
         await waitFor(() => {
@@ -564,7 +577,7 @@ describe('ChannelSettingsModal', () => {
     it('should not show banner section without enterprise advanced license', async () => {
         const testState = makeTestState();
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         await userEvent.click(screen.getByTestId('configuration-tab-button'));
         expect(screen.queryByTestId('banner-section')).not.toBeInTheDocument();
     });
@@ -573,7 +586,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.general.license.SkuShortName = 'professional';
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         await userEvent.click(screen.getByTestId('configuration-tab-button'));
         expect(screen.queryByTestId('banner-section')).not.toBeInTheDocument();
     });
@@ -582,7 +595,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.general.license.SkuShortName = 'enterprise';
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         await userEvent.click(screen.getByTestId('configuration-tab-button'));
         expect(screen.queryByTestId('banner-section')).not.toBeInTheDocument();
     });
@@ -591,7 +604,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.general.license.SkuShortName = 'advanced';
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         await userEvent.click(screen.getByTestId('configuration-tab-button'));
         expect(screen.getByTestId('banner-section')).toBeInTheDocument();
     });
@@ -599,7 +612,7 @@ describe('ChannelSettingsModal', () => {
     it('should show join/leave section on open channel regardless of license', async () => {
         const testState = makeTestState();
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         await userEvent.click(screen.getByTestId('configuration-tab-button'));
         expect(screen.getByTestId('join-leave-section')).toBeInTheDocument();
     });
@@ -608,7 +621,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.channels.channels[channelId].type = General.DM_CHANNEL;
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         expect(screen.queryByTestId('configuration-tab-button')).not.toBeInTheDocument();
     });
 
@@ -616,7 +629,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.channels.channels[channelId].type = General.GM_CHANNEL;
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         expect(screen.queryByTestId('configuration-tab-button')).not.toBeInTheDocument();
     });
 
@@ -626,7 +639,7 @@ describe('ChannelSettingsModal', () => {
         const testState = makeTestState();
         testState.entities.general.config.ExperimentalSharedChannels = 'true';
 
-        renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+        renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
         expect(screen.getByTestId('configuration-tab-button')).toBeInTheDocument();
     });
 
@@ -637,7 +650,7 @@ describe('ChannelSettingsModal', () => {
             const testState = makeTestState();
             testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -655,7 +668,7 @@ describe('ChannelSettingsModal', () => {
             const testState = makeTestState();
             testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -672,7 +685,7 @@ describe('ChannelSettingsModal', () => {
 
             const testState = makeTestState();
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -689,7 +702,7 @@ describe('ChannelSettingsModal', () => {
 
             const testState = makeTestState();
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -713,7 +726,7 @@ describe('ChannelSettingsModal', () => {
             const testState = makeTestState();
             testState.entities.channels.channels[channelId].name = channelName;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
@@ -729,7 +742,7 @@ describe('ChannelSettingsModal', () => {
             const testState = makeTestState();
             testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -754,7 +767,7 @@ describe('ChannelSettingsModal', () => {
             const testState = makeTestState();
             testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -773,7 +786,7 @@ describe('ChannelSettingsModal', () => {
             testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
             testState.entities.channels.channels[channelId].shared = true;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
@@ -790,7 +803,7 @@ describe('ChannelSettingsModal', () => {
             testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
             testState.entities.channels.channels[channelId].group_constrained = true;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -809,7 +822,7 @@ describe('ChannelSettingsModal', () => {
             testState.entities.channels.channels[channelId].type = General.PRIVATE_CHANNEL;
             testState.entities.channels.channels[channelId].group_constrained = true;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -827,7 +840,7 @@ describe('ChannelSettingsModal', () => {
             const testState = makeTestState();
             testState.entities.channels.channels[channelId].group_constrained = true;
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             // Wait for the sidebar to load
             await waitFor(() => {
@@ -857,7 +870,7 @@ describe('ChannelSettingsModal', () => {
                 mockManageChannelAccessRulesPermission = true;
                 mockIsChannelManagementDenied = true;
 
-                renderWithContext(<ChannelSettingsModal {...baseProps}/>, withPermissionPolicyFlags());
+                renderWithContext(<ChannelSettingsModal {...baseProps} />, withPermissionPolicyFlags());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
@@ -873,7 +886,7 @@ describe('ChannelSettingsModal', () => {
                 mockManageChannelAccessRulesPermission = true;
                 mockIsChannelManagementDenied = true;
 
-                renderWithContext(<ChannelSettingsModal {...baseProps}/>, withPermissionPolicyFlags());
+                renderWithContext(<ChannelSettingsModal {...baseProps} />, withPermissionPolicyFlags());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
@@ -887,7 +900,7 @@ describe('ChannelSettingsModal', () => {
                 mockManageChannelAccessRulesPermission = true;
                 mockIsChannelManagementDenied = true;
 
-                renderWithContext(<ChannelSettingsModal {...baseProps}/>, withPermissionPolicyFlags());
+                renderWithContext(<ChannelSettingsModal {...baseProps} />, withPermissionPolicyFlags());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('info-tab')).toBeInTheDocument();
@@ -900,7 +913,7 @@ describe('ChannelSettingsModal', () => {
                 mockManageChannelAccessRulesPermission = true;
                 mockIsChannelManagementDenied = false;
 
-                renderWithContext(<ChannelSettingsModal {...baseProps}/>, withPermissionPolicyFlags());
+                renderWithContext(<ChannelSettingsModal {...baseProps} />, withPermissionPolicyFlags());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('info-tab')).toBeInTheDocument();
@@ -964,7 +977,7 @@ describe('ChannelSettingsModal', () => {
         it('renders registered plugin tabs', async () => {
             const registration = makePluginTabRegistration();
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
@@ -976,7 +989,7 @@ describe('ChannelSettingsModal', () => {
         it('does not render plugin tabs whose shouldRender returns false', async () => {
             const registration = makePluginTabRegistration({shouldRender: jest.fn(() => false)});
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
@@ -989,7 +1002,7 @@ describe('ChannelSettingsModal', () => {
             mockGetBasePath.mockReturnValue('/subpath');
             const registration = makePluginTabRegistration({icon: '/plugins/test/public/icon.svg'});
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /plugin tab/i})).toBeInTheDocument();
@@ -1000,7 +1013,7 @@ describe('ChannelSettingsModal', () => {
         });
 
         it('does not mark Archive Channel as a new group break', async () => {
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState());
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState());
 
             await waitFor(() => {
                 expect(screen.getByTestId('settings-sidebar')).toBeInTheDocument();
@@ -1016,7 +1029,7 @@ describe('ChannelSettingsModal', () => {
         it('renders plugin content through Pluggable when a plugin tab is clicked', async () => {
             const registration = makePluginTabRegistration();
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /plugin tab/i})).toBeInTheDocument();
@@ -1035,7 +1048,7 @@ describe('ChannelSettingsModal', () => {
         it('passes unsaved-change props through to the selected plugin tab', async () => {
             const registration = makePluginTabRegistration();
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /plugin tab/i})).toBeInTheDocument();
@@ -1067,7 +1080,7 @@ describe('ChannelSettingsModal', () => {
             const firstRegistration = makePluginTabRegistration({id: 'plugin-tab-1', uiName: 'Plugin Tab 1'});
             const secondRegistration = makePluginTabRegistration({id: 'plugin-tab-2', uiName: 'Plugin Tab 2'}, false);
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([firstRegistration, secondRegistration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([firstRegistration, secondRegistration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /plugin tab 1/i})).toBeInTheDocument();
@@ -1096,7 +1109,7 @@ describe('ChannelSettingsModal', () => {
         it('resets the close warning latch when plugin changes are reset', async () => {
             const registration = makePluginTabRegistration();
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /plugin tab/i})).toBeInTheDocument();
@@ -1129,7 +1142,7 @@ describe('ChannelSettingsModal', () => {
             const registration = makePluginTabRegistration();
 
             try {
-                renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+                renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
                 await waitFor(() => {
                     expect(screen.getByRole('tab', {name: /plugin tab/i})).toBeInTheDocument();
@@ -1174,7 +1187,7 @@ describe('ChannelSettingsModal', () => {
             getPluginSaveMock(registration.id).mockRejectedValueOnce(new Error('save failed'));
 
             try {
-                renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+                renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
                 await waitFor(() => {
                     expect(screen.getByRole('tab', {name: /plugin tab/i})).toBeInTheDocument();
@@ -1216,7 +1229,7 @@ describe('ChannelSettingsModal', () => {
         it('does not switch to a plugin tab while unsaved changes are present', async () => {
             const registration = makePluginTabRegistration();
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByTestId('info-tab')).toBeInTheDocument();
@@ -1243,7 +1256,7 @@ describe('ChannelSettingsModal', () => {
             testState.entities.general.config.FeatureFlagPermissionPolicies = 'true';
             testState.entities.general.config.FeatureFlagChannelPermissionPolicies = 'true';
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, testState);
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, testState);
 
             await userEvent.click(await screen.findByRole('tab', {name: /permissions policy/i}));
             expect(await screen.findByTestId('permissions-policy-tab')).toBeInTheDocument();
@@ -1266,7 +1279,7 @@ describe('ChannelSettingsModal', () => {
             const onSave = jest.fn(async () => {});
             const registration = makeSchemaTabRegistration(onSave);
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /schema tab/i})).toBeInTheDocument();
@@ -1287,7 +1300,7 @@ describe('ChannelSettingsModal', () => {
             const onSave = jest.fn(async () => {});
             const registration = makeSchemaTabRegistration(onSave);
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /schema tab/i})).toBeInTheDocument();
@@ -1315,7 +1328,7 @@ describe('ChannelSettingsModal', () => {
             const onSave = jest.fn(async () => {});
             const registration = makeSchemaTabRegistration(onSave);
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /schema tab/i})).toBeInTheDocument();
@@ -1342,7 +1355,7 @@ describe('ChannelSettingsModal', () => {
             const onSave = jest.fn().mockRejectedValue(new Error('save failed'));
             const registration = makeSchemaTabRegistration(onSave);
 
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState([registration]));
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState([registration]));
 
             await waitFor(() => {
                 expect(screen.getByRole('tab', {name: /schema tab/i})).toBeInTheDocument();
@@ -1367,7 +1380,7 @@ describe('ChannelSettingsModal', () => {
 
     describe('warn-once modal closing behavior', () => {
         it('should close immediately when no unsaved changes exist', async () => {
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState());
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState());
 
             await waitFor(() => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -1382,7 +1395,7 @@ describe('ChannelSettingsModal', () => {
         });
 
         it('should prevent close on first attempt with unsaved changes', async () => {
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState());
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState());
 
             await waitFor(() => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -1407,7 +1420,7 @@ describe('ChannelSettingsModal', () => {
         });
 
         it('should allow close on second attempt (warn-once behavior)', async () => {
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState());
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState());
 
             await waitFor(() => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -1434,7 +1447,7 @@ describe('ChannelSettingsModal', () => {
         });
 
         it('should reset warning state when changes are saved', async () => {
-            renderWithContext(<ChannelSettingsModal {...baseProps}/>, makeTestState());
+            renderWithContext(<ChannelSettingsModal {...baseProps} />, makeTestState());
 
             await waitFor(() => {
                 expect(screen.getByRole('dialog')).toBeInTheDocument();

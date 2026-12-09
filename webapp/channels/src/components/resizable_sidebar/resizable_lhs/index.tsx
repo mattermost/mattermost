@@ -11,11 +11,7 @@ interface Props extends HTMLAttributes<'div'> {
     children: React.ReactNode;
 }
 
-function ResizableLhs({
-    children,
-    id,
-    className,
-}: Props) {
+function ResizableLhs({children, id, className}: Props) {
     const containerRef = useRef<HTMLDivElement>(null);
 
     return (

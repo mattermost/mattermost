@@ -27,19 +27,33 @@ jest.mock('mattermost-redux/actions/teams', () => ({
 jest.mock('components/admin_console/access_control/editors/table_editor/table_editor', () => {
     const MockReact = require('react');
     return jest.fn(({onChange, onParseError}: {onChange: (val: string) => void; onParseError: (error: string) => void}) =>
-        MockReact.createElement('div', {'data-testid': 'table-editor'},
-            MockReact.createElement('button', {
-                onClick: () => onParseError('unsupported expression'),
-                'data-testid': 'table-editor-parse-error',
-            }, 'Parse error'),
-            MockReact.createElement('button', {
-                onClick: () => onChange('user.attributes.department in ["Engineering"]'),
-                'data-testid': 'table-editor-change',
-            }, 'Change expression'),
-            MockReact.createElement('button', {
-                onClick: () => onChange(''),
-                'data-testid': 'table-editor-clear',
-            }, 'Clear expression'),
+        MockReact.createElement(
+            'div',
+            {'data-testid': 'table-editor'},
+            MockReact.createElement(
+                'button',
+                {
+                    onClick: () => onParseError('unsupported expression'),
+                    'data-testid': 'table-editor-parse-error',
+                },
+                'Parse error',
+            ),
+            MockReact.createElement(
+                'button',
+                {
+                    onClick: () => onChange('user.attributes.department in ["Engineering"]'),
+                    'data-testid': 'table-editor-change',
+                },
+                'Change expression',
+            ),
+            MockReact.createElement(
+                'button',
+                {
+                    onClick: () => onChange(''),
+                    'data-testid': 'table-editor-clear',
+                },
+                'Clear expression',
+            ),
         ),
     );
 });
@@ -135,10 +149,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
     });
 
     it('renders the tab with title and table editor', async () => {
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByText('Team Membership Rules')).toBeInTheDocument();
@@ -148,21 +159,21 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('renders auto-add checkbox reflecting initial policy state', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]', metadata: {auto_add: 'always'}}],
-                    imports: [],
-                },
-                enforced: true,
-            },
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]', metadata: {auto_add: 'always'}}],
+                            imports: [],
+                        },
+                        enforced: true,
+                    },
+                }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             const checkbox = screen.getByRole('checkbox', {name: /auto-add members/i});
@@ -173,21 +184,21 @@ describe('components/team_settings/TeamMembershipTab', () => {
     it('shows advisory auto-add descriptions on a public team', async () => {
         // baseTeam is public: neither description may promise join-restriction or removal.
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
-                    imports: [],
-                },
-                enforced: true,
-            },
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
+                            imports: [],
+                        },
+                        enforced: true,
+                    },
+                }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -211,25 +222,25 @@ describe('components/team_settings/TeamMembershipTab', () => {
         };
 
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [],
-                    imports: ['parent_policy_id'],
-                },
-                enforced: true,
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [],
+                            imports: ['parent_policy_id'],
+                        },
+                        enforced: true,
 
-                // The server resolves imported parent policies so team admins — who cannot
-                // fetch a parent policy directly — can still render the banner.
-                parent_policies: [parentPolicy],
-            },
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+                        // The server resolves imported parent policies so team admins — who cannot
+                        // fetch a parent policy directly — can still render the banner.
+                        parent_policies: [parentPolicy],
+                    },
+                }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         // The banner renders the resolved parent policy name without any getChannelPolicy call.
         await waitFor(() => {
@@ -241,10 +252,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
     it('triggers createAccessControlTeamSyncJob on a rule change even with auto-add off', async () => {
         const {createAccessControlTeamSyncJob} = require('mattermost-redux/actions/access_control');
 
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -269,21 +277,21 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('triggers createAccessControlTeamSyncJob when auto-add toggled on', async () => {
         const {getTeamAccessControlPolicy, createAccessControlTeamSyncJob} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
-                    imports: [],
-                },
-                enforced: true,
-            },
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
+                            imports: [],
+                        },
+                        enforced: true,
+                    },
+                }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByRole('checkbox', {name: /auto-add members/i})).toBeInTheDocument());
 
@@ -304,21 +312,21 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('does not trigger sync job when auto-add is turned off', async () => {
         const {getTeamAccessControlPolicy, createAccessControlTeamSyncJob} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]', metadata: {auto_add: 'always'}}],
-                    imports: [],
-                },
-                enforced: true,
-            },
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]', metadata: {auto_add: 'always'}}],
+                            imports: [],
+                        },
+                        enforced: true,
+                    },
+                }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             const checkbox = screen.getByRole('checkbox', {name: /auto-add members/i});
@@ -341,21 +349,21 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('unchecks and disables auto-add when the last rule is cleared', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]', metadata: {auto_add: 'always'}}],
-                    imports: [],
-                },
-                enforced: true,
-            },
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]', metadata: {auto_add: 'always'}}],
+                            imports: [],
+                        },
+                        enforced: true,
+                    },
+                }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         const checkbox = await screen.findByRole('checkbox', {name: /auto-add members/i});
         await waitFor(() => expect(checkbox).toBeChecked());
@@ -370,22 +378,22 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('removes the policy and reports success when the last rule is cleared', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
-                    imports: [],
-                },
-                enforced: true,
-            },
-        }));
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
+                            imports: [],
+                        },
+                        enforced: true,
+                    },
+                }),
+        );
         mockActions.deleteChannelPolicy.mockResolvedValue({data: {status: 'OK'}});
 
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -406,26 +414,26 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('does not show the removal warning when a parent import remains, even if its policy is not yet loaded', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
-                    imports: ['parent_policy_id'],
-                },
-                enforced: true,
-            },
-        }));
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
+                            imports: ['parent_policy_id'],
+                        },
+                        enforced: true,
+                    },
+                }),
+        );
 
         // The parent policy fetch returns nothing, so systemPolicies stays empty even
         // though existingImports has the parent. Clearing the team rule must NOT be
         // treated as removing all enforcement — the policy still imports the parent.
         mockActions.getChannelPolicy.mockResolvedValue({data: null});
 
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -438,22 +446,22 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('reports an error when clearing the last rule fails to delete the policy', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
-                    imports: [],
-                },
-                enforced: true,
-            },
-        }));
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: 'user.attributes.department in ["Engineering"]'}],
+                            imports: [],
+                        },
+                        enforced: true,
+                    },
+                }),
+        );
         mockActions.deleteChannelPolicy.mockResolvedValue({error: new Error('boom')});
 
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -470,19 +478,21 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('shows a saving state on the save panel while the save is in flight', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {policy: null, enforced: false},
-        }));
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {policy: null, enforced: false},
+                }),
+        );
 
         let resolveSave: (value: unknown) => void = () => {};
-        mockActions.saveChannelPolicy.mockReturnValue(new Promise((resolve) => {
-            resolveSave = resolve;
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+        mockActions.saveChannelPolicy.mockReturnValue(
+            new Promise((resolve) => {
+                resolveSave = resolve;
+            }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
         await userEvent.click(screen.getByTestId('table-editor-change'));
@@ -504,19 +514,19 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('does not block self-exclusion on a public team (advisory: no removal)', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {policy: {id: 'team_id', rules: [], imports: []}, enforced: false},
-        }));
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {policy: {id: 'team_id', rules: [], imports: []}, enforced: false},
+                }),
+        );
         mockActions.validateExpressionAgainstRequester.mockResolvedValue({
             data: {requester_matches: false},
         });
 
         // baseTeam is public (allow_open_invite). The admin excludes themselves, but
         // the save must proceed straight to the normal confirmation — no hard block.
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -530,9 +540,12 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
     it('blocks save with the strict self-exclusion message on a private team', async () => {
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {policy: {id: 'team_id', rules: [], imports: []}, enforced: false},
-        }));
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {policy: {id: 'team_id', rules: [], imports: []}, enforced: false},
+                }),
+        );
         mockActions.validateExpressionAgainstRequester.mockResolvedValue({
             data: {requester_matches: false},
         });
@@ -544,10 +557,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
             allow_open_invite: false,
         });
 
-        renderWithContext(
-            <TeamMembershipTab {...{...baseProps, team: privateTeam}}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...{...baseProps, team: privateTeam}} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -571,10 +581,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
             allow_open_invite: false,
         });
 
-        renderWithContext(
-            <TeamMembershipTab {...{...baseProps, team: privateTeam}}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...{...baseProps, team: privateTeam}} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -590,10 +597,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
     it('shows allowed count in confirmation modal', async () => {
         mockActions.searchUsers.mockResolvedValue({data: {users: [], total: 7}});
 
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
@@ -611,10 +615,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
         // baseTeam is public: the confirmation must clarify the advisory nature and
         // must NOT claim members will be granted access or affected/removed.
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
         await userEvent.click(screen.getByTestId('table-editor-change'));
@@ -641,17 +642,20 @@ describe('components/team_settings/TeamMembershipTab', () => {
         };
 
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [],
-                    imports: ['parent_policy_id'],
-                },
-                enforced: true,
-                parent_policies: [parentPolicy],
-            },
-        }));
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [],
+                            imports: ['parent_policy_id'],
+                        },
+                        enforced: true,
+                        parent_policies: [parentPolicy],
+                    },
+                }),
+        );
         mockActions.searchUsers.mockResolvedValue({data: {users: [], total: 3}});
 
         const privateTeam = TestHelper.getTeamMock({
@@ -661,10 +665,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
             allow_open_invite: false,
         });
 
-        renderWithContext(
-            <TeamMembershipTab {...{...baseProps, team: privateTeam}}/>,
-            initialState,
-        );
+        renderWithContext(<TeamMembershipTab {...{...baseProps, team: privateTeam}} />, initialState);
 
         // Wait until the parent/system policy has been loaded into state (banner renders its name).
         await waitFor(() => expect(screen.getByText('Global Policy')).toBeInTheDocument());
@@ -686,29 +687,26 @@ describe('components/team_settings/TeamMembershipTab', () => {
     it('preserves masked values when expression is loaded from policy', async () => {
         const maskedExpression = 'user.attributes.department in []';
         const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-        getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-            data: {
-                policy: {
-                    id: 'team_id',
-                    rules: [{actions: ['membership'], expression: maskedExpression}],
-                    imports: [],
-                },
-                enforced: false,
-            },
-        }));
-
-        renderWithContext(
-            <TeamMembershipTab {...baseProps}/>,
-            initialState,
+        getTeamAccessControlPolicy.mockImplementation(
+            () => () =>
+                Promise.resolve({
+                    data: {
+                        policy: {
+                            id: 'team_id',
+                            rules: [{actions: ['membership'], expression: maskedExpression}],
+                            imports: [],
+                        },
+                        enforced: false,
+                    },
+                }),
         );
+
+        renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
         await waitFor(() => expect(screen.getByTestId('table-editor')).toBeInTheDocument());
 
         const TableEditorMock = TableEditor as jest.MockedFunction<typeof TableEditor>;
-        expect(TableEditorMock).toHaveBeenCalledWith(
-            expect.objectContaining({value: maskedExpression}),
-            undefined,
-        );
+        expect(TableEditorMock).toHaveBeenCalledWith(expect.objectContaining({value: maskedExpression}), undefined);
     });
 
     describe('a saved rule the table cannot represent', () => {
@@ -716,23 +714,28 @@ describe('components/team_settings/TeamMembershipTab', () => {
 
         const mockLoadedRule = (expression: string, parses = true) => {
             const {getTeamAccessControlPolicy} = require('mattermost-redux/actions/access_control');
-            getTeamAccessControlPolicy.mockImplementation(() => () => Promise.resolve({
-                data: {
-                    policy: {
-                        id: 'team_id',
-                        rules: [{actions: ['membership'], expression, metadata: {auto_add: 'never'}}],
-                        imports: [],
-                    },
-                    enforced: true,
-                },
-            }));
-            mockActions.getVisualAST.mockResolvedValue(parses ? {data: {conditions: []}} : {error: {message: 'OR (||) is only supported for multiselect membership checks'}});
+            getTeamAccessControlPolicy.mockImplementation(
+                () => () =>
+                    Promise.resolve({
+                        data: {
+                            policy: {
+                                id: 'team_id',
+                                rules: [{actions: ['membership'], expression, metadata: {auto_add: 'never'}}],
+                                imports: [],
+                            },
+                            enforced: true,
+                        },
+                    }),
+            );
+            mockActions.getVisualAST.mockResolvedValue(
+                parses ? {data: {conditions: []}} : {error: {message: 'OR (||) is only supported for multiselect membership checks'}},
+            );
         };
 
         it('locks the tab when the parser rejects the saved rule and shows it read-only', async () => {
             mockLoadedRule(complexRule, false);
 
-            renderWithContext(<TeamMembershipTab {...baseProps}/>, initialState);
+            renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
             expect(await screen.findByTestId('team-membership-locked-rules')).toBeInTheDocument();
             expect(mockActions.getVisualAST).toHaveBeenCalledWith(complexRule);
@@ -745,7 +748,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
         it('links a system admin to the team page in the System Console', async () => {
             mockLoadedRule(complexRule, false);
 
-            renderWithContext(<TeamMembershipTab {...baseProps}/>, initialState);
+            renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
             const link = await screen.findByRole('link', {name: 'System Console'});
             expect(link).toHaveAttribute('href', `/admin_console/user_management/teams/${baseTeam.id}`);
@@ -767,7 +770,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
                 },
             };
 
-            renderWithContext(<TeamMembershipTab {...baseProps}/>, teamAdminState);
+            renderWithContext(<TeamMembershipTab {...baseProps} />, teamAdminState);
 
             expect(await screen.findByRole('status')).toHaveTextContent('Contact a System Admin to change them.');
             expect(screen.queryByRole('link', {name: 'System Console'})).not.toBeInTheDocument();
@@ -777,7 +780,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
             mockLoadedRule('user.attributes.department == "Engineering"');
             mockActions.getVisualAST.mockRejectedValue(new Error('403 Forbidden'));
 
-            renderWithContext(<TeamMembershipTab {...baseProps}/>, initialState);
+            renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
             expect(await screen.findByTestId('team-membership-locked-rules')).toBeInTheDocument();
             expect(screen.queryByTestId('table-editor')).not.toBeInTheDocument();
@@ -789,16 +792,16 @@ describe('components/team_settings/TeamMembershipTab', () => {
         ])('keeps the table for %s when the parser accepts it', async (_, rule) => {
             mockLoadedRule(rule);
 
-            renderWithContext(<TeamMembershipTab {...baseProps}/>, initialState);
+            renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
             expect(await screen.findByTestId('table-editor')).toBeInTheDocument();
             expect(screen.queryByTestId('team-membership-locked-rules')).not.toBeInTheDocument();
         });
 
-        it('re-checks when another team\'s rule loads', async () => {
+        it("re-checks when another team's rule loads", async () => {
             mockLoadedRule(complexRule, false);
 
-            const {rerender} = renderWithContext(<TeamMembershipTab {...baseProps}/>, initialState);
+            const {rerender} = renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
             expect(await screen.findByTestId('team-membership-locked-rules')).toBeInTheDocument();
 
             mockLoadedRule('user.attributes.department == "Sales"');
@@ -816,7 +819,7 @@ describe('components/team_settings/TeamMembershipTab', () => {
         it('a table parse error shows inline and never locks the tab', async () => {
             mockLoadedRule('user.attributes.department in ["Sales"]');
 
-            renderWithContext(<TeamMembershipTab {...baseProps}/>, initialState);
+            renderWithContext(<TeamMembershipTab {...baseProps} />, initialState);
 
             await userEvent.click(await screen.findByTestId('table-editor-parse-error'));
             await userEvent.click(screen.getByTestId('table-editor-change'));

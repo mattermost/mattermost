@@ -31,7 +31,7 @@ jest.mock('components/admin_console/access_control/editors/table_editor/table_ed
 // Mock the confirm modal
 jest.mock('../../../../channel_settings_modal/channel_access_rules_confirm_modal', () => {
     return function MockChannelAccessRulesConfirmModal() {
-        return <div data-testid='confirm-modal'/>;
+        return <div data-testid='confirm-modal' />;
     };
 });
 
@@ -129,14 +129,14 @@ describe('ChannelLevelAccessRules', () => {
     };
 
     it('should render the component with correct title and subtitle', () => {
-        renderWithContext(<ChannelLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<ChannelLevelAccessRules {...defaultProps} />);
 
         expect(screen.getByText('Channel-Specific Access Rules')).toBeInTheDocument();
         expect(screen.getByText(/Define additional rules specific to this channel/)).toBeInTheDocument();
     });
 
     it('should render the TableEditor when attributes are loaded', async () => {
-        renderWithContext(<ChannelLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<ChannelLevelAccessRules {...defaultProps} />);
 
         // Wait for the component to load attributes
         await screen.findByTestId('table-editor');
@@ -257,7 +257,7 @@ describe('ChannelLevelAccessRules', () => {
     });
 
     it('should not show auto-sync and test sections when expression is empty', async () => {
-        renderWithContext(<ChannelLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<ChannelLevelAccessRules {...defaultProps} />);
 
         // Wait for the component to load
         await screen.findByTestId('table-editor');

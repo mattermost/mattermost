@@ -22,16 +22,7 @@ type Props = {
     isEditMode?: boolean;
 };
 
-const RecapConfiguration = ({
-    recapName,
-    setRecapName,
-    recapType,
-    setRecapType,
-    unreadChannels,
-    runOnce,
-    setRunOnce,
-    isEditMode,
-}: Props) => {
+const RecapConfiguration = ({recapName, setRecapName, recapType, setRecapType, unreadChannels, runOnce, setRunOnce, isEditMode}: Props) => {
     const {formatMessage} = useIntl();
     const [touched, setTouched] = useState(false);
     const hasUnreadChannels = unreadChannels.length > 0;
@@ -98,7 +89,7 @@ const RecapConfiguration = ({
                     />
                     {showError && (
                         <div className='input-error-message'>
-                            <i className='icon icon-alert-circle-outline'/>
+                            <i className='icon icon-alert-circle-outline' />
                             <FormattedMessage
                                 id='recaps.modal.nameRequired'
                                 defaultMessage='This field is required'
@@ -125,7 +116,7 @@ const RecapConfiguration = ({
                         onClick={() => setRecapType('selected')}
                     >
                         <div className='recap-type-card-icon'>
-                            <ProductChannelsIcon size={24}/>
+                            <ProductChannelsIcon size={24} />
                         </div>
                         <div className='recap-type-card-content'>
                             <div className='recap-type-card-title'>
@@ -141,7 +132,7 @@ const RecapConfiguration = ({
                                 />
                             </div>
                         </div>
-                        {recapType === 'selected' && <CheckCircleIcon className='selected-icon'/>}
+                        {recapType === 'selected' && <CheckCircleIcon className='selected-icon' />}
                     </button>
 
                     <button
@@ -150,7 +141,7 @@ const RecapConfiguration = ({
                         onClick={handleAllUnreadsClick}
                     >
                         <div className='recap-type-card-icon'>
-                            <LightningBoltOutlineIcon size={24}/>
+                            <LightningBoltOutlineIcon size={24} />
                         </div>
                         <div className='recap-type-card-content'>
                             <div className='recap-type-card-title'>
@@ -166,7 +157,7 @@ const RecapConfiguration = ({
                                 />
                             </div>
                         </div>
-                        {recapType === 'all_unreads' && <CheckCircleIcon className='selected-icon'/>}
+                        {recapType === 'all_unreads' && <CheckCircleIcon className='selected-icon' />}
                     </button>
                 </div>
             </div>
@@ -177,11 +168,16 @@ const RecapConfiguration = ({
                     {runOnceDisabled ? (
                         <WithTooltip
                             title={formatMessage({id: 'recaps.modal.runOnceDisabledTitle', defaultMessage: 'No unread messages'})}
-                            hint={formatMessage({id: 'recaps.modal.runOnceDisabledHint', defaultMessage: 'You have no unread messages to recap right now. Schedule this recap to run in the future instead.'})}
+                            hint={formatMessage({
+                                id: 'recaps.modal.runOnceDisabledHint',
+                                defaultMessage: 'You have no unread messages to recap right now. Schedule this recap to run in the future instead.',
+                            })}
                         >
                             {runOnceToggle}
                         </WithTooltip>
-                    ) : runOnceToggle}
+                    ) : (
+                        runOnceToggle
+                    )}
                     <div className='run-once-description'>
                         <FormattedMessage
                             id='recaps.modal.runOnceDescription'
@@ -195,4 +191,3 @@ const RecapConfiguration = ({
 };
 
 export default RecapConfiguration;
-

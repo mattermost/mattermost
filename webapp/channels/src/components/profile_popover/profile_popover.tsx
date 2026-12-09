@@ -59,21 +59,11 @@ export interface Props {
  * However this component should not be used directly, instead use the `ProfilePopoverController` which is
  * what is default exported from 'components/profile_popover'.
  */
-const ProfilePopover = ({
-    userId,
-    src,
-    channelId: channelIdProp,
-    hideStatus,
-    fromWebhook,
-    hide,
-    returnFocus,
-    overwriteIcon,
-    overwriteName,
-}: Props) => {
+const ProfilePopover = ({userId, src, channelId: channelIdProp, hideStatus, fromWebhook, hide, returnFocus, overwriteIcon, overwriteName}: Props) => {
     const dispatch = useDispatch();
     const user = useSelector((state: GlobalState) => getUser(state, userId));
     const currentTeamId = useSelector((state: GlobalState) => getCurrentTeamId(state));
-    const channelId = useSelector((state: GlobalState) => (channelIdProp || getDefaultChannelId(state)));
+    const channelId = useSelector((state: GlobalState) => channelIdProp || getDefaultChannelId(state));
     const isMobileView = useSelector(getIsMobileView);
     const teamUrl = useSelector(getCurrentRelativeTeamUrl);
     const modals = useSelector((state: GlobalState) => state.views.modals);
@@ -93,14 +83,14 @@ const ProfilePopover = ({
 
         const previouslyFocused = document.activeElement;
         return () => {
-            document.dispatchEvent(new CustomEvent<A11yFocusEventDetail>(
-                A11yCustomEventTypes.FOCUS, {
+            document.dispatchEvent(
+                new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
                     detail: {
                         target: previouslyFocused as HTMLElement,
                         keyboardOnly: true,
                     },
-                },
-            ));
+                }),
+            );
         };
     }, [returnFocus]);
 
@@ -115,36 +105,35 @@ const ProfilePopover = ({
         }
     }, [modals, dispatch]);
 
-    const handleShowDirectChannel = useCallback(async (e: React.MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        if (!user) {
-            return;
-        }
-
-        if (loadingDMChannel !== undefined) {
-            return;
-        }
-        setLoadingDMChannel(user.id);
-
-        handleCloseModals();
-        const result = await dispatch(openDirectChannelToUserId(user.id));
-        if (!result.error) {
-            if (isMobileView) {
-                GlobalActions.emitCloseRightHandSide();
+    const handleShowDirectChannel = useCallback(
+        async (e: React.MouseEvent<HTMLButtonElement>) => {
+            e.preventDefault();
+            if (!user) {
+                return;
             }
-            setLoadingDMChannel(undefined);
-            hide?.();
-            getHistory().push(`${teamUrl}/messages/@${user.username}`);
-        }
-    }, [user, loadingDMChannel, handleCloseModals, isMobileView, hide, teamUrl, dispatch]);
+
+            if (loadingDMChannel !== undefined) {
+                return;
+            }
+            setLoadingDMChannel(user.id);
+
+            handleCloseModals();
+            const result = await dispatch(openDirectChannelToUserId(user.id));
+            if (!result.error) {
+                if (isMobileView) {
+                    GlobalActions.emitCloseRightHandSide();
+                }
+                setLoadingDMChannel(undefined);
+                hide?.();
+                getHistory().push(`${teamUrl}/messages/@${user.username}`);
+            }
+        },
+        [user, loadingDMChannel, handleCloseModals, isMobileView, hide, teamUrl, dispatch],
+    );
 
     useEffect(() => {
         if (currentTeamId && userId) {
-            dispatch(getMembershipForEntities(
-                currentTeamId,
-                userId,
-                channelId,
-            ));
+            dispatch(getMembershipForEntities(currentTeamId, userId, channelId));
         }
     }, [channelId, userId, currentTeamId, dispatch]);
 
@@ -177,13 +166,13 @@ const ProfilePopover = ({
                     username={user.username}
                     status={status}
                 />
-                <ProfilePopoverLastActive userId={user.id}/>
+                <ProfilePopoverLastActive userId={user.id} />
                 <ProfilePopoverName
                     user={user}
                     haveOverrideProp={haveOverrideProp}
                     fullname={fullname}
                 />
-                <hr/>
+                <hr />
                 <ProfilePopoverEmail
                     email={Utils.getEmail(user)}
                     haveOverrideProp={haveOverrideProp}
@@ -199,9 +188,7 @@ const ProfilePopover = ({
                     />
                 </div>
 
-                {showCustomProfileAttributes && (
-                    <ProfilePopoverCustomAttributes userID={userId}/>
-                )}
+                {showCustomProfileAttributes && <ProfilePopoverCustomAttributes userID={userId} />}
                 <ProfilePopoverTimezone
                     currentUserTimezone={currentUserTimezone}
                     profileUserTimezone={user.timezone}
@@ -221,7 +208,7 @@ const ProfilePopover = ({
                 className='user-profile-popover-bottom-row'
                 data-testid='user-profile-popover-bottom-row'
             >
-                <hr className='user-popover__bottom-row-hr'/>
+                <hr className='user-popover__bottom-row-hr' />
                 <ProfilePopoverOverrideDisclaimer
                     haveOverrideProp={haveOverrideProp}
                     username={user.username}

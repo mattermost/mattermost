@@ -77,9 +77,9 @@ describe('components/MoreDirectChannels', () => {
             openDirectChannelToUserId: jest.fn().mockResolvedValue({data: {name: 'dm'}}),
             openGroupChannelToUserIds: jest.fn().mockResolvedValue({data: {name: 'group'}}),
             getTotalUsersStats: jest.fn().mockImplementation(() => {
-                return ((resolve: () => any) => {
+                return (resolve: () => any) => {
                     process.nextTick(() => resolve());
-                });
+                };
             }),
             canUserDirectMessage: jest.fn().mockResolvedValue({data: {can_dm: true}}),
         },
@@ -106,13 +106,15 @@ describe('components/MoreDirectChannels', () => {
 
     test('should call actions.loadProfilesMissingStatus on componentDidUpdate when users prop changes length', () => {
         const props = {...baseProps, actions: {...baseProps.actions, loadProfilesMissingStatus: jest.fn()}};
-        const {rerender} = renderWithContext(<MoreDirectChannels {...props}/>);
-        const newUsers = [{
-            id: 'user_id_1',
-            label: 'user_id_1',
-            value: 'user_id_1',
-            delete_at: 0,
-        }];
+        const {rerender} = renderWithContext(<MoreDirectChannels {...props} />);
+        const newUsers = [
+            {
+                id: 'user_id_1',
+                label: 'user_id_1',
+                value: 'user_id_1',
+                delete_at: 0,
+            },
+        ];
 
         rerender(
             <MoreDirectChannels

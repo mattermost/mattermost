@@ -22,23 +22,25 @@ export interface Props extends PropsFromRedux {
     currentTeamName: string;
 }
 
-const SidebarBaseChannel = ({
-    channel,
-    currentTeamName,
-    actions,
-}: Props) => {
+const SidebarBaseChannel = ({channel, currentTeamName, actions}: Props) => {
     const intl = useIntl();
     const channelKind = useChannelKind(channel);
 
-    const handleLeavePublicChannel = useCallback((callback: () => void) => {
-        actions.leaveChannel(channel.id);
-        callback();
-    }, [channel.id, actions.leaveChannel]);
+    const handleLeavePublicChannel = useCallback(
+        (callback: () => void) => {
+            actions.leaveChannel(channel.id);
+            callback();
+        },
+        [channel.id, actions.leaveChannel],
+    );
 
-    const handleLeaveWithConfirmation = useCallback((callback: () => void) => {
-        actions.openModal({modalId: ModalIdentifiers.LEAVE_PRIVATE_CHANNEL_MODAL, dialogType: LeaveChannelModal, dialogProps: {channel}});
-        callback();
-    }, [channel, actions.openModal]);
+    const handleLeaveWithConfirmation = useCallback(
+        (callback: () => void) => {
+            actions.openModal({modalId: ModalIdentifiers.LEAVE_PRIVATE_CHANNEL_MODAL, dialogType: LeaveChannelModal, dialogProps: {channel}});
+            callback();
+        },
+        [channel, actions.openModal],
+    );
 
     let channelLeaveHandler = null;
     if (channel.type === Constants.OPEN_CHANNEL && channel.name !== Constants.DEFAULT_CHANNEL) {
@@ -47,11 +49,7 @@ const SidebarBaseChannel = ({
         channelLeaveHandler = handleLeaveWithConfirmation;
     }
 
-    const channelIcon = (
-        <SidebarBaseChannelIcon
-            channel={channel}
-        />
-    );
+    const channelIcon = <SidebarBaseChannelIcon channel={channel} />;
 
     let ariaLabelPrefix;
     if (channel.type === Constants.OPEN_CHANNEL) {

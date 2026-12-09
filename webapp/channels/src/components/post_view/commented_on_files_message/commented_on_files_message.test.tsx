@@ -10,22 +10,16 @@ import CommentedOnFilesMessage from './commented_on_files_message';
 
 describe('components/CommentedOnFilesMessage', () => {
     test('component state when no files', () => {
-        render(
-            <CommentedOnFilesMessage/>,
-        );
+        render(<CommentedOnFilesMessage />);
 
         //no file is given in props
         expect(screen.queryByTestId('fileInfo')).not.toBeInTheDocument();
     });
 
     test('should match component state for single file', () => {
-        const fileInfos = [
-            TestHelper.getFileInfoMock({id: 'file_id_1', name: 'image_1.png', extension: 'png', create_at: 1}),
-        ];
+        const fileInfos = [TestHelper.getFileInfoMock({id: 'file_id_1', name: 'image_1.png', extension: 'png', create_at: 1})];
 
-        render(
-            <CommentedOnFilesMessage fileInfos={fileInfos}/>,
-        );
+        render(<CommentedOnFilesMessage fileInfos={fileInfos} />);
         expect(screen.getByTestId('fileInfo')).toHaveTextContent('image_1.png');
     });
 
@@ -36,9 +30,7 @@ describe('components/CommentedOnFilesMessage', () => {
             TestHelper.getFileInfoMock({id: 'file_id_1', name: 'image_1.png', extension: 'png', create_at: 1}),
         ];
 
-        renderWithContext(
-            <CommentedOnFilesMessage fileInfos={fileInfos}/>,
-        );
+        renderWithContext(<CommentedOnFilesMessage fileInfos={fileInfos} />);
 
         // total files = 3
         expect(screen.getByTestId('fileInfo')).toHaveTextContent('image_3.png plus 2 other files');

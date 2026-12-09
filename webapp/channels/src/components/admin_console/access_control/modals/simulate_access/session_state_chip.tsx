@@ -46,41 +46,41 @@ export default function SessionStateChip({state}: Props): JSX.Element {
  */
 export function sessionStateLabel(state: AggregateDecisionState): JSX.Element {
     switch (state) {
-    case 'pending':
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.chip.pending'
-                defaultMessage='Evaluating…'
-            />
-        );
-    case 'not-applicable':
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.chip.stacked.not_applicable'
-                defaultMessage="Policy doesn't apply"
-            />
-        );
-    case 'allowed':
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.chip.stacked.allowed'
-                defaultMessage='Allowed'
-            />
-        );
-    case 'denied':
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.chip.stacked.denied'
-                defaultMessage='Denied'
-            />
-        );
-    case 'mixed':
-    default:
-        return (
-            <FormattedMessage
-                id='admin.access_control.simulate_access.chip.stacked.mixed'
-                defaultMessage='Mixed'
-            />
-        );
+        case 'pending':
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.chip.pending'
+                    defaultMessage='Evaluating…'
+                />
+            );
+        case 'not-applicable':
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.chip.stacked.not_applicable'
+                    defaultMessage="Policy doesn't apply"
+                />
+            );
+        case 'allowed':
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.chip.stacked.allowed'
+                    defaultMessage='Allowed'
+                />
+            );
+        case 'denied':
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.chip.stacked.denied'
+                    defaultMessage='Denied'
+                />
+            );
+        case 'mixed':
+        default:
+            return (
+                <FormattedMessage
+                    id='admin.access_control.simulate_access.chip.stacked.mixed'
+                    defaultMessage='Mixed'
+                />
+            );
     }
 }

@@ -42,10 +42,7 @@ export default function MenuWrapperAnimation(props: Props) {
             unmountOnExit={true}
             timeout={ANIMATION_DURATION}
         >
-            <div ref={nodeRef}>
-                {props.children}
-            </div>
+            <div ref={nodeRef}>{props.children}</div>
         </CSSTransition>
     );
 }
-

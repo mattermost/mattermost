@@ -9,11 +9,7 @@ type Props = {
     children: React.ReactNode;
 };
 
-const Gate = ({
-    hasPermission,
-    invert,
-    children,
-}: Props) => {
+const Gate = ({hasPermission, invert, children}: Props) => {
     if (hasPermission !== invert) {
         return <>{children}</>;
     }

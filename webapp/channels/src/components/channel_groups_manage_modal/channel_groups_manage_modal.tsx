@@ -29,7 +29,12 @@ type Props = {
     actions: {
         getGroupsAssociatedToChannel: (channelId: string, searchTerm: string, pageNumber: number, perPage: number) => Promise<ActionResult>;
         unlinkGroupSyncable: (itemId: string, channelId: string, groupsSyncableTypeChannel: SyncableType) => Promise<ActionResult>;
-        patchGroupSyncable: (itemId: string, channelId: string, groupsSyncableTypeChannel: SyncableType, params: {scheme_admin: boolean}) => Promise<ActionResult>;
+        patchGroupSyncable: (
+            itemId: string,
+            channelId: string,
+            groupsSyncableTypeChannel: SyncableType,
+            params: {scheme_admin: boolean},
+        ) => Promise<ActionResult>;
         getMyChannelMember: (channelId: string) => void;
         closeModal: (modalId: string) => void;
         openModal: <P>(modalData: ModalData<P>) => void;
@@ -45,11 +50,12 @@ class ChannelGroupsManageModal extends React.PureComponent<Props> {
         };
     };
 
-    public onClickRemoveGroup = (item: Group, listModal: any) => this.props.actions.unlinkGroupSyncable(item.id, this.props.channel.id, SyncableType.Channel).then(async () => {
-        listModal.setState({loading: true});
-        const {items, totalCount} = await listModal.props.loadItems(listModal.setState.page, listModal.state.searchTerm);
-        listModal.setState({loading: false, items, totalCount});
-    });
+    public onClickRemoveGroup = (item: Group, listModal: any) =>
+        this.props.actions.unlinkGroupSyncable(item.id, this.props.channel.id, SyncableType.Channel).then(async () => {
+            listModal.setState({loading: true});
+            const {items, totalCount} = await listModal.props.loadItems(listModal.setState.page, listModal.state.searchTerm);
+            listModal.setState({loading: false, items, totalCount});
+        });
 
     public onHide = () => {
         this.props.actions.closeModal(ModalIdentifiers.MANAGE_CHANNEL_GROUPS);
@@ -101,7 +107,8 @@ class ChannelGroupsManageModal extends React.PureComponent<Props> {
                     height='32'
                 />
                 <div className='more-modal__details'>
-                    <div className='more-modal__name'>{item.display_name} {'-'}{' '}
+                    <div className='more-modal__name'>
+                        {item.display_name} {'-'}{' '}
                         <span className='more-modal__name_count'>
                             <FormattedMessage
                                 id='numMembers'
@@ -122,11 +129,14 @@ class ChannelGroupsManageModal extends React.PureComponent<Props> {
                             aria-expanded='true'
                         >
                             <span>{title} </span>
-                            <DropdownIcon/>
+                            <DropdownIcon />
                         </button>
                         <Menu
                             openLeft={true}
-                            ariaLabel={Utils.localizeMessage({id: 'channel_members_dropdown.menuAriaLabel', defaultMessage: 'Change the role of channel member'})}
+                            ariaLabel={Utils.localizeMessage({
+                                id: 'channel_members_dropdown.menuAriaLabel',
+                                defaultMessage: 'Change the role of channel member',
+                            })}
                         >
                             <Menu.ItemAction
                                 show={!item.scheme_admin}

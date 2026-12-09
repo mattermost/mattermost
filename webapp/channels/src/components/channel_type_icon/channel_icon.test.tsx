@@ -117,10 +117,7 @@ describe('components/ChannelIcon', () => {
     it('does not inject data-testid when the prop is omitted', () => {
         // Regression: ChannelIcon previously passed data-testid={undefined} unconditionally,
         // which overrides a downstream icon component's own hardcoded data-testid via JSX spread.
-        const {container} = renderWithContext(
-            <ChannelIcon channel={makeChannel({type: 'O'})}/>,
-            makeState(),
-        );
+        const {container} = renderWithContext(<ChannelIcon channel={makeChannel({type: 'O'})} />, makeState());
         expect(container.querySelector('[data-testid]')).not.toBeInTheDocument();
     });
 });

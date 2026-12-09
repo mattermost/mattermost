@@ -14,11 +14,7 @@ import {isModalOpen} from 'selectors/views/modals';
 import useGetTotalUsersNoBots from 'components/common/hooks/useGetTotalUsersNoBots';
 import useOpenStartTrialFormModal from 'components/common/hooks/useOpenStartTrialFormModal';
 
-import {
-    Preferences,
-    Constants,
-    ModalIdentifiers,
-} from 'utils/constants';
+import {Preferences, Constants, ModalIdentifiers} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
@@ -51,25 +47,34 @@ const ShowStartTrialModal = () => {
     const totalUsers = useGetTotalUsersNoBots(true);
 
     // Show this modal if the instance is currently not licensed and has never had a trial license loaded before
-    const isLicensedOrPreviousLicensed = (isCurrentLicensed || isPrevLicensed);
+    const isLicensedOrPreviousLicensed = isCurrentLicensed || isPrevLicensed;
 
     const handleOnClose = () => {
-        dispatch(savePreferences(currentUser.id, [
-            {
-                category: Preferences.START_TRIAL_MODAL,
-                user_id: currentUser.id,
-                name: Constants.TRIAL_MODAL_AUTO_SHOWN,
-                value: TRUE,
-            },
-        ]));
+        dispatch(
+            savePreferences(currentUser.id, [
+                {
+                    category: Preferences.START_TRIAL_MODAL,
+                    user_id: currentUser.id,
+                    name: Constants.TRIAL_MODAL_AUTO_SHOWN,
+                    value: TRUE,
+                },
+            ]),
+        );
     };
 
     useEffect(() => {
-        const installationDatePlus6Hours = (6 * 60 * 60 * 1000) + Number(installationDate);
+        const installationDatePlus6Hours = 6 * 60 * 60 * 1000 + Number(installationDate);
         const now = new Date().getTime();
         const hasEnvMoreThan6Hours = now > installationDatePlus6Hours;
         const hasEnvMoreThan10Users = Number(totalUsers) > userThreshold;
-        if (isUserAdmin && !isBenefitsModalOpened && hasEnvMoreThan10Users && hasEnvMoreThan6Hours && !hadAdminDismissedModal && !isLicensedOrPreviousLicensed) {
+        if (
+            isUserAdmin &&
+            !isBenefitsModalOpened &&
+            hasEnvMoreThan10Users &&
+            hasEnvMoreThan6Hours &&
+            !hadAdminDismissedModal &&
+            !isLicensedOrPreviousLicensed
+        ) {
             openStartTrialFormModal(handleOnClose);
         }
     }, [totalUsers]);

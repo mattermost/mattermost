@@ -38,15 +38,18 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            patchTeam,
-            regenerateTeamInviteId,
-            getTeamStats,
-            getTeamAccessControlPolicy,
-            searchUsersForExpression,
-            validateExpressionAgainstRequester,
-            createAccessControlTeamSyncJob,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                patchTeam,
+                regenerateTeamInviteId,
+                getTeamStats,
+                getTeamAccessControlPolicy,
+                searchUsersForExpression,
+                validateExpressionAgainstRequester,
+                createAccessControlTeamSyncJob,
+            },
+            dispatch,
+        ),
     };
 }
 

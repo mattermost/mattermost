@@ -19,11 +19,7 @@ export default function StatusChip({enabled}: Props) {
             data-testid='session-attribute-status'
             data-enabled={enabled}
         >
-            {enabled ? (
-                <CheckCircleIcon size={16}/>
-            ) : (
-                <CloseCircleIcon size={16}/>
-            )}
+            {enabled ? <CheckCircleIcon size={16} /> : <CloseCircleIcon size={16} />}
             {enabled ? (
                 <FormattedMessage
                     id='admin.session_attributes.status.enabled'

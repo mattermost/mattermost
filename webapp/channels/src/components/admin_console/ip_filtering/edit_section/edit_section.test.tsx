@@ -32,11 +32,7 @@ describe('EditSection', () => {
     };
 
     test('renders the component', () => {
-        renderWithContext(
-            <EditSection
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<EditSection {...baseProps} />);
 
         expect(screen.getByText('Allowed IP Addresses')).toBeInTheDocument();
         expect(screen.getByText('Create rules to allow access to the workspace for specified IP addresses only.')).toBeInTheDocument();
@@ -49,11 +45,7 @@ describe('EditSection', () => {
     });
 
     test('clicking the Add Filter button calls setShowAddModal', async () => {
-        renderWithContext(
-            <EditSection
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<EditSection {...baseProps} />);
 
         await userEvent.click(screen.getByText('Add Filter'));
 
@@ -62,32 +54,28 @@ describe('EditSection', () => {
     });
 
     test('clicking the Edit button calls setEditFilter', async () => {
-        renderWithContext(
-            <EditSection
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<EditSection {...baseProps} />);
 
         await userEvent.hover(screen.getByText('Test Filter'));
-        await userEvent.click(screen.getByRole('button', {
-            name: /Edit/i,
-        }));
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: /Edit/i,
+            }),
+        );
 
         expect(setEditFilter).toHaveBeenCalledTimes(1);
         expect(setEditFilter).toHaveBeenCalledWith(ipFilters[0]);
     });
 
     test('clicking the Delete button calls handleConfirmDeleteFilter', async () => {
-        renderWithContext(
-            <EditSection
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<EditSection {...baseProps} />);
 
         await userEvent.hover(screen.getByText('Test Filter'));
-        await userEvent.click(screen.getByRole('button', {
-            name: /Delete/i,
-        }));
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: /Delete/i,
+            }),
+        );
 
         expect(handleConfirmDeleteFilter).toHaveBeenCalledTimes(1);
         expect(handleConfirmDeleteFilter).toHaveBeenCalledWith(ipFilters[0]);

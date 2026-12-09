@@ -18,7 +18,6 @@ import {computeBotRoles, getBotCreateRedirectUrl, normalizeAttributeValues, role
 import type {BotAttributeValues, BotRoleUpdate} from './bot_attributes';
 
 export type BotSaveActions = {
-
     /**
      * Creates a new bot account.
      */
@@ -51,7 +50,10 @@ export type BotSaveActions = {
 
     getCustomProfileAttributeFields: () => Promise<ActionResult>;
     getCustomProfileAttributeValues: (userID: string) => Promise<ActionResult<Record<string, string>>>;
-    updateUserCustomProfileAttributeValues: (userID: string, values: Record<string, string | string[]>) => Promise<ActionResult<Record<string, string | string[]>>>;
+    updateUserCustomProfileAttributeValues: (
+        userID: string,
+        values: Record<string, string | string[]>,
+    ) => Promise<ActionResult<Record<string, string | string[]>>>;
 };
 
 export type BotPictureFile = File | null | string;
@@ -59,7 +61,8 @@ export type BotPictureFile = File | null | string;
 export const botSaveMessages = defineMessages({
     invalidUsername: {
         id: 'bots.manage.add.invalid_username',
-        defaultMessage: 'Usernames have to begin with a lowercase letter and be 3-22 characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
+        defaultMessage:
+            'Usernames have to begin with a lowercase letter and be 3-22 characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
     },
     invalidLastChar: {
         id: 'bots.manage.add.invalid_last_char',
@@ -105,7 +108,12 @@ export async function loadBotAttributeValues(
     return normalizeAttributeValues(valuesResult?.data);
 }
 
-export function validateBotForm({username, pictureFile, maxFileSize, isCreate}: {
+export function validateBotForm({
+    username,
+    pictureFile,
+    maxFileSize,
+    isCreate,
+}: {
     username: string;
     pictureFile: BotPictureFile;
     maxFileSize: number;
@@ -181,10 +189,13 @@ export type BotSaveFailure = {key: BotSaveStep; message: MessageDescriptor; erro
 
 export type BotEditResult = {ok: false; error: string} | {ok: true; failures: BotSaveFailure[]; savedAttributes: BotAttributeValues};
 
-export async function saveBotEdit(actions: BotSaveActions, input: BotSaveInput & {
-    botUserId: string;
-    patch: Partial<BotPatch>;
-}): Promise<BotEditResult> {
+export async function saveBotEdit(
+    actions: BotSaveActions,
+    input: BotSaveInput & {
+        botUserId: string;
+        patch: Partial<BotPatch>;
+    },
+): Promise<BotEditResult> {
     const result = await actions.patchBot(input.botUserId, input.patch);
     const data = result?.data;
     if (!data) {
@@ -202,11 +213,14 @@ export async function saveBotEdit(actions: BotSaveActions, input: BotSaveInput &
 
 export type BotCreateResult = {ok: false; error: string} | {ok: true; redirectUrl: string};
 
-export async function saveBotCreate(actions: BotSaveActions, input: BotSaveInput & {
-    bot: Partial<Bot>;
-    teamName: string;
-    expiresAt: number;
-}): Promise<BotCreateResult> {
+export async function saveBotCreate(
+    actions: BotSaveActions,
+    input: BotSaveInput & {
+        bot: Partial<Bot>;
+        teamName: string;
+        expiresAt: number;
+    },
+): Promise<BotCreateResult> {
     const result = await actions.createBot(input.bot);
     const data = result?.data;
     if (!data) {

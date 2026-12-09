@@ -46,7 +46,7 @@ const AreaAccordion = ({area, findings, expandAll, now, expanded, onToggle, onMu
                     </span>
                     <span className='HealthDashboard__areaText'>
                         <span className='HealthDashboard__areaTitle'>
-                            <AreaLabel area={area}/>
+                            <AreaLabel area={area} />
                         </span>
                         <span className='HealthDashboard__areaCount'>
                             <FormattedMessage
@@ -69,7 +69,7 @@ const AreaAccordion = ({area, findings, expandAll, now, expanded, onToggle, onMu
                                 {counts[severity]}
                                 <span className='sr-only'>
                                     {' '}
-                                    <FormattedMessage {...severityMessages[severity]}/>
+                                    <FormattedMessage {...severityMessages[severity]} />
                                 </span>
                             </span>
                         ))}

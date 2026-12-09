@@ -38,11 +38,7 @@ import {bookmarkHasLinkUrl, shouldOpenBookmarkInNewTab} from './utils';
  * @param disableLinks - When true, href is undefined (e.g. during drag)
  * @param onNavigate - Optional callback fired after link click or file preview open
  */
-export const useBookmarkLink = (
-    bookmark: ChannelBookmark,
-    disableLinks: boolean,
-    onNavigate?: () => void,
-) => {
+export const useBookmarkLink = (bookmark: ChannelBookmark, disableLinks: boolean, onNavigate?: () => void) => {
     const linkRef = useRef<HTMLAnchorElement>(null);
     const dispatch = useDispatch();
     const history = useHistory();
@@ -62,15 +58,17 @@ export const useBookmarkLink = (
         }
 
         if (bookmark.type === 'file' && fileInfo) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-                dialogType: FilePreviewModal,
-                dialogProps: {
-                    post: {user_id: bookmark.owner_id, channel_id: bookmark.channel_id} as Post,
-                    fileInfos: [fileInfo],
-                    startIndex: 0,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                    dialogType: FilePreviewModal,
+                    dialogProps: {
+                        post: {user_id: bookmark.owner_id, channel_id: bookmark.channel_id} as Post,
+                        fileInfos: [fileInfo],
+                        startIndex: 0,
+                    },
+                }),
+            );
             onNavigate?.();
         } else if (bookmarkHasLinkUrl(bookmark)) {
             const siteURL = getSiteURL();
@@ -91,22 +89,27 @@ export const useBookmarkLink = (
         }
     }, [bookmark, fileInfo, dispatch, history, onNavigate, disableLinks]);
 
-    const handleOpenFile = useCallback((e: React.MouseEvent<HTMLElement>) => {
-        e.preventDefault();
+    const handleOpenFile = useCallback(
+        (e: React.MouseEvent<HTMLElement>) => {
+            e.preventDefault();
 
-        if (fileInfo) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-                dialogType: FilePreviewModal,
-                dialogProps: {
-                    post: {user_id: bookmark.owner_id, channel_id: bookmark.channel_id} as Post,
-                    fileInfos: [fileInfo],
-                    startIndex: 0,
-                },
-            }));
-            onNavigate?.();
-        }
-    }, [dispatch, fileInfo, bookmark.owner_id, bookmark.channel_id, onNavigate]);
+            if (fileInfo) {
+                dispatch(
+                    openModal({
+                        modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                        dialogType: FilePreviewModal,
+                        dialogProps: {
+                            post: {user_id: bookmark.owner_id, channel_id: bookmark.channel_id} as Post,
+                            fileInfos: [fileInfo],
+                            startIndex: 0,
+                        },
+                    }),
+                );
+                onNavigate?.();
+            }
+        },
+        [dispatch, fileInfo, bookmark.owner_id, bookmark.channel_id, onNavigate],
+    );
 
     const handleLinkClick = useCallback(() => {
         onNavigate?.();
@@ -206,7 +209,7 @@ const Chip = styled.div<{$disableInteractions: boolean}>`
     /* Bar link styles — applied to any anchor/span rendered by DynamicLink.
        Use &&& specificity to override browser default link colors. */
     &&& a,
-    &&& span[role="link"] {
+    &&& span[role='link'] {
         display: flex;
         padding: 0 12px 0 6px;
         gap: 5px;
@@ -249,54 +252,56 @@ const Chip = styled.div<{$disableInteractions: boolean}>`
         outline-offset: 0;
     }
 
-    ${({$disableInteractions}) => !$disableInteractions && css`
-        &:hover,
-        &:focus-within,
-        &:has([aria-expanded="true"]) {
-            &::before,
-            button {
-                opacity: 1;
-            }
-
-            button {
-                pointer-events: auto;
-            }
-        }
-
-        &:hover,
-        &:focus-within {
-            a {
-                text-decoration: none;
-                cursor: pointer;
-            }
-        }
-
-        &:hover,
-        &:focus-within,
-        &:has([aria-expanded="true"]) {
-            a {
-                background: rgba(var(--center-channel-color-rgb), 0.08);
-                color: rgba(var(--center-channel-color-rgb), 1);
-            }
-        }
-
-        &:active:not(:has(button:active)),
-        &--active,
-        &--active:hover {
-            a {
-                background: rgba(var(--button-bg-rgb), 0.08);
-                color: rgb(var(--button-bg-rgb)) !important;
-
-                .icon__text {
-                    color: rgb(var(--button-bg));
+    ${({$disableInteractions}) =>
+        !$disableInteractions &&
+        css`
+            &:hover,
+            &:focus-within,
+            &:has([aria-expanded='true']) {
+                &::before,
+                button {
+                    opacity: 1;
                 }
 
-                .icon {
-                    color: rgb(var(--button-bg));
+                button {
+                    pointer-events: auto;
                 }
             }
-        }
-    `}
+
+            &:hover,
+            &:focus-within {
+                a {
+                    text-decoration: none;
+                    cursor: pointer;
+                }
+            }
+
+            &:hover,
+            &:focus-within,
+            &:has([aria-expanded='true']) {
+                a {
+                    background: rgba(var(--center-channel-color-rgb), 0.08);
+                    color: rgba(var(--center-channel-color-rgb), 1);
+                }
+            }
+
+            &:active:not(:has(button:active)),
+            &--active,
+            &--active:hover {
+                a {
+                    background: rgba(var(--button-bg-rgb), 0.08);
+                    color: rgb(var(--button-bg-rgb)) !important;
+
+                    .icon__text {
+                        color: rgb(var(--button-bg));
+                    }
+
+                    .icon {
+                        color: rgb(var(--button-bg));
+                    }
+                }
+            }
+        `}
 `;
 
 const Label = styled.span`
@@ -319,12 +324,7 @@ type DynamicLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'onClick'>
  * Smart link component that chooses the best rendering strategy based on href.
  * Renders plain elements — callers apply styling via parent CSS selectors.
  */
-export const DynamicLink = forwardRef<HTMLAnchorElement, DynamicLinkProps>(({
-    href,
-    children,
-    isFile,
-    ...otherProps
-}, ref) => {
+export const DynamicLink = forwardRef<HTMLAnchorElement, DynamicLinkProps>(({href, children, isFile, ...otherProps}, ref) => {
     if (!href) {
         return (
             <span

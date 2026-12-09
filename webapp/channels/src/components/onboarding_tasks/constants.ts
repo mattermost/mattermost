@@ -36,4 +36,3 @@ export const TaskNameMapToSteps = {
     [OnboardingTasksName.INVITE_PEOPLE]: GenericTaskSteps,
     [OnboardingTasksName.START_TRIAL]: GenericTaskSteps,
 };
-

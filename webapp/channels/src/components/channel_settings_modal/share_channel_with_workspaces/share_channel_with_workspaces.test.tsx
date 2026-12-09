@@ -55,7 +55,7 @@ function renderShareChannelWithWorkspaces(remotes: WorkspaceWithStatus[], initia
             />
         );
     };
-    renderWithContext(<Wrapper/>);
+    renderWithContext(<Wrapper />);
 }
 
 describe('ShareChannelWithWorkspaces', () => {

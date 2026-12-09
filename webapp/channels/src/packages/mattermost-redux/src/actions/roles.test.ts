@@ -43,9 +43,7 @@ describe('Actions.Roles', () => {
     });
 
     it('getRolesByNames', async () => {
-        nock(Client4.getRolesRoute()).
-            post('/names').
-            reply(200, [TestHelper.basicRoles!.system_admin]);
+        nock(Client4.getRolesRoute()).post('/names').reply(200, [TestHelper.basicRoles!.system_admin]);
         await store.dispatch(Actions.getRolesByNames(['system_admin']));
 
         const state = store.getState();
@@ -61,9 +59,7 @@ describe('Actions.Roles', () => {
     });
 
     it('getRoleByName', async () => {
-        nock(Client4.getRolesRoute()).
-            get('/name/system_admin').
-            reply(200, TestHelper.basicRoles!.system_admin);
+        nock(Client4.getRolesRoute()).get('/name/system_admin').reply(200, TestHelper.basicRoles!.system_admin);
         await store.dispatch(Actions.getRoleByName('system_admin'));
 
         const state = store.getState();
@@ -79,9 +75,9 @@ describe('Actions.Roles', () => {
     });
 
     it('getRole', async () => {
-        nock(Client4.getRolesRoute()).
-            get('/' + TestHelper.basicRoles!.system_admin.id).
-            reply(200, TestHelper.basicRoles!.system_admin);
+        nock(Client4.getRolesRoute())
+            .get('/' + TestHelper.basicRoles!.system_admin.id)
+            .reply(200, TestHelper.basicRoles!.system_admin);
 
         await store.dispatch(Actions.getRole(TestHelper.basicRoles!.system_admin.id));
 
@@ -98,12 +94,12 @@ describe('Actions.Roles', () => {
     });
 
     it('loadRolesIfNeeded', async () => {
-        const mock1 = nock(Client4.getRolesRoute()).
-            post('/names', JSON.stringify(['test'])).
-            reply(200, []);
-        const mock2 = nock(Client4.getRolesRoute()).
-            post('/names', JSON.stringify(['test2'])).
-            reply(200, []);
+        const mock1 = nock(Client4.getRolesRoute())
+            .post('/names', JSON.stringify(['test']))
+            .reply(200, []);
+        const mock2 = nock(Client4.getRolesRoute())
+            .post('/names', JSON.stringify(['test2']))
+            .reply(200, []);
         let fakeState: FakeRolesState = {
             entities: {
                 general: {
@@ -140,9 +136,9 @@ describe('Actions.Roles', () => {
 
     it('editRole', async () => {
         const roleId = TestHelper.basicRoles!.system_admin.id;
-        const mock = nock(Client4.getRolesRoute()).
-            put('/' + roleId + '/patch', JSON.stringify({id: roleId, test: 'test'})).
-            reply(200, {});
+        const mock = nock(Client4.getRolesRoute())
+            .put('/' + roleId + '/patch', JSON.stringify({id: roleId, test: 'test'}))
+            .reply(200, {});
 
         await store.dispatch(Actions.editRole({id: roleId, test: 'test'} as Partial<Role> & {id: string}));
         expect(mock.isDone()).toBe(true);

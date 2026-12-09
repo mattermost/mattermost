@@ -73,37 +73,55 @@ function DesktopAndMobileNotificationSettings({
         previousActiveRef.current = active;
     }, [active, areAllSectionsInactive]);
 
-    const handleChangeForSendDesktopNotificationsRadio = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        const value = event.target.value;
-        setParentState('desktopActivity', value);
-    }, [setParentState]);
+    const handleChangeForSendDesktopNotificationsRadio = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.value;
+            setParentState('desktopActivity', value);
+        },
+        [setParentState],
+    );
 
-    const handleChangeForDesktopThreadsCheckbox = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        const value = event.target.checked ? NotificationLevels.ALL : NotificationLevels.MENTION;
-        setParentState('desktopThreads', value);
-    }, [setParentState]);
+    const handleChangeForDesktopThreadsCheckbox = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.checked ? NotificationLevels.ALL : NotificationLevels.MENTION;
+            setParentState('desktopThreads', value);
+        },
+        [setParentState],
+    );
 
-    const handleChangeForDifferentMobileNotificationsCheckbox = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        const value = event.target.checked;
-        setParentState('desktopAndMobileSettingsDifferent', value);
-    }, [setParentState]);
+    const handleChangeForDifferentMobileNotificationsCheckbox = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.checked;
+            setParentState('desktopAndMobileSettingsDifferent', value);
+        },
+        [setParentState],
+    );
 
-    const handleChangeForSendMobileNotificationsSelect = useCallback((selectedOption: OnChangeValue<SelectOption, boolean>) => {
-        if (selectedOption && 'value' in selectedOption) {
-            setParentState('pushActivity', selectedOption.value);
-        }
-    }, [setParentState]);
+    const handleChangeForSendMobileNotificationsSelect = useCallback(
+        (selectedOption: OnChangeValue<SelectOption, boolean>) => {
+            if (selectedOption && 'value' in selectedOption) {
+                setParentState('pushActivity', selectedOption.value);
+            }
+        },
+        [setParentState],
+    );
 
-    const handleChangeForMobileThreadsCheckbox = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        const value = event.target.checked ? NotificationLevels.ALL : NotificationLevels.MENTION;
-        setParentState('pushThreads', value);
-    }, [setParentState]);
+    const handleChangeForMobileThreadsCheckbox = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            const value = event.target.checked ? NotificationLevels.ALL : NotificationLevels.MENTION;
+            setParentState('pushThreads', value);
+        },
+        [setParentState],
+    );
 
-    const handleChangeForTriggerMobileNotificationsSelect = useCallback((selectedOption: OnChangeValue<SelectOption, boolean>) => {
-        if (selectedOption && 'value' in selectedOption) {
-            setParentState('pushStatus', selectedOption.value);
-        }
-    }, [setParentState]);
+    const handleChangeForTriggerMobileNotificationsSelect = useCallback(
+        (selectedOption: OnChangeValue<SelectOption, boolean>) => {
+            if (selectedOption && 'value' in selectedOption) {
+                setParentState('pushStatus', selectedOption.value);
+            }
+        },
+        [setParentState],
+    );
 
     const maximizedSettingsInputs = useMemo(() => {
         const maximizedSettingInputs = [];
@@ -139,7 +157,7 @@ function DesktopAndMobileNotificationSettings({
         if (shouldShowDesktopThreadsSection(isCollapsedThreadsEnabled, desktopActivity)) {
             const desktopThreadNotificationSection = (
                 <Fragment key='desktopThreadNotificationSection'>
-                    <br/>
+                    <br />
                     <div className='checkbox single-checkbox no-padding'>
                         <Checkbox
                             checked={desktopThreads === NotificationLevels.ALL}
@@ -147,7 +165,7 @@ function DesktopAndMobileNotificationSettings({
                         >
                             <FormattedMessage
                                 id='user.settings.notifications.desktopAndMobile.notifyForDesktopthreads'
-                                defaultMessage={'Notify me about replies to threads I\'m following'}
+                                defaultMessage={"Notify me about replies to threads I'm following"}
                             />
                         </Checkbox>
                     </div>
@@ -159,7 +177,7 @@ function DesktopAndMobileNotificationSettings({
         if (sendPushNotifications) {
             const differentMobileNotificationsSection = (
                 <Fragment key='differentMobileNotificationsSection'>
-                    <hr/>
+                    <hr />
                     <div className='checkbox single-checkbox no-padding'>
                         <Checkbox
                             checked={desktopAndMobileSettingsDifferent}
@@ -179,7 +197,7 @@ function DesktopAndMobileNotificationSettings({
         if (shouldShowSendMobileNotificationsSection(sendPushNotifications, desktopAndMobileSettingsDifferent)) {
             const sendMobileNotificationsSection = (
                 <React.Fragment key='sendMobileNotificationsSection'>
-                    <br/>
+                    <br />
                     <label
                         id='sendMobileNotificationsLabel'
                         htmlFor='sendMobileNotificationsSelectInput'
@@ -202,7 +220,6 @@ function DesktopAndMobileNotificationSettings({
                         value={getValueOfSendMobileNotificationForSelect(pushActivity)}
                         onChange={handleChangeForSendMobileNotificationsSelect}
                         getOptionLabel={(option) => getOptionLabel(option, intl)}
-
                     />
                 </React.Fragment>
             );
@@ -212,7 +229,7 @@ function DesktopAndMobileNotificationSettings({
         if (shouldShowMobileThreadsSection(sendPushNotifications, isCollapsedThreadsEnabled, desktopAndMobileSettingsDifferent, pushActivity)) {
             const threadNotificationSection = (
                 <Fragment key='threadNotificationSection'>
-                    <br/>
+                    <br />
                     <div className='checkbox single-checkbox no-padding'>
                         <Checkbox
                             checked={pushThreads === NotificationLevels.ALL}
@@ -220,7 +237,7 @@ function DesktopAndMobileNotificationSettings({
                         >
                             <FormattedMessage
                                 id='user.settings.notifications.desktopAndMobile.notifyForMobilethreads'
-                                defaultMessage={'Notify me on mobile about replies to threads I\'m following'}
+                                defaultMessage={"Notify me on mobile about replies to threads I'm following"}
                             />
                         </Checkbox>
                     </div>
@@ -232,7 +249,7 @@ function DesktopAndMobileNotificationSettings({
         if (shouldShowTriggerMobileNotificationsSection(sendPushNotifications, desktopActivity, pushActivity, desktopAndMobileSettingsDifferent)) {
             const triggerMobileNotificationsSection = (
                 <React.Fragment key='triggerMobileNotificationsSection'>
-                    <br/>
+                    <br />
                     <label
                         id='pushMobileNotificationsLabel'
                         htmlFor='pushMobileNotificationSelectInput'
@@ -264,10 +281,10 @@ function DesktopAndMobileNotificationSettings({
         if (!sendPushNotifications) {
             const disabledPushNotificationsSection = (
                 <>
-                    <br/>
+                    <br />
                     <FormattedMessage
                         id='user.settings.notifications.desktopAndMobile.pushNotificationsDisabled'
-                        defaultMessage={'Mobile push notifications haven\'t been enabled by your system administrator.'}
+                        defaultMessage={"Mobile push notifications haven't been enabled by your system administrator."}
                     />
                 </>
             );
@@ -275,8 +292,7 @@ function DesktopAndMobileNotificationSettings({
         }
 
         return maximizedSettingInputs;
-    },
-    [
+    }, [
         desktopActivity,
         handleChangeForSendDesktopNotificationsRadio,
         isCollapsedThreadsEnabled,
@@ -316,7 +332,7 @@ function DesktopAndMobileNotificationSettings({
                 saving={saving}
                 serverError={error}
                 updateSection={handleChangeForMaxSection}
-                extraContentBeforeSettingList={<NotificationPermissionSectionNotice/>}
+                extraContentBeforeSettingList={<NotificationPermissionSectionNotice />}
             />
         );
     }
@@ -330,7 +346,7 @@ function DesktopAndMobileNotificationSettings({
                         id='user.settings.notifications.desktopAndMobile.title'
                         defaultMessage='Desktop and mobile notifications'
                     />
-                    <NotificationPermissionTitleTag/>
+                    <NotificationPermissionTitleTag />
                 </>
             }
             describe={getCollapsedText(desktopActivity, pushActivity)}
@@ -380,7 +396,12 @@ export function shouldShowDesktopThreadsSection(isCollapsedThreadsEnabled: boole
     return true;
 }
 
-export function shouldShowMobileThreadsSection(sendPushNotifications: UserSettingsNotificationsProps['sendPushNotifications'], isCollapsedThreadsEnabled: boolean, desktopAndMobileSettingsDifferent: boolean, pushActivity: UserNotifyProps['push']) {
+export function shouldShowMobileThreadsSection(
+    sendPushNotifications: UserSettingsNotificationsProps['sendPushNotifications'],
+    isCollapsedThreadsEnabled: boolean,
+    desktopAndMobileSettingsDifferent: boolean,
+    pushActivity: UserNotifyProps['push'],
+) {
     if (!sendPushNotifications) {
         return false;
     }
@@ -400,7 +421,10 @@ export function shouldShowMobileThreadsSection(sendPushNotifications: UserSettin
     return true;
 }
 
-function shouldShowSendMobileNotificationsSection(sendPushNotifications: UserSettingsNotificationsProps['sendPushNotifications'], desktopAndMobileSettingsDifferent: boolean) {
+function shouldShowSendMobileNotificationsSection(
+    sendPushNotifications: UserSettingsNotificationsProps['sendPushNotifications'],
+    desktopAndMobileSettingsDifferent: boolean,
+) {
     if (!sendPushNotifications) {
         return false;
     }
@@ -425,7 +449,12 @@ export function getValueOfSendMobileNotificationForSelect(pushActivity: UserNoti
     return option;
 }
 
-export function shouldShowTriggerMobileNotificationsSection(sendPushNotifications: UserSettingsNotificationsProps['sendPushNotifications'], desktopActivity: UserNotifyProps['desktop'], pushActivity: UserNotifyProps['push'], desktopAndMobileSettingsDifferent: boolean): boolean {
+export function shouldShowTriggerMobileNotificationsSection(
+    sendPushNotifications: UserSettingsNotificationsProps['sendPushNotifications'],
+    desktopActivity: UserNotifyProps['desktop'],
+    pushActivity: UserNotifyProps['push'],
+    desktopAndMobileSettingsDifferent: boolean,
+): boolean {
     if (!sendPushNotifications) {
         return false;
     }

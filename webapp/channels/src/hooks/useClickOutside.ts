@@ -14,11 +14,7 @@ import {useLatest} from './useLatest';
  * The handler is accessed via useLatest ref so the listener is stable
  * and doesn't re-register when the handler identity changes.
  */
-export function useClickOutside(
-    ref: MutableRefObject<HTMLElement | null> | null,
-    handler: () => void,
-    enabled = true,
-): void {
+export function useClickOutside(ref: MutableRefObject<HTMLElement | null> | null, handler: () => void, enabled = true): void {
     const handlerRef = useLatest(handler);
 
     useEffect(() => {

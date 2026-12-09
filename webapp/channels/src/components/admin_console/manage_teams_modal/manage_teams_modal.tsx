@@ -83,7 +83,8 @@ const ManageTeamsModal = ({locale, onExited, user, actions}: Props) => {
                 <FormattedMessage
                     id='admin.manage_teams.removeError'
                     defaultMessage='Unable to remove user from team.'
-                />);
+                />,
+            );
         } else {
             handleMemberRemove(teamId);
         }
@@ -93,7 +94,7 @@ const ManageTeamsModal = ({locale, onExited, user, actions}: Props) => {
 
     const renderContents = () => {
         if (!user) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         const isSystemAdmin = isAdmin(user.roles);
@@ -137,17 +138,13 @@ const ManageTeamsModal = ({locale, onExited, user, actions}: Props) => {
                         key={team.id}
                         className='manage-teams__team'
                     >
-                        <div className='manage-teams__team-name'>
-                            {team.display_name}
-                        </div>
-                        <div className='manage-teams__team-actions'>
-                            {action}
-                        </div>
+                        <div className='manage-teams__team-name'>{team.display_name}</div>
+                        <div className='manage-teams__team-actions'>{action}</div>
                     </div>
                 );
             });
         } else {
-            teamList = <LoadingScreen/>;
+            teamList = <LoadingScreen />;
         }
 
         let systemAdminIndicator = null;
@@ -171,18 +168,12 @@ const ManageTeamsModal = ({locale, onExited, user, actions}: Props) => {
                         size='lg'
                     />
                     <div className='manage-teams__info'>
-                        <div className='manage-teams__name'>
-                            {name}
-                        </div>
-                        <div className='manage-teams__email'>
-                            {user.email}
-                        </div>
+                        <div className='manage-teams__name'>{name}</div>
+                        <div className='manage-teams__email'>{user.email}</div>
                     </div>
                     {systemAdminIndicator}
                 </div>
-                <div className='manage-teams__teams'>
-                    {teamList}
-                </div>
+                <div className='manage-teams__teams'>{teamList}</div>
             </div>
         );
     };

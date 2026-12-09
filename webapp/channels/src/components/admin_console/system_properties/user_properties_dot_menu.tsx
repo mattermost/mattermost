@@ -6,7 +6,18 @@ import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
-import {CheckIcon, ChevronRightIcon, DotsHorizontalIcon, EyeOutlineIcon, FormatListNumberedIcon, LockOutlineIcon, PencilOutlineIcon, SyncIcon, TrashCanOutlineIcon, ContentCopyIcon} from '@mattermost/compass-icons/components';
+import {
+    CheckIcon,
+    ChevronRightIcon,
+    DotsHorizontalIcon,
+    EyeOutlineIcon,
+    FormatListNumberedIcon,
+    LockOutlineIcon,
+    PencilOutlineIcon,
+    SyncIcon,
+    TrashCanOutlineIcon,
+    ContentCopyIcon,
+} from '@mattermost/compass-icons/components';
 import {Switch} from '@mattermost/compass-ui/components/switch';
 import type {FieldVisibility} from '@mattermost/types/properties';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -37,73 +48,77 @@ export const useAttributeLinkModal = (field: UserPropertyField, updateField: Pro
     const dispatch = useDispatch();
 
     const promptEditLdapLink = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.ATTRIBUTE_MODAL_LDAP,
-            dialogType: AttributeModal,
-            dialogProps: {
-                initialValue: field.attrs.ldap || '',
-                fieldType: field.type,
-                onExited: () => {},
-                onSave: async (newValue: string) => {
-                    updateField({
-                        ...field,
-                        type: 'text',
-                        attrs: {
-                            ...field.attrs,
-                            ldap: newValue,
-                        },
-                    });
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.ATTRIBUTE_MODAL_LDAP,
+                dialogType: AttributeModal,
+                dialogProps: {
+                    initialValue: field.attrs.ldap || '',
+                    fieldType: field.type,
+                    onExited: () => {},
+                    onSave: async (newValue: string) => {
+                        updateField({
+                            ...field,
+                            type: 'text',
+                            attrs: {
+                                ...field.attrs,
+                                ldap: newValue,
+                            },
+                        });
+                    },
+                    error: null,
+                    helpText: (
+                        <FormattedMessage
+                            id='admin.system_properties.user_properties.dotmenu.ad_ldap.modal.helpText'
+                            defaultMessage="The attribute in the AD/LDAP server used to sync as a custom attribute in user's profile in Mattermost."
+                        />
+                    ),
+                    modalHeaderText: (
+                        <FormattedMessage
+                            id='admin.system_properties.user_properties.dotmenu.ad_ldap.link_property.label'
+                            defaultMessage='Link attribute to AD/LDAP'
+                        />
+                    ),
                 },
-                error: null,
-                helpText: (
-                    <FormattedMessage
-                        id='admin.system_properties.user_properties.dotmenu.ad_ldap.modal.helpText'
-                        defaultMessage="The attribute in the AD/LDAP server used to sync as a custom attribute in user's profile in Mattermost."
-                    />
-                ),
-                modalHeaderText: (
-                    <FormattedMessage
-                        id='admin.system_properties.user_properties.dotmenu.ad_ldap.link_property.label'
-                        defaultMessage='Link attribute to AD/LDAP'
-                    />
-                ),
-            },
-        }));
+            }),
+        );
     };
 
     const promptEditSamlLink = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.ATTRIBUTE_MODAL_SAML,
-            dialogType: AttributeModal,
-            dialogProps: {
-                initialValue: field.attrs.saml || '',
-                fieldType: field.type,
-                onExited: () => {},
-                onSave: async (newValue: string) => {
-                    updateField({
-                        ...field,
-                        type: 'text',
-                        attrs: {
-                            ...field.attrs,
-                            saml: newValue,
-                        },
-                    });
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.ATTRIBUTE_MODAL_SAML,
+                dialogType: AttributeModal,
+                dialogProps: {
+                    initialValue: field.attrs.saml || '',
+                    fieldType: field.type,
+                    onExited: () => {},
+                    onSave: async (newValue: string) => {
+                        updateField({
+                            ...field,
+                            type: 'text',
+                            attrs: {
+                                ...field.attrs,
+                                saml: newValue,
+                            },
+                        });
+                    },
+                    error: null,
+                    helpText: (
+                        <FormattedMessage
+                            id='admin.system_properties.user_properties.dotmenu.saml.modal.helpText'
+                            defaultMessage="The attribute in the SAML server used to sync as a custom attribute in user's profile in Mattermost."
+                        />
+                    ),
+                    modalHeaderText: (
+                        <FormattedMessage
+                            id='admin.system_properties.user_properties.dotmenu.saml.modal.title'
+                            defaultMessage='Link attribute to SAML'
+                        />
+                    ),
                 },
-                error: null,
-                helpText: (
-                    <FormattedMessage
-                        id='admin.system_properties.user_properties.dotmenu.saml.modal.helpText'
-                        defaultMessage="The attribute in the SAML server used to sync as a custom attribute in user's profile in Mattermost."
-                    />
-                ),
-                modalHeaderText: (
-                    <FormattedMessage
-                        id='admin.system_properties.user_properties.dotmenu.saml.modal.title'
-                        defaultMessage='Link attribute to SAML'
-                    />
-                ),
-            },
-        }));
+            }),
+        );
     };
 
     return {promptEditLdapLink, promptEditSamlLink};
@@ -113,20 +128,17 @@ const menuId = 'user-property-field_dotmenu';
 
 // Menu.Item renders a second label child as help text under the primary label —
 // the same treatment the "Editable by users" item uses when it's locked.
-const withLinkedHelp = (label: ReactElement<any>, isLinked: boolean, help: ReactNode): ReactElement<any> => (isLinked ? (
-    <>
-        <span>{label}</span>
-        <span>{help}</span>
-    </>
-) : label);
+const withLinkedHelp = (label: ReactElement<any>, isLinked: boolean, help: ReactNode): ReactElement<any> =>
+    isLinked ? (
+        <>
+            <span>{label}</span>
+            <span>{help}</span>
+        </>
+    ) : (
+        label
+    );
 
-const DotMenu = ({
-    field,
-    canCreate,
-    createField,
-    updateField,
-    deleteField,
-}: Props) => {
+const DotMenu = ({field, canCreate, createField, updateField, deleteField}: Props) => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const {promptDelete} = useUserPropertyFieldDelete();
@@ -135,15 +147,17 @@ const DotMenu = ({
     const isProtected = Boolean(field.attrs?.protected);
 
     const promptEditRanking = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.RANKED_SCHEMA_MODAL,
-            dialogType: RankedSchemaModal,
-            dialogProps: {
-                field,
-                onSave: updateField,
-                onExited: () => {},
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.RANKED_SCHEMA_MODAL,
+                dialogType: RankedSchemaModal,
+                dialogProps: {
+                    field,
+                    onSave: updateField,
+                    onExited: () => {},
+                },
+            }),
+        );
     };
 
     const isSynced = Boolean(field.attrs.ldap || field.attrs.saml);
@@ -245,11 +259,7 @@ const DotMenu = ({
             menuButton={{
                 id: `${menuId}-${field.id}`,
                 class: 'btn btn-transparent user-property-field-dotmenu-menu-button',
-                children: (
-                    <>
-                        {isProtected ? <LockOutlineIcon size={18}/> : <DotsHorizontalIcon size={18}/>}
-                    </>
-                ),
+                children: <>{isProtected ? <LockOutlineIcon size={18} /> : <DotsHorizontalIcon size={18} />}</>,
                 dataTestId: `${menuId}-${field.id}`,
                 disabled: field.delete_at !== 0 || isProtected,
             }}
@@ -267,31 +277,33 @@ const DotMenu = ({
                     id={`${menuId}_edit-ranking`}
                     disabled={isLinked}
                     onClick={promptEditRanking}
-                    leadingElement={<FormatListNumberedIcon size={18}/>}
-                    labels={withLinkedHelp((
+                    leadingElement={<FormatListNumberedIcon size={18} />}
+                    labels={withLinkedHelp(
                         <FormattedMessage
                             id='admin.system_properties.user_properties.dotmenu.edit_ranking.label'
                             defaultMessage='Edit ranking'
-                        />
-                    ), isLinked, linkedHelp)}
+                        />,
+                        isLinked,
+                        linkedHelp,
+                    )}
                 />
             )}
             <Menu.SubMenu
                 id={`${menuId}-${field.id}-visibility`}
                 menuId={`${menuId}-${field.id}-visibility-menu`}
-                leadingElement={<EyeOutlineIcon size='18'/>}
-                labels={(
+                leadingElement={<EyeOutlineIcon size='18' />}
+                labels={
                     <FormattedMessage
                         id='admin.system_properties.user_properties.dotmenu.visibility.label'
                         defaultMessage='Visibility'
                     />
-                )}
-                trailingElements={(
+                }
+                trailingElements={
                     <>
                         {selectedVisibilityLabel}
-                        <ChevronRightIcon size={16}/>
+                        <ChevronRightIcon size={16} />
                     </>
-                )}
+                }
                 forceOpenOnLeft={false}
             >
                 <Menu.Item
@@ -300,18 +312,20 @@ const DotMenu = ({
                     forceCloseOnSelect={true}
                     aria-checked={field.attrs.visibility === 'always'}
                     onClick={() => handleVisibilityChange('always')}
-                    labels={(
+                    labels={
                         <FormattedMessage
                             id='admin.system_properties.user_properties.dotmenu.visibility.always.label'
                             defaultMessage='Always show'
                         />
-                    )}
-                    trailingElements={field.attrs.visibility === 'always' && (
-                        <CheckIcon
-                            size={16}
-                            color='var(--button-bg, #1c58d9)'
-                        />
-                    )}
+                    }
+                    trailingElements={
+                        field.attrs.visibility === 'always' && (
+                            <CheckIcon
+                                size={16}
+                                color='var(--button-bg, #1c58d9)'
+                            />
+                        )
+                    }
                 />
                 <Menu.Item
                     id={`${menuId}_visibility-when_set`}
@@ -319,18 +333,20 @@ const DotMenu = ({
                     forceCloseOnSelect={true}
                     aria-checked={field.attrs.visibility === 'when_set'}
                     onClick={() => handleVisibilityChange('when_set')}
-                    labels={(
+                    labels={
                         <FormattedMessage
                             id='admin.system_properties.user_properties.dotmenu.visibility.when_set.label'
                             defaultMessage='Hide when empty'
                         />
-                    )}
-                    trailingElements={field.attrs.visibility === 'when_set' && (
-                        <CheckIcon
-                            size={16}
-                            color='var(--button-bg, #1c58d9)'
-                        />
-                    )}
+                    }
+                    trailingElements={
+                        field.attrs.visibility === 'when_set' && (
+                            <CheckIcon
+                                size={16}
+                                color='var(--button-bg, #1c58d9)'
+                            />
+                        )
+                    }
                 />
                 <Menu.Item
                     id={`${menuId}_visibility-hidden`}
@@ -338,18 +354,20 @@ const DotMenu = ({
                     forceCloseOnSelect={true}
                     aria-checked={field.attrs.visibility === 'hidden'}
                     onClick={() => handleVisibilityChange('hidden')}
-                    labels={(
+                    labels={
                         <FormattedMessage
                             id='admin.system_properties.user_properties.dotmenu.visibility.hidden.label'
                             defaultMessage='Always hide'
                         />
-                    )}
-                    trailingElements={field.attrs.visibility === 'hidden' && (
-                        <CheckIcon
-                            size={16}
-                            color='var(--button-bg, #1c58d9)'
-                        />
-                    )}
+                    }
+                    trailingElements={
+                        field.attrs.visibility === 'hidden' && (
+                            <CheckIcon
+                                size={16}
+                                color='var(--button-bg, #1c58d9)'
+                            />
+                        )
+                    }
                 />
             </Menu.SubMenu>
             <Menu.Item
@@ -358,55 +376,61 @@ const DotMenu = ({
                 disabled={isManagedExternally}
                 aria-checked={isEditableByUsers}
                 onClick={handleEditableByUsersToggle}
-                leadingElement={<PencilOutlineIcon size={18}/>}
-                labels={isManagedExternally ? (
-                    <>
-                        <span>
-                            <FormattedMessage
-                                id='admin.system_properties.user_properties.dotmenu.editable_by_users.label'
-                                defaultMessage='Editable by users'
-                            />
-                        </span>
-                        <span>
-                            {(() => {
-                                if (isOwnerManaged && isSynced) {
+                leadingElement={<PencilOutlineIcon size={18} />}
+                labels={
+                    isManagedExternally ? (
+                        <>
+                            <span>
+                                <FormattedMessage
+                                    id='admin.system_properties.user_properties.dotmenu.editable_by_users.label'
+                                    defaultMessage='Editable by users'
+                                />
+                            </span>
+                            <span>
+                                {(() => {
+                                    if (isOwnerManaged && isSynced) {
+                                        return (
+                                            <FormattedMessage
+                                                id='admin.system_properties.user_properties.dotmenu.editable_by_users.owner_managed_synced_help'
+                                                defaultMessage='Managed by an integration and synced via AD/LDAP or SAML'
+                                            />
+                                        );
+                                    }
+                                    if (isOwnerManaged) {
+                                        return (
+                                            <FormattedMessage
+                                                id='admin.system_properties.user_properties.dotmenu.editable_by_users.owner_managed_help'
+                                                defaultMessage='This attribute is managed by an integration'
+                                            />
+                                        );
+                                    }
                                     return (
                                         <FormattedMessage
-                                            id='admin.system_properties.user_properties.dotmenu.editable_by_users.owner_managed_synced_help'
-                                            defaultMessage='Managed by an integration and synced via AD/LDAP or SAML'
+                                            id='admin.system_properties.user_properties.dotmenu.editable_by_users.synced_help'
+                                            defaultMessage='Synced attributes are managed by AD/LDAP or SAML'
                                         />
                                     );
-                                }
-                                if (isOwnerManaged) {
-                                    return (
-                                        <FormattedMessage
-                                            id='admin.system_properties.user_properties.dotmenu.editable_by_users.owner_managed_help'
-                                            defaultMessage='This attribute is managed by an integration'
-                                        />
-                                    );
-                                }
-                                return (
-                                    <FormattedMessage
-                                        id='admin.system_properties.user_properties.dotmenu.editable_by_users.synced_help'
-                                        defaultMessage='Synced attributes are managed by AD/LDAP or SAML'
-                                    />
-                                );
-                            })()}
-                        </span>
-                    </>
-                ) : (
-                    <FormattedMessage
-                        id='admin.system_properties.user_properties.dotmenu.editable_by_users.label'
-                        defaultMessage='Editable by users'
-                    />
-                )}
-                trailingElements={(
+                                })()}
+                            </span>
+                        </>
+                    ) : (
+                        <FormattedMessage
+                            id='admin.system_properties.user_properties.dotmenu.editable_by_users.label'
+                            defaultMessage='Editable by users'
+                        />
+                    )
+                }
+                trailingElements={
                     <span
-                        onClick={isManagedExternally ? undefined : (event: React.MouseEvent) => {
-                            // Compass Switch fires onChange on its own click; without
-                            // stopping propagation Menu.Item onClick also runs.
-                            event.stopPropagation();
-                        }}
+                        onClick={
+                            isManagedExternally
+                                ? undefined
+                                : (event: React.MouseEvent) => {
+                                      // Compass Switch fires onChange on its own click; without
+                                      // stopping propagation Menu.Item onClick also runs.
+                                      event.stopPropagation();
+                                  }
+                        }
                     >
                         <Switch
                             size='small'
@@ -416,71 +440,79 @@ const DotMenu = ({
                             tabIndex={-1}
                         />
                     </span>
-                )}
+                }
             />
-            {field.create_at !== 0 && ([
+            {field.create_at !== 0 && [
                 <Menu.Item
                     key={`${menuId}_link_ad-ldap`}
                     id={`${menuId}_link_ad-ldap`}
-                    leadingElement={<SyncIcon size={18}/>}
+                    leadingElement={<SyncIcon size={18} />}
                     disabled={isLinked}
                     onClick={() => promptEditLdapLink()}
-                    labels={withLinkedHelp(field.attrs.ldap ? (
-                        <FormattedMessage
-                            id='admin.system_properties.user_properties.dotmenu.ad_ldap.edit_link.label'
-                            defaultMessage='Edit LDAP link'
-                        />
-                    ) : (
-                        <FormattedMessage
-                            id='admin.system_properties.user_properties.dotmenu.ad_ldap.link_property.label'
-                            defaultMessage='Link attribute to AD/LDAP'
-                        />
-                    ), isLinked, linkedHelp)}
+                    labels={withLinkedHelp(
+                        field.attrs.ldap ? (
+                            <FormattedMessage
+                                id='admin.system_properties.user_properties.dotmenu.ad_ldap.edit_link.label'
+                                defaultMessage='Edit LDAP link'
+                            />
+                        ) : (
+                            <FormattedMessage
+                                id='admin.system_properties.user_properties.dotmenu.ad_ldap.link_property.label'
+                                defaultMessage='Link attribute to AD/LDAP'
+                            />
+                        ),
+                        isLinked,
+                        linkedHelp,
+                    )}
                 />,
                 <Menu.Item
                     key={`${menuId}_link_saml`}
                     id={`${menuId}_link_saml`}
-                    leadingElement={<SyncIcon size={18}/>}
+                    leadingElement={<SyncIcon size={18} />}
                     disabled={isLinked}
                     onClick={() => promptEditSamlLink()}
-                    labels={withLinkedHelp(field.attrs.saml ? (
-                        <FormattedMessage
-                            id='admin.system_properties.user_properties.dotmenu.saml.edit_link.label'
-                            defaultMessage='Edit SAML link'
-                        />
-                    ) : (
-                        <FormattedMessage
-                            id='admin.system_properties.user_properties.dotmenu.saml.link_property.label'
-                            defaultMessage='Link attribute to SAML'
-                        />
-                    ), isLinked, linkedHelp)}
+                    labels={withLinkedHelp(
+                        field.attrs.saml ? (
+                            <FormattedMessage
+                                id='admin.system_properties.user_properties.dotmenu.saml.edit_link.label'
+                                defaultMessage='Edit SAML link'
+                            />
+                        ) : (
+                            <FormattedMessage
+                                id='admin.system_properties.user_properties.dotmenu.saml.link_property.label'
+                                defaultMessage='Link attribute to SAML'
+                            />
+                        ),
+                        isLinked,
+                        linkedHelp,
+                    )}
                 />,
-            ])}
-            <Menu.Separator/>
+            ]}
+            <Menu.Separator />
             {canCreate && (
                 <Menu.Item
                     id={`${menuId}_duplicate`}
                     onClick={handleDuplicate}
-                    leadingElement={<ContentCopyIcon size={18}/>}
-                    labels={(
+                    leadingElement={<ContentCopyIcon size={18} />}
+                    labels={
                         <FormattedMessage
                             id='admin.system_properties.user_properties.dotmenu.duplicate.label'
                             defaultMessage={'Duplicate attribute'}
                         />
-                    )}
+                    }
                 />
             )}
             <Menu.Item
                 id={`${menuId}_delete`}
                 onClick={handleDelete}
                 isDestructive={true}
-                leadingElement={<TrashCanOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<TrashCanOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='admin.system_properties.user_properties.dotmenu.delete.label'
                         defaultMessage={'Delete attribute'}
                     />
-                )}
+                }
             />
         </Menu.Container>
     );

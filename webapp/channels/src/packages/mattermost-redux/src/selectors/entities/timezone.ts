@@ -29,21 +29,13 @@ export const getTimezoneForUserProfile = createSelector(
     },
 );
 
-export const getCurrentTimezoneFull = createSelector(
-    'getCurrentTimezoneFull',
-    getCurrentUser,
-    (currentUser) => {
-        return getTimezoneForUserProfile(currentUser);
-    },
-);
+export const getCurrentTimezoneFull = createSelector('getCurrentTimezoneFull', getCurrentUser, (currentUser) => {
+    return getTimezoneForUserProfile(currentUser);
+});
 
-export const getCurrentTimezone = createSelector(
-    'getCurrentTimezone',
-    getCurrentTimezoneFull,
-    (timezoneFull) => {
-        return getUserCurrentTimezone(timezoneFull);
-    },
-);
+export const getCurrentTimezone = createSelector('getCurrentTimezone', getCurrentTimezoneFull, (timezoneFull) => {
+    return getUserCurrentTimezone(timezoneFull);
+});
 
 export function generateCurrentTimezoneLabel(timezone: string) {
     if (!timezone) {
@@ -53,8 +45,4 @@ export function generateCurrentTimezoneLabel(timezone: string) {
     return getTimezoneLabel(timezones, timezone);
 }
 
-export const getCurrentTimezoneLabel = createSelector(
-    'getCurrentTimezoneLabel',
-    getCurrentTimezone,
-    generateCurrentTimezoneLabel,
-);
+export const getCurrentTimezoneLabel = createSelector('getCurrentTimezoneLabel', getCurrentTimezone, generateCurrentTimezoneLabel);

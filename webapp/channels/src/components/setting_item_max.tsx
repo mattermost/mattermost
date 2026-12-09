@@ -16,7 +16,6 @@ import {isKeyPressed} from 'utils/keyboard';
 import {a11yFocus} from 'utils/utils';
 
 type Props = {
-
     // Array of inputs selection
     inputs?: ReactNode;
     containerStyle?: string;
@@ -76,15 +75,18 @@ const SettingItemMax = ({
 }: Props) => {
     const settingList = useRef<HTMLDivElement>(null);
 
-    const handleSubmit = useCallback((e: React.MouseEvent | KeyboardEvent) => {
-        e.preventDefault();
+    const handleSubmit = useCallback(
+        (e: React.MouseEvent | KeyboardEvent) => {
+            e.preventDefault();
 
-        if (setting && submitFromProps) {
-            submitFromProps(setting);
-        } else if (submitFromProps) {
-            submitFromProps();
-        }
-    }, [setting, submitFromProps]);
+            if (setting && submitFromProps) {
+                submitFromProps(setting);
+            } else if (submitFromProps) {
+                submitFromProps();
+            }
+        },
+        [setting, submitFromProps],
+    );
 
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
@@ -93,19 +95,13 @@ const SettingItemMax = ({
                 return;
             }
             const closestButton = target.closest('button');
-            const isFooterNonSaveButton = Boolean(
-                closestButton &&
-                closestButton.id !== 'saveSetting' &&
-                closestButton.closest('.setting-list-item__buttons'),
-            );
-            const isNonPrimaryContentButton = Boolean(
-                closestButton &&
-                (/button--emphasis-(tertiary|quaternary|link)/).test(closestButton.className),
-            );
+            const isFooterNonSaveButton = Boolean(closestButton && closestButton.id !== 'saveSetting' && closestButton.closest('.setting-list-item__buttons'));
+            const isNonPrimaryContentButton = Boolean(closestButton && /button--emphasis-(tertiary|quaternary|link)/.test(closestButton.className));
 
             const isChip = Boolean(target.closest('[data-chip]'));
 
-            if (disableEnterSubmit !== true &&
+            if (
+                disableEnterSubmit !== true &&
                 isKeyPressed(e, Constants.KeyCodes.ENTER) &&
                 submitFromProps &&
                 target.tagName !== 'SELECT' &&
@@ -116,7 +112,8 @@ const SettingItemMax = ({
                 !isChip &&
                 target.id !== 'cancelSetting' &&
                 settingList.current &&
-                settingList.current.contains(target)) {
+                settingList.current.contains(target)
+            ) {
                 handleSubmit(e);
             }
         };
@@ -126,18 +123,16 @@ const SettingItemMax = ({
             // Include [tabindex]:not([tabindex="-1"]) so react-select (and similar) receive
             // Edit→expand focus; .setting-list itself uses tabindex="-1" and is excluded.
             // Compass Combobox inputs have no tabindex, and its chips must never take initial focus.
-            const formControls = Array.from(settingList.current.querySelectorAll<HTMLElement>(
-                'input.form-control, input[role="combobox"], input[type="radio"][checked], input[type="checkbox"], select, textarea, [tabindex]:not([tabindex="-1"]):not([data-chip])',
-            )).filter((el) => !el.closest('.setting-list-item__buttons'));
+            const formControls = Array.from(
+                settingList.current.querySelectorAll<HTMLElement>(
+                    'input.form-control, input[role="combobox"], input[type="radio"][checked], input[type="checkbox"], select, textarea, [tabindex]:not([tabindex="-1"]):not([data-chip])',
+                ),
+            ).filter((el) => !el.closest('.setting-list-item__buttons'));
             if (formControls.length > 0) {
                 a11yFocus(formControls[0]);
             } else {
-                const buttons: NodeListOf<HTMLElement> = settingList.current.querySelectorAll(
-                    'button:not(#saveSetting):not(#cancelSetting)',
-                );
-                const focusableButton = Array.from(buttons).find(
-                    (button) => !(/button--emphasis-(tertiary|quaternary|link)/).test(button.className),
-                );
+                const buttons: NodeListOf<HTMLElement> = settingList.current.querySelectorAll('button:not(#saveSetting):not(#cancelSetting)');
+                const focusableButton = Array.from(buttons).find((button) => !/button--emphasis-(tertiary|quaternary|link)/.test(button.className));
                 if (focusableButton) {
                     a11yFocus(focusableButton);
                 } else {
@@ -163,16 +158,15 @@ const SettingItemMax = ({
                 updateSection(section);
             }
             e.preventDefault();
-        }, [section, updateSection],
+        },
+        [section, updateSection],
     );
 
     let serverError = null;
     if (serverErrorFromProps) {
         serverError = (
             <div className='form-group'>
-                <label
-                    className='col-sm-12 has-error'
-                >
+                <label className='col-sm-12 has-error'>
                     <i
                         className='icon icon-alert-circle-outline'
                         role='presentation'
@@ -183,9 +177,7 @@ const SettingItemMax = ({
                             defaultMessage='Error'
                         />
                     </span>
-                    <span id='serverError'>
-                        {serverErrorFromProps}
-                    </span>
+                    <span id='serverError'>{serverErrorFromProps}</span>
                 </label>
             </div>
         );
@@ -283,13 +275,9 @@ const SettingItemMax = ({
                 >
                     {listContent}
                     <div className='setting-list-item'>
-                        <hr/>
+                        <hr />
                         {submitExtra}
-                        <div
-                            role='alert'
-                        >
-                            {serverError}
-                        </div>
+                        <div role='alert'>{serverError}</div>
                         <div className='setting-list-item__buttons'>
                             {submit}
                             <Button
@@ -309,4 +297,3 @@ const SettingItemMax = ({
 };
 
 export default React.memo(SettingItemMax);
-

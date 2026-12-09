@@ -24,15 +24,7 @@ type Props = {
 };
 
 const AuditLoggingCertificateUploadSetting: React.FC<Props> = (props: Props) => {
-    const {
-        id,
-        onChange,
-        disabled,
-        setByEnv,
-        label,
-        helpText,
-        value,
-    } = props;
+    const {id, onChange, disabled, setByEnv, label, helpText, value} = props;
 
     const {status: installationStatus, refetchStatus} = useGetCloudInstallationStatus(true);
 
@@ -48,7 +40,7 @@ const AuditLoggingCertificateUploadSetting: React.FC<Props> = (props: Props) => 
     }, [value]);
 
     if (!id) {
-        return (<></>);
+        return <></>;
     }
 
     const handleChange = (id: string, value: string) => {
@@ -64,7 +56,10 @@ const AuditLoggingCertificateUploadSetting: React.FC<Props> = (props: Props) => 
     };
 
     const disableTooltip = disabled || installationStatus === 'stable';
-    const tooltipText = formatMessage({id: 'admin.audit_logging_experimental.certificate.tooltip', defaultMessage: 'A previous update is still in progress. Please wait.'});
+    const tooltipText = formatMessage({
+        id: 'admin.audit_logging_experimental.certificate.tooltip',
+        defaultMessage: 'A previous update is still in progress. Please wait.',
+    });
 
     if (fileValue) {
         const removeFile = (id: string, callback: () => void) => {
@@ -90,7 +85,10 @@ const AuditLoggingCertificateUploadSetting: React.FC<Props> = (props: Props) => 
                 <RemoveFileSetting
                     id={id}
                     label={label}
-                    helpText={formatMessage({id: 'admin.audit_logging_experimental.certificate.remove_help_text', defaultMessage: 'Remove the certificate used for audit logging encryption.'})}
+                    helpText={formatMessage({
+                        id: 'admin.audit_logging_experimental.certificate.remove_help_text',
+                        defaultMessage: 'Remove the certificate used for audit logging encryption.',
+                    })}
                     removeButtonText={formatMessage({id: 'admin.audit_logging_experimental.certificate.remove_button', defaultMessage: 'Remove Certificate'})}
                     removingText={formatMessage({id: 'admin.audit_logging_experimental.certificate.removing', defaultMessage: 'Removing Certificate...'})}
                     fileName={fileValue}
@@ -152,9 +150,7 @@ function WithConditionalTooltip({children, disableTooltip, tooltipText}: WithCon
 
     return (
         <WithTooltip title={tooltipText}>
-            <div>
-                {children}
-            </div>
+            <div>{children}</div>
         </WithTooltip>
     );
 }

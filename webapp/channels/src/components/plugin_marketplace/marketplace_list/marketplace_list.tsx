@@ -28,14 +28,7 @@ type MarketplaceListProps = {
     listRef?: React.RefObject<HTMLDivElement | null>;
 };
 
-const MarketplaceList = ({
-    listing,
-    page,
-    noResultsMessage,
-    noResultsAction,
-    filter,
-    listRef,
-}: MarketplaceListProps) => {
+const MarketplaceList = ({listing, page, noResultsMessage, noResultsAction, filter, listRef}: MarketplaceListProps) => {
     const {formatMessage} = useIntl();
 
     const pageItems = useMemo(() => {
@@ -46,10 +39,10 @@ const MarketplaceList = ({
         const pageStart = page * ITEMS_PER_PAGE;
         const pageEnd = pageStart + ITEMS_PER_PAGE;
 
-        return [...listing].
-            sort((a, b) => getName(a).localeCompare(getName(b))).
-            slice(pageStart, pageEnd).
-            map((i) => (
+        return [...listing]
+            .sort((a, b) => getName(a).localeCompare(getName(b)))
+            .slice(pageStart, pageEnd)
+            .map((i) =>
                 isPlugin(i) ? (
                     <MarketplaceItemPlugin
                         key={i.manifest.id}
@@ -74,27 +67,20 @@ const MarketplaceList = ({
                         installed={i.installed}
                         labels={i.labels}
                     />
-                )
-            ));
+                ),
+            );
     }, [listing, page]);
 
-    const getNoResultsMessage = useCallback(() => (
-        filter ? (
-            formatMessage(
-                {id: 'marketplace_modal_list.no_plugins_filter', defaultMessage: 'No results for "{filter}"'},
-                {filter},
-            )
-        ) : (
-            noResultsMessage
-        )
-    ), [filter, noResultsMessage]);
+    const getNoResultsMessage = useCallback(
+        () =>
+            filter ? formatMessage({id: 'marketplace_modal_list.no_plugins_filter', defaultMessage: 'No results for "{filter}"'}, {filter}) : noResultsMessage,
+        [filter, noResultsMessage],
+    );
 
-    return (listing.length === 0 ? (
+    return listing.length === 0 ? (
         <div className='no_plugins'>
-            <PluginIcon className='icon__plugin'/>
-            <div className='no_plugins__message'>
-                {getNoResultsMessage()}
-            </div>
+            <PluginIcon className='icon__plugin' />
+            <div className='no_plugins__message'>{getNoResultsMessage()}</div>
             {noResultsAction && (
                 <Button
                     className='no_plugins__action'
@@ -112,7 +98,7 @@ const MarketplaceList = ({
         >
             {pageItems}
         </div>
-    ));
+    );
 };
 
 export default MarketplaceList;

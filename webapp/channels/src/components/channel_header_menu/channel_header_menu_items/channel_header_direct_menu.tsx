@@ -40,7 +40,17 @@ interface Props extends Menu.FirstMenuItemProps {
     isChannelAutotranslated: boolean;
 }
 
-const ChannelHeaderDirectMenu = ({channel, user, isMuted, isMobile, isFavorite, pluginItems, isChannelBookmarksEnabled, isChannelAutotranslated, ...rest}: Props) => {
+const ChannelHeaderDirectMenu = ({
+    channel,
+    user,
+    isMuted,
+    isMobile,
+    isFavorite,
+    pluginItems,
+    isChannelBookmarksEnabled,
+    isChannelAutotranslated,
+    ...rest
+}: Props) => {
     const canAccessChannelSettingsForChannel = useSelector((state: GlobalState) => canAccessChannelSettings(state, channel.id));
 
     return (
@@ -60,39 +70,23 @@ const ChannelHeaderDirectMenu = ({channel, user, isMuted, isMobile, isFavorite, 
                         channelID={channel.id}
                         isFavorite={isFavorite}
                     />
-                    <MenuItemViewPinnedPosts
-                        channelID={channel.id}
-                    />
+                    <MenuItemViewPinnedPosts channelID={channel.id} />
                 </>
             )}
             {canAccessChannelSettingsForChannel ? (
-                <MenuItemChannelSettings
-                    channel={channel}
-                />
+                <MenuItemChannelSettings channel={channel} />
             ) : (
                 <EditConversationHeader
-                    leadingElement={<CogOutlineIcon size='18px'/>}
+                    leadingElement={<CogOutlineIcon size='18px' />}
                     channel={channel}
                 />
             )}
-            {isChannelAutotranslated && (
-                <MenuItemAutotranslation
-                    channel={channel}
-                />
-            )}
-            <Menu.Separator/>
-            {!isGuest(user.roles) && isChannelBookmarksEnabled && (
-                <MenuItemChannelBookmarks
-                    channel={channel}
-                />
-            )}
-            <ChannelMoveToSubMenu
-                channel={channel}
-            />
-            {!isMobile && (
-                <MenuItemPluginItems pluginItems={pluginItems}/>
-            )}
-            <Menu.Separator/>
+            {isChannelAutotranslated && <MenuItemAutotranslation channel={channel} />}
+            <Menu.Separator />
+            {!isGuest(user.roles) && isChannelBookmarksEnabled && <MenuItemChannelBookmarks channel={channel} />}
+            <ChannelMoveToSubMenu channel={channel} />
+            {!isMobile && <MenuItemPluginItems pluginItems={pluginItems} />}
+            <Menu.Separator />
             <CloseMessage
                 currentUserID={user.id}
                 channel={channel}

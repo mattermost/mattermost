@@ -24,10 +24,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getSessions,
-            revokeSession,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getSessions,
+                revokeSession,
+            },
+            dispatch,
+        ),
     };
 }
 

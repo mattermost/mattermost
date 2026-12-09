@@ -43,7 +43,14 @@ type Props = {
 };
 
 export type Actions = {
-    getGroupsNotAssociatedToTeam: (teamID: string, q?: string, page?: number, perPage?: number, source?: GroupSource | string, onlySyncableSources?: boolean) => Promise<ActionResult>;
+    getGroupsNotAssociatedToTeam: (
+        teamID: string,
+        q?: string,
+        page?: number,
+        perPage?: number,
+        source?: GroupSource | string,
+        onlySyncableSources?: boolean,
+    ) => Promise<ActionResult>;
     setModalSearchTerm: (term: string) => void;
     linkGroupSyncable: (groupID: string, syncableID: string, syncableType: SyncableType, patch: SyncablePatch) => Promise<ActionResult>;
     getAllGroupsAssociatedToTeam: (teamID: string, filterAllowReference: boolean, includeMemberCount: boolean) => Promise<ActionResult>;
@@ -97,14 +104,11 @@ export class AddGroupsToTeamModal extends React.PureComponent<Props, State> {
                 return;
             }
 
-            this.searchTimeoutId = window.setTimeout(
-                async () => {
-                    this.setGroupsLoadingState(true);
-                    await this.props.actions.getGroupsNotAssociatedToTeam(this.props.currentTeamId, searchTerm, 0, GROUPS_PER_PAGE + 1, '', true);
-                    this.setGroupsLoadingState(false);
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+            this.searchTimeoutId = window.setTimeout(async () => {
+                this.setGroupsLoadingState(true);
+                await this.props.actions.getGroupsNotAssociatedToTeam(this.props.currentTeamId, searchTerm, 0, GROUPS_PER_PAGE + 1, '', true);
+                this.setGroupsLoadingState(false);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
         }
     }
 
@@ -151,13 +155,18 @@ export class AddGroupsToTeamModal extends React.PureComponent<Props, State> {
 
         this.setState({saving: true});
 
-        await Promise.all(groupIDs.map(async (groupID) => {
-            const {error} = await this.props.actions.linkGroupSyncable(groupID, this.props.currentTeamId, SyncableType.Team, {auto_add: true, scheme_admin: false});
-            this.handleResponse(error);
-            if (!error) {
-                this.handleHide();
-            }
-        }));
+        await Promise.all(
+            groupIDs.map(async (groupID) => {
+                const {error} = await this.props.actions.linkGroupSyncable(groupID, this.props.currentTeamId, SyncableType.Team, {
+                    auto_add: true,
+                    scheme_admin: false,
+                });
+                this.handleResponse(error);
+                if (!error) {
+                    this.handleHide();
+                }
+            }),
+        );
     };
 
     // public for tests
@@ -194,7 +203,12 @@ export class AddGroupsToTeamModal extends React.PureComponent<Props, State> {
     public search = (term: string): void => this.props.actions.setModalSearchTerm(term);
 
     // public for tests
-    public renderOption = (option: GroupValue, isSelected: boolean, onAdd: (value: GroupValue) => void, onMouseMove: (value: GroupValue) => void): JSX.Element => {
+    public renderOption = (
+        option: GroupValue,
+        isSelected: boolean,
+        onAdd: (value: GroupValue) => void,
+        onMouseMove: (value: GroupValue) => void,
+    ): JSX.Element => {
         const rowSelected = isSelected ? 'more-modal__row--selected' : '';
 
         return (
@@ -212,11 +226,13 @@ export class AddGroupsToTeamModal extends React.PureComponent<Props, State> {
                     width='32'
                     height='32'
                 />
-                <div
-                    className='more-modal__details'
-                >
+                <div className='more-modal__details'>
                     <div className='more-modal__name'>
-                        {option.display_name}<Nbsp/>{'-'}<Nbsp/><span className='more-modal__name_sub'>
+                        {option.display_name}
+                        <Nbsp />
+                        {'-'}
+                        <Nbsp />
+                        <span className='more-modal__name_sub'>
                             <FormattedMessage
                                 id='numMembers'
                                 defaultMessage='{num, number} {num, plural, one {member} other {members}}'
@@ -232,7 +248,7 @@ export class AddGroupsToTeamModal extends React.PureComponent<Props, State> {
                         className='more-modal__actions--round'
                         aria-label={this.props.intl.formatMessage({id: 'accessibility.add_groups_to_team', defaultMessage: 'Add groups to team'})}
                     >
-                        <i className='icon icon-plus'/>
+                        <i className='icon icon-plus' />
                     </button>
                 </div>
             </div>
@@ -262,9 +278,7 @@ export class AddGroupsToTeamModal extends React.PureComponent<Props, State> {
         if (this.state.addError) {
             addError = (
                 <div className='has-error col-sm-12'>
-                    <label className='control-label font-weight--normal'>
-                        {this.state.addError}
-                    </label>
+                    <label className='control-label font-weight--normal'>{this.state.addError}</label>
                 </div>
             );
         }
@@ -297,9 +311,7 @@ export class AddGroupsToTeamModal extends React.PureComponent<Props, State> {
                             id='add_groups_to_team.title'
                             defaultMessage='Add New Groups to {teamName} Team'
                             values={{
-                                teamName: (
-                                    <strong>{this.props.currentTeamName ?? ''}</strong>
-                                ),
+                                teamName: <strong>{this.props.currentTeamName ?? ''}</strong>,
                             }}
                         />
                     </Modal.Title>

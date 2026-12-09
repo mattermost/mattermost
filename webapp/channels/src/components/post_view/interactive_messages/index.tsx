@@ -37,38 +37,40 @@ const InteractiveMessages = ({post, interactionsDisabled = false}: Props) => {
     const mmBlocksActionCookie = typeof mmBlocksActionsProp === 'string' ? mmBlocksActionsProp : undefined;
     const integrationFormat = getPostInteractiveIntegrationFormat(postProps ?? {});
 
-    const handleAction = useCallback(async (actionId: string, selectedOption?: string, query?: Record<string, string>, attachmentCookie?: string) => {
-        const actionFailedMessage = intl.formatMessage({
-            id: 'post.message_attachment.action_failed',
-            defaultMessage: 'Action failed to execute',
-        });
-        setActionError(null);
-        let actionCookie = '';
-        if (integrationFormat === 'attachment') {
-            actionCookie = attachmentCookie ?? '';
-        } else {
-            actionCookie = mmBlocksActionCookie ?? '';
-        }
-        try {
-            const result = await dispatch(doPostActionWithCookie(post.id, actionId, actionCookie, selectedOption ?? '', query, integrationFormat));
-            if (result.error) {
-                const message = typeof result.error.message === 'string' && result.error.message ? result.error.message : undefined;
+    const handleAction = useCallback(
+        async (actionId: string, selectedOption?: string, query?: Record<string, string>, attachmentCookie?: string) => {
+            const actionFailedMessage = intl.formatMessage({
+                id: 'post.message_attachment.action_failed',
+                defaultMessage: 'Action failed to execute',
+            });
+            setActionError(null);
+            let actionCookie = '';
+            if (integrationFormat === 'attachment') {
+                actionCookie = attachmentCookie ?? '';
+            } else {
+                actionCookie = mmBlocksActionCookie ?? '';
+            }
+            try {
+                const result = await dispatch(doPostActionWithCookie(post.id, actionId, actionCookie, selectedOption ?? '', query, integrationFormat));
+                if (result.error) {
+                    const message = typeof result.error.message === 'string' && result.error.message ? result.error.message : undefined;
+                    setActionError(message ?? actionFailedMessage);
+                    return;
+                }
+                const goToLocation =
+                    typeof result.data === 'object' && result.data !== null && 'goto_location' in result.data && typeof result.data.goto_location === 'string'
+                        ? result.data.goto_location
+                        : undefined;
+                if (goToLocation) {
+                    applyIntegrationGotoLocation(goToLocation);
+                }
+            } catch (error) {
+                const message = error instanceof Error ? error.message : undefined;
                 setActionError(message ?? actionFailedMessage);
-                return;
             }
-            const goToLocation =
-                typeof result.data === 'object' &&
-                result.data !== null &&
-                'goto_location' in result.data &&
-                typeof result.data.goto_location === 'string' ? result.data.goto_location : undefined;
-            if (goToLocation) {
-                applyIntegrationGotoLocation(goToLocation);
-            }
-        } catch (error) {
-            const message = error instanceof Error ? error.message : undefined;
-            setActionError(message ?? actionFailedMessage);
-        }
-    }, [dispatch, post.id, integrationFormat, mmBlocksActionCookie, intl]);
+        },
+        [dispatch, post.id, integrationFormat, mmBlocksActionCookie, intl],
+    );
 
     const blocks = translatePostProps(post.props as Record<string, unknown>, intl);
     if (!blocks || blocks.length === 0) {

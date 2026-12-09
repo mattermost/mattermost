@@ -19,14 +19,7 @@ export type StartTrialBtnProps = {
     appearance?: ButtonAppearance;
 };
 
-const StartTrialBtn = ({
-    className,
-    onClick,
-    disabled = false,
-    renderAsButton = false,
-    emphasis,
-    appearance,
-}: StartTrialBtnProps) => {
+const StartTrialBtn = ({className, onClick, disabled = false, renderAsButton = false, emphasis, appearance}: StartTrialBtnProps) => {
     const {formatMessage} = useIntl();
     const openTrialForm = useOpenStartTrialFormModal();
     const startTrial = async () => {

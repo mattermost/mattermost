@@ -128,23 +128,13 @@ describe('channel_info_rhs/about_area_channel', () => {
     };
 
     test('should display channel purpose', () => {
-        renderWithContext(
-            <AboutAreaChannel
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaChannel {...defaultProps} />, initialState);
 
         expect(screen.getByText('my channel purpose')).toBeInTheDocument();
     });
 
     test('should display channel header', () => {
-        renderWithContext(
-            <AboutAreaChannel
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaChannel {...defaultProps} />, initialState);
 
         expect(screen.getByText('my channel header')).toBeInTheDocument();
     });
@@ -158,12 +148,7 @@ describe('channel_info_rhs/about_area_channel', () => {
             },
         };
 
-        renderWithContext(
-            <AboutAreaChannel
-                {...props}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaChannel {...props} />, initialState);
 
         const editButtons = screen.getAllByLabelText('Edit');
         fireEvent.click(editButtons[0]);
@@ -180,12 +165,7 @@ describe('channel_info_rhs/about_area_channel', () => {
             },
         };
 
-        renderWithContext(
-            <AboutAreaChannel
-                {...props}
-            />,
-            {...initialState, ...boardChannelsState('test-c-id')},
-        );
+        renderWithContext(<AboutAreaChannel {...props} />, {...initialState, ...boardChannelsState('test-c-id')});
 
         expect(screen.getByText('Board Purpose')).toBeInTheDocument();
         expect(screen.getByText('Add a board purpose')).toBeInTheDocument();

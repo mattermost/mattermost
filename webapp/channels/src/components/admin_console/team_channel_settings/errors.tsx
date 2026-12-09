@@ -46,11 +46,12 @@ export const NeedGroupsError = ({warning, isChannel = false}: NeedGroupsErrorPro
 
 export const NeedDomainsError = () => (
     <FormError
-        error={(
+        error={
             <FormattedMessage
                 id='admin.team_channel_settings.need_domains'
                 defaultMessage='Please specify allowed email domains.'
-            />)}
+            />
+        }
     />
 );
 
@@ -84,7 +85,7 @@ export const UsersWillBeRemovedError = ({users, total, scope, scopeId}: UsersWil
         <FormError
             iconClassName='fa-exclamation-triangle'
             textClassName='has-warning'
-            error={(
+            error={
                 <span>
                     {error}
                     <ToggleModalButton
@@ -99,8 +100,7 @@ export const UsersWillBeRemovedError = ({users, total, scope, scopeId}: UsersWil
                         />
                     </ToggleModalButton>
                 </span>
-            )}
+            }
         />
-
     );
 };

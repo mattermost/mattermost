@@ -39,13 +39,12 @@ describe('bot_create_warnings', () => {
     });
 
     describe('hasBotCreateWarnings', () => {
-        test.each([
-            [undefined],
-            [{}],
-            [{tokenFailed: false, rolesFailed: false, attributesFailed: false}],
-        ])('returns false for %p', (warnings?: BotCreateWarnings) => {
-            expect(hasBotCreateWarnings(warnings)).toBe(false);
-        });
+        test.each([[undefined], [{}], [{tokenFailed: false, rolesFailed: false, attributesFailed: false}]])(
+            'returns false for %p',
+            (warnings?: BotCreateWarnings) => {
+                expect(hasBotCreateWarnings(warnings)).toBe(false);
+            },
+        );
 
         test.each([
             [{tokenFailed: true}],
@@ -59,13 +58,7 @@ describe('bot_create_warnings', () => {
     });
 
     describe('parseBotCreateWarnings', () => {
-        test.each([
-            [''],
-            ['?'],
-            ['?bot_warnings='],
-            ['?bot_warnings'],
-            ['?bot_warnings=,,'],
-        ])('returns undefined for empty input %p', (search: string) => {
+        test.each([[''], ['?'], ['?bot_warnings='], ['?bot_warnings'], ['?bot_warnings=,,']])('returns undefined for empty input %p', (search: string) => {
             expect(parseBotCreateWarnings(search)).toBeUndefined();
         });
 
@@ -110,7 +103,11 @@ describe('bot_create_warnings', () => {
         });
 
         test('parses warnings alongside the confirm page params', () => {
-            expect(parseBotCreateWarnings(`${CONFIRM_SEARCH}&bot_warnings=attributes,roles,token`)).toEqual({tokenFailed: true, rolesFailed: true, attributesFailed: true});
+            expect(parseBotCreateWarnings(`${CONFIRM_SEARCH}&bot_warnings=attributes,roles,token`)).toEqual({
+                tokenFailed: true,
+                rolesFailed: true,
+                attributesFailed: true,
+            });
         });
     });
 
@@ -140,20 +137,14 @@ describe('bot_create_warnings', () => {
     });
 
     describe('stripBotCreateWarningsParam', () => {
-        test.each([
-            [''],
-            ['?'],
-            [CONFIRM_SEARCH],
-            ['?bot_warnings_extra=1&xbot_warnings=2'],
-        ])('returns undefined when the param is absent from %p', (search: string) => {
-            expect(stripBotCreateWarningsParam(search)).toBeUndefined();
-        });
+        test.each([[''], ['?'], [CONFIRM_SEARCH], ['?bot_warnings_extra=1&xbot_warnings=2']])(
+            'returns undefined when the param is absent from %p',
+            (search: string) => {
+                expect(stripBotCreateWarningsParam(search)).toBeUndefined();
+            },
+        );
 
-        test.each([
-            ['?bot_warnings=roles'],
-            ['bot_warnings=roles'],
-            ['?bot_warnings'],
-        ])('returns an empty search for %p', (search: string) => {
+        test.each([['?bot_warnings=roles'], ['bot_warnings=roles'], ['?bot_warnings']])('returns an empty search for %p', (search: string) => {
             expect(stripBotCreateWarningsParam(search)).toBe('');
         });
 

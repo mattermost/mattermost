@@ -22,10 +22,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            createCategory,
-            renameCategory,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                createCategory,
+                renameCategory,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -15,7 +15,11 @@ const links = (overrides: Partial<typeof NO_EXTERNAL_SOURCE_LINKS>) => ({...NO_E
 
 describe('externalSourceLinksFromField', () => {
     it('reads each source from the attr of the same name, ignoring anything that is not a string', () => {
-        expect(externalSourceLinksFromField({attrs: {ldap: 'employeeID', saml: 7, openid: 'address.country'}})).toEqual({ldap: 'employeeID', saml: '', openid: 'address.country'});
+        expect(externalSourceLinksFromField({attrs: {ldap: 'employeeID', saml: 7, openid: 'address.country'}})).toEqual({
+            ldap: 'employeeID',
+            saml: '',
+            openid: 'address.country',
+        });
         expect(externalSourceLinksFromField({})).toEqual(NO_EXTERNAL_SOURCE_LINKS);
     });
 });

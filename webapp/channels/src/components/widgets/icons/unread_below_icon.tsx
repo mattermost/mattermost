@@ -16,7 +16,7 @@ export default function UnreadBelowIcon(props: React.HTMLAttributes<HTMLSpanElem
                 role='img'
                 aria-label={formatMessage({id: 'generic_icons.arrow.down', defaultMessage: 'Down Arrow Icon'})}
             >
-                <path d='M8.696 2H7.184V11L3.062 6.878L2 7.94L7.94 13.88L13.88 7.94L12.818 6.878L8.696 11V2Z'/>
+                <path d='M8.696 2H7.184V11L3.062 6.878L2 7.94L7.94 13.88L13.88 7.94L12.818 6.878L8.696 11V2Z' />
             </svg>
         </span>
     );

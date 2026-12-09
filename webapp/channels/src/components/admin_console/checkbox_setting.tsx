@@ -16,14 +16,7 @@ type Props = {
     setByEnv: boolean;
 };
 
-const CheckboxSetting = ({
-    disabled = false,
-    id,
-    label,
-    defaultChecked,
-    setByEnv,
-    onChange,
-}: Props) => {
+const CheckboxSetting = ({disabled = false, id, label, defaultChecked, setByEnv, onChange}: Props) => {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         onChange(id, e.target.checked);
     };
@@ -41,7 +34,7 @@ const CheckboxSetting = ({
             >
                 {label}
             </Checkbox>
-            {setByEnv ? <SetByEnv/> : null}
+            {setByEnv ? <SetByEnv /> : null}
         </div>
     );
 };

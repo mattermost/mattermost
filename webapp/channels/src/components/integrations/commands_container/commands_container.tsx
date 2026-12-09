@@ -41,7 +41,6 @@ const CommandRoute = ({component: Component, extraProps, ...rest}: IProps) => (
 );
 
 type Props = {
-
     /**
      * The team data needed to pass into child components
      */
@@ -70,7 +69,6 @@ type Props = {
     };
 
     actions: {
-
         /**
          * The function to call to fetch team commands
          */
@@ -97,9 +95,7 @@ export default class CommandsContainer extends React.PureComponent<Props, State>
 
     componentDidMount() {
         if (this.props.enableCommands) {
-            this.props.actions.loadCommandsAndProfilesForTeam(this.props.team?.id || '').then(
-                () => this.setState({loading: false}),
-            );
+            this.props.actions.loadCommandsAndProfilesForTeam(this.props.team?.id || '').then(() => this.setState({loading: false}));
         }
     }
 
@@ -117,7 +113,7 @@ export default class CommandsContainer extends React.PureComponent<Props, State>
                     <Route
                         exact={true}
                         path={`${this.props.match.url}/`}
-                        render={() => (<Redirect to={`${this.props.match.url}/installed`}/>)}
+                        render={() => <Redirect to={`${this.props.match.url}/installed`} />}
                     />
                     <CommandRoute
                         extraProps={extraProps}

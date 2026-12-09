@@ -47,11 +47,7 @@ const CollapsibleSection = ({label, expanded, depth = 0, children, bordered = tr
                 />
                 <span className='apps-form-collapsible-section__title'>{label}</span>
             </button>
-            {open && (
-                <div className='apps-form-collapsible-section__content'>
-                    {children}
-                </div>
-            )}
+            {open && <div className='apps-form-collapsible-section__content'>{children}</div>}
         </div>
     );
 };

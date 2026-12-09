@@ -14,7 +14,7 @@ import {LicenseSkus, PermissionsScope} from 'utils/constants';
 import type {Group, Permission} from './types';
 
 jest.mock('components/admin_console/permission_schemes_settings/permission_group', () => {
-    return jest.fn(() => <div data-testid='permission-group'/>);
+    return jest.fn(() => <div data-testid='permission-group' />);
 });
 
 jest.mock('components/admin_console/permission_schemes_settings/edit_post_time_limit_modal', () => {
@@ -89,9 +89,7 @@ describe('components/admin_console/permission_schemes_settings/permission_tree',
     });
 
     test('should include edit_file_attachment in the posts permission group', () => {
-        renderWithContext(
-            <PermissionsTree {...defaultProps}/>,
-        );
+        renderWithContext(<PermissionsTree {...defaultProps} />);
 
         const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
         const postsGroup = groups[6];
@@ -123,12 +121,13 @@ describe('components/admin_console/permission_schemes_settings/permission_tree',
             />,
         );
 
-        const collectPermissions = (items: Array<string | Group | Permission>): string[] => items.flatMap((item) => {
-            if (typeof item === 'string') {
-                return [item];
-            }
-            return collectPermissions(item.permissions);
-        });
+        const collectPermissions = (items: Array<string | Group | Permission>): string[] =>
+            items.flatMap((item) => {
+                if (typeof item === 'string') {
+                    return [item];
+                }
+                return collectPermissions(item.permissions);
+            });
         const permissions = collectPermissions(PermissionGroup.mock.calls[0][0].permissions);
 
         expect(permissions).toContain(Permissions.MANAGE_OUTGOING_OAUTH_CONNECTIONS);
@@ -136,11 +135,7 @@ describe('components/admin_console/permission_schemes_settings/permission_tree',
     });
 
     test('should map groups in the correct order', () => {
-        renderWithContext(
-            <PermissionsTree
-                {...defaultProps}
-            />,
-        );
+        renderWithContext(<PermissionsTree {...defaultProps} />);
 
         const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
         expect(groups[0].id).toStrictEqual('teams');
@@ -152,96 +147,88 @@ describe('components/admin_console/permission_schemes_settings/permission_tree',
 
     describe('should show playbook permissions', () => {
         describe('for non-enterprise license', () => {
-            ['', LicenseSkus.Starter, LicenseSkus.Professional].forEach((licenseSku) => test(licenseSku, () => {
-                const props = {
-                    ...defaultProps,
-                    license: {
-                        isLicensed: licenseSku === '' ? 'false' : 'true',
-                        SkuShortName: licenseSku,
-                    },
-                };
+            ['', LicenseSkus.Starter, LicenseSkus.Professional].forEach((licenseSku) =>
+                test(licenseSku, () => {
+                    const props = {
+                        ...defaultProps,
+                        license: {
+                            isLicensed: licenseSku === '' ? 'false' : 'true',
+                            SkuShortName: licenseSku,
+                        },
+                    };
 
-                renderWithContext(
-                    <PermissionsTree
-                        {...props}
-                    />,
-                );
+                    renderWithContext(<PermissionsTree {...props} />);
 
-                const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
-                expect(groups[3].id).toStrictEqual('playbook_public');
-                expect(groups[4].id).toStrictEqual('runs');
-            }));
+                    const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
+                    expect(groups[3].id).toStrictEqual('playbook_public');
+                    expect(groups[4].id).toStrictEqual('runs');
+                }),
+            );
         });
 
         describe('for enterprise license', () => {
-            [LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced].forEach((licenseSku) => test(licenseSku, () => {
-                const props = {
-                    ...defaultProps,
-                    license: {
-                        isLicensed: 'true',
-                        SkuShortName: licenseSku,
-                    },
-                };
+            [LicenseSkus.Enterprise, LicenseSkus.EnterpriseAdvanced].forEach((licenseSku) =>
+                test(licenseSku, () => {
+                    const props = {
+                        ...defaultProps,
+                        license: {
+                            isLicensed: 'true',
+                            SkuShortName: licenseSku,
+                        },
+                    };
 
-                renderWithContext(
-                    <PermissionsTree
-                        {...props}
-                    />,
-                );
+                    renderWithContext(<PermissionsTree {...props} />);
 
-                const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
-                expect(groups[3].id).toStrictEqual('playbook_public');
-                expect(groups[4].id).toStrictEqual('playbook_private');
-                expect(groups[5].id).toStrictEqual('runs');
-            }));
+                    const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
+                    expect(groups[3].id).toStrictEqual('playbook_public');
+                    expect(groups[4].id).toStrictEqual('playbook_private');
+                    expect(groups[5].id).toStrictEqual('runs');
+                }),
+            );
         });
     });
 
     describe('should show auto translation permissions', () => {
         describe('for non-enterprise-advanced license', () => {
-            ['', LicenseSkus.Starter, LicenseSkus.Professional, LicenseSkus.Enterprise].forEach((licenseSku) => test(licenseSku, () => {
-                const props = {
-                    ...defaultProps,
-                    license: {
-                        isLicensed: licenseSku === '' ? 'false' : 'true',
-                        SkuShortName: licenseSku,
-                    },
-                };
+            ['', LicenseSkus.Starter, LicenseSkus.Professional, LicenseSkus.Enterprise].forEach((licenseSku) =>
+                test(licenseSku, () => {
+                    const props = {
+                        ...defaultProps,
+                        license: {
+                            isLicensed: licenseSku === '' ? 'false' : 'true',
+                            SkuShortName: licenseSku,
+                        },
+                    };
 
-                renderWithContext(
-                    <PermissionsTree
-                        {...props}
-                    />,
-                );
-                const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
-                expect(groups[1].permissions).not.toContain('manage_public_channel_auto_translation');
-                expect(groups[1].permissions).not.toContain('manage_private_channel_auto_translation');
-                expect(groups[2].permissions).not.toContain('manage_public_channel_auto_translation');
-                expect(groups[2].permissions).not.toContain('manage_private_channel_auto_translation');
-            }));
+                    renderWithContext(<PermissionsTree {...props} />);
+                    const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
+                    expect(groups[1].permissions).not.toContain('manage_public_channel_auto_translation');
+                    expect(groups[1].permissions).not.toContain('manage_private_channel_auto_translation');
+                    expect(groups[2].permissions).not.toContain('manage_public_channel_auto_translation');
+                    expect(groups[2].permissions).not.toContain('manage_private_channel_auto_translation');
+                }),
+            );
         });
 
         describe('for enterprise-advanced license', () => {
-            [LicenseSkus.Entry, LicenseSkus.EnterpriseAdvanced].forEach((licenseSku) => test(licenseSku, () => {
-                const props = {
-                    ...defaultProps,
-                    license: {
-                        isLicensed: 'true',
-                        SkuShortName: licenseSku,
-                    },
-                };
+            [LicenseSkus.Entry, LicenseSkus.EnterpriseAdvanced].forEach((licenseSku) =>
+                test(licenseSku, () => {
+                    const props = {
+                        ...defaultProps,
+                        license: {
+                            isLicensed: 'true',
+                            SkuShortName: licenseSku,
+                        },
+                    };
 
-                renderWithContext(
-                    <PermissionsTree
-                        {...props}
-                    />,
-                );
-                const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
-                expect(groups[1].permissions).toContain('manage_public_channel_auto_translation');
-                expect(groups[1].permissions).not.toContain('manage_private_channel_auto_translation');
-                expect(groups[2].permissions).not.toContain('manage_public_channel_auto_translation');
-                expect(groups[2].permissions).toContain('manage_private_channel_auto_translation');
-            }));
+                    renderWithContext(<PermissionsTree {...props} />);
+                    const groups = PermissionGroup.mock.calls[0][0].permissions as Array<Group | Permission>;
+                    expect(groups[1].permissions).toContain('manage_public_channel_auto_translation');
+                    expect(groups[1].permissions).not.toContain('manage_private_channel_auto_translation');
+                    expect(groups[2].permissions).not.toContain('manage_public_channel_auto_translation');
+                    expect(groups[2].permissions).toContain('manage_private_channel_auto_translation');
+                }),
+            );
         });
     });
 });

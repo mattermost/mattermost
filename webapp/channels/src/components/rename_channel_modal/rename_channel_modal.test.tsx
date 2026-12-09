@@ -73,7 +73,7 @@ describe('RenameChannelModal', () => {
     });
 
     test('should not offer the URL Edit button for the default channel', () => {
-        renderWithContext(<RenameChannelModal {...makeProps(defaultChannel)}/>, state);
+        renderWithContext(<RenameChannelModal {...makeProps(defaultChannel)} />, state);
 
         expect(screen.getByTestId('urlInputLabel')).toHaveTextContent('town-square');
         expect(screen.queryByRole('button', {name: 'Edit'})).not.toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('RenameChannelModal', () => {
     test('should save the default channel display name without changing its URL', async () => {
         const props = makeProps(defaultChannel);
 
-        renderWithContext(<RenameChannelModal {...props}/>, state);
+        renderWithContext(<RenameChannelModal {...props} />, state);
 
         const nameInput = screen.getByRole('textbox', {name: 'Channel name'});
         await userEvent.clear(nameInput);
@@ -105,7 +105,7 @@ describe('RenameChannelModal', () => {
     test('should let the user rename the URL of an ordinary channel', async () => {
         const props = makeProps(ordinaryChannel, {...ordinaryChannel, name: 'renamed-channel'});
 
-        renderWithContext(<RenameChannelModal {...props}/>, state);
+        renderWithContext(<RenameChannelModal {...props} />, state);
 
         expect(screen.queryByText('The URL of the default channel cannot be changed.')).not.toBeInTheDocument();
 

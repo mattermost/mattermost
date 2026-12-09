@@ -72,7 +72,7 @@ const OAuthToEmail = (props: Props) => {
         );
     };
 
-    const uiType = `${(props.currentType === Constants.SAML_SERVICE ? Constants.SAML_SERVICE.toUpperCase() : toTitleCase(props.currentType || ''))} SSO`;
+    const uiType = `${props.currentType === Constants.SAML_SERVICE ? Constants.SAML_SERVICE.toUpperCase() : toTitleCase(props.currentType || '')} SSO`;
 
     return (
         <>
@@ -123,7 +123,7 @@ const OAuthToEmail = (props: Props) => {
                         spellCheck='false'
                     />
                 </div>
-                <ErrorLabel errorText={error}/>
+                <ErrorLabel errorText={error} />
                 <Button
                     type='submit'
                     emphasis='primary'

@@ -18,13 +18,7 @@ type Props = {
     isDisabled?: boolean;
 };
 
-const TeamListDropdown = ({
-    team,
-    doRemoveUserFromTeam,
-    doMakeUserTeamAdmin,
-    doMakeUserTeamMember,
-    isDisabled,
-}: Props) => {
+const TeamListDropdown = ({team, doRemoveUserFromTeam, doMakeUserTeamAdmin, doMakeUserTeamMember, isDisabled}: Props) => {
     const intl = useIntl();
 
     const isAdmin = team.scheme_admin;
@@ -45,7 +39,9 @@ const TeamListDropdown = ({
                 className='dropdown-toggle theme color--link style--none'
                 aria-expanded='true'
             >
-                <span className='SystemUserDetail__actions-menu-icon'><EllipsisHorizontalIcon/></span>
+                <span className='SystemUserDetail__actions-menu-icon'>
+                    <EllipsisHorizontalIcon />
+                </span>
             </button>
             <div>
                 <Menu

@@ -24,13 +24,7 @@ type Props = {
     showSession: boolean;
 };
 
-export default function ChannelRow({
-    audit,
-    actionURL,
-    showUserId,
-    showIp,
-    showSession,
-}: Props): JSX.Element {
+export default function ChannelRow({audit, actionURL, showUserId, showIp, showSession}: Props): JSX.Element {
     const props = {
         showUserId,
         showIp,
@@ -46,58 +40,58 @@ export default function ChannelRow({
     const channelName = channelObj?.display_name ?? channelURL;
 
     switch (actionURL) {
-    case '/channels/create':
-        return (
-            <AuditRow
-                audit={audit}
-                actionURL={actionURL}
-                desc={intl.formatMessage(holders.channelCreated, {channelName})}
-                {...props}
-            />
-        );
-    case '/channels/create_direct':
-        return (
-            <ChannelCreateDirectRow
-                audit={audit}
-                actionURL={actionURL}
-                showUserId={showUserId}
-                showIp={showIp}
-                showSession={showSession}
-                channelObj={channelObj}
-            />
-        );
-    case '/channels/update':
-        return (
-            <AuditRow
-                audit={audit}
-                actionURL={actionURL}
-                desc={intl.formatMessage(holders.nameUpdated, {channelName})}
-                {...props}
-            />
-        );
-    case '/channels/update_desc': // support the old path
-    case '/channels/update_header':
-        return (
-            <AuditRow
-                audit={audit}
-                actionURL={actionURL}
-                desc={intl.formatMessage(holders.headerUpdated, {channelName})}
-                {...props}
-            />
-        );
-    default: {
-        return (
-            <ChannelDefaultRow
-                audit={audit}
-                actionURL={actionURL}
-                showUserId={showUserId}
-                showIp={showIp}
-                showSession={showSession}
-                channelInfo={channelInfo}
-                channelName={channelName}
-                channelURL={channelURL}
-            />
-        );
-    }
+        case '/channels/create':
+            return (
+                <AuditRow
+                    audit={audit}
+                    actionURL={actionURL}
+                    desc={intl.formatMessage(holders.channelCreated, {channelName})}
+                    {...props}
+                />
+            );
+        case '/channels/create_direct':
+            return (
+                <ChannelCreateDirectRow
+                    audit={audit}
+                    actionURL={actionURL}
+                    showUserId={showUserId}
+                    showIp={showIp}
+                    showSession={showSession}
+                    channelObj={channelObj}
+                />
+            );
+        case '/channels/update':
+            return (
+                <AuditRow
+                    audit={audit}
+                    actionURL={actionURL}
+                    desc={intl.formatMessage(holders.nameUpdated, {channelName})}
+                    {...props}
+                />
+            );
+        case '/channels/update_desc': // support the old path
+        case '/channels/update_header':
+            return (
+                <AuditRow
+                    audit={audit}
+                    actionURL={actionURL}
+                    desc={intl.formatMessage(holders.headerUpdated, {channelName})}
+                    {...props}
+                />
+            );
+        default: {
+            return (
+                <ChannelDefaultRow
+                    audit={audit}
+                    actionURL={actionURL}
+                    showUserId={showUserId}
+                    showIp={showIp}
+                    showSession={showSession}
+                    channelInfo={channelInfo}
+                    channelName={channelName}
+                    channelURL={channelURL}
+                />
+            );
+        }
     }
 }

@@ -30,15 +30,7 @@ type CardProps = {
     size?: number;
 };
 
-function File({
-    id,
-    has_preview_image: hasPreviewImage,
-    mini_preview: miniPreview,
-    mime_type: mimeType,
-    extension,
-    enableSVGs,
-    isFileRejected,
-}: FileProps) {
+function File({id, has_preview_image: hasPreviewImage, mini_preview: miniPreview, mime_type: mimeType, extension, enableSVGs, isFileRejected}: FileProps) {
     const imgSrc = useMemo(() => {
         if (!hasPreviewImage || isFileRejected) {
             return undefined;
@@ -54,45 +46,27 @@ function File({
     const fileType = getFileType(extension);
 
     switch (fileType) {
-    case FileTypes.SVG:
-        if (enableSVGs) {
+        case FileTypes.SVG:
+            if (enableSVGs) {
+                return (
+                    <img
+                        alt='file preview'
+                        className='file_card__image post-image small'
+                        src={getFileUrl(id)}
+                    />
+                );
+            }
+            return <div className={cn('icon', 'icon-20', getCompassIconClassName(fileType), 'file_card__attachment')} />;
+        case FileTypes.IMAGE:
             return (
                 <img
                     alt='file preview'
                     className='file_card__image post-image small'
-                    src={getFileUrl(id)}
+                    src={imgSrc}
                 />
             );
-        }
-        return (
-            <div
-                className={cn(
-                    'icon',
-                    'icon-20',
-                    getCompassIconClassName(fileType),
-                    'file_card__attachment',
-                )}
-            />
-        );
-    case FileTypes.IMAGE:
-        return (
-            <img
-                alt='file preview'
-                className='file_card__image post-image small'
-                src={imgSrc}
-            />
-        );
-    default:
-        return (
-            <i
-                className={cn(
-                    'icon',
-                    'icon-20',
-                    getCompassIconClassName(fileType),
-                    'file_card__attachment',
-                )}
-            />
-        );
+        default:
+            return <i className={cn('icon', 'icon-20', getCompassIconClassName(fileType), 'file_card__attachment')} />;
     }
 }
 
@@ -103,14 +77,8 @@ function Card({children, title, size}: CardProps) {
             title={title}
         >
             {children}
-            <div className='file_card__name'>
-                {title}
-            </div>
-            {size != null && (
-                <div className='file_card__size'>
-                    {fileSizeToString(size)}
-                </div>
-            )}
+            <div className='file_card__name'>{title}</div>
+            {size != null && <div className='file_card__size'>{fileSizeToString(size)}</div>}
         </div>
     );
 }

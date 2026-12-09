@@ -38,9 +38,12 @@ const RadioSetting = ({
     isOptional = false,
     disabled,
 }: Props) => {
-    const handleChange: ChangeEventHandler<HTMLInputElement> = useCallback((e) => {
-        onChange(id, e.target.value);
-    }, [onChange, id]);
+    const handleChange: ChangeEventHandler<HTMLInputElement> = useCallback(
+        (e) => {
+            onChange(id, e.target.value);
+        },
+        [onChange, id],
+    );
 
     const handleClear = useCallback(() => {
         onChange(id, null);
@@ -58,27 +61,25 @@ const RadioSetting = ({
             inputId={id}
         >
             <div className='inline-choice-setting__options'>
-                {
-                    options.map(({value: option, text}) => {
-                        const radioClassName = classNames({
-                            'inline-choice-setting__radio--label-before': labelPosition === 'before',
-                        });
+                {options.map(({value: option, text}) => {
+                    const radioClassName = classNames({
+                        'inline-choice-setting__radio--label-before': labelPosition === 'before',
+                    });
 
-                        return (
-                            <Radio
-                                key={option}
-                                className={radioClassName}
-                                value={option}
-                                name={id}
-                                checked={option === selectedValue}
-                                onChange={handleChange}
-                                disabled={disabled}
-                            >
-                                <span className='inline-choice-setting__text'>{text}</span>
-                            </Radio>
-                        );
-                    })
-                }
+                    return (
+                        <Radio
+                            key={option}
+                            className={radioClassName}
+                            value={option}
+                            name={id}
+                            checked={option === selectedValue}
+                            onChange={handleChange}
+                            disabled={disabled}
+                        >
+                            <span className='inline-choice-setting__text'>{text}</span>
+                        </Radio>
+                    );
+                })}
             </div>
             {showClear && (
                 <Button

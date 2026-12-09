@@ -14,24 +14,23 @@ export type ScrollbarsProps = {
     onScroll?: (e: Event) => void;
 };
 
-const Scrollbars = React.forwardRef<HTMLElement, ScrollbarsProps>(({
-    children,
-    color,
-    onScroll,
-}, ref) => {
+const Scrollbars = React.forwardRef<HTMLElement, ScrollbarsProps>(({children, color, onScroll}, ref) => {
     const removeListener = useRef<() => void>(undefined);
 
     // We can't pass scroll handlers directly to SimpleBar, so we have to attach it to the DOM element directly
-    const setScrollRef = useCallback((el: HTMLDivElement) => {
-        removeListener.current?.();
-        removeListener.current = undefined;
+    const setScrollRef = useCallback(
+        (el: HTMLDivElement) => {
+            removeListener.current?.();
+            removeListener.current = undefined;
 
-        if (el && onScroll) {
-            el.addEventListener('scroll', onScroll);
+            if (el && onScroll) {
+                el.addEventListener('scroll', onScroll);
 
-            removeListener.current = () => el.removeEventListener('scroll', onScroll);
-        }
-    }, [onScroll]);
+                removeListener.current = () => el.removeEventListener('scroll', onScroll);
+            }
+        },
+        [onScroll],
+    );
 
     const mergedRef = useMergeRefs<HTMLElement>([ref, setScrollRef]);
 
@@ -39,9 +38,11 @@ const Scrollbars = React.forwardRef<HTMLElement, ScrollbarsProps>(({
         <SimpleBar
             autoHide={true}
             scrollableNodeProps={{ref: mergedRef}}
-            style={{
-                '--scrollbar-color': `var(${color})`,
-            } as React.CSSProperties}
+            style={
+                {
+                    '--scrollbar-color': `var(${color})`,
+                } as React.CSSProperties
+            }
             tabIndex={-1}
         >
             {children}

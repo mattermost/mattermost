@@ -46,7 +46,7 @@ const GroupByControl = ({value, onChange}: Props) => {
                         className={classNames('HealthDashboard__segment', {'HealthDashboard__segment--active': option === value})}
                         onClick={() => onChange(option)}
                     >
-                        <FormattedMessage {...optionMessages[option]}/>
+                        <FormattedMessage {...optionMessages[option]} />
                     </button>
                 ))}
             </div>

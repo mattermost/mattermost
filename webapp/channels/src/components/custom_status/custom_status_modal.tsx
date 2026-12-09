@@ -31,6 +31,7 @@ import RenderEmoji from 'components/emoji/render_emoji';
 import useEmojiPicker from 'components/emoji_picker/use_emoji_picker';
 import QuickInput, {MaxLengthInput} from 'components/quick_input';
 import EmojiIcon from 'components/widgets/icons/emoji_icon';
+import 'components/category_modal.scss';
 
 import {Constants, ModalIdentifiers} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
@@ -38,7 +39,6 @@ import {getCurrentMomentForTimezone} from 'utils/timezone';
 
 import type {GlobalState} from 'types/store';
 
-import 'components/category_modal.scss';
 import './custom_status.scss';
 
 type Props = {
@@ -55,16 +55,7 @@ type DefaultUserCustomStatus = {
     duration: CustomStatusDuration;
 };
 
-const {
-    DONT_CLEAR,
-    THIRTY_MINUTES,
-    ONE_HOUR,
-    FOUR_HOURS,
-    TODAY,
-    THIS_WEEK,
-    DATE_AND_TIME,
-    CUSTOM_DATE_TIME,
-} = CustomStatusDuration;
+const {DONT_CLEAR, THIRTY_MINUTES, ONE_HOUR, FOUR_HOURS, TODAY, THIS_WEEK, DATE_AND_TIME, CUSTOM_DATE_TIME} = CustomStatusDuration;
 
 const defaultCustomStatusSuggestions: DefaultUserCustomStatus[] = [
     {
@@ -136,11 +127,14 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
     const [customExpiryTime, setCustomExpiryTime] = useState<Moment>(initialCustomExpiryTime);
     const [isInteracting, setIsInteracting] = useState<boolean>(false);
 
-    const handleKeyDown = useCallback((event: KeyboardEvent) => {
-        if (isKeyPressed(event, Constants.KeyCodes.ESCAPE) && !isInteracting) {
-            props.onExited();
-        }
-    }, [isInteracting, props.onExited]);
+    const handleKeyDown = useCallback(
+        (event: KeyboardEvent) => {
+            if (isKeyPressed(event, Constants.KeyCodes.ESCAPE) && !isInteracting) {
+                props.onExited();
+            }
+        },
+        [isInteracting, props.onExited],
+    );
 
     useEffect(() => {
         document.addEventListener('keydown', handleKeyDown);
@@ -204,23 +198,23 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
 
     const calculateExpiryTime = (): string => {
         switch (duration) {
-        case DONT_CLEAR:
-            return '';
-        case THIRTY_MINUTES:
-            return moment().add(30, 'minutes').seconds(0).milliseconds(0).toISOString();
-        case ONE_HOUR:
-            return moment().add(1, 'hour').seconds(0).milliseconds(0).toISOString();
-        case FOUR_HOURS:
-            return moment().add(4, 'hours').seconds(0).milliseconds(0).toISOString();
-        case TODAY:
-            return moment().endOf('day').add(1, 'minute').seconds(0).milliseconds(0).toISOString();
-        case THIS_WEEK:
-            return moment().endOf('week').toISOString();
-        case DATE_AND_TIME:
-        case CUSTOM_DATE_TIME:
-            return customExpiryTime.toISOString();
-        default:
-            return '';
+            case DONT_CLEAR:
+                return '';
+            case THIRTY_MINUTES:
+                return moment().add(30, 'minutes').seconds(0).milliseconds(0).toISOString();
+            case ONE_HOUR:
+                return moment().add(1, 'hour').seconds(0).milliseconds(0).toISOString();
+            case FOUR_HOURS:
+                return moment().add(4, 'hours').seconds(0).milliseconds(0).toISOString();
+            case TODAY:
+                return moment().endOf('day').add(1, 'minute').seconds(0).milliseconds(0).toISOString();
+            case THIS_WEEK:
+                return moment().endOf('week').toISOString();
+            case DATE_AND_TIME:
+            case CUSTOM_DATE_TIME:
+                return customExpiryTime.toISOString();
+            default:
+                return '';
         }
     };
 
@@ -228,7 +222,7 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
 
     const handleEmojiClick = (selectedEmoji: Emoji) => {
         setShowEmojiPicker(false);
-        const emojiName = ('short_name' in selectedEmoji) ? selectedEmoji.short_name : selectedEmoji.name;
+        const emojiName = 'short_name' in selectedEmoji ? selectedEmoji.short_name : selectedEmoji.name;
         setEmoji(emojiName);
     };
 
@@ -236,18 +230,17 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
 
     const handleRecentCustomStatusClear = (status: UserCustomStatus) => dispatch(removeRecentCustomStatus(status));
 
-    const customStatusEmoji = emoji || text ? (
-        <RenderEmoji
-            emojiName={emoji || 'speech_balloon'}
-            size={20}
-        />
-    ) : <EmojiIcon className={'icon icon--emoji'}/>;
+    const customStatusEmoji =
+        emoji || text ? (
+            <RenderEmoji
+                emojiName={emoji || 'speech_balloon'}
+                size={20}
+            />
+        ) : (
+            <EmojiIcon className={'icon icon--emoji'} />
+        );
 
-    const {
-        emojiPicker,
-        getReferenceProps,
-        setReference,
-    } = useEmojiPicker({
+    const {emojiPicker, getReferenceProps, setReference} = useEmojiPicker({
         showEmojiPicker,
         setShowEmojiPicker,
 
@@ -268,32 +261,28 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
 
     const recentStatuses = (
         <div id='statusSuggestion__recents'>
-            <div className='statusSuggestion__title'>
-                {formatMessage({id: 'custom_status.suggestions.recent_title', defaultMessage: 'RECENT'})}
-            </div>
-            {
-                recentCustomStatuses.map((status: UserCustomStatus) => (
-                    <CustomStatusSuggestion
-                        key={status.text}
-                        handleSuggestionClick={handleSuggestionClick}
-                        handleClear={handleRecentCustomStatusClear}
-                        status={status}
-                    />
-                ))
-            }
+            <div className='statusSuggestion__title'>{formatMessage({id: 'custom_status.suggestions.recent_title', defaultMessage: 'RECENT'})}</div>
+            {recentCustomStatuses.map((status: UserCustomStatus) => (
+                <CustomStatusSuggestion
+                    key={status.text}
+                    handleSuggestionClick={handleSuggestionClick}
+                    handleClear={handleRecentCustomStatusClear}
+                    status={status}
+                />
+            ))}
         </div>
     );
 
     const renderCustomStatusSuggestions = () => {
         const recentCustomStatusTexts = recentCustomStatuses.map((status: UserCustomStatus) => status.text);
-        const customStatusSuggestions = defaultCustomStatusSuggestions.
-            map((status) => ({
+        const customStatusSuggestions = defaultCustomStatusSuggestions
+            .map((status) => ({
                 emoji: status.emoji,
                 text: formatMessage(status.message),
                 duration: status.duration,
-            })).
-            filter((status: UserCustomStatus) => !recentCustomStatusTexts.includes(status.text)).
-            map((status: UserCustomStatus, index: number) => (
+            }))
+            .filter((status: UserCustomStatus) => !recentCustomStatusTexts.includes(status.text))
+            .map((status: UserCustomStatus, index: number) => (
                 <CustomStatusSuggestion
                     key={index}
                     handleSuggestionClick={handleSuggestionClick}
@@ -307,9 +296,7 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
 
         return (
             <>
-                <div className='statusSuggestion__title'>
-                    {formatMessage({id: 'custom_status.suggestions.title', defaultMessage: 'SUGGESTIONS'})}
-                </div>
+                <div className='statusSuggestion__title'>{formatMessage({id: 'custom_status.suggestions.title', defaultMessage: 'SUGGESTIONS'})}</div>
                 {customStatusSuggestions}
             </>
         );
@@ -331,9 +318,7 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
         >
             <div className='statusSuggestion__content'>
                 {recentCustomStatuses.length > 0 && recentStatuses}
-                <div id='statusSuggestion__suggestions'>
-                    {renderCustomStatusSuggestions()}
-                </div>
+                <div id='statusSuggestion__suggestions'>{renderCustomStatusSuggestions()}</div>
             </div>
         </div>
     );
@@ -419,7 +404,7 @@ const CustomStatusModal: React.FC<Props> = (props: Props) => {
                     />
                 )}
             </div>
-        </GenericModal >
+        </GenericModal>
     );
 };
 

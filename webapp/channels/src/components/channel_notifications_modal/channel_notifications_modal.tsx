@@ -23,7 +23,13 @@ import {useChannelKind} from 'hooks/useChannelKind';
 import {focusElement} from 'utils/a11y_utils';
 import type {KindMessages} from 'utils/channel_kind';
 import {NotificationLevels, DesktopSound, IgnoreChannelMentions} from 'utils/constants';
-import {convertDesktopSoundNotifyPropFromUserToDesktop, DesktopNotificationSounds, getValueOfNotificationSoundsSelect, stopTryNotificationRing, tryNotificationSound} from 'utils/notification_sounds';
+import {
+    convertDesktopSoundNotifyPropFromUserToDesktop,
+    DesktopNotificationSounds,
+    getValueOfNotificationSoundsSelect,
+    stopTryNotificationRing,
+    tryNotificationSound,
+} from 'utils/notification_sounds';
 
 import ResetToDefaultButton, {SectionName} from './reset_to_default_button';
 import utils from './utils';
@@ -33,7 +39,6 @@ import type {PropsFromRedux} from './index';
 import './channel_notifications_modal.scss';
 
 export type Props = PropsFromRedux & {
-
     /**
      * Function that is called when the modal has been hidden and should be removed
      */
@@ -147,13 +152,23 @@ export default function ChannelNotificationsModal(props: Props) {
 
     const [settings, setSettings] = useState(getStateFromNotifyProps(props.currentUser.notify_props, props.channelMember?.notify_props));
 
-    const [desktopAndMobileSettingsDifferent, setDesktopAndMobileSettingDifferent] = useState<boolean>(areDesktopAndMobileSettingsDifferent(
-        props.collapsedReplyThreads,
-        getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props?.channelMember?.notify_props?.desktop, props.currentUser.notify_props.desktop),
-        getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props?.channelMember?.notify_props?.desktop_threads, props.currentUser.notify_props.desktop_threads),
-        getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props?.channelMember?.notify_props?.push, props.currentUser.notify_props.push),
-        getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props?.channelMember?.notify_props?.push_threads, props.currentUser.notify_props.push_threads),
-    ));
+    const [desktopAndMobileSettingsDifferent, setDesktopAndMobileSettingDifferent] = useState<boolean>(
+        areDesktopAndMobileSettingsDifferent(
+            props.collapsedReplyThreads,
+            getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props?.channelMember?.notify_props?.desktop, props.currentUser.notify_props.desktop),
+            getInitialValuesOfChannelNotifyProps(
+                NotificationLevels.ALL,
+                props?.channelMember?.notify_props?.desktop_threads,
+                props.currentUser.notify_props.desktop_threads,
+            ),
+            getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props?.channelMember?.notify_props?.push, props.currentUser.notify_props.push),
+            getInitialValuesOfChannelNotifyProps(
+                NotificationLevels.ALL,
+                props?.channelMember?.notify_props?.push_threads,
+                props.currentUser.notify_props.push_threads,
+            ),
+        ),
+    );
 
     function handleHide() {
         setShow(false);
@@ -178,8 +193,16 @@ export default function ChannelNotificationsModal(props: Props) {
             newValueOfSettings.push = settings.desktop;
             newValueOfSettings.push_threads = settings.desktop_threads;
         } else {
-            newValueOfSettings.push = getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props.channelMember?.notify_props?.push, props.currentUser?.notify_props?.push);
-            newValueOfSettings.push_threads = getInitialValuesOfChannelNotifyProps(NotificationLevels.ALL, props.channelMember?.notify_props?.push_threads, props.currentUser?.notify_props?.push_threads);
+            newValueOfSettings.push = getInitialValuesOfChannelNotifyProps(
+                NotificationLevels.ALL,
+                props.channelMember?.notify_props?.push,
+                props.currentUser?.notify_props?.push,
+            );
+            newValueOfSettings.push_threads = getInitialValuesOfChannelNotifyProps(
+                NotificationLevels.ALL,
+                props.channelMember?.notify_props?.push_threads,
+                props.currentUser?.notify_props?.push_threads,
+            );
         }
         setSettings(newValueOfSettings);
         setDesktopAndMobileSettingDifferent(newValueOfDesktopAndMobileSettingsDifferent);
@@ -217,7 +240,7 @@ export default function ChannelNotificationsModal(props: Props) {
     const muteOrIgnoreSectionContent = (
         <>
             <CheckboxSettingItem
-                inputFieldTitle={<FormattedMessage {...messages.muteTitle[channelKind]}/>}
+                inputFieldTitle={<FormattedMessage {...messages.muteTitle[channelKind]} />}
                 description={formatMessage(messages.muteDesc[channelKind])}
                 inputFieldValue={settings.mark_unread === 'mention'}
                 inputFieldData={utils.MuteChannelInputFieldData}
@@ -242,7 +265,7 @@ export default function ChannelNotificationsModal(props: Props) {
         stopTryNotificationRing();
 
         if (selectedOption && 'value' in selectedOption) {
-            handleChange({desktop_notification_sound: ((selectedOption as SelectOption).value)});
+            handleChange({desktop_notification_sound: (selectedOption as SelectOption).value});
             tryNotificationSound(selectedOption.value);
         }
     };
@@ -258,7 +281,7 @@ export default function ChannelNotificationsModal(props: Props) {
                 inputFieldData={utils.desktopNotificationInputFieldData(props.currentUser.notify_props.desktop)}
                 handleChange={(e) => handleChange({desktop: e.target.value})}
             />
-            {props.collapsedReplyThreads && settings.desktop === 'mention' &&
+            {props.collapsedReplyThreads && settings.desktop === 'mention' && (
                 <CheckboxSettingItem
                     title={formatMessage({
                         id: 'channel_notifications.ThreadsReplyTitle',
@@ -274,7 +297,7 @@ export default function ChannelNotificationsModal(props: Props) {
                     }
                     handleChange={(e) => handleChange({desktop_threads: e ? 'all' : 'mention'})}
                 />
-            }
+            )}
             {settings.desktop !== 'none' && (
                 <CheckboxWithSelectSettingItem
                     title={formatMessage({
@@ -328,7 +351,7 @@ export default function ChannelNotificationsModal(props: Props) {
                         inputFieldData={utils.mobileNotificationInputFieldData(props.currentUser.notify_props.push)}
                         handleChange={(e) => handleChange({push: e.target.value})}
                     />
-                    {props.collapsedReplyThreads && settings.push === 'mention' &&
+                    {props.collapsedReplyThreads && settings.push === 'mention' && (
                         <CheckboxSettingItem
                             dataTestId='mobile-reply-threads-checkbox-section'
                             title={formatMessage({
@@ -344,7 +367,8 @@ export default function ChannelNotificationsModal(props: Props) {
                             inputFieldValue={settings.push_threads === 'all'}
                             inputFieldData={utils.MobileReplyThreadsInputFieldData}
                             handleChange={(e) => handleChange({push_threads: e ? 'all' : 'mention'})}
-                        />}
+                        />
+                    )}
                 </>
             )}
         </>
@@ -352,82 +376,83 @@ export default function ChannelNotificationsModal(props: Props) {
 
     const autoFollowThreadsSectionContent = (
         <CheckboxSettingItem
-            inputFieldTitle={<FormattedMessage {...messages.autoFollowThreadsCheckbox[channelKind]}/>}
+            inputFieldTitle={<FormattedMessage {...messages.autoFollowThreadsCheckbox[channelKind]} />}
             inputFieldValue={settings.channel_auto_follow_threads === 'on'}
             inputFieldData={utils.AutoFollowThreadsInputFieldData}
             handleChange={(e) => handleChange({channel_auto_follow_threads: e ? 'on' : 'off'})}
         />
     );
 
-    const desktopAndMobileNotificationSectionContent = settings.mark_unread === 'all' ? (
-        <>
-            <div className='ChannelNotificationModal__divider'/>
-            <ModalSection
-                title={formatMessage({
-                    id: 'channel_notifications.desktopNotificationsTitle',
-                    defaultMessage: 'Desktop Notifications',
-                })}
-                titleSuffix={
-                    <ResetToDefaultButton
-                        sectionName={SectionName.Desktop}
-                        userNotifyProps={props.currentUser.notify_props}
-                        userSelectedChannelNotifyProps={settings}
-                        onClick={handleResetToDefaultClicked}
-                    />
-                }
-                description={formatMessage({
-                    id: 'channel_notifications.desktopNotificationsDesc',
-                    defaultMessage: 'Available on Chrome, Edge, Firefox, and the Mattermost Desktop App.',
-                })}
-                content={desktopNotificationsSectionContent}
-            />
-            <div className='ChannelNotificationModal__divider'/>
-            <ModalSection
-                title={formatMessage({
-                    id: 'channel_notifications.mobileNotificationsTitle',
-                    defaultMessage: 'Mobile Notifications',
-                })}
-                titleSuffix={
-                    <ResetToDefaultButton
-                        sectionName={SectionName.Mobile}
-                        userNotifyProps={props.currentUser.notify_props}
-                        userSelectedChannelNotifyProps={settings}
-                        onClick={handleResetToDefaultClicked}
-                    />
-                }
-                description={formatMessage({
-                    id: 'channel_notifications.mobileNotificationsDesc',
-                    defaultMessage: 'Notification alerts are pushed to your mobile device when there is activity in Mattermost.',
-                })}
-                content={mobileNotificationsSectionContent}
-            />
-        </>
-    ) : (
-        <AlertBanner
-            id='channelNotificationsMutedBanner'
-            mode='info'
-            variant='app'
-            customIcon={
-                <BellOffOutlineIcon
-                    size={24}
-                    color={'currentColor'}
+    const desktopAndMobileNotificationSectionContent =
+        settings.mark_unread === 'all' ? (
+            <>
+                <div className='ChannelNotificationModal__divider' />
+                <ModalSection
+                    title={formatMessage({
+                        id: 'channel_notifications.desktopNotificationsTitle',
+                        defaultMessage: 'Desktop Notifications',
+                    })}
+                    titleSuffix={
+                        <ResetToDefaultButton
+                            sectionName={SectionName.Desktop}
+                            userNotifyProps={props.currentUser.notify_props}
+                            userSelectedChannelNotifyProps={settings}
+                            onClick={handleResetToDefaultClicked}
+                        />
+                    }
+                    description={formatMessage({
+                        id: 'channel_notifications.desktopNotificationsDesc',
+                        defaultMessage: 'Available on Chrome, Edge, Firefox, and the Mattermost Desktop App.',
+                    })}
+                    content={desktopNotificationsSectionContent}
                 />
-            }
-            title={<FormattedMessage {...messages.mutedBannerTitle[channelKind]}/>}
-            message={<FormattedMessage {...messages.mutedBannerDescription[channelKind]}/>}
-        />
-    );
+                <div className='ChannelNotificationModal__divider' />
+                <ModalSection
+                    title={formatMessage({
+                        id: 'channel_notifications.mobileNotificationsTitle',
+                        defaultMessage: 'Mobile Notifications',
+                    })}
+                    titleSuffix={
+                        <ResetToDefaultButton
+                            sectionName={SectionName.Mobile}
+                            userNotifyProps={props.currentUser.notify_props}
+                            userSelectedChannelNotifyProps={settings}
+                            onClick={handleResetToDefaultClicked}
+                        />
+                    }
+                    description={formatMessage({
+                        id: 'channel_notifications.mobileNotificationsDesc',
+                        defaultMessage: 'Notification alerts are pushed to your mobile device when there is activity in Mattermost.',
+                    })}
+                    content={mobileNotificationsSectionContent}
+                />
+            </>
+        ) : (
+            <AlertBanner
+                id='channelNotificationsMutedBanner'
+                mode='info'
+                variant='app'
+                customIcon={
+                    <BellOffOutlineIcon
+                        size={24}
+                        color={'currentColor'}
+                    />
+                }
+                title={<FormattedMessage {...messages.mutedBannerTitle[channelKind]} />}
+                message={<FormattedMessage {...messages.mutedBannerDescription[channelKind]} />}
+            />
+        );
 
     const footerContent = (
         <>
-            {serverError &&
-            <span
-                role='alert'
-                className='ChannelNotificationModal__server-error'
-            >
-                {serverError}
-            </span>
-            }
+            {serverError && (
+                <span
+                    role='alert'
+                    className='ChannelNotificationModal__server-error'
+                >
+                    {serverError}
+                </span>
+            )}
             <Button
                 emphasis='tertiary'
                 size='medium'
@@ -476,7 +501,6 @@ export default function ChannelNotificationsModal(props: Props) {
             bodyPadding={false}
             footerDivider={true}
         >
-
             <main className='ChannelNotificationModal__body'>
                 <fieldset aria-labelledby='ChannelNotificationModal-legend'>
                     <ModalSection
@@ -495,16 +519,16 @@ export default function ChannelNotificationsModal(props: Props) {
                     />
                 </fieldset>
                 {desktopAndMobileNotificationSectionContent}
-                {props.collapsedReplyThreads &&
+                {props.collapsedReplyThreads && (
                     <>
-                        <div className='ChannelNotificationModal__divider'/>
+                        <div className='ChannelNotificationModal__divider' />
                         <ModalSection
                             title={formatMessage(messages.autoFollowThreadsTitle[channelKind])}
                             description={formatMessage(messages.autoFollowThreadsDesc[channelKind])}
                             content={autoFollowThreadsSectionContent}
                         />
                     </>
-                }
+                )}
             </main>
         </GenericModal>
     );
@@ -585,10 +609,7 @@ export function getInitialValuesOfIgnoreChannelMentions(
     userNotifyPropForChannel: UserNotifyProps['channel'],
 ): NonNullable<ChannelMembership['notify_props']['ignore_channel_mentions']> {
     let ignoreChannelMentionsDefault: ChannelNotifyProps['ignore_channel_mentions'] = IgnoreChannelMentions.OFF;
-    if (
-        markUnread === NotificationLevels.MENTION ||
-        (userNotifyPropForChannel && userNotifyPropForChannel === 'false')
-    ) {
+    if (markUnread === NotificationLevels.MENTION || (userNotifyPropForChannel && userNotifyPropForChannel === 'false')) {
         ignoreChannelMentionsDefault = IgnoreChannelMentions.ON;
     }
 
@@ -628,7 +649,10 @@ export function createChannelNotifyPropsFromSelectedSettings(
             // Otherwise, we should use the CHANNEL's new desktop_threads setting as is
             channelNotifyProps.desktop_threads = savedChannelNotifyProps.desktop_threads;
         }
-    } else if (savedChannelNotifyProps.desktop_threads === NotificationLevels.MENTION || savedChannelNotifyProps.desktop_threads === NotificationLevels.DEFAULT) {
+    } else if (
+        savedChannelNotifyProps.desktop_threads === NotificationLevels.MENTION ||
+        savedChannelNotifyProps.desktop_threads === NotificationLevels.DEFAULT
+    ) {
         // If USER's desktop_thread setting is not defined and CHANNEL's new desktop_threads setting is MENTION or DEFAULT, then save it as default
         channelNotifyProps.desktop_threads = NotificationLevels.DEFAULT;
     } else {

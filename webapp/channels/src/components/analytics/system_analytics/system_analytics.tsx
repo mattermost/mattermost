@@ -21,19 +21,14 @@ import AdminHeader from 'components/widgets/admin_console/admin_header';
 
 import Constants, {LicenseSkus} from 'utils/constants';
 
-import './analytics.scss';
-
 import type {GlobalState} from 'types/store';
 
 import DoughnutChart from '../doughnut_chart';
-import {
-    formatPostsPerDayData,
-    formatUsersWithPostsPerDayData,
-    formatChannelDoughtnutData,
-    synchronizeChartLabels,
-} from '../format';
+import {formatPostsPerDayData, formatUsersWithPostsPerDayData, formatChannelDoughtnutData, synchronizeChartLabels} from '../format';
 import LineChart from '../line_chart';
 import StatisticCount from '../statistic_count';
+
+import './analytics.scss';
 
 const StatTypes = Constants.StatTypes;
 
@@ -112,11 +107,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
     }
 
     private loadLineChartData = async () => {
-        await Promise.allSettled([
-            AdminActions.getPostsPerDayAnalytics(),
-            AdminActions.getBotPostsPerDayAnalytics(),
-            AdminActions.getUsersPerDayAnalytics(),
-        ]);
+        await Promise.allSettled([AdminActions.getPostsPerDayAnalytics(), AdminActions.getBotPostsPerDayAnalytics(), AdminActions.getUsersPerDayAnalytics()]);
         this.setState({lineChartsDataLoaded: true});
     };
 
@@ -201,7 +192,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             postCount = (
                 <StatisticCount
                     id='totalPosts'
-                    title={<FormattedMessage {...messages.totalPosts}/>}
+                    title={<FormattedMessage {...messages.totalPosts} />}
                     icon='fa-comment'
                     count={this.getStatValue(stats[StatTypes.TOTAL_POSTS])}
                 />
@@ -227,7 +218,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             postTotalGraph = (
                 <div className='row'>
                     <LineChart
-                        title={<FormattedMessage {...messages.totalPosts}/>}
+                        title={<FormattedMessage {...messages.totalPosts} />}
                         id='totalPostsLineChart'
                         data={postCountsDay}
                         width={740}
@@ -239,7 +230,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             activeUserGraph = (
                 <div className='row'>
                     <LineChart
-                        title={<FormattedMessage {...messages.activeUsers}/>}
+                        title={<FormattedMessage {...messages.activeUsers} />}
                         id='activeUsersWithPostsLineChart'
                         data={userCountsWithPostsDay}
                         width={740}
@@ -261,7 +252,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             sessionCount = (
                 <StatisticCount
                     id='totalSessions'
-                    title={<FormattedMessage {...messages.totalSessions}/>}
+                    title={<FormattedMessage {...messages.totalSessions} />}
                     icon='fa-signal'
                     count={this.getStatValue(stats[StatTypes.TOTAL_SESSIONS])}
                 />
@@ -270,7 +261,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             commandCount = (
                 <StatisticCount
                     id='totalCommands'
-                    title={<FormattedMessage {...messages.totalCommands}/>}
+                    title={<FormattedMessage {...messages.totalCommands} />}
                     icon='fa-terminal'
                     count={this.getStatValue(stats[StatTypes.TOTAL_COMMANDS])}
                 />
@@ -279,8 +270,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             incomingCount = (
                 <StatisticCount
                     id='incomingWebhooks'
-                    title={<FormattedMessage {...messages.totalIncomingWebhooks}/>
-                    }
+                    title={<FormattedMessage {...messages.totalIncomingWebhooks} />}
                     icon='fa-arrow-down'
                     count={this.getStatValue(stats[StatTypes.TOTAL_IHOOKS])}
                 />
@@ -289,8 +279,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             outgoingCount = (
                 <StatisticCount
                     id='outgoingWebhooks'
-                    title={<FormattedMessage {...messages.totalOutgoingWebhooks}/>
-                    }
+                    title={<FormattedMessage {...messages.totalOutgoingWebhooks} />}
                     icon='fa-arrow-up'
                     count={this.getStatValue(stats[StatTypes.TOTAL_OHOOKS])}
                 />
@@ -299,7 +288,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             totalFiles = (
                 <StatisticCount
                     id='totalFiles'
-                    title={<FormattedMessage {...messages.totalFiles}/>}
+                    title={<FormattedMessage {...messages.totalFiles} />}
                     icon='fa-files-o'
                     count={this.getStatValue(stats[StatTypes.TOTAL_FILE_COUNT])}
                 />
@@ -308,7 +297,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             totalFilesSize = (
                 <StatisticCount
                     id='totalFilesSize'
-                    title={<FormattedMessage {...messages.totalFilesSize}/>}
+                    title={<FormattedMessage {...messages.totalFilesSize} />}
                     icon='fa-files-o'
                     count={this.getStatValue(stats[StatTypes.TOTAL_FILE_SIZE])}
                     formatter={getFormattedFileSize}
@@ -319,22 +308,19 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
                 <>
                     <StatisticCount
                         id='websocketConns'
-                        title={<FormattedMessage {...messages.totalWebsockets}/>
-                        }
+                        title={<FormattedMessage {...messages.totalWebsockets} />}
                         icon='fa-user'
                         count={this.getStatValue(stats[StatTypes.TOTAL_WEBSOCKET_CONNECTIONS])}
                     />
                     <StatisticCount
                         id='masterDbConns'
-                        title={<FormattedMessage {...messages.totalMasterDbConnections}/>
-                        }
+                        title={<FormattedMessage {...messages.totalMasterDbConnections} />}
                         icon='fa-terminal'
                         count={this.getStatValue(stats[StatTypes.TOTAL_MASTER_DB_CONNECTIONS])}
                     />
                     <StatisticCount
                         id='replicaDbConns'
-                        title={<FormattedMessage {...messages.totalReadDbConnections}/>
-                        }
+                        title={<FormattedMessage {...messages.totalReadDbConnections} />}
                         icon='fa-terminal'
                         count={this.getStatValue(stats[StatTypes.TOTAL_READ_DB_CONNECTIONS])}
                     />
@@ -346,8 +332,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
             advancedGraphs = (
                 <div className='row'>
                     <DoughnutChart
-                        title={<FormattedMessage {...messages.channelTypes}/>
-                        }
+                        title={<FormattedMessage {...messages.channelTypes} />}
                         data={channelTypeData}
                         width={300}
                         height={225}
@@ -385,8 +370,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
         const teamCount = (
             <StatisticCount
                 id='totalTeams'
-                title={<FormattedMessage {...messages.totalTeams}/>
-                }
+                title={<FormattedMessage {...messages.totalTeams} />}
                 icon='fa-users'
                 count={this.getStatValue(stats[StatTypes.TOTAL_TEAMS])}
             />
@@ -406,8 +390,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
         const channelCount = (
             <StatisticCount
                 id='totalChannels'
-                title={<FormattedMessage {...messages.totalChannels}/>
-                }
+                title={<FormattedMessage {...messages.totalChannels} />}
                 icon='fa-globe'
                 count={totalChannelCount()}
             />
@@ -416,8 +399,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
         const dailyActiveUsers = (
             <StatisticCount
                 id='dailyActiveUsers'
-                title={<FormattedMessage {...messages.dailyActiveUsers}/>
-                }
+                title={<FormattedMessage {...messages.dailyActiveUsers} />}
                 icon='fa-users'
                 count={this.getStatValue(stats[StatTypes.DAILY_ACTIVE_USERS])}
             />
@@ -426,8 +408,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
         const monthlyActiveUsers = (
             <StatisticCount
                 id='monthlyActiveUsers'
-                title={<FormattedMessage {...messages.monthlyActiveUsers}/>
-                }
+                title={<FormattedMessage {...messages.monthlyActiveUsers} />}
                 icon='fa-users'
                 count={this.getStatValue(stats[StatTypes.MONTHLY_ACTIVE_USERS])}
             />
@@ -440,48 +421,48 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
 
         for (const [key, stat] of Object.entries(this.state.pluginSiteStats)) {
             switch (stat.visualizationType) {
-            case AnalyticsVisualizationType.LineChart:
-                pluginLineCharts.push((
-                    <div
-                        className='row'
-                        key={'pluginstat.' + key}
-                    >
-                        <LineChart
+                case AnalyticsVisualizationType.LineChart:
+                    pluginLineCharts.push(
+                        <div
+                            className='row'
+                            key={'pluginstat.' + key}
+                        >
+                            <LineChart
+                                id={key}
+                                title={stat.name}
+                                data={stat.value}
+                                width={740}
+                                height={225}
+                            />
+                        </div>,
+                    );
+                    break;
+                case AnalyticsVisualizationType.DoughnutChart:
+                    pluginDoughnutCharts.push(
+                        <div
+                            className='row'
+                            key={'pluginstat.' + key}
+                        >
+                            <DoughnutChart
+                                title={stat.name}
+                                data={stat.value}
+                                width={300}
+                                height={225}
+                            />
+                        </div>,
+                    );
+                    break;
+                case AnalyticsVisualizationType.Count:
+                default:
+                    pluginCounts.push(
+                        <StatisticCount
                             id={key}
+                            key={'pluginstat.' + key}
                             title={stat.name}
-                            data={stat.value}
-                            width={740}
-                            height={225}
-                        />
-                    </div>
-                ));
-                break;
-            case AnalyticsVisualizationType.DoughnutChart:
-                pluginDoughnutCharts.push((
-                    <div
-                        className='row'
-                        key={'pluginstat.' + key}
-                    >
-                        <DoughnutChart
-                            title={stat.name}
-                            data={stat.value}
-                            width={300}
-                            height={225}
-                        />
-                    </div>
-                ));
-                break;
-            case AnalyticsVisualizationType.Count:
-            default:
-                pluginCounts.push((
-                    <StatisticCount
-                        id={key}
-                        key={'pluginstat.' + key}
-                        title={stat.name}
-                        icon={stat.icon!}
-                        count={stat.value}
-                    />
-                ));
+                            icon={stat.icon!}
+                            count={stat.value}
+                        />,
+                    );
             }
         }
 
@@ -531,7 +512,7 @@ export default class SystemAnalytics extends React.PureComponent<Props, State> {
         return (
             <div className='wrapper--fixed team_statistics'>
                 <AdminHeader>
-                    <FormattedMessage {...messages.title}/>
+                    <FormattedMessage {...messages.title} />
                 </AdminHeader>
                 <div className='admin-console__wrapper'>
                     <div className='admin-console__content'>

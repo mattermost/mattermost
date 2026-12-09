@@ -8,20 +8,14 @@ import {useDispatch, useSelector} from 'react-redux';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {getCloudSubscription, getCloudProducts, getCloudCustomer} from 'mattermost-redux/actions/cloud';
-import {
-    getSubscriptionProduct,
-    getCloudSubscription as selectCloudSubscription,
-    getCloudErrors,
-} from 'mattermost-redux/selectors/entities/cloud';
+import {getSubscriptionProduct, getCloudSubscription as selectCloudSubscription, getCloudErrors} from 'mattermost-redux/selectors/entities/cloud';
 
 import CloudTrialBanner from 'components/admin_console/billing/billing_subscriptions/cloud_trial_banner';
 import CloudFetchError from 'components/cloud_fetch_error';
 import useOpenPricingModal from 'components/common/hooks/useOpenPricingModal';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
 
-import {
-    TrialPeriodDays,
-} from 'utils/constants';
+import {TrialPeriodDays} from 'utils/constants';
 import {useQuery} from 'utils/http_utils';
 import {getRemainingDaysFromFutureTimestamp} from 'utils/utils';
 
@@ -36,9 +30,7 @@ const messages = defineMessages({
     title: {id: 'admin.billing.subscription.title', defaultMessage: 'Subscription'},
 });
 
-export const searchableStrings = [
-    messages.title,
-];
+export const searchableStrings = [messages.title];
 
 const BillingSubscriptions = () => {
     const dispatch = useDispatch();
@@ -59,10 +51,7 @@ const BillingSubscriptions = () => {
     let daysLeftOnTrial = 0;
     if (subscription?.is_free_trial === 'true') {
         isFreeTrial = true;
-        daysLeftOnTrial = Math.min(
-            getRemainingDaysFromFutureTimestamp(subscription.trial_end_at),
-            TrialPeriodDays.TRIAL_30_DAYS,
-        );
+        daysLeftOnTrial = Math.min(getRemainingDaysFromFutureTimestamp(subscription.trial_end_at), TrialPeriodDays.TRIAL_30_DAYS);
     }
 
     useEffect(() => {
@@ -84,28 +73,30 @@ const BillingSubscriptions = () => {
     return (
         <div className='wrapper--fixed BillingSubscriptions'>
             <AdminHeader>
-                <FormattedMessage {...messages.title}/>
+                <FormattedMessage {...messages.title} />
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__content'>
-                    {errorLoadingData && <CloudFetchError/>}
-                    {!errorLoadingData && <>
-                        {isFreeTrial && <CloudTrialBanner trialEndDate={trialEndDate}/>}
-                        <div className='BillingSubscriptions__topWrapper'>
-                            <PlanDetails
+                    {errorLoadingData && <CloudFetchError />}
+                    {!errorLoadingData && (
+                        <>
+                            {isFreeTrial && <CloudTrialBanner trialEndDate={trialEndDate} />}
+                            <div className='BillingSubscriptions__topWrapper'>
+                                <PlanDetails
+                                    isFreeTrial={isFreeTrial}
+                                    subscriptionPlan={product?.sku}
+                                />
+                                <BillingSummary
+                                    isFreeTrial={isFreeTrial}
+                                    daysLeftOnTrial={daysLeftOnTrial}
+                                />
+                            </div>
+                            <ContactSalesCard
                                 isFreeTrial={isFreeTrial}
                                 subscriptionPlan={product?.sku}
                             />
-                            <BillingSummary
-                                isFreeTrial={isFreeTrial}
-                                daysLeftOnTrial={daysLeftOnTrial}
-                            />
-                        </div>
-                        <ContactSalesCard
-                            isFreeTrial={isFreeTrial}
-                            subscriptionPlan={product?.sku}
-                        />
-                    </>}
+                        </>
+                    )}
                 </div>
             </div>
         </div>

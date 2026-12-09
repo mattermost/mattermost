@@ -17,13 +17,10 @@ import SearchResultsHeader from 'components/search_results_header';
 import EditedPostItem from './edited_post_item';
 
 import type {PropsFromRedux} from './index';
+
 import './post_edit_history.scss';
 
-const PostEditHistory = ({
-    channelDisplayName,
-    originalPost,
-    isChannelAutotranslated,
-}: PropsFromRedux) => {
+const PostEditHistory = ({channelDisplayName, originalPost, isChannelAutotranslated}: PropsFromRedux) => {
     const [postEditHistory, setPostEditHistory] = useState<Post[]>([]);
     const [hasError, setHasError] = useState<boolean>(false);
     const [isLoading, setIsLoading] = useState<boolean>(false);
@@ -73,12 +70,8 @@ const PostEditHistory = ({
                     width={127}
                     height={127}
                 />
-                <p className='edit-post-history__error_heading'>
-                    {retrieveErrorHeading}
-                </p>
-                <p className='edit-post-history__error_subheading'>
-                    {retrieveErrorSubheading}
-                </p>
+                <p className='edit-post-history__error_heading'>{retrieveErrorHeading}</p>
+                <p className='edit-post-history__error_subheading'>{retrieveErrorSubheading}</p>
             </div>
         </div>
     );
@@ -109,13 +102,16 @@ const PostEditHistory = ({
         />
     );
 
-    const postEditItems = [currentItem, ...postEditHistory.map((postEdited) => (
-        <EditedPostItem
-            key={postEdited.id}
-            post={postEdited}
-            isChannelAutotranslated={isChannelAutotranslated}
-        />
-    ))];
+    const postEditItems = [
+        currentItem,
+        ...postEditHistory.map((postEdited) => (
+            <EditedPostItem
+                key={postEdited.id}
+                post={postEdited}
+                isChannelAutotranslated={isChannelAutotranslated}
+            />
+        )),
+    ];
 
     return (
         <div
@@ -124,9 +120,7 @@ const PostEditHistory = ({
         >
             <Scrollbars ref={scrollbars}>
                 <SearchResultsHeader>
-                    <h2 id='rhsPanelTitle'>
-                        {title}
-                    </h2>
+                    <h2 id='rhsPanelTitle'>{title}</h2>
                     <div className='sidebar--right__title__channel'>{channelDisplayName}</div>
                 </SearchResultsHeader>
                 {hasError ? errorContainer : postEditItems}

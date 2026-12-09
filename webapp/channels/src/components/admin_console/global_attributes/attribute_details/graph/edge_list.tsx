@@ -7,11 +7,7 @@ import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 import type {MessageDescriptor} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import {
-    ChevronLeftIcon,
-    CloseIcon,
-    PlusIcon,
-} from '@mattermost/compass-icons/components';
+import {ChevronLeftIcon, CloseIcon, PlusIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
@@ -55,43 +51,43 @@ export type EdgeListLabels = {
 
 export function edgeListLabels(direction: EdgeDirection): EdgeListLabels {
     switch (direction) {
-    case 'children':
-        return {
-            back: messages.childrenOf,
-            empty: messages.noChildrenYet,
-            emptyTestId: 'attributeGraphParentsPane__childrenEmpty',
-            rowTestId: 'attributeGraphParentsPane__childRow',
-            removeTestId: 'attributeGraphParentsPane__childRemove',
-            removeAria: messages.removeChild,
-            searchName: 'attributeGraphParentsPane__childSearch',
-            searchTestId: 'attributeGraphParentsPane__childSearch',
-            searchPlaceholder: messages.addChildPlaceholder,
-            searchAria: messages.addChildAria,
-            suggestionsTestId: 'attributeGraphParentsPane__childSuggestions',
-            createTestId: 'attributeGraphParentsPane__createChild',
-            anchorIs: 'parent',
-        };
-    case 'parents':
-        return {
-            back: messages.parentsOf,
-            empty: messages.noParentsYet,
-            emptyTestId: 'attributeGraphParentsPane__empty',
-            rowTestId: 'attributeGraphParentsPane__parentRow',
-            removeTestId: 'attributeGraphParentsPane__parentRemove',
-            removeAria: messages.removeParent,
-            searchName: 'attributeGraphParentsPane__search',
-            searchTestId: 'attributeGraphParentsPane__search',
-            searchPlaceholder: messages.addParentPlaceholder,
-            searchAria: messages.addParentAria,
-            suggestionsTestId: 'attributeGraphParentsPane__suggestions',
-            createTestId: 'attributeGraphParentsPane__create',
-            removeTooltip: messages.removeParentTooltip,
-            anchorIs: 'child',
-        };
-    default: {
-        const exhaustive: never = direction;
-        return exhaustive;
-    }
+        case 'children':
+            return {
+                back: messages.childrenOf,
+                empty: messages.noChildrenYet,
+                emptyTestId: 'attributeGraphParentsPane__childrenEmpty',
+                rowTestId: 'attributeGraphParentsPane__childRow',
+                removeTestId: 'attributeGraphParentsPane__childRemove',
+                removeAria: messages.removeChild,
+                searchName: 'attributeGraphParentsPane__childSearch',
+                searchTestId: 'attributeGraphParentsPane__childSearch',
+                searchPlaceholder: messages.addChildPlaceholder,
+                searchAria: messages.addChildAria,
+                suggestionsTestId: 'attributeGraphParentsPane__childSuggestions',
+                createTestId: 'attributeGraphParentsPane__createChild',
+                anchorIs: 'parent',
+            };
+        case 'parents':
+            return {
+                back: messages.parentsOf,
+                empty: messages.noParentsYet,
+                emptyTestId: 'attributeGraphParentsPane__empty',
+                rowTestId: 'attributeGraphParentsPane__parentRow',
+                removeTestId: 'attributeGraphParentsPane__parentRemove',
+                removeAria: messages.removeParent,
+                searchName: 'attributeGraphParentsPane__search',
+                searchTestId: 'attributeGraphParentsPane__search',
+                searchPlaceholder: messages.addParentPlaceholder,
+                searchAria: messages.addParentAria,
+                suggestionsTestId: 'attributeGraphParentsPane__suggestions',
+                createTestId: 'attributeGraphParentsPane__create',
+                removeTooltip: messages.removeParentTooltip,
+                anchorIs: 'child',
+            };
+        default: {
+            const exhaustive: never = direction;
+            return exhaustive;
+        }
     }
 }
 
@@ -139,13 +135,16 @@ export function EdgeList({
     const comboboxRef = useRef<HTMLDivElement>(null);
     const searchFieldBoxRef = useRef<HTMLDivElement>(null);
 
-    const handleSearchBlur = useCallback((event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        const next = event.relatedTarget;
-        if (next instanceof Node && isNodeInSearchUi(next, comboboxRef.current)) {
-            return;
-        }
-        onSearchClose();
-    }, [onSearchClose]);
+    const handleSearchBlur = useCallback(
+        (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            const next = event.relatedTarget;
+            if (next instanceof Node && isNodeInSearchUi(next, comboboxRef.current)) {
+                return;
+            }
+            onSearchClose();
+        },
+        [onSearchClose],
+    );
 
     useEffect(() => {
         if (!searchOpen) {
@@ -164,30 +163,33 @@ export function EdgeList({
         return () => document.removeEventListener('pointerdown', handlePointerDown);
     }, [onSearchClose, searchOpen]);
 
-    const handleSearchKeyDown = useCallback((event: React.KeyboardEvent<HTMLInputElement>) => {
-        event.stopPropagation();
-        if (event.key === 'Escape') {
+    const handleSearchKeyDown = useCallback(
+        (event: React.KeyboardEvent<HTMLInputElement>) => {
+            event.stopPropagation();
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                onSearchClose();
+                return;
+            }
+            if (event.key !== 'Enter') {
+                return;
+            }
             event.preventDefault();
-            onSearchClose();
-            return;
-        }
-        if (event.key !== 'Enter') {
-            return;
-        }
-        event.preventDefault();
-        if (disabled || atMax) {
-            return;
-        }
-        const existing = suggestions.filter((row) => row.kind === 'existing');
-        const create = suggestions.find((row) => row.kind === 'create');
-        if (existing.length === 1 && !create) {
-            onAddExisting(existing[0].name);
-            return;
-        }
-        if (existing.length === 0 && create) {
-            onCreate(create.name);
-        }
-    }, [atMax, disabled, onAddExisting, onCreate, onSearchClose, suggestions]);
+            if (disabled || atMax) {
+                return;
+            }
+            const existing = suggestions.filter((row) => row.kind === 'existing');
+            const create = suggestions.find((row) => row.kind === 'create');
+            if (existing.length === 1 && !create) {
+                onAddExisting(existing[0].name);
+                return;
+            }
+            if (existing.length === 0 && create) {
+                onCreate(create.name);
+            }
+        },
+        [atMax, disabled, onAddExisting, onCreate, onSearchClose, suggestions],
+    );
 
     const labels = edgeListLabels(direction);
     const showSuggestions = searchOpen && suggestions.length > 0 && !disabled;
@@ -203,26 +205,24 @@ export function EdgeList({
                 data-testid='attributeGraphParentsPane__back'
                 onClick={onBack}
             >
-                <ChevronLeftIcon size={16}/>
+                <ChevronLeftIcon size={16} />
                 <FormattedMessage
                     {...labels.back}
                     values={{name: optionName}}
                 />
             </button>
-            <Menu.Separator className='attribute-graph-parents-pane__divider'/>
+            <Menu.Separator className='attribute-graph-parents-pane__divider' />
             <div className='attribute-graph-parents-pane__rows'>
                 {relatedNames.length === 0 && (
                     <p
                         className='attribute-graph-parents-pane__empty'
                         data-testid={labels.emptyTestId}
                     >
-                        <FormattedMessage {...labels.empty}/>
+                        <FormattedMessage {...labels.empty} />
                     </p>
                 )}
                 {relatedNames.map((relatedName) => {
-                    const removeAriaValues = labels.anchorIs === 'parent' ?
-                        {parent: optionName, child: relatedName} :
-                        {parent: relatedName, child: optionName};
+                    const removeAriaValues = labels.anchorIs === 'parent' ? {parent: optionName, child: relatedName} : {parent: relatedName, child: optionName};
                     const removeButton = (
                         <button
                             type='button'
@@ -251,11 +251,7 @@ export function EdgeList({
                         >
                             <div className='attribute-graph-parents-pane__row-top'>
                                 <span className='attribute-graph-parents-pane__row-label'>{relatedName}</span>
-                                {labels.removeTooltip ? (
-                                    <WithTooltip title={formatMessage(labels.removeTooltip)}>
-                                        {removeButton}
-                                    </WithTooltip>
-                                ) : removeButton}
+                                {labels.removeTooltip ? <WithTooltip title={formatMessage(labels.removeTooltip)}>{removeButton}</WithTooltip> : removeButton}
                             </div>
                         </div>
                     );
@@ -270,7 +266,7 @@ export function EdgeList({
                     testId='attributeGraphParentsPane__alert'
                 />
             )}
-            <Menu.Separator className='attribute-graph-parents-pane__divider'/>
+            <Menu.Separator className='attribute-graph-parents-pane__divider' />
             <div
                 ref={comboboxRef}
                 className='attribute-graph-parents-pane__combobox'
@@ -332,47 +328,47 @@ export function EdgeList({
                         >
                             {suggestions.map((row) => {
                                 switch (row.kind) {
-                                case 'create':
-                                    return (
-                                        <li key='__create'>
-                                            <button
-                                                type='button'
-                                                className='attribute-graph-parents-pane__suggestion attribute-graph-parents-pane__suggestion--create'
-                                                data-testid={labels.createTestId}
-                                                disabled={disabled || atMax}
-                                                onMouseDown={(event) => event.preventDefault()}
-                                                onClick={() => onCreate(row.name)}
-                                            >
-                                                <PlusIcon
-                                                    size={16}
-                                                    aria-hidden={true}
-                                                />
-                                                <FormattedMessage
-                                                    {...messages.createParent}
-                                                    values={{name: row.name}}
-                                                />
-                                            </button>
-                                        </li>
-                                    );
-                                case 'existing':
-                                    return (
-                                        <li key={row.name}>
-                                            <button
-                                                type='button'
-                                                className='attribute-graph-parents-pane__suggestion'
-                                                data-testid={`attributeGraphParentsPane__candidate-${row.name}`}
-                                                disabled={disabled || atMax}
-                                                onMouseDown={(event) => event.preventDefault()}
-                                                onClick={() => onAddExisting(row.name)}
-                                            >
-                                                {row.name}
-                                            </button>
-                                        </li>
-                                    );
-                                default: {
-                                    const exhaustive: never = row;
-                                    return exhaustive;
-                                }
+                                    case 'create':
+                                        return (
+                                            <li key='__create'>
+                                                <button
+                                                    type='button'
+                                                    className='attribute-graph-parents-pane__suggestion attribute-graph-parents-pane__suggestion--create'
+                                                    data-testid={labels.createTestId}
+                                                    disabled={disabled || atMax}
+                                                    onMouseDown={(event) => event.preventDefault()}
+                                                    onClick={() => onCreate(row.name)}
+                                                >
+                                                    <PlusIcon
+                                                        size={16}
+                                                        aria-hidden={true}
+                                                    />
+                                                    <FormattedMessage
+                                                        {...messages.createParent}
+                                                        values={{name: row.name}}
+                                                    />
+                                                </button>
+                                            </li>
+                                        );
+                                    case 'existing':
+                                        return (
+                                            <li key={row.name}>
+                                                <button
+                                                    type='button'
+                                                    className='attribute-graph-parents-pane__suggestion'
+                                                    data-testid={`attributeGraphParentsPane__candidate-${row.name}`}
+                                                    disabled={disabled || atMax}
+                                                    onMouseDown={(event) => event.preventDefault()}
+                                                    onClick={() => onAddExisting(row.name)}
+                                                >
+                                                    {row.name}
+                                                </button>
+                                            </li>
+                                        );
+                                    default: {
+                                        const exhaustive: never = row;
+                                        return exhaustive;
+                                    }
                                 }
                             })}
                         </ul>

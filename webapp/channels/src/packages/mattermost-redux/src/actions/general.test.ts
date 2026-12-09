@@ -26,10 +26,10 @@ describe('Actions.General', () => {
     });
 
     it('getClientConfig', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/config/client').
-            query(true).
-            reply(200, {Version: '4.0.0', BuildNumber: '3', BuildDate: 'Yesterday', BuildHash: '1234'});
+        nock(Client4.getBaseRoute())
+            .get('/config/client')
+            .query(true)
+            .reply(200, {Version: '4.0.0', BuildNumber: '3', BuildDate: 'Yesterday', BuildHash: '1234'});
 
         await store.dispatch(Actions.getClientConfig());
 
@@ -43,10 +43,7 @@ describe('Actions.General', () => {
     });
 
     it('getLicenseConfig', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/license/client').
-            query(true).
-            reply(200, {IsLicensed: 'false'});
+        nock(Client4.getBaseRoute()).get('/license/client').query(true).reply(200, {IsLicensed: 'false'});
 
         await store.dispatch(Actions.getLicenseConfig());
 
@@ -65,9 +62,7 @@ describe('Actions.General', () => {
     });
 
     it('setFirstAdminVisitMarketplaceStatus', async () => {
-        nock(Client4.getPluginsRoute()).
-            post('/marketplace/first_admin_visit').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getPluginsRoute()).post('/marketplace/first_admin_visit').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.setFirstAdminVisitMarketplaceStatus());
 
@@ -76,10 +71,10 @@ describe('Actions.General', () => {
     });
 
     it('getCustomProfileAttributes', async () => {
-        nock(Client4.getCustomProfileAttributeFieldsRoute()).
-            get('').
-            query(true).
-            reply(200, [{id: '123', name: 'test attribute', dataType: 'text'}]);
+        nock(Client4.getCustomProfileAttributeFieldsRoute())
+            .get('')
+            .query(true)
+            .reply(200, [{id: '123', name: 'test attribute', dataType: 'text'}]);
 
         await store.dispatch(Actions.getCustomProfileAttributeFields());
 

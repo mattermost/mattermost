@@ -47,17 +47,16 @@ describe('RecapsList', () => {
     ];
 
     test('should render empty state when no recaps', () => {
-        renderWithContext(<RecapsList recaps={[]}/>);
+        renderWithContext(<RecapsList recaps={[]} />);
 
         expect(screen.getByText("You're all caught up")).toBeInTheDocument();
         expect(screen.getByText("You don't have any recaps yet. Create one to get started.")).toBeInTheDocument();
     });
 
     test('should render recap items when recaps exist', () => {
-        renderWithContext(<RecapsList recaps={mockCompletedRecaps}/>);
+        renderWithContext(<RecapsList recaps={mockCompletedRecaps} />);
 
         expect(screen.getByText('Morning Standup')).toBeInTheDocument();
         expect(screen.getByText('Weekly Review')).toBeInTheDocument();
     });
 });
-

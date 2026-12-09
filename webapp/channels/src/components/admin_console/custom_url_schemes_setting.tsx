@@ -31,7 +31,10 @@ export default class CustomURLSchemesSetting extends PureComponent<Props, State>
     }
 
     stringToArray = (str: string): string[] => {
-        return str.split(',').map((s) => s.trim()).filter(Boolean);
+        return str
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
     };
 
     arrayToString = (arr: string[]): string => {

@@ -28,25 +28,23 @@ import ChannelHeaderTitle from './channel_header_title';
 
 // Mock the child components to avoid Redux hook issues
 jest.mock('./channel_header_title_favorite', () => {
-    return () => <div id='mock-favorite'/>;
+    return () => <div id='mock-favorite' />;
 });
 
 jest.mock('./channel_header_title_direct', () => {
-    return ({dmUser}: {dmUser?: {username?: string}}) => (
-        <div id='mock-direct'>{dmUser?.username}</div>
-    );
+    return ({dmUser}: {dmUser?: {username?: string}}) => <div id='mock-direct'>{dmUser?.username}</div>;
 });
 
 jest.mock('./channel_header_title_group', () => {
-    return () => <div id='mock-group'/>;
+    return () => <div id='mock-group' />;
 });
 
 jest.mock('../channel_header_menu/channel_header_menu', () => {
-    return () => <div id='mock-header-menu'/>;
+    return () => <div id='mock-header-menu' />;
 });
 
 jest.mock('components/profile_picture', () => {
-    return () => <div id='mock-profile-picture'/>;
+    return () => <div id='mock-profile-picture' />;
 });
 
 // Mock the modules causing issues
@@ -73,7 +71,7 @@ describe('components/channel_header/ChannelHeaderTitle', () => {
     test('should return null when no channel', () => {
         (getCurrentChannel as jest.Mock).mockReturnValue(null);
 
-        const {container} = renderWithContext(<ChannelHeaderTitle/>);
+        const {container} = renderWithContext(<ChannelHeaderTitle />);
 
         expect(container.firstChild).toBeNull();
     });
@@ -92,7 +90,7 @@ describe('components/channel_header/ChannelHeaderTitle', () => {
 
         (getCurrentChannel as jest.Mock).mockReturnValue(channel);
 
-        renderWithContext(<ChannelHeaderTitle dmUser={botUser}/>);
+        renderWithContext(<ChannelHeaderTitle dmUser={botUser} />);
 
         // Bot layout has distinct structure - no header menu, has BOT tag
         expect(document.querySelector('.channel-header__bot')).toBeInTheDocument();
@@ -113,7 +111,7 @@ describe('components/channel_header/ChannelHeaderTitle', () => {
 
         (getCurrentChannel as jest.Mock).mockReturnValue(channel);
 
-        renderWithContext(<ChannelHeaderTitle dmUser={dmUser}/>);
+        renderWithContext(<ChannelHeaderTitle dmUser={dmUser} />);
 
         // DM shows profile picture, public/GM channels don't
         expect(document.querySelector('#mock-profile-picture')).toBeInTheDocument();
@@ -128,7 +126,7 @@ describe('components/channel_header/ChannelHeaderTitle', () => {
 
         (getCurrentChannel as jest.Mock).mockReturnValue(channel);
 
-        renderWithContext(<ChannelHeaderTitle/>);
+        renderWithContext(<ChannelHeaderTitle />);
 
         // Public channel renders header menu and favorite, but no profile picture
         expect(document.querySelector('.channel-header__top')).toBeInTheDocument();
@@ -142,14 +140,11 @@ describe('components/channel_header/ChannelHeaderTitle', () => {
             type: 'G',
             display_name: 'Group Channel',
         });
-        const gmMembers = [
-            TestHelper.getUserMock({id: 'user1', username: 'user1'}),
-            TestHelper.getUserMock({id: 'user2', username: 'user2'}),
-        ];
+        const gmMembers = [TestHelper.getUserMock({id: 'user1', username: 'user1'}), TestHelper.getUserMock({id: 'user2', username: 'user2'})];
 
         (getCurrentChannel as jest.Mock).mockReturnValue(channel);
 
-        renderWithContext(<ChannelHeaderTitle gmMembers={gmMembers}/>);
+        renderWithContext(<ChannelHeaderTitle gmMembers={gmMembers} />);
 
         // GM channel renders header menu but no profile picture (unlike DM)
         expect(document.querySelector('#mock-header-menu')).toBeInTheDocument();
@@ -190,17 +185,19 @@ describe('components/channel_header/ChannelHeaderTitle', () => {
             const stateWithOverride = {
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => true,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => true,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            renderWithContext(<ChannelHeaderTitle dmUser={botUser}/>, stateWithOverride);
+            renderWithContext(<ChannelHeaderTitle dmUser={botUser} />, stateWithOverride);
 
             // Override branch passes data-testid='channel-header-archive-icon' to the stub
             const overrideIcon = screen.getByTestId('channel-header-archive-icon');
@@ -232,17 +229,19 @@ describe('components/channel_header/ChannelHeaderTitle', () => {
             const stateWithNoMatch = {
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => false,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => false,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            renderWithContext(<ChannelHeaderTitle dmUser={botUser}/>, stateWithNoMatch);
+            renderWithContext(<ChannelHeaderTitle dmUser={botUser} />, stateWithNoMatch);
 
             // Default archive icon rendered with full archive chrome (spread props include className + data-testid)
             const archiveIcon = screen.getByTestId('channel-header-archive-icon');

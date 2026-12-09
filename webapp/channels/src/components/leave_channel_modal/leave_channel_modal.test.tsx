@@ -16,7 +16,7 @@ describe('components/LeaveChannelModal', () => {
             id: 'channel-1',
             name: 'test-channel-1',
             display_name: 'Test Channel 1',
-            type: ('P' as ChannelType),
+            type: 'P' as ChannelType,
             team_id: 'team-1',
             header: '',
             purpose: '',
@@ -34,7 +34,7 @@ describe('components/LeaveChannelModal', () => {
             name: 'test-channel-2',
             display_name: 'Test Channel 2',
             team_id: 'team-1',
-            type: ('P' as ChannelType),
+            type: 'P' as ChannelType,
             header: '',
             purpose: '',
             creator_id: '',
@@ -50,7 +50,7 @@ describe('components/LeaveChannelModal', () => {
             id: 'town-square-id',
             name: 'town-square',
             display_name: 'Town Square',
-            type: ('O' as ChannelType),
+            type: 'O' as ChannelType,
             team_id: 'team-1',
             header: '',
             purpose: '',
@@ -80,11 +80,7 @@ describe('components/LeaveChannelModal', () => {
             onExited: jest.fn(),
             callback: jest.fn(),
         };
-        renderWithContext(
-            <LeaveChannelModal
-                {...props}
-            />,
-        );
+        renderWithContext(<LeaveChannelModal {...props} />);
 
         // Click the confirm button
         await userEvent.click(screen.getByRole('button', {name: 'Yes, leave channel'}));

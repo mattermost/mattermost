@@ -43,18 +43,21 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
 
     const handleCancelPolicyRemove = useCallback(() => setPolicyPendingRemoval(null), []);
 
-    const handlePolicySelected = useCallback((policy: AccessControlPolicy) => {
-        if (actions.onPolicySelected && policy) {
-            actions.onPolicySelected(policy);
-        }
-        setShowPolicySelectionModal(false);
-    }, [actions]);
+    const handlePolicySelected = useCallback(
+        (policy: AccessControlPolicy) => {
+            if (actions.onPolicySelected && policy) {
+                actions.onPolicySelected(policy);
+            }
+            setShowPolicySelectionModal(false);
+        },
+        [actions],
+    );
 
     const handleClosePolicyModal = useCallback(() => setShowPolicySelectionModal(false), []);
     const handleOpenPolicyModal = useCallback(() => setShowPolicySelectionModal(true), []);
 
     const total = accessControlPolicies.length;
-    const startCount = (page * PAGE_SIZE) + 1;
+    const startCount = page * PAGE_SIZE + 1;
     const endCount = Math.min((page + 1) * PAGE_SIZE, total);
     const visiblePolicies = accessControlPolicies.slice(startCount - 1, endCount);
 
@@ -106,7 +109,10 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
             <AdminPanelWithButton
                 id='team_access_control_policy'
                 title={defineMessage({id: 'admin.team_settings.team_detail.access_control_policy_title', defaultMessage: 'Membership policies'})}
-                subtitle={defineMessage({id: 'admin.team_settings.team_detail.access_control_policy_description', defaultMessage: 'Manage attribute based membership policies applicable to this team'})}
+                subtitle={defineMessage({
+                    id: 'admin.team_settings.team_detail.access_control_policy_description',
+                    defaultMessage: 'Manage attribute based membership policies applicable to this team',
+                })}
                 buttonText={defineMessage({id: 'admin.team_settings.team_detail.link_policy', defaultMessage: 'Link to a policy'})}
                 onButtonClick={handleOpenPolicyModal}
             >
@@ -115,9 +121,7 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
                         id='admin.team_settings.team_detail.no_policy_assigned'
                         defaultMessage='No membership policy assigned. <link>Manage membership policies</link>.'
                         values={{
-                            link: (msg: React.ReactNode) => (
-                                <Link to='/admin_console/system_attributes/membership_policies'>{msg}</Link>
-                            ),
+                            link: (msg: React.ReactNode) => <Link to='/admin_console/system_attributes/membership_policies'>{msg}</Link>,
                         }}
                     />
                 </div>
@@ -130,7 +134,10 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
         <AdminPanelWithButton
             id='team_access_control_with_policy'
             title={defineMessage({id: 'admin.team_settings.team_detail.access_control_policy_title', defaultMessage: 'Membership policies'})}
-            subtitle={defineMessage({id: 'admin.team_settings.team_detail.policy_following', defaultMessage: 'Manage attribute based membership policies applicable to this team'})}
+            subtitle={defineMessage({
+                id: 'admin.team_settings.team_detail.policy_following',
+                defaultMessage: 'Manage attribute based membership policies applicable to this team',
+            })}
             buttonText={defineMessage({id: 'admin.team_settings.team_detail.add_policy', defaultMessage: '+ Add policy'})}
             onButtonClick={handleOpenPolicyModal}
         >
@@ -155,9 +162,7 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
                         key={policy.id}
                         className='team-policy-list__row'
                     >
-                        <span className='team-policy-list__col-name team-policy-list__policy-name policy-name'>
-                            {policy.name}
-                        </span>
+                        <span className='team-policy-list__col-name team-policy-list__policy-name policy-name'>{policy.name}</span>
                         <span className='team-policy-list__col-actions'>
                             <Link
                                 to={'/admin_console/system_attributes/membership_policies/edit_policy/' + policy.id}
@@ -167,7 +172,7 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
                                     defaultMessage: 'Go to the policy',
                                 })}
                             >
-                                <i className='fa fa-external-link'/>
+                                <i className='fa fa-external-link' />
                             </Link>
                             <button
                                 className='team-policy-list__action-btn team-policy-list__action-remove'
@@ -177,23 +182,21 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
                                 })}
                                 onClick={() => setPolicyPendingRemoval(policy)}
                             >
-                                <i className='fa fa-trash'/>
+                                <i className='fa fa-trash' />
                             </button>
                         </span>
                     </div>
                 ))}
 
                 <div className='team-policy-list__footer'>
-                    <span className='team-policy-list__pagination-count'>
-                        {`${startCount} - ${endCount} of ${total}`}
-                    </span>
+                    <span className='team-policy-list__pagination-count'>{`${startCount} - ${endCount} of ${total}`}</span>
                     <button
                         className='team-policy-list__pagination-btn'
                         disabled={page === 0}
                         onClick={() => setPage((p) => p - 1)}
                         aria-label={intl.formatMessage({id: 'admin.team_settings.team_detail.prev_page', defaultMessage: 'Previous page'})}
                     >
-                        <i className='fa fa-chevron-left'/>
+                        <i className='fa fa-chevron-left' />
                     </button>
                     <button
                         className='team-policy-list__pagination-btn'
@@ -201,7 +204,7 @@ export const TeamAccessControl: React.FC<Props> = (props: Props): JSX.Element =>
                         onClick={() => setPage((p) => p + 1)}
                         aria-label={intl.formatMessage({id: 'admin.team_settings.team_detail.next_page', defaultMessage: 'Next page'})}
                     >
-                        <i className='fa fa-chevron-right'/>
+                        <i className='fa fa-chevron-right' />
                     </button>
                 </div>
             </div>

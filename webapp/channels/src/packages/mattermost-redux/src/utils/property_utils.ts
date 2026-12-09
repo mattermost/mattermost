@@ -9,7 +9,7 @@ import type {PropertyChangePolicy, PropertyField, PropertyFieldOption, PropertyP
 // auth_service of the users it signs in.
 export const PROPERTY_SYNC_SOURCES = ['ldap', 'saml', 'openid'] as const;
 
-export type PropertySyncSource = typeof PROPERTY_SYNC_SOURCES[number];
+export type PropertySyncSource = (typeof PROPERTY_SYNC_SOURCES)[number];
 
 // The sources a field is linked to, in PROPERTY_SYNC_SOURCES order.
 export function getPropertyFieldSyncSources(field: Pick<PropertyField, 'attrs'>): PropertySyncSource[] {
@@ -236,8 +236,8 @@ function getEffectiveRestrictions(field: PropertyField): {restrictions: Property
         valueWrite = 'none';
     }
     const protectedField = field.protected === true || field.attrs?.protected === true;
-    const fieldWrite: PropertyPermissionLevel = protectedField ? 'none' : (field.permission_field || 'none');
-    const optionWrite: PropertyPermissionLevel = field.attrs?.protected === true ? 'none' : (field.permission_options || 'none');
+    const fieldWrite: PropertyPermissionLevel = protectedField ? 'none' : field.permission_field || 'none';
+    const optionWrite: PropertyPermissionLevel = field.attrs?.protected === true ? 'none' : field.permission_options || 'none';
 
     return {
         restrictions: {
@@ -273,7 +273,5 @@ export function isChannelFieldFillableByCreators(field: PropertyField): boolean 
         return false;
     }
 
-    return isFillableAtCreation(restrictions.value?.write) &&
-        isReadableByMembers(restrictions.value?.read) &&
-        isReadableByMembers(restrictions.option?.read);
+    return isFillableAtCreation(restrictions.value?.write) && isReadableByMembers(restrictions.value?.read) && isReadableByMembers(restrictions.option?.read);
 }

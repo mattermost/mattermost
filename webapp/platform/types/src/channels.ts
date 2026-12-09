@@ -112,7 +112,6 @@ export type Channel = {
 export type ChannelPropertyValuePatchItems = Array<{field_id: string; value: unknown}>;
 
 export type ServerChannel = Channel & {
-
     /**
      * The total number of posts in this channel, not including join/leave messages
      *
@@ -129,7 +128,6 @@ export type ServerChannel = Channel & {
 };
 
 export type ChannelMessageCount = {
-
     /** The total number of posts in this channel, not including join/leave messages */
     total: number;
 

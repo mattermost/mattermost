@@ -12,7 +12,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.delete_posts.description',
-            defaultMessage: 'Delete own and others\' posts.',
+            defaultMessage: "Delete own and others' posts.",
         },
     }),
     integrations: defineMessages({
@@ -102,7 +102,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.edit_posts.description',
-            defaultMessage: 'Edit own and others\' posts.',
+            defaultMessage: "Edit own and others' posts.",
         },
     }),
     manage_incoming_webhooks_group: defineMessages({
@@ -112,7 +112,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.manage_incoming_webhooks.description',
-            defaultMessage: 'Manage own and others\' incoming webhooks.',
+            defaultMessage: "Manage own and others' incoming webhooks.",
         },
     }),
     manage_outgoing_webhooks_group: defineMessages({
@@ -122,7 +122,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.manage_outgoing_webhooks.description',
-            defaultMessage: 'Manage own and others\' outgoing webhooks.',
+            defaultMessage: "Manage own and others' outgoing webhooks.",
         },
     }),
     manage_agents_group: defineMessages({
@@ -132,7 +132,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.manage_agents.description',
-            defaultMessage: 'Manage own and others\' AI agents.',
+            defaultMessage: "Manage own and others' AI agents.",
         },
     }),
     manage_slash_commands_group: defineMessages({
@@ -142,7 +142,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.manage_slash_commands.description',
-            defaultMessage: 'Manage own and others\' slash commands.',
+            defaultMessage: "Manage own and others' slash commands.",
         },
     }),
     manage_oauth_group: defineMessages({
@@ -152,7 +152,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.manage_oauth.description',
-            defaultMessage: 'Manage own and others\' OAuth 2.0 applications.',
+            defaultMessage: "Manage own and others' OAuth 2.0 applications.",
         },
     }),
     teams_team_scope: defineMessages({
@@ -212,7 +212,7 @@ export const groupRolesStrings: Record<string, Record<string, MessageDescriptor>
         },
         description: {
             id: 'admin.permissions.group.guest_delete_post.description',
-            defaultMessage: 'Author\'s own posts can be deleted.',
+            defaultMessage: "Author's own posts can be deleted.",
         },
     }),
     guest_edit_post: defineMessages({

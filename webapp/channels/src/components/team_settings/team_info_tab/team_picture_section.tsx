@@ -60,7 +60,7 @@ const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRem
                     disabled={disabled}
                     onClick={handleInputFile}
                 >
-                    <EditIcon/>
+                    <EditIcon />
                 </span>
             </>
         );
@@ -95,12 +95,14 @@ const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRem
             );
         }
         return (
-            <div className='team-picture-section__team-icon' >
+            <div className='team-picture-section__team-icon'>
                 <span
                     id='teamIconInitial'
                     onClick={handleInputFile}
                     className='team-picture-section__team-name'
-                >{teamName.charAt(0).toUpperCase() + teamName.charAt(1)}</span>
+                >
+                    {teamName.charAt(0).toUpperCase() + teamName.charAt(1)}
+                </span>
             </div>
         );
     };
@@ -135,7 +137,7 @@ const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRem
                     data-testid='removeImageButton'
                     className='style--none picture-setting-item__remove-button'
                 >
-                    <TrashCanOutlineIcon/>
+                    <TrashCanOutlineIcon />
                     {formatMessage({id: 'setting_picture.remove_image', defaultMessage: 'Remove image'})}
                 </button>
             );
@@ -146,7 +148,7 @@ const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRem
 
     const teamPictureSection = (
         <>
-            <div className='team-picture-section' >
+            <div className='team-picture-section'>
                 {teamImage()}
                 {editIcon()}
             </div>
@@ -160,15 +162,19 @@ const TeamPictureSection = ({team, file, teamName, disabled, onFileChange, onRem
                 id: 'setting_picture.title',
                 defaultMessage: 'Team Icon',
             })}
-            description={teamImageSource ? undefined : formatMessage(
-                {
-                    id: 'setting_picture.help.profile',
-                    defaultMessage: 'Upload a picture in BMP, JPG, JPEG, or PNG format. Maximum file size: {max}',
-                },
-                {
-                    max: '50MB',
-                },
-            )}
+            description={
+                teamImageSource
+                    ? undefined
+                    : formatMessage(
+                          {
+                              id: 'setting_picture.help.profile',
+                              defaultMessage: 'Upload a picture in BMP, JPG, JPEG, or PNG format. Maximum file size: {max}',
+                          },
+                          {
+                              max: '50MB',
+                          },
+                      )
+            }
             content={teamPictureSection}
             className='picture-setting-item'
             error={clientError}

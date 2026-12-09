@@ -66,11 +66,7 @@ describe('useSearchResultsActions', () => {
         jest.clearAllMocks();
     });
 
-    function callAction(
-        callback: (actions: ReturnType<typeof useSearchResultsActions>) => void,
-        rhsState?: string,
-        searchTeam?: string | null,
-    ) {
+    function callAction(callback: (actions: ReturnType<typeof useSearchResultsActions>) => void, rhsState?: string, searchTeam?: string | null) {
         const state = {
             ...initialState,
             views: {

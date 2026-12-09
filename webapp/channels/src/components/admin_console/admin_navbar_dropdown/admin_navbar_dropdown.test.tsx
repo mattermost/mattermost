@@ -100,7 +100,7 @@ describe('components/admin_console/admin_navbar_dropdown', () => {
 
         return renderWithContext(
             <WithTestMenuContext>
-                <AdminNavbarDropdown/>
+                <AdminNavbarDropdown />
             </WithTestMenuContext>,
             initialState,
             {history},
@@ -138,7 +138,7 @@ describe('components/admin_console/admin_navbar_dropdown', () => {
         expect(screen.getByText('Team Two')).toBeInTheDocument();
     });
 
-    test('should render Administrator\'s Guide as an external link', () => {
+    test("should render Administrator's Guide as an external link", () => {
         renderDropdown({[team1.id]: team1});
 
         const item = screen.getByRole('menuitem', {name: "Administrator's Guide"});

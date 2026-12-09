@@ -48,7 +48,14 @@ export function splitRoles(roles: string): Set<string> {
 //
 // Ideally, this would replace completeDirectChannelInfo altogether, but is currently factored out
 // to minimize changes while addressing a critical performance issue.
-export function newCompleteDirectChannelInfo(currentUserId: string, profiles: IDMappedObjects<UserProfile>, profilesInChannel: RelationOneToManyUnique<Channel, UserProfile>, teammateStatus: string, teammateNameDisplay: string, channel: Channel): Channel {
+export function newCompleteDirectChannelInfo(
+    currentUserId: string,
+    profiles: IDMappedObjects<UserProfile>,
+    profilesInChannel: RelationOneToManyUnique<Channel, UserProfile>,
+    teammateStatus: string,
+    teammateNameDisplay: string,
+    channel: Channel,
+): Channel {
     if (isDirectChannel(channel)) {
         const teammateId = getUserIdFromChannelName(currentUserId, channel.name);
 
@@ -66,7 +73,13 @@ export function newCompleteDirectChannelInfo(currentUserId: string, profiles: ID
     return channel;
 }
 
-export function completeDirectChannelDisplayName(currentUserId: string, profiles: IDMappedObjects<UserProfile>, userIdsInChannel: Set<string>, teammateNameDisplay: string, channel: Channel): Channel {
+export function completeDirectChannelDisplayName(
+    currentUserId: string,
+    profiles: IDMappedObjects<UserProfile>,
+    userIdsInChannel: Set<string>,
+    teammateNameDisplay: string,
+    channel: Channel,
+): Channel {
     if (isDirectChannel(channel)) {
         const dmChannelClone = {...channel};
         const teammateId = getUserIdFromChannelName(currentUserId, channel.name);
@@ -81,7 +94,12 @@ export function completeDirectChannelDisplayName(currentUserId: string, profiles
 }
 
 export function cleanUpUrlable(input: string): string {
-    let cleaned = input.trim().replace(/-/g, ' ').replace(/[^\w\s]/gi, '').toLowerCase().replace(/\s/g, '-');
+    let cleaned = input
+        .trim()
+        .replace(/-/g, ' ')
+        .replace(/[^\w\s]/gi, '')
+        .toLowerCase()
+        .replace(/\s/g, '-');
     cleaned = cleaned.replace(/-{2,}/, '-');
     cleaned = cleaned.replace(/^-+/, '');
     cleaned = cleaned.replace(/-+$/, '');
@@ -127,15 +145,23 @@ export function isGroupChannel(channel: Channel): boolean {
 export function getChannelsIdForTeam(state: GlobalState, teamId: string): string[] {
     const {channels} = state.entities.channels;
 
-    return Object.keys(channels).map((key) => channels[key]).reduce((res, channel: Channel) => {
-        if (channel.team_id === teamId) {
-            res.push(channel.id);
-        }
-        return res;
-    }, [] as string[]);
+    return Object.keys(channels)
+        .map((key) => channels[key])
+        .reduce((res, channel: Channel) => {
+            if (channel.team_id === teamId) {
+                res.push(channel.id);
+            }
+            return res;
+        }, [] as string[]);
 }
 
-export function getGroupDisplayNameFromUserIds(userIds: Set<string>, profiles: IDMappedObjects<UserProfile>, currentUserId: string, teammateNameDisplay: string, omitCurrentUser = true): string {
+export function getGroupDisplayNameFromUserIds(
+    userIds: Set<string>,
+    profiles: IDMappedObjects<UserProfile>,
+    currentUserId: string,
+    teammateNameDisplay: string,
+    omitCurrentUser = true,
+): string {
     const names: string[] = [];
     userIds.forEach((id) => {
         if (!(id === currentUserId && omitCurrentUser)) {
@@ -192,7 +218,13 @@ export function completeDirectGroupInfo(usersState: UsersState, teammateNameDisp
 // calling selector to have fewer dependencies, reducing its need to recompute when memoized.
 //
 // See also newCompleteDirectChannelInfo.
-function newCompleteDirectGroupInfo(currentUserId: string, profiles: IDMappedObjects<UserProfile>, profilesInChannel: RelationOneToManyUnique<Channel, UserProfile>, teammateNameDisplay: string, channel: Channel) {
+function newCompleteDirectGroupInfo(
+    currentUserId: string,
+    profiles: IDMappedObjects<UserProfile>,
+    profilesInChannel: RelationOneToManyUnique<Channel, UserProfile>,
+    teammateNameDisplay: string,
+    channel: Channel,
+) {
     const profilesIds = profilesInChannel[channel.id];
     const gm = {...channel};
 
@@ -316,7 +348,7 @@ export function sortChannelsByRecency(lastPosts: RelationOneToOne<Channel, Post>
 }
 
 export function isChannelMuted(member?: ChannelMembership): boolean {
-    return member?.notify_props ? (member.notify_props.mark_unread === MarkUnread.MENTION) : false;
+    return member?.notify_props ? member.notify_props.mark_unread === MarkUnread.MENTION : false;
 }
 
 export function areChannelMentionsIgnored(channelMemberNotifyProps: ChannelNotifyProps, currentUserNotifyProps: UserNotifyProps) {
@@ -353,8 +385,7 @@ export function filterChannelsMatchingTerm(channels: Channel[], term: string): C
         const name = (channel.name || '').toLowerCase();
         const displayName = (channel.display_name || '').toLowerCase();
 
-        return name.startsWith(lowercasedTerm) ||
-            displayName.startsWith(lowercasedTerm);
+        return name.startsWith(lowercasedTerm) || displayName.startsWith(lowercasedTerm);
     });
 }
 

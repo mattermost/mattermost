@@ -34,11 +34,7 @@ const SharedChannelIndicator: React.FC<Props> = (props: Props): JSX.Element => {
         const MAX_TOOLTIP_LENGTH = 120; // Maximum overall tooltip length
 
         // Truncate long organization names
-        const truncatedNames = props.remoteNames.map((name) => (
-            name.length > MAX_NAME_LENGTH ?
-                `${name.substring(0, MAX_NAME_LENGTH)}...` :
-                name
-        ));
+        const truncatedNames = props.remoteNames.map((name) => (name.length > MAX_NAME_LENGTH ? `${name.substring(0, MAX_NAME_LENGTH)}...` : name));
 
         if (truncatedNames.length <= MAX_DISPLAY_NAMES) {
             // If we have 3 or fewer organizations, just display them all separated by commas
@@ -91,13 +87,7 @@ const SharedChannelIndicator: React.FC<Props> = (props: Props): JSX.Element => {
         );
     }
 
-    return (
-        <WithTooltip
-            title={sharedTooltipText}
-        >
-            {sharedIcon}
-        </WithTooltip>
-    );
+    return <WithTooltip title={sharedTooltipText}>{sharedIcon}</WithTooltip>;
 };
 
 export default SharedChannelIndicator;

@@ -21,11 +21,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addChannelMember,
-            getChannelMember,
-            autocompleteChannelsForSearch,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addChannelMember,
+                getChannelMember,
+                autocompleteChannelsForSearch,
+            },
+            dispatch,
+        ),
     };
 }
 

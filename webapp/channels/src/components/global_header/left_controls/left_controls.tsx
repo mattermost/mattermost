@@ -18,9 +18,9 @@ type Props = {
 
 const LeftControls = (props: Props): JSX.Element => (
     <div className='globalHeader-leftControls'>
-        <ProductHeading/>
-        <ProductSwitcherMenu productId={props.productId}/>
-        {isDesktopApp() && <HistoryButtons/>}
+        <ProductHeading />
+        <ProductSwitcherMenu productId={props.productId} />
+        {isDesktopApp() && <HistoryButtons />}
     </div>
 );
 

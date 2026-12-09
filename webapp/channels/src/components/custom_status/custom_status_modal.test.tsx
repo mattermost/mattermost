@@ -34,12 +34,7 @@ describe('CustomStatusModal', () => {
     };
 
     test('should render suggested statuses until the user starts typing', async () => {
-        renderWithContext(
-            <CustomStatusModal
-                {...baseProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<CustomStatusModal {...baseProps} />, initialState);
 
         expect(screen.getByText('SUGGESTIONS')).toBeInTheDocument();
         expect(screen.getByText('Out for lunch')).toBeInTheDocument();
@@ -53,12 +48,7 @@ describe('CustomStatusModal', () => {
     });
 
     test('should render suggested statuses until the user selects an emoji', async () => {
-        renderWithContext(
-            <CustomStatusModal
-                {...baseProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<CustomStatusModal {...baseProps} />, initialState);
 
         expect(screen.getByText('SUGGESTIONS')).toBeInTheDocument();
         expect(screen.getByLabelText(':hamburger:')).toBeInTheDocument();
@@ -80,21 +70,14 @@ describe('CustomStatusModal', () => {
                         {
                             category: Preferences.CATEGORY_CUSTOM_STATUS,
                             name: Preferences.NAME_RECENT_CUSTOM_STATUSES,
-                            value: JSON.stringify([
-                                TestHelper.getCustomStatusMock({emoji: 'taco', text: 'Eating a taco'}),
-                            ]),
+                            value: JSON.stringify([TestHelper.getCustomStatusMock({emoji: 'taco', text: 'Eating a taco'})]),
                         },
                     ]),
                 },
             },
         });
 
-        renderWithContext(
-            <CustomStatusModal
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<CustomStatusModal {...baseProps} />, testState);
 
         expect(screen.getByText('SUGGESTIONS')).toBeInTheDocument();
         expect(screen.getByText('Eating a taco')).toBeInTheDocument();
@@ -126,12 +109,7 @@ describe('CustomStatusModal', () => {
             },
         });
 
-        renderWithContext(
-            <CustomStatusModal
-                {...baseProps}
-            />,
-            testState,
-        );
+        renderWithContext(<CustomStatusModal {...baseProps} />, testState);
 
         expect(screen.getByText('SUGGESTIONS')).toBeInTheDocument();
         expect(screen.getByText('Existing')).toBeInTheDocument();

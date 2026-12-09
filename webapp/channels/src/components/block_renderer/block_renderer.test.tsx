@@ -19,34 +19,26 @@ jest.mock('actions/views/modals', () => ({
 
 jest.mock('components/markdown', () => ({
     __esModule: true,
-    default: jest.fn((props: {message: string}) => (
-        <div data-testid='markdown-mock'>{props.message}</div>
-    )),
+    default: jest.fn((props: {message: string}) => <div data-testid='markdown-mock'>{props.message}</div>),
 }));
 
 jest.mock('components/external_image', () => ({
     __esModule: true,
-    default: jest.fn((props: {
-        src: string;
-        imageMetadata?: {format?: string; height?: number; width?: number};
-        children: (safeSrc: string) => React.ReactNode;
-    }) => (
-        <div
-            data-testid='external-image-mock'
-            data-image-format={props.imageMetadata?.format}
-        >
-            {props.children(props.src)}
-        </div>
-    )),
+    default: jest.fn(
+        (props: {src: string; imageMetadata?: {format?: string; height?: number; width?: number}; children: (safeSrc: string) => React.ReactNode}) => (
+            <div
+                data-testid='external-image-mock'
+                data-image-format={props.imageMetadata?.format}
+            >
+                {props.children(props.src)}
+            </div>
+        ),
+    ),
 }));
 
 jest.mock('components/size_aware_image', () => ({
     __esModule: true,
-    default: jest.fn((props: {
-        src: string;
-        dimensions?: {format?: string; height?: number; width?: number};
-        onClick?: (e: React.MouseEvent) => void;
-    }) => (
+    default: jest.fn((props: {src: string; dimensions?: {format?: string; height?: number; width?: number}; onClick?: (e: React.MouseEvent) => void}) => (
         <img
             data-testid='size-aware-image'
             src={props.src}
@@ -122,15 +114,19 @@ describe('BlockRenderer', () => {
         expect(screen.getByTestId('size-aware-image')).toHaveAttribute('data-dimensions-format', 'png');
 
         await user.click(screen.getByTestId('size-aware-image'));
-        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogProps: expect.objectContaining({
-                fileInfos: [expect.objectContaining({
-                    link: imageUrl,
-                    extension: 'png',
-                })],
+        expect(openModal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                dialogProps: expect.objectContaining({
+                    fileInfos: [
+                        expect.objectContaining({
+                            link: imageUrl,
+                            extension: 'png',
+                        }),
+                    ],
+                }),
             }),
-        }));
+        );
     });
 
     it('forwards button actions from nested blocks', async () => {
@@ -141,9 +137,7 @@ describe('BlockRenderer', () => {
                     {
                         type: 'container',
                         flow: 'horizontal',
-                        content: [
-                            {type: 'button', text: 'Nested', action_id: 'nested', cookie: 'c'},
-                        ],
+                        content: [{type: 'button', text: 'Nested', action_id: 'nested', cookie: 'c'}],
                     },
                 ]}
                 postId='post-action'

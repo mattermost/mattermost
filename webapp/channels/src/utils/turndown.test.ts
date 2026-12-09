@@ -5,7 +5,8 @@ import turndownService from './turndown';
 
 describe('utils/turndown mattermostCodeBlock', () => {
     test('should convert a highlighted code block to a fenced block', () => {
-        const html = '<div class="post-code"><div class="post-code__overlay"><span class="post-code__language">TypeScript</span></div><div class="hljs"><code>const a = 1;</code></div></div>';
+        const html =
+            '<div class="post-code"><div class="post-code__overlay"><span class="post-code__language">TypeScript</span></div><div class="hljs"><code>const a = 1;</code></div></div>';
 
         expect(turndownService.turndown(html)).toBe('```typescript\nconst a = 1;\n```');
     });

@@ -16,15 +16,7 @@ export type ExternalLoginButtonType = {
     onClick: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 };
 
-const ExternalLoginButton = ({
-    id,
-    url,
-    icon,
-    label,
-    style,
-    direction = 'row',
-    onClick,
-}: ExternalLoginButtonType) => (
+const ExternalLoginButton = ({id, url, icon, label, style, direction = 'row', onClick}: ExternalLoginButtonType) => (
     <a
         id={id}
         className={classNames('external-login-button', {'direction-column': direction === 'column'}, id)}
@@ -33,9 +25,7 @@ const ExternalLoginButton = ({
         onClick={onClick}
     >
         {icon}
-        <span className='external-login-button-label'>
-            {label}
-        </span>
+        <span className='external-login-button-label'>{label}</span>
     </a>
 );
 

@@ -2,18 +2,14 @@
 // See LICENSE.txt for license information.
 
 import nock from 'nock';
+import {loadPluginsIfNecessary} from 'plugins';
 
 import {Client4} from 'mattermost-redux/client';
 
-import {
-    getUserLoginType,
-    login,
-    loginById,
-} from 'actions/views/login';
+import {getUserLoginType, login, loginById} from 'actions/views/login';
 import configureStore from 'store';
 
 import TestHelper from 'packages/mattermost-redux/test/test_helper';
-import {loadPluginsIfNecessary} from 'plugins';
 
 jest.mock('plugins', () => ({
     loadPluginsIfNecessary: jest.fn(() => Promise.resolve()),
@@ -29,9 +25,9 @@ describe('actions/views/login', () => {
             const store = configureStore();
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login').
-                reply(200, {...TestHelper.basicUser});
+            nock(Client4.getBaseRoute())
+                .post('/users/login')
+                .reply(200, {...TestHelper.basicUser});
 
             const result = await store.dispatch(login('user', 'password', ''));
 
@@ -43,16 +39,19 @@ describe('actions/views/login', () => {
 
             let finishLoadingPlugins: () => void = () => {};
             const pluginLoadStarted = new Promise<void>((started) => {
-                jest.mocked(loadPluginsIfNecessary).mockImplementationOnce(() => new Promise((resolve) => {
-                    finishLoadingPlugins = resolve;
-                    started();
-                }));
+                jest.mocked(loadPluginsIfNecessary).mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            finishLoadingPlugins = resolve;
+                            started();
+                        }),
+                );
             });
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login').
-                reply(200, {...TestHelper.basicUser});
+            nock(Client4.getBaseRoute())
+                .post('/users/login')
+                .reply(200, {...TestHelper.basicUser});
 
             let resolved = false;
             const promise = store.dispatch(login('user', 'password', '')).then((result) => {
@@ -74,9 +73,7 @@ describe('actions/views/login', () => {
             const store = configureStore();
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login').
-                reply(500, {});
+            nock(Client4.getBaseRoute()).post('/users/login').reply(500, {});
 
             const result = await store.dispatch(login('user', 'password', ''));
 
@@ -90,9 +87,9 @@ describe('actions/views/login', () => {
             const store = configureStore();
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login').
-                reply(200, {...TestHelper.basicUser});
+            nock(Client4.getBaseRoute())
+                .post('/users/login')
+                .reply(200, {...TestHelper.basicUser});
 
             const result = await store.dispatch(loginById('userId', 'password'));
 
@@ -103,9 +100,7 @@ describe('actions/views/login', () => {
             const store = configureStore();
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login').
-                reply(500, {});
+            nock(Client4.getBaseRoute()).post('/users/login').reply(500, {});
 
             const result = await store.dispatch(loginById('userId', 'password'));
 
@@ -118,9 +113,7 @@ describe('actions/views/login', () => {
             const store = configureStore();
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login/type').
-                reply(200, {auth_service: 'magic_link'});
+            nock(Client4.getBaseRoute()).post('/users/login/type').reply(200, {auth_service: 'magic_link'});
 
             const result = await store.dispatch(getUserLoginType('user@example.com'));
 
@@ -131,13 +124,11 @@ describe('actions/views/login', () => {
             const store = configureStore();
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login/type').
-                reply(404, {
-                    id: 'api.user.login.guest_magic_link.disabled.error',
-                    message: 'Login with magic link is disabled.',
-                    status_code: 404,
-                });
+            nock(Client4.getBaseRoute()).post('/users/login/type').reply(404, {
+                id: 'api.user.login.guest_magic_link.disabled.error',
+                message: 'Login with magic link is disabled.',
+                status_code: 404,
+            });
 
             const result = await store.dispatch(getUserLoginType('user@example.com'));
 
@@ -149,9 +140,7 @@ describe('actions/views/login', () => {
             const store = configureStore();
 
             TestHelper.initBasic(Client4);
-            nock(Client4.getBaseRoute()).
-                post('/users/login/type').
-                reply(404, '', {'Content-Type': 'application/json'});
+            nock(Client4.getBaseRoute()).post('/users/login/type').reply(404, '', {'Content-Type': 'application/json'});
 
             const result = await store.dispatch(getUserLoginType('user@example.com'));
 

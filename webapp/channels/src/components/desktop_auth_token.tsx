@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import classNames from 'classnames';
 import crypto from 'crypto';
+
+import classNames from 'classnames';
 import React, {useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useDispatch, useSelector} from 'react-redux';
@@ -158,13 +159,9 @@ const DesktopAuthToken: React.FC<Props> = ({href, onLogin}: Props) => {
                 defaultMessage='Click on <b>Open Mattermost</b> in the browser prompt to <a>launch the desktop app</a>'
                 values={{
                     a: (chunks: React.ReactNode) => {
-                        return (
-                            <a onClick={forwardToDesktopApp}>
-                                {chunks}
-                            </a>
-                        );
+                        return <a onClick={forwardToDesktopApp}>{chunks}</a>;
                     },
-                    b: (chunks: React.ReactNode) => (<b>{chunks}</b>),
+                    b: (chunks: React.ReactNode) => <b>{chunks}</b>,
                 }}
             />
         );
@@ -175,11 +172,7 @@ const DesktopAuthToken: React.FC<Props> = ({href, onLogin}: Props) => {
                 defaultMessage='Having trouble logging in? <a>Open Mattermost in your browser</a>'
                 values={{
                     a: (chunks: React.ReactNode) => {
-                        return (
-                            <a onClick={() => history.push('/')}>
-                                {chunks}
-                            </a>
-                        );
+                        return <a onClick={() => history.push('/')}>{chunks}</a>;
                     },
                 }}
             />
@@ -199,11 +192,7 @@ const DesktopAuthToken: React.FC<Props> = ({href, onLogin}: Props) => {
                 defaultMessage={'Click <a>here</a> to try again.'}
                 values={{
                     a: (chunks: React.ReactNode) => {
-                        return (
-                            <a onClick={() => history.push('/')}>
-                                {chunks}
-                            </a>
-                        );
+                        return <a onClick={() => history.push('/')}>{chunks}</a>;
                     },
                 }}
             />
@@ -213,15 +202,9 @@ const DesktopAuthToken: React.FC<Props> = ({href, onLogin}: Props) => {
 
     return (
         <div className='DesktopAuthToken'>
-            <h1 className='DesktopAuthToken__main'>
-                {mainMessage}
-            </h1>
-            <p className={classNames('DesktopAuthToken__sub', {complete: status === DesktopAuthStatus.LoggedIn})}>
-                {subMessage}
-            </p>
-            <div className='DesktopAuthToken__bottom'>
-                {showBottomMessage ? bottomMessage : null}
-            </div>
+            <h1 className='DesktopAuthToken__main'>{mainMessage}</h1>
+            <p className={classNames('DesktopAuthToken__sub', {complete: status === DesktopAuthStatus.LoggedIn})}>{subMessage}</p>
+            <div className='DesktopAuthToken__bottom'>{showBottomMessage ? bottomMessage : null}</div>
         </div>
     );
 };

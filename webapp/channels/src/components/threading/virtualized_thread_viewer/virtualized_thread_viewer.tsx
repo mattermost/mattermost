@@ -76,15 +76,7 @@ const innerStyles = {
 
 const THREADING_TIME: typeof BASE_THREADING_TIME = {
     ...BASE_THREADING_TIME,
-    units: [
-        'now',
-        'minute',
-        'hour',
-        'day',
-        'week',
-        'month',
-        'year',
-    ],
+    units: ['now', 'minute', 'hour', 'day', 'week', 'month', 'year'],
 };
 
 const OFFSET_TO_SHOW_TOAST = -50;
@@ -109,10 +101,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
 
         const postIndex = this.getInitialPostIndex();
 
-        this.initRangeToRender = [
-            Math.max(postIndex - 30, 0),
-            Math.max(postIndex + 30, Math.min(props.replyListIds.length - 1, 50)),
-        ];
+        this.initRangeToRender = [Math.max(postIndex - 30, 0), Math.max(postIndex + 30, Math.min(props.replyListIds.length - 1, 50))];
 
         this.listRef = React.createRef();
         this.innerRef = React.createRef();
@@ -148,13 +137,9 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
             this.scrollToBottom();
         }
 
-        if ((highlightedPostId && prevProps.highlightedPostId !== highlightedPostId) ||
-            prevProps.selectedPostFocusedAt !== selectedPostFocusedAt) {
+        if ((highlightedPostId && prevProps.highlightedPostId !== highlightedPostId) || prevProps.selectedPostFocusedAt !== selectedPostFocusedAt) {
             this.scrollToHighlightedPost();
-        } else if (
-            prevProps.lastPost.id !== lastPost.id &&
-            (lastPost.user_id === currentUserId || this.state.userScrolledToBottom)
-        ) {
+        } else if (prevProps.lastPost.id !== lastPost.id && (lastPost.user_id === currentUserId || this.state.userScrolledToBottom)) {
             this.scrollToBottom();
         }
     }
@@ -231,12 +216,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
         });
     };
 
-    onItemsRendered = ({
-        visibleStartIndex,
-        visibleStopIndex,
-        overscanStartIndex,
-        overscanStopIndex,
-    }: OnItemsRenderedArgs) => {
+    onItemsRendered = ({visibleStartIndex, visibleStopIndex, overscanStartIndex, overscanStopIndex}: OnItemsRenderedArgs) => {
         if (this.props.isMobileView) {
             this.updateFloatingTimestamp(visibleStartIndex);
         }
@@ -336,8 +316,8 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
         let className = '';
         let a11yIndex = 0;
         const basePaddingClass = 'post-row__padding';
-        const previousItemId = (index !== -1 && index < data.length - 1) ? data[index + 1] : '';
-        const nextItemId = (index > 0 && index < data.length) ? data[index - 1] : '';
+        const previousItemId = index !== -1 && index < data.length - 1 ? data[index + 1] : '';
+        const nextItemId = index > 0 && index < data.length ? data[index - 1] : '';
 
         if (isDateLine(nextItemId) || isStartOfNewMessages(nextItemId)) {
             className += basePaddingClass + ' bottom';
@@ -353,7 +333,8 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
 
         const isLastPost = itemId === this.props.lastPost.id;
         const isRootPost = itemId === this.props.selected.id;
-        const isDeletedPost = ('delete_at' in this.props.selected && this.props.selected.delete_at !== 0) ||
+        const isDeletedPost =
+            ('delete_at' in this.props.selected && this.props.selected.delete_at !== 0) ||
             ('state' in this.props.selected && this.props.selected.state === Posts.POST_DELETED);
 
         if (!isDateLine(itemId) && !isStartOfNewMessages(itemId) && !isCreateComment(itemId) && !isRootPost) {
@@ -398,10 +379,7 @@ class ThreadViewerVirtualized extends PureComponent<Props, State> {
 
     renderToast = (width: number) => {
         const {visibleStopIndex, lastViewedBottom, userScrolledToBottom} = this.state;
-        const canShow =
-            visibleStopIndex !== 0 &&
-            !this.isNewMessagesVisible() &&
-            !userScrolledToBottom;
+        const canShow = visibleStopIndex !== 0 && !this.isNewMessagesVisible() && !userScrolledToBottom;
 
         return (
             <NewRepliesBanner

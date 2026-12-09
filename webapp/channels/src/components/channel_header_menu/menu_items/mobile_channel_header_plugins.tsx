@@ -86,9 +86,7 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
                     className='navbar-toggle navbar-right__icon'
                     onClick={handlePluginButtonClick}
                 >
-                    <span className='icon navbar-plugin-button'>
-                        {plug.icon}
-                    </span>
+                    <span className='icon navbar-plugin-button'>{plug.icon}</span>
                 </button>
             </li>
         );
@@ -108,45 +106,45 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
 
     const fireAppAction = async (binding: AppBinding) => {
         const {channel} = props;
-        const context = createCallContext(
-            binding.app_id,
-            binding.location,
-            channel.id,
-            channel.team_id,
-        );
+        const context = createCallContext(binding.app_id, binding.location, channel.id, channel.team_id);
 
         const handleAppResponse = (callResp: any, errorResponse?: any) => {
             if (errorResponse) {
-                const errorMessage = errorResponse.text || intl.formatMessage({
-                    id: 'apps.error.unknown',
-                    defaultMessage: 'Unknown error occurred.',
-                });
+                const errorMessage =
+                    errorResponse.text ||
+                    intl.formatMessage({
+                        id: 'apps.error.unknown',
+                        defaultMessage: 'Unknown error occurred.',
+                    });
                 dispatch(postEphemeralCallResponseForChannel(errorResponse, errorMessage, channel.id));
                 return;
             }
 
             switch (callResp.type) {
-            case AppCallResponseTypes.OK:
-                if (callResp.text) {
-                    dispatch(postEphemeralCallResponseForChannel(callResp, callResp.text, channel.id));
+                case AppCallResponseTypes.OK:
+                    if (callResp.text) {
+                        dispatch(postEphemeralCallResponseForChannel(callResp, callResp.text, channel.id));
+                    }
+                    break;
+                case AppCallResponseTypes.NAVIGATE:
+                    break;
+                case AppCallResponseTypes.FORM:
+                    if (callResp.form) {
+                        dispatch(openAppsModal(callResp.form, context));
+                    }
+                    break;
+                default: {
+                    const errorMessage = intl.formatMessage(
+                        {
+                            id: 'apps.error.responses.unknown_type',
+                            defaultMessage: 'App response type not supported. Response type: {type}.',
+                        },
+                        {
+                            type: callResp.type,
+                        },
+                    );
+                    dispatch(postEphemeralCallResponseForChannel(callResp, errorMessage, channel.id));
                 }
-                break;
-            case AppCallResponseTypes.NAVIGATE:
-                break;
-            case AppCallResponseTypes.FORM:
-                if (callResp.form) {
-                    dispatch(openAppsModal(callResp.form, context));
-                }
-                break;
-            default: {
-                const errorMessage = intl.formatMessage({
-                    id: 'apps.error.responses.unknown_type',
-                    defaultMessage: 'App response type not supported. Response type: {type}.',
-                }, {
-                    type: callResp.type,
-                });
-                dispatch(postEphemeralCallResponseForChannel(callResp, errorMessage, channel.id));
-            }
             }
         };
 
@@ -177,11 +175,10 @@ const MobileChannelHeaderPlugins = (props: Props): JSX.Element => {
     const appItems = createAppList(bindings);
     return (
         <>
-            <Menu.Separator/>
+            <Menu.Separator />
             {appItems}
             {plugItems}
         </>
-
     );
 };
 

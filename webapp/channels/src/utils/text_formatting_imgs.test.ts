@@ -44,8 +44,6 @@ describe('Text-formatted inline markdown images', () => {
         const options = {markdown: true};
         const output = formatText('![Mattermost](/images/icon.png)', options, emojiMap);
 
-        expect(output).toBe(
-            '<div class="markdown-inline-img__container"><img src="/images/icon.png" alt="Mattermost" class="markdown-inline-img"></div>',
-        );
+        expect(output).toBe('<div class="markdown-inline-img__container"><img src="/images/icon.png" alt="Mattermost" class="markdown-inline-img"></div>');
     });
 });

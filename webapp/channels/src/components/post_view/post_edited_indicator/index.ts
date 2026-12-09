@@ -63,9 +63,12 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps): StateProps {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openShowEditHistory,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openShowEditHistory,
+            },
+            dispatch,
+        ),
     };
 }
 

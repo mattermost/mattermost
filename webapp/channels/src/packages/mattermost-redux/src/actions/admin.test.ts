@@ -22,7 +22,8 @@ const NO_GROUPS_RESPONSE = {count: 0, groups: []};
 
 const samlIdpURL = 'http://idpurl';
 const samlIdpDescriptorURL = 'http://idpdescriptorurl';
-const samlIdpPublicCertificateText = 'MIIC4jCCAcqgAwIBAgIQE9soWni/eL9ChsWeJCEKNDANBgkqhkiG9w0BAQsFADAtMSswKQYDVQQDEyJBREZTIFNpZ25pbmcgLSBhZGZzLnBhcm5hc2FkZXYuY29tMB4XDTE2MDcwMTE1MDgwN1oXDTE3MDcwMTE1MDgwN1owLTErMCkGA1UEAxMiQURGUyBTaWduaW5nIC0gYWRmcy5wYXJuYXNhZGV2LmNvbTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANDxoju4k5q4H6sQ5v4/4wQSgrE9+ybLnz6+HPdmGd9gAS0qVafy8P1FbciEe+cBkpConYAMdGcBjmEdFOu5OAjsBgov1GMIHaPy4SwEyfn/FDmYSjCUSm7s5pxouAMP5mRJLdApQNwGeNxQNuFCUu3aM6X29ba/twwyQVaKIf1U1HVOY2UEs/X7qKU4ECwTy3Nxt1gaMISTPwxRU+d5dHbbI+2GKqzTriJd4alMHqnbBNWuuIDggOYT/zaRnGl9DAW/F6XgloWdO6SROnXH056fTZs7O5nJ9en9F82r7NOq5rBr/KI+R9eUlJHhfr/FtCYRrnPfTuubRFF2XtmrFwECAwEAATANBgkqhkiG9w0BAQsFAAOCAQEAhZwCiYNFO2BuLH1UWmqG9lN7Ns/GjRDOuTt0hOUPHYFy2Es5iqmEakRrnecTz5KJxrO7SguaVK+VvTtssWszFnB2kRWIF98B2yjEjXjJHO1UhqjcKwbZScmmTukWf6lqlz+5uqyqPS/rxcNsBgNIwsJCl0z44Y5XHgpgGs+DXQx39RMyAvlmPWUY5dELVxAiEzKkOXAGDeJ5wIqiT61rmPkQuGjUBb/DZiFFBYmbp7npjVOb5XBrLErndIrHYiTZuIhpwCS+J3LHAOIL3eKD4iUcyB/lZjF6py1E2h+xVbpxHF9ENKQjsLkDjzIdhP269Gh8YUoOxkG63TXq8n6a3A==';
+const samlIdpPublicCertificateText =
+    'MIIC4jCCAcqgAwIBAgIQE9soWni/eL9ChsWeJCEKNDANBgkqhkiG9w0BAQsFADAtMSswKQYDVQQDEyJBREZTIFNpZ25pbmcgLSBhZGZzLnBhcm5hc2FkZXYuY29tMB4XDTE2MDcwMTE1MDgwN1oXDTE3MDcwMTE1MDgwN1owLTErMCkGA1UEAxMiQURGUyBTaWduaW5nIC0gYWRmcy5wYXJuYXNhZGV2LmNvbTCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBANDxoju4k5q4H6sQ5v4/4wQSgrE9+ybLnz6+HPdmGd9gAS0qVafy8P1FbciEe+cBkpConYAMdGcBjmEdFOu5OAjsBgov1GMIHaPy4SwEyfn/FDmYSjCUSm7s5pxouAMP5mRJLdApQNwGeNxQNuFCUu3aM6X29ba/twwyQVaKIf1U1HVOY2UEs/X7qKU4ECwTy3Nxt1gaMISTPwxRU+d5dHbbI+2GKqzTriJd4alMHqnbBNWuuIDggOYT/zaRnGl9DAW/F6XgloWdO6SROnXH056fTZs7O5nJ9en9F82r7NOq5rBr/KI+R9eUlJHhfr/FtCYRrnPfTuubRFF2XtmrFwECAwEAATANBgkqhkiG9w0BAQsFAAOCAQEAhZwCiYNFO2BuLH1UWmqG9lN7Ns/GjRDOuTt0hOUPHYFy2Es5iqmEakRrnecTz5KJxrO7SguaVK+VvTtssWszFnB2kRWIF98B2yjEjXjJHO1UhqjcKwbZScmmTukWf6lqlz+5uqyqPS/rxcNsBgNIwsJCl0z44Y5XHgpgGs+DXQx39RMyAvlmPWUY5dELVxAiEzKkOXAGDeJ5wIqiT61rmPkQuGjUBb/DZiFFBYmbp7npjVOb5XBrLErndIrHYiTZuIhpwCS+J3LHAOIL3eKD4iUcyB/lZjF6py1E2h+xVbpxHF9ENKQjsLkDjzIdhP269Gh8YUoOxkG63TXq8n6a3A==';
 
 describe('Actions.Admin', () => {
     let store = configureStore();
@@ -42,13 +43,13 @@ describe('Actions.Admin', () => {
 
     it('getLogs', async () => {
         let body;
-        nock(Client4.getBaseRoute()).
-            post('/logs/query', (b) => {
+        nock(Client4.getBaseRoute())
+            .post('/logs/query', (b) => {
                 body = b;
                 return true;
-            }).
-            query({page: 0, logs_per_page: General.LOGS_PAGE_SIZE_DEFAULT}).
-            reply(200, {default: [{level: 'info', msg: 'Websocket closed'}]});
+            })
+            .query({page: 0, logs_per_page: General.LOGS_PAGE_SIZE_DEFAULT})
+            .reply(200, {default: [{level: 'info', msg: 'Websocket closed'}]});
 
         await store.dispatch(Actions.getLogs({serverNames: ['default'], logLevels: [], dateFrom: '', dateTo: '', search: 'websocket'}));
 
@@ -57,11 +58,11 @@ describe('Actions.Admin', () => {
     });
 
     it('getLogs drops an aborted request without storing or reporting it', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/logs/query').
-            query(true).
-            delay(1000).
-            reply(200, {default: [{level: 'info', msg: 'stale'}]});
+        nock(Client4.getBaseRoute())
+            .post('/logs/query')
+            .query(true)
+            .delay(1000)
+            .reply(200, {default: [{level: 'info', msg: 'stale'}]});
 
         const controller = new AbortController();
         const result = store.dispatch(Actions.getLogs({serverNames: [], logLevels: [], dateFrom: '', dateTo: ''}, controller.signal));
@@ -74,13 +75,13 @@ describe('Actions.Admin', () => {
 
     it('getLogs sends field filters', async () => {
         let body;
-        nock(Client4.getBaseRoute()).
-            post('/logs/query', (b) => {
+        nock(Client4.getBaseRoute())
+            .post('/logs/query', (b) => {
                 body = b;
                 return true;
-            }).
-            query(true).
-            reply(200, {default: []});
+            })
+            .query(true)
+            .reply(200, {default: []});
 
         await store.dispatch(Actions.getLogs({serverNames: [], logLevels: [], dateFrom: '', dateTo: '', fields: {plugin_id: ['github', 'mattermost-ai']}}));
 
@@ -88,10 +89,10 @@ describe('Actions.Admin', () => {
     });
 
     it('getPlainLogs', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/logs').
-            query(true).
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .get('/logs')
+            .query(true)
+            .reply(200, [
                 '[2017/04/04 14:56:19 EDT] [INFO] Starting Server...',
                 '[2017/04/04 14:56:19 EDT] [INFO] Server is listening on :8065',
                 '[2017/04/04 15:01:48 EDT] [INFO] Stopping Server...',
@@ -110,14 +111,14 @@ describe('Actions.Admin', () => {
 
     it('getNewLogs merges the response into the loaded entries', async () => {
         const entry = (msg: string) => ({caller: '', job_id: '', level: 'info', msg, timestamp: '2026-10-28 10:00:01.000 Z', worker: ''});
-        nock(Client4.getBaseRoute()).
-            post('/logs/query').
-            query({page: 0, logs_per_page: General.LOGS_PAGE_SIZE_DEFAULT}).
-            reply(200, {'node-a': [entry('a1')]});
-        nock(Client4.getBaseRoute()).
-            post('/logs/query').
-            query({page: 0, logs_per_page: General.LOGS_PAGE_SIZE_DEFAULT}).
-            reply(200, {'node-a': [entry('a1'), entry('a2')], 'node-b': [entry('b1')]});
+        nock(Client4.getBaseRoute())
+            .post('/logs/query')
+            .query({page: 0, logs_per_page: General.LOGS_PAGE_SIZE_DEFAULT})
+            .reply(200, {'node-a': [entry('a1')]});
+        nock(Client4.getBaseRoute())
+            .post('/logs/query')
+            .query({page: 0, logs_per_page: General.LOGS_PAGE_SIZE_DEFAULT})
+            .reply(200, {'node-a': [entry('a1'), entry('a2')], 'node-b': [entry('b1')]});
 
         const filter = {serverNames: [], logLevels: [], dateFrom: '', dateTo: ''};
         await store.dispatch(Actions.getLogs(filter));
@@ -127,10 +128,10 @@ describe('Actions.Admin', () => {
     });
 
     it('getAudits', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/audits').
-            query(true).
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .get('/audits')
+            .query(true)
+            .reply(200, [
                 {
                     id: 'z6ghakhm5brsub66cjhz9yb9za',
                     create_at: 1491331476323,
@@ -152,22 +153,20 @@ describe('Actions.Admin', () => {
     });
 
     it('getConfig', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/config').
-            reply(200, {
+        nock(Client4.getBaseRoute())
+            .get('/config')
+            .reply(200, {
                 TeamSettings: {
                     SiteName: 'Mattermost',
                 },
             });
 
-        nock(Client4.getBaseRoute()).
-            get('/terms_of_service').
-            reply(200, {
-                create_at: 1537976679426,
-                id: '1234',
-                text: 'Terms of Service',
-                user_id: '1',
-            });
+        nock(Client4.getBaseRoute()).get('/terms_of_service').reply(200, {
+            create_at: 1537976679426,
+            id: '1234',
+            text: 'Terms of Service',
+            user_id: '1',
+        });
 
         await store.dispatch(Actions.getConfig());
 
@@ -180,9 +179,9 @@ describe('Actions.Admin', () => {
     });
 
     it('patchConfig', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/config').
-            reply(200, {
+        nock(Client4.getBaseRoute())
+            .get('/config')
+            .reply(200, {
                 TeamSettings: {
                     SiteName: 'Mattermost',
                     TeammateNameDisplay: 'username',
@@ -203,9 +202,7 @@ describe('Actions.Admin', () => {
         // Testing partial config patch.
         updated.TeamSettings.TeammateNameDisplay = null;
 
-        nock(Client4.getBaseRoute()).
-            put('/config/patch').
-            reply(200, reply);
+        nock(Client4.getBaseRoute()).put('/config/patch').reply(200, reply);
 
         await store.dispatch(Actions.patchConfig(updated));
 
@@ -219,9 +216,7 @@ describe('Actions.Admin', () => {
 
         updated.TeamSettings.SiteName = oldSiteName;
 
-        nock(Client4.getBaseRoute()).
-            put('/config/patch').
-            reply(200, updated);
+        nock(Client4.getBaseRoute()).put('/config/patch').reply(200, updated);
 
         await store.dispatch(Actions.patchConfig(updated));
 
@@ -234,9 +229,7 @@ describe('Actions.Admin', () => {
     });
 
     it('reloadConfig', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/config/reload').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/config/reload').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.reloadConfig());
 
@@ -244,9 +237,9 @@ describe('Actions.Admin', () => {
     });
 
     it('getEnvironmentConfig', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/config/environment').
-            reply(200, {
+        nock(Client4.getBaseRoute())
+            .get('/config/environment')
+            .reply(200, {
                 ServiceSettings: {
                     SiteURL: true,
                 },
@@ -268,15 +261,11 @@ describe('Actions.Admin', () => {
     });
 
     it('testEmail', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/config').
-            reply(200, {});
+        nock(Client4.getBaseRoute()).get('/config').reply(200, {});
 
         const {data: config} = await store.dispatch(Actions.getConfig());
 
-        nock(Client4.getBaseRoute()).
-            post('/email/test').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/email/test').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.testEmail(config));
 
@@ -284,9 +273,7 @@ describe('Actions.Admin', () => {
     });
 
     it('testSiteURL', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/site_url/test').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/site_url/test').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.testSiteURL('http://lo.cal'));
 
@@ -294,15 +281,11 @@ describe('Actions.Admin', () => {
     });
 
     it('testS3Connection', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/config').
-            reply(200, {});
+        nock(Client4.getBaseRoute()).get('/config').reply(200, {});
 
         const {data: config} = await store.dispatch(Actions.getConfig());
 
-        nock(Client4.getBaseRoute()).
-            post('/file/s3_test').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/file/s3_test').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.testS3Connection(config));
 
@@ -310,9 +293,7 @@ describe('Actions.Admin', () => {
     });
 
     it('invalidateCaches', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/caches/invalidate').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/caches/invalidate').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.invalidateCaches());
 
@@ -320,9 +301,7 @@ describe('Actions.Admin', () => {
     });
 
     it('recycleDatabase', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/database/recycle').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/database/recycle').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.recycleDatabase());
 
@@ -338,21 +317,19 @@ describe('Actions.Admin', () => {
             end_at: 1458000000000,
         };
 
-        nock(Client4.getBaseRoute()).
-            post('/compliance/reports').
-            reply(201, {
-                id: 'six4h67ja7ntdkek6g13dp3wka',
-                create_at: 1491399241953,
-                user_id: 'ua7yqgjiq3dabc46ianp3yfgty',
-                status: 'running',
-                count: 0,
-                desc: 'testjob',
-                type: 'adhoc',
-                start_at: 1457654400000,
-                end_at: 1458000000000,
-                keywords: 'testkeyword',
-                emails: 'joram@example.com',
-            });
+        nock(Client4.getBaseRoute()).post('/compliance/reports').reply(201, {
+            id: 'six4h67ja7ntdkek6g13dp3wka',
+            create_at: 1491399241953,
+            user_id: 'ua7yqgjiq3dabc46ianp3yfgty',
+            status: 'running',
+            count: 0,
+            desc: 'testjob',
+            type: 'adhoc',
+            start_at: 1457654400000,
+            end_at: 1458000000000,
+            keywords: 'testkeyword',
+            emails: 'joram@example.com',
+        });
 
         const created = (await store.dispatch(Actions.createComplianceReport(job))).data!;
 
@@ -376,27 +353,23 @@ describe('Actions.Admin', () => {
             end_at: 1458000000000,
         };
 
-        nock(Client4.getBaseRoute()).
-            post('/compliance/reports').
-            reply(201, {
-                id: 'six4h67ja7ntdkek6g13dp3wka',
-                create_at: 1491399241953,
-                user_id: 'ua7yqgjiq3dabc46ianp3yfgty',
-                status: 'running',
-                count: 0,
-                desc: 'testjob',
-                type: 'adhoc',
-                start_at: 1457654400000,
-                end_at: 1458000000000,
-                keywords: 'testkeyword',
-                emails: 'joram@example.com',
-            });
+        nock(Client4.getBaseRoute()).post('/compliance/reports').reply(201, {
+            id: 'six4h67ja7ntdkek6g13dp3wka',
+            create_at: 1491399241953,
+            user_id: 'ua7yqgjiq3dabc46ianp3yfgty',
+            status: 'running',
+            count: 0,
+            desc: 'testjob',
+            type: 'adhoc',
+            start_at: 1457654400000,
+            end_at: 1458000000000,
+            keywords: 'testkeyword',
+            emails: 'joram@example.com',
+        });
 
         const report = (await store.dispatch(Actions.createComplianceReport(job))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/compliance/reports/${report.id}`).
-            reply(200, report);
+        nock(Client4.getBaseRoute()).get(`/compliance/reports/${report.id}`).reply(200, report);
 
         await store.dispatch(Actions.getComplianceReport(report.id));
 
@@ -416,28 +389,23 @@ describe('Actions.Admin', () => {
             end_at: 1458000000000,
         };
 
-        nock(Client4.getBaseRoute()).
-            post('/compliance/reports').
-            reply(201, {
-                id: 'six4h67ja7ntdkek6g13dp3wka',
-                create_at: 1491399241953,
-                user_id: 'ua7yqgjiq3dabc46ianp3yfgty',
-                status: 'running',
-                count: 0,
-                desc: 'testjob',
-                type: 'adhoc',
-                start_at: 1457654400000,
-                end_at: 1458000000000,
-                keywords: 'testkeyword',
-                emails: 'joram@example.com',
-            });
+        nock(Client4.getBaseRoute()).post('/compliance/reports').reply(201, {
+            id: 'six4h67ja7ntdkek6g13dp3wka',
+            create_at: 1491399241953,
+            user_id: 'ua7yqgjiq3dabc46ianp3yfgty',
+            status: 'running',
+            count: 0,
+            desc: 'testjob',
+            type: 'adhoc',
+            start_at: 1457654400000,
+            end_at: 1458000000000,
+            keywords: 'testkeyword',
+            emails: 'joram@example.com',
+        });
 
         const report = (await store.dispatch(Actions.createComplianceReport(job))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get('/compliance/reports').
-            query(true).
-            reply(200, [report]);
+        nock(Client4.getBaseRoute()).get('/compliance/reports').query(true).reply(200, [report]);
 
         await store.dispatch(Actions.getComplianceReports());
 
@@ -451,9 +419,7 @@ describe('Actions.Admin', () => {
     it('uploadBrandImage', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/brand/image').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/brand/image').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadBrandImage(testImageData as any));
 
@@ -461,9 +427,7 @@ describe('Actions.Admin', () => {
     });
 
     it('deleteBrandImage', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/brand/image').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/brand/image').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.deleteBrandImage());
 
@@ -471,9 +435,9 @@ describe('Actions.Admin', () => {
     });
 
     it('getClusterStatus', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/cluster/status').
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .get('/cluster/status')
+            .reply(200, [
                 {
                     id: 'someid',
                     version: 'someversion',
@@ -491,9 +455,7 @@ describe('Actions.Admin', () => {
     });
 
     it('testLdap', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/ldap/test').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/ldap/test').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.testLdap());
 
@@ -501,9 +463,7 @@ describe('Actions.Admin', () => {
     });
 
     it('syncLdap', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/ldap/sync').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/ldap/sync').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.syncLdap());
 
@@ -511,13 +471,11 @@ describe('Actions.Admin', () => {
     });
 
     it('getSamlCertificateStatus', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/saml/certificate/status').
-            reply(200, {
-                public_certificate_file: true,
-                private_key_file: true,
-                idp_certificate_file: true,
-            });
+        nock(Client4.getBaseRoute()).get('/saml/certificate/status').reply(200, {
+            public_certificate_file: true,
+            private_key_file: true,
+            idp_certificate_file: true,
+        });
 
         await store.dispatch(Actions.getSamlCertificateStatus());
 
@@ -533,9 +491,7 @@ describe('Actions.Admin', () => {
     it('uploadPublicSamlCertificate', async () => {
         const testFileData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/saml/certificate/public').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/saml/certificate/public').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadPublicSamlCertificate(testFileData as any));
 
@@ -545,9 +501,7 @@ describe('Actions.Admin', () => {
     it('uploadPrivateSamlCertificate', async () => {
         const testFileData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/saml/certificate/private').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/saml/certificate/private').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadPrivateSamlCertificate(testFileData as any));
 
@@ -557,9 +511,7 @@ describe('Actions.Admin', () => {
     it('uploadIdpSamlCertificate', async () => {
         const testFileData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/saml/certificate/idp').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/saml/certificate/idp').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadIdpSamlCertificate(testFileData as any));
 
@@ -567,9 +519,7 @@ describe('Actions.Admin', () => {
     });
 
     it('removePublicSamlCertificate', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/saml/certificate/public').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/saml/certificate/public').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removePublicSamlCertificate());
 
@@ -577,9 +527,7 @@ describe('Actions.Admin', () => {
     });
 
     it('removePrivateSamlCertificate', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/saml/certificate/private').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/saml/certificate/private').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removePrivateSamlCertificate());
 
@@ -587,9 +535,7 @@ describe('Actions.Admin', () => {
     });
 
     it('removeIdpSamlCertificate', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/saml/certificate/idp').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/saml/certificate/idp').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removeIdpSamlCertificate());
 
@@ -599,9 +545,7 @@ describe('Actions.Admin', () => {
     it('uploadPublicLdapCertificate', async () => {
         const testFileData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/ldap/certificate/public').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/ldap/certificate/public').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadPublicLdapCertificate(testFileData as any));
 
@@ -611,9 +555,7 @@ describe('Actions.Admin', () => {
     it('uploadPrivateLdapCertificate', async () => {
         const testFileData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/ldap/certificate/private').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/ldap/certificate/private').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadPrivateLdapCertificate(testFileData as any));
 
@@ -621,9 +563,7 @@ describe('Actions.Admin', () => {
     });
 
     it('removePublicLdapCertificate', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/ldap/certificate/public').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/ldap/certificate/public').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removePublicLdapCertificate());
 
@@ -631,9 +571,7 @@ describe('Actions.Admin', () => {
     });
 
     it('removePrivateLdapCertificate', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/ldap/certificate/private').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/ldap/certificate/private').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removePrivateLdapCertificate());
 
@@ -641,9 +579,7 @@ describe('Actions.Admin', () => {
     });
 
     it('testElasticsearch', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/elasticsearch/test').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/elasticsearch/test').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.testElasticsearch({} as AdminConfig));
 
@@ -651,9 +587,7 @@ describe('Actions.Admin', () => {
     });
 
     it('purgeElasticsearchIndexes', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/elasticsearch/purge_indexes').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/elasticsearch/purge_indexes').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.purgeElasticsearchIndexes());
 
@@ -663,9 +597,7 @@ describe('Actions.Admin', () => {
     it('uploadLicense', async () => {
         const testFileData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/license').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/license').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadLicense(testFileData as any));
 
@@ -673,9 +605,7 @@ describe('Actions.Admin', () => {
     });
 
     it('removeLicense', async () => {
-        nock(Client4.getBaseRoute()).
-            delete('/license').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/license').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removeLicense());
 
@@ -683,11 +613,23 @@ describe('Actions.Admin', () => {
     });
 
     it('getStandardAnalytics', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/analytics/old').
-            query(true).
-            times(2).
-            reply(200, [{name: 'channel_open_count', value: 495}, {name: 'channel_private_count', value: 19}, {name: 'post_count', value: 2763}, {name: 'unique_user_count', value: 316}, {name: 'team_count', value: 159}, {name: 'total_websocket_connections', value: 1}, {name: 'total_master_db_connections', value: 8}, {name: 'total_read_db_connections', value: 0}, {name: 'daily_active_users', value: 22}, {name: 'monthly_active_users', value: 114}, {name: 'registered_users', value: 500}]);
+        nock(Client4.getBaseRoute())
+            .get('/analytics/old')
+            .query(true)
+            .times(2)
+            .reply(200, [
+                {name: 'channel_open_count', value: 495},
+                {name: 'channel_private_count', value: 19},
+                {name: 'post_count', value: 2763},
+                {name: 'unique_user_count', value: 316},
+                {name: 'team_count', value: 159},
+                {name: 'total_websocket_connections', value: 1},
+                {name: 'total_master_db_connections', value: 8},
+                {name: 'total_read_db_connections', value: 0},
+                {name: 'daily_active_users', value: 22},
+                {name: 'monthly_active_users', value: 114},
+                {name: 'registered_users', value: 500},
+            ]);
 
         await store.dispatch(Actions.getStandardAnalytics());
         await store.dispatch(Actions.getStandardAnalytics(TestHelper.basicTeam!.id));
@@ -705,11 +647,18 @@ describe('Actions.Admin', () => {
     });
 
     it('getAdvancedAnalytics', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/analytics/old').
-            query(true).
-            times(2).
-            reply(200, [{name: 'file_post_count', value: 24}, {name: 'hashtag_post_count', value: 876}, {name: 'incoming_webhook_count', value: 16}, {name: 'outgoing_webhook_count', value: 18}, {name: 'command_count', value: 14}, {name: 'session_count', value: 149}]);
+        nock(Client4.getBaseRoute())
+            .get('/analytics/old')
+            .query(true)
+            .times(2)
+            .reply(200, [
+                {name: 'file_post_count', value: 24},
+                {name: 'hashtag_post_count', value: 876},
+                {name: 'incoming_webhook_count', value: 16},
+                {name: 'outgoing_webhook_count', value: 18},
+                {name: 'command_count', value: 14},
+                {name: 'session_count', value: 149},
+            ]);
 
         await store.dispatch(Actions.getAdvancedAnalytics());
         await store.dispatch(Actions.getAdvancedAnalytics(TestHelper.basicTeam!.id));
@@ -727,11 +676,28 @@ describe('Actions.Admin', () => {
     });
 
     it('getPostsPerDayAnalytics', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/analytics/old').
-            query(true).
-            times(2).
-            reply(200, [{name: '2017-06-18', value: 16}, {name: '2017-06-16', value: 209}, {name: '2017-06-12', value: 35}, {name: '2017-06-08', value: 227}, {name: '2017-06-07', value: 27}, {name: '2017-06-06', value: 136}, {name: '2017-06-05', value: 127}, {name: '2017-06-04', value: 39}, {name: '2017-06-02', value: 3}, {name: '2017-05-31', value: 52}, {name: '2017-05-30', value: 52}, {name: '2017-05-29', value: 9}, {name: '2017-05-26', value: 198}, {name: '2017-05-25', value: 144}, {name: '2017-05-24', value: 1130}, {name: '2017-05-23', value: 146}]);
+        nock(Client4.getBaseRoute())
+            .get('/analytics/old')
+            .query(true)
+            .times(2)
+            .reply(200, [
+                {name: '2017-06-18', value: 16},
+                {name: '2017-06-16', value: 209},
+                {name: '2017-06-12', value: 35},
+                {name: '2017-06-08', value: 227},
+                {name: '2017-06-07', value: 27},
+                {name: '2017-06-06', value: 136},
+                {name: '2017-06-05', value: 127},
+                {name: '2017-06-04', value: 39},
+                {name: '2017-06-02', value: 3},
+                {name: '2017-05-31', value: 52},
+                {name: '2017-05-30', value: 52},
+                {name: '2017-05-29', value: 9},
+                {name: '2017-05-26', value: 198},
+                {name: '2017-05-25', value: 144},
+                {name: '2017-05-24', value: 1130},
+                {name: '2017-05-23', value: 146},
+            ]);
 
         await store.dispatch(Actions.getPostsPerDayAnalytics());
         await store.dispatch(Actions.getPostsPerDayAnalytics(TestHelper.basicTeam!.id));
@@ -749,11 +715,28 @@ describe('Actions.Admin', () => {
     });
 
     it('getUsersPerDayAnalytics', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/analytics/old').
-            query(true).
-            times(2).
-            reply(200, [{name: '2017-06-18', value: 2}, {name: '2017-06-16', value: 47}, {name: '2017-06-12', value: 4}, {name: '2017-06-08', value: 55}, {name: '2017-06-07', value: 2}, {name: '2017-06-06', value: 1}, {name: '2017-06-05', value: 2}, {name: '2017-06-04', value: 13}, {name: '2017-06-02', value: 1}, {name: '2017-05-31', value: 3}, {name: '2017-05-30', value: 4}, {name: '2017-05-29', value: 3}, {name: '2017-05-26', value: 40}, {name: '2017-05-25', value: 26}, {name: '2017-05-24', value: 43}, {name: '2017-05-23', value: 3}]);
+        nock(Client4.getBaseRoute())
+            .get('/analytics/old')
+            .query(true)
+            .times(2)
+            .reply(200, [
+                {name: '2017-06-18', value: 2},
+                {name: '2017-06-16', value: 47},
+                {name: '2017-06-12', value: 4},
+                {name: '2017-06-08', value: 55},
+                {name: '2017-06-07', value: 2},
+                {name: '2017-06-06', value: 1},
+                {name: '2017-06-05', value: 2},
+                {name: '2017-06-04', value: 13},
+                {name: '2017-06-02', value: 1},
+                {name: '2017-05-31', value: 3},
+                {name: '2017-05-30', value: 4},
+                {name: '2017-05-29', value: 3},
+                {name: '2017-05-26', value: 40},
+                {name: '2017-05-25', value: 26},
+                {name: '2017-05-24', value: 43},
+                {name: '2017-05-23', value: 3},
+            ]);
 
         await store.dispatch(Actions.getUsersPerDayAnalytics());
         await store.dispatch(Actions.getUsersPerDayAnalytics(TestHelper.basicTeam!.id));
@@ -774,9 +757,7 @@ describe('Actions.Admin', () => {
         const testFileData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
         const testPlugin = {id: 'testplugin', webapp: {bundle_path: '/static/somebundle.js'}};
 
-        nock(Client4.getBaseRoute()).
-            post('/plugins').
-            reply(200, testPlugin);
+        nock(Client4.getBaseRoute()).post('/plugins').reply(200, testPlugin);
         await store.dispatch(Actions.uploadPlugin(testFileData as any, false));
 
         expect(nock.isDone()).toBe(true);
@@ -787,17 +768,13 @@ describe('Actions.Admin', () => {
         const testPlugin = {id: 'testplugin', webapp: {bundle_path: '/static/somebundle.js'}};
 
         let urlMatch = `/plugins/install_from_url?plugin_download_url=${downloadUrl}&force=false`;
-        let scope = nock(Client4.getBaseRoute()).
-            post(urlMatch).
-            reply(200, testPlugin);
+        let scope = nock(Client4.getBaseRoute()).post(urlMatch).reply(200, testPlugin);
         await store.dispatch(Actions.installPluginFromUrl(downloadUrl, false));
 
         expect(scope.isDone()).toBe(true);
 
         urlMatch = `/plugins/install_from_url?plugin_download_url=${downloadUrl}&force=true`;
-        scope = nock(Client4.getBaseRoute()).
-            post(urlMatch).
-            reply(200, testPlugin);
+        scope = nock(Client4.getBaseRoute()).post(urlMatch).reply(200, testPlugin);
         await store.dispatch(Actions.installPluginFromUrl(downloadUrl, true));
 
         expect(scope.isDone()).toBe(true);
@@ -808,9 +785,7 @@ describe('Actions.Admin', () => {
         const testPlugin = {id: 'testplugin', webapp: {bundle_path: '/static/somebundle.js'}};
 
         const urlMatch = `/plugins/install_from_url?plugin_download_url=${downloadUrl}&force=false`;
-        nock(Client4.getBaseRoute()).
-            post(urlMatch).
-            reply(200, testPlugin);
+        nock(Client4.getBaseRoute()).post(urlMatch).reply(200, testPlugin);
         await store.dispatch(Actions.installPluginFromUrl(downloadUrl, false));
 
         expect(nock.isDone()).toBe(true);
@@ -820,9 +795,9 @@ describe('Actions.Admin', () => {
         const testPlugin = {id: 'testplugin', webapp: {bundle_path: '/static/somebundle.js'}};
         const testPlugin2 = {id: 'testplugin2', webapp: {bundle_path: '/static/somebundle.js'}};
 
-        nock(Client4.getBaseRoute()).
-            get('/plugins').
-            reply(200, {active: [testPlugin], inactive: [testPlugin2]});
+        nock(Client4.getBaseRoute())
+            .get('/plugins')
+            .reply(200, {active: [testPlugin], inactive: [testPlugin2]});
 
         await store.dispatch(Actions.getPlugins());
 
@@ -846,9 +821,7 @@ describe('Actions.Admin', () => {
             state: 0,
         };
 
-        nock(Client4.getBaseRoute()).
-            get('/plugins/statuses').
-            reply(200, [testPluginStatus, testPluginStatus2]);
+        nock(Client4.getBaseRoute()).get('/plugins/statuses').reply(200, [testPluginStatus, testPluginStatus2]);
 
         await store.dispatch(Actions.getPluginStatuses());
 
@@ -868,10 +841,13 @@ describe('Actions.Admin', () => {
         function deferStatusRequests() {
             const resolvers: Array<(value: unknown) => void> = [];
             const rejecters: Array<(reason: unknown) => void> = [];
-            jest.spyOn(Client4, 'getPluginStatuses').mockImplementation(() => new Promise((resolve, reject) => {
-                resolvers.push(resolve as (value: unknown) => void);
-                rejecters.push(reject);
-            }) as ReturnType<typeof Client4.getPluginStatuses>);
+            jest.spyOn(Client4, 'getPluginStatuses').mockImplementation(
+                () =>
+                    new Promise((resolve, reject) => {
+                        resolvers.push(resolve as (value: unknown) => void);
+                        rejecters.push(reject);
+                    }) as ReturnType<typeof Client4.getPluginStatuses>,
+            );
             return {resolvers, rejecters};
         }
 
@@ -928,9 +904,9 @@ describe('Actions.Admin', () => {
     it('removePlugin', async () => {
         const testPlugin = {id: 'testplugin3', webapp: {bundle_path: '/static/somebundle.js'}};
 
-        nock(Client4.getBaseRoute()).
-            get('/plugins').
-            reply(200, {active: [], inactive: [testPlugin]});
+        nock(Client4.getBaseRoute())
+            .get('/plugins')
+            .reply(200, {active: [], inactive: [testPlugin]});
 
         await store.dispatch(Actions.getPlugins());
 
@@ -939,9 +915,7 @@ describe('Actions.Admin', () => {
         expect(plugins).toBeTruthy();
         expect(plugins[testPlugin.id]).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            delete(`/plugins/${testPlugin.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/plugins/${testPlugin.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removePlugin(testPlugin.id));
 
@@ -954,9 +928,9 @@ describe('Actions.Admin', () => {
     it('enablePlugin', async () => {
         const testPlugin = {id: TestHelper.generateId(), webapp: {bundle_path: '/static/somebundle.js'}};
 
-        nock(Client4.getBaseRoute()).
-            get('/plugins').
-            reply(200, {active: [], inactive: [testPlugin]});
+        nock(Client4.getBaseRoute())
+            .get('/plugins')
+            .reply(200, {active: [], inactive: [testPlugin]});
 
         await store.dispatch(Actions.getPlugins());
 
@@ -966,9 +940,7 @@ describe('Actions.Admin', () => {
         expect(plugins[testPlugin.id]).toBeTruthy();
         expect(!plugins[testPlugin.id].active).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post(`/plugins/${testPlugin.id}/enable`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post(`/plugins/${testPlugin.id}/enable`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.enablePlugin(testPlugin.id));
 
@@ -982,9 +954,9 @@ describe('Actions.Admin', () => {
     it('disablePlugin', async () => {
         const testPlugin = {id: TestHelper.generateId(), webapp: {bundle_path: '/static/somebundle.js'}};
 
-        nock(Client4.getBaseRoute()).
-            get('/plugins').
-            reply(200, {active: [testPlugin], inactive: []});
+        nock(Client4.getBaseRoute())
+            .get('/plugins')
+            .reply(200, {active: [testPlugin], inactive: []});
 
         await store.dispatch(Actions.getPlugins());
 
@@ -994,9 +966,7 @@ describe('Actions.Admin', () => {
         expect(plugins[testPlugin.id]).toBeTruthy();
         expect(plugins[testPlugin.id].active).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post(`/plugins/${testPlugin.id}/disable`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post(`/plugins/${testPlugin.id}/disable`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.disablePlugin(testPlugin.id));
 
@@ -1016,9 +986,7 @@ describe('Actions.Admin', () => {
             ],
         };
 
-        nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100').
-            reply(200, ldapGroups);
+        nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100').reply(200, ldapGroups);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, null as any));
 
@@ -1031,17 +999,13 @@ describe('Actions.Admin', () => {
     });
 
     it('getLdapGroups is_linked', async () => {
-        let scope = nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100&q=&is_linked=true').
-            reply(200, NO_GROUPS_RESPONSE);
+        let scope = nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100&q=&is_linked=true').reply(200, NO_GROUPS_RESPONSE);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, {q: '', is_linked: true}));
 
         expect(scope.isDone()).toBe(true);
 
-        scope = nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100&q=&is_linked=false').
-            reply(200, NO_GROUPS_RESPONSE);
+        scope = nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100&q=&is_linked=false').reply(200, NO_GROUPS_RESPONSE);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, {q: '', is_linked: false}));
 
@@ -1049,17 +1013,13 @@ describe('Actions.Admin', () => {
     });
 
     it('getLdapGroups is_configured', async () => {
-        let scope = nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100&q=&is_configured=true').
-            reply(200, NO_GROUPS_RESPONSE);
+        let scope = nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100&q=&is_configured=true').reply(200, NO_GROUPS_RESPONSE);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, {q: '', is_configured: true}));
 
         expect(scope.isDone()).toBe(true);
 
-        scope = nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100&q=&is_configured=false').
-            reply(200, NO_GROUPS_RESPONSE);
+        scope = nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100&q=&is_configured=false').reply(200, NO_GROUPS_RESPONSE);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, {q: '', is_configured: false}));
 
@@ -1067,17 +1027,13 @@ describe('Actions.Admin', () => {
     });
 
     it('getLdapGroups with name query', async () => {
-        let scope = nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100&q=est').
-            reply(200, NO_GROUPS_RESPONSE);
+        let scope = nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100&q=est').reply(200, NO_GROUPS_RESPONSE);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, {q: 'est'}));
 
         expect(scope.isDone()).toBe(true);
 
-        scope = nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100&q=esta').
-            reply(200, NO_GROUPS_RESPONSE);
+        scope = nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100&q=esta').reply(200, NO_GROUPS_RESPONSE);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, {q: 'esta'}));
 
@@ -1093,17 +1049,13 @@ describe('Actions.Admin', () => {
             ],
         };
 
-        nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100').
-            reply(200, ldapGroups);
+        nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100').reply(200, ldapGroups);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, null as any));
 
         const key = 'test1';
 
-        nock(Client4.getBaseRoute()).
-            post(`/ldap/groups/${key}/link`).
-            reply(200, {display_name: 'test1', id: 'new-mattermost-id'});
+        nock(Client4.getBaseRoute()).post(`/ldap/groups/${key}/link`).reply(200, {display_name: 'test1', id: 'new-mattermost-id'});
 
         await store.dispatch(Actions.linkLdapGroup(key));
 
@@ -1123,17 +1075,13 @@ describe('Actions.Admin', () => {
             ],
         };
 
-        nock(Client4.getBaseRoute()).
-            get('/ldap/groups?page=0&per_page=100').
-            reply(200, ldapGroups);
+        nock(Client4.getBaseRoute()).get('/ldap/groups?page=0&per_page=100').reply(200, ldapGroups);
 
         await store.dispatch(Actions.getLdapGroups(0, 100, null as any));
 
         const key = 'test2';
 
-        nock(Client4.getBaseRoute()).
-            delete(`/ldap/groups/${key}/link`).
-            reply(200, {ok: true});
+        nock(Client4.getBaseRoute()).delete(`/ldap/groups/${key}/link`).reply(200, {ok: true});
 
         await store.dispatch(Actions.unlinkLdapGroup(key));
 
@@ -1145,13 +1093,11 @@ describe('Actions.Admin', () => {
     });
 
     it('getSamlMetadataFromIdp', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/saml/metadatafromidp').
-            reply(200, {
-                idp_url: samlIdpURL,
-                idp_descriptor_url: samlIdpDescriptorURL,
-                idp_public_certificate: samlIdpPublicCertificateText,
-            });
+        nock(Client4.getBaseRoute()).post('/saml/metadatafromidp').reply(200, {
+            idp_url: samlIdpURL,
+            idp_descriptor_url: samlIdpDescriptorURL,
+            idp_public_certificate: samlIdpPublicCertificateText,
+        });
 
         await store.dispatch(Actions.getSamlMetadataFromIdp(''));
 
@@ -1164,9 +1110,7 @@ describe('Actions.Admin', () => {
     });
 
     it('setSamlIdpCertificateFromMetadata', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/saml/certificate/idp').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/saml/certificate/idp').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.setSamlIdpCertificateFromMetadata(samlIdpPublicCertificateText));
 
@@ -1193,9 +1137,7 @@ describe('Actions.Admin', () => {
             ],
             total_count: 2,
         };
-        nock(Client4.getBaseRoute()).
-            get('/data_retention/policies?page=0&per_page=10').
-            reply(200, policies);
+        nock(Client4.getBaseRoute()).get('/data_retention/policies?page=0&per_page=10').reply(200, policies);
 
         await store.dispatch(Actions.getDataRetentionCustomPolicies());
 
@@ -1224,9 +1166,7 @@ describe('Actions.Admin', () => {
             team_count: 2,
             channel_count: 1,
         };
-        nock(Client4.getBaseRoute()).
-            get('/data_retention/policies/id1').
-            reply(200, policy);
+        nock(Client4.getBaseRoute()).get('/data_retention/policies/id1').reply(200, policy);
 
         await store.dispatch(Actions.getDataRetentionCustomPolicy('id1'));
 
@@ -1249,12 +1189,10 @@ describe('Actions.Admin', () => {
                 id: 'teamId1',
             },
         ];
-        nock(Client4.getBaseRoute()).
-            get('/data_retention/policies/id1/teams?page=0&per_page=50').
-            reply(200, {
-                teams,
-                total_count: 1,
-            });
+        nock(Client4.getBaseRoute()).get('/data_retention/policies/id1/teams?page=0&per_page=50').reply(200, {
+            teams,
+            total_count: 1,
+        });
 
         await store.dispatch(Actions.getDataRetentionCustomPolicyTeams('id1'));
 
@@ -1273,12 +1211,10 @@ describe('Actions.Admin', () => {
                 id: 'channelId1',
             },
         ];
-        nock(Client4.getBaseRoute()).
-            get('/data_retention/policies/id1/channels?page=0&per_page=50').
-            reply(200, {
-                channels,
-                total_count: 1,
-            });
+        nock(Client4.getBaseRoute()).get('/data_retention/policies/id1/channels?page=0&per_page=50').reply(200, {
+            channels,
+            total_count: 1,
+        });
 
         await store.dispatch(Actions.getDataRetentionCustomPolicyChannels('id1'));
 
@@ -1290,9 +1226,7 @@ describe('Actions.Admin', () => {
     });
 
     it('searchDataRetentionCustomPolicyTeams', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/data_retention/policies/id1/teams/search').
-            reply(200, [TestHelper.basicTeam]);
+        nock(Client4.getBaseRoute()).post('/data_retention/policies/id1/teams/search').reply(200, [TestHelper.basicTeam]);
 
         const response = await store.dispatch(Actions.searchDataRetentionCustomPolicyTeams('id1', 'test', {}));
 
@@ -1300,9 +1234,7 @@ describe('Actions.Admin', () => {
     });
 
     it('searchDataRetentionCustomPolicyChannels', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/data_retention/policies/id1/channels/search').
-            reply(200, [TestHelper.basicChannel]);
+        nock(Client4.getBaseRoute()).post('/data_retention/policies/id1/channels/search').reply(200, [TestHelper.basicChannel]);
 
         const response = await store.dispatch(Actions.searchDataRetentionCustomPolicyChannels('id1', 'test', {}));
 
@@ -1316,15 +1248,13 @@ describe('Actions.Admin', () => {
             channel_ids: ['channel1'],
             team_ids: ['team1', 'team2'],
         };
-        nock(Client4.getBaseRoute()).
-            post('/data_retention/policies').
-            reply(200, {
-                id: 'id1',
-                display_name: 'Test',
-                post_duration: 100,
-                team_count: 2,
-                channel_count: 1,
-            });
+        nock(Client4.getBaseRoute()).post('/data_retention/policies').reply(200, {
+            id: 'id1',
+            display_name: 'Test',
+            post_duration: 100,
+            team_count: 2,
+            channel_count: 1,
+        });
         await store.dispatch(Actions.createDataRetentionCustomPolicy(policy));
 
         const state = store.getState();
@@ -1339,15 +1269,13 @@ describe('Actions.Admin', () => {
     });
 
     it('updateDataRetentionCustomPolicy', async () => {
-        nock(Client4.getBaseRoute()).
-            patch('/data_retention/policies/id1').
-            reply(200, {
-                id: 'id1',
-                display_name: 'Test123',
-                post_duration: 365,
-                team_count: 2,
-                channel_count: 1,
-            });
+        nock(Client4.getBaseRoute()).patch('/data_retention/policies/id1').reply(200, {
+            id: 'id1',
+            display_name: 'Test123',
+            post_duration: 365,
+            team_count: 2,
+            channel_count: 1,
+        });
         await store.dispatch(Actions.updateDataRetentionCustomPolicy('id1', {display_name: 'Test123', post_duration: 365} as CreateDataRetentionCustomPolicy));
 
         const updateState = store.getState();
@@ -1368,15 +1296,13 @@ describe('Actions.Admin', () => {
             channel_ids: ['channel1'],
             team_ids: ['team1', 'team2'],
         };
-        nock(Client4.getBaseRoute()).
-            post('/data_retention/policies').
-            reply(200, {
-                id: 'id1',
-                display_name: 'Test',
-                post_duration: 100,
-                team_count: 2,
-                channel_count: 1,
-            });
+        nock(Client4.getBaseRoute()).post('/data_retention/policies').reply(200, {
+            id: 'id1',
+            display_name: 'Test',
+            post_duration: 100,
+            team_count: 2,
+            channel_count: 1,
+        });
         await store.dispatch(Actions.createDataRetentionCustomPolicy(policy));
 
         const state = store.getState();
@@ -1403,18 +1329,14 @@ describe('Actions.Admin', () => {
                 id: 'teamId2',
             },
         ];
-        nock(Client4.getBaseRoute()).
-            get('/data_retention/policies/id1/teams?page=0&per_page=50').
-            reply(200, {
-                teams,
-                total_count: 2,
-            });
+        nock(Client4.getBaseRoute()).get('/data_retention/policies/id1/teams?page=0&per_page=50').reply(200, {
+            teams,
+            total_count: 2,
+        });
 
         await store.dispatch(Actions.getDataRetentionCustomPolicyTeams('id1'));
 
-        nock(Client4.getBaseRoute()).
-            delete('/data_retention/policies/id1/teams').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/data_retention/policies/id1/teams').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removeDataRetentionCustomPolicyTeams('id1', ['teamId2']));
 
@@ -1438,18 +1360,14 @@ describe('Actions.Admin', () => {
                 id: 'channelId2',
             },
         ];
-        nock(Client4.getBaseRoute()).
-            get('/data_retention/policies/id1/channels?page=0&per_page=50').
-            reply(200, {
-                channels,
-                total_count: 1,
-            });
+        nock(Client4.getBaseRoute()).get('/data_retention/policies/id1/channels?page=0&per_page=50').reply(200, {
+            channels,
+            total_count: 1,
+        });
 
         await store.dispatch(Actions.getDataRetentionCustomPolicyChannels('id1'));
 
-        nock(Client4.getBaseRoute()).
-            delete('/data_retention/policies/id1/channels').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete('/data_retention/policies/id1/channels').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removeDataRetentionCustomPolicyChannels('id1', ['channelId2']));
 

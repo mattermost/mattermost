@@ -13,11 +13,7 @@ import {autoUpdateTimezone} from 'mattermost-redux/actions/timezone';
 import {patchUser, updateMe} from 'mattermost-redux/actions/users';
 import {General} from 'mattermost-redux/constants';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
-import {
-    get,
-    isCollapsedThreadsAllowed,
-    getCollapsedThreadsPreference,
-} from 'mattermost-redux/selectors/entities/preferences';
+import {get, isCollapsedThreadsAllowed, getCollapsedThreadsPreference} from 'mattermost-redux/selectors/entities/preferences';
 import {
     generateCurrentTimezoneLabel,
     getCurrentTimezoneFull,
@@ -82,20 +78,74 @@ export function makeMapStateToProps() {
             timezoneLabel,
             userTimezone,
             shouldAutoUpdateTimezone,
-            availabilityStatusOnPosts: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.AVAILABILITY_STATUS_ON_POSTS, Preferences.AVAILABILITY_STATUS_ON_POSTS_DEFAULT, userPreference),
-            militaryTime: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.USE_MILITARY_TIME, Preferences.USE_MILITARY_TIME_DEFAULT, userPreference),
+            availabilityStatusOnPosts: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.AVAILABILITY_STATUS_ON_POSTS,
+                Preferences.AVAILABILITY_STATUS_ON_POSTS_DEFAULT,
+                userPreference,
+            ),
+            militaryTime: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.USE_MILITARY_TIME,
+                Preferences.USE_MILITARY_TIME_DEFAULT,
+                userPreference,
+            ),
             teammateNameDisplay: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.NAME_NAME_FORMAT, configTeammateNameDisplay, userPreference),
-            channelDisplayMode: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CHANNEL_DISPLAY_MODE, Preferences.CHANNEL_DISPLAY_MODE_DEFAULT, userPreference),
+            channelDisplayMode: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.CHANNEL_DISPLAY_MODE,
+                Preferences.CHANNEL_DISPLAY_MODE_DEFAULT,
+                userPreference,
+            ),
             messageDisplay: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.MESSAGE_DISPLAY, Preferences.MESSAGE_DISPLAY_DEFAULT, userPreference),
-            colorizeUsernames: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLORIZE_USERNAMES, Preferences.COLORIZE_USERNAMES_DEFAULT, userPreference),
-            collapseDisplay: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLLAPSE_DISPLAY, Preferences.COLLAPSE_DISPLAY_DEFAULT, userPreference),
-            collapseCategoryWithUnreads: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLLAPSE_CATEGORY_WITH_UNREADS, Preferences.COLLAPSE_CATEGORY_WITH_UNREADS_DEFAULT, userPreference),
+            colorizeUsernames: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.COLORIZE_USERNAMES,
+                Preferences.COLORIZE_USERNAMES_DEFAULT,
+                userPreference,
+            ),
+            collapseDisplay: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.COLLAPSE_DISPLAY,
+                Preferences.COLLAPSE_DISPLAY_DEFAULT,
+                userPreference,
+            ),
+            collapseCategoryWithUnreads: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.COLLAPSE_CATEGORY_WITH_UNREADS,
+                Preferences.COLLAPSE_CATEGORY_WITH_UNREADS_DEFAULT,
+                userPreference,
+            ),
             collapsedReplyThreadsAllowUserPreference: isCollapsedThreadsAllowed(state) && getConfig(state).CollapsedThreads !== CollapsedThreads.ALWAYS_ON,
             collapsedReplyThreads: getCollapsedThreadsPreference(state),
             clickToReply: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.CLICK_TO_REPLY, Preferences.CLICK_TO_REPLY_DEFAULT, userPreference),
-            linkPreviewDisplay: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.LINK_PREVIEW_DISPLAY, Preferences.LINK_PREVIEW_DISPLAY_DEFAULT, userPreference),
-            oneClickReactionsOnPosts: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.ONE_CLICK_REACTIONS_ENABLED, Preferences.ONE_CLICK_REACTIONS_ENABLED_DEFAULT, userPreference),
-            renderEmoticonsAsEmoji: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.RENDER_EMOTICONS_AS_EMOJI, Preferences.RENDER_EMOTICONS_AS_EMOJI_DEFAULT, userPreference),
+            linkPreviewDisplay: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.LINK_PREVIEW_DISPLAY,
+                Preferences.LINK_PREVIEW_DISPLAY_DEFAULT,
+                userPreference,
+            ),
+            oneClickReactionsOnPosts: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.ONE_CLICK_REACTIONS_ENABLED,
+                Preferences.ONE_CLICK_REACTIONS_ENABLED_DEFAULT,
+                userPreference,
+            ),
+            renderEmoticonsAsEmoji: get(
+                state,
+                Preferences.CATEGORY_DISPLAY_SETTINGS,
+                Preferences.RENDER_EMOTICONS_AS_EMOJI,
+                Preferences.RENDER_EMOTICONS_AS_EMOJI_DEFAULT,
+                userPreference,
+            ),
             emojiPickerEnabled,
             lastActiveDisplay,
             lastActiveTimeEnabled,
@@ -105,12 +155,15 @@ export function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            autoUpdateTimezone,
-            savePreferences,
-            updateMe,
-            patchUser,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                autoUpdateTimezone,
+                savePreferences,
+                updateMe,
+                patchUser,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -8,13 +8,7 @@ import type {Dispatch} from 'redux';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {getChannelStats} from 'mattermost-redux/actions/channels';
-import {
-    getMyTeamMembers,
-    getMyTeamUnreads,
-    getTeamStats,
-    getTeamMember,
-    updateTeamMemberSchemeRoles,
-} from 'mattermost-redux/actions/teams';
+import {getMyTeamMembers, getMyTeamUnreads, getTeamStats, getTeamMember, updateTeamMemberSchemeRoles} from 'mattermost-redux/actions/teams';
 import {getUser, updateUserActive} from 'mattermost-redux/actions/users';
 import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentRelativeTeamUrl, getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
@@ -35,17 +29,20 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getMyTeamMembers,
-            getMyTeamUnreads,
-            getUser,
-            getTeamMember,
-            getTeamStats,
-            getChannelStats,
-            updateUserActive,
-            updateTeamMemberSchemeRoles,
-            removeUserFromTeamAndGetStats,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getMyTeamMembers,
+                getMyTeamUnreads,
+                getUser,
+                getTeamMember,
+                getTeamStats,
+                getChannelStats,
+                updateUserActive,
+                updateTeamMemberSchemeRoles,
+                removeUserFromTeamAndGetStats,
+            },
+            dispatch,
+        ),
     };
 }
 

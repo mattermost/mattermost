@@ -96,7 +96,7 @@ export default class ChannelList extends React.PureComponent<Props, State> {
 
     public getPaginationProps = (): {startCount: number; endCount: number; total: number} => {
         const {page} = this.state;
-        const startCount = (page * PAGE_SIZE) + 1;
+        const startCount = page * PAGE_SIZE + 1;
         const total = this.getVisibleTotalCount();
 
         let endCount = 0;
@@ -117,7 +117,7 @@ export default class ChannelList extends React.PureComponent<Props, State> {
         const {endCount} = this.getPaginationProps();
 
         this.props.onRemoveCallback(channel);
-        if (endCount > this.getVisibleTotalCount() && (endCount % PAGE_SIZE) === 1 && page > 0) {
+        if (endCount > this.getVisibleTotalCount() && endCount % PAGE_SIZE === 1 && page > 0) {
             page--;
         }
 
@@ -173,7 +173,8 @@ export default class ChannelList extends React.PureComponent<Props, State> {
         channelsToDisplay = channelsToDisplay.slice(startCount - 1, endCount);
 
         // Dont load more elements if searching
-        if (channelsToDisplay.length < PAGE_SIZE && channels.length < totalCount) { //term === '' &&  was included
+        if (channelsToDisplay.length < PAGE_SIZE && channels.length < totalCount) {
+            //term === '' &&  was included
             const numberOfTeamsRemoved = Object.keys(channelsToRemove).length;
             const pagesOfTeamsRemoved = Math.floor(numberOfTeamsRemoved / PAGE_SIZE);
             const pageToLoad = page + pagesOfTeamsRemoved + 1;
@@ -203,9 +204,7 @@ export default class ChannelList extends React.PureComponent<Props, State> {
                         >
                             {iconToDisplay}
                             <div className='ChannelList__nameText'>
-                                <b id={`display-name-channel-${channel.id}`}>
-                                    {channel.display_name}
-                                </b>
+                                <b id={`display-name-channel-${channel.id}`}>{channel.display_name}</b>
                             </div>
                         </div>
                     ),
@@ -255,17 +254,14 @@ export default class ChannelList extends React.PureComponent<Props, State> {
         }
     }
 
-    searchDebounced = debounce(
-        async () => {
-            const {policyId, searchTerm, filters, actions} = this.props;
-            if (policyId) {
-                await actions.searchChannels(policyId, searchTerm, filters);
-            }
+    searchDebounced = debounce(async () => {
+        const {policyId, searchTerm, filters, actions} = this.props;
+        if (policyId) {
+            await actions.searchChannels(policyId, searchTerm, filters);
+        }
 
-            this.setStateLoading(false);
-        },
-        Constants.SEARCH_TIMEOUT_MILLISECONDS,
-    );
+        this.setStateLoading(false);
+    }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
     onFilter = async (filterOptions: FilterOptions) => {
         const filters: ChannelSearchOpts = {};
@@ -361,4 +357,3 @@ export default class ChannelList extends React.PureComponent<Props, State> {
         );
     }
 }
-

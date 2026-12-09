@@ -22,9 +22,13 @@ const Title = ({guestAccountsEnabled}: TitleProps) => {
     return (
         <WithTooltip
             title={defineMessage({id: 'analytics.team.totalUsers.title.tooltip.title', defaultMessage: 'Activated users on this server'})}
-            hint={guestAccountsEnabled ?
-                defineMessage({id: 'analytics.team.totalUsers.title.tooltip.hint.withGuests', defaultMessage: 'Also called Registered Users. Excludes single-channel guests.'}) :
-                defineMessage({id: 'analytics.team.totalUsers.title.tooltip.hint', defaultMessage: 'Also called Registered Users'})
+            hint={
+                guestAccountsEnabled
+                    ? defineMessage({
+                          id: 'analytics.team.totalUsers.title.tooltip.hint.withGuests',
+                          defaultMessage: 'Also called Registered Users. Excludes single-channel guests.',
+                      })
+                    : defineMessage({id: 'analytics.team.totalUsers.title.tooltip.hint', defaultMessage: 'Also called Registered Users'})
             }
         >
             <span>
@@ -33,7 +37,7 @@ const Title = ({guestAccountsEnabled}: TitleProps) => {
                     href='https://mattermost.com/pl/site-statistics-definitions'
                 >
                     {intl.formatMessage(messages.totalUsers)}
-                    <InformationOutlineIcon size='16'/>
+                    <InformationOutlineIcon size='16' />
                 </ExternalLink>
             </span>
         </WithTooltip>

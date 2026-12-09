@@ -6,16 +6,12 @@ import {FormattedMessage, FormattedList} from 'react-intl';
 
 export function HasSpecialMentions({specialMentions}: {specialMentions: {[key: string]: boolean}}) {
     const mentions = useMemo(() => {
-        return Object.keys(specialMentions).
-            filter((key) => specialMentions[key]).
-            map((key) => `@${key}`);
+        return Object.keys(specialMentions)
+            .filter((key) => specialMentions[key])
+            .map((key) => `@${key}`);
 
         /* eslint-disable react-hooks/exhaustive-deps */
-    }, [
-        specialMentions.all,
-        specialMentions.here,
-        specialMentions.channel,
-    ]);
+    }, [specialMentions.all, specialMentions.here, specialMentions.channel]);
     /* eslint-enable react-hooks/exhaustive-deps */
 
     return (

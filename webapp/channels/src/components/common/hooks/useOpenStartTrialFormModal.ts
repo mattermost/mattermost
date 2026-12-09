@@ -12,13 +12,18 @@ import {ModalIdentifiers} from 'utils/constants';
 
 export default function useOpenStartTrialFormModal() {
     const dispatch = useDispatch();
-    return useCallback((onClose?: () => void) => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.START_TRIAL_FORM_MODAL,
-            dialogType: StartTrialFormModal,
-            dialogProps: {
-                onClose,
-            },
-        }));
-    }, [dispatch]);
+    return useCallback(
+        (onClose?: () => void) => {
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.START_TRIAL_FORM_MODAL,
+                    dialogType: StartTrialFormModal,
+                    dialogProps: {
+                        onClose,
+                    },
+                }),
+            );
+        },
+        [dispatch],
+    );
 }

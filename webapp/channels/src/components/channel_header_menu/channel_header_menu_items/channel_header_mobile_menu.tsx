@@ -26,7 +26,7 @@ const ChannelHeaderMobileMenu = (props: Props): JSX.Element => {
                 channel={props.channel}
                 isDropdown={true}
             />
-            <Menu.Separator/>
+            <Menu.Separator />
             {props.pluginItems}
         </>
     );

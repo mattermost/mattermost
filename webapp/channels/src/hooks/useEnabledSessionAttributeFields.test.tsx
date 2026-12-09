@@ -42,10 +42,17 @@ const stateWith = (fields: UserPropertyField[]) => ({
     entities: {
         properties: {
             fields: {
-                byObjectType: {session: {[SESSION_GROUP_UUID]: fields.reduce((acc, field) => {
-                    acc[field.id] = field;
-                    return acc;
-                }, {} as Record<string, UserPropertyField>)}},
+                byObjectType: {
+                    session: {
+                        [SESSION_GROUP_UUID]: fields.reduce(
+                            (acc, field) => {
+                                acc[field.id] = field;
+                                return acc;
+                            },
+                            {} as Record<string, UserPropertyField>,
+                        ),
+                    },
+                },
                 byId: {},
             },
             groups: {
@@ -66,10 +73,7 @@ describe('useEnabledSessionAttributeFields', () => {
         const enabled = makeField('s1', 'ip_address', true);
         const disabled = makeField('s2', 'network_name', false);
 
-        const {result} = renderHookWithContext(
-            () => useEnabledSessionAttributeFields(true),
-            stateWith([enabled, disabled]),
-        );
+        const {result} = renderHookWithContext(() => useEnabledSessionAttributeFields(true), stateWith([enabled, disabled]));
 
         expect(mockFetchPropertyFields).toHaveBeenCalledWith('session_attributes', 'session', {targetType: 'system'});
         expect(result.current.map((field) => field.name)).toEqual(['ip_address']);
@@ -78,20 +82,16 @@ describe('useEnabledSessionAttributeFields', () => {
     test('returns an empty array and fires no fetch when disabled', () => {
         const enabled = makeField('s1', 'ip_address', true);
 
-        const {result} = renderHookWithContext(
-            () => useEnabledSessionAttributeFields(false),
-            stateWith([enabled]),
-        );
+        const {result} = renderHookWithContext(() => useEnabledSessionAttributeFields(false), stateWith([enabled]));
 
         expect(mockFetchPropertyFields).not.toHaveBeenCalled();
         expect(result.current).toEqual([]);
     });
 
     test('returns an empty array when the group has not resolved yet', () => {
-        const {result} = renderHookWithContext(
-            () => useEnabledSessionAttributeFields(true),
-            {entities: {properties: {fields: {byObjectType: {}, byId: {}}, groups: {byId: {}, byName: {}}, values: {byTargetId: {}, byFieldId: {}}}}},
-        );
+        const {result} = renderHookWithContext(() => useEnabledSessionAttributeFields(true), {
+            entities: {properties: {fields: {byObjectType: {}, byId: {}}, groups: {byId: {}, byName: {}}, values: {byTargetId: {}, byFieldId: {}}}},
+        });
 
         expect(result.current).toEqual([]);
     });

@@ -77,8 +77,11 @@ export default class EditCategoryModal extends React.PureComponent<Props, State>
     };
 
     isConfirmDisabled = () => {
-        return !this.state.categoryName ||
-            (Boolean(this.props.initialCategoryName) && this.props.initialCategoryName === this.state.categoryName) || this.state.categoryName.length > MAX_LENGTH;
+        return (
+            !this.state.categoryName ||
+            (Boolean(this.props.initialCategoryName) && this.props.initialCategoryName === this.state.categoryName) ||
+            this.state.categoryName.length > MAX_LENGTH
+        );
     };
 
     getText = () => {
@@ -128,11 +131,7 @@ export default class EditCategoryModal extends React.PureComponent<Props, State>
     };
 
     render() {
-        const {
-            modalHeaderText,
-            editButtonText,
-            helpText,
-        } = this.getText();
+        const {modalHeaderText, editButtonText, helpText} = this.getText();
 
         return (
             <GenericModal
@@ -158,9 +157,7 @@ export default class EditCategoryModal extends React.PureComponent<Props, State>
                     onChange={this.handleChange}
                     maxLength={MAX_LENGTH}
                 />
-                {Boolean(helpText) && <span className='edit-category__helpText'>
-                    {helpText}
-                </span>}
+                {Boolean(helpText) && <span className='edit-category__helpText'>{helpText}</span>}
             </GenericModal>
         );
     }

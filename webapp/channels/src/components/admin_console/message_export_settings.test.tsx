@@ -35,11 +35,7 @@ describe('components/MessageExportSettings', () => {
             },
         };
 
-        renderWithContext(
-            <MessageExportSettingsDefault
-                config={config}
-            />,
-        );
+        renderWithContext(<MessageExportSettingsDefault config={config} />);
 
         expect(screen.getByTestId('globalRelayCustomHeaderNameinput')).toHaveValue('X-ProofpointArchiveMediaType');
         expect(screen.getByTestId('globalRelayCustomHeaderValueinput')).toHaveValue('Message');
@@ -66,11 +62,7 @@ describe('components/MessageExportSettings', () => {
             },
         };
 
-        renderWithContext(
-            <MessageExportSettingsDefault
-                config={config}
-            />,
-        );
+        renderWithContext(<MessageExportSettingsDefault config={config} />);
 
         expect(screen.getByTestId('globalRelaySenderAddressinput')).toHaveValue('compliance-export@mattermost.com');
     });
@@ -97,11 +89,7 @@ describe('components/MessageExportSettings', () => {
             },
         };
 
-        renderWithContext(
-            <MessageExportSettingsDefault
-                config={config}
-            />,
-        );
+        renderWithContext(<MessageExportSettingsDefault config={config} />);
 
         expect(screen.queryByTestId('globalRelayCustomHeaderNameinput')).not.toBeInTheDocument();
         expect(screen.queryByTestId('globalRelayCustomHeaderValueinput')).not.toBeInTheDocument();

@@ -24,9 +24,7 @@ describe('components/MarketplaceItemPlugin', () => {
                     ...baseProps,
                     installedVersion: '',
                 };
-                const {container} = renderWithContext(
-                    <UpdateDetails {...props}/>,
-                );
+                const {container} = renderWithContext(<UpdateDetails {...props} />);
 
                 expect(container).toBeEmptyDOMElement();
             });
@@ -36,9 +34,7 @@ describe('components/MarketplaceItemPlugin', () => {
                     ...baseProps,
                     installedVersion: baseProps.version,
                 };
-                const {container} = renderWithContext(
-                    <UpdateDetails {...props}/>,
-                );
+                const {container} = renderWithContext(<UpdateDetails {...props} />);
 
                 expect(container).toBeEmptyDOMElement();
             });
@@ -48,9 +44,7 @@ describe('components/MarketplaceItemPlugin', () => {
                     ...baseProps,
                     installedVersion: '0.0.3',
                 };
-                const {container} = renderWithContext(
-                    <UpdateDetails {...props}/>,
-                );
+                const {container} = renderWithContext(<UpdateDetails {...props} />);
 
                 expect(container).toBeEmptyDOMElement();
             });
@@ -60,9 +54,7 @@ describe('components/MarketplaceItemPlugin', () => {
                     ...baseProps,
                     isInstalling: true,
                 };
-                const {container} = renderWithContext(
-                    <UpdateDetails {...props}/>,
-                );
+                const {container} = renderWithContext(<UpdateDetails {...props} />);
 
                 expect(container).toBeEmptyDOMElement();
             });
@@ -87,9 +79,7 @@ describe('components/MarketplaceItemPlugin', () => {
                 };
                 delete props.installedVersion;
 
-                const {container} = renderWithContext(
-                    <UpdateConfirmationModal {...props}/>,
-                );
+                const {container} = renderWithContext(<UpdateConfirmationModal {...props} />);
                 expect(container).toBeEmptyDOMElement();
             });
 
@@ -99,9 +89,7 @@ describe('components/MarketplaceItemPlugin', () => {
                     installedVersion: '0.0.3',
                 };
 
-                const {container} = renderWithContext(
-                    <UpdateConfirmationModal {...props}/>,
-                );
+                const {container} = renderWithContext(<UpdateConfirmationModal {...props} />);
                 expect(container).toBeEmptyDOMElement();
             });
         });
@@ -111,9 +99,7 @@ describe('components/MarketplaceItemPlugin', () => {
                 ...baseProps,
                 show: false,
             };
-            renderWithContext(
-                <UpdateConfirmationModal {...props}/>,
-            );
+            renderWithContext(<UpdateConfirmationModal {...props} />);
 
             // When show is false, ConfirmModal should not display modal content
             expect(screen.queryByText('Confirm Plugin Update')).not.toBeInTheDocument();

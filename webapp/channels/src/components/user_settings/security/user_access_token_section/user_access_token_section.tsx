@@ -154,7 +154,10 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
     // or null when the selection is valid. Used both to disable the Save/Regenerate
     // button and surface the error inline (so the user sees it without clicking
     // through the confirmation flow) and as the guard in handleCreateToken.
-    getExpirySelectionValidationError = (expiryPreset: ExpiryPreset = this.state.expiryPreset, customExpiryDate: string = this.state.customExpiryDate): React.ReactNode | null => {
+    getExpirySelectionValidationError = (
+        expiryPreset: ExpiryPreset = this.state.expiryPreset,
+        customExpiryDate: string = this.state.customExpiryDate,
+    ): React.ReactNode | null => {
         return getExpiryValidationError(expiryPreset, customExpiryDate, this.props.maxLifetimeDays, this.props.maxLifetimeDays > 0);
     };
 
@@ -295,8 +298,8 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                         id='user.settings.tokens.confirmCopyMessage'
                         defaultMessage="Make sure you have copied and saved the access token below. You won't be able to see it again!"
                     />
-                    <br/>
-                    <br/>
+                    <br />
+                    <br />
                     {state.tokenCreationState === TOKEN_CREATING ? (
                         <div>
                             <strong className='word-break--all'>
@@ -416,7 +419,9 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                     title={
                         <FormattedMessage
                             id='user.settings.tokens.confirmDelete.description'
-                            defaultMessage={'Any integrations using this token will no longer be able to access the Mattermost API. You cannot undo this action.'}
+                            defaultMessage={
+                                'Any integrations using this token will no longer be able to access the Mattermost API. You cannot undo this action.'
+                            }
                         />
                     }
                     description={
@@ -519,12 +524,14 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 />
                             }
                         />
-                        {this.renderExpiryPicker('regenerateToken', preset, customDate, this.handleRegenerateExpiryPresetChange, this.handleRegenerateCustomExpiryChange)}
-                        {expiryError && (
-                            <div className='has-error mt-2'>
-                                {expiryError}
-                            </div>
+                        {this.renderExpiryPicker(
+                            'regenerateToken',
+                            preset,
+                            customDate,
+                            this.handleRegenerateExpiryPresetChange,
+                            this.handleRegenerateCustomExpiryChange,
                         )}
+                        {expiryError && <div className='has-error mt-2'>{expiryError}</div>}
                         <p className='pt-3'>
                             <FormattedMessage
                                 id='user.settings.tokens.confirmRegenerate.confirmation'
@@ -641,7 +648,8 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                             id='user.settings.tokens.deactivate'
                             defaultMessage='Disable'
                         />
-                    </a>);
+                    </a>
+                );
             } else {
                 activeLink = (
                     <a
@@ -670,13 +678,15 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
             const startOfToday = new Date();
             startOfToday.setHours(0, 0, 0, 0);
             const daysUntilExpiry = hasExpiry ? Math.max(0, Math.floor(((token.expires_at as number) - startOfToday.getTime()) / MS_PER_DAY)) : 0;
-            const expiresSoonLabel = approachingExpiry ? this.props.intl.formatMessage(
-                {
-                    id: 'user.settings.tokens.expiresSoon',
-                    defaultMessage: 'Expires in {days, number} {days, plural, one {day} other {days}}',
-                },
-                {days: daysUntilExpiry},
-            ) : undefined;
+            const expiresSoonLabel = approachingExpiry
+                ? this.props.intl.formatMessage(
+                      {
+                          id: 'user.settings.tokens.expiresSoon',
+                          defaultMessage: 'Expires in {days, number} {days, plural, one {day} other {days}}',
+                      },
+                      {days: daysUntilExpiry},
+                  )
+                : undefined;
 
             const expiryRow = (
                 <div className='setting-box__token-expiry whitespace--nowrap overflow--ellipsis'>
@@ -691,18 +701,15 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                                 year='numeric'
                                 month='short'
                                 day='2-digit'
-                            />
-                            {' '}
-                            <FormattedTime value={token.expires_at}/>
+                            />{' '}
+                            <FormattedTime value={token.expires_at} />
                             {approachingExpiry && (
                                 <span
                                     className='setting-box__token-expiry-warning'
                                     title={expiresSoonLabel}
                                 >
                                     {' '}
-                                    <WarningIcon/>
-                                    {' '}
-                                    {expiresSoonLabel}
+                                    <WarningIcon /> {expiresSoonLabel}
                                 </span>
                             )}
                         </>
@@ -725,9 +732,7 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                             id='user.settings.tokens.tokenDesc'
                             defaultMessage='Token Description: '
                         />
-                        {token.description}
-                        {' '}
-                        {statusBadge}
+                        {token.description} {statusBadge}
                     </div>
                     <div className='setting-box__token-id whitespace--nowrap overflow--ellipsis'>
                         <FormattedMessage
@@ -772,7 +777,7 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
                             />
                         </a>
                     </div>
-                    <hr className='mb-3 mt-3'/>
+                    <hr className='mb-3 mt-3' />
                 </div>,
             );
         });
@@ -854,7 +859,13 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
             const expiryError = this.getExpirySelectionValidationError();
             const descriptionEmpty = this.state.tokenDescription.trim() === '';
 
-            const expirySection = this.renderExpiryPicker('newToken', expiryPreset, customExpiryDate, this.handleExpiryPresetChange, this.handleCustomExpiryChange);
+            const expirySection = this.renderExpiryPicker(
+                'newToken',
+                expiryPreset,
+                customExpiryDate,
+                this.handleExpiryPresetChange,
+                this.handleCustomExpiryChange,
+            );
 
             newTokenSection = (
                 <div className='setting-box__new-token'>
@@ -1047,4 +1058,3 @@ class UserAccessTokenSection extends React.PureComponent<Props, State> {
 }
 
 export default injectIntl(UserAccessTokenSection);
-

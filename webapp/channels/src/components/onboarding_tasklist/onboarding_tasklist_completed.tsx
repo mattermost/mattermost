@@ -48,7 +48,8 @@ const CompletedWrapper = styled.div`
     &.fade-exit-done {
         transform: scale(1);
     }
-    .start-trial-btn, .got-it-button {
+    .start-trial-btn,
+    .got-it-button {
         padding: 13px 20px;
         background: var(--button-bg);
         border-radius: 4px;
@@ -69,7 +70,8 @@ const CompletedWrapper = styled.div`
         font-weight: 600;
     }
 
-    .start-trial-text, .completed-subtitle {
+    .start-trial-text,
+    .completed-subtitle {
         font-size: 14px !important;
         color: rgba(var(--center-channel-color-rgb), 0.75);
         line-height: 20px;
@@ -79,11 +81,12 @@ const CompletedWrapper = styled.div`
         margin-top: 5px;
     }
 
-    .disclaimer, .download-apps {
+    .disclaimer,
+    .download-apps {
         width: 90%;
         margin-top: 15px;
         color: rgba(var(--center-channel-color-rgb), 0.75);
-        font-family: "Open Sans";
+        font-family: 'Open Sans';
         font-style: normal;
         font-weight: normal;
         line-height: 16px;
@@ -146,8 +149,7 @@ const Completed = (props: Props): JSX.Element => {
 
     // Show this CTA if the instance is currently not licensed and has never had a trial license loaded before
     // also check that the user is a system admin (this after the onboarding task list is shown to all users)
-    const selfHostedTrialCondition = (isCurrentLicensed === 'false' && isPrevLicensed === 'false') &&
-        (props.isCurrentUserSystemAdmin || props.isFirstAdmin);
+    const selfHostedTrialCondition = isCurrentLicensed === 'false' && isPrevLicensed === 'false' && (props.isCurrentUserSystemAdmin || props.isFirstAdmin);
 
     // if Cloud, don't show
     const showStartTrialBtn = selfHostedTrialCondition && !isCloud;
@@ -184,15 +186,14 @@ const Completed = (props: Props): JSX.Element => {
                                 <FormattedMessage
                                     id='onboardingTask.checklist.higher_security_features'
                                     defaultMessage='Interested in our higher-security features?'
-                                /> <br/>
+                                />{' '}
+                                <br />
                                 <FormattedMessage
                                     id='onboardingTask.checklist.start_enterprise_now'
                                     defaultMessage='Start your free Enterprise trial now!'
                                 />
                             </span>
-                            <StartTrialBtn
-                                onClick={dismissAction}
-                            />
+                            <StartTrialBtn onClick={dismissAction} />
                             <button
                                 onClick={dismissAction}
                                 className={'no-thanks-link style-link'}
@@ -203,7 +204,6 @@ const Completed = (props: Props): JSX.Element => {
                                 />
                             </button>
                         </>
-
                     ) : (
                         <button
                             onClick={dismissAction}
@@ -235,32 +235,34 @@ const Completed = (props: Props): JSX.Element => {
                             </span>
                         </div>
                     )}
-                    {showStartTrialBtn && <div className='disclaimer'>
-                        <span>
-                            <FormattedMessage
-                                id='onboardingTask.checklist.disclaimer'
-                                defaultMessage='By clicking “Start trial”, I agree to the <linkEvaluation>Mattermost Software Evaluation Agreement</linkEvaluation>, <linkPrivacy>privacy policy</linkPrivacy> and receiving product emails.'
-                                values={{
-                                    linkEvaluation: (msg: React.ReactNode) => (
-                                        <ExternalLink
-                                            href={LicenseLinks.SOFTWARE_SERVICES_LICENSE_AGREEMENT}
-                                            location='onboarding_tasklist_completed'
-                                        >
-                                            {msg}
-                                        </ExternalLink>
-                                    ),
-                                    linkPrivacy: (msg: React.ReactNode) => (
-                                        <ExternalLink
-                                            href={AboutLinks.PRIVACY_POLICY}
-                                            location='onboarding_tasklist_completed'
-                                        >
-                                            {msg}
-                                        </ExternalLink>
-                                    ),
-                                }}
-                            />
-                        </span>
-                    </div>}
+                    {showStartTrialBtn && (
+                        <div className='disclaimer'>
+                            <span>
+                                <FormattedMessage
+                                    id='onboardingTask.checklist.disclaimer'
+                                    defaultMessage='By clicking “Start trial”, I agree to the <linkEvaluation>Mattermost Software Evaluation Agreement</linkEvaluation>, <linkPrivacy>privacy policy</linkPrivacy> and receiving product emails.'
+                                    values={{
+                                        linkEvaluation: (msg: React.ReactNode) => (
+                                            <ExternalLink
+                                                href={LicenseLinks.SOFTWARE_SERVICES_LICENSE_AGREEMENT}
+                                                location='onboarding_tasklist_completed'
+                                            >
+                                                {msg}
+                                            </ExternalLink>
+                                        ),
+                                        linkPrivacy: (msg: React.ReactNode) => (
+                                            <ExternalLink
+                                                href={AboutLinks.PRIVACY_POLICY}
+                                                location='onboarding_tasklist_completed'
+                                            >
+                                                {msg}
+                                            </ExternalLink>
+                                        ),
+                                    }}
+                                />
+                            </span>
+                        </div>
+                    )}
                 </CompletedWrapper>
             </CSSTransition>
         </>

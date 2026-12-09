@@ -40,8 +40,20 @@ jest.mock('components/admin_console/access_control/editors/table_editor/table_ed
 const MockedTableEditor = TableEditor as jest.MockedFunction<typeof TableEditor>;
 
 describe('TeamPolicyEditor', () => {
-    const publicChannel = {id: 'public-channel', team_id: 'team1', name: 'public-channel', display_name: 'Public Channel', type: Constants.OPEN_CHANNEL} as ChannelWithTeamData;
-    const privateChannel = {id: 'private-channel', team_id: 'team1', name: 'private-channel', display_name: 'Private Channel', type: Constants.PRIVATE_CHANNEL} as ChannelWithTeamData;
+    const publicChannel = {
+        id: 'public-channel',
+        team_id: 'team1',
+        name: 'public-channel',
+        display_name: 'Public Channel',
+        type: Constants.OPEN_CHANNEL,
+    } as ChannelWithTeamData;
+    const privateChannel = {
+        id: 'private-channel',
+        team_id: 'team1',
+        name: 'private-channel',
+        display_name: 'Private Channel',
+        type: Constants.PRIVATE_CHANNEL,
+    } as ChannelWithTeamData;
 
     const defaultProps: ComponentProps<typeof TeamPolicyEditor> = {
         teamId: 'team1',
@@ -77,7 +89,7 @@ describe('TeamPolicyEditor', () => {
     });
 
     test('should show back button with create title for new policy', async () => {
-        renderWithContext(<TeamPolicyEditor {...defaultProps}/>);
+        renderWithContext(<TeamPolicyEditor {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByText('Add membership policy')).toBeInTheDocument();
@@ -122,7 +134,7 @@ describe('TeamPolicyEditor', () => {
     });
 
     test('should render name input', async () => {
-        renderWithContext(<TeamPolicyEditor {...defaultProps}/>);
+        renderWithContext(<TeamPolicyEditor {...defaultProps} />);
 
         await waitFor(() => {
             const nameInput = document.getElementById('input_policyName');
@@ -131,7 +143,7 @@ describe('TeamPolicyEditor', () => {
     });
 
     test('should not show delete section for new policy', async () => {
-        renderWithContext(<TeamPolicyEditor {...defaultProps}/>);
+        renderWithContext(<TeamPolicyEditor {...defaultProps} />);
         await waitFor(() => {
             expect(screen.getByText('Membership rules')).toBeInTheDocument();
         });
@@ -249,7 +261,7 @@ describe('TeamPolicyEditor', () => {
             ],
         });
 
-        renderWithContext(<TeamPolicyEditor {...defaultProps}/>);
+        renderWithContext(<TeamPolicyEditor {...defaultProps} />);
 
         await waitFor(() => {
             const calls = MockedTableEditor.mock.calls;

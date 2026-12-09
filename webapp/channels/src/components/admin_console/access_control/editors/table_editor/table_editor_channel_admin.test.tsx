@@ -86,7 +86,7 @@ describe('TableEditor - Multiselect Attribute Operator Restriction', () => {
     test('should default to "has any of" operator when adding a row with multiselect attribute', async () => {
         mockMultiselectActions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...multiselectBaseProps}/>, {});
+        renderWithContext(<TableEditor {...multiselectBaseProps} />, {});
 
         await waitFor(() => {
             expect(screen.getByRole('button', {name: /add attribute/i})).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe('TableEditor - Multiselect Attribute Operator Restriction', () => {
             value: '"JavaScript" in user.attributes.skills && "Python" in user.attributes.skills',
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         await waitFor(() => {
             expect(screen.getByTestId('operatorSelectorMenuButton')).toBeInTheDocument();
@@ -203,7 +203,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             validateExpressionAgainstRequester: mockValidateExpression,
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for component to load and validate
         await waitFor(() => {
@@ -228,7 +228,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             validateExpressionAgainstRequester: mockValidateExpression,
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for validation to complete
         await waitFor(() => {
@@ -260,7 +260,7 @@ describe('TableEditor - User Self-Exclusion', () => {
         };
 
         test('shows the self-exclusion tooltip without a parent tooltip', async () => {
-            renderWithContext(<TableEditor {...excludedProps}/>, {});
+            renderWithContext(<TableEditor {...excludedProps} />, {});
 
             expect(await hoverTooltip()).toHaveTextContent(EXCLUDED_TOOLTIP);
         });
@@ -303,7 +303,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             validateExpressionAgainstRequester: mockValidateExpression,
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for component to load
         await waitFor(() => {
@@ -329,7 +329,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             validateExpressionAgainstRequester: mockValidateExpression,
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for validation to complete
         await waitFor(() => {
@@ -350,7 +350,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             validateExpressionAgainstRequester: mockValidateExpression,
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for validation attempt
         await waitFor(() => {
@@ -372,7 +372,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             validateExpressionAgainstRequester: mockValidateExpression,
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for component to render
         await waitFor(() => {
@@ -395,7 +395,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             // validateExpressionAgainstRequester not provided
         };
 
-        renderWithContext(<TableEditor {...props}/>, {});
+        renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for component to render
         await waitFor(() => {
@@ -408,9 +408,10 @@ describe('TableEditor - User Self-Exclusion', () => {
     });
 
     test('should re-validate when expression changes', async () => {
-        const mockValidateExpression = jest.fn().
-            mockResolvedValueOnce({data: {requester_matches: true}}). // First call
-            mockResolvedValueOnce({data: {requester_matches: false}}); // Second call after change
+        const mockValidateExpression = jest
+            .fn()
+            .mockResolvedValueOnce({data: {requester_matches: true}}) // First call
+            .mockResolvedValueOnce({data: {requester_matches: false}}); // Second call after change
 
         const props = {
             ...baseProps,
@@ -418,7 +419,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             validateExpressionAgainstRequester: mockValidateExpression,
         };
 
-        const {rerender} = renderWithContext(<TableEditor {...props}/>, {});
+        const {rerender} = renderWithContext(<TableEditor {...props} />, {});
 
         // Wait for initial validation
         await waitFor(() => {
@@ -435,7 +436,7 @@ describe('TableEditor - User Self-Exclusion', () => {
             value: 'user.attributes.department == "Sales"',
         };
 
-        rerender(<TableEditor {...newProps}/>);
+        rerender(<TableEditor {...newProps} />);
 
         // Wait for re-validation with new expression
         await waitFor(() => {
@@ -467,9 +468,7 @@ describe('TableEditor - injected searchUsers', () => {
                 sort_order: 0,
                 visibility: 'when_set',
                 value_type: '',
-                options: [
-                    {id: 'eng', name: 'Engineering'},
-                ],
+                options: [{id: 'eng', name: 'Engineering'}],
             },
         },
     ];
@@ -638,7 +637,7 @@ describe('TableEditor - attribute name collision across namespaces', () => {
     });
 
     test('picking the session attribute that shares a name resolves to the user.session namespace', async () => {
-        const {container} = renderWithContext(<TableEditor {...baseProps}/>, {});
+        const {container} = renderWithContext(<TableEditor {...baseProps} />, {});
 
         await waitFor(() => {
             expect(screen.getByTestId('attributeSelectorMenuButton')).toBeInTheDocument();

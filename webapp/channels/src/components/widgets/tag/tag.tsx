@@ -43,14 +43,15 @@ const TagWrapper = styled.div<TagWrapperProps>`
     font-family: 'Open Sans', sans-serif;
     font-weight: 600;
     line-height: 16px;
-    ${({uppercase}) => (
-        uppercase ? css`
-            letter-spacing: 0.02em;
-            text-transform: uppercase;
-        ` : css`
-            text-transform: none;
-        `
-    )}
+    ${({uppercase}) =>
+        uppercase
+            ? css`
+                  letter-spacing: 0.02em;
+                  text-transform: uppercase;
+              `
+            : css`
+                  text-transform: none;
+              `}
 
     &.Tag--xs {
         height: 16px;
@@ -108,16 +109,15 @@ const TagWrapper = styled.div<TagWrapperProps>`
         color: rgb(var(--semantic-color-danger));
     }
 
-    ${({onClick}) => typeof onClick === 'function' && (
+    ${({onClick}) =>
+        typeof onClick === 'function' &&
         css`
             &:hover,
             &:focus {
                 background: rgba(var(--semantic-color-general), 0.08);
                 cursor: pointer;
             }
-        `
-    )}
-
+        `}
 `;
 
 const TagText = styled.span`
@@ -127,30 +127,21 @@ const TagText = styled.span`
     text-overflow: ellipsis;
 `;
 
-const Tag = React.forwardRef<HTMLElement, Props>(({
-    variant,
-    onClick,
-    className,
-    text,
-    icon: iconName,
-    size = 'xs',
-    uppercase = false,
-    ...rest
-}, ref) => {
+const Tag = React.forwardRef<HTMLElement, Props>(({variant, onClick, className, text, icon: iconName, size = 'xs', uppercase = false, ...rest}, ref) => {
     const Icon = iconName ? glyphMap[iconName] : null;
     const element = onClick ? 'button' : 'div';
 
     const iconSize = useMemo(() => {
         switch (size) {
-        case 'lg':
-            return 16;
-        case 'md':
-            return 14;
-        case 'sm':
-            return 12;
-        case 'xs':
-        default:
-            return 10;
+            case 'lg':
+                return 16;
+            case 'md':
+                return 14;
+            case 'sm':
+                return 12;
+            case 'xs':
+            default:
+                return 10;
         }
     }, [size]);
 
@@ -166,7 +157,7 @@ const Tag = React.forwardRef<HTMLElement, Props>(({
             onClick={onClick}
             className={classNames('Tag', {[`Tag--${variant}`]: variant, [`Tag--${size}`]: size}, className)}
         >
-            {Icon && <Icon size={iconSize}/>}
+            {Icon && <Icon size={iconSize} />}
             <TagText>{text}</TagText>
         </TagWrapper>
     );

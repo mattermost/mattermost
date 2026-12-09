@@ -84,10 +84,7 @@ describe('useCreateBurnOnReadAccess', () => {
     });
 
     test('allows even a cached deny when permission policies are off', () => {
-        const {result} = renderHookWithContext(
-            () => useCreateBurnOnReadAccess(channelId),
-            stateWith({permissionFlag: false, byResource: decisionIs(false)}),
-        );
+        const {result} = renderHookWithContext(() => useCreateBurnOnReadAccess(channelId), stateWith({permissionFlag: false, byResource: decisionIs(false)}));
 
         expect(result.current).toBe(true);
     });

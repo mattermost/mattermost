@@ -4,19 +4,12 @@
 import React from 'react';
 import {FormattedMessage, injectIntl, type IntlShape} from 'react-intl';
 
-import {
-    ArrowBackIosIcon,
-    ArrowCollapseIcon,
-    ArrowExpandIcon,
-    CloseIcon,
-} from '@mattermost/compass-icons/components';
+import {ArrowBackIosIcon, ArrowCollapseIcon, ArrowExpandIcon, CloseIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
-import KeyboardShortcutSequence, {
-    KEYBOARD_SHORTCUTS,
-} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+import KeyboardShortcutSequence, {KEYBOARD_SHORTCUTS} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 
 import {RHSStates} from 'utils/constants';
 
@@ -41,23 +34,23 @@ class RhsCardHeader extends React.PureComponent<Props> {
         e.preventDefault();
 
         switch (this.props.previousRhsState) {
-        case RHSStates.CHANNEL_FILES:
-            this.props.actions.showSearchResults();
-            break;
-        case RHSStates.SEARCH:
-            this.props.actions.showSearchResults();
-            break;
-        case RHSStates.MENTION:
-            this.props.actions.showMentions();
-            break;
-        case RHSStates.FLAG:
-            this.props.actions.showFlaggedPosts();
-            break;
-        case RHSStates.PIN:
-            this.props.actions.showPinnedPosts();
-            break;
-        default:
-            break;
+            case RHSStates.CHANNEL_FILES:
+                this.props.actions.showSearchResults();
+                break;
+            case RHSStates.SEARCH:
+                this.props.actions.showSearchResults();
+                break;
+            case RHSStates.MENTION:
+                this.props.actions.showMentions();
+                break;
+            case RHSStates.FLAG:
+                this.props.actions.showFlaggedPosts();
+                break;
+            case RHSStates.PIN:
+                this.props.actions.showPinnedPosts();
+                break;
+            default:
+                break;
         }
     };
 
@@ -66,31 +59,31 @@ class RhsCardHeader extends React.PureComponent<Props> {
         let title;
 
         switch (this.props.previousRhsState) {
-        case RHSStates.SEARCH:
-        case RHSStates.MENTION:
-            title = (
-                <FormattedMessage
-                    id='rhs_header.backToResultsTooltip'
-                    defaultMessage='Back to search results'
-                />
-            );
-            break;
-        case RHSStates.FLAG:
-            title = (
-                <FormattedMessage
-                    id='rhs_header.backToFlaggedTooltip'
-                    defaultMessage='Back to saved messages'
-                />
-            );
-            break;
-        case RHSStates.PIN:
-            title = (
-                <FormattedMessage
-                    id='rhs_header.backToPinnedTooltip'
-                    defaultMessage='Back to pinned messages'
-                />
-            );
-            break;
+            case RHSStates.SEARCH:
+            case RHSStates.MENTION:
+                title = (
+                    <FormattedMessage
+                        id='rhs_header.backToResultsTooltip'
+                        defaultMessage='Back to search results'
+                    />
+                );
+                break;
+            case RHSStates.FLAG:
+                title = (
+                    <FormattedMessage
+                        id='rhs_header.backToFlaggedTooltip'
+                        defaultMessage='Back to saved messages'
+                    />
+                );
+                break;
+            case RHSStates.PIN:
+                title = (
+                    <FormattedMessage
+                        id='rhs_header.backToPinnedTooltip'
+                        defaultMessage='Back to pinned messages'
+                    />
+                );
+                break;
         }
 
         const expandSidebarTooltip = (
@@ -123,13 +116,11 @@ class RhsCardHeader extends React.PureComponent<Props> {
 
         if (title) {
             back = (
-                <WithTooltip
-                    title={title}
-                >
+                <WithTooltip title={title}>
                     <IconButton
                         size='small'
                         className='sidebar--right__back'
-                        icon={<Icon glyph={<ArrowBackIosIcon/>}/>}
+                        icon={<Icon glyph={<ArrowBackIosIcon />} />}
                         onClick={this.handleBack}
                         aria-label={this.props.intl.formatMessage({id: 'rhs_header.back.icon', defaultMessage: 'Back Icon'})}
                     />
@@ -153,13 +144,11 @@ class RhsCardHeader extends React.PureComponent<Props> {
                     />
                 </span>
                 <div className='pull-right'>
-                    <WithTooltip
-                        title={this.props.isExpanded ? shrinkSidebarTooltip : expandSidebarTooltip}
-                    >
+                    <WithTooltip title={this.props.isExpanded ? shrinkSidebarTooltip : expandSidebarTooltip}>
                         <IconButton
                             size='small'
                             className='sidebar--right__expand'
-                            icon={<Icon glyph={this.props.isExpanded ? <ArrowCollapseIcon/> : <ArrowExpandIcon/>}/>}
+                            icon={<Icon glyph={this.props.isExpanded ? <ArrowCollapseIcon /> : <ArrowExpandIcon />} />}
                             aria-label={this.props.isExpanded ? collapseIconLabel : expandIconLabel}
                             onClick={this.props.actions.toggleRhsExpanded}
                         />
@@ -175,7 +164,7 @@ class RhsCardHeader extends React.PureComponent<Props> {
                         <IconButton
                             size='small'
                             className='sidebar--right__close'
-                            icon={<Icon glyph={<CloseIcon/>}/>}
+                            icon={<Icon glyph={<CloseIcon />} />}
                             aria-label={this.props.intl.formatMessage({id: 'generic.close', defaultMessage: 'Close'})}
                             onClick={this.props.actions.closeRightHandSide}
                         />

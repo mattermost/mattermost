@@ -8,27 +8,17 @@ const emojiMap = new EmojiMap(new Map());
 
 describe('TextFormatting.Hashtags with default setting', () => {
     it('Not hashtags', () => {
-        expect(TextFormatting.formatText('# hashtag', {}, emojiMap).trim()).toBe(
-            '<h1 class="markdown__heading">hashtag</h1>',
-        );
+        expect(TextFormatting.formatText('# hashtag', {}, emojiMap).trim()).toBe('<h1 class="markdown__heading">hashtag</h1>');
 
-        expect(TextFormatting.formatText('#ab', {}, emojiMap).trim()).toBe(
-            '<p>#ab</p>',
-        );
+        expect(TextFormatting.formatText('#ab', {}, emojiMap).trim()).toBe('<p>#ab</p>');
 
-        expect(TextFormatting.formatText('#123test', {}, emojiMap).trim()).toBe(
-            '<p>#123test</p>',
-        );
+        expect(TextFormatting.formatText('#123test', {}, emojiMap).trim()).toBe('<p>#123test</p>');
     });
 
     it('Hashtags', () => {
-        expect(TextFormatting.formatText('#test', {}, emojiMap).trim()).toBe(
-            "<p><a class='mention-link' href='#' data-hashtag='#test'>#test</a></p>",
-        );
+        expect(TextFormatting.formatText('#test', {}, emojiMap).trim()).toBe("<p><a class='mention-link' href='#' data-hashtag='#test'>#test</a></p>");
 
-        expect(TextFormatting.formatText('#test123', {}, emojiMap).trim()).toBe(
-            "<p><a class='mention-link' href='#' data-hashtag='#test123'>#test123</a></p>",
-        );
+        expect(TextFormatting.formatText('#test123', {}, emojiMap).trim()).toBe("<p><a class='mention-link' href='#' data-hashtag='#test123'>#test123</a></p>");
 
         expect(TextFormatting.formatText('#test-test', {}, emojiMap).trim()).toBe(
             "<p><a class='mention-link' href='#' data-hashtag='#test-test'>#test-test</a></p>",
@@ -46,17 +36,11 @@ describe('TextFormatting.Hashtags with default setting', () => {
             "<p><a class='mention-link' href='#' data-hashtag='#test1'>#test1</a>/<a class='mention-link' href='#' data-hashtag='#test2'>#test2</a></p>",
         );
 
-        expect(TextFormatting.formatText('(#test)', {}, emojiMap).trim()).toBe(
-            "<p>(<a class='mention-link' href='#' data-hashtag='#test'>#test</a>)</p>",
-        );
+        expect(TextFormatting.formatText('(#test)', {}, emojiMap).trim()).toBe("<p>(<a class='mention-link' href='#' data-hashtag='#test'>#test</a>)</p>");
 
-        expect(TextFormatting.formatText('#test-', {}, emojiMap).trim()).toBe(
-            "<p><a class='mention-link' href='#' data-hashtag='#test'>#test</a>-</p>",
-        );
+        expect(TextFormatting.formatText('#test-', {}, emojiMap).trim()).toBe("<p><a class='mention-link' href='#' data-hashtag='#test'>#test</a>-</p>");
 
-        expect(TextFormatting.formatText('#test.', {}, emojiMap).trim()).toBe(
-            "<p><a class='mention-link' href='#' data-hashtag='#test'>#test</a>.</p>",
-        );
+        expect(TextFormatting.formatText('#test.', {}, emojiMap).trim()).toBe("<p><a class='mention-link' href='#' data-hashtag='#test'>#test</a>.</p>");
 
         expect(TextFormatting.formatText('This is a sentence #test containing a hashtag', {}, emojiMap).trim()).toBe(
             "<p>This is a sentence <a class='mention-link' href='#' data-hashtag='#test'>#test</a> containing a hashtag</p>",
@@ -85,13 +69,7 @@ describe('TextFormatting.Hashtags with default setting', () => {
         );
 
         expect(TextFormatting.formatText('`#test`', {}, emojiMap).trim()).toBe(
-            '<p>' +
-                '<span class="codespan__pre-wrap">' +
-                    '<code>' +
-                        '#test' +
-                    '</code>' +
-                '</span>' +
-            '</p>',
+            '<p>' + '<span class="codespan__pre-wrap">' + '<code>' + '#test' + '</code>' + '</span>' + '</p>',
         );
 
         expect(TextFormatting.formatText('[this is a link #test](example.com)', {}, emojiMap).trim()).toBe(
@@ -101,41 +79,33 @@ describe('TextFormatting.Hashtags with default setting', () => {
 
     it('Searching for hashtags', () => {
         expect(TextFormatting.formatText('#test', {searchTerm: 'test'}, emojiMap).trim()).toBe(
-            '<p><span class="search-highlight" data-testid="search-highlight"><a class=\'mention-link\' href=\'#\' data-hashtag=\'#test\'>#test</a></span></p>',
+            "<p><span class=\"search-highlight\" data-testid=\"search-highlight\"><a class='mention-link' href='#' data-hashtag='#test'>#test</a></span></p>",
         );
 
         expect(TextFormatting.formatText('#test', {searchTerm: '#test'}, emojiMap).trim()).toBe(
-            '<p><span class="search-highlight" data-testid="search-highlight"><a class=\'mention-link\' href=\'#\' data-hashtag=\'#test\'>#test</a></span></p>',
+            "<p><span class=\"search-highlight\" data-testid=\"search-highlight\"><a class='mention-link' href='#' data-hashtag='#test'>#test</a></span></p>",
         );
 
         expect(TextFormatting.formatText('#foo/#bar', {searchTerm: '#foo'}, emojiMap).trim()).toBe(
-            '<p><span class="search-highlight" data-testid="search-highlight"><a class=\'mention-link\' href=\'#\' data-hashtag=\'#foo\'>#foo</a></span>/<a class=\'mention-link\' href=\'#\' data-hashtag=\'#bar\'>#bar</a></p>',
+            "<p><span class=\"search-highlight\" data-testid=\"search-highlight\"><a class='mention-link' href='#' data-hashtag='#foo'>#foo</a></span>/<a class='mention-link' href='#' data-hashtag='#bar'>#bar</a></p>",
         );
 
         expect(TextFormatting.formatText('#foo/#bar', {searchTerm: 'bar'}, emojiMap).trim()).toBe(
-            '<p><a class=\'mention-link\' href=\'#\' data-hashtag=\'#foo\'>#foo</a>/<span class="search-highlight" data-testid="search-highlight"><a class=\'mention-link\' href=\'#\' data-hashtag=\'#bar\'>#bar</a></span></p>',
+            "<p><a class='mention-link' href='#' data-hashtag='#foo'>#foo</a>/<span class=\"search-highlight\" data-testid=\"search-highlight\"><a class='mention-link' href='#' data-hashtag='#bar'>#bar</a></span></p>",
         );
 
-        expect(TextFormatting.formatText('not#test', {searchTerm: '#test'}, emojiMap).trim()).toBe(
-            '<p>not#test</p>',
-        );
+        expect(TextFormatting.formatText('not#test', {searchTerm: '#test'}, emojiMap).trim()).toBe('<p>not#test</p>');
     });
 
     it('Potential hashtags with other entities nested', () => {
-        expect(TextFormatting.formatText('#@test', {}, emojiMap).trim()).toBe(
-            '<p>#@test</p>',
-        );
+        expect(TextFormatting.formatText('#@test', {}, emojiMap).trim()).toBe('<p>#@test</p>');
 
         let options: TextFormatting.TextFormattingOptions = {
             atMentions: true,
         };
-        expect(TextFormatting.formatText('#@test', options, emojiMap).trim()).toBe(
-            '<p>#<span data-mention="test">@test</span></p>',
-        );
+        expect(TextFormatting.formatText('#@test', options, emojiMap).trim()).toBe('<p>#<span data-mention="test">@test</span></p>');
 
-        expect(TextFormatting.formatText('#~test', {}, emojiMap).trim()).toBe(
-            '<p>#~test</p>',
-        );
+        expect(TextFormatting.formatText('#~test', {}, emojiMap).trim()).toBe('<p>#~test</p>');
 
         options = {
             channelNamesMap: {
@@ -147,9 +117,7 @@ describe('TextFormatting.Hashtags with default setting', () => {
             '<p>#<a class="mention-link" href="/abcd/channels/test" data-channel-mention="test">~Test Channel</a></p>',
         );
 
-        expect(TextFormatting.formatText('#:mattermost:', {}, emojiMap).trim()).toBe(
-            '<p>#<span data-emoticon="mattermost">:mattermost:</span></p>',
-        );
+        expect(TextFormatting.formatText('#:mattermost:', {}, emojiMap).trim()).toBe('<p>#<span data-emoticon="mattermost">:mattermost:</span></p>');
 
         expect(TextFormatting.formatText('#test@example.com', {}, emojiMap).trim()).toBe(
             "<p><a class='mention-link' href='#' data-hashtag='#test@example.com'>#test@example.com</a></p>",
@@ -166,9 +134,7 @@ describe('TextFormatting.Hashtags with various settings', () => {
             "<p>This is a sentence <a class='mention-link' href='#' data-hashtag='#疑問'>#疑問</a> containing a hashtag</p>",
         );
 
-        expect(TextFormatting.formatText('#疑', {minimumHashtagLength: 2}, emojiMap).trim()).toBe(
-            '<p>#疑</p>',
-        );
+        expect(TextFormatting.formatText('#疑', {minimumHashtagLength: 2}, emojiMap).trim()).toBe('<p>#疑</p>');
         expect(TextFormatting.formatText('This is a sentence #疑 containing a hashtag', {minimumHashtagLength: 2}, emojiMap).trim()).toBe(
             '<p>This is a sentence #疑 containing a hashtag</p>',
         );

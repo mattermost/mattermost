@@ -57,17 +57,20 @@ function makeField(overrides: Partial<PropertyField> = {}): PropertyField {
 function makeResolved(field: PropertyField, rawValue?: unknown): ResolvedChannelAttribute {
     return {
         field,
-        value: rawValue === undefined ? undefined : {
-            id: 'value1',
-            field_id: field.id,
-            target_id: 'channel1',
-            target_type: 'channel',
-            group_id: field.group_id,
-            value: rawValue,
-            create_at: 0,
-            update_at: 0,
-            delete_at: 0,
-        },
+        value:
+            rawValue === undefined
+                ? undefined
+                : {
+                      id: 'value1',
+                      field_id: field.id,
+                      target_id: 'channel1',
+                      target_type: 'channel',
+                      group_id: field.group_id,
+                      value: rawValue,
+                      create_at: 0,
+                      update_at: 0,
+                      delete_at: 0,
+                  },
     } as ResolvedChannelAttribute;
 }
 
@@ -193,7 +196,16 @@ describe('ChannelAttributesSettings', () => {
     });
 
     test('a value whose change policy forbids clearing has no remove control', async () => {
-        const field = makeField({attrs: {display_name: 'Program', change_policy: 'raise_only', options: [{id: 'opt1', name: 'AURORA'}, {id: 'opt2', name: 'ZEPHYR'}]}});
+        const field = makeField({
+            attrs: {
+                display_name: 'Program',
+                change_policy: 'raise_only',
+                options: [
+                    {id: 'opt1', name: 'AURORA'},
+                    {id: 'opt2', name: 'ZEPHYR'},
+                ],
+            },
+        });
         mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [field]});
         mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(field, 'opt1')]);
 
@@ -265,9 +277,11 @@ describe('ChannelAttributesSettings', () => {
 
             let resolveValues: (values: unknown[]) => void = () => {};
             const {Client4} = jest.requireMock('mattermost-redux/client');
-            Client4.getPropertyValues.mockReturnValueOnce(new Promise((resolve) => {
-                resolveValues = resolve;
-            }));
+            Client4.getPropertyValues.mockReturnValueOnce(
+                new Promise((resolve) => {
+                    resolveValues = resolve;
+                }),
+            );
 
             const onMissingRequiredChange = jest.fn();
             const onCheckingRequiredChange = jest.fn();
@@ -444,7 +458,17 @@ describe('ChannelAttributesSettings', () => {
         }
 
         function requiredField(overrides: Partial<PropertyField> = {}) {
-            return makeField({attrs: {display_name: 'Program', required: true, options: [{id: 'opt1', name: 'AURORA'}, {id: 'opt2', name: 'ZEPHYR'}]}, ...overrides});
+            return makeField({
+                attrs: {
+                    display_name: 'Program',
+                    required: true,
+                    options: [
+                        {id: 'opt1', name: 'AURORA'},
+                        {id: 'opt2', name: 'ZEPHYR'},
+                    ],
+                },
+                ...overrides,
+            });
         }
 
         test('shows the error on an empty required field and reports it', async () => {

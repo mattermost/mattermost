@@ -35,7 +35,7 @@ export function deletePreferences(userId: string, preferences: PreferenceType[])
                     data: currentPreferences,
                 });
             }
-        }());
+        })();
 
         return {data: true};
     };
@@ -90,7 +90,7 @@ export function savePreferences(userId: string, preferences: PreferenceType[]): 
                     data: preferences,
                 });
             }
-        }());
+        })();
 
         return {data: true};
     };

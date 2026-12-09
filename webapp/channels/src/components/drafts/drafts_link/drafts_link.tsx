@@ -11,9 +11,7 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {syncedDraftsAreAllowedAndEnabled} from 'mattermost-redux/selectors/entities/preferences';
-import {
-    getScheduledPostsByTeamCount, hasScheduledPostError, isScheduledPostsEnabled,
-} from 'mattermost-redux/selectors/entities/scheduled_posts';
+import {getScheduledPostsByTeamCount, hasScheduledPostError, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
 import {getDrafts} from 'actions/views/drafts';
@@ -89,7 +87,12 @@ function DraftsLink() {
     const tooltipText = useMemo(() => {
         const lineBreaks = (x: React.ReactNode) => {
             if (draftCount > 0 && teamScheduledPostCount > 0) {
-                return (<><br/>{x}</>);
+                return (
+                    <>
+                        <br />
+                        {x}
+                    </>
+                );
             }
 
             return null;
@@ -140,20 +143,16 @@ function DraftsLink() {
                             />
                         </span>
                     </div>
-                    <WithTooltip
-                        title={tooltipText}
-                    >
+                    <WithTooltip title={tooltipText}>
                         <div>
-                            {
-                                draftCount > 0 &&
+                            {draftCount > 0 && (
                                 <ChannelMentionBadge
                                     unreadMentions={draftCount}
                                     icon={pencilIcon}
                                 />
-                            }
+                            )}
 
-                            {
-                                showScheduledPostCount &&
+                            {showScheduledPostCount && (
                                 <ChannelMentionBadge
                                     unreadMentions={teamScheduledPostCount}
                                     icon={scheduleIcon}
@@ -161,7 +160,7 @@ function DraftsLink() {
                                     hasUrgent={scheduledPostsHasError}
                                     data-testid='scheduled-post-badge'
                                 />
-                            }
+                            )}
                         </div>
                     </WithTooltip>
                 </NavLink>

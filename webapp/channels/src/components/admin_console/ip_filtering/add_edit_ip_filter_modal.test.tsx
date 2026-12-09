@@ -34,11 +34,7 @@ describe('IPFilteringAddOrEditModal', () => {
     };
 
     test('renders the modal with the correct title when an existingRange is provided', () => {
-        const {getByText} = renderWithContext(
-            <IPFilteringAddOrEditModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = renderWithContext(<IPFilteringAddOrEditModal {...baseProps} />);
 
         expect(getByText('Edit IP Filter')).toBeInTheDocument();
     });
@@ -55,22 +51,14 @@ describe('IPFilteringAddOrEditModal', () => {
     });
 
     test('renders the modal with the correct inputs and values', () => {
-        const {getByLabelText} = renderWithContext(
-            <IPFilteringAddOrEditModal
-                {...baseProps}
-            />,
-        );
+        const {getByLabelText} = renderWithContext(<IPFilteringAddOrEditModal {...baseProps} />);
 
         expect(getByLabelText('Enter a name for this rule')).toHaveValue('Test IP Filter');
         expect(getByLabelText('Enter IP Range')).toHaveValue('192.168.0.0/16');
     });
 
     test('calls the onSave function with the correct values when the Save button is clicked', async () => {
-        const {getByLabelText, getByTestId} = renderWithContext(
-            <IPFilteringAddOrEditModal
-                {...baseProps}
-            />,
-        );
+        const {getByLabelText, getByTestId} = renderWithContext(<IPFilteringAddOrEditModal {...baseProps} />);
 
         await userEvent.clear(getByLabelText('Enter a name for this rule'));
         await userEvent.type(getByLabelText('Enter a name for this rule'), 'Test IP Filter 2');
@@ -79,12 +67,15 @@ describe('IPFilteringAddOrEditModal', () => {
         await userEvent.click(getByTestId('save-add-edit-button'));
 
         await waitFor(() => {
-            expect(onSave).toHaveBeenCalledWith({
-                cidr_block: '10.0.0.0/8',
-                description: 'Test IP Filter 2',
-                enabled: true,
-                owner_id: '',
-            }, existingRange);
+            expect(onSave).toHaveBeenCalledWith(
+                {
+                    cidr_block: '10.0.0.0/8',
+                    description: 'Test IP Filter 2',
+                    enabled: true,
+                    owner_id: '',
+                },
+                existingRange,
+            );
             expect(onExited).toHaveBeenCalled();
         });
     });
@@ -115,11 +106,7 @@ describe('IPFilteringAddOrEditModal', () => {
     });
 
     test('displays an error message when an invalid CIDR is entered', async () => {
-        const {getByLabelText, getByTestId, getByText} = renderWithContext(
-            <IPFilteringAddOrEditModal
-                {...baseProps}
-            />,
-        );
+        const {getByLabelText, getByTestId, getByText} = renderWithContext(<IPFilteringAddOrEditModal {...baseProps} />);
 
         await userEvent.clear(getByLabelText('Enter IP Range'));
         await userEvent.type(getByLabelText('Enter IP Range'), 'invalid-cidr');
@@ -136,11 +123,7 @@ describe('IPFilteringAddOrEditModal', () => {
     });
 
     test('disables the Save button when an invalid CIDR is entered', async () => {
-        const {getByLabelText, getByTestId} = renderWithContext(
-            <IPFilteringAddOrEditModal
-                {...baseProps}
-            />,
-        );
+        const {getByLabelText, getByTestId} = renderWithContext(<IPFilteringAddOrEditModal {...baseProps} />);
 
         await userEvent.clear(getByLabelText('Enter IP Range'));
         await userEvent.type(getByLabelText('Enter IP Range'), 'invalid-cidr');

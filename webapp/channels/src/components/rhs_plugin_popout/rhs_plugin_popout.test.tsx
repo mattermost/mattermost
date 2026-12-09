@@ -15,17 +15,13 @@ jest.mock('components/loading_screen', () => ({
 
 jest.mock('components/search_results_header', () => ({
     __esModule: true,
-    default: ({children}: {children: React.ReactNode}) => (
-        <div data-testid='search-results-header'>{children}</div>
-    ),
+    default: ({children}: {children: React.ReactNode}) => <div data-testid='search-results-header'>{children}</div>,
 }));
 
 jest.mock('plugins/pluggable', () => ({
     __esModule: true,
     default: ({pluggableName, pluggableId}: {pluggableName: string; pluggableId: string}) => (
-        <div data-testid={`pluggable-${pluggableName}-${pluggableId}`}>
-            {`Pluggable: ${pluggableName} - ${pluggableId}`}
-        </div>
+        <div data-testid={`pluggable-${pluggableName}-${pluggableId}`}>{`Pluggable: ${pluggableName} - ${pluggableId}`}</div>
     ),
 }));
 
@@ -54,11 +50,13 @@ const baseState = {
             },
         },
         components: {
-            RightHandSidebarComponent: [{
-                pluginId,
-                id: pluggableId,
-                title: pluginTitle,
-            }],
+            RightHandSidebarComponent: [
+                {
+                    pluginId,
+                    id: pluggableId,
+                    title: pluginTitle,
+                },
+            ],
         },
     },
 };
@@ -128,10 +126,12 @@ describe('RhsPluginPopout', () => {
                     ...baseState.plugins,
                     components: {
                         ...baseState.plugins.components,
-                        RightHandSidebarComponent: [{
-                            ...baseState.plugins.components.RightHandSidebarComponent[0],
-                            title: '',
-                        }],
+                        RightHandSidebarComponent: [
+                            {
+                                ...baseState.plugins.components.RightHandSidebarComponent[0],
+                                title: '',
+                            },
+                        ],
                     },
                 },
             },
@@ -141,4 +141,3 @@ describe('RhsPluginPopout', () => {
         expect(screen.getByTestId(`pluggable-RightHandSidebarComponent-${pluggableId}`)).toBeInTheDocument();
     });
 });
-

@@ -90,12 +90,7 @@ describe('component/user_group_popover/group_member_list', () => {
     };
 
     test('should open dms', async () => {
-        const {container} = renderWithContext(
-            <GroupMemberList
-                {...baseProps}
-            />,
-            initialState as any,
-        );
+        const {container} = renderWithContext(<GroupMemberList {...baseProps} />, initialState as any);
 
         const dmButton = container.querySelector('.group-member-list_dm-button');
         if (dmButton) {
@@ -105,12 +100,7 @@ describe('component/user_group_popover/group_member_list', () => {
     });
 
     test('should show user overlay and hide', async () => {
-        const {container} = renderWithContext(
-            <GroupMemberList
-                {...baseProps}
-            />,
-            initialState as any,
-        );
+        const {container} = renderWithContext(<GroupMemberList {...baseProps} />, initialState as any);
 
         const listItem = container.querySelector('.group-member-list_item');
         if (listItem) {

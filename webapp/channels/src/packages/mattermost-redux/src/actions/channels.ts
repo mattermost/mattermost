@@ -98,12 +98,14 @@ export function createChannel(channel: Channel, userId: string): ActionFuncAsync
             dispatch(loadRolesIfNeeded(member.roles.split(' ')));
         }
 
-        dispatch(batchActions([
-            ...actions,
-            {
-                type: ChannelTypes.CREATE_CHANNEL_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                ...actions,
+                {
+                    type: ChannelTypes.CREATE_CHANNEL_SUCCESS,
+                },
+            ]),
+        );
 
         dispatch(addChannelToInitialCategory(created, true));
 
@@ -143,28 +145,30 @@ export function createDirectChannel(userId: string, otherUserId: string): Action
 
         dispatch(savePreferences(userId, preferences));
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNEL,
-                data: created,
-            },
-            {
-                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
-                data: member,
-            },
-            {
-                type: PreferenceTypes.RECEIVED_PREFERENCES,
-                data: preferences,
-            },
-            {
-                type: ChannelTypes.CREATE_CHANNEL_SUCCESS,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
-                id: created.id,
-                data: [{id: userId}, {id: otherUserId}],
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNEL,
+                    data: created,
+                },
+                {
+                    type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
+                    data: member,
+                },
+                {
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: preferences,
+                },
+                {
+                    type: ChannelTypes.CREATE_CHANNEL_SUCCESS,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
+                    id: created.id,
+                    data: [{id: userId}, {id: otherUserId}],
+                },
+            ]),
+        );
 
         dispatch(addChannelToInitialCategory(created));
 
@@ -237,24 +241,26 @@ export function createGroupChannel(userIds: string[]): ActionFuncAsync<Channel> 
         const profilesInChannel = userIds.map((id) => ({id}));
         profilesInChannel.push({id: currentUserId}); // currentUserId is optionally in userIds, but the reducer will get rid of a duplicate
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNEL,
-                data: created,
-            },
-            {
-                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
-                data: member,
-            },
-            {
-                type: ChannelTypes.CREATE_CHANNEL_SUCCESS,
-            },
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
-                id: created.id,
-                data: profilesInChannel,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNEL,
+                    data: created,
+                },
+                {
+                    type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
+                    data: member,
+                },
+                {
+                    type: ChannelTypes.CREATE_CHANNEL_SUCCESS,
+                },
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL,
+                    id: created.id,
+                    data: profilesInChannel,
+                },
+            ]),
+        );
 
         dispatch(addChannelToInitialCategory(created));
 
@@ -318,7 +324,13 @@ export function updateChannelPrivacy(channelId: string, privacy: string, propert
     });
 }
 
-export function convertGroupMessageToPrivateChannel(channelID: string, teamID: string, displayName: string, name: string, propertyValues?: ChannelPropertyValuePatchItems): ActionFuncAsync<Channel> {
+export function convertGroupMessageToPrivateChannel(
+    channelID: string,
+    teamID: string,
+    displayName: string,
+    name: string,
+    propertyValues?: ChannelPropertyValuePatchItems,
+): ActionFuncAsync<Channel> {
     return async (dispatch, getState) => {
         let response;
         try {
@@ -437,16 +449,18 @@ export function getChannelAndMyMember(channelId: string): ActionFuncAsync<{chann
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNEL,
-                data: channel,
-            },
-            {
-                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
-                data: member,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNEL,
+                    data: channel,
+                },
+                {
+                    type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
+                    data: member,
+                },
+            ]),
+        );
         dispatch(loadRolesIfNeeded(member.roles.split(' ')));
 
         return {data: {channel, member}};
@@ -475,27 +489,26 @@ export function fetchChannelsAndMembers(teamId: string): ActionFuncAsync<{channe
         let channels: ServerChannel[] = [];
         let channelMembers: ChannelMembership[] = [];
         try {
-            [channels, channelMembers] = await Promise.all([
-                Client4.getMyChannels(teamId),
-                Client4.getMyChannelMembers(teamId),
-            ]);
+            [channels, channelMembers] = await Promise.all([Client4.getMyChannels(teamId), Client4.getMyChannelMembers(teamId)]);
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
             return {error: error as ServerError};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNELS,
-                teamId,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBERS,
-                data: channelMembers,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNELS,
+                    teamId,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBERS,
+                    data: channelMembers,
+                },
+            ]),
+        );
 
         const roles = new Set<string>();
         for (const member of channelMembers) {
@@ -537,16 +550,18 @@ export function fetchAllMyChannelMembers(): ActionFuncAsync {
             dispatch(loadRolesIfNeeded(roles));
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBERS,
-                data: channelMembers,
-                currentUserId,
-            },
-            {
-                type: ChannelTypes.INIT_CHANNEL_MEMBERSHIPS_LOADED,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBERS,
+                    data: channelMembers,
+                    currentUserId,
+                },
+                {
+                    type: ChannelTypes.INIT_CHANNEL_MEMBERSHIPS_LOADED,
+                },
+            ]),
+        );
         return {data: channelMembers};
     };
 }
@@ -562,15 +577,17 @@ export function fetchAllMyTeamsChannels(): ActionFuncAsync {
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNELS,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.INIT_CHANNELS_LOADED,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNELS,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.INIT_CHANNELS_LOADED,
+                },
+            ]),
+        );
         return {data: channels};
     };
 }
@@ -623,29 +640,36 @@ export function leaveChannel(channelId: string): ActionFuncAsync {
             try {
                 await Client4.removeFromChannel(currentUserId, channelId);
             } catch {
-                dispatch(batchActions([
-                    {
-                        type: ChannelTypes.RECEIVED_CHANNEL,
-                        data: channel,
-                    },
-                    {
-                        type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
-                        data: member,
-                    },
-                ]));
+                dispatch(
+                    batchActions([
+                        {
+                            type: ChannelTypes.RECEIVED_CHANNEL,
+                            data: channel,
+                        },
+                        {
+                            type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
+                            data: member,
+                        },
+                    ]),
+                );
 
                 // The category here may not be the one in which the channel was originally located,
                 // much less the order in which it was placed. Treating this as a transient issue
                 // for the user to resolve by refreshing or leaving again.
                 dispatch(addChannelToInitialCategory(channel, false));
             }
-        }());
+        })();
 
         return {data: true};
     };
 }
 
-export function joinChannel(userId: string, teamId: string, channelId: string, channelName?: string): ActionFuncAsync<{channel: Channel; member: ChannelMembership} | null> {
+export function joinChannel(
+    userId: string,
+    teamId: string,
+    channelId: string,
+    channelName?: string,
+): ActionFuncAsync<{channel: Channel; member: ChannelMembership} | null> {
     return async (dispatch, getState) => {
         if (!channelId && !channelName) {
             return {data: null};
@@ -659,7 +683,7 @@ export function joinChannel(userId: string, teamId: string, channelId: string, c
                 channel = await Client4.getChannel(channelId);
             } else {
                 channel = await Client4.getChannelByName(teamId, channelName!, true);
-                if ((channel.type === General.GM_CHANNEL) || (channel.type === General.DM_CHANNEL)) {
+                if (channel.type === General.GM_CHANNEL || channel.type === General.DM_CHANNEL) {
                     member = await Client4.getChannelMember(channel.id, userId);
                 } else {
                     member = await Client4.addToChannel(userId, channel.id);
@@ -671,16 +695,18 @@ export function joinChannel(userId: string, teamId: string, channelId: string, c
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNEL,
-                data: channel,
-            },
-            {
-                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
-                data: member,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNEL,
+                    data: channel,
+                },
+                {
+                    type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
+                    data: member,
+                },
+            ]),
+        );
 
         dispatch(addChannelToInitialCategory(channel));
 
@@ -743,7 +769,7 @@ export function updateApproximateViewTime(channelId: string): ActionFuncAsync {
 
         const viewTimePref = myPreferences[`${Preferences.CATEGORY_CHANNEL_APPROXIMATE_VIEW_TIME}--${channelId}`];
         const viewTime = viewTimePref ? parseInt(viewTimePref.value!, 10) : 0;
-        if (viewTime < new Date().getTime() - (3 * 60 * 60 * 1000)) {
+        if (viewTime < new Date().getTime() - 3 * 60 * 60 * 1000) {
             const preferences = [
                 {user_id: currentUserId, category: Preferences.CATEGORY_CHANNEL_APPROXIMATE_VIEW_TIME, name: channelId, value: new Date().getTime().toString()},
             ];
@@ -816,16 +842,18 @@ export function getChannels(teamId: string, page = 0, perPage: number = General.
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNELS,
-                teamId,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.GET_CHANNELS_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNELS,
+                    teamId,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.GET_CHANNELS_SUCCESS,
+                },
+            ]),
+        );
 
         return {data: channels};
     };
@@ -871,13 +899,32 @@ export function getRecommendedChannelsForUser(teamId: string): ActionFuncAsync<C
     };
 }
 
-export function getAllChannelsWithCount(page = 0, perPage: number = General.CHANNELS_CHUNK_SIZE, notAssociatedToGroup = '', excludeDefaultChannels = false, includeDeleted = false, excludePolicyConstrained = false, accessControlPolicyEnforced = false, excludeAccessControlPolicyEnforced = false): ActionFuncAsync<ChannelsWithTotalCount> {
+export function getAllChannelsWithCount(
+    page = 0,
+    perPage: number = General.CHANNELS_CHUNK_SIZE,
+    notAssociatedToGroup = '',
+    excludeDefaultChannels = false,
+    includeDeleted = false,
+    excludePolicyConstrained = false,
+    accessControlPolicyEnforced = false,
+    excludeAccessControlPolicyEnforced = false,
+): ActionFuncAsync<ChannelsWithTotalCount> {
     return async (dispatch, getState) => {
         dispatch({type: ChannelTypes.GET_ALL_CHANNELS_REQUEST, data: null});
 
         let payload;
         try {
-            payload = await Client4.getAllChannels(page, perPage, notAssociatedToGroup, excludeDefaultChannels, true, includeDeleted, excludePolicyConstrained, accessControlPolicyEnforced, excludeAccessControlPolicyEnforced);
+            payload = await Client4.getAllChannels(
+                page,
+                perPage,
+                notAssociatedToGroup,
+                excludeDefaultChannels,
+                true,
+                includeDeleted,
+                excludePolicyConstrained,
+                accessControlPolicyEnforced,
+                excludeAccessControlPolicyEnforced,
+            );
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch({type: ChannelTypes.GET_ALL_CHANNELS_FAILURE, error});
@@ -885,31 +932,51 @@ export function getAllChannelsWithCount(page = 0, perPage: number = General.CHAN
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_ALL_CHANNELS,
-                data: payload.channels,
-            },
-            {
-                type: ChannelTypes.GET_ALL_CHANNELS_SUCCESS,
-            },
-            {
-                type: ChannelTypes.RECEIVED_TOTAL_CHANNEL_COUNT,
-                data: payload.total_count,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_ALL_CHANNELS,
+                    data: payload.channels,
+                },
+                {
+                    type: ChannelTypes.GET_ALL_CHANNELS_SUCCESS,
+                },
+                {
+                    type: ChannelTypes.RECEIVED_TOTAL_CHANNEL_COUNT,
+                    data: payload.total_count,
+                },
+            ]),
+        );
 
         return {data: payload};
     };
 }
 
-export function getAllChannels(page = 0, perPage: number = General.CHANNELS_CHUNK_SIZE, notAssociatedToGroup = '', excludeDefaultChannels = false, excludePolicyConstrained = false, excludeAccessControlPolicyEnforced = false, accessControlPolicyEnforced = false): ActionFuncAsync<ChannelWithTeamData[]> {
+export function getAllChannels(
+    page = 0,
+    perPage: number = General.CHANNELS_CHUNK_SIZE,
+    notAssociatedToGroup = '',
+    excludeDefaultChannels = false,
+    excludePolicyConstrained = false,
+    excludeAccessControlPolicyEnforced = false,
+    accessControlPolicyEnforced = false,
+): ActionFuncAsync<ChannelWithTeamData[]> {
     return async (dispatch, getState) => {
         dispatch({type: ChannelTypes.GET_ALL_CHANNELS_REQUEST, data: null});
 
         let channels;
         try {
-            channels = await Client4.getAllChannels(page, perPage, notAssociatedToGroup, excludeDefaultChannels, false, false, excludePolicyConstrained, accessControlPolicyEnforced, excludeAccessControlPolicyEnforced);
+            channels = await Client4.getAllChannels(
+                page,
+                perPage,
+                notAssociatedToGroup,
+                excludeDefaultChannels,
+                false,
+                false,
+                excludePolicyConstrained,
+                accessControlPolicyEnforced,
+                excludeAccessControlPolicyEnforced,
+            );
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch({type: ChannelTypes.GET_ALL_CHANNELS_FAILURE, error});
@@ -917,15 +984,17 @@ export function getAllChannels(page = 0, perPage: number = General.CHANNELS_CHUN
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_ALL_CHANNELS,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.GET_ALL_CHANNELS_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_ALL_CHANNELS,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.GET_ALL_CHANNELS_SUCCESS,
+                },
+            ]),
+        );
 
         return {data: channels};
     };
@@ -945,16 +1014,18 @@ export function autocompleteChannels(teamId: string, term: string): ActionFuncAs
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNELS,
-                teamId,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.GET_CHANNELS_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNELS,
+                    teamId,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.GET_CHANNELS_SUCCESS,
+                },
+            ]),
+        );
 
         return {data: channels};
     };
@@ -974,16 +1045,18 @@ export function autocompleteChannelsForSearch(teamId: string, term: string): Act
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNELS,
-                teamId,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.GET_CHANNELS_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNELS,
+                    teamId,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.GET_CHANNELS_SUCCESS,
+                },
+            ]),
+        );
 
         return {data: channels};
     };
@@ -1003,23 +1076,31 @@ export function searchChannels(teamId: string, term: string): ActionFuncAsync<Ch
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_CHANNELS,
-                teamId,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.GET_CHANNELS_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_CHANNELS,
+                    teamId,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.GET_CHANNELS_SUCCESS,
+                },
+            ]),
+        );
 
         return {data: channels};
     };
 }
 
-export function searchAllChannels(term: string, opts: {page: number; per_page: number} & ChannelSearchOpts & OptsSignalExt): ActionFuncAsync<ChannelsWithTotalCount>;
-export function searchAllChannels(term: string, opts: Omit<ChannelSearchOpts, 'page' | 'per_page'> & OptsSignalExt | undefined): ActionFuncAsync<ChannelWithTeamData[]>;
+export function searchAllChannels(
+    term: string,
+    opts: {page: number; per_page: number} & ChannelSearchOpts & OptsSignalExt,
+): ActionFuncAsync<ChannelsWithTotalCount>;
+export function searchAllChannels(
+    term: string,
+    opts: (Omit<ChannelSearchOpts, 'page' | 'per_page'> & OptsSignalExt) | undefined,
+): ActionFuncAsync<ChannelWithTeamData[]>;
 export function searchAllChannels(term: string, opts: ChannelSearchOpts & OptsSignalExt = {}): ActionFuncAsync<Channel[] | ChannelsWithTotalCount> {
     return async (dispatch, getState) => {
         dispatch({type: ChannelTypes.GET_ALL_CHANNELS_REQUEST, data: null});
@@ -1039,15 +1120,17 @@ export function searchAllChannels(term: string, opts: ChannelSearchOpts & OptsSi
 
         const channels = 'channels' in response ? response.channels : response;
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.RECEIVED_ALL_CHANNELS,
-                data: channels,
-            },
-            {
-                type: ChannelTypes.GET_ALL_CHANNELS_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.RECEIVED_ALL_CHANNELS,
+                    data: channels,
+                },
+                {
+                    type: ChannelTypes.GET_ALL_CHANNELS_SUCCESS,
+                },
+            ]),
+        );
 
         return {data: response};
     };
@@ -1114,20 +1197,25 @@ export function addChannelMember(channelId: string, userId: string, postRootId =
 
         const membersInChannel = getState().entities.channels.membersInChannel[channelId];
         if (!(membersInChannel && userId in membersInChannel)) {
-            dispatch(batchActions([
-                {
-                    type: UserTypes.RECEIVED_PROFILE_IN_CHANNEL,
-                    data: {id: channelId, user_id: userId},
-                },
-                {
-                    type: ChannelTypes.RECEIVED_CHANNEL_MEMBER,
-                    data: member,
-                },
-                {
-                    type: ChannelTypes.ADD_CHANNEL_MEMBER_SUCCESS,
-                    id: channelId,
-                },
-            ], 'ADD_CHANNEL_MEMBER.BATCH'));
+            dispatch(
+                batchActions(
+                    [
+                        {
+                            type: UserTypes.RECEIVED_PROFILE_IN_CHANNEL,
+                            data: {id: channelId, user_id: userId},
+                        },
+                        {
+                            type: ChannelTypes.RECEIVED_CHANNEL_MEMBER,
+                            data: member,
+                        },
+                        {
+                            type: ChannelTypes.ADD_CHANNEL_MEMBER_SUCCESS,
+                            id: channelId,
+                        },
+                    ],
+                    'ADD_CHANNEL_MEMBER.BATCH',
+                ),
+            );
         }
 
         return {data: member};
@@ -1151,22 +1239,27 @@ export function addChannelMembers(channelId: string, userIds: string[], postRoot
         }
 
         const ids = channelMembers.map((member) => ({id: member.user_id}));
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILES_IN_CHANNEL,
-                id: channelId,
-                data: ids,
-            },
-            {
-                type: ChannelTypes.RECEIVED_CHANNEL_MEMBERS,
-                data: channelMembers,
-            },
-            {
-                type: ChannelTypes.ADD_CHANNEL_MEMBER_SUCCESS,
-                id: channelId,
-                count: channelMembers.length,
-            },
-        ], 'ADD_CHANNEL_MEMBERS.BATCH'));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: UserTypes.RECEIVED_PROFILES_IN_CHANNEL,
+                        id: channelId,
+                        data: ids,
+                    },
+                    {
+                        type: ChannelTypes.RECEIVED_CHANNEL_MEMBERS,
+                        data: channelMembers,
+                    },
+                    {
+                        type: ChannelTypes.ADD_CHANNEL_MEMBER_SUCCESS,
+                        id: channelId,
+                        count: channelMembers.length,
+                    },
+                ],
+                'ADD_CHANNEL_MEMBERS.BATCH',
+            ),
+        );
         return {data: channelMembers};
     };
 }
@@ -1181,16 +1274,21 @@ export function removeChannelMember(channelId: string, userId: string): ActionFu
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL,
-                data: {id: channelId, user_id: userId},
-            },
-            {
-                type: ChannelTypes.REMOVE_CHANNEL_MEMBER_SUCCESS,
-                id: channelId,
-            },
-        ], 'REMOVE_CHANNEL_MEMBER.BATCH'));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL,
+                        data: {id: channelId, user_id: userId},
+                    },
+                    {
+                        type: ChannelTypes.REMOVE_CHANNEL_MEMBER_SUCCESS,
+                        id: channelId,
+                    },
+                ],
+                'REMOVE_CHANNEL_MEMBER.BATCH',
+            ),
+        );
 
         return {data: true};
     };
@@ -1306,23 +1404,32 @@ export function actionsToMarkChannelAsRead(getState: GetStateFunc, channelId: st
     return actions;
 }
 
-export function actionsToMarkChannelAsUnread(getState: GetStateFunc, teamId: string, channelId: string, mentions: string, fetchedChannelMember = false, isRoot = false, priority = '') {
+export function actionsToMarkChannelAsUnread(
+    getState: GetStateFunc,
+    teamId: string,
+    channelId: string,
+    mentions: string,
+    fetchedChannelMember = false,
+    isRoot = false,
+    priority = '',
+) {
     const state = getState();
     const {myMembers} = state.entities.channels;
     const {currentUserId} = state.entities.users;
 
-    const actions: AnyAction[] = [{
-        type: ChannelTypes.INCREMENT_UNREAD_MSG_COUNT,
-        data: {
-            teamId,
-            channelId,
-            amount: 1,
-            amountRoot: isRoot ? 1 : 0,
-            onlyMentions: myMembers[channelId] && myMembers[channelId].notify_props &&
-                myMembers[channelId].notify_props.mark_unread === MarkUnread.MENTION,
-            fetchedChannelMember,
+    const actions: AnyAction[] = [
+        {
+            type: ChannelTypes.INCREMENT_UNREAD_MSG_COUNT,
+            data: {
+                teamId,
+                channelId,
+                amount: 1,
+                amountRoot: isRoot ? 1 : 0,
+                onlyMentions: myMembers[channelId] && myMembers[channelId].notify_props && myMembers[channelId].notify_props.mark_unread === MarkUnread.MENTION,
+                fetchedChannelMember,
+            },
         },
-    }];
+    ];
 
     if (!fetchedChannelMember) {
         actions.push({
@@ -1356,10 +1463,7 @@ export function getChannelMembersByIds(channelId: string, userIds: string[]) {
     return bindClientFunc({
         clientFunc: Client4.getChannelMembersByIds,
         onSuccess: ChannelTypes.RECEIVED_CHANNEL_MEMBERS,
-        params: [
-            channelId,
-            userIds,
-        ],
+        params: [channelId, userIds],
     });
 }
 
@@ -1367,10 +1471,7 @@ export function getChannelMember(channelId: string, userId: string) {
     return bindClientFunc({
         clientFunc: Client4.getChannelMember,
         onSuccess: ChannelTypes.RECEIVED_CHANNEL_MEMBER,
-        params: [
-            channelId,
-            userId,
-        ],
+        params: [channelId, userId],
     });
 }
 
@@ -1378,9 +1479,7 @@ export function getMyChannelMember(channelId: string) {
     return bindClientFunc({
         clientFunc: Client4.getMyChannelMember,
         onSuccess: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
-        params: [
-            channelId,
-        ],
+        params: [channelId],
     });
 }
 
@@ -1457,12 +1556,7 @@ export function membersMinusGroupMembers(channelID: string, groupIDs: string[], 
     return bindClientFunc({
         clientFunc: Client4.channelMembersMinusGroupMembers,
         onSuccess: ChannelTypes.RECEIVED_CHANNEL_MEMBERS_MINUS_GROUP_MEMBERS,
-        params: [
-            channelID,
-            groupIDs,
-            page,
-            perPage,
-        ],
+        params: [channelID, groupIDs, page, perPage],
     });
 }
 

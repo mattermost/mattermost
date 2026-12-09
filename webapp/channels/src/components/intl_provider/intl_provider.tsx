@@ -85,7 +85,7 @@ export default class IntlProvider extends React.PureComponent<Props> {
                 textComponent='span'
                 wrapRichTextChunksInFragment={false}
             >
-                <IntlCapture/>
+                <IntlCapture />
                 {this.props.children}
             </BaseIntlProvider>
         );

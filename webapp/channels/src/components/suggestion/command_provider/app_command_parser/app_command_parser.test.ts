@@ -5,26 +5,12 @@ import type {IntlShape} from 'react-intl';
 
 import mockStore from 'tests/test_store';
 
-import {
-    AppCommandParser,
-    ParseState,
-    ParsedCommand,
-} from './app_command_parser';
-import {
-    AppCallResponseTypes,
-} from './app_command_parser_dependencies';
-import type {
-    AutocompleteSuggestion} from './app_command_parser_dependencies';
-import {
-    reduxTestState,
-    testBindings,
-} from './tests/app_command_parser_test_data';
-import {
-    Client4,
-    checkForExecuteSuggestion,
-} from './tests/app_command_parser_test_dependencies';
-import type {
-    AppBinding} from './tests/app_command_parser_test_dependencies';
+import {AppCommandParser, ParseState, ParsedCommand} from './app_command_parser';
+import {AppCallResponseTypes} from './app_command_parser_dependencies';
+import type {AutocompleteSuggestion} from './app_command_parser_dependencies';
+import {reduxTestState, testBindings} from './tests/app_command_parser_test_data';
+import {Client4, checkForExecuteSuggestion} from './tests/app_command_parser_test_dependencies';
+import type {AppBinding} from './tests/app_command_parser_test_dependencies';
 
 const getOpenInModalOption = (command: string) => {
     return {
@@ -139,98 +125,118 @@ describe('AppCommandParser', () => {
             {
                 title: 'full command',
                 command: '/jira issue create --project P  --summary = "SUM MA RY" --verbose --epic=epic2',
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndCommand);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.incomplete).toBe('--project');
-                    expect(parsed.incompleteStart).toBe(19);
-                }},
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndCommand);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.incomplete).toBe('--project');
+                        expect(parsed.incompleteStart).toBe(19);
+                    },
+                },
             },
             {
                 title: 'full command case insensitive',
                 command: '/JiRa IsSuE CrEaTe --PrOjEcT P  --SuMmArY = "SUM MA RY" --VeRbOsE --EpIc=epic2',
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndCommand);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.incomplete).toBe('--PrOjEcT');
-                    expect(parsed.incompleteStart).toBe(19);
-                }},
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndCommand);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.incomplete).toBe('--PrOjEcT');
+                        expect(parsed.incompleteStart).toBe(19);
+                    },
+                },
             },
             {
                 title: 'incomplete top command',
                 command: '/jir',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Command);
-                    expect(parsed.incomplete).toBe('jir');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Command);
+                        expect(parsed.incomplete).toBe('jir');
+                    },
+                },
                 submit: {expectError: '`{command}`: No matching command found in this workspace.'},
             },
             {
                 title: 'no space after the top command',
                 command: '/jira',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Command);
-                    expect(parsed.incomplete).toBe('jira');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Command);
+                        expect(parsed.incomplete).toBe('jira');
+                    },
+                },
                 submit: {expectError: 'You must select a subcommand.'},
             },
             {
                 title: 'space after the top command',
                 command: '/jira ',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Command);
-                    expect(parsed.incomplete).toBe('');
-                    expect(parsed.binding?.label).toBe('jira');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Command);
+                        expect(parsed.incomplete).toBe('');
+                        expect(parsed.binding?.label).toBe('jira');
+                    },
+                },
                 submit: {expectError: 'You must select a subcommand.'},
             },
             {
                 title: 'middle of subcommand',
                 command: '/jira    iss',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Command);
-                    expect(parsed.binding?.label).toBe('jira');
-                    expect(parsed.incomplete).toBe('iss');
-                    expect(parsed.incompleteStart).toBe(9);
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Command);
+                        expect(parsed.binding?.label).toBe('jira');
+                        expect(parsed.incomplete).toBe('iss');
+                        expect(parsed.incompleteStart).toBe(9);
+                    },
+                },
                 submit: {expectError: 'You must select a subcommand.'},
             },
             {
                 title: 'second subcommand, no space',
                 command: '/jira issue',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Command);
-                    expect(parsed.binding?.label).toBe('jira');
-                    expect(parsed.incomplete).toBe('issue');
-                    expect(parsed.incompleteStart).toBe(6);
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Command);
+                        expect(parsed.binding?.label).toBe('jira');
+                        expect(parsed.incomplete).toBe('issue');
+                        expect(parsed.incompleteStart).toBe(6);
+                    },
+                },
                 submit: {expectError: 'You must select a subcommand.'},
             },
             {
                 title: 'token after the end of bindings, no space',
                 command: '/jira issue create  something',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Command);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.incomplete).toBe('something');
-                    expect(parsed.incompleteStart).toBe(20);
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndCommand);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.incomplete).toBe('something');
-                    expect(parsed.incompleteStart).toBe(20);
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Command);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.incomplete).toBe('something');
+                        expect(parsed.incompleteStart).toBe(20);
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndCommand);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.incomplete).toBe('something');
+                        expect(parsed.incompleteStart).toBe(20);
+                    },
+                },
             },
             {
                 title: 'token after the end of bindings, with space',
                 command: '/jira issue create  something  ',
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndCommand);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.incomplete).toBe('something');
-                    expect(parsed.incompleteStart).toBe(20);
-                }},
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndCommand);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.incomplete).toBe('something');
+                        expect(parsed.incompleteStart).toBe(20);
+                    },
+                },
             },
         ];
 
@@ -254,169 +260,199 @@ describe('AppCommandParser', () => {
             {
                 title: 'happy full create',
                 command: '/jira issue create --project `P 1`  --summary "SUM MA RY" --verbose --epic=epic2',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.incomplete).toBe('epic2');
-                    expect(parsed.incompleteStart).toBe(75);
-                    expect(parsed.values?.project).toBe('P 1');
-                    expect(parsed.values?.epic).toBeUndefined();
-                    expect(parsed.values?.summary).toBe('SUM MA RY');
-                    expect(parsed.values?.verbose).toBe('true');
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.values?.project).toBe('P 1');
-                    expect(parsed.values?.epic).toBe('epic2');
-                    expect(parsed.values?.summary).toBe('SUM MA RY');
-                    expect(parsed.values?.verbose).toBe('true');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.incomplete).toBe('epic2');
+                        expect(parsed.incompleteStart).toBe(75);
+                        expect(parsed.values?.project).toBe('P 1');
+                        expect(parsed.values?.epic).toBeUndefined();
+                        expect(parsed.values?.summary).toBe('SUM MA RY');
+                        expect(parsed.values?.verbose).toBe('true');
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.values?.project).toBe('P 1');
+                        expect(parsed.values?.epic).toBe('epic2');
+                        expect(parsed.values?.summary).toBe('SUM MA RY');
+                        expect(parsed.values?.verbose).toBe('true');
+                    },
+                },
             },
             {
                 title: 'happy full create case insensitive',
                 command: '/JiRa IsSuE CrEaTe --PrOjEcT `P 1`  --SuMmArY "SUM MA RY" --VeRbOsE --EpIc=epic2',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.incomplete).toBe('epic2');
-                    expect(parsed.incompleteStart).toBe(75);
-                    expect(parsed.values?.project).toBe('P 1');
-                    expect(parsed.values?.epic).toBeUndefined();
-                    expect(parsed.values?.summary).toBe('SUM MA RY');
-                    expect(parsed.values?.verbose).toBe('true');
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.values?.project).toBe('P 1');
-                    expect(parsed.values?.epic).toBe('epic2');
-                    expect(parsed.values?.summary).toBe('SUM MA RY');
-                    expect(parsed.values?.verbose).toBe('true');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.incomplete).toBe('epic2');
+                        expect(parsed.incompleteStart).toBe(75);
+                        expect(parsed.values?.project).toBe('P 1');
+                        expect(parsed.values?.epic).toBeUndefined();
+                        expect(parsed.values?.summary).toBe('SUM MA RY');
+                        expect(parsed.values?.verbose).toBe('true');
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.values?.project).toBe('P 1');
+                        expect(parsed.values?.epic).toBe('epic2');
+                        expect(parsed.values?.summary).toBe('SUM MA RY');
+                        expect(parsed.values?.verbose).toBe('true');
+                    },
+                },
             },
             {
                 title: 'partial epic',
                 command: '/jira issue create --project KT --summary "great feature" --epic M',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.incomplete).toBe('M');
-                    expect(parsed.incompleteStart).toBe(65);
-                    expect(parsed.values?.project).toBe('KT');
-                    expect(parsed.values?.epic).toBeUndefined();
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.values?.epic).toBe('M');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.incomplete).toBe('M');
+                        expect(parsed.incompleteStart).toBe(65);
+                        expect(parsed.values?.project).toBe('KT');
+                        expect(parsed.values?.epic).toBeUndefined();
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.values?.epic).toBe('M');
+                    },
+                },
             },
             {
                 title: 'happy full view',
                 command: '/jira issue view --project=`P 1` MM-123',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('view');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
-                    expect(parsed.incomplete).toBe('MM-123');
-                    expect(parsed.incompleteStart).toBe(33);
-                    expect(parsed.values?.project).toBe('P 1');
-                    expect(parsed.values?.issue).toBe(undefined);
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('view');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
-                    expect(parsed.values?.project).toBe('P 1');
-                    expect(parsed.values?.issue).toBe('MM-123');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('view');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
+                        expect(parsed.incomplete).toBe('MM-123');
+                        expect(parsed.incompleteStart).toBe(33);
+                        expect(parsed.values?.project).toBe('P 1');
+                        expect(parsed.values?.issue).toBe(undefined);
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('view');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
+                        expect(parsed.values?.project).toBe('P 1');
+                        expect(parsed.values?.issue).toBe('MM-123');
+                    },
+                },
             },
             {
                 title: 'happy view no parameters',
                 command: '/jira issue view ',
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.StartParameter);
-                    expect(parsed.binding?.label).toBe('view');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
-                    expect(parsed.incomplete).toBe('');
-                    expect(parsed.incompleteStart).toBe(17);
-                    expect(parsed.values).toEqual({});
-                }},
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.StartParameter);
+                        expect(parsed.binding?.label).toBe('view');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
+                        expect(parsed.incomplete).toBe('');
+                        expect(parsed.incompleteStart).toBe(17);
+                        expect(parsed.values).toEqual({});
+                    },
+                },
             },
             {
                 title: 'happy create flag no value',
                 command: '/jira issue create --summary ',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.FlagValueSeparator);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.incomplete).toBe('');
-                    expect(parsed.values).toEqual({});
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('create');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
-                    expect(parsed.incomplete).toBe('');
-                    expect(parsed.values).toEqual({
-                        summary: '',
-                    });
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.FlagValueSeparator);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.incomplete).toBe('');
+                        expect(parsed.values).toEqual({});
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('create');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/create-issue');
+                        expect(parsed.incomplete).toBe('');
+                        expect(parsed.values).toEqual({
+                            summary: '',
+                        });
+                    },
+                },
             },
             {
                 title: 'error: unmatched tick',
                 command: '/jira issue view --project `P 1',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.TickValue);
-                    expect(parsed.binding?.label).toBe('view');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
-                    expect(parsed.incomplete).toBe('P 1');
-                    expect(parsed.incompleteStart).toBe(27);
-                    expect(parsed.values?.project).toBe(undefined);
-                    expect(parsed.values?.issue).toBe(undefined);
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.TickValue);
+                        expect(parsed.binding?.label).toBe('view');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
+                        expect(parsed.incomplete).toBe('P 1');
+                        expect(parsed.incompleteStart).toBe(27);
+                        expect(parsed.values?.project).toBe(undefined);
+                        expect(parsed.values?.issue).toBe(undefined);
+                    },
+                },
                 submit: {expectError: 'Matching tick quote expected before end of input.'},
             },
             {
                 title: 'error: unmatched quote',
                 command: '/jira issue view --project "P \\1',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.QuotedValue);
-                    expect(parsed.binding?.label).toBe('view');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
-                    expect(parsed.incomplete).toBe('P 1');
-                    expect(parsed.incompleteStart).toBe(27);
-                    expect(parsed.values?.project).toBe(undefined);
-                    expect(parsed.values?.issue).toBe(undefined);
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.QuotedValue);
+                        expect(parsed.binding?.label).toBe('view');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
+                        expect(parsed.incomplete).toBe('P 1');
+                        expect(parsed.incompleteStart).toBe(27);
+                        expect(parsed.values?.project).toBe(undefined);
+                        expect(parsed.values?.issue).toBe(undefined);
+                    },
+                },
                 submit: {expectError: 'Matching double quote expected before end of input.'},
             },
             {
                 title: 'missing required fields not a problem for parseCommand',
                 command: '/jira issue view --project "P 1"',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndQuotedValue);
-                    expect(parsed.binding?.label).toBe('view');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
-                    expect(parsed.incomplete).toBe('P 1');
-                    expect(parsed.incompleteStart).toBe(27);
-                    expect(parsed.values?.project).toBe(undefined);
-                    expect(parsed.values?.issue).toBe(undefined);
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndQuotedValue);
-                    expect(parsed.binding?.label).toBe('view');
-                    expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
-                    expect(parsed.values?.project).toBe('P 1');
-                    expect(parsed.values?.issue).toBe(undefined);
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndQuotedValue);
+                        expect(parsed.binding?.label).toBe('view');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
+                        expect(parsed.incomplete).toBe('P 1');
+                        expect(parsed.incompleteStart).toBe(27);
+                        expect(parsed.values?.project).toBe(undefined);
+                        expect(parsed.values?.issue).toBe(undefined);
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndQuotedValue);
+                        expect(parsed.binding?.label).toBe('view');
+                        expect(parsed.resolvedForm?.submit?.path).toBe('/view-issue');
+                        expect(parsed.values?.project).toBe('P 1');
+                        expect(parsed.values?.issue).toBe(undefined);
+                    },
+                },
             },
             {
                 title: 'error: invalid flag',
@@ -436,51 +472,63 @@ describe('AppCommandParser', () => {
             {
                 title: 'rest field',
                 command: '/jira issue rest hello world',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Rest);
-                    expect(parsed.binding?.label).toBe('rest');
-                    expect(parsed.incomplete).toBe('hello world');
-                    expect(parsed.values?.summary).toBe(undefined);
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Rest);
-                    expect(parsed.binding?.label).toBe('rest');
-                    expect(parsed.values?.summary).toBe('hello world');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Rest);
+                        expect(parsed.binding?.label).toBe('rest');
+                        expect(parsed.incomplete).toBe('hello world');
+                        expect(parsed.values?.summary).toBe(undefined);
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Rest);
+                        expect(parsed.binding?.label).toBe('rest');
+                        expect(parsed.values?.summary).toBe('hello world');
+                    },
+                },
             },
             {
                 title: 'rest field with other field',
                 command: '/jira issue rest --verbose true hello world',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Rest);
-                    expect(parsed.binding?.label).toBe('rest');
-                    expect(parsed.incomplete).toBe('hello world');
-                    expect(parsed.values?.summary).toBe(undefined);
-                    expect(parsed.values?.verbose).toBe('true');
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.Rest);
-                    expect(parsed.binding?.label).toBe('rest');
-                    expect(parsed.values?.summary).toBe('hello world');
-                    expect(parsed.values?.verbose).toBe('true');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Rest);
+                        expect(parsed.binding?.label).toBe('rest');
+                        expect(parsed.incomplete).toBe('hello world');
+                        expect(parsed.values?.summary).toBe(undefined);
+                        expect(parsed.values?.verbose).toBe('true');
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.Rest);
+                        expect(parsed.binding?.label).toBe('rest');
+                        expect(parsed.values?.summary).toBe('hello world');
+                        expect(parsed.values?.verbose).toBe('true');
+                    },
+                },
             },
             {
                 title: 'rest field as flag with other field',
                 command: '/jira issue rest --summary "hello world" --verbose true',
-                autocomplete: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('rest');
-                    expect(parsed.incomplete).toBe('true');
-                    expect(parsed.values?.summary).toBe('hello world');
-                    expect(parsed.values?.verbose).toBe(undefined);
-                }},
-                submit: {verify: (parsed: ParsedCommand): void => {
-                    expect(parsed.state).toBe(ParseState.EndValue);
-                    expect(parsed.binding?.label).toBe('rest');
-                    expect(parsed.values?.summary).toBe('hello world');
-                    expect(parsed.values?.verbose).toBe('true');
-                }},
+                autocomplete: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('rest');
+                        expect(parsed.incomplete).toBe('true');
+                        expect(parsed.values?.summary).toBe('hello world');
+                        expect(parsed.values?.verbose).toBe(undefined);
+                    },
+                },
+                submit: {
+                    verify: (parsed: ParsedCommand): void => {
+                        expect(parsed.state).toBe(ParseState.EndValue);
+                        expect(parsed.binding?.label).toBe('rest');
+                        expect(parsed.values?.summary).toBe('hello world');
+                        expect(parsed.values?.verbose).toBe('true');
+                    },
+                },
             },
             {
                 title: 'error: rest after rest field flag',
@@ -620,7 +668,6 @@ describe('AppCommandParser', () => {
                     Description: 'rest description',
                     type: 'commands',
                 },
-
             ]);
         });
 
@@ -883,7 +930,9 @@ describe('AppCommandParser', () => {
 
         test('create flag project dynamic select value', async () => {
             const f = Client4.executeAppCall;
-            Client4.executeAppCall = jest.fn().mockResolvedValue(Promise.resolve({type: AppCallResponseTypes.OK, data: {items: [{label: 'special-label', value: 'special-value'}]}}));
+            Client4.executeAppCall = jest
+                .fn()
+                .mockResolvedValue(Promise.resolve({type: AppCallResponseTypes.OK, data: {items: [{label: 'special-label', value: 'special-value'}]}}));
 
             const suggestions = await parser.getSuggestions('/jira issue create --project ');
             Client4.executeAppCall = f;
@@ -1019,7 +1068,9 @@ describe('AppCommandParser', () => {
         test('dynamic lookup test', async () => {
             const f = Client4.executeAppCall;
 
-            const mockedExecute = jest.fn().mockResolvedValue(Promise.resolve({type: AppCallResponseTypes.OK, data: {items: [{label: 'special-label', value: 'special-value'}]}}));
+            const mockedExecute = jest
+                .fn()
+                .mockResolvedValue(Promise.resolve({type: AppCallResponseTypes.OK, data: {items: [{label: 'special-label', value: 'special-value'}]}}));
             Client4.executeAppCall = mockedExecute;
 
             const suggestions = await parser.getSuggestions('/jira issue create --summary "The summary" --epic epic1 --project special');
@@ -1036,27 +1087,30 @@ describe('AppCommandParser', () => {
                 getOpenInModalOption('/jira issue create --summary "The summary" --epic epic1 --project special'),
             ]);
 
-            expect(mockedExecute).toHaveBeenCalledWith({
-                context: {
-                    app_id: 'jira',
-                    channel_id: 'current_channel_id',
-                    location: '/command/jira/issue/create',
-                    root_id: 'root_id',
-                    team_id: 'team_id',
-                },
-                expand: {},
-                path: '/create-issue-lookup',
-                query: 'special',
-                raw_command: '/jira issue create --summary "The summary" --epic epic1 --project special',
-                selected_field: 'project',
-                values: {
-                    summary: 'The summary',
-                    epic: {
-                        label: 'Dylan Epic',
-                        value: 'epic1',
+            expect(mockedExecute).toHaveBeenCalledWith(
+                {
+                    context: {
+                        app_id: 'jira',
+                        channel_id: 'current_channel_id',
+                        location: '/command/jira/issue/create',
+                        root_id: 'root_id',
+                        team_id: 'team_id',
+                    },
+                    expand: {},
+                    path: '/create-issue-lookup',
+                    query: 'special',
+                    raw_command: '/jira issue create --summary "The summary" --epic epic1 --project special',
+                    selected_field: 'project',
+                    values: {
+                        summary: 'The summary',
+                        epic: {
+                            label: 'Dylan Epic',
+                            value: 'epic1',
+                        },
                     },
                 },
-            }, false);
+                false,
+            );
         });
     });
 });

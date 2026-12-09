@@ -293,9 +293,7 @@ export const ChannelModerationTableRow = (props: ChannelModerationTableRow) => {
                         defaultMessage={channelModerationPermissionMessages?.title?.defaultMessage}
                     />
                 </div>
-                <div
-                    data-testid={channelModerationPermissionMessages?.description?.id?.replace(PERIOD_TO_SLASH_REGEX, '-')}
-                >
+                <div data-testid={channelModerationPermissionMessages?.description?.id?.replace(PERIOD_TO_SLASH_REGEX, '-')}>
                     <FormattedMessage
                         id={descriptionId}
                         defaultMessage={descriptionDefaultMessage}
@@ -303,9 +301,9 @@ export const ChannelModerationTableRow = (props: ChannelModerationTableRow) => {
                 </div>
                 {props.errorMessages}
             </td>
-            {props.guestAccountsEnabled &&
+            {props.guestAccountsEnabled && (
                 <td>
-                    {!isNil(props.guests) &&
+                    {!isNil(props.guests) && (
                         <Checkbox
                             data-testid={`${props.name}-${Roles.GUESTS}`}
                             aria-label={`${permissionTitle} ${formatMessage(channelModerationHeaderMessages.guests)}`}
@@ -313,11 +311,11 @@ export const ChannelModerationTableRow = (props: ChannelModerationTableRow) => {
                             disabled={Boolean(props.guestsDisabled || props.readOnly)}
                             onChange={() => props.onClick(props.name, Roles.GUESTS as ChannelModerationRoles)}
                         />
-                    }
+                    )}
                 </td>
-            }
+            )}
             <td>
-                {!isNil(props.members) &&
+                {!isNil(props.members) && (
                     <Checkbox
                         data-testid={`${props.name}-${Roles.MEMBERS}`}
                         aria-label={`${permissionTitle} ${formatMessage(channelModerationHeaderMessages.members)}`}
@@ -325,7 +323,7 @@ export const ChannelModerationTableRow = (props: ChannelModerationTableRow) => {
                         disabled={Boolean(props.membersDisabled || props.readOnly)}
                         onChange={() => props.onClick(props.name, Roles.MEMBERS as ChannelModerationRoles)}
                     />
-                }
+                )}
             </td>
         </tr>
     );
@@ -350,7 +348,9 @@ export default class ChannelModeration extends React.PureComponent<Props> {
         const isMembersDisabled = !entry.roles.members.enabled;
         let createPostsKey = '';
         if (entry.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.USE_CHANNEL_MENTIONS) {
-            const createPostsObject = this.props.channelPermissions && this.props.channelPermissions!.find((permission) => permission.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST);
+            const createPostsObject =
+                this.props.channelPermissions &&
+                this.props.channelPermissions!.find((permission) => permission.name === Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST);
             if (!createPostsObject!.roles.guests!.value && this.props.guestAccountsEnabled && !createPostsObject!.roles.members!.value) {
                 errorMessages.push(
                     <div
@@ -473,12 +473,13 @@ export default class ChannelModeration extends React.PureComponent<Props> {
                 id='channel_moderation'
                 title={channelModerationHeaderMessages.titleMessage}
                 subtitle={
-                    guestAccountsEnabled ? channelModerationHeaderMessages.subtitleMessageForMembersAndGuests : channelModerationHeaderMessages.subtitleMessageForMembers
+                    guestAccountsEnabled
+                        ? channelModerationHeaderMessages.subtitleMessageForMembersAndGuests
+                        : channelModerationHeaderMessages.subtitleMessageForMembers
                 }
             >
                 <div className='channel-moderation'>
                     <div className='channel-moderation--body'>
-
                         <table
                             id='channel_moderation_table'
                             className='channel-moderation--table'
@@ -491,13 +492,13 @@ export default class ChannelModeration extends React.PureComponent<Props> {
                                             defaultMessage='Permissions'
                                         />
                                     </th>
-                                    {guestAccountsEnabled &&
+                                    {guestAccountsEnabled && (
                                         <th>
-                                            <FormattedMessage {...channelModerationHeaderMessages.guests}/>
+                                            <FormattedMessage {...channelModerationHeaderMessages.guests} />
                                         </th>
-                                    }
+                                    )}
                                     <th>
-                                        <FormattedMessage {...channelModerationHeaderMessages.members}/>
+                                        <FormattedMessage {...channelModerationHeaderMessages.members} />
                                     </th>
                                 </tr>
                             </thead>
@@ -518,10 +519,8 @@ export default class ChannelModeration extends React.PureComponent<Props> {
                                         />
                                     );
                                 })}
-
                             </tbody>
                         </table>
-
                     </div>
                 </div>
             </AdminPanel>

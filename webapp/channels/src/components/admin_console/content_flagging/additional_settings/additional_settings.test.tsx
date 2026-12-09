@@ -22,7 +22,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
     };
 
     test('should render with initial values', () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         expect(screen.getByText('Additional Settings')).toBeInTheDocument();
         expect(screen.getByText('Configure how you want the quarantine to behave')).toBeInTheDocument();
@@ -33,14 +33,14 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
     });
 
     test('should render initial reason options', () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         expect(screen.getByText('Spam')).toBeInTheDocument();
         expect(screen.getByText('Inappropriate')).toBeInTheDocument();
     });
 
     test('should have correct initial radio button states', () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         // Reporter comment required - should be false
         expect(screen.getByTestId('requireReporterComment_false')).toBeChecked();
@@ -56,7 +56,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
     });
 
     test('should call onChange when reporter comment requirement changes', async () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         await userEvent.click(screen.getByTestId('requireReporterComment_true'));
 
@@ -67,7 +67,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
     });
 
     test('should call onChange when reviewer comment requirement changes', async () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         await userEvent.click(screen.getByTestId('requireReviewerComment_false'));
 
@@ -78,7 +78,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
     });
 
     test('should call onChange when hide flagged content setting changes', async () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         await userEvent.click(screen.getByTestId('hideFlaggedPosts_true'));
 
@@ -97,7 +97,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...propsWithEmptyReasons}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...propsWithEmptyReasons} />);
 
         expect(screen.getByText('Reasons for quarantine')).toBeInTheDocument();
         expect(screen.queryByText('Spam')).not.toBeInTheDocument();
@@ -115,7 +115,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...propsAllTrue}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...propsAllTrue} />);
 
         expect(screen.getByTestId('requireReporterComment_true')).toBeChecked();
         expect(screen.getByTestId('requireReviewerComment_true')).toBeChecked();
@@ -133,7 +133,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
             },
         };
 
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...propsAllFalse}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...propsAllFalse} />);
 
         expect(screen.getByTestId('requireReporterComment_false')).toBeChecked();
         expect(screen.getByTestId('requireReviewerComment_false')).toBeChecked();
@@ -141,7 +141,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
     });
 
     test('should render CreatableReactSelect with correct props', () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         const selectInput = screen.getByRole('combobox');
         expect(selectInput).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('ContentFlaggingAdditionalSettingsSection', () => {
     });
 
     test('should maintain state consistency across multiple changes', async () => {
-        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingAdditionalSettingsSection {...defaultProps} />);
 
         // Change reporter comment requirement
         await userEvent.click(screen.getByTestId('requireReporterComment_true'));

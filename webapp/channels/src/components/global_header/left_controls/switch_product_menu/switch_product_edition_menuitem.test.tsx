@@ -44,7 +44,7 @@ describe('ProductSwitcherEditionFooter', () => {
             },
         };
 
-        renderWithContext(<ProductSwitcherEditionFooter/>, state);
+        renderWithContext(<ProductSwitcherEditionFooter />, state);
 
         expect(screen.queryByText('Team Edition')).not.toBeInTheDocument();
         expect(screen.queryByText('Entry Edition')).not.toBeInTheDocument();
@@ -58,7 +58,7 @@ describe('ProductSwitcherEditionFooter', () => {
             },
         };
 
-        renderWithContext(<ProductSwitcherEditionFooter/>, state);
+        renderWithContext(<ProductSwitcherEditionFooter />, state);
 
         expect(screen.getByText('Team Edition')).toBeInTheDocument();
         expect(screen.getByText(/unsupported/)).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe('ProductSwitcherEditionFooter', () => {
             },
         };
 
-        renderWithContext(<ProductSwitcherEditionFooter/>, state);
+        renderWithContext(<ProductSwitcherEditionFooter />, state);
 
         expect(screen.getByText('Entry Edition')).toBeInTheDocument();
     });

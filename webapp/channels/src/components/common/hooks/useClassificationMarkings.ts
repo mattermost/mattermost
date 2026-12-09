@@ -27,9 +27,7 @@ import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 // field in the store. linked_field_id is what distinguishes the channel field
 // from the template it inherits its options from.
 function selectChannelClassificationField(state: GlobalState): PropertyField | undefined {
-    return getChannelAttributeFields(state).find(
-        (f) => f.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME && Boolean(f.linked_field_id),
-    );
+    return getChannelAttributeFields(state).find((f) => f.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME && Boolean(f.linked_field_id));
 }
 
 export type ClassificationMarkingsState = {
@@ -51,9 +49,7 @@ export type ClassificationMarkingsState = {
 export default function useClassificationMarkings({skipFetch = false}: {skipFetch?: boolean} = {}): ClassificationMarkingsState {
     const dispatch = useDispatch();
 
-    const featureEnabled = useSelector(
-        (state: GlobalState) => getFeatureFlagValue(state, 'ClassificationMarkings') === 'true',
-    );
+    const featureEnabled = useSelector((state: GlobalState) => getFeatureFlagValue(state, 'ClassificationMarkings') === 'true');
     const license = useSelector(getLicense);
     const hasAdvancedLicense = isMinimumEnterpriseAdvancedLicense(license);
     const channelField = useSelector(selectChannelClassificationField) ?? null;
@@ -63,11 +59,12 @@ export default function useClassificationMarkings({skipFetch = false}: {skipFetc
             return;
         }
         if (!channelField) {
-            dispatch(fetchPropertyFields(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-                {targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE, targetId: CLASSIFICATIONS_FIELD_TARGET_ID},
-            )).catch(() => {});
+            dispatch(
+                fetchPropertyFields(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, {
+                    targetType: CLASSIFICATIONS_FIELD_TARGET_TYPE,
+                    targetId: CLASSIFICATIONS_FIELD_TARGET_ID,
+                }),
+            ).catch(() => {});
         }
     }, [skipFetch, featureEnabled, hasAdvancedLicense, channelField, dispatch]);
 

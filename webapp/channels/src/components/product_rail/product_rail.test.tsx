@@ -86,20 +86,29 @@ const boardKind: ChannelKindRegistration = {
     matcher: (_state, channel) => channel.id === roadmap.id || channel.id === bugs.id,
 };
 
-const railProduct = (name: string, pluginId: string): ProductComponent => ({...TestHelper.makeProduct(name), pluginId, baseURL: `/${pluginId}`, switcherLinkURL: `/${pluginId}`});
+const railProduct = (name: string, pluginId: string): ProductComponent => ({
+    ...TestHelper.makeProduct(name),
+    pluginId,
+    baseURL: `/${pluginId}`,
+    switcherLinkURL: `/${pluginId}`,
+});
 const agents = railProduct('Agents', 'mattermost-ai');
 const playbooks = railProduct('Playbooks', 'playbooks');
 
 function getBoardsState(currentChannelId: string, section: ProductRailSection = 'channels'): DeepPartial<GlobalState> {
     const channels = [townSquare, roadmap, bugs];
-    const member = (channelId: string, mentions: number) => TestHelper.getChannelMembershipMock({
-        channel_id: channelId,
-        user_id: user.id,
-        mention_count: mentions,
-        mention_count_root: mentions,
-        msg_count: 0,
-        msg_count_root: 0,
-    }, {});
+    const member = (channelId: string, mentions: number) =>
+        TestHelper.getChannelMembershipMock(
+            {
+                channel_id: channelId,
+                user_id: user.id,
+                mention_count: mentions,
+                mention_count_root: mentions,
+                msg_count: 0,
+                msg_count_root: 0,
+            },
+            {},
+        );
 
     const state = getState();
     return {
@@ -119,7 +128,6 @@ function getBoardsState(currentChannelId: string, section: ProductRailSection = 
             },
         },
         plugins: {
-
             // ChannelKind registrations come with the Boards plugin API, which the state type
             // doesn't know about yet.
             components: {
@@ -148,7 +156,7 @@ function inPlaybooks(state: DeepPartial<GlobalState>): DeepPartial<GlobalState> 
 let lastStore: ReturnType<typeof renderWithContext>['store'];
 
 function renderAt(pathname: string, state: DeepPartial<GlobalState>) {
-    const result = renderWithContext(<ProductRail/>, state, {history: createMemoryHistory({initialEntries: [pathname]})});
+    const result = renderWithContext(<ProductRail />, state, {history: createMemoryHistory({initialEntries: [pathname]})});
     lastStore = result.store;
     return result;
 }
@@ -177,7 +185,7 @@ describe('ProductRail', () => {
         expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
     });
 
-    test('should link Channels to the team\'s default channel, leaving Threads to the channel sidebar', () => {
+    test("should link Channels to the team's default channel, leaving Threads to the channel sidebar", () => {
         renderAt('/team-one/channels/town-square', getState());
 
         // Not the team's root, which can redirect into Threads.
@@ -234,7 +242,10 @@ describe('ProductRail', () => {
         test('should open the boards empty state when the user is in no boards, and mark Boards active there', () => {
             const state = getBoardsState(townSquare.id, 'boards');
             const channels = state.entities!.channels!;
-            const noBoards = {...state, entities: {...state.entities, channels: {...channels, myMembers: {[townSquare.id]: channels.myMembers![townSquare.id]}}}};
+            const noBoards = {
+                ...state,
+                entities: {...state.entities, channels: {...channels, myMembers: {[townSquare.id]: channels.myMembers![townSquare.id]}}},
+            };
 
             renderAt('/team-one/boards', noBoards);
 
@@ -293,7 +304,13 @@ describe('ProductRail', () => {
                     channels: {
                         ...channels,
                         channels: {...channels.channels, [dm.id]: dm},
-                        myMembers: {...channels.myMembers, [dm.id]: TestHelper.getChannelMembershipMock({channel_id: dm.id, user_id: user.id, mention_count: 2, mention_count_root: 2, msg_count: 0, msg_count_root: 0}, {})},
+                        myMembers: {
+                            ...channels.myMembers,
+                            [dm.id]: TestHelper.getChannelMembershipMock(
+                                {channel_id: dm.id, user_id: user.id, mention_count: 2, mention_count_root: 2, msg_count: 0, msg_count_root: 0},
+                                {},
+                            ),
+                        },
                         messageCounts: {...channels.messageCounts, [dm.id]: {total: 2, root: 2}},
                     },
                 },
@@ -315,7 +332,13 @@ describe('ProductRail', () => {
                 plugins: {
                     components: {
                         Product: [playbooks],
-                        ChannelKind: [{...boardKind, matcher: (_state: GlobalState, channel: {id: string}) => channel.id === 'dm' || channel.id === roadmap.id || channel.id === bugs.id}],
+                        ChannelKind: [
+                            {
+                                ...boardKind,
+                                matcher: (_state: GlobalState, channel: {id: string}) =>
+                                    channel.id === 'dm' || channel.id === roadmap.id || channel.id === bugs.id,
+                            },
+                        ],
                     } as unknown as GlobalState['plugins']['components'],
                 },
             });
@@ -326,10 +349,13 @@ describe('ProductRail', () => {
 
         test('should count their mentions on Channels, without boards', () => {
             const state = getBoardsState(townSquare.id);
-            renderAt('/playbooks', withDirectMessage({
-                ...state,
-                plugins: {components: {Product: [playbooks], ChannelKind: []} as unknown as GlobalState['plugins']['components']},
-            }));
+            renderAt(
+                '/playbooks',
+                withDirectMessage({
+                    ...state,
+                    plugins: {components: {Product: [playbooks], ChannelKind: []} as unknown as GlobalState['plugins']['components']},
+                }),
+            );
 
             // Town square's 1, the boards' (now plain channels) 4 and the direct message's 2.
             expect(screen.getByRole('link', {name: /Channels/})).toHaveTextContent('7');
@@ -376,14 +402,16 @@ describe('ProductRail', () => {
             renderAt('/team-one/channels/town-square', getBoardsState(townSquare.id));
 
             const items = [...document.querySelectorAll('.ProductRail .ProductRail__item')].map((item) => item.id);
-            expect(items).toEqual([
-                'product-rail-item-channels',
-                'product-rail-item-boards',
-            ]);
+            expect(items).toEqual(['product-rail-item-channels', 'product-rail-item-boards']);
         });
 
         test('should follow Boards with Agents and Playbooks, then list other products', () => {
-            const product = (name: string, pluginId: string) => ({...TestHelper.makeProduct(name), pluginId, baseURL: `/${pluginId}`, switcherLinkURL: `/${pluginId}`});
+            const product = (name: string, pluginId: string) => ({
+                ...TestHelper.makeProduct(name),
+                pluginId,
+                baseURL: `/${pluginId}`,
+                switcherLinkURL: `/${pluginId}`,
+            });
             const state = getBoardsState(townSquare.id);
             renderAt('/team-one/channels/town-square', {
                 ...state,
@@ -413,7 +441,12 @@ describe('ProductRail', () => {
                     ...state.entities,
                     preferences: {
                         myPreferences: {
-                            'sidebar_settings--show_boards_in_channels': {category: 'sidebar_settings', name: 'show_boards_in_channels', user_id: user.id, value: 'true'},
+                            'sidebar_settings--show_boards_in_channels': {
+                                category: 'sidebar_settings',
+                                name: 'show_boards_in_channels',
+                                user_id: user.id,
+                                value: 'true',
+                            },
                         },
                     },
                 },
@@ -466,12 +499,18 @@ describe('ProductRail', () => {
         });
 
         test('should set aside a Threads path an earlier build saved for Channels or Boards', () => {
-            localStorage.setItem(`product_rail_last_paths_${user.id}`, JSON.stringify({
-                channels: {[team.id]: '/team-one/threads/thread2'},
-                boards: {[team.id]: '/team-one/threads'},
-            }));
+            localStorage.setItem(
+                `product_rail_last_paths_${user.id}`,
+                JSON.stringify({
+                    channels: {[team.id]: '/team-one/threads/thread2'},
+                    boards: {[team.id]: '/team-one/threads'},
+                }),
+            );
 
-            renderAt('/mattermost-ai', {...getBoardsState(townSquare.id), plugins: {components: {Product: [agents], ChannelKind: [boardKind]} as unknown as GlobalState['plugins']['components']}});
+            renderAt('/mattermost-ai', {
+                ...getBoardsState(townSquare.id),
+                plugins: {components: {Product: [agents], ChannelKind: [boardKind]} as unknown as GlobalState['plugins']['components']},
+            });
 
             expect(screen.getByRole('link', {name: /Channels/})).toHaveAttribute('href', '/team-one/channels/town-square');
             expect(screen.getByRole('link', {name: /Boards/})).toHaveAttribute('href', '/team-one/channels/bugs');
@@ -491,10 +530,13 @@ describe('ProductRail', () => {
         });
 
         test('should restore where each item was from an earlier session', () => {
-            localStorage.setItem(`product_rail_last_paths_${user.id}`, JSON.stringify({
-                boards: {[team.id]: '/team-one/channels/bugs'},
-                product: {[team.id]: '/team-one/somewhere'},
-            }));
+            localStorage.setItem(
+                `product_rail_last_paths_${user.id}`,
+                JSON.stringify({
+                    boards: {[team.id]: '/team-one/channels/bugs'},
+                    product: {[team.id]: '/team-one/somewhere'},
+                }),
+            );
 
             renderAt('/team-one/channels/town-square', getBoardsState(townSquare.id));
 
@@ -508,11 +550,14 @@ describe('ProductRail', () => {
         });
 
         test('should keep only well-formed saved paths', () => {
-            localStorage.setItem(`product_rail_last_paths_${user.id}`, JSON.stringify({
-                boards: {[team.id]: 42},
-                threads: 'not an object',
-                channels: {[team.id]: '/team-one/channels/town-square'},
-            }));
+            localStorage.setItem(
+                `product_rail_last_paths_${user.id}`,
+                JSON.stringify({
+                    boards: {[team.id]: 42},
+                    threads: 'not an object',
+                    channels: {[team.id]: '/team-one/channels/town-square'},
+                }),
+            );
 
             // On a board, so Boards is filed under and Channels keeps its saved path.
             renderAt('/team-one/channels/bugs', getBoardsState(bugs.id));
@@ -552,10 +597,12 @@ describe('ProductRail', () => {
 
             await userEvent.click(screen.getByRole('button', {name: 'Show team sidebar'}));
 
-            expect(mockSavePreferences).toHaveBeenCalledWith(user.id, [expect.objectContaining({
-                name: 'hide_team_sidebar',
-                value: 'false',
-            })]);
+            expect(mockSavePreferences).toHaveBeenCalledWith(user.id, [
+                expect.objectContaining({
+                    name: 'hide_team_sidebar',
+                    value: 'false',
+                }),
+            ]);
         });
 
         test('should offer no way back to a team sidebar a user with one team never has', () => {
@@ -564,7 +611,7 @@ describe('ProductRail', () => {
             expect(screen.queryByRole('button', {name: 'Show team sidebar'})).not.toBeInTheDocument();
         });
 
-        test('should leave the team sidebar\'s button to it while it shows', () => {
+        test("should leave the team sidebar's button to it while it shows", () => {
             const state = getState();
             renderAt('/team-one/channels/town-square', {
                 ...state,
@@ -607,7 +654,7 @@ describe('ProductRail', () => {
 
         test('should open the boards empty state from another product, with the Boards sidebar', async () => {
             const history = createMemoryHistory({initialEntries: ['/mattermost-ai']});
-            const {store} = renderWithContext(<ProductRail/>, getNoBoardsState(), {history});
+            const {store} = renderWithContext(<ProductRail />, getNoBoardsState(), {history});
 
             await userEvent.click(screen.getByRole('link', {name: /Boards/}));
 
@@ -626,7 +673,12 @@ describe('ProductRail', () => {
                     ...state.entities,
                     preferences: {
                         myPreferences: {
-                            'sidebar_settings--product_rail_hidden_items': {category: 'sidebar_settings', name: 'product_rail_hidden_items', user_id: user.id, value: JSON.stringify(hidden)},
+                            'sidebar_settings--product_rail_hidden_items': {
+                                category: 'sidebar_settings',
+                                name: 'product_rail_hidden_items',
+                                user_id: user.id,
+                                value: JSON.stringify(hidden),
+                            },
                         },
                     },
                 },
@@ -644,11 +696,7 @@ describe('ProductRail', () => {
         test('should list hidden items in the More menu at the end of the rail', async () => {
             renderAt('/team-one/channels/town-square', getHiddenState(['boards', 'mattermost-ai']));
 
-            expect(railItemIds()).toEqual([
-                'product-rail-item-channels',
-                'product-rail-item-playbooks',
-                'product-rail-item-more',
-            ]);
+            expect(railItemIds()).toEqual(['product-rail-item-channels', 'product-rail-item-playbooks', 'product-rail-item-more']);
 
             await userEvent.click(screen.getByRole('button', {name: /More products/}));
 
@@ -720,7 +768,7 @@ describe('ProductRail', () => {
             expect(historyPush).not.toHaveBeenCalled();
         });
 
-        test('should reach a row\'s pin button with the keyboard and pin without opening the product', async () => {
+        test("should reach a row's pin button with the keyboard and pin without opening the product", async () => {
             const historyPush = (global as unknown as {historyMock: {push: jest.Mock}}).historyMock.push;
             historyPush.mockClear();
             renderAt('/team-one/channels/town-square', getHiddenState(['boards', 'mattermost-ai']));
@@ -751,14 +799,17 @@ describe('ProductRail', () => {
 
             // The save is mocked, so the preference arrives as the server would echo it.
             act(() => {
-                store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [{category: 'sidebar_settings', name: 'product_rail_hidden_items', user_id: user.id, value: '[]'}]});
+                store.dispatch({
+                    type: PreferenceTypes.RECEIVED_PREFERENCES,
+                    data: [{category: 'sidebar_settings', name: 'product_rail_hidden_items', user_id: user.id, value: '[]'}],
+                });
             });
 
             expect(screen.queryByRole('button', {name: /More products/})).not.toBeInTheDocument();
             await waitFor(() => expect(screen.getByRole('link', {name: /Boards/})).toHaveFocus());
         });
 
-        test('should keep a plugin\'s other products unpinned when pinning one unpinned by its bare plugin id', async () => {
+        test("should keep a plugin's other products unpinned when pinning one unpinned by its bare plugin id", async () => {
             const state = getHiddenState(['mattermost-ai']);
             renderAt('/team-one/channels/town-square', {
                 ...state,
@@ -806,7 +857,12 @@ describe('ProductRail', () => {
                     ...state.entities,
                     preferences: {
                         myPreferences: {
-                            'sidebar_settings--product_rail_hidden_items': {category: 'sidebar_settings', name: 'product_rail_hidden_items', user_id: user.id, value},
+                            'sidebar_settings--product_rail_hidden_items': {
+                                category: 'sidebar_settings',
+                                name: 'product_rail_hidden_items',
+                                user_id: user.id,
+                                value,
+                            },
                         },
                     },
                 },
@@ -851,7 +907,13 @@ describe('ProductRail', () => {
         });
 
         test.each([
-            ['up past a neighbour', ['threads', 'channels', 'mattermost-ai', 'playbooks'], 2, 1, ['threads', 'mattermost-ai', 'channels', 'boards', 'playbooks']],
+            [
+                'up past a neighbour',
+                ['threads', 'channels', 'mattermost-ai', 'playbooks'],
+                2,
+                1,
+                ['threads', 'mattermost-ai', 'channels', 'boards', 'playbooks'],
+            ],
             ['to the end', ['threads', 'channels', 'mattermost-ai', 'playbooks'], 0, 3, ['channels', 'boards', 'mattermost-ai', 'playbooks', 'threads']],
             ['to the top', ['threads', 'channels', 'mattermost-ai', 'playbooks'], 3, 0, ['playbooks', 'threads', 'channels', 'boards', 'mattermost-ai']],
         ])('should move an item %s, keeping items in More in place', (_case, railIds, from, to, expected) => {
@@ -881,7 +943,7 @@ describe('ProductRail', () => {
             expect(railItemIds()).toEqual(['channels', 'boards', 'mattermost-ai:/agents-one', 'more']);
         });
 
-        test('should not let a plugin\'s remaining product take on another\'s preferences', () => {
+        test("should not let a plugin's remaining product take on another's preferences", () => {
             // Unpinned while the plugin had two products; the other one is still pinned.
             const state = getOrderState({hidden: ['mattermost-ai:/agents-one']});
             renderAt('/team-one/channels/town-square', {
@@ -910,7 +972,7 @@ describe('ProductRail', () => {
             expect(railItemIds()).toEqual(['channels', 'boards', 'mattermost-ai:/agents-two', 'more']);
         });
 
-        test('should keep a product\'s place when its plugin adds another product', () => {
+        test("should keep a product's place when its plugin adds another product", () => {
             const state = getOrderState({order: ['mattermost-ai:/agents-one', 'threads']});
             const agentsOne = {...railProduct('Agents One', 'mattermost-ai'), baseURL: '/agents-one', switcherLinkURL: '/agents-one'};
             const agentsTwo = {...railProduct('Agents Two', 'mattermost-ai'), baseURL: '/agents-two', switcherLinkURL: '/agents-two'};

@@ -15,12 +15,7 @@ type Props = {
 
 const noop = () => {};
 
-function BookmarkDeleteModal({
-    displayName,
-    onExited,
-    onCancel,
-    onConfirm,
-}: Props) {
+function BookmarkDeleteModal({displayName, onExited, onCancel, onConfirm}: Props) {
     const {formatMessage} = useIntl();
 
     const title = formatMessage({

@@ -4,12 +4,7 @@
 import {useEffect, useState, useMemo} from 'react';
 
 import {timerTicker} from 'utils/burn_on_read_timer_ticker';
-import {
-    calculateRemainingTime,
-    formatTimeRemaining,
-    isTimerExpired,
-    isTimerInWarningState,
-} from 'utils/burn_on_read_timer_utils';
+import {calculateRemainingTime, formatTimeRemaining, isTimerExpired, isTimerInWarningState} from 'utils/burn_on_read_timer_utils';
 
 interface TimerState {
     remainingMs: number;

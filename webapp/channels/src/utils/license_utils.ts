@@ -66,7 +66,7 @@ export function isTrialLicense(license: ClientLicense) {
     const timeDiff = parseInt(license.ExpiresAt, 10) - parseInt(license.StartsAt, 10);
 
     // 30 days + 8 hours
-    const trialLicenseDuration = (1000 * 60 * 60 * 24 * 30) + (1000 * 60 * 60 * 8);
+    const trialLicenseDuration = 1000 * 60 * 60 * 24 * 30 + 1000 * 60 * 60 * 8;
 
     return timeDiff === trialLicenseDuration;
 }
@@ -85,11 +85,11 @@ export function getIsGovSku(license: ClientLicense) {
 
 export const isEnterpriseLicense = (license?: ClientLicense) => {
     switch (license?.SkuShortName) {
-    case LicenseSkus.Enterprise:
-    case LicenseSkus.E20:
-    case LicenseSkus.EnterpriseAdvanced:
-    case LicenseSkus.Entry:
-        return true;
+        case LicenseSkus.Enterprise:
+        case LicenseSkus.E20:
+        case LicenseSkus.EnterpriseAdvanced:
+        case LicenseSkus.Entry:
+            return true;
     }
 
     return false;
@@ -110,7 +110,7 @@ export const licenseSKUWithFirstLetterCapitalized = (license: ClientLicense) => 
 };
 
 export function isEnterpriseOrSKUStarterFree(license: ClientLicense, isEnterpriseReady: boolean) {
-    const isSelfHostedStarter = isEnterpriseReady && (license.IsLicensed === 'false');
+    const isSelfHostedStarter = isEnterpriseReady && license.IsLicensed === 'false';
 
     const isStarterSKULicense = license.IsLicensed === 'true' && license.SelfHostedProducts === SelfHostedProducts.STARTER;
 

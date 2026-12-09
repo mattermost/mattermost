@@ -13,10 +13,7 @@ import {TrialPeriodDays} from 'utils/constants';
 import {getRemainingDaysFromFutureTimestamp} from 'utils/utils';
 
 import FeatureList from './feature_list';
-import {
-    PlanDetailsTopElements,
-    currentPlanText,
-} from './plan_details';
+import {PlanDetailsTopElements, currentPlanText} from './plan_details';
 
 import './plan_details.scss';
 
@@ -27,10 +24,7 @@ type Props = {
 const PlanDetails = ({isFreeTrial, subscriptionPlan}: Props) => {
     const subscription = useSelector(getCloudSubscription);
     const product = useSelector(getSubscriptionProduct);
-    const daysLeftOnTrial = Math.min(
-        getRemainingDaysFromFutureTimestamp(subscription?.trial_end_at),
-        TrialPeriodDays.TRIAL_30_DAYS,
-    );
+    const daysLeftOnTrial = Math.min(getRemainingDaysFromFutureTimestamp(subscription?.trial_end_at), TrialPeriodDays.TRIAL_30_DAYS);
     const userCount = useGetTotalUsersNoBots();
 
     if (!product || !userCount) {
@@ -52,9 +46,7 @@ const PlanDetails = ({isFreeTrial, subscriptionPlan}: Props) => {
                     defaultMessage='Plan details'
                 />
             </div>
-            <FeatureList
-                subscriptionPlan={subscriptionPlan}
-            />
+            <FeatureList subscriptionPlan={subscriptionPlan} />
             {currentPlanText(isFreeTrial)}
         </div>
     );

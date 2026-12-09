@@ -57,10 +57,7 @@ describe('components/sidebar/sidebar_category/sidebar_category_menu', () => {
     };
 
     test('should render and contain correct buttons', async () => {
-        renderWithContext(
-            <SidebarCategoryMenu {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<SidebarCategoryMenu {...baseProps} />, initialState);
 
         // Open the menu
         await userEvent.click(screen.getByRole('button', {name: /custom_category_1 category options/i}));
@@ -80,10 +77,7 @@ describe('components/sidebar/sidebar_category/sidebar_category_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarCategoryMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<SidebarCategoryMenu {...props} />, initialState);
 
         // Open the menu
         await userEvent.click(screen.getByRole('button', {name: /custom_category_1 category options/i}));
@@ -101,10 +95,7 @@ describe('components/sidebar/sidebar_category/sidebar_category_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarCategoryMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<SidebarCategoryMenu {...props} />, initialState);
 
         // Open the menu
         await userEvent.click(screen.getByRole('button', {name: /custom_category_1 category options/i}));
@@ -121,10 +112,7 @@ describe('components/sidebar/sidebar_category/sidebar_category_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarCategoryMenu {...props}/>,
-            initialState,
-        );
+        renderWithContext(<SidebarCategoryMenu {...props} />, initialState);
 
         // Open the menu
         await userEvent.click(screen.getByRole('button', {name: /custom_category_1 category options/i}));

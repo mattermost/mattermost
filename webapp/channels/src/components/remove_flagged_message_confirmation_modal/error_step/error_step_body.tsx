@@ -22,13 +22,7 @@ type BodyProps = {
     onRetry: () => void;
 };
 
-export default function ErrorStepBody({
-    action,
-    flaggedPost,
-    reportingUser,
-    contentFlaggingConfig,
-    onRetry,
-}: BodyProps) {
+export default function ErrorStepBody({action, flaggedPost, reportingUser, contentFlaggingConfig, onRetry}: BodyProps) {
     const {formatMessage} = useIntl();
     const tryAgainText = formatMessage({
         id: 'keep_remove_quarantined_content_modal.try_again.button_text',
@@ -46,7 +40,7 @@ export default function ErrorStepBody({
             <ReportNotice
                 variant='warning'
                 testId='error-section'
-                icon={<span className='icon icon-information-outline'/>}
+                icon={<span className='icon icon-information-outline' />}
                 title={
                     <FormattedMessage
                         id='keep_remove_quarantined_content_modal.error.title'

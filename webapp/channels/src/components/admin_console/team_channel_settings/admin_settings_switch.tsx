@@ -28,16 +28,7 @@ type Props = {
  * Preserves both `data-testid={id}` (wrapper, for Cypress) and
  * `data-testid={`${id}-button`}` (on the switch input, for unit tests).
  */
-const AdminSettingsSwitch = ({
-    id,
-    children,
-    secondaryLabel,
-    checked,
-    onChange,
-    last,
-    disabled,
-    footer,
-}: Props): JSX.Element => (
+const AdminSettingsSwitch = ({id, children, secondaryLabel, checked, onChange, last, disabled, footer}: Props): JSX.Element => (
     <>
         <div data-testid={id}>
             <Switch
@@ -57,7 +48,7 @@ const AdminSettingsSwitch = ({
         {footer}
         {!last && (
             <div className='section-separator'>
-                <hr className='separator__hr'/>
+                <hr className='separator__hr' />
             </div>
         )}
     </>

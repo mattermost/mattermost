@@ -12,7 +12,7 @@ import ExternalImage from './external_image';
 describe('ExternalImage', () => {
     // Real callers treat an empty src as "don't render the image", as does this mock
     const baseProps = {
-        children: jest.fn((src) => (src ? <img src={src}/> : <span/>)),
+        children: jest.fn((src) => (src ? <img src={src} /> : <span />)),
         enableSVGs: true,
         imageMetadata: {
             format: 'png',
@@ -25,7 +25,7 @@ describe('ExternalImage', () => {
     };
 
     test('should render an image', () => {
-        const {container} = render(<ExternalImage {...baseProps}/>);
+        const {container} = render(<ExternalImage {...baseProps} />);
 
         expect(baseProps.children).toHaveBeenCalledWith(baseProps.src);
         expect(container.querySelector('img')).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('ExternalImage', () => {
             imageMetadata: undefined,
         };
 
-        const {container} = render(<ExternalImage {...props}/>);
+        const {container} = render(<ExternalImage {...props} />);
 
         expect(baseProps.children).toHaveBeenCalledWith(baseProps.src);
         expect(container.querySelector('img')).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe('ExternalImage', () => {
             src: 'https://example.com/logo.svg',
         };
 
-        const {container} = render(<ExternalImage {...props}/>);
+        const {container} = render(<ExternalImage {...props} />);
 
         expect(props.children).toHaveBeenCalledWith(props.src);
         expect(container.querySelector('img')).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe('ExternalImage', () => {
             src: 'https://example.com/logo.svg',
         };
 
-        const {container} = render(<ExternalImage {...props}/>);
+        const {container} = render(<ExternalImage {...props} />);
 
         expect(props.children).toHaveBeenCalledWith('');
         expect(container.querySelector('img')).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('ExternalImage', () => {
             hasImageProxy: true,
         };
 
-        const {container} = render(<ExternalImage {...props}/>);
+        const {container} = render(<ExternalImage {...props} />);
 
         expect(props.children).toHaveBeenCalledWith(Client4.getBaseRoute() + '/image?url=' + encodeURIComponent(props.src));
         expect(container.querySelector('img')).toBeInTheDocument();

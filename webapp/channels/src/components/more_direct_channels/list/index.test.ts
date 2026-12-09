@@ -43,14 +43,8 @@ describe('makeGetOptions', () => {
     test('should return the same result when called with the same arguments', () => {
         const getOptions = makeGetOptions();
 
-        const users = [
-            TestHelper.fakeUserWithId(),
-            TestHelper.fakeUserWithId(),
-            TestHelper.fakeUserWithId(),
-        ];
-        const values = [
-            TestHelper.fakeUserWithId(),
-        ] as OptionValue[];
+        const users = [TestHelper.fakeUserWithId(), TestHelper.fakeUserWithId(), TestHelper.fakeUserWithId()];
+        const values = [TestHelper.fakeUserWithId()] as OptionValue[];
 
         expect(getOptions(baseState, users, values)).toBe(getOptions(baseState, users, values));
     });
@@ -96,11 +90,7 @@ describe('makeGetOptions', () => {
             },
         });
 
-        const users = [
-            user1,
-            user2,
-            deletedUser,
-        ];
+        const users = [user1, user2, deletedUser];
         const values: OptionValue[] = [];
 
         // Results are sorted by last_post_at descending
@@ -157,11 +147,7 @@ describe('makeGetOptions', () => {
             },
         });
 
-        const users = [
-            user1,
-            user2,
-            deletedUser,
-        ];
+        const users = [user1, user2, deletedUser];
         const values: OptionValue[] = [];
 
         // Results are sorted by last_post_at descending
@@ -405,10 +391,7 @@ describe('makeGetOptions', () => {
         const values: OptionValue[] = [];
 
         // Results are sorted by last_post_at descending
-        expect(getOptions(state, users, values)).toEqual([
-            gmChannel2WithProfiles,
-            gmChannel1WithProfiles,
-        ]);
+        expect(getOptions(state, users, values)).toEqual([gmChannel2WithProfiles, gmChannel1WithProfiles]);
 
         state = mergeObjects(state, {
             views: {
@@ -418,11 +401,7 @@ describe('makeGetOptions', () => {
             },
         });
 
-        expect(getOptions(state, users, values)).toEqual([
-            gmChannel3WithProfiles,
-            gmChannel2WithProfiles,
-            gmChannel1WithProfiles,
-        ]);
+        expect(getOptions(state, users, values)).toEqual([gmChannel3WithProfiles, gmChannel2WithProfiles, gmChannel1WithProfiles]);
 
         state = mergeObjects(state, {
             views: {
@@ -497,44 +476,28 @@ describe('makeGetOptions', () => {
             },
         });
 
-        const users = [
-            user1,
-            user2,
-            user3,
-        ];
+        const users = [user1, user2, user3];
 
         let values: OptionValue[] = [];
 
         // Results are sorted by last_post_at descending followed by DMs matching users
-        expect(getOptions(state, users, values)).toEqual([
-            gmChannel2WithProfiles,
-            gmChannel1WithProfiles,
-        ]);
+        expect(getOptions(state, users, values)).toEqual([gmChannel2WithProfiles, gmChannel1WithProfiles]);
 
         values = [user1] as OptionValue[];
 
-        expect(getOptions(state, users, values)).toEqual([
-            gmChannel1WithProfiles,
-        ]);
+        expect(getOptions(state, users, values)).toEqual([gmChannel1WithProfiles]);
 
         values = [user2] as OptionValue[];
 
-        expect(getOptions(state, users, values)).toEqual([
-            gmChannel2WithProfiles,
-        ]);
+        expect(getOptions(state, users, values)).toEqual([gmChannel2WithProfiles]);
 
         values = [user3] as OptionValue[];
 
-        expect(getOptions(state, users, values)).toEqual([
-            gmChannel2WithProfiles,
-            gmChannel1WithProfiles,
-        ]);
+        expect(getOptions(state, users, values)).toEqual([gmChannel2WithProfiles, gmChannel1WithProfiles]);
 
         values = [user3, user2] as OptionValue[];
 
-        expect(getOptions(state, users, values)).toEqual([
-            gmChannel2WithProfiles,
-        ]);
+        expect(getOptions(state, users, values)).toEqual([gmChannel2WithProfiles]);
     });
 
     test('should return users without DMs as long as either there are no recents or a search term is being used', () => {
@@ -560,11 +523,7 @@ describe('makeGetOptions', () => {
             last_post_at: 2000,
         };
 
-        const users = [
-            user1,
-            user2,
-            user3,
-        ];
+        const users = [user1, user2, user3];
         const values: OptionValue[] = [];
 
         let state = mergeObjects(baseState, {
@@ -603,9 +562,7 @@ describe('makeGetOptions', () => {
         });
 
         // Now a recent DM exists, so only show that
-        expect(getOptions(state, users, values)).toEqual([
-            {...user1, last_post_at: 2000},
-        ]);
+        expect(getOptions(state, users, values)).toEqual([{...user1, last_post_at: 2000}]);
 
         state = mergeObjects(state, {
             views: {

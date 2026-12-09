@@ -8,15 +8,12 @@ import StarterKit from '@tiptap/starter-kit';
 import {serializeToMarkdown} from './wysiwyg_markdown';
 import WysiwygMention, {parseMentionTerm} from './wysiwyg_mention';
 
-const createEditor = (markdown: string) => new Editor({
-    extensions: [
-        StarterKit.configure({link: false}),
-        WysiwygMention,
-        Markdown.configure({markedOptions: {gfm: true}}),
-    ],
-    content: markdown,
-    contentType: 'markdown',
-});
+const createEditor = (markdown: string) =>
+    new Editor({
+        extensions: [StarterKit.configure({link: false}), WysiwygMention, Markdown.configure({markedOptions: {gfm: true}})],
+        content: markdown,
+        contentType: 'markdown',
+    });
 
 const mentionsIn = (editor: Editor) => {
     const mentions: Array<Record<string, unknown>> = [];

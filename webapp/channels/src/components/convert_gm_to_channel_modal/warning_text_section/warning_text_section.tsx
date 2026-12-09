@@ -26,13 +26,15 @@ const WarningTextSection = (props: Props): JSX.Element => {
                 id: 'sidebar_left.sidebar_channel_modal.warning_header',
                 defaultMessage: 'Conversation history will be visible to any channel members',
             })}
-            description={intl.formatMessage({
-                id: 'sidebar_left.sidebar_channel_modal.warning_body',
-                defaultMessage: 'You are about to convert the Group Message with {memberNames} to a Channel. This cannot be undone.',
-            },
-            {
-                memberNames,
-            })}
+            description={intl.formatMessage(
+                {
+                    id: 'sidebar_left.sidebar_channel_modal.warning_body',
+                    defaultMessage: 'You are about to convert the Group Message with {memberNames} to a Channel. This cannot be undone.',
+                },
+                {
+                    memberNames,
+                },
+            )}
         />
     );
 };

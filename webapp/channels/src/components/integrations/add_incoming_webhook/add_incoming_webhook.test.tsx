@@ -68,7 +68,7 @@ describe('components/integrations/AddIncomingWebhook', () => {
             update_at: 0,
             id: '',
         });
-        renderWithContext(<AddIncomingWebhook {...props}/>, initialState as GlobalState);
+        renderWithContext(<AddIncomingWebhook {...props} />, initialState as GlobalState);
 
         await userEvent.selectOptions(screen.getByRole('combobox'), [hook.channel_id]);
         await userEvent.type(screen.getByRole('textbox', {name: 'Title'}), hook.display_name);

@@ -5,12 +5,13 @@ import type {PropertyField, PropertyFieldOption, SelectPropertyField} from '@mat
 
 import {hasOptions, resolveFieldOptionChips, resolveOption, resolveOptionChips} from './property_options';
 
-const fieldWith = (options: PropertyFieldOption[]): PropertyField => ({
-    id: 'field-1',
-    name: 'Classification',
-    type: 'select',
-    attrs: {options},
-} as SelectPropertyField);
+const fieldWith = (options: PropertyFieldOption[]): PropertyField =>
+    ({
+        id: 'field-1',
+        name: 'Classification',
+        type: 'select',
+        attrs: {options},
+    }) as SelectPropertyField;
 
 describe('resolveOption', () => {
     it('matches on the option id', () => {
@@ -106,8 +107,7 @@ describe('resolveOptionChips', () => {
         // exists has nothing to render. Dropping rather than substituting is also
         // what keeps the budget honest: chips returned == chips rendered.
         it('drops an entry that matches no option', () => {
-            expect(resolveOptionChips(multiField, ['opt-1', 'deleted', 'opt-2']).map((chip) => chip.label)).
-                toEqual(['Secret', 'Unclassified']);
+            expect(resolveOptionChips(multiField, ['opt-1', 'deleted', 'opt-2']).map((chip) => chip.label)).toEqual(['Secret', 'Unclassified']);
         });
 
         it('returns nothing when no entry resolves', () => {
@@ -116,13 +116,11 @@ describe('resolveOptionChips', () => {
         });
 
         it('resolves by name as well as by id', () => {
-            expect(resolveOptionChips(multiField, ['Secret', 'opt-2']).map((chip) => chip.label)).
-                toEqual(['Secret', 'Unclassified']);
+            expect(resolveOptionChips(multiField, ['Secret', 'opt-2']).map((chip) => chip.label)).toEqual(['Secret', 'Unclassified']);
         });
 
         it('keeps a repeated entry once per occurrence', () => {
-            expect(resolveOptionChips(multiField, ['opt-1', 'opt-1']).map((chip) => chip.label)).
-                toEqual(['Secret', 'Secret']);
+            expect(resolveOptionChips(multiField, ['opt-1', 'opt-1']).map((chip) => chip.label)).toEqual(['Secret', 'Secret']);
         });
     });
 
@@ -134,8 +132,7 @@ describe('resolveOptionChips', () => {
         const optionless = fieldWith([]);
 
         it('renders the stored string as its own uncoloured chip', () => {
-            expect(resolveOptionChips(optionless, 'Classification mismatch')).
-                toEqual([{key: 'Classification mismatch', label: 'Classification mismatch'}]);
+            expect(resolveOptionChips(optionless, 'Classification mismatch')).toEqual([{key: 'Classification mismatch', label: 'Classification mismatch'}]);
         });
 
         it('renders one chip per entry of an array', () => {
@@ -151,8 +148,7 @@ describe('resolveOptionChips', () => {
         });
 
         it('drops null, undefined and empty entries rather than labelling them', () => {
-            expect(resolveOptionChips(optionless, [null, 'kept', undefined, ''])).
-                toEqual([{key: 'kept', label: 'kept'}]);
+            expect(resolveOptionChips(optionless, [null, 'kept', undefined, ''])).toEqual([{key: 'kept', label: 'kept'}]);
         });
 
         // The cap takes the first *labelled* chip, so a leading null does not
@@ -176,9 +172,7 @@ describe('resolveOptionChips', () => {
         ])('caps a %s field at one chip even when the value is an array', (_label, type) => {
             const field = {...fieldWith(options), type} as PropertyField;
 
-            expect(resolveOptionChips(field, ['opt-1', 'opt-2'])).toEqual([
-                {key: 'opt-1', label: 'Secret', color: undefined},
-            ]);
+            expect(resolveOptionChips(field, ['opt-1', 'opt-2'])).toEqual([{key: 'opt-1', label: 'Secret', color: undefined}]);
         });
 
         it('renders every entry of a multiselect', () => {
@@ -200,9 +194,7 @@ describe('resolveOptionChips', () => {
         it('takes the first resolvable option, not the first stored entry', () => {
             const field = {...fieldWith(options), type: 'select'} as PropertyField;
 
-            expect(resolveOptionChips(field, ['deleted', 'opt-2'])).toEqual([
-                {key: 'opt-2', label: 'Unclassified', color: undefined},
-            ]);
+            expect(resolveOptionChips(field, ['deleted', 'opt-2'])).toEqual([{key: 'opt-2', label: 'Unclassified', color: undefined}]);
         });
     });
 
@@ -225,8 +217,9 @@ describe('resolveFieldOptionChips', () => {
 
     it('resolves options like resolveOptionChips, capped by arity', () => {
         expect(resolveFieldOptionChips(fieldWith(OPTIONS), ['opt-2', 'opt-1'])).toEqual([{key: 'opt-2', label: 'Unclassified', color: undefined}]);
-        expect(resolveFieldOptionChips({...fieldWith(OPTIONS), type: 'multiselect'} as PropertyField, ['opt-1', 'deleted', 'opt-2']).map((chip) => chip.label)).
-            toEqual(['Secret', 'Unclassified']);
+        expect(
+            resolveFieldOptionChips({...fieldWith(OPTIONS), type: 'multiselect'} as PropertyField, ['opt-1', 'deleted', 'opt-2']).map((chip) => chip.label),
+        ).toEqual(['Secret', 'Unclassified']);
     });
 
     // The field's every option was deleted. The server sends an empty list in the

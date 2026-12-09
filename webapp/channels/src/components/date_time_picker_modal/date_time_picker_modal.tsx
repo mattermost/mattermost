@@ -83,12 +83,15 @@ export default function DateTimePickerModal({
         };
     }, [isInteracting, onExited]);
 
-    const handleChange = useCallback((dateTime: Moment | null) => {
-        if (dateTime) {
-            setDateTime(dateTime);
-            onChange?.(dateTime);
-        }
-    }, [onChange]);
+    const handleChange = useCallback(
+        (dateTime: Moment | null) => {
+            if (dateTime) {
+                setDateTime(dateTime);
+                onChange?.(dateTime);
+            }
+        },
+        [onChange],
+    );
 
     const handleConfirm = useCallback(() => {
         onConfirm?.(dateTime);

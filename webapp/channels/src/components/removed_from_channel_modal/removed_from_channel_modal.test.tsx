@@ -16,18 +16,14 @@ describe('components/RemoveFromChannelModal', () => {
     };
 
     test('should have state "show" equals true on mount', () => {
-        renderWithContext(
-            <RemovedFromChannelModal {...baseProps}/>,
-        );
+        renderWithContext(<RemovedFromChannelModal {...baseProps} />);
 
         // Modal should be visible on mount (show state is true)
         expect(screen.getByRole('dialog')).toBeInTheDocument();
     });
 
     test('should display correct props on Modal.Title and Modal.Body', () => {
-        renderWithContext(
-            <RemovedFromChannelModal {...baseProps}/>,
-        );
+        renderWithContext(<RemovedFromChannelModal {...baseProps} />);
 
         expect(screen.getByText(/Removed from/)).toBeInTheDocument();
         expect(screen.getByText('test-channel')).toBeInTheDocument();
@@ -41,9 +37,7 @@ describe('components/RemoveFromChannelModal', () => {
             remover: '',
         };
 
-        renderWithContext(
-            <RemovedFromChannelModal {...props}/>,
-        );
+        renderWithContext(<RemovedFromChannelModal {...props} />);
 
         expect(screen.getByText(/Removed from/)).toBeInTheDocument();
         expect(screen.getByText('the channel')).toBeInTheDocument();

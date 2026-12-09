@@ -56,7 +56,7 @@ describe('SyncStatusFooter', () => {
         const recentJob = {
             id: 'job1',
             status: 'success',
-            last_activity_at: Date.now() - (5 * 60000), // 5 minutes ago
+            last_activity_at: Date.now() - 5 * 60000, // 5 minutes ago
             data: {team_id: 'team1'},
         };
         mockGetJobsByType.mockReturnValue({type: 'MOCK', data: [recentJob]});

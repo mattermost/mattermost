@@ -10,10 +10,7 @@ import type {Props as TimestampProps} from 'components/timestamp/timestamp';
 
 import {getCurrentMomentForTimezone} from 'utils/timezone';
 
-const CUSTOM_STATUS_EXPIRY_RANGES = [
-    RelativeRanges.TODAY_TITLE_CASE,
-    RelativeRanges.TOMORROW_TITLE_CASE,
-];
+const CUSTOM_STATUS_EXPIRY_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.TOMORROW_TITLE_CASE];
 
 interface Props {
     time: string;
@@ -23,13 +20,7 @@ interface Props {
     withinBrackets?: boolean;
 }
 
-const ExpiryTime = ({
-    time,
-    timezone,
-    className,
-    showPrefix = true,
-    withinBrackets = false,
-}: Props) => {
+const ExpiryTime = ({time, timezone, className, showPrefix = true, withinBrackets = false}: Props) => {
     const currentMomentTime = getCurrentMomentForTimezone(timezone);
     const timestampProps: Partial<TimestampProps> = {
         value: time,
@@ -57,7 +48,7 @@ const ExpiryTime = ({
         timestampProps.year = 'numeric';
     }
 
-    let timestamp = <Timestamp {...timestampProps}/>;
+    let timestamp = <Timestamp {...timestampProps} />;
     if (showPrefix) {
         timestamp = (
             <FormattedMessage

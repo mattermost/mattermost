@@ -25,9 +25,7 @@ jest.mock('mattermost-redux/client', () => ({
 let mockChannelPermissions: Record<string, boolean> = {};
 jest.mock('mattermost-redux/selectors/entities/roles', () => ({
     ...jest.requireActual('mattermost-redux/selectors/entities/roles'),
-    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => (
-        mockChannelPermissions[permission] ?? false
-    )),
+    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => mockChannelPermissions[permission] ?? false),
 }));
 
 const mockUseChannelAttributes = jest.mocked(useChannelAttributes);
@@ -127,7 +125,7 @@ describe('useRequiredChannelAttributesToAsk', () => {
             expect(result.current.fields.map((f) => f.id)).toEqual(['program']);
         });
 
-        test('leaves out source-managed fields, which the server refuses a person\'s value for', () => {
+        test("leaves out source-managed fields, which the server refuses a person's value for", () => {
             const attrs = {required: true, options: [{id: 'o1', name: 'One'}]};
             useFields([
                 field('protected', {attrs: {...attrs, protected: true}}),
@@ -267,10 +265,8 @@ describe('useRequiredChannelAttributesToAsk', () => {
     });
 
     describe('requiredOnly', () => {
-        const renderRequiredOnly = (channelId?: string, state = makeState({requiredFlag: 'false'})) => renderHookWithContext(
-            () => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId}, {requiredOnly: true}),
-            state,
-        );
+        const renderRequiredOnly = (channelId?: string, state = makeState({requiredFlag: 'false'})) =>
+            renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId}, {requiredOnly: true}), state);
 
         test.each([[undefined], [CHANNEL_ID]])('sends no field request and never loads while the Required flag is off (channelId %s)', (channelId) => {
             useClassification(true);

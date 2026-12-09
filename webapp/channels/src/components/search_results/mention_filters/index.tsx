@@ -121,9 +121,12 @@ export default function MentionFiltersButton() {
         return () => document.removeEventListener('keydown', onKeyDown, true);
     }, [isOpen, refs.floating]);
 
-    const onApply = useCallback((nextFilters: MentionFilters, nextTeamId: string | null) => {
-        dispatch(updateMentionFilters(nextFilters, nextTeamId));
-    }, [dispatch]);
+    const onApply = useCallback(
+        (nextFilters: MentionFilters, nextTeamId: string | null) => {
+            dispatch(updateMentionFilters(nextFilters, nextTeamId));
+        },
+        [dispatch],
+    );
 
     return (
         <>
@@ -134,7 +137,7 @@ export default function MentionFiltersButton() {
                 className='MentionFilters__trigger'
                 emphasis='quaternary'
                 size='small'
-                leadingIcon={<Icon glyph={<FilterVariantIcon/>}/>}
+                leadingIcon={<Icon glyph={<FilterVariantIcon />} />}
                 aria-label={formatMessage({id: 'search_results.mention_filters.button', defaultMessage: 'Filters'})}
                 {...getReferenceProps()}
             >

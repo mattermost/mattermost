@@ -8,10 +8,14 @@ import {proposeAddParent, proposeReplaceOccurrenceParent} from './parent_ops';
 const opt = (name: string, parents: string[] = []): PropertyFieldOption => ({id: '', name, parents});
 
 const freezeGraph = (options: PropertyFieldOption[]): PropertyFieldOption[] => {
-    return Object.freeze(options.map((option) => Object.freeze({
-        ...option,
-        parents: option.parents ? Object.freeze([...option.parents]) : option.parents,
-    }))) as PropertyFieldOption[];
+    return Object.freeze(
+        options.map((option) =>
+            Object.freeze({
+                ...option,
+                parents: option.parents ? Object.freeze([...option.parents]) : option.parents,
+            }),
+        ),
+    ) as PropertyFieldOption[];
 };
 
 describe('proposeAddParent', () => {
@@ -28,13 +32,7 @@ describe('proposeAddParent', () => {
     });
 
     test('already_d child-only newly reachable applies without confirmGrant', async () => {
-        const alreadyD = [
-            opt('P'),
-            opt('X', ['P']),
-            opt('R'),
-            opt('C', ['R']),
-            opt('D', ['X', 'C']),
-        ];
+        const alreadyD = [opt('P'), opt('X', ['P']), opt('R'), opt('C', ['R']), opt('D', ['X', 'C'])];
         const confirmGrant = jest.fn();
         const result = await proposeAddParent(alreadyD, 'C', 'P', confirmGrant);
 
@@ -114,12 +112,7 @@ describe('proposeAddParent', () => {
 
 describe('proposeReplaceOccurrenceParent', () => {
     test('reparent onto ancestor is vs_original: no confirmGrant, R replaced by P', async () => {
-        const shortcut = [
-            opt('P'),
-            opt('R', ['P']),
-            opt('C', ['R']),
-            opt('D', ['C']),
-        ];
+        const shortcut = [opt('P'), opt('R', ['P']), opt('C', ['R']), opt('D', ['C'])];
         const confirmGrant = jest.fn();
         const result = await proposeReplaceOccurrenceParent(shortcut, 'C', 'R', 'P', confirmGrant);
 
@@ -138,11 +131,13 @@ describe('proposeReplaceOccurrenceParent', () => {
         expect(confirmGrant).toHaveBeenCalledTimes(1);
         expect(confirmGrant.mock.calls[0][0].newlyReachable).toEqual(['D']);
         expect(confirmGrant.mock.calls[0][0].newlyReachable).not.toContain('C');
-        expect(confirmGrant).toHaveBeenCalledWith(expect.objectContaining({
-            parentName: 'P',
-            childName: 'C',
-            newlyReachable: ['D'],
-        }));
+        expect(confirmGrant).toHaveBeenCalledWith(
+            expect.objectContaining({
+                parentName: 'P',
+                childName: 'C',
+                newlyReachable: ['D'],
+            }),
+        );
         expect(confirmGrant.mock.calls[0][0]).not.toHaveProperty('ancestorsOfParent');
         expect(result.status).toBe('applied');
         if (result.status === 'applied') {

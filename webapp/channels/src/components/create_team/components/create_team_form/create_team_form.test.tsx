@@ -47,7 +47,7 @@ describe('CreateTeamForm - display_name step', () => {
     });
 
     test('should run updateParent function on next', async () => {
-        renderWithContext(<CreateTeamForm {...defaultProps}/>, defaultState);
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         await userEvent.click(screen.getByRole('button', {name: /next/i}));
 
@@ -55,20 +55,22 @@ describe('CreateTeamForm - display_name step', () => {
     });
 
     test('should pass state to updateParent function', async () => {
-        renderWithContext(<CreateTeamForm {...defaultProps}/>, defaultState);
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         await userEvent.click(screen.getByRole('button', {name: /next/i}));
 
-        expect(defaultProps.updateParent).toHaveBeenCalledWith(expect.objectContaining({
-            wizard: 'team_url',
-            team: expect.objectContaining({
-                display_name: 'test-team',
+        expect(defaultProps.updateParent).toHaveBeenCalledWith(
+            expect.objectContaining({
+                wizard: 'team_url',
+                team: expect.objectContaining({
+                    display_name: 'test-team',
+                }),
             }),
-        }));
+        );
     });
 
     test('should pass updated team name to updateParent function', async () => {
-        renderWithContext(<CreateTeamForm {...defaultProps}/>, defaultState);
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
         const teamDisplayName = 'My Test Team';
 
         const input = screen.getByRole('textbox');
@@ -77,12 +79,14 @@ describe('CreateTeamForm - display_name step', () => {
 
         await userEvent.click(screen.getByRole('button', {name: /next/i}));
 
-        expect(defaultProps.updateParent).toHaveBeenCalledWith(expect.objectContaining({
-            wizard: 'team_url',
-            team: expect.objectContaining({
-                display_name: teamDisplayName,
+        expect(defaultProps.updateParent).toHaveBeenCalledWith(
+            expect.objectContaining({
+                wizard: 'team_url',
+                team: expect.objectContaining({
+                    display_name: teamDisplayName,
+                }),
             }),
-        }));
+        );
     });
 
     describe('with UseAnonymousURLs enabled', () => {
@@ -98,23 +102,25 @@ describe('CreateTeamForm - display_name step', () => {
         };
 
         test('should show Create button instead of Next', () => {
-            renderWithContext(<CreateTeamForm {...defaultProps}/>, anonymousURLState);
+            renderWithContext(<CreateTeamForm {...defaultProps} />, anonymousURLState);
 
             expect(screen.getByRole('button', {name: /create/i})).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: /next/i})).not.toBeInTheDocument();
         });
 
         test('should create team directly without going to team_url step', async () => {
-            renderWithContext(<CreateTeamForm {...defaultProps}/>, anonymousURLState);
+            renderWithContext(<CreateTeamForm {...defaultProps} />, anonymousURLState);
 
             await userEvent.click(screen.getByRole('button', {name: /create/i}));
 
             await waitFor(() => {
                 expect(defaultProps.actions.createTeam).toHaveBeenCalledTimes(1);
-                expect(defaultProps.actions.createTeam).toHaveBeenCalledWith(expect.objectContaining({
-                    display_name: 'test-team',
-                    type: 'O',
-                }));
+                expect(defaultProps.actions.createTeam).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        display_name: 'test-team',
+                        type: 'O',
+                    }),
+                );
             });
 
             expect(defaultProps.updateParent).not.toHaveBeenCalled();
@@ -205,7 +211,7 @@ describe('CreateTeamForm - display_name step', () => {
                 },
             };
 
-            renderWithContext(<CreateTeamForm {...props}/>, anonymousURLState);
+            renderWithContext(<CreateTeamForm {...props} />, anonymousURLState);
 
             await userEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -235,7 +241,7 @@ describe('CreateTeamForm - team_url step', () => {
     });
 
     test('should return to display_name page', async () => {
-        renderWithContext(<CreateTeamForm {...defaultProps}/>, defaultState);
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         await userEvent.click(screen.getByText('Back to previous step'));
 
@@ -246,23 +252,18 @@ describe('CreateTeamForm - team_url step', () => {
     });
 
     test('should show Finish button on the team_url step', () => {
-        renderWithContext(<CreateTeamForm {...defaultProps}/>, defaultState);
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         expect(screen.getByRole('button', {name: /finish/i})).toBeInTheDocument();
     });
 
     test('should successfully submit', async () => {
-        const checkIfTeamExists = jest.fn().
-            mockResolvedValueOnce({data: true}).
-            mockResolvedValue({data: false});
+        const checkIfTeamExists = jest.fn().mockResolvedValueOnce({data: true}).mockResolvedValue({data: false});
 
         const actions = {...defaultProps.actions, checkIfTeamExists};
         const props = {...defaultProps, actions};
 
-        renderWithContext(
-            <CreateTeamForm {...props}/>,
-            defaultState,
-        );
+        renderWithContext(<CreateTeamForm {...props} />, defaultState);
 
         await userEvent.click(screen.getByText('Finish'));
 
@@ -285,10 +286,7 @@ describe('CreateTeamForm - team_url step', () => {
     });
 
     test('should display isRequired error', async () => {
-        renderWithContext(
-            <CreateTeamForm {...defaultProps}/>,
-            defaultState,
-        );
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         await userEvent.clear(screen.getByRole('textbox'));
         await userEvent.click(screen.getByText('Finish'));
@@ -297,18 +295,14 @@ describe('CreateTeamForm - team_url step', () => {
     });
 
     test('should display charLength error', async () => {
-        const checkIfTeamExists = jest.fn().
-            mockResolvedValue({data: false});
+        const checkIfTeamExists = jest.fn().mockResolvedValue({data: false});
 
         const actions = {...defaultProps.actions, checkIfTeamExists};
         const props = {...defaultProps, actions};
 
         const lengthError = `Name must be ${Constants.MIN_TEAMNAME_LENGTH} or more characters up to a maximum of ${Constants.MAX_TEAMNAME_LENGTH}`;
 
-        renderWithContext(
-            <CreateTeamForm {...props}/>,
-            defaultState,
-        );
+        renderWithContext(<CreateTeamForm {...props} />, defaultState);
 
         await userEvent.clear(screen.getByRole('textbox'));
 
@@ -327,10 +321,7 @@ describe('CreateTeamForm - team_url step', () => {
     });
 
     test('should display teamUrl regex error', async () => {
-        renderWithContext(
-            <CreateTeamForm {...defaultProps}/>,
-            defaultState,
-        );
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         await userEvent.type(screen.getByRole('textbox'), '!!wrongName1');
         await userEvent.click(screen.getByText('Finish'));
@@ -339,10 +330,7 @@ describe('CreateTeamForm - team_url step', () => {
     });
 
     test('should display teamUrl taken error', async () => {
-        renderWithContext(
-            <CreateTeamForm {...defaultProps}/>,
-            defaultState,
-        );
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         await userEvent.type(screen.getByRole('textbox'), 'channel');
         await userEvent.click(screen.getByText('Finish'));
@@ -351,10 +339,7 @@ describe('CreateTeamForm - team_url step', () => {
     });
 
     test('should focus input when validation error occurs', async () => {
-        renderWithContext(
-            <CreateTeamForm {...defaultProps}/>,
-            defaultState,
-        );
+        renderWithContext(<CreateTeamForm {...defaultProps} />, defaultState);
 
         const input = screen.getByRole('textbox');
         await userEvent.clear(input);

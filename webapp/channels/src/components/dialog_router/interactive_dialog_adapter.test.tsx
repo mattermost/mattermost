@@ -106,9 +106,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
         });
 
         test('leaves size unset when the dialog does not ask for one, keeping the historical width', async () => {
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...baseProps}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...baseProps} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -139,9 +137,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
     describe('Basic Rendering and Conversion', () => {
         test('should render AppsFormContainer with correct basic props', async () => {
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...baseProps}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...baseProps} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -173,9 +169,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [textElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('form-fields-count')).toHaveTextContent('1');
@@ -211,9 +205,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [selectElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-type-test-select')).toHaveTextContent(AppFieldTypes.STATIC_SELECT);
@@ -251,9 +243,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [multiselectElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-type-test-multiselect')).toHaveTextContent(AppFieldTypes.STATIC_SELECT);
@@ -276,9 +266,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 introductionText: maliciousIntro,
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 // Introduction text should NOT be escaped at conversion time
@@ -294,9 +282,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 introductionText: introWithCode,
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 const header = getByTestId('form-header');
@@ -332,9 +318,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [maliciousElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-test-malicious')).toBeInTheDocument();
@@ -368,9 +352,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [invalidElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -405,9 +387,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {container} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {container} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 // Should return null when validation fails in enhanced mode
@@ -415,11 +395,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
             });
 
             // Should log error about failed conversion
-            expect(mockConsole.error).toHaveBeenCalledWith(
-                '[InteractiveDialogAdapter]',
-                'Failed to convert dialog to app form',
-                expect.any(String),
-            );
+            expect(mockConsole.error).toHaveBeenCalledWith('[InteractiveDialogAdapter]', 'Failed to convert dialog to app form', expect.any(String));
         });
 
         test('should render successfully with valid elements in enhanced mode', async () => {
@@ -446,9 +422,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -483,20 +457,14 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {container} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {container} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(container.firstChild).toBeNull();
             });
 
             // Should log error about conversion failure due to validation
-            expect(mockConsole.error).toHaveBeenCalledWith(
-                '[InteractiveDialogAdapter]',
-                'Failed to convert dialog to app form',
-                expect.any(String),
-            );
+            expect(mockConsole.error).toHaveBeenCalledWith('[InteractiveDialogAdapter]', 'Failed to convert dialog to app form', expect.any(String));
         });
 
         test('should validate select options and render with fallback in default mode', async () => {
@@ -525,9 +493,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 // Default mode (enhanced: false)
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -551,9 +517,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 min_length: 0,
                 subtype: '',
                 data_source: 'users', // Conflict: has both data_source and options
-                options: [
-                    {text: 'Option 1', value: 'option1'},
-                ],
+                options: [{text: 'Option 1', value: 'option1'}],
             };
 
             const props = {
@@ -563,9 +527,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 // Default mode (enhanced: false)
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -601,9 +563,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 // Default mode (enhanced: false)
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -664,9 +624,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                     elements: [boolElement],
                 };
 
-                const {getByTestId} = renderWithContext(
-                    <InteractiveDialogAdapter {...props}/>,
-                );
+                const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
                 await waitFor(() => {
                     expect(getByTestId(`field-value-test-bool-${test.name}`)).toHaveTextContent(String(test.expected));
@@ -697,9 +655,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [numericElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-value-test-numeric')).toHaveTextContent('"123.45"');
@@ -727,9 +683,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [emptyDefaultElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 // Should preserve empty string as-is
@@ -764,9 +718,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -789,9 +741,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
             };
 
             expect(() => {
-                renderWithContext(
-                    <InteractiveDialogAdapter {...minimalProps}/>,
-                );
+                renderWithContext(<InteractiveDialogAdapter {...minimalProps} />);
             }).not.toThrow();
         });
 
@@ -801,9 +751,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('form-fields-count')).toHaveTextContent('0');
@@ -816,9 +764,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: undefined,
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('form-fields-count')).toHaveTextContent('0');
@@ -856,9 +802,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -893,9 +837,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -930,9 +872,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -961,9 +901,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -979,11 +917,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             expect(result.error).toBeDefined();
             expect(result.error.text).toBe('Submit failed');
-            expect(mockConsole.error).toHaveBeenCalledWith(
-                '[InteractiveDialogAdapter]',
-                'Dialog submission failed',
-                expect.any(Object),
-            );
+            expect(mockConsole.error).toHaveBeenCalledWith('[InteractiveDialogAdapter]', 'Dialog submission failed', expect.any(Object));
         });
 
         test('should handle cancel adapter with notifyOnCancel enabled', async () => {
@@ -998,9 +932,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1034,9 +966,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1065,9 +995,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1168,9 +1096,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1236,9 +1162,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1311,9 +1235,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1396,9 +1318,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1428,9 +1348,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
         test('should handle lazy loading with React Suspense', async () => {
             // With React.lazy, the component should load asynchronously
             // but the test environment with mocking should handle it synchronously
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...baseProps}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...baseProps} />);
 
             // Should render the component successfully with mocked AppsFormContainer
             await waitFor(() => {
@@ -1508,9 +1426,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1547,9 +1463,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 // Default mode (enhanced: false)
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1598,9 +1512,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [userSelectorElement, channelSelectorElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-type-user_selector')).toHaveTextContent('user');
@@ -1646,9 +1558,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [multiselectUserElement, multiselectChannelElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-type-multiselect_user_selector')).toHaveTextContent('user');
@@ -1685,9 +1595,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [textareaElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-type-description')).toHaveTextContent('text'); // Maps to TEXT type
@@ -1746,9 +1654,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: textElements,
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-value-email_field')).toHaveTextContent('"test@example.com"');
@@ -1774,9 +1680,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1826,20 +1730,14 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {container} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {container} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(container.firstChild).toBeNull();
             });
 
             // Should log error about conversion failure
-            expect(mockConsole.error).toHaveBeenCalledWith(
-                '[InteractiveDialogAdapter]',
-                'Failed to convert dialog to app form',
-                expect.any(String),
-            );
+            expect(mockConsole.error).toHaveBeenCalledWith('[InteractiveDialogAdapter]', 'Failed to convert dialog to app form', expect.any(String));
         });
 
         test('should handle multiselect with invalid default values gracefully', async () => {
@@ -1868,9 +1766,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [multiselectElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -1908,9 +1804,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 elements: [dynamicDataSourceElement],
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('field-type-dynamic-data-source-field')).toHaveTextContent(AppFieldTypes.DYNAMIC_SELECT);
@@ -1957,9 +1851,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2006,9 +1898,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
         test('should handle lookup calls with data_source_url priority', async () => {
             const mockLookupResponse = {
                 data: {
-                    items: [
-                        {text: 'Plugin Option 1', value: 'plugin_value1'},
-                    ],
+                    items: [{text: 'Plugin Option 1', value: 'plugin_value1'}],
                 },
             };
 
@@ -2039,9 +1929,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2068,9 +1956,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 }),
             );
 
-            expect(result.data.data.items).toEqual([
-                {label: 'Plugin Option 1', value: 'plugin_value1'},
-            ]);
+            expect(result.data.data.items).toEqual([{label: 'Plugin Option 1', value: 'plugin_value1'}]);
         });
 
         test('should handle lookup call errors gracefully', async () => {
@@ -2080,29 +1966,29 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             const props = {
                 ...baseProps,
-                elements: [{
-                    name: 'dynamic-error-field',
-                    type: 'select',
-                    data_source: 'dynamic',
-                    display_name: 'Dynamic Error Field',
-                    help_text: '',
-                    placeholder: '',
-                    default: '',
-                    optional: false,
-                    max_length: 0,
-                    min_length: 0,
-                    subtype: '',
-                    options: [],
-                }],
+                elements: [
+                    {
+                        name: 'dynamic-error-field',
+                        type: 'select',
+                        data_source: 'dynamic',
+                        display_name: 'Dynamic Error Field',
+                        help_text: '',
+                        placeholder: '',
+                        default: '',
+                        optional: false,
+                        max_length: 0,
+                        min_length: 0,
+                        subtype: '',
+                        options: [],
+                    },
+                ],
                 actions: {
                     submitInteractiveDialog: jest.fn().mockResolvedValue({data: {}}),
                     lookupInteractiveDialog: mockLookupError,
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2128,29 +2014,29 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             const props = {
                 ...baseProps,
-                elements: [{
-                    name: 'dynamic-exception-field',
-                    type: 'select',
-                    data_source: 'dynamic',
-                    display_name: 'Dynamic Exception Field',
-                    help_text: '',
-                    placeholder: '',
-                    default: '',
-                    optional: false,
-                    max_length: 0,
-                    min_length: 0,
-                    subtype: '',
-                    options: [],
-                }],
+                elements: [
+                    {
+                        name: 'dynamic-exception-field',
+                        type: 'select',
+                        data_source: 'dynamic',
+                        display_name: 'Dynamic Exception Field',
+                        help_text: '',
+                        placeholder: '',
+                        default: '',
+                        optional: false,
+                        max_length: 0,
+                        min_length: 0,
+                        subtype: '',
+                        options: [],
+                    },
+                ],
                 actions: {
                     submitInteractiveDialog: jest.fn().mockResolvedValue({data: {}}),
                     lookupInteractiveDialog: mockLookupException,
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2169,40 +2055,36 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             expect(result.error).toBeDefined();
             expect(result.error.text).toBe('Network error');
-            expect(mockConsole.error).toHaveBeenCalledWith(
-                '[InteractiveDialogAdapter]',
-                'Lookup request failed',
-                expect.any(Error),
-            );
+            expect(mockConsole.error).toHaveBeenCalledWith('[InteractiveDialogAdapter]', 'Lookup request failed', expect.any(Error));
         });
 
         test('should validate lookup URLs for security', async () => {
             const propsWithInsecureUrl = {
                 ...baseProps,
                 url: 'http://insecure.com/lookup', // HTTP instead of HTTPS
-                elements: [{
-                    name: 'secure-field',
-                    type: 'select',
-                    data_source: 'dynamic',
-                    display_name: 'Secure Field',
-                    help_text: '',
-                    placeholder: '',
-                    default: '',
-                    optional: false,
-                    max_length: 0,
-                    min_length: 0,
-                    subtype: '',
-                    options: [],
-                }],
+                elements: [
+                    {
+                        name: 'secure-field',
+                        type: 'select',
+                        data_source: 'dynamic',
+                        display_name: 'Secure Field',
+                        help_text: '',
+                        placeholder: '',
+                        default: '',
+                        optional: false,
+                        max_length: 0,
+                        min_length: 0,
+                        subtype: '',
+                        options: [],
+                    },
+                ],
                 actions: {
                     submitInteractiveDialog: jest.fn().mockResolvedValue({data: {}}),
                     lookupInteractiveDialog: jest.fn(),
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...propsWithInsecureUrl}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...propsWithInsecureUrl} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2250,9 +2132,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2325,9 +2205,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2380,9 +2258,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2440,9 +2316,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 },
             };
 
-            const {getByTestId} = renderWithContext(
-                <InteractiveDialogAdapter {...props}/>,
-            );
+            const {getByTestId} = renderWithContext(<InteractiveDialogAdapter {...props} />);
 
             await waitFor(() => {
                 expect(getByTestId('apps-form-container')).toBeInTheDocument();
@@ -2494,14 +2368,15 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
             await waitFor(() => {
                 expect(utils.getByTestId('apps-form-container')).toBeInTheDocument();
             });
-            const rerenderWith = (next: boolean | undefined) => utils.rerender(
-                <InteractiveDialogAdapter
-                    {...baseProps}
-                    sourceUrl={sourceUrl}
-                    refreshOnReturn={refreshOnReturn}
-                    isTopDialog={next}
-                />,
-            );
+            const rerenderWith = (next: boolean | undefined) =>
+                utils.rerender(
+                    <InteractiveDialogAdapter
+                        {...baseProps}
+                        sourceUrl={sourceUrl}
+                        refreshOnReturn={refreshOnReturn}
+                        isTopDialog={next}
+                    />,
+                );
             return {rerenderWith};
         };
 
@@ -2567,13 +2442,15 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 <InteractiveDialogAdapter
                     {...baseProps}
                     submitButtons='choice'
-                    elements={[{
-                        name: 'choice',
-                        type: 'select',
-                        display_name: 'Choice',
-                        optional: false,
-                        options: [{text: 'A', value: 'a'}],
-                    } as DialogElement]}
+                    elements={[
+                        {
+                            name: 'choice',
+                            type: 'select',
+                            display_name: 'Choice',
+                            optional: false,
+                            options: [{text: 'A', value: 'a'}],
+                        } as DialogElement,
+                    ]}
                 />,
             );
             await waitFor(() => {
@@ -2584,8 +2461,9 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
         });
 
         test('keeps the elements of a multi-step form when a child dialog opens and closes', async () => {
-            const submitInteractiveDialog = jest.fn().
-                mockResolvedValueOnce({
+            const submitInteractiveDialog = jest
+                .fn()
+                .mockResolvedValueOnce({
                     data: {
                         type: 'form',
                         form: {
@@ -2593,8 +2471,8 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                             elements: [{name: 'attachment', type: 'file', display_name: 'Attachment'}],
                         },
                     },
-                }).
-                mockResolvedValue({data: {}});
+                })
+                .mockResolvedValue({data: {}});
             const props = {...baseProps, actions: {...baseProps.actions, submitInteractiveDialog}};
             const utils = renderWithContext(
                 <InteractiveDialogAdapter
@@ -2631,10 +2509,11 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
             expect(submitInteractiveDialog).toHaveBeenLastCalledWith(expect.objectContaining({file_ids: ['file1']}));
         });
 
-        test('keeps the shown form\'s elements when the container discards a refresh response', async () => {
-            const submitInteractiveDialog = jest.fn().
-                mockResolvedValueOnce({data: {type: 'form', form: {title: 'Refreshed', elements: [{name: 'note', type: 'text', display_name: 'Note'}]}}}).
-                mockResolvedValue({data: {}});
+        test("keeps the shown form's elements when the container discards a refresh response", async () => {
+            const submitInteractiveDialog = jest
+                .fn()
+                .mockResolvedValueOnce({data: {type: 'form', form: {title: 'Refreshed', elements: [{name: 'note', type: 'text', display_name: 'Note'}]}}})
+                .mockResolvedValue({data: {}});
             renderWithContext(
                 <InteractiveDialogAdapter
                     {...baseProps}
@@ -2689,9 +2568,10 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
             });
 
             test('refreshes from the source_url of a returned form when the dialog opened without one', async () => {
-                const submitInteractiveDialog = jest.fn().
-                    mockResolvedValueOnce(stepTwo({source_url: 'https://example.com/step2', refresh_on_return: true})).
-                    mockResolvedValue({data: {type: 'form', form: {title: 'Step 2 refreshed', elements: []}}});
+                const submitInteractiveDialog = jest
+                    .fn()
+                    .mockResolvedValueOnce(stepTwo({source_url: 'https://example.com/step2', refresh_on_return: true}))
+                    .mockResolvedValue({data: {type: 'form', form: {title: 'Step 2 refreshed', elements: []}}});
                 renderWithContext(
                     <InteractiveDialogAdapter
                         {...baseProps}
@@ -2712,10 +2592,12 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
                 const refreshResult = await lastContainerProps().actions.doAppFetchForm({...stepTwoForm.source, values: {}});
 
                 // * The refresh goes to step 2's source_url and returns the refreshed form
-                expect(submitInteractiveDialog).toHaveBeenLastCalledWith(expect.objectContaining({
-                    url: 'https://example.com/step2',
-                    type: 'refresh',
-                }));
+                expect(submitInteractiveDialog).toHaveBeenLastCalledWith(
+                    expect.objectContaining({
+                        url: 'https://example.com/step2',
+                        type: 'refresh',
+                    }),
+                );
                 expect(refreshResult.data.form.title).toBe('Step 2 refreshed');
             });
 
@@ -2794,9 +2676,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             await containerProps.actions.doAppSubmit({values: {}});
 
-            expect(submitInteractiveDialog).toHaveBeenCalledWith(
-                expect.objectContaining({channel_id: 'dialog_channel_id'}),
-            );
+            expect(submitInteractiveDialog).toHaveBeenCalledWith(expect.objectContaining({channel_id: 'dialog_channel_id'}));
         });
 
         test('notifies cancellation with the dialog channel', async () => {
@@ -2804,9 +2684,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             await containerProps.onHide();
 
-            expect(submitInteractiveDialog).toHaveBeenCalledWith(
-                expect.objectContaining({cancelled: true, channel_id: 'dialog_channel_id'}),
-            );
+            expect(submitInteractiveDialog).toHaveBeenCalledWith(expect.objectContaining({cancelled: true, channel_id: 'dialog_channel_id'}));
         });
 
         test('refreshes with the dialog channel', async () => {
@@ -2814,9 +2692,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             await containerProps.actions.doAppFetchForm({values: {}, selected_field: 'somefield'});
 
-            expect(submitInteractiveDialog).toHaveBeenCalledWith(
-                expect.objectContaining({type: 'refresh', channel_id: 'dialog_channel_id'}),
-            );
+            expect(submitInteractiveDialog).toHaveBeenCalledWith(expect.objectContaining({type: 'refresh', channel_id: 'dialog_channel_id'}));
         });
 
         test('looks up with the dialog channel', async () => {
@@ -2824,9 +2700,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             await containerProps.actions.doAppLookup({values: {}, query: 'abc'});
 
-            expect(lookupInteractiveDialog).toHaveBeenCalledWith(
-                expect.objectContaining({channel_id: 'dialog_channel_id'}),
-            );
+            expect(lookupInteractiveDialog).toHaveBeenCalledWith(expect.objectContaining({channel_id: 'dialog_channel_id'}));
         });
 
         test('exposes the dialog channel on the apps form context for action buttons', async () => {
@@ -2840,9 +2714,7 @@ describe('components/interactive_dialog/InteractiveDialogAdapter', () => {
 
             await containerProps.actions.doAppSubmit({values: {}});
 
-            expect(submitInteractiveDialog).toHaveBeenCalledWith(
-                expect.objectContaining({channel_id: ''}),
-            );
+            expect(submitInteractiveDialog).toHaveBeenCalledWith(expect.objectContaining({channel_id: ''}));
         });
     });
 });

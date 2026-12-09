@@ -12,10 +12,7 @@ import {PostTypes} from 'mattermost-redux/constants/posts';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
-import {
-    isBurnOnReadEnabled,
-    getBurnOnReadDurationMinutes,
-} from 'selectors/burn_on_read';
+import {isBurnOnReadEnabled, getBurnOnReadDurationMinutes} from 'selectors/burn_on_read';
 
 import {useCreateBurnOnReadAccess} from 'components/common/hooks/useCreateBurnOnReadAccess';
 
@@ -90,11 +87,7 @@ describe('useBurnOnRead', () => {
         show: true,
     });
 
-    const wrapper = ({children}: {children: React.ReactNode}) => (
-        <Provider store={createMockStore()}>
-            {children}
-        </Provider>
-    );
+    const wrapper = ({children}: {children: React.ReactNode}) => <Provider store={createMockStore()}>{children}</Provider>;
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -110,16 +103,7 @@ describe('useBurnOnRead', () => {
             const dmChannel = createMockChannel('D', 'other-user-id__user-id');
             (getChannel as jest.Mock).mockReturnValue(dmChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             // DMs with another user should show the button
             expect(result.current.additionalControl).toBeDefined();
@@ -130,16 +114,7 @@ describe('useBurnOnRead', () => {
             const selfDMChannel = createMockChannel('D', 'user-id__user-id');
             (getChannel as jest.Mock).mockReturnValue(selfDMChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             // Self-DMs should hide the button
             expect(result.current.additionalControl).toBeUndefined();
@@ -153,16 +128,7 @@ describe('useBurnOnRead', () => {
             (getChannel as jest.Mock).mockReturnValue(dmWithBotChannel);
             (getUser as jest.Mock).mockReturnValue({id: 'bot-id', is_bot: true});
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             // DMs with bots should hide the button
             expect(result.current.additionalControl).toBeUndefined();
@@ -172,16 +138,7 @@ describe('useBurnOnRead', () => {
             const gmChannel = createMockChannel('G');
             (getChannel as jest.Mock).mockReturnValue(gmChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeDefined();
         });
@@ -190,16 +147,7 @@ describe('useBurnOnRead', () => {
             const publicChannel = createMockChannel('O');
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeDefined();
         });
@@ -208,16 +156,7 @@ describe('useBurnOnRead', () => {
             const privateChannel = createMockChannel('P');
             (getChannel as jest.Mock).mockReturnValue(privateChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeDefined();
         });
@@ -226,16 +165,7 @@ describe('useBurnOnRead', () => {
             const sharedChannel = {...createMockChannel('O'), shared: true};
             (getChannel as jest.Mock).mockReturnValue(sharedChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeUndefined();
         });
@@ -244,16 +174,7 @@ describe('useBurnOnRead', () => {
             const nonSharedChannel = {...createMockChannel('O'), shared: false};
             (getChannel as jest.Mock).mockReturnValue(nonSharedChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeDefined();
         });
@@ -265,16 +186,7 @@ describe('useBurnOnRead', () => {
             const publicChannel = createMockChannel('O');
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeUndefined();
         });
@@ -284,16 +196,7 @@ describe('useBurnOnRead', () => {
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(false);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeUndefined();
         });
@@ -303,16 +206,7 @@ describe('useBurnOnRead', () => {
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(true);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeDefined();
         });
@@ -322,16 +216,7 @@ describe('useBurnOnRead', () => {
             const publicChannel = createMockChannel('O');
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeDefined();
         });
@@ -347,16 +232,7 @@ describe('useBurnOnRead', () => {
                 rootId: 'root-post-id',
             };
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    draftWithRootId,
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(draftWithRootId, mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.additionalControl).toBeUndefined();
         });
@@ -366,16 +242,7 @@ describe('useBurnOnRead', () => {
         it('should hide button when channel is missing (fail-closed)', () => {
             (getChannel as jest.Mock).mockReturnValue(null);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             // Should hide button when channel is missing (fail-closed: if we can't validate, don't show)
             expect(result.current.additionalControl).toBeUndefined();
@@ -386,16 +253,7 @@ describe('useBurnOnRead', () => {
             const publicChannel = createMockChannel('O');
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             // Should hide button when currentUser is missing (fail-closed: if we can't validate, don't show)
             expect(result.current.additionalControl).toBeUndefined();
@@ -409,16 +267,7 @@ describe('useBurnOnRead', () => {
 
             const draftWithBoR = createMockDraft(PostTypes.BURN_ON_READ);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    draftWithBoR,
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(draftWithBoR, mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.labels).toBeDefined();
         });
@@ -431,16 +280,9 @@ describe('useBurnOnRead', () => {
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
             (useCreateBurnOnReadAccess as jest.Mock).mockReturnValue(false);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(PostTypes.BURN_ON_READ),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(PostTypes.BURN_ON_READ), mockHandleDraftChange, mockFocusTextbox, false, true), {
+                wrapper,
+            });
 
             expect(result.current.additionalControl).toBeUndefined();
             expect(result.current.labels).toBeDefined();
@@ -455,16 +297,7 @@ describe('useBurnOnRead', () => {
                 rootId: 'root-post-id',
             };
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    draftWithBoRAndRootId,
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(draftWithBoRAndRootId, mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.labels).toBeUndefined();
         });
@@ -476,16 +309,7 @@ describe('useBurnOnRead', () => {
         it('asks about the draft channel', () => {
             (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
-            renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(useCreateBurnOnReadAccess).toHaveBeenCalledWith('channel-id');
         });
@@ -498,16 +322,7 @@ describe('useBurnOnRead', () => {
         const renderSendable = (draftType?: PostType) => {
             (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(draftType),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(draftType), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             return result.current.isBurnOnReadSendable;
         };
@@ -547,16 +362,7 @@ describe('useBurnOnRead', () => {
             const publicChannel = createMockChannel('O');
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.handleBurnOnReadApply).toBeDefined();
             expect(typeof result.current.handleBurnOnReadApply).toBe('function');
@@ -566,16 +372,7 @@ describe('useBurnOnRead', () => {
             const publicChannel = createMockChannel('O');
             (getChannel as jest.Mock).mockReturnValue(publicChannel);
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             expect(result.current.handleRemoveBurnOnRead).toBeDefined();
             expect(typeof result.current.handleRemoveBurnOnRead).toBe('function');
@@ -585,14 +382,7 @@ describe('useBurnOnRead', () => {
             (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
             const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                    'Remove the attributes to use burn-on-read',
-                ),
+                () => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true, 'Remove the attributes to use burn-on-read'),
                 {wrapper},
             );
 
@@ -605,14 +395,15 @@ describe('useBurnOnRead', () => {
             (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
             const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(PostTypes.BURN_ON_READ),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                    'Remove the attributes to use burn-on-read',
-                ),
+                () =>
+                    useBurnOnRead(
+                        createMockDraft(PostTypes.BURN_ON_READ),
+                        mockHandleDraftChange,
+                        mockFocusTextbox,
+                        false,
+                        true,
+                        'Remove the attributes to use burn-on-read',
+                    ),
                 {wrapper},
             );
 
@@ -624,16 +415,7 @@ describe('useBurnOnRead', () => {
         it('turns burn-on-read on when nothing blocks it', () => {
             (getChannel as jest.Mock).mockReturnValue(createMockChannel('O'));
 
-            const {result} = renderHook(
-                () => useBurnOnRead(
-                    createMockDraft(),
-                    mockHandleDraftChange,
-                    mockFocusTextbox,
-                    false,
-                    true,
-                ),
-                {wrapper},
-            );
+            const {result} = renderHook(() => useBurnOnRead(createMockDraft(), mockHandleDraftChange, mockFocusTextbox, false, true), {wrapper});
 
             act(() => result.current.handleBurnOnReadApply(true));
 

@@ -28,33 +28,31 @@ interface Props {
 
 const getOptionLabel = ({text}: {text: string}) => text;
 
-const MultiSelectSetting: React.FC<Props> = ({
-    id,
-    values,
-    label,
-    selected,
-    onChange,
-    disabled = false,
-    setByEnv,
-    helpText,
-    noOptionsMessage,
-}) => {
+const MultiSelectSetting: React.FC<Props> = ({id, values, label, selected, onChange, disabled = false, setByEnv, helpText, noOptionsMessage}) => {
     const [error, setError] = useState(false);
 
-    const handleChange = useCallback((newValue: OnChangeValue<Option, true>) => {
-        const updatedValues = newValue ? (newValue as Option[]).map((n) => {
-            return n.value;
-        }) : [];
+    const handleChange = useCallback(
+        (newValue: OnChangeValue<Option, true>) => {
+            const updatedValues = newValue
+                ? (newValue as Option[]).map((n) => {
+                      return n.value;
+                  })
+                : [];
 
-        onChange(id, updatedValues);
-        setError(false);
-    }, [id, onChange]);
+            onChange(id, updatedValues);
+            setError(false);
+        },
+        [id, onChange],
+    );
 
     const valuesMap = useMemo(() => {
-        return values.reduce((map, v) => {
-            map[v.value] = v;
-            return map;
-        }, {} as Record<string, Option>);
+        return values.reduce(
+            (map, v) => {
+                map[v.value] = v;
+                return map;
+            },
+            {} as Record<string, Option>,
+        );
     }, [values]);
 
     const calculatedValue = useMemo(() => {
@@ -86,7 +84,7 @@ const MultiSelectSetting: React.FC<Props> = ({
                 onChange={handleChange}
                 value={calculatedValue}
             />
-            <FormError error={error}/>
+            <FormError error={error} />
         </Setting>
     );
 };

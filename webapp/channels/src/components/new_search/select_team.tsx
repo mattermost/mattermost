@@ -19,6 +19,7 @@ import {Preferences} from 'utils/constants';
 import {filterAndSortTeamsByDisplayName} from 'utils/team_utils';
 
 import type {GlobalState} from 'types/store';
+
 import './select_team.scss';
 
 interface Props {
@@ -51,7 +52,9 @@ const SelectTeam = (props: Props) => {
     }
 
     const button = (
-        <><span>{menuButtonText}</span> <ChevronDownIcon size={12}/></>
+        <>
+            <span>{menuButtonText}</span> <ChevronDownIcon size={12} />
+        </>
     );
 
     const onFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -87,12 +90,14 @@ const SelectTeam = (props: Props) => {
                 key={'team-' + teamId}
                 onClick={() => handleTeamChange(teamId)}
                 labels={<span>{teamName}</span>}
-                trailingElements={(teamId === props.selectedTeamId && (
-                    <CheckIcon
-                        size={16}
-                        color='var(--button-bg, #1c58d9)'
-                    />
-                ))}
+                trailingElements={
+                    teamId === props.selectedTeamId && (
+                        <CheckIcon
+                            size={16}
+                            color='var(--button-bg, #1c58d9)'
+                        />
+                    )
+                }
                 className={className}
             />
         );
@@ -107,7 +112,7 @@ const SelectTeam = (props: Props) => {
                 type='text'
                 placeholder={intl.formatMessage({id: 'search_teams_selector.search_teams', defaultMessage: 'Search teams'})}
                 className='search-teams-selector-search'
-                inputPrefix={<SearchIcon size={18}/>}
+                inputPrefix={<SearchIcon size={18} />}
                 value={filter}
                 onChange={onFilterChange}
             />,
@@ -146,7 +151,7 @@ const SelectTeam = (props: Props) => {
             transformOrigin={{vertical: 'top', horizontal: 'right'}}
         >
             {renderTeam('', allTeamsText, 'all_teams')}
-            <Menu.Separator/>
+            <Menu.Separator />
             {showFilter && renderFilterArea()}
             {teams.map((team) => renderTeam(team.id, team.display_name, team.id))}
         </Menu.Container>

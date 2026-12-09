@@ -51,9 +51,9 @@ describe('Actions.Users', () => {
 
     it('createUser', async () => {
         const userToCreate = TestHelper.fakeUser();
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(201, {...userToCreate, id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/users')
+            .reply(201, {...userToCreate, id: TestHelper.generateId()});
 
         const response = await store.dispatch(Actions.createUser(userToCreate, '', '', ''));
         const user = response.data!;
@@ -73,9 +73,7 @@ describe('Actions.Users', () => {
             user_id: '1',
         };
 
-        nock(Client4.getBaseRoute()).
-            get('/terms_of_service').
-            reply(200, response);
+        nock(Client4.getBaseRoute()).get('/terms_of_service').reply(200, response);
 
         const {data} = await store.dispatch(Actions.getTermsOfService());
 
@@ -83,9 +81,9 @@ describe('Actions.Users', () => {
     });
 
     it('updateMyTermsOfServiceStatus accept terms', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(201, {...TestHelper.fakeUserWithId()});
+        nock(Client4.getBaseRoute())
+            .post('/users')
+            .reply(201, {...TestHelper.fakeUserWithId()});
 
         TestHelper.mockLogin();
         store.dispatch({
@@ -93,9 +91,7 @@ describe('Actions.Users', () => {
         });
         await store.dispatch(Actions.loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/users/me/terms_of_service').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/me/terms_of_service').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateMyTermsOfServiceStatus('1', true));
 
@@ -109,9 +105,9 @@ describe('Actions.Users', () => {
     });
 
     it('updateMyTermsOfServiceStatus reject terms', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(201, {...TestHelper.fakeUserWithId()});
+        nock(Client4.getBaseRoute())
+            .post('/users')
+            .reply(201, {...TestHelper.fakeUserWithId()});
 
         TestHelper.mockLogin();
         store.dispatch({
@@ -119,9 +115,7 @@ describe('Actions.Users', () => {
         });
         await store.dispatch(Actions.loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/users/me/terms_of_service').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/me/terms_of_service').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateMyTermsOfServiceStatus('1', false));
 
@@ -132,9 +126,7 @@ describe('Actions.Users', () => {
     });
 
     it('logout', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/logout').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/logout').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.logout());
 
@@ -223,17 +215,12 @@ describe('Actions.Users', () => {
         // user preferences not empty
         expect(preferences.myPreferences).toEqual({});
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, TestHelper.basicUser!);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, TestHelper.basicUser!);
         await TestHelper.basicClient4!.login(TestHelper.basicUser!.email, 'password1');
     });
 
     it('getProfiles', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(200, [TestHelper.basicUser]);
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(200, [TestHelper.basicUser]);
 
         await store.dispatch(Actions.getProfiles(0));
         const {profiles} = store.getState().entities.users;
@@ -242,15 +229,11 @@ describe('Actions.Users', () => {
     });
 
     it('getProfilesByIds', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').reply(200, TestHelper.fakeUserWithId());
 
         const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '');
 
-        nock(Client4.getBaseRoute()).
-            post('/users/ids').
-            reply(200, [user]);
+        nock(Client4.getBaseRoute()).post('/users/ids').reply(200, [user]);
 
         await store.dispatch(Actions.getProfilesByIds([user.id]));
         const {profiles} = store.getState().entities.users;
@@ -276,12 +259,12 @@ describe('Actions.Users', () => {
         });
 
         test('should be able to get a single user', async () => {
-            const profileMock = nock(Client4.getBaseRoute()).
-                post('/users/ids', [testUserId1]).
-                reply(200, [TestHelper.getUserMock({id: testUserId1})]);
-            const statusMock = nock(Client4.getBaseRoute()).
-                post('/users/status/ids', [testUserId1]).
-                reply(200, [{user_id: testUserId1, status: General.ONLINE}]);
+            const profileMock = nock(Client4.getBaseRoute())
+                .post('/users/ids', [testUserId1])
+                .reply(200, [TestHelper.getUserMock({id: testUserId1})]);
+            const statusMock = nock(Client4.getBaseRoute())
+                .post('/users/status/ids', [testUserId1])
+                .reply(200, [{user_id: testUserId1, status: General.ONLINE}]);
 
             const promise = store.dispatch(Actions.getMissingProfilesByIds([testUserId1]));
 
@@ -296,16 +279,12 @@ describe('Actions.Users', () => {
         });
 
         test('should be able to get multiple users', async () => {
-            const profileMock = nock(Client4.getBaseRoute()).
-                post('/users/ids', [testUserId1, testUserId2, testUserId3]).
-                reply(200, [
-                    TestHelper.getUserMock({id: testUserId1}),
-                    TestHelper.getUserMock({id: testUserId2}),
-                    TestHelper.getUserMock({id: testUserId3}),
-                ]);
-            const statusMock = nock(Client4.getBaseRoute()).
-                post('/users/status/ids', [testUserId1, testUserId2, testUserId3]).
-                reply(200, [
+            const profileMock = nock(Client4.getBaseRoute())
+                .post('/users/ids', [testUserId1, testUserId2, testUserId3])
+                .reply(200, [TestHelper.getUserMock({id: testUserId1}), TestHelper.getUserMock({id: testUserId2}), TestHelper.getUserMock({id: testUserId3})]);
+            const statusMock = nock(Client4.getBaseRoute())
+                .post('/users/status/ids', [testUserId1, testUserId2, testUserId3])
+                .reply(200, [
                     {user_id: testUserId1, status: General.ONLINE},
                     {user_id: testUserId2, status: General.ONLINE},
                     {user_id: testUserId3, status: General.ONLINE},
@@ -328,16 +307,12 @@ describe('Actions.Users', () => {
         });
 
         test('should batch requests to get users across multiple calls and dedupe IDs', async () => {
-            const profileMock = nock(Client4.getBaseRoute()).
-                post('/users/ids', [testUserId1, testUserId2, testUserId3]).
-                reply(200, [
-                    TestHelper.getUserMock({id: testUserId1}),
-                    TestHelper.getUserMock({id: testUserId2}),
-                    TestHelper.getUserMock({id: testUserId3}),
-                ]);
-            const statusMock = nock(Client4.getBaseRoute()).
-                post('/users/status/ids', [testUserId1, testUserId2, testUserId3]).
-                reply(200, [
+            const profileMock = nock(Client4.getBaseRoute())
+                .post('/users/ids', [testUserId1, testUserId2, testUserId3])
+                .reply(200, [TestHelper.getUserMock({id: testUserId1}), TestHelper.getUserMock({id: testUserId2}), TestHelper.getUserMock({id: testUserId3})]);
+            const statusMock = nock(Client4.getBaseRoute())
+                .post('/users/status/ids', [testUserId1, testUserId2, testUserId3])
+                .reply(200, [
                     {user_id: testUserId1, status: General.ONLINE},
                     {user_id: testUserId2, status: General.ONLINE},
                     {user_id: testUserId3, status: General.ONLINE},
@@ -374,24 +349,42 @@ describe('Actions.Users', () => {
             const testUserIds2 = testUserIds.slice(idsPerBatch, idsPerBatch * 2);
             const testUserIds3 = testUserIds.slice(idsPerBatch * 2, idsPerBatch * 3);
 
-            const profileMock1 = nock(Client4.getBaseRoute()).
-                post('/users/ids', testUserIds1).
-                reply(200, testUserIds1.map((id) => TestHelper.getUserMock({id})));
-            const statusMock1 = nock(Client4.getBaseRoute()).
-                post('/users/status/ids', testUserIds1).
-                reply(200, testUserIds1.map((id) => ({user_id: id, status: General.ONLINE})));
-            const profileMock2 = nock(Client4.getBaseRoute()).
-                post('/users/ids', testUserIds2).
-                reply(200, testUserIds2.map((id) => TestHelper.getUserMock({id})));
-            const statusMock2 = nock(Client4.getBaseRoute()).
-                post('/users/status/ids', testUserIds2).
-                reply(200, testUserIds2.map((id) => ({user_id: id, status: General.ONLINE})));
-            const profileMock3 = nock(Client4.getBaseRoute()).
-                post('/users/ids', testUserIds3).
-                reply(200, testUserIds3.map((id) => TestHelper.getUserMock({id})));
-            const statusMock3 = nock(Client4.getBaseRoute()).
-                post('/users/status/ids', testUserIds3).
-                reply(200, testUserIds3.map((id) => ({user_id: id, status: General.ONLINE})));
+            const profileMock1 = nock(Client4.getBaseRoute())
+                .post('/users/ids', testUserIds1)
+                .reply(
+                    200,
+                    testUserIds1.map((id) => TestHelper.getUserMock({id})),
+                );
+            const statusMock1 = nock(Client4.getBaseRoute())
+                .post('/users/status/ids', testUserIds1)
+                .reply(
+                    200,
+                    testUserIds1.map((id) => ({user_id: id, status: General.ONLINE})),
+                );
+            const profileMock2 = nock(Client4.getBaseRoute())
+                .post('/users/ids', testUserIds2)
+                .reply(
+                    200,
+                    testUserIds2.map((id) => TestHelper.getUserMock({id})),
+                );
+            const statusMock2 = nock(Client4.getBaseRoute())
+                .post('/users/status/ids', testUserIds2)
+                .reply(
+                    200,
+                    testUserIds2.map((id) => ({user_id: id, status: General.ONLINE})),
+                );
+            const profileMock3 = nock(Client4.getBaseRoute())
+                .post('/users/ids', testUserIds3)
+                .reply(
+                    200,
+                    testUserIds3.map((id) => TestHelper.getUserMock({id})),
+                );
+            const statusMock3 = nock(Client4.getBaseRoute())
+                .post('/users/status/ids', testUserIds3)
+                .reply(
+                    200,
+                    testUserIds3.map((id) => ({user_id: id, status: General.ONLINE})),
+                );
 
             for (const id of testUserIds) {
                 expect(store.getState().entities.users.profiles[id]).not.toBeDefined();
@@ -422,12 +415,12 @@ describe('Actions.Users', () => {
         });
 
         test('should not request statuses when those are disabled', async () => {
-            const profileMock = nock(Client4.getBaseRoute()).
-                post('/users/ids', [testUserId1]).
-                reply(200, [TestHelper.getUserMock({id: testUserId1})]);
-            const statusMock = nock(Client4.getBaseRoute()).
-                post('/users/status/ids', [testUserId1]).
-                reply(200, [{user_id: testUserId1, status: General.ONLINE}]);
+            const profileMock = nock(Client4.getBaseRoute())
+                .post('/users/ids', [testUserId1])
+                .reply(200, [TestHelper.getUserMock({id: testUserId1})]);
+            const statusMock = nock(Client4.getBaseRoute())
+                .post('/users/status/ids', [testUserId1])
+                .reply(200, [{user_id: testUserId1, status: General.ONLINE}]);
 
             store.dispatch({
                 type: GeneralTypes.CLIENT_CONFIG_RECEIVED,
@@ -470,9 +463,9 @@ describe('Actions.Users', () => {
         });
 
         test('should be able to get a single user', async () => {
-            const profileMock = nock(Client4.getBaseRoute()).
-                post('/users/usernames', [testUsername1]).
-                reply(200, [TestHelper.getUserMock({id: testUserId1, username: testUsername1})]);
+            const profileMock = nock(Client4.getBaseRoute())
+                .post('/users/usernames', [testUsername1])
+                .reply(200, [TestHelper.getUserMock({id: testUserId1, username: testUsername1})]);
 
             const promise = store.dispatch(Actions.getMissingProfilesByUsernames([testUsername1]));
 
@@ -485,19 +478,15 @@ describe('Actions.Users', () => {
         });
 
         test('should be able to get multiple users', async () => {
-            const profileMock = nock(Client4.getBaseRoute()).
-                post('/users/usernames', [testUsername1, testUsername2, testUsername3]).
-                reply(200, [
+            const profileMock = nock(Client4.getBaseRoute())
+                .post('/users/usernames', [testUsername1, testUsername2, testUsername3])
+                .reply(200, [
                     TestHelper.getUserMock({id: testUserId1, username: testUsername1}),
                     TestHelper.getUserMock({id: testUserId2, username: testUsername2}),
                     TestHelper.getUserMock({id: testUserId3, username: testUsername3}),
                 ]);
 
-            const promise = store.dispatch(Actions.getMissingProfilesByUsernames([
-                testUsername1,
-                testUsername2,
-                testUsername3,
-            ]));
+            const promise = store.dispatch(Actions.getMissingProfilesByUsernames([testUsername1, testUsername2, testUsername3]));
 
             jest.advanceTimersToNextTimer();
 
@@ -511,15 +500,11 @@ describe('Actions.Users', () => {
     });
 
     it('getProfilesByUsernames', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').reply(200, TestHelper.fakeUserWithId());
 
         const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '');
 
-        nock(Client4.getBaseRoute()).
-            post('/users/usernames').
-            reply(200, [user]);
+        nock(Client4.getBaseRoute()).post('/users/usernames').reply(200, [user]);
 
         await store.dispatch(Actions.getProfilesByUsernames([user.username]));
         const {profiles} = store.getState().entities.users;
@@ -528,10 +513,7 @@ describe('Actions.Users', () => {
     });
 
     it('getProfilesInTeam', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(200, [TestHelper.basicUser]);
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(200, [TestHelper.basicUser]);
 
         await store.dispatch(Actions.getProfilesInTeam(TestHelper.basicTeam!.id, 0));
 
@@ -548,16 +530,11 @@ describe('Actions.Users', () => {
     it('getProfilesNotInTeam', async () => {
         const team = TestHelper.basicTeam;
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').reply(200, TestHelper.fakeUserWithId());
 
         const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '');
 
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(200, [user]);
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(200, [user]);
 
         await store.dispatch(Actions.getProfilesNotInTeam(team!.id, false, 0));
 
@@ -569,15 +546,9 @@ describe('Actions.Users', () => {
     });
 
     it('getProfilesInChannel', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(200, [TestHelper.basicUser]);
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(200, [TestHelper.basicUser]);
 
-        await store.dispatch(Actions.getProfilesInChannel(
-            TestHelper.basicChannel!.id,
-            0,
-        ));
+        await store.dispatch(Actions.getProfilesInChannel(TestHelper.basicChannel!.id, 0));
 
         const {profiles, profilesInChannel} = store.getState().entities.users;
 
@@ -589,29 +560,13 @@ describe('Actions.Users', () => {
     });
 
     it('getProfilesNotInChannel', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(200, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(200, [user]);
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(200, [user]);
 
-        await store.dispatch(Actions.getProfilesNotInChannel(
-            TestHelper.basicTeam!.id,
-            TestHelper.basicChannel!.id,
-            false,
-            0,
-        ));
+        await store.dispatch(Actions.getProfilesNotInChannel(TestHelper.basicTeam!.id, TestHelper.basicChannel!.id, false, 0));
 
         const {profiles, profilesNotInChannel} = store.getState().entities.users;
 
@@ -623,10 +578,7 @@ describe('Actions.Users', () => {
     });
 
     it('getProfilesInGroup', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(200, [TestHelper.basicUser]);
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(200, [TestHelper.basicUser]);
 
         await store.dispatch(Actions.getProfilesInGroup(TestHelper.basicGroup!.id, 0));
 
@@ -641,19 +593,13 @@ describe('Actions.Users', () => {
     });
 
     it('getUser', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').reply(200, TestHelper.fakeUserWithId());
 
         const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '');
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/${user.id}`).
-            reply(200, user);
+        nock(Client4.getBaseRoute()).get(`/users/${user.id}`).reply(200, user);
 
-        await store.dispatch(Actions.getUser(
-            user.id,
-        ));
+        await store.dispatch(Actions.getUser(user.id));
 
         const state = store.getState();
         const {profiles} = state.entities.users;
@@ -663,9 +609,7 @@ describe('Actions.Users', () => {
     });
 
     it('getMe', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/users/me').
-            reply(200, TestHelper.basicUser!);
+        nock(Client4.getBaseRoute()).get('/users/me').reply(200, TestHelper.basicUser!);
 
         await store.dispatch(Actions.getMe());
 
@@ -677,19 +621,13 @@ describe('Actions.Users', () => {
     });
 
     it('getUserByUsername', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').reply(200, TestHelper.fakeUserWithId());
 
         const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '');
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/username/${user.username}`).
-            reply(200, user);
+        nock(Client4.getBaseRoute()).get(`/users/username/${user.username}`).reply(200, user);
 
-        await store.dispatch(Actions.getUserByUsername(
-            user.username,
-        ));
+        await store.dispatch(Actions.getUserByUsername(user.username));
 
         const state = store.getState();
         const {profiles} = state.entities.users;
@@ -699,19 +637,13 @@ describe('Actions.Users', () => {
     });
 
     it('getUserByEmail', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').reply(200, TestHelper.fakeUserWithId());
 
         const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '');
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/email/${user.email}`).
-            reply(200, user);
+        nock(Client4.getBaseRoute()).get(`/users/email/${user.email}`).reply(200, user);
 
-        await store.dispatch(Actions.getUserByEmail(
-            user.email,
-        ));
+        await store.dispatch(Actions.getUserByEmail(user.email));
 
         const state = store.getState();
         const {profiles} = state.entities.users;
@@ -723,13 +655,9 @@ describe('Actions.Users', () => {
     it('searchProfiles', async () => {
         const user = TestHelper.basicUser;
 
-        nock(Client4.getBaseRoute()).
-            post('/users/search').
-            reply(200, [user]);
+        nock(Client4.getBaseRoute()).post('/users/search').reply(200, [user]);
 
-        await store.dispatch(Actions.searchProfiles(
-            user!.username,
-        ));
+        await store.dispatch(Actions.searchProfiles(user!.username));
 
         const state = store.getState();
         const {profiles} = state.entities.users;
@@ -739,19 +667,19 @@ describe('Actions.Users', () => {
     });
 
     it('getStatusesByIds', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/status/ids').
-            reply(200, [{
-                user_id: TestHelper.basicUser!.id,
-                status: 'online',
-                manual: false,
-                last_activity_at: 1507662212199,
-                dnd_end_time: 0,
-            }]);
+        nock(Client4.getBaseRoute())
+            .post('/users/status/ids')
+            .reply(200, [
+                {
+                    user_id: TestHelper.basicUser!.id,
+                    status: 'online',
+                    manual: false,
+                    last_activity_at: 1507662212199,
+                    dnd_end_time: 0,
+                },
+            ]);
 
-        await store.dispatch(Actions.getStatusesByIds(
-            [TestHelper.basicUser!.id],
-        ));
+        await store.dispatch(Actions.getStatusesByIds([TestHelper.basicUser!.id]));
 
         const statuses = store.getState().entities.users.statuses;
         const dndEndTimes = store.getState().entities.users.dndEndTimes;
@@ -765,9 +693,7 @@ describe('Actions.Users', () => {
     });
 
     it('getTotalUsersStats', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/users/stats').
-            reply(200, {total_users_count: 2605});
+        nock(Client4.getBaseRoute()).get('/users/stats').reply(200, {total_users_count: 2605});
         await store.dispatch(Actions.getTotalUsersStats());
 
         const {stats} = store.getState().entities.users;
@@ -776,22 +702,28 @@ describe('Actions.Users', () => {
     });
 
     it('setStatus', async () => {
-        nock(Client4.getBaseRoute()).
-            put(`/users/${TestHelper.basicUser!.id}/status`).
-            reply(200, {user_id: TestHelper.basicUser!.id, status: 'away'});
+        nock(Client4.getBaseRoute()).put(`/users/${TestHelper.basicUser!.id}/status`).reply(200, {user_id: TestHelper.basicUser!.id, status: 'away'});
 
-        await store.dispatch(Actions.setStatus(
-            {user_id: TestHelper.basicUser!.id, status: 'away'},
-        ));
+        await store.dispatch(Actions.setStatus({user_id: TestHelper.basicUser!.id, status: 'away'}));
 
         const statuses = store.getState().entities.users.statuses;
         expect(statuses[TestHelper.basicUser!.id] === 'away').toBeTruthy();
     });
 
     it('getSessions', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/users/${TestHelper.basicUser!.id}/sessions`).
-            reply(200, [{id: TestHelper.generateId(), create_at: 1507756921338, expires_at: 1510348921338, last_activity_at: 1507821125630, user_id: TestHelper.basicUser!.id, device_id: '', roles: 'system_admin system_user'}]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/${TestHelper.basicUser!.id}/sessions`)
+            .reply(200, [
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1507756921338,
+                    expires_at: 1510348921338,
+                    last_activity_at: 1507821125630,
+                    user_id: TestHelper.basicUser!.id,
+                    device_id: '',
+                    roles: 'system_admin system_user',
+                },
+            ]);
 
         await store.dispatch(Actions.getSessions(TestHelper.basicUser!.id));
 
@@ -802,9 +734,19 @@ describe('Actions.Users', () => {
     });
 
     it('revokeSession', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/users/${TestHelper.basicUser!.id}/sessions`).
-            reply(200, [{id: TestHelper.generateId(), create_at: 1507756921338, expires_at: 1510348921338, last_activity_at: 1507821125630, user_id: TestHelper.basicUser!.id, device_id: '', roles: 'system_admin system_user'}]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/${TestHelper.basicUser!.id}/sessions`)
+            .reply(200, [
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1507756921338,
+                    expires_at: 1510348921338,
+                    last_activity_at: 1507821125630,
+                    user_id: TestHelper.basicUser!.id,
+                    device_id: '',
+                    roles: 'system_admin system_user',
+                },
+            ]);
 
         await store.dispatch(Actions.getSessions(TestHelper.basicUser!.id));
 
@@ -812,55 +754,53 @@ describe('Actions.Users', () => {
 
         const sessionsLength = sessions.length;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${TestHelper.basicUser!.id}/sessions/revoke`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post(`/users/${TestHelper.basicUser!.id}/sessions/revoke`).reply(200, OK_RESPONSE);
         await store.dispatch(Actions.revokeSession(TestHelper.basicUser!.id, sessions[0].id));
 
         sessions = store.getState().entities.users.mySessions;
         expect(sessions.length === sessionsLength - 1).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, TestHelper.basicUser!);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, TestHelper.basicUser!);
         await TestHelper.basicClient4!.login(TestHelper.basicUser!.email, 'password1');
     });
 
     it('revokeSession and logout', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/users/${TestHelper.basicUser!.id}/sessions`).
-            reply(200, [{id: TestHelper.generateId(), create_at: 1507756921338, expires_at: 1510348921338, last_activity_at: 1507821125630, user_id: TestHelper.basicUser!.id, device_id: '', roles: 'system_admin system_user'}]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/${TestHelper.basicUser!.id}/sessions`)
+            .reply(200, [
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1507756921338,
+                    expires_at: 1510348921338,
+                    last_activity_at: 1507821125630,
+                    user_id: TestHelper.basicUser!.id,
+                    device_id: '',
+                    roles: 'system_admin system_user',
+                },
+            ]);
 
         await store.dispatch(Actions.getSessions(TestHelper.basicUser!.id));
 
         const sessions = store.getState().entities.users.mySessions;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${TestHelper.basicUser!.id}/sessions/revoke`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post(`/users/${TestHelper.basicUser!.id}/sessions/revoke`).reply(200, OK_RESPONSE);
 
         const {data: revokeSessionResponse} = await store.dispatch(Actions.revokeSession(TestHelper.basicUser!.id, sessions[0].id));
         expect(revokeSessionResponse).toBe(true);
 
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            reply(401, {});
+        nock(Client4.getBaseRoute()).get('/users').reply(401, {});
 
         await store.dispatch(Actions.getProfiles(0));
 
         const basicUser = TestHelper.basicUser;
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, basicUser!);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, basicUser!);
         const response = await TestHelper.basicClient4!.login(TestHelper.basicUser!.email, 'password1');
         expect(response.email).toEqual(basicUser!.email);
     });
 
     it('revokeAllSessionsForCurrentUser', async () => {
         const user = TestHelper.basicUser;
-        nock(Client4.getBaseRoute()).
-            post('/users/logout').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/logout').reply(200, OK_RESPONSE);
         await TestHelper.basicClient4!.logout();
         let sessions = store.getState().entities.users.mySessions;
 
@@ -872,17 +812,31 @@ describe('Actions.Users', () => {
         });
         await store.dispatch(Actions.loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, TestHelper.basicUser!);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, TestHelper.basicUser!);
         await TestHelper.basicClient4!.login(TestHelper.basicUser!.email, 'password1');
 
         // Mock getting sessions with multiple sessions
-        nock(Client4.getBaseRoute()).
-            get(`/users/${user!.id}/sessions`).
-            reply(200, [
-                {id: TestHelper.generateId(), create_at: 1507756921338, expires_at: 1510348921338, last_activity_at: 1507821125630, user_id: TestHelper.basicUser!.id, device_id: '', roles: 'system_admin system_user'},
-                {id: TestHelper.generateId(), create_at: 1507756921338, expires_at: 1510348921338, last_activity_at: 1507821125630, user_id: TestHelper.basicUser!.id, device_id: '', roles: 'system_admin system_user'},
+        nock(Client4.getBaseRoute())
+            .get(`/users/${user!.id}/sessions`)
+            .reply(200, [
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1507756921338,
+                    expires_at: 1510348921338,
+                    last_activity_at: 1507821125630,
+                    user_id: TestHelper.basicUser!.id,
+                    device_id: '',
+                    roles: 'system_admin system_user',
+                },
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1507756921338,
+                    expires_at: 1510348921338,
+                    last_activity_at: 1507821125630,
+                    user_id: TestHelper.basicUser!.id,
+                    device_id: '',
+                    roles: 'system_admin system_user',
+                },
             ]);
 
         // Get the sessions to populate the store
@@ -891,16 +845,11 @@ describe('Actions.Users', () => {
         sessions = store.getState().entities.users.mySessions;
         expect(sessions.length).toBeGreaterThan(1);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/sessions/revoke/all').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/sessions/revoke/all').reply(200, OK_RESPONSE);
         const {data} = await store.dispatch(Actions.revokeSessionsForAllUsers());
         expect(data).toBe(true);
 
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(401, {});
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(401, {});
         await store.dispatch(Actions.getProfiles(0));
 
         const logoutRequest = store.getState().requests.users.logout;
@@ -912,17 +861,13 @@ describe('Actions.Users', () => {
 
         expect(sessions.length).toBe(0);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, TestHelper.basicUser!);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, TestHelper.basicUser!);
         await TestHelper.basicClient4!.login(TestHelper.basicUser!.email, 'password1');
     });
 
     it('revokeSessionsForAllUsers', async () => {
         const user = TestHelper.basicUser;
-        nock(Client4.getBaseRoute()).
-            post('/users/logout').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/logout').reply(200, OK_RESPONSE);
         await TestHelper.basicClient4!.logout();
         let sessions = store.getState().entities.users.mySessions;
 
@@ -934,17 +879,31 @@ describe('Actions.Users', () => {
         });
         await store.dispatch(Actions.loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, TestHelper.basicUser!);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, TestHelper.basicUser!);
         await TestHelper.basicClient4!.login(TestHelper.basicUser!.email, 'password1');
 
         // Mock getting sessions with multiple sessions
-        nock(Client4.getBaseRoute()).
-            get(`/users/${user!.id}/sessions`).
-            reply(200, [
-                {id: TestHelper.generateId(), create_at: 1507756921338, expires_at: 1510348921338, last_activity_at: 1507821125630, user_id: TestHelper.basicUser!.id, device_id: '', roles: 'system_admin system_user'},
-                {id: TestHelper.generateId(), create_at: 1507756921338, expires_at: 1510348921338, last_activity_at: 1507821125630, user_id: TestHelper.basicUser!.id, device_id: '', roles: 'system_admin system_user'},
+        nock(Client4.getBaseRoute())
+            .get(`/users/${user!.id}/sessions`)
+            .reply(200, [
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1507756921338,
+                    expires_at: 1510348921338,
+                    last_activity_at: 1507821125630,
+                    user_id: TestHelper.basicUser!.id,
+                    device_id: '',
+                    roles: 'system_admin system_user',
+                },
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1507756921338,
+                    expires_at: 1510348921338,
+                    last_activity_at: 1507821125630,
+                    user_id: TestHelper.basicUser!.id,
+                    device_id: '',
+                    roles: 'system_admin system_user',
+                },
             ]);
 
         // Get the sessions to populate the store
@@ -953,16 +912,11 @@ describe('Actions.Users', () => {
         sessions = store.getState().entities.users.mySessions;
         expect(sessions.length).toBeGreaterThan(1);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/sessions/revoke/all').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/sessions/revoke/all').reply(200, OK_RESPONSE);
         const {data} = await store.dispatch(Actions.revokeSessionsForAllUsers());
         expect(data).toBe(true);
 
-        nock(Client4.getBaseRoute()).
-            get('/users').
-            query(true).
-            reply(401, {});
+        nock(Client4.getBaseRoute()).get('/users').query(true).reply(401, {});
         await store.dispatch(Actions.getProfiles(0));
 
         const logoutRequest = store.getState().requests.users.logout;
@@ -974,17 +928,25 @@ describe('Actions.Users', () => {
 
         expect(sessions.length).toBe(0);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, TestHelper.basicUser!);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, TestHelper.basicUser!);
         await TestHelper.basicClient4!.login(TestHelper.basicUser!.email, 'password1');
     });
 
     it('getUserAudits', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/users/${TestHelper.basicUser!.id}/audits`).
-            query(true).
-            reply(200, [{id: TestHelper.generateId(), create_at: 1497285546645, user_id: TestHelper.basicUser!.id, action: '/api/v4/users/login', extra_info: 'success', ip_address: '::1', session_id: ''}]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/${TestHelper.basicUser!.id}/audits`)
+            .query(true)
+            .reply(200, [
+                {
+                    id: TestHelper.generateId(),
+                    create_at: 1497285546645,
+                    user_id: TestHelper.basicUser!.id,
+                    action: '/api/v4/users/login',
+                    extra_info: 'success',
+                    ip_address: '::1',
+                    session_id: '',
+                },
+            ]);
 
         await store.dispatch(Actions.getUserAudits(TestHelper.basicUser!.id));
 
@@ -995,28 +957,16 @@ describe('Actions.Users', () => {
     });
 
     it('autocompleteUsers', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(200, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            get('/users/autocomplete').
-            query(true).
-            reply(200, {users: [TestHelper.basicUser], out_of_channel: [user]});
+        nock(Client4.getBaseRoute())
+            .get('/users/autocomplete')
+            .query(true)
+            .reply(200, {users: [TestHelper.basicUser], out_of_channel: [user]});
 
-        await store.dispatch(Actions.autocompleteUsers(
-            '',
-            TestHelper.basicTeam!.id,
-            TestHelper.basicChannel!.id,
-        ));
+        await store.dispatch(Actions.autocompleteUsers('', TestHelper.basicTeam!.id, TestHelper.basicChannel!.id));
 
         const autocompleteRequest = store.getState().requests.users.autocompleteUsers;
         const {profiles, profilesNotInChannel, profilesInChannel} = store.getState().entities.users;
@@ -1033,28 +983,16 @@ describe('Actions.Users', () => {
     });
 
     it('autocompleteUsers without out_of_channel', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(200, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            get('/users/autocomplete').
-            query(true).
-            reply(200, {users: [user]});
+        nock(Client4.getBaseRoute())
+            .get('/users/autocomplete')
+            .query(true)
+            .reply(200, {users: [user]});
 
-        await store.dispatch(Actions.autocompleteUsers(
-            '',
-            TestHelper.basicTeam!.id,
-            TestHelper.basicChannel!.id,
-        ));
+        await store.dispatch(Actions.autocompleteUsers('', TestHelper.basicTeam!.id, TestHelper.basicChannel!.id));
 
         const autocompleteRequest = store.getState().requests.users.autocompleteUsers;
         const {profiles, profilesNotInChannel, profilesInChannel} = store.getState().entities.users;
@@ -1081,10 +1019,10 @@ describe('Actions.Users', () => {
         const currentUser = state.entities.users.profiles[state.entities.users.currentUserId];
         const notifyProps = currentUser.notify_props;
 
-        nock(Client4.getBaseRoute()).
-            put('/users/me/patch').
-            query(true).
-            reply(200, {
+        nock(Client4.getBaseRoute())
+            .put('/users/me/patch')
+            .query(true)
+            .reply(200, {
                 ...currentUser,
                 notify_props: {
                     ...notifyProps,
@@ -1096,16 +1034,18 @@ describe('Actions.Users', () => {
                 },
             });
 
-        await store.dispatch(Actions.updateMe({
-            notify_props: {
-                ...notifyProps,
-                comments: 'any',
-                email: 'false',
-                first_name: 'false',
-                mention_keys: '',
-                user_id: currentUser.id,
-            },
-        } as unknown as UserProfile));
+        await store.dispatch(
+            Actions.updateMe({
+                notify_props: {
+                    ...notifyProps,
+                    comments: 'any',
+                    email: 'false',
+                    first_name: 'false',
+                    mention_keys: '',
+                    user_id: currentUser.id,
+                },
+            } as unknown as UserProfile),
+        );
 
         const updateRequest = store.getState().requests.users.updateMe;
         const {currentUserId, profiles} = store.getState().entities.users;
@@ -1133,10 +1073,10 @@ describe('Actions.Users', () => {
         const currentUser = state.entities.users.profiles[currentUserId];
         const notifyProps = currentUser.notify_props;
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${currentUserId}/patch`).
-            query(true).
-            reply(200, {
+        nock(Client4.getBaseRoute())
+            .put(`/users/${currentUserId}/patch`)
+            .query(true)
+            .reply(200, {
                 ...currentUser,
                 notify_props: {
                     ...notifyProps,
@@ -1148,17 +1088,19 @@ describe('Actions.Users', () => {
                 },
             });
 
-        await store.dispatch(Actions.patchUser({
-            id: currentUserId,
-            notify_props: {
-                ...notifyProps,
-                comments: 'any',
-                email: 'false',
-                first_name: 'false',
-                mention_keys: '',
-                user_id: currentUser.id,
-            },
-        } as unknown as UserProfile));
+        await store.dispatch(
+            Actions.patchUser({
+                id: currentUserId,
+                notify_props: {
+                    ...notifyProps,
+                    comments: 'any',
+                    email: 'false',
+                    first_name: 'false',
+                    mention_keys: '',
+                    user_id: currentUser.id,
+                },
+            } as unknown as UserProfile),
+        );
 
         const {profiles} = store.getState().entities.users;
         const updateNotifyProps = profiles[currentUserId].notify_props;
@@ -1178,9 +1120,7 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${currentUserId}/roles`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/users/${currentUserId}/roles`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateUserRoles(currentUserId, 'system_user system_admin'));
 
@@ -1199,9 +1139,7 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${currentUserId}/mfa`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/users/${currentUserId}/mfa`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateUserMfa(currentUserId, false, ''));
 
@@ -1221,9 +1159,7 @@ describe('Actions.Users', () => {
         const beforeTime = new Date().getTime();
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${currentUserId}/password`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/users/${currentUserId}/password`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateUserPassword(currentUserId, 'password1', 'password1'));
 
@@ -1237,9 +1173,7 @@ describe('Actions.Users', () => {
     it('generateMfaSecret', async () => {
         const response = {secret: 'somesecret', qr_code: 'someqrcode'};
 
-        nock(Client4.getBaseRoute()).
-            post('/users/me/mfa/generate').
-            reply(200, response);
+        nock(Client4.getBaseRoute()).post('/users/me/mfa/generate').reply(200, response);
 
         const {data} = await store.dispatch(Actions.generateMfaSecret('me'));
 
@@ -1247,18 +1181,14 @@ describe('Actions.Users', () => {
     });
 
     it('updateUserActive', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            reply(200, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').reply(200, TestHelper.fakeUserWithId());
 
         const response = await store.dispatch(Actions.createUser(TestHelper.fakeUser(), '', '', ''));
         const user = response.data!;
 
         const beforeTime = new Date().getTime();
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${user.id}/active`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/users/${user.id}/active`).reply(200, OK_RESPONSE);
         await store.dispatch(Actions.updateUserActive(user.id, false));
 
         const {profiles} = store.getState().entities.users;
@@ -1268,9 +1198,7 @@ describe('Actions.Users', () => {
     });
 
     it('verifyUserEmail', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/email/verify').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/email/verify').reply(200, OK_RESPONSE);
 
         const {data} = await store.dispatch(Actions.verifyUserEmail('sometoken'));
 
@@ -1278,9 +1206,7 @@ describe('Actions.Users', () => {
     });
 
     it('sendVerificationEmail', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/email/verify/send').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/email/verify/send').reply(200, OK_RESPONSE);
 
         const {data} = await store.dispatch(Actions.sendVerificationEmail(TestHelper.basicUser!.email));
 
@@ -1288,9 +1214,7 @@ describe('Actions.Users', () => {
     });
 
     it('resetUserPassword', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/password/reset').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/password/reset').reply(200, OK_RESPONSE);
 
         const {data} = await store.dispatch(Actions.resetUserPassword('sometoken', 'newpassword'));
 
@@ -1298,9 +1222,7 @@ describe('Actions.Users', () => {
     });
 
     it('sendPasswordResetEmail', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/password/reset/send').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/password/reset/send').reply(200, OK_RESPONSE);
 
         const {data} = await store.dispatch(Actions.sendPasswordResetEmail(TestHelper.basicUser!.email));
 
@@ -1319,9 +1241,7 @@ describe('Actions.Users', () => {
         const beforeTime = new Date().getTime();
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${TestHelper.basicUser!.id}/image`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post(`/users/${TestHelper.basicUser!.id}/image`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.uploadProfileImage(currentUserId, testImageData));
 
@@ -1341,9 +1261,7 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/users/${TestHelper.basicUser!.id}/image`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/users/${TestHelper.basicUser!.id}/image`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.setDefaultProfileImage(currentUserId));
 
@@ -1355,18 +1273,14 @@ describe('Actions.Users', () => {
     });
 
     it('switchEmailToOAuth', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/login/switch').
-            reply(200, {follow_link: '/login'});
+        nock(Client4.getBaseRoute()).post('/users/login/switch').reply(200, {follow_link: '/login'});
 
         const {data} = await store.dispatch(Actions.switchEmailToOAuth('gitlab', TestHelper.basicUser!.email, TestHelper.basicUser!.password));
         expect(data).toEqual({follow_link: '/login'});
     });
 
     it('switchOAuthToEmail', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/login/switch').
-            reply(200, {follow_link: '/login'});
+        nock(Client4.getBaseRoute()).post('/users/login/switch').reply(200, {follow_link: '/login'});
 
         const {data} = await store.dispatch(Actions.switchOAuthToEmail('gitlab', TestHelper.basicUser!.email, TestHelper.basicUser!.password));
 
@@ -1374,9 +1288,7 @@ describe('Actions.Users', () => {
     });
 
     it('switchEmailToLdap', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users/login/switch').
-            reply(200, {follow_link: '/login'});
+        nock(Client4.getBaseRoute()).post('/users/login/switch').reply(200, {follow_link: '/login'});
 
         const {data} = await store.dispatch(Actions.switchEmailToLdap(TestHelper.basicUser!.email, TestHelper.basicUser!.password, 'someid', 'somepassword'));
 
@@ -1385,9 +1297,7 @@ describe('Actions.Users', () => {
 
     it('switchLdapToEmail', (done) => {
         async function test() {
-            nock(Client4.getBaseRoute()).
-                post('/users/login/switch').
-                reply(200, {follow_link: '/login'});
+            nock(Client4.getBaseRoute()).post('/users/login/switch').reply(200, {follow_link: '/login'});
 
             const {data} = await store.dispatch(Actions.switchLdapToEmail('somepassword', TestHelper.basicUser!.email, TestHelper.basicUser!.password));
             expect(data).toEqual({follow_link: '/login'});
@@ -1408,9 +1318,9 @@ describe('Actions.Users', () => {
 
             const currentUserId = store.getState().entities.users.currentUserId;
 
-            nock(Client4.getBaseRoute()).
-                post(`/users/${currentUserId}/tokens`).
-                reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
+            nock(Client4.getBaseRoute())
+                .post(`/users/${currentUserId}/tokens`)
+                .reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
 
             const response = await store.dispatch(Actions.createUserAccessToken(currentUserId, 'test token'));
             const data = response.data!;
@@ -1440,16 +1350,14 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${currentUserId}/tokens`).
-            reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
+        nock(Client4.getBaseRoute())
+            .post(`/users/${currentUserId}/tokens`)
+            .reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
 
         const response = await store.dispatch(Actions.createUserAccessToken(currentUserId, 'test token'));
         const data = response.data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/tokens/${data.id}`).
-            reply(200, {id: data.id, description: 'test token', user_id: currentUserId});
+        nock(Client4.getBaseRoute()).get(`/users/tokens/${data.id}`).reply(200, {id: data.id, description: 'test token', user_id: currentUserId});
 
         await store.dispatch(Actions.getUserAccessToken(data.id));
 
@@ -1477,17 +1385,17 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${currentUserId}/tokens`).
-            reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
+        nock(Client4.getBaseRoute())
+            .post(`/users/${currentUserId}/tokens`)
+            .reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
 
         const response = await store.dispatch(Actions.createUserAccessToken(currentUserId, 'test token'));
         const data = response.data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/${currentUserId}/tokens`).
-            query(true).
-            reply(200, [{id: data.id, description: 'test token', user_id: currentUserId}]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/${currentUserId}/tokens`)
+            .query(true)
+            .reply(200, [{id: data.id, description: 'test token', user_id: currentUserId}]);
 
         await store.dispatch(Actions.getUserAccessTokensForUser(currentUserId));
 
@@ -1515,9 +1423,9 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${currentUserId}/tokens`).
-            reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
+        nock(Client4.getBaseRoute())
+            .post(`/users/${currentUserId}/tokens`)
+            .reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
 
         const response = await store.dispatch(Actions.createUserAccessToken(currentUserId, 'test token'));
         const data = response.data!;
@@ -1533,9 +1441,7 @@ describe('Actions.Users', () => {
         expect(userAccessTokensByUser![currentUserId][data.id]).toBeTruthy();
         expect(!userAccessTokensByUser![currentUserId][data.id].token).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post('/users/tokens/revoke').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/tokens/revoke').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.revokeUserAccessToken(data.id));
 
@@ -1561,9 +1467,9 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${currentUserId}/tokens`).
-            reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
+        nock(Client4.getBaseRoute())
+            .post(`/users/${currentUserId}/tokens`)
+            .reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
 
         const response = await store.dispatch(Actions.createUserAccessToken(currentUserId, 'test token'));
         const data = response.data!;
@@ -1583,9 +1489,7 @@ describe('Actions.Users', () => {
         expect(userAccessTokens[data.id]).toBeTruthy();
         expect(!userAccessTokens[data.id].token).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post('/users/tokens/disable').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/tokens/disable').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.disableUserAccessToken(testId));
 
@@ -1617,9 +1521,9 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${currentUserId}/tokens`).
-            reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
+        nock(Client4.getBaseRoute())
+            .post(`/users/${currentUserId}/tokens`)
+            .reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
 
         const response = await store.dispatch(Actions.createUserAccessToken(currentUserId, 'test token'));
         const data = response.data!;
@@ -1639,9 +1543,7 @@ describe('Actions.Users', () => {
         expect(userAccessTokens[testId]).toBeTruthy();
         expect(!userAccessTokens[testId].token).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post('/users/tokens/enable').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/users/tokens/enable').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.enableUserAccessToken(testId));
 
@@ -1673,9 +1575,9 @@ describe('Actions.Users', () => {
 
         const currentUserId = store.getState().entities.users.currentUserId;
 
-        nock(Client4.getBaseRoute()).
-            post(`/users/${currentUserId}/tokens`).
-            reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
+        nock(Client4.getBaseRoute())
+            .post(`/users/${currentUserId}/tokens`)
+            .reply(201, {id: 'someid', token: 'sometoken', description: 'test token', user_id: currentUserId});
 
         await store.dispatch(Actions.createUserAccessToken(currentUserId, 'test token'));
 
@@ -1696,10 +1598,10 @@ describe('Actions.Users', () => {
         const state = store.getState();
         const currentUser = state.entities.users.profiles[state.entities.users.currentUserId];
 
-        nock(Client4.getUserRoute(currentUser.id) + '/custom_profile_attributes').
-            patch('').
-            query(true).
-            reply(200, {
+        nock(Client4.getUserRoute(currentUser.id) + '/custom_profile_attributes')
+            .patch('')
+            .query(true)
+            .reply(200, {
                 123: 'NewValue',
             });
 
@@ -1715,10 +1617,10 @@ describe('Actions.Users', () => {
             const user1 = {id: 'user1', update_at: 1000};
             const user2 = {id: 'user2', update_at: 1000};
 
-            nock(Client4.getBaseRoute()).
-                post('/users/ids').
-                query({since: lastDisconnectAt}).
-                reply(200, [{...user2, update_at: 2000}]);
+            nock(Client4.getBaseRoute())
+                .post('/users/ids')
+                .query({since: lastDisconnectAt})
+                .reply(200, [{...user2, update_at: 2000}]);
 
             store = configureStore({
                 entities: {
@@ -1772,10 +1674,10 @@ describe('Actions.Users', () => {
 
     it('getCustomProfileAttributeValues', async () => {
         const userID = 'user1';
-        nock(Client4.getUserRoute(userID) + '/custom_profile_attributes').
-            get('').
-            query(true).
-            reply(200, {field1: 'value1', field2: 'value2'});
+        nock(Client4.getUserRoute(userID) + '/custom_profile_attributes')
+            .get('')
+            .query(true)
+            .reply(200, {field1: 'value1', field2: 'value2'});
 
         const originalState = {
             entities: {
@@ -1802,10 +1704,10 @@ describe('Actions.Users', () => {
 
         test('should send the batch and merge returned values into a loaded profile', async () => {
             const values = {field1: 'new', field3: ['opt1', 'opt2']};
-            const scope = nock(Client4.getUserRoute(userID) + '/custom_profile_attributes').
-                patch('', values).
-                query(true).
-                reply(200, values);
+            const scope = nock(Client4.getUserRoute(userID) + '/custom_profile_attributes')
+                .patch('', values)
+                .query(true)
+                .reply(200, values);
 
             store = configureStore({
                 entities: {
@@ -1830,10 +1732,10 @@ describe('Actions.Users', () => {
 
         test('should store cleared values returned by the server', async () => {
             const values = {field1: '', field3: []};
-            nock(Client4.getUserRoute(userID) + '/custom_profile_attributes').
-                patch('', values).
-                query(true).
-                reply(200, values);
+            nock(Client4.getUserRoute(userID) + '/custom_profile_attributes')
+                .patch('', values)
+                .query(true)
+                .reply(200, values);
 
             store = configureStore({
                 entities: {
@@ -1856,10 +1758,10 @@ describe('Actions.Users', () => {
 
         test('should return data without adding a profile when the user is not loaded', async () => {
             const values = {field1: 'new'};
-            nock(Client4.getUserRoute(userID) + '/custom_profile_attributes').
-                patch('', values).
-                query(true).
-                reply(200, values);
+            nock(Client4.getUserRoute(userID) + '/custom_profile_attributes')
+                .patch('', values)
+                .query(true)
+                .reply(200, values);
 
             store = configureStore({
                 entities: {
@@ -1878,10 +1780,10 @@ describe('Actions.Users', () => {
         });
 
         test('should return and log the error and leave the profile unchanged when the request fails', async () => {
-            const scope = nock(Client4.getUserRoute(userID) + '/custom_profile_attributes').
-                patch('').
-                query(true).
-                reply(403, {
+            const scope = nock(Client4.getUserRoute(userID) + '/custom_profile_attributes')
+                .patch('')
+                .query(true)
+                .reply(403, {
                     id: 'api.context.permissions.app_error',
                     message: 'You do not have the appropriate permissions.',
                     status_code: 403,
@@ -1916,10 +1818,10 @@ describe('Actions.Users', () => {
         });
 
         test('should log out the current user when the request is unauthorized', async () => {
-            const scope = nock(Client4.getUserRoute(userID) + '/custom_profile_attributes').
-                patch('').
-                query(true).
-                reply(401, {
+            const scope = nock(Client4.getUserRoute(userID) + '/custom_profile_attributes')
+                .patch('')
+                .query(true)
+                .reply(401, {
                     id: 'api.context.session_expired.app_error',
                     message: 'Invalid or expired session, please login again.',
                     status_code: 401,

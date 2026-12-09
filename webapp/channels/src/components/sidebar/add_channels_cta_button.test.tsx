@@ -37,10 +37,7 @@ describe('components/new_channel_modal', () => {
                 currentChannelId: 'current_channel_id',
                 channels: {},
                 roles: {
-                    current_channel_id: new Set([
-                        'channel_user',
-                        'channel_admin',
-                    ]),
+                    current_channel_id: new Set(['channel_user', 'channel_admin']),
                 },
             },
             teams: {
@@ -104,14 +101,16 @@ describe('components/new_channel_modal', () => {
             plugins: {
                 components: {
                     ChannelKind: [{id: 'board_kind', pluginId: 'boards', kind: 'board' as const, matcher: () => false}],
-                    SidebarBrowseOrAddChannelMenu: [{
-                        id: 'create_board',
-                        pluginId: 'boards',
-                        text: 'Create new board',
-                        action: createBoardAction,
-                        icon: <i className='icon-product-boards'/>,
-                        placement: 'afterCreateChannel' as const,
-                    }],
+                    SidebarBrowseOrAddChannelMenu: [
+                        {
+                            id: 'create_board',
+                            pluginId: 'boards',
+                            text: 'Create new board',
+                            action: createBoardAction,
+                            icon: <i className='icon-product-boards' />,
+                            placement: 'afterCreateChannel' as const,
+                        },
+                    ],
                 },
             },
         };
@@ -122,7 +121,7 @@ describe('components/new_channel_modal', () => {
         });
 
         test('should offer board creation from the plugin instead of channel creation', async () => {
-            renderWithContext(<AddChannelsCtaButton/>, withBoardMenuItem);
+            renderWithContext(<AddChannelsCtaButton />, withBoardMenuItem);
 
             await userEvent.click(screen.getByRole('button', {name: /add boards/i}));
 
@@ -134,28 +133,34 @@ describe('components/new_channel_modal', () => {
         });
 
         test('should browse boards, opening Browse Channels as Browse Boards', async () => {
-            renderWithContext(<AddChannelsCtaButton/>, withBoardMenuItem);
+            renderWithContext(<AddChannelsCtaButton />, withBoardMenuItem);
 
             await userEvent.click(screen.getByRole('button', {name: /add boards/i}));
             await userEvent.click(screen.getByRole('menuitem', {name: 'Browse boards'}));
 
-            await waitFor(() => expect(mockDispatch).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.MORE_CHANNELS,
-                dialogProps: {kind: 'board'},
-            })));
+            await waitFor(() =>
+                expect(mockDispatch).toHaveBeenCalledWith(
+                    expect.objectContaining({
+                        modalId: ModalIdentifiers.MORE_CHANNELS,
+                        dialogProps: {kind: 'board'},
+                    }),
+                ),
+            );
         });
 
         test('should keep the channel wording when only another plugin adds an item after Create new channel', () => {
-            renderWithContext(<AddChannelsCtaButton/>, {
+            renderWithContext(<AddChannelsCtaButton />, {
                 ...withBoardMenuItem,
                 plugins: {
                     components: {
                         ...withBoardMenuItem.plugins.components,
-                        SidebarBrowseOrAddChannelMenu: [{
-                            ...withBoardMenuItem.plugins.components.SidebarBrowseOrAddChannelMenu[0],
-                            pluginId: 'tasks',
-                            text: 'Create task',
-                        }],
+                        SidebarBrowseOrAddChannelMenu: [
+                            {
+                                ...withBoardMenuItem.plugins.components.SidebarBrowseOrAddChannelMenu[0],
+                                pluginId: 'tasks',
+                                text: 'Create task',
+                            },
+                        ],
                     },
                 },
             });
@@ -164,7 +169,7 @@ describe('components/new_channel_modal', () => {
         });
 
         test('should keep the channel wording when no plugin offers board creation', () => {
-            renderWithContext(<AddChannelsCtaButton/>, initialState);
+            renderWithContext(<AddChannelsCtaButton />, initialState);
 
             expect(screen.getByRole('button', {name: /add channels/i})).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: /add boards/i})).not.toBeInTheDocument();
@@ -172,7 +177,7 @@ describe('components/new_channel_modal', () => {
     });
 
     test('should find the add channels button when user has permissions', () => {
-        renderWithContext(<AddChannelsCtaButton/>, initialState);
+        renderWithContext(<AddChannelsCtaButton />, initialState);
 
         const button = screen.getByRole('button', {name: /add channels/i});
         expect(button).toHaveAttribute('aria-haspopup', 'true');
@@ -195,28 +200,27 @@ describe('components/new_channel_modal', () => {
             },
         };
 
-        const {container} = renderWithContext(<AddChannelsCtaButton/>, guestState);
+        const {container} = renderWithContext(<AddChannelsCtaButton />, guestState);
 
         expect(container.querySelector('.AddChannelsCtaDropdown')).not.toBeInTheDocument();
     });
 
     test('should fire dispatch to save preferences when button is clicked', async () => {
-        renderWithContext(<AddChannelsCtaButton/>, initialState);
+        renderWithContext(<AddChannelsCtaButton />, initialState);
 
         const button = screen.getByRole('button', {name: /add channels/i});
         expect(savePreferences).not.toHaveBeenCalled();
 
         await userEvent.click(button);
 
-        expect(savePreferences).toHaveBeenCalledWith(
-            'current_user_id',
-            [{
+        expect(savePreferences).toHaveBeenCalledWith('current_user_id', [
+            {
                 category: 'touched',
                 user_id: 'current_user_id',
                 name: 'add_channels_cta',
                 value: 'true',
-            }],
-        );
+            },
+        ]);
     });
 
     test('should not display as a Cta Dropdown when user only has permissions to join channels ', () => {
@@ -236,7 +240,7 @@ describe('components/new_channel_modal', () => {
             },
         };
 
-        const {container} = renderWithContext(<AddChannelsCtaButton/>, joinOnlyState);
+        const {container} = renderWithContext(<AddChannelsCtaButton />, joinOnlyState);
 
         expect(container.querySelector('.AddChannelsCtaDropdown')).not.toBeInTheDocument();
         expect(screen.getByRole('button', {name: /add channels/i})).toBeInTheDocument();
@@ -259,7 +263,7 @@ describe('components/new_channel_modal', () => {
             },
         };
 
-        renderWithContext(<AddChannelsCtaButton/>, createPublicState);
+        renderWithContext(<AddChannelsCtaButton />, createPublicState);
 
         const button = screen.getByRole('button', {name: /add channels/i});
         expect(button).toHaveAttribute('aria-haspopup', 'true');

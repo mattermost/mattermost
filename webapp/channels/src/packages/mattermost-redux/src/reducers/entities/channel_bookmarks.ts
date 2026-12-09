@@ -11,62 +11,65 @@ import type {MMReduxAction} from 'mattermost-redux/action_types';
 import {ChannelBookmarkTypes, UserTypes, ChannelTypes} from 'mattermost-redux/action_types';
 
 const toNewObj = <T extends {id: string}>(current: IDMappedObjects<T>, arr: T[]) => {
-    return arr.reduce((acc, x) => {
-        return {...acc, [x.id]: x};
-    }, {...current});
+    return arr.reduce(
+        (acc, x) => {
+            return {...acc, [x.id]: x};
+        },
+        {...current},
+    );
 };
 
 export function byChannelId(state: ChannelBookmarksState['byChannelId'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case ChannelBookmarkTypes.RECEIVED_BOOKMARKS: {
-        const channelId: Channel['id'] = action.data.channelId;
-        const bookmarks: ChannelBookmark[] = action.data.bookmarks;
+        case ChannelBookmarkTypes.RECEIVED_BOOKMARKS: {
+            const channelId: Channel['id'] = action.data.channelId;
+            const bookmarks: ChannelBookmark[] = action.data.bookmarks;
 
-        return {
-            ...state,
-            [channelId]: toNewObj(state[channelId], bookmarks),
-        };
-    }
+            return {
+                ...state,
+                [channelId]: toNewObj(state[channelId], bookmarks),
+            };
+        }
 
-    case ChannelBookmarkTypes.RECEIVED_BOOKMARK: {
-        const bookmark: ChannelBookmark = action.data;
-        const {id, channel_id: channelId} = bookmark;
+        case ChannelBookmarkTypes.RECEIVED_BOOKMARK: {
+            const bookmark: ChannelBookmark = action.data;
+            const {id, channel_id: channelId} = bookmark;
 
-        return {
-            ...state,
-            [channelId]: {
-                ...state[channelId],
-                [id]: bookmark,
-            },
-        };
-    }
+            return {
+                ...state,
+                [channelId]: {
+                    ...state[channelId],
+                    [id]: bookmark,
+                },
+            };
+        }
 
-    case ChannelBookmarkTypes.BOOKMARK_DELETED: {
-        const bookmark: ChannelBookmark = action.data;
+        case ChannelBookmarkTypes.BOOKMARK_DELETED: {
+            const bookmark: ChannelBookmark = action.data;
 
-        const channelNextState = {...state[bookmark.channel_id]};
+            const channelNextState = {...state[bookmark.channel_id]};
 
-        Reflect.deleteProperty(channelNextState, bookmark.id);
+            Reflect.deleteProperty(channelNextState, bookmark.id);
 
-        const nextState = {...state, [bookmark.channel_id]: channelNextState};
+            const nextState = {...state, [bookmark.channel_id]: channelNextState};
 
-        return nextState;
-    }
+            return nextState;
+        }
 
-    case ChannelTypes.LEAVE_CHANNEL: {
-        const channelId: string = action.data.channelId;
+        case ChannelTypes.LEAVE_CHANNEL: {
+            const channelId: string = action.data.channelId;
 
-        const nextState = {...state};
+            const nextState = {...state};
 
-        Reflect.deleteProperty(nextState, channelId);
+            Reflect.deleteProperty(nextState, channelId);
 
-        return nextState;
-    }
+            return nextState;
+        }
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 

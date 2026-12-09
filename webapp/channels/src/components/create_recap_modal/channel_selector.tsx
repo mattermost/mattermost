@@ -31,16 +31,13 @@ const ChannelSelector = ({selectedChannelIds, setSelectedChannelIds, myChannels,
     const filteredChannels = useMemo(() => {
         const term = searchTerm.toLowerCase();
         return myChannels.filter((channel) => {
-            return channel.display_name.toLowerCase().includes(term) ||
-                   channel.name.toLowerCase().includes(term);
+            return channel.display_name.toLowerCase().includes(term) || channel.name.toLowerCase().includes(term);
         });
     }, [myChannels, searchTerm]);
 
     const recommendedChannels = useMemo(() => {
         // Recommended channels are unread channels that match the search
-        return filteredChannels.filter((channel) =>
-            unreadChannels.some((uc) => uc.id === channel.id),
-        ).slice(0, 5);
+        return filteredChannels.filter((channel) => unreadChannels.some((uc) => uc.id === channel.id)).slice(0, 5);
     }, [filteredChannels, unreadChannels]);
 
     const otherChannels = useMemo(() => {
@@ -51,7 +48,7 @@ const ChannelSelector = ({selectedChannelIds, setSelectedChannelIds, myChannels,
     const renderChannelItem = (channel: Channel) => {
         const isSelected = selectedChannelIds.includes(channel.id);
 
-        const icon: React.ReactNode = <ChannelTypeIcon channel={channel}/>;
+        const icon: React.ReactNode = <ChannelTypeIcon channel={channel} />;
 
         return (
             <div
@@ -91,33 +88,27 @@ const ChannelSelector = ({selectedChannelIds, setSelectedChannelIds, myChannels,
                         onChange={(e) => setSearchTerm(e.target.value)}
                         useLegend={false}
                         containerClassName='channel-selector-input-container'
-                        inputPrefix={<i className='icon icon-magnify'/>}
+                        inputPrefix={<i className='icon icon-magnify' />}
                     />
                 </div>
 
                 <div className='channel-selector-list'>
                     {recommendedChannels.length > 0 && (
                         <div className='channel-group'>
-                            <div className='channel-group-title'>
-                                {formatMessage({id: 'recaps.modal.recommended', defaultMessage: 'RECOMMENDED'})}
-                            </div>
+                            <div className='channel-group-title'>{formatMessage({id: 'recaps.modal.recommended', defaultMessage: 'RECOMMENDED'})}</div>
                             {recommendedChannels.map(renderChannelItem)}
                         </div>
                     )}
 
                     {otherChannels.length > 0 && (
                         <div className='channel-group'>
-                            <div className='channel-group-title'>
-                                {formatMessage({id: 'recaps.modal.allChannels', defaultMessage: 'ALL CHANNELS'})}
-                            </div>
+                            <div className='channel-group-title'>{formatMessage({id: 'recaps.modal.allChannels', defaultMessage: 'ALL CHANNELS'})}</div>
                             {otherChannels.map(renderChannelItem)}
                         </div>
                     )}
 
                     {filteredChannels.length === 0 && (
-                        <div className='channel-selector-empty'>
-                            {formatMessage({id: 'recaps.modal.noChannels', defaultMessage: 'No channels found'})}
-                        </div>
+                        <div className='channel-selector-empty'>{formatMessage({id: 'recaps.modal.noChannels', defaultMessage: 'No channels found'})}</div>
                     )}
                 </div>
             </div>
@@ -126,4 +117,3 @@ const ChannelSelector = ({selectedChannelIds, setSelectedChannelIds, myChannels,
 };
 
 export default ChannelSelector;
-

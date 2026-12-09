@@ -31,19 +31,13 @@ export function GroupTeamDisplay({item, variant, displayMode = 'list'}: GroupTea
     const displayName = item.display_name || item.name;
     const showLdapSource = variant === 'group' && !isTeam(item) && (item as Group).source === 'ldap';
 
-    const icon = variant === 'team' ? (
-        <LinkVariantIcon size={16}/>
-    ) : (
-        <AccountMultipleOutlineIcon size={16}/>
-    );
+    const icon = variant === 'team' ? <LinkVariantIcon size={16} /> : <AccountMultipleOutlineIcon size={16} />;
 
     const iconClassName = displayMode === 'chip' ? 'GroupIcon GroupIcon--chip' : 'GroupIcon';
 
     return (
         <>
-            <div className={iconClassName}>
-                {icon}
-            </div>
+            <div className={iconClassName}>{icon}</div>
             <span className='GroupLabel'>
                 <span>{displayName}</span>
                 {showLdapSource && <span className='GroupSource'>{'(AD/LDAP)'}</span>}

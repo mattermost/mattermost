@@ -13,13 +13,7 @@ export type TrialBenefitsModalStepMoreProps = {
     styleLink?: boolean; // show as a anchor link
 };
 
-const TrialBenefitsModalStepMore = (
-    {
-        route,
-        message,
-        onClick,
-        styleLink = false,
-    }: TrialBenefitsModalStepMoreProps) => {
+const TrialBenefitsModalStepMore = ({route, message, onClick, styleLink = false}: TrialBenefitsModalStepMoreProps) => {
     const history = useHistory();
 
     const redirect = useCallback(() => {

@@ -16,13 +16,13 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import SaveButton from 'components/save_button';
 import Input from 'components/widgets/inputs/input/input';
+import 'components/user_groups_modal/user_groups_modal.scss';
 
 import Constants, {ItemStatus} from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
 
 import type {ModalData} from 'types/actions';
 
-import 'components/user_groups_modal/user_groups_modal.scss';
 import './update_user_group_modal.scss';
 
 export type Props = {
@@ -36,13 +36,7 @@ export type Props = {
     };
 };
 
-const UpdateUserGroupModal = ({
-    actions,
-    backButtonCallback,
-    group,
-    groupId,
-    onExited,
-}: Props) => {
+const UpdateUserGroupModal = ({actions, backButtonCallback, group, groupId, onExited}: Props) => {
     const [hasUpdated, setHasUpdated] = useState(false);
     const [name, setName] = useState(group.display_name);
     const [mention, setMention] = useState(`@${group.name}`);
@@ -63,19 +57,22 @@ const UpdateUserGroupModal = ({
         return name.length > 0 && mention.length > 0 && hasUpdated && !saving;
     }, [name, mention, hasUpdated, saving]);
 
-    const updateNameState = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const value = e.target.value;
-        let newMention = mention;
-        if (!mentionUpdatedManually) {
-            newMention = value.replace(/[^A-Za-z0-9.\-_@]/g, '').toLowerCase();
-            if (newMention.substring(0, 1) !== '@') {
-                newMention = `@${newMention}`;
+    const updateNameState = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            const value = e.target.value;
+            let newMention = mention;
+            if (!mentionUpdatedManually) {
+                newMention = value.replace(/[^A-Za-z0-9.\-_@]/g, '').toLowerCase();
+                if (newMention.substring(0, 1) !== '@') {
+                    newMention = `@${newMention}`;
+                }
             }
-        }
-        setName(value);
-        setHasUpdated(true);
-        setMention(newMention);
-    }, [mention, mentionUpdatedManually]);
+            setName(value);
+            setHasUpdated(true);
+            setMention(newMention);
+        },
+        [mention, mentionUpdatedManually],
+    );
 
     const updateMentionState = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
@@ -133,7 +130,12 @@ const UpdateUserGroupModal = ({
                 setMentionInputErrorText(formatMessage({id: 'user_groups_modal.mentionNotUnique', defaultMessage: 'Mention needs to be unique.'}));
                 setSaving(false);
             } else if (data.error?.server_error_id === 'app.group.username_conflict') {
-                setMentionInputErrorText(formatMessage({id: 'user_groups_modal.mentionUsernameConflict', defaultMessage: 'A username already exists with this name. Mention must be unique.'}));
+                setMentionInputErrorText(
+                    formatMessage({
+                        id: 'user_groups_modal.mentionUsernameConflict',
+                        defaultMessage: 'A username already exists with this name. Mention must be unique.',
+                    }),
+                );
                 setSaving(false);
             } else {
                 setShowUnknownError(true);
@@ -144,21 +146,30 @@ const UpdateUserGroupModal = ({
         }
     }, [mention, name, actions, groupId, formatMessage, goBack]);
 
-    const handleKeyDown = useCallback((e: KeyboardEvent) => {
-        if (Keyboard.isKeyPressed(e, Constants.KeyCodes.ENTER) && isSaveEnabled()) {
+    const handleKeyDown = useCallback(
+        (e: KeyboardEvent) => {
+            if (Keyboard.isKeyPressed(e, Constants.KeyCodes.ENTER) && isSaveEnabled()) {
+                patchGroup();
+            }
+        },
+        [isSaveEnabled, patchGroup],
+    );
+
+    const onSaveClick = useCallback<React.MouseEventHandler<HTMLButtonElement>>(
+        (e) => {
+            e.preventDefault();
             patchGroup();
-        }
-    }, [isSaveEnabled, patchGroup]);
+        },
+        [patchGroup],
+    );
 
-    const onSaveClick = useCallback<React.MouseEventHandler<HTMLButtonElement>>((e) => {
-        e.preventDefault();
-        patchGroup();
-    }, [patchGroup]);
-
-    const onBackClick = useCallback<React.MouseEventHandler<HTMLButtonElement>>((e) => {
-        e.preventDefault();
-        goBack();
-    }, [goBack]);
+    const onBackClick = useCallback<React.MouseEventHandler<HTMLButtonElement>>(
+        (e) => {
+            e.preventDefault();
+            goBack();
+        },
+        [goBack],
+    );
 
     useEffect(() => {
         document.addEventListener('keydown', handleKeyDown);
@@ -181,7 +192,7 @@ const UpdateUserGroupModal = ({
                         <IconButton
                             size='medium'
                             className='modal-header-back-button'
-                            icon={<Icon glyph={<ArrowLeftIcon/>}/>}
+                            icon={<Icon glyph={<ArrowLeftIcon />} />}
                             aria-label={formatMessage({id: 'user_groups_modal.goBackLabel', defaultMessage: 'Back'})}
                             onClick={goBack}
                         />
@@ -200,15 +211,13 @@ const UpdateUserGroupModal = ({
                     <IconButton
                         className='user-groups-modal__header-close'
                         size='medium'
-                        icon={<Icon glyph={<CloseIcon/>}/>}
+                        icon={<Icon glyph={<CloseIcon />} />}
                         onClick={doHide}
                         aria-label={formatMessage({id: 'generic.close', defaultMessage: 'Close'})}
                     />
                 </WithTooltip>
             </Modal.Header>
-            <Modal.Body
-                className='overflow--visible'
-            >
+            <Modal.Body className='overflow--visible'>
                 <div className='user-groups-modal__content'>
                     <div className='group-name-input-wrapper'>
                         <Input
@@ -232,16 +241,15 @@ const UpdateUserGroupModal = ({
                         />
                     </div>
                     <div className='update-buttons-wrapper'>
-                        {
-                            showUnknownError &&
+                        {showUnknownError && (
                             <div className='Input___error group-error'>
-                                <i className='icon icon-alert-outline'/>
+                                <i className='icon icon-alert-outline' />
                                 <FormattedMessage
                                     id='user_groups_modal.unknownError'
                                     defaultMessage='An unknown error has occurred.'
                                 />
                             </div>
-                        }
+                        )}
                         <Button
                             onClick={onBackClick}
                             emphasis='tertiary'

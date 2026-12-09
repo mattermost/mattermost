@@ -3,13 +3,7 @@
 
 import type {Theme} from 'mattermost-redux/selectors/entities/preferences';
 
-import {
-    isMmButtonHexColor,
-    isMmButtonSemanticStyle,
-    mmBlocksButtonClassName,
-    mmBlocksButtonInlineStyle,
-    parseMmButtonStyle,
-} from './button';
+import {isMmButtonHexColor, isMmButtonSemanticStyle, mmBlocksButtonClassName, mmBlocksButtonInlineStyle, parseMmButtonStyle} from './button';
 
 const theme = {
     errorTextColor: '#d24b4e',

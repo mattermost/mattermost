@@ -35,7 +35,7 @@ const systemAdmin = viewedBy('system_user system_admin');
 const systemManager = viewedBy('system_user system_manager');
 
 async function renderDashboard(state: ReturnType<typeof viewedBy>) {
-    renderWithContext(<HealthDashboard/>, state);
+    renderWithContext(<HealthDashboard />, state);
     await screen.findByText(/^Last checked/);
 }
 
@@ -94,7 +94,9 @@ describe('components/admin_console/health_dashboard/export_menu', () => {
     });
 
     test('Print / Save as PDF prints the HTML export from a sandboxed hidden iframe, titled after the export file', async () => {
-        const exportHealthFindings = jest.spyOn(Client4, 'exportHealthFindings').mockResolvedValue({content: '<h1>Report</h1>', filename: 'mm_site_health_Mattermost_2026-11-20T09-16.html'});
+        const exportHealthFindings = jest
+            .spyOn(Client4, 'exportHealthFindings')
+            .mockResolvedValue({content: '<h1>Report</h1>', filename: 'mm_site_health_Mattermost_2026-11-20T09-16.html'});
         const click = jest.spyOn(HTMLAnchorElement.prototype, 'click');
         document.title = 'System Console - Mattermost';
 
@@ -131,9 +133,11 @@ describe('components/admin_console/health_dashboard/export_menu', () => {
 
     test('shows a loading state while the export is fetched', async () => {
         let resolve: (value: {content: string; filename: string}) => void = () => {};
-        jest.spyOn(Client4, 'exportHealthFindings').mockReturnValue(new Promise((r) => {
-            resolve = r;
-        }));
+        jest.spyOn(Client4, 'exportHealthFindings').mockReturnValue(
+            new Promise((r) => {
+                resolve = r;
+            }),
+        );
         jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
         await renderDashboard(systemAdmin);

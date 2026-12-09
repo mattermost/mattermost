@@ -23,11 +23,7 @@ type Props = {
     members: UserProfile[];
     total: number;
     source?: string;
-    getMembers: (
-        id: string,
-        page?: number,
-        perPage?: number,
-    ) => Promise<ActionResult>;
+    getMembers: (id: string, page?: number, perPage?: number) => Promise<ActionResult>;
 };
 
 type State = {
@@ -45,11 +41,9 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
     }
 
     componentDidMount() {
-        this.props.
-            getMembers(this.props.groupID, 0, GROUP_MEMBERS_PAGE_SIZE).
-            then(() => {
-                this.setState({loading: false});
-            });
+        this.props.getMembers(this.props.groupID, 0, GROUP_MEMBERS_PAGE_SIZE).then(() => {
+            this.setState({loading: false});
+        });
     }
 
     previousPage = () => {
@@ -59,14 +53,12 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
 
     nextPage = async () => {
         const {total, members, groupID, getMembers} = this.props;
-        const page =
-            (this.state.page + 1) * GROUP_MEMBERS_PAGE_SIZE >= total ? this.state.page : this.state.page + 1;
+        const page = (this.state.page + 1) * GROUP_MEMBERS_PAGE_SIZE >= total ? this.state.page : this.state.page + 1;
         if (page === this.state.page) {
             return;
         }
 
-        const numberOfMembersToLoad =
-            (page + 1) * GROUP_MEMBERS_PAGE_SIZE >= total ? total : (page + 1) * GROUP_MEMBERS_PAGE_SIZE;
+        const numberOfMembersToLoad = (page + 1) * GROUP_MEMBERS_PAGE_SIZE >= total ? total : (page + 1) * GROUP_MEMBERS_PAGE_SIZE;
         if (members.length >= numberOfMembersToLoad) {
             this.setState({page});
             return;
@@ -89,10 +81,7 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
             );
         }
 
-        const usersToDisplay = this.props.members.slice(
-            this.state.page * GROUP_MEMBERS_PAGE_SIZE,
-            (this.state.page + 1) * GROUP_MEMBERS_PAGE_SIZE,
-        );
+        const usersToDisplay = this.props.members.slice(this.state.page * GROUP_MEMBERS_PAGE_SIZE, (this.state.page + 1) * GROUP_MEMBERS_PAGE_SIZE);
         return usersToDisplay.map((member) => {
             return (
                 <GroupUsersRow
@@ -109,11 +98,11 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
 
     renderPagination = () => {
         if (this.props.members.length === 0) {
-            return <div className='group-users--footer empty'/>;
+            return <div className='group-users--footer empty' />;
         }
 
-        const startCount = (this.state.page * GROUP_MEMBERS_PAGE_SIZE) + 1;
-        let endCount = (this.state.page * GROUP_MEMBERS_PAGE_SIZE) + GROUP_MEMBERS_PAGE_SIZE;
+        const startCount = this.state.page * GROUP_MEMBERS_PAGE_SIZE + 1;
+        let endCount = this.state.page * GROUP_MEMBERS_PAGE_SIZE + GROUP_MEMBERS_PAGE_SIZE;
         const total = this.props.total;
         if (endCount > total) {
             endCount = total;
@@ -143,7 +132,7 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
                     disabled={firstPage}
                     data-testid='page-link-prev'
                 >
-                    <PreviousIcon/>
+                    <PreviousIcon />
                 </Button>
                 <Button
                     type='button'
@@ -154,7 +143,7 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
                     disabled={lastPage}
                     data-testid='page-link-next'
                 >
-                    <NextIcon/>
+                    <NextIcon />
                 </Button>
             </div>
         );
@@ -165,15 +154,9 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     id='admin.group_settings.group_profile.group_users.ldapConnectorText'
-                    defaultMessage={
-                        'AD/LDAP Connector is configured to sync and manage this group and its users. <a>Click here to view</a>'
-                    }
+                    defaultMessage={'AD/LDAP Connector is configured to sync and manage this group and its users. <a>Click here to view</a>'}
                     values={{
-                        a: (chunks) => (
-                            <Link to='/admin_console/authentication/ldap'>
-                                {chunks}
-                            </Link>
-                        ),
+                        a: (chunks) => <Link to='/admin_console/authentication/ldap'>{chunks}</Link>,
                     }}
                 />
             );
@@ -194,17 +177,10 @@ export default class GroupUsers extends React.PureComponent<Props, State> {
     render = () => {
         return (
             <div className='group-users'>
-                <div className='group-users--header'>
-                    {this.renderHeader()}
-                </div>
+                <div className='group-users--header'>{this.renderHeader()}</div>
                 <div className='group-users--body'>
-                    <div
-                        className={
-                            'group-users-loading ' +
-                            (this.state.loading ? 'active' : '')
-                        }
-                    >
-                        <i className='fa fa-spinner fa-pulse fa-2x'/>
+                    <div className={'group-users-loading ' + (this.state.loading ? 'active' : '')}>
+                        <i className='fa fa-spinner fa-pulse fa-2x' />
                     </div>
                     {this.renderRows()}
                 </div>

@@ -61,11 +61,13 @@ const messages = defineMessages({
     },
     body: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.body',
-        defaultMessage: '{count, plural, one {# channel doesn\'t} other {# channels don\'t}} have a {attribute} value yet. Set a value on every existing channel before turning Required on.',
+        defaultMessage:
+            "{count, plural, one {# channel doesn't} other {# channels don't}} have a {attribute} value yet. Set a value on every existing channel before turning Required on.",
     },
     bodyAlreadyRequired: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.body_already_required',
-        defaultMessage: '{count, plural, one {# channel doesn\'t} other {# channels don\'t}} have a {attribute} value yet. New channels must set one; existing channels keep working until a value is set.',
+        defaultMessage:
+            "{count, plural, one {# channel doesn't} other {# channels don't}} have a {attribute} value yet. New channels must set one; existing channels keep working until a value is set.",
     },
     bodyCreateMode: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.body_create_mode',
@@ -89,11 +91,12 @@ const messages = defineMessages({
     },
     queuedTruncated: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.queued_truncated',
-        defaultMessage: 'Notification queued for {count, plural, one {# channel admin} other {# channel admins}}. Some channel admins were not reached because this attribute affects more admins than one run can notify. Use View channel list to see the channels still missing a value.',
+        defaultMessage:
+            'Notification queued for {count, plural, one {# channel admin} other {# channel admins}}. Some channel admins were not reached because this attribute affects more admins than one run can notify. Use View channel list to see the channels still missing a value.',
     },
     notifyFailed: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.notify_failed',
-        defaultMessage: 'The notifications couldn\'t be sent. Please try again.',
+        defaultMessage: "The notifications couldn't be sent. Please try again.",
     },
 });
 
@@ -116,7 +119,7 @@ export default function ChannelsMissingValuesBanner({
         return null;
     }
 
-    const attribute = attributeDisplayName || <FormattedMessage {...messages.attributeFallback}/>;
+    const attribute = attributeDisplayName || <FormattedMessage {...messages.attributeFallback} />;
 
     let bodyMessage = messages.body;
     if (alreadyRequired) {
@@ -139,11 +142,7 @@ export default function ChannelsMissingValuesBanner({
 
     if (status === 'notify_failed') {
         mode = 'warning';
-        message = (
-            <span id={bodyId}>
-                {notifyFailureMessage || <FormattedMessage {...messages.notifyFailed}/>}
-            </span>
-        );
+        message = <span id={bodyId}>{notifyFailureMessage || <FormattedMessage {...messages.notifyFailed} />}</span>;
     } else if (status === 'queued') {
         // Still a success -- every admin this run could reach was queued for
         // a DM -- but the copy has to be honest that this run did not cover
@@ -165,27 +164,31 @@ export default function ChannelsMissingValuesBanner({
         <AlertBanner
             id='channelsMissingValuesBanner'
             mode={mode}
-            title={<FormattedMessage {...messages.title}/>}
+            title={<FormattedMessage {...messages.title} />}
             message={message}
-            actionButtonLeft={canNotify ? (
-                <button
-                    type='button'
-                    className='AlertBanner__buttonLeft ChannelsMissingValuesBanner__notify'
-                    disabled={status === 'notifying'}
-                    onClick={onNotify}
-                >
-                    <FormattedMessage {...messages.notify}/>
-                </button>
-            ) : undefined}
-            actionButtonRight={canNotify ? (
-                <button
-                    type='button'
-                    className='AlertBanner__buttonRight ChannelsMissingValuesBanner__viewList'
-                    onClick={onViewList}
-                >
-                    <FormattedMessage {...messages.viewList}/>
-                </button>
-            ) : undefined}
+            actionButtonLeft={
+                canNotify ? (
+                    <button
+                        type='button'
+                        className='AlertBanner__buttonLeft ChannelsMissingValuesBanner__notify'
+                        disabled={status === 'notifying'}
+                        onClick={onNotify}
+                    >
+                        <FormattedMessage {...messages.notify} />
+                    </button>
+                ) : undefined
+            }
+            actionButtonRight={
+                canNotify ? (
+                    <button
+                        type='button'
+                        className='AlertBanner__buttonRight ChannelsMissingValuesBanner__viewList'
+                        onClick={onViewList}
+                    >
+                        <FormattedMessage {...messages.viewList} />
+                    </button>
+                ) : undefined
+            }
         />
     );
 }

@@ -98,8 +98,7 @@ export function makeGetOptions(): (state: GlobalState, users: UserProfile[], val
         (state: GlobalState) => Boolean(state.views.search.modalSearch),
         (usersWithDMs, filteredGroupChannels, users, isSearch) => {
             // Recent DMs (as UserProfiles) and GMs sorted by recent activity
-            const recents = [...usersWithDMs, ...filteredGroupChannels].
-                sort((a, b) => b.last_post_at - a.last_post_at);
+            const recents = [...usersWithDMs, ...filteredGroupChannels].sort((a, b) => b.last_post_at - a.last_post_at);
 
             // Only show the 20 most recent DMs and GMs when no search term has been entered. If a search term has been
             // entered, `users` is expected to have already been filtered by it
@@ -108,9 +107,9 @@ export function makeGetOptions(): (state: GlobalState, users: UserProfile[], val
             }
 
             // Other users sorted by whether or not they've been deactivated followed by alphabetically
-            const usersWithoutDMs = users.
-                filter((user) => user.delete_at === 0 && !usersWithDMs.some((other) => other.id === user.id)).
-                map((user) => ({...user, last_post_at: 0}));
+            const usersWithoutDMs = users
+                .filter((user) => user.delete_at === 0 && !usersWithDMs.some((other) => other.id === user.id))
+                .map((user) => ({...user, last_post_at: 0}));
             usersWithoutDMs.sort((a, b) => {
                 return a.username.localeCompare(b.username);
             });
@@ -119,10 +118,7 @@ export function makeGetOptions(): (state: GlobalState, users: UserProfile[], val
             //  1. All recent DMs (represented by UserProfiles) and GMs matching the filter
             //      - GMs are also filtered to only show ones containing each selected user
             //  2. Other non-deactivated users sorted by username
-            return [
-                ...recents,
-                ...usersWithoutDMs,
-            ];
+            return [...recents, ...usersWithoutDMs];
         },
     );
 }

@@ -62,25 +62,31 @@ const SingleValueSelector = ({
         setIsEditing(false);
     }, [inputValue, updateValue]);
 
-    const handleKeyDownSimpleInput = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            commitInputValue();
-        }
-    }, [commitInputValue]);
+    const handleKeyDownSimpleInput = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                commitInputValue();
+            }
+        },
+        [commitInputValue],
+    );
 
     // The same free-text entry as the bare input, but living inside the menu
     // (atop the CHANNEL ATTRIBUTES list) — so keystrokes must not bubble to the
     // menu's own key handling.
-    const handleKeyDownMenuInput = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== 'Tab') {
-            e.stopPropagation();
-        }
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            commitInputValue();
-        }
-    }, [commitInputValue]);
+    const handleKeyDownMenuInput = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key !== 'Tab') {
+                e.stopPropagation();
+            }
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                commitInputValue();
+            }
+        },
+        [commitInputValue],
+    );
 
     // Filter logic for options
     const onFilterChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
@@ -99,29 +105,38 @@ const SingleValueSelector = ({
         defaultMessage: 'Select value',
     });
 
-    const handleSelectItem = useCallback((name: string) => {
-        updateValue(name);
-        setFilter('');
-    }, [updateValue]);
+    const handleSelectItem = useCallback(
+        (name: string) => {
+            updateValue(name);
+            setFilter('');
+        },
+        [updateValue],
+    );
 
-    const handleCreateValue = useCallback((valueToCreate: string) => {
-        const trimmedValue = valueToCreate.trim();
-        if (trimmedValue) {
-            updateValue(trimmedValue);
-        }
-        setFilter('');
-    }, [updateValue]);
+    const handleCreateValue = useCallback(
+        (valueToCreate: string) => {
+            const trimmedValue = valueToCreate.trim();
+            if (trimmedValue) {
+                updateValue(trimmedValue);
+            }
+            setFilter('');
+        },
+        [updateValue],
+    );
 
-    const handleInputKeyDownForMenu = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== 'Tab') {
-            e.stopPropagation();
-        }
+    const handleInputKeyDownForMenu = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key !== 'Tab') {
+                e.stopPropagation();
+            }
 
-        if (e.key === 'Enter' && allowCreateValue && filter.trim()) {
-            e.preventDefault();
-            handleCreateValue(filter);
-        }
-    }, [allowCreateValue, filter, handleCreateValue]);
+            if (e.key === 'Enter' && allowCreateValue && filter.trim()) {
+                e.preventDefault();
+                handleCreateValue(filter);
+            }
+        },
+        [allowCreateValue, filter, handleCreateValue],
+    );
 
     // When masked values are present and the caller holds no visible value,
     // the row is effectively read-only — show only the masked chip.
@@ -132,7 +147,7 @@ const SingleValueSelector = ({
         return (
             <div className='values-editor'>
                 <div className='value-selector-menu-button__multi-values-container'>
-                    <MaskedChip/>
+                    <MaskedChip />
                 </div>
             </div>
         );
@@ -160,10 +175,13 @@ const SingleValueSelector = ({
                         }
                     }}
                     onBlur={commitInputValue}
-                    placeholder={placeholder || formatMessage({
-                        id: 'admin.access_control.table_editor.value.placeholder',
-                        defaultMessage: 'Add value...',
-                    })}
+                    placeholder={
+                        placeholder ||
+                        formatMessage({
+                            id: 'admin.access_control.table_editor.value.placeholder',
+                            defaultMessage: 'Add value...',
+                        })
+                    }
                     disabled={disabled}
                     maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
                 />
@@ -191,11 +209,7 @@ const SingleValueSelector = ({
                                     fallbackName={targetAttribute || ''}
                                 />
                             ) : (
-                                <span
-                                    className={classNames({'value-selector-menu-button__placeholder': useStyle})}
-                                >
-                                    {actualTextDisplayed}
-                                </span>
+                                <span className={classNames({'value-selector-menu-button__placeholder': useStyle})}>{actualTextDisplayed}</span>
                             )}
                             <ChevronDownIcon
                                 size={18}
@@ -217,13 +231,17 @@ const SingleValueSelector = ({
                         key='filter_values'
                         id='filter_values'
                         type='text'
-                        placeholder={formatMessage(allowCreateValue ? {
-                            id: 'admin.access_control.table_editor.selector.filter_or_create',
-                            defaultMessage: 'Search or create value...',
-                        } : {
-                            id: 'admin.access_control.table_editor.selector.filter_values',
-                            defaultMessage: 'Search values...',
-                        })}
+                        placeholder={formatMessage(
+                            allowCreateValue
+                                ? {
+                                      id: 'admin.access_control.table_editor.selector.filter_or_create',
+                                      defaultMessage: 'Search or create value...',
+                                  }
+                                : {
+                                      id: 'admin.access_control.table_editor.selector.filter_values',
+                                      defaultMessage: 'Search values...',
+                                  },
+                        )}
                         className='attribute-selector-search'
                         value={filter}
                         onChange={onFilterChange}
@@ -234,10 +252,13 @@ const SingleValueSelector = ({
                         key='value_text'
                         id='value_text'
                         type='text'
-                        placeholder={placeholder || formatMessage({
-                            id: 'admin.access_control.table_editor.value.placeholder',
-                            defaultMessage: 'Add value...',
-                        })}
+                        placeholder={
+                            placeholder ||
+                            formatMessage({
+                                id: 'admin.access_control.table_editor.value.placeholder',
+                                defaultMessage: 'Add value...',
+                            })
+                        }
                         className='attribute-selector-search'
                         value={isEditing ? inputValue : value}
                         onChange={(e) => setInputValue(e.target.value)}
@@ -260,37 +281,41 @@ const SingleValueSelector = ({
                         })}
                     </Menu.Title>
                 )}
-                {hasOptions && filteredOptions.map((option) => {
-                    const name = option.name || '';
-                    const id = option.id || name;
-                    const isSelected = value === name;
+                {hasOptions &&
+                    filteredOptions.map((option) => {
+                        const name = option.name || '';
+                        const id = option.id || name;
+                        const isSelected = value === name;
 
-                    return (
-                        <Menu.Item
-                            id={`value-option-${id}`}
-                            key={id}
-                            role='menuitemradio'
-                            forceCloseOnSelect={true}
-                            aria-checked={isSelected}
-                            onClick={() => handleSelectItem(name)}
-                            labels={<span>{name}</span>}
-                            trailingElements={isSelected && (
-                                <CheckIcon/>
-                            )}
-                        />
-                    );
-                })}
+                        return (
+                            <Menu.Item
+                                id={`value-option-${id}`}
+                                key={id}
+                                role='menuitemradio'
+                                forceCloseOnSelect={true}
+                                aria-checked={isSelected}
+                                onClick={() => handleSelectItem(name)}
+                                labels={<span>{name}</span>}
+                                trailingElements={isSelected && <CheckIcon />}
+                            />
+                        );
+                    })}
                 {hasOptions && allowCreateValue && filter.trim() && !filteredOptions.some((opt) => opt.name === filter.trim()) && (
                     <Menu.Item
                         id='create-value-option'
                         key='create-value-option'
                         onClick={() => handleCreateValue(filter)}
-                        labels={<span>
-                            {formatMessage({
-                                id: 'admin.access_control.table_editor.create_value',
-                                defaultMessage: 'Create "{value}"',
-                            }, {value: filter.trim()})}
-                        </span>}
+                        labels={
+                            <span>
+                                {formatMessage(
+                                    {
+                                        id: 'admin.access_control.table_editor.create_value',
+                                        defaultMessage: 'Create "{value}"',
+                                    },
+                                    {value: filter.trim()},
+                                )}
+                            </span>
+                        }
                     />
                 )}
                 {onSelectTarget && channelAttributeMenuItems(channelFields, targetAttribute, onSelectTarget, formatMessage)}

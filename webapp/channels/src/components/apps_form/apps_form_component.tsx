@@ -8,13 +8,20 @@ import {defineMessage, FormattedMessage, injectIntl} from 'react-intl';
 import type {WrappedComponentProps} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
-import type {AppCallResponse, AppField, AppForm, AppFormValues, AppSelectOption, FormResponseData, AppLookupResponse, AppFormValue} from '@mattermost/types/apps';
+import type {
+    AppCallResponse,
+    AppField,
+    AppForm,
+    AppFormValues,
+    AppSelectOption,
+    FormResponseData,
+    AppLookupResponse,
+    AppFormValue,
+} from '@mattermost/types/apps';
 import type {DialogElement} from '@mattermost/types/integrations';
 
 import {AppCallResponseTypes, AppFieldLayouts, AppFieldTypes} from 'mattermost-redux/constants/apps';
-import {
-    checkDialogElementForError, checkIfErrorsMatchElements,
-} from 'mattermost-redux/utils/integration_utils';
+import {checkDialogElementForError, checkIfErrorsMatchElements} from 'mattermost-redux/utils/integration_utils';
 
 import Markdown from 'components/markdown';
 import SpinnerButton from 'components/spinner_button';
@@ -58,9 +65,7 @@ export type AppsFormProps = {
     onExited: () => void;
     onHide?: () => void;
     actions: {
-        submit: (submission: {
-            values: AppFormValues;
-        }) => Promise<DoAppCallResult<FormResponseData>>;
+        submit: (submission: {values: AppFormValues}) => Promise<DoAppCallResult<FormResponseData>>;
         performLookupCall: (field: AppField, values: AppFormValues, userInput: string) => Promise<DoAppCallResult<AppLookupResponse>>;
         refreshOnSelect: (field: AppField, values: AppFormValues) => Promise<DoAppCallResult<FormResponseData>>;
         refreshForm?: (values: AppFormValues) => Promise<DoAppCallResult<FormResponseData>>;
@@ -120,7 +125,9 @@ const validateAppField = (field: AppField): string[] => {
         if (typeof effectiveTimeInterval !== 'number' || effectiveTimeInterval <= 0 || effectiveTimeInterval > 1440) {
             errors.push(`Field "${field.name}": time_interval must be a positive number between 1 and 1440 minutes`);
         } else if (1440 % effectiveTimeInterval !== 0) {
-            errors.push(`Field "${field.name}": time_interval must be a divisor of 1440 (24 hours * 60 minutes) to create valid time intervals, got ${effectiveTimeInterval}`);
+            errors.push(
+                `Field "${field.name}": time_interval must be a divisor of 1440 (24 hours * 60 minutes) to create valid time intervals, got ${effectiveTimeInterval}`,
+            );
         }
     }
 
@@ -192,7 +199,8 @@ const createSanitizedField = (field: AppField): AppField => {
     // Sanitize time_interval for datetime fields
     if (field.type === AppFieldTypes.DATETIME && effectiveInterval !== undefined) {
         const interval = effectiveInterval;
-        const sanitizedInterval = (typeof interval !== 'number' || interval <= 0 || interval > 1440 || 1440 % interval !== 0) ? DEFAULT_TIME_INTERVAL_MINUTES : interval;
+        const sanitizedInterval =
+            typeof interval !== 'number' || interval <= 0 || interval > 1440 || 1440 % interval !== 0 ? DEFAULT_TIME_INTERVAL_MINUTES : interval;
         if (sanitized.datetime_config) {
             sanitized.datetime_config = {...sanitized.datetime_config, time_interval: sanitizedInterval};
         }
@@ -258,9 +266,14 @@ const initFormValues = (form: AppForm, timezone?: string): AppFormValues => {
 
                 // Round up to next time interval
                 const minutesMod = currentTime.minutes() % timePickerInterval;
-                let defaultMoment = minutesMod === 0 ?
-                    currentTime.clone().seconds(0).milliseconds(0) :
-                    currentTime.clone().add(timePickerInterval - minutesMod, 'minutes').seconds(0).milliseconds(0);
+                let defaultMoment =
+                    minutesMod === 0
+                        ? currentTime.clone().seconds(0).milliseconds(0)
+                        : currentTime
+                              .clone()
+                              .add(timePickerInterval - minutesMod, 'minutes')
+                              .seconds(0)
+                              .milliseconds(0);
 
                 // Clamp default to min_date/max_date bounds
                 const effectiveMin = field.datetime_config?.min_date;
@@ -297,39 +310,39 @@ const keepUserValue = (field: AppField, previousField: AppField | undefined, val
     const hasOption = (v: string | AppSelectOption) => optionValues.has(typeof v === 'string' ? v : v.value);
 
     switch (field.type) {
-    case AppFieldTypes.STATIC_SELECT:
-    case AppFieldTypes.RADIO:
-    case AppFieldTypes.CHECKBOX_GROUP:
-        if (Array.isArray(value)) {
-            return (value as Array<string | AppSelectOption>).filter(hasOption) as AppFormValue;
-        }
-        if (typeof value === 'string' || (value && typeof value === 'object')) {
-            return hasOption(value) ? value : undefined;
-        }
-        return value;
-    case AppFieldTypes.CHECKBOX_MATRIX: {
-        const rowValues = new Set((field.matrix_config?.rows || []).map((row) => row.value));
-        const columnValues = new Set((field.matrix_config?.columns || []).map((column) => column.value));
-        const singlePerRow = field.matrix_config?.row_selection === 'single';
-        const kept = new Map<string, Set<string>>();
-        const entries = (value as unknown[]).filter((entry): entry is string => typeof entry === 'string');
-        parseMatrixValue(entries).forEach((columns, rowValue) => {
-            if (!rowValues.has(rowValue)) {
-                return;
+        case AppFieldTypes.STATIC_SELECT:
+        case AppFieldTypes.RADIO:
+        case AppFieldTypes.CHECKBOX_GROUP:
+            if (Array.isArray(value)) {
+                return (value as Array<string | AppSelectOption>).filter(hasOption) as AppFormValue;
             }
-            const keptColumns = Array.from(columns).filter((column) => columnValues.has(column));
+            if (typeof value === 'string' || (value && typeof value === 'object')) {
+                return hasOption(value) ? value : undefined;
+            }
+            return value;
+        case AppFieldTypes.CHECKBOX_MATRIX: {
+            const rowValues = new Set((field.matrix_config?.rows || []).map((row) => row.value));
+            const columnValues = new Set((field.matrix_config?.columns || []).map((column) => column.value));
+            const singlePerRow = field.matrix_config?.row_selection === 'single';
+            const kept = new Map<string, Set<string>>();
+            const entries = (value as unknown[]).filter((entry): entry is string => typeof entry === 'string');
+            parseMatrixValue(entries).forEach((columns, rowValue) => {
+                if (!rowValues.has(rowValue)) {
+                    return;
+                }
+                const keptColumns = Array.from(columns).filter((column) => columnValues.has(column));
 
-            // A single-select row can't hold several columns, and picking one would be a
-            // guess, so drop the row.
-            if (singlePerRow && keptColumns.length > 1) {
-                return;
-            }
-            kept.set(rowValue, new Set(keptColumns));
-        });
-        return encodeMatrixValue(kept);
-    }
-    default:
-        return value;
+                // A single-select row can't hold several columns, and picking one would be a
+                // guess, so drop the row.
+                if (singlePerRow && keptColumns.length > 1) {
+                    return;
+                }
+                kept.set(rowValue, new Set(keptColumns));
+            });
+            return encodeMatrixValue(kept);
+        }
+        default:
+            return value;
     }
 };
 
@@ -492,17 +505,20 @@ export class AppsForm extends React.PureComponent<Props, State> {
             if (checkIfErrorsMatchElements(fieldErrors, elements)) {
                 state.fieldErrors = {};
                 for (const [key, value] of Object.entries(fieldErrors)) {
-                    state.fieldErrors[key] = (<Markdown message={value}/>);
+                    state.fieldErrors[key] = <Markdown message={value} />;
                 }
             } else if (!state.formError) {
                 const field = Object.keys(fieldErrors)[0];
-                state.formError = this.props.intl.formatMessage({
-                    id: 'apps.error.responses.unknown_field_error',
-                    defaultMessage: 'Received an error for an unknown field. Field name: `{field}`. Error:\n{error}',
-                }, {
-                    field,
-                    error: fieldErrors[field],
-                });
+                state.formError = this.props.intl.formatMessage(
+                    {
+                        id: 'apps.error.responses.unknown_field_error',
+                        defaultMessage: 'Received an error for an unknown field. Field name: `{field}`. Error:\n{error}',
+                    },
+                    {
+                        field,
+                        error: fieldErrors[field],
+                    },
+                );
             }
         }
 
@@ -535,7 +551,8 @@ export class AppsForm extends React.PureComponent<Props, State> {
 
         const elements = fieldsAsElements(this.flattenedFields);
         elements?.forEach((element) => {
-            const error = checkDialogElementForError( // TODO: make sure all required values are present in `element`
+            const error = checkDialogElementForError(
+                // TODO: make sure all required values are present in `element`
                 element,
                 values[element.name],
             );
@@ -589,24 +606,31 @@ export class AppsForm extends React.PureComponent<Props, State> {
         let hasErrors = false;
         let updatedForm = false;
         switch (callResponse.type) {
-        case AppCallResponseTypes.FORM:
-            updatedForm = true;
+            case AppCallResponseTypes.FORM:
+                updatedForm = true;
 
-            // The submitted values belong to the previous form; don't re-apply them
-            // on a later refresh.
-            this.userValues = {};
-            break;
-        case AppCallResponseTypes.OK:
-        case AppCallResponseTypes.NAVIGATE:
-            break;
-        default:
-            hasErrors = true;
-            this.updateErrors([], undefined, this.props.intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResponse.type,
-            }));
+                // The submitted values belong to the previous form; don't re-apply them
+                // on a later refresh.
+                this.userValues = {};
+                break;
+            case AppCallResponseTypes.OK:
+            case AppCallResponseTypes.NAVIGATE:
+                break;
+            default:
+                hasErrors = true;
+                this.updateErrors(
+                    [],
+                    undefined,
+                    this.props.intl.formatMessage(
+                        {
+                            id: 'apps.error.responses.unknown_type',
+                            defaultMessage: 'App response type not supported. Response type: {type}.',
+                        },
+                        {
+                            type: callResponse.type,
+                        },
+                    ),
+                );
         }
 
         if (!hasErrors && !updatedForm) {
@@ -624,10 +648,12 @@ export class AppsForm extends React.PureComponent<Props, State> {
         const res = await this.props.actions.performLookupCall(field, this.state.values, userInput);
         if (res.error) {
             const errorResponse = res.error;
-            const errMsg = errorResponse.text || intl.formatMessage({
-                id: 'apps.error.unknown',
-                defaultMessage: 'Unknown error occurred.',
-            });
+            const errMsg =
+                errorResponse.text ||
+                intl.formatMessage({
+                    id: 'apps.error.unknown',
+                    defaultMessage: 'Unknown error occurred.',
+                });
             this.setState({
                 fieldErrors: {
                     ...this.state.fieldErrors,
@@ -639,44 +665,48 @@ export class AppsForm extends React.PureComponent<Props, State> {
 
         const callResp = res.data!;
         switch (callResp.type) {
-        case AppCallResponseTypes.OK: {
-            let items = callResp.data?.items || [];
-            items = items?.filter(filterEmptyOptions);
-            return items;
-        }
-        case AppCallResponseTypes.FORM:
-        case AppCallResponseTypes.NAVIGATE: {
-            const errMsg = intl.formatMessage({
-                id: 'apps.error.responses.unexpected_type',
-                defaultMessage: 'App response type was not expected. Response type: {type}',
-            }, {
-                type: callResp.type,
-            },
-            );
-            this.setState({
-                fieldErrors: {
-                    ...this.state.fieldErrors,
-                    [field.name]: errMsg,
-                },
-            });
-            return [];
-        }
-        default: {
-            const errMsg = intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResp.type,
-            },
-            );
-            this.setState({
-                fieldErrors: {
-                    ...this.state.fieldErrors,
-                    [field.name]: errMsg,
-                },
-            });
-            return [];
-        }
+            case AppCallResponseTypes.OK: {
+                let items = callResp.data?.items || [];
+                items = items?.filter(filterEmptyOptions);
+                return items;
+            }
+            case AppCallResponseTypes.FORM:
+            case AppCallResponseTypes.NAVIGATE: {
+                const errMsg = intl.formatMessage(
+                    {
+                        id: 'apps.error.responses.unexpected_type',
+                        defaultMessage: 'App response type was not expected. Response type: {type}',
+                    },
+                    {
+                        type: callResp.type,
+                    },
+                );
+                this.setState({
+                    fieldErrors: {
+                        ...this.state.fieldErrors,
+                        [field.name]: errMsg,
+                    },
+                });
+                return [];
+            }
+            default: {
+                const errMsg = intl.formatMessage(
+                    {
+                        id: 'apps.error.responses.unknown_type',
+                        defaultMessage: 'App response type not supported. Response type: {type}.',
+                    },
+                    {
+                        type: callResp.type,
+                    },
+                );
+                this.setState({
+                    fieldErrors: {
+                        ...this.state.fieldErrors,
+                        [field.name]: errMsg,
+                    },
+                });
+                return [];
+            }
         }
     };
 
@@ -726,27 +756,41 @@ export class AppsForm extends React.PureComponent<Props, State> {
 
                 const callResponse = res.data!;
                 switch (callResponse.type) {
-                case AppCallResponseTypes.FORM:
-                    // The refreshed form replaced the values the user entered (see
-                    // getDerivedStateFromProps); don't re-apply them on a later refresh.
-                    this.userValues = {};
-                    return;
-                case AppCallResponseTypes.OK:
-                case AppCallResponseTypes.NAVIGATE:
-                    this.updateErrors([], undefined, this.props.intl.formatMessage({
-                        id: 'apps.error.responses.unexpected_type',
-                        defaultMessage: 'App response type was not expected. Response type: {type}',
-                    }, {
-                        type: callResponse.type,
-                    }));
-                    return;
-                default:
-                    this.updateErrors([], undefined, this.props.intl.formatMessage({
-                        id: 'apps.error.responses.unknown_type',
-                        defaultMessage: 'App response type not supported. Response type: {type}.',
-                    }, {
-                        type: callResponse.type,
-                    }));
+                    case AppCallResponseTypes.FORM:
+                        // The refreshed form replaced the values the user entered (see
+                        // getDerivedStateFromProps); don't re-apply them on a later refresh.
+                        this.userValues = {};
+                        return;
+                    case AppCallResponseTypes.OK:
+                    case AppCallResponseTypes.NAVIGATE:
+                        this.updateErrors(
+                            [],
+                            undefined,
+                            this.props.intl.formatMessage(
+                                {
+                                    id: 'apps.error.responses.unexpected_type',
+                                    defaultMessage: 'App response type was not expected. Response type: {type}',
+                                },
+                                {
+                                    type: callResponse.type,
+                                },
+                            ),
+                        );
+                        return;
+                    default:
+                        this.updateErrors(
+                            [],
+                            undefined,
+                            this.props.intl.formatMessage(
+                                {
+                                    id: 'apps.error.responses.unknown_type',
+                                    defaultMessage: 'App response type not supported. Response type: {type}.',
+                                },
+                                {
+                                    type: callResponse.type,
+                                },
+                            ),
+                        );
                 }
             });
         }
@@ -776,9 +820,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
     };
 
     hasDateTimeFields = (): boolean => {
-        return flattenFields(this.props.form.fields).some((field) =>
-            field.type === AppFieldTypes.DATE || field.type === AppFieldTypes.DATETIME,
-        );
+        return flattenFields(this.props.form.fields).some((field) => field.type === AppFieldTypes.DATE || field.type === AppFieldTypes.DATETIME);
     };
 
     renderModal() {
@@ -844,20 +886,14 @@ export class AppsForm extends React.PureComponent<Props, State> {
                     {(fields || header) && (
                         <Modal.Body>
                             <Fade in={loading}>
-                                <div
-                                    className={
-                                        bodyClassNames
-                                    }
-                                >
-                                    <LoadingSpinner size='24'/>
+                                <div className={bodyClassNames}>
+                                    <LoadingSpinner size='24' />
                                 </div>
                             </Fade>
                             {this.renderBody()}
                         </Modal.Body>
                     )}
-                    <Modal.Footer>
-                        {this.renderFooter()}
-                    </Modal.Footer>
+                    <Modal.Footer>{this.renderFooter()}</Modal.Footer>
                 </form>
             </Modal>
         );
@@ -868,26 +904,15 @@ export class AppsForm extends React.PureComponent<Props, State> {
 
         return (
             <form onSubmit={this.handleSubmit}>
-                <div>
-                    {this.renderHeader()}
-                </div>
-                {(fields || header) && (
-                    <div>
-                        {this.renderBody()}
-                    </div>
-                )}
-                <div>
-                    {this.renderFooter()}
-                </div>
+                <div>{this.renderHeader()}</div>
+                {(fields || header) && <div>{this.renderBody()}</div>}
+                <div>{this.renderFooter()}</div>
             </form>
         );
     }
 
     renderHeader() {
-        const {
-            title,
-            icon,
-        } = this.props.form;
+        const {title, icon} = this.props.form;
 
         let iconComponent;
         if (icon) {
@@ -927,18 +952,19 @@ export class AppsForm extends React.PureComponent<Props, State> {
             // the stacked renderer uses is what keeps `collapsed`, `borderless`
             // and `display_name` meaning the same thing whichever layout an
             // integration picks.
-            const children = config?.layout === AppFieldLayouts.GRID ? (
-                <AppsFormGrid
-                    field={originalField}
-                    label={label}
-                    excludeName={this.props.form.submit_buttons}
-                    renderCell={(cell, cellAutoFocus) => this.renderField(cell, autoFocus && cellAutoFocus, depth + 1)}
-                />
-            ) : (
-                (config?.fields || []).
-                    filter((f) => f.name !== this.props.form.submit_buttons).
-                    map((child, i) => this.renderField(child, autoFocus && i === 0, depth + 1))
-            );
+            const children =
+                config?.layout === AppFieldLayouts.GRID ? (
+                    <AppsFormGrid
+                        field={originalField}
+                        label={label}
+                        excludeName={this.props.form.submit_buttons}
+                        renderCell={(cell, cellAutoFocus) => this.renderField(cell, autoFocus && cellAutoFocus, depth + 1)}
+                    />
+                ) : (
+                    (config?.fields || [])
+                        .filter((f) => f.name !== this.props.form.submit_buttons)
+                        .map((child, i) => this.renderField(child, autoFocus && i === 0, depth + 1))
+                );
 
             return (
                 <CollapsibleSection
@@ -987,23 +1013,23 @@ export class AppsForm extends React.PureComponent<Props, State> {
             return null;
         }
 
-        return fields.filter((f) => f.name !== form.submit_buttons).map((field, index) => {
-            return this.renderField(field, index === 0);
-        });
+        return fields
+            .filter((f) => f.name !== form.submit_buttons)
+            .map((field, index) => {
+                return this.renderField(field, index === 0);
+            });
     }
 
     renderBody() {
         const {fields, header} = this.props.form;
 
-        return (fields || header) && (
-            <>
-                {header && (
-                    <AppsFormHeader
-                        value={header}
-                    />
-                )}
-                {this.renderElements()}
-            </>
+        return (
+            (fields || header) && (
+                <>
+                    {header && <AppsFormHeader value={header} />}
+                    {this.renderElements()}
+                </>
+            )
         );
     }
 
@@ -1017,7 +1043,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
             />
         );
 
-        let submitButtons = [(
+        let submitButtons = [
             <SpinnerButton
                 id={this.elementId('appsModalSubmit')}
                 key='submit'
@@ -1031,8 +1057,8 @@ export class AppsForm extends React.PureComponent<Props, State> {
                 })}
             >
                 {submitText}
-            </SpinnerButton>
-        )];
+            </SpinnerButton>,
+        ];
 
         if (this.props.form.submit_buttons) {
             const field = flattenFields(fields).find((f) => f.name === this.props.form.submit_buttons);
@@ -1061,7 +1087,7 @@ export class AppsForm extends React.PureComponent<Props, State> {
                 {this.state.formError && (
                     <div className='apps-form-footer__error'>
                         <div className='error-text'>
-                            <Markdown message={this.state.formError}/>
+                            <Markdown message={this.state.formError} />
                         </div>
                     </div>
                 )}
@@ -1098,20 +1124,24 @@ function flattenFields(fields?: AppField[]): AppField[] {
 }
 
 function fieldsAsElements(fields?: AppField[]): DialogElement[] {
-    return fields?.filter((f) => f.type !== AppFieldTypes.ACTION_BUTTON).map((f) => ({
-        name: f.name,
-        type: f.type,
-        subtype: f.subtype,
-        optional: !f.is_required,
-        datetime_config: f.datetime_config,
-        options: f.options?.map((opt) => ({text: opt.label, value: opt.value})),
-        matrix_config: f.matrix_config ? {
-            rows: f.matrix_config.rows?.map((row) => ({text: row.label, value: row.value})),
-            columns: f.matrix_config.columns?.map((col) => ({text: col.label, value: col.value})),
-            row_selection: f.matrix_config.row_selection,
-        } : undefined,
-        label_position: f.label_position,
-    })) as DialogElement[];
+    return fields
+        ?.filter((f) => f.type !== AppFieldTypes.ACTION_BUTTON)
+        .map((f) => ({
+            name: f.name,
+            type: f.type,
+            subtype: f.subtype,
+            optional: !f.is_required,
+            datetime_config: f.datetime_config,
+            options: f.options?.map((opt) => ({text: opt.label, value: opt.value})),
+            matrix_config: f.matrix_config
+                ? {
+                      rows: f.matrix_config.rows?.map((row) => ({text: row.label, value: row.value})),
+                      columns: f.matrix_config.columns?.map((col) => ({text: col.label, value: col.value})),
+                      row_selection: f.matrix_config.row_selection,
+                  }
+                : undefined,
+            label_position: f.label_position,
+        })) as DialogElement[];
 }
 
 export default injectIntl(AppsForm);

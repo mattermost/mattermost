@@ -22,14 +22,16 @@ export function openInteractiveDialog(dialog: any): void {
 
     const triggerId = dialog?.trigger_id;
     const modalId = triggerId ? `${ModalIdentifiers.INTERACTIVE_DIALOG}_${triggerId}` : ModalIdentifiers.INTERACTIVE_DIALOG;
-    store.dispatch(openModal({
-        modalId,
-        dialogType: DialogRouter,
-        dialogProps: {
-            triggerId,
-            onExited: () => triggerId && store.dispatch({type: IntegrationTypes.REMOVE_DIALOG, data: triggerId}),
-        },
-    }));
+    store.dispatch(
+        openModal({
+            modalId,
+            dialogType: DialogRouter,
+            dialogProps: {
+                triggerId,
+                onExited: () => triggerId && store.dispatch({type: IntegrationTypes.REMOVE_DIALOG, data: triggerId}),
+            },
+        }),
+    );
 }
 
 // This code is problematic for a couple of different reasons:
@@ -63,12 +65,14 @@ store.subscribe(() => {
     }
 
     const modalId = `${ModalIdentifiers.INTERACTIVE_DIALOG}_${currentTriggerId}`;
-    store.dispatch(openModal({
-        modalId,
-        dialogType: DialogRouter,
-        dialogProps: {
-            triggerId: currentTriggerId,
-            onExited: () => store.dispatch({type: IntegrationTypes.REMOVE_DIALOG, data: currentTriggerId}),
-        },
-    }));
+    store.dispatch(
+        openModal({
+            modalId,
+            dialogType: DialogRouter,
+            dialogProps: {
+                triggerId: currentTriggerId,
+                onExited: () => store.dispatch({type: IntegrationTypes.REMOVE_DIALOG, data: currentTriggerId}),
+            },
+        }),
+    );
 });

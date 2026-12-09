@@ -13,7 +13,4 @@ export {
     isSameUserAttributeValue,
     validateUserAttributeValue,
 } from './user_attribute_utils';
-export type {
-    UserAttributeLockOptions,
-    UserAttributeValue,
-} from './user_attribute_utils';
+export type {UserAttributeLockOptions, UserAttributeValue} from './user_attribute_utils';

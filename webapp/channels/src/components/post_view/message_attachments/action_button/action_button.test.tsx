@@ -19,7 +19,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
     };
 
     test('should match default component state with given props', () => {
-        renderWithContext(<ActionButton {...baseProps}/>);
+        renderWithContext(<ActionButton {...baseProps} />);
 
         const button = screen.getByRole('button', {name: 'action_name_1'});
         expect(button).toHaveAttribute('data-action-cookie', 'cookie-contents');
@@ -43,7 +43,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
     });
 
     test('should call handleAction on click', async () => {
-        renderWithContext(<ActionButton {...baseProps}/>);
+        renderWithContext(<ActionButton {...baseProps} />);
 
         const button = screen.getByRole('button');
 
@@ -58,7 +58,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, style: 'onlineIndicator'},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
 
         const button = screen.getByRole('button');
 
@@ -80,7 +80,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, style: 'danger'},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
 
         const button = screen.getByRole('button');
         const tint = Preferences.THEMES.indigo.errorTextColor;
@@ -101,7 +101,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, style: 'success'},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
         const button = screen.getByRole('button');
         const tint = '#339970';
 
@@ -121,7 +121,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, style: '#28a745'},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
         const button = screen.getByRole('button');
         const tint = props.action.style;
 
@@ -141,7 +141,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, style: '#wrong'},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
         const button = screen.getByRole('button');
 
         expect(button).not.toHaveClass('ActionButton--tinted');
@@ -154,7 +154,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, style: undefined},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
         const button = screen.getByRole('button');
 
         expect(button).not.toHaveClass('ActionButton--tinted');
@@ -167,7 +167,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, tooltip: undefined},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
         const button = screen.getByRole('button');
 
         // Hover over the button
@@ -183,7 +183,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, tooltip: ''},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
         const button = screen.getByRole('button');
 
         // Hover over the button
@@ -199,7 +199,7 @@ describe('components/post_view/message_attachments/action_button.jsx', () => {
             action: {...baseProps.action, tooltip: 'This is a tooltip'},
         };
 
-        renderWithContext(<ActionButton {...props}/>);
+        renderWithContext(<ActionButton {...props} />);
         const button = screen.getByRole('button');
 
         // Hover over the button

@@ -27,25 +27,19 @@ type Props = {
     handleShowDirectChannel: (e: React.MouseEvent<HTMLButtonElement>) => void;
 };
 
-const ProfilePopoverSelfUserRow = ({
-    userId,
-    currentUserId,
-    haveOverrideProp,
-    hide,
-    returnFocus,
-    handleCloseModals,
-    handleShowDirectChannel,
-}: Props) => {
+const ProfilePopoverSelfUserRow = ({userId, currentUserId, haveOverrideProp, hide, returnFocus, handleCloseModals, handleShowDirectChannel}: Props) => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
     const handleEditAccountSettings = useCallback(() => {
         hide?.();
-        dispatch(openModal({
-            modalId: ModalIdentifiers.USER_SETTINGS,
-            dialogType: UserSettingsModal,
-            dialogProps: {isContentProductSettings: false, onExited: returnFocus},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.USER_SETTINGS,
+                dialogType: UserSettingsModal,
+                dialogProps: {isContentProductSettings: false, onExited: returnFocus},
+            }),
+        );
         handleCloseModals();
     }, [hide, returnFocus, handleCloseModals]);
 
@@ -54,27 +48,23 @@ const ProfilePopoverSelfUserRow = ({
     }
 
     return (
-        <div
-            className='user-popover__bottom-row-container'
-        >
+        <div className='user-popover__bottom-row-container'>
             <Button
                 type='button'
                 emphasis='primary'
                 size='small'
                 onClick={handleEditAccountSettings}
-                leadingIcon={<Icon glyph={<AccountOutlineIcon/>}/>}
+                leadingIcon={<Icon glyph={<AccountOutlineIcon />} />}
             >
                 <FormattedMessage
                     id='user_profile.account.editProfile'
                     defaultMessage='Edit Profile'
                 />
             </Button>
-            <WithTooltip
-                title={formatMessage({id: 'user_profile.send.dm.yourself', defaultMessage: 'Send yourself a message'})}
-            >
+            <WithTooltip title={formatMessage({id: 'user_profile.send.dm.yourself', defaultMessage: 'Send yourself a message'})}>
                 <IconButton
                     size='small'
-                    icon={<Icon glyph={<SendIcon/>}/>}
+                    icon={<Icon glyph={<SendIcon />} />}
                     onClick={handleShowDirectChannel}
                     aria-label={formatMessage({id: 'user_profile.send.dm.yourself', defaultMessage: 'Send yourself a message'})}
                 />

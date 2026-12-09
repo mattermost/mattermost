@@ -14,7 +14,14 @@ import {isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/ent
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 import {resolveDisplayValue} from 'mattermost-redux/selectors/entities/properties';
 import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
-import {canMoveToOption, getPropertyFieldChangePolicy, getPropertyFieldLabel, isPropertyFieldRequired, isPropertyFieldSourceManaged, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import {
+    canMoveToOption,
+    getPropertyFieldChangePolicy,
+    getPropertyFieldLabel,
+    isPropertyFieldRequired,
+    isPropertyFieldSourceManaged,
+    isPropertyValueSet,
+} from 'mattermost-redux/utils/property_utils';
 
 import {clearPendingChannelAttributeEdit} from 'actions/views/rhs';
 import {getPendingChannelAttributeEdit} from 'selectors/rhs';
@@ -43,8 +50,7 @@ import './channel_info_attributes.scss';
 // The server's refusal of an empty value on a required field. Retrying can't
 // succeed, so it gets its own message instead of "Try again".
 function isRequiredValueError(err: unknown): boolean {
-    return Boolean(err && typeof err === 'object' && 'server_error_id' in err &&
-        err.server_error_id === 'app.property_value.required.app_error');
+    return Boolean(err && typeof err === 'object' && 'server_error_id' in err && err.server_error_id === 'app.property_value.required.app_error');
 }
 
 const EMPTY_ATTRIBUTES: ResolvedChannelAttribute[] = [];
@@ -118,7 +124,7 @@ function withPendingValue(attribute: ResolvedChannelAttribute, raw: ChannelAttri
     const resolved = resolveDisplayValue(attribute.field, raw);
     return {
         ...attribute,
-        value: raw === null ? undefined : {...attribute.value, value: raw} as PropertyValue<unknown>,
+        value: raw === null ? undefined : ({...attribute.value, value: raw} as PropertyValue<unknown>),
         ...resolved,
     };
 }
@@ -143,7 +149,9 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         if (pendingValues.size === 0) {
             return resolvedAttributes;
         }
-        return resolvedAttributes.map((attribute) => (pendingValues.has(attribute.field.id) ? withPendingValue(attribute, pendingValues.get(attribute.field.id) ?? null) : attribute));
+        return resolvedAttributes.map((attribute) =>
+            pendingValues.has(attribute.field.id) ? withPendingValue(attribute, pendingValues.get(attribute.field.id) ?? null) : attribute,
+        );
     }, [resolvedAttributes, pendingValues]);
 
     useEffect(() => {
@@ -172,7 +180,10 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             return false;
         }
         const roles = state.entities.roles.roles;
-        return member.roles.split(' ').filter(Boolean).every((roleName) => roleName in roles);
+        return member.roles
+            .split(' ')
+            .filter(Boolean)
+            .every((roleName) => roleName in roles);
     });
 
     const [editingFieldId, setEditingFieldId] = useState<string>();
@@ -205,24 +216,33 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         return allAttributes.filter((attribute) => byId.has(attribute.field.id));
     }, [listed, revealedFieldIds, allAttributes]);
 
-    const isRowEditable = useCallback((attribute: ResolvedChannelAttribute) => {
-        const {field} = attribute;
-        const hasValue = isPropertyValueSet(attribute.value?.value);
-        const stuck = hasValue && !hasReachableOption(field, attribute.value?.value);
-        return isChannelAdmin && hasEditor(field) && !stuck && canSet(field, hasValue);
-    }, [isChannelAdmin, canSet]);
+    const isRowEditable = useCallback(
+        (attribute: ResolvedChannelAttribute) => {
+            const {field} = attribute;
+            const hasValue = isPropertyValueSet(attribute.value?.value);
+            const stuck = hasValue && !hasReachableOption(field, attribute.value?.value);
+            return isChannelAdmin && hasEditor(field) && !stuck && canSet(field, hasValue);
+        },
+        [isChannelAdmin, canSet],
+    );
 
-    const addableAttributes = useMemo(() => (isChannelAdmin ? allAttributes.filter((attribute) => {
-        // Stored, not rendered: an attribute holding a value that fails to render
-        // would otherwise reappear here as something still to fill in.
-        if (isPropertyValueSet(attribute.value?.value) || isPropertyFieldRequired(attribute.field)) {
-            return false;
-        }
-        if (revealedFieldIds.includes(attribute.field.id)) {
-            return false;
-        }
-        return hasEditor(attribute.field) && canSet(attribute.field, false);
-    }) : EMPTY_ATTRIBUTES), [allAttributes, isChannelAdmin, revealedFieldIds, canSet]);
+    const addableAttributes = useMemo(
+        () =>
+            isChannelAdmin
+                ? allAttributes.filter((attribute) => {
+                      // Stored, not rendered: an attribute holding a value that fails to render
+                      // would otherwise reappear here as something still to fill in.
+                      if (isPropertyValueSet(attribute.value?.value) || isPropertyFieldRequired(attribute.field)) {
+                          return false;
+                      }
+                      if (revealedFieldIds.includes(attribute.field.id)) {
+                          return false;
+                      }
+                      return hasEditor(attribute.field) && canSet(attribute.field, false);
+                  })
+                : EMPTY_ATTRIBUTES,
+        [allAttributes, isChannelAdmin, revealedFieldIds, canSet],
+    );
 
     // Channel Info survives a channel switch, so a row left open would reappear
     // open over a different channel's value.
@@ -258,90 +278,100 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         };
     }, []);
 
-    const handleSubmit = useCallback(async (field: PropertyField, value: ChannelAttributeValue) => {
-        if (deferred) {
-            // No network round trip here: the host flushes staged values together
-            // on its own Save, so a pick just updates the local map.
-            setFailedFieldId(undefined);
-            setPendingValues((prev) => {
-                const next = new Map(prev);
-                next.set(field.id, value);
-                return next;
-            });
-            setEditingFieldId(undefined);
-            setRevealedFieldIds((prev) => prev.filter((id) => id !== field.id));
-            return;
-        }
-
-        const requestVisitToken = visitTokenRef.current;
-        const requestSequence = ++saveSequenceRef.current;
-        const isStale = () => !isMountedRef.current || visitTokenRef.current !== requestVisitToken || saveSequenceRef.current !== requestSequence;
-
-        setSavingFieldId(field.id);
-        setFailedFieldId(undefined);
-        try {
-            await setChannelAttributeValue(dispatch, channelId, field.id, value);
-            if (isStale()) {
+    const handleSubmit = useCallback(
+        async (field: PropertyField, value: ChannelAttributeValue) => {
+            if (deferred) {
+                // No network round trip here: the host flushes staged values together
+                // on its own Save, so a pick just updates the local map.
+                setFailedFieldId(undefined);
+                setPendingValues((prev) => {
+                    const next = new Map(prev);
+                    next.set(field.id, value);
+                    return next;
+                });
+                setEditingFieldId(undefined);
+                setRevealedFieldIds((prev) => prev.filter((id) => id !== field.id));
                 return;
             }
-            setEditingFieldId(undefined);
-            setRevealedFieldIds((prev) => prev.filter((id) => id !== field.id));
-        } catch (err) {
-            // Named in the row: the failure belongs beside the value it did not save.
-            if (!isStale()) {
-                setFailedFieldId(field.id);
-                setFailedAsRequired(isRequiredValueError(err));
-            }
-        } finally {
-            if (!isStale()) {
-                setSavingFieldId(undefined);
-            }
-        }
-    }, [dispatch, channelId, deferred]);
 
-    useImperativeHandle(ref, () => ({
-        hasPendingChanges: () => pendingValues.size > 0,
-        getPendingValues: () => Object.fromEntries(pendingValues),
-        discard: () => {
-            setPendingValues(new Map());
+            const requestVisitToken = visitTokenRef.current;
+            const requestSequence = ++saveSequenceRef.current;
+            const isStale = () => !isMountedRef.current || visitTokenRef.current !== requestVisitToken || saveSequenceRef.current !== requestSequence;
+
+            setSavingFieldId(field.id);
             setFailedFieldId(undefined);
-        },
-        flush: async () => {
-            if (pendingValues.size === 0) {
-                return true;
-            }
-            for (const [fieldId, value] of pendingValues) {
-                try {
-                    // eslint-disable-next-line no-await-in-loop
-                    await setChannelAttributeValue(dispatch, channelId, fieldId, value);
-                } catch (err) {
-                    setFailedFieldId(fieldId);
+            try {
+                await setChannelAttributeValue(dispatch, channelId, field.id, value);
+                if (isStale()) {
+                    return;
+                }
+                setEditingFieldId(undefined);
+                setRevealedFieldIds((prev) => prev.filter((id) => id !== field.id));
+            } catch (err) {
+                // Named in the row: the failure belongs beside the value it did not save.
+                if (!isStale()) {
+                    setFailedFieldId(field.id);
                     setFailedAsRequired(isRequiredValueError(err));
-                    return false;
+                }
+            } finally {
+                if (!isStale()) {
+                    setSavingFieldId(undefined);
                 }
             }
-            setPendingValues(new Map());
-            return true;
         },
-    }), [pendingValues, dispatch, channelId]);
+        [dispatch, channelId, deferred],
+    );
 
-    const handleAdd = useCallback((fieldId: string) => {
-        setRevealedFieldIds((prev) => (prev.includes(fieldId) ? prev : [...prev, fieldId]));
-        const added = allAttributes.find((attribute) => attribute.field.id === fieldId);
-        if (added?.field.type === 'text') {
-            setEditingFieldId(fieldId);
-        }
-        requestAnimationFrame(() => {
-            let el: HTMLElement | null = rootRef.current;
-            while (el) {
-                if (el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible') {
-                    el.scrollTop = el.scrollHeight;
-                    break;
+    useImperativeHandle(
+        ref,
+        () => ({
+            hasPendingChanges: () => pendingValues.size > 0,
+            getPendingValues: () => Object.fromEntries(pendingValues),
+            discard: () => {
+                setPendingValues(new Map());
+                setFailedFieldId(undefined);
+            },
+            flush: async () => {
+                if (pendingValues.size === 0) {
+                    return true;
                 }
-                el = el.parentElement;
+                for (const [fieldId, value] of pendingValues) {
+                    try {
+                        // eslint-disable-next-line no-await-in-loop
+                        await setChannelAttributeValue(dispatch, channelId, fieldId, value);
+                    } catch (err) {
+                        setFailedFieldId(fieldId);
+                        setFailedAsRequired(isRequiredValueError(err));
+                        return false;
+                    }
+                }
+                setPendingValues(new Map());
+                return true;
+            },
+        }),
+        [pendingValues, dispatch, channelId],
+    );
+
+    const handleAdd = useCallback(
+        (fieldId: string) => {
+            setRevealedFieldIds((prev) => (prev.includes(fieldId) ? prev : [...prev, fieldId]));
+            const added = allAttributes.find((attribute) => attribute.field.id === fieldId);
+            if (added?.field.type === 'text') {
+                setEditingFieldId(fieldId);
             }
-        });
-    }, [allAttributes]);
+            requestAnimationFrame(() => {
+                let el: HTMLElement | null = rootRef.current;
+                while (el) {
+                    if (el.scrollHeight > el.clientHeight && getComputedStyle(el).overflowY !== 'visible') {
+                        el.scrollTop = el.scrollHeight;
+                        break;
+                    }
+                    el = el.parentElement;
+                }
+            });
+        },
+        [allAttributes],
+    );
 
     // A request made from outside (the channel notice, the header chip) names the field
     // to open. It is honoured once and always cleared, so a stale one cannot reopen
@@ -403,7 +433,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             data-testid='channelInfoAttributes'
         >
             <div className='ChannelInfoAttributes__heading'>
-                <FormattedMessage {...headingMessages[channelKind]}/>
+                <FormattedMessage {...headingMessages[channelKind]} />
             </div>
 
             <div className='ChannelInfoAttributes__body'>
@@ -454,10 +484,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                     type='button'
                                     className='ChannelInfoAttributes__valueTrigger'
                                     onClick={() => setEditingFieldId(field.id)}
-                                    aria-label={formatMessage(
-                                        {id: 'channel_attributes.info.edit', defaultMessage: 'Edit {label}'},
-                                        {label},
-                                    )}
+                                    aria-label={formatMessage({id: 'channel_attributes.info.edit', defaultMessage: 'Edit {label}'}, {label})}
                                     data-testid={`channelInfoAttributeEdit-${field.name}`}
                                 >
                                     {attribute.displayValue && (
@@ -468,7 +495,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                             {attribute.displayValue}
                                         </span>
                                     )}
-                                    {!attribute.displayValue && isMissing && <MissingValuePill field={field}/>}
+                                    {!attribute.displayValue && isMissing && <MissingValuePill field={field} />}
                                     {!attribute.displayValue && !isMissing && (
                                         <span
                                             className='ChannelInfoAttributes__empty'
@@ -489,29 +516,30 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                             // Colour only when there is a single value — an array
                             // value resolves no option, so there is none to take.
                             const values = attribute.displayValues.length > 0 ? attribute.displayValues : [attribute.displayValue];
-                            valueControl = values.length === 1 ? (
-                                <AttributeChip
-                                    className='ChannelInfoAttributes__chip'
-                                    label={label}
-                                    value={values[0]}
-                                    color={optionColor(attribute)}
-                                    announceLabel={false}
-                                    size='medium'
-                                />
-                            ) : (
-                                <span className='ChannelInfoAttributes__chips'>
-                                    {values.map((value) => (
-                                        <AttributeChip
-                                            key={`${field.id}:${value}`}
-                                            className='ChannelInfoAttributes__chip'
-                                            label={label}
-                                            value={value}
-                                            announceLabel={false}
-                                            size='medium'
-                                        />
-                                    ))}
-                                </span>
-                            );
+                            valueControl =
+                                values.length === 1 ? (
+                                    <AttributeChip
+                                        className='ChannelInfoAttributes__chip'
+                                        label={label}
+                                        value={values[0]}
+                                        color={optionColor(attribute)}
+                                        announceLabel={false}
+                                        size='medium'
+                                    />
+                                ) : (
+                                    <span className='ChannelInfoAttributes__chips'>
+                                        {values.map((value) => (
+                                            <AttributeChip
+                                                key={`${field.id}:${value}`}
+                                                className='ChannelInfoAttributes__chip'
+                                                label={label}
+                                                value={value}
+                                                announceLabel={false}
+                                                size='medium'
+                                            />
+                                        ))}
+                                    </span>
+                                );
                         } else {
                             valueControl = (
                                 <span
@@ -532,7 +560,11 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                 className='ChannelInfoAttributes__row'
                                 data-testid={`channelInfoAttributeRow-${field.name}`}
                             >
-                                <span className={isMissing ? 'ChannelInfoAttributes__label ChannelInfoAttributes__label--missing' : 'ChannelInfoAttributes__label'}>
+                                <span
+                                    className={
+                                        isMissing ? 'ChannelInfoAttributes__label ChannelInfoAttributes__label--missing' : 'ChannelInfoAttributes__label'
+                                    }
+                                >
                                     {label}
                                     {locked && (
                                         <LockOutlineIcon
@@ -543,9 +575,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                                     )}
                                 </span>
 
-                                <span className='ChannelInfoAttributes__value'>
-                                    {valueControl}
-                                </span>
+                                <span className='ChannelInfoAttributes__value'>{valueControl}</span>
 
                                 {failedFieldId === field.id && (
                                     <span
@@ -580,7 +610,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                             class: 'ChannelInfoAttributes__add',
                             children: (
                                 <>
-                                    <PlusIcon size={16}/>
+                                    <PlusIcon size={16} />
                                     <FormattedMessage
                                         id='channel_attributes.info.add'
                                         defaultMessage='Add attribute'

@@ -55,20 +55,23 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getConfig,
-            getEnvironmentConfig,
-            patchConfig,
-            setNavigationBlocked,
-            deferNavigation,
-            cancelNavigation,
-            confirmNavigation,
-            loadRolesIfNeeded,
-            editRole,
-            selectLhsItem,
-            selectTeam,
-            setAdminConsoleUsersManagementTableProperties,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getConfig,
+                getEnvironmentConfig,
+                patchConfig,
+                setNavigationBlocked,
+                deferNavigation,
+                cancelNavigation,
+                confirmNavigation,
+                loadRolesIfNeeded,
+                editRole,
+                selectLhsItem,
+                selectTeam,
+                setAdminConsoleUsersManagementTableProperties,
+            },
+            dispatch,
+        ),
     };
 }
 

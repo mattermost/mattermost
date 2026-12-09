@@ -22,13 +22,7 @@ type Props = {
     svgImage?: React.ComponentType<{width?: number; height?: number}>;
 };
 
-const InlineSectionFeatureDiscovery: React.FC<Props> = ({
-    featureName,
-    title,
-    description,
-    learnMoreURL,
-    svgImage: SvgImage,
-}) => {
+const InlineSectionFeatureDiscovery: React.FC<Props> = ({featureName, title, description, learnMoreURL, svgImage: SvgImage}) => {
     const handleContactSales = (e: React.MouseEvent) => {
         e.preventDefault();
 
@@ -45,13 +39,13 @@ const InlineSectionFeatureDiscovery: React.FC<Props> = ({
         <div className='InlineSectionFeatureDiscovery'>
             <div className='InlineSectionFeatureDiscovery__content'>
                 <div className='InlineSectionFeatureDiscovery__badge'>
-                    <LicenseSkuBadge sku={LicenseSkus.EnterpriseAdvanced}/>
+                    <LicenseSkuBadge sku={LicenseSkus.EnterpriseAdvanced} />
                 </div>
                 <h4 className='InlineSectionFeatureDiscovery__title'>
-                    <FormattedMessage {...title}/>
+                    <FormattedMessage {...title} />
                 </h4>
                 <p className='InlineSectionFeatureDiscovery__description'>
-                    <FormattedMessage {...description}/>
+                    <FormattedMessage {...description} />
                 </p>
                 <div className='InlineSectionFeatureDiscovery__actions'>
                     <Button
@@ -87,4 +81,3 @@ const InlineSectionFeatureDiscovery: React.FC<Props> = ({
 };
 
 export default InlineSectionFeatureDiscovery;
-

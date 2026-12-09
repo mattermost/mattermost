@@ -30,42 +30,41 @@ const archived = {id: 'arch1', team_id: 'team1', type: 'O', display_name: 'Archi
 
 function makeState(overrides: {currentChannelId?: string} = {}) {
     const {currentChannelId = ''} = overrides;
-    return () => ({
-        entities: {
-            general: {
-                config: {
-                    FeatureFlagPermissionPolicies: 'true',
+    return () =>
+        ({
+            entities: {
+                general: {
+                    config: {
+                        FeatureFlagPermissionPolicies: 'true',
+                    },
+                    license: {},
                 },
-                license: {},
-            },
-            users: {currentUserId: 'user1'},
-            channels: {
-                currentChannelId,
+                users: {currentUserId: 'user1'},
                 channels: {
-                    [openChannel.id]: openChannel,
-                    [deniedChannel.id]: deniedChannel,
-                    [dm.id]: dm,
-                    [archived.id]: archived,
-                },
-                myMembers: {
-                    [openChannel.id]: {channel_id: openChannel.id, user_id: 'user1'},
-                    [deniedChannel.id]: {channel_id: deniedChannel.id, user_id: 'user1'},
-                    [dm.id]: {channel_id: dm.id, user_id: 'user1'},
-                    [archived.id]: {channel_id: archived.id, user_id: 'user1'},
+                    currentChannelId,
+                    channels: {
+                        [openChannel.id]: openChannel,
+                        [deniedChannel.id]: deniedChannel,
+                        [dm.id]: dm,
+                        [archived.id]: archived,
+                    },
+                    myMembers: {
+                        [openChannel.id]: {channel_id: openChannel.id, user_id: 'user1'},
+                        [deniedChannel.id]: {channel_id: deniedChannel.id, user_id: 'user1'},
+                        [dm.id]: {channel_id: dm.id, user_id: 'user1'},
+                        [archived.id]: {channel_id: archived.id, user_id: 'user1'},
+                    },
                 },
             },
-        },
-        views: {rhs: {selectedChannelId: ''}},
-    }) as any;
+            views: {rhs: {selectedChannelId: ''}},
+        }) as any;
 }
 
 // Across every LEAVE_CHANNEL the action dispatched, batched or not.
 function droppedIds(dispatch: jest.Mock): string[] {
     return dispatch.mock.calls.flatMap(([action]) => {
         const candidates = Array.isArray(action?.payload) ? action.payload : [action];
-        return candidates.
-            filter((a: any) => a?.type === ChannelTypes.LEAVE_CHANNEL).
-            map((a: any) => a.data.id);
+        return candidates.filter((a: any) => a?.type === ChannelTypes.LEAVE_CHANNEL).map((a: any) => a.data.id);
     });
 }
 
@@ -115,10 +114,12 @@ describe('reconcileChannelReadAccess', () => {
 
         await reconcileChannelReadAccess()(dispatch, makeState({currentChannelId: deniedChannel.id}), undefined);
 
-        expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-            modalId: ModalIdentifiers.CHANNEL_ACCESS_DENIED,
-            dialogProps: {channelName: deniedChannel.display_name},
-        }));
+        expect(openModal).toHaveBeenCalledWith(
+            expect.objectContaining({
+                modalId: ModalIdentifiers.CHANNEL_ACCESS_DENIED,
+                dialogProps: {channelName: deniedChannel.display_name},
+            }),
+        );
     });
 
     it('stays silent when the denied channel is not the one in view', async () => {
@@ -144,11 +145,14 @@ describe('reconcileChannelReadAccess', () => {
     // request, so that request gets a run of its own, shared by any others made meanwhile.
     it('runs one reconcile at a time and reruns once for the requests made meanwhile', async () => {
         let respond: (result: {data: unknown[]}) => void = () => {};
-        (fetchAllMyTeamsChannels as jest.Mock).
-            mockReturnValueOnce(() => new Promise((resolve) => {
-                respond = resolve;
-            })).
-            mockReturnValue(async () => ({data: [openChannel, dm]}));
+        (fetchAllMyTeamsChannels as jest.Mock)
+            .mockReturnValueOnce(
+                () =>
+                    new Promise((resolve) => {
+                        respond = resolve;
+                    }),
+            )
+            .mockReturnValue(async () => ({data: [openChannel, dm]}));
 
         const requests = [
             reconcileChannelReadAccess()(dispatch, makeState(), undefined),

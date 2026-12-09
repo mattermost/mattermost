@@ -28,7 +28,8 @@ export function mapStateToProps(state: GlobalState) {
     const enableOAuthServiceProvider = config.EnableOAuthServiceProvider === 'true';
     const enableOutgoingOAuthConnections = config.EnableOutgoingOAuthConnections === 'true';
 
-    let canCreateOrDeleteCustomEmoji = (haveISystemPermission(state, {permission: Permissions.CREATE_EMOJIS}) || haveISystemPermission(state, {permission: Permissions.DELETE_EMOJIS}));
+    let canCreateOrDeleteCustomEmoji =
+        haveISystemPermission(state, {permission: Permissions.CREATE_EMOJIS}) || haveISystemPermission(state, {permission: Permissions.DELETE_EMOJIS});
     if (!canCreateOrDeleteCustomEmoji) {
         for (const t of getMyTeams(state)) {
             if (haveITeamPermission(state, t.id, Permissions.CREATE_EMOJIS) || haveITeamPermission(state, t.id, Permissions.DELETE_EMOJIS)) {
@@ -38,7 +39,7 @@ export function mapStateToProps(state: GlobalState) {
         }
     }
 
-    const canManageTeamIntegrations = (
+    const canManageTeamIntegrations =
         haveITeamPermission(state, team?.id, Permissions.MANAGE_SLASH_COMMANDS) ||
         haveITeamPermission(state, team?.id, Permissions.MANAGE_OWN_SLASH_COMMANDS) ||
         haveITeamPermission(state, team?.id, Permissions.MANAGE_INCOMING_WEBHOOKS) ||
@@ -46,9 +47,9 @@ export function mapStateToProps(state: GlobalState) {
         haveITeamPermission(state, team?.id, Permissions.MANAGE_OUTGOING_WEBHOOKS) ||
         haveITeamPermission(state, team?.id, Permissions.MANAGE_OWN_OUTGOING_WEBHOOKS) ||
         haveISystemPermission(state, {permission: Permissions.MANAGE_OAUTH}) ||
-        (enableOutgoingOAuthConnections && haveISystemPermission(state, {permission: Permissions.MANAGE_OUTGOING_OAUTH_CONNECTIONS}))
-    );
-    const canManageSystemBots = (haveISystemPermission(state, {permission: Permissions.MANAGE_BOTS}) || haveISystemPermission(state, {permission: Permissions.MANAGE_OTHERS_BOTS}));
+        (enableOutgoingOAuthConnections && haveISystemPermission(state, {permission: Permissions.MANAGE_OUTGOING_OAUTH_CONNECTIONS}));
+    const canManageSystemBots =
+        haveISystemPermission(state, {permission: Permissions.MANAGE_BOTS}) || haveISystemPermission(state, {permission: Permissions.MANAGE_OTHERS_BOTS});
     const canManageIntegrations = canManageTeamIntegrations || canManageSystemBots;
 
     return {

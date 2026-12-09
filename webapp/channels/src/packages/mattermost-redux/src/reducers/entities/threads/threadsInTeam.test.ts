@@ -82,17 +82,17 @@ describe('handleFollowChanged', () => {
 describe('unreadThreadsInTeam', () => {
     test('RECEIVED_THREADS should update the state if there are unread threads', () => {
         const state = deepFreeze({});
-        const nextState: RelationOneToMany<Team, UserThread> = unreadThreadsInTeamReducer(state, {
-            type: ThreadTypes.RECEIVED_THREADS,
-            data: {
-                team_id: 'a',
-                threads: [
-                    {id: 't1', unread_replies: 1},
-                    {id: 't2', unread_mentions: 1},
-                    {id: 't3'},
-                ],
+        const nextState: RelationOneToMany<Team, UserThread> = unreadThreadsInTeamReducer(
+            state,
+            {
+                type: ThreadTypes.RECEIVED_THREADS,
+                data: {
+                    team_id: 'a',
+                    threads: [{id: 't1', unread_replies: 1}, {id: 't2', unread_mentions: 1}, {id: 't3'}],
+                },
             },
-        }, {threads: {}});
+            {threads: {}},
+        );
 
         expect(nextState).not.toBe(state);
         expect(nextState.a).toEqual(['t1', 't2']);
@@ -114,10 +114,14 @@ describe('unreadThreadsInTeam', () => {
         ['empty', {a: []}],
         ['missing', {}],
     ])('RECEIVED_THREAD should add an unread thread newer than every followed thread when the unread list is %s', (_, initialState) => {
-        const nextState: RelationOneToMany<Team, UserThread> = unreadThreadsInTeamReducer(deepFreeze(initialState), {
-            type: ThreadTypes.RECEIVED_THREAD,
-            data: {team_id: 'a', thread: unreadThread},
-        }, extraWithThreads);
+        const nextState: RelationOneToMany<Team, UserThread> = unreadThreadsInTeamReducer(
+            deepFreeze(initialState),
+            {
+                type: ThreadTypes.RECEIVED_THREAD,
+                data: {team_id: 'a', thread: unreadThread},
+            },
+            extraWithThreads,
+        );
 
         expect(nextState.a).toEqual(['t_new']);
     });
@@ -125,10 +129,14 @@ describe('unreadThreadsInTeam', () => {
     test('RECEIVED_THREAD should not add to an empty unread list when a followed thread is newer', () => {
         const state = deepFreeze({a: []});
 
-        const nextState = unreadThreadsInTeamReducer(state, {
-            type: ThreadTypes.RECEIVED_THREAD,
-            data: {team_id: 'a', thread: unreadThread},
-        }, {threads, threadsInTeam: {a: ['t_old', 't_newest']}} as unknown as ExtraData);
+        const nextState = unreadThreadsInTeamReducer(
+            state,
+            {
+                type: ThreadTypes.RECEIVED_THREAD,
+                data: {team_id: 'a', thread: unreadThread},
+            },
+            {threads, threadsInTeam: {a: ['t_old', 't_newest']}} as unknown as ExtraData,
+        );
 
         expect(nextState).toBe(state);
     });
@@ -136,19 +144,27 @@ describe('unreadThreadsInTeam', () => {
     test('RECEIVED_THREAD should not add to an empty unread list when no followed threads are loaded', () => {
         const state = deepFreeze({a: []});
 
-        const nextState = unreadThreadsInTeamReducer(state, {
-            type: ThreadTypes.RECEIVED_THREAD,
-            data: {team_id: 'a', thread: unreadThread},
-        }, {threads} as unknown as ExtraData);
+        const nextState = unreadThreadsInTeamReducer(
+            state,
+            {
+                type: ThreadTypes.RECEIVED_THREAD,
+                data: {team_id: 'a', thread: unreadThread},
+            },
+            {threads} as unknown as ExtraData,
+        );
 
         expect(nextState).toBe(state);
     });
 
     test('READ_CHANGED_THREAD should add the newest followed thread when it becomes unread and the unread list is empty', () => {
-        const nextState: RelationOneToMany<Team, UserThread> = unreadThreadsInTeamReducer(deepFreeze({a: []}), {
-            type: ThreadTypes.READ_CHANGED_THREAD,
-            data: {id: 't_new', teamId: 'a', newUnreadReplies: 1, newUnreadMentions: 0},
-        }, {threads, threadsInTeam: {a: ['t_old', 't_new']}} as unknown as ExtraData);
+        const nextState: RelationOneToMany<Team, UserThread> = unreadThreadsInTeamReducer(
+            deepFreeze({a: []}),
+            {
+                type: ThreadTypes.READ_CHANGED_THREAD,
+                data: {id: 't_new', teamId: 'a', newUnreadReplies: 1, newUnreadMentions: 0},
+            },
+            {threads, threadsInTeam: {a: ['t_old', 't_new']}} as unknown as ExtraData,
+        );
 
         expect(nextState.a).toEqual(['t_new']);
     });
@@ -157,10 +173,14 @@ describe('unreadThreadsInTeam', () => {
         const state = deepFreeze({a: ['t_mid']});
         const olderThread = {id: 't_old', unread_replies: 1, unread_mentions: 0, last_reply_at: 100} as UserThread;
 
-        const nextState = unreadThreadsInTeamReducer(state, {
-            type: ThreadTypes.RECEIVED_THREAD,
-            data: {team_id: 'a', thread: olderThread},
-        }, extraWithThreads);
+        const nextState = unreadThreadsInTeamReducer(
+            state,
+            {
+                type: ThreadTypes.RECEIVED_THREAD,
+                data: {team_id: 'a', thread: olderThread},
+            },
+            extraWithThreads,
+        );
 
         expect(nextState).toBe(state);
     });
@@ -168,10 +188,14 @@ describe('unreadThreadsInTeam', () => {
     test('RECEIVED_THREAD should ignore loaded ids whose thread entity is missing', () => {
         const state = deepFreeze({a: ['t_gone']});
 
-        const nextState = unreadThreadsInTeamReducer(state, {
-            type: ThreadTypes.RECEIVED_THREAD,
-            data: {team_id: 'a', thread: unreadThread},
-        }, extraWithThreads);
+        const nextState = unreadThreadsInTeamReducer(
+            state,
+            {
+                type: ThreadTypes.RECEIVED_THREAD,
+                data: {team_id: 'a', thread: unreadThread},
+            },
+            extraWithThreads,
+        );
 
         expect(nextState).toBe(state);
     });

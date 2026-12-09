@@ -9,10 +9,7 @@ import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {makeGetChannel} from 'mattermost-redux/selectors/entities/channels';
-import {
-    getUser as selectUser,
-    makeGetDisplayName,
-} from 'mattermost-redux/selectors/entities/users';
+import {getUser as selectUser, makeGetDisplayName} from 'mattermost-redux/selectors/entities/users';
 
 import Avatar from 'components/widgets/users/avatar/avatar';
 
@@ -51,8 +48,7 @@ const FilePreviewModalInfo: React.FC<Props> = (props: Props) => {
     if (props.showFileName) {
         info = (
             <>
-                <h5 className='file-preview-modal__file-name'>{props.filename}
-                </h5>
+                <h5 className='file-preview-modal__file-name'>{props.filename}</h5>
                 <span className='file-preview-modal__file-details'>
                     <span className='file-preview-modal__file-details-user-name'>{name}</span>
                     <span className='file-preview-modal__channel'>{channelName}</span>
@@ -62,18 +58,15 @@ const FilePreviewModalInfo: React.FC<Props> = (props: Props) => {
     } else {
         info = (
             <>
-                <h5 className='file-preview-modal__user-name'>{name}
-                </h5>
-                <span className='file-preview-modal__channel'>{channelName}
-                </span>
+                <h5 className='file-preview-modal__user-name'>{name}</h5>
+                <span className='file-preview-modal__channel'>{channelName}</span>
             </>
         );
     }
 
     return (
         <div className='file-preview-modal__info'>
-            {
-                (props.post && Object.keys(props.post).length > 0) &&
+            {props.post && Object.keys(props.post).length > 0 && (
                 <Avatar
                     size='lg'
                     username={user?.username}
@@ -81,11 +74,9 @@ const FilePreviewModalInfo: React.FC<Props> = (props: Props) => {
                     className='file-preview-modal__avatar'
                     alt=''
                 />
-            }
+            )}
 
-            <div className='file-preview-modal__info-details'>
-                {info}
-            </div>
+            <div className='file-preview-modal__info-details'>{info}</div>
         </div>
     );
 };

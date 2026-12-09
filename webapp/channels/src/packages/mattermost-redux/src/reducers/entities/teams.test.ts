@@ -134,9 +134,11 @@ describe('Data Retention Teams', () => {
         const nextState = teamsReducer(state, {
             type: AdminTypes.RECEIVED_DATA_RETENTION_CUSTOM_POLICY_TEAMS,
             data: {
-                teams: [{
-                    id: 'team4',
-                }],
+                teams: [
+                    {
+                        id: 'team4',
+                    },
+                ],
                 total_count: 1,
             },
         });

@@ -41,11 +41,7 @@ export type FullContextOptions = {
     history?: History<unknown>;
 };
 
-export const renderWithContext = (
-    component: React.ReactElement<any>,
-    initialState: DeepPartial<GlobalState> = {},
-    partialOptions?: FullContextOptions,
-) => {
+export const renderWithContext = (component: React.ReactElement<any>, initialState: DeepPartial<GlobalState> = {}, partialOptions?: FullContextOptions) => {
     const options = {
         intlMessages: partialOptions?.intlMessages,
         locale: partialOptions?.locale ?? 'en',
@@ -190,9 +186,7 @@ const Providers = ({children, store, history, options}: RenderStateProps) => {
                         locale={options.locale}
                         messages={options.intlMessages}
                     >
-                        <WebSocketContext.Provider value={WebSocketClient}>
-                            {children}
-                        </WebSocketContext.Provider>
+                        <WebSocketContext.Provider value={WebSocketClient}>{children}</WebSocketContext.Provider>
                     </IntlProvider>
                 </SharedPackageProvider>
             </Router>

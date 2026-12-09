@@ -28,7 +28,6 @@ import type {GlobalState} from 'types/store';
 import './move_thread_modal.scss';
 
 export type ActionProps = {
-
     // join the selected channel when necessary
     joinChannelById: (channelId: string) => Promise<ActionResult>;
 
@@ -40,7 +39,6 @@ export type ActionProps = {
 };
 
 export type OwnProps = {
-
     // The function called immediately after the modal is hidden
     onExited?: () => void;
 
@@ -100,14 +98,17 @@ const MoveThreadModal = ({onExited, post, actions}: Props) => {
         defaultMessage: 'Message preview',
     });
 
-    const previewMetaData: PostPreviewMetadata = useMemo(() => ({
-        post,
-        post_id: post.id,
-        team_name: currentTeam?.name || '',
-        channel_display_name: originalChannel?.display_name || '',
-        channel_type: originalChannel?.type || 'O',
-        channel_id: originalChannel?.id || '',
-    }), [post, currentTeam?.name, originalChannel?.display_name, originalChannel?.type, originalChannel?.id]);
+    const previewMetaData: PostPreviewMetadata = useMemo(
+        () => ({
+            post,
+            post_id: post.id,
+            team_name: currentTeam?.name || '',
+            channel_display_name: originalChannel?.display_name || '',
+            channel_type: originalChannel?.type || 'O',
+            channel_id: originalChannel?.id || '',
+        }),
+        [post, currentTeam?.name, originalChannel?.display_name, originalChannel?.type, originalChannel?.id],
+    );
 
     const notificationText = formatMessage({
         id: 'move_thread_modal.notification.dm_or_gm',
@@ -153,10 +154,7 @@ const MoveThreadModal = ({onExited, post, actions}: Props) => {
             return;
         }
 
-        if (
-            channel.type === Constants.MENTION_MORE_CHANNELS &&
-            channel.type === Constants.OPEN_CHANNEL
-        ) {
+        if (channel.type === Constants.MENTION_MORE_CHANNELS && channel.type === Constants.OPEN_CHANNEL) {
             result = await actions.joinChannelById(channel.id);
 
             if (result.error) {
@@ -175,13 +173,15 @@ const MoveThreadModal = ({onExited, post, actions}: Props) => {
         onHide();
     }, [selectedChannel, post, actions, handlePostError, onHide]);
 
-    const postPreviewFooterMessage = formatMessage({
-        id: 'move_thread_modal.preview.footer_message',
-        defaultMessage: 'Originally posted in ~{channelName}',
-    },
-    {
-        channelName: originalChannel?.display_name || '',
-    });
+    const postPreviewFooterMessage = formatMessage(
+        {
+            id: 'move_thread_modal.preview.footer_message',
+            defaultMessage: 'Originally posted in ~{channelName}',
+        },
+        {
+            channelName: originalChannel?.display_name || '',
+        },
+    );
 
     return (
         <GenericModal
@@ -220,9 +220,7 @@ const MoveThreadModal = ({onExited, post, actions}: Props) => {
                     validChannelTypes={['O', 'P']}
                 />
                 <div className={'move-thread__post-preview'}>
-                    <span className={'move-thread__post-preview--title'}>
-                        {messagePreviewTitle}
-                    </span>
+                    <span className={'move-thread__post-preview--title'}>{messagePreviewTitle}</span>
                     <div
                         className='post move-thread__post-preview--override'
                         onClick={preventActionOnPreview}

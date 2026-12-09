@@ -83,4 +83,3 @@ export const getSearchFilesResults: (state: GlobalState) => FileSearchResultItem
         return fileIds.map((id) => files[id]);
     },
 );
-

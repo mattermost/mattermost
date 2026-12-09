@@ -27,14 +27,7 @@ type AccordionProps = {
     onItemOpened?: (index: number) => void;
 };
 
-const Accordion = ({
-    accordionItemsData,
-    expandMultiple,
-    openFirstElement,
-    onHeaderClick,
-    onItemOpened,
-    className,
-}: AccordionProps): JSX.Element => {
+const Accordion = ({accordionItemsData, expandMultiple, openFirstElement, onHeaderClick, onItemOpened, className}: AccordionProps): JSX.Element => {
     const [currentIndexes, setCurrentIndexes] = useState<number[]>(openFirstElement ? [0] : []);
 
     const onButtonClick = (index: number) => {

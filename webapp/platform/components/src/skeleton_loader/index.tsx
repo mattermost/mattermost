@@ -74,7 +74,7 @@ export const RectangleSkeletonLoader = styled(BaseLoader)<RectangleSkeletonLoade
 
 function getCorrectSizeDimension(size: number | string | undefined, fallback: string | null = null) {
     if (size) {
-        return (typeof size === 'string') ? size : `${size}px`;
+        return typeof size === 'string' ? size : `${size}px`;
     }
 
     return fallback;

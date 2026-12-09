@@ -17,7 +17,7 @@ const InputError = (props: Props) => {
     if (props.message) {
         return (
             <div className='Input___error'>
-                <i className='icon icon-alert-outline'/>
+                <i className='icon icon-alert-outline' />
                 <span>{props.message}</span>
             </div>
         );

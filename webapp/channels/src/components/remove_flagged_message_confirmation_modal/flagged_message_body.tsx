@@ -27,7 +27,8 @@ export default function FlaggedMessageBody({action, flaggedPost, reportingUser, 
             if (contentFlaggingConfig?.notify_reporter_on_removal) {
                 return formatMessage({
                     id: 'keep_remove_quarantined_content_modal.action_remove.subtext.notify_reporter',
-                    defaultMessage: 'If you confirm, the message will be removed from the channel and a notification will be sent to the reporter. This action cannot be reverted.',
+                    defaultMessage:
+                        'If you confirm, the message will be removed from the channel and a notification will be sent to the reporter. This action cannot be reverted.',
                 });
             }
             return formatMessage({

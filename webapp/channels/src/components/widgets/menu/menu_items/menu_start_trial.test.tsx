@@ -32,7 +32,7 @@ describe('components/widgets/menu/menu_items/menu_start_trial', () => {
         };
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
-        const {container} = renderWithContext(<MenuStartTrial id='startTrial'/>, state);
+        const {container} = renderWithContext(<MenuStartTrial id='startTrial' />, state);
 
         expect(container.querySelector('.editionText')).not.toBeNull();
         expect(container.textContent).toContain('TEAM EDITION');
@@ -55,7 +55,7 @@ describe('components/widgets/menu/menu_items/menu_start_trial', () => {
         };
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
-        const {container} = renderWithContext(<MenuStartTrial id='startTrial'/>, state);
+        const {container} = renderWithContext(<MenuStartTrial id='startTrial' />, state);
 
         expect(container.querySelector('.editionText')).not.toBeNull();
         expect(container.textContent).toContain('ENTRY EDITION');
@@ -78,7 +78,7 @@ describe('components/widgets/menu/menu_items/menu_start_trial', () => {
         };
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
-        const {container} = renderWithContext(<MenuStartTrial id='startTrial'/>, state);
+        const {container} = renderWithContext(<MenuStartTrial id='startTrial' />, state);
 
         expect(container.innerHTML).toBe('');
     });
@@ -99,7 +99,7 @@ describe('components/widgets/menu/menu_items/menu_start_trial', () => {
         };
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
-        const {container} = renderWithContext(<MenuStartTrial id='startTrial'/>, state);
+        const {container} = renderWithContext(<MenuStartTrial id='startTrial' />, state);
 
         expect(container.innerHTML).toBe('');
     });

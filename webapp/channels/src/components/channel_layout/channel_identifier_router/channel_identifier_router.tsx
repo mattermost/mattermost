@@ -39,8 +39,7 @@ export default class ChannelIdentifierRouter extends React.PureComponent<Props> 
     private replaceUrlTimeout!: NodeJS.Timeout;
 
     componentDidUpdate(prevProps: Props) {
-        if (this.props.match.params.team !== prevProps.match.params.team ||
-            this.props.match.params.identifier !== prevProps.match.params.identifier) {
+        if (this.props.match.params.team !== prevProps.match.params.team || this.props.match.params.identifier !== prevProps.match.params.identifier) {
             clearTimeout(this.replaceUrlTimeout);
             this.props.actions.onChannelByIdentifierEnter(this.props);
             this.replaceUrlIfPermalink();
@@ -65,6 +64,6 @@ export default class ChannelIdentifierRouter extends React.PureComponent<Props> 
     };
 
     render() {
-        return <ChannelView/>;
+        return <ChannelView />;
     }
 }

@@ -15,28 +15,28 @@ jest.mock('components/channel_type_icon/compass_icon_resolver', () => ({
 }));
 
 jest.mock('@mattermost/compass-icons/components', () => ({
-    ChevronDownIcon: () => <svg data-testid='chevron-down-icon'/>,
-    GlobeIcon: () => <svg data-testid='globe-icon'/>,
-    LockOutlineIcon: () => <svg data-testid='lock-outline-icon'/>,
-    MessageTextOutlineIcon: () => <svg data-testid='message-text-outline-icon'/>,
+    ChevronDownIcon: () => <svg data-testid='chevron-down-icon' />,
+    GlobeIcon: () => <svg data-testid='globe-icon' />,
+    LockOutlineIcon: () => <svg data-testid='lock-outline-icon' />,
+    MessageTextOutlineIcon: () => <svg data-testid='message-text-outline-icon' />,
 }));
 
 jest.mock('utils/channel_utils', () => ({
-    getArchiveIconComponent: jest.fn(() => () => <svg data-testid='archive-icon'/>),
+    getArchiveIconComponent: jest.fn(() => () => <svg data-testid='archive-icon' />),
 }));
 
-jest.mock('components/custom_status/custom_status_emoji', () => () => <span data-testid='custom-status-emoji'/>);
+jest.mock('components/custom_status/custom_status_emoji', () => () => <span data-testid='custom-status-emoji' />);
 jest.mock('components/profile_picture', () => () => (
     <img
         data-testid='profile-picture'
         alt='profile'
     />
 ));
-jest.mock('components/shared_channel_indicator', () => () => <span data-testid='shared-channel-indicator'/>);
+jest.mock('components/shared_channel_indicator', () => () => <span data-testid='shared-channel-indicator' />);
 jest.mock('components/suggestion/suggestion_results', () => ({flattenItems: jest.fn(() => [])}));
 jest.mock('components/suggestion/switch_channel_provider', () => jest.fn());
-jest.mock('components/widgets/tag/bot_tag', () => () => <span data-testid='bot-tag'/>);
-jest.mock('components/widgets/tag/guest_tag', () => () => <span data-testid='guest-tag'/>);
+jest.mock('components/widgets/tag/bot_tag', () => () => <span data-testid='bot-tag' />);
+jest.mock('components/widgets/tag/guest_tag', () => () => <span data-testid='guest-tag' />);
 
 // Minimal Redux state to satisfy selectors used in FormattedOption
 function makeState(overrides: any[] = []) {

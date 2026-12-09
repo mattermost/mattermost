@@ -117,11 +117,14 @@ const ProfilePopoverOtherUserRow = ({
                                     emphasis='primary'
                                     size='small'
                                     onClick={handleShowDirectChannel}
-                                    aria-label={intl.formatMessage({
-                                        id: 'user_profile.send.dm.aria_label',
-                                        defaultMessage: 'Send message to {user}',
-                                    }, {user: user.username})}
-                                    leadingIcon={<Icon glyph={<SendIcon/>}/>}
+                                    aria-label={intl.formatMessage(
+                                        {
+                                            id: 'user_profile.send.dm.aria_label',
+                                            defaultMessage: 'Send message to {user}',
+                                        },
+                                        {user: user.username},
+                                    )}
+                                    leadingIcon={<Icon glyph={<SendIcon />} />}
                                 >
                                     <FormattedMessage
                                         id='user_profile.send.dm'
@@ -139,10 +142,13 @@ const ProfilePopoverOtherUserRow = ({
                                         id: 'user_profile.send.dm.no_connection',
                                         defaultMessage: 'Cannot message users from indirectly connected servers',
                                     })}
-                                    aria-label={intl.formatMessage({
-                                        id: 'user_profile.send.dm.no_connection.aria_label',
-                                        defaultMessage: 'Cannot message {user}. Their server is not directly connected.',
-                                    }, {user: user.username})}
+                                    aria-label={intl.formatMessage(
+                                        {
+                                            id: 'user_profile.send.dm.no_connection.aria_label',
+                                            defaultMessage: 'Cannot message {user}. Their server is not directly connected.',
+                                        },
+                                        {user: user.username},
+                                    )}
                                 >
                                     <i
                                         className='icon icon-send'

@@ -1,12 +1,12 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
+import {attachClosestEdge, extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
 import {draggable, dropTargetForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
 import {preventUnhandled} from '@atlaskit/pragmatic-drag-and-drop/prevent-unhandled';
-import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
-import {attachClosestEdge, extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import {useEffect, useState} from 'react';
 
 import {createBookmarkDragPreview} from '../drag_preview';
@@ -25,14 +25,7 @@ interface UseBookmarkDragDropResult {
     closestEdge: Edge | null;
 }
 
-export function useBookmarkDragDrop({
-    id,
-    container,
-    allowedEdges,
-    displayName,
-    canReorder,
-    element,
-}: UseBookmarkDragDropOptions): UseBookmarkDragDropResult {
+export function useBookmarkDragDrop({id, container, allowedEdges, displayName, canReorder, element}: UseBookmarkDragDropOptions): UseBookmarkDragDropResult {
     const [isDragSelf, setIsDragSelf] = useState(false);
     const [closestEdge, setClosestEdge] = useState<Edge | null>(null);
 
@@ -75,12 +68,8 @@ export function useBookmarkDragDrop({
             dropTargetForElements({
                 element,
                 getData: ({input, element: targetElement}) =>
-                    attachClosestEdge(
-                        {type: 'bookmark', bookmarkId: id, container},
-                        {input, element: targetElement, allowedEdges},
-                    ),
-                canDrop: ({source}) =>
-                    source.data.type === 'bookmark' && source.data.bookmarkId !== id,
+                    attachClosestEdge({type: 'bookmark', bookmarkId: id, container}, {input, element: targetElement, allowedEdges}),
+                canDrop: ({source}) => source.data.type === 'bookmark' && source.data.bookmarkId !== id,
                 onDrag: ({self}) => setClosestEdge(extractClosestEdge(self.data)),
                 onDragLeave: () => setClosestEdge(null),
                 onDrop: () => setClosestEdge(null),

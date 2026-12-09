@@ -24,9 +24,7 @@ import EntityCardView, {type EntityOpenTarget} from './entity_card';
 const ENTITY_CARD_FALLBACK_SUMMARY = 'No additional information';
 
 function isAllowedEntityURL(url: string) {
-    return url.startsWith('https://') ||
-        url.startsWith('http://') ||
-        (url.startsWith('/') && !url.startsWith('//') && !url.includes('..'));
+    return url.startsWith('https://') || url.startsWith('http://') || (url.startsWith('/') && !url.startsWith('//') && !url.includes('..'));
 }
 
 type EntityFrame = EntityOpenTarget & {
@@ -100,15 +98,17 @@ export default function EntityRhs() {
         }
         let cancel = false;
         setCard(undefined);
-        Client4.getEntityCard(frameTypeId, frameValue, framePostId, frameOccurrence).then((next) => {
-            if (!cancel) {
-                setCard(next);
-            }
-        }).catch(() => {
-            if (!cancel) {
-                setCard(null);
-            }
-        });
+        Client4.getEntityCard(frameTypeId, frameValue, framePostId, frameOccurrence)
+            .then((next) => {
+                if (!cancel) {
+                    setCard(next);
+                }
+            })
+            .catch(() => {
+                if (!cancel) {
+                    setCard(null);
+                }
+            });
         return () => {
             cancel = true;
         };
@@ -151,7 +151,7 @@ export default function EntityRhs() {
                             <IconButton
                                 size='small'
                                 className='sidebar--right__back'
-                                icon={<Icon glyph={<ArrowBackIosIcon/>}/>}
+                                icon={<Icon glyph={<ArrowBackIosIcon />} />}
                                 onClick={handleBack}
                                 aria-label={formatMessage({id: 'entity_rhs.back', defaultMessage: 'Back'})}
                             />
@@ -166,7 +166,7 @@ export default function EntityRhs() {
                     aria-label={formatMessage({id: 'entity_rhs.close', defaultMessage: 'Close'})}
                     onClick={handleClose}
                 >
-                    <i className='icon icon-close'/>
+                    <i className='icon icon-close' />
                 </button>
             </div>
             <div style={{overflowY: 'auto', flex: 1, minHeight: 0, padding: '16px 20px 32px', color: 'var(--center-channel-color)'}}>

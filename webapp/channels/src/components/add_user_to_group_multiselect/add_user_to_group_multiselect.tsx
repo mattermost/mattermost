@@ -162,13 +162,10 @@ export class AddUserToGroupMultiSelect extends React.PureComponent<Props, State>
 
         if (term) {
             this.setUsersLoadingState(true);
-            this.searchTimeoutId = window.setTimeout(
-                async () => {
-                    await this.props.actions.searchProfiles(term, this.props.searchOptions);
-                    this.setUsersLoadingState(false);
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+            this.searchTimeoutId = window.setTimeout(async () => {
+                await this.props.actions.searchProfiles(term, this.props.searchOptions);
+                this.setUsersLoadingState(false);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
         }
     };
 
@@ -197,10 +194,11 @@ export class AddUserToGroupMultiSelect extends React.PureComponent<Props, State>
         const buttonSubmitText = this.props.buttonSubmitText || defineMessage({id: 'multiselect.createGroup', defaultMessage: 'Create Group'});
         const buttonSubmitLoadingText = this.props.buttonSubmitLoadingText || defineMessage({id: 'multiselect.creating', defaultMessage: 'Creating...'});
 
-        let users = filterProfilesStartingWithTerm(this.props.profiles, this.state.term).filter((user) => {
-            return user.delete_at === 0 &&
-                (this.props.excludeUsers !== undefined && !this.props.excludeUsers[user.id]);
-        }).map((user) => user as UserProfileValue);
+        let users = filterProfilesStartingWithTerm(this.props.profiles, this.state.term)
+            .filter((user) => {
+                return user.delete_at === 0 && this.props.excludeUsers !== undefined && !this.props.excludeUsers[user.id];
+            })
+            .map((user) => user as UserProfileValue);
 
         if (this.props.includeUsers) {
             const includeUsers = Object.values(this.props.includeUsers);

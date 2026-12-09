@@ -129,10 +129,7 @@ describe('components/dot_menu/DotMenu returning empty ("")', () => {
             isUnrevealedBurnOnReadPost: false,
         };
 
-        renderWithContext(
-            <DotMenu {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<DotMenu {...baseProps} />, initialState);
 
         const button = screen.getByTestId(`PostDotMenu-Button-${baseProps.post.id}`);
         expect(button).toBeInTheDocument();

@@ -7,11 +7,7 @@ import * as UserActions from 'mattermost-redux/actions/users';
 
 import configureStore from 'tests/test_store';
 
-import {
-    activateMfa,
-    deactivateMfa,
-    generateMfaSecret,
-} from './mfa';
+import {activateMfa, deactivateMfa, generateMfaSecret} from './mfa';
 
 describe('actions/views/mfa', () => {
     describe('activateMfa', () => {

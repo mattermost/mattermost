@@ -31,14 +31,10 @@ describe('components/SearchChannelWithPermissionsProvider', () => {
             },
             channels: {
                 myMembers: {
-                    somePublicMemberChannelId: {
-                    },
-                    somePrivateMemberChannelId: {
-                    },
-                    someDirectConversation: {
-                    },
-                    someGroupConversation: {
-                    },
+                    somePublicMemberChannelId: {},
+                    somePrivateMemberChannelId: {},
+                    someDirectConversation: {},
+                    someGroupConversation: {},
                 },
                 roles: {
                     somePublicMemberChannelId: new Set<string>(),

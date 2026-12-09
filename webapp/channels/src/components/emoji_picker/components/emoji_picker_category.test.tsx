@@ -37,14 +37,14 @@ describe('EmojiPickerCategory', () => {
             enable: false,
         };
 
-        renderWithContext(<EmojiPickerCategory {...props}/>);
+        renderWithContext(<EmojiPickerCategory {...props} />);
 
         expect(screen.getByRole('button')).toBeDisabled();
         expect(screen.getByRole('button')).toHaveClass('emoji-picker__category disable');
     });
 
     test('should have tooltip on hover', async () => {
-        renderWithContext(<EmojiPickerCategory {...defaultProps}/>);
+        renderWithContext(<EmojiPickerCategory {...defaultProps} />);
 
         const emojiPickerCategory = screen.getByRole('button');
         await userEvent.hover(emojiPickerCategory);

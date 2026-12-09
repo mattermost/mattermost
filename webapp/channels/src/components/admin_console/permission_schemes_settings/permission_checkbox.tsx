@@ -17,12 +17,12 @@ const PermissionCheckbox = ({value = '', id = ''}: Props): JSX.Element => {
     if (value === 'checked') {
         icon = (
             <span data-testid='permissionCheckbox-checked'>
-                <CheckboxCheckedIcon/>
+                <CheckboxCheckedIcon />
             </span>
         );
         extraClass = 'checked';
     } else if (value === 'intermediate') {
-        icon = <CheckboxPartialIcon/>;
+        icon = <CheckboxPartialIcon />;
         extraClass = 'intermediate';
     }
     return (

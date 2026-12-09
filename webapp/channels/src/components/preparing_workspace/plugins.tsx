@@ -48,7 +48,7 @@ const Plugins = (props: Props) => {
     const description = (
         <FormattedMessage
             id={'onboarding_wizard.self_hosted_plugins.description'}
-            defaultMessage={'Choose the tools you work with, and we\'ll add them to your workspace. Additional set up may be needed later.'}
+            defaultMessage={"Choose the tools you work with, and we'll add them to your workspace. Additional set up may be needed later."}
         />
     );
 
@@ -75,9 +75,7 @@ const Plugins = (props: Props) => {
                         noLeft={true}
                     />
                     {props.previous}
-                    <Title>
-                        {title}
-                    </Title>
+                    <Title>{title}</Title>
                     <Description>{description}</Description>
                     <PageBody>
                         <MultiSelectCards
@@ -86,7 +84,7 @@ const Plugins = (props: Props) => {
                             cards={[
                                 {
                                     onClick: () => props.setOption('github'),
-                                    icon: <GithubSVG/>,
+                                    icon: <GithubSVG />,
                                     id: 'onboarding_wizard.plugins.github',
                                     buttonText: formatMessage({
                                         id: 'onboarding_wizard.plugins.github',
@@ -100,7 +98,7 @@ const Plugins = (props: Props) => {
                                 },
                                 {
                                     onClick: () => props.setOption('gitlab'),
-                                    icon: <GitlabSVG/>,
+                                    icon: <GitlabSVG />,
                                     id: 'onboarding_wizard.plugins.gitlab',
                                     buttonText: formatMessage({
                                         id: 'onboarding_wizard.plugins.gitlab',
@@ -114,7 +112,7 @@ const Plugins = (props: Props) => {
                                 },
                                 {
                                     onClick: () => props.setOption('jira'),
-                                    icon: <JiraSVG/>,
+                                    icon: <JiraSVG />,
                                     id: 'onboarding_wizard.plugins.jira',
                                     buttonText: formatMessage({
                                         id: 'onboarding_wizard.plugins.jira',
@@ -128,7 +126,7 @@ const Plugins = (props: Props) => {
                                 },
                                 {
                                     onClick: () => props.setOption('zoom'),
-                                    icon: <ZoomSVG/>,
+                                    icon: <ZoomSVG />,
                                     id: 'onboarding_wizard.plugins.zoom',
                                     buttonText: formatMessage({
                                         id: 'onboarding_wizard.plugins.zoom',

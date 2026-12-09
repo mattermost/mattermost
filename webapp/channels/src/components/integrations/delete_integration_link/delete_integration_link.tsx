@@ -57,11 +57,7 @@ export default function DeleteIntegrationLink(props: Props) {
                 modalClass: 'integrations-backstage-modal',
                 message: (
                     <>
-                        {subtitleText && (
-                            <p>
-                                {subtitleText}
-                            </p>
-                        )}
+                        {subtitleText && <p>{subtitleText}</p>}
                         {modalMessage && (
                             <SectionNotice
                                 className='integration-delete-notice'

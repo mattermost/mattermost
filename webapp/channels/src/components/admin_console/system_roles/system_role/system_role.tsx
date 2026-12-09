@@ -75,13 +75,18 @@ export default class SystemRole extends React.PureComponent<Props, State> {
         let saveNeeded = false;
         saveNeeded = Object.keys(usersToAdd).length > 0 || Object.keys(usersToRemove).length > 0;
         if (Object.keys(permissionsToUpdate).length > 0) {
-            saveNeeded = saveNeeded || difference(updatedRolePermissions, role.permissions).length > 0 || difference(role.permissions, updatedRolePermissions).length > 0;
+            saveNeeded =
+                saveNeeded ||
+                difference(updatedRolePermissions, role.permissions).length > 0 ||
+                difference(role.permissions, updatedRolePermissions).length > 0;
         }
         return saveNeeded;
     };
 
     addUsersToRole = (users: UserProfile[]) => {
-        const {actions: {setNavigationBlocked}} = this.props;
+        const {
+            actions: {setNavigationBlocked},
+        } = this.props;
         const usersToAdd = {
             ...this.state.usersToAdd,
         };
@@ -102,7 +107,9 @@ export default class SystemRole extends React.PureComponent<Props, State> {
     };
 
     removeUserFromRole = (user: UserProfile) => {
-        const {actions: {setNavigationBlocked}} = this.props;
+        const {
+            actions: {setNavigationBlocked},
+        } = this.props;
         const usersToAdd = {
             ...this.state.usersToAdd,
         };
@@ -123,7 +130,10 @@ export default class SystemRole extends React.PureComponent<Props, State> {
     handleSubmit = async () => {
         this.setState({saving: true, saveNeeded: false});
         const {usersToRemove, usersToAdd, updatedRolePermissions, permissionsToUpdate} = this.state;
-        const {role, actions: {editRole, updateUserRoles, setNavigationBlocked}} = this.props;
+        const {
+            role,
+            actions: {editRole, updateUserRoles, setNavigationBlocked},
+        } = this.props;
         let serverError;
 
         // Do not update permissions if sysadmin or if roles have not been updated (to prevent overrwiting roles with no permissions)
@@ -136,7 +146,7 @@ export default class SystemRole extends React.PureComponent<Props, State> {
             };
             const result = await editRole(newRole);
             if (isError(result)) {
-                serverError = <FormError error={result.error.message}/>;
+                serverError = <FormError error={result.error.message} />;
             }
         }
 
@@ -154,7 +164,7 @@ export default class SystemRole extends React.PureComponent<Props, State> {
 
             // const count = result.filter(isSuccess).length; // To be used for potential telemetry
             if (resultWithError && 'error' in resultWithError) {
-                serverError = <FormError error={resultWithError.error.message}/>;
+                serverError = <FormError error={resultWithError.error.message} />;
             }
         }
 
@@ -172,7 +182,7 @@ export default class SystemRole extends React.PureComponent<Props, State> {
 
             // const count = result.filter(isSuccess).length; // To be used for potential telemetry
             if (resultWithError && 'error' in resultWithError) {
-                serverError = <FormError error={resultWithError.error.message}/>;
+                serverError = <FormError error={resultWithError.error.message} />;
             }
         }
 
@@ -196,7 +206,10 @@ export default class SystemRole extends React.PureComponent<Props, State> {
     };
 
     updatePermissions = (permissions: PermissionToUpdate[]) => {
-        const {role, actions: {setNavigationBlocked}} = this.props;
+        const {
+            role,
+            actions: {setNavigationBlocked},
+        } = this.props;
         const updatedPermissions: PermissionsToUpdate = {};
         permissions.forEach((perm) => {
             updatedPermissions[perm.name] = perm.value;
@@ -206,8 +219,9 @@ export default class SystemRole extends React.PureComponent<Props, State> {
             ...updatedPermissions,
         };
 
-        let updatedRolePermissions: string[] = role.permissions.
-            filter((permission) => permission.startsWith('sysconsole_') && !(permission.replace(/sysconsole_(read|write)_/, '') in permissionsToUpdate));
+        let updatedRolePermissions: string[] = role.permissions.filter(
+            (permission) => permission.startsWith('sysconsole_') && !(permission.replace(/sysconsole_(read|write)_/, '') in permissionsToUpdate),
+        );
 
         Object.keys(permissionsToUpdate).forEach((permissionShortName) => {
             const value = permissionsToUpdate[permissionShortName];
@@ -244,7 +258,7 @@ export default class SystemRole extends React.PureComponent<Props, State> {
     render() {
         const {usersToAdd, usersToRemove, saving, saveNeeded, serverError, permissionsToUpdate, saveKey} = this.state;
         const {role, isDisabled, isLicensedForCloud} = this.props;
-        const name = rolesStrings[role.name] ? <FormattedMessage {...rolesStrings[role.name].name}/> : role.name;
+        const name = rolesStrings[role.name] ? <FormattedMessage {...rolesStrings[role.name].name} /> : role.name;
         return (
             <div className='wrapper--fixed'>
                 <AdminHeader withBackButton={true}>
@@ -291,4 +305,3 @@ export default class SystemRole extends React.PureComponent<Props, State> {
         );
     }
 }
-

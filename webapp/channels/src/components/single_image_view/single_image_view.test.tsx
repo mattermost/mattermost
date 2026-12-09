@@ -42,13 +42,14 @@ describe('components/SingleImageView', () => {
 
     test('should reserve image space without loading preview while thumbnail check is pending', async () => {
         let resolveFetch: (response: Response) => void;
-        mockFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => {
-            resolveFetch = resolve;
-        }));
-
-        const {container} = renderWithContext(
-            <SingleImageView {...baseProps}/>,
+        mockFetch.mockImplementationOnce(
+            () =>
+                new Promise<Response>((resolve) => {
+                    resolveFetch = resolve;
+                }),
         );
+
+        const {container} = renderWithContext(<SingleImageView {...baseProps} />);
 
         const placeholder = container.querySelector('.image-loading__container > img.image-loading__placeholder');
         expect(placeholder).toBeInTheDocument();
@@ -71,13 +72,14 @@ describe('components/SingleImageView', () => {
 
     test('should collapse placeholder to filename when thumbnail check is rejected by plugin', async () => {
         let resolveFetch: (response: Response) => void;
-        mockFetch.mockImplementationOnce(() => new Promise<Response>((resolve) => {
-            resolveFetch = resolve;
-        }));
-
-        const {container} = renderWithContext(
-            <SingleImageView {...baseProps}/>,
+        mockFetch.mockImplementationOnce(
+            () =>
+                new Promise<Response>((resolve) => {
+                    resolveFetch = resolve;
+                }),
         );
+
+        const {container} = renderWithContext(<SingleImageView {...baseProps} />);
 
         expect(container.querySelector('.image-loading__container > img.image-loading__placeholder')).toBeInTheDocument();
         expect(container.querySelector('img:not(.image-loading__placeholder)')).not.toBeInTheDocument();
@@ -114,9 +116,7 @@ describe('components/SingleImageView', () => {
     });
 
     test('should render', async () => {
-        const {container} = renderWithContext(
-            <SingleImageView {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<SingleImageView {...baseProps} />);
 
         // Wait for thumbnail availability check to complete
         await waitFor(() => {
@@ -140,9 +140,7 @@ describe('components/SingleImageView', () => {
             extension: 'svg',
         });
         const props = {...baseProps, fileInfo};
-        const {container} = renderWithContext(
-            <SingleImageView {...props}/>,
-        );
+        const {container} = renderWithContext(<SingleImageView {...props} />);
 
         // Wait for thumbnail availability check to complete
         await waitFor(() => {
@@ -167,9 +165,7 @@ describe('components/SingleImageView', () => {
             height: 0,
         });
         const props = {...baseProps, fileInfo};
-        const {container} = renderWithContext(
-            <SingleImageView {...props}/>,
-        );
+        const {container} = renderWithContext(<SingleImageView {...props} />);
 
         await waitFor(() => {
             expect(container.querySelector('img:not(.image-loading__placeholder)')).toBeInTheDocument();
@@ -188,9 +184,7 @@ describe('components/SingleImageView', () => {
     });
 
     test('should call openModal on handleImageClick', async () => {
-        const {container} = renderWithContext(
-            <SingleImageView {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<SingleImageView {...baseProps} />);
 
         // Wait for thumbnail availability check to complete
         await waitFor(() => {
@@ -220,9 +214,7 @@ describe('components/SingleImageView', () => {
             },
         };
 
-        renderWithContext(
-            <SingleImageView {...props}/>,
-        );
+        renderWithContext(<SingleImageView {...props} />);
 
         // Wait for thumbnail availability check to complete
         await waitFor(() => {
@@ -235,9 +227,7 @@ describe('components/SingleImageView', () => {
     });
 
     test('should set loaded state on callback of onImageLoaded on SizeAwareImage component', async () => {
-        const {container} = renderWithContext(
-            <SingleImageView {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<SingleImageView {...baseProps} />);
 
         // Wait for thumbnail availability check to complete
         await waitFor(() => {
@@ -261,9 +251,7 @@ describe('components/SingleImageView', () => {
     });
 
     test('should correctly pass prop down to surround small images with a container', async () => {
-        const {container} = renderWithContext(
-            <SingleImageView {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<SingleImageView {...baseProps} />);
 
         // Wait for thumbnail availability check to complete
         await waitFor(() => {
@@ -315,7 +303,7 @@ describe('components/SingleImageView', () => {
                 isInPermalink: true,
             };
 
-            const {container} = renderWithContext(<SingleImageView {...props}/>);
+            const {container} = renderWithContext(<SingleImageView {...props} />);
 
             // Wait for thumbnail availability check to complete
             await waitFor(() => {

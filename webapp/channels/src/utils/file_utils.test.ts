@@ -3,12 +3,7 @@
 
 import * as UserAgent from '@mattermost/shared/utils/user_agent';
 
-import {
-    trimFilename,
-    canUploadFiles,
-    canGetPublicLink,
-    getFileTypeFromMime,
-} from 'utils/file_utils';
+import {trimFilename, canUploadFiles, canGetPublicLink, getFileTypeFromMime} from 'utils/file_utils';
 import {TestHelper} from 'utils/test_helper';
 
 const isMobileMock = jest.mocked(UserAgent.isMobile);

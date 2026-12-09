@@ -35,7 +35,7 @@ export default function ProductSwitcherDownloadMenuItem(props: Props) {
 
     return (
         <Menu.Item
-            leadingElement={<DownloadOutlineIcon size={18}/>}
+            leadingElement={<DownloadOutlineIcon size={18} />}
             labels={
                 <FormattedMessage
                     id='globalHeader.productSwitcherMenu.downloadMenuItem.label'
@@ -46,4 +46,3 @@ export default function ProductSwitcherDownloadMenuItem(props: Props) {
         />
     );
 }
-

@@ -10,7 +10,6 @@ export type FileDownloadType = 'file' | 'thumbnail' | 'preview' | 'public';
  * FileDownloadTypes contains constants for the different types of file downloads.
  */
 export const FileDownloadTypes = {
-
     /** Full file download request */
     FILE: 'file' as FileDownloadType,
 

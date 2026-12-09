@@ -85,9 +85,7 @@ export default class GroupRow extends React.PureComponent<GroupRowProps> {
                     id='group-row'
                     className='group-row'
                 >
-                    <span className='group-name row-content'>
-                        {group.display_name || group.name}
-                    </span>
+                    <span className='group-name row-content'>{group.display_name || group.name}</span>
                     <span className='group-description row-content'>
                         <ToggleModalButton
                             id={`${group.display_name}MembersToggle`}
@@ -106,13 +104,11 @@ export default class GroupRow extends React.PureComponent<GroupRowProps> {
                         </ToggleModalButton>
                     </span>
                     <div className='group-description row-content roles'>
-                        <MenuWrapper
-                            isDisabled={this.props.isDisabled}
-                        >
+                        <MenuWrapper isDisabled={this.props.isDisabled}>
                             <div>
                                 <a data-testid='current-role'>
                                     <span>{this.displayCurrentRole()}</span>
-                                    <span className='caret'/>
+                                    <span className='caret' />
                                 </a>
                             </div>
                             <Menu

@@ -33,11 +33,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadOAuthAppsAndProfiles,
-            regenOAuthAppSecret,
-            deleteOAuthApp,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadOAuthAppsAndProfiles,
+                regenOAuthAppSecret,
+                deleteOAuthApp,
+            },
+            dispatch,
+        ),
     };
 }
 

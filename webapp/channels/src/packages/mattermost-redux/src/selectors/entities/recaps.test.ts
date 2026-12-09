@@ -63,18 +63,12 @@ describe('selectors/entities/recaps', () => {
         });
 
         test('includes not-yet-viewed failed recaps and flags hasFailed', () => {
-            const state = makeState([
-                makeRecap('a', RecapStatus.COMPLETED, 0),
-                makeRecap('b', RecapStatus.FAILED, 0),
-            ]);
+            const state = makeState([makeRecap('a', RecapStatus.COMPLETED, 0), makeRecap('b', RecapStatus.FAILED, 0)]);
             expect(getUnreadFinishedRecapsBadge(state)).toEqual({count: 2, hasFailed: true});
         });
 
         test('does not set hasFailed when failed recap has been viewed', () => {
-            const state = makeState([
-                makeRecap('a', RecapStatus.COMPLETED, 0),
-                makeRecap('b', RecapStatus.FAILED, 500),
-            ]);
+            const state = makeState([makeRecap('a', RecapStatus.COMPLETED, 0), makeRecap('b', RecapStatus.FAILED, 500)]);
             expect(getUnreadFinishedRecapsBadge(state)).toEqual({count: 1, hasFailed: false});
         });
     });

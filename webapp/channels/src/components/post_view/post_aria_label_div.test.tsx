@@ -55,7 +55,7 @@ describe('PostAriaLabelDiv', () => {
     test('should render aria-label in the given locale', () => {
         (reactIntl.useIntl as jest.Mock).mockImplementation(() => reactIntl.createIntl({locale: 'en', messages: {}, defaultLocale: 'en'}));
 
-        let renderResult = renderWithContext(<PostAriaLabelDiv {...baseProps}/>, baseState, {
+        let renderResult = renderWithContext(<PostAriaLabelDiv {...baseProps} />, baseState, {
             locale: 'en',
             intlMessages: {},
         });
@@ -66,7 +66,7 @@ describe('PostAriaLabelDiv', () => {
 
         (reactIntl.useIntl as jest.Mock).mockImplementation(() => reactIntl.createIntl({locale: 'es', messages: esMessages, defaultLocale: 'es'}));
 
-        renderResult = renderWithContext(<PostAriaLabelDiv {...baseProps}/>, baseState, {
+        renderResult = renderWithContext(<PostAriaLabelDiv {...baseProps} />, baseState, {
             locale: 'es',
             intlMessages: esMessages,
         });
@@ -81,7 +81,7 @@ describe('PostAriaLabelDiv', () => {
 
         let props = baseProps;
 
-        let renderResult = renderWithContext(<PostAriaLabelDiv {...props}/>, baseState, {
+        let renderResult = renderWithContext(<PostAriaLabelDiv {...props} />, baseState, {
             locale: 'en',
             intlMessages: {},
         });
@@ -100,7 +100,7 @@ describe('PostAriaLabelDiv', () => {
         renderResult = renderWithContext(
             <PostAriaLabelDiv {...props}>
                 <p>{'This is a paragraph.'}</p>
-            </PostAriaLabelDiv >,
+            </PostAriaLabelDiv>,
             baseState,
             {
                 locale: 'en',

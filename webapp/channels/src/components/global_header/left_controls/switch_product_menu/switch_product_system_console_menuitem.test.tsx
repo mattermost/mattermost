@@ -31,13 +31,16 @@ function getState(systemPermissions: string[], visitConsoleStep?: number): DeepP
                 },
             },
             preferences: {
-                myPreferences: visitConsoleStep === undefined ? {} : {
-                    [`${OnboardingTaskCategory}--${OnboardingTasksName.VISIT_SYSTEM_CONSOLE}`]: {
-                        category: OnboardingTaskCategory,
-                        name: OnboardingTasksName.VISIT_SYSTEM_CONSOLE,
-                        value: String(visitConsoleStep),
-                    },
-                },
+                myPreferences:
+                    visitConsoleStep === undefined
+                        ? {}
+                        : {
+                              [`${OnboardingTaskCategory}--${OnboardingTasksName.VISIT_SYSTEM_CONSOLE}`]: {
+                                  category: OnboardingTaskCategory,
+                                  name: OnboardingTasksName.VISIT_SYSTEM_CONSOLE,
+                                  value: String(visitConsoleStep),
+                              },
+                          },
             },
         },
     };
@@ -45,16 +48,13 @@ function getState(systemPermissions: string[], visitConsoleStep?: number): DeepP
 
 describe('ProductSwitcherSystemConsoleMenuItem', () => {
     test('should not show without any system console read permission', () => {
-        renderWithContext(<ProductSwitcherSystemConsoleMenuItem/>, getState([]));
+        renderWithContext(<ProductSwitcherSystemConsoleMenuItem />, getState([]));
 
         expect(screen.queryByText('System Console')).not.toBeInTheDocument();
     });
 
     test('should show with a system console read permission', () => {
-        renderWithContext(
-            <ProductSwitcherSystemConsoleMenuItem/>,
-            getState([Permissions.SYSCONSOLE_READ_ABOUT_EDITION_AND_LICENSE]),
-        );
+        renderWithContext(<ProductSwitcherSystemConsoleMenuItem />, getState([Permissions.SYSCONSOLE_READ_ABOUT_EDITION_AND_LICENSE]));
 
         expect(screen.getByText('System Console')).toBeInTheDocument();
     });
@@ -63,7 +63,7 @@ describe('ProductSwitcherSystemConsoleMenuItem', () => {
         const startedStep = TaskNameMapToSteps[OnboardingTasksName.VISIT_SYSTEM_CONSOLE].STARTED;
 
         const {container} = renderWithContext(
-            <ProductSwitcherSystemConsoleMenuItem/>,
+            <ProductSwitcherSystemConsoleMenuItem />,
             getState([Permissions.SYSCONSOLE_READ_ABOUT_EDITION_AND_LICENSE], startedStep),
         );
 
@@ -74,7 +74,7 @@ describe('ProductSwitcherSystemConsoleMenuItem', () => {
         const finishedStep = TaskNameMapToSteps[OnboardingTasksName.VISIT_SYSTEM_CONSOLE].FINISHED;
 
         const {container} = renderWithContext(
-            <ProductSwitcherSystemConsoleMenuItem/>,
+            <ProductSwitcherSystemConsoleMenuItem />,
             getState([Permissions.SYSCONSOLE_READ_ABOUT_EDITION_AND_LICENSE], finishedStep),
         );
 

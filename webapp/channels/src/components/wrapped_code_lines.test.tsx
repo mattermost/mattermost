@@ -8,7 +8,7 @@ import {render} from 'tests/react_testing_utils';
 import WrappedCodeLines from './wrapped_code_lines';
 
 const rows = (html: string) => {
-    const {container} = render(<WrappedCodeLines html={html}/>);
+    const {container} = render(<WrappedCodeLines html={html} />);
     return Array.from(container.querySelectorAll('.post-code__line-text'));
 };
 
@@ -50,7 +50,7 @@ describe('components/WrappedCodeLines', () => {
     });
 
     test('should not put line numbers in the text', () => {
-        const {container} = render(<WrappedCodeLines html={'a\nb'}/>);
+        const {container} = render(<WrappedCodeLines html={'a\nb'} />);
 
         expect(container.querySelector('code')?.textContent).toBe('ab');
     });

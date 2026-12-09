@@ -27,16 +27,16 @@ export default function DeleteConfirmationModal({onExited, onConfirm, filterToDe
             onHide={onExited}
         >
             <Modal.Header closeButton={true}>
-                <div className='title'>
-                    {formatMessage({id: 'admin.ip_filtering.delete_confirmation_title', defaultMessage: 'Delete IP Filter'})}
-                </div>
+                <div className='title'>{formatMessage({id: 'admin.ip_filtering.delete_confirmation_title', defaultMessage: 'Delete IP Filter'})}</div>
             </Modal.Header>
             <Modal.Body>
-                {formatMessage({
-                    id: 'admin.ip_filtering.delete_confirmation_body',
-                    defaultMessage: 'Are you sure you want to delete IP filter {filter}? Users with IP addresses outside of this range won\'t be able to access the workspace when IP Filtering is enabled',
-                },
-                {filter: (<strong>{filterToDelete?.description}</strong>)},
+                {formatMessage(
+                    {
+                        id: 'admin.ip_filtering.delete_confirmation_body',
+                        defaultMessage:
+                            "Are you sure you want to delete IP filter {filter}? Users with IP addresses outside of this range won't be able to access the workspace when IP Filtering is enabled",
+                    },
+                    {filter: <strong>{filterToDelete?.description}</strong>},
                 )}
             </Modal.Body>
             <Modal.Footer>

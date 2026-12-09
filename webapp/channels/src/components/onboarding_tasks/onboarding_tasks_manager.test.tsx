@@ -19,7 +19,9 @@ const WrapperComponent = (): JSX.Element => {
     const taskList = useTasksList();
     return (
         <ul>
-            {taskList.map((task: string) => <li key={task}>{task}</li>)}
+            {taskList.map((task: string) => (
+                <li key={task}>{task}</li>
+            ))}
         </ul>
     );
 };
@@ -55,10 +57,7 @@ describe('onboarding tasks manager', () => {
     };
 
     it('Places all the elements (6 ignoring plugins) when user is first admin or admin', () => {
-        renderWithContext(
-            <WrapperComponent/>,
-            initialState,
-        );
+        renderWithContext(<WrapperComponent />, initialState);
 
         expect(screen.getAllByRole('listitem')).toHaveLength(6);
 
@@ -70,10 +69,7 @@ describe('onboarding tasks manager', () => {
     it('Removes start_trial and visit_system_console when user is end user', () => {
         const endUserState = {...initialState, entities: {...initialState.entities, users: {...initialState.entities.users, currentUserId: user2}}};
 
-        renderWithContext(
-            <WrapperComponent/>,
-            endUserState,
-        );
+        renderWithContext(<WrapperComponent />, endUserState);
 
         expect(screen.getAllByRole('listitem')).toHaveLength(4);
 
@@ -85,10 +81,7 @@ describe('onboarding tasks manager', () => {
     it('Removes invite people task item when user is GUEST user', () => {
         const endUserState = {...initialState, entities: {...initialState.entities, users: {...initialState.entities.users, currentUserId: user3}}};
 
-        renderWithContext(
-            <WrapperComponent/>,
-            endUserState,
-        );
+        renderWithContext(<WrapperComponent />, endUserState);
 
         expect(screen.getAllByRole('listitem')).toHaveLength(3);
 
@@ -98,10 +91,7 @@ describe('onboarding tasks manager', () => {
 
     it('Removes download_app task when running in desktop app', () => {
         isDesktopAppMock.mockReturnValue(true);
-        renderWithContext(
-            <WrapperComponent/>,
-            initialState,
-        );
+        renderWithContext(<WrapperComponent />, initialState);
 
         expect(screen.getAllByRole('listitem')).toHaveLength(5);
         expect(screen.queryByText('download_app')).not.toBeInTheDocument();

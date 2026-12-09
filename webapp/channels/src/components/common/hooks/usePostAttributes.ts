@@ -7,10 +7,7 @@ import {useSelector} from 'react-redux';
 import type {Channel} from '@mattermost/types/channels';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
-import {
-    makeGetPostAttributeFields,
-    makeGetPropertyValuesForTarget,
-} from 'mattermost-redux/selectors/entities/properties';
+import {makeGetPostAttributeFields, makeGetPropertyValuesForTarget} from 'mattermost-redux/selectors/entities/properties';
 
 import type {GlobalState} from 'types/store';
 

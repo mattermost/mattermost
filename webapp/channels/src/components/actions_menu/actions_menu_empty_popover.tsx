@@ -21,12 +21,7 @@ type Props = {
     isOpen: boolean;
 };
 
-export default function ActionsMenuEmptyPopover({
-    anchorElement,
-    onOpenMarketplace,
-    onToggle,
-    isOpen,
-}: Props) {
+export default function ActionsMenuEmptyPopover({anchorElement, onOpenMarketplace, onToggle, isOpen}: Props) {
     return (
         <Popover
             anchorElement={anchorElement}
@@ -61,7 +56,7 @@ export default function ActionsMenuEmptyPopover({
                         size='small'
                         className='visit-marketplace-button'
                         onClick={onOpenMarketplace}
-                        leadingIcon={<Icon glyph={<ViewGridPlusOutlineIcon/>}/>}
+                        leadingIcon={<Icon glyph={<ViewGridPlusOutlineIcon />} />}
                     >
                         <span className='visit-marketplace-button-text'>
                             <FormattedMessage

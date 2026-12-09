@@ -10,11 +10,7 @@ import type {ChannelJoinRequest} from '@mattermost/types/channels';
 import type {ServerError} from '@mattermost/types/errors';
 import type {UserProfile} from '@mattermost/types/users';
 
-import {
-    countPendingChannelJoinRequests,
-    getChannelJoinRequests,
-    patchChannelJoinRequest,
-} from 'mattermost-redux/actions/channels';
+import {countPendingChannelJoinRequests, getChannelJoinRequests, patchChannelJoinRequest} from 'mattermost-redux/actions/channels';
 import {getProfilesByIds, ProfilesInChannelSortBy} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
@@ -35,41 +31,41 @@ import './pending_join_requests.scss';
 
 const MEMBERS_PAGE_SIZE = 100;
 
-function mapReviewError(
-    err: ServerError,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-): string {
+function mapReviewError(err: ServerError, formatMessage: ReturnType<typeof useIntl>['formatMessage']): string {
     switch (err.server_error_id) {
-    case 'api.channel.discoverable_join_request.not_pending.app_error':
-        return formatMessage({
-            id: 'channel_join_request.review.error.not_pending',
-            defaultMessage: 'This request is no longer pending.',
-        });
-    case 'app.channel.join_request.not_found.app_error':
-        return formatMessage({
-            id: 'channel_join_request.review.error.not_found',
-            defaultMessage: 'This request could not be found. The list has been refreshed.',
-        });
-    case 'api.channel.discoverable_join_request.feature_disabled.app_error':
-        return formatMessage({
-            id: 'channel_join_request.review.error.feature_disabled',
-            defaultMessage: 'Discoverable channels are not enabled on this server.',
-        });
-    default:
-        return err.message || formatMessage({
-            id: 'channel_join_request.review.error.generic',
-            defaultMessage: 'Something went wrong. Please try again.',
-        });
+        case 'api.channel.discoverable_join_request.not_pending.app_error':
+            return formatMessage({
+                id: 'channel_join_request.review.error.not_pending',
+                defaultMessage: 'This request is no longer pending.',
+            });
+        case 'app.channel.join_request.not_found.app_error':
+            return formatMessage({
+                id: 'channel_join_request.review.error.not_found',
+                defaultMessage: 'This request could not be found. The list has been refreshed.',
+            });
+        case 'api.channel.discoverable_join_request.feature_disabled.app_error':
+            return formatMessage({
+                id: 'channel_join_request.review.error.feature_disabled',
+                defaultMessage: 'Discoverable channels are not enabled on this server.',
+            });
+        default:
+            return (
+                err.message ||
+                formatMessage({
+                    id: 'channel_join_request.review.error.generic',
+                    defaultMessage: 'Something went wrong. Please try again.',
+                })
+            );
     }
 }
 
 function shouldRefreshQueueAfterReviewError(err: ServerError): boolean {
     switch (err.server_error_id) {
-    case 'api.channel.discoverable_join_request.not_pending.app_error':
-    case 'app.channel.join_request.not_found.app_error':
-        return true;
-    default:
-        return false;
+        case 'api.channel.discoverable_join_request.not_pending.app_error':
+        case 'app.channel.join_request.not_found.app_error':
+            return true;
+        default:
+            return false;
     }
 }
 
@@ -85,12 +81,7 @@ type PendingJoinRequestRowProps = {
     displayName: string;
 };
 
-function PendingJoinRequestRow({
-    channelId,
-    request,
-    user,
-    displayName,
-}: PendingJoinRequestRowProps) {
+function PendingJoinRequestRow({channelId, request, user, displayName}: PendingJoinRequestRowProps) {
     const dispatch = useDispatch();
     const {formatMessage} = useIntl();
     const channelDisplayName = useSelector((state: GlobalState) => getChannel(state, channelId)?.display_name ?? '');
@@ -102,50 +93,49 @@ function PendingJoinRequestRow({
     const userProfileSrc = Client4.getProfilePictureUrl(request.user_id, user?.last_picture_update ?? 0);
 
     const refreshQueue = useCallback(async () => {
-        await Promise.all([
-            dispatch(getChannelJoinRequests(channelId, {status: 'pending'})),
-            dispatch(countPendingChannelJoinRequests(channelId)),
-        ]);
+        await Promise.all([dispatch(getChannelJoinRequests(channelId, {status: 'pending'})), dispatch(countPendingChannelJoinRequests(channelId))]);
     }, [channelId, dispatch]);
 
-    const refreshAfterReview = useCallback(async (approved: boolean) => {
-        await refreshQueue();
-        if (approved) {
-            await dispatch(loadProfilesAndReloadChannelMembers(
-                0,
-                MEMBERS_PAGE_SIZE,
-                channelId,
-                ProfilesInChannelSortBy.Admin,
-                {},
-                true,
-            ));
-        }
-    }, [channelId, dispatch, refreshQueue]);
-
-    const reviewRequest = useCallback(async (status: 'approved' | 'denied') => {
-        setActionError(null);
-        const result = await dispatch(patchChannelJoinRequest(channelId, request.id, {status}));
-        if (result?.error) {
-            const serverError = result.error as ServerError;
-            if (shouldRefreshQueueAfterReviewError(serverError)) {
-                await refreshQueue();
+    const refreshAfterReview = useCallback(
+        async (approved: boolean) => {
+            await refreshQueue();
+            if (approved) {
+                await dispatch(loadProfilesAndReloadChannelMembers(0, MEMBERS_PAGE_SIZE, channelId, ProfilesInChannelSortBy.Admin, {}, true));
             }
-            setActionError(mapReviewError(serverError, formatMessage));
-            return false;
-        }
-        await refreshAfterReview(status === 'approved');
-        return true;
-    }, [channelId, dispatch, formatMessage, refreshAfterReview, refreshQueue, request.id]);
+        },
+        [channelId, dispatch, refreshQueue],
+    );
 
-    const handleApprove = useCallback(async (e: React.MouseEvent) => {
-        e.stopPropagation();
-        setApproving(true);
-        try {
-            await reviewRequest('approved');
-        } finally {
-            setApproving(false);
-        }
-    }, [reviewRequest]);
+    const reviewRequest = useCallback(
+        async (status: 'approved' | 'denied') => {
+            setActionError(null);
+            const result = await dispatch(patchChannelJoinRequest(channelId, request.id, {status}));
+            if (result?.error) {
+                const serverError = result.error as ServerError;
+                if (shouldRefreshQueueAfterReviewError(serverError)) {
+                    await refreshQueue();
+                }
+                setActionError(mapReviewError(serverError, formatMessage));
+                return false;
+            }
+            await refreshAfterReview(status === 'approved');
+            return true;
+        },
+        [channelId, dispatch, formatMessage, refreshAfterReview, refreshQueue, request.id],
+    );
+
+    const handleApprove = useCallback(
+        async (e: React.MouseEvent) => {
+            e.stopPropagation();
+            setApproving(true);
+            try {
+                await reviewRequest('approved');
+            } finally {
+                setApproving(false);
+            }
+        },
+        [reviewRequest],
+    );
 
     const handleDenyClick = useCallback((e: React.MouseEvent) => {
         e.stopPropagation();
@@ -187,14 +177,8 @@ function PendingJoinRequestRow({
                     </div>
                     <div className='channel-members-rhs__pending-request-details'>
                         <div className='channel-members-rhs__pending-request-primary'>
-                            <span className='channel-members-rhs__display-name'>
-                                {displayName}
-                            </span>
-                            {user && displayName !== user.username && (
-                                <span className='channel-members-rhs__username'>
-                                    {'@' + user.username}
-                                </span>
-                            )}
+                            <span className='channel-members-rhs__display-name'>{displayName}</span>
+                            {user && displayName !== user.username && <span className='channel-members-rhs__username'>{'@' + user.username}</span>}
                         </div>
                         <Timestamp
                             value={request.create_at}
@@ -280,10 +264,7 @@ function PendingJoinRequestRow({
     );
 }
 
-export default function PendingJoinRequests({
-    channelId,
-    requests,
-}: Props) {
+export default function PendingJoinRequests({channelId, requests}: Props) {
     const dispatch = useDispatch();
     const teammateNameDisplay = useSelector(getTeammateNameDisplaySetting);
     const userIds = useMemo(() => requests.map((request) => request.user_id), [requests]);
@@ -295,10 +276,7 @@ export default function PendingJoinRequests({
         return profiles;
     }, shallowEqual);
 
-    const missingUserIds = useMemo(
-        () => userIds.filter((userId) => !users[userId]),
-        [userIds, users],
-    );
+    const missingUserIds = useMemo(() => userIds.filter((userId) => !users[userId]), [userIds, users]);
 
     useEffect(() => {
         if (missingUserIds.length > 0) {

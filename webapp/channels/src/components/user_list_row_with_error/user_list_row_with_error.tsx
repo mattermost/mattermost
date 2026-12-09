@@ -140,9 +140,7 @@ export default class UserListRowWithError extends React.PureComponent<Props, Sta
                                 id={userCountID || undefined}
                                 className='more-modal__name'
                             >
-                                <Link to={'/admin_console/user_management/user/' + this.props.user.id}>
-                                    {Utils.displayEntireNameForUser(this.props.user)}
-                                </Link>
+                                <Link to={'/admin_console/user_management/user/' + this.props.user.id}>{Utils.displayEntireNameForUser(this.props.user)}</Link>
                                 <CustomStatusEmoji
                                     userID={this.props.user.id}
                                     showTooltip={true}
@@ -152,7 +150,7 @@ export default class UserListRowWithError extends React.PureComponent<Props, Sta
                                     }}
                                 />
 
-                                {this.props.user.is_bot && <BotTag/>}
+                                {this.props.user.is_bot && <BotTag />}
                                 {this.props.user.remote_id && (
                                     <Tag
                                         text={
@@ -172,17 +170,9 @@ export default class UserListRowWithError extends React.PureComponent<Props, Sta
                             </div>
                             {this.props.extraInfo}
                         </div>
-                        <div
-                            className='more-modal__actions'
-                        >
-                            {buttons}
-                        </div>
+                        <div className='more-modal__actions'>{buttons}</div>
                     </div>
-                    <div
-                        className='more-modal__bottom'
-                    >
-                        {error}
-                    </div>
+                    <div className='more-modal__bottom'>{error}</div>
                 </div>
             </div>
         );

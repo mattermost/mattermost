@@ -46,12 +46,15 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
     const {formatMessage} = useIntl();
 
     const clientIdCounter = useRef(0);
-    const makeRow = useCallback((option: Pick<PropertyFieldOption, 'id' | 'name' | 'color'>): Row => ({
-        clientId: `rank-row-${clientIdCounter.current++}`,
-        id: option.id,
-        name: option.name,
-        color: option.color,
-    }), []);
+    const makeRow = useCallback(
+        (option: Pick<PropertyFieldOption, 'id' | 'name' | 'color'>): Row => ({
+            clientId: `rank-row-${clientIdCounter.current++}`,
+            id: option.id,
+            name: option.name,
+            color: option.color,
+        }),
+        [],
+    );
 
     // Seed lowest-rank-first; from here on array order is the source of truth and
     // ranks are derived from it.
@@ -84,12 +87,15 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
         });
     }, []);
 
-    const handleDragEnd = useCallback((result: DropResult) => {
-        if (!result.destination) {
-            return;
-        }
-        moveRow(result.source.index, result.destination.index);
-    }, [moveRow]);
+    const handleDragEnd = useCallback(
+        (result: DropResult) => {
+            if (!result.destination) {
+                return;
+            }
+            moveRow(result.source.index, result.destination.index);
+        },
+        [moveRow],
+    );
 
     const removeRow = useCallback((clientId: string) => {
         setRows((prev) => prev.filter((row) => row.clientId !== clientId));
@@ -132,7 +138,7 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
             compassDesign={true}
             bodyDivider={true}
             footerDivider={true}
-            modalHeaderText={(
+            modalHeaderText={
                 <>
                     <span className='ranked-schema-modal__title-name'>{field.name}</span>
                     <span className='ranked-schema-modal__title-suffix'>
@@ -142,13 +148,13 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
                         />
                     </span>
                 </>
-            )}
-            confirmButtonText={(
+            }
+            confirmButtonText={
                 <FormattedMessage
                     id='save'
                     defaultMessage='Save'
                 />
-            )}
+            }
             handleConfirm={handleConfirm}
             handleCancel={onExited}
             onExited={onExited}
@@ -201,19 +207,11 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
                                                             defaultMessage: 'Drag to reorder',
                                                         })}
                                                     >
-                                                        <DragVerticalIcon size={18}/>
+                                                        <DragVerticalIcon size={18} />
                                                     </span>
-                                                    <span className='ranked-schema-modal__chip'>
-                                                        {row.name}
-                                                    </span>
-                                                    {extreme && (
-                                                        <span className='ranked-schema-modal__extreme'>
-                                                            {extreme}
-                                                        </span>
-                                                    )}
-                                                    <span className='ranked-schema-modal__rank'>
-                                                        {rankForIndex(index)}
-                                                    </span>
+                                                    <span className='ranked-schema-modal__chip'>{row.name}</span>
+                                                    {extreme && <span className='ranked-schema-modal__extreme'>{extreme}</span>}
+                                                    <span className='ranked-schema-modal__rank'>{rankForIndex(index)}</span>
                                                     <button
                                                         type='button'
                                                         className='ranked-schema-modal__remove'
@@ -223,7 +221,7 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
                                                             defaultMessage: 'Remove value',
                                                         })}
                                                     >
-                                                        <TrashCanOutlineIcon size={18}/>
+                                                        <TrashCanOutlineIcon size={18} />
                                                     </button>
                                                 </div>
                                             );
@@ -250,7 +248,7 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
                         className='ranked-schema-modal__drag-handle ranked-schema-modal__drag-handle--disabled'
                         aria-hidden={true}
                     >
-                        <DragVerticalIcon size={18}/>
+                        <DragVerticalIcon size={18} />
                     </span>
                     <input
                         ref={addInputRef}
@@ -285,7 +283,7 @@ const RankedSchemaModal = ({field, onSave, onExited}: Props) => {
                     className='ranked-schema-modal__add'
                     onClick={() => setAdding(true)}
                 >
-                    <PlusIcon size={16}/>
+                    <PlusIcon size={16} />
                     <FormattedMessage
                         id='admin.system_properties.user_properties.ranked_modal.add_value'
                         defaultMessage='Add value'

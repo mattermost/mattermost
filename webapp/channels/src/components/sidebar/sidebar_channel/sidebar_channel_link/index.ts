@@ -25,11 +25,7 @@ import {getFirstChannelName} from 'selectors/onboarding';
 import {getIsRhsOpen, getRhsState} from 'selectors/rhs';
 import {isChannelSelected} from 'selectors/views/channel_sidebar';
 
-import {
-    GenericTaskSteps,
-    OnboardingTaskCategory,
-    OnboardingTasksName,
-} from 'components/onboarding_tasks';
+import {GenericTaskSteps, OnboardingTaskCategory, OnboardingTasksName} from 'components/onboarding_tasks';
 import {FINISHED, OnboardingTourSteps, TutorialTourName} from 'components/tours';
 
 import Constants from 'utils/constants';
@@ -58,25 +54,17 @@ function makeMapStateToProps() {
         const showChannelsTour = enableTutorial && tutorialStep === OnboardingTourSteps.CHANNELS_AND_DIRECT_MESSAGES;
         const showChannelsTutorialStep = showChannelsTour && channelTourTriggered && isOnboardingFlowEnabled === 'true';
 
-        const remoteNames = ownProps.channel?.shared ?
-            getRemoteNamesForChannel(state, ownProps.channel.id) : [];
+        const remoteNames = ownProps.channel?.shared ? getRemoteNamesForChannel(state, ownProps.channel.id) : [];
 
         const teamId = getCurrentTeamId(state);
         const channel = ownProps.channel;
         const discoverableFeatureEnabled = isDiscoverableChannelsEnabled(state);
-        const canManageJoinRequests = discoverableFeatureEnabled &&
+        const canManageJoinRequests =
+            discoverableFeatureEnabled &&
             channel.type === Constants.PRIVATE_CHANNEL &&
             channel.discoverable === true &&
-            haveIChannelPermission(
-                state,
-                teamId,
-                channel.id,
-                Permissions.MANAGE_CHANNEL_JOIN_REQUESTS,
-            );
-        const hasPendingJoinRequests = Boolean(
-            canManageJoinRequests &&
-            getPendingJoinRequestsCount(state, channel.id) > 0,
-        );
+            haveIChannelPermission(state, teamId, channel.id, Permissions.MANAGE_CHANNEL_JOIN_REQUESTS);
+        const hasPendingJoinRequests = Boolean(canManageJoinRequests && getPendingJoinRequestsCount(state, channel.id) > 0);
 
         return {
             unreadMentions: unreadCount.mentions,
@@ -97,15 +85,18 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            markMostRecentPostInChannelAsUnread,
-            unsetEditingPost,
-            clearChannelSelection,
-            multiSelectChannelTo,
-            multiSelectChannelAdd,
-            closeRightHandSide,
-            fetchChannelRemotes,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                markMostRecentPostInChannelAsUnread,
+                unsetEditingPost,
+                clearChannelSelection,
+                multiSelectChannelTo,
+                multiSelectChannelAdd,
+                closeRightHandSide,
+                fetchChannelRemotes,
+            },
+            dispatch,
+        ),
     };
 }
 

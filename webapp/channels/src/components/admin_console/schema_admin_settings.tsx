@@ -51,7 +51,14 @@ import PluginMetadataPanel from './plugin_metadata_panel/plugin_metadata_panel';
 import ProductionWarning from './production_warning';
 import {canViewPluginLogs, pluginLogsPath} from './server_logs/url_filters';
 import Setting from './setting';
-import type {AdminDefinitionConfigSchemaSection, AdminDefinitionSetting, AdminDefinitionSettingBanner, AdminDefinitionSettingDropdownOption, AdminDefinitionSubSectionSchema, ConsoleAccess} from './types';
+import type {
+    AdminDefinitionConfigSchemaSection,
+    AdminDefinitionSetting,
+    AdminDefinitionSettingBanner,
+    AdminDefinitionSettingDropdownOption,
+    AdminDefinitionSubSectionSchema,
+    ConsoleAccess,
+} from './types';
 
 import './schema_admin_settings.scss';
 
@@ -232,17 +239,19 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
             let success = true;
 
-            await Promise.all(Object.values(updatedRoles).map(async (item) => {
-                try {
-                    await this.props.editRole(item);
-                } catch (err) {
-                    success = false;
-                    this.setState({
-                        saving: false,
-                        serverError: err.message,
-                    });
-                }
-            }));
+            await Promise.all(
+                Object.values(updatedRoles).map(async (item) => {
+                    try {
+                        await this.props.editRole(item);
+                    } catch (err) {
+                        success = false;
+                        this.setState({
+                            saving: false,
+                            serverError: err.message,
+                        });
+                    }
+                }),
+            );
 
             if (!success) {
                 return;
@@ -334,7 +343,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         }
 
         let name: string | MessageDescriptor = this.props.schema.id;
-        if (('name' in this.props.schema)) {
+        if ('name' in this.props.schema) {
             name = this.props.schema.name;
         }
 
@@ -346,9 +355,11 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
             />
         );
 
-        const pluginStateBadge = this.props.plugin && this.renderPluginStateBadge(
-            this.props.pluginStatus?.state ?? (this.props.plugin.active ? PluginState.PLUGIN_STATE_RUNNING : PluginState.PLUGIN_STATE_NOT_RUNNING),
-        );
+        const pluginStateBadge =
+            this.props.plugin &&
+            this.renderPluginStateBadge(
+                this.props.pluginStatus?.state ?? (this.props.plugin.active ? PluginState.PLUGIN_STATE_RUNNING : PluginState.PLUGIN_STATE_NOT_RUNNING),
+            );
 
         if (typeof name === 'string') {
             return (
@@ -365,9 +376,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         return (
             <AdminHeader>
                 <div className='admin-console__header-left'>
-                    <FormattedMessage
-                        {...name}
-                    />
+                    <FormattedMessage {...name} />
                     {pluginStateBadge}
                     {betaBadge}
                 </div>
@@ -380,7 +389,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
             return null;
         }
 
-        const pluginState = this.props.pluginStatus?.state ?? (this.props.plugin.active ? PluginState.PLUGIN_STATE_RUNNING : PluginState.PLUGIN_STATE_NOT_RUNNING);
+        const pluginState =
+            this.props.pluginStatus?.state ?? (this.props.plugin.active ? PluginState.PLUGIN_STATE_RUNNING : PluginState.PLUGIN_STATE_NOT_RUNNING);
         const description = (this.props.plugin.description || this.props.pluginStatus?.description || '').trim();
 
         // Enabling an unlicensed add-on only ever returns 403, and the settings list
@@ -404,11 +414,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                                     releaseNotesUrl={this.props.plugin.release_notes_url}
                                     hideName={true}
                                 />
-                                {description && (
-                                    <p className='PluginMetadataPanel__description'>
-                                        {description}
-                                    </p>
-                                )}
+                                {description && <p className='PluginMetadataPanel__description'>{description}</p>}
                             </div>
                         </div>
                         {!unlicensedAddOn && (
@@ -440,62 +446,62 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         );
 
         switch (state) {
-        case PluginState.PLUGIN_STATE_NOT_RUNNING:
-            return badge(
-                'not-running',
-                <CloseCircleIcon size={12}/>,
-                <FormattedMessage
-                    id='admin.plugin.state.not_running'
-                    defaultMessage='Not running'
-                />,
-            );
-        case PluginState.PLUGIN_STATE_STARTING:
-            return badge(
-                'starting',
-                <InformationOutlineIcon size={12}/>,
-                <FormattedMessage
-                    id='admin.plugin.state.starting'
-                    defaultMessage='Starting'
-                />,
-            );
-        case PluginState.PLUGIN_STATE_RUNNING:
-            return badge(
-                'running',
-                <CheckIcon size={12}/>,
-                <FormattedMessage
-                    id='admin.plugin.state.running'
-                    defaultMessage='Running'
-                />,
-            );
-        case PluginState.PLUGIN_STATE_FAILED_TO_START:
-            return badge(
-                'warning',
-                <AlertOutlineIcon size={12}/>,
-                <FormattedMessage
-                    id='admin.plugin.state.failed_to_start'
-                    defaultMessage='Failed to start'
-                />,
-            );
-        case PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING:
-            return badge(
-                'warning',
-                <AlertOutlineIcon size={12}/>,
-                <FormattedMessage
-                    id='admin.plugin.state.failed_to_stay_running'
-                    defaultMessage='Crashing'
-                />,
-            );
-        case PluginState.PLUGIN_STATE_STOPPING:
-            return badge(
-                'stopping',
-                <InformationOutlineIcon size={12}/>,
-                <FormattedMessage
-                    id='admin.plugin.state.stopping'
-                    defaultMessage='Stopping'
-                />,
-            );
-        default:
-            return null;
+            case PluginState.PLUGIN_STATE_NOT_RUNNING:
+                return badge(
+                    'not-running',
+                    <CloseCircleIcon size={12} />,
+                    <FormattedMessage
+                        id='admin.plugin.state.not_running'
+                        defaultMessage='Not running'
+                    />,
+                );
+            case PluginState.PLUGIN_STATE_STARTING:
+                return badge(
+                    'starting',
+                    <InformationOutlineIcon size={12} />,
+                    <FormattedMessage
+                        id='admin.plugin.state.starting'
+                        defaultMessage='Starting'
+                    />,
+                );
+            case PluginState.PLUGIN_STATE_RUNNING:
+                return badge(
+                    'running',
+                    <CheckIcon size={12} />,
+                    <FormattedMessage
+                        id='admin.plugin.state.running'
+                        defaultMessage='Running'
+                    />,
+                );
+            case PluginState.PLUGIN_STATE_FAILED_TO_START:
+                return badge(
+                    'warning',
+                    <AlertOutlineIcon size={12} />,
+                    <FormattedMessage
+                        id='admin.plugin.state.failed_to_start'
+                        defaultMessage='Failed to start'
+                    />,
+                );
+            case PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING:
+                return badge(
+                    'warning',
+                    <AlertOutlineIcon size={12} />,
+                    <FormattedMessage
+                        id='admin.plugin.state.failed_to_stay_running'
+                        defaultMessage='Crashing'
+                    />,
+                );
+            case PluginState.PLUGIN_STATE_STOPPING:
+                return badge(
+                    'stopping',
+                    <InformationOutlineIcon size={12} />,
+                    <FormattedMessage
+                        id='admin.plugin.state.stopping'
+                        defaultMessage='Stopping'
+                    />,
+                );
+            default:
+                return null;
         }
     };
 
@@ -510,10 +516,12 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                     defaultMessage='Failed to start'
                 />
             );
-            text = error || this.props.intl.formatMessage({
-                id: 'admin.plugin.state.failed_to_start.check_logs',
-                defaultMessage: 'Check your system logs for errors.',
-            });
+            text =
+                error ||
+                this.props.intl.formatMessage({
+                    id: 'admin.plugin.state.failed_to_start.check_logs',
+                    defaultMessage: 'Check your system logs for errors.',
+                });
         } else if (state === PluginState.PLUGIN_STATE_FAILED_TO_STAY_RUNNING) {
             title = (
                 <FormattedMessage
@@ -552,7 +560,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
         if (typeof setting.label === 'string') {
             if (setting.label_markdown) {
-                return (<Markdown message={setting.label}/>);
+                return <Markdown message={setting.label} />;
             }
             return <span>{setting.label}</span>;
         }
@@ -567,7 +575,15 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     isDisabled = (setting: AdminDefinitionSetting) => {
         if (typeof setting.isDisabled === 'function') {
-            return setting.isDisabled(this.props.config, this.state, this.props.license, this.props.enterpriseReady, this.props.consoleAccess, this.props.cloud, this.props.isCurrentUserSystemAdmin);
+            return setting.isDisabled(
+                this.props.config,
+                this.state,
+                this.props.license,
+                this.props.enterpriseReady,
+                this.props.consoleAccess,
+                this.props.cloud,
+                this.props.isCurrentUserSystemAdmin,
+            );
         }
         return Boolean(setting.isDisabled);
     };
@@ -605,7 +621,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
     buildButtonSetting = (setting: AdminDefinitionSetting) => {
         const schema = this.props.schema;
         if (!schema || setting.type !== 'button') {
-            return (<></>);
+            return <></>;
         }
 
         const handleRequestAction = (success: () => void, error: (error: {message: string; detailed_error?: string}) => void) => {
@@ -636,7 +652,10 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                                 };
                                 if (typeof inputData !== 'string' || inputData.trim() === '') {
                                     onError({
-                                        message: this.props.intl.formatMessage({id: 'admin.saml.getSamlMetadataFromIDPFail', defaultMessage: 'SAML Metadata URL did not connect and pull data successfully'}),
+                                        message: this.props.intl.formatMessage({
+                                            id: 'admin.saml.getSamlMetadataFromIDPFail',
+                                            defaultMessage: 'SAML Metadata URL did not connect and pull data successfully',
+                                        }),
                                     });
                                     return;
                                 }
@@ -683,7 +702,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildTextSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || (setting.type !== 'text' && setting.type !== 'longtext' && setting.type !== 'number')) {
-            return (<></>);
+            return <></>;
         }
 
         let inputType: 'text' | 'number' | 'textarea' = 'text';
@@ -699,7 +718,9 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         } else if (setting.multiple) {
             value = this.state[setting.key] ? this.state[setting.key].join(',') : '';
         } else {
-            value = this.state[setting.key] ?? (typeof setting.default === 'function' ? setting.default(value, this.props.config, this.state) : setting.default || '');
+            value =
+                this.state[setting.key] ??
+                (typeof setting.default === 'function' ? setting.default(value, this.props.config, this.state) : setting.default || '');
         }
 
         let footer = null;
@@ -710,7 +731,9 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                     type='backstrage'
                     error={err}
                 />
-            ) : footer;
+            ) : (
+                footer
+            );
         }
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
@@ -737,7 +760,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildColorSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'color') {
-            return (<></>);
+            return <></>;
         }
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
@@ -758,7 +781,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildBoolSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'bool') {
-            return (<></>);
+            return <></>;
         }
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
@@ -780,7 +803,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildPermissionSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'permission') {
-            return (<></>);
+            return <></>;
         }
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
@@ -802,12 +825,15 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildDropdownSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'dropdown') {
-            return (<></>);
+            return <></>;
         }
 
         const options: AdminDefinitionSettingDropdownOption[] = [];
         setting.options.forEach((option) => {
-            if (!option.isHidden || (typeof option.isHidden === 'function' && !option.isHidden(this.props.config, this.state, this.props.license, this.props.enterpriseReady))) {
+            if (
+                !option.isHidden ||
+                (typeof option.isHidden === 'function' && !option.isHidden(this.props.config, this.state, this.props.license, this.props.enterpriseReady))
+            ) {
                 options.push(option);
             }
         });
@@ -825,7 +851,9 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
 
-        const helpText = selectedOptionForHelpText ? renderDropdownOptionHelpText(selectedOptionForHelpText) : renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));
+        const helpText = selectedOptionForHelpText
+            ? renderDropdownOptionHelpText(selectedOptionForHelpText)
+            : renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));
         return (
             <DropdownSetting
                 key={this.props.schema.id + '_dropdown_' + setting.key}
@@ -843,7 +871,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildRolesSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'roles') {
-            return (<></>);
+            return <></>;
         }
         const {roles} = this.props;
 
@@ -858,9 +886,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         const helpText = renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));
 
         if (setting.multiple) {
-            const noOptionsMessage = typeof setting.no_result === 'object' ? (
-                <FormattedMessage {...setting.no_result}/>
-            ) : setting.no_result;
+            const noOptionsMessage = typeof setting.no_result === 'object' ? <FormattedMessage {...setting.no_result} /> : setting.no_result;
 
             return (
                 <MultiSelectSetting
@@ -869,7 +895,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                     values={values}
                     label={label}
                     helpText={helpText}
-                    selected={(this.state[setting.key] || emptyList)}
+                    selected={this.state[setting.key] || emptyList}
                     disabled={this.isDisabled(setting)}
                     setByEnv={isSetByEnv(setting.key, this.props.environmentConfig)}
                     onChange={this.handleChange}
@@ -894,7 +920,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildLanguageSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'language') {
-            return (<></>);
+            return <></>;
         }
         const locales = I18n.getAllLanguages();
         const values: Array<{value: string; text: string; order: number}> = [];
@@ -939,7 +965,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildRadioSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'radio') {
-            return (<></>);
+            return <></>;
         }
 
         const options = setting.options || [];
@@ -966,7 +992,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildBannerSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || setting.type !== 'banner' || this.isDisabled(setting)) {
-            return (<></>);
+            return <></>;
         }
 
         return (
@@ -976,7 +1002,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
             >
                 <div className='banner__content'>
                     <span>
-                        {setting.banner_type === 'warning' ? <WarningIcon additionalClassName='banner__icon'/> : null}
+                        {setting.banner_type === 'warning' ? <WarningIcon additionalClassName='banner__icon' /> : null}
                         {this.renderBanner(setting)}
                     </span>
                 </div>
@@ -986,7 +1012,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildGeneratedSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== 'generated') {
-            return (<></>);
+            return <></>;
         }
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
@@ -1051,7 +1077,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildUsernameSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !setting.key || setting.type !== Constants.SettingsTypes.TYPE_USERNAME) {
-            return (<></>);
+            return <></>;
         }
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
@@ -1073,7 +1099,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildJobsTableSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || setting.type !== 'jobstable') {
-            return (<></>);
+            return <></>;
         }
 
         const helpText = renderSettingHelpText(setting, this.props.schema, this.isDisabled(setting));
@@ -1092,7 +1118,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildFileUploadSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || setting.type !== 'fileupload' || !setting.key) {
-            return (<></>);
+            return <></>;
         }
 
         if (this.state[setting.key]) {
@@ -1163,7 +1189,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     buildCustomSetting = (setting: AdminDefinitionSetting) => {
         if (!this.props.schema || !(setting.type === 'custom')) {
-            return (<></>);
+            return <></>;
         }
 
         const label = renderLabel(setting, this.props.schema, this.props.intl);
@@ -1188,7 +1214,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 unRegisterSaveAction={this.unRegisterSaveAction}
                 cancelSubmit={this.cancelSubmit}
                 showConfirm={this.state.showConfirmId === setting.key}
-            />);
+            />
+        );
 
         // Show the plugin custom setting title
         // consistently as other settings with the Setting component
@@ -1274,9 +1301,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
             // Ordinary flat settings stay in SettingsGroup so the gap is between
             // groups, not every individual control.
             const visibleSettings = schema.settings.filter((setting) => !this.isHidden(setting));
-            const settingsSelfRenderPanels = visibleSettings.length > 0 && visibleSettings.every(
-                (setting) => setting.type === Constants.SettingsTypes.TYPE_CUSTOM && !setting.showTitle,
-            );
+            const settingsSelfRenderPanels =
+                visibleSettings.length > 0 && visibleSettings.every((setting) => setting.type === Constants.SettingsTypes.TYPE_CUSTOM && !setting.showTitle);
 
             if (settingsSelfRenderPanels) {
                 return (
@@ -1309,7 +1335,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
                 if (section.component) {
                     const CustomComponent = section.component;
-                    sections.push((
+                    sections.push(
                         <div
                             key={section.key}
                             data-testid={section.key}
@@ -1320,8 +1346,8 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                                 sectionDescription={section.description}
                                 {...section.componentProps}
                             />
-                        </div>
-                    ));
+                        </div>,
+                    );
                     return;
                 }
 
@@ -1429,9 +1455,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 <div className='admin-console__schema-sections'>
                     {header}
                     {'settings' in schema && schema.settings && schema.settings.length > 0 && (
-                        <SettingsGroup container={false}>
-                            {buildSettingsList(schema.settings)}
-                        </SettingsGroup>
+                        <SettingsGroup container={false}>{buildSettingsList(schema.settings)}</SettingsGroup>
                     )}
                     {sections}
                     {footer}
@@ -1448,7 +1472,9 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
         return getConfigFromState(JSON.parse(JSON.stringify(this.props.config)), this.state, schema, this.isDisabled);
     };
 
-    doSubmit = async (getStateFromConfig: (config: Partial<AdminConfig>, schema: AdminDefinitionSubSectionSchema, roles?: Record<string, Role>) => Partial<State>) => {
+    doSubmit = async (
+        getStateFromConfig: (config: Partial<AdminConfig>, schema: AdminDefinitionSubSectionSchema, roles?: Record<string, Role>) => Partial<State>,
+    ) => {
         if (!this.props.schema) {
             return;
         }
@@ -1474,7 +1500,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
             results.push(saveAction());
         }
 
-        const hasSaveActionError = await Promise.all(results).then((values) => values.some(((value) => value.error && value.error.message)));
+        const hasSaveActionError = await Promise.all(results).then((values) => values.some((value) => value.error && value.error.message));
 
         const hasError = this.state.serverError || hasSaveActionError;
         if (hasError) {
@@ -1538,7 +1564,15 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                 if ('isHidden' in setting) {
                     let hidden = false;
                     if (typeof setting.isHidden === 'function') {
-                        hidden = setting.isHidden?.(this.props.config, this.state, this.props.license, this.props.enterpriseReady, this.props.consoleAccess, this.props.cloud, this.props.isCurrentUserSystemAdmin);
+                        hidden = setting.isHidden?.(
+                            this.props.config,
+                            this.state,
+                            this.props.license,
+                            this.props.enterpriseReady,
+                            this.props.consoleAccess,
+                            this.props.cloud,
+                            this.props.isCurrentUserSystemAdmin,
+                        );
                     } else {
                         hidden = Boolean(setting.isHidden);
                     }
@@ -1565,7 +1599,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
 
     render = () => {
         const schema = this.props.schema;
-        if (schema && 'component' in schema && schema.component && (!('settings' in schema))) {
+        if (schema && 'component' in schema && schema.component && !('settings' in schema)) {
             const CustomComponent = schema.component;
             return (
                 <CustomComponent
@@ -1592,9 +1626,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                                     defaultMessage='The plugin you are looking for does not exist.'
                                 />
                             </p>
-                            <Link
-                                to={'plugin_management'}
-                            >
+                            <Link to={'plugin_management'}>
                                 <FormattedMessage
                                     id='admin.plugin.backToPlugins'
                                     defaultMessage='Go back to the Plugins'
@@ -1632,9 +1664,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                         onClick={this.handleSubmit}
                         savingMessage={this.props.intl.formatMessage({id: 'admin.saving', defaultMessage: 'Saving Config...'})}
                     />
-                    <WithTooltip
-                        title={this.state?.serverError ?? ''}
-                    >
+                    <WithTooltip title={this.state?.serverError ?? ''}>
                         <div
                             className='error-message'
                             data-testid='errorMessage'
@@ -1645,7 +1675,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
                                 error={this.state.clientWarning}
                             />
 
-                            <FormError error={this.state.serverError}/>
+                            <FormError error={this.state.serverError} />
                         </div>
                     </WithTooltip>
                 </div>
@@ -1654,11 +1684,7 @@ export class SchemaAdminSettings extends React.PureComponent<SchemaAdminSettings
     };
 }
 
-export const renderLabel = (
-    setting: AdminDefinitionSetting,
-    schema: AdminDefinitionSubSectionSchema | null,
-    intl: IntlShape,
-) => {
+export const renderLabel = (setting: AdminDefinitionSetting, schema: AdminDefinitionSubSectionSchema | null, intl: IntlShape) => {
     if (!schema || !setting.label) {
         return '';
     }
@@ -1670,11 +1696,7 @@ export const renderLabel = (
     return intl.formatMessage(setting.label);
 };
 
-export const renderSettingHelpText = (
-    setting: AdminDefinitionSetting,
-    schema: AdminDefinitionSubSectionSchema | null,
-    isDisabled: boolean,
-) => {
+export const renderSettingHelpText = (setting: AdminDefinitionSetting, schema: AdminDefinitionSubSectionSchema | null, isDisabled: boolean) => {
     if (!schema || setting.type === 'banner' || !setting.help_text) {
         return <span>{''}</span>;
     }

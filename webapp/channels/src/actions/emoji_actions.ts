@@ -45,12 +45,14 @@ export function setUserSkinTone(skin: string): ActionFuncAsync {
     return (dispatch, getState) => {
         const state = getState();
         const currentUserId = getCurrentUserId(state);
-        const skinTonePreference = [{
-            user_id: currentUserId,
-            name: Preferences.EMOJI_SKINTONE,
-            category: Preferences.CATEGORY_EMOJI,
-            value: skin,
-        }];
+        const skinTonePreference = [
+            {
+                user_id: currentUserId,
+                name: Preferences.EMOJI_SKINTONE,
+                category: Preferences.CATEGORY_EMOJI,
+                value: skin,
+            },
+        ];
         return dispatch(savePreferences(currentUserId, skinTonePreference));
     };
 }
@@ -98,11 +100,13 @@ export function addRecentEmojis(aliases: string[]): ActionFunc {
         }
 
         // sort emojis by count in the ascending order
-        updatedRecentEmojis.sort(
-            (emojiA, emojiB) => emojiA.usageCount - emojiB.usageCount,
-        );
+        updatedRecentEmojis.sort((emojiA, emojiB) => emojiA.usageCount - emojiB.usageCount);
 
-        dispatch(savePreferences(currentUserId, [{category: Constants.Preferences.RECENT_EMOJIS, name: currentUserId, user_id: currentUserId, value: JSON.stringify(updatedRecentEmojis)}]));
+        dispatch(
+            savePreferences(currentUserId, [
+                {category: Constants.Preferences.RECENT_EMOJIS, name: currentUserId, user_id: currentUserId, value: JSON.stringify(updatedRecentEmojis)},
+            ]),
+        );
 
         return {data: true};
     };
@@ -234,7 +238,16 @@ export function migrateRecentEmojis(): ActionFuncAsync {
                 const parsedRecentEmojisFromLocalStorage = JSON.parse(recentEmojisFromLocalStorage) as string[];
                 const toSetRecentEmojiData = parsedRecentEmojisFromLocalStorage.map((emojiName) => ({name: emojiName, usageCount: 1}));
                 if (toSetRecentEmojiData.length > 0) {
-                    dispatch(savePreferences(currentUserId, [{category: Constants.Preferences.RECENT_EMOJIS, name: currentUserId, user_id: currentUserId, value: JSON.stringify(toSetRecentEmojiData)}]));
+                    dispatch(
+                        savePreferences(currentUserId, [
+                            {
+                                category: Constants.Preferences.RECENT_EMOJIS,
+                                name: currentUserId,
+                                user_id: currentUserId,
+                                value: JSON.stringify(toSetRecentEmojiData),
+                            },
+                        ]),
+                    );
                 }
                 return {data: parsedRecentEmojisFromLocalStorage};
             }

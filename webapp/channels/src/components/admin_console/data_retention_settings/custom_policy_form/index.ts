@@ -48,17 +48,20 @@ function mapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            fetchPolicy,
-            fetchPolicyTeams,
-            createDataRetentionCustomPolicy,
-            updateDataRetentionCustomPolicy,
-            addDataRetentionCustomPolicyTeams,
-            removeDataRetentionCustomPolicyTeams,
-            addDataRetentionCustomPolicyChannels,
-            removeDataRetentionCustomPolicyChannels,
-            setNavigationBlocked,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                fetchPolicy,
+                fetchPolicyTeams,
+                createDataRetentionCustomPolicy,
+                updateDataRetentionCustomPolicy,
+                addDataRetentionCustomPolicyTeams,
+                removeDataRetentionCustomPolicyTeams,
+                addDataRetentionCustomPolicyChannels,
+                removeDataRetentionCustomPolicyChannels,
+                setNavigationBlocked,
+            },
+            dispatch,
+        ),
     };
 }
 

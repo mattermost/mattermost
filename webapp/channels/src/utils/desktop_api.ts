@@ -111,11 +111,7 @@ export class DesktopAppAPI {
             return window.desktopAPI.getAppInfo();
         }
 
-        return this.invokeWithMessaging<void, {name: string; version: string}>(
-            'webapp-ready',
-            undefined,
-            'register-desktop',
-        );
+        return this.invokeWithMessaging<void, {name: string; version: string}>('webapp-ready', undefined, 'register-desktop');
     };
 
     /**********************
@@ -227,15 +223,7 @@ export class DesktopAppAPI {
      * One-ways
      */
 
-    dispatchNotification = async (
-        title: string,
-        body: string,
-        channelId: string,
-        teamId: string,
-        silent: boolean,
-        soundName: string,
-        url: string,
-    ) => {
+    dispatchNotification = async (title: string, body: string, channelId: string, teamId: string, silent: boolean, soundName: string, url: string) => {
         if (window.desktopAPI?.sendNotification) {
             const result = await window.desktopAPI.sendNotification(title, body, channelId, teamId, url, silent, soundName);
             return result ?? {status: 'unsupported', reason: 'desktop_app_unsupported'};
@@ -340,11 +328,7 @@ export class DesktopAppAPI {
     /**
      * @deprecated
      */
-    private invokeWithMessaging = <T, T2>(
-        sendChannel: string,
-        sendData?: T,
-        receiveChannel?: string,
-    ) => {
+    private invokeWithMessaging = <T, T2>(sendChannel: string, sendData?: T, receiveChannel?: string) => {
         return new Promise<T2>((resolve) => {
             /* create and register a temporary listener if necessary */
             const response = ({origin, data: {type, message}}: {origin: string; data: {type: string; message: T2}}) => {
@@ -364,10 +348,7 @@ export class DesktopAppAPI {
             };
 
             window.addEventListener('message', response);
-            window.postMessage(
-                {type: sendChannel, message: sendData},
-                window.location.origin,
-            );
+            window.postMessage({type: sendChannel, message: sendData}, window.location.origin);
         });
     };
 }

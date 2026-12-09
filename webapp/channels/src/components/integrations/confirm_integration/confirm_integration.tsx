@@ -36,8 +36,8 @@ type Props = {
 const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks, outgoingHooks, bots, outgoingOAuthConnections}: Props): JSX.Element | null => {
     const history = useHistory();
 
-    const type = (new URLSearchParams(location.search)).get('type') || '';
-    const id = (new URLSearchParams(location.search)).get('id') || '';
+    const type = new URLSearchParams(location.search).get('type') || '';
+    const id = new URLSearchParams(location.search).get('id') || '';
 
     useEffect(() => {
         window.addEventListener('keypress', handleKeyPress);
@@ -51,7 +51,9 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
     const takenBotToken = useRef<{id: string; token?: string}>(undefined);
     const [takenToken, setTakenToken] = useState<{id: string; token?: string}>();
     const botToken = takenToken?.id === id ? takenToken : undefined;
-    const [botCreateWarnings, setBotCreateWarnings] = useState<BotCreateWarnings | undefined>(() => (isBotConfirmation ? parseBotCreateWarnings(location.search) : undefined));
+    const [botCreateWarnings, setBotCreateWarnings] = useState<BotCreateWarnings | undefined>(() =>
+        isBotConfirmation ? parseBotCreateWarnings(location.search) : undefined,
+    );
 
     useEffect(() => {
         if (takenBotToken.current?.id !== id) {
@@ -296,7 +298,7 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                 />
                 {!isPublicClient && (
                     <>
-                        <br/>
+                        <br />
                         <FormattedMessage
                             id='add_oauth_app.clientSecret'
                             defaultMessage='<b>Client Secret</b>: {secret}'
@@ -379,7 +381,7 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                         b: (chunks) => <b>{chunks}</b>,
                     }}
                 />
-                <br/>
+                <br />
                 <FormattedMessage
                     id='add_outgoing_oauth_connection.clientSecret'
                     defaultMessage='<b>Client Secret</b>: ********'
@@ -408,7 +410,7 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                         iconButtonProps={{size: 'x-small'}}
                         testId='copyText'
                     />
-                    <br/>
+                    <br />
                     <FormattedMessage
                         id='add_outgoing_oauth_connection.password'
                         defaultMessage='<b>Password</b>: {password}'
@@ -497,8 +499,8 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
                     iconButtonProps={{size: 'x-small'}}
                     testId='copyText'
                 />
-                <br/>
-                <br/>
+                <br />
+                <br />
                 <FormattedMessage
                     id='add_outgoing_webhook.token.message'
                     defaultMessage='Make sure to add this bot account to teams and channels you want it to interact in. See <link>documentation</link> to learn more.'
@@ -523,9 +525,7 @@ const ConfirmIntegration = ({team, location, commands, oauthApps, incomingHooks,
     return (
         <div className='backstage-content row'>
             <BackstageHeader>
-                <Link to={'/' + team.name + '/integrations/' + type}>
-                    {headerText}
-                </Link>
+                <Link to={'/' + team.name + '/integrations/' + type}>{headerText}</Link>
                 <FormattedMessage
                     id='integrations.add'
                     defaultMessage='Add'

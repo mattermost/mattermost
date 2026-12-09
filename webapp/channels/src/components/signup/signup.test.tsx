@@ -24,13 +24,13 @@ let mockConfig: Partial<ClientConfig>;
 let mockDispatch = jest.fn();
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useSelector: (selector: (state: typeof mockState) => unknown) => selector(mockState),
     useDispatch: () => mockDispatch,
 }));
 
 jest.mock('react-router-dom', () => ({
-    ...jest.requireActual('react-router-dom') as typeof import('react-router-dom'),
+    ...(jest.requireActual('react-router-dom') as typeof import('react-router-dom')),
     useLocation: () => mockLocation,
     useHistory: () => ({
         push: mockHistoryPush,
@@ -38,7 +38,7 @@ jest.mock('react-router-dom', () => ({
 }));
 
 jest.mock('mattermost-redux/selectors/entities/general', () => ({
-    ...jest.requireActual('mattermost-redux/selectors/entities/general') as typeof import('mattermost-redux/selectors/entities/general'),
+    ...(jest.requireActual('mattermost-redux/selectors/entities/general') as typeof import('mattermost-redux/selectors/entities/general')),
     getLicense: () => mockLicense,
     getConfig: () => mockConfig,
 }));
@@ -46,7 +46,7 @@ jest.mock('mattermost-redux/selectors/entities/general', () => ({
 let mockCurrentUserId = '';
 
 jest.mock('mattermost-redux/selectors/entities/users', () => ({
-    ...jest.requireActual('mattermost-redux/selectors/entities/users') as typeof import('mattermost-redux/selectors/entities/users'),
+    ...(jest.requireActual('mattermost-redux/selectors/entities/users') as typeof import('mattermost-redux/selectors/entities/users')),
     getCurrentUserId: () => mockCurrentUserId,
 }));
 
@@ -56,18 +56,18 @@ jest.mock('actions/global_actions', () => ({
 }));
 
 jest.mock('actions/team_actions', () => ({
-    ...jest.requireActual('actions/team_actions') as typeof import('actions/team_actions'),
+    ...(jest.requireActual('actions/team_actions') as typeof import('actions/team_actions')),
     addUserToTeamFromInvite: jest.fn().mockResolvedValue({data: {}}),
     addUsersToTeamFromInvite: jest.fn().mockResolvedValue({name: 'teamName'}),
 }));
 
 jest.mock('mattermost-redux/actions/users', () => ({
-    ...jest.requireActual('mattermost-redux/actions/users') as typeof import('mattermost-redux/actions/users'),
+    ...(jest.requireActual('mattermost-redux/actions/users') as typeof import('mattermost-redux/actions/users')),
     createUser: jest.fn().mockResolvedValue({data: {}}),
 }));
 
 jest.mock('actions/views/login', () => ({
-    ...jest.requireActual('actions/views/login') as typeof import('actions/views/login'),
+    ...(jest.requireActual('actions/views/login') as typeof import('actions/views/login')),
     loginById: jest.fn().mockResolvedValue({data: {}}),
 }));
 
@@ -157,14 +157,13 @@ describe('components/signup/Signup', () => {
     it('should create user, log in and redirect to invite teamname', async () => {
         mockLocation.search = 'd=%7B"name"%3A"teamName"%7D';
 
-        mockDispatch = jest.fn().
-            mockResolvedValueOnce({}). // removeGlobalItem
-            mockResolvedValueOnce({data: {id: 'userId', password: 'password', email: 'jdoe@mm.com}'}}). // createUser
-            mockResolvedValueOnce({error: {server_error_id: 'api.user.login.not_verified.app_error'}}); // loginById
+        mockDispatch = jest
+            .fn()
+            .mockResolvedValueOnce({}) // removeGlobalItem
+            .mockResolvedValueOnce({data: {id: 'userId', password: 'password', email: 'jdoe@mm.com}'}}) // createUser
+            .mockResolvedValueOnce({error: {server_error_id: 'api.user.login.not_verified.app_error'}}); // loginById
 
-        renderWithContext(
-            <Signup/>,
-        );
+        renderWithContext(<Signup />);
 
         const emailInput = screen.getByLabelText('Email address');
         const usernameInput = screen.getByLabelText('Choose a Username');
@@ -188,17 +187,19 @@ describe('components/signup/Signup', () => {
     });
 
     it('should prefill and lock the username when pre-set by the inviter', () => {
-        mockLocation.search = 'd=' + encodeURIComponent(JSON.stringify({
-            email: 'dave.roberts@gmail.com',
-            name: 'teamName',
-            username: 'dave.roberts',
-            first_name: 'Dave',
-            last_name: 'Roberts',
-        }));
+        mockLocation.search =
+            'd=' +
+            encodeURIComponent(
+                JSON.stringify({
+                    email: 'dave.roberts@gmail.com',
+                    name: 'teamName',
+                    username: 'dave.roberts',
+                    first_name: 'Dave',
+                    last_name: 'Roberts',
+                }),
+            );
 
-        renderWithContext(
-            <Signup/>,
-        );
+        renderWithContext(<Signup />);
 
         const usernameInput = screen.getByLabelText('Choose a Username');
         expect(usernameInput).toHaveValue('dave.roberts');
@@ -208,20 +209,28 @@ describe('components/signup/Signup', () => {
     });
 
     it('should focus the first editable field when signup values are pre-set', () => {
-        mockLocation.search = 'd=' + encodeURIComponent(JSON.stringify({
-            email: 'dave.roberts@gmail.com',
-        }));
-        const {unmount} = renderWithContext(<Signup/>);
+        mockLocation.search =
+            'd=' +
+            encodeURIComponent(
+                JSON.stringify({
+                    email: 'dave.roberts@gmail.com',
+                }),
+            );
+        const {unmount} = renderWithContext(<Signup />);
 
         expect(screen.getByLabelText('Email address')).toBeDisabled();
         expect(screen.getByLabelText('Choose a Username')).toHaveFocus();
 
         unmount();
-        mockLocation.search = 'd=' + encodeURIComponent(JSON.stringify({
-            email: 'dave.roberts@gmail.com',
-            username: 'dave.roberts',
-        }));
-        renderWithContext(<Signup/>);
+        mockLocation.search =
+            'd=' +
+            encodeURIComponent(
+                JSON.stringify({
+                    email: 'dave.roberts@gmail.com',
+                    username: 'dave.roberts',
+                }),
+            );
+        renderWithContext(<Signup />);
 
         expect(screen.getByLabelText('Email address')).toBeDisabled();
         expect(screen.getByLabelText('Choose a Username')).toBeDisabled();
@@ -229,17 +238,21 @@ describe('components/signup/Signup', () => {
     });
 
     it('should show an invalid invite state when a pre-set username becomes unavailable', async () => {
-        mockLocation.search = 'd=' + encodeURIComponent(JSON.stringify({
-            email: 'dave.roberts@gmail.com',
-            username: 'dave.roberts',
-        }));
+        mockLocation.search =
+            'd=' +
+            encodeURIComponent(
+                JSON.stringify({
+                    email: 'dave.roberts@gmail.com',
+                    username: 'dave.roberts',
+                }),
+            );
         mockDispatch = jest.fn().mockResolvedValue({
             error: {
                 server_error_id: 'app.user.save.username_exists.app_error',
                 message: 'Username already exists',
             },
         });
-        renderWithContext(<Signup/>);
+        renderWithContext(<Signup />);
 
         await userEvent.type(screen.getByLabelText('Choose a Password'), 'password123');
         await userEvent.click(screen.getByRole('checkbox', {name: /terms and privacy policy checkbox/i}));
@@ -251,28 +264,32 @@ describe('components/signup/Signup', () => {
     });
 
     it('should show the pre-set name line with only a first name', () => {
-        mockLocation.search = 'd=' + encodeURIComponent(JSON.stringify({
-            email: 'dave.roberts@gmail.com',
-            first_name: 'Dave',
-        }));
+        mockLocation.search =
+            'd=' +
+            encodeURIComponent(
+                JSON.stringify({
+                    email: 'dave.roberts@gmail.com',
+                    first_name: 'Dave',
+                }),
+            );
 
-        renderWithContext(
-            <Signup/>,
-        );
+        renderWithContext(<Signup />);
 
         expect(screen.getByLabelText('Choose a Username')).not.toBeDisabled();
         expect(screen.getByTestId('signup-body-card-preset-name')).toHaveTextContent("You'll join as Dave.");
     });
 
     it('should keep the username editable without pre-set profile data', () => {
-        mockLocation.search = 'd=' + encodeURIComponent(JSON.stringify({
-            email: 'dave.roberts@gmail.com',
-            name: 'teamName',
-        }));
+        mockLocation.search =
+            'd=' +
+            encodeURIComponent(
+                JSON.stringify({
+                    email: 'dave.roberts@gmail.com',
+                    name: 'teamName',
+                }),
+            );
 
-        renderWithContext(
-            <Signup/>,
-        );
+        renderWithContext(<Signup />);
 
         expect(screen.getByLabelText('Choose a Username')).not.toBeDisabled();
         expect(screen.queryByTestId('signup-body-card-preset-name')).not.toBeInTheDocument();
@@ -280,14 +297,13 @@ describe('components/signup/Signup', () => {
     });
 
     it('should create user, log in and redirect to default team', async () => {
-        mockDispatch = jest.fn().
-            mockResolvedValueOnce({}). // removeGlobalItem
-            mockResolvedValueOnce({data: {id: 'userId', password: 'password', email: 'jdoe@mm.com}'}}). // createUser
-            mockResolvedValueOnce({}); // loginById
+        mockDispatch = jest
+            .fn()
+            .mockResolvedValueOnce({}) // removeGlobalItem
+            .mockResolvedValueOnce({data: {id: 'userId', password: 'password', email: 'jdoe@mm.com}'}}) // createUser
+            .mockResolvedValueOnce({}); // loginById
 
-        renderWithContext(
-            <Signup/>,
-        );
+        renderWithContext(<Signup />);
 
         const emailInput = screen.getByLabelText('Email address');
         const usernameInput = screen.getByLabelText('Choose a Username');
@@ -311,7 +327,7 @@ describe('components/signup/Signup', () => {
     });
 
     it('should focus email input when email validation fails', async () => {
-        renderWithContext(<Signup/>, mockState);
+        renderWithContext(<Signup />, mockState);
 
         const emailInput = screen.getByLabelText('Email address');
         const usernameInput = screen.getByLabelText('Choose a Username');
@@ -335,7 +351,7 @@ describe('components/signup/Signup', () => {
     });
 
     it('should focus password input when password validation fails', async () => {
-        renderWithContext(<Signup/>, mockState);
+        renderWithContext(<Signup />, mockState);
 
         const emailInput = screen.getByLabelText('Email address');
         const usernameInput = screen.getByLabelText('Choose a Username');
@@ -359,15 +375,17 @@ describe('components/signup/Signup', () => {
     });
 
     it('should focus username input when server returns username exists error', async () => {
-        mockDispatch = jest.fn().mockImplementation(() => Promise.resolve({
-            data: {},
-            error: {
-                server_error_id: 'app.user.save.username_exists.app_error',
-                message: 'Username already exists',
-            },
-        }));
+        mockDispatch = jest.fn().mockImplementation(() =>
+            Promise.resolve({
+                data: {},
+                error: {
+                    server_error_id: 'app.user.save.username_exists.app_error',
+                    message: 'Username already exists',
+                },
+            }),
+        );
 
-        renderWithContext(<Signup/>, mockState);
+        renderWithContext(<Signup />, mockState);
 
         const emailInput = screen.getByLabelText('Email address');
         const usernameInput = screen.getByLabelText('Choose a Username');
@@ -394,13 +412,12 @@ describe('components/signup/Signup', () => {
         mockLocation.search = '?id=ppni7a9t87fn3j4d56rwocdctc';
         mockCurrentUserId = 'user1'; // Simulate logged-in user
 
-        mockDispatch = jest.fn().
-            mockResolvedValueOnce({}). // removeGlobalItem in useEffect
-            mockResolvedValueOnce({data: {name: 'teamName'}}); // addUserToTeamFromInvite
+        mockDispatch = jest
+            .fn()
+            .mockResolvedValueOnce({}) // removeGlobalItem in useEffect
+            .mockResolvedValueOnce({data: {name: 'teamName'}}); // addUserToTeamFromInvite
 
-        renderWithContext(
-            <Signup/>,
-        );
+        renderWithContext(<Signup />);
 
         await waitFor(() => {
             expect(mockHistoryPush).toHaveBeenCalledWith('/teamName/channels/town-square');
@@ -411,16 +428,17 @@ describe('components/signup/Signup', () => {
         mockLocation.search = '?id=ppni7a9t87fn3j4d56rwocdctc';
         mockCurrentUserId = 'user1'; // Simulate logged-in user
 
-        mockDispatch = jest.fn().
-            mockResolvedValueOnce({}). // removeGlobalItem in useEffect
-            mockResolvedValueOnce({
+        mockDispatch = jest
+            .fn()
+            .mockResolvedValueOnce({}) // removeGlobalItem in useEffect
+            .mockResolvedValueOnce({
                 error: {
                     server_error_id: 'api.team.add_user_to_team_from_invite.invalid.app_error',
                     message: 'Invalid invite',
                 },
             }); // addUserToTeamFromInvite with error
 
-        renderWithContext(<Signup/>, mockState);
+        renderWithContext(<Signup />, mockState);
 
         await waitFor(() => {
             expect(mockHistoryPush).not.toHaveBeenCalled();
@@ -432,9 +450,7 @@ describe('components/signup/Signup', () => {
         mockConfig.TermsOfServiceLink = 'https://mattermost.com/terms';
         mockConfig.PrivacyPolicyLink = 'https://mattermost.com/privacy';
 
-        const {container: signupContainer} = renderWithContext(
-            <Signup/>,
-        );
+        const {container: signupContainer} = renderWithContext(<Signup />);
 
         const checkInput = screen.getByRole('checkbox', {name: /terms and privacy policy checkbox/i});
         expect(checkInput).toHaveAttribute('type', 'checkbox');
@@ -444,7 +460,7 @@ describe('components/signup/Signup', () => {
     });
 
     it('should require terms acceptance before enabling submit button', async () => {
-        renderWithContext(<Signup/>, mockState);
+        renderWithContext(<Signup />, mockState);
 
         const emailInput = screen.getByLabelText('Email address');
         const usernameInput = screen.getByLabelText('Choose a Username');

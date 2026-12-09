@@ -98,8 +98,8 @@ export default function BotAttributesSection({
                     disabled: triggerDisabled,
                     children: (
                         <>
-                            <FormattedMessage {...messages.add}/>
-                            <ChevronDownIcon size={16}/>
+                            <FormattedMessage {...messages.add} />
+                            <ChevronDownIcon size={16} />
                         </>
                     ),
                 }}
@@ -108,15 +108,17 @@ export default function BotAttributesSection({
                     'aria-label': formatMessage(messages.add),
                 }}
             >
-                {addableFields.length > 0 ? addableFields.map((field) => (
-                    <Menu.Item
-                        key={field.id}
-                        id={`botAttributesAdd-${field.id}`}
-                        data-testid={`botAttributesAdd-${field.id}`}
-                        onClick={() => onAdd(field.id)}
-                        labels={<span>{getUserPropertyFieldLabel(field)}</span>}
-                    />
-                )) : (
+                {addableFields.length > 0 ? (
+                    addableFields.map((field) => (
+                        <Menu.Item
+                            key={field.id}
+                            id={`botAttributesAdd-${field.id}`}
+                            data-testid={`botAttributesAdd-${field.id}`}
+                            onClick={() => onAdd(field.id)}
+                            labels={<span>{getUserPropertyFieldLabel(field)}</span>}
+                        />
+                    ))
+                ) : (
                     <Menu.Item
                         id='botAttributesNoneAvailable'
                         data-testid='botAttributesNoneAvailable'
@@ -129,7 +131,7 @@ export default function BotAttributesSection({
                         }
                     />
                 )}
-                {canEditAdminManaged && <Menu.Separator/>}
+                {canEditAdminManaged && <Menu.Separator />}
                 {canEditAdminManaged && (
                     <Menu.LinkItem
                         id='botAttributesManage'
@@ -149,61 +151,61 @@ export default function BotAttributesSection({
 
     let body: React.ReactNode;
     switch (status) {
-    case 'loading':
-        body = renderAddMenu(true);
-        break;
-    case 'error':
-        body = (
-            <div
-                className='BotAttributesSection__error'
-                data-testid='botAttributesLoadError'
-            >
-                <span role='alert'>
-                    <FormattedMessage
-                        id='bots.attributes.load_failed'
-                        defaultMessage='Attributes could not be loaded.'
-                    />
-                </span>
-                <Button
-                    type='button'
-                    emphasis='tertiary'
-                    size='sm'
-                    ref={retryButtonRef}
-                    data-testid='botAttributesRetry'
-                    onClick={handleRetry}
+        case 'loading':
+            body = renderAddMenu(true);
+            break;
+        case 'error':
+            body = (
+                <div
+                    className='BotAttributesSection__error'
+                    data-testid='botAttributesLoadError'
                 >
-                    <FormattedMessage
-                        id='bots.attributes.retry'
-                        defaultMessage='Try again'
-                    />
-                </Button>
-            </div>
-        );
-        break;
-    case 'ready':
-        body = (
-            <>
-                {rowFields.length > 0 && (
-                    <UserAttributeFields
-                        fields={rowFields}
-                        values={values}
-                        errors={formattedErrors}
-                        onChange={onChange}
-                        disabled={disabled}
-                        canEditAdminManaged={canEditAdminManaged}
-                        onRemove={handleRemove}
-                        isRemovable={(field) => isRowRemovable(field, initialValues)}
-                        testIdPrefix='bot-attribute'
-                    />
-                )}
-                {renderAddMenu(disabled)}
-            </>
-        );
-        break;
-    default: {
-        const unhandled: never = status;
-        return unhandled;
-    }
+                    <span role='alert'>
+                        <FormattedMessage
+                            id='bots.attributes.load_failed'
+                            defaultMessage='Attributes could not be loaded.'
+                        />
+                    </span>
+                    <Button
+                        type='button'
+                        emphasis='tertiary'
+                        size='sm'
+                        ref={retryButtonRef}
+                        data-testid='botAttributesRetry'
+                        onClick={handleRetry}
+                    >
+                        <FormattedMessage
+                            id='bots.attributes.retry'
+                            defaultMessage='Try again'
+                        />
+                    </Button>
+                </div>
+            );
+            break;
+        case 'ready':
+            body = (
+                <>
+                    {rowFields.length > 0 && (
+                        <UserAttributeFields
+                            fields={rowFields}
+                            values={values}
+                            errors={formattedErrors}
+                            onChange={onChange}
+                            disabled={disabled}
+                            canEditAdminManaged={canEditAdminManaged}
+                            onRemove={handleRemove}
+                            isRemovable={(field) => isRowRemovable(field, initialValues)}
+                            testIdPrefix='bot-attribute'
+                        />
+                    )}
+                    {renderAddMenu(disabled)}
+                </>
+            );
+            break;
+        default: {
+            const unhandled: never = status;
+            return unhandled;
+        }
     }
 
     return (

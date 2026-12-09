@@ -21,7 +21,14 @@ import {isProductRailEnabled} from 'mattermost-redux/selectors/entities/general'
 import {getCurrentTeam, getMyTeams} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
-import {productRailPathsLoaded, productRailPathViewed, setProductRailItemHidden, setProductRailOrder, setProductRailSection, setTeamSidebarHidden} from 'actions/views/product_rail';
+import {
+    productRailPathsLoaded,
+    productRailPathViewed,
+    setProductRailItemHidden,
+    setProductRailOrder,
+    setProductRailSection,
+    setTeamSidebarHidden,
+} from 'actions/views/product_rail';
 import {selectProducts} from 'selectors/products';
 import {
     getBoardChannelIds,
@@ -57,12 +64,14 @@ const messages = defineMessages({
     ariaLabel: {
         id: 'product_rail.ariaLabel',
         defaultMessage: 'Product navigation',
-        description: 'Accessible name for the vertical navigation rail beside the team sidebar that switches between Channels and products such as Boards and Playbooks.',
+        description:
+            'Accessible name for the vertical navigation rail beside the team sidebar that switches between Channels and products such as Boards and Playbooks.',
     },
     channels: {
         id: 'product_rail.channels',
         defaultMessage: 'Channels',
-        description: 'Label under the Channels icon in the product navigation rail. Clicking it shows only channels and direct messages in the left sidebar, leaving out boards.',
+        description:
+            'Label under the Channels icon in the product navigation rail. Clicking it shows only channels and direct messages in the left sidebar, leaving out boards.',
     },
     boards: {
         id: 'product_rail.boards',
@@ -72,22 +81,26 @@ const messages = defineMessages({
     more: {
         id: 'product_rail.more',
         defaultMessage: 'More',
-        description: 'Label under the three-dots item at the end of the product navigation rail. It opens a menu of the products the user unpinned from the rail.',
+        description:
+            'Label under the three-dots item at the end of the product navigation rail. It opens a menu of the products the user unpinned from the rail.',
     },
     moreMenuLabel: {
         id: 'product_rail.moreMenu.label',
         defaultMessage: 'More products',
-        description: 'Accessible name of the menu opened from the More item of the product navigation rail, listing the products the user unpinned from the rail.',
+        description:
+            'Accessible name of the menu opened from the More item of the product navigation rail, listing the products the user unpinned from the rail.',
     },
     moreLabelWithMentions: {
         id: 'product_rail.moreMenu.labelWithMentions',
         defaultMessage: 'More products, {count, plural, one {# mention} other {# mentions}}',
-        description: 'Accessible name of the More item at the end of the product navigation rail when its unpinned products have mentions. {count} is their total, shown in a badge on it.',
+        description:
+            'Accessible name of the More item at the end of the product navigation rail when its unpinned products have mentions. {count} is their total, shown in a badge on it.',
     },
     moreLabelWithUnreads: {
         id: 'product_rail.moreMenu.labelWithUnreads',
         defaultMessage: 'More products, unread activity',
-        description: 'Accessible name of the More item at the end of the product navigation rail when its unpinned products have unread activity but no mentions, shown as a dot on it.',
+        description:
+            'Accessible name of the More item at the end of the product navigation rail when its unpinned products have unread activity but no mentions, shown as a dot on it.',
     },
     itemMenuLabel: {
         id: 'product_rail.itemMenu.label',
@@ -97,22 +110,26 @@ const messages = defineMessages({
     unpin: {
         id: 'product_rail.itemMenu.unpin',
         defaultMessage: 'Unpin',
-        description: 'Item in the right-click menu of a product, such as Boards or Playbooks, in the product navigation rail. It takes the product off the rail and into the More menu at the end of it.',
+        description:
+            'Item in the right-click menu of a product, such as Boards or Playbooks, in the product navigation rail. It takes the product off the rail and into the More menu at the end of it.',
     },
     pin: {
         id: 'product_rail.itemMenu.pin',
         defaultMessage: 'Pin',
-        description: 'Item in the right-click menu of an unpinned product, shown in the product navigation rail only while it is open. It pins the product back on the rail, out of the More menu.',
+        description:
+            'Item in the right-click menu of an unpinned product, shown in the product navigation rail only while it is open. It pins the product back on the rail, out of the More menu.',
     },
     showTeamSidebar: {
         id: 'product_rail.showTeamSidebar',
         defaultMessage: 'Show team sidebar',
-        description: 'Tooltip and accessible name of the button at the bottom of the product navigation rail, shown while the team sidebar is hidden. It brings the team sidebar back.',
+        description:
+            'Tooltip and accessible name of the button at the bottom of the product navigation rail, shown while the team sidebar is hidden. It brings the team sidebar back.',
     },
     pinProduct: {
         id: 'product_rail.moreMenu.pin',
         defaultMessage: 'Pin {name}',
-        description: 'Accessible name of the pin button at the end of a row in the More menu of the product navigation rail. {name} is the product, such as Playbooks. It pins the product back on the rail.',
+        description:
+            'Accessible name of the pin button at the end of a row in the More menu of the product navigation rail. {name} is the product, such as Playbooks. It pins the product back on the rail.',
     },
 });
 
@@ -138,8 +155,7 @@ const defaultProductRank = (product: ProductComponent) => {
 // best-effort: without storage, the rail just starts from each item's default again.
 const lastPathsStorageKey = (userId: string) => `product_rail_last_paths_${userId}`;
 
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-    typeof value === 'object' && value !== null && !Array.isArray(value);
+const isPlainObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function readSavedLastPaths(userId: string): Record<string, Record<string, string>> {
     try {
@@ -283,7 +299,7 @@ export default function ProductRail() {
         if (enabled && viewedTab && currentTeamId && !inThreads) {
             // A channel or board moves the sidebar to its section.
             const followsKind = (viewedTab === 'boards' || viewedTab === 'channels') && !boardViewedInChannels;
-            dispatch(productRailPathViewed(viewedTab, currentTeamId, viewedPath, section && followsKind ? viewedTab as ProductRailSection : undefined));
+            dispatch(productRailPathViewed(viewedTab, currentTeamId, viewedPath, section && followsKind ? (viewedTab as ProductRailSection) : undefined));
         }
     }, [dispatch, enabled, viewedTab, currentTeamId, viewedPath, section !== null, boardViewedInChannels, boardsShownInChannels, inThreads]);
 
@@ -311,7 +327,7 @@ export default function ProductRail() {
         let icon: React.ReactNode = product.switcherIcon;
         if (typeof product.switcherIcon === 'string') {
             const Icon = glyphMap[product.switcherIcon as IconGlyphTypes];
-            icon = Icon ? <Icon size={20}/> : null;
+            icon = Icon ? <Icon size={20} /> : null;
         }
 
         // The order and pinned preferences name a product by its plugin and base URL: its id changes
@@ -346,11 +362,13 @@ export default function ProductRail() {
     // With boards split off, Channels shows the rest of the sidebar; without, it's all of it.
     if (section) {
         // While Channels lists boards too, its badge counts them as well.
-        const channelsUnreads = boardsShownInChannels ? {
-            mentions: sectionUnreads.channels.mentions + sectionUnreads.boards.mentions,
-            hasUrgent: sectionUnreads.channels.hasUrgent || sectionUnreads.boards.hasUrgent,
-            unread: sectionUnreads.channels.unread || sectionUnreads.boards.unread,
-        } : sectionUnreads.channels;
+        const channelsUnreads = boardsShownInChannels
+            ? {
+                  mentions: sectionUnreads.channels.mentions + sectionUnreads.boards.mentions,
+                  hasUrgent: sectionUnreads.channels.hasUrgent || sectionUnreads.boards.hasUrgent,
+                  unread: sectionUnreads.channels.unread || sectionUnreads.boards.unread,
+              }
+            : sectionUnreads.channels;
         const channelsPath = lastChannelPath ?? `/${currentTeam.name}/channels/${defaultChannelName}`;
 
         // Return to the last board, else open the first one. With none to open, Boards shows what
@@ -366,7 +384,7 @@ export default function ProductRail() {
             elementId: 'product-rail-item-channels',
             to: channelsPath,
             onClick: () => dispatch(setProductRailSection('channels')),
-            icon: <ProductChannelsIcon size={20}/>,
+            icon: <ProductChannelsIcon size={20} />,
             label: formatMessage(messages.channels),
             active: inChannelsProduct && section === 'channels',
             ...channelsUnreads,
@@ -376,7 +394,7 @@ export default function ProductRail() {
             elementId: 'product-rail-item-boards',
             to: boardsTo,
             onClick: () => dispatch(setProductRailSection('boards')),
-            icon: <ProductBoardsIcon size={20}/>,
+            icon: <ProductBoardsIcon size={20} />,
             label: formatMessage(messages.boards),
             active: inChannelsProduct && section === 'boards',
             hideable: true,
@@ -390,7 +408,7 @@ export default function ProductRail() {
             // Not the team's root, which can redirect to Threads if that's where the user last was in
             // the team, making Channels lead back into Threads.
             to: lastChannelPath ?? `/${currentTeam.name}/channels/${defaultChannelName}`,
-            icon: <ProductChannelsIcon size={20}/>,
+            icon: <ProductChannelsIcon size={20} />,
             label: formatMessage(messages.channels),
             active: inChannelsProduct,
 
@@ -409,22 +427,29 @@ export default function ProductRail() {
     // A bare plugin id names all of the plugin's products, so changing one's pinned state needs the others'.
     for (const entry of entries) {
         if (entry.aliases?.length) {
-            entry.aliasPeers = entries.filter((other) => other !== entry && other.aliases?.some((alias) => entry.aliases!.includes(alias))).map((other) => other.itemId);
+            entry.aliasPeers = entries
+                .filter((other) => other !== entry && other.aliases?.some((alias) => entry.aliases!.includes(alias)))
+                .map((other) => other.itemId);
         }
     }
 
     // The user's order goes first; items it doesn't name yet (a newly installed product, say)
     // follow in their default order.
     const orderIndex = new Map(itemOrder.map((itemId, index) => [itemId, index]));
-    const orderedEntries = entries.
-        map((entry, defaultIndex) => ({entry, rank: [entry.itemId, ...entry.aliases ?? []].map((id) => orderIndex.get(id)).find((index) => index !== undefined) ?? itemOrder.length + defaultIndex})).
-        sort((a, b) => a.rank - b.rank).
-        map(({entry}) => entry);
+    const orderedEntries = entries
+        .map((entry, defaultIndex) => ({
+            entry,
+            rank:
+                [entry.itemId, ...(entry.aliases ?? [])].map((id) => orderIndex.get(id)).find((index) => index !== undefined) ??
+                itemOrder.length + defaultIndex,
+        }))
+        .sort((a, b) => a.rank - b.rank)
+        .map(({entry}) => entry);
 
     // Boards and products can be unpinned; an unpinned one stays in the rail while it's open, so the
     // user can see where they are, and is otherwise listed in the More menu at the end.
     const hiddenItemIds = new Set(hiddenItems);
-    const isUnpinned = (entry: RailEntry) => [entry.itemId, ...entry.aliases ?? []].some((id) => hiddenItemIds.has(id));
+    const isUnpinned = (entry: RailEntry) => [entry.itemId, ...(entry.aliases ?? [])].some((id) => hiddenItemIds.has(id));
     const isInMore = (entry: RailEntry) => entry.hideable === true && isUnpinned(entry) && !entry.active;
     const railItems = orderedEntries.filter((entry) => !isInMore(entry));
     const moreItems = orderedEntries.filter(isInMore);
@@ -467,7 +492,7 @@ export default function ProductRail() {
             aria-label={formatMessage(messages.ariaLabel)}
         >
             <div className='ProductRail__scroll'>
-                {teamSidebarHidden && <ProductRailTeamMenu/>}
+                {teamSidebarHidden && <ProductRailTeamMenu />}
                 <DragDropContext onDragEnd={onDragEnd}>
                     <Droppable droppableId='product-rail'>
                         {(droppableProvided) => (
@@ -498,8 +523,12 @@ export default function ProductRail() {
                             children: (
                                 <>
                                     <span className='ProductRail__icon'>
-                                        <DotsHorizontalIcon size={20}/>
-                                        {renderIndicator(moreMentions, moreItems.some((entry) => entry.hasUrgent), moreUnread)}
+                                        <DotsHorizontalIcon size={20} />
+                                        {renderIndicator(
+                                            moreMentions,
+                                            moreItems.some((entry) => entry.hasUrgent),
+                                            moreUnread,
+                                        )}
                                     </span>
                                     <span className='ProductRail__label'>{formatMessage(messages.more)}</span>
                                 </>
@@ -530,16 +559,20 @@ export default function ProductRail() {
                                 id={`productRailMoreMenu-${entry.itemId}`}
                                 leadingElement={<span className='ProductRail__menuIcon'>{entry.icon}</span>}
                                 labels={<span>{entry.label}</span>}
-                                trailingElements={(
+                                trailingElements={
                                     <>
                                         {renderMenuIndicator(entry)}
                                         <IconButton
                                             size='x-small'
                                             className='ProductRail__pinButton'
-                                            icon={<Icon glyph={<PinOutlineIcon/>}/>}
-                                            aria-label={typeof entry.label === 'string' ? formatMessage(messages.pinProduct, {name: entry.label}) : formatMessage(messages.pin)}
+                                            icon={<Icon glyph={<PinOutlineIcon />} />}
+                                            aria-label={
+                                                typeof entry.label === 'string'
+                                                    ? formatMessage(messages.pinProduct, {name: entry.label})
+                                                    : formatMessage(messages.pin)
+                                            }
                                             onClick={(event) => {
-                                            // Pins without opening the product, and leaves the menu open.
+                                                // Pins without opening the product, and leaves the menu open.
                                                 event.stopPropagation();
 
                                                 // The row goes once pinned, so keyboard focus moves to a neighbour, or,
@@ -558,13 +591,13 @@ export default function ProductRail() {
                                             onKeyDown={(event) => {
                                                 const row = event.currentTarget.closest<HTMLElement>('[role="menuitem"]');
                                                 if (event.key === 'Enter' || event.key === ' ') {
-                                                // The button's own click pins; the row mustn't open the product too.
+                                                    // The button's own click pins; the row mustn't open the product too.
                                                     event.stopPropagation();
                                                 } else if (event.key === 'ArrowLeft') {
                                                     event.preventDefault();
                                                     row?.focus();
                                                 } else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-                                                // Back on the row, the menu moves on from it as usual.
+                                                    // Back on the row, the menu moves on from it as usual.
                                                     row?.focus();
                                                 }
                                             }}
@@ -575,7 +608,7 @@ export default function ProductRail() {
                                             }}
                                         />
                                     </>
-                                )}
+                                }
                                 onClick={() => {
                                     entry.onClick?.();
                                     history.push(entry.to);
@@ -590,19 +623,21 @@ export default function ProductRail() {
                     {/* With the team sidebar hidden, its plugins' icons move here, as there only in Channels. */}
                     {!currentProduct && (
                         <div className='ProductRail__plugins'>
-                            <Pluggable pluggableName='BottomTeamSidebar'/>
+                            <Pluggable pluggableName='BottomTeamSidebar' />
                         </div>
                     )}
-                    {hasSeveralTeams && <WithTooltip title={formatMessage(messages.showTeamSidebar)}>
-                        <button
-                            type='button'
-                            className='ProductRail__showTeamSidebar'
-                            aria-label={formatMessage(messages.showTeamSidebar)}
-                            onClick={() => dispatch(setTeamSidebarHidden(false))}
-                        >
-                            <DockLeftIcon size={20}/>
-                        </button>
-                    </WithTooltip>}
+                    {hasSeveralTeams && (
+                        <WithTooltip title={formatMessage(messages.showTeamSidebar)}>
+                            <button
+                                type='button'
+                                className='ProductRail__showTeamSidebar'
+                                aria-label={formatMessage(messages.showTeamSidebar)}
+                                onClick={() => dispatch(setTeamSidebarHidden(false))}
+                            >
+                                <DockLeftIcon size={20} />
+                            </button>
+                        </WithTooltip>
+                    )}
                 </div>
             )}
         </nav>
@@ -611,7 +646,6 @@ export default function ProductRail() {
 
 // An item in the rail: Channels, Boards, or a product.
 type RailEntry = {
-
     // What the user's order and hidden items preferences name it by: 'channels', 'boards', or a
     // product's plugin id and base URL.
     itemId: string;
@@ -675,10 +709,14 @@ function RailItemContainer({entry, index, hidden}: RailItemContainerProps) {
                     tabIndex={-1}
                     role={undefined}
                     className={classNames('ProductRail__itemWrapper', {'ProductRail__itemWrapper--dragging': snapshot.isDragging})}
-                    onContextMenu={entry.hideable ? (event) => {
-                        event.preventDefault();
-                        setOpen(true);
-                    } : undefined}
+                    onContextMenu={
+                        entry.hideable
+                            ? (event) => {
+                                  event.preventDefault();
+                                  setOpen(true);
+                              }
+                            : undefined
+                    }
                 >
                     <ProductRailItem
                         id={entry.elementId}
@@ -715,7 +753,7 @@ function RailItemContainer({entry, index, hidden}: RailItemContainerProps) {
                         >
                             <Menu.Item
                                 id={`productRailItemMenu-${itemId}-${hidden ? 'pin' : 'unpin'}`}
-                                leadingElement={<PinOutlineIcon size={18}/>}
+                                leadingElement={<PinOutlineIcon size={18} />}
                                 labels={<span>{formatMessage(hidden ? messages.pin : messages.unpin)}</span>}
                                 onClick={() => dispatch(setProductRailItemHidden(itemId, !hidden, entry.aliases, entry.aliasPeers))}
                             />
@@ -752,14 +790,10 @@ const formatMentionCount = (mentions: number) => (mentions > 99 ? '99+' : String
 // A mention count badge, or else a dot for unread activity, on a rail item's icon.
 function renderIndicator(mentions: number, hasUrgent: boolean, unread: boolean) {
     if (mentions > 0) {
-        return (
-            <span className={classNames('ProductRail__badge', {'ProductRail__badge--urgent': hasUrgent})}>
-                {formatMentionCount(mentions)}
-            </span>
-        );
+        return <span className={classNames('ProductRail__badge', {'ProductRail__badge--urgent': hasUrgent})}>{formatMentionCount(mentions)}</span>;
     }
     if (unread) {
-        return <span className='ProductRail__dot'/>;
+        return <span className='ProductRail__dot' />;
     }
     return null;
 }
@@ -767,14 +801,10 @@ function renderIndicator(mentions: number, hasUrgent: boolean, unread: boolean) 
 // The same, at the end of a row in the More menu.
 function renderMenuIndicator({mentions = 0, hasUrgent = false, unread = false}: RailEntry) {
     if (mentions > 0) {
-        return (
-            <span className={classNames('ProductRail__menuBadge', {'ProductRail__menuBadge--urgent': hasUrgent})}>
-                {formatMentionCount(mentions)}
-            </span>
-        );
+        return <span className={classNames('ProductRail__menuBadge', {'ProductRail__menuBadge--urgent': hasUrgent})}>{formatMentionCount(mentions)}</span>;
     }
     if (unread) {
-        return <span className='ProductRail__menuDot'/>;
+        return <span className='ProductRail__menuDot' />;
     }
     return undefined;
 }
@@ -799,12 +829,14 @@ type ProductRailItemProps = {
 function ProductRailItem({id, to, onClick, icon, label, active, mentions = 0, hasUrgent = false, unread = false, describedBy}: ProductRailItemProps) {
     // The item's side effects (such as switching the sidebar's section) are for following the link
     // here, not for opening it elsewhere with a modifier key or another button.
-    const handleLinkClick = onClick && ((event: React.MouseEvent<HTMLAnchorElement>) => {
-        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-            return;
-        }
-        onClick();
-    });
+    const handleLinkClick =
+        onClick &&
+        ((event: React.MouseEvent<HTMLAnchorElement>) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            onClick();
+        });
 
     // The item the user is in shows its unreads in its own sidebar, so it marks none here.
     const indicator = active ? null : renderIndicator(mentions, hasUrgent, unread);

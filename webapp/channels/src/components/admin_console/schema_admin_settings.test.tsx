@@ -292,14 +292,18 @@ describe('components/admin_console/SchemaAdminSettings', () => {
                 {...DefaultProps}
                 config={config}
                 environmentConfig={environmentConfig}
-                schema={{
-                    id: 'Config',
-                    name: 'config',
-                    sections: [{
-                        key: 'component-only',
-                        component: () => <p>{'Component-only section'}</p>,
-                    }],
-                } as unknown as AdminDefinitionSubSectionSchema}
+                schema={
+                    {
+                        id: 'Config',
+                        name: 'config',
+                        sections: [
+                            {
+                                key: 'component-only',
+                                component: () => <p>{'Component-only section'}</p>,
+                            },
+                        ],
+                    } as unknown as AdminDefinitionSubSectionSchema
+                }
                 patchConfig={jest.fn()}
             />,
         );
@@ -320,7 +324,7 @@ describe('components/admin_console/SchemaAdminSettings', () => {
             patchConfig: jest.fn(),
         };
 
-        const {container} = renderWithContext(<SchemaAdminSettings {...props}/>);
+        const {container} = renderWithContext(<SchemaAdminSettings {...props} />);
 
         // Verify the markdown link is rendered as an anchor element with the correct text
         const link = screen.getByRole('link', {name: 'a link'});
@@ -345,7 +349,7 @@ describe('components/admin_console/SchemaAdminSettings', () => {
             patchConfig: jest.fn(),
         };
 
-        const {container} = renderWithContext(<SchemaAdminSettings {...props}/>);
+        const {container} = renderWithContext(<SchemaAdminSettings {...props} />);
 
         // Verify the markdown link is rendered as an anchor element with the correct text
         const link = screen.getByRole('link', {name: 'a link'});
@@ -367,16 +371,18 @@ describe('components/admin_console/SchemaAdminSettings', () => {
                 name: 'config',
                 header: 'Schema header',
                 footer: 'Schema footer',
-                sections: [{
-                    key: 'section',
-                    title: 'Plugin section',
-                    settings: [],
-                }],
+                sections: [
+                    {
+                        key: 'section',
+                        title: 'Plugin section',
+                        settings: [],
+                    },
+                ],
             } as AdminDefinitionSubSectionSchema,
             patchConfig: jest.fn(),
         };
 
-        const {container} = renderWithContext(<SchemaAdminSettings {...props}/>);
+        const {container} = renderWithContext(<SchemaAdminSettings {...props} />);
         const text = container.textContent || '';
 
         expect(text.indexOf('Schema header')).toBeLessThan(text.indexOf('Plugin section'));
@@ -409,7 +415,7 @@ describe('components/admin_console/SchemaAdminSettings', () => {
             patchConfig: jest.fn(),
         };
 
-        const {container} = renderWithContext(<SchemaAdminSettings {...props}/>);
+        const {container} = renderWithContext(<SchemaAdminSettings {...props} />);
         const stack = container.querySelector('.admin-console__schema-sections');
 
         expect(stack).toBeInTheDocument();
@@ -428,25 +434,31 @@ describe('components/admin_console/SchemaAdminSettings', () => {
                 name: 'config',
                 header: 'Schema header',
                 footer: 'Schema footer',
-                settings: [{
-                    key: 'ServiceSettings.SiteURL',
-                    label: 'Top-level Setting',
-                    type: 'text' as const,
-                }],
-                sections: [{
-                    key: 'section',
-                    title: 'Plugin section',
-                    settings: [{
-                        key: 'ServiceSettings.ConnectionURL',
-                        label: 'Section Setting',
+                settings: [
+                    {
+                        key: 'ServiceSettings.SiteURL',
+                        label: 'Top-level Setting',
                         type: 'text' as const,
-                    }],
-                }],
+                    },
+                ],
+                sections: [
+                    {
+                        key: 'section',
+                        title: 'Plugin section',
+                        settings: [
+                            {
+                                key: 'ServiceSettings.ConnectionURL',
+                                label: 'Section Setting',
+                                type: 'text' as const,
+                            },
+                        ],
+                    },
+                ],
             } as AdminDefinitionSubSectionSchema,
             patchConfig: jest.fn(),
         };
 
-        const {container} = renderWithContext(<SchemaAdminSettings {...props}/>);
+        const {container} = renderWithContext(<SchemaAdminSettings {...props} />);
         const text = container.textContent || '';
 
         expect(screen.getByText('Schema header')).toBeInTheDocument();
@@ -468,7 +480,7 @@ describe('components/admin_console/SchemaAdminSettings', () => {
             patchConfig: jest.fn(),
         };
 
-        renderWithContext(<SchemaAdminSettings {...props}/>);
+        renderWithContext(<SchemaAdminSettings {...props} />);
 
         // Verify the "Plugin Not Found" message is rendered
         expect(screen.getByText('Plugin Not Found')).toBeInTheDocument();
@@ -557,20 +569,26 @@ describe('components/admin_console/SchemaAdminSettings', () => {
         const mixedSchema = {
             id: 'Config',
             name: 'config',
-            settings: [{
-                key: 'ServiceSettings.SiteURL',
-                label: 'Site URL',
-                type: 'text' as const,
-            }],
-            sections: [{
-                key: 'permissions',
-                settings: [{
-                    key: permissionKey,
-                    label: 'Enable Team Creation',
-                    type: 'permission' as const,
-                    permissions_mapping_name: 'enableTeamCreation' as const,
-                }],
-            }],
+            settings: [
+                {
+                    key: 'ServiceSettings.SiteURL',
+                    label: 'Site URL',
+                    type: 'text' as const,
+                },
+            ],
+            sections: [
+                {
+                    key: 'permissions',
+                    settings: [
+                        {
+                            key: permissionKey,
+                            label: 'Enable Team Creation',
+                            type: 'permission' as const,
+                            permissions_mapping_name: 'enableTeamCreation' as const,
+                        },
+                    ],
+                },
+            ],
         };
         const ref = React.createRef<SchemaAdminSettingsClass>();
         renderWithContext(
@@ -595,10 +613,12 @@ describe('components/admin_console/SchemaAdminSettings', () => {
         });
         await ref.current!.handleSubmit({preventDefault: jest.fn()} as any);
 
-        expect(editRole).toHaveBeenCalledWith(expect.objectContaining({
-            name: 'system_user',
-            permissions: ['create_team'],
-        }));
+        expect(editRole).toHaveBeenCalledWith(
+            expect.objectContaining({
+                name: 'system_user',
+                permissions: ['create_team'],
+            }),
+        );
     });
 
     test('should validate top-level and section settings in a mixed schema', () => {
@@ -607,21 +627,27 @@ describe('components/admin_console/SchemaAdminSettings', () => {
         const mixedSchema = {
             id: 'Config',
             name: 'config',
-            settings: [{
-                key: 'ServiceSettings.SiteURL',
-                label: 'Site URL',
-                type: 'text' as const,
-                validate: topLevelValidate,
-            }],
-            sections: [{
-                key: 'connection',
-                settings: [{
-                    key: 'ServiceSettings.ConnectionURL',
-                    label: 'Connection URL',
+            settings: [
+                {
+                    key: 'ServiceSettings.SiteURL',
+                    label: 'Site URL',
                     type: 'text' as const,
-                    validate: sectionValidate,
-                }],
-            }],
+                    validate: topLevelValidate,
+                },
+            ],
+            sections: [
+                {
+                    key: 'connection',
+                    settings: [
+                        {
+                            key: 'ServiceSettings.ConnectionURL',
+                            label: 'Connection URL',
+                            type: 'text' as const,
+                            validate: sectionValidate,
+                        },
+                    ],
+                },
+            ],
         };
         const ref = React.createRef<SchemaAdminSettingsClass>();
         renderWithContext(
@@ -825,21 +851,22 @@ describe('components/admin_console/SchemaAdminSettings', () => {
 
     const samlHelpUrl = 'http://www.w3.org/2000/09/xmldsig#rsa-sha1';
 
-    const buildDropdownOptionSchema = (option: object) => ({
-        id: 'Config',
-        name: 'config',
-        name_default: 'Configuration',
-        settings: [
-            {
-                key: 'FirstSettings.settingc',
-                label: 'label-c',
-                label_default: 'Setting Three',
-                type: 'dropdown',
-                default: 'option1',
-                options: [option],
-            },
-        ],
-    } as unknown as AdminDefinitionSubSectionSchema);
+    const buildDropdownOptionSchema = (option: object) =>
+        ({
+            id: 'Config',
+            name: 'config',
+            name_default: 'Configuration',
+            settings: [
+                {
+                    key: 'FirstSettings.settingc',
+                    label: 'label-c',
+                    label_default: 'Setting Three',
+                    type: 'dropdown',
+                    default: 'option1',
+                    options: [option],
+                },
+            ],
+        }) as unknown as AdminDefinitionSubSectionSchema;
 
     const dropdownOptionConfig = {
         FirstSettings: {
@@ -922,34 +949,36 @@ describe('components/admin_console/SchemaAdminSettings', () => {
         const WARNING_TITLE = 'Enabling this is not recommended for production environments';
         const WARNING_TEXT = 'This configuration exposes the server to attacks. Enable only for testing.';
 
-        const buildBoolWarningSchema = () => ({
-            id: 'Config',
-            name: 'config',
-            settings: [
-                {
-                    key: 'FirstSettings.dangerSetting',
-                    label: 'danger-label',
-                    type: 'bool',
-                    default: false,
-                    help_text: 'danger-help-text',
-                    production_warning: {
-                        isEnabled: it.stateIsTrue('FirstSettings.dangerSetting'),
-                        title: defineMessage({id: 'test.production.warning.title', defaultMessage: WARNING_TITLE}),
-                        text: defineMessage({id: 'test.production.warning.text', defaultMessage: WARNING_TEXT}),
+        const buildBoolWarningSchema = () =>
+            ({
+                id: 'Config',
+                name: 'config',
+                settings: [
+                    {
+                        key: 'FirstSettings.dangerSetting',
+                        label: 'danger-label',
+                        type: 'bool',
+                        default: false,
+                        help_text: 'danger-help-text',
+                        production_warning: {
+                            isEnabled: it.stateIsTrue('FirstSettings.dangerSetting'),
+                            title: defineMessage({id: 'test.production.warning.title', defaultMessage: WARNING_TITLE}),
+                            text: defineMessage({id: 'test.production.warning.text', defaultMessage: WARNING_TEXT}),
+                        },
                     },
-                },
-            ],
-        } as unknown as AdminDefinitionSubSectionSchema);
+                ],
+            }) as unknown as AdminDefinitionSubSectionSchema;
 
-        const renderBoolWarning = (settingValue: boolean) => renderWithContext(
-            <SchemaAdminSettings
-                {...DefaultProps}
-                config={{FirstSettings: {dangerSetting: settingValue}} as Partial<AdminConfig>}
-                environmentConfig={{}}
-                schema={buildBoolWarningSchema()}
-                patchConfig={jest.fn()}
-            />,
-        );
+        const renderBoolWarning = (settingValue: boolean) =>
+            renderWithContext(
+                <SchemaAdminSettings
+                    {...DefaultProps}
+                    config={{FirstSettings: {dangerSetting: settingValue}} as Partial<AdminConfig>}
+                    environmentConfig={{}}
+                    schema={buildBoolWarningSchema()}
+                    patchConfig={jest.fn()}
+                />,
+            );
 
         test('renders a danger callout when the bool setting is at its insecure value', () => {
             const {container} = renderBoolWarning(true);
@@ -1198,9 +1227,10 @@ describe('components/admin_console/SchemaAdminSettings', () => {
         });
 
         test('should clear the error after a successful upload', async () => {
-            const uploadAction = jest.fn().
-                mockImplementationOnce((file, success, error) => error({message: 'Invalid certificate'})).
-                mockImplementationOnce((file, success) => success('saml-idp.crt'));
+            const uploadAction = jest
+                .fn()
+                .mockImplementationOnce((file, success, error) => error({message: 'Invalid certificate'}))
+                .mockImplementationOnce((file, success) => success('saml-idp.crt'));
             const fileInput = renderFileUpload(uploadAction);
 
             await userEvent.upload(fileInput, new File(['junk'], 'junk.crt'));
@@ -1218,11 +1248,12 @@ describe('components/admin_console/SchemaAdminSettings', () => {
 });
 
 describe('components/admin_console/SchemaAdminSettings/getConfigFromState', () => {
-    const buildSchema = (setting: AdminDefinitionSettingInput) => ({
-        id: 'ServiceSettings',
-        name: 'Service Settings',
-        settings: [setting],
-    } as unknown as AdminDefinitionSubSectionSchema);
+    const buildSchema = (setting: AdminDefinitionSettingInput) =>
+        ({
+            id: 'ServiceSettings',
+            name: 'Service Settings',
+            settings: [setting],
+        }) as unknown as AdminDefinitionSubSectionSchema;
 
     const multipleSetting = {
         type: 'text',
@@ -1254,12 +1285,7 @@ describe('components/admin_console/SchemaAdminSettings/getConfigFromState', () =
     });
 
     test('should save an empty array for a blank multiple text setting', () => {
-        const config = getConfigFromState(
-            {},
-            {'ServiceSettings.DCRRedirectURIAllowlist': [' ']},
-            buildSchema(multipleSetting),
-            () => false,
-        );
+        const config = getConfigFromState({}, {'ServiceSettings.DCRRedirectURIAllowlist': [' ']}, buildSchema(multipleSetting), () => false);
 
         expect(config.ServiceSettings?.DCRRedirectURIAllowlist).toEqual([]);
     });

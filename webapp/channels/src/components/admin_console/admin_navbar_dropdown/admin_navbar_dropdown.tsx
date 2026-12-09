@@ -39,37 +39,41 @@ const AdminNavbarDropdown = (firstItemFocusProps: Menu.FirstMenuItemProps) => {
     const isLicensed = license.IsLicensed === 'true';
     const isCloud = license.Cloud === 'true';
 
-    const sortedTeams = useMemo(
-        () => filterAndSortTeamsByDisplayName(teams, locale),
-        [teams, locale],
+    const sortedTeams = useMemo(() => filterAndSortTeamsByDisplayName(teams, locale), [teams, locale]);
+
+    const handleLogout = useCallback(
+        (e: React.MouseEvent | React.KeyboardEvent) => {
+            if (navigationBlocked) {
+                e.preventDefault();
+                dispatch(deferNavigation(GlobalActions.emitUserLoggedOutEvent));
+            } else {
+                GlobalActions.emitUserLoggedOutEvent();
+            }
+        },
+        [dispatch, navigationBlocked],
     );
 
-    const handleLogout = useCallback((e: React.MouseEvent | React.KeyboardEvent) => {
-        if (navigationBlocked) {
-            e.preventDefault();
-            dispatch(deferNavigation(GlobalActions.emitUserLoggedOutEvent));
-        } else {
-            GlobalActions.emitUserLoggedOutEvent();
-        }
-    }, [dispatch, navigationBlocked]);
-
     const handleCommercialSupport = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.COMMERCIAL_SUPPORT,
-            dialogType: CommercialSupportModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.COMMERCIAL_SUPPORT,
+                dialogType: CommercialSupportModal,
+            }),
+        );
     }, [dispatch]);
 
     const handleAbout = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.ABOUT,
-            dialogType: AboutBuildModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.ABOUT,
+                dialogType: AboutBuildModal,
+            }),
+        );
     }, [dispatch]);
 
-    const adminGuideLink = isCloud ?
-        'https://docs.mattermost.com/guides/administration.html#cloud-workspace-management' :
-        'https://docs.mattermost.com/guides/administration.html';
+    const adminGuideLink = isCloud
+        ? 'https://docs.mattermost.com/guides/administration.html#cloud-workspace-management'
+        : 'https://docs.mattermost.com/guides/administration.html';
 
     const commercialSupportLabels = (
         <FormattedMessage
@@ -104,7 +108,7 @@ const AdminNavbarDropdown = (firstItemFocusProps: Menu.FirstMenuItemProps) => {
                         defaultMessage='Switch teams'
                     />
                 }
-                trailingElements={<ChevronRightIcon size={16}/>}
+                trailingElements={<ChevronRightIcon size={16} />}
                 menuId='adminConsoleSwitchTeamsMenu'
                 menuAriaLabel={formatMessage({id: 'admin.nav.switchTeams', defaultMessage: 'Switch teams'})}
             >
@@ -123,7 +127,7 @@ const AdminNavbarDropdown = (firstItemFocusProps: Menu.FirstMenuItemProps) => {
     return (
         <>
             {switchTeamsMenuItem}
-            {switchTeamsMenuItem && <Menu.Separator/>}
+            {switchTeamsMenuItem && <Menu.Separator />}
             <Menu.ItemExternalLink
                 {...(switchTeamsMenuItem ? {} : firstItemFocusProps)}
                 id='adminConsoleAdministratorsGuide'
@@ -175,7 +179,7 @@ const AdminNavbarDropdown = (firstItemFocusProps: Menu.FirstMenuItemProps) => {
                     />
                 }
             />
-            <Menu.Separator/>
+            <Menu.Separator />
             <Menu.Item
                 id='adminConsoleLogout'
                 onClick={handleLogout}

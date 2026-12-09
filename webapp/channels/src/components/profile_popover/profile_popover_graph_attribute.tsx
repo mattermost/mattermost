@@ -32,7 +32,7 @@ const ProfilePopoverGraphAttribute = ({attribute, userProfile}: Props) => {
             className='user-popover__subtitle-text'
         >
             {allNamed ? (
-                <FormattedList value={named.map((label) => label.text)}/>
+                <FormattedList value={named.map((label) => label.text)} />
             ) : (
                 <FormattedMessage
                     id='user.settings.general.graphValuesSelected'

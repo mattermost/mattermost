@@ -22,7 +22,6 @@ import {getDesktopAppVersionLabel, getPlatformLabel, getUserAgentLabel} from './
 import {Measure} from '.';
 
 type PerformanceReportMeasure = {
-
     /**
      * metric is the name of a counter or histogram metric which must match a MetricType constant as defined in
      * model/metrics.go on the server.
@@ -296,7 +295,7 @@ export default class PerformanceReporter {
     /** Returns a random timeout for the next report, ranging between 45 seconds and 1 minute 15 seconds. */
     private nextTimeout() {
         // Returns a random value between base-jitter and base+jitter
-        const jitter = ((2 * Math.random()) - 1) * this.reportPeriodJitter;
+        const jitter = (2 * Math.random() - 1) * this.reportPeriodJitter;
         return this.reportPeriodBase + jitter;
     }
 
@@ -353,7 +352,11 @@ export default class PerformanceReporter {
         };
     }
 
-    private getReportStartEnd(now: number, histogramMeasures: PerformanceReportMeasure[], counterMeasures: PerformanceReportMeasure[]): {start: number; end: number} {
+    private getReportStartEnd(
+        now: number,
+        histogramMeasures: PerformanceReportMeasure[],
+        counterMeasures: PerformanceReportMeasure[],
+    ): {start: number; end: number} {
         let start = now;
         let end = 0;
 

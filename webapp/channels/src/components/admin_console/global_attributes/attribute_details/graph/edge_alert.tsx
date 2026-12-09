@@ -20,21 +20,21 @@ export function GraphParentEdgeAlert({result, childName, parentName, className, 
     const {formatMessage} = useIntl();
     let text = '';
     switch (result.error) {
-    case 'cycle':
-        text = formatMessage(messages.cycleError, {parent: parentName, child: childName});
-        break;
-    case 'depth':
-        text = formatMessage(messages.depthError, {name: childName, n: result.depth, max: GRAPH_MAX_DEPTH});
-        break;
-    case 'max-parents':
-        text = formatMessage(messages.maxParentsError, {max: GRAPH_MAX_PARENTS_PER_VALUE});
-        break;
-    case 'self':
-        return null;
-    default: {
-        const exhaustive: never = result;
-        return exhaustive;
-    }
+        case 'cycle':
+            text = formatMessage(messages.cycleError, {parent: parentName, child: childName});
+            break;
+        case 'depth':
+            text = formatMessage(messages.depthError, {name: childName, n: result.depth, max: GRAPH_MAX_DEPTH});
+            break;
+        case 'max-parents':
+            text = formatMessage(messages.maxParentsError, {max: GRAPH_MAX_PARENTS_PER_VALUE});
+            break;
+        case 'self':
+            return null;
+        default: {
+            const exhaustive: never = result;
+            return exhaustive;
+        }
     }
     return (
         <div

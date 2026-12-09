@@ -36,14 +36,9 @@ const AppBarBinding = (props: BindingComponentProps) => {
     const teamId = useSelector(getCurrentTeamId);
 
     const submitAppCall = async () => {
-        const context = createCallContext(
-            binding.app_id,
-            binding.location,
-            channelId,
-            teamId,
-        );
+        const context = createCallContext(binding.app_id, binding.location, channelId, teamId);
 
-        const result = await dispatch(handleBindingClick(binding, context, intl)) as DoAppCallResult;
+        const result = (await dispatch(handleBindingClick(binding, context, intl))) as DoAppCallResult;
 
         if (result.error) {
             const errMsg = result.error.text || 'An error occurred';
@@ -54,27 +49,30 @@ const AppBarBinding = (props: BindingComponentProps) => {
         const callResp = result.data as AppCallResponse;
 
         switch (callResp.type) {
-        case AppCallResponseTypes.OK:
-            if (callResp.text) {
-                dispatch(postEphemeralCallResponseForContext(callResp, callResp.text, context));
+            case AppCallResponseTypes.OK:
+                if (callResp.text) {
+                    dispatch(postEphemeralCallResponseForContext(callResp, callResp.text, context));
+                }
+                return;
+            case AppCallResponseTypes.FORM:
+                if (callResp.form) {
+                    dispatch(openAppsModal(callResp.form, context));
+                }
+                return;
+            case AppCallResponseTypes.NAVIGATE:
+                return;
+            default: {
+                const errorMessage = intl.formatMessage(
+                    {
+                        id: 'apps.error.responses.unknown_type',
+                        defaultMessage: 'App response type not supported. Response type: {type}.',
+                    },
+                    {
+                        type: callResp.type,
+                    },
+                );
+                dispatch(postEphemeralCallResponseForContext(callResp, errorMessage, context));
             }
-            return;
-        case AppCallResponseTypes.FORM:
-            if (callResp.form) {
-                dispatch(openAppsModal(callResp.form, context));
-            }
-            return;
-        case AppCallResponseTypes.NAVIGATE:
-            return;
-        default: {
-            const errorMessage = intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResp.type,
-            });
-            dispatch(postEphemeralCallResponseForContext(callResp, errorMessage, context));
-        }
         }
     };
 
@@ -93,7 +91,7 @@ const AppBarBinding = (props: BindingComponentProps) => {
                 onClick={submitAppCall}
             >
                 <div className={'app-bar__icon-inner'}>
-                    <img src={binding.icon}/>
+                    <img src={binding.icon} />
                 </div>
             </div>
         </WithTooltip>

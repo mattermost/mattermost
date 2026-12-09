@@ -31,10 +31,7 @@ const messages = defineMessages({
     searchPlaceholder: {id: 'admin.global_attributes.search.placeholder', defaultMessage: 'Search attributes'},
 });
 
-export const searchableStrings = [
-    messages.title,
-    messages.searchPlaceholder,
-];
+export const searchableStrings = [messages.title, messages.searchPlaceholder];
 
 type Props = {
     disabled?: boolean;
@@ -50,7 +47,8 @@ const GlobalAttributes = ({disabled = false}: Props) => {
     // server stops offering is dropped rather than kept as a hidden filter.
     const allowedResourceTypes = useAllowedResourceTypes();
     const showResourceTypeFilter = allowedResourceTypes.length > 1;
-    const resourceType = showResourceTypeFilter && selectedResourceType && allowedResourceTypes.includes(selectedResourceType) ? selectedResourceType : undefined;
+    const resourceType =
+        showResourceTypeFilter && selectedResourceType && allowedResourceTypes.includes(selectedResourceType) ? selectedResourceType : undefined;
 
     const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
         setSearchQuery(event.target.value);
@@ -90,9 +88,9 @@ const GlobalAttributes = ({disabled = false}: Props) => {
                         getHistory().push(ATTRIBUTE_DETAILS_ROUTE);
                     }}
                     data-testid='newAttributeButton'
-                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                    leadingIcon={<Icon glyph={<PlusIcon />} />}
                 >
-                    <FormattedMessage {...messages.newAttribute}/>
+                    <FormattedMessage {...messages.newAttribute} />
                 </Button>
             </AdminHeader>
             <div className='admin-console__wrapper'>
@@ -110,7 +108,7 @@ const GlobalAttributes = ({disabled = false}: Props) => {
                                 useLegend={false}
                                 containerClassName='GlobalAttributes__search'
                                 placeholder={messages.searchPlaceholder}
-                                inputPrefix={<MagnifyIcon size={16}/>}
+                                inputPrefix={<MagnifyIcon size={16} />}
                                 value={searchQuery}
                                 maxLength={CPA_FIELD_NAME_MAX_RUNES}
                                 onChange={handleSearchChange}

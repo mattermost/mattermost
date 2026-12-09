@@ -60,11 +60,15 @@ const AutoHeightSwitcher = ({showSlot, onTransitionEnd, slot1 = null, slot2 = nu
 
     useEffect(() => {
         if (shouldScrollIntoView) {
-            const timeout = setTimeout(() => scrollIntoView(wrapperRef.current!, {
-                behavior: 'smooth',
-                scrollMode: 'if-needed',
-                block: 'center',
-            }), 200);
+            const timeout = setTimeout(
+                () =>
+                    scrollIntoView(wrapperRef.current!, {
+                        behavior: 'smooth',
+                        scrollMode: 'if-needed',
+                        block: 'center',
+                    }),
+                200,
+            );
             return () => clearTimeout(timeout);
         }
         return () => {};
@@ -119,9 +123,7 @@ const AutoHeightSwitcher = ({showSlot, onTransitionEnd, slot1 = null, slot2 = nu
                 ref={wrapperRef}
                 style={{...fixedStyles, height, overflow}}
             >
-                <div ref={childRef}>
-                    {child}
-                </div>
+                <div ref={childRef}>{child}</div>
             </div>
         </Transition>
     );

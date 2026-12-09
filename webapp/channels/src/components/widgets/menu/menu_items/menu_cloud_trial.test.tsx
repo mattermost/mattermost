@@ -92,7 +92,7 @@ describe('components/widgets/menu/menu_items/menu_cloud_trial', () => {
                 },
             },
         };
-        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial'/>, state);
+        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial' />, state);
         expect(container.querySelector('.MenuCloudTrial')).not.toBeNull();
     });
 
@@ -111,7 +111,7 @@ describe('components/widgets/menu/menu_items/menu_cloud_trial', () => {
                 usage,
             },
         };
-        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial'/>, state);
+        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial' />, state);
         expect(container.querySelector('.MenuCloudTrial')).toBeNull();
     });
 
@@ -126,7 +126,7 @@ describe('components/widgets/menu/menu_items/menu_cloud_trial', () => {
                 usage,
             },
         };
-        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial'/>, state);
+        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial' />, state);
         expect(container.querySelector('.MenuCloudTrial')).toBeNull();
     });
 
@@ -150,7 +150,7 @@ describe('components/widgets/menu/menu_items/menu_cloud_trial', () => {
                 usage,
             },
         };
-        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial'/>, state);
+        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial' />, state);
         expect(container.querySelector('.open-learn-more-trial-modal')).toBeNull();
         expect(container.querySelector('.MenuCloudTrial')).toBeNull();
     });
@@ -182,7 +182,7 @@ describe('components/widgets/menu/menu_items/menu_cloud_trial', () => {
                 usage,
             },
         };
-        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial'/>, state);
+        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial' />, state);
         const openModalLink = container.querySelector('.open-trial-benefits-modal');
         expect(openModalLink).not.toBeNull();
         expect(openModalLink?.textContent).toBe('Learn more');
@@ -220,7 +220,7 @@ describe('components/widgets/menu/menu_items/menu_cloud_trial', () => {
                 },
             },
         };
-        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial'/>, state);
+        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial' />, state);
         const openModalLink = container.querySelector('.open-trial-benefits-modal');
         expect(openModalLink).not.toBeNull();
         expect(openModalLink?.textContent).toEqual('Learn more');
@@ -258,7 +258,7 @@ describe('components/widgets/menu/menu_items/menu_cloud_trial', () => {
                 },
             },
         };
-        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial'/>, state);
+        const {container} = renderWithContext(<MenuCloudTrial id='menuCloudTrial' />, state);
         const openModalLink = container.querySelector('.open-trial-benefits-modal');
         expect(openModalLink).toBeNull();
     });

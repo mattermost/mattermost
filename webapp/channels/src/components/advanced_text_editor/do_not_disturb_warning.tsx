@@ -28,7 +28,7 @@ type Props = {
 const DoNotDisturbWarning = ({displayName}: Props) => {
     return (
         <Container className='DoNotDisturbWarning'>
-            <Icon className='icon-minus-circle'/>
+            <Icon className='icon-minus-circle' />
             <FormattedMessage
                 id='advanced_create_post.doNotDisturbWarning'
                 defaultMessage='{displayName} is set to <b>Do Not Disturb</b>'

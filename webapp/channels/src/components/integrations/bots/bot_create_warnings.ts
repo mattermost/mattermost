@@ -29,9 +29,10 @@ export function hasBotCreateWarnings(warnings?: BotCreateWarnings): warnings is 
 
 export function parseBotCreateWarnings(search: string): BotCreateWarnings | undefined {
     const tokens = new Set(
-        new URLSearchParams(search).getAll(BOT_CREATE_WARNINGS_PARAM).
-            flatMap((value) => value.split(',')).
-            map((token) => token.trim()),
+        new URLSearchParams(search)
+            .getAll(BOT_CREATE_WARNINGS_PARAM)
+            .flatMap((value) => value.split(','))
+            .map((token) => token.trim()),
     );
 
     const warnings: BotCreateWarnings = {};

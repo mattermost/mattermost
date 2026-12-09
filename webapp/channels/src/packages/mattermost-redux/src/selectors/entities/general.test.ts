@@ -8,258 +8,289 @@ import * as Selectors from 'mattermost-redux/selectors/entities/general';
 
 describe('Selectors.General', () => {
     it('canUploadFilesOnMobile', () => {
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {},
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
                     },
                 },
-            },
-        } as unknown as GlobalState)).toEqual(false);
+            } as unknown as GlobalState),
+        ).toEqual(true);
 
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'true',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableMobileFileUpload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'false',
-                        EnableMobileFileUpload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'true',
-                        EnableMobileFileUpload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableMobileFileUpload: 'true',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'false',
-                        EnableMobileFileUpload: 'true',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'true',
-                        EnableMobileFileUpload: 'true',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'false',
-                        Compliance: 'false',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'true',
-                        EnableMobileFileUpload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'false',
-                        Compliance: 'false',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canUploadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableFileAttachments: 'true',
-                        EnableMobileFileUpload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'false',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-    });
-
-    it('canDownloadFilesOnMobile', () => {
-        expect(Selectors.canDownloadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canDownloadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableMobileFileDownload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true,',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
-
-        expect(Selectors.canDownloadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableMobileFileDownload: 'true',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'true',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canDownloadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableMobileFileDownload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'false',
-                        Compliance: 'false',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-
-        expect(Selectors.canDownloadFilesOnMobile({
-            entities: {
-                general: {
-                    config: {
-                        EnableMobileFileDownload: 'false',
-                    },
-                    license: {
-                        IsLicensed: 'true',
-                        Compliance: 'false',
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
-    });
-
-    describe('getAutolinkedUrlSchemes', () => {
-        it('setting doesn\'t exist', () => {
-            const state = {
+        expect(
+            Selectors.canUploadFilesOnMobile({
                 entities: {
                     general: {
                         config: {
+                            EnableFileAttachments: 'false',
                         },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(false);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableMobileFileUpload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(false);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'false',
+                            EnableMobileFileUpload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(false);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'true',
+                            EnableMobileFileUpload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(false);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableMobileFileUpload: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'false',
+                            EnableMobileFileUpload: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(false);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'true',
+                            EnableMobileFileUpload: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'false',
+                            Compliance: 'false',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(false);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'true',
+                            EnableMobileFileUpload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'false',
+                            Compliance: 'false',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+
+        expect(
+            Selectors.canUploadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableFileAttachments: 'true',
+                            EnableMobileFileUpload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'false',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+    });
+
+    it('canDownloadFilesOnMobile', () => {
+        expect(
+            Selectors.canDownloadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {},
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+
+        expect(
+            Selectors.canDownloadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableMobileFileDownload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true,',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(false);
+
+        expect(
+            Selectors.canDownloadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableMobileFileDownload: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'true',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+
+        expect(
+            Selectors.canDownloadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableMobileFileDownload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'false',
+                            Compliance: 'false',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+
+        expect(
+            Selectors.canDownloadFilesOnMobile({
+                entities: {
+                    general: {
+                        config: {
+                            EnableMobileFileDownload: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                            Compliance: 'false',
+                        },
+                    },
+                },
+            } as unknown as GlobalState),
+        ).toEqual(true);
+    });
+
+    describe('getAutolinkedUrlSchemes', () => {
+        it("setting doesn't exist", () => {
+            const state = {
+                entities: {
+                    general: {
+                        config: {},
                     },
                 },
             } as unknown as GlobalState;
@@ -315,12 +346,11 @@ describe('Selectors.General', () => {
     });
 
     describe('getManagedResourcePaths', () => {
-        test('should return empty array when the setting doesn\'t exist', () => {
+        test("should return empty array when the setting doesn't exist", () => {
             const state = {
                 entities: {
                     general: {
-                        config: {
-                        },
+                        config: {},
                     },
                 },
             } as unknown as GlobalState;
@@ -348,8 +378,7 @@ describe('Selectors.General', () => {
             const state = {
                 entities: {
                     general: {
-                        config: {
-                        },
+                        config: {},
                     },
                 },
             } as unknown as GlobalState;
@@ -379,13 +408,14 @@ describe('Selectors.General', () => {
     // on" invariant locally. Mirrors the Go-side
     // `TestFeatureFlagsPermissionPoliciesDependencies`.
     describe('PermissionPolicies sub-flag dependencies', () => {
-        const buildState = (config: Record<string, string>) => ({
-            entities: {
-                general: {
-                    config,
+        const buildState = (config: Record<string, string>) =>
+            ({
+                entities: {
+                    general: {
+                        config,
+                    },
                 },
-            },
-        } as unknown as GlobalState);
+            }) as unknown as GlobalState;
 
         test('isChannelPermissionPoliciesEnabled returns false when umbrella is off', () => {
             const state = buildState({
@@ -449,21 +479,25 @@ describe('Selectors.General', () => {
     });
 
     describe('isPostAttributesEnabled', () => {
-        const buildState = (config: Record<string, string>, license?: Record<string, string>) => ({
-            entities: {
-                general: {
-                    config,
-                    license: license ?? {},
+        const buildState = (config: Record<string, string>, license?: Record<string, string>) =>
+            ({
+                entities: {
+                    general: {
+                        config,
+                        license: license ?? {},
+                    },
                 },
-            },
-        } as unknown as GlobalState);
+            }) as unknown as GlobalState;
 
         const enterpriseAdvanced = {IsLicensed: 'true', SkuShortName: General.SKUEnterpriseAdvanced};
 
         test('returns false when the flag is on and the licence is Enterprise', () => {
-            const state = buildState({
-                FeatureFlagPostAttributes: 'true',
-            }, {IsLicensed: 'true', SkuShortName: General.SKUEnterprise});
+            const state = buildState(
+                {
+                    FeatureFlagPostAttributes: 'true',
+                },
+                {IsLicensed: 'true', SkuShortName: General.SKUEnterprise},
+            );
             expect(Selectors.isPostAttributesEnabled(state)).toBe(false);
         });
 
@@ -471,37 +505,52 @@ describe('Selectors.General', () => {
             ['Enterprise Advanced', General.SKUEnterpriseAdvanced],
             ['Entry', General.SKUEntry],
         ])('returns true when the flag is on and the licence is %s', (_name, sku) => {
-            const state = buildState({
-                FeatureFlagPostAttributes: 'true',
-            }, {IsLicensed: 'true', SkuShortName: sku});
+            const state = buildState(
+                {
+                    FeatureFlagPostAttributes: 'true',
+                },
+                {IsLicensed: 'true', SkuShortName: sku},
+            );
             expect(Selectors.isPostAttributesEnabled(state)).toBe(true);
         });
 
         test('returns false when the flag is on and there is no licence', () => {
-            const state = buildState({
-                FeatureFlagPostAttributes: 'true',
-            }, {IsLicensed: 'false'});
+            const state = buildState(
+                {
+                    FeatureFlagPostAttributes: 'true',
+                },
+                {IsLicensed: 'false'},
+            );
             expect(Selectors.isPostAttributesEnabled(state)).toBe(false);
         });
 
         test('returns false when the flag is on and the licence is Professional', () => {
-            const state = buildState({
-                FeatureFlagPostAttributes: 'true',
-            }, {IsLicensed: 'true', SkuShortName: 'professional'});
+            const state = buildState(
+                {
+                    FeatureFlagPostAttributes: 'true',
+                },
+                {IsLicensed: 'true', SkuShortName: 'professional'},
+            );
             expect(Selectors.isPostAttributesEnabled(state)).toBe(false);
         });
 
         test('returns false when the flag is on and the licence has an empty SKU', () => {
-            const state = buildState({
-                FeatureFlagPostAttributes: 'true',
-            }, {IsLicensed: 'true', SkuShortName: ''});
+            const state = buildState(
+                {
+                    FeatureFlagPostAttributes: 'true',
+                },
+                {IsLicensed: 'true', SkuShortName: ''},
+            );
             expect(Selectors.isPostAttributesEnabled(state)).toBe(false);
         });
 
         test('returns false when the flag is off, even with an Enterprise Advanced licence', () => {
-            const state = buildState({
-                FeatureFlagPostAttributes: 'false',
-            }, enterpriseAdvanced);
+            const state = buildState(
+                {
+                    FeatureFlagPostAttributes: 'false',
+                },
+                enterpriseAdvanced,
+            );
             expect(Selectors.isPostAttributesEnabled(state)).toBe(false);
         });
 
@@ -512,14 +561,15 @@ describe('Selectors.General', () => {
     });
 
     describe('getPostPropertyGroups', () => {
-        const buildState = (flag: string, license: Record<string, string>) => ({
-            entities: {
-                general: {
-                    config: {FeatureFlagPostAttributes: flag},
-                    license,
+        const buildState = (flag: string, license: Record<string, string>) =>
+            ({
+                entities: {
+                    general: {
+                        config: {FeatureFlagPostAttributes: flag},
+                        license,
+                    },
                 },
-            },
-        } as unknown as GlobalState);
+            }) as unknown as GlobalState;
 
         test('returns access_control when the flag is on and the licence is Enterprise Advanced', () => {
             const state = buildState('true', {IsLicensed: 'true', SkuShortName: General.SKUEnterpriseAdvanced});
@@ -537,13 +587,14 @@ describe('Selectors.General', () => {
     });
 
     describe('isPostDeliveryTrackingEnabled', () => {
-        const buildState = (config: Record<string, string>) => ({
-            entities: {
-                general: {
-                    config,
+        const buildState = (config: Record<string, string>) =>
+            ({
+                entities: {
+                    general: {
+                        config,
+                    },
                 },
-            },
-        } as unknown as GlobalState);
+            }) as unknown as GlobalState;
 
         test('returns true when the flag is on', () => {
             const state = buildState({
@@ -566,13 +617,14 @@ describe('Selectors.General', () => {
     });
 
     describe('isChannelAttributesRequiredEnabled', () => {
-        const buildState = (config: Record<string, string>) => ({
-            entities: {
-                general: {
-                    config,
+        const buildState = (config: Record<string, string>) =>
+            ({
+                entities: {
+                    general: {
+                        config,
+                    },
                 },
-            },
-        } as unknown as GlobalState);
+            }) as unknown as GlobalState;
 
         test('not enforced when ChannelAttributes is on but ChannelAttributesRequired is unset', () => {
             const state = buildState({FeatureFlagChannelAttributes: 'true'});
@@ -609,8 +661,7 @@ describe('Selectors.General', () => {
             const state = {
                 entities: {
                     general: {
-                        firstAdminVisitMarketplaceStatus: {
-                        },
+                        firstAdminVisitMarketplaceStatus: {},
                     },
                 },
             } as unknown as GlobalState;
@@ -638,8 +689,7 @@ describe('Selectors.General', () => {
             const state = {
                 entities: {
                     general: {
-                        customProfileAttributes: {
-                        },
+                        customProfileAttributes: {},
                     },
                 },
             } as unknown as GlobalState;
@@ -662,4 +712,3 @@ describe('Selectors.General', () => {
         });
     });
 });
-

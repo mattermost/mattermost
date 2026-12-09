@@ -81,9 +81,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
     };
 
     test('should render and contain correct buttons', async () => {
-        renderWithContext(
-            <SidebarChannelMenu {...baseProps}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...baseProps} />);
 
         await openMenu();
 
@@ -100,9 +98,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
             isUnread: true,
         };
 
-        renderWithContext(
-            <SidebarChannelMenu {...props}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...props} />);
 
         await openMenu();
         expect(screen.getByRole('menuitem', {name: 'Mark as Read'})).toBeInTheDocument();
@@ -114,9 +110,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
             isUnread: false,
         };
 
-        renderWithContext(
-            <SidebarChannelMenu {...props}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...props} />);
 
         await openMenu();
         expect(screen.getByRole('menuitem', {name: 'Mark as Unread'})).toBeInTheDocument();
@@ -128,9 +122,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
             isFavorite: true,
         };
 
-        renderWithContext(
-            <SidebarChannelMenu {...props}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...props} />);
 
         await openMenu();
         expect(screen.queryByRole('menuitem', {name: 'Favorite'})).not.toBeInTheDocument();
@@ -143,9 +135,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
             isMuted: true,
         };
 
-        renderWithContext(
-            <SidebarChannelMenu {...props}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...props} />);
 
         await openMenu();
         expect(screen.queryByRole('menuitem', {name: 'Mute Channel'})).not.toBeInTheDocument();
@@ -161,9 +151,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarChannelMenu {...props}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...props} />);
 
         await openMenu();
         expect(screen.getByRole('menuitem', {name: 'Copy Link'})).toBeInTheDocument();
@@ -178,9 +166,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarChannelMenu {...props}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...props} />);
 
         await openMenu();
         expect(screen.queryByRole('menuitem', {name: 'Copy Link'})).not.toBeInTheDocument();
@@ -196,9 +182,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarChannelMenu {...props}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...props} />);
 
         await openMenu();
         expect(screen.queryByRole('menuitem', {name: 'Leave Channel'})).not.toBeInTheDocument();
@@ -207,9 +191,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
     test('should disable favorite menu item when channel is in a managed category', async () => {
         const spy = jest.spyOn(require('mattermost-redux/selectors/entities/channel_categories'), 'isChannelInManagedCategory').mockReturnValue(true);
 
-        renderWithContext(
-            <SidebarChannelMenu {...baseProps}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...baseProps} />);
 
         await openMenu();
 
@@ -223,19 +205,14 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
         jest.mocked(canPopout).mockReturnValue(false);
         jest.mocked(isChannelPopoutWindow).mockReturnValue(false);
 
-        renderWithContext(
-            <SidebarChannelMenu {...baseProps}/>,
-        );
+        renderWithContext(<SidebarChannelMenu {...baseProps} />);
 
         await openMenu();
         expect(screen.queryByRole('menuitem', {name: 'Open in new window'})).not.toBeInTheDocument();
     });
 
     test('says board for a board', async () => {
-        renderWithContext(
-            <SidebarChannelMenu {...baseProps}/>,
-            boardChannelsState(testChannel.id),
-        );
+        renderWithContext(<SidebarChannelMenu {...baseProps} />, boardChannelsState(testChannel.id));
 
         await userEvent.click(screen.getByRole('button', {name: /board options/i}));
         await screen.findByRole('menu', {name: 'Edit board menu'});

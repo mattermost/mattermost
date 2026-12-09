@@ -7,11 +7,7 @@ import {useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 import styled, {css} from 'styled-components';
 
-import {
-    LinkVariantIcon,
-    PaperclipIcon,
-    PlusIcon,
-} from '@mattermost/compass-icons/components';
+import {LinkVariantIcon, PaperclipIcon, PlusIcon} from '@mattermost/compass-icons/components';
 import type {ChannelBookmarkCreate} from '@mattermost/types/channel_bookmarks';
 
 import {createBookmark} from 'actions/channel_bookmarks';
@@ -28,13 +24,9 @@ type BookmarksMenuProps = {
     channelId: string;
     hasBookmarks: boolean;
     limitReached: boolean;
-    canUploadFiles: boolean;};
-function BookmarksMenu({
-    channelId,
-    hasBookmarks,
-    limitReached,
-    canUploadFiles,
-}: BookmarksMenuProps) {
+    canUploadFiles: boolean;
+};
+function BookmarksMenu({channelId, hasBookmarks, limitReached, canUploadFiles}: BookmarksMenuProps) {
     const {formatMessage} = useIntl();
     const showLabel = !hasBookmarks;
 
@@ -43,7 +35,10 @@ function BookmarksMenu({
 
     const addBookmarkLabel = formatMessage({id: 'channel_bookmarks.addBookmark', defaultMessage: 'Add a bookmark'});
 
-    const addBookmarkLimitReached = formatMessage({id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'}, {limit: MAX_BOOKMARKS_PER_CHANNEL});
+    const addBookmarkLimitReached = formatMessage(
+        {id: 'channel_bookmarks.addBookmarkLimitReached', defaultMessage: 'Cannot add more than {limit} bookmarks'},
+        {limit: MAX_BOOKMARKS_PER_CHANNEL},
+    );
     let addBookmarkTooltipText;
 
     if (limitReached) {
@@ -60,9 +55,7 @@ function BookmarksMenu({
     }
 
     return (
-        <MenuButtonContainer
-            withLabel={showLabel}
-        >
+        <MenuButtonContainer withLabel={showLabel}>
             <Menu.Container
                 anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}
                 transformOrigin={{vertical: 'top', horizontal: 'left'}}
@@ -71,7 +64,7 @@ function BookmarksMenu({
                     class: classNames('channelBookmarksMenuButton', {withLabel: showLabel, disabled: limitReached}),
                     children: (
                         <>
-                            <PlusIcon size={showLabel ? 16 : 18}/>
+                            <PlusIcon size={showLabel ? 16 : 18} />
                             {showLabel && <span>{addBookmarkLabel}</span>}
                         </>
                     ),
@@ -81,15 +74,19 @@ function BookmarksMenu({
                 menu={{
                     id: 'channelBookmarksPlusMenuDropdown',
                 }}
-                menuButtonTooltip={addBookmarkTooltipText ? {
-                    text: addBookmarkTooltipText,
-                } : undefined}
+                menuButtonTooltip={
+                    addBookmarkTooltipText
+                        ? {
+                              text: addBookmarkTooltipText,
+                          }
+                        : undefined
+                }
             >
                 <Menu.Item
                     key='channelBookmarksAddLink'
                     id='channelBookmarksAddLink'
                     onClick={handleCreateLink}
-                    leadingElement={<LinkVariantIcon size={18}/>}
+                    leadingElement={<LinkVariantIcon size={18} />}
                     labels={<span>{addLinkLabel}</span>}
                 />
                 {canUploadFiles && (
@@ -97,7 +94,7 @@ function BookmarksMenu({
                         key='channelBookmarksAttachFile'
                         id='channelBookmarksAttachFile'
                         onClick={handleCreateFile}
-                        leadingElement={<PaperclipIcon size={18}/>}
+                        leadingElement={<PaperclipIcon size={18} />}
                         labels={<span>{attachFileLabel}</span>}
                     />
                 )}
@@ -111,25 +108,34 @@ export default memo(BookmarksMenu);
 const MenuButtonContainer = styled.div<{withLabel: boolean}>`
     position: sticky;
     right: 0;
-    ${({withLabel}) => !withLabel && css`padding: 0 1rem;`}
-    background: linear-gradient(to right, rgba(var(--center-channel-bg-rgb), .16), rgba(var(--center-channel-bg-rgb), 1) 25%);
+    ${({withLabel}) =>
+        !withLabel &&
+        css`
+            padding: 0 1rem;
+        `}
+    background: linear-gradient(to right, rgba(var(--center-channel-bg-rgb), 0.16), rgba(var(--center-channel-bg-rgb), 1) 25%);
 `;
 
 export const useBookmarkAddActions = (channelId: string) => {
     const dispatch = useDispatch();
 
-    const handleCreate = useCallback((file?: File) => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_BOOKMARK_CREATE,
-            dialogType: ChannelBookmarkCreateModal,
-            dialogProps: {
-                channelId,
-                bookmarkType: file ? 'file' : 'link',
-                file,
-                onConfirm: async (data: ChannelBookmarkCreate) => dispatch(createBookmark(channelId, data)),
-            },
-        }));
-    }, [channelId, dispatch]);
+    const handleCreate = useCallback(
+        (file?: File) => {
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.CHANNEL_BOOKMARK_CREATE,
+                    dialogType: ChannelBookmarkCreateModal,
+                    dialogProps: {
+                        channelId,
+                        bookmarkType: file ? 'file' : 'link',
+                        file,
+                        onConfirm: async (data: ChannelBookmarkCreate) => dispatch(createBookmark(channelId, data)),
+                    },
+                }),
+            );
+        },
+        [channelId, dispatch],
+    );
 
     const handleCreateLink = useCallback(() => {
         handleCreate();

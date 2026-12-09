@@ -97,7 +97,7 @@ const ChannelLevelAccessRules: React.FC<ChannelLevelAccessRulesProps> = ({
 
         return (
             <div className='channel-access-rules__auto-sync'>
-                <div className='channel-access-rules__auto-sync-divider'/>
+                <div className='channel-access-rules__auto-sync-divider' />
                 <div className='channel-access-rules__auto-sync-content'>
                     <label className='channel-access-rules__auto-sync-label'>
                         <input
@@ -157,7 +157,7 @@ const ChannelLevelAccessRules: React.FC<ChannelLevelAccessRulesProps> = ({
 
                     {formError && (
                         <div className='channel-access-rules__error'>
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             <span>{formError}</span>
                         </div>
                     )}
@@ -165,7 +165,6 @@ const ChannelLevelAccessRules: React.FC<ChannelLevelAccessRulesProps> = ({
 
                 {renderAutoSyncSection()}
             </AdminPanelWithButton>
-
         </>
     );
 };

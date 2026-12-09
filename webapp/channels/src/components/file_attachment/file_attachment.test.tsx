@@ -65,7 +65,7 @@ describe('FileAttachment', () => {
 
     test('should blur file attachment link after click', async () => {
         const props = {...baseProps, compactDisplay: true};
-        renderWithContext(<FileAttachment {...props}/>);
+        renderWithContext(<FileAttachment {...props} />);
 
         const link = screen.getByText(baseProps.fileInfo.name);
         const blur = jest.spyOn(link, 'blur');

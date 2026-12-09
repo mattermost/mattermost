@@ -25,9 +25,10 @@ import InputLoading from './input_loading';
 
 import type {PropsFromRedux} from './index';
 
-export type Props = PropsFromRedux & RouteComponentProps<{
-    postid?: string;
-}>;
+export type Props = PropsFromRedux &
+    RouteComponentProps<{
+        postid?: string;
+    }>;
 
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 const messages = {
@@ -152,9 +153,7 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                     className='post-create__container AdvancedTextEditor__ctr'
                     id='post-create'
                 >
-                    <div
-                        className='channel-archived__message'
-                    >
+                    <div className='channel-archived__message'>
                         <FormattedMessage
                             id='channelView.archivedChannelWithDeactivatedUser'
                             defaultMessage='You are viewing an archived channel with a <b>deactivated user</b>. New messages cannot be posted.'
@@ -196,7 +195,7 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                             className='channel-archived__close-btn'
                             onClick={this.onClickCloseChannel}
                         >
-                            <FormattedMessage {...channelKindMessages.closeChannel[this.props.channelKind]}/>
+                            <FormattedMessage {...channelKindMessages.closeChannel[this.props.channelKind]} />
                         </Button>
                     </div>
                 </div>
@@ -229,7 +228,7 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                 </div>
             );
         } else if (this.props.missingChannelRole || this.state.waitForLoader) {
-            createPost = <InputLoading updateWaitForLoader={this.onUpdateInputShowLoader}/>;
+            createPost = <InputLoading updateWaitForLoader={this.onUpdateInputShowLoader} />;
         } else {
             createPost = (
                 <div
@@ -237,8 +236,8 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                     data-testid='post-create'
                     className='post-create__container AdvancedTextEditor__ctr'
                 >
-                    <ChannelComposerBanner channelId={this.props.channelId}/>
-                    <AdvancedCreatePost/>
+                    <ChannelComposerBanner channelId={this.props.channelId} />
+                    <AdvancedCreatePost />
                 </div>
             );
         }
@@ -268,7 +267,7 @@ export default class ChannelView extends React.PureComponent<Props, State> {
                         id={DropOverlayIdCenterChannel}
                     />
                 )}
-                <ChannelHeader key='channelHeader'/>
+                <ChannelHeader key='channelHeader' />
                 <ChannelBanner
                     key='channelBanner'
                     channelId={this.props.channelId}

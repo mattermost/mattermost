@@ -29,7 +29,7 @@ describe('components/suggestion/search_channel_suggestion', () => {
         const mockChannel = TestHelper.getChannelMock({type: 'O'});
         const props = {...baseProps, item: mockChannel};
         const {container} = renderWithContext(
-            <SearchChannelSuggestion {...props}/>,
+            <SearchChannelSuggestion {...props} />,
             makeState([{id: '1', pluginId: 'mbe', matcher: () => true, iconName: 'shield-outline'}]),
         );
 
@@ -42,7 +42,7 @@ describe('components/suggestion/search_channel_suggestion', () => {
         const mockChannel = TestHelper.getChannelMock({type: 'O'});
         const props = {...baseProps, item: mockChannel};
         const {container} = renderWithContext(
-            <SearchChannelSuggestion {...props}/>,
+            <SearchChannelSuggestion {...props} />,
             makeState([{id: '1', pluginId: 'mbe', matcher: () => false, iconName: 'shield-outline'}]),
         );
 

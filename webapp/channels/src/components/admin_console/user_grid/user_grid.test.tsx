@@ -61,9 +61,7 @@ describe('components/admin_console/user_grid/UserGrid', () => {
 
     test('should return pagination props while taking into account added or removed users when getPaginationProps is called', () => {
         // Test initial state: 2 users should show "1 - 2 of 2"
-        const {rerender} = renderWithContext(
-            <UserGrid {...baseProps}/>,
-        );
+        const {rerender} = renderWithContext(<UserGrid {...baseProps} />);
 
         expect(screen.getByText('1 - 2 of 2')).toBeInTheDocument();
 

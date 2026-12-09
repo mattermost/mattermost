@@ -49,64 +49,64 @@ function ThreadViewerRow({
     isChannelAutotranslated,
 }: Props) {
     switch (true) {
-    case PostListUtils.isDateLine(listId): {
-        const date = PostListUtils.getDateForDateLine(listId);
-        return (
-            <DateSeparator
-                key={date}
-                date={date}
-            />
-        );
-    }
+        case PostListUtils.isDateLine(listId): {
+            const date = PostListUtils.getDateForDateLine(listId);
+            return (
+                <DateSeparator
+                    key={date}
+                    date={date}
+                />
+            );
+        }
 
-    case PostListUtils.isStartOfNewMessages(listId):
-        return (
-            <NewMessageSeparator
-                separatorId={listId}
-                threadId={threadId}
-                newMessagesSeparatorActions={newMessagesSeparatorActions}
-            />
-        );
+        case PostListUtils.isStartOfNewMessages(listId):
+            return (
+                <NewMessageSeparator
+                    separatorId={listId}
+                    threadId={threadId}
+                    newMessagesSeparatorActions={newMessagesSeparatorActions}
+                />
+            );
 
-    case isRootPost:
-        return (
-            <>
-                <PostComponent
-                    postId={listId}
+        case isRootPost:
+            return (
+                <>
+                    <PostComponent
+                        postId={listId}
+                        isLastPost={isLastPost}
+                        handleCardClick={onCardClick}
+                        timestampProps={timestampProps}
+                        location={Locations.RHS_ROOT}
+                        isChannelAutotranslated={isChannelAutotranslated}
+                    />
+                    {!isDeletedPost && <RootPostDivider postId={listId} />}
+                </>
+            );
+        case PostListUtils.isCombinedUserActivityPost(listId): {
+            return (
+                <CombinedUserActivityPost
+                    location={Locations.CENTER}
+                    combinedId={listId}
+                    previousPostId={previousPostId}
                     isLastPost={isLastPost}
-                    handleCardClick={onCardClick}
+                    shouldHighlight={false}
+                    togglePostMenu={noop}
+                    isChannelAutotranslated={false}
+                />
+            );
+        }
+        default:
+            return (
+                <Reply
+                    a11yIndex={a11yIndex}
+                    id={listId}
+                    isLastPost={isLastPost}
+                    onCardClick={onCardClick}
+                    previousPostId={previousPostId}
                     timestampProps={timestampProps}
-                    location={Locations.RHS_ROOT}
                     isChannelAutotranslated={isChannelAutotranslated}
                 />
-                {!isDeletedPost && <RootPostDivider postId={listId}/>}
-            </>
-        );
-    case PostListUtils.isCombinedUserActivityPost(listId): {
-        return (
-            <CombinedUserActivityPost
-                location={Locations.CENTER}
-                combinedId={listId}
-                previousPostId={previousPostId}
-                isLastPost={isLastPost}
-                shouldHighlight={false}
-                togglePostMenu={noop}
-                isChannelAutotranslated={false}
-            />
-        );
-    }
-    default:
-        return (
-            <Reply
-                a11yIndex={a11yIndex}
-                id={listId}
-                isLastPost={isLastPost}
-                onCardClick={onCardClick}
-                previousPostId={previousPostId}
-                timestampProps={timestampProps}
-                isChannelAutotranslated={isChannelAutotranslated}
-            />
-        );
+            );
     }
 }
 

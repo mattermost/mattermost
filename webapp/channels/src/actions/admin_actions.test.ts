@@ -48,8 +48,8 @@ describe('Actions.Admin', () => {
         expect(store.getState().plugins.adminConsoleCustomComponents).toEqual({});
 
         store.dispatch(Actions.registerAdminConsoleCustomSetting('plugin-id', 'settingA', componentClass, {showTitle: true}));
-        expect(store.getState().plugins.adminConsoleCustomComponents).toEqual(
-            {'plugin-id': {
+        expect(store.getState().plugins.adminConsoleCustomComponents).toEqual({
+            'plugin-id': {
                 settinga: {
                     key: 'settingA',
                     pluginId: 'plugin-id',
@@ -57,19 +57,23 @@ describe('Actions.Admin', () => {
                     options: {
                         showTitle: true,
                     },
-                }}});
+                },
+            },
+        });
     });
 
     test('Register a custom plugin section adds the component to the state', async () => {
         expect(store.getState().plugins.adminConsoleCustomSections).toEqual({});
 
         store.dispatch(Actions.registerAdminConsoleCustomSection('plugin-id', 'sectionA', componentClass));
-        expect(store.getState().plugins.adminConsoleCustomSections).toEqual(
-            {'plugin-id': {
+        expect(store.getState().plugins.adminConsoleCustomSections).toEqual({
+            'plugin-id': {
                 sectiona: {
                     key: 'sectionA',
                     pluginId: 'plugin-id',
                     component: React.Component,
-                }}});
+                },
+            },
+        });
     });
 });

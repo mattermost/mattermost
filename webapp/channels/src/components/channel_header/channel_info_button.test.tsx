@@ -18,33 +18,27 @@ describe('components/channel_header/ChannelInfoButton', () => {
     const channel = TestHelper.getChannelMock({id: 'channel_id'});
 
     test('should not be active when channel info RHS is closed', () => {
-        renderWithContext(
-            <ChannelInfoButton channel={channel}/>,
-            {
-                views: {
-                    rhs: {
-                        rhsState: null,
-                        isSidebarOpen: false,
-                    },
+        renderWithContext(<ChannelInfoButton channel={channel} />, {
+            views: {
+                rhs: {
+                    rhsState: null,
+                    isSidebarOpen: false,
                 },
             },
-        );
+        });
 
         expect(screen.getByLabelText('View Info')).not.toHaveAttribute('data-active');
     });
 
     test('should pass active when channel info RHS is open', () => {
-        renderWithContext(
-            <ChannelInfoButton channel={channel}/>,
-            {
-                views: {
-                    rhs: {
-                        rhsState: RHSStates.CHANNEL_INFO,
-                        isSidebarOpen: true,
-                    },
+        renderWithContext(<ChannelInfoButton channel={channel} />, {
+            views: {
+                rhs: {
+                    rhsState: RHSStates.CHANNEL_INFO,
+                    isSidebarOpen: true,
                 },
             },
-        );
+        });
 
         expect(screen.getByLabelText('Close Info')).toHaveAttribute('data-active', 'true');
     });
@@ -90,14 +84,14 @@ describe('components/channel_header/ChannelInfoButton', () => {
         }
 
         test('shows the unread badge and extends the label for someone who can fix them', () => {
-            const {container} = renderWithContext(<ChannelInfoButton channel={channel}/>, stateWith({admin: true}));
+            const {container} = renderWithContext(<ChannelInfoButton channel={channel} />, stateWith({admin: true}));
 
             expect(container.querySelector('.channelInfoButton--missingValues [class*="icon-button__unread-badge"]')).toBeInTheDocument();
             expect(screen.getByLabelText('View Info, channel attribute values are missing')).toBeInTheDocument();
         });
 
         test('shows neither for someone who cannot fix them', () => {
-            const {container} = renderWithContext(<ChannelInfoButton channel={channel}/>, stateWith({admin: false}));
+            const {container} = renderWithContext(<ChannelInfoButton channel={channel} />, stateWith({admin: false}));
 
             expect(container.querySelector('[class*="icon-button__unread-badge"]')).not.toBeInTheDocument();
             expect(screen.getByLabelText('View Info')).toBeInTheDocument();

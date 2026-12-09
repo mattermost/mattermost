@@ -55,11 +55,7 @@ describe('channel_info_rhs', () => {
 
     describe('about area', () => {
         test('should be editable', async () => {
-            renderWithContext(
-                <ChannelInfoRHS
-                    {...props}
-                />,
-            );
+            renderWithContext(<ChannelInfoRHS {...props} />);
 
             await act(async () => {
                 props.actions.getChannelStats();
@@ -74,11 +70,7 @@ describe('channel_info_rhs', () => {
         test('should not be editable in archived channel', async () => {
             props.isArchived = true;
 
-            renderWithContext(
-                <ChannelInfoRHS
-                    {...props}
-                />,
-            );
+            renderWithContext(<ChannelInfoRHS {...props} />);
 
             await act(async () => {
                 props.actions.getChannelStats();
@@ -141,11 +133,7 @@ describe('channel_info_rhs', () => {
 
     test('editChannelName opens Rename Channel modal', () => {
         props.currentTeam = {name: 'team-1'} as Team;
-        renderWithContext(
-            <ChannelInfoRHS
-                {...props}
-            />,
-        );
+        renderWithContext(<ChannelInfoRHS {...props} />);
 
         // Invoke the handler passed into the mocked AboutArea
         const lastArgs = mockAboutArea.mock.calls[mockAboutArea.mock.calls.length - 1][0];
@@ -166,12 +154,7 @@ describe('channel_info_rhs', () => {
         props.channel = {id: 'board1', display_name: 'my board title', type: 'O'} as Channel;
         props.isArchived = true;
 
-        renderWithContext(
-            <ChannelInfoRHS
-                {...props}
-            />,
-            boardChannelsState('board1'),
-        );
+        renderWithContext(<ChannelInfoRHS {...props} />, boardChannelsState('board1'));
 
         await act(async () => {
             props.actions.getChannelStats();

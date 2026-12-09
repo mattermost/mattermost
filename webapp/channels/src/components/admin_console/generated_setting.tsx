@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import crypto from 'crypto';
+
 import React, {memo, useCallback} from 'react';
 import {FormattedMessage} from 'react-intl';
 
@@ -41,39 +42,32 @@ const GeneratedSetting = ({
         />
     ),
 }: Props) => {
-    const regenerate = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
+    const regenerate = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
 
-        // Pure base64 implementation can contain characters that are not URL safe without additional
-        // encoding. Adopt a URL/Filename safer alphabet as noted in https://datatracker.ietf.org/doc/html/rfc4648#section-5
-        // where: 62 - (minus) , 63 _ (underscore)
-        const value = crypto.randomBytes(256).toString('base64').substring(0, 32);
-        onChange(id, value.replaceAll('+', '-').replaceAll('/', '_'));
-    }, [id, onChange]);
+            // Pure base64 implementation can contain characters that are not URL safe without additional
+            // encoding. Adopt a URL/Filename safer alphabet as noted in https://datatracker.ietf.org/doc/html/rfc4648#section-5
+            // where: 62 - (minus) , 63 _ (underscore)
+            const value = crypto.randomBytes(256).toString('base64').substring(0, 32);
+            onChange(id, value.replaceAll('+', '-').replaceAll('/', '_'));
+        },
+        [id, onChange],
+    );
 
     let disabledText = null;
     if (disabled && disabledTextFromProps) {
-        disabledText = (
-            <div className='admin-console__disabled-text'>
-                {disabledTextFromProps}
-            </div>
-        );
+        disabledText = <div className='admin-console__disabled-text'>{disabledTextFromProps}</div>;
     }
 
     let regenerateHelpText = null;
     if (regenerateHelpTextFromProps) {
-        regenerateHelpText = (
-            <div className='help-text'>
-                {regenerateHelpTextFromProps}
-            </div>
-        );
+        regenerateHelpText = <div className='help-text'>{regenerateHelpTextFromProps}</div>;
     }
 
     let text: React.ReactNode = value;
     if (!text) {
-        text = (
-            <span className='placeholder-text'>{placeholder}</span>
-        );
+        text = <span className='placeholder-text'>{placeholder}</span>;
     }
 
     return (
@@ -92,9 +86,7 @@ const GeneratedSetting = ({
                     {text}
                 </div>
                 {disabledText}
-                <div className='help-text'>
-                    {helpText}
-                </div>
+                <div className='help-text'>{helpText}</div>
                 <div className='help-text'>
                     <Button
                         type='button'
@@ -106,7 +98,7 @@ const GeneratedSetting = ({
                     </Button>
                 </div>
                 {regenerateHelpText}
-                {setByEnv ? <SetByEnv/> : null}
+                {setByEnv ? <SetByEnv /> : null}
             </div>
         </div>
     );

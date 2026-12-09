@@ -18,11 +18,7 @@ type Props = {
     size?: React.ComponentProps<typeof IconButton>['size'];
 };
 
-export default function PopoutButton({
-    onClick,
-    className,
-    size = 'small',
-}: Props) {
+export default function PopoutButton({onClick, className, size = 'small'}: Props) {
     const intl = useIntl();
 
     if (!canPopout()) {
@@ -41,7 +37,7 @@ export default function PopoutButton({
             <IconButton
                 size={size}
                 className={classNames('PopoutButton', className)}
-                icon={<Icon glyph={<DockWindowIcon/>}/>}
+                icon={<Icon glyph={<DockWindowIcon />} />}
                 aria-label={intl.formatMessage({id: 'new_window_button.tooltip', defaultMessage: 'Open in new window'})}
                 onClick={onClick}
             />

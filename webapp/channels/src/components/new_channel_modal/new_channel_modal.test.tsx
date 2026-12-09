@@ -18,15 +18,7 @@ import useClassificationMarkings from 'components/common/hooks/useClassification
 import {clearPropertyFieldOptionWalks} from 'components/property_fields/graph/page_all_access_control_field_options';
 import {clearGraphOptionNameCache} from 'components/property_fields/graph/use_graph_option_names';
 
-import {
-    act,
-    renderWithContext,
-    screen,
-    userEvent,
-    waitFor,
-    within,
-    fireEvent,
-} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor, within, fireEvent} from 'tests/react_testing_utils';
 import {ModalIdentifiers, suitePluginIds} from 'utils/constants';
 import {cleanUpUrlable} from 'utils/url';
 
@@ -45,7 +37,7 @@ jest.mock('actions/views/modals', () => ({
 
 jest.mock('plugins/pluggable', () => ({
     __esModule: true,
-    default: ({pluggableName}: {pluggableName: string}) => <div data-testid={`pluggable-${pluggableName}`}/>,
+    default: ({pluggableName}: {pluggableName: string}) => <div data-testid={`pluggable-${pluggableName}`} />,
 }));
 
 jest.mock('mattermost-redux/actions/channels');
@@ -79,10 +71,7 @@ describe('components/new_channel_modal', () => {
                     },
                 },
                 roles: {
-                    current_channel_id: new Set([
-                        'channel_user',
-                        'channel_admin',
-                    ]),
+                    current_channel_id: new Set(['channel_user', 'channel_admin']),
                 },
             },
             teams: {
@@ -138,10 +127,7 @@ describe('components/new_channel_modal', () => {
     };
 
     test('should match component state with given props', () => {
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         const heading = screen.getByRole('heading');
         expect(heading).toBeInTheDocument();
@@ -200,10 +186,7 @@ describe('components/new_channel_modal', () => {
     test('should handle display name change', async () => {
         const value = 'Channel name';
 
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Change display name
         const channelNameInput = screen.getByPlaceholderText('Enter a name for your new channel');
@@ -225,10 +208,7 @@ describe('components/new_channel_modal', () => {
 
         const url = 'channel-name-new';
 
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Change display name
         const channelNameInput = screen.getByPlaceholderText('Enter a name for your new channel');
@@ -265,10 +245,7 @@ describe('components/new_channel_modal', () => {
     });
 
     test('should handle type changes', async () => {
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Change type to private
         const privateChannel = screen.getByText('Private Channel');
@@ -292,10 +269,7 @@ describe('components/new_channel_modal', () => {
     test('should handle purpose changes', async () => {
         const value = 'Purpose';
 
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Change purpose
         const ChannelPurposeTextArea = screen.getByLabelText('Channel Purpose');
@@ -312,10 +286,7 @@ describe('components/new_channel_modal', () => {
     });
 
     test('should enable confirm button when having valid display name, url and type', async () => {
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Confirm button should be disabled
         const createChannelButton = screen.getByRole('button', {name: 'Create channel'});
@@ -340,10 +311,7 @@ describe('components/new_channel_modal', () => {
     });
 
     test('should disable confirm button when display name in error', async () => {
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Change display name
         const channelNameInput = screen.getByPlaceholderText('Enter a name for your new channel');
@@ -370,10 +338,7 @@ describe('components/new_channel_modal', () => {
     });
 
     test('should disable confirm button when url in error', async () => {
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Change display name
         const channelNameInput = screen.getByPlaceholderText('Enter a name for your new channel');
@@ -410,10 +375,7 @@ describe('components/new_channel_modal', () => {
         // Mock createChannel to return an error
         (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({error: {message: 'Something went wrong. Please try again.'}}));
 
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Confirm button should be disabled
         const createChannelButton = screen.getByRole('button', {name: 'Create channel'});
@@ -449,10 +411,7 @@ describe('components/new_channel_modal', () => {
     test('should request team creation on submit', async () => {
         const name = 'Channel name';
 
-        renderWithContext(
-            <NewChannelModal/>,
-            initialState,
-        );
+        renderWithContext(<NewChannelModal />, initialState);
 
         // Confirm button should be disabled
         const createChannelButton = screen.getByRole('button', {name: 'Create channel'});
@@ -476,23 +435,26 @@ describe('components/new_channel_modal', () => {
         await userEvent.click(createChannelButton);
 
         // Request should be sent
-        expect(createChannel).toHaveBeenCalledWith({
-            create_at: 0,
-            creator_id: '',
-            delete_at: 0,
-            display_name: name,
-            group_constrained: false,
-            header: '',
-            id: '',
-            last_post_at: 0,
-            last_root_post_at: 0,
-            name: 'channel-name',
-            purpose: '',
-            scheme_id: '',
-            team_id: 'current_team_id',
-            type: 'O',
-            update_at: 0,
-        }, '');
+        expect(createChannel).toHaveBeenCalledWith(
+            {
+                create_at: 0,
+                creator_id: '',
+                delete_at: 0,
+                display_name: name,
+                group_constrained: false,
+                header: '',
+                id: '',
+                last_post_at: 0,
+                last_root_post_at: 0,
+                name: 'channel-name',
+                purpose: '',
+                scheme_id: '',
+                team_id: 'current_team_id',
+                type: 'O',
+                update_at: 0,
+            },
+            '',
+        );
     });
 
     // ---------------------------------------------------------------
@@ -515,10 +477,7 @@ describe('components/new_channel_modal', () => {
                     roles: {
                         ...initialState.entities!.roles!.roles,
                         team_user: {
-                            permissions: [
-                                Permissions.CREATE_PRIVATE_CHANNEL,
-                                Permissions.MANAGE_PRIVATE_CHANNEL_DISCOVERABILITY,
-                            ],
+                            permissions: [Permissions.CREATE_PRIVATE_CHANNEL, Permissions.MANAGE_PRIVATE_CHANNEL_DISCOVERABILITY],
                         },
                     },
                 },
@@ -526,21 +485,21 @@ describe('components/new_channel_modal', () => {
         };
 
         test('does not render when channel type is public', async () => {
-            renderWithContext(<NewChannelModal/>, stateWithDiscoverable);
+            renderWithContext(<NewChannelModal />, stateWithDiscoverable);
 
             // Default state on this fixture is Public — the toggle should be absent.
             expect(screen.queryByTestId('new-channel-discoverable-section')).not.toBeInTheDocument();
         });
 
         test('does not render when feature flag is off', async () => {
-            renderWithContext(<NewChannelModal/>, initialState);
+            renderWithContext(<NewChannelModal />, initialState);
 
             await userEvent.click(screen.getByText('Private Channel'));
             expect(screen.queryByTestId('new-channel-discoverable-section')).not.toBeInTheDocument();
         });
 
         test('renders once Private is selected and FF is on', async () => {
-            renderWithContext(<NewChannelModal/>, stateWithDiscoverable);
+            renderWithContext(<NewChannelModal />, stateWithDiscoverable);
 
             await userEvent.click(screen.getByText('Private Channel'));
             expect(screen.getByTestId('new-channel-discoverable-section')).toBeInTheDocument();
@@ -551,7 +510,7 @@ describe('components/new_channel_modal', () => {
         test('checked toggle sends discoverable: true to createChannel', async () => {
             (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({data: {id: 'new_channel_id'}}));
 
-            renderWithContext(<NewChannelModal/>, stateWithDiscoverable);
+            renderWithContext(<NewChannelModal />, stateWithDiscoverable);
 
             await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'My channel');
             await userEvent.click(screen.getByText('Private Channel'));
@@ -562,17 +521,14 @@ describe('components/new_channel_modal', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
 
             await waitFor(() => {
-                expect(createChannel).toHaveBeenCalledWith(
-                    expect.objectContaining({type: 'P', discoverable: true}),
-                    '',
-                );
+                expect(createChannel).toHaveBeenCalledWith(expect.objectContaining({type: 'P', discoverable: true}), '');
             });
         });
 
         test('unchecked toggle omits discoverable from payload', async () => {
             (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({data: {id: 'new_channel_id'}}));
 
-            renderWithContext(<NewChannelModal/>, stateWithDiscoverable);
+            renderWithContext(<NewChannelModal />, stateWithDiscoverable);
 
             await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'My channel');
             await userEvent.click(screen.getByText('Private Channel'));
@@ -581,10 +537,7 @@ describe('components/new_channel_modal', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
 
             await waitFor(() => {
-                expect(createChannel).toHaveBeenCalledWith(
-                    expect.objectContaining({type: 'P'}),
-                    '',
-                );
+                expect(createChannel).toHaveBeenCalledWith(expect.objectContaining({type: 'P'}), '');
             });
             const calls = (createChannel as jest.Mock).mock.calls;
             const payload = calls[calls.length - 1][0];
@@ -670,7 +623,9 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         group_constrained: false,
     };
 
-    function stateWithOption(overrides: {isAvailable?: () => boolean; onCreate?: jest.Mock; extraContent?: React.ComponentType<any>; createButtonText?: React.ReactNode} = {}): DeepPartial<GlobalState> {
+    function stateWithOption(
+        overrides: {isAvailable?: () => boolean; onCreate?: jest.Mock; extraContent?: React.ComponentType<any>; createButtonText?: React.ReactNode} = {},
+    ): DeepPartial<GlobalState> {
         const {
             isAvailable = () => true,
             onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel}),
@@ -689,7 +644,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                             pluginId: 'test-plugin',
                             label: 'Plugin Channel',
                             description: 'A plugin channel type',
-                            icon: <i data-testid='plugin-icon'/>,
+                            icon: <i data-testid='plugin-icon' />,
                             isAvailable,
                             onCreate,
                             extraContent,
@@ -713,7 +668,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             pluginId: 'test-plugin',
             label,
             description: `${label} description`,
-            icon: <i/>,
+            icon: <i />,
             isAvailable: () => true,
             onCreate,
             createButtonText: 'Create board',
@@ -731,7 +686,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     }
 
     test('an option registered with showInNewChannelModal false is not listed in "Create a new channel"', () => {
-        renderWithContext(<NewChannelModal/>, stateWithPluginOnlyOptions(jest.fn()));
+        renderWithContext(<NewChannelModal />, stateWithPluginOnlyOptions(jest.fn()));
 
         expect(screen.getByText('Create a new channel')).toBeInTheDocument();
         expect(screen.getByText('Public Channel')).toBeInTheDocument();
@@ -790,10 +745,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                 },
             } as DeepPartial<GlobalState>;
         };
-        const {replaceStoreState} = renderWithContext(
-            <NewChannelModal channelTypePluginId='test-plugin'/>,
-            state(true),
-        );
+        const {replaceStoreState} = renderWithContext(<NewChannelModal channelTypePluginId='test-plugin' />, state(true));
 
         await userEvent.type(screen.getByRole('textbox', {name: 'Channel name'}), 'Roadmap');
         await waitFor(() => expect(screen.getByRole('button', {name: 'Create board'})).toBeDisabled());
@@ -806,7 +758,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     });
 
     test('plugin channel-type option rendering - three buttons with available option', async () => {
-        renderWithContext(<NewChannelModal/>, stateWithOption());
+        renderWithContext(<NewChannelModal />, stateWithOption());
 
         expect(screen.getByText('Public Channel')).toBeInTheDocument();
         expect(screen.getByText('Private Channel')).toBeInTheDocument();
@@ -815,7 +767,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     });
 
     test('selecting plugin button updates selected state', async () => {
-        renderWithContext(<NewChannelModal/>, stateWithOption());
+        renderWithContext(<NewChannelModal />, stateWithOption());
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -824,7 +776,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     });
 
     test('confirm button label - falls back to "Create channel" when the selected option supplies no createButtonText', async () => {
-        renderWithContext(<NewChannelModal/>, stateWithOption());
+        renderWithContext(<NewChannelModal />, stateWithOption());
 
         await userEvent.click(screen.getByText('Plugin Channel'));
 
@@ -832,7 +784,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     });
 
     test('confirm button label - uses the selected option createButtonText when supplied', async () => {
-        renderWithContext(<NewChannelModal/>, stateWithOption({createButtonText: 'Next'}));
+        renderWithContext(<NewChannelModal />, stateWithOption({createButtonText: 'Next'}));
 
         // Before selecting the plugin option, the default built-in label is shown.
         expect(screen.getByRole('button', {name: /create channel/i})).toBeInTheDocument();
@@ -844,7 +796,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     });
 
     test('isAvailable gating - unavailable option renders only Public and Private', () => {
-        renderWithContext(<NewChannelModal/>, stateWithOption({isAvailable: () => false}));
+        renderWithContext(<NewChannelModal />, stateWithOption({isAvailable: () => false}));
 
         expect(screen.getByText('Public Channel')).toBeInTheDocument();
         expect(screen.getByText('Private Channel')).toBeInTheDocument();
@@ -854,23 +806,25 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
 
     test('isAvailable throw - option dropped, modal renders, error logged', () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-        renderWithContext(<NewChannelModal/>, stateWithOption({isAvailable: () => {
-            throw new Error('boom');
-        }}));
+        renderWithContext(
+            <NewChannelModal />,
+            stateWithOption({
+                isAvailable: () => {
+                    throw new Error('boom');
+                },
+            }),
+        );
 
         expect(screen.getByText('Public Channel')).toBeInTheDocument();
         expect(screen.getByText('Private Channel')).toBeInTheDocument();
         expect(screen.queryByText('Plugin Channel')).not.toBeInTheDocument();
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('test-plugin:plugin-option'),
-            expect.any(Error),
-        );
+        expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('test-plugin:plugin-option'), expect.any(Error));
         consoleSpy.mockRestore();
     });
 
     test('CreateResult: created - modal closes and switchToChannel dispatched', async () => {
         const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -886,17 +840,19 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             expect(switchToChannel).toHaveBeenCalledWith(mockChannel);
             expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_CHANNEL_MODAL);
         });
-        expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
-            teamId: 'current_team_id',
-            displayName: 'My Channel',
-            url: 'my-channel',
-            purpose: '',
-            type: 'plugin-option',
-            defaultCategoryName: undefined,
-            managedCategoryName: undefined,
-            classificationId: undefined,
-            bannerText: undefined,
-        }));
+        expect(onCreate).toHaveBeenCalledWith(
+            expect.objectContaining({
+                teamId: 'current_team_id',
+                displayName: 'My Channel',
+                url: 'my-channel',
+                purpose: '',
+                type: 'plugin-option',
+                defaultCategoryName: undefined,
+                managedCategoryName: undefined,
+                classificationId: undefined,
+                bannerText: undefined,
+            }),
+        );
         expect(createChannel).not.toHaveBeenCalled();
     });
 
@@ -908,7 +864,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             channelField: null,
             levels: [{id: 'secret', name: 'SECRET', color: '#C8102E', rank: 1}],
         });
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         await userEvent.click(screen.getByText('Plugin Channel'));
         await userEvent.click(screen.getByTestId('channelClassificationToggle-button'));
@@ -917,15 +873,19 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         await userEvent.type(screen.getByRole('textbox', {name: 'Channel name'}), 'My Channel');
         await userEvent.click(screen.getByRole('button', {name: /create channel/i}));
 
-        await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({
-            classificationId: 'secret',
-            bannerText: '**SECRET**',
-        })));
+        await waitFor(() =>
+            expect(onCreate).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    classificationId: 'secret',
+                    bannerText: '**SECRET**',
+                }),
+            ),
+        );
     });
 
     test('CreateResult: deferred - modal closes without dispatching switchToChannel', async () => {
         const onCreate = jest.fn().mockResolvedValue({status: 'deferred'});
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -945,7 +905,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
 
     test('CreateResult: error - modal stays open and error message shown', async () => {
         const onCreate = jest.fn().mockResolvedValue({status: 'error', message: 'rejected'});
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -967,7 +927,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     test('onCreate throws - modal stays open with generic error', async () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const onCreate = jest.fn().mockRejectedValue(new Error('network failure'));
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -983,10 +943,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         });
         expect(screen.getByText('Plugin Channel')).toBeInTheDocument();
         expect(switchToChannel).not.toHaveBeenCalled();
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('test-plugin:plugin-option'),
-            expect.anything(),
-        );
+        expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('test-plugin:plugin-option'), expect.anything());
         consoleSpy.mockRestore();
     });
 
@@ -997,7 +954,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                 placeholder='extra field'
             />
         );
-        renderWithContext(<NewChannelModal/>, stateWithOption({extraContent: ExtraContent}));
+        renderWithContext(<NewChannelModal />, stateWithOption({extraContent: ExtraContent}));
 
         expect(screen.queryByTestId('extra-content-input')).not.toBeInTheDocument();
 
@@ -1017,9 +974,9 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             React.useEffect(() => {
                 setCanCreate(false);
             }, [setCanCreate]);
-            return <div data-testid='extra-blocker'/>;
+            return <div data-testid='extra-blocker' />;
         };
-        renderWithContext(<NewChannelModal/>, stateWithOption({extraContent: ExtraContent}));
+        renderWithContext(<NewChannelModal />, stateWithOption({extraContent: ExtraContent}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1040,7 +997,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                 resolveOnCreate = resolve;
             }),
         );
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1063,7 +1020,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
 
     test('stale unavailable selection - Create is disabled and plugin onCreate not called', async () => {
         const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
-        const {store} = renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        const {store} = renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1090,7 +1047,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     });
 
     test('built-in path regression - selecting Private and clicking Create dispatches createChannel', async () => {
-        renderWithContext(<NewChannelModal/>, stateWithOption());
+        renderWithContext(<NewChannelModal />, stateWithOption());
 
         const channelNameInput = screen.getByRole('textbox', {name: 'Channel name'});
         await userEvent.type(channelNameInput, 'My Channel');
@@ -1102,10 +1059,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         await userEvent.click(createButton);
 
         await waitFor(() => {
-            expect(createChannel).toHaveBeenCalledWith(
-                expect.objectContaining({type: 'P', display_name: 'My Channel'}),
-                '',
-            );
+            expect(createChannel).toHaveBeenCalledWith(expect.objectContaining({type: 'P', display_name: 'My Channel'}), '');
         });
     });
 
@@ -1120,7 +1074,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                         {
                             id: 'board-plugin',
                             pluginId: suitePluginIds.focalboard,
-                            component: () => <div data-testid='board-template'/>,
+                            component: () => <div data-testid='board-template' />,
                             action: jest.fn(),
                         },
                     ],
@@ -1128,7 +1082,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             },
         };
 
-        renderWithContext(<NewChannelModal/>, stateWithBoard);
+        renderWithContext(<NewChannelModal />, stateWithBoard);
 
         expect(screen.getByTestId('pluggable-CreateBoardFromTemplate')).toBeInTheDocument();
 
@@ -1139,10 +1093,11 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     });
 
     test('isSubmitting is cleared after error so a second submit fires onCreate again', async () => {
-        const onCreate = jest.fn().
-            mockResolvedValueOnce({status: 'error', message: 'first try failed'}).
-            mockResolvedValueOnce({status: 'created', channel: mockChannel});
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        const onCreate = jest
+            .fn()
+            .mockResolvedValueOnce({status: 'error', message: 'first try failed'})
+            .mockResolvedValueOnce({status: 'created', channel: mockChannel});
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1183,9 +1138,9 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                     setCanCreate(false);
                 }
             }, [setCanCreate]);
-            return <div data-testid='extra-blocker'/>;
+            return <div data-testid='extra-blocker' />;
         };
-        renderWithContext(<NewChannelModal/>, stateWithOption({extraContent: ExtraContent}));
+        renderWithContext(<NewChannelModal />, stateWithOption({extraContent: ExtraContent}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1219,7 +1174,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                             pluginId: 'test-plugin',
                             label: 'Plugin Option 1',
                             description: 'First plugin option',
-                            icon: <i data-testid='plugin-icon-1'/>,
+                            icon: <i data-testid='plugin-icon-1' />,
                             isAvailable: () => true,
                             onCreate: option1OnCreate,
                         },
@@ -1228,7 +1183,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                             pluginId: 'test-plugin',
                             label: 'Plugin Option 2',
                             description: 'Second plugin option',
-                            icon: <i data-testid='plugin-icon-2'/>,
+                            icon: <i data-testid='plugin-icon-2' />,
                             isAvailable: () => true,
                             onCreate: option2OnCreate,
                         },
@@ -1241,7 +1196,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     test('when multiple plugin options are registered only the selected one fires onCreate', async () => {
         const option1OnCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
         const option2OnCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
-        renderWithContext(<NewChannelModal/>, stateWithTwoOptions(option1OnCreate, option2OnCreate));
+        renderWithContext(<NewChannelModal />, stateWithTwoOptions(option1OnCreate, option2OnCreate));
 
         const option2Button = screen.getByText('Plugin Option 2');
         await userEvent.click(option2Button);
@@ -1262,7 +1217,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     test('malformed result: unknown status - modal stays open, generic error shown, console.error called', async () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const onCreate = jest.fn().mockResolvedValue({status: 'unknown'});
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1278,17 +1233,14 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         });
         expect(createButton).toBeDisabled();
         expect(switchToChannel).not.toHaveBeenCalled();
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('test-plugin:plugin-option'),
-            expect.anything(),
-        );
+        expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('test-plugin:plugin-option'), expect.anything());
         consoleSpy.mockRestore();
     });
 
     test('malformed result: created without channel - modal stays open, generic error shown, console.error called', async () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: undefined});
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1303,17 +1255,14 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
         });
         expect(switchToChannel).not.toHaveBeenCalled();
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('test-plugin:plugin-option'),
-            expect.anything(),
-        );
+        expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('test-plugin:plugin-option'), expect.anything());
         consoleSpy.mockRestore();
     });
 
     test('malformed result: error without message - modal stays open, generic error shown, console.error called', async () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const onCreate = jest.fn().mockResolvedValue({status: 'error'});
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1327,10 +1276,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         await waitFor(() => {
             expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
         });
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('test-plugin:plugin-option'),
-            expect.anything(),
-        );
+        expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('test-plugin:plugin-option'), expect.anything());
         expect(switchToChannel).not.toHaveBeenCalled();
         consoleSpy.mockRestore();
     });
@@ -1338,7 +1284,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
     test('onCreate throws - console.error called with plugin and option identifiers', async () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const onCreate = jest.fn().mockRejectedValue(new Error('network failure'));
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1353,10 +1299,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
             expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
         });
         expect(switchToChannel).not.toHaveBeenCalled();
-        expect(consoleSpy).toHaveBeenCalledWith(
-            expect.stringContaining('test-plugin:plugin-option'),
-            expect.anything(),
-        );
+        expect(consoleSpy).toHaveBeenCalledWith(expect.stringContaining('test-plugin:plugin-option'), expect.anything());
         consoleSpy.mockRestore();
     });
 
@@ -1367,7 +1310,7 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
                 resolveOnCreate = resolve;
             }),
         );
-        renderWithContext(<NewChannelModal/>, stateWithOption({onCreate}));
+        renderWithContext(<NewChannelModal />, stateWithOption({onCreate}));
 
         const pluginButton = screen.getByText('Plugin Channel');
         await userEvent.click(pluginButton);
@@ -1430,7 +1373,14 @@ describe('components/new_channel_modal - channel attributes', () => {
 
         // Required, because the create dialog now asks only for required
         // attributes — an optional one is added later from Channel Info.
-        attrs: {display_name: 'Program', required: true, options: [{id: 'opt_a', name: 'AURORA'}, {id: 'opt_b', name: 'BOREALIS'}]},
+        attrs: {
+            display_name: 'Program',
+            required: true,
+            options: [
+                {id: 'opt_a', name: 'AURORA'},
+                {id: 'opt_b', name: 'BOREALIS'},
+            ],
+        },
         create_at: 1,
         update_at: 1,
         delete_at: 0,
@@ -1443,7 +1393,14 @@ describe('components/new_channel_modal - channel attributes', () => {
         id: 'f_caveats',
         name: 'caveats',
         type: 'multiselect',
-        attrs: {display_name: 'Caveats', required: true, options: [{id: 'opt_a', name: 'NOFORN'}, {id: 'opt_b', name: 'ORCON'}]},
+        attrs: {
+            display_name: 'Caveats',
+            required: true,
+            options: [
+                {id: 'opt_a', name: 'NOFORN'},
+                {id: 'opt_b', name: 'ORCON'},
+            ],
+        },
     };
 
     const state: DeepPartial<GlobalState> = {
@@ -1500,7 +1457,7 @@ describe('components/new_channel_modal - channel attributes', () => {
     }
 
     test('sends the selected attribute values with the channel it creates', async () => {
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
 
         await fillAndSelect();
         await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
@@ -1515,7 +1472,7 @@ describe('components/new_channel_modal - channel attributes', () => {
     });
 
     test('blocks creation while a required attribute is empty', async () => {
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
 
         await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'My Channel');
 
@@ -1528,7 +1485,7 @@ describe('components/new_channel_modal - channel attributes', () => {
     });
 
     test('marks a required attribute in the form', () => {
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
 
         expect(screen.getByTestId('channelAttributeRow-program')).toHaveTextContent('Program*');
     });
@@ -1541,7 +1498,7 @@ describe('components/new_channel_modal - channel attributes', () => {
             fields: [{...program, attrs: {...program.attrs, required: false}}],
         });
 
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
 
         // Reachable from Channel Info instead, so creation stays short.
         expect(screen.queryByTestId('channelAttributeRow-program')).not.toBeInTheDocument();
@@ -1571,7 +1528,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
         mockedUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [classification]});
 
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
 
         expect(screen.queryByTestId('channelAttributeRow-classification')).not.toBeInTheDocument();
 
@@ -1583,12 +1540,14 @@ describe('components/new_channel_modal - channel attributes', () => {
     });
 
     test('surfaces a server refusal instead of closing', async () => {
-        (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({
-            data: null,
-            error: {message: 'This channel is missing required attributes.'},
-        }));
+        (createChannel as jest.Mock).mockReturnValue(() =>
+            Promise.resolve({
+                data: null,
+                error: {message: 'This channel is missing required attributes.'},
+            }),
+        );
 
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
 
         await fillAndSelect();
         await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
@@ -1605,7 +1564,7 @@ describe('components/new_channel_modal - channel attributes', () => {
             },
         };
 
-        renderWithContext(<NewChannelModal/>, stateWithRequiredEnforcementOff);
+        renderWithContext(<NewChannelModal />, stateWithRequiredEnforcementOff);
 
         expect(screen.queryByTestId('channelAttributeRow-program')).not.toBeInTheDocument();
 
@@ -1645,7 +1604,7 @@ describe('components/new_channel_modal - channel attributes', () => {
             },
         };
 
-        renderWithContext(<NewChannelModal/>, stateWithRequiredEnforcementOff);
+        renderWithContext(<NewChannelModal />, stateWithRequiredEnforcementOff);
 
         const row = screen.getByTestId('channelAttributeRow-classification');
         expect(row).toBeInTheDocument();
@@ -1674,7 +1633,7 @@ describe('components/new_channel_modal - channel attributes', () => {
             },
         };
 
-        renderWithContext(<NewChannelModal/>, stateWithRequiredEnforcementOff);
+        renderWithContext(<NewChannelModal />, stateWithRequiredEnforcementOff);
 
         expect(screen.queryByTestId('channelAttributeRow-classification')).not.toBeInTheDocument();
         expect(screen.queryByTestId('channelAttributeRow-program')).not.toBeInTheDocument();
@@ -1695,7 +1654,7 @@ describe('components/new_channel_modal - channel attributes', () => {
             },
         };
 
-        renderWithContext(<NewChannelModal/>, stateWithRequiredEnforcementOff);
+        renderWithContext(<NewChannelModal />, stateWithRequiredEnforcementOff);
 
         expect(screen.queryByTestId('channelAttributeRow-classification')).not.toBeInTheDocument();
     });
@@ -1717,7 +1676,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
         mockedUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [classification]});
 
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
 
         const row = screen.getByTestId('channelAttributeRow-classification');
         expect(row).toHaveTextContent('Classification*');
@@ -1740,7 +1699,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
 
         test('Enter that picks an option does not confirm the modal', async () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
             await fillAndSelect();
 
             const user = userEvent.setup();
@@ -1760,7 +1719,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
 
         test('Escape on an open menu closes only the menu', async () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
 
             const user = userEvent.setup();
             const combobox = getProgramCombobox();
@@ -1782,7 +1741,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
 
         test('Enter on a closed field confirms a complete form', async () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
             await fillAndSelect();
 
             const combobox = getProgramCombobox();
@@ -1798,7 +1757,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
 
         test('Enter on a closed field does not create an incomplete channel', async () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
             await fillName();
 
             act(() => getProgramCombobox().focus());
@@ -1811,7 +1770,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         test('Enter on a focused chip removes it without confirming', async () => {
             mockedUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [caveats]});
 
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
             await fillName();
 
             const user = userEvent.setup();
@@ -1837,7 +1796,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         test('confirms a complete form when the menu is closed', async () => {
             mockedUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [caveats]});
 
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
             await fillName();
 
             const user = userEvent.setup();
@@ -1861,7 +1820,7 @@ describe('components/new_channel_modal - channel attributes', () => {
     });
 
     test('clearing a required attribute disables Create and shows the error', async () => {
-        renderWithContext(<NewChannelModal/>, state);
+        renderWithContext(<NewChannelModal />, state);
         await fillAndSelect();
         expect(createButton()).toBeEnabled();
 
@@ -1896,7 +1855,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
 
         test('a required rank Classification is offered highest first and blocks Create', async () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
             await fillName();
 
             const combobox = screen.getByRole('combobox', {name: 'Classification'});
@@ -1927,7 +1886,7 @@ describe('components/new_channel_modal - channel attributes', () => {
                     general: {config: {...state.entities?.general?.config, FeatureFlagChannelAttributesRequired: 'false'}},
                 },
             };
-            renderWithContext(<NewChannelModal/>, stateWithRequiredEnforcementOff);
+            renderWithContext(<NewChannelModal />, stateWithRequiredEnforcementOff);
 
             const combobox = screen.getByRole('combobox', {name: 'Classification'});
             expect(combobox).not.toHaveAttribute('aria-required');
@@ -1962,13 +1921,13 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
 
         test('offers a required graph attribute at creation', () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
 
             expect(screen.getByTestId('channelAttributeRow-program')).toBeInTheDocument();
         });
 
         test('blocks creation while a required graph attribute has no value', async () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
 
             await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'My Channel');
             expect(screen.getByRole('button', {name: 'Create channel'}).closest('button')).toBeDisabled();
@@ -1978,7 +1937,7 @@ describe('components/new_channel_modal - channel attributes', () => {
         });
 
         test('sends the picked graph option ids with the channel it creates', async () => {
-            renderWithContext(<NewChannelModal/>, state);
+            renderWithContext(<NewChannelModal />, state);
 
             await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'My Channel');
             await userEvent.click(screen.getByTestId('channelAttribute-program'));

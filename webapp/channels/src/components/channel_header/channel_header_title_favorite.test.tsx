@@ -60,7 +60,7 @@ describe('ChannelHeaderTitleFavorite Component', () => {
     });
 
     function renderComponent() {
-        return renderWithContext(<ChannelHeaderTitleFavorite/>);
+        return renderWithContext(<ChannelHeaderTitleFavorite />);
     }
 
     it('should dispatch favoriteChannel when "Add to Favorites" button is clicked', async () => {
@@ -221,16 +221,19 @@ describe('ChannelHeaderTitleFavorite Component', () => {
             data: activeChannel.id,
         });
 
-        await waitFor(() => {
-            expect(dispatchEventSpy).toHaveBeenCalled();
-        }, {
-            timeout: 1000, // Increase timeout
-        });
+        await waitFor(
+            () => {
+                expect(dispatchEventSpy).toHaveBeenCalled();
+            },
+            {
+                timeout: 1000, // Increase timeout
+            },
+        );
 
         // Verify the details of the dispatched event
-        const focusEvents = dispatchEventSpy.mock.calls.
-            filter((call) => call[0].type === A11yCustomEventTypes.FOCUS).
-            map((call) => call[0] as CustomEvent<A11yFocusEventDetail>);
+        const focusEvents = dispatchEventSpy.mock.calls
+            .filter((call) => call[0].type === A11yCustomEventTypes.FOCUS)
+            .map((call) => call[0] as CustomEvent<A11yFocusEventDetail>);
 
         expect(focusEvents.length).toBeGreaterThan(0);
         const event = focusEvents[focusEvents.length - 1];

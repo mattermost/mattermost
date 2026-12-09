@@ -6,7 +6,6 @@ export enum Action {
 }
 
 export type ProductNotice = {
-
     /** Unique identifier for this notice. Can be a running number. Used for storing 'viewed' state on the server. */
     id: string;
 

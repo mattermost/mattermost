@@ -5,7 +5,15 @@ import React, {useCallback} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
-import {AlertCircleOutlineIcon, CancelIcon, CheckIcon, CheckCircleOutlineIcon, ChevronRightIcon, DotsVerticalIcon, UpdateIcon} from '@mattermost/compass-icons/components';
+import {
+    AlertCircleOutlineIcon,
+    CancelIcon,
+    CheckIcon,
+    CheckCircleOutlineIcon,
+    ChevronRightIcon,
+    DotsVerticalIcon,
+    UpdateIcon,
+} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 
 import {openModal} from 'actions/views/modals';
@@ -35,40 +43,48 @@ export default function SessionAttributesDotMenu({field, onStageChange, disabled
     const menuId = `session-attribute-dotmenu-${field.id}`;
     const isServerAttribute = isServerSourced(field.name);
 
-    const handleTtlChange = useCallback((seconds: number) => {
-        onStageChange(field.id, {ttl_seconds: seconds});
-    }, [field.id, onStageChange]);
+    const handleTtlChange = useCallback(
+        (seconds: number) => {
+            onStageChange(field.id, {ttl_seconds: seconds});
+        },
+        [field.id, onStageChange],
+    );
 
     const openDisableModal = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.SESSION_ATTRIBUTE_DISABLE,
-            dialogType: DisableAttributeModal,
-            dialogProps: {
-                attributeName: getSessionDisplayName(field),
-                onConfirm: () => onStageChange(field.id, {enabled: false}),
-                onExited: () => {},
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.SESSION_ATTRIBUTE_DISABLE,
+                dialogType: DisableAttributeModal,
+                dialogProps: {
+                    attributeName: getSessionDisplayName(field),
+                    onConfirm: () => onStageChange(field.id, {enabled: false}),
+                    onExited: () => {},
+                },
+            }),
+        );
     };
 
-    const renderPresets = (current: number, testIdPrefix: string, apply: (seconds: number) => void) => DURATION_PRESETS_SECONDS.map((seconds) => (
-        <Menu.Item
-            key={seconds}
-            id={`${testIdPrefix}-${seconds}`}
-            data-testid={`${testIdPrefix}-${seconds}`}
-            role='menuitemradio'
-            forceCloseOnSelect={true}
-            aria-checked={current === seconds}
-            onClick={() => apply(seconds)}
-            labels={<span>{formatDuration(seconds)}</span>}
-            trailingElements={current === seconds ? (
-                <CheckIcon
-                    size={16}
-                    className='SessionAttributes__menu-check'
-                />
-            ) : undefined}
-        />
-    ));
+    const renderPresets = (current: number, testIdPrefix: string, apply: (seconds: number) => void) =>
+        DURATION_PRESETS_SECONDS.map((seconds) => (
+            <Menu.Item
+                key={seconds}
+                id={`${testIdPrefix}-${seconds}`}
+                data-testid={`${testIdPrefix}-${seconds}`}
+                role='menuitemradio'
+                forceCloseOnSelect={true}
+                aria-checked={current === seconds}
+                onClick={() => apply(seconds)}
+                labels={<span>{formatDuration(seconds)}</span>}
+                trailingElements={
+                    current === seconds ? (
+                        <CheckIcon
+                            size={16}
+                            className='SessionAttributes__menu-check'
+                        />
+                    ) : undefined
+                }
+            />
+        ));
 
     const buttonLabel = formatMessage({id: 'admin.session_attributes.dotmenu.button.aria_label', defaultMessage: 'Attribute actions'});
 
@@ -78,7 +94,7 @@ export default function SessionAttributesDotMenu({field, onStageChange, disabled
                 id: menuId,
                 as: SessionAttributesMenuTrigger,
                 'aria-label': buttonLabel,
-                children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                children: <Icon glyph={<DotsVerticalIcon />} />,
                 dataTestId: menuId,
                 disabled,
             }}
@@ -90,24 +106,24 @@ export default function SessionAttributesDotMenu({field, onStageChange, disabled
                 'aria-label': formatMessage({id: 'admin.session_attributes.dotmenu.menu.aria_label', defaultMessage: 'Select an action'}),
             }}
         >
-            {!isServerAttribute && ([
+            {!isServerAttribute && [
                 <Menu.SubMenu
                     key={`${menuId}-ttl`}
                     id={`${menuId}-ttl`}
                     menuId={`${menuId}-ttl-menu`}
-                    leadingElement={<UpdateIcon size={18}/>}
-                    labels={(
+                    leadingElement={<UpdateIcon size={18} />}
+                    labels={
                         <FormattedMessage
                             id='admin.session_attributes.dotmenu.ttl.label'
                             defaultMessage='Time-to-live (TTL)'
                         />
-                    )}
-                    trailingElements={(
+                    }
+                    trailingElements={
                         <>
                             {formatDuration(attrs.ttl_seconds)}
-                            <ChevronRightIcon size={16}/>
+                            <ChevronRightIcon size={16} />
                         </>
-                    )}
+                    }
                 >
                     {renderPresets(attrs.ttl_seconds, `session-attribute-ttl-option-${field.id}`, handleTtlChange)}
                 </Menu.SubMenu>,
@@ -115,50 +131,52 @@ export default function SessionAttributesDotMenu({field, onStageChange, disabled
                     key={`${menuId}-grace`}
                     id={`${menuId}-grace`}
                     menuId={`${menuId}-grace-menu`}
-                    leadingElement={<AlertCircleOutlineIcon size={18}/>}
-                    labels={(
+                    leadingElement={<AlertCircleOutlineIcon size={18} />}
+                    labels={
                         <FormattedMessage
                             id='admin.session_attributes.dotmenu.grace.label'
                             defaultMessage='Grace Period'
                         />
-                    )}
-                    trailingElements={(
+                    }
+                    trailingElements={
                         <>
                             {formatDuration(attrs.grace_period_seconds)}
-                            <ChevronRightIcon size={16}/>
+                            <ChevronRightIcon size={16} />
                         </>
-                    )}
+                    }
                 >
-                    {renderPresets(attrs.grace_period_seconds, `session-attribute-grace-option-${field.id}`, (seconds) => onStageChange(field.id, {grace_period_seconds: seconds}))}
+                    {renderPresets(attrs.grace_period_seconds, `session-attribute-grace-option-${field.id}`, (seconds) =>
+                        onStageChange(field.id, {grace_period_seconds: seconds}),
+                    )}
                 </Menu.SubMenu>,
-                <Menu.Separator key={`${menuId}-separator`}/>,
-            ])}
+                <Menu.Separator key={`${menuId}-separator`} />,
+            ]}
             {attrs.enabled ? (
                 <Menu.Item
                     id={`session-attribute-disable-${field.id}`}
                     data-testid={`session-attribute-disable-${field.id}`}
                     isDestructive={true}
-                    leadingElement={<CancelIcon size={18}/>}
+                    leadingElement={<CancelIcon size={18} />}
                     onClick={openDisableModal}
-                    labels={(
+                    labels={
                         <FormattedMessage
                             id='admin.session_attributes.dotmenu.disable.label'
                             defaultMessage='Disable'
                         />
-                    )}
+                    }
                 />
             ) : (
                 <Menu.Item
                     id={`session-attribute-enable-${field.id}`}
                     data-testid={`session-attribute-enable-${field.id}`}
-                    leadingElement={<CheckCircleOutlineIcon size={18}/>}
+                    leadingElement={<CheckCircleOutlineIcon size={18} />}
                     onClick={() => onStageChange(field.id, {enabled: true})}
-                    labels={(
+                    labels={
                         <FormattedMessage
                             id='admin.session_attributes.dotmenu.enable.label'
                             defaultMessage='Enable'
                         />
-                    )}
+                    }
                 />
             )}
         </Menu.Container>

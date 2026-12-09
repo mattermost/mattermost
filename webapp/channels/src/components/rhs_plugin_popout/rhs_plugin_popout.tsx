@@ -42,14 +42,12 @@ export default function RhsPluginPopout() {
     }, [pluginComponentData]);
 
     if (!showPluggable) {
-        return <LoadingScreen/>;
+        return <LoadingScreen />;
     }
 
     return (
         <>
-            <SearchResultsHeader>
-                {title}
-            </SearchResultsHeader>
+            <SearchResultsHeader>{title}</SearchResultsHeader>
             <Pluggable
                 pluggableName='RightHandSidebarComponent'
                 pluggableId={pluggableId}
@@ -57,4 +55,3 @@ export default function RhsPluginPopout() {
         </>
     );
 }
-

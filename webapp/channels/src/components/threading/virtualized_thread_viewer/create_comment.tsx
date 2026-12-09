@@ -29,14 +29,7 @@ type Props = {
     onStop?: () => void;
 };
 
-const CreateComment = forwardRef<HTMLDivElement, Props>(({
-    teammate,
-    threadId,
-    isThreadView,
-    placeholder,
-    agentMode,
-    onStop,
-}: Props, ref) => {
+const CreateComment = forwardRef<HTMLDivElement, Props>(({teammate, threadId, isThreadView, placeholder, agentMode, onStop}: Props, ref) => {
     const getChannel = useMemo(makeGetChannel, []);
     const rootPost = useSelector((state: GlobalState) => getPost(state, threadId));
     const threadIsLimited = useSelector(getLimitedViews).threads[threadId];
@@ -58,9 +51,7 @@ const CreateComment = forwardRef<HTMLDivElement, Props>(({
 
     if (channelType === Constants.DM_CHANNEL && teammate?.delete_at) {
         return (
-            <div
-                className='post-create-message'
-            >
+            <div className='post-create-message'>
                 <FormattedMessage
                     id='createComment.threadFromDeactivatedUserMessage'
                     defaultMessage='You are viewing an archived channel with a <strong>deactivated user</strong>. New messages cannot be posted.'
@@ -88,7 +79,7 @@ const CreateComment = forwardRef<HTMLDivElement, Props>(({
         );
         return (
             <div className='channel-archived-warning__container'>
-                <BasicSeparator/>
+                <BasicSeparator />
                 <div className='channel-archived-warning__content'>
                     {archiveIconEl}
                     <FormattedMessage
@@ -109,7 +100,7 @@ const CreateComment = forwardRef<HTMLDivElement, Props>(({
             ref={ref}
             data-testid='comment-create'
         >
-            <ChannelComposerBanner channelId={channel.id}/>
+            <ChannelComposerBanner channelId={channel.id} />
             <AdvancedCreateComment
                 placeholder={placeholder}
                 channelId={channel.id}

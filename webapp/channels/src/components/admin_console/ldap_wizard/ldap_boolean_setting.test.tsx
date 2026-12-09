@@ -19,30 +19,32 @@ describe('components/admin_console/ldap_wizard/LDAPBooleanSetting', () => {
 
     const schema = {id: 'LdapSettings', name: 'ldap'} as AdminDefinitionSubSectionSchema;
 
-    const buildSetting = (): AdminDefinitionSetting => ({
-        key: 'LdapSettings.SkipCertificateVerification',
-        label: 'skip-cert-label',
-        type: 'bool',
-        help_text: 'skip-cert-help-text',
-        production_warning: {
-            isEnabled: it.stateIsTrue('LdapSettings.SkipCertificateVerification'),
-            title: defineMessage({id: 'test.ldap.warning.title', defaultMessage: WARNING_TITLE}),
-            text: defineMessage({id: 'test.ldap.warning.text', defaultMessage: WARNING_TEXT}),
-        },
-    } as unknown as AdminDefinitionSetting);
+    const buildSetting = (): AdminDefinitionSetting =>
+        ({
+            key: 'LdapSettings.SkipCertificateVerification',
+            label: 'skip-cert-label',
+            type: 'bool',
+            help_text: 'skip-cert-help-text',
+            production_warning: {
+                isEnabled: it.stateIsTrue('LdapSettings.SkipCertificateVerification'),
+                title: defineMessage({id: 'test.ldap.warning.title', defaultMessage: WARNING_TITLE}),
+                text: defineMessage({id: 'test.ldap.warning.text', defaultMessage: WARNING_TEXT}),
+            },
+        }) as unknown as AdminDefinitionSetting;
 
-    const renderSetting = (value: boolean, disabled = false) => renderWithContext(
-        <LDAPBooleanSetting
-            schema={schema}
-            setting={buildSetting()}
-            value={value}
-            disabled={disabled}
-            setByEnv={false}
-            onChange={jest.fn()}
-            config={{} as Partial<AdminConfig>}
-            state={{'LdapSettings.SkipCertificateVerification': value}}
-        />,
-    );
+    const renderSetting = (value: boolean, disabled = false) =>
+        renderWithContext(
+            <LDAPBooleanSetting
+                schema={schema}
+                setting={buildSetting()}
+                value={value}
+                disabled={disabled}
+                setByEnv={false}
+                onChange={jest.fn()}
+                config={{} as Partial<AdminConfig>}
+                state={{'LdapSettings.SkipCertificateVerification': value}}
+            />,
+        );
 
     test('renders the danger callout when the LDAP bool setting is at its insecure value', () => {
         const {container} = renderSetting(true);

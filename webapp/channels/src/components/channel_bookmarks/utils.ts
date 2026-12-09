@@ -66,7 +66,6 @@ const key = (a: TAction, c: typeof OPEN_CHANNEL | typeof PRIVATE_CHANNEL): TActi
 };
 
 const BOOKMARK_PERMISSION = {
-
     // open channel
     [key('add', OPEN_CHANNEL)]: Permissions.ADD_BOOKMARK_PUBLIC_CHANNEL,
     [key('edit', OPEN_CHANNEL)]: Permissions.EDIT_BOOKMARK_PUBLIC_CHANNEL,
@@ -179,4 +178,3 @@ export const useChannelBookmarks = (channelId: string) => {
         reorder,
     } as const;
 };
-

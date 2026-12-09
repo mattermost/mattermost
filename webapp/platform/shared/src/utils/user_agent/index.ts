@@ -106,9 +106,11 @@ export function getDesktopVersion(): string {
 }
 
 function isTeamsMobile(): boolean {
-    return userAgent().indexOf('TeamsMobile-Android') !== -1 ||
-           userAgent().indexOf('TeamsMobile-iOS') !== -1 ||
-           (isMobile() && userAgent().indexOf('Teams/') !== -1);
+    return (
+        userAgent().indexOf('TeamsMobile-Android') !== -1 ||
+        userAgent().indexOf('TeamsMobile-iOS') !== -1 ||
+        (isMobile() && userAgent().indexOf('Teams/') !== -1)
+    );
 }
 
 function isOutlookMobile(): boolean {

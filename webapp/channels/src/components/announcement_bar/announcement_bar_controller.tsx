@@ -66,19 +66,13 @@ class AnnouncementBarController extends React.PureComponent<Props> {
         let cloudTrialAnnouncementBar = null;
         let cloudPreviewAnnouncementBar = null;
         if (this.props.license?.Cloud === 'true') {
-            cloudTrialAnnouncementBar = (
-                <CloudTrialAnnouncementBar/>
-            );
-            cloudPreviewAnnouncementBar = (
-                <CloudPreviewAnnouncementBar/>
-            );
+            cloudTrialAnnouncementBar = <CloudTrialAnnouncementBar />;
+            cloudPreviewAnnouncementBar = <CloudPreviewAnnouncementBar />;
         }
 
         let autoStartTrialModal = null;
         if (this.props.userIsAdmin) {
-            autoStartTrialModal = (
-                <AutoStartTrialModal/>
-            );
+            autoStartTrialModal = <AutoStartTrialModal />;
         }
 
         // The component specified further down takes priority over the component above it.
@@ -94,8 +88,8 @@ class AnnouncementBarController extends React.PureComponent<Props> {
         return (
             <>
                 {/* Lowest priority: urgent bars temporarily override it, and it reappears once they clear. */}
-                <NonProductionLicenseAnnouncementBar/>
-                <NotificationPermissionBar/>
+                <NonProductionLicenseAnnouncementBar />
+                <NotificationPermissionBar />
                 {adminConfiguredAnnouncementBar}
                 {errorBar}
                 <UsersLimitsAnnouncementBar
@@ -104,12 +98,12 @@ class AnnouncementBarController extends React.PureComponent<Props> {
                 />
                 {cloudTrialAnnouncementBar}
                 {cloudPreviewAnnouncementBar}
-                {this.props.license?.Cloud !== 'true' && <OverageUsersBanner/>}
-                <SingleChannelGuestLimitBanner userIsAdmin={this.props.userIsAdmin}/>
-                <PostHistoryLimitBanner/>
+                {this.props.license?.Cloud !== 'true' && <OverageUsersBanner />}
+                <SingleChannelGuestLimitBanner userIsAdmin={this.props.userIsAdmin} />
+                <PostHistoryLimitBanner />
                 {autoStartTrialModal}
-                <ShowThreeDaysLeftTrialModal/>
-                <VersionBar/>
+                <ShowThreeDaysLeftTrialModal />
+                <VersionBar />
                 <ConfigurationAnnouncementBar
                     config={this.props.config}
                     license={this.props.license}

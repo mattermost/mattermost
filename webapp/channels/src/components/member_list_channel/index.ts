@@ -17,10 +17,7 @@ import {searchProfilesInCurrentChannel, getProfilesInCurrentChannel} from 'matte
 import {sortByUsername} from 'mattermost-redux/utils/user_utils';
 
 import {loadStatusesForProfilesList} from 'actions/status_actions';
-import {
-    loadProfilesAndTeamMembersAndChannelMembers,
-    loadTeamMembersAndChannelMembersForProfilesList,
-} from 'actions/user_actions';
+import {loadProfilesAndTeamMembersAndChannelMembers, loadTeamMembersAndChannelMembersForProfilesList} from 'actions/user_actions';
 import {setModalSearchTerm} from 'actions/views/search';
 
 import type {GlobalState} from 'types/store';
@@ -93,15 +90,18 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getChannelMembers,
-            searchProfiles,
-            getChannelStats,
-            setModalSearchTerm,
-            loadProfilesAndTeamMembersAndChannelMembers,
-            loadStatusesForProfilesList,
-            loadTeamMembersAndChannelMembersForProfilesList,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getChannelMembers,
+                searchProfiles,
+                getChannelStats,
+                setModalSearchTerm,
+                loadProfilesAndTeamMembersAndChannelMembers,
+                loadStatusesForProfilesList,
+                loadTeamMembersAndChannelMembersForProfilesList,
+            },
+            dispatch,
+        ),
     };
 }
 

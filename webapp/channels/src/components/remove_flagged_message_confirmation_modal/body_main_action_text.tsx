@@ -17,23 +17,15 @@ type Props = {
     reportingUser: UserProfile;
 };
 
-export default function BodyMainActionText({
-    action,
-    flaggedPost,
-    reportingUser,
-}: Props) {
+export default function BodyMainActionText({action, flaggedPost, reportingUser}: Props) {
     const {formatMessage} = useIntl();
     const flaggedPostAuthor = useUser(flaggedPost.user_id);
     const flaggedPostChannel = useChannel(flaggedPost.channel_id);
 
     const values = {
         flaggedPostChannel: flaggedPostChannel?.display_name,
-        reportingUser: (
-            <AtMention mentionName={reportingUser?.username || ''}/>
-        ),
-        flaggedPostAuthor: (
-            <AtMention mentionName={flaggedPostAuthor?.username || ''}/>
-        ),
+        reportingUser: <AtMention mentionName={reportingUser?.username || ''} />,
+        flaggedPostAuthor: <AtMention mentionName={flaggedPostAuthor?.username || ''} />,
     };
 
     let body;

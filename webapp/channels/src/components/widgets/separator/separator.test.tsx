@@ -10,11 +10,7 @@ import NotificationSeparator from './notification-separator';
 describe('components/widgets/separator', () => {
     describe('BasicSeparator', () => {
         test('should render separator with text', () => {
-            render(
-                <BasicSeparator>
-                    {'Some text'}
-                </BasicSeparator>,
-            );
+            render(<BasicSeparator>{'Some text'}</BasicSeparator>);
 
             // Verify container exists
             const separator = screen.getByTestId('basicSeparator');
@@ -32,7 +28,7 @@ describe('components/widgets/separator', () => {
         });
 
         test('should render separator without text', () => {
-            render(<BasicSeparator/>);
+            render(<BasicSeparator />);
 
             // Verify container exists
             const separator = screen.getByTestId('basicSeparator');
@@ -49,7 +45,7 @@ describe('components/widgets/separator', () => {
 
     describe('NotificationSeparator', () => {
         test('should render separator without text', () => {
-            render(<NotificationSeparator/>);
+            render(<NotificationSeparator />);
 
             // Verify container exists
             const separator = screen.getByTestId('NotificationSeparator');
@@ -67,11 +63,7 @@ describe('components/widgets/separator', () => {
         });
 
         test('should render separator with text', () => {
-            render(
-                <NotificationSeparator>
-                    {'Some text'}
-                </NotificationSeparator>,
-            );
+            render(<NotificationSeparator>{'Some text'}</NotificationSeparator>);
 
             // Verify container exists
             const separator = screen.getByTestId('NotificationSeparator');

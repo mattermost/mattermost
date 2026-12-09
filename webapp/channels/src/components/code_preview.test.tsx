@@ -23,10 +23,12 @@ describe('components/CodePreview', () => {
     let highlightSpy: jest.SpyInstance;
 
     beforeEach(() => {
-        fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation((url) => Promise.resolve({
-            ok: true,
-            text: () => Promise.resolve(files[url as string]),
-        } as Response));
+        fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation((url) =>
+            Promise.resolve({
+                ok: true,
+                text: () => Promise.resolve(files[url as string]),
+            } as Response),
+        );
         highlightSpy = jest.spyOn(SyntaxHighlighting, 'highlight');
     });
 
@@ -66,9 +68,12 @@ describe('components/CodePreview', () => {
 
     test('should not replace a newer file with the highlighted result of the previous one', async () => {
         let finishFirstHighlight: (value: string) => void = () => {};
-        highlightSpy.mockImplementationOnce(() => new Promise<string>((resolve) => {
-            finishFirstHighlight = resolve;
-        }));
+        highlightSpy.mockImplementationOnce(
+            () =>
+                new Promise<string>((resolve) => {
+                    finishFirstHighlight = resolve;
+                }),
+        );
 
         const {container, rerender} = renderWithContext(
             <CodePreview

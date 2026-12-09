@@ -15,9 +15,7 @@ import {openPublishedModal} from './published_modals';
 
 jest.mock('components/channel_settings_modal/channel_settings_modal', () => ({
     __esModule: true,
-    default: ({channelId, initialTab}: {channelId: string; initialTab?: string}) => (
-        <div data-testid='channel-settings'>{`${channelId} ${initialTab}`}</div>
-    ),
+    default: ({channelId, initialTab}: {channelId: string; initialTab?: string}) => <div data-testid='channel-settings'>{`${channelId} ${initialTab}`}</div>,
 }));
 
 jest.mock('mattermost-redux/actions/channels', () => ({
@@ -57,7 +55,7 @@ describe('published channel_settings', () => {
             return {data: channel};
         }) as any);
 
-        renderWithContext(<ChannelSettings channelId='channel_id'/>);
+        renderWithContext(<ChannelSettings channelId='channel_id' />);
 
         expect(fetchChannel).toHaveBeenCalledWith('channel_id');
         expect(await screen.findByTestId('channel-settings')).toHaveTextContent('channel_id');
@@ -67,7 +65,7 @@ describe('published channel_settings', () => {
     test('closes when the channel cannot be loaded', async () => {
         jest.mocked(fetchChannel).mockReturnValue((async () => ({error: new Error('not found')})) as any);
 
-        renderWithContext(<ChannelSettings channelId='missing_id'/>);
+        renderWithContext(<ChannelSettings channelId='missing_id' />);
 
         await waitFor(() => expect(closeModal).toHaveBeenCalledWith('channel_settings'));
         expect(screen.queryByTestId('channel-settings')).not.toBeInTheDocument();

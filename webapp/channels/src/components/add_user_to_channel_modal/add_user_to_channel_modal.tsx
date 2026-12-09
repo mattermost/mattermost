@@ -23,76 +23,72 @@ import type {SuggestionBoxElement} from 'components/suggestion/suggestion_box/su
 import {placeCaretAtEnd} from 'utils/utils';
 
 export type Props = {
-
     /**
-    * Function that's called after modal is closed
-    */
+     * Function that's called after modal is closed
+     */
     onExited: () => void;
 
     /**
-    * The user that is being added to a channel
-    */
+     * The user that is being added to a channel
+     */
     user: UserProfile;
 
     /**
-    * Object used to determine if the user
-    * is a member of a given channel
-    */
+     * Object used to determine if the user
+     * is a member of a given channel
+     */
     channelMembers: RelationOneToOne<Channel, Record<string, ChannelMembership>>;
 
     actions: {
-
         /**
-        * Function to add the user to a channel
-        */
+         * Function to add the user to a channel
+         */
         addChannelMember: (channelId: string, userId: string) => Promise<ActionResult>;
 
         /**
-        * Function to fetch the user's channel membership
-        */
+         * Function to fetch the user's channel membership
+         */
         getChannelMember: (channelId: string, userId: string) => Promise<ActionResult>;
 
         /**
-        * Function passed on to the constructor of the
-        * SearchChannelWithPermissionsProvider class to fetch channels
-        * based on a search term
-        */
+         * Function passed on to the constructor of the
+         * SearchChannelWithPermissionsProvider class to fetch channels
+         * based on a search term
+         */
         autocompleteChannelsForSearch: (teamId: string, term: string) => Promise<ActionResult<Channel[]>>;
     };
-
 };
 
 type State = {
-
     /**
-    * Whether or not the modal is visible
-    */
+     * Whether or not the modal is visible
+     */
     show: boolean;
 
     /**
-    * Whether or not a request to add the user is in progress
-    */
+     * Whether or not a request to add the user is in progress
+     */
     saving: boolean;
 
     /**
-    * Whether or not a request to check for the user's channel membership
-    * is in progress
-    */
+     * Whether or not a request to check for the user's channel membership
+     * is in progress
+     */
     checkingForMembership: boolean;
 
     /**
-    * The user input in the channel search box
-    */
+     * The user input in the channel search box
+     */
     text: string;
 
     /**
-    * The id for the channel that is selected
-    */
+     * The id for the channel that is selected
+     */
     selectedChannelId: string | null;
 
     /**
-    * An error to display when the add request fails
-    */
+     * An error to display when the add request fails
+     */
     submitError: string;
 };
 
@@ -276,10 +272,8 @@ export default class AddUserToChannelModal extends React.PureComponent<Props, St
             />
         );
 
-        const shouldDisableAddButton = targetUserIsMemberOfSelectedChannel ||
-            this.state.checkingForMembership ||
-            Boolean(!this.state.selectedChannelId) ||
-            this.state.saving;
+        const shouldDisableAddButton =
+            targetUserIsMemberOfSelectedChannel || this.state.checkingForMembership || Boolean(!this.state.selectedChannelId) || this.state.saving;
 
         return (
             <Modal
@@ -310,15 +304,9 @@ export default class AddUserToChannelModal extends React.PureComponent<Props, St
                     onSubmit={this.handleSubmit}
                 >
                     <Modal.Body>
-                        <div className='modal__hint'>
-                            {help}
-                        </div>
-                        <div className='pos-relative'>
-                            {content}
-                        </div>
-                        <div>
-                            {errorMsg}
-                        </div>
+                        <div className='modal__hint'>{help}</div>
+                        <div className='pos-relative'>{content}</div>
+                        <div>{errorMsg}</div>
                     </Modal.Body>
                     <Modal.Footer>
                         <Button

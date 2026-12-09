@@ -20,41 +20,41 @@ const navigationBlockInitialState = {
 
 function navigationBlock(state = navigationBlockInitialState, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.SET_NAVIGATION_BLOCKED:
-        return {...state, blocked: action.blocked};
-    case ActionTypes.DEFER_NAVIGATION:
-        return {
-            ...state,
-            onNavigationConfirmed: action.onNavigationConfirmed,
-            showNavigationPrompt: true,
-        };
-    case ActionTypes.CANCEL_NAVIGATION:
-        return {
-            ...state,
-            onNavigationConfirmed: null,
-            showNavigationPrompt: false,
-        };
-    case ActionTypes.CONFIRM_NAVIGATION:
-        return {
-            ...state,
-            blocked: false,
-            onNavigationConfirmed: null,
-            showNavigationPrompt: false,
-        };
+        case ActionTypes.SET_NAVIGATION_BLOCKED:
+            return {...state, blocked: action.blocked};
+        case ActionTypes.DEFER_NAVIGATION:
+            return {
+                ...state,
+                onNavigationConfirmed: action.onNavigationConfirmed,
+                showNavigationPrompt: true,
+            };
+        case ActionTypes.CANCEL_NAVIGATION:
+            return {
+                ...state,
+                onNavigationConfirmed: null,
+                showNavigationPrompt: false,
+            };
+        case ActionTypes.CONFIRM_NAVIGATION:
+            return {
+                ...state,
+                blocked: false,
+                onNavigationConfirmed: null,
+                showNavigationPrompt: false,
+            };
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return navigationBlockInitialState;
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return navigationBlockInitialState;
+        default:
+            return state;
     }
 }
 
 export function needsLoggedInLimitReachedCheck(state = false, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.NEEDS_LOGGED_IN_LIMIT_REACHED_CHECK:
-        return action.data;
-    default:
-        return state;
+        case ActionTypes.NEEDS_LOGGED_IN_LIMIT_REACHED_CHECK:
+            return action.data;
+        default:
+            return state;
     }
 }
 
@@ -78,13 +78,13 @@ export const adminConsoleUserManagementTablePropertiesInitialState: AdminConsole
 
 export function adminConsoleUserManagementTableProperties(state = adminConsoleUserManagementTablePropertiesInitialState, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.SET_ADMIN_CONSOLE_USER_MANAGEMENT_TABLE_PROPERTIES: {
-        return {...state, ...action.data};
-    }
-    case ActionTypes.CLEAR_ADMIN_CONSOLE_USER_MANAGEMENT_TABLE_PROPERTIES:
-        return adminConsoleUserManagementTablePropertiesInitialState;
-    default:
-        return state;
+        case ActionTypes.SET_ADMIN_CONSOLE_USER_MANAGEMENT_TABLE_PROPERTIES: {
+            return {...state, ...action.data};
+        }
+        case ActionTypes.CLEAR_ADMIN_CONSOLE_USER_MANAGEMENT_TABLE_PROPERTIES:
+            return adminConsoleUserManagementTablePropertiesInitialState;
+        default:
+            return state;
     }
 }
 

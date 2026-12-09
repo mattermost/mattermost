@@ -18,7 +18,7 @@ describe('components/custom_status/custom_status_text', () => {
 
     it('should not render when EnableCustomStatus in config is false', () => {
         (CustomStatusSelectors.isCustomStatusEnabled as any as jest.Mock).mockReturnValue(false);
-        const {container} = renderWithContext(<CustomStatusText/>);
+        const {container} = renderWithContext(<CustomStatusText />);
 
         expect(container).toBeEmptyDOMElement();
     });

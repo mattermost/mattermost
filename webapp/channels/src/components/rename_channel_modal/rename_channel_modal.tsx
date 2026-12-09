@@ -58,7 +58,10 @@ export class RenameChannelModal extends React.PureComponent<Props, State> {
     };
 
     handleSave = async () => {
-        const {channel, actions: {patchChannel}} = this.props;
+        const {
+            channel,
+            actions: {patchChannel},
+        } = this.props;
         const {displayName, channelUrl} = this.state;
 
         if (!channel || !displayName?.trim()) {
@@ -67,8 +70,7 @@ export class RenameChannelModal extends React.PureComponent<Props, State> {
 
         // Validate min/max on display name
         const trimmedDisplayName = displayName.trim();
-        if (trimmedDisplayName.length < Constants.MIN_CHANNELNAME_LENGTH ||
-            trimmedDisplayName.length > Constants.MAX_CHANNELNAME_LENGTH) {
+        if (trimmedDisplayName.length < Constants.MIN_CHANNELNAME_LENGTH || trimmedDisplayName.length > Constants.MAX_CHANNELNAME_LENGTH) {
             return;
         }
 
@@ -105,7 +107,7 @@ export class RenameChannelModal extends React.PureComponent<Props, State> {
                         componentClass='h1'
                         id='renameChannelModalLabel'
                     >
-                        <FormattedMessage {...messages.title[this.props.channelKind ?? 'channel']}/>
+                        <FormattedMessage {...messages.title[this.props.channelKind ?? 'channel']} />
                     </Modal.Title>
                 </Modal.Header>
                 <Modal.Body>
@@ -123,7 +125,7 @@ export class RenameChannelModal extends React.PureComponent<Props, State> {
                         readOnly={false}
                         isEditingExistingChannel={true}
                         isDefaultChannel={this.props.channel.name === Constants.DEFAULT_CHANNEL}
-                        onErrorStateChange={(isError, errorMsg) => this.setState({urlError: isError ? (errorMsg || '') : ''})}
+                        onErrorStateChange={(isError, errorMsg) => this.setState({urlError: isError ? errorMsg || '' : ''})}
                         urlError={this.state.urlError}
                     />
                 </Modal.Body>
@@ -169,4 +171,3 @@ const messages = {
 } satisfies Record<string, KindMessages>;
 
 export default injectIntl(RenameChannelModal);
-

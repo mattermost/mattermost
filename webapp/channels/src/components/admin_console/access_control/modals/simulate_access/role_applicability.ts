@@ -137,12 +137,7 @@ export function userIsSystemAdmin(user: Pick<UserProfile, 'roles'>): boolean {
  * blame at simulate time for subjects the rule does not in fact govern.
  * This matches the behaviour for empty `targetRole` (no constraint).
  */
-export function userMatchesTargetRole(
-    user: Pick<UserProfile, 'roles'>,
-    targetRole: string,
-    scope: TargetScope,
-    channelMemberRole?: string,
-): boolean {
+export function userMatchesTargetRole(user: Pick<UserProfile, 'roles'>, targetRole: string, scope: TargetScope, channelMemberRole?: string): boolean {
     if (scope === 'channel') {
         return draftRoleAppliesToSubjectRole(targetRole, 'channel', channelMemberRole ?? '');
     }

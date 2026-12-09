@@ -63,10 +63,7 @@ describe('MediaGallery', () => {
 
     it('renders an image tile and forwards the original fileInfos index on click', async () => {
         const onClick = jest.fn();
-        const files = [
-            fileInfo({id: 'a', extension: 'pdf', mime_type: 'application/pdf'}),
-            fileInfo({id: 'b', name: 'pic.png'}),
-        ];
+        const files = [fileInfo({id: 'a', extension: 'pdf', mime_type: 'application/pdf'}), fileInfo({id: 'b', name: 'pic.png'})];
 
         renderWithContext(
             <MediaGallery
@@ -102,10 +99,7 @@ describe('MediaGallery', () => {
         const onToggle = jest.fn();
         renderWithContext(
             <MediaGallery
-                fileInfos={[
-                    fileInfo({id: 'a', name: 'a.png'}),
-                    fileInfo({id: 'b', name: 'b.png'}),
-                ]}
+                fileInfos={[fileInfo({id: 'a', name: 'a.png'}), fileInfo({id: 'b', name: 'b.png'})]}
                 postId='p1'
                 onItemClick={onClick}
                 onToggleCollapse={onToggle}
@@ -263,10 +257,7 @@ describe('MediaGallery', () => {
     it('marks the tile container as hidden when isEmbedVisible is false', () => {
         const {container} = renderWithContext(
             <MediaGallery
-                fileInfos={[
-                    fileInfo({id: 'a', name: 'a.png'}),
-                    fileInfo({id: 'b', name: 'b.png'}),
-                ]}
+                fileInfos={[fileInfo({id: 'a', name: 'a.png'}), fileInfo({id: 'b', name: 'b.png'})]}
                 postId='p1'
                 isEmbedVisible={false}
                 onItemClick={jest.fn()}
@@ -310,7 +301,7 @@ describe('MediaGallery', () => {
             URL.createObjectURL = jest.fn().mockReturnValue('blob:archive');
             URL.revokeObjectURL = jest.fn();
             downloadedAs = [];
-            anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) {
+            anchorClick = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
                 downloadedAs.push(this.download);
             });
         });
@@ -330,18 +321,16 @@ describe('MediaGallery', () => {
             },
         };
 
-        const renderGallery = () => renderWithContext(
-            <MediaGallery
-                fileInfos={[
-                    fileInfo({id: 'a', name: 'a.png'}),
-                    fileInfo({id: 'b', name: 'b.png'}),
-                ]}
-                postId='p1'
-                onItemClick={jest.fn()}
-                onToggleCollapse={jest.fn()}
-            />,
-            state,
-        );
+        const renderGallery = () =>
+            renderWithContext(
+                <MediaGallery
+                    fileInfos={[fileInfo({id: 'a', name: 'a.png'}), fileInfo({id: 'b', name: 'b.png'})]}
+                    postId='p1'
+                    onItemClick={jest.fn()}
+                    onToggleCollapse={jest.fn()}
+                />,
+                state,
+            );
 
         it('downloads one archive named after the channel and post date, showing progress while it is prepared', async () => {
             const blob = new Blob(['zip']);
@@ -404,4 +393,3 @@ describe('MediaGallery', () => {
         });
     });
 });
-

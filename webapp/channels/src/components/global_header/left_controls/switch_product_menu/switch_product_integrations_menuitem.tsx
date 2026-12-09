@@ -40,21 +40,29 @@ export default function ProductSwitcherIntegrationsMenuItem(props: Props) {
 
     // 1. Incoming Webhooks
     const havePermissionToManageIncomingWebhooks = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_INCOMING_WEBHOOKS));
-    const havePermissionToManageOwnIncomingWebhooks = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_OWN_INCOMING_WEBHOOKS));
+    const havePermissionToManageOwnIncomingWebhooks = useSelector((state: GlobalState) =>
+        haveICurrentTeamPermission(state, Permissions.MANAGE_OWN_INCOMING_WEBHOOKS),
+    );
 
     // 2. Outgoing Webhooks
     const havePermissionToManageOutgoingWebhooks = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_OUTGOING_WEBHOOKS));
-    const havePermissionToManageOwnOutgoingWebhooks = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_OWN_OUTGOING_WEBHOOKS));
+    const havePermissionToManageOwnOutgoingWebhooks = useSelector((state: GlobalState) =>
+        haveICurrentTeamPermission(state, Permissions.MANAGE_OWN_OUTGOING_WEBHOOKS),
+    );
 
     // 3. Slash Commands
     const havePermissionToManageSlashCommands = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_SLASH_COMMANDS));
-    const havePermissionToManageOwnSlashCommands = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_OWN_SLASH_COMMANDS));
+    const havePermissionToManageOwnSlashCommands = useSelector((state: GlobalState) =>
+        haveICurrentTeamPermission(state, Permissions.MANAGE_OWN_SLASH_COMMANDS),
+    );
 
     // 4. OAuth
     const havePermissionToManageOAuth = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_OAUTH}));
 
     // 5. Outgoing OAuth Connections
-    const havePermissionToManageOutgoingOAuthConnections = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.MANAGE_OUTGOING_OAUTH_CONNECTIONS}));
+    const havePermissionToManageOutgoingOAuthConnections = useSelector((state: GlobalState) =>
+        haveISystemPermission(state, {permission: Permissions.MANAGE_OUTGOING_OAUTH_CONNECTIONS}),
+    );
 
     // 6. Bots
     // We already checked if user have permission to manage bots or others bots above.
@@ -85,7 +93,7 @@ export default function ProductSwitcherIntegrationsMenuItem(props: Props) {
 
     return (
         <Menu.Item
-            leadingElement={<WebhookIncomingIcon size={18}/>}
+            leadingElement={<WebhookIncomingIcon size={18} />}
             labels={
                 <FormattedMessage
                     id='globalHeader.productSwitcherMenu.integrationsMenuItem.label'

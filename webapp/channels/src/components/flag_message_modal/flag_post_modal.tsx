@@ -54,7 +54,10 @@ export default function FlagPostModal({postId, onExited}: Props) {
     const [showCommentPreview, setShowCommentPreview] = React.useState<boolean>(false);
 
     const label = formatMessage({id: 'quarantine_message_modal.heading', defaultMessage: 'Quarantine for Review'});
-    const subHeading = formatMessage({id: 'quarantine_message_modal.subheading', defaultMessage: 'Quarantined messages will be sent to Content Reviewers for review.'});
+    const subHeading = formatMessage({
+        id: 'quarantine_message_modal.subheading',
+        defaultMessage: 'Quarantined messages will be sent to Content Reviewers for review.',
+    });
     const submitButtonText = formatMessage({id: 'generic.submit', defaultMessage: 'Submit'});
     const requiredCommentSectionTitle = formatMessage({id: 'quarantine_message_modal.required_comment.title', defaultMessage: 'Comment (required)'});
     const optionalCommentSectionTitle = formatMessage({id: 'quarantine_message_modal.optional_comment.title', defaultMessage: 'Comment (optional)'});
@@ -97,26 +100,42 @@ export default function FlagPostModal({postId, onExited}: Props) {
         } satisfies StylesConfig<SelectedOption, boolean>;
     }, []);
 
-    const handleOptionChange = useCallback((selectedOption: SelectedOption | null) => {
-        const reason = selectedOption ? selectedOption.label : '';
-        setReason(reason);
+    const handleOptionChange = useCallback(
+        (selectedOption: SelectedOption | null) => {
+            const reason = selectedOption ? selectedOption.label : '';
+            setReason(reason);
 
-        if (reason === '') {
-            setReasonError(formatMessage({id: 'quarantine_message_modal.reason_required_error', defaultMessage: 'Please select a reason for quarantining this message.'}));
-        } else {
-            setReasonError('');
-        }
-    }, [formatMessage]);
+            if (reason === '') {
+                setReasonError(
+                    formatMessage({
+                        id: 'quarantine_message_modal.reason_required_error',
+                        defaultMessage: 'Please select a reason for quarantining this message.',
+                    }),
+                );
+            } else {
+                setReasonError('');
+            }
+        },
+        [formatMessage],
+    );
 
-    const handleCommentChange = useCallback((e: React.ChangeEvent<TextboxElement>) => {
-        setComment(e.target.value);
+    const handleCommentChange = useCallback(
+        (e: React.ChangeEvent<TextboxElement>) => {
+            setComment(e.target.value);
 
-        if (contentFlaggingSettings?.reporter_comment_required && e.target.value.trim() === '') {
-            setCommentError(formatMessage({id: 'quarantine_message_modal.empty_comment_error', defaultMessage: 'Please add a comment explaining why you’re quarantining this message.'}));
-        } else {
-            setCommentError('');
-        }
-    }, [contentFlaggingSettings, formatMessage]);
+            if (contentFlaggingSettings?.reporter_comment_required && e.target.value.trim() === '') {
+                setCommentError(
+                    formatMessage({
+                        id: 'quarantine_message_modal.empty_comment_error',
+                        defaultMessage: 'Please add a comment explaining why you’re quarantining this message.',
+                    }),
+                );
+            } else {
+                setCommentError('');
+            }
+        },
+        [contentFlaggingSettings, formatMessage],
+    );
 
     const handleToggleCommentPreview = useCallback(() => {
         setShowCommentPreview((prev) => !prev);
@@ -126,14 +145,21 @@ export default function FlagPostModal({postId, onExited}: Props) {
         let hasError = false;
 
         if (contentFlaggingSettings?.reporter_comment_required && comment.trim() === '') {
-            setCommentError(formatMessage({id: 'quarantine_message_modal.empty_comment_error', defaultMessage: 'Please add a comment explaining why you’re quarantining this message.'}));
+            setCommentError(
+                formatMessage({
+                    id: 'quarantine_message_modal.empty_comment_error',
+                    defaultMessage: 'Please add a comment explaining why you’re quarantining this message.',
+                }),
+            );
             hasError = true;
         } else {
             setCommentError('');
         }
 
         if (reason === '') {
-            setReasonError(formatMessage({id: 'quarantine_message_modal.reason_required_error', defaultMessage: 'Please select a reason for quarantining this message.'}));
+            setReasonError(
+                formatMessage({id: 'quarantine_message_modal.reason_required_error', defaultMessage: 'Please select a reason for quarantining this message.'}),
+            );
             hasError = true;
         } else {
             setReasonError('');
@@ -216,12 +242,12 @@ export default function FlagPostModal({postId, onExited}: Props) {
                         onChange={handleOptionChange}
                         placeholder={reasonSelectPlaceholder}
                     />
-                    {reasonError &&
+                    {reasonError && (
                         <div className='FlagPostModal__reason__error-message'>
-                            <i className='icon icon-alert-circle-outline'/>
+                            <i className='icon icon-alert-circle-outline' />
                             <span>{reasonError}</span>
                         </div>
-                    }
+                    )}
                 </div>
 
                 <div className='FlagPostModal__section FlagPostModal__comment'>
@@ -247,12 +273,12 @@ export default function FlagPostModal({postId, onExited}: Props) {
                         maxLength={1000}
                     />
                 </div>
-                {requestError &&
+                {requestError && (
                     <div className='FlagPostModal__request-error'>
-                        <i className='icon icon-alert-outline'/>
+                        <i className='icon icon-alert-outline' />
                         <span data-testid='flag-post-request-error-text'>{requestError}</span>
                     </div>
-                }
+                )}
             </div>
         </GenericModal>
     );

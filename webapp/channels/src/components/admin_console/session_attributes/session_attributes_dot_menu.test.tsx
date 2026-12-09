@@ -77,7 +77,7 @@ function renderMenu(field: SessionAttributeField, onStageChange = jest.fn()) {
                 field={field}
                 onStageChange={onStageChange}
             />
-            <ModalController/>
+            <ModalController />
         </div>,
     );
     return onStageChange;

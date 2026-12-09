@@ -8,7 +8,6 @@ import type {PropertyField} from '@mattermost/types/properties';
 import {listPropertyFields} from '../../utils';
 
 export type ChannelFieldState = {
-
     // The saved field, or null until it loads (or when it cannot be found).
     field: PropertyField | null;
 };
@@ -30,14 +29,16 @@ export default function useChannelField(args: {fieldId?: string; enabled: boolea
         }
 
         let cancelled = false;
-        listPropertyFields('channel').then((fields) => {
-            if (!cancelled) {
-                setState(fields.find((candidate) => candidate.id === fieldId) ?? null);
-            }
-        }).catch(() => {
-            // Without the field there is nothing to warn about; the server still
-            // refuses an unfillable Required on save.
-        });
+        listPropertyFields('channel')
+            .then((fields) => {
+                if (!cancelled) {
+                    setState(fields.find((candidate) => candidate.id === fieldId) ?? null);
+                }
+            })
+            .catch(() => {
+                // Without the field there is nothing to warn about; the server still
+                // refuses an unfillable Required on save.
+            });
 
         return () => {
             cancelled = true;

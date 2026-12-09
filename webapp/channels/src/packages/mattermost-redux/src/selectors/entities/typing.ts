@@ -11,7 +11,13 @@ import {getUsers} from 'mattermost-redux/selectors/entities/common';
 import {getTeammateNameDisplaySetting} from 'mattermost-redux/selectors/entities/preferences';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
-const getUsersTypingImpl = (profiles: IDMappedObjects<UserProfile>, teammateNameDisplay: string, channelId: string, parentPostId: string, typing: Typing): string[] => {
+const getUsersTypingImpl = (
+    profiles: IDMappedObjects<UserProfile>,
+    teammateNameDisplay: string,
+    channelId: string,
+    parentPostId: string,
+    typing: Typing,
+): string[] => {
     const id = channelId + parentPostId;
 
     if (typing[id]) {

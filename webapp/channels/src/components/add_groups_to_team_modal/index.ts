@@ -49,12 +49,15 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getGroupsNotAssociatedToTeam,
-            setModalSearchTerm,
-            linkGroupSyncable,
-            getAllGroupsAssociatedToTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getGroupsNotAssociatedToTeam,
+                setModalSearchTerm,
+                linkGroupSyncable,
+                getAllGroupsAssociatedToTeam,
+            },
+            dispatch,
+        ),
     };
 }
 

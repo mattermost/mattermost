@@ -26,7 +26,11 @@ describe('ScheduledPostCustomTimeModal', () => {
 
     const onExited = jest.fn();
 
-    function renderModal({recurringEnabled = true, initialRepeatWeekly = false, repeatDisabledReason = undefined}: {
+    function renderModal({
+        recurringEnabled = true,
+        initialRepeatWeekly = false,
+        repeatDisabledReason = undefined,
+    }: {
         recurringEnabled?: boolean;
         initialRepeatWeekly?: boolean;
         repeatDisabledReason?: RepeatDisabledReason;
@@ -152,9 +156,11 @@ describe('ScheduledPostCustomTimeModal', () => {
 
     it('should ignore repeated confirmations while a request is pending', async () => {
         let resolveConfirm: (value: {error?: string}) => void = () => {};
-        onConfirm.mockReturnValueOnce(new Promise((resolve) => {
-            resolveConfirm = resolve;
-        }));
+        onConfirm.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveConfirm = resolve;
+            }),
+        );
         renderModal();
 
         await userEvent.click(screen.getByText('Schedule'));
@@ -168,9 +174,11 @@ describe('ScheduledPostCustomTimeModal', () => {
 
     it('should disable the Schedule button while a request is pending and re-enable it after an error', async () => {
         let resolveConfirm: (value: {error?: string}) => void = () => {};
-        onConfirm.mockReturnValueOnce(new Promise((resolve) => {
-            resolveConfirm = resolve;
-        }));
+        onConfirm.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveConfirm = resolve;
+            }),
+        );
         renderModal();
 
         const scheduleButton = screen.getByRole('button', {name: 'Schedule'});
@@ -189,9 +197,11 @@ describe('ScheduledPostCustomTimeModal', () => {
 
     it('should not exit or show the error when dismissed while a request is pending', async () => {
         let resolveConfirm: (value: {error?: string}) => void = () => {};
-        onConfirm.mockReturnValueOnce(new Promise((resolve) => {
-            resolveConfirm = resolve;
-        }));
+        onConfirm.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveConfirm = resolve;
+            }),
+        );
         const {unmount} = renderModal();
 
         await userEvent.click(screen.getByText('Schedule'));

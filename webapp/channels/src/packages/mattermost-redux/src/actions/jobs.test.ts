@@ -32,15 +32,13 @@ describe('Actions.Jobs', () => {
             type: 'data_retention',
         } as Job;
 
-        nock(Client4.getBaseRoute()).
-            post('/jobs').
-            reply(201, {
-                id: 'six4h67ja7ntdkek6g13dp3wka',
-                create_at: 1491399241953,
-                type: 'data_retention',
-                status: 'pending',
-                data: {},
-            });
+        nock(Client4.getBaseRoute()).post('/jobs').reply(201, {
+            id: 'six4h67ja7ntdkek6g13dp3wka',
+            create_at: 1491399241953,
+            type: 'data_retention',
+            status: 'pending',
+            data: {},
+        });
 
         await store.dispatch(Actions.createJob(job));
 
@@ -50,15 +48,13 @@ describe('Actions.Jobs', () => {
     });
 
     it('getJob', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/jobs/six4h67ja7ntdkek6g13dp3wka').
-            reply(200, {
-                id: 'six4h67ja7ntdkek6g13dp3wka',
-                create_at: 1491399241953,
-                type: 'data_retention',
-                status: 'pending',
-                data: {},
-            });
+        nock(Client4.getBaseRoute()).get('/jobs/six4h67ja7ntdkek6g13dp3wka').reply(200, {
+            id: 'six4h67ja7ntdkek6g13dp3wka',
+            create_at: 1491399241953,
+            type: 'data_retention',
+            status: 'pending',
+            data: {},
+        });
 
         await store.dispatch(Actions.getJob('six4h67ja7ntdkek6g13dp3wka'));
 
@@ -68,9 +64,7 @@ describe('Actions.Jobs', () => {
     });
 
     it('cancelJob', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/jobs/six4h67ja7ntdkek6g13dp3wka/cancel').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/jobs/six4h67ja7ntdkek6g13dp3wka/cancel').reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.cancelJob('six4h67ja7ntdkek6g13dp3wka'));
 
@@ -80,16 +74,18 @@ describe('Actions.Jobs', () => {
     });
 
     it('getJobs', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/jobs').
-            query(true).
-            reply(200, [{
-                id: 'six4h67ja7ntdkek6g13dp3wka',
-                create_at: 1491399241953,
-                type: 'data_retention',
-                status: 'pending',
-                data: {},
-            }]);
+        nock(Client4.getBaseRoute())
+            .get('/jobs')
+            .query(true)
+            .reply(200, [
+                {
+                    id: 'six4h67ja7ntdkek6g13dp3wka',
+                    create_at: 1491399241953,
+                    type: 'data_retention',
+                    status: 'pending',
+                    data: {},
+                },
+            ]);
 
         await store.dispatch(Actions.getJobs());
 
@@ -99,16 +95,18 @@ describe('Actions.Jobs', () => {
     });
 
     it('getJobsByType', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/jobs/type/data_retention').
-            query(true).
-            reply(200, [{
-                id: 'six4h67ja7ntdkek6g13dp3wka',
-                create_at: 1491399241953,
-                type: 'data_retention',
-                status: 'pending',
-                data: {},
-            }]);
+        nock(Client4.getBaseRoute())
+            .get('/jobs/type/data_retention')
+            .query(true)
+            .reply(200, [
+                {
+                    id: 'six4h67ja7ntdkek6g13dp3wka',
+                    create_at: 1491399241953,
+                    type: 'data_retention',
+                    status: 'pending',
+                    data: {},
+                },
+            ]);
 
         await store.dispatch(Actions.getJobsByType('data_retention'));
 

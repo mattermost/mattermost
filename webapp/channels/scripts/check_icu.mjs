@@ -86,10 +86,13 @@ const readCatalog = (name) => fs.readFileSync(path.join(i18nDir, name), 'utf8');
 // be stable across runs and diffable between them.
 let localeNames;
 try {
-    localeNames = sourceOnly ? [] : fs.readdirSync(i18nDir, {withFileTypes: true}).
-        filter((entry) => entry.isFile() && path.extname(entry.name) === '.json' && entry.name !== SOURCE).
-        map((entry) => entry.name).
-        sort();
+    localeNames = sourceOnly
+        ? []
+        : fs
+              .readdirSync(i18nDir, {withFileTypes: true})
+              .filter((entry) => entry.isFile() && path.extname(entry.name) === '.json' && entry.name !== SOURCE)
+              .map((entry) => entry.name)
+              .sort();
 } catch (e) {
     console.error(`cannot read the i18n directory ${i18nDir}: ${e.message}`);
     process.exit(2);
@@ -169,7 +172,10 @@ for (const name of localeNames) {
     // A duplicate key also lands here: JSON.parse keeps only the last one.
     // UTF-8 byte order is code-point order; a bare sort() compares UTF-16 code
     // units, which puts a character past U+FFFF before U+E000-U+FFFF.
-    const keys = Object.keys(data).map((k) => [Buffer.from(k), k]).sort(([a], [b]) => Buffer.compare(a, b)).map(([, k]) => k);
+    const keys = Object.keys(data)
+        .map((k) => [Buffer.from(k), k])
+        .sort(([a], [b]) => Buffer.compare(a, b))
+        .map(([, k]) => k);
     const canonical = JSON.stringify(Object.fromEntries(keys.map((k) => [k, data[k]])), null, 2) + '\n';
     if (text !== canonical) {
         let at = 0;

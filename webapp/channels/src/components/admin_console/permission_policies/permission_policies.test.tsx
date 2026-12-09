@@ -20,13 +20,14 @@ jest.mock('utils/browser_history', () => ({
 
 const SEARCH_MEMBER_EXPRESSION = 'user.id_7swqffpxy7dnxyf6wipuc8grwr.id_9f34qgf7zb817xobspzmk1qx1h == "Secret"';
 
-const makePolicy = (id: string, roles: string[] | undefined, expressions: string[]): AccessControlPolicy => ({
-    id,
-    name: `Policy ${id}`,
-    type: 'permission',
-    roles,
-    rules: expressions.map((expression) => ({actions: ['upload_file_attachment'], expression})),
-} as AccessControlPolicy);
+const makePolicy = (id: string, roles: string[] | undefined, expressions: string[]): AccessControlPolicy =>
+    ({
+        id,
+        name: `Policy ${id}`,
+        type: 'permission',
+        roles,
+        rules: expressions.map((expression) => ({actions: ['upload_file_attachment'], expression})),
+    }) as AccessControlPolicy;
 
 describe('components/admin_console/permission_policies/PermissionPolicyList', () => {
     const mockSearchPolicies = jest.fn();
@@ -40,7 +41,7 @@ describe('components/admin_console/permission_policies/PermissionPolicyList', ()
 
     const renderWithPolicies = (policies: AccessControlPolicy[]) => {
         mockSearchPolicies.mockResolvedValue({data: {policies, total: policies.length}} as ActionResult);
-        return renderWithContext(<PermissionPolicyList {...defaultProps}/>);
+        return renderWithContext(<PermissionPolicyList {...defaultProps} />);
     };
 
     const getRow = async (name: string) => {
@@ -57,7 +58,11 @@ describe('components/admin_console/permission_policies/PermissionPolicyList', ()
         ['system_user policy', makePolicy('member', ['system_user'], [SEARCH_MEMBER_EXPRESSION]), 'Members'],
         ['system_bot policy', makePolicy('bot', ['system_bot'], [SEARCH_MEMBER_EXPRESSION]), 'Bot accounts'],
         ['system_bot policy with zero rules', makePolicy('botnorules', ['system_bot'], []), 'Bot accounts'],
-        ['policy whose first of several roles is system_bot', makePolicy('botfirst', ['system_bot', 'system_user'], [SEARCH_MEMBER_EXPRESSION]), 'Bot accounts'],
+        [
+            'policy whose first of several roles is system_bot',
+            makePolicy('botfirst', ['system_bot', 'system_user'], [SEARCH_MEMBER_EXPRESSION]),
+            'Bot accounts',
+        ],
         ['system_user policy with zero rules', makePolicy('norules', ['system_user'], []), 'Members'],
         ['guest policy', makePolicy('guest', ['system_guest'], [SEARCH_MEMBER_EXPRESSION]), 'Guest users'],
         ['admin policy', makePolicy('admin', ['system_admin'], [SEARCH_MEMBER_EXPRESSION]), 'System administrators'],

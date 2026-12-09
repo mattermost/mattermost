@@ -28,7 +28,6 @@ const KeyCodes = Constants.KeyCodes;
 const headerMaxLength = 1024;
 
 type OwnProps = {
-
     /**
      * Called when the modal has been hidden and should be removed.
      */
@@ -158,7 +157,7 @@ export class EditChannelHeaderModal extends React.PureComponent<Props, State> {
         this.setState({postError});
     };
 
-    private renderError = (): (JSX.Element | null) => {
+    private renderError = (): JSX.Element | null => {
         const {serverError} = this.state;
         if (!serverError) {
             return null;
@@ -180,10 +179,8 @@ export class EditChannelHeaderModal extends React.PureComponent<Props, State> {
 
         return (
             <div className='form-group has-error'>
-                <br/>
-                <label className='control-label'>
-                    {errorMsg}
-                </label>
+                <br />
+                <label className='control-label'>{errorMsg}</label>
             </div>
         );
     };
@@ -235,7 +232,7 @@ export class EditChannelHeaderModal extends React.PureComponent<Props, State> {
                             htmlFor='edit_textbox'
                             className='textarea-label'
                         >
-                            <FormattedMessage {...messages.description[this.props.channelKind]}/>
+                            <FormattedMessage {...messages.description[this.props.channelKind]} />
                         </label>
                         <div className='textarea-wrapper'>
                             <Textbox

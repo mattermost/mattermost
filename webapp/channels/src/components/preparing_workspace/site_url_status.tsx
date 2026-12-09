@@ -14,7 +14,7 @@ export const SiteUrlStatuses = {
     Failed: 'Failed',
 } as const;
 
-export type SiteUrlStatusType = typeof SiteUrlStatuses[keyof typeof SiteUrlStatuses];
+export type SiteUrlStatusType = (typeof SiteUrlStatuses)[keyof typeof SiteUrlStatuses];
 
 export const SITE_URL_ERROR_ID = 'siteUrlError';
 
@@ -25,52 +25,52 @@ export const invalidSiteUrlMessage = defineMessage({
 
 const SiteUrlStatus = ({status}: {status: SiteUrlStatusType}) => {
     switch (status) {
-    case SiteUrlStatuses.Invalid:
-        return (
-            <div
-                id={SITE_URL_ERROR_ID}
-                className='SiteUrl__status SiteUrl__status--error'
-            >
-                <i className='icon icon-alert-outline'/>
-                <FormattedMessage {...invalidSiteUrlMessage}/>
-            </div>
-        );
-    case SiteUrlStatuses.Testing:
-        return (
-            <div className='SiteUrl__status'>
-                <img
-                    src={loadingIcon}
-                    alt=''
-                    className='SiteUrl__status-spinner'
-                />
-                <FormattedMessage
-                    id='onboarding_wizard.site_url.testing'
-                    defaultMessage='Testing URL'
-                />
-            </div>
-        );
-    case SiteUrlStatuses.Success:
-        return (
-            <div className='SiteUrl__status SiteUrl__status--success'>
-                <i className='icon icon-check'/>
-                <FormattedMessage
-                    id='onboarding_wizard.site_url.test_successful'
-                    defaultMessage='Test successful. This is a valid URL.'
-                />
-            </div>
-        );
-    case SiteUrlStatuses.Failed:
-        return (
-            <div className='SiteUrl__status SiteUrl__status--error'>
-                <i className='icon icon-alert-outline'/>
-                <FormattedMessage
-                    id='onboarding_wizard.site_url.test_unsuccessful'
-                    defaultMessage='Test unsuccessful. Mattermost couldn’t reach this URL.'
-                />
-            </div>
-        );
-    default:
-        return null;
+        case SiteUrlStatuses.Invalid:
+            return (
+                <div
+                    id={SITE_URL_ERROR_ID}
+                    className='SiteUrl__status SiteUrl__status--error'
+                >
+                    <i className='icon icon-alert-outline' />
+                    <FormattedMessage {...invalidSiteUrlMessage} />
+                </div>
+            );
+        case SiteUrlStatuses.Testing:
+            return (
+                <div className='SiteUrl__status'>
+                    <img
+                        src={loadingIcon}
+                        alt=''
+                        className='SiteUrl__status-spinner'
+                    />
+                    <FormattedMessage
+                        id='onboarding_wizard.site_url.testing'
+                        defaultMessage='Testing URL'
+                    />
+                </div>
+            );
+        case SiteUrlStatuses.Success:
+            return (
+                <div className='SiteUrl__status SiteUrl__status--success'>
+                    <i className='icon icon-check' />
+                    <FormattedMessage
+                        id='onboarding_wizard.site_url.test_successful'
+                        defaultMessage='Test successful. This is a valid URL.'
+                    />
+                </div>
+            );
+        case SiteUrlStatuses.Failed:
+            return (
+                <div className='SiteUrl__status SiteUrl__status--error'>
+                    <i className='icon icon-alert-outline' />
+                    <FormattedMessage
+                        id='onboarding_wizard.site_url.test_unsuccessful'
+                        defaultMessage='Test unsuccessful. Mattermost couldn’t reach this URL.'
+                    />
+                </div>
+            );
+        default:
+            return null;
     }
 };
 

@@ -28,7 +28,7 @@ const UnmuteChannelButton = ({user, channel, actions}: Props) => {
             className='navbar-toggle icon icon__mute'
             onClick={handleClick}
         >
-            <span className='fa fa-bell-slash-o icon'/>
+            <span className='fa fa-bell-slash-o icon' />
         </button>
     );
 };

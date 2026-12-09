@@ -32,18 +32,22 @@ export default function UserAccountOnlineMenuItem(props: Props) {
 
     function handleClick() {
         if (props.shouldConfirmBeforeStatusChange) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.RESET_STATUS,
-                dialogType: ResetStatusModal,
-                dialogProps: {
-                    newStatus: UserStatuses.ONLINE,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.RESET_STATUS,
+                    dialogType: ResetStatusModal,
+                    dialogProps: {
+                        newStatus: UserStatuses.ONLINE,
+                    },
+                }),
+            );
         } else {
-            dispatch(setStatus({
-                user_id: props.userId,
-                status: UserStatuses.ONLINE,
-            }));
+            dispatch(
+                setStatus({
+                    user_id: props.userId,
+                    status: UserStatuses.ONLINE,
+                }),
+            );
         }
     }
 
@@ -69,7 +73,7 @@ export default function UserAccountOnlineMenuItem(props: Props) {
                         className='userAccountMenu_onlineMenuItem_icon'
                         aria-hidden='true'
                     >
-                        <StatusBadge {...statusBadgeProps}/>
+                        <StatusBadge {...statusBadgeProps} />
                     </span>
                 )
             }

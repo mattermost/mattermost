@@ -45,9 +45,12 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            deleteAndRemovePost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                deleteAndRemovePost,
+            },
+            dispatch,
+        ),
     };
 }
 

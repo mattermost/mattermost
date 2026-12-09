@@ -9,11 +9,7 @@ export function getUserCurrentTimezone(userTimezone?: UserTimezone): string {
     if (!userTimezone) {
         return 'UTC';
     }
-    const {
-        useAutomaticTimezone,
-        automaticTimezone,
-        manualTimezone,
-    } = userTimezone;
+    const {useAutomaticTimezone, automaticTimezone, manualTimezone} = userTimezone;
 
     let useAutomatic = useAutomaticTimezone;
     if (typeof useAutomaticTimezone === 'string') {

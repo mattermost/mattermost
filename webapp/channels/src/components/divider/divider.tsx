@@ -16,7 +16,5 @@ type Props = {
 // this has no MUI/theme-provider dependency, so it renders correctly
 // anywhere, not just inside a Menu.Container's popover tree.
 export default function Divider({className}: Props): JSX.Element {
-    return (
-        <hr className={classNames('Divider', className)}/>
-    );
+    return <hr className={classNames('Divider', className)} />;
 }

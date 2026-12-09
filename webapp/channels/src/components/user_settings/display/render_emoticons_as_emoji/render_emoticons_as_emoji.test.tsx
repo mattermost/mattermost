@@ -32,11 +32,12 @@ describe('components/user_settings/display/render_emoticons_as_emoji/render_emot
                 return new Promise<void>((resolve) => {
                     process.nextTick(() => resolve());
                 });
-            })},
+            }),
+        },
     };
 
     test('should call updateSection on submit', async () => {
-        const {getByRole, getByLabelText} = renderWithContext(<RenderEmoticonsAsEmoji {...props}/>);
+        const {getByRole, getByLabelText} = renderWithContext(<RenderEmoticonsAsEmoji {...props} />);
 
         const radioButtonOff = getByLabelText(/off/i);
         await userEvent.click(radioButtonOff);

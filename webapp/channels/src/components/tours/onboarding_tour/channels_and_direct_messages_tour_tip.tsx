@@ -44,7 +44,7 @@ export const ChannelsAndDirectMessagesTour = ({firstChannelName}: Props) => {
     const screen = (
         <>
             <p>
-                {firstChannelName && <FirstChannel firstChannelName={firstChannelName}/>}
+                {firstChannelName && <FirstChannel firstChannelName={firstChannelName} />}
                 <FormattedMessage
                     id='onboardingTour.ChannelsAndDirectMessagesTour.channels'
                     defaultMessage={'Channels are where you can communicate with your team about a topic or project.'}
@@ -81,4 +81,3 @@ export const ChannelsAndDirectMessagesTour = ({firstChannelName}: Props) => {
         />
     );
 };
-

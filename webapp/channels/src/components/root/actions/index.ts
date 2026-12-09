@@ -37,10 +37,7 @@ export function loadConfigAndMe(): ThunkActionFunc<Promise<{isLoaded: boolean; i
     return async (dispatch, getState) => {
         // attempt to load config and license regardless if user is logged in or not
         try {
-            await Promise.all([
-                dispatch(getClientConfig()),
-                dispatch(getLicenseConfig()),
-            ]);
+            await Promise.all([dispatch(getClientConfig()), dispatch(getLicenseConfig())]);
         } catch (error) {
             dispatch(logError(error as ServerError));
             return {
@@ -61,12 +58,7 @@ export function loadConfigAndMe(): ThunkActionFunc<Promise<{isLoaded: boolean; i
         dispatch({type: GeneralTypes.RECEIVED_SERVER_VERSION, data: serverVersion});
 
         try {
-            await Promise.all([
-                dispatch(getMe()),
-                dispatch(getMyPreferences()),
-                dispatch(getMyTeams()),
-                dispatch(getMyTeamMembers()),
-            ]);
+            await Promise.all([dispatch(getMe()), dispatch(getMyPreferences()), dispatch(getMyTeams()), dispatch(getMyTeamMembers())]);
 
             dispatch(getMyTeamUnreads(isCollapsedThreadsEnabled(getState())));
             dispatch(getServerLimits());
@@ -114,13 +106,10 @@ export function redirectToOnboardingOrDefaultTeam(history: History, searchParams
             return;
         }
         const currentUser = getCurrentUser(getState());
-        const adminProfiles = profilesResult.data?.reduce(
-            (acc: Record<string, UserProfile>, curr: UserProfile) => {
-                acc[curr.id] = curr;
-                return acc;
-            },
-            {},
-        );
+        const adminProfiles = profilesResult.data?.reduce((acc: Record<string, UserProfile>, curr: UserProfile) => {
+            acc[curr.id] = curr;
+            return acc;
+        }, {});
         if (adminProfiles && checkIsFirstAdmin(currentUser, adminProfiles)) {
             history.push('/preparing-workspace');
             return;

@@ -38,13 +38,13 @@ export default function BoardsEmptyState() {
         return null;
     }
     if (!hasBoards) {
-        return <Redirect to={`/${currentTeam.name}`}/>;
+        return <Redirect to={`/${currentTeam.name}`} />;
     }
     if (firstBoard) {
-        return <Redirect to={`/${currentTeam.name}/channels/${firstBoard.name}`}/>;
+        return <Redirect to={`/${currentTeam.name}/channels/${firstBoard.name}`} />;
     }
 
-    const createItem = (canCreatePublicChannel || canCreatePrivateChannel) ? createItems[0] : undefined;
+    const createItem = canCreatePublicChannel || canCreatePrivateChannel ? createItems[0] : undefined;
 
     return (
         <div
@@ -53,7 +53,7 @@ export default function BoardsEmptyState() {
         >
             <div className='BoardsEmptyState__body'>
                 <div className='BoardsEmptyState__icon'>
-                    <ProductBoardsIcon size={40}/>
+                    <ProductBoardsIcon size={40} />
                 </div>
                 <h2 className='BoardsEmptyState__title'>
                     {formatMessage({id: 'boards_empty_state.title', defaultMessage: 'Plan and track work with boards'})}
@@ -61,13 +61,14 @@ export default function BoardsEmptyState() {
                 <p className='BoardsEmptyState__description'>
                     {formatMessage({
                         id: 'boards_empty_state.description',
-                        defaultMessage: 'Boards organize work as cards that you can group, filter and assign. Each board has its own members, and every card has a thread for discussing it.',
+                        defaultMessage:
+                            'Boards organize work as cards that you can group, filter and assign. Each board has its own members, and every card has a thread for discussing it.',
                     })}
                 </p>
                 {createItem && (
                     <Button
                         emphasis='primary'
-                        leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                        leadingIcon={<Icon glyph={<PlusIcon />} />}
                         onClick={() => createItem.action(currentTeam.id)}
                     >
                         {formatMessage({id: 'boards_empty_state.create', defaultMessage: 'Create a board'})}

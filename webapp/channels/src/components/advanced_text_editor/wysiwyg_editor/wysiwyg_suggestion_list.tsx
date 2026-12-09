@@ -182,12 +182,14 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
                 autocompleteUsersInChannel: (prefix: string) => dispatch(autocompleteUsersInChannel(prefix, channelId)),
                 useChannelMentions: true,
                 autocompleteGroups,
-                searchAssociatedGroupsForReference: (prefix: string) => dispatch(searchAssociatedGroupsForReference(prefix, currentTeamId, channelId)) as Promise<ActionResult<Group[]>>,
+                searchAssociatedGroupsForReference: (prefix: string) =>
+                    dispatch(searchAssociatedGroupsForReference(prefix, currentTeamId, channelId)) as Promise<ActionResult<Group[]>>,
                 priorityProfiles,
                 defaultAgent,
             }),
             new ChannelMentionProvider(
-                (term: string, success: (channels: Channel[]) => void, error: (err: ServerError) => void) => dispatch(autocompleteChannels(term, success, error)),
+                (term: string, success: (channels: Channel[]) => void, error: (err: ServerError) => void) =>
+                    dispatch(autocompleteChannels(term, success, error)),
                 delayChannelAutocomplete,
             ),
             new EmoticonProvider(),
@@ -276,50 +278,58 @@ const WysiwygSuggestionList = ({editor, channelId, rootId, onSubmit}: Props) => 
         setSuggestionBoxAlgn(undefined);
     }, []);
 
-    const handleCompleteWord = useCallback((term: string, matchedPretext: string) => {
-        if (!editor || editor.isDestroyed) {
-            return false;
-        }
-
-        if (term.endsWith(EXECUTE_CURRENT_COMMAND_ITEM_ID)) {
-            closeSuggestions();
-            editor.commands.focus();
-            onSubmit?.();
-            return true;
-        }
-
-        if (term.endsWith(OPEN_COMMAND_IN_MODAL_ITEM_ID)) {
-            closeSuggestions();
-
-            const command = term.slice(0, -OPEN_COMMAND_IN_MODAL_ITEM_ID.length);
-            const appProvider = providers.find(canOpenAppsModal);
-            if (!appProvider) {
+    const handleCompleteWord = useCallback(
+        (term: string, matchedPretext: string) => {
+            if (!editor || editor.isDestroyed) {
                 return false;
             }
 
-            appProvider.openAppsModalFromCommand(command);
-            dispatch(addMessageIntoHistory(command));
-            editor.chain().focus().clearContent().run();
-            return false;
-        }
+            if (term.endsWith(EXECUTE_CURRENT_COMMAND_ITEM_ID)) {
+                closeSuggestions();
+                editor.commands.focus();
+                onSubmit?.();
+                return true;
+            }
 
-        const typed = getTypedPretext(getTextBeforeCursor(editor), matchedPretext, term);
-        if (typed === undefined) {
-            setIsOpen(false);
-            return false;
-        }
+            if (term.endsWith(OPEN_COMMAND_IN_MODAL_ITEM_ID)) {
+                closeSuggestions();
 
-        const deleteTo = editor.state.selection.from;
-        const deleteFrom = deleteTo - typed.length;
+                const command = term.slice(0, -OPEN_COMMAND_IN_MODAL_ITEM_ID.length);
+                const appProvider = providers.find(canOpenAppsModal);
+                if (!appProvider) {
+                    return false;
+                }
 
-        const mention = parseMentionTerm(term);
-        const completedContent = mention ? [{type: 'mention', attrs: mention}, {type: 'text', text: ' '}] : `${term} `;
+                appProvider.openAppsModalFromCommand(command);
+                dispatch(addMessageIntoHistory(command));
+                editor.chain().focus().clearContent().run();
+                return false;
+            }
 
-        editor.chain().focus().deleteRange({from: deleteFrom, to: deleteTo}).insertContent(completedContent).run();
+            const typed = getTypedPretext(getTextBeforeCursor(editor), matchedPretext, term);
+            if (typed === undefined) {
+                setIsOpen(false);
+                return false;
+            }
 
-        closeSuggestions();
-        return true;
-    }, [editor, providers, dispatch, onSubmit, closeSuggestions]);
+            const deleteTo = editor.state.selection.from;
+            const deleteFrom = deleteTo - typed.length;
+
+            const mention = parseMentionTerm(term);
+            const completedContent = mention
+                ? [
+                      {type: 'mention', attrs: mention},
+                      {type: 'text', text: ' '},
+                  ]
+                : `${term} `;
+
+            editor.chain().focus().deleteRange({from: deleteFrom, to: deleteTo}).insertContent(completedContent).run();
+
+            closeSuggestions();
+            return true;
+        },
+        [editor, providers, dispatch, onSubmit, closeSuggestions],
+    );
 
     const handleItemHover = useCallback((term: string) => {
         setSelection(term);

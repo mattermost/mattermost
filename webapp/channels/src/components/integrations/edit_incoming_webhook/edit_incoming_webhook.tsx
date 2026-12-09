@@ -30,7 +30,6 @@ const messages = defineMessages({
 });
 
 type Props = {
-
     /**
      * The current team
      */
@@ -67,7 +66,6 @@ type Props = {
     canBypassChannelLock?: boolean;
 
     actions: {
-
         /**
          * The function to call to update an incoming webhook
          */
@@ -133,7 +131,7 @@ export default class EditIncomingWebhook extends React.PureComponent<Props, Stat
 
     render() {
         if (!this.props.hook) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         return (

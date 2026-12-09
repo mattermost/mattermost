@@ -3,13 +3,7 @@
 
 import type {RemoteCluster} from '@mattermost/types/remote_clusters';
 
-import {
-    getCreateLocation,
-    getEditLocation,
-    isConfirmed,
-    isErrorState,
-    isPendingState,
-} from './utils';
+import {getCreateLocation, getEditLocation, isConfirmed, isErrorState, isPendingState} from './utils';
 
 describe('isConfirmed', () => {
     it('should return true', () => {

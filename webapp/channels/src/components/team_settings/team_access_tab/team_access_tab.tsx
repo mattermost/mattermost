@@ -28,7 +28,15 @@ const generateAllowedDomainOptions = (allowedDomains?: string) => {
 
 type Props = PropsFromRedux & OwnProps;
 
-const AccessTab = ({showTabSwitchError, areThereUnsavedChanges, setShowTabSwitchError, setAreThereUnsavedChanges, team, teamMembershipAccessControlEnabled, actions}: Props) => {
+const AccessTab = ({
+    showTabSwitchError,
+    areThereUnsavedChanges,
+    setShowTabSwitchError,
+    setAreThereUnsavedChanges,
+    team,
+    teamMembershipAccessControlEnabled,
+    actions,
+}: Props) => {
     const [allowedDomains, setAllowedDomains] = useState<string[]>(() => generateAllowedDomainOptions(team.allowed_domains));
     const isPublicTeamInitial = team.allow_open_invite ?? false;
 
@@ -56,48 +64,54 @@ const AccessTab = ({showTabSwitchError, areThereUnsavedChanges, setShowTabSwitch
         return true;
     }, [actions, allowedDomains, team]);
 
-    const handlePrivacySubmit = useCallback(async (nextIsPublic: boolean): Promise<boolean> => {
-        if (nextIsPublic === isPublicTeamInitial) {
-            return true;
-        }
-
-        // Privacy follows master's model on every path: patch allow_open_invite
-        // only, leaving team.type untouched. ABAC join/sync/directory logic keys on
-        // allow_open_invite alone, so there is nothing to normalize.
-        const {error} = await actions.patchTeam({id: team.id, allow_open_invite: nextIsPublic});
-        return !error;
-    }, [actions, isPublicTeamInitial, team]);
-
-    const commitChanges = useCallback(async (nextIsPublic: boolean, isModeFlip: boolean) => {
-        if (isSaving) {
-            return;
-        }
-        setIsSaving(true);
-        const allowedDomainSuccess = await handleAllowedDomainsSubmit();
-        const privacySuccess = await handlePrivacySubmit(nextIsPublic);
-        setIsSaving(false);
-        if (!allowedDomainSuccess || !privacySuccess) {
-            setSaveChangesPanelState('error');
-            return;
-        }
-        setSaveChangesPanelState('saved');
-        setShowTabSwitchError(false);
-        setAreThereUnsavedChanges(false);
-
-        // A mode flip on a governed team kicks an immediate reconcile so enforcement
-        // (or the advisory no-op) applies on save rather than waiting for the scheduler.
-        if (isModeFlip && teamAbacActive) {
-            try {
-                await actions.createAccessControlTeamSyncJob({policy_id: team.id});
-            } catch (jobError) {
-                // Job creation failure does not block the privacy change; the periodic
-                // sync still converges. Log so an operator can see why immediate
-                // enforcement did not kick in.
-                // eslint-disable-next-line no-console
-                console.error('Failed to create team access control sync job after mode flip:', jobError);
+    const handlePrivacySubmit = useCallback(
+        async (nextIsPublic: boolean): Promise<boolean> => {
+            if (nextIsPublic === isPublicTeamInitial) {
+                return true;
             }
-        }
-    }, [isSaving, handleAllowedDomainsSubmit, handlePrivacySubmit, teamAbacActive, actions, team.id, setShowTabSwitchError, setAreThereUnsavedChanges]);
+
+            // Privacy follows master's model on every path: patch allow_open_invite
+            // only, leaving team.type untouched. ABAC join/sync/directory logic keys on
+            // allow_open_invite alone, so there is nothing to normalize.
+            const {error} = await actions.patchTeam({id: team.id, allow_open_invite: nextIsPublic});
+            return !error;
+        },
+        [actions, isPublicTeamInitial, team],
+    );
+
+    const commitChanges = useCallback(
+        async (nextIsPublic: boolean, isModeFlip: boolean) => {
+            if (isSaving) {
+                return;
+            }
+            setIsSaving(true);
+            const allowedDomainSuccess = await handleAllowedDomainsSubmit();
+            const privacySuccess = await handlePrivacySubmit(nextIsPublic);
+            setIsSaving(false);
+            if (!allowedDomainSuccess || !privacySuccess) {
+                setSaveChangesPanelState('error');
+                return;
+            }
+            setSaveChangesPanelState('saved');
+            setShowTabSwitchError(false);
+            setAreThereUnsavedChanges(false);
+
+            // A mode flip on a governed team kicks an immediate reconcile so enforcement
+            // (or the advisory no-op) applies on save rather than waiting for the scheduler.
+            if (isModeFlip && teamAbacActive) {
+                try {
+                    await actions.createAccessControlTeamSyncJob({policy_id: team.id});
+                } catch (jobError) {
+                    // Job creation failure does not block the privacy change; the periodic
+                    // sync still converges. Log so an operator can see why immediate
+                    // enforcement did not kick in.
+                    // eslint-disable-next-line no-console
+                    console.error('Failed to create team access control sync job after mode flip:', jobError);
+                }
+            }
+        },
+        [isSaving, handleAllowedDomainsSubmit, handlePrivacySubmit, teamAbacActive, actions, team.id, setShowTabSwitchError, setAreThereUnsavedChanges],
+    );
 
     // The expression the sync will enforce once private: the team's own membership
     // rule ANDed with any imported parent policies. Returns null when there is no
@@ -120,66 +134,72 @@ const AccessTab = ({showTabSwitchError, areThereUnsavedChanges, setShowTabSwitch
         return combineMembershipExpressions([teamExpression, ...parentExpressions]) || null;
     }, [actions, team.id]);
 
-    const computeModeFlipCount = useCallback(async (expression: string | null): Promise<number | null> => {
-        if (!expression) {
-            return null;
-        }
-        try {
-            // active - matching, server-side to avoid paging the member list.
-            const [searchResult, statsResult] = await Promise.all([
-                actions.searchUsersForExpression(expression, '', '', 1, undefined, team.id),
-                actions.getTeamStats(team.id),
-            ]);
-
-            const allowed = searchResult?.data?.total ?? null;
-            const activeMembers = (statsResult?.data as {active_member_count?: number} | null)?.active_member_count ?? null;
-
-            if (allowed === null || activeMembers === null) {
+    const computeModeFlipCount = useCallback(
+        async (expression: string | null): Promise<number | null> => {
+            if (!expression) {
                 return null;
             }
-
-            return Math.max(0, activeMembers - allowed);
-        } catch {
-            return null;
-        }
-    }, [actions, team.id]);
-
-    const handlePrivacyChange = useCallback(async (newIsPublic: boolean) => {
-        setAreThereUnsavedChanges(true);
-        setSaveChangesPanelState('editing');
-
-        if (!newIsPublic && isPublicTeam && teamAbacActive) {
-            pendingPublicValueRef.current = newIsPublic;
-
-            let expression: string | null = null;
             try {
-                expression = await getCombinedTeamExpression();
-            } catch {
-                expression = null;
-            }
+                // active - matching, server-side to avoid paging the member list.
+                const [searchResult, statsResult] = await Promise.all([
+                    actions.searchUsersForExpression(expression, '', '', 1, undefined, team.id),
+                    actions.getTeamStats(team.id),
+                ]);
 
-            // Switching to private activates strict enforcement, which would remove
-            // the editing admin if they don't meet the rules. Block the switch (only
-            // when we can confirm the mismatch) so they don't lock themselves out.
-            if (expression) {
-                const result = await actions.validateExpressionAgainstRequester(expression, undefined, team.id);
-                if (result.data && !result.data.requester_matches) {
-                    pendingPublicValueRef.current = null;
-                    setAreThereUnsavedChanges(false);
-                    setSaveChangesPanelState(undefined);
-                    setShowSelfExclusionModal(true);
-                    return;
+                const allowed = searchResult?.data?.total ?? null;
+                const activeMembers = (statsResult?.data as {active_member_count?: number} | null)?.active_member_count ?? null;
+
+                if (allowed === null || activeMembers === null) {
+                    return null;
                 }
+
+                return Math.max(0, activeMembers - allowed);
+            } catch {
+                return null;
+            }
+        },
+        [actions, team.id],
+    );
+
+    const handlePrivacyChange = useCallback(
+        async (newIsPublic: boolean) => {
+            setAreThereUnsavedChanges(true);
+            setSaveChangesPanelState('editing');
+
+            if (!newIsPublic && isPublicTeam && teamAbacActive) {
+                pendingPublicValueRef.current = newIsPublic;
+
+                let expression: string | null = null;
+                try {
+                    expression = await getCombinedTeamExpression();
+                } catch {
+                    expression = null;
+                }
+
+                // Switching to private activates strict enforcement, which would remove
+                // the editing admin if they don't meet the rules. Block the switch (only
+                // when we can confirm the mismatch) so they don't lock themselves out.
+                if (expression) {
+                    const result = await actions.validateExpressionAgainstRequester(expression, undefined, team.id);
+                    if (result.data && !result.data.requester_matches) {
+                        pendingPublicValueRef.current = null;
+                        setAreThereUnsavedChanges(false);
+                        setSaveChangesPanelState(undefined);
+                        setShowSelfExclusionModal(true);
+                        return;
+                    }
+                }
+
+                const count = await computeModeFlipCount(expression);
+                setModeFlipMemberCount(count);
+                setShowModeFlipModal(true);
+                return;
             }
 
-            const count = await computeModeFlipCount(expression);
-            setModeFlipMemberCount(count);
-            setShowModeFlipModal(true);
-            return;
-        }
-
-        setIsPublicTeam(newIsPublic);
-    }, [isPublicTeam, teamAbacActive, getCombinedTeamExpression, computeModeFlipCount, actions, team.id, setAreThereUnsavedChanges]);
+            setIsPublicTeam(newIsPublic);
+        },
+        [isPublicTeam, teamAbacActive, getCombinedTeamExpression, computeModeFlipCount, actions, team.id, setAreThereUnsavedChanges],
+    );
 
     const handleModeFlipConfirm = useCallback(async () => {
         const newIsPublic = pendingPublicValueRef.current;
@@ -259,7 +279,7 @@ const AccessTab = ({showTabSwitchError, areThereUnsavedChanges, setShowTabSwitch
             />
             {!team.group_constrained && (
                 <>
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     <AllowedDomainsSelect
                         allowedDomains={allowedDomains}
                         setAllowedDomains={setAllowedDomains}
@@ -268,10 +288,8 @@ const AccessTab = ({showTabSwitchError, areThereUnsavedChanges, setShowTabSwitch
                     />
                 </>
             )}
-            <div className='divider-light'/>
-            {!team.group_constrained && (
-                <InviteSectionInput regenerateTeamInviteId={actions.regenerateTeamInviteId}/>
-            )}
+            <div className='divider-light' />
+            {!team.group_constrained && <InviteSectionInput regenerateTeamInviteId={actions.regenerateTeamInviteId} />}
             {(areThereUnsavedChanges || saveChangesPanelState === 'saved') && (
                 <SaveChangesPanel
                     handleCancel={handleCancel}

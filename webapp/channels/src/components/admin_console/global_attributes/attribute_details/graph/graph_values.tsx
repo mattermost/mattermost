@@ -8,13 +8,7 @@ import {defineMessages, FormattedMessage} from 'react-intl';
 import {SitemapIcon} from '@mattermost/compass-icons/components';
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {
-    canvasOccurrenceKey,
-    expandOccurrences,
-    GRAPH_MAX_DEPTH,
-    GRAPH_MAX_PARENTS_PER_VALUE,
-    indexOptions,
-} from 'components/property_fields/graph';
+import {canvasOccurrenceKey, expandOccurrences, GRAPH_MAX_DEPTH, GRAPH_MAX_PARENTS_PER_VALUE, indexOptions} from 'components/property_fields/graph';
 import type {GraphIndex, GraphOccurrence} from 'components/property_fields/graph';
 
 import {useGraphNodeDelete} from './delete_modal';
@@ -22,14 +16,7 @@ import {AddTopLevelForm, ChildDraftRow} from './draft_forms';
 import {GraphParentEdgeAlert} from './edge_alert';
 import {useGrantConfirm} from './grant_confirm_modal';
 import {GraphRow, type GraphPaneView} from './graph_row';
-import {
-    addChildOption,
-    addTopLevelOption,
-    isNameUnique,
-    renameOption,
-    wouldExceedMaxEdges,
-    wouldExceedMaxOptions,
-} from './graph_utils';
+import {addChildOption, addTopLevelOption, isNameUnique, renameOption, wouldExceedMaxEdges, wouldExceedMaxOptions} from './graph_utils';
 import {
     expandAncestorsForOption,
     flattenOccurrenceTree,
@@ -65,11 +52,7 @@ function parentNameOf(occurrence: GraphOccurrence, graphIndex: GraphIndex): stri
     return graphIndex.byId.get(occurrence.parentKey)?.name ?? occurrence.parentKey;
 }
 
-function focusGraphRow(
-    optionName: string,
-    occurrences: GraphOccurrence[],
-    refs: Map<string, HTMLLIElement>,
-): void {
+function focusGraphRow(optionName: string, occurrences: GraphOccurrence[], refs: Map<string, HTMLLIElement>): void {
     const occurrence = occurrences.find((row) => row.option.name === optionName);
     const el = occurrence && refs.get(occurrence.key);
     if (!el) {
@@ -108,24 +91,24 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
         setHighlightedOptionName(null);
     }, []);
 
-    const handleDropResult = useCallback((
-        result: ProposeParentResult,
-        names: {childName: string; parentName: string},
-    ) => {
-        const nextAlert = dropAlertFromProposeResult(result, names);
-        if (!nextAlert) {
-            clearDropAlert();
-            return;
-        }
-        setDropAlert(nextAlert);
-        if (dropAlertTimeoutRef.current !== null) {
-            window.clearTimeout(dropAlertTimeoutRef.current);
-        }
-        dropAlertTimeoutRef.current = window.setTimeout(() => {
-            setDropAlert(null);
-            dropAlertTimeoutRef.current = null;
-        }, DROP_ALERT_TIMEOUT_MS);
-    }, [clearDropAlert]);
+    const handleDropResult = useCallback(
+        (result: ProposeParentResult, names: {childName: string; parentName: string}) => {
+            const nextAlert = dropAlertFromProposeResult(result, names);
+            if (!nextAlert) {
+                clearDropAlert();
+                return;
+            }
+            setDropAlert(nextAlert);
+            if (dropAlertTimeoutRef.current !== null) {
+                window.clearTimeout(dropAlertTimeoutRef.current);
+            }
+            dropAlertTimeoutRef.current = window.setTimeout(() => {
+                setDropAlert(null);
+                dropAlertTimeoutRef.current = null;
+            }, DROP_ALERT_TIMEOUT_MS);
+        },
+        [clearDropAlert],
+    );
 
     useEffect(() => {
         return () => {
@@ -135,18 +118,12 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
     }, [clearDropAlert, clearRowHighlight]);
 
     const graphIndex = useMemo(() => indexOptions(options), [options]);
-    const occurrences = useMemo(
-        () => flattenOccurrenceTree(expandOccurrences(graphIndex, {keyOf: canvasOccurrenceKey})),
-        [graphIndex],
-    );
+    const occurrences = useMemo(() => flattenOccurrenceTree(expandOccurrences(graphIndex, {keyOf: canvasOccurrenceKey})), [graphIndex]);
 
     const trimmed = draftName.trim();
     const nameIsUnique = useMemo(() => isNameUnique(options, trimmed), [options, trimmed]);
     const isDuplicate = Boolean(trimmed) && !nameIsUnique;
-    const atMax = useMemo(
-        () => wouldExceedMaxOptions(options) || wouldExceedMaxEdges(options),
-        [options],
-    );
+    const atMax = useMemo(() => wouldExceedMaxOptions(options) || wouldExceedMaxEdges(options), [options]);
     const canAdd = Boolean(trimmed) && nameIsUnique && !atMax && !disabled;
 
     const childTrimmed = childDraftName.trim();
@@ -169,48 +146,60 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
         });
     }, []);
 
-    const confirmGrant = useCallback((req: GrantConfirmRequest) => {
-        // Menu backdrop sits above GenericModal; close Parents before the grant dialog.
-        if (req.newlyReachable.length > 0) {
+    const confirmGrant = useCallback(
+        (req: GrantConfirmRequest) => {
+            // Menu backdrop sits above GenericModal; close Parents before the grant dialog.
+            if (req.newlyReachable.length > 0) {
+                closePane();
+            }
+            return confirmGrantRaw(req);
+        },
+        [closePane, confirmGrantRaw],
+    );
+
+    const handlePaneOptionsChange = useCallback(
+        (next: PropertyFieldOption[]) => {
             closePane();
-        }
-        return confirmGrantRaw(req);
-    }, [closePane, confirmGrantRaw]);
+            onOptionsChange(next);
+        },
+        [closePane, onOptionsChange],
+    );
 
-    const handlePaneOptionsChange = useCallback((next: PropertyFieldOption[]) => {
-        closePane();
-        onOptionsChange(next);
-    }, [closePane, onOptionsChange]);
+    const handleGoToOrphan = useCallback(
+        (optionName: string) => {
+            closePane();
+            flushSync(() => {
+                setCollapsedKeys((current) => expandAncestorsForOption(current, occurrences, optionName));
+                setHighlightedOptionName(optionName);
+            });
+            focusGraphRow(optionName, occurrences, rowRefs.current);
 
-    const handleGoToOrphan = useCallback((optionName: string) => {
-        closePane();
-        flushSync(() => {
-            setCollapsedKeys((current) => expandAncestorsForOption(current, occurrences, optionName));
-            setHighlightedOptionName(optionName);
-        });
-        focusGraphRow(optionName, occurrences, rowRefs.current);
+            // GenericModal restoreFocus runs after onExited and would steal focus back to Delete.
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => focusGraphRow(optionName, occurrences, rowRefs.current));
+            });
 
-        // GenericModal restoreFocus runs after onExited and would steal focus back to Delete.
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => focusGraphRow(optionName, occurrences, rowRefs.current));
-        });
-
-        if (highlightTimeoutRef.current !== null) {
-            window.clearTimeout(highlightTimeoutRef.current);
-        }
-        highlightTimeoutRef.current = window.setTimeout(() => {
-            setHighlightedOptionName(null);
-            highlightTimeoutRef.current = null;
-        }, ROW_HIGHLIGHT_TIMEOUT_MS);
-    }, [closePane, occurrences]);
+            if (highlightTimeoutRef.current !== null) {
+                window.clearTimeout(highlightTimeoutRef.current);
+            }
+            highlightTimeoutRef.current = window.setTimeout(() => {
+                setHighlightedOptionName(null);
+                highlightTimeoutRef.current = null;
+            }, ROW_HIGHLIGHT_TIMEOUT_MS);
+        },
+        [closePane, occurrences],
+    );
 
     const promptDeleteRaw = useGraphNodeDelete(options, onOptionsChange, handleGoToOrphan);
 
-    const promptDelete = useCallback((optionName: string) => {
-        // Menu backdrop sits above GenericModal; close the value popover before the delete dialog.
-        closePane();
-        promptDeleteRaw(optionName);
-    }, [closePane, promptDeleteRaw]);
+    const promptDelete = useCallback(
+        (optionName: string) => {
+            // Menu backdrop sits above GenericModal; close the value popover before the delete dialog.
+            closePane();
+            promptDeleteRaw(optionName);
+        },
+        [closePane, promptDeleteRaw],
+    );
 
     const handleExpandOccurrence = useCallback((key: string) => {
         setCollapsedKeys((current) => {
@@ -223,16 +212,19 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
         });
     }, []);
 
-    const handleOpenMenuAddChild = useCallback((occurrence: GraphOccurrence, index: number) => {
-        setChildDraft({
-            parentName: occurrence.option.name,
-            insertAfterIndex: subtreeInsertAfterIndex(occurrences, occurrence, index),
-            depth: occurrence.depth + 1,
-        });
-        setChildDraftName('');
-        setOpenPane(null);
-        handleExpandOccurrence(occurrence.key);
-    }, [handleExpandOccurrence, occurrences]);
+    const handleOpenMenuAddChild = useCallback(
+        (occurrence: GraphOccurrence, index: number) => {
+            setChildDraft({
+                parentName: occurrence.option.name,
+                insertAfterIndex: subtreeInsertAfterIndex(occurrences, occurrence, index),
+                depth: occurrence.depth + 1,
+            });
+            setChildDraftName('');
+            setOpenPane(null);
+            handleExpandOccurrence(occurrence.key);
+        },
+        [handleExpandOccurrence, occurrences],
+    );
 
     const handleToggleCollapse = useCallback((key: string) => {
         setCollapsedKeys((current) => {
@@ -255,39 +247,42 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
         setOpenPane(null);
     }, []);
 
-    const handleRename = useCallback((currentName: string, nextName: string): 'applied' | 'duplicate' | 'noop' => {
-        const trimmed = nextName.trim();
-        if (trimmed === '' || trimmed === currentName) {
-            return 'noop';
-        }
-        if (!isNameUnique(options, trimmed, currentName)) {
-            return 'duplicate';
-        }
-        onOptionsChange(renameOption(options, currentName, trimmed));
-        setOpenPane((current) => {
-            if (!current) {
-                return current;
+    const handleRename = useCallback(
+        (currentName: string, nextName: string): 'applied' | 'duplicate' | 'noop' => {
+            const trimmed = nextName.trim();
+            if (trimmed === '' || trimmed === currentName) {
+                return 'noop';
             }
-            return {
-                ...current,
-                key: remapOccurrenceKey(current.key, currentName, trimmed),
-            };
-        });
-        setCollapsedKeys((current) => {
-            const next = new Set<string>();
-            for (const key of current) {
-                next.add(remapOccurrenceKey(key, currentName, trimmed));
+            if (!isNameUnique(options, trimmed, currentName)) {
+                return 'duplicate';
             }
-            return next;
-        });
-        setChildDraft((current) => {
-            if (!current || current.parentName !== currentName) {
-                return current;
-            }
-            return {...current, parentName: trimmed};
-        });
-        return 'applied';
-    }, [onOptionsChange, options]);
+            onOptionsChange(renameOption(options, currentName, trimmed));
+            setOpenPane((current) => {
+                if (!current) {
+                    return current;
+                }
+                return {
+                    ...current,
+                    key: remapOccurrenceKey(current.key, currentName, trimmed),
+                };
+            });
+            setCollapsedKeys((current) => {
+                const next = new Set<string>();
+                for (const key of current) {
+                    next.add(remapOccurrenceKey(key, currentName, trimmed));
+                }
+                return next;
+            });
+            setChildDraft((current) => {
+                if (!current || current.parentName !== currentName) {
+                    return current;
+                }
+                return {...current, parentName: trimmed};
+            });
+            return 'applied';
+        },
+        [onOptionsChange, options],
+    );
 
     const commitChild = useCallback(() => {
         if (!childDraft) {
@@ -379,7 +374,7 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
             data-testid='attributeOptionsGraphValues'
         >
             <p className='attribute-options-graph-values__helper'>
-                <FormattedMessage {...messages.helper}/>
+                <FormattedMessage {...messages.helper} />
             </p>
             {dropAlert && (
                 <GraphParentEdgeAlert
@@ -399,13 +394,13 @@ const AttributeOptionsGraphValues = ({options, onOptionsChange, disabled = false
                         className='attribute-options-graph-values__empty-icon'
                         aria-hidden={true}
                     >
-                        <SitemapIcon size={48}/>
+                        <SitemapIcon size={48} />
                     </div>
                     <h3 className='attribute-options-graph-values__empty-heading'>
-                        <FormattedMessage {...messages.emptyHeading}/>
+                        <FormattedMessage {...messages.emptyHeading} />
                     </h3>
                     <p className='attribute-options-graph-values__empty-body'>
-                        <FormattedMessage {...messages.emptyBody}/>
+                        <FormattedMessage {...messages.emptyBody} />
                     </p>
                     {addForm}
                 </div>

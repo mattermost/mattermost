@@ -24,9 +24,7 @@ import type {Props} from '../admin_console';
 
 import './dashboard.scss';
 
-const successIcon = (
-    <Icon glyph={<CheckIcon/>}/>
-);
+const successIcon = <Icon glyph={<CheckIcon />} />;
 
 type SectionPanelProps = {
     id: string;
@@ -39,16 +37,7 @@ type SectionPanelProps = {
     collapseLabel: string;
 };
 
-const WorkspaceOptimizationSectionPanel = ({
-    id,
-    title,
-    description,
-    icon,
-    items,
-    chips,
-    expandLabel,
-    collapseLabel,
-}: SectionPanelProps) => {
+const WorkspaceOptimizationSectionPanel = ({id, title, description, icon, items, chips, expandLabel, collapseLabel}: SectionPanelProps) => {
     const hasItems = items.length > 0;
     const [expandedState, setExpandedState] = useState<AdminPanelExpandedState>('collapsed');
 
@@ -99,75 +88,81 @@ const WorkspaceOptimizationDashboard = (props: Props) => {
         defaultMessage: 'Collapse section',
     });
 
-    const sectionPanels = data && Object.entries(data).filter(([, section]) => !section.hide).map(([accordionKey, accordionData]) => {
-        const accordionDataChips: ChipsInfoType = {
-            [ItemStatus.INFO]: 0,
-            [ItemStatus.WARNING]: 0,
-            [ItemStatus.ERROR]: 0,
-        };
-        const items: React.ReactNode[] = [];
-        accordionData.items.forEach((item) => {
-            if (item.status === undefined) {
-                return;
-            }
+    const sectionPanels =
+        data &&
+        Object.entries(data)
+            .filter(([, section]) => !section.hide)
+            .map(([accordionKey, accordionData]) => {
+                const accordionDataChips: ChipsInfoType = {
+                    [ItemStatus.INFO]: 0,
+                    [ItemStatus.WARNING]: 0,
+                    [ItemStatus.ERROR]: 0,
+                };
+                const items: React.ReactNode[] = [];
+                accordionData.items.forEach((item) => {
+                    if (item.status === undefined) {
+                        return;
+                    }
 
-            // add the items impact to the overall score here
-            overallScore.max += item.scoreImpact;
-            overallScore.current += item.scoreImpact * item.impactModifier;
+                    // add the items impact to the overall score here
+                    overallScore.max += item.scoreImpact;
+                    overallScore.current += item.scoreImpact * item.impactModifier;
 
-            // chips will only be displayed for info aka Success, warning and error aka Problems
-            if (item.status !== ItemStatus.OK && item.status !== ItemStatus.NONE) {
-                items.push((
-                    <div
-                        key={`${accordionKey}-item_${item.id}`}
-                        className='WorkspaceOptimizationDashboard__item'
-                    >
-                        <h5>
-                            <i
-                                className={classNames(`icon ${item.status}`, {
-                                    'icon-alert-outline': item.status === ItemStatus.WARNING,
-                                    'icon-alert-circle-outline': item.status === ItemStatus.ERROR,
-                                    'icon-information-outline': item.status === ItemStatus.INFO,
-                                })}
+                    // chips will only be displayed for info aka Success, warning and error aka Problems
+                    if (item.status !== ItemStatus.OK && item.status !== ItemStatus.NONE) {
+                        items.push(
+                            <div
+                                key={`${accordionKey}-item_${item.id}`}
+                                className='WorkspaceOptimizationDashboard__item'
+                            >
+                                <h5>
+                                    <i
+                                        className={classNames(`icon ${item.status}`, {
+                                            'icon-alert-outline': item.status === ItemStatus.WARNING,
+                                            'icon-alert-circle-outline': item.status === ItemStatus.ERROR,
+                                            'icon-information-outline': item.status === ItemStatus.INFO,
+                                        })}
+                                    />
+                                    {item.title}
+                                </h5>
+                                <p>{item.description}</p>
+                                <CtaButtons
+                                    learnMoreLink={item.infoUrl}
+                                    learnMoreText={item.infoText}
+                                    actionLink={item.configUrl}
+                                    actionText={item.configText}
+                                />
+                            </div>,
+                        );
+
+                        accordionDataChips[item.status] += 1;
+                        overallScoreChips[item.status] += 1;
+                    }
+                });
+                const {title, description, descriptionOk, icon} = accordionData;
+                return (
+                    <WorkspaceOptimizationSectionPanel
+                        key={accordionKey}
+                        id={`workspace-optimization-${accordionKey}`}
+                        title={title}
+                        description={items.length === 0 ? descriptionOk : description}
+                        icon={icon}
+                        items={items}
+                        chips={
+                            <ChipsList
+                                chipsData={accordionDataChips}
+                                hideCountZeroChips={true}
                             />
-                            {item.title}
-                        </h5>
-                        <p>{item.description}</p>
-                        <CtaButtons
-                            learnMoreLink={item.infoUrl}
-                            learnMoreText={item.infoText}
-                            actionLink={item.configUrl}
-                            actionText={item.configText}
-                        />
-                    </div>
-                ));
-
-                accordionDataChips[item.status] += 1;
-                overallScoreChips[item.status] += 1;
-            }
-        });
-        const {title, description, descriptionOk, icon} = accordionData;
-        return (
-            <WorkspaceOptimizationSectionPanel
-                key={accordionKey}
-                id={`workspace-optimization-${accordionKey}`}
-                title={title}
-                description={items.length === 0 ? descriptionOk : description}
-                icon={icon}
-                items={items}
-                chips={(
-                    <ChipsList
-                        chipsData={accordionDataChips}
-                        hideCountZeroChips={true}
+                        }
+                        expandLabel={expandLabel}
+                        collapseLabel={collapseLabel}
                     />
-                )}
-                expandLabel={expandLabel}
-                collapseLabel={collapseLabel}
-            />
-        );
-    });
+                );
+            });
 
-    return loading || !sectionPanels ? <LoadingScreen/> : (
+    return loading || !sectionPanels ? (
+        <LoadingScreen />
+    ) : (
         <div className='WorkspaceOptimizationDashboard wrapper--fixed'>
             <AdminHeader>
                 <FormattedMessage
@@ -185,9 +180,7 @@ const WorkspaceOptimizationDashboard = (props: Props) => {
                     }
                     chartValue={Math.floor((overallScore.current / overallScore.max) * 100)}
                 />
-                <div className='WorkspaceOptimizationDashboard__sections'>
-                    {sectionPanels}
-                </div>
+                <div className='WorkspaceOptimizationDashboard__sections'>{sectionPanels}</div>
             </div>
         </div>
     );

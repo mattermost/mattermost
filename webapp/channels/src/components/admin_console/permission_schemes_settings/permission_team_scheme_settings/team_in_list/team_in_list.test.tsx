@@ -33,9 +33,7 @@ describe('components/admin_console/permission_schemes_settings/permission_team_s
             onRemoveTeam: jest.fn(),
         };
 
-        renderWithContext(
-            <TeamInList {...props}/>,
-        );
+        renderWithContext(<TeamInList {...props} />);
         expect(screen.getByText('testTeam')).toBeInTheDocument();
         expect(screen.getByText('Remove')).toBeInTheDocument();
     });

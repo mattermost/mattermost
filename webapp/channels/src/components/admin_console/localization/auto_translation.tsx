@@ -51,50 +51,57 @@ export default function AutoTranslation(props: SystemConsoleCustomSettingsCompon
     });
 
     // Track timeout input separately to allow intermediate invalid states while typing
-    const [timeoutInputValue, setTimeoutInputValue] = useState<string>(
-        String(autoTranslationSettings.TimeoutMs || 5000),
-    );
+    const [timeoutInputValue, setTimeoutInputValue] = useState<string>(String(autoTranslationSettings.TimeoutMs || 5000));
     const [timeoutError, setTimeoutError] = useState<string>('');
 
-    const handleChange = useCallback((id: string, value: AutoTranslationSettings[keyof AutoTranslationSettings] | string[]) => {
-        const updatedSettings = {
-            ...autoTranslationSettings,
-            [id]: value,
-        };
-        setAutoTranslationSettings(updatedSettings);
-        props.onChange(props.id, updatedSettings);
-    }, [props, autoTranslationSettings]);
+    const handleChange = useCallback(
+        (id: string, value: AutoTranslationSettings[keyof AutoTranslationSettings] | string[]) => {
+            const updatedSettings = {
+                ...autoTranslationSettings,
+                [id]: value,
+            };
+            setAutoTranslationSettings(updatedSettings);
+            props.onChange(props.id, updatedSettings);
+        },
+        [props, autoTranslationSettings],
+    );
 
-    const handleTimeoutChange = useCallback((id: string, value: string) => {
-        setTimeoutInputValue(value);
+    const handleTimeoutChange = useCallback(
+        (id: string, value: string) => {
+            setTimeoutInputValue(value);
 
-        const numValue = parseInt(value, 10);
-        if (value === '' || isNaN(numValue) || numValue <= 0) {
-            setTimeoutError('Timeout must be a positive number');
+            const numValue = parseInt(value, 10);
+            if (value === '' || isNaN(numValue) || numValue <= 0) {
+                setTimeoutError('Timeout must be a positive number');
 
-            // Propagate 0 so backend validation will reject the save
-            handleChange(id, 0);
-            return;
-        }
+                // Propagate 0 so backend validation will reject the save
+                handleChange(id, 0);
+                return;
+            }
 
-        setTimeoutError('');
-        handleChange(id, numValue);
-    }, [handleChange]);
+            setTimeoutError('');
+            handleChange(id, numValue);
+        },
+        [handleChange],
+    );
 
-    const handleSwitchChange = useCallback((checked: boolean) => {
-        const newSettings = {
-            ...autoTranslationSettings,
-            Enable: checked,
-        };
+    const handleSwitchChange = useCallback(
+        (checked: boolean) => {
+            const newSettings = {
+                ...autoTranslationSettings,
+                Enable: checked,
+            };
 
-        // Ensure provider is set when enabling
-        if (checked && !newSettings.Provider) {
-            newSettings.Provider = 'libretranslate';
-        }
+            // Ensure provider is set when enabling
+            if (checked && !newSettings.Provider) {
+                newSettings.Provider = 'libretranslate';
+            }
 
-        setAutoTranslationSettings(newSettings);
-        props.onChange(props.id, newSettings);
-    }, [autoTranslationSettings, props]);
+            setAutoTranslationSettings(newSettings);
+            props.onChange(props.id, newSettings);
+        },
+        [autoTranslationSettings, props],
+    );
 
     const availableLanguages = useMemo(() => {
         const values: Array<{value: string; text: string; order: number}> = [];
@@ -107,24 +114,30 @@ export default function AutoTranslation(props: SystemConsoleCustomSettingsCompon
 
     const showAgentsError = autoTranslationSettings.Provider === 'agents' && !isAgentsBridgeEnabled;
 
-    const providerDescription = useMemo(() => (
-        <div className='auto-translation-provider-description'>
-            <FormattedMessage
-                id='admin.site.localization.autoTranslationProviderHint'
-                defaultMessage="Choose the provider you'd like to use for translation."
-            />
-        </div>
-    ), []);
+    const providerDescription = useMemo(
+        () => (
+            <div className='auto-translation-provider-description'>
+                <FormattedMessage
+                    id='admin.site.localization.autoTranslationProviderHint'
+                    defaultMessage="Choose the provider you'd like to use for translation."
+                />
+            </div>
+        ),
+        [],
+    );
 
-    const providerNote = useMemo(() => (
-        <FormattedMessage
-            id='admin.site.localization.autoTranslationProviderDescription'
-            defaultMessage='<strong>NOTE:</strong> If using external translation services (e.g., cloud-based LLMs), message data may be processed outside your environment.'
-            values={{
-                strong: (msg: React.ReactNode) => <strong>{msg}</strong>,
-            }}
-        />
-    ), []);
+    const providerNote = useMemo(
+        () => (
+            <FormattedMessage
+                id='admin.site.localization.autoTranslationProviderDescription'
+                defaultMessage='<strong>NOTE:</strong> If using external translation services (e.g., cloud-based LLMs), message data may be processed outside your environment.'
+                values={{
+                    strong: (msg: React.ReactNode) => <strong>{msg}</strong>,
+                }}
+            />
+        ),
+        [],
+    );
 
     const switchLabel = autoTranslationSettings.Enable ? (
         <FormattedMessage
@@ -154,137 +167,143 @@ export default function AutoTranslation(props: SystemConsoleCustomSettingsCompon
             switchDisabled={props.disabled || props.setByEnv}
             onSwitchChange={handleSwitchChange}
         >
-            {autoTranslationSettings.Enable &&
-            <>
-                <AutoTranslationInfo/>
-                <div className={showAgentsError ? 'autotranslation-provider-error' : ''}>
-                    <Setting
-                        label={
-                            <FormattedMessage
-                                id='admin.site.localization.autoTranslationProviderTitle'
-                                defaultMessage='Translation provider'
-                            />
-                        }
-                        inputId={'Provider'}
-                        setByEnv={props.setByEnv}
-                        helpText={providerNote}
-                    >
-                        <div className='auto-translation-provider-body'>
-                            {providerDescription}
-                            <select
-                                data-testid='Providerdropdown'
-                                className='form-control'
-                                id='Provider'
-                                value={autoTranslationSettings.Provider || 'libretranslate'}
-                                onChange={(e) => handleChange('Provider', e.target.value as AutoTranslationSettings['Provider'])}
-                                disabled={props.disabled || props.setByEnv}
-                            >
-                                <option value='libretranslate'>{'LibreTranslate'}</option>
-                                <option value='agents'>{'Mattermost Agents'}</option>
-                            </select>
-                            {showAgentsError && (
-                                <div className='auto-translation-provider-error-message'>
-                                    <i className='icon icon-alert-outline'/>
-                                    <FormattedMessage
-                                        id={agentsBridgeUnavailableReason || 'admin.site.localization.autoTranslationAgentsError'}
-                                        defaultMessage={agentsBridgeUnavailableReason ? 'Mattermost AI plugin is unavailable.' : 'Mattermost Agents plugin is either disabled or not configured properly.'}
-                                    />
-                                </div>
-                            )}
-                            {showAgentsError && (
-                                <Link
-                                    to='/admin_console/plugins/plugin_mattermost-ai'
-                                    className='agents-config-link'
+            {autoTranslationSettings.Enable && (
+                <>
+                    <AutoTranslationInfo />
+                    <div className={showAgentsError ? 'autotranslation-provider-error' : ''}>
+                        <Setting
+                            label={
+                                <FormattedMessage
+                                    id='admin.site.localization.autoTranslationProviderTitle'
+                                    defaultMessage='Translation provider'
+                                />
+                            }
+                            inputId={'Provider'}
+                            setByEnv={props.setByEnv}
+                            helpText={providerNote}
+                        >
+                            <div className='auto-translation-provider-body'>
+                                {providerDescription}
+                                <select
+                                    data-testid='Providerdropdown'
+                                    className='form-control'
+                                    id='Provider'
+                                    value={autoTranslationSettings.Provider || 'libretranslate'}
+                                    onChange={(e) => handleChange('Provider', e.target.value as AutoTranslationSettings['Provider'])}
+                                    disabled={props.disabled || props.setByEnv}
                                 >
-                                    <FormattedMessage
-                                        id='admin.site.localization.goToAgentsConfig'
-                                        defaultMessage='Go to Agents plugin config'
-                                    />
-                                    <i className='icon icon-chevron-right'/>
-                                </Link>
-                            )}
-                        </div>
-                    </Setting>
-                </div>
-                {autoTranslationSettings.Provider === 'agents' && !showAgentsError &&
-                <AgentsSettings
-                    {...props}
-                    onChange={handleChange}
-                />
-                }
-                {autoTranslationSettings.Provider === 'libretranslate' &&
-                <LibreTranslateSettings
-                    {...props}
-                    onChange={handleChange}
-                />
-                }
-                <MultiSelectSetting
-                    id={'TargetLanguages'}
-                    label={
-                        <FormattedMessage
-                            id='admin.site.localization.targetLanguagesTitle'
-                            defaultMessage='Languages allowed'
-                        />
-                    }
-                    values={availableLanguages}
-                    helpText={
-                        <FormattedMessage
-                            id='admin.site.localization.targetLanguagesDescription'
-                            defaultMessage="Choose which languages you'd like to make available for auto-translation."
-                        />
-                    }
-                    selected={selectedLanguages}
-                    onChange={handleChange}
-                    disabled={props.disabled || props.setByEnv}
-                    setByEnv={props.setByEnv}
-                />
-                <TextSetting
-                    id='TimeoutMs'
-                    label={
-                        <FormattedMessage
-                            id='admin.site.localization.autoTranslationTimeoutTitle'
-                            defaultMessage='Translation timeout (ms):'
-                        />
-                    }
-                    placeholder={defineMessage({
-                        id: 'admin.site.localization.autoTranslationTimeoutPlaceholder',
-                        defaultMessage: 'e.g.: 5000',
-                    })}
-                    helpText={timeoutError ? (
-                        <span className='autotranslation-error error-message'>{timeoutError}</span>
-                    ) : (
-                        <FormattedMessage
-                            id='admin.site.localization.autoTranslationTimeoutDescription'
-                            defaultMessage='Maximum time in milliseconds to wait for a translation response. Default is 5000ms (5 seconds).'
+                                    <option value='libretranslate'>{'LibreTranslate'}</option>
+                                    <option value='agents'>{'Mattermost Agents'}</option>
+                                </select>
+                                {showAgentsError && (
+                                    <div className='auto-translation-provider-error-message'>
+                                        <i className='icon icon-alert-outline' />
+                                        <FormattedMessage
+                                            id={agentsBridgeUnavailableReason || 'admin.site.localization.autoTranslationAgentsError'}
+                                            defaultMessage={
+                                                agentsBridgeUnavailableReason
+                                                    ? 'Mattermost AI plugin is unavailable.'
+                                                    : 'Mattermost Agents plugin is either disabled or not configured properly.'
+                                            }
+                                        />
+                                    </div>
+                                )}
+                                {showAgentsError && (
+                                    <Link
+                                        to='/admin_console/plugins/plugin_mattermost-ai'
+                                        className='agents-config-link'
+                                    >
+                                        <FormattedMessage
+                                            id='admin.site.localization.goToAgentsConfig'
+                                            defaultMessage='Go to Agents plugin config'
+                                        />
+                                        <i className='icon icon-chevron-right' />
+                                    </Link>
+                                )}
+                            </div>
+                        </Setting>
+                    </div>
+                    {autoTranslationSettings.Provider === 'agents' && !showAgentsError && (
+                        <AgentsSettings
+                            {...props}
+                            onChange={handleChange}
                         />
                     )}
-                    type='number'
-                    value={timeoutInputValue}
-                    setByEnv={props.setByEnv}
-                    onChange={handleTimeoutChange}
-                    disabled={props.disabled}
-                />
-                <BooleanSetting
-                    id='RestrictDMAndGM'
-                    label={
-                        <FormattedMessage
-                            id='admin.site.localization.restrictDMAndGMTitle'
-                            defaultMessage='Restrict auto-translation on direct messages and group messages'
+                    {autoTranslationSettings.Provider === 'libretranslate' && (
+                        <LibreTranslateSettings
+                            {...props}
+                            onChange={handleChange}
                         />
-                    }
-                    helpText={
-                        <FormattedMessage
-                            id='admin.site.localization.restrictDMAndGMDescription'
-                            defaultMessage='By default, any member of a direct message or group message can enable auto-translation in those channels. If restricted, auto-translation will not be available in direct messages and group messages.'
-                        />
-                    }
-                    value={autoTranslationSettings.RestrictDMAndGM}
-                    onChange={handleChange}
-                    disabled={props.disabled || props.setByEnv}
-                    setByEnv={props.setByEnv}
-                />
-            </>
-            }
+                    )}
+                    <MultiSelectSetting
+                        id={'TargetLanguages'}
+                        label={
+                            <FormattedMessage
+                                id='admin.site.localization.targetLanguagesTitle'
+                                defaultMessage='Languages allowed'
+                            />
+                        }
+                        values={availableLanguages}
+                        helpText={
+                            <FormattedMessage
+                                id='admin.site.localization.targetLanguagesDescription'
+                                defaultMessage="Choose which languages you'd like to make available for auto-translation."
+                            />
+                        }
+                        selected={selectedLanguages}
+                        onChange={handleChange}
+                        disabled={props.disabled || props.setByEnv}
+                        setByEnv={props.setByEnv}
+                    />
+                    <TextSetting
+                        id='TimeoutMs'
+                        label={
+                            <FormattedMessage
+                                id='admin.site.localization.autoTranslationTimeoutTitle'
+                                defaultMessage='Translation timeout (ms):'
+                            />
+                        }
+                        placeholder={defineMessage({
+                            id: 'admin.site.localization.autoTranslationTimeoutPlaceholder',
+                            defaultMessage: 'e.g.: 5000',
+                        })}
+                        helpText={
+                            timeoutError ? (
+                                <span className='autotranslation-error error-message'>{timeoutError}</span>
+                            ) : (
+                                <FormattedMessage
+                                    id='admin.site.localization.autoTranslationTimeoutDescription'
+                                    defaultMessage='Maximum time in milliseconds to wait for a translation response. Default is 5000ms (5 seconds).'
+                                />
+                            )
+                        }
+                        type='number'
+                        value={timeoutInputValue}
+                        setByEnv={props.setByEnv}
+                        onChange={handleTimeoutChange}
+                        disabled={props.disabled}
+                    />
+                    <BooleanSetting
+                        id='RestrictDMAndGM'
+                        label={
+                            <FormattedMessage
+                                id='admin.site.localization.restrictDMAndGMTitle'
+                                defaultMessage='Restrict auto-translation on direct messages and group messages'
+                            />
+                        }
+                        helpText={
+                            <FormattedMessage
+                                id='admin.site.localization.restrictDMAndGMDescription'
+                                defaultMessage='By default, any member of a direct message or group message can enable auto-translation in those channels. If restricted, auto-translation will not be available in direct messages and group messages.'
+                            />
+                        }
+                        value={autoTranslationSettings.RestrictDMAndGM}
+                        onChange={handleChange}
+                        disabled={props.disabled || props.setByEnv}
+                        setByEnv={props.setByEnv}
+                    />
+                </>
+            )}
         </AdminPanel>
     );
 }

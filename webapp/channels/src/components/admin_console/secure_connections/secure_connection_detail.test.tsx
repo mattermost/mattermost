@@ -70,7 +70,7 @@ const remoteCluster = TestHelper.getRemoteClusterMock({
 function renderAtPath(path: string, state: any = baseState) {
     return renderWithContext(
         <Route path='/admin_console/site_config/secure_connections/:connection_id'>
-            <SecureConnectionDetail disabled={false}/>
+            <SecureConnectionDetail disabled={false} />
         </Route>,
         state,
         {history: createMemoryHistory({initialEntries: [path]})},
@@ -191,9 +191,11 @@ describe('SecureConnectionDetail', () => {
             expect(mockPromptCreate).toHaveBeenCalledWith({display_name: 'New Org', default_team_id: 'team-1'});
         });
         await waitFor(() => {
-            expect(mockHistoryReplace).toHaveBeenCalledWith(expect.objectContaining({
-                pathname: '/admin_console/site_config/secure_connections/rc-new',
-            }));
+            expect(mockHistoryReplace).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    pathname: '/admin_console/site_config/secure_connections/rc-new',
+                }),
+            );
         });
     });
 });

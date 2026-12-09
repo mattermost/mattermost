@@ -21,16 +21,7 @@ interface Props {
     onChange(id: string, value: any): void;
 }
 
-const RadioSetting = ({
-    id,
-    label,
-    values,
-    value,
-    setByEnv,
-    disabled = false,
-    helpText,
-    onChange,
-}: Props) => {
+const RadioSetting = ({id, label, values, value, setByEnv, disabled = false, helpText, onChange}: Props) => {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         onChange(id, e.target.value);
     };
@@ -52,9 +43,7 @@ const RadioSetting = ({
                 onChange={handleChange}
                 disabled={isDisabled}
             >
-                <span className='RadioSetting__text'>
-                    {text}
-                </span>
+                <span className='RadioSetting__text'>{text}</span>
             </Radio>
         );
     });

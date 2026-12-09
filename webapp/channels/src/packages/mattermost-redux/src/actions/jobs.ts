@@ -14,9 +14,7 @@ export function createJob(job: JobTypeBase & {data?: any}) {
     return bindClientFunc({
         clientFunc: Client4.createJob,
         onSuccess: JobTypes.RECEIVED_JOB,
-        params: [
-            job,
-        ],
+        params: [job],
     });
 }
 
@@ -24,9 +22,7 @@ export function getJob(id: string) {
     return bindClientFunc({
         clientFunc: Client4.getJob,
         onSuccess: JobTypes.RECEIVED_JOB,
-        params: [
-            id,
-        ],
+        params: [id],
     });
 }
 
@@ -34,10 +30,7 @@ export function getJobs(page = 0, perPage: number = General.JOBS_CHUNK_SIZE) {
     return bindClientFunc({
         clientFunc: Client4.getJobs,
         onSuccess: JobTypes.RECEIVED_JOBS,
-        params: [
-            page,
-            perPage,
-        ],
+        params: [page, perPage],
     });
 }
 
@@ -45,21 +38,13 @@ export function getJobsByType(type: JobType, page = 0, perPage: number = General
     return bindClientFunc({
         clientFunc: Client4.getJobsByType,
         onSuccess: [JobTypes.RECEIVED_JOBS, JobTypes.RECEIVED_JOBS_BY_TYPE],
-        params: [
-            type,
-            page,
-            perPage,
-            teamId,
-            policyId,
-        ],
+        params: [type, page, perPage, teamId, policyId],
     });
 }
 
 export function cancelJob(job: string) {
     return bindClientFunc({
         clientFunc: Client4.cancelJob,
-        params: [
-            job,
-        ],
+        params: [job],
     });
 }

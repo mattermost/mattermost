@@ -90,21 +90,23 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: false, loading: false});
     });
 
-    const groups: Group[] = [{
-        id: '123',
-        name: 'name',
-        display_name: 'DN',
-        description: 'descript',
-        source: 'A',
-        remote_id: 'id',
-        create_at: 0,
-        update_at: 0,
-        delete_at: 0,
-        has_syncables: false,
-        member_count: 3,
-        scheme_admin: false,
-        allow_reference: false,
-    }];
+    const groups: Group[] = [
+        {
+            id: '123',
+            name: 'name',
+            display_name: 'DN',
+            description: 'descript',
+            source: 'A',
+            remote_id: 'id',
+            create_at: 0,
+            update_at: 0,
+            delete_at: 0,
+            has_syncables: false,
+            member_count: 3,
+            scheme_admin: false,
+            allow_reference: false,
+        },
+    ];
     const allGroups = {
         123: groups[0],
     };
@@ -348,7 +350,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             expect(patchChannelAttributeValues).not.toHaveBeenCalled();
         });
 
-        test('keeps the page\'s values and the error when the restore with values fails', async () => {
+        test("keeps the page's values and the error when the restore with values fails", async () => {
             const unarchiveChannel = jest.fn().mockResolvedValue({error: {message: 'restore refused'}});
             const {patchChannelAttributeValues} = renderDetails({...testChannel, delete_at: 1}, {unarchiveChannel});
 
@@ -364,9 +366,10 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
         });
 
         test('retries the restore with the values after it failed', async () => {
-            const unarchiveChannel = jest.fn().
-                mockResolvedValueOnce({error: {message: 'restore refused'}}).
-                mockResolvedValueOnce({data: true});
+            const unarchiveChannel = jest
+                .fn()
+                .mockResolvedValueOnce({error: {message: 'restore refused'}})
+                .mockResolvedValueOnce({data: true});
             const {patchChannelAttributeValues} = renderDetails({...testChannel, delete_at: 1}, {unarchiveChannel});
 
             await userEvent.click(screen.getByRole('button', {name: 'Unarchive Channel'}));
@@ -453,7 +456,13 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
                     groups={groups}
                     team={team}
                     totalGroups={groups.length}
-                    actions={{...actions, updateChannelPrivacy, patchChannelAttributeValues, patchChannel, deleteAccessControlPolicy: jest.fn().mockResolvedValue({data: {}})}}
+                    actions={{
+                        ...actions,
+                        updateChannelPrivacy,
+                        patchChannelAttributeValues,
+                        patchChannel,
+                        deleteAccessControlPolicy: jest.fn().mockResolvedValue({data: {}}),
+                    }}
                     channel={testChannel}
                     channelID={testChannel.id}
                     allGroups={allGroups}
@@ -506,7 +515,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await waitFor(() => expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P'));
         });
 
-        test('counts the page\'s pending attribute edits as filled and saves them only once', async () => {
+        test("counts the page's pending attribute edits as filled and saves them only once", async () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [field('field1')], cannotSet: [], enabled: true, loading: false});
             const {updateChannelPrivacy, patchChannelAttributeValues} = renderDetails();
 

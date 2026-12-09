@@ -17,11 +17,7 @@ type Props = {
     isDisabled: boolean;
 };
 
-const TeamInList = ({
-    team,
-    isDisabled,
-    onRemoveTeam,
-}: Props) => {
+const TeamInList = ({team, isDisabled, onRemoveTeam}: Props) => {
     const handleRemoveTeam = useCallback(() => {
         if (isDisabled) {
             return;

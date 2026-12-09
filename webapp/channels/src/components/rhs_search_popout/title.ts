@@ -10,30 +10,30 @@ import {RHSStates} from 'utils/constants';
 
 export function getSearchPopoutTitle(mode: string): MessageDescriptor {
     switch (mode) {
-    case RHSStates.MENTION:
-        return defineMessage({
-            id: 'rhs_search_popout.title.mentions',
-            defaultMessage: 'Recent Mentions - {serverName}',
-        });
-    case RHSStates.FLAG:
-        return defineMessage({
-            id: 'rhs_search_popout.title.saved',
-            defaultMessage: 'Saved Messages - {serverName}',
-        });
-    case RHSStates.PIN:
-        return defineMessage({
-            id: 'rhs_search_popout.title.pinned',
-            defaultMessage: 'Pinned Messages - {channelName} - {serverName}',
-        });
-    case RHSStates.CHANNEL_FILES:
-        return defineMessage({
-            id: 'rhs_search_popout.title.channel_files',
-            defaultMessage: 'Channel Files - {channelName} - {serverName}',
-        });
-    default:
-        return defineMessage({
-            id: 'rhs_search_popout.title.search',
-            defaultMessage: 'Search Results for "{searchTerms}" - {serverName}',
-        });
+        case RHSStates.MENTION:
+            return defineMessage({
+                id: 'rhs_search_popout.title.mentions',
+                defaultMessage: 'Recent Mentions - {serverName}',
+            });
+        case RHSStates.FLAG:
+            return defineMessage({
+                id: 'rhs_search_popout.title.saved',
+                defaultMessage: 'Saved Messages - {serverName}',
+            });
+        case RHSStates.PIN:
+            return defineMessage({
+                id: 'rhs_search_popout.title.pinned',
+                defaultMessage: 'Pinned Messages - {channelName} - {serverName}',
+            });
+        case RHSStates.CHANNEL_FILES:
+            return defineMessage({
+                id: 'rhs_search_popout.title.channel_files',
+                defaultMessage: 'Channel Files - {channelName} - {serverName}',
+            });
+        default:
+            return defineMessage({
+                id: 'rhs_search_popout.title.search',
+                defaultMessage: 'Search Results for "{searchTerms}" - {serverName}',
+            });
     }
 }

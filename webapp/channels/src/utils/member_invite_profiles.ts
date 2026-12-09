@@ -24,7 +24,7 @@ export const emptyMemberInviteProfile = (email: string): MemberInviteProfile => 
 // yields an empty profile for manual entry.
 export const suggestMemberInviteProfile = (email: string): MemberInviteProfile => {
     const profile = emptyMemberInviteProfile(email);
-    const match = (/^([a-z]+)\.([a-z]+)$/i).exec(email.split('@')[0]);
+    const match = /^([a-z]+)\.([a-z]+)$/i.exec(email.split('@')[0]);
     if (match) {
         const capitalize = (part: string) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
         profile.first_name = capitalize(match[1]);

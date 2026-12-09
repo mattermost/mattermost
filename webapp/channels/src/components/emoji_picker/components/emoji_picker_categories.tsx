@@ -7,12 +7,8 @@ import type {KeyboardEvent} from 'react';
 import type {EmojiCategory} from '@mattermost/types/emojis';
 
 import EmojiPickerCategory from 'components/emoji_picker/components/emoji_picker_category';
-import {
-    NavigationDirection,
-} from 'components/emoji_picker/types';
-import type {
-    Categories,
-    CategoryOrEmojiRow} from 'components/emoji_picker/types';
+import {NavigationDirection} from 'components/emoji_picker/types';
+import type {Categories, CategoryOrEmojiRow} from 'components/emoji_picker/types';
 import {calculateCategoryRowIndex} from 'components/emoji_picker/utils';
 
 interface Props {
@@ -24,40 +20,33 @@ interface Props {
     focusOnSearchInput: () => void;
 }
 
-function EmojiPickerCategories({
-    categories,
-    isFiltering,
-    active,
-    onClick,
-    onKeyDown,
-    focusOnSearchInput,
-}: Props) {
+function EmojiPickerCategories({categories, isFiltering, active, onClick, onKeyDown, focusOnSearchInput}: Props) {
     const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         switch (event.key) {
-        case 'ArrowRight':
-            event.stopPropagation();
-            event.preventDefault();
-            onKeyDown(NavigationDirection.NextEmoji);
-            focusOnSearchInput();
-            break;
-        case 'ArrowLeft':
-            event.stopPropagation();
-            event.preventDefault();
-            onKeyDown(NavigationDirection.PreviousEmoji);
-            focusOnSearchInput();
-            break;
-        case 'ArrowUp':
-            event.stopPropagation();
-            event.preventDefault();
-            onKeyDown(NavigationDirection.PreviousEmojiRow);
-            focusOnSearchInput();
-            break;
-        case 'ArrowDown':
-            event.stopPropagation();
-            event.preventDefault();
-            onKeyDown(NavigationDirection.NextEmojiRow);
-            focusOnSearchInput();
-            break;
+            case 'ArrowRight':
+                event.stopPropagation();
+                event.preventDefault();
+                onKeyDown(NavigationDirection.NextEmoji);
+                focusOnSearchInput();
+                break;
+            case 'ArrowLeft':
+                event.stopPropagation();
+                event.preventDefault();
+                onKeyDown(NavigationDirection.PreviousEmoji);
+                focusOnSearchInput();
+                break;
+            case 'ArrowUp':
+                event.stopPropagation();
+                event.preventDefault();
+                onKeyDown(NavigationDirection.PreviousEmojiRow);
+                focusOnSearchInput();
+                break;
+            case 'ArrowDown':
+                event.stopPropagation();
+                event.preventDefault();
+                onKeyDown(NavigationDirection.NextEmojiRow);
+                focusOnSearchInput();
+                break;
         }
     };
 
@@ -85,9 +74,7 @@ function EmojiPickerCategories({
                         enable={!isFiltering}
                     />
                 );
-            },
-
-            )}
+            })}
         </div>
     );
 }

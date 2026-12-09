@@ -104,10 +104,7 @@ describe('components/external_link', () => {
             state,
         );
 
-        expect(screen.queryByText('Click Me')).toHaveAttribute(
-            'href',
-            expect.stringMatching('utm_medium=in-product&'),
-        );
+        expect(screen.queryByText('Click Me')).toHaveAttribute('href', expect.stringMatching('utm_medium=in-product&'));
     });
 
     it('should preserve query params that already exist in the href', () => {
@@ -162,10 +159,7 @@ describe('components/external_link', () => {
             state,
         );
 
-        expect(screen.queryByText('Click Me')).not.toHaveAttribute(
-            'href',
-            'utm_source=mattermost&utm_medium=in-product&utm_content=&uid=currentUserId&sid=',
-        );
+        expect(screen.queryByText('Click Me')).not.toHaveAttribute('href', 'utm_source=mattermost&utm_medium=in-product&utm_content=&uid=currentUserId&sid=');
     });
 
     it('should be able to override target, rel', () => {
@@ -187,20 +181,14 @@ describe('components/external_link', () => {
                 rel='test'
                 href='https://google.com'
                 location='test'
-            >{'Click Me'}</ExternalLink>,
+            >
+                {'Click Me'}
+            </ExternalLink>,
             state,
         );
 
-        expect(screen.queryByText('Click Me')).toHaveAttribute(
-            'target',
-            expect.stringMatching(
-                'test',
-            ),
-        );
-        expect(screen.queryByText('Click Me')).toHaveAttribute(
-            'rel',
-            expect.stringMatching('test'),
-        );
+        expect(screen.queryByText('Click Me')).toHaveAttribute('target', expect.stringMatching('test'));
+        expect(screen.queryByText('Click Me')).toHaveAttribute('rel', expect.stringMatching('test'));
     });
 
     it('renders href correctly when url contains anchor by setting anchor at the end', () => {

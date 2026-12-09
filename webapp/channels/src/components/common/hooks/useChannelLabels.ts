@@ -30,10 +30,7 @@ const EMPTY: ResolvedChannelAttribute[] = [];
  * Rendering is story 3; this exists so the data contract is defined and tested
  * alongside the assignment flow that produces the values.
  */
-export default function useChannelLabels(
-    channelId: string,
-    surface: ChannelLabelSurface | ChannelLabelSurface[],
-): ResolvedChannelAttribute[] {
+export default function useChannelLabels(channelId: string, surface: ChannelLabelSurface | ChannelLabelSurface[]): ResolvedChannelAttribute[] {
     const resolved = useResolvedChannelAttributes(channelId);
 
     // Join so an inline `['info', 'header']` from a class parent is a stable dep.
@@ -43,9 +40,7 @@ export default function useChannelLabels(
         if (resolved.length === 0) {
             return EMPTY;
         }
-        const actions = new Set(
-            (surfacesKey.split(',') as ChannelLabelSurface[]).map((requested) => ACTION_BY_SURFACE[requested]),
-        );
+        const actions = new Set((surfacesKey.split(',') as ChannelLabelSurface[]).map((requested) => ACTION_BY_SURFACE[requested]));
         const labels = resolved.filter((attribute) => {
             if (!attribute.displayValue) {
                 return false;

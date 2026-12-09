@@ -37,21 +37,24 @@ const TileUtilityButtons = ({fileInfo, enablePublicLink}: Props) => {
         e.stopPropagation();
     }, []);
 
-    const handleCopyLink = useCallback(async (e: React.MouseEvent) => {
-        stop(e);
-        try {
-            const result = await dispatch(getFilePublicLink(fileInfo.id));
-            const link = (result as {data?: {link?: string}}).data?.link;
-            if (!link) {
-                return;
+    const handleCopyLink = useCallback(
+        async (e: React.MouseEvent) => {
+            stop(e);
+            try {
+                const result = await dispatch(getFilePublicLink(fileInfo.id));
+                const link = (result as {data?: {link?: string}}).data?.link;
+                if (!link) {
+                    return;
+                }
+                await copyToClipboard(link);
+                setCopied(true);
+                window.setTimeout(() => setCopied(false), COPIED_TOOLTIP_MS);
+            } catch (err) {
+                console.error('Failed to copy public file link', err); // eslint-disable-line no-console
             }
-            await copyToClipboard(link);
-            setCopied(true);
-            window.setTimeout(() => setCopied(false), COPIED_TOOLTIP_MS);
-        } catch (err) {
-            console.error('Failed to copy public file link', err); // eslint-disable-line no-console
-        }
-    }, [dispatch, fileInfo.id, stop]);
+        },
+        [dispatch, fileInfo.id, stop],
+    );
 
     const copyTooltip = copied ? (
         <FormattedMessage

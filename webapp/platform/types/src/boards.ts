@@ -3,7 +3,23 @@
 
 type BoardTypes = 'O' | 'P';
 
-type PropertyTypeEnum = 'text' | 'number' | 'select' | 'multiSelect' | 'date' | 'person' | 'file' | 'checkbox' | 'url' | 'email' | 'phone' | 'createdTime' | 'createdBy' | 'updatedTime' | 'updatedBy' | 'unknown';
+type PropertyTypeEnum =
+    | 'text'
+    | 'number'
+    | 'select'
+    | 'multiSelect'
+    | 'date'
+    | 'person'
+    | 'file'
+    | 'checkbox'
+    | 'url'
+    | 'email'
+    | 'phone'
+    | 'createdTime'
+    | 'createdBy'
+    | 'updatedTime'
+    | 'updatedBy'
+    | 'unknown';
 
 interface IPropertyOption {
     id: string;

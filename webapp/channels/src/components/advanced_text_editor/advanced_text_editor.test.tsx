@@ -134,7 +134,8 @@ const initialState = {
                         useAutomaticTimezone: 'true',
                         automaticTimezone: 'America/New_York',
                         manualTimezone: '',
-                    }}),
+                    },
+                }),
             },
             statuses: {
                 current_user_id: 'online',
@@ -230,9 +231,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         it('ESC should blur the input', async () => {
             jest.useFakeTimers();
             renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(initialState, {
                     entities: {
                         roles: {
@@ -258,9 +257,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 isInEditMode: true,
             };
             renderWithContext(
-                <AdvancedTextEditor
-                    {...props}
-                />,
+                <AdvancedTextEditor {...props} />,
                 mergeObjects(initialState, {
                     entities: {
                         roles: {
@@ -284,9 +281,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
     it('should set the textbox value to an existing draft on mount and when changing channels', async () => {
         const {rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...baseProps}
-            />,
+            <AdvancedTextEditor {...baseProps} />,
             mergeObjects(initialState, {
                 storage: {
                     storage: {
@@ -350,13 +345,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             fireEvent.click(screen.getByTestId('SendMessageButton'));
         });
 
-        expect(mockedOnSubmit).toHaveBeenCalledWith(
-            channelId,
-            '',
-            expect.objectContaining({message, channelId, rootId: ''}),
-            expect.anything(),
-            undefined,
-        );
+        expect(mockedOnSubmit).toHaveBeenCalledWith(channelId, '', expect.objectContaining({message, channelId, rootId: ''}), expect.anything(), undefined);
         expect(textbox).toHaveValue('');
     });
 
@@ -413,7 +402,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         }
 
         const {rerender} = renderWithContext(
-            <Harness editorChannelId={channelId}/>,
+            <Harness editorChannelId={channelId} />,
             mergeObjects(initialState, {
                 storage: {
                     storage: {
@@ -443,7 +432,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         expect(screen.getByPlaceholderText('Write to Test Channel')).toHaveValue(sourceDraft);
 
         typeOnSwitchRef.current = true;
-        rerender(<Harness editorChannelId={otherChannelId}/>);
+        rerender(<Harness editorChannelId={otherChannelId} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -515,7 +504,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         }
 
         const {rerender} = renderWithContext(
-            <Harness editorChannelId={channelId}/>,
+            <Harness editorChannelId={channelId} />,
             mergeObjects(initialState, {
                 storage: {
                     storage: {
@@ -544,7 +533,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
         mockedUpdateDraft.mockClear();
         typeOnSwitchRef.current = true;
-        rerender(<Harness editorChannelId={otherChannelId}/>);
+        rerender(<Harness editorChannelId={otherChannelId} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -605,14 +594,14 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should show on the plus button in the channel composer for markdown users', () => {
-            renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, stateWithPostPermission);
 
             expect(screen.getByTestId('composer-plus')).toContainElement(screen.getByTestId('wysiwyg-editor-tour'));
         });
 
         it('should wait until the plus button tour has been seen', () => {
             renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(initialState, {
                     entities: {roles: {roles: {user_roles: {permissions: [Permissions.CREATE_POST]}}}},
                 }),
@@ -638,7 +627,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should not show while message preview is active', async () => {
-            renderWithContext(<AdvancedTextEditor {...baseProps}/>, stateWithPostPermission);
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, stateWithPostPermission);
 
             await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'some text');
             expect(screen.getByTestId('wysiwyg-editor-tour')).toBeInTheDocument();
@@ -662,7 +651,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
         const renderRichTextEditor = () => {
             const result = renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(initialState, {
                     entities: {
                         preferences: {
@@ -678,10 +667,11 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                     },
                 }),
             );
-            const typeInEditor = (text: string) => act(() => {
-                const editor = (result.container.querySelector('.ProseMirror') as HTMLElement & {editor: Editor}).editor;
-                editor.view.dispatch(editor.state.tr.insertText(text));
-            });
+            const typeInEditor = (text: string) =>
+                act(() => {
+                    const editor = (result.container.querySelector('.ProseMirror') as HTMLElement & {editor: Editor}).editor;
+                    editor.view.dispatch(editor.state.tr.insertText(text));
+                });
             return {...result, typeInEditor};
         };
 
@@ -793,7 +783,9 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             reactGlobals.IS_REACT_ACT_ENVIRONMENT = false;
             try {
                 jest.advanceTimersToNextTimer();
-                (container.querySelector('.ProseMirror') as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+                (container.querySelector('.ProseMirror') as HTMLElement).dispatchEvent(
+                    new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}),
+                );
             } finally {
                 reactGlobals.IS_REACT_ACT_ENVIRONMENT = actEnvironment;
             }
@@ -855,7 +847,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             try {
                 const result = renderWithContext(
-                    <AdvancedTextEditor {...baseProps}/>,
+                    <AdvancedTextEditor {...baseProps} />,
                     mergeObjects(initialState, {
                         entities: {
                             general: {config: {FeatureFlagWysiwygEditor: 'true'}},
@@ -918,12 +910,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('should save a new draft when changing channels', async () => {
-        const {rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...baseProps}
-            />,
-            initialState,
-        );
+        const {rerender} = renderWithContext(<AdvancedTextEditor {...baseProps} />, initialState);
 
         await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'some text');
 
@@ -945,16 +932,14 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
     it('should not adopt the previous channel draft when a submit resolves after a channel switch', async () => {
         let resolveSubmit = () => {};
-        mockedOnSubmit.mockImplementation((() => () => new Promise((resolve) => {
-            resolveSubmit = () => resolve({data: true});
-        })) as unknown as typeof onSubmit);
-
-        const {rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...baseProps}
-            />,
-            initialState,
+        mockedOnSubmit.mockImplementation(
+            (() => () =>
+                new Promise((resolve) => {
+                    resolveSubmit = () => resolve({data: true});
+                })) as unknown as typeof onSubmit,
         );
+
+        const {rerender} = renderWithContext(<AdvancedTextEditor {...baseProps} />, initialState);
 
         await userEvent.type(screen.getByPlaceholderText('Write to Test Channel'), 'first message');
         await userEvent.click(screen.getByTestId('SendMessageButton'));
@@ -995,9 +980,12 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
     it('should not adopt the previous thread draft when a submit resolves after a thread switch', async () => {
         let resolveSubmit = () => {};
-        mockedOnSubmit.mockImplementation((() => () => new Promise((resolve) => {
-            resolveSubmit = () => resolve({data: true});
-        })) as unknown as typeof onSubmit);
+        mockedOnSubmit.mockImplementation(
+            (() => () =>
+                new Promise((resolve) => {
+                    resolveSubmit = () => resolve({data: true});
+                })) as unknown as typeof onSubmit,
+        );
 
         const firstThreadId = 'thread_1';
         const secondThreadId = 'thread_2';
@@ -1044,9 +1032,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
     it('MM-60541 should not save an unmodified draft when changing channels', async () => {
         const {rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...baseProps}
-            />,
+            <AdvancedTextEditor {...baseProps} />,
             mergeObjects(initialState, {
                 storage: {
                     storage: {
@@ -1074,9 +1060,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
     it('should save an updated draft when changing channels', async () => {
         const {rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...baseProps}
-            />,
+            <AdvancedTextEditor {...baseProps} />,
             mergeObjects(initialState, {
                 storage: {
                     storage: {
@@ -1155,9 +1139,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
     it('should deleted a deleted draft when changing channels', async () => {
         const {rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...baseProps}
-            />,
+            <AdvancedTextEditor {...baseProps} />,
             mergeObjects(initialState, {
                 storage: {
                     storage: {
@@ -1188,12 +1170,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
     });
 
     it('MM-60541 should not attempt to delete a non-existent draft when changing channels', async () => {
-        const {rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...baseProps}
-            />,
-            initialState,
-        );
+        const {rerender} = renderWithContext(<AdvancedTextEditor {...baseProps} />, initialState);
 
         expect(mockedRemoveDraft).not.toHaveBeenCalled();
         expect(mockedUpdateDraft).not.toHaveBeenCalled();
@@ -1217,9 +1194,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         };
 
         renderWithContext(
-            <AdvancedTextEditor
-                {...props}
-            />,
+            <AdvancedTextEditor {...props} />,
             mergeObjects(initialState, {
                 storage: {
                     storage: {
@@ -1233,7 +1208,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             }),
         );
 
-        expect(screen.getByText('Editing this message with an \'@mention\' will not notify the recipient.')).toBeVisible();
+        expect(screen.getByText("Editing this message with an '@mention' will not notify the recipient.")).toBeVisible();
     });
 
     it('should have file upload overlay', () => {
@@ -1241,30 +1216,26 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             ...baseProps,
         };
 
-        const {container, rerender} = renderWithContext(
-            <AdvancedTextEditor
-                {...props}
-            />,
-        );
+        const {container, rerender} = renderWithContext(<AdvancedTextEditor {...props} />);
         expect(container.querySelector('#createPostFileDropOverlay')).toBeVisible();
 
         props.rootId = 'post_id_1';
-        rerender(<AdvancedTextEditor {...props}/>);
+        rerender(<AdvancedTextEditor {...props} />);
         expect(container.querySelector('#createCommentFileDropOverlay')).toBeVisible();
 
         // in center channel editing a post
         props.isInEditMode = true;
-        rerender(<AdvancedTextEditor {...props}/>);
+        rerender(<AdvancedTextEditor {...props} />);
         expect(container.querySelector('#editPostFileDropOverlay')).toBeVisible();
 
         // in RHS editing a post
         props.location = Locations.RHS_COMMENT;
-        rerender(<AdvancedTextEditor {...props}/>);
+        rerender(<AdvancedTextEditor {...props} />);
         expect(container.querySelector('#editPostFileDropOverlay')).toBeVisible();
 
         // in threads
         props.isThreadView = true;
-        rerender(<AdvancedTextEditor {...props}/>);
+        rerender(<AdvancedTextEditor {...props} />);
         expect(container.querySelector('#editPostFileDropOverlay')).toBeVisible();
     });
 
@@ -1280,12 +1251,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should add emojis to the end of the text', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                testState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, testState);
 
             const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
 
@@ -1321,10 +1287,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should add a space after the existing text if needed', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                testState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, testState);
 
             const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
 
@@ -1346,10 +1309,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should be able to add an emoji in the middle of the text', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                testState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, testState);
 
             const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
 
@@ -1375,10 +1335,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should be able to add an emoji in the middle of the text without adding an extra space', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                testState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, testState);
 
             const textbox = screen.getByPlaceholderText('Write to Test Channel') as HTMLTextAreaElement;
 
@@ -1420,12 +1377,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         };
 
         it('appends registered suffix to the composer placeholder', () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                mergeObjects(initialState, suffixState),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, mergeObjects(initialState, suffixState));
 
             expect(screen.getByPlaceholderText('Write to Test Channel (encrypted)')).toBeInTheDocument();
         });
@@ -1444,9 +1396,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
         it('appends suffix to the read-only channel placeholder', () => {
             renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(mergeObjects(initialState, suffixState), {
                     entities: {
                         roles: {
@@ -1458,9 +1408,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 }),
             );
 
-            expect(screen.getByPlaceholderText(
-                'This channel is read-only. Only members with permission can post here. (encrypted)',
-            )).toBeInTheDocument();
+            expect(screen.getByPlaceholderText('This channel is read-only. Only members with permission can post here. (encrypted)')).toBeInTheDocument();
         });
     });
 
@@ -1480,12 +1428,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         };
 
         it('omits Add attributes when no attribute can be added, and offers formatting', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                flagOn,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, flagOn);
 
             await openMenu();
 
@@ -1505,13 +1448,15 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 },
                 plugins: {
                     components: {
-                        FileUploadMethod: [{
-                            id: 'demo-upload',
-                            pluginId: 'demo-plugin',
-                            text: 'Upload using Demo Plugin',
-                            icon: <i className='fa fa-cloud'/>,
-                            action,
-                        }],
+                        FileUploadMethod: [
+                            {
+                                id: 'demo-upload',
+                                pluginId: 'demo-plugin',
+                                text: 'Upload using Demo Plugin',
+                                icon: <i className='fa fa-cloud' />,
+                                action,
+                            },
+                        ],
                     },
                 },
             });
@@ -1521,12 +1466,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
 
             it('lists a plugin upload source under Attach files', async () => {
-                renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
-                    withUploadMethod,
-                );
+                renderWithContext(<AdvancedTextEditor {...baseProps} />, withUploadMethod);
 
                 await openMenu();
 
@@ -1535,12 +1475,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
 
             it('hands the plugin the composer upload so its files get the usual checks', async () => {
-                renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
-                    withUploadMethod,
-                );
+                renderWithContext(<AdvancedTextEditor {...baseProps} />, withUploadMethod);
 
                 await openMenu();
                 await userEvent.click(screen.getByRole('menuitem', {name: 'Upload using Demo Plugin'}));
@@ -1551,9 +1486,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             it('shows no plugin upload source when uploads are off', async () => {
                 renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
+                    <AdvancedTextEditor {...baseProps} />,
                     mergeObjects(withUploadMethod, {
                         entities: {
                             general: {
@@ -1572,21 +1505,14 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('shows the plus tour tip in the centre channel until it has been seen', () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, initialState);
 
             expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
         });
 
         it('tells the plus tour that emoji and priority are in the menu when the formatting bar is hidden', async () => {
             renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(initialState, {
                     entities: {
                         preferences: {
@@ -1606,7 +1532,11 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const tourPoint = screen.getByTestId('composer-plus-tour');
             await userEvent.click(within(tourPoint).getByTestId('pulsating_dot'));
 
-            expect(screen.getByText('Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.')).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    'Attach files, add an emoji, set a priority, and open formatting from this button. Skills and AI rewrite show up here when they are available.',
+                ),
+            ).toBeInTheDocument();
         });
 
         it('does not show the plus tour tip in a reply', () => {
@@ -1624,9 +1554,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
         it('does not show the plus tour tip after it has been seen', () => {
             renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(initialState, {
                     entities: {
                         preferences: {
@@ -1647,20 +1575,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('removes the plus tour when the plus menu opens', async () => {
-            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) => (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
-                dispatch({
-                    type: PreferenceTypes.RECEIVED_PREFERENCES,
-                    data: preferences,
-                });
-                return {data: true};
-            }) as unknown as typeof PreferenceActions.savePreferences);
+            const savePreferences = jest.spyOn(PreferenceActions, 'savePreferences').mockImplementation(((_userId: string, preferences: PreferenceType[]) =>
+                (dispatch: (action: {type: string; data: PreferenceType[]}) => void) => {
+                    dispatch({
+                        type: PreferenceTypes.RECEIVED_PREFERENCES,
+                        data: preferences,
+                    });
+                    return {data: true};
+                }) as unknown as typeof PreferenceActions.savePreferences);
 
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, initialState);
 
             expect(screen.getByTestId('composer-plus-tour')).toBeInTheDocument();
             await userEvent.click(screen.getByRole('button', {name: 'Message options'}));
@@ -1668,56 +1592,49 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             await waitFor(() => {
                 expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
             });
-            expect(savePreferences).toHaveBeenCalledWith(currentUserId, [{
-                user_id: currentUserId,
-                category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
-                name: currentUserId,
-                value: '1',
-            }]);
+            expect(savePreferences).toHaveBeenCalledWith(currentUserId, [
+                {
+                    user_id: currentUserId,
+                    category: COMPOSER_PLUS_TOUR_TIP_PREFERENCE,
+                    name: currentUserId,
+                    value: '1',
+                },
+            ]);
 
             savePreferences.mockRestore();
         });
     });
 
     describe('channel_write_access policy', () => {
-        const withWriteDecision = (allowed: boolean) => mergeObjects(initialState, {
-            entities: {
-                general: {
-                    config: {
-                        FeatureFlagPermissionPolicies: 'true',
+        const withWriteDecision = (allowed: boolean) =>
+            mergeObjects(initialState, {
+                entities: {
+                    general: {
+                        config: {
+                            FeatureFlagPermissionPolicies: 'true',
+                        },
                     },
-                },
-                renderPermissions: {
-                    byResource: {
-                        channel: {
-                            [channelId]: {
-                                channel_write_access: {allowed, evaluated: true, generation: 1},
+                    renderPermissions: {
+                        byResource: {
+                            channel: {
+                                [channelId]: {
+                                    channel_write_access: {allowed, evaluated: true, generation: 1},
+                                },
                             },
                         },
                     },
                 },
-            },
-        });
+            });
 
         it('disables the editor and explains why when the policy denies', () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withWriteDecision(false),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withWriteDecision(false));
 
             const textbox = screen.getByPlaceholderText('You do not have permission to post in this channel.');
             expect(textbox).toBeDisabled();
         });
 
         it('leaves the editor alone when the policy allows', () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withWriteDecision(true),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withWriteDecision(true));
 
             expect(screen.getByPlaceholderText('Write to Test Channel')).toBeEnabled();
         });
@@ -1726,9 +1643,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         // out on the first visit to every channel.
         it('fails open while no decision has been fetched', () => {
             renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(initialState, {
                     entities: {
                         general: {config: {FeatureFlagPermissionPolicies: 'true'}},
@@ -1744,9 +1659,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         // cause, and a session denied by policy usually has the RBAC permission.
         it('reports the policy denial even when RBAC denies too', () => {
             renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(withWriteDecision(false), {
                     entities: {
                         roles: {
@@ -1758,9 +1671,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 }),
             );
 
-            expect(screen.getByPlaceholderText(
-                'You do not have permission to post in this channel.',
-            )).toBeInTheDocument();
+            expect(screen.getByPlaceholderText('You do not have permission to post in this channel.')).toBeInTheDocument();
         });
 
         it('disables the edit Save button when the policy denies write access', () => {
@@ -1817,14 +1728,31 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         // Neither field has a chip until the user picks it. `classification`
         // is declared `always`, which makes no difference in the composer: it
         // is offered by the picker like `priority`.
-        const priorityField = makeAttributeField({id: 'f_priority', name: 'priority', attrs: {options: attributeOptions, display_name: 'Priority', visibility: 'when_set'}});
-        const classificationField = makeAttributeField({id: 'f_classification', name: 'classification', attrs: {options: attributeOptions, display_name: 'Classification', visibility: 'always'}});
+        const priorityField = makeAttributeField({
+            id: 'f_priority',
+            name: 'priority',
+            attrs: {options: attributeOptions, display_name: 'Priority', visibility: 'when_set'},
+        });
+        const classificationField = makeAttributeField({
+            id: 'f_classification',
+            name: 'classification',
+            attrs: {options: attributeOptions, display_name: 'Classification', visibility: 'always'},
+        });
 
-        const spareField = makeAttributeField({id: 'f_spare', name: 'spare', attrs: {options: attributeOptions, display_name: 'Spare', visibility: 'when_set'}});
+        const spareField = makeAttributeField({
+            id: 'f_spare',
+            name: 'spare',
+            attrs: {options: attributeOptions, display_name: 'Spare', visibility: 'when_set'},
+        });
 
         // A text field draws an input rather than a menu button, and builds its
         // DOM id separately, so it needs its own case where ids could collide.
-        const referenceField = makeAttributeField({id: 'f_reference', name: 'reference', type: 'text', attrs: {display_name: 'Reference', visibility: 'always'}});
+        const referenceField = makeAttributeField({
+            id: 'f_reference',
+            name: 'reference',
+            type: 'text',
+            attrs: {display_name: 'Reference', visibility: 'always'},
+        });
 
         function withFields(fields: PropertyField[], flag = 'true') {
             const byId = Object.fromEntries(fields.map((field) => [field.id, field]));
@@ -1873,12 +1801,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         }
 
         it('is absent with the feature flag off', () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                initialState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, initialState);
 
             expect(screen.queryByTestId('post-attributes-composer-add')).not.toBeInTheDocument();
         });
@@ -1891,12 +1814,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         it('renders nothing with the flag off even when fields are in the store, and makes no field request of its own', () => {
             const getPropertyFields = jest.spyOn(Client4, 'getPropertyFields');
 
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([priorityField, classificationField], 'false'),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([priorityField, classificationField], 'false'));
 
             expect(screen.queryByTestId('post-attributes-composer-add')).not.toBeInTheDocument();
             expect(screen.queryByTestId('post-attributes-composer')).not.toBeInTheDocument();
@@ -1907,12 +1825,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('is present in the centre channel composer with the flag on', () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                flagOn,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, flagOn);
 
             expect(screen.getByTestId('post-attributes-composer-add')).toBeInTheDocument();
         });
@@ -1943,12 +1856,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('is a row in the plus menu, not a button beside send', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                flagOn,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, flagOn);
 
             // The picker's trigger is there only to open from the + button. It is invisible.
             expect(screen.getByTestId('post-attributes-composer-add')).toHaveClass('PostAttributesFieldPicker__trigger--hidden');
@@ -1961,12 +1869,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         it('opens the field picker, and picking a field stages its chip', async () => {
             // A second field, so there is still something to add afterwards
             // and the button is still on screen to be inspected.
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([priorityField, spareField]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([priorityField, spareField]));
 
             expect(screen.queryByTestId('post-attribute-chip-priority')).not.toBeInTheDocument();
 
@@ -1982,12 +1885,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('draws the chip row above the message box, outside its border', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([priorityField, spareField]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([priorityField, spareField]));
 
             await pickFromActionRow('priority');
 
@@ -2000,12 +1898,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('offers the fields the inline add control offers', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([priorityField, spareField, classificationField]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([priorityField, spareField, classificationField]));
 
             // The inline control only exists once something is staged.
             expect(screen.queryByTestId('post-attributes-add')).not.toBeInTheDocument();
@@ -2025,23 +1918,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('is not rendered when the channel declares no attribute the user can add', () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([]));
 
             expect(screen.queryByTestId('post-attributes-composer-add')).not.toBeInTheDocument();
         });
 
         it('draws no chip for an `always` field until the user picks it, and stages nothing for it', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([classificationField]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([classificationField]));
 
             expect(screen.queryByTestId('post-attributes-composer')).not.toBeInTheDocument();
             expect(screen.queryByTestId('post-attribute-chip-classification')).not.toBeInTheDocument();
@@ -2062,12 +1945,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('stops rendering both add controls once the last field is picked', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([priorityField, classificationField]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([priorityField, classificationField]));
 
             // Nothing is staged, so there is no chip row and no inline control.
             expect(screen.queryByTestId('post-attributes-add')).not.toBeInTheDocument();
@@ -2083,12 +1961,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('adds each picked chip at the end of the row, after the ones already there', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([priorityField, classificationField]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([priorityField, classificationField]));
 
             // Field order is priority, classification; pick them the other way round.
             await pickFromActionRow('classification');
@@ -2099,12 +1972,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('gives the two add controls their own ids and test ids', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withFields([priorityField, classificationField]),
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withFields([priorityField, classificationField]));
 
             await pickFromActionRow('priority');
 
@@ -2120,9 +1988,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         it('keeps DOM ids unique with the centre channel and the thread composers side by side', async () => {
             renderWithContext(
                 <>
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />
+                    <AdvancedTextEditor {...baseProps} />
                     <AdvancedTextEditor
                         {...baseProps}
                         location={Locations.RHS_COMMENT}
@@ -2146,12 +2012,10 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             expect(new Set(ids).size).toBe(ids.length);
         });
 
-        it('keeps a text field\'s input ids unique with the centre channel and the thread composers side by side', async () => {
+        it("keeps a text field's input ids unique with the centre channel and the thread composers side by side", async () => {
             renderWithContext(
                 <>
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />
+                    <AdvancedTextEditor {...baseProps} />
                     <AdvancedTextEditor
                         {...baseProps}
                         location={Locations.RHS_COMMENT}
@@ -2207,12 +2071,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should append the quote to the draft of the matching channel', () => {
-            const {store} = renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                stateWithDraft,
-            );
+            const {store} = renderWithContext(<AdvancedTextEditor {...baseProps} />, stateWithDraft);
 
             act(() => {
                 store.dispatch(quoteTextInDraft(channelId, '', 'Diam sapien\npellentesque'));
@@ -2223,12 +2082,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('should ignore a quote meant for another channel or thread', () => {
-            const {store} = renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                stateWithDraft,
-            );
+            const {store} = renderWithContext(<AdvancedTextEditor {...baseProps} />, stateWithDraft);
 
             act(() => {
                 store.dispatch(quoteTextInDraft(channelId, 'some_root_id', 'Diam sapien'));
@@ -2283,14 +2137,16 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             },
             plugins: {
                 components: {
-                    AIActionMenuItem: [{
-                        id: 'ai-item',
-                        pluginId: 'agents',
-                        icon: null,
-                        text: 'Use a skill',
-                        sortOrder: 0,
-                        action: () => {},
-                    }],
+                    AIActionMenuItem: [
+                        {
+                            id: 'ai-item',
+                            pluginId: 'agents',
+                            icon: null,
+                            text: 'Use a skill',
+                            sortOrder: 0,
+                            action: () => {},
+                        },
+                    ],
                 },
             },
         });
@@ -2318,16 +2174,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const bar = screen.getByTestId('formattingBarContainer');
             const buttons = Array.from(bar.querySelectorAll('button'));
             const priorityIndex = buttons.findIndex((button) => button.getAttribute('aria-label') === 'Message priority');
-            const burnIndex = buttons.findIndex((button) => (/burn-on-read/i).test(button.getAttribute('aria-label') || ''));
+            const burnIndex = buttons.findIndex((button) => /burn-on-read/i.test(button.getAttribute('aria-label') || ''));
             expect(priorityIndex).toBeGreaterThanOrEqual(0);
             expect(burnIndex).toBe(priorityIndex + 1);
         };
 
         it('puts emoji, priority, burn-on-read, and AI actions in the formatting bar, and the rest in the left plus', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                chromeState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, chromeState);
 
             expect(screen.getByTestId('formattingBarContainer')).toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Schedule message'})).toBeInTheDocument();
@@ -2357,10 +2210,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('opens message priority in place of the plus menu when formatting bar is closed', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                closedBarState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, closedBarState);
 
             await openMenu();
             fireEvent.mouseEnter(screen.getByRole('menuitem', {name: 'Message priority', hidden: true}));
@@ -2374,10 +2224,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('puts attach, emoji, priority, burn-on-read, skills, and show formatting in the + menu when formatting bar is closed', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                closedBarState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, closedBarState);
 
             await openMenu();
 
@@ -2393,10 +2240,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         it('opens the file picker from the + menu', async () => {
             const clickSpy = jest.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {});
 
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                closedBarState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, closedBarState);
 
             const input = document.querySelector('input.file-attachment-menu-item-input');
             expect(input).toBeInTheDocument();
@@ -2411,10 +2255,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('inserts an emoji chosen from the + menu', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                closedBarState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, closedBarState);
 
             await openMenu();
             await userEvent.click(screen.getByRole('menuitem', {name: 'Emoji'}));
@@ -2443,16 +2284,13 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
                 },
             });
 
-            const openBar = renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                seenPlus,
-            );
+            const openBar = renderWithContext(<AdvancedTextEditor {...baseProps} />, seenPlus);
             expect(document.querySelector('.BurnOnReadControl')).toBeInTheDocument();
             expect(screen.queryByTestId('composer-plus-tour')).not.toBeInTheDocument();
             openBar.unmount();
 
             renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(seenPlus, {
                     entities: {
                         preferences: {
@@ -2473,10 +2311,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('holds the burn-on-read tour until the composer plus tour has been seen', async () => {
-            renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
-                chromeState,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, chromeState);
 
             const plusTour = screen.getByTestId('composer-plus-tour');
             expect(plusTour).toBeInTheDocument();
@@ -2504,7 +2339,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
         it('disables burn-on-read in the formatting bar while preview is open', async () => {
             renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(chromeState, {
                     storage: {
                         storage: {
@@ -2548,7 +2383,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
         it('shows the policy denial reason on Attach files when uploads are restricted by policy', async () => {
             renderWithContext(
-                <AdvancedTextEditor {...baseProps}/>,
+                <AdvancedTextEditor {...baseProps} />,
                 mergeObjects(chromeState, {
                     entities: {
                         general: {
@@ -2621,9 +2456,10 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             await waitFor(() => {
                 expect(screen.getByTestId('formattingBarContainer')).toBeInTheDocument();
             });
-            expect(savePreferences).not.toHaveBeenCalledWith(currentUserId, expect.arrayContaining([
-                expect.objectContaining({category: Preferences.ADVANCED_TEXT_EDITOR}),
-            ]));
+            expect(savePreferences).not.toHaveBeenCalledWith(
+                currentUserId,
+                expect.arrayContaining([expect.objectContaining({category: Preferences.ADVANCED_TEXT_EDITOR})]),
+            );
             savePreferences.mockRestore();
         });
 
@@ -3029,12 +2865,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         }
 
         it('sends the staged values and clears them with the message box', async () => {
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3067,12 +2898,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             ['its field is deleted', {type: PropertyTypes.PROPERTY_FIELD_DELETED, data: {fieldId: pickedField.id}}],
             ['the user may no longer set it', {type: PropertyTypes.RECEIVED_PROPERTY_FIELDS, data: {fields: [{...pickedField, permission_values: 'none'}]}}],
         ])('does not send a staged value once %s', async (_, action) => {
-            const {store} = renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
-            );
+            const {store} = renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3097,14 +2923,11 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('keeps the staged values when the submit fails', async () => {
-            mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({error: {message: 'failed', server_error_id: 'api.error'}})) as unknown as typeof onSubmit);
-
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
+            mockedOnSubmit.mockImplementationOnce(
+                (() => () => Promise.resolve({error: {message: 'failed', server_error_id: 'api.error'}})) as unknown as typeof onSubmit,
             );
+
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3121,12 +2944,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             // post, so `afterOptimisticSubmit` never runs.
             mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({data: true})) as unknown as typeof onSubmit);
 
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3135,13 +2953,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             await userEvent.click(screen.getByTestId('SendMessageButton'));
 
-            expect(mockedOnSubmit).toHaveBeenCalledWith(
-                channelId,
-                '',
-                expect.objectContaining({message: '/echo hello'}),
-                expect.anything(),
-                undefined,
-            );
+            expect(mockedOnSubmit).toHaveBeenCalledWith(channelId, '', expect.objectContaining({message: '/echo hello'}), expect.anything(), undefined);
             expect(textbox).toHaveValue('');
             expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent('SECRET');
             expect(screen.getByTestId('post-attribute-trigger-priority')).toHaveTextContent('UNCLASSIFIED');
@@ -3153,12 +2965,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             // running `afterOptimisticSubmit` (the action's own test covers that).
             mockedOnSubmit.mockImplementationOnce((() => () => Promise.resolve({data: {id: 'reaction_1'}})) as unknown as typeof onSubmit);
 
-            renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
-            );
+            renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3167,25 +2974,14 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
 
             await userEvent.click(screen.getByTestId('SendMessageButton'));
 
-            expect(mockedOnSubmit).toHaveBeenCalledWith(
-                channelId,
-                '',
-                expect.objectContaining({message: '+:smile:'}),
-                expect.anything(),
-                undefined,
-            );
+            expect(mockedOnSubmit).toHaveBeenCalledWith(channelId, '', expect.objectContaining({message: '+:smile:'}), expect.anything(), undefined);
             expect(textbox).toHaveValue('');
             expect(screen.getByTestId('post-attribute-trigger-classification')).toHaveTextContent('SECRET');
             expect(screen.getByTestId('post-attribute-trigger-priority')).toHaveTextContent('UNCLASSIFIED');
         });
 
         it('does not count a staged value as draft content', async () => {
-            const {rerender} = renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
-            );
+            const {rerender} = renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3208,12 +3004,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('never writes the staged values into the saved draft', async () => {
-            const {rerender} = renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
-            );
+            const {rerender} = renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3241,12 +3032,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
         });
 
         it('clears the staged values when the channel changes', async () => {
-            const {rerender} = renderWithContext(
-                <AdvancedTextEditor
-                    {...baseProps}
-                />,
-                withAttributes,
-            );
+            const {rerender} = renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
             await stageAttributes();
 
@@ -3296,12 +3082,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
 
             it('disables only the schedule chevron while a value is staged, and re-enables it when the value is removed', async () => {
-                renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
-                    withScheduling,
-                );
+                renderWithContext(<AdvancedTextEditor {...baseProps} />, withScheduling);
 
                 fireEvent.input(screen.getByTestId('post_textbox'), {target: {value: 'a message with attributes'}});
 
@@ -3340,12 +3121,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             const burnOnReadButton = () => document.getElementById('burnOnReadButton') as HTMLElement;
 
             it('disables burn-on-read while a chip is staged, says why, and enables it again when the chip is removed', async () => {
-                renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
-                    withBurnOnRead,
-                );
+                renderWithContext(<AdvancedTextEditor {...baseProps} />, withBurnOnRead);
 
                 fireEvent.input(screen.getByTestId('post_textbox'), {target: {value: 'a message with attributes'}});
                 expect(burnOnReadButton()).toBeEnabled();
@@ -3366,12 +3142,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
 
             it('disables burn-on-read for a staged chip that has no value yet', async () => {
-                renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
-                    withBurnOnRead,
-                );
+                renderWithContext(<AdvancedTextEditor {...baseProps} />, withBurnOnRead);
 
                 // The value menu opens on the pick; nothing is chosen yet.
                 await openAttributesPicker();
@@ -3383,12 +3154,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
 
             it('disables adding attributes while the message is burn-on-read, says why, and enables it again when turned off', async () => {
-                renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
-                    withBurnOnRead,
-                );
+                renderWithContext(<AdvancedTextEditor {...baseProps} />, withBurnOnRead);
 
                 await userEvent.click(burnOnReadButton());
 
@@ -3409,12 +3175,7 @@ describe('components/avanced_text_editor/advanced_text_editor', () => {
             });
 
             it('leaves adding attributes alone when burn-on-read is not available', async () => {
-                renderWithContext(
-                    <AdvancedTextEditor
-                        {...baseProps}
-                    />,
-                    withAttributes,
-                );
+                renderWithContext(<AdvancedTextEditor {...baseProps} />, withAttributes);
 
                 expect(document.getElementById('burnOnReadButton')).toBeNull();
                 expect(screen.getByTestId('post-attributes-composer-add')).toBeEnabled();

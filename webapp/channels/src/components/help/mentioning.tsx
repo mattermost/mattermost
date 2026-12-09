@@ -68,7 +68,7 @@ const HelpMentioning = (): JSX.Element => {
                     <div className='Help__example-box'>
                         <div className='Help__example-message'>
                             <div className='Help__example-avatar'>
-                                <LeonardRileyAvatar/>
+                                <LeonardRileyAvatar />
                             </div>
                             <div className='Help__example-content'>
                                 <span className='Help__example-name'>{'Leonard Riley'}</span>
@@ -105,7 +105,7 @@ const HelpMentioning = (): JSX.Element => {
                     <div className='Help__example-box'>
                         <div className='Help__example-message'>
                             <div className='Help__example-avatar'>
-                                <LeonardRileyAvatar/>
+                                <LeonardRileyAvatar />
                             </div>
                             <div className='Help__example-content'>
                                 <span className='Help__example-name'>{'Leonard Riley'}</span>
@@ -156,11 +156,10 @@ const HelpMentioning = (): JSX.Element => {
                     </p>
                 </section>
 
-                <HelpLinks excludePage='mentioning'/>
+                <HelpLinks excludePage='mentioning' />
             </div>
         </div>
     );
 };
 
 export default HelpMentioning;
-

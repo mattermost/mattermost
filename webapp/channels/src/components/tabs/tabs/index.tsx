@@ -18,15 +18,7 @@ type Props = {
     className?: string;
 };
 
-export default function Tabs({
-    children,
-    id,
-    activeKey,
-    unmountOnExit,
-    onSelect,
-    className,
-    mountOnEnter,
-}: Props) {
+export default function Tabs({children, id, activeKey, unmountOnExit, onSelect, className, mountOnEnter}: Props) {
     return (
         <ReactBootstrapTabs
             id={id}

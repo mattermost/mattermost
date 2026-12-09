@@ -17,9 +17,7 @@ describe('components/sidebar/channel_filter', () => {
     };
 
     test('should enable the unread filter on toggle when it is disabled', () => {
-        const {container} = renderWithContext(
-            <ChannelFilterIntl {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<ChannelFilterIntl {...baseProps} />);
         const filterButton = container.querySelector('.SidebarFilters_filterButton')!;
         fireEvent.click(filterButton);
 
@@ -32,16 +30,14 @@ describe('components/sidebar/channel_filter', () => {
             unreadFilterEnabled: true,
         };
 
-        const {container} = renderWithContext(
-            <ChannelFilterIntl {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelFilterIntl {...props} />);
         const filterButton = container.querySelector('.SidebarFilters_filterButton')!;
         fireEvent.click(filterButton);
 
         expect(baseProps.actions.setUnreadFilterEnabled).toHaveBeenCalledWith(false);
     });
 
-    describe('as the product rail\'s filter menu', () => {
+    describe("as the product rail's filter menu", () => {
         const railProps = {
             ...baseProps,
             productRailSection: 'channels' as const,
@@ -53,7 +49,7 @@ describe('components/sidebar/channel_filter', () => {
         };
 
         test('should open a menu with the unread filter and, in Channels, showing boards', async () => {
-            renderWithContext(<ChannelFilterIntl {...railProps}/>);
+            renderWithContext(<ChannelFilterIntl {...railProps} />);
 
             await userEvent.click(screen.getByRole('button', {name: 'Filter channels'}));
 
@@ -62,7 +58,7 @@ describe('components/sidebar/channel_filter', () => {
         });
 
         test('should toggle the unread filter and showing boards from the menu', async () => {
-            renderWithContext(<ChannelFilterIntl {...railProps}/>);
+            renderWithContext(<ChannelFilterIntl {...railProps} />);
 
             await userEvent.click(screen.getByRole('button', {name: 'Filter channels'}));
             await userEvent.click(screen.getByRole('menuitemcheckbox', {name: 'Unreads only'}));
@@ -74,7 +70,7 @@ describe('components/sidebar/channel_filter', () => {
 
         test('should be the one-click unread toggle in Boards', () => {
             const props = {...railProps, productRailSection: 'boards' as const};
-            renderWithContext(<ChannelFilterIntl {...props}/>);
+            renderWithContext(<ChannelFilterIntl {...props} />);
 
             expect(screen.queryByRole('button', {name: 'Filter channels'})).not.toBeInTheDocument();
             fireEvent.click(screen.getByTestId('sidebar-unread-filter-button'));

@@ -28,7 +28,7 @@ describe('TeamUrlStep', () => {
     });
 
     test('should render with default props', () => {
-        const {container} = renderWithContext(<TeamUrlStep {...defaultProps}/>);
+        const {container} = renderWithContext(<TeamUrlStep {...defaultProps} />);
 
         expect(screen.getByRole('textbox')).toHaveValue('my-team');
         expect(screen.getByRole('button', {name: /finish/i})).not.toBeDisabled();
@@ -52,7 +52,7 @@ describe('TeamUrlStep', () => {
     });
 
     test('should call onTeamURLChange when input changes', async () => {
-        renderWithContext(<TeamUrlStep {...defaultProps}/>);
+        renderWithContext(<TeamUrlStep {...defaultProps} />);
 
         await userEvent.type(screen.getByRole('textbox'), 'a');
 
@@ -60,7 +60,7 @@ describe('TeamUrlStep', () => {
     });
 
     test('should call onSubmit when button is clicked', async () => {
-        renderWithContext(<TeamUrlStep {...defaultProps}/>);
+        renderWithContext(<TeamUrlStep {...defaultProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /finish/i}));
 
@@ -68,7 +68,7 @@ describe('TeamUrlStep', () => {
     });
 
     test('should call onBack when back link is clicked', async () => {
-        renderWithContext(<TeamUrlStep {...defaultProps}/>);
+        renderWithContext(<TeamUrlStep {...defaultProps} />);
 
         await userEvent.click(screen.getByText('Back to previous step'));
 
@@ -99,7 +99,7 @@ describe('TeamUrlStep', () => {
     });
 
     test('should call onFocus when input receives focus', () => {
-        renderWithContext(<TeamUrlStep {...defaultProps}/>);
+        renderWithContext(<TeamUrlStep {...defaultProps} />);
 
         const input = screen.getByRole('textbox');
 

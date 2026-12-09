@@ -44,9 +44,7 @@ jest.mock('../action_button', () => {
 });
 
 jest.mock('../action_menu', () => {
-    return jest.fn((props: any) => (
-        <div data-testid='action-menu-mock'>{props.action.name}</div>
-    ));
+    return jest.fn((props: any) => <div data-testid='action-menu-mock'>{props.action.name}</div>);
 });
 
 describe('components/post_view/MessageAttachment', () => {
@@ -90,12 +88,10 @@ describe('components/post_view/MessageAttachment', () => {
         const MarkdownMock = jest.requireMock('components/markdown');
         MarkdownMock.mockClear();
 
-        renderWithContext(<MessageAttachment {...baseProps}/>);
+        renderWithContext(<MessageAttachment {...baseProps} />);
 
         // Find the Markdown call that has imageProps (the attachment text one)
-        const callWithImageProps = MarkdownMock.mock.calls.find(
-            (call: any) => call[0].imageProps,
-        );
+        const callWithImageProps = MarkdownMock.mock.calls.find((call: any) => call[0].imageProps);
         expect(callWithImageProps).toBeDefined();
 
         const imageProps = callWithImageProps[0].imageProps;
@@ -121,7 +117,7 @@ describe('components/post_view/MessageAttachment', () => {
 
     test('should match value on renderPostActions', () => {
         // Without actions - no action buttons should render
-        const {container, unmount} = renderWithContext(<MessageAttachment {...baseProps}/>);
+        const {container, unmount} = renderWithContext(<MessageAttachment {...baseProps} />);
         expect(container.querySelector('.attachment-actions')).not.toBeInTheDocument();
 
         unmount();
@@ -137,7 +133,7 @@ describe('components/post_view/MessageAttachment', () => {
         };
 
         const props = {...baseProps, attachment: newAttachment};
-        const {container: container2} = renderWithContext(<MessageAttachment {...props}/>);
+        const {container: container2} = renderWithContext(<MessageAttachment {...props} />);
 
         // Should render action buttons and action menu
         expect(container2.querySelector('.attachment-actions')).toBeInTheDocument();
@@ -155,7 +151,7 @@ describe('components/post_view/MessageAttachment', () => {
             actions: [{id: actionId, name: 'action_name_1', cookie: 'cookie-contents'}] as PostAction[],
         };
         const props = {...baseProps, actions: {doPostActionWithCookie, openModal}, attachment: newAttachment};
-        renderWithContext(<MessageAttachment {...props}/>);
+        renderWithContext(<MessageAttachment {...props} />);
 
         const {userEvent} = await import('tests/react_testing_utils');
         await userEvent.click(screen.getByTestId('action-button-mock'));
@@ -176,7 +172,7 @@ describe('components/post_view/MessageAttachment', () => {
                 'https://example.com/image.png': {height: 200, width: 200} as PostImage,
             },
         };
-        renderWithContext(<MessageAttachment {...props}/>);
+        renderWithContext(<MessageAttachment {...props} />);
 
         // Click on the image to trigger showModal
         const {userEvent} = await import('tests/react_testing_utils');
@@ -190,7 +186,7 @@ describe('components/post_view/MessageAttachment', () => {
 
     test('should match value on getFieldsTable', () => {
         // Without fields - no field table should render
-        const {container, unmount} = renderWithContext(<MessageAttachment {...baseProps}/>);
+        const {container, unmount} = renderWithContext(<MessageAttachment {...baseProps} />);
         expect(container.querySelector('.attachment-fields')).not.toBeInTheDocument();
 
         unmount();
@@ -205,7 +201,7 @@ describe('components/post_view/MessageAttachment', () => {
         };
 
         const props = {...baseProps, attachment: newAttachment};
-        const {container: container2} = renderWithContext(<MessageAttachment {...props}/>);
+        const {container: container2} = renderWithContext(<MessageAttachment {...props} />);
 
         const fieldTables = container2.querySelectorAll('.attachment-fields');
         expect(fieldTables.length).toBeGreaterThan(0);
@@ -228,7 +224,7 @@ describe('components/post_view/MessageAttachment', () => {
             } as MessageAttachmentType,
         };
 
-        renderWithContext(<MessageAttachment {...props}/>);
+        renderWithContext(<MessageAttachment {...props} />);
 
         // ExternalImage should have been called 4 times
         expect(ExternalImageMock).toHaveBeenCalledTimes(4);
@@ -250,7 +246,7 @@ describe('components/post_view/MessageAttachment', () => {
             } as MessageAttachmentType,
         };
 
-        const {container} = renderWithContext(<MessageAttachment {...props}/>);
+        const {container} = renderWithContext(<MessageAttachment {...props} />);
         const titleLink = container.querySelector('.attachment__title-link');
         expect(titleLink).toBeInTheDocument();
         expect(titleLink).toHaveTextContent('Meeting (Q1 Review) & Planning');
@@ -267,7 +263,7 @@ describe('components/post_view/MessageAttachment', () => {
             } as unknown as MessageAttachmentType,
         };
 
-        const {container} = renderWithContext(<MessageAttachment {...props}/>);
+        const {container} = renderWithContext(<MessageAttachment {...props} />);
         const authorName = container.querySelector('.attachment__author-name');
         expect(authorName).toBeInTheDocument();
         expect(authorName).toHaveTextContent('Bot (v2)');
@@ -284,7 +280,7 @@ describe('components/post_view/MessageAttachment', () => {
             actions: [{id: actionId, name: 'action_name_1', cookie: 'cookie-contents'}] as PostAction[],
         };
         const props = {...baseProps, actions: {doPostActionWithCookie, openModal: jest.fn()}, attachment: newAttachment};
-        const {container} = renderWithContext(<MessageAttachment {...props}/>);
+        const {container} = renderWithContext(<MessageAttachment {...props} />);
 
         // Initially no error should be shown
         expect(container.querySelector('.has-error')).not.toBeInTheDocument();
@@ -309,7 +305,7 @@ describe('components/post_view/MessageAttachment', () => {
             actions: [{id: actionId, name: 'action_name_1', cookie: 'cookie-contents'}] as PostAction[],
         };
         const props = {...baseProps, actions: {doPostActionWithCookie, openModal: jest.fn()}, attachment: newAttachment};
-        const {container} = renderWithContext(<MessageAttachment {...props}/>);
+        const {container} = renderWithContext(<MessageAttachment {...props} />);
 
         // Initially no error should be shown
         expect(container.querySelector('.has-error')).not.toBeInTheDocument();
@@ -326,16 +322,17 @@ describe('components/post_view/MessageAttachment', () => {
     });
 
     test('should clear previous errors when new action is triggered', async () => {
-        const doPostActionWithCookie = jest.fn().
-            mockResolvedValueOnce({error: {message: 'Previous error'}}).
-            mockResolvedValueOnce({data: 'success'});
+        const doPostActionWithCookie = jest
+            .fn()
+            .mockResolvedValueOnce({error: {message: 'Previous error'}})
+            .mockResolvedValueOnce({data: 'success'});
         const actionId = 'action_id_1';
         const newAttachment = {
             ...attachment,
             actions: [{id: actionId, name: 'action_name_1', cookie: 'cookie-contents'}] as PostAction[],
         };
         const props = {...baseProps, actions: {doPostActionWithCookie, openModal: jest.fn()}, attachment: newAttachment};
-        const {container} = renderWithContext(<MessageAttachment {...props}/>);
+        const {container} = renderWithContext(<MessageAttachment {...props} />);
 
         // Trigger first action that causes an error
         const {userEvent} = await import('tests/react_testing_utils');
@@ -365,7 +362,7 @@ describe('components/post_view/MessageAttachment', () => {
             actions: [{id: actionId, name: 'action_name_1', cookie: 'cookie-contents'}] as PostAction[],
         };
         const props = {...baseProps, actions: {doPostActionWithCookie, openModal: jest.fn()}, attachment: newAttachment};
-        renderWithContext(<MessageAttachment {...props}/>);
+        renderWithContext(<MessageAttachment {...props} />);
 
         // Trigger action
         const {userEvent} = await import('tests/react_testing_utils');

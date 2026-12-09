@@ -149,18 +149,17 @@ export default class SidebarRight extends React.PureComponent<Props, State> {
         const wasOpen = prevProps.isOpen;
         const isOpen = this.props.isOpen;
 
-        const contentChanged = (
-            (this.props.isPinnedPosts !== prevProps.isPinnedPosts) ||
-            (this.props.isRecentMentions !== prevProps.isRecentMentions) ||
-            (this.props.isSavedPosts !== prevProps.isSavedPosts) ||
-            (this.props.isChannelFiles !== prevProps.isChannelFiles) ||
-            (this.props.isChannelInfo !== prevProps.isChannelInfo) ||
-            (this.props.isChannelMembers !== prevProps.isChannelMembers) ||
-            (this.props.isPostEditHistory !== prevProps.isPostEditHistory) ||
-            (this.props.isEntityView !== prevProps.isEntityView) ||
-            (this.props.rhsChannel?.id !== prevProps.rhsChannel?.id) ||
-            (this.props.teamId !== prevProps.teamId)
-        );
+        const contentChanged =
+            this.props.isPinnedPosts !== prevProps.isPinnedPosts ||
+            this.props.isRecentMentions !== prevProps.isRecentMentions ||
+            this.props.isSavedPosts !== prevProps.isSavedPosts ||
+            this.props.isChannelFiles !== prevProps.isChannelFiles ||
+            this.props.isChannelInfo !== prevProps.isChannelInfo ||
+            this.props.isChannelMembers !== prevProps.isChannelMembers ||
+            this.props.isPostEditHistory !== prevProps.isPostEditHistory ||
+            this.props.isEntityView !== prevProps.isEntityView ||
+            this.props.rhsChannel?.id !== prevProps.rhsChannel?.id ||
+            this.props.teamId !== prevProps.teamId;
 
         if (this.props.isOpen && (contentChanged || (!wasOpen && isOpen))) {
             this.previousActiveElement = document.activeElement as HTMLElement;
@@ -237,18 +236,12 @@ export default class SidebarRight extends React.PureComponent<Props, State> {
         // in the case of navigating to another channel
         // or from global threads to a channel
         // we shrink the sidebar
-        if (
-            (channel && prevProps.channel && (channel.id !== prevProps.channel.id)) ||
-            (channel && !prevProps.channel)
-        ) {
+        if ((channel && prevProps.channel && channel.id !== prevProps.channel.id) || (channel && !prevProps.channel)) {
             this.props.actions.setRhsExpanded(false);
         }
 
         // close when changing products or teams
-        if (
-            (prevProps.teamId && this.props.teamId !== prevProps.teamId) ||
-            this.props.productId !== prevProps.productId
-        ) {
+        if ((prevProps.teamId && this.props.teamId !== prevProps.teamId) || this.props.productId !== prevProps.productId) {
             this.props.actions.closeRightHandSide();
         }
 
@@ -257,9 +250,10 @@ export default class SidebarRight extends React.PureComponent<Props, State> {
 
     handleClickOutside = (e: MouseEvent) => {
         if (
-            (this.props.isOpen && this.props.isExpanded) && // can be collapsed
+            this.props.isOpen &&
+            this.props.isExpanded && // can be collapsed
             e.target && // has target
-            document.getElementById('root')?.contains(e.target as Element) &&//  within Root
+            document.getElementById('root')?.contains(e.target as Element) && //  within Root
             !this.sidebarRight.current?.contains(e.target as Element) && // not within RHS
             !document.getElementById('global-header')?.contains(e.target as Element) && // not within Global Header
             !document.querySelector('.app-bar')?.contains(e.target as Element) // not within App Bar
@@ -312,30 +306,26 @@ export default class SidebarRight extends React.PureComponent<Props, State> {
                         overlayType='right'
                         id={DropOverlayIdRHS}
                     />
-                    <RhsThread previousRhsState={previousRhsState}/>
+                    <RhsThread previousRhsState={previousRhsState} />
                 </div>
             );
         } else if (postCardVisible) {
-            content = <RhsCard previousRhsState={previousRhsState}/>;
+            content = <RhsCard previousRhsState={previousRhsState} />;
         } else if (isPluginView) {
-            content = <RhsPlugin/>;
+            content = <RhsPlugin />;
         } else if (isChannelInfo) {
             currentChannelNeeded = true;
-            content = <ChannelInfoRhs/>;
+            content = <ChannelInfoRhs />;
         } else if (isChannelMembers) {
             currentChannelNeeded = true;
-            content = <ChannelMembersRhs/>;
+            content = <ChannelMembersRhs />;
         } else if (isPostEditHistory) {
-            content = <PostEditHistory/>;
+            content = <PostEditHistory />;
         } else if (isEntityView) {
-            content = <EntityRhs/>;
+            content = <EntityRhs />;
         }
 
-        const isRHSLoading = Boolean(
-            (teamNeeded && !team) ||
-            (selectedChannelNeeded && !rhsChannel) ||
-            (currentChannelNeeded && !channel),
-        );
+        const isRHSLoading = Boolean((teamNeeded && !team) || (selectedChannelNeeded && !rhsChannel) || (currentChannelNeeded && !channel));
 
         const channelDisplayName = rhsChannel ? rhsChannel.display_name : '';
 
@@ -366,7 +356,7 @@ export default class SidebarRight extends React.PureComponent<Props, State> {
                         {isRHSLoading ? (
                             <div className='sidebar-right__body'>
                                 {/* Sometimes the channel/team is not loaded yet, so we need to wait for it */}
-                                <LoadingScreen centered={true}/>
+                                <LoadingScreen centered={true} />
                             </div>
                         ) : (
                             <Search

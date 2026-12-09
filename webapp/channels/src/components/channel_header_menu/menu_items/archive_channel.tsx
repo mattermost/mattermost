@@ -21,9 +21,7 @@ type Props = {
     channel: Channel;
 };
 
-const ArchiveChannel = ({
-    channel,
-}: Props) => {
+const ArchiveChannel = ({channel}: Props) => {
     const channelKind = useChannelKind(channel);
     const dispatch = useDispatch();
 
@@ -44,9 +42,9 @@ const ArchiveChannel = ({
     return (
         <Menu.Item
             id='channelArchiveChannel'
-            leadingElement={<ArchiveIcon size={18}/>}
+            leadingElement={<ArchiveIcon size={18} />}
             onClick={handleArchiveChannel}
-            labels={<FormattedMessage {...messages.archive[channelKind]}/>}
+            labels={<FormattedMessage {...messages.archive[channelKind]} />}
             isDestructive={true}
         />
     );

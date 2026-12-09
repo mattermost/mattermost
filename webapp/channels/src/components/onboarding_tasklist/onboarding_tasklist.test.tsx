@@ -61,19 +61,19 @@ describe('components/onboarding_tasklist - EnableOnboardingFlow effect', () => {
     const buttonName = 'Start the onboarding process.';
 
     test('renders the onboarding task list when EnableOnboardingFlow is true', () => {
-        renderWithContext(<OnBoardingTaskList/>, stateWithOnboardingFlow('true'));
+        renderWithContext(<OnBoardingTaskList />, stateWithOnboardingFlow('true'));
 
         expect(screen.getByLabelText(buttonName)).toBeInTheDocument();
     });
 
     test('hides the onboarding task list when EnableOnboardingFlow is false', () => {
-        renderWithContext(<OnBoardingTaskList/>, stateWithOnboardingFlow('false'));
+        renderWithContext(<OnBoardingTaskList />, stateWithOnboardingFlow('false'));
 
         expect(screen.queryByLabelText(buttonName)).not.toBeInTheDocument();
     });
 
     test('hides the onboarding task list when EnableOnboardingFlow is unset', () => {
-        renderWithContext(<OnBoardingTaskList/>, stateWithOnboardingFlow());
+        renderWithContext(<OnBoardingTaskList />, stateWithOnboardingFlow());
 
         expect(screen.queryByLabelText(buttonName)).not.toBeInTheDocument();
     });

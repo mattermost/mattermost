@@ -60,11 +60,11 @@ describe('components/UnreadsStatusHandler', () => {
         // Track cumulative props like Enzyme's setProps
         let currentProps: any = {...defaultProps};
 
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('Public test 1 - Test team display name Test site');
 
         currentProps = {...currentProps, siteName: undefined};
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('Public test 1 - Test team display name');
 
         currentProps = {
@@ -72,11 +72,11 @@ describe('components/UnreadsStatusHandler', () => {
             currentChannel: {id: '1', type: Constants.DM_CHANNEL} as Props['currentChannel'],
             currentTeammate: {display_name: 'teammate'} as Props['currentTeammate'],
         };
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('teammate - Test team display name');
 
         currentProps = {...currentProps, unreadStatus: 3};
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('(3) teammate - Test team display name');
 
         currentProps = {
@@ -84,7 +84,7 @@ describe('components/UnreadsStatusHandler', () => {
             currentChannel: {} as Props['currentChannel'],
             currentTeammate: {} as Props['currentTeammate'],
         };
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('Mattermost - Join a team');
 
         currentProps = {
@@ -93,7 +93,7 @@ describe('components/UnreadsStatusHandler', () => {
             inScheduledPosts: true,
             unreadStatus: 0,
         };
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('Scheduled - Test team display name');
 
         currentProps = {
@@ -102,7 +102,7 @@ describe('components/UnreadsStatusHandler', () => {
             inScheduledPosts: true,
             unreadStatus: 10,
         };
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('(10) Scheduled - Test team display name');
 
         currentProps = {
@@ -111,7 +111,7 @@ describe('components/UnreadsStatusHandler', () => {
             inScheduledPosts: false,
             unreadStatus: 0,
         };
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('Drafts - Test team display name');
 
         currentProps = {
@@ -120,7 +120,7 @@ describe('components/UnreadsStatusHandler', () => {
             inScheduledPosts: false,
             unreadStatus: 10,
         };
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('(10) Drafts - Test team display name');
     });
 
@@ -130,9 +130,7 @@ describe('components/UnreadsStatusHandler', () => {
         (isFirefox as jest.Mock).mockImplementation(() => false);
         (isChrome as jest.Mock).mockImplementation(() => false);
 
-        const {rerender} = renderWithContext(
-            <UnreadsStatusHandler {...defaultProps}/>,
-        );
+        const {rerender} = renderWithContext(<UnreadsStatusHandler {...defaultProps} />);
 
         let currentProps: any = {...defaultProps, siteName: undefined};
         currentProps = {
@@ -141,7 +139,7 @@ describe('components/UnreadsStatusHandler', () => {
             currentTeammate: {display_name: 'teammate'} as Props['currentTeammate'],
         };
         currentProps = {...currentProps, unreadStatus: 3};
-        rerender(<UnreadsStatusHandler {...currentProps}/>);
+        rerender(<UnreadsStatusHandler {...currentProps} />);
         expect(document.title).toBe('(3) * teammate - Test team display name');
     });
 
@@ -160,9 +158,7 @@ describe('components/UnreadsStatusHandler', () => {
         // (updateFavicon is an arrow function so we can't spy on it directly)
         const getBadgeStatusSpy = jest.spyOn(UnreadsStatusHandlerClass.prototype, 'getBadgeStatus');
 
-        const {rerender} = renderWithContext(
-            <UnreadsStatusHandler {...defaultProps}/>,
-        );
+        const {rerender} = renderWithContext(<UnreadsStatusHandler {...defaultProps} />);
 
         rerender(
             <UnreadsStatusHandler
@@ -200,9 +196,7 @@ describe('components/UnreadsStatusHandler', () => {
     });
 
     test('should display correct title when in drafts', () => {
-        const {rerender} = renderWithContext(
-            <UnreadsStatusHandler {...defaultProps}/>,
-        );
+        const {rerender} = renderWithContext(<UnreadsStatusHandler {...defaultProps} />);
 
         rerender(
             <UnreadsStatusHandler
@@ -217,9 +211,7 @@ describe('components/UnreadsStatusHandler', () => {
     });
 
     test('should display correct title when in scheduled posts tab', () => {
-        const {rerender} = renderWithContext(
-            <UnreadsStatusHandler {...defaultProps}/>,
-        );
+        const {rerender} = renderWithContext(<UnreadsStatusHandler {...defaultProps} />);
 
         rerender(
             <UnreadsStatusHandler

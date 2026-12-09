@@ -17,12 +17,7 @@ type Props = {
     setIsInteracting?: (isInteracting: boolean) => void;
 };
 
-const AppsFormDateField: React.FC<Props> = ({
-    field,
-    value,
-    onChange,
-    setIsInteracting,
-}) => {
+const AppsFormDateField: React.FC<Props> = ({field, value, onChange, setIsInteracting}) => {
     const intl = useIntl();
     const [isPopperOpen, setIsPopperOpen] = useState(false);
 
@@ -42,21 +37,27 @@ const AppsFormDateField: React.FC<Props> = ({
         }
     }, [dateValue, intl.locale]);
 
-    const handleDateChange = useCallback((date: Date | undefined) => {
-        if (!date) {
-            return;
-        }
+    const handleDateChange = useCallback(
+        (date: Date | undefined) => {
+            if (!date) {
+                return;
+            }
 
-        // Convert Date to ISO string (YYYY-MM-DD)
-        const newValue = dateToString(date);
-        onChange(field.name, newValue);
-        setIsPopperOpen(false);
-    }, [field.name, onChange]);
+            // Convert Date to ISO string (YYYY-MM-DD)
+            const newValue = dateToString(date);
+            onChange(field.name, newValue);
+            setIsPopperOpen(false);
+        },
+        [field.name, onChange],
+    );
 
-    const handlePopperOpenState = useCallback((isOpen: boolean) => {
-        setIsPopperOpen(isOpen);
-        setIsInteracting?.(isOpen);
-    }, [setIsInteracting]);
+    const handlePopperOpenState = useCallback(
+        (isOpen: boolean) => {
+            setIsPopperOpen(isOpen);
+            setIsInteracting?.(isOpen);
+        },
+        [setIsInteracting],
+    );
 
     // Resolve effective min/max dates
     const effectiveMinDate = field.datetime_config?.min_date;
@@ -84,14 +85,14 @@ const AppsFormDateField: React.FC<Props> = ({
         return disabled.length > 0 ? disabled : undefined;
     }, [effectiveMinDate, effectiveMaxDate]);
 
-    const placeholder = field.hint || intl.formatMessage({
-        id: 'apps_form.date_field.placeholder',
-        defaultMessage: 'Select a date',
-    });
+    const placeholder =
+        field.hint ||
+        intl.formatMessage({
+            id: 'apps_form.date_field.placeholder',
+            defaultMessage: 'Select a date',
+        });
 
-    const calendarIcon = (
-        <i className='icon-calendar-outline'/>
-    );
+    const calendarIcon = <i className='icon-calendar-outline' />;
 
     return (
         <div>

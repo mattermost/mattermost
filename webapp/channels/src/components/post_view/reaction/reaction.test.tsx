@@ -17,7 +17,9 @@ jest.mock('./reaction_tooltip', () => {
             <div
                 data-testid='reaction-tooltip'
                 onMouseEnter={onShow}
-            >{children}</div>
+            >
+                {children}
+            </div>
         ),
     };
 });
@@ -26,16 +28,20 @@ describe('components/post_view/Reaction', () => {
     const post = TestHelper.getPostMock({
         id: 'post_id',
     });
-    const reactions: ReactionType[] = [{
-        user_id: 'user_id_2',
-        post_id: post.id,
-        emoji_name: ':smile:',
-        create_at: 0,
-    }, {
-        user_id: 'user_id_3',
-        post_id: post.id,
-        emoji_name: ':smile:',
-        create_at: 0}];
+    const reactions: ReactionType[] = [
+        {
+            user_id: 'user_id_2',
+            post_id: post.id,
+            emoji_name: ':smile:',
+            create_at: 0,
+        },
+        {
+            user_id: 'user_id_3',
+            post_id: post.id,
+            emoji_name: ':smile:',
+            create_at: 0,
+        },
+    ];
     const emojiName = 'smile';
     const actions = {
         addReaction: jest.fn(),
@@ -56,7 +62,7 @@ describe('components/post_view/Reaction', () => {
     };
 
     test('should have called actions.getMissingProfilesByIds when loadMissingProfiles is called', async () => {
-        renderWithContext(<ReactionComponent {...baseProps}/>);
+        renderWithContext(<ReactionComponent {...baseProps} />);
 
         const tooltipTrigger = screen.getByTestId('reaction-tooltip');
         await userEvent.hover(tooltipTrigger);

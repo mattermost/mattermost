@@ -161,7 +161,7 @@ describe('InviteView', () => {
         };
 
         return {
-            ...renderWithContext(<Wrapper/>, state),
+            ...renderWithContext(<Wrapper />, state),
             onChangeUsersEmails,
             onUsersInputChange,
             usersLoader,
@@ -184,10 +184,7 @@ describe('InviteView', () => {
     });
 
     it('shows InviteAs component when user can choose to invite guests or users', async () => {
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
         expect(screen.getByText('Invite as')).toBeInTheDocument();
     });
 
@@ -197,10 +194,7 @@ describe('InviteView', () => {
             canAddUsers: false,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         expect(screen.queryByText('Invite as')).not.toBeInTheDocument();
     });
@@ -211,10 +205,7 @@ describe('InviteView', () => {
             canInviteGuests: false,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
         expect(screen.queryByText('Invite as')).not.toBeInTheDocument();
     });
 
@@ -225,10 +216,7 @@ describe('InviteView', () => {
             canInviteGuestsWithMagicLink: true,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         expect(screen.getByTestId('InviteView__guestMagicLinkCheckbox')).toBeInTheDocument();
     });
@@ -240,10 +228,7 @@ describe('InviteView', () => {
             canInviteGuestsWithMagicLink: true,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         expect(screen.queryByTestId('InviteView__guestMagicLinkCheckbox')).not.toBeInTheDocument();
     });
@@ -255,10 +240,7 @@ describe('InviteView', () => {
             canInviteGuestsWithMagicLink: false,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         expect(screen.queryByTestId('InviteView__guestMagicLinkCheckbox')).not.toBeInTheDocument();
     });
@@ -272,10 +254,7 @@ describe('InviteView', () => {
             toggleGuestMagicLink,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         const checkbox = screen.getByTestId('InviteView__guestMagicLinkCheckbox');
         await userEvent.click(checkbox);
@@ -300,7 +279,9 @@ describe('InviteView', () => {
         expect(input).toHaveValue('unknownperson');
         expect(screen.getByTestId('inviteButton')).toBeDisabled();
         await waitFor(() => {
-            expect(document.querySelector('.users-emails-input__menu-notice')).toHaveTextContent('No one found matching unknownperson. Enter their email to invite them.');
+            expect(document.querySelector('.users-emails-input__menu-notice')).toHaveTextContent(
+                'No one found matching unknownperson. Enter their email to invite them.',
+            );
         });
     });
 
@@ -458,10 +439,7 @@ describe('InviteView', () => {
             currentTeam: {id: 'team1', display_name: 'Team One', invite_id: 'abc'} as Team,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         expect(screen.getByText('Only users who meet the membership requirements can be added to this team.')).toBeInTheDocument();
         expect(screen.getByText('Department: Engineering')).toBeInTheDocument();
@@ -479,15 +457,14 @@ describe('InviteView', () => {
             currentTeam: {id: 'team1', display_name: 'Team One', invite_id: 'abc'} as Team,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         // Advisory copy is shown, and the strict phrasing is gone.
         expect(screen.getByText('This team has membership requirements')).toBeInTheDocument();
         expect(screen.getByText('Users who do not meet them can still join, but will not be automatically added.')).toBeInTheDocument();
-        expect(screen.getByText('People who use this link can join even if they do not meet the membership requirements, but will not be automatically added.')).toBeInTheDocument();
+        expect(
+            screen.getByText('People who use this link can join even if they do not meet the membership requirements, but will not be automatically added.'),
+        ).toBeInTheDocument();
         expect(screen.getByText('Department: Engineering')).toBeInTheDocument();
         expect(screen.queryByText('Only users who meet the membership requirements can be added to this team.')).not.toBeInTheDocument();
         expect(screen.queryByText('People who use this link must meet the membership requirements to join.')).not.toBeInTheDocument();
@@ -500,10 +477,7 @@ describe('InviteView', () => {
             currentTeam: {id: 'team1', display_name: 'Team One', invite_id: 'abc'} as Team,
         };
 
-        renderWithContext(
-            <InviteView {...props}/>,
-            state,
-        );
+        renderWithContext(<InviteView {...props} />, state);
 
         expect(screen.queryByText('Only users who meet the membership requirements can be added to this team.')).not.toBeInTheDocument();
         expect(screen.queryByText('People who use this link must meet the membership requirements to join.')).not.toBeInTheDocument();

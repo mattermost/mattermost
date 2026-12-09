@@ -16,13 +16,13 @@ import LoadingScreen from 'components/loading_screen';
 import NoResultsIndicator from 'components/no_results_indicator';
 import {NoResultsVariant} from 'components/no_results_indicator/types';
 import Input from 'components/widgets/inputs/input/input';
+import 'components/user_groups_modal/user_groups_modal.scss';
 
 import Constants from 'utils/constants';
 
 import ViewUserGroupListItem from './view_user_group_list_item';
 import ViewUserGroupModalHeader from './view_user_group_modal_header';
 
-import 'components/user_groups_modal/user_groups_modal.scss';
 import './view_user_group_modal.scss';
 
 const USERS_PER_PAGE = 60;
@@ -43,16 +43,7 @@ export type Props = {
     };
 };
 
-const ViewUserGroupModal: React.FC<Props> = ({
-    onExited,
-    searchTerm,
-    groupId,
-    group,
-    users,
-    backButtonCallback,
-    backButtonAction,
-    actions,
-}) => {
+const ViewUserGroupModal: React.FC<Props> = ({onExited, searchTerm, groupId, group, users, backButtonCallback, backButtonAction, actions}) => {
     const divScrollRef = useRef<HTMLDivElement>(null);
     const searchTimeoutIdRef = useRef<number>(0);
     const [page, setPage] = useState(0);
@@ -83,24 +74,28 @@ const ViewUserGroupModal: React.FC<Props> = ({
         setLoading(false);
     }, []);
 
-    const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const term = e.target.value;
-        actions.setModalSearchTerm(term);
-    }, [actions]);
+    const handleSearch = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            const term = e.target.value;
+            actions.setModalSearchTerm(term);
+        },
+        [actions],
+    );
 
     const getGroupMembers = useMemo(
-        () => debounce(
-            async () => {
-                const newPage = page + 1;
-                setPage(newPage);
-                startLoad();
-                await actions.getUsersInGroup(groupId, newPage, USERS_PER_PAGE);
-                loadComplete();
-            },
-            200,
-            false,
-            () => {},
-        ),
+        () =>
+            debounce(
+                async () => {
+                    const newPage = page + 1;
+                    setPage(newPage);
+                    startLoad();
+                    await actions.getUsersInGroup(groupId, newPage, USERS_PER_PAGE);
+                    loadComplete();
+                },
+                200,
+                false,
+                () => {},
+            ),
         [page, groupId, actions, startLoad, loadComplete],
     );
 
@@ -109,17 +104,14 @@ const ViewUserGroupModal: React.FC<Props> = ({
         const scrollTop = divScrollRef.current?.scrollTop || 0;
         const clientHeight = divScrollRef.current?.clientHeight || 0;
 
-        if (((scrollTop + clientHeight + 30) >= scrollHeight && group) && (users.length !== group.member_count && !loading)) {
+        if (scrollTop + clientHeight + 30 >= scrollHeight && group && users.length !== group.member_count && !loading) {
             getGroupMembers();
         }
     }, [group, users.length, loading, getGroupMembers]);
 
     useEffect(() => {
         const fetchData = async () => {
-            await Promise.all([
-                actions.getGroup(groupId, true),
-                actions.getUsersInGroup(groupId, 0, USERS_PER_PAGE),
-            ]);
+            await Promise.all([actions.getGroup(groupId, true), actions.getUsersInGroup(groupId, 0, USERS_PER_PAGE)]);
             loadComplete();
         };
         fetchData();
@@ -143,12 +135,9 @@ const ViewUserGroupModal: React.FC<Props> = ({
         }
 
         clearTimeout(searchTimeoutIdRef.current);
-        searchTimeoutIdRef.current = window.setTimeout(
-            async () => {
-                await actions.searchProfiles(searchTerm, {in_group_id: groupId});
-            },
-            Constants.SEARCH_TIMEOUT_MILLISECONDS,
-        );
+        searchTimeoutIdRef.current = window.setTimeout(async () => {
+            await actions.searchProfiles(searchTerm, {in_group_id: groupId});
+        }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
         return () => {
             clearTimeout(searchTimeoutIdRef.current);
@@ -175,10 +164,8 @@ const ViewUserGroupModal: React.FC<Props> = ({
                     decrementMemberCount={decrementMemberCount}
                 />
                 <Modal.Body>
-                    {((users.length === 0 && !searchTerm && !loading) || !group) ? (
-                        <NoResultsIndicator
-                            variant={NoResultsVariant.UserGroupMembers}
-                        />
+                    {(users.length === 0 && !searchTerm && !loading) || !group ? (
+                        <NoResultsIndicator variant={NoResultsVariant.UserGroupMembers} />
                     ) : (
                         <>
                             <div className='user-groups-search'>
@@ -189,7 +176,7 @@ const ViewUserGroupModal: React.FC<Props> = ({
                                     value={searchTerm}
                                     data-testid='searchInput'
                                     className={'user-group-search-input'}
-                                    inputPrefix={<i className={'icon icon-magnify'}/>}
+                                    inputPrefix={<i className={'icon icon-magnify'} />}
                                 />
                             </div>
                             <div
@@ -197,23 +184,23 @@ const ViewUserGroupModal: React.FC<Props> = ({
                                 onScroll={onScroll}
                                 ref={divScrollRef}
                             >
-                                {(users.length !== 0) &&
-                                <h2 className='group-member-count'>
-                                    <FormattedMessage
-                                        id='view_user_group_modal.memberCount'
-                                        defaultMessage='{member_count} {member_count, plural, one {Member} other {Members}}'
-                                        values={{
-                                            member_count: memberCount,
-                                        }}
+                                {users.length !== 0 && (
+                                    <h2 className='group-member-count'>
+                                        <FormattedMessage
+                                            id='view_user_group_modal.memberCount'
+                                            defaultMessage='{member_count} {member_count, plural, one {Member} other {Members}}'
+                                            values={{
+                                                member_count: memberCount,
+                                            }}
+                                        />
+                                    </h2>
+                                )}
+                                {users.length === 0 && searchTerm && (
+                                    <NoResultsIndicator
+                                        variant={NoResultsVariant.Search}
+                                        titleValues={{channelName: `${searchTerm}`}}
                                     />
-                                </h2>
-                                }
-                                {(users.length === 0 && searchTerm) &&
-                                <NoResultsIndicator
-                                    variant={NoResultsVariant.Search}
-                                    titleValues={{channelName: `${searchTerm}`}}
-                                />
-                                }
+                                )}
                                 {users.map((user) => (
                                     <ViewUserGroupListItem
                                         groupId={groupId}
@@ -222,10 +209,7 @@ const ViewUserGroupModal: React.FC<Props> = ({
                                         key={user.id}
                                     />
                                 ))}
-                                {
-                                    loading &&
-                                    <LoadingScreen/>
-                                }
+                                {loading && <LoadingScreen />}
                             </div>
                         </>
                     )}

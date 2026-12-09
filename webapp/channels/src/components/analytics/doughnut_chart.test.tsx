@@ -30,9 +30,7 @@ describe('components/analytics/doughnut_chart.tsx', () => {
     test('should render loaded with data', () => {
         const Chart = jest.requireMock('chart.js/auto');
         const data: ChartData = {
-            datasets: [
-                {data: [1, 2, 3]},
-            ],
+            datasets: [{data: [1, 2, 3]}],
         };
 
         renderWithContext(
@@ -51,9 +49,7 @@ describe('components/analytics/doughnut_chart.tsx', () => {
         const Chart = jest.requireMock('chart.js/auto');
 
         const data: ChartData = {
-            datasets: [
-                {data: [1, 2, 3]},
-            ],
+            datasets: [{data: [1, 2, 3]}],
             labels: ['test1', 'test2', 'test3'],
         };
 
@@ -74,16 +70,12 @@ describe('components/analytics/doughnut_chart.tsx', () => {
         const Chart = jest.requireMock('chart.js/auto');
 
         const oldData: ChartData = {
-            datasets: [
-                {data: [1, 2, 3]},
-            ],
+            datasets: [{data: [1, 2, 3]}],
             labels: ['test1', 'test2', 'test3'],
         };
 
         const newData: ChartData = {
-            datasets: [
-                {data: [1, 2, 3, 4]},
-            ],
+            datasets: [{data: [1, 2, 3, 4]}],
             labels: ['test1', 'test2', 'test3', 'test4'],
         };
 

@@ -10,10 +10,13 @@ import {searchPermissionPolicies, deleteAccessControlPolicy} from 'mattermost-re
 import PermissionPolicyList from './permission_policies';
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        searchPolicies: searchPermissionPolicies,
-        deletePolicy: deleteAccessControlPolicy,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            searchPolicies: searchPermissionPolicies,
+            deletePolicy: deleteAccessControlPolicy,
+        },
+        dispatch,
+    ),
 });
 
 export default connect(null, mapDispatchToProps)(PermissionPolicyList);

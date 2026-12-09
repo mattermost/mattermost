@@ -34,7 +34,7 @@ let capturedVTLProps: any = {};
 jest.mock('./virtualized_thread_list', () => {
     return function MockVirtualizedThreadList(props: any) {
         capturedVTLProps = props;
-        return <div data-testid='virtualized-thread-list'/>;
+        return <div data-testid='virtualized-thread-list' />;
     };
 });
 
@@ -42,7 +42,7 @@ const mockDispatch = jest.fn();
 let mockState: any;
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useSelector: (selector: (state: typeof mockState) => unknown) => selector(mockState),
     useDispatch: () => mockDispatch,
 }));
@@ -97,27 +97,21 @@ describe('components/threading/global_threads/thread_list', () => {
     });
 
     test('should support filter:all', async () => {
-        renderWithContext(
-            <ThreadList {...props}/>,
-        );
+        renderWithContext(<ThreadList {...props} />);
 
         await userEvent.click(screen.getByRole('tab', {name: 'Followed threads'}));
         expect(props.setFilter).toHaveBeenCalledWith('');
     });
 
     test('should support filter:unread', async () => {
-        renderWithContext(
-            <ThreadList {...props}/>,
-        );
+        renderWithContext(<ThreadList {...props} />);
 
         await userEvent.click(screen.getByRole('tab', {name: 'Unreads'}));
         expect(props.setFilter).toHaveBeenCalledWith('unread');
     });
 
     test('should support openModal', async () => {
-        renderWithContext(
-            <ThreadList {...props}/>,
-        );
+        renderWithContext(<ThreadList {...props} />);
 
         await userEvent.click(screen.getByLabelText('Mark all threads as read'));
         expect(openModal).toHaveBeenCalledTimes(1);
@@ -134,14 +128,14 @@ describe('components/threading/global_threads/thread_list', () => {
         });
 
         test('should move to the next thread from outside a text input', () => {
-            renderWithContext(<ThreadList {...props}/>);
+            renderWithContext(<ThreadList {...props} />);
 
             pressArrowDown(document.body);
             expect(mockRouting.select).toHaveBeenCalledWith('2');
         });
 
         test('should not move threads while a contenteditable composer is focused', () => {
-            renderWithContext(<ThreadList {...props}/>);
+            renderWithContext(<ThreadList {...props} />);
 
             const composer = document.createElement('div');
             composer.setAttribute('contenteditable', 'true');
@@ -154,7 +148,7 @@ describe('components/threading/global_threads/thread_list', () => {
         });
 
         test('should move threads from a non-editable element inside a contenteditable host', () => {
-            renderWithContext(<ThreadList {...props}/>);
+            renderWithContext(<ThreadList {...props} />);
 
             const host = document.createElement('div');
             host.setAttribute('contenteditable', 'true');
@@ -171,9 +165,7 @@ describe('components/threading/global_threads/thread_list', () => {
     });
 
     test('should support getThreads', async () => {
-        renderWithContext(
-            <ThreadList {...props}/>,
-        );
+        renderWithContext(<ThreadList {...props} />);
 
         const handleLoadMoreItems = capturedVTLProps.loadMoreItems;
         const loadMoreItems = await handleLoadMoreItems(2, 3);

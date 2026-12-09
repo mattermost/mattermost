@@ -28,17 +28,7 @@ export type Props = {
     jumpDirection?: 'up' | 'down';
 };
 
-export default function Toast({
-    onClick,
-    onClickMessage,
-    onDismiss,
-    children,
-    show,
-    showActions,
-    width,
-    extraClasses = '',
-    jumpDirection = 'down',
-}: Props) {
+export default function Toast({onClick, onClickMessage, onDismiss, children, show, showActions, width, extraClasses = '', jumpDirection = 'down'}: Props) {
     function handleDismiss() {
         if (typeof onDismiss === 'function') {
             onDismiss();
@@ -62,7 +52,7 @@ export default function Toast({
             >
                 {showActions && (
                     <div className='toast__jump'>
-                        {jumpDirection === 'down' ? (<UnreadBelowIcon/>) : (<UnreadAboveIcon/>)}
+                        {jumpDirection === 'down' ? <UnreadBelowIcon /> : <UnreadAboveIcon />}
                         {width > Constants.MOBILE_SCREEN_WIDTH && onClickMessage}
                     </div>
                 )}

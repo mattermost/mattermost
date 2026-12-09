@@ -39,9 +39,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            deactivateMfa,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                deactivateMfa,
+            },
+            dispatch,
+        ),
     };
 }
 

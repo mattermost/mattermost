@@ -79,6 +79,11 @@ describe('utils.makeAddLastViewAtToProfiles', () => {
         });
 
         const addLastViewAtToProfiles = makeAddLastViewAtToProfiles();
-        expect(addLastViewAtToProfiles(testState, [user1, user2, user3, user4])).toEqual([{...user1, last_viewed_at: 1}, {...user2, last_viewed_at: 2}, {...user3, last_viewed_at: 3}, {...user4, last_viewed_at: 0}]);
+        expect(addLastViewAtToProfiles(testState, [user1, user2, user3, user4])).toEqual([
+            {...user1, last_viewed_at: 1},
+            {...user2, last_viewed_at: 2},
+            {...user3, last_viewed_at: 3},
+            {...user4, last_viewed_at: 0},
+        ]);
     });
 });

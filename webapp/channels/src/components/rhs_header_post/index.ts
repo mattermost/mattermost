@@ -11,12 +11,7 @@ import {getCurrentTeam, getCurrentRelativeTeamUrl} from 'mattermost-redux/select
 import {makeGetThreadOrSynthetic} from 'mattermost-redux/selectors/entities/threads';
 import {getCurrentUserId, getCurrentUserMentionKeys} from 'mattermost-redux/selectors/entities/users';
 
-import {
-    setRhsExpanded,
-    closeRightHandSide,
-    toggleRhsExpanded,
-    goBack,
-} from 'actions/views/rhs';
+import {setRhsExpanded, closeRightHandSide, toggleRhsExpanded, goBack} from 'actions/views/rhs';
 import {getIsRhsExpanded} from 'selectors/rhs';
 import {getIsMobileView} from 'selectors/views/browser';
 

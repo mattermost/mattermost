@@ -23,18 +23,7 @@ type Props = {
 
 const isEligibleForClick = makeIsEligibleForClick('.hljs, code');
 
-function Panel({
-    children,
-    onClick,
-    hasError,
-    innerRef,
-    isHighlighted,
-    style,
-    className,
-    dataTestId,
-    dataPostId,
-    ariaLabel,
-}: Props) {
+function Panel({children, onClick, hasError, innerRef, isHighlighted, style, className, dataTestId, dataPostId, ariaLabel}: Props) {
     const handleOnClick = (e: React.MouseEvent<HTMLElement>) => {
         if (isEligibleForClick(e)) {
             onClick();

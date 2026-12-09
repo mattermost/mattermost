@@ -41,12 +41,8 @@ export default class SystemRolePermissionDropdown extends React.PureComponent<Pr
     renderOption = (label: JSX.Element, description: JSX.Element) => {
         return (
             <div className='PermissionSectionDropdownOptions'>
-                <div className='PermissionSectionDropdownOptions_label'>
-                    {label}
-                </div>
-                <div className='PermissionSectionDropdownOptions_description'>
-                    {description}
-                </div>
+                <div className='PermissionSectionDropdownOptions_label'>{label}</div>
+                <div className='PermissionSectionDropdownOptions_description'>{description}</div>
             </div>
         );
     };
@@ -77,7 +73,7 @@ export default class SystemRolePermissionDropdown extends React.PureComponent<Pr
         const canReadDescription = (
             <FormattedMessage
                 id={'admin.permissions.system_role_permissions.read.description'}
-                defaultMessage={'Can view this section but can\'t edit anything in it'}
+                defaultMessage={"Can view this section but can't edit anything in it"}
             />
         );
 
@@ -104,25 +100,26 @@ export default class SystemRolePermissionDropdown extends React.PureComponent<Pr
 
         let currentAccess = noAccessLabel;
         switch (this.props.access) {
-        case readAccess:
-            currentAccess = canReadLabel;
-            break;
-        case writeAccess:
-            currentAccess = canWriteLabel;
-            break;
-        case mixedAccess:
-            currentAccess = mixedAccessLabel;
-            break;
-        default:
-            currentAccess = noAccessLabel;
-            break;
+            case readAccess:
+                currentAccess = canReadLabel;
+                break;
+            case writeAccess:
+                currentAccess = canWriteLabel;
+                break;
+            case mixedAccess:
+                currentAccess = mixedAccessLabel;
+                break;
+            default:
+                currentAccess = noAccessLabel;
+                break;
         }
 
-        const ariaLabel = Utils.localizeMessage({id: 'admin.permissions.system_role_permissions.change_access', defaultMessage: 'Change role access on a system console section'});
+        const ariaLabel = Utils.localizeMessage({
+            id: 'admin.permissions.system_role_permissions.change_access',
+            defaultMessage: 'Change role access on a system console section',
+        });
         return (
-            <MenuWrapper
-                isDisabled={isDisabled}
-            >
+            <MenuWrapper isDisabled={isDisabled}>
                 <button
                     id={`systemRolePermissionDropdown${section.name}`}
                     className='PermissionSectionDropdownButton dropdown-toggle theme'
@@ -136,7 +133,7 @@ export default class SystemRolePermissionDropdown extends React.PureComponent<Pr
                         {currentAccess}
                     </div>
                     <div className='PermissionSectionDropdownButton_icon'>
-                        <DropdownIcon/>
+                        <DropdownIcon />
                     </div>
                 </button>
                 <Menu ariaLabel={ariaLabel}>

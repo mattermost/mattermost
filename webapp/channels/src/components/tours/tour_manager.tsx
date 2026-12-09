@@ -11,23 +11,10 @@ import {savePreferences as storeSavePreferences} from 'mattermost-redux/actions/
 import {getCurrentChannelId, getCurrentUserId} from 'mattermost-redux/selectors/entities/common';
 import {getInt} from 'mattermost-redux/selectors/entities/preferences';
 
-import {
-    getLastStep,
-    isKeyPressed,
-    KeyCodes,
-    useGetTourSteps,
-    useHandleNavigationAndExtraActions,
-} from 'components/tours';
-import type {
-    ActionType,
-    ChannelsTourTipManager} from 'components/tours';
+import {getLastStep, isKeyPressed, KeyCodes, useGetTourSteps, useHandleNavigationAndExtraActions} from 'components/tours';
+import type {ActionType, ChannelsTourTipManager} from 'components/tours';
 
-import {
-    AutoTourStatus,
-    FINISHED,
-    SKIPPED,
-    TTNameMapToATStatusKey,
-} from './constant';
+import {AutoTourStatus, FINISHED, SKIPPED, TTNameMapToATStatusKey} from './constant';
 
 export const useTourTipManager = (tourCategory: string): ChannelsTourTipManager => {
     const [show, setShow] = useState(false);
@@ -55,7 +42,10 @@ export const useTourTipManager = (tourCategory: string): ChannelsTourTipManager 
                     user_id: currentUserId,
                     category: tourCategory,
                     name: TTNameMapToATStatusKey[tourCategory],
-                    value: (autoTour && !(eventSource === 'skipped' || eventSource === 'dismiss') ? AutoTourStatus.ENABLED : AutoTourStatus.DISABLED).toString(),
+                    value: (autoTour && !(eventSource === 'skipped' || eventSource === 'dismiss')
+                        ? AutoTourStatus.ENABLED
+                        : AutoTourStatus.DISABLED
+                    ).toString(),
                 },
             ];
             dispatch(storeSavePreferences(currentUserId, preferences));
@@ -80,64 +70,85 @@ export const useTourTipManager = (tourCategory: string): ChannelsTourTipManager 
         setShow(false);
     }, []);
 
-    const handleOpen = useCallback((e: React.MouseEvent): void => {
-        handleEventPropagationAndDefault(e);
-        setShow(true);
-    }, [isAutoTourEnabled]);
-
-    const handleSavePreferences = useCallback((nextStep: boolean | number): void => {
-        let stepValue = currentStep;
-        let type: ActionType;
-        if (nextStep === true) {
-            stepValue += 1;
-            type = 'next';
-        } else if (nextStep === false) {
-            stepValue -= 1;
-            type = 'prev';
-        } else {
-            stepValue = nextStep;
-            type = 'jump';
-        }
-        handleHide();
-        handleSaveDataAndTrackEvent(stepValue, type);
-        handleActions(stepValue, currentStep);
-    }, [currentStep, handleHide, handleSaveDataAndTrackEvent, handleActions]);
-
-    const handleDismiss = useCallback((e: React.MouseEvent): void => {
-        handleEventPropagationAndDefault(e);
-        handleHide();
-        handleSaveDataAndTrackEvent(currentStep, 'dismiss', false);
-    }, [handleSaveDataAndTrackEvent, handleHide]);
-
-    const handlePrevious = useCallback((e: React.MouseEvent): void => {
-        handleEventPropagationAndDefault(e);
-        handleSavePreferences(false);
-    }, [handleSavePreferences]);
-
-    const handleNext = useCallback((e?: React.MouseEvent): void => {
-        if (e) {
+    const handleOpen = useCallback(
+        (e: React.MouseEvent): void => {
             handleEventPropagationAndDefault(e);
-        }
-        if (getLastStep(tourSteps) === currentStep) {
-            handleSavePreferences(FINISHED);
-        } else {
-            handleSavePreferences(true);
-        }
-    }, [handleSavePreferences]);
+            setShow(true);
+        },
+        [isAutoTourEnabled],
+    );
 
-    const handleJump = useCallback((e: React.MouseEvent, jumpStep: number): void => {
-        if (e) {
+    const handleSavePreferences = useCallback(
+        (nextStep: boolean | number): void => {
+            let stepValue = currentStep;
+            let type: ActionType;
+            if (nextStep === true) {
+                stepValue += 1;
+                type = 'next';
+            } else if (nextStep === false) {
+                stepValue -= 1;
+                type = 'prev';
+            } else {
+                stepValue = nextStep;
+                type = 'jump';
+            }
+            handleHide();
+            handleSaveDataAndTrackEvent(stepValue, type);
+            handleActions(stepValue, currentStep);
+        },
+        [currentStep, handleHide, handleSaveDataAndTrackEvent, handleActions],
+    );
+
+    const handleDismiss = useCallback(
+        (e: React.MouseEvent): void => {
             handleEventPropagationAndDefault(e);
-        }
-        handleSavePreferences(jumpStep);
-    }, [handleSavePreferences]);
+            handleHide();
+            handleSaveDataAndTrackEvent(currentStep, 'dismiss', false);
+        },
+        [handleSaveDataAndTrackEvent, handleHide],
+    );
 
-    const handleSkip = useCallback((e: React.MouseEvent): void => {
-        handleEventPropagationAndDefault(e);
-        handleHide();
-        handleSaveDataAndTrackEvent(SKIPPED, 'skipped', false);
-        handleActions(SKIPPED, currentStep);
-    }, [handleSaveDataAndTrackEvent, handleHide]);
+    const handlePrevious = useCallback(
+        (e: React.MouseEvent): void => {
+            handleEventPropagationAndDefault(e);
+            handleSavePreferences(false);
+        },
+        [handleSavePreferences],
+    );
+
+    const handleNext = useCallback(
+        (e?: React.MouseEvent): void => {
+            if (e) {
+                handleEventPropagationAndDefault(e);
+            }
+            if (getLastStep(tourSteps) === currentStep) {
+                handleSavePreferences(FINISHED);
+            } else {
+                handleSavePreferences(true);
+            }
+        },
+        [handleSavePreferences],
+    );
+
+    const handleJump = useCallback(
+        (e: React.MouseEvent, jumpStep: number): void => {
+            if (e) {
+                handleEventPropagationAndDefault(e);
+            }
+            handleSavePreferences(jumpStep);
+        },
+        [handleSavePreferences],
+    );
+
+    const handleSkip = useCallback(
+        (e: React.MouseEvent): void => {
+            handleEventPropagationAndDefault(e);
+            handleHide();
+            handleSaveDataAndTrackEvent(SKIPPED, 'skipped', false);
+            handleActions(SKIPPED, currentStep);
+        },
+        [handleSaveDataAndTrackEvent, handleHide],
+    );
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent): void => {
@@ -146,8 +157,7 @@ export const useTourTipManager = (tourCategory: string): ChannelsTourTipManager 
             }
         };
         window.addEventListener('keydown', handleKeyDown);
-        return () =>
-            window.removeEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
     }, [handleNext, show]);
 
     return {

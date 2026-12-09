@@ -37,4 +37,3 @@ export function getServerLimits(): ActionFuncAsync<ServerLimits> {
         return {data};
     };
 }
-

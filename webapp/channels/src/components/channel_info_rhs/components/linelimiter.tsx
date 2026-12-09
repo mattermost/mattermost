@@ -31,7 +31,7 @@ const LineLimiterBase = ({children, maxLines, lineHeight, moreText, lessText, er
 
         const contentHeight = ref.current.scrollHeight;
         const margin = maxLineHeight * errorMargin;
-        if (contentHeight > (maxLineHeight + margin)) {
+        if (contentHeight > maxLineHeight + margin) {
             setNeedLimiter(true);
 
             if (open) {
@@ -97,7 +97,7 @@ const LineLimiter = styled(LineLimiterBase)<LineLimiterProps>`
         .emoticon {
             max-height: ${(props) => props.lineHeight}px;
             min-height: ${(props) => props.lineHeight}px;
-         }
+        }
     }
 
     .markdown-inline-img__container img.markdown-inline-img {
@@ -107,7 +107,7 @@ const LineLimiter = styled(LineLimiterBase)<LineLimiterProps>`
     }
 
     & > * {
-       overflow: hidden;
+        overflow: hidden;
     }
 `;
 

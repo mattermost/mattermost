@@ -31,7 +31,7 @@ export const ChannelsSettings = ({siteName}: Props) => {
                         subtitle={defineMessage({id: 'admin.channel_settings.description', defaultMessage: 'Manage channel settings.'})}
                         subtitleValues={{startCount: 0, endCount: 1, total: 0}}
                     >
-                        <ChannelsList/>
+                        <ChannelsList />
                     </AdminPanel>
                 </div>
             </div>

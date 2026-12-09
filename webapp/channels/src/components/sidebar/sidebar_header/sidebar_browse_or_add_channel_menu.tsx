@@ -73,14 +73,14 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
             <Menu.Item
                 id='createNewChannelMenuItem'
                 onClick={props.onCreateNewChannelClick}
-                leadingElement={<PlusIcon size={18}/>}
-                labels={(
+                leadingElement={<PlusIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebarLeft.browserOrCreateChannelMenu.createNewChannelMenuItem.primaryLabel'
                         defaultMessage='Create new channel'
                     />
-                )}
-                trailingElements={showCreateAndJoinChannelsTutorialTip && <CreateAndJoinChannelsTour/>}
+                }
+                trailingElements={showCreateAndJoinChannelsTutorialTip && <CreateAndJoinChannelsTour />}
                 aria-haspopup='true'
             />
         );
@@ -92,8 +92,8 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
             <Menu.Item
                 id='browseChannelsMenuItem'
                 onClick={props.onBrowseChannelClick}
-                leadingElement={<GlobeIcon size={18}/>}
-                labels={<FormattedMessage {...browseMessages[productRailKind]}/>}
+                leadingElement={<GlobeIcon size={18} />}
+                labels={<FormattedMessage {...browseMessages[productRailKind]} />}
                 aria-haspopup='true'
             />
         );
@@ -103,13 +103,13 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
         <Menu.Item
             id='openDirectMessageMenuItem'
             onClick={props.onOpenDirectMessageClick}
-            leadingElement={<AccountOutlineIcon size={18}/>}
-            labels={(
+            leadingElement={<AccountOutlineIcon size={18} />}
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.browserOrCreateChannelMenu.openDirectMessageMenuItem.primaryLabel'
                     defaultMessage='Open a direct message'
                 />
-            )}
+            }
             aria-haspopup='true'
         />
     );
@@ -120,13 +120,13 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
             <Menu.Item
                 id='createUserGroupMenuItem'
                 onClick={props.onCreateNewUserGroupClick}
-                leadingElement={<AccountMultiplePlusOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<AccountMultiplePlusOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebarLeft.browserOrCreateChannelMenu.createUserGroupMenuItem.primaryLabel'
                         defaultMessage='Create new user group'
                     />
-                )}
+                }
                 aria-haspopup='true'
             />
         );
@@ -138,13 +138,13 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
             <Menu.Item
                 id='createCategoryMenuItem'
                 onClick={props.onCreateNewCategoryClick}
-                leadingElement={<FolderPlusOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<FolderPlusOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='sidebarLeft.browserOrCreateChannelMenu.createCategoryMenuItem.primaryLabel'
                         defaultMessage='Create new category'
                     />
-                )}
+                }
                 aria-haspopup='true'
             />
         );
@@ -154,8 +154,8 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
         <Menu.Item
             id='invitePeopleMenuItem'
             onClick={props.onInvitePeopleClick}
-            leadingElement={<AccountPlusOutlineIcon size={18}/>}
-            labels={(
+            leadingElement={<AccountPlusOutlineIcon size={18} />}
+            labels={
                 <>
                     <FormattedMessage
                         id='sidebarLeft.browserOrCreateChannelMenu.invitePeopleMenuItem.primaryLabel'
@@ -166,8 +166,8 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
                         defaultMessage='Add people to the team'
                     />
                 </>
-            )}
-            trailingElements={showInvitePeopleTutorialTip && <InvitePeopleTour/>}
+            }
+            trailingElements={showInvitePeopleTutorialTip && <InvitePeopleTour />}
             aria-haspopup='true'
         />
     );
@@ -205,7 +205,7 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
                     defaultMessage: 'Browse or create channels',
                 }),
                 as: BrowseOrAddChannelMenuTrigger,
-                children: <Icon glyph={<PlusIcon/>}/>,
+                children: <Icon glyph={<PlusIcon />} />,
             }}
             menuButtonTooltip={{
                 text: formatMessage({id: 'sidebarLeft.browserOrCreateChannelMenuButton.label', defaultMessage: 'Browse or create channels'}),
@@ -221,11 +221,9 @@ export default function SidebarBrowserOrAddChannelMenu(props: Props) {
             {createDirectMessageMenuItem}
             {createUserGroupMenuItem}
             {pluggableMenuItems}
-            {Boolean(createNewCategoryMenuItem) &&
-                <Menu.Separator/>
-            }
+            {Boolean(createNewCategoryMenuItem) && <Menu.Separator />}
             {createNewCategoryMenuItem}
-            <Menu.Separator/>
+            <Menu.Separator />
             {invitePeopleMenuItem}
         </Menu.Container>
     );

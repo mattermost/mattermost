@@ -13,7 +13,6 @@ import {channelKindMessages} from 'utils/channel_kind_messages';
 import type {ChannelKind} from 'types/store/plugins';
 
 interface Props extends Menu.FirstMenuItemProps {
-
     /** Names it Close Board for a board. */
     kind?: ChannelKind;
 }
@@ -22,7 +21,7 @@ const CloseChannel = ({kind = 'channel', ...rest}: Props): JSX.Element => {
     return (
         <Menu.Item
             onClick={goToLastViewedChannel}
-            labels={<FormattedMessage {...channelKindMessages.closeChannel[kind]}/>}
+            labels={<FormattedMessage {...channelKindMessages.closeChannel[kind]} />}
             {...rest}
         />
     );

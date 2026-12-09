@@ -16,7 +16,7 @@ import type {GlobalState} from 'types/store';
 import MarketplaceModal from './marketplace_modal';
 
 jest.mock('actions/marketplace', () => ({
-    ...jest.requireActual('actions/marketplace') as typeof import('actions/marketplace'),
+    ...(jest.requireActual('actions/marketplace') as typeof import('actions/marketplace')),
     fetchListing: jest.fn(),
 }));
 
@@ -116,10 +116,7 @@ describe('components/marketplace/', () => {
     });
 
     test('should render default', async () => {
-        renderWithContext(
-            <MarketplaceModal/>,
-            mockState,
-        );
+        renderWithContext(<MarketplaceModal />, mockState);
 
         expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
 
@@ -129,10 +126,7 @@ describe('components/marketplace/', () => {
     test('should render with error banner', async () => {
         mockFetchListingError();
 
-        renderWithContext(
-            <MarketplaceModal/>,
-            mockState,
-        );
+        renderWithContext(<MarketplaceModal />, mockState);
 
         await waitForListingToLoad();
 
@@ -140,15 +134,9 @@ describe('components/marketplace/', () => {
     });
 
     test('hides search and shows web marketplace banner', async () => {
-        mockState.views.marketplace.plugins = [
-            samplePlugin,
-            sampleInstalledPlugin,
-        ];
+        mockState.views.marketplace.plugins = [samplePlugin, sampleInstalledPlugin];
 
-        const {baseElement} = renderWithContext(
-            <MarketplaceModal/>,
-            mockState,
-        );
+        const {baseElement} = renderWithContext(<MarketplaceModal />, mockState);
 
         await waitForListingToLoad();
 
@@ -159,10 +147,7 @@ describe('components/marketplace/', () => {
     test("doesn't show web marketplace banner for Cloud", async () => {
         mockState.entities.general.license.Cloud = 'true';
 
-        renderWithContext(
-            <MarketplaceModal/>,
-            mockState,
-        );
+        renderWithContext(<MarketplaceModal />, mockState);
 
         await waitForListingToLoad();
 

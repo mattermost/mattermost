@@ -31,4 +31,3 @@ export function generateMfaSecret(): ActionFuncAsync<MfaSecret> {
         return dispatch(UserActions.generateMfaSecret(currentUserId));
     };
 }
-

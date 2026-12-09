@@ -7,7 +7,25 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import {renderWithContext, screen} from 'tests/react_testing_utils';
 
-import {TestButton, celPrefixForField, excludeHiddenNativeFields, excludeSessionAttributes, hasUsableAttributes, isSimpleCondition, isSimpleExpression, mergeSessionAttributes, referencesResourceAttributes, toCELEditorAttributes, allowedOperatorLabelsForField, defaultOperatorForField, isNativeBooleanField, isFieldAdvertisedOperator, isNativeMethodOperator, isValidYoungerThanDaysValue, OperatorLabel} from './shared';
+import {
+    TestButton,
+    celPrefixForField,
+    excludeHiddenNativeFields,
+    excludeSessionAttributes,
+    hasUsableAttributes,
+    isSimpleCondition,
+    isSimpleExpression,
+    mergeSessionAttributes,
+    referencesResourceAttributes,
+    toCELEditorAttributes,
+    allowedOperatorLabelsForField,
+    defaultOperatorForField,
+    isNativeBooleanField,
+    isFieldAdvertisedOperator,
+    isNativeMethodOperator,
+    isValidYoungerThanDaysValue,
+    OperatorLabel,
+} from './shared';
 
 import {fixture} from '../cel_expression_test_fixtures';
 
@@ -43,7 +61,7 @@ describe('TestButton', () => {
     });
 
     test('should render test button with correct text and icon', () => {
-        renderWithContext(<TestButton {...baseProps}/>, {});
+        renderWithContext(<TestButton {...baseProps} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         expect(button).toBeInTheDocument();
@@ -73,7 +91,7 @@ describe('TestButton', () => {
     });
 
     test('should be enabled and clickable when disabled is false', () => {
-        renderWithContext(<TestButton {...baseProps}/>, {});
+        renderWithContext(<TestButton {...baseProps} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         expect(button).not.toBeDisabled();
@@ -86,14 +104,14 @@ describe('TestButton', () => {
             disabled: true,
         };
 
-        renderWithContext(<TestButton {...props}/>, {});
+        renderWithContext(<TestButton {...props} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         expect(button).toBeDisabled();
     });
 
     test('should call onClick when clicked and not disabled', () => {
-        renderWithContext(<TestButton {...baseProps}/>, {});
+        renderWithContext(<TestButton {...baseProps} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         button.click();
@@ -107,7 +125,7 @@ describe('TestButton', () => {
             disabled: true,
         };
 
-        renderWithContext(<TestButton {...props}/>, {});
+        renderWithContext(<TestButton {...props} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         button.click();
@@ -116,7 +134,7 @@ describe('TestButton', () => {
     });
 
     test('should not show tooltip when not disabled', () => {
-        renderWithContext(<TestButton {...baseProps}/>, {});
+        renderWithContext(<TestButton {...baseProps} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
 
@@ -131,7 +149,7 @@ describe('TestButton', () => {
             disabled: true,
         };
 
-        renderWithContext(<TestButton {...props}/>, {});
+        renderWithContext(<TestButton {...props} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
 
@@ -148,7 +166,7 @@ describe('TestButton', () => {
             disabledTooltip: tooltipMessage,
         };
 
-        renderWithContext(<TestButton {...props}/>, {});
+        renderWithContext(<TestButton {...props} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         expect(button).toBeDisabled();
@@ -166,7 +184,7 @@ describe('TestButton', () => {
             disabledTooltip: tooltipMessage,
         };
 
-        renderWithContext(<TestButton {...props}/>, {});
+        renderWithContext(<TestButton {...props} />, {});
 
         // Since WithTooltip is complex and uses floating-ui, we mainly test that
         // the tooltip wrapper is present when needed
@@ -184,7 +202,7 @@ describe('TestButton', () => {
             disabledTooltip: '',
         };
 
-        renderWithContext(<TestButton {...props}/>, {});
+        renderWithContext(<TestButton {...props} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         expect(button).toBeDisabled();
@@ -200,7 +218,7 @@ describe('TestButton', () => {
             disabledTooltip: undefined,
         };
 
-        renderWithContext(<TestButton {...props}/>, {});
+        renderWithContext(<TestButton {...props} />, {});
 
         const button = screen.getByRole('button', {name: /test access rule/i});
         expect(button).toBeDisabled();
@@ -461,9 +479,7 @@ describe('hasUsableAttributes', () => {
     });
 
     test('should return true for native attributes regardless of sync/managed flags', () => {
-        const userAttributes: UserPropertyField[] = [
-            makeField('email', {native: true, operators: ['==', '!=']}),
-        ];
+        const userAttributes: UserPropertyField[] = [makeField('email', {native: true, operators: ['==', '!=']})];
 
         expect(hasUsableAttributes(userAttributes, false)).toBe(true);
     });
@@ -553,19 +569,13 @@ describe('excludeSessionAttributes', () => {
     });
 
     test('returns the list unchanged when no session attributes are present', () => {
-        const fields = [
-            makeField('department', 'user'),
-            makeField('location', 'user'),
-        ];
+        const fields = [makeField('department', 'user'), makeField('location', 'user')];
 
         expect(excludeSessionAttributes(fields)).toEqual(fields);
     });
 
     test('returns an empty array when every field is a session attribute', () => {
-        const fields = [
-            makeField('ip_address', 'session'),
-            makeField('network_name', 'session'),
-        ];
+        const fields = [makeField('ip_address', 'session'), makeField('network_name', 'session')];
 
         expect(excludeSessionAttributes(fields)).toEqual([]);
     });
@@ -752,12 +762,7 @@ describe('isSimpleExpression on server-serialized bodies', () => {
         expect(isSimpleExpression(fixture(name).expression)).toBe(true);
     });
 
-    it.each([
-        'b masking on GET',
-        'b masking off GET',
-        'c masking on GET',
-        'c masking off GET',
-    ])('%s is not simple', (name) => {
+    it.each(['b masking on GET', 'b masking off GET', 'c masking on GET', 'c masking off GET'])('%s is not simple', (name) => {
         expect(isSimpleExpression(fixture(name).expression)).toBe(false);
     });
 });
@@ -795,12 +800,7 @@ describe('toCELEditorAttributes', () => {
             updated_by: '',
         };
 
-        const fields = [
-            makeField('email', {native: true, operators: ['==']}),
-            makeField('unsafe', {}),
-            makeField('synced', {ldap: 'ldap_field'}),
-            owned,
-        ];
+        const fields = [makeField('email', {native: true, operators: ['==']}), makeField('unsafe', {}), makeField('synced', {ldap: 'ldap_field'}), owned];
 
         expect(toCELEditorAttributes(fields, false)).toEqual([
             {attribute: 'email', values: [], isNative: true, objectType: 'user'},
@@ -810,10 +810,7 @@ describe('toCELEditorAttributes', () => {
     });
 
     test('keeps all CPA when user-managed attributes are enabled', () => {
-        const fields = [
-            makeField('email', {native: true, operators: ['==']}),
-            makeField('unsafe', {}),
-        ];
+        const fields = [makeField('email', {native: true, operators: ['==']}), makeField('unsafe', {})];
 
         expect(toCELEditorAttributes(fields, true)).toEqual([
             {attribute: 'email', values: [], isNative: true, objectType: 'user'},
@@ -850,7 +847,17 @@ describe('allowedOperatorLabelsForField / defaultOperatorForField', () => {
 
 describe('isNativeBooleanField', () => {
     test('true for a native select with true/false options', () => {
-        const field = makeField('verified', {native: true, options: [{id: '1', name: 'true'}, {id: '2', name: 'false'}]}, 'select');
+        const field = makeField(
+            'verified',
+            {
+                native: true,
+                options: [
+                    {id: '1', name: 'true'},
+                    {id: '2', name: 'false'},
+                ],
+            },
+            'select',
+        );
         expect(isNativeBooleanField(field)).toBe(true);
     });
 
@@ -860,7 +867,16 @@ describe('isNativeBooleanField', () => {
     });
 
     test('false for a non-native select with true/false options', () => {
-        const field = makeField('flag', {options: [{id: '1', name: 'true'}, {id: '2', name: 'false'}]}, 'select');
+        const field = makeField(
+            'flag',
+            {
+                options: [
+                    {id: '1', name: 'true'},
+                    {id: '2', name: 'false'},
+                ],
+            },
+            'select',
+        );
         expect(isNativeBooleanField(field)).toBe(false);
     });
 });
@@ -876,11 +892,7 @@ describe('isValidYoungerThanDaysValue', () => {
 });
 
 describe('isFieldAdvertisedOperator', () => {
-    test.each([
-        OperatorLabel.IN_CIDR,
-        OperatorLabel.VERSION_IS,
-        OperatorLabel.VERSION_GREATER_THAN,
-    ])('true for field-advertised operator %p', (op) => {
+    test.each([OperatorLabel.IN_CIDR, OperatorLabel.VERSION_IS, OperatorLabel.VERSION_GREATER_THAN])('true for field-advertised operator %p', (op) => {
         expect(isFieldAdvertisedOperator(op)).toBe(true);
     });
 
@@ -894,9 +906,12 @@ describe('isNativeMethodOperator', () => {
         expect(isNativeMethodOperator(OperatorLabel.YOUNGER_THAN)).toBe(true);
     });
 
-    test.each([OperatorLabel.IS, OperatorLabel.IS_NOT, OperatorLabel.IN, OperatorLabel.STARTS_WITH, OperatorLabel.HAS_ANY_OF, OperatorLabel.IS_AT_LEAST])('false for non-native operator %p', (op) => {
-        expect(isNativeMethodOperator(op)).toBe(false);
-    });
+    test.each([OperatorLabel.IS, OperatorLabel.IS_NOT, OperatorLabel.IN, OperatorLabel.STARTS_WITH, OperatorLabel.HAS_ANY_OF, OperatorLabel.IS_AT_LEAST])(
+        'false for non-native operator %p',
+        (op) => {
+            expect(isNativeMethodOperator(op)).toBe(false);
+        },
+    );
 
     test('false for an unknown operator token', () => {
         expect(isNativeMethodOperator('not an operator')).toBe(false);

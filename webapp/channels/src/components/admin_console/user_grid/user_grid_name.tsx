@@ -13,9 +13,7 @@ type Props = {
     user: UserProfile;
 };
 
-const UserGridName = ({
-    user,
-}: Props) => {
+const UserGridName = ({user}: Props) => {
     return (
         <div className='UserGrid_nameRow'>
             <ProfilePicture
@@ -28,9 +26,7 @@ const UserGridName = ({
                 className='UserGrid_name'
                 data-testid='userGrid-name'
             >
-                <span data-testid='userGrid-displayName'>
-                    {`${user.username} - ${user.first_name} ${user.last_name}`}
-                </span>
+                <span data-testid='userGrid-displayName'>{`${user.username} - ${user.first_name} ${user.last_name}`}</span>
                 <span
                     className='ug-email'
                     data-testid='userGrid-email'

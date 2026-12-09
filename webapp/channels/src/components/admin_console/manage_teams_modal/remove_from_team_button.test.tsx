@@ -14,17 +14,13 @@ describe('RemoveFromTeamButton', () => {
     };
 
     test('should render init', () => {
-        renderWithContext(
-            <RemoveFromTeamButton {...baseProps}/>,
-        );
+        renderWithContext(<RemoveFromTeamButton {...baseProps} />);
 
         expect(screen.getByRole('button', {name: 'Remove from Team'})).toBeInTheDocument();
     });
 
     test('should call handleRemoveUserFromTeam on button click', async () => {
-        renderWithContext(
-            <RemoveFromTeamButton {...baseProps}/>,
-        );
+        renderWithContext(<RemoveFromTeamButton {...baseProps} />);
         await userEvent.click(screen.getByRole('button', {name: 'Remove from Team'}));
         expect(baseProps.handleRemoveUserFromTeam).toHaveBeenCalledTimes(1);
     });

@@ -67,9 +67,11 @@ describe('components/CopyButton', () => {
 
     test('should only confirm the copy once the clipboard write finishes', async () => {
         let finishWrite: () => void = () => {};
-        writeText.mockReturnValue(new Promise<void>((resolve) => {
-            finishWrite = resolve;
-        }));
+        writeText.mockReturnValue(
+            new Promise<void>((resolve) => {
+                finishWrite = resolve;
+            }),
+        );
         renderWithContext(
             <CopyButton
                 content='secret-token'
@@ -89,7 +91,7 @@ describe('components/CopyButton', () => {
     });
 
     test('should label the inline code block control by content type and confirm a copy', async () => {
-        const {rerender} = renderWithContext(<CopyButton content='const a = 1;'/>);
+        const {rerender} = renderWithContext(<CopyButton content='const a = 1;' />);
 
         expect(screen.getByRole('button', {name: 'Copy code'})).toBeInTheDocument();
 

@@ -28,9 +28,7 @@ jest.mock('components/alert_banner', () => (props: {message: React.ReactNode; on
     </div>
 ));
 
-jest.mock('components/external_link', () => ({children, href}: {children: React.ReactNode; href: string}) => (
-    <a href={href}>{children}</a>
-));
+jest.mock('components/external_link', () => ({children, href}: {children: React.ReactNode; href: string}) => <a href={href}>{children}</a>);
 
 jest.mock('components/widgets/loading/loading_spinner', () => () => <div>{'Loading...'}</div>);
 
@@ -63,7 +61,7 @@ describe('components/CommercialSupportModal', () => {
     };
 
     test('should render packet content checkboxes with mandatory disabled', () => {
-        renderWithContext(<CommercialSupportModal {...baseProps}/>);
+        renderWithContext(<CommercialSupportModal {...baseProps} />);
 
         const basicContents = screen.getByRole('checkbox', {name: 'Basic contents'});
         const serverLogs = screen.getByRole('checkbox', {name: 'Server logs'});
@@ -75,7 +73,7 @@ describe('components/CommercialSupportModal', () => {
     });
 
     test('should toggle optional packet content checkbox', async () => {
-        renderWithContext(<CommercialSupportModal {...baseProps}/>);
+        renderWithContext(<CommercialSupportModal {...baseProps} />);
 
         const user = userEvent.setup();
         const serverLogs = screen.getByRole('checkbox', {name: 'Server logs'});
@@ -97,7 +95,7 @@ describe('components/CommercialSupportModal', () => {
             ],
         };
         renderWithContext(
-            <CommercialSupportModal {...props}/>,
+            <CommercialSupportModal {...props} />,
             {},
             {
                 intlMessages: {
@@ -117,12 +115,9 @@ describe('components/CommercialSupportModal', () => {
     test('should describe built-in options and leave plugin options without a description', () => {
         const props = {
             ...baseProps,
-            packetContents: [
-                ...baseProps.packetContents,
-                {id: 'com.mattermost.calls', label: 'Calls plugin', selected: false, mandatory: false},
-            ],
+            packetContents: [...baseProps.packetContents, {id: 'com.mattermost.calls', label: 'Calls plugin', selected: false, mandatory: false}],
         };
-        renderWithContext(<CommercialSupportModal {...props}/>);
+        renderWithContext(<CommercialSupportModal {...props} />);
 
         expect(screen.getByRole('checkbox', {name: 'Basic contents'})).toHaveAccessibleDescription(
             '(required) Server version, license details, system diagnostics, sanitized configuration, usage counts, job status, permissions, plugin list, database schema, and performance profiles. Does not include message content.',
@@ -137,10 +132,10 @@ describe('components/CommercialSupportModal', () => {
     });
 
     test('should expand and collapse the list of what Basic contents includes', async () => {
-        renderWithContext(<CommercialSupportModal {...baseProps}/>);
+        renderWithContext(<CommercialSupportModal {...baseProps} />);
 
         const user = userEvent.setup();
-        const toggle = screen.getByRole('button', {name: 'What\'s included'});
+        const toggle = screen.getByRole('button', {name: "What's included"});
 
         expect(toggle).toHaveAttribute('aria-expanded', 'false');
         expect(screen.queryByRole('list')).not.toBeInTheDocument();
@@ -192,7 +187,8 @@ describe('components/CommercialSupportModal', () => {
         };
 
         const genericError = 'Unable to download the Support Packet. Please try again.';
-        const clientError = (message: string, detailedError?: string) => new ClientError('http://localhost:8065', {message, detailed_error: detailedError, url: ''});
+        const clientError = (message: string, detailedError?: string) =>
+            new ClientError('http://localhost:8065', {message, detailed_error: detailedError, url: ''});
 
         test('should request the selected contents', async () => {
             const user = userEvent.setup();
@@ -263,9 +259,11 @@ describe('components/CommercialSupportModal', () => {
 
         test('should still save the file when the modal is closed during the download', async () => {
             let resolve: (packet: {blob: Blob; filename: string}) => void = () => {};
-            getSupportPacket.mockReturnValue(new Promise((r) => {
-                resolve = r;
-            }));
+            getSupportPacket.mockReturnValue(
+                new Promise((r) => {
+                    resolve = r;
+                }),
+            );
 
             const ref = React.createRef<CommercialSupportModal>();
             const user = userEvent.setup();
@@ -289,10 +287,12 @@ describe('components/CommercialSupportModal', () => {
 
         test('should still save the file when the modal unmounts during the download', async () => {
             let resolve: (packet: {blob: Blob; filename: string}) => void = () => {};
-            getSupportPacket.mockReturnValue(new Promise((r) => {
-                resolve = r;
-            }));
-            const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function(this: HTMLAnchorElement) {
+            getSupportPacket.mockReturnValue(
+                new Promise((r) => {
+                    resolve = r;
+                }),
+            );
+            const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
                 expect(this.getAttribute('download')).toBe('packet.zip');
             });
 
@@ -338,7 +338,7 @@ describe('components/CommercialSupportModal', () => {
     });
 
     test('should link to the support portal when not on Cloud', () => {
-        renderWithContext(<CommercialSupportModal {...baseProps}/>);
+        renderWithContext(<CommercialSupportModal {...baseProps} />);
 
         expect(screen.getByRole('link', {name: 'submit a support ticket'})).toHaveAttribute('href', 'https://support.mattermost.com/hc/en-us/requests/new');
     });
@@ -364,7 +364,7 @@ describe('components/CommercialSupportModal', () => {
         };
 
         test('should show the banner with a link to the logging settings when file logging is off', () => {
-            renderWithContext(<ConnectedCommercialSupportModal onExited={jest.fn()}/>, getState());
+            renderWithContext(<ConnectedCommercialSupportModal onExited={jest.fn()} />, getState());
 
             expect(screen.getByText(bannerText)).toBeInTheDocument();
             expect(screen.getByRole('link', {name: 'here'})).toHaveAttribute('href', '/admin_console/environment/logging');
@@ -375,7 +375,7 @@ describe('components/CommercialSupportModal', () => {
             ['file logging is on at DEBUG level', {enableFile: 'true', fileLevel: 'DEBUG'}, false],
             ['the server is on Cloud', {isCloud: true}, false],
         ])('should set banner visibility correctly when %s', (_, state, shown) => {
-            renderWithContext(<ConnectedCommercialSupportModal onExited={jest.fn()}/>, getState(state));
+            renderWithContext(<ConnectedCommercialSupportModal onExited={jest.fn()} />, getState(state));
 
             expect(Boolean(screen.queryByText(bannerText))).toBe(shown);
         });

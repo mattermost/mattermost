@@ -43,7 +43,8 @@ const ManageTeamsDropdown = (props: Props) => {
                 <FormattedMessage
                     id='admin.manage_teams.makeAdminError'
                     defaultMessage='Unable to make user a team admin.'
-                />);
+                />,
+            );
         } else {
             props.onMemberChange(props.teamMember.team_id);
         }
@@ -95,7 +96,7 @@ const ManageTeamsDropdown = (props: Props) => {
                 children: (
                     <>
                         <span>{title} </span>
-                        <DropdownIcon/>
+                        <DropdownIcon />
                     </>
                 ),
             }}

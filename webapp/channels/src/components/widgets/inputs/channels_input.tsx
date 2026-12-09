@@ -7,14 +7,7 @@ import type {ComponentProps, RefObject} from 'react';
 import type {MessageDescriptor} from 'react-intl';
 import {FormattedMessage, defineMessages} from 'react-intl';
 import {components} from 'react-select';
-import type {
-    InputActionMeta,
-    SelectInstance,
-    MultiValue,
-    GroupBase,
-    MultiValueRemoveProps,
-    SelectComponentsConfig,
-} from 'react-select';
+import type {InputActionMeta, SelectInstance, MultiValue, GroupBase, MultiValueRemoveProps, SelectComponentsConfig} from 'react-select';
 import AsyncSelect from 'react-select/async';
 
 import type {Channel} from '@mattermost/types/channels';
@@ -102,13 +95,9 @@ export default class ChannelsInput<T extends Channel> extends React.PureComponen
     };
 
     loadingMessage = () => {
-        const text = (
-            <FormattedMessage
-                {...this.props.loadingMessage}
-            />
-        );
+        const text = <FormattedMessage {...this.props.loadingMessage} />;
 
-        return (<LoadingSpinner text={text}/>);
+        return <LoadingSpinner text={text} />;
     };
 
     NoOptionsMessage = (props: Record<string, any>) => {
@@ -130,15 +119,18 @@ export default class ChannelsInput<T extends Channel> extends React.PureComponen
     };
 
     formatOptionLabel = (channel: T) => {
-        let icon = <PublicChannelIcon className='public-channel-icon'/>;
+        let icon = <PublicChannelIcon className='public-channel-icon' />;
         if (channel.type === Constants.PRIVATE_CHANNEL) {
-            icon = <PrivateChannelIcon className='private-channel-icon'/>;
+            icon = <PrivateChannelIcon className='private-channel-icon' />;
         }
         return (
             <>
                 {icon}
                 {channel.display_name}
-                <span className='channel-name'>{'~'}{channel.name}</span>
+                <span className='channel-name'>
+                    {'~'}
+                    {channel.name}
+                </span>
             </>
         );
     };
@@ -153,9 +145,7 @@ export default class ChannelsInput<T extends Channel> extends React.PureComponen
     MultiValueRemove = (props: MultiValueRemoveProps<T, boolean, GroupBase<T>>) => {
         const {innerProps, children} = props;
 
-        return (<div {...innerProps}>
-            {children || <CloseCircleSolidIcon/>}
-        </div>);
+        return <div {...innerProps}>{children || <CloseCircleSolidIcon />}</div>;
     };
 
     components: Partial<SelectComponentsConfig<T, true, GroupBase<T>>> = {

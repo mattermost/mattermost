@@ -44,18 +44,19 @@ const hoverMeItem = {
     sortOrder: 1,
 };
 
-const stateWithPluginItems = (items: unknown[]) => ({
-    entities: {
-        general: {config: {}},
-        preferences: {myPreferences: {}},
-        users: {currentUserId: 'user1'},
-    },
-    plugins: {
-        components: {
-            AIActionMenuItem: items,
+const stateWithPluginItems = (items: unknown[]) =>
+    ({
+        entities: {
+            general: {config: {}},
+            preferences: {myPreferences: {}},
+            users: {currentUserId: 'user1'},
         },
-    },
-}) as any;
+        plugins: {
+            components: {
+                AIActionMenuItem: items,
+            },
+        },
+    }) as any;
 
 describe('AIActionsMenu', () => {
     test('does not render when there are no plugin items and rewrite is disabled', () => {
@@ -200,7 +201,7 @@ describe('AIActionsMenu', () => {
         const onPluginControlClick = jest.fn();
         const MockPluginComponent = () => (
             <div data-testid='plugin-submenu'>
-                <input aria-label='Filter skills'/>
+                <input aria-label='Filter skills' />
                 <button
                     type='button'
                     onClick={onPluginControlClick}

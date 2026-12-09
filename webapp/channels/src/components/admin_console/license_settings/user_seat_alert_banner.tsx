@@ -68,12 +68,16 @@ const UserSeatAlertBanner: React.FC<UserSeatAlertBannerProps> = ({license, total
     const handleDismiss = () => {
         setVisible(false);
 
-        dispatch(savePreferences(currentUser.id, [{
-            user_id: currentUser.id,
-            category: Preferences.CATEGORY_SYSTEM_NOTICE,
-            name: preferenceName,
-            value: 'true',
-        }]));
+        dispatch(
+            savePreferences(currentUser.id, [
+                {
+                    user_id: currentUser.id,
+                    category: Preferences.CATEGORY_SYSTEM_NOTICE,
+                    name: preferenceName,
+                    value: 'true',
+                },
+            ]),
+        );
     };
 
     if (!visible || !license || !license.Users || percentUsed < 90) {

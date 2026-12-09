@@ -25,7 +25,7 @@ describe('components/user_settings/display/wysiwyg_editor_section', () => {
     };
 
     it('should default to markdown when the preference is not set', () => {
-        renderWithContext(<WysiwygEditorSection {...baseProps}/>);
+        renderWithContext(<WysiwygEditorSection {...baseProps} />);
 
         expect(screen.getByText('Rich text editing')).toBeInTheDocument();
         expect(screen.getByText('Markdown editing')).toBeInTheDocument();
@@ -35,7 +35,9 @@ describe('components/user_settings/display/wysiwyg_editor_section', () => {
         renderWithContext(
             <WysiwygEditorSection
                 {...baseProps}
-                userPreferences={{[prefKey]: {category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.WYSIWYG_EDITOR, user_id: user.id, value: 'true'}}}
+                userPreferences={{
+                    [prefKey]: {category: Preferences.CATEGORY_DISPLAY_SETTINGS, name: Preferences.WYSIWYG_EDITOR, user_id: user.id, value: 'true'},
+                }}
             />,
         );
 
@@ -44,17 +46,19 @@ describe('components/user_settings/display/wysiwyg_editor_section', () => {
 
     it('should save the selected editor for the user', async () => {
         const props = {...baseProps, active: true, actions: {savePreferences: jest.fn()}};
-        renderWithContext(<WysiwygEditorSection {...props}/>);
+        renderWithContext(<WysiwygEditorSection {...props} />);
 
         await userEvent.click(screen.getByLabelText('Rich text editing (formatting appears as you type)'));
         await userEvent.click(screen.getByRole('button', {name: /save/i}));
 
-        expect(props.actions.savePreferences).toHaveBeenCalledWith(user.id, [{
-            user_id: user.id,
-            category: Preferences.CATEGORY_DISPLAY_SETTINGS,
-            name: Preferences.WYSIWYG_EDITOR,
-            value: 'true',
-        }]);
+        expect(props.actions.savePreferences).toHaveBeenCalledWith(user.id, [
+            {
+                user_id: user.id,
+                category: Preferences.CATEGORY_DISPLAY_SETTINGS,
+                name: Preferences.WYSIWYG_EDITOR,
+                value: 'true',
+            },
+        ]);
         expect(props.onUpdateSection).toHaveBeenCalledWith('');
     });
 });

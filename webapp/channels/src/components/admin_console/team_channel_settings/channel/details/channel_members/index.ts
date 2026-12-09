@@ -13,7 +13,12 @@ import {getFilteredUsersStats} from 'mattermost-redux/actions/users';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getChannelMembersInChannels, getAllChannelStats, getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
-import {makeGetProfilesInChannel, makeSearchProfilesInChannel, filterProfiles, getFilteredUsersStats as selectFilteredUsersStats} from 'mattermost-redux/selectors/entities/users';
+import {
+    makeGetProfilesInChannel,
+    makeSearchProfilesInChannel,
+    filterProfiles,
+    getFilteredUsersStats as selectFilteredUsersStats,
+} from 'mattermost-redux/selectors/entities/users';
 import {filterProfilesStartingWithTerm, profileListToMap} from 'mattermost-redux/utils/user_utils';
 
 import {loadProfilesAndReloadChannelMembers, searchProfilesAndChannelMembers} from 'actions/user_actions';
@@ -100,14 +105,17 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getChannelStats,
-            loadProfilesAndReloadChannelMembers,
-            searchProfilesAndChannelMembers,
-            getFilteredUsersStats,
-            setUserGridSearch,
-            setUserGridFilters,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getChannelStats,
+                loadProfilesAndReloadChannelMembers,
+                searchProfilesAndChannelMembers,
+                getFilteredUsersStats,
+                setUserGridSearch,
+                setUserGridFilters,
+            },
+            dispatch,
+        ),
     };
 }
 

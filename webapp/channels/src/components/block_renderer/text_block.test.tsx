@@ -10,12 +10,7 @@ import {TextBlock} from './text_block';
 
 jest.mock('components/markdown', () => ({
     __esModule: true,
-    default: jest.fn((props: {
-        message: string;
-        postId: string;
-        mmBlocksActionCookie?: string;
-        integrationFormat?: string;
-    }) => (
+    default: jest.fn((props: {message: string; postId: string; mmBlocksActionCookie?: string; integrationFormat?: string}) => (
         <div data-testid='markdown-mock'>
             <span data-testid='markdown-message'>{props.message}</span>
             <span data-testid='markdown-cookie'>{props.mmBlocksActionCookie ?? ''}</span>

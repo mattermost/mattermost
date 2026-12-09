@@ -20,7 +20,7 @@ describe('components/user_settings/notifications/ManageAutoResponder', () => {
     };
 
     test('should render default disabled', () => {
-        const {container} = renderWithContext(<ManageAutoResponder {...requiredProps}/>);
+        const {container} = renderWithContext(<ManageAutoResponder {...requiredProps} />);
 
         expect(container.querySelector('#autoResponderActive')).toBeInTheDocument();
         expect(container.querySelector('#autoResponderMessage')).not.toBeInTheDocument();

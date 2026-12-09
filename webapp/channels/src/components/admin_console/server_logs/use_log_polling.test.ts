@@ -38,11 +38,12 @@ describe('components/admin_console/server_logs/useLogPolling', () => {
 
     const renderPolling = (props: {enabled: boolean; intervalMs: number}) => {
         return renderHook(
-            ({enabled, intervalMs}: {enabled: boolean; intervalMs: number}) => useLogPolling({
-                fetchLogs,
-                enabled,
-                intervalMs,
-            }),
+            ({enabled, intervalMs}: {enabled: boolean; intervalMs: number}) =>
+                useLogPolling({
+                    fetchLogs,
+                    enabled,
+                    intervalMs,
+                }),
             {initialProps: props},
         );
     };
@@ -144,11 +145,12 @@ describe('components/admin_console/server_logs/useLogPolling', () => {
 
         test('should always use the latest fetchLogs callback', async () => {
             const {rerender} = renderHook(
-                ({fetch}: {fetch: () => Promise<void>}) => useLogPolling({
-                    fetchLogs: fetch,
-                    enabled: true,
-                    intervalMs: 5000,
-                }),
+                ({fetch}: {fetch: () => Promise<void>}) =>
+                    useLogPolling({
+                        fetchLogs: fetch,
+                        enabled: true,
+                        intervalMs: 5000,
+                    }),
                 {initialProps: {fetch: fetchLogs}},
             );
 
@@ -216,9 +218,12 @@ describe('components/admin_console/server_logs/useLogPolling', () => {
     describe('overlapping polls', () => {
         test('should not start a new fetch while one is still in flight', async () => {
             let resolveFetch: () => void = () => {};
-            fetchLogs.mockImplementation(() => new Promise<void>((resolve) => {
-                resolveFetch = () => resolve();
-            }));
+            fetchLogs.mockImplementation(
+                () =>
+                    new Promise<void>((resolve) => {
+                        resolveFetch = () => resolve();
+                    }),
+            );
 
             renderPolling({enabled: true, intervalMs: 5000});
 

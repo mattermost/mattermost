@@ -19,7 +19,7 @@ type Props = {
 
 function mapStateToProps(state: GlobalState, ownProps: Props) {
     const config = getConfig(state);
-    const commandId = (new URLSearchParams(ownProps.location.search)).get('id');
+    const commandId = new URLSearchParams(ownProps.location.search).get('id');
     const enableCommands = config.EnableCommands === 'true';
 
     return {
@@ -31,10 +31,13 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getCustomTeamCommands,
-            editCommand,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getCustomTeamCommands,
+                editCommand,
+            },
+            dispatch,
+        ),
     };
 }
 

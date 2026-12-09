@@ -39,48 +39,53 @@ const useEditorEmojiPicker = (
 
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
-    const insertTextAtCaret = useCallback((text: string) => {
-        if (insertWysiwygText) {
-            insertWysiwygText(text);
-            return;
-        }
-
-        const textbox = document.getElementById(textboxId) as HTMLTextAreaElement | undefined;
-        if (!textbox) {
-            return;
-        }
-
-        const needsSpaceBefore = textbox.selectionStart !== 0 && !(/\s/).test(textbox.value[textbox.selectionStart - 1]);
-        const textToBeAdded = needsSpaceBefore ? ` ${text} ` : `${text} `;
-
-        focusAndInsertText(textbox, textToBeAdded);
-    }, [textboxId, insertWysiwygText]);
-
-    const handleEmojiClick = useCallback((emoji: Emoji) => {
-        if (isSystemEmoji(emoji)) {
-            insertTextAtCaret(unifiedToUnicode((emoji as SystemEmoji).unified));
-        } else {
-            const emojiAlias = getEmojiName(emoji);
-            if (!emojiAlias) {
+    const insertTextAtCaret = useCallback(
+        (text: string) => {
+            if (insertWysiwygText) {
+                insertWysiwygText(text);
                 return;
             }
-            insertTextAtCaret(`:${emojiAlias}:`);
-        }
 
-        setShowEmojiPicker(false);
-    }, [insertTextAtCaret]);
+            const textbox = document.getElementById(textboxId) as HTMLTextAreaElement | undefined;
+            if (!textbox) {
+                return;
+            }
 
-    const handleGifClick = useCallback((gif: string) => {
-        insertTextAtCaret(gif);
+            const needsSpaceBefore = textbox.selectionStart !== 0 && !/\s/.test(textbox.value[textbox.selectionStart - 1]);
+            const textToBeAdded = needsSpaceBefore ? ` ${text} ` : `${text} `;
 
-        setShowEmojiPicker(false);
-    }, [insertTextAtCaret]);
+            focusAndInsertText(textbox, textToBeAdded);
+        },
+        [textboxId, insertWysiwygText],
+    );
 
-    const {
-        emojiPicker,
-        getReferenceProps,
-        setReference,
-    } = useEmojiPicker({
+    const handleEmojiClick = useCallback(
+        (emoji: Emoji) => {
+            if (isSystemEmoji(emoji)) {
+                insertTextAtCaret(unifiedToUnicode((emoji as SystemEmoji).unified));
+            } else {
+                const emojiAlias = getEmojiName(emoji);
+                if (!emojiAlias) {
+                    return;
+                }
+                insertTextAtCaret(`:${emojiAlias}:`);
+            }
+
+            setShowEmojiPicker(false);
+        },
+        [insertTextAtCaret],
+    );
+
+    const handleGifClick = useCallback(
+        (gif: string) => {
+            insertTextAtCaret(gif);
+
+            setShowEmojiPicker(false);
+        },
+        [insertTextAtCaret],
+    );
+
+    const {emojiPicker, getReferenceProps, setReference} = useEmojiPicker({
         showEmojiPicker,
         setShowEmojiPicker,
         placement: formattingBarOpen ? 'top' : 'top-start',
@@ -101,14 +106,17 @@ const useEditorEmojiPicker = (
         ],
     });
 
-    const toggleEmojiPicker = useCallback((e?: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
-        e?.stopPropagation();
+    const toggleEmojiPicker = useCallback(
+        (e?: React.MouseEvent<HTMLButtonElement, MouseEvent>): void => {
+            e?.stopPropagation();
 
-        if (!formattingBarOpen && plusAnchor) {
-            setReference(plusAnchor);
-        }
-        setShowEmojiPicker((prev) => !prev);
-    }, [formattingBarOpen, plusAnchor, setReference]);
+            if (!formattingBarOpen && plusAnchor) {
+                setReference(plusAnchor);
+            }
+            setShowEmojiPicker((prev) => !prev);
+        },
+        [formattingBarOpen, plusAnchor, setReference],
+    );
 
     const openEmojiPickerFromMenu = useCallback(() => {
         if (plusAnchor) {
@@ -133,9 +141,7 @@ const useEditorEmojiPicker = (
                     id='emojiPickerButton'
                     ref={setReference}
                     size='small'
-                    icon={
-                        <Icon glyph={<EmoticonHappyOutlineIcon color='currentColor'/>}/>
-                    }
+                    icon={<Icon glyph={<EmoticonHappyOutlineIcon color='currentColor' />} />}
                     aria-label={intl.formatMessage({id: 'emoji_picker.emojiPicker.button.ariaLabel', defaultMessage: 'select an emoji'})}
                     disabled={shouldShowPreview}
                     toggled={showEmojiPicker}

@@ -9,9 +9,7 @@ type Props = {
     children: React.ReactNode;
 };
 
-export function WithTestMenuContext({
-    children,
-}: Props) {
+export function WithTestMenuContext({children}: Props) {
     const [show, setShow] = useState(true);
     const menuContextValue = useMenuContextValue(() => setShow(false), show);
 
@@ -24,9 +22,5 @@ export function WithTestMenuContext({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [show]);
 
-    return (
-        <MenuContext.Provider value={menuContextValue}>
-            {children}
-        </MenuContext.Provider>
-    );
+    return <MenuContext.Provider value={menuContextValue}>{children}</MenuContext.Provider>;
 }

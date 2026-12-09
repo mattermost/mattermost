@@ -29,7 +29,7 @@ export default function AddTeamButton({url, tip, label, switchTeam}: Props) {
                     className='add-team-button'
                     style='inverted'
                     size='medium'
-                    icon={<Icon glyph={<PlusIcon/>}/>}
+                    icon={<Icon glyph={<PlusIcon />} />}
                     aria-label={label}
                     onClick={() => {
                         mark(Mark.TeamLinkClicked);

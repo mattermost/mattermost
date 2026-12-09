@@ -11,7 +11,6 @@ import type {UserProfile} from '@mattermost/types/users';
 import GroupsUsers from './group/group_users';
 
 type Props = {
-
     /*
      * Number of users to be removed
      */

@@ -15,14 +15,7 @@ type Props = {
     container?: boolean;
 };
 
-const SettingsGroup = ({
-    show = true,
-    container = true,
-    header,
-    title,
-    subtitle,
-    children,
-}: Props) => {
+const SettingsGroup = ({show = true, container = true, header, title, subtitle, children}: Props) => {
     let wrapperClass = '';
     let contentClass = '';
 
@@ -37,22 +30,12 @@ const SettingsGroup = ({
 
     let sectionTitle = null;
     if (!header && title) {
-        sectionTitle = (
-            <div className={'section-title'}>
-                {typeof title === 'string' ? (
-                    title
-                ) : (
-                    <FormattedMessage {...title}/>
-                )}
-            </div>
-        );
+        sectionTitle = <div className={'section-title'}>{typeof title === 'string' ? title : <FormattedMessage {...title} />}</div>;
     }
 
     let sectionSubtitle = null;
     if (!header && subtitle) {
-        sectionSubtitle = (
-            <div className={'section-subtitle'}>{subtitle}</div>
-        );
+        sectionSubtitle = <div className={'section-subtitle'}>{subtitle}</div>;
     }
 
     let sectionHeader = null;

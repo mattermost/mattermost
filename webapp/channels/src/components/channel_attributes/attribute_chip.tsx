@@ -94,15 +94,7 @@ export const AttributeChipRemoveButton = ({onRemove, removeLabel, disabled, clas
  * casing, a fixed 22px height, and a 148px max-width (value ellipsizes; remove
  * stays visible) whether or not a remove control is present.
  */
-const AttributeChip = ({
-    label,
-    value,
-    color,
-    announceLabel = true,
-    size = 'small',
-    className,
-    children,
-}: Props) => {
+const AttributeChip = ({label, value, color, announceLabel = true, size = 'small', className, children}: Props) => {
     const style = useMemo(() => {
         if (!color || !HEX_COLOR_PATTERN.test(color)) {
             return undefined;

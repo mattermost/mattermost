@@ -72,9 +72,10 @@ describe('useGlobalAttributesListing', () => {
         jest.useRealTimers();
     });
 
-    const advance = (ms: number) => act(async () => {
-        await jest.advanceTimersByTimeAsync(ms);
-    });
+    const advance = (ms: number) =>
+        act(async () => {
+            await jest.advanceTimersByTimeAsync(ms);
+        });
 
     const lastRequest = () => searchGlobalAttributes.mock.calls[searchGlobalAttributes.mock.calls.length - 1][0];
 
@@ -165,9 +166,7 @@ describe('useGlobalAttributesListing', () => {
         it('ignores a slower response for the previous source', async () => {
             const ldap = deferred<GlobalAttributeListing>();
             const saml = deferred<GlobalAttributeListing>();
-            searchGlobalAttributes.
-                mockReturnValueOnce(ldap.promise).
-                mockReturnValueOnce(saml.promise);
+            searchGlobalAttributes.mockReturnValueOnce(ldap.promise).mockReturnValueOnce(saml.promise);
 
             const {result, update} = setup({source: 'ldap'});
             await advance(0);
@@ -231,9 +230,7 @@ describe('useGlobalAttributesListing', () => {
         it('ignores a slower response for the previous resource type', async () => {
             const users = deferred<GlobalAttributeListing>();
             const channels = deferred<GlobalAttributeListing>();
-            searchGlobalAttributes.
-                mockReturnValueOnce(users.promise).
-                mockReturnValueOnce(channels.promise);
+            searchGlobalAttributes.mockReturnValueOnce(users.promise).mockReturnValueOnce(channels.promise);
 
             const {result, update} = setup({resourceType: 'user'});
             await advance(0);

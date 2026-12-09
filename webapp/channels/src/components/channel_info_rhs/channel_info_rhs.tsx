@@ -159,35 +159,40 @@ const ChannelInfoRhs = ({
         });
     };
 
-    const editChannelPurpose = () => actions.openModal({
-        modalId: ModalIdentifiers.EDIT_CHANNEL_PURPOSE,
-        dialogType: EditChannelPurposeModal,
-        dialogProps: {channel},
-    });
+    const editChannelPurpose = () =>
+        actions.openModal({
+            modalId: ModalIdentifiers.EDIT_CHANNEL_PURPOSE,
+            dialogType: EditChannelPurposeModal,
+            dialogProps: {channel},
+        });
 
-    const editChannelHeader = () => actions.openModal({
-        modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
-        dialogType: EditChannelHeaderModal,
-        dialogProps: {channel},
-    });
+    const editChannelHeader = () =>
+        actions.openModal({
+            modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+            dialogType: EditChannelHeaderModal,
+            dialogProps: {channel},
+        });
 
-    const editChannelName = () => actions.openModal({
-        modalId: ModalIdentifiers.RENAME_CHANNEL,
-        dialogType: RenameChannelModal,
-        dialogProps: {channel, teamName: currentTeam.name},
-    });
+    const editChannelName = () =>
+        actions.openModal({
+            modalId: ModalIdentifiers.RENAME_CHANNEL,
+            dialogType: RenameChannelModal,
+            dialogProps: {channel, teamName: currentTeam.name},
+        });
 
-    const openNotificationSettings = () => actions.openModal({
-        modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
-        dialogType: ChannelNotificationsModal,
-        dialogProps: {channel, currentUser, focusOriginElement: 'channelInfoRHSNotificationSettings'},
-    });
+    const openNotificationSettings = () =>
+        actions.openModal({
+            modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
+            dialogType: ChannelNotificationsModal,
+            dialogProps: {channel, currentUser, focusOriginElement: 'channelInfoRHSNotificationSettings'},
+        });
 
-    const openUnarchiveChannel = () => actions.openModal({
-        modalId: ModalIdentifiers.UNARCHIVE_CHANNEL,
-        dialogType: UnarchiveChannelModal,
-        dialogProps: {channel},
-    });
+    const openUnarchiveChannel = () =>
+        actions.openModal({
+            modalId: ModalIdentifiers.UNARCHIVE_CHANNEL,
+            dialogType: UnarchiveChannelModal,
+            dialogProps: {channel},
+        });
 
     const gmUsers = channelMembers.filter((user) => {
         return user.id !== currentUser.id;
@@ -210,18 +215,16 @@ const ChannelInfoRhs = ({
                 isMobile={isMobile}
                 onClose={actions.closeRightHandSide}
             />
-            <Scrollbars
-                color='--center-channel-color-rgb'
-            >
+            <Scrollbars color='--center-channel-color-rgb'>
                 <Container>
                     {isArchived && (
                         <ArchivedNoticeContainer>
                             <SectionNotice
                                 type='warning'
-                                icon={<Icon glyph={<ArchiveOutlineIcon/>}/>}
+                                icon={<Icon glyph={<ArchiveOutlineIcon />} />}
                                 title={
                                     <>
-                                        <FormattedMessage {...archivedTitleMessages[channelKind]}/>
+                                        <FormattedMessage {...archivedTitleMessages[channelKind]} />
                                         {channel.name !== Constants.DEFAULT_CHANNEL && managementAllowedByPolicy && (
                                             <ChannelPermissionGate
                                                 channelId={channel.id}
@@ -266,7 +269,7 @@ const ChannelInfoRhs = ({
                             editChannelPurpose,
                         }}
                     />
-                    <Divider/>
+                    <Divider />
                     <Menu
                         channel={channel}
                         channelStats={channelStats}

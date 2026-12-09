@@ -43,9 +43,7 @@ describe('CELEditor', () => {
     const baseProps = {
         value: expression,
         onChange: jest.fn(),
-        userAttributes: [
-            {attribute: 'department', values: ['Engineering']},
-        ],
+        userAttributes: [{attribute: 'department', values: ['Engineering']}],
     };
 
     let checkExpressionSpy: jest.SpyInstance;
@@ -95,9 +93,7 @@ describe('CELEditor', () => {
 
     test('should surface validation errors from injected checkExpression', async () => {
         const onValidate = jest.fn();
-        const checkExpression = jest.fn().mockResolvedValue([
-            {message: 'undeclared reference', line: 1, column: 0},
-        ]);
+        const checkExpression = jest.fn().mockResolvedValue([{message: 'undeclared reference', line: 1, column: 0}]);
 
         renderWithContext(
             <CELEditor
@@ -170,7 +166,7 @@ describe('CELEditor', () => {
         };
 
         test('enables the button for a valid expression when the overrides are omitted', async () => {
-            renderWithContext(<CELEditor {...baseProps}/>, {});
+            renderWithContext(<CELEditor {...baseProps} />, {});
 
             await waitFor(() => expect(testButton()).toBeEnabled());
         });
@@ -188,7 +184,7 @@ describe('CELEditor', () => {
             await waitFor(() => expect(testButton()).toBeEnabled());
         });
 
-        test('disables a valid expression\'s button and shows the parent tooltip when testButtonDisabled is set', async () => {
+        test("disables a valid expression's button and shows the parent tooltip when testButtonDisabled is set", async () => {
             renderWithContext(
                 <CELEditor
                     {...baseProps}
@@ -262,7 +258,7 @@ describe('CELEditor', () => {
     });
 
     test('should announce the validation status to screen readers', async () => {
-        renderWithContext(<CELEditor {...baseProps}/>, {});
+        renderWithContext(<CELEditor {...baseProps} />, {});
 
         const status = (await screen.findByText('Valid')).closest('.cel-editor__status-message');
         expect(status).toHaveAttribute('role', 'status');
@@ -270,7 +266,7 @@ describe('CELEditor', () => {
     });
 
     test('should give the Monaco editor an accessible name', () => {
-        renderWithContext(<CELEditor {...baseProps}/>, {});
+        renderWithContext(<CELEditor {...baseProps} />, {});
 
         const createMock = monaco.editor.create as jest.Mock;
         expect(createMock.mock.calls.at(-1)[1]).toEqual(expect.objectContaining({ariaLabel: 'CEL expression editor'}));

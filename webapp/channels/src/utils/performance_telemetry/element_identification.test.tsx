@@ -51,13 +51,11 @@ describe('identifyElementRegion', () => {
         });
 
         const history = createMemoryHistory({
-            initialEntries: [
-                {pathname: `/${team.name}/channels/${channel.name}`},
-            ],
+            initialEntries: [{pathname: `/${team.name}/channels/${channel.name}`}],
         });
 
         renderWithContext(
-            <ChannelController shouldRenderCenterChannel={true}/>,
+            <ChannelController shouldRenderCenterChannel={true} />,
             {
                 entities: {
                     channelCategories: {
@@ -92,9 +90,7 @@ describe('identifyElementRegion', () => {
                             [post.id]: post,
                         },
                         postsInChannel: {
-                            [channel.id]: [
-                                {oldest: true, order: [post.id], recent: true},
-                            ],
+                            [channel.id]: [{oldest: true, order: [post.id], recent: true}],
                         },
                     },
                     roles: {

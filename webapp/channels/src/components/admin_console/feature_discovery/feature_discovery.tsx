@@ -90,10 +90,7 @@ export default class FeatureDiscovery extends React.PureComponent<Props, State> 
         goToMattermostContactSalesForm(firstName, lastName, companyName, customerEmail, 'mattermost', 'in-product');
     };
 
-    renderLearnMoreSecondaryAction = (
-        emphasis: ButtonProps['emphasis'] = 'secondary',
-        size: ButtonProps['size'] = 'medium',
-    ): ButtonAsChildProps => ({
+    renderLearnMoreSecondaryAction = (emphasis: ButtonProps['emphasis'] = 'secondary', size: ButtonProps['size'] = 'medium'): ButtonAsChildProps => ({
         asChild: true,
         emphasis,
         size,
@@ -163,15 +160,13 @@ export default class FeatureDiscovery extends React.PureComponent<Props, State> 
         return (
             <>
                 {gettingTrialError}
-                {(!this.props.isCloud) && (
+                {!this.props.isCloud && (
                     <p className='trial-legal-terms'>
                         <FormattedMessage
                             id='admin.feature_discovery.trial-request.accept-terms'
                             defaultMessage='By clicking <highlight>Start trial</highlight>, I agree to the <linkEvaluation>Mattermost Software Evaluation Agreement</linkEvaluation>, <linkPrivacy>Privacy Policy</linkPrivacy> and receiving product emails.'
                             values={{
-                                highlight: (msg: React.ReactNode) => (
-                                    <strong key='trial-terms-highlight'>{msg}</strong>
-                                ),
+                                highlight: (msg: React.ReactNode) => <strong key='trial-terms-highlight'>{msg}</strong>,
                                 linkEvaluation: (msg: React.ReactNode) => (
                                     <ExternalLink
                                         key='trial-terms-evaluation'
@@ -199,26 +194,17 @@ export default class FeatureDiscovery extends React.PureComponent<Props, State> 
     };
 
     render() {
-        const {
-            title,
-            copy,
-            featureDiscoveryImage,
-            isCloud,
-            isCloudTrial,
-            isSubscriptionLoaded,
-            showSkuTag,
-            minimumSKURequiredForFeature,
-        } = this.props;
+        const {title, copy, featureDiscoveryImage, isCloud, isCloudTrial, isSubscriptionLoaded, showSkuTag, minimumSKURequiredForFeature} = this.props;
 
         if (isCloud && !isSubscriptionLoaded) {
-            return (<LoadingSpinner/>);
+            return <LoadingSpinner />;
         }
 
         let gettingTrialError: React.ReactNode = '';
         if (this.state.gettingTrialError && this.state.gettingTrialResponseCode === 451) {
             gettingTrialError = (
                 <p className='trial-error'>
-                    <EmbargoedEntityTrialError/>
+                    <EmbargoedEntityTrialError />
                 </p>
             );
         } else if (this.state.gettingTrialError) {
@@ -260,7 +246,7 @@ export default class FeatureDiscovery extends React.PureComponent<Props, State> 
                                     id='admin.featureDiscovery.WarningDescription'
                                     defaultMessage='Your License is being updated to give you full access to all the Enterprise Features. This page will automatically refresh once the license update is complete. Please wait '
                                 />
-                                <LoadingSpinner/>
+                                <LoadingSpinner />
                             </>
                         }
                     />
@@ -296,16 +282,10 @@ export default class FeatureDiscovery extends React.PureComponent<Props, State> 
                     skuLabel={skuLabel}
                     title={
                         <span data-testid='featureDiscovery_title'>
-                            <FormattedMessage
-                                {...title}
-                            />
+                            <FormattedMessage {...title} />
                         </span>
                     }
-                    description={
-                        <FormattedMessage
-                            {...copy}
-                        />
-                    }
+                    description={<FormattedMessage {...copy} />}
                     primaryAction={panelActions.primaryAction}
 
                     // FeatureDiscoveryPanel types secondaryAction as ButtonProps; asChild is supported at runtime in compass-ui ≥0.1.0-alpha.15

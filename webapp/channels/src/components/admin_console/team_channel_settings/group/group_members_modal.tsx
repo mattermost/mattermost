@@ -16,9 +16,7 @@ type Props = {
     onLoad?: () => void;
 };
 
-const GroupMembersModal: React.FC<Props> = ({
-    group, onExited, onLoad,
-}) => {
+const GroupMembersModal: React.FC<Props> = ({group, onExited, onLoad}) => {
     const [show, setShow] = useState(true);
 
     useEffect(() => {
@@ -59,9 +57,7 @@ const GroupMembersModal: React.FC<Props> = ({
                 </Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <MemberListGroup
-                    groupID={group.id}
-                />
+                <MemberListGroup groupID={group.id} />
             </Modal.Body>
             <Modal.Footer>
                 <Button

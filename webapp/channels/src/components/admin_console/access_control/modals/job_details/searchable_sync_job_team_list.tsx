@@ -83,13 +83,9 @@ const SearchableSyncJobTeamList = (props: Props) => {
         const syncChangesDisplay = teamSyncData ? (
             <div className='changes-cell'>
                 <span className='changes-summary'>
-                    <span className='added'>
-                        {'+' + (teamSyncData.MembersAdded?.length || 0)}
-                    </span>
+                    <span className='added'>{'+' + (teamSyncData.MembersAdded?.length || 0)}</span>
                     {' / '}
-                    <span className='removed'>
-                        {'-' + (teamSyncData.MembersRemoved?.length || 0)}
-                    </span>
+                    <span className='removed'>{'-' + (teamSyncData.MembersRemoved?.length || 0)}</span>
                 </span>
                 {teamSyncData.MassRemovalWarning && (
                     <span
@@ -99,7 +95,7 @@ const SearchableSyncJobTeamList = (props: Props) => {
                             defaultMessage: 'More than 50% of members were removed from this team.',
                         })}
                     >
-                        <i className='fa fa-exclamation-triangle'/>
+                        <i className='fa fa-exclamation-triangle' />
                     </span>
                 )}
             </div>
@@ -117,13 +113,11 @@ const SearchableSyncJobTeamList = (props: Props) => {
             >
                 <div className='more-modal__details'>
                     <div className='style--none more-modal__name'>
-                        <i className='icon icon-account-multiple-outline'/>
+                        <i className='icon icon-account-multiple-outline' />
                         <span id='teamName'>{team.display_name}</span>
                     </div>
                 </div>
-                <div className='more-modal__actions'>
-                    {syncChangesDisplay}
-                </div>
+                <div className='more-modal__actions'>{syncChangesDisplay}</div>
             </div>
         );
     };
@@ -179,17 +173,21 @@ const SearchableSyncJobTeamList = (props: Props) => {
     let previousButton;
 
     if (props.loading && teams.length === 0) {
-        listContent = <LoadingScreen/>;
+        listContent = <LoadingScreen />;
     } else if (teams.length === 0) {
         listContent = (
             <div
                 className='sync-job-empty-state'
-                aria-label={teamSearchValue.length > 0 ? props.intl.formatMessage(messages.noMore, {text: teamSearchValue}) : props.intl.formatMessage(messages.noTeamChanges)}
+                aria-label={
+                    teamSearchValue.length > 0
+                        ? props.intl.formatMessage(messages.noMore, {text: teamSearchValue})
+                        : props.intl.formatMessage(messages.noTeamChanges)
+                }
             >
                 <EmptyState
                     illustration={{
                         'aria-label': '',
-                        children: <SearchIllustration/>,
+                        children: <SearchIllustration />,
                     }}
                     title={getEmptyStateMessage()}
                     description={teamSearchValue.length > 0 ? props.noResultsText : undefined}
@@ -244,7 +242,7 @@ const SearchableSyncJobTeamList = (props: Props) => {
                 id='searchIcon'
                 aria-hidden='true'
             >
-                <i className='icon icon-magnify'/>
+                <i className='icon icon-magnify' />
             </span>
             <QuickInput
                 id='searchTeamsTextbox'
@@ -272,9 +270,7 @@ const SearchableSyncJobTeamList = (props: Props) => {
         <div className='filtered-user-list'>
             {input}
             <div className='more-modal__dropdown'>
-                <span className='sync-job-channel-count-label'>
-                    {teamCountLabel}
-                </span>
+                <span className='sync-job-channel-count-label'>{teamCountLabel}</span>
             </div>
             <div
                 role='search'

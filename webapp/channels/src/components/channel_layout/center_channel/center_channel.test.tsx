@@ -34,18 +34,12 @@ describe('components/channel_layout/CenterChannel', () => {
         expect(state.returnTo).toBe('');
 
         // Simulate props change to '/pl/path'
-        derived = CenterChannel.getDerivedStateFromProps(
-            {...props, location: {pathname: '/pl/path'}} as any,
-            state,
-        );
+        derived = CenterChannel.getDerivedStateFromProps({...props, location: {pathname: '/pl/path'}} as any, state);
         state = {...state, ...derived};
         expect(state.returnTo).toBe('/some');
 
         // Simulate props change to '/pl/path1'
-        derived = CenterChannel.getDerivedStateFromProps(
-            {...props, location: {pathname: '/pl/path1'}} as any,
-            state,
-        );
+        derived = CenterChannel.getDerivedStateFromProps({...props, location: {pathname: '/pl/path1'}} as any, state);
         state = {...state, ...derived};
         expect(state.returnTo).toBe('/pl/path');
     });

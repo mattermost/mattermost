@@ -33,7 +33,7 @@ function withGetCloudSubscription<P>(WrappedComponent: ComponentType<P>): Compon
         }
 
         render(): JSX.Element {
-            return <WrappedComponent {...this.props}/>;
+            return <WrappedComponent {...this.props} />;
         }
     };
 }

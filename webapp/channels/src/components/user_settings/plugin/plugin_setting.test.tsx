@@ -60,28 +60,28 @@ function getBaseProps(): Props {
 }
 
 function CustomSetting() {
-    return (<div>{CUSTOM_INPUT_TEXT}</div>);
+    return <div>{CUSTOM_INPUT_TEXT}</div>;
 }
 
 function CustomSettingThrows() {
     const throwError = () => {
         throw new Error('component error');
     };
-    return (<div>{throwError()}</div>);
+    return <div>{throwError()}</div>;
 }
 
 describe('plugin setting', () => {
     it('default is properly set', () => {
         const props = getBaseProps();
         props.section.settings[0].default = '1';
-        renderWithContext(<PluginSetting {...props}/>);
+        renderWithContext(<PluginSetting {...props} />);
         expect(screen.queryByText(OPTION_1_TEXT)).toBeInTheDocument();
     });
 
     it('isDisabled is respected', async () => {
         const props = getBaseProps();
         props.section.disabled = true;
-        renderWithContext(<PluginSetting {...props}/>);
+        renderWithContext(<PluginSetting {...props} />);
         expect(screen.queryByText('Edit')).not.toBeInTheDocument();
         expect(screen.queryByText(SECTION_TITLE)).toBeInTheDocument();
         await userEvent.click(screen.getByText(SECTION_TITLE));
@@ -105,7 +105,7 @@ describe('plugin setting', () => {
                 },
             },
         };
-        renderWithContext(<PluginSetting {...getBaseProps()}/>, state);
+        renderWithContext(<PluginSetting {...getBaseProps()} />, state);
         expect(screen.queryByText(OPTION_1_TEXT)).toBeInTheDocument();
     });
 
@@ -128,7 +128,7 @@ describe('plugin setting', () => {
             ],
             type: 'radio',
         });
-        renderWithContext(<PluginSetting {...props}/>);
+        renderWithContext(<PluginSetting {...props} />);
         await userEvent.click(screen.getByText(OPTION_1_TEXT));
         await userEvent.click(screen.getByText(OPTION_3_TEXT));
         await userEvent.click(screen.getByText(SAVE_TEXT));
@@ -153,7 +153,7 @@ describe('plugin setting', () => {
         const mockSavePreferences = jest.spyOn(preferencesActions, 'savePreferences');
         const props = getBaseProps();
         props.activeSection = SECTION_TITLE;
-        renderWithContext(<PluginSetting {...props}/>);
+        renderWithContext(<PluginSetting {...props} />);
         await userEvent.click(screen.getByText(SAVE_TEXT));
         expect(props.section.onSubmit).not.toHaveBeenCalled();
         expect(props.updateSection).toHaveBeenCalledWith('');
@@ -164,12 +164,12 @@ describe('plugin setting', () => {
         const mockSavePreferences = jest.spyOn(preferencesActions, 'savePreferences');
         const props = getBaseProps();
         props.activeSection = SECTION_TITLE;
-        const {rerender} = renderWithContext(<PluginSetting {...props}/>);
+        const {rerender} = renderWithContext(<PluginSetting {...props} />);
         await userEvent.click(screen.getByText(OPTION_1_TEXT));
         props.activeSection = '';
-        rerender(<PluginSetting {...props}/>);
+        rerender(<PluginSetting {...props} />);
         props.activeSection = SECTION_TITLE;
-        rerender(<PluginSetting {...props}/>);
+        rerender(<PluginSetting {...props} />);
 
         await userEvent.click(screen.getByText(SAVE_TEXT));
         expect(props.section.onSubmit).not.toHaveBeenCalled();
@@ -178,9 +178,9 @@ describe('plugin setting', () => {
 
         await userEvent.click(screen.getByText(OPTION_1_TEXT));
         props.activeSection = 'other section';
-        rerender(<PluginSetting {...props}/>);
+        rerender(<PluginSetting {...props} />);
         props.activeSection = SECTION_TITLE;
-        rerender(<PluginSetting {...props}/>);
+        rerender(<PluginSetting {...props} />);
         await userEvent.click(screen.getByText(SAVE_TEXT));
         expect(props.section.onSubmit).not.toHaveBeenCalled();
         expect(props.updateSection).toHaveBeenCalledWith('');
@@ -189,15 +189,17 @@ describe('plugin setting', () => {
 
     it('custom setting component', () => {
         const props = getBaseProps();
-        props.section.settings = [{
-            name: 'custom_input',
-            type: 'custom',
-            component: CustomSetting,
-        }];
-        renderWithContext(<PluginSetting {...props}/>);
+        props.section.settings = [
+            {
+                name: 'custom_input',
+                type: 'custom',
+                component: CustomSetting,
+            },
+        ];
+        renderWithContext(<PluginSetting {...props} />);
         expect(screen.queryByText(CUSTOM_INPUT_TEXT)).not.toBeInTheDocument();
         props.activeSection = props.section.title;
-        renderWithContext(<PluginSetting {...props}/>);
+        renderWithContext(<PluginSetting {...props} />);
         expect(screen.queryByText(CUSTOM_INPUT_TEXT)).toBeInTheDocument();
     });
 
@@ -206,14 +208,16 @@ describe('plugin setting', () => {
         console.error = jest.fn();
 
         const props = getBaseProps();
-        props.section.settings = [{
-            name: 'custom_input',
-            type: 'custom',
-            component: CustomSettingThrows,
-        }];
+        props.section.settings = [
+            {
+                name: 'custom_input',
+                type: 'custom',
+                component: CustomSettingThrows,
+            },
+        ];
         props.activeSection = props.section.title;
 
-        renderWithContext(<PluginSetting {...props}/>);
+        renderWithContext(<PluginSetting {...props} />);
         expect(screen.queryByText(CUSTOM_INPUT_TEXT)).not.toBeInTheDocument();
         expect(screen.queryByText('An error occurred in the pluginId plugin.')).toBeInTheDocument();
         expect(screen.queryByText('Refresh?')).toBeInTheDocument();

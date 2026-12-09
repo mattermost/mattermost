@@ -25,18 +25,19 @@ describe('burn_on_read_deletion actions', () => {
                 channel_id: 'channel1',
             };
 
-            const mockGetState = () => ({
-                entities: {
-                    users: {
-                        currentUserId: 'user123',
-                    },
-                    posts: {
+            const mockGetState = () =>
+                ({
+                    entities: {
+                        users: {
+                            currentUserId: 'user123',
+                        },
                         posts: {
-                            post123: mockPost,
+                            posts: {
+                                post123: mockPost,
+                            },
                         },
                     },
-                },
-            } as any);
+                }) as any;
 
             const action = Actions.burnPostNow('post123');
             const result = await action(mockDispatch, mockGetState, undefined);
@@ -59,18 +60,19 @@ describe('burn_on_read_deletion actions', () => {
                 channel_id: 'channel1',
             };
 
-            const mockGetState = () => ({
-                entities: {
-                    users: {
-                        currentUserId: 'user123',
-                    },
-                    posts: {
+            const mockGetState = () =>
+                ({
+                    entities: {
+                        users: {
+                            currentUserId: 'user123',
+                        },
                         posts: {
-                            post123: mockPost,
+                            posts: {
+                                post123: mockPost,
+                            },
                         },
                     },
-                },
-            } as any);
+                }) as any;
 
             const action = Actions.burnPostNow('post123');
             const result = await action(mockDispatch, mockGetState, undefined);
@@ -93,15 +95,16 @@ describe('burn_on_read_deletion actions', () => {
                 create_at: 123456,
             };
 
-            const mockGetState = () => ({
-                entities: {
-                    posts: {
+            const mockGetState = () =>
+                ({
+                    entities: {
                         posts: {
-                            post123: mockPost,
+                            posts: {
+                                post123: mockPost,
+                            },
                         },
                     },
-                },
-            } as any);
+                }) as any;
 
             const action = Actions.handlePostExpired('post123');
             const result = await action(mockDispatch, mockGetState, undefined);
@@ -114,13 +117,14 @@ describe('burn_on_read_deletion actions', () => {
         });
 
         it('should return early if post does not exist', async () => {
-            const mockGetState = () => ({
-                entities: {
-                    posts: {
-                        posts: {},
+            const mockGetState = () =>
+                ({
+                    entities: {
+                        posts: {
+                            posts: {},
+                        },
                     },
-                },
-            } as any);
+                }) as any;
 
             const action = Actions.handlePostExpired('nonexistent');
             const result = await action(mockDispatch, mockGetState, undefined);

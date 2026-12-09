@@ -7,13 +7,7 @@
 
 import type {CreateSelector, EqualityCheck, ParametricSelector, Selector} from './types';
 
-export type {
-    Selector,
-    OutputSelector,
-    ParametricSelector,
-    OutputParametricSelector,
-    CreateSelector,
-} from './types';
+export type {Selector, OutputSelector, ParametricSelector, OutputParametricSelector, CreateSelector} from './types';
 
 function defaultEqualityCheck(a: any, b: any): boolean {
     return a === b;
@@ -55,42 +49,25 @@ function getDependencies(funcs: any[]): Function[] {
     const dependencies = Array.isArray(funcs[0]) ? funcs[0] : funcs;
 
     if (!dependencies.every((dep: any) => typeof dep === 'function')) {
-        const dependencyTypes = dependencies.map(
-            (dep: any) => typeof dep,
-        ).join(', ');
-        throw new Error(
-            'Selector creators expect all input-selectors to be functions, ' +
-        `instead received the following types: [${dependencyTypes}]`,
-        );
+        const dependencyTypes = dependencies.map((dep: any) => typeof dep).join(', ');
+        throw new Error('Selector creators expect all input-selectors to be functions, ' + `instead received the following types: [${dependencyTypes}]`);
     }
 
     return dependencies;
 }
 
-export function createSelectorCreator(
-    memoize: <F extends Function>(func: F, measure: Function) => F,
-): typeof createSelector;
+export function createSelectorCreator(memoize: <F extends Function>(func: F, measure: Function) => F): typeof createSelector;
 
-export function createSelectorCreator<O1>(
-    memoize: <F extends Function>(func: F, measure: Function,
-        option1: O1) => F,
-    option1: O1,
-): typeof createSelector;
+export function createSelectorCreator<O1>(memoize: <F extends Function>(func: F, measure: Function, option1: O1) => F, option1: O1): typeof createSelector;
 
 export function createSelectorCreator<O1, O2>(
-    memoize: <F extends Function>(func: F, measure: Function,
-        option1: O1,
-        option2: O2) => F,
+    memoize: <F extends Function>(func: F, measure: Function, option1: O1, option2: O2) => F,
     option1: O1,
     option2: O2,
 ): typeof createSelector;
 
 export function createSelectorCreator<O1, O2, O3>(
-    memoize: <F extends Function>(func: F, measure: Function,
-        option1: O1,
-        option2: O2,
-        option3: O3,
-        ...rest: any[]) => F,
+    memoize: <F extends Function>(func: F, measure: Function, option1: O1, option2: O2, option3: O3, ...rest: any[]) => F,
     option1: O1,
     option2: O2,
     option3: O3,
@@ -98,7 +75,7 @@ export function createSelectorCreator<O1, O2, O3>(
 ): typeof createSelector;
 
 export function createSelectorCreator(memoize: any, ...memoizeOptions: any[]): typeof createSelector {
-    return ((_name: string, ...funcs: any[]) => {
+    return (_name: string, ...funcs: any[]) => {
         const resultFunc = funcs.pop();
         const dependencies = getDependencies(funcs);
 
@@ -128,15 +105,12 @@ export function createSelectorCreator(memoize: any, ...memoizeOptions: any[]): t
         selector.dependencies = dependencies;
 
         return selector;
-    });
+    };
 }
 
 export const createSelector: CreateSelector = /* #__PURE__ */ createSelectorCreator(defaultMemoize);
 
-export function createStructuredSelector<S, T>(
-    selectors: {[K in keyof T]: Selector<S, T[K]>},
-    selectorCreator?: typeof createSelector,
-): Selector<S, T>;
+export function createStructuredSelector<S, T>(selectors: {[K in keyof T]: Selector<S, T[K]>}, selectorCreator?: typeof createSelector): Selector<S, T>;
 
 export function createStructuredSelector<S, P, T>(
     selectors: {[K in keyof T]: ParametricSelector<S, P, T[K]>},
@@ -146,8 +120,7 @@ export function createStructuredSelector<S, P, T>(
 export function createStructuredSelector(selectors: any, selectorCreator: any = createSelector): any {
     if (typeof selectors !== 'object') {
         throw new Error(
-            'createStructuredSelector expects first argument to be an object ' +
-        `where each property is a selector, instead received a ${typeof selectors}`,
+            'createStructuredSelector expects first argument to be an object ' + `where each property is a selector, instead received a ${typeof selectors}`,
         );
     }
     const objectKeys = Object.keys(selectors);

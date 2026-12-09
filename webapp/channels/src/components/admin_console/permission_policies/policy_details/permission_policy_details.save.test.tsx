@@ -77,7 +77,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
     const clickSave = () => userEvent.click(screen.getByTestId('saveSetting'));
     const savedPayload = (index = mockCreatePolicy.mock.calls.length - 1) => mockCreatePolicy.mock.calls[index][0];
 
-    const deferred = <T, >() => {
+    const deferred = <T,>() => {
         let resolve!: (value: T) => void;
         const promise = new Promise<T>((r) => {
             resolve = r;
@@ -131,7 +131,9 @@ describe('components/admin_console/permission_policies/policy_details/Permission
         });
 
         test('Members sends system_user with the plain rule and no props', async () => {
-            mockCreatePolicy.mockResolvedValue({data: {id: 'policy1', roles: ['system_user'], rules: [{actions: ['download_file_attachment'], expression: E}]}});
+            mockCreatePolicy.mockResolvedValue({
+                data: {id: 'policy1', roles: ['system_user'], rules: [{actions: ['download_file_attachment'], expression: E}]},
+            });
             renderWithExpression(E);
             await screen.findByTestId('table-editor');
             await editTable(E);
@@ -358,7 +360,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
     });
 
     describe('synced-attribute warning', () => {
-        const SYNCED_TITLE = 'Bots can\'t hold synced attributes';
+        const SYNCED_TITLE = "Bots can't hold synced attributes";
         const syncedNotice = () => screen.queryByText(SYNCED_TITLE)?.closest('[class*="section-notice--type-"]') ?? null;
         const editorStandIn = () => screen.queryByTestId('table-editor') ?? screen.getByTestId('cel-editor');
         const follows = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -371,7 +373,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             renderBotPolicy(['user.attributes.teams == "engineering"']);
 
             expect(await screen.findByText(SYNCED_TITLE)).toBeInTheDocument();
-            expect(syncedNotice()).toHaveTextContent('teams is synced from LDAP or SAML, and bots can\'t hold synced values. This policy will deny every bot.');
+            expect(syncedNotice()).toHaveTextContent("teams is synced from LDAP or SAML, and bots can't hold synced values. This policy will deny every bot.");
             expect(syncedNotice()!.querySelector('code')).toHaveTextContent('teams');
         });
 
@@ -509,7 +511,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
     });
 
     describe('attributes bots do not have', () => {
-        const HIDDEN_TITLE = 'Some attributes aren\'t available for bots';
+        const HIDDEN_TITLE = "Some attributes aren't available for bots";
         const EMAIL_RULE = 'user.email == "a@b.com"';
         const hiddenNotice = () => screen.queryByText(HIDDEN_TITLE)?.closest('[class*="section-notice--type-"]') ?? null;
 
@@ -533,13 +535,15 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             await chooseMenuItem('pp-add-permission-btn', 'pp-add-permission-menu', 'pp-add-permission-upload_file_attachment');
 
             expect(await screen.findByText(HIDDEN_TITLE)).toBeInTheDocument();
-            expect(hiddenNotice()).toHaveTextContent('Email can\'t be used in Bot accounts policies. Remove it from the rules to save this policy.');
+            expect(hiddenNotice()).toHaveTextContent("Email can't be used in Bot accounts policies. Remove it from the rules to save this policy.");
             expect(hiddenNotice()!.querySelector('code')).toHaveTextContent('Email');
             expect(lastTableProps().value).toBe(EMAIL_RULE);
 
             await clickSave();
 
-            expect(await screen.findByText('There are errors in the form above: Remove Email from the rules. Bot accounts policies can\'t use this attribute.')).toBeInTheDocument();
+            expect(
+                await screen.findByText("There are errors in the form above: Remove Email from the rules. Bot accounts policies can't use this attribute."),
+            ).toBeInTheDocument();
             expect(mockCreatePolicy).not.toHaveBeenCalled();
             expect(mockHistoryPush).not.toHaveBeenCalled();
         });
@@ -552,11 +556,13 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             await act(() => lastCELProps().onChange(`${E} && (user.email.endsWith("@x.com") || user.isbot == true)`));
 
             expect(await screen.findByText(HIDDEN_TITLE)).toBeInTheDocument();
-            expect(hiddenNotice()).toHaveTextContent('Email and Bot account can\'t be used in Bot accounts policies. Remove them from the rules');
+            expect(hiddenNotice()).toHaveTextContent("Email and Bot account can't be used in Bot accounts policies. Remove them from the rules");
 
             await clickSave();
 
-            expect(await screen.findByText(/Remove Email and Bot account from the rules\. Bot accounts policies can't use these attributes\./)).toBeInTheDocument();
+            expect(
+                await screen.findByText(/Remove Email and Bot account from the rules\. Bot accounts policies can't use these attributes\./),
+            ).toBeInTheDocument();
             expect(mockCreatePolicy).not.toHaveBeenCalled();
         });
 
@@ -594,7 +600,9 @@ describe('components/admin_console/permission_policies/policy_details/Permission
         });
 
         test('the same Email rule under Members shows no warning and saves', async () => {
-            mockCreatePolicy.mockResolvedValue({data: {id: 'policy1', roles: ['system_user'], rules: [{actions: ['download_file_attachment'], expression: EMAIL_RULE}]}});
+            mockCreatePolicy.mockResolvedValue({
+                data: {id: 'policy1', roles: ['system_user'], rules: [{actions: ['download_file_attachment'], expression: EMAIL_RULE}]},
+            });
             renderWithExpression(EMAIL_RULE);
             await screen.findByTestId('table-editor');
             await editTable(EMAIL_RULE);

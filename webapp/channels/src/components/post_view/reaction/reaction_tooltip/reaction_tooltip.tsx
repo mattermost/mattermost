@@ -19,16 +19,7 @@ type Props = {
 };
 
 const ReactionTooltip: React.FC<Props> = (props: Props) => {
-    const {
-        canAddReactions,
-        canRemoveReactions,
-        children,
-        currentUserReacted,
-        emojiName,
-        onShow,
-        reactions,
-        users,
-    } = props;
+    const {canAddReactions, canRemoveReactions, children, currentUserReacted, emojiName, onShow, reactions, users} = props;
 
     const intl = useIntl();
 

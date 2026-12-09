@@ -50,12 +50,14 @@ const ConfigurationAnnouncementBar = (props: Props) => {
     };
 
     const dismissExpiredLicense = () => {
-        props.actions.savePreferences(props.currentUserId, [{
-            category: Preferences.CONFIGURATION_BANNERS,
-            user_id: props.currentUserId,
-            name: ConfigurationBanners.LICENSE_EXPIRED,
-            value: 'true',
-        }]);
+        props.actions.savePreferences(props.currentUserId, [
+            {
+                category: Preferences.CONFIGURATION_BANNERS,
+                user_id: props.currentUserId,
+                name: ConfigurationBanners.LICENSE_EXPIRED,
+                value: 'true',
+            },
+        ]);
     };
 
     const dismissExpiringTrialLicense = () => {
@@ -65,26 +67,28 @@ const ConfigurationAnnouncementBar = (props: Props) => {
     // System administrators
     if (props.canViewSystemErrors) {
         if ((isLicensePastGracePeriod(props.license) || isLicenseExpired(props.license)) && !props.dismissedExpiredLicense) {
-            const message = (<>
-                <img
-                    className='advisor-icon'
-                    src={warningIcon}
-                />
-                <FormattedMessage
-                    id='announcement_bar.error.license_expired'
-                    defaultMessage='{licenseSku} license is expired and some features may be disabled.'
-                    values={{
-                        licenseSku: getSkuDisplayName(props.license.SkuShortName, props.license.IsGovSku === 'true'),
-                    }}
-                />
-            </>);
+            const message = (
+                <>
+                    <img
+                        className='advisor-icon'
+                        src={warningIcon}
+                    />
+                    <FormattedMessage
+                        id='announcement_bar.error.license_expired'
+                        defaultMessage='{licenseSku} license is expired and some features may be disabled.'
+                        values={{
+                            licenseSku: getSkuDisplayName(props.license.SkuShortName, props.license.IsGovSku === 'true'),
+                        }}
+                    />
+                </>
+            );
             return (
                 <AnnouncementBar
                     type={AnnouncementBarTypes.CRITICAL}
                     message={
                         <div className='announcement-bar__configuration'>
                             {message}
-                            <RenewalLink/>
+                            <RenewalLink />
                         </div>
                     }
                     tooltipMsg={message}
@@ -95,7 +99,12 @@ const ConfigurationAnnouncementBar = (props: Props) => {
         }
 
         const daysUntilLicenseExpires = daysToLicenseExpire(props.license);
-        if (isTrialLicense(props.license) && typeof daysUntilLicenseExpires !== 'undefined' && daysUntilLicenseExpires <= 14 && !props.dismissedExpiringTrialLicense) {
+        if (
+            isTrialLicense(props.license) &&
+            typeof daysUntilLicenseExpires !== 'undefined' &&
+            daysUntilLicenseExpires <= 14 &&
+            !props.dismissedExpiringTrialLicense
+        ) {
             const purchaseLicense = (
                 <PurchaseLink
                     buttonTextElement={
@@ -128,13 +137,17 @@ const ConfigurationAnnouncementBar = (props: Props) => {
 
             const {w: width} = getViewportSize();
             if (daysUntilLicenseExpires < 1) {
-                const viewportBasedMessage = width < Constants.MOBILE_SCREEN_WIDTH ? formatMessage({
-                    id: 'announcement_bar.error.trial_license_expiring_last_day.short',
-                    defaultMessage: 'This is the last day of your free trial.'},
-                ) : formatMessage({
-                    id: 'announcement_bar.error.trial_license_expiring_last_day',
-                    defaultMessage: 'This is the last day of your free trial. Purchase a license now to continue using Mattermost Professional and Enterprise features.',
-                });
+                const viewportBasedMessage =
+                    width < Constants.MOBILE_SCREEN_WIDTH
+                        ? formatMessage({
+                              id: 'announcement_bar.error.trial_license_expiring_last_day.short',
+                              defaultMessage: 'This is the last day of your free trial.',
+                          })
+                        : formatMessage({
+                              id: 'announcement_bar.error.trial_license_expiring_last_day',
+                              defaultMessage:
+                                  'This is the last day of your free trial. Purchase a license now to continue using Mattermost Professional and Enterprise features.',
+                          });
                 message = (
                     <>
                         <img
@@ -164,20 +177,22 @@ const ConfigurationAnnouncementBar = (props: Props) => {
         }
 
         if (!isTrialLicense(props.license) && isLicenseExpiring(props.license) && !props.dismissedExpiringLicense) {
-            const message = (<>
-                <img
-                    className='advisor-icon'
-                    src={alertIcon}
-                />
-                <FormattedMessage
-                    id='announcement_bar.error.license_expiring'
-                    defaultMessage='{licenseSku} license expires on {date, date, long}.'
-                    values={{
-                        date: new Date(parseInt(props.license?.ExpiresAt, 10)),
-                        licenseSku: getSkuDisplayName(props.license.SkuShortName, props.license.IsGovSku === 'true'),
-                    }}
-                />
-            </>);
+            const message = (
+                <>
+                    <img
+                        className='advisor-icon'
+                        src={alertIcon}
+                    />
+                    <FormattedMessage
+                        id='announcement_bar.error.license_expiring'
+                        defaultMessage='{licenseSku} license expires on {date, date, long}.'
+                        values={{
+                            date: new Date(parseInt(props.license?.ExpiresAt, 10)),
+                            licenseSku: getSkuDisplayName(props.license.SkuShortName, props.license.IsGovSku === 'true'),
+                        }}
+                    />
+                </>
+            );
             return (
                 <AnnouncementBar
                     showCloseButton={true}
@@ -186,7 +201,7 @@ const ConfigurationAnnouncementBar = (props: Props) => {
                     message={
                         <div className='announcement-bar__configuration'>
                             {message}
-                            <RenewalLink/>
+                            <RenewalLink />
                         </div>
                     }
                     tooltipMsg={message}
@@ -195,7 +210,8 @@ const ConfigurationAnnouncementBar = (props: Props) => {
         }
     } else {
         // Regular users
-        if (isLicensePastGracePeriod(props.license)) { //eslint-disable-line no-lonely-if
+        if (isLicensePastGracePeriod(props.license)) {
+            //eslint-disable-line no-lonely-if
             return (
                 <AnnouncementBar
                     type={AnnouncementBarTypes.CRITICAL}
@@ -219,9 +235,7 @@ const ConfigurationAnnouncementBar = (props: Props) => {
         }
     }
 
-    if (props.config?.SendEmailNotifications !== 'true' &&
-            props.config?.EnablePreviewModeBanner === 'true'
-    ) {
+    if (props.config?.SendEmailNotifications !== 'true' && props.config?.EnablePreviewModeBanner === 'true') {
         const emailMessage = formatMessage({
             id: 'announcement_bar.error.preview_mode',
             defaultMessage: 'Preview Mode: Email notifications have not been configured.',
@@ -246,24 +260,27 @@ const ConfigurationAnnouncementBar = (props: Props) => {
                     {msg}
                 </ExternalLink>
             ),
-            linkConsole: (msg: ReactNode[]) => (
-                <Link to='/admin_console/environment/web_server'>
-                    {msg}
-                </Link>
-            ),
+            linkConsole: (msg: ReactNode[]) => <Link to='/admin_console/environment/web_server'>{msg}</Link>,
         };
 
         let siteURLMessage;
         if (props.config?.EnableSignUpWithGitLab === 'true') {
-            siteURLMessage = formatMessage({
-                id: 'announcement_bar.error.site_url_gitlab.full',
-                defaultMessage: 'Please configure your <linkSite>site URL</linkSite> either on the <linkConsole>System Console</linkConsole> or, if you\'re using GitLab Mattermost, in gitlab.rb.',
-            }, values);
+            siteURLMessage = formatMessage(
+                {
+                    id: 'announcement_bar.error.site_url_gitlab.full',
+                    defaultMessage:
+                        "Please configure your <linkSite>site URL</linkSite> either on the <linkConsole>System Console</linkConsole> or, if you're using GitLab Mattermost, in gitlab.rb.",
+                },
+                values,
+            );
         } else {
-            siteURLMessage = formatMessage({
-                id: 'announcement_bar.error.site_url.full',
-                defaultMessage: 'Please configure your <linkSite>site URL</linkSite> on the <linkConsole>System Console</linkConsole>.',
-            }, values);
+            siteURLMessage = formatMessage(
+                {
+                    id: 'announcement_bar.error.site_url.full',
+                    defaultMessage: 'Please configure your <linkSite>site URL</linkSite> on the <linkConsole>System Console</linkConsole>.',
+                },
+                values,
+            );
         }
 
         return (

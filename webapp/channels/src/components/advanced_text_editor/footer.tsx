@@ -17,33 +17,21 @@ import HelpButton from './help_button';
 interface Props {
     postError?: ReactNode;
     errorClass: string | null;
-    serverError: ServerError & {submittedMessage?: string} | null;
+    serverError: (ServerError & {submittedMessage?: string}) | null;
     channelId: Channel['id'];
     rootId: Post['id'];
     noArgumentHandleSubmit: () => void;
     isInEditMode: boolean;
 }
 
-export default function Footer({
-    postError,
-    errorClass,
-    serverError,
-    channelId,
-    rootId,
-    noArgumentHandleSubmit,
-    isInEditMode,
-}: Props) {
+export default function Footer({postError, errorClass, serverError, channelId, rootId, noArgumentHandleSubmit, isInEditMode}: Props) {
     return (
         <div
             id='postCreateFooter'
             role='form'
             className='AdvancedTextEditor__footer'
         >
-            {postError && (
-                <div className={classNames('post-error', {errorClass})}>
-                    {postError}
-                </div>
-            )}
+            {postError && <div className={classNames('post-error', {errorClass})}>{postError}</div>}
             {serverError && (
                 <MessageSubmitError
                     error={serverError}
@@ -57,7 +45,7 @@ export default function Footer({
                     rootId={rootId}
                 />
             )}
-            {!isInEditMode && <HelpButton/>}
+            {!isInEditMode && <HelpButton />}
         </div>
     );
 }

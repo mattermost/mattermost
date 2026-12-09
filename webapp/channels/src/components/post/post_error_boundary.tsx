@@ -19,8 +19,8 @@ export function withPostErrorBoundary<P>(component: React.ComponentType<P>) {
                         defaultMessage='An error occurred while rendering this post.'
                         tagName='p'
                     />
-                    <br/>
-                    <RetryButton clearError={clearError}/>
+                    <br />
+                    <RetryButton clearError={clearError} />
                 </div>
             );
         },

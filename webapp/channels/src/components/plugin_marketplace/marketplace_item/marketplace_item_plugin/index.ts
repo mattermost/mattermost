@@ -39,10 +39,13 @@ function mapStateToProps(state: GlobalState, props: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            installPlugin,
-            closeMarketplaceModal: () => closeModal(ModalIdentifiers.PLUGIN_MARKETPLACE),
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                installPlugin,
+                closeMarketplaceModal: () => closeModal(ModalIdentifiers.PLUGIN_MARKETPLACE),
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -1,12 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    addUsersToChannel,
-    openDirectChannelToUserId,
-    openGroupChannelToUserIds,
-    loadChannelsForCurrentUser,
-} from 'actions/channel_actions';
+import {addUsersToChannel, openDirectChannelToUserId, openGroupChannelToUserIds, loadChannelsForCurrentUser} from 'actions/channel_actions';
 import {loadProfilesForSidebar} from 'actions/user_actions';
 
 import mockStore from 'tests/test_store';
@@ -108,13 +103,15 @@ jest.mock('mattermost-redux/actions/channels', () => ({
     searchChannels: () => {
         return {
             type: 'MOCK_SEARCH_CHANNELS',
-            data: [{
-                id: 'channel-id',
-                name: 'channel-name',
-                display_name: 'Channel',
-                delete_at: 0,
-                type: 'O',
-            }],
+            data: [
+                {
+                    id: 'channel-id',
+                    name: 'channel-name',
+                    display_name: 'Channel',
+                    delete_at: 0,
+                    type: 'O',
+                },
+            ],
         };
     },
     addChannelMembers: (...args: any) => ({type: 'MOCK_ADD_CHANNEL_MEMBERS', args}),
@@ -132,10 +129,12 @@ describe('Actions.Channel', () => {
     test('loadChannelsForCurrentUser', async () => {
         const testStore = await mockStore(initialState);
 
-        const expectedActions = [{
-            type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS',
-            args: ['team-id'],
-        }];
+        const expectedActions = [
+            {
+                type: 'MOCK_FETCH_CHANNELS_AND_MEMBERS',
+                args: ['team-id'],
+            },
+        ];
 
         await testStore.dispatch(loadChannelsForCurrentUser());
         expect(testStore.getActions()).toEqual(expectedActions);
@@ -145,10 +144,12 @@ describe('Actions.Channel', () => {
     test('addUsersToChannel', async () => {
         const testStore = await mockStore(initialState);
 
-        const expectedActions = [{
-            type: 'MOCK_ADD_CHANNEL_MEMBERS',
-            args: ['testid', ['testuserid', 'testuserid2']],
-        }];
+        const expectedActions = [
+            {
+                type: 'MOCK_ADD_CHANNEL_MEMBERS',
+                args: ['testid', ['testuserid', 'testuserid2']],
+            },
+        ];
 
         const fakeData = {
             channel: 'testid',
@@ -162,10 +163,12 @@ describe('Actions.Channel', () => {
     test('openDirectChannelToUserId Not Existing', async () => {
         const testStore = await mockStore(initialState);
 
-        const expectedActions = [{
-            type: 'MOCK_CREATE_DIRECT_CHANNEL',
-            args: ['current_user_id', 'testid'],
-        }];
+        const expectedActions = [
+            {
+                type: 'MOCK_CREATE_DIRECT_CHANNEL',
+                args: ['current_user_id', 'testid'],
+            },
+        ];
 
         const fakeData = {
             userId: 'testid',
@@ -239,10 +242,12 @@ describe('Actions.Channel', () => {
     test('openGroupChannelToUserIds', async () => {
         const testStore = await mockStore(initialState);
 
-        const expectedActions = [{
-            type: 'MOCK_CREATE_GROUP_CHANNEL',
-            args: [['testuserid1', 'testuserid2']],
-        }];
+        const expectedActions = [
+            {
+                type: 'MOCK_CREATE_GROUP_CHANNEL',
+                args: [['testuserid1', 'testuserid2']],
+            },
+        ];
 
         const fakeData = {
             userIds: ['testuserid1', 'testuserid2'],
@@ -252,4 +257,3 @@ describe('Actions.Channel', () => {
         expect(testStore.getActions()).toEqual(expectedActions);
     });
 });
-

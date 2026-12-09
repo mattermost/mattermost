@@ -27,7 +27,20 @@ import {getMyTeamUnreads} from './teams';
 
 type ExtendedPost = Post & {system_post_ids?: string[]};
 
-export function fetchThreads(userId: string, teamId: string, {before = '', after = '', perPage = ThreadConstants.THREADS_CHUNK_SIZE, unread = false, totalsOnly = false, threadsOnly = false, extended = false, since = 0} = {}): ActionFuncAsync<UserThreadList> {
+export function fetchThreads(
+    userId: string,
+    teamId: string,
+    {
+        before = '',
+        after = '',
+        perPage = ThreadConstants.THREADS_CHUNK_SIZE,
+        unread = false,
+        totalsOnly = false,
+        threadsOnly = false,
+        extended = false,
+        since = 0,
+    } = {},
+): ActionFuncAsync<UserThreadList> {
     return async (dispatch, getState) => {
         let data: undefined | UserThreadList;
 
@@ -48,15 +61,17 @@ export function getThreadsForCurrentTeam({before = '', after = '', unread = fals
         const userId = getCurrentUserId(getState());
         const teamId = getCurrentTeamId(getState());
 
-        const response = await dispatch(fetchThreads(userId, teamId, {
-            before,
-            after,
-            perPage: ThreadConstants.THREADS_PAGE_SIZE,
-            unread,
-            totalsOnly: false,
-            threadsOnly: true,
-            extended: true,
-        }));
+        const response = await dispatch(
+            fetchThreads(userId, teamId, {
+                before,
+                after,
+                perPage: ThreadConstants.THREADS_PAGE_SIZE,
+                unread,
+                totalsOnly: false,
+                threadsOnly: true,
+                extended: true,
+            }),
+        );
 
         if (response.error) {
             return response;
@@ -175,7 +190,14 @@ export function getCountsAndThreadsSince(userId: string, teamId: string, since?:
     };
 }
 
-export function handleThreadArrived(dispatch: DispatchFunc, getState: GetStateFunc, threadData: UserThread, teamId: string, previousUnreadReplies?: number, previousUnreadMentions?: number) {
+export function handleThreadArrived(
+    dispatch: DispatchFunc,
+    getState: GetStateFunc,
+    threadData: UserThread,
+    teamId: string,
+    previousUnreadReplies?: number,
+    previousUnreadMentions?: number,
+) {
     const state = getState();
     const currentUserId = getCurrentUserId(state);
     const crtEnabled = isCollapsedThreadsEnabled(state);
@@ -207,23 +229,15 @@ export function handleThreadArrived(dispatch: DispatchFunc, getState: GetStateFu
     // we need that guard to ensure that fetching a thread won't skew the counts
     //
     // PS: websocket events should always provide the previous unread values
-    if (
-        (previousUnreadMentions != null && previousUnreadReplies != null) ||
-        oldThreadData != null
-    ) {
+    if ((previousUnreadMentions != null && previousUnreadReplies != null) || oldThreadData != null) {
         dispatch(
-            handleReadChanged(
-                thread.id,
-                teamId,
-                thread.post.channel_id,
-                {
-                    lastViewedAt: thread.last_viewed_at,
-                    prevUnreadMentions: oldThreadData?.unread_mentions ?? previousUnreadMentions,
-                    newUnreadMentions: thread.unread_mentions,
-                    prevUnreadReplies: oldThreadData?.unread_replies ?? previousUnreadReplies,
-                    newUnreadReplies: thread.unread_replies,
-                },
-            ),
+            handleReadChanged(thread.id, teamId, thread.post.channel_id, {
+                lastViewedAt: thread.last_viewed_at,
+                prevUnreadMentions: oldThreadData?.unread_mentions ?? previousUnreadMentions,
+                newUnreadMentions: thread.unread_mentions,
+                prevUnreadReplies: oldThreadData?.unread_replies ?? previousUnreadReplies,
+                newUnreadReplies: thread.unread_replies,
+            }),
         );
     }
 

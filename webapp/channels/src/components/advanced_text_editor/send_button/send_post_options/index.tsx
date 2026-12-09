@@ -40,28 +40,33 @@ export function SendPostOptions({disabled, onSelect, channelId, repeatDisabledRe
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
-    const handleOnSelect = useCallback((e: React.FormEvent, scheduledAt: number) => {
-        // Not stopping propagation is load-bearing: in mobile view the menu is a modal that
-        // only dismisses once the click reaches the list wrapping the menu items.
-        e.preventDefault();
+    const handleOnSelect = useCallback(
+        (e: React.FormEvent, scheduledAt: number) => {
+            // Not stopping propagation is load-bearing: in mobile view the menu is a modal that
+            // only dismisses once the click reaches the list wrapping the menu items.
+            e.preventDefault();
 
-        const schedulingInfo: SchedulingInfo = {
-            scheduled_at: scheduledAt,
-        };
+            const schedulingInfo: SchedulingInfo = {
+                scheduled_at: scheduledAt,
+            };
 
-        onSelect(schedulingInfo);
-    }, [onSelect]);
+            onSelect(schedulingInfo);
+        },
+        [onSelect],
+    );
 
     const handleChooseCustomTime = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.SCHEDULED_POST_CUSTOM_TIME_MODAL,
-            dialogType: ScheduledPostCustomTimeModal,
-            dialogProps: {
-                channelId,
-                onConfirm: onSelect,
-                repeatDisabledReason,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.SCHEDULED_POST_CUSTOM_TIME_MODAL,
+                dialogType: ScheduledPostCustomTimeModal,
+                dialogProps: {
+                    channelId,
+                    onConfirm: onSelect,
+                    repeatDisabledReason,
+                },
+            }),
+        );
     }, [repeatDisabledReason, channelId, dispatch, onSelect]);
 
     const buttonDisabled = Boolean(disabled || blockedReason);
@@ -78,7 +83,7 @@ export function SendPostOptions({disabled, onSelect, channelId, repeatDisabledRe
             menuButton={{
                 id: 'button_send_post_options',
                 class: classNames('button_send_post_options', {disabled: buttonDisabled}),
-                children: <ChevronDownIcon size={16}/>,
+                children: <ChevronDownIcon size={16} />,
                 disabled: buttonDisabled,
                 'aria-label': formatMessage({
                     id: 'create_post_button.option.schedule_message',
@@ -89,14 +94,14 @@ export function SendPostOptions({disabled, onSelect, channelId, repeatDisabledRe
                 id: 'dropdown_send_post_options',
                 compass: true,
             }}
-            menuHeader={(
+            menuHeader={
                 <PopoverMenuTitle>
                     <FormattedMessage
                         id='create_post_button.option.schedule_message.options.header'
                         defaultMessage='Schedule message'
                     />
                 </PopoverMenuTitle>
-            )}
+            }
             transformOrigin={{
                 horizontal: 'right',
                 vertical: 'bottom',
@@ -111,7 +116,7 @@ export function SendPostOptions({disabled, onSelect, channelId, repeatDisabledRe
                 channelId={channelId}
             />
 
-            <Menu.Separator/>
+            <Menu.Separator />
 
             <Menu.Item
                 onClick={handleChooseCustomTime}
@@ -123,7 +128,6 @@ export function SendPostOptions({disabled, onSelect, channelId, repeatDisabledRe
                     />
                 }
             />
-
         </Menu.Container>
     );
 

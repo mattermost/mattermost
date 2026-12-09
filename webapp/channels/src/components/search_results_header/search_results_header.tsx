@@ -4,12 +4,7 @@
 import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import {
-    ArrowBackIosIcon,
-    ArrowCollapseIcon,
-    ArrowExpandIcon,
-    CloseIcon,
-} from '@mattermost/compass-icons/components';
+import {ArrowBackIosIcon, ArrowCollapseIcon, ArrowExpandIcon, CloseIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
@@ -58,7 +53,9 @@ function SearchResultsHeader(props: Props) {
         </>
     );
 
-    const expandOrCollapseSidebarButtonAriaLabel = props.isExpanded ? formatMessage({id: 'rhs_header.collapseSidebarTooltip.icon', defaultMessage: 'Collapse Sidebar Icon'}) : formatMessage({id: 'rhs_header.expandSidebarTooltip.icon', defaultMessage: 'Expand Sidebar Icon'});
+    const expandOrCollapseSidebarButtonAriaLabel = props.isExpanded
+        ? formatMessage({id: 'rhs_header.collapseSidebarTooltip.icon', defaultMessage: 'Collapse Sidebar Icon'})
+        : formatMessage({id: 'rhs_header.expandSidebarTooltip.icon', defaultMessage: 'Expand Sidebar Icon'});
 
     return (
         <div className='sidebar--right__header'>
@@ -71,7 +68,7 @@ function SearchResultsHeader(props: Props) {
                         <IconButton
                             size='small'
                             className='sidebar--right__back'
-                            icon={<Icon glyph={<ArrowBackIosIcon/>}/>}
+                            icon={<Icon glyph={<ArrowBackIosIcon />} />}
                             onClick={props.actions.goBack}
                             aria-label={formatMessage({id: 'rhs_header.back.icon', defaultMessage: 'Back Icon'})}
                         />
@@ -85,16 +82,14 @@ function SearchResultsHeader(props: Props) {
                         <IconButton
                             size='small'
                             className='sidebar--right__expand'
-                            icon={<Icon glyph={props.isExpanded ? <ArrowCollapseIcon/> : <ArrowExpandIcon/>}/>}
+                            icon={<Icon glyph={props.isExpanded ? <ArrowCollapseIcon /> : <ArrowExpandIcon />} />}
                             onClick={props.actions.toggleRhsExpanded}
                             aria-label={expandOrCollapseSidebarButtonAriaLabel}
                         />
                     </WithTooltip>
                 )}
-                {props.newWindowHandler && (
-                    <PopoutButton onClick={props.newWindowHandler}/>
-                )}
-                {(!isPopoutWindow() || isChannelPopoutWindow()) &&
+                {props.newWindowHandler && <PopoutButton onClick={props.newWindowHandler} />}
+                {(!isPopoutWindow() || isChannelPopoutWindow()) && (
                     <WithTooltip
                         title={
                             <FormattedMessage
@@ -107,12 +102,12 @@ function SearchResultsHeader(props: Props) {
                             id='searchResultsCloseButton'
                             size='small'
                             className='sidebar--right__close'
-                            icon={<Icon glyph={<CloseIcon/>}/>}
+                            icon={<Icon glyph={<CloseIcon />} />}
                             aria-label={formatMessage({id: 'generic.close', defaultMessage: 'Close'})}
                             onClick={props.actions.closeRightHandSide}
                         />
                     </WithTooltip>
-                }
+                )}
             </div>
         </div>
     );

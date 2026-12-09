@@ -5,14 +5,7 @@ import {connect} from 'react-redux';
 import {bindActionCreators} from 'redux';
 import type {AnyAction, Dispatch} from 'redux';
 
-import {
-    showMentions,
-    showSearchResults,
-    showFlaggedPosts,
-    showPinnedPosts,
-    closeRightHandSide,
-    toggleRhsExpanded,
-} from 'actions/views/rhs';
+import {showMentions, showSearchResults, showFlaggedPosts, showPinnedPosts, closeRightHandSide, toggleRhsExpanded} from 'actions/views/rhs';
 import {getIsRhsExpanded} from 'selectors/rhs';
 
 import type {GlobalState} from 'types/store';
@@ -27,14 +20,17 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch<AnyAction>) {
     return {
-        actions: bindActionCreators({
-            showMentions,
-            showSearchResults,
-            showFlaggedPosts,
-            showPinnedPosts,
-            closeRightHandSide,
-            toggleRhsExpanded,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                showMentions,
+                showSearchResults,
+                showFlaggedPosts,
+                showPinnedPosts,
+                closeRightHandSide,
+                toggleRhsExpanded,
+            },
+            dispatch,
+        ),
     };
 }
 

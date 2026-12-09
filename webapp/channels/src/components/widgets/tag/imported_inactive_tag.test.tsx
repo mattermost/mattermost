@@ -10,7 +10,7 @@ import ImportedInactiveTag from './imported_inactive_tag';
 
 describe('components/widgets/tag/ImportedInactiveTag', () => {
     test('should render with default props', () => {
-        render(withIntl(<ImportedInactiveTag/>));
+        render(withIntl(<ImportedInactiveTag />));
 
         const text = screen.getByText('IMPORTED - INACTIVE');
         expect(text).toBeInTheDocument();
@@ -20,7 +20,7 @@ describe('components/widgets/tag/ImportedInactiveTag', () => {
     });
 
     test('should render with custom className', () => {
-        render(withIntl(<ImportedInactiveTag className='user-popover__role'/>));
+        render(withIntl(<ImportedInactiveTag className='user-popover__role' />));
 
         const text = screen.getByText('IMPORTED - INACTIVE');
         const tag = text.parentElement;
@@ -28,7 +28,7 @@ describe('components/widgets/tag/ImportedInactiveTag', () => {
     });
 
     test('should render with custom size', () => {
-        render(withIntl(<ImportedInactiveTag size='sm'/>));
+        render(withIntl(<ImportedInactiveTag size='sm' />));
 
         const text = screen.getByText('IMPORTED - INACTIVE');
         const tag = text.parentElement;

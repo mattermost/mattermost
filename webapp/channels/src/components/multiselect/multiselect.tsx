@@ -47,12 +47,7 @@ export type Props<T extends Value> = {
     maxValues?: number;
     noteText?: ReactNode;
     numRemainingText?: ReactNode | MessageDescriptor;
-    optionRenderer: (
-        option: T,
-        isSelected: boolean,
-        add: (value: T) => void,
-        select: (value: T) => void,
-    ) => React.ReactNode;
+    optionRenderer: (option: T, isSelected: boolean, add: (value: T) => void, select: (value: T) => void) => React.ReactNode;
     selectedItemRef?: React.RefObject<HTMLDivElement | null>;
     options: T[];
     perPage: number;
@@ -196,9 +191,7 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
         this.selected = null;
 
         if (this.reactSelectRef.current) {
-            this.reactSelectRef.current.handleInputChange(
-                {currentTarget: {value: ''}} as React.KeyboardEvent<HTMLInputElement>,
-            );
+            this.reactSelectRef.current.handleInputChange({currentTarget: {value: ''}} as React.KeyboardEvent<HTMLInputElement>);
             this.reactSelectRef.current.focus();
         }
 
@@ -237,21 +230,21 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
 
     private onInputKeyDown = (e: React.KeyboardEvent) => {
         switch (e.key) {
-        case KeyCodes.ENTER[0]:
-            e.preventDefault();
-            break;
+            case KeyCodes.ENTER[0]:
+                e.preventDefault();
+                break;
         }
     };
 
     private handleEnterPress = (e: KeyboardEvent) => {
         switch (e.key) {
-        case KeyCodes.ENTER[0]:
-            if (this.selected == null) {
-                this.props.handleSubmit();
-                return;
-            }
-            this.onAdd(this.selected);
-            break;
+            case KeyCodes.ENTER[0]:
+                if (this.selected == null) {
+                    this.props.handleSubmit();
+                    return;
+                }
+                this.onAdd(this.selected);
+                break;
         }
     };
 
@@ -288,15 +281,13 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
                     username={user.username}
                     url={profileImg}
                 />
-                <div className='react-select__value__name'>
-                    {displayName}
-                </div>
+                <div className='react-select__value__name'>{displayName}</div>
             </>
         );
     };
 
     valueRenderer = (props: any) => {
-        return this.props.valueWithImage ? <components.MultiValueLabel {...props}/> : this.props.valueRenderer;
+        return this.props.valueWithImage ? <components.MultiValueLabel {...props} /> : this.props.valueRenderer;
     };
 
     private MultiValueRemove = ({children, innerProps, data}: MultiValueRemoveProps<T>) => (
@@ -304,12 +295,15 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
             {...innerProps}
             role='button'
             tabIndex={0}
-            aria-label={this.props.intl.formatMessage({
-                id: 'multiselect.remove',
-                defaultMessage: 'Remove {label}',
-            }, {
-                label: this.props.ariaLabelRenderer(data),
-            })}
+            aria-label={this.props.intl.formatMessage(
+                {
+                    id: 'multiselect.remove',
+                    defaultMessage: 'Remove {label}',
+                },
+                {
+                    label: this.props.ariaLabelRenderer(data),
+                },
+            )}
             onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
@@ -318,7 +312,7 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
                 }
             }}
         >
-            {children || <CloseCircleSolidIcon/>}
+            {children || <CloseCircleSolidIcon />}
         </div>
     );
 
@@ -531,7 +525,7 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
                                 aria-describedby={this.state.hasError ? 'multiSelectMessageError' : undefined}
                                 onBlur={this.validateInput}
                             />
-                            {this.props.saveButtonPosition === 'top' &&
+                            {this.props.saveButtonPosition === 'top' && (
                                 <SaveButton
                                     id='saveItems'
                                     extraClasses='multi-select__go'
@@ -541,7 +535,7 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
                                     defaultMessage={buttonSubmitText}
                                     savingMessage={formatAsComponent(this.props.buttonSubmitLoadingText)}
                                 />
-                            }
+                            )}
                         </div>
                         <div
                             id='multiSelectHelpMemberInfo'
@@ -564,23 +558,20 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
                             role='alert'
                             id='multiSelectMessageError'
                         >
-                            <i className='icon icon-alert-circle-outline'/>
-                            <span>
-                                {this.props.intl.formatMessage({id: 'multiselect.required', defaultMessage: 'This field is required'})}
-                            </span>
+                            <i className='icon icon-alert-circle-outline' />
+                            <span>{this.props.intl.formatMessage({id: 'multiselect.required', defaultMessage: 'This field is required'})}</span>
                         </div>
                     )}
-                    {this.props.saveButtonPosition === 'top' && (previousButton || nextButton) &&
+                    {this.props.saveButtonPosition === 'top' && (previousButton || nextButton) && (
                         <div className='filter-controls'>
                             {previousButton}
                             {nextButton}
                         </div>
-                    }
+                    )}
                 </div>
-                {this.props.saveButtonPosition === 'bottom' &&
+                {this.props.saveButtonPosition === 'bottom' && (
                     <div className='multi-select__footer modal-footer'>
-                        {
-                            this.props.backButtonClick &&
+                        {this.props.backButtonClick && (
                             <Button
                                 onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                     e.preventDefault();
@@ -592,7 +583,7 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
                             >
                                 {backButtonText}
                             </Button>
-                        }
+                        )}
                         <SaveButton
                             id='saveItems'
                             saving={this.props.saving}
@@ -602,7 +593,7 @@ export class MultiSelect<T extends Value> extends React.PureComponent<Props<T>, 
                             savingMessage={formatAsComponent(this.props.buttonSubmitLoadingText)}
                         />
                     </div>
-                }
+                )}
             </>
         );
     }
@@ -621,7 +612,7 @@ const paddedComponent = (WrappedComponent: any) => {
     return (props: {data: any}) => {
         return (
             <div className='react-select__padded-component'>
-                <WrappedComponent {...props}/>
+                <WrappedComponent {...props} />
             </div>
         );
     };

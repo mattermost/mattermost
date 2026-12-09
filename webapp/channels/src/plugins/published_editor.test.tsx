@@ -42,8 +42,7 @@ jest.mock('components/advanced_text_editor/formatting_bar/formatting_bar', () =>
     };
 });
 
-const {isPublishedEditorComponent, publishedEditorUtils, publishedSuggestionProviders} =
-    require('./published_editor') as typeof import('./published_editor');
+const {isPublishedEditorComponent, publishedEditorUtils, publishedSuggestionProviders} = require('./published_editor') as typeof import('./published_editor');
 
 describe('publishedEditorUtils', () => {
     test('exposes the three allowlisted components', () => {

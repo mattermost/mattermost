@@ -30,11 +30,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            handleBindingClick,
-            postEphemeralCallResponseForChannel,
-            openAppsModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                handleBindingClick,
+                postEphemeralCallResponseForChannel,
+                openAppsModal,
+            },
+            dispatch,
+        ),
     };
 }
 

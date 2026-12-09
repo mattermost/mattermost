@@ -26,7 +26,14 @@ import DotMenu from './user_properties_dot_menu';
 import OrphanedFieldDeleteButton from './user_properties_orphaned_delete_button';
 import SelectType from './user_properties_type_menu';
 import type {UserPropertyFields} from './user_properties_utils';
-import {isCreatePending, useUserPropertyFields, ValidationWarningNameInvalidCEL, ValidationWarningNameRequired, ValidationWarningNameTaken, ValidationWarningNameUnique} from './user_properties_utils';
+import {
+    isCreatePending,
+    useUserPropertyFields,
+    ValidationWarningNameInvalidCEL,
+    ValidationWarningNameRequired,
+    ValidationWarningNameTaken,
+    ValidationWarningNameUnique,
+} from './user_properties_utils';
 import UserPropertyValues from './user_properties_values';
 
 import {AdminConsoleListTable} from '../list_table';
@@ -60,7 +67,7 @@ export const useUserPropertiesTable = (): SectionHook => {
     };
 
     const content = readIO.loading ? (
-        <LoadingScreen/>
+        <LoadingScreen />
     ) : (
         <>
             <UserPropertiesTable
@@ -71,10 +78,10 @@ export const useUserPropertiesTable = (): SectionHook => {
                 deleteField={itemOps.delete}
                 reorderField={itemOps.reorder}
             />
-            <ValidationBanners warnings={userPropertyFields.warnings}/>
+            <ValidationBanners warnings={userPropertyFields.warnings} />
             {canCreate && (
                 <LinkButton onClick={create}>
-                    <PlusIcon size={16}/>
+                    <PlusIcon size={16} />
                     <FormattedMessage
                         id='admin.system_properties.user_properties.add_property'
                         defaultMessage='Add attribute'
@@ -101,14 +108,7 @@ type Props = {
     canCreate: boolean;
 };
 
-export function UserPropertiesTable({
-    data: collection,
-    canCreate,
-    createField,
-    updateField,
-    deleteField,
-    reorderField,
-}: Props & FieldActions) {
+export function UserPropertiesTable({data: collection, canCreate, createField, updateField, deleteField, reorderField}: Props & FieldActions) {
     const {formatMessage} = useIntl();
     const data = collectionToArray(collection);
 
@@ -132,28 +132,34 @@ export function UserPropertiesTable({
         return slug;
     }, []);
 
-    const handleDisplayNameChange = useCallback((rowId: string, value: string) => {
-        if (!autoFillActiveRef.current.has(rowId)) {
-            return;
-        }
-        const slug = computeAutoFillSlug(value);
-        if (slug === null) {
-            return;
-        }
-        if (nameOverridesRef.current[rowId] !== slug) {
-            nameOverridesRef.current = {...nameOverridesRef.current, [rowId]: slug};
-            forceNameUpdate((n) => n + 1);
-        }
-    }, [computeAutoFillSlug]);
+    const handleDisplayNameChange = useCallback(
+        (rowId: string, value: string) => {
+            if (!autoFillActiveRef.current.has(rowId)) {
+                return;
+            }
+            const slug = computeAutoFillSlug(value);
+            if (slug === null) {
+                return;
+            }
+            if (nameOverridesRef.current[rowId] !== slug) {
+                nameOverridesRef.current = {...nameOverridesRef.current, [rowId]: slug};
+                forceNameUpdate((n) => n + 1);
+            }
+        },
+        [computeAutoFillSlug],
+    );
 
     // Returns the auto-filled name slug if auto-fill is active for this row,
     // or null if auto-fill is inactive or the slug is invalid/reserved.
-    const getAutoFillSlug = useCallback((rowId: string, displayNameValue: string): string | null => {
-        if (!autoFillActiveRef.current.has(rowId)) {
-            return null;
-        }
-        return computeAutoFillSlug(displayNameValue);
-    }, [computeAutoFillSlug]);
+    const getAutoFillSlug = useCallback(
+        (rowId: string, displayNameValue: string): string | null => {
+            if (!autoFillActiveRef.current.has(rowId)) {
+                return null;
+            }
+            return computeAutoFillSlug(displayNameValue);
+        },
+        [computeAutoFillSlug],
+    );
 
     // This callback only fires from manual user edits to the Name <input> (the
     // DOM onChange event). Auto-fill updates via liveValue → useEffect → setValue
@@ -246,11 +252,12 @@ export function UserPropertiesTable({
                                 <WithTooltip
                                     title={formatMessage({
                                         id: 'admin.system_properties.user_properties.table.identifier.tooltip',
-                                        defaultMessage: 'Common Expression Language (CEL) identifier used in policies. Only letters, digits, and underscores allowed. Must start with a letter or underscore. Reserved CEL words are not allowed.',
+                                        defaultMessage:
+                                            'Common Expression Language (CEL) identifier used in policies. Only letters, digits, and underscores allowed. Must start with a letter or underscore. Reserved CEL words are not allowed.',
                                     })}
                                 >
                                     <InfoIconWrapper>
-                                        <InformationOutlineIcon size={14}/>
+                                        <InformationOutlineIcon size={14} />
                                     </InfoIconWrapper>
                                 </WithTooltip>
                             </NameHeaderLabel>
@@ -268,7 +275,10 @@ export function UserPropertiesTable({
                             <EditCell
                                 value={getValue()}
                                 liveValue={nameOverridesRef.current[row.original.id]}
-                                label={formatMessage({id: 'admin.system_properties.user_properties.table.property_name.input.name', defaultMessage: 'Attribute Name'})}
+                                label={formatMessage({
+                                    id: 'admin.system_properties.user_properties.table.property_name.input.name',
+                                    defaultMessage: 'Attribute Name',
+                                })}
                                 deleted={toDelete}
                                 disabled={isProtected}
                                 testid='property-field-input'
@@ -286,7 +296,7 @@ export function UserPropertiesTable({
                                     data-testid='property-field-validation-error'
                                     aria-hidden='true'
                                 >
-                                    <AlertOutlineIcon size={14}/>
+                                    <AlertOutlineIcon size={14} />
                                 </NameCellErrorIcon>
                             )}
                         </NameCellWrapper>
@@ -369,7 +379,7 @@ export function UserPropertiesTable({
                 enableSorting: false,
             }),
         ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [createField, updateField, deleteField, collection.warnings, canCreate, handleDisplayNameChange, getAutoFillSlug, handleNameChange, formatMessage]);
 
     const table = useReactTable<UserPropertyField>({
@@ -392,16 +402,17 @@ export function UserPropertiesTable({
 
     return (
         <TableWrapper>
-            <AdminConsoleListTable<UserPropertyField> table={table}/>
+            <AdminConsoleListTable<UserPropertyField> table={table} />
         </TableWrapper>
     );
 }
 
 const TableWrapper = styled.div`
     table.adminConsoleListTable {
-
-        td, th {
-            &:after, &:before {
+        td,
+        th {
+            &:after,
+            &:before {
                 display: none;
             }
         }
@@ -481,15 +492,17 @@ const NameCellWrapper = styled.div<{$hasError: boolean}>`
     width: 100%;
     height: 100%;
 
-    ${({$hasError}) => $hasError && css`
-        background: rgba(var(--error-text-color-rgb), 0.08);
+    ${({$hasError}) =>
+        $hasError &&
+        css`
+            background: rgba(var(--error-text-color-rgb), 0.08);
 
-        /* Reserve room for the absolutely-positioned error icon so long
+            /* Reserve room for the absolutely-positioned error icon so long
            identifiers don't slide underneath it. */
-        input {
-            padding-right: 28px;
-        }
-    `};
+            input {
+                padding-right: 28px;
+            }
+        `};
 `;
 
 const NameCellErrorIcon = styled.span`
@@ -624,7 +637,8 @@ const nameBannerTitles = defineMessages({
     },
     [ValidationWarningNameInvalidCEL]: {
         id: 'admin.system_properties.user_properties.table.validation.name_invalid_cel',
-        defaultMessage: 'Identifier must start with a letter or underscore and contain only letters, numbers, and underscores. Reserved CEL words are not allowed.',
+        defaultMessage:
+            'Identifier must start with a letter or underscore and contain only letters, numbers, and underscores. Reserved CEL words are not allowed.',
     },
 });
 
@@ -635,7 +649,8 @@ const nameBannerBodies = defineMessages({
     },
     [ValidationWarningNameUnique]: {
         id: 'admin.system_properties.user_properties.table.validation.banner.name_unique',
-        defaultMessage: '{count, plural, one {# attribute shares} other {# attributes share}} the same Name. Update the highlighted Names so each attribute has a unique identifier.',
+        defaultMessage:
+            '{count, plural, one {# attribute shares} other {# attributes share}} the same Name. Update the highlighted Names so each attribute has a unique identifier.',
     },
     [ValidationWarningNameTaken]: {
         id: 'admin.system_properties.user_properties.table.validation.banner.name_taken',
@@ -643,16 +658,12 @@ const nameBannerBodies = defineMessages({
     },
     [ValidationWarningNameInvalidCEL]: {
         id: 'admin.system_properties.user_properties.table.validation.banner.name_invalid_cel',
-        defaultMessage: 'The highlighted Name is not a valid identifier. Use letters, numbers, and underscores only; start with a letter or underscore, and avoid reserved CEL words.',
+        defaultMessage:
+            'The highlighted Name is not a valid identifier. Use letters, numbers, and underscores only; start with a letter or underscore, and avoid reserved CEL words.',
     },
 });
 
-const NAME_BANNER_ORDER = [
-    ValidationWarningNameRequired,
-    ValidationWarningNameInvalidCEL,
-    ValidationWarningNameUnique,
-    ValidationWarningNameTaken,
-] as const;
+const NAME_BANNER_ORDER = [ValidationWarningNameRequired, ValidationWarningNameInvalidCEL, ValidationWarningNameUnique, ValidationWarningNameTaken] as const;
 
 type ValidationBannersProps = {
     warnings: UserPropertyFields['warnings'];
@@ -660,12 +671,12 @@ type ValidationBannersProps = {
 
 export const ValidationBanners = ({warnings}: ValidationBannersProps) => {
     const {counts, presentTypes} = useMemo(() => {
-        const acc: Partial<Record<typeof NAME_BANNER_ORDER[number], number>> = {};
+        const acc: Partial<Record<(typeof NAME_BANNER_ORDER)[number], number>> = {};
         if (warnings) {
             for (const warning of Object.values(warnings)) {
                 const id = warning?.name;
                 if (id && id in nameBannerTitles) {
-                    const key = id as typeof NAME_BANNER_ORDER[number];
+                    const key = id as (typeof NAME_BANNER_ORDER)[number];
                     acc[key] = (acc[key] ?? 0) + 1;
                 }
             }
@@ -687,7 +698,7 @@ export const ValidationBanners = ({warnings}: ValidationBannersProps) => {
                     key={id}
                     id={id}
                     mode='warning'
-                    title={<FormattedMessage {...nameBannerTitles[id]}/>}
+                    title={<FormattedMessage {...nameBannerTitles[id]} />}
                     message={
                         <FormattedMessage
                             {...nameBannerBodies[id]}

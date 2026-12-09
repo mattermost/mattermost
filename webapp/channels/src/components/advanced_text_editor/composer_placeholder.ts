@@ -21,12 +21,7 @@ export const clearComposerPlaceholderErrors = transformErrorLog.clear;
 // transforms chain: the order is pluginId-alphabetical (the reducer sorts registrations that way),
 // and within one plugin registration order is preserved. Returns the base placeholder unchanged
 // when there is no channel or no transform acts on it.
-export function getComposerPlaceholder(
-    state: GlobalState,
-    channelId: string | null | undefined,
-    basePlaceholder: string,
-    intl: IntlShape,
-): string {
+export function getComposerPlaceholder(state: GlobalState, channelId: string | null | undefined, basePlaceholder: string, intl: IntlShape): string {
     const registrations = state.plugins.components.ComposerPlaceholder;
     if (!channelId || !registrations?.length) {
         return basePlaceholder;

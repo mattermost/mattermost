@@ -61,7 +61,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_link', () => {
 
     const renderLink = (props: Partial<typeof baseProps> = {}) => {
         const merged = mergeObjects(baseProps, props);
-        return renderWithContext(<SidebarChannelLink {...merged}/>);
+        return renderWithContext(<SidebarChannelLink {...merged} />);
     };
 
     test('should enable tooltip when needed', () => {

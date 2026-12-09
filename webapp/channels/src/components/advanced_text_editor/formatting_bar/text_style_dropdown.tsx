@@ -27,13 +27,20 @@ const HeadingSample = styled.span<{$level: number}>`
     font-family: ${({$level}) => ($level <= 3 ? 'Metropolis, sans-serif' : 'inherit')};
     font-size: ${({$level}) => {
         switch ($level) {
-        case 1: return '20px';
-        case 2: return '18px';
-        case 3: return '16px';
-        case 4: return '15px';
-        case 5: return '14px';
-        case 6: return '13px';
-        default: return '14px';
+            case 1:
+                return '20px';
+            case 2:
+                return '18px';
+            case 3:
+                return '16px';
+            case 4:
+                return '15px';
+            case 5:
+                return '14px';
+            case 6:
+                return '13px';
+            default:
+                return '14px';
         }
     }};
 `;
@@ -105,19 +112,22 @@ const TextStyleDropdown = ({getWysiwygEditor, disabled}: TextStyleDropdownProps)
         };
     }, [editor]);
 
-    const applyStyle = useCallback((style: TextStyle) => {
-        const ed = getWysiwygEditor();
-        if (!ed || ed.isDestroyed) {
-            return;
-        }
-        const chain = ed.chain().focus();
-        if (style === 'normal') {
-            chain.setParagraph().run();
-        } else {
-            const level = parseInt(style.replace('h', ''), 10) as 1 | 2 | 3 | 4 | 5 | 6;
-            chain.setHeading({level}).run();
-        }
-    }, [getWysiwygEditor]);
+    const applyStyle = useCallback(
+        (style: TextStyle) => {
+            const ed = getWysiwygEditor();
+            if (!ed || ed.isDestroyed) {
+                return;
+            }
+            const chain = ed.chain().focus();
+            if (style === 'normal') {
+                chain.setParagraph().run();
+            } else {
+                const level = parseInt(style.replace('h', ''), 10) as 1 | 2 | 3 | 4 | 5 | 6;
+                chain.setHeading({level}).run();
+            }
+        },
+        [getWysiwygEditor],
+    );
 
     const renderItem = (style: TextStyle, label: React.ReactNode) => (
         <Menu.Item
@@ -125,7 +135,7 @@ const TextStyleDropdown = ({getWysiwygEditor, disabled}: TextStyleDropdownProps)
             id={`textStyle-${style}`}
             labels={<span>{label}</span>}
             onClick={() => applyStyle(style)}
-            trailingElements={activeStyle === style ? <CheckIcon size={16}/> : null}
+            trailingElements={activeStyle === style ? <CheckIcon size={16} /> : null}
         />
     );
 
@@ -156,12 +166,7 @@ const TextStyleDropdown = ({getWysiwygEditor, disabled}: TextStyleDropdownProps)
             {renderItem('normal', formatMessage(messages.normalText))}
             {HEADING_LEVELS.map((level) => {
                 const style = `h${level}` as TextStyle;
-                return renderItem(
-                    style,
-                    <HeadingSample $level={level}>
-                        {formatMessage(STYLE_TO_MESSAGE[style])}
-                    </HeadingSample>,
-                );
+                return renderItem(style, <HeadingSample $level={level}>{formatMessage(STYLE_TO_MESSAGE[style])}</HeadingSample>);
             })}
         </Menu.Container>
     );

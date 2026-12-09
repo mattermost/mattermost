@@ -5,10 +5,7 @@ import type {ReactNode} from 'react';
 import React, {memo} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import {
-    AppsIcon,
-    ChevronRightIcon,
-} from '@mattermost/compass-icons/components';
+import {AppsIcon, ChevronRightIcon} from '@mattermost/compass-icons/components';
 
 import * as Menu from 'components/menu';
 
@@ -30,8 +27,8 @@ const PluginsSubmenu = (props: Props) => {
                     defaultMessage='More actions'
                 />
             }
-            leadingElement={<AppsIcon size='18px'/>}
-            trailingElements={<ChevronRightIcon size={16}/>}
+            leadingElement={<AppsIcon size='18px' />}
+            trailingElements={<ChevronRightIcon size={16} />}
             menuId={'moreActions-menu'}
             menuAriaLabel={formatMessage({id: 'pluginsMenu.more_actions', defaultMessage: 'More actions'})}
         >

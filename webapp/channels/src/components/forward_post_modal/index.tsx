@@ -36,7 +36,6 @@ import ForwardPostCommentInput from './forward_post_comment_input';
 import './forward_post_modal.scss';
 
 type Props = {
-
     // The function called immediately after the modal is hidden
     onExited?: () => void;
 
@@ -83,30 +82,23 @@ const ForwardPostModal = ({onExited, post}: Props) => {
 
     const selectedChannelId = selectedChannel?.details?.id || '';
 
-    const isSelectedChannelUnjoinedPublic = useSelector((state: GlobalState) => (
-        selectedChannel?.details?.type === Constants.OPEN_CHANNEL && !getMyChannelMember(state, selectedChannelId)
-    ));
-
-    const canPostInSelectedChannel = useSelector(
-        (state: GlobalState) => {
-            const channelId = isPrivateConversation ? post.channel_id : selectedChannelId;
-            const isDMChannel = selectedChannel?.details?.type === Constants.DM_CHANNEL;
-            const teamId = isPrivateConversation ? currentTeam?.id : selectedChannel?.details?.team_id;
-
-            if (isSelectedChannelUnjoinedPublic) {
-                return Boolean(haveITeamPermission(state, teamId, Permissions.JOIN_PUBLIC_CHANNELS));
-            }
-
-            const hasChannelPermission = haveIChannelPermission(
-                state,
-                teamId || currentTeam?.id,
-                channelId,
-                Permissions.CREATE_POST,
-            );
-
-            return Boolean(channelId) && (hasChannelPermission || isDMChannel);
-        },
+    const isSelectedChannelUnjoinedPublic = useSelector(
+        (state: GlobalState) => selectedChannel?.details?.type === Constants.OPEN_CHANNEL && !getMyChannelMember(state, selectedChannelId),
     );
+
+    const canPostInSelectedChannel = useSelector((state: GlobalState) => {
+        const channelId = isPrivateConversation ? post.channel_id : selectedChannelId;
+        const isDMChannel = selectedChannel?.details?.type === Constants.DM_CHANNEL;
+        const teamId = isPrivateConversation ? currentTeam?.id : selectedChannel?.details?.team_id;
+
+        if (isSelectedChannelUnjoinedPublic) {
+            return Boolean(haveITeamPermission(state, teamId, Permissions.JOIN_PUBLIC_CHANNELS));
+        }
+
+        const hasChannelPermission = haveIChannelPermission(state, teamId || currentTeam?.id, channelId, Permissions.CREATE_POST);
+
+        return Boolean(channelId) && (hasChannelPermission || isDMChannel);
+    });
 
     const canForwardPost = (isPrivateConversation || canPostInSelectedChannel) && !postError;
 
@@ -114,15 +106,12 @@ const ForwardPostModal = ({onExited, post}: Props) => {
         onExited?.();
     }, [onExited]);
 
-    const handleChannelSelect = useCallback(
-        (channel: OnChangeValue<ChannelOption, boolean>) => {
-            if (Array.isArray(channel)) {
-                setSelectedChannel(channel[0]);
-            }
-            setSelectedChannel(channel as ChannelOption);
-        },
-        [],
-    );
+    const handleChannelSelect = useCallback((channel: OnChangeValue<ChannelOption, boolean>) => {
+        if (Array.isArray(channel)) {
+            setSelectedChannel(channel[0]);
+        }
+        setSelectedChannel(channel as ChannelOption);
+    }, []);
 
     // since the original post has a click handler specified we should prevent any action here
     const preventActionOnPreview = (e: React.MouseEvent) => {
@@ -168,7 +157,7 @@ const ForwardPostModal = ({onExited, post}: Props) => {
                     id='forward_post_modal.notification.dm_or_gm'
                     defaultMessage='This message is from a private conversation and can only be shared with {participants}'
                     values={{
-                        participants: <FormattedList value={participants}/>,
+                        participants: <FormattedList value={participants} />,
                     }}
                 />
             );
@@ -206,56 +195,63 @@ const ForwardPostModal = ({onExited, post}: Props) => {
 
         const {type, userId} = channelToForward.details;
 
-        return Promise.resolve().then(() => {
-            if (type === Constants.DM_CHANNEL && userId) {
-                return dispatch(openDirectChannelToUserId(userId));
-            }
-            return {data: false} as ActionResult;
-        }).then(async ({data}) => {
-            if (data) {
-                channelToForward.details.id = data.id;
-            }
-
-            if (isSelectedChannelUnjoinedPublic) {
-                const {error} = await dispatch(joinChannelById(channelToForward.details.id));
-                if (error) {
-                    throw new Error(error.message || formatMessage({
-                        id: 'forward_post_modal.join_error',
-                        defaultMessage: 'Unable to join the channel.',
-                        description: 'Error shown in the Forward Message modal when joining the selected public channel fails without a specific error message.',
-                    }));
+        return Promise.resolve()
+            .then(() => {
+                if (type === Constants.DM_CHANNEL && userId) {
+                    return dispatch(openDirectChannelToUserId(userId));
                 }
-            }
+                return {data: false} as ActionResult;
+            })
+            .then(async ({data}) => {
+                if (data) {
+                    channelToForward.details.id = data.id;
+                }
 
-            return dispatch(forwardPost(
-                post,
-                channelToForward.details,
-                comment,
-            ));
-        }).then(() => {
-            // only switch channels when we are not in a private conversation
-            if (!isPrivateConversation) {
-                return dispatch(switchToChannel(channelToForward.details));
-            }
-            return {data: false};
-        }).then(() => {
-            onHide();
-        }).catch((result) => {
-            if (result instanceof Error) {
-                handlePostError(result.message);
-            } else if (result?.error) {
-                handlePostError(result.error);
-            }
-        });
+                if (isSelectedChannelUnjoinedPublic) {
+                    const {error} = await dispatch(joinChannelById(channelToForward.details.id));
+                    if (error) {
+                        throw new Error(
+                            error.message ||
+                                formatMessage({
+                                    id: 'forward_post_modal.join_error',
+                                    defaultMessage: 'Unable to join the channel.',
+                                    description:
+                                        'Error shown in the Forward Message modal when joining the selected public channel fails without a specific error message.',
+                                }),
+                        );
+                    }
+                }
+
+                return dispatch(forwardPost(post, channelToForward.details, comment));
+            })
+            .then(() => {
+                // only switch channels when we are not in a private conversation
+                if (!isPrivateConversation) {
+                    return dispatch(switchToChannel(channelToForward.details));
+                }
+                return {data: false};
+            })
+            .then(() => {
+                onHide();
+            })
+            .catch((result) => {
+                if (result instanceof Error) {
+                    handlePostError(result.message);
+                } else if (result?.error) {
+                    handlePostError(result.error);
+                }
+            });
     };
 
-    const postPreviewFooterMessage = formatMessage({
-        id: 'forward_post_modal.preview.footer_message',
-        defaultMessage: 'Originally posted in ~{channel}',
-    },
-    {
-        channel: channel?.display_name || '',
-    });
+    const postPreviewFooterMessage = formatMessage(
+        {
+            id: 'forward_post_modal.preview.footer_message',
+            defaultMessage: 'Originally posted in ~{channel}',
+        },
+        {
+            channel: channel?.display_name || '',
+        },
+    );
 
     return (
         <GenericModal
@@ -305,9 +301,7 @@ const ForwardPostModal = ({onExited, post}: Props) => {
                     permaLinkLength={permaLink.length}
                 />
                 <div className={'forward-post__post-preview'}>
-                    <span className={'forward-post__post-preview--title'}>
-                        {messagePreviewTitle}
-                    </span>
+                    <span className={'forward-post__post-preview--title'}>{messagePreviewTitle}</span>
                     <div
                         className='post forward-post__post-preview--override'
                         onClick={preventActionOnPreview}

@@ -85,27 +85,28 @@ export function createBurnOnReadDeleteModalHandlers(
  * Hook version for function components
  * Provides handlers for the Burn-on-Read delete confirmation modal
  */
-export function useBurnOnReadDeleteModal(
-    params: BurnOnReadDeleteModalParams,
-): BurnOnReadDeleteModalHandlers {
+export function useBurnOnReadDeleteModal(params: BurnOnReadDeleteModalParams): BurnOnReadDeleteModalHandlers {
     const dispatch = useDispatch();
     const {postId, userId, isSender} = params;
 
-    const onConfirm = useCallback(async (skipConfirmation: boolean) => {
-        await dispatch(burnPostNow(postId));
-        dispatch(closeModal(ModalIdentifiers.BURN_ON_READ_CONFIRMATION));
+    const onConfirm = useCallback(
+        async (skipConfirmation: boolean) => {
+            await dispatch(burnPostNow(postId));
+            dispatch(closeModal(ModalIdentifiers.BURN_ON_READ_CONFIRMATION));
 
-        // Only recipients can save "don't ask again" preference
-        if (skipConfirmation && !isSender) {
-            const pref: PreferenceType = {
-                category: Preferences.CATEGORY_BURN_ON_READ,
-                user_id: userId,
-                name: Preferences.BURN_ON_READ_SKIP_CONFIRMATION,
-                value: 'true',
-            };
-            dispatch(savePreferences(userId, [pref]));
-        }
-    }, [dispatch, postId, userId, isSender]);
+            // Only recipients can save "don't ask again" preference
+            if (skipConfirmation && !isSender) {
+                const pref: PreferenceType = {
+                    category: Preferences.CATEGORY_BURN_ON_READ,
+                    user_id: userId,
+                    name: Preferences.BURN_ON_READ_SKIP_CONFIRMATION,
+                    value: 'true',
+                };
+                dispatch(savePreferences(userId, [pref]));
+            }
+        },
+        [dispatch, postId, userId, isSender],
+    );
 
     const onCancel = useCallback(() => {
         dispatch(closeModal(ModalIdentifiers.BURN_ON_READ_CONFIRMATION));

@@ -6,7 +6,7 @@ import React from 'react';
 import {extractChannelSettingsTab} from './channel_settings_extraction';
 
 describe('extractChannelSettingsTab', () => {
-    const CustomTab = () => <div/>;
+    const CustomTab = () => <div />;
     const onSave = jest.fn(async () => {});
 
     function baseFields(overrides: Record<string, unknown> = {}) {
@@ -27,7 +27,10 @@ describe('extractChannelSettingsTab', () => {
                         name: 'color',
                         type: 'radio',
                         default: 'red',
-                        options: [{value: 'red', text: 'Red'}, {value: 'blue', text: 'Blue'}],
+                        options: [
+                            {value: 'red', text: 'Red'},
+                            {value: 'blue', text: 'Blue'},
+                        ],
                     },
                 ],
             },

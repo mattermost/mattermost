@@ -18,13 +18,16 @@ describe('saveRailListPreference', () => {
 
     beforeEach(() => {
         saves = [];
-        jest.spyOn(Client4, 'savePreferences').mockImplementation((_userId, preferences) => new Promise((resolve, reject) => {
-            saves.push({
-                value: preferences[0].value!,
-                resolve: () => resolve({status: 'OK'}),
-                reject: () => reject(new Error('save failed')),
-            });
-        }));
+        jest.spyOn(Client4, 'savePreferences').mockImplementation(
+            (_userId, preferences) =>
+                new Promise((resolve, reject) => {
+                    saves.push({
+                        value: preferences[0].value!,
+                        resolve: () => resolve({status: 'OK'}),
+                        reject: () => reject(new Error('save failed')),
+                    });
+                }),
+        );
     });
 
     // Lets queued promise callbacks run.
@@ -43,7 +46,10 @@ describe('saveRailListPreference', () => {
     function setUp(initialValue?: string) {
         const store = configureStore();
         if (initialValue !== undefined) {
-            store.dispatch({type: PreferenceTypes.RECEIVED_PREFERENCES, data: [{category: 'sidebar_settings', name: 'product_rail_hidden_items', user_id: '', value: initialValue}]});
+            store.dispatch({
+                type: PreferenceTypes.RECEIVED_PREFERENCES,
+                data: [{category: 'sidebar_settings', name: 'product_rail_hidden_items', user_id: '', value: initialValue}],
+            });
         }
         const savedValue = () => store.getState().entities.preferences.myPreferences[HIDDEN_KEY]?.value;
         const save = (value: string) => store.dispatch(saveRailListPreference('product_rail_hidden_items', value));

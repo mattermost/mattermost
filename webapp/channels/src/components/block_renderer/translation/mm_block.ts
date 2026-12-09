@@ -701,28 +701,28 @@ export function translateMMBlock(raw: unknown): MmBlock | null {
         return null;
     }
     switch (t) {
-    case 'text':
-        return translateTextBlock(raw);
-    case 'divider':
-        return translateDividerBlock(raw);
-    case 'button':
-        return translateButtonBlock(raw);
-    case 'static_select':
-        return translateStaticSelectBlock(raw);
-    case 'image':
-        return translateImageBlock(raw);
-    case 'column':
-        return translateColumnBlock(raw);
-    case 'column_set':
-        return translateColumnSetBlock(raw);
-    case 'container':
-        return translateContainerBlock(raw);
-    case 'collapsible':
-        return translateCollapsibleBlock(raw);
-    case 'fields':
-        return translateFieldsBlock(raw);
-    default:
-        return null;
+        case 'text':
+            return translateTextBlock(raw);
+        case 'divider':
+            return translateDividerBlock(raw);
+        case 'button':
+            return translateButtonBlock(raw);
+        case 'static_select':
+            return translateStaticSelectBlock(raw);
+        case 'image':
+            return translateImageBlock(raw);
+        case 'column':
+            return translateColumnBlock(raw);
+        case 'column_set':
+            return translateColumnSetBlock(raw);
+        case 'container':
+            return translateContainerBlock(raw);
+        case 'collapsible':
+            return translateCollapsibleBlock(raw);
+        case 'fields':
+            return translateFieldsBlock(raw);
+        default:
+            return null;
     }
 }
 

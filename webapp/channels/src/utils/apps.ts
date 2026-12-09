@@ -7,14 +7,7 @@ import {AppCallResponseTypes} from 'mattermost-redux/constants/apps';
 
 export const appsPluginID = 'com.mattermost.apps';
 
-export function createCallContext(
-    appID: string,
-    location?: string,
-    channelID?: string,
-    teamID?: string,
-    postID?: string,
-    rootID?: string,
-): AppContext {
+export function createCallContext(appID: string, location?: string, channelID?: string, teamID?: string, postID?: string, rootID?: string): AppContext {
     return {
         app_id: appID,
         location,

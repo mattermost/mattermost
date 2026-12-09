@@ -18,7 +18,7 @@ describe('components/post_view/PostFlagIcon', () => {
     };
 
     test('should render', async () => {
-        const {rerender} = renderWithContext(<PostFlagIcon {...baseProps}/>);
+        const {rerender} = renderWithContext(<PostFlagIcon {...baseProps} />);
         const user = userEvent.setup();
         await user.click(screen.getByRole('button', {name: /save message/i}));
         expect(baseProps.actions.flagPost).toHaveBeenCalledTimes(1);

@@ -56,9 +56,7 @@ export default function UserAccountSetCustomStatusMenuItem(props: Props) {
     if (hasStatusWithText && hasStatusWithExpiry) {
         label = (
             <>
-                <CustomStatusText
-                    text={props.customStatus?.text}
-                />
+                <CustomStatusText text={props.customStatus?.text} />
                 <ExpiryTime
                     time={props.customStatus?.expires_at ?? ''}
                     timezone={props.timezone}
@@ -66,25 +64,27 @@ export default function UserAccountSetCustomStatusMenuItem(props: Props) {
                 />
             </>
         );
-        ariaDescription = formatMessage({
-            id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithTextAndExpiry.ariaDescription',
-            defaultMessage: 'Status is "{text}" and expires at {time}. Set a custom status.',
-        }, {
-            text: props.customStatus?.text,
-            time: `${formatTime(props.customStatus?.expires_at)} ${formatDate(props.customStatus?.expires_at)}`,
-        });
-    } else if (hasStatusWithText && hasStatusWithNoExpiry) {
-        label = (
-            <CustomStatusText
-                text={props.customStatus?.text}
-            />
+        ariaDescription = formatMessage(
+            {
+                id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithTextAndExpiry.ariaDescription',
+                defaultMessage: 'Status is "{text}" and expires at {time}. Set a custom status.',
+            },
+            {
+                text: props.customStatus?.text,
+                time: `${formatTime(props.customStatus?.expires_at)} ${formatDate(props.customStatus?.expires_at)}`,
+            },
         );
-        ariaDescription = formatMessage({
-            id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithTextAndNoExpiry.ariaDescription',
-            defaultMessage: 'Status is "{text}". Set a custom status.',
-        }, {
-            text: props.customStatus?.text,
-        });
+    } else if (hasStatusWithText && hasStatusWithNoExpiry) {
+        label = <CustomStatusText text={props.customStatus?.text} />;
+        ariaDescription = formatMessage(
+            {
+                id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithTextAndNoExpiry.ariaDescription',
+                defaultMessage: 'Status is "{text}". Set a custom status.',
+            },
+            {
+                text: props.customStatus?.text,
+            },
+        );
     } else if (!hasStatusWithText && hasStatusWithExpiry) {
         label = (
             <ExpiryTime
@@ -93,12 +93,15 @@ export default function UserAccountSetCustomStatusMenuItem(props: Props) {
                 withinBrackets={true}
             />
         );
-        ariaDescription = formatMessage({
-            id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithExpiryAndNoText.ariaDescription',
-            defaultMessage: 'Status expires at {time}. Set a custom status.',
-        }, {
-            time: `${formatTime(props.customStatus?.expires_at)} ${formatDate(props.customStatus?.expires_at)}`,
-        });
+        ariaDescription = formatMessage(
+            {
+                id: 'userAccountMenu.setCustomStatusMenuItem.hasStatusWithExpiryAndNoText.ariaDescription',
+                defaultMessage: 'Status expires at {time}. Set a custom status.',
+            },
+            {
+                time: `${formatTime(props.customStatus?.expires_at)} ${formatDate(props.customStatus?.expires_at)}`,
+            },
+        );
     } else {
         label = (
             <FormattedMessage
@@ -116,12 +119,10 @@ export default function UserAccountSetCustomStatusMenuItem(props: Props) {
 
     let trailingElement: ReactNode | null = null;
     if (showPulsatingDot) {
-        trailingElement = <PulsatingDot/>;
+        trailingElement = <PulsatingDot />;
     } else if (hasStatusWithText || hasStatusWithExpiry || hasStatusWithNoExpiry) {
         trailingElement = (
-            <WithTooltip
-                title={clearLabel}
-            >
+            <WithTooltip title={clearLabel}>
                 <button
                     type='button'
                     className='userAccountMenu_menuItemTrailingIconClear'

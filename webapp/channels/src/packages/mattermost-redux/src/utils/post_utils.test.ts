@@ -79,24 +79,92 @@ describe('PostUtils', () => {
             const showJoinLeave = false;
 
             expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.JOIN_CHANNEL, props: {username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.JOIN_CHANNEL, props: {username: otherUsername}}), showJoinLeave, username)).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.JOIN_CHANNEL, props: {username: otherUsername}}), showJoinLeave, username),
+            ).toBe(true);
             expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.LEAVE_CHANNEL, props: {username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.LEAVE_CHANNEL, props: {username: otherUsername}}), showJoinLeave, username)).toBe(true);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, props: {username, addedUsername: otherUsername}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, props: {username: otherUsername, addedUsername: username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, props: {username: otherUsername, addedUsername: otherUsername}}), showJoinLeave, username)).toBe(true);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_CHANNEL, props: {removedUsername: username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_CHANNEL, props: {removedUsername: otherUsername}}), showJoinLeave, username)).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.LEAVE_CHANNEL, props: {username: otherUsername}}), showJoinLeave, username),
+            ).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, props: {username, addedUsername: otherUsername}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(false);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, props: {username: otherUsername, addedUsername: username}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(false);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.ADD_TO_CHANNEL, props: {username: otherUsername, addedUsername: otherUsername}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_CHANNEL, props: {removedUsername: username}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(false);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_CHANNEL, props: {removedUsername: otherUsername}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(true);
 
             expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.JOIN_TEAM, props: {username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.JOIN_TEAM, props: {username: otherUsername}}), showJoinLeave, username)).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.JOIN_TEAM, props: {username: otherUsername}}), showJoinLeave, username),
+            ).toBe(true);
             expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.LEAVE_TEAM, props: {username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.LEAVE_TEAM, props: {username: otherUsername}}), showJoinLeave, username)).toBe(true);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, props: {username, addedUsername: otherUsername}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, props: {username: otherUsername, addedUsername: username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, props: {username: otherUsername, addedUsername: otherUsername}}), showJoinLeave, username)).toBe(true);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_TEAM, props: {removedUsername: username}}), showJoinLeave, username)).toBe(false);
-            expect(shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_TEAM, props: {removedUsername: otherUsername}}), showJoinLeave, username)).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(TestHelper.getPostMock({type: PostTypes.LEAVE_TEAM, props: {username: otherUsername}}), showJoinLeave, username),
+            ).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, props: {username, addedUsername: otherUsername}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(false);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, props: {username: otherUsername, addedUsername: username}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(false);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.ADD_TO_TEAM, props: {username: otherUsername, addedUsername: otherUsername}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(true);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_TEAM, props: {removedUsername: username}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(false);
+            expect(
+                shouldFilterJoinLeavePost(
+                    TestHelper.getPostMock({type: PostTypes.REMOVE_FROM_TEAM, props: {removedUsername: otherUsername}}),
+                    showJoinLeave,
+                    username,
+                ),
+            ).toBe(true);
         });
     });
 
@@ -150,12 +218,56 @@ describe('PostUtils', () => {
             } as unknown as GlobalState;
 
             // With new permissions
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -166,12 +278,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -182,12 +338,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -198,12 +398,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -214,12 +458,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -230,12 +518,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -246,12 +578,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                !canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -262,12 +638,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -278,12 +698,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
 
             newVersionState.entities.roles = {
                 roles: {
@@ -294,12 +758,56 @@ describe('PostUtils', () => {
                 pending: new Set(),
             };
             newVersionState = {...newVersionState};
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'}))).toBeTruthy();
-            expect(canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}))).toBeTruthy();
-            expect(!canEditPost(newVersionState, {PostEditTimeLimit: 300}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}))).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: userId})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: userId, create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
+            expect(
+                canEditPost(newVersionState, {PostEditTimeLimit: -1}, licensed, teamId, channelId, userId, TestHelper.getPostMock({user_id: 'other'})),
+            ).toBeTruthy();
+            expect(
+                canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 100}),
+                ),
+            ).toBeTruthy();
+            expect(
+                !canEditPost(
+                    newVersionState,
+                    {PostEditTimeLimit: 300},
+                    licensed,
+                    teamId,
+                    channelId,
+                    userId,
+                    TestHelper.getPostMock({user_id: 'other', create_at: Date.now() - 6000000}),
+                ),
+            ).toBeTruthy();
         });
     });
 

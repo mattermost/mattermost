@@ -161,12 +161,15 @@ export type AppBarAction = PluginComponent & {
     iconUrl: string;
     supportedProductIds: ProductScope;
     tooltipText: PluggableText;
-} & ({
-    action: AppBarChannelAction;
-} | {
-    rhsComponentId: string;
-    action: () => {data: boolean};
-});
+} & (
+        | {
+              action: AppBarChannelAction;
+          }
+        | {
+              rhsComponentId: string;
+              action: () => {data: boolean};
+          }
+    );
 
 export type FilesDropdownAction = PluginComponent & {
     text: PluggableText;
@@ -214,15 +217,17 @@ export type ChannelHeaderButtonAction = PluginComponent & {
 };
 
 export type ChannelHeaderIconComponent = PluginComponent & {
-    component: React.ComponentType<BasePluggableProps & {
-        channel: Channel;
-        channelMember: ChannelMembership;
-    }>;
+    component: React.ComponentType<
+        BasePluggableProps & {
+            channel: Channel;
+            channelMember: ChannelMembership;
+        }
+    >;
 };
 
 export type FileUploadMethodAction = PluginComponent & {
     text: PluggableText;
-    action: (checkPluginHooksAndUploadFiles: ((files: FileList | File[]) => void)) => void;
+    action: (checkPluginHooksAndUploadFiles: (files: FileList | File[]) => void) => void;
     icon: React.ReactNode;
 };
 
@@ -294,7 +299,13 @@ export type DesktopNotificationArgs = {
 };
 
 export type DesktopNotificationHook = PluginComponent & {
-    hook: (post: Post, msgProps: NewPostMessageProps, channel: Channel, teamId: string, args: DesktopNotificationArgs) => Promise<{
+    hook: (
+        post: Post,
+        msgProps: NewPostMessageProps,
+        channel: Channel,
+        teamId: string,
+        args: DesktopNotificationArgs,
+    ) => Promise<{
         error?: string;
         args?: DesktopNotificationArgs;
     }>;
@@ -307,7 +318,6 @@ export type FilesWillUploadHook = PluginComponent & {
 type ProductBaseProps = {theme: Theme};
 export type ProductSubComponentNames = 'mainComponent' | 'publicComponent' | 'headerCentreComponent' | 'headerRightComponent';
 export type ProductComponent = PluginComponent & {
-
     /**
      * A compass-icon glyph name or React element to display as the icon in the product switcher.
      * Accepts either:
@@ -334,9 +344,11 @@ export type ProductComponent = PluginComponent & {
     /**
      * The component to be displayed below the global header when your route is active.
      */
-    mainComponent: React.ComponentType<ProductBaseProps & {
-        webSocketClient: WebSocketClient;
-    }>;
+    mainComponent: React.ComponentType<
+        ProductBaseProps & {
+            webSocketClient: WebSocketClient;
+        }
+    >;
 
     /**
      * The public component to be displayed when a public route is active.
@@ -453,20 +465,24 @@ export type NewMessagesSeparatorActionComponent = PluginComponent & {
 };
 
 export type PopoverUserAttributesComponent = PluginComponent & {
-    component: React.ComponentType<BasePluggableProps & {
-        user: UserProfile;
-        hide?: () => void;
-        status: string | null;
-        fromWebhook?: boolean;
-    }>;
+    component: React.ComponentType<
+        BasePluggableProps & {
+            user: UserProfile;
+            hide?: () => void;
+            status: string | null;
+            fromWebhook?: boolean;
+        }
+    >;
 };
 
 export type PopoverUserActionsComponent = PluginComponent & {
-    component: React.ComponentType<BasePluggableProps & {
-        user: UserProfile;
-        hide?: () => void;
-        status: string | null;
-    }>;
+    component: React.ComponentType<
+        BasePluggableProps & {
+            user: UserProfile;
+            hide?: () => void;
+            status: string | null;
+        }
+    >;
 };
 
 export type LeftSidebarHeaderComponent = PluginComponent & {
@@ -482,9 +498,11 @@ export type BottomTeamSidebarComponent = PluginComponent & {
 };
 
 export type SidebarChannelLinkLabelComponent = PluginComponent & {
-    component: React.ComponentType<BasePluggableProps & {
-        channel: Channel;
-    }>;
+    component: React.ComponentType<
+        BasePluggableProps & {
+            channel: Channel;
+        }
+    >;
 };
 
 export type SidebarBrowseOrAddChannelMenuAction = PluginComponent & {
@@ -503,7 +521,7 @@ export type ChannelIconOverrideRegistration = PluginComponent & {
 
 /** The kinds a plugin can register a channel as (registerChannelKind), each with its own wording. */
 export const CHANNEL_KINDS = ['board'] as const;
-export type RegisteredChannelKind = typeof CHANNEL_KINDS[number];
+export type RegisteredChannelKind = (typeof CHANNEL_KINDS)[number];
 
 /** The kind of a channel, which picks the words the webapp names it with: a registered kind, or 'channel'. */
 export type ChannelKind = 'channel' | RegisteredChannelKind;
@@ -604,17 +622,21 @@ export type ChannelTypeOptionComponent = PluginComponent & {
 };
 
 export type PostMessageAttachmentComponent = PluginComponent & {
-    component: React.ComponentType<BasePluggableProps & {
-        postId: string;
-        onHeightChange: (height: number) => void;
-    }>;
+    component: React.ComponentType<
+        BasePluggableProps & {
+            postId: string;
+            onHeightChange: (height: number) => void;
+        }
+    >;
 };
 
 export type LinkTooltipComponent = PluginComponent & {
-    component: React.ComponentType<BasePluggableProps & {
-        href: string;
-        show: boolean;
-    }>;
+    component: React.ComponentType<
+        BasePluggableProps & {
+            href: string;
+            show: boolean;
+        }
+    >;
 };
 
 export type PostEditorActionComponent = PluginComponent & {
@@ -655,11 +677,13 @@ export type ChannelToastComponent = PluginComponent & {
 };
 
 export type CreateBoardFromTemplateComponent = PluginComponent & {
-    component: React.ComponentType<BasePluggableProps & {
-        setCanCreate: (v: boolean) => void;
-        setAction: (action: ((currentTeamId: string, channelId: string) => Promise<Board>) | undefined) => void;
-        newBoardInfoIcon: React.JSX.Element;
-    }>;
+    component: React.ComponentType<
+        BasePluggableProps & {
+            setCanCreate: (v: boolean) => void;
+            setAction: (action: ((currentTeamId: string, channelId: string) => Promise<Board>) | undefined) => void;
+            newBoardInfoIcon: React.JSX.Element;
+        }
+    >;
     action: () => void;
 };
 

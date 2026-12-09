@@ -22,8 +22,8 @@ const CenterControls = ({productId = null}: Props): JSX.Element => {
         <div className='globalHeader-centerControls'>
             {isChannels(productId) ? (
                 <>
-                    <GlobalSearchNav/>
-                    <UserGuideDropdown/>
+                    <GlobalSearchNav />
+                    <UserGuideDropdown />
                 </>
             ) : (
                 <Pluggable

@@ -17,7 +17,7 @@ function Remove(props: any) {
             {...innerProps}
             onClick={props.onClick}
         >
-            {children || <CloseCircleSolidIcon/>}
+            {children || <CloseCircleSolidIcon />}
         </div>
     );
 }

@@ -6,7 +6,6 @@ import React from 'react';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 type Props = {
-
     // Why the wrapped control is disabled; the tooltip's text.
     reason: string;
     className?: string;

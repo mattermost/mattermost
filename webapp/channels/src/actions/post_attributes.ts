@@ -1,10 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    POST_ATTRIBUTES_PROPERTY_GROUP_NAME,
-    POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE,
-} from '@mattermost/types/properties_post';
+import {POST_ATTRIBUTES_PROPERTY_GROUP_NAME, POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE} from '@mattermost/types/properties_post';
 
 import {fetchPropertyFields} from 'mattermost-redux/actions/properties';
 import {isPostAttributesEnabled} from 'mattermost-redux/selectors/entities/general';
@@ -18,11 +15,7 @@ export function loadPostAttributeFields(channelId?: string): ActionFuncAsync<boo
         }
 
         try {
-            await dispatch(fetchPropertyFields(
-                POST_ATTRIBUTES_PROPERTY_GROUP_NAME,
-                POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE,
-                {channelId},
-            ));
+            await dispatch(fetchPropertyFields(POST_ATTRIBUTES_PROPERTY_GROUP_NAME, POST_ATTRIBUTES_PROPERTY_OBJECT_TYPE, {channelId}));
         } catch {
             return {data: false};
         }

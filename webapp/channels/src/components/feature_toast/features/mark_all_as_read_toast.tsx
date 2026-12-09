@@ -22,11 +22,7 @@ export default function MarkAllAsReadToast() {
         Preferences.CATEGORY_NEW_FEATURES,
         Preferences.HAS_SEEN_MARK_ALL_READ_FEATURE,
     );
-    const [show, setShow] = useState(
-        enableMarkAllReadShortcut &&
-        !UserAgent.isMobile() &&
-        !userHasSeenMarkAllReadToast,
-    );
+    const [show, setShow] = useState(enableMarkAllReadShortcut && !UserAgent.isMobile() && !userHasSeenMarkAllReadToast);
 
     if (!enableMarkAllReadShortcut) {
         return null;

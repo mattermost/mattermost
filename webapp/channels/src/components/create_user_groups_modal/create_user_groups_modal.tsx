@@ -16,12 +16,12 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import AddUserToGroupMultiSelect from 'components/add_user_to_group_multiselect';
 import Input from 'components/widgets/inputs/input/input';
+import 'components/user_groups_modal/user_groups_modal.scss';
 
 import Constants, {ItemStatus} from 'utils/constants';
 
 import type {ModalData} from 'types/actions';
 
-import 'components/user_groups_modal/user_groups_modal.scss';
 import './create_user_groups_modal.scss';
 
 export type Props = {
@@ -235,53 +235,51 @@ export class CreateUserGroupsModal extends React.PureComponent<Props, State> {
                     aria-live='polite'
                     className='sr-only'
                 >
-                    {this.state.saved &&
+                    {this.state.saved && (
                         <FormattedMessage
                             id='user_groups_modal.groupCreatedSuccess'
                             defaultMessage='Group created successfully'
                         />
-                    }
+                    )}
                 </div>
                 <Modal.Header closeButton={false}>
-                    {
-                        typeof this.props.backButtonCallback === 'function' ? (
-                            <div className='user-groups-modal__header-title-row d-flex align-items-center'>
-                                <WithTooltip title={this.props.intl.formatMessage({id: 'user_groups_modal.goBackLabel', defaultMessage: 'Back'})}>
-                                    <IconButton
-                                        size='medium'
-                                        className='modal-header-back-button'
-                                        icon={<Icon glyph={<ArrowLeftIcon/>}/>}
-                                        aria-label={this.props.intl.formatMessage({id: 'user_groups_modal.goBackLabel', defaultMessage: 'Back'})}
-                                        onClick={this.doHide}
-                                    />
-                                </WithTooltip>
-                                <Modal.Title
-                                    componentClass='h1'
-                                    id='createGroupsModalTitleWithBack'
-                                >
-                                    <FormattedMessage
-                                        id='user_groups_modal.createTitle'
-                                        defaultMessage='Create Group'
-                                    />
-                                </Modal.Title>
-                            </div>
-                        ) : (
+                    {typeof this.props.backButtonCallback === 'function' ? (
+                        <div className='user-groups-modal__header-title-row d-flex align-items-center'>
+                            <WithTooltip title={this.props.intl.formatMessage({id: 'user_groups_modal.goBackLabel', defaultMessage: 'Back'})}>
+                                <IconButton
+                                    size='medium'
+                                    className='modal-header-back-button'
+                                    icon={<Icon glyph={<ArrowLeftIcon />} />}
+                                    aria-label={this.props.intl.formatMessage({id: 'user_groups_modal.goBackLabel', defaultMessage: 'Back'})}
+                                    onClick={this.doHide}
+                                />
+                            </WithTooltip>
                             <Modal.Title
                                 componentClass='h1'
-                                id='createGroupsModalTitle'
+                                id='createGroupsModalTitleWithBack'
                             >
                                 <FormattedMessage
                                     id='user_groups_modal.createTitle'
                                     defaultMessage='Create Group'
                                 />
                             </Modal.Title>
-                        )
-                    }
+                        </div>
+                    ) : (
+                        <Modal.Title
+                            componentClass='h1'
+                            id='createGroupsModalTitle'
+                        >
+                            <FormattedMessage
+                                id='user_groups_modal.createTitle'
+                                defaultMessage='Create Group'
+                            />
+                        </Modal.Title>
+                    )}
                     <WithTooltip title={this.props.intl.formatMessage({id: 'generic.close', defaultMessage: 'Close'})}>
                         <IconButton
                             className='user-groups-modal__header-close'
                             size='medium'
-                            icon={<Icon glyph={<CloseIcon/>}/>}
+                            icon={<Icon glyph={<CloseIcon />} />}
                             onClick={this.doHide}
                             aria-label={this.props.intl.formatMessage({id: 'generic.close', defaultMessage: 'Close'})}
                         />
@@ -335,16 +333,15 @@ export class CreateUserGroupsModal extends React.PureComponent<Props, State> {
                                 />
                             </div>
                         </fieldset>
-                        {
-                            this.state.showUnknownError &&
+                        {this.state.showUnknownError && (
                             <div className='Input___error group-error'>
-                                <i className='icon icon-alert-outline'/>
+                                <i className='icon icon-alert-outline' />
                                 <FormattedMessage
                                     id='user_groups_modal.unknownError'
                                     defaultMessage='An unknown error has occurred.'
                                 />
                             </div>
-                        }
+                        )}
                     </div>
                 </Modal.Body>
             </Modal>

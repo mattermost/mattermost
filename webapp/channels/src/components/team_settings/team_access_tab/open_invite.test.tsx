@@ -31,13 +31,13 @@ describe('components/TeamSettings/OpenInvite', () => {
     });
 
     test('renders Public and Private option buttons when not group-constrained', () => {
-        renderWithContext(<OpenInvite {...defaultProps}/>);
+        renderWithContext(<OpenInvite {...defaultProps} />);
         expect(screen.getByText('Public Team')).toBeInTheDocument();
         expect(screen.getByText('Private Team')).toBeInTheDocument();
     });
 
     test('renders the updated discoverability help text, not the stale checkbox copy', () => {
-        renderWithContext(<OpenInvite {...defaultProps}/>);
+        renderWithContext(<OpenInvite {...defaultProps} />);
         expect(screen.getByText(/Switching a team from Public to Private regenerates its invitation code/i)).toBeInTheDocument();
         expect(screen.queryByText(/Changing from 'Yes' to 'No'/i)).not.toBeInTheDocument();
     });

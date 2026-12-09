@@ -4,6 +4,7 @@
 import React, {useEffect, useState, type JSX} from 'react';
 
 import CarouselButton, {BtnStyle} from './carousel_button';
+
 import './carousel.scss';
 
 type Props = {
@@ -81,20 +82,22 @@ const Carousel = ({
             className='container-slider'
             id={id}
         >
-            {btnsStyle === BtnStyle.CHEVRON && <>
-                <CarouselButton
-                    moveSlide={prevSlide}
-                    direction={'prev'}
-                    disabled={prevButtonDisabled}
-                    btnsStyle={BtnStyle.CHEVRON}
-                />
-                <CarouselButton
-                    moveSlide={nextSlide}
-                    direction={'next'}
-                    disabled={nextButtonDisabled || disableNextButton}
-                    btnsStyle={BtnStyle.CHEVRON}
-                />
-            </>}
+            {btnsStyle === BtnStyle.CHEVRON && (
+                <>
+                    <CarouselButton
+                        moveSlide={prevSlide}
+                        direction={'prev'}
+                        disabled={prevButtonDisabled}
+                        btnsStyle={BtnStyle.CHEVRON}
+                    />
+                    <CarouselButton
+                        moveSlide={nextSlide}
+                        direction={'next'}
+                        disabled={nextButtonDisabled || disableNextButton}
+                        btnsStyle={BtnStyle.CHEVRON}
+                    />
+                </>
+            )}
             {dataSlides.map((obj: any, index: number) => {
                 return (
                     <div
@@ -116,21 +119,21 @@ const Carousel = ({
                         />
                     ))}
                 </div>
-                {btnsStyle === BtnStyle.BUTTON && <div className=' buttons container-buttons'>
-                    <CarouselButton
-                        moveSlide={prevSlide}
-                        direction={'prev'}
-                        disabled={prevButtonDisabled}
-                    />
-                    <CarouselButton
-                        moveSlide={nextSlide}
-                        direction={'next'}
-                        disabled={nextButtonDisabled || disableNextButton}
-                    />
-                </div>}
-                {actionButton && <div className=' buttons container-buttons'>
-                    {actionButton}
-                </div>}
+                {btnsStyle === BtnStyle.BUTTON && (
+                    <div className=' buttons container-buttons'>
+                        <CarouselButton
+                            moveSlide={prevSlide}
+                            direction={'prev'}
+                            disabled={prevButtonDisabled}
+                        />
+                        <CarouselButton
+                            moveSlide={nextSlide}
+                            direction={'next'}
+                            disabled={nextButtonDisabled || disableNextButton}
+                        />
+                    </div>
+                )}
+                {actionButton && <div className=' buttons container-buttons'>{actionButton}</div>}
             </div>
         </div>
     );

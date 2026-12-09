@@ -10,7 +10,7 @@ import type {PluginsState, ProductSubComponentNames} from 'types/store/plugins';
 export function makeAsyncComponent<ComponentProps>(displayName: string, LazyComponent: React.ComponentType<ComponentProps>, fallback: React.ReactNode = null) {
     const Component = (props: ComponentProps & React.JSX.IntrinsicAttributes) => (
         <React.Suspense fallback={fallback}>
-            <LazyComponent {...props}/>
+            <LazyComponent {...props} />
         </React.Suspense>
     );
     Component.displayName = displayName;
@@ -22,7 +22,7 @@ export function makeAsyncPluggableComponent() {
 
     const Component = <T extends keyof PluginsState['components'], U extends ProductSubComponentNames>(props: PluggableProps<T, U>) => (
         <React.Suspense fallback={null}>
-            <LazyComponent<T, U> {...props}/>
+            <LazyComponent<T, U> {...props} />
         </React.Suspense>
     );
 

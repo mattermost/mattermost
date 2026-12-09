@@ -62,12 +62,12 @@ export default class BackstageSidebar extends React.PureComponent<Props> {
                     <BackstageSection
                         name='incoming_webhooks'
                         parentLink={'/' + this.props.team.name + '/integrations'}
-                        title={(
+                        title={
                             <FormattedMessage
                                 id='backstage_sidebar.integrations.incoming_webhooks'
                                 defaultMessage='Incoming Webhooks'
                             />
-                        )}
+                        }
                         id='incomingWebhooks'
                     />
                 </TeamPermissionGate>
@@ -84,12 +84,12 @@ export default class BackstageSidebar extends React.PureComponent<Props> {
                     <BackstageSection
                         name='outgoing_webhooks'
                         parentLink={'/' + this.props.team.name + '/integrations'}
-                        title={(
+                        title={
                             <FormattedMessage
                                 id='backstage_sidebar.integrations.outgoing_webhooks'
                                 defaultMessage='Outgoing Webhooks'
                             />
-                        )}
+                        }
                         id='outgoingWebhooks'
                     />
                 </TeamPermissionGate>
@@ -106,12 +106,12 @@ export default class BackstageSidebar extends React.PureComponent<Props> {
                     <BackstageSection
                         name='commands'
                         parentLink={'/' + this.props.team.name + '/integrations'}
-                        title={(
+                        title={
                             <FormattedMessage
                                 id='backstage_sidebar.integrations.commands'
                                 defaultMessage='Slash Commands'
                             />
-                        )}
+                        }
                         id='slashCommands'
                     />
                 </TeamPermissionGate>

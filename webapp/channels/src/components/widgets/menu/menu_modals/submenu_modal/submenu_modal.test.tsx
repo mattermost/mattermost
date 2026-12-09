@@ -12,8 +12,8 @@ jest.mock('../../is_mobile_view_hack', () => ({
 }));
 
 (global as any).MutationObserver = class {
-    public disconnect() { }
-    public observe() { }
+    public disconnect() {}
+    public observe() {}
 };
 
 describe('components/submenu_modal', () => {
@@ -47,9 +47,7 @@ describe('components/submenu_modal', () => {
     };
 
     test('should hide on modal body click', async () => {
-        const view = renderWithContext(
-            <SubMenuModal {...baseProps}/>,
-        );
+        const view = renderWithContext(<SubMenuModal {...baseProps} />);
 
         screen.getByText('Text A');
         screen.getByText('Text B');
@@ -67,9 +65,7 @@ describe('components/submenu_modal', () => {
             ...baseProps,
         };
 
-        renderWithContext(
-            <SubMenuModal {...props}/>,
-        );
+        renderWithContext(<SubMenuModal {...props} />);
 
         await userEvent.click(screen.getByText('Text A'));
         expect(action1).toHaveBeenCalledTimes(1);
@@ -82,9 +78,7 @@ describe('components/submenu_modal', () => {
     });
 
     test('should have called props.onExited when Modal.onExited is called', async () => {
-        renderWithContext(
-            <SubMenuModal {...baseProps}/>,
-        );
+        renderWithContext(<SubMenuModal {...baseProps} />);
 
         // Trigger modal close by clicking the body
         await userEvent.click(screen.getByTestId('SubMenuModalBody'));

@@ -13,16 +13,18 @@ import type {IDMappedObjects, RelationOneToOne} from '@mattermost/types/utilitie
 import {General, Preferences} from 'mattermost-redux/constants';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getChannel, getChannelMessageCounts, getCurrentChannelId, getMyChannelMemberships, makeGetChannelsForIds} from 'mattermost-redux/selectors/entities/channels';
+import {
+    getChannel,
+    getChannelMessageCounts,
+    getCurrentChannelId,
+    getMyChannelMemberships,
+    makeGetChannelsForIds,
+} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
 import {getMyPreferences, getTeammateNameDisplaySetting, getVisibleDmGmLimit, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
-import {
-    calculateUnreadCount,
-    getUserIdFromChannelName,
-    isChannelMuted,
-} from 'mattermost-redux/utils/channel_utils';
+import {calculateUnreadCount, getUserIdFromChannelName, isChannelMuted} from 'mattermost-redux/utils/channel_utils';
 import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
@@ -37,18 +39,12 @@ export function getCategory(state: GlobalState, categoryId: string) {
 // getCategoryInTeamByType returns the first category found of the given type on the given team. This is intended for use
 // with only non-custom types of categories.
 export function getCategoryInTeamByType(state: GlobalState, teamId: string, categoryType: ChannelCategoryType) {
-    return getCategoryWhere(
-        state,
-        (category) => category.type === categoryType && category.team_id === teamId,
-    );
+    return getCategoryWhere(state, (category) => category.type === categoryType && category.team_id === teamId);
 }
 
 // getCategoryInTeamWithChannel returns the category on a given team containing the given channel ID.
 export function getCategoryInTeamWithChannel(state: GlobalState, teamId: string, channelId: string) {
-    return getCategoryWhere(
-        state,
-        (category) => category.team_id === teamId && category.channel_ids.includes(channelId),
-    );
+    return getCategoryWhere(state, (category) => category.team_id === teamId && category.channel_ids.includes(channelId));
 }
 
 // getCategoryWhere returns the first category meeting the given condition. This should not be used with a condition
@@ -164,9 +160,15 @@ export function makeFilterAutoclosedDMs(): (state: GlobalState, channels: Channe
                 }
 
                 // Second priority is for unread channels
-                if (isUnreadChannel(channelA.id, messageCounts, myMembers, collapsedThreads) && !isUnreadChannel(channelB.id, messageCounts, myMembers, collapsedThreads)) {
+                if (
+                    isUnreadChannel(channelA.id, messageCounts, myMembers, collapsedThreads) &&
+                    !isUnreadChannel(channelB.id, messageCounts, myMembers, collapsedThreads)
+                ) {
                     return -1;
-                } else if (!isUnreadChannel(channelA.id, messageCounts, myMembers, collapsedThreads) && isUnreadChannel(channelB.id, messageCounts, myMembers, collapsedThreads)) {
+                } else if (
+                    !isUnreadChannel(channelA.id, messageCounts, myMembers, collapsedThreads) &&
+                    isUnreadChannel(channelB.id, messageCounts, myMembers, collapsedThreads)
+                ) {
                     return 1;
                 }
 
@@ -280,7 +282,14 @@ export function makeSortChannelsByNameWithDMs(): (state: GlobalState, channels: 
         getTeammateNameDisplaySetting,
         (state: GlobalState) => getCurrentUserLocale(state),
         getMyChannelMemberships,
-        (channels: Channel[], currentUserId: string, profiles: IDMappedObjects<UserProfile>, teammateNameDisplay: string, locale: string, myMembers: RelationOneToOne<Channel, ChannelMembership>) => {
+        (
+            channels: Channel[],
+            currentUserId: string,
+            profiles: IDMappedObjects<UserProfile>,
+            teammateNameDisplay: string,
+            locale: string,
+            myMembers: RelationOneToOne<Channel, ChannelMembership>,
+        ) => {
             const cachedNames: RelationOneToOne<Channel, string> = {};
 
             const getDisplayName = (channel: Channel): string => {
@@ -336,8 +345,8 @@ export function makeSortChannelsByRecency(): (state: GlobalState, channels: Chan
         isCollapsedThreadsEnabled,
         (channels, crtEnabled) => {
             return [...channels].sort((a, b) => {
-                const aLastPostAt = Math.max(crtEnabled ? (a.last_root_post_at || a.last_post_at) : a.last_post_at, a.create_at);
-                const bLastPostAt = Math.max(crtEnabled ? (b.last_root_post_at || b.last_post_at) : b.last_post_at, b.create_at);
+                const aLastPostAt = Math.max(crtEnabled ? a.last_root_post_at || a.last_post_at : a.last_post_at, a.create_at);
+                const bLastPostAt = Math.max(crtEnabled ? b.last_root_post_at || b.last_post_at : b.last_post_at, b.create_at);
                 return bLastPostAt - aLastPostAt;
             });
         },
@@ -534,10 +543,7 @@ export function makeGetCategoriesForTeam(): (state: GlobalState, teamId: string)
                 channel_ids: category.channel_ids.filter((id) => !managedChannelIds.includes(id)),
             }));
 
-            return [
-                ...managedCategories,
-                ...strippedNonManagedCategories,
-            ];
+            return [...managedCategories, ...strippedNonManagedCategories];
         },
     );
 }
@@ -550,9 +556,7 @@ export function makeGetSidebarCategoryNamesForTeam(): (state: GlobalState, teamI
         (state: GlobalState, teamId: string) => getCategoriesForTeam(state, teamId),
         (state: GlobalState) => getCurrentUserLocale(state),
         (categories, locale) => {
-            const names = categories.
-                filter((c) => c.type === CategoryTypes.CUSTOM || c.type === CategoryTypes.MANAGED).
-                map((c) => c.display_name);
+            const names = categories.filter((c) => c.type === CategoryTypes.CUSTOM || c.type === CategoryTypes.MANAGED).map((c) => c.display_name);
             const unique = [...new Set(names)];
             unique.sort((a, b) => a.localeCompare(b, locale, {numeric: true}));
             return unique;
@@ -579,9 +583,7 @@ export function makeGetManagedCategoriesForTeam(): (state: GlobalState, teamId: 
                 channelsByCategory[categoryName].push(channelId);
             }
 
-            const sortedNames = Object.keys(channelsByCategory).sort((a, b) => (
-                a.localeCompare(b, undefined, {numeric: true})
-            ));
+            const sortedNames = Object.keys(channelsByCategory).sort((a, b) => a.localeCompare(b, undefined, {numeric: true}));
 
             return sortedNames.map((name) => {
                 const id = `managed_${name}`;

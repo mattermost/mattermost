@@ -109,85 +109,84 @@ function ThreadItem({
     }, [isSelected, threadId]);
 
     const participantIds = useMemo(() => {
-        const ids = (thread?.participants || []).flatMap(({id}) => {
-            if (id === post?.user_id) {
-                return [];
-            }
-            return id;
-        }).reverse();
+        const ids = (thread?.participants || [])
+            .flatMap(({id}) => {
+                if (id === post?.user_id) {
+                    return [];
+                }
+                return id;
+            })
+            .reverse();
         return [post?.user_id ?? '', ...ids];
     }, [post?.user_id, thread?.participants]);
 
     let unreadTimestamp = post?.edit_at || post?.create_at;
 
-    const selectHandler = useCallback((e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
-        // If the event is a keyboard event, check if the key is 'Enter' or ' '.
-        if ('key' in e) {
-            if (e.key !== 'Enter' && e.key !== ' ') {
+    const selectHandler = useCallback(
+        (e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => {
+            // If the event is a keyboard event, check if the key is 'Enter' or ' '.
+            if ('key' in e) {
+                if (e.key !== 'Enter' && e.key !== ' ') {
+                    return;
+                }
+            }
+
+            // Don't select the thread when a menu is focused
+            if (e.target instanceof HTMLElement && (e.target.hasAttribute('aria-haspopup') || e.target.role === 'menuitem')) {
                 return;
             }
-        }
 
-        // Don't select the thread when a menu is focused
-        if (e.target instanceof HTMLElement &&
-            (e.target.hasAttribute('aria-haspopup') || e.target.role === 'menuitem')) {
-            return;
-        }
+            if (e.altKey) {
+                const hasUnreads = thread ? Boolean(thread.unread_replies) : false;
+                const lastViewedAt = hasUnreads ? Date.now() : unreadTimestamp;
 
-        if (e.altKey) {
-            const hasUnreads = thread ? Boolean(thread.unread_replies) : false;
-            const lastViewedAt = hasUnreads ? Date.now() : unreadTimestamp;
-
-            dispatch(manuallyMarkThreadAsUnread(threadId, lastViewedAt ?? 0));
-            if (hasUnreads) {
-                dispatch(updateThreadRead(currentUserId, currentTeamId, threadId, Date.now()));
+                dispatch(manuallyMarkThreadAsUnread(threadId, lastViewedAt ?? 0));
+                if (hasUnreads) {
+                    dispatch(updateThreadRead(currentUserId, currentTeamId, threadId, Date.now()));
+                } else {
+                    dispatch(markLastPostInThreadAsUnread(currentUserId, currentTeamId, threadId));
+                }
             } else {
-                dispatch(markLastPostInThreadAsUnread(currentUserId, currentTeamId, threadId));
+                select(threadId);
             }
-        } else {
-            select(threadId);
-        }
-    }, [
-        thread,
-        unreadTimestamp,
-        dispatch,
-        threadId,
-        currentUserId,
-        currentTeamId,
-        select,
-    ]);
+        },
+        [thread, unreadTimestamp, dispatch, threadId, currentUserId, currentTeamId, select],
+    );
 
-    const imageProps = useMemo(() => ({
-        onImageHeightChanged: () => {},
-        onImageLoaded: () => {},
-    }), []);
+    const imageProps = useMemo(
+        () => ({
+            onImageHeightChanged: () => {},
+            onImageLoaded: () => {},
+        }),
+        [],
+    );
 
-    const goToInChannelHandler = useCallback((e: MouseEvent) => {
-        e.stopPropagation();
-        goToInChannel(threadId);
-    }, [goToInChannel, threadId]);
+    const goToInChannelHandler = useCallback(
+        (e: MouseEvent) => {
+            e.stopPropagation();
+            goToInChannel(threadId);
+        },
+        [goToInChannel, threadId],
+    );
 
-    const handleFormattedTextClick = useCallback((e: React.UIEvent) => {
-        // If the event is a keyboard event, check if the key is 'Enter' or ' '.
-        if ('key' in e) {
-            if (e.key !== 'Enter' && e.key !== ' ') {
-                return;
+    const handleFormattedTextClick = useCallback(
+        (e: React.UIEvent) => {
+            // If the event is a keyboard event, check if the key is 'Enter' or ' '.
+            if ('key' in e) {
+                if (e.key !== 'Enter' && e.key !== ' ') {
+                    return;
+                }
             }
-        }
-        Utils.handleFormattedTextClick(e, currentRelativeTeamUrl);
-    }, [currentRelativeTeamUrl]);
+            Utils.handleFormattedTextClick(e, currentRelativeTeamUrl);
+        },
+        [currentRelativeTeamUrl],
+    );
 
     if (!thread || !post) {
         return null;
     }
 
-    const {
-        unread_replies: newReplies,
-        unread_mentions: newMentions,
-        last_reply_at: lastReplyAt,
-        reply_count: totalReplies,
-        is_following: isFollowing,
-    } = thread;
+    const {unread_replies: newReplies, unread_mentions: newMentions, last_reply_at: lastReplyAt, reply_count: totalReplies, is_following: isFollowing} = thread;
 
     // if we have the whole thread, get the posts in it, sorted from newest to oldest.
     // First post is latest reply. Use that timestamp
@@ -212,10 +211,7 @@ function ThreadItem({
                 })}
                 tabIndex={isSelected ? -1 : 0}
                 role='link'
-                aria-label={formatMessage(
-                    {id: 'threading.threadItem.ariaLabel', defaultMessage: 'Thread by {author}'},
-                    {author: postAuthor},
-                )}
+                aria-label={formatMessage({id: 'threading.threadItem.ariaLabel', defaultMessage: 'Thread by {author}'}, {author: postAuthor})}
                 aria-describedby={`ThreadItem__timestamp_${threadId}`}
                 id={isFirstThreadInList ? 'tutorial-threads-mobile-list' : ''}
                 onClick={selectHandler}
@@ -231,7 +227,7 @@ function ThreadItem({
                                     {newMentions > 99 && '+'}
                                 </div>
                             ) : (
-                                <div className='dot-unreads'/>
+                                <div className='dot-unreads' />
                             )}
                         </div>
                     )}
@@ -243,13 +239,11 @@ function ThreadItem({
                                 text={channel?.display_name}
                             />
                         )}
-                        {isPostPriorityEnabled && (
-                            thread.is_urgent && (
-                                <PriorityBadge
-                                    className={postAuthor === channel?.display_name ? 'ml-2' : ''}
-                                    priority={PostPriority.URGENT}
-                                />
-                            )
+                        {isPostPriorityEnabled && thread.is_urgent && (
+                            <PriorityBadge
+                                className={postAuthor === channel?.display_name ? 'ml-2' : ''}
+                                priority={PostPriority.URGENT}
+                            />
                         )}
                         {isChannelAutotranslated && (
                             <PostHeaderTranslateIcon
@@ -292,7 +286,7 @@ function ThreadItem({
                             imageProps={imageProps}
                         />
                     ) : (
-                        <Attachment post={post}/>
+                        <Attachment post={post} />
                     )}
                 </div>
                 <div className='activity'>

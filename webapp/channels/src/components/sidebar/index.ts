@@ -53,7 +53,7 @@ function mapStateToProps(state: GlobalState) {
         isMobileView: getIsMobileView(state),
         isKeyBoardShortcutModalOpen: isModalOpen(state, ModalIdentifiers.KEYBOARD_SHORTCUTS_MODAL),
         canCreateCustomGroups,
-        productRailKind: getProductRailFilter(state) === 'boards' ? 'board' as const : 'channel' as const,
+        productRailKind: getProductRailFilter(state) === 'boards' ? ('board' as const) : ('channel' as const),
         rhsState: getRhsState(state),
         rhsOpen: getIsRhsOpen(state),
     };
@@ -61,13 +61,16 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            clearChannelSelection,
-            fetchMyCategories,
-            openModal,
-            closeModal,
-            closeRightHandSide,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                clearChannelSelection,
+                fetchMyCategories,
+                openModal,
+                closeModal,
+                closeRightHandSide,
+            },
+            dispatch,
+        ),
     };
 }
 

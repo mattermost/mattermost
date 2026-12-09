@@ -12,7 +12,6 @@ import ConvertRequiredAttributes from './convert_required_attributes';
 import type {PendingChannelAttributeValues} from './convert_required_attributes';
 
 type Props = {
-
     /*
      * Bool whether the modal is shown
      */
@@ -59,16 +58,7 @@ type ContentProps = Omit<Props, 'channelId' | 'pendingValues'> & {
     confirmDisabled?: boolean;
 };
 
-const ConvertAndRemoveConfirmModalContent = ({
-    show,
-    onConfirm,
-    onCancel,
-    displayName,
-    toPublic,
-    removeAmount,
-    extraContent,
-    confirmDisabled,
-}: ContentProps) => {
+const ConvertAndRemoveConfirmModalContent = ({show, onConfirm, onCancel, displayName, toPublic, removeAmount, extraContent, confirmDisabled}: ContentProps) => {
     const titleMessage = toPublic ? messages.toPublicTitle : messages.toPrivateTitle;
 
     const convertMessage = toPublic ? messages.toPublicMessage : messages.toPrivateMessage;
@@ -174,8 +164,7 @@ const ConvertAndRemoveConfirmModal = ({channelId, pendingValues, ...props}: Prop
 const messages = defineMessages({
     toPrivateConfirm: {
         id: 'admin.team_channel_settings.convertAndRemoveConfirmModal.toPrivateConfirm',
-        defaultMessage:
-            'Yes, convert channel to private and remove {amount, number} {amount, plural, one {user} other {users}}',
+        defaultMessage: 'Yes, convert channel to private and remove {amount, number} {amount, plural, one {user} other {users}}',
     },
     toPrivateMessage: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPrivateMessageFirstLine',
@@ -184,18 +173,15 @@ const messages = defineMessages({
     },
     toPrivateMessageSecondLine: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPrivateMessageSecondLine',
-        defaultMessage:
-            'Are you sure you want to convert {displayName} to a private channel?',
+        defaultMessage: 'Are you sure you want to convert {displayName} to a private channel?',
     },
     toPrivateTitle: {
         id: 'admin.team_channel_settings.convertAndRemoveConfirmModal.toPrivateTitle',
-        defaultMessage:
-            'Convert channel to private and remove {amount, number} {amount, plural, one {user} other {users}}?',
+        defaultMessage: 'Convert channel to private and remove {amount, number} {amount, plural, one {user} other {users}}?',
     },
     toPublicConfirm: {
         id: 'admin.team_channel_settings.convertAndRemoveConfirmModal.toPublicConfirm',
-        defaultMessage:
-            'Yes, convert channel to public and remove {amount, number} {amount, plural, one {user} other {users}}',
+        defaultMessage: 'Yes, convert channel to public and remove {amount, number} {amount, plural, one {user} other {users}}',
     },
     toPublicMessage: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPublicMessageFirstLine',
@@ -204,13 +190,11 @@ const messages = defineMessages({
     },
     toPublicMessageSecondLine: {
         id: 'admin.team_channel_settings.convertConfirmModal.toPublicMessageSecondLine',
-        defaultMessage:
-            'Are you sure you want to convert {displayName} to a public channel?',
+        defaultMessage: 'Are you sure you want to convert {displayName} to a public channel?',
     },
     toPublicTitle: {
         id: 'admin.team_channel_settings.convertAndRemoveConfirmModal.toPublicTitle',
-        defaultMessage:
-            'Convert channel to public and remove {amount, number} {amount, plural, one {user} other {users}}?',
+        defaultMessage: 'Convert channel to public and remove {amount, number} {amount, plural, one {user} other {users}}?',
     },
 });
 

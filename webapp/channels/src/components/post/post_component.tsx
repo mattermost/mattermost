@@ -14,9 +14,7 @@ import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {Posts} from 'mattermost-redux/constants/index';
-import {
-    isMeMessage as checkIsMeMessage,
-    isPostPendingOrFailed} from 'mattermost-redux/utils/post_utils';
+import {isMeMessage as checkIsMeMessage, isPostPendingOrFailed} from 'mattermost-redux/utils/post_utils';
 
 import BurnOnReadConfirmationModal from 'components/burn_on_read_confirmation_modal';
 import {compassIconForName, useChannelIconOverrideName} from 'components/channel_type_icon';
@@ -160,7 +158,7 @@ const ArchivedChannelIcon = ({channel, channelType}: ArchivedChannelIconProps) =
     if (OverrideIcon) {
         return (
             <span className='search-channel__archived'>
-                <IconComponent className='svg-text-color'/>
+                <IconComponent className='svg-text-color' />
             </span>
         );
     }
@@ -174,7 +172,7 @@ const ArchivedChannelIcon = ({channel, channelType}: ArchivedChannelIconProps) =
             })}
         >
             <span className='search-channel__archived'>
-                <IconComponent className='icon icon__archive channel-header-archived-icon svg-text-color'/>
+                <IconComponent className='icon icon__archive channel-header-archived-icon svg-text-color' />
             </span>
         </WithTooltip>
     );
@@ -220,23 +218,26 @@ function PostComponent(props: Props) {
     const handleA11yDeactivateEvent = () => setA11y(false);
     const handleAlt = (e: KeyboardEvent) => setAlt(e.altKey);
 
-    const handleA11yKeyboardFocus = useCallback((e: KeyboardEvent) => {
-        if (!hasReceivedA11yFocus && shouldHighlight && isKeyPressed(e, Constants.KeyCodes.TAB) && e.shiftKey) {
-            e.preventDefault();
-            e.stopPropagation();
+    const handleA11yKeyboardFocus = useCallback(
+        (e: KeyboardEvent) => {
+            if (!hasReceivedA11yFocus && shouldHighlight && isKeyPressed(e, Constants.KeyCodes.TAB) && e.shiftKey) {
+                e.preventDefault();
+                e.stopPropagation();
 
-            setHasReceivedA11yFocus(true);
+                setHasReceivedA11yFocus(true);
 
-            document.dispatchEvent(new CustomEvent<A11yFocusEventDetail>(
-                A11yCustomEventTypes.FOCUS, {
-                    detail: {
-                        target: postRef.current,
-                        keyboardOnly: true,
-                    },
-                },
-            ));
-        }
-    }, [hasReceivedA11yFocus, shouldHighlight]);
+                document.dispatchEvent(
+                    new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
+                        detail: {
+                            target: postRef.current,
+                            keyboardOnly: true,
+                        },
+                    }),
+                );
+            }
+        },
+        [hasReceivedA11yFocus, shouldHighlight],
+    );
 
     useEffect(() => {
         if (a11yActive) {
@@ -338,8 +339,7 @@ function PostComponent(props: Props) {
 
         let isPostHeaderVisibleToUser: boolean | null = null;
         if (boundingRectOfPostInfo) {
-            isPostHeaderVisibleToUser = (boundingRectOfPostInfo.top - 65) > 0 &&
-                boundingRectOfPostInfo.bottom < (window.innerHeight - 85);
+            isPostHeaderVisibleToUser = boundingRectOfPostInfo.top - 65 > 0 && boundingRectOfPostInfo.bottom < window.innerHeight - 85;
         }
 
         return isPostHeaderVisibleToUser;
@@ -347,8 +347,7 @@ function PostComponent(props: Props) {
 
     const getClassName = () => {
         const isMeMessage = checkIsMeMessage(post);
-        const hovered =
-            hover || fileDropdownOpened || dropdownOpened || a11yActive || props.isPostBeingEdited;
+        const hovered = hover || fileDropdownOpened || dropdownOpened || a11yActive || props.isPostBeingEdited;
         return classNames('a11y__section post', {
             'post--highlight': shouldHighlight && !fadeOutHighlight,
             'same--root': hasSameRoot(props),
@@ -358,7 +357,7 @@ function PostComponent(props: Props) {
             'current--user': props.currentUserId === post.user_id && !isSystemMessage,
             'post--system': isSystemMessage || isMeMessage,
             'post--root': props.hasReplies && !(post.root_id && post.root_id.length > 0),
-            'post--comment': (post.root_id && post.root_id.length > 0 && !props.isCollapsedThreadsEnabled) || (props.location === Locations.RHS_COMMENT),
+            'post--comment': (post.root_id && post.root_id.length > 0 && !props.isCollapsedThreadsEnabled) || props.location === Locations.RHS_COMMENT,
             'post--compact': props.compactDisplay,
             'post--hovered': hovered,
             'same--user': props.isConsecutivePost && (!props.compactDisplay || props.location === Locations.RHS_COMMENT),
@@ -374,12 +373,15 @@ function PostComponent(props: Props) {
 
     const handleFileDropdownOpened = useCallback((open: boolean) => setFileDropdownOpened(open), []);
 
-    const handleDropdownOpened = useCallback((opened: boolean) => {
-        if (togglePostMenu) {
-            togglePostMenu(opened);
-        }
-        setDropdownOpened(opened);
-    }, [togglePostMenu]);
+    const handleDropdownOpened = useCallback(
+        (opened: boolean) => {
+            if (togglePostMenu) {
+                togglePostMenu(opened);
+            }
+            setDropdownOpened(opened);
+        },
+        [togglePostMenu],
+    );
 
     const handleMouseOver = useCallback((e: MouseEvent<HTMLDivElement>) => {
         setHover(true);
@@ -403,149 +405,170 @@ function PostComponent(props: Props) {
 
     // When adding clickable targets within a root post to exclude from post's on click to open thread,
     // please add to/maintain the selector below
-    const isEligibleForClick = useMemo(() => makeIsEligibleForClick('.post-image__column, .embed-responsive-item, .attachment, .hljs, code, .suggestion-list, .select-suggestion-container, .post-attachment-dropdown, .mm-blocks-select'), []);
+    const isEligibleForClick = useMemo(
+        () =>
+            makeIsEligibleForClick(
+                '.post-image__column, .embed-responsive-item, .attachment, .hljs, code, .suggestion-list, .select-suggestion-container, .post-attachment-dropdown, .mm-blocks-select',
+            ),
+        [],
+    );
 
-    const handlePostClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
-        if (!post || props.channelIsArchived) {
-            return;
-        }
+    const handlePostClick = useCallback(
+        (e: MouseEvent<HTMLDivElement>) => {
+            if (!post || props.channelIsArchived) {
+                return;
+            }
 
-        // Prevent BoR messages from opening reply
-        if (post.type === PostTypes.BURN_ON_READ) {
-            return;
-        }
+            // Prevent BoR messages from opening reply
+            if (post.type === PostTypes.BURN_ON_READ) {
+                return;
+            }
 
-        if (
-            !e.altKey &&
-            props.clickToReply &&
-            (fromAutoResponder || !isSystemMessage) &&
-            isEligibleForClick(e) &&
-            props.location === Locations.CENTER &&
-            !props.isPostBeingEdited
-        ) {
-            props.actions.selectPost(post);
-        }
+            if (
+                !e.altKey &&
+                props.clickToReply &&
+                (fromAutoResponder || !isSystemMessage) &&
+                isEligibleForClick(e) &&
+                props.location === Locations.CENTER &&
+                !props.isPostBeingEdited
+            ) {
+                props.actions.selectPost(post);
+            }
 
-        if (e.altKey) {
-            props.actions.markPostAsUnread(post, props.location);
-        }
-    }, [
-        post,
-        fromAutoResponder,
-        isEligibleForClick,
-        isSystemMessage,
-        props.channelIsArchived,
-        props.clickToReply,
-        props.actions,
-        props.location,
-        props.isPostBeingEdited,
-    ]);
+            if (e.altKey) {
+                props.actions.markPostAsUnread(post, props.location);
+            }
+        },
+        [
+            post,
+            fromAutoResponder,
+            isEligibleForClick,
+            isSystemMessage,
+            props.channelIsArchived,
+            props.clickToReply,
+            props.actions,
+            props.location,
+            props.isPostBeingEdited,
+        ],
+    );
 
-    const handleJumpClick = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        if (props.isMobileView) {
-            props.actions.closeRightHandSide();
-        }
+    const handleJumpClick = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            if (props.isMobileView) {
+                props.actions.closeRightHandSide();
+            }
 
-        props.actions.setRhsExpanded(false);
+            props.actions.setRhsExpanded(false);
 
-        if (isChannelPopoutWindow() && props.isPinnedPosts) {
-            props.actions.highlightPostInChannelPopout(post.id);
-            return;
-        }
+            if (isChannelPopoutWindow() && props.isPinnedPosts) {
+                props.actions.highlightPostInChannelPopout(post.id);
+                return;
+            }
 
-        getHistory().push(`/${props.teamName}/pl/${post.id}`);
-    }, [props.isMobileView, props.actions, props.teamName, props.isPinnedPosts, post]);
+            getHistory().push(`/${props.teamName}/pl/${post.id}`);
+        },
+        [props.isMobileView, props.actions, props.teamName, props.isPinnedPosts, post],
+    );
 
     const {selectPostFromRightHandSideSearch} = props.actions;
 
     const isSearchPopoutWindow = useMemo(() => isPopoutWindow() && isSearchResultItem, [isSearchResultItem]);
-    const handleCommentClick = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
+    const handleCommentClick = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
 
-        if (!post) {
-            return;
-        }
-        if (isSearchPopoutWindow) {
-            const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
-            getHistory().replace(`/_popout/thread/${props.teamName}/${post.root_id || post.id}?returnTo=${returnTo}`);
-            return;
-        }
-        selectPostFromRightHandSideSearch(post);
-    }, [post, props.teamName, selectPostFromRightHandSideSearch, isSearchPopoutWindow]);
+            if (!post) {
+                return;
+            }
+            if (isSearchPopoutWindow) {
+                const returnTo = encodeURIComponent(window.location.pathname + window.location.search);
+                getHistory().replace(`/_popout/thread/${props.teamName}/${post.root_id || post.id}?returnTo=${returnTo}`);
+                return;
+            }
+            selectPostFromRightHandSideSearch(post);
+        },
+        [post, props.teamName, selectPostFromRightHandSideSearch, isSearchPopoutWindow],
+    );
 
-    const handleThreadClick = useCallback((e: React.MouseEvent) => {
-        if (isSearchPopoutWindow || props.currentTeam?.id === teamId) {
-            handleCommentClick(e);
-        } else {
-            handleJumpClick(e);
-        }
-    }, [handleCommentClick, handleJumpClick, props.currentTeam?.id, teamId, isSearchPopoutWindow]);
+    const handleThreadClick = useCallback(
+        (e: React.MouseEvent) => {
+            if (isSearchPopoutWindow || props.currentTeam?.id === teamId) {
+                handleCommentClick(e);
+            } else {
+                handleJumpClick(e);
+            }
+        },
+        [handleCommentClick, handleJumpClick, props.currentTeam?.id, teamId, isSearchPopoutWindow],
+    );
 
     const translation = PostUtils.getPostTranslation(post, locale);
 
     // Only show translation for normal (no custom type) posts
     const isTranslating = translation?.state === 'processing' && post.type === '';
 
-    const handleRevealBurnOnRead = useCallback(async (postId: string) => {
-        setBurnOnReadRevealing(true);
-        setBurnOnReadRevealError(null);
+    const handleRevealBurnOnRead = useCallback(
+        async (postId: string) => {
+            setBurnOnReadRevealing(true);
+            setBurnOnReadRevealError(null);
 
-        try {
-            const result = await props.actions.revealBurnOnReadPost(postId);
+            try {
+                const result = await props.actions.revealBurnOnReadPost(postId);
 
-            if (result && typeof result === 'object' && 'error' in result) {
-                // Handle different error types with i18n
-                let errorMessage = formatMessage({
-                    id: 'post.burn_on_read.reveal_error.generic',
-                    defaultMessage: 'Failed to reveal message. Please try again.',
-                });
-
-                if (result.error.status_code === 404) {
-                    errorMessage = formatMessage({
-                        id: 'post.burn_on_read.reveal_error.not_found',
-                        defaultMessage: 'This message is no longer available.',
+                if (result && typeof result === 'object' && 'error' in result) {
+                    // Handle different error types with i18n
+                    let errorMessage = formatMessage({
+                        id: 'post.burn_on_read.reveal_error.generic',
+                        defaultMessage: 'Failed to reveal message. Please try again.',
                     });
-                } else if (result.error.status_code === 403) {
-                    errorMessage = formatMessage({
-                        id: 'post.burn_on_read.reveal_error.forbidden',
-                        defaultMessage: "You don't have permission to view this message.",
-                    });
+
+                    if (result.error.status_code === 404) {
+                        errorMessage = formatMessage({
+                            id: 'post.burn_on_read.reveal_error.not_found',
+                            defaultMessage: 'This message is no longer available.',
+                        });
+                    } else if (result.error.status_code === 403) {
+                        errorMessage = formatMessage({
+                            id: 'post.burn_on_read.reveal_error.forbidden',
+                            defaultMessage: "You don't have permission to view this message.",
+                        });
+                    }
+
+                    setBurnOnReadRevealError(errorMessage);
                 }
-
-                setBurnOnReadRevealError(errorMessage);
+            } finally {
+                setBurnOnReadRevealing(false);
             }
-        } finally {
-            setBurnOnReadRevealing(false);
-        }
-    }, [props.actions, formatMessage]);
+        },
+        [props.actions, formatMessage],
+    );
 
-    const handleBurnOnReadClick = useCallback((skipConfirmation: boolean) => {
-        const isSender = post.user_id === props.currentUserId;
+    const handleBurnOnReadClick = useCallback(
+        (skipConfirmation: boolean) => {
+            const isSender = post.user_id === props.currentUserId;
 
-        if (skipConfirmation) {
-            props.actions.burnPostNow?.(post.id);
-            return;
-        }
+            if (skipConfirmation) {
+                props.actions.burnPostNow?.(post.id);
+                return;
+            }
 
-        const handlers = createBurnOnReadDeleteModalHandlers(
-            props.actions,
-            {
+            const handlers = createBurnOnReadDeleteModalHandlers(props.actions, {
                 postId: post.id,
                 userId: props.currentUserId,
                 isSender,
-            },
-        );
+            });
 
-        props.actions.openModal({
-            modalId: ModalIdentifiers.BURN_ON_READ_CONFIRMATION,
-            dialogType: BurnOnReadConfirmationModal,
-            dialogProps: {
-                show: true,
-                ...handlers,
-            },
-        });
-    }, [props.actions, post.id, post.user_id, props.currentUserId]);
+            props.actions.openModal({
+                modalId: ModalIdentifiers.BURN_ON_READ_CONFIRMATION,
+                dialogType: BurnOnReadConfirmationModal,
+                dialogProps: {
+                    show: true,
+                    ...handlers,
+                },
+            });
+        },
+        [props.actions, post.id, post.user_id, props.currentUserId],
+    );
 
     const handleTimerChipClick = useCallback(() => {
         handleBurnOnReadClick(Boolean(props.burnOnReadSkipConfirmation));
@@ -555,13 +578,10 @@ function PostComponent(props: Props) {
         handleBurnOnReadClick(false);
     }, [handleBurnOnReadClick]);
 
-    const postClass = classNames(
-        'post__body',
-        {
-            'post--edited': PostUtils.isEdited(post),
-            'search-item-snippet': isSearchResultItem,
-        },
-    );
+    const postClass = classNames('post__body', {
+        'post--edited': PostUtils.isEdited(post),
+        'search-item-snippet': isSearchResultItem,
+    });
 
     let comment;
     if (props.isFirstReply && post.type !== Constants.PostTypes.EPHEMERAL) {
@@ -587,12 +607,9 @@ function PostComponent(props: Props) {
     }
 
     let profilePic;
-    const hideProfilePicture = hasSameRoot(props) && (!post.root_id && !props.hasReplies) && !PostUtils.isFromBot(post);
+    const hideProfilePicture = hasSameRoot(props) && !post.root_id && !props.hasReplies && !PostUtils.isFromBot(post);
     const hideProfileCase = !(props.location === Locations.RHS_COMMENT && props.compactDisplay && props.isConsecutivePost);
-    const showTimestamp =
-        (!hideProfilePicture && props.location === Locations.CENTER) ||
-        hover ||
-        props.location !== Locations.CENTER;
+    const showTimestamp = (!hideProfilePicture && props.location === Locations.CENTER) || hover || props.location !== Locations.CENTER;
 
     // For a consecutive non-compact post the host renders the timestamp in narrow
     // style, which CSS reflows out of `badges-wrapper` onto the post body's left
@@ -610,11 +627,7 @@ function PostComponent(props: Props) {
         );
 
         if (fromAutoResponder) {
-            profilePic = (
-                <span className='auto-responder'>
-                    {profilePic}
-                </span>
-            );
+            profilePic = <span className='auto-responder'>{profilePic}</span>;
         }
     }
 
@@ -668,34 +681,34 @@ function PostComponent(props: Props) {
     }
 
     const slotBasedOnEditOrMessageView = props.isPostBeingEdited ? AutoHeightSlots.SLOT2 : AutoHeightSlots.SLOT1;
-    const threadFooter = props.location !== Locations.RHS_ROOT && props.isCollapsedThreadsEnabled && !post.root_id && (props.hasReplies || post.is_following) ? (
-        <ThreadFooter
-            threadId={post.id}
-            replyClick={handleThreadClick}
-        />
-    ) : null;
+    const threadFooter =
+        props.location !== Locations.RHS_ROOT && props.isCollapsedThreadsEnabled && !post.root_id && (props.hasReplies || post.is_following) ? (
+            <ThreadFooter
+                threadId={post.id}
+                replyClick={handleThreadClick}
+            />
+        ) : null;
     const channelDisplayName = getChannelName();
 
     // Don't show reactions for unrevealed BoR posts - users can't react to concealed content
-    const showReactions = (props.location !== Locations.SEARCH || props.isPinnedPosts || props.isFlaggedPosts) &&
-        !props.shouldDisplayBurnOnReadConcealed;
+    const showReactions = (props.location !== Locations.SEARCH || props.isPinnedPosts || props.isFlaggedPosts) && !props.shouldDisplayBurnOnReadConcealed;
 
     const getTestId = () => {
         let idPrefix: string;
         switch (props.location) {
-        case 'CENTER':
-            idPrefix = 'post';
-            break;
-        case 'RHS_ROOT':
-        case 'RHS_COMMENT':
-            idPrefix = 'rhsPost';
-            break;
-        case 'SEARCH':
-            idPrefix = 'searchResult';
-            break;
+            case 'CENTER':
+                idPrefix = 'post';
+                break;
+            case 'RHS_ROOT':
+            case 'RHS_COMMENT':
+                idPrefix = 'rhsPost';
+                break;
+            case 'SEARCH':
+                idPrefix = 'searchResult';
+                break;
 
-        default:
-            idPrefix = 'post';
+            default:
+                idPrefix = 'post';
         }
 
         return idPrefix + `_${post.id}`;
@@ -703,7 +716,11 @@ function PostComponent(props: Props) {
 
     let priority;
     if (post.metadata?.priority && props.isPostPriorityEnabled && post.state !== Posts.POST_DELETED) {
-        priority = <span className='d-flex'><PriorityLabel priority={post.metadata.priority.priority}/></span>;
+        priority = (
+            <span className='d-flex'>
+                <PriorityLabel priority={post.metadata.priority.priority} />
+            </span>
+        );
     }
 
     // Burn-on-Read badge logic
@@ -789,32 +806,24 @@ function PostComponent(props: Props) {
                 onMouseLeave={handleMouseLeave}
                 autotranslated={props.isChannelAutotranslated}
             >
-                {props.isChannelAutotranslated && isTranslating && (
-                    <div className='post-message__shimmer'/>
-                )}
-                {(Boolean(isSearchResultItem) || (props.location !== Locations.CENTER && props.isFlagged)) &&
+                {props.isChannelAutotranslated && isTranslating && <div className='post-message__shimmer' />}
+                {(Boolean(isSearchResultItem) || (props.location !== Locations.CENTER && props.isFlagged)) && (
                     <div
                         className='search-channel__name__container'
                         aria-hidden='true'
                     >
-                        {(Boolean(isSearchResultItem) || props.isFlaggedPosts) &&
-                        <span className='search-channel__name'>
-                            {channelDisplayName}
-                        </span>
-                        }
-                        {props.channelIsArchived &&
-                        <ArchivedChannelIcon
-                            channel={props.channel}
-                            channelType={props.channelType}
-                        />
-                        }
-                        {(Boolean(isSearchResultItem) || props.isFlaggedPosts) && Boolean(props.teamDisplayName) &&
-                        <span className='search-team__name'>
-                            {props.teamDisplayName}
-                        </span>
-                        }
+                        {(Boolean(isSearchResultItem) || props.isFlaggedPosts) && <span className='search-channel__name'>{channelDisplayName}</span>}
+                        {props.channelIsArchived && (
+                            <ArchivedChannelIcon
+                                channel={props.channel}
+                                channelType={props.channelType}
+                            />
+                        )}
+                        {(Boolean(isSearchResultItem) || props.isFlaggedPosts) && Boolean(props.teamDisplayName) && (
+                            <span className='search-team__name'>{props.teamDisplayName}</span>
+                        )}
                     </div>
-                }
+                )}
                 <PostPreHeader
                     isFlagged={props.isFlagged}
                     isPinned={post.is_pinned}
@@ -828,9 +837,7 @@ function PostComponent(props: Props) {
                     })}
                     data-testid='postContent'
                 >
-                    <div className='post__img'>
-                        {profilePic}
-                    </div>
+                    <div className='post__img'>{profilePic}</div>
                     <div>
                         <div
                             className='post__header'
@@ -841,16 +848,19 @@ function PostComponent(props: Props) {
                                 isSystemMessage={isSystemMessage}
                             />
                             <div className='badges-wrapper col d-flex align-items-center'>
-                                {showTimestamp &&
+                                {showTimestamp && (
                                     <PostTime
                                         isPermalink={!(Posts.POST_DELETED === post.state || isPostPendingOrFailed(post))}
                                         teamName={props.team?.name}
                                         eventTime={post.create_at}
                                         postId={post.id}
                                         location={props.location}
-                                        timestampProps={{...props.timestampProps, style: props.isConsecutivePost && !props.compactDisplay ? 'narrow' : undefined}}
+                                        timestampProps={{
+                                            ...props.timestampProps,
+                                            style: props.isConsecutivePost && !props.compactDisplay ? 'narrow' : undefined,
+                                        }}
                                     />
-                                }
+                                )}
                                 {showPostHeaderBadge && (
                                     <Pluggable
                                         pluggableName='PostHeader'
@@ -860,8 +870,7 @@ function PostComponent(props: Props) {
                                 {priority}
                                 {burnOnReadBadge}
                                 {burnOnReadTimerChip}
-                                {PostUtils.hasAiGeneratedMetadata(post) &&
-                                    ((!props.compactDisplay) || (props.compactDisplay && isRHS)) && (
+                                {PostUtils.hasAiGeneratedMetadata(post) && (!props.compactDisplay || (props.compactDisplay && isRHS)) && (
                                     <AiGeneratedIndicator
                                         userId={post.props.ai_generated_by as string}
                                         username={post.props.ai_generated_by_username as string}
@@ -875,7 +884,7 @@ function PostComponent(props: Props) {
                                         postType={post.type}
                                     />
                                 )}
-                                {Boolean(post.props && post.props.card) &&
+                                {Boolean(post.props && post.props.card) && (
                                     <WithTooltip
                                         title={
                                             <FormattedMessage
@@ -897,56 +906,63 @@ function PostComponent(props: Props) {
                                             />
                                         </button>
                                     </WithTooltip>
-                                }
+                                )}
                                 {visibleMessage}
                             </div>
-                            {!isModal && !props.isPostBeingEdited &&
-                            <PostOptions
-                                {...props}
-                                teamId={teamId}
-                                handleDropdownOpened={handleDropdownOpened}
-                                handleCommentClick={handleCommentClick}
-                                hover={hover || a11yActive}
-                                removePost={props.actions.removePost}
-                                handleJumpClick={handleJumpClick}
-                                isPostHeaderVisible={getPostHeaderVisible()}
-                            />
-                            }
+                            {!isModal && !props.isPostBeingEdited && (
+                                <PostOptions
+                                    {...props}
+                                    teamId={teamId}
+                                    handleDropdownOpened={handleDropdownOpened}
+                                    handleCommentClick={handleCommentClick}
+                                    hover={hover || a11yActive}
+                                    removePost={props.actions.removePost}
+                                    handleJumpClick={handleJumpClick}
+                                    isPostHeaderVisible={getPostHeaderVisible()}
+                                />
+                            )}
                         </div>
-                        {props.isPostAttributesEnabled && !props.isBoardCard && !isSystemMessage && !props.shouldDisplayBurnOnReadConcealed && post.state !== Posts.POST_DELETED && (
-                            <PostAttributesChips
-                                post={post}
-                                channel={props.channel}
-                            />
-                        )}
+                        {props.isPostAttributesEnabled &&
+                            !props.isBoardCard &&
+                            !isSystemMessage &&
+                            !props.shouldDisplayBurnOnReadConcealed &&
+                            post.state !== Posts.POST_DELETED && (
+                                <PostAttributesChips
+                                    post={post}
+                                    channel={props.channel}
+                                />
+                            )}
                         {comment}
                         <div
                             className={postClass}
                             id={isRHS ? undefined : `${post.id}_message`}
                             data-testid='post-body'
                         >
-                            {post.failed && <FailedPostOptions post={post}/>}
+                            {post.failed && <FailedPostOptions post={post} />}
                             <AutoHeightSwitcher
                                 showSlot={slotBasedOnEditOrMessageView}
                                 shouldScrollIntoView={props.isPostBeingEdited}
                                 slot1={message}
-                                slot2={<EditPost/>}
+                                slot2={<EditPost />}
                                 onTransitionEnd={() => document.dispatchEvent(new Event(AppEvents.FOCUS_EDIT_TEXTBOX))}
                             />
-                            {
-                                showFileAttachments &&
+                            {showFileAttachments && (
                                 <FileAttachmentListContainer
                                     post={post}
                                     compactDisplay={props.compactDisplay}
                                     handleFileDropdownOpened={handleFileDropdownOpened}
                                 />
-                            }
-                            {props.permissionPoliciesEnabled && redactedFileCount > 0 && !props.isPostBeingEdited && !showConcealedPlaceholder && post.state !== Posts.POST_DELETED && (
-                                <RedactedFilesPlaceholder
-                                    count={redactedFileCount}
-                                    compactDisplay={props.compactDisplay}
-                                />
                             )}
+                            {props.permissionPoliciesEnabled &&
+                                redactedFileCount > 0 &&
+                                !props.isPostBeingEdited &&
+                                !showConcealedPlaceholder &&
+                                post.state !== Posts.POST_DELETED && (
+                                    <RedactedFilesPlaceholder
+                                        count={redactedFileCount}
+                                        compactDisplay={props.compactDisplay}
+                                    />
+                                )}
                             <div className='post__body-reactions-acks'>
                                 {props.isPostAcknowledgementsEnabled && post.metadata?.priority?.requested_ack && (
                                     <PostAcknowledgements
@@ -955,7 +971,7 @@ function PostComponent(props: Props) {
                                         postId={post.id}
                                     />
                                 )}
-                                {showReactions && <ReactionList post={post}/>}
+                                {showReactions && <ReactionList post={post} />}
                             </div>
                             {threadFooter}
                         </div>

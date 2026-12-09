@@ -25,7 +25,7 @@ function makeProps(overrides = {}) {
 
 describe('ClassificationLevelsTable', () => {
     test('renders column headers', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps()}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps()} />);
 
         expect(screen.getByText('Text')).toBeInTheDocument();
         expect(screen.getByText('Color')).toBeInTheDocument();
@@ -33,7 +33,7 @@ describe('ClassificationLevelsTable', () => {
     });
 
     test('renders a row for each level', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps()}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps()} />);
 
         expect(screen.getByDisplayValue('UNCLASSIFIED')).toBeInTheDocument();
         expect(screen.getByDisplayValue('SECRET')).toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('ClassificationLevelsTable', () => {
     });
 
     test('renders rank values for each level', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps()}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps()} />);
 
         expect(screen.getByText('1')).toBeInTheDocument();
         expect(screen.getByText('2')).toBeInTheDocument();
@@ -49,21 +49,21 @@ describe('ClassificationLevelsTable', () => {
     });
 
     test('renders delete buttons when not disabled', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps()}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps()} />);
 
         const deleteButtons = screen.getAllByRole('button', {name: 'Delete level'});
         expect(deleteButtons).toHaveLength(LEVELS.length);
     });
 
     test('hides delete buttons when disabled', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps({disabled: true})}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps({disabled: true})} />);
 
         expect(screen.queryByRole('button', {name: 'Delete level'})).not.toBeInTheDocument();
     });
 
     test('calls deleteLevel with the correct id when delete is clicked', () => {
         const deleteLevel = jest.fn();
-        renderWithContext(<ClassificationLevelsTable {...makeProps({deleteLevel})}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps({deleteLevel})} />);
 
         const [firstDeleteButton] = screen.getAllByRole('button', {name: 'Delete level'});
         fireEvent.click(firstDeleteButton);
@@ -73,7 +73,7 @@ describe('ClassificationLevelsTable', () => {
     });
 
     test('renders color swatches in read-only mode when disabled', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps({disabled: true})}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps({disabled: true})} />);
 
         expect(screen.getByText('#007A33')).toBeInTheDocument();
         expect(screen.getByText('#C8102E')).toBeInTheDocument();
@@ -81,7 +81,7 @@ describe('ClassificationLevelsTable', () => {
     });
 
     test('renders color inputs (editable) when not disabled', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps()}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps()} />);
 
         const colorInputs = screen.getAllByTestId('color-inputColorValue');
         expect(colorInputs).toHaveLength(LEVELS.length);
@@ -95,7 +95,7 @@ describe('ClassificationLevelsTable', () => {
             {id: 'lvl-2', name: 'SECRET', color: '#C8102E', rank: 2},
         ];
 
-        renderWithContext(<ClassificationLevelsTable {...makeProps({levels: unsortedLevels})}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps({levels: unsortedLevels})} />);
 
         const inputs = screen.getAllByRole<HTMLInputElement>('textbox', {name: 'Classification level name'});
         expect(inputs[0]).toHaveValue('UNCLASSIFIED');
@@ -104,7 +104,7 @@ describe('ClassificationLevelsTable', () => {
     });
 
     test('renders empty state with no rows when levels array is empty', () => {
-        renderWithContext(<ClassificationLevelsTable {...makeProps({levels: []})}/>);
+        renderWithContext(<ClassificationLevelsTable {...makeProps({levels: []})} />);
 
         expect(screen.queryByRole('textbox', {name: 'Classification level name'})).not.toBeInTheDocument();
     });

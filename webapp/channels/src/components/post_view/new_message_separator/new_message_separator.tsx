@@ -20,35 +20,28 @@ type Props = {
     threadId?: string;
 };
 
-const NewMessageSeparator = ({
-    newMessagesSeparatorActions,
-    channelId,
-    threadId,
-    wrapperRef,
-    separatorId,
-}: Props) => {
+const NewMessageSeparator = ({newMessagesSeparatorActions, channelId, threadId, wrapperRef, separatorId}: Props) => {
     const lastViewedAt = PostList.getTimestampForStartOfNewMessages(separatorId);
 
-    const pluginItems = newMessagesSeparatorActions?.
-        map((item) => {
-            if (!item.component) {
-                return null;
-            }
+    const pluginItems = newMessagesSeparatorActions?.map((item) => {
+        if (!item.component) {
+            return null;
+        }
 
-            const Component = item.component;
-            return (
-                <PluggableErrorBoundary
-                    key={item.id}
-                    pluginId={item.pluginId}
-                >
-                    <Component
-                        lastViewedAt={lastViewedAt}
-                        channelId={channelId}
-                        threadId={threadId}
-                    />
-                </PluggableErrorBoundary>
-            );
-        });
+        const Component = item.component;
+        return (
+            <PluggableErrorBoundary
+                key={item.id}
+                pluginId={item.pluginId}
+            >
+                <Component
+                    lastViewedAt={lastViewedAt}
+                    channelId={channelId}
+                    threadId={threadId}
+                />
+            </PluggableErrorBoundary>
+        );
+    });
 
     return (
         <div

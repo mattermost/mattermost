@@ -9,10 +9,21 @@ import type {GlobalState} from '@mattermost/types/store';
 import {joinChannel, getChannelByNameAndTeamName, getChannelMember, markGroupChannelOpen, fetchChannelsAndMembers} from 'mattermost-redux/actions/channels';
 import {getUser, getUserByUsername, getUserByEmail} from 'mattermost-redux/actions/users';
 import {Client4} from 'mattermost-redux/client';
-import {getChannelByName, getOtherChannels, getChannel, getChannelsNameMapInTeam, getRedirectChannelNameForTeam} from 'mattermost-redux/selectors/entities/channels';
+import {
+    getChannelByName,
+    getOtherChannels,
+    getChannel,
+    getChannelsNameMapInTeam,
+    getRedirectChannelNameForTeam,
+} from 'mattermost-redux/selectors/entities/channels';
 import {isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getTeamByName} from 'mattermost-redux/selectors/entities/teams';
-import {getCurrentUserId, getUserByUsername as selectUserByUsername, getUser as selectUser, getUserByEmail as selectUserByEmail} from 'mattermost-redux/selectors/entities/users';
+import {
+    getCurrentUserId,
+    getUserByUsername as selectUserByUsername,
+    getUser as selectUser,
+    getUserByEmail as selectUserByEmail,
+} from 'mattermost-redux/selectors/entities/users';
 
 import {openDirectChannelToUserId} from 'actions/channel_actions';
 import * as GlobalActions from 'actions/global_actions';
@@ -50,31 +61,31 @@ export function onChannelByIdentifierEnter({match, history}: MatchAndHistory): A
         const channelPath = await getPathFromIdentifier(state, path, identifier);
 
         switch (channelPath) {
-        case 'channel_name':
-            dispatch(goToChannelByChannelName(match, history));
-            break;
-        case 'channel_id':
-            dispatch(goToChannelByChannelId(match, history));
-            break;
-        case 'group_channel_group_id':
-            dispatch(goToGroupChannelByGroupId(match, history));
-            break;
-        case 'direct_channel_username':
-            dispatch(goToDirectChannelByUsername(match, history));
-            break;
-        case 'direct_channel_email':
-            dispatch(goToDirectChannelByEmail(match, history));
-            break;
-        case 'direct_channel_user_ids':
-            dispatch(goToDirectChannelByUserIds(match, history));
-            break;
-        case 'direct_channel_user_id':
-            dispatch(goToDirectChannelByUserId(match, history, identifier));
-            break;
-        case 'error':
-            await dispatch(fetchChannelsAndMembers(teamObj!.id));
-            handleError(match, history, getRedirectChannelNameForTeam(state, teamObj!.id));
-            break;
+            case 'channel_name':
+                dispatch(goToChannelByChannelName(match, history));
+                break;
+            case 'channel_id':
+                dispatch(goToChannelByChannelId(match, history));
+                break;
+            case 'group_channel_group_id':
+                dispatch(goToGroupChannelByGroupId(match, history));
+                break;
+            case 'direct_channel_username':
+                dispatch(goToDirectChannelByUsername(match, history));
+                break;
+            case 'direct_channel_email':
+                dispatch(goToDirectChannelByEmail(match, history));
+                break;
+            case 'direct_channel_user_ids':
+                dispatch(goToDirectChannelByUserIds(match, history));
+                break;
+            case 'direct_channel_user_id':
+                dispatch(goToDirectChannelByUserId(match, history, identifier));
+                break;
+            case 'error':
+                await dispatch(fetchChannelsAndMembers(teamObj!.id));
+                handleError(match, history, getRedirectChannelNameForTeam(state, teamObj!.id));
+                break;
         }
         return {data: undefined};
     };
@@ -102,10 +113,8 @@ export async function getPathFromIdentifier(state: GlobalState, path: string, id
             return 'channel_name';
         } else if (
             (!channelsByName && !moreChannelsByName && identifier.length === LENGTH_OF_GROUP_ID) ||
-            (
-                (channelsByName && channelsByName.type === Constants.GM_CHANNEL) ||
-                (moreChannelsByName && moreChannelsByName.type === Constants.GM_CHANNEL)
-            )
+            (channelsByName && channelsByName.type === Constants.GM_CHANNEL) ||
+            (moreChannelsByName && moreChannelsByName.type === Constants.GM_CHANNEL)
         ) {
             return 'group_channel_group_id';
         } else if (isDirectChannelIdentifier(identifier)) {
@@ -198,11 +207,13 @@ export function goToChannelByChannelName(match: Match, history: History): Action
                 if (isDiscoverableChannelsEnabled(state) && channel.discoverable) {
                     const redirectChannelName = getRedirectChannelNameForTeam(state, teamObj!.id);
                     history.replace(`/${team}/channels/${redirectChannelName}`);
-                    dispatch(openModal({
-                        modalId: ModalIdentifiers.REQUEST_JOIN_CHANNEL,
-                        dialogType: RequestJoinChannelModal,
-                        dialogProps: {channel, teamName: teamObj!.name},
-                    }));
+                    dispatch(
+                        openModal({
+                            modalId: ModalIdentifiers.REQUEST_JOIN_CHANNEL,
+                            dialogType: RequestJoinChannelModal,
+                            dialogProps: {channel, teamName: teamObj!.name},
+                        }),
+                    );
                     return {data: undefined};
                 }
 

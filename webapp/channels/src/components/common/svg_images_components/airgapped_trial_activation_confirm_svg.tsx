@@ -615,7 +615,6 @@ const AirgappedTrialActivationConfirmSvg = ({height = 474, width = 578}: SvgProp
             </clipPath>
         </defs>
     </svg>
-
 );
 
 export default AirgappedTrialActivationConfirmSvg;

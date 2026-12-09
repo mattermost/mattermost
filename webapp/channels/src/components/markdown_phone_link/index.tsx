@@ -45,11 +45,7 @@ export default function MarkdownPhoneLink(props: Props) {
 
     // PluginLinkTooltip renders its own anchor, so it replaces ours instead of wrapping it.
     if (props.hasPluginTooltips) {
-        return (
-            <PluginLinkTooltip nodeAttributes={anchorProps}>
-                {content}
-            </PluginLinkTooltip>
-        );
+        return <PluginLinkTooltip nodeAttributes={anchorProps}>{content}</PluginLinkTooltip>;
     }
 
     return (

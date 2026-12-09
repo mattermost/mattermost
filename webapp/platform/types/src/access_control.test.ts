@@ -36,8 +36,7 @@ describe('combineMembershipExpressions', () => {
 
     test('ANDs multiple expressions, each wrapped in parentheses', () => {
         expect(combineMembershipExpressions(['a == 1', 'b == 2'])).toBe('(a == 1) && (b == 2)');
-        expect(combineMembershipExpressions(['a == 1', undefined, 'b == 2', 'c == 3'])).
-            toBe('(a == 1) && (b == 2) && (c == 3)');
+        expect(combineMembershipExpressions(['a == 1', undefined, 'b == 2', 'c == 3'])).toBe('(a == 1) && (b == 2) && (c == 3)');
     });
 });
 
@@ -51,9 +50,7 @@ describe('getMembershipRule', () => {
     });
 
     test('falls back to rules[0] for legacy v0.2 single-rule policy with wildcard action', () => {
-        const rules: AccessControlPolicyRule[] = [
-            {actions: ['*'], expression: 'legacy_expr'},
-        ];
+        const rules: AccessControlPolicyRule[] = [{actions: ['*'], expression: 'legacy_expr'}];
         expect(getMembershipRule(rules)).toEqual({actions: ['*'], expression: 'legacy_expr'});
     });
 
@@ -106,64 +103,42 @@ describe('buildRulesWithMembership', () => {
             {actions: ['file_upload'], expression: 'upload_expr'},
         ];
         const result = buildRulesWithMembership(existing, '');
-        expect(result).toEqual([
-            {actions: ['file_upload'], expression: 'upload_expr'},
-        ]);
+        expect(result).toEqual([{actions: ['file_upload'], expression: 'upload_expr'}]);
     });
 
     test('whitespace-only expression removes membership rule', () => {
-        const existing: AccessControlPolicyRule[] = [
-            {actions: ['membership'], expression: 'old_expr'},
-        ];
+        const existing: AccessControlPolicyRule[] = [{actions: ['membership'], expression: 'old_expr'}];
         const result = buildRulesWithMembership(existing, '   ');
         expect(result).toEqual([]);
     });
 
     test('trims whitespace from expression', () => {
         const result = buildRulesWithMembership([], '  some_expr  ');
-        expect(result).toEqual([
-            {actions: ['membership'], expression: 'some_expr'},
-        ]);
+        expect(result).toEqual([{actions: ['membership'], expression: 'some_expr'}]);
     });
 
     test('empty existing rules with valid expression creates membership-only array', () => {
         const result = buildRulesWithMembership([], 'expr');
-        expect(result).toEqual([
-            {actions: ['membership'], expression: 'expr'},
-        ]);
+        expect(result).toEqual([{actions: ['membership'], expression: 'expr'}]);
     });
 
     test('omitting autoAdd carries the stored metadata through unchanged', () => {
-        const existing: AccessControlPolicyRule[] = [
-            {actions: ['membership'], expression: 'old_expr', metadata: {auto_add: 'always'}},
-        ];
-        expect(buildRulesWithMembership(existing, 'new_expr')).toEqual([
-            {actions: ['membership'], expression: 'new_expr', metadata: {auto_add: 'always'}},
-        ]);
+        const existing: AccessControlPolicyRule[] = [{actions: ['membership'], expression: 'old_expr', metadata: {auto_add: 'always'}}];
+        expect(buildRulesWithMembership(existing, 'new_expr')).toEqual([{actions: ['membership'], expression: 'new_expr', metadata: {auto_add: 'always'}}]);
     });
 
     test('an explicit autoAdd overrides the stored metadata', () => {
-        const existing: AccessControlPolicyRule[] = [
-            {actions: ['membership'], expression: 'old_expr', metadata: {auto_add: 'always'}},
-        ];
-        expect(buildRulesWithMembership(existing, 'new_expr', null)).toEqual([
-            {actions: ['membership'], expression: 'new_expr', metadata: {auto_add: ''}},
-        ]);
+        const existing: AccessControlPolicyRule[] = [{actions: ['membership'], expression: 'old_expr', metadata: {auto_add: 'always'}}];
+        expect(buildRulesWithMembership(existing, 'new_expr', null)).toEqual([{actions: ['membership'], expression: 'new_expr', metadata: {auto_add: ''}}]);
     });
 
     test('keeps an expression-less membership rule alive to carry auto-add', () => {
-        expect(buildRulesWithMembership([], '', 'always')).toEqual([
-            {actions: ['membership'], expression: '', metadata: {auto_add: 'always'}},
-        ]);
+        expect(buildRulesWithMembership([], '', 'always')).toEqual([{actions: ['membership'], expression: '', metadata: {auto_add: 'always'}}]);
     });
 
     test('keeps an expression-less rule for an explicit off so the server can act on it', () => {
-        const existing: AccessControlPolicyRule[] = [
-            {actions: ['membership'], expression: 'old_expr', metadata: {auto_add: 'always'}},
-        ];
-        expect(buildRulesWithMembership(existing, '', null)).toEqual([
-            {actions: ['membership'], expression: '', metadata: {auto_add: ''}},
-        ]);
+        const existing: AccessControlPolicyRule[] = [{actions: ['membership'], expression: 'old_expr', metadata: {auto_add: 'always'}}];
+        expect(buildRulesWithMembership(existing, '', null)).toEqual([{actions: ['membership'], expression: '', metadata: {auto_add: ''}}]);
     });
 
     test('drops the membership rule when there is no expression and nothing to carry', () => {
@@ -171,9 +146,7 @@ describe('buildRulesWithMembership', () => {
             {actions: ['membership'], expression: 'old_expr'},
             {actions: ['file_upload'], expression: 'upload_expr'},
         ];
-        expect(buildRulesWithMembership(existing, '')).toEqual([
-            {actions: ['file_upload'], expression: 'upload_expr'},
-        ]);
+        expect(buildRulesWithMembership(existing, '')).toEqual([{actions: ['file_upload'], expression: 'upload_expr'}]);
     });
 });
 
@@ -222,10 +195,12 @@ describe('hasEffectiveRules', () => {
     });
 
     test('is true once any rule has an expression', () => {
-        expect(hasEffectiveRules([
-            {actions: ['membership'], expression: '', metadata: {auto_add: 'always'}},
-            {actions: ['file_upload'], expression: 'upload_expr'},
-        ])).toBe(true);
+        expect(
+            hasEffectiveRules([
+                {actions: ['membership'], expression: '', metadata: {auto_add: 'always'}},
+                {actions: ['file_upload'], expression: 'upload_expr'},
+            ]),
+        ).toBe(true);
     });
 
     test('is false for an empty or missing rules array', () => {
@@ -334,12 +309,14 @@ describe('channel_read_access as a permission action', () => {
     });
 
     test('a rule mixing channel_read_access with a file action counts once per action', () => {
-        const rules: AccessControlPolicyRule[] = [{
-            name: 'Managed devices',
-            role: 'channel_user',
-            actions: [ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS, ACCESS_CONTROL_ACTION_DOWNLOAD_FILE],
-            expression: 'expr',
-        }];
+        const rules: AccessControlPolicyRule[] = [
+            {
+                name: 'Managed devices',
+                role: 'channel_user',
+                actions: [ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS, ACCESS_CONTROL_ACTION_DOWNLOAD_FILE],
+                expression: 'expr',
+            },
+        ];
         expect(getPermissionRules(rules)).toHaveLength(1);
         expect(hasOverlappingPermissionRules(rules)).toBe(false);
     });

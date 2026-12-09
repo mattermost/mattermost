@@ -65,37 +65,31 @@ describe('useBookmarkLink', () => {
 
     describe('href computation', () => {
         test('link bookmark returns the link_url when not disabled', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeLinkBookmark(), false),
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeLinkBookmark(), false));
 
             expect(result.current.href).toBe('https://example.com/page');
             expect(result.current.isFile).toBe(false);
         });
 
         test('link bookmark returns "#" when disabled', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeLinkBookmark(), true),
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeLinkBookmark(), true));
 
             expect(result.current.href).toBe('#');
         });
 
         test('file bookmark returns the download URL and isFile=true when not disabled', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeFileBookmark(), false),
-                {entities: {files: {files: {f1: fileInfoFixture as FileInfo}}}},
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeFileBookmark(), false), {
+                entities: {files: {files: {f1: fileInfoFixture as FileInfo}}},
+            });
 
             expect(result.current.href).toContain('/api/v4/files/f1');
             expect(result.current.isFile).toBe(true);
         });
 
         test('file bookmark returns "#" when disabled', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeFileBookmark(), true),
-                {entities: {files: {files: {f1: fileInfoFixture as FileInfo}}}},
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeFileBookmark(), true), {
+                entities: {files: {files: {f1: fileInfoFixture as FileInfo}}},
+            });
 
             expect(result.current.href).toBe('#');
         });
@@ -104,9 +98,7 @@ describe('useBookmarkLink', () => {
     describe('onClick wiring', () => {
         test('link with onNavigate sets onClick to a handler that calls onNavigate', () => {
             const onNavigate = jest.fn();
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeLinkBookmark(), false, onNavigate),
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeLinkBookmark(), false, onNavigate));
 
             expect(typeof result.current.onClick).toBe('function');
             const fakeEvent = {preventDefault: jest.fn()} as unknown as React.MouseEvent<HTMLElement>;
@@ -115,18 +107,15 @@ describe('useBookmarkLink', () => {
         });
 
         test('link without onNavigate has no onClick', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeLinkBookmark(), false),
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeLinkBookmark(), false));
 
             expect(result.current.onClick).toBeUndefined();
         });
 
         test('file onClick preventDefaults and dispatches the file preview modal', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeFileBookmark(), false),
-                {entities: {files: {files: {f1: fileInfoFixture as FileInfo}}}},
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeFileBookmark(), false), {
+                entities: {files: {files: {f1: fileInfoFixture as FileInfo}}},
+            });
 
             const fakeEvent = {preventDefault: jest.fn()} as unknown as React.MouseEvent<HTMLElement>;
 
@@ -135,18 +124,18 @@ describe('useBookmarkLink', () => {
             });
 
             expect(fakeEvent.preventDefault).toHaveBeenCalled();
-            expect(dispatchMock).toHaveBeenCalledWith(expect.objectContaining({
-                type: ActionTypes.MODAL_OPEN,
-                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            }));
+            expect(dispatchMock).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    type: ActionTypes.MODAL_OPEN,
+                    modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                }),
+            );
         });
     });
 
     describe('openBookmark (imperative)', () => {
         test('does nothing when disableLinks=true', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeLinkBookmark(), true),
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeLinkBookmark(), true));
 
             act(() => {
                 result.current.openBookmark();
@@ -157,19 +146,20 @@ describe('useBookmarkLink', () => {
 
         test('file bookmark dispatches the file preview modal and calls onNavigate', () => {
             const onNavigate = jest.fn();
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeFileBookmark(), false, onNavigate),
-                {entities: {files: {files: {f1: fileInfoFixture as FileInfo}}}},
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeFileBookmark(), false, onNavigate), {
+                entities: {files: {files: {f1: fileInfoFixture as FileInfo}}},
+            });
 
             act(() => {
                 result.current.openBookmark();
             });
 
-            expect(dispatchMock).toHaveBeenCalledWith(expect.objectContaining({
-                type: ActionTypes.MODAL_OPEN,
-                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            }));
+            expect(dispatchMock).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    type: ActionTypes.MODAL_OPEN,
+                    modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                }),
+            );
             expect(onNavigate).toHaveBeenCalledTimes(1);
         });
 
@@ -178,19 +168,15 @@ describe('useBookmarkLink', () => {
             const windowOpenSpy = jest.spyOn(window, 'open').mockImplementation(() => null);
 
             try {
-                const {result} = renderHookWithContext(
-                    () => useBookmarkLink(makeLinkBookmark({link_url: 'https://elsewhere.example.com/'}), false, onNavigate),
+                const {result} = renderHookWithContext(() =>
+                    useBookmarkLink(makeLinkBookmark({link_url: 'https://elsewhere.example.com/'}), false, onNavigate),
                 );
 
                 act(() => {
                     result.current.openBookmark();
                 });
 
-                expect(windowOpenSpy).toHaveBeenCalledWith(
-                    'https://elsewhere.example.com/',
-                    '_blank',
-                    'noopener,noreferrer',
-                );
+                expect(windowOpenSpy).toHaveBeenCalledWith('https://elsewhere.example.com/', '_blank', 'noopener,noreferrer');
                 expect(onNavigate).toHaveBeenCalledTimes(1);
             } finally {
                 windowOpenSpy.mockRestore();
@@ -200,9 +186,7 @@ describe('useBookmarkLink', () => {
 
     describe('open() (DOM click)', () => {
         test('clicks the rendered linkRef element', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeLinkBookmark(), false),
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeLinkBookmark(), false));
 
             const click = jest.fn();
             (result.current.linkRef as React.MutableRefObject<HTMLAnchorElement | null>).current = {
@@ -217,14 +201,14 @@ describe('useBookmarkLink', () => {
         });
 
         test('is a no-op when linkRef is unset', () => {
-            const {result} = renderHookWithContext(
-                () => useBookmarkLink(makeLinkBookmark(), false),
-            );
+            const {result} = renderHookWithContext(() => useBookmarkLink(makeLinkBookmark(), false));
 
             // Should not throw
-            expect(() => act(() => {
-                result.current.open();
-            })).not.toThrow();
+            expect(() =>
+                act(() => {
+                    result.current.open();
+                }),
+            ).not.toThrow();
         });
     });
 });

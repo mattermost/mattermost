@@ -110,9 +110,7 @@ function DraggableRow<T extends TableMandatoryTypes>({
     const [rowElement, setRowElement] = useState<HTMLElement | null>(null);
     const [handleElement, setHandleElement] = useState<HTMLElement | null>(null);
 
-    const dragEnabled =
-        Boolean(tableMeta.onReorder) &&
-        tableMeta.isRowDragDisabled?.(row.original.id) !== true;
+    const dragEnabled = Boolean(tableMeta.onReorder) && tableMeta.isRowDragDisabled?.(row.original.id) !== true;
 
     const dragKind = `list-table-row:${tableMeta.tableId}`;
 
@@ -160,9 +158,10 @@ function DraggableRow<T extends TableMandatoryTypes>({
                     data-testid={cell.column.id}
                     style={{width: cell.column.getSize()}}
                 >
-                    {tableMeta.onReorder && i === 0 && (
-                        tableMeta.isRowDragDisabled?.(row.original.id) === true ? (
-                            <span className='dragHandle dragHandle--disabled'/>
+                    {tableMeta.onReorder &&
+                        i === 0 &&
+                        (tableMeta.isRowDragDisabled?.(row.original.id) === true ? (
+                            <span className='dragHandle dragHandle--disabled' />
                         ) : (
                             <button
                                 ref={setHandleElement}
@@ -175,10 +174,9 @@ function DraggableRow<T extends TableMandatoryTypes>({
                                 onClick={(e) => e.stopPropagation()}
                                 onKeyDown={handleKeyDown}
                             >
-                                <DragVerticalIcon size={18}/>
+                                <DragVerticalIcon size={18} />
                             </button>
-                        )
-                    )}
+                        ))}
                     {cell.getIsPlaceholder() ? null : flexRender(cell.column.columnDef.cell, cell.getContext())}
                 </td>
             ))}
@@ -198,9 +196,7 @@ function DraggableRow<T extends TableMandatoryTypes>({
  *
  * @param {Table} table - See https://tanstack.com/table/v8/docs/api/core/table/ for more details
  */
-export function ListTable<TableType extends TableMandatoryTypes>(
-    props: Props<TableType>,
-) {
+export function ListTable<TableType extends TableMandatoryTypes>(props: Props<TableType>) {
     const {formatMessage} = useIntl();
 
     const tableMeta = props.table.options.meta as TableMeta;
@@ -227,7 +223,9 @@ export function ListTable<TableType extends TableMandatoryTypes>(
     }
 
     function handleRowClick(event: MouseEvent<HTMLTableRowElement>) {
-        const {currentTarget: {id = ''}} = event;
+        const {
+            currentTarget: {id = ''},
+        } = event;
         const rowOriginalId = id.replace(rowIdPrefix, '');
 
         if (tableMeta.onRowClick && rowOriginalId.length > 0) {
@@ -266,10 +264,7 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                 id={tableMeta.tableId}
                 aria-colcount={colCount}
                 aria-describedby={`${tableMeta.tableId}-headerId`} // Set this id to the table header so that the title describes the table
-                className={classNames(
-                    'adminConsoleListTable',
-                    tableMeta.tableId,
-                )}
+                className={classNames('adminConsoleListTable', tableMeta.tableId)}
             >
                 <caption className='sr-only'>{tableMeta.tableCaption}</caption>
                 <thead data-testid='listTableHead'>
@@ -308,9 +303,7 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                                             className='icon icon-arrow-down'
                                         />
                                     )}
-                                    {header.column.getCanSort() &&
-                                        header.column.getIsSorted() !== 'asc' &&
-                                        header.column.getIsSorted() !== 'desc' && (
+                                    {header.column.getCanSort() && header.column.getIsSorted() !== 'asc' && header.column.getIsSorted() !== 'desc' && (
                                         <span
                                             aria-hidden='true'
                                             className='icon icon-arrow-up hoverSortingIcon'
@@ -336,22 +329,20 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                     ))}
 
                     {/* State where it is initially loading the data */}
-                    {(tableMeta.loadingState === LoadingStates.Loading && rowCount === 0) && (
+                    {tableMeta.loadingState === LoadingStates.Loading && rowCount === 0 && (
                         <tr>
                             <td
                                 colSpan={colCount}
                                 className='noRows'
                                 disabled={true}
                             >
-                                <LoadingSpinner
-                                    text={formatMessage({id: 'adminConsole.list.table.genericLoading', defaultMessage: 'Loading'})}
-                                />
+                                <LoadingSpinner text={formatMessage({id: 'adminConsole.list.table.genericLoading', defaultMessage: 'Loading'})} />
                             </td>
                         </tr>
                     )}
 
                     {/* State where there is no data */}
-                    {(tableMeta.loadingState === LoadingStates.Loaded && rowCount === 0) && (
+                    {tableMeta.loadingState === LoadingStates.Loaded && rowCount === 0 && (
                         <tr>
                             <td
                                 colSpan={colCount}
@@ -371,7 +362,10 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                                 className='noRows'
                                 disabled={true}
                             >
-                                {formatMessage({id: 'adminConsole.list.table.genericError', defaultMessage: 'There was an error loading the data, please try again'})}
+                                {formatMessage({
+                                    id: 'adminConsole.list.table.genericError',
+                                    defaultMessage: 'There was an error loading the data, please try again',
+                                })}
                             </td>
                         </tr>
                     )}
@@ -403,7 +397,10 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                     <div
                         className='adminConsoleListTablePageSize'
                         data-testid='listTableFoot-pageSize'
-                        aria-label={formatMessage({id: 'adminConsole.list.table.rowCount.label', defaultMessage: 'Show {count} rows per page'}, {count: selectedPageSize.label})}
+                        aria-label={formatMessage(
+                            {id: 'adminConsole.list.table.rowCount.label', defaultMessage: 'Show {count} rows per page'},
+                            {count: selectedPageSize.label},
+                        )}
                     >
                         <FormattedMessage
                             id='adminConsole.list.table.rowsCount.(show)rowsPerPage'
@@ -438,7 +435,6 @@ export function ListTable<TableType extends TableMandatoryTypes>(
                         onPreviousPageClick={tableMeta.onPreviousPageClick}
                         onNextPageClick={tableMeta.onNextPageClick}
                     />
-
                 </div>
             )}
         </div>
@@ -448,15 +444,12 @@ export function ListTable<TableType extends TableMandatoryTypes>(
 function IndicatorsContainer(props: IndicatorsContainerProps<PageSizeOption>) {
     return (
         <components.IndicatorsContainer {...props}>
-            <i className='icon icon-chevron-down'/>
+            <i className='icon icon-chevron-down' />
         </components.IndicatorsContainer>
     );
 }
 
-function getAriaSortForTableHeader(
-    canSort: boolean,
-    sortDirection: boolean | SortDirection,
-): AriaAttributes['aria-sort'] {
+function getAriaSortForTableHeader(canSort: boolean, sortDirection: boolean | SortDirection): AriaAttributes['aria-sort'] {
     if (!canSort) {
         return undefined;
     }

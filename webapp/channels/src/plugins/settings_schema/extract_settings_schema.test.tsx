@@ -7,7 +7,7 @@ import {extractSettingsSchema} from './extract_settings_schema';
 import type {RadioSetting} from './types';
 
 describe('extractSettingsSchema', () => {
-    const Valid = () => <div/>;
+    const Valid = () => <div />;
 
     const radioSetting = {
         name: 'color',
@@ -91,9 +91,7 @@ describe('extractSettingsSchema', () => {
 
     it('drops a section whose settings are all invalid', () => {
         const schema = baseSchema({
-            sections: [
-                {title: 'All bad', settings: [{name: 'bad', type: 'unknown'}]},
-            ],
+            sections: [{title: 'All bad', settings: [{name: 'bad', type: 'unknown'}]}],
         });
 
         expect(extractSettingsSchema(schema, 'plugin')).toBeUndefined();
@@ -101,9 +99,7 @@ describe('extractSettingsSchema', () => {
 
     it('accepts a custom section with a renderable component', () => {
         const schema = baseSchema({
-            sections: [
-                {title: 'Custom', component: Valid},
-            ],
+            sections: [{title: 'Custom', component: Valid}],
         });
 
         const result = extractSettingsSchema(schema, 'plugin');
@@ -113,9 +109,7 @@ describe('extractSettingsSchema', () => {
 
     it('rejects a custom section whose component is not renderable', () => {
         const schema = baseSchema({
-            sections: [
-                {title: 'Custom', component: 'not-a-component'},
-            ],
+            sections: [{title: 'Custom', component: 'not-a-component'}],
         });
 
         expect(extractSettingsSchema(schema, 'plugin')).toBeUndefined();
@@ -123,9 +117,7 @@ describe('extractSettingsSchema', () => {
 
     it('accepts a custom setting with a renderable component', () => {
         const schema = baseSchema({
-            sections: [
-                {title: 'Section', settings: [{name: 'thing', type: 'custom', component: Valid}]},
-            ],
+            sections: [{title: 'Section', settings: [{name: 'thing', type: 'custom', component: Valid}]}],
         });
 
         const result = extractSettingsSchema(schema, 'plugin');
@@ -159,24 +151,26 @@ describe('extractSettingsSchema', () => {
 
     it('runs the section extra validation hook and merges its result per declarative section', () => {
         const onSubmit = jest.fn();
-        const result = extractSettingsSchema<unknown, {onSubmit?: unknown}>(baseSchema({
-            sections: [
-                {title: 'Section A', settings: [radioSetting], onSubmit},
-            ],
-        }), 'plugin', {
-            sectionExtraValidation: (section) => {
-                if (!section || typeof section !== 'object') {
-                    return undefined;
-                }
-                if ('onSubmit' in section && section.onSubmit) {
-                    if (typeof section.onSubmit !== 'function') {
+        const result = extractSettingsSchema<unknown, {onSubmit?: unknown}>(
+            baseSchema({
+                sections: [{title: 'Section A', settings: [radioSetting], onSubmit}],
+            }),
+            'plugin',
+            {
+                sectionExtraValidation: (section) => {
+                    if (!section || typeof section !== 'object') {
                         return undefined;
                     }
-                    return {onSubmit: section.onSubmit};
-                }
-                return {};
+                    if ('onSubmit' in section && section.onSubmit) {
+                        if (typeof section.onSubmit !== 'function') {
+                            return undefined;
+                        }
+                        return {onSubmit: section.onSubmit};
+                    }
+                    return {};
+                },
             },
-        });
+        );
 
         expect(result).toBeDefined();
         const section = result!.sections[0];
@@ -184,19 +178,23 @@ describe('extractSettingsSchema', () => {
     });
 
     it('drops a declarative section when the section extra validation hook rejects it', () => {
-        const result = extractSettingsSchema<unknown, Record<string, never>>(baseSchema({
-            sections: [
-                {title: 'Bad', settings: [radioSetting], onSubmit: 'not-a-function'},
-                {title: 'Good', settings: [radioSetting]},
-            ],
-        }), 'plugin', {
-            sectionExtraValidation: (section) => {
-                if (section && typeof section === 'object' && 'onSubmit' in section && typeof section.onSubmit !== 'function') {
-                    return undefined;
-                }
-                return {};
+        const result = extractSettingsSchema<unknown, Record<string, never>>(
+            baseSchema({
+                sections: [
+                    {title: 'Bad', settings: [radioSetting], onSubmit: 'not-a-function'},
+                    {title: 'Good', settings: [radioSetting]},
+                ],
+            }),
+            'plugin',
+            {
+                sectionExtraValidation: (section) => {
+                    if (section && typeof section === 'object' && 'onSubmit' in section && typeof section.onSubmit !== 'function') {
+                        return undefined;
+                    }
+                    return {};
+                },
             },
-        });
+        );
 
         expect(result).toBeDefined();
         expect(result?.sections).toHaveLength(1);
@@ -205,11 +203,13 @@ describe('extractSettingsSchema', () => {
 
     it('does not run the section hook for custom (component) sections', () => {
         const sectionExtraValidation = jest.fn(() => ({}));
-        const result = extractSettingsSchema<unknown, Record<string, never>>(baseSchema({
-            sections: [
-                {title: 'Custom', component: Valid},
-            ],
-        }), 'plugin', {sectionExtraValidation});
+        const result = extractSettingsSchema<unknown, Record<string, never>>(
+            baseSchema({
+                sections: [{title: 'Custom', component: Valid}],
+            }),
+            'plugin',
+            {sectionExtraValidation},
+        );
 
         expect(result).toBeDefined();
         expect(sectionExtraValidation).not.toHaveBeenCalled();

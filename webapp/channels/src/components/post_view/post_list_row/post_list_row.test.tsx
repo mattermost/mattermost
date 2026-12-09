@@ -77,9 +77,7 @@ describe('components/post_view/post_list_row', () => {
             listId,
             loadOlderPosts,
         };
-        renderWithContext(
-            <PostListRow {...props}/>,
-        );
+        renderWithContext(<PostListRow {...props} />);
         await userEvent.click(screen.getByRole('button'));
         expect(loadOlderPosts).toHaveBeenCalledTimes(1);
     });
@@ -92,7 +90,7 @@ describe('components/post_view/post_list_row', () => {
                 id: '123',
                 name: 'test-channel-1',
                 display_name: 'Test Channel 1',
-                type: ('P' as ChannelType),
+                type: 'P' as ChannelType,
                 team_id: 'team-1',
                 header: '',
                 purpose: '',
@@ -109,9 +107,7 @@ describe('components/post_view/post_list_row', () => {
             listId,
         };
 
-        renderWithContext(
-            <PostListRow {...props}/>,
-        );
+        renderWithContext(<PostListRow {...props} />);
         expect(screen.getByTestId('channel-intro-message')).toBeInTheDocument();
     });
 
@@ -121,9 +117,7 @@ describe('components/post_view/post_list_row', () => {
             ...defaultProps,
             listId,
         };
-        renderWithContext(
-            <PostListRow {...props}/>,
-        );
+        renderWithContext(<PostListRow {...props} />);
         expect(screen.getByTestId('new-message-separator')).toBeInTheDocument();
     });
 
@@ -133,9 +127,7 @@ describe('components/post_view/post_list_row', () => {
             ...defaultProps,
             listId,
         };
-        renderWithContext(
-            <PostListRow {...props}/>,
-        );
+        renderWithContext(<PostListRow {...props} />);
         expect(screen.getByTestId('date-separator')).toBeInTheDocument();
     });
 
@@ -146,9 +138,7 @@ describe('components/post_view/post_list_row', () => {
             listId: `${PostListUtils.COMBINED_USER_ACTIVITY}1234-5678`,
             previousListId: 'abcd',
         };
-        renderWithContext(
-            <PostListRow {...props}/>,
-        );
+        renderWithContext(<PostListRow {...props} />);
         expect(screen.getByTestId('combined-user-activity')).toBeInTheDocument();
     });
 
@@ -159,9 +149,7 @@ describe('components/post_view/post_list_row', () => {
             listId: '1234',
             previousListId: 'abcd',
         };
-        renderWithContext(
-            <PostListRow {...props}/>,
-        );
+        renderWithContext(<PostListRow {...props} />);
         expect(screen.getByTestId('post')).toBeInTheDocument();
     });
 });

@@ -18,23 +18,26 @@ type Props = {
     };
 };
 
-const FailedPostOptions = ({
-    post,
-    actions,
-}: Props) => {
-    const retryPost = useCallback((e: MouseEvent): void => {
-        e.preventDefault();
+const FailedPostOptions = ({post, actions}: Props) => {
+    const retryPost = useCallback(
+        (e: MouseEvent): void => {
+            e.preventDefault();
 
-        const postDetails = {...post};
-        Reflect.deleteProperty(postDetails, 'id');
-        actions.createPost(postDetails, []);
-    }, [actions, post]);
+            const postDetails = {...post};
+            Reflect.deleteProperty(postDetails, 'id');
+            actions.createPost(postDetails, []);
+        },
+        [actions, post],
+    );
 
-    const cancelPost = useCallback((e: MouseEvent): void => {
-        e.preventDefault();
+    const cancelPost = useCallback(
+        (e: MouseEvent): void => {
+            e.preventDefault();
 
-        actions.removePost(post);
-    }, [actions, post]);
+            actions.removePost(post);
+        },
+        [actions, post],
+    );
 
     return (
         <span className='pending-post-actions'>

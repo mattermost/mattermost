@@ -33,7 +33,7 @@ jest.mock('mattermost-redux/selectors/entities/common', () => {
     });
 
     return {
-        ...jest.requireActual('mattermost-redux/selectors/entities/common') as typeof import('mattermost-redux/selectors/entities/users'),
+        ...(jest.requireActual('mattermost-redux/selectors/entities/common') as typeof import('mattermost-redux/selectors/entities/users')),
         getCurrentUser: () => currentUser,
     };
 });

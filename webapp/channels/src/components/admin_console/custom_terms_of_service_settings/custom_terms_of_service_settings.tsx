@@ -50,10 +50,20 @@ export const messages = defineMessages({
     termsOfServiceTitle: {id: 'admin.support.termsOfServiceTitle', defaultMessage: 'Custom Terms of Service'},
     enableTermsOfServiceTitle: {id: 'admin.support.enableTermsOfServiceTitle', defaultMessage: 'Enable Custom Terms of Service'},
     termsOfServiceTextTitle: {id: 'admin.support.termsOfServiceTextTitle', defaultMessage: 'Custom Terms of Service Text'},
-    termsOfServiceTextHelp: {id: 'admin.support.termsOfServiceTextHelp', defaultMessage: 'Text that will appear in your custom Terms of Service. Supports Markdown-formatted text.'},
+    termsOfServiceTextHelp: {
+        id: 'admin.support.termsOfServiceTextHelp',
+        defaultMessage: 'Text that will appear in your custom Terms of Service. Supports Markdown-formatted text.',
+    },
     termsOfServiceReAcceptanceTitle: {id: 'admin.support.termsOfServiceReAcceptanceTitle', defaultMessage: 'Re-Acceptance Period'},
-    termsOfServiceReAcceptanceHelp: {id: 'admin.support.termsOfServiceReAcceptanceHelp', defaultMessage: 'The number of days before Terms of Service acceptance expires, and the terms must be re-accepted.'},
-    enableTermsOfServiceHelp: {id: 'admin.support.enableTermsOfServiceHelp', defaultMessage: 'When true, new users must accept the terms of service before accessing any Mattermost teams on desktop, web or mobile. Existing users must accept them after login or a page refresh. To update terms of service link displayed in account creation and login pages, go to <a>Site Configuration > Customization</a>'},
+    termsOfServiceReAcceptanceHelp: {
+        id: 'admin.support.termsOfServiceReAcceptanceHelp',
+        defaultMessage: 'The number of days before Terms of Service acceptance expires, and the terms must be re-accepted.',
+    },
+    enableTermsOfServiceHelp: {
+        id: 'admin.support.enableTermsOfServiceHelp',
+        defaultMessage:
+            'When true, new users must accept the terms of service before accessing any Mattermost teams on desktop, web or mobile. Existing users must accept them after login or a page refresh. To update terms of service link displayed in account creation and login pages, go to <a>Site Configuration > Customization</a>',
+    },
 });
 
 export const searchableStrings = [
@@ -86,14 +96,20 @@ export default class CustomTermsOfServiceSettings extends OLDAdminSettings<Props
     getStateFromConfig(config: Props['config']) {
         return {
             termsEnabled: config.SupportSettings?.CustomTermsOfServiceEnabled,
-            reAcceptancePeriod: this.parseIntNonZero(String(config.SupportSettings?.CustomTermsOfServiceReAcceptancePeriod), Constants.DEFAULT_TERMS_OF_SERVICE_RE_ACCEPTANCE_PERIOD),
+            reAcceptancePeriod: this.parseIntNonZero(
+                String(config.SupportSettings?.CustomTermsOfServiceReAcceptancePeriod),
+                Constants.DEFAULT_TERMS_OF_SERVICE_RE_ACCEPTANCE_PERIOD,
+            ),
         };
     }
 
     getConfigFromState = (config: Props['config']) => {
         if (config && config.SupportSettings) {
             config.SupportSettings.CustomTermsOfServiceEnabled = Boolean(this.state.termsEnabled);
-            config.SupportSettings.CustomTermsOfServiceReAcceptancePeriod = this.parseIntNonZero(String(this.state.reAcceptancePeriod), Constants.DEFAULT_TERMS_OF_SERVICE_RE_ACCEPTANCE_PERIOD);
+            config.SupportSettings.CustomTermsOfServiceReAcceptancePeriod = this.parseIntNonZero(
+                String(this.state.reAcceptancePeriod),
+                Constants.DEFAULT_TERMS_OF_SERVICE_RE_ACCEPTANCE_PERIOD,
+            );
         }
         return config;
     };
@@ -108,7 +124,10 @@ export default class CustomTermsOfServiceSettings extends OLDAdminSettings<Props
             serverError: null,
         });
 
-        if (this.state.termsEnabled && (this.state.receivedTermsText !== this.state.termsText || !this.props.config?.SupportSettings?.CustomTermsOfServiceEnabled)) {
+        if (
+            this.state.termsEnabled &&
+            (this.state.receivedTermsText !== this.state.termsText || !this.props.config?.SupportSettings?.CustomTermsOfServiceEnabled)
+        ) {
             const result = await this.props.actions.createTermsOfService(this.state.termsText);
             if (result.error) {
                 this.handleAPIError(result.error, callback);
@@ -144,7 +163,7 @@ export default class CustomTermsOfServiceSettings extends OLDAdminSettings<Props
         }
     };
 
-    handleAPIError = (err: any, callback?: (() => void), config?: Props['config']) => {
+    handleAPIError = (err: any, callback?: () => void, config?: Props['config']) => {
         this.setState({
             saving: false,
             serverError: err.message,
@@ -187,12 +206,12 @@ export default class CustomTermsOfServiceSettings extends OLDAdminSettings<Props
     };
 
     renderTitle() {
-        return (<FormattedMessage {...messages.termsOfServiceTitle}/>);
+        return <FormattedMessage {...messages.termsOfServiceTitle} />;
     }
 
     renderSettings = () => {
         if (this.state.loadingTermsText) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         return (
@@ -200,7 +219,7 @@ export default class CustomTermsOfServiceSettings extends OLDAdminSettings<Props
                 <BooleanSetting
                     key={'customTermsOfServiceEnabled'}
                     id={'SupportSettings.CustomTermsOfServiceEnabled'}
-                    label={<FormattedMessage {...messages.enableTermsOfServiceTitle}/>}
+                    label={<FormattedMessage {...messages.enableTermsOfServiceTitle} />}
                     helpText={
                         <FormattedMessage
                             {...messages.enableTermsOfServiceHelp}
@@ -218,8 +237,8 @@ export default class CustomTermsOfServiceSettings extends OLDAdminSettings<Props
                     key={'customTermsOfServiceText'}
                     id={'SupportSettings.CustomTermsOfServiceText'}
                     type={'textarea'}
-                    label={<FormattedMessage {...messages.termsOfServiceTextTitle}/>}
-                    helpText={<FormattedMessage {...messages.termsOfServiceTextHelp}/>}
+                    label={<FormattedMessage {...messages.termsOfServiceTextTitle} />}
+                    helpText={<FormattedMessage {...messages.termsOfServiceTextHelp} />}
                     onChange={this.handleTermsTextChange}
                     setByEnv={this.isSetByEnv('SupportSettings.CustomTermsOfServiceText')}
                     value={this.state.termsText}
@@ -230,8 +249,8 @@ export default class CustomTermsOfServiceSettings extends OLDAdminSettings<Props
                     key={'customTermsOfServiceReAcceptancePeriod'}
                     id={'SupportSettings.CustomTermsOfServiceReAcceptancePeriod'}
                     type={'number'}
-                    label={<FormattedMessage {...messages.termsOfServiceReAcceptanceTitle}/>}
-                    helpText={<FormattedMessage {...messages.termsOfServiceReAcceptanceHelp}/>}
+                    label={<FormattedMessage {...messages.termsOfServiceReAcceptanceTitle} />}
+                    helpText={<FormattedMessage {...messages.termsOfServiceReAcceptanceHelp} />}
                     value={this.state.reAcceptancePeriod || ''}
                     onChange={this.handleReAcceptancePeriodChange}
                     setByEnv={this.isSetByEnv('SupportSettings.CustomTermsOfServiceReAcceptancePeriod')}

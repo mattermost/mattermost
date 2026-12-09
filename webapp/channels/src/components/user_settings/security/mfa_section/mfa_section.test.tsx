@@ -32,7 +32,7 @@ describe('MfaSection', () => {
                     deactivateMfa: jest.fn(() => Promise.resolve({error: {message: 'An error has occurred'}})),
                 },
             };
-            renderWithContext(<MfaSection {...props}/>);
+            renderWithContext(<MfaSection {...props} />);
 
             await userEvent.click(screen.getByText('Remove MFA from Account'));
 
@@ -44,7 +44,7 @@ describe('MfaSection', () => {
 
     describe('setupMfa', () => {
         it('should send to setup page', async () => {
-            renderWithContext(<MfaSection {...baseProps}/>);
+            renderWithContext(<MfaSection {...baseProps} />);
 
             await userEvent.click(screen.getByText('Add MFA to Account'));
 
@@ -59,7 +59,7 @@ describe('MfaSection', () => {
                 mfaActive: true,
             };
 
-            renderWithContext(<MfaSection {...props}/>);
+            renderWithContext(<MfaSection {...props} />);
 
             await userEvent.click(screen.getByText('Remove MFA from Account'));
 
@@ -77,7 +77,7 @@ describe('MfaSection', () => {
                 mfaEnforced: true,
             };
 
-            renderWithContext(<MfaSection {...props}/>);
+            renderWithContext(<MfaSection {...props} />);
 
             await userEvent.click(screen.getByText('Reset MFA on Account'));
 
@@ -98,7 +98,7 @@ describe('MfaSection', () => {
                 },
             };
 
-            renderWithContext(<MfaSection {...props}/>);
+            renderWithContext(<MfaSection {...props} />);
 
             await userEvent.click(screen.getByText('Remove MFA from Account'));
 

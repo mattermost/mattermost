@@ -23,9 +23,7 @@ describe('components/AdminConsole/ClientSideUserIdsSetting', () => {
                 value: [],
             };
 
-            const {container} = renderWithContext(
-                <ClientSideUserIdsSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<ClientSideUserIdsSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             expect(input.value).toEqual('');
@@ -37,9 +35,7 @@ describe('components/AdminConsole/ClientSideUserIdsSetting', () => {
                 value: ['userid1'],
             };
 
-            const {container} = renderWithContext(
-                <ClientSideUserIdsSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<ClientSideUserIdsSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             expect(input.value).toEqual('userid1');
@@ -51,9 +47,7 @@ describe('components/AdminConsole/ClientSideUserIdsSetting', () => {
                 value: ['userid1', 'userid2', 'id3'],
             };
 
-            const {container} = renderWithContext(
-                <ClientSideUserIdsSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<ClientSideUserIdsSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             expect(input.value).toEqual('userid1,userid2,id3');
@@ -67,9 +61,7 @@ describe('components/AdminConsole/ClientSideUserIdsSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <ClientSideUserIdsSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<ClientSideUserIdsSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);
@@ -83,9 +75,7 @@ describe('components/AdminConsole/ClientSideUserIdsSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <ClientSideUserIdsSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<ClientSideUserIdsSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);
@@ -100,9 +90,7 @@ describe('components/AdminConsole/ClientSideUserIdsSetting', () => {
                 onChange: jest.fn(),
             };
 
-            const {container} = renderWithContext(
-                <ClientSideUserIdsSetting {...props}/>,
-            );
+            const {container} = renderWithContext(<ClientSideUserIdsSetting {...props} />);
 
             const input = container.querySelector('#MySetting') as HTMLInputElement;
             await userEvent.clear(input);

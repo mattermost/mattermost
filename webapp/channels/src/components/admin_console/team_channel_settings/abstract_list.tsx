@@ -82,14 +82,14 @@ class AbstractList extends React.PureComponent<Props, State> {
         if (this.state.loading) {
             return (
                 <div className='groups-list-loading'>
-                    <i className='fa fa-spinner fa-pulse fa-2x'/>
+                    <i className='fa fa-spinner fa-pulse fa-2x' />
                 </div>
             );
         }
         if (this.props.data.length === 0) {
             return (
                 <div className='groups-list-empty'>
-                    <FormattedMessage {...this.props.emptyListText}/>
+                    <FormattedMessage {...this.props.emptyListText} />
                 </div>
             );
         }
@@ -109,8 +109,8 @@ class AbstractList extends React.PureComponent<Props, State> {
     };
 
     getPaging(): Paging {
-        const startCount = (this.state.page * PAGE_SIZE) + 1;
-        let endCount = (this.state.page * PAGE_SIZE) + PAGE_SIZE;
+        const startCount = this.state.page * PAGE_SIZE + 1;
+        let endCount = this.state.page * PAGE_SIZE + PAGE_SIZE;
         const total = this.props.total;
         if (endCount > total) {
             endCount = total;
@@ -125,13 +125,9 @@ class AbstractList extends React.PureComponent<Props, State> {
         const firstPage = this.state.page === 0;
         return (
             <div
-                className={classNames(
-                    'groups-list',
-                    'groups-list-no-padding',
-                    {
-                        'groups-list-less-padding': noPadding,
-                    },
-                )}
+                className={classNames('groups-list', 'groups-list-no-padding', {
+                    'groups-list-less-padding': noPadding,
+                })}
             >
                 {this.renderHeader()}
                 <div
@@ -140,27 +136,29 @@ class AbstractList extends React.PureComponent<Props, State> {
                 >
                     {this.renderRows()}
                 </div>
-                {total > 0 && <div className='groups-list--footer'>
-                    <div className='counter'>
-                        <FormattedMessage
-                            id='admin.team_channel_settings.list.paginatorCount'
-                            defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
-                            values={{
-                                startCount,
-                                endCount,
-                                total,
-                            }}
+                {total > 0 && (
+                    <div className='groups-list--footer'>
+                        <div className='counter'>
+                            <FormattedMessage
+                                id='admin.team_channel_settings.list.paginatorCount'
+                                defaultMessage='{startCount, number} - {endCount, number} of {total, number}'
+                                values={{
+                                    startCount,
+                                    endCount,
+                                    total,
+                                }}
+                            />
+                        </div>
+                        <PaginationButtons
+                            onPrevious={this.previousPage}
+                            onNext={this.nextPage}
+                            disablePrevious={firstPage}
+                            disableNext={lastPage}
+                            previousButtonTestId='page-link-prev'
+                            nextButtonTestId='page-link-next'
                         />
                     </div>
-                    <PaginationButtons
-                        onPrevious={this.previousPage}
-                        onNext={this.nextPage}
-                        disablePrevious={firstPage}
-                        disableNext={lastPage}
-                        previousButtonTestId='page-link-prev'
-                        nextButtonTestId='page-link-next'
-                    />
-                </div>}
+                )}
             </div>
         );
     };

@@ -28,11 +28,7 @@ describe('components/drafts/draft_actions', () => {
     };
 
     it('should render', () => {
-        const {container} = renderWithContext(
-            <DraftTitle
-                {...baseProps}
-            />,
-        );
+        const {container} = renderWithContext(<DraftTitle {...baseProps} />);
         expect(container.querySelector('i.icon')).toHaveClass('icon-globe');
     });
 
@@ -42,11 +38,7 @@ describe('components/drafts/draft_actions', () => {
             selfDraft: true,
         };
 
-        const {container} = renderWithContext(
-            <DraftTitle
-                {...props}
-            />,
-        );
+        const {container} = renderWithContext(<DraftTitle {...props} />);
         expect(container.querySelector('i.icon')).toHaveClass('icon-globe');
     });
 
@@ -61,11 +53,7 @@ describe('components/drafts/draft_actions', () => {
             channel,
         };
 
-        const {container} = renderWithContext(
-            <DraftTitle
-                {...props}
-            />,
-        );
+        const {container} = renderWithContext(<DraftTitle {...props} />);
         expect(container.querySelector('i.icon')).toHaveClass('icon-lock-outline');
     });
 
@@ -82,11 +70,7 @@ describe('components/drafts/draft_actions', () => {
             type: 'thread' as 'channel' | 'thread',
         };
 
-        const {container} = renderWithContext(
-            <DraftTitle
-                {...props}
-            />,
-        );
+        const {container} = renderWithContext(<DraftTitle {...props} />);
         expect(container.querySelector('i.icon')).toHaveClass('icon-globe');
     });
 
@@ -103,11 +87,7 @@ describe('components/drafts/draft_actions', () => {
             type: 'channel' as 'channel' | 'thread',
         };
 
-        const {container} = renderWithContext(
-            <DraftTitle
-                {...props}
-            />,
-        );
+        const {container} = renderWithContext(<DraftTitle {...props} />);
         expect(container.querySelector('i.icon')).toHaveClass('icon-globe');
     });
 });

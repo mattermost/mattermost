@@ -106,9 +106,12 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
     const [dirty, setDirty] = useState(false);
 
     const isMountedRef = useRef(true);
-    useEffect(() => () => {
-        isMountedRef.current = false;
-    }, []);
+    useEffect(
+        () => () => {
+            isMountedRef.current = false;
+        },
+        [],
+    );
 
     useEffect(() => {
         (async () => {
@@ -209,10 +212,13 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         dispatch(setNavigationBlocked(false));
     }, [dispatch]);
 
-    const handleChannelResourceChange = useCallback((next: ChannelResourceConfig | null) => {
-        setChannelResource(next);
-        markDirty();
-    }, [markDirty]);
+    const handleChannelResourceChange = useCallback(
+        (next: ChannelResourceConfig | null) => {
+            setChannelResource(next);
+            markDirty();
+        },
+        [markDirty],
+    );
 
     // Removal is destructive on this page in a way it is not on the New attribute
     // page: there the resource has not been saved yet, here the field exists and its
@@ -222,7 +228,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             handleChannelResourceChange(null);
             return;
         }
-        if (!await promptRemove()) {
+        if (!(await promptRemove())) {
             return;
         }
         setSaving(true);
@@ -302,8 +308,8 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
         }
     }, [canSave, channelField, channelResource, markClean, template]);
 
-    const displayName = (template?.attrs?.display_name as string | undefined)?.trim() ||
-        formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
+    const displayName =
+        (template?.attrs?.display_name as string | undefined)?.trim() || formatPropertyFieldLabel(template?.name ?? formatMessage(messages.nameFallback));
 
     return (
         <div
@@ -340,7 +346,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__content'>
-                    {loadState === 'loading' && <LoadingScreen/>}
+                    {loadState === 'loading' && <LoadingScreen />}
                     {loadState === 'missing' && (
                         <p
                             className='ClassificationAttribute__notice'
@@ -348,11 +354,13 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                         >
                             <FormattedMessage
                                 {...messages.notConfigured}
-                                values={{link: (
-                                    <Link to={CLASSIFICATIONS_MARKINGS_ADMIN_URL}>
-                                        <FormattedMessage {...messages.markingsPageName}/>
-                                    </Link>
-                                )}}
+                                values={{
+                                    link: (
+                                        <Link to={CLASSIFICATIONS_MARKINGS_ADMIN_URL}>
+                                            <FormattedMessage {...messages.markingsPageName} />
+                                        </Link>
+                                    ),
+                                }}
                             />
                         </p>
                     )}
@@ -396,7 +404,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                         className='ClassificationAttribute__label'
                                         htmlFor='input_display_name'
                                     >
-                                        <FormattedMessage {...messages.displayNameLabel}/>
+                                        <FormattedMessage {...messages.displayNameLabel} />
                                     </label>
                                     <div className='ClassificationAttribute__fieldControl'>
                                         <Input
@@ -411,21 +419,19 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                         <div className='ClassificationAttribute__uniqueName'>
                                             <span className='ClassificationAttribute__uniqueNameCaption'>
                                                 <span className='ClassificationAttribute__uniqueNamePrefix'>
-                                                    <FormattedMessage {...messages.uniqueNamePrefix}/>
+                                                    <FormattedMessage {...messages.uniqueNamePrefix} />
                                                 </span>
-                                                <span data-testid='classificationAttributeUniqueName'>
-                                                    {template.name}
-                                                </span>
+                                                <span data-testid='classificationAttributeUniqueName'>{template.name}</span>
                                             </span>
                                             <p className='ClassificationAttribute__helperText'>
-                                                <FormattedMessage {...messages.helperText}/>
+                                                <FormattedMessage {...messages.helperText} />
                                             </p>
                                         </div>
                                     </div>
                                 </div>
                                 <div className='ClassificationAttribute__row'>
                                     <span className='ClassificationAttribute__label'>
-                                        <FormattedMessage {...messages.typeLabel}/>
+                                        <FormattedMessage {...messages.typeLabel} />
                                     </span>
                                     <div className='ClassificationAttribute__fieldControl'>
                                         <button
@@ -436,16 +442,16 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                             data-testid='classificationAttributeType'
                                         >
                                             <span className='ClassificationAttribute__typeButtonInner'>
-                                                <SortAscendingIcon size={18}/>
-                                                <FormattedMessage {...messages.typeRanked}/>
+                                                <SortAscendingIcon size={18} />
+                                                <FormattedMessage {...messages.typeRanked} />
                                             </span>
-                                            <i className='icon icon-chevron-down'/>
+                                            <i className='icon icon-chevron-down' />
                                         </button>
                                     </div>
                                 </div>
                                 <div className='ClassificationAttribute__row'>
                                     <span className='ClassificationAttribute__label'>
-                                        <FormattedMessage {...messages.optionsLabel}/>
+                                        <FormattedMessage {...messages.optionsLabel} />
                                     </span>
                                     <div className='ClassificationAttribute__fieldControl'>
                                         <ul
@@ -465,29 +471,25 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                                                             className='ClassificationAttribute__optionRankShade'
                                                             aria-hidden={true}
                                                         />
-                                                        <span className='ClassificationAttribute__optionRank'>
-                                                            {level.rank}
-                                                        </span>
-                                                        <span className='ClassificationAttribute__optionLabel'>
-                                                            {level.name}
-                                                        </span>
+                                                        <span className='ClassificationAttribute__optionRank'>{level.rank}</span>
+                                                        <span className='ClassificationAttribute__optionLabel'>{level.name}</span>
                                                     </span>
                                                 </li>
                                             ))}
                                         </ul>
                                         <div className='ClassificationAttribute__markingsFooter'>
                                             <div className='ClassificationAttribute__markingsCopy'>
-                                                <FormattedMessage {...messages.markingsFooter}/>
+                                                <FormattedMessage {...messages.markingsFooter} />
                                                 <Button
                                                     asChild={true}
                                                     emphasis='tertiary'
                                                     size='small'
                                                     className='ClassificationAttribute__markingsOpen'
                                                     data-testid='classificationAttributeMarkingsLink'
-                                                    trailingIcon={<Icon glyph={<OpenInNewIcon/>}/>}
+                                                    trailingIcon={<Icon glyph={<OpenInNewIcon />} />}
                                                 >
                                                     <Link to={CLASSIFICATIONS_MARKINGS_ADMIN_URL}>
-                                                        <FormattedMessage {...messages.openMarkings}/>
+                                                        <FormattedMessage {...messages.openMarkings} />
                                                     </Link>
                                                 </Button>
                                             </div>
@@ -516,7 +518,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                         disabled={!canSave}
                         saving={saving}
                         onClick={handleSave}
-                        defaultMessage={<FormattedMessage {...messages.save}/>}
+                        defaultMessage={<FormattedMessage {...messages.save} />}
                     />
                     <Button
                         asChild={true}
@@ -524,7 +526,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                         data-testid='classificationAttributeCancelLink'
                     >
                         <BlockableLink to={GLOBAL_ATTRIBUTES_LIST_ROUTE}>
-                            <FormattedMessage {...messages.cancel}/>
+                            <FormattedMessage {...messages.cancel} />
                         </BlockableLink>
                     </Button>
                     {saveFailed && (
@@ -533,7 +535,7 @@ export default function ClassificationAttribute({disabled = false}: Props): JSX.
                             role='alert'
                             data-testid='classificationAttributeSaveError'
                         >
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             {serverErrorMessage ?? formatMessage(messages.saveFailed)}
                         </span>
                     )}
@@ -581,7 +583,8 @@ const messages = defineMessages({
     },
     nameConflict: {
         id: 'admin.global_attributes.classification.name_conflict',
-        defaultMessage: 'An attribute named "{name}" already exists but is not part of classification. Rename or remove it in Attribute Management, then reload this page.',
+        defaultMessage:
+            'An attribute named "{name}" already exists but is not part of classification. Rename or remove it in Attribute Management, then reload this page.',
     },
     loadFailed: {
         id: 'admin.global_attributes.classification.load_failed',

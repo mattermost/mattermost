@@ -34,13 +34,11 @@ describe('components/integrations/AbstractCommand', () => {
     };
     const team = TestHelper.getTeamMock({name: 'test', id: command.team_id});
 
-    const action = jest.fn().mockImplementation(
-        () => {
-            return new Promise<void>((resolve) => {
-                process.nextTick(() => resolve());
-            });
-        },
-    );
+    const action = jest.fn().mockImplementation(() => {
+        return new Promise<void>((resolve) => {
+            process.nextTick(() => resolve());
+        });
+    });
 
     const baseProps = {
         team,
@@ -56,9 +54,7 @@ describe('components/integrations/AbstractCommand', () => {
     test('should display client error', async () => {
         const newSeverError = 'server error';
         const props = {...baseProps, serverError: newSeverError};
-        const {container} = renderWithContext(
-            <AbstractCommand {...props}/>,
-        );
+        const {container} = renderWithContext(<AbstractCommand {...props} />);
 
         const triggerInput = container.querySelector('#trigger') as HTMLInputElement;
         await userEvent.clear(triggerInput);
@@ -68,17 +64,13 @@ describe('components/integrations/AbstractCommand', () => {
     });
 
     test('should call action function', async () => {
-        const newAction = jest.fn().mockImplementation(
-            () => {
-                return new Promise<void>((resolve) => {
-                    process.nextTick(() => resolve());
-                });
-            },
-        );
+        const newAction = jest.fn().mockImplementation(() => {
+            return new Promise<void>((resolve) => {
+                process.nextTick(() => resolve());
+            });
+        });
         const props = {...baseProps, action: newAction};
-        renderWithContext(
-            <AbstractCommand {...props}/>,
-        );
+        renderWithContext(<AbstractCommand {...props} />);
 
         const displayNameInput = document.querySelector('#displayName') as HTMLInputElement;
         await userEvent.clear(displayNameInput);
@@ -90,9 +82,7 @@ describe('components/integrations/AbstractCommand', () => {
     });
 
     test('should match object returned by getStateFromCommand', () => {
-        const {container} = renderWithContext(
-            <AbstractCommand {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<AbstractCommand {...baseProps} />);
 
         // Verify the form fields are populated correctly from the initial command
         expect((container.querySelector('#displayName') as HTMLInputElement).value).toBe('display_name');
@@ -107,9 +97,7 @@ describe('components/integrations/AbstractCommand', () => {
     });
 
     test('should match state when method is called', async () => {
-        const {container} = renderWithContext(
-            <AbstractCommand {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<AbstractCommand {...baseProps} />);
 
         const displayNameInput = container.querySelector('#displayName') as HTMLInputElement;
         await userEvent.clear(displayNameInput);
@@ -162,17 +150,13 @@ describe('components/integrations/AbstractCommand', () => {
     });
 
     test('should match state when handleSubmit is called', async () => {
-        const newAction = jest.fn().mockImplementation(
-            () => {
-                return new Promise<void>((resolve) => {
-                    process.nextTick(() => resolve());
-                });
-            },
-        );
+        const newAction = jest.fn().mockImplementation(() => {
+            return new Promise<void>((resolve) => {
+                process.nextTick(() => resolve());
+            });
+        });
         const props = {...baseProps, action: newAction};
-        const {container} = renderWithContext(
-            <AbstractCommand {...props}/>,
-        );
+        const {container} = renderWithContext(<AbstractCommand {...props} />);
 
         const triggerInput = container.querySelector('#trigger') as HTMLInputElement;
         const urlInput = container.querySelector('#url') as HTMLInputElement;
@@ -207,13 +191,19 @@ describe('components/integrations/AbstractCommand', () => {
         expect(newAction).toHaveBeenCalledTimes(1);
 
         // trigger above maximum length - use fireEvent.change to bypass maxLength constraint
-        fireEvent.change(triggerInput, {target: {value: '123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789'}});
+        fireEvent.change(triggerInput, {
+            target: {
+                value: '123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789',
+            },
+        });
         await userEvent.click(submitButton);
         expect(screen.getByText(/A trigger word must contain between/)).toBeInTheDocument();
         expect(newAction).toHaveBeenCalledTimes(1);
 
         // good triggers - 128 chars
-        fireEvent.change(triggerInput, {target: {value: '12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678'}});
+        fireEvent.change(triggerInput, {
+            target: {value: '12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678'},
+        });
         await userEvent.click(submitButton);
         await waitFor(() => {
             expect(newAction).toHaveBeenCalledTimes(2);

@@ -30,11 +30,7 @@ type Props = {
     remoteNames?: string[];
 };
 
-const ChannelHeaderTitle = ({
-    dmUser,
-    gmMembers,
-    remoteNames,
-}: Props) => {
+const ChannelHeaderTitle = ({dmUser, gmMembers, remoteNames}: Props) => {
     const channel = useSelector(getCurrentChannel);
     const overrideName = useChannelIconOverrideName(channel ?? undefined);
 
@@ -42,8 +38,8 @@ const ChannelHeaderTitle = ({
         return null;
     }
 
-    const isDirect = (channel.type === Constants.DM_CHANNEL);
-    const isGroup = (channel.type === Constants.GM_CHANNEL);
+    const isDirect = channel.type === Constants.DM_CHANNEL;
+    const isGroup = channel.type === Constants.GM_CHANNEL;
     const channelIsArchived = channel.delete_at !== 0;
 
     let archivedIcon;
@@ -72,9 +68,9 @@ const ChannelHeaderTitle = ({
 
     let channelTitle: ReactNode = channel.display_name;
     if (isDirect) {
-        channelTitle = <ChannelHeaderTitleDirect dmUser={dmUser}/>;
+        channelTitle = <ChannelHeaderTitleDirect dmUser={dmUser} />;
     } else if (isGroup) {
-        channelTitle = <ChannelHeaderTitleGroup gmMembers={gmMembers}/>;
+        channelTitle = <ChannelHeaderTitleGroup gmMembers={gmMembers} />;
     }
 
     if (isDirect && dmUser?.is_bot) {
@@ -83,7 +79,7 @@ const ChannelHeaderTitle = ({
                 id='channelHeaderDropdownButton'
                 className='channel-header__bot'
             >
-                <ChannelHeaderTitleFavorite/>
+                <ChannelHeaderTitleFavorite />
                 <ProfilePicture
                     src={Client4.getProfilePictureUrl(dmUser.id, dmUser.last_picture_update)}
                     size='sm'
@@ -97,21 +93,22 @@ const ChannelHeaderTitle = ({
                         {channelTitle}
                     </span>
                 </strong>
-                <BotTag/>
+                <BotTag />
             </div>
         );
     }
 
     return (
         <div className='channel-header__top'>
-            <ChannelHeaderTitleFavorite/>
-            {isDirect && dmUser && ( // Check if it's a DM and dmUser is provided
-                <ProfilePicture
-                    src={Client4.getProfilePictureUrl(dmUser.id, dmUser.last_picture_update)}
-                    size='sm'
-                    status={channel.status}
-                />
-            )}
+            <ChannelHeaderTitleFavorite />
+            {isDirect &&
+                dmUser && ( // Check if it's a DM and dmUser is provided
+                    <ProfilePicture
+                        src={Client4.getProfilePictureUrl(dmUser.id, dmUser.last_picture_update)}
+                        size='sm'
+                        status={channel.status}
+                    />
+                )}
             <ChannelHeaderMenu
                 dmUser={dmUser}
                 gmMembers={gmMembers}

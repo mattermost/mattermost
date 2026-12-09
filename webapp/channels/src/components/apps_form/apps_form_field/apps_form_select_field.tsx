@@ -45,14 +45,10 @@ const reactStyles = {
         ...provided,
         zIndex: 9999,
     }),
-} satisfies StylesConfig<AppSelectOption | UserProfile | Channel >;
+} satisfies StylesConfig<AppSelectOption | UserProfile | Channel>;
 
 const commonComponents = {
-    MultiValueLabel: (props: {data: {label: string}}) => (
-        <div className='react-select__padded-component'>
-            {props.data.label}
-        </div>
-    ),
+    MultiValueLabel: (props: {data: {label: string}}) => <div className='react-select__padded-component'>{props.data.label}</div>,
 };
 
 const commonProps = {
@@ -94,19 +90,25 @@ export default class AppsFormSelectField extends React.PureComponent<Props, Stat
     loadDynamicUserOptions = async (userInput: string): Promise<UserProfile[]> => {
         const usersSearchResults: UserAutocomplete = await this.props.actions.autocompleteUsers(userInput.toLowerCase());
 
-        return usersSearchResults.users.filter((user) => !user.is_bot).map((user) => {
-            const label = this.props.teammateNameDisplay ? displayUsername(user, this.props.teammateNameDisplay) : user.username;
+        return usersSearchResults.users
+            .filter((user) => !user.is_bot)
+            .map((user) => {
+                const label = this.props.teammateNameDisplay ? displayUsername(user, this.props.teammateNameDisplay) : user.username;
 
-            return {...user, label, value: user.id, icon_data: imageURLForUser(user.id)};
-        });
+                return {...user, label, value: user.id, icon_data: imageURLForUser(user.id)};
+            });
     };
 
     loadDynamicChannelOptions = async (userInput: string): Promise<Channel[]> => {
         let channelsSearchResults: Channel[] = [];
 
-        await this.props.actions.autocompleteChannels(userInput.toLowerCase(), (data) => {
-            channelsSearchResults = data;
-        }, () => {});
+        await this.props.actions.autocompleteChannels(
+            userInput.toLowerCase(),
+            (data) => {
+                channelsSearchResults = data;
+            },
+            () => {},
+        );
 
         return channelsSearchResults.map((channel) => ({...channel, label: channel.display_name, value: channel.id}));
     };
@@ -207,16 +209,16 @@ export default class AppsFormSelectField extends React.PureComponent<Props, Stat
 
     getAppFieldRenderer(type: string) {
         switch (type) {
-        case AppFieldTypes.DYNAMIC_SELECT:
-            return this.renderDynamicSelect();
-        case AppFieldTypes.STATIC_SELECT:
-            return this.renderStaticSelect();
-        case AppFieldTypes.USER:
-            return this.renderUserSelect();
-        case AppFieldTypes.CHANNEL:
-            return this.renderChannelSelect();
-        default:
-            return undefined;
+            case AppFieldTypes.DYNAMIC_SELECT:
+                return this.renderDynamicSelect();
+            case AppFieldTypes.STATIC_SELECT:
+                return this.renderStaticSelect();
+            case AppFieldTypes.USER:
+                return this.renderUserSelect();
+            case AppFieldTypes.CHANNEL:
+                return this.renderChannelSelect();
+            default:
+                return undefined;
         }
     }
 
@@ -230,16 +232,10 @@ export default class AppsFormSelectField extends React.PureComponent<Props, Stat
                 data-testid={this.props.id}
                 className='form-group'
             >
-                {label && (
-                    <label>
-                        {label}
-                    </label>
-                )}
+                {label && <label>{label}</label>}
                 <React.Fragment key={this.state.refreshNonce}>
                     {selectComponent}
-                    <div className='help-text'>
-                        {helpText}
-                    </div>
+                    <div className='help-text'>{helpText}</div>
                 </React.Fragment>
             </div>
         );

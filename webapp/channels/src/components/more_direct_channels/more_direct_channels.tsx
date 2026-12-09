@@ -31,18 +31,18 @@ export type Props = {
     totalCount: number;
 
     /*
-    * List of current channel members of existing channel
-    */
+     * List of current channel members of existing channel
+     */
     currentChannelMembers?: UserProfile[];
 
     /*
-    * Whether the modal is for existing channel or not
-    */
+     * Whether the modal is for existing channel or not
+     */
     isExistingChannel: boolean;
 
     /*
-    * The mode by which direct messages are restricted, if at all.
-    */
+     * The mode by which direct messages are restricted, if at all.
+     */
     restrictDirectMessage?: string;
     onModalDismissed?: () => void;
     onExited?: () => void;
@@ -115,11 +115,7 @@ export default class MoreDirectChannels extends React.PureComponent<Props, State
     checkDMCapabilities = async (users: UserProfile[]) => {
         const {currentUserId} = this.props;
         const {directMessageCapabilityCache} = this.state;
-        const usersToCheck = users.filter((user) =>
-            user.id !== currentUserId &&
-            user.remote_id &&
-            !(user.id in directMessageCapabilityCache),
-        );
+        const usersToCheck = users.filter((user) => user.id !== currentUserId && user.remote_id && !(user.id in directMessageCapabilityCache));
 
         if (usersToCheck.length === 0) {
             return;
@@ -153,21 +149,18 @@ export default class MoreDirectChannels extends React.PureComponent<Props, State
             } else {
                 const teamId = this.props.restrictDirectMessage === 'any' ? '' : this.props.currentTeamId;
 
-                this.searchTimeoutId = setTimeout(
-                    async () => {
-                        this.setUsersLoadingState(true);
-                        const [{data: profilesData}] = await Promise.all([
-                            this.props.actions.searchProfiles(searchTerm, {team_id: teamId}),
-                            this.props.actions.searchGroupChannels(searchTerm),
-                        ]);
-                        if (profilesData) {
-                            this.props.actions.loadStatusesForProfilesList(profilesData);
-                        }
-                        this.resetPaging();
-                        this.setUsersLoadingState(false);
-                    },
-                    Constants.SEARCH_TIMEOUT_MILLISECONDS,
-                );
+                this.searchTimeoutId = setTimeout(async () => {
+                    this.setUsersLoadingState(true);
+                    const [{data: profilesData}] = await Promise.all([
+                        this.props.actions.searchProfiles(searchTerm, {team_id: teamId}),
+                        this.props.actions.searchGroupChannels(searchTerm),
+                    ]);
+                    if (profilesData) {
+                        this.props.actions.loadStatusesForProfilesList(profilesData);
+                    }
+                    this.resetPaging();
+                    this.setUsersLoadingState(false);
+                }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
             }
         }
 
@@ -352,9 +345,7 @@ export default class MoreDirectChannels extends React.PureComponent<Props, State
                 modalLocation={'top'}
                 delayFocusTrap={true}
             >
-                <div role='application'>
-                    {body}
-                </div>
+                <div role='application'>{body}</div>
             </GenericModal>
         );
     }

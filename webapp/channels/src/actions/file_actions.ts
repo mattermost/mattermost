@@ -31,7 +31,10 @@ export interface UploadFile {
     onError: (err: string | ServerError, clientId: string, channelId: string, rootId: string) => void;
 }
 
-export function uploadFile({file, name, type, rootId, channelId, clientId, onProgress, onSuccess, onError}: UploadFile, isBookmark?: boolean): ThunkActionFunc<XMLHttpRequest> {
+export function uploadFile(
+    {file, name, type, rootId, channelId, clientId, onProgress, onSuccess, onError}: UploadFile,
+    isBookmark?: boolean,
+): ThunkActionFunc<XMLHttpRequest> {
     return (dispatch, getState) => {
         dispatch({type: FileTypes.UPLOAD_FILES_REQUEST});
 
@@ -88,17 +91,19 @@ export function uploadFile({file, name, type, rootId, channelId, clientId, onPro
                         };
                     });
 
-                    dispatch(batchActions([
-                        {
-                            type: FileTypes.RECEIVED_UPLOAD_FILES,
-                            data,
-                            channelId,
-                            rootId,
-                        },
-                        {
-                            type: FileTypes.UPLOAD_FILES_SUCCESS,
-                        },
-                    ]));
+                    dispatch(
+                        batchActions([
+                            {
+                                type: FileTypes.RECEIVED_UPLOAD_FILES,
+                                data,
+                                channelId,
+                                rootId,
+                            },
+                            {
+                                type: FileTypes.UPLOAD_FILES_SUCCESS,
+                            },
+                        ]),
+                    );
 
                     onSuccess(response, channelId, rootId);
                 } else if (xhr.status >= 400 && xhr.readyState === 4) {
@@ -111,7 +116,9 @@ export function uploadFile({file, name, type, rootId, channelId, clientId, onPro
                         // file_upload_rejected websocket event, so suppress the inline composer error.
                         pluginRejected = errorResponse?.id === 'app.upload.run_plugins_hook.rejected';
                         errorMessage =
-                            (errorResponse?.id && errorResponse?.message) ? localizeMessage({id: errorResponse.id, defaultMessage: errorResponse.message}) : localizeMessage({id: 'file_upload.generic_error', defaultMessage: 'There was a problem uploading your files.'});
+                            errorResponse?.id && errorResponse?.message
+                                ? localizeMessage({id: errorResponse.id, defaultMessage: errorResponse.message})
+                                : localizeMessage({id: 'file_upload.generic_error', defaultMessage: 'There was a problem uploading your files.'});
                     } catch {
                         errorMessage = localizeMessage({id: 'file_upload.generic_error', defaultMessage: 'There was a problem uploading your files.'});
                     }
@@ -148,7 +155,13 @@ export function uploadFile({file, name, type, rootId, channelId, clientId, onPro
                     dispatch(batchActions([uploadFailureAction, getLogErrorAction(errorResponse)]));
                     onError(errorResponse, clientId, channelId, rootId);
                 } else {
-                    const errorMessage = xhr.status === 0 || !xhr.status ? localizeMessage({id: 'file_upload.generic_error', defaultMessage: 'There was a problem uploading your files.'}) : localizeMessage({id: 'channel_loader.unknown_error', defaultMessage: 'We received an unexpected status code from the server.'}) + ' (' + xhr.status + ')';
+                    const errorMessage =
+                        xhr.status === 0 || !xhr.status
+                            ? localizeMessage({id: 'file_upload.generic_error', defaultMessage: 'There was a problem uploading your files.'})
+                            : localizeMessage({id: 'channel_loader.unknown_error', defaultMessage: 'We received an unexpected status code from the server.'}) +
+                              ' (' +
+                              xhr.status +
+                              ')';
 
                     dispatch({
                         type: FileTypes.UPLOAD_FILES_FAILURE,

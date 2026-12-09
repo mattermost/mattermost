@@ -6,12 +6,7 @@ import type {ReactNode} from 'react';
 import React, {useMemo} from 'react';
 import {useIntl} from 'react-intl';
 
-import {
-    AlertOutlineIcon,
-    CheckIcon,
-    CloseIcon,
-    InformationOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {AlertOutlineIcon, CheckIcon, CloseIcon, InformationOutlineIcon} from '@mattermost/compass-icons/components';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 import './alert_banner.scss';
@@ -59,11 +54,11 @@ const AlertBanner = ({
         }
 
         if (mode === 'danger' || mode === 'warning') {
-            return <AlertOutlineIcon size={24}/>;
+            return <AlertOutlineIcon size={24} />;
         } else if (mode === 'success') {
-            return <CheckIcon size={24}/>;
+            return <CheckIcon size={24} />;
         }
-        return <InformationOutlineIcon size={24}/>;
+        return <InformationOutlineIcon size={24} />;
     }, [mode, customIcon]);
 
     const dismissButton = useMemo(() => {
@@ -73,7 +68,7 @@ const AlertBanner = ({
                 aria-label={formatMessage({id: 'alert_banner.tooltipCloseBtn', defaultMessage: 'Close'})}
                 onClick={onDismiss}
             >
-                <CloseIcon size={18}/>
+                <CloseIcon size={18} />
             </button>
         );
     }, [onDismiss]);
@@ -82,31 +77,12 @@ const AlertBanner = ({
         <div
             id={id}
             data-testid={id}
-            className={classNames(
-                'AlertBanner',
-                mode,
-                className,
-                `AlertBanner--${variant}`,
-            )}
+            className={classNames('AlertBanner', mode, className, `AlertBanner--${variant}`)}
         >
-            {!hideIcon && (
-                <div className='AlertBanner__icon'>
-                    {bannerIcon}
-                </div>
-            )}
+            {!hideIcon && <div className='AlertBanner__icon'>{bannerIcon}</div>}
             <div className='AlertBanner__body'>
-                {title &&
-                    <div className='AlertBanner__title'>
-                        {title}
-                    </div>
-                }
-                {message && (
-                    <div
-                        className={classNames({AlertBanner__message: Boolean(title)})}
-                    >
-                        {message}
-                    </div>
-                )}
+                {title && <div className='AlertBanner__title'>{title}</div>}
+                {message && <div className={classNames({AlertBanner__message: Boolean(title)})}>{message}</div>}
                 {children}
                 {(actionButtonLeft || actionButtonRight) && (
                     <div className='AlertBanner__actionButtons'>
@@ -114,11 +90,7 @@ const AlertBanner = ({
                         {actionButtonRight}
                     </div>
                 )}
-                {footerMessage && (
-                    <div className='AlertBanner__footerMessage'>
-                        {footerMessage}
-                    </div>
-                )}
+                {footerMessage && <div className='AlertBanner__footerMessage'>{footerMessage}</div>}
             </div>
             {onDismiss && closeBtnTooltip && (
                 <WithTooltip
@@ -128,9 +100,7 @@ const AlertBanner = ({
                     {dismissButton}
                 </WithTooltip>
             )}
-            {onDismiss && !closeBtnTooltip && (
-                dismissButton
-            )}
+            {onDismiss && !closeBtnTooltip && dismissButton}
         </div>
     );
 };

@@ -34,7 +34,7 @@ function getBaseProps(): Props {
 describe('radio', () => {
     it('all texts are displayed', () => {
         const props = getBaseProps();
-        renderWithContext(<Radio {...props}/>);
+        renderWithContext(<Radio {...props} />);
 
         expect(screen.queryByText(props.setting.helpText!)).toBeInTheDocument();
         expect(screen.queryByText(props.setting.title!)).toBeInTheDocument();
@@ -43,7 +43,7 @@ describe('radio', () => {
     it('reflects the controlled value', () => {
         const props = getBaseProps();
         props.value = '1';
-        renderWithContext(<Radio {...props}/>);
+        renderWithContext(<Radio {...props} />);
 
         expect(screen.getByRole('radio', {name: OPTION_0_TEXT})).not.toBeChecked();
         expect(screen.getByRole('radio', {name: OPTION_1_TEXT})).toBeChecked();
@@ -51,7 +51,7 @@ describe('radio', () => {
 
     it('calls onChange with the new value', async () => {
         const props = getBaseProps();
-        renderWithContext(<Radio {...props}/>);
+        renderWithContext(<Radio {...props} />);
 
         await userEvent.click(screen.getByRole('radio', {name: OPTION_1_TEXT}));
 

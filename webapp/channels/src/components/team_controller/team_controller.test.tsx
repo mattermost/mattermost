@@ -12,9 +12,9 @@ import TeamController from './team_controller';
 
 jest.mock('components/async_load', () => ({
     makeAsyncComponent: () => () => null,
-    makeAsyncPluggableComponent: () => ({pluggableName}: {pluggableName: string}) => (
-        <div data-testid={`pluggable-${pluggableName}`}/>
-    ),
+    makeAsyncPluggableComponent:
+        () =>
+        ({pluggableName}: {pluggableName: string}) => <div data-testid={`pluggable-${pluggableName}`} />,
 }));
 
 jest.mock('components/common/hooks/useTelemetryIdentifySync', () => ({
@@ -73,7 +73,7 @@ function renderController(currentTeamId: string) {
     return renderWithContext(
         <MemoryRouter initialEntries={['/myteam/spaces']}>
             <Route path='/:team'>
-                <TeamController {...baseProps(currentTeamId)}/>
+                <TeamController {...baseProps(currentTeamId)} />
             </Route>
         </MemoryRouter>,
     );
@@ -103,7 +103,7 @@ describe('TeamController — team-scoped products', () => {
         rerender(
             <MemoryRouter initialEntries={['/myteam/spaces']}>
                 <Route path='/:team'>
-                    <TeamController {...baseProps('team_id_1')}/>
+                    <TeamController {...baseProps('team_id_1')} />
                 </Route>
             </MemoryRouter>,
         );

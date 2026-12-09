@@ -7,7 +7,12 @@ import reducerRegistry from 'mattermost-redux/store/reducer_registry';
 
 import {showRHSPlugin, hideRHSPlugin, toggleRHSPlugin} from 'actions/views/rhs';
 import {registerPluginTranslationsSource} from 'actions/views/root';
-import {registerPluginWebSocketEvent, unregisterPluginWebSocketEvent, registerPluginReconnectHandler, unregisterPluginReconnectHandler} from 'actions/websocket_actions';
+import {
+    registerPluginWebSocketEvent,
+    unregisterPluginWebSocketEvent,
+    registerPluginReconnectHandler,
+    unregisterPluginReconnectHandler,
+} from 'actions/websocket_actions';
 import pluginsReducer from 'reducers/plugins';
 
 import {ActionTypes, RHSStates} from 'utils/constants';
@@ -178,7 +183,7 @@ describe('PluginRegistry — registerChannelKind', () => {
         error.mockRestore();
     });
 
-    it('removes a plugin\'s kinds when the plugin is removed', () => {
+    it("removes a plugin's kinds when the plugin is removed", () => {
         new PluginRegistry(PLUGIN_ID).registerChannelKind({matcher: () => true, kind: 'board'});
         new PluginRegistry('other_plugin').registerChannelKind({matcher: () => true, kind: 'board'});
 
@@ -889,12 +894,14 @@ describe('PluginRegistry lifetime', () => {
 
         expect(registerRoot(() => null)).toEqual(expect.any(String));
         expect(rootRegisterMenuItem('Child', jest.fn(), () => true)).toEqual(expect.any(Function));
-        expect(registry.registerSearchComponents({
-            buttonComponent: () => null,
-            suggestionsComponent: () => null,
-            hintsComponent: () => null,
-            action: jest.fn(),
-        })).toEqual(expect.any(String));
+        expect(
+            registry.registerSearchComponents({
+                buttonComponent: () => null,
+                suggestionsComponent: () => null,
+                hintsComponent: () => null,
+                action: jest.fn(),
+            }),
+        ).toEqual(expect.any(String));
         registry.unregisterComponent('replacement-component');
         registry.unregisterPostTypeComponent('replacement-post');
         registry.unregisterAdminConsolePlugin();

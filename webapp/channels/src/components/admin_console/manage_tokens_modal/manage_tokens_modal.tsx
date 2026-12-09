@@ -18,7 +18,6 @@ import Avatar from 'components/widgets/users/avatar';
 import {DeveloperLinks} from 'utils/constants';
 
 export type Props = {
-
     /**
      * The user the roles are being managed for
      */
@@ -31,7 +30,6 @@ export type Props = {
 
     onExited: () => void;
     actions: {
-
         /**
          * Function to get a user's access tokens
          */
@@ -114,8 +112,7 @@ export default class ManageTokensModal extends React.PureComponent<Props, State>
                                         id='admin.manage_tokens.userAccessTokensNameLabel'
                                         defaultMessage='Token Description: '
                                     />
-                                    {token.description}
-                                    {' '}
+                                    {token.description}{' '}
                                     <span className={`setting-box__token-status setting-box__token-status--${status}`}>
                                         {status === 'active' && (
                                             <FormattedMessage
@@ -156,9 +153,8 @@ export default class ManageTokensModal extends React.PureComponent<Props, State>
                                                 year='numeric'
                                                 month='short'
                                                 day='2-digit'
-                                            />
-                                            {' '}
-                                            <FormattedTime value={token.expires_at}/>
+                                            />{' '}
+                                            <FormattedTime value={token.expires_at} />
                                         </>
                                     ) : (
                                         <FormattedMessage
@@ -179,7 +175,7 @@ export default class ManageTokensModal extends React.PureComponent<Props, State>
                 });
             }
         } else {
-            tokenList = <LoadingScreen/>;
+            tokenList = <LoadingScreen />;
         }
 
         return (
@@ -191,12 +187,8 @@ export default class ManageTokensModal extends React.PureComponent<Props, State>
                         size='lg'
                     />
                     <div className='manage-teams__info'>
-                        <div className='manage-teams__name'>
-                            {name}
-                        </div>
-                        <div className='manage-teams__email'>
-                            {user.email}
-                        </div>
+                        <div className='manage-teams__name'>{name}</div>
+                        <div className='manage-teams__email'>{user.email}</div>
                     </div>
                 </div>
                 <div className='pt-3'>
@@ -223,9 +215,7 @@ export default class ManageTokensModal extends React.PureComponent<Props, State>
                         }}
                     />
                 </div>
-                <div className='manage-teams__teams'>
-                    {tokenList}
-                </div>
+                <div className='manage-teams__teams'>{tokenList}</div>
             </div>
         );
     };

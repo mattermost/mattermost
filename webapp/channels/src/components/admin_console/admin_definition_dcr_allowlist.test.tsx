@@ -8,7 +8,7 @@ describe('AdminDefinition - DCR Redirect URI Allowlist', () => {
     const getIntegrationManagementSettings = () => {
         const integrationsSection = AdminDefinition.integrations.subsections.integration_management;
         const schema = integrationsSection?.schema;
-        return (schema && 'settings' in schema && schema.settings) ? schema.settings : [];
+        return schema && 'settings' in schema && schema.settings ? schema.settings : [];
     };
 
     test('should include DCR Redirect URI Allowlist setting in integration management', () => {
@@ -39,14 +39,24 @@ describe('AdminDefinition - DCR Redirect URI Allowlist', () => {
         expect(allowlistSetting?.isHidden).toBeDefined();
         expect(typeof allowlistSetting?.isHidden).toBe('function');
 
-        const isDisabled = allowlistSetting?.isDisabled as ((config: object, state: Record<string, boolean>) => boolean);
-        expect(isDisabled({}, {
-            'ServiceSettings.EnableOAuthServiceProvider': false,
-            'ServiceSettings.EnableDynamicClientRegistration': true,
-        })).toBe(true);
-        expect(isDisabled({}, {
-            'ServiceSettings.EnableOAuthServiceProvider': true,
-            'ServiceSettings.EnableDynamicClientRegistration': false,
-        })).toBe(true);
+        const isDisabled = allowlistSetting?.isDisabled as (config: object, state: Record<string, boolean>) => boolean;
+        expect(
+            isDisabled(
+                {},
+                {
+                    'ServiceSettings.EnableOAuthServiceProvider': false,
+                    'ServiceSettings.EnableDynamicClientRegistration': true,
+                },
+            ),
+        ).toBe(true);
+        expect(
+            isDisabled(
+                {},
+                {
+                    'ServiceSettings.EnableOAuthServiceProvider': true,
+                    'ServiceSettings.EnableDynamicClientRegistration': false,
+                },
+            ),
+        ).toBe(true);
     });
 });

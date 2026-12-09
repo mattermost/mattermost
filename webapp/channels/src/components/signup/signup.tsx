@@ -141,7 +141,8 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
     const [acceptedTerms, setAcceptedTerms] = useState(false);
     const [submitClicked, setSubmitClicked] = useState(false);
 
-    const enableExternalSignup = enableSignUpWithGitLab || enableSignUpWithOffice365 || enableSignUpWithGoogle || enableSignUpWithOpenId || enableLDAP || enableSAML;
+    const enableExternalSignup =
+        enableSignUpWithGitLab || enableSignUpWithOffice365 || enableSignUpWithGoogle || enableSignUpWithOpenId || enableLDAP || enableSAML;
     const hasError = Boolean(emailError || nameError || passwordError || serverError || alertBanner);
     const canSubmit = Boolean(email && name && password && acceptedTerms) && !hasError && !loading;
     const passwordConfig = useSelector(getPasswordConfig);
@@ -161,7 +162,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
             externalLoginOptions.push({
                 id: 'gitlab',
                 url,
-                icon: <LoginGitlabIcon/>,
+                icon: <LoginGitlabIcon />,
                 label: GitLabButtonText || formatMessage({id: 'login.gitlab', defaultMessage: 'GitLab'}),
                 style: {color: GitLabButtonColor, borderColor: GitLabButtonColor},
                 onClick: desktopExternalAuth(url),
@@ -173,7 +174,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
             externalLoginOptions.push({
                 id: 'google',
                 url,
-                icon: <LoginGoogleIcon/>,
+                icon: <LoginGoogleIcon />,
                 label: formatMessage({id: 'login.google', defaultMessage: 'Google'}),
                 onClick: desktopExternalAuth(url),
             });
@@ -184,7 +185,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
             externalLoginOptions.push({
                 id: 'office365',
                 url,
-                icon: <EntraIdIcon/>,
+                icon: <EntraIdIcon />,
                 label: formatMessage({id: 'login.office365', defaultMessage: 'Entra ID'}),
                 onClick: desktopExternalAuth(url),
             });
@@ -195,7 +196,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
             externalLoginOptions.push({
                 id: 'openid',
                 url,
-                icon: <LoginOpenIDIcon/>,
+                icon: <LoginOpenIDIcon />,
                 label: OpenIdButtonText || formatMessage({id: 'login.openid', defaultMessage: 'Open ID'}),
                 style: {color: OpenIdButtonColor, borderColor: OpenIdButtonColor},
                 onClick: desktopExternalAuth(url),
@@ -209,7 +210,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
             externalLoginOptions.push({
                 id: 'ldap',
                 url: `${Client4.getUrl()}/login?${newSearchParam.toString()}`,
-                icon: <LockIcon/>,
+                icon: <LockIcon />,
                 label: LdapLoginFieldName || formatMessage({id: 'signup.ldap', defaultMessage: 'AD/LDAP Credentials'}),
                 onClick: () => {},
             });
@@ -223,7 +224,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
             externalLoginOptions.push({
                 id: 'saml',
                 url,
-                icon: <LockIcon/>,
+                icon: <LockIcon />,
                 label: SamlLoginButtonText || formatMessage({id: 'login.saml', defaultMessage: 'SAML'}),
                 onClick: desktopExternalAuth(url),
             });
@@ -240,11 +241,13 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
         // eslint-disable-next-line @typescript-eslint/naming-convention
         server_error_id,
         message,
-    }: {server_error_id: string; message: string}) => {
+    }: {
+        server_error_id: string;
+        message: string;
+    }) => {
         let errorMessage;
 
-        if (server_error_id === 'store.sql_user.save.max_accounts.app_error' ||
-            server_error_id === 'api.team.add_user_to_team_from_invite.guest.app_error') {
+        if (server_error_id === 'store.sql_user.save.max_accounts.app_error' || server_error_id === 'api.team.add_user_to_team_from_invite.guest.app_error') {
             errorMessage = message;
         }
 
@@ -276,20 +279,23 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
         setLoading(false);
     };
 
-    const getAlternateLink = useCallback(() => (
-        <AlternateLinkLayout
-            className='signup-body-alternate-link'
-            alternateMessage={formatMessage({
-                id: 'signup_user_completed.haveAccount',
-                defaultMessage: 'Already have an account?',
-            })}
-            alternateLinkPath='/login'
-            alternateLinkLabel={formatMessage({
-                id: 'signup_user_completed.signIn',
-                defaultMessage: 'Log in',
-            })}
-        />
-    ), []);
+    const getAlternateLink = useCallback(
+        () => (
+            <AlternateLinkLayout
+                className='signup-body-alternate-link'
+                alternateMessage={formatMessage({
+                    id: 'signup_user_completed.haveAccount',
+                    defaultMessage: 'Already have an account?',
+                })}
+                alternateLinkPath='/login'
+                alternateLinkLabel={formatMessage({
+                    id: 'signup_user_completed.signIn',
+                    defaultMessage: 'Log in',
+                })}
+            />
+        ),
+        [],
+    );
 
     const onWindowResize = throttle(() => {
         setIsMobileView(window.innerWidth < MOBILE_SCREEN_WIDTH);
@@ -375,7 +381,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
     }, [parsedEmail, parsedUsername]);
 
     if (loading) {
-        return (<LoadingScreen/>);
+        return <LoadingScreen />;
     }
 
     const handleBrandImageError = () => {
@@ -428,7 +434,10 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
         }
         return {
             type: ItemStatus.INFO,
-            value: formatMessage({id: 'signup_user_completed.userHelp', defaultMessage: 'You can use lowercase letters, numbers, periods, dashes, and underscores.'}),
+            value: formatMessage({
+                id: 'signup_user_completed.userHelp',
+                defaultMessage: 'You can use lowercase letters, numbers, periods, dashes, and underscores.',
+            }),
         };
     };
 
@@ -460,7 +469,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
     };
 
     const handleSignupSuccess = async (user: UserProfile, data: UserProfile) => {
-        const redirectTo = (new URLSearchParams(search)).get('redirect_to');
+        const redirectTo = new URLSearchParams(search).get('redirect_to');
 
         const {error} = await dispatch(loginById(data.id, user.password));
 
@@ -489,7 +498,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
     };
 
     const postSignupSuccess = async () => {
-        const redirectTo = (new URLSearchParams(search)).get('redirect_to');
+        const redirectTo = new URLSearchParams(search).get('redirect_to');
 
         await dispatch(loadMe());
 
@@ -536,7 +545,8 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                     nameError = formatMessage(
                         {
                             id: 'signup_user_completed.usernameLength',
-                            defaultMessage: 'Usernames have to begin with a lowercase letter and be {min}-{max} characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
+                            defaultMessage:
+                                'Usernames have to begin with a lowercase letter and be {min}-{max} characters long. You can use lowercase letters, numbers, periods, dashes, and underscores.',
                         },
                         {
                             min: Constants.MIN_USERNAME_LENGTH,
@@ -585,7 +595,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                 password: passwordInput.current?.value,
             } as UserProfile;
 
-            const redirectTo = (new URLSearchParams(search)).get('redirect_to') as string;
+            const redirectTo = new URLSearchParams(search).get('redirect_to') as string;
 
             const {data, error} = await dispatch(createUser(user, token, inviteId, redirectTo));
 
@@ -629,18 +639,18 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
         }
 
         if (!isWaiting && (noOpenServer || serverError || usedBefore)) {
-            const titleColumn = noOpenServer ? (
-                formatMessage({id: 'signup_user_completed.no_open_server.title', defaultMessage: 'This server doesn’t allow open signups'})
-            ) : (
-                serverError ||
-                formatMessage({id: 'signup_user_completed.invalid_invite.title', defaultMessage: 'This invite link is invalid'})
-            );
+            const titleColumn = noOpenServer
+                ? formatMessage({id: 'signup_user_completed.no_open_server.title', defaultMessage: 'This server doesn’t allow open signups'})
+                : serverError || formatMessage({id: 'signup_user_completed.invalid_invite.title', defaultMessage: 'This invite link is invalid'});
 
             return (
                 <ColumnLayout
                     title={titleColumn}
-                    message={formatMessage({id: 'signup_user_completed.invalid_invite.message', defaultMessage: 'Please speak with your Administrator to receive an invitation.'})}
-                    extraContent={(
+                    message={formatMessage({
+                        id: 'signup_user_completed.invalid_invite.message',
+                        defaultMessage: 'Please speak with your Administrator to receive an invitation.',
+                    })}
+                    extraContent={
                         <div className='signup-body-content-button-container'>
                             <button
                                 className='signup-body-content-button-return'
@@ -649,7 +659,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                                 {formatMessage({id: 'signup_user_completed.return', defaultMessage: 'Return to log in'})}
                             </button>
                         </div>
-                    )}
+                    }
                 />
             );
         }
@@ -668,16 +678,18 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
             );
         }
 
-        let emailCustomLabelForInput: CustomMessageInputType = parsedEmail ? {
-            type: ItemStatus.INFO,
-            value: formatMessage(
-                {
-                    id: 'signup_user_completed.emailIs',
-                    defaultMessage: "You'll use this address to sign in to {siteName}.",
-                },
-                {siteName: SiteName},
-            ),
-        } : null;
+        let emailCustomLabelForInput: CustomMessageInputType = parsedEmail
+            ? {
+                  type: ItemStatus.INFO,
+                  value: formatMessage(
+                      {
+                          id: 'signup_user_completed.emailIs',
+                          defaultMessage: "You'll use this address to sign in to {siteName}.",
+                      },
+                      {siteName: SiteName},
+                  ),
+              }
+            : null;
 
         // error will have preference over info message
         if (emailError) {
@@ -687,14 +699,11 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
         return (
             <>
                 <div
-                    className={classNames(
-                        'signup-body-message',
-                        {
-                            'custom-branding': enableCustomBrand,
-                            'with-brand-image': enableCustomBrand && !brandImageError,
-                            'with-alternate-link': !isMobileView,
-                        },
-                    )}
+                    className={classNames('signup-body-message', {
+                        'custom-branding': enableCustomBrand,
+                        'with-brand-image': enableCustomBrand && !brandImageError,
+                        'with-alternate-link': !isMobileView,
+                    })}
                 >
                     {enableCustomBrand && !brandImageError ? (
                         <img
@@ -704,9 +713,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                             onError={handleBrandImageError}
                         />
                     ) : (
-                        <h1 className='signup-body-message-title'>
-                            {formatMessage({id: 'signup_user_completed.title', defaultMessage: 'Let’s get started'})}
-                        </h1>
+                        <h1 className='signup-body-message-title'>{formatMessage({id: 'signup_user_completed.title', defaultMessage: 'Let’s get started'})}</h1>
                     )}
                     {getMessageSubtitle()}
                 </div>
@@ -717,9 +724,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                             data-testid='signup-body-card'
                             className='signup-body-card-content'
                         >
-                            <h2 className='signup-body-card-title'>
-                                {getCardTitle()}
-                            </h2>
+                            <h2 className='signup-body-card-title'>{getCardTitle()}</h2>
                             {(parsedFirstName || parsedLastName) && (
                                 <p
                                     className='signup-body-card-preset-name'
@@ -787,31 +792,37 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
                                     />
                                     <CheckInput
                                         id='signup-body-card-form-check-terms-and-privacy'
-                                        ariaLabel={formatMessage({id: 'signup.terms_and_privacy.checkmark.box', defaultMessage: 'Terms and privacy policy checkbox'})}
+                                        ariaLabel={formatMessage({
+                                            id: 'signup.terms_and_privacy.checkmark.box',
+                                            defaultMessage: 'Terms and privacy policy checkbox',
+                                        })}
                                         name='terms'
                                         onChange={() => setAcceptedTerms(!acceptedTerms)}
-                                        text={
-                                            formatMessage(
-                                                {id: 'signup.terms_and_privacy.checkmark.text', defaultMessage: 'I agree to the <termsOfUseLink>Acceptable Use Policy</termsOfUseLink> and the <privacyPolicyLink>Privacy Policy</privacyPolicyLink>'},
-                                                {
-                                                    privacyPolicyLink: (chunks: React.ReactNode | readonly React.ReactNode[]) => (
-                                                        <ExternalLink
-                                                            href={PrivacyPolicyLink as string}
-                                                            location='signup-privacy-policy'
-                                                        >
-                                                            {chunks}
-                                                        </ExternalLink>
-                                                    ),
-                                                    termsOfUseLink: (chunks: React.ReactNode | readonly React.ReactNode[]) => (
-                                                        <ExternalLink
-                                                            href={TermsOfServiceLink as string}
-                                                            location='signup-terms-of-use'
-                                                        >
-                                                            {chunks}
-                                                        </ExternalLink>
-                                                    ),
-                                                },
-                                            )}
+                                        text={formatMessage(
+                                            {
+                                                id: 'signup.terms_and_privacy.checkmark.text',
+                                                defaultMessage:
+                                                    'I agree to the <termsOfUseLink>Acceptable Use Policy</termsOfUseLink> and the <privacyPolicyLink>Privacy Policy</privacyPolicyLink>',
+                                            },
+                                            {
+                                                privacyPolicyLink: (chunks: React.ReactNode | readonly React.ReactNode[]) => (
+                                                    <ExternalLink
+                                                        href={PrivacyPolicyLink as string}
+                                                        location='signup-privacy-policy'
+                                                    >
+                                                        {chunks}
+                                                    </ExternalLink>
+                                                ),
+                                                termsOfUseLink: (chunks: React.ReactNode | readonly React.ReactNode[]) => (
+                                                    <ExternalLink
+                                                        href={TermsOfServiceLink as string}
+                                                        location='signup-terms-of-use'
+                                                    >
+                                                        {chunks}
+                                                    </ExternalLink>
+                                                ),
+                                            },
+                                        )}
                                         checked={acceptedTerms}
                                     />
                                     <SaveButton
@@ -851,9 +862,7 @@ const Signup = ({onCustomizeHeader}: SignupProps) => {
 
     return (
         <div className='signup-body'>
-            <div className='signup-body-content'>
-                {getContent()}
-            </div>
+            <div className='signup-body-content'>{getContent()}</div>
         </div>
     );
 };

@@ -16,11 +16,9 @@ describe('ProductHeading', () => {
     });
 
     test('should name the current product as a heading', () => {
-        jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(
-            TestHelper.makeProduct(TopLevelProducts.PLAYBOOKS),
-        );
+        jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(TestHelper.makeProduct(TopLevelProducts.PLAYBOOKS));
 
-        renderWithContext(<ProductHeading/>);
+        renderWithContext(<ProductHeading />);
 
         expect(screen.getByRole('heading', {name: TopLevelProducts.PLAYBOOKS})).toBeInTheDocument();
     });
@@ -28,7 +26,7 @@ describe('ProductHeading', () => {
     test('should fall back to Channels when there is no current product', () => {
         jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(null);
 
-        renderWithContext(<ProductHeading/>);
+        renderWithContext(<ProductHeading />);
 
         expect(screen.getByRole('heading', {name: 'Channels'})).toBeInTheDocument();
     });

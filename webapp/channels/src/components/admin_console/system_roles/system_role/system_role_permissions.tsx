@@ -35,9 +35,7 @@ const sectionsList: SystemSection[] = [
     {
         name: 'about',
         hasDescription: true,
-        subsections: [
-            {name: 'about_edition_and_license'},
-        ],
+        subsections: [{name: 'about_edition_and_license'}],
     },
     {
         name: 'billing',
@@ -47,11 +45,7 @@ const sectionsList: SystemSection[] = [
     {
         name: 'reporting',
         hasDescription: true,
-        subsections: [
-            {name: 'reporting_site_statistics'},
-            {name: 'reporting_team_statistics'},
-            {name: 'reporting_server_logs'},
-        ],
+        subsections: [{name: 'reporting_site_statistics'}, {name: 'reporting_team_statistics'}, {name: 'reporting_server_logs'}],
     },
     {
         name: 'user_management',
@@ -143,10 +137,7 @@ const sectionsList: SystemSection[] = [
     {
         name: 'experimental',
         hasDescription: true,
-        subsections: [
-            {name: 'experimental_features'},
-            {name: 'experimental_feature_flags'},
-        ],
+        subsections: [{name: 'experimental_features'}, {name: 'experimental_feature_flags'}],
     },
 ];
 
@@ -158,14 +149,17 @@ const SECTIONS_BY_ROLES: Record<string, Record<string, boolean>> = {
 };
 
 const getPermissionsMap = memoizeResult((permissions: string[]) => {
-    return permissions.reduce((permissionsMap, permission) => {
-        permissionsMap[permission] = true;
-        return permissionsMap;
-    }, {} as Record<string, boolean>);
+    return permissions.reduce(
+        (permissionsMap, permission) => {
+            permissionsMap[permission] = true;
+            return permissionsMap;
+        },
+        {} as Record<string, boolean>,
+    );
 });
 
 const getSectionsListForRole = memoizeResult((sections: SystemSection[], roleName: string, sectionsByRole: Record<string, Record<string, boolean>>) => {
-    return sections.filter((section) => (!sectionsByRole[roleName] || sectionsByRole[roleName][section.name]));
+    return sections.filter((section) => !sectionsByRole[roleName] || sectionsByRole[roleName][section.name]);
 });
 
 export default class SystemRolePermissions extends React.PureComponent<Props, State> {
@@ -239,7 +233,6 @@ export default class SystemRolePermissions extends React.PureComponent<Props, St
                         />
                     </p>
                 </>
-
             );
         }
 
@@ -330,11 +323,12 @@ export default class SystemRolePermissions extends React.PureComponent<Props, St
             <AdminPanel
                 id='SystemRolePermissions'
                 title={defineMessage({id: 'admin.permissions.system_role_permissions.title', defaultMessage: 'Privileges'})}
-                subtitle={defineMessage({id: 'admin.permissions.system_role_permissions.description', defaultMessage: 'Level of access to the system console.'})}
+                subtitle={defineMessage({
+                    id: 'admin.permissions.system_role_permissions.description',
+                    defaultMessage: 'Level of access to the system console.',
+                })}
             >
-                <div className='SystemRolePermissions'>
-                    {this.getRows(permissionsMap, permissionsToUpdate, visibleSections)}
-                </div>
+                <div className='SystemRolePermissions'>{this.getRows(permissionsMap, permissionsToUpdate, visibleSections)}</div>
             </AdminPanel>
         );
     }

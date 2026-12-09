@@ -27,10 +27,20 @@ import {filterProfilesForEmails} from 'utils/member_invite_profiles';
 
 import type {DispatchFunc, ActionFuncAsync} from 'types/store';
 
-export function sendMembersInvites(teamId: string, users: UserProfile[], emails: string[], profiles?: Record<string, MemberInviteProfile>): ActionFuncAsync<InviteResults> {
+export function sendMembersInvites(
+    teamId: string,
+    users: UserProfile[],
+    emails: string[],
+    profiles?: Record<string, MemberInviteProfile>,
+): ActionFuncAsync<InviteResults> {
     return async (dispatch, getState) => {
         if (users.length > 0) {
-            await dispatch(TeamActions.getTeamMembersByIds(teamId, users.map((u) => u.id)));
+            await dispatch(
+                TeamActions.getTeamMembersByIds(
+                    teamId,
+                    users.map((u) => u.id),
+                ),
+            );
         }
         const state = getState();
         const sent = [];
@@ -59,7 +69,12 @@ export function sendMembersInvites(teamId: string, users: UserProfile[], emails:
             }
         }
         if (usersToAdd.length > 0) {
-            const response = await dispatch(addUsersToTeam(teamId, usersToAdd.map((u) => u.id)));
+            const response = await dispatch(
+                addUsersToTeam(
+                    teamId,
+                    usersToAdd.map((u) => u.id),
+                ),
+            );
             const members = response.data || [];
             if (response.error) {
                 for (const userToAdd of usersToAdd) {
@@ -119,7 +134,11 @@ export function sendMembersInvites(teamId: string, users: UserProfile[], emails:
             } else {
                 for (const email of emails) {
                     const inviteWithError = invitesWithErrors.find((i: TeamInviteWithError) => email.toLowerCase() === i.email && i.error);
-                    if (inviteWithError && inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
+                    if (
+                        inviteWithError &&
+                        inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' &&
+                        isCurrentUserSystemAdmin(state)
+                    ) {
                         notSent.push({
                             email,
                             reason: defineMessage({
@@ -162,18 +181,21 @@ export async function sendGuestInviteForUser(
     channels: Channel[],
     members: RelationOneToOne<Channel, Record<string, ChannelMembership>>,
     canAddMembers: boolean,
-): Promise<({sent: InviteResult} | {notSent: InviteResult})> {
+): Promise<{sent: InviteResult} | {notSent: InviteResult}> {
     if (!isGuest(user.roles)) {
         return {
             notSent: {
                 user,
-                reason: canAddMembers ? defineMessage({
-                    id: 'invite.members.user-is-not-guest',
-                    defaultMessage: 'This person is already a member of the workspace. Invite them as a member instead of a guest.',
-                }) : defineMessage({
-                    id: 'invite.members.user-is-not-guest-no-permission',
-                    defaultMessage: 'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
-                }),
+                reason: canAddMembers
+                    ? defineMessage({
+                          id: 'invite.members.user-is-not-guest',
+                          defaultMessage: 'This person is already a member of the workspace. Invite them as a member instead of a guest.',
+                      })
+                    : defineMessage({
+                          id: 'invite.members.user-is-not-guest-no-permission',
+                          defaultMessage:
+                              'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
+                      }),
             },
         };
     }
@@ -275,7 +297,15 @@ export function sendGuestsInvites(
         if (emails.length > 0) {
             let response;
             try {
-                response = await dispatch(TeamActions.sendEmailGuestInvitesToChannelsGracefully(teamId, channels.map((x) => x.id), emails, message, guestMagicLink));
+                response = await dispatch(
+                    TeamActions.sendEmailGuestInvitesToChannelsGracefully(
+                        teamId,
+                        channels.map((x) => x.id),
+                        emails,
+                        message,
+                        guestMagicLink,
+                    ),
+                );
             } catch {
                 response = {
                     data: emails.map((email) => ({
@@ -304,7 +334,7 @@ export function sendGuestsInvites(
                     });
                 }
             } else {
-                for (const res of (response.data || [])) {
+                for (const res of response.data || []) {
                     if (res.error) {
                         if (res.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
                             notSent.push({
@@ -355,7 +385,12 @@ export function sendMembersInvitesToChannels(
         if (users.length > 0) {
             // used to preload in the global store the teammembers info, used later to validate
             // if one of the invites is already part of the team by getTeamMembers > getMembersInTeam.
-            await dispatch(TeamActions.getTeamMembersByIds(teamId, users.map((u) => u.id)));
+            await dispatch(
+                TeamActions.getTeamMembersByIds(
+                    teamId,
+                    users.map((u) => u.id),
+                ),
+            );
         }
         const state = getState();
         const sent = [];
@@ -384,7 +419,12 @@ export function sendMembersInvitesToChannels(
             }
         }
         if (usersToAdd.length > 0) {
-            const response = await dispatch(addUsersToTeam(teamId, usersToAdd.map((u) => u.id)));
+            const response = await dispatch(
+                addUsersToTeam(
+                    teamId,
+                    usersToAdd.map((u) => u.id),
+                ),
+            );
             const members = response.data || [];
             if (response.error) {
                 for (const userToAdd of usersToAdd) {
@@ -453,7 +493,10 @@ export function sendMembersInvitesToChannels(
                 for (const email of emails) {
                     const inviteWithError = invitesWithErrors.find((i: TeamInviteWithError) => email.toLowerCase() === i.email && i.error);
                     if (inviteWithError) {
-                        if (inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' && isCurrentUserSystemAdmin(state)) {
+                        if (
+                            inviteWithError.error.id === 'api.team.invite_members.unable_to_send_email_with_defaults.app_error' &&
+                            isCurrentUserSystemAdmin(state)
+                        ) {
                             notSent.push({
                                 email,
                                 reason: defineMessage({

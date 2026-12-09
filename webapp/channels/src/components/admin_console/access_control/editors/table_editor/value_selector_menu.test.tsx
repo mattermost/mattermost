@@ -37,10 +37,7 @@ function channelField(name: string, type: UserPropertyField['type'], displayName
     } as unknown as UserPropertyField;
 }
 
-const selectOptions: PropertyFieldOption[] = [
-    {id: 'o1', name: 'engineering'} as PropertyFieldOption,
-    {id: 'o2', name: 'sales'} as PropertyFieldOption,
-];
+const selectOptions: PropertyFieldOption[] = [{id: 'o1', name: 'engineering'} as PropertyFieldOption, {id: 'o2', name: 'sales'} as PropertyFieldOption];
 
 function baseRow(overrides: Partial<TableRow> = {}): TableRow {
     return {

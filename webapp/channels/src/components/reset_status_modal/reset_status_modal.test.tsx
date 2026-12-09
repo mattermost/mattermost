@@ -8,13 +8,11 @@ import ResetStatusModal from 'components/reset_status_modal/reset_status_modal';
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 describe('components/ResetStatusModal', () => {
-    const autoResetStatus = jest.fn().mockImplementation(
-        () => {
-            return new Promise((resolve) => {
-                process.nextTick(() => resolve({data: {status: 'away', user_id: 'user_id_1', manual: true}}));
-            });
-        },
-    );
+    const autoResetStatus = jest.fn().mockImplementation(() => {
+        return new Promise((resolve) => {
+            process.nextTick(() => resolve({data: {status: 'away', user_id: 'user_id_1', manual: true}}));
+        });
+    });
     const baseProps = {
         autoResetPref: '',
         actions: {
@@ -108,10 +106,9 @@ describe('components/ResetStatusModal', () => {
             expect(setStatus).toHaveBeenCalledTimes(1);
         });
         expect(savePreferences).toHaveBeenCalledTimes(1);
-        expect(savePreferences).toHaveBeenCalledWith(
-            'user_id_1',
-            [{category: 'auto_reset_manual_status', name: 'user_id_1', user_id: 'user_id_1', value: 'true'}],
-        );
+        expect(savePreferences).toHaveBeenCalledWith('user_id_1', [
+            {category: 'auto_reset_manual_status', name: 'user_id_1', user_id: 'user_id_1', value: 'true'},
+        ]);
     });
 
     test('should have match state when onCancel is called', async () => {
@@ -177,10 +174,9 @@ describe('components/ResetStatusModal', () => {
         await waitFor(() => {
             expect(savePreferences).toHaveBeenCalledTimes(1);
         });
-        expect(savePreferences).toHaveBeenCalledWith(
-            'user_id_1',
-            [{category: 'auto_reset_manual_status', name: 'user_id_1', user_id: 'user_id_1', value: 'false'}],
-        );
+        expect(savePreferences).toHaveBeenCalledWith('user_id_1', [
+            {category: 'auto_reset_manual_status', name: 'user_id_1', user_id: 'user_id_1', value: 'false'},
+        ]);
     });
 
     test('should render render modal for OOF status', async () => {

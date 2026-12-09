@@ -223,14 +223,7 @@ export type AppContextProps = {
     [name: string]: string;
 };
 
-export type AppExpandLevel =
-    '' |
-    'none' |
-    'summary' |
-    '+summary' |
-    'all' |
-    '+all' |
-    'id';
+export type AppExpandLevel = '' | 'none' | 'summary' | '+summary' | 'all' | '+all' | 'id';
 
 export type AppExpand = {
     app?: AppExpandLevel;
@@ -484,7 +477,6 @@ export type MatrixConfig = {
 
 // This should go in mattermost-redux
 export type AppField = {
-
     // Name is the name of the JSON field to use.
     name: string;
     type: AppFieldType;
@@ -539,12 +531,7 @@ export type AppField = {
  * Uses native Date constructor which is permissive - server-side validation is authoritative
  */
 function isValidDateString(dateStr: string): boolean {
-    const relativePatterns = [
-        /^today$/,
-        /^tomorrow$/,
-        /^yesterday$/,
-        /^[+-]\d{1,3}[dwmHMS]$/,
-    ];
+    const relativePatterns = [/^today$/, /^tomorrow$/, /^yesterday$/, /^[+-]\d{1,3}[dwmHMS]$/];
 
     for (const pattern of relativePatterns) {
         if (pattern.test(dateStr)) {

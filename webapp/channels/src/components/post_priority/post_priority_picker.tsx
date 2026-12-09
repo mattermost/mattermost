@@ -10,7 +10,11 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import type {PostPriorityMetadata} from '@mattermost/types/posts';
 import {PostPriority} from '@mattermost/types/posts';
 
-import {getPersistentNotificationIntervalMinutes, isPersistentNotificationsEnabled, isPostAcknowledgementsEnabled} from 'mattermost-redux/selectors/entities/posts';
+import {
+    getPersistentNotificationIntervalMinutes,
+    isPersistentNotificationsEnabled,
+    isPostAcknowledgementsEnabled,
+} from 'mattermost-redux/selectors/entities/posts';
 import {getTheme} from 'mattermost-redux/selectors/entities/preferences';
 
 import CompassDesignProvider from 'components/compass_design_provider';
@@ -19,7 +23,18 @@ import * as Menu from 'components/menu';
 import Constants from 'utils/constants';
 import * as Keyboard from 'utils/keyboard';
 
-import {Header, MenuItem, StyledCheckIcon, ToggleItem, StandardIcon, ImportantIcon, UrgentIcon, AcknowledgementIcon, PersistentNotificationsIcon, Footer} from './post_priority_picker_item';
+import {
+    Header,
+    MenuItem,
+    StyledCheckIcon,
+    ToggleItem,
+    StandardIcon,
+    ImportantIcon,
+    UrgentIcon,
+    AcknowledgementIcon,
+    PersistentNotificationsIcon,
+    Footer,
+} from './post_priority_picker_item';
 
 import './post_priority_picker.scss';
 
@@ -37,15 +52,7 @@ type Props = {
     popoverAnchor?: HTMLElement | null;
 };
 
-function PostPriorityPicker({
-    onApply,
-    onClose,
-    settings,
-    disabled,
-    presentation = 'button',
-    popoverOpen = false,
-    popoverAnchor = null,
-}: Props) {
+function PostPriorityPicker({onApply, onClose, settings, disabled, presentation = 'button', popoverOpen = false, popoverAnchor = null}: Props) {
     const {formatMessage} = useIntl();
     const [pickerOpen, setPickerOpen] = useState(false);
     const [priority, setPriority] = useState<PostPriority | ''>(settings?.priority || '');
@@ -64,23 +71,26 @@ function PostPriorityPicker({
         onClose();
     }, [onClose]);
 
-    const makeOnSelectPriority = useCallback((type?: PostPriority) => (e: React.MouseEvent<HTMLLIElement> | React.KeyboardEvent<HTMLLIElement>) => {
-        e.stopPropagation();
-        e.preventDefault();
+    const makeOnSelectPriority = useCallback(
+        (type?: PostPriority) => (e: React.MouseEvent<HTMLLIElement> | React.KeyboardEvent<HTMLLIElement>) => {
+            e.stopPropagation();
+            e.preventDefault();
 
-        setPriority(type || '');
+            setPriority(type || '');
 
-        if (!postAcknowledgementsEnabled) {
-            onApply({
-                priority: type || '',
-                requested_ack: false,
-                persistent_notifications: false,
-            });
-            handleClose();
-        } else if (type !== PostPriority.URGENT) {
-            setPersistentNotifications(false);
-        }
-    }, [onApply, handleClose, postAcknowledgementsEnabled]);
+            if (!postAcknowledgementsEnabled) {
+                onApply({
+                    priority: type || '',
+                    requested_ack: false,
+                    persistent_notifications: false,
+                });
+                handleClose();
+            } else if (type !== PostPriority.URGENT) {
+                setPersistentNotifications(false);
+            }
+        },
+        [onApply, handleClose, postAcknowledgementsEnabled],
+    );
 
     const handleAck = useCallback((e?: React.SyntheticEvent) => {
         e?.stopPropagation();
@@ -108,133 +118,161 @@ function PostPriorityPicker({
         }
     }, []);
 
-    const menuItems = useMemo(() => [
-        <MenuItem
-            key='menu-item-priority-standard'
-            id='menu-item-priority-standard'
-            role='menuitemradio'
-            aria-checked={!priority}
-            onClick={makeOnSelectPriority()}
-            trailingElements={!priority && <StyledCheckIcon size={18}/>}
-            leadingElement={<StandardIcon size={18}/>}
-            labels={
-                <FormattedMessage
-                    id='post_priority.priority.standard'
-                    defaultMessage='Standard'
-                />
-            }
-        />,
-        <MenuItem
-            key='menu-item-priority-important'
-            id='menu-item-priority-important'
-            role='menuitemradio'
-            aria-checked={priority === PostPriority.IMPORTANT}
-            onClick={makeOnSelectPriority(PostPriority.IMPORTANT)}
-            trailingElements={priority === PostPriority.IMPORTANT && <StyledCheckIcon size={18}/>}
-            leadingElement={<ImportantIcon size={18}/>}
-            labels={
-                <FormattedMessage
-                    id='post_priority.priority.important'
-                    defaultMessage='Important'
-                />
-            }
-        />,
-        <MenuItem
-            key='menu-item-priority-urgent'
-            id='menu-item-priority-urgent'
-            role='menuitemradio'
-            aria-checked={priority === PostPriority.URGENT}
-            onClick={makeOnSelectPriority(PostPriority.URGENT)}
-            trailingElements={priority === PostPriority.URGENT && <StyledCheckIcon size={18}/>}
-            leadingElement={<UrgentIcon size={18}/>}
-            labels={
-                <FormattedMessage
-                    id='post_priority.priority.urgent'
-                    defaultMessage='Urgent'
-                />
-            }
-        />,
-    ], [makeOnSelectPriority, priority]);
-
-    const menuCheckboxItems = useMemo(() => (postAcknowledgementsEnabled || persistentNotificationsEnabled ? [
-        <Menu.Separator
-            key='menu-item-checkbox-separator'
-            component='li'
-        />,
-        postAcknowledgementsEnabled ? (
-            <ToggleItem
-                key='post_priority.requested_ack.item'
-                ariaLabel={formatMessage({
-                    id: 'post_priority.requested_ack.text',
-                    defaultMessage: 'Request acknowledgement',
-                })}
-                disabled={false}
-                onClick={handleAck}
-                toggled={requestedAck}
-                icon={<AcknowledgementIcon size={18}/>}
-                text={formatMessage({
-                    id: 'post_priority.requested_ack.text',
-                    defaultMessage: 'Request acknowledgement',
-                })}
-                description={formatMessage({
-                    id: 'post_priority.requested_ack.description',
-                    defaultMessage: 'An acknowledgement button will appear with your message',
-                })}
-            />) : null,
-        priority === PostPriority.URGENT && persistentNotificationsEnabled ? (
-            <ToggleItem
-                key='post_priority.persistent_notifications.item'
-                ariaLabel={formatMessage({
-                    id: 'post_priority.persistent_notifications.text',
-                    defaultMessage: 'Send persistent notifications',
-                })}
-                disabled={priority !== PostPriority.URGENT}
-                onClick={handlePersistentNotifications}
-                toggled={persistentNotifications}
-                icon={<PersistentNotificationsIcon size={18}/>}
-                text={formatMessage({
-                    id: 'post_priority.persistent_notifications.text',
-                    defaultMessage: 'Send persistent notifications',
-                })}
-                description={formatMessage(
-                    {
-                        id: 'post_priority.persistent_notifications.description',
-                        defaultMessage: 'Recipients will be notified every {interval, plural, one {1 minute} other {{interval} minutes}} until they acknowledge or reply',
-                    }, {
-                        interval,
-                    },
-                )}
-            />) : null,
-    ] : []), [formatMessage, handleAck, handlePersistentNotifications, interval, persistentNotifications, persistentNotificationsEnabled, postAcknowledgementsEnabled, priority, requestedAck]);
-
-    const footer = useMemo(() => postAcknowledgementsEnabled &&
-        <div>
-            <Menu.Separator/>
-            <Footer key='footer'>
-                <button
-                    type='submit'
-                    className='PostPriorityPicker__cancel'
-                    onClick={handleClose}
-                    onKeyDown={(e) => handleFooterButtonAction(e, handleClose)}
-                >
+    const menuItems = useMemo(
+        () => [
+            <MenuItem
+                key='menu-item-priority-standard'
+                id='menu-item-priority-standard'
+                role='menuitemradio'
+                aria-checked={!priority}
+                onClick={makeOnSelectPriority()}
+                trailingElements={!priority && <StyledCheckIcon size={18} />}
+                leadingElement={<StandardIcon size={18} />}
+                labels={
                     <FormattedMessage
-                        id='post_priority.picker.cancel'
-                        defaultMessage='Cancel'
+                        id='post_priority.priority.standard'
+                        defaultMessage='Standard'
                     />
-                </button>
-                <button
-                    type='submit'
-                    className='PostPriorityPicker__apply'
-                    onClick={handleApply}
-                    onKeyDown={(e) => handleFooterButtonAction(e, handleApply)}
-                >
+                }
+            />,
+            <MenuItem
+                key='menu-item-priority-important'
+                id='menu-item-priority-important'
+                role='menuitemradio'
+                aria-checked={priority === PostPriority.IMPORTANT}
+                onClick={makeOnSelectPriority(PostPriority.IMPORTANT)}
+                trailingElements={priority === PostPriority.IMPORTANT && <StyledCheckIcon size={18} />}
+                leadingElement={<ImportantIcon size={18} />}
+                labels={
                     <FormattedMessage
-                        id='post_priority.picker.apply'
-                        defaultMessage='Apply'
+                        id='post_priority.priority.important'
+                        defaultMessage='Important'
                     />
-                </button>
-            </Footer>
-        </div>, [handleApply, handleClose, handleFooterButtonAction, postAcknowledgementsEnabled]);
+                }
+            />,
+            <MenuItem
+                key='menu-item-priority-urgent'
+                id='menu-item-priority-urgent'
+                role='menuitemradio'
+                aria-checked={priority === PostPriority.URGENT}
+                onClick={makeOnSelectPriority(PostPriority.URGENT)}
+                trailingElements={priority === PostPriority.URGENT && <StyledCheckIcon size={18} />}
+                leadingElement={<UrgentIcon size={18} />}
+                labels={
+                    <FormattedMessage
+                        id='post_priority.priority.urgent'
+                        defaultMessage='Urgent'
+                    />
+                }
+            />,
+        ],
+        [makeOnSelectPriority, priority],
+    );
+
+    const menuCheckboxItems = useMemo(
+        () =>
+            postAcknowledgementsEnabled || persistentNotificationsEnabled
+                ? [
+                      <Menu.Separator
+                          key='menu-item-checkbox-separator'
+                          component='li'
+                      />,
+                      postAcknowledgementsEnabled ? (
+                          <ToggleItem
+                              key='post_priority.requested_ack.item'
+                              ariaLabel={formatMessage({
+                                  id: 'post_priority.requested_ack.text',
+                                  defaultMessage: 'Request acknowledgement',
+                              })}
+                              disabled={false}
+                              onClick={handleAck}
+                              toggled={requestedAck}
+                              icon={<AcknowledgementIcon size={18} />}
+                              text={formatMessage({
+                                  id: 'post_priority.requested_ack.text',
+                                  defaultMessage: 'Request acknowledgement',
+                              })}
+                              description={formatMessage({
+                                  id: 'post_priority.requested_ack.description',
+                                  defaultMessage: 'An acknowledgement button will appear with your message',
+                              })}
+                          />
+                      ) : null,
+                      priority === PostPriority.URGENT && persistentNotificationsEnabled ? (
+                          <ToggleItem
+                              key='post_priority.persistent_notifications.item'
+                              ariaLabel={formatMessage({
+                                  id: 'post_priority.persistent_notifications.text',
+                                  defaultMessage: 'Send persistent notifications',
+                              })}
+                              disabled={priority !== PostPriority.URGENT}
+                              onClick={handlePersistentNotifications}
+                              toggled={persistentNotifications}
+                              icon={<PersistentNotificationsIcon size={18} />}
+                              text={formatMessage({
+                                  id: 'post_priority.persistent_notifications.text',
+                                  defaultMessage: 'Send persistent notifications',
+                              })}
+                              description={formatMessage(
+                                  {
+                                      id: 'post_priority.persistent_notifications.description',
+                                      defaultMessage:
+                                          'Recipients will be notified every {interval, plural, one {1 minute} other {{interval} minutes}} until they acknowledge or reply',
+                                  },
+                                  {
+                                      interval,
+                                  },
+                              )}
+                          />
+                      ) : null,
+                  ]
+                : [],
+        [
+            formatMessage,
+            handleAck,
+            handlePersistentNotifications,
+            interval,
+            persistentNotifications,
+            persistentNotificationsEnabled,
+            postAcknowledgementsEnabled,
+            priority,
+            requestedAck,
+        ],
+    );
+
+    const footer = useMemo(
+        () =>
+            postAcknowledgementsEnabled && (
+                <div>
+                    <Menu.Separator />
+                    <Footer key='footer'>
+                        <button
+                            type='submit'
+                            className='PostPriorityPicker__cancel'
+                            onClick={handleClose}
+                            onKeyDown={(e) => handleFooterButtonAction(e, handleClose)}
+                        >
+                            <FormattedMessage
+                                id='post_priority.picker.cancel'
+                                defaultMessage='Cancel'
+                            />
+                        </button>
+                        <button
+                            type='submit'
+                            className='PostPriorityPicker__apply'
+                            onClick={handleApply}
+                            onKeyDown={(e) => handleFooterButtonAction(e, handleApply)}
+                        >
+                            <FormattedMessage
+                                id='post_priority.picker.apply'
+                                defaultMessage='Apply'
+                            />
+                        </button>
+                    </Footer>
+                </div>
+            ),
+        [handleApply, handleClose, handleFooterButtonAction, postAcknowledgementsEnabled],
+    );
 
     const isPopover = presentation === 'popover';
     const isOpen = isPopover ? popoverOpen : pickerOpen;
@@ -262,55 +300,63 @@ function PostPriorityPicker({
         setPickerOpen(open);
     };
 
-    return (<CompassDesignProvider theme={theme}>
-        <Menu.Container
-            menuButton={isPopover ? undefined : {
-                id: 'messagePriority',
-                as: PostPriorityMenuTrigger,
-                class: 'control',
-                disabled,
-                'aria-label': messagePriority,
-                children: <Icon glyph={<AlertCircleOutlineIcon/>}/>,
-            }}
-            anchorEl={isPopover ? popoverAnchor : undefined}
-            menu={{
-                id: 'post.priority.dropdown',
-                'aria-label': messagePriority,
-                width: 'max-content',
-                onToggle: handleMenuToggle,
-                isMenuOpen: isPopover ? popoverOpen : pickerOpen,
-                compass: true,
-            }}
-            menuButtonTooltip={isPopover ? undefined : {
-                text: messagePriority,
-            }}
-            menuHeader={
-                <div>
-                    <Header className='modal-title post-priority-picker-header'>
-                        {formatMessage({
-                            id: 'post_priority.picker.header',
-                            defaultMessage: 'Message priority',
-                        })}
-                    </Header>
-                    <Menu.Separator/>
-                </div>
-            }
-            anchorOrigin={{
-                vertical: 'top',
-                horizontal: 'left',
-            }}
-            transformOrigin={{
-                vertical: 'bottom',
-                horizontal: 'left',
-            }}
-            menuFooter={footer}
-            closeMenuOnTab={false}
-        >
-            {
-                [...menuItems, ...menuCheckboxItems]
-            }
-        </Menu.Container>
-    </CompassDesignProvider>);
+    return (
+        <CompassDesignProvider theme={theme}>
+            <Menu.Container
+                menuButton={
+                    isPopover
+                        ? undefined
+                        : {
+                              id: 'messagePriority',
+                              as: PostPriorityMenuTrigger,
+                              class: 'control',
+                              disabled,
+                              'aria-label': messagePriority,
+                              children: <Icon glyph={<AlertCircleOutlineIcon />} />,
+                          }
+                }
+                anchorEl={isPopover ? popoverAnchor : undefined}
+                menu={{
+                    id: 'post.priority.dropdown',
+                    'aria-label': messagePriority,
+                    width: 'max-content',
+                    onToggle: handleMenuToggle,
+                    isMenuOpen: isPopover ? popoverOpen : pickerOpen,
+                    compass: true,
+                }}
+                menuButtonTooltip={
+                    isPopover
+                        ? undefined
+                        : {
+                              text: messagePriority,
+                          }
+                }
+                menuHeader={
+                    <div>
+                        <Header className='modal-title post-priority-picker-header'>
+                            {formatMessage({
+                                id: 'post_priority.picker.header',
+                                defaultMessage: 'Message priority',
+                            })}
+                        </Header>
+                        <Menu.Separator />
+                    </div>
+                }
+                anchorOrigin={{
+                    vertical: 'top',
+                    horizontal: 'left',
+                }}
+                transformOrigin={{
+                    vertical: 'bottom',
+                    horizontal: 'left',
+                }}
+                menuFooter={footer}
+                closeMenuOnTab={false}
+            >
+                {[...menuItems, ...menuCheckboxItems]}
+            </Menu.Container>
+        </CompassDesignProvider>
+    );
 }
 
 export default memo(PostPriorityPicker);

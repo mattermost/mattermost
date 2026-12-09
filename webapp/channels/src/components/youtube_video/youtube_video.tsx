@@ -38,12 +38,15 @@ function YouTubeThumbnail({play, videoTitle, onError, thumbnailUrl}: YouTubeThum
             className='video-thumbnail__container'
             onClick={play}
             role='button'
-            aria-label={formatMessage({
-                id: 'youtube_video.play.aria_label',
-                defaultMessage: 'Play {videoTitle} on YouTube',
-            }, {
-                videoTitle,
-            })}
+            aria-label={formatMessage(
+                {
+                    id: 'youtube_video.play.aria_label',
+                    defaultMessage: 'Play {videoTitle} on YouTube',
+                },
+                {
+                    videoTitle,
+                },
+            )}
             tabIndex={0}
             onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -57,12 +60,15 @@ function YouTubeThumbnail({play, videoTitle, onError, thumbnailUrl}: YouTubeThum
                     <img
                         className='video-thumbnail'
                         src={src}
-                        alt={formatMessage({
-                            id: 'youtube_video.thumbnail.alt_text',
-                            defaultMessage: 'Thumbnail for {videoTitle} on YouTube',
-                        }, {
-                            videoTitle,
-                        })}
+                        alt={formatMessage(
+                            {
+                                id: 'youtube_video.thumbnail.alt_text',
+                                defaultMessage: 'Thumbnail for {videoTitle} on YouTube',
+                            },
+                            {
+                                videoTitle,
+                            },
+                        )}
                         onError={onError}
                     />
                 )}
@@ -190,9 +196,7 @@ export default class YoutubeVideo extends React.PureComponent<Props, State> {
             <div className='post__embed-container'>
                 <div>
                     {header}
-                    <div className='video-div embed-responsive-item'>
-                        {content}
-                    </div>
+                    <div className='video-div embed-responsive-item'>{content}</div>
                 </div>
             </div>
         );

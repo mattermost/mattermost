@@ -19,21 +19,21 @@ import ChannelController, {getClassnamesForBody} from './channel_controller';
 
 let mockState: GlobalState;
 
-jest.mock('components/reset_status_modal', () => () => <div/>);
-jest.mock('components/sidebar', () => () => <div data-testid='sidebar'/>);
-jest.mock('components/channel_layout/center_channel', () => () => <div/>);
-jest.mock('components/loading_screen', () => () => <div/>);
-jest.mock('components/unreads_status_handler', () => () => <div/>);
-jest.mock('components/product_notices_modal', () => () => <div/>);
-jest.mock('components/feature_toast/features/mark_all_as_read_toast', () => () => <div/>);
-jest.mock('plugins/pluggable', () => () => <div/>);
+jest.mock('components/reset_status_modal', () => () => <div />);
+jest.mock('components/sidebar', () => () => <div data-testid='sidebar' />);
+jest.mock('components/channel_layout/center_channel', () => () => <div />);
+jest.mock('components/loading_screen', () => () => <div />);
+jest.mock('components/unreads_status_handler', () => () => <div />);
+jest.mock('components/product_notices_modal', () => () => <div />);
+jest.mock('components/feature_toast/features/mark_all_as_read_toast', () => () => <div />);
+jest.mock('plugins/pluggable', () => () => <div />);
 
 jest.mock('actions/status_actions', () => ({
     addVisibleUsersInCurrentChannelAndSelfToStatusPoll: jest.fn().mockImplementation(() => () => {}),
 }));
 
 jest.mock('mattermost-redux/selectors/entities/general', () => ({
-    ...jest.requireActual('mattermost-redux/selectors/entities/general') as typeof import('mattermost-redux/selectors/entities/general'),
+    ...(jest.requireActual('mattermost-redux/selectors/entities/general') as typeof import('mattermost-redux/selectors/entities/general')),
 }));
 
 jest.mock('selectors/views/browser', () => ({
@@ -63,7 +63,7 @@ describe('ChannelController', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ChannelController shouldRenderCenterChannel={true}/>
+                <ChannelController shouldRenderCenterChannel={true} />
             </Provider>,
         );
 
@@ -80,7 +80,7 @@ describe('ChannelController', () => {
 
         renderWithContext(
             <Provider store={store}>
-                <ChannelController shouldRenderCenterChannel={true}/>
+                <ChannelController shouldRenderCenterChannel={true} />
             </Provider>,
         );
 
@@ -101,11 +101,7 @@ describe('ChannelController with the product rail', () => {
             },
         } as unknown as GlobalState;
 
-        renderWithContext(
-            <ChannelController shouldRenderCenterChannel={true}/>,
-            state,
-            {history: createMemoryHistory({initialEntries: [pathname]})},
-        );
+        renderWithContext(<ChannelController shouldRenderCenterChannel={true} />, state, {history: createMemoryHistory({initialEntries: [pathname]})});
     }
 
     it('shows the channel sidebar in Threads', () => {

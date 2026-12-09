@@ -35,9 +35,7 @@ describe('components/admin_console/permission_schemes_settings/permissions_schem
     } as any;
 
     test('should render on default data', () => {
-        renderWithContext(
-            <PermissionsSchemeSummary {...defaultProps}/>,
-        );
+        renderWithContext(<PermissionsSchemeSummary {...defaultProps} />);
         expect(screen.getByText('Test')).toBeInTheDocument();
         expect(screen.getByText('Test description')).toBeInTheDocument();
         expect(screen.getByText('Team 1')).toBeInTheDocument();

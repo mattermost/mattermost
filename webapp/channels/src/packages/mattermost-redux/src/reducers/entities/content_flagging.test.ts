@@ -119,13 +119,15 @@ describe('Reducers.ContentFlagging', () => {
             },
         });
 
-        expect(() => contentFlaggingReducer(stateWithValues, {
-            type: ContentFlaggingTypes.CONTENT_FLAGGING_REPORT_VALUE_UPDATED,
-            data: {
-                target_id: 'post-1',
-                property_values: '{',
-            },
-        })).not.toThrow();
+        expect(() =>
+            contentFlaggingReducer(stateWithValues, {
+                type: ContentFlaggingTypes.CONTENT_FLAGGING_REPORT_VALUE_UPDATED,
+                data: {
+                    target_id: 'post-1',
+                    property_values: '{',
+                },
+            }),
+        ).not.toThrow();
 
         const state = contentFlaggingReducer(stateWithValues, {
             type: ContentFlaggingTypes.CONTENT_FLAGGING_REPORT_VALUE_UPDATED,

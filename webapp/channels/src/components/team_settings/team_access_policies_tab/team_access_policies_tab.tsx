@@ -57,33 +57,35 @@ const TeamAccessPoliciesTab = ({team, accessControlSettings, setAreThereUnsavedC
         [actions, team.id],
     );
 
-    const teamDeletePolicy = useCallback(
-        (id: string) => actions.deletePolicy(id, team.id),
-        [actions, team.id],
+    const teamDeletePolicy = useCallback((id: string) => actions.deletePolicy(id, team.id), [actions, team.id]);
+
+    const policyListActions = useMemo(
+        () => ({
+            searchPolicies,
+            deletePolicy: teamDeletePolicy,
+        }),
+        [searchPolicies, teamDeletePolicy],
     );
 
-    const policyListActions = useMemo(() => ({
-        searchPolicies,
-        deletePolicy: teamDeletePolicy,
-    }), [searchPolicies, teamDeletePolicy]);
-
     // Curry team.id into all editor actions
-    const editorActions = useMemo(() => ({
-        fetchPolicy: (id: string) => actions.fetchPolicy(id, undefined, team.id),
-        createPolicy: (policy: AccessControlPolicy) => actions.createPolicy(policy, team.id),
-        deletePolicy: (id: string) => actions.deletePolicy(id, team.id),
-        searchChannels: (id: string, term: string, opts: ChannelSearchOpts) => actions.searchChannels(id, term, opts, team.id),
-        assignChannelsToAccessControlPolicy: (policyId: string, channelIds: string[]) =>
-            actions.assignChannelsToAccessControlPolicy(policyId, channelIds, team.id),
-        unassignChannelsFromAccessControlPolicy: (policyId: string, channelIds: string[]) =>
-            actions.unassignChannelsFromAccessControlPolicy(policyId, channelIds, team.id),
-        createJob: actions.createJob,
-        updateAccessControlPoliciesActive: (states: AccessControlPolicyActiveUpdate[]) =>
-            actions.updateAccessControlPoliciesActive(states, team.id),
+    const editorActions = useMemo(
+        () => ({
+            fetchPolicy: (id: string) => actions.fetchPolicy(id, undefined, team.id),
+            createPolicy: (policy: AccessControlPolicy) => actions.createPolicy(policy, team.id),
+            deletePolicy: (id: string) => actions.deletePolicy(id, team.id),
+            searchChannels: (id: string, term: string, opts: ChannelSearchOpts) => actions.searchChannels(id, term, opts, team.id),
+            assignChannelsToAccessControlPolicy: (policyId: string, channelIds: string[]) =>
+                actions.assignChannelsToAccessControlPolicy(policyId, channelIds, team.id),
+            unassignChannelsFromAccessControlPolicy: (policyId: string, channelIds: string[]) =>
+                actions.unassignChannelsFromAccessControlPolicy(policyId, channelIds, team.id),
+            createJob: actions.createJob,
+            updateAccessControlPoliciesActive: (states: AccessControlPolicyActiveUpdate[]) => actions.updateAccessControlPoliciesActive(states, team.id),
 
-    // `actions` from connect() is stable — safe to omit
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }), [team.id]);
+            // `actions` from connect() is stable — safe to omit
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }),
+        [team.id],
+    );
 
     const handlePolicySelected = useCallback((policy: AccessControlPolicy) => {
         setSelectedPolicyId(policy.id);
@@ -100,15 +102,18 @@ const TeamAccessPoliciesTab = ({team, accessControlSettings, setAreThereUnsavedC
 
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-    const handleNavigateBack = useCallback((message?: string) => {
-        setView('list');
-        setSelectedPolicyId(undefined);
-        setAreThereUnsavedChanges(false);
-        setRefreshKey((prev) => prev + 1);
-        if (message) {
-            setSuccessMessage(message);
-        }
-    }, [setAreThereUnsavedChanges]);
+    const handleNavigateBack = useCallback(
+        (message?: string) => {
+            setView('list');
+            setSelectedPolicyId(undefined);
+            setAreThereUnsavedChanges(false);
+            setRefreshKey((prev) => prev + 1);
+            if (message) {
+                setSuccessMessage(message);
+            }
+        },
+        [setAreThereUnsavedChanges],
+    );
 
     useEffect(() => {
         if (!successMessage) {
@@ -156,7 +161,7 @@ const TeamAccessPoliciesTab = ({team, accessControlSettings, setAreThereUnsavedC
                 <Button
                     emphasis='primary'
                     onClick={handleAddPolicy}
-                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                    leadingIcon={<Icon glyph={<PlusIcon />} />}
                 >
                     <FormattedMessage
                         id='team_settings.access_policies.add_policy'

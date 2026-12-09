@@ -13,7 +13,7 @@ export const LayoutModes = {
     Min: 'min',
 } as const;
 
-type LayoutMode = typeof LayoutModes[keyof typeof LayoutModes];
+type LayoutMode = (typeof LayoutModes)[keyof typeof LayoutModes];
 
 type Threshold = [minWidth: number, mode: LayoutMode];
 
@@ -48,13 +48,17 @@ function isRHSLocation(location: string): boolean {
 const useResponsiveFormattingBar = (element: HTMLDivElement | null, isRHS: boolean): LayoutMode => {
     const [layoutMode, setLayoutMode] = useState<LayoutMode>(LayoutModes.Wide);
 
-    const handleResize = useMemo(() => debounce(() => {
-        if (!element) {
-            return;
-        }
-        const thresholds = isRHS ? THRESHOLDS_RHS : THRESHOLDS_CENTER;
-        setLayoutMode(resolveLayoutMode(element.clientWidth, thresholds));
-    }, DEBOUNCE_DELAY), [element, isRHS]);
+    const handleResize = useMemo(
+        () =>
+            debounce(() => {
+                if (!element) {
+                    return;
+                }
+                const thresholds = isRHS ? THRESHOLDS_RHS : THRESHOLDS_CENTER;
+                setLayoutMode(resolveLayoutMode(element.clientWidth, thresholds));
+            }, DEBOUNCE_DELAY),
+        [element, isRHS],
+    );
 
     useLayoutEffect(() => {
         if (!element) {

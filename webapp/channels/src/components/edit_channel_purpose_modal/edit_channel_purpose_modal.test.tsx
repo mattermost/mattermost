@@ -183,12 +183,14 @@ describe('comoponents/EditChannelPurposeModal', () => {
         );
 
         const textarea = screen.getByRole('textbox');
-        textarea.dispatchEvent(new KeyboardEvent('keydown', {
-            key: Constants.KeyCodes.ENTER[0],
-            keyCode: Constants.KeyCodes.ENTER[1],
-            ctrlKey: true,
-            bubbles: true,
-        }));
+        textarea.dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: Constants.KeyCodes.ENTER[0],
+                keyCode: Constants.KeyCodes.ENTER[1],
+                ctrlKey: true,
+                bubbles: true,
+            }),
+        );
 
         expect(patchChannel).toHaveBeenCalledWith('channel_id', {purpose: 'testPurpose'});
     });
@@ -206,25 +208,30 @@ describe('comoponents/EditChannelPurposeModal', () => {
         );
 
         const textarea = screen.getByRole('textbox');
-        textarea.dispatchEvent(new KeyboardEvent('keydown', {
-            key: Constants.KeyCodes.ENTER[0],
-            keyCode: Constants.KeyCodes.ENTER[1],
-            ctrlKey: false,
-            bubbles: true,
-        }));
+        textarea.dispatchEvent(
+            new KeyboardEvent('keydown', {
+                key: Constants.KeyCodes.ENTER[0],
+                keyCode: Constants.KeyCodes.ENTER[1],
+                ctrlKey: false,
+                bubbles: true,
+            }),
+        );
 
         expect(patchChannel).toHaveBeenCalledWith('channel_id', {purpose: 'testPurpose'});
     });
 
-    testComponentForLineBreak((value: string) => (
-        <EditChannelPurposeModal
-            channel={{
-                ...channel,
-                purpose: value,
-            }}
-            ctrlSend={true}
-            onExited={jest.fn()}
-            actions={{patchChannel: jest.fn()}}
-        />
-    ), (container: HTMLElement) => (container.querySelector('textarea') as HTMLTextAreaElement)?.value ?? '');
+    testComponentForLineBreak(
+        (value: string) => (
+            <EditChannelPurposeModal
+                channel={{
+                    ...channel,
+                    purpose: value,
+                }}
+                ctrlSend={true}
+                onExited={jest.fn()}
+                actions={{patchChannel: jest.fn()}}
+            />
+        ),
+        (container: HTMLElement) => (container.querySelector('textarea') as HTMLTextAreaElement)?.value ?? '',
+    );
 });

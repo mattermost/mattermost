@@ -317,7 +317,9 @@ describe('components/integrations/bots/Bots', () => {
         );
 
         await waitFor(() => {
-            expect(screen.getByText('Some bot accounts could not be loaded, so this list may be incomplete. Refresh the page to try again.')).toBeInTheDocument();
+            expect(
+                screen.getByText('Some bot accounts could not be loaded, so this list may be incomplete. Refresh the page to try again.'),
+            ).toBeInTheDocument();
         });
 
         // The bots that did load are still rendered alongside the warning.
@@ -543,19 +545,32 @@ describe('components/integrations/bots/Bots', () => {
             const serverBots: Bot[] = [];
             for (let i = 1; i <= 201; i++) {
                 const id = `bot${String(i).padStart(3, '0')}`;
-                serverBots.push(TestHelper.getBotMock({user_id: id, owner_id: owner.id, username: id, display_name: `Bot ${i}`, delete_at: i === 150 ? 1000 : 0}));
+                serverBots.push(
+                    TestHelper.getBotMock({user_id: id, owner_id: owner.id, username: id, display_name: `Bot ${i}`, delete_at: i === 150 ? 1000 : 0}),
+                );
                 profiles[id] = TestHelper.getUserMock({id, username: id, is_bot: true});
             }
-            const advisor = TestHelper.getBotMock({user_id: 'advisor', owner_id: owner.id, username: 'mattermost-advisor', display_name: 'Advisor', delete_at: 0});
+            const advisor = TestHelper.getBotMock({
+                user_id: 'advisor',
+                owner_id: owner.id,
+                username: 'mattermost-advisor',
+                display_name: 'Advisor',
+                delete_at: 0,
+            });
             serverBots.push(advisor);
             profiles[advisor.user_id] = TestHelper.getUserMock({id: advisor.user_id, username: 'mattermost-advisor', is_bot: true});
 
-            jest.spyOn(Client4, 'getBotsIncludeDeleted').mockImplementation(async (page = 0, perPage = 200) => serverBots.slice(page * perPage, (page + 1) * perPage));
+            jest.spyOn(Client4, 'getBotsIncludeDeleted').mockImplementation(async (page = 0, perPage = 200) =>
+                serverBots.slice(page * perPage, (page + 1) * perPage),
+            );
             jest.spyOn(Client4, 'getUser').mockImplementation(async (userId: string) => profiles[userId]);
             jest.spyOn(Client4, 'getUserAccessTokensForUser').mockResolvedValue([]);
-            jest.spyOn(Client4, 'disableBot').mockImplementation(async (userId: string) => ({...serverBots.find((bot) => bot.user_id === userId)!, delete_at: 2000}));
+            jest.spyOn(Client4, 'disableBot').mockImplementation(async (userId: string) => ({
+                ...serverBots.find((bot) => bot.user_id === userId)!,
+                delete_at: 2000,
+            }));
 
-            renderWithContext(<ConnectedBots team={team}/>);
+            renderWithContext(<ConnectedBots team={team} />);
 
             expect(await screen.findByText('201 bot accounts', {}, {timeout: 5000})).toBeInTheDocument();
             expect(Client4.getBotsIncludeDeleted).toHaveBeenCalledWith(1, 200);
@@ -574,8 +589,7 @@ describe('components/integrations/bots/Bots', () => {
 
     describe('create warnings', () => {
         const LIST_PATH = `/${team.name}/integrations/bots`;
-        const withWarnings = (warnings: BotCreateWarnings) =>
-            `${BOT_CREATE_WARNINGS_PARAM}=${encodeURIComponent(serializeBotCreateWarnings(warnings) ?? '')}`;
+        const withWarnings = (warnings: BotCreateWarnings) => `${BOT_CREATE_WARNINGS_PARAM}=${encodeURIComponent(serializeBotCreateWarnings(warnings) ?? '')}`;
         const listLocation = (warnings?: BotCreateWarnings, extraSearch = '') => ({
             pathname: LIST_PATH,
             search: warnings ? `?${extraSearch}${extraSearch ? '&' : ''}${withWarnings(warnings)}` : '',

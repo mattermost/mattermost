@@ -17,11 +17,14 @@ type Props = {
 };
 
 const ColorSetting = (props: Props) => {
-    const handleChange = useCallback((color: string) => {
-        if (props.onChange) {
-            props.onChange(props.id, color);
-        }
-    }, [props.id, props.onChange]);
+    const handleChange = useCallback(
+        (color: string) => {
+            if (props.onChange) {
+                props.onChange(props.id, color);
+            }
+        },
+        [props.id, props.onChange],
+    );
 
     return (
         <Setting

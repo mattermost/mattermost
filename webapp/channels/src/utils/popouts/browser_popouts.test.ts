@@ -69,11 +69,7 @@ describe('BrowserPopouts', () => {
             const path = '/_popout/thread/team-1/thread-123';
             const result = browserPopouts.setupBrowserPopout(path);
 
-            expect(mockWindowOpen).toHaveBeenCalledWith(
-                path,
-                'thread-team-1-thread-123',
-                'popup=true,left=1120,top=100,width=800,height=880',
-            );
+            expect(mockWindowOpen).toHaveBeenCalledWith(path, 'thread-team-1-thread-123', 'popup=true,left=1120,top=100,width=800,height=880');
             expect(result).toHaveProperty('sendToPopout');
             expect(result).toHaveProperty('onMessageFromPopout');
             expect(result).toHaveProperty('onClosePopout');
@@ -485,4 +481,3 @@ describe('BrowserPopouts', () => {
         });
     });
 });
-

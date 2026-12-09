@@ -194,17 +194,9 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             }),
             () => {
                 if (useAnimationFrame) {
-                    this._scrollByCorrection = window.requestAnimationFrame(
-                        this.scrollBy(
-                            this.state.scrollOffset,
-                            scrollByValue,
-                        ),
-                    );
+                    this._scrollByCorrection = window.requestAnimationFrame(this.scrollBy(this.state.scrollOffset, scrollByValue));
                 } else {
-                    this.scrollBy(
-                        this.state.scrollOffset,
-                        scrollByValue,
-                    )();
+                    this.scrollBy(this.state.scrollOffset, scrollByValue)();
                 }
             },
         );
@@ -241,13 +233,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             return;
         }
 
-        const offsetOfItem = getOffsetForIndexAndAlignment(
-            this.props,
-            index,
-            align,
-            scrollOffset,
-            this._listMetaData,
-        );
+        const offsetOfItem = getOffsetForIndexAndAlignment(this.props, index, align, scrollOffset, this._listMetaData);
         if (!offsetOfItem) {
             const itemSize = getItemSize(this.props, index, this._listMetaData);
             if (!itemSize && this.props.scrollToFailed) {
@@ -268,16 +254,14 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         this._commitHook();
     }
 
-    getSnapshotBeforeUpdate(
-        prevProps: DynamicVirtualizedListProps,
-        prevState: State,
-    ): DynamicVirtualizedListSnapshot | null {
+    getSnapshotBeforeUpdate(prevProps: DynamicVirtualizedListProps, prevState: State): DynamicVirtualizedListSnapshot | null {
         const element = this._outerRef;
         if (!element) {
             return null;
         }
 
-        const localOlderPostsToRenderChanged = prevState.localOlderPostsToRender[0] !== this.state.localOlderPostsToRender[0] ||
+        const localOlderPostsToRenderChanged =
+            prevState.localOlderPostsToRender[0] !== this.state.localOlderPostsToRender[0] ||
             prevState.localOlderPostsToRender[1] !== this.state.localOlderPostsToRender[1];
         const itemDataChanged = prevProps.itemData !== this.props.itemData && prevState.scrolledToInitIndex;
         if (!localOlderPostsToRenderChanged && !itemDataChanged) {
@@ -286,9 +270,11 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
         // Only rows added or removed at the top change the size of rendered rows in the same commit (e.g. a post losing
         // its header), and that's when the parent compensates for the change in scroll height
-        const rowsChangedAtTop = itemDataChanged &&
+        const rowsChangedAtTop =
+            itemDataChanged &&
             prevProps.itemData[0] === this.props.itemData[0] &&
-            (prevProps.itemData.length !== this.props.itemData.length || prevProps.itemData[prevProps.itemData.length - 1] !== this.props.itemData[this.props.itemData.length - 1]);
+            (prevProps.itemData.length !== this.props.itemData.length ||
+                prevProps.itemData[prevProps.itemData.length - 1] !== this.props.itemData[this.props.itemData.length - 1]);
 
         return {
             previousScrollTop: element.scrollTop,
@@ -298,18 +284,9 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         };
     }
 
-    componentDidUpdate(
-        prevProps: DynamicVirtualizedListProps,
-        prevState: State,
-        snapshot: DynamicVirtualizedListSnapshot | null,
-    ) {
+    componentDidUpdate(prevProps: DynamicVirtualizedListProps, prevState: State, snapshot: DynamicVirtualizedListSnapshot | null) {
         if (this.state.scrolledToInitIndex) {
-            const {
-                scrollDirection,
-                scrollOffset,
-                scrollUpdateWasRequested,
-                scrollHeight,
-            } = this.state;
+            const {scrollDirection, scrollOffset, scrollUpdateWasRequested, scrollHeight} = this.state;
 
             const {
                 scrollDirection: prevScrollDirection,
@@ -353,7 +330,8 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             this._widthChange(prevProps.height, prevState.scrollOffset);
         }
 
-        if (prevState.localOlderPostsToRender[0] !== this.state.localOlderPostsToRender[0] ||
+        if (
+            prevState.localOlderPostsToRender[0] !== this.state.localOlderPostsToRender[0] ||
             prevState.localOlderPostsToRender[1] !== this.state.localOlderPostsToRender[1]
         ) {
             if (this._outerRef && snapshot) {
@@ -361,11 +339,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
                 const scrollValue = snapshot.previousScrollTop + (postlistScrollHeight - snapshot.previousScrollHeight);
 
-                this.scrollTo(
-                    scrollValue,
-                    scrollValue - snapshot.previousScrollTop,
-                    true,
-                );
+                this.scrollTo(scrollValue, scrollValue - snapshot.previousScrollTop, true);
             }
         }
     }
@@ -406,35 +380,16 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
     _callPropsCallbacks() {
         const {itemData, height} = this.props;
-        const {
-            scrollDirection,
-            scrollOffset,
-            scrollUpdateWasRequested,
-            scrollHeight,
-        } = this.state;
+        const {scrollDirection, scrollOffset, scrollUpdateWasRequested, scrollHeight} = this.state;
         const itemCount = itemData.length;
 
         if (typeof this.props.onItemsRendered === 'function') {
             if (itemCount > 0) {
-                const [
-                    overscanStartIndex,
-                    overscanStopIndex,
-                    visibleStartIndex,
-                    visibleStopIndex,
-                ] = this._getRangeToRender();
+                const [overscanStartIndex, overscanStopIndex, visibleStartIndex, visibleStopIndex] = this._getRangeToRender();
 
-                this._callOnItemsRendered(
-                    overscanStartIndex,
-                    overscanStopIndex,
-                    visibleStartIndex,
-                    visibleStopIndex,
-                );
+                this._callOnItemsRendered(overscanStartIndex, overscanStopIndex, visibleStartIndex, visibleStopIndex);
 
-                if (
-                    scrollDirection === 'backward' &&
-                    scrollOffset < 1000 &&
-                    overscanStopIndex !== itemCount - 1
-                ) {
+                if (scrollDirection === 'backward' && scrollOffset < 1000 && overscanStopIndex !== itemCount - 1) {
                     const sizeOfNextElement = getItemSize(
                         this.props,
                         overscanStopIndex + 1,
@@ -446,15 +401,9 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
                     if (!sizeOfNextElement && this.state.scrolledToInitIndex) {
                         this.setState((prevState) => {
-                            if (
-                                prevState.localOlderPostsToRender[0] !==
-                                overscanStopIndex + 1
-                            ) {
+                            if (prevState.localOlderPostsToRender[0] !== overscanStopIndex + 1) {
                                 return {
-                                    localOlderPostsToRender: [
-                                        overscanStopIndex + 1,
-                                        overscanStopIndex + 50,
-                                    ],
+                                    localOlderPostsToRender: [overscanStopIndex + 1, overscanStopIndex + 50],
                                 };
                             }
                             return null;
@@ -465,23 +414,14 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         }
 
         if (typeof this.props.onScroll === 'function') {
-            this._callOnScroll(
-                scrollDirection,
-                scrollOffset,
-                scrollUpdateWasRequested,
-                scrollHeight,
-                height,
-            );
+            this._callOnScroll(scrollDirection, scrollOffset, scrollUpdateWasRequested, scrollHeight, height);
         }
     }
 
     // This method is called after mount and update.
     // List implementations can override this method to be notified.
     _commitHook = () => {
-        if (
-            !this.state.scrolledToInitIndex &&
-            Object.keys(this._listMetaData.itemOffsetMap).length
-        ) {
+        if (!this.state.scrolledToInitIndex && Object.keys(this._listMetaData.itemOffsetMap).length) {
             const {index, position, offset} = this.props.initScrollToIndex();
             this.scrollToItem(index, position, offset);
             this.setState({
@@ -574,17 +514,13 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     };
 
     _heightChange = (prevHeight: number, prevOffset: number) => {
-        const wasAtBottom =
-            prevOffset + prevHeight >=
-            this._listMetaData.totalMeasuredSize - atBottomMargin;
+        const wasAtBottom = prevOffset + prevHeight >= this._listMetaData.totalMeasuredSize - atBottomMargin;
 
         this._keepBottomOrHeldItem(wasAtBottom);
     };
 
     _widthChange = (prevHeight: number, prevOffset: number) => {
-        const wasAtBottom =
-            prevOffset + prevHeight >=
-            this._listMetaData.totalMeasuredSize - atBottomMargin;
+        const wasAtBottom = prevOffset + prevHeight >= this._listMetaData.totalMeasuredSize - atBottomMargin;
 
         this._keepBottomOrHeldItem(wasAtBottom);
     };
@@ -615,8 +551,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     };
 
     _getRangeToRender(scrollTop = -1) {
-        const {itemData, overscanCountForward, overscanCountBackward} =
-            this.props;
+        const {itemData, overscanCountForward, overscanCountBackward} = this.props;
         const {scrollDirection, scrollOffset} = this.state;
         const itemCount = itemData.length;
 
@@ -624,17 +559,8 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             return [0, 0, 0, 0];
         }
         const scrollOffsetValue = scrollTop >= 0 ? scrollTop : scrollOffset;
-        const startIndex = getStartIndexForOffset(
-            this.props,
-            scrollOffsetValue,
-            this._listMetaData,
-        );
-        const stopIndex = getStopIndexForStartIndex(
-            this.props,
-            startIndex,
-            scrollOffsetValue,
-            this._listMetaData,
-        );
+        const startIndex = getStartIndexForOffset(this.props, scrollOffsetValue, this._listMetaData);
+        const stopIndex = getStopIndexForStartIndex(this.props, startIndex, scrollOffsetValue, this._listMetaData);
 
         // Overscan by one item in each direction so that tab/focus works.
         // If there isn't at least one extra item, tab loops back around.
@@ -645,18 +571,11 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         const minValue = Math.max(0, stopIndex - overscanBackward);
         let maxValue = Math.max(0, Math.min(itemCount - 1, startIndex + overscanForward));
 
-        while (
-            !getItemSize(this.props, maxValue, this._listMetaData) &&
-            maxValue > 0 &&
-            this._listMetaData.totalMeasuredSize > this.props.height
-        ) {
+        while (!getItemSize(this.props, maxValue, this._listMetaData) && maxValue > 0 && this._listMetaData.totalMeasuredSize > this.props.height) {
             maxValue--;
         }
 
-        if (
-            !this.state.scrolledToInitIndex &&
-            this.props.initRangeToRender.length
-        ) {
+        if (!this.state.scrolledToInitIndex && this.props.initRangeToRender.length) {
             return this.props.initRangeToRender;
         }
 
@@ -737,14 +656,9 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             return;
         }
 
-        const wasAtBottom =
-            this.props.height + previousScrollTop >=
-            this._listMetaData.totalMeasuredSize - atBottomMargin;
+        const wasAtBottom = this.props.height + previousScrollTop >= this._listMetaData.totalMeasuredSize - atBottomMargin;
 
-        if (
-            (wasAtBottom || this._keepScrollToBottom) &&
-            this.props.correctScrollToBottom
-        ) {
+        if ((wasAtBottom || this._keepScrollToBottom) && this.props.correctScrollToBottom) {
             this._generateOffsetMeasurements();
             this._scrollToBottom();
 
@@ -783,9 +697,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
                 },
                 () => {
                     this._correctedInstances++;
-                    if (
-                        this._mountingCorrections === this._correctedInstances
-                    ) {
+                    if (this._mountingCorrections === this._correctedInstances) {
                         this._correctScroll();
                     }
                 },
@@ -858,7 +770,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             return;
         }
 
-        if ((Date.now() - held.since) >= centeredItemHoldMs) {
+        if (Date.now() - held.since >= centeredItemHoldMs) {
             this._releaseCenteredItem();
             return;
         }
@@ -912,7 +824,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
             sizeBelow += itemSizeMap[itemData[i]] || 0;
         }
 
-        return sizeBelow < ((height - (itemSizeMap[held.id] || 0)) / 2) + held.offset;
+        return sizeBelow < (height - (itemSizeMap[held.id] || 0)) / 2 + held.offset;
     };
 
     // The one place that decides between keeping the held item centered and keeping the bottom.
@@ -972,9 +884,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
                 return;
             }
 
-            const atBottom =
-                element.offsetHeight + element.scrollTop >=
-                this._listMetaData.totalMeasuredSize - atBottomMargin;
+            const atBottom = element.offsetHeight + element.scrollTop >= this._listMetaData.totalMeasuredSize - atBottomMargin;
 
             this._generateOffsetMeasurements();
 
@@ -1014,8 +924,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
 
             return {
                 ...prevState,
-                scrollDirection:
-                    prevState.scrollOffset < scrollTop ? 'forward' : 'backward',
+                scrollDirection: prevState.scrollOffset < scrollTop ? 'forward' : 'backward',
                 scrollOffset: scrollTop,
                 scrollUpdateWasRequested: false,
                 scrollHeight,
@@ -1054,16 +963,9 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
         const items = [];
         if (itemCount > 0) {
             for (let index = itemCount - 1; index >= 0; index--) {
-                const {size} = getItemMetadata(
-                    this.props,
-                    index,
-                    this._listMetaData,
-                );
+                const {size} = getItemMetadata(this.props, index, this._listMetaData);
 
-                const [
-                    localOlderPostsToRenderStartIndex,
-                    localOlderPostsToRenderStopIndex,
-                ] = this.state.localOlderPostsToRender;
+                const [localOlderPostsToRenderStartIndex, localOlderPostsToRenderStopIndex] = this.state.localOlderPostsToRender;
 
                 const isItemInLocalPosts =
                     index >= localOlderPostsToRenderStartIndex &&
@@ -1076,11 +978,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
                 // It's important to read style after fetching item metadata.
                 // getItemMetadata() will clear stale styles.
                 const style = this._getItemStyle(index);
-                if (
-                    (index >= startIndex && index < stopIndex + 1) ||
-                    isItemInLocalPosts ||
-                    isLoader
-                ) {
+                if ((index >= startIndex && index < stopIndex + 1) || isItemInLocalPosts || isLoader) {
                     const item = createElement(this.props.children, {
                         data: this.props.itemData,
                         itemId,
@@ -1113,12 +1011,7 @@ export class DynamicVirtualizedList extends PureComponent<DynamicVirtualizedList
     };
 
     render() {
-        const {
-            className,
-            id,
-            style,
-            innerListStyle,
-        } = this.props;
+        const {className, id, style, innerListStyle} = this.props;
 
         const onScroll = this._onScrollVertical;
 
@@ -1177,13 +1070,7 @@ const getItemOffset = (props: DynamicVirtualizedListProps, index: number, listMe
     return getItemMetadata(props, index, listMetaData).offset;
 };
 
-const getOffsetForIndexAndAlignment = (
-    props: DynamicVirtualizedListProps,
-    index: number,
-    align: string,
-    scrollOffset: number,
-    listMetaData: ListMetadata,
-) => {
+const getOffsetForIndexAndAlignment = (props: DynamicVirtualizedListProps, index: number, align: string, scrollOffset: number, listMetaData: ListMetadata) => {
     const {height} = props;
     const itemMetadata = getItemMetadata(props, index, listMetaData);
 
@@ -1191,34 +1078,28 @@ const getOffsetForIndexAndAlignment = (
     // To ensure it reflects actual measurements instead of just estimates.
     const estimatedTotalSize = listMetaData.totalMeasuredSize;
 
-    const maxOffset = Math.max(0, (itemMetadata.offset + itemMetadata.size) - height);
+    const maxOffset = Math.max(0, itemMetadata.offset + itemMetadata.size - height);
     const minOffset = Math.max(0, itemMetadata.offset);
 
     switch (align) {
-    case 'start':
-        return minOffset;
-    case 'end':
-        return maxOffset;
-    case 'center':
-        return Math.round(((minOffset - (height / 2)) + (itemMetadata.size / 2)));
-    case 'auto':
-    default:
-        if (scrollOffset >= minOffset && scrollOffset <= maxOffset) {
-            return estimatedTotalSize - (scrollOffset + height);
-        } else if (scrollOffset - minOffset < maxOffset - scrollOffset) {
+        case 'start':
             return minOffset;
-        }
-        return maxOffset;
+        case 'end':
+            return maxOffset;
+        case 'center':
+            return Math.round(minOffset - height / 2 + itemMetadata.size / 2);
+        case 'auto':
+        default:
+            if (scrollOffset >= minOffset && scrollOffset <= maxOffset) {
+                return estimatedTotalSize - (scrollOffset + height);
+            } else if (scrollOffset - minOffset < maxOffset - scrollOffset) {
+                return minOffset;
+            }
+            return maxOffset;
     }
 };
 
-const findNearestItem = (
-    props: DynamicVirtualizedListProps,
-    listMetaData: ListMetadata,
-    high: number,
-    low: number,
-    scrollOffset: number,
-) => {
+const findNearestItem = (props: DynamicVirtualizedListProps, listMetaData: ListMetadata, high: number, low: number, scrollOffset: number) => {
     let index = low;
     while (low <= high) {
         var currentOffset = getItemMetadata(props, low, listMetaData).offset;
@@ -1246,12 +1127,7 @@ const getStartIndexForOffset = (props: DynamicVirtualizedListProps, offset: numb
     return 0;
 };
 
-const getStopIndexForStartIndex = (
-    props: DynamicVirtualizedListProps,
-    startIndex: number,
-    scrollOffset: number,
-    listMetaData: ListMetadata,
-) => {
+const getStopIndexForStartIndex = (props: DynamicVirtualizedListProps, startIndex: number, scrollOffset: number, listMetaData: ListMetadata) => {
     const {itemData} = props;
 
     let stopIndex = startIndex;

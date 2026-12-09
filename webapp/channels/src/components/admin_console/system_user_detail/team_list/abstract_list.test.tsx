@@ -18,7 +18,7 @@ jest.mock('./team_row', () => {
 
 jest.mock('./team_list_dropdown', () => {
     return function MockTeamListDropdown() {
-        return <div data-testid='team-list-dropdown'/>;
+        return <div data-testid='team-list-dropdown' />;
     };
 });
 
@@ -114,9 +114,7 @@ describe('admin_console/system_user_detail/team_list/AbstractList', () => {
     });
 
     test('should render no data', async () => {
-        const {container} = renderWithContext(
-            <AbstractList {...defaultProps}/>,
-        );
+        const {container} = renderWithContext(<AbstractList {...defaultProps} />);
 
         await waitFor(() => {
             expect(container.querySelector('.AbstractList__loading')).not.toBeInTheDocument();

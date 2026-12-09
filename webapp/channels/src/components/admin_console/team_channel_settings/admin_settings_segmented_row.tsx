@@ -30,28 +30,15 @@ type Props = {
  * Use for mutually exclusive named modes (e.g. Public / Private) until
  * Compass ships a segmented control primitive.
  */
-const AdminSettingsSegmentedRow = ({
-    id,
-    children,
-    secondaryLabel,
-    segments,
-    last,
-    disabled,
-    footer,
-    groupAriaLabel,
-}: Props): JSX.Element => (
+const AdminSettingsSegmentedRow = ({id, children, secondaryLabel, segments, last, disabled, footer, groupAriaLabel}: Props): JSX.Element => (
     <>
         <div
             className='AdminSettingsSegmentedRow'
             data-testid={id}
         >
             <div className='AdminSettingsSegmentedRow__text'>
-                <div className='AdminSettingsSegmentedRow__title'>
-                    {children}
-                </div>
-                <div className='AdminSettingsSegmentedRow__description'>
-                    {secondaryLabel}
-                </div>
+                <div className='AdminSettingsSegmentedRow__title'>{children}</div>
+                <div className='AdminSettingsSegmentedRow__description'>{secondaryLabel}</div>
             </div>
             <div
                 className='AdminSettingsSegmentedRow__segments'
@@ -83,7 +70,7 @@ const AdminSettingsSegmentedRow = ({
         {footer}
         {!last && (
             <div className='section-separator'>
-                <hr className='separator__hr'/>
+                <hr className='separator__hr' />
             </div>
         )}
     </>

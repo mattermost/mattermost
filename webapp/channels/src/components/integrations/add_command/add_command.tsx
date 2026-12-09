@@ -13,17 +13,15 @@ import type {ActionResult} from 'mattermost-redux/types/actions.js';
 import AbstractCommand from '../abstract_command';
 
 export type Props = {
-
     /**
-    * The team data
-    */
+     * The team data
+     */
     team: Team;
 
     actions: {
-
         /**
-        * The function to call to add new command
-        */
+         * The function to call to add new command
+         */
         addCommand: (command: Command) => Promise<ActionResult<Command>>;
     };
 };

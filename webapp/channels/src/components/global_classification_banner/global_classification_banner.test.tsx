@@ -128,10 +128,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([DISPLAY_BANNER_TOP], options);
         const value = makeSystemValue('opt1');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: linked, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: linked, systemValue: value}));
 
         const banner = screen.getByTestId('global-classification-banner-top');
         expect(banner).toBeInTheDocument();
@@ -144,10 +141,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([DISPLAY_BANNER_TOP], options);
         const value = makeSystemValue('opt1');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: linked, systemValue: value, featureFlagEnabled: false}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: linked, systemValue: value, featureFlagEnabled: false}));
 
         expect(screen.queryByTestId('global-classification-banner-top')).not.toBeInTheDocument();
     });
@@ -157,10 +151,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([], options);
         const value = makeSystemValue('opt1');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: linked, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: linked, systemValue: value}));
 
         expect(screen.queryByTestId('global-classification-banner-top')).not.toBeInTheDocument();
     });
@@ -169,10 +160,7 @@ describe('GlobalClassificationBanner', () => {
         const options = [{id: 'opt1', name: 'SECRET', color: '#C8102E'}];
         const linked = makeLinkedField([DISPLAY_BANNER_TOP], options);
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: linked, systemValue: null}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: linked, systemValue: null}));
 
         expect(screen.queryByTestId('global-classification-banner-top')).not.toBeInTheDocument();
     });
@@ -182,10 +170,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([DISPLAY_BANNER_TOP], options);
         const value = makeSystemValue('nonexistent_id');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: linked, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: linked, systemValue: value}));
 
         expect(screen.queryByTestId('global-classification-banner-top')).not.toBeInTheDocument();
     });
@@ -195,10 +180,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM], options);
         const value = makeSystemValue('opt1');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='bottom'/>,
-            makeState({linkedField: linked, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='bottom' />, makeState({linkedField: linked, systemValue: value}));
 
         expect(screen.getByTestId('global-classification-banner-bottom')).toBeInTheDocument();
         expect(screen.getByText('SECRET')).toBeInTheDocument();
@@ -209,10 +191,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([DISPLAY_BANNER_TOP], options);
         const value = makeSystemValue('opt1');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='bottom'/>,
-            makeState({linkedField: linked, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='bottom' />, makeState({linkedField: linked, systemValue: value}));
 
         expect(screen.queryByTestId('global-classification-banner-bottom')).not.toBeInTheDocument();
     });
@@ -222,10 +201,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([DISPLAY_BANNER_TOP, DISPLAY_BANNER_BOTTOM], options);
         const value = makeSystemValue('opt1');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: linked, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: linked, systemValue: value}));
 
         expect(screen.getByTestId('global-classification-banner-top')).toBeInTheDocument();
     });
@@ -233,19 +209,13 @@ describe('GlobalClassificationBanner', () => {
     test('does not render when linked field is not in store', () => {
         const value = makeSystemValue('opt1');
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: null, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: null, systemValue: value}));
 
         expect(screen.queryByTestId('global-classification-banner-top')).not.toBeInTheDocument();
     });
 
     test('does not render when no fields are in store', () => {
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState(),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState());
 
         expect(screen.queryByTestId('global-classification-banner-top')).not.toBeInTheDocument();
     });
@@ -258,10 +228,7 @@ describe('GlobalClassificationBanner', () => {
         const linked = makeLinkedField([DISPLAY_BANNER_TOP], options);
         const value = makeSystemValue('opt2'); // points to TOP SECRET
 
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: linked, systemValue: value}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: linked, systemValue: value}));
 
         const banner = screen.getByTestId('global-classification-banner-top');
         expect(banner).toHaveStyle({backgroundColor: '#FCE83A'});
@@ -269,10 +236,7 @@ describe('GlobalClassificationBanner', () => {
     });
 
     test('triggers bootstrap fetch for linked fields when not in store', () => {
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: null}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: null}));
 
         expect(Client4.getPropertyFields).toHaveBeenCalledWith(
             ACCESS_CONTROL_PROPERTY_GROUP,
@@ -285,14 +249,8 @@ describe('GlobalClassificationBanner', () => {
     });
 
     test('does not fetch fields or values while logged out', () => {
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: makeLinkedField([DISPLAY_BANNER_TOP]), currentUserId: ''}),
-        );
-        renderWithContext(
-            <GlobalClassificationBanner position='top'/>,
-            makeState({linkedField: null, currentUserId: ''}),
-        );
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: makeLinkedField([DISPLAY_BANNER_TOP]), currentUserId: ''}));
+        renderWithContext(<GlobalClassificationBanner position='top' />, makeState({linkedField: null, currentUserId: ''}));
 
         expect(Client4.getPropertyFields).not.toHaveBeenCalled();
         expect(Client4.getSystemPropertyValues).not.toHaveBeenCalled();

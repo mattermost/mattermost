@@ -129,9 +129,7 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
     }, [editScheduledRecap]);
 
     // Get unread channels
-    const unreadChannels = myChannels.filter((channel: Channel) =>
-        unreadChannelIds.includes(channel.id),
-    );
+    const unreadChannels = myChannels.filter((channel: Channel) => unreadChannelIds.includes(channel.id));
 
     const handleNext = useCallback(() => {
         // Clear validation errors
@@ -210,7 +208,10 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
                 // Run once: create immediate recap (existing behavior)
                 const result = await dispatch(createRecap(recapName, selectedChannelIds, selectedBotId));
                 if (result.error) {
-                    setError(result.error.message || formatMessage({id: 'recaps.modal.error.createFailed', defaultMessage: 'Failed to create recap. Please try again.'}));
+                    setError(
+                        result.error.message ||
+                            formatMessage({id: 'recaps.modal.error.createFailed', defaultMessage: 'Failed to create recap. Please try again.'}),
+                    );
                     setIsSubmitting(false);
                     return;
                 }
@@ -242,10 +243,16 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
         };
 
         try {
-            const result = isEditMode && editScheduledRecap ? await dispatch(updateScheduledRecap(editScheduledRecap.id, input)) : await dispatch(createScheduledRecap(input));
+            const result =
+                isEditMode && editScheduledRecap
+                    ? await dispatch(updateScheduledRecap(editScheduledRecap.id, input))
+                    : await dispatch(createScheduledRecap(input));
 
             if (result.error) {
-                setError(result.error.message || formatMessage({id: 'recaps.modal.error.scheduleFailed', defaultMessage: 'Failed to save scheduled recap. Please try again.'}));
+                setError(
+                    result.error.message ||
+                        formatMessage({id: 'recaps.modal.error.scheduleFailed', defaultMessage: 'Failed to save scheduled recap. Please try again.'}),
+                );
                 setIsSubmitting(false);
                 return;
             }
@@ -315,61 +322,61 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
 
     const renderStep = () => {
         switch (currentStep) {
-        case 1:
-            return (
-                <RecapConfiguration
-                    recapName={recapName}
-                    setRecapName={setRecapName}
-                    recapType={recapType}
-                    setRecapType={setRecapType}
-                    unreadChannels={unreadChannels}
-                    runOnce={runOnce}
-                    setRunOnce={setRunOnce}
-                    isEditMode={isEditMode}
-                />
-            );
-        case 2:
-            return (
-                <ChannelSelector
-                    selectedChannelIds={selectedChannelIds}
-                    setSelectedChannelIds={setSelectedChannelIds}
-                    myChannels={myChannels}
-                    unreadChannels={unreadChannels}
-                />
-            );
-        case 3: {
-            if (runOnce) {
-                // Run once: show summary
+            case 1:
                 return (
-                    <ChannelSummary
+                    <RecapConfiguration
+                        recapName={recapName}
+                        setRecapName={setRecapName}
+                        recapType={recapType}
+                        setRecapType={setRecapType}
+                        unreadChannels={unreadChannels}
+                        runOnce={runOnce}
+                        setRunOnce={setRunOnce}
+                        isEditMode={isEditMode}
+                    />
+                );
+            case 2:
+                return (
+                    <ChannelSelector
                         selectedChannelIds={selectedChannelIds}
+                        setSelectedChannelIds={setSelectedChannelIds}
                         myChannels={myChannels}
+                        unreadChannels={unreadChannels}
+                    />
+                );
+            case 3: {
+                if (runOnce) {
+                    // Run once: show summary
+                    return (
+                        <ChannelSummary
+                            selectedChannelIds={selectedChannelIds}
+                            myChannels={myChannels}
+                        />
+                    );
+                }
+
+                // Scheduled: show schedule configuration
+                // Get the selected agent's display name
+                const selectedAgent = agents.find((agent) => agent.id === selectedBotId);
+                const agentName = selectedAgent?.displayName || selectedAgent?.username || 'Copilot';
+                return (
+                    <ScheduleConfiguration
+                        daysOfWeek={daysOfWeek}
+                        setDaysOfWeek={setDaysOfWeek}
+                        timeOfDay={timeOfDay}
+                        setTimeOfDay={setTimeOfDay}
+                        timePeriod={timePeriod}
+                        setTimePeriod={setTimePeriod}
+                        customInstructions={customInstructions}
+                        setCustomInstructions={setCustomInstructions}
+                        daysError={daysError}
+                        timeError={timeError}
+                        agentName={agentName}
                     />
                 );
             }
-
-            // Scheduled: show schedule configuration
-            // Get the selected agent's display name
-            const selectedAgent = agents.find((agent) => agent.id === selectedBotId);
-            const agentName = selectedAgent?.displayName || selectedAgent?.username || 'Copilot';
-            return (
-                <ScheduleConfiguration
-                    daysOfWeek={daysOfWeek}
-                    setDaysOfWeek={setDaysOfWeek}
-                    timeOfDay={timeOfDay}
-                    setTimeOfDay={setTimeOfDay}
-                    timePeriod={timePeriod}
-                    setTimePeriod={setTimePeriod}
-                    customInstructions={customInstructions}
-                    setCustomInstructions={setCustomInstructions}
-                    daysError={daysError}
-                    timeError={timeError}
-                    agentName={agentName}
-                />
-            );
-        }
-        default:
-            return null;
+            default:
+                return null;
         }
     };
 
@@ -393,12 +400,15 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
 
     const confirmButtonText = getConfirmButtonText();
 
-    const handleBotSelect = useCallback((botId: string) => {
-        if (isEditMode) {
-            setEditSelectedBotId(botId);
-        }
-        setPreferredSelectedBotId(botId);
-    }, [isEditMode, setPreferredSelectedBotId]);
+    const handleBotSelect = useCallback(
+        (botId: string) => {
+            if (isEditMode) {
+                setEditSelectedBotId(botId);
+            }
+            setPreferredSelectedBotId(botId);
+        },
+        [isEditMode, setPreferredSelectedBotId],
+    );
 
     const handleAgentMenuToggle = useCallback((isOpen: boolean) => {
         setIsAgentMenuOpen(isOpen);
@@ -407,11 +417,12 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
     const headerText = (
         <div className='create-recap-modal-header'>
             <span>
-                {isEditMode ? formatMessage({id: 'recaps.modal.titleEdit', defaultMessage: 'Edit your recap'}) : formatMessage({id: 'recaps.modal.title', defaultMessage: 'Set up your recap'})
-                }
+                {isEditMode
+                    ? formatMessage({id: 'recaps.modal.titleEdit', defaultMessage: 'Edit your recap'})
+                    : formatMessage({id: 'recaps.modal.title', defaultMessage: 'Set up your recap'})}
             </span>
             <div className='create-recap-modal-header-actions'>
-                <RecapUsageBadge/>
+                <RecapUsageBadge />
                 <AgentDropdown
                     showLabel={true}
                     selectedBotId={selectedBotId}
@@ -448,7 +459,7 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
                         emphasis='tertiary'
                         onClick={handlePrevious}
                         disabled={isSubmitting}
-                        leadingIcon={<Icon glyph={<ChevronLeftIcon/>}/>}
+                        leadingIcon={<Icon glyph={<ChevronLeftIcon />} />}
                     >
                         {formatMessage({id: 'generic_modal.previous', defaultMessage: 'Previous'})}
                     </Button>
@@ -459,7 +470,7 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
                     onClick={handleConfirmClick}
                     disabled={!canProceed() || isSubmitting}
                     title={currentStep === 3 && runOnce && manualLimitBlockMessage ? manualLimitBlockMessage : undefined}
-                    trailingIcon={currentStep < 3 ? <Icon glyph={<ChevronRightIcon/>}/> : undefined}
+                    trailingIcon={currentStep < 3 ? <Icon glyph={<ChevronRightIcon />} /> : undefined}
                 >
                     {confirmButtonText}
                 </Button>
@@ -483,7 +494,7 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
             <div className='create-recap-modal-body'>
                 {displayedError && (
                     <div className='create-recap-modal-error'>
-                        <i className='icon icon-alert-circle-outline'/>
+                        <i className='icon icon-alert-circle-outline' />
                         <span>{displayedError}</span>
                     </div>
                 )}

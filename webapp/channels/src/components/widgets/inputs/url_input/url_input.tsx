@@ -29,20 +29,7 @@ type URLInputProps = {
     onBlur?: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => void;
 };
 
-function UrlInput({
-    base,
-    path,
-    pathInfo,
-    limit,
-    maxLength,
-    shortenLength,
-    error,
-    className,
-    readOnly,
-    helpText,
-    onChange,
-    onBlur,
-}: URLInputProps) {
+function UrlInput({base, path, pathInfo, limit, maxLength, shortenLength, error, className, readOnly, helpText, onChange, onBlur}: URLInputProps) {
     const {formatMessage} = useIntl();
 
     const [editing, setEditing] = useState(false);
@@ -101,16 +88,7 @@ function UrlInput({
     return (
         <div className={classNames('url-input-main', className)}>
             <div className='url-input-container'>
-                {isShortenedURL ? (
-                    <WithTooltip
-                        title={fullURL}
-                    >
-                        {urlInputLabel}
-                    </WithTooltip>
-
-                ) : (
-                    urlInputLabel
-                )}
+                {isShortenedURL ? <WithTooltip title={fullURL}>{urlInputLabel}</WithTooltip> : urlInputLabel}
                 {isEditing && (
                     <Input
                         data-testid='channelURLInput'
@@ -141,19 +119,17 @@ function UrlInput({
                         onKeyDown={handlePropagateKeyDown}
                     >
                         <span className='url-input-button-label'>
-                            {editing ? formatMessage({id: 'url_input.buttonLabel.done', defaultMessage: 'Done'}) : formatMessage({id: 'url_input.buttonLabel.edit', defaultMessage: 'Edit'})}
+                            {editing
+                                ? formatMessage({id: 'url_input.buttonLabel.done', defaultMessage: 'Done'})
+                                : formatMessage({id: 'url_input.buttonLabel.edit', defaultMessage: 'Edit'})}
                         </span>
                     </Button>
                 )}
             </div>
-            {helpText && (
-                <div className='url-input-help-text'>
-                    {helpText}
-                </div>
-            )}
+            {helpText && <div className='url-input-help-text'>{helpText}</div>}
             {error && (
                 <div className='url-input-error'>
-                    <i className='icon icon-alert-outline'/>
+                    <i className='icon icon-alert-outline' />
                     <span
                         id='url-input-error'
                         role='alert'

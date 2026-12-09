@@ -15,30 +15,29 @@ import SiteNameAndDescription from 'components/common/site_name_and_description'
 import CreateTeamForm from 'components/create_team/components/create_team_form';
 
 export type Props = {
-
     /*
-   * Object containing information on the current team, used to define BackButton's url
-   */
+     * Object containing information on the current team, used to define BackButton's url
+     */
     currentTeam?: Team;
 
     /*
-   * Object containing information on the current selected channel, used to define BackButton's url
-   */
+     * Object containing information on the current selected channel, used to define BackButton's url
+     */
     currentChannel?: Channel;
 
     /*
-    * String containing the custom branding's text
-    */
+     * String containing the custom branding's text
+     */
     customDescriptionText?: string;
 
     /*
-   * String containing the custom branding's Site Name
-   */
+     * String containing the custom branding's Site Name
+     */
     siteName?: string;
 
     /*
-   * Object from react-router
-   */
+     * Object from react-router
+     */
     match: {
         url: string;
     };
@@ -64,12 +63,15 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
 
     componentDidMount() {
         const {formatMessage} = this.props.intl;
-        document.title = formatMessage({
-            id: 'create_team.pageTitle',
-            defaultMessage: 'Create a team - {siteName}',
-        }, {
-            siteName: this.props.siteName || 'Mattermost',
-        });
+        document.title = formatMessage(
+            {
+                id: 'create_team.pageTitle',
+                defaultMessage: 'Create a team - {siteName}',
+            },
+            {
+                siteName: this.props.siteName || 'Mattermost',
+            },
+        );
     }
 
     public updateParent = (state: State) => {
@@ -78,13 +80,7 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
     };
 
     render() {
-        const {
-            currentChannel,
-            currentTeam,
-            customDescriptionText,
-            match,
-            siteName,
-        } = this.props;
+        const {currentChannel, currentTeam, customDescriptionText, match, siteName} = this.props;
 
         let url = '/select_team';
         if (currentTeam) {
@@ -96,8 +92,8 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
 
         return (
             <div>
-                <AnnouncementBar/>
-                <BackButton url={url}/>
+                <AnnouncementBar />
+                <BackButton url={url} />
                 <div className='col-sm-12'>
                     <div
                         className='signup-team__container'
@@ -121,8 +117,7 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
                                     )}
                                 />
 
-                                {
-                                    !this.props.useAnonymousURLs &&
+                                {!this.props.useAnonymousURLs && (
                                     <Route
                                         path={`${this.props.match.url}/team_url`}
                                         render={(props) => (
@@ -134,8 +129,8 @@ export class CreateTeam extends React.PureComponent<Props & RouteComponentProps,
                                             />
                                         )}
                                     />
-                                }
-                                <Redirect to={`${match.url}/display_name`}/>
+                                )}
+                                <Redirect to={`${match.url}/display_name`} />
                             </Switch>
                         </div>
                     </div>

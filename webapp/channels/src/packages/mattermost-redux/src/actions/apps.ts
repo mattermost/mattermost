@@ -21,11 +21,13 @@ export function fetchAppBindings(channelID: string): ActionFuncAsync<true | AppB
         const channel = getChannel(state, channelID);
         const teamID = channel?.team_id || getCurrentTeamId(state);
 
-        return dispatch(bindClientFunc({
-            clientFunc: () => Client4.getAppsBindings(channelID, teamID),
-            onSuccess: AppsTypes.RECEIVED_APP_BINDINGS,
-            onFailure: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
-        }));
+        return dispatch(
+            bindClientFunc({
+                clientFunc: () => Client4.getAppsBindings(channelID, teamID),
+                onSuccess: AppsTypes.RECEIVED_APP_BINDINGS,
+                onFailure: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
+            }),
+        );
     };
 }
 
@@ -45,10 +47,12 @@ export function fetchRHSAppsBindings(channelID: string): ActionFuncAsync {
             });
         }
 
-        return dispatch(bindClientFunc({
-            clientFunc: () => Client4.getAppsBindings(channelID, teamID),
-            onSuccess: AppsTypes.RECEIVED_APP_RHS_BINDINGS,
-            onFailure: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
-        }));
+        return dispatch(
+            bindClientFunc({
+                clientFunc: () => Client4.getAppsBindings(channelID, teamID),
+                onSuccess: AppsTypes.RECEIVED_APP_RHS_BINDINGS,
+                onFailure: AppsTypes.FAILED_TO_FETCH_APP_BINDINGS,
+            }),
+        );
     };
 }

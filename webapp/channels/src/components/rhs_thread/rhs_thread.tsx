@@ -22,12 +22,7 @@ type Props = {
     previousRhsState?: RhsState;
 };
 
-const RhsThread = ({
-    currentTeam,
-    channel,
-    selected,
-    previousRhsState,
-}: Props) => {
+const RhsThread = ({currentTeam, channel, selected, previousRhsState}: Props) => {
     const dispatch = useDispatch();
 
     useEffect(() => {
@@ -38,9 +33,7 @@ const RhsThread = ({
     }, [currentTeam, channel, dispatch]);
 
     if (selected == null || !channel) {
-        return (
-            <div/>
-        );
+        return <div />;
     }
 
     return (

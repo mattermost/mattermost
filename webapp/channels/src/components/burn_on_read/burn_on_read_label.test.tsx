@@ -15,9 +15,7 @@ describe('BurnOnReadLabel', () => {
     };
 
     it('should render correctly with duration', () => {
-        renderWithContext(
-            <BurnOnReadLabel {...defaultProps}/>,
-        );
+        renderWithContext(<BurnOnReadLabel {...defaultProps} />);
 
         expect(screen.getByText(/BURN ON READ \(10m\)/i)).toBeInTheDocument();
     });
@@ -74,9 +72,7 @@ describe('BurnOnReadLabel', () => {
     });
 
     it('should have correct CSS classes', () => {
-        const {container} = renderWithContext(
-            <BurnOnReadLabel {...defaultProps}/>,
-        );
+        const {container} = renderWithContext(<BurnOnReadLabel {...defaultProps} />);
 
         expect(container.querySelector('.BurnOnReadLabel')).toBeInTheDocument();
         expect(container.querySelector('.BurnOnReadLabel__badge')).toBeInTheDocument();

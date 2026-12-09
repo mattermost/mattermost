@@ -20,7 +20,6 @@ import ResourceTypeIcon from '../attribute_details/resource_type_icon';
 import './applies_to_card.scss';
 
 type Props = {
-
     // null means the attribute does not apply to channels.
     channelResource: ChannelResourceConfig | null;
     onChannelResourceChange: (next: ChannelResourceConfig | null) => void;
@@ -60,7 +59,17 @@ type Props = {
  * Global Attributes owns the real "Applies to" card, which does not exist yet.
  * Delete this file when it lands; ChannelsResourceRow is the part that survives.
  */
-const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResourceRemove, readOnlyResources = [], ordered, disabled, channelFieldId, attributeDisplayName, channelFieldUpdateAt}: Props) => {
+const AppliesToCard = ({
+    channelResource,
+    onChannelResourceChange,
+    onChannelResourceRemove,
+    readOnlyResources = [],
+    ordered,
+    disabled,
+    channelFieldId,
+    attributeDisplayName,
+    channelFieldUpdateAt,
+}: Props) => {
     return (
         <AdminPanel
             id='applies_to'
@@ -75,11 +84,11 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                 >
                     {readOnlyResources.map((resource) => (
                         <li key={resource.type}>
-                            <ResourceTypeIcon type={resource.type}/>
+                            <ResourceTypeIcon type={resource.type} />
                             <FormattedMessage
                                 {...messages.readOnlyResource}
                                 values={{
-                                    resource: <FormattedMessage {...resourceTypeLabels[resource.type]}/>,
+                                    resource: <FormattedMessage {...resourceTypeLabels[resource.type]} />,
                                     name: <code>{resource.name}</code>,
                                 }}
                             />
@@ -106,7 +115,7 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                     className='AppliesToCard__empty'
                     data-testid='appliesToEmpty'
                 >
-                    <FormattedMessage {...messages.empty}/>
+                    <FormattedMessage {...messages.empty} />
                 </p>
             )}
             {!channelResource && (
@@ -118,9 +127,9 @@ const AppliesToCard = ({channelResource, onChannelResourceChange, onChannelResou
                         onClick={() => onChannelResourceChange({...DEFAULT_CHANNEL_RESOURCE_CONFIG})}
                         disabled={disabled}
                         data-testid='appliesToAddResource'
-                        leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                        leadingIcon={<Icon glyph={<PlusIcon />} />}
                     >
-                        <FormattedMessage {...messages.addResource}/>
+                        <FormattedMessage {...messages.addResource} />
                     </Button>
                 </div>
             )}

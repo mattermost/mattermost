@@ -31,12 +31,7 @@ function getIsInCurrentTeam(state: GlobalState, userId: string) {
     return Boolean(teamMember) && teamMember?.delete_at === 0;
 }
 
-const ProfilePopoverAddToChannel = ({
-    handleCloseModals,
-    returnFocus,
-    user,
-    hide,
-}: Props) => {
+const ProfilePopoverAddToChannel = ({handleCloseModals, returnFocus, user, hide}: Props) => {
     const {formatMessage} = useIntl();
 
     const canManageAnyChannelMembersInCurrentTeam = useSelector((state: GlobalState) => getCanManageAnyChannelMembersInCurrentTeam(state));

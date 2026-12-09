@@ -78,19 +78,19 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
 
     private getLocalizedRole = (role: Role) => {
         switch (role) {
-        case 'system_admin':
-            return Utils.localizeMessage({id: 'admin.user_grid.system_admin', defaultMessage: 'System Admin'});
-        case 'team_admin':
-            return Utils.localizeMessage({id: 'admin.user_grid.team_admin', defaultMessage: 'Team Admin'});
-        case 'channel_admin':
-            return Utils.localizeMessage({id: 'admin.user_grid.channel_admin', defaultMessage: 'Channel Admin'});
-        case 'shared_member':
-            return Utils.localizeMessage({id: 'admin.user_grid.shared_member', defaultMessage: 'Shared Member'});
-        case 'team_user':
-        case 'channel_user':
-            return Utils.localizeMessage({id: 'admin.group_teams_and_channels_row.member', defaultMessage: 'Member'});
-        default:
-            return Utils.localizeMessage({id: 'admin.user_grid.guest', defaultMessage: 'Guest'});
+            case 'system_admin':
+                return Utils.localizeMessage({id: 'admin.user_grid.system_admin', defaultMessage: 'System Admin'});
+            case 'team_admin':
+                return Utils.localizeMessage({id: 'admin.user_grid.team_admin', defaultMessage: 'Team Admin'});
+            case 'channel_admin':
+                return Utils.localizeMessage({id: 'admin.user_grid.channel_admin', defaultMessage: 'Channel Admin'});
+            case 'shared_member':
+                return Utils.localizeMessage({id: 'admin.user_grid.shared_member', defaultMessage: 'Shared Member'});
+            case 'team_user':
+            case 'channel_user':
+                return Utils.localizeMessage({id: 'admin.group_teams_and_channels_row.member', defaultMessage: 'Member'});
+            default:
+                return Utils.localizeMessage({id: 'admin.user_grid.guest', defaultMessage: 'Guest'});
         }
     };
 
@@ -143,7 +143,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
                     >
                         <span>
                             {localizedRole}
-                            <i className='shared-user-icon icon-circle-multiple-outline'/>
+                            <i className='shared-user-icon icon-circle-multiple-outline' />
                         </span>
                     </WithTooltip>
                 </div>
@@ -159,9 +159,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
         }
 
         return (
-            <MenuWrapper
-                isDisabled={isDisabled}
-            >
+            <MenuWrapper isDisabled={isDisabled}>
                 <button
                     id={`userGridRoleDropdown_${user.username}`}
                     className='dropdown-toggle theme color--link style--none'
@@ -169,7 +167,7 @@ export default class UserGridRoleDropdown extends React.PureComponent<Props> {
                     aria-expanded='true'
                 >
                     <span>{localizedRole} </span>
-                    <DropdownIcon/>
+                    <DropdownIcon />
                 </button>
                 <Menu ariaLabel={ariaLabel}>
                     <Menu.ItemAction

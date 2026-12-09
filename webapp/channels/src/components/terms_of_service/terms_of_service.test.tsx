@@ -41,7 +41,7 @@ describe('components/terms_of_service/TermsOfService', () => {
 
     test('should render', async () => {
         const props = {...baseProps};
-        renderWithContext(<TermsOfService {...props}/>);
+        renderWithContext(<TermsOfService {...props} />);
         await waitFor(() => {
             expect(screen.getByTestId('termsOfService')).toBeInTheDocument();
         });
@@ -49,7 +49,7 @@ describe('components/terms_of_service/TermsOfService', () => {
 
     test('should call getTermsOfService on mount', () => {
         const props = {...baseProps};
-        renderWithContext(<TermsOfService {...props}/>);
+        renderWithContext(<TermsOfService {...props} />);
         expect(props.actions.getTermsOfService).toHaveBeenCalledTimes(1);
     });
 
@@ -61,7 +61,7 @@ describe('components/terms_of_service/TermsOfService', () => {
                 updateMyTermsOfServiceStatus: jest.fn().mockReturnValue(new Promise(() => {})),
             },
         };
-        renderWithContext(<TermsOfService {...props}/>);
+        renderWithContext(<TermsOfService {...props} />);
         await waitFor(() => {
             expect(screen.getByTestId('termsOfService')).toBeInTheDocument();
         });
@@ -76,7 +76,7 @@ describe('components/terms_of_service/TermsOfService', () => {
                 updateMyTermsOfServiceStatus: jest.fn().mockReturnValue(new Promise(() => {})),
             },
         };
-        renderWithContext(<TermsOfService {...props}/>);
+        renderWithContext(<TermsOfService {...props} />);
         await waitFor(() => {
             expect(screen.getByTestId('termsOfService')).toBeInTheDocument();
         });
@@ -84,7 +84,7 @@ describe('components/terms_of_service/TermsOfService', () => {
     });
 
     test('should call updateTermsOfServiceStatus on registerUserAction', async () => {
-        renderWithContext(<TermsOfService {...baseProps}/>);
+        renderWithContext(<TermsOfService {...baseProps} />);
         await waitFor(() => {
             expect(screen.getByTestId('termsOfService')).toBeInTheDocument();
         });
@@ -93,7 +93,7 @@ describe('components/terms_of_service/TermsOfService', () => {
     });
 
     test('should match state and call updateTermsOfServiceStatus on handleAcceptTerms', async () => {
-        renderWithContext(<TermsOfService {...baseProps}/>);
+        renderWithContext(<TermsOfService {...baseProps} />);
         await waitFor(() => {
             expect(screen.getByTestId('termsOfService')).toBeInTheDocument();
         });
@@ -102,7 +102,7 @@ describe('components/terms_of_service/TermsOfService', () => {
     });
 
     test('should match state and call updateTermsOfServiceStatus on handleRejectTerms', async () => {
-        renderWithContext(<TermsOfService {...baseProps}/>);
+        renderWithContext(<TermsOfService {...baseProps} />);
         await waitFor(() => {
             expect(screen.getByTestId('termsOfService')).toBeInTheDocument();
         });
@@ -111,7 +111,7 @@ describe('components/terms_of_service/TermsOfService', () => {
     });
 
     test('should call emitUserLoggedOutEvent on handleLogoutClick', async () => {
-        renderWithContext(<TermsOfService {...baseProps}/>);
+        renderWithContext(<TermsOfService {...baseProps} />);
         await waitFor(() => {
             expect(screen.getByTestId('termsOfService')).toBeInTheDocument();
         });

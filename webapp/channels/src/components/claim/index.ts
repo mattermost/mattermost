@@ -26,9 +26,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            switchLdapToEmail,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                switchLdapToEmail,
+            },
+            dispatch,
+        ),
     };
 }
 

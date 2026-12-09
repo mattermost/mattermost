@@ -13,11 +13,5 @@ export type Notice = {
     icon?: React.ReactNode;
     body: React.ReactNode;
     allowForget: boolean;
-    show?(
-        serverVersion: string,
-        config: any,
-        license: any,
-        analytics?: AnalyticsState,
-        currentChannel?: Channel,
-    ): boolean;
+    show?(serverVersion: string, config: any, license: any, analytics?: AnalyticsState, currentChannel?: Channel): boolean;
 };

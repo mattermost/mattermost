@@ -43,13 +43,16 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openModal,
-            removeUsersFromGroup,
-            addUsersToGroup,
-            archiveGroup,
-            restoreGroup,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+                removeUsersFromGroup,
+                addUsersToGroup,
+                archiveGroup,
+                restoreGroup,
+            },
+            dispatch,
+        ),
     };
 }
 

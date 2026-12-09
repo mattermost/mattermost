@@ -13,13 +13,7 @@ type CircularChartProps = {
     type: 'info' | 'warning' | 'error' | 'success';
 };
 
-const CircularChart = ({
-    value,
-    isPercentage,
-    width,
-    height,
-    type,
-}: CircularChartProps): JSX.Element => {
+const CircularChart = ({value, isPercentage, width, height, type}: CircularChartProps): JSX.Element => {
     return (
         <div className='CircularChart'>
             <svg

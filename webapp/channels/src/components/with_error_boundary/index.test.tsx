@@ -37,9 +37,7 @@ describe('withErrorBoundary', () => {
             renderFallback: renderFallbackWithRetry,
         });
 
-        render(
-            <WrappedTestComponent/>,
-        );
+        render(<WrappedTestComponent />);
 
         expect(screen.getByText('TestComponent')).toBeVisible();
     });
@@ -54,9 +52,7 @@ describe('withErrorBoundary', () => {
             renderFallback: renderFallbackWithRetry,
         });
 
-        render(
-            <WrappedTestComponent/>,
-        );
+        render(<WrappedTestComponent />);
 
         expect(screen.getByText('A rendering error occurred')).toBeVisible();
     });
@@ -74,9 +70,7 @@ describe('withErrorBoundary', () => {
             renderFallback: renderFallbackWithRetry,
         });
 
-        render(
-            <WrappedTestComponent/>,
-        );
+        render(<WrappedTestComponent />);
 
         expect(screen.getByText('A rendering error occurred')).toBeVisible();
     });
@@ -91,9 +85,7 @@ describe('withErrorBoundary', () => {
             renderFallback: renderFallbackWithRetry,
         });
 
-        render(
-            <WrappedTestComponent/>,
-        );
+        render(<WrappedTestComponent />);
 
         expect(screen.getByText('A rendering error occurred')).toBeVisible();
     });
@@ -121,9 +113,7 @@ describe('withErrorBoundary', () => {
             renderFallback: renderFallbackWithRetry,
         });
 
-        render(
-            <WrappedTestComponent/>,
-        );
+        render(<WrappedTestComponent />);
 
         expect(screen.queryByText('A rendering error occurred')).toBeVisible();
         expect(screen.queryByText('TestComponent 1,2,3')).toBeNull();

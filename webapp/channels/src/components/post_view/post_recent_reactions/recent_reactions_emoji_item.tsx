@@ -30,7 +30,7 @@ const EmojiItem = ({emoji, onItemClick, order}: Props) => {
             defaultMessage: '{emojiName} emoji',
         },
         {
-            emojiName: (emojiName).replace(/_/g, ' '),
+            emojiName: emojiName.replace(/_/g, ' '),
         },
     );
 

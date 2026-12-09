@@ -187,10 +187,11 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
     pasteBoxChange = (e: ClipboardEvent<HTMLTextAreaElement>) => {
         let text = '';
 
-        if ((window as any).clipboardData && (window as any).clipboardData.getData) { // IE
+        if ((window as any).clipboardData && (window as any).clipboardData.getData) {
+            // IE
             text = (window as any).clipboardData.getData('Text');
         } else {
-            text = e.clipboardData.getData('Text');//e.clipboardData.getData('text/plain');
+            text = e.clipboardData.getData('Text'); //e.clipboardData.getData('text/plain');
         }
 
         if (text.length === 0) {
@@ -326,7 +327,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                             className='custom-label'
                             htmlFor='codeThemeSelect'
                         >
-                            <FormattedMessage {...messages[element.id]}/>
+                            <FormattedMessage {...messages[element.id]} />
                         </label>
                         <div
                             className='input-group theme-group group--code dropdown'
@@ -369,7 +370,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     >
                         <ColorChooser
                             id={element.id}
-                            label={<FormattedMessage {...messages[element.id]}/>}
+                            label={<FormattedMessage {...messages[element.id]} />}
                             value={theme[element.id] || ''}
                             onChange={this.handleColorChange}
                         />
@@ -389,7 +390,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     >
                         <ColorChooser
                             id={element.id}
-                            label={<FormattedMessage {...messages[element.id]}/>}
+                            label={<FormattedMessage {...messages[element.id]} />}
                             value={color || ''}
                             onChange={this.handleColorChange}
                         />
@@ -403,7 +404,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                     >
                         <ColorChooser
                             id={element.id}
-                            label={<FormattedMessage {...messages[element.id]}/>}
+                            label={<FormattedMessage {...messages[element.id]} />}
                             value={theme[element.id] || ''}
                             onChange={this.handleColorChange}
                         />
@@ -574,9 +575,7 @@ export class CustomThemeChooser extends React.PureComponent<Props, State> {
                         {linkAndButtonElements}
                     </div>
                 </div>
-                <div className='row mt-3'>
-                    {pasteBox}
-                </div>
+                <div className='row mt-3'>{pasteBox}</div>
             </div>
         );
     }

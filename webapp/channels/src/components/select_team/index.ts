@@ -43,11 +43,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTeams,
-            loadRolesIfNeeded,
-            addUserToTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTeams,
+                loadRolesIfNeeded,
+                addUserToTeam,
+            },
+            dispatch,
+        ),
     };
 }
 

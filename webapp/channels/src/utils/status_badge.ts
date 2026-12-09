@@ -23,7 +23,6 @@ const statusLabels = defineMessages({
 export type StatusBadgeAvatarSize = TAvatarSizeToken | '120' | 'icon';
 
 type BadgePlacement = {
-
     /** StatusBadge size prop */
     size: StatusBadgeSize;
 
@@ -44,7 +43,6 @@ type BadgePlacement = {
  *   128px -> large (offset 4, ring 2px)
  */
 const avatarBadgePlacement: Partial<Record<StatusBadgeAvatarSize, BadgePlacement>> = {
-
     // xxs (16px): too small for a badge
     xs: {size: 'xx-small', offset: 0, ring: 1}, // 20px
     sm: {size: 'xx-small', offset: 0, ring: 1}, // 24px
@@ -89,13 +87,13 @@ export function getStatusBadgeClassName(avatarSize: StatusBadgeAvatarSize = 'inh
  */
 export function getStatusBadgeStatus(status: string): StatusBadgeStatus {
     switch (status) {
-    case 'online':
-    case 'away':
-        return status;
-    case 'dnd':
-        return 'do-not-disturb';
-    default:
-        return 'offline';
+        case 'online':
+        case 'away':
+            return status;
+        case 'dnd':
+            return 'do-not-disturb';
+        default:
+            return 'offline';
     }
 }
 

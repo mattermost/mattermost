@@ -32,7 +32,6 @@ function policyHasMaskedValues(policy: AccessControlPolicy): boolean {
 }
 
 type Props = {
-
     // The second argument reports the policy's own auto-add setting so the team
     // assignment flow can seed the team child's auto-add from the parent policy.
     // Callers that don't need it can ignore the argument.
@@ -233,15 +232,20 @@ export default function PolicyList(props: Props): JSX.Element {
             // a silent close + stale list refresh.
             const errorId = result.error.server_error_id;
             if (errorId === 'app.pap.delete_policy.masked_values') {
-                setDeleteError(intl.formatMessage({
-                    id: 'admin.access_control.delete_policy.masked_values',
-                    defaultMessage: 'You cannot delete this policy because it contains attribute values you do not have permission to view.',
-                }));
+                setDeleteError(
+                    intl.formatMessage({
+                        id: 'admin.access_control.delete_policy.masked_values',
+                        defaultMessage: 'You cannot delete this policy because it contains attribute values you do not have permission to view.',
+                    }),
+                );
             } else {
-                setDeleteError(result.error.message || intl.formatMessage({
-                    id: 'admin.access_control.delete_policy.generic_error',
-                    defaultMessage: 'Failed to delete the policy.',
-                }));
+                setDeleteError(
+                    result.error.message ||
+                        intl.formatMessage({
+                            id: 'admin.access_control.delete_policy.generic_error',
+                            defaultMessage: 'Failed to delete the policy.',
+                        }),
+                );
             }
             return;
         }
@@ -285,7 +289,7 @@ export default function PolicyList(props: Props): JSX.Element {
                                         id: `policy-menu-${policy.id}`,
                                         as: PolicyMenuTrigger,
                                         'aria-label': policyMenuLabel,
-                                        children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                                        children: <Icon glyph={<DotsVerticalIcon />} />,
                                     }}
                                     menuButtonTooltip={{
                                         text: policyMenuLabel,
@@ -304,7 +308,7 @@ export default function PolicyList(props: Props): JSX.Element {
                                                 history.push(`/admin_console/system_attributes/membership_policies/edit_policy/${policy.id}`);
                                             }
                                         }}
-                                        leadingElement={<i className='icon icon-pencil-outline'/>}
+                                        leadingElement={<i className='icon icon-pencil-outline' />}
                                         labels={
                                             <FormattedMessage
                                                 id='admin.access_control.edit'
@@ -316,7 +320,7 @@ export default function PolicyList(props: Props): JSX.Element {
                                         <Menu.Item
                                             id={`policy-menu-delete-${policy.id}`}
                                             onClick={() => initiateDelete(policy)}
-                                            leadingElement={<i className='icon icon-trash-can-outline'/>}
+                                            leadingElement={<i className='icon icon-trash-can-outline' />}
                                             labels={
                                                 <FormattedMessage
                                                     id='admin.access_control.delete'
@@ -374,9 +378,7 @@ export default function PolicyList(props: Props): JSX.Element {
         ];
 
         columns.push({
-            name: (
-                <span/>
-            ),
+            name: <span />,
             field: 'actions',
             className: 'actions-column',
             width: 1,
@@ -386,8 +388,8 @@ export default function PolicyList(props: Props): JSX.Element {
     };
 
     const getPaginationProps = () => {
-        const startCount = (page * PAGE_SIZE) + 1;
-        const endCount = (startCount + policies.length) - 1;
+        const startCount = page * PAGE_SIZE + 1;
+        const endCount = startCount + policies.length - 1;
 
         return {
             startCount,
@@ -460,16 +462,18 @@ export default function PolicyList(props: Props): JSX.Element {
             rowsContainerStyles={rowsContainerStyles}
             nextPage={nextPage}
             previousPage={previousPage}
-            extraComponent={props.showRefreshButton ? (
-                <button
-                    className='style--none policy-refresh-btn'
-                    onClick={() => fetchPolicies(search, '', true)}
-                    aria-label={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
-                    title={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
-                >
-                    <i className='icon icon-refresh'/>
-                </button>
-            ) : undefined}
+            extraComponent={
+                props.showRefreshButton ? (
+                    <button
+                        className='style--none policy-refresh-btn'
+                        onClick={() => fetchPolicies(search, '', true)}
+                        aria-label={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
+                        title={intl.formatMessage({id: 'admin.access_control.policies.refresh', defaultMessage: 'Refresh list'})}
+                    >
+                        <i className='icon icon-refresh' />
+                    </button>
+                ) : undefined
+            }
         />
     );
 
@@ -543,9 +547,9 @@ export default function PolicyList(props: Props): JSX.Element {
                     onClick={() => {
                         history.push('/admin_console/system_attributes/membership_policies/edit_policy');
                     }}
-                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                    leadingIcon={<Icon glyph={<PlusIcon />} />}
                 >
-                    <FormattedMessage {...panelMessages.addPolicy}/>
+                    <FormattedMessage {...panelMessages.addPolicy} />
                 </Button>
             }
         >

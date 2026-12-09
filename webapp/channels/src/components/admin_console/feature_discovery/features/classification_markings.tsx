@@ -21,7 +21,8 @@ const ClassificationMarkingsFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.classification_markings_feature_discovery.desc',
-                defaultMessage: 'Set up global and channel-specific classification banners with built-in presets or custom levels, ensuring that users consistently view the appropriate classification level for their workspace.',
+                defaultMessage:
+                    'Set up global and channel-specific classification banners with built-in presets or custom levels, ensuring that users consistently view the appropriate classification level for their workspace.',
             })}
             learnMoreURL='https://docs.mattermost.com/end-user-guide/collaborate/display-channel-banners.html#classification-markings'
             featureDiscoveryImage={

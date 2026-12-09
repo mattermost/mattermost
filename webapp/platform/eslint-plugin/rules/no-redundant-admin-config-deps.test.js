@@ -71,7 +71,6 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
             `,
         },
         {
-
             // Non-bool parents (fileupload) do not imply their isDisabled conditions,
             // so repeating Encrypt alongside PrivateKeyFile is intentional.
 
@@ -102,7 +101,6 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
             `,
         },
         {
-
             // Distinct regex patterns on the same helper+key are not the same condition.
 
             filename,
@@ -127,7 +125,6 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
             `,
         },
         {
-
             // Identifier parent keys must not throw during canonicalize/JSON.parse.
 
             filename,
@@ -150,7 +147,6 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
             `,
         },
         {
-
             // Non-admin_definition files are ignored
 
             filename: 'other_file.tsx',
@@ -200,9 +196,30 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
                 };
             `,
             errors: [
-                {messageId: 'redundant', data: {condition: 'stateIsFalse:"EmailSettings.SendEmailNotifications"', setting: 'EmailSettings.EmailBatchingBufferSize', parent: 'EmailSettings.EnableEmailBatching'}},
-                {messageId: 'redundant', data: {condition: 'configIsTrue:"ClusterSettings","Enable"', setting: 'EmailSettings.EmailBatchingBufferSize', parent: 'EmailSettings.EnableEmailBatching'}},
-                {messageId: 'redundant', data: {condition: 'configIsFalse:"ServiceSettings","SiteURL"', setting: 'EmailSettings.EmailBatchingBufferSize', parent: 'EmailSettings.EnableEmailBatching'}},
+                {
+                    messageId: 'redundant',
+                    data: {
+                        condition: 'stateIsFalse:"EmailSettings.SendEmailNotifications"',
+                        setting: 'EmailSettings.EmailBatchingBufferSize',
+                        parent: 'EmailSettings.EnableEmailBatching',
+                    },
+                },
+                {
+                    messageId: 'redundant',
+                    data: {
+                        condition: 'configIsTrue:"ClusterSettings","Enable"',
+                        setting: 'EmailSettings.EmailBatchingBufferSize',
+                        parent: 'EmailSettings.EnableEmailBatching',
+                    },
+                },
+                {
+                    messageId: 'redundant',
+                    data: {
+                        condition: 'configIsFalse:"ServiceSettings","SiteURL"',
+                        setting: 'EmailSettings.EmailBatchingBufferSize',
+                        parent: 'EmailSettings.EnableEmailBatching',
+                    },
+                },
             ],
         },
         {
@@ -236,11 +253,17 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
                 };
             `,
             errors: [
-                {messageId: 'redundant', data: {condition: 'stateIsFalse:"ServiceSettings.EnableOAuthServiceProvider"', setting: 'ServiceSettings.DCRRedirectURIAllowlist', parent: 'ServiceSettings.EnableDynamicClientRegistration'}},
+                {
+                    messageId: 'redundant',
+                    data: {
+                        condition: 'stateIsFalse:"ServiceSettings.EnableOAuthServiceProvider"',
+                        setting: 'ServiceSettings.DCRRedirectURIAllowlist',
+                        parent: 'ServiceSettings.EnableDynamicClientRegistration',
+                    },
+                },
             ],
         },
         {
-
             // Bool parent Encrypt implies Enable; PrivateKeyFile should not repeat Enable
 
             filename,
@@ -264,11 +287,13 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
                 };
             `,
             errors: [
-                {messageId: 'redundant', data: {condition: 'stateIsFalse:"SamlSettings.Enable"', setting: 'SamlSettings.PrivateKeyFile', parent: 'SamlSettings.Encrypt'}},
+                {
+                    messageId: 'redundant',
+                    data: {condition: 'stateIsFalse:"SamlSettings.Enable"', setting: 'SamlSettings.PrivateKeyFile', parent: 'SamlSettings.Encrypt'},
+                },
             ],
         },
         {
-
             // Grandparent listed before parent: still attribute to the closest parent (Mid),
             // not Root, after the full tree is built.
 
@@ -302,13 +327,21 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
                 };
             `,
             errors: [
-                {messageId: 'redundant', data: {condition: 'configIsTrue:"ClusterSettings","Enable"', setting: 'FeatureSettings.Mid', parent: 'FeatureSettings.Root'}},
-                {messageId: 'redundant', data: {condition: 'stateIsFalse:"FeatureSettings.Root"', setting: 'FeatureSettings.Leaf', parent: 'FeatureSettings.Mid'}},
-                {messageId: 'redundant', data: {condition: 'configIsTrue:"ClusterSettings","Enable"', setting: 'FeatureSettings.Leaf', parent: 'FeatureSettings.Mid'}},
+                {
+                    messageId: 'redundant',
+                    data: {condition: 'configIsTrue:"ClusterSettings","Enable"', setting: 'FeatureSettings.Mid', parent: 'FeatureSettings.Root'},
+                },
+                {
+                    messageId: 'redundant',
+                    data: {condition: 'stateIsFalse:"FeatureSettings.Root"', setting: 'FeatureSettings.Leaf', parent: 'FeatureSettings.Mid'},
+                },
+                {
+                    messageId: 'redundant',
+                    data: {condition: 'configIsTrue:"ClusterSettings","Enable"', setting: 'FeatureSettings.Leaf', parent: 'FeatureSettings.Mid'},
+                },
             ],
         },
         {
-
             // Same regex on parent and child is redundant; distinct patterns are not.
 
             filename,
@@ -332,7 +365,14 @@ ruleTester.run('no-redundant-admin-config-deps', rule, {
                 };
             `,
             errors: [
-                {messageId: 'redundant', data: {condition: 'stateMatches:"SupportSettings.ReportAProblemType",re:"link":""', setting: 'SupportSettings.Mail', parent: 'SupportSettings.Enable'}},
+                {
+                    messageId: 'redundant',
+                    data: {
+                        condition: 'stateMatches:"SupportSettings.ReportAProblemType",re:"link":""',
+                        setting: 'SupportSettings.Mail',
+                        parent: 'SupportSettings.Enable',
+                    },
+                },
             ],
         },
     ],

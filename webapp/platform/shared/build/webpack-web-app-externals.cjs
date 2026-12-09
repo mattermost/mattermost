@@ -20,7 +20,7 @@ function webAppExternals() {
     return [
         windowExternals,
         ({request}, callback) => {
-            if ((/^@mattermost\/shared\//).test(request)) {
+            if (/^@mattermost\/shared\//.test(request)) {
                 return callback(null, `promise globalThis.loadSharedDependency('${request}')`);
             }
 

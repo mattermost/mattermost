@@ -12,19 +12,23 @@ describe('/components/common/RadioButtonGroup', () => {
     const baseProps = {
         id: 'test-string',
         value: 'value2',
-        values: [{key: 'key1', value: 'value1'}, {key: 'key2', value: 'value2'}, {key: 'key3', value: 'value3'}],
+        values: [
+            {key: 'key1', value: 'value1'},
+            {key: 'key2', value: 'value2'},
+            {key: 'key3', value: 'value3'},
+        ],
         onChange,
     };
 
     test('test radio button group input lenght is as expected', () => {
-        render(<RadioButtonGroup {...baseProps}/>);
+        render(<RadioButtonGroup {...baseProps} />);
         const buttons = screen.getAllByRole('radio');
 
         expect(buttons.length).toBe(3);
     });
 
     test('test radio button group onChange function', async () => {
-        render(<RadioButtonGroup {...baseProps}/>);
+        render(<RadioButtonGroup {...baseProps} />);
 
         const buttons = screen.getAllByRole('radio');
         await userEvent.click(buttons[0]);

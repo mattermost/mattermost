@@ -33,17 +33,17 @@ describe('Actions.Integrations', () => {
     });
 
     it('createIncomingHook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/incoming').
-            reply(201, TestHelper.testIncomingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/incoming').reply(201, TestHelper.testIncomingHook());
 
-        const created = (await store.dispatch(Actions.createIncomingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                display_name: 'test',
-                description: 'test',
-            } as IncomingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createIncomingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    display_name: 'test',
+                    description: 'test',
+                } as IncomingWebhook),
+            )
+        ).data!;
 
         const state = store.getState();
 
@@ -53,21 +53,19 @@ describe('Actions.Integrations', () => {
     });
 
     it('getIncomingWebhook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/incoming').
-            reply(201, TestHelper.testIncomingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/incoming').reply(201, TestHelper.testIncomingHook());
 
-        const created = (await store.dispatch(Actions.createIncomingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                display_name: 'test',
-                description: 'test',
-            } as IncomingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createIncomingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    display_name: 'test',
+                    description: 'test',
+                } as IncomingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/hooks/incoming/${created.id}`).
-            reply(200, created);
+        nock(Client4.getBaseRoute()).get(`/hooks/incoming/${created.id}`).reply(200, created);
 
         await store.dispatch(Actions.getIncomingHook(created.id));
         const state = store.getState();
@@ -78,23 +76,20 @@ describe('Actions.Integrations', () => {
     });
 
     it('getIncomingWebhooks', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/incoming').
-            reply(201, TestHelper.testIncomingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/incoming').reply(201, TestHelper.testIncomingHook());
 
-        const created = (await store.dispatch(Actions.createIncomingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                display_name: 'test',
-                description: 'test',
-            } as IncomingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createIncomingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    display_name: 'test',
+                    description: 'test',
+                } as IncomingWebhook),
+            )
+        ).data!;
 
         /* Test with include_total_count being set to false */
-        nock(Client4.getBaseRoute()).
-            get('/hooks/incoming').
-            query(true).
-            reply(200, [created]);
+        nock(Client4.getBaseRoute()).get('/hooks/incoming').query(true).reply(200, [created]);
 
         const response = await store.dispatch(Actions.getIncomingHooks(TestHelper.basicTeam!.id));
         expect(response.data).toBeTruthy();
@@ -106,10 +101,10 @@ describe('Actions.Integrations', () => {
         expect(hooks[created.id]).toBeTruthy();
 
         /* Test with include_total_count being set to true */
-        nock(Client4.getBaseRoute()).
-            get('/hooks/incoming').
-            query(true).
-            reply(200, {incoming_webhooks: [created], total_count: 1});
+        nock(Client4.getBaseRoute())
+            .get('/hooks/incoming')
+            .query(true)
+            .reply(200, {incoming_webhooks: [created], total_count: 1});
 
         const responseWithCount = await store.dispatch(Actions.getIncomingHooks(TestHelper.basicTeam!.id, 0, 10, true));
         expect((responseWithCount.data as IncomingWebhooksWithCount).incoming_webhooks).toBeTruthy();
@@ -118,21 +113,19 @@ describe('Actions.Integrations', () => {
     });
 
     it('removeIncomingHook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/incoming').
-            reply(201, TestHelper.testIncomingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/incoming').reply(201, TestHelper.testIncomingHook());
 
-        const created = (await store.dispatch(Actions.createIncomingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                display_name: 'test',
-                description: 'test',
-            } as IncomingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createIncomingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    display_name: 'test',
+                    description: 'test',
+                } as IncomingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/hooks/incoming/${created.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/hooks/incoming/${created.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removeIncomingHook(created.id));
         const state = store.getState();
@@ -142,24 +135,22 @@ describe('Actions.Integrations', () => {
     });
 
     it('updateIncomingHook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/incoming').
-            reply(201, TestHelper.testIncomingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/incoming').reply(201, TestHelper.testIncomingHook());
 
-        const created = (await store.dispatch(Actions.createIncomingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                display_name: 'test',
-                description: 'test',
-            } as IncomingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createIncomingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    display_name: 'test',
+                    description: 'test',
+                } as IncomingWebhook),
+            )
+        ).data!;
 
         const updated = {...created};
         updated.display_name = 'test2';
 
-        nock(Client4.getBaseRoute()).
-            put(`/hooks/incoming/${created.id}`).
-            reply(200, updated);
+        nock(Client4.getBaseRoute()).put(`/hooks/incoming/${created.id}`).reply(200, updated);
         await store.dispatch(Actions.updateIncomingHook(updated));
         const state = store.getState();
 
@@ -169,19 +160,19 @@ describe('Actions.Integrations', () => {
     });
 
     it('createOutgoingHook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, TestHelper.testOutgoingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/outgoing').reply(201, TestHelper.testOutgoingHook());
 
-        const created = (await store.dispatch(Actions.createOutgoingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'test',
-                trigger_words: [TestHelper.generateId()],
-                callback_urls: ['http://localhost/notarealendpoint'],
-            } as OutgoingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createOutgoingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'test',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://localhost/notarealendpoint'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
         const state = store.getState();
 
@@ -191,23 +182,21 @@ describe('Actions.Integrations', () => {
     });
 
     it('getOutgoingWebhook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, TestHelper.testOutgoingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/outgoing').reply(201, TestHelper.testOutgoingHook());
 
-        const created = (await store.dispatch(Actions.createOutgoingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'test',
-                trigger_words: [TestHelper.generateId()],
-                callback_urls: ['http://localhost/notarealendpoint'],
-            } as OutgoingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createOutgoingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'test',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://localhost/notarealendpoint'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/hooks/outgoing/${created.id}`).
-            reply(200, TestHelper.testOutgoingHook());
+        nock(Client4.getBaseRoute()).get(`/hooks/outgoing/${created.id}`).reply(200, TestHelper.testOutgoingHook());
 
         await store.dispatch(Actions.getOutgoingHook(created.id));
         const state = store.getState();
@@ -218,24 +207,21 @@ describe('Actions.Integrations', () => {
     });
 
     it('getOutgoingWebhooks', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, TestHelper.testOutgoingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/outgoing').reply(201, TestHelper.testOutgoingHook());
 
-        const created = (await store.dispatch(Actions.createOutgoingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'test',
-                trigger_words: [TestHelper.generateId()],
-                callback_urls: ['http://localhost/notarealendpoint'],
-            } as OutgoingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createOutgoingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'test',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://localhost/notarealendpoint'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            get('/hooks/outgoing').
-            query(true).
-            reply(200, [TestHelper.testOutgoingHook()]);
+        nock(Client4.getBaseRoute()).get('/hooks/outgoing').query(true).reply(200, [TestHelper.testOutgoingHook()]);
 
         await store.dispatch(Actions.getOutgoingHooks(TestHelper.basicChannel!.id));
         const state = store.getState();
@@ -246,23 +232,21 @@ describe('Actions.Integrations', () => {
     });
 
     it('removeOutgoingHook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, TestHelper.testOutgoingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/outgoing').reply(201, TestHelper.testOutgoingHook());
 
-        const created = (await store.dispatch(Actions.createOutgoingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'test',
-                trigger_words: [TestHelper.generateId()],
-                callback_urls: ['http://localhost/notarealendpoint'],
-            } as OutgoingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createOutgoingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'test',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://localhost/notarealendpoint'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/hooks/outgoing/${created.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/hooks/outgoing/${created.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removeOutgoingHook(created.id));
         const state = store.getState();
@@ -272,25 +256,23 @@ describe('Actions.Integrations', () => {
     });
 
     it('updateOutgoingHook', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, TestHelper.testOutgoingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/outgoing').reply(201, TestHelper.testOutgoingHook());
 
-        const created = (await store.dispatch(Actions.createOutgoingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'test',
-                trigger_words: [TestHelper.generateId()],
-                callback_urls: ['http://localhost/notarealendpoint'],
-            } as OutgoingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createOutgoingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'test',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://localhost/notarealendpoint'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
         const updated = {...created};
         updated.display_name = 'test2';
-        nock(Client4.getBaseRoute()).
-            put(`/hooks/outgoing/${created.id}`).
-            reply(200, updated);
+        nock(Client4.getBaseRoute()).put(`/hooks/outgoing/${created.id}`).reply(200, updated);
         await store.dispatch(Actions.updateOutgoingHook(updated));
         const state = store.getState();
 
@@ -300,23 +282,23 @@ describe('Actions.Integrations', () => {
     });
 
     it('regenOutgoingHookToken', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, TestHelper.testOutgoingHook());
+        nock(Client4.getBaseRoute()).post('/hooks/outgoing').reply(201, TestHelper.testOutgoingHook());
 
-        const created = (await store.dispatch(Actions.createOutgoingHook(
-            {
-                channel_id: TestHelper.basicChannel!.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'test',
-                trigger_words: [TestHelper.generateId()],
-                callback_urls: ['http://localhost/notarealendpoint'],
-            } as OutgoingWebhook,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createOutgoingHook({
+                    channel_id: TestHelper.basicChannel!.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'test',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://localhost/notarealendpoint'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            post(`/hooks/outgoing/${created.id}/regen_token`).
-            reply(200, {...created, token: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post(`/hooks/outgoing/${created.id}/regen_token`)
+            .reply(200, {...created, token: TestHelper.generateId()});
         await store.dispatch(Actions.regenOutgoingHookToken(created.id));
         const state = store.getState();
 
@@ -330,34 +312,29 @@ describe('Actions.Integrations', () => {
         const noSystemCommands = store.getState().entities.integrations.systemCommands;
         expect(Object.keys({...noTeamCommands, ...noSystemCommands}).length).toEqual(0);
 
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
         const teamCommand = TestHelper.testCommand(team.id);
 
-        nock(Client4.getBaseRoute()).
-            post('/commands').
-            reply(201, {...teamCommand, token: TestHelper.generateId(), id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/commands')
+            .reply(201, {...teamCommand, token: TestHelper.generateId(), id: TestHelper.generateId()});
 
-        const created = (await store.dispatch(Actions.addCommand(
-            teamCommand,
-        ))).data!;
+        const created = (await store.dispatch(Actions.addCommand(teamCommand))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get('/commands').
-            query(true).
-            reply(200, [created, {
-                trigger: 'system-command',
-            }]);
+        nock(Client4.getBaseRoute())
+            .get('/commands')
+            .query(true)
+            .reply(200, [
+                created,
+                {
+                    trigger: 'system-command',
+                },
+            ]);
 
-        await store.dispatch(Actions.getCommands(
-            team.id,
-        ));
+        await store.dispatch(Actions.getCommands(team.id));
         const teamCommands = store.getState().entities.integrations.commands;
         const executableCommands = store.getState().entities.integrations.executableCommands;
         expect(Object.keys({...teamCommands, ...executableCommands}).length).toBeTruthy();
@@ -368,77 +345,56 @@ describe('Actions.Integrations', () => {
         const noSystemCommands = store.getState().entities.integrations.systemCommands;
         expect(Object.keys({...noTeamCommands, ...noSystemCommands}).length).toEqual(0);
 
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
         const teamCommandWithAutocomplete = TestHelper.testCommand(team.id);
 
-        nock(Client4.getBaseRoute()).
-            post('/commands').
-            reply(201, {...teamCommandWithAutocomplete, token: TestHelper.generateId(), id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/commands')
+            .reply(201, {...teamCommandWithAutocomplete, token: TestHelper.generateId(), id: TestHelper.generateId()});
 
-        const createdWithAutocomplete = (await store.dispatch(Actions.addCommand(
-            teamCommandWithAutocomplete,
-        ))).data!;
+        const createdWithAutocomplete = (await store.dispatch(Actions.addCommand(teamCommandWithAutocomplete))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/teams/${team.id}/commands/autocomplete`).
-            query(true).
-            reply(200, [createdWithAutocomplete, {
-                trigger: 'system-command',
-            }]);
+        nock(Client4.getBaseRoute())
+            .get(`/teams/${team.id}/commands/autocomplete`)
+            .query(true)
+            .reply(200, [
+                createdWithAutocomplete,
+                {
+                    trigger: 'system-command',
+                },
+            ]);
 
-        await store.dispatch(Actions.getAutocompleteCommands(
-            team.id,
-        ));
+        await store.dispatch(Actions.getAutocompleteCommands(team.id));
         const teamCommands = store.getState().entities.integrations.commands;
         const systemCommands = store.getState().entities.integrations.systemCommands;
         expect(Object.keys({...teamCommands, ...systemCommands}).length).toEqual(2);
     });
 
     it('getCustomTeamCommands', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get('/commands').
-            query(true).
-            reply(200, []);
+        nock(Client4.getBaseRoute()).get('/commands').query(true).reply(200, []);
 
-        await store.dispatch(Actions.getCustomTeamCommands(
-            team.id,
-        ));
+        await store.dispatch(Actions.getCustomTeamCommands(team.id));
         const noCommands = store.getState().entities.integrations.commands;
         expect(Object.keys(noCommands).length).toEqual(0);
 
         const command = TestHelper.testCommand(team.id);
 
-        nock(Client4.getBaseRoute()).
-            post('/commands').
-            reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/commands')
+            .reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
 
-        const created = (await store.dispatch(Actions.addCommand(
-            command,
-        ))).data!;
+        const created = (await store.dispatch(Actions.addCommand(command))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get('/commands').
-            query(true).
-            reply(200, []);
+        nock(Client4.getBaseRoute()).get('/commands').query(true).reply(200, []);
 
-        await store.dispatch(Actions.getCustomTeamCommands(
-            team.id,
-        ));
+        await store.dispatch(Actions.getCustomTeamCommands(team.id));
         const {commands} = store.getState().entities.integrations;
         expect(commands[created.id]).toBeTruthy();
         expect(Object.keys(commands).length).toEqual(1);
@@ -448,40 +404,30 @@ describe('Actions.Integrations', () => {
     });
 
     it('executeCommand', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
         const args = {
             channel_id: TestHelper.basicChannel!.id,
             team_id: team.id,
         };
 
-        nock(Client4.getBaseRoute()).
-            post('/commands/execute').
-            reply(200, []);
+        nock(Client4.getBaseRoute()).post('/commands/execute').reply(200, []);
 
         await store.dispatch(Actions.executeCommand('/echo message 5', args));
     });
 
     it('addCommand', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
         const expected = TestHelper.testCommand(team.id);
 
-        nock(Client4.getBaseRoute()).
-            post('/commands').
-            reply(201, {...expected, token: TestHelper.generateId(), id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/commands')
+            .reply(201, {...expected, token: TestHelper.generateId(), id: TestHelper.generateId()});
 
         const created = (await store.dispatch(Actions.addCommand(expected))).data!;
 
@@ -507,31 +453,23 @@ describe('Actions.Integrations', () => {
     });
 
     it('regenCommandToken', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
         const command = TestHelper.testCommand(team.id);
 
-        nock(Client4.getBaseRoute()).
-            post('/commands').
-            reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/commands')
+            .reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
 
-        const created = (await store.dispatch(Actions.addCommand(
-            command,
-        ))).data!;
+        const created = (await store.dispatch(Actions.addCommand(command))).data!;
 
-        nock(Client4.getBaseRoute()).
-            put(`/commands/${created.id}/regen_token`).
-            reply(200, {...created, token: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .put(`/commands/${created.id}/regen_token`)
+            .reply(200, {...created, token: TestHelper.generateId()});
 
-        await store.dispatch(Actions.regenCommandToken(
-            created.id,
-        ));
+        await store.dispatch(Actions.regenCommandToken(created.id));
         const {commands} = store.getState().entities.integrations;
         expect(commands[created.id]).toBeTruthy();
         const updated = commands[created.id];
@@ -556,23 +494,17 @@ describe('Actions.Integrations', () => {
     });
 
     it('editCommand', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
         const command = TestHelper.testCommand(team.id);
 
-        nock(Client4.getBaseRoute()).
-            post('/commands').
-            reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/commands')
+            .reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
 
-        const created = (await store.dispatch(Actions.addCommand(
-            command,
-        ))).data!;
+        const created = (await store.dispatch(Actions.addCommand(command))).data!;
 
         const expected = Object.assign({}, created);
         expected.trigger = 'modified';
@@ -580,13 +512,11 @@ describe('Actions.Integrations', () => {
         expected.username = 'modified';
         expected.auto_complete = false;
 
-        nock(Client4.getBaseRoute()).
-            put(`/commands/${expected.id}`).
-            reply(200, {...expected, update_at: 123});
+        nock(Client4.getBaseRoute())
+            .put(`/commands/${expected.id}`)
+            .reply(200, {...expected, update_at: 123});
 
-        await store.dispatch(Actions.editCommand(
-            expected,
-        ));
+        await store.dispatch(Actions.editCommand(expected));
         const {commands} = store.getState().entities.integrations;
         expect(commands[created.id]).toBeTruthy();
         const actual = commands[created.id];
@@ -597,39 +527,27 @@ describe('Actions.Integrations', () => {
     });
 
     it('deleteCommand', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/teams').
-            reply(201, TestHelper.fakeTeamWithId());
+        nock(Client4.getBaseRoute()).post('/teams').reply(201, TestHelper.fakeTeamWithId());
 
-        const team = (await store.dispatch(TeamsActions.createTeam(
-            TestHelper.fakeTeam(),
-        ))).data!;
+        const team = (await store.dispatch(TeamsActions.createTeam(TestHelper.fakeTeam()))).data!;
 
         const command = TestHelper.testCommand(team.id);
 
-        nock(Client4.getBaseRoute()).
-            post('/commands').
-            reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post('/commands')
+            .reply(201, {...command, token: TestHelper.generateId(), id: TestHelper.generateId()});
 
-        const created = (await store.dispatch(Actions.addCommand(
-            command,
-        ))).data!;
+        const created = (await store.dispatch(Actions.addCommand(command))).data!;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/commands/${created.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/commands/${created.id}`).reply(200, OK_RESPONSE);
 
-        await store.dispatch(Actions.deleteCommand(
-            created.id,
-        ));
+        await store.dispatch(Actions.deleteCommand(created.id));
         const {commands} = store.getState().entities.integrations;
         expect(!commands[created.id]).toBeTruthy();
     });
 
     it('addOAuthApp', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/oauth/apps').
-            reply(201, TestHelper.fakeOAuthAppWithId());
+        nock(Client4.getBaseRoute()).post('/oauth/apps').reply(201, TestHelper.fakeOAuthAppWithId());
 
         const created = (await store.dispatch(Actions.addOAuthApp(TestHelper.fakeOAuthApp()))).data!;
 
@@ -638,15 +556,11 @@ describe('Actions.Integrations', () => {
     });
 
     it('getOAuthApp', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/oauth/apps').
-            reply(201, TestHelper.fakeOAuthAppWithId());
+        nock(Client4.getBaseRoute()).post('/oauth/apps').reply(201, TestHelper.fakeOAuthAppWithId());
 
         const created = (await store.dispatch(Actions.addOAuthApp(TestHelper.fakeOAuthApp()))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/oauth/apps/${created.id}`).
-            reply(200, created);
+        nock(Client4.getBaseRoute()).get(`/oauth/apps/${created.id}`).reply(200, created);
 
         await store.dispatch(Actions.getOAuthApp(created.id));
         const {oauthApps} = store.getState().entities.integrations;
@@ -654,9 +568,7 @@ describe('Actions.Integrations', () => {
     });
 
     it('editOAuthApp', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/oauth/apps').
-            reply(201, TestHelper.fakeOAuthAppWithId());
+        nock(Client4.getBaseRoute()).post('/oauth/apps').reply(201, TestHelper.fakeOAuthAppWithId());
 
         const created = (await store.dispatch(Actions.addOAuthApp(TestHelper.fakeOAuthApp()))).data!;
 
@@ -670,8 +582,7 @@ describe('Actions.Integrations', () => {
 
         const nockReply = Object.assign({}, expected);
         nockReply.update_at += 1;
-        nock(Client4.getBaseRoute()).
-            put(`/oauth/apps/${created.id}`).reply(200, nockReply);
+        nock(Client4.getBaseRoute()).put(`/oauth/apps/${created.id}`).reply(200, nockReply);
 
         await store.dispatch(Actions.editOAuthApp(expected));
         const {oauthApps} = store.getState().entities.integrations;
@@ -687,16 +598,12 @@ describe('Actions.Integrations', () => {
     });
 
     it('getOAuthApps', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/oauth/apps').
-            reply(201, TestHelper.fakeOAuthAppWithId());
+        nock(Client4.getBaseRoute()).post('/oauth/apps').reply(201, TestHelper.fakeOAuthAppWithId());
 
         const created = (await store.dispatch(Actions.addOAuthApp(TestHelper.fakeOAuthApp()))).data!;
 
         const user = TestHelper.basicUser;
-        nock(Client4.getBaseRoute()).
-            get(`/users/${user!.id}/oauth/apps/authorized`).
-            reply(200, [created]);
+        nock(Client4.getBaseRoute()).get(`/users/${user!.id}/oauth/apps/authorized`).reply(200, [created]);
 
         await store.dispatch(Actions.getAuthorizedOAuthApps());
         const {oauthApps} = store.getState().entities.integrations;
@@ -704,15 +611,11 @@ describe('Actions.Integrations', () => {
     });
 
     it('deleteOAuthApp', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/oauth/apps').
-            reply(201, TestHelper.fakeOAuthAppWithId());
+        nock(Client4.getBaseRoute()).post('/oauth/apps').reply(201, TestHelper.fakeOAuthAppWithId());
 
         const created = (await store.dispatch(Actions.addOAuthApp(TestHelper.fakeOAuthApp()))).data!;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/oauth/apps/${created.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/oauth/apps/${created.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.deleteOAuthApp(created.id));
         const {oauthApps} = store.getState().entities.integrations;
@@ -720,15 +623,13 @@ describe('Actions.Integrations', () => {
     });
 
     it('regenOAuthAppSecret', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/oauth/apps').
-            reply(201, TestHelper.fakeOAuthAppWithId());
+        nock(Client4.getBaseRoute()).post('/oauth/apps').reply(201, TestHelper.fakeOAuthAppWithId());
 
         const created = (await store.dispatch(Actions.addOAuthApp(TestHelper.fakeOAuthApp()))).data!;
 
-        nock(Client4.getBaseRoute()).
-            post(`/oauth/apps/${created.id}/regen_secret`).
-            reply(200, {...created, client_secret: TestHelper.generateId()});
+        nock(Client4.getBaseRoute())
+            .post(`/oauth/apps/${created.id}/regen_secret`)
+            .reply(200, {...created, client_secret: TestHelper.generateId()});
 
         await store.dispatch(Actions.regenOAuthAppSecret(created.id));
         const {oauthApps} = store.getState().entities.integrations;
@@ -736,9 +637,9 @@ describe('Actions.Integrations', () => {
     });
 
     it('submitInteractiveDialogError', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/actions/dialogs/submit').
-            reply(200, {errors: {name: 'some error'}});
+        nock(Client4.getBaseRoute())
+            .post('/actions/dialogs/submit')
+            .reply(200, {errors: {name: 'some error'}});
 
         const submit: DialogSubmission = {
             url: 'https://mattermost.com',
@@ -770,9 +671,7 @@ describe('Actions.Integrations', () => {
             user_id: TestHelper.generateId(),
         };
 
-        nock(Client4.getBaseRoute()).
-            post('/actions/dialogs/submit', submit).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/actions/dialogs/submit', submit).reply(200, OK_RESPONSE);
 
         const data = (await store.dispatch(Actions.submitInteractiveDialog(submit))).data!;
         expect(data).toEqual(OK_RESPONSE);
@@ -813,9 +712,7 @@ describe('Actions.Integrations', () => {
             user_id: 'currentUserID',
         };
 
-        nock(Client4.getBaseRoute()).
-            post('/actions/dialogs/submit', expectedRequest).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).post('/actions/dialogs/submit', expectedRequest).reply(200, OK_RESPONSE);
 
         const data = (await store.dispatch(Actions.submitInteractiveDialog(submit))).data!;
         expect(data).toEqual(OK_RESPONSE);
@@ -845,9 +742,7 @@ describe('Actions.Integrations', () => {
                 url: 'https://example.com/lookup',
             };
 
-            nock(Client4.getBaseRoute()).
-                post('/actions/dialogs/lookup', lookup).
-                reply(200, expectedResponse);
+            nock(Client4.getBaseRoute()).post('/actions/dialogs/lookup', lookup).reply(200, expectedResponse);
 
             const data = (await store.dispatch(Actions.lookupInteractiveDialog(lookup))).data!;
             expect(data).toEqual(expectedResponse);
@@ -872,9 +767,7 @@ describe('Actions.Integrations', () => {
                 url: 'https://example.com/lookup',
             };
 
-            nock(Client4.getBaseRoute()).
-                post('/actions/dialogs/lookup', lookup).
-                reply(200, emptyResponse);
+            nock(Client4.getBaseRoute()).post('/actions/dialogs/lookup', lookup).reply(200, emptyResponse);
 
             const data = (await store.dispatch(Actions.lookupInteractiveDialog(lookup))).data!;
             expect(data).toEqual(emptyResponse);
@@ -903,9 +796,7 @@ describe('Actions.Integrations', () => {
                 url: 'https://example.com/lookup',
             };
 
-            nock(Client4.getBaseRoute()).
-                post('/actions/dialogs/lookup', lookup).
-                reply(400, errorResponse);
+            nock(Client4.getBaseRoute()).post('/actions/dialogs/lookup', lookup).reply(400, errorResponse);
 
             const {error} = await store.dispatch(Actions.lookupInteractiveDialog(lookup));
             expect(error.status_code).toBe(400);
@@ -928,9 +819,7 @@ describe('Actions.Integrations', () => {
             });
 
             const expectedResponse = {
-                items: [
-                    {text: 'Option 1', value: 'value1'},
-                ],
+                items: [{text: 'Option 1', value: 'value1'}],
             };
 
             const lookup: DialogSubmission = {
@@ -953,9 +842,7 @@ describe('Actions.Integrations', () => {
                 user_id: 'currentUserID',
             };
 
-            nock(Client4.getBaseRoute()).
-                post('/actions/dialogs/lookup', expectedRequest).
-                reply(200, expectedResponse);
+            nock(Client4.getBaseRoute()).post('/actions/dialogs/lookup', expectedRequest).reply(200, expectedResponse);
 
             const data = (await store.dispatch(Actions.lookupInteractiveDialog(lookup))).data!;
             expect(data).toEqual(expectedResponse);
@@ -975,9 +862,7 @@ describe('Actions.Integrations', () => {
                 url: 'https://example.com/lookup',
             };
 
-            nock(Client4.getBaseRoute()).
-                post('/actions/dialogs/lookup', lookup).
-                replyWithError('Network error');
+            nock(Client4.getBaseRoute()).post('/actions/dialogs/lookup', lookup).replyWithError('Network error');
 
             // fetch rejects every network failure with a generic TypeError, like browsers do.
             const {error} = await store.dispatch(Actions.lookupInteractiveDialog(lookup));
@@ -1012,9 +897,7 @@ describe('Actions.Integrations', () => {
                 url: 'https://example.com/complex_lookup',
             };
 
-            nock(Client4.getBaseRoute()).
-                post('/actions/dialogs/lookup', lookup).
-                reply(200, expectedResponse);
+            nock(Client4.getBaseRoute()).post('/actions/dialogs/lookup', lookup).reply(200, expectedResponse);
 
             const data = (await store.dispatch(Actions.lookupInteractiveDialog(lookup))).data!;
             expect(data).toEqual(expectedResponse);

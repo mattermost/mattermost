@@ -62,10 +62,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getComplianceReports,
-            createComplianceReport,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getComplianceReports,
+                createComplianceReport,
+            },
+            dispatch,
+        ),
     };
 }
 

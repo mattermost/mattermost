@@ -19,40 +19,33 @@ import {Constants} from 'utils/constants';
 const HTTP_STATUS_OK = 200;
 
 type Props = {
-
     /*
-   * Set for testing purpose
-   */
+     * Set for testing purpose
+     */
     id?: string;
 
     /*
-   * Set to disable the setting
-   */
+     * Set to disable the setting
+     */
     disabled: boolean;
 
     /*
-   * Set the save needed in the admin schema settings to trigger the save button to turn on
-   */
+     * Set the save needed in the admin schema settings to trigger the save button to turn on
+     */
     setSaveNeeded: () => void;
 
     /*
-   * Registers the function suppose to be run when the save button is pressed
-   */
+     * Registers the function suppose to be run when the save button is pressed
+     */
     registerSaveAction: (saveAction: () => Promise<unknown>) => void;
 
     /*
-   * Unregisters the function on unmount of the component suppose to be run when the save button is pressed
-   */
+     * Unregisters the function on unmount of the component suppose to be run when the save button is pressed
+     */
     unRegisterSaveAction: (saveAction: () => Promise<unknown>) => void;
 };
 
-const BrandImageSetting = ({
-    id,
-    disabled,
-    setSaveNeeded,
-    registerSaveAction,
-    unRegisterSaveAction,
-}: Props) => {
+const BrandImageSetting = ({id, disabled, setSaveNeeded, registerSaveAction, unRegisterSaveAction}: Props) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const [brandImage, setBrandImage] = useState<File | undefined>();
@@ -97,18 +90,18 @@ const BrandImageSetting = ({
     }, [brandImage, shouldDeleteBrandImage]);
 
     useEffect(() => {
-        fetch(
-            Client4.getBrandImageUrl(String(Date.now())),
-        ).then((resp) => {
-            if (resp.status === HTTP_STATUS_OK) {
-                setBrandImageExists(true);
-            } else {
+        fetch(Client4.getBrandImageUrl(String(Date.now())))
+            .then((resp) => {
+                if (resp.status === HTTP_STATUS_OK) {
+                    setBrandImageExists(true);
+                } else {
+                    setBrandImageExists(false);
+                }
+            })
+            .catch((err) => {
+                console.error(`unable to retrieve brand image: ${err}`); //eslint-disable-line no-console
                 setBrandImageExists(false);
-            }
-        }).catch((err) => {
-            console.error(`unable to retrieve brand image: ${err}`); //eslint-disable-line no-console
-            setBrandImageExists(false);
-        });
+            });
     }, []);
 
     useEffect(() => {
@@ -175,12 +168,12 @@ const BrandImageSetting = ({
         if (!disabled) {
             overlay = (
                 <WithTooltip
-                    title={(
+                    title={
                         <FormattedMessage
                             id='admin.team.removeBrandImage'
                             defaultMessage='Remove brand image'
                         />
-                    )}
+                    }
                     isVertical={false}
                 >
                     <button
@@ -198,9 +191,7 @@ const BrandImageSetting = ({
             <div className='remove-image__img mb-5'>
                 <img
                     alt='brand image'
-                    src={Client4.getBrandImageUrl(
-                        String(brandImageTimestamp),
-                    )}
+                    src={Client4.getBrandImageUrl(String(brandImageTimestamp))}
                 />
                 {overlay}
             </div>
@@ -257,7 +248,7 @@ const BrandImageSetting = ({
                     onChange={handleImageChange}
                 />
             </div>
-            <FormError error={errorFromState}/>
+            <FormError error={errorFromState} />
         </SettingSet>
     );
 };

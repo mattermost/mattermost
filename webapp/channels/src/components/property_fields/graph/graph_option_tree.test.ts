@@ -33,41 +33,21 @@ const labels = (nodes: Array<{option: {name: string}}>) => nodes.map((n) => n.op
 const searchRows = (options: PropertyFieldOption[], query: string) => flattenSearch(options, query).rows;
 
 // A → B, A → C, B → D, C → D. D is the diamond floor.
-const diamond = (): PropertyFieldOption[] => [
-    opt('a', 'A'),
-    opt('b', 'B', ['A']),
-    opt('c', 'C', ['A']),
-    opt('d', 'D', ['B', 'C']),
-];
+const diamond = (): PropertyFieldOption[] => [opt('a', 'A'), opt('b', 'B', ['A']), opt('c', 'C', ['A']), opt('d', 'D', ['B', 'C'])];
 
 // A → B, one parent.
-const chainAB = (): PropertyFieldOption[] => [
-    opt('a', 'A'),
-    opt('b', 'B', ['A']),
-];
+const chainAB = (): PropertyFieldOption[] => [opt('a', 'A'), opt('b', 'B', ['A'])];
 
 // A → B → C, one parent each.
-const chainABC = (): PropertyFieldOption[] => [
-    opt('a', 'A'),
-    opt('b', 'B', ['A']),
-    opt('c', 'C', ['B']),
-];
+const chainABC = (): PropertyFieldOption[] => [opt('a', 'A'), opt('b', 'B', ['A']), opt('c', 'C', ['B'])];
 
 // R1 → S, R2 → S, S → T. S has two occurrences, so T has two occurrences that
 // share the occKey 's::t': occKey is not a node identity.
-const sharedParent = (): PropertyFieldOption[] => [
-    opt('r1', 'R1'),
-    opt('r2', 'R2'),
-    opt('s', 'S', ['R1', 'R2']),
-    opt('t', 'T', ['S']),
-];
+const sharedParent = (): PropertyFieldOption[] => [opt('r1', 'R1'), opt('r2', 'R2'), opt('s', 'S', ['R1', 'R2']), opt('t', 'T', ['S'])];
 
 // The diamond with one child hung under its floor, so the two occurrences of D
 // each carry an occurrence of E under the shared occKey 'd::e'.
-const diamondWithChild = (): PropertyFieldOption[] => [
-    ...diamond(),
-    opt('e', 'E', ['D']),
-];
+const diamondWithChild = (): PropertyFieldOption[] => [...diamond(), opt('e', 'E', ['D'])];
 
 // Every option in a layer sits below both options of the layer above: 2 * layers
 // options, inside every server limit, 2^(layers-1) root-to-leaf paths.
@@ -135,10 +115,14 @@ const allValueIds = (nodes: GraphOccurrence[], acc = new Set<string>()): Set<str
 // caller-owned array, and under strict mode a frozen target throws rather than
 // failing silently.
 const freezeGraph = (options: PropertyFieldOption[]): PropertyFieldOption[] => {
-    return Object.freeze(options.map((option) => Object.freeze({
-        ...option,
-        parents: option.parents ? Object.freeze([...option.parents]) : option.parents,
-    }))) as PropertyFieldOption[];
+    return Object.freeze(
+        options.map((option) =>
+            Object.freeze({
+                ...option,
+                parents: option.parents ? Object.freeze([...option.parents]) : option.parents,
+            }),
+        ),
+    ) as PropertyFieldOption[];
 };
 
 const findOccOrNothing = (nodes: GraphOccurrence[], occKey: string): GraphOccurrence | undefined => {
@@ -168,7 +152,15 @@ const findOcc = (nodes: GraphOccurrence[], occKey: string): GraphOccurrence => {
 // that memoises occurrences by occKey or by value id would, and then the second
 // parent must still learn it holds a selected value.
 const sharedChildObject = (): GraphOccurrence[] => {
-    const shared: GraphOccurrence = {key: 'p1::shared', valueKey: 'shared', parentKey: 'p1', option: opt('shared', 'Shared'), depth: 0, alsoUnder: ['P2'], children: []};
+    const shared: GraphOccurrence = {
+        key: 'p1::shared',
+        valueKey: 'shared',
+        parentKey: 'p1',
+        option: opt('shared', 'Shared'),
+        depth: 0,
+        alsoUnder: ['P2'],
+        children: [],
+    };
     const p1: GraphOccurrence = {key: '::p1', valueKey: 'p1', parentKey: null, option: opt('p1', 'P1'), depth: 0, alsoUnder: [], children: [shared]};
     const p2: GraphOccurrence = {key: '::p2', valueKey: 'p2', parentKey: null, option: opt('p2', 'P2'), depth: 0, alsoUnder: [], children: [shared]};
     return [p1, p2];
@@ -195,11 +187,7 @@ describe('joinGraphOptions — name join', () => {
     });
 
     test('Engineering and engineering are different options', () => {
-        const {roots, byExactName} = joinGraphOptions([
-            opt('e1', 'Engineering'),
-            opt('e2', 'engineering'),
-            opt('c', 'Child', ['Engineering']),
-        ]);
+        const {roots, byExactName} = joinGraphOptions([opt('e1', 'Engineering'), opt('e2', 'engineering'), opt('c', 'Child', ['Engineering'])]);
 
         expect(occKeys(roots)).toEqual(['::e1', '::e2']);
         expect(occKeys(roots[0].children)).toEqual(['e1::c']);
@@ -265,11 +253,7 @@ describe('joinGraphOptions — name join', () => {
     });
 
     test('a duplicate name resolves to the first option', () => {
-        const {roots, byExactName} = joinGraphOptions([
-            opt('d1', 'Dup'),
-            opt('d2', 'Dup'),
-            opt('c', 'Child', ['Dup']),
-        ]);
+        const {roots, byExactName} = joinGraphOptions([opt('d1', 'Dup'), opt('d2', 'Dup'), opt('c', 'Child', ['Dup'])]);
 
         expect(byExactName.get('Dup')!.id).toBe('d1');
         expect(occKeys(roots)).toEqual(['::d1', '::d2']);
@@ -278,11 +262,7 @@ describe('joinGraphOptions — name join', () => {
     });
 
     test('a duplicate id keeps the first option and adds no edges', () => {
-        const {roots, byId} = joinGraphOptions([
-            opt('x', 'First'),
-            opt('x', 'Second'),
-            opt('c', 'Child', ['Second']),
-        ]);
+        const {roots, byId} = joinGraphOptions([opt('x', 'First'), opt('x', 'Second'), opt('c', 'Child', ['Second'])]);
 
         expect(byId.get('x')!.name).toBe('First');
         expect(byId.size).toBe(2);
@@ -305,11 +285,7 @@ describe('joinGraphOptions — name join', () => {
     });
 
     test('sibling order is the input order, not name or rank order', () => {
-        const {roots} = joinGraphOptions([
-            opt('a', 'A'),
-            {...opt('z', 'Zulu', ['A']), rank: 2},
-            {...opt('m', 'Mike', ['A']), rank: 1},
-        ]);
+        const {roots} = joinGraphOptions([opt('a', 'A'), {...opt('z', 'Zulu', ['A']), rank: 2}, {...opt('m', 'Mike', ['A']), rank: 1}]);
 
         expect(labels(roots[0].children)).toEqual(['Zulu', 'Mike']);
     });
@@ -372,12 +348,7 @@ describe('joinGraphOptions — multi-parent occurrences', () => {
     });
 
     test('alsoUnder on a three-parent value lists the other two', () => {
-        const {roots} = joinGraphOptions([
-            opt('p1', 'P1'),
-            opt('p2', 'P2'),
-            opt('p3', 'P3'),
-            opt('v', 'V', ['P1', 'P2', 'P3']),
-        ]);
+        const {roots} = joinGraphOptions([opt('p1', 'P1'), opt('p2', 'P2'), opt('p3', 'P3'), opt('v', 'V', ['P1', 'P2', 'P3'])]);
 
         expect(findOcc(roots, 'p1::v').alsoUnder).toEqual(['P2', 'P3']);
         expect(findOcc(roots, 'p2::v').alsoUnder).toEqual(['P1', 'P3']);
@@ -385,11 +356,7 @@ describe('joinGraphOptions — multi-parent occurrences', () => {
     });
 
     test('alsoUnder keeps the order the server reported the parents in', () => {
-        const {roots} = joinGraphOptions([
-            opt('p1', 'Zulu'),
-            opt('p2', 'Alpha'),
-            opt('v', 'V', ['Zulu', 'Alpha']),
-        ]);
+        const {roots} = joinGraphOptions([opt('p1', 'Zulu'), opt('p2', 'Alpha'), opt('v', 'V', ['Zulu', 'Alpha'])]);
 
         expect(findOcc(roots, 'p2::v').alsoUnder).toEqual(['Zulu']);
     });
@@ -436,22 +403,13 @@ describe('joinGraphOptions — cycle safety', () => {
     });
 
     test('a three-option cycle has no root and so is absent from the tree', () => {
-        const {roots} = joinGraphOptions([
-            opt('a', 'A', ['C']),
-            opt('b', 'B', ['A']),
-            opt('c', 'C', ['B']),
-        ]);
+        const {roots} = joinGraphOptions([opt('a', 'A', ['C']), opt('b', 'B', ['A']), opt('c', 'C', ['B'])]);
 
         expect(roots).toEqual([]);
     });
 
     test('a cycle hanging off a root is cut on the path', () => {
-        const {roots} = joinGraphOptions([
-            opt('r', 'R'),
-            opt('a', 'A', ['R', 'C']),
-            opt('b', 'B', ['A']),
-            opt('c', 'C', ['B']),
-        ]);
+        const {roots} = joinGraphOptions([opt('r', 'R'), opt('a', 'A', ['R', 'C']), opt('b', 'B', ['A']), opt('c', 'C', ['B'])]);
 
         expect(occKeys(roots)).toEqual(['::r']);
         expect(occKeys(roots[0].children)).toEqual(['r::a']);
@@ -671,9 +629,11 @@ describe('asGraphFieldRef', () => {
 
     test('keeps a well-formed option list and scalar attrs', () => {
         const options = diamond();
-        const ref = asGraphFieldRef(field({
-            attrs: {options, options_omitted: false, options_count: 4, access_mode: 'source_only'},
-        }));
+        const ref = asGraphFieldRef(
+            field({
+                attrs: {options, options_omitted: false, options_count: 4, access_mode: 'source_only'},
+            }),
+        );
 
         expect(ref.attrs).toEqual({
             options,
@@ -690,9 +650,11 @@ describe('asGraphFieldRef', () => {
     });
 
     test('drops scalar attrs whose stored value has the wrong type', () => {
-        const ref = asGraphFieldRef(field({
-            attrs: {options_omitted: 'yes', options_count: '4', access_mode: 7},
-        }));
+        const ref = asGraphFieldRef(
+            field({
+                attrs: {options_omitted: 'yes', options_count: '4', access_mode: 7},
+            }),
+        );
 
         expect(ref.attrs).toBeUndefined();
     });
@@ -785,25 +747,14 @@ describe('flattenSearch', () => {
     });
 
     test('renders a three-level path', () => {
-        const rows = searchRows([
-            opt('a', 'A'),
-            opt('b', 'B', ['A']),
-            opt('c', 'C', ['B']),
-            opt('v', 'V', ['C']),
-        ], 'V');
+        const rows = searchRows([opt('a', 'A'), opt('b', 'B', ['A']), opt('c', 'C', ['B']), opt('v', 'V', ['C'])], 'V');
 
         expect(rows).toHaveLength(1);
         expect(rows[0].path).toBe('A › B › C');
     });
 
     test('renders A › B › C · +1 for a value with a second path', () => {
-        const rows = searchRows([
-            opt('a', 'A'),
-            opt('b', 'B', ['A']),
-            opt('c', 'C', ['B']),
-            opt('x', 'X'),
-            opt('v', 'V', ['C', 'X']),
-        ], 'V');
+        const rows = searchRows([opt('a', 'A'), opt('b', 'B', ['A']), opt('c', 'C', ['B']), opt('x', 'X'), opt('v', 'V', ['C', 'X'])], 'V');
 
         expect(rows).toHaveLength(1);
         expect(rows[0].path).toBe('A › B › C · +1');
@@ -871,9 +822,7 @@ describe('flattenSearch', () => {
     });
 
     test('caps matching rows and reports truncation past the cap', () => {
-        const options = Array.from({length: GRAPH_MAX_SEARCH_ROWS + 5}, (unused, i) => (
-            flat(`f${i}`, `Match ${i}`)
-        ));
+        const options = Array.from({length: GRAPH_MAX_SEARCH_ROWS + 5}, (unused, i) => flat(`f${i}`, `Match ${i}`));
         const result = flattenSearch(options, 'match');
 
         expect(result.rows).toHaveLength(GRAPH_MAX_SEARCH_ROWS);
@@ -884,10 +833,12 @@ describe('flattenSearch', () => {
 
     test('does not report truncation when every match fits', () => {
         expect(flattenSearch(diamond(), 'D').truncated).toBe(false);
-        expect(flattenSearch(
-            Array.from({length: GRAPH_MAX_SEARCH_ROWS}, (unused, i) => flat(`f${i}`, `Match ${i}`)),
-            'match',
-        ).truncated).toBe(false);
+        expect(
+            flattenSearch(
+                Array.from({length: GRAPH_MAX_SEARCH_ROWS}, (unused, i) => flat(`f${i}`, `Match ${i}`)),
+                'match',
+            ).truncated,
+        ).toBe(false);
     });
 });
 
@@ -919,12 +870,7 @@ describe('expandToSelected', () => {
     });
 
     test('leaves unrelated branches collapsed', () => {
-        const {roots} = joinGraphOptions([
-            opt('a', 'A'),
-            opt('b', 'B', ['A']),
-            opt('c', 'C', ['A']),
-            opt('e', 'E', ['C']),
-        ]);
+        const {roots} = joinGraphOptions([opt('a', 'A'), opt('b', 'B', ['A']), opt('c', 'C', ['A']), opt('e', 'E', ['C'])]);
 
         expect(expandToSelected(roots, new Set(['b']))).toEqual(new Set(['::a']));
     });
@@ -953,7 +899,7 @@ describe('expandToSelected', () => {
         expect(expandToSelected(roots, new Set(['ghost', 'd']))).toEqual(new Set(['::a', 'a::b', 'a::c']));
     });
 
-    test('opens every ancestor path when a value\'s parent has two occurrences', () => {
+    test("opens every ancestor path when a value's parent has two occurrences", () => {
         const {roots} = joinGraphOptions(sharedParent());
 
         // T's two occurrences share the occKey 's::t', so a guard keyed on
@@ -986,11 +932,7 @@ describe('expandToSelected', () => {
 });
 
 describe('selectedDescendantCount', () => {
-    const twoChildren = (): PropertyFieldOption[] => [
-        opt('a', 'A'),
-        opt('b', 'B', ['A']),
-        opt('c', 'C', ['A']),
-    ];
+    const twoChildren = (): PropertyFieldOption[] => [opt('a', 'A'), opt('b', 'B', ['A']), opt('c', 'C', ['A'])];
 
     test('counts selected descendants', () => {
         const {roots} = joinGraphOptions(twoChildren());
@@ -1067,12 +1009,7 @@ describe('alsoUnderLabel', () => {
     });
 
     test('matches the occurrence alsoUnder of a three-parent value', () => {
-        const {roots} = joinGraphOptions([
-            opt('p1', 'P1'),
-            opt('p2', 'P2'),
-            opt('p3', 'P3'),
-            opt('v', 'V', ['P1', 'P2', 'P3']),
-        ]);
+        const {roots} = joinGraphOptions([opt('p1', 'P1'), opt('p2', 'P2'), opt('p3', 'P3'), opt('v', 'V', ['P1', 'P2', 'P3'])]);
 
         expect(alsoUnderLabel(findOcc(roots, 'p1::v').alsoUnder)).toBe('P2 and P3');
     });
@@ -1100,13 +1037,15 @@ describe('expandOccurrences — shared pair set', () => {
         });
         const canvas = expandOccurrences(index, {keyOf: canvasOccurrenceKey});
         expect(pairs(picker)).toEqual(pairs(canvas));
-        expect(pairs(picker)).toEqual([
-            [null, 'a'],
-            ['a', 'b'],
-            ['a', 'c'],
-            ['b', 'd'],
-            ['c', 'd'],
-        ].sort());
+        expect(pairs(picker)).toEqual(
+            [
+                [null, 'a'],
+                ['a', 'b'],
+                ['a', 'c'],
+                ['b', 'd'],
+                ['c', 'd'],
+            ].sort(),
+        );
     });
 
     test('an empty id keys by name so a draft still seats', () => {

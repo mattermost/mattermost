@@ -25,7 +25,7 @@ const mockGetSuggestionBoxAlgn = jest.fn((): SuggestionBoxAlgn => defaultSuggest
 
 jest.mock('utils/utils', () => ({
     ...jest.requireActual('utils/utils'),
-    getSuggestionBoxAlgn: (...args: unknown[]) => mockGetSuggestionBoxAlgn(...args as []),
+    getSuggestionBoxAlgn: (...args: unknown[]) => mockGetSuggestionBoxAlgn(...(args as [])),
 }));
 
 beforeEach(() => {
@@ -192,7 +192,6 @@ class LocalAndServerProvider extends Provider {
 }
 
 type FixedProviderOptions = {
-
     /** The full set of terms this provider can return. Terms are filtered by the matched pretext. */
     terms?: string[];
 
@@ -281,7 +280,7 @@ describe('SuggestionBox', () => {
     function renderWithOutsideButton(props: React.ComponentProps<typeof SuggestionBox>) {
         return renderWithContext(
             <>
-                <TestWrapper {...props}/>
+                <TestWrapper {...props} />
                 <button>{'outside'}</button>
             </>,
         );
@@ -394,10 +393,7 @@ describe('SuggestionBox', () => {
             renderWithContext(
                 <TestWrapper
                     {...makeBaseProps()}
-                    providers={[
-                        new LocalAndServerProvider(['@tom'], fetchUsers),
-                        new LocalAndServerProvider(['~town'], fetchChannels, '~'),
-                    ]}
+                    providers={[new LocalAndServerProvider(['@tom'], fetchUsers), new LocalAndServerProvider(['~town'], fetchChannels, '~')]}
                 />,
             );
 
@@ -702,9 +698,7 @@ describe('SuggestionBox', () => {
         // Pressing the down arrow should change the selection to the second user
         await userEvent.keyboard('{arrowdown}');
 
-        expect(input.getAttribute('aria-activedescendant')).toBe(
-            screen.getByRole('group', {name: 'Channel Members'}).lastElementChild!.id,
-        );
+        expect(input.getAttribute('aria-activedescendant')).toBe(screen.getByRole('group', {name: 'Channel Members'}).lastElementChild!.id);
 
         // Pressing the up arrow should change the selection back to the first user
         await userEvent.keyboard('{arrowup}');
@@ -1422,7 +1416,7 @@ describe('SuggestionBox', () => {
                 );
             }
 
-            renderWithContext(<ClearableWrapper/>);
+            renderWithContext(<ClearableWrapper />);
 
             await userEvent.click(getInput());
             await userEvent.keyboard('@a');

@@ -13,12 +13,15 @@ import SelectBinding from './select_binding';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            handleBindingClick,
-            getChannel,
-            postEphemeralCallResponseForPost,
-            openAppsModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                handleBindingClick,
+                getChannel,
+                postEphemeralCallResponseForPost,
+                openAppsModal,
+            },
+            dispatch,
+        ),
     };
 }
 

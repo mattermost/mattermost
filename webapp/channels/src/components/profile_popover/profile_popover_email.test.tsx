@@ -30,7 +30,7 @@ describe('components/ProfilePopoverEmail', () => {
             ...baseProps,
             email: '',
         };
-        const {container} = renderWithContext(<ProfilePopoverEmail {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverEmail {...props} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -39,7 +39,7 @@ describe('components/ProfilePopoverEmail', () => {
             ...baseProps,
             email: 'user.name+tag@domain.co.uk',
         };
-        renderWithContext(<ProfilePopoverEmail {...props}/>);
+        renderWithContext(<ProfilePopoverEmail {...props} />);
 
         const email = 'user.name+tag@domain.co.uk';
         const emailLink = screen.getByText(email);
@@ -48,7 +48,7 @@ describe('components/ProfilePopoverEmail', () => {
     });
 
     test('should open email client when clicked', async () => {
-        renderWithContext(<ProfilePopoverEmail {...baseProps}/>);
+        renderWithContext(<ProfilePopoverEmail {...baseProps} />);
 
         const email = 'test@example.com';
         const emailLink = screen.getByText(email);
@@ -59,7 +59,7 @@ describe('components/ProfilePopoverEmail', () => {
     });
 
     test('should prevent default click behavior', async () => {
-        renderWithContext(<ProfilePopoverEmail {...baseProps}/>);
+        renderWithContext(<ProfilePopoverEmail {...baseProps} />);
 
         const email = 'test@example.com';
         const emailLink = screen.getByText(email);

@@ -75,13 +75,13 @@ describe('ChannelSummary', () => {
 
     describe('Rendering', () => {
         it('should render the component with title', () => {
-            renderWithContext(<ChannelSummary {...defaultProps}/>);
+            renderWithContext(<ChannelSummary {...defaultProps} />);
 
             expect(screen.getByText('The following channels will be included in your recap')).toBeInTheDocument();
         });
 
         it('should render selected channels only', () => {
-            renderWithContext(<ChannelSummary {...defaultProps}/>);
+            renderWithContext(<ChannelSummary {...defaultProps} />);
 
             expect(screen.getByText('Town Square')).toBeInTheDocument();
             expect(screen.getByText('Off-Topic')).toBeInTheDocument();
@@ -257,9 +257,7 @@ describe('ChannelSummary', () => {
                 />,
             );
 
-            const channelItems = screen.getAllByRole('generic').filter(
-                (el) => el.className === 'summary-channel-item',
-            );
+            const channelItems = screen.getAllByRole('generic').filter((el) => el.className === 'summary-channel-item');
 
             // Channels should appear in the order they appear in myChannels (channel1, channel2, channel3)
             expect(channelItems[0]).toHaveTextContent('Town Square');
@@ -270,7 +268,7 @@ describe('ChannelSummary', () => {
 
     describe('Display Names', () => {
         it('should display channel display_name not name', () => {
-            renderWithContext(<ChannelSummary {...defaultProps}/>);
+            renderWithContext(<ChannelSummary {...defaultProps} />);
 
             expect(screen.getByText('Town Square')).toBeInTheDocument();
             expect(screen.queryByText('town-square')).not.toBeInTheDocument();
@@ -316,4 +314,3 @@ describe('ChannelSummary', () => {
         });
     });
 });
-

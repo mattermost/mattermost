@@ -15,7 +15,7 @@ describe('GlobalAttributeDeleteModal', () => {
             onExited: jest.fn(),
             ...overrides,
         };
-        renderWithContext(<GlobalAttributeDeleteModal {...props}/>);
+        renderWithContext(<GlobalAttributeDeleteModal {...props} />);
         return props;
     };
 

@@ -18,7 +18,35 @@ import type {TableRow} from './value_selector_menu';
 import ValueSelectorMenu from './value_selector_menu';
 
 import CELHelpModal from '../../modals/cel_help/cel_help_modal';
-import {AddAttributeButton, TestButton, TestResults, HelpText, OPERATOR_CONFIG, OPERATOR_LABELS, OperatorLabel, isMultiValueOperator, isMultiselectOperator, isGraphOperator, isRankOperator, isNativeMethodOperator, isFieldAdvertisedOperator, operatorSupportsChannelTarget, celPathFor, excludeHiddenNativeFields, isNativeField, isNativeBooleanField, hasControlledAttributeValues, allowedOperatorLabelsForField, defaultOperatorForField, isValidYoungerThanDaysValue, valuePlaceholderForOperator, RESOURCE_ATTRIBUTES_PREFIX, VISUAL_AST_ATTRIBUTE_VALUE_TYPE, SESSION_ATTRIBUTE_CEL_PREFIX, USER_ATTRIBUTE_CEL_PREFIX} from '../shared';
+import {
+    AddAttributeButton,
+    TestButton,
+    TestResults,
+    HelpText,
+    OPERATOR_CONFIG,
+    OPERATOR_LABELS,
+    OperatorLabel,
+    isMultiValueOperator,
+    isMultiselectOperator,
+    isGraphOperator,
+    isRankOperator,
+    isNativeMethodOperator,
+    isFieldAdvertisedOperator,
+    operatorSupportsChannelTarget,
+    celPathFor,
+    excludeHiddenNativeFields,
+    isNativeField,
+    isNativeBooleanField,
+    hasControlledAttributeValues,
+    allowedOperatorLabelsForField,
+    defaultOperatorForField,
+    isValidYoungerThanDaysValue,
+    valuePlaceholderForOperator,
+    RESOURCE_ATTRIBUTES_PREFIX,
+    VISUAL_AST_ATTRIBUTE_VALUE_TYPE,
+    SESSION_ATTRIBUTE_CEL_PREFIX,
+    USER_ATTRIBUTE_CEL_PREFIX,
+} from '../shared';
 
 import './table_editor.scss';
 
@@ -322,9 +350,7 @@ export const parseExpression = (visualAST: AccessControlVisualAST): TableRow[] =
         let targetAttribute: string | undefined;
         let isBoolean = false;
         let values: string[];
-        if (node.value_type === VISUAL_AST_ATTRIBUTE_VALUE_TYPE &&
-            typeof node.value === 'string' &&
-            node.value.startsWith(RESOURCE_ATTRIBUTES_PREFIX)) {
+        if (node.value_type === VISUAL_AST_ATTRIBUTE_VALUE_TYPE && typeof node.value === 'string' && node.value.startsWith(RESOURCE_ATTRIBUTES_PREFIX)) {
             targetAttribute = node.value.slice(RESOURCE_ATTRIBUTES_PREFIX.length);
             values = [];
         } else if (Array.isArray(node.value)) {
@@ -424,28 +450,31 @@ function TableEditor({
 
     // Attributes the picker may offer. Rows on a hidden attribute still resolve
     // against the full userFields (see fieldForRow).
-    const pickerFields = useMemo(
-        () => excludeHiddenNativeFields(userFields, hiddenPickerAttributeNames),
-        [userFields, hiddenPickerAttributeNames],
-    );
+    const pickerFields = useMemo(() => excludeHiddenNativeFields(userFields, hiddenPickerAttributeNames), [userFields, hiddenPickerAttributeNames]);
 
     // The field definition behind a row. Resolved by name AND namespace: a CPA
     // and a session attribute can share a name, so object_type disambiguates.
     // The left picker only offers user attributes, so this resolves against
     // userFields (channel fields are right-hand-side targets only). Undefined
     // when the rule names an attribute that no longer exists.
-    const fieldForRow = useCallback((row: TableRow): UserPropertyField | undefined => {
-        return userFields.find((attr) => attr.name === row.attribute && (attr.object_type || 'user') === (row.attribute_object_type || 'user'));
-    }, [userFields]);
+    const fieldForRow = useCallback(
+        (row: TableRow): UserPropertyField | undefined => {
+            return userFields.find((attr) => attr.name === row.attribute && (attr.object_type || 'user') === (row.attribute_object_type || 'user'));
+        },
+        [userFields],
+    );
 
     // A row's live attribute type. The type stored on the row is a snapshot —
     // from the server visual AST at parse time, or the field type when the row
     // was added — and can be stale or, for an exact-membership condition,
     // deliberately imprecise: the server reports such a row as multiselect
     // whatever field it is on, because it reads no field types.
-    const attributeTypeForRow = useCallback((row: TableRow): string | undefined => {
-        return fieldForRow(row)?.type || row.attribute_type || undefined;
-    }, [fieldForRow]);
+    const attributeTypeForRow = useCallback(
+        (row: TableRow): string | undefined => {
+            return fieldForRow(row)?.type || row.attribute_type || undefined;
+        },
+        [fieldForRow],
+    );
 
     // Channel attributes the given user attribute may be compared against.
     // Same field type is required; for option-based types (select/multiselect/
@@ -454,24 +483,27 @@ function TableEditor({
     // Graph attributes share an option pool under a looser rule — see
     // graphOptionOwner. Non-comparable pairs are also rejected server-side at
     // save/check.
-    const comparableChannelFields = useCallback((userField?: UserPropertyField): UserPropertyField[] => {
-        if (!userField) {
-            return [];
-        }
-        const optionBased = userField.type === 'select' || userField.type === 'multiselect' || userField.type === 'rank';
-        return resourceAttributes.filter((cf) => {
-            if (cf.type !== userField.type) {
-                return false;
+    const comparableChannelFields = useCallback(
+        (userField?: UserPropertyField): UserPropertyField[] => {
+            if (!userField) {
+                return [];
             }
-            if (userField.type === 'graph') {
-                return graphOptionOwner(cf) === graphOptionOwner(userField);
-            }
-            if (optionBased) {
-                return Boolean(userField.linked_field_id) && userField.linked_field_id === cf.linked_field_id;
-            }
-            return true;
-        });
-    }, [resourceAttributes]);
+            const optionBased = userField.type === 'select' || userField.type === 'multiselect' || userField.type === 'rank';
+            return resourceAttributes.filter((cf) => {
+                if (cf.type !== userField.type) {
+                    return false;
+                }
+                if (userField.type === 'graph') {
+                    return graphOptionOwner(cf) === graphOptionOwner(userField);
+                }
+                if (optionBased) {
+                    return Boolean(userField.linked_field_id) && userField.linked_field_id === cf.linked_field_id;
+                }
+                return true;
+            });
+        },
+        [resourceAttributes],
+    );
 
     // Prevents getVisualAST re-parse when expression change is from internal row editing.
     const isInternalChange = React.useRef(false);
@@ -493,35 +525,38 @@ function TableEditor({
         // surface as a row showing another attribute's values/operators).
         let cancelled = false;
 
-        actions.getVisualAST(value).then((result) => {
-            if (cancelled) {
-                return;
-            }
-            if (result.error) {
+        actions
+            .getVisualAST(value)
+            .then((result) => {
+                if (cancelled) {
+                    return;
+                }
+                if (result.error) {
+                    setRows([]);
+
+                    // Only call onParseError for actual parsing errors, not permission errors
+                    if (!result.error.message?.includes('403') && !result.error.message?.includes('Forbidden')) {
+                        onParseError(result.error.message);
+                    }
+                    return;
+                }
+
+                setRows(parseExpression(result.data));
+            })
+            .catch((err) => {
+                if (cancelled) {
+                    return;
+                }
                 setRows([]);
+                if (onValidate) {
+                    onValidate(false);
+                }
 
                 // Only call onParseError for actual parsing errors, not permission errors
-                if (!result.error.message?.includes('403') && !result.error.message?.includes('Forbidden')) {
-                    onParseError(result.error.message);
+                if (!err.message?.includes('403') && !err.message?.includes('Forbidden')) {
+                    onParseError(err.message);
                 }
-                return;
-            }
-
-            setRows(parseExpression(result.data));
-        }).catch((err) => {
-            if (cancelled) {
-                return;
-            }
-            setRows([]);
-            if (onValidate) {
-                onValidate(false);
-            }
-
-            // Only call onParseError for actual parsing errors, not permission errors
-            if (!err.message?.includes('403') && !err.message?.includes('Forbidden')) {
-                onParseError(err.message);
-            }
-        });
+            });
 
         return () => {
             cancelled = true;
@@ -551,25 +586,28 @@ function TableEditor({
         onMaskedStateChange?.(hasMaskedRows);
     }, [hasMaskedRows, onMaskedStateChange]);
 
-    const updateExpression = useCallback((newRows: TableRow[]) => {
-        // Include masked rows with no visible values: rowToCEL will emit an "in []"
-        // placeholder so the backend merge can restore the hidden values on save.
-        // A resource-target row is complete without literal values.
-        const rowsThatCanFormExpressions = newRows.filter((row) => row.attribute && (row.values.length > 0 || row.hasMaskedValues || row.targetAttribute));
+    const updateExpression = useCallback(
+        (newRows: TableRow[]) => {
+            // Include masked rows with no visible values: rowToCEL will emit an "in []"
+            // placeholder so the backend merge can restore the hidden values on save.
+            // A resource-target row is complete without literal values.
+            const rowsThatCanFormExpressions = newRows.filter((row) => row.attribute && (row.values.length > 0 || row.hasMaskedValues || row.targetAttribute));
 
-        const expr = rowsThatCanFormExpressions.map((row) => rowToCEL(row)).join(' && ');
+            const expr = rowsThatCanFormExpressions.map((row) => rowToCEL(row)).join(' && ');
 
-        // A youngerThanDays row with a non-integer value emits invalid CEL; flag
-        // the whole expression invalid so the rule can't be saved with a value
-        // that would otherwise be silently coerced.
-        const allValuesValid = rowsThatCanFormExpressions.every(isRowValueValid);
+            // A youngerThanDays row with a non-integer value emits invalid CEL; flag
+            // the whole expression invalid so the rule can't be saved with a value
+            // that would otherwise be silently coerced.
+            const allValuesValid = rowsThatCanFormExpressions.every(isRowValueValid);
 
-        isInternalChange.current = true;
-        onChange(expr);
-        if (onValidate) {
-            onValidate((expr === '' || rowsThatCanFormExpressions.length > 0) && allValuesValid);
-        }
-    }, [onChange, onValidate]);
+            isInternalChange.current = true;
+            onChange(expr);
+            if (onValidate) {
+                onValidate((expr === '' || rowsThatCanFormExpressions.length > 0) && allValuesValid);
+            }
+        },
+        [onChange, onValidate],
+    );
 
     const findFirstAvailableAttribute = useCallback(() => {
         return findFirstAvailableAttributeFromList(pickerFields, enableUserManagedAttributes);
@@ -595,7 +633,9 @@ function TableEditor({
         const newRow: TableRow = {
             attribute: firstAvailableAttribute.name,
             attribute_object_type: firstAvailableAttribute.object_type,
-            operator: allowedOperatorLabelsForField(firstAvailableAttribute) ? defaultOperatorForField(firstAvailableAttribute) : defaultOperatorForType(firstAvailableAttribute.type),
+            operator: allowedOperatorLabelsForField(firstAvailableAttribute)
+                ? defaultOperatorForField(firstAvailableAttribute)
+                : defaultOperatorForType(firstAvailableAttribute.type),
             values: [],
             attribute_type: firstAvailableAttribute.type || '',
             hasMaskedValues: false,
@@ -608,121 +648,138 @@ function TableEditor({
         updateExpression(newRows);
     }, [userFields, updateExpression, findFirstAvailableAttribute, rows]);
 
-    const removeRow = useCallback((index: number) => {
-        const newRows = rows.toSpliced(index, 1);
-        setRows(newRows);
-        updateExpression(newRows);
-    }, [rows, updateExpression]);
-
-    const requestRemoveRow = useCallback((index: number) => {
-        // Masked rows have their remove button disabled — the row is read-only
-        // because the server would 403 on a delete that strips hidden values.
-        removeRow(index);
-    }, [removeRow]);
-
-    const updateRowAttribute = useCallback((index: number, attributeId: string) => {
-        // Resolve by unique id, not name: a CPA attribute and a session
-        // attribute can share a name, and only the id pins down the correct
-        // namespace (object_type) for CEL generation.
-        const newAttributeObj = userAttributes.find((attr) => attr.id === attributeId);
-        const newAttribute = newAttributeObj?.name || '';
-        const newObjectType = newAttributeObj?.object_type || 'user';
-
-        const newRows = [...rows];
-        const current = newRows[index];
-        const attributeChanged = current.attribute !== newAttribute ||
-            (current.attribute_object_type || 'user') !== newObjectType;
-        newRows[index] = {...current, attribute: newAttribute};
-
-        if (attributeChanged) {
-            newRows[index].values = [];
-
-            // A resource target is type-specific to the old attribute; drop it.
-            newRows[index].targetAttribute = undefined;
-
-            const newType = newAttributeObj?.type || '';
-            newRows[index].attribute_type = newType;
-            newRows[index].attribute_object_type = newObjectType;
-            newRows[index].isNative = isNativeField(newAttributeObj);
-            newRows[index].isBoolean = isNativeBooleanField(newAttributeObj);
-
-            // Reset the operator to a valid default when the current one isn't
-            // offered for the new attribute. Native attributes advertise an
-            // explicit operator set (e.g. native createat only allows "younger
-            // than"); everything else validates against the attribute type
-            // (rank, multiselect, …).
-            const allowedOperators = allowedOperatorLabelsForField(newAttributeObj);
-            if (allowedOperators) {
-                if (!allowedOperators.includes(newRows[index].operator)) {
-                    newRows[index].operator = defaultOperatorForField(newAttributeObj);
-                }
-            } else if (!isOperatorValidForType(current.operator, newType)) {
-                newRows[index].operator = defaultOperatorForType(newType);
-            }
-
-            // Values were cleared — row is in an intermediate editing state.
-            // Don't regenerate the expression now; it will be updated when
-            // the user selects new values via updateRowValues.
+    const removeRow = useCallback(
+        (index: number) => {
+            const newRows = rows.toSpliced(index, 1);
             setRows(newRows);
-            return;
-        }
-        setRows(newRows);
-        updateExpression(newRows);
-    }, [updateExpression, userAttributes, rows]);
+            updateExpression(newRows);
+        },
+        [rows, updateExpression],
+    );
 
-    const updateRowOperator = useCallback((index: number, newOperator: string) => {
-        const oldOperator = rows[index].operator;
-        let newValues = [...rows[index].values];
+    const requestRemoveRow = useCallback(
+        (index: number) => {
+            // Masked rows have their remove button disabled — the row is read-only
+            // because the server would 403 on a delete that strips hidden values.
+            removeRow(index);
+        },
+        [removeRow],
+    );
 
-        const wasMulti = isMultiValueOperator(oldOperator);
-        const isMulti = isMultiValueOperator(newOperator);
+    const updateRowAttribute = useCallback(
+        (index: number, attributeId: string) => {
+            // Resolve by unique id, not name: a CPA attribute and a session
+            // attribute can share a name, and only the id pins down the correct
+            // namespace (object_type) for CEL generation.
+            const newAttributeObj = userAttributes.find((attr) => attr.id === attributeId);
+            const newAttribute = newAttributeObj?.name || '';
+            const newObjectType = newAttributeObj?.object_type || 'user';
 
-        if (isMulti && !wasMulti) {
-            newValues = newValues.map((v) => v.trim()).filter((v) => v !== '');
-        } else if (!isMulti && wasMulti) {
-            if (newValues.length > 1) {
-                newValues = [newValues[0]];
+            const newRows = [...rows];
+            const current = newRows[index];
+            const attributeChanged = current.attribute !== newAttribute || (current.attribute_object_type || 'user') !== newObjectType;
+            newRows[index] = {...current, attribute: newAttribute};
+
+            if (attributeChanged) {
+                newRows[index].values = [];
+
+                // A resource target is type-specific to the old attribute; drop it.
+                newRows[index].targetAttribute = undefined;
+
+                const newType = newAttributeObj?.type || '';
+                newRows[index].attribute_type = newType;
+                newRows[index].attribute_object_type = newObjectType;
+                newRows[index].isNative = isNativeField(newAttributeObj);
+                newRows[index].isBoolean = isNativeBooleanField(newAttributeObj);
+
+                // Reset the operator to a valid default when the current one isn't
+                // offered for the new attribute. Native attributes advertise an
+                // explicit operator set (e.g. native createat only allows "younger
+                // than"); everything else validates against the attribute type
+                // (rank, multiselect, …).
+                const allowedOperators = allowedOperatorLabelsForField(newAttributeObj);
+                if (allowedOperators) {
+                    if (!allowedOperators.includes(newRows[index].operator)) {
+                        newRows[index].operator = defaultOperatorForField(newAttributeObj);
+                    }
+                } else if (!isOperatorValidForType(current.operator, newType)) {
+                    newRows[index].operator = defaultOperatorForType(newType);
+                }
+
+                // Values were cleared — row is in an intermediate editing state.
+                // Don't regenerate the expression now; it will be updated when
+                // the user selects new values via updateRowValues.
+                setRows(newRows);
+                return;
             }
-        }
+            setRows(newRows);
+            updateExpression(newRows);
+        },
+        [updateExpression, userAttributes, rows],
+    );
 
-        const newRows = [...rows];
-        newRows[index] = {
-            ...rows[index],
-            operator: newOperator,
-            values: newValues,
-        };
+    const updateRowOperator = useCallback(
+        (index: number, newOperator: string) => {
+            const oldOperator = rows[index].operator;
+            let newValues = [...rows[index].values];
 
-        // Drop the resource target when the new operator cannot carry one
-        // (e.g. "in", "starts with") — otherwise it would survive invisibly and
-        // be emitted in a form the server refuses.
-        if (!operatorSupportsChannelTarget(newOperator)) {
-            newRows[index].targetAttribute = undefined;
-        }
+            const wasMulti = isMultiValueOperator(oldOperator);
+            const isMulti = isMultiValueOperator(newOperator);
 
-        setRows(newRows);
-        updateExpression(newRows);
-    }, [updateExpression, rows]);
+            if (isMulti && !wasMulti) {
+                newValues = newValues.map((v) => v.trim()).filter((v) => v !== '');
+            } else if (!isMulti && wasMulti) {
+                if (newValues.length > 1) {
+                    newValues = [newValues[0]];
+                }
+            }
 
-    const updateRowValues = useCallback((index: number, values: string[]) => {
-        const newRows = [...rows];
+            const newRows = [...rows];
+            newRows[index] = {
+                ...rows[index],
+                operator: newOperator,
+                values: newValues,
+            };
 
-        // Literal value(s) and a channel-attribute target are mutually
-        // exclusive: picking a value in the consolidated dropdown drops any
-        // target the row was comparing against.
-        newRows[index] = {...newRows[index], values, targetAttribute: undefined};
-        setRows(newRows);
-        updateExpression(newRows);
-    }, [updateExpression, rows]);
+            // Drop the resource target when the new operator cannot carry one
+            // (e.g. "in", "starts with") — otherwise it would survive invisibly and
+            // be emitted in a form the server refuses.
+            if (!operatorSupportsChannelTarget(newOperator)) {
+                newRows[index].targetAttribute = undefined;
+            }
+
+            setRows(newRows);
+            updateExpression(newRows);
+        },
+        [updateExpression, rows],
+    );
+
+    const updateRowValues = useCallback(
+        (index: number, values: string[]) => {
+            const newRows = [...rows];
+
+            // Literal value(s) and a channel-attribute target are mutually
+            // exclusive: picking a value in the consolidated dropdown drops any
+            // target the row was comparing against.
+            newRows[index] = {...newRows[index], values, targetAttribute: undefined};
+            setRows(newRows);
+            updateExpression(newRows);
+        },
+        [updateExpression, rows],
+    );
 
     // Switch the row's right-hand side to the accessed channel's attribute
     // (resource.attributes.*). Literal values are cleared — the two are
     // mutually exclusive.
-    const updateRowTarget = useCallback((index: number, targetAttribute: string) => {
-        const newRows = [...rows];
-        newRows[index] = {...newRows[index], targetAttribute, values: []};
-        setRows(newRows);
-        updateExpression(newRows);
-    }, [updateExpression, rows]);
+    const updateRowTarget = useCallback(
+        (index: number, targetAttribute: string) => {
+            const newRows = [...rows];
+            newRows[index] = {...newRows[index], targetAttribute, values: []};
+            setRows(newRows);
+            updateExpression(newRows);
+        },
+        [updateExpression, rows],
+    );
 
     return (
         <div
@@ -752,7 +809,7 @@ function TableEditor({
                                 />
                             </span>
                         </th>
-                        <th className='table-editor__column-header-actions'/>
+                        <th className='table-editor__column-header-actions' />
                     </tr>
                 </thead>
                 <tbody>
@@ -763,10 +820,11 @@ function TableEditor({
                                 className='table-editor__blank-state'
                             >
                                 <span>
-                                    {emptyStateText ?? formatMessage({
-                                        id: 'admin.access_control.table_editor.blank_state',
-                                        defaultMessage: 'Select a user attribute and values to create a rule',
-                                    })}
+                                    {emptyStateText ??
+                                        formatMessage({
+                                            id: 'admin.access_control.table_editor.blank_state',
+                                            defaultMessage: 'Select a user attribute and values to create a rule',
+                                        })}
                                 </span>
                             </td>
                         </tr>
@@ -787,8 +845,7 @@ function TableEditor({
                             // against, if any. comparableChannelFields has
                             // already enforced the shared option scale; the
                             // operator decides whether a target is offered at all.
-                            const supportsTarget = targets.length > 0 &&
-                                operatorSupportsChannelTarget(row.operator);
+                            const supportsTarget = targets.length > 0 && operatorSupportsChannelTarget(row.operator);
                             const cellDisabled = disabled || row.hasMaskedValues;
                             return (
                                 <tr
@@ -846,7 +903,6 @@ function TableEditor({
                                                 </div>
                                             )}
                                         </div>
-
                                     </td>
                                     <td className='table-editor__cell-actions'>
                                         <button
@@ -856,7 +912,7 @@ function TableEditor({
                                             disabled={cellDisabled}
                                             aria-label={formatMessage({id: 'admin.access_control.table_editor.remove_row', defaultMessage: 'Remove row'})}
                                         >
-                                            <i className='icon icon-trash-can-outline'/>
+                                            <i className='icon icon-trash-can-outline' />
                                         </button>
                                     </td>
                                 </tr>
@@ -881,29 +937,38 @@ function TableEditor({
 
             <div className='table-editor__actions-row'>
                 <HelpText
-                    message={helpText ?? formatMessage({
-                        id: 'admin.access_control.table_editor.help_text',
-                        defaultMessage: 'Each row is a single condition that must be met for a user to comply with the policy. All rules are combined with logical AND operator (`&&`).',
-                    })}
+                    message={
+                        helpText ??
+                        formatMessage({
+                            id: 'admin.access_control.table_editor.help_text',
+                            defaultMessage:
+                                'Each row is a single condition that must be met for a user to comply with the policy. All rules are combined with logical AND operator (`&&`).',
+                        })
+                    }
                 />
                 <div className='access-control-test-controls'>
                     <TestButton
                         onClick={onTestClick ?? (() => setShowTestResults(true))}
                         disabled={testButtonDisabled || disabled || (!onTestClick && !value) || userWouldBeExcluded || hasMaskedRows}
-                        disabledTooltip={testButtonTooltip ?? (userWouldBeExcluded ? formatMessage({
-                            id: 'admin.access_control.table_editor.user_excluded_tooltip',
-                            defaultMessage: 'You cannot test access rules that would exclude you from the channel',
-                        }) : undefined)}
+                        disabledTooltip={
+                            testButtonTooltip ??
+                            (userWouldBeExcluded
+                                ? formatMessage({
+                                      id: 'admin.access_control.table_editor.user_excluded_tooltip',
+                                      defaultMessage: 'You cannot test access rules that would exclude you from the channel',
+                                  })
+                                : undefined)
+                        }
                         label={testButtonLabel}
                     />
                 </div>
             </div>
 
             {/* Built-in expression-only modal. Suppressed when the parent
-              * provided an `onTestClick` override (used by the permission-rule
-              * editor, which renders its own dual-lane simulation modal). With
-              * no channelId, a resource.attributes.* rule gets a channel-picker
-              * step inside the modal before the members list. */}
+             * provided an `onTestClick` override (used by the permission-rule
+             * editor, which renders its own dual-lane simulation modal). With
+             * no channelId, a resource.attributes.* rule gets a channel-picker
+             * step inside the modal before the members list. */}
             {!onTestClick && showTestResults && (
                 <TestResults
                     expression={value}
@@ -914,11 +979,7 @@ function TableEditor({
                     searchUsers={actions.searchUsers}
                 />
             )}
-            {showHelpModal && (
-                <CELHelpModal
-                    onExited={() => setShowHelpModal(false)}
-                />
-            )}
+            {showHelpModal && <CELHelpModal onExited={() => setShowHelpModal(false)} />}
         </div>
     );
 }

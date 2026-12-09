@@ -175,9 +175,9 @@ function makeSystemValue(fieldId: string, optionId: string): PropertyValue<strin
 // which is how the paged lookups know to stop. Each lookup starts from no cursor,
 // so the same object type can be read more than once in a test.
 function mockFieldsByObjectType(byType: Partial<Record<string, PropertyField[]>>) {
-    return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(
-        async (_group, objectType, query) => (query?.cursorId ? [] : (byType[objectType] ?? [])),
-    );
+    return jest
+        .spyOn(Client4, 'getPropertyFields')
+        .mockImplementation(async (_group, objectType, query) => (query?.cursorId ? [] : (byType[objectType] ?? [])));
 }
 
 // Same fixture as mockFieldsByObjectType, except that the *second* page of the
@@ -193,14 +193,12 @@ function mockFieldsByObjectType(byType: Partial<Record<string, PropertyField[]>>
 // therefore satisfies the lookup outright, and rejecting only the cursored
 // follow-up breaks the listing and nothing else.
 function mockFieldsByObjectTypeWithFailingTemplateListing(byType: Partial<Record<string, PropertyField[]>>, error: unknown) {
-    return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(
-        async (_group, objectType, query) => {
-            if (objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE && query?.cursorId) {
-                throw error;
-            }
-            return query?.cursorId ? [] : (byType[objectType] ?? []);
-        },
-    );
+    return jest.spyOn(Client4, 'getPropertyFields').mockImplementation(async (_group, objectType, query) => {
+        if (objectType === CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE && query?.cursorId) {
+            throw error;
+        }
+        return query?.cursorId ? [] : (byType[objectType] ?? []);
+    });
 }
 
 // Cursored reads of the template object type, which only the clearance
@@ -293,9 +291,7 @@ describe('optionsToLevels', () => {
     });
 
     test('should default color to #000000 when missing', () => {
-        const options: PropertyFieldOption[] = [
-            {id: 'a', name: 'NoColor'},
-        ];
+        const options: PropertyFieldOption[] = [{id: 'a', name: 'NoColor'}];
 
         const levels = optionsToLevels(options);
         expect(levels[0].color).toBe('#000000');
@@ -321,9 +317,7 @@ describe('optionsToLevels', () => {
 
 describe('levelsToOptions', () => {
     test('should convert levels to options preserving name, color, rank', () => {
-        const levels: ClassificationLevel[] = [
-            {id: 'real_id', name: 'SECRET', color: '#C8102E', rank: 1},
-        ];
+        const levels: ClassificationLevel[] = [{id: 'real_id', name: 'SECRET', color: '#C8102E', rank: 1}];
 
         const options = levelsToOptions(levels);
         expect(options).toEqual([{id: 'real_id', name: 'SECRET', color: '#C8102E', rank: 1}]);
@@ -368,9 +362,7 @@ describe('processClassificationField', () => {
     test('should return custom preset for non-matching options', () => {
         const field = makePropertyField({
             attrs: {
-                options: [
-                    {id: 'x', name: 'CUSTOM_LEVEL', color: '#123456', rank: 1},
-                ],
+                options: [{id: 'x', name: 'CUSTOM_LEVEL', color: '#123456', rank: 1}],
             },
         });
 
@@ -392,10 +384,7 @@ describe('fetchClassificationField', () => {
 
     test('should return the matching field from first page', async () => {
         const expected = makePropertyField({delete_at: 0});
-        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([
-            makePropertyField({id: 'other', name: 'other_field', delete_at: 0}),
-            expected,
-        ]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([makePropertyField({id: 'other', name: 'other_field', delete_at: 0}), expected]);
 
         const result = await fetchClassificationField();
         expect(result).toEqual({field: expected});
@@ -404,10 +393,7 @@ describe('fetchClassificationField', () => {
 
     test('should skip soft-deleted fields', async () => {
         const active = makePropertyField({id: 'active', delete_at: 0});
-        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([
-            makePropertyField({id: 'deleted', delete_at: 1234}),
-            active,
-        ]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([makePropertyField({id: 'deleted', delete_at: 1234}), active]);
 
         const result = await fetchClassificationField();
         expect(result).toEqual({field: active});
@@ -429,9 +415,7 @@ describe('fetchClassificationField', () => {
         const expected = makePropertyField({id: 'found', delete_at: 0});
         const page2 = [expected];
 
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce(page1).
-            mockResolvedValueOnce(page2);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce(page1).mockResolvedValueOnce(page2);
 
         const result = await fetchClassificationField();
         expect(result).toEqual({field: expected});
@@ -514,9 +498,9 @@ describe('fetchLinkedClassificationField', () => {
 
     test('should paginate until the name is found', async () => {
         const expected = makeLinkedField({id: 'found'});
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce([makeLinkedField({id: 'p1', name: 'other', create_at: 100})]).
-            mockResolvedValueOnce([expected]);
+        jest.spyOn(Client4, 'getPropertyFields')
+            .mockResolvedValueOnce([makeLinkedField({id: 'p1', name: 'other', create_at: 100})])
+            .mockResolvedValueOnce([expected]);
 
         expect(await fetchLinkedClassificationField('field1')).toEqual({field: expected});
 
@@ -530,10 +514,7 @@ describe('fetchChannelClassificationField', () => {
 
     test('should return the matching channel-linked field from first page', async () => {
         const expected = makeChannelLinkedField();
-        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([
-            makeChannelLinkedField({id: 'other', name: 'other_field'}),
-            expected,
-        ]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([makeChannelLinkedField({id: 'other', name: 'other_field'}), expected]);
 
         const result = await fetchChannelClassificationField('field1');
         expect(result).toEqual({field: expected});
@@ -585,16 +566,11 @@ describe('fetchChannelClassificationField', () => {
     });
 
     test('should paginate using cursor when field not found on first page', async () => {
-        const page1 = [
-            makeChannelLinkedField({id: 'p1', name: 'other1', create_at: 100}),
-            makeChannelLinkedField({id: 'p2', name: 'other2', create_at: 200}),
-        ];
+        const page1 = [makeChannelLinkedField({id: 'p1', name: 'other1', create_at: 100}), makeChannelLinkedField({id: 'p2', name: 'other2', create_at: 200})];
         const expected = makeChannelLinkedField({id: 'found'});
         const page2 = [expected];
 
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce(page1).
-            mockResolvedValueOnce(page2);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce(page1).mockResolvedValueOnce(page2);
 
         const result = await fetchChannelClassificationField('field1');
         expect(result).toEqual({field: expected});
@@ -612,9 +588,9 @@ describe('fetchChannelClassificationField', () => {
     });
 
     test('should report neither field nor conflict when no page holds the name', async () => {
-        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([
-            makeChannelLinkedField({id: 'irrelevant', name: 'other'}),
-        ]).mockResolvedValueOnce([]);
+        jest.spyOn(Client4, 'getPropertyFields')
+            .mockResolvedValueOnce([makeChannelLinkedField({id: 'irrelevant', name: 'other'})])
+            .mockResolvedValueOnce([]);
 
         const result = await fetchChannelClassificationField('field1');
         expect(result).toEqual({});
@@ -622,9 +598,7 @@ describe('fetchChannelClassificationField', () => {
 
     test('should stop after 500 items to avoid infinite loop', async () => {
         const makePage = (startId: number) =>
-            Array.from({length: 100}, (_, i) =>
-                makeChannelLinkedField({id: `id_${startId + i}`, name: `other_${startId + i}`, create_at: startId + i}),
-            );
+            Array.from({length: 100}, (_, i) => makeChannelLinkedField({id: `id_${startId + i}`, name: `other_${startId + i}`, create_at: startId + i}));
 
         const spy = jest.spyOn(Client4, 'getPropertyFields');
         for (let i = 0; i < 6; i++) {
@@ -643,9 +617,7 @@ describe('fetchUserLinkedFields', () => {
     test('should collect every live user field linked to the template regardless of name', async () => {
         const clearance = makeUserLinkedField();
         const renamed = makeUserLinkedField({id: 'renamed', name: 'security_level'});
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce([clearance, renamed]).
-            mockResolvedValueOnce([]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([clearance, renamed]).mockResolvedValueOnce([]);
 
         const result = await fetchUserLinkedFields('field1');
         expect(result).toEqual({fields: [clearance, renamed]});
@@ -653,9 +625,7 @@ describe('fetchUserLinkedFields', () => {
 
     test('should report a clearance-named user field linked elsewhere as a conflict', async () => {
         const foreign = makeUserLinkedField({id: 'foreign', linked_field_id: 'some_other_template'});
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce([foreign]).
-            mockResolvedValueOnce([]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([foreign]).mockResolvedValueOnce([]);
 
         const result = await fetchUserLinkedFields('field1');
         expect(result).toEqual({fields: [], conflict: foreign});
@@ -663,9 +633,7 @@ describe('fetchUserLinkedFields', () => {
 
     test('should ignore unlinked user fields that do not hold the clearance name', async () => {
         const unrelated = makeUserLinkedField({id: 'unrelated', name: 'department', linked_field_id: ''});
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce([unrelated]).
-            mockResolvedValueOnce([]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([unrelated]).mockResolvedValueOnce([]);
 
         const result = await fetchUserLinkedFields('field1');
         expect(result).toEqual({fields: []});
@@ -674,9 +642,7 @@ describe('fetchUserLinkedFields', () => {
     test('should ignore soft-deleted user fields on both sides', async () => {
         const deletedLink = makeUserLinkedField({id: 'deleted_link', delete_at: 999});
         const deletedConflict = makeUserLinkedField({id: 'deleted_conflict', linked_field_id: 'other', delete_at: 999});
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce([deletedLink, deletedConflict]).
-            mockResolvedValueOnce([]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([deletedLink, deletedConflict]).mockResolvedValueOnce([]);
 
         const result = await fetchUserLinkedFields('field1');
         expect(result).toEqual({fields: []});
@@ -687,9 +653,7 @@ describe('fetchUserLinkedFields', () => {
         ['linked to a foreign template', 'some_other_template'],
     ])('should report a clearance-named user field %s as a conflict when no template exists', async (_label, linkedFieldId) => {
         const orphan = makeUserLinkedField({id: 'orphan', linked_field_id: linkedFieldId});
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce([orphan]).
-            mockResolvedValueOnce([]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([orphan]).mockResolvedValueOnce([]);
 
         const result = await fetchUserLinkedFields('');
         expect(result).toEqual({fields: [], conflict: orphan});
@@ -698,10 +662,7 @@ describe('fetchUserLinkedFields', () => {
     test('should collect matches and the conflict across pages', async () => {
         const linked = makeUserLinkedField({id: 'linked', name: 'security_level', create_at: 100});
         const foreign = makeUserLinkedField({id: 'foreign', linked_field_id: 'some_other_template'});
-        jest.spyOn(Client4, 'getPropertyFields').
-            mockResolvedValueOnce([linked]).
-            mockResolvedValueOnce([foreign]).
-            mockResolvedValueOnce([]);
+        jest.spyOn(Client4, 'getPropertyFields').mockResolvedValueOnce([linked]).mockResolvedValueOnce([foreign]).mockResolvedValueOnce([]);
 
         const result = await fetchUserLinkedFields('field1');
         expect(result).toEqual({fields: [linked], conflict: foreign});
@@ -717,7 +678,7 @@ describe('ClassificationMarkings component', () => {
     test('should show loading screen initially', () => {
         jest.spyOn(Client4, 'getPropertyFields').mockReturnValue(new Promise(() => {}));
 
-        const {container} = renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        const {container} = renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         expect(screen.getByText('Classification Markings')).toBeInTheDocument();
         expect(container.querySelector('.loading-screen')).toBeInTheDocument();
@@ -728,7 +689,7 @@ describe('ClassificationMarkings component', () => {
         (error as unknown as Record<string, number>).status_code = 500;
         jest.spyOn(Client4, 'getPropertyFields').mockRejectedValue(error);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText(/Failed to load classification markings/);
         expect(screen.getByText(/Network error/)).toBeInTheDocument();
@@ -737,14 +698,12 @@ describe('ClassificationMarkings component', () => {
     test('should show informational notice when loaded', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('True');
 
         expect(screen.getByRole('heading', {name: 'Classification markings are informational only'})).toBeInTheDocument();
-        expect(
-            screen.getByText('Markings are not tied to access control decisions at this time and are for display purposes only.'),
-        ).toBeInTheDocument();
+        expect(screen.getByText('Markings are not tied to access control decisions at this time and are for display purposes only.')).toBeInTheDocument();
     });
 
     test('should hide the informational notice while the clearance attribute is enabled', async () => {
@@ -761,20 +720,16 @@ describe('ClassificationMarkings component', () => {
             [CLASSIFICATIONS_USER_OBJECT_TYPE]: [clearance],
         });
 
-        renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+        renderWithContext(<ClassificationMarkings />, ABAC_STATE);
         const checkbox = await screen.findByRole('checkbox', {name: 'Enable clearance attribute'});
 
         expect(checkbox).toHaveAttribute('data-testid', 'clearanceAttributeCheckbox');
         expect(checkbox).toBeChecked();
-        expect(
-            screen.queryByRole('heading', {name: 'Classification markings are informational only'}),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Classification markings are informational only'})).not.toBeInTheDocument();
 
         // ...and it comes back the moment enforcement is turned off again.
         await userEvent.setup().click(checkbox);
-        expect(
-            await screen.findByRole('heading', {name: 'Classification markings are informational only'}),
-        ).toBeInTheDocument();
+        expect(await screen.findByRole('heading', {name: 'Classification markings are informational only'})).toBeInTheDocument();
         await act(async () => {});
     });
 
@@ -782,7 +737,7 @@ describe('ClassificationMarkings component', () => {
         const field = makePropertyField({attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]}});
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+        renderWithContext(<ClassificationMarkings />, ABAC_STATE);
         await screen.findByTestId('clearanceAttributeCheckbox');
 
         await userEvent.setup().click(screen.getByText('membership policy'));
@@ -796,20 +751,20 @@ describe('ClassificationMarkings component', () => {
         const field = makePropertyField({attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]}});
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+        renderWithContext(<ClassificationMarkings />, ABAC_STATE);
         await screen.findByTestId('clearanceAttributeCheckbox');
         await waitForClearanceNameListing();
 
         expect(screen.getByTestId('clearanceAttributehelp-text')).toHaveTextContent(
             'Creates a ranked "Classification clearance" user attribute linked to these classification levels. ' +
-            'Channel membership can then be managed with a corresponding membership policy.',
+                'Channel membership can then be managed with a corresponding membership policy.',
         );
     });
 
     test('should render disabled state when no existing field', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('True');
 
@@ -833,7 +788,7 @@ describe('ClassificationMarkings component', () => {
         });
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('Classification preset');
 
@@ -846,7 +801,7 @@ describe('ClassificationMarkings component', () => {
     test('should show preset and levels sections when enabled', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('True');
 
@@ -874,7 +829,7 @@ describe('ClassificationMarkings component', () => {
         });
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('Classification levels');
 
@@ -897,7 +852,7 @@ describe('ClassificationMarkings component', () => {
         });
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('Classification levels');
 
@@ -919,7 +874,7 @@ describe('ClassificationMarkings component', () => {
     test('should detect hasChanges when toggling enabled', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('True');
 
@@ -936,7 +891,7 @@ describe('ClassificationMarkings component', () => {
     test('should validate empty levels when saving while enabled', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('True');
 
@@ -958,7 +913,7 @@ describe('ClassificationMarkings component', () => {
         (error as unknown as Record<string, number>).status_code = 404;
         jest.spyOn(Client4, 'getPropertyFields').mockRejectedValue(error);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('True');
         expect(screen.queryByText(/Failed to load/)).not.toBeInTheDocument();
@@ -967,14 +922,12 @@ describe('ClassificationMarkings component', () => {
     test('should allow typing a full 6-char hex color without auto-fill at 3 chars', async () => {
         const field = makePropertyField({
             attrs: {
-                options: [
-                    {id: 'lvl1', name: 'SECRET', color: '#C8102E', rank: 1},
-                ],
+                options: [{id: 'lvl1', name: 'SECRET', color: '#C8102E', rank: 1}],
             },
         });
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -991,16 +944,12 @@ describe('ClassificationMarkings component', () => {
     test('should sync color to level on blur', async () => {
         const field = makePropertyField({
             attrs: {
-                options: [
-                    {id: 'lvl1', name: 'SECRET', color: '#C8102E', rank: 1},
-                ],
+                options: [{id: 'lvl1', name: 'SECRET', color: '#C8102E', rank: 1}],
             },
         });
         const patchedTemplate = makePropertyField({
             attrs: {
-                options: [
-                    {id: 'lvl1', name: 'SECRET', color: '#1a2b3c', rank: 1},
-                ],
+                options: [{id: 'lvl1', name: 'SECRET', color: '#1a2b3c', rank: 1}],
             },
         });
 
@@ -1013,11 +962,11 @@ describe('ClassificationMarkings component', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linkedField],
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()],
         });
-        jest.spyOn(Client4, 'patchPropertyField').
-            mockResolvedValueOnce(patchedTemplate). // patch template
-            mockResolvedValueOnce(linkedField); // patch linked
+        jest.spyOn(Client4, 'patchPropertyField')
+            .mockResolvedValueOnce(patchedTemplate) // patch template
+            .mockResolvedValueOnce(linkedField); // patch linked
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1037,9 +986,7 @@ describe('ClassificationMarkings component', () => {
                 'field1',
                 expect.objectContaining({
                     attrs: expect.objectContaining({
-                        options: expect.arrayContaining([
-                            expect.objectContaining({color: '#1a2b3c'}),
-                        ]),
+                        options: expect.arrayContaining([expect.objectContaining({color: '#1a2b3c'})]),
                     }),
                 }),
             );
@@ -1050,7 +997,7 @@ describe('ClassificationMarkings component', () => {
     test('should pass disabled prop to disable controls', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings disabled={true}/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings disabled={true} />, BASE_STATE);
 
         await screen.findByText('True');
 
@@ -1065,7 +1012,7 @@ describe('GlobalClassificationIndicators section', () => {
     test('should not show Global Classification Indicators when classification is disabled', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('True');
 
         expect(screen.queryByText('Global Classification Indicators')).not.toBeInTheDocument();
@@ -1077,7 +1024,7 @@ describe('GlobalClassificationIndicators section', () => {
         });
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        const {container} = renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        const {container} = renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Global Classification Indicators');
 
         // Preset and clearance settings sit in the enable form, not in a panel.
@@ -1105,10 +1052,9 @@ describe('GlobalClassificationIndicators section', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linked],
         });
 
-        jest.spyOn(Client4, 'getSystemPropertyValues').
-            mockResolvedValueOnce([sysValue]); // system value
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValueOnce([sysValue]); // system value
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Banner visibility');
 
         // top_and_bottom placement: the "false" radio (top_and_bottom side) should be selected
@@ -1131,10 +1077,9 @@ describe('GlobalClassificationIndicators section', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linked],
         });
 
-        jest.spyOn(Client4, 'getSystemPropertyValues').
-            mockResolvedValueOnce([sysValue]);
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValueOnce([sysValue]);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Banner visibility');
 
         expect(screen.getByText('Top only')).toBeInTheDocument();
@@ -1148,7 +1093,7 @@ describe('GlobalClassificationIndicators section', () => {
         });
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [field]});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Global Classification Indicators');
 
         const user = userEvent.setup();
@@ -1174,10 +1119,9 @@ describe('GlobalClassificationIndicators section', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linked],
         });
 
-        jest.spyOn(Client4, 'getSystemPropertyValues').
-            mockResolvedValueOnce([sysValue]);
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValueOnce([sysValue]);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1188,9 +1132,7 @@ describe('GlobalClassificationIndicators section', () => {
         await user.tab();
 
         // The banner still references the same level by ID, so no error should appear.
-        expect(
-            screen.queryByText(/The previously selected level no longer exists/),
-        ).not.toBeInTheDocument();
+        expect(screen.queryByText(/The previously selected level no longer exists/)).not.toBeInTheDocument();
     });
 
     test('should validate that the referenced level still exists when it was deleted', async () => {
@@ -1212,10 +1154,9 @@ describe('GlobalClassificationIndicators section', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linked],
         });
 
-        jest.spyOn(Client4, 'getSystemPropertyValues').
-            mockResolvedValueOnce([sysValue]);
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValueOnce([sysValue]);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1250,17 +1191,16 @@ describe('GlobalClassificationIndicators section', () => {
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()], // already exists during save
         });
 
-        jest.spyOn(Client4, 'getSystemPropertyValues').
-            mockResolvedValueOnce([sysValue]);
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValueOnce([sysValue]);
 
-        jest.spyOn(Client4, 'patchPropertyField').
-            mockResolvedValueOnce(patchedTemplate). // patch template field
-            mockResolvedValueOnce(patchedLinked); // patch linked field
+        jest.spyOn(Client4, 'patchPropertyField')
+            .mockResolvedValueOnce(patchedTemplate) // patch template field
+            .mockResolvedValueOnce(patchedLinked); // patch linked field
 
         // Spy at utility level to avoid auto-mock limitations for patchSystemPropertyValues.
         const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1331,11 +1271,9 @@ describe('GlobalClassificationIndicators section', () => {
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()], // already exists during save
         });
 
-        jest.spyOn(Client4, 'patchPropertyField').
-            mockResolvedValueOnce(patchedTemplate).
-            mockResolvedValueOnce(patchedLinked);
+        jest.spyOn(Client4, 'patchPropertyField').mockResolvedValueOnce(patchedTemplate).mockResolvedValueOnce(patchedLinked);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1402,7 +1340,7 @@ describe('GlobalClassificationIndicators section', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('Global Classification Indicators');
 
             const user = userEvent.setup();
@@ -1441,10 +1379,11 @@ describe('Channel classification linked field branches', () => {
         const createdTemplate = makePropertyField({
             attrs: {options: [{id: 'lvl1', name: 'NEW', color: '#007A33', rank: 1}]},
         });
-        const createSpy = jest.spyOn(Client4, 'createPropertyField').
-            mockResolvedValueOnce(createdTemplate). // template
-            mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}})). // system linked
-            mockResolvedValueOnce(makeChannelLinkedField()); // channel linked
+        const createSpy = jest
+            .spyOn(Client4, 'createPropertyField')
+            .mockResolvedValueOnce(createdTemplate) // template
+            .mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}})) // system linked
+            .mockResolvedValueOnce(makeChannelLinkedField()); // channel linked
 
         // Suppress noisy "not configured to support act" warnings from the enable flow.
         const origError = console.error;
@@ -1456,7 +1395,7 @@ describe('Channel classification linked field branches', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('True');
 
             const user = userEvent.setup();
@@ -1534,7 +1473,7 @@ describe('Channel classification linked field branches', () => {
         const patchSpy = jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(field);
         const createSpy = jest.spyOn(Client4, 'createPropertyField');
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1545,18 +1484,9 @@ describe('Channel classification linked field branches', () => {
         await user.click(await screen.findByText('Save'));
 
         await waitFor(() => {
-            expect(patchSpy).toHaveBeenCalledWith(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
-                linked.id,
-                expect.anything(),
-            );
+            expect(patchSpy).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, linked.id, expect.anything());
         });
-        expect(createSpy).not.toHaveBeenCalledWith(
-            expect.anything(),
-            CLASSIFICATIONS_SYSTEM_OBJECT_TYPE,
-            expect.anything(),
-        );
+        expect(createSpy).not.toHaveBeenCalledWith(expect.anything(), CLASSIFICATIONS_SYSTEM_OBJECT_TYPE, expect.anything());
     });
 
     test('should not reinstate a channel-linked field that was removed while enabled', async () => {
@@ -1578,13 +1508,11 @@ describe('Channel classification linked field branches', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linked],
         });
 
-        jest.spyOn(Client4, 'patchPropertyField').
-            mockResolvedValueOnce(patchedTemplate).
-            mockResolvedValueOnce(patchedLinked);
+        jest.spyOn(Client4, 'patchPropertyField').mockResolvedValueOnce(patchedTemplate).mockResolvedValueOnce(patchedLinked);
 
         const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(makeLinkedField());
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1600,11 +1528,7 @@ describe('Channel classification linked field branches', () => {
         });
         await act(async () => {});
 
-        expect(createSpy).not.toHaveBeenCalledWith(
-            expect.anything(),
-            CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-            expect.anything(),
-        );
+        expect(createSpy).not.toHaveBeenCalledWith(expect.anything(), CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, expect.anything());
     });
 
     test('should not create channel-linked field when one already exists during save', async () => {
@@ -1624,13 +1548,11 @@ describe('Channel classification linked field branches', () => {
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [existingChannelField],
         });
 
-        jest.spyOn(Client4, 'patchPropertyField').
-            mockResolvedValueOnce(patchedTemplate).
-            mockResolvedValueOnce(patchedLinked);
+        jest.spyOn(Client4, 'patchPropertyField').mockResolvedValueOnce(patchedTemplate).mockResolvedValueOnce(patchedLinked);
 
         const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(makeLinkedField());
 
-        const {store} = renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        const {store} = renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
 
         const user = userEvent.setup();
@@ -1647,11 +1569,7 @@ describe('Channel classification linked field branches', () => {
         await act(async () => {});
 
         // Channel field must not be created since one already exists.
-        expect(createSpy).not.toHaveBeenCalledWith(
-            expect.anything(),
-            CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-            expect.anything(),
-        );
+        expect(createSpy).not.toHaveBeenCalledWith(expect.anything(), CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, expect.anything());
 
         // Existing channel field must be pushed into the store alongside the saved template
         // and linked field so consumers that read from Redux get it immediately.
@@ -1670,13 +1588,13 @@ describe('Channel classification linked field branches', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linked],
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [channel],
         });
-        jest.spyOn(Client4, 'patchPropertyField').
-            mockResolvedValueOnce(makePropertyField({attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]}})).
-            mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}}));
+        jest.spyOn(Client4, 'patchPropertyField')
+            .mockResolvedValueOnce(makePropertyField({attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]}}))
+            .mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}}));
         const createdClearance = makeUserLinkedField();
         const createSpy = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue(createdClearance);
 
-        const {store} = renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+        const {store} = renderWithContext(<ClassificationMarkings />, ABAC_STATE);
         await screen.findByTestId('clearanceAttributeCheckbox');
 
         const user = userEvent.setup();
@@ -1723,12 +1641,12 @@ describe('Channel classification linked field branches', () => {
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [channel],
             [CLASSIFICATIONS_USER_OBJECT_TYPE]: [clearance, extraClearance],
         });
-        jest.spyOn(Client4, 'patchPropertyField').
-            mockResolvedValueOnce(makePropertyField({attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]}})).
-            mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}}));
+        jest.spyOn(Client4, 'patchPropertyField')
+            .mockResolvedValueOnce(makePropertyField({attrs: {options: [{id: 'lvl1', name: 'UNCLASSIFIED', color: '#007A33', rank: 1}]}}))
+            .mockResolvedValueOnce(makeLinkedField({attrs: {actions: []}}));
         const deleteSpy = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
 
-        renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+        renderWithContext(<ClassificationMarkings />, ABAC_STATE);
         await screen.findByTestId('clearanceAttributeCheckbox');
 
         const user = userEvent.setup();
@@ -1738,16 +1656,8 @@ describe('Channel classification linked field branches', () => {
         await user.click(await screen.findByText('Save'));
 
         await waitFor(() => {
-            expect(deleteSpy).toHaveBeenCalledWith(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_USER_OBJECT_TYPE,
-                clearance.id,
-            );
-            expect(deleteSpy).toHaveBeenCalledWith(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_USER_OBJECT_TYPE,
-                extraClearance.id,
-            );
+            expect(deleteSpy).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_USER_OBJECT_TYPE, clearance.id);
+            expect(deleteSpy).toHaveBeenCalledWith(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_USER_OBJECT_TYPE, extraClearance.id);
         });
         await act(async () => {});
     });
@@ -1788,7 +1698,7 @@ describe('Channel classification linked field branches', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('Global Classification Indicators');
 
             const user = userEvent.setup();
@@ -1841,7 +1751,7 @@ describe('Channel classification linked field branches', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('Global Classification Indicators');
 
             const user = userEvent.setup();
@@ -1891,7 +1801,7 @@ describe('Channel classification linked field branches', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('Global Classification Indicators');
 
             const user = userEvent.setup();
@@ -1935,7 +1845,7 @@ describe('Custom preset caching and dropdown visibility', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('Classification levels');
 
             const user = userEvent.setup();
@@ -2003,7 +1913,7 @@ describe('Custom preset caching and dropdown visibility', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('Classification levels');
 
             const user = userEvent.setup();
@@ -2052,7 +1962,7 @@ describe('Custom preset caching and dropdown visibility', () => {
     test('should treat PRESET_EMPTY selection as a no-op', async () => {
         mockFieldsByObjectType({});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('True');
 
         const user = userEvent.setup();
@@ -2090,8 +2000,7 @@ describe('Custom preset caching and dropdown visibility', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [linked],
             [CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()], // already exists during save
         });
-        jest.spyOn(Client4, 'getSystemPropertyValues').
-            mockResolvedValueOnce([sysValue]);
+        jest.spyOn(Client4, 'getSystemPropertyValues').mockResolvedValueOnce([sysValue]);
 
         const origError = console.error;
         console.error = (...args: Parameters<typeof console.error>) => {
@@ -2102,7 +2011,7 @@ describe('Custom preset caching and dropdown visibility', () => {
         };
 
         try {
-            renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+            renderWithContext(<ClassificationMarkings />, BASE_STATE);
             await screen.findByText('Classification levels');
 
             const user = userEvent.setup();
@@ -2140,15 +2049,14 @@ describe('Custom preset caching and dropdown visibility', () => {
             });
             const patchedLinked = makeLinkedField({attrs: {actions: []}});
 
-            jest.spyOn(Client4, 'patchPropertyField').
-                mockResolvedValueOnce(patchedTemplate). // patch template
-                mockResolvedValueOnce(patchedLinked); // patch linked (disable banner first)
+            jest.spyOn(Client4, 'patchPropertyField')
+                .mockResolvedValueOnce(patchedTemplate) // patch template
+                .mockResolvedValueOnce(patchedLinked); // patch linked (disable banner first)
 
             const saveUpsertSpy = jest.spyOn(Utils, 'saveUpsertSystemValue').mockResolvedValue([]);
 
             // The final patch linked (enable banner) needs a mock too
-            jest.spyOn(Client4, 'patchPropertyField').
-                mockResolvedValueOnce(patchedLinked);
+            jest.spyOn(Client4, 'patchPropertyField').mockResolvedValueOnce(patchedLinked);
 
             // Save
             await act(async () => {
@@ -2157,10 +2065,7 @@ describe('Custom preset caching and dropdown visibility', () => {
 
             await waitFor(() => {
                 // The upsert should use the server-generated ID, NOT the pending_ ID
-                expect(saveUpsertSpy).toHaveBeenCalledWith(
-                    'linked_field1',
-                    serverGeneratedId,
-                );
+                expect(saveUpsertSpy).toHaveBeenCalledWith('linked_field1', serverGeneratedId);
             });
             await act(async () => {});
         } finally {
@@ -2180,7 +2085,7 @@ describe('Conflicting same-named fields', () => {
         const foreign = makePropertyField({id: 'foreign_text', type: 'text', attrs: {}});
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [foreign]});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         expect(await screen.findByRole('heading', {name: 'Classification markings cannot be configured'})).toBeInTheDocument();
         expect(screen.getByText(/An attribute named "classification" already exists with a different type/)).toBeInTheDocument();
@@ -2208,7 +2113,7 @@ describe('Conflicting same-named fields', () => {
         const createSpy = jest.spyOn(Client4, 'createPropertyField');
         mockFieldsByObjectType({[CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [orphanChannel]});
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         expect(await screen.findByRole('heading', {name: 'Classification markings cannot be configured'})).toBeInTheDocument();
         expect(screen.getByText(/A channel attribute named "classification" already exists/)).toBeInTheDocument();
@@ -2231,7 +2136,7 @@ describe('Conflicting same-named fields', () => {
             [CLASSIFICATIONS_SYSTEM_OBJECT_TYPE]: [foreignSystem],
         });
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         expect(await screen.findByRole('heading', {name: 'Classification markings cannot be configured'})).toBeInTheDocument();
         expect(screen.getByText(/A system attribute named "classification" already exists/)).toBeInTheDocument();
@@ -2253,7 +2158,7 @@ describe('Conflicting same-named fields', () => {
             [CLASSIFICATIONS_USER_OBJECT_TYPE]: [foreignClearance],
         });
 
-        renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+        renderWithContext(<ClassificationMarkings />, ABAC_STATE);
 
         const checkbox = await screen.findByTestId('clearanceAttributeCheckbox');
         expect(checkbox).toBeDisabled();
@@ -2283,7 +2188,7 @@ describe('Clearance name shared with another attribute', () => {
     const WARNING_TEXT = 'Rename "Clearance" in Attribute Management so it isn\'t mistaken for this clearance attribute.';
 
     async function renderClearanceSection() {
-        renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+        renderWithContext(<ClassificationMarkings />, ABAC_STATE);
         await screen.findByTestId('clearanceAttributeCheckbox');
         await waitForClearanceNameListing();
         return within(screen.getByTestId('clearanceAttribute'));
@@ -2423,7 +2328,7 @@ describe('Clearance name listing failures', () => {
 
         try {
             mockFieldsByObjectTypeWithFailingTemplateListing(fixture, error);
-            renderWithContext(<ClassificationMarkings/>, ABAC_STATE);
+            renderWithContext(<ClassificationMarkings />, ABAC_STATE);
             await screen.findByTestId('clearanceAttributeCheckbox');
             await waitForClearanceNameListing();
         } finally {
@@ -2452,12 +2357,14 @@ describe('Clearance name listing failures', () => {
     }
 
     test('should keep the whole page usable, minus the warning, when the listing 500s', async () => {
-        await renderWithFailingListing(new ClientError('https://example.com', {
-            message: 'Internal Server Error',
-            server_error_id: 'api.context.internal_error',
-            status_code: 500,
-            url: '/api/v4/properties/groups/access_control/template/fields',
-        }));
+        await renderWithFailingListing(
+            new ClientError('https://example.com', {
+                message: 'Internal Server Error',
+                server_error_id: 'api.context.internal_error',
+                status_code: 500,
+                url: '/api/v4/properties/groups/access_control/template/fields',
+            }),
+        );
 
         expectPageFullyUsable();
 
@@ -2471,12 +2378,14 @@ describe('Clearance name listing failures', () => {
         // A 404 is the one status the load path treats as "nothing is set up
         // here", so a listing failing with it inside that path reported a fully
         // configured instance as never configured.
-        await renderWithFailingListing(new ClientError('https://example.com', {
-            message: 'Not Found',
-            server_error_id: 'api.context.404.app_error',
-            status_code: 404,
-            url: '/api/v4/properties/groups/access_control/template/fields',
-        }));
+        await renderWithFailingListing(
+            new ClientError('https://example.com', {
+                message: 'Not Found',
+                server_error_id: 'api.context.404.app_error',
+                status_code: 404,
+                url: '/api/v4/properties/groups/access_control/template/fields',
+            }),
+        );
 
         expectPageFullyUsable();
 
@@ -2490,7 +2399,7 @@ describe('Clearance name listing failures', () => {
         // something nothing on the page could show.
         mockFieldsByObjectType(fixture);
 
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
 
         await screen.findByText('Classification levels');
         await act(async () => {});
@@ -2519,7 +2428,7 @@ describe('Save conflict error mapping', () => {
 
     async function renderConfiguredPage() {
         mockFieldsByObjectType({[CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [existingTemplate]});
-        renderWithContext(<ClassificationMarkings/>, BASE_STATE);
+        renderWithContext(<ClassificationMarkings />, BASE_STATE);
         await screen.findByText('Classification levels');
         return userEvent.setup();
     }
@@ -2529,16 +2438,18 @@ describe('Save conflict error mapping', () => {
         // created — the race this leaves open once load-time checks pass is a
         // same-named field appearing in between.
         jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue(existingTemplate);
-        jest.spyOn(Client4, 'createPropertyField').mockRejectedValue(new ClientError('https://example.com', {
-            message: 'Cannot create property "classification": a property with this name already exists at the system level.',
+        jest.spyOn(Client4, 'createPropertyField').mockRejectedValue(
+            new ClientError('https://example.com', {
+                message: 'Cannot create property "classification": a property with this name already exists at the system level.',
 
-            // Spelled out rather than taken from the constant production reads,
-            // so a typo in that constant cannot pass unnoticed. It comes from
-            // CreatePropertyField in server/channels/app/properties/property_field.go.
-            server_error_id: 'app.property_field.create.name_conflict.app_error',
-            status_code: 409,
-            url: '/api/v4/properties/groups/access_control/system/fields',
-        }));
+                // Spelled out rather than taken from the constant production reads,
+                // so a typo in that constant cannot pass unnoticed. It comes from
+                // CreatePropertyField in server/channels/app/properties/property_field.go.
+                server_error_id: 'app.property_field.create.name_conflict.app_error',
+                status_code: 409,
+                url: '/api/v4/properties/groups/access_control/system/fields',
+            }),
+        );
 
         const user = await renderConfiguredPage();
         const nameInput = screen.getByRole('textbox', {name: /Classification level name/i});
@@ -2556,12 +2467,14 @@ describe('Save conflict error mapping', () => {
     test('should keep the cannot-disable copy for a delete-dependents conflict', async () => {
         // Turning the feature off deletes the template, which the server refuses
         // while anything still links to it. This is the one case that copy fits.
-        jest.spyOn(Client4, 'deletePropertyField').mockRejectedValue(new ClientError('https://example.com', {
-            message: 'Cannot delete property field while other fields are linked to it.',
-            server_error_id: 'app.property_field.delete.has_dependents.app_error',
-            status_code: 409,
-            url: '/api/v4/properties/groups/access_control/template/fields/field1',
-        }));
+        jest.spyOn(Client4, 'deletePropertyField').mockRejectedValue(
+            new ClientError('https://example.com', {
+                message: 'Cannot delete property field while other fields are linked to it.',
+                server_error_id: 'app.property_field.delete.has_dependents.app_error',
+                status_code: 409,
+                url: '/api/v4/properties/groups/access_control/template/fields/field1',
+            }),
+        );
 
         const user = await renderConfiguredPage();
         await user.click(screen.getByTestId('classificationEnabledfalse'));
@@ -2582,14 +2495,16 @@ describe('Removing a level channels use', () => {
             ],
         },
     });
-    const requiredOn = {entities: {...BASE_STATE.entities, general: {config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}}}};
+    const requiredOn = {
+        entities: {...BASE_STATE.entities, general: {config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}}},
+    };
 
     async function renderPage(state: typeof BASE_STATE | typeof requiredOn, withChannelField = true) {
         mockFieldsByObjectType({
             [CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE]: [template],
             ...(withChannelField ? {[CLASSIFICATIONS_CHANNEL_OBJECT_TYPE]: [makeChannelLinkedField()]} : {}),
         });
-        renderWithContext(<ClassificationMarkings/>, state);
+        renderWithContext(<ClassificationMarkings />, state);
         await screen.findByText('Classification levels');
         return userEvent.setup();
     }
@@ -2637,12 +2552,14 @@ describe('Removing a level channels use', () => {
 
     test('shows the save error and restores the levels when the save is refused for a level in use', async () => {
         jest.spyOn(Client4, 'getPropertyFieldOptionsInUse').mockResolvedValue({option_ids: []});
-        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new ClientError('https://example.com', {
-            message: 'in use',
-            server_error_id: 'api.property_field.options.delete.in_use.app_error',
-            status_code: 409,
-            url: '/api/v4/properties/groups/access_control/template/fields/field1',
-        }));
+        jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(
+            new ClientError('https://example.com', {
+                message: 'in use',
+                server_error_id: 'api.property_field.options.delete.in_use.app_error',
+                status_code: 409,
+                url: '/api/v4/properties/groups/access_control/template/fields/field1',
+            }),
+        );
 
         const user = await renderPage(requiredOn);
         await user.click(screen.getAllByRole('button', {name: /Delete level/i})[0]);

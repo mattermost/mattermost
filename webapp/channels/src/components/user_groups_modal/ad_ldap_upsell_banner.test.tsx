@@ -38,10 +38,7 @@ describe('component/user_groups_modal/ad_ldap_upsell_banner', () => {
     };
 
     test('should display for admin users on professional with option to start trial if no self-hosted trial before', () => {
-        renderWithContext(
-            <ADLDAPUpsellBanner/>,
-            initState as any,
-        );
+        renderWithContext(<ADLDAPUpsellBanner />, initState as any);
 
         expect(screen.getByText('AD/LDAP group sync creates groups faster')).toBeInTheDocument();
         expect(screen.getByText('Start trial')).toBeInTheDocument();
@@ -51,10 +48,7 @@ describe('component/user_groups_modal/ad_ldap_upsell_banner', () => {
         const state = JSON.parse(JSON.stringify(initState));
         state.entities.admin.prevTrialLicense.IsLicensed = 'true';
 
-        renderWithContext(
-            <ADLDAPUpsellBanner/>,
-            state,
-        );
+        renderWithContext(<ADLDAPUpsellBanner />, state);
 
         expect(screen.getByText('AD/LDAP group sync creates groups faster')).toBeInTheDocument();
         expect(screen.getByText('Contact sales to use')).toBeInTheDocument();
@@ -81,10 +75,7 @@ describe('component/user_groups_modal/ad_ldap_upsell_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ADLDAPUpsellBanner/>,
-            state,
-        );
+        renderWithContext(<ADLDAPUpsellBanner />, state);
 
         expect(screen.getByText('AD/LDAP group sync creates groups faster')).toBeInTheDocument();
         expect(screen.getByText('Contact sales to use')).toBeInTheDocument();
@@ -94,10 +85,7 @@ describe('component/user_groups_modal/ad_ldap_upsell_banner', () => {
         const state = JSON.parse(JSON.stringify(initState));
         state.entities.users.profiles.user1.roles = 'system_user';
 
-        renderWithContext(
-            <ADLDAPUpsellBanner/>,
-            state,
-        );
+        renderWithContext(<ADLDAPUpsellBanner />, state);
 
         expect(screen.queryByText('AD/LDAP group sync creates groups faster')).not.toBeInTheDocument();
     });
@@ -106,10 +94,7 @@ describe('component/user_groups_modal/ad_ldap_upsell_banner', () => {
         const state = JSON.parse(JSON.stringify(initState));
         state.entities.general.license.SkuShortName = LicenseSkus.Enterprise;
 
-        renderWithContext(
-            <ADLDAPUpsellBanner/>,
-            state,
-        );
+        renderWithContext(<ADLDAPUpsellBanner />, state);
 
         expect(screen.queryByText('AD/LDAP group sync creates groups faster')).not.toBeInTheDocument();
     });
@@ -135,10 +120,7 @@ describe('component/user_groups_modal/ad_ldap_upsell_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ADLDAPUpsellBanner/>,
-            state,
-        );
+        renderWithContext(<ADLDAPUpsellBanner />, state);
 
         expect(screen.queryByText('AD/LDAP group sync creates groups faster')).not.toBeInTheDocument();
     });

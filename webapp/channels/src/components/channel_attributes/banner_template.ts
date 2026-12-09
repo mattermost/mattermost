@@ -143,7 +143,7 @@ function tidySeparators(substituted: string, marker: string): string {
             before = before.slice(0, -left[0].length);
         }
 
-        const gap = before && after && ((/\s$/).test(before) || (/^\s/).test(after)) ? ' ' : '';
+        const gap = before && after && (/\s$/.test(before) || /^\s/.test(after)) ? ' ' : '';
         text = before.replace(/\s+$/, '') + gap + after.replace(/^\s+/, '');
         index = text.indexOf(marker);
     }
@@ -180,8 +180,8 @@ export function withRequiredTokens(template: string, fieldNames: string[]): stri
  * banner never reads "textSECRETmore".
  */
 export function insertToken(template: string, at: number, token: string): {template: string; leadingSpace: boolean} {
-    const leadingSpace = at > 0 && !(/\s/).test(template[at - 1]);
-    const trailingSpace = at < template.length && !(/\s/).test(template[at]);
+    const leadingSpace = at > 0 && !/\s/.test(template[at - 1]);
+    const trailingSpace = at < template.length && !/\s/.test(template[at]);
     const inserted = `${leadingSpace ? ' ' : ''}${token}${trailingSpace ? ' ' : ''}`;
 
     return {template: template.slice(0, at) + inserted + template.slice(at), leadingSpace};

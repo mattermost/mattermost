@@ -28,10 +28,7 @@ export function createCustomEmoji(emoji: any, image: any) {
     return bindClientFunc({
         clientFunc: Client4.createCustomEmoji,
         onSuccess: EmojiTypes.RECEIVED_CUSTOM_EMOJI,
-        params: [
-            emoji,
-            image,
-        ],
+        params: [emoji, image],
     });
 }
 
@@ -39,9 +36,7 @@ export function getCustomEmoji(emojiId: string) {
     return bindClientFunc({
         clientFunc: Client4.getCustomEmoji,
         onSuccess: EmojiTypes.RECEIVED_CUSTOM_EMOJI,
-        params: [
-            emojiId,
-        ],
+        params: [emojiId],
     });
 }
 
@@ -90,9 +85,11 @@ export function getCustomEmojisByName(names: string[]): ActionFuncAsync {
 
         let results;
         try {
-            results = await Promise.all(batches.map((batch) => {
-                return Client4.getCustomEmojisByNames(batch);
-            }));
+            results = await Promise.all(
+                batches.map((batch) => {
+                    return Client4.getCustomEmojisByNames(batch);
+                }),
+            );
         } catch (error) {
             forceLogoutIfNecessary(error, dispatch, getState);
             dispatch(logError(error));
@@ -100,10 +97,12 @@ export function getCustomEmojisByName(names: string[]): ActionFuncAsync {
         }
 
         const data = results.flat();
-        const actions: AnyAction[] = [{
-            type: EmojiTypes.RECEIVED_CUSTOM_EMOJIS,
-            data,
-        }];
+        const actions: AnyAction[] = [
+            {
+                type: EmojiTypes.RECEIVED_CUSTOM_EMOJIS,
+                data,
+            },
+        ];
 
         if (data.length !== neededNames.length) {
             const foundNames = new Set(data.map((emoji) => emoji.name));

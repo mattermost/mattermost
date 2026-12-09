@@ -72,7 +72,7 @@ class JobTable extends React.PureComponent<Props, State> {
             return this.props.getExtraInfoText(job);
         }
 
-        return <span/>;
+        return <span />;
     };
 
     reload = () => {
@@ -133,20 +133,24 @@ class JobTable extends React.PureComponent<Props, State> {
                     onClick={this.props.onRowClick ? () => this.props.onRowClick!(job) : undefined}
                     className={this.props.onRowClick ? 'clickable' : ''}
                 >
-                    <td className='whitespace--nowrap'><JobStatus job={job}/></td>
+                    <td className='whitespace--nowrap'>
+                        <JobStatus job={job} />
+                    </td>
                     <td className='whitespace--nowrap'>
                         <JobFinishAt
                             status={job.status}
                             millis={job.last_activity_at}
                         />
                     </td>
-                    <td className='whitespace--nowrap'><JobRunLength job={job}/></td>
-                    {showFilesColumn &&
-                        <td className='whitespace--nowrap'><JobDownloadLink job={job}/></td>
-                    }
-                    {!hideDetailsColumn && (
-                        <td>{this.getExtraInfoText(job)}</td>
+                    <td className='whitespace--nowrap'>
+                        <JobRunLength job={job} />
+                    </td>
+                    {showFilesColumn && (
+                        <td className='whitespace--nowrap'>
+                            <JobDownloadLink job={job} />
+                        </td>
                     )}
+                    {!hideDetailsColumn && <td>{this.getExtraInfoText(job)}</td>}
                     {/* Only wired for ACCESS_CONTROL_SYNC, where the details column is
                         hidden — keep it so, or this cell and its header misalign. */}
                     {this.props.onRowClick && (
@@ -157,7 +161,7 @@ class JobTable extends React.PureComponent<Props, State> {
                                 emphasis='quaternary'
                                 size='small'
                                 className='view-details-link'
-                                trailingIcon={<Icon glyph={<ChevronRightIcon/>}/>}
+                                trailingIcon={<Icon glyph={<ChevronRightIcon />} />}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     this.props.onRowClick!(job);
@@ -242,14 +246,14 @@ class JobTable extends React.PureComponent<Props, State> {
                                     defaultMessage='Run Time'
                                 />
                             </th>
-                            {showFilesColumn &&
-                            <th>
-                                <FormattedMessage
-                                    id='admin.jobTable.headerFiles'
-                                    defaultMessage='Files'
-                                />
-                            </th>
-                            }
+                            {showFilesColumn && (
+                                <th>
+                                    <FormattedMessage
+                                        id='admin.jobTable.headerFiles'
+                                        defaultMessage='Files'
+                                    />
+                                </th>
+                            )}
                             {!hideDetailsColumn && (
                                 <th colSpan={3}>
                                     <FormattedMessage
@@ -258,17 +262,13 @@ class JobTable extends React.PureComponent<Props, State> {
                                     />
                                 </th>
                             )}
-                            {this.props.onRowClick && <th className='view-details-field'/>}
-                            <th className='cancel-button-field'/>
+                            {this.props.onRowClick && <th className='view-details-field' />}
+                            <th className='cancel-button-field' />
                         </tr>
                     </thead>
-                    <tbody>
-                        {items}
-                    </tbody>
+                    <tbody>{items}</tbody>
                 </table>
-                {perPage && this.props.jobs.length > 0 && (
-                    renderFooter()
-                )}
+                {perPage && this.props.jobs.length > 0 && renderFooter()}
             </div>
         );
 
@@ -277,9 +277,7 @@ class JobTable extends React.PureComponent<Props, State> {
             return (
                 <div className={classNames('JobTable', 'job-table__panel', this.props.className)}>
                     <div className='job-table__create-button'>
-                        <div className='help-text'>
-                            {this.props.createJobHelpText}
-                        </div>
+                        <div className='help-text'>{this.props.createJobHelpText}</div>
                     </div>
                     {table}
                 </div>

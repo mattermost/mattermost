@@ -36,24 +36,20 @@ function AirGappedModal({onClose}: Props) {
             onHide={() => onClose?.()}
         >
             <Modal.Header closeButton={true}>
-                <div className='title'>
-                    {formatMessage({id: 'air_gapped_modal.title', defaultMessage: 'Request a trial key'})}
-                </div>
+                <div className='title'>{formatMessage({id: 'air_gapped_modal.title', defaultMessage: 'Request a trial key'})}</div>
             </Modal.Header>
             <Modal.Body>
                 <div className='body'>
                     <div className='description'>
-                        {
-                            formatMessage(
-                                {
-                                    id: 'air_gapped_modal.description',
-                                    defaultMessage: 'To start your trial, please visit {link} and request a trial key.',
-                                },
-                                {
-                                    link: airGappedLink,
-                                },
-                            )
-                        }
+                        {formatMessage(
+                            {
+                                id: 'air_gapped_modal.description',
+                                defaultMessage: 'To start your trial, please visit {link} and request a trial key.',
+                            },
+                            {
+                                link: airGappedLink,
+                            },
+                        )}
                     </div>
                     <div className='icon'>
                         <AirgappedTrialActivationConfirmSvg

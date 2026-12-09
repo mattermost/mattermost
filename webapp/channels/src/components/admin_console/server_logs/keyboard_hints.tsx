@@ -13,11 +13,32 @@ import type {ShortcutKeyDescriptor} from 'components/shortcut_sequence';
 import './keyboard_hints.scss';
 
 const messages = defineMessages({
-    title: {id: 'admin.logs.keyboardHints.title', defaultMessage: 'Keyboard shortcuts', description: 'Heading of the keyboard shortcuts tooltip on the System Console Server Logs page.'},
-    navigate: {id: 'admin.logs.keyboardHints.navigate', defaultMessage: 'Move between entries', description: 'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the Up and Down arrow keys.'},
-    expand: {id: 'admin.logs.keyboardHints.expand', defaultMessage: 'Expand entry', description: 'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the Enter key.'},
-    collapse: {id: 'admin.logs.keyboardHints.collapse', defaultMessage: 'Collapse entry', description: 'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the Esc key.'},
-    search: {id: 'admin.logs.keyboardHints.search', defaultMessage: 'Search', description: 'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the / key, which focuses the log search box.'},
+    title: {
+        id: 'admin.logs.keyboardHints.title',
+        defaultMessage: 'Keyboard shortcuts',
+        description: 'Heading of the keyboard shortcuts tooltip on the System Console Server Logs page.',
+    },
+    navigate: {
+        id: 'admin.logs.keyboardHints.navigate',
+        defaultMessage: 'Move between entries',
+        description: 'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the Up and Down arrow keys.',
+    },
+    expand: {
+        id: 'admin.logs.keyboardHints.expand',
+        defaultMessage: 'Expand entry',
+        description: 'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the Enter key.',
+    },
+    collapse: {
+        id: 'admin.logs.keyboardHints.collapse',
+        defaultMessage: 'Collapse entry',
+        description: 'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the Esc key.',
+    },
+    search: {
+        id: 'admin.logs.keyboardHints.search',
+        defaultMessage: 'Search',
+        description:
+            'Shortcut description in the keyboard shortcuts tooltip on the System Console Server Logs page; shown next to the / key, which focuses the log search box.',
+    },
 });
 
 const HINTS: Array<{keys: ShortcutKeyDescriptor[]; description: MessageDescriptor}> = [
@@ -31,7 +52,7 @@ export default function KeyboardHints() {
     return (
         <div className='LogKeyboardHints'>
             <div className='LogKeyboardHints__title'>
-                <FormattedMessage {...messages.title}/>
+                <FormattedMessage {...messages.title} />
             </div>
             {HINTS.map(({keys, description}) => (
                 <div
@@ -44,7 +65,7 @@ export default function KeyboardHints() {
                             variant={ShortcutKeyVariant.Tooltip}
                         />
                     </span>
-                    <FormattedMessage {...description}/>
+                    <FormattedMessage {...description} />
                 </div>
             ))}
         </div>

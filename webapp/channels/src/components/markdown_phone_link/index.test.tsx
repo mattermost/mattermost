@@ -79,7 +79,7 @@ describe('MarkdownPhoneLink', () => {
                 >
                     {'+34600517276'}
                 </MarkdownPhoneLink>
-                <div id={RootHtmlPortalId}/>
+                <div id={RootHtmlPortalId} />
             </>,
             state,
         );

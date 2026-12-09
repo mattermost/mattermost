@@ -51,14 +51,14 @@ export function SystemUsersFilterTeam(props: Props) {
 
     async function loadListInPageNumber(page: number) {
         try {
-            const response = await dispatch(getTeams(page, TEAMS_PER_PAGE, true)) as ActionResult<{teams: Team[]}>;
+            const response = (await dispatch(getTeams(page, TEAMS_PER_PAGE, true))) as ActionResult<{teams: Team[]}>;
             if (response && response.data && response.data.teams && response.data.teams.length > 0) {
-                const list = response.data.teams.
-                    map((team: Team) => ({
+                const list = response.data.teams
+                    .map((team: Team) => ({
                         value: team.id,
                         label: team.display_name,
-                    })).
-                    sort((a: OptionType, b: OptionType) => (a.label as string).localeCompare(b.label as string));
+                    }))
+                    .sort((a: OptionType, b: OptionType) => (a.label as string).localeCompare(b.label as string));
 
                 if (page === 0) {
                     const initialOptions = [
@@ -118,9 +118,7 @@ export function SystemUsersFilterTeam(props: Props) {
     }, []);
 
     return (
-        <div
-            className='DropdownInput Input_container'
-        >
+        <div className='DropdownInput Input_container'>
             <fieldset
                 className={classNames('Input_fieldset Input_fieldset___legend', props.className, {
                     Input_fieldset___error: props.error || error,
@@ -157,9 +155,7 @@ export function SystemUsersFilterTeam(props: Props) {
                     />
                 </div>
             </fieldset>
-            <InputError
-                message={props.error || error}
-            />
+            <InputError message={props.error || error} />
         </div>
     );
 }
@@ -194,7 +190,7 @@ const IndicatorsContainer = (props: IndicatorsContainerProps<OptionType, false>)
     return (
         <div className='asyncTeamSelectInput__indicatorsContainer'>
             <components.IndicatorsContainer {...props}>
-                <i className='icon icon-chevron-down'/>
+                <i className='icon icon-chevron-down' />
             </components.IndicatorsContainer>
         </div>
     );
@@ -203,7 +199,7 @@ const IndicatorsContainer = (props: IndicatorsContainerProps<OptionType, false>)
 const Control = (props: ControlProps<OptionType, false>) => {
     return (
         <div className='asyncTeamSelectInput__controlContainer'>
-            <components.Control {...props}/>
+            <components.Control {...props} />
         </div>
     );
 };
@@ -216,14 +212,11 @@ const Option = (props: OptionProps<OptionType, false>) => {
                 focused: props.isFocused,
             })}
         >
-            <components.Option {...props}/>
+            <components.Option {...props} />
         </div>
     );
 };
 
 export const LoadingIndicator = () => {
-    return (
-        <LoadingSpinner/>
-    );
+    return <LoadingSpinner />;
 };
-

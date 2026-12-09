@@ -47,11 +47,7 @@ describe('channel_info_rhs/top_buttons', () => {
             },
         };
 
-        const {rerender} = renderWithContext(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        const {rerender} = renderWithContext(<TopButtons {...testProps} />);
 
         expect(screen.getByText('Favorite')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Favorite'})).toHaveAttribute('aria-pressed', 'false');
@@ -61,11 +57,7 @@ describe('channel_info_rhs/top_buttons', () => {
         // Pressed: the name stays the same, only aria-pressed changes
         toggleFavorite.mockReset();
         testProps.isFavorite = true;
-        rerender(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        rerender(<TopButtons {...testProps} />);
 
         expect(screen.getByText('Favorite')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Favorite'})).toHaveAttribute('aria-pressed', 'true');
@@ -85,11 +77,7 @@ describe('channel_info_rhs/top_buttons', () => {
             },
         };
 
-        const {rerender} = renderWithContext(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        const {rerender} = renderWithContext(<TopButtons {...testProps} />);
 
         expect(screen.getByText('Mute')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Mute'})).toHaveAttribute('aria-pressed', 'false');
@@ -99,11 +87,7 @@ describe('channel_info_rhs/top_buttons', () => {
         // Pressed: the name stays the same, only aria-pressed changes
         toggleMute.mockReset();
         testProps.isMuted = true;
-        rerender(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        rerender(<TopButtons {...testProps} />);
 
         expect(screen.getByText('Mute')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Mute'})).toHaveAttribute('aria-pressed', 'true');
@@ -122,11 +106,7 @@ describe('channel_info_rhs/top_buttons', () => {
             },
         };
 
-        renderWithContext(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        renderWithContext(<TopButtons {...testProps} />);
 
         const addPeopleButton = screen.getByRole('button', {name: 'Add People'});
         expect(addPeopleButton).toBeInTheDocument();
@@ -142,11 +122,7 @@ describe('channel_info_rhs/top_buttons', () => {
             channelType: Constants.DM_CHANNEL,
         };
 
-        renderWithContext(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        renderWithContext(<TopButtons {...testProps} />);
 
         expect(screen.queryByText('Add People')).not.toBeInTheDocument();
     });
@@ -157,21 +133,13 @@ describe('channel_info_rhs/top_buttons', () => {
             canAddPeople: false,
         };
 
-        renderWithContext(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        renderWithContext(<TopButtons {...testProps} />);
 
         expect(screen.queryByText('Add People')).not.toBeInTheDocument();
     });
 
     test('can copy link', async () => {
-        renderWithContext(
-            <TopButtons
-                {...topButtonDefaultProps}
-            />,
-        );
+        renderWithContext(<TopButtons {...topButtonDefaultProps} />);
 
         expect(screen.getByText('Copy Link')).toBeInTheDocument();
         await userEvent.click(screen.getByText('Copy Link'));
@@ -189,30 +157,19 @@ describe('channel_info_rhs/top_buttons', () => {
             },
         };
 
-        renderWithContext(
-            <TopButtons
-                {...testProps}
-            />,
-        );
+        renderWithContext(<TopButtons {...testProps} />);
 
         const favoriteButton = screen.getByRole('button', {name: 'Favorite'});
         expect(favoriteButton).toBeDisabled();
     });
 
     test('cannot copy link in DM or GM', () => {
-        [
-            Constants.GM_CHANNEL,
-            Constants.DM_CHANNEL,
-        ].forEach((channelType) => {
+        [Constants.GM_CHANNEL, Constants.DM_CHANNEL].forEach((channelType) => {
             const localProps: Props = {
                 ...topButtonDefaultProps,
                 channelType,
             };
-            renderWithContext(
-                <TopButtons
-                    {...localProps}
-                />,
-            );
+            renderWithContext(<TopButtons {...localProps} />);
 
             expect(screen.queryByText('Copy Link')).not.toBeInTheDocument();
         });

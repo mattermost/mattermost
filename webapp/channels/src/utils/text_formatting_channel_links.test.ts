@@ -8,17 +8,9 @@ const emojiMap = new EmojiMap(new Map());
 
 describe('TextFormatting.ChannelLinks', () => {
     test('Not channel links', () => {
-        expect(
-            TextFormatting.formatText('~123', {}, emojiMap).trim(),
-        ).toBe(
-            '<p>~123</p>',
-        );
+        expect(TextFormatting.formatText('~123', {}, emojiMap).trim()).toBe('<p>~123</p>');
 
-        expect(
-            TextFormatting.formatText('~town-square', {}, emojiMap).trim(),
-        ).toBe(
-            '<p>~town-square</p>',
-        );
+        expect(TextFormatting.formatText('~town-square', {}, emojiMap).trim()).toBe('<p>~town-square</p>');
     });
 
     describe('Channel links', () => {
@@ -28,44 +20,54 @@ describe('TextFormatting.ChannelLinks', () => {
 
         test('should link ~town-square', () => {
             expect(
-                TextFormatting.formatText('~town-square', {
-                    channelNamesMap: {'town-square': 'Town Square'},
-                    team: TH.getTeamMock({name: 'myteam'}),
-                }, emojiMap).trim(),
-            ).toBe(
-                '<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a></p>',
-            );
+                TextFormatting.formatText(
+                    '~town-square',
+                    {
+                        channelNamesMap: {'town-square': 'Town Square'},
+                        team: TH.getTeamMock({name: 'myteam'}),
+                    },
+                    emojiMap,
+                ).trim(),
+            ).toBe('<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a></p>');
         });
 
         test('should link ~town-square followed by a period', () => {
             expect(
-                TextFormatting.formatText('~town-square.', {
-                    channelNamesMap: {'town-square': 'Town Square'},
-                    team: TH.getTeamMock({name: 'myteam'}),
-                }, emojiMap).trim(),
-            ).toBe(
-                '<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a>.</p>',
-            );
+                TextFormatting.formatText(
+                    '~town-square.',
+                    {
+                        channelNamesMap: {'town-square': 'Town Square'},
+                        team: TH.getTeamMock({name: 'myteam'}),
+                    },
+                    emojiMap,
+                ).trim(),
+            ).toBe('<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a>.</p>');
         });
 
         test('should link ~town-square, with display_name an HTML string', () => {
             expect(
-                TextFormatting.formatText('~town-square', {
-                    channelNamesMap: {'town-square': '<b>Reception</b>'},
-                    team: TH.getTeamMock({name: 'myteam'}),
-                }, emojiMap).trim(),
-            ).toBe(
-                '<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~&lt;b&gt;Reception&lt;/b&gt;</a></p>',
-            );
+                TextFormatting.formatText(
+                    '~town-square',
+                    {
+                        channelNamesMap: {'town-square': '<b>Reception</b>'},
+                        team: TH.getTeamMock({name: 'myteam'}),
+                    },
+                    emojiMap,
+                ).trim(),
+            ).toBe('<p><a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~&lt;b&gt;Reception&lt;/b&gt;</a></p>');
         });
 
         test('should link ~town-square, with a basename defined', () => {
             window.basename = '/subpath';
             expect(
-                TextFormatting.formatText('~town-square', {
-                    channelNamesMap: {'town-square': '<b>Reception</b>'},
-                    team: TH.getTeamMock({name: 'myteam'}),
-                }, emojiMap).trim(),
+                TextFormatting.formatText(
+                    '~town-square',
+                    {
+                        channelNamesMap: {'town-square': '<b>Reception</b>'},
+                        team: TH.getTeamMock({name: 'myteam'}),
+                    },
+                    emojiMap,
+                ).trim(),
             ).toBe(
                 '<p><a class="mention-link" href="/subpath/myteam/channels/town-square" data-channel-mention="town-square">~&lt;b&gt;Reception&lt;/b&gt;</a></p>',
             );
@@ -73,26 +75,30 @@ describe('TextFormatting.ChannelLinks', () => {
 
         test('should link in brackets', () => {
             expect(
-                TextFormatting.formatText('(~town-square)', {
-                    channelNamesMap: {'town-square': 'Town Square'},
-                    team: TH.getTeamMock({name: 'myteam'}),
-                }, emojiMap).trim(),
-            ).toBe(
-                '<p>(<a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a>)</p>',
-            );
+                TextFormatting.formatText(
+                    '(~town-square)',
+                    {
+                        channelNamesMap: {'town-square': 'Town Square'},
+                        team: TH.getTeamMock({name: 'myteam'}),
+                    },
+                    emojiMap,
+                ).trim(),
+            ).toBe('<p>(<a class="mention-link" href="/myteam/channels/town-square" data-channel-mention="town-square">~Town Square</a>)</p>');
         });
     });
 
     describe('invalid channel links', () => {
         test('should not link when a ~ is in the middle of a word', () => {
             expect(
-                TextFormatting.formatText('aa~town-square', {
-                    channelNamesMap: {'town-square': 'Town Square'},
-                    team: TH.getTeamMock({name: 'myteam'}),
-                }, emojiMap).trim(),
-            ).toBe(
-                '<p>aa~town-square</p>',
-            );
+                TextFormatting.formatText(
+                    'aa~town-square',
+                    {
+                        channelNamesMap: {'town-square': 'Town Square'},
+                        team: TH.getTeamMock({name: 'myteam'}),
+                    },
+                    emojiMap,
+                ).trim(),
+            ).toBe('<p>aa~town-square</p>');
         });
     });
 });

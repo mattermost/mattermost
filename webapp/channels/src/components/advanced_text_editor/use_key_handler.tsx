@@ -48,10 +48,7 @@ const useKeyHandler = (
     toggleEmojiPicker: () => void,
     isInEditMode?: boolean,
     onCancel?: () => void,
-): [
-    (e: React.KeyboardEvent<TextboxElement>) => void,
-    (e: React.KeyboardEvent<TextboxElement>) => void,
-] => {
+): [(e: React.KeyboardEvent<TextboxElement>) => void, (e: React.KeyboardEvent<TextboxElement>) => void] => {
     const dispatch = useDispatch();
 
     const ctrlSend = useSelector((state: GlobalState) => getBool(state, Preferences.CATEGORY_ADVANCED_SETTINGS, 'send_on_ctrl_enter'));
@@ -64,264 +61,281 @@ const useKeyHandler = (
     const lastChannelSwitchAt = useRef(0);
     const isNonFormattedPaste = useRef(false);
 
-    const replyToLastPost = useCallback((e: React.KeyboardEvent) => {
-        if (postId) {
-            return;
-        }
+    const replyToLastPost = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (postId) {
+                return;
+            }
 
-        e.preventDefault();
-        const replyBox = document.getElementById('reply_textbox');
-        if (replyBox) {
-            replyBox.focus();
-        }
-
-        dispatch(replyToLatestPostInChannel(channelId));
-    }, [dispatch, postId, channelId]);
-
-    const onEditLatestPost = useCallback((e: React.KeyboardEvent) => {
-        e.preventDefault();
-        const {data: canEditNow} = dispatch(editLatestPost(channelId, postId));
-        if (!canEditNow) {
-            focusTextbox(true);
-        }
-    }, [focusTextbox, channelId, postId, dispatch]);
-
-    const loadPrevMessage = useCallback((e: React.KeyboardEvent) => {
-        e.preventDefault();
-        if (messageHistoryIndex.current === 0) {
-            return;
-        }
-        messageHistoryIndex.current -= 1;
-        handleDraftChange({
-            ...draft,
-            message: messageHistory[messageHistoryIndex.current] || '',
-        });
-    }, [draft, handleDraftChange, messageHistory]);
-
-    const loadNextMessage = useCallback((e: React.KeyboardEvent) => {
-        e.preventDefault();
-        if (messageHistoryIndex.current >= messageHistory.length) {
-            return;
-        }
-        messageHistoryIndex.current += 1;
-        handleDraftChange({
-            ...draft,
-            message: messageHistory[messageHistoryIndex.current] || '',
-        });
-    }, [draft, handleDraftChange, messageHistory]);
-
-    const postMsgKeyPress = useCallback((e: React.KeyboardEvent<TextboxElement>) => {
-        const {allowSending, withClosedCodeBlock, ignoreKeyPress, message} = postMessageOnKeyPress(
-            e,
-            draft.message,
-            ctrlSend,
-            codeBlockOnCtrlEnter,
-            postId ? 0 : Date.now(),
-            postId ? 0 : lastChannelSwitchAt.current,
-            textboxRef.current?.getInputBox()?.selectionStart ?? undefined,
-        );
-
-        if (ignoreKeyPress) {
             e.preventDefault();
-            e.stopPropagation();
-            return;
-        }
+            const replyBox = document.getElementById('reply_textbox');
+            if (replyBox) {
+                replyBox.focus();
+            }
 
-        // Only check that the draft is sendable for a new post - when editing,
-        // the post already exists, so a failed check can block the user from a potentially
-        // valid edit when the rules are different for post vs edit (current example is
-        // removing mentions from an existing post with persistent notifications)
-        if (allowSending) {
+            dispatch(replyToLatestPostInChannel(channelId));
+        },
+        [dispatch, postId, channelId],
+    );
+
+    const onEditLatestPost = useCallback(
+        (e: React.KeyboardEvent) => {
             e.preventDefault();
-            if (isInEditMode || isDraftSendable) {
-                const updatedDraft = (withClosedCodeBlock && message) ? {...draft, message} : undefined;
-                handleSubmit(updatedDraft);
+            const {data: canEditNow} = dispatch(editLatestPost(channelId, postId));
+            if (!canEditNow) {
+                focusTextbox(true);
             }
-        }
+        },
+        [focusTextbox, channelId, postId, dispatch],
+    );
 
-        emitTypingEvent();
-    }, [draft, ctrlSend, codeBlockOnCtrlEnter, postId, emitTypingEvent, handleSubmit, isDraftSendable, isInEditMode, textboxRef]);
-
-    const handleKeyDown = useCallback((e: React.KeyboardEvent<TextboxElement>) => {
-        const ctrlOrMetaKeyPressed = e.ctrlKey || e.metaKey;
-        const ctrlEnterKeyCombo = (ctrlSend || codeBlockOnCtrlEnter) &&
-            Keyboard.isKeyPressed(e, KeyCodes.ENTER) &&
-            ctrlOrMetaKeyPressed;
-
-        const ctrlKeyCombo = Keyboard.cmdOrCtrlPressed(e) && !e.altKey && !e.shiftKey;
-        const ctrlAltCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.altKey;
-        const shiftAltCombo = !Keyboard.cmdOrCtrlPressed(e) && e.shiftKey && e.altKey;
-        const ctrlShiftCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.shiftKey;
-
-        // fix for FF not capturing the paste without formatting event when using ctrl|cmd + shift + v
-        if (e.key === KeyCodes.V[0] && ctrlOrMetaKeyPressed) {
-            if (e.shiftKey) {
-                isNonFormattedPaste.current = true;
-                timeoutId.current = window.setTimeout(() => {
-                    isNonFormattedPaste.current = false;
-                }, 250);
+    const loadPrevMessage = useCallback(
+        (e: React.KeyboardEvent) => {
+            e.preventDefault();
+            if (messageHistoryIndex.current === 0) {
+                return;
             }
-        }
-
-        if ((Keyboard.isKeyPressed(e, KeyCodes.PAGE_UP) || Keyboard.isKeyPressed(e, KeyCodes.PAGE_DOWN))) {
-            // Moving the focus to the post list will cause the post list to scroll as if it already had focus
-            // before the key was pressed
-            if (location === Locations.CENTER) {
-                document.getElementById('postListScrollContainer')?.focus();
-            } else if (location === Locations.RHS_COMMENT) {
-                document.getElementById('threadViewerScrollContainer')?.focus();
-            }
-        }
-
-        // listen for line break key combo and insert new line character
-        if (Utils.isUnhandledLineBreakKeyCombo(e)) {
+            messageHistoryIndex.current -= 1;
             handleDraftChange({
                 ...draft,
-                message: Utils.insertLineBreakFromKeyEvent(e.nativeEvent),
+                message: messageHistory[messageHistoryIndex.current] || '',
             });
-            return;
-        }
+        },
+        [draft, handleDraftChange, messageHistory],
+    );
 
-        if (ctrlEnterKeyCombo) {
-            postMsgKeyPress(e);
-            return;
-        }
-
-        if (Keyboard.isKeyPressed(e, KeyCodes.ESCAPE)) {
-            textboxRef.current?.blur();
-            if (isInEditMode) {
-                onCancel?.();
-                dispatch(unsetEditingPost());
-            }
-        }
-
-        const upKeyOnly = !ctrlOrMetaKeyPressed && !e.altKey && !e.shiftKey && Keyboard.isKeyPressed(e, KeyCodes.UP);
-        const messageIsEmpty = draft.message.length === 0;
-        const allowHistoryNavigation = draft.message.length === 0 || draft.message === messageHistory[messageHistoryIndex.current];
-
-        const caretPosition = (e.target as HTMLTextAreaElement).selectionStart;
-        const caretIsWithinCodeBlock = caretPosition && isWithinCodeBlock(draft.message, caretPosition); // REVIEW
-
-        if (upKeyOnly && messageIsEmpty) {
+    const loadNextMessage = useCallback(
+        (e: React.KeyboardEvent) => {
             e.preventDefault();
-            if (textboxRef.current) {
-                textboxRef.current.blur();
+            if (messageHistoryIndex.current >= messageHistory.length) {
+                return;
+            }
+            messageHistoryIndex.current += 1;
+            handleDraftChange({
+                ...draft,
+                message: messageHistory[messageHistoryIndex.current] || '',
+            });
+        },
+        [draft, handleDraftChange, messageHistory],
+    );
+
+    const postMsgKeyPress = useCallback(
+        (e: React.KeyboardEvent<TextboxElement>) => {
+            const {allowSending, withClosedCodeBlock, ignoreKeyPress, message} = postMessageOnKeyPress(
+                e,
+                draft.message,
+                ctrlSend,
+                codeBlockOnCtrlEnter,
+                postId ? 0 : Date.now(),
+                postId ? 0 : lastChannelSwitchAt.current,
+                textboxRef.current?.getInputBox()?.selectionStart ?? undefined,
+            );
+
+            if (ignoreKeyPress) {
+                e.preventDefault();
+                e.stopPropagation();
+                return;
             }
 
-            onEditLatestPost(e);
-        }
+            // Only check that the draft is sendable for a new post - when editing,
+            // the post already exists, so a failed check can block the user from a potentially
+            // valid edit when the rules are different for post vs edit (current example is
+            // removing mentions from an existing post with persistent notifications)
+            if (allowSending) {
+                e.preventDefault();
+                if (isInEditMode || isDraftSendable) {
+                    const updatedDraft = withClosedCodeBlock && message ? {...draft, message} : undefined;
+                    handleSubmit(updatedDraft);
+                }
+            }
 
-        if (ctrlKeyCombo && !caretIsWithinCodeBlock) {
-            if (allowHistoryNavigation && Keyboard.isKeyPressed(e, KeyCodes.UP)) {
-                e.stopPropagation();
-                e.preventDefault();
-                loadPrevMessage(e);
-            } else if (allowHistoryNavigation && Keyboard.isKeyPressed(e, KeyCodes.DOWN)) {
-                e.stopPropagation();
-                e.preventDefault();
-                loadNextMessage(e);
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.B)) {
-                e.stopPropagation();
-                e.preventDefault();
-                applyFormatting('bold');
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.I)) {
-                e.stopPropagation();
-                e.preventDefault();
-                applyFormatting('italic');
-            } else if (Utils.isTextSelectedInPostOrReply(e) && Keyboard.isKeyPressed(e, KeyCodes.K)) {
-                e.stopPropagation();
-                e.preventDefault();
-                applyFormatting('link');
-            }
-        } else if (ctrlAltCombo && !caretIsWithinCodeBlock) {
-            if (Keyboard.isKeyPressed(e, KeyCodes.K)) {
-                e.stopPropagation();
-                e.preventDefault();
-                applyFormatting('link');
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.C)) {
-                e.stopPropagation();
-                e.preventDefault();
-                applyFormatting('code');
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.E)) {
-                e.stopPropagation();
-                e.preventDefault();
-                toggleEmojiPicker();
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.T)) {
-                e.stopPropagation();
-                e.preventDefault();
-                toggleAdvanceTextEditor();
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.P) && draft.message.length && !UserAgent.isMac() && showFormattingBar) {
-                e.stopPropagation();
-                e.preventDefault();
-                toggleShowPreview();
-            }
-        } else if (shiftAltCombo && !caretIsWithinCodeBlock) {
-            if (Keyboard.isKeyPressed(e, KeyCodes.X)) {
-                e.stopPropagation();
-                e.preventDefault();
-                applyFormatting('strike');
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.SEVEN)) {
-                e.preventDefault();
-                applyFormatting('ol');
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.EIGHT)) {
-                e.preventDefault();
-                applyFormatting('ul');
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.NINE)) {
-                e.preventDefault();
-                applyFormatting('quote');
-            }
-        } else if (ctrlShiftCombo && !caretIsWithinCodeBlock) {
-            if (Keyboard.isKeyPressed(e, KeyCodes.P) && draft.message.length && UserAgent.isMac()) { // REVIEW
-                e.stopPropagation();
-                e.preventDefault();
-                toggleShowPreview();
-            } else if (Keyboard.isKeyPressed(e, KeyCodes.E)) {
-                e.stopPropagation();
-                e.preventDefault();
-                toggleEmojiPicker();
-            }
-        }
+            emitTypingEvent();
+        },
+        [draft, ctrlSend, codeBlockOnCtrlEnter, postId, emitTypingEvent, handleSubmit, isDraftSendable, isInEditMode, textboxRef],
+    );
 
-        const lastMessageReactionKeyCombo = ctrlShiftCombo && Keyboard.isKeyPressed(e, KeyCodes.BACK_SLASH);
-        if (lastMessageReactionKeyCombo) {
-            // we need to stop propagating and prevent default even if a
-            // post is being edited so the document level event handler doesn't trigger
-            e.stopPropagation();
-            e.preventDefault();
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent<TextboxElement>) => {
+            const ctrlOrMetaKeyPressed = e.ctrlKey || e.metaKey;
+            const ctrlEnterKeyCombo = (ctrlSend || codeBlockOnCtrlEnter) && Keyboard.isKeyPressed(e, KeyCodes.ENTER) && ctrlOrMetaKeyPressed;
 
-            if (!isInEditMode) {
-                // don't show the reaction dialog if a post is being edited
-                dispatch(emitShortcutReactToLastPostFrom(postId ? Locations.RHS_ROOT : Locations.CENTER));
-            }
-        }
+            const ctrlKeyCombo = Keyboard.cmdOrCtrlPressed(e) && !e.altKey && !e.shiftKey;
+            const ctrlAltCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.altKey;
+            const shiftAltCombo = !Keyboard.cmdOrCtrlPressed(e) && e.shiftKey && e.altKey;
+            const ctrlShiftCombo = Keyboard.cmdOrCtrlPressed(e, true) && e.shiftKey;
 
-        if (!postId) {
-            const shiftUpKeyCombo = !ctrlOrMetaKeyPressed && !e.altKey && e.shiftKey && Keyboard.isKeyPressed(e, KeyCodes.UP);
-            if (shiftUpKeyCombo && messageIsEmpty) {
-                replyToLastPost?.(e);
+            // fix for FF not capturing the paste without formatting event when using ctrl|cmd + shift + v
+            if (e.key === KeyCodes.V[0] && ctrlOrMetaKeyPressed) {
+                if (e.shiftKey) {
+                    isNonFormattedPaste.current = true;
+                    timeoutId.current = window.setTimeout(() => {
+                        isNonFormattedPaste.current = false;
+                    }, 250);
+                }
             }
-        }
-    }, [
-        applyFormatting,
-        codeBlockOnCtrlEnter,
-        ctrlSend,
-        dispatch,
-        draft,
-        handleDraftChange,
-        loadNextMessage,
-        loadPrevMessage,
-        messageHistory,
-        onEditLatestPost,
-        postId,
-        postMsgKeyPress,
-        replyToLastPost,
-        textboxRef,
-        toggleAdvanceTextEditor,
-        toggleEmojiPicker,
-        toggleShowPreview,
-        isInEditMode,
-        location,
-    ]);
+
+            if (Keyboard.isKeyPressed(e, KeyCodes.PAGE_UP) || Keyboard.isKeyPressed(e, KeyCodes.PAGE_DOWN)) {
+                // Moving the focus to the post list will cause the post list to scroll as if it already had focus
+                // before the key was pressed
+                if (location === Locations.CENTER) {
+                    document.getElementById('postListScrollContainer')?.focus();
+                } else if (location === Locations.RHS_COMMENT) {
+                    document.getElementById('threadViewerScrollContainer')?.focus();
+                }
+            }
+
+            // listen for line break key combo and insert new line character
+            if (Utils.isUnhandledLineBreakKeyCombo(e)) {
+                handleDraftChange({
+                    ...draft,
+                    message: Utils.insertLineBreakFromKeyEvent(e.nativeEvent),
+                });
+                return;
+            }
+
+            if (ctrlEnterKeyCombo) {
+                postMsgKeyPress(e);
+                return;
+            }
+
+            if (Keyboard.isKeyPressed(e, KeyCodes.ESCAPE)) {
+                textboxRef.current?.blur();
+                if (isInEditMode) {
+                    onCancel?.();
+                    dispatch(unsetEditingPost());
+                }
+            }
+
+            const upKeyOnly = !ctrlOrMetaKeyPressed && !e.altKey && !e.shiftKey && Keyboard.isKeyPressed(e, KeyCodes.UP);
+            const messageIsEmpty = draft.message.length === 0;
+            const allowHistoryNavigation = draft.message.length === 0 || draft.message === messageHistory[messageHistoryIndex.current];
+
+            const caretPosition = (e.target as HTMLTextAreaElement).selectionStart;
+            const caretIsWithinCodeBlock = caretPosition && isWithinCodeBlock(draft.message, caretPosition); // REVIEW
+
+            if (upKeyOnly && messageIsEmpty) {
+                e.preventDefault();
+                if (textboxRef.current) {
+                    textboxRef.current.blur();
+                }
+
+                onEditLatestPost(e);
+            }
+
+            if (ctrlKeyCombo && !caretIsWithinCodeBlock) {
+                if (allowHistoryNavigation && Keyboard.isKeyPressed(e, KeyCodes.UP)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    loadPrevMessage(e);
+                } else if (allowHistoryNavigation && Keyboard.isKeyPressed(e, KeyCodes.DOWN)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    loadNextMessage(e);
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.B)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    applyFormatting('bold');
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.I)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    applyFormatting('italic');
+                } else if (Utils.isTextSelectedInPostOrReply(e) && Keyboard.isKeyPressed(e, KeyCodes.K)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    applyFormatting('link');
+                }
+            } else if (ctrlAltCombo && !caretIsWithinCodeBlock) {
+                if (Keyboard.isKeyPressed(e, KeyCodes.K)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    applyFormatting('link');
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.C)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    applyFormatting('code');
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.E)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    toggleEmojiPicker();
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.T)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    toggleAdvanceTextEditor();
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.P) && draft.message.length && !UserAgent.isMac() && showFormattingBar) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    toggleShowPreview();
+                }
+            } else if (shiftAltCombo && !caretIsWithinCodeBlock) {
+                if (Keyboard.isKeyPressed(e, KeyCodes.X)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    applyFormatting('strike');
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.SEVEN)) {
+                    e.preventDefault();
+                    applyFormatting('ol');
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.EIGHT)) {
+                    e.preventDefault();
+                    applyFormatting('ul');
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.NINE)) {
+                    e.preventDefault();
+                    applyFormatting('quote');
+                }
+            } else if (ctrlShiftCombo && !caretIsWithinCodeBlock) {
+                if (Keyboard.isKeyPressed(e, KeyCodes.P) && draft.message.length && UserAgent.isMac()) {
+                    // REVIEW
+                    e.stopPropagation();
+                    e.preventDefault();
+                    toggleShowPreview();
+                } else if (Keyboard.isKeyPressed(e, KeyCodes.E)) {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    toggleEmojiPicker();
+                }
+            }
+
+            const lastMessageReactionKeyCombo = ctrlShiftCombo && Keyboard.isKeyPressed(e, KeyCodes.BACK_SLASH);
+            if (lastMessageReactionKeyCombo) {
+                // we need to stop propagating and prevent default even if a
+                // post is being edited so the document level event handler doesn't trigger
+                e.stopPropagation();
+                e.preventDefault();
+
+                if (!isInEditMode) {
+                    // don't show the reaction dialog if a post is being edited
+                    dispatch(emitShortcutReactToLastPostFrom(postId ? Locations.RHS_ROOT : Locations.CENTER));
+                }
+            }
+
+            if (!postId) {
+                const shiftUpKeyCombo = !ctrlOrMetaKeyPressed && !e.altKey && e.shiftKey && Keyboard.isKeyPressed(e, KeyCodes.UP);
+                if (shiftUpKeyCombo && messageIsEmpty) {
+                    replyToLastPost?.(e);
+                }
+            }
+        },
+        [
+            applyFormatting,
+            codeBlockOnCtrlEnter,
+            ctrlSend,
+            dispatch,
+            draft,
+            handleDraftChange,
+            loadNextMessage,
+            loadPrevMessage,
+            messageHistory,
+            onEditLatestPost,
+            postId,
+            postMsgKeyPress,
+            replyToLastPost,
+            textboxRef,
+            toggleAdvanceTextEditor,
+            toggleEmojiPicker,
+            toggleShowPreview,
+            isInEditMode,
+            location,
+        ],
+    );
 
     // Register paste events
     useEffect(() => {
@@ -335,20 +349,23 @@ const useKeyHandler = (
         };
     }, [location, draft.message, isInEditMode]);
 
-    const reactToLastMessage = useCallback((e: KeyboardEvent) => {
-        e.preventDefault();
+    const reactToLastMessage = useCallback(
+        (e: KeyboardEvent) => {
+            e.preventDefault();
 
-        const noModalsAreOpen = document.getElementsByClassName(A11yClassNames.MODAL).length === 0;
-        const noPopupsDropdownsAreOpen = document.getElementsByClassName(A11yClassNames.POPUP).length === 0;
+            const noModalsAreOpen = document.getElementsByClassName(A11yClassNames.MODAL).length === 0;
+            const noPopupsDropdownsAreOpen = document.getElementsByClassName(A11yClassNames.POPUP).length === 0;
 
-        // Block keyboard shortcut react to last message when :
-        // - RHS is completely expanded
-        // - Any dropdown/popups are open
-        // - Any modals are open
-        if (!rhsExpanded && noModalsAreOpen && noPopupsDropdownsAreOpen) {
-            dispatch(emitShortcutReactToLastPostFrom(Locations.CENTER));
-        }
-    }, [dispatch, rhsExpanded]);
+            // Block keyboard shortcut react to last message when :
+            // - RHS is completely expanded
+            // - Any dropdown/popups are open
+            // - Any modals are open
+            if (!rhsExpanded && noModalsAreOpen && noPopupsDropdownsAreOpen) {
+                dispatch(emitShortcutReactToLastPostFrom(Locations.CENTER));
+            }
+        },
+        [dispatch, rhsExpanded],
+    );
 
     useEffect(() => {
         const documentKeyHandler = (e: KeyboardEvent) => {

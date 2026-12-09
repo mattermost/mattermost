@@ -1,11 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
+import {attachClosestEdge, extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import {combine} from '@atlaskit/pragmatic-drag-and-drop/combine';
 import {draggable, dropTargetForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import {setCustomNativeDragPreview} from '@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview';
-import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
-import {attachClosestEdge, extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import {useEffect, useState} from 'react';
 
 import {useLatest} from 'hooks/useLatest';
@@ -64,22 +64,16 @@ export function useListTableRowDnd({
             }),
             dropTargetForElements({
                 element: rowElement,
-                canDrop: ({source}) =>
-                    source.data.kind === dragKind &&
-                    source.data.rowId !== rowId,
-                getData: ({input, element}) =>
-                    attachClosestEdge(
-                        {kind: dragKind, rowId, rowIndex},
-                        {input, element, allowedEdges: ['top', 'bottom']},
-                    ),
+                canDrop: ({source}) => source.data.kind === dragKind && source.data.rowId !== rowId,
+                getData: ({input, element}) => attachClosestEdge({kind: dragKind, rowId, rowIndex}, {input, element, allowedEdges: ['top', 'bottom']}),
                 onDrag: ({self}) => setClosestEdge(extractClosestEdge(self.data)),
                 onDragLeave: () => setClosestEdge(null),
                 onDrop: () => setClosestEdge(null),
             }),
         );
 
-    // getDragPreview read via ref (above); re-registering would tear down PDND state mid-drag.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // getDragPreview read via ref (above); re-registering would tear down PDND state mid-drag.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rowElement, handleElement, enabled, dragKind, rowId, rowIndex]);
 
     return {closestEdge};

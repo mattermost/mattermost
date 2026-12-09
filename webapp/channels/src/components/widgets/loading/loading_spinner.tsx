@@ -20,12 +20,7 @@ type Props = {
     legacy?: boolean;
 };
 
-const LoadingSpinner = ({
-    text,
-    style,
-    size = '16',
-    legacy = false,
-}: Props) => {
+const LoadingSpinner = ({text, style, size = '16', legacy = false}: Props) => {
     const {formatMessage} = useIntl();
     const ariaLabel = formatMessage({id: 'generic_icons.loading', defaultMessage: 'Loading Icon'});
 

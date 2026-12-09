@@ -16,14 +16,18 @@ interface Props {
 const CompassDesignProvider: FC<Props> = (props: Props) => {
     const defaultMuiTheme = useDefaultMuiTheme();
 
-    const theme = useMemo<MuiTheme>(() => createTheme({
-        palette: {
-            background: {
-                paper: props.theme?.centerChannelBg ?? defaultMuiTheme.palette.background.paper,
-            },
-            divider: alpha(props.theme?.centerChannelColor ?? defaultMuiTheme.palette.divider, 0.08),
-        },
-    }), [props?.theme]);
+    const theme = useMemo<MuiTheme>(
+        () =>
+            createTheme({
+                palette: {
+                    background: {
+                        paper: props.theme?.centerChannelBg ?? defaultMuiTheme.palette.background.paper,
+                    },
+                    divider: alpha(props.theme?.centerChannelColor ?? defaultMuiTheme.palette.divider, 0.08),
+                },
+            }),
+        [props?.theme],
+    );
 
     return <ThemeProvider theme={theme}>{props.children}</ThemeProvider>;
 };

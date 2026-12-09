@@ -29,36 +29,40 @@ jest.mock('components/admin_console/access_control/editors/table_editor/table_ed
 jest.mock('components/widgets/modals/components/save_changes_panel', () => {
     const React = require('react');
     return jest.fn((props) => {
-        return React.createElement('div', {
-            'data-testid': 'save-changes-panel',
-            'data-state': props.state,
-        }, [
-            React.createElement('button', {
-                key: 'save',
-                'data-testid': 'SaveChangesPanel__save-btn',
-                onClick: props.handleSubmit,
-                disabled: props.state === 'saving',
-            }, props.state === 'saving' ? 'Saving...' : 'Save'),
-            React.createElement('button', {
-                key: 'cancel',
-                'data-testid': 'SaveChangesPanel__cancel-btn',
-                onClick: props.handleCancel,
-            }, 'Cancel'),
-        ]);
+        return React.createElement(
+            'div',
+            {
+                'data-testid': 'save-changes-panel',
+                'data-state': props.state,
+            },
+            [
+                React.createElement(
+                    'button',
+                    {
+                        key: 'save',
+                        'data-testid': 'SaveChangesPanel__save-btn',
+                        onClick: props.handleSubmit,
+                        disabled: props.state === 'saving',
+                    },
+                    props.state === 'saving' ? 'Saving...' : 'Save',
+                ),
+                React.createElement(
+                    'button',
+                    {
+                        key: 'cancel',
+                        'data-testid': 'SaveChangesPanel__cancel-btn',
+                        onClick: props.handleCancel,
+                    },
+                    'Cancel',
+                ),
+            ],
+        );
     });
 });
 
 // Mock the activity warning modal
 jest.mock('./channel_activity_warning_modal', () => {
-    return function MockChannelActivityWarningModal({
-        isOpen,
-        onClose,
-        onConfirm,
-    }: {
-        isOpen: boolean;
-        onClose: () => void;
-        onConfirm: () => void;
-    }) {
+    return function MockChannelActivityWarningModal({isOpen, onClose, onConfirm}: {isOpen: boolean; onClose: () => void; onConfirm: () => void}) {
         const React = require('react');
 
         if (!isOpen) {
@@ -67,16 +71,24 @@ jest.mock('./channel_activity_warning_modal', () => {
 
         return React.createElement('div', {'data-testid': 'activity-warning-modal'}, [
             React.createElement('div', {key: 'title'}, 'Exposing channel history'),
-            React.createElement('button', {
-                key: 'cancel',
-                'data-testid': 'warning-cancel',
-                onClick: onClose,
-            }, 'Cancel'),
-            React.createElement('button', {
-                key: 'continue',
-                'data-testid': 'warning-continue',
-                onClick: onConfirm,
-            }, 'Continue'),
+            React.createElement(
+                'button',
+                {
+                    key: 'cancel',
+                    'data-testid': 'warning-cancel',
+                    onClick: onClose,
+                },
+                'Cancel',
+            ),
+            React.createElement(
+                'button',
+                {
+                    key: 'continue',
+                    'data-testid': 'warning-continue',
+                    onClick: onConfirm,
+                },
+                'Continue',
+            ),
         ]);
     };
 });
@@ -103,16 +115,24 @@ jest.mock('./channel_access_rules_confirm_modal', () => {
         return React.createElement('div', {'data-testid': 'channel-access-rules-confirm-modal'}, [
             React.createElement('div', {key: 'title'}, 'Save and apply rules'),
             React.createElement('div', {key: 'subtitle'}, `Channel: ${channelName}`),
-            React.createElement('button', {
-                key: 'cancel',
-                'data-testid': 'confirm-cancel',
-                onClick: onHide,
-            }, 'Cancel'),
-            React.createElement('button', {
-                key: 'confirm',
-                'data-testid': 'confirm-save',
-                onClick: onConfirm,
-            }, 'Save and apply'),
+            React.createElement(
+                'button',
+                {
+                    key: 'cancel',
+                    'data-testid': 'confirm-cancel',
+                    onClick: onHide,
+                },
+                'Cancel',
+            ),
+            React.createElement(
+                'button',
+                {
+                    key: 'confirm',
+                    'data-testid': 'confirm-save',
+                    onClick: onConfirm,
+                },
+                'Save and apply',
+            ),
         ]);
     };
 });
@@ -225,10 +245,7 @@ describe('ChannelSettingsAccessRulesTab - Activity Warning Integration', () => {
             data: [], // No current members, so user2 will be added
         });
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...defaultProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...defaultProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -259,9 +276,12 @@ describe('ChannelSettingsAccessRulesTab - Activity Warning Integration', () => {
         await userEvent.click(continueButton);
 
         // Wait for the activity warning modal to appear
-        await waitFor(() => {
-            expect(screen.getByTestId('activity-warning-modal')).toBeInTheDocument();
-        }, {timeout: 5000});
+        await waitFor(
+            () => {
+                expect(screen.getByTestId('activity-warning-modal')).toBeInTheDocument();
+            },
+            {timeout: 5000},
+        );
 
         // Verify the warning modal content and buttons are present
         expect(screen.getByText('Exposing channel history')).toBeInTheDocument();
@@ -297,10 +317,7 @@ describe('ChannelSettingsAccessRulesTab - Activity Warning Integration', () => {
         });
         mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...defaultProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...defaultProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -330,9 +347,12 @@ describe('ChannelSettingsAccessRulesTab - Activity Warning Integration', () => {
         await userEvent.click(confirmButton);
 
         // Wait for warning modal and verify it appears
-        await waitFor(() => {
-            expect(screen.getByTestId('activity-warning-modal')).toBeInTheDocument();
-        }, {timeout: 5000});
+        await waitFor(
+            () => {
+                expect(screen.getByTestId('activity-warning-modal')).toBeInTheDocument();
+            },
+            {timeout: 5000},
+        );
 
         // Verify we can interact with the modal
         expect(screen.getByTestId('warning-cancel')).toBeInTheDocument();

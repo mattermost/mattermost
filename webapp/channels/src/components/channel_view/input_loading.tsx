@@ -17,9 +17,7 @@ type Props = {
     updateWaitForLoader: (v: boolean) => void;
 };
 
-const InputLoading = ({
-    updateWaitForLoader,
-}: Props) => {
+const InputLoading = ({updateWaitForLoader}: Props) => {
     const [showMessage, setShowMessage] = useState(false);
 
     useEffect(() => {
@@ -38,9 +36,7 @@ const InputLoading = ({
     }, []);
 
     return (
-        <div
-            className='AdvancedTextEditor__skeleton'
-        >
+        <div className='AdvancedTextEditor__skeleton'>
             {showMessage && (
                 <>
                     <FormattedMessage

@@ -21,13 +21,7 @@ type Props = {
     isYearly: boolean;
 };
 
-export const PlanDetailsTopElements = ({
-    userCount,
-    isFreeTrial,
-    subscriptionPlan,
-    daysLeftOnTrial,
-    isYearly,
-}: Props) => {
+export const PlanDetailsTopElements = ({userCount, isFreeTrial, subscriptionPlan, daysLeftOnTrial, isYearly}: Props) => {
     let productName;
     const {openPricingModal, isAirGapped} = useOpenPricingModal();
     const {formatMessage} = useIntl();
@@ -42,48 +36,49 @@ export const PlanDetailsTopElements = ({
         </div>
     );
     switch (subscriptionPlan) {
-    case CloudProducts.PROFESSIONAL:
-        productName = (
-            <FormattedMessage
-                id='admin.billing.subscription.planDetails.productName.cloudProfessional'
-                defaultMessage='Cloud Professional'
-            />
-        );
-        break;
-    case CloudProducts.ENTERPRISE:
-        productName = (
-            <FormattedMessage
-                id='admin.billing.subscription.planDetails.productName.cloudEnterprise'
-                defaultMessage='Cloud Enterprise'
-            />
-        );
-        break;
-    case CloudProducts.ADVANCED:
-        productName = (
-            <FormattedMessage
-                id='admin.billing.subscription.planDetails.productName.cloudAdvanced'
-                defaultMessage='Cloud Enterprise Advanced'
-            />
-        );
-        break;
-    default:
-        productName = (
-            <FormattedMessage
-                id='admin.billing.subscription.planDetails.productName.unknown'
-                defaultMessage='Unknown product'
-            />
-        );
-        break;
+        case CloudProducts.PROFESSIONAL:
+            productName = (
+                <FormattedMessage
+                    id='admin.billing.subscription.planDetails.productName.cloudProfessional'
+                    defaultMessage='Cloud Professional'
+                />
+            );
+            break;
+        case CloudProducts.ENTERPRISE:
+            productName = (
+                <FormattedMessage
+                    id='admin.billing.subscription.planDetails.productName.cloudEnterprise'
+                    defaultMessage='Cloud Enterprise'
+                />
+            );
+            break;
+        case CloudProducts.ADVANCED:
+            productName = (
+                <FormattedMessage
+                    id='admin.billing.subscription.planDetails.productName.cloudAdvanced'
+                    defaultMessage='Cloud Enterprise Advanced'
+                />
+            );
+            break;
+        default:
+            productName = (
+                <FormattedMessage
+                    id='admin.billing.subscription.planDetails.productName.unknown'
+                    defaultMessage='Unknown product'
+                />
+            );
+            break;
     }
 
     const trialBadge = isFreeTrial ? (
         <Tag
             className='TrialBadge'
-            text={formatMessage({
-                id: 'admin.billing.subscription.cloudTrialBadge.daysLeftOnTrial',
-                defaultMessage: '{daysLeftOnTrial} trial days left',
-            },
-            {daysLeftOnTrial},
+            text={formatMessage(
+                {
+                    id: 'admin.billing.subscription.cloudTrialBadge.daysLeftOnTrial',
+                    defaultMessage: '{daysLeftOnTrial} trial days left',
+                },
+                {daysLeftOnTrial},
             )}
         />
     ) : null;
@@ -137,7 +132,8 @@ export const PlanDetailsTopElements = ({
         <>
             <div className='PlanDetails__top'>
                 <div className='PlanDetails__productName'>
-                    {productName}{getBadge()}
+                    {productName}
+                    {getBadge()}
                 </div>
                 {viewPlansButton}
             </div>
@@ -152,7 +148,7 @@ export const currentPlanText = (isFreeTrial: boolean) => {
     }
     return (
         <div className='PlanDetails__currentPlan'>
-            <i className='icon-check-circle'/>
+            <i className='icon-check-circle' />
             <FormattedMessage
                 id='admin.billing.subscription.planDetails.currentPlan'
                 defaultMessage='Current Plan'

@@ -23,9 +23,7 @@ describe('BurnOnReadBadge', () => {
     };
 
     it('should render flame icon for unrevealed recipient', () => {
-        renderWithContext(
-            <BurnOnReadBadge {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadBadge {...baseProps} />);
 
         const badge = screen.getByTestId('burn-on-read-badge-post123');
         expect(badge).toBeInTheDocument();
@@ -33,9 +31,7 @@ describe('BurnOnReadBadge', () => {
     });
 
     it('should show burn-on-read tooltip for unrevealed recipient', () => {
-        renderWithContext(
-            <BurnOnReadBadge {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadBadge {...baseProps} />);
 
         const badge = screen.getByTestId('burn-on-read-badge-post123');
         expect(badge).toHaveAttribute('aria-label', 'Burn-on-read message');
@@ -96,9 +92,7 @@ describe('BurnOnReadBadge', () => {
     });
 
     it('should have correct CSS class for styling', () => {
-        renderWithContext(
-            <BurnOnReadBadge {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadBadge {...baseProps} />);
 
         const badge = screen.getByTestId('burn-on-read-badge-post123');
         expect(badge).toHaveClass('BurnOnReadBadge');

@@ -27,10 +27,7 @@ export const clearLoggedMatcherErrors = matcherErrorLog.clear;
  * which slices it reads. If a plugin's matcher is expensive, the plugin should memoize
  * inside its own predicate using `createSelector` keyed on the slices it consults.
  */
-export function getChannelIconOverrideForChannel(
-    state: GlobalState,
-    channel?: Channel,
-): IconGlyphTypes | null {
+export function getChannelIconOverrideForChannel(state: GlobalState, channel?: Channel): IconGlyphTypes | null {
     if (!channel) {
         return null;
     }
@@ -46,10 +43,7 @@ export function getChannelIconOverrideForChannel(
  * so an override that reaches the store is always a known glyph — no render-time validation
  * needed. Falls back to `getChannelIconClassName` when no override matches.
  */
-export function getChannelIconClassNameForChannel(
-    state: GlobalState,
-    channel?: Channel,
-): string {
+export function getChannelIconClassNameForChannel(state: GlobalState, channel?: Channel): string {
     const overrideName = getChannelIconOverrideForChannel(state, channel);
     if (overrideName) {
         return `icon-${overrideName}`;

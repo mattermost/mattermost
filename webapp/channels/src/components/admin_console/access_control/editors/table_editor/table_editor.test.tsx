@@ -8,7 +8,14 @@ import type {FieldType} from '@mattermost/types/properties';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import {isSimpleExpression, isSimpleCondition, isMultiselectOrGroup} from 'components/admin_console/access_control/editors/shared';
-import TableEditor, {parseExpression, findFirstAvailableAttributeFromList, rowToCEL, celStringLiteral, isRowValueValid, isOperatorValidForType} from 'components/admin_console/access_control/editors/table_editor/table_editor';
+import TableEditor, {
+    parseExpression,
+    findFirstAvailableAttributeFromList,
+    rowToCEL,
+    celStringLiteral,
+    isRowValueValid,
+    isOperatorValidForType,
+} from 'components/admin_console/access_control/editors/table_editor/table_editor';
 import type {TableRow} from 'components/admin_console/access_control/editors/table_editor/value_selector_menu';
 
 import {fireEvent, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
@@ -602,7 +609,7 @@ describe('celStringLiteral', () => {
         // Characterization: an apostrophe is valid inside a CEL double-quoted
         // string, so it must be emitted verbatim (not escaped). Guards against a
         // future over-eager escape that would break MM-64357 round-tripping.
-        expect(celStringLiteral('Matt\'s Department')).toBe('"Matt\'s Department"');
+        expect(celStringLiteral("Matt's Department")).toBe('"Matt\'s Department"');
     });
 
     test('escapes backslashes before double quotes', () => {
@@ -853,21 +860,25 @@ describe('rowToCEL', () => {
         // server labels such a row multiselect — it reads no field types when it
         // converts an expression back — so the row arrives that way and the
         // operator, not the attribute type, is what selects the emitted form.
-        expect(rowToCEL({
-            attribute: 'programs',
-            operator: 'has all of',
-            values: ['F-18 Program', 'Navy Program'],
-            attribute_type: 'multiselect',
-            hasMaskedValues: false,
-        })).toBe('"F-18 Program" in user.attributes.programs && "Navy Program" in user.attributes.programs');
+        expect(
+            rowToCEL({
+                attribute: 'programs',
+                operator: 'has all of',
+                values: ['F-18 Program', 'Navy Program'],
+                attribute_type: 'multiselect',
+                hasMaskedValues: false,
+            }),
+        ).toBe('"F-18 Program" in user.attributes.programs && "Navy Program" in user.attributes.programs');
 
-        expect(rowToCEL({
-            attribute: 'programs',
-            operator: 'has any of',
-            values: ['F-18 Program', 'Navy Program'],
-            attribute_type: 'graph',
-            hasMaskedValues: false,
-        })).toBe('("F-18 Program" in user.attributes.programs || "Navy Program" in user.attributes.programs)');
+        expect(
+            rowToCEL({
+                attribute: 'programs',
+                operator: 'has any of',
+                values: ['F-18 Program', 'Navy Program'],
+                attribute_type: 'graph',
+                hasMaskedValues: false,
+            }),
+        ).toBe('("F-18 Program" in user.attributes.programs || "Navy Program" in user.attributes.programs)');
     });
 
     test('a membership operator on a graph attribute emits the list-vs-list member call against a channel target', () => {
@@ -976,51 +987,61 @@ describe('rowToCEL', () => {
     });
 
     test('session row emits the user.session namespace for in / startsWith / masked variants', () => {
-        expect(rowToCEL({
-            attribute: 'ip_range',
-            attribute_object_type: 'session',
-            operator: 'in',
-            values: ['a', 'b'],
-            attribute_type: 'select',
-            hasMaskedValues: false,
-        })).toBe('user.session.ip_range in ["a", "b"]');
+        expect(
+            rowToCEL({
+                attribute: 'ip_range',
+                attribute_object_type: 'session',
+                operator: 'in',
+                values: ['a', 'b'],
+                attribute_type: 'select',
+                hasMaskedValues: false,
+            }),
+        ).toBe('user.session.ip_range in ["a", "b"]');
 
-        expect(rowToCEL({
-            attribute: 'platform',
-            attribute_object_type: 'session',
-            operator: 'starts with',
-            values: ['mac'],
-            attribute_type: 'text',
-            hasMaskedValues: false,
-        })).toBe('user.session.platform.startsWith("mac")');
+        expect(
+            rowToCEL({
+                attribute: 'platform',
+                attribute_object_type: 'session',
+                operator: 'starts with',
+                values: ['mac'],
+                attribute_type: 'text',
+                hasMaskedValues: false,
+            }),
+        ).toBe('user.session.platform.startsWith("mac")');
 
-        expect(rowToCEL({
-            attribute: 'ip_address',
-            attribute_object_type: 'session',
-            operator: 'in',
-            values: [],
-            attribute_type: 'text',
-            hasMaskedValues: true,
-        })).toBe('user.session.ip_address in []');
+        expect(
+            rowToCEL({
+                attribute: 'ip_address',
+                attribute_object_type: 'session',
+                operator: 'in',
+                values: [],
+                attribute_type: 'text',
+                hasMaskedValues: true,
+            }),
+        ).toBe('user.session.ip_address in []');
     });
 
     test('user row (object type undefined or "user") keeps the user.attributes namespace', () => {
-        expect(rowToCEL({
-            attribute: 'department',
-            operator: 'is',
-            values: ['Eng'],
-            attribute_type: 'text',
-            hasMaskedValues: false,
-        })).toBe('user.attributes.department == "Eng"');
+        expect(
+            rowToCEL({
+                attribute: 'department',
+                operator: 'is',
+                values: ['Eng'],
+                attribute_type: 'text',
+                hasMaskedValues: false,
+            }),
+        ).toBe('user.attributes.department == "Eng"');
 
-        expect(rowToCEL({
-            attribute: 'department',
-            attribute_object_type: 'user',
-            operator: 'is',
-            values: ['Eng'],
-            attribute_type: 'text',
-            hasMaskedValues: false,
-        })).toBe('user.attributes.department == "Eng"');
+        expect(
+            rowToCEL({
+                attribute: 'department',
+                attribute_object_type: 'user',
+                operator: 'is',
+                values: ['Eng'],
+                attribute_type: 'text',
+                hasMaskedValues: false,
+            }),
+        ).toBe('user.attributes.department == "Eng"');
     });
 });
 
@@ -1416,13 +1437,15 @@ describe('isRowValueValid', () => {
     });
 
     test('non-native rows are always considered valid', () => {
-        expect(isRowValueValid({
-            attribute: 'team',
-            operator: 'is',
-            values: ['anything'],
-            attribute_type: 'text',
-            hasMaskedValues: false,
-        })).toBe(true);
+        expect(
+            isRowValueValid({
+                attribute: 'team',
+                operator: 'is',
+                values: ['anything'],
+                attribute_type: 'text',
+                hasMaskedValues: false,
+            }),
+        ).toBe(true);
     });
 });
 
@@ -1448,7 +1471,9 @@ describe('isSimpleExpression', () => {
     });
 
     test('multiselect OR group combined with other conditions is simple', () => {
-        expect(isSimpleExpression('("Dragon" in user.attributes.programs || "Phoenix" in user.attributes.programs) && user.attributes.clearance == "TopSecret"')).toBe(true);
+        expect(
+            isSimpleExpression('("Dragon" in user.attributes.programs || "Phoenix" in user.attributes.programs) && user.attributes.clearance == "TopSecret"'),
+        ).toBe(true);
     });
 
     test('general OR between equality conditions is NOT simple', () => {
@@ -1682,7 +1707,7 @@ describe('simple-expression detection with quote characters in values', () => {
         const cel = rowToCEL({
             attribute: 'department',
             operator: 'is',
-            values: ['Matt\'s Department'],
+            values: ["Matt's Department"],
             attribute_type: 'text',
             hasMaskedValues: false,
         });
@@ -1708,7 +1733,7 @@ describe('simple-expression detection with quote characters in values', () => {
         const cel = rowToCEL({
             attribute: 'programs',
             operator: 'has any of',
-            values: ['Matt\'s', 'Phoenix'],
+            values: ["Matt's", 'Phoenix'],
             attribute_type: 'multiselect',
             hasMaskedValues: false,
         });
@@ -1778,7 +1803,10 @@ describe('simple-expression detection with quote characters in values', () => {
     });
 });
 
-const boolOptions = [{id: 'true', name: 'true'}, {id: 'false', name: 'false'}];
+const boolOptions = [
+    {id: 'true', name: 'true'},
+    {id: 'false', name: 'false'},
+];
 
 const makeNativeField = (
     name: string,
@@ -1932,7 +1960,7 @@ describe('TableEditor picker filter and help text', () => {
     });
 
     test('adding a row defaults to the first attribute when the prop is omitted', async () => {
-        renderWithContext(<TableEditor {...baseProps}/>);
+        renderWithContext(<TableEditor {...baseProps} />);
 
         await userEvent.click(addAttributeButton());
 
@@ -2071,7 +2099,7 @@ describe('TableEditor picker filter and help text', () => {
     });
 
     test('renders the default help text when helpText is omitted', async () => {
-        renderWithContext(<TableEditor {...baseProps}/>);
+        renderWithContext(<TableEditor {...baseProps} />);
 
         expect(await screen.findByText(/must be met for a user to comply/)).toBeInTheDocument();
     });
@@ -2089,7 +2117,7 @@ describe('TableEditor picker filter and help text', () => {
     });
 
     test('renders the default empty-table message when emptyStateText is omitted', async () => {
-        renderWithContext(<TableEditor {...baseProps}/>);
+        renderWithContext(<TableEditor {...baseProps} />);
 
         expect(await screen.findByText('Select a user attribute and values to create a rule')).toBeInTheDocument();
     });

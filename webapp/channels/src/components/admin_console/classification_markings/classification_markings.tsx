@@ -34,12 +34,7 @@ import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 import {getHistory} from 'utils/browser_history';
 
-import {
-    AddLevelButton,
-    ClassificationLevelsBody,
-    InformationNoticeWrapper,
-    PresetDropdownWrapper,
-} from './classification_markings_styled';
+import {AddLevelButton, ClassificationLevelsBody, InformationNoticeWrapper, PresetDropdownWrapper} from './classification_markings_styled';
 import ClassificationLevelsTable from './components/classification_levels_table';
 import GlobalClassificationIndicators from './components/global_classification_indicators';
 import type {GlobalBannerConfig} from './utils';
@@ -82,39 +77,105 @@ const MEMBERSHIP_POLICIES_URL = '/admin_console/system_attributes/membership_pol
 const msg = defineMessages({
     pageTitle: {id: 'admin.sidebar.classificationMarkings', defaultMessage: 'Classification Markings'},
     enableTitle: {id: 'admin.classification_markings.enable.title', defaultMessage: 'Enable classification markings'},
-    enableDescription: {id: 'admin.classification_markings.enable.description', defaultMessage: 'Use this to enable classification markings as banners at the system and channel level. You can pre-select text and colors for your banner, as well as set a default option for consistency.'},
+    enableDescription: {
+        id: 'admin.classification_markings.enable.description',
+        defaultMessage:
+            'Use this to enable classification markings as banners at the system and channel level. You can pre-select text and colors for your banner, as well as set a default option for consistency.',
+    },
     presetTitle: {id: 'admin.classification_markings.preset.title', defaultMessage: 'Classification preset'},
-    presetDescription: {id: 'admin.classification_markings.preset.description', defaultMessage: 'Select a classification preset from the dropdown menu based on your country affiliation. This will help tailor the options to your specific needs. You can also create custom classification levels.'},
+    presetDescription: {
+        id: 'admin.classification_markings.preset.description',
+        defaultMessage:
+            'Select a classification preset from the dropdown menu based on your country affiliation. This will help tailor the options to your specific needs. You can also create custom classification levels.',
+    },
     clearanceTitle: {id: 'admin.classification_markings.enforcement.clearance.title', defaultMessage: 'Clearance attribute'},
     clearanceCheckbox: {id: 'admin.classification_markings.enforcement.clearance.checkbox', defaultMessage: 'Enable clearance attribute'},
-    clearanceHelp: {id: 'admin.classification_markings.enforcement.clearance.help', defaultMessage: 'Creates a ranked "Classification clearance" user attribute linked to these classification levels. Channel membership can then be managed with a corresponding <link>membership policy</link>.'},
+    clearanceHelp: {
+        id: 'admin.classification_markings.enforcement.clearance.help',
+        defaultMessage:
+            'Creates a ranked "Classification clearance" user attribute linked to these classification levels. Channel membership can then be managed with a corresponding <link>membership policy</link>.',
+    },
     levelsTitle: {id: 'admin.classification_markings.levels.title', defaultMessage: 'Classification levels'},
-    levelsDescription: {id: 'admin.classification_markings.levels.description', defaultMessage: 'Text and colors for different classification levels that will be used in the system'},
+    levelsDescription: {
+        id: 'admin.classification_markings.levels.description',
+        defaultMessage: 'Text and colors for different classification levels that will be used in the system',
+    },
     levelsAdd: {id: 'admin.classification_markings.levels.add', defaultMessage: 'Add level'},
     informationalNoticeTitle: {id: 'admin.classification_markings.notice.title', defaultMessage: 'Classification markings are informational only'},
-    informationalNoticeBody: {id: 'admin.classification_markings.notice.body', defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.'},
+    informationalNoticeBody: {
+        id: 'admin.classification_markings.notice.body',
+        defaultMessage: 'Markings are not tied to access control decisions at this time and are for display purposes only.',
+    },
     globalBannerSectionTitle: {id: 'admin.classification_markings.global_banner.section_title', defaultMessage: 'Global Classification Indicators'},
-    globalBannerSectionDescription: {id: 'admin.classification_markings.global_banner.section_description', defaultMessage: 'Configure the global classification banner'},
+    globalBannerSectionDescription: {
+        id: 'admin.classification_markings.global_banner.section_description',
+        defaultMessage: 'Configure the global classification banner',
+    },
     globalBannerEnableTitle: {id: 'admin.classification_markings.global_banner.enable.title', defaultMessage: 'Global Classification Banner'},
-    globalBannerEnableDescription: {id: 'admin.classification_markings.global_banner.enable.description', defaultMessage: 'Displays a global banner for the system-wide classification.'},
+    globalBannerEnableDescription: {
+        id: 'admin.classification_markings.global_banner.enable.description',
+        defaultMessage: 'Displays a global banner for the system-wide classification.',
+    },
     globalBannerPlacementTitle: {id: 'admin.classification_markings.global_banner.placement.title', defaultMessage: 'Banner visibility'},
     globalBannerPlacementTop: {id: 'admin.classification_markings.global_banner.placement.top', defaultMessage: 'Top only'},
     globalBannerPlacementTopAndBottom: {id: 'admin.classification_markings.global_banner.placement.top_and_bottom', defaultMessage: 'Top and bottom'},
     globalBannerLevelTitle: {id: 'admin.classification_markings.global_banner.level.title', defaultMessage: 'Global classification level'},
-    globalBannerLevelDescription: {id: 'admin.classification_markings.global_banner.level.description', defaultMessage: 'Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.'},
-    errorGlobalBannerNoLevel: {id: 'admin.classification_markings.error.global_banner_no_level', defaultMessage: 'A global classification level must be selected when the global banner is enabled.'},
-    errorGlobalBannerLevelMissing: {id: 'admin.classification_markings.error.global_banner_level_missing', defaultMessage: 'The global classification banner is configured with a level that no longer exists. Select a level that exists in the current classification levels.'},
-    errorLevelInUse: {id: 'admin.classification_markings.error.level_in_use', defaultMessage: "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses."},
-    errorDeleteHasDependents: {id: 'admin.classification_markings.error.delete_has_dependents', defaultMessage: 'Cannot disable classification markings while channel classifications exist. Remove all channel classification markings first.'},
-    errorCreateNameConflict: {id: 'admin.classification_markings.error.create_name_conflict', defaultMessage: 'Could not save because an attribute with a conflicting name already exists: {error} Rename or remove it in Attribute Management, then reload this page.'},
+    globalBannerLevelDescription: {
+        id: 'admin.classification_markings.global_banner.level.description',
+        defaultMessage: 'Select a classification level to display on the global banner. The banner text and color are determined by the chosen level.',
+    },
+    errorGlobalBannerNoLevel: {
+        id: 'admin.classification_markings.error.global_banner_no_level',
+        defaultMessage: 'A global classification level must be selected when the global banner is enabled.',
+    },
+    errorGlobalBannerLevelMissing: {
+        id: 'admin.classification_markings.error.global_banner_level_missing',
+        defaultMessage:
+            'The global classification banner is configured with a level that no longer exists. Select a level that exists in the current classification levels.',
+    },
+    errorLevelInUse: {
+        id: 'admin.classification_markings.error.level_in_use',
+        defaultMessage: "A level you removed is applied to channels and can't be deleted. The levels were reloaded; remove only levels no channel uses.",
+    },
+    errorDeleteHasDependents: {
+        id: 'admin.classification_markings.error.delete_has_dependents',
+        defaultMessage: 'Cannot disable classification markings while channel classifications exist. Remove all channel classification markings first.',
+    },
+    errorCreateNameConflict: {
+        id: 'admin.classification_markings.error.create_name_conflict',
+        defaultMessage:
+            'Could not save because an attribute with a conflicting name already exists: {error} Rename or remove it in Attribute Management, then reload this page.',
+    },
     conflictTitle: {id: 'admin.classification_markings.conflict.title', defaultMessage: 'Classification markings cannot be configured'},
-    conflictTemplate: {id: 'admin.classification_markings.conflict.template', defaultMessage: 'An attribute named "{name}" already exists with a different type, so it is not a set of classification levels. Rename or remove it in Attribute Management, then reload this page.'},
-    conflictSystemField: {id: 'admin.classification_markings.conflict.system_field', defaultMessage: 'A system attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management, then reload this page.'},
-    conflictChannelField: {id: 'admin.classification_markings.conflict.channel_field', defaultMessage: 'A channel attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management, then reload this page.'},
+    conflictTemplate: {
+        id: 'admin.classification_markings.conflict.template',
+        defaultMessage:
+            'An attribute named "{name}" already exists with a different type, so it is not a set of classification levels. Rename or remove it in Attribute Management, then reload this page.',
+    },
+    conflictSystemField: {
+        id: 'admin.classification_markings.conflict.system_field',
+        defaultMessage:
+            'A system attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management, then reload this page.',
+    },
+    conflictChannelField: {
+        id: 'admin.classification_markings.conflict.channel_field',
+        defaultMessage:
+            'A channel attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management, then reload this page.',
+    },
     conflictClearanceTitle: {id: 'admin.classification_markings.conflict.clearance_title', defaultMessage: 'Clearance attribute cannot be created'},
-    conflictClearance: {id: 'admin.classification_markings.conflict.clearance', defaultMessage: 'A user attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management to enable the clearance attribute.'},
-    clearanceTemplateWarningTitle: {id: 'admin.classification_markings.conflict.clearance_template_title', defaultMessage: 'Another attribute already uses this name'},
-    clearanceTemplateWarning: {id: 'admin.classification_markings.conflict.clearance_template', defaultMessage: 'Rename "{name}" in Attribute Management so it isn\'t mistaken for this clearance attribute.'},
+    conflictClearance: {
+        id: 'admin.classification_markings.conflict.clearance',
+        defaultMessage:
+            'A user attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management to enable the clearance attribute.',
+    },
+    clearanceTemplateWarningTitle: {
+        id: 'admin.classification_markings.conflict.clearance_template_title',
+        defaultMessage: 'Another attribute already uses this name',
+    },
+    clearanceTemplateWarning: {
+        id: 'admin.classification_markings.conflict.clearance_template',
+        defaultMessage: 'Rename "{name}" in Attribute Management so it isn\'t mistaken for this clearance attribute.',
+    },
 });
 
 type FieldConflict = {
@@ -353,33 +414,39 @@ export default function ClassificationMarkings({disabled}: Props) {
         setClearanceEnabled(e.target.checked);
     }, []);
 
-    const membershipPolicyLink = useCallback((chunks: React.ReactNode) => (
-        <a
-            href={MEMBERSHIP_POLICIES_URL}
-            onClick={(e) => {
-                e.preventDefault();
-                getHistory().push(MEMBERSHIP_POLICIES_URL);
-            }}
-        >
-            {chunks}
-        </a>
-    ), []);
+    const membershipPolicyLink = useCallback(
+        (chunks: React.ReactNode) => (
+            <a
+                href={MEMBERSHIP_POLICIES_URL}
+                onClick={(e) => {
+                    e.preventDefault();
+                    getHistory().push(MEMBERSHIP_POLICIES_URL);
+                }}
+            >
+                {chunks}
+            </a>
+        ),
+        [],
+    );
 
-    const applyPreset = useCallback((newPresetId: string) => {
-        if (newPresetId === PRESET_CUSTOM) {
-            setPresetId(PRESET_CUSTOM);
-            setLevels(cachedCustomLevels.map((l) => ({...l})));
-            return;
-        }
-        const preset = presets.find((p) => p.id === newPresetId);
-        if (preset) {
-            if (presetId === PRESET_CUSTOM) {
-                setCachedCustomLevels(levels);
+    const applyPreset = useCallback(
+        (newPresetId: string) => {
+            if (newPresetId === PRESET_CUSTOM) {
+                setPresetId(PRESET_CUSTOM);
+                setLevels(cachedCustomLevels.map((l) => ({...l})));
+                return;
             }
-            setPresetId(newPresetId);
-            setLevels(preset.levels.map((l) => ({...l})));
-        }
-    }, [cachedCustomLevels, presetId, levels]);
+            const preset = presets.find((p) => p.id === newPresetId);
+            if (preset) {
+                if (presetId === PRESET_CUSTOM) {
+                    setCachedCustomLevels(levels);
+                }
+                setPresetId(newPresetId);
+                setLevels(preset.levels.map((l) => ({...l})));
+            }
+        },
+        [cachedCustomLevels, presetId, levels],
+    );
 
     const showCustomOption = presetId === PRESET_CUSTOM || cachedCustomLevels.length > 0;
 
@@ -411,24 +478,27 @@ export default function ClassificationMarkings({disabled}: Props) {
         return presetDropdownOptions.find((o) => o.value === presetId) ?? presetDropdownOptions[0]!;
     }, [presetDropdownOptions, presetId]);
 
-    const handlePresetDropdownChange = useCallback((selected: ValueType | null) => {
-        if (!selected) {
-            return;
-        }
-        const newPresetId = selected.value;
-        if (newPresetId === PRESET_EMPTY) {
-            return;
-        }
-        if (newPresetId === PRESET_CUSTOM) {
+    const handlePresetDropdownChange = useCallback(
+        (selected: ValueType | null) => {
+            if (!selected) {
+                return;
+            }
+            const newPresetId = selected.value;
+            if (newPresetId === PRESET_EMPTY) {
+                return;
+            }
+            if (newPresetId === PRESET_CUSTOM) {
+                applyPreset(newPresetId);
+                return;
+            }
+            if (levels.length > 0 && presetId !== PRESET_EMPTY) {
+                setConfirmPresetSwitch(newPresetId);
+                return;
+            }
             applyPreset(newPresetId);
-            return;
-        }
-        if (levels.length > 0 && presetId !== PRESET_EMPTY) {
-            setConfirmPresetSwitch(newPresetId);
-            return;
-        }
-        applyPreset(newPresetId);
-    }, [levels.length, presetId, applyPreset]);
+        },
+        [levels.length, presetId, applyPreset],
+    );
 
     const handleConfirmPresetSwitch = useCallback(() => {
         if (confirmPresetSwitch) {
@@ -447,23 +517,33 @@ export default function ClassificationMarkings({disabled}: Props) {
         }
     }, [presetId]);
 
-    const updateLevel = useCallback((id: string, updates: Partial<ClassificationLevel>) => {
-        setLevels((prev) => prev.map((level) => (level.id === id ? {...level, ...updates} : level)));
-        switchToCustom();
-    }, [switchToCustom]);
+    const updateLevel = useCallback(
+        (id: string, updates: Partial<ClassificationLevel>) => {
+            setLevels((prev) => prev.map((level) => (level.id === id ? {...level, ...updates} : level)));
+            switchToCustom();
+        },
+        [switchToCustom],
+    );
 
-    const deleteLevel = useCallback((id: string) => {
-        setLevels((prev) => prev.filter((level) => level.id !== id).map((level, i) => ({...level, rank: i + 1})));
-        switchToCustom();
-    }, [switchToCustom]);
+    const deleteLevel = useCallback(
+        (id: string) => {
+            setLevels((prev) => prev.filter((level) => level.id !== id).map((level, i) => ({...level, rank: i + 1})));
+            switchToCustom();
+        },
+        [switchToCustom],
+    );
 
     // Only a saved level of a set that channels use can be held by a channel.
-    const levelUsageCheck: OptionUsageCheck | undefined = requiredEnforcementEnabled && hasChannelField && existingField ? {objectType: 'template', fieldId: existingField.id} : undefined;
+    const levelUsageCheck: OptionUsageCheck | undefined =
+        requiredEnforcementEnabled && hasChannelField && existingField ? {objectType: 'template', fieldId: existingField.id} : undefined;
     const removalGuard = useOptionRemovalGuard(levelUsageCheck);
     const {requestRemoval} = removalGuard;
-    const requestDeleteLevel = useCallback((id: string) => {
-        requestRemoval(id, () => deleteLevel(id));
-    }, [requestRemoval, deleteLevel]);
+    const requestDeleteLevel = useCallback(
+        (id: string) => {
+            requestRemoval(id, () => deleteLevel(id));
+        },
+        [requestRemoval, deleteLevel],
+    );
 
     // The server refused to drop a level channels use, so show the levels it has.
     const reloadLevels = useCallback(async () => {
@@ -489,15 +569,18 @@ export default function ClassificationMarkings({disabled}: Props) {
         switchToCustom();
     }, [switchToCustom]);
 
-    const handleReorder = useCallback((prevIndex: number, nextIndex: number) => {
-        setLevels((prev) => {
-            const next = [...prev];
-            const [moved] = next.splice(prevIndex, 1);
-            next.splice(nextIndex, 0, moved);
-            return next.map((level, i) => ({...level, rank: i + 1}));
-        });
-        switchToCustom();
-    }, [switchToCustom]);
+    const handleReorder = useCallback(
+        (prevIndex: number, nextIndex: number) => {
+            setLevels((prev) => {
+                const next = [...prev];
+                const [moved] = next.splice(prevIndex, 1);
+                next.splice(nextIndex, 0, moved);
+                return next.map((level, i) => ({...level, rank: i + 1}));
+            });
+            switchToCustom();
+        },
+        [switchToCustom],
+    );
 
     const handleGlobalBannerChange = useCallback((updates: Partial<GlobalBannerConfig>) => {
         setGlobalBanner((prev) => ({...prev, ...updates}));
@@ -506,7 +589,10 @@ export default function ClassificationMarkings({disabled}: Props) {
     const validate = useCallback((): string | null => {
         if (enabled) {
             if (levels.length === 0) {
-                return formatMessage({id: 'admin.classification_markings.error.no_levels', defaultMessage: 'At least one classification level is required when classification markings are enabled.'});
+                return formatMessage({
+                    id: 'admin.classification_markings.error.no_levels',
+                    defaultMessage: 'At least one classification level is required when classification markings are enabled.',
+                });
             }
             const emptyName = levels.find((l) => l.name.trim() === '');
             if (emptyName) {
@@ -515,7 +601,10 @@ export default function ClassificationMarkings({disabled}: Props) {
             const names = levels.map((l) => l.name.trim().toLowerCase());
             const duplicateName = names.find((name, i) => names.indexOf(name) !== i);
             if (duplicateName) {
-                return formatMessage({id: 'admin.classification_markings.error.duplicate_name', defaultMessage: 'Classification level names must be unique. Duplicate: {name}'}, {name: duplicateName.toUpperCase()});
+                return formatMessage(
+                    {id: 'admin.classification_markings.error.duplicate_name', defaultMessage: 'Classification level names must be unique. Duplicate: {name}'},
+                    {name: duplicateName.toUpperCase()},
+                );
             }
             if (globalBanner.enabled) {
                 if (!globalBanner.level_id) {
@@ -709,10 +798,10 @@ export default function ClassificationMarkings({disabled}: Props) {
         return (
             <div className='wrapper--fixed'>
                 <AdminHeader>
-                    <FormattedMessage {...msg.pageTitle}/>
+                    <FormattedMessage {...msg.pageTitle} />
                 </AdminHeader>
                 <AdminWrapper>
-                    <LoadingScreen/>
+                    <LoadingScreen />
                 </AdminWrapper>
             </div>
         );
@@ -722,7 +811,7 @@ export default function ClassificationMarkings({disabled}: Props) {
         return (
             <div className='wrapper--fixed'>
                 <AdminHeader>
-                    <FormattedMessage {...msg.pageTitle}/>
+                    <FormattedMessage {...msg.pageTitle} />
                 </AdminHeader>
                 <AdminWrapper>
                     <SectionNotice
@@ -747,14 +836,14 @@ export default function ClassificationMarkings({disabled}: Props) {
     return (
         <div className='wrapper--fixed'>
             <AdminHeader>
-                <FormattedMessage {...msg.pageTitle}/>
+                <FormattedMessage {...msg.pageTitle} />
             </AdminHeader>
             <AdminWrapper>
                 {fieldConflict && (
                     <InformationNoticeWrapper>
                         <SectionNotice
                             type='danger'
-                            title={<FormattedMessage {...msg.conflictTitle}/>}
+                            title={<FormattedMessage {...msg.conflictTitle} />}
                             description={formatMessage(conflictMessageByKind[fieldConflict.kind], {name: fieldConflict.field.name})}
                         />
                     </InformationNoticeWrapper>
@@ -766,8 +855,8 @@ export default function ClassificationMarkings({disabled}: Props) {
                     <InformationNoticeWrapper>
                         <SectionNotice
                             type='warning'
-                            icon={<Icon glyph={<InformationOutlineIcon/>}/>}
-                            title={<FormattedMessage {...msg.informationalNoticeTitle}/>}
+                            icon={<Icon glyph={<InformationOutlineIcon />} />}
+                            title={<FormattedMessage {...msg.informationalNoticeTitle} />}
                             description={formatMessage(msg.informationalNoticeBody)}
                         />
                     </InformationNoticeWrapper>
@@ -778,30 +867,30 @@ export default function ClassificationMarkings({disabled}: Props) {
                 >
                     <BooleanSetting
                         id='classificationEnabled'
-                        label={<FormattedMessage {...msg.enableTitle}/>}
+                        label={<FormattedMessage {...msg.enableTitle} />}
                         value={enabled}
                         onChange={handleClassificationEnabledChange}
                         disabled={readOnly}
                         setByEnv={false}
-                        helpText={<FormattedMessage {...msg.enableDescription}/>}
-                        trueText={(
+                        helpText={<FormattedMessage {...msg.enableDescription} />}
+                        trueText={
                             <FormattedMessage
                                 id='admin.classification_markings.enable.true'
                                 defaultMessage='True'
                             />
-                        )}
-                        falseText={(
+                        }
+                        falseText={
                             <FormattedMessage
                                 id='admin.classification_markings.enable.false'
                                 defaultMessage='False'
                             />
-                        )}
+                        }
                     />
                     {enabled && (
                         <Setting
                             inputId='DropdownInput_classificationPreset'
-                            label={<FormattedMessage {...msg.presetTitle}/>}
-                            helpText={<FormattedMessage {...msg.presetDescription}/>}
+                            label={<FormattedMessage {...msg.presetTitle} />}
+                            helpText={<FormattedMessage {...msg.presetDescription} />}
                             setByEnv={false}
                         >
                             <PresetDropdownWrapper>
@@ -823,7 +912,7 @@ export default function ClassificationMarkings({disabled}: Props) {
                     {enabled && abacEnabled && (
                         <Setting
                             inputId='clearanceAttribute'
-                            label={<FormattedMessage {...msg.clearanceTitle}/>}
+                            label={<FormattedMessage {...msg.clearanceTitle} />}
                             helpText={
                                 <FormattedMessage
                                     {...msg.clearanceHelp}
@@ -838,13 +927,13 @@ export default function ClassificationMarkings({disabled}: Props) {
                                 onChange={handleClearanceChange}
                                 disabled={readOnly || clearanceConflict !== null}
                             >
-                                <FormattedMessage {...msg.clearanceCheckbox}/>
+                                <FormattedMessage {...msg.clearanceCheckbox} />
                             </Checkbox>
                             {clearanceConflict && (
                                 <InformationNoticeWrapper>
                                     <SectionNotice
                                         type='danger'
-                                        title={<FormattedMessage {...msg.conflictClearanceTitle}/>}
+                                        title={<FormattedMessage {...msg.conflictClearanceTitle} />}
                                         description={formatMessage(msg.conflictClearance, {name: clearanceConflict.name})}
                                     />
                                 </InformationNoticeWrapper>
@@ -856,7 +945,7 @@ export default function ClassificationMarkings({disabled}: Props) {
                                 <InformationNoticeWrapper>
                                     <SectionNotice
                                         type='warning'
-                                        title={<FormattedMessage {...msg.clearanceTemplateWarningTitle}/>}
+                                        title={<FormattedMessage {...msg.clearanceTemplateWarningTitle} />}
                                         description={formatMessage(msg.clearanceTemplateWarning, {name: clearanceTemplateConflict.name})}
                                     />
                                 </InformationNoticeWrapper>
@@ -882,8 +971,8 @@ export default function ClassificationMarkings({disabled}: Props) {
                             />
                             {!readOnly && (
                                 <AddLevelButton onClick={addLevel}>
-                                    <PlusIcon size={14}/>
-                                    <FormattedMessage {...msg.levelsAdd}/>
+                                    <PlusIcon size={14} />
+                                    <FormattedMessage {...msg.levelsAdd} />
                                 </AddLevelButton>
                             )}
                         </ClassificationLevelsBody>
@@ -912,7 +1001,11 @@ export default function ClassificationMarkings({disabled}: Props) {
             <ConfirmModal
                 show={confirmPresetSwitch !== null}
                 title={formatMessage({id: 'admin.classification_markings.preset_switch.title', defaultMessage: 'Change classification preset?'})}
-                message={formatMessage({id: 'admin.classification_markings.preset_switch.message', defaultMessage: 'Changing the classification preset will affect all existing classifications across the system. Any channels, files, or other resources marked with the current classification levels may lose their markings.'})}
+                message={formatMessage({
+                    id: 'admin.classification_markings.preset_switch.message',
+                    defaultMessage:
+                        'Changing the classification preset will affect all existing classifications across the system. Any channels, files, or other resources marked with the current classification levels may lose their markings.',
+                })}
                 confirmButtonText={formatMessage({id: 'admin.classification_markings.preset_switch.confirm', defaultMessage: 'Change preset'})}
                 destructive={true}
                 onConfirm={handleConfirmPresetSwitch}

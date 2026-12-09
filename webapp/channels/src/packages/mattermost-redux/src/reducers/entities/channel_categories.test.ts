@@ -16,15 +16,12 @@ describe('byId', () => {
             category2: {id: 'category2', channel_ids: ['channel3', 'channel4']},
         };
 
-        const state = Reducers.byId(
-            initialState as IDMappedObjects<ChannelCategory>,
-            {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel3',
-                },
+        const state = Reducers.byId(initialState as IDMappedObjects<ChannelCategory>, {
+            type: ChannelTypes.LEAVE_CHANNEL,
+            data: {
+                id: 'channel3',
             },
-        );
+        });
 
         expect(state.category1).toBe(initialState.category1);
         expect(state.category2.channel_ids).toEqual(['channel4']);
@@ -40,15 +37,12 @@ describe('byId', () => {
             dmCategory2: {id: 'dmCategory1', team_id: 'team2', type: CategoryTypes.DIRECT_MESSAGES},
         };
 
-        const state = Reducers.byId(
-            initialState as IDMappedObjects<ChannelCategory>,
-            {
-                type: TeamTypes.LEAVE_TEAM,
-                data: {
-                    id: 'team1',
-                },
+        const state = Reducers.byId(initialState as IDMappedObjects<ChannelCategory>, {
+            type: TeamTypes.LEAVE_TEAM,
+            data: {
+                id: 'team1',
             },
-        );
+        });
 
         expect(state).toEqual({
             category3: state.category3,
@@ -65,15 +59,12 @@ describe('orderByTeam', () => {
             team2: ['category3', 'category4', 'dmCategory2'],
         };
 
-        const state = Reducers.orderByTeam(
-            initialState,
-            {
-                type: TeamTypes.LEAVE_TEAM,
-                data: {
-                    id: 'team1',
-                },
+        const state = Reducers.orderByTeam(initialState, {
+            type: TeamTypes.LEAVE_TEAM,
+            data: {
+                id: 'team1',
             },
-        );
+        });
 
         expect(state).toEqual({
             team2: initialState.team2,
@@ -88,16 +79,13 @@ describe('managedCategoryMappings', () => {
             team2: {channel3: 'Other'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: ChannelCategoryTypes.RECEIVED_MANAGED_CATEGORY_MAPPINGS,
-                data: {
-                    team_id: 'team1',
-                    mappings: {channel1: 'New Category', channel2: 'New Category'},
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: ChannelCategoryTypes.RECEIVED_MANAGED_CATEGORY_MAPPINGS,
+            data: {
+                team_id: 'team1',
+                mappings: {channel1: 'New Category', channel2: 'New Category'},
             },
-        );
+        });
 
         expect(state.team1).toEqual({channel1: 'New Category', channel2: 'New Category'});
         expect(state.team2).toBe(initialState.team2);
@@ -108,17 +96,14 @@ describe('managedCategoryMappings', () => {
             team1: {channel1: 'Operations'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_SET,
-                data: {
-                    team_id: 'team1',
-                    id: 'channel2',
-                    category_name: 'Support',
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_SET,
+            data: {
+                team_id: 'team1',
+                id: 'channel2',
+                category_name: 'Support',
             },
-        );
+        });
 
         expect(state.team1).toEqual({channel1: 'Operations', channel2: 'Support'});
     });
@@ -128,17 +113,14 @@ describe('managedCategoryMappings', () => {
             team1: {channel1: 'Operations'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_SET,
-                data: {
-                    team_id: 'team1',
-                    id: 'channel1',
-                    category_name: 'Support',
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_SET,
+            data: {
+                team_id: 'team1',
+                id: 'channel1',
+                category_name: 'Support',
             },
-        );
+        });
 
         expect(state.team1).toEqual({channel1: 'Support'});
     });
@@ -148,16 +130,13 @@ describe('managedCategoryMappings', () => {
             team1: {channel1: 'Operations', channel2: 'Support'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_REMOVED,
-                data: {
-                    team_id: 'team1',
-                    id: 'channel1',
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: ChannelCategoryTypes.MANAGED_CATEGORY_MAPPING_REMOVED,
+            data: {
+                team_id: 'team1',
+                id: 'channel1',
             },
-        );
+        });
 
         expect(state.team1).toEqual({channel2: 'Support'});
     });
@@ -167,16 +146,13 @@ describe('managedCategoryMappings', () => {
             team1: {channel1: 'Operations', channel2: 'Support'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel1',
-                    team_id: 'team1',
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: ChannelTypes.LEAVE_CHANNEL,
+            data: {
+                id: 'channel1',
+                team_id: 'team1',
             },
-        );
+        });
 
         expect(state.team1).toEqual({channel2: 'Support'});
     });
@@ -186,15 +162,12 @@ describe('managedCategoryMappings', () => {
             team1: {channel1: 'Operations'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: ChannelTypes.LEAVE_CHANNEL,
-                data: {
-                    id: 'channel1',
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: ChannelTypes.LEAVE_CHANNEL,
+            data: {
+                id: 'channel1',
             },
-        );
+        });
 
         expect(state).toBe(initialState);
     });
@@ -205,15 +178,12 @@ describe('managedCategoryMappings', () => {
             team2: {channel2: 'Support'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: TeamTypes.LEAVE_TEAM,
-                data: {
-                    id: 'team1',
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: TeamTypes.LEAVE_TEAM,
+            data: {
+                id: 'team1',
             },
-        );
+        });
 
         expect(state).toEqual({team2: {channel2: 'Support'}});
         expect(state.team1).toBeUndefined();
@@ -224,15 +194,12 @@ describe('managedCategoryMappings', () => {
             team1: {channel1: 'Operations'},
         };
 
-        const state = Reducers.managedCategoryMappings(
-            initialState,
-            {
-                type: TeamTypes.LEAVE_TEAM,
-                data: {
-                    id: 'team2',
-                },
+        const state = Reducers.managedCategoryMappings(initialState, {
+            type: TeamTypes.LEAVE_TEAM,
+            data: {
+                id: 'team2',
             },
-        );
+        });
 
         expect(state).toBe(initialState);
     });

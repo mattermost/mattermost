@@ -18,58 +18,74 @@ describe('utils/properties', () => {
         const base = {name: 'dept_head'};
 
         test('returns display_name when set and non-empty', () => {
-            expect(getUserPropertyFieldLabel({
-                ...base,
-                attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: 'Department Head'},
-            })).toBe('Department Head');
+            expect(
+                getUserPropertyFieldLabel({
+                    ...base,
+                    attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: 'Department Head'},
+                }),
+            ).toBe('Department Head');
         });
 
         test('returns display_name trimmed when surrounded by whitespace', () => {
-            expect(getUserPropertyFieldLabel({
-                ...base,
-                attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: '  Department Head  '},
-            })).toBe('Department Head');
+            expect(
+                getUserPropertyFieldLabel({
+                    ...base,
+                    attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: '  Department Head  '},
+                }),
+            ).toBe('Department Head');
         });
 
         test('falls back to name when display_name is undefined', () => {
-            expect(getUserPropertyFieldLabel({
-                ...base,
-                attrs: {sort_order: 0, visibility: 'always', value_type: ''},
-            })).toBe('dept_head');
+            expect(
+                getUserPropertyFieldLabel({
+                    ...base,
+                    attrs: {sort_order: 0, visibility: 'always', value_type: ''},
+                }),
+            ).toBe('dept_head');
         });
 
         test('falls back to name when display_name is the empty string', () => {
-            expect(getUserPropertyFieldLabel({
-                ...base,
-                attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: ''},
-            })).toBe('dept_head');
+            expect(
+                getUserPropertyFieldLabel({
+                    ...base,
+                    attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: ''},
+                }),
+            ).toBe('dept_head');
         });
 
         test('falls back to name when display_name is whitespace-only', () => {
-            expect(getUserPropertyFieldLabel({
-                ...base,
-                attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: '   '},
-            })).toBe('dept_head');
+            expect(
+                getUserPropertyFieldLabel({
+                    ...base,
+                    attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: '   '},
+                }),
+            ).toBe('dept_head');
         });
 
         test('falls back to name when attrs is undefined (defensive)', () => {
             // Type cast needed since UserPropertyField.attrs is normally required;
             // this covers runtime API responses that may omit the field.
-            expect(getUserPropertyFieldLabel({
-                name: 'dept_head',
-                attrs: undefined as any,
-            })).toBe('dept_head');
+            expect(
+                getUserPropertyFieldLabel({
+                    name: 'dept_head',
+                    attrs: undefined as any,
+                }),
+            ).toBe('dept_head');
         });
 
         test('returns non-ASCII display_name verbatim', () => {
-            expect(getUserPropertyFieldLabel({
-                name: 'employee_number',
-                attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: '员工编号'},
-            })).toBe('员工编号');
-            expect(getUserPropertyFieldLabel({
-                name: 'preferences',
-                attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: 'Préférences'},
-            })).toBe('Préférences');
+            expect(
+                getUserPropertyFieldLabel({
+                    name: 'employee_number',
+                    attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: '员工编号'},
+                }),
+            ).toBe('员工编号');
+            expect(
+                getUserPropertyFieldLabel({
+                    name: 'preferences',
+                    attrs: {sort_order: 0, visibility: 'always', value_type: '', display_name: 'Préférences'},
+                }),
+            ).toBe('Préférences');
         });
     });
 });
@@ -85,12 +101,27 @@ describe('CPA field name constants - cross-stack drift guard', () => {
 
     it('CPA_FIELD_NAME_RESERVED_WORDS contains exactly 21 words matching the Go source', () => {
         const expected = new Set([
-            'true', 'false', 'null',
-            'in', 'as',
-            'break', 'const', 'continue', 'else',
-            'for', 'function', 'if', 'import',
-            'let', 'loop', 'package', 'namespace',
-            'return', 'var', 'void', 'while',
+            'true',
+            'false',
+            'null',
+            'in',
+            'as',
+            'break',
+            'const',
+            'continue',
+            'else',
+            'for',
+            'function',
+            'if',
+            'import',
+            'let',
+            'loop',
+            'package',
+            'namespace',
+            'return',
+            'var',
+            'void',
+            'while',
         ]);
 
         if (CPA_FIELD_NAME_RESERVED_WORDS.size !== 21) {
@@ -155,12 +186,27 @@ describe('validateCPAFieldName', () => {
     });
 
     const reservedWords = [
-        'true', 'false', 'null',
-        'in', 'as',
-        'break', 'const', 'continue', 'else',
-        'for', 'function', 'if', 'import',
-        'let', 'loop', 'package', 'namespace',
-        'return', 'var', 'void', 'while',
+        'true',
+        'false',
+        'null',
+        'in',
+        'as',
+        'break',
+        'const',
+        'continue',
+        'else',
+        'for',
+        'function',
+        'if',
+        'import',
+        'let',
+        'loop',
+        'package',
+        'namespace',
+        'return',
+        'var',
+        'void',
+        'while',
     ] as const;
 
     test.each(reservedWords)('reserved word: %s -> reserved_word', (word) => {
@@ -236,20 +282,7 @@ describe('slugifyForCEL', () => {
     });
 
     it('result always matches CPA_FIELD_NAME_PATTERN', () => {
-        const inputs = [
-            'My Field',
-            'foo-bar',
-            '7dept',
-            '',
-            '---',
-            'valid_name',
-            'DEPT',
-            'MyField',
-            'XMLParser',
-            'myFieldName',
-            '_Private',
-            'Préférences',
-        ];
+        const inputs = ['My Field', 'foo-bar', '7dept', '', '---', 'valid_name', 'DEPT', 'MyField', 'XMLParser', 'myFieldName', '_Private', 'Préférences'];
 
         for (const input of inputs) {
             const result = slugifyForCEL(input);

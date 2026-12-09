@@ -17,10 +17,15 @@ type Props = {
     siteName?: string;
     enforceMultifactorAuthentication: boolean;
     actions: {
-        activateMfa: (code: string) => Promise<ActionResult<unknown, {
-            server_error_id: string;
-            message: string;
-        }>>;
+        activateMfa: (code: string) => Promise<
+            ActionResult<
+                unknown,
+                {
+                    server_error_id: string;
+                    message: string;
+                }
+            >
+        >;
         generateMfaSecret: () => Promise<ActionResult<MfaSecret>>;
     };
     history: {
@@ -174,7 +179,7 @@ export default class Setup extends React.PureComponent<Props, State> {
                             />
                         </div>
                     </div>
-                    <br/>
+                    <br />
                     <div className='form-group'>
                         <p className='col-sm-12'>
                             <FormattedMessage

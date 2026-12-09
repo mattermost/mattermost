@@ -174,16 +174,20 @@ describe('makeGetDraft', () => {
     const draft2 = TestHelper.getPostDraftMock({message: 'draft 2 with channelId 2', channelId: channelId2});
 
     beforeEach(() => {
-        initialStore = {storage: {storage: {
-            [StoragePrefixes.DRAFT + channelId1]: {
-                timestamp: Date.now(),
-                value: draft1,
+        initialStore = {
+            storage: {
+                storage: {
+                    [StoragePrefixes.DRAFT + channelId1]: {
+                        timestamp: Date.now(),
+                        value: draft1,
+                    },
+                    [StoragePrefixes.DRAFT + channelId2]: {
+                        timestamp: Date.now(),
+                        value: draft2,
+                    },
+                },
             },
-            [StoragePrefixes.DRAFT + channelId2]: {
-                timestamp: Date.now(),
-                value: draft2,
-            },
-        }}} as unknown as GlobalState;
+        } as unknown as GlobalState;
     });
 
     test('should return a draft with the correct fields', () => {
@@ -203,7 +207,7 @@ describe('makeGetDraft', () => {
         expect(draft.uploadsInProgress).toBeDefined();
     });
 
-    test('should return a draft with the correct fields even if the draft\'s channelId or rootId mismatches with the passed one', () => {
+    test("should return a draft with the correct fields even if the draft's channelId or rootId mismatches with the passed one", () => {
         const store = cloneDeep(initialStore);
 
         // Change the channelId and rootId of the draft in storage of the draft

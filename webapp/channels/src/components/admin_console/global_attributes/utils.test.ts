@@ -54,14 +54,22 @@ describe('global_attributes/utils', () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 
             await createAttributeField('  Padded Name  ', 'padded_name', 'text', []);
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: {display_name: 'Padded Name'},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    attrs: {display_name: 'Padded Name'},
+                }),
+            );
 
             await createAttributeField('   ', 'placeholder', 'text', []);
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: {display_name: undefined},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    attrs: {display_name: undefined},
+                }),
+            );
         });
 
         it('sends id-only-empty {id, name} options for select, with no rank key', async () => {
@@ -72,15 +80,19 @@ describe('global_attributes/utils', () => {
                 {id: 'local-2', name: 'Sales'},
             ]);
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                type: 'select',
-                attrs: expect.objectContaining({
-                    options: [
-                        {id: '', name: 'Engineering'},
-                        {id: '', name: 'Sales'},
-                    ],
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    type: 'select',
+                    attrs: expect.objectContaining({
+                        options: [
+                            {id: '', name: 'Engineering'},
+                            {id: '', name: 'Sales'},
+                        ],
+                    }),
                 }),
-            }));
+            );
         });
 
         it('sends {id, name} options for multiselect, same shape as select', async () => {
@@ -88,12 +100,16 @@ describe('global_attributes/utils', () => {
 
             await createAttributeField('Caveats', 'caveats', 'multiselect', [{id: 'local-1', name: 'NOFORN'}]);
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                type: 'multiselect',
-                attrs: expect.objectContaining({
-                    options: [{id: '', name: 'NOFORN'}],
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    type: 'multiselect',
+                    attrs: expect.objectContaining({
+                        options: [{id: '', name: 'NOFORN'}],
+                    }),
                 }),
-            }));
+            );
         });
 
         it('sends {id, name, rank} options for rank, with rank always explicitly present', async () => {
@@ -104,15 +120,19 @@ describe('global_attributes/utils', () => {
                 {id: 'local-2', name: 'High', rank: 2},
             ]);
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                type: 'rank',
-                attrs: expect.objectContaining({
-                    options: [
-                        {id: '', name: 'Low', rank: 1},
-                        {id: '', name: 'High', rank: 2},
-                    ],
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    type: 'rank',
+                    attrs: expect.objectContaining({
+                        options: [
+                            {id: '', name: 'Low', rank: 1},
+                            {id: '', name: 'High', rank: 2},
+                        ],
+                    }),
                 }),
-            }));
+            );
         });
 
         it('sends {id, name, parents} options for graph, stripping local ids and always setting parents', async () => {
@@ -123,15 +143,19 @@ describe('global_attributes/utils', () => {
                 {id: 'local-2', name: 'Child', parents: ['Root']},
             ]);
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                type: 'graph',
-                attrs: expect.objectContaining({
-                    options: [
-                        {id: '', name: 'Root', parents: []},
-                        {id: '', name: 'Child', parents: ['Root']},
-                    ],
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    type: 'graph',
+                    attrs: expect.objectContaining({
+                        options: [
+                            {id: '', name: 'Root', parents: []},
+                            {id: '', name: 'Child', parents: ['Root']},
+                        ],
+                    }),
                 }),
-            }));
+            );
 
             const attrs = createPropertyField.mock.calls[0][2].attrs as {options: Array<Record<string, unknown>>};
             expect(attrs.options[0]).not.toHaveProperty('rank');
@@ -144,9 +168,7 @@ describe('global_attributes/utils', () => {
         it('coalesces missing parents on a graph root to [] rather than omitting the key', async () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 
-            await createAttributeField('Org chart', 'org_chart', 'graph', [
-                {id: 'local-1', name: 'Root'},
-            ]);
+            await createAttributeField('Org chart', 'org_chart', 'graph', [{id: 'local-1', name: 'Root'}]);
 
             const attrs = createPropertyField.mock.calls[0][2].attrs as {options: Array<Record<string, unknown>>};
             expect(attrs.options).toEqual([{id: '', name: 'Root', parents: []}]);
@@ -169,16 +191,24 @@ describe('global_attributes/utils', () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 
             await createAttributeField('Work phone', 'work_phone', 'phone', []);
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                type: 'text',
-                attrs: {display_name: 'Work phone', value_type: 'phone'},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    type: 'text',
+                    attrs: {display_name: 'Work phone', value_type: 'phone'},
+                }),
+            );
 
             await createAttributeField('Homepage', 'homepage', 'url', []);
-            expect(createPropertyField).toHaveBeenLastCalledWith('access_control', 'template', expect.objectContaining({
-                type: 'text',
-                attrs: {display_name: 'Homepage', value_type: 'url'},
-            }));
+            expect(createPropertyField).toHaveBeenLastCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    type: 'text',
+                    attrs: {display_name: 'Homepage', value_type: 'url'},
+                }),
+            );
         });
 
         it('propagates a rejection from Client4', async () => {
@@ -192,14 +222,22 @@ describe('global_attributes/utils', () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 
             await createLinkedAttributeField('user', 'my_attribute', 'text', '  My Attribute  ', 'template-id');
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'user', expect.objectContaining({
-                attrs: {display_name: 'My Attribute'},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'user',
+                expect.objectContaining({
+                    attrs: {display_name: 'My Attribute'},
+                }),
+            );
 
             await createLinkedAttributeField('user', 'my_attribute', 'text', '   ', 'template-id');
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'user', expect.objectContaining({
-                attrs: {display_name: undefined},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'user',
+                expect.objectContaining({
+                    attrs: {display_name: undefined},
+                }),
+            );
         });
 
         it('omits ldap/saml entirely when the links parameter is not passed', async () => {
@@ -235,9 +273,13 @@ describe('global_attributes/utils', () => {
 
             await createAttributeField('My Attribute', 'my_attribute', 'text', [], {ldap: 'department'});
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: {display_name: 'My Attribute', ldap: 'department'},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    attrs: {display_name: 'My Attribute', ldap: 'department'},
+                }),
+            );
         });
 
         it('includes only attrs.saml when only saml is set', async () => {
@@ -245,9 +287,13 @@ describe('global_attributes/utils', () => {
 
             await createAttributeField('My Attribute', 'my_attribute', 'text', [], {saml: 'department'});
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: {display_name: 'My Attribute', saml: 'department'},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    attrs: {display_name: 'My Attribute', saml: 'department'},
+                }),
+            );
         });
 
         it('includes both attrs.ldap and attrs.saml when both are set', async () => {
@@ -255,9 +301,13 @@ describe('global_attributes/utils', () => {
 
             await createAttributeField('My Attribute', 'my_attribute', 'text', [], {ldap: 'department', saml: 'dept'});
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: {display_name: 'My Attribute', ldap: 'department', saml: 'dept'},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    attrs: {display_name: 'My Attribute', ldap: 'department', saml: 'dept'},
+                }),
+            );
         });
 
         it('includes attrs.openid when an OpenID Connect claim is linked', async () => {
@@ -265,9 +315,13 @@ describe('global_attributes/utils', () => {
 
             await createAttributeField('My Attribute', 'my_attribute', 'multiselect', [], {openid: 'groups'});
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
-                attrs: expect.objectContaining({display_name: 'My Attribute', openid: 'groups'}),
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                expect.objectContaining({
+                    attrs: expect.objectContaining({display_name: 'My Attribute', openid: 'groups'}),
+                }),
+            );
             const attrs = createPropertyField.mock.calls[0][2].attrs as Record<string, unknown>;
             expect(attrs).not.toHaveProperty('ldap');
             expect(attrs).not.toHaveProperty('saml');
@@ -280,10 +334,12 @@ describe('global_attributes/utils', () => {
         });
 
         it('always sets parents, coalescing missing parents to []', () => {
-            expect(buildOptionsAttr('graph', [
-                {id: 'local-1', name: 'Root'},
-                {id: 'local-2', name: 'Child', parents: ['Root']},
-            ])).toEqual([
+            expect(
+                buildOptionsAttr('graph', [
+                    {id: 'local-1', name: 'Root'},
+                    {id: 'local-2', name: 'Child', parents: ['Root']},
+                ]),
+            ).toEqual([
                 {id: '', name: 'Root', parents: []},
                 {id: '', name: 'Child', parents: ['Root']},
             ]);
@@ -303,7 +359,7 @@ describe('global_attributes/utils', () => {
             expect(deletePropertyField).toHaveBeenCalledWith('access_control', 'template', 'field-id');
         });
 
-        it.each((['user', 'channel', 'post'] as const))('passes %s through unchanged as the object_type path segment', async (objectType) => {
+        it.each(['user', 'channel', 'post'] as const)('passes %s through unchanged as the object_type path segment', async (objectType) => {
             const deletePropertyField = jest.spyOn(Client4, 'deletePropertyField').mockResolvedValue({status: 'OK'});
 
             await deleteAttributeField(objectType, 'field-id');
@@ -332,7 +388,7 @@ describe('global_attributes/utils', () => {
             });
         });
 
-        it.each((['user', 'channel', 'post'] as const))('sends %s as the object_type path segment', async (objectType) => {
+        it.each(['user', 'channel', 'post'] as const)('sends %s as the object_type path segment', async (objectType) => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 
             await createLinkedAttributeField(objectType, 'my_attribute', 'text', 'My Attribute', 'template-id');
@@ -351,10 +407,14 @@ describe('global_attributes/utils', () => {
 
             await createLinkedAttributeField('user', 'work_phone', 'phone', 'Work phone', 'template-id');
 
-            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'user', expect.objectContaining({
-                type: 'text',
-                attrs: {display_name: 'Work phone', value_type: 'phone'},
-            }));
+            expect(createPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'user',
+                expect.objectContaining({
+                    type: 'text',
+                    attrs: {display_name: 'Work phone', value_type: 'phone'},
+                }),
+            );
         });
     });
 
@@ -384,7 +444,10 @@ describe('global_attributes/utils', () => {
                 name: 'renamed',
                 type: 'select',
                 displayName: 'Renamed',
-                options: [{id: 'opt-1', name: 'Engineering'}, {id: '', name: 'Sales'}],
+                options: [
+                    {id: 'opt-1', name: 'Engineering'},
+                    {id: '', name: 'Sales'},
+                ],
                 externalLinks: {ldap: '', saml: '', openid: ''},
             });
 
@@ -393,7 +456,10 @@ describe('global_attributes/utils', () => {
                 type: 'select',
                 attrs: {
                     display_name: 'Renamed',
-                    options: [{id: 'opt-1', name: 'Engineering'}, {id: '', name: 'Sales'}],
+                    options: [
+                        {id: 'opt-1', name: 'Engineering'},
+                        {id: '', name: 'Sales'},
+                    ],
                     ldap: null,
                     saml: null,
                     openid: null,
@@ -464,9 +530,14 @@ describe('global_attributes/utils', () => {
                 externalLinks: {ldap: '', saml: '', openid: 'address.country'},
             });
 
-            expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'template', 'field-id', expect.objectContaining({
-                attrs: expect.objectContaining({ldap: null, saml: null, openid: 'address.country'}),
-            }));
+            expect(patchPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'template',
+                'field-id',
+                expect.objectContaining({
+                    attrs: expect.objectContaining({ldap: null, saml: null, openid: 'address.country'}),
+                }),
+            );
         });
 
         it('leaves the options out of the PATCH when the patch carries none', async () => {
@@ -570,15 +641,20 @@ describe('global_attributes/utils', () => {
                 externalLinks: {ldap: '', saml: '', openid: ''},
             });
 
-            expect(patchPropertyField).toHaveBeenCalledWith('access_control', 'channel', 'field-id', expect.objectContaining({
-                type: 'rank',
-                attrs: expect.objectContaining({
-                    options: [
-                        {id: 'opt-1', name: 'Low', rank: 1, color: '#007A33'},
-                        {id: 'opt-2', name: 'High', rank: 2, color: '#C8102E'},
-                    ],
+            expect(patchPropertyField).toHaveBeenCalledWith(
+                'access_control',
+                'channel',
+                'field-id',
+                expect.objectContaining({
+                    type: 'rank',
+                    attrs: expect.objectContaining({
+                        options: [
+                            {id: 'opt-1', name: 'Low', rank: 1, color: '#007A33'},
+                            {id: 'opt-2', name: 'High', rank: 2, color: '#C8102E'},
+                        ],
+                    }),
                 }),
-            }));
+            );
         });
 
         it('sends attrs.value_type for phone and url, and null when switching back to plain text', async () => {
@@ -610,10 +686,15 @@ describe('global_attributes/utils', () => {
                 externalLinks: {ldap: '', saml: '', openid: ''},
             });
 
-            expect(patchPropertyField).toHaveBeenLastCalledWith('access_control', 'template', 'field-id', expect.objectContaining({
-                type: 'text',
-                attrs: expect.objectContaining({value_type: 'url'}),
-            }));
+            expect(patchPropertyField).toHaveBeenLastCalledWith(
+                'access_control',
+                'template',
+                'field-id',
+                expect.objectContaining({
+                    type: 'text',
+                    attrs: expect.objectContaining({value_type: 'url'}),
+                }),
+            );
         });
     });
 
@@ -626,10 +707,7 @@ describe('global_attributes/utils', () => {
             const live = {id: 'field-1', object_type: 'template', delete_at: 0} as PropertyField;
             jest.spyOn(Client4, 'getPropertyFields').mockImplementation((_group, objectType) => {
                 if (objectType === 'template') {
-                    return Promise.resolve([
-                        {id: 'field-1', object_type: 'template', delete_at: 1} as PropertyField,
-                        live,
-                    ]);
+                    return Promise.resolve([{id: 'field-1', object_type: 'template', delete_at: 1} as PropertyField, live]);
                 }
                 return Promise.resolve([]);
             });
@@ -671,7 +749,10 @@ describe('global_attributes/utils', () => {
 
             // Deliberately out of canonical order: the scopes are queried in
             // ALL_RESOURCE_TYPES order, not in the order they were allowed.
-            [['post', 'user'], ['template', 'user', 'post']],
+            [
+                ['post', 'user'],
+                ['template', 'user', 'post'],
+            ],
         ])('queries the template scope plus the allowed resource scopes %p', async (allowedTypes, expected) => {
             const getPropertyFields = jest.spyOn(Client4, 'getPropertyFields').mockResolvedValue([]);
 
@@ -695,9 +776,7 @@ describe('global_attributes/utils', () => {
                     ]);
                 }
                 if (objectType === 'channel') {
-                    return Promise.resolve([
-                        {id: 'c1', object_type: 'channel', linked_field_id: 'template-id', delete_at: 0} as PropertyField,
-                    ]);
+                    return Promise.resolve([{id: 'c1', object_type: 'channel', linked_field_id: 'template-id', delete_at: 0} as PropertyField]);
                 }
                 return Promise.resolve([]);
             });
@@ -712,7 +791,10 @@ describe('global_attributes/utils', () => {
 
         it.each([
             [['user'], ['user']],
-            [['post', 'user'], ['user', 'post']],
+            [
+                ['post', 'user'],
+                ['user', 'post'],
+            ],
         ])('only queries the allowed resource scopes %p', async (allowedTypes, expected) => {
             const getPropertyFields = jest.spyOn(Client4, 'getPropertyFields').mockResolvedValue([]);
 
@@ -857,7 +939,12 @@ describe('global_attributes/utils', () => {
                 id: 'f1',
                 object_type: 'user',
                 type: 'graph',
-                attrs: {options: [{id: 'option_id_1', name: 'BOREALIS'}, {id: 'option_id_2', name: 'CIRRUS'}]},
+                attrs: {
+                    options: [
+                        {id: 'option_id_1', name: 'BOREALIS'},
+                        {id: 'option_id_2', name: 'CIRRUS'},
+                    ],
+                },
             } as unknown as PropertyField;
 
             syncUserAttributeFieldUpsert(dispatch, field, false);
@@ -946,21 +1033,23 @@ describe('global_attributes/utils', () => {
         });
 
         it('never treats a soft-deleted field as a conflict', () => {
-            expect(findNameConflicts('clearance', [
-                {id: 'u1', object_type: 'user', name: 'clearance', delete_at: 123} as PropertyField,
-            ])).toEqual([]);
+            expect(findNameConflicts('clearance', [{id: 'u1', object_type: 'user', name: 'clearance', delete_at: 123} as PropertyField])).toEqual([]);
         });
 
         it('excludes the field whose id is templateId, since an attribute never conflicts with itself', () => {
-            expect(findNameConflicts('clearance', [
-                {id: 'template-id', object_type: 'user', name: 'clearance', delete_at: 0} as PropertyField,
-            ], 'template-id')).toEqual([]);
+            expect(
+                findNameConflicts('clearance', [{id: 'template-id', object_type: 'user', name: 'clearance', delete_at: 0} as PropertyField], 'template-id'),
+            ).toEqual([]);
         });
 
         it("excludes a field linked to templateId, since a template's own child is not a conflict", () => {
-            expect(findNameConflicts('clearance', [
-                {id: 'u1', object_type: 'user', name: 'clearance', linked_field_id: 'template-id', delete_at: 0} as PropertyField,
-            ], 'template-id')).toEqual([]);
+            expect(
+                findNameConflicts(
+                    'clearance',
+                    [{id: 'u1', object_type: 'user', name: 'clearance', linked_field_id: 'template-id', delete_at: 0} as PropertyField],
+                    'template-id',
+                ),
+            ).toEqual([]);
         });
 
         it('excludes nothing when no templateId is passed, as on the create form', () => {
@@ -973,10 +1062,12 @@ describe('global_attributes/utils', () => {
         });
 
         it('returns no conflicts for a name nothing shares', () => {
-            expect(findNameConflicts('clearance', [
-                {id: 'u1', object_type: 'user', name: 'department', delete_at: 0} as PropertyField,
-                {id: 'u2', object_type: 'user', name: 'clearance_level', delete_at: 0} as PropertyField,
-            ])).toEqual([]);
+            expect(
+                findNameConflicts('clearance', [
+                    {id: 'u1', object_type: 'user', name: 'department', delete_at: 0} as PropertyField,
+                    {id: 'u2', object_type: 'user', name: 'clearance_level', delete_at: 0} as PropertyField,
+                ]),
+            ).toEqual([]);
         });
     });
 });

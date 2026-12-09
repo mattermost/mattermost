@@ -23,13 +23,13 @@ describe('UserAccountOutOfOfficeMenuItem', () => {
 
     test('should not render if status is not out of office', () => {
         const props = {...defaultProps, isStatusOutOfOffice: false};
-        renderWithContext(<UserAccountOutOfOfficeMenuItem {...props}/>);
+        renderWithContext(<UserAccountOutOfOfficeMenuItem {...props} />);
 
         expect(screen.queryByText('Out of office')).not.toBeInTheDocument();
     });
 
     test('should only render when status is out of office', () => {
-        renderWithContext(<UserAccountOutOfOfficeMenuItem {...defaultProps}/>);
+        renderWithContext(<UserAccountOutOfOfficeMenuItem {...defaultProps} />);
 
         expect(screen.getAllByText(/Out of office/).length).toBe(1);
         expect(screen.getAllByText(/Automatic replies are enabled/).length).toBe(1);
@@ -48,7 +48,7 @@ describe('UserAccountOutOfOfficeMenuItem', () => {
             },
         };
         const props = {...defaultProps, shouldConfirmBeforeStatusChange: true};
-        renderWithContext(<UserAccountOutOfOfficeMenuItem {...props}/>, initialState);
+        renderWithContext(<UserAccountOutOfOfficeMenuItem {...props} />, initialState);
 
         await userEvent.click(screen.getByRole('menuitem'));
 

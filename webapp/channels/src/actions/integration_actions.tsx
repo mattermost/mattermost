@@ -18,7 +18,12 @@ import type {ActionFuncAsync} from 'types/store';
 
 const DEFAULT_PAGE_SIZE = 100;
 
-export function loadIncomingHooksAndProfilesForTeam(teamId: string, page = 0, perPage = DEFAULT_PAGE_SIZE, includeTotalCount = false): ActionFuncAsync<IncomingWebhook[] | IncomingWebhooksWithCount> {
+export function loadIncomingHooksAndProfilesForTeam(
+    teamId: string,
+    page = 0,
+    perPage = DEFAULT_PAGE_SIZE,
+    includeTotalCount = false,
+): ActionFuncAsync<IncomingWebhook[] | IncomingWebhooksWithCount> {
     return async (dispatch) => {
         const {data} = await dispatch(IntegrationActions.getIncomingHooks(teamId, page, perPage, includeTotalCount));
         if (data) {

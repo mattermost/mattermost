@@ -44,7 +44,7 @@ function SearchLimitsBanner(props: Props) {
             id={`${props.searchType}_search_limits_banner`}
             className='SearchLimitsBanner__wrapper'
         >
-            <CenterMessageLock/>
+            <CenterMessageLock />
         </div>
     );
 }

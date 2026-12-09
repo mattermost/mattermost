@@ -16,15 +16,8 @@ import type {ItemModel, Options} from '../dashboard.type';
 // import {Client4} from 'mattermost-redux/client';
 // import {AnalyticsRow} from '@mattermost/types/admin';
 
-const usesLDAP = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-): Promise<ItemModel> => {
-    const testLdap = async (
-        config: Partial<AdminConfig>,
-        options: Options,
-    ): Promise<ItemStatus> => {
+const usesLDAP = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options): Promise<ItemModel> => {
+    const testLdap = async (config: Partial<AdminConfig>, options: Options): Promise<ItemStatus> => {
         let check = ItemStatus.INFO;
 
         if (!options.isLicensed || !config.LdapSettings?.Enable) {
@@ -43,7 +36,7 @@ const usesLDAP = async (
     };
 
     // something feels flawed in this check.
-    const status = options.analytics?.TOTAL_USERS as number > 100 ? await testLdap(config, options) : ItemStatus.OK;
+    const status = (options.analytics?.TOTAL_USERS as number) > 100 ? await testLdap(config, options) : ItemStatus.OK;
 
     return {
         id: 'ad-ldap',
@@ -53,12 +46,15 @@ const usesLDAP = async (
         }),
         description: formatMessage({
             id: 'admin.reporting.workspace_optimization.ease_of_management.ldap.description',
-            defaultMessage: 'You\'ve reached over 100 users! We recommend setting up AD/LDAP user authentication for easier onboarding as well as automated deactivations and role assignments.',
+            defaultMessage:
+                "You've reached over 100 users! We recommend setting up AD/LDAP user authentication for easier onboarding as well as automated deactivations and role assignments.",
         }),
-        ...(options.isLicensed && !options.isStarterLicense ? {
-            configUrl: ConsolePages.AD_LDAP,
-            configText: formatMessage({id: 'admin.reporting.workspace_optimization.ease_of_management.ldap.cta', defaultMessage: 'Try AD/LDAP'}),
-        } : options.trialOrEnterpriseCtaConfig),
+        ...(options.isLicensed && !options.isStarterLicense
+            ? {
+                  configUrl: ConsolePages.AD_LDAP,
+                  configText: formatMessage({id: 'admin.reporting.workspace_optimization.ease_of_management.ldap.cta', defaultMessage: 'Try AD/LDAP'}),
+              }
+            : options.trialOrEnterpriseCtaConfig),
         infoUrl: DocLinks.SETUP_LDAP,
         infoText: formatMessage({id: 'admin.reporting.workspace_optimization.cta.learnMore', defaultMessage: 'Learn more'}),
         telemetryAction: 'ad-ldap',

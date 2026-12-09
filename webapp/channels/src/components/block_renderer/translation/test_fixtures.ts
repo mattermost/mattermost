@@ -3,12 +3,7 @@
 
 /** Shared payloads for interactive message translation tests. */
 
-export {
-    ADAPTIVE_CARDS_COMPLEX,
-    ATTACHMENTS_COMPLEX,
-    BLOCK_KIT_COMPLEX,
-    MM_BLOCKS_COMPLEX,
-} from './test_fixtures_complex';
+export {ADAPTIVE_CARDS_COMPLEX, ATTACHMENTS_COMPLEX, BLOCK_KIT_COMPLEX, MM_BLOCKS_COMPLEX} from './test_fixtures_complex';
 
 export const MM_BLOCKS_SIMPLE = [
     {
@@ -140,10 +135,6 @@ export const MALFORMED_ADAPTIVE_CARDS = [
     {type: 'AdaptiveCard', body: 'not-array'},
     {
         type: 'AdaptiveCard',
-        body: [
-            {type: 'Image'},
-            {type: 'TextBlock', text: 'Valid line'},
-            {type: 'ActionSet', actions: [{type: 'Action.Submit', title: ''}]},
-        ],
+        body: [{type: 'Image'}, {type: 'TextBlock', text: 'Valid line'}, {type: 'ActionSet', actions: [{type: 'Action.Submit', title: ''}]}],
     },
 ] as const;

@@ -274,7 +274,13 @@ describe('makeFilterAutoclosedDMs', () => {
                 },
             });
 
-            expect(filterAutoclosedDMs(state, [dmChannel1, gmChannel1, gmChannel2, dmChannel2, dmChannel3], CategoryTypes.DIRECT_MESSAGES)).toEqual([dmChannel1, gmChannel1, gmChannel2, dmChannel2, dmChannel3]);
+            expect(filterAutoclosedDMs(state, [dmChannel1, gmChannel1, gmChannel2, dmChannel2, dmChannel3], CategoryTypes.DIRECT_MESSAGES)).toEqual([
+                dmChannel1,
+                gmChannel1,
+                gmChannel2,
+                dmChannel2,
+                dmChannel3,
+            ]);
         });
 
         test('User specified 2 DMs to be shown', () => {
@@ -296,7 +302,10 @@ describe('makeFilterAutoclosedDMs', () => {
                 },
             });
 
-            expect(filterAutoclosedDMs(state, [dmChannel1, gmChannel1, gmChannel2, dmChannel2, dmChannel3], CategoryTypes.DIRECT_MESSAGES)).toEqual([dmChannel1, dmChannel2]);
+            expect(filterAutoclosedDMs(state, [dmChannel1, gmChannel1, gmChannel2, dmChannel2, dmChannel3], CategoryTypes.DIRECT_MESSAGES)).toEqual([
+                dmChannel1,
+                dmChannel2,
+            ]);
         });
     });
 
@@ -593,7 +602,12 @@ describe('makeSortChannelsByNameWithDMs', () => {
     const channel3 = ch({id: 'channel3', type: General.OPEN_CHANNEL, display_name: 'Bear'});
     const dmChannel1 = ch({id: 'dmChannel1', type: General.DM_CHANNEL, display_name: '', name: `${currentUser.id}__${otherUser1.id}`});
     const dmChannel2 = ch({id: 'dmChannel2', type: General.DM_CHANNEL, display_name: '', name: `${otherUser2.id}__${currentUser.id}`});
-    const gmChannel1 = ch({id: 'gmChannel1', type: General.GM_CHANNEL, display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser2.username}`, name: 'gmChannel1'});
+    const gmChannel1 = ch({
+        id: 'gmChannel1',
+        type: General.GM_CHANNEL,
+        display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser2.username}`,
+        name: 'gmChannel1',
+    });
 
     const baseState = {
         entities: {
@@ -622,11 +636,7 @@ describe('makeSortChannelsByNameWithDMs', () => {
     test('should sort regular channels by display name', () => {
         const sortChannelsByNameWithDMs = Selectors.makeSortChannelsByNameWithDMs();
 
-        expect(sortChannelsByNameWithDMs(baseState, [
-            channel1,
-            channel2,
-            channel3,
-        ])).toMatchObject([
+        expect(sortChannelsByNameWithDMs(baseState, [channel1, channel2, channel3])).toMatchObject([
             channel2, // Aardvark
             channel3, // Bear
             channel1, // Zebra
@@ -636,13 +646,7 @@ describe('makeSortChannelsByNameWithDMs', () => {
     test('should sort DM channels by the display name of the other user', () => {
         const sortChannelsByNameWithDMs = Selectors.makeSortChannelsByNameWithDMs();
 
-        expect(sortChannelsByNameWithDMs(baseState, [
-            channel1,
-            channel2,
-            channel3,
-            dmChannel1,
-            dmChannel2,
-        ])).toMatchObject([
+        expect(sortChannelsByNameWithDMs(baseState, [channel1, channel2, channel3, dmChannel1, dmChannel2])).toMatchObject([
             channel2, // Aardvark
             dmChannel2, // Another User
             channel3, // Bear
@@ -656,12 +660,7 @@ describe('makeSortChannelsByNameWithDMs', () => {
 
         let state = baseState;
 
-        expect(sortChannelsByNameWithDMs(state, [
-            channel1,
-            channel2,
-            channel3,
-            gmChannel1,
-        ])).toMatchObject([
+        expect(sortChannelsByNameWithDMs(state, [channel1, channel2, channel3, gmChannel1])).toMatchObject([
             channel2, // Aardvark
             gmChannel1, // Another User, Other User
             channel3, // Bear
@@ -676,12 +675,7 @@ describe('makeSortChannelsByNameWithDMs', () => {
             },
         });
 
-        expect(sortChannelsByNameWithDMs(state, [
-            channel1,
-            channel2,
-            channel3,
-            gmChannel1,
-        ])).toMatchObject([
+        expect(sortChannelsByNameWithDMs(state, [channel1, channel2, channel3, gmChannel1])).toMatchObject([
             channel2, // Aardvark
             channel3, // Bear
             gmChannel1, // Current User, Other User
@@ -705,14 +699,7 @@ describe('makeSortChannelsByNameWithDMs', () => {
             },
         });
 
-        expect(sortChannelsByNameWithDMs(state, [
-            channel1,
-            channel2,
-            channel3,
-            dmChannel1,
-            dmChannel2,
-            gmChannel1,
-        ])).toMatchObject([
+        expect(sortChannelsByNameWithDMs(state, [channel1, channel2, channel3, dmChannel1, dmChannel2, gmChannel1])).toMatchObject([
             channel2, // Aardvark
             dmChannel2, // Another User
             channel1, // Zebra
@@ -784,9 +771,34 @@ describe('makeGetChannelIdsForCategory', () => {
     const channel1 = {id: 'channel1', type: General.OPEN_CHANNEL, team_id: 'team1', display_name: 'Zebra', delete_at: 0, create_at: 0};
     const channel2 = {id: 'channel2', type: General.PRIVATE_CHANNEL, team_id: 'team1', display_name: 'Aardvark', delete_at: 0, create_at: 0};
     const channel3 = {id: 'channel3', type: General.OPEN_CHANNEL, team_id: 'team1', display_name: 'Bear', delete_at: 0, create_at: 0};
-    const dmChannel1 = {id: 'dmChannel1', type: General.DM_CHANNEL, team_id: '', display_name: '', name: `${currentUser.id}__${otherUser1.id}`, delete_at: 0, last_post_at: 2000, create_at: 0};
-    const dmChannel2 = {id: 'dmChannel2', type: General.DM_CHANNEL, team_id: '', display_name: '', name: `${otherUser2.id}__${currentUser.id}`, delete_at: 0, create_at: 0};
-    const gmChannel1 = {id: 'gmChannel1', type: General.GM_CHANNEL, team_id: '', display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser2.username}`, name: 'gmChannel1', delete_at: 0, create_at: 0};
+    const dmChannel1 = {
+        id: 'dmChannel1',
+        type: General.DM_CHANNEL,
+        team_id: '',
+        display_name: '',
+        name: `${currentUser.id}__${otherUser1.id}`,
+        delete_at: 0,
+        last_post_at: 2000,
+        create_at: 0,
+    };
+    const dmChannel2 = {
+        id: 'dmChannel2',
+        type: General.DM_CHANNEL,
+        team_id: '',
+        display_name: '',
+        name: `${otherUser2.id}__${currentUser.id}`,
+        delete_at: 0,
+        create_at: 0,
+    };
+    const gmChannel1 = {
+        id: 'gmChannel1',
+        type: General.GM_CHANNEL,
+        team_id: '',
+        display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser2.username}`,
+        name: 'gmChannel1',
+        delete_at: 0,
+        create_at: 0,
+    };
 
     const baseState = {
         entities: {
@@ -949,7 +961,16 @@ describe('makeGetChannelIdsForCategory', () => {
         const getChannelIdsForCategory = Selectors.makeGetChannelIdsForCategory();
 
         const otherUser3 = {id: 'otherUser3', username: 'otherUser3', first_name: 'Third', last_name: 'User', locale: 'en'};
-        const gmChannel2 = {id: 'gmChannel2', type: General.GM_CHANNEL, team_id: '', display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser3.username}`, name: 'gmChannel2', delete_at: 0, last_post_at: 2000, create_at: 0};
+        const gmChannel2 = {
+            id: 'gmChannel2',
+            type: General.GM_CHANNEL,
+            team_id: '',
+            display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser3.username}`,
+            name: 'gmChannel2',
+            delete_at: 0,
+            last_post_at: 2000,
+            create_at: 0,
+        };
 
         const directMessagesCategory = {
             id: 'directMessagesCategory',
@@ -1061,10 +1082,12 @@ describe('makeGetChannelIdsForCategory', () => {
 
             const originalResult = getChannelIdsForCategory(baseState, favoritesCategory);
 
-            expect(getChannelIdsForCategory(baseState, {
-                ...favoritesCategory,
-                sorting: CategorySorting.Recency,
-            })).not.toBe(originalResult);
+            expect(
+                getChannelIdsForCategory(baseState, {
+                    ...favoritesCategory,
+                    sorting: CategorySorting.Recency,
+                }),
+            ).not.toBe(originalResult);
         });
 
         test('should return the same result when called with a different sorting method but only a single channel', () => {
@@ -1084,14 +1107,18 @@ describe('makeGetChannelIdsForCategory', () => {
 
             const originalResult = getChannelIdsForCategory(baseState, favoritesCategory);
 
-            expect(getChannelIdsForCategory(baseState, {
-                ...favoritesCategory,
-                sorting: CategorySorting.Alphabetical,
-            })).toBe(originalResult);
-            expect(getChannelIdsForCategory(baseState, {
-                ...favoritesCategory,
-                sorting: CategorySorting.Recency,
-            })).toBe(originalResult);
+            expect(
+                getChannelIdsForCategory(baseState, {
+                    ...favoritesCategory,
+                    sorting: CategorySorting.Alphabetical,
+                }),
+            ).toBe(originalResult);
+            expect(
+                getChannelIdsForCategory(baseState, {
+                    ...favoritesCategory,
+                    sorting: CategorySorting.Recency,
+                }),
+            ).toBe(originalResult);
         });
 
         test('should return a new result when DM category limit changes', () => {
@@ -1225,7 +1252,9 @@ describe('makeGetChannelIdsForCategory', () => {
                 entities: {
                     preferences: {
                         myPreferences: {
-                            [getPreferenceKey(Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.NAME_NAME_FORMAT)]: {value: Preferences.DISPLAY_PREFER_USERNAME},
+                            [getPreferenceKey(Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.NAME_NAME_FORMAT)]: {
+                                value: Preferences.DISPLAY_PREFER_USERNAME,
+                            },
                         },
                     },
                 },
@@ -1247,9 +1276,25 @@ describe('makeGetChannelsByCategory', () => {
     const channel1 = {id: 'channel1', type: General.OPEN_CHANNEL, team_id: 'team1', display_name: 'Zebra', delete_at: 0};
     const channel2 = {id: 'channel2', type: General.PRIVATE_CHANNEL, team_id: 'team1', display_name: 'Aardvark', delete_at: 0};
     const channel3 = {id: 'channel3', type: General.OPEN_CHANNEL, team_id: 'team1', display_name: 'Bear', delete_at: 0};
-    const dmChannel1 = {id: 'dmChannel1', type: General.DM_CHANNEL, team_id: '', display_name: '', name: `${currentUser.id}__${otherUser1.id}`, delete_at: 0, last_post_at: 2000};
+    const dmChannel1 = {
+        id: 'dmChannel1',
+        type: General.DM_CHANNEL,
+        team_id: '',
+        display_name: '',
+        name: `${currentUser.id}__${otherUser1.id}`,
+        delete_at: 0,
+        last_post_at: 2000,
+    };
     const dmChannel2 = {id: 'dmChannel2', type: General.DM_CHANNEL, team_id: '', display_name: '', name: `${otherUser2.id}__${currentUser.id}`, delete_at: 0};
-    const gmChannel1 = {id: 'gmChannel1', type: General.GM_CHANNEL, team_id: '', display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser2.username}`, name: 'gmChannel1', delete_at: 0, last_post_at: 1000};
+    const gmChannel1 = {
+        id: 'gmChannel1',
+        type: General.GM_CHANNEL,
+        team_id: '',
+        display_name: `${currentUser.username}, ${otherUser1.username}, ${otherUser2.username}`,
+        name: 'gmChannel1',
+        delete_at: 0,
+        last_post_at: 1000,
+    };
 
     const favoritesCategory = {
         id: 'favoritesCategory',
@@ -1294,11 +1339,7 @@ describe('makeGetChannelsByCategory', () => {
                     directMessagesCategory,
                 },
                 orderByTeam: {
-                    team1: [
-                        favoritesCategory.id,
-                        channelsCategory.id,
-                        directMessagesCategory.id,
-                    ],
+                    team1: [favoritesCategory.id, channelsCategory.id, directMessagesCategory.id],
                 },
             },
             channels: {

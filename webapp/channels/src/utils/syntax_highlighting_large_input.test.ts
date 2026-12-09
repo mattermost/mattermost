@@ -172,29 +172,29 @@ describe('utils/syntax_highlighting large inputs', () => {
 
         const ratio = singleRunMs / Math.max(controlMs, MIN_DENOMINATOR_MS);
 
-        expect(budgetReport(
-            ratio <= MAX_COST_RATIO,
-            `${MAX_POST_SIZED_LENGTH} characters of one unbroken run took ${round(singleRunMs)} ms ` +
-            `against ${round(controlMs)} ms for multi-line source of the same length, ` +
-            `a ratio of ${round(ratio)}x where at most ${MAX_COST_RATIO}x is allowed`,
-        )).toBe('within budget');
+        expect(
+            budgetReport(
+                ratio <= MAX_COST_RATIO,
+                `${MAX_POST_SIZED_LENGTH} characters of one unbroken run took ${round(singleRunMs)} ms ` +
+                    `against ${round(controlMs)} ms for multi-line source of the same length, ` +
+                    `a ratio of ${round(ratio)}x where at most ${MAX_COST_RATIO}x is allowed`,
+            ),
+        ).toBe('within budget');
     });
 
     test('should complete a maximum post sized block within a fixed time budget', async () => {
         const durationMs = await measureBest(LANGUAGE, singleRunSource(MAX_POST_SIZED_LENGTH));
 
-        expect(budgetReport(
-            durationMs < MAX_SINGLE_BLOCK_MS,
-            `${MAX_POST_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` +
-            `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
-        )).toBe('within budget');
+        expect(
+            budgetReport(
+                durationMs < MAX_SINGLE_BLOCK_MS,
+                `${MAX_POST_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+            ),
+        ).toBe('within budget');
     });
 
     test('should complete a sequence of maximum post sized blocks within a total time budget', async () => {
-        const blocks = Array.from(
-            {length: BATCH_SIZE},
-            (_, i) => singleRunSource(MAX_POST_SIZED_LENGTH - i) + singleRunSource(i, 'y'),
-        );
+        const blocks = Array.from({length: BATCH_SIZE}, (_, i) => singleRunSource(MAX_POST_SIZED_LENGTH - i) + singleRunSource(i, 'y'));
 
         const start = performance.now();
         for (const block of blocks) {
@@ -203,11 +203,13 @@ describe('utils/syntax_highlighting large inputs', () => {
         }
         const totalMs = performance.now() - start;
 
-        expect(budgetReport(
-            totalMs < MAX_BATCH_MS,
-            `${BATCH_SIZE} consecutive blocks of ${MAX_POST_SIZED_LENGTH} characters took ${round(totalMs)} ms in total ` +
-            `where at most ${MAX_BATCH_MS} ms is allowed`,
-        )).toBe('within budget');
+        expect(
+            budgetReport(
+                totalMs < MAX_BATCH_MS,
+                `${BATCH_SIZE} consecutive blocks of ${MAX_POST_SIZED_LENGTH} characters took ${round(totalMs)} ms in total ` +
+                    `where at most ${MAX_BATCH_MS} ms is allowed`,
+            ),
+        ).toBe('within budget');
     }, 300000);
 
     test('should not grow more than proportionally when the input length doubles', async () => {
@@ -216,21 +218,24 @@ describe('utils/syntax_highlighting large inputs', () => {
 
         const growth = doubledMs / Math.max(baseMs, MIN_DENOMINATOR_MS);
 
-        expect(budgetReport(
-            growth <= MAX_GROWTH_RATIO,
-            `${SCALING_BASE_LENGTH} characters took ${round(baseMs)} ms and ${SCALING_BASE_LENGTH * 2} characters ` +
-            `took ${round(doubledMs)} ms, a growth of ${round(growth)}x where at most ${MAX_GROWTH_RATIO}x is allowed`,
-        )).toBe('within budget');
+        expect(
+            budgetReport(
+                growth <= MAX_GROWTH_RATIO,
+                `${SCALING_BASE_LENGTH} characters took ${round(baseMs)} ms and ${SCALING_BASE_LENGTH * 2} characters ` +
+                    `took ${round(doubledMs)} ms, a growth of ${round(growth)}x where at most ${MAX_GROWTH_RATIO}x is allowed`,
+            ),
+        ).toBe('within budget');
     }, 300000);
 
     test('should complete an attachment sized input within a fixed time budget', async () => {
         const durationMs = await measure(LANGUAGE, singleRunSource(ATTACHMENT_SIZED_LENGTH));
 
-        expect(budgetReport(
-            durationMs < MAX_ATTACHMENT_MS,
-            `${ATTACHMENT_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` +
-            `where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
-        )).toBe('within budget');
+        expect(
+            budgetReport(
+                durationMs < MAX_ATTACHMENT_MS,
+                `${ATTACHMENT_SIZED_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
+            ),
+        ).toBe('within budget');
     }, 600000);
 });
 
@@ -264,14 +269,18 @@ describe('utils/syntax_highlighting output', () => {
             name: 'an oversized block',
             code: singleRunSource(MAX_POST_SIZED_LENGTH) + HTML_SENTINEL,
         },
-    ])('should escape HTML in the returned markup for $name', async ({code}) => {
-        const result = await highlight(LANGUAGE, code);
+    ])(
+        'should escape HTML in the returned markup for $name',
+        async ({code}) => {
+            const result = await highlight(LANGUAGE, code);
 
-        for (const fragment of RAW_HTML_FRAGMENTS) {
-            expect(result).not.toContain(fragment);
-        }
-        expect(result).toContain('&lt;script&gt;');
-    }, 300000);
+            for (const fragment of RAW_HTML_FRAGMENTS) {
+                expect(result).not.toContain(fragment);
+            }
+            expect(result).toContain('&lt;script&gt;');
+        },
+        300000,
+    );
 
     test('should return escaped code for an unsupported language', async () => {
         const result = await highlight('not-a-real-language', '<script>alert(1)</script>');
@@ -310,37 +319,40 @@ describe('utils/syntax_highlighting scheduling', () => {
                 return results;
             },
         },
-    ])('should let a queued task run between blocks $name', async ({dispatch}) => {
-        const blocks = Array.from({length: BLOCKS_IN_VIEW}, (_, i) => highlightedBlock(i));
+    ])(
+        'should let a queued task run between blocks $name',
+        async ({dispatch}) => {
+            const blocks = Array.from({length: BLOCKS_IN_VIEW}, (_, i) => highlightedBlock(i));
 
-        const singleBlockMs = await measureBest(LANGUAGE, blocks[0]);
-        const budgetMs = Math.max(singleBlockMs * MAX_OCCUPANCY_RATIO, MIN_OCCUPANCY_MS);
+            const singleBlockMs = await measureBest(LANGUAGE, blocks[0]);
+            const budgetMs = Math.max(singleBlockMs * MAX_OCCUPANCY_RATIO, MIN_OCCUPANCY_MS);
 
-        const stop = startTaskQueueProbe();
-        const results = await dispatch(blocks);
-        const blockedMs = stop();
+            const stop = startTaskQueueProbe();
+            const results = await dispatch(blocks);
+            const blockedMs = stop();
 
-        // Every block has to have gone down the highlighting path, otherwise the measurement
-        // above describes the plain text path and says nothing about what is being asserted.
-        for (const result of results) {
-            expect(result).toContain('class="hljs-');
-        }
+            // Every block has to have gone down the highlighting path, otherwise the measurement
+            // above describes the plain text path and says nothing about what is being asserted.
+            for (const result of results) {
+                expect(result).toContain('class="hljs-');
+            }
 
-        expect(budgetReport(
-            blockedMs <= budgetMs,
-            `${BLOCKS_IN_VIEW} blocks of ${HIGHLIGHTED_BLOCK_LENGTH} characters kept a queued task waiting for ` +
-            `${round(blockedMs)} ms at a stretch, where a single block takes ${round(singleBlockMs)} ms and at most ` +
-            `${round(budgetMs)} ms of waiting is allowed`,
-        )).toBe('within budget');
-    }, 300000);
+            expect(
+                budgetReport(
+                    blockedMs <= budgetMs,
+                    `${BLOCKS_IN_VIEW} blocks of ${HIGHLIGHTED_BLOCK_LENGTH} characters kept a queued task waiting for ` +
+                        `${round(blockedMs)} ms at a stretch, where a single block takes ${round(singleBlockMs)} ms and at most ` +
+                        `${round(budgetMs)} ms of waiting is allowed`,
+                ),
+            ).toBe('within budget');
+        },
+        300000,
+    );
 
     test('should keep highlighting later blocks after one whose grammar cannot be loaded', async () => {
         const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-        await Promise.all(Array.from(
-            {length: BLOCKS_IN_VIEW},
-            (_, i) => highlight(LANGUAGE_WITHOUT_GRAMMAR, `line ${i}`),
-        ));
+        await Promise.all(Array.from({length: BLOCKS_IN_VIEW}, (_, i) => highlight(LANGUAGE_WITHOUT_GRAMMAR, `line ${i}`)));
 
         const result = await highlight(LANGUAGE, SHORT_SOURCE);
 
@@ -356,45 +368,50 @@ describe('utils/syntax_highlighting input bounds', () => {
 
     // Lengths either side of the point where the cost of one unbroken run stops being
     // proportional to its length. Longer inputs are covered by the tests below.
-    test.each([
-        {length: 4999},
-        {length: 5000},
-        {length: 5001},
-    ])('should complete an input of $length characters within a fixed time budget', async ({length}) => {
-        const durationMs = await measureBest(LANGUAGE, singleRunSource(length));
+    test.each([{length: 4999}, {length: 5000}, {length: 5001}])(
+        'should complete an input of $length characters within a fixed time budget',
+        async ({length}) => {
+            const durationMs = await measureBest(LANGUAGE, singleRunSource(length));
 
-        expect(budgetReport(
-            durationMs < MAX_HIGHLIGHTED_BLOCK_MS,
-            `${length} characters of one unbroken run took ${round(durationMs)} ms ` +
-            `where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
-        )).toBe('within budget');
-    }, 300000);
+            expect(
+                budgetReport(
+                    durationMs < MAX_HIGHLIGHTED_BLOCK_MS,
+                    `${length} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
+                ),
+            ).toBe('within budget');
+        },
+        300000,
+    );
 
     // Inputs made of many short lines are costly in some grammars even though no line is long.
     test.each([
         {name: 'blank lines in haskell', lang: 'haskell', code: '\n'.repeat(4999)},
         {name: 'one character per line in cpp', lang: 'cpp', code: 'x\n'.repeat(2500).slice(0, 4999)},
-    ])('should complete a block of $name just under the length limit within a fixed time budget', async ({lang, code}) => {
-        await highlight(lang, SHORT_SOURCE);
+    ])(
+        'should complete a block of $name just under the length limit within a fixed time budget',
+        async ({lang, code}) => {
+            await highlight(lang, SHORT_SOURCE);
 
-        const durationMs = await measureBest(lang, code);
+            const durationMs = await measureBest(lang, code);
 
-        expect(budgetReport(
-            durationMs < MAX_HIGHLIGHTED_BLOCK_MS,
-            `${code.length} characters of ${lang} took ${round(durationMs)} ms ` +
-            `where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
-        )).toBe('within budget');
-    }, 300000);
+            expect(
+                budgetReport(
+                    durationMs < MAX_HIGHLIGHTED_BLOCK_MS,
+                    `${code.length} characters of ${lang} took ${round(durationMs)} ms ` + `where at most ${MAX_HIGHLIGHTED_BLOCK_MS} ms is allowed`,
+                ),
+            ).toBe('within budget');
+        },
+        300000,
+    );
 
-    test.each([
-        {length: 4999},
-        {length: 5000},
-        {length: 5001},
-    ])('should report whether an input of $length characters is highlighted the same way highlight does', async ({length}) => {
-        const result = await highlight(LANGUAGE, realisticSource(length));
+    test.each([{length: 4999}, {length: 5000}, {length: 5001}])(
+        'should report whether an input of $length characters is highlighted the same way highlight does',
+        async ({length}) => {
+            const result = await highlight(LANGUAGE, realisticSource(length));
 
-        expect(canHighlightCode(LANGUAGE, realisticSource(length))).toBe(result.includes('class="hljs-'));
-    });
+            expect(canHighlightCode(LANGUAGE, realisticSource(length))).toBe(result.includes('class="hljs-'));
+        },
+    );
 
     test.each([
         {name: 'an empty input', code: ''},
@@ -420,47 +437,52 @@ describe('utils/syntax_highlighting input bounds', () => {
         {lang: 'python'},
         {lang: 'json'},
         {lang: 'plaintext'},
-    ])('should complete a maximum post sized block of $lang within a fixed time budget', async ({lang}) => {
-        await highlight(lang, SHORT_SOURCE);
+    ])(
+        'should complete a maximum post sized block of $lang within a fixed time budget',
+        async ({lang}) => {
+            await highlight(lang, SHORT_SOURCE);
 
-        const durationMs = await measureBest(lang, singleRunSource(MAX_POST_SIZED_LENGTH));
+            const durationMs = await measureBest(lang, singleRunSource(MAX_POST_SIZED_LENGTH));
 
-        expect(budgetReport(
-            durationMs < MAX_SINGLE_BLOCK_MS,
-            `${MAX_POST_SIZED_LENGTH} characters of ${lang} took ${round(durationMs)} ms ` +
-            `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
-        )).toBe('within budget');
-    }, 300000);
+            expect(
+                budgetReport(
+                    durationMs < MAX_SINGLE_BLOCK_MS,
+                    `${MAX_POST_SIZED_LENGTH} characters of ${lang} took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+                ),
+            ).toBe('within budget');
+        },
+        300000,
+    );
 
     test('should complete the largest input the file preview accepts within a fixed time budget', async () => {
         const durationMs = await measure(LANGUAGE, singleRunSource(PREVIEW_CEILING_LENGTH));
 
-        expect(budgetReport(
-            durationMs < MAX_ATTACHMENT_MS,
-            `${PREVIEW_CEILING_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` +
-            `where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
-        )).toBe('within budget');
+        expect(
+            budgetReport(
+                durationMs < MAX_ATTACHMENT_MS,
+                `${PREVIEW_CEILING_LENGTH} characters of one unbroken run took ${round(durationMs)} ms ` + `where at most ${MAX_ATTACHMENT_MS} ms is allowed`,
+            ),
+        ).toBe('within budget');
     }, 600000);
 
     // The code block reaches the highlighter through a lowercased name that it first rewrites
     // for a few languages, so every spelling has to arrive at the same ceiling.
-    test.each([
-        {lang: 'CPP'},
-        {lang: 'c++'},
-        {lang: 'C'},
-        {lang: 'xml'},
-        {lang: 'latex'},
-    ])('should complete a maximum post sized block within a fixed time budget for the name $lang', async ({lang}) => {
-        await highlight(lang, SHORT_SOURCE);
+    test.each([{lang: 'CPP'}, {lang: 'c++'}, {lang: 'C'}, {lang: 'xml'}, {lang: 'latex'}])(
+        'should complete a maximum post sized block within a fixed time budget for the name $lang',
+        async ({lang}) => {
+            await highlight(lang, SHORT_SOURCE);
 
-        const durationMs = await measureBest(lang, singleRunSource(MAX_POST_SIZED_LENGTH));
+            const durationMs = await measureBest(lang, singleRunSource(MAX_POST_SIZED_LENGTH));
 
-        expect(budgetReport(
-            durationMs < MAX_SINGLE_BLOCK_MS,
-            `${MAX_POST_SIZED_LENGTH} characters named as ${lang} took ${round(durationMs)} ms ` +
-            `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
-        )).toBe('within budget');
-    }, 300000);
+            expect(
+                budgetReport(
+                    durationMs < MAX_SINGLE_BLOCK_MS,
+                    `${MAX_POST_SIZED_LENGTH} characters named as ${lang} took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+                ),
+            ).toBe('within budget');
+        },
+        300000,
+    );
 
     // The point at which highlighting stops being applied has to be a single sharp step, so
     // that no length in between is left without a defined outcome, and it has to sit above
@@ -498,18 +520,23 @@ describe('utils/syntax_highlighting input bounds', () => {
         {name: 'zero width spaces', unit: '\u200b'},
         {name: 'unpaired surrogates', unit: '\ud800'},
         {name: 'carriage returns', unit: '\r'},
-    ])('should complete a maximum post sized block of $name within a fixed time budget', async ({unit}) => {
-        const prefix = unit.repeat(Math.floor((MAX_POST_SIZED_LENGTH / 8) / unit.length));
-        const code = prefix + singleRunSource(MAX_POST_SIZED_LENGTH - prefix.length);
+    ])(
+        'should complete a maximum post sized block of $name within a fixed time budget',
+        async ({unit}) => {
+            const prefix = unit.repeat(Math.floor(MAX_POST_SIZED_LENGTH / 8 / unit.length));
+            const code = prefix + singleRunSource(MAX_POST_SIZED_LENGTH - prefix.length);
 
-        const durationMs = await measureBest(LANGUAGE, code);
+            const durationMs = await measureBest(LANGUAGE, code);
 
-        expect(budgetReport(
-            durationMs < MAX_SINGLE_BLOCK_MS,
-            `${code.length} characters took ${round(durationMs)} ms ` +
-            `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
-        )).toBe('within budget');
-    }, 300000);
+            expect(
+                budgetReport(
+                    durationMs < MAX_SINGLE_BLOCK_MS,
+                    `${code.length} characters took ${round(durationMs)} ms ` + `where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+                ),
+            ).toBe('within budget');
+        },
+        300000,
+    );
 
     test('should complete a maximum post sized block after a smaller block of the same language', async () => {
         await highlight(LANGUAGE, highlightedBlock(0));
@@ -519,11 +546,13 @@ describe('utils/syntax_highlighting input bounds', () => {
         const result = await highlight(LANGUAGE, code);
 
         expect(result).not.toContain('class="hljs-');
-        expect(budgetReport(
-            durationMs < MAX_SINGLE_BLOCK_MS,
-            `${ATTACHMENT_SIZED_LENGTH} characters took ${round(durationMs)} ms after a smaller block of the same ` +
-            `language, where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
-        )).toBe('within budget');
+        expect(
+            budgetReport(
+                durationMs < MAX_SINGLE_BLOCK_MS,
+                `${ATTACHMENT_SIZED_LENGTH} characters took ${round(durationMs)} ms after a smaller block of the same ` +
+                    `language, where at most ${MAX_SINGLE_BLOCK_MS} ms is allowed`,
+            ),
+        ).toBe('within budget');
     }, 600000);
 });
 
@@ -531,20 +560,23 @@ describe('utils/syntax_highlighting line numbers', () => {
     test.each([
         {name: 'a maximum post sized block of blank lines', code: '\n'.repeat(MAX_POST_SIZED_LENGTH), lines: MAX_POST_SIZED_LENGTH + 1},
         {name: 'the largest input the file preview accepts', code: '\n'.repeat(PREVIEW_CEILING_LENGTH), lines: PREVIEW_CEILING_LENGTH + 1},
-    ])('should number the lines of $name within a fixed time budget', ({code, lines}) => {
-        let bestMs = Number.POSITIVE_INFINITY;
-        let result = '';
+    ])(
+        'should number the lines of $name within a fixed time budget',
+        ({code, lines}) => {
+            let bestMs = Number.POSITIVE_INFINITY;
+            let result = '';
 
-        for (let i = 0; i < MEASUREMENT_RUNS; i++) {
-            const start = performance.now();
-            result = renderLineNumbers(code);
-            bestMs = Math.min(bestMs, performance.now() - start);
-        }
+            for (let i = 0; i < MEASUREMENT_RUNS; i++) {
+                const start = performance.now();
+                result = renderLineNumbers(code);
+                bestMs = Math.min(bestMs, performance.now() - start);
+            }
 
-        expect(result.split('\n')).toHaveLength(lines);
-        expect(budgetReport(
-            bestMs < MAX_LINE_NUMBERS_MS,
-            `${lines} line numbers took ${round(bestMs)} ms where at most ${MAX_LINE_NUMBERS_MS} ms is allowed`,
-        )).toBe('within budget');
-    }, 300000);
+            expect(result.split('\n')).toHaveLength(lines);
+            expect(
+                budgetReport(bestMs < MAX_LINE_NUMBERS_MS, `${lines} line numbers took ${round(bestMs)} ms where at most ${MAX_LINE_NUMBERS_MS} ms is allowed`),
+            ).toBe('within budget');
+        },
+        300000,
+    );
 });

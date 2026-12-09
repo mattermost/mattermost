@@ -55,7 +55,7 @@ describe('components/RenewalLicenseCard', () => {
     };
 
     test('should show Contact sales button', () => {
-        renderWithContext(<RenewalLicenseCard {...props}/>, initialState);
+        renderWithContext(<RenewalLicenseCard {...props} />, initialState);
 
         const buttons = screen.getAllByRole('button');
         expect(buttons).toHaveLength(1);

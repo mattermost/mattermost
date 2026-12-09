@@ -48,7 +48,7 @@ const abacFeatureFlagEnabled = {
 function getAuditLoggingSetting(): BoolAdminDefinitionSetting {
     const subsection = AdminDefinition.system_attributes.subsections.attribute_based_access_control;
     const schema = subsection.schema;
-    const sections = 'sections' in schema ? schema.sections ?? [] : [];
+    const sections = 'sections' in schema ? (schema.sections ?? []) : [];
     const settings = sections[0]?.settings ?? [];
     const setting = settings.find((s) => s.key === 'AccessControlSettings.EnableAccessControlAuditLogging');
     return setting as BoolAdminDefinitionSetting;
@@ -129,7 +129,7 @@ describe('AdminDefinition - ABAC audit logging toggle', () => {
     test('sections define title and description for AdminSectionPanel / AdminPanel chrome', () => {
         const subsection = AdminDefinition.system_attributes.subsections.attribute_based_access_control;
         const schema = subsection.schema;
-        const sections = 'sections' in schema ? schema.sections ?? [] : [];
+        const sections = 'sections' in schema ? (schema.sections ?? []) : [];
 
         expect(sections).toHaveLength(2);
 
@@ -159,21 +159,23 @@ describe('AdminDefinition - ABAC audit logging toggle', () => {
                 license={enterpriseAdvancedLicense}
                 roles={{}}
                 setNavigationBlocked={jest.fn()}
-                config={{
-                    AccessControlSettings: {
-                        EnableAttributeBasedAccessControl: true,
-                        EnableUserManagedAttributes: false,
-                        EnableAccessControlAuditLogging: false,
-                        EnableChannelPolicyIndicators: true,
-                        TrustProxyDeviceIdentityHeader: false,
-                        EnforceDeviceIDConsistency: false,
-                        SyncJobIntervalSeconds: 0,
-                        AttributeRefreshIntervalSeconds: 0,
-                    },
-                    FeatureFlags: {
-                        SessionAttributes: true,
-                    },
-                } as Partial<AdminConfig>}
+                config={
+                    {
+                        AccessControlSettings: {
+                            EnableAttributeBasedAccessControl: true,
+                            EnableUserManagedAttributes: false,
+                            EnableAccessControlAuditLogging: false,
+                            EnableChannelPolicyIndicators: true,
+                            TrustProxyDeviceIdentityHeader: false,
+                            EnforceDeviceIDConsistency: false,
+                            SyncJobIntervalSeconds: 0,
+                            AttributeRefreshIntervalSeconds: 0,
+                        },
+                        FeatureFlags: {
+                            SessionAttributes: true,
+                        },
+                    } as Partial<AdminConfig>
+                }
                 environmentConfig={{}}
                 schema={schema}
                 patchConfig={jest.fn()}

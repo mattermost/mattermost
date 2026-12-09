@@ -18,16 +18,7 @@ type RadioGroupProps = {
     onChange(e: React.ChangeEvent<HTMLInputElement>): void;
     testId?: string;
 };
-const RadioButtonGroup = ({
-    id,
-    onChange,
-    isDisabled,
-    values,
-    value,
-    badge,
-    sideLegend,
-    testId,
-}: RadioGroupProps) => {
+const RadioButtonGroup = ({id, onChange, isDisabled, values, value, badge, sideLegend, testId}: RadioGroupProps) => {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         onChange(e);
     };
@@ -54,18 +45,14 @@ const RadioButtonGroup = ({
                     disabled={disabled}
                 >
                     {key}
-                    {(sideLegend && val === sideLegend?.matchVal) &&
-                        <span className='side-legend'>
-                            {sideLegend.text}
-                        </span>
-                    }
+                    {sideLegend && val === sideLegend?.matchVal && <span className='side-legend'>{sideLegend.text}</span>}
                 </Radio>
-                {(badge && val === badge?.matchVal) &&
+                {badge && val === badge?.matchVal && (
                     <Tag
                         className={`radio-badge ${badge.extraClass ?? ''}`}
                         text={badge.badgeContent}
                     />
-                }
+                )}
             </div>,
         );
     }

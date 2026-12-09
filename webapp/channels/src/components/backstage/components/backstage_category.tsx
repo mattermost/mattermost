@@ -24,32 +24,27 @@ const BackstageCategory = ({name, title, icon, parentLink, children = []}: Props
                 className='category-title'
                 activeClassName='category-title--active'
             >
-                <i className={classNames('fa ', icon)}/>
-                <span className='category-title__text'>
-                    {title}
-                </span>
+                <i className={classNames('fa ', icon)} />
+                <span className='category-title__text'>{title}</span>
             </NavLink>
-            {
-                children && children.length > 0 &&
-                    <Route
-                        path={link}
-                        render={() => (
-                            <ul className='sections'>
-                                {
-                                    React.Children.map(children, (child) => {
-                                        if (!child) {
-                                            return child;
-                                        }
-
-                                        return React.cloneElement(child as JSX.Element, {
-                                            parentLink: link,
-                                        });
-                                    })
+            {children && children.length > 0 && (
+                <Route
+                    path={link}
+                    render={() => (
+                        <ul className='sections'>
+                            {React.Children.map(children, (child) => {
+                                if (!child) {
+                                    return child;
                                 }
-                            </ul>
-                        )}
-                    />
-            }
+
+                                return React.cloneElement(child as JSX.Element, {
+                                    parentLink: link,
+                                });
+                            })}
+                        </ul>
+                    )}
+                />
+            )}
         </li>
     );
 };

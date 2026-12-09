@@ -5,10 +5,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
 import {useHistory} from 'react-router-dom';
 
-import type {
-    LogFilter,
-    LogServerNames,
-} from '@mattermost/types/admin';
+import type {LogFilter, LogServerNames} from '@mattermost/types/admin';
 import type {PluginRedux} from '@mattermost/types/plugins';
 
 import {Client4} from 'mattermost-redux/client';
@@ -41,10 +38,7 @@ type Props = {
     actions: {
         getLogs: (logFilter: LogFilter, signal?: AbortSignal) => Promise<ActionResult | undefined>;
         getNewLogs: (logFilter: LogFilter) => Promise<ActionResult | undefined>;
-        getPlainLogs: (
-            page?: number | undefined,
-            perPage?: number | undefined,
-        ) => Promise<unknown>;
+        getPlainLogs: (page?: number | undefined, perPage?: number | undefined) => Promise<unknown>;
     };
 };
 
@@ -52,9 +46,7 @@ const messages = defineMessages({
     title: {id: 'admin.logs.title', defaultMessage: 'Server Logs'},
 });
 
-export const searchableStrings = [
-    messages.title,
-];
+export const searchableStrings = [messages.title];
 
 const POLL_INTERVALS = [10000, 30000, 60000] as const;
 const POLL_INTERVAL_LABELS = defineMessages<number>({
@@ -121,7 +113,16 @@ function getInitialFormat(configIsPlainLogs: boolean, hasUrlFilters: boolean): b
 
 const NO_SCAN_LIMITED_NODES: ScanLimitedLogNode[] = [];
 
-export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogNodes = NO_SCAN_LIMITED_NODES, plainLogs, isPlainLogs: configIsPlainLogs, plugins, actions}: Props) {
+export default function Logs({
+    logs,
+    logNodes,
+    truncatedLogNodes,
+    scanLimitedLogNodes = NO_SCAN_LIMITED_NODES,
+    plainLogs,
+    isPlainLogs: configIsPlainLogs,
+    plugins,
+    actions,
+}: Props) {
     const history = useHistory();
     const [urlFilters] = useState(() => parseUrlFilters(history.location.search, PRESET_MINUTES));
     const [isPlainLogs, setIsPlainLogs] = useState(() => getInitialFormat(configIsPlainLogs, Object.keys(urlFilters).length > 0));
@@ -189,7 +190,10 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     // Plugins seen in the logs are listed too: removed plugins can still have entries, and
     // admins who can't list the installed plugins can still filter by them.
     // Plugin-filtered responses only hold those plugins, so this list also only grows
-    const pluginIdsInLogs = useMemo(() => Array.from(new Set(logs.map((log) => log[PLUGIN_ID_FIELD]).filter((id): id is string => typeof id === 'string' && id !== ''))), [logs]);
+    const pluginIdsInLogs = useMemo(
+        () => Array.from(new Set(logs.map((log) => log[PLUGIN_ID_FIELD]).filter((id): id is string => typeof id === 'string' && id !== ''))),
+        [logs],
+    );
     const loggedPluginIds = useAccumulated(pluginIdsInLogs);
 
     const pluginOptions = useMemo(() => {
@@ -213,9 +217,10 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     }, []);
 
     // A restored or departed node is still listed so it can be switched away from
-    const nodes = useMemo(() => (
-        selectedNode && !knownNodes.includes(selectedNode) ? [...knownNodes, selectedNode].sort() : knownNodes
-    ), [knownNodes, selectedNode]);
+    const nodes = useMemo(
+        () => (selectedNode && !knownNodes.includes(selectedNode) ? [...knownNodes, selectedNode].sort() : knownNodes),
+        [knownNodes, selectedNode],
+    );
 
     // When the last successful fetch started, so a poll only asks for what's been logged since.
     // Only a success moves it, so a failed poll's gap is covered by the next one
@@ -232,75 +237,78 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     useEffect(() => () => reloadAbortRef.current?.abort(), []);
 
     // `silent` polls leave the loading state alone so the viewer never flashes a spinner
-    const reload = useCallback((options?: {silent?: boolean}) => {
-        const silent = options?.silent === true;
-        if (silent && pendingFetchesRef.current > 0) {
-            return Promise.resolve();
-        }
-
-        const id = silent ? latestFetchRef.current : ++latestFetchRef.current;
-        let signal: AbortSignal | undefined;
-        if (!silent) {
-            setLoading(true);
-            reloadAbortRef.current?.abort();
-            reloadAbortRef.current = new AbortController();
-            signal = reloadAbortRef.current.signal;
-        }
-
-        // A preset has no end, so the server ends the range at its own clock rather than the browser's
-        let rangeStart: number | null = null;
-        let rangeEnd: number | null = null;
-        if (typeof timeRange === 'number') {
-            rangeStart = presetStartMs(timeRange);
-        } else if (timeRange) {
-            rangeStart = timeRange.from;
-            rangeEnd = timeRange.to;
-        }
-        setTimeRangeStart(rangeStart);
-
-        const fetchLogs = async () => {
-            // A newer fetch is queued behind this one and would overwrite its result
-            if (id !== latestFetchRef.current) {
-                return;
+    const reload = useCallback(
+        (options?: {silent?: boolean}) => {
+            const silent = options?.silent === true;
+            if (silent && pendingFetchesRef.current > 0) {
+                return Promise.resolve();
             }
-            if (isPlainLogs) {
-                await actions.getPlainLogs(plainPage, PLAIN_LOGS_PER_PAGE);
-                return;
-            }
-            const allLevels = LEVEL_GROUPS.every((group) => enabledLevels.has(group));
-            const logLevels = allLevels ? [] : LEVEL_GROUPS.filter((group) => enabledLevels.has(group)).flatMap(groupLevels);
 
-            // A full reload covers the whole range, a poll only what's been logged since the last fetch
+            const id = silent ? latestFetchRef.current : ++latestFetchRef.current;
+            let signal: AbortSignal | undefined;
             if (!silent) {
-                lastFetchStartRef.current = null;
+                setLoading(true);
+                reloadAbortRef.current?.abort();
+                reloadAbortRef.current = new AbortController();
+                signal = reloadAbortRef.current.signal;
             }
-            const since = lastFetchStartRef.current === null ? rangeStart : Math.max(lastFetchStartRef.current - POLL_OVERLAP_MS, rangeStart ?? 0);
-            const startedAt = Date.now();
 
-            const query = {
-                serverNames: selectedNode ? [selectedNode] : ALL_SERVER_NAMES,
-                logLevels,
-                dateFrom: since === null ? '' : formatFilterDate(new Date(since)),
-                dateTo: rangeEnd === null ? '' : formatFilterDate(new Date(rangeEnd)),
-                search,
-                fields: selectedPlugins.length ? {[PLUGIN_ID_FIELD]: selectedPlugins} : undefined,
+            // A preset has no end, so the server ends the range at its own clock rather than the browser's
+            let rangeStart: number | null = null;
+            let rangeEnd: number | null = null;
+            if (typeof timeRange === 'number') {
+                rangeStart = presetStartMs(timeRange);
+            } else if (timeRange) {
+                rangeStart = timeRange.from;
+                rangeEnd = timeRange.to;
+            }
+            setTimeRangeStart(rangeStart);
+
+            const fetchLogs = async () => {
+                // A newer fetch is queued behind this one and would overwrite its result
+                if (id !== latestFetchRef.current) {
+                    return;
+                }
+                if (isPlainLogs) {
+                    await actions.getPlainLogs(plainPage, PLAIN_LOGS_PER_PAGE);
+                    return;
+                }
+                const allLevels = LEVEL_GROUPS.every((group) => enabledLevels.has(group));
+                const logLevels = allLevels ? [] : LEVEL_GROUPS.filter((group) => enabledLevels.has(group)).flatMap(groupLevels);
+
+                // A full reload covers the whole range, a poll only what's been logged since the last fetch
+                if (!silent) {
+                    lastFetchStartRef.current = null;
+                }
+                const since = lastFetchStartRef.current === null ? rangeStart : Math.max(lastFetchStartRef.current - POLL_OVERLAP_MS, rangeStart ?? 0);
+                const startedAt = Date.now();
+
+                const query = {
+                    serverNames: selectedNode ? [selectedNode] : ALL_SERVER_NAMES,
+                    logLevels,
+                    dateFrom: since === null ? '' : formatFilterDate(new Date(since)),
+                    dateTo: rangeEnd === null ? '' : formatFilterDate(new Date(rangeEnd)),
+                    search,
+                    fields: selectedPlugins.length ? {[PLUGIN_ID_FIELD]: selectedPlugins} : undefined,
+                };
+                const result = await (silent ? actions.getNewLogs(query) : actions.getLogs(query, signal));
+                if (!result?.error) {
+                    lastFetchStartRef.current = startedAt;
+                }
             };
-            const result = await (silent ? actions.getNewLogs(query) : actions.getLogs(query, signal));
-            if (!result?.error) {
-                lastFetchStartRef.current = startedAt;
-            }
-        };
 
-        pendingFetchesRef.current++;
-        const fetched = fetchQueueRef.current.then(fetchLogs).finally(() => {
-            pendingFetchesRef.current--;
-            if (!silent && id === latestFetchRef.current) {
-                setLoading(false);
-            }
-        });
-        fetchQueueRef.current = fetched.catch(() => undefined);
-        return fetched;
-    }, [isPlainLogs, plainPage, timeRange, enabledLevels, selectedNode, search, selectedPlugins, actions]);
+            pendingFetchesRef.current++;
+            const fetched = fetchQueueRef.current.then(fetchLogs).finally(() => {
+                pendingFetchesRef.current--;
+                if (!silent && id === latestFetchRef.current) {
+                    setLoading(false);
+                }
+            });
+            fetchQueueRef.current = fetched.catch(() => undefined);
+            return fetched;
+        },
+        [isPlainLogs, plainPage, timeRange, enabledLevels, selectedNode, search, selectedPlugins, actions],
+    );
 
     // reload's deps are the query's inputs, so this also covers every filter and page change
     useEffect(() => {
@@ -396,7 +404,7 @@ export default function Logs({logs, logNodes, truncatedLogNodes, scanLimitedLogN
     return (
         <div className='wrapper--fixed'>
             <AdminHeader>
-                <FormattedMessage {...messages.title}/>
+                <FormattedMessage {...messages.title} />
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__container ServerLogs'>

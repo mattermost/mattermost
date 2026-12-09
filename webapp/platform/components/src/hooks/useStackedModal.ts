@@ -10,7 +10,6 @@ const Z_INDEX_INCREMENT = 10; // Increment for each stacked modal level
 // No options needed since delayMs is not used by any consumers
 
 type StackedModalResult = {
-
     /**
      * Whether the modal should render its own backdrop
      */
@@ -47,11 +46,7 @@ type StackedModalResult = {
  *  modals render into `document.body`.
  * @returns An object with properties to control modal and backdrop rendering
  */
-export function useStackedModal(
-    isStacked: boolean,
-    isOpen: boolean,
-    container?: HTMLElement | null,
-): StackedModalResult {
+export function useStackedModal(isStacked: boolean, isOpen: boolean, container?: HTMLElement | null): StackedModalResult {
     // State to track whether this modal should render its own backdrop
     const [shouldRenderBackdrop, setShouldRenderBackdrop] = useState(!isStacked);
 
@@ -109,14 +104,12 @@ export function useStackedModal(
             // be counted as part of this stack (which would over-count the
             // depth) or have its backdrop picked as this stack's parent.
             const root: ParentNode | null = container ?? (typeof document === 'undefined' ? null : document);
-            const backdrops = root === null ?
-                [] :
-                Array.from(root.querySelectorAll<HTMLElement>('.modal-backdrop'));
+            const backdrops = root === null ? [] : Array.from(root.querySelectorAll<HTMLElement>('.modal-backdrop'));
             const depth = Math.max(backdrops.length, 1);
 
             // The backdrop sits one below the modal so it dims the modal
             // directly beneath this one but stays behind this modal.
-            const stackedModalZIndex = BASE_MODAL_Z_INDEX + (depth * Z_INDEX_INCREMENT);
+            const stackedModalZIndex = BASE_MODAL_Z_INDEX + depth * Z_INDEX_INCREMENT;
             setZIndexes({
                 modal: stackedModalZIndex,
                 backdrop: stackedModalZIndex - 1,
@@ -184,15 +177,19 @@ export function useStackedModal(
     }, [isOpen, isStacked, container]);
 
     const modalStyle = useMemo(() => {
-        return isStacked ? {
-            zIndex: zIndexes.modal,
-        } : {};
+        return isStacked
+            ? {
+                  zIndex: zIndexes.modal,
+              }
+            : {};
     }, [isStacked, zIndexes.modal]);
 
     const backdropStyle = useMemo(() => {
-        return isStacked ? {
-            zIndex: zIndexes.backdrop,
-        } : undefined;
+        return isStacked
+            ? {
+                  zIndex: zIndexes.backdrop,
+              }
+            : undefined;
     }, [isStacked, zIndexes.backdrop]);
 
     return {

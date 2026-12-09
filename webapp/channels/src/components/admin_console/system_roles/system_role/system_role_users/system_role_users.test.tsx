@@ -35,11 +35,7 @@ describe('admin_console/system_role_users', () => {
 
     test('should render', async () => {
         const props = getBaseProps();
-        renderWithContext(
-            <SystemRoleUsers
-                {...props}
-            />,
-        );
+        renderWithContext(<SystemRoleUsers {...props} />);
 
         await waitFor(() => {
             expect(props.actions.getProfiles).toHaveBeenCalledTimes(1);

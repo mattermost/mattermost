@@ -45,7 +45,7 @@ export default function UserProfile({
     }, [user?.remote_id]);
     let name: ReactNode;
     if (user && displayUsername) {
-        name = `@${(getUsername(user))}`;
+        name = `@${getUsername(user)}`;
     } else {
         name = overwriteName || displayName || '...';
     }
@@ -96,16 +96,16 @@ export default function UserProfile({
             >
                 {name}
             </ProfilePopover>
-            {userIsRemote &&
-            <SharedUserIndicator
-                className='shared-user-icon'
-                withTooltip={true}
-                remoteNames={remoteNames}
-            />
-            }
-            {(user && user.is_bot) && <BotTag/>}
-            {(user && !hideGuestTag && isGuest(user.roles)) && <GuestTag/>}
-            {(user && user.props?.importedInactive === 'true') && <ImportedInactiveTag/>}
+            {userIsRemote && (
+                <SharedUserIndicator
+                    className='shared-user-icon'
+                    withTooltip={true}
+                    remoteNames={remoteNames}
+                />
+            )}
+            {user && user.is_bot && <BotTag />}
+            {user && !hideGuestTag && isGuest(user.roles) && <GuestTag />}
+            {user && user.props?.importedInactive === 'true' && <ImportedInactiveTag />}
         </>
     );
 }

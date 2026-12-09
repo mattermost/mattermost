@@ -10,18 +10,18 @@ import type {ViewsState} from 'types/store/views';
 
 export default function settings(state: ViewsState['settings'] = {activeSection: '', previousActiveSection: ''}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.UPDATE_ACTIVE_SECTION:
-        return {
-            activeSection: action.data,
-            previousActiveSection: state.activeSection,
-        };
+        case ActionTypes.UPDATE_ACTIVE_SECTION:
+            return {
+                activeSection: action.data,
+                previousActiveSection: state.activeSection,
+            };
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {
-            activeSection: '',
-            previousActiveSection: '',
-        };
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {
+                activeSection: '',
+                previousActiveSection: '',
+            };
+        default:
+            return state;
     }
 }

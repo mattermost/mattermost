@@ -19,28 +19,23 @@ type Props = {
     showConfirm: boolean;
 };
 
-const CustomEnableDisableGuestAccountsSetting = ({
-    id,
-    value,
-    onChange,
-    cancelSubmit,
-    disabled,
-    setByEnv,
-    showConfirm,
-}: Props) => {
-    const handleChange = useCallback((targetId: string, newValue: boolean, submit = false) => {
-        const confirmNeeded = newValue === false; // Requires confirmation if disabling guest accounts
-        let warning: React.ReactNode | string = '';
-        if (confirmNeeded) {
-            warning = (
-                <FormattedMessage
-                    id='admin.guest_access.disableConfirmWarning'
-                    defaultMessage='All current guest account sessions will be revoked, and marked as inactive'
-                />
-            );
-        }
-        onChange(targetId, newValue, confirmNeeded, submit, warning);
-    }, [onChange]);
+const CustomEnableDisableGuestAccountsSetting = ({id, value, onChange, cancelSubmit, disabled, setByEnv, showConfirm}: Props) => {
+    const handleChange = useCallback(
+        (targetId: string, newValue: boolean, submit = false) => {
+            const confirmNeeded = newValue === false; // Requires confirmation if disabling guest accounts
+            let warning: React.ReactNode | string = '';
+            if (confirmNeeded) {
+                warning = (
+                    <FormattedMessage
+                        id='admin.guest_access.disableConfirmWarning'
+                        defaultMessage='All current guest account sessions will be revoked, and marked as inactive'
+                    />
+                );
+            }
+            onChange(targetId, newValue, confirmNeeded, submit, warning);
+        },
+        [onChange],
+    );
 
     const handleConfirm = useCallback(() => {
         handleChange(id, false, true);
@@ -75,7 +70,7 @@ const CustomEnableDisableGuestAccountsSetting = ({
                 disabled={disabled}
             />
             <ConfirmModal
-                show={showConfirm && (value === false)}
+                show={showConfirm && value === false}
                 title={
                     <FormattedMessage
                         id='admin.guest_access.disableConfirmTitle'

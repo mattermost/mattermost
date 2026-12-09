@@ -40,21 +40,19 @@ describe('classification_markings/utils', () => {
             await expect(listLiveFields('user')).resolves.toEqual([]);
 
             expect(getPropertyFields).toHaveBeenCalledTimes(1);
-            expect(getPropertyFields).toHaveBeenCalledWith(
-                'access_control',
-                'user',
-                {targetType: 'system', targetId: '', cursorId: undefined, cursorCreateAt: undefined},
-            );
+            expect(getPropertyFields).toHaveBeenCalledWith('access_control', 'user', {
+                targetType: 'system',
+                targetId: '',
+                cursorId: undefined,
+                cursorCreateAt: undefined,
+            });
         });
 
         it("carries the previous page's last field forward as the cursor until a page comes back empty", async () => {
-            getPropertyFields.
-                mockResolvedValueOnce([
-                    makeField({id: 'u1', create_at: 1}),
-                    makeField({id: 'u2', create_at: 2}),
-                ]).
-                mockResolvedValueOnce([makeField({id: 'u3', create_at: 3})]).
-                mockResolvedValueOnce([]);
+            getPropertyFields
+                .mockResolvedValueOnce([makeField({id: 'u1', create_at: 1}), makeField({id: 'u2', create_at: 2})])
+                .mockResolvedValueOnce([makeField({id: 'u3', create_at: 3})])
+                .mockResolvedValueOnce([]);
 
             const fields = await listLiveFields('user');
 
@@ -69,10 +67,10 @@ describe('classification_markings/utils', () => {
         it('asks for another page after a short one, since only an empty page ends the paging', async () => {
             // A short page is not what this loop stops on, unlike its sibling
             // listPropertyFields in global_attributes/utils, which breaks there.
-            getPropertyFields.
-                mockResolvedValueOnce([makeField({id: 'u1', create_at: 1})]).
-                mockResolvedValueOnce([makeField({id: 'u2', create_at: 2})]).
-                mockResolvedValueOnce([]);
+            getPropertyFields
+                .mockResolvedValueOnce([makeField({id: 'u1', create_at: 1})])
+                .mockResolvedValueOnce([makeField({id: 'u2', create_at: 2})])
+                .mockResolvedValueOnce([]);
 
             const fields = await listLiveFields('user');
 
@@ -81,12 +79,9 @@ describe('classification_markings/utils', () => {
         });
 
         it('drops soft-deleted fields but still pages past them', async () => {
-            getPropertyFields.
-                mockResolvedValueOnce([
-                    makeField({id: 'live', create_at: 1}),
-                    makeField({id: 'tombstone', create_at: 2, delete_at: 1700000000001}),
-                ]).
-                mockResolvedValueOnce([]);
+            getPropertyFields
+                .mockResolvedValueOnce([makeField({id: 'live', create_at: 1}), makeField({id: 'tombstone', create_at: 2, delete_at: 1700000000001})])
+                .mockResolvedValueOnce([]);
 
             const fields = await listLiveFields('user');
 

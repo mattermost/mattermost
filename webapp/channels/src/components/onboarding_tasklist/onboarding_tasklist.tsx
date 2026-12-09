@@ -13,19 +13,12 @@ import {getPrevTrialLicense} from 'mattermost-redux/actions/admin';
 import {getMyPreferences, savePreferences} from 'mattermost-redux/actions/preferences';
 import {getCloudSubscription} from 'mattermost-redux/selectors/entities/cloud';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
-import {
-    getBool,
-    getMyPreferences as getMyPreferencesSelector,
-} from 'mattermost-redux/selectors/entities/preferences';
+import {getBool, getMyPreferences as getMyPreferencesSelector} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUserId, isFirstAdmin, isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/users';
 
 import {getShowTaskListBool} from 'selectors/onboarding';
 
-import {
-    useTasksListWithStatus,
-    OnboardingTaskCategory,
-    OnboardingTaskList,
-} from 'components/onboarding_tasks';
+import {useTasksListWithStatus, OnboardingTaskCategory, OnboardingTaskList} from 'components/onboarding_tasks';
 import {useHandleOnBoardingTaskTrigger} from 'components/onboarding_tasks/onboarding_tasks_manager';
 
 import {Preferences, RecommendedNextStepsLegacy} from 'utils/constants';
@@ -46,7 +39,9 @@ const TaskItems = styled.div`
     transform: scale(0);
     opacity: 0;
     box-shadow: var(--elevation-6);
-    transition: opacity 250ms ease-in-out 0ms, transform 250ms ease-in-out 0ms;
+    transition:
+        opacity 250ms ease-in-out 0ms,
+        transform 250ms ease-in-out 0ms;
     transform-origin: left bottom;
     max-height: ${document.documentElement.clientHeight}px;
     overflow-y: auto;
@@ -77,8 +72,8 @@ const TaskItems = styled.div`
         font-weight: 600;
         cursor: pointer;
         display: block;
-        :hover{
-          text-decoration: underline
+        :hover {
+            text-decoration: underline;
         }
     }
 `;
@@ -103,7 +98,7 @@ const Button = styled.button<{open: boolean}>(({open}) => {
         &:hover {
             border-color: rgba(var(--center-channel-color-rgb), 0.24);
             box-shadow: var(--elevation-4);
-            color: rgba(var(--center-channel-color-rgb), 0.75)
+            color: rgba(var(--center-channel-color-rgb), 0.75);
         }
 
         span {
@@ -143,7 +138,7 @@ const OnBoardingTaskList = (): JSX.Element | null => {
         }
     }, []);
 
-    const open = useSelector(((state: GlobalState) => getBool(state, OnboardingTaskCategory, OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN)));
+    const open = useSelector((state: GlobalState) => getBool(state, OnboardingTaskCategory, OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN));
     const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
@@ -155,10 +150,7 @@ const OnBoardingTaskList = (): JSX.Element | null => {
     const isUserSystemAdmin = useSelector(isCurrentUserSystemAdmin);
     const isUserFirstAdmin = useSelector(isFirstAdmin);
     const isEnableOnboardingFlow = useSelector((state: GlobalState) => getConfig(state).EnableOnboardingFlow === 'true');
-    const [showTaskList, firstTimeOnboarding] = useSelector(
-        getShowTaskListBool,
-        (a, b) => a[0] === b[0] && a[1] === b[1],
-    );
+    const [showTaskList, firstTimeOnboarding] = useSelector(getShowTaskListBool, (a, b) => a[0] === b[0] && a[1] === b[1]);
 
     const startTask = (taskName: string) => {
         toggleTaskList();
@@ -169,26 +161,28 @@ const OnBoardingTaskList = (): JSX.Element | null => {
         // save to preferences the show/open-task-list to true
         // also save the recomendedNextSteps-hide to true to avoid asserting to true
         // the logic to firstTimeOnboarding
-        await dispatch(savePreferences(currentUserId, [
-            {
-                category: OnboardingTaskCategory,
-                user_id: currentUserId,
-                name: OnboardingTaskList.ONBOARDING_TASK_LIST_SHOW,
-                value: 'true',
-            },
-            {
-                user_id: currentUserId,
-                category: OnboardingTaskCategory,
-                name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
-                value: 'true',
-            },
-            {
-                user_id: currentUserId,
-                category: Preferences.RECOMMENDED_NEXT_STEPS,
-                name: RecommendedNextStepsLegacy.HIDE,
-                value: 'true',
-            },
-        ]));
+        await dispatch(
+            savePreferences(currentUserId, [
+                {
+                    category: OnboardingTaskCategory,
+                    user_id: currentUserId,
+                    name: OnboardingTaskList.ONBOARDING_TASK_LIST_SHOW,
+                    value: 'true',
+                },
+                {
+                    user_id: currentUserId,
+                    category: OnboardingTaskCategory,
+                    name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
+                    value: 'true',
+                },
+                {
+                    user_id: currentUserId,
+                    category: Preferences.RECOMMENDED_NEXT_STEPS,
+                    name: RecommendedNextStepsLegacy.HIDE,
+                    value: 'true',
+                },
+            ]),
+        );
     };
 
     useEffect(() => {
@@ -201,7 +195,7 @@ const OnBoardingTaskList = (): JSX.Element | null => {
     useEffect(() => {
         const newCCount = tasksList.filter((task) => task.status).length;
         const show = localStorage.getItem(OnboardingTaskCategory);
-        if (show || ((completedCount + 1) === newCCount && !open)) {
+        if (show || (completedCount + 1 === newCCount && !open)) {
             setTimeout(() => {
                 setShowAnimation(true);
                 setCompletedCount(newCCount);
@@ -217,28 +211,32 @@ const OnBoardingTaskList = (): JSX.Element | null => {
     }, [tasksList, completedCount]);
 
     const dismissChecklist = useCallback(() => {
-        const preferences = [{
-            user_id: currentUserId,
-            category: OnboardingTaskCategory,
-            name: OnboardingTaskList.ONBOARDING_TASK_LIST_SHOW,
-            value: 'false',
-        },
-        {
-            user_id: currentUserId,
-            category: OnboardingTaskCategory,
-            name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
-            value: 'false',
-        }];
+        const preferences = [
+            {
+                user_id: currentUserId,
+                category: OnboardingTaskCategory,
+                name: OnboardingTaskList.ONBOARDING_TASK_LIST_SHOW,
+                value: 'false',
+            },
+            {
+                user_id: currentUserId,
+                category: OnboardingTaskCategory,
+                name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
+                value: 'false',
+            },
+        ];
         dispatch(savePreferences(currentUserId, preferences));
     }, [currentUserId]);
 
     const toggleTaskList = useCallback(() => {
-        const preferences = [{
-            user_id: currentUserId,
-            category: OnboardingTaskCategory,
-            name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
-            value: String(!open),
-        }];
+        const preferences = [
+            {
+                user_id: currentUserId,
+                category: OnboardingTaskCategory,
+                name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
+                value: String(!open),
+            },
+        ];
         dispatch(savePreferences(currentUserId, preferences));
     }, [open, currentUserId]);
 
@@ -248,7 +246,7 @@ const OnBoardingTaskList = (): JSX.Element | null => {
 
     return (
         <>
-            <CompletedAnimation completed={showAnimation}/>
+            <CompletedAnimation completed={showAnimation} />
             <Button
                 onClick={toggleTaskList}
                 ref={(element) => {
@@ -258,8 +256,8 @@ const OnBoardingTaskList = (): JSX.Element | null => {
                 data-cy='onboarding-task-list-action-button'
                 aria-label={formatMessage({id: 'onboardingTask.checklist.start_onboarding_process', defaultMessage: 'Start the onboarding process.'})}
             >
-                {open ? <CloseIcon size={20}/> : <PlaylistCheckIcon size={20}/>}
-                {itemsLeft !== 0 && (<span>{itemsLeft}</span>)}
+                {open ? <CloseIcon size={20} /> : <PlaylistCheckIcon size={20} />}
+                {itemsLeft !== 0 && <span>{itemsLeft}</span>}
             </Button>
             <TaskListPopover
                 isVisible={open}

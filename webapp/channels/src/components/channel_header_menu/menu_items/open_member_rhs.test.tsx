@@ -45,7 +45,8 @@ describe('components/ChannelHeaderMenu/MenuItems/OpenMembersRHS', () => {
                         />
                     }
                 />
-            </WithTestMenuContext>, state,
+            </WithTestMenuContext>,
+            state,
         );
 
         const menuItem = screen.getByText('View Members');
@@ -81,7 +82,8 @@ describe('components/ChannelHeaderMenu/MenuItems/OpenMembersRHS', () => {
                         />
                     }
                 />
-            </WithTestMenuContext>, state,
+            </WithTestMenuContext>,
+            state,
         );
 
         const menuItem = screen.getByText('View Members');

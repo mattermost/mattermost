@@ -25,62 +25,74 @@ type Props = {
 export function SystemUsersFilterRole(props: Props) {
     const {formatMessage} = useIntl();
 
-    const anyOption: OptionType = useMemo(() => ({
-        value: RoleFilters.Any,
-        label: formatMessage({
-            id: 'admin.system_users.filters.role.any',
-            defaultMessage: 'Any',
+    const anyOption: OptionType = useMemo(
+        () => ({
+            value: RoleFilters.Any,
+            label: formatMessage({
+                id: 'admin.system_users.filters.role.any',
+                defaultMessage: 'Any',
+            }),
         }),
-    }), [formatMessage]);
+        [formatMessage],
+    );
 
-    const roleOptions: OptionType[] = useMemo(() => [
-        {
-            value: RoleFilters.Admin,
-            label: formatMessage({
-                id: 'admin.system_users.filters.role.system_admin',
-                defaultMessage: 'System Admin',
-            }),
-        },
-        {
-            value: RoleFilters.Member,
-            label: formatMessage({
-                id: 'admin.system_users.filters.role.system_user',
-                defaultMessage: 'Member',
-            }),
-        },
-    ], [formatMessage]);
+    const roleOptions: OptionType[] = useMemo(
+        () => [
+            {
+                value: RoleFilters.Admin,
+                label: formatMessage({
+                    id: 'admin.system_users.filters.role.system_admin',
+                    defaultMessage: 'System Admin',
+                }),
+            },
+            {
+                value: RoleFilters.Member,
+                label: formatMessage({
+                    id: 'admin.system_users.filters.role.system_user',
+                    defaultMessage: 'Member',
+                }),
+            },
+        ],
+        [formatMessage],
+    );
 
-    const guestOptions: OptionType[] = useMemo(() => [
-        {
-            value: RoleFilters.GuestAll,
-            label: formatMessage({
-                id: 'admin.system_users.filters.role.system_guest',
-                defaultMessage: 'Guests (all)',
-            }),
-        },
-        {
-            value: RoleFilters.GuestSingleChannel,
-            label: formatMessage({
-                id: 'admin.system_users.filters.role.guest_single_channel',
-                defaultMessage: 'Guests in a single channel',
-            }),
-        },
-        {
-            value: RoleFilters.GuestMultiChannel,
-            label: formatMessage({
-                id: 'admin.system_users.filters.role.guest_multi_channel',
-                defaultMessage: 'Guests in multiple channels',
-            }),
-        },
-    ], [formatMessage]);
+    const guestOptions: OptionType[] = useMemo(
+        () => [
+            {
+                value: RoleFilters.GuestAll,
+                label: formatMessage({
+                    id: 'admin.system_users.filters.role.system_guest',
+                    defaultMessage: 'Guests (all)',
+                }),
+            },
+            {
+                value: RoleFilters.GuestSingleChannel,
+                label: formatMessage({
+                    id: 'admin.system_users.filters.role.guest_single_channel',
+                    defaultMessage: 'Guests in a single channel',
+                }),
+            },
+            {
+                value: RoleFilters.GuestMultiChannel,
+                label: formatMessage({
+                    id: 'admin.system_users.filters.role.guest_multi_channel',
+                    defaultMessage: 'Guests in multiple channels',
+                }),
+            },
+        ],
+        [formatMessage],
+    );
 
     const flatOptions = useMemo(() => [anyOption, ...roleOptions, ...guestOptions], [anyOption, roleOptions, guestOptions]);
 
-    const groupedOptions: Array<GroupBase<OptionType>> = useMemo(() => [
-        {label: '', options: [anyOption]},
-        {label: '', options: roleOptions},
-        {label: '', options: guestOptions},
-    ], [anyOption, roleOptions, guestOptions]);
+    const groupedOptions: Array<GroupBase<OptionType>> = useMemo(
+        () => [
+            {label: '', options: [anyOption]},
+            {label: '', options: roleOptions},
+            {label: '', options: guestOptions},
+        ],
+        [anyOption, roleOptions, guestOptions],
+    );
 
     const [value, setValue] = useState(() => getDefaultSelectedValueFromList(props.initialValue, flatOptions));
 

@@ -8,29 +8,19 @@ import {bindActionCreators} from 'redux';
 import type {Dispatch} from 'redux';
 
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {
-    getCurrentChannel,
-    getMyCurrentChannelMembership,
-} from 'mattermost-redux/selectors/entities/channels';
+import {getCurrentChannel, getMyCurrentChannelMembership} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 import {isChannelMuted} from 'mattermost-redux/utils/channel_utils';
 
 import {close as closeLhs} from 'actions/views/lhs';
-import {
-    closeRightHandSide as closeRhs,
-    closeMenu as closeRhsMenu,
-} from 'actions/views/rhs';
+import {closeRightHandSide as closeRhs, closeMenu as closeRhsMenu} from 'actions/views/rhs';
 import {getIsMobileView} from 'selectors/views/browser';
 
 import type {GlobalState} from 'types/store';
 
 import MobileChannelHeader from './mobile_channel_header';
 
-const isCurrentChannelMuted = createSelector(
-    'isCurrentChannelMuted',
-    getMyCurrentChannelMembership,
-    (membership) => isChannelMuted(membership),
-);
+const isCurrentChannelMuted = createSelector('isCurrentChannelMuted', getMyCurrentChannelMembership, (membership) => isChannelMuted(membership));
 
 type OwnProps = {
     location: Location;
@@ -46,11 +36,14 @@ const mapStateToProps = (state: GlobalState, ownProps: OwnProps) => ({
 });
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        closeLhs,
-        closeRhs,
-        closeRhsMenu,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            closeLhs,
+            closeRhs,
+            closeRhsMenu,
+        },
+        dispatch,
+    ),
 });
 
 export default withRouter(connect(mapStateToProps, mapDispatchToProps)(MobileChannelHeader));

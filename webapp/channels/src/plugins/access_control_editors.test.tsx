@@ -33,10 +33,10 @@ jest.mock('components/admin_console/access_control/editors/cel_editor/language_p
 }));
 
 // Compile-time check that the exports stay lazy (React.lazy) components.
-const lazyExports: [
-    React.LazyExoticComponent<React.ComponentType<TableEditorProps>>,
-    React.LazyExoticComponent<React.ComponentType<CELEditorProps>>,
-] = [AccessControlTableEditor, AccessControlCELEditor];
+const lazyExports: [React.LazyExoticComponent<React.ComponentType<TableEditorProps>>, React.LazyExoticComponent<React.ComponentType<CELEditorProps>>] = [
+    AccessControlTableEditor,
+    AccessControlCELEditor,
+];
 
 describe('plugins/access_control_editors', () => {
     test('exports are React.lazy components', () => {

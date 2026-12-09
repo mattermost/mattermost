@@ -24,13 +24,7 @@ export const Label = ({name, description, url}: MarketplaceLabel): JSX.Element =
 
     let label;
     if (description) {
-        label = (
-            <WithTooltip
-                title={description}
-            >
-                {tag}
-            </WithTooltip>
-        );
+        label = <WithTooltip title={description}>{tag}</WithTooltip>;
     } else {
         label = tag;
     }
@@ -70,7 +64,7 @@ type MarketplaceItemState = {
     showTooltip: boolean;
 };
 
-export default class MarketplaceItem extends React.PureComponent <MarketplaceItemProps, MarketplaceItemState> {
+export default class MarketplaceItem extends React.PureComponent<MarketplaceItemProps, MarketplaceItemState> {
     descriptionRef: React.RefObject<HTMLParagraphElement | null>;
 
     constructor(props: MarketplaceItemProps) {
@@ -99,11 +93,11 @@ export default class MarketplaceItem extends React.PureComponent <MarketplaceIte
         if (this.props.iconSource) {
             icon = (
                 <div className='icon__plugin icon__plugin--background'>
-                    <img src={this.props.iconSource}/>
+                    <img src={this.props.iconSource} />
                 </div>
             );
         } else {
-            icon = <PluginIcon className='icon__plugin icon__plugin--background'/>;
+            icon = <PluginIcon className='icon__plugin icon__plugin--background' />;
         }
 
         const labelComponents = labels?.map((label) => (
@@ -133,13 +127,7 @@ export default class MarketplaceItem extends React.PureComponent <MarketplaceIte
         );
 
         if (this.state.showTooltip) {
-            description = (
-                <WithTooltip
-                    title={descriptionText || ''}
-                >
-                    {description}
-                </WithTooltip>
-            );
+            description = <WithTooltip title={descriptionText || ''}>{description}</WithTooltip>;
         }
 
         let pluginDetails;
@@ -197,9 +185,7 @@ export default class MarketplaceItem extends React.PureComponent <MarketplaceIte
                         {pluginDetails}
                         {this.props.updateDetails}
                     </div>
-                    <div className='more-modal__actions'>
-                        {this.props.button}
-                    </div>
+                    <div className='more-modal__actions'>{this.props.button}</div>
                 </div>
             </>
         );

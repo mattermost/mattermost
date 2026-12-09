@@ -24,45 +24,17 @@ describe('AdminConsoleIndex.generateIndex', () => {
             'authentication/email',
             'authentication/guest_access',
         ]);
-        expect(idx.search('saml')).toEqual([
-            'authentication/saml',
-            'environment/session_lengths',
-            'environment/mobile_security',
-            'authentication/email',
-        ]);
-        expect(idx.search('nginx')).toEqual([
-            'environment/rate_limiting',
-        ]);
-        expect(idx.search('channel_viewed')).toEqual([
-            'environment/web_server',
-        ]);
-        expect(idx.search('hardened')).toEqual([
-            'environment/web_server',
-        ]);
-        expect(idx.search('characters')).toEqual([
-            'site_config/customization',
-            'authentication/password',
-        ]);
-        expect(idx.search('batching')).toEqual([
-            'environment/notifications',
-        ]);
-        expect(idx.search('Email Batching Buffer Size')).toEqual([
-            'environment/notifications',
-        ]);
-        expect(idx.search('subject lines')).toEqual([
-            'environment/notifications',
-        ]);
-        expect(idx.search('deactivation')).toEqual([
-            'authentication/saml',
-            'site_config/users_and_teams',
-        ]);
-        expect(idx.search('away')).toEqual([
-            'site_config/users_and_teams',
-        ]);
-        expect(idx.search('typing')).toEqual([
-            'experimental/features',
-            'site_config/posts',
-        ]);
+        expect(idx.search('saml')).toEqual(['authentication/saml', 'environment/session_lengths', 'environment/mobile_security', 'authentication/email']);
+        expect(idx.search('nginx')).toEqual(['environment/rate_limiting']);
+        expect(idx.search('channel_viewed')).toEqual(['environment/web_server']);
+        expect(idx.search('hardened')).toEqual(['environment/web_server']);
+        expect(idx.search('characters')).toEqual(['site_config/customization', 'authentication/password']);
+        expect(idx.search('batching')).toEqual(['environment/notifications']);
+        expect(idx.search('Email Batching Buffer Size')).toEqual(['environment/notifications']);
+        expect(idx.search('subject lines')).toEqual(['environment/notifications']);
+        expect(idx.search('deactivation')).toEqual(['authentication/saml', 'site_config/users_and_teams']);
+        expect(idx.search('away')).toEqual(['site_config/users_and_teams']);
+        expect(idx.search('typing')).toEqual(['experimental/features', 'site_config/posts']);
         expect(idx.search('caracteres')).toEqual([]);
         expect(idx.search('notexistingword')).toEqual([]);
     });
@@ -91,26 +63,19 @@ describe('AdminConsoleIndex.generateIndex', () => {
         const intl = createIntl({locale: 'es', messages: esMessages, defaultLocale: 'es'});
 
         const idx = generateIndex(AdminDefinition, intl, {});
-        expect(idx.search('ldap').sort()).toEqual([
-            'authentication/mfa',
-            'authentication/ldap',
-            'authentication/saml',
-            'authentication/email',
-            'environment/session_lengths',
-            'authentication/guest_access',
-        ].sort());
-        expect(idx.search('saml').sort()).toEqual([
-            'authentication/saml',
-            'environment/session_lengths',
-            'authentication/email',
-        ].sort());
-        expect(idx.search('nginx')).toEqual([
-            'environment/rate_limiting',
-        ]);
-        expect(idx.search('caracteres').sort()).toEqual([
-            'site_config/customization',
-            'authentication/password',
-        ].sort());
+        expect(idx.search('ldap').sort()).toEqual(
+            [
+                'authentication/mfa',
+                'authentication/ldap',
+                'authentication/saml',
+                'authentication/email',
+                'environment/session_lengths',
+                'authentication/guest_access',
+            ].sort(),
+        );
+        expect(idx.search('saml').sort()).toEqual(['authentication/saml', 'environment/session_lengths', 'authentication/email'].sort());
+        expect(idx.search('nginx')).toEqual(['environment/rate_limiting']);
+        expect(idx.search('caracteres').sort()).toEqual(['site_config/customization', 'authentication/password'].sort());
         expect(idx.search('characters')).toEqual([]);
         expect(idx.search('notexistingword')).toEqual([]);
     });

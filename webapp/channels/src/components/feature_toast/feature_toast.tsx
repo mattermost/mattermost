@@ -25,14 +25,7 @@ type Props = {
     onDismiss: () => void;
 };
 
-export default function FeatureToast({
-    show,
-    title,
-    message,
-    showButton,
-    buttonText,
-    onDismiss,
-}: Props) {
+export default function FeatureToast({show, title, message, showButton, buttonText, onDismiss}: Props) {
     const {formatMessage} = useIntl();
     const anyModalOpen = useSelector(isAnyModalOpen);
 
@@ -57,22 +50,16 @@ export default function FeatureToast({
                     color={'blue'}
                     className='feature_toast__icon'
                 />
-                <div
-                    className='feature_toast__main_content'
-                >
-                    <div
-                        className='feature_toast__header_content'
-                    >
+                <div className='feature_toast__main_content'>
+                    <div className='feature_toast__header_content'>
                         <h3>{title}</h3>
-                        <WithTooltip
-                            title={formatMessage({id: 'feature_toast.tooltipCloseBtn', defaultMessage: 'Close'})}
-                        >
+                        <WithTooltip title={formatMessage({id: 'feature_toast.tooltipCloseBtn', defaultMessage: 'Close'})}>
                             <button
                                 className='btn btn-icon btn-sm'
                                 onClick={handleDismiss}
                                 aria-label={formatMessage({id: 'feature_toast.tooltipCloseBtn', defaultMessage: 'Close'})}
                             >
-                                <CloseIcon size={18}/>
+                                <CloseIcon size={18} />
                             </button>
                         </WithTooltip>
                     </div>

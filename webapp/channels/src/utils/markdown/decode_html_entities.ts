@@ -6,7 +6,6 @@
 // Hex entities (&#xNN;) and the full HTML5 named set are excluded to keep the surface area
 // minimal for React JSX rendering contexts (attachment titles, author names, footers).
 const HTML_ENTITY_DECODE_MAP: Record<string, string> = {
-
     // Numeric entities (decimal)
     '&#33;': '!', // Exclamation Mark
     '&#34;': '"', // Double Quote
@@ -47,7 +46,9 @@ const HTML_ENTITY_DECODE_MAP: Record<string, string> = {
 };
 
 const HTML_ENTITY_PATTERN = new RegExp(
-    Object.keys(HTML_ENTITY_DECODE_MAP).map((key) => RegExp.escape(key)).join('|'),
+    Object.keys(HTML_ENTITY_DECODE_MAP)
+        .map((key) => RegExp.escape(key))
+        .join('|'),
     'g',
 );
 

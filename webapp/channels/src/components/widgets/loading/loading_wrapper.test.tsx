@@ -24,31 +24,21 @@ describe('components/widgets/loading/LoadingWrapper', () => {
     });
 
     test('should show spinner without text when loading', () => {
-        render(
-            <LoadingWrapper loading={true}>
-                {'text'}
-            </LoadingWrapper>,
-        );
+        render(<LoadingWrapper loading={true}>{'text'}</LoadingWrapper>);
 
         expect(screen.getByTestId('loadingSpinner')).toBeInTheDocument();
         expect(screen.queryByText('text')).not.toBeInTheDocument();
     });
 
     test('should show content with children when not loading', () => {
-        render(
-            <LoadingWrapper loading={false}>
-                {'text'}
-            </LoadingWrapper>,
-        );
+        render(<LoadingWrapper loading={false}>{'text'}</LoadingWrapper>);
 
         expect(screen.queryByTestId('loadingSpinner')).not.toBeInTheDocument();
         expect(screen.getByText('text')).toBeInTheDocument();
     });
 
     test('should show nothing when not loading and no children', () => {
-        const {container} = render(
-            <LoadingWrapper loading={false}/>,
-        );
+        const {container} = render(<LoadingWrapper loading={false} />);
 
         expect(screen.queryByTestId('loadingSpinner')).not.toBeInTheDocument();
         expect(container).toBeEmptyDOMElement();

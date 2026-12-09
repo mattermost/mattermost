@@ -64,12 +64,11 @@ const SearchHint = (props: Props): JSX.Element => {
                                         href='https://mattermost.com/pl/mattermost-academy-search-training'
                                     >
                                         <span>{chunks}</span>
-                                        <i className='icon icon-lightbulb-outline'/>
+                                        <i className='icon icon-lightbulb-outline' />
                                     </ExternalLink>
                                 ),
                             }}
                         />
-
                     </div>
                     <div className='button-container'>
                         <button
@@ -78,25 +77,26 @@ const SearchHint = (props: Props): JSX.Element => {
                             onBlur={() => props.onElementBlur && props.onElementBlur()}
                             onFocus={() => props.onElementFocus && props.onElementFocus()}
                         >
-                            <i className='icon icon-message-text-outline'/>
+                            <i className='icon icon-message-text-outline' />
                             <FormattedMessage
                                 id='search_bar.usage.search_type_messages'
                                 defaultMessage='Messages'
                             />
                         </button>
-                        {isFilesSearchAvailable &&
+                        {isFilesSearchAvailable && (
                             <button
                                 className={classNames({highlighted: props.highlightedIndex === 1})}
                                 onClick={() => props.onSearchTypeSelected && props.onSearchTypeSelected('files')}
                                 onBlur={() => props.onElementBlur && props.onElementBlur()}
                                 onFocus={() => props.onElementFocus && props.onElementFocus()}
                             >
-                                <i className='icon icon-file-text-outline'/>
+                                <i className='icon icon-file-text-outline' />
                                 <FormattedMessage
                                     id='search_bar.usage.search_type_files'
                                     defaultMessage='Files'
                                 />
-                            </button>}
+                            </button>
+                        )}
                     </div>
                 </div>
             );
@@ -105,30 +105,30 @@ const SearchHint = (props: Props): JSX.Element => {
 
     return (
         <>
-            {props.withTitle && (!props.searchType) &&
+            {props.withTitle && !props.searchType && (
                 <h4 className='search-hint__title'>
                     <FormattedMessage
                         id='search_bar.usage.title'
                         defaultMessage='Search options'
                     />
                 </h4>
-            }
-            {props.withTitle && props.searchType === 'files' &&
+            )}
+            {props.withTitle && props.searchType === 'files' && (
                 <h4 className='search-hint__title'>
                     <FormattedMessage
                         id='search_bar.usage.title_files'
                         defaultMessage='File search options'
                     />
                 </h4>
-            }
-            {props.withTitle && props.searchType === 'messages' &&
+            )}
+            {props.withTitle && props.searchType === 'messages' && (
                 <h4 className='search-hint__title'>
                     <FormattedMessage
                         id='search_bar.usage.title_messages'
                         defaultMessage='Message search options'
                     />
                 </h4>
-            }
+            )}
             <ul
                 role='list'
                 className='search-hint__suggestions-list'
@@ -144,7 +144,9 @@ const SearchHint = (props: Props): JSX.Element => {
                         onMouseOver={() => handleOnOptionHover(optionIndex)}
                     >
                         <div className='search-hint__suggestion-list__flex-wrap'>
-                            <span className='search-hint__suggestion-list__label'>{option.additionalDisplay ? option.additionalDisplay : option.searchTerm}</span>
+                            <span className='search-hint__suggestion-list__label'>
+                                {option.additionalDisplay ? option.additionalDisplay : option.searchTerm}
+                            </span>
                         </div>
                         <div className='search-hint__suggestion-list__value'>
                             <FormattedMessage
@@ -152,7 +154,8 @@ const SearchHint = (props: Props): JSX.Element => {
                                 defaultMessage={option.message.defaultMessage}
                             />
                         </div>
-                    </li>))}
+                    </li>
+                ))}
             </ul>
         </>
     );

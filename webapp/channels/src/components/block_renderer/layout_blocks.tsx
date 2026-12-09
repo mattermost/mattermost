@@ -34,70 +34,70 @@ type BlockSwitchProps = {
 
 export const BlockSwitch = ({block, postId, onAction}: BlockSwitchProps) => {
     switch (block.type) {
-    case 'text':
-        return (
-            <TextBlock
-                block={block}
-                postId={postId}
-            />
-        );
-    case 'image':
-        return (
-            <ImageBlock
-                block={block}
-                postId={postId}
-            />
-        );
-    case 'divider':
-        return <DividerBlock/>;
-    case 'column_set':
-        return (
-            <ColumnSetBlock
-                block={block}
-                postId={postId}
-                onAction={onAction}
-            />
-        );
-    case 'container':
-        return (
-            <ContainerBlock
-                block={block}
-                postId={postId}
-                onAction={onAction}
-            />
-        );
-    case 'collapsible':
-        return (
-            <CollapsibleBlock
-                block={block}
-                postId={postId}
-                onAction={onAction}
-            />
-        );
-    case 'button':
-        return (
-            <ButtonElement
-                element={block}
-                onAction={onAction}
-            />
-        );
-    case 'static_select':
-        return (
-            <StaticSelectElement
-                element={block}
-                postId={postId}
-                onAction={onAction}
-            />
-        );
-    case 'fields':
-        return (
-            <FieldsBlock
-                block={block}
-                postId={postId}
-            />
-        );
-    default:
-        return null;
+        case 'text':
+            return (
+                <TextBlock
+                    block={block}
+                    postId={postId}
+                />
+            );
+        case 'image':
+            return (
+                <ImageBlock
+                    block={block}
+                    postId={postId}
+                />
+            );
+        case 'divider':
+            return <DividerBlock />;
+        case 'column_set':
+            return (
+                <ColumnSetBlock
+                    block={block}
+                    postId={postId}
+                    onAction={onAction}
+                />
+            );
+        case 'container':
+            return (
+                <ContainerBlock
+                    block={block}
+                    postId={postId}
+                    onAction={onAction}
+                />
+            );
+        case 'collapsible':
+            return (
+                <CollapsibleBlock
+                    block={block}
+                    postId={postId}
+                    onAction={onAction}
+                />
+            );
+        case 'button':
+            return (
+                <ButtonElement
+                    element={block}
+                    onAction={onAction}
+                />
+            );
+        case 'static_select':
+            return (
+                <StaticSelectElement
+                    element={block}
+                    postId={postId}
+                    onAction={onAction}
+                />
+            );
+        case 'fields':
+            return (
+                <FieldsBlock
+                    block={block}
+                    postId={postId}
+                />
+            );
+        default:
+            return null;
     }
 };
 
@@ -149,11 +149,14 @@ type ColumnBlockProps = {
 };
 
 const ColumnBlock = ({block, postId, onAction}: ColumnBlockProps) => {
-    const innerBlock = useMemo(() => ({
-        type: 'container' as const,
-        content: block.items,
-        ...(block.gap ? {gap: block.gap} : {}),
-    }), [block.items, block.gap]);
+    const innerBlock = useMemo(
+        () => ({
+            type: 'container' as const,
+            content: block.items,
+            ...(block.gap ? {gap: block.gap} : {}),
+        }),
+        [block.items, block.gap],
+    );
 
     if (!block.items || block.items.length === 0) {
         return null;
@@ -181,13 +184,7 @@ type ContainerBlockProps = {
     onAction: ActionHandler;
 };
 
-const MM_CONTAINER_ACCENT_SEMANTIC = new Set<MmContainerAccentSemantic>([
-    'default',
-    'primary',
-    'good',
-    'warning',
-    'danger',
-]);
+const MM_CONTAINER_ACCENT_SEMANTIC = new Set<MmContainerAccentSemantic>(['default', 'primary', 'good', 'warning', 'danger']);
 
 function isMmContainerSemanticAccent(accent: string): accent is MmContainerAccentSemantic {
     return MM_CONTAINER_ACCENT_SEMANTIC.has(accent as MmContainerAccentSemantic);
@@ -317,28 +314,40 @@ const CollapsibleBlock = ({block, postId, onAction}: CollapsibleBlockProps) => {
             setContentMaxHeight(inner.scrollHeight);
         });
     }, [collapsed]);
-    const handleHeaderBodyClick = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-        if (!isCollapsibleHeaderToggleClick(e)) {
-            return;
-        }
-        toggleCollapsed();
-    }, [toggleCollapsed]);
-    const handleContentTransitionEnd = useCallback((event: React.TransitionEvent<HTMLDivElement>) => {
-        if (event.propertyName !== 'max-height' || event.target !== event.currentTarget) {
-            return;
-        }
-        if (!collapsed) {
-            setContentMaxHeight(null);
-        }
-    }, [collapsed]);
-    const innerHeaderBlock = useMemo(() => ({
-        type: 'container' as const,
-        content: block.header,
-    }), [block.header]);
-    const innerContentBlock = useMemo(() => ({
-        type: 'container' as const,
-        content: block.content,
-    }), [block.content]);
+    const handleHeaderBodyClick = useCallback(
+        (e: React.MouseEvent<HTMLDivElement>) => {
+            if (!isCollapsibleHeaderToggleClick(e)) {
+                return;
+            }
+            toggleCollapsed();
+        },
+        [toggleCollapsed],
+    );
+    const handleContentTransitionEnd = useCallback(
+        (event: React.TransitionEvent<HTMLDivElement>) => {
+            if (event.propertyName !== 'max-height' || event.target !== event.currentTarget) {
+                return;
+            }
+            if (!collapsed) {
+                setContentMaxHeight(null);
+            }
+        },
+        [collapsed],
+    );
+    const innerHeaderBlock = useMemo(
+        () => ({
+            type: 'container' as const,
+            content: block.header,
+        }),
+        [block.header],
+    );
+    const innerContentBlock = useMemo(
+        () => ({
+            type: 'container' as const,
+            content: block.content,
+        }),
+        [block.content],
+    );
 
     if (!block.header || block.header.length === 0 || !block.content || block.content.length === 0) {
         return null;
@@ -362,7 +371,7 @@ const CollapsibleBlock = ({block, postId, onAction}: CollapsibleBlockProps) => {
                         className='mm-blocks-collapsible-header__chevron'
                         aria-hidden='true'
                     >
-                        <i className='icon icon-chevron-right'/>
+                        <i className='icon icon-chevron-right' />
                     </span>
                 </button>
                 {/* Chevron toggle is the keyboard-accessible control; body click expands/collapses for non-interactive header areas only. */}

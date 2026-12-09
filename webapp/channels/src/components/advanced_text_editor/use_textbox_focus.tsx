@@ -46,54 +46,60 @@ const useTextboxFocus = (
         return wysiwygRef?.current ?? textboxRef.current ?? null;
     }, [textboxRef, wysiwygRef]);
 
-    const focusTextbox = useCallback((keepFocus = false) => {
-        const composer = getComposer();
-        const postTextboxDisabled = !canPost;
-        if (composer && postTextboxDisabled) {
-            // Fixes Firefox bug which causes keyboard shortcuts to be ignored (MM-22482)
-            requestAnimationFrame(() => {
-                getComposer()?.blur();
-            });
-            return;
-        }
-        if (composer && (keepFocus || !UserAgent.isMobile())) {
-            // Focus immediately, so we capture any typed text.
-            composer.focus();
+    const focusTextbox = useCallback(
+        (keepFocus = false) => {
+            const composer = getComposer();
+            const postTextboxDisabled = !canPost;
+            if (composer && postTextboxDisabled) {
+                // Fixes Firefox bug which causes keyboard shortcuts to be ignored (MM-22482)
+                requestAnimationFrame(() => {
+                    getComposer()?.blur();
+                });
+                return;
+            }
+            if (composer && (keepFocus || !UserAgent.isMobile())) {
+                // Focus immediately, so we capture any typed text.
+                composer.focus();
 
-            // Also re-focus after the next animation frame, to work around issues where the RHS is "opening".
-            requestAnimationFrame(() => {
-                getComposer()?.focus();
-            });
-        }
-    }, [canPost, getComposer]);
+                // Also re-focus after the next animation frame, to work around issues where the RHS is "opening".
+                requestAnimationFrame(() => {
+                    getComposer()?.focus();
+                });
+            }
+        },
+        [canPost, getComposer],
+    );
 
-    const focusTextboxIfNecessary = useCallback((e: KeyboardEvent) => {
-        // Do not focus if the rhs is expanded and this is not the RHS
-        if (!isRHS && rhsExpanded) {
-            return;
-        }
+    const focusTextboxIfNecessary = useCallback(
+        (e: KeyboardEvent) => {
+            // Do not focus if the rhs is expanded and this is not the RHS
+            if (!isRHS && rhsExpanded) {
+                return;
+            }
 
-        // Do not focus if the rhs is not expanded and this is the RHS
-        if (isRHS && !rhsExpanded) {
-            return;
-        }
+            // Do not focus if the rhs is not expanded and this is the RHS
+            if (isRHS && !rhsExpanded) {
+                return;
+            }
 
-        // Do not focus the main textbox when the RHS is open as a hacky fix to avoid cursor jumping textbox sometimes
-        if (isRHS && rhsOpen && document.activeElement?.tagName === 'BODY') {
-            return;
-        }
+            // Do not focus the main textbox when the RHS is open as a hacky fix to avoid cursor jumping textbox sometimes
+            if (isRHS && rhsOpen && document.activeElement?.tagName === 'BODY') {
+                return;
+            }
 
-        // Bit of a hack to not steal focus from the channel switch modal if it's open
-        // This is a special case as the channel switch modal does not enforce focus like
-        // most modals do
-        if (document.getElementsByClassName('channel-switch-modal').length) {
-            return;
-        }
+            // Bit of a hack to not steal focus from the channel switch modal if it's open
+            // This is a special case as the channel switch modal does not enforce focus like
+            // most modals do
+            if (document.getElementsByClassName('channel-switch-modal').length) {
+                return;
+            }
 
-        if (shouldFocusMainTextbox(e, document.activeElement)) {
-            focusTextbox();
-        }
-    }, [focusTextbox, rhsExpanded, rhsOpen, isRHS]);
+            if (shouldFocusMainTextbox(e, document.activeElement)) {
+                focusTextbox();
+            }
+        },
+        [focusTextbox, rhsExpanded, rhsOpen, isRHS],
+    );
 
     // Register events for onkeydown
     useEffect(() => {

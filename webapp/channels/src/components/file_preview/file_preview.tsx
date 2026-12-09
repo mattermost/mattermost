@@ -103,7 +103,7 @@ export default class FilePreview extends React.PureComponent<Props> {
             } else if (type === FileTypes.IMAGE) {
                 let imageClassName = 'post-image';
 
-                if ((info.width && info.width < Constants.THUMBNAIL_WIDTH) && (info.height && info.height < Constants.THUMBNAIL_HEIGHT)) {
+                if (info.width && info.width < Constants.THUMBNAIL_WIDTH && info.height && info.height < Constants.THUMBNAIL_HEIGHT) {
                     imageClassName += ' small';
                 } else {
                     imageClassName += ' normal';
@@ -125,7 +125,7 @@ export default class FilePreview extends React.PureComponent<Props> {
                 );
             } else {
                 className += ' custom-file';
-                previewImage = <div className={'file-icon ' + Utils.getIconClassName(type)}/>;
+                previewImage = <div className={'file-icon ' + Utils.getIconClassName(type)} />;
             }
 
             if (this.props.compactMode) {
@@ -147,11 +147,7 @@ export default class FilePreview extends React.PureComponent<Props> {
                     </a>
                 );
             } else {
-                thumbnailWrap = (
-                    <div className='post-image__thumbnail'>
-                        {previewImage}
-                    </div>
-                );
+                thumbnailWrap = <div className='post-image__thumbnail'>{previewImage}</div>;
             }
 
             previews.push(
@@ -176,14 +172,8 @@ export default class FilePreview extends React.PureComponent<Props> {
                                     compactDisplay={this.props.compactMode}
                                     canDownload={false}
                                 />
-                                {info.extension && (
-                                    <span className='post-image__type'>
-                                        {info.extension.toUpperCase()}
-                                    </span>
-                                )}
-                                <span className='post-image__size'>
-                                    {Utils.fileSizeToString(info.size)}
-                                </span>
+                                {info.extension && <span className='post-image__type'>{info.extension.toUpperCase()}</span>}
+                                <span className='post-image__size'>{Utils.fileSizeToString(info.size)}</span>
                             </div>
                         </div>
                         <div>
@@ -193,7 +183,7 @@ export default class FilePreview extends React.PureComponent<Props> {
                                     data-testid='file-preview-remove'
                                     onClick={this.handleRemove.bind(this, info.id)}
                                 >
-                                    <i className='icon icon-close'/>
+                                    <i className='icon icon-close' />
                                 </a>
                             )}
 
@@ -202,10 +192,8 @@ export default class FilePreview extends React.PureComponent<Props> {
                                     title={this.props.disabledRemoveTooltip}
                                     isVertical={true}
                                 >
-                                    <span
-                                        className={classNames('file-preview__remove file-preview__remove--disabled', {compact: this.props.compactMode})}
-                                    >
-                                        <i className='icon icon-close'/>
+                                    <span className={classNames('file-preview__remove file-preview__remove--disabled', {compact: this.props.compactMode})}>
+                                        <i className='icon icon-close' />
                                     </span>
                                 </WithTooltip>
                             )}

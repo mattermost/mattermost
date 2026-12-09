@@ -202,7 +202,6 @@ export type ViewsState = {
     };
 
     productRail: {
-
         // Which channel list the LHS shows while the product rail is on and a plugin registers boards.
         section: ProductRailSection;
 

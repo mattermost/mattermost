@@ -19,7 +19,7 @@ const LDAPExpandableSetting = (props: ExpandableSettingProps) => {
     const [expanded, setExpanded] = useState(false);
 
     if (!props.schema || !props.setting.key || props.setting.type !== SettingsTypes.TYPE_EXPANDABLE_SETTING) {
-        return (<></>);
+        return <></>;
     }
 
     const toggleExpanded = (e: React.MouseEvent) => {
@@ -45,16 +45,14 @@ const LDAPExpandableSetting = (props: ExpandableSettingProps) => {
                 >
                     {label}
                 </button>
-                <i className={`fa fa-caret-right ldap-expandable-arrow ${expanded ? 'open' : ''}`}/>
+                <i className={`fa fa-caret-right ldap-expandable-arrow ${expanded ? 'open' : ''}`} />
             </div>
             <div
                 id={contentId}
                 className={`ldap-expandable-section-content ${expanded ? 'expanded' : ''}`}
             >
                 {settings.map((setting: LDAPDefinitionSetting, index: number) => (
-                    <div key={setting.key || `setting-${index}`}>
-                        {props.buildSettingFunction(setting)}
-                    </div>
+                    <div key={setting.key || `setting-${index}`}>{props.buildSettingFunction(setting)}</div>
                 ))}
             </div>
         </div>

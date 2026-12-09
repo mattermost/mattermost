@@ -10,7 +10,6 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import './alert_tag.scss';
 
 export type AlertTagProps = {
-
     text: string;
 
     className?: string;
@@ -30,15 +29,7 @@ export type AlertTagProps = {
  * A tag component used for displaying alert information
  * Optionally includes tooltip functionality when tooltipTitle is provided
  */
-const AlertTag: React.FC<AlertTagProps> = ({
-    text,
-    className,
-    onClick,
-    variant = 'default',
-    size = 'medium',
-    testId,
-    tooltipTitle,
-}) => {
+const AlertTag: React.FC<AlertTagProps> = ({text, className, onClick, variant = 'default', size = 'medium', testId, tooltipTitle}) => {
     // Determine which element to use based on whether onClick is provided
     const TagElement = onClick ? 'button' : 'span';
 
@@ -65,13 +56,7 @@ const AlertTag: React.FC<AlertTagProps> = ({
 
     // If tooltipTitle is provided, wrap the tag with WithTooltip
     if (tooltipTitle) {
-        return (
-            <WithTooltip
-                title={tooltipTitle}
-            >
-                {tagElement}
-            </WithTooltip>
-        );
+        return <WithTooltip title={tooltipTitle}>{tagElement}</WithTooltip>;
     }
 
     // Otherwise, just return the tag

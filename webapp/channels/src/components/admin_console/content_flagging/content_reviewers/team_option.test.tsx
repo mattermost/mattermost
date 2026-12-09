@@ -85,7 +85,7 @@ describe('TeamOptionComponent', () => {
     });
 
     it('should render team option with team icon and display name', () => {
-        renderWithContext(<TeamOptionComponent {...mockProps}/>);
+        renderWithContext(<TeamOptionComponent {...mockProps} />);
 
         expect(screen.queryAllByText('Test Team')).toHaveLength(2);
         expect(screen.getByTestId('team-icon')).toBeInTheDocument();
@@ -95,14 +95,14 @@ describe('TeamOptionComponent', () => {
     });
 
     it('should call imageURLForTeam with correct team data', () => {
-        renderWithContext(<TeamOptionComponent {...mockProps}/>);
+        renderWithContext(<TeamOptionComponent {...mockProps} />);
 
         expect(Utils.imageURLForTeam).toHaveBeenCalledWith(mockTeam);
         expect(Utils.imageURLForTeam).toHaveBeenCalledTimes(1);
     });
 
     it('should apply CSS class and inner props correctly', () => {
-        renderWithContext(<TeamOptionComponent {...mockProps}/>);
+        renderWithContext(<TeamOptionComponent {...mockProps} />);
 
         const container = screen.queryAllByText('Test Team')[0].closest('.TeamOptionComponent');
         expect(container).toBeInTheDocument();
@@ -115,7 +115,7 @@ describe('TeamOptionComponent', () => {
             data: null,
         } as unknown as OptionProps<AutocompleteOptionType<Team>, true>;
 
-        const {container} = renderWithContext(<TeamOptionComponent {...propsWithNullData}/>);
+        const {container} = renderWithContext(<TeamOptionComponent {...propsWithNullData} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -125,7 +125,7 @@ describe('TeamOptionComponent', () => {
             data: undefined,
         } as unknown as OptionProps<AutocompleteOptionType<Team>, true>;
 
-        const {container} = renderWithContext(<TeamOptionComponent {...propsWithUndefinedData}/>);
+        const {container} = renderWithContext(<TeamOptionComponent {...propsWithUndefinedData} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -139,7 +139,7 @@ describe('TeamOptionComponent', () => {
             },
         } as unknown as OptionProps<AutocompleteOptionType<Team>, true>;
 
-        const {container} = renderWithContext(<TeamOptionComponent {...propsWithNullRaw}/>);
+        const {container} = renderWithContext(<TeamOptionComponent {...propsWithNullRaw} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -153,7 +153,7 @@ describe('TeamOptionComponent', () => {
             },
         } as unknown as OptionProps<AutocompleteOptionType<Team>, true>;
 
-        const {container} = renderWithContext(<TeamOptionComponent {...propsWithUndefinedRaw}/>);
+        const {container} = renderWithContext(<TeamOptionComponent {...propsWithUndefinedRaw} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -172,7 +172,7 @@ describe('TeamOptionComponent', () => {
             },
         } as unknown as OptionProps<AutocompleteOptionType<Team>, true>;
 
-        renderWithContext(<TeamOptionComponent {...propsWithPrivateTeam}/>);
+        renderWithContext(<TeamOptionComponent {...propsWithPrivateTeam} />);
 
         expect(screen.queryAllByText('Private Team')[0]).toBeInTheDocument();
         expect(Utils.imageURLForTeam).toHaveBeenCalledWith(privateTeam);

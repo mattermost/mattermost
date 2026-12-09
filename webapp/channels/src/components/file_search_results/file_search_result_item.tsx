@@ -30,10 +30,7 @@ type State = {
     keepOpen: boolean;
 };
 
-const FILE_TOOLTIP_RANGES = [
-    RelativeRanges.TODAY_TITLE_CASE,
-    RelativeRanges.YESTERDAY_TITLE_CASE,
-];
+const FILE_TOOLTIP_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.YESTERDAY_TITLE_CASE];
 
 export default class FileSearchResultItem extends React.PureComponent<Props, State> {
     public constructor(props: Props) {
@@ -61,16 +58,18 @@ export default class FileSearchResultItem extends React.PureComponent<Props, Sta
     private renderPluginItems = () => {
         const {fileInfo} = this.props;
 
-        const pluginItems = this.props.pluginMenuItems?.filter((item) => item?.match(fileInfo)).map((item) => {
-            return (
-                <Menu.ItemAction
-                    id={item.id + '_pluginmenuitem'}
-                    key={item.id + '_pluginmenuitem'}
-                    onClick={() => item.action?.(fileInfo)}
-                    text={item.text}
-                />
-            );
-        });
+        const pluginItems = this.props.pluginMenuItems
+            ?.filter((item) => item?.match(fileInfo))
+            .map((item) => {
+                return (
+                    <Menu.ItemAction
+                        id={item.id + '_pluginmenuitem'}
+                        key={item.id + '_pluginmenuitem'}
+                        onClick={() => item.action?.(fileInfo)}
+                        text={item.text}
+                    />
+                );
+            });
 
         if (!pluginItems?.length) {
             return null;
@@ -128,7 +127,7 @@ export default class FileSearchResultItem extends React.PureComponent<Props, Sta
                     className={'FileSearchResultItem' + (this.state.keepOpen ? ' keep-open' : '')}
                     onClick={this.showPreview}
                 >
-                    <FileThumbnail fileInfo={fileInfo}/>
+                    <FileThumbnail fileInfo={fileInfo} />
                     <div className='fileData'>
                         <div className='fileDataName'>{fileInfo.name}</div>
                         <div className='fileMetadata'>
@@ -147,9 +146,7 @@ export default class FileSearchResultItem extends React.PureComponent<Props, Sta
                         </div>
                     </div>
                     {this.props.fileInfo.post_id && (
-                        <WithTooltip
-                            title={defineMessage({id: 'file_search_result_item.more_actions', defaultMessage: 'More Actions'})}
-                        >
+                        <WithTooltip title={defineMessage({id: 'file_search_result_item.more_actions', defaultMessage: 'More Actions'})}>
                             <MenuWrapper
                                 onToggle={this.keepOpen}
                                 stopPropagationOnToggle={true}
@@ -158,7 +155,7 @@ export default class FileSearchResultItem extends React.PureComponent<Props, Sta
                                     href='#'
                                     className='action-icon dots-icon btn btn-icon btn-sm'
                                 >
-                                    <i className='icon icon-dots-vertical'/>
+                                    <i className='icon icon-dots-vertical' />
                                 </a>
                                 <Menu
                                     ariaLabel={'file menu'}
@@ -179,15 +176,13 @@ export default class FileSearchResultItem extends React.PureComponent<Props, Sta
                             </MenuWrapper>
                         </WithTooltip>
                     )}
-                    <WithTooltip
-                        title={defineMessage({id: 'file_search_result_item.download', defaultMessage: 'Download'})}
-                    >
+                    <WithTooltip title={defineMessage({id: 'file_search_result_item.download', defaultMessage: 'Download'})}>
                         <a
                             className='action-icon download-icon btn btn-icon btn-sm'
                             href={getFileDownloadUrl(fileInfo.id)}
                             onClick={this.stopPropagation}
                         >
-                            <i className='icon icon-download-outline'/>
+                            <i className='icon icon-download-outline' />
                         </a>
                     </WithTooltip>
                 </button>

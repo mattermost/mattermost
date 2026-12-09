@@ -38,31 +38,34 @@ export function useSessionAttributeEdits(serverFields: SessionAttributeField[]):
     const [saving, setSaving] = useState(false);
     const [serverError, setServerError] = useState<string | null>(null);
 
-    const stage = useCallback((fieldId: string, partial: StagedAttrs) => {
-        const serverField = serverFields.find((f) => f.id === fieldId);
-        if (!serverField) {
-            return;
-        }
-        const serverAttrs = getSessionAttrs(serverField);
+    const stage = useCallback(
+        (fieldId: string, partial: StagedAttrs) => {
+            const serverField = serverFields.find((f) => f.id === fieldId);
+            if (!serverField) {
+                return;
+            }
+            const serverAttrs = getSessionAttrs(serverField);
 
-        setPending((prev) => {
-            const nextField: StagedAttrs = {...prev[fieldId], ...partial};
+            setPending((prev) => {
+                const nextField: StagedAttrs = {...prev[fieldId], ...partial};
 
-            for (const key of TUNABLE_KEYS) {
-                if (key in nextField && nextField[key] === serverAttrs[key]) {
-                    delete nextField[key];
+                for (const key of TUNABLE_KEYS) {
+                    if (key in nextField && nextField[key] === serverAttrs[key]) {
+                        delete nextField[key];
+                    }
                 }
-            }
 
-            const next = {...prev};
-            if (Object.keys(nextField).length === 0) {
-                delete next[fieldId];
-            } else {
-                next[fieldId] = nextField;
-            }
-            return next;
-        });
-    }, [serverFields]);
+                const next = {...prev};
+                if (Object.keys(nextField).length === 0) {
+                    delete next[fieldId];
+                } else {
+                    next[fieldId] = nextField;
+                }
+                return next;
+            });
+        },
+        [serverFields],
+    );
 
     const cancel = useCallback(() => {
         setPending({});
@@ -78,9 +81,9 @@ export function useSessionAttributeEdits(serverFields: SessionAttributeField[]):
         setSaving(true);
         setServerError(null);
 
-        const results = await Promise.allSettled(entries.map(([id, attrs]) =>
-            dispatch(patchPropertyField(SESSION_ATTRIBUTES_GROUP_ID, SESSION_ATTRIBUTES_OBJECT_TYPE, id, {attrs})),
-        ));
+        const results = await Promise.allSettled(
+            entries.map(([id, attrs]) => dispatch(patchPropertyField(SESSION_ATTRIBUTES_GROUP_ID, SESSION_ATTRIBUTES_OBJECT_TYPE, id, {attrs}))),
+        );
 
         const saved: PendingMap = {};
         let failed = false;
@@ -123,13 +126,17 @@ export function useSessionAttributeEdits(serverFields: SessionAttributeField[]):
         setSaving(false);
     }, [pending, dispatch]);
 
-    const merged = useMemo<SessionAttributeField[]>(() => serverFields.map((f) => {
-        const p = pending[f.id];
-        if (!p) {
-            return f;
-        }
-        return {...f, attrs: {...f.attrs, ...p}};
-    }), [serverFields, pending]);
+    const merged = useMemo<SessionAttributeField[]>(
+        () =>
+            serverFields.map((f) => {
+                const p = pending[f.id];
+                if (!p) {
+                    return f;
+                }
+                return {...f, attrs: {...f.attrs, ...p}};
+            }),
+        [serverFields, pending],
+    );
 
     const hasChanges = Object.keys(pending).length > 0;
 

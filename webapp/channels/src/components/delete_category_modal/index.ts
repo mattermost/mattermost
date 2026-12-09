@@ -11,9 +11,12 @@ import DeleteCategoryModal from './delete_category_modal';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            deleteCategory,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                deleteCategory,
+            },
+            dispatch,
+        ),
     };
 }
 

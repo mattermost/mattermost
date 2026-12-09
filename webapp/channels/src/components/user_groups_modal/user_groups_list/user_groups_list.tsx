@@ -45,18 +45,7 @@ export type Props = {
 };
 
 const UserGroupsList = (props: Props) => {
-    const {
-        groups,
-        searchTerm,
-        loading,
-        groupPermissionsMap,
-        hasNextPage,
-        loadMoreGroups,
-        backButtonAction,
-        onExited,
-        actions,
-        onToggle,
-    } = props;
+    const {groups, searchTerm, loading, groupPermissionsMap, hasNextPage, loadMoreGroups, backButtonAction, onExited, actions, onToggle} = props;
 
     const infiniteLoaderRef = useRef<InfiniteLoader | null>(null);
     const variableSizeListRef = useRef<VariableSizeList | null>(null);
@@ -90,28 +79,37 @@ const UserGroupsList = (props: Props) => {
         return !hasNextPage || index < groups.length;
     };
 
-    const archiveGroup = useCallback(async (groupId: string) => {
-        await actions.archiveGroup(groupId);
-    }, [actions.archiveGroup]);
+    const archiveGroup = useCallback(
+        async (groupId: string) => {
+            await actions.archiveGroup(groupId);
+        },
+        [actions.archiveGroup],
+    );
 
-    const restoreGroup = useCallback(async (groupId: string) => {
-        await actions.restoreGroup(groupId);
-    }, [actions.restoreGroup]);
+    const restoreGroup = useCallback(
+        async (groupId: string) => {
+            await actions.restoreGroup(groupId);
+        },
+        [actions.restoreGroup],
+    );
 
-    const goToViewGroupModal = useCallback((group: Group) => {
-        actions.openModal({
-            modalId: ModalIdentifiers.VIEW_USER_GROUP,
-            dialogType: ViewUserGroupModal,
-            dialogProps: {
-                groupId: group.id,
-                backButtonCallback: backButtonAction,
-                backButtonAction: () => {
-                    goToViewGroupModal(group);
+    const goToViewGroupModal = useCallback(
+        (group: Group) => {
+            actions.openModal({
+                modalId: ModalIdentifiers.VIEW_USER_GROUP,
+                dialogType: ViewUserGroupModal,
+                dialogProps: {
+                    groupId: group.id,
+                    backButtonCallback: backButtonAction,
+                    backButtonAction: () => {
+                        goToViewGroupModal(group);
+                    },
                 },
-            },
-        });
-        onExited();
-    }, [actions.openModal, onExited, backButtonAction]);
+            });
+            onExited();
+        },
+        [actions.openModal, onExited, backButtonAction],
+    );
 
     const Item = ({index, style}: ListChildComponentProps) => {
         if (isItemLoaded(index)) {
@@ -133,14 +131,12 @@ const UserGroupsList = (props: Props) => {
                     aria-label={formatMessage({id: 'user_groups_list.groupAriaLabel', defaultMessage: '{group_name} group'}, {group_name: group.display_name})}
                 >
                     <span className='group-display-name'>
-                        {
-                            group.delete_at > 0 &&
-                            <ArchiveOutlineIcon size={16}/>
-                        }
+                        {group.delete_at > 0 && <ArchiveOutlineIcon size={16} />}
                         {group.display_name}
                     </span>
                     <span className='group-name'>
-                        {'@'}{group.name}
+                        {'@'}
+                        {group.name}
                     </span>
                     <div className='group-member-count'>
                         <FormattedMessage
@@ -156,7 +152,7 @@ const UserGroupsList = (props: Props) => {
                             menuButton={{
                                 id: `customWrapper-${group.id}`,
                                 as: GroupActionsMenuTrigger,
-                                children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                                children: <Icon glyph={<DotsVerticalIcon />} />,
                                 'aria-label': menuLabel,
                             }}
                             menuButtonTooltip={{
@@ -180,9 +176,9 @@ const UserGroupsList = (props: Props) => {
                                         defaultMessage='View Group'
                                     />
                                 }
-                                leadingElement={<AccountMultipleOutlineIcon size={18}/>}
+                                leadingElement={<AccountMultipleOutlineIcon size={18} />}
                             />
-                            <Menu.Separator/>
+                            <Menu.Separator />
                             {groupPermissionsMap[group.id].can_delete && (
                                 <Menu.Item
                                     id='archive-group'
@@ -195,7 +191,7 @@ const UserGroupsList = (props: Props) => {
                                             defaultMessage='Archive Group'
                                         />
                                     }
-                                    leadingElement={<ArchiveOutlineIcon size={18}/>}
+                                    leadingElement={<ArchiveOutlineIcon size={18} />}
                                     isDestructive={true}
                                 />
                             )}
@@ -211,7 +207,7 @@ const UserGroupsList = (props: Props) => {
                                             defaultMessage='Restore Group'
                                         />
                                     }
-                                    leadingElement={<RestoreIcon size={18}/>}
+                                    leadingElement={<RestoreIcon size={18} />}
                                 />
                             )}
                         </Menu.Container>
@@ -220,7 +216,7 @@ const UserGroupsList = (props: Props) => {
             );
         }
         if (loading) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
         return null;
     };
@@ -235,7 +231,7 @@ const UserGroupsList = (props: Props) => {
                     variant={NoResultsVariant.ChannelSearch}
                     titleValues={{channelName: `${searchTerm}`}}
                 />
-                <ADLDAPUpsellBanner/>
+                <ADLDAPUpsellBanner />
             </div>
         );
     }
@@ -261,9 +257,10 @@ const UserGroupsList = (props: Props) => {
                         width={'100%'}
                     >
                         {Item}
-                    </VariableSizeList>)}
+                    </VariableSizeList>
+                )}
             </InfiniteLoader>
-            <ADLDAPUpsellBanner/>
+            <ADLDAPUpsellBanner />
         </div>
     );
 };

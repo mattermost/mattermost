@@ -16,14 +16,7 @@ type Props = {
     onChange?: React.ChangeEventHandler<HTMLInputElement>;
 };
 
-const GroupProfile = ({
-    name,
-    title,
-    customID,
-    isDisabled,
-    showAtMention,
-    onChange,
-}: Props) => (
+const GroupProfile = ({name, title, customID, isDisabled, showAtMention, onChange}: Props) => (
     <div
         className='group-profile form-horizontal'
         id={customID}
@@ -33,7 +26,7 @@ const GroupProfile = ({
                 className='control-label col-sm-4'
                 htmlFor={customID + 'Input'}
             >
-                <FormattedMessage {...title}/>
+                <FormattedMessage {...title} />
             </label>
             <div className='col-sm-8'>
                 <div className='icon-over-input'>

@@ -31,14 +31,17 @@ export default function ResetToDefaultButton(props: Props) {
     const areDesktopNotificationsSameAsDefault = useMemo(() => {
         const isNotifyMeAboutSame = props.userNotifyProps.desktop === props.userSelectedChannelNotifyProps.desktop;
         const isThreadReplyNotificationsSame = props.userNotifyProps.desktop_threads === props.userSelectedChannelNotifyProps.desktop_threads;
-        const isSoundSame = convertDesktopSoundNotifyPropFromUserToDesktop(props.userNotifyProps.desktop_sound) === props.userSelectedChannelNotifyProps.desktop_sound;
+        const isSoundSame =
+            convertDesktopSoundNotifyPropFromUserToDesktop(props.userNotifyProps.desktop_sound) === props.userSelectedChannelNotifyProps.desktop_sound;
 
         let isNotificationSoundSame = false;
         if (props.userNotifyProps.desktop_notification_sound) {
             isNotificationSoundSame = props.userNotifyProps.desktop_notification_sound === props.userSelectedChannelNotifyProps.desktop_notification_sound;
         } else {
             // It could happen that the notification sound is not set in the user's notify props. That case we should assume its the Bing sound.
-            isNotificationSoundSame = props.userSelectedChannelNotifyProps.desktop_notification_sound === notificationSoundKeys[0] as ChannelNotifyProps['desktop_notification_sound'];
+            isNotificationSoundSame =
+                props.userSelectedChannelNotifyProps.desktop_notification_sound ===
+                (notificationSoundKeys[0] as ChannelNotifyProps['desktop_notification_sound']);
         }
 
         return isNotifyMeAboutSame && isThreadReplyNotificationsSame && isSoundSame && isNotificationSoundSame;
@@ -109,8 +112,12 @@ export function resetChannelsNotificationToUsersDefault(userNotifyProps: UserNot
         return {
             desktop: userNotifyProps.desktop,
             desktop_threads: userNotifyProps?.desktop_threads ?? NotificationLevels.ALL,
-            desktop_sound: userNotifyProps && userNotifyProps.desktop_sound ? convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps.desktop_sound) : DesktopSound.ON,
-            desktop_notification_sound: userNotifyProps?.desktop_notification_sound ?? notificationSoundKeys[0] as ChannelNotifyProps['desktop_notification_sound'],
+            desktop_sound:
+                userNotifyProps && userNotifyProps.desktop_sound
+                    ? convertDesktopSoundNotifyPropFromUserToDesktop(userNotifyProps.desktop_sound)
+                    : DesktopSound.ON,
+            desktop_notification_sound:
+                userNotifyProps?.desktop_notification_sound ?? (notificationSoundKeys[0] as ChannelNotifyProps['desktop_notification_sound']),
         };
     }
 

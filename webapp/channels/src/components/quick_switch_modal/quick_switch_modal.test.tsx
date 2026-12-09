@@ -269,8 +269,8 @@ describe('components/QuickSwitchModal', () => {
             renderWithContext(
                 <IntlProvider locale='en'>
                     <>
-                        <ChannelNavigator {...channelNavigatorProps}/>
-                        <QuickSwitchModal {...baseProps}/>
+                        <ChannelNavigator {...channelNavigatorProps} />
+                        <QuickSwitchModal {...baseProps} />
                     </>
                 </IntlProvider>,
             );

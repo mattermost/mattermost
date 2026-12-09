@@ -29,29 +29,32 @@ const ChannelHeaderTitleFavorite = () => {
     const isInManagedCategory = useSelector((state: GlobalState) => (channel ? isChannelInManagedCategory(state, channel.id) : false));
     const favIconRef = useRef<HTMLButtonElement>(null);
 
-    const toggleFavoriteCallback = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-        e.stopPropagation();
-        if (!channel) {
-            return;
-        }
-        if (isFavorite) {
-            dispatch(unfavoriteChannel(channel.id));
-        } else {
-            dispatch(favoriteChannel(channel.id));
-        }
-        requestAnimationFrame(() => {
-            if (favIconRef.current) {
-                document.dispatchEvent(
-                    new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
-                        detail: {
-                            target: favIconRef.current,
-                            keyboardOnly: false,
-                        },
-                    }),
-                );
+    const toggleFavoriteCallback = useCallback(
+        (e: React.MouseEvent<HTMLButtonElement>) => {
+            e.stopPropagation();
+            if (!channel) {
+                return;
             }
-        });
-    }, [isFavorite, channel, dispatch]);
+            if (isFavorite) {
+                dispatch(unfavoriteChannel(channel.id));
+            } else {
+                dispatch(favoriteChannel(channel.id));
+            }
+            requestAnimationFrame(() => {
+                if (favIconRef.current) {
+                    document.dispatchEvent(
+                        new CustomEvent<A11yFocusEventDetail>(A11yCustomEventTypes.FOCUS, {
+                            detail: {
+                                target: favIconRef.current,
+                                keyboardOnly: false,
+                            },
+                        }),
+                    );
+                }
+            });
+        },
+        [isFavorite, channel, dispatch],
+    );
 
     if (!channel || channelIsArchived) {
         return null;
@@ -74,29 +77,29 @@ const ChannelHeaderTitleFavorite = () => {
     } else {
         title = (
             <>
-                {!isFavorite &&
+                {!isFavorite && (
                     <FormattedMessage
                         id='channelHeader.addToFavorites'
                         defaultMessage='Add to Favorites'
-                    />}
-                {isFavorite &&
+                    />
+                )}
+                {isFavorite && (
                     <FormattedMessage
                         id='channelHeader.removeFromFavorites'
                         defaultMessage='Remove from Favorites'
-                    />}
+                    />
+                )}
             </>
         );
     }
 
     return (
-        <WithTooltip
-            title={title}
-        >
+        <WithTooltip title={title}>
             <IconButton
                 id='toggleFavorite'
                 size='small'
                 className={classNames('channel-header__favorites', {active: isFavorite, inactive: !isFavorite})}
-                icon={<Icon glyph={isFavorite ? <StarIcon/> : <StarOutlineIcon/>}/>}
+                icon={<Icon glyph={isFavorite ? <StarIcon /> : <StarOutlineIcon />} />}
                 onClick={toggleFavoriteCallback}
                 aria-label={ariaLabel}
                 ref={favIconRef}

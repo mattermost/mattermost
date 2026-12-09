@@ -27,7 +27,7 @@ describe('components/admin_console/blockable_link/BlockableLink', () => {
     test('should render properly', () => {
         render(
             <MemoryRouter>
-                <BlockableLink {...defaultProps}/>
+                <BlockableLink {...defaultProps} />
             </MemoryRouter>,
         );
 
@@ -38,7 +38,7 @@ describe('components/admin_console/blockable_link/BlockableLink', () => {
     test('should navigate directly when not blocked', async () => {
         render(
             <MemoryRouter>
-                <BlockableLink {...defaultProps}/>
+                <BlockableLink {...defaultProps} />
             </MemoryRouter>,
         );
 
@@ -54,7 +54,7 @@ describe('components/admin_console/blockable_link/BlockableLink', () => {
 
         render(
             <MemoryRouter>
-                <BlockableLink {...blockedProps}/>
+                <BlockableLink {...blockedProps} />
             </MemoryRouter>,
         );
 
@@ -70,7 +70,7 @@ describe('components/admin_console/blockable_link/BlockableLink', () => {
 
         render(
             <MemoryRouter>
-                <BlockableLink {...onClickProps}/>
+                <BlockableLink {...onClickProps} />
             </MemoryRouter>,
         );
 
@@ -88,7 +88,7 @@ describe('components/admin_console/blockable_link/BlockableLink', () => {
 
         render(
             <MemoryRouter>
-                <BlockableLink {...customProps}/>
+                <BlockableLink {...customProps} />
             </MemoryRouter>,
         );
 

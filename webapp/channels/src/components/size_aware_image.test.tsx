@@ -51,7 +51,7 @@ describe('components/SizeAwareImage', () => {
     };
 
     test('should render a placeholder when first mounted with dimensions and hide the image until it loads', () => {
-        const {container} = renderWithContext(<SizeAwareImage {...baseProps}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...baseProps} />, state);
 
         // The placeholder is an <img> whose SVG data URI reserves the image's dimensions until it loads
         const placeholder = container.querySelector('.image-loading__container > img.image-loading__placeholder');
@@ -69,7 +69,7 @@ describe('components/SizeAwareImage', () => {
     });
 
     test('img should have inherited class name from prop', () => {
-        renderWithContext(<SizeAwareImage {...{...baseProps, className: 'imgClass'}}/>, state);
+        renderWithContext(<SizeAwareImage {...{...baseProps, className: 'imgClass'}} />, state);
 
         const img = screen.getByRole('img', {hidden: true});
         expect(img?.className).toEqual('imgClass');
@@ -81,7 +81,7 @@ describe('components/SizeAwareImage', () => {
             showLoader: true,
         };
 
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
         expect(container.querySelector('.file__image-loading')).not.toBeNull();
     });
 
@@ -97,7 +97,7 @@ describe('components/SizeAwareImage', () => {
             }),
         };
 
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
 
         // Only the dimension-reserving placeholder is rendered, using an empty SVG data URI
         // rather than the mini preview, and no actual image content is shown.
@@ -111,7 +111,7 @@ describe('components/SizeAwareImage', () => {
 
     test('should give the placeholder the natural size of the image so CSS scales it like the real image', () => {
         const dimensions = {width: 3664, height: 2443};
-        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, dimensions}}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, dimensions}} />, state);
 
         const placeholder = container.querySelector('img.image-loading__placeholder') as HTMLElement;
         expect(placeholder.style.containIntrinsicSize).toEqual('3664px 2443px');
@@ -123,7 +123,7 @@ describe('components/SizeAwareImage', () => {
 
     test('should give the placeholder the same explicit size as the real image', () => {
         const dimensions = {width: 1200, height: 300};
-        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, dimensions, width: '200', height: '50'}}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, dimensions, width: '200', height: '50'}} />, state);
 
         const placeholder = container.querySelector('img.image-loading__placeholder') as HTMLElement;
         const realImage = screen.getByRole('img', {hidden: true});
@@ -135,7 +135,7 @@ describe('components/SizeAwareImage', () => {
 
     test('should give the placeholder only the explicit width so its height follows the aspect ratio like the real image', () => {
         const dimensions = {width: 1200, height: 300};
-        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, dimensions, width: '300'}}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, dimensions, width: '300'}} />, state);
 
         const placeholder = container.querySelector('img.image-loading__placeholder') as HTMLElement;
         expect(placeholder).toHaveAttribute('width', '300');
@@ -145,7 +145,7 @@ describe('components/SizeAwareImage', () => {
 
     test('should apply the style prop to both the placeholder and the real image so their size caps match', () => {
         const style = {width: 'auto', height: 'auto', maxWidth: 204, maxHeight: 120, aspectRatio: '1'};
-        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, style}}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, style}} />, state);
 
         const placeholder = container.querySelector('img.image-loading__placeholder') as HTMLElement;
         expect(placeholder).toHaveStyle({maxWidth: '204px', maxHeight: '120px', width: 'auto', height: 'auto'});
@@ -168,7 +168,7 @@ describe('components/SizeAwareImage', () => {
         };
 
         // The component initially has loaded=false and error=false, so mini preview should show
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
 
         // The mini preview has a fixed size, so it's drawn over the placeholder rather than used to size it
         const placeholder = container.querySelector('.image-loading__container img') as HTMLElement;
@@ -189,7 +189,7 @@ describe('components/SizeAwareImage', () => {
             }),
         };
 
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
 
         const placeholder = container.querySelector('img.image-loading__placeholder') as HTMLElement;
         expect(placeholder.getAttribute('src')).toContain(encodeURIComponent('viewBox="0 0 300 200"'));
@@ -197,7 +197,7 @@ describe('components/SizeAwareImage', () => {
     });
 
     test('should leave display to CSS in loaded state', async () => {
-        const {container} = renderWithContext(<SizeAwareImage {...baseProps}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...baseProps} />, state);
 
         const img = screen.getByRole('img', {hidden: true}) as HTMLImageElement;
         await simulateImageLoad(img, 300, 200);
@@ -212,7 +212,7 @@ describe('components/SizeAwareImage', () => {
         const props = {...baseProps};
         Reflect.deleteProperty(props, 'dimensions');
 
-        renderWithContext(<SizeAwareImage {...props}/>, state);
+        renderWithContext(<SizeAwareImage {...props} />, state);
 
         // Initially error is false, so image should render with src
         const img = screen.getByRole('img', {hidden: true});
@@ -223,7 +223,7 @@ describe('components/SizeAwareImage', () => {
         const height = 123;
         const width = 1234;
 
-        const {container} = renderWithContext(<SizeAwareImage {...baseProps}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...baseProps} />, state);
 
         const img = screen.getByRole('img', {hidden: true}) as HTMLImageElement;
         await simulateImageLoad(img, width, height);
@@ -235,7 +235,7 @@ describe('components/SizeAwareImage', () => {
     });
 
     test('should call onImageLoadFail when image load fails and should keep the placeholder', async () => {
-        const {container} = renderWithContext(<SizeAwareImage {...baseProps}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...baseProps} />, state);
 
         const img = screen.getByRole('img', {hidden: true}) as HTMLImageElement;
         await simulateImageError(img);
@@ -253,7 +253,7 @@ describe('components/SizeAwareImage', () => {
             handleSmallImageContainer: true,
         };
 
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
 
         // Simulate loading a small image (< 48px)
         const img = screen.getByRole('img', {hidden: true}) as HTMLImageElement;
@@ -261,8 +261,7 @@ describe('components/SizeAwareImage', () => {
 
         const smallContainer = container.querySelector('.small-image__container');
         expect(smallContainer).not.toBeNull();
-        expect(smallContainer?.className).
-            toEqual('small-image__container cursor--pointer a11y--active small-image__container--min-width');
+        expect(smallContainer?.className).toEqual('small-image__container cursor--pointer a11y--active small-image__container--min-width');
     });
 
     test('should properly set container div width for small image', async () => {
@@ -273,14 +272,12 @@ describe('components/SizeAwareImage', () => {
         };
 
         // Test with a very small image (width < MIN_IMAGE_SIZE) - no custom width style, has min-width class
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
         const img = screen.getByRole('img', {hidden: true}) as HTMLImageElement;
         await simulateImageLoad(img, 24, 24);
 
-        expect((container.querySelector('.small-image__container') as HTMLElement)?.style.width).
-            toEqual('');
-        expect(container.querySelector('.small-image__container')?.classList.contains('small-image__container--min-width')).
-            toEqual(true);
+        expect((container.querySelector('.small-image__container') as HTMLElement)?.style.width).toEqual('');
+        expect(container.querySelector('.small-image__container')?.classList.contains('small-image__container--min-width')).toEqual(true);
     });
 
     test('should properly set container div width for wider small image', () => {
@@ -292,7 +289,7 @@ describe('components/SizeAwareImage', () => {
 
         // The dimensions indicate a small image (height < 48), so isSmallImage is set at construction
         // Width 220 means container width = 222px (imageWidth + 2px border)
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
 
         // The component sets isSmallImage based on dimensions at construction time
         // since height=30 < MIN_IMAGE_SIZE=48, it will be a small image container
@@ -307,7 +304,7 @@ describe('components/SizeAwareImage', () => {
             dimensions: {height: 24, width: 24},
         };
 
-        renderWithContext(<SizeAwareImage {...props}/>, state);
+        renderWithContext(<SizeAwareImage {...props} />, state);
 
         // Simulate loading a small image
         const img = screen.getByRole('img', {hidden: true}) as HTMLImageElement;
@@ -323,7 +320,7 @@ describe('components/SizeAwareImage', () => {
             dimensions: {height: 40, width: 400},
         };
 
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
 
         // Without this class the placeholder keeps the image border that the loaded small image removes
         const placeholder = container.querySelector('.small-image__container img.image-loading__placeholder');
@@ -335,7 +332,7 @@ describe('components/SizeAwareImage', () => {
         ['the image is not small', {dimensions: {height: 200, width: 300}, handleSmallImageContainer: true}],
         ['handleSmallImageContainer is not set', {dimensions: {height: 30, width: 30}}],
     ])('should not add the small image class to the placeholder when %s', (_, overrides) => {
-        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, ...overrides}}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...{...baseProps, ...overrides}} />, state);
 
         const placeholder = container.querySelector('img.image-loading__placeholder');
         expect(placeholder).not.toBeNull();
@@ -348,7 +345,7 @@ describe('components/SizeAwareImage', () => {
             ...baseProps,
             fileURL,
         };
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
         expect(container.querySelector('.size-aware-image__download')?.getAttribute('href')).toBe(fileURL);
     });
 
@@ -361,7 +358,7 @@ describe('components/SizeAwareImage', () => {
             getFilePublicLink,
         };
 
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
 
         const copyButton = container.querySelector('.size-aware-image__copy_link')!;
         act(() => {
@@ -376,7 +373,7 @@ describe('components/SizeAwareImage', () => {
             enablePublicLink: false,
         };
 
-        const {container} = renderWithContext(<SizeAwareImage {...props}/>, state);
+        const {container} = renderWithContext(<SizeAwareImage {...props} />, state);
         expect(container.querySelector('button.size-aware-image__copy_link')).toBeNull();
     });
 });

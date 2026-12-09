@@ -29,7 +29,16 @@ type Props = BaseSettingItemProps & {
     descriptionAboveContent?: boolean;
 };
 
-function BaseSettingItem({title, description, content, className, error, descriptionAboveContent = false, isContentInline = false, dataTestId}: Props): JSX.Element {
+function BaseSettingItem({
+    title,
+    description,
+    content,
+    className,
+    error,
+    descriptionAboveContent = false,
+    isContentInline = false,
+    dataTestId,
+}: Props): JSX.Element {
     const {formatMessage} = useIntl();
 
     const titleComponent = title && (
@@ -55,7 +64,7 @@ function BaseSettingItem({title, description, content, className, error, descrip
             data-testid='mm-modal-generic-section-item__error'
             className='mm-modal-generic-section-item__error'
         >
-            <AlertCircleOutlineIcon/>
+            <AlertCircleOutlineIcon />
             {formatMessage({id: error.id, defaultMessage: error.defaultMessage}, error.values)}
         </div>
     );
@@ -82,4 +91,3 @@ function BaseSettingItem({title, description, content, className, error, descrip
 }
 
 export default BaseSettingItem;
-

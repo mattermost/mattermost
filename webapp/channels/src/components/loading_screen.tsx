@@ -28,9 +28,7 @@ function LoadingScreen({message, position = 'relative', style, className = '', c
             style={{position, ...style}}
         >
             <div className='loading__content'>
-                <LoadingSpinner
-                    text={message || formatMessage({id: 'loading_screen.loading', defaultMessage: 'Loading'})}
-                />
+                <LoadingSpinner text={message || formatMessage({id: 'loading_screen.loading', defaultMessage: 'Loading'})} />
             </div>
         </div>
     );

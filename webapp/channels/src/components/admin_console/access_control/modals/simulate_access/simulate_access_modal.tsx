@@ -149,10 +149,7 @@ function SimulateAccessModal({
     // detail collapses to just that action — useful for quickly
     // checking a single permission when a rule grants several.
     const [selectedAction, setSelectedAction] = useState<string>('');
-    const effectiveActions = useMemo(
-        () => (selectedAction && actions.includes(selectedAction) ? [selectedAction] : actions),
-        [selectedAction, actions],
-    );
+    const effectiveActions = useMemo(() => (selectedAction && actions.includes(selectedAction) ? [selectedAction] : actions), [selectedAction, actions]);
 
     // If `actions` changes (parent re-renders with a different set) and
     // the previously-selected action is no longer in scope, fall back
@@ -228,9 +225,7 @@ function SimulateAccessModal({
                     }
                     raw = (action as ActionResult<UserProfile[]>).data ?? [];
                 } else if (targetScope === 'channel' && channelId) {
-                    const action = await dispatch(
-                        getProfilesInChannel(channelId, page, fetchSize),
-                    );
+                    const action = await dispatch(getProfilesInChannel(channelId, page, fetchSize));
                     if (cancelled) {
                         return;
                     }
@@ -240,9 +235,7 @@ function SimulateAccessModal({
                     if (teamId) {
                         profileOpts.in_team = teamId;
                     }
-                    const action = await dispatch(
-                        getProfiles(page, fetchSize, profileOpts),
-                    );
+                    const action = await dispatch(getProfiles(page, fetchSize, profileOpts));
                     if (cancelled) {
                         return;
                     }
@@ -319,77 +312,84 @@ function SimulateAccessModal({
     // user during this modal session — overrides survive
     // search/pagination because they're stored in `sessionOverridesById`
     // and re-applied by id whenever the user list changes.
-    const rows = useMemo<RowState[]>(() => users.map((user) => ({
-        user,
-        sessionOverrides: sessionOverridesById.get(user.id) ?? {},
-    })), [users, sessionOverridesById]);
+    const rows = useMemo<RowState[]>(
+        () =>
+            users.map((user) => ({
+                user,
+                sessionOverrides: sessionOverridesById.get(user.id) ?? {},
+            })),
+        [users, sessionOverridesById],
+    );
 
-    const runSimulate = useCallback(async (rowList?: RowState[], scopeOverride?: PolicyEvaluationScope) => {
-        const list = rowList ?? rows;
-        const evaluationScope = scopeOverride ?? scope;
-        if (list.length === 0 || actions.length === 0) {
-            setResults(new Map());
-            setPending(false);
-            return;
-        }
+    const runSimulate = useCallback(
+        async (rowList?: RowState[], scopeOverride?: PolicyEvaluationScope) => {
+            const list = rowList ?? rows;
+            const evaluationScope = scopeOverride ?? scope;
+            if (list.length === 0 || actions.length === 0) {
+                setResults(new Map());
+                setPending(false);
+                return;
+            }
 
-        setPending(true);
-        const mySeq = ++requestSeq.current;
+            setPending(true);
+            const mySeq = ++requestSeq.current;
 
-        const userOverrides: PolicySimulationUserOverride[] = list.map((r) => ({
-            user_id: r.user.id,
+            const userOverrides: PolicySimulationUserOverride[] = list.map((r) => ({
+                user_id: r.user.id,
 
-            // The "use_active_session" affordance has been folded into the
-            // per-row session editor: leaving the overrides empty means
-            // "use the user's session as the server resolves it". When the
-            // author has staged explicit overrides we pass them through
-            // and the server merges them on top of the session snapshot.
-            session_overrides: Object.keys(r.sessionOverrides).length > 0 ? r.sessionOverrides : undefined,
-        }));
+                // The "use_active_session" affordance has been folded into the
+                // per-row session editor: leaving the overrides empty means
+                // "use the user's session as the server resolves it". When the
+                // author has staged explicit overrides we pass them through
+                // and the server merges them on top of the session snapshot.
+                session_overrides: Object.keys(r.sessionOverrides).length > 0 ? r.sessionOverrides : undefined,
+            }));
 
-        const params: PolicySimulationByUsersParams = {
-            policy,
-            actions,
-            rule_name: ruleName,
-            channel_id: channelId,
-            team_id: teamId,
-            users: userOverrides,
-            evaluation_scope: evaluationScope,
-        };
+            const params: PolicySimulationByUsersParams = {
+                policy,
+                actions,
+                rule_name: ruleName,
+                channel_id: channelId,
+                team_id: teamId,
+                users: userOverrides,
+                evaluation_scope: evaluationScope,
+            };
 
-        const result = await dispatch(simulatePolicyForUsers(params));
-        if (mySeq !== requestSeq.current) {
-            return;
-        }
+            const result = await dispatch(simulatePolicyForUsers(params));
+            if (mySeq !== requestSeq.current) {
+                return;
+            }
 
-        // Preserve previously-rendered decisions when the simulator
-        // call errors out: wiping `results` to an empty Map would
-        // silently swap every chip back to its pristine "no chip"
-        // state with no explanation, which reads as a regression.
-        // Instead surface the error in a banner above the table and
-        // leave the existing data in place so authors can still see
-        // the last successful run while we report the failure.
-        const actionRes = result as ActionResult<PolicySimulationResponse>;
-        if (actionRes.error) {
-            const message = actionRes.error instanceof Error ? actionRes.error.message : String(actionRes.error);
-            setSimulationError(message || 'Unknown error');
-            setPending(false);
-            return;
-        }
+            // Preserve previously-rendered decisions when the simulator
+            // call errors out: wiping `results` to an empty Map would
+            // silently swap every chip back to its pristine "no chip"
+            // state with no explanation, which reads as a regression.
+            // Instead surface the error in a banner above the table and
+            // leave the existing data in place so authors can still see
+            // the last successful run while we report the failure.
+            const actionRes = result as ActionResult<PolicySimulationResponse>;
+            if (actionRes.error) {
+                const message = actionRes.error instanceof Error ? actionRes.error.message : String(actionRes.error);
+                setSimulationError(message || 'Unknown error');
+                setPending(false);
+                return;
+            }
 
-        const next = new Map<string, UserDecisionsBundle>();
-        const data = actionRes.data;
-        if (data) {
-            for (const r of data.results) {
-                if (r.user) {
-                    next.set(r.user.id, {decisions: r.decisions, sessions: r.sessions, attributes: r.attributes});
+            const next = new Map<string, UserDecisionsBundle>();
+            const data = actionRes.data;
+            if (data) {
+                for (const r of data.results) {
+                    if (r.user) {
+                        next.set(r.user.id, {decisions: r.decisions, sessions: r.sessions, attributes: r.attributes});
+                    }
                 }
             }
-        }
-        setSimulationError('');
-        setResults(next);
-        setPending(false);
-    }, [rows, actions, dispatch, policy, ruleName, channelId, teamId, scope]);
+            setSimulationError('');
+            setResults(next);
+            setPending(false);
+        },
+        [rows, actions, dispatch, policy, ruleName, channelId, teamId, scope],
+    );
 
     const handleApplyOverrides = useCallback((userId: string, overrides: Record<string, string>) => {
         setSessionOverridesById((prev) => {
@@ -419,7 +419,7 @@ function SimulateAccessModal({
     useEffect(() => {
         runSimulate(rows);
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [rows]);
 
     const handleToggleExpand = useCallback((userId: string) => {
@@ -441,15 +441,18 @@ function SimulateAccessModal({
     // new scope through runSimulate explicitly because setScope is
     // batched and runSimulate's own closure would otherwise see the
     // previous value when invoked synchronously here.
-    const handleScopeChange = useCallback((next: PolicyEvaluationScope) => {
-        if (next === scope) {
-            return;
-        }
-        setScope(next);
-        if (rows.length > 0) {
-            runSimulate(undefined, next);
-        }
-    }, [scope, rows, runSimulate]);
+    const handleScopeChange = useCallback(
+        (next: PolicyEvaluationScope) => {
+            if (next === scope) {
+                return;
+            }
+            setScope(next);
+            if (rows.length > 0) {
+                runSimulate(undefined, next);
+            }
+        },
+        [scope, rows, runSimulate],
+    );
 
     const handleSearchChange = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
         setSearchTerm(event.target.value);
@@ -573,13 +576,13 @@ function SimulateAccessModal({
 
             <div className='SimulateAccessModal__controls'>
                 {/* Permission filter — defaults to "All permissions".
-                  * For multi-action rules, picking a specific permission
-                  * collapses every per-row chip and the footer summary
-                  * down to that one action's verdicts. Hidden when the
-                  * rule has only one action (nothing to filter).
-                  * Mattermost-styled dropdown using Menu.Container so
-                  * the look matches the rest of the access-control
-                  * editors. */}
+                 * For multi-action rules, picking a specific permission
+                 * collapses every per-row chip and the footer summary
+                 * down to that one action's verdicts. Hidden when the
+                 * rule has only one action (nothing to filter).
+                 * Mattermost-styled dropdown using Menu.Container so
+                 * the look matches the rest of the access-control
+                 * editors. */}
                 {actions.length > 1 ? (
                     <Menu.Container
                         menuButton={{
@@ -588,11 +591,12 @@ function SimulateAccessModal({
                             children: (
                                 <>
                                     <span className='SimulateAccessModal__filterButtonLabel'>
-                                        {selectedAction ? (actionLabels?.[selectedAction] ?? selectedAction) : formatMessage({
-                                            id: 'admin.access_control.simulate_access.permission_filter.all',
-                                            defaultMessage: 'All permissions',
-                                        })
-                                        }
+                                        {selectedAction
+                                            ? (actionLabels?.[selectedAction] ?? selectedAction)
+                                            : formatMessage({
+                                                  id: 'admin.access_control.simulate_access.permission_filter.all',
+                                                  defaultMessage: 'All permissions',
+                                              })}
                                     </span>
                                     <ChevronDownIcon
                                         size={16}
@@ -626,7 +630,7 @@ function SimulateAccessModal({
                                     defaultMessage='All permissions'
                                 />
                             }
-                            trailingElements={selectedAction === '' && <CheckIcon size={16}/>}
+                            trailingElements={selectedAction === '' && <CheckIcon size={16} />}
                         />
                         {actions.map((action) => (
                             <Menu.Item
@@ -637,11 +641,13 @@ function SimulateAccessModal({
                                 aria-checked={selectedAction === action}
                                 onClick={() => setSelectedAction(action)}
                                 labels={<span>{actionLabels?.[action] ?? action}</span>}
-                                trailingElements={selectedAction === action && <CheckIcon size={16}/>}
+                                trailingElements={selectedAction === action && <CheckIcon size={16} />}
                             />
                         ))}
                     </Menu.Container>
-                ) : <span/>}
+                ) : (
+                    <span />
+                )}
                 <div className='SimulateAccessModal__scopeToggle'>
                     <span className='SimulateAccessModal__scopeLabel'>
                         <FormattedMessage
@@ -794,11 +800,10 @@ function SimulateAccessModal({
                 })()}
 
                 {/* The paginator now lives in the modal footer (right-
-                  * aligned next to the row-count summary) — see the
-                  * `footerContent` block above. The body region is
-                  * just the table / empty state. */}
+                 * aligned next to the row-count summary) — see the
+                 * `footerContent` block above. The body region is
+                 * just the table / empty state. */}
             </div>
-
         </GenericModal>
     );
 }

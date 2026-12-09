@@ -9,10 +9,9 @@ import {useIntl} from 'react-intl';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
 type Props = {
-
     /**
      * If not provided, the default title 'From trusted organizations' will be used for the tooltip.
-    */
+     */
     title?: string;
     ariaLabel?: AriaAttributes['aria-label'];
     role?: AriaRole;
@@ -73,9 +72,7 @@ const SharedUserIndicator = (props: Props) => {
 
     // Fallback to the generic message
     return (
-        <WithTooltip
-            title={props.title || intl.formatMessage({id: 'shared_user_indicator.tooltip', defaultMessage: 'From trusted organizations'})}
-        >
+        <WithTooltip title={props.title || intl.formatMessage({id: 'shared_user_indicator.tooltip', defaultMessage: 'From trusted organizations'})}>
             {sharedIcon}
         </WithTooltip>
     );

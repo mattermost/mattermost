@@ -35,8 +35,7 @@ import usePriority from 'components/advanced_text_editor/use_priority';
 import useSubmit from 'components/advanced_text_editor/use_submit';
 import {useCreateBurnOnReadAccess} from 'components/common/hooks/useCreateBurnOnReadAccess';
 import ScheduledPostActions from 'components/drafts/draft_actions/schedule_post_actions/scheduled_post_actions';
-import PlaceholderScheduledPostsTitle
-    from 'components/drafts/placeholder_scheduled_post_title/placeholder_scheduled_posts_title';
+import PlaceholderScheduledPostsTitle from 'components/drafts/placeholder_scheduled_post_title/placeholder_scheduled_posts_title';
 import EditScheduledPost from 'components/edit_scheduled_post';
 
 import Constants, {StoragePrefixes} from 'utils/constants';
@@ -66,23 +65,15 @@ type Props = {
 
 const mockLastBlurAt = {current: 0};
 
-function DraftRow({
-    item,
-    user,
-    status,
-    displayName,
-    isRemote,
-    highlight,
-    containerClassName,
-}: Props) {
+function DraftRow({item, user, status, displayName, isRemote, highlight, containerClassName}: Props) {
     const [isEditing, setIsEditing] = useState(false);
 
     const isScheduledPost = 'scheduled_at' in item;
     const isWeeklyRecurringScheduledPost = isScheduledPost && isRecurringScheduledPost(item);
     const intl = useIntl();
 
-    const rootId = ('rootId' in item) ? item.rootId : item.root_id;
-    const channelId = ('channelId' in item) ? item.channelId : item.channel_id;
+    const rootId = 'rootId' in item ? item.rootId : item.root_id;
+    const channelId = 'channelId' in item ? item.channelId : item.channel_id;
 
     // A draft keeps its burn-on-read type after the policy stops allowing one, so the
     // drafts list can offer Send and Schedule for a post the server will refuse. Ask only
@@ -192,24 +183,27 @@ function DraftRow({
         dispatch(removeDraft(key, channelId, rootId));
     }, [dispatch, channelId, rootId]);
 
-    const afterSubmit = useCallback((response: SubmitPostReturnType) => {
-        if (!response.created || response.error) {
-            return;
-        }
+    const afterSubmit = useCallback(
+        (response: SubmitPostReturnType) => {
+            if (!response.created || response.error) {
+                return;
+            }
 
-        // if scheduled posts was being sent, delete the scheduled post after it's been sent
-        if (isScheduledPostBeingSent.current) {
-            const scheduledPost = item as ScheduledPost;
-            dispatch(deleteScheduledPost(scheduledPost.user_id, scheduledPost.id, connectionId));
-            isScheduledPostBeingSent.current = false;
-            return;
-        }
+            // if scheduled posts was being sent, delete the scheduled post after it's been sent
+            if (isScheduledPostBeingSent.current) {
+                const scheduledPost = item as ScheduledPost;
+                dispatch(deleteScheduledPost(scheduledPost.user_id, scheduledPost.id, connectionId));
+                isScheduledPostBeingSent.current = false;
+                return;
+            }
 
-        // createPost only clears the local copy of the draft, through storeDraft's
-        // setGlobalItem, so the draft has to be removed here or the surviving server copy
-        // syncs back in on the next fetch.
-        handleOnDelete();
-    }, [connectionId, dispatch, handleOnDelete, item]);
+            // createPost only clears the local copy of the draft, through storeDraft's
+            // setGlobalItem, so the draft has to be removed here or the surviving server copy
+            // syncs back in on the next fetch.
+            handleOnDelete();
+        },
+        [connectionId, dispatch, handleOnDelete, item],
+    );
 
     // TODO LOL verify the types and handled it better
     const {onSubmitCheck: prioritySubmitCheck} = usePriority(item as any, noop, noop, false);
@@ -230,9 +224,12 @@ function DraftRow({
         true,
     );
 
-    const onScheduleDraft = useCallback(async (schedulingInfo: SchedulingInfo): Promise<{error?: string}> => {
-        return handleOnSend(item as PostDraft, schedulingInfo);
-    }, [item, handleOnSend]);
+    const onScheduleDraft = useCallback(
+        async (schedulingInfo: SchedulingInfo): Promise<{error?: string}> => {
+            return handleOnSend(item as PostDraft, schedulingInfo);
+        },
+        [item, handleOnSend],
+    );
 
     const draftActions = useMemo(() => {
         if (!channel || isScheduledPost) {
@@ -254,38 +251,30 @@ function DraftRow({
                 repeatDisabledReason={getDraftRepeatDisabledReason(item)}
             />
         );
-    }, [
-        canEdit,
-        canSend,
-        channel,
-        goToMessage,
-        handleOnDelete,
-        handleOnSend,
-        isScheduledPost,
-        item,
-        user.id,
-        onScheduleDraft,
-    ]);
+    }, [canEdit, canSend, channel, goToMessage, handleOnDelete, handleOnSend, isScheduledPost, item, user.id, onScheduleDraft]);
 
     const handleCancelEdit = useCallback(() => {
         setIsEditing(false);
     }, []);
 
-    const handleSchedulePostOnReschedule = useCallback(async (schedulingInfo: SchedulingInfo) => {
-        handleCancelEdit();
+    const handleSchedulePostOnReschedule = useCallback(
+        async (schedulingInfo: SchedulingInfo) => {
+            handleCancelEdit();
 
-        const updatedScheduledPost: ScheduledPost = {
-            ...(item as ScheduledPost),
-            scheduled_at: schedulingInfo.scheduled_at,
-            repeat_type: schedulingInfo.repeat_type,
-            repeat_timezone: schedulingInfo.repeat_timezone,
-        };
+            const updatedScheduledPost: ScheduledPost = {
+                ...(item as ScheduledPost),
+                scheduled_at: schedulingInfo.scheduled_at,
+                repeat_type: schedulingInfo.repeat_type,
+                repeat_timezone: schedulingInfo.repeat_timezone,
+            };
 
-        const result = await dispatch(updateScheduledPost(updatedScheduledPost, connectionId));
-        return {
-            error: result.error?.message,
-        };
-    }, [connectionId, dispatch, item, handleCancelEdit]);
+            const result = await dispatch(updateScheduledPost(updatedScheduledPost, connectionId));
+            return {
+                error: result.error?.message,
+            };
+        },
+        [connectionId, dispatch, item, handleCancelEdit],
+    );
 
     const handleSchedulePostOnDelete = useCallback(async () => {
         handleCancelEdit();
@@ -326,15 +315,7 @@ function DraftRow({
                 onCopyText={handleCopyText}
             />
         );
-    }, [
-        channel,
-        handleSchedulePostOnDelete,
-        handleSchedulePostOnReschedule,
-        handleScheduledPostOnSend,
-        handleSchedulePostEdit,
-        handleCopyText,
-        item,
-    ]);
+    }, [channel, handleSchedulePostOnDelete, handleSchedulePostOnReschedule, handleScheduledPostOnSend, handleSchedulePostEdit, handleCopyText, item]);
 
     useEffect(() => {
         if (rootId && !thread?.id) {
@@ -371,17 +352,13 @@ function DraftRow({
     if (channel) {
         title = (
             <DraftTitle
-                type={(rootId ? 'thread' : 'channel')}
+                type={rootId ? 'thread' : 'channel'}
                 channel={channel}
                 userId={user.id}
             />
         );
     } else {
-        title = (
-            <PlaceholderScheduledPostsTitle
-                type={(rootId ? 'thread' : 'channel')}
-            />
-        );
+        title = <PlaceholderScheduledPostsTitle type={rootId ? 'thread' : 'channel'} />;
     }
 
     const kind = isScheduledPost ? 'scheduledPost' : 'draft';
@@ -394,17 +371,27 @@ function DraftRow({
             hasError={Boolean(postError)}
             isHighlighted={highlight}
             className={containerClassName}
-            ariaLabel={isScheduledPost ? intl.formatMessage({
-                id: 'drafts.draft_row.aria_label.scheduled_post',
-                defaultMessage: 'scheduled post in {channelName}',
-            }, {
-                channelName: channel?.display_name,
-            }) : intl.formatMessage({
-                id: 'drafts.draft_row.aria_label.draft',
-                defaultMessage: 'draft in {channelName}',
-            }, {
-                channelName: channel?.display_name,
-            })}
+            ariaLabel={
+                isScheduledPost
+                    ? intl.formatMessage(
+                          {
+                              id: 'drafts.draft_row.aria_label.scheduled_post',
+                              defaultMessage: 'scheduled post in {channelName}',
+                          },
+                          {
+                              channelName: channel?.display_name,
+                          },
+                      )
+                    : intl.formatMessage(
+                          {
+                              id: 'drafts.draft_row.aria_label.draft',
+                              defaultMessage: 'draft in {channelName}',
+                          },
+                          {
+                              channelName: channel?.display_name,
+                          },
+                      )
+            }
         >
             <Header
                 kind={kind}

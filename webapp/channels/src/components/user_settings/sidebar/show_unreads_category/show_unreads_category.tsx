@@ -84,12 +84,14 @@ export default class ShowUnreadsCategory extends React.PureComponent<Props, Stat
 
         this.setState({isSaving: true});
 
-        await this.props.savePreferences(this.props.userId, [{
-            user_id: this.props.userId,
-            category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
-            name: Preferences.SHOW_UNREAD_SECTION,
-            value: this.state.checked.toString(),
-        }]);
+        await this.props.savePreferences(this.props.userId, [
+            {
+                user_id: this.props.userId,
+                category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
+                name: Preferences.SHOW_UNREAD_SECTION,
+                value: this.state.checked.toString(),
+            },
+        ]);
 
         this.setState({isSaving: false});
 
@@ -145,9 +147,7 @@ export default class ShowUnreadsCategory extends React.PureComponent<Props, Stat
                 title={title}
                 inputs={
                     <fieldset>
-                        <legend className='form-legend hidden-label'>
-                            {title}
-                        </legend>
+                        <legend className='form-legend hidden-label'>{title}</legend>
                         <div className='settings-radio-group'>
                             <Radio
                                 data-testid='showUnreadsCategoryOn'

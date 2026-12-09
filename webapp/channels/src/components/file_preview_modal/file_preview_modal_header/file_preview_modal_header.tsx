@@ -34,7 +34,7 @@ interface Props {
 }
 
 const FilePreviewModalHeader: React.FC<Props> = ({post, totalFiles, fileIndex, ...actionProps}: Props) => {
-    let mainActions = (<div/>);
+    let mainActions = <div />;
     if (totalFiles > 1) {
         mainActions = (
             <FilePreviewModalMainNav
@@ -49,17 +49,18 @@ const FilePreviewModalHeader: React.FC<Props> = ({post, totalFiles, fileIndex, .
         <FilePreviewModalMainActions
             {...actionProps}
             showOnlyClose={actionProps.isMobileView}
-        />);
+        />
+    );
     return (
         <div className='file-preview-modal-header'>
             {actionProps.isMobileView && actions}
-            {!actionProps.isMobileView &&
-            <FilePreviewModalInfo
-                showFileName={true}
-                post={post}
-                filename={actionProps.filename}
-            />
-            }
+            {!actionProps.isMobileView && (
+                <FilePreviewModalInfo
+                    showFileName={true}
+                    post={post}
+                    filename={actionProps.filename}
+                />
+            )}
             {mainActions}
             {!actionProps.isMobileView && actions}
         </div>
@@ -67,4 +68,3 @@ const FilePreviewModalHeader: React.FC<Props> = ({post, totalFiles, fileIndex, .
 };
 
 export default memo(FilePreviewModalHeader);
-

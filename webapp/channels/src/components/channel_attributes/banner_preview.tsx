@@ -72,13 +72,17 @@ const BannerPreview = ({template, attributes, backgroundColor}: Props) => {
                             id: 'channel_attributes.banner.empty_notice.title',
                             defaultMessage: 'The banner will not be displayed',
                         })}
-                        description={hasAttributeTokens(template) ? formatMessage({
-                            id: 'channel_attributes.banner.empty_notice',
-                            defaultMessage: 'There\'s nothing to display until the attributes in the banner text have values.',
-                        }) : formatMessage({
-                            id: 'channel_attributes.banner.empty_notice.no_text',
-                            defaultMessage: 'Add banner text to display a banner.',
-                        })}
+                        description={
+                            hasAttributeTokens(template)
+                                ? formatMessage({
+                                      id: 'channel_attributes.banner.empty_notice',
+                                      defaultMessage: "There's nothing to display until the attributes in the banner text have values.",
+                                  })
+                                : formatMessage({
+                                      id: 'channel_attributes.banner.empty_notice.no_text',
+                                      defaultMessage: 'Add banner text to display a banner.',
+                                  })
+                        }
                     />
                 </div>
             )}

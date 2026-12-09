@@ -64,12 +64,7 @@ describe('components/integrations/InstalledIncomingWebhooks', () => {
     };
 
     test('renders webhooks sorted alphabetically by display name', async () => {
-        renderWithContext(
-            <InstalledIncomingWebhooks
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<InstalledIncomingWebhooks {...defaultProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByText('Alpha Webhook')).toBeInTheDocument();
@@ -92,12 +87,7 @@ describe('components/integrations/InstalledIncomingWebhooks', () => {
 
         const props = {...defaultProps, incomingHooks: hooks};
 
-        renderWithContext(
-            <InstalledIncomingWebhooks
-                {...props}
-            />,
-            initialState,
-        );
+        renderWithContext(<InstalledIncomingWebhooks {...props} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByText('Alpha Webhook')).toBeInTheDocument();
@@ -130,12 +120,7 @@ describe('components/integrations/InstalledIncomingWebhooks', () => {
             incomingHooksTotalCount: 2,
         };
 
-        renderWithContext(
-            <InstalledIncomingWebhooks
-                {...props}
-            />,
-            initialState,
-        );
+        renderWithContext(<InstalledIncomingWebhooks {...props} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByText('Zeta Webhook')).toBeInTheDocument();

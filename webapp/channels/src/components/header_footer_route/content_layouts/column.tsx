@@ -28,20 +28,10 @@ const Column = ({title, message, SVGElement, extraContent, onEnterKeyDown}: Colu
             onKeyDown={handleOnEnterKeyDown}
             tabIndex={0}
         >
-            <div className='content-layout-column-svg'>
-                {SVGElement}
-            </div>
-            <h1 className='content-layout-column-title'>
-                {title}
-            </h1>
-            <p className='content-layout-column-message'>
-                {message}
-            </p>
-            {extraContent && (
-                <div className='content-layout-column-extra-content'>
-                    {extraContent}
-                </div>
-            )}
+            <div className='content-layout-column-svg'>{SVGElement}</div>
+            <h1 className='content-layout-column-title'>{title}</h1>
+            <p className='content-layout-column-message'>{message}</p>
+            {extraContent && <div className='content-layout-column-extra-content'>{extraContent}</div>}
         </div>
     );
 };

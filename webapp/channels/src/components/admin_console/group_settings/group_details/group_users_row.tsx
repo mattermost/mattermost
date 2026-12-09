@@ -16,32 +16,19 @@ type Props = {
     lastPictureUpdate: number;
 };
 
-const GroupUsersRow = ({
-    username,
-    displayName,
-    email,
-    userId,
-    lastPictureUpdate,
-}: Props) => {
+const GroupUsersRow = ({username, displayName, email, userId, lastPictureUpdate}: Props) => {
     return (
         <div className='group-users-row'>
             <Avatar
                 username={username}
-                url={Client4.getProfilePictureUrl(
-                    userId,
-                    lastPictureUpdate,
-                )}
+                url={Client4.getProfilePictureUrl(userId, lastPictureUpdate)}
                 size='lg'
             />
             <div className='user-data'>
                 <div className='name-row'>
-                    <span className='username'>
-                        {'@' + username}
-                    </span>
+                    <span className='username'>{'@' + username}</span>
                     {'-'}
-                    <span className='display-name'>
-                        {displayName}
-                    </span>
+                    <span className='display-name'>{displayName}</span>
                 </div>
                 <div>
                     <span className='email-label'>

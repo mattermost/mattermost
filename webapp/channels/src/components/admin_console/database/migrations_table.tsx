@@ -19,11 +19,7 @@ type Props = {
     };
 };
 
-const MigrationsTable = ({
-    createHelpText,
-    className,
-    actions,
-}: Props) => {
+const MigrationsTable = ({createHelpText, className, actions}: Props) => {
     const [migrations, setMigrations] = useState<SchemaMigration[]>([]);
 
     useEffect(() => {
@@ -37,22 +33,22 @@ const MigrationsTable = ({
         handleGetAppliedSchemaMigrations();
     }, []);
 
-    const items = useMemo(() => migrations.map((migration) => {
-        return (
-            <tr
-                key={migration.version}
-            >
-                <td className='whitespace--nowrap'>{migration.version}</td>
-                <td className='whitespace--nowrap'>{migration.name}</td>
-            </tr>
-        );
-    }), [migrations]);
+    const items = useMemo(
+        () =>
+            migrations.map((migration) => {
+                return (
+                    <tr key={migration.version}>
+                        <td className='whitespace--nowrap'>{migration.version}</td>
+                        <td className='whitespace--nowrap'>{migration.name}</td>
+                    </tr>
+                );
+            }),
+        [migrations],
+    );
 
     return (
         <div className={classNames('MigrationsTable', 'migrations-table__panel', className)}>
-            <div className='help-text'>
-                {createHelpText}
-            </div>
+            <div className='help-text'>{createHelpText}</div>
             <div className='migrations-table__table'>
                 <table
                     className='table'
@@ -74,9 +70,7 @@ const MigrationsTable = ({
                             </th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {items}
-                    </tbody>
+                    <tbody>{items}</tbody>
                 </table>
             </div>
         </div>

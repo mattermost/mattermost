@@ -61,7 +61,7 @@ describe('components/admin_console/group_settings/group_details/GroupTeamsAndCha
     };
 
     test('should toggle the collapse for an element', async () => {
-        renderWithContext(<GroupTeamsAndChannels {...defaultProps}/>);
+        renderWithContext(<GroupTeamsAndChannels {...defaultProps} />);
 
         // Team 1 has children (Channel 4), so it should have a caret icon
         // Initially not collapsed, so caret-down is shown and channel is visible
@@ -103,10 +103,7 @@ describe('components/admin_console/group_settings/group_details/GroupTeamsAndCha
         const confirmButton = screen.getByText('Yes, Remove');
         await userEvent.click(confirmButton);
 
-        expect(onRemoveItem).toHaveBeenCalledWith(
-            '11111111111111111111111111',
-            'public-team',
-        );
+        expect(onRemoveItem).toHaveBeenCalledWith('11111111111111111111111111', 'public-team');
     });
 
     test('should invoke the onChangeRoles callback', async () => {
@@ -136,10 +133,6 @@ describe('components/admin_console/group_settings/group_details/GroupTeamsAndCha
         const roleOption = screen.getByText('Team Admin');
         await userEvent.click(roleOption);
 
-        expect(onChangeRoles).toHaveBeenCalledWith(
-            '11111111111111111111111111',
-            'public-team',
-            true,
-        );
+        expect(onChangeRoles).toHaveBeenCalledWith('11111111111111111111111111', 'public-team', true);
     });
 });

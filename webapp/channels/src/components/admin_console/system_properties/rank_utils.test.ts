@@ -3,24 +3,12 @@
 
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {
-    findRankCollision,
-    isValidRank,
-    moveOptionByAscIndex,
-    nextRank,
-    reassignRanksByOrder,
-    sortOptionsByRankAsc,
-    sortOptionsByRankDesc,
-} from './rank_utils';
+import {findRankCollision, isValidRank, moveOptionByAscIndex, nextRank, reassignRanksByOrder, sortOptionsByRankAsc, sortOptionsByRankDesc} from './rank_utils';
 
 const opt = (id: string, name: string, rank: number): PropertyFieldOption => ({id, name, rank});
 
 describe('rank_utils', () => {
-    const options = [
-        opt('a', 'Secret', 2),
-        opt('b', 'Unclassified', 1),
-        opt('c', 'TopSecret', 3),
-    ];
+    const options = [opt('a', 'Secret', 2), opt('b', 'Unclassified', 1), opt('c', 'TopSecret', 3)];
 
     test('sortOptionsByRankAsc orders lowest rank first', () => {
         expect(sortOptionsByRankAsc(options).map((o) => o.name)).toEqual(['Unclassified', 'Secret', 'TopSecret']);

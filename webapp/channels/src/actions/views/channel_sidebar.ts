@@ -8,7 +8,12 @@ import {getCategory, makeGetChannelIdsForCategory} from 'mattermost-redux/select
 import {getCurrentChannelId} from 'mattermost-redux/selectors/entities/channels';
 import {insertMultipleWithoutDuplicates} from 'mattermost-redux/utils/array_utils';
 
-import {getCategoriesForCurrentTeam, getChannelsInCategoryOrder, getDisplayedChannels, makeGetFilteredChannelIdsForCategory} from 'selectors/views/channel_sidebar';
+import {
+    getCategoriesForCurrentTeam,
+    getChannelsInCategoryOrder,
+    getDisplayedChannels,
+    makeGetFilteredChannelIdsForCategory,
+} from 'selectors/views/channel_sidebar';
 import {getProductRailFilter, toFullListIndex} from 'selectors/views/product_rail';
 
 import {ActionTypes} from 'utils/constants';
@@ -79,7 +84,12 @@ export function moveChannelsInSidebar(categoryId: string, targetIndex: number, d
             channelsToMove = multiSelectedChannelIds.filter((channelId) => {
                 const selectedChannel = displayedChannels.find((channel) => channelId === channel.id);
                 const isDMGM = selectedChannel?.type === General.DM_CHANNEL || selectedChannel?.type === General.GM_CHANNEL;
-                return targetCategory?.type === CategoryTypes.CUSTOM || targetCategory?.type === CategoryTypes.FAVORITES || (isDMGM && targetCategory?.type === CategoryTypes.DIRECT_MESSAGES) || (!isDMGM && targetCategory?.type !== CategoryTypes.DIRECT_MESSAGES);
+                return (
+                    targetCategory?.type === CategoryTypes.CUSTOM ||
+                    targetCategory?.type === CategoryTypes.FAVORITES ||
+                    (isDMGM && targetCategory?.type === CategoryTypes.DIRECT_MESSAGES) ||
+                    (!isDMGM && targetCategory?.type !== CategoryTypes.DIRECT_MESSAGES)
+                );
             });
 
             // Reorder such that the channels move in the order that they appear in the sidebar
@@ -123,7 +133,9 @@ export function adjustTargetIndexForMove(state: GlobalState, categoryId: string,
 
     // When dragging multiple channels, we don't actually remove all of them from the list as @hello-pangea/dnd doesn't support that
     // Account for channels removed above the insert point, except the one currently being dragged which is already accounted for by @hello-pangea/dnd
-    const removedChannelsAboveInsert = filteredChannelIds.filter((channel, index) => channel !== draggableChannelId && channelIds.indexOf(channel) !== -1 && index <= targetIndex);
+    const removedChannelsAboveInsert = filteredChannelIds.filter(
+        (channel, index) => channel !== draggableChannelId && channelIds.indexOf(channel) !== -1 && index <= targetIndex,
+    );
     const shiftedIndex = targetIndex - removedChannelsAboveInsert.length;
 
     if (category.channel_ids.length === filteredChannelIds.length) {

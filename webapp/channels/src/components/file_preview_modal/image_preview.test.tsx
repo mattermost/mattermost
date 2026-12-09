@@ -22,7 +22,7 @@ describe('components/view_image/ImagePreview', () => {
             scale: 2,
         };
 
-        render(<ImagePreview {...props}/>);
+        render(<ImagePreview {...props} />);
 
         expect(screen.getByTestId('imagePreview')).toHaveStyle('transform: scale(2)');
     });
@@ -33,7 +33,7 @@ describe('components/view_image/ImagePreview', () => {
             scale: 1,
         };
 
-        render(<ImagePreview {...props}/>);
+        render(<ImagePreview {...props} />);
 
         expect(screen.getByTestId('imagePreview').getAttribute('style') || '').not.toContain('transform');
     });
@@ -45,19 +45,20 @@ describe('components/view_image/ImagePreview', () => {
             onWheel,
         };
 
-        render(<ImagePreview {...props}/>);
+        render(<ImagePreview {...props} />);
 
         fireEvent.wheel(screen.getByRole('link'), {deltaY: -100});
         expect(onWheel).toHaveBeenCalledTimes(1);
     });
 
-    const svgFileInfo = (width: number, height: number) => TestHelper.getFileInfoMock({
-        id: 'svg_file_id',
-        extension: 'svg',
-        width,
-        height,
-        has_preview_image: false,
-    });
+    const svgFileInfo = (width: number, height: number) =>
+        TestHelper.getFileInfoMock({
+            id: 'svg_file_id',
+            extension: 'svg',
+            width,
+            height,
+            has_preview_image: false,
+        });
 
     test('should size an SVG from the dimensions the server derived', () => {
         const props = {
@@ -65,7 +66,7 @@ describe('components/view_image/ImagePreview', () => {
             fileInfo: svgFileInfo(800, 600),
         };
 
-        render(<ImagePreview {...props}/>);
+        render(<ImagePreview {...props} />);
 
         expect(screen.getByTestId('imagePreview')).toHaveStyle({width: '800px', height: 'auto'});
     });
@@ -77,7 +78,7 @@ describe('components/view_image/ImagePreview', () => {
             fileInfo: svgFileInfo(800, 600),
         };
 
-        const {container} = render(<ImagePreview {...props}/>);
+        const {container} = render(<ImagePreview {...props} />);
 
         expect(container.querySelector('img')).toHaveStyle({width: '800px', height: 'auto'});
     });
@@ -91,7 +92,7 @@ describe('components/view_image/ImagePreview', () => {
             fileInfo: svgFileInfo(width, 600),
         };
 
-        render(<ImagePreview {...props}/>);
+        render(<ImagePreview {...props} />);
 
         // Any width other than the SVG's own collapses or distorts it, so no sizing may be applied
         expect(screen.getByTestId('imagePreview').style.width).toBe('');
@@ -109,7 +110,7 @@ describe('components/view_image/ImagePreview', () => {
             }),
         };
 
-        render(<ImagePreview {...props}/>);
+        render(<ImagePreview {...props} />);
 
         expect(screen.getByTestId('imagePreview').style.width).toBe('');
     });
@@ -121,7 +122,7 @@ describe('components/view_image/ImagePreview', () => {
             scale: 2,
         };
 
-        render(<ImagePreview {...props}/>);
+        render(<ImagePreview {...props} />);
 
         expect(screen.getByTestId('imagePreview')).toHaveStyle({
             transform: 'scale(2)',
@@ -141,9 +142,7 @@ describe('components/view_image/ImagePreview', () => {
             },
         };
 
-        render(
-            <ImagePreview {...props}/>,
-        );
+        render(<ImagePreview {...props} />);
 
         expect(screen.getByRole('link')).toHaveAttribute('href', '#');
         expect(screen.getByTestId('imagePreview')).toHaveAttribute('src', props.fileInfo.link);

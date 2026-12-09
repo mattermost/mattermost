@@ -137,11 +137,7 @@ export function ensureGraphOptionNames(field: GraphFieldRef, ids: readonly strin
     walkGraphOptionNames(field, ids);
 }
 
-export function useGraphOptionNames(
-    field: GraphFieldRef,
-    ids: readonly string[],
-    opts?: {walk?: boolean},
-): UseGraphOptionNamesResult {
+export function useGraphOptionNames(field: GraphFieldRef, ids: readonly string[], opts?: {walk?: boolean}): UseGraphOptionNamesResult {
     const [, setCacheEpoch] = useState(0);
 
     useEffect(() => {
@@ -154,21 +150,21 @@ export function useGraphOptionNames(
 
     const inline = useMemo(() => assignmentFallbackLabels(field), [field]);
     const cached = nameCache.get(field.id);
-    const names = useMemo(
-        () => ({...inline, ...cached?.names}),
-        [inline, cached?.names],
-    );
+    const names = useMemo(() => ({...inline, ...cached?.names}), [inline, cached?.names]);
     const didResolve = Boolean(cached?.didResolve);
 
-    const labelForId = useCallback((id: string): GraphNameLabel => {
-        if (names[id]) {
-            return {kind: 'name', text: names[id]};
-        }
-        if (didResolve) {
-            return {kind: 'id', text: id};
-        }
-        return {kind: 'unavailable', text: ''};
-    }, [names, didResolve]);
+    const labelForId = useCallback(
+        (id: string): GraphNameLabel => {
+            if (names[id]) {
+                return {kind: 'name', text: names[id]};
+            }
+            if (didResolve) {
+                return {kind: 'id', text: id};
+            }
+            return {kind: 'unavailable', text: ''};
+        },
+        [names, didResolve],
+    );
 
     const walk = Boolean(opts?.walk);
     const idsKey = ids.join('\0');

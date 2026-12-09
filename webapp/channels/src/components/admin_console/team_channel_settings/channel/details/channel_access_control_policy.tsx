@@ -84,7 +84,7 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
                                             defaultMessage: 'Go to the policy',
                                         })}
                                     >
-                                        <i className='fa fa-external-link'/>
+                                        <i className='fa fa-external-link' />
                                     </Link>
                                     <button
                                         type='button'
@@ -97,7 +97,7 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
                                             actions.onPolicyRemove(policy.id);
                                         }}
                                     >
-                                        <i className='fa fa-trash'/>
+                                        <i className='fa fa-trash' />
                                     </button>
                                 </td>
                             </tr>
@@ -114,7 +114,10 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
             <AdminPanelWithButton
                 id='channel_access_control_policy'
                 title={defineMessage({id: 'admin.channel_settings.channel_detail.access_control_policy_title', defaultMessage: 'Membership policy'})}
-                subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.access_control_policy_description', defaultMessage: 'Select a membership policy for this channel.'})}
+                subtitle={defineMessage({
+                    id: 'admin.channel_settings.channel_detail.access_control_policy_description',
+                    defaultMessage: 'Select a membership policy for this channel.',
+                })}
                 buttonText={defineMessage({id: 'admin.channel_settings.channel_detail.link_policy', defaultMessage: 'Link to a policy'})}
                 onButtonClick={() => {
                     handleOpenPolicyModal();
@@ -136,7 +139,10 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
         <AdminPanelWithButton
             id='channel_access_control_with_policy'
             title={defineMessage({id: 'admin.channel_settings.channel_detail.access_control_policy_title', defaultMessage: 'Membership policy'})}
-            subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.policy_following', defaultMessage: 'This channel is currently using the following membership policy.'})}
+            subtitle={defineMessage({
+                id: 'admin.channel_settings.channel_detail.policy_following',
+                defaultMessage: 'This channel is currently using the following membership policy.',
+            })}
             buttonText={defineMessage({id: 'admin.channel_settings.channel_detail.remove_policy', defaultMessage: 'Remove all'})}
             destructive={true}
             onButtonClick={() => {
@@ -145,9 +151,7 @@ export const ChannelAccessControl: React.FC<Props> = (props: Props): JSX.Element
         >
             <div className='group-teams-and-channels'>
                 <div className='group-teams-and-channels--body'>
-                    <div className='access-policy-container'>
-                        {renderTable()}
-                    </div>
+                    <div className='access-policy-container'>{renderTable()}</div>
                 </div>
             </div>
         </AdminPanelWithButton>

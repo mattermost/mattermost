@@ -49,12 +49,8 @@ describe('Selectors.Posts', () => {
             posts: {
                 posts,
                 postsInChannel: {
-                    1: [
-                        {order: ['e', 'd', 'c', 'b', 'a'], recent: true},
-                    ],
-                    2: [
-                        {order: ['f'], recent: true},
-                    ],
+                    1: [{order: ['e', 'd', 'c', 'b', 'a'], recent: true}],
+                    2: [{order: ['f'], recent: true}],
                 },
                 postsInThread: {
                     a: ['c', 'e'],
@@ -415,9 +411,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a'], recent: true},
-                            ],
+                            1234: [{order: ['a'], recent: true}],
                         },
                     },
                 },
@@ -433,9 +427,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e'], recent: true},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e'], recent: true}],
                         },
                     },
                 },
@@ -451,9 +443,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: true},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: true}],
                         },
                     },
                 },
@@ -469,9 +459,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e'], recent: true},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e'], recent: true}],
                         },
                     },
                 },
@@ -489,9 +477,7 @@ describe('Selectors.Posts', () => {
                         ...state.entities.posts,
                         postsInChannel: {
                             ...state.entities.posts.postsInChannel,
-                            abcd: [
-                                {order: ['g', 'h', 'i', 'j', 'k', 'l'], recent: true},
-                            ],
+                            abcd: [{order: ['g', 'h', 'i', 'j', 'k', 'l'], recent: true}],
                         },
                     },
                 },
@@ -510,9 +496,7 @@ describe('Selectors.Posts', () => {
                         ...state.entities.posts,
                         postsInChannel: {
                             ...state.entities.posts.postsInChannel,
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: true},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: true}],
                         },
                     },
                 },
@@ -554,9 +538,7 @@ describe('Selectors.Posts', () => {
                         ...state.entities.posts,
                         postsInChannel: {
                             ...state.entities.posts.postsInChannel,
-                            abcd: [
-                                {order: ['y', 'g', 'i', 'h', 'j', 'l', 'k', 'z'], recent: true},
-                            ],
+                            abcd: [{order: ['y', 'g', 'i', 'h', 'j', 'l', 'k', 'z'], recent: true}],
                         },
                     },
                 },
@@ -579,9 +561,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: true},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: true}],
                         },
                     },
                 },
@@ -596,9 +576,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: false},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: false}],
                         },
                     },
                 },
@@ -615,9 +593,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e', 'f'], oldest: true, recent: true},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e', 'f'], oldest: true, recent: true}],
                         },
                     },
                 },
@@ -632,9 +608,7 @@ describe('Selectors.Posts', () => {
                 entities: {
                     posts: {
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: false, oldest: false},
-                            ],
+                            1234: [{order: ['a', 'b', 'c', 'd', 'e', 'f'], recent: false, oldest: false}],
                         },
                     },
                 },
@@ -735,9 +709,7 @@ describe('Selectors.Posts', () => {
                     posts: {
                         posts: {},
                         postsInChannel: {
-                            1234: [
-                                {order: [], recent: true},
-                            ],
+                            1234: [{order: [], recent: true}],
                         },
                     },
                 },
@@ -757,9 +729,7 @@ describe('Selectors.Posts', () => {
                             c: {id: 'c', create_at: 1003},
                         },
                         postsInChannel: {
-                            1234: [
-                                {order: ['a', 'b', 'c'], recent: true, oldest: true},
-                            ],
+                            1234: [{order: ['a', 'b', 'c'], recent: true, oldest: true}],
                         },
                     },
                 },
@@ -914,9 +884,7 @@ describe('Selectors.Posts', () => {
                     posts: {
                         posts: testPosts,
                         postsInChannel: {
-                            channelId: [
-                                {order: ['1000', '1001', '1002', '1003'], recent: true},
-                            ],
+                            channelId: [{order: ['1000', '1001', '1002', '1003'], recent: true}],
                         },
                     },
                     preferences: {
@@ -948,9 +916,7 @@ describe('Selectors.Posts', () => {
                     posts: {
                         posts: testPosts,
                         postsInChannel: {
-                            channelId: [
-                                {order: ['1000', '1001', '1002', '1003'], recent: true},
-                            ],
+                            channelId: [{order: ['1000', '1001', '1002', '1003'], recent: true}],
                         },
                     },
                     preferences: {
@@ -967,28 +933,27 @@ describe('Selectors.Posts', () => {
     });
 
     describe('getMostRecentNonSystemPostIdInChannel', () => {
-        const buildState = (testPosts: Record<string, {id: string; type: string}>, order: string[], showJoinLeave: boolean) => ({
-            entities: {
-                general: {
-                    config: {
-                        EnableJoinLeaveMessageByDefault: 'true',
+        const buildState = (testPosts: Record<string, {id: string; type: string}>, order: string[], showJoinLeave: boolean) =>
+            ({
+                entities: {
+                    general: {
+                        config: {
+                            EnableJoinLeaveMessageByDefault: 'true',
+                        },
+                    },
+                    posts: {
+                        posts: testPosts,
+                        postsInChannel: {
+                            channelId: [{order, recent: true}],
+                        },
+                    },
+                    preferences: {
+                        myPreferences: {
+                            [`${Preferences.CATEGORY_ADVANCED_SETTINGS}--${Preferences.ADVANCED_FILTER_JOIN_LEAVE}`]: {value: showJoinLeave ? 'true' : 'false'},
+                        },
                     },
                 },
-                posts: {
-                    posts: testPosts,
-                    postsInChannel: {
-                        channelId: [
-                            {order, recent: true},
-                        ],
-                    },
-                },
-                preferences: {
-                    myPreferences: {
-                        [`${Preferences.CATEGORY_ADVANCED_SETTINGS}--${Preferences.ADVANCED_FILTER_JOIN_LEAVE}`]: {value: showJoinLeave ? 'true' : 'false'},
-                    },
-                },
-            },
-        } as unknown as GlobalState);
+            }) as unknown as GlobalState;
 
         it('skips the most recent system message even when join/leave messages are shown', () => {
             const testPosts = {
@@ -1119,9 +1084,7 @@ describe('Selectors.Posts', () => {
                     posts: {
                         posts: postsAny,
                         postsInChannel: {
-                            abcd: [
-                                {order: ['b', 'c', 'd', 'e'], recent: true},
-                            ],
+                            abcd: [{order: ['b', 'c', 'd', 'e'], recent: true}],
                         },
                     },
                     preferences: {
@@ -1339,9 +1302,7 @@ describe('getPostIdsInCurrentChannel', () => {
                 },
                 posts: {
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post1', 'post2']},
-                        ],
+                        channel1: [{order: ['post1', 'post2']}],
                     },
                 },
             },
@@ -1360,9 +1321,7 @@ describe('getPostIdsInCurrentChannel', () => {
                 },
                 posts: {
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post1', 'post2'], recent: true},
-                        ],
+                        channel1: [{order: ['post1', 'post2'], recent: true}],
                     },
                 },
             },
@@ -1427,9 +1386,7 @@ describe('getPostsInCurrentChannel', () => {
                         post2,
                     },
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post1', 'post2']},
-                        ],
+                        channel1: [{order: ['post1', 'post2']}],
                     },
                     postsInThread: {},
                 },
@@ -1469,9 +1426,7 @@ describe('getPostsInCurrentChannel', () => {
                         post2,
                     },
                     postsInChannel: {
-                        channel1: [
-                            {order: ['post1', 'post2'], recent: true},
-                        ],
+                        channel1: [{order: ['post1', 'post2'], recent: true}],
                     },
                     postsInThread: {},
                 },

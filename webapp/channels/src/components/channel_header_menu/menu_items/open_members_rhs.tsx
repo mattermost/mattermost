@@ -21,12 +21,7 @@ type Props = {
     text: React.ReactElement<any>;
 };
 
-const OpenMembersRHS = ({
-    id,
-    channel,
-    text,
-    editMembers = false,
-}: Props) => {
+const OpenMembersRHS = ({id, channel, text, editMembers = false}: Props) => {
     const dispatch = useDispatch();
     let rhsOpen = useSelector(getIsRhsOpen);
     const rhsState = useSelector(getRhsState);
@@ -42,7 +37,7 @@ const OpenMembersRHS = ({
 
     return (
         <Menu.Item
-            leadingElement={<AccountOutlineIcon size={16}/>}
+            leadingElement={<AccountOutlineIcon size={16} />}
             id={id}
             onClick={openRHSIfNotOpen}
             labels={text}

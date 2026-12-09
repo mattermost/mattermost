@@ -18,13 +18,7 @@ type Props = {
     description: string | JSX.Element;
 };
 
-const PermissionDescription = ({
-    id,
-    selectRow,
-    description,
-    additionalValues,
-    inherited,
-}: Props): JSX.Element => {
+const PermissionDescription = ({id, selectRow, description, additionalValues, inherited}: Props): JSX.Element => {
     const {formatMessage} = useIntl();
 
     const parentPermissionClicked = (e: MouseEvent) => {
@@ -48,9 +42,7 @@ const PermissionDescription = ({
                     defaultMessage='Inherited from <link>{name}</link>.'
                     values={{
                         name: formattedName,
-                        link: (text) => (
-                            <a>{text}</a>
-                        ),
+                        link: (text) => <a>{text}</a>,
                     }}
                 />
             </span>

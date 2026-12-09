@@ -31,10 +31,7 @@ export default function CloseMessage(props: Props) {
     const redirectChannel = useSelector(getRedirectChannelNameForCurrentTeam);
 
     const handleClose = () => {
-        const {
-            channel,
-            currentUserID,
-        } = props;
+        const {channel, currentUserID} = props;
 
         let name: string;
         let category;
@@ -61,19 +58,21 @@ export default function CloseMessage(props: Props) {
         <FormattedMessage
             id='center_panel.direct.closeDirectMessage'
             defaultMessage='Close Direct Message'
-        />);
+        />
+    );
     if (channel.type === Constants.GM_CHANNEL) {
         text = (
             <FormattedMessage
                 id='center_panel.direct.closeGroupMessage'
                 defaultMessage='Close Group Message'
-            />);
+            />
+        );
     }
 
     return (
         <Menu.Item
             id={id}
-            leadingElement={<CloseIcon size='18px'/>}
+            leadingElement={<CloseIcon size='18px' />}
             onClick={handleClose}
             labels={text}
         />

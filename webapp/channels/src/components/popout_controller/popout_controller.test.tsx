@@ -52,9 +52,7 @@ jest.mock('components/logged_in', () => ({
 
 jest.mock('plugins/pluggable', () => ({
     __esModule: true,
-    default: ({pluggableName}: {pluggableName: string}) => (
-        <div data-testid={`pluggable-${pluggableName}`}>{`Pluggable: ${pluggableName}`}</div>
-    ),
+    default: ({pluggableName}: {pluggableName: string}) => <div data-testid={`pluggable-${pluggableName}`}>{`Pluggable: ${pluggableName}`}</div>,
 }));
 
 const mockGetMe = getMe as jest.MockedFunction<typeof getMe>;
@@ -94,37 +92,36 @@ describe('PopoutController', () => {
 
         // Setup default mock for getMe to return a promise that resolves
         const mockUser = TestHelper.getUserMock({id: 'user-123', username: 'testuser'});
-        mockGetMe.mockReturnValue(() => Promise.resolve({
-            data: mockUser,
-        } as ActionResult<UserProfile>));
+        mockGetMe.mockReturnValue(() =>
+            Promise.resolve({
+                data: mockUser,
+            } as ActionResult<UserProfile>),
+        );
 
         // Setup default mocks for status actions
-        mockLoadStatusesByIds.mockReturnValue(() => ({
-            data: true,
-        } as ActionResult<boolean>));
+        mockLoadStatusesByIds.mockReturnValue(
+            () =>
+                ({
+                    data: true,
+                }) as ActionResult<boolean>,
+        );
     });
 
     it('should render modal controller', () => {
-        renderWithContext(
-            <PopoutController {...baseRouteProps}/>,
-        );
+        renderWithContext(<PopoutController {...baseRouteProps} />);
 
         expect(screen.getByTestId('modal-controller')).toBeInTheDocument();
     });
 
     it('should add popout classes to document body on mount', () => {
-        renderWithContext(
-            <PopoutController {...baseRouteProps}/>,
-        );
+        renderWithContext(<PopoutController {...baseRouteProps} />);
 
         expect(document.body.classList.contains('app__body')).toBe(true);
         expect(document.body.classList.contains('popout')).toBe(true);
     });
 
     it('should dispatch getMe action on mount', () => {
-        renderWithContext(
-            <PopoutController {...baseRouteProps}/>,
-        );
+        renderWithContext(<PopoutController {...baseRouteProps} />);
 
         expect(mockGetMe).toHaveBeenCalledTimes(1);
     });
@@ -132,7 +129,7 @@ describe('PopoutController', () => {
     it('should render thread popout for thread route', () => {
         renderWithContext(
             <MemoryRouter initialEntries={['/_popout/thread/test-team/post0000000000000000000123']}>
-                <PopoutController {...baseRouteProps}/>
+                <PopoutController {...baseRouteProps} />
             </MemoryRouter>,
         );
 
@@ -142,7 +139,7 @@ describe('PopoutController', () => {
     it('should render rhs popout for rhs route', () => {
         renderWithContext(
             <MemoryRouter initialEntries={['/_popout/rhs/test-team/channel-identifier']}>
-                <PopoutController {...baseRouteProps}/>
+                <PopoutController {...baseRouteProps} />
             </MemoryRouter>,
         );
 
@@ -150,9 +147,7 @@ describe('PopoutController', () => {
     });
 
     it('should maintain body classes on re-render', () => {
-        const {rerender} = renderWithContext(
-            <PopoutController {...baseRouteProps}/>,
-        );
+        const {rerender} = renderWithContext(<PopoutController {...baseRouteProps} />);
 
         expect(document.body.classList.contains('app__body')).toBe(true);
         expect(document.body.classList.contains('popout')).toBe(true);
@@ -170,9 +165,7 @@ describe('PopoutController', () => {
                 url: '/_popout/thread/different-team/different-post',
             },
         };
-        rerender(
-            <PopoutController {...differentRouteProps}/>,
-        );
+        rerender(<PopoutController {...differentRouteProps} />);
 
         // Classes should still be there
         expect(document.body.classList.contains('app__body')).toBe(true);
@@ -189,19 +182,14 @@ describe('PopoutController', () => {
             },
         };
 
-        renderWithContext(
-            <PopoutController {...baseRouteProps}/>,
-            initialState,
-        );
+        renderWithContext(<PopoutController {...baseRouteProps} />, initialState);
 
         expect(mockLoadStatusesByIds).toHaveBeenCalledTimes(1);
         expect(mockLoadStatusesByIds).toHaveBeenCalledWith([currentUserId]);
     });
 
     it('should render Pluggable for Root', () => {
-        renderWithContext(
-            <PopoutController {...baseRouteProps}/>,
-        );
+        renderWithContext(<PopoutController {...baseRouteProps} />);
 
         expect(screen.getByTestId('pluggable-Root')).toBeInTheDocument();
         expect(screen.getByText('Pluggable: Root')).toBeInTheDocument();

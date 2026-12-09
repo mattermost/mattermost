@@ -15,9 +15,7 @@ describe('BurnOnReadConcealedPlaceholder', () => {
     };
 
     it('should render with concealed placeholder text', () => {
-        renderWithContext(
-            <BurnOnReadConcealedPlaceholder {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadConcealedPlaceholder {...baseProps} />);
 
         expect(screen.getByTestId('burn-on-read-concealed-post123')).toBeInTheDocument();
         expect(screen.getByText('View message')).toBeInTheDocument();
@@ -25,9 +23,7 @@ describe('BurnOnReadConcealedPlaceholder', () => {
     });
 
     it('should call onReveal when clicked', async () => {
-        renderWithContext(
-            <BurnOnReadConcealedPlaceholder {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadConcealedPlaceholder {...baseProps} />);
 
         const placeholder = screen.getByRole('button');
         await userEvent.click(placeholder);
@@ -37,9 +33,7 @@ describe('BurnOnReadConcealedPlaceholder', () => {
     });
 
     it('should call onReveal when Enter key is pressed', async () => {
-        renderWithContext(
-            <BurnOnReadConcealedPlaceholder {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadConcealedPlaceholder {...baseProps} />);
 
         const placeholder = screen.getByRole('button');
         placeholder.focus();
@@ -49,9 +43,7 @@ describe('BurnOnReadConcealedPlaceholder', () => {
     });
 
     it('should call onReveal when Space key is pressed', async () => {
-        renderWithContext(
-            <BurnOnReadConcealedPlaceholder {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadConcealedPlaceholder {...baseProps} />);
 
         const placeholder = screen.getByRole('button');
         placeholder.focus();
@@ -61,9 +53,7 @@ describe('BurnOnReadConcealedPlaceholder', () => {
     });
 
     it('should not call onReveal when other keys are pressed', async () => {
-        renderWithContext(
-            <BurnOnReadConcealedPlaceholder {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadConcealedPlaceholder {...baseProps} />);
 
         const placeholder = screen.getByRole('button');
         placeholder.focus();
@@ -112,18 +102,14 @@ describe('BurnOnReadConcealedPlaceholder', () => {
     });
 
     it('should have correct aria-label for accessibility', () => {
-        renderWithContext(
-            <BurnOnReadConcealedPlaceholder {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadConcealedPlaceholder {...baseProps} />);
 
         const placeholder = screen.getByRole('button');
         expect(placeholder).toHaveAttribute('aria-label', 'Burn-on-read message from john.doe. Click to reveal content.');
     });
 
     it('should be keyboard focusable', () => {
-        renderWithContext(
-            <BurnOnReadConcealedPlaceholder {...baseProps}/>,
-        );
+        renderWithContext(<BurnOnReadConcealedPlaceholder {...baseProps} />);
 
         const placeholder = screen.getByRole('button');
         expect(placeholder).toHaveAttribute('tabIndex', '0');

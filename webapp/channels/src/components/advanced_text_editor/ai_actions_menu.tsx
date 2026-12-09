@@ -47,9 +47,7 @@ const AIActionsMenu = ({
     const {formatMessage} = useIntl();
     const standaloneAnchorRef = useRef<HTMLDivElement>(null);
 
-    const pluginItems = useSelector((state: GlobalState) =>
-        state.plugins.components.AIActionMenuItem,
-    ) as AIActionMenuItemComponent[] | undefined;
+    const pluginItems = useSelector((state: GlobalState) => state.plugins.components.AIActionMenuItem) as AIActionMenuItemComponent[] | undefined;
 
     const sortedItems = useMemo(() => {
         const items = [...(pluginItems || [])];
@@ -66,11 +64,14 @@ const AIActionsMenu = ({
         onOpenRewrite(embedded ? null : standaloneAnchorRef.current);
     }, [embedded, onOpenRewrite]);
 
-    const handleActionClick = useCallback((action: NonNullable<AIActionMenuItemComponent['action']>) => {
-        return () => {
-            action({draft, getSelectedText, updateText, channelId, isRHS});
-        };
-    }, [draft, getSelectedText, updateText, channelId, isRHS]);
+    const handleActionClick = useCallback(
+        (action: NonNullable<AIActionMenuItemComponent['action']>) => {
+            return () => {
+                action({draft, getSelectedText, updateText, channelId, isRHS});
+            };
+        },
+        [draft, getSelectedText, updateText, channelId, isRHS],
+    );
 
     if (!hasItems) {
         return null;
@@ -87,7 +88,7 @@ const AIActionsMenu = ({
                         menuId={`ai-action-submenu-${item.id}`}
                         leadingElement={item.icon}
                         labels={<span>{item.text}</span>}
-                        trailingElements={<ChevronRightIcon size={18}/>}
+                        trailingElements={<ChevronRightIcon size={18} />}
                     >
                         <div
                             role='presentation'
@@ -130,13 +131,13 @@ const AIActionsMenu = ({
                 key='ai-action-rewrite'
                 id='ai-action-rewrite'
                 role='menuitem'
-                leadingElement={<CreationOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<CreationOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='texteditor.rewrite'
                         defaultMessage='Rewrite'
                     />
-                )}
+                }
                 onClick={openRewrite}
             />
         ),
@@ -157,7 +158,7 @@ const AIActionsMenu = ({
                         id: 'texteditor.ai_actions',
                         defaultMessage: 'AI Actions',
                     }),
-                    children: <Icon glyph={<CreationOutlineIcon/>}/>,
+                    children: <Icon glyph={<CreationOutlineIcon />} />,
                 }}
                 menuButtonTooltip={{
                     text: formatMessage({

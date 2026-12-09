@@ -16,13 +16,7 @@ type Props = {
     tooltipText: React.ReactElement<any> | string;
 };
 
-function Action({
-    name,
-    icon,
-    onClick,
-    id,
-    tooltipText,
-}: Props) {
+function Action({name, icon, onClick, id, tooltipText}: Props) {
     return (
         <div className='DraftAction'>
             <WithTooltip
@@ -30,20 +24,12 @@ function Action({
                 id={`draft_tooltip_${id}`}
             >
                 <button
-                    className={classNames(
-                        'DraftAction__button',
-                        {'DraftAction__button--delete': name === 'delete'},
-                    )}
+                    className={classNames('DraftAction__button', {'DraftAction__button--delete': name === 'delete'})}
                     id={`draft_${icon}_${id}`}
                     onClick={onClick}
                     aria-labelledby={`draft_tooltip_${id}`}
                 >
-                    <i
-                        className={classNames(
-                            'icon',
-                            icon,
-                        )}
-                    />
+                    <i className={classNames('icon', icon)} />
                 </button>
             </WithTooltip>
         </div>

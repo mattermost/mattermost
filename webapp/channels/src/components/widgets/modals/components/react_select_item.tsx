@@ -38,13 +38,7 @@ export const getOptionLabel = (option: SelectOption, intl: ReturnType<typeof use
     return formatAsString(intl.formatMessage, option.label) || '';
 };
 
-function ReactSelectItemCreator({
-    title,
-    description,
-    inputFieldData,
-    inputFieldValue,
-    handleChange,
-}: Props): JSX.Element {
+function ReactSelectItemCreator({title, description, inputFieldData, inputFieldValue, handleChange}: Props): JSX.Element {
     const intl = useIntl();
     const content = (
         <fieldset className='mm-modal-generic-section-item__fieldset-react-select'>
@@ -62,7 +56,6 @@ function ReactSelectItemCreator({
                 value={inputFieldValue}
                 components={{IndicatorSeparator: NoIndicatorSeparatorComponent}}
                 getOptionLabel={(option) => getOptionLabel(option, intl)}
-
             />
         </fieldset>
     );

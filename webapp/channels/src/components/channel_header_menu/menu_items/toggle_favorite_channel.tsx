@@ -19,10 +19,7 @@ type Props = {
     isFavorite: boolean;
 };
 
-const ToggleFavoriteChannel = ({
-    isFavorite,
-    channelID,
-}: Props) => {
+const ToggleFavoriteChannel = ({isFavorite, channelID}: Props) => {
     const dispatch = useDispatch();
     const isInManagedCategory = useSelector((state: GlobalState) => isChannelInManagedCategory(state, channelID));
 
@@ -38,13 +35,15 @@ const ToggleFavoriteChannel = ({
         <FormattedMessage
             id='channelHeader.addToFavorites'
             defaultMessage='Add to Favorites'
-        />);
+        />
+    );
     if (isFavorite) {
         text = (
             <FormattedMessage
                 id='channelHeader.removeFromFavorites'
                 defaultMessage='Remove from Favorites'
-            />);
+            />
+        );
     }
 
     if (isInManagedCategory) {

@@ -13,19 +13,12 @@ export type BillingDetails = {
     company_name?: string;
 };
 
-export const areBillingDetailsValid = (
-    billingDetails: Omit<BillingDetails, 'card'> | null | undefined,
-): boolean => {
+export const areBillingDetailsValid = (billingDetails: Omit<BillingDetails, 'card'> | null | undefined): boolean => {
     if (billingDetails == null) {
         return false;
     }
 
     return Boolean(
-        billingDetails.address &&
-      billingDetails.city &&
-      billingDetails.state &&
-      billingDetails.country &&
-      billingDetails.postalCode &&
-      billingDetails.name,
+        billingDetails.address && billingDetails.city && billingDetails.state && billingDetails.country && billingDetails.postalCode && billingDetails.name,
     );
 };

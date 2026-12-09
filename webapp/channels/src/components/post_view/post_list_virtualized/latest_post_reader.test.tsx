@@ -58,10 +58,7 @@ describe('LatestPostReader', () => {
     test('should render aria-label as a child in the given locale', () => {
         (useIntl as jest.Mock).mockImplementation(() => createIntl({locale: 'en', messages: {}, defaultLocale: 'en'}));
 
-        const {rerender} = renderWithContext(
-            <LatestPostReader {...baseProps}/>,
-            baseState,
-        );
+        const {rerender} = renderWithContext(<LatestPostReader {...baseProps} />, baseState);
 
         const prevMessage = screen.getByText(`January 1, ${author.username} wrote, This is a test`, {exact: false});
         expect(prevMessage).toBeInTheDocument();
@@ -69,7 +66,7 @@ describe('LatestPostReader', () => {
 
         (useIntl as jest.Mock).mockImplementation(() => createIntl({locale: 'es', messages: esMessages, defaultLocale: 'es'}));
 
-        rerender(<LatestPostReader {...baseProps}/>);
+        rerender(<LatestPostReader {...baseProps} />);
         const januaryInSpanish = 'enero';
         const message = screen.getByText(`${januaryInSpanish}, ${author.username} wrote, This is a test`, {exact: false});
 
@@ -83,7 +80,7 @@ describe('LatestPostReader', () => {
             postIds: [],
         };
 
-        renderWithContext(<LatestPostReader {...props}/>, baseState);
+        renderWithContext(<LatestPostReader {...props} />, baseState);
 
         // body should be empty
         const message = screen.queryByText('This is a test');

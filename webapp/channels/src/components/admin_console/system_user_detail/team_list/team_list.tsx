@@ -102,9 +102,9 @@ export default class TeamList extends React.PureComponent<Props, State> {
     private getTeamsAndMemberships = async (userId = this.props.userId): Promise<void> => {
         const teams = await this.props.actions.getTeamsData(userId);
         const memberships = await this.props.actions.getTeamMembersForUser(userId);
-        return Promise.all([teams, memberships]).
-            then(this.mergeTeamsWithMemberships).
-            then((teamsWithMemberships) => {
+        return Promise.all([teams, memberships])
+            .then(this.mergeTeamsWithMemberships)
+            .then((teamsWithMemberships) => {
                 this.setState({teamsWithMemberships});
                 this.props.userDetailCallback(teamsWithMemberships);
             });

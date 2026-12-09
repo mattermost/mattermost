@@ -11,7 +11,6 @@ import type {GlobalState} from 'types/store';
 import Gate from './gate';
 
 type Props = {
-
     /**
      * Team to check the permission
      */
@@ -33,12 +32,7 @@ type Props = {
     children: React.ReactNode;
 };
 
-const TeamPermissionGate = ({
-    teamId,
-    permissions,
-    invert = false,
-    children,
-}: Props) => {
+const TeamPermissionGate = ({teamId, permissions, invert = false, children}: Props) => {
     const hasPermission = useSelector((state: GlobalState) => {
         if (!teamId) {
             return false;

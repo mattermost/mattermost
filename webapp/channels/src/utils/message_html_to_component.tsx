@@ -86,7 +86,6 @@ export default function messageHtmlToComponent(html: string, options: Options = 
     }
 
     const processingInstructions: ProcessingInstruction[] = [
-
         // Workaround to fix MM-14931
         {
             replaceChildren: false,
@@ -100,7 +99,8 @@ export default function messageHtmlToComponent(html: string, options: Options = 
         },
         {
             replaceChildren: false,
-            shouldProcessNode: (node: any) => node.type === 'tag' && node.name === 'span' && node.attribs['data-edited-post-id'] && node.attribs['data-edited-post-id'] === options.postId,
+            shouldProcessNode: (node: any) =>
+                node.type === 'tag' && node.name === 'span' && node.attribs['data-edited-post-id'] && node.attribs['data-edited-post-id'] === options.postId,
             processNode: () => {
                 return options.postId && options.editedAt && options.editedAt > 0 ? (
                     <React.Fragment key={`edited-${options.postId}`}>
@@ -160,9 +160,7 @@ export default function messageHtmlToComponent(html: string, options: Options = 
     processingInstructions.push({
         replaceChildren: false,
         shouldProcessNode: (node: any) =>
-            node.type === 'tag' && node.name === 'a' &&
-            typeof node.attribs?.href === 'string' &&
-            node.attribs.href.toLowerCase().startsWith('tel:'),
+            node.type === 'tag' && node.name === 'a' && typeof node.attribs?.href === 'string' && node.attribs.href.toLowerCase().startsWith('tel:'),
         processNode: (node: any, children: any, index?: number) => (
             <MarkdownPhoneLink
                 key={`phone-link-${index}`}
@@ -185,9 +183,7 @@ export default function messageHtmlToComponent(html: string, options: Options = 
         processingInstructions.push({
             replaceChildren: false,
             shouldProcessNode: (node: any) =>
-                node.type === 'tag' && node.name === 'a' &&
-                typeof node.attribs?.href === 'string' &&
-                node.attribs.href.startsWith('mmaction://'),
+                node.type === 'tag' && node.name === 'a' && typeof node.attribs?.href === 'string' && node.attribs.href.startsWith('mmaction://'),
             processNode: (node: any, children: any, index?: number) => (
                 <InlineActionButton
                     key={`inline-action-${index}`}
@@ -207,11 +203,7 @@ export default function messageHtmlToComponent(html: string, options: Options = 
             replaceChildren: false,
             shouldProcessNode: (node: any) => node.type === 'tag' && node.name === 'a' && node.attribs.href,
             processNode: (node: any, children: any) => {
-                return (
-                    <PluginLinkTooltip nodeAttributes={convertPropsToReactStandard(node.attribs)}>
-                        {children}
-                    </PluginLinkTooltip>
-                );
+                return <PluginLinkTooltip nodeAttributes={convertPropsToReactStandard(node.attribs)}>{children}</PluginLinkTooltip>;
             },
         });
     }
@@ -283,16 +275,10 @@ export default function messageHtmlToComponent(html: string, options: Options = 
             replaceChildren: false,
             shouldProcessNode: (node: any) => node.type === 'tag' && node.name === 'img',
             processNode: (node: any) => {
-                const {
-                    class: className,
-                    ...attribs
-                } = node.attribs;
+                const {class: className, ...attribs} = node.attribs;
 
                 const imageIsLink = (parentNode: any) => {
-                    if (parentNode &&
-                        parentNode.type === 'tag' &&
-                        parentNode.name === 'a'
-                    ) {
+                    if (parentNode && parentNode.type === 'tag' && parentNode.name === 'a') {
                         return true;
                     }
                     return false;
@@ -333,9 +319,7 @@ export default function messageHtmlToComponent(html: string, options: Options = 
             replaceChildren: false,
             shouldProcessNode: (node) => node.attribs && node.attribs['data-inline-latex'],
             processNode: (node: any) => {
-                return (
-                    <LatexInline content={node.attribs['data-inline-latex']}/>
-                );
+                return <LatexInline content={node.attribs['data-inline-latex']} />;
             },
         });
     }
@@ -376,20 +360,20 @@ export function convertPropsToReactStandard(propsToConvert: AllHTMLAttributes<HT
 
     for (const [key, value] of Object.entries(propsToConvert)) {
         switch (key) {
-        case 'class':
-            newProps.className = value;
-            break;
-        case 'for':
-            newProps.htmlFor = value;
-            break;
-        case 'tabindex':
-            newProps.tabIndex = value;
-            break;
-        case 'readonly':
-            newProps.readOnly = value;
-            break;
-        default:
-            newProps[key] = value;
+            case 'class':
+                newProps.className = value;
+                break;
+            case 'for':
+                newProps.htmlFor = value;
+                break;
+            case 'tabindex':
+                newProps.tabIndex = value;
+                break;
+            case 'readonly':
+                newProps.readOnly = value;
+                break;
+            default:
+                newProps[key] = value;
         }
     }
 

@@ -149,28 +149,38 @@ describe('components/PluginManagement', () => {
         ['upgrade', '1.0.0', '2.0.0', 'This upload upgrades the existing plugin.'],
         ['same', '1.0.0', '1.0.0', 'This upload has the same version as the existing plugin.'],
         ['downgrade', '2.0.0', '1.0.0', 'This upload downgrades the existing plugin. Downgrades can remove fixes or features.'],
-        ['unknown', '1.0.0', 'not-semver', 'Review the uploaded plugin before overwriting the existing installation. The server could not compare these plugin versions.'],
+        [
+            'unknown',
+            '1.0.0',
+            'not-semver',
+            'Review the uploaded plugin before overwriting the existing installation. The server could not compare these plugin versions.',
+        ],
     ])('should render overwrite review panel for %s uploads', async (direction, existingVersion, uploadedVersion, message) => {
         await renderWithUploadConflict(makeConflictProps(direction, existingVersion, uploadedVersion));
 
         expect(screen.getByTestId('plugin-upload-overwrite-review')).toHaveClass(`PluginUploadOverwriteReview--${direction}`);
         expect(screen.getByText('Review plugin overwrite')).toBeInTheDocument();
         expect(screen.getByText(message)).toBeInTheDocument();
-        expect(screen.getByText(`${existingVersion.startsWith('v') ? existingVersion : `v${existingVersion}`} \u2192 ${uploadedVersion.startsWith('v') ? uploadedVersion : `v${uploadedVersion}`}`)).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                `${existingVersion.startsWith('v') ? existingVersion : `v${existingVersion}`} \u2192 ${uploadedVersion.startsWith('v') ? uploadedVersion : `v${uploadedVersion}`}`,
+            ),
+        ).toBeInTheDocument();
         expect(screen.getByText('com.mattermost.test-plugin')).toBeInTheDocument();
         expect(document.getElementById('confirmModalButton')).toBeInTheDocument();
     });
 
     test('should retry upload with force when overwrite is confirmed', async () => {
-        const uploadPlugin = jest.fn().
-            mockResolvedValueOnce({
+        const uploadPlugin = jest
+            .fn()
+            .mockResolvedValueOnce({
                 error: {
                     server_error_id: 'app.plugin.install_id.app_error',
                     props: makeConflictProps('upgrade'),
                     message: 'A plugin with this ID already exists.',
                 },
-            }).
-            mockResolvedValueOnce({data: {}});
+            })
+            .mockResolvedValueOnce({data: {}});
         const getPlugins = jest.fn().mockResolvedValue([]);
         const file = new File(['plugin'], 'plugin.tar.gz', {type: 'application/gzip'});
         const ref = React.createRef<InstanceType<typeof PluginManagement>>();
@@ -221,7 +231,7 @@ describe('components/PluginManagement', () => {
                 getPlugins,
             },
         };
-        const {container} = renderWithContext(<PluginManagement {...props}/>);
+        const {container} = renderWithContext(<PluginManagement {...props} />);
 
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         const file = new File(['plugin'], 'sample-plugin.tar.gz', {type: 'application/gzip'});
@@ -235,9 +245,12 @@ describe('components/PluginManagement', () => {
 
     test('shows upload progress while the selected bundle is uploading', async () => {
         let resolveUpload: (value: {data: Record<string, never>}) => void = () => {};
-        const uploadPlugin = jest.fn().mockImplementation(() => new Promise((resolve) => {
-            resolveUpload = resolve;
-        }));
+        const uploadPlugin = jest.fn().mockImplementation(
+            () =>
+                new Promise((resolve) => {
+                    resolveUpload = resolve;
+                }),
+        );
         const props = {
             ...defaultProps,
             actions: {
@@ -245,7 +258,7 @@ describe('components/PluginManagement', () => {
                 uploadPlugin,
             },
         };
-        const {container} = renderWithContext(<PluginManagement {...props}/>);
+        const {container} = renderWithContext(<PluginManagement {...props} />);
 
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         const file = new File(['plugin'], 'sample-plugin.tar.gz', {type: 'application/gzip'});
@@ -260,7 +273,7 @@ describe('components/PluginManagement', () => {
     });
 
     test('keeps the dropzone active when dragging between child elements', () => {
-        renderWithContext(<PluginManagement {...defaultProps}/>);
+        renderWithContext(<PluginManagement {...defaultProps} />);
 
         const dropzone = screen.getByRole('button', {name: /Click or drop plugin bundle to upload/});
         const dropzoneTitle = dropzone.querySelector('.PluginManagement__uploadDropzoneTitle');
@@ -291,7 +304,7 @@ describe('components/PluginManagement', () => {
                 },
             },
         };
-        renderWithContext(<PluginManagement {...props}/>);
+        renderWithContext(<PluginManagement {...props} />);
 
         expect(screen.getByRole('button', {name: /Click or drop plugin bundle to upload/})).toBeDisabled();
         expect(screen.getByText('Plugin signatures are required. Install plugins through Marketplace instead.')).toBeInTheDocument();
@@ -308,7 +321,7 @@ describe('components/PluginManagement', () => {
                 },
             },
         };
-        renderWithContext(<PluginManagement {...props}/>);
+        renderWithContext(<PluginManagement {...props} />);
 
         expect(screen.getByRole('button', {name: /Click or drop plugin bundle to upload/})).toBeDisabled();
         expect(screen.getByText('Plugin uploads are disabled. Enable plugin uploads in config.json before uploading a plugin.')).toBeInTheDocument();
@@ -319,7 +332,7 @@ describe('components/PluginManagement', () => {
             ...defaultProps,
             isDisabled: true,
         };
-        renderWithContext(<PluginManagement {...props}/>);
+        renderWithContext(<PluginManagement {...props} />);
 
         expect(screen.getByRole('button', {name: /Click or drop plugin bundle to upload/})).toBeDisabled();
         expect(screen.getByText('You need permission to manage plugins before uploading a plugin.')).toBeInTheDocument();
@@ -336,7 +349,7 @@ describe('components/PluginManagement', () => {
                 },
             },
         };
-        renderWithContext(<PluginManagement {...props}/>);
+        renderWithContext(<PluginManagement {...props} />);
 
         expect(screen.getByRole('button', {name: /Click or drop plugin bundle to upload/})).toBeDisabled();
         expect(screen.getByText('Enable plugins before uploading a plugin.')).toBeInTheDocument();
@@ -353,7 +366,7 @@ describe('components/PluginManagement', () => {
                 getPlugins,
             },
         };
-        renderWithContext(<PluginManagement {...props}/>);
+        renderWithContext(<PluginManagement {...props} />);
 
         const dropzone = screen.getByRole('button', {name: /Click or drop plugin bundle to upload/});
         const file = new File(['plugin'], 'sample-plugin.tar.gz', {type: 'application/gzip'});
@@ -367,9 +380,10 @@ describe('components/PluginManagement', () => {
     });
 
     const overwriteUpload = async (data: {id: string; name: string; version: string}) => {
-        const uploadPlugin = jest.fn().
-            mockResolvedValueOnce({error: {server_error_id: 'app.plugin.install_id.app_error', message: 'A plugin with this ID already exists.'}}).
-            mockResolvedValueOnce({data});
+        const uploadPlugin = jest
+            .fn()
+            .mockResolvedValueOnce({error: {server_error_id: 'app.plugin.install_id.app_error', message: 'A plugin with this ID already exists.'}})
+            .mockResolvedValueOnce({data});
         const getPlugins = jest.fn().mockResolvedValue({data: {}});
         const props = {
             ...defaultProps,
@@ -379,7 +393,7 @@ describe('components/PluginManagement', () => {
                 getPlugins,
             },
         };
-        const {container} = renderWithContext(<PluginManagement {...props}/>);
+        const {container} = renderWithContext(<PluginManagement {...props} />);
 
         const input = container.querySelector('input[type="file"]') as HTMLInputElement;
         const file = new File(['plugin'], 'sample-plugin.tar.gz', {type: 'application/gzip'});
@@ -427,10 +441,12 @@ describe('components/PluginManagement', () => {
                 plugin_0: {
                     ...defaultProps.plugins.plugin_0,
                     settings_schema: {
-                        sections: [{
-                            key: 'section',
-                            settings: [],
-                        }],
+                        sections: [
+                            {
+                                key: 'section',
+                                settings: [],
+                            },
+                        ],
                     },
                 },
             },
@@ -563,7 +579,10 @@ describe('components/PluginManagement', () => {
             for (const id of ['plugin_0', 'plugin_1']) {
                 const row = within(screen.getByTestId(id));
                 expect(row.getAllByRole('link', {name: 'View logs'})).toHaveLength(1);
-                expect(row.getByRole('link', {name: 'View logs'})).toHaveAttribute('href', `/admin_console/reporting/server_logs?levels=all&node=&field.plugin_id=${id}`);
+                expect(row.getByRole('link', {name: 'View logs'})).toHaveAttribute(
+                    'href',
+                    `/admin_console/reporting/server_logs?levels=all&node=&field.plugin_id=${id}`,
+                );
             }
         });
 

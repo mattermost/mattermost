@@ -22,9 +22,7 @@ jest.mock('components/suggestion/suggestion_box', () => {
     };
 });
 
-jest.mock('components/suggestion/search_channel_with_permissions_provider', () =>
-    jest.fn().mockImplementation(() => ({disableDispatches: false})),
-);
+jest.mock('components/suggestion/search_channel_with_permissions_provider', () => jest.fn().mockImplementation(() => ({disableDispatches: false})));
 
 function getAddButton() {
     return document.querySelector('#add-user-to-channel-modal__add-button') as HTMLButtonElement;
@@ -57,9 +55,7 @@ describe('components/AddUserToChannelModal', () => {
     }
 
     it('should render', () => {
-        renderWithContext(
-            <AddUserToChannelModal {...baseProps}/>,
-        );
+        renderWithContext(<AddUserToChannelModal {...baseProps} />);
 
         expect(getAddButton().disabled).toBe(true);
         expect(document.querySelector('#add-user-to-channel-modal__user-is-member')).toBeNull();
@@ -67,9 +63,7 @@ describe('components/AddUserToChannelModal', () => {
     });
 
     it('should enable the add button when a channel is selected', async () => {
-        renderWithContext(
-            <AddUserToChannelModal {...baseProps}/>,
-        );
+        renderWithContext(<AddUserToChannelModal {...baseProps} />);
 
         await selectChannel();
 
@@ -88,9 +82,7 @@ describe('components/AddUserToChannelModal', () => {
             },
         };
 
-        renderWithContext(
-            <AddUserToChannelModal {...props}/>,
-        );
+        renderWithContext(<AddUserToChannelModal {...props} />);
 
         await selectChannel();
 
@@ -119,9 +111,7 @@ describe('components/AddUserToChannelModal', () => {
             },
         };
 
-        renderWithContext(
-            <AddUserToChannelModal {...props}/>,
-        );
+        renderWithContext(<AddUserToChannelModal {...props} />);
 
         // Select a channel - membership check starts
         act(() => {
@@ -147,9 +137,7 @@ describe('components/AddUserToChannelModal', () => {
             },
         };
 
-        renderWithContext(
-            <AddUserToChannelModal {...props}/>,
-        );
+        renderWithContext(<AddUserToChannelModal {...props} />);
 
         await selectChannel();
 
@@ -173,9 +161,7 @@ describe('components/AddUserToChannelModal', () => {
             },
         };
 
-        renderWithContext(
-            <AddUserToChannelModal {...props}/>,
-        );
+        renderWithContext(<AddUserToChannelModal {...props} />);
 
         await selectChannel();
 
@@ -195,12 +181,10 @@ describe('components/AddUserToChannelModal', () => {
     });
 
     describe('didSelectChannel', () => {
-        it('should fetch the selected user\'s membership for the selected channel', async () => {
+        it("should fetch the selected user's membership for the selected channel", async () => {
             const props = {...baseProps};
 
-            renderWithContext(
-                <AddUserToChannelModal {...props}/>,
-            );
+            renderWithContext(<AddUserToChannelModal {...props} />);
 
             await selectChannel();
 
@@ -219,9 +203,7 @@ describe('components/AddUserToChannelModal', () => {
                 },
             };
 
-            renderWithContext(
-                <AddUserToChannelModal {...props}/>,
-            );
+            renderWithContext(<AddUserToChannelModal {...props} />);
 
             // Initially, add button should be disabled (no channel selected)
             expect(getAddButton().disabled).toBe(true);
@@ -250,9 +232,7 @@ describe('components/AddUserToChannelModal', () => {
         it('should do nothing if no channel is selected', async () => {
             const props = {...baseProps};
 
-            renderWithContext(
-                <AddUserToChannelModal {...props}/>,
-            );
+            renderWithContext(<AddUserToChannelModal {...props} />);
 
             await userEvent.click(getAddButton());
             expect(props.actions.addChannelMember).not.toHaveBeenCalled();
@@ -268,9 +248,7 @@ describe('components/AddUserToChannelModal', () => {
                 },
             };
 
-            renderWithContext(
-                <AddUserToChannelModal {...props}/>,
-            );
+            renderWithContext(<AddUserToChannelModal {...props} />);
 
             await selectChannel();
 
@@ -286,9 +264,7 @@ describe('components/AddUserToChannelModal', () => {
                 },
             };
 
-            renderWithContext(
-                <AddUserToChannelModal {...props}/>,
-            );
+            renderWithContext(<AddUserToChannelModal {...props} />);
 
             await selectChannel();
 
@@ -310,9 +286,7 @@ describe('components/AddUserToChannelModal', () => {
                 },
             };
 
-            renderWithContext(
-                <AddUserToChannelModal {...props}/>,
-            );
+            renderWithContext(<AddUserToChannelModal {...props} />);
 
             await selectChannel();
 
@@ -339,9 +313,7 @@ describe('components/AddUserToChannelModal', () => {
                 },
             };
 
-            renderWithContext(
-                <AddUserToChannelModal {...props}/>,
-            );
+            renderWithContext(<AddUserToChannelModal {...props} />);
 
             await selectChannel();
 

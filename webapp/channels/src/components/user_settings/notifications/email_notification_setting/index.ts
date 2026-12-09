@@ -17,12 +17,10 @@ import EmailNotificationSetting from './email_notification_setting';
 
 function mapStateToProps(state: GlobalState) {
     const config = getConfig(state);
-    const emailInterval = parseInt(getPreference(
-        state,
-        Preferences.CATEGORY_NOTIFICATIONS,
-        Preferences.EMAIL_INTERVAL,
-        Preferences.INTERVAL_NOT_SET.toString(),
-    ), 10);
+    const emailInterval = parseInt(
+        getPreference(state, Preferences.CATEGORY_NOTIFICATIONS, Preferences.EMAIL_INTERVAL, Preferences.INTERVAL_NOT_SET.toString()),
+        10,
+    );
 
     return {
         currentUserId: getCurrentUserId(state),
@@ -34,9 +32,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            savePreferences,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                savePreferences,
+            },
+            dispatch,
+        ),
     };
 }
 

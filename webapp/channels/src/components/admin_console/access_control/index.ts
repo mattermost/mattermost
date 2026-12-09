@@ -10,10 +10,13 @@ import {searchAccessControlPolicies, deleteAccessControlPolicy} from 'mattermost
 import PolicyList from './policies';
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        searchPolicies: searchAccessControlPolicies,
-        deletePolicy: deleteAccessControlPolicy,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            searchPolicies: searchAccessControlPolicies,
+            deletePolicy: deleteAccessControlPolicy,
+        },
+        dispatch,
+    ),
 });
 
 export default connect(null, mapDispatchToProps)(PolicyList);

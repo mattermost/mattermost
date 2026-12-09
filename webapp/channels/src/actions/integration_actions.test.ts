@@ -74,7 +74,11 @@ describe('actions/integration_actions', () => {
             },
             users: {
                 currentUserId: 'current_user_id',
-                profiles: {current_user_id: {id: 'current_user_id', username: 'current_user'}, user_id3: {id: 'user_id3', username: 'user3'}, user_id4: {id: 'user_id4', username: 'user4'}},
+                profiles: {
+                    current_user_id: {id: 'current_user_id', username: 'current_user'},
+                    user_id3: {id: 'user_id3', username: 'user3'},
+                    user_id4: {id: 'user_id4', username: 'user4'},
+                },
             },
             channels: {
                 currentChannelId: 'current_channel_id',
@@ -90,7 +94,7 @@ describe('actions/integration_actions', () => {
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for hooks including only users we don\'t have', () => {
+        test("load profiles for hooks including only users we don't have", () => {
             const testStore = mockStore(initialState);
             testStore.dispatch(Actions.loadProfilesForIncomingHooks([{user_id: 'user_id1'}, {user_id: 'user_id2'}] as IncomingWebhook[]));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
@@ -110,7 +114,7 @@ describe('actions/integration_actions', () => {
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for hooks including only users we don\'t have', () => {
+        test("load profiles for hooks including only users we don't have", () => {
             const testStore = mockStore(initialState);
             testStore.dispatch(Actions.loadProfilesForOutgoingHooks([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as OutgoingWebhook[]));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
@@ -130,7 +134,7 @@ describe('actions/integration_actions', () => {
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for commands including only users we don\'t have', () => {
+        test("load profiles for commands including only users we don't have", () => {
             const testStore = mockStore(initialState);
             testStore.dispatch(Actions.loadProfilesForCommands([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as Command[]));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
@@ -150,7 +154,7 @@ describe('actions/integration_actions', () => {
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for apps including only users we don\'t have', () => {
+        test("load profiles for apps including only users we don't have", () => {
             const testStore = mockStore(initialState);
             testStore.dispatch(Actions.loadProfilesForOAuthApps([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as OAuthApp[]));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
@@ -264,7 +268,7 @@ describe('actions/integration_actions', () => {
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id2']));
         });
 
-        test('load profiles for connections including only users we don\'t have', () => {
+        test("load profiles for connections including only users we don't have", () => {
             const testStore = mockStore(initialState);
             testStore.dispatch(Actions.loadProfilesForOutgoingOAuthConnections([{creator_id: 'user_id1'}, {creator_id: 'user_id2'}] as any[]));
             expect(getProfilesByIds).toHaveBeenCalledWith((expect as GreatExpectations).arrayContainingExactly(['user_id1', 'user_id2']));
@@ -288,12 +292,7 @@ describe('actions/integration_actions', () => {
             const testStore = mockStore(initialState);
             await testStore.dispatch(Actions.executeDialogAction(url, context, 'dialog_channel_id'));
 
-            expect(Client4.executeDialogAction).toHaveBeenCalledWith(
-                url,
-                context,
-                'dialog_channel_id',
-                'team_id1',
-            );
+            expect(Client4.executeDialogAction).toHaveBeenCalledWith(url, context, 'dialog_channel_id', 'team_id1');
         });
 
         test('falls back to getCurrentChannelId when no dialog channel is supplied', async () => {
@@ -302,12 +301,7 @@ describe('actions/integration_actions', () => {
             const testStore = mockStore(initialState);
             await testStore.dispatch(Actions.executeDialogAction(url, context));
 
-            expect(Client4.executeDialogAction).toHaveBeenCalledWith(
-                url,
-                context,
-                'current_channel_id',
-                'team_id1',
-            );
+            expect(Client4.executeDialogAction).toHaveBeenCalledWith(url, context, 'current_channel_id', 'team_id1');
         });
 
         test('falls back to getCurrentChannelId when the dialog channel is empty', async () => {
@@ -316,12 +310,7 @@ describe('actions/integration_actions', () => {
             const testStore = mockStore(initialState);
             await testStore.dispatch(Actions.executeDialogAction(url, context, ''));
 
-            expect(Client4.executeDialogAction).toHaveBeenCalledWith(
-                url,
-                context,
-                'current_channel_id',
-                'team_id1',
-            );
+            expect(Client4.executeDialogAction).toHaveBeenCalledWith(url, context, 'current_channel_id', 'team_id1');
         });
 
         test('dispatches RECEIVED_DIALOG_TRIGGER_ID when response includes trigger_id', async () => {
@@ -344,9 +333,7 @@ describe('actions/integration_actions', () => {
             await testStore.dispatch(Actions.executeDialogAction(url, context));
 
             const dispatchedActions = testStore.getActions();
-            const triggerIdAction = dispatchedActions.find(
-                (a) => a.type === IntegrationTypes.RECEIVED_DIALOG_TRIGGER_ID,
-            );
+            const triggerIdAction = dispatchedActions.find((a) => a.type === IntegrationTypes.RECEIVED_DIALOG_TRIGGER_ID);
             expect(triggerIdAction).toBeUndefined();
         });
 
@@ -360,9 +347,7 @@ describe('actions/integration_actions', () => {
             expect(result.error).toBe(networkError);
 
             const dispatchedActions = testStore.getActions();
-            const triggerIdAction = dispatchedActions.find(
-                (a) => a.type === IntegrationTypes.RECEIVED_DIALOG_TRIGGER_ID,
-            );
+            const triggerIdAction = dispatchedActions.find((a) => a.type === IntegrationTypes.RECEIVED_DIALOG_TRIGGER_ID);
             expect(triggerIdAction).toBeUndefined();
         });
     });

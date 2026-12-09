@@ -12,10 +12,7 @@ const matcherErrorLog = createPluginErrorLog('ChannelIntro');
 export const clearLoggedChannelIntroErrors = matcherErrorLog.clear;
 
 /** First registration whose matcher returns === true for this channel, or null. */
-export function getChannelIntroOverride(
-    state: GlobalState,
-    channelId: string,
-): ChannelIntroRegistration | null {
+export function getChannelIntroOverride(state: GlobalState, channelId: string): ChannelIntroRegistration | null {
     const regs = state.plugins.components.ChannelIntro;
     if (!channelId || !regs?.length) {
         return null;

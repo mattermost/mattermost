@@ -191,12 +191,7 @@ export function rolesChanged(currentRoles: string, nextRoles: string): boolean {
     return current.size !== next.size || [...current].some((role) => !next.has(role));
 }
 
-export function getBotCreateRedirectUrl(
-    teamName: string,
-    botUserId: string,
-    hasToken: boolean,
-    warnings: Omit<BotCreateWarnings, 'tokenFailed'>,
-): string {
+export function getBotCreateRedirectUrl(teamName: string, botUserId: string, hasToken: boolean, warnings: Omit<BotCreateWarnings, 'tokenFailed'>): string {
     const serialized = serializeBotCreateWarnings({...warnings, tokenFailed: !hasToken});
     const param = serialized ? `${BOT_CREATE_WARNINGS_PARAM}=${serialized}` : '';
 

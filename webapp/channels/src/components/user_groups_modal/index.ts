@@ -9,7 +9,14 @@ import type {Group} from '@mattermost/types/groups';
 
 import {getGroups, getGroupsByUserIdPaginated, searchGroups} from 'mattermost-redux/actions/groups';
 import {Permissions} from 'mattermost-redux/constants';
-import {makeGetAllAssociatedGroupsForReference, makeGetMyAllowReferencedGroups, searchAllowReferencedGroups, searchMyAllowReferencedGroups, searchArchivedGroups, getArchivedGroups} from 'mattermost-redux/selectors/entities/groups';
+import {
+    makeGetAllAssociatedGroupsForReference,
+    makeGetMyAllowReferencedGroups,
+    searchAllowReferencedGroups,
+    searchMyAllowReferencedGroups,
+    searchArchivedGroups,
+    getArchivedGroups,
+} from 'mattermost-redux/selectors/entities/groups';
 import {haveISystemPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -57,13 +64,16 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getGroups,
-            setModalSearchTerm,
-            getGroupsByUserIdPaginated,
-            searchGroups,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getGroups,
+                setModalSearchTerm,
+                getGroupsByUserIdPaginated,
+                searchGroups,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

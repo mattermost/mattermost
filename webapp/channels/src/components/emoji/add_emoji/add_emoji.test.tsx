@@ -14,7 +14,8 @@ import {TestHelper} from 'utils/test_helper';
 import AddEmoji from './add_emoji';
 import type {AddEmojiProps} from './add_emoji';
 
-const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAB3R' +
+const image =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABICAYAAABV7bNHAAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAABYlAAAWJQFJUiTwAAAAB3R' +
     'JTUUH4AcXEyomBnhW6AAAAm9JREFUeNrtnL9vEmEcxj9cCDUSIVhNgGjaTUppOmjrX1BNajs61n+hC5MMrQNOLE7d27GjPxLs0JmSDk2VYNLBCw0yCA0mOBATHXghVu4wYeHCPc' +
     '94711y30/e732f54Y3sLBbxEUxYAtYA5aB+0yXasAZcAQcAFdON1kuD+eBBvAG2JhCOJiaNkyNDVPzfwGlgBPgJRDCPwqZmk8MA0dAKeAjsIJ/tWIYpJwA7U9pK43Tevv/Asr7f' +
     'Oc47aR8H1AMyIrJkLJAzDKjPCQejh/uLcv4HMlZa5YxgZKzli1NrtETzRKD0RIgARIgARIgARIgAfKrgl54iUwiwrOlOHOzYQDsZof35w0+ffshQJlEhJ3NxWvX7t66waP5WV69' +
@@ -29,7 +30,7 @@ function setupFileReaderMock(result: string | ArrayBuffer | null) {
         writable: true,
         value: jest.fn().mockImplementation(() => {
             mockFileReaderInstance = {
-                readAsDataURL: jest.fn(function() {
+                readAsDataURL: jest.fn(function () {
                     if (mockFileReaderInstance.onload) {
                         mockFileReaderInstance.onload();
                     }
@@ -61,7 +62,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should render', () => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const nameInput = screen.getByRole('textbox');
         expect(nameInput).toHaveValue('');
@@ -75,7 +76,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should update emoji name', async () => {
-        renderWithContext(<AddEmoji {...baseProps}/>);
+        renderWithContext(<AddEmoji {...baseProps} />);
 
         const nameInput = screen.getByRole('textbox');
         await userEvent.type(nameInput, 'emojiName');
@@ -83,7 +84,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should select a file', async () => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -105,7 +106,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should submit the new added emoji', async () => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -135,7 +136,7 @@ describe('components/emoji/components/AddEmoji', () => {
             },
         };
 
-        const {container} = renderWithContext(<AddEmoji {...props}/>);
+        const {container} = renderWithContext(<AddEmoji {...props} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -161,7 +162,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should show error if emoji name unset', async () => {
-        renderWithContext(<AddEmoji {...baseProps}/>);
+        renderWithContext(<AddEmoji {...baseProps} />);
 
         const saveButton = screen.getByTestId('save-button');
         await userEvent.click(saveButton);
@@ -171,7 +172,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should show error if image unset', async () => {
-        renderWithContext(<AddEmoji {...baseProps}/>);
+        renderWithContext(<AddEmoji {...baseProps} />);
 
         const nameInput = screen.getByRole('textbox');
         await userEvent.type(nameInput, 'emojiName');
@@ -183,12 +184,8 @@ describe('components/emoji/components/AddEmoji', () => {
         expect(baseProps.actions.createCustomEmoji).not.toHaveBeenCalled();
     });
 
-    test.each([
-        'hyphens-are-allowed',
-        'underscores_are_allowed',
-        'numb3rsar3all0w3d',
-    ])('%s should be a valid emoji name', async (emojiName) => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+    test.each(['hyphens-are-allowed', 'underscores_are_allowed', 'numb3rsar3all0w3d'])('%s should be a valid emoji name', async (emojiName) => {
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -219,7 +216,7 @@ describe('components/emoji/components/AddEmoji', () => {
         "symbols'notallowed",
         'symbols.not.allowed',
     ])("'%s' should not be a valid emoji name", async (emojiName) => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -242,7 +239,7 @@ describe('components/emoji/components/AddEmoji', () => {
         [' trimmed ', 'trimmed'],
         [':colonstrimmed:', 'colonstrimmed'],
     ])("emoji name '%s' should be corrected as '%s'", async (emojiName, expectedName) => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -260,7 +257,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should show an error when emoji name is taken by a system emoji', async () => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -279,7 +276,7 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should show error when emoji name is taken by an existing custom emoji', async () => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -298,11 +295,11 @@ describe('components/emoji/components/AddEmoji', () => {
     });
 
     test('should show error when image is too large', async () => {
-        const {container} = renderWithContext(<AddEmoji {...baseProps}/>);
+        const {container} = renderWithContext(<AddEmoji {...baseProps} />);
 
         // Create a mock file with size > 1MB
         const largeFile = new File(['x'], 'large.png', {type: 'image/png'});
-        Object.defineProperty(largeFile, 'size', {value: (1024 * 1024) + 1});
+        Object.defineProperty(largeFile, 'size', {value: 1024 * 1024 + 1});
         setupFileReaderMock(image);
 
         const fileInput = container.querySelector('#select-emoji') as HTMLInputElement;
@@ -326,7 +323,7 @@ describe('components/emoji/components/AddEmoji', () => {
             },
         };
 
-        const {container} = renderWithContext(<AddEmoji {...props}/>);
+        const {container} = renderWithContext(<AddEmoji {...props} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);
@@ -356,7 +353,7 @@ describe('components/emoji/components/AddEmoji', () => {
             },
         };
 
-        const {container} = renderWithContext(<AddEmoji {...props}/>);
+        const {container} = renderWithContext(<AddEmoji {...props} />);
 
         const file = new File([image], 'emoji.png', {type: 'image/png'});
         setupFileReaderMock(image);

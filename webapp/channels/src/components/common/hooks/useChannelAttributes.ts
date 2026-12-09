@@ -8,19 +8,13 @@ import type {PropertyField} from '@mattermost/types/properties';
 import type {GlobalState} from '@mattermost/types/store';
 
 import {fetchPropertyFields} from 'mattermost-redux/actions/properties';
-import {
-    ACCESS_CONTROL_PROPERTY_GROUP,
-    CHANNEL_OBJECT_TYPE,
-    SYSTEM_TARGET_ID,
-    SYSTEM_TARGET_TYPE,
-} from 'mattermost-redux/constants/properties';
+import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, SYSTEM_TARGET_ID, SYSTEM_TARGET_TYPE} from 'mattermost-redux/constants/properties';
 import {getFeatureFlagValue, getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getChannelAttributeFields} from 'mattermost-redux/selectors/entities/properties';
 
 import {isMinimumEnterpriseAdvancedLicense} from 'utils/license_utils';
 
 export type ChannelAttributesOptions = {
-
     /**
      * Skip the fetch when the store already holds the channel attribute fields. For
      * indicators mounted several at a time on every channel view, which only need
@@ -107,11 +101,9 @@ export default function useChannelAttributes({reuseLoadedFields = false, skip = 
         let request = fieldFetchesInFlight.get(dispatch);
         if (!request) {
             fieldsFetchedAtConnect.set(dispatch, lastConnectAt);
-            const started: Promise<FieldsResult> = Promise.resolve(dispatch(fetchPropertyFields(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CHANNEL_OBJECT_TYPE,
-                {targetType: SYSTEM_TARGET_TYPE, targetId: SYSTEM_TARGET_ID},
-            ))).finally(() => {
+            const started: Promise<FieldsResult> = Promise.resolve(
+                dispatch(fetchPropertyFields(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, {targetType: SYSTEM_TARGET_TYPE, targetId: SYSTEM_TARGET_ID})),
+            ).finally(() => {
                 if (fieldFetchesInFlight.get(dispatch) === started) {
                     fieldFetchesInFlight.delete(dispatch);
                 }
@@ -120,15 +112,17 @@ export default function useChannelAttributes({reuseLoadedFields = false, skip = 
             request = started;
         }
 
-        request.then((result) => {
-            if (current) {
-                setStatus(result?.error ? 'failed' : 'loaded');
-            }
-        }).catch(() => {
-            if (current) {
-                setStatus('failed');
-            }
-        });
+        request
+            .then((result) => {
+                if (current) {
+                    setStatus(result?.error ? 'failed' : 'loaded');
+                }
+            })
+            .catch(() => {
+                if (current) {
+                    setStatus('failed');
+                }
+            });
 
         return () => {
             current = false;

@@ -16,11 +16,14 @@ export type PropsFromRedux = ConnectedProps<typeof connector>;
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            joinChannelById,
-            switchToChannel,
-            moveThread,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                joinChannelById,
+                switchToChannel,
+                moveThread,
+            },
+            dispatch,
+        ),
     };
 }
 const connector = connect(null, mapDispatchToProps);

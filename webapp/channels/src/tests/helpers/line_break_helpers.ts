@@ -17,7 +17,8 @@ export const OUTPUT_REPLACE = 'Hello\norld!';
 const REPLACE_START = 5;
 const REPLACE_END = 7;
 
-export const BASE_EVENT: KeyboardEvent = {...new KeyboardEvent('keyDown'),
+export const BASE_EVENT: KeyboardEvent = {
+    ...new KeyboardEvent('keyDown'),
     preventDefault: jest.fn(),
     stopPropagation: jest.fn(),
     ctrlKey: true,
@@ -34,8 +35,9 @@ export const BASE_EVENT: KeyboardEvent = {...new KeyboardEvent('keyDown'),
 export function getAppendEvent(e?: KeyboardEvent): KeyboardEvent {
     return {
         ...BASE_EVENT,
-        ...e || {},
-        target: {...BASE_EVENT.target,
+        ...(e || {}),
+        target: {
+            ...BASE_EVENT.target,
             selectionStart: INPUT.length,
             selectionEnd: INPUT.length,
             value: INPUT,
@@ -52,8 +54,9 @@ export function getAppendEvent(e?: KeyboardEvent): KeyboardEvent {
 export function getReplaceEvent(e?: KeyboardEvent): KeyboardEvent {
     return {
         ...BASE_EVENT,
-        ...e || {},
-        target: {...BASE_EVENT.target,
+        ...(e || {}),
+        target: {
+            ...BASE_EVENT.target,
             selectionStart: REPLACE_START,
             selectionEnd: REPLACE_END,
             value: INPUT,
@@ -67,10 +70,10 @@ export function getReplaceEvent(e?: KeyboardEvent): KeyboardEvent {
  * @param  {object} [e={}] keydown event object
  * @return {object} keydown event object
  */
-export const getAltKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...e || {}, altKey: true});
-export const getCtrlKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...e || {}, ctrlKey: true});
-export const getMetaKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...e || {}, metaKey: true});
-export const getShiftKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...e || {}, shiftKey: true});
+export const getAltKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...(e || {}), altKey: true});
+export const getCtrlKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...(e || {}), ctrlKey: true});
+export const getMetaKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...(e || {}), metaKey: true});
+export const getShiftKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_EVENT, ...(e || {}), shiftKey: true});
 
 /**
  * helper to test line break on key down behavior common to many textarea inputs
@@ -80,7 +83,11 @@ export const getShiftKeyEvent = (e?: KeyboardEvent): KeyboardEvent => ({...BASE_
  * NOTE: runs Jest tests
  */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function testComponentForLineBreak(generateInstance: (input: string) => JSX.Element, getValue: (container: HTMLElement) => string, _intlInjected = true) {
+export function testComponentForLineBreak(
+    generateInstance: (input: string) => JSX.Element,
+    getValue: (container: HTMLElement) => string,
+    _intlInjected = true,
+) {
     test('component appends line break to input on shift + enter', () => {
         const event = getAppendEvent(getShiftKeyEvent());
         const {container} = renderWithContext(generateInstance(INPUT));

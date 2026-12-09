@@ -8,15 +8,15 @@ import {LimitsTypes} from 'mattermost-redux/action_types';
 
 function serverLimits(state = {}, action: MMReduxAction) {
     switch (action.type) {
-    case LimitsTypes.RECEIVED_APP_LIMITS: {
-        const serverLimits = action.data;
-        return {
-            ...state,
-            ...serverLimits,
-        };
-    }
-    default:
-        return state;
+        case LimitsTypes.RECEIVED_APP_LIMITS: {
+            const serverLimits = action.data;
+            return {
+                ...state,
+                ...serverLimits,
+            };
+        }
+        default:
+            return state;
     }
 }
 

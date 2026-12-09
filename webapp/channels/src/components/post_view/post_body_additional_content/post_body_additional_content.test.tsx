@@ -3,12 +3,7 @@
 
 import React from 'react';
 
-import type {
-    Post,
-    PostEmbed,
-    PostImage,
-    PostMetadata,
-} from '@mattermost/types/posts';
+import type {Post, PostEmbed, PostImage, PostMetadata} from '@mattermost/types/posts';
 
 import {getEmbedFromMetadata} from 'mattermost-redux/utils/post_utils';
 
@@ -38,33 +33,25 @@ jest.mock('components/post_view/post_image', () => ({
 
 jest.mock('components/post_view/message_attachments/message_attachment_list', () => ({
     __esModule: true,
-    default: jest.fn(() => (
-        <div data-testid='message-attachment-list'/>
-    )),
+    default: jest.fn(() => <div data-testid='message-attachment-list' />),
 }));
 
 jest.mock('components/post_view/post_attachment_opengraph', () => ({
     __esModule: true,
-    default: jest.fn(() => (
-        <div data-testid='post-attachment-opengraph'/>
-    )),
+    default: jest.fn(() => <div data-testid='post-attachment-opengraph' />),
 }));
 
 jest.mock('components/youtube_video', () => {
-    const MockYoutubeVideo: any = jest.fn(() => (
-        <div data-testid='youtube-video'/>
-    ));
+    const MockYoutubeVideo: any = jest.fn(() => <div data-testid='youtube-video' />);
     MockYoutubeVideo.isYoutubeLink = (link: string) => {
-        return (/^https?:\/\/((www\.)?youtube\.com|youtu\.be)\/.+/).test(link);
+        return /^https?:\/\/((www\.)?youtube\.com|youtu\.be)\/.+/.test(link);
     };
     return {__esModule: true, default: MockYoutubeVideo};
 });
 
 jest.mock('components/post_view/post_message_preview', () => ({
     __esModule: true,
-    default: jest.fn(() => (
-        <div data-testid='post-message-preview'/>
-    )),
+    default: jest.fn(() => <div data-testid='post-message-preview' />),
 }));
 
 jest.mock('client/web_websocket_client', () => ({
@@ -102,10 +89,12 @@ describe('PostBodyAdditionalContent', () => {
                 ...baseProps.post,
                 message: imageUrl,
                 metadata: {
-                    embeds: [{
-                        type: 'image',
-                        url: imageUrl,
-                    }],
+                    embeds: [
+                        {
+                            type: 'image',
+                            url: imageUrl,
+                        },
+                    ],
                     images: {
                         [imageUrl]: imageMetadata,
                     },
@@ -117,7 +106,7 @@ describe('PostBodyAdditionalContent', () => {
         };
 
         test('should render correctly', () => {
-            renderWithContext(<PostBodyAdditionalContent {...imageBaseProps}/>);
+            renderWithContext(<PostBodyAdditionalContent {...imageBaseProps} />);
             expect(screen.getByTestId('post-image')).toBeInTheDocument();
         });
 
@@ -127,7 +116,7 @@ describe('PostBodyAdditionalContent', () => {
                 isEmbedVisible: false,
             };
 
-            renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            renderWithContext(<PostBodyAdditionalContent {...props} />);
 
             expect(screen.queryByTestId('post-image')).not.toBeInTheDocument();
         });
@@ -141,9 +130,11 @@ describe('PostBodyAdditionalContent', () => {
             post: {
                 ...baseProps.post,
                 metadata: {
-                    embeds: [{
-                        type: 'message_attachment',
-                    }],
+                    embeds: [
+                        {
+                            type: 'message_attachment',
+                        },
+                    ],
                 } as PostMetadata,
                 props: {
                     attachments,
@@ -152,7 +143,7 @@ describe('PostBodyAdditionalContent', () => {
         };
 
         test('should render correctly', () => {
-            renderWithContext(<PostBodyAdditionalContent {...messageAttachmentBaseProps}/>);
+            renderWithContext(<PostBodyAdditionalContent {...messageAttachmentBaseProps} />);
             expect(screen.getByTestId('message-attachment-list')).toBeInTheDocument();
         });
 
@@ -162,7 +153,7 @@ describe('PostBodyAdditionalContent', () => {
                 isEmbedVisible: false,
             };
 
-            renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            renderWithContext(<PostBodyAdditionalContent {...props} />);
 
             expect(screen.getByTestId('message-attachment-list')).toBeInTheDocument();
         });
@@ -177,16 +168,18 @@ describe('PostBodyAdditionalContent', () => {
                 ...baseProps.post,
                 message: ogUrl,
                 metadata: {
-                    embeds: [{
-                        type: 'opengraph',
-                        url: ogUrl,
-                    }],
+                    embeds: [
+                        {
+                            type: 'opengraph',
+                            url: ogUrl,
+                        },
+                    ],
                 } as PostMetadata,
             },
         };
 
         test('should render correctly', () => {
-            renderWithContext(<PostBodyAdditionalContent {...ogBaseProps}/>);
+            renderWithContext(<PostBodyAdditionalContent {...ogBaseProps} />);
 
             expect(screen.getByTestId('post-attachment-opengraph')).toBeInTheDocument();
         });
@@ -197,7 +190,7 @@ describe('PostBodyAdditionalContent', () => {
                 isEmbedVisible: false,
             };
 
-            renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            renderWithContext(<PostBodyAdditionalContent {...props} />);
 
             expect(screen.getByTestId('post-attachment-opengraph')).toBeInTheDocument();
         });
@@ -212,16 +205,18 @@ describe('PostBodyAdditionalContent', () => {
                 ...baseProps.post,
                 message: youtubeUrl,
                 metadata: {
-                    embeds: [{
-                        type: 'opengraph',
-                        url: youtubeUrl,
-                    }],
+                    embeds: [
+                        {
+                            type: 'opengraph',
+                            url: youtubeUrl,
+                        },
+                    ],
                 } as PostMetadata,
             },
         };
 
         test('should render correctly', () => {
-            renderWithContext(<PostBodyAdditionalContent {...youtubeBaseProps}/>);
+            renderWithContext(<PostBodyAdditionalContent {...youtubeBaseProps} />);
 
             expect(screen.getByTestId('youtube-video')).toBeInTheDocument();
         });
@@ -232,7 +227,7 @@ describe('PostBodyAdditionalContent', () => {
                 isEmbedVisible: false,
             };
 
-            renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            renderWithContext(<PostBodyAdditionalContent {...props} />);
 
             expect(screen.queryByTestId('youtube-video')).not.toBeInTheDocument();
         });
@@ -241,7 +236,7 @@ describe('PostBodyAdditionalContent', () => {
     describe('with a normal link', () => {
         const mp3Url = 'https://example.com/song.mp3';
 
-        const EmbedMP3 = () => <div data-testid='embed-mp3'/>;
+        const EmbedMP3 = () => <div data-testid='embed-mp3' />;
 
         const linkBaseProps = {
             ...baseProps,
@@ -249,10 +244,12 @@ describe('PostBodyAdditionalContent', () => {
                 ...baseProps.post,
                 message: mp3Url,
                 metadata: {
-                    embeds: [{
-                        type: 'link',
-                        url: mp3Url,
-                    }],
+                    embeds: [
+                        {
+                            type: 'link',
+                            url: mp3Url,
+                        },
+                    ],
                 } as PostMetadata,
             },
         };
@@ -271,7 +268,7 @@ describe('PostBodyAdditionalContent', () => {
                 ],
             };
 
-            renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            renderWithContext(<PostBodyAdditionalContent {...props} />);
             expect(screen.queryByTestId('embed-mp3')).not.toBeInTheDocument();
         });
 
@@ -289,7 +286,7 @@ describe('PostBodyAdditionalContent', () => {
                 ],
             };
 
-            const {container} = renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            const {container} = renderWithContext(<PostBodyAdditionalContent {...props} />);
             expect(screen.getByTestId('embed-mp3')).toBeInTheDocument();
             expect(container.querySelector('button.post__embed-visibility')).toBeInTheDocument();
         });
@@ -308,7 +305,7 @@ describe('PostBodyAdditionalContent', () => {
                 ],
             };
 
-            const {container} = renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            const {container} = renderWithContext(<PostBodyAdditionalContent {...props} />);
             expect(screen.getByTestId('embed-mp3')).toBeInTheDocument();
             expect(container.querySelector('button.post__embed-visibility')).not.toBeInTheDocument();
         });
@@ -328,7 +325,7 @@ describe('PostBodyAdditionalContent', () => {
                 isEmbedVisible: false,
             };
 
-            renderWithContext(<PostBodyAdditionalContent {...props}/>);
+            renderWithContext(<PostBodyAdditionalContent {...props} />);
             expect(screen.queryByTestId('embed-mp3')).not.toBeInTheDocument();
         });
     });
@@ -344,10 +341,12 @@ describe('PostBodyAdditionalContent', () => {
                 ...baseProps.post,
                 message: imageUrl,
                 metadata: {
-                    embeds: [{
-                        type: 'image',
-                        url: imageUrl,
-                    }],
+                    embeds: [
+                        {
+                            type: 'image',
+                            url: imageUrl,
+                        },
+                    ],
                     images: {
                         [imageUrl]: {} as PostImage,
                     },
@@ -358,10 +357,14 @@ describe('PostBodyAdditionalContent', () => {
             },
         };
 
-        renderWithContext(<PostBodyAdditionalContent {...props}/>, {}, {
-            locale,
-            intlMessages: {'accessibility.toggle_embed_visibility': label},
-        });
+        renderWithContext(
+            <PostBodyAdditionalContent {...props} />,
+            {},
+            {
+                locale,
+                intlMessages: {'accessibility.toggle_embed_visibility': label},
+            },
+        );
 
         const toggleButton = screen.getByRole('button', {name: label});
         await userEvent.click(toggleButton);
@@ -372,9 +375,11 @@ describe('PostBodyAdditionalContent', () => {
 
     test('should call getEmbedFromMetadata with metadata', () => {
         const metadata = {
-            embeds: [{
-                type: 'message_attachment',
-            }],
+            embeds: [
+                {
+                    type: 'message_attachment',
+                },
+            ],
         } as PostMetadata;
         const props = {
             ...baseProps,
@@ -384,7 +389,7 @@ describe('PostBodyAdditionalContent', () => {
             },
         };
 
-        renderWithContext(<PostBodyAdditionalContent {...props}/>);
+        renderWithContext(<PostBodyAdditionalContent {...props} />);
 
         expect(getEmbedFromMetadata).toHaveBeenCalledWith(metadata);
     });
@@ -399,18 +404,22 @@ describe('PostBodyAdditionalContent', () => {
                     ...baseProps.post,
                     message: linkUrl,
                     metadata: {
-                        embeds: [{
-                            type: 'link',
-                            url: linkUrl,
-                        }],
+                        embeds: [
+                            {
+                                type: 'link',
+                                url: linkUrl,
+                            },
+                        ],
                     } as PostMetadata,
                 }}
                 isEmbedVisible={true}
-                pluginPostWillRenderEmbedComponents={[{
-                    ...pluginComponent,
-                    match: ({url}: PostEmbed) => url === linkUrl,
-                    toggleable: false,
-                }]}
+                pluginPostWillRenderEmbedComponents={[
+                    {
+                        ...pluginComponent,
+                        match: ({url}: PostEmbed) => url === linkUrl,
+                        toggleable: false,
+                    },
+                ]}
             />,
         );
     });

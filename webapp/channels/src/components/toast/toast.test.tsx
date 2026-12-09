@@ -24,7 +24,11 @@ describe('components/Toast', () => {
     };
 
     test('should render for showing toast', () => {
-        renderWithContext(<Toast {...defaultProps}><span>{'child'}</span></Toast>);
+        renderWithContext(
+            <Toast {...defaultProps}>
+                <span>{'child'}</span>
+            </Toast>,
+        );
         expect(screen.getByTestId('dismissToast')).toBeInTheDocument();
     });
 
@@ -32,7 +36,7 @@ describe('components/Toast', () => {
         defaultProps.onDismiss = jest.fn();
 
         renderWithContext(
-            <Toast {... defaultProps}>
+            <Toast {...defaultProps}>
                 <span>{'child'}</span>
             </Toast>,
         );

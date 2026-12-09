@@ -3,13 +3,7 @@
 
 import {LinkVariantIcon, MenuVariantIcon, PoundIcon} from '@mattermost/compass-icons/components';
 
-import {
-    ATTRIBUTE_TYPE_DESCRIPTOR,
-    getAttributeTypeDescriptor,
-    getTypeLabelForField,
-    toServerFieldType,
-    toValueType,
-} from './attribute_type';
+import {ATTRIBUTE_TYPE_DESCRIPTOR, getAttributeTypeDescriptor, getTypeLabelForField, toServerFieldType, toValueType} from './attribute_type';
 
 describe('attribute_type', () => {
     describe('getAttributeTypeDescriptor', () => {

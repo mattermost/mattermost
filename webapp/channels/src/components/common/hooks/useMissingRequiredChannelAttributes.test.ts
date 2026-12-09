@@ -83,9 +83,11 @@ describe('useMissingRequiredChannelAttributes', () => {
 
     test('reports loading with no missing fields while the value fetch is pending', async () => {
         let resolveFetch: (values: Array<PropertyValue<unknown>>) => void = () => {};
-        mockGetPropertyValues.mockReturnValue(new Promise((resolve) => {
-            resolveFetch = resolve;
-        }));
+        mockGetPropertyValues.mockReturnValue(
+            new Promise((resolve) => {
+                resolveFetch = resolve;
+            }),
+        );
 
         const {result} = renderHookWithContext(() => useMissingRequiredChannelAttributes('channel1'), requiredEnforcedState);
 
@@ -183,11 +185,13 @@ describe('useMissingRequiredChannelAttributes', () => {
         expect(result.current.missing).toEqual([]);
     });
 
-    test('a stale response for a previous channel cannot affect the current channel\'s result', async () => {
+    test("a stale response for a previous channel cannot affect the current channel's result", async () => {
         let resolveFirst: (values: Array<PropertyValue<unknown>>) => void = () => {};
-        mockGetPropertyValues.mockReturnValueOnce(new Promise((resolve) => {
-            resolveFirst = resolve;
-        }));
+        mockGetPropertyValues.mockReturnValueOnce(
+            new Promise((resolve) => {
+                resolveFirst = resolve;
+            }),
+        );
 
         const {result, rerender} = renderHookWithContext(
             (channelId: string = 'channel1') => useMissingRequiredChannelAttributes(channelId),
@@ -248,10 +252,7 @@ describe('useMissingRequiredChannelAttributes', () => {
         });
 
         test('treats a loaded channel with no values as missing the required field', () => {
-            const {result} = renderHookWithContext(
-                () => useMissingRequiredChannelAttributes('channel1', {preferStore: true}),
-                loadedState([]),
-            );
+            const {result} = renderHookWithContext(() => useMissingRequiredChannelAttributes('channel1', {preferStore: true}), loadedState([]));
 
             expect(result.current.missing).toEqual([requiredField]);
             expect(mockGetPropertyValues).not.toHaveBeenCalled();
@@ -260,10 +261,7 @@ describe('useMissingRequiredChannelAttributes', () => {
         test('fetches exactly once when the channel is not loaded, then derives from the store', async () => {
             mockGetPropertyValues.mockResolvedValue([propertyValue('field1', 'set')]);
 
-            const {result} = renderHookWithContext(
-                () => useMissingRequiredChannelAttributes('channel1', {preferStore: true}),
-                requiredEnforcedState,
-            );
+            const {result} = renderHookWithContext(() => useMissingRequiredChannelAttributes('channel1', {preferStore: true}), requiredEnforcedState);
 
             expect(result.current.loading).toBe(true);
             expect(result.current.missing).toEqual([]);
@@ -276,10 +274,7 @@ describe('useMissingRequiredChannelAttributes', () => {
         test('reports the missing field after the single fetch when the server has no value', async () => {
             mockGetPropertyValues.mockResolvedValue([]);
 
-            const {result} = renderHookWithContext(
-                () => useMissingRequiredChannelAttributes('channel1', {preferStore: true}),
-                requiredEnforcedState,
-            );
+            const {result} = renderHookWithContext(() => useMissingRequiredChannelAttributes('channel1', {preferStore: true}), requiredEnforcedState);
 
             await waitFor(() => expect(result.current.loading).toBe(false));
             expect(result.current.missing).toEqual([requiredField]);
@@ -335,10 +330,7 @@ describe('useMissingRequiredChannelAttributes', () => {
         test('fails open when the fetch rejects', async () => {
             mockGetPropertyValues.mockRejectedValue(new Error('network'));
 
-            const {result} = renderHookWithContext(
-                () => useMissingRequiredChannelAttributes('channel1', {preferStore: true}),
-                requiredEnforcedState,
-            );
+            const {result} = renderHookWithContext(() => useMissingRequiredChannelAttributes('channel1', {preferStore: true}), requiredEnforcedState);
 
             await waitFor(() => expect(result.current.loading).toBe(false));
             expect(result.current.missing).toEqual([]);
@@ -365,10 +357,7 @@ describe('useMissingRequiredChannelAttributes', () => {
         test('makes no request while channel attributes are disabled (no license)', () => {
             mockUseChannelAttributes.mockReturnValue({enabled: false, loading: false, failed: false, fields: []});
 
-            const {result} = renderHookWithContext(
-                () => useMissingRequiredChannelAttributes('channel1', {preferStore: true}),
-                requiredEnforcedState,
-            );
+            const {result} = renderHookWithContext(() => useMissingRequiredChannelAttributes('channel1', {preferStore: true}), requiredEnforcedState);
 
             expect(result.current.loading).toBe(false);
             expect(result.current.missing).toEqual([]);

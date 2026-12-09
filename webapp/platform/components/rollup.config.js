@@ -26,7 +26,7 @@ function swc() {
     return {
         name: 'swc',
         transform(code, id) {
-            if (!(/\.tsx?$/).test(id)) {
+            if (!/\.tsx?$/.test(id)) {
                 return null;
             }
 

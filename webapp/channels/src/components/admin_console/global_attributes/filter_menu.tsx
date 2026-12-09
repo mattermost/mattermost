@@ -15,7 +15,6 @@ export type FilterMenuOption<T extends string> = {
 };
 
 type Props<T extends string> = {
-
     // Prefixes the element ids and names the input; must be unique on the page.
     id: string;
     testId: string;
@@ -49,7 +48,7 @@ export default function FilterMenu<T extends string>({id, testId, label, menuBut
                             value={formatMessage(selected.label)}
                             readOnly={true}
                             tabIndex={-1}
-                            inputSuffix={<i className='icon icon-chevron-down'/>}
+                            inputSuffix={<i className='icon icon-chevron-down' />}
                         />
                     ),
                 }}
@@ -68,8 +67,8 @@ export default function FilterMenu<T extends string>({id, testId, label, menuBut
                             role='menuitemradio'
                             aria-checked={checked}
                             forceCloseOnSelect={true}
-                            labels={<FormattedMessage {...option.label}/>}
-                            trailingElements={checked && <i className='icon icon-check'/>}
+                            labels={<FormattedMessage {...option.label} />}
+                            trailingElements={checked && <i className='icon icon-check' />}
                             onClick={() => onChange(option.value)}
                         />
                     );

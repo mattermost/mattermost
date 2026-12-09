@@ -25,9 +25,7 @@ describe('components/custom_status/custom_status_emoji', () => {
         const originalError = console.error;
         console.error = jest.fn();
 
-        const {container} = renderWithContext(
-            <CustomStatusSuggestion {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<CustomStatusSuggestion {...baseProps} />);
 
         await userEvent.click(container.querySelector('.statusSuggestion__row')!);
         expect(baseProps.handleSuggestionClick).toHaveBeenCalledTimes(1);
@@ -40,9 +38,7 @@ describe('components/custom_status/custom_status_emoji', () => {
         const originalError = console.error;
         console.error = jest.fn();
 
-        const {container} = renderWithContext(
-            <CustomStatusSuggestion {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<CustomStatusSuggestion {...baseProps} />);
 
         expect(container.querySelector('.suggestion-clear')).not.toBeInTheDocument();
         await userEvent.hover(container.querySelector('.statusSuggestion__row')!);

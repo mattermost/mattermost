@@ -11,12 +11,12 @@ import type {MMAction} from 'types/store';
 
 function channels(state: string[] = [], action: MMAction) {
     switch (action.type) {
-    case ChannelTypes.RECEIVED_ALL_CHANNELS:
-        return action.data.map((v: Channel) => v.id);
-    case UserTypes.LOGOUT_SUCCESS:
-        return [];
-    default:
-        return state;
+        case ChannelTypes.RECEIVED_ALL_CHANNELS:
+            return action.data.map((v: Channel) => v.id);
+        case UserTypes.LOGOUT_SUCCESS:
+            return [];
+        default:
+            return state;
     }
 }
 

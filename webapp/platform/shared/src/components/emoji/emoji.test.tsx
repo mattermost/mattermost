@@ -12,17 +12,13 @@ import '@testing-library/jest-dom';
 
 describe('Emoji', () => {
     test('should render nothing when no emoji name is provided', () => {
-        renderWithContext(
-            <Emoji emojiName=''/>,
-        );
+        renderWithContext(<Emoji emojiName='' />);
 
         expect(document.querySelector('.emoticon')).not.toBeInTheDocument();
     });
 
     test('should render the provided system emoji', () => {
-        renderWithContext(
-            <Emoji emojiName='smiley'/>,
-        );
+        renderWithContext(<Emoji emojiName='smiley' />);
 
         expect(document.querySelector('.emoticon')).toBe(screen.getByLabelText(':smiley:'));
         expect(screen.getByLabelText(':smiley:')).toBeInTheDocument();
@@ -32,9 +28,7 @@ describe('Emoji', () => {
     });
 
     test('should render the provided custom emoji', () => {
-        renderWithContext(
-            <Emoji emojiName='custom-emoji-1'/>,
-        );
+        renderWithContext(<Emoji emojiName='custom-emoji-1' />);
 
         expect(document.querySelector('.emoticon')).toBe(screen.getByLabelText(':custom-emoji-1:'));
         expect(screen.getByLabelText(':custom-emoji-1:')).toBeInTheDocument();

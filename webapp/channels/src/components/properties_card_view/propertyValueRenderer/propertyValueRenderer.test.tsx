@@ -268,17 +268,18 @@ describe('PropertyValueRenderer', () => {
     // One renderer for the whole option-bearing family, so the dispatch test is
     // about which types reach it and what cap they carry, not about markup.
     describe('option-bearing field types', () => {
-        const optionField = (type: string) => ({
-            id: 'field-1',
-            name: 'Option Field',
-            type,
-            attrs: {
-                options: [
-                    {id: 'option1', name: 'Option 1', color: 'blue'},
-                    {id: 'option2', name: 'Option 2', color: 'red'},
-                ],
-            },
-        } as SelectPropertyField);
+        const optionField = (type: string) =>
+            ({
+                id: 'field-1',
+                name: 'Option Field',
+                type,
+                attrs: {
+                    options: [
+                        {id: 'option1', name: 'Option 1', color: 'blue'},
+                        {id: 'option2', name: 'Option 2', color: 'red'},
+                    ],
+                },
+            }) as SelectPropertyField;
 
         it.each(['select', 'rank', 'multiselect'])('should render OptionPropertyRenderer for a %s field', (type) => {
             renderWithContext(
@@ -334,8 +335,7 @@ describe('PropertyValueRenderer', () => {
                 />,
             );
 
-            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).
-                toEqual(['user-id-1', 'user-id-2']);
+            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).toEqual(['user-id-1', 'user-id-2']);
         });
 
         // The chip row's budget stops at the field boundary otherwise, and one
@@ -349,8 +349,7 @@ describe('PropertyValueRenderer', () => {
                 />,
             );
 
-            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).
-                toEqual(['user-id-1', 'user-id-2']);
+            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).toEqual(['user-id-1', 'user-id-2']);
         });
 
         // `toValueList` normalises, so a field that holds one id without an array
@@ -363,8 +362,7 @@ describe('PropertyValueRenderer', () => {
                 />,
             );
 
-            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).
-                toEqual(['user-id-1']);
+            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).toEqual(['user-id-1']);
         });
 
         // An empty entry names no user. Dropped before the cap, so it neither
@@ -378,8 +376,7 @@ describe('PropertyValueRenderer', () => {
                 />,
             );
 
-            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).
-                toEqual(['user_1', 'user_2']);
+            expect(screen.getAllByTestId('mock-user-property').map((node) => node.textContent)).toEqual(['user_1', 'user_2']);
             expect(screen.queryByText('Someone')).not.toBeInTheDocument();
         });
     });

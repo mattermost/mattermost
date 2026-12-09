@@ -16,14 +16,14 @@ describe('components/MarkAllAsReadModal', () => {
     };
 
     test('should render modal content', () => {
-        renderWithContext(<MarkAllAsReadModal {...baseProps}/>);
+        renderWithContext(<MarkAllAsReadModal {...baseProps} />);
 
         expect(screen.getByText('Mark all messages as read?')).toBeInTheDocument();
         expect(screen.getByText(/will mark all messages as read/i)).toBeInTheDocument();
     });
 
     test('should render checkbox with correct label', () => {
-        renderWithContext(<MarkAllAsReadModal {...baseProps}/>);
+        renderWithContext(<MarkAllAsReadModal {...baseProps} />);
 
         const checkbox = screen.getByRole('checkbox', {name: /Don't ask me again/});
         expect(checkbox).toBeInTheDocument();
@@ -31,7 +31,7 @@ describe('components/MarkAllAsReadModal', () => {
     });
 
     test('should toggle checkbox state when clicked', async () => {
-        renderWithContext(<MarkAllAsReadModal {...baseProps}/>);
+        renderWithContext(<MarkAllAsReadModal {...baseProps} />);
 
         const checkbox = screen.getByRole('checkbox', {name: /Don't ask me again/});
         expect(checkbox).not.toBeChecked();
@@ -44,7 +44,7 @@ describe('components/MarkAllAsReadModal', () => {
     });
 
     test('should render cancel and confirm buttons', () => {
-        renderWithContext(<MarkAllAsReadModal {...baseProps}/>);
+        renderWithContext(<MarkAllAsReadModal {...baseProps} />);
 
         expect(screen.getByRole('button', {name: 'Cancel'})).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Mark all read'})).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('components/MarkAllAsReadModal', () => {
     });
 
     test('should reset checkbox state when cancel is clicked', async () => {
-        renderWithContext(<MarkAllAsReadModal {...baseProps}/>);
+        renderWithContext(<MarkAllAsReadModal {...baseProps} />);
 
         const checkbox = screen.getByRole('checkbox', {name: /Don't ask me again/});
         await userEvent.click(checkbox);
@@ -111,8 +111,8 @@ describe('components/MarkAllAsReadModal', () => {
         await userEvent.click(cancelButton);
 
         // Re-render to check state after cancel
-        const {rerender} = renderWithContext(<MarkAllAsReadModal {...baseProps}/>);
-        rerender(<MarkAllAsReadModal {...baseProps}/>);
+        const {rerender} = renderWithContext(<MarkAllAsReadModal {...baseProps} />);
+        rerender(<MarkAllAsReadModal {...baseProps} />);
 
         const checkboxAfterCancel = screen.getByRole('checkbox', {name: /Don't ask me again/});
         expect(checkboxAfterCancel).not.toBeChecked();

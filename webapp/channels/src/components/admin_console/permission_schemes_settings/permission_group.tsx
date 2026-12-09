@@ -256,11 +256,7 @@ export default class PermissionGroup extends React.PureComponent<Props, State> {
             return this.renderGroup(group as Permission);
         });
         if (root) {
-            return (
-                <div className={'permission-group-permissions ' + (this.state.expanded ? 'open' : '')}>
-                    {permissionsRows}
-                </div>
-            );
+            return <div className={'permission-group-permissions ' + (this.state.expanded ? 'open' : '')}>{permissionsRows}</div>;
         }
 
         let inherited;
@@ -281,7 +277,7 @@ export default class PermissionGroup extends React.PureComponent<Props, State> {
             classes += ' combined';
         }
         const additionalValuesProp = additionalValues?.[id] ? additionalValues[id] : undefined;
-        const name = groupRolesStrings[id] ? <FormattedMessage {...groupRolesStrings[id].name}/> : id;
+        const name = groupRolesStrings[id] ? <FormattedMessage {...groupRolesStrings[id].name} /> : id;
         let description: React.JSX.Element | string = '';
         if (groupRolesStrings[id]) {
             description = (
@@ -295,24 +291,23 @@ export default class PermissionGroup extends React.PureComponent<Props, State> {
 
         return (
             <div className='permission-group'>
-                {!root &&
+                {!root && (
                     <div
                         className={'permission-group-row ' + classes}
                         onClick={this.toggleSelectGroup}
                         id={uniqId}
                     >
-                        {!combined &&
+                        {!combined && (
                             <div
                                 className={'fa fa-caret-right permission-arrow ' + (this.state.expanded ? 'open' : '')}
                                 onClick={this.toggleExpanded}
-                            />}
+                            />
+                        )}
                         <PermissionCheckbox
                             value={this.getStatus(this.props.permissions)}
                             id={`${uniqId}-checkbox`}
                         />
-                        <span className='permission-name'>
-                            {name}
-                        </span>
+                        <span className='permission-name'>{name}</span>
                         <PermissionDescription
                             additionalValues={additionalValuesProp}
                             inherited={inherited}
@@ -320,13 +315,13 @@ export default class PermissionGroup extends React.PureComponent<Props, State> {
                             selectRow={this.props.selectRow}
                             description={description}
                         />
-                    </div>}
-                {!combined &&
+                    </div>
+                )}
+                {!combined && (
                     <div className={'permission-group-permissions ' + (this.state.expanded ? 'open' : '')}>
-                        <div className='permission-group-permissions-content'>
-                            {permissionsRows}
-                        </div>
-                    </div>}
+                        <div className='permission-group-permissions-content'>{permissionsRows}</div>
+                    </div>
+                )}
             </div>
         );
     };

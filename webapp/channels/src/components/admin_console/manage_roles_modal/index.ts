@@ -26,10 +26,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateUserRoles,
-            loadRolesIfNeeded,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateUserRoles,
+                loadRolesIfNeeded,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -6,7 +6,10 @@
  * quote isn't split into several blockquotes). Leading and trailing blank lines are dropped.
  */
 export function formatQuote(markdown: string): string {
-    const lines = markdown.replace(/\r\n?/g, '\n').split('\n').map((line) => line.trimEnd());
+    const lines = markdown
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map((line) => line.trimEnd());
     while (lines.length && !lines[0]) {
         lines.shift();
     }

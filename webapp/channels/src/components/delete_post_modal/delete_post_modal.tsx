@@ -45,10 +45,7 @@ export default class DeletePostModal extends React.PureComponent<Props, State> {
     }
 
     handleDelete = async () => {
-        const {
-            actions,
-            post,
-        } = this.props;
+        const {actions, post} = this.props;
 
         let permalinkPostId = '';
 
@@ -146,7 +143,7 @@ export default class DeletePostModal extends React.PureComponent<Props, State> {
         }
 
         if (this.props.post.remote_id) {
-            remoteWarning = <SharedChannelPostDeleteWarning post={this.props.post}/>;
+            remoteWarning = <SharedChannelPostDeleteWarning post={this.props.post} />;
         }
 
         return (
@@ -205,17 +202,17 @@ export default class DeletePostModal extends React.PureComponent<Props, State> {
 const SharedChannelPostDeleteWarning = ({post}: {post: Post}) => {
     const {formatMessage} = useIntl();
 
-    const text = post.root_id ? (
-        formatMessage({
-            id: 'delete_post.shared_channel_warning.message_comment',
-            defaultMessage: 'This comment originated from a shared channel in another workspace. Deleting it here won\'t remove it from the channel in the other workspace.',
-        })
-    ) : (
-        formatMessage({
-            id: 'delete_post.shared_channel_warning.message_post',
-            defaultMessage: 'This message originated from a shared channel in another workspace. Deleting it here won\'t remove it from the channel in the other workspace.',
-        })
-    );
+    const text = post.root_id
+        ? formatMessage({
+              id: 'delete_post.shared_channel_warning.message_comment',
+              defaultMessage:
+                  "This comment originated from a shared channel in another workspace. Deleting it here won't remove it from the channel in the other workspace.",
+          })
+        : formatMessage({
+              id: 'delete_post.shared_channel_warning.message_post',
+              defaultMessage:
+                  "This message originated from a shared channel in another workspace. Deleting it here won't remove it from the channel in the other workspace.",
+          });
 
     return (
         <SectionNotice

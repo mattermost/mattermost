@@ -34,8 +34,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleInfo', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <ToggleInfo channel={channel}/>
-            </WithTestMenuContext>, state,
+                <ToggleInfo channel={channel} />
+            </WithTestMenuContext>,
+            state,
         );
 
         const menuItem = screen.getByText('View Info');
@@ -61,8 +62,9 @@ describe('components/ChannelHeaderMenu/MenuItems/ToggleInfo', () => {
 
         renderWithContext(
             <WithTestMenuContext>
-                <ToggleInfo channel={channel}/>
-            </WithTestMenuContext>, state,
+                <ToggleInfo channel={channel} />
+            </WithTestMenuContext>,
+            state,
         );
 
         const menuItem = screen.getByText('Close Info');

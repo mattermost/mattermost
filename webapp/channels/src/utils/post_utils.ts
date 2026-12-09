@@ -52,11 +52,11 @@ import * as Emoticons from './emoticons';
 const CHANNEL_SWITCH_IGNORE_ENTER_THRESHOLD_MS = 500;
 
 export function isSystemMessage(post: Post): boolean {
-    return Boolean(post.type && (post.type.lastIndexOf(Constants.SYSTEM_MESSAGE_PREFIX) === 0));
+    return Boolean(post.type && post.type.lastIndexOf(Constants.SYSTEM_MESSAGE_PREFIX) === 0);
 }
 
 export function fromAutoResponder(post: Post): boolean {
-    return Boolean(post.type && (post.type === Constants.AUTO_RESPONDER));
+    return Boolean(post.type && post.type === Constants.AUTO_RESPONDER);
 }
 
 export function isFromWebhook(post: Post): boolean {
@@ -380,11 +380,7 @@ export function isErrorInvalidSlashCommand(error: ServerError | null): boolean {
 }
 
 export function isIdNotPost(postId: string): boolean {
-    return (
-        PostListUtils.isStartOfNewMessages(postId) ||
-        PostListUtils.isDateLine(postId) ||
-        postId in PostListRowListIds
-    );
+    return PostListUtils.isStartOfNewMessages(postId) || PostListUtils.isDateLine(postId) || postId in PostListRowListIds;
 }
 
 // getOldestPostId returns the oldest valid post ID in the given list of post IDs. This function is copied from
@@ -503,21 +499,21 @@ export function usePostAriaLabel(post: Post | undefined, autotranslated: boolean
         const mentions = getMentionsFromMessage(state, post);
         const teammateNameDisplaySetting = getTeammateNameDisplaySetting(state);
 
-        return createAriaLabelMemoized(
-            post,
-            authorDisplayName,
-            isFlagged,
-            reactions,
-            intl,
-            emojiMap,
-            mentions,
-            teammateNameDisplaySetting,
-            autotranslated,
-        );
+        return createAriaLabelMemoized(post, authorDisplayName, isFlagged, reactions, intl, emojiMap, mentions, teammateNameDisplaySetting, autotranslated);
     });
 }
 
-export function createAriaLabelForPost(post: Post, author: string, isFlagged: boolean, reactions: Record<string, Reaction> | undefined, intl: IntlShape, emojiMap: EmojiMap, mentions: Record<string, UserProfile>, teammateNameDisplaySetting: string, autotranslated: boolean): string {
+export function createAriaLabelForPost(
+    post: Post,
+    author: string,
+    isFlagged: boolean,
+    reactions: Record<string, Reaction> | undefined,
+    intl: IntlShape,
+    emojiMap: EmojiMap,
+    mentions: Record<string, UserProfile>,
+    teammateNameDisplaySetting: string,
+    autotranslated: boolean,
+): string {
     const {formatMessage, formatTime, formatDate} = intl;
 
     const translation = getPostTranslation(post, intl.locale);
@@ -556,27 +552,31 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
 
     let ariaLabel;
     if (post.root_id) {
-        ariaLabel = formatMessage({
-            id: 'post.ariaLabel.replyMessage',
-            defaultMessage: 'At {time} {date}, {authorName} replied, {message}',
-        },
-        {
-            authorName: author,
-            time: formatTime(post.create_at),
-            date: formatDate(post.create_at, {weekday: 'long', month: 'long', day: 'numeric'}),
-            message,
-        });
+        ariaLabel = formatMessage(
+            {
+                id: 'post.ariaLabel.replyMessage',
+                defaultMessage: 'At {time} {date}, {authorName} replied, {message}',
+            },
+            {
+                authorName: author,
+                time: formatTime(post.create_at),
+                date: formatDate(post.create_at, {weekday: 'long', month: 'long', day: 'numeric'}),
+                message,
+            },
+        );
     } else {
-        ariaLabel = formatMessage({
-            id: 'post.ariaLabel.message',
-            defaultMessage: 'At {time} {date}, {authorName} wrote, {message}',
-        },
-        {
-            authorName: author,
-            time: formatTime(post.create_at),
-            date: formatDate(post.create_at, {weekday: 'long', month: 'long', day: 'numeric'}),
-            message,
-        });
+        ariaLabel = formatMessage(
+            {
+                id: 'post.ariaLabel.message',
+                defaultMessage: 'At {time} {date}, {authorName} wrote, {message}',
+            },
+            {
+                authorName: author,
+                time: formatTime(post.create_at),
+                date: formatDate(post.create_at, {weekday: 'long', month: 'long', day: 'numeric'}),
+                message,
+            },
+        );
     }
 
     let attachmentCount = 0;
@@ -589,13 +589,15 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
 
     if (attachmentCount) {
         if (attachmentCount > 1) {
-            ariaLabel += formatMessage({
-                id: 'post.ariaLabel.attachmentMultiple',
-                defaultMessage: ', {attachmentCount} attachments',
-            },
-            {
-                attachmentCount,
-            });
+            ariaLabel += formatMessage(
+                {
+                    id: 'post.ariaLabel.attachmentMultiple',
+                    defaultMessage: ', {attachmentCount} attachments',
+                },
+                {
+                    attachmentCount,
+                },
+            );
         } else {
             ariaLabel += formatMessage({
                 id: 'post.ariaLabel.attachment',
@@ -615,13 +617,15 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
         }
 
         if (emojiNames.length > 1) {
-            ariaLabel += formatMessage({
-                id: 'post.ariaLabel.reactionMultiple',
-                defaultMessage: ', {reactionCount} reactions',
-            },
-            {
-                reactionCount: emojiNames.length,
-            });
+            ariaLabel += formatMessage(
+                {
+                    id: 'post.ariaLabel.reactionMultiple',
+                    defaultMessage: ', {reactionCount} reactions',
+                },
+                {
+                    reactionCount: emojiNames.length,
+                },
+            );
         } else if (emojiNames.length === 1) {
             ariaLabel += formatMessage({
                 id: 'post.ariaLabel.reaction',
@@ -651,21 +655,26 @@ export function createAriaLabelForPost(post: Post, author: string, isFlagged: bo
 
     if (isTranslated) {
         const originalLanguage = translation?.source_lang || 'unknown';
-        const originalLanguageName = originalLanguage === 'unknown' ? intl.formatMessage({
-            id: 'show_translation.unknown_language',
-            defaultMessage: 'Unknown',
-        }) : intl.formatDisplayName(originalLanguage, {type: 'language'});
+        const originalLanguageName =
+            originalLanguage === 'unknown'
+                ? intl.formatMessage({
+                      id: 'show_translation.unknown_language',
+                      defaultMessage: 'Unknown',
+                  })
+                : intl.formatDisplayName(originalLanguage, {type: 'language'});
 
         const targetLanguageName = intl.formatDisplayName(intl.locale, {type: 'language'});
 
-        ariaLabel += formatMessage({
-            id: 'post.ariaLabel.translated',
-            defaultMessage: ', translated from {sourceLanguage} to {targetLanguage}',
-        },
-        {
-            sourceLanguage: originalLanguageName,
-            targetLanguage: targetLanguageName,
-        });
+        ariaLabel += formatMessage(
+            {
+                id: 'post.ariaLabel.translated',
+                defaultMessage: ', translated from {sourceLanguage} to {targetLanguage}',
+            },
+            {
+                sourceLanguage: originalLanguageName,
+                targetLanguage: targetLanguageName,
+            },
+        );
     }
 
     return ariaLabel;
@@ -700,19 +709,16 @@ export function areConsecutivePostsBySameUser(post: Post, previousPost: Post): b
     const sameAiGeneratedStatus = post.props?.ai_generated_by === previousPost.props?.ai_generated_by;
     const notBoRMessage = post.type !== Constants.PostTypes.BURN_ON_READ && previousPost.type !== Constants.PostTypes.BURN_ON_READ; // And neither is a burn-on-read post
 
-    return sameUser &&
-        withinTimeWindow &&
-        notFromWebhook &&
-        notSystemMessage &&
-        sameAiGeneratedStatus &&
-        notBoRMessage;
+    return sameUser && withinTimeWindow && notFromWebhook && notSystemMessage && sameAiGeneratedStatus && notBoRMessage;
 }
 
 // Checks if a post has valid AI-generated metadata
 export function hasAiGeneratedMetadata(post: Post): boolean {
-    return Boolean(post.props && post.props.ai_generated_by && post.props.ai_generated_by_username) &&
+    return (
+        Boolean(post.props && post.props.ai_generated_by && post.props.ai_generated_by_username) &&
         typeof post.props.ai_generated_by === 'string' &&
-        typeof post.props.ai_generated_by_username === 'string';
+        typeof post.props.ai_generated_by_username === 'string'
+    );
 }
 
 // Constructs the URL of a post.
@@ -736,20 +742,19 @@ export function getPostURL(state: GlobalState, post: Post): string {
     const postURI = isCollapsedThreadsEnabled(state) && isComment(post) ? '' : `/${post.id}`;
 
     switch (channel.type) {
-    case Constants.DM_CHANNEL: {
-        const userId = getUserIdFromChannelName(currentUserId, channel.name);
-        const user = getUser(state, userId);
-        return `/${team.name}/messages/@${user.username}${postURI}`;
-    }
-    case Constants.GM_CHANNEL:
-        return `/${team.name}/messages/${channel.name}${postURI}`;
-    default:
-        return `/${team.name}/channels/${channel.name}${postURI}`;
+        case Constants.DM_CHANNEL: {
+            const userId = getUserIdFromChannelName(currentUserId, channel.name);
+            const user = getUser(state, userId);
+            return `/${team.name}/messages/@${user.username}${postURI}`;
+        }
+        case Constants.GM_CHANNEL:
+            return `/${team.name}/messages/${channel.name}${postURI}`;
+        default:
+            return `/${team.name}/channels/${channel.name}${postURI}`;
     }
 }
 
-export function matchUserMentionTriggersWithMessageMentions(userMentionKeys: UserMentionKey[],
-    messageMentionKeys: string[]): boolean {
+export function matchUserMentionTriggersWithMessageMentions(userMentionKeys: UserMentionKey[], messageMentionKeys: string[]): boolean {
     let isMentioned = false;
     for (const mentionKey of userMentionKeys) {
         const isPresentInMessage = messageMentionKeys.includes(mentionKey.key);
@@ -825,7 +830,9 @@ export function makeGetIsReactionAlreadyAddedToPost(): (state: GlobalState, post
         (reactions, currentUserId, emojiName) => {
             const reactionsForPost = reactions || {};
 
-            const isReactionAlreadyAddedToPost = Object.values(reactionsForPost).some((reaction) => reaction.user_id === currentUserId && reaction.emoji_name === emojiName);
+            const isReactionAlreadyAddedToPost = Object.values(reactionsForPost).some(
+                (reaction) => reaction.user_id === currentUserId && reaction.emoji_name === emojiName,
+            );
 
             return isReactionAlreadyAddedToPost;
         },
@@ -845,7 +852,7 @@ export function getPotentialMentionsForName(mentionName: string): string[] {
     const potentialMentions = [mentionNameToLowerCase];
 
     // Repeatedly trim off trailing punctuation in case this is at the end of a sentence
-    while (mentionNameToLowerCase.length > 0 && (/[._-]$/).test(mentionNameToLowerCase)) {
+    while (mentionNameToLowerCase.length > 0 && /[._-]$/.test(mentionNameToLowerCase)) {
         mentionNameToLowerCase = mentionNameToLowerCase.substring(0, mentionNameToLowerCase.length - 1);
 
         potentialMentions.push(mentionNameToLowerCase);
@@ -924,10 +931,7 @@ export function makeGetUserOrGroupMentionCountFromMessage(): (state: GlobalState
 }
 
 export function hasRequestedPersistentNotifications(priority?: PostPriorityMetadata) {
-    return (
-        priority?.priority === PostPriority.URGENT &&
-        priority?.persistent_notifications
-    );
+    return priority?.priority === PostPriority.URGENT && priority?.persistent_notifications;
 }
 
 export function getPostTranslation(post: Post, locale: string): PostTranslation | undefined {

@@ -62,7 +62,9 @@ function makeMapStateToProps() {
             previewPost,
             user,
             isEmbedVisible: embedVisible,
-            compactDisplay: get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.MESSAGE_DISPLAY, Preferences.MESSAGE_DISPLAY_DEFAULT) === Preferences.MESSAGE_DISPLAY_COMPACT,
+            compactDisplay:
+                get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.MESSAGE_DISPLAY, Preferences.MESSAGE_DISPLAY_DEFAULT) ===
+                Preferences.MESSAGE_DISPLAY_COMPACT,
             isPostPriorityEnabled: isPostPriorityEnabled(state),
             isChannelAutotranslated: isMyChannelAutotranslated(state, previewPost?.channel_id),
             permissionPoliciesEnabled: isPermissionPoliciesEnabled(state),

@@ -28,13 +28,11 @@ describe('components/integrations/AbstractOAuthApp', () => {
         callback_urls: ['https://test.com/callback', 'https://test.com/callback2'],
     };
 
-    const action = jest.fn().mockImplementation(
-        () => {
-            return new Promise<void>((resolve) => {
-                process.nextTick(() => resolve());
-            });
-        },
-    );
+    const action = jest.fn().mockImplementation(() => {
+        return new Promise<void>((resolve) => {
+            process.nextTick(() => resolve());
+        });
+    });
 
     const team = TestHelper.getTeamMock({name: 'test', id: initialApp.id});
 
@@ -56,9 +54,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
     test('should display client error', async () => {
         const newServerError = 'serverError';
         const props = {...baseProps, serverError: newServerError};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const callbackUrlsInput = screen.getByRole('textbox', {name: 'Callback URLs (One Per Line)'});
         await userEvent.clear(callbackUrlsInput);
@@ -71,9 +67,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
 
     test('should call action function', async () => {
         const props = {...baseProps, action};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const nameInput = screen.getByRole('textbox', {name: 'Display Name'});
         await userEvent.clear(nameInput);
@@ -87,9 +81,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
 
     test('should have correct state when updateName is called', async () => {
         const props = {...baseProps, action};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const nameInput = screen.getByRole('textbox', {name: 'Display Name'});
         await userEvent.clear(nameInput);
@@ -103,9 +95,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
 
     test('should have correct state when updateTrusted is called', async () => {
         const props = {...baseProps, action};
-        const {container} = renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        const {container} = renderWithContext(<AbstractOAuthApp {...props} />);
 
         // Use name attribute to target is_trusted radio buttons specifically
         const trustedNoRadio = container.querySelector('input[name="is_trusted"][value="false"]') as HTMLInputElement;
@@ -120,9 +110,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
 
     test('should have correct state when updateDescription is called', async () => {
         const props = {...baseProps, action};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const descriptionInput = screen.getByRole('textbox', {name: 'Description'});
         await userEvent.clear(descriptionInput);
@@ -136,9 +124,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
 
     test('should have correct state when updateHomepage is called', async () => {
         const props = {...baseProps, action};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const homepageInput = screen.getByRole('textbox', {name: 'Homepage'});
         await userEvent.clear(homepageInput);
@@ -152,9 +138,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
 
     test('should have correct state when updateIconUrl is called', async () => {
         const props = {...baseProps, action};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const iconUrlInput = screen.getByRole('textbox', {name: 'Icon URL'});
         await userEvent.clear(iconUrlInput);
@@ -168,9 +152,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
 
     test('should have correct state when handleSubmit is called', async () => {
         const props = {...baseProps, action};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const nameInput = screen.getByRole('textbox', {name: 'Display Name'});
         const descriptionInput = screen.getByRole('textbox', {name: 'Description'});
@@ -201,9 +183,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
             is_dynamically_registered: true,
         };
         const props = {...baseProps, action, initialApp: dynamicApp};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const nameInput = screen.getByRole('textbox', {name: 'Display Name'});
         const descriptionInput = screen.getByRole('textbox', {name: 'Description'});
@@ -229,9 +209,7 @@ describe('components/integrations/AbstractOAuthApp', () => {
             is_dynamically_registered: false,
         };
         const props = {...baseProps, action, initialApp: regularApp};
-        renderWithContext(
-            <AbstractOAuthApp {...props}/>,
-        );
+        renderWithContext(<AbstractOAuthApp {...props} />);
 
         const nameInput = screen.getByRole('textbox', {name: 'Display Name'});
         const descriptionInput = screen.getByRole('textbox', {name: 'Description'});

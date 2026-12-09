@@ -132,19 +132,14 @@ const UserListRow = ({user, status, extraInfo = [], actions = [], actionProps, a
                             userId={user.id}
                             displayUsername={true}
                         />
-                        {
-                            (user.first_name || user.last_name || user.nickname) && (
-                                <>
-                                    <Nbsp/>
-                                    {'-'}
-                                    <Nbsp/>
-                                    {
-                                        displayFullAndNicknameForUser(user)
-                                    }
-                                </>
-                            )
-                        }
-
+                        {(user.first_name || user.last_name || user.nickname) && (
+                            <>
+                                <Nbsp />
+                                {'-'}
+                                <Nbsp />
+                                {displayFullAndNicknameForUser(user)}
+                            </>
+                        )}
                     </div>
                     <CustomStatus>
                         <CustomStatusEmoji
@@ -158,7 +153,6 @@ const UserListRow = ({user, status, extraInfo = [], actions = [], actionProps, a
                             }}
                         />
                     </CustomStatus>
-
                 </div>
                 <div
                     id={userCountEmail}

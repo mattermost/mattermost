@@ -51,13 +51,16 @@ export default function DraftsAndSchedulePostsTabs(props: Props) {
     const getScheduledPostsByTeam = useMemo(() => makeGetScheduledPostsByTeam(), []);
     const scheduledPosts = useSelector((state: GlobalState) => getScheduledPostsByTeam(state, currentTeamId, true));
 
-    const handleSwitchTabs = useCallback((key: string) => {
-        if (key === TAB_KEYS.DRAFTS) {
-            history.push(`/${currentTeamName}/drafts`);
-        } else if (key === TAB_KEYS.SCHEDULED_POSTS) {
-            history.push(`/${currentTeamName}/scheduled_posts`);
-        }
-    }, [history, currentTeamName]);
+    const handleSwitchTabs = useCallback(
+        (key: string) => {
+            if (key === TAB_KEYS.DRAFTS) {
+                history.push(`/${currentTeamName}/drafts`);
+            } else if (key === TAB_KEYS.SCHEDULED_POSTS) {
+                history.push(`/${currentTeamName}/scheduled_posts`);
+            }
+        },
+        [history, currentTeamName],
+    );
 
     const scheduledPostsTabHeading = useMemo(() => {
         return (
@@ -144,4 +147,3 @@ export default function DraftsAndSchedulePostsTabs(props: Props) {
         </Tabs>
     );
 }
-

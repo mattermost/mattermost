@@ -55,7 +55,7 @@ export default class PermissionsSchemeSummary extends React.PureComponent<Props 
         if (this.state.serverError) {
             serverError = (
                 <div className='permission-scheme-summary-error-message'>
-                    <i className='fa fa-exclamation-circle'/> {this.state.serverError}
+                    <i className='fa fa-exclamation-circle' /> {this.state.serverError}
                 </div>
             );
         }
@@ -133,20 +133,27 @@ export default class PermissionsSchemeSummary extends React.PureComponent<Props 
     render = () => {
         const {scheme, isDisabled} = this.props;
 
-        let teams = this.props.teams ? this.props.teams.map((team) => (
-            <span
-                className='team'
-                key={team.id}
-            >
-                {team.display_name}
-            </span>
-        )) : [];
+        let teams = this.props.teams
+            ? this.props.teams.map((team) => (
+                  <span
+                      className='team'
+                      key={team.id}
+                  >
+                      {team.display_name}
+                  </span>
+              ))
+            : [];
 
         let extraTeams = null;
         if (teams.length > MAX_TEAMS_PER_SCHEME_SUMMARY) {
             extraTeams = (
                 <WithTooltip
-                    title={this.props?.teams?.slice(MAX_TEAMS_PER_SCHEME_SUMMARY).map((team) => team.display_name).join(', ') ?? ''}
+                    title={
+                        this.props?.teams
+                            ?.slice(MAX_TEAMS_PER_SCHEME_SUMMARY)
+                            .map((team) => team.display_name)
+                            .join(', ') ?? ''
+                    }
                 >
                     <span
                         className='team'
@@ -171,12 +178,8 @@ export default class PermissionsSchemeSummary extends React.PureComponent<Props 
                 onClick={this.goToEdit}
             >
                 <div onClick={this.stopPropagation}>{confirmModal}</div>
-                <div
-                    className='permissions-scheme-summary--header'
-                >
-                    <div className='title'>
-                        {scheme.display_name}
-                    </div>
+                <div className='permissions-scheme-summary--header'>
+                    <div className='title'>{scheme.display_name}</div>
                     <div className='actions'>
                         <Link
                             data-testid={`${scheme.display_name}-edit`}
@@ -201,9 +204,7 @@ export default class PermissionsSchemeSummary extends React.PureComponent<Props 
                         </a>
                     </div>
                 </div>
-                <div className='permissions-scheme-summary--description'>
-                    {scheme.description}
-                </div>
+                <div className='permissions-scheme-summary--description'>{scheme.description}</div>
                 <div className='permissions-scheme-summary--teams'>
                     {teams}
                     {extraTeams}

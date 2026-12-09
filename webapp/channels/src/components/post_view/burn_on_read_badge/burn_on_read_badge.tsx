@@ -29,37 +29,32 @@ type Props = {
     onSenderDelete?: () => void;
 };
 
-function BurnOnReadBadge({
-    post,
-    isSender,
-    revealed,
-    expireAt,
-    maxExpireAt,
-    onReveal,
-    onSenderDelete,
-}: Props) {
+function BurnOnReadBadge({post, isSender, revealed, expireAt, maxExpireAt, onReveal, onSenderDelete}: Props) {
     const {formatMessage} = useIntl();
 
     // Get current user ID and calculate recipient data from post metadata
     const currentUserId = useSelector(getCurrentUserId);
     const recipientData = useSelector((state: GlobalState) => getBurnOnReadRecipientData(state, post, currentUserId));
 
-    const handleClick = useCallback((e: React.MouseEvent) => {
-        // Stop propagation to prevent opening RHS or other post click handlers
-        e.stopPropagation();
-        e.preventDefault();
+    const handleClick = useCallback(
+        (e: React.MouseEvent) => {
+            // Stop propagation to prevent opening RHS or other post click handlers
+            e.stopPropagation();
+            e.preventDefault();
 
-        // For sender, show delete confirmation modal
-        if (isSender && onSenderDelete) {
-            onSenderDelete();
-            return;
-        }
+            // For sender, show delete confirmation modal
+            if (isSender && onSenderDelete) {
+                onSenderDelete();
+                return;
+            }
 
-        // For recipients with unrevealed content, trigger reveal
-        if (!isSender && !revealed && onReveal) {
-            onReveal(post.id);
-        }
-    }, [isSender, revealed, onReveal, onSenderDelete, post.id]);
+            // For recipients with unrevealed content, trigger reveal
+            if (!isSender && !revealed && onReveal) {
+                onReveal(post.id);
+            }
+        },
+        [isSender, revealed, onReveal, onSenderDelete, post.id],
+    );
 
     const getTooltipContent = () => {
         if (isSender) {
@@ -107,16 +102,19 @@ function BurnOnReadBadge({
                         defaultMessage: 'Message will be deleted {time} after you view it',
                     },
                     {
-                        time: minutes > 0 ? formatMessage(
-                            {
-                                id: 'burn_on_read.duration.minutes',
-                                defaultMessage: '{count, plural, one {# min} other {# mins}}',
-                            },
-                            {count: minutes},
-                        ) : formatMessage({
-                            id: 'burn_on_read.duration.less_than_minute',
-                            defaultMessage: 'less than 1 min',
-                        }),
+                        time:
+                            minutes > 0
+                                ? formatMessage(
+                                      {
+                                          id: 'burn_on_read.duration.minutes',
+                                          defaultMessage: '{count, plural, one {# min} other {# mins}}',
+                                      },
+                                      {count: minutes},
+                                  )
+                                : formatMessage({
+                                      id: 'burn_on_read.duration.less_than_minute',
+                                      defaultMessage: 'less than 1 min',
+                                  }),
                     },
                 );
 
@@ -178,16 +176,19 @@ function BurnOnReadBadge({
                         defaultMessage: 'Message will be deleted {time} after you view it',
                     },
                     {
-                        time: minutes > 0 ? formatMessage(
-                            {
-                                id: 'burn_on_read.duration.minutes',
-                                defaultMessage: '{count, plural, one {# min} other {# mins}}',
-                            },
-                            {count: minutes},
-                        ) : formatMessage({
-                            id: 'burn_on_read.duration.less_than_minute',
-                            defaultMessage: 'less than 1 min',
-                        }),
+                        time:
+                            minutes > 0
+                                ? formatMessage(
+                                      {
+                                          id: 'burn_on_read.duration.minutes',
+                                          defaultMessage: '{count, plural, one {# min} other {# mins}}',
+                                      },
+                                      {count: minutes},
+                                  )
+                                : formatMessage({
+                                      id: 'burn_on_read.duration.less_than_minute',
+                                      defaultMessage: 'less than 1 min',
+                                  }),
                     },
                 );
                 return `${primaryText}. ${secondaryText}`;

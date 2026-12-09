@@ -21,11 +21,7 @@ describe('components/widgets/admin_console/AdminPanelTogglable', () => {
     };
 
     test('when expanded, collapse uses expanded modifier and keeps collapse-inner for clipping', () => {
-        renderWithContext(
-            <AdminPanelTogglable {...defaultProps}>
-                {'Test'}
-            </AdminPanelTogglable>,
-        );
+        renderWithContext(<AdminPanelTogglable {...defaultProps}>{'Test'}</AdminPanelTogglable>);
 
         const panel = document.getElementById('test-id');
         expect(panel?.tagName).toBe('SECTION');

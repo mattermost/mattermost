@@ -11,7 +11,12 @@ import {getTeamStats as loadTeamStats} from 'mattermost-redux/actions/teams';
 import {getFilteredUsersStats} from 'mattermost-redux/actions/users';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getMembersInTeams, getTeamStats, getTeam} from 'mattermost-redux/selectors/entities/teams';
-import {getProfilesInTeam, searchProfilesInTeam, filterProfiles, getFilteredUsersStats as selectFilteredUsersStats} from 'mattermost-redux/selectors/entities/users';
+import {
+    getProfilesInTeam,
+    searchProfilesInTeam,
+    filterProfiles,
+    getFilteredUsersStats as selectFilteredUsersStats,
+} from 'mattermost-redux/selectors/entities/users';
 import {filterProfilesStartingWithTerm, profileListToMap} from 'mattermost-redux/utils/user_utils';
 
 import {loadProfilesAndReloadTeamMembers, searchProfilesAndTeamMembers} from 'actions/user_actions';
@@ -28,7 +33,10 @@ type Props = {
 };
 
 function searchUsersToAdd(users: Record<string, UserProfile>, term: string): Record<string, UserProfile> {
-    const profiles = filterProfilesStartingWithTerm(Object.keys(users).map((key) => users[key]), term);
+    const profiles = filterProfilesStartingWithTerm(
+        Object.keys(users).map((key) => users[key]),
+        term,
+    );
     const filteredProfilesMap = filterProfiles(profileListToMap(profiles), {});
 
     return filteredProfilesMap;
@@ -78,14 +86,17 @@ function mapStateToProps(state: GlobalState, props: Props) {
 }
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTeamStats: loadTeamStats,
-            loadProfilesAndReloadTeamMembers,
-            searchProfilesAndTeamMembers,
-            getFilteredUsersStats,
-            setUserGridSearch,
-            setUserGridFilters,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTeamStats: loadTeamStats,
+                loadProfilesAndReloadTeamMembers,
+                searchProfilesAndTeamMembers,
+                getFilteredUsersStats,
+                setUserGridSearch,
+                setUserGridFilters,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -21,11 +21,7 @@ const ROW_HEIGHT_CHANGE_TOLERANCE = 2;
 
 const SCROLL_ECHO_TOLERANCE = 4;
 
-export function isUserInitiatedScroll(
-    scrollUpdateWasRequested: boolean,
-    scrollOffset: number,
-    lastRequestedScrollOffset: number | null,
-): boolean {
+export function isUserInitiatedScroll(scrollUpdateWasRequested: boolean, scrollOffset: number, lastRequestedScrollOffset: number | null): boolean {
     if (scrollUpdateWasRequested) {
         return false;
     }
@@ -49,7 +45,7 @@ function getInitialScrollOffset(targetIndex: number, viewportHeight: number) {
         return 0;
     }
 
-    return Math.max(0, ((targetIndex * ESTIMATED_ROW_HEIGHT) - (viewportHeight / 2)) + (ESTIMATED_ROW_HEIGHT / 2));
+    return Math.max(0, targetIndex * ESTIMATED_ROW_HEIGHT - viewportHeight / 2 + ESTIMATED_ROW_HEIGHT / 2);
 }
 
 type Props = {
@@ -110,13 +106,16 @@ export default function ScheduledPostList(props: Props) {
         }
     }, []);
 
-    const getItemSize = useCallback((index: number) => {
-        const postId = index < props.scheduledPosts.length ? props.scheduledPosts[index].id : '';
-        if (!postId) {
-            return 0;
-        }
-        return itemHeightCacheMap.current.get(postId) || ESTIMATED_ROW_HEIGHT;
-    }, [props.scheduledPosts]);
+    const getItemSize = useCallback(
+        (index: number) => {
+            const postId = index < props.scheduledPosts.length ? props.scheduledPosts[index].id : '';
+            if (!postId) {
+                return 0;
+            }
+            return itemHeightCacheMap.current.get(postId) || ESTIMATED_ROW_HEIGHT;
+        },
+        [props.scheduledPosts],
+    );
 
     useEffect(() => {
         if (itemHeightCacheMap.current.size > 0) {
@@ -160,14 +159,17 @@ export default function ScheduledPostList(props: Props) {
         }
     }, []);
 
-    const itemData = useMemo(() => ({
-        scheduledPosts: props.scheduledPosts,
-        userDisplayName: props.userDisplayName,
-        currentUser: props.currentUser,
-        userStatus: props.userStatus,
-        setRowHeight,
-        targetPostId,
-    }), [props.scheduledPosts, props.userDisplayName, props.currentUser, props.userStatus, setRowHeight, targetPostId]);
+    const itemData = useMemo(
+        () => ({
+            scheduledPosts: props.scheduledPosts,
+            userDisplayName: props.userDisplayName,
+            currentUser: props.currentUser,
+            userStatus: props.userStatus,
+            setRowHeight,
+            targetPostId,
+        }),
+        [props.scheduledPosts, props.userDisplayName, props.currentUser, props.userStatus, setRowHeight, targetPostId],
+    );
 
     return (
         <div className='ScheduledPostList__main'>
@@ -255,7 +257,7 @@ function Row({index, style, data: {scheduledPosts, userDisplayName, currentUser,
                 return;
             }
 
-            if (lastMeasuredHeightRef.current !== null && Math.abs((lastMeasuredHeightRef.current - height)) <= ROW_HEIGHT_CHANGE_TOLERANCE) {
+            if (lastMeasuredHeightRef.current !== null && Math.abs(lastMeasuredHeightRef.current - height) <= ROW_HEIGHT_CHANGE_TOLERANCE) {
                 return;
             }
 

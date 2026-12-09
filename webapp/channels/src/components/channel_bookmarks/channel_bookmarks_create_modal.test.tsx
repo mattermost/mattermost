@@ -14,13 +14,15 @@ import {MAX_BOOKMARK_TITLE_LENGTH} from './utils';
 
 // Stands in for the XMLHttpRequest upload, storing the file info the server would return.
 jest.mock('actions/file_actions', () => ({
-    uploadFile: ({file, channelId, rootId, clientId, onSuccess}: UploadFile) => (dispatch: (action: unknown) => void) => {
-        const {FileTypes: mockFileTypes} = jest.requireActual('mattermost-redux/action_types');
-        const fileInfo = {id: 'uploaded_file_id', name: file.name, extension: 'txt', size: file.size, mime_type: file.type};
-        dispatch({type: mockFileTypes.RECEIVED_UPLOAD_FILES, data: [{...fileInfo, clientId}], channelId, rootId});
-        onSuccess({file_infos: [fileInfo], client_ids: [clientId]}, channelId, rootId);
-        return {abort: jest.fn()};
-    },
+    uploadFile:
+        ({file, channelId, rootId, clientId, onSuccess}: UploadFile) =>
+        (dispatch: (action: unknown) => void) => {
+            const {FileTypes: mockFileTypes} = jest.requireActual('mattermost-redux/action_types');
+            const fileInfo = {id: 'uploaded_file_id', name: file.name, extension: 'txt', size: file.size, mime_type: file.type};
+            dispatch({type: mockFileTypes.RECEIVED_UPLOAD_FILES, data: [{...fileInfo, clientId}], channelId, rootId});
+            onSuccess({file_infos: [fileInfo], client_ids: [clientId]}, channelId, rootId);
+            return {abort: jest.fn()};
+        },
 }));
 
 const initialState = {

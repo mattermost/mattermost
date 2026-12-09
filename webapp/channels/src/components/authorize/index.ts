@@ -11,10 +11,13 @@ import Authorize from './authorize';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getOAuthAppInfo,
-            allowOAuth2,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getOAuthAppInfo,
+                allowOAuth2,
+            },
+            dispatch,
+        ),
     };
 }
 

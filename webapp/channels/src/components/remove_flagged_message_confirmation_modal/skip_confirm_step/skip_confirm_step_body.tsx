@@ -14,10 +14,7 @@ type BodyProps = {
     reportingUser: UserProfile;
 };
 
-export function SkipConfirmStepBody({
-    flaggedPost,
-    reportingUser,
-}: BodyProps) {
+export function SkipConfirmStepBody({flaggedPost, reportingUser}: BodyProps) {
     const {formatMessage} = useIntl();
 
     const text = formatMessage({

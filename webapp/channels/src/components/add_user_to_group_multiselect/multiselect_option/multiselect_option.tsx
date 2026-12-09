@@ -27,13 +27,7 @@ type Props = {
     isSelected: boolean;
 };
 
-const MultiSelectOption = React.forwardRef(({
-    option,
-    onAdd,
-    onMouseMove,
-    userStatuses,
-    isSelected,
-}: Props, ref?: React.Ref<HTMLDivElement>) => {
+const MultiSelectOption = React.forwardRef(({option, onAdd, onMouseMove, userStatuses, isSelected}: Props, ref?: React.Ref<HTMLDivElement>) => {
     return (
         <div
             key={option.id}
@@ -51,8 +45,8 @@ const MultiSelectOption = React.forwardRef(({
             <div className='more-modal__details'>
                 <div className='more-modal__name'>
                     {displayEntireNameForUser(option)}
-                    {option.is_bot && <BotTag/>}
-                    {isGuest(option.roles) && <GuestTag className='popoverlist'/>}
+                    {option.is_bot && <BotTag />}
+                    {isGuest(option.roles) && <GuestTag className='popoverlist' />}
                 </div>
             </div>
             <div className='more-modal__actions'>
@@ -60,9 +54,7 @@ const MultiSelectOption = React.forwardRef(({
                     className='more-modal__actions--round'
                     aria-label={`Select Option ${option.label}`}
                 >
-                    <i
-                        className='icon icon-plus'
-                    />
+                    <i className='icon icon-plus' />
                 </button>
             </div>
         </div>

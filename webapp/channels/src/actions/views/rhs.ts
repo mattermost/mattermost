@@ -10,13 +10,7 @@ import type {Post} from '@mattermost/types/posts';
 import {SearchTypes} from 'mattermost-redux/action_types';
 import {getChannel} from 'mattermost-redux/actions/channels';
 import {getPostsByIds, getPost as fetchPost} from 'mattermost-redux/actions/posts';
-import {
-    clearSearch,
-    getFlaggedPosts,
-    getPinnedPosts,
-    searchPostsWithParams,
-    searchFilesWithParams,
-} from 'mattermost-redux/actions/search';
+import {clearSearch, getFlaggedPosts, getPinnedPosts, searchPostsWithParams, searchFilesWithParams} from 'mattermost-redux/actions/search';
 import {getCurrentChannelId, getCurrentChannelNameForSearchShortcut, getChannel as getChannelSelector} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getMyGroupMentionKeys} from 'mattermost-redux/selectors/entities/groups';
@@ -84,12 +78,7 @@ export function updateRhsState(rhsState: string, channelId?: string, previousRhs
             state: rhsState,
         };
 
-        if ([
-            RHSStates.PIN,
-            RHSStates.CHANNEL_FILES,
-            RHSStates.CHANNEL_INFO,
-            RHSStates.CHANNEL_MEMBERS,
-        ].includes(rhsState)) {
+        if ([RHSStates.PIN, RHSStates.CHANNEL_FILES, RHSStates.CHANNEL_INFO, RHSStates.CHANNEL_MEMBERS].includes(rhsState)) {
             action.channelId = channelId || getCurrentChannelId(getState());
         }
         if (previousRhsState) {
@@ -165,21 +154,21 @@ export function setRhsSize(rhsSize?: SidebarSize) {
         const width = window.innerWidth;
 
         switch (true) {
-        case width <= Constants.SMALL_SIDEBAR_BREAKPOINT: {
-            newSidebarSize = SidebarSize.SMALL;
-            break;
-        }
-        case width > Constants.SMALL_SIDEBAR_BREAKPOINT && width <= Constants.MEDIUM_SIDEBAR_BREAKPOINT: {
-            newSidebarSize = SidebarSize.MEDIUM;
-            break;
-        }
-        case width > Constants.MEDIUM_SIDEBAR_BREAKPOINT && width <= Constants.LARGE_SIDEBAR_BREAKPOINT: {
-            newSidebarSize = SidebarSize.LARGE;
-            break;
-        }
-        default: {
-            newSidebarSize = SidebarSize.XLARGE;
-        }
+            case width <= Constants.SMALL_SIDEBAR_BREAKPOINT: {
+                newSidebarSize = SidebarSize.SMALL;
+                break;
+            }
+            case width > Constants.SMALL_SIDEBAR_BREAKPOINT && width <= Constants.MEDIUM_SIDEBAR_BREAKPOINT: {
+                newSidebarSize = SidebarSize.MEDIUM;
+                break;
+            }
+            case width > Constants.MEDIUM_SIDEBAR_BREAKPOINT && width <= Constants.LARGE_SIDEBAR_BREAKPOINT: {
+                newSidebarSize = SidebarSize.LARGE;
+                break;
+            }
+            default: {
+                newSidebarSize = SidebarSize.XLARGE;
+            }
         }
     }
     return {
@@ -228,9 +217,30 @@ export function performSearch(terms: string, teamId: string, isMentionSearch?: b
 
         // timezone offset in seconds
         const userCurrentTimezone = getCurrentTimezone(getState());
-        const timezoneOffset = ((userCurrentTimezone && (userCurrentTimezone.length > 0)) ? getUtcOffsetForTimeZone(userCurrentTimezone) : getBrowserUtcOffset()) * 60;
-        const messagesPromise = dispatch(searchPostsWithParams(teamId, {terms, is_or_search: Boolean(isMentionSearch), include_deleted_channels: true, time_zone_offset: timezoneOffset, page: 0, per_page: 20}));
-        const filesPromise = canSearchFiles(getConfig(getState())) ? dispatch(searchFilesWithParams(teamId, {terms: termsWithExtensionsFilters, is_or_search: Boolean(isMentionSearch), include_deleted_channels: true, time_zone_offset: timezoneOffset, page: 0, per_page: 20})) : Promise.resolve({data: undefined});
+        const timezoneOffset =
+            (userCurrentTimezone && userCurrentTimezone.length > 0 ? getUtcOffsetForTimeZone(userCurrentTimezone) : getBrowserUtcOffset()) * 60;
+        const messagesPromise = dispatch(
+            searchPostsWithParams(teamId, {
+                terms,
+                is_or_search: Boolean(isMentionSearch),
+                include_deleted_channels: true,
+                time_zone_offset: timezoneOffset,
+                page: 0,
+                per_page: 20,
+            }),
+        );
+        const filesPromise = canSearchFiles(getConfig(getState()))
+            ? dispatch(
+                  searchFilesWithParams(teamId, {
+                      terms: termsWithExtensionsFilters,
+                      is_or_search: Boolean(isMentionSearch),
+                      include_deleted_channels: true,
+                      time_zone_offset: timezoneOffset,
+                      page: 0,
+                      per_page: 20,
+                  }),
+              )
+            : Promise.resolve({data: undefined});
         return Promise.all([filesPromise, messagesPromise]);
     };
 }
@@ -337,20 +347,22 @@ export function showFlaggedPosts(): ActionFuncAsync {
             data = results.data;
         }
 
-        dispatch(batchActions([
-            {
-                type: SearchTypes.RECEIVED_SEARCH_POSTS,
-                data,
-            },
-            {
-                type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {
-                    teamId,
-                    terms: null,
-                    isOrSearch: false,
+        dispatch(
+            batchActions([
+                {
+                    type: SearchTypes.RECEIVED_SEARCH_POSTS,
+                    data,
                 },
-            },
-        ]));
+                {
+                    type: SearchTypes.RECEIVED_SEARCH_TERM,
+                    data: {
+                        teamId,
+                        terms: null,
+                        isOrSearch: false,
+                    },
+                },
+            ]),
+        );
 
         return {data: true};
     };
@@ -380,20 +392,22 @@ export function showPinnedPosts(channelId?: string): ActionFuncAsync<boolean> {
             data = results.data;
         }
 
-        dispatch(batchActions([
-            {
-                type: SearchTypes.RECEIVED_SEARCH_POSTS,
-                data,
-            },
-            {
-                type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {
-                    teamId,
-                    terms: null,
-                    isOrSearch: false,
+        dispatch(
+            batchActions([
+                {
+                    type: SearchTypes.RECEIVED_SEARCH_POSTS,
+                    data,
                 },
-            },
-        ]));
+                {
+                    type: SearchTypes.RECEIVED_SEARCH_TERM,
+                    data: {
+                        teamId,
+                        terms: null,
+                        isOrSearch: false,
+                    },
+                },
+            ]),
+        );
 
         return {data: true};
     };
@@ -438,20 +452,22 @@ export function showChannelFiles(channelId: string): ActionFuncAsync<boolean> {
             data = results[1].data;
         }
 
-        dispatch(batchActions([
-            {
-                type: SearchTypes.RECEIVED_SEARCH_POSTS,
-                data,
-            },
-            {
-                type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {
-                    teamId,
-                    terms: null,
-                    isOrSearch: false,
+        dispatch(
+            batchActions([
+                {
+                    type: SearchTypes.RECEIVED_SEARCH_POSTS,
+                    data,
                 },
-            },
-        ]));
+                {
+                    type: SearchTypes.RECEIVED_SEARCH_TERM,
+                    data: {
+                        teamId,
+                        terms: null,
+                        isOrSearch: false,
+                    },
+                },
+            ]),
+        );
 
         return {data: true};
     };
@@ -460,12 +476,7 @@ export function showChannelFiles(channelId: string): ActionFuncAsync<boolean> {
 function getMentionSearchKeys(state: GlobalState, types: MentionType[]): string[] {
     const user = getCurrentUser(state);
 
-    return mentionKeysForTypes(
-        types,
-        user?.username ?? '',
-        getCurrentUserMentionKeys(state),
-        getMyGroupMentionKeys(state, false),
-    );
+    return mentionKeysForTypes(types, user?.username ?? '', getCurrentUserMentionKeys(state), getMyGroupMentionKeys(state, false));
 }
 
 // runMentionSearch is the single place a recent mentions search is assembled. The filters are held in
@@ -489,24 +500,26 @@ function runMentionSearch(filters: MentionFilters, teamId: string | null): Actio
             dispatch(performSearch(query, teamId ?? '', true));
         }
 
-        dispatch(batchActions([
-            {
-                type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
-                terms,
-            },
-            {
-                type: ActionTypes.UPDATE_RHS_STATE,
-                state: RHSStates.MENTION,
-            },
-            {
-                type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
-                teamId,
-            },
-            {
-                type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
-                filters,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ActionTypes.UPDATE_RHS_SEARCH_TERMS,
+                    terms,
+                },
+                {
+                    type: ActionTypes.UPDATE_RHS_STATE,
+                    state: RHSStates.MENTION,
+                },
+                {
+                    type: ActionTypes.UPDATE_RHS_SEARCH_TEAM,
+                    teamId,
+                },
+                {
+                    type: ActionTypes.UPDATE_RHS_MENTION_FILTERS,
+                    filters,
+                },
+            ]),
+        );
 
         return {data: true};
     };
@@ -543,8 +556,7 @@ export function showEntity(entity: EntitySelection): ActionFunc<boolean> {
         // Threads are selectedPostId with a null rhsState. Remember the thread so Back can
         // restore it; when already on an entity card, keep any thread we came from.
         const previousSelectedPostId = selectedPostId || (alreadyEntity ? getPreviousSelectedPostId(state) : '');
-        const previousPluggableId = (rhsState === RHSStates.PLUGIN && getPluggableId(state)) ||
-            (alreadyEntity ? getPreviousPluggableId(state) : '');
+        const previousPluggableId = (rhsState === RHSStates.PLUGIN && getPluggableId(state)) || (alreadyEntity ? getPreviousPluggableId(state) : '');
 
         const action: AnyAction = {
             type: ActionTypes.UPDATE_RHS_STATE,
@@ -609,8 +621,7 @@ export function closeEntity(): ActionFuncAsync<boolean> {
                 return {data: true};
             }
             const fetched = (await dispatch(fetchPost(returnPostId))).data as Post | undefined;
-            const stillClosingSameEntity = getRhsState(getState()) === RHSStates.ENTITY &&
-                getSelectedEntity(getState()) === closingEntity;
+            const stillClosingSameEntity = getRhsState(getState()) === RHSStates.ENTITY && getSelectedEntity(getState()) === closingEntity;
             if (!stillClosingSameEntity) {
                 return {data: true};
             }
@@ -642,17 +653,20 @@ export function closeEntity(): ActionFuncAsync<boolean> {
     };
 }
 
-export const toggleMenu = (): ThunkActionFunc<unknown> => (dispatch) => dispatch({
-    type: ActionTypes.TOGGLE_RHS_MENU,
-});
+export const toggleMenu = (): ThunkActionFunc<unknown> => (dispatch) =>
+    dispatch({
+        type: ActionTypes.TOGGLE_RHS_MENU,
+    });
 
-export const openMenu = (): ThunkActionFunc<unknown> => (dispatch) => dispatch({
-    type: ActionTypes.OPEN_RHS_MENU,
-});
+export const openMenu = (): ThunkActionFunc<unknown> => (dispatch) =>
+    dispatch({
+        type: ActionTypes.OPEN_RHS_MENU,
+    });
 
-export const closeMenu = (): ThunkActionFunc<unknown> => (dispatch) => dispatch({
-    type: ActionTypes.CLOSE_RHS_MENU,
-});
+export const closeMenu = (): ThunkActionFunc<unknown> => (dispatch) =>
+    dispatch({
+        type: ActionTypes.CLOSE_RHS_MENU,
+    });
 
 export function setRhsExpanded(expanded: boolean) {
     return {
@@ -725,10 +739,7 @@ export const debouncedClearHighlightReply = debounce((dispatch) => {
 
 export function selectPostAndHighlight(post: Post): ActionFunc {
     return (dispatch) => {
-        dispatch(batchActions([
-            selectPost(post),
-            highlightReply(post),
-        ]));
+        dispatch(batchActions([selectPost(post), highlightReply(post)]));
 
         debouncedClearHighlightReply(dispatch);
 

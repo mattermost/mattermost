@@ -14,7 +14,6 @@ import CopyButton from 'components/copy_button';
 import DeleteIntegrationLink from './delete_integration_link';
 
 type Props = {
-
     /**
      * The team data
      */
@@ -56,9 +55,11 @@ export function matchesFilter(command: Command, filter?: string) {
         return true;
     }
 
-    return command.display_name.toLowerCase().indexOf(filter) !== -1 ||
+    return (
+        command.display_name.toLowerCase().indexOf(filter) !== -1 ||
         command.description.toLowerCase().indexOf(filter) !== -1 ||
-        command.trigger.toLowerCase().indexOf(filter) !== -1;
+        command.trigger.toLowerCase().indexOf(filter) !== -1
+    );
 }
 
 export default class InstalledCommand extends React.PureComponent<Props> {
@@ -97,9 +98,7 @@ export default class InstalledCommand extends React.PureComponent<Props> {
         if (command.description) {
             description = (
                 <div className='item-details__row'>
-                    <span className='item-details__description'>
-                        {command.description}
-                    </span>
+                    <span className='item-details__description'>{command.description}</span>
                 </div>
             );
         }
@@ -150,13 +149,9 @@ export default class InstalledCommand extends React.PureComponent<Props> {
                 <div className='item-details'>
                     <div className='item-details__row d-flex flex-column flex-md-row justify-content-between'>
                         <div className='item-details__name'>
-                            <strong>
-                                {name}
-                            </strong>
+                            <strong>{name}</strong>
                         </div>
-                        <span className='item-details__trigger'>
-                            {trigger}
-                        </span>
+                        <span className='item-details__trigger'>{trigger}</span>
                         {actions}
                     </div>
                     {description}

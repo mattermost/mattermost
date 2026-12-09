@@ -23,12 +23,10 @@ describe('Selectors.Threads.getThreadOrderInCurrentTeam', () => {
         const testState = deepFreezeAndThrowOnMutation({
             entities: {
                 general: {
-                    config: {
-                    },
+                    config: {},
                 },
                 preferences: {
-                    myPreferences: {
-                    },
+                    myPreferences: {},
                 },
                 users: {
                     currentUserId: user.id,

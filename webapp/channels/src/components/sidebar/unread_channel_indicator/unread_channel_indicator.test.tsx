@@ -20,9 +20,7 @@ describe('UnreadChannelIndicator', () => {
             name: 'name',
         };
 
-        render(
-            <UnreadChannelIndicator {...props}/>,
-        );
+        render(<UnreadChannelIndicator {...props} />);
 
         const user = userEvent.setup();
         await user.click(screen.getByText('foo'));

@@ -36,12 +36,7 @@ export function canToggleMarkdownPreview(extension: string, isMobileView: boolea
     return !isMobileView && SyntaxHighlighting.isMarkdownLanguage(SyntaxHighlighting.getLanguageFromFileExtension(extension) ?? '');
 }
 
-const CodePreview = ({
-    fileInfo,
-    fileUrl,
-    getContent,
-    isMobileView = false,
-}: Props) => {
+const CodePreview = ({fileInfo, fileUrl, getContent, isMobileView = false}: Props) => {
     const [markdownView] = useMarkdownView('file_preview');
     const [codeInfo, setCodeInfo] = useState({
         code: '',
@@ -160,7 +155,7 @@ const CodePreview = ({
     if (status === 'loading') {
         return (
             <div className='view-image__loading'>
-                <LoadingSpinner size='24'/>
+                <LoadingSpinner size='24' />
             </div>
         );
     }
@@ -199,20 +194,14 @@ const CodePreview = ({
 
     return (
         <div className={classNames('post-code code-preview', {'code-preview--fixed-size code-preview--wrap': isMarkdownFile})}>
-            {!isMarkdownFile && (
-                <span className='post-code__language'>
-                    {title}
-                </span>
-            )}
+            {!isMarkdownFile && <span className='post-code__language'>{title}</span>}
             <div className='hljs'>
                 {isMarkdownFile ? (
-                    <WrappedCodeLines html={codeInfo.highlighted}/>
+                    <WrappedCodeLines html={codeInfo.highlighted} />
                 ) : (
                     <>
-                        <div className='post-code__line-numbers'>
-                            {SyntaxHighlighting.renderLineNumbers(codeInfo.code)}
-                        </div>
-                        <code dangerouslySetInnerHTML={{__html: codeInfo.highlighted}}/>
+                        <div className='post-code__line-numbers'>{SyntaxHighlighting.renderLineNumbers(codeInfo.code)}</div>
+                        <code dangerouslySetInnerHTML={{__html: codeInfo.highlighted}} />
                     </>
                 )}
             </div>

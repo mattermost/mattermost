@@ -25,11 +25,7 @@ describe('components/widgets/admin_console/AdminPanelWithButton', () => {
     };
 
     test('should render with button', () => {
-        const {container} = renderWithContext(
-            <AdminPanelWithButton {...defaultProps}>
-                {'Test'}
-            </AdminPanelWithButton>,
-        );
+        const {container} = renderWithContext(<AdminPanelWithButton {...defaultProps}>{'Test'}</AdminPanelWithButton>);
 
         const panel = container.querySelector('#test-id');
         expect(panel).toBeInTheDocument();

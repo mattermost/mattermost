@@ -25,7 +25,7 @@ describe('components/LeaveTeamModal', () => {
     };
 
     it('should hide when No is clicked', async () => {
-        renderWithContext(<LeaveTeamModal {...requiredProps}/>);
+        renderWithContext(<LeaveTeamModal {...requiredProps} />);
 
         // Modal should be visible initially
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('components/LeaveTeamModal', () => {
                 toggleSideBarRightMenu,
             },
         };
-        renderWithContext(<LeaveTeamModal {...props}/>);
+        renderWithContext(<LeaveTeamModal {...props} />);
 
         // Click Yes button
         await userEvent.click(screen.getByRole('button', {name: 'Yes'}));
@@ -68,7 +68,7 @@ describe('components/LeaveTeamModal', () => {
         const addEventListenerSpy = jest.spyOn(document, 'addEventListener');
         const removeEventListenerSpy = jest.spyOn(document, 'removeEventListener');
 
-        const {unmount} = renderWithContext(<LeaveTeamModal {...requiredProps}/>);
+        const {unmount} = renderWithContext(<LeaveTeamModal {...requiredProps} />);
 
         expect(addEventListenerSpy).toHaveBeenCalledWith('keypress', expect.any(Function));
 

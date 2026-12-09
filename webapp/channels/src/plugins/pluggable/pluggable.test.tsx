@@ -14,7 +14,7 @@ import type {GlobalState} from 'types/store';
 
 import Pluggable from '.';
 
-const ProfilePopoverPlugin: React.FunctionComponent = () => (<span data-testid='pluginId'>{'ProfilePopoverPlugin'}</span>);
+const ProfilePopoverPlugin: React.FunctionComponent = () => <span data-testid='pluginId'>{'ProfilePopoverPlugin'}</span>;
 
 jest.mock('actions/views/profile_popover');
 
@@ -26,11 +26,13 @@ describe('plugins/Pluggable', () => {
         return {
             plugins: {
                 components: {
-                    RightHandSidebarComponent: [{
-                        component: ProfilePopoverPlugin,
-                        id: 'some id',
-                        pluginId: 'some plugin id',
-                    }],
+                    RightHandSidebarComponent: [
+                        {
+                            component: ProfilePopoverPlugin,
+                            id: 'some id',
+                            pluginId: 'some plugin id',
+                        },
+                    ],
                 },
             },
             entities: {

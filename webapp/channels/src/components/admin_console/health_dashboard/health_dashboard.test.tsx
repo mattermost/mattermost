@@ -47,12 +47,12 @@ function evaluated(findings: HealthFinding[]): HealthFindingList {
 
 const mixed = [
     makeFinding({fingerprint: 'c1', severity: 'critical', area: 'notifications', title: 'Critical one'}),
-    makeFinding({fingerprint: 'w1', severity: 'warning', title: 'Warning old', state_since: NOW - (3 * hour)}),
+    makeFinding({fingerprint: 'w1', severity: 'warning', title: 'Warning old', state_since: NOW - 3 * hour}),
     makeFinding({fingerprint: 'w2', severity: 'warning', title: 'Warning new', state_since: NOW - hour}),
     makeFinding({fingerprint: 'i1', severity: 'info', title: 'Info one'}),
     makeFinding({fingerprint: 'u1', severity: 'critical', state: 'unknown', area: 'auth', title: 'Unknown one', message: 'Config section unavailable.'}),
-    makeFinding({fingerprint: 'r1', state: 'resolved', title: 'Resolved recently', state_since: NOW - (2 * day)}),
-    makeFinding({fingerprint: 'r2', state: 'resolved', title: 'Resolved long ago', state_since: NOW - (8 * day)}),
+    makeFinding({fingerprint: 'r1', state: 'resolved', title: 'Resolved recently', state_since: NOW - 2 * day}),
+    makeFinding({fingerprint: 'r2', state: 'resolved', title: 'Resolved long ago', state_since: NOW - 8 * day}),
 ];
 
 function tabTexts() {
@@ -69,7 +69,7 @@ function rowTitles() {
 
 async function renderDashboard(list: HealthFindingList, initialState = {}) {
     jest.spyOn(Client4, 'getHealthFindings').mockResolvedValue(list);
-    renderWithContext(<HealthDashboard/>, initialState);
+    renderWithContext(<HealthDashboard />, initialState);
     return screen.findByText(/^(Last checked|Not checked yet)/);
 }
 
@@ -129,7 +129,7 @@ describe('components/admin_console/health_dashboard', () => {
         const getHealthFindings = jest.spyOn(Client4, 'getHealthFindings').mockResolvedValue(evaluated([makeFinding({fingerprint: 'a'})]));
         const createJob = jest.spyOn(Client4, 'createJob');
 
-        renderWithContext(<HealthDashboard/>);
+        renderWithContext(<HealthDashboard />);
 
         await screen.findByText('Finding title');
         expect(getHealthFindings).toHaveBeenCalledTimes(1);
@@ -162,7 +162,7 @@ describe('components/admin_console/health_dashboard', () => {
     test('shows an error when the findings cannot be loaded', async () => {
         jest.spyOn(Client4, 'getHealthFindings').mockRejectedValue(new Error('boom'));
 
-        renderWithContext(<HealthDashboard/>);
+        renderWithContext(<HealthDashboard />);
 
         expect(await screen.findByText('Health findings could not be loaded')).toBeInTheDocument();
         expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
@@ -185,10 +185,12 @@ describe('components/admin_console/health_dashboard', () => {
         });
 
         test('unknown findings are excluded from severity counts', async () => {
-            await renderDashboard(evaluated([
-                makeFinding({fingerprint: 'u1', severity: 'critical', state: 'unknown'}),
-                makeFinding({fingerprint: 'u2', severity: 'warning', state: 'unknown'}),
-            ]));
+            await renderDashboard(
+                evaluated([
+                    makeFinding({fingerprint: 'u1', severity: 'critical', state: 'unknown'}),
+                    makeFinding({fingerprint: 'u2', severity: 'warning', state: 'unknown'}),
+                ]),
+            );
 
             expect(tabTexts()).toEqual(['Open2', 'Critical0', 'Warning0', 'Info0', 'Recently resolved0', "Couldn't run2"]);
             expect(screen.queryByText('All clear')).not.toBeInTheDocument();
@@ -203,11 +205,13 @@ describe('components/admin_console/health_dashboard', () => {
         });
 
         test('could not be evaluated lists the most severe checks first', async () => {
-            await renderDashboard(evaluated([
-                makeFinding({fingerprint: 'u1', severity: 'info', state: 'unknown', title: 'Unknown info', state_since: NOW - (3 * hour)}),
-                makeFinding({fingerprint: 'u2', severity: 'warning', state: 'unknown', title: 'Unknown warning', state_since: NOW - (5 * 60000)}),
-                makeFinding({fingerprint: 'u3', severity: 'critical', state: 'unknown', title: 'Unknown critical', state_since: NOW - (30 * 60000)}),
-            ]));
+            await renderDashboard(
+                evaluated([
+                    makeFinding({fingerprint: 'u1', severity: 'info', state: 'unknown', title: 'Unknown info', state_since: NOW - 3 * hour}),
+                    makeFinding({fingerprint: 'u2', severity: 'warning', state: 'unknown', title: 'Unknown warning', state_since: NOW - 5 * 60000}),
+                    makeFinding({fingerprint: 'u3', severity: 'critical', state: 'unknown', title: 'Unknown critical', state_since: NOW - 30 * 60000}),
+                ]),
+            );
 
             expect(sectionHeadings()).toEqual(["Couldn't run3"]);
             expect(rowTitles()).toEqual(['Unknown critical', 'Unknown warning', 'Unknown info']);
@@ -381,10 +385,11 @@ describe('components/admin_console/health_dashboard', () => {
 
             await userEvent.click(screen.getByRole('button', {name: 'Category'}));
 
-            const badges = Object.fromEntries(screen.getAllByTestId(/^healthFinding-/).map((row) => [
-                row.querySelector('.HealthFinding__title')?.textContent,
-                within(row).getByTestId('healthFindingBadge').textContent,
-            ]));
+            const badges = Object.fromEntries(
+                screen
+                    .getAllByTestId(/^healthFinding-/)
+                    .map((row) => [row.querySelector('.HealthFinding__title')?.textContent, within(row).getByTestId('healthFindingBadge').textContent]),
+            );
             expect(badges).toEqual({
                 'Critical one': 'Critical',
                 'Warning new': 'Warning',
@@ -399,9 +404,7 @@ describe('components/admin_console/health_dashboard', () => {
         });
 
         test('an unknown-only area is not expanded for its rule severity', async () => {
-            await renderDashboard(evaluated([
-                makeFinding({fingerprint: 'u1', severity: 'critical', state: 'unknown', area: 'auth'}),
-            ]));
+            await renderDashboard(evaluated([makeFinding({fingerprint: 'u1', severity: 'critical', state: 'unknown', area: 'auth'})]));
 
             await userEvent.click(screen.getByRole('button', {name: 'Category'}));
 
@@ -424,10 +427,12 @@ describe('components/admin_console/health_dashboard', () => {
     });
 
     test('node-scoped findings of one rule render one row per node', async () => {
-        await renderDashboard(evaluated([
-            makeFinding({fingerprint: 'n3', code: 'disk_low', scope: 'node-3', title: 'Disk space is low'}),
-            makeFinding({fingerprint: 'n5', code: 'disk_low', scope: 'node-5', title: 'Disk space is low'}),
-        ]));
+        await renderDashboard(
+            evaluated([
+                makeFinding({fingerprint: 'n3', code: 'disk_low', scope: 'node-3', title: 'Disk space is low'}),
+                makeFinding({fingerprint: 'n5', code: 'disk_low', scope: 'node-5', title: 'Disk space is low'}),
+            ]),
+        );
 
         expect(screen.getByText('Disk space is low on node-3')).toBeInTheDocument();
         expect(screen.getByText('Disk space is low on node-5')).toBeInTheDocument();
@@ -435,9 +440,7 @@ describe('components/admin_console/health_dashboard', () => {
     });
 
     test('an unrecognized area still renders, labelled with its raw value', async () => {
-        await renderDashboard(evaluated([
-            makeFinding({fingerprint: 'a', area: 'brand_new_area'}),
-        ]));
+        await renderDashboard(evaluated([makeFinding({fingerprint: 'a', area: 'brand_new_area'})]));
 
         expect(screen.getByTestId('healthFindingArea')).toHaveTextContent('brand_new_area');
 
@@ -449,7 +452,7 @@ describe('components/admin_console/health_dashboard', () => {
     describe('mute', () => {
         const pushFinding = makeFinding({fingerprint: 'c1', severity: 'critical', title: 'Push notification server is not HTTPS'});
         const diskFinding = makeFinding({fingerprint: 'n3', code: 'disk_low', scope: 'node-3', title: 'Disk space is low'});
-        const mutedByBob = makeFinding({fingerprint: 'm1', title: 'Muted by a colleague', muted_at: NOW - (2 * day), muted_by: 'admin2'});
+        const mutedByBob = makeFinding({fingerprint: 'm1', title: 'Muted by a colleague', muted_at: NOW - 2 * day, muted_by: 'admin2'});
 
         function row(title: string) {
             return screen.getByRole('button', {name: new RegExp(title)}).closest('li') as HTMLElement;
@@ -613,7 +616,7 @@ describe('components/admin_console/health_dashboard', () => {
 
         async function renderRunDashboard(list: HealthFindingList, initialState = systemAdmin) {
             jest.spyOn(Client4, 'getHealthFindings').mockResolvedValue(list);
-            const result = renderWithContext(<HealthDashboard/>, initialState);
+            const result = renderWithContext(<HealthDashboard />, initialState);
             await screen.findByText(/^(Last checked|Not checked yet)/);
             return result;
         }
@@ -880,7 +883,7 @@ describe('components/admin_console/health_dashboard', () => {
 
         test('ignores a run the findings already reflect', async () => {
             const getHealthFindings = jest.spyOn(Client4, 'getHealthFindings');
-            jest.spyOn(Client4, 'getJobsByType').mockResolvedValue([makeRun('error', {create_at: NOW - (2 * hour), data: {error: 'old failure'}})]);
+            jest.spyOn(Client4, 'getJobsByType').mockResolvedValue([makeRun('error', {create_at: NOW - 2 * hour, data: {error: 'old failure'}})]);
             await renderRunDashboard(stale);
             await flush();
 
@@ -932,15 +935,18 @@ describe('components/admin_console/health_dashboard', () => {
         const automaticChecksSwitch = () => screen.getByRole('switch', {name: 'Automatic checks'});
 
         function mockPatchConfig() {
-            return jest.spyOn(Client4, 'patchConfig').mockImplementation(async (patch) => ({
-                ...patch,
-                ExperimentalSettings: {RestrictSystemAdmin: false},
-            } as Awaited<ReturnType<typeof Client4.patchConfig>>));
+            return jest.spyOn(Client4, 'patchConfig').mockImplementation(
+                async (patch) =>
+                    ({
+                        ...patch,
+                        ExperimentalSettings: {RestrictSystemAdmin: false},
+                    }) as Awaited<ReturnType<typeof Client4.patchConfig>>,
+            );
         }
 
         const hourly = 'Runs the health check every hour. Re-run checks still works when this is off.';
         const notAllowed = 'Only system admins can change this setting.';
-        const restricted = 'This setting can\'t be changed while System Console changes are restricted.';
+        const restricted = "This setting can't be changed while System Console changes are restricted.";
         const setByEnv = 'This setting has been set through an environment variable. It cannot be changed through the System Console.';
 
         // Hovers the span around the switch, which takes the hover a disabled input doesn't.
@@ -952,9 +958,13 @@ describe('components/admin_console/health_dashboard', () => {
         // Holds the save open until finishSave is called, so the in-flight state can be checked.
         function mockPendingPatchConfig() {
             let finishSave: () => void = () => {};
-            const patchConfig = jest.spyOn(Client4, 'patchConfig').mockImplementation((patch) => new Promise((resolve) => {
-                finishSave = () => resolve({...patch, ExperimentalSettings: {RestrictSystemAdmin: false}} as Awaited<ReturnType<typeof Client4.patchConfig>>);
-            }));
+            const patchConfig = jest.spyOn(Client4, 'patchConfig').mockImplementation(
+                (patch) =>
+                    new Promise((resolve) => {
+                        finishSave = () =>
+                            resolve({...patch, ExperimentalSettings: {RestrictSystemAdmin: false}} as Awaited<ReturnType<typeof Client4.patchConfig>>);
+                    }),
+            );
             return {patchConfig, finishSave: () => act(async () => finishSave())};
         }
 
@@ -1083,7 +1093,7 @@ describe('components/admin_console/health_dashboard', () => {
             expect(patchConfig).not.toHaveBeenCalled();
         });
 
-        test('a system admin can\'t change it with RestrictSystemAdmin, and the tooltip says why', async () => {
+        test("a system admin can't change it with RestrictSystemAdmin, and the tooltip says why", async () => {
             await renderDashboard(evaluated(mixed), withSetting(systemAdmin, false, {restrictSystemAdmin: true}));
 
             expect(screen.getByText(offBanner)).toBeInTheDocument();
@@ -1098,7 +1108,7 @@ describe('components/admin_console/health_dashboard', () => {
             expect(await hoverTooltip()).toBe(restricted);
         });
 
-        test('a system admin can\'t change it when an environment variable sets it, and the tooltip says why', async () => {
+        test("a system admin can't change it when an environment variable sets it, and the tooltip says why", async () => {
             await renderDashboard(evaluated(mixed), withSetting(systemAdmin, false, {setByEnv: true}));
 
             expect(screen.getByText(offBanner)).toBeInTheDocument();

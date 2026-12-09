@@ -33,7 +33,9 @@ const GroupSettings = ({isDisabled}: Props) => {
                         <div className='banner__content'>
                             <FormattedMessage
                                 id='admin.group_settings.introBanner'
-                                defaultMessage={'Groups are a way to organize users and apply actions to all users within that group.\nFor more information on Groups, please see <link>documentation</link>.'}
+                                defaultMessage={
+                                    'Groups are a way to organize users and apply actions to all users within that group.\nFor more information on Groups, please see <link>documentation</link>.'
+                                }
                                 values={{
                                     link: (msg: React.ReactNode) => (
                                         <ExternalLink
@@ -52,7 +54,11 @@ const GroupSettings = ({isDisabled}: Props) => {
                         id='ldap_groups'
                         title={defineMessage({id: 'admin.group_settings.ldapGroupsTitle', defaultMessage: 'AD/LDAP Groups'})}
                         // eslint-disable-next-line formatjs/enforce-placeholders -- placeholders via subtitleValues
-                        subtitle={defineMessage({id: 'admin.group_settings.ldapGroupsDescription', defaultMessage: 'Connect AD/LDAP and create groups in Mattermost. To get started, configure group attributes on the <link>AD/LDAP</link> configuration page.'})}
+                        subtitle={defineMessage({
+                            id: 'admin.group_settings.ldapGroupsDescription',
+                            defaultMessage:
+                                'Connect AD/LDAP and create groups in Mattermost. To get started, configure group attributes on the <link>AD/LDAP</link> configuration page.',
+                        })}
                         subtitleValues={{
                             link: (msg: React.ReactNode) => (
                                 <ExternalLink
@@ -64,13 +70,9 @@ const GroupSettings = ({isDisabled}: Props) => {
                             ),
                         }}
                     >
-                        <GroupsList
-                            readOnly={isDisabled}
-                        />
+                        <GroupsList readOnly={isDisabled} />
                     </AdminPanel>
-                    <Pluggable
-                        pluggableName='SystemConsoleGroupTable'
-                    />
+                    <Pluggable pluggableName='SystemConsoleGroupTable' />
                 </div>
             </div>
         </div>

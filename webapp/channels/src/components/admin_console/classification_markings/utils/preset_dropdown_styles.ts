@@ -29,9 +29,9 @@ export const classificationPresetDropdownStyles: StylesConfig<ValueType> = {
         opacity: state.isDisabled ? 0.64 : 1,
         ...(!state.isDisabled &&
             state.isFocused && {
-            borderColor: 'var(--button-bg)',
-            boxShadow: 'inset 0 0 0 1px var(--button-bg)',
-        }),
+                borderColor: 'var(--button-bg)',
+                boxShadow: 'inset 0 0 0 1px var(--button-bg)',
+            }),
     }),
     valueContainer: (provided) => ({
         ...provided,

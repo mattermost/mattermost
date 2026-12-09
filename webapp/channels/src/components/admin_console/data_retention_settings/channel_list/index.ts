@@ -25,7 +25,10 @@ type OwnProps = {
 };
 
 function searchChannelsToAdd(channels: Record<string, Channel>, term: string, filters: ChannelSearchOpts): Record<string, Channel> {
-    let filteredTeams = filterChannelsMatchingTerm(Object.keys(channels).map((key) => channels[key]), term);
+    let filteredTeams = filterChannelsMatchingTerm(
+        Object.keys(channels).map((key) => channels[key]),
+        term,
+    );
     filteredTeams = filterChannelList(filteredTeams, filters);
     return channelListToMap(filteredTeams);
 }
@@ -38,16 +41,16 @@ function mapStateToProps() {
         let channels: ChannelWithTeamData[] = [];
         let totalCount = 0;
         const policyId = ownProps.policyId;
-        const policy = policyId ? getDataRetentionCustomPolicy(state, policyId) : {} as DataRetentionCustomPolicy;
+        const policy = policyId ? getDataRetentionCustomPolicy(state, policyId) : ({} as DataRetentionCustomPolicy);
         const searchTerm = state.views.search.channelListSearch.term || '';
         const filters = state.views.search.channelListSearch?.filters || {};
 
         if (searchTerm || (filters && Object.keys(filters).length !== 0)) {
-            channels = policyId ? searchChannelsInPolicy(state, policyId, searchTerm, filters) as ChannelWithTeamData[] : [];
+            channels = policyId ? (searchChannelsInPolicy(state, policyId, searchTerm, filters) as ChannelWithTeamData[]) : [];
             channelsToAdd = searchChannelsToAdd(channelsToAdd, searchTerm, filters) as Record<string, ChannelWithTeamData>;
             totalCount = channels.length;
         } else {
-            channels = policyId ? getPolicyChannels(state, {policyId}) as ChannelWithTeamData[] : [];
+            channels = policyId ? (getPolicyChannels(state, {policyId}) as ChannelWithTeamData[]) : [];
             if (policy?.channel_count) {
                 totalCount = policy.channel_count;
             }
@@ -64,12 +67,15 @@ function mapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getDataRetentionCustomPolicyChannels,
-            searchChannels,
-            setChannelListSearch,
-            setChannelListFilters,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getDataRetentionCustomPolicyChannels,
+                searchChannels,
+                setChannelListSearch,
+                setChannelListFilters,
+            },
+            dispatch,
+        ),
     };
 }
 

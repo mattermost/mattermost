@@ -27,7 +27,7 @@ const BackstageNavbar = ({team, siteName}: Props) => {
                 data-testid='backstage-navbar-back'
                 to={`/${teamExists ? team?.name : ''}`}
             >
-                <BackIcon/>
+                <BackIcon />
                 <span>
                     {teamExists ? (
                         <FormattedMessage

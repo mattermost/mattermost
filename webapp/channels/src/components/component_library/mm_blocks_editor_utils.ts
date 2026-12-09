@@ -25,17 +25,7 @@ export type BlockPath = PathSegment[];
 
 export type AddBlockTarget = 'sibling' | 'child';
 
-export type BlockTypeId =
-    | 'text' |
-    'divider' |
-    'button' |
-    'static_select' |
-    'image' |
-    'column' |
-    'column_set' |
-    'container' |
-    'collapsible' |
-    'fields';
+export type BlockTypeId = 'text' | 'divider' | 'button' | 'static_select' | 'image' | 'column' | 'column_set' | 'container' | 'collapsible' | 'fields';
 
 export type PropertyFieldType = 'string' | 'number' | 'boolean' | 'enum' | 'json';
 
@@ -47,17 +37,7 @@ export type PropertyField = {
     placeholder?: string;
 };
 
-export const ROOT_ADDABLE_TYPES: BlockTypeId[] = [
-    'text',
-    'divider',
-    'button',
-    'static_select',
-    'image',
-    'container',
-    'column_set',
-    'collapsible',
-    'fields',
-];
+export const ROOT_ADDABLE_TYPES: BlockTypeId[] = ['text', 'divider', 'button', 'static_select', 'image', 'container', 'column_set', 'collapsible', 'fields'];
 
 export const COLUMN_SET_ADDABLE_TYPES: BlockTypeId[] = ['column'];
 
@@ -80,69 +60,69 @@ export function blockTypeLabel(type: BlockTypeId): string {
 
 export function createDefaultBlock(type: BlockTypeId): MmBlock {
     switch (type) {
-    case 'text':
-        return {type: 'text', text: 'New text'};
-    case 'divider':
-        return {type: 'divider'};
-    case 'button':
-        return {type: 'button', text: 'Button', action_id: 'action_id', style: 'default'};
-    case 'static_select':
-        return {
-            type: 'static_select',
-            action_id: 'select_action',
-            placeholder: 'Choose an option',
-            options: [
-                {text: 'Option A', value: 'a'},
-                {text: 'Option B', value: 'b'},
-            ],
-        };
-    case 'image':
-        return {
-            type: 'image',
-            url: 'https://example.com/image.png',
-            alt_text: 'Image description',
-        };
-    case 'column':
-        return {
-            type: 'column',
-            items: [{type: 'text', text: 'Column content'}],
-        };
-    case 'column_set':
-        return {
-            type: 'column_set',
-            columns: [
-                {
-                    type: 'column',
-                    items: [{type: 'text', text: 'Column 1'}],
-                },
-                {
-                    type: 'column',
-                    items: [{type: 'text', text: 'Column 2'}],
-                },
-            ],
-        };
-    case 'container':
-        return {
-            type: 'container',
-            content: [{type: 'text', text: 'Container content'}],
-        };
-    case 'collapsible':
-        return {
-            type: 'collapsible',
-            header: [{type: 'text', text: 'Header'}],
-            content: [{type: 'text', text: 'Collapsed content'}],
-        };
-    case 'fields':
-        return {
-            type: 'fields',
-            fields: [
-                {label: 'Label', value: 'Value'},
-                {label: 'Short A', value: 'A', short: true},
-                {label: 'Short B', value: 'B', short: true},
-            ],
-        };
-    default:
-        return {type: 'text', text: 'New text'};
+        case 'text':
+            return {type: 'text', text: 'New text'};
+        case 'divider':
+            return {type: 'divider'};
+        case 'button':
+            return {type: 'button', text: 'Button', action_id: 'action_id', style: 'default'};
+        case 'static_select':
+            return {
+                type: 'static_select',
+                action_id: 'select_action',
+                placeholder: 'Choose an option',
+                options: [
+                    {text: 'Option A', value: 'a'},
+                    {text: 'Option B', value: 'b'},
+                ],
+            };
+        case 'image':
+            return {
+                type: 'image',
+                url: 'https://example.com/image.png',
+                alt_text: 'Image description',
+            };
+        case 'column':
+            return {
+                type: 'column',
+                items: [{type: 'text', text: 'Column content'}],
+            };
+        case 'column_set':
+            return {
+                type: 'column_set',
+                columns: [
+                    {
+                        type: 'column',
+                        items: [{type: 'text', text: 'Column 1'}],
+                    },
+                    {
+                        type: 'column',
+                        items: [{type: 'text', text: 'Column 2'}],
+                    },
+                ],
+            };
+        case 'container':
+            return {
+                type: 'container',
+                content: [{type: 'text', text: 'Container content'}],
+            };
+        case 'collapsible':
+            return {
+                type: 'collapsible',
+                header: [{type: 'text', text: 'Header'}],
+                content: [{type: 'text', text: 'Collapsed content'}],
+            };
+        case 'fields':
+            return {
+                type: 'fields',
+                fields: [
+                    {label: 'Label', value: 'Value'},
+                    {label: 'Short A', value: 'A', short: true},
+                    {label: 'Short B', value: 'B', short: true},
+                ],
+            };
+        default:
+            return {type: 'text', text: 'New text'};
     }
 }
 
@@ -152,31 +132,31 @@ export function serializeMmBlocks(blocks: MmBlock[]): string {
 
 function getChildList(block: MmBlock | MmColumnBlock, list: ChildListKey): MmBlock[] | MmColumnBlock[] | null {
     switch (block.type) {
-    case 'container':
-        if (list === 'content') {
-            return block.content;
-        }
-        return null;
-    case 'column':
-        if (list === 'items') {
-            return block.items;
-        }
-        return null;
-    case 'column_set':
-        if (list === 'columns') {
-            return block.columns;
-        }
-        return null;
-    case 'collapsible':
-        if (list === 'header') {
-            return block.header;
-        }
-        if (list === 'content') {
-            return block.content;
-        }
-        return null;
-    default:
-        return null;
+        case 'container':
+            if (list === 'content') {
+                return block.content;
+            }
+            return null;
+        case 'column':
+            if (list === 'items') {
+                return block.items;
+            }
+            return null;
+        case 'column_set':
+            if (list === 'columns') {
+                return block.columns;
+            }
+            return null;
+        case 'collapsible':
+            if (list === 'header') {
+                return block.header;
+            }
+            if (list === 'content') {
+                return block.content;
+            }
+            return null;
+        default:
+            return null;
     }
 }
 
@@ -250,12 +230,7 @@ export function removeBlockAt(root: MmBlock[], path: BlockPath): MmBlock[] {
     return draft;
 }
 
-export function insertBlockAt(
-    root: MmBlock[],
-    path: BlockPath,
-    block: MmBlock | MmColumnBlock,
-    target: AddBlockTarget,
-): MmBlock[] {
+export function insertBlockAt(root: MmBlock[], path: BlockPath, block: MmBlock | MmColumnBlock, target: AddBlockTarget): MmBlock[] {
     const draft = cloneBlocks(root);
     if (target === 'sibling') {
         const ctx = getParentContext(draft, path);
@@ -284,16 +259,16 @@ export function insertBlockAt(
 
 function defaultChildListKey(block: MmBlock | MmColumnBlock): ChildListKey | null {
     switch (block.type) {
-    case 'container':
-        return 'content';
-    case 'column':
-        return 'items';
-    case 'column_set':
-        return 'columns';
-    case 'collapsible':
-        return 'content';
-    default:
-        return null;
+        case 'container':
+            return 'content';
+        case 'column':
+            return 'items';
+        case 'column_set':
+            return 'columns';
+        case 'collapsible':
+            return 'content';
+        default:
+            return null;
     }
 }
 
@@ -403,16 +378,16 @@ export const MM_BLOCKS_DRAG_MIME = 'application/x-mm-block-path';
 
 export function listLabel(list: ChildListKey): string | null {
     switch (list) {
-    case 'content':
-        return 'content';
-    case 'items':
-        return 'items';
-    case 'columns':
-        return 'columns';
-    case 'header':
-        return 'header';
-    default:
-        return null;
+        case 'content':
+            return 'content';
+        case 'items':
+            return 'items';
+        case 'columns':
+            return 'columns';
+        case 'header':
+            return 'header';
+        default:
+            return null;
     }
 }
 
@@ -425,54 +400,54 @@ export function childPaths(block: MmBlock | MmColumnBlock, parentPath: BlockPath
     };
 
     switch (block.type) {
-    case 'container':
-        appendChildren('content', block.content);
-        break;
-    case 'column':
-        appendChildren('items', block.items);
-        break;
-    case 'column_set':
-        appendChildren('columns', block.columns);
-        break;
-    case 'collapsible':
-        appendChildren('header', block.header);
-        appendChildren('content', block.content);
-        break;
-    default:
-        break;
+        case 'container':
+            appendChildren('content', block.content);
+            break;
+        case 'column':
+            appendChildren('items', block.items);
+            break;
+        case 'column_set':
+            appendChildren('columns', block.columns);
+            break;
+        case 'collapsible':
+            appendChildren('header', block.header);
+            appendChildren('content', block.content);
+            break;
+        default:
+            break;
     }
     return paths;
 }
 
 export function blockSummary(block: MmBlock | MmColumnBlock): string {
     switch (block.type) {
-    case 'text': {
-        const preview = block.text.replace(/\s+/g, ' ').trim();
-        const truncated = preview.length > 40 ? `${preview.slice(0, 40)}…` : preview;
-        return truncated || '(empty text)';
-    }
-    case 'button':
-        return block.text || block.action_id;
-    case 'static_select':
-        return block.placeholder || block.action_id;
-    case 'image':
-        return block.alt_text || block.url;
-    case 'container':
-        return `${block.content.length} item${block.content.length === 1 ? '' : 's'}`;
-    case 'column':
-        return `${block.items.length} item${block.items.length === 1 ? '' : 's'}`;
-    case 'column_set':
-        return `${block.columns.length} column${block.columns.length === 1 ? '' : 's'}`;
-    case 'collapsible':
-        return 'Collapsible section';
-    case 'divider':
-        return 'Horizontal rule';
-    case 'fields': {
-        const count = Array.isArray(block.fields) ? block.fields.length : 0;
-        return `${count} field${count === 1 ? '' : 's'}`;
-    }
-    default:
-        return 'Unknown block';
+        case 'text': {
+            const preview = block.text.replace(/\s+/g, ' ').trim();
+            const truncated = preview.length > 40 ? `${preview.slice(0, 40)}…` : preview;
+            return truncated || '(empty text)';
+        }
+        case 'button':
+            return block.text || block.action_id;
+        case 'static_select':
+            return block.placeholder || block.action_id;
+        case 'image':
+            return block.alt_text || block.url;
+        case 'container':
+            return `${block.content.length} item${block.content.length === 1 ? '' : 's'}`;
+        case 'column':
+            return `${block.items.length} item${block.items.length === 1 ? '' : 's'}`;
+        case 'column_set':
+            return `${block.columns.length} column${block.columns.length === 1 ? '' : 's'}`;
+        case 'collapsible':
+            return 'Collapsible section';
+        case 'divider':
+            return 'Horizontal rule';
+        case 'fields': {
+            const count = Array.isArray(block.fields) ? block.fields.length : 0;
+            return `${count} field${count === 1 ? '' : 's'}`;
+        }
+        default:
+            return 'Unknown block';
     }
 }
 
@@ -485,74 +460,68 @@ const CONTAINER_MAX_HEIGHT_OPTIONS: MmContainerMaxHeight[] = ['none', 'small', '
 
 export function propertyFieldsForBlock(block: MmBlock | MmColumnBlock): PropertyField[] {
     switch (block.type) {
-    case 'text':
-        return [
-            {key: 'text', label: 'text', type: 'string', placeholder: 'Markdown text'},
-            {key: 'is_subtle', label: 'is_subtle', type: 'boolean'},
-            {key: 'size', label: 'size', type: 'enum', options: TEXT_SIZE_OPTIONS},
-        ];
-    case 'divider':
-        return [];
-    case 'button':
-        return [
-            {key: 'text', label: 'text', type: 'string'},
-            {key: 'action_id', label: 'action_id', type: 'string'},
-            {key: 'style', label: 'style', type: 'enum', options: BUTTON_STYLE_OPTIONS},
-            {key: 'tooltip', label: 'tooltip', type: 'string'},
-            {key: 'disabled', label: 'disabled', type: 'boolean'},
-            {key: 'query', label: 'query', type: 'json'},
-            {key: 'cookie', label: 'cookie', type: 'string'},
-        ];
-    case 'static_select':
-        return [
-            {key: 'action_id', label: 'action_id', type: 'string'},
-            {key: 'placeholder', label: 'placeholder', type: 'string'},
-            {key: 'options', label: 'options', type: 'json'},
-            {key: 'initial_option', label: 'initial_option', type: 'string'},
-            {key: 'disabled', label: 'disabled', type: 'boolean'},
-            {key: 'data_source', label: 'data_source', type: 'string'},
-            {key: 'query', label: 'query', type: 'json'},
-            {key: 'cookie', label: 'cookie', type: 'string'},
-        ];
-    case 'image':
-        return [
-            {key: 'url', label: 'url', type: 'string'},
-            {key: 'alt_text', label: 'alt_text', type: 'string'},
-            {key: 'title', label: 'title', type: 'string'},
-            {key: 'size', label: 'size', type: 'enum', options: IMAGE_SIZE_OPTIONS},
-            {key: 'max_width', label: 'max_width', type: 'number'},
-            {key: 'max_height', label: 'max_height', type: 'number'},
-            {key: 'image_style', label: 'image_style', type: 'enum', options: ['default', 'person']},
-            {key: 'horizontal_alignment', label: 'horizontal_alignment', type: 'enum', options: ['left', 'center', 'right']},
-        ];
-    case 'column':
-        return [
-            {key: 'width', label: 'width', type: 'enum', options: ['auto', 'stretch']},
-            {key: 'gap', label: 'gap', type: 'enum', options: CONTAINER_GAP_OPTIONS},
-        ];
-    case 'container':
-        return [
-            {key: 'border', label: 'border', type: 'boolean'},
-            {key: 'accent_color', label: 'accent_color', type: 'string', placeholder: 'Semantic or #hex'},
-            {key: 'flow', label: 'flow', type: 'enum', options: ['horizontal', 'vertical']},
-            {key: 'gap', label: 'gap', type: 'enum', options: CONTAINER_GAP_OPTIONS},
-            {key: 'background', label: 'background', type: 'enum', options: CONTAINER_BACKGROUND_OPTIONS},
-            {key: 'max_height', label: 'max_height', type: 'enum', options: CONTAINER_MAX_HEIGHT_OPTIONS},
-        ];
-    case 'collapsible':
-        return [
-            {key: 'collapsed', label: 'collapsed', type: 'boolean'},
-        ];
-    case 'column_set':
-        return [
-            {key: 'gap', label: 'gap', type: 'enum', options: CONTAINER_GAP_OPTIONS},
-        ];
-    case 'fields':
-        return [
-            {key: 'fields', label: 'fields', type: 'json', placeholder: '[{label, value, short?, url?, type_id?, tone?}]'},
-        ];
-    default:
-        return [];
+        case 'text':
+            return [
+                {key: 'text', label: 'text', type: 'string', placeholder: 'Markdown text'},
+                {key: 'is_subtle', label: 'is_subtle', type: 'boolean'},
+                {key: 'size', label: 'size', type: 'enum', options: TEXT_SIZE_OPTIONS},
+            ];
+        case 'divider':
+            return [];
+        case 'button':
+            return [
+                {key: 'text', label: 'text', type: 'string'},
+                {key: 'action_id', label: 'action_id', type: 'string'},
+                {key: 'style', label: 'style', type: 'enum', options: BUTTON_STYLE_OPTIONS},
+                {key: 'tooltip', label: 'tooltip', type: 'string'},
+                {key: 'disabled', label: 'disabled', type: 'boolean'},
+                {key: 'query', label: 'query', type: 'json'},
+                {key: 'cookie', label: 'cookie', type: 'string'},
+            ];
+        case 'static_select':
+            return [
+                {key: 'action_id', label: 'action_id', type: 'string'},
+                {key: 'placeholder', label: 'placeholder', type: 'string'},
+                {key: 'options', label: 'options', type: 'json'},
+                {key: 'initial_option', label: 'initial_option', type: 'string'},
+                {key: 'disabled', label: 'disabled', type: 'boolean'},
+                {key: 'data_source', label: 'data_source', type: 'string'},
+                {key: 'query', label: 'query', type: 'json'},
+                {key: 'cookie', label: 'cookie', type: 'string'},
+            ];
+        case 'image':
+            return [
+                {key: 'url', label: 'url', type: 'string'},
+                {key: 'alt_text', label: 'alt_text', type: 'string'},
+                {key: 'title', label: 'title', type: 'string'},
+                {key: 'size', label: 'size', type: 'enum', options: IMAGE_SIZE_OPTIONS},
+                {key: 'max_width', label: 'max_width', type: 'number'},
+                {key: 'max_height', label: 'max_height', type: 'number'},
+                {key: 'image_style', label: 'image_style', type: 'enum', options: ['default', 'person']},
+                {key: 'horizontal_alignment', label: 'horizontal_alignment', type: 'enum', options: ['left', 'center', 'right']},
+            ];
+        case 'column':
+            return [
+                {key: 'width', label: 'width', type: 'enum', options: ['auto', 'stretch']},
+                {key: 'gap', label: 'gap', type: 'enum', options: CONTAINER_GAP_OPTIONS},
+            ];
+        case 'container':
+            return [
+                {key: 'border', label: 'border', type: 'boolean'},
+                {key: 'accent_color', label: 'accent_color', type: 'string', placeholder: 'Semantic or #hex'},
+                {key: 'flow', label: 'flow', type: 'enum', options: ['horizontal', 'vertical']},
+                {key: 'gap', label: 'gap', type: 'enum', options: CONTAINER_GAP_OPTIONS},
+                {key: 'background', label: 'background', type: 'enum', options: CONTAINER_BACKGROUND_OPTIONS},
+                {key: 'max_height', label: 'max_height', type: 'enum', options: CONTAINER_MAX_HEIGHT_OPTIONS},
+            ];
+        case 'collapsible':
+            return [{key: 'collapsed', label: 'collapsed', type: 'boolean'}];
+        case 'column_set':
+            return [{key: 'gap', label: 'gap', type: 'enum', options: CONTAINER_GAP_OPTIONS}];
+        case 'fields':
+            return [{key: 'fields', label: 'fields', type: 'json', placeholder: '[{label, value, short?, url?, type_id?, tone?}]'}];
+        default:
+            return [];
     }
 }
 
@@ -560,12 +529,7 @@ export function getPropertyValue(block: MmBlock | MmColumnBlock, key: string): u
     return (block as Record<string, unknown>)[key];
 }
 
-export function setPropertyValue(
-    block: MmBlock | MmColumnBlock,
-    key: string,
-    raw: string,
-    field: PropertyField,
-): MmBlock | MmColumnBlock {
+export function setPropertyValue(block: MmBlock | MmColumnBlock, key: string, raw: string, field: PropertyField): MmBlock | MmColumnBlock {
     const next = {...block} as Record<string, unknown>;
 
     if (field.type === 'boolean') {

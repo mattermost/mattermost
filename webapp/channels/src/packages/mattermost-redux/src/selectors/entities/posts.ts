@@ -2,21 +2,12 @@
 // See LICENSE.txt for license information.
 
 import type {Channel} from '@mattermost/types/channels';
-import type {
-    MessageHistory,
-    OpenGraphMetadata,
-    Post,
-    PostAcknowledgement,
-    PostOrderBlock,
-} from '@mattermost/types/posts';
+import type {MessageHistory, OpenGraphMetadata, Post, PostAcknowledgement, PostOrderBlock} from '@mattermost/types/posts';
 import type {Reaction} from '@mattermost/types/reactions';
 import type {GlobalState} from '@mattermost/types/store';
 import type {Team} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
-import type {
-    RelationOneToOne,
-    RelationOneToMany,
-} from '@mattermost/types/utilities';
+import type {RelationOneToOne, RelationOneToMany} from '@mattermost/types/utilities';
 
 import {General, Posts, Preferences} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
@@ -75,22 +66,35 @@ export function getPostsInThreadOrdered(state: GlobalState, rootId: string): str
     return [...sortedPosts.map((v) => v.id), rootId];
 }
 
-export function getReactionsForPosts(state: GlobalState): RelationOneToOne<Post, {
-    [x: string]: Reaction;
-}> {
+export function getReactionsForPosts(state: GlobalState): RelationOneToOne<
+    Post,
+    {
+        [x: string]: Reaction;
+    }
+> {
     return state.entities.posts.reactions;
 }
 
-export function makeGetReactionsForPost(): (state: GlobalState, postId: Post['id']) => {
-    [x: string]: Reaction;
-} | undefined {
-    return createSelector('makeGetReactionsForPost', getReactionsForPosts, (state: GlobalState, postId: string) => postId, (reactions, postId) => {
-        if (reactions[postId]) {
-            return reactions[postId];
-        }
+export function makeGetReactionsForPost(): (
+    state: GlobalState,
+    postId: Post['id'],
+) =>
+    | {
+          [x: string]: Reaction;
+      }
+    | undefined {
+    return createSelector(
+        'makeGetReactionsForPost',
+        getReactionsForPosts,
+        (state: GlobalState, postId: string) => postId,
+        (reactions, postId) => {
+            if (reactions[postId]) {
+                return reactions[postId];
+            }
 
-        return undefined;
-    });
+            return undefined;
+        },
+    );
 }
 
 export function getHasReactions(state: GlobalState, postId: Post['id']): boolean {
@@ -153,13 +157,15 @@ export function makeGetPostsChunkAroundPost(): (state: GlobalState, postId: Post
 }
 
 function isPostInteractable(post: Post | undefined) {
-    return post &&
+    return (
+        post &&
         !post.delete_at &&
         !isPostEphemeral(post) &&
         !isSystemMessage(post) &&
         !isPostPendingOrFailed(post) &&
         post.state !== Posts.POST_DELETED &&
-        post.type !== Posts.POST_TYPES.BURN_ON_READ;
+        post.type !== Posts.POST_TYPES.BURN_ON_READ
+    );
 }
 
 export function getLatestInteractablePostId(state: GlobalState, channelId: string, rootId = '') {
@@ -291,10 +297,7 @@ export function makeGetProfilesForThread(): (state: GlobalState, rootId: string)
                 const profile: UserProfile = userStatuses ? {...allUsers[id], status: userStatuses[id]} : {...allUsers[id]};
 
                 if (profile && Object.keys(profile).length > 0 && currentUserId !== id) {
-                    return [
-                        ...acc,
-                        profile,
-                    ];
+                    return [...acc, profile];
                 }
                 return acc;
             }, []);
@@ -498,7 +501,7 @@ export function getPostsChunkInChannelAroundTime(state: GlobalState, channelId: 
         const recentPostInBlock = posts[order[0]];
         const oldestPostInBlock = posts[order[order.length - 1]];
         if (recentPostInBlock && oldestPostInBlock) {
-            return (recentPostInBlock.create_at >= timeStamp && oldestPostInBlock.create_at <= timeStamp);
+            return recentPostInBlock.create_at >= timeStamp && oldestPostInBlock.create_at <= timeStamp;
         }
         return false;
     });
@@ -583,42 +586,35 @@ export const isPostIdSending = (state: GlobalState, postId: Post['id']): boolean
 };
 
 export const makeIsPostCommentMention = (): ((state: GlobalState, postId: Post['id']) => boolean) => {
-    return createSelector(
-        'makeIsPostCommentMention',
-        getAllPosts,
-        getPostsInThread,
-        getCurrentUser,
-        getPost,
-        (allPosts, postsInThread, currentUser, post) => {
-            if (!post) {
-                return false;
-            }
+    return createSelector('makeIsPostCommentMention', getAllPosts, getPostsInThread, getCurrentUser, getPost, (allPosts, postsInThread, currentUser, post) => {
+        if (!post) {
+            return false;
+        }
 
-            let threadRepliedToByCurrentUser = false;
-            let isCommentMention = false;
-            if (currentUser) {
-                const rootId = post.root_id || post.id;
-                const threadIds = postsInThread[rootId] || [];
+        let threadRepliedToByCurrentUser = false;
+        let isCommentMention = false;
+        if (currentUser) {
+            const rootId = post.root_id || post.id;
+            const threadIds = postsInThread[rootId] || [];
 
-                for (const pid of threadIds) {
-                    const p = allPosts[pid];
-                    if (!p) {
-                        continue;
-                    }
-
-                    if (p.user_id === currentUser.id && !isFromWebhook(p)) {
-                        threadRepliedToByCurrentUser = true;
-                    }
+            for (const pid of threadIds) {
+                const p = allPosts[pid];
+                if (!p) {
+                    continue;
                 }
 
-                const rootPost = allPosts[rootId];
-
-                isCommentMention = isPostCommentMention({post, currentUser, threadRepliedToByCurrentUser, rootPost});
+                if (p.user_id === currentUser.id && !isFromWebhook(p)) {
+                    threadRepliedToByCurrentUser = true;
+                }
             }
 
-            return isCommentMention;
-        },
-    );
+            const rootPost = allPosts[rootId];
+
+            isCommentMention = isPostCommentMention({post, currentUser, threadRepliedToByCurrentUser, rootPost});
+        }
+
+        return isCommentMention;
+    });
 };
 
 export function getLimitedViews(state: GlobalState): GlobalState['entities']['posts']['limitedViews'] {
@@ -630,17 +626,11 @@ export function isPostPriorityEnabled(state: GlobalState) {
 }
 
 export function isPostAcknowledgementsEnabled(state: GlobalState) {
-    return (
-        isPostPriorityEnabled(state) &&
-        getConfig(state).PostAcknowledgements === 'true'
-    );
+    return isPostPriorityEnabled(state) && getConfig(state).PostAcknowledgements === 'true';
 }
 
 export function getAllowPersistentNotifications(state: GlobalState) {
-    return (
-        isPostPriorityEnabled(state) &&
-        getConfig(state).AllowPersistentNotifications === 'true'
-    );
+    return isPostPriorityEnabled(state) && getConfig(state).AllowPersistentNotifications === 'true';
 }
 
 export function getPersistentNotificationMaxRecipients(state: GlobalState) {
@@ -652,10 +642,7 @@ export function getPersistentNotificationIntervalMinutes(state: GlobalState) {
 }
 
 export function getAllowPersistentNotificationsForGuests(state: GlobalState) {
-    return (
-        isPostPriorityEnabled(state) &&
-        getConfig(state).AllowPersistentNotificationsForGuests === 'true'
-    );
+    return isPostPriorityEnabled(state) && getConfig(state).AllowPersistentNotificationsForGuests === 'true';
 }
 
 export function getPostAcknowledgements(state: GlobalState, postId: Post['id']): Record<UserProfile['id'], PostAcknowledgement['acknowledged_at']> {
@@ -667,19 +654,19 @@ export const isPersistentNotificationsEnabled = createSelector(
     getCurrentUser,
     getAllowPersistentNotifications,
     getAllowPersistentNotificationsForGuests,
-    (user, forAll, forGuests) => (isGuest(user.roles) ? (forAll && forGuests) : forAll),
+    (user, forAll, forGuests) => (isGuest(user.roles) ? forAll && forGuests : forAll),
 );
 
-export function makeGetPostAcknowledgementsWithProfiles(): (state: GlobalState, postId: Post['id']) => Array<{user: UserProfile; acknowledgedAt: PostAcknowledgement['acknowledged_at']}> {
-    return createSelector(
-        'makeGetPostAcknowledgementsWithProfiles',
-        getUsers,
-        getPostAcknowledgements,
-        (users, acknowledgements) => {
-            if (!acknowledgements) {
-                return [];
-            }
-            return Object.keys(acknowledgements).flatMap((userId) => {
+export function makeGetPostAcknowledgementsWithProfiles(): (
+    state: GlobalState,
+    postId: Post['id'],
+) => Array<{user: UserProfile; acknowledgedAt: PostAcknowledgement['acknowledged_at']}> {
+    return createSelector('makeGetPostAcknowledgementsWithProfiles', getUsers, getPostAcknowledgements, (users, acknowledgements) => {
+        if (!acknowledgements) {
+            return [];
+        }
+        return Object.keys(acknowledgements)
+            .flatMap((userId) => {
                 if (!users[userId]) {
                     return [];
                 }
@@ -687,9 +674,9 @@ export function makeGetPostAcknowledgementsWithProfiles(): (state: GlobalState, 
                     user: users[userId],
                     acknowledgedAt: acknowledgements[userId],
                 };
-            }).sort((a, b) => b.acknowledgedAt - a.acknowledgedAt);
-        },
-    );
+            })
+            .sort((a, b) => b.acknowledgedAt - a.acknowledgedAt);
+    });
 }
 
 export function getTeamIdFromPost(state: GlobalState, post: Post): Team['id'] | undefined {

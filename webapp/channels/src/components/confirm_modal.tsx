@@ -142,10 +142,13 @@ const ConfirmModal = ({
 }: Props) => {
     const [checked, setChecked] = useState(false);
 
-    const handleCheckboxChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        setChecked(e.target.checked);
-        onCheckboxChange?.(e.target.checked);
-    }, [onCheckboxChange]);
+    const handleCheckboxChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            setChecked(e.target.checked);
+            onCheckboxChange?.(e.target.checked);
+        },
+        [onCheckboxChange],
+    );
 
     const handleConfirm = useCallback(() => {
         onConfirm?.(checked);
@@ -218,9 +221,7 @@ const ConfirmModal = ({
             modalHeaderText={title}
             isStacked={isStacked}
         >
-            <div
-                data-testid={id}
-            >
+            <div data-testid={id}>
                 <div
                     className='ConfirmModal__body'
                     id='confirmModalBody'

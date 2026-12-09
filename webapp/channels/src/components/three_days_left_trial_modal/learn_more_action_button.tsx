@@ -13,13 +13,7 @@ export type LearnMoreActionButtonProps = {
     styleLink?: boolean; // show as a anchor link
 };
 
-const LearnMoreActionButton = (
-    {
-        route,
-        message,
-        onClick,
-        styleLink = false,
-    }: LearnMoreActionButtonProps) => {
+const LearnMoreActionButton = ({route, message, onClick, styleLink = false}: LearnMoreActionButtonProps) => {
     const history = useHistory();
 
     const redirect = useCallback(() => {

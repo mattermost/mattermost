@@ -16,9 +16,7 @@ describe('components/login/LoginMfa', () => {
     const token = '123456';
 
     test('should handle token entered', async () => {
-        renderWithContext(
-            <LoginMfa {...baseProps}/>,
-        );
+        renderWithContext(<LoginMfa {...baseProps} />);
 
         const input = screen.getByLabelText('MFA Token');
         expect(input).not.toBeDisabled();
@@ -34,9 +32,7 @@ describe('components/login/LoginMfa', () => {
     });
 
     test('should handle submit', async () => {
-        renderWithContext(
-            <LoginMfa {...baseProps}/>,
-        );
+        renderWithContext(<LoginMfa {...baseProps} />);
 
         const input = screen.getByLabelText('MFA Token');
         await userEvent.type(input, token);

@@ -84,70 +84,92 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
         }
 
         const creq = createCallRequest(form.submit, this.props.appContext, {}, submission.values);
-        const res = await this.props.actions.doAppSubmit(creq, this.props.intl) as DoAppCallResult<FormResponseData>;
+        const res = (await this.props.actions.doAppSubmit(creq, this.props.intl)) as DoAppCallResult<FormResponseData>;
         if (res.error) {
             return res;
         }
 
         const callResp = res.data!;
         switch (callResp.type) {
-        case AppCallResponseTypes.OK:
-            if (callResp.text) {
-                this.props.actions.postEphemeralCallResponseForContext(
-                    callResp,
-                    callResp.text,
-                    creq.context,
-                );
-            }
-            break;
-        case AppCallResponseTypes.FORM:
-            // A newer form replaces the current one; drop any refresh still in flight.
-            this.refreshSeq++;
-            this.applyForm(callResp.form);
-            break;
-        case AppCallResponseTypes.NAVIGATE:
-            break;
-        default:
-            return {error: makeCallErrorResponse(makeErrorMsg(this.props.intl.formatMessage(
-                {
-                    id: 'apps.error.responses.unknown_type',
-                    defaultMessage: 'App response type not supported. Response type: {type}.',
-                }, {
-                    type: callResp.type,
-                },
-            )))};
+            case AppCallResponseTypes.OK:
+                if (callResp.text) {
+                    this.props.actions.postEphemeralCallResponseForContext(callResp, callResp.text, creq.context);
+                }
+                break;
+            case AppCallResponseTypes.FORM:
+                // A newer form replaces the current one; drop any refresh still in flight.
+                this.refreshSeq++;
+                this.applyForm(callResp.form);
+                break;
+            case AppCallResponseTypes.NAVIGATE:
+                break;
+            default:
+                return {
+                    error: makeCallErrorResponse(
+                        makeErrorMsg(
+                            this.props.intl.formatMessage(
+                                {
+                                    id: 'apps.error.responses.unknown_type',
+                                    defaultMessage: 'App response type not supported. Response type: {type}.',
+                                },
+                                {
+                                    type: callResp.type,
+                                },
+                            ),
+                        ),
+                    ),
+                };
         }
         return res;
     };
 
     refreshOnSelect = async (field: AppField, values: AppFormValues): Promise<DoAppCallResult<FormResponseData>> => {
-        const makeErrMsg = (message: string) => this.props.intl.formatMessage(
-            {
-                id: 'apps.error.form.update',
-                defaultMessage: 'There has been an error updating the modal. Contact the app developer. Details: {details}',
-            },
-            {details: message},
-        );
+        const makeErrMsg = (message: string) =>
+            this.props.intl.formatMessage(
+                {
+                    id: 'apps.error.form.update',
+                    defaultMessage: 'There has been an error updating the modal. Contact the app developer. Details: {details}',
+                },
+                {details: message},
+            );
 
         const {form} = this.state;
         if (!form) {
-            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage({
-                id: 'apps.error.form.no_form',
-                defaultMessage: '`form` is not defined.',
-            })))};
+            return {
+                error: makeCallErrorResponse(
+                    makeErrMsg(
+                        this.props.intl.formatMessage({
+                            id: 'apps.error.form.no_form',
+                            defaultMessage: '`form` is not defined.',
+                        }),
+                    ),
+                ),
+            };
         }
         if (!form.source) {
-            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage({
-                id: 'apps.error.form.no_source',
-                defaultMessage: '`source` is not defined.',
-            })))};
+            return {
+                error: makeCallErrorResponse(
+                    makeErrMsg(
+                        this.props.intl.formatMessage({
+                            id: 'apps.error.form.no_source',
+                            defaultMessage: '`source` is not defined.',
+                        }),
+                    ),
+                ),
+            };
         }
         if (!field.refresh) {
             // Should never happen
-            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage({
-                id: 'apps.error.form.refresh_no_refresh',
-                defaultMessage: 'Called refresh on no refresh field.',
-            })))};
+            return {
+                error: makeCallErrorResponse(
+                    makeErrMsg(
+                        this.props.intl.formatMessage({
+                            id: 'apps.error.form.refresh_no_refresh',
+                            defaultMessage: 'Called refresh on no refresh field.',
+                        }),
+                    ),
+                ),
+            };
         }
         if (!this.props.appContext) {
             return {error: makeCallErrorResponse('unreachable: empty context')};
@@ -163,28 +185,44 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
 
         const callResp = res.data!;
         switch (callResp.type) {
-        case AppCallResponseTypes.FORM:
-            // A newer form replaces the current one; drop any refresh still in flight.
-            this.refreshSeq++;
-            this.applyForm(callResp.form);
-            break;
-        case AppCallResponseTypes.OK:
-        case AppCallResponseTypes.NAVIGATE:
-            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage({
-                id: 'apps.error.responses.unexpected_type',
-                defaultMessage: 'App response type was not expected. Response type: {type}',
-            }, {
-                type: callResp.type,
-            },
-            )))};
-        default:
-            return {error: makeCallErrorResponse(makeErrMsg(this.props.intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResp.type,
-            },
-            )))};
+            case AppCallResponseTypes.FORM:
+                // A newer form replaces the current one; drop any refresh still in flight.
+                this.refreshSeq++;
+                this.applyForm(callResp.form);
+                break;
+            case AppCallResponseTypes.OK:
+            case AppCallResponseTypes.NAVIGATE:
+                return {
+                    error: makeCallErrorResponse(
+                        makeErrMsg(
+                            this.props.intl.formatMessage(
+                                {
+                                    id: 'apps.error.responses.unexpected_type',
+                                    defaultMessage: 'App response type was not expected. Response type: {type}',
+                                },
+                                {
+                                    type: callResp.type,
+                                },
+                            ),
+                        ),
+                    ),
+                };
+            default:
+                return {
+                    error: makeCallErrorResponse(
+                        makeErrMsg(
+                            this.props.intl.formatMessage(
+                                {
+                                    id: 'apps.error.responses.unknown_type',
+                                    defaultMessage: 'App response type not supported. Response type: {type}.',
+                                },
+                                {
+                                    type: callResp.type,
+                                },
+                            ),
+                        ),
+                    ),
+                };
         }
         return res;
     };
@@ -213,18 +251,25 @@ class AppsFormContainer extends React.PureComponent<Props, State> {
 
     performLookupCall = async (field: AppField, values: AppFormValues, userInput: string): Promise<DoAppCallResult<AppLookupResponse>> => {
         const intl = this.props.intl;
-        const makeErrorMsg = (message: string) => intl.formatMessage(
-            {
-                id: 'apps.error.form.refresh',
-                defaultMessage: 'There has been an error updating the modal. Contact the app developer. Details: {details}',
-            },
-            {details: message},
-        );
+        const makeErrorMsg = (message: string) =>
+            intl.formatMessage(
+                {
+                    id: 'apps.error.form.refresh',
+                    defaultMessage: 'There has been an error updating the modal. Contact the app developer. Details: {details}',
+                },
+                {details: message},
+            );
         if (!field.lookup) {
-            return {error: makeCallErrorResponse(makeErrorMsg(intl.formatMessage({
-                id: 'apps.error.form.no_lookup',
-                defaultMessage: '`lookup` is not defined.',
-            })))};
+            return {
+                error: makeCallErrorResponse(
+                    makeErrorMsg(
+                        intl.formatMessage({
+                            id: 'apps.error.form.no_lookup',
+                            defaultMessage: '`lookup` is not defined.',
+                        }),
+                    ),
+                ),
+            };
         }
         if (!this.props.appContext) {
             return {error: makeCallErrorResponse('unreachable: empty context')};

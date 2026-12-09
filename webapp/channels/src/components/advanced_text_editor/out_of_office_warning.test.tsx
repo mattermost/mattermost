@@ -9,9 +9,7 @@ import OutOfOfficeWarning from './out_of_office_warning';
 
 describe('OutOfOfficeWarning', () => {
     test('should render display name and out of office label', () => {
-        renderWithContext(
-            <OutOfOfficeWarning displayName='Norma Fletcher'/>,
-        );
+        renderWithContext(<OutOfOfficeWarning displayName='Norma Fletcher' />);
 
         expect(screen.getByTestId('outOfOfficeWarning')).toBeInTheDocument();
         expect(screen.getByText('Norma Fletcher is out of office.')).toBeInTheDocument();

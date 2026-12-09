@@ -49,25 +49,27 @@ describe('Actions.Emojis', () => {
             return mockEmojiMap([['grinning', {short_name: 'grinning'}]]);
         });
 
-        const expectedActions = [{
-            type: 'RECEIVED_PREFERENCES',
-            args: [
-                'current_user_id',
-                [
-                    {
-                        category: 'recent_emojis',
-                        name: 'current_user_id',
-                        user_id: 'current_user_id',
-                        value: JSON.stringify([
-                            {
-                                name: 'grinning',
-                                usageCount: 1,
-                            },
-                        ]),
-                    },
+        const expectedActions = [
+            {
+                type: 'RECEIVED_PREFERENCES',
+                args: [
+                    'current_user_id',
+                    [
+                        {
+                            category: 'recent_emojis',
+                            name: 'current_user_id',
+                            user_id: 'current_user_id',
+                            value: JSON.stringify([
+                                {
+                                    name: 'grinning',
+                                    usageCount: 1,
+                                },
+                            ]),
+                        },
+                    ],
                 ],
-            ],
-        }];
+            },
+        ];
 
         await store.dispatch(EmojiActions.addRecentEmoji('grinning'));
         expect(store.getActions()).toEqual(expectedActions);
@@ -82,25 +84,27 @@ describe('Actions.Emojis', () => {
             return mockEmojiMap([['thumbsup', {short_name: '+1'}]]);
         });
 
-        const expectedActions = [{
-            type: 'RECEIVED_PREFERENCES',
-            args: [
-                'current_user_id',
-                [
-                    {
-                        category: 'recent_emojis',
-                        name: 'current_user_id',
-                        user_id: 'current_user_id',
-                        value: JSON.stringify([
-                            {
-                                name: '+1',
-                                usageCount: 1,
-                            },
-                        ]),
-                    },
+        const expectedActions = [
+            {
+                type: 'RECEIVED_PREFERENCES',
+                args: [
+                    'current_user_id',
+                    [
+                        {
+                            category: 'recent_emojis',
+                            name: 'current_user_id',
+                            user_id: 'current_user_id',
+                            value: JSON.stringify([
+                                {
+                                    name: '+1',
+                                    usageCount: 1,
+                                },
+                            ]),
+                        },
+                    ],
                 ],
-            ],
-        }];
+            },
+        ];
 
         await store.dispatch(EmojiActions.addRecentEmoji('thumbsup'));
         expect(store.getActions()).toEqual(expectedActions);
@@ -137,25 +141,27 @@ describe('Actions.Emojis', () => {
             return mockEmojiMap([['grinning', {short_name: 'grinning'}]]);
         });
 
-        const expectedActions = [{
-            type: 'RECEIVED_PREFERENCES',
-            args: [
-                'current_user_id',
-                [
-                    {
-                        category: 'recent_emojis',
-                        name: 'current_user_id',
-                        user_id: 'current_user_id',
-                        value: JSON.stringify([
-                            {name: 'smile', usageCount: 1},
-                            {name: 'shell', usageCount: 1},
-                            {name: 'ladder', usageCount: 1},
-                            {name: 'grinning', usageCount: 2},
-                        ]),
-                    },
+        const expectedActions = [
+            {
+                type: 'RECEIVED_PREFERENCES',
+                args: [
+                    'current_user_id',
+                    [
+                        {
+                            category: 'recent_emojis',
+                            name: 'current_user_id',
+                            user_id: 'current_user_id',
+                            value: JSON.stringify([
+                                {name: 'smile', usageCount: 1},
+                                {name: 'shell', usageCount: 1},
+                                {name: 'ladder', usageCount: 1},
+                                {name: 'grinning', usageCount: 2},
+                            ]),
+                        },
+                    ],
                 ],
-            ],
-        }];
+            },
+        ];
 
         await store.dispatch(EmojiActions.addRecentEmoji('grinning'));
         expect(store.getActions()).toEqual(expectedActions);
@@ -199,48 +205,50 @@ describe('Actions.Emojis', () => {
             return mockEmojiMap([['accept', {short_name: 'accept'}]]);
         });
 
-        const expectedActions = [{
-            type: 'RECEIVED_PREFERENCES',
-            args: [
-                'current_user_id',
-                [
-                    {
-                        category: 'recent_emojis',
-                        name: 'current_user_id',
-                        user_id: 'current_user_id',
-                        value: JSON.stringify([
-                            {name: 'grinning', usageCount: 1},
-                            {name: 'shell', usageCount: 1},
-                            {name: 'ladder', usageCount: 1},
-                            {name: '1', usageCount: 1},
-                            {name: '2', usageCount: 1},
-                            {name: '3', usageCount: 1},
-                            {name: '4', usageCount: 1},
-                            {name: '5', usageCount: 1},
-                            {name: '6', usageCount: 1},
-                            {name: '7', usageCount: 1},
-                            {name: '8', usageCount: 1},
-                            {name: '9', usageCount: 1},
-                            {name: '10', usageCount: 1},
-                            {name: '11', usageCount: 1},
-                            {name: '12', usageCount: 1},
-                            {name: '13', usageCount: 1},
-                            {name: '14', usageCount: 1},
-                            {name: '15', usageCount: 1},
-                            {name: '16', usageCount: 1},
-                            {name: '17', usageCount: 1},
-                            {name: '18', usageCount: 1},
-                            {name: '19', usageCount: 1},
-                            {name: '20', usageCount: 1},
-                            {name: '21', usageCount: 1},
-                            {name: '22', usageCount: 1},
-                            {name: '23', usageCount: 1},
-                            {name: 'accept', usageCount: 1},
-                        ]),
-                    },
+        const expectedActions = [
+            {
+                type: 'RECEIVED_PREFERENCES',
+                args: [
+                    'current_user_id',
+                    [
+                        {
+                            category: 'recent_emojis',
+                            name: 'current_user_id',
+                            user_id: 'current_user_id',
+                            value: JSON.stringify([
+                                {name: 'grinning', usageCount: 1},
+                                {name: 'shell', usageCount: 1},
+                                {name: 'ladder', usageCount: 1},
+                                {name: '1', usageCount: 1},
+                                {name: '2', usageCount: 1},
+                                {name: '3', usageCount: 1},
+                                {name: '4', usageCount: 1},
+                                {name: '5', usageCount: 1},
+                                {name: '6', usageCount: 1},
+                                {name: '7', usageCount: 1},
+                                {name: '8', usageCount: 1},
+                                {name: '9', usageCount: 1},
+                                {name: '10', usageCount: 1},
+                                {name: '11', usageCount: 1},
+                                {name: '12', usageCount: 1},
+                                {name: '13', usageCount: 1},
+                                {name: '14', usageCount: 1},
+                                {name: '15', usageCount: 1},
+                                {name: '16', usageCount: 1},
+                                {name: '17', usageCount: 1},
+                                {name: '18', usageCount: 1},
+                                {name: '19', usageCount: 1},
+                                {name: '20', usageCount: 1},
+                                {name: '21', usageCount: 1},
+                                {name: '22', usageCount: 1},
+                                {name: '23', usageCount: 1},
+                                {name: 'accept', usageCount: 1},
+                            ]),
+                        },
+                    ],
                 ],
-            ],
-        }];
+            },
+        ];
 
         await store.dispatch(EmojiActions.addRecentEmoji('accept'));
         expect(store.getActions()).toEqual(expectedActions);
@@ -266,26 +274,28 @@ describe('Actions.Emojis', () => {
             ]);
         });
 
-        const expectedActions = [{
-            type: 'RECEIVED_PREFERENCES',
-            args: [
-                'current_user_id',
-                [
-                    {
-                        category: 'recent_emojis',
-                        name: 'current_user_id',
-                        user_id: 'current_user_id',
-                        value: JSON.stringify([
-                            {name: 'trumpet', usageCount: 1},
-                            {name: 'grinning', usageCount: 1},
-                            {name: 'accept', usageCount: 2},
-                            {name: 'taco', usageCount: 4},
-                            {name: 'balloon', usageCount: 5},
-                        ]),
-                    },
+        const expectedActions = [
+            {
+                type: 'RECEIVED_PREFERENCES',
+                args: [
+                    'current_user_id',
+                    [
+                        {
+                            category: 'recent_emojis',
+                            name: 'current_user_id',
+                            user_id: 'current_user_id',
+                            value: JSON.stringify([
+                                {name: 'trumpet', usageCount: 1},
+                                {name: 'grinning', usageCount: 1},
+                                {name: 'accept', usageCount: 2},
+                                {name: 'taco', usageCount: 4},
+                                {name: 'balloon', usageCount: 5},
+                            ]),
+                        },
+                    ],
                 ],
-            ],
-        }];
+            },
+        ];
 
         await store.dispatch(EmojiActions.addRecentEmojis(['balloon', 'grinning', 'accept', 'balloon', 'accept']));
         expect(store.getActions()).toEqual(expectedActions);

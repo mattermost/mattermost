@@ -21,7 +21,7 @@ import {MenuContext} from './menu_context';
 export function MenuItemSeparator(props: DividerProps & {component?: ElementType}) {
     const menuContext = useContext(MenuContext);
     if (menuContext.compass) {
-        return <PopoverMenuDivider/>;
+        return <PopoverMenuDivider />;
     }
 
     return (

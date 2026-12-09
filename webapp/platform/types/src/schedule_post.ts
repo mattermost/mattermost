@@ -4,7 +4,17 @@
 import type {Draft} from './drafts';
 import type {Post} from './posts';
 
-export type ScheduledPostErrorCode = 'unknown' | 'channel_archived' | 'channel_not_found' | 'user_missing' | 'user_deleted' | 'no_channel_permission' | 'no_channel_member' | 'thread_deleted' | 'unable_to_send' | 'invalid_post';
+export type ScheduledPostErrorCode =
+    | 'unknown'
+    | 'channel_archived'
+    | 'channel_not_found'
+    | 'user_missing'
+    | 'user_deleted'
+    | 'no_channel_permission'
+    | 'no_channel_member'
+    | 'thread_deleted'
+    | 'unable_to_send'
+    | 'invalid_post';
 
 export type ScheduledPostRepeatType = '' | 'weekly';
 
@@ -16,9 +26,10 @@ export type SchedulingInfo = {
     repeat_timezone?: string;
 };
 
-export type ScheduledPost = Omit<Draft, 'delete_at'> & SchedulingInfo & {
-    id: string;
-};
+export type ScheduledPost = Omit<Draft, 'delete_at'> &
+    SchedulingInfo & {
+        id: string;
+    };
 
 export function isRecurringScheduledPost(schedulingInfo: Pick<SchedulingInfo, 'repeat_type'>): boolean {
     return schedulingInfo.repeat_type === 'weekly';

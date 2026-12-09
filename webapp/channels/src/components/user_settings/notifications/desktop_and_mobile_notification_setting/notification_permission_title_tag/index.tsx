@@ -7,12 +7,7 @@ import {useIntl} from 'react-intl';
 import {useDesktopAppNotificationPermission} from 'components/common/hooks/use_desktop_notification_permission';
 import Tag from 'components/widgets/tag/tag';
 
-import {
-    getNotificationPermission,
-    isNotificationAPISupported,
-    NotificationPermissionDenied,
-    NotificationPermissionNeverGranted,
-} from 'utils/notifications';
+import {getNotificationPermission, isNotificationAPISupported, NotificationPermissionDenied, NotificationPermissionNeverGranted} from 'utils/notifications';
 
 export default function NotificationPermissionTitleTag() {
     const {formatMessage} = useIntl();

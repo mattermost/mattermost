@@ -90,7 +90,16 @@ describe('Selectors.Roles', () => {
         test_channel_b_role2: {permissions: ['channel_b_role2']},
         test_channel_c_role1: {permissions: ['channel_c_role1']},
         test_channel_c_role2: {permissions: ['channel_c_role2']},
-        test_user_role2: {permissions: ['user_role2', Permissions.EDIT_CUSTOM_GROUP, Permissions.CREATE_CUSTOM_GROUP, Permissions.MANAGE_CUSTOM_GROUP_MEMBERS, Permissions.DELETE_CUSTOM_GROUP, Permissions.RESTORE_CUSTOM_GROUP]},
+        test_user_role2: {
+            permissions: [
+                'user_role2',
+                Permissions.EDIT_CUSTOM_GROUP,
+                Permissions.CREATE_CUSTOM_GROUP,
+                Permissions.MANAGE_CUSTOM_GROUP_MEMBERS,
+                Permissions.DELETE_CUSTOM_GROUP,
+                Permissions.RESTORE_CUSTOM_GROUP,
+            ],
+        },
         custom_group_user: {permissions: ['custom_group_user']},
     };
 
@@ -164,16 +173,32 @@ describe('Selectors.Roles', () => {
             test_channel_b_role2: {permissions: ['channel_b_role2']},
             test_channel_c_role1: {permissions: ['channel_c_role1']},
             test_channel_c_role2: {permissions: ['channel_c_role2']},
-            test_user_role2: {permissions: ['user_role2', Permissions.EDIT_CUSTOM_GROUP, Permissions.CREATE_CUSTOM_GROUP, Permissions.MANAGE_CUSTOM_GROUP_MEMBERS, Permissions.DELETE_CUSTOM_GROUP, Permissions.RESTORE_CUSTOM_GROUP]},
+            test_user_role2: {
+                permissions: [
+                    'user_role2',
+                    Permissions.EDIT_CUSTOM_GROUP,
+                    Permissions.CREATE_CUSTOM_GROUP,
+                    Permissions.MANAGE_CUSTOM_GROUP_MEMBERS,
+                    Permissions.DELETE_CUSTOM_GROUP,
+                    Permissions.RESTORE_CUSTOM_GROUP,
+                ],
+            },
             custom_group_user: {permissions: ['custom_group_user']},
         };
         expect(getRoles(testState)).toEqual(loadedRoles);
     });
 
     it('should return my system permission on getMySystemPermissions', () => {
-        expect(getMySystemPermissions(testState)).toEqual(new Set([
-            'user_role2', Permissions.EDIT_CUSTOM_GROUP, Permissions.CREATE_CUSTOM_GROUP, Permissions.MANAGE_CUSTOM_GROUP_MEMBERS, Permissions.DELETE_CUSTOM_GROUP, Permissions.RESTORE_CUSTOM_GROUP,
-        ]));
+        expect(getMySystemPermissions(testState)).toEqual(
+            new Set([
+                'user_role2',
+                Permissions.EDIT_CUSTOM_GROUP,
+                Permissions.CREATE_CUSTOM_GROUP,
+                Permissions.MANAGE_CUSTOM_GROUP_MEMBERS,
+                Permissions.DELETE_CUSTOM_GROUP,
+                Permissions.RESTORE_CUSTOM_GROUP,
+            ]),
+        );
     });
 
     it('should return if i have a system permission on haveISystemPermission', () => {
@@ -238,7 +263,9 @@ describe('Selectors.Roles', () => {
             test_channel_b_role2: {permissions: ['channel_b_role2']},
             test_channel_c_role1: {permissions: ['channel_c_role1']},
             test_channel_c_role2: {permissions: ['channel_c_role2']},
-            test_user_role2: {permissions: ['user_role2', Permissions.CREATE_CUSTOM_GROUP, Permissions.MANAGE_CUSTOM_GROUP_MEMBERS, Permissions.DELETE_CUSTOM_GROUP]},
+            test_user_role2: {
+                permissions: ['user_role2', Permissions.CREATE_CUSTOM_GROUP, Permissions.MANAGE_CUSTOM_GROUP_MEMBERS, Permissions.DELETE_CUSTOM_GROUP],
+            },
             custom_group_user: {permissions: ['custom_group_user']},
         };
         const newState = deepFreezeAndThrowOnMutation({
@@ -314,13 +341,15 @@ describe('Selectors.Roles.channelWriteAccess', () => {
                         },
                     },
                 },
-                renderPermissions: decision ? {
-                    byResource: {
-                        channel: {
-                            [decisionChannelId]: {[action]: {...decision, generation: 1}},
-                        },
-                    },
-                } : undefined,
+                renderPermissions: decision
+                    ? {
+                          byResource: {
+                              channel: {
+                                  [decisionChannelId]: {[action]: {...decision, generation: 1}},
+                              },
+                          },
+                      }
+                    : undefined,
             },
         } as unknown as Parameters<typeof Selectors.haveIChannelPermission>[0];
     }

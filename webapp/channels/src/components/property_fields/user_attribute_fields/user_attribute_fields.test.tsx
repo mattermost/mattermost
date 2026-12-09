@@ -30,7 +30,10 @@ const buildField = (overrides: Partial<UserPropertyField> = {}, attrs: Partial<U
 });
 
 const ADMIN_MANAGED = 'This field can only be changed by an administrator.';
-const OPTIONS = [{id: 'opt-1', name: 'One'}, {id: 'opt-2', name: 'Two'}];
+const OPTIONS = [
+    {id: 'opt-1', name: 'One'},
+    {id: 'opt-2', name: 'Two'},
+];
 const RANK_OPTIONS = [
     {id: 'low', name: 'Low', color: '', rank: 1},
     {id: 'top', name: 'Top', color: '', rank: 3},
@@ -72,10 +75,7 @@ describe('UserAttributeFields', () => {
 
     test('renders fields in the order given with their values and labels', () => {
         renderFields({
-            fields: [
-                buildField({id: 'b', name: 'b_name'}, {display_name: 'Beta'}),
-                buildField({id: 'a', name: 'a_name'}, {display_name: 'Alpha'}),
-            ],
+            fields: [buildField({id: 'b', name: 'b_name'}, {display_name: 'Beta'}), buildField({id: 'a', name: 'a_name'}, {display_name: 'Alpha'})],
             values: {a: 'first', b: 'second'},
         });
 
@@ -305,16 +305,13 @@ describe('UserAttributeFields', () => {
                     }}
                 >
                     <UserAttributeFields
-                        fields={[
-                            buildField({type}, {options: OPTIONS}),
-                            buildField({id: 'field-2', name: 'title'}),
-                        ]}
+                        fields={[buildField({type}, {options: OPTIONS}), buildField({id: 'field-2', name: 'title'})]}
                         values={{'field-1': typeof value === 'string' ? value : [...value]}}
                         errors={{}}
                         onChange={jest.fn()}
                         canEditAdminManaged={true}
                     />
-                    <button type='submit'/>
+                    <button type='submit' />
                 </form>,
                 {plugins: {plugins: {}}},
             );
@@ -358,10 +355,7 @@ describe('UserAttributeFields', () => {
         });
 
         test('a disabled list hides the clear and chip remove buttons of unlocked fields', () => {
-            const fields = [
-                buildField({id: 'single', type: 'select'}, {options: OPTIONS}),
-                buildField({id: 'multi', type: 'multiselect'}, {options: OPTIONS}),
-            ];
+            const fields = [buildField({id: 'single', type: 'select'}, {options: OPTIONS}), buildField({id: 'multi', type: 'multiselect'}, {options: OPTIONS})];
             const values = {single: 'opt-1', multi: ['opt-1', 'opt-2']};
             const {unmount} = renderFields({fields, values});
             expect(screen.getByTestId('user-detail-custom-attribute-combobox-single-clear')).toBeInTheDocument();

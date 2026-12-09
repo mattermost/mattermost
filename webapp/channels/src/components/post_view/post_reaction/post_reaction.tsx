@@ -38,24 +38,21 @@ export default function PostReaction({
     teamId,
     showEmojiPicker,
     setShowEmojiPicker,
-    actions: {
-        toggleReaction,
-    },
+    actions: {toggleReaction},
 }: Props) {
     const intl = useIntl();
 
-    const handleEmojiClick = useCallback((emoji: Emoji) => {
-        const emojiName = getEmojiName(emoji);
-        toggleReaction(postId, emojiName);
+    const handleEmojiClick = useCallback(
+        (emoji: Emoji) => {
+            const emojiName = getEmojiName(emoji);
+            toggleReaction(postId, emojiName);
 
-        setShowEmojiPicker(false);
-    }, [postId, setShowEmojiPicker, toggleReaction]);
+            setShowEmojiPicker(false);
+        },
+        [postId, setShowEmojiPicker, toggleReaction],
+    );
 
-    const {
-        emojiPicker,
-        getReferenceProps,
-        setReference,
-    } = useEmojiPicker({
+    const {emojiPicker, getReferenceProps, setReference} = useEmojiPicker({
         showEmojiPicker,
         setShowEmojiPicker,
 
@@ -80,7 +77,7 @@ export default function PostReaction({
                     className={classNames('post-menu__item', 'post-menu__item--reactions', {
                         'post-menu__item--active': showEmojiPicker,
                     })}
-                    icon={<Icon glyph={<EmoticonHappyOutlineIcon/>}/>}
+                    icon={<Icon glyph={<EmoticonHappyOutlineIcon />} />}
                     active={showEmojiPicker}
                     aria-label={ariaLabel}
                     {...getReferenceProps()}

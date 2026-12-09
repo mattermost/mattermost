@@ -39,15 +39,15 @@ const subscribe = (listener: () => void) => {
 export function useMarkdownView(surface: MarkdownViewSurface): readonly [MarkdownView, (view: MarkdownView) => void] {
     const userId = useSelector(getCurrentUserId);
 
-    const view = useSyncExternalStore(
-        subscribe,
-        () => LocalStorageStore.getMarkdownView(surface, userId, DEFAULT_VIEWS[surface]),
-    );
+    const view = useSyncExternalStore(subscribe, () => LocalStorageStore.getMarkdownView(surface, userId, DEFAULT_VIEWS[surface]));
 
-    const setView = useCallback((next: MarkdownView) => {
-        LocalStorageStore.setMarkdownView(surface, userId, next);
-        notify();
-    }, [surface, userId]);
+    const setView = useCallback(
+        (next: MarkdownView) => {
+            LocalStorageStore.setMarkdownView(surface, userId, next);
+            notify();
+        },
+        [surface, userId],
+    );
 
     return [view, setView];
 }

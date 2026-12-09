@@ -4,12 +4,7 @@
 import {isBackstagePath} from './path';
 
 describe('isBackstagePath', () => {
-    test.each([
-        '/team-one/integrations',
-        '/team-one/integrations/bots/add',
-        '/team-one/emoji',
-        '/team-one/emoji/add',
-    ])('should match %s', (pathname) => {
+    test.each(['/team-one/integrations', '/team-one/integrations/bots/add', '/team-one/emoji', '/team-one/emoji/add'])('should match %s', (pathname) => {
         expect(isBackstagePath(pathname)).toBe(true);
     });
 

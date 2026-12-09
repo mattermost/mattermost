@@ -24,15 +24,7 @@ type Props = {
     userInfo: string[];
 };
 
-export default function UserUpdateActiveSessionRow({
-    audit,
-    actionURL,
-    showUserId,
-    showIp,
-    showSession,
-    updateField,
-    userInfo,
-}: Props): JSX.Element {
+export default function UserUpdateActiveSessionRow({audit, actionURL, showUserId, showIp, showSession, updateField, userInfo}: Props): JSX.Element {
     const intl = useIntl();
 
     let desc = '';

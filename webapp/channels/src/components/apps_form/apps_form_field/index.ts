@@ -22,10 +22,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            autocompleteChannels,
-            autocompleteUsers,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                autocompleteChannels,
+                autocompleteUsers,
+            },
+            dispatch,
+        ),
     };
 }
 

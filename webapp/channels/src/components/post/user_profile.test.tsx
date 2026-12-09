@@ -49,14 +49,15 @@ describe('PostUserProfile guest tag', () => {
     const webhookPost = TestHelper.getPostMock({user_id: guestUser.id, props: {from_webhook: 'true'}});
     const normalPost = TestHelper.getPostMock({user_id: guestUser.id});
 
-    const renderProfile = (props: Partial<React.ComponentProps<typeof PostUserProfile>>) => renderWithContext(
-        <PostUserProfile
-            {...baseProps}
-            {...props}
-            post={props.post ?? normalPost}
-        />,
-        baseState,
-    );
+    const renderProfile = (props: Partial<React.ComponentProps<typeof PostUserProfile>>) =>
+        renderWithContext(
+            <PostUserProfile
+                {...baseProps}
+                {...props}
+                post={props.post ?? normalPost}
+            />,
+            baseState,
+        );
 
     describe('shows the GUEST tag for non-bot, non-webhook guest authors', () => {
         test('in the default layout', () => {

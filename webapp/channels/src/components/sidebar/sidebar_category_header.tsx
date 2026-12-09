@@ -19,9 +19,7 @@ export const SidebarCategoryHeaderStatic = React.forwardRef((props: StaticProps,
                 ref={ref}
                 className='SidebarChannelGroupHeader_groupButton'
             >
-                <div className='SidebarChannelGroupHeader_text'>
-                    {wrapEmojis(props.displayName)}
-                </div>
+                <div className='SidebarChannelGroupHeader_text'>{wrapEmojis(props.displayName)}</div>
                 {props.children}
             </div>
         </div>
@@ -40,54 +38,49 @@ type Props = StaticProps & {
     onClick: (event: React.MouseEvent<HTMLElement>) => void;
 };
 
-export const SidebarCategoryHeader = React.forwardRef(({
-    children,
-    displayName,
-    dragHandleProps,
-    isCollapsed,
-    isCollapsible = true,
-    isDragging = false,
-    isManaged = false,
-    muted,
-    onClick,
-}: Props, ref?: React.Ref<HTMLButtonElement>) => {
-    // (Accessibility) Ensures interactive controls are not nested as they are not always announced
-    // by screen readers or can cause focus problems for assistive technologies.
-    if (dragHandleProps && dragHandleProps.role) {
-        Reflect.deleteProperty(dragHandleProps, 'role');
-    }
+export const SidebarCategoryHeader = React.forwardRef(
+    (
+        {children, displayName, dragHandleProps, isCollapsed, isCollapsible = true, isDragging = false, isManaged = false, muted, onClick}: Props,
+        ref?: React.Ref<HTMLButtonElement>,
+    ) => {
+        // (Accessibility) Ensures interactive controls are not nested as they are not always announced
+        // by screen readers or can cause focus problems for assistive technologies.
+        if (dragHandleProps && dragHandleProps.role) {
+            Reflect.deleteProperty(dragHandleProps, 'role');
+        }
 
-    return (
-        <div
-            className={classNames('SidebarChannelGroupHeader', {
-                muted,
-                dragging: isDragging,
-            })}
-        >
-            <button
-                ref={ref}
-                className={classNames('SidebarChannelGroupHeader_groupButton')}
-                aria-label={displayName}
-                onClick={onClick}
-                aria-expanded={!isCollapsed}
+        return (
+            <div
+                className={classNames('SidebarChannelGroupHeader', {
+                    muted,
+                    dragging: isDragging,
+                })}
             >
-                <i
-                    className={classNames('icon icon-chevron-down', {
-                        'icon-rotate-minus-90': isCollapsed,
-                        'hide-arrow': !isCollapsible,
-                    })}
-                />
-                {isManaged && <i className='icon icon-folder-outline'/>}
-                <div
-                    className='SidebarChannelGroupHeader_text'
-                    {...dragHandleProps}
-                    tabIndex={-1}
+                <button
+                    ref={ref}
+                    className={classNames('SidebarChannelGroupHeader_groupButton')}
+                    aria-label={displayName}
+                    onClick={onClick}
+                    aria-expanded={!isCollapsed}
                 >
-                    {wrapEmojis(displayName)}
-                </div>
-            </button>
-            {children}
-        </div>
-    );
-});
+                    <i
+                        className={classNames('icon icon-chevron-down', {
+                            'icon-rotate-minus-90': isCollapsed,
+                            'hide-arrow': !isCollapsible,
+                        })}
+                    />
+                    {isManaged && <i className='icon icon-folder-outline' />}
+                    <div
+                        className='SidebarChannelGroupHeader_text'
+                        {...dragHandleProps}
+                        tabIndex={-1}
+                    >
+                        {wrapEmojis(displayName)}
+                    </div>
+                </button>
+                {children}
+            </div>
+        );
+    },
+);
 SidebarCategoryHeader.displayName = 'SidebarCategoryHeader';

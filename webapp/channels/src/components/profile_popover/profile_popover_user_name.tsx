@@ -8,16 +8,11 @@ type Props = {
     username: string;
 };
 
-const ProfilePopoverUserName = ({
-    hasFullName,
-    username,
-}: Props) => {
+const ProfilePopoverUserName = ({hasFullName, username}: Props) => {
     return (
         <p
             id='userPopoverUsername'
-            className={
-                hasFullName ? 'user-profile-popover__non-heading' : 'user-profile-popover__heading'
-            }
+            className={hasFullName ? 'user-profile-popover__non-heading' : 'user-profile-popover__heading'}
             title={username}
         >
             {`@${username}`}

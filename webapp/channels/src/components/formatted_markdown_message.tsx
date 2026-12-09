@@ -54,12 +54,7 @@ type Props = {
  * @deprecated Use FormattedMessage with {@link https://formatjs.io/docs/react-intl/components/#rich-text-formatting rich text formatting} instead
  * of including Markdown in translation strings.
  */
-export default function FormattedMarkdownMessage({
-    id,
-    defaultMessage,
-    values,
-    disableLinks,
-}: Props) {
+export default function FormattedMarkdownMessage({id, defaultMessage, values, disableLinks}: Props) {
     const intl = useIntl();
 
     const origMsg = intl.formatMessage({id, defaultMessage}, values);
@@ -70,5 +65,5 @@ export default function FormattedMarkdownMessage({
         renderer: new CustomRenderer(disableLinks),
     });
 
-    return (<span dangerouslySetInnerHTML={{__html: markedUpMessage}}/>);
+    return <span dangerouslySetInnerHTML={{__html: markedUpMessage}} />;
 }

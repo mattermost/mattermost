@@ -324,7 +324,6 @@ const UpgradeSvg = (props: SvgProps) => (
             />
         </defs>
     </svg>
-
 );
 
 export default UpgradeSvg;

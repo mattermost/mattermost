@@ -126,15 +126,18 @@ function useInViewport<T extends Element>(ref: React.RefObject<T | null>): boole
             }
             return undefined;
         }
-        const observer = new IntersectionObserver((entries) => {
-            for (const entry of entries) {
-                if (entry.isIntersecting) {
-                    setInView(true);
-                    observer.disconnect();
-                    return;
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) {
+                        setInView(true);
+                        observer.disconnect();
+                        return;
+                    }
                 }
-            }
-        }, {rootMargin: '200px'});
+            },
+            {rootMargin: '200px'},
+        );
         observer.observe(ref.current);
         return () => observer.disconnect();
     }, [inView, ref]);
@@ -166,12 +169,15 @@ const VideoTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
         onClick(index);
     }, [onClick, index]);
 
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            handleActivate();
-        }
-    }, [handleActivate]);
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleActivate();
+            }
+        },
+        [handleActivate],
+    );
 
     const label = formatMessage(
         {id: 'media_gallery.video_label', defaultMessage: 'Video {current} of {total}: {name}. Press Enter or Space to play.'},
@@ -208,24 +214,16 @@ const VideoTile = ({fileInfo, index, total, enablePublicLink, onClick}: Props) =
                     style={mediaStyle}
                 />
             )}
-            {showPlaceholder && (
-                <div className='MediaGallery__tile__video_placeholder'>
-                    {showPlaceholderIcon && <PlayIcon size={32}/>}
-                </div>
-            )}
+            {showPlaceholder && <div className='MediaGallery__tile__video_placeholder'>{showPlaceholderIcon && <PlayIcon size={32} />}</div>}
 
             <span
                 className='MediaGallery__tile__play_indicator'
                 aria-hidden={true}
             >
-                <PlayIcon size={24}/>
+                <PlayIcon size={24} />
             </span>
 
-            {duration !== null && (
-                <span className='MediaGallery__tile__duration'>
-                    {formatDuration(duration)}
-                </span>
-            )}
+            {duration !== null && <span className='MediaGallery__tile__duration'>{formatDuration(duration)}</span>}
 
             <TileUtilityButtons
                 fileInfo={fileInfo}

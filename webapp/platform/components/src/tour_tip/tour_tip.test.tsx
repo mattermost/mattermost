@@ -50,15 +50,21 @@ function renderTourTip(overrideProps: Partial<TourTipProps> = {}) {
         ...overrideProps,
     };
 
-    return render(wrapIntl(<TourTip {...props}/>));
+    return render(wrapIntl(<TourTip {...props} />));
 }
 
 describe('TourTip', () => {
     beforeAll(() => {
         global.ResizeObserver = class ResizeObserver {
-            observe() {/* no-op */}
-            unobserve() {/* no-op */}
-            disconnect() {/* no-op */}
+            observe() {
+                /* no-op */
+            }
+            unobserve() {
+                /* no-op */
+            }
+            disconnect() {
+                /* no-op */
+            }
         };
     });
 
@@ -73,17 +79,19 @@ describe('TourTip', () => {
         expect(await screen.findByRole('dialog')).toBeInTheDocument();
         expect(screen.getByTestId('current_tutorial_tip')).toBeInTheDocument();
 
-        rerender(wrapIntl(
-            <TourTip
-                show={false}
-                screen={<span>{'Tip body'}</span>}
-                title={<span>{'Tip title'}</span>}
-                step={0}
-                overlayPunchOut={null}
-                singleTip={true}
-                showOptOut={false}
-            />,
-        ));
+        rerender(
+            wrapIntl(
+                <TourTip
+                    show={false}
+                    screen={<span>{'Tip body'}</span>}
+                    title={<span>{'Tip title'}</span>}
+                    step={0}
+                    overlayPunchOut={null}
+                    singleTip={true}
+                    showOptOut={false}
+                />,
+            ),
+        );
 
         await waitFor(() => {
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

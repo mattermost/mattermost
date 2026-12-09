@@ -17,12 +17,7 @@ export type Props<T extends Value> = {
     loading?: boolean;
     onAdd: (value: T) => void;
     onSelect: (value: T | null) => void;
-    optionRenderer: (
-        option: T,
-        isSelected: boolean,
-        add: (value: T) => void,
-        select: (value: T) => void,
-    ) => React.ReactNode;
+    optionRenderer: (option: T, isSelected: boolean, add: (value: T) => void, select: (value: T) => void) => React.ReactNode;
     query?: string;
     selectedItemRef?: React.RefObject<HTMLDivElement | null>;
     options: T[];
@@ -103,22 +98,22 @@ export default class MultiSelectList<T extends Value> extends React.PureComponen
 
         let selected;
         switch (e.key) {
-        case KeyCodes.DOWN[0]:
-            if (this.state.selected === -1) {
-                selected = 0;
+            case KeyCodes.DOWN[0]:
+                if (this.state.selected === -1) {
+                    selected = 0;
+                    break;
+                }
+                selected = Math.min(this.state.selected + 1, options.length - 1);
                 break;
-            }
-            selected = Math.min(this.state.selected + 1, options.length - 1);
-            break;
-        case KeyCodes.UP[0]:
-            if (this.state.selected === -1) {
-                selected = 0;
+            case KeyCodes.UP[0]:
+                if (this.state.selected === -1) {
+                    selected = 0;
+                    break;
+                }
+                selected = Math.max(this.state.selected - 1, 0);
                 break;
-            }
-            selected = Math.max(this.state.selected - 1, 0);
-            break;
-        default:
-            return;
+            default:
+                return;
         }
 
         e.preventDefault();
@@ -126,12 +121,7 @@ export default class MultiSelectList<T extends Value> extends React.PureComponen
         this.props.onSelect(options[selected]);
     };
 
-    private defaultOptionRenderer = (
-        option: T,
-        isSelected: boolean,
-        add: (value: T) => void,
-        select: (value: T) => void,
-    ) => {
+    private defaultOptionRenderer = (option: T, isSelected: boolean, add: (value: T) => void, select: (value: T) => void) => {
         let rowSelected = '';
         if (isSelected) {
             rowSelected = 'more-modal__row--selected';

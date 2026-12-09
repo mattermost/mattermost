@@ -35,10 +35,7 @@ describe('TimestampPropertyRenderer', () => {
     };
 
     it('should render timestamp component with the provided value', () => {
-        renderWithContext(
-            <TimestampPropertyRenderer value={mockValue}/>,
-            baseState,
-        );
+        renderWithContext(<TimestampPropertyRenderer value={mockValue} />, baseState);
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
@@ -50,10 +47,7 @@ describe('TimestampPropertyRenderer', () => {
             value: 0,
         } as PropertyValue<number>;
 
-        renderWithContext(
-            <TimestampPropertyRenderer value={zeroValue}/>,
-            baseState,
-        );
+        renderWithContext(<TimestampPropertyRenderer value={zeroValue} />, baseState);
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
@@ -65,10 +59,7 @@ describe('TimestampPropertyRenderer', () => {
             value: -86400000, // One day before epoch
         } as PropertyValue<number>;
 
-        renderWithContext(
-            <TimestampPropertyRenderer value={negativeValue}/>,
-            baseState,
-        );
+        renderWithContext(<TimestampPropertyRenderer value={negativeValue} />, baseState);
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
@@ -80,10 +71,7 @@ describe('TimestampPropertyRenderer', () => {
             value: 2000000000000, // May 18, 2033
         } as PropertyValue<number>;
 
-        renderWithContext(
-            <TimestampPropertyRenderer value={futureValue}/>,
-            baseState,
-        );
+        renderWithContext(<TimestampPropertyRenderer value={futureValue} />, baseState);
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
@@ -95,10 +83,7 @@ describe('TimestampPropertyRenderer', () => {
             value: 1642701600000, // January 20, 2022 2:00:00 PM UTC
         } as PropertyValue<number>;
 
-        renderWithContext(
-            <TimestampPropertyRenderer value={timeValue}/>,
-            baseState,
-        );
+        renderWithContext(<TimestampPropertyRenderer value={timeValue} />, baseState);
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
@@ -127,10 +112,7 @@ describe('TimestampPropertyRenderer', () => {
             },
         };
 
-        renderWithContext(
-            <TimestampPropertyRenderer value={timeValue}/>,
-            militaryTimeState,
-        );
+        renderWithContext(<TimestampPropertyRenderer value={timeValue} />, militaryTimeState);
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();
@@ -159,10 +141,7 @@ describe('TimestampPropertyRenderer', () => {
             },
         };
 
-        renderWithContext(
-            <TimestampPropertyRenderer value={timeValue}/>,
-            twelveHourState,
-        );
+        renderWithContext(<TimestampPropertyRenderer value={timeValue} />, twelveHourState);
 
         const timestampElement = screen.getByTestId('timestamp-property');
         expect(timestampElement).toBeVisible();

@@ -67,10 +67,7 @@ describe('components/admin_console/content_flagging/user_multiselector/UserProfi
     };
 
     test('should render with correct user display name', () => {
-        const {container} = renderWithContext(
-            <MultiUserProfilePill {...baseProps}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<MultiUserProfilePill {...baseProps} />, initialState);
 
         const pill = container.querySelector('.UserProfilePill');
         expect(pill).toBeInTheDocument();
@@ -78,20 +75,14 @@ describe('components/admin_console/content_flagging/user_multiselector/UserProfi
     });
 
     test('should render Avatar component with correct props', () => {
-        const {container} = renderWithContext(
-            <MultiUserProfilePill {...baseProps}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<MultiUserProfilePill {...baseProps} />, initialState);
 
         const avatar = container.querySelector('.Avatar');
         expect(avatar).toBeInTheDocument();
     });
 
     test('should render Remove component with close icon', () => {
-        const {container} = renderWithContext(
-            <MultiUserProfilePill {...baseProps}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<MultiUserProfilePill {...baseProps} />, initialState);
 
         const removeComponent = container.querySelector('.Remove');
         expect(removeComponent).toBeInTheDocument();
@@ -106,10 +97,7 @@ describe('components/admin_console/content_flagging/user_multiselector/UserProfi
             },
         };
 
-        const {container} = renderWithContext(
-            <MultiUserProfilePill {...propsWithClick}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<MultiUserProfilePill {...propsWithClick} />, initialState);
 
         const removeComponent = container.querySelector('.Remove');
         expect(removeComponent).toBeInTheDocument();
@@ -131,10 +119,7 @@ describe('components/admin_console/content_flagging/user_multiselector/UserProfi
             },
         } as unknown as MultiValueProps<AutocompleteOptionType<UserProfile | Group | Team>, true>;
 
-        const {container} = renderWithContext(
-            <MultiUserProfilePill {...propsWithoutUsername}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<MultiUserProfilePill {...propsWithoutUsername} />, initialState);
 
         const pill = container.querySelector('.UserProfilePill');
         expect(pill).toBeInTheDocument();
@@ -153,20 +138,14 @@ describe('components/admin_console/content_flagging/user_multiselector/UserProfi
             },
         };
 
-        const {container} = renderWithContext(
-            <MultiUserProfilePill {...baseProps}/>,
-            stateWithUsernameDisplay,
-        );
+        const {container} = renderWithContext(<MultiUserProfilePill {...baseProps} />, stateWithUsernameDisplay);
 
         const pill = container.querySelector('.UserProfilePill');
         expect(pill).toBeInTheDocument();
     });
 
     test('should apply correct CSS classes', () => {
-        const {container} = renderWithContext(
-            <MultiUserProfilePill {...baseProps}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<MultiUserProfilePill {...baseProps} />, initialState);
 
         const pill = container.querySelector('.UserProfilePill');
         expect(pill).toBeInTheDocument();

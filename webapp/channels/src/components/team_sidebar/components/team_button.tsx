@@ -65,24 +65,29 @@ export default function TeamButton({
 }: Props) {
     const {formatMessage} = useIntl();
 
-    const handleSwitch = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        mark(Mark.TeamLinkClicked);
-        switchTeam(url);
-    }, [switchTeam, url]);
+    const handleSwitch = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            mark(Mark.TeamLinkClicked);
+            switchTeam(url);
+        },
+        [switchTeam, url],
+    );
 
     let teamClass: string = otherProps.active ? 'active' : '';
     const isNotCreateTeamButton: boolean = !url.endsWith('create_team') && !url.endsWith('select_team');
 
     let badge: JSX.Element | undefined;
 
-    let ariaLabel = formatMessage({
-        id: 'team.button.ariaLabel',
-        defaultMessage: '{teamName} team',
-    },
-    {
-        teamName: displayName,
-    });
+    let ariaLabel = formatMessage(
+        {
+            id: 'team.button.ariaLabel',
+            defaultMessage: '{teamName} team',
+        },
+        {
+            teamName: displayName,
+        },
+    );
 
     if (!teamClass) {
         if (unread && !otherProps.isInProduct) {
@@ -102,31 +107,39 @@ export default function TeamButton({
 
         // Only update ariaLabel for actual team buttons with unread status, not for create/join team buttons
         if (unread && isNotCreateTeamButton && !otherProps.isInProduct) {
-            ariaLabel = formatMessage({
-                id: 'team.button.unread.ariaLabel',
-                defaultMessage: '{teamName} team unread',
-            },
-            {
-                teamName: displayName,
-            });
+            ariaLabel = formatMessage(
+                {
+                    id: 'team.button.unread.ariaLabel',
+                    defaultMessage: '{teamName} team unread',
+                },
+                {
+                    teamName: displayName,
+                },
+            );
         }
 
         if (mentions && isNotCreateTeamButton) {
-            ariaLabel = otherProps.hasUrgent ? formatMessage({
-                id: 'team.button.mentions.urgent.ariaLabel',
-                defaultMessage: '{teamName} team, {mentionCount} mentions, including an urgent mention',
-            },
-            {
-                teamName: displayName,
-                mentionCount: mentions,
-            }) : formatMessage({
-                id: 'team.button.mentions.ariaLabel',
-                defaultMessage: '{teamName} team, {mentionCount} mentions',
-            },
-            {
-                teamName: displayName,
-                mentionCount: mentions,
-            });
+            ariaLabel = otherProps.hasUrgent
+                ? formatMessage(
+                      {
+                          id: 'team.button.mentions.urgent.ariaLabel',
+                          defaultMessage: '{teamName} team, {mentionCount} mentions, including an urgent mention',
+                      },
+                      {
+                          teamName: displayName,
+                          mentionCount: mentions,
+                      },
+                  )
+                : formatMessage(
+                      {
+                          id: 'team.button.mentions.ariaLabel',
+                          defaultMessage: '{teamName} team, {mentionCount} mentions',
+                      },
+                      {
+                          teamName: displayName,
+                          mentionCount: mentions,
+                      },
+                  );
 
             const mentionBadge = (
                 <span
@@ -137,11 +150,7 @@ export default function TeamButton({
                 </span>
             );
 
-            badge = otherProps.hasUrgent ? (
-                <WithTooltip title={messages.urgentMentionTooltip}>
-                    {mentionBadge}
-                </WithTooltip>
-            ) : mentionBadge;
+            badge = otherProps.hasUrgent ? <WithTooltip title={messages.urgentMentionTooltip}>{mentionBadge}</WithTooltip> : mentionBadge;
         }
     }
 
@@ -159,11 +168,7 @@ export default function TeamButton({
     let orderIndicator: JSX.Element | undefined;
     if (typeof order !== 'undefined' && order < 10) {
         if (otherProps.showOrder) {
-            orderIndicator = (
-                <div className='order-indicator'>
-                    {order}
-                </div>
-            );
+            orderIndicator = <div className='order-indicator'>{order}</div>;
         }
     }
 
@@ -207,9 +212,7 @@ export default function TeamButton({
                         {...provided.draggableProps}
                         {...provided.dragHandleProps}
                     >
-                        <div
-                            className={classNames([`team-container ${teamClass}`, {isDragging: snapshot.isDragging}])}
-                        >
+                        <div className={classNames([`team-container ${teamClass}`, {isDragging: snapshot.isDragging}])}>
                             {btn}
                             {orderIndicator}
                         </div>
@@ -228,11 +231,7 @@ export default function TeamButton({
     );
 }
 
-function WithTeamTooltip({
-    order,
-    tip,
-    children,
-}: React.PropsWithChildren<Pick<Props, 'order' | 'tip'>>) {
+function WithTeamTooltip({order, tip, children}: React.PropsWithChildren<Pick<Props, 'order' | 'tip'>>) {
     const intl = useIntl();
 
     const shortcut = useMemo(() => {

@@ -45,13 +45,15 @@ function pluginState(bookmarkCount: number) {
         },
         plugins: {
             components: {
-                ChannelBookmarksMenu: [{
-                    id: 'artifacts',
-                    pluginId: 'ai',
-                    text: 'Add channel artifact',
-                    action,
-                    icon: <i className='icon'/>,
-                }],
+                ChannelBookmarksMenu: [
+                    {
+                        id: 'artifacts',
+                        pluginId: 'ai',
+                        text: 'Add channel artifact',
+                        action,
+                        icon: <i className='icon' />,
+                    },
+                ],
             },
         },
     };
@@ -69,7 +71,7 @@ describe('ChannelBookmarksSubmenu plugin items', () => {
     async function openPluginItem(bookmarkCount: number) {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelBookmarksSubmenu channel={channel}/>
+                <ChannelBookmarksSubmenu channel={channel} />
             </WithTestMenuContext>,
             pluginState(bookmarkCount),
         );

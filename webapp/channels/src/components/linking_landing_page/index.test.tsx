@@ -46,14 +46,14 @@ describe('components/LinkingLandingPage (connected)', () => {
     });
 
     test('should show the landing page when EnableDesktopLandingPage is true', () => {
-        renderWithContext(<LinkingLandingPage/>, makeState('true'));
+        renderWithContext(<LinkingLandingPage />, makeState('true'));
 
         expect(screen.getByRole('heading', {name: 'Where would you like to view this?'})).toBeVisible();
         expect(navigateTo).not.toHaveBeenCalled();
     });
 
     test('should redirect to the browser when EnableDesktopLandingPage is false', () => {
-        const {container} = renderWithContext(<LinkingLandingPage/>, makeState('false'));
+        const {container} = renderWithContext(<LinkingLandingPage />, makeState('false'));
 
         expect(container).toBeEmptyDOMElement();
         expect(navigateTo).toHaveBeenCalledWith(redirectUrl);

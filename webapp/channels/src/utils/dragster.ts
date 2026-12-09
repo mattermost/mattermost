@@ -89,4 +89,3 @@ export default function dragster(target: string | Element, options: Options) {
 
     return unbindEvents;
 }
-

@@ -51,13 +51,13 @@ describe('AddWorkspaceDropdown', () => {
     };
 
     it('should render Add workspace button', () => {
-        renderWithContext(<AddWorkspaceDropdown {...defaultProps}/>);
+        renderWithContext(<AddWorkspaceDropdown {...defaultProps} />);
 
         expect(screen.getByRole('button', {name: /Add workspace/i})).toBeInTheDocument();
     });
 
     it('should show workspace list when menu opens', async () => {
-        renderWithContext(<AddWorkspaceDropdown {...defaultProps}/>);
+        renderWithContext(<AddWorkspaceDropdown {...defaultProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Add workspace/i}));
 
@@ -66,7 +66,7 @@ describe('AddWorkspaceDropdown', () => {
     });
 
     it('should call onAdd when workspace is clicked', async () => {
-        renderWithContext(<AddWorkspaceDropdown {...defaultProps}/>);
+        renderWithContext(<AddWorkspaceDropdown {...defaultProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Add workspace/i}));
 
@@ -75,9 +75,7 @@ describe('AddWorkspaceDropdown', () => {
         await userEvent.click(screen.getByRole('menuitem', {name: 'Nebula Networks'}));
 
         await waitFor(() => {
-            expect(defaultProps.onAdd).toHaveBeenCalledWith(
-                {remote_id: 'remote1', display_name: 'Nebula Networks'},
-            );
+            expect(defaultProps.onAdd).toHaveBeenCalledWith({remote_id: 'remote1', display_name: 'Nebula Networks'});
         });
     });
 
@@ -87,7 +85,7 @@ describe('AddWorkspaceDropdown', () => {
             currentRemoteIds: new Set(['remote1', 'remote2']),
         };
 
-        renderWithContext(<AddWorkspaceDropdown {...propsWithCurrent}/>);
+        renderWithContext(<AddWorkspaceDropdown {...propsWithCurrent} />);
 
         await userEvent.click(screen.getByRole('button', {name: /Add workspace/i}));
 

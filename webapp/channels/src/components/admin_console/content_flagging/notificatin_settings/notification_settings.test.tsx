@@ -11,11 +11,7 @@ import {fireEvent, render, screen, userEvent} from 'tests/react_testing_utils';
 import ContentFlaggingNotificationSettingsSection from './notification_settings';
 
 const renderWithContext = (component: React.ReactElement<any>) => {
-    return render(
-        <IntlProvider locale='en'>
-            {component}
-        </IntlProvider>,
-    );
+    return render(<IntlProvider locale='en'>{component}</IntlProvider>);
 };
 
 describe('ContentFlaggingNotificationSettingsSection', () => {
@@ -33,14 +29,14 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     };
 
     test('should render section title and description', () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         expect(screen.getByText('Notification Settings')).toBeInTheDocument();
         expect(screen.getByText('Choose who receives notifications from the System bot when content is quarantined and reviewed')).toBeInTheDocument();
     });
 
     test('should render all notification setting sections', () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         expect(screen.getByText('Notify when content is quarantined')).toBeInTheDocument();
         expect(screen.getByText('Notify when a reviewer is assigned')).toBeInTheDocument();
@@ -49,7 +45,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should render all checkbox labels', () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         // Should have multiple instances of these labels across different sections
         expect(screen.getAllByText('Reviewer(s)')).toHaveLength(4);
@@ -58,7 +54,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should set correct default checked values for checkboxes', () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         expect(screen.getByTestId('flagged_reviewers')).toBeChecked();
         expect(screen.getByTestId('flagged_author')).not.toBeChecked();
@@ -78,7 +74,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should handle checkbox change when adding a target', async () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         const flaggedAuthorsCheckbox = screen.getByTestId('flagged_author');
         await userEvent.click(flaggedAuthorsCheckbox);
@@ -94,7 +90,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should handle checkbox change when removing a target', async () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         const removedAuthorCheckbox = screen.getByTestId('removed_author');
         await userEvent.click(removedAuthorCheckbox);
@@ -110,14 +106,14 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should disable flagged_reviewers checkbox', () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         const flaggedReviewersCheckbox = screen.getByTestId('flagged_reviewers');
         expect(flaggedReviewersCheckbox).toBeDisabled();
     });
 
     test('should not disable other checkboxes', () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         expect(screen.getByTestId('flagged_author')).not.toBeDisabled();
         expect(screen.getByTestId('assigned_reviewers')).not.toBeDisabled();
@@ -135,7 +131,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
             value: {} as ContentFlaggingNotificationSettings,
         };
 
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...propsWithoutMapping}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...propsWithoutMapping} />);
 
         // Use fireEvent.click to test defensive coding in handler (checkbox is disabled)
         const flaggedReviewersCheckbox = screen.getByTestId('flagged_reviewers');
@@ -163,7 +159,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
             } as ContentFlaggingNotificationSettings,
         };
 
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...propsWithPartialMapping}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...propsWithPartialMapping} />);
 
         const assignedReviewersCheckbox = screen.getByTestId('assigned_reviewers');
         await userEvent.click(assignedReviewersCheckbox);
@@ -177,7 +173,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should not add duplicate targets', () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         // Use fireEvent.click to test defensive coding in handler (checkbox is disabled)
         // Try to add 'reviewers' to flagged again (it's already there)
@@ -196,7 +192,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should handle multiple checkbox changes correctly', async () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         // First change: add author to flagged
         const flaggedAuthorsCheckbox = screen.getByTestId('flagged_author');
@@ -228,7 +224,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
     });
 
     test('should handle unchecking and rechecking the same checkbox', async () => {
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...defaultProps} />);
 
         const removedAuthorCheckbox = screen.getByTestId('removed_author');
 
@@ -270,7 +266,7 @@ describe('ContentFlaggingNotificationSettingsSection', () => {
             } as unknown as ContentFlaggingNotificationSettings,
         };
 
-        renderWithContext(<ContentFlaggingNotificationSettingsSection {...propsWithEmptyArrays}/>);
+        renderWithContext(<ContentFlaggingNotificationSettingsSection {...propsWithEmptyArrays} />);
 
         // All checkboxes should be unchecked
         expect(screen.getByTestId('flagged_reviewers')).not.toBeChecked();

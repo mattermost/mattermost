@@ -64,9 +64,7 @@ describe('BannerPreview', () => {
         );
 
         expect(screen.queryByTestId('bannerAttributePreview')).not.toBeInTheDocument();
-        expect(screen.getByTestId('bannerPreviewEmptyNotice')).toHaveTextContent(
-            'The banner will not be displayed',
-        );
+        expect(screen.getByTestId('bannerPreviewEmptyNotice')).toHaveTextContent('The banner will not be displayed');
         expect(screen.getByTestId('bannerPreviewEmptyNotice')).toHaveTextContent(
             "There's nothing to display until the attributes in the banner text have values.",
         );

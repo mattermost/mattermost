@@ -16,12 +16,7 @@ type Props = {
     canRemove: boolean;
 };
 
-const UnifiedLabelsWrapper = ({
-    priorityLabels,
-    burnOnReadLabels,
-    onRemoveAll,
-    canRemove,
-}: Props) => {
+const UnifiedLabelsWrapper = ({priorityLabels, burnOnReadLabels, onRemoveAll, canRemove}: Props) => {
     const {formatMessage} = useIntl();
 
     const removeAllLabel = formatMessage({
@@ -30,11 +25,14 @@ const UnifiedLabelsWrapper = ({
     });
 
     // Handle click and prevent form submission
-    const handleClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onRemoveAll?.();
-    }, [onRemoveAll]);
+    const handleClick = useCallback(
+        (e: React.MouseEvent<HTMLButtonElement>) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onRemoveAll?.();
+        },
+        [onRemoveAll],
+    );
 
     // Don't render if no labels
     if (!priorityLabels && !burnOnReadLabels) {
@@ -53,7 +51,7 @@ const UnifiedLabelsWrapper = ({
                         onClick={handleClick}
                         aria-label={removeAllLabel}
                     >
-                        <CloseIcon size={14}/>
+                        <CloseIcon size={14} />
                     </button>
                 </WithTooltip>
             )}

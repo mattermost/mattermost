@@ -40,9 +40,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             selected: true,
         };
 
-        renderWithContext(
-            <UserSettingsTheme {...props}/>,
-        );
+        renderWithContext(<UserSettingsTheme {...props} />);
 
         // Click the Save button to trigger submitTheme
         const saveButton = screen.getByText('Save');
@@ -63,9 +61,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             allowCustomThemes: false,
         };
 
-        renderWithContext(
-            <UserSettingsTheme {...props}/>,
-        );
+        renderWithContext(<UserSettingsTheme {...props} />);
 
         // Premade theme chooser should still be rendered
         expect(screen.getByText('Save')).toBeInTheDocument();
@@ -83,9 +79,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             selected: true,
         };
 
-        renderWithContext(
-            <UserSettingsTheme {...props}/>,
-        );
+        renderWithContext(<UserSettingsTheme {...props} />);
 
         const premadeRadio = screen.getByLabelText('Premade Themes');
         const customRadio = screen.getByLabelText('Custom Theme');
@@ -118,9 +112,7 @@ describe('components/user_settings/display/user_settings_theme/user_settings_the
             },
         };
 
-        renderWithContext(
-            <UserSettingsTheme {...props}/>,
-        );
+        renderWithContext(<UserSettingsTheme {...props} />);
 
         // The applyToAllTeams checkbox should be checked by default (from props)
         const checkbox = screen.getByRole('checkbox');

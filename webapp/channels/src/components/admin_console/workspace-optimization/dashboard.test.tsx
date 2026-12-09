@@ -40,39 +40,41 @@ describe('components/admin_console/workspace-optimization/dashboard', () => {
                     description: 'An update is available.',
                     descriptionOk: 'Your workspace is completely up to date!',
                     icon: <span>{'updates-icon'}</span>,
-                    items: [{
-                        id: 'version',
-                        title: 'Update available',
-                        description: 'Install the latest version.',
-                        status: ItemStatus.WARNING,
-                        scoreImpact: 20,
-                        impactModifier: 0.25,
-                        infoUrl: 'https://example.com',
-                        infoText: 'Learn more',
-                        configUrl: '/admin_console',
-                        configText: 'Go to config',
-                    }],
+                    items: [
+                        {
+                            id: 'version',
+                            title: 'Update available',
+                            description: 'Install the latest version.',
+                            status: ItemStatus.WARNING,
+                            scoreImpact: 20,
+                            impactModifier: 0.25,
+                            infoUrl: 'https://example.com',
+                            infoText: 'Learn more',
+                            configUrl: '/admin_console',
+                            configText: 'Go to config',
+                        },
+                    ],
                 },
                 configuration: {
                     title: 'Configuration',
                     description: 'You have configuration issues to resolve',
                     descriptionOk: 'You have successfully configured SSL and Session Lengths!',
                     icon: <span>{'config-icon'}</span>,
-                    items: [{
-                        id: 'ssl',
-                        title: 'SSL ok',
-                        description: 'SSL is configured',
-                        status: ItemStatus.OK,
-                        scoreImpact: 10,
-                        impactModifier: 1,
-                    }],
+                    items: [
+                        {
+                            id: 'ssl',
+                            title: 'SSL ok',
+                            description: 'SSL is configured',
+                            status: ItemStatus.OK,
+                            scoreImpact: 10,
+                            impactModifier: 1,
+                        },
+                    ],
                 },
             },
         });
 
-        renderWithContext(
-            <WorkspaceOptimizationDashboard {...baseProps}/>,
-        );
+        renderWithContext(<WorkspaceOptimizationDashboard {...baseProps} />);
 
         expect(screen.getByText('Workspace Optimization')).toBeInTheDocument();
         expect(screen.getByRole('heading', {name: 'Server updates'})).toBeInTheDocument();
@@ -110,9 +112,7 @@ describe('components/admin_console/workspace-optimization/dashboard', () => {
             data: undefined,
         });
 
-        renderWithContext(
-            <WorkspaceOptimizationDashboard {...baseProps}/>,
-        );
+        renderWithContext(<WorkspaceOptimizationDashboard {...baseProps} />);
 
         expect(screen.getByText(/Loading/i)).toBeInTheDocument();
     });

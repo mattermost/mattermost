@@ -29,8 +29,9 @@ describe('components/ChannelHeaderMenu/MenuItems/Groups', () => {
     test('renders the component correctly, handle click event for add groups', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <Groups channel={channel}/>
-            </WithTestMenuContext>, {},
+                <Groups channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Add Groups');
@@ -48,8 +49,9 @@ describe('components/ChannelHeaderMenu/MenuItems/Groups', () => {
     test('renders the component correctly, handle click event for manage groups', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <Groups channel={channel}/>
-            </WithTestMenuContext>, {},
+                <Groups channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItemMG = screen.getByText('Manage Groups');

@@ -5,15 +5,7 @@
 
 import type {IntlShape} from 'react-intl';
 
-import type {
-    MmBlock,
-    MmColumnBlock,
-    MmColumnSetBlock,
-    MmContainerBlock,
-    MmField,
-    MmFieldsBlock,
-    MmStaticSelectOption,
-} from '@mattermost/types/mm_blocks';
+import type {MmBlock, MmColumnBlock, MmColumnSetBlock, MmContainerBlock, MmField, MmFieldsBlock, MmStaticSelectOption} from '@mattermost/types/mm_blocks';
 import {ensureString} from '@mattermost/types/utilities';
 
 import {isUrlSafe} from 'utils/url';
@@ -42,18 +34,12 @@ export function translateAttachments(attachments: unknown[], intl: IntlShape): M
 
         const colorRaw = ensureString(a.color).trim();
         const accentColor = colorRaw.length > 0 ? colorRaw : undefined;
-        const pretext =
-            typeof a.pretext === 'string' && a.pretext.length > 0 ? a.pretext : undefined;
-        const thumbUrl =
-            typeof a.thumb_url === 'string' && a.thumb_url.length > 0 ? a.thumb_url : undefined;
+        const pretext = typeof a.pretext === 'string' && a.pretext.length > 0 ? a.pretext : undefined;
+        const thumbUrl = typeof a.thumb_url === 'string' && a.thumb_url.length > 0 ? a.thumb_url : undefined;
 
         const items: MmBlock[] = [];
 
-        const authorBlock = buildAttachmentAuthorBlocks(
-            ensureString(a.author_name),
-            ensureString(a.author_link),
-            ensureString(a.author_icon),
-        );
+        const authorBlock = buildAttachmentAuthorBlocks(ensureString(a.author_name), ensureString(a.author_link), ensureString(a.author_icon));
         if (authorBlock) {
             items.push(authorBlock);
         }
@@ -61,10 +47,7 @@ export function translateAttachments(attachments: unknown[], intl: IntlShape): M
         if (typeof a.title === 'string' && a.title) {
             items.push({
                 type: 'text',
-                text: buildAttachmentTitleMarkdown(
-                    a.title,
-                    ensureString(a.title_link),
-                ),
+                text: buildAttachmentTitleMarkdown(a.title, ensureString(a.title_link)),
             });
         }
 
@@ -127,19 +110,18 @@ export function translateAttachments(attachments: unknown[], intl: IntlShape): M
             const thumbColumn: MmColumnBlock = {
                 type: 'column',
                 width: 'auto',
-                items: [{
-                    type: 'image',
-                    url: thumbUrl,
-                    alt_text: intl.formatMessage({id: 'attachment.imageAltText', defaultMessage: 'Attachment image'}),
-                    size: 'small',
-                }],
+                items: [
+                    {
+                        type: 'image',
+                        url: thumbUrl,
+                        alt_text: intl.formatMessage({id: 'attachment.imageAltText', defaultMessage: 'Attachment image'}),
+                        size: 'small',
+                    },
+                ],
             };
             const columnSet: MmColumnSetBlock = {
                 type: 'column_set',
-                columns: [
-                    {type: 'column', width: 'stretch', items: leftColumnItems},
-                    thumbColumn,
-                ],
+                columns: [{type: 'column', width: 'stretch', items: leftColumnItems}, thumbColumn],
             };
             items.push(columnSet);
         } else {
@@ -168,11 +150,7 @@ export function translateAttachments(attachments: unknown[], intl: IntlShape): M
     return result;
 }
 
-function buildAttachmentAuthorBlocks(
-    authorName: string | undefined,
-    authorLink: string | undefined,
-    authorIcon: string | undefined,
-): MmBlock | null {
+function buildAttachmentAuthorBlocks(authorName: string | undefined, authorLink: string | undefined, authorIcon: string | undefined): MmBlock | null {
     const blocks: MmBlock[] = [];
     if (authorIcon) {
         blocks.push({
@@ -202,10 +180,7 @@ function buildAttachmentAuthorBlocks(
     };
 }
 
-function buildAttachmentAuthorNameMarkdown(
-    authorName: string | undefined,
-    authorLink: string | undefined,
-): string | null {
+function buildAttachmentAuthorNameMarkdown(authorName: string | undefined, authorLink: string | undefined): string | null {
     if (!authorName) {
         return null;
     }

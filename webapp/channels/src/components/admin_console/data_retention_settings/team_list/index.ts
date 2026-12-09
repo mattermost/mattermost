@@ -25,7 +25,10 @@ type OwnProps = {
 };
 
 function searchTeamsToAdd(teams: Record<string, Team>, term: string): Record<string, Team> {
-    const filteredTeams = filterTeamsStartingWithTerm(Object.keys(teams).map((key) => teams[key]), term);
+    const filteredTeams = filterTeamsStartingWithTerm(
+        Object.keys(teams).map((key) => teams[key]),
+        term,
+    );
     return teamListToMap(filteredTeams);
 }
 
@@ -36,7 +39,7 @@ function mapStateToProps() {
 
         let teams: Team[] = [];
         const policyId = ownProps.policyId;
-        const policy = policyId ? getDataRetentionCustomPolicy(state, policyId) || {} as DataRetentionCustomPolicy : {} as DataRetentionCustomPolicy;
+        const policy = policyId ? getDataRetentionCustomPolicy(state, policyId) || ({} as DataRetentionCustomPolicy) : ({} as DataRetentionCustomPolicy);
         let totalCount = 0;
         const searchTerm = state.views.search.teamListSearch || '';
         teams = policyId ? getPolicyTeams(state, {policyId}) : [];
@@ -59,11 +62,14 @@ function mapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getDataRetentionCustomPolicyTeams,
-            searchTeams,
-            setTeamListSearch,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getDataRetentionCustomPolicyTeams,
+                searchTeams,
+                setTeamListSearch,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -75,7 +75,14 @@ describe('mattermost-redux/utils/health_utils', () => {
         });
 
         test('a finding resolved because its node left is recently resolved, not open or unknown', () => {
-            const nodeLeft = makeFinding({fingerprint: 'nodeLeft', scope: 'app-2', state: 'resolved', state_since: now - hour, first_seen_at: now - (2 * hour), resolved_reason: 'node_left'});
+            const nodeLeft = makeFinding({
+                fingerprint: 'nodeLeft',
+                scope: 'app-2',
+                state: 'resolved',
+                state_since: now - hour,
+                first_seen_at: now - 2 * hour,
+                resolved_reason: 'node_left',
+            });
 
             expect(filterHealthFindingsByTab([nodeLeft], 'resolved', now)).toEqual([nodeLeft]);
             expect(filterHealthFindingsByTab([nodeLeft], 'open', now)).toEqual([]);
@@ -112,10 +119,10 @@ describe('mattermost-redux/utils/health_utils', () => {
     });
 
     test('compareHealthFindings sorts by severity, then newest state change first', () => {
-        const oldCritical = makeFinding({fingerprint: 'oldCritical', severity: 'critical', state_since: now - (3 * hour)});
+        const oldCritical = makeFinding({fingerprint: 'oldCritical', severity: 'critical', state_since: now - 3 * hour});
         const newCritical = makeFinding({fingerprint: 'newCritical', severity: 'critical', state_since: now - hour});
         const newInfo = makeFinding({fingerprint: 'newInfo', severity: 'info', state_since: now});
-        const oldWarning = makeFinding({fingerprint: 'oldWarning', severity: 'warning', state_since: now - (5 * hour)});
+        const oldWarning = makeFinding({fingerprint: 'oldWarning', severity: 'warning', state_since: now - 5 * hour});
 
         expect(fingerprints([newInfo, oldCritical, oldWarning, newCritical].sort(compareHealthFindings))).toEqual([
             'newCritical',

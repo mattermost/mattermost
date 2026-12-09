@@ -76,7 +76,12 @@ export default class JoinLeaveSection extends React.PureComponent<Props, State> 
 
     public handleSubmit = (): void => {
         const {actions, userId, onUpdateSection} = this.props;
-        const joinLeavePreference = {category: Preferences.CATEGORY_ADVANCED_SETTINGS, user_id: userId, name: Preferences.ADVANCED_FILTER_JOIN_LEAVE, value: this.state.joinLeaveState};
+        const joinLeavePreference = {
+            category: Preferences.CATEGORY_ADVANCED_SETTINGS,
+            user_id: userId,
+            name: Preferences.ADVANCED_FILTER_JOIN_LEAVE,
+            value: this.state.joinLeaveState,
+        };
         actions.savePreferences(userId, [joinLeavePreference]);
 
         onUpdateSection();

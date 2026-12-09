@@ -43,14 +43,13 @@ async function flushMicrotasks() {
 }
 
 const opt = (id: string, name: string, parents: string[] = []): PropertyFieldOption => ({
-    id, name, parents, create_at: 1,
+    id,
+    name,
+    parents,
+    create_at: 1,
 });
 
-const REGIME_1: PropertyFieldOption[] = [
-    opt('a', 'A'),
-    opt('b', 'B'),
-    opt('opt1', 'Option 1'),
-];
+const REGIME_1: PropertyFieldOption[] = [opt('a', 'A'), opt('b', 'B'), opt('opt1', 'Option 1')];
 
 const fieldOf = (id: string, overrides: GraphFieldRef['attrs'] = {}): GraphFieldRef => ({
     id,
@@ -87,7 +86,7 @@ describe('useGraphOptionNames', () => {
         });
     });
 
-    test('merge-never-replace: a second walk that names fewer ids keeps the first walk\'s names', () => {
+    test("merge-never-replace: a second walk that names fewer ids keeps the first walk's names", () => {
         commitGraphOptionNames('merge-field', {a: 'A', b: 'B'});
         commitGraphOptionNames('merge-field', {a: 'A'});
 
@@ -346,9 +345,7 @@ describe('useGraphOptionNames', () => {
     test('after clear, ensureGraphOptionNames starts a fresh walk', async () => {
         const first = deferred<PropertyFieldOption[]>();
         const second = deferred<PropertyFieldOption[]>();
-        mockPageAll.
-            mockReturnValueOnce(first.promise).
-            mockReturnValueOnce(second.promise);
+        mockPageAll.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
 
         const field = fieldOf('fresh-walk-field', {options_omitted: true});
         ensureGraphOptionNames(field, ['a']);

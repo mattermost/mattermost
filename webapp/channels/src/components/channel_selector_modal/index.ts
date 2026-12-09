@@ -21,11 +21,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadChannels,
-            setModalSearchTerm,
-            searchAllChannels,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadChannels,
+                setModalSearchTerm,
+                searchAllChannels,
+            },
+            dispatch,
+        ),
     };
 }
 

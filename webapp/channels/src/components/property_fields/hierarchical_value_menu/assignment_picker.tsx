@@ -21,11 +21,10 @@ export type AssignmentGraphPickerProps = {
     disabled?: boolean;
 } & Pick<
     HierarchicalValueMenuProps,
-'menuId' | 'buttonId' | 'buttonDataTestId' | 'placeholder' | 'ariaLabel' |
-'className' | 'buttonClassName' | 'invalid' | 'ariaDescribedBy'
+    'menuId' | 'buttonId' | 'buttonDataTestId' | 'placeholder' | 'ariaLabel' | 'className' | 'buttonClassName' | 'invalid' | 'ariaDescribedBy'
 > & {
-    variant?: Exclude<HierarchicalValueMenuVariant, 'policy'>;
-};
+        variant?: Exclude<HierarchicalValueMenuVariant, 'policy'>;
+    };
 
 function namesForHeldIds(join: GraphOptionJoin, reportFor: string[]): Record<string, string> {
     const names: Record<string, string> = {};
@@ -38,13 +37,7 @@ function namesForHeldIds(join: GraphOptionJoin, reportFor: string[]): Record<str
     return names;
 }
 
-export default function AssignmentGraphPicker({
-    field,
-    ids,
-    onIdsChange,
-    disabled,
-    ...chrome
-}: AssignmentGraphPickerProps) {
+export default function AssignmentGraphPicker({field, ids, onIdsChange, disabled, ...chrome}: AssignmentGraphPickerProps) {
     const fallbackLabels = useMemo(() => assignmentFallbackLabels(field), [field]);
 
     const prefetchOnMount = useMemo(() => computeAssignmentPrefetch(field, ids), [field, ids]);
@@ -54,24 +47,30 @@ export default function AssignmentGraphPicker({
 
     const joinRef = useRef<{join: GraphOptionJoin; generation: number} | null>(null);
 
-    const handleOptionsLoaded = useCallback((join: GraphOptionJoin, generation: number) => {
-        if (getGraphOptionNameGeneration(field.id) !== generation) {
-            return;
-        }
-        joinRef.current = {join, generation};
-        commitGraphOptionNames(field.id, graphJoinNames(join));
-    }, [field.id]);
-
-    const handleIdsChange = useCallback((next: string[]) => {
-        const loaded = joinRef.current;
-        if (loaded && getGraphOptionNameGeneration(field.id) === loaded.generation) {
-            const names = namesForHeldIds(loaded.join, next);
-            if (Object.keys(names).length > 0) {
-                commitGraphOptionNames(field.id, names);
+    const handleOptionsLoaded = useCallback(
+        (join: GraphOptionJoin, generation: number) => {
+            if (getGraphOptionNameGeneration(field.id) !== generation) {
+                return;
             }
-        }
-        onIdsChange(next);
-    }, [field.id, onIdsChange]);
+            joinRef.current = {join, generation};
+            commitGraphOptionNames(field.id, graphJoinNames(join));
+        },
+        [field.id],
+    );
+
+    const handleIdsChange = useCallback(
+        (next: string[]) => {
+            const loaded = joinRef.current;
+            if (loaded && getGraphOptionNameGeneration(field.id) === loaded.generation) {
+                const names = namesForHeldIds(loaded.join, next);
+                if (Object.keys(names).length > 0) {
+                    commitGraphOptionNames(field.id, names);
+                }
+            }
+            onIdsChange(next);
+        },
+        [field.id, onIdsChange],
+    );
 
     return (
         <HierarchicalValueMenu

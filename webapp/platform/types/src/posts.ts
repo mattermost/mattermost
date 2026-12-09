@@ -8,36 +8,33 @@ import type {PropertyValue} from './properties';
 import type {Reaction} from './reactions';
 import type {TeamType} from './teams';
 import type {UserProfile} from './users';
-import {
-    type RelationOneToOne,
-    type RelationOneToMany,
-    type IDMappedObjects,
-} from './utilities';
+import {type RelationOneToOne, type RelationOneToMany, type IDMappedObjects} from './utilities';
 
-export type PostType = 'system_add_remove' |
-'system_add_to_channel' |
-'system_add_to_team' |
-'system_channel_deleted' |
-'system_channel_restored' |
-'system_displayname_change' |
-'system_convert_channel' |
-'system_ephemeral' |
-'system_header_change' |
-'system_join_channel' |
-'system_join_leave' |
-'system_leave_channel' |
-'system_purpose_change' |
-'system_remove_from_channel' |
-'system_combined_user_activity' |
-'system_fake_parent_deleted' |
-'system_generic' |
-'reminder' |
-'system_wrangler' |
-'custom_spillage_report' |
-'system_autotranslation' |
-'burn_on_read' |
-'system_shared_chan_state' |
-'';
+export type PostType =
+    | 'system_add_remove'
+    | 'system_add_to_channel'
+    | 'system_add_to_team'
+    | 'system_channel_deleted'
+    | 'system_channel_restored'
+    | 'system_displayname_change'
+    | 'system_convert_channel'
+    | 'system_ephemeral'
+    | 'system_header_change'
+    | 'system_join_channel'
+    | 'system_join_leave'
+    | 'system_leave_channel'
+    | 'system_purpose_change'
+    | 'system_remove_from_channel'
+    | 'system_combined_user_activity'
+    | 'system_fake_parent_deleted'
+    | 'system_generic'
+    | 'reminder'
+    | 'system_wrangler'
+    | 'custom_spillage_report'
+    | 'system_autotranslation'
+    | 'burn_on_read'
+    | 'system_shared_chan_state'
+    | '';
 
 export type PostEmbedType = 'image' | 'link' | 'message_attachment' | 'opengraph' | 'permalink';
 

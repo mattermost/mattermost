@@ -87,7 +87,8 @@ describe('components/ChannelHeaderMenu/MenuItems/CloseMessage', () => {
                     currentUserID='current_user_id'
                     channel={groupChannel}
                 />
-            </WithTestMenuContext>, initialState,
+            </WithTestMenuContext>,
+            initialState,
         );
 
         const menuItem = screen.getByText('Close Group Message');
@@ -98,10 +99,9 @@ describe('components/ChannelHeaderMenu/MenuItems/CloseMessage', () => {
         expect(channelActions.leaveDirectChannel).toHaveBeenCalledWith(groupChannel.name);
 
         expect(preferences.savePreferences).toHaveBeenCalledTimes(1); // Ensure dispatch was called
-        expect(preferences.savePreferences).toHaveBeenCalledWith(
-            'current_user_id',
-            [{user_id: 'current_user_id', category: Constants.Preferences.CATEGORY_GROUP_CHANNEL_SHOW, name: groupChannel.id, value: 'false'}],
-        );
+        expect(preferences.savePreferences).toHaveBeenCalledWith('current_user_id', [
+            {user_id: 'current_user_id', category: Constants.Preferences.CATEGORY_GROUP_CHANNEL_SHOW, name: groupChannel.id, value: 'false'},
+        ]);
     });
 
     test('renders the component correctly for direct channel', async () => {
@@ -111,7 +111,8 @@ describe('components/ChannelHeaderMenu/MenuItems/CloseMessage', () => {
                     currentUserID='current_user_id'
                     channel={directChannel}
                 />
-            </WithTestMenuContext>, initialState,
+            </WithTestMenuContext>,
+            initialState,
         );
 
         const menuItem = screen.getByText('Close Direct Message');
@@ -122,9 +123,8 @@ describe('components/ChannelHeaderMenu/MenuItems/CloseMessage', () => {
         expect(channelActions.leaveDirectChannel).toHaveBeenCalledWith(directChannel.name);
 
         expect(preferences.savePreferences).toHaveBeenCalledTimes(1); // Ensure dispatch was called
-        expect(preferences.savePreferences).toHaveBeenCalledWith(
-            'current_user_id',
-            [{user_id: 'current_user_id', category: Constants.Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, name: directChannel.teammate_id, value: 'false'}],
-        );
+        expect(preferences.savePreferences).toHaveBeenCalledWith('current_user_id', [
+            {user_id: 'current_user_id', category: Constants.Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, name: directChannel.teammate_id, value: 'false'},
+        ]);
     });
 });

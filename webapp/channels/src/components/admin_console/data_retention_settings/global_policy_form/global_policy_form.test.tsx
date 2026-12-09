@@ -29,7 +29,7 @@ describe('components/PluginManagement', () => {
 
     test('should render', () => {
         const props = {...defaultProps};
-        const {container} = renderWithContext(<GlobalPolicyForm {...props}/>);
+        const {container} = renderWithContext(<GlobalPolicyForm {...props} />);
 
         expect(screen.getByText('Global Retention Policy')).toBeInTheDocument();
         expect(screen.getByRole('heading', {name: 'Global retention policy'})).toBeInTheDocument();

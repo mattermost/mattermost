@@ -113,7 +113,7 @@ function makeState(fields: PropertyField[], flag = 'true'): DeepPartial<GlobalSt
 // parent (space left by siblings), so the parent of ChannelAttributeLabels
 // reports `containerWidth` and every chip a fixed width.
 function stubWidths(containerWidth: number, chipWidth = 60) {
-    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+    jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         const isLabels = this.classList.contains('ChannelAttributeLabels');
         const isParentOfLabels = Boolean(this.querySelector?.(':scope > .ChannelAttributeLabels'));
         return {width: isLabels || isParentOfLabels ? containerWidth : chipWidth} as DOMRect;
@@ -203,19 +203,11 @@ describe('ChannelAttributeLabels', () => {
                 channelId={CHANNEL_ID}
                 surface='header'
             />,
-            makeState([
-                field('zulu', {sortOrder: 2}),
-                field('alpha', {sortOrder: 2}),
-                field('first', {sortOrder: 1}),
-            ]),
+            makeState([field('zulu', {sortOrder: 2}), field('alpha', {sortOrder: 2}), field('first', {sortOrder: 1})]),
         );
 
         const chips = screen.getAllByTestId('attributeChip');
-        expect(chips.map((chip) => chip.textContent)).toEqual([
-            'FIRST: FIRST',
-            'ALPHA: ALPHA',
-            'ZULU: ZULU',
-        ]);
+        expect(chips.map((chip) => chip.textContent)).toEqual(['FIRST: FIRST', 'ALPHA: ALPHA', 'ZULU: ZULU']);
     });
 
     test('shows every chip and no overflow affordance when they all fit', async () => {
@@ -415,7 +407,7 @@ describe('ChannelAttributeLabels', () => {
     });
 
     test('shows every chip when the title row has room after a 100px header-text floor', async () => {
-        jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+        jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
             if (this.classList.contains('channel-header__title')) {
                 return {width: 1000} as DOMRect;
             }
@@ -433,16 +425,14 @@ describe('ChannelAttributeLabels', () => {
 
         renderWithContext(
             <div className='channel-header__title'>
-                <div className='channel-header__top'/>
+                <div className='channel-header__top' />
                 <div className='channel-header__icons'>
                     <ChannelAttributeLabels
                         channelId={CHANNEL_ID}
                         surface='header'
                     />
                 </div>
-                <div className='channel-header__description'>
-                    {'Testing a long channel header and how it looks'}
-                </div>
+                <div className='channel-header__description'>{'Testing a long channel header and how it looks'}</div>
             </div>,
             makeState([field('a'), field('b'), field('c')]),
         );
@@ -455,7 +445,7 @@ describe('ChannelAttributeLabels', () => {
     // expand when the name yielded space, which re-squeezed the name, which
     // flickered at intermediate title widths (~1285px).
     test('does not re-expand chips when the channel name has already shrunk for them', async () => {
-        jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function(this: HTMLElement) {
+        jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
             if (this.classList.contains('channel-header__title')) {
                 // 290 - nameFloor(80) - descriptionFloor(100) = 110 → one chip + +N.
                 // Using the live squeezed name (40) would free 150 and fit two chips.
@@ -475,14 +465,14 @@ describe('ChannelAttributeLabels', () => {
 
         renderWithContext(
             <div className='channel-header__title'>
-                <div className='channel-header__top'/>
+                <div className='channel-header__top' />
                 <div className='channel-header__icons'>
                     <ChannelAttributeLabels
                         channelId={CHANNEL_ID}
                         surface='header'
                     />
                 </div>
-                <div className='channel-header__description'/>
+                <div className='channel-header__description' />
             </div>,
             makeState([field('a'), field('b'), field('c')]),
         );
@@ -527,19 +517,18 @@ describe('ChannelAttributeLabels', () => {
             });
 
             expect(row).toBeVisible();
-            expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual([
-                'CLASSIFICATION: PROTECTED B',
-                'VEGETABLES: VEGETABLES',
-            ]);
+            expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual(['CLASSIFICATION: PROTECTED B', 'VEGETABLES: VEGETABLES']);
         });
 
         test('while a graph attribute resolves its option names', async () => {
             stubWidths(1000);
 
             let landOptions: (options: PropertyFieldOption[]) => void = () => {};
-            mockPageAll.mockReturnValue(new Promise((resolve) => {
-                landOptions = resolve;
-            }));
+            mockPageAll.mockReturnValue(
+                new Promise((resolve) => {
+                    landOptions = resolve;
+                }),
+            );
 
             renderWithContext(
                 <ChannelAttributeLabels
@@ -551,20 +540,14 @@ describe('ChannelAttributeLabels', () => {
 
             const row = await screen.findByTestId('channelAttributeLabels-header');
             await waitFor(() => expect(row).toBeVisible());
-            expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual([
-                'PROGRAMS: opt_programs',
-                'VEGETABLES: VEGETABLES',
-            ]);
+            expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual(['PROGRAMS: opt_programs', 'VEGETABLES: VEGETABLES']);
 
             await act(async () => {
                 landOptions([{id: 'opt_programs', name: 'Apollo', parents: [], create_at: 1}]);
             });
 
             expect(row).toBeVisible();
-            expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual([
-                'PROGRAMS: Apollo',
-                'VEGETABLES: VEGETABLES',
-            ]);
+            expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual(['PROGRAMS: Apollo', 'VEGETABLES: VEGETABLES']);
         });
     });
 
@@ -597,12 +580,7 @@ describe('ChannelAttributeLabels', () => {
         expect(row).not.toBeVisible();
 
         await waitFor(() => expect(row).toBeVisible());
-        expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual([
-            'A: A',
-            'B: B',
-            'C: C',
-            'D: D',
-        ]);
+        expect(screen.getAllByTestId('attributeChip').map((chip) => chip.textContent)).toEqual(['A: A', 'B: B', 'C: C', 'D: D']);
         expect(screen.queryByTestId('channelAttributeLabelsOverflow-header')).not.toBeInTheDocument();
     });
 
@@ -693,7 +671,7 @@ describe('ChannelAttributeLabels', () => {
             expect(chip).toHaveTextContent('Set PROGRAM');
         });
 
-        test('a Set chip keeps its field\'s place in sort_order instead of jumping ahead', async () => {
+        test("a Set chip keeps its field's place in sort_order instead of jumping ahead", async () => {
             stubWidths(1000);
             const classification = field('classification', {sortOrder: 0});
             const base = requiredField('program');

@@ -14,17 +14,13 @@ const urgentTooltipDescriptor = {
 
 describe('ChannelMentionBadge', () => {
     it('should render nothing when unreadMentions is 0', () => {
-        const {container} = renderWithContext(
-            <ChannelMentionBadge unreadMentions={0}/>,
-        );
+        const {container} = renderWithContext(<ChannelMentionBadge unreadMentions={0} />);
 
         expect(container.firstChild).toBeNull();
     });
 
     it('should render badge when unreadMentions > 0', () => {
-        renderWithContext(
-            <ChannelMentionBadge unreadMentions={3}/>,
-        );
+        renderWithContext(<ChannelMentionBadge unreadMentions={3} />);
 
         expect(screen.getByText('3')).toBeInTheDocument();
     });

@@ -5,10 +5,7 @@ import React, {useCallback, useState} from 'react';
 import {FormattedMessage, defineMessages} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
-import type {
-    ContentFlaggingReviewerSetting,
-    TeamReviewerSetting,
-} from '@mattermost/types/config';
+import type {ContentFlaggingReviewerSetting, TeamReviewerSetting} from '@mattermost/types/config';
 
 import CheckboxSetting from 'components/admin_console/checkbox_setting';
 import TeamReviewers from 'components/admin_console/content_flagging/content_reviewers/team_reviewers_section/team_reviewers_section';
@@ -38,16 +35,8 @@ type Props = {
     disabled?: boolean;
 };
 
-export default function ContentFlaggingContentReviewers({
-    id,
-    onChange,
-    value,
-    disabled = false,
-}: Props) {
-    const [reviewerSetting, setReviewerSetting] =
-        useState<ContentFlaggingReviewerSetting>(
-            value as ContentFlaggingReviewerSetting,
-        );
+export default function ContentFlaggingContentReviewers({id, onChange, value, disabled = false}: Props) {
+    const [reviewerSetting, setReviewerSetting] = useState<ContentFlaggingReviewerSetting>(value as ContentFlaggingReviewerSetting);
 
     const handleSameReviewersForAllTeamsChange = useCallback(
         (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -176,12 +165,8 @@ export default function ContentFlaggingContentReviewers({
                             <UserSelector
                                 isMulti={true}
                                 id='content_reviewers_common_reviewers'
-                                multiSelectInitialValue={
-                                    reviewerSetting.CommonReviewerIds
-                                }
-                                multiSelectOnChange={
-                                    handleCommonReviewersChange
-                                }
+                                multiSelectInitialValue={reviewerSetting.CommonReviewerIds}
+                                multiSelectOnChange={handleCommonReviewersChange}
                                 disabled={disabled}
                             />
                         </div>
@@ -198,9 +183,7 @@ export default function ContentFlaggingContentReviewers({
                         </div>
 
                         <TeamReviewers
-                            teamReviewersSetting={
-                                reviewerSetting.TeamReviewersSetting
-                            }
+                            teamReviewersSetting={reviewerSetting.TeamReviewersSetting}
                             onChange={handleTeamReviewerSettingsChange}
                             disabled={disabled}
                         />
@@ -225,9 +208,7 @@ export default function ContentFlaggingContentReviewers({
                                         defaultMessage='System Administrators'
                                     />
                                 }
-                                defaultChecked={
-                                    reviewerSetting.SystemAdminsAsReviewers
-                                }
+                                defaultChecked={reviewerSetting.SystemAdminsAsReviewers}
                                 onChange={handleSystemAdminReviewerChange}
                                 setByEnv={false}
                                 disabled={disabled}
@@ -241,9 +222,7 @@ export default function ContentFlaggingContentReviewers({
                                         defaultMessage='Team Administrators'
                                     />
                                 }
-                                defaultChecked={
-                                    reviewerSetting.TeamAdminsAsReviewers
-                                }
+                                defaultChecked={reviewerSetting.TeamAdminsAsReviewers}
                                 onChange={handleTeamAdminReviewerChange}
                                 setByEnv={false}
                                 disabled={disabled}

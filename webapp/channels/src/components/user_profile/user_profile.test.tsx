@@ -32,12 +32,12 @@ describe('components/UserProfile', () => {
             ...baseProps,
             user: {username: 'username', props: {importedInactive: 'true'}} as unknown as UserProfileType,
         };
-        render(<UserProfile {...props}/>);
+        render(<UserProfile {...props} />);
         expect(screen.getByText('IMPORTED - INACTIVE')).toBeInTheDocument();
     });
 
     test('should not render ImportedInactiveTag for regular user', () => {
-        render(<UserProfile {...baseProps}/>);
+        render(<UserProfile {...baseProps} />);
         expect(screen.queryByText('IMPORTED - INACTIVE')).not.toBeInTheDocument();
     });
 });

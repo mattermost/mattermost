@@ -27,10 +27,7 @@ type OwnProps = {
     group: Group;
 };
 
-const sortProfileList = (
-    profiles: UserProfile[],
-    teammateNameDisplaySetting: string,
-) => {
+const sortProfileList = (profiles: UserProfile[], teammateNameDisplaySetting: string) => {
     const groupMembers: GroupMember[] = [];
     profiles.forEach((profile) => {
         groupMembers.push({
@@ -79,11 +76,14 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getUsersInGroup,
-            openDirectChannelToUserId,
-            closeRightHandSide,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getUsersInGroup,
+                openDirectChannelToUserId,
+                closeRightHandSide,
+            },
+            dispatch,
+        ),
     };
 }
 

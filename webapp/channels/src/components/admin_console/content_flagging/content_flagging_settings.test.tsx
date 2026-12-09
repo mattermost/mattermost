@@ -14,15 +14,15 @@ import ContentFlaggingSettingsPage from './content_flagging_settings';
 
 jest.mock('./content_reviewers/content_reviewers', () => ({
     __esModule: true,
-    default: () => <div data-testid='content-reviewers'/>,
+    default: () => <div data-testid='content-reviewers' />,
 }));
 jest.mock('./notificatin_settings/notification_settings', () => ({
     __esModule: true,
-    default: () => <div data-testid='notification-settings'/>,
+    default: () => <div data-testid='notification-settings' />,
 }));
 jest.mock('./additional_settings/additional_settings', () => ({
     __esModule: true,
-    default: () => <div data-testid='additional-settings'/>,
+    default: () => <div data-testid='additional-settings' />,
 }));
 jest.mock('./delivery_tracking/delivery_tracking_section', () => ({
     __esModule: true,
@@ -58,7 +58,7 @@ const deliveryTrackingConfig: DeliveryTrackingConfig = {
 };
 
 function renderPage(flagEnabled: boolean) {
-    return renderWithContext(<ContentFlaggingSettingsPage/>, {
+    return renderWithContext(<ContentFlaggingSettingsPage />, {
         entities: {
             general: {
                 config: {

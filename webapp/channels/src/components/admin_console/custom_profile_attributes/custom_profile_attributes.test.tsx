@@ -61,19 +61,14 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
     const initialState = createInitialState({attr1, attr2});
 
     test('should not render anything when no attributes exist', () => {
-        const {container} = renderWithContext(
-            <CustomProfileAttributes {...baseProps}/>,
-        );
+        const {container} = renderWithContext(<CustomProfileAttributes {...baseProps} />);
 
         expect(container.firstChild).toBeNull();
     });
 
     describe('LDAP attributes', () => {
         test('should render LDAP attributes with correct help text', async () => {
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, initialState);
 
             await screen.findByText('Department');
             await screen.findByText('Location');
@@ -86,21 +81,18 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         });
 
         test('should point the subtitle at Attribute Management', async () => {
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, initialState);
 
-            expect(await screen.findByRole('link', {name: 'Attribute Management'})).toHaveAttribute('href', '/admin_console/system_attributes/manage_attributes');
+            expect(await screen.findByRole('link', {name: 'Attribute Management'})).toHaveAttribute(
+                'href',
+                '/admin_console/system_attributes/manage_attributes',
+            );
         });
 
         test('should save LDAP attribute changes by patching only the link', async () => {
             jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({} as any);
 
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, initialState);
 
             const input = await screen.findByDisplayValue('department');
             await userEvent.clear(input);
@@ -167,10 +159,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
     test.each(['select', 'multiselect'])('should not warn about a %s attribute, which syncs as it is', async (type) => {
         const syncableAttr = {...attr1, type: type as UserPropertyFieldType};
 
-        renderWithContext(
-            <CustomProfileAttributes {...baseProps}/>,
-            createInitialState({syncableAttr}),
-        );
+        renderWithContext(<CustomProfileAttributes {...baseProps} />, createInitialState({syncableAttr}));
 
         await screen.findByDisplayValue('department');
         expect(screen.queryByText((content) => content.includes('This attribute will be converted to a TEXT attribute'))).not.toBeInTheDocument();
@@ -180,10 +169,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         jest.spyOn(Client4, 'patchCustomProfileAttributeField').mockResolvedValue({} as any);
         const dateAttr = {...attr1, type: 'date' as unknown as UserPropertyFieldType};
 
-        renderWithContext(
-            <CustomProfileAttributes {...baseProps}/>,
-            createInitialState({dateAttr}),
-        );
+        renderWithContext(<CustomProfileAttributes {...baseProps} />, createInitialState({dateAttr}));
 
         const warning = await screen.findByText((content) => content.includes('This attribute will be converted to a TEXT attribute'));
         expect(warning).toBeInTheDocument();
@@ -212,10 +198,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
     test('should handle save errors gracefully', async () => {
         jest.spyOn(Client4, 'patchPropertyField').mockRejectedValue(new Error('Network error'));
 
-        renderWithContext(
-            <CustomProfileAttributes {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<CustomProfileAttributes {...baseProps} />, initialState);
 
         const input = await screen.findByDisplayValue('department');
         await userEvent.clear(input);
@@ -249,20 +232,14 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         const emptyAttr = createAttribute('attr1', 'Department', {ldap: ''});
         const emptyInitialState = createInitialState({emptyAttr});
 
-        renderWithContext(
-            <CustomProfileAttributes {...baseProps}/>,
-            emptyInitialState,
-        );
+        renderWithContext(<CustomProfileAttributes {...baseProps} />, emptyInitialState);
 
         const input = await screen.findByDisplayValue('');
         expect(input).toBeInTheDocument();
     });
 
     test('should cleanup on unmount', async () => {
-        const {unmount} = renderWithContext(
-            <CustomProfileAttributes {...baseProps}/>,
-            initialState,
-        );
+        const {unmount} = renderWithContext(<CustomProfileAttributes {...baseProps} />, initialState);
 
         await screen.findByDisplayValue('department');
 
@@ -280,10 +257,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         const invalidAttr = {...attr1, type: 'invalid_type' as any};
         const invalidInitialState = createInitialState({invalidAttr});
 
-        renderWithContext(
-            <CustomProfileAttributes {...baseProps}/>,
-            invalidInitialState,
-        );
+        renderWithContext(<CustomProfileAttributes {...baseProps} />, invalidInitialState);
 
         const warning = await screen.findByText((content) => content.includes('This attribute will be converted to a TEXT attribute'));
         expect(warning).toBeInTheDocument();
@@ -310,10 +284,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         test('should patch template and user field via property API, not legacy CPA endpoint', async () => {
             jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({} as any);
 
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                createInitialState({linkedAttr}),
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, createInitialState({linkedAttr}));
 
             const input = await screen.findByDisplayValue('title');
             await userEvent.clear(input);
@@ -324,12 +295,8 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
                 await saveAction();
             });
 
-            expect(Client4.patchPropertyField).toHaveBeenCalledWith(
-                'access_control', 'template', 'template-field-id', {attrs: {ldap: 'new-title'}},
-            );
-            expect(Client4.patchPropertyField).toHaveBeenCalledWith(
-                'access_control', 'user', 'linked-user-field-id', {attrs: {ldap: 'new-title'}},
-            );
+            expect(Client4.patchPropertyField).toHaveBeenCalledWith('access_control', 'template', 'template-field-id', {attrs: {ldap: 'new-title'}});
+            expect(Client4.patchPropertyField).toHaveBeenCalledWith('access_control', 'user', 'linked-user-field-id', {attrs: {ldap: 'new-title'}});
             expect(Client4.patchCustomProfileAttributeField).not.toHaveBeenCalled();
         });
 
@@ -339,10 +306,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
                 type: 'rank' as unknown as UserPropertyFieldType,
             };
 
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                createInitialState({linkedAttr: linkedRankAttr}),
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, createInitialState({linkedAttr: linkedRankAttr}));
 
             const input = await screen.findByDisplayValue('title');
             expect(input).toBeDisabled();
@@ -356,10 +320,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
                 type: 'select' as UserPropertyFieldType,
             };
 
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                createInitialState({linkedAttr: linkedSelectAttr}),
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, createInitialState({linkedAttr: linkedSelectAttr}));
 
             const input = await screen.findByDisplayValue('title');
             expect(input).not.toBeDisabled();
@@ -369,10 +330,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         test('should send null when the attribute value is cleared', async () => {
             jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({} as any);
 
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                createInitialState({linkedAttr}),
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, createInitialState({linkedAttr}));
 
             const input = await screen.findByDisplayValue('title');
             await userEvent.clear(input);
@@ -382,12 +340,8 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
                 await saveAction();
             });
 
-            expect(Client4.patchPropertyField).toHaveBeenCalledWith(
-                'access_control', 'template', 'template-field-id', {attrs: {ldap: null}},
-            );
-            expect(Client4.patchPropertyField).toHaveBeenCalledWith(
-                'access_control', 'user', 'linked-user-field-id', {attrs: {ldap: null}},
-            );
+            expect(Client4.patchPropertyField).toHaveBeenCalledWith('access_control', 'template', 'template-field-id', {attrs: {ldap: null}});
+            expect(Client4.patchPropertyField).toHaveBeenCalledWith('access_control', 'user', 'linked-user-field-id', {attrs: {ldap: null}});
         });
     });
 
@@ -397,13 +351,12 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         test('should render the OpenID Connect claim and its help text', async () => {
             const claimAttr = createAttribute('attr4', 'Country', {openid: 'address.country'});
 
-            renderWithContext(
-                <CustomProfileAttributes {...openIdProps}/>,
-                createInitialState({claimAttr}),
-            );
+            renderWithContext(<CustomProfileAttributes {...openIdProps} />, createInitialState({claimAttr}));
 
             expect(await screen.findByDisplayValue('address.country')).toBeInTheDocument();
-            expect(screen.getByText((content) => content.includes('The claim in the ID token or userinfo response used to populate the Country'))).toBeInTheDocument();
+            expect(
+                screen.getByText((content) => content.includes('The claim in the ID token or userinfo response used to populate the Country')),
+            ).toBeInTheDocument();
             expect(screen.getByText((content) => content.includes('If the claim is missing at sign-in, the value is removed.'))).toBeInTheDocument();
         });
 
@@ -411,10 +364,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
             jest.spyOn(Client4, 'patchPropertyField').mockResolvedValue({} as any);
             const unlinked = createAttribute('attr5', 'Department', {});
 
-            renderWithContext(
-                <CustomProfileAttributes {...openIdProps}/>,
-                createInitialState({unlinked}),
-            );
+            renderWithContext(<CustomProfileAttributes {...openIdProps} />, createInitialState({unlinked}));
 
             await userEvent.type(await screen.findByDisplayValue(''), 'org.department');
 
@@ -427,17 +377,16 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
         });
 
         test('should lock an attribute synced from AD/LDAP or SAML on the OpenID Connect page, and say why', async () => {
-            renderWithContext(
-                <CustomProfileAttributes {...openIdProps}/>,
-                createInitialState({attr1, samlAttr}),
-            );
+            renderWithContext(<CustomProfileAttributes {...openIdProps} />, createInitialState({attr1, samlAttr}));
 
             const inputs = await screen.findAllByRole('textbox');
             expect(inputs).toHaveLength(2);
             for (const input of inputs) {
                 expect(input).toBeDisabled();
             }
-            expect(screen.getByText(/This attribute is synced from AD\/LDAP\. An attribute synced from OpenID Connect can't also sync from AD\/LDAP or SAML\./)).toBeInTheDocument();
+            expect(
+                screen.getByText(/This attribute is synced from AD\/LDAP\. An attribute synced from OpenID Connect can't also sync from AD\/LDAP or SAML\./),
+            ).toBeInTheDocument();
             expect(screen.getByText(/This attribute is synced from SAML\./)).toBeInTheDocument();
         });
 
@@ -476,10 +425,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
             };
             const state = createInitialState({displayNameAttr});
 
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                state,
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, state);
 
             const labelEl = await screen.findByTestId('custom_profile_attribute-my_fieldlabel');
             expect(labelEl.tagName).toBe('LABEL');
@@ -505,10 +451,7 @@ describe('components/admin_console/custom_profile_attributes/CustomProfileAttrib
             };
             const state = createInitialState({fallbackAttr});
 
-            renderWithContext(
-                <CustomProfileAttributes {...baseProps}/>,
-                state,
-            );
+            renderWithContext(<CustomProfileAttributes {...baseProps} />, state);
 
             const labelEl = await screen.findByTestId('custom_profile_attribute-my_fieldlabel');
             expect(labelEl.tagName).toBe('LABEL');

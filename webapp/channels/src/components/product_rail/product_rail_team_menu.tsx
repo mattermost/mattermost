@@ -30,22 +30,25 @@ const messages = defineMessages({
     buttonLabel: {
         id: 'product_rail.teamMenu.buttonLabel',
         defaultMessage: 'Switch teams',
-        description: 'Accessible name of the current team button at the top of the product navigation rail, shown while the team sidebar is hidden. It opens a menu of the user\'s teams.',
+        description:
+            "Accessible name of the current team button at the top of the product navigation rail, shown while the team sidebar is hidden. It opens a menu of the user's teams.",
     },
     buttonLabelWithMentions: {
         id: 'product_rail.teamMenu.buttonLabelWithMentions',
         defaultMessage: 'Switch teams, {count, plural, one {# mention} other {# mentions}} in other teams',
-        description: 'Accessible name of the current team button at the top of the product navigation rail when the user\'s other teams have mentions. {count} is their total, shown in a badge on the button.',
+        description:
+            "Accessible name of the current team button at the top of the product navigation rail when the user's other teams have mentions. {count} is their total, shown in a badge on the button.",
     },
     buttonLabelWithUnreads: {
         id: 'product_rail.teamMenu.buttonLabelWithUnreads',
         defaultMessage: 'Switch teams, unread messages in other teams',
-        description: 'Accessible name of the current team button at the top of the product navigation rail when the user\'s other teams have unread messages but no mentions, shown as a dot on the button.',
+        description:
+            "Accessible name of the current team button at the top of the product navigation rail when the user's other teams have unread messages but no mentions, shown as a dot on the button.",
     },
     menuLabel: {
         id: 'product_rail.teamMenu.menuLabel',
         defaultMessage: 'Teams',
-        description: 'Accessible name of the menu of the user\'s teams opened from the top of the product navigation rail.',
+        description: "Accessible name of the menu of the user's teams opened from the top of the product navigation rail.",
     },
 });
 
@@ -100,8 +103,8 @@ export default function ProductRailTeamMenu() {
                 children: (
                     <span className='ProductRail__teamStack'>
                         {/* Cards peeking out below the current team hint at the others in the menu. */}
-                        {teams.length > 2 && <span className='ProductRail__teamStackCard ProductRail__teamStackCard--back'/>}
-                        {teams.length > 1 && <span className='ProductRail__teamStackCard'/>}
+                        {teams.length > 2 && <span className='ProductRail__teamStackCard ProductRail__teamStackCard--back' />}
+                        {teams.length > 1 && <span className='ProductRail__teamStackCard' />}
                         <TeamAvatar
                             team={currentTeam}
                             size='lg'
@@ -131,7 +134,7 @@ export default function ProductRailTeamMenu() {
                 <Menu.Item
                     key={team.id}
                     id={`productRailTeamMenu-${team.name}`}
-                    leadingElement={(
+                    leadingElement={
                         <TeamAvatar
                             team={team}
                             size='md'
@@ -146,15 +149,17 @@ export default function ProductRailTeamMenu() {
                                 />
                             )}
                         </TeamAvatar>
-                    )}
+                    }
                     className='ProductRail__teamMenuItem'
                     labels={<span className='ProductRail__teamMenuLabel'>{team.display_name}</span>}
-                    trailingElements={team.id === currentTeam.id ? (
-                        <CheckIcon
-                            size={18}
-                            aria-hidden='true'
-                        />
-                    ) : undefined}
+                    trailingElements={
+                        team.id === currentTeam.id ? (
+                            <CheckIcon
+                                size={18}
+                                aria-hidden='true'
+                            />
+                        ) : undefined
+                    }
                     onClick={() => switchTo(team)}
                 />
             ))}
@@ -165,16 +170,24 @@ export default function ProductRailTeamMenu() {
 const formatMentionCount = (mentions: number) => (mentions > 99 ? '99+' : String(mentions));
 
 // A team's mention count as a badge, or else a dot for unread messages, on its avatar.
-function TeamIndicator({className, dotClassName, mentions, hasUrgent, unread}: {className: string; dotClassName: string; mentions: number; hasUrgent: boolean; unread: boolean}) {
+function TeamIndicator({
+    className,
+    dotClassName,
+    mentions,
+    hasUrgent,
+    unread,
+}: {
+    className: string;
+    dotClassName: string;
+    mentions: number;
+    hasUrgent: boolean;
+    unread: boolean;
+}) {
     if (mentions > 0) {
-        return (
-            <span className={classNames(className, {[`${className}--urgent`]: hasUrgent})}>
-                {formatMentionCount(mentions)}
-            </span>
-        );
+        return <span className={classNames(className, {[`${className}--urgent`]: hasUrgent})}>{formatMentionCount(mentions)}</span>;
     }
     if (unread) {
-        return <span className={dotClassName}/>;
+        return <span className={dotClassName} />;
     }
     return null;
 }

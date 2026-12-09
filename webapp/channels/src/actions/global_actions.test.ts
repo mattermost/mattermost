@@ -244,8 +244,7 @@ describe('actions/global_actions', () => {
                         },
                     },
                     channels: {
-                        myMembers: {
-                        },
+                        myMembers: {},
                         channels: {
                             'channel-in-team-1': {
                                 id: 'channel-in-team-1',
@@ -323,7 +322,7 @@ describe('actions/global_actions', () => {
             expect(getHistory().push).not.toHaveBeenCalled();
         });
 
-        it('should redirect to direct message if that\'s the most recently used', async () => {
+        it("should redirect to direct message if that's the most recently used", async () => {
             const userId = 'user1';
             const teamId = 'team1';
             const user2 = 'user2';
@@ -418,7 +417,7 @@ describe('actions/global_actions', () => {
             expect(result?.id).toBe(directChannelId);
         });
 
-        it('should redirect to group message if that\'s the most recently used', async () => {
+        it("should redirect to group message if that's the most recently used", async () => {
             const userId = 'user1';
             const teamId = 'team1';
             const user2 = 'user2';

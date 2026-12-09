@@ -7,22 +7,23 @@ import type {GlobalState} from '@mattermost/types/store';
 import {AppBindingLocations} from 'mattermost-redux/constants/apps';
 import * as Selectors from 'mattermost-redux/selectors/entities/apps';
 
-const makeNewState = (pluginEnabled: boolean, flag?: string, bindings?: AppBinding[]) => ({
-    entities: {
-        general: {
-            config: {
-                FeatureFlagAppsEnabled: flag,
+const makeNewState = (pluginEnabled: boolean, flag?: string, bindings?: AppBinding[]) =>
+    ({
+        entities: {
+            general: {
+                config: {
+                    FeatureFlagAppsEnabled: flag,
+                },
+            },
+            apps: {
+                main: {
+                    bindings,
+                    forms: {},
+                },
+                pluginEnabled,
             },
         },
-        apps: {
-            main: {
-                bindings,
-                forms: {},
-            },
-            pluginEnabled,
-        },
-    },
-}) as unknown as GlobalState;
+    }) as unknown as GlobalState;
 
 describe('Selectors.Apps', () => {
     describe('appsEnabled', () => {

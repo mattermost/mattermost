@@ -41,10 +41,7 @@ const MAPPING = {
     },
 };
 type MappingKeyTypes = 'enableTeamCreation' | 'editOthersPosts' | 'enableOnlyAdminIntegrations';
-type MappingValueTypes = {roleName: string;
-    permission: string;
-    shouldHave: boolean;
-};
+type MappingValueTypes = {roleName: string; permission: string; shouldHave: boolean};
 
 /**
  * Get the roles that were changed (but unsaved) for given mapping key/values.

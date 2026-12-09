@@ -12,7 +12,7 @@ const mockDispatch = jest.fn();
 let mockState: any;
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useSelector: (selector: (state: typeof mockState) => unknown) => selector(mockState),
     useDispatch: () => mockDispatch,
 }));
@@ -103,7 +103,7 @@ describe('components/global/product_switcher_menu', () => {
     });
 
     test('should show with end user pre trial', () => {
-        const {container} = renderWithContext(<FeatureRestrictedModal {...defaultProps}/>);
+        const {container} = renderWithContext(<FeatureRestrictedModal {...defaultProps} />);
 
         expect(screen.getByText(defaultProps.messageEndUser)).toBeInTheDocument();
         expect(container.querySelector('.FeatureRestrictedModal__terms')).not.toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('components/global/product_switcher_menu', () => {
     });
 
     test('should show with end user post trial', () => {
-        const {container} = renderWithContext(<FeatureRestrictedModal {...defaultProps}/>);
+        const {container} = renderWithContext(<FeatureRestrictedModal {...defaultProps} />);
 
         expect(screen.getByText(defaultProps.messageEndUser)).toBeInTheDocument();
         expect(container.querySelector('.FeatureRestrictedModal__terms')).not.toBeInTheDocument();
@@ -125,7 +125,7 @@ describe('components/global/product_switcher_menu', () => {
     test('should show with system admin pre trial for self hosted', () => {
         mockState.entities.users.profiles.user1.roles = 'system_admin';
 
-        const {container} = renderWithContext(<FeatureRestrictedModal {...defaultProps}/>);
+        const {container} = renderWithContext(<FeatureRestrictedModal {...defaultProps} />);
 
         expect(screen.getByText(defaultProps.messageAdminPreTrial)).toBeInTheDocument();
         expect(container.querySelector('.FeatureRestrictedModal__terms')).toBeInTheDocument();

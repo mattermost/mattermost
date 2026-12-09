@@ -52,10 +52,7 @@ describe('components/post_view/AddMembersButton', () => {
             },
             roles: {
                 roles: {
-                    system_role: {permissions: [
-                        Permissions.ADD_USER_TO_TEAM,
-                        Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS,
-                    ]},
+                    system_role: {permissions: [Permissions.ADD_USER_TO_TEAM, Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS]},
                 },
             },
         },
@@ -69,10 +66,7 @@ describe('components/post_view/AddMembersButton', () => {
             usersLimit: 100,
             channel,
         };
-        renderWithContext(
-            <AddMembersButton {...props}/>,
-            initialState,
-        );
+        renderWithContext(<AddMembersButton {...props} />, initialState);
 
         expect(screen.queryByText('Invite others to the workspace')).toBeInTheDocument();
     });
@@ -83,21 +77,14 @@ describe('components/post_view/AddMembersButton', () => {
             usersLimit: 10,
             channel,
         };
-        renderWithContext(
-            <AddMembersButton {...props}/>,
-            initialState,
-        );
+        renderWithContext(<AddMembersButton {...props} />, initialState);
 
         expect(screen.queryByText('Add people')).toBeInTheDocument();
     });
 
     test('should render setHeader and pluginButtons', () => {
         const PLUGIN_TEXT = 'Create a board plugin';
-        const pluginButtons = (
-            <button>
-                {PLUGIN_TEXT}
-            </button>
-        );
+        const pluginButtons = <button>{PLUGIN_TEXT}</button>;
 
         const props = {
             totalUsers: 100,
@@ -105,10 +92,7 @@ describe('components/post_view/AddMembersButton', () => {
             channel,
             pluginButtons,
         };
-        renderWithContext(
-            <AddMembersButton {...props}/>,
-            initialState,
-        );
+        renderWithContext(<AddMembersButton {...props} />, initialState);
 
         expect(screen.queryByText(PLUGIN_TEXT)).toBeInTheDocument();
     });
@@ -149,10 +133,12 @@ describe('components/post_view/AddMembersButton', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Add people'}));
 
             expect(openModal).toHaveBeenCalledTimes(1);
-            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.CHANNEL_INVITE,
-                dialogProps: {channel},
-            }));
+            expect(openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.CHANNEL_INVITE,
+                    dialogProps: {channel},
+                }),
+            );
         });
 
         test('should open the add groups modal for a group constrained channel', async () => {
@@ -163,10 +149,7 @@ describe('components/post_view/AddMembersButton', () => {
                     ...initialState.entities,
                     roles: {
                         roles: {
-                            system_role: {permissions: [
-                                Permissions.ADD_USER_TO_TEAM,
-                                Permissions.MANAGE_CHANNEL_ROLES,
-                            ]},
+                            system_role: {permissions: [Permissions.ADD_USER_TO_TEAM, Permissions.MANAGE_CHANNEL_ROLES]},
                         },
                     },
                 },
@@ -184,10 +167,12 @@ describe('components/post_view/AddMembersButton', () => {
             await userEvent.click(screen.getByRole('button', {name: 'Add groups'}));
 
             expect(openModal).toHaveBeenCalledTimes(1);
-            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.ADD_GROUPS_TO_CHANNEL,
-                dialogProps: {channel: groupConstrainedChannel},
-            }));
+            expect(openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.ADD_GROUPS_TO_CHANNEL,
+                    dialogProps: {channel: groupConstrainedChannel},
+                }),
+            );
         });
 
         test('should not render add groups for a group constrained channel without manage channel roles permission', () => {

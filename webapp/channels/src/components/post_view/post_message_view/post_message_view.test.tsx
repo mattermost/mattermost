@@ -22,7 +22,7 @@ jest.mock('components/post_markdown', () => {
 });
 
 jest.mock('plugins/pluggable', () => {
-    return jest.fn(() => <div data-testid='pluggable-mock'/>);
+    return jest.fn(() => <div data-testid='pluggable-mock' />);
 });
 
 /** ShowMore uses scrollHeight > maxHeight; jsdom reports scrollHeight as 0, so overflow never triggers without this. */
@@ -105,7 +105,7 @@ describe('components/post_view/PostAttachment', () => {
 
     test('should render on deleted post', () => {
         const props = {...baseProps, post: {...post, state: Posts.POST_DELETED as 'DELETED'}};
-        renderWithContext(<PostMessageView {...props}/>);
+        renderWithContext(<PostMessageView {...props} />);
 
         // Verify the deleted post message is rendered
         expect(screen.getByText('(message deleted)')).toBeInTheDocument();
@@ -117,7 +117,7 @@ describe('components/post_view/PostAttachment', () => {
                 {...baseProps}
                 maxHeight={200}
                 overflowType='ellipsis'
-                messageBodyFooter={<div data-testid='message-body-footer'/>}
+                messageBodyFooter={<div data-testid='message-body-footer' />}
             />,
         );
 
@@ -132,7 +132,7 @@ describe('components/post_view/PostAttachment', () => {
                     {...baseProps}
                     maxHeight={50}
                     overflowType='ellipsis'
-                    messageBodyFooter={<div data-testid='message-body-footer'/>}
+                    messageBodyFooter={<div data-testid='message-body-footer' />}
                 />,
             );
         });
@@ -151,7 +151,7 @@ describe('components/post_view/PostAttachment', () => {
         const PostMarkdown = jest.requireMock('components/post_markdown');
 
         PostMarkdown.mockClear();
-        renderWithContext(<PostMessageView {...baseProps}/>);
+        renderWithContext(<PostMessageView {...baseProps} />);
 
         // PostMarkdown should have been called with imageProps
         const postMarkdownCalls = PostMarkdown.mock.calls;

@@ -124,7 +124,6 @@ const Organization = (props: Props) => {
         className += ' ' + props.className;
     }
     return (
-
         <CSSTransition
             in={props.show}
             nodeRef={nodeRef}
@@ -144,7 +143,7 @@ const Organization = (props: Props) => {
                                 width='180px'
                                 height='139px'
                             >
-                                <OfficeSvg/>
+                                <OfficeSvg />
                             </Illustration>
                             <PageLine
                                 style={{
@@ -170,12 +169,10 @@ const Organization = (props: Props) => {
                             </Description>
                             <PageBody>
                                 <QuickInput
-                                    placeholder={
-                                        formatMessage({
-                                            id: 'onboarding_wizard.organization.placeholder',
-                                            defaultMessage: 'Organization name',
-                                        })
-                                    }
+                                    placeholder={formatMessage({
+                                        id: 'onboarding_wizard.organization.placeholder',
+                                        defaultMessage: 'Organization name',
+                                    })}
                                     className='Organization__input'
                                     value={props.organization || ''}
                                     onChange={(e) => handleOnChange(e)}
@@ -183,7 +180,7 @@ const Organization = (props: Props) => {
                                     autoFocus={true}
                                     ref={inputRef as unknown as any}
                                 />
-                                {triedNext ? <OrganizationStatus error={validation.error || teamApiError.current}/> : null}
+                                {triedNext ? <OrganizationStatus error={validation.error || teamApiError.current} /> : null}
                             </PageBody>
                             <button
                                 className='primary-button'

@@ -35,18 +35,18 @@ export const HFRoute = ({path, component}: HFRouteProps) => {
             render={() => (
                 <>
                     <React.Suspense fallback={null}>
-                        <AnnouncementBar/>
+                        <AnnouncementBar />
                     </React.Suspense>
                     <div className='header-footer-route'>
                         <div className='header-footer-route-container'>
                             <React.Suspense fallback={null}>
-                                <Header {...headerProps}/>
+                                <Header {...headerProps} />
                             </React.Suspense>
                             <React.Suspense fallback={null}>
-                                <Component onCustomizeHeader={customizeHeader}/>
+                                <Component onCustomizeHeader={customizeHeader} />
                             </React.Suspense>
                             <React.Suspense fallback={null}>
-                                <Footer/>
+                                <Footer />
                             </React.Suspense>
                         </div>
                     </div>

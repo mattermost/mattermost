@@ -63,9 +63,9 @@ describe('CloudPreviewModal', () => {
         customer_id: 'test-customer',
         product_id: 'test-product',
         add_ons: [],
-        start_at: Date.now() - (24 * 60 * 60 * 1000),
-        end_at: Date.now() + (2 * 60 * 60 * 1000),
-        create_at: Date.now() - (24 * 60 * 60 * 1000),
+        start_at: Date.now() - 24 * 60 * 60 * 1000,
+        end_at: Date.now() + 2 * 60 * 60 * 1000,
+        create_at: Date.now() - 24 * 60 * 60 * 1000,
         seats: 10,
         trial_end_at: 0,
         is_free_trial: 'false',
@@ -139,10 +139,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         expect(screen.getByTestId('preview-modal-controller')).toBeInTheDocument();
         expect(screen.queryByTestId('cloud-preview-fab')).not.toBeInTheDocument();
@@ -158,10 +155,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            state,
-        );
+        renderWithContext(<CloudPreviewModal />, state);
 
         expect(screen.queryByTestId('preview-modal-controller')).not.toBeInTheDocument();
     });
@@ -173,10 +167,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            state,
-        );
+        renderWithContext(<CloudPreviewModal />, state);
 
         expect(screen.queryByTestId('preview-modal-controller')).not.toBeInTheDocument();
     });
@@ -194,10 +185,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            stateWithModalShown,
-        );
+        renderWithContext(<CloudPreviewModal />, stateWithModalShown);
 
         expect(screen.queryByTestId('preview-modal-controller')).not.toBeInTheDocument();
     });
@@ -206,10 +194,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            stateWithModalShown,
-        );
+        renderWithContext(<CloudPreviewModal />, stateWithModalShown);
 
         expect(screen.getByTestId('cloud-preview-fab')).toBeInTheDocument();
         expect(screen.queryByTestId('preview-modal-controller')).not.toBeInTheDocument();
@@ -219,10 +204,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         expect(screen.queryByTestId('cloud-preview-fab')).not.toBeInTheDocument();
         expect(screen.getByTestId('preview-modal-controller')).toBeInTheDocument();
@@ -232,10 +214,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         // Wait for modal to appear
         await waitFor(() => {
@@ -254,10 +233,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            stateWithModalShown,
-        );
+        renderWithContext(<CloudPreviewModal />, stateWithModalShown);
 
         // FAB should be visible
         const fabButton = screen.getByTestId('cloud-preview-fab');
@@ -279,10 +255,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            state,
-        );
+        renderWithContext(<CloudPreviewModal />, state);
 
         expect(screen.queryByTestId('preview-modal-controller')).not.toBeInTheDocument();
         expect(screen.queryByTestId('cloud-preview-fab')).not.toBeInTheDocument();
@@ -292,10 +265,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            stateWithModalShown,
-        );
+        renderWithContext(<CloudPreviewModal />, stateWithModalShown);
 
         const button = screen.getByLabelText('Open cloud preview overview');
 
@@ -310,10 +280,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            stateWithModalShown,
-        );
+        renderWithContext(<CloudPreviewModal />, stateWithModalShown);
 
         const fabButton = screen.getByTestId('cloud-preview-fab').querySelector('button');
         expect(fabButton).toHaveAttribute('aria-label', 'Open cloud preview overview');
@@ -350,10 +317,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         expect(screen.getByTestId('preview-modal-controller')).toBeInTheDocument();
         expect(lastContentData).toHaveLength(1);
@@ -371,10 +335,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         expect(screen.getByTestId('preview-modal-controller')).toBeInTheDocument();
         const missionOpsContent = modalContent.filter((content) => content.useCase === 'mission-ops');
@@ -392,10 +353,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         expect(screen.getByTestId('preview-modal-controller')).toBeInTheDocument();
         const missionOpsContent = modalContent.filter((content) => content.useCase === 'mission-ops');
@@ -410,10 +368,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            state,
-        );
+        renderWithContext(<CloudPreviewModal />, state);
 
         expect(screen.queryByTestId('preview-modal-controller')).not.toBeInTheDocument();
         expect(lastContentData).toEqual([]);
@@ -426,10 +381,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            state,
-        );
+        renderWithContext(<CloudPreviewModal />, state);
 
         expect(screen.queryByTestId('cloud-preview-fab')).not.toBeInTheDocument();
     });
@@ -444,10 +396,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         expect(screen.queryByTestId('preview-modal-controller')).not.toBeInTheDocument();
     });
@@ -462,10 +411,7 @@ describe('CloudPreviewModal', () => {
         const dummyDispatch = jest.fn();
         useDispatchMock.mockReturnValue(dummyDispatch);
 
-        renderWithContext(
-            <CloudPreviewModal/>,
-            initialState,
-        );
+        renderWithContext(<CloudPreviewModal />, initialState);
 
         expect(screen.getByTestId('preview-modal-controller')).toBeInTheDocument();
         const missionOpsContent = modalContent.filter((content) => content.useCase === 'mission-ops');

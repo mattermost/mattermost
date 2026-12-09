@@ -11,13 +11,7 @@ import {AdminTypes} from 'mattermost-redux/action_types';
 import {handleRequest, initialRequestState} from './helpers';
 
 function createCompliance(state: RequestStatusType = initialRequestState(), action: AnyAction): RequestStatusType {
-    return handleRequest(
-        AdminTypes.CREATE_COMPLIANCE_REQUEST,
-        AdminTypes.CREATE_COMPLIANCE_SUCCESS,
-        AdminTypes.CREATE_COMPLIANCE_FAILURE,
-        state,
-        action,
-    );
+    return handleRequest(AdminTypes.CREATE_COMPLIANCE_REQUEST, AdminTypes.CREATE_COMPLIANCE_SUCCESS, AdminTypes.CREATE_COMPLIANCE_FAILURE, state, action);
 }
 
 export default combineReducers({

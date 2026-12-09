@@ -88,10 +88,11 @@ function sanitizeEntryName(name: string): string {
 }
 
 export function archiveFilename(channelDisplayName: string | undefined, createAt: number): string {
-    const stem = (channelDisplayName ?? '').
-        replace(/[^\p{L}\p{N}._]+/gu, '-').
-        replace(/^-+|-+$/g, '').
-        slice(0, 80) || 'files';
+    const stem =
+        (channelDisplayName ?? '')
+            .replace(/[^\p{L}\p{N}._]+/gu, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 80) || 'files';
 
     const date = new Date(createAt);
     const pad = (n: number) => String(n).padStart(2, '0');

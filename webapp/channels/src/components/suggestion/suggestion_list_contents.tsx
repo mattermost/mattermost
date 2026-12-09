@@ -26,68 +26,91 @@ export type SuggestionListContentsProps = {
     onMouseDown?: () => void;
 };
 
-const SuggestionListContents = React.forwardRef<HTMLElement, SuggestionListContentsProps>(({
-    id,
-    className,
-    style,
+const SuggestionListContents = React.forwardRef<HTMLElement, SuggestionListContentsProps>(
+    (
+        {
+            id,
+            className,
+            style,
 
-    results,
-    selectedTerm,
+            results,
+            selectedTerm,
 
-    getItemId,
-    setItemRef,
-    onItemClick,
-    onItemHover,
-    onMouseDown,
-}, ref) => {
-    function renderItem(item: unknown, term: string, Component: React.ElementType<any>) {
-        if (!isItemLoaded(item)) {
-            return <LoadingSpinner key={term}/>;
-        }
-
-        const itemRef = setItemRef ? (ref: HTMLElement) => setItemRef(term, ref) : undefined;
-        return (
-            <Component
-                key={term}
-                ref={itemRef}
-                id={getItemId(term)}
-                item={item}
-                term={term}
-                matchedPretext={results.matchedPretext}
-                isSelection={selectedTerm === term}
-                onClick={onItemClick}
-                onMouseMove={onItemHover}
-            />
-        );
-    }
-
-    if ('groups' in results) {
-        const contents = [];
-
-        for (const group of results.groups) {
-            if (group.items.length === 0) {
-                continue;
+            getItemId,
+            setItemRef,
+            onItemClick,
+            onItemHover,
+            onMouseDown,
+        },
+        ref,
+    ) => {
+        function renderItem(item: unknown, term: string, Component: React.ElementType<any>) {
+            if (!isItemLoaded(item)) {
+                return <LoadingSpinner key={term} />;
             }
 
-            const items = group.items.map((item, i) => {
-                return renderItem(item, group.terms[i], group.components[i]);
-            });
-
-            contents.push(
-                <GroupedSuggestionsGroup
-                    key={group.key}
-                    groupKey={group.key}
-                    labelMessage={group.label}
-                >
-                    {items}
-                </GroupedSuggestionsGroup>,
+            const itemRef = setItemRef ? (ref: HTMLElement) => setItemRef(term, ref) : undefined;
+            return (
+                <Component
+                    key={term}
+                    ref={itemRef}
+                    id={getItemId(term)}
+                    item={item}
+                    term={term}
+                    matchedPretext={results.matchedPretext}
+                    isSelection={selectedTerm === term}
+                    onClick={onItemClick}
+                    onMouseMove={onItemHover}
+                />
             );
         }
 
-        return (
-            <GroupedSuggestions
-                ref={ref as React.ForwardedRef<HTMLDivElement>}
+        if ('groups' in results) {
+            const contents = [];
 
+            for (const group of results.groups) {
+                if (group.items.length === 0) {
+                    continue;
+                }
+
+                const items = group.items.map((item, i) => {
+                    return renderItem(item, group.terms[i], group.components[i]);
+                });
+
+                contents.push(
+                    <GroupedSuggestionsGroup
+                        key={group.key}
+                        groupKey={group.key}
+                        labelMessage={group.label}
+                    >
+                        {items}
+                    </GroupedSuggestionsGroup>,
+                );
+            }
+
+            return (
+                <GroupedSuggestions
+                    ref={ref as React.ForwardedRef<HTMLDivElement>}
+
+                    id={id}
+                    className={className}
+                    style={style}
+
+                    onMouseDown={onMouseDown}
+                >
+                    {contents}
+                </GroupedSuggestions>
+            );
+        }
+
+        const contents = [];
+        for (let i = 0; i < results.items.length; i++) {
+            contents.push(renderItem(results.items[i], results.terms[i], results.components[i]));
+        }
+
+        return (
+            <UngroupedSuggestions
+                ref={ref as React.ForwardedRef<HTMLUListElement>}
                 id={id}
                 className={className}
                 style={style}
@@ -95,28 +118,10 @@ const SuggestionListContents = React.forwardRef<HTMLElement, SuggestionListConte
                 onMouseDown={onMouseDown}
             >
                 {contents}
-            </GroupedSuggestions>
+            </UngroupedSuggestions>
         );
-    }
-
-    const contents = [];
-    for (let i = 0; i < results.items.length; i++) {
-        contents.push(renderItem(results.items[i], results.terms[i], results.components[i]));
-    }
-
-    return (
-        <UngroupedSuggestions
-            ref={ref as React.ForwardedRef<HTMLUListElement>}
-            id={id}
-            className={className}
-            style={style}
-
-            onMouseDown={onMouseDown}
-        >
-            {contents}
-        </UngroupedSuggestions>
-    );
-});
+    },
+);
 SuggestionListContents.displayName = 'SuggestionListContents';
 export default SuggestionListContents;
 
@@ -137,10 +142,7 @@ type UngroupedSuggestionsProps = Omit<React.HTMLAttributes<HTMLUListElement>, 'a
  * </ul>
  * ```
  */
-export const UngroupedSuggestions = React.forwardRef<HTMLUListElement, UngroupedSuggestionsProps>(({
-    id,
-    ...otherProps
-}: UngroupedSuggestionsProps, ref) => {
+export const UngroupedSuggestions = React.forwardRef<HTMLUListElement, UngroupedSuggestionsProps>(({id, ...otherProps}: UngroupedSuggestionsProps, ref) => {
     const {formatMessage} = useIntl();
 
     return (
@@ -182,10 +184,7 @@ type GroupedSuggestionsProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'aria-
  * </div>
  * ```
  */
-const GroupedSuggestions = React.forwardRef<HTMLDivElement, GroupedSuggestionsProps>(({
-    id,
-    ...otherProps
-}: GroupedSuggestionsProps, ref) => {
+const GroupedSuggestions = React.forwardRef<HTMLDivElement, GroupedSuggestionsProps>(({id, ...otherProps}: GroupedSuggestionsProps, ref) => {
     const {formatMessage} = useIntl();
 
     return (
@@ -217,13 +216,7 @@ function GroupedSuggestionsGroup({
 
     // If no label is provided, render the group without a header
     if (!labelMessage) {
-        return (
-            <ul
-                role='group'
-            >
-                {children}
-            </ul>
-        );
+        return <ul role='group'>{children}</ul>;
     }
 
     return (

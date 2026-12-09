@@ -18,7 +18,7 @@ describe('TextPropertyRenderer', () => {
     };
 
     test('should render text property value', () => {
-        renderWithContext(<TextPropertyRenderer {...baseProps}/>);
+        renderWithContext(<TextPropertyRenderer {...baseProps} />);
 
         const textElement = screen.getByTestId('text-property');
         expect(textElement).toBeVisible();
@@ -33,7 +33,7 @@ describe('TextPropertyRenderer', () => {
             } as PropertyValue<string>,
         };
 
-        renderWithContext(<TextPropertyRenderer {...props}/>);
+        renderWithContext(<TextPropertyRenderer {...props} />);
 
         const textElement = screen.getByTestId('text-property');
         expect(textElement).toBeVisible();
@@ -48,7 +48,7 @@ describe('TextPropertyRenderer', () => {
             } as PropertyValue<number>,
         };
 
-        renderWithContext(<TextPropertyRenderer {...props}/>);
+        renderWithContext(<TextPropertyRenderer {...props} />);
 
         const textElement = screen.getByTestId('text-property');
         expect(textElement).toBeVisible();
@@ -63,7 +63,7 @@ describe('TextPropertyRenderer', () => {
             } as PropertyValue<null>,
         };
 
-        renderWithContext(<TextPropertyRenderer {...props}/>);
+        renderWithContext(<TextPropertyRenderer {...props} />);
 
         const textElement = screen.getByTestId('text-property');
         expect(textElement).toBeVisible();
@@ -78,7 +78,7 @@ describe('TextPropertyRenderer', () => {
             } as PropertyValue<undefined>,
         };
 
-        renderWithContext(<TextPropertyRenderer {...props}/>);
+        renderWithContext(<TextPropertyRenderer {...props} />);
 
         const textElement = screen.getByTestId('text-property');
         expect(textElement).toBeVisible();
@@ -93,7 +93,7 @@ describe('TextPropertyRenderer', () => {
             } as PropertyValue<number>,
         };
 
-        renderWithContext(<TextPropertyRenderer {...props}/>);
+        renderWithContext(<TextPropertyRenderer {...props} />);
 
         expect(screen.getByTestId('text-property')).toHaveTextContent('0');
     });
@@ -105,7 +105,7 @@ describe('TextPropertyRenderer', () => {
             } as PropertyValue<boolean>,
         };
 
-        renderWithContext(<TextPropertyRenderer {...props}/>);
+        renderWithContext(<TextPropertyRenderer {...props} />);
 
         expect(screen.getByTestId('text-property')).toHaveTextContent('false');
     });
@@ -152,7 +152,7 @@ describe('TextPropertyRenderer', () => {
             } as PropertyValue<string>,
         };
 
-        renderWithContext(<TextPropertyRenderer {...props}/>);
+        renderWithContext(<TextPropertyRenderer {...props} />);
 
         const textElement = screen.getByTestId('text-property');
         expect(textElement).toBeVisible();

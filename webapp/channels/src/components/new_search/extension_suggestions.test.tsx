@@ -3,10 +3,7 @@
 
 import React from 'react';
 
-import {
-    renderWithContext,
-    screen,
-} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 
 import ExtensionSuggestion from './extension_suggestions';
 
@@ -22,28 +19,28 @@ describe('components/new_search/ExtensionSuggestion', () => {
     };
 
     test('should show the file-type as label and the value as extension whenever is not a know filetype', () => {
-        renderWithContext(<ExtensionSuggestion {...baseProps}/>);
+        renderWithContext(<ExtensionSuggestion {...baseProps} />);
         expect(screen.getByText('test-type')).toBeInTheDocument();
         expect(screen.getByText('(.test-value)')).toBeInTheDocument();
     });
 
     test('should show the name of the type of file whenever it knows the filetype', () => {
         const props = {...baseProps, item: {...baseProps.item, type: 'pdf', value: 'pdf'}};
-        renderWithContext(<ExtensionSuggestion {...props}/>);
+        renderWithContext(<ExtensionSuggestion {...props} />);
         expect(screen.getByText('Acrobat')).toBeInTheDocument();
         expect(screen.getByText('(.pdf)')).toBeInTheDocument();
     });
 
     test('should pass the right data on click', () => {
         const props = {...baseProps};
-        renderWithContext(<ExtensionSuggestion {...props}/>);
+        renderWithContext(<ExtensionSuggestion {...props} />);
         screen.getByText('test-type').click();
         expect(props.onClick).toHaveBeenCalledWith('test-value', 'test');
     });
 
     test('should have selected class whenever is selected', () => {
         const props = {...baseProps, isSelection: true};
-        renderWithContext(<ExtensionSuggestion {...props}/>);
+        renderWithContext(<ExtensionSuggestion {...props} />);
         expect(screen.getByText('test-type')).toHaveClass('selected');
     });
 });

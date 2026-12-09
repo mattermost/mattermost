@@ -63,17 +63,21 @@ const Divider = styled.div<{isActive: boolean}>`
 `;
 
 const ResizableDividerGlobalStyle = createGlobalStyle<{active: boolean; varName: CssVarKeyForResizable; width: number | null}>`
-    ${({active}) => active && css`
-        body {
-            cursor: col-resize;
-            user-select: none;
-        }
-    `}
-    ${({varName, width}) => width && css`
-        :root {
-            --${varName}: ${width}px;
-        }
-    `}
+    ${({active}) =>
+        active &&
+        css`
+            body {
+                cursor: col-resize;
+                user-select: none;
+            }
+        `}
+    ${({varName, width}) =>
+        width &&
+        css`
+            :root {
+                --${varName}: ${width}px;
+            }
+        `}
 `;
 
 function ResizableDivider({
@@ -190,12 +194,12 @@ function ResizableDivider({
             let widthDiff = 0;
 
             switch (dir) {
-            case ResizeDirection.LEFT:
-                widthDiff = e.clientX - previousClientX.current;
-                break;
-            case ResizeDirection.RIGHT:
-                widthDiff = previousClientX.current - e.clientX;
-                break;
+                case ResizeDirection.LEFT:
+                    widthDiff = e.clientX - previousClientX.current;
+                    break;
+                case ResizeDirection.RIGHT:
+                    widthDiff = previousClientX.current - e.clientX;
+                    break;
             }
 
             const newWidth = previousWidth + widthDiff;
@@ -217,16 +221,17 @@ function ResizableDivider({
 
             previousClientX.current = e.clientX;
 
-            const shouldSnap = shouldSnapWhenSizeGrown(newWidth, previousWidth, defaultWidth) || shouldSnapWhenSizeShrunk(newWidth, previousWidth, defaultWidth);
+            const shouldSnap =
+                shouldSnapWhenSizeGrown(newWidth, previousWidth, defaultWidth) || shouldSnapWhenSizeShrunk(newWidth, previousWidth, defaultWidth);
 
             if (isSnapableSpeed(newWidth - previousWidth) && shouldSnap) {
                 switch (dir) {
-                case ResizeDirection.LEFT:
-                    previousClientX.current += defaultWidth - newWidth;
-                    break;
-                case ResizeDirection.RIGHT:
-                    previousClientX.current += newWidth - defaultWidth;
-                    break;
+                    case ResizeDirection.LEFT:
+                        previousClientX.current += defaultWidth - newWidth;
+                        break;
+                    case ResizeDirection.RIGHT:
+                        previousClientX.current += newWidth - defaultWidth;
+                        break;
                 }
 
                 handleOnResize(defaultWidth, cssVarKey, `${defaultWidth}px`);
@@ -289,7 +294,6 @@ function ResizableDivider({
                 active={isActive}
             />
         </>
-
     );
 }
 

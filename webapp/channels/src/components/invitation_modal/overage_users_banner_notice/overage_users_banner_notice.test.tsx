@@ -8,11 +8,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 import {savePreferences} from 'mattermost-redux/actions/preferences';
 import {General} from 'mattermost-redux/constants';
 
-import {
-    renderWithContext,
-    screen,
-    userEvent,
-} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {LicenseLinks, OverActiveUserLimits, Preferences, StatTypes} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 import {generateId} from 'utils/utils';
@@ -32,9 +28,9 @@ jest.mock('mattermost-redux/actions/preferences', () => ({
 
 const seatsPurchased = 40;
 
-const seatsMinimumFor5PercentageState = (Math.ceil(seatsPurchased * OverActiveUserLimits.MIN)) + seatsPurchased + 1;
+const seatsMinimumFor5PercentageState = Math.ceil(seatsPurchased * OverActiveUserLimits.MIN) + seatsPurchased + 1;
 
-const seatsMinimumFor10PercentageState = (Math.ceil(seatsPurchased * OverActiveUserLimits.MAX)) + seatsPurchased + 1;
+const seatsMinimumFor10PercentageState = Math.ceil(seatsPurchased * OverActiveUserLimits.MAX) + seatsPurchased + 1;
 
 const text5PercentageState = `Your workspace user count has exceeded your licensed seat count by ${seatsMinimumFor5PercentageState - seatsPurchased} seat`;
 const text10PercentageState = `Your workspace user count has exceeded your licensed seat count by ${seatsMinimumFor10PercentageState - seatsPurchased} seat`;
@@ -96,7 +92,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
     });
 
     it('should not render the banner because we are not on overage state', () => {
-        renderWithContext(<OverageUsersBannerNotice/>);
+        renderWithContext(<OverageUsersBannerNotice />);
 
         expect(screen.queryByText(notifyText, {exact: false})).not.toBeInTheDocument();
     });
@@ -115,15 +111,12 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.queryByText(notifyText, {exact: false})).not.toBeInTheDocument();
     });
 
-    it('should not render the banner because it\'s cloud licenese', () => {
+    it("should not render the banner because it's cloud licenese", () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
         store.entities.general.license = {
@@ -131,10 +124,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             Cloud: 'true',
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.queryByText(notifyText, {exact: false})).not.toBeInTheDocument();
     });
@@ -142,15 +132,13 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
     it('should not render the 5% banner because we have dissmised it', () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
-        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock(
-            [
-                {
-                    category: Preferences.OVERAGE_USERS_BANNER,
-                    value: 'Overage users banner watched',
-                    name: `error_overage_seats_${licenseId.substring(0, 8)}`,
-                },
-            ],
-        );
+        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock([
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                value: 'Overage users banner watched',
+                name: `error_overage_seats_${licenseId.substring(0, 8)}`,
+            },
+        ]);
 
         store.entities.admin = {
             ...store.entities.admin,
@@ -159,15 +147,12 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.queryByText(text5PercentageState)).not.toBeInTheDocument();
     });
 
-    it('should render the banner because we are over 5% and we don\'t have any preferences', () => {
+    it("should render the banner because we are over 5% and we don't have any preferences", () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
         store.entities.admin = {
@@ -177,10 +162,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.getByText(text5PercentageState)).toBeInTheDocument();
         expect(screen.getByText(notifyText, {exact: false})).toBeInTheDocument();
@@ -200,10 +182,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             ...store.entities.cloud,
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         await userEvent.click(screen.getByText(contactSalesTextLink));
         expect(screen.getByRole('link')).toHaveAttribute(
@@ -216,15 +195,13 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
     it('should render the banner because we are over 5% and we have preferences from one old banner', () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
-        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock(
-            [
-                {
-                    category: Preferences.OVERAGE_USERS_BANNER,
-                    value: 'Overage users banner watched',
-                    name: `error_overage_seats_${generateId().substring(0, 8)}`,
-                },
-            ],
-        );
+        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock([
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                value: 'Overage users banner watched',
+                name: `error_overage_seats_${generateId().substring(0, 8)}`,
+            },
+        ]);
 
         store.entities.admin = {
             ...store.entities.admin,
@@ -233,10 +210,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.getByText(text5PercentageState)).toBeInTheDocument();
         expect(screen.getByText(notifyText, {exact: false})).toBeInTheDocument();
@@ -252,23 +226,22 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         await userEvent.click(screen.getByRole('button'));
 
         expect(savePreferences).toHaveBeenCalledTimes(1);
-        expect(savePreferences).toHaveBeenCalledWith(store.entities.users.profiles.current_user.id, [{
-            category: Preferences.OVERAGE_USERS_BANNER,
-            name: `error_overage_seats_${licenseId.substring(0, 8)}`,
-            user_id: store.entities.users.profiles.current_user.id,
-            value: 'Overage users banner watched',
-        }]);
+        expect(savePreferences).toHaveBeenCalledWith(store.entities.users.profiles.current_user.id, [
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                name: `error_overage_seats_${licenseId.substring(0, 8)}`,
+                user_id: store.entities.users.profiles.current_user.id,
+                value: 'Overage users banner watched',
+            },
+        ]);
     });
 
-    it('should render the banner because we are over 10% and we don\'t have preferences', () => {
+    it("should render the banner because we are over 10% and we don't have preferences", () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
         store.entities.admin = {
@@ -278,10 +251,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.getByText(text10PercentageState)).toBeInTheDocument();
         expect(screen.getByText(notifyText, {exact: false})).toBeInTheDocument();
@@ -301,10 +271,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             ...store.entities.cloud,
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         await userEvent.click(screen.getByText(contactSalesTextLink));
         expect(screen.getByRole('link')).toHaveAttribute(
@@ -317,15 +284,13 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
     it('should render the banner because we are over 10%, and we have preference only for the warning state', () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
-        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock(
-            [
-                {
-                    category: Preferences.OVERAGE_USERS_BANNER,
-                    value: 'Overage users banner watched',
-                    name: `warn_overage_seats_${licenseId.substring(0, 8)}`,
-                },
-            ],
-        );
+        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock([
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                value: 'Overage users banner watched',
+                name: `warn_overage_seats_${licenseId.substring(0, 8)}`,
+            },
+        ]);
 
         store.entities.admin = {
             ...store.entities.admin,
@@ -334,10 +299,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.getByText(text10PercentageState)).toBeInTheDocument();
         expect(screen.getByText(notifyText, {exact: false})).toBeInTheDocument();
@@ -346,15 +308,13 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
     it('should not render the banner because we are over 10% and we have preferences', () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
-        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock(
-            [
-                {
-                    category: Preferences.OVERAGE_USERS_BANNER,
-                    value: 'Overage users banner watched',
-                    name: `error_overage_seats_${licenseId.substring(0, 8)}`,
-                },
-            ],
-        );
+        store.entities.preferences.myPreferences = TestHelper.getPreferencesMock([
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                value: 'Overage users banner watched',
+                name: `error_overage_seats_${licenseId.substring(0, 8)}`,
+            },
+        ]);
 
         store.entities.admin = {
             ...store.entities.admin,
@@ -363,16 +323,13 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         expect(screen.queryByText(text10PercentageState)).not.toBeInTheDocument();
         expect(screen.queryByText(notifyText, {exact: false})).not.toBeInTheDocument();
     });
 
-    it('should save preferences for the banner because we are over 10% and we don\'t have preferences', async () => {
+    it("should save preferences for the banner because we are over 10% and we don't have preferences", async () => {
         const store: GlobalState = JSON.parse(JSON.stringify(initialState));
 
         store.entities.admin = {
@@ -382,20 +339,19 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
             },
         };
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         await userEvent.click(screen.getByRole('button'));
 
         expect(savePreferences).toHaveBeenCalledTimes(1);
-        expect(savePreferences).toHaveBeenCalledWith(store.entities.users.profiles.current_user.id, [{
-            category: Preferences.OVERAGE_USERS_BANNER,
-            name: `error_overage_seats_${licenseId.substring(0, 8)}`,
-            user_id: store.entities.users.profiles.current_user.id,
-            value: 'Overage users banner watched',
-        }]);
+        expect(savePreferences).toHaveBeenCalledWith(store.entities.users.profiles.current_user.id, [
+            {
+                category: Preferences.OVERAGE_USERS_BANNER,
+                name: `error_overage_seats_${licenseId.substring(0, 8)}`,
+                user_id: store.entities.users.profiles.current_user.id,
+                value: 'Overage users banner watched',
+            },
+        ]);
     });
 
     it('gov sku sees overage notice but not a call to do true up', async () => {
@@ -413,10 +369,7 @@ describe('components/invitation_modal/overage_users_banner_notice', () => {
         };
         store.entities.general.license.IsGovSku = 'true';
 
-        renderWithContext(
-            <OverageUsersBannerNotice/>,
-            store,
-        );
+        renderWithContext(<OverageUsersBannerNotice />, store);
 
         screen.getByText(text10PercentageState);
         expect(screen.queryByText(notifyText)).not.toBeInTheDocument();

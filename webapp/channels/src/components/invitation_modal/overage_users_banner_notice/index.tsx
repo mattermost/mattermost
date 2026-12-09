@@ -46,13 +46,10 @@ const OverageUsersBannerNotice = () => {
     const currentUser = useSelector((state: GlobalState) => getCurrentUser(state));
     const overagePreferences = useSelector(getOverageBannerPreferences);
     const serverLimits = useSelector(getServerLimits);
-    const statsTotalUsers = ((stats ?? {})[StatTypes.TOTAL_USERS]) as number | undefined;
+    const statsTotalUsers = (stats ?? {})[StatTypes.TOTAL_USERS] as number | undefined;
     const activeUsers = serverLimits?.activeUserCount ?? statsTotalUsers ?? 0;
 
-    const {
-        isBetween5PercerntAnd10PercentPurchasedSeats,
-        isOver10PercerntPurchasedSeats,
-    } = calculateOverageUserActivated({
+    const {isBetween5PercerntAnd10PercentPurchasedSeats, isOver10PercerntPurchasedSeats} = calculateOverageUserActivated({
         activeUsers,
         seatsPurchased,
     });
@@ -63,21 +60,23 @@ const OverageUsersBannerNotice = () => {
     const overageByUsers = activeUsers - seatsPurchased;
     const isOverageState = overageByUsers > 0 && (isBetween5PercerntAnd10PercentPurchasedSeats || isOver10PercerntPurchasedSeats);
     const hasPermission = isAdmin && isOverageState && !isCloud;
-    const {
-        cta,
-    } = useExpandOverageUsersCheck();
+    const {cta} = useExpandOverageUsersCheck();
 
     if (!hasPermission || adminHasDismissed({overagePreferences, preferenceName})) {
         return null;
     }
 
     const handleDismiss = () => {
-        dispatch(savePreferences(currentUser.id, [{
-            category: Preferences.OVERAGE_USERS_BANNER,
-            name: preferenceName,
-            user_id: currentUser.id,
-            value: 'Overage users banner watched',
-        }]));
+        dispatch(
+            savePreferences(currentUser.id, [
+                {
+                    category: Preferences.OVERAGE_USERS_BANNER,
+                    name: preferenceName,
+                    user_id: currentUser.id,
+                    value: 'Overage users banner watched',
+                },
+            ]),
+        );
     };
 
     let message;
@@ -95,7 +94,7 @@ const OverageUsersBannerNotice = () => {
                                 className='overage_users_banner__button'
                                 href={LicenseLinks.CONTACT_SALES}
                             >
-                                <FormattedMessage {...cta}/>
+                                <FormattedMessage {...cta} />
                             </ExternalLink>
                         );
                     },

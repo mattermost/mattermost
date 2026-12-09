@@ -44,7 +44,9 @@ export default function DemoteToGuestModal({user, onExited, onSuccess, onError}:
     const message = (
         <FormattedMessage
             id='demote_to_user_modal.desc'
-            defaultMessage={'This action demotes the user {username} to a guest. It will restrict the user\'s ability to join public channels and interact with users outside of the channels they are currently members of. Are you sure you want to demote user {username} to guest?'}
+            defaultMessage={
+                "This action demotes the user {username} to a guest. It will restrict the user's ability to join public channels and interact with users outside of the channels they are currently members of. Are you sure you want to demote user {username} to guest?"
+            }
             values={{
                 username: user.username,
             }}

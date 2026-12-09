@@ -83,11 +83,13 @@ const AppsFormActionButton: React.FC<Props> = ({name, label, description, url, c
                         id={descriptionId}
                         className='apps-form-action-button__description'
                     >
-                        <Markdown message={description}/>
+                        <Markdown message={description} />
                     </div>
                     {button}
                 </div>
-            ) : button}
+            ) : (
+                button
+            )}
             {error && (
                 <div
                     className='error-text'

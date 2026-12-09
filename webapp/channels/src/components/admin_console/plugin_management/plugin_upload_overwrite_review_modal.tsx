@@ -92,9 +92,7 @@ const renderReviewMessage = (conflict: PluginInstallConflict | null) => {
             className={`PluginUploadOverwriteReview ${directionClassName}`}
             data-testid='plugin-upload-overwrite-review'
         >
-            <p className='PluginUploadOverwriteReview__message'>
-                {warningCopy}
-            </p>
+            <p className='PluginUploadOverwriteReview__message'>{warningCopy}</p>
             <dl className='PluginUploadOverwriteReview__details'>
                 {plugin && (
                     <>

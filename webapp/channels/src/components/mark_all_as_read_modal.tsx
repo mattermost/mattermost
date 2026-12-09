@@ -18,11 +18,7 @@ export type Props = {
     onHide?: () => void;
 };
 
-export default function MarkAllAsReadModal({
-    onConfirm,
-    onExited,
-    onHide,
-}: Props) {
+export default function MarkAllAsReadModal({onConfirm, onExited, onHide}: Props) {
     const [checked, setChecked] = useState(false);
 
     const title = (

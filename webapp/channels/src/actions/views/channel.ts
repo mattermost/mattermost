@@ -33,13 +33,7 @@ import {
     getCurrentChannelId,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getMostRecentPostIdInChannel, getPost} from 'mattermost-redux/selectors/entities/posts';
-import {
-    getCurrentRelativeTeamUrl,
-    getCurrentTeam,
-    getCurrentTeamId,
-    getRelativeTeamUrl,
-    getTeamsList,
-} from 'mattermost-redux/selectors/entities/teams';
+import {getCurrentRelativeTeamUrl, getCurrentTeam, getCurrentTeamId, getRelativeTeamUrl, getTeamsList} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId, getUserByUsername} from 'mattermost-redux/selectors/entities/users';
 import {makeAddLastViewAtToProfiles} from 'mattermost-redux/selectors/entities/utils';
 import {getChannelByName} from 'mattermost-redux/utils/channel_utils';
@@ -369,7 +363,7 @@ export interface LoadPostsReturnValue {
     moreToLoad: boolean;
 }
 
-export type CanLoadMorePosts = typeof PostRequestTypes[keyof typeof PostRequestTypes] | undefined;
+export type CanLoadMorePosts = (typeof PostRequestTypes)[keyof typeof PostRequestTypes] | undefined;
 
 export interface LoadPostsParameters {
     channelId: string;
@@ -378,12 +372,7 @@ export interface LoadPostsParameters {
     perPage: number;
 }
 
-export function loadPosts({
-    channelId,
-    postId,
-    type,
-    perPage,
-}: LoadPostsParameters): ThunkActionFunc<Promise<LoadPostsReturnValue>> {
+export function loadPosts({channelId, postId, type, perPage}: LoadPostsParameters): ThunkActionFunc<Promise<LoadPostsReturnValue>> {
     //type here can be BEFORE_ID or AFTER_ID
     return async (dispatch) => {
         dispatch({
@@ -402,11 +391,13 @@ export function loadPosts({
 
         const {data} = result;
 
-        const actions: AnyAction[] = [{
-            type: ActionTypes.LOADING_POSTS,
-            data: false,
-            channelId,
-        }];
+        const actions: AnyAction[] = [
+            {
+                type: ActionTypes.LOADING_POSTS,
+                data: false,
+                channelId,
+            },
+        ];
 
         if (result.error) {
             return {

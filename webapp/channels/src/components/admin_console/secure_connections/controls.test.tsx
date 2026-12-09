@@ -20,7 +20,7 @@ describe('ConnectionStatusLabel', () => {
     it('renders "Connection Pending" when site_url is pending', () => {
         const rc = {...baseRC, site_url: 'pending_https://siteurl'};
 
-        renderWithContext(<ConnectionStatusLabel rc={rc}/>);
+        renderWithContext(<ConnectionStatusLabel rc={rc} />);
 
         expect(screen.getByText('Connection Pending')).toBeInTheDocument();
     });
@@ -28,17 +28,17 @@ describe('ConnectionStatusLabel', () => {
     it('renders "Connected" when confirmed and last_ping_at is recent', () => {
         const rc = {...baseRC, last_ping_at: Date.now() - 5_000};
 
-        renderWithContext(<ConnectionStatusLabel rc={rc}/>);
+        renderWithContext(<ConnectionStatusLabel rc={rc} />);
 
         expect(screen.getByText('Connected')).toBeInTheDocument();
     });
 
     it('renders "Offline" with a last-ping tooltip when confirmed but last_ping_at is stale', async () => {
         jest.useFakeTimers();
-        const tenMinutesAgo = Date.now() - (10 * 60 * 1000);
+        const tenMinutesAgo = Date.now() - 10 * 60 * 1000;
         const rc = {...baseRC, last_ping_at: tenMinutesAgo};
 
-        renderWithContext(<ConnectionStatusLabel rc={rc}/>);
+        renderWithContext(<ConnectionStatusLabel rc={rc} />);
 
         expect(screen.getByText('Offline')).toBeInTheDocument();
 
@@ -54,7 +54,7 @@ describe('ConnectionStatusLabel', () => {
     it('renders "Offline" with no tooltip wrapper when last_ping_at is 0', async () => {
         jest.useFakeTimers();
 
-        renderWithContext(<ConnectionStatusLabel rc={baseRC}/>);
+        renderWithContext(<ConnectionStatusLabel rc={baseRC} />);
 
         expect(screen.getByText('Offline')).toBeInTheDocument();
 
@@ -74,7 +74,7 @@ describe('FormField', () => {
                 label='My label'
                 helpText='Some help text'
             >
-                <input data-testid='child-input'/>
+                <input data-testid='child-input' />
             </FormField>,
         );
 
@@ -86,7 +86,7 @@ describe('FormField', () => {
     it('omits the label and helpText when not provided', () => {
         renderWithContext(
             <FormField>
-                <input data-testid='child-input'/>
+                <input data-testid='child-input' />
             </FormField>,
         );
 

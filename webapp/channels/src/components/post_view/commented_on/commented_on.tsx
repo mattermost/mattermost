@@ -38,7 +38,7 @@ function CommentedOn({onCommentClick, rootId, enablePostUsernameOverride}: Props
         }
 
         const propOverrideName = ensureString(rootPost?.props.override_username);
-        return (propOverrideName && enablePostUsernameOverride ? propOverrideName : '');
+        return propOverrideName && enablePostUsernameOverride ? propOverrideName : '';
     }, [enablePostUsernameOverride, rootPost]);
 
     let message: React.ReactNode = '';
@@ -52,9 +52,7 @@ function CommentedOn({onCommentClick, rootId, enablePostUsernameOverride}: Props
     } else if (rootPost.message) {
         message = Utils.replaceHtmlEntities(rootPost.message);
     } else if (rootPost.file_ids && rootPost.file_ids.length > 0) {
-        message = (
-            <CommentedOnFilesMessage parentPostId={rootPost.id}/>
-        );
+        message = <CommentedOnFilesMessage parentPostId={rootPost.id} />;
     } else if (isMessageAttachmentArray(rootPost.props?.attachments) && rootPost.props.attachments.length > 0) {
         const attachment = rootPost.props.attachments[0];
         const webhookMessage = attachment.pretext || attachment.title || attachment.text || attachment.fallback || '';

@@ -18,11 +18,14 @@ interface Props {
 const BurnOnReadConfirmationModal = ({show, onConfirm, onCancel, loading = false, showCheckbox = false, isSenderDelete = false}: Props) => {
     const {formatMessage} = useIntl();
 
-    const handleConfirm = useCallback((checked: boolean) => {
-        if (!loading) {
-            onConfirm(checked);
-        }
-    }, [onConfirm, loading]);
+    const handleConfirm = useCallback(
+        (checked: boolean) => {
+            if (!loading) {
+                onConfirm(checked);
+            }
+        },
+        [onConfirm, loading],
+    );
 
     const handleCancel = useCallback(() => {
         if (!loading) {
@@ -35,25 +38,26 @@ const BurnOnReadConfirmationModal = ({show, onConfirm, onCancel, loading = false
         defaultMessage: 'Delete Message Now?',
     });
 
-    const message = isSenderDelete ?
-        formatMessage({
-            id: 'post.burn_on_read.confirmation_modal.body_sender',
-            defaultMessage: 'This message will be permanently deleted for all recipients right away. This action can\'t be undone. Are you sure you want to delete this message?',
-        }) :
-        formatMessage({
-            id: 'post.burn_on_read.confirmation_modal.body_receiver',
-            defaultMessage: 'This message will be permanently deleted for you right away and can\'t be undone.',
-        });
+    const message = isSenderDelete
+        ? formatMessage({
+              id: 'post.burn_on_read.confirmation_modal.body_sender',
+              defaultMessage:
+                  "This message will be permanently deleted for all recipients right away. This action can't be undone. Are you sure you want to delete this message?",
+          })
+        : formatMessage({
+              id: 'post.burn_on_read.confirmation_modal.body_receiver',
+              defaultMessage: "This message will be permanently deleted for you right away and can't be undone.",
+          });
 
-    const confirmButtonText = loading ?
-        formatMessage({
-            id: 'post.burn_on_read.confirmation_modal.deleting',
-            defaultMessage: 'Deleting...',
-        }) :
-        formatMessage({
-            id: 'post.burn_on_read.confirmation_modal.confirm',
-            defaultMessage: 'Delete Now',
-        });
+    const confirmButtonText = loading
+        ? formatMessage({
+              id: 'post.burn_on_read.confirmation_modal.deleting',
+              defaultMessage: 'Deleting...',
+          })
+        : formatMessage({
+              id: 'post.burn_on_read.confirmation_modal.confirm',
+              defaultMessage: 'Delete Now',
+          });
 
     const cancelButtonText = formatMessage({
         id: 'post.burn_on_read.confirmation_modal.cancel',

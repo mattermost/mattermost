@@ -22,7 +22,7 @@ const FeatureFlags: React.FC<Props> = (props: Props) => {
     if (flags) {
         settings = Object.keys(flags).map((ffKey) => (
             <tr key={ffKey}>
-                <td width='20px'/>
+                <td width='20px' />
                 <td className='whitespace--nowrap'>{ffKey}</td>
                 <td className='whitespace--nowrap'>{String(flags[ffKey])}</td>
             </tr>
@@ -32,7 +32,7 @@ const FeatureFlags: React.FC<Props> = (props: Props) => {
     return (
         <div className='wrapper--fixed'>
             <AdminHeader>
-                <FormattedMessage {...messages.title}/>
+                <FormattedMessage {...messages.title} />
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__content'>
@@ -40,18 +40,18 @@ const FeatureFlags: React.FC<Props> = (props: Props) => {
                         <div className='banner__content'>
                             <FormattedMessage
                                 id='admin.feature_flags.introBanner'
-                                defaultMessage={'The following feature flag values show the status of features enabled on this instance. The values are used for debugging purposes by the Mattermost support team.'}
+                                defaultMessage={
+                                    'The following feature flag values show the status of features enabled on this instance. The values are used for debugging purposes by the Mattermost support team.'
+                                }
                             />
                         </div>
                     </div>
                     <div className='job-table__panel'>
                         <div className='job-table__table job-table__table--full-height'>
-                            <table
-                                className='table'
-                            >
+                            <table className='table'>
                                 <thead>
                                     <tr>
-                                        <th/>
+                                        <th />
                                         <th>
                                             <FormattedMessage
                                                 id='admin.feature_flags.flag'
@@ -66,9 +66,7 @@ const FeatureFlags: React.FC<Props> = (props: Props) => {
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    {settings}
-                                </tbody>
+                                <tbody>{settings}</tbody>
                             </table>
                         </div>
                     </div>

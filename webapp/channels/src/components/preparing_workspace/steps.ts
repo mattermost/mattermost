@@ -21,27 +21,27 @@ export const Animations = {
     } as const,
 };
 
-export type AnimationReason = typeof Animations['Reasons'][keyof typeof Animations['Reasons']];
+export type AnimationReason = (typeof Animations)['Reasons'][keyof (typeof Animations)['Reasons']];
 
-export type WizardStep = typeof WizardSteps[keyof typeof WizardSteps];
+export type WizardStep = (typeof WizardSteps)[keyof typeof WizardSteps];
 
 export function mapAnimationReasonToClass(classPrefix: string, animationReason: AnimationReason): string {
     switch (animationReason) {
-    case Animations.Reasons.ExitToBefore:
-        return `${classPrefix}--exit-to-before`;
-    case Animations.Reasons.ExitToAfter:
-        return `${classPrefix}--exit-to-after`;
-    case Animations.Reasons.EnterFromAfter:
-        return `${classPrefix}--enter-from-after`;
-    case Animations.Reasons.EnterFromBefore:
-        return `${classPrefix}--enter-from-before`;
-    default:
-        return `${classPrefix}--enter-from-before`;
+        case Animations.Reasons.ExitToBefore:
+            return `${classPrefix}--exit-to-before`;
+        case Animations.Reasons.ExitToAfter:
+            return `${classPrefix}--exit-to-after`;
+        case Animations.Reasons.EnterFromAfter:
+            return `${classPrefix}--enter-from-after`;
+        case Animations.Reasons.EnterFromBefore:
+            return `${classPrefix}--enter-from-before`;
+        default:
+            return `${classPrefix}--enter-from-before`;
     }
 }
 
 type PluginNameMap = {
-    [Key in keyof Omit<Form['plugins'], 'skipped'>]: string
+    [Key in keyof Omit<Form['plugins'], 'skipped'>]: string;
 };
 export const PLUGIN_NAME_TO_ID_MAP: PluginNameMap = {
     github: 'github',
@@ -118,4 +118,3 @@ export type PreparingWorkspacePageProps = {
     previous?: React.ReactNode;
     show: boolean;
 };
-

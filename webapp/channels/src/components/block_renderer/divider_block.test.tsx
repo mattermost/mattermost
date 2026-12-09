@@ -12,7 +12,7 @@ describe('DividerBlock', () => {
     it('renders horizontal rule in column layout', () => {
         const {container} = renderWithContext(
             <MmBlocksChildLayoutContext.Provider value='column'>
-                <DividerBlock/>
+                <DividerBlock />
             </MmBlocksChildLayoutContext.Provider>,
         );
 
@@ -23,7 +23,7 @@ describe('DividerBlock', () => {
     it('renders vertical separator in row layout', () => {
         renderWithContext(
             <MmBlocksChildLayoutContext.Provider value='row'>
-                <DividerBlock/>
+                <DividerBlock />
             </MmBlocksChildLayoutContext.Provider>,
         );
 

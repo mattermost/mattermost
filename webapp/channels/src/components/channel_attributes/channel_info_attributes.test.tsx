@@ -31,9 +31,7 @@ jest.mock('mattermost-redux/actions/properties', () => ({
 let mockChannelPermissions: Record<string, boolean> = {};
 jest.mock('mattermost-redux/selectors/entities/roles', () => ({
     ...jest.requireActual('mattermost-redux/selectors/entities/roles'),
-    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => (
-        mockChannelPermissions[permission] ?? false
-    )),
+    haveIChannelPermission: jest.fn().mockImplementation((_state, _teamId, _channelId, permission) => mockChannelPermissions[permission] ?? false),
 }));
 
 const GROUP_ID = 'group1';
@@ -53,7 +51,10 @@ type FieldOptions = {
     attrs?: Record<string, unknown>;
 };
 
-function field(id: string, {required, editable, changePolicy, options, actions = ['display_label_info'], permissionValues = 'member', type = 'select', attrs = {}}: FieldOptions = {}): PropertyField {
+function field(
+    id: string,
+    {required, editable, changePolicy, options, actions = ['display_label_info'], permissionValues = 'member', type = 'select', attrs = {}}: FieldOptions = {},
+): PropertyField {
     return {
         id,
         group_id: GROUP_ID,
@@ -140,25 +141,19 @@ describe('ChannelInfoAttributes', () => {
     });
 
     test('renders a row for an attribute with a value', () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program')], [value('program', 'opt_program')]),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
         expect(screen.getByTestId('channelInfoAttributeRow-program')).toBeInTheDocument();
         expect(screen.getByTestId('attributeChip')).toHaveTextContent('VALUE_PROGRAM');
     });
 
     test('calls them Channel Attributes on a channel and Board Attributes on a board', () => {
-        const {unmount} = renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program')], [value('program', 'opt_program')]),
-        );
+        const {unmount} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
         expect(screen.getByText('Channel Attributes')).toBeInTheDocument();
         unmount();
 
         renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             mergeObjects(makeState([field('program')], [value('program', 'opt_program')]), boardChannelsState(CHANNEL_ID)),
         );
         expect(screen.getByText('Board Attributes')).toBeInTheDocument();
@@ -166,10 +161,7 @@ describe('ChannelInfoAttributes', () => {
     });
 
     test('renders a required attribute with no value as Not set', () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program', {required: true})], []),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true})], []));
 
         expect(screen.getByTestId('channelInfoAttributeRow-program')).toBeInTheDocument();
         expect(screen.getByText('Not set')).toBeInTheDocument();
@@ -180,10 +172,7 @@ describe('ChannelInfoAttributes', () => {
         const classification = field('classification', {required: true, type: 'rank'});
         delete classification.attrs!.display_name;
 
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([classification], []),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([classification], []));
 
         expect(screen.getByTestId('channelInfoAttributeRow-classification')).toBeInTheDocument();
         expect(screen.getByText('Classification')).toBeInTheDocument();
@@ -191,10 +180,7 @@ describe('ChannelInfoAttributes', () => {
     });
 
     test('omits an optional attribute with no value rather than showing an empty row', () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program')], []),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], []));
 
         // Reachable through Add Attribute instead, which is why the section itself
         // still renders for a user who may set it.
@@ -205,10 +191,7 @@ describe('ChannelInfoAttributes', () => {
     test('renders nothing at all when there is neither a row nor anything to add', () => {
         mockChannelPermissions = {};
 
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program', {permissionValues: 'admin'})], []),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {permissionValues: 'admin'})], []));
 
         expect(screen.queryByTestId('channelInfoAttributes')).not.toBeInTheDocument();
     });
@@ -217,7 +200,7 @@ describe('ChannelInfoAttributes', () => {
         // Hiding it would make a correctly configured channel look like one
         // missing a marking.
         renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             makeState([field('program', {editable: false})], [value('program', 'opt_program')]),
         );
 
@@ -226,19 +209,13 @@ describe('ChannelInfoAttributes', () => {
     });
 
     test('treats an attribute with no editable key as editable', () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program')], [value('program', 'opt_program')]),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
         expect(screen.queryByLabelText('This attribute cannot be changed after it is set')).not.toBeInTheDocument();
     });
 
     test('renders nothing when the feature flag is off', () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program')], [value('program', 'opt_program')], 'false'),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')], 'false'));
 
         expect(screen.queryByTestId('channelInfoAttributes')).not.toBeInTheDocument();
     });
@@ -247,7 +224,7 @@ describe('ChannelInfoAttributes', () => {
     // must not be able to hide an attribute from the people who administer it.
     test('renders an attribute designated only for the header, with its edit affordance', () => {
         renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             makeState([field('program', {actions: ['display_label_header']})], [value('program', 'opt_program')]),
         );
 
@@ -256,10 +233,7 @@ describe('ChannelInfoAttributes', () => {
     });
 
     test('renders an attribute with no display designation at all', () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            makeState([field('program', {actions: []})], [value('program', 'opt_program')]),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {actions: []})], [value('program', 'opt_program')]));
 
         expect(screen.getByTestId('channelInfoAttributeRow-program')).toBeInTheDocument();
     });
@@ -270,10 +244,7 @@ describe('ChannelInfoAttributes', () => {
         });
 
         test('sees the value but no way to change it, even on a member-tier field', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program')], [value('program', 'opt_program')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
             expect(screen.getByTestId('channelInfoAttributeRow-program')).toBeInTheDocument();
             expect(screen.queryByTestId('channelInfoAttributeEdit-program')).not.toBeInTheDocument();
@@ -283,10 +254,7 @@ describe('ChannelInfoAttributes', () => {
         // An unset required attribute is the admin's problem to fix; showing a
         // member an empty row they cannot fill only reads as a broken channel.
         test('is not shown a required attribute that is still unset', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {required: true})], []),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true})], []));
 
             expect(screen.queryByTestId('channelInfoAttributes')).not.toBeInTheDocument();
         });
@@ -294,10 +262,7 @@ describe('ChannelInfoAttributes', () => {
 
     describe('editing', () => {
         test('offers an edit affordance to a user with the setter tier', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program')], [value('program', 'opt_program')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
             expect(screen.getByTestId('channelInfoAttributeEdit-program')).toBeInTheDocument();
         });
@@ -306,7 +271,7 @@ describe('ChannelInfoAttributes', () => {
             mockChannelPermissions = {};
 
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('program', {permissionValues: 'admin'})], [value('program', 'opt_program')]),
             );
 
@@ -317,7 +282,7 @@ describe('ChannelInfoAttributes', () => {
             mockChannelPermissions = {read_channel: true};
 
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('program', {permissionValues: 'admin'})], [value('program', 'opt_program')]),
             );
 
@@ -329,10 +294,7 @@ describe('ChannelInfoAttributes', () => {
         // blocking it there would strand the channel as "Not set" forever — with
         // no way to fix it, since that is the documented retry path.
         test('still allows the first set of a locked attribute that was never filled', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {editable: false, required: true})], []),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {editable: false, required: true})], []));
 
             expect(screen.getByTestId('channelInfoAttributeEdit-program')).toBeInTheDocument();
             expect(screen.queryByLabelText('This attribute cannot be changed after it is set')).not.toBeInTheDocument();
@@ -340,7 +302,7 @@ describe('ChannelInfoAttributes', () => {
 
         test('never offers editing for a locked attribute, whatever the tier', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('program', {editable: false})], [value('program', 'opt_program')]),
             );
 
@@ -351,30 +313,19 @@ describe('ChannelInfoAttributes', () => {
         test('writes the selected value through the property API', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {required: true})], [value('program', null)]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true})], [value('program', null)]));
 
             // A required-but-unset row is the one reachable without a value.
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
             await userEvent.click(await screen.findByText('VALUE_PROGRAM'));
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'program', value: 'opt_program'}],
-            ));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: 'opt_program'}]));
         });
 
         test('clears a single-select value from the chip remove control with the keyboard', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program')], [value('program', 'opt_program')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
             await userEvent.tab();
             expect(screen.getByRole('button', {name: 'Edit Program'})).toHaveFocus();
@@ -383,22 +334,14 @@ describe('ChannelInfoAttributes', () => {
             expect(screen.getByRole('button', {name: 'Remove VALUE_PROGRAM'})).toHaveFocus();
             await userEvent.keyboard('{Enter}');
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'program', value: null}],
-            ));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: null}]));
             expect(patchSpy).toHaveBeenCalledTimes(1);
         });
 
         test('opens the menu via keyboard and selects an option', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {required: true})], [value('program', null)]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true})], [value('program', null)]));
 
             await userEvent.tab();
             const trigger = screen.getByRole('button', {name: 'Edit Program'});
@@ -409,19 +352,11 @@ describe('ChannelInfoAttributes', () => {
             expect(await screen.findByRole('menu', {name: 'Program'})).toBeInTheDocument();
             await userEvent.click(screen.getByText('VALUE_PROGRAM'));
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'program', value: 'opt_program'}],
-            ));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: 'opt_program'}]));
         });
 
         test('renders a remove control inside a single-select chip and no Clear menu item', async () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program')], [value('program', 'opt_program')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
             expect(screen.getByTestId('channelInfoAttributeEdit-program')).toHaveAccessibleName('Edit Program');
             expect(screen.getByTestId('channelInfoAttributeEdit-program')).toHaveTextContent('VALUE_PROGRAM');
@@ -436,27 +371,16 @@ describe('ChannelInfoAttributes', () => {
         test('clears a single-select value from the chip remove control', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program')], [value('program', 'opt_program')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
             await userEvent.click(screen.getByRole('button', {name: 'Remove VALUE_PROGRAM'}));
 
             expect(screen.queryByRole('menu', {name: 'Program'})).not.toBeInTheDocument();
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'program', value: null}],
-            ));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: null}]));
         });
 
         test('names a select editor with the attribute label, not the shared placeholder', async () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {required: true})], [value('program', null)]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true})], [value('program', null)]));
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
 
@@ -465,7 +389,7 @@ describe('ChannelInfoAttributes', () => {
 
         test('names a text editor with the attribute label, not the shared placeholder', async () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('note', {required: true, type: 'text'})], [value('note', null)]),
             );
 
@@ -478,7 +402,7 @@ describe('ChannelInfoAttributes', () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('note', {required: true, type: 'text'})], [value('note', null)]),
             );
 
@@ -490,21 +414,17 @@ describe('ChannelInfoAttributes', () => {
             await userEvent.type(input, 'x'.repeat(PROPERTY_TEXT_VALUE_MAX_LENGTH + 5));
             await userEvent.type(input, '{Enter}');
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'note', value: 'x'.repeat(PROPERTY_TEXT_VALUE_MAX_LENGTH)}],
-            ));
+            await waitFor(() =>
+                expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [
+                    {field_id: 'note', value: 'x'.repeat(PROPERTY_TEXT_VALUE_MAX_LENGTH)},
+                ]),
+            );
         });
 
         test('names the attribute when the write fails, and keeps the row', async () => {
             jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue(new Error('403'));
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {required: true})], [value('program', null)]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true})], [value('program', null)]));
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
             await userEvent.click(await screen.findByText('VALUE_PROGRAM'));
@@ -516,20 +436,24 @@ describe('ChannelInfoAttributes', () => {
         test('an earlier save resolving cannot clobber a later save still in flight', async () => {
             let resolveFirst: (value: Array<PropertyValue<unknown>>) => void = () => {};
             let resolveSecond: (value: Array<PropertyValue<unknown>>) => void = () => {};
-            const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
-                mockImplementationOnce(() => new Promise((resolve) => {
-                    resolveFirst = resolve;
-                })).
-                mockImplementationOnce(() => new Promise((resolve) => {
-                    resolveSecond = resolve;
-                }));
+            const patchSpy = jest
+                .spyOn(Client4, 'patchPropertyValues')
+                .mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            resolveFirst = resolve;
+                        }),
+                )
+                .mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            resolveSecond = resolve;
+                        }),
+                );
 
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState(
-                    [field('program', {required: true}), field('team', {required: true})],
-                    [value('program', null), value('team', null)],
-                ),
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
+                makeState([field('program', {required: true}), field('team', {required: true})], [value('program', null), value('team', null)]),
             );
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
@@ -558,12 +482,12 @@ describe('ChannelInfoAttributes', () => {
         // Channel Info stays mounted across a switch, so a row left open would
         // otherwise reappear open over a different channel's value.
         const state = makeState([field('program', {required: true})], []);
-        const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state);
+        const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, state);
 
         await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
         expect(await screen.findByRole('menu', {name: 'Program'})).toBeInTheDocument();
 
-        rerender(<ChannelInfoAttributes channelId='channel2'/>);
+        rerender(<ChannelInfoAttributes channelId='channel2' />);
 
         expect(screen.queryByRole('menu', {name: 'Program'})).not.toBeInTheDocument();
     });
@@ -571,7 +495,7 @@ describe('ChannelInfoAttributes', () => {
     describe('add attribute', () => {
         test('offers an optional unset attribute', async () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('shown', {required: true}), field('optional')], [value('shown', 'opt_shown')]),
             );
 
@@ -580,19 +504,13 @@ describe('ChannelInfoAttributes', () => {
         });
 
         test('does not offer an attribute that already has a value', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program')], [value('program', 'opt_program')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program')], [value('program', 'opt_program')]));
 
             expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
         });
 
         test('does not offer a required attribute, which is already listed', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {required: true})], []),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true})], []));
 
             expect(screen.queryByTestId('channelInfoAddAttributeButton')).not.toBeInTheDocument();
         });
@@ -601,7 +519,7 @@ describe('ChannelInfoAttributes', () => {
             mockChannelPermissions = {};
 
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('shown', {required: true}), field('optional', {permissionValues: 'admin'})], [value('shown', 'opt_shown')]),
             );
 
@@ -618,10 +536,7 @@ describe('ChannelInfoAttributes', () => {
         const rankField = (changePolicy: string) => field('level', {changePolicy, options: RANKS, type: 'rank'});
 
         test('raise_only offers only the rungs above the current one', async () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([rankField('raise_only')], [value('level', 'opt_mid')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([rankField('raise_only')], [value('level', 'opt_mid')]));
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
 
@@ -630,10 +545,7 @@ describe('ChannelInfoAttributes', () => {
         });
 
         test('lower_only is the mirror', async () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([rankField('lower_only')], [value('level', 'opt_mid')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([rankField('lower_only')], [value('level', 'opt_mid')]));
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
 
@@ -643,20 +555,14 @@ describe('ChannelInfoAttributes', () => {
 
         // Offering the editor here would open a dropdown with nothing in it.
         test('reads as locked at the top rung under raise_only', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([rankField('raise_only')], [value('level', 'opt_high')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([rankField('raise_only')], [value('level', 'opt_high')]));
 
             expect(screen.queryByTestId('channelInfoAttributeEdit-level')).not.toBeInTheDocument();
             expect(screen.getByLabelText('This attribute can only be raised, never lowered')).toBeInTheDocument();
         });
 
         test('names the rule that applies rather than a generic lock', () => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([rankField('lower_only')], [value('level', 'opt_low')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([rankField('lower_only')], [value('level', 'opt_low')]));
 
             expect(screen.getByLabelText('This attribute can only be lowered, never raised')).toBeInTheDocument();
         });
@@ -665,7 +571,7 @@ describe('ChannelInfoAttributes', () => {
         // The value is still there, and the server will refuse to replace it.
         test('a value that fails to render still counts as set', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('program', {editable: false})], [value('program', 'opt_deleted')]),
             );
 
@@ -688,10 +594,7 @@ describe('ChannelInfoAttributes', () => {
         ];
 
         test.each(ownership)('%s shows its value as a read-only chip behind a lock', (_name, attrs) => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {attrs})], [value('program', 'opt_program')]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {attrs})], [value('program', 'opt_program')]));
 
             expect(screen.getByTestId('attributeChip')).toHaveTextContent('VALUE_PROGRAM');
             expect(screen.getByLabelText(SOURCE_MANAGED_LOCK)).toBeInTheDocument();
@@ -702,7 +605,7 @@ describe('ChannelInfoAttributes', () => {
         // takes has to reach it, not just the plain select the other cases use.
         test.each(['select', 'multiselect', 'rank'] as const)('a %s attribute an integration owns has no editor', (type) => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState(
                     [field('program', {type, attrs: {protected: true, source_plugin_id: 'com.example.markings'}})],
                     [value('program', type === 'multiselect' ? ['opt_program'] : 'opt_program')],
@@ -717,10 +620,7 @@ describe('ChannelInfoAttributes', () => {
         // Unlike the change policy, the integration owns the value before there
         // is one, so the lock has to survive an empty row.
         test.each(ownership)('%s is locked and unfillable while still unset', (_name, attrs) => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {required: true, attrs})], []),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {required: true, attrs})], []));
 
             expect(screen.getByTestId('channelInfoAttributeUnset-program')).toBeInTheDocument();
             expect(screen.getByLabelText(SOURCE_MANAGED_LOCK)).toBeInTheDocument();
@@ -730,10 +630,7 @@ describe('ChannelInfoAttributes', () => {
         // A second, ordinary attribute keeps the menu itself on screen, so the
         // assertion is that this one entry is missing rather than the whole menu.
         test.each(ownership)('%s is not offered in the Add attribute menu', async (_name, attrs) => {
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([field('program', {attrs}), field('region')], []),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([field('program', {attrs}), field('region')], []));
 
             // Optional and unset, so it must not have leaked in as a locked empty
             // row either.
@@ -748,7 +645,7 @@ describe('ChannelInfoAttributes', () => {
         // Both reasons apply; the one the user cannot work around is the useful one.
         test('names the integration rather than the change policy when both would lock it', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState(
                     [field('program', {changePolicy: 'never', attrs: {protected: true, source_plugin_id: 'com.example.markings'}})],
                     [value('program', 'opt_program')],
@@ -761,7 +658,7 @@ describe('ChannelInfoAttributes', () => {
 
         test('a text attribute an integration owns renders as text with no editor to open', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState(
                     [field('program', {type: 'text', attrs: {protected: true, source_plugin_id: 'com.example.markings'}})],
                     [value('program', 'REL TO USA')],
@@ -778,7 +675,7 @@ describe('ChannelInfoAttributes', () => {
         // but left unreserved must keep its editor.
         test('leaves a plugin-created attribute that is not reserved editable', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('program', {attrs: {source_plugin_id: 'com.example.markings'}})], [value('program', 'opt_program')]),
             );
 
@@ -804,29 +701,20 @@ describe('ChannelInfoAttributes', () => {
         test('saves a picked option as an array of ids', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([graphProgram({required: true})], [value('program', null)]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([graphProgram({required: true})], [value('program', null)]));
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
             await userEvent.click(await screen.findByRole('menuitemcheckbox', {name: 'VALUE_PROGRAM'}));
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'program', value: ['opt_program']}],
-            ));
+            await waitFor(() =>
+                expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: ['opt_program']}]),
+            );
         });
 
         test('deselecting the only selected value saves null', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([graphProgram()], [value('program', ['opt_program'])]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([graphProgram()], [value('program', ['opt_program'])]));
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
             const option = await screen.findByRole('menuitemcheckbox', {name: 'VALUE_PROGRAM'});
@@ -834,17 +722,12 @@ describe('ChannelInfoAttributes', () => {
 
             await userEvent.click(option);
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'program', value: null}],
-            ));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: null}]));
         });
 
         test('offers an unset graph attribute in the Add attribute menu', async () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('shown', {required: true}), graphProgram()], [value('shown', 'opt_shown')]),
             );
 
@@ -855,7 +738,7 @@ describe('ChannelInfoAttributes', () => {
 
         test('a locked graph attribute renders the read-only chip and no picker', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([graphProgram({changePolicy: 'never'})], [value('program', ['opt_program'])]),
             );
 
@@ -874,7 +757,7 @@ describe('ChannelInfoAttributes', () => {
 
         test('a read-only multiselect renders one chip per value, not a joined list', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([multiField({changePolicy: 'never'})], [value('tags', ['opt_a', 'opt_b'])]),
             );
 
@@ -890,58 +773,36 @@ describe('ChannelInfoAttributes', () => {
         test('picking a second option adds a chip alongside the first', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([multiField()], [value('tags', ['opt_a'])]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([multiField()], [value('tags', ['opt_a'])]));
 
             await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-tags'));
             await userEvent.click(await screen.findByText('VALUE_B'));
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'tags', value: ['opt_a', 'opt_b']}],
-            ));
+            await waitFor(() =>
+                expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'tags', value: ['opt_a', 'opt_b']}]),
+            );
         });
 
         test('removing one chip keeps the other, without opening the menu', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([multiField()], [value('tags', ['opt_a', 'opt_b'])]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([multiField()], [value('tags', ['opt_a', 'opt_b'])]));
 
             await userEvent.click(screen.getByRole('button', {name: 'Remove VALUE_A'}));
 
             expect(screen.queryByRole('menu', {name: 'Tags'})).not.toBeInTheDocument();
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'tags', value: ['opt_b']}],
-            ));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'tags', value: ['opt_b']}]));
             expect(patchSpy).toHaveBeenCalledTimes(1);
         });
 
         test('removing the last chip saves null', async () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                makeState([multiField()], [value('tags', ['opt_a'])]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, makeState([multiField()], [value('tags', ['opt_a'])]));
 
             await userEvent.click(screen.getByRole('button', {name: 'Remove VALUE_A'}));
 
-            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'tags', value: null}],
-            ));
+            await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'tags', value: null}]));
         });
     });
 
@@ -961,7 +822,7 @@ describe('ChannelInfoAttributes', () => {
 
         test('offers no remove control on a set single-select value', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 requiredState([field('program', {required: true})], [value('program', 'opt_program')]),
             );
 
@@ -971,7 +832,7 @@ describe('ChannelInfoAttributes', () => {
 
         test('still offers the remove control while Required is off', () => {
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('program', {required: true})], [value('program', 'opt_program')]),
             );
 
@@ -980,17 +841,11 @@ describe('ChannelInfoAttributes', () => {
 
         test('keeps the last multiselect value but lets either of two go', () => {
             const tags = field('tags', {type: 'multiselect', options: multiOptions, required: true});
-            const {unmount} = renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                requiredState([tags], [value('tags', ['opt_a'])]),
-            );
+            const {unmount} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, requiredState([tags], [value('tags', ['opt_a'])]));
             expect(screen.queryByRole('button', {name: 'Remove VALUE_A'})).not.toBeInTheDocument();
             unmount();
 
-            renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-                requiredState([tags], [value('tags', ['opt_a', 'opt_b'])]),
-            );
+            renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, requiredState([tags], [value('tags', ['opt_a', 'opt_b'])]));
             expect(screen.getByRole('button', {name: 'Remove VALUE_A'})).toBeInTheDocument();
             expect(screen.getByRole('button', {name: 'Remove VALUE_B'})).toBeInTheDocument();
         });
@@ -999,7 +854,7 @@ describe('ChannelInfoAttributes', () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 requiredState([field('tags', {type: 'multiselect', options: multiOptions, required: true})], [value('tags', ['opt_a'])]),
             );
 
@@ -1013,7 +868,7 @@ describe('ChannelInfoAttributes', () => {
             const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').mockResolvedValue([]);
 
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 requiredState([field('note', {required: true, type: 'text'})], [value('note', 'hello')]),
             );
 
@@ -1035,7 +890,7 @@ describe('ChannelInfoAttributes', () => {
 
             // Required off: the remove control is offered, the server still refuses.
             renderWithContext(
-                <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                <ChannelInfoAttributes channelId={CHANNEL_ID} />,
                 makeState([field('program', {required: true})], [value('program', 'opt_program')]),
             );
 
@@ -1097,12 +952,7 @@ describe('ChannelInfoAttributes', () => {
                 await ref.current?.flush();
             });
 
-            expect(patchSpy).toHaveBeenCalledWith(
-                'access_control',
-                'channel',
-                CHANNEL_ID,
-                [{field_id: 'program', value: 'opt_program'}],
-            );
+            expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: 'opt_program'}]);
             expect(ref.current?.hasPendingChanges()).toBe(false);
             expect(onPendingChange).toHaveBeenLastCalledWith(false);
         });
@@ -1167,15 +1017,22 @@ describe('ChannelInfoAttributes', () => {
 describe('ChannelInfoAttributes missing required attributes', () => {
     const OTHER_CHANNEL_ID = 'channel2';
 
-    function loadedState(fields: PropertyField[], values: Array<PropertyValue<unknown>> = [], pending: {channelId: string; fieldId: string} | null = null, memberLoaded = true): DeepPartial<GlobalState> {
+    function loadedState(
+        fields: PropertyField[],
+        values: Array<PropertyValue<unknown>> = [],
+        pending: {channelId: string; fieldId: string} | null = null,
+        memberLoaded = true,
+    ): DeepPartial<GlobalState> {
         return mergeObjects(makeState(fields, values), {
             entities: {
                 general: {config: {FeatureFlagChannelAttributesRequired: 'true'}},
                 properties: {loadedValueTargets: {[CHANNEL_ID]: true}},
-                ...(memberLoaded ? {
-                    channels: {myMembers: {[CHANNEL_ID]: {channel_id: CHANNEL_ID, user_id: 'user1', roles: 'channel_user channel_admin'}}},
-                    roles: {roles: {channel_user: {name: 'channel_user', permissions: []}, channel_admin: {name: 'channel_admin', permissions: []}}},
-                } : {}),
+                ...(memberLoaded
+                    ? {
+                          channels: {myMembers: {[CHANNEL_ID]: {channel_id: CHANNEL_ID, user_id: 'user1', roles: 'channel_user channel_admin'}}},
+                          roles: {roles: {channel_user: {name: 'channel_user', permissions: []}, channel_admin: {name: 'channel_admin', permissions: []}}},
+                      }
+                    : {}),
             },
             views: {rhs: {pendingChannelAttributeEdit: pending}},
         } as DeepPartial<GlobalState>);
@@ -1193,10 +1050,7 @@ describe('ChannelInfoAttributes missing required attributes', () => {
     });
 
     test('a missing required select row shows a red label and a Select a value pill', () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            loadedState([field('program', {required: true})]),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, loadedState([field('program', {required: true})]));
 
         expect(screen.getByTestId('channelInfoAttributeMissing-program')).toHaveTextContent('Select a value');
         expect(screen.getByText('Program')).toHaveClass('ChannelInfoAttributes__label--missing');
@@ -1204,10 +1058,7 @@ describe('ChannelInfoAttributes missing required attributes', () => {
     });
 
     test('a missing required text row shows an Enter a value pill that opens the editor', async () => {
-        renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            loadedState([field('notes', {required: true, type: 'text', options: []})]),
-        );
+        renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, loadedState([field('notes', {required: true, type: 'text', options: []})]));
 
         expect(screen.getByTestId('channelInfoAttributeMissing-notes')).toHaveTextContent('Enter a value');
         await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-notes'));
@@ -1216,11 +1067,11 @@ describe('ChannelInfoAttributes missing required attributes', () => {
 
     test('a row with a value, an optional row and a row the viewer cannot set are not highlighted', () => {
         renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
-            loadedState([
-                field('program', {required: true}),
-                field('tempo', {required: true, permissionValues: 'sysadmin'}),
-            ], [value('program', 'opt_program')]),
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
+            loadedState(
+                [field('program', {required: true}), field('tempo', {required: true, permissionValues: 'sysadmin'})],
+                [value('program', 'opt_program')],
+            ),
         );
 
         expect(screen.queryByTestId('channelInfoAttributeMissing-program')).not.toBeInTheDocument();
@@ -1230,7 +1081,7 @@ describe('ChannelInfoAttributes missing required attributes', () => {
 
     test('a pending edit opens the select editor with focus inside it, scrolls to it and is cleared', async () => {
         const {store} = renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             loadedState([field('program', {required: true})], [], pendingFor('program')),
         );
 
@@ -1244,7 +1095,7 @@ describe('ChannelInfoAttributes missing required attributes', () => {
 
     test('a pending edit moves focus into a text editor', async () => {
         const {store} = renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             loadedState([field('notes', {required: true, type: 'text', options: []})], [], pendingFor('notes')),
         );
 
@@ -1254,7 +1105,7 @@ describe('ChannelInfoAttributes missing required attributes', () => {
 
     test('a pending edit for another channel opens nothing and is cleared', async () => {
         const {store} = renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             loadedState([field('program', {required: true})], [], pendingFor('program', OTHER_CHANNEL_ID)),
         );
 
@@ -1272,11 +1123,11 @@ describe('ChannelInfoAttributes missing required attributes', () => {
                 properties: {loadedValueTargets: {[OTHER_CHANNEL_ID]: true}},
             },
         } as DeepPartial<GlobalState>);
-        const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID}/>, state);
+        const {rerender} = renderWithContext(<ChannelInfoAttributes channelId={CHANNEL_ID} />, state);
 
         expect(await screen.findByRole('menu', {name: 'Program'})).toBeInTheDocument();
 
-        rerender(<ChannelInfoAttributes channelId={OTHER_CHANNEL_ID}/>);
+        rerender(<ChannelInfoAttributes channelId={OTHER_CHANNEL_ID} />);
 
         expect(await screen.findByTestId('channelInfoAttributeEdit-program')).toBeInTheDocument();
         await waitFor(() => expect(screen.queryByRole('menu', {name: 'Program'})).not.toBeInTheDocument());
@@ -1284,7 +1135,7 @@ describe('ChannelInfoAttributes missing required attributes', () => {
 
     test('a pending edit for a row the viewer cannot edit opens nothing and is cleared', async () => {
         const {store} = renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             loadedState([field('program', {required: true}), field('tempo', {required: true, permissionValues: 'sysadmin'})], [], pendingFor('tempo')),
         );
 
@@ -1307,7 +1158,7 @@ describe('ChannelInfoAttributes missing required attributes', () => {
 
     test('a pending edit waits for the member and roles to load, then opens the editor and clears', async () => {
         const {store} = renderWithContext(
-            <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+            <ChannelInfoAttributes channelId={CHANNEL_ID} />,
             loadedState([field('program', {required: true})], [], pendingFor('program'), false),
         );
 
@@ -1316,8 +1167,17 @@ describe('ChannelInfoAttributes missing required attributes', () => {
         expect(store.getState().views.rhs.pendingChannelAttributeEdit).toEqual(pendingFor('program'));
 
         act(() => {
-            store.dispatch({type: RoleTypes.RECEIVED_ROLES, data: [{name: 'channel_user', permissions: []}, {name: 'channel_admin', permissions: []}]});
-            store.dispatch({type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER, data: {channel_id: CHANNEL_ID, user_id: 'user1', roles: 'channel_user channel_admin'}});
+            store.dispatch({
+                type: RoleTypes.RECEIVED_ROLES,
+                data: [
+                    {name: 'channel_user', permissions: []},
+                    {name: 'channel_admin', permissions: []},
+                ],
+            });
+            store.dispatch({
+                type: ChannelTypes.RECEIVED_MY_CHANNEL_MEMBER,
+                data: {channel_id: CHANNEL_ID, user_id: 'user1', roles: 'channel_user channel_admin'},
+            });
         });
 
         expect(await screen.findByRole('menu', {name: 'Program'})).toBeInTheDocument();

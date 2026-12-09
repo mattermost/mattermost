@@ -3,26 +3,20 @@
 
 import React from 'react';
 
-import {
-    renderWithContext,
-    screen,
-    fireEvent,
-    act,
-    userEvent,
-} from 'tests/react_testing_utils';
+import {renderWithContext, screen, fireEvent, act, userEvent} from 'tests/react_testing_utils';
 
 import NewSearch from './new_search';
 
 const mockDispatch = jest.fn();
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useDispatch: () => mockDispatch,
 }));
 
 describe('components/new_search/NewSearch', () => {
     test('should open the search box on click search', async () => {
-        renderWithContext(<NewSearch/>);
+        renderWithContext(<NewSearch />);
         expect(screen.queryByText('Messages')).not.toBeInTheDocument();
 
         await userEvent.click(screen.getByText('Search'));
@@ -31,7 +25,7 @@ describe('components/new_search/NewSearch', () => {
     });
 
     test('should open the search box when pressing any key differnt than tab', async () => {
-        renderWithContext(<NewSearch/>);
+        renderWithContext(<NewSearch />);
         expect(screen.queryByText('Messages')).not.toBeInTheDocument();
 
         act(() => {
@@ -46,7 +40,12 @@ describe('components/new_search/NewSearch', () => {
     });
 
     test('should close the search box on click outside the searchbox', async () => {
-        renderWithContext(<div><NewSearch/>{'Outside'}</div>);
+        renderWithContext(
+            <div>
+                <NewSearch />
+                {'Outside'}
+            </div>,
+        );
 
         expect(screen.queryByText('Messages')).not.toBeInTheDocument();
 
@@ -60,7 +59,7 @@ describe('components/new_search/NewSearch', () => {
     });
 
     test('should close the search box on Esc key is pressed', async () => {
-        renderWithContext(<NewSearch/>);
+        renderWithContext(<NewSearch />);
 
         expect(screen.queryByText('Messages')).not.toBeInTheDocument();
 
@@ -74,7 +73,7 @@ describe('components/new_search/NewSearch', () => {
     });
 
     test('should close on search after calling dispatch', async () => {
-        renderWithContext(<NewSearch/>);
+        renderWithContext(<NewSearch />);
 
         expect(screen.queryByText('Messages')).not.toBeInTheDocument();
 
@@ -92,15 +91,17 @@ describe('components/new_search/NewSearch', () => {
     });
 
     test('should open the search ctrl+shift+f is press on web app', async () => {
-        renderWithContext(<div><NewSearch/>{'Outside'}</div>);
+        renderWithContext(
+            <div>
+                <NewSearch />
+                {'Outside'}
+            </div>,
+        );
 
         expect(screen.queryByText('Messages')).not.toBeInTheDocument();
 
         // Trigger global keyboard shortcut (Ctrl+Shift+F) to open search from any element - fireEvent used because userEvent.keyboard requires element focus
-        await act(() => fireEvent.keyDown(
-            screen.getByText('Outside'),
-            {key: 'f', code: 'KeyF', keyCode: 70, charCode: 70, ctrlKey: true, shiftKey: true},
-        ));
+        await act(() => fireEvent.keyDown(screen.getByText('Outside'), {key: 'f', code: 'KeyF', keyCode: 70, charCode: 70, ctrlKey: true, shiftKey: true}));
 
         expect(screen.getByText('Messages')).toBeInTheDocument();
     });

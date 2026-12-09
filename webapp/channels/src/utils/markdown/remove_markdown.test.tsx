@@ -151,15 +151,13 @@ describe('stripMarkdown', () => {
         },
         {
             description: 'tablerow:)',
-            inputText: 'Markdown | Less | Pretty\n' +
-            '--- | --- | ---\n' +
-            '*Still* | `renders` | **nicely**\n' +
-            '1 | 2 | 3\n',
+            inputText: 'Markdown | Less | Pretty\n' + '--- | --- | ---\n' + '*Still* | `renders` | **nicely**\n' + '1 | 2 | 3\n',
             outputText: '',
         },
         {
             description: 'table:',
-            inputText: '| Tables        | Are           | Cool  |\n' +
+            inputText:
+                '| Tables        | Are           | Cool  |\n' +
                 '| ------------- |:-------------:| -----:|\n' +
                 '| col 3 is      | right-aligned | $1600 |\n' +
                 '| col 2 is      | centered      |   $12 |\n' +
@@ -233,8 +231,8 @@ describe('stripMarkdown', () => {
         },
         {
             description: 'text: &#39; entity',
-            inputText: 'he\'s out',
-            outputText: 'he\'s out',
+            inputText: "he's out",
+            outputText: "he's out",
         },
         {
             description: 'text: &quot; entity',
@@ -390,14 +388,16 @@ describe('stripMarkdown', () => {
         },
         {
             description: 'text: node',
-            inputText: (<div/>),
-            outputText: (<div/>),
+            inputText: <div />,
+            outputText: <div />,
         },
     ];
 
-    testCases.forEach((testCase) => test(testCase.description, () => {
-        expect(stripMarkdown(testCase.inputText as any)).toEqual(testCase.outputText);
-    }));
+    testCases.forEach((testCase) =>
+        test(testCase.description, () => {
+            expect(stripMarkdown(testCase.inputText as any)).toEqual(testCase.outputText);
+        }),
+    );
 });
 
 describe('RemoveMarkdown', () => {

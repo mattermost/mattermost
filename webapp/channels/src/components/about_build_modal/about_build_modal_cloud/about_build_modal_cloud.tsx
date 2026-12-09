@@ -81,11 +81,13 @@ export default function AboutBuildModalCloud(props: Props) {
             <Modal.Body>
                 <div className='about-modal__content'>
                     <div className='about-modal__logo'>
-                        <MattermostLogo/>
+                        <MattermostLogo />
                     </div>
                     <div>
                         <h3 className='about-modal__title'>
-                            <strong>{'Mattermost'} {title}</strong>
+                            <strong>
+                                {'Mattermost'} {title}
+                            </strong>
                         </h3>
                         <p className='subtitle'>{subTitle}</p>
                         <div className='description'>
@@ -140,7 +142,7 @@ export default function AboutBuildModalCloud(props: Props) {
                             </div>
                         </div>
                     </div>
-                    <div/>
+                    <div />
                 </div>
                 <div className='about-modal__hash'>
                     <p>
@@ -149,7 +151,7 @@ export default function AboutBuildModalCloud(props: Props) {
                             defaultMessage='Build Hash:'
                         />
                         {config.BuildHash}
-                        <br/>
+                        <br />
                         <FormattedMessage
                             id='about.hashee'
                             defaultMessage='EE Build Hash:'

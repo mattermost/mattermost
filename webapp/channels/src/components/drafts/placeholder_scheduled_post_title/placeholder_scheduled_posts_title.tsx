@@ -13,11 +13,7 @@ type Props = {
 export default function PlaceholderScheduledPostsTitle({type}: Props) {
     let title;
 
-    const icon = (
-        <i
-            className='icon icon-pencil-outline'
-        />
-    );
+    const icon = <i className='icon icon-pencil-outline' />;
 
     const tooltipText = (
         <FormattedMessage
@@ -49,12 +45,8 @@ export default function PlaceholderScheduledPostsTitle({type}: Props) {
     }
 
     return (
-        <WithTooltip
-            title={tooltipText}
-        >
-            <div>
-                {title}
-            </div>
+        <WithTooltip title={tooltipText}>
+            <div>{title}</div>
         </WithTooltip>
     );
 }

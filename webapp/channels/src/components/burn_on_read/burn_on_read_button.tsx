@@ -12,7 +12,6 @@ import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import DisabledReasonTooltip from 'components/common/disabled_reason_tooltip';
 
 type Props = {
-
     // Whether Burn-on-Read mode is currently enabled for the draft
     enabled: boolean;
 
@@ -38,12 +37,10 @@ const BurnOnReadButton = ({enabled, onToggle, disabled, durationMinutes, blocked
         onToggle(!enabled);
     };
 
-    const tooltipTitle = formatMessage(
-        {
-            id: 'burn_on_read.button.tooltip.title',
-            defaultMessage: 'Burn-on-read',
-        },
-    );
+    const tooltipTitle = formatMessage({
+        id: 'burn_on_read.button.tooltip.title',
+        defaultMessage: 'Burn-on-read',
+    });
 
     const tooltipHint = formatMessage(
         {
@@ -63,11 +60,7 @@ const BurnOnReadButton = ({enabled, onToggle, disabled, durationMinutes, blocked
             disabled={disabled || Boolean(blockedReason)}
             aria-label={blockedReason ? `${tooltipTitle}: ${blockedReason}` : tooltipMessage}
             onClick={handleClick}
-            icon={
-                <Icon
-                    glyph={<FireIcon color='currentColor'/>}
-                />
-            }
+            icon={<Icon glyph={<FireIcon color='currentColor' />} />}
         />
     );
 

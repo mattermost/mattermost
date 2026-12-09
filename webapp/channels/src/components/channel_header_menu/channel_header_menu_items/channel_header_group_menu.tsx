@@ -6,10 +6,7 @@ import React from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
-import {
-    ChevronRightIcon,
-    CogOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {ChevronRightIcon, CogOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 
@@ -49,7 +46,17 @@ interface Props extends Menu.FirstMenuItemProps {
     isChannelAutotranslated: boolean;
 }
 
-const ChannelHeaderGroupMenu = ({channel, user, isMuted, isMobile, isFavorite, pluginItems, isChannelBookmarksEnabled, isChannelAutotranslated, ...rest}: Props) => {
+const ChannelHeaderGroupMenu = ({
+    channel,
+    user,
+    isMuted,
+    isMobile,
+    isFavorite,
+    pluginItems,
+    isChannelBookmarksEnabled,
+    isChannelAutotranslated,
+    ...rest
+}: Props) => {
     const isGroupConstrained = channel?.group_constrained === true;
     const isArchived = channel.delete_at !== 0;
     const {formatMessage} = useIntl();
@@ -72,39 +79,31 @@ const ChannelHeaderGroupMenu = ({channel, user, isMuted, isMobile, isFavorite, p
                         channelID={channel.id}
                         isFavorite={isFavorite}
                     />
-                    <MenuItemViewPinnedPosts
-                        channelID={channel.id}
-                    />
+                    <MenuItemViewPinnedPosts channelID={channel.id} />
                 </>
             )}
             {!isArchived && (
                 <>
-                    {(
+                    {
                         <MenuItemNotification
                             user={user}
                             channel={channel}
                         />
-                    )}
+                    }
                     {canAccessChannelSettingsForChannel ? (
                         <>
-                            <MenuItemChannelSettings
-                                channel={channel}
-                            />
-                            {(!isGroupConstrained && !isGuest(user.roles)) && (
-                                <MenuItemConvertToPrivate
-                                    channel={channel}
-                                />
-                            )}
+                            <MenuItemChannelSettings channel={channel} />
+                            {!isGroupConstrained && !isGuest(user.roles) && <MenuItemConvertToPrivate channel={channel} />}
                         </>
                     ) : (
                         <>
-                            {(isGuest(user.roles)) && (
+                            {isGuest(user.roles) && (
                                 <EditConversationHeader
-                                    leadingElement={<CogOutlineIcon size='18px'/>}
+                                    leadingElement={<CogOutlineIcon size='18px' />}
                                     channel={channel}
                                 />
                             )}
-                            {(!isGroupConstrained && !isGuest(user.roles)) && (
+                            {!isGroupConstrained && !isGuest(user.roles) && (
                                 <Menu.SubMenu
                                     id={'channelSettings'}
                                     labels={
@@ -113,35 +112,23 @@ const ChannelHeaderGroupMenu = ({channel, user, isMuted, isMobile, isFavorite, p
                                             defaultMessage='Settings'
                                         />
                                     }
-                                    leadingElement={<CogOutlineIcon size={18}/>}
-                                    trailingElements={<ChevronRightIcon size={16}/>}
+                                    leadingElement={<CogOutlineIcon size={18} />}
+                                    trailingElements={<ChevronRightIcon size={16} />}
                                     menuId={'channelSettings-menu'}
                                     menuAriaLabel={formatMessage({id: 'channel_header.settings', defaultMessage: 'Settings'})}
                                 >
-                                    <EditConversationHeader
-                                        channel={channel}
-                                    />
-                                    <MenuItemConvertToPrivate
-                                        channel={channel}
-                                    />
+                                    <EditConversationHeader channel={channel} />
+                                    <MenuItemConvertToPrivate channel={channel} />
                                 </Menu.SubMenu>
                             )}
                         </>
                     )}
                 </>
             )}
-            {isChannelAutotranslated && (
-                <MenuItemAutotranslation
-                    channel={channel}
-                />
-            )}
-            {!isArchived && !isGuest(user.roles) && isChannelBookmarksEnabled && (
-                <MenuItemChannelBookmarks
-                    channel={channel}
-                />
-            )}
-            <Menu.Separator/>
-            {(!isArchived && !isGroupConstrained) && (
+            {isChannelAutotranslated && <MenuItemAutotranslation channel={channel} />}
+            {!isArchived && !isGuest(user.roles) && isChannelBookmarksEnabled && <MenuItemChannelBookmarks channel={channel} />}
+            <Menu.Separator />
+            {!isArchived && !isGroupConstrained && (
                 <ChannelPermissionGate
                     channelId={channel.id}
                     teamId={channel.team_id}
@@ -157,14 +144,12 @@ const ChannelHeaderGroupMenu = ({channel, user, isMuted, isMobile, isFavorite, p
                             />
                         }
                     />
-                    <Menu.Separator/>
+                    <Menu.Separator />
                 </ChannelPermissionGate>
             )}
-            <ChannelMoveToSubMenu channel={channel}/>
-            {!isMobile && (
-                <MenuItemPluginItems pluginItems={pluginItems}/>
-            )}
-            <Menu.Separator/>
+            <ChannelMoveToSubMenu channel={channel} />
+            {!isMobile && <MenuItemPluginItems pluginItems={pluginItems} />}
+            <Menu.Separator />
             <CloseMessage
                 currentUserID={user.id}
                 channel={channel}

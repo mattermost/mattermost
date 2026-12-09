@@ -13,7 +13,11 @@ import {ActionTypes} from 'utils/constants';
 
 import type {GlobalState, ActionFunc, ActionFuncAsync} from 'types/store';
 
-export function logPluginLoadFailure(manifest: PluginManifest, reason: 'load' | 'execution' | 'initialization' | 'timeout', error: unknown): ActionFuncAsync<boolean> {
+export function logPluginLoadFailure(
+    manifest: PluginManifest,
+    reason: 'load' | 'execution' | 'initialization' | 'timeout',
+    error: unknown,
+): ActionFuncAsync<boolean> {
     return async () => {
         try {
             // Sample 5% of failures to limit reports from clients loading the same plugin.

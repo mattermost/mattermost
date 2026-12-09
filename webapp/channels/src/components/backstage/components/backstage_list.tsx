@@ -37,11 +37,11 @@ type Props = {
 };
 
 const getPaging = (remainingProps: Props, childCount: number, hasFilter: boolean) => {
-    const page = (hasFilter || !remainingProps.page) ? 0 : remainingProps.page;
-    const pageSize = (hasFilter || !remainingProps.pageSize) ? childCount : remainingProps.pageSize;
-    const total = (hasFilter || !remainingProps.total) ? childCount : remainingProps.total;
+    const page = hasFilter || !remainingProps.page ? 0 : remainingProps.page;
+    const pageSize = hasFilter || !remainingProps.pageSize ? childCount : remainingProps.pageSize;
+    const total = hasFilter || !remainingProps.total ? childCount : remainingProps.total;
 
-    let startCount = (page * pageSize) + 1;
+    let startCount = page * pageSize + 1;
     let endCount = (page + 1) * pageSize;
     endCount = endCount > total ? total : endCount;
     if (endCount === 0) {
@@ -71,11 +71,7 @@ const BackstageList = (remainingProps: Props) => {
     let children = [];
     let childCount = 0;
     if (remainingProps.loading) {
-        children = [
-            <LoadingScreen
-                key='loading'
-            />,
-        ];
+        children = [<LoadingScreen key='loading' />];
     } else {
         let hasChildren = true;
         if (typeof remainingProps.children === 'function') {
@@ -89,31 +85,41 @@ const BackstageList = (remainingProps: Props) => {
         if (children.length === 0 || !hasChildren) {
             if (!filterLowered) {
                 if (remainingProps.emptyText) {
-                    children = [(
+                    children = [
                         <EmptyState
                             key='emptyText'
                             className='backstage-list__emptyState'
-                            illustration={remainingProps.emptyIllustration ? {
-                                'aria-label': '',
-                                children: remainingProps.emptyIllustration,
-                            } : undefined}
+                            illustration={
+                                remainingProps.emptyIllustration
+                                    ? {
+                                          'aria-label': '',
+                                          children: remainingProps.emptyIllustration,
+                                      }
+                                    : undefined
+                            }
                             title={remainingProps.emptyText}
-                        />
-                    )];
+                        />,
+                    ];
                 }
             } else if (remainingProps.emptyTextSearch) {
-                children = [(
+                children = [
                     <EmptyState
                         key='emptyTextSearch'
                         id='emptySearchResultsMessage'
                         className='backstage-list__emptyState'
-                        illustration={remainingProps.emptyIllustration ? {
-                            'aria-label': '',
-                            children: remainingProps.emptyIllustration,
-                        } : undefined}
-                        title={React.cloneElement(remainingProps.emptyTextSearch, {values: {...remainingProps.emptyTextSearch.props.values, searchTerm: filterLowered}})}
-                    />
-                )];
+                        illustration={
+                            remainingProps.emptyIllustration
+                                ? {
+                                      'aria-label': '',
+                                      children: remainingProps.emptyIllustration,
+                                  }
+                                : undefined
+                        }
+                        title={React.cloneElement(remainingProps.emptyTextSearch, {
+                            values: {...remainingProps.emptyTextSearch.props.values, searchTerm: filterLowered},
+                        })}
+                    />,
+                ];
             }
         } else {
             childCount = children.length;
@@ -131,9 +137,7 @@ const BackstageList = (remainingProps: Props) => {
                 id={remainingProps.addButtonId}
             >
                 <Link to={addLinkPath}>
-                    <span>
-                        {remainingProps.addText}
-                    </span>
+                    <span>{remainingProps.addText}</span>
                 </Link>
             </Button>
         );
@@ -155,15 +159,13 @@ const BackstageList = (remainingProps: Props) => {
     return (
         <div className='backstage-content'>
             <div className='backstage-header'>
-                <h1>
-                    {remainingProps.header}
-                </h1>
+                <h1>{remainingProps.header}</h1>
                 {addLink}
             </div>
             {remainingProps.error}
             <div className='backstage-filters'>
                 <div className='backstage-filter__search'>
-                    <SearchIcon/>
+                    <SearchIcon />
                     <input
                         type='search'
                         className='form-control'
@@ -174,12 +176,8 @@ const BackstageList = (remainingProps: Props) => {
                     />
                 </div>
             </div>
-            <span className='backstage-list__help'>
-                {remainingProps.helpText}
-            </span>
-            <div className='backstage-list'>
-                {childrenToDisplay}
-            </div>
+            <span className='backstage-list__help'>{remainingProps.helpText}</span>
+            <div className='backstage-list'>{childrenToDisplay}</div>
             {!remainingProps.hideFooter && (
                 <div className='backstage-footer'>
                     <div className='backstage-footer__cell'>

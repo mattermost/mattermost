@@ -21,12 +21,7 @@ type Props = {
     numChannels: number;
 };
 
-const MarkAsUnreadItem = ({
-    id,
-    handleViewCategory,
-    numChannels,
-    ...otherProps
-}: Props) => {
+const MarkAsUnreadItem = ({id, handleViewCategory, numChannels, ...otherProps}: Props) => {
     const dispatch = useDispatch();
 
     const onClick = useCallback(() => {
@@ -39,14 +34,16 @@ const MarkAsUnreadItem = ({
             return;
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.DELETE_CATEGORY,
-            dialogType: MarkAsReadConfirmModal,
-            dialogProps: {
-                handleConfirm: handleViewCategory,
-                numChannels,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.DELETE_CATEGORY,
+                dialogType: MarkAsReadConfirmModal,
+                dialogProps: {
+                    handleConfirm: handleViewCategory,
+                    numChannels,
+                },
+            }),
+        );
     }, [dispatch, handleViewCategory, numChannels]);
 
     return (
@@ -54,13 +51,13 @@ const MarkAsUnreadItem = ({
             id={`view-${id}`}
             onClick={onClick}
             aria-haspopup={numChannels > 1}
-            leadingElement={<MarkAsUnreadIcon size={18}/>}
-            labels={(
+            leadingElement={<MarkAsUnreadIcon size={18} />}
+            labels={
                 <FormattedMessage
                     id='sidebar_left.sidebar_category_menu.viewCategory'
                     defaultMessage='Mark category as read'
                 />
-            )}
+            }
             {...otherProps}
         />
     );

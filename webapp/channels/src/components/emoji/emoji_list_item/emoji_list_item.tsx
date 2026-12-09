@@ -28,9 +28,7 @@ const DELETE_PERMISSION = [Permissions.DELETE_EMOJIS];
 const DELETE_OTHER_PERMISSION = [Permissions.DELETE_OTHERS_EMOJIS];
 
 const EmojiListItem = ({
-    actions: {
-        deleteCustomEmoji,
-    },
+    actions: {deleteCustomEmoji},
     onDelete,
     emoji = {} as CustomEmoji,
     creatorUsername,
@@ -56,20 +54,14 @@ const EmojiListItem = ({
         displayName += ' (@' + creatorUsername + ')';
     }
 
-    let deleteButton = <DeleteEmojiButton onDelete={handleDelete}/>;
+    let deleteButton = <DeleteEmojiButton onDelete={handleDelete} />;
 
     if (emoji.creator_id === currentUserId) {
-        deleteButton = (
-            <AnyTeamPermissionGate permissions={DELETE_PERMISSION}>
-                {deleteButton}
-            </AnyTeamPermissionGate>
-        );
+        deleteButton = <AnyTeamPermissionGate permissions={DELETE_PERMISSION}>{deleteButton}</AnyTeamPermissionGate>;
     } else {
         deleteButton = (
             <AnyTeamPermissionGate permissions={DELETE_PERMISSION}>
-                <AnyTeamPermissionGate permissions={DELETE_OTHER_PERMISSION}>
-                    {deleteButton}
-                </AnyTeamPermissionGate>
+                <AnyTeamPermissionGate permissions={DELETE_OTHER_PERMISSION}>{deleteButton}</AnyTeamPermissionGate>
             </AnyTeamPermissionGate>
         );
     }

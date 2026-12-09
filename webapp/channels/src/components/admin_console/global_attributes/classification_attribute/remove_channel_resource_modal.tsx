@@ -30,19 +30,21 @@ export const useChannelResourceRemove = () => {
 
     const promptRemove = () => {
         return new Promise<boolean>((resolve) => {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.CHANNEL_RESOURCE_REMOVE,
-                dialogType: RemoveChannelResourceModal,
-                dialogProps: {
-                    onConfirm: () => resolve(true),
-                    onCancel: () => resolve(false),
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.CHANNEL_RESOURCE_REMOVE,
+                    dialogType: RemoveChannelResourceModal,
+                    dialogProps: {
+                        onConfirm: () => resolve(true),
+                        onCancel: () => resolve(false),
 
-                    // Escape and a backdrop click call neither of the above, only
-                    // this -- without it the promise never settles and the caller
-                    // hangs waiting on a dismissal that already happened.
-                    onExited: () => resolve(false),
-                },
-            }));
+                        // Escape and a backdrop click call neither of the above, only
+                        // this -- without it the promise never settles and the caller
+                        // hangs waiting on a dismissal that already happened.
+                        onExited: () => resolve(false),
+                    },
+                }),
+            );
         });
     };
 
@@ -63,7 +65,7 @@ function RemoveChannelResourceModal({onConfirm, onCancel, onExited}: Props) {
             compassDesign={true}
             dataTestId='removeChannelResourceModal'
         >
-            <FormattedMessage {...messages.body}/>
+            <FormattedMessage {...messages.body} />
         </GenericModal>
     );
 }

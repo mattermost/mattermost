@@ -54,7 +54,14 @@ function SingleChannelGuestLimitBanner(props: Props) {
     const singleChannelGuestCount = serverLimits?.singleChannelGuestCount ?? 0;
     const singleChannelGuestLimit = serverLimits?.singleChannelGuestLimit ?? 0;
 
-    if (!props.userIsAdmin || isDismissed || isEntrySku || !guestAccountsEnabled || singleChannelGuestLimit === 0 || singleChannelGuestCount <= singleChannelGuestLimit) {
+    if (
+        !props.userIsAdmin ||
+        isDismissed ||
+        isEntrySku ||
+        !guestAccountsEnabled ||
+        singleChannelGuestLimit === 0 ||
+        singleChannelGuestCount <= singleChannelGuestLimit
+    ) {
         return null;
     }
 
@@ -70,7 +77,7 @@ function SingleChannelGuestLimitBanner(props: Props) {
                 />
             }
             type={AnnouncementBarTypes.CRITICAL}
-            icon={<AlertOutlineIcon size={16}/>}
+            icon={<AlertOutlineIcon size={16} />}
             showCTA={true}
             showLinkAsButton={true}
             ctaText={

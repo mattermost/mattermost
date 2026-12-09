@@ -27,18 +27,14 @@ describe('components/MigrationsTable', () => {
         createHelpText,
         className: '',
         actions: {
-            getAppliedSchemaMigrations: (jest.fn()).mockResolvedValue({
+            getAppliedSchemaMigrations: jest.fn().mockResolvedValue({
                 data: migrationsMockData,
             } as ActionResult),
         },
     };
 
     test('should render when there are no migrations', async () => {
-        renderWithContext(
-            <MigrationsTable
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<MigrationsTable {...baseProps} />);
 
         await waitFor(() => {
             expect(baseProps.actions.getAppliedSchemaMigrations).toHaveBeenCalledTimes(1);
@@ -53,13 +49,13 @@ describe('components/MigrationsTable', () => {
         const withDataProps = {
             ...baseProps,
             actions: {
-                getAppliedSchemaMigrations: (jest.fn()).mockResolvedValue({
+                getAppliedSchemaMigrations: jest.fn().mockResolvedValue({
                     data: mockMigrations,
                 } as ActionResult),
             },
         };
 
-        const view = renderWithContext(<MigrationsTable {...withDataProps}/>);
+        const view = renderWithContext(<MigrationsTable {...withDataProps} />);
 
         await waitFor(() => {
             expect(withDataProps.actions.getAppliedSchemaMigrations).toHaveBeenCalledTimes(1);
@@ -67,7 +63,7 @@ describe('components/MigrationsTable', () => {
 
         act(() => {
             const newProps = {...withDataProps, className: 'foo'};
-            view.rerender(<MigrationsTable {...newProps}/>);
+            view.rerender(<MigrationsTable {...newProps} />);
         });
 
         await waitFor(() => {

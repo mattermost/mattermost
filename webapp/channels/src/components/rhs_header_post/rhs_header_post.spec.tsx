@@ -109,7 +109,9 @@ describe('rhs_header_post', () => {
             <RhsHeaderPost
                 {...baseProps}
                 rootPostId='41'
-            />, initialState);
+            />,
+            initialState,
+        );
         expect(screen.getByRole('button', {name: 'Follow'})).toBeInTheDocument();
     });
 
@@ -118,7 +120,9 @@ describe('rhs_header_post', () => {
             <RhsHeaderPost
                 {...baseProps}
                 rootPostId='43'
-            />, initialState);
+            />,
+            initialState,
+        );
         expect(screen.getByRole('button', {name: 'Follow'})).toBeInTheDocument();
     });
 
@@ -127,7 +131,9 @@ describe('rhs_header_post', () => {
             <RhsHeaderPost
                 {...baseProps}
                 rootPostId='42'
-            />, initialState);
+            />,
+            initialState,
+        );
         expect(screen.getByRole('button', {name: 'Following'})).toBeInTheDocument();
     });
 });

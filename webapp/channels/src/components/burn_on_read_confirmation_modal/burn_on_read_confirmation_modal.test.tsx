@@ -15,7 +15,7 @@ describe('BurnOnReadConfirmationModal', () => {
     };
 
     it('should render receiver delete message when show is true and isSenderDelete is false', () => {
-        renderWithContext(<BurnOnReadConfirmationModal {...baseProps}/>);
+        renderWithContext(<BurnOnReadConfirmationModal {...baseProps} />);
 
         expect(screen.getByText('Delete Message Now?')).toBeInTheDocument();
         expect(screen.getByText(/This message will be permanently deleted for you right away/)).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('BurnOnReadConfirmationModal', () => {
     });
 
     it('should autofocus Delete Now button', () => {
-        renderWithContext(<BurnOnReadConfirmationModal {...baseProps}/>);
+        renderWithContext(<BurnOnReadConfirmationModal {...baseProps} />);
 
         const confirmButton = screen.getByRole('button', {name: 'Delete Now'});
         expect(confirmButton).toHaveFocus();

@@ -30,9 +30,7 @@ describe('components/mfa/setup', () => {
     };
 
     test('should render without required text', async () => {
-        renderWithContext(
-            <Setup {...baseProps}/>,
-        );
+        renderWithContext(<Setup {...baseProps} />);
         const requiredText = screen.queryByText(/Multi-factor authentication is required/);
         expect(requiredText).not.toBeInTheDocument();
     });
@@ -43,17 +41,13 @@ describe('components/mfa/setup', () => {
             enforceMultifactorAuthentication: true,
         };
 
-        renderWithContext(
-            <Setup {...props}/>,
-        );
+        renderWithContext(<Setup {...props} />);
         const requiredText = screen.queryByText(/Multi-factor authentication is required/);
         expect(requiredText).toBeDefined();
     });
 
     test('should set state after calling component did mount', async () => {
-        renderWithContext(
-            <Setup {...baseProps}/>,
-        );
+        renderWithContext(<Setup {...baseProps} />);
         expect(generateMfaSecret).toHaveBeenCalled();
 
         await waitFor(() => {
@@ -62,9 +56,7 @@ describe('components/mfa/setup', () => {
     });
 
     test('should call activateMfa on submission', async () => {
-        renderWithContext(
-            <Setup {...baseProps}/>,
-        );
+        renderWithContext(<Setup {...baseProps} />);
 
         const input = screen.getByPlaceholderText('MFA Code');
         await userEvent.type(input, 'testcodeinput');
@@ -76,9 +68,7 @@ describe('components/mfa/setup', () => {
     });
 
     test('should focus input when code is empty', async () => {
-        renderWithContext(
-            <Setup {...baseProps}/>,
-        );
+        renderWithContext(<Setup {...baseProps} />);
         const input = screen.getByPlaceholderText('MFA Code');
 
         await userEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -93,18 +83,18 @@ describe('components/mfa/setup', () => {
             ...baseProps,
             actions: {
                 ...baseProps.actions,
-                activateMfa: jest.fn().mockImplementation(() => Promise.resolve({
-                    error: {
-                        server_error_id: 'ent.mfa.activate.authenticate.app_error',
-                        message: 'Invalid code',
-                    },
-                })),
+                activateMfa: jest.fn().mockImplementation(() =>
+                    Promise.resolve({
+                        error: {
+                            server_error_id: 'ent.mfa.activate.authenticate.app_error',
+                            message: 'Invalid code',
+                        },
+                    }),
+                ),
             },
         };
 
-        renderWithContext(
-            <Setup {...props}/>,
-        );
+        renderWithContext(<Setup {...props} />);
         const input = screen.getByPlaceholderText('MFA Code');
 
         await userEvent.type(input, 'invalidcode');

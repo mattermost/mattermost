@@ -60,12 +60,8 @@ export default function TeamUrlStep({teamURL, nameError, isLoading, teamURLInput
                     <div className='row'>
                         <div className='col-sm-11'>
                             <div className='input-group input-group--limit'>
-                                <WithTooltip
-                                    title={title}
-                                >
-                                    <span className='input-group-addon'>
-                                        {title}
-                                    </span>
+                                <WithTooltip title={title}>
+                                    <span className='input-group-addon'>{title}</span>
                                 </WithTooltip>
                                 <input
                                     id='teamURLInput'

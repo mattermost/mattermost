@@ -22,13 +22,7 @@ import type {ChipLabel, HierarchicalValueMenuVariant} from './hierarchical_value
 import HierarchicalValueRow, {isKeydownSynthesisedClick} from './hierarchical_value_row';
 
 import type {GraphOccurrence, GraphOptionJoin} from '../graph';
-import {
-    alsoUnderLabel,
-    expandToSelected,
-    flattenSearch,
-    GRAPH_MAX_SEARCH_ROWS,
-    selectedDescendantCount,
-} from '../graph';
+import {alsoUnderLabel, expandToSelected, flattenSearch, GRAPH_MAX_SEARCH_ROWS, selectedDescendantCount} from '../graph';
 import type {GraphFieldRef} from '../graph/page_all_access_control_field_options';
 import {useGraphOptionJoin} from '../graph/use_graph_option_join';
 
@@ -114,27 +108,27 @@ type VisibleRow = {
 
 function renderCaret(variant: HierarchicalValueMenuVariant) {
     switch (variant) {
-    case 'input':
-        return (
-            <Icon
-                className='hierarchical-value-menu__caret'
-                size='12'
-                glyph={<ChevronDownIcon/>}
-            />
-        );
-    case 'policy':
-        return (
-            <ChevronDownIcon
-                size={18}
-                color='rgba(var(--center-channel-color-rgb), 0.5)'
-            />
-        );
-    case 'inline':
-        return null;
-    default: {
-        const unreachable: never = variant;
-        return unreachable;
-    }
+        case 'input':
+            return (
+                <Icon
+                    className='hierarchical-value-menu__caret'
+                    size='12'
+                    glyph={<ChevronDownIcon />}
+                />
+            );
+        case 'policy':
+            return (
+                <ChevronDownIcon
+                    size={18}
+                    color='rgba(var(--center-channel-color-rgb), 0.5)'
+                />
+            );
+        case 'inline':
+            return null;
+        default: {
+            const unreachable: never = variant;
+            return unreachable;
+        }
     }
 }
 
@@ -198,38 +192,38 @@ export default function HierarchicalValueMenu({
     const selectedIdSet = useMemo(() => new Set(selectedIds), [selectedIds]);
 
     const isSearching = query.trim() !== '';
-    const searchResult = useMemo(
-        () => (isSearching ? flattenSearch(options ?? [], query) : {rows: [], truncated: false}),
-        [isSearching, options, query],
-    );
+    const searchResult = useMemo(() => (isSearching ? flattenSearch(options ?? [], query) : {rows: [], truncated: false}), [isSearching, options, query]);
     const searchRows = searchResult.rows;
     const searchTruncated = searchResult.truncated;
 
     const resolvedPlaceholder = placeholder ?? formatMessage(messages.selectValues);
     const resolvedAriaLabel = ariaLabel ?? resolvedPlaceholder;
 
-    const labelForId = useCallback((id: string): ChipLabel => {
-        const name = join.byId.get(id)?.name;
-        if (name) {
-            return {text: name, state: 'named'};
-        }
+    const labelForId = useCallback(
+        (id: string): ChipLabel => {
+            const name = join.byId.get(id)?.name;
+            if (name) {
+                return {text: name, state: 'named'};
+            }
 
-        const fallback = fallbackLabels?.[id];
-        if (fallback) {
-            return {text: fallback, state: 'named'};
-        }
+            const fallback = fallbackLabels?.[id];
+            if (fallback) {
+                return {text: fallback, state: 'named'};
+            }
 
-        if (status === 'error') {
-            return {text: formatMessage(messages.unavailableValue), state: 'unavailable'};
-        }
+            if (status === 'error') {
+                return {text: formatMessage(messages.unavailableValue), state: 'unavailable'};
+            }
 
-        if (status !== 'loaded') {
-            return {text: '', state: 'pending'};
-        }
+            if (status !== 'loaded') {
+                return {text: '', state: 'pending'};
+            }
 
-        // Successful read omitted this id: keep it selected. For a stale policy name the id is the name.
-        return {text: id, state: 'named'};
-    }, [join, fallbackLabels, status, formatMessage]);
+            // Successful read omitted this id: keep it selected. For a stale policy name the id is the name.
+            return {text: id, state: 'named'};
+        },
+        [join, fallbackLabels, status, formatMessage],
+    );
 
     useEffect(() => {
         if (isOpen) {
@@ -296,20 +290,24 @@ export default function HierarchicalValueMenu({
 
     const isWithheld = useMemo(() => isGraphFieldWithheld(field.attrs), [field.attrs]);
     const statusKind = useMemo(
-        () => hierarchicalMenuStatusKind({
-            status,
-            visibleRowCount: visibleRows.length,
-            isSearching,
-            isWithheld,
-            optionCount: options?.length ?? null,
-        }),
+        () =>
+            hierarchicalMenuStatusKind({
+                status,
+                visibleRowCount: visibleRows.length,
+                isSearching,
+                isWithheld,
+                optionCount: options?.length ?? null,
+            }),
         [status, visibleRows.length, isSearching, isWithheld, options],
     );
 
-    const handleToggle = useCallback((open: boolean) => {
-        setIsOpen(open);
-        onMenuOpenChange?.(open);
-    }, [onMenuOpenChange]);
+    const handleToggle = useCallback(
+        (open: boolean) => {
+            setIsOpen(open);
+            onMenuOpenChange?.(open);
+        },
+        [onMenuOpenChange],
+    );
 
     const menuWidth = matchesTriggerWidth && triggerWidth ? `${triggerWidth}px` : undefined;
 
@@ -342,11 +340,12 @@ export default function HierarchicalValueMenu({
         return () => document.removeEventListener('pointerdown', handlePointerDown);
     }, [isOpen, buttonId, menuId, handleToggle]);
 
-    const handleToggleSelect = useCallback((valueId: string) => {
-        onSelectedIdsChange(
-            selectedIds.includes(valueId) ? selectedIds.filter((id) => id !== valueId) : [...selectedIds, valueId],
-        );
-    }, [selectedIds, onSelectedIdsChange]);
+    const handleToggleSelect = useCallback(
+        (valueId: string) => {
+            onSelectedIdsChange(selectedIds.includes(valueId) ? selectedIds.filter((id) => id !== valueId) : [...selectedIds, valueId]);
+        },
+        [selectedIds, onSelectedIdsChange],
+    );
 
     const handleToggleExpand = useCallback((occKey: string) => {
         setExpandedOccKeys((current) => {
@@ -360,9 +359,12 @@ export default function HierarchicalValueMenu({
         });
     }, []);
 
-    const handleRemoveChip = useCallback((id: string) => {
-        onSelectedIdsChange(selectedIds.filter((selected) => selected !== id));
-    }, [selectedIds, onSelectedIdsChange]);
+    const handleRemoveChip = useCallback(
+        (id: string) => {
+            onSelectedIdsChange(selectedIds.filter((selected) => selected !== id));
+        },
+        [selectedIds, onSelectedIdsChange],
+    );
 
     const focusSearch = useCallback((seedChar: string) => {
         if (seedChar) {
@@ -381,13 +383,16 @@ export default function HierarchicalValueMenu({
         statusRowRef.current?.focus();
     }, [visibleRows]);
 
-    const setRowRef = useCallback((occKey: string) => (element: HTMLLIElement | null) => {
-        if (element) {
-            rowRefs.current.set(occKey, element);
-        } else {
-            rowRefs.current.delete(occKey);
-        }
-    }, []);
+    const setRowRef = useCallback(
+        (occKey: string) => (element: HTMLLIElement | null) => {
+            if (element) {
+                rowRefs.current.set(occKey, element);
+            } else {
+                rowRefs.current.delete(occKey);
+            }
+        },
+        [],
+    );
 
     const isRetryableStatus = statusKind === 'error_fetch';
 
@@ -501,9 +506,7 @@ export default function HierarchicalValueMenu({
                     variant={variant}
                 />
             ) : (
-                <span className='hierarchical-value-menu__placeholder'>
-                    {resolvedPlaceholder}
-                </span>
+                <span className='hierarchical-value-menu__placeholder'>{resolvedPlaceholder}</span>
             )}
             {renderCaret(variant)}
         </span>

@@ -140,14 +140,14 @@ describe('TeamLevelAccessRules', () => {
     };
 
     it('should render the component with correct title and subtitle', () => {
-        renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
         expect(screen.getByText('Team-specific membership rules')).toBeInTheDocument();
         expect(screen.getByText('User attributes and values as additional rules to restrict team membership')).toBeInTheDocument();
     });
 
     it('does not scope the access-rule test to team members (no teamId passed to the editor)', async () => {
-        renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
         const editor = await screen.findByTestId('table-editor');
 
@@ -157,7 +157,7 @@ describe('TeamLevelAccessRules', () => {
     });
 
     it('should render the TableEditor', async () => {
-        renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
         await screen.findByTestId('table-editor');
 
@@ -178,15 +178,11 @@ describe('TeamLevelAccessRules', () => {
 
         await userEvent.type(expressionInput, 'user.role == "admin"');
 
-        expect(onRulesChange).toHaveBeenCalledWith(
-            true,
-            'user.role == "admin"',
-            false,
-        );
+        expect(onRulesChange).toHaveBeenCalledWith(true, 'user.role == "admin"', false);
     });
 
     it('should always show auto-sync checkbox regardless of expression', async () => {
-        renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
         await screen.findByTestId('table-editor');
 
@@ -195,7 +191,7 @@ describe('TeamLevelAccessRules', () => {
     });
 
     it('should disable auto-sync checkbox when expression is empty', async () => {
-        renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
         await screen.findByTestId('table-editor');
 
@@ -244,11 +240,7 @@ describe('TeamLevelAccessRules', () => {
         const autoSyncCheckbox = screen.getByRole('checkbox');
         await userEvent.click(autoSyncCheckbox);
 
-        expect(onRulesChange).toHaveBeenCalledWith(
-            true,
-            'user.attributes.department == "Engineering"',
-            true,
-        );
+        expect(onRulesChange).toHaveBeenCalledWith(true, 'user.attributes.department == "Engineering"', true);
     });
 
     it('should initialize with provided initial values', () => {
@@ -260,11 +252,7 @@ describe('TeamLevelAccessRules', () => {
             />,
         );
 
-        expect(defaultProps.onRulesChange).toHaveBeenCalledWith(
-            false,
-            'user.attributes.role == "admin"',
-            true,
-        );
+        expect(defaultProps.onRulesChange).toHaveBeenCalledWith(false, 'user.attributes.role == "admin"', true);
     });
 
     it('should reset auto-sync to false when expression is cleared', async () => {
@@ -283,11 +271,7 @@ describe('TeamLevelAccessRules', () => {
         const expressionInput = screen.getByTestId('expression-input');
         await userEvent.clear(expressionInput);
 
-        expect(onRulesChange).toHaveBeenCalledWith(
-            expect.any(Boolean),
-            '',
-            false,
-        );
+        expect(onRulesChange).toHaveBeenCalledWith(expect.any(Boolean), '', false);
     });
 
     it('should be disabled when isDisabled prop is true', async () => {
@@ -306,7 +290,7 @@ describe('TeamLevelAccessRules', () => {
     });
 
     it('should show auto-sync section even when expression is empty, with disabled description', async () => {
-        renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
         await screen.findByTestId('table-editor');
 
@@ -329,7 +313,7 @@ describe('TeamLevelAccessRules', () => {
     });
 
     it('should switch to the advanced editor when the table editor reports a parse error', async () => {
-        renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+        renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
         await screen.findByTestId('table-editor');
 
@@ -520,7 +504,7 @@ describe('TeamLevelAccessRules', () => {
             );
         };
 
-        renderWithContext(<Harness/>);
+        renderWithContext(<Harness />);
         await screen.findByTestId('table-editor');
 
         // Auto-add loaded on with the rule present.
@@ -585,7 +569,7 @@ describe('TeamLevelAccessRules', () => {
         const getToggle = () => screen.getByTestId('team-rules-editor-mode-toggle');
 
         test('defaults to the table editor with a switch to advanced button', () => {
-            renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+            renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
             expect(screen.queryByTestId('cel-editor')).not.toBeInTheDocument();
@@ -752,7 +736,7 @@ describe('TeamLevelAccessRules', () => {
 
         test('a table value containing && does not flip to advanced when echoed back', async () => {
             const typed = 'user.attributes.department == "R&&D"';
-            const {rerender} = renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+            const {rerender} = renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
             await userEvent.type(screen.getByTestId('expression-input'), typed);
 
@@ -857,7 +841,7 @@ describe('TeamLevelAccessRules', () => {
             await userEvent.click(getToggle());
             await userEvent.type(screen.getByTestId('cel-input'), 'resource.attributes.Program == "x"');
 
-            expect(screen.getByRole('alert')).toHaveTextContent('Team membership rules can\'t reference resource attributes.');
+            expect(screen.getByRole('alert')).toHaveTextContent("Team membership rules can't reference resource attributes.");
             expect(onValidityChange).toHaveBeenLastCalledWith(false);
         });
 
@@ -869,7 +853,7 @@ describe('TeamLevelAccessRules', () => {
                 />,
             );
 
-            expect(screen.queryByText('Team membership rules can\'t reference session attributes.')).not.toBeInTheDocument();
+            expect(screen.queryByText("Team membership rules can't reference session attributes.")).not.toBeInTheDocument();
         });
 
         test('reports advanced editor validity and resets it when returning to the table', async () => {
@@ -926,7 +910,7 @@ describe('TeamLevelAccessRules', () => {
         });
 
         test('keeps focus on the toggle after switching with the keyboard', async () => {
-            renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+            renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
             const toggle = getToggle();
             toggle.focus();
@@ -950,7 +934,7 @@ describe('TeamLevelAccessRules', () => {
         });
 
         test('hides the Advanced toggle', () => {
-            renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+            renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
             expect(screen.queryByTestId('team-rules-editor-mode-toggle')).not.toBeInTheDocument();
@@ -972,7 +956,7 @@ describe('TeamLevelAccessRules', () => {
         });
 
         test('locks when the table fails to parse the rule', async () => {
-            renderWithContext(<TeamLevelAccessRules {...defaultProps}/>);
+            renderWithContext(<TeamLevelAccessRules {...defaultProps} />);
 
             await userEvent.click(screen.getByTestId('trigger-parse-error'));
 

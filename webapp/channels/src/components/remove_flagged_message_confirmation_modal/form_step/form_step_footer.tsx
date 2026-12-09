@@ -17,14 +17,7 @@ type FooterProps = {
     onPrimary: () => void;
 };
 
-export function FormStepFooter({
-    action,
-    downloadReport,
-    submitting,
-    onToggleDownloadReport,
-    onCancel,
-    onPrimary,
-}: FooterProps) {
+export function FormStepFooter({action, downloadReport, submitting, onToggleDownloadReport, onCancel, onPrimary}: FooterProps) {
     const {formatMessage} = useIntl();
 
     const cancelText = formatMessage({id: 'generic_modal.cancel', defaultMessage: 'Cancel'});

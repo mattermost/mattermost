@@ -60,7 +60,8 @@ function getStatusFromSlashCommand(message: string) {
 const postErrorBlocksSchedulingMessage = defineMessage({
     id: 'create_post.scheduling_blocked_by_error',
     defaultMessage: 'Fix the error with your message before scheduling it.',
-    description: 'Error shown in the schedule custom time dialog when the message has a validation error (for example, it is too long) that prevents it from being scheduled.',
+    description:
+        'Error shown in the schedule custom time dialog when the message has a validation error (for example, it is too long) that prevents it from being scheduled.',
 });
 
 export type SubmitResult = {error?: string; skipped?: boolean};
@@ -135,175 +136,189 @@ const useSubmit = (
     const editingPostRefocusId = useSelector((state: GlobalState) => state.views.posts.editingPost.refocusId);
 
     const showPostDeletedModal = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.POST_DELETED_MODAL,
-            dialogType: PostDeletedModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.POST_DELETED_MODAL,
+                dialogType: PostDeletedModal,
+            }),
+        );
     }, [dispatch]);
 
-    const handleFileChange = useCallback((submittingDraft: PostDraft) => {
-        // sets the updated data for file IDs by post ID part
-        dispatch({
-            type: FileTypes.RECEIVED_FILES_FOR_POST,
-            data: submittingDraft.fileInfos,
-            postId,
-        });
-
-        // removes the data for the deleted files from store
-        const deletedFileIds = postFileIds.filter((id: string) => !submittingDraft.fileInfos.find((file) => file.id === id));
-        if (deletedFileIds) {
+    const handleFileChange = useCallback(
+        (submittingDraft: PostDraft) => {
+            // sets the updated data for file IDs by post ID part
             dispatch({
-                type: FileTypes.REMOVED_FILE,
-                data: {
-                    fileIds: deletedFileIds,
-                },
+                type: FileTypes.RECEIVED_FILES_FOR_POST,
+                data: submittingDraft.fileInfos,
+                postId,
             });
-        }
-    }, [dispatch, postFileIds, postId]);
 
-    const doSubmit = useCallback(async (submittingDraft: PostDraft = draft, schedulingInfo?: SchedulingInfo, createPostOptions?: CreatePostOptions): Promise<SubmitResult> => {
-        if (isSubmitBlocked?.()) {
-            isDraftSubmitting.current = false;
-            return {skipped: true};
-        }
-
-        if (submittingDraft.uploadsInProgress.length > 0) {
-            isDraftSubmitting.current = false;
-            return {skipped: true};
-        }
-
-        if (postError && !createPostOptions?.ignorePostError) {
-            setErrorClass('animation--highlight');
-            setTimeout(() => {
-                setErrorClass(null);
-            }, Constants.ANIMATION_TIMEOUT);
-            isDraftSubmitting.current = false;
-            if (schedulingInfo) {
-                return {error: typeof postError === 'string' ? postError : getIntl().formatMessage(postErrorBlocksSchedulingMessage)};
+            // removes the data for the deleted files from store
+            const deletedFileIds = postFileIds.filter((id: string) => !submittingDraft.fileInfos.find((file) => file.id === id));
+            if (deletedFileIds) {
+                dispatch({
+                    type: FileTypes.REMOVED_FILE,
+                    data: {
+                        fileIds: deletedFileIds,
+                    },
+                });
             }
-            return {skipped: true};
-        }
+        },
+        [dispatch, postFileIds, postId],
+    );
 
-        if (isPostDraftEmpty(draft)) {
-            isDraftSubmitting.current = false;
-            return {skipped: true};
-        }
-
-        if (!schedulingInfo) {
-            if (isRootDeleted) {
-                showPostDeletedModal();
+    const doSubmit = useCallback(
+        async (submittingDraft: PostDraft = draft, schedulingInfo?: SchedulingInfo, createPostOptions?: CreatePostOptions): Promise<SubmitResult> => {
+            if (isSubmitBlocked?.()) {
                 isDraftSubmitting.current = false;
                 return {skipped: true};
             }
-        }
 
-        if (serverError && !schedulingInfo && !isErrorInvalidSlashCommand(serverError)) {
-            isDraftSubmitting.current = false;
-            return {skipped: true};
-        }
-
-        const fasterThanHumanWillClick = 150;
-        const forceFocus = Date.now() - lastBlurAt.current < fasterThanHumanWillClick;
-        focusTextbox(forceFocus);
-
-        setServerError(null);
-
-        const ignoreSlash = skipCommands || (isErrorInvalidSlashCommand(serverError) && serverError?.submittedMessage === submittingDraft.message);
-
-        // The scheduled post already exists once afterSubmit runs, so its failures must not be reported as scheduling errors.
-        const safeAfterSubmit = schedulingInfo && afterSubmit ? (submitResponse: SubmitPostReturnType) => {
-            try {
-                afterSubmit(submitResponse);
-            } catch (afterSubmitError) {
-                // eslint-disable-next-line no-console
-                console.error('Error in afterSubmit after scheduling a post', afterSubmitError);
+            if (submittingDraft.uploadsInProgress.length > 0) {
+                isDraftSubmitting.current = false;
+                return {skipped: true};
             }
-        } : afterSubmit;
-        const options: OnSubmitOptions = {
-            ignoreSlash,
-            afterSubmit: safeAfterSubmit,
-            afterOptimisticSubmit,
-            keepDraft: createPostOptions?.keepDraft,
-            propertyValues,
-        };
 
-        try {
-            let response;
-            if (isInEditMode) {
-                // The types of Post and PostDraft are mostly interchangeable, but our typing doesn't make it easy to
-                // mix them without assertions like this
-                response = await dispatch(editPost(submittingDraft as unknown as Post));
-                handleFileChange(submittingDraft);
-            } else {
-                response = await dispatch(onSubmit(channelId, rootId, submittingDraft, options, schedulingInfo));
+            if (postError && !createPostOptions?.ignorePostError) {
+                setErrorClass('animation--highlight');
+                setTimeout(() => {
+                    setErrorClass(null);
+                }, Constants.ANIMATION_TIMEOUT);
+                isDraftSubmitting.current = false;
+                if (schedulingInfo) {
+                    return {error: typeof postError === 'string' ? postError : getIntl().formatMessage(postErrorBlocksSchedulingMessage)};
+                }
+                return {skipped: true};
             }
-            if (response?.error) {
-                throw response.error;
+
+            if (isPostDraftEmpty(draft)) {
+                isDraftSubmitting.current = false;
+                return {skipped: true};
             }
+
+            if (!schedulingInfo) {
+                if (isRootDeleted) {
+                    showPostDeletedModal();
+                    isDraftSubmitting.current = false;
+                    return {skipped: true};
+                }
+            }
+
+            if (serverError && !schedulingInfo && !isErrorInvalidSlashCommand(serverError)) {
+                isDraftSubmitting.current = false;
+                return {skipped: true};
+            }
+
+            const fasterThanHumanWillClick = 150;
+            const forceFocus = Date.now() - lastBlurAt.current < fasterThanHumanWillClick;
+            focusTextbox(forceFocus);
 
             setServerError(null);
-            handleDraftChange({
-                message: '',
-                fileInfos: [],
-                uploadsInProgress: [],
-                createAt: 0,
-                updateAt: 0,
-                channelId,
-                rootId,
-            }, {instant: true});
-        } catch (err: unknown) {
-            if (isServerError(err)) {
-                if (isErrorInvalidSlashCommand(err)) {
-                    handleDraftChange(submittingDraft, {instant: true});
+
+            const ignoreSlash = skipCommands || (isErrorInvalidSlashCommand(serverError) && serverError?.submittedMessage === submittingDraft.message);
+
+            // The scheduled post already exists once afterSubmit runs, so its failures must not be reported as scheduling errors.
+            const safeAfterSubmit =
+                schedulingInfo && afterSubmit
+                    ? (submitResponse: SubmitPostReturnType) => {
+                          try {
+                              afterSubmit(submitResponse);
+                          } catch (afterSubmitError) {
+                              // eslint-disable-next-line no-console
+                              console.error('Error in afterSubmit after scheduling a post', afterSubmitError);
+                          }
+                      }
+                    : afterSubmit;
+            const options: OnSubmitOptions = {
+                ignoreSlash,
+                afterSubmit: safeAfterSubmit,
+                afterOptimisticSubmit,
+                keepDraft: createPostOptions?.keepDraft,
+                propertyValues,
+            };
+
+            try {
+                let response;
+                if (isInEditMode) {
+                    // The types of Post and PostDraft are mostly interchangeable, but our typing doesn't make it easy to
+                    // mix them without assertions like this
+                    response = await dispatch(editPost(submittingDraft as unknown as Post));
+                    handleFileChange(submittingDraft);
+                } else {
+                    response = await dispatch(onSubmit(channelId, rootId, submittingDraft, options, schedulingInfo));
                 }
-                setServerError({
-                    ...err,
-                    submittedMessage: submittingDraft.message,
-                });
-            } else {
-                setServerError(err as any);
+                if (response?.error) {
+                    throw response.error;
+                }
+
+                setServerError(null);
+                handleDraftChange(
+                    {
+                        message: '',
+                        fileInfos: [],
+                        uploadsInProgress: [],
+                        createAt: 0,
+                        updateAt: 0,
+                        channelId,
+                        rootId,
+                    },
+                    {instant: true},
+                );
+            } catch (err: unknown) {
+                if (isServerError(err)) {
+                    if (isErrorInvalidSlashCommand(err)) {
+                        handleDraftChange(submittingDraft, {instant: true});
+                    }
+                    setServerError({
+                        ...err,
+                        submittedMessage: submittingDraft.message,
+                    });
+                } else {
+                    setServerError(err as any);
+                }
+                isDraftSubmitting.current = false;
+                return {error: (err as {message?: string} | null)?.message ?? String(err)};
             }
+
+            if (!rootId && !schedulingInfo && !isInEditMode) {
+                dispatch(scrollPostListToBottom());
+            }
+
+            if (isInEditMode) {
+                // Refocus the main textbox before unsetting edit mode
+                if (editingPostRefocusId) {
+                    const element = document.getElementById(editingPostRefocusId);
+                    element?.focus();
+                }
+                dispatch(unsetEditingPost());
+            }
+
             isDraftSubmitting.current = false;
-            return {error: (err as {message?: string} | null)?.message ?? String(err)};
-        }
-
-        if (!rootId && !schedulingInfo && !isInEditMode) {
-            dispatch(scrollPostListToBottom());
-        }
-
-        if (isInEditMode) {
-            // Refocus the main textbox before unsetting edit mode
-            if (editingPostRefocusId) {
-                const element = document.getElementById(editingPostRefocusId);
-                element?.focus();
-            }
-            dispatch(unsetEditingPost());
-        }
-
-        isDraftSubmitting.current = false;
-        return {};
-    }, [
-        dispatch,
-        draft,
-        postError,
-        isRootDeleted,
-        serverError,
-        lastBlurAt,
-        focusTextbox,
-        setServerError,
-        skipCommands,
-        afterSubmit,
-        afterOptimisticSubmit,
-        rootId,
-        showPostDeletedModal,
-        handleDraftChange,
-        channelId,
-        isInEditMode,
-        handleFileChange,
-        editingPostRefocusId,
-        propertyValues,
-        isSubmitBlocked,
-    ]);
+            return {};
+        },
+        [
+            dispatch,
+            draft,
+            postError,
+            isRootDeleted,
+            serverError,
+            lastBlurAt,
+            focusTextbox,
+            setServerError,
+            skipCommands,
+            afterSubmit,
+            afterOptimisticSubmit,
+            rootId,
+            showPostDeletedModal,
+            handleDraftChange,
+            channelId,
+            isInEditMode,
+            handleFileChange,
+            editingPostRefocusId,
+            propertyValues,
+            isSubmitBlocked,
+        ],
+    );
 
     const setUpdatedFileIds = useCallback((draft: PostDraft) => {
         // new object creation is needed here to support sending a draft with files.
@@ -316,144 +331,152 @@ const useSubmit = (
         };
     }, []);
 
-    const showNotifyAllModal = useCallback((mentions: string[], channelTimezoneCount: number, memberNotifyCount: number, onConfirm: () => void) => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.NOTIFY_CONFIRM_MODAL,
-            dialogType: NotifyConfirmModal,
-            dialogProps: {
-                mentions,
-                channelTimezoneCount,
-                memberNotifyCount,
-                onConfirm,
-            },
-        }));
-    }, [dispatch]);
+    const showNotifyAllModal = useCallback(
+        (mentions: string[], channelTimezoneCount: number, memberNotifyCount: number, onConfirm: () => void) => {
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.NOTIFY_CONFIRM_MODAL,
+                    dialogType: NotifyConfirmModal,
+                    dialogProps: {
+                        mentions,
+                        channelTimezoneCount,
+                        memberNotifyCount,
+                        onConfirm,
+                    },
+                }),
+            );
+        },
+        [dispatch],
+    );
 
-    const handleSubmit = useCallback(async (submittingDraftParam = draft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions): Promise<SubmitResult> => {
-        if (!channel) {
-            return {skipped: true};
-        }
+    const handleSubmit = useCallback(
+        async (submittingDraftParam = draft, schedulingInfo?: SchedulingInfo, options?: CreatePostOptions): Promise<SubmitResult> => {
+            if (!channel) {
+                return {skipped: true};
+            }
 
-        if (isDraftSubmitting.current) {
-            return {skipped: true};
-        }
+            if (isDraftSubmitting.current) {
+                return {skipped: true};
+            }
 
-        const submittingDraft = setUpdatedFileIds(submittingDraftParam);
-        setShowPreview(false);
-        isDraftSubmitting.current = true;
+            const submittingDraft = setUpdatedFileIds(submittingDraftParam);
+            setShowPreview(false);
+            isDraftSubmitting.current = true;
 
-        const notificationsToChannel = enableConfirmNotificationsToChannel && useChannelMentions;
-        let memberNotifyCount = 0;
-        let channelTimezoneCount = 0;
-        let mentions: string[] = [];
+            const notificationsToChannel = enableConfirmNotificationsToChannel && useChannelMentions;
+            let memberNotifyCount = 0;
+            let channelTimezoneCount = 0;
+            let mentions: string[] = [];
 
-        const specialMentions = specialMentionsInText(submittingDraft.message);
-        const hasSpecialMentions = Object.values(specialMentions).includes(true);
+            const specialMentions = specialMentionsInText(submittingDraft.message);
+            const hasSpecialMentions = Object.values(specialMentions).includes(true);
 
-        if (enableConfirmNotificationsToChannel && !hasSpecialMentions) {
-            ({memberNotifyCount, channelTimezoneCount, mentions} = getGroupMentions(submittingDraft.message));
-        }
+            if (enableConfirmNotificationsToChannel && !hasSpecialMentions) {
+                ({memberNotifyCount, channelTimezoneCount, mentions} = getGroupMentions(submittingDraft.message));
+            }
 
-        if (notificationsToChannel && channelMembersCount > Constants.NOTIFY_ALL_MEMBERS && hasSpecialMentions) {
-            memberNotifyCount = channelMembersCount - 1;
+            if (notificationsToChannel && channelMembersCount > Constants.NOTIFY_ALL_MEMBERS && hasSpecialMentions) {
+                memberNotifyCount = channelMembersCount - 1;
 
-            for (const k in specialMentions) {
-                if (specialMentions[k]) {
-                    mentions.push('@' + k);
+                for (const k in specialMentions) {
+                    if (specialMentions[k]) {
+                        mentions.push('@' + k);
+                    }
+                }
+
+                const {data} = await dispatch(getChannelTimezones(channelId));
+                channelTimezoneCount = data ? data.length : 0;
+            }
+
+            const onConfirm = () => doSubmit(submittingDraft, schedulingInfo);
+            if (!isInEditMode && prioritySubmitCheck(onConfirm)) {
+                isDraftSubmitting.current = false;
+                return {skipped: true};
+            }
+
+            if (!isInEditMode && memberNotifyCount > 0) {
+                showNotifyAllModal(mentions, channelTimezoneCount, memberNotifyCount, onConfirm);
+                isDraftSubmitting.current = false;
+                return {skipped: true};
+            }
+
+            if (!isInEditMode && !skipCommands && !schedulingInfo) {
+                const status = getStatusFromSlashCommand(submittingDraft.message);
+                if (userIsOutOfOffice && status) {
+                    const resetStatusModalData = {
+                        modalId: ModalIdentifiers.RESET_STATUS,
+                        dialogType: ResetStatusModal,
+                        dialogProps: {newStatus: status},
+                    };
+
+                    dispatch(openModal(resetStatusModalData));
+
+                    handleDraftChange({
+                        ...submittingDraft,
+                        message: '',
+                    });
+                    isDraftSubmitting.current = false;
+                    return {skipped: true};
+                }
+
+                if (submittingDraft.message.trimEnd() === '/header') {
+                    const editChannelHeaderModalData = {
+                        modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+                        dialogType: EditChannelHeaderModal,
+                        dialogProps: {channel},
+                    };
+
+                    dispatch(openModal(editChannelHeaderModalData));
+
+                    handleDraftChange({
+                        ...submittingDraft,
+                        message: '',
+                    });
+                    isDraftSubmitting.current = false;
+                    return {skipped: true};
+                }
+
+                if (!isDirectOrGroup && submittingDraft.message.trimEnd() === '/purpose') {
+                    const editChannelPurposeModalData = {
+                        modalId: ModalIdentifiers.EDIT_CHANNEL_PURPOSE,
+                        dialogType: EditChannelPurposeModal,
+                        dialogProps: {channel},
+                    };
+
+                    dispatch(openModal(editChannelPurposeModalData));
+
+                    handleDraftChange({
+                        ...submittingDraft,
+                        message: '',
+                    });
+                    isDraftSubmitting.current = false;
+                    return {skipped: true};
                 }
             }
 
-            const {data} = await dispatch(getChannelTimezones(channelId));
-            channelTimezoneCount = data ? data.length : 0;
-        }
-
-        const onConfirm = () => doSubmit(submittingDraft, schedulingInfo);
-        if (!isInEditMode && prioritySubmitCheck(onConfirm)) {
-            isDraftSubmitting.current = false;
-            return {skipped: true};
-        }
-
-        if (!isInEditMode && memberNotifyCount > 0) {
-            showNotifyAllModal(mentions, channelTimezoneCount, memberNotifyCount, onConfirm);
-            isDraftSubmitting.current = false;
-            return {skipped: true};
-        }
-
-        if (!isInEditMode && !skipCommands && !schedulingInfo) {
-            const status = getStatusFromSlashCommand(submittingDraft.message);
-            if (userIsOutOfOffice && status) {
-                const resetStatusModalData = {
-                    modalId: ModalIdentifiers.RESET_STATUS,
-                    dialogType: ResetStatusModal,
-                    dialogProps: {newStatus: status},
-                };
-
-                dispatch(openModal(resetStatusModalData));
-
-                handleDraftChange({
-                    ...submittingDraft,
-                    message: '',
-                });
-                isDraftSubmitting.current = false;
-                return {skipped: true};
-            }
-
-            if (submittingDraft.message.trimEnd() === '/header') {
-                const editChannelHeaderModalData = {
-                    modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
-                    dialogType: EditChannelHeaderModal,
-                    dialogProps: {channel},
-                };
-
-                dispatch(openModal(editChannelHeaderModalData));
-
-                handleDraftChange({
-                    ...submittingDraft,
-                    message: '',
-                });
-                isDraftSubmitting.current = false;
-                return {skipped: true};
-            }
-
-            if (!isDirectOrGroup && submittingDraft.message.trimEnd() === '/purpose') {
-                const editChannelPurposeModalData = {
-                    modalId: ModalIdentifiers.EDIT_CHANNEL_PURPOSE,
-                    dialogType: EditChannelPurposeModal,
-                    dialogProps: {channel},
-                };
-
-                dispatch(openModal(editChannelPurposeModalData));
-
-                handleDraftChange({
-                    ...submittingDraft,
-                    message: '',
-                });
-                isDraftSubmitting.current = false;
-                return {skipped: true};
-            }
-        }
-
-        return doSubmit(submittingDraft, schedulingInfo, options);
-    }, [
-        doSubmit,
-        draft,
-        isDirectOrGroup,
-        isInEditMode,
-        channel,
-        channelId,
-        channelMembersCount,
-        dispatch,
-        enableConfirmNotificationsToChannel,
-        skipCommands,
-        handleDraftChange,
-        showNotifyAllModal,
-        useChannelMentions,
-        userIsOutOfOffice,
-        getGroupMentions,
-        setShowPreview,
-        prioritySubmitCheck,
-        setUpdatedFileIds,
-    ]);
+            return doSubmit(submittingDraft, schedulingInfo, options);
+        },
+        [
+            doSubmit,
+            draft,
+            isDirectOrGroup,
+            isInEditMode,
+            channel,
+            channelId,
+            channelMembersCount,
+            dispatch,
+            enableConfirmNotificationsToChannel,
+            skipCommands,
+            handleDraftChange,
+            showNotifyAllModal,
+            useChannelMentions,
+            userIsOutOfOffice,
+            getGroupMentions,
+            setShowPreview,
+            prioritySubmitCheck,
+            setUpdatedFileIds,
+        ],
+    );
 
     return [handleSubmit, errorClass] as const;
 };

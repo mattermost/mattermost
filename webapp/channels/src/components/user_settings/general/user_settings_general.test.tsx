@@ -182,18 +182,14 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
         props.ldapPositionAttributeSet = false;
         props.samlPositionAttributeSet = false;
 
-        const {container, rerender} = renderWithContext(
-            <UserSettingsGeneral {...props}/>,
-        );
+        const {container, rerender} = renderWithContext(<UserSettingsGeneral {...props} />);
         expect(container.querySelectorAll('#position').length).toBe(1);
         expect(container.querySelector('#position.Input')?.tagName).toBe('INPUT');
 
         props.ldapPositionAttributeSet = true;
         props.samlPositionAttributeSet = false;
 
-        rerender(
-            <UserSettingsGeneral {...{...props, ldapPositionAttributeSet: true, samlPositionAttributeSet: false}}/>,
-        );
+        rerender(<UserSettingsGeneral {...{...props, ldapPositionAttributeSet: true, samlPositionAttributeSet: false}} />);
         expect(container.querySelectorAll('#position').length).toBe(0);
 
         rerender(
@@ -217,14 +213,10 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
 
         props.ldapPictureAttributeSet = false;
 
-        const {container, rerender} = renderWithContext(
-            <UserSettingsGeneral {...props}/>,
-        );
+        const {container, rerender} = renderWithContext(<UserSettingsGeneral {...props} />);
         expect(container.querySelector('.profile-img')).toBeTruthy();
 
-        rerender(
-            <UserSettingsGeneral {...{...props, ldapPictureAttributeSet: true}}/>,
-        );
+        rerender(<UserSettingsGeneral {...{...props, ldapPictureAttributeSet: true}} />);
         expect(container.querySelector('.profile-img')).toBeTruthy();
         expect(screen.queryByTestId('inputSettingPictureButton')).not.toBeInTheDocument();
         expect(screen.queryByTestId('saveSettingPicture')).not.toBeInTheDocument();
@@ -312,7 +304,9 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
                 />,
             );
 
-            expect(screen.getByText('This field is handled through your login provider. If you want to change it, you need to do so through your login provider.')).toBeInTheDocument();
+            expect(
+                screen.getByText('This field is handled through your login provider. If you want to change it, you need to do so through your login provider.'),
+            ).toBeInTheDocument();
             expect(screen.queryByText('This field is managed by your System Admin. Contact them to request a change.')).not.toBeInTheDocument();
         });
     });
@@ -343,11 +337,11 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(props.actions.getCustomProfileAttributeValues).not.toHaveBeenCalled();
         expect(await screen.getByRole('button', {name: `${customProfileAttribute.name} Edit`})).toBeInTheDocument();
-        expect(await screen.findByText('Click \'Edit\' to add your custom attribute'));
+        expect(await screen.findByText("Click 'Edit' to add your custom attribute"));
     });
 
     test('should show Custom Attribute Field with empty value', async () => {
@@ -360,11 +354,11 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(props.actions.getCustomProfileAttributeValues).not.toHaveBeenCalled();
         expect(await screen.getByRole('button', {name: `${customProfileAttribute.name} Edit`})).toBeInTheDocument();
-        expect(await screen.findByText('Click \'Edit\' to add your custom attribute'));
+        expect(await screen.findByText("Click 'Edit' to add your custom attribute"));
     });
 
     test('should show Custom Attribute Field with value', async () => {
@@ -377,7 +371,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(props.actions.getCustomProfileAttributeValues).not.toHaveBeenCalled();
         expect(await screen.findByText('FieldOneValue')).toBeInTheDocument();
@@ -393,12 +387,12 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        const {rerender} = renderWithContext(<UserSettingsGeneral {...props}/>);
+        const {rerender} = renderWithContext(<UserSettingsGeneral {...props} />);
         expect(props.actions.getCustomProfileAttributeValues).toHaveBeenCalledTimes(1);
         expect(await screen.getByRole('button', {name: `${customProfileAttribute.name} Edit`})).toBeInTheDocument();
 
         props.user = {...testUser, custom_profile_attributes: {field1: 'FieldOneValue'}};
-        rerender(<UserSettingsGeneral {...props}/>);
+        rerender(<UserSettingsGeneral {...props} />);
         expect(props.actions.getCustomProfileAttributeValues).toHaveBeenCalledTimes(1);
         expect(await screen.findByText('FieldOneValue')).toBeInTheDocument();
     });
@@ -412,7 +406,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(await screen.getByRole('textbox', {name: `${customProfileAttribute.name}`})).toBeInTheDocument();
     });
 
@@ -440,7 +434,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(screen.getByRole('combobox', {name: 'Test Attribute'})).toHaveValue('Option 1');
     });
 
@@ -468,7 +462,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         const selections = screen.getByRole('toolbar', {name: 'Test Attribute selections'});
         expect(within(selections).getByText('Option 2')).toBeInTheDocument();
         expect(within(selections).queryByText('Option 1')).not.toBeInTheDocument();
@@ -485,7 +479,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(await screen.getByRole('textbox', {name: `${customProfileAttribute.name}`})).toBeInTheDocument();
         expect(await screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
@@ -508,7 +502,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         await userEvent.clear(screen.getByRole('textbox', {name: `${customProfileAttribute.name}`}));
         await userEvent.type(screen.getByRole('textbox', {name: `${customProfileAttribute.name}`}), 'Updated Value');
@@ -545,7 +539,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         await userEvent.click(screen.getByRole('combobox', {name: 'Test Attribute'}));
         await userEvent.click(screen.getByRole('option', {name: 'Option 2'}));
@@ -585,7 +579,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         const combobox = screen.getByRole('combobox', {name: 'Test Attribute'});
         await userEvent.click(combobox);
@@ -633,7 +627,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         const combobox = screen.getByRole('combobox', {name: 'Test Attribute'});
         expect(combobox).toHaveValue('Option 1');
@@ -683,11 +677,11 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         // The raw id stands in for the deleted option, as in multiselect.
         expect(await screen.findByText('opt2')).toBeInTheDocument();
-        expect(screen.queryByText('Click \'Edit\' to add your custom attribute')).not.toBeInTheDocument();
+        expect(screen.queryByText("Click 'Edit' to add your custom attribute")).not.toBeInTheDocument();
     });
 
     test('should handle multiselect with removed options', async () => {
@@ -721,7 +715,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         // Live name plus raw ids for the deleted options. Dropping the ids
         // here is the collapsed-row under-count Jules filed on qa_stale_multi.
@@ -760,7 +754,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         // The raw id stands in for the deleted option, as in multiselect.
         const combobox = screen.getByRole('combobox', {name: 'Test Attribute'});
@@ -807,7 +801,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         const selections = screen.getByRole('toolbar', {name: 'Test Attribute selections'});
         expect(within(selections).getByText('Option 1')).toBeInTheDocument();
@@ -843,7 +837,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(await screen.findByText('opt1')).toBeInTheDocument();
     });
@@ -872,7 +866,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(await screen.findByText('Option 1')).toBeInTheDocument();
         expect(screen.queryByText('opt1')).not.toBeInTheDocument();
@@ -898,7 +892,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(await screen.findByText('opt1')).toBeInTheDocument();
     });
@@ -927,7 +921,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             user: testUser,
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(await screen.findByText('Option 1')).toBeInTheDocument();
         expect(screen.queryByText('opt1')).not.toBeInTheDocument();
@@ -950,10 +944,14 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: customProfileAttribute.name})).not.toBeInTheDocument();
-        expect(await screen.findByText('This field is handled through your login provider. If you want to change it, you need to do so through your login provider.')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.',
+            ),
+        ).toBeInTheDocument();
     });
 
     test('should not show custom attribute input field when SAML attribute is set', async () => {
@@ -973,10 +971,14 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(await screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: customProfileAttribute.name})).not.toBeInTheDocument();
-        expect(await screen.findByText('This field is handled through your login provider. If you want to change it, you need to do so through your login provider.')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.',
+            ),
+        ).toBeInTheDocument();
     });
 
     test('should not show custom attribute input field when an OpenID Connect claim is linked for an OpenID Connect user', async () => {
@@ -996,10 +998,14 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: customProfileAttribute.name})).not.toBeInTheDocument();
-        expect(await screen.findByText('This field is handled through your login provider. If you want to change it, you need to do so through your login provider.')).toBeInTheDocument();
+        expect(
+            await screen.findByText(
+                'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.',
+            ),
+        ).toBeInTheDocument();
     });
 
     test('should show custom attribute input field when an OpenID Connect claim is linked but the user signs in another way', async () => {
@@ -1019,7 +1025,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(await screen.findByRole('button', {name: 'Save'})).toBeInTheDocument();
     });
 
@@ -1040,7 +1046,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(await screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: customProfileAttribute.name})).toBeInTheDocument();
     });
@@ -1067,7 +1073,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         const input = screen.getByRole('textbox', {name: urlAttribute.name});
 
         // Type the invalid value
@@ -1111,7 +1117,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             },
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         const input = screen.getByRole('textbox', {name: emailAttribute.name});
 
         // Type the invalid value
@@ -1151,7 +1157,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: adminManagedAttribute.name})).not.toBeInTheDocument();
         expect(await screen.findByText('This field can only be changed by an administrator.')).toBeInTheDocument();
@@ -1174,7 +1180,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(await screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: regularAttribute.name})).toBeInTheDocument();
         expect(screen.queryByText('This field can only be changed by an administrator.')).not.toBeInTheDocument();
@@ -1197,7 +1203,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(screen.queryByRole('button', {name: 'Save'})).not.toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: protectedAttribute.name})).not.toBeInTheDocument();
         expect(await screen.findByText(/This field is managed by a plugin and cannot be edited\./)).toBeInTheDocument();
@@ -1220,7 +1226,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
         expect(await screen.getByRole('button', {name: 'Save'})).toBeInTheDocument();
         expect(screen.getByRole('textbox', {name: normalAttribute.name})).toBeInTheDocument();
         expect(screen.queryByText('This field is managed by a plugin and cannot be edited.')).not.toBeInTheDocument();
@@ -1243,7 +1249,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: '',
         };
 
-        const {container} = renderWithContext(<UserSettingsGeneral {...props}/>);
+        const {container} = renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(await screen.findByRole('button', {name: 'Friendly Display Name Edit'})).toBeInTheDocument();
         const titleHeading = container.querySelector('#customAttribute_field1Title');
@@ -1269,7 +1275,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        const {container} = renderWithContext(<UserSettingsGeneral {...props}/>);
+        const {container} = renderWithContext(<UserSettingsGeneral {...props} />);
 
         const maxTitle = await screen.findByRole('heading', {name: 'Friendly Display Name'});
         expect(maxTitle).toHaveAttribute('id', 'settingTitle');
@@ -1296,7 +1302,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             activeSection: 'customAttribute_field1',
         };
 
-        renderWithContext(<UserSettingsGeneral {...props}/>);
+        renderWithContext(<UserSettingsGeneral {...props} />);
 
         expect(await screen.findByRole('textbox', {name: 'Friendly Display Name'})).toBeInTheDocument();
         expect(screen.queryByRole('textbox', {name: attributeWithDisplayName.name})).not.toBeInTheDocument();
@@ -1307,34 +1313,31 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
         const SECTION = 'customAttribute_field1';
 
         const graphOption = (id: string, name: string, parents: string[] = []) => ({
-            id, name, parents, create_at: 1,
+            id,
+            name,
+            parents,
+            create_at: 1,
         });
 
         // Regime 1: a small field that inlines every option.
-        const REGIME_1 = [
-            graphOption('opt1', 'Option 1'),
-            graphOption('opt2', 'Option 2'),
-            graphOption('opt3', 'Option 3'),
-        ];
+        const REGIME_1 = [graphOption('opt1', 'Option 1'), graphOption('opt2', 'Option 2'), graphOption('opt3', 'Option 3')];
 
-        const buildAttribute = (
-            attrs: Partial<UserPropertyField['attrs']> = {},
-            type = 'graph',
-        ): UserPropertyField => ({
-            ...customProfileAttribute,
-            type,
+        const buildAttribute = (attrs: Partial<UserPropertyField['attrs']> = {}, type = 'graph'): UserPropertyField =>
+            ({
+                ...customProfileAttribute,
+                type,
 
-            // Without this the picker short-circuits to its missing-identity
-            // error and makes no request, so "the field is editable" would pass
-            // for the wrong reason.
-            object_type: 'user',
-            attrs: {
-                value_type: '',
-                visibility: 'when_set',
-                sort_order: 0,
-                ...attrs,
-            },
-        } as UserPropertyField);
+                // Without this the picker short-circuits to its missing-identity
+                // error and makes no request, so "the field is editable" would pass
+                // for the wrong reason.
+                object_type: 'user',
+                attrs: {
+                    value_type: '',
+                    visibility: 'when_set',
+                    sort_order: 0,
+                    ...attrs,
+                },
+            }) as UserPropertyField;
 
         type RenderOptions = {
             activeSection?: string;
@@ -1358,16 +1361,17 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
                 },
             };
 
-            const view = renderWithContext(<UserSettingsGeneral {...props}/>);
+            const view = renderWithContext(<UserSettingsGeneral {...props} />);
 
             return {
                 ...view,
-                collapse: () => view.rerender(
-                    <UserSettingsGeneral
-                        {...props}
-                        activeSection=''
-                    />,
-                ),
+                collapse: () =>
+                    view.rerender(
+                        <UserSettingsGeneral
+                            {...props}
+                            activeSection=''
+                        />,
+                    ),
             };
         };
 
@@ -1424,11 +1428,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
 
         test('A3: prefetches once when an omitted graph section is expanded', async () => {
             mockPageAll.mockResolvedValue(REGIME_1);
-            const collapsed = renderSettings(
-                [buildAttribute({options_omitted: true})],
-                {field1: ['opt1']},
-                {activeSection: ''},
-            );
+            const collapsed = renderSettings([buildAttribute({options_omitted: true})], {field1: ['opt1']}, {activeSection: ''});
 
             await screen.findByText('1 value selected');
             expect(mockPageAll).not.toHaveBeenCalled();
@@ -1437,18 +1437,11 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             renderSettings([buildAttribute({options_omitted: true})], {field1: ['opt1']});
 
             await waitFor(() => expect(mockPageAll).toHaveBeenCalledTimes(1));
-            expect(mockPageAll).toHaveBeenCalledWith(
-                {id: 'field1', object_type: 'user'},
-                expect.anything(),
-            );
+            expect(mockPageAll).toHaveBeenCalledWith({id: 'field1', object_type: 'user'}, expect.anything());
         });
 
         test('A4: shows names in the collapsed row for a hydrated graph field', async () => {
-            renderSettings(
-                [buildAttribute({options: REGIME_1})],
-                {field1: ['opt1', 'opt2']},
-                {activeSection: ''},
-            );
+            renderSettings([buildAttribute({options: REGIME_1})], {field1: ['opt1', 'opt2']}, {activeSection: ''});
 
             await waitFor(() => expect(collapsedRow()).toHaveTextContent('Option 1'));
             expect(collapsedRow()).toHaveTextContent('Option 2');
@@ -1461,11 +1454,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             // degenerate end of the all-or-nothing rule -- with no name
             // resolved, every() and some() agree -- so it covers the
             // first-paint state and A5b/A5c carry the rule itself.
-            renderSettings(
-                [buildAttribute({options_omitted: true})],
-                {field1: ['opt1', 'opt2']},
-                {activeSection: ''},
-            );
+            renderSettings([buildAttribute({options_omitted: true})], {field1: ['opt1', 'opt2']}, {activeSection: ''});
 
             expect(await screen.findByText('2 values selected')).toBeInTheDocument();
             expect(screen.queryByText('opt1')).not.toBeInTheDocument();
@@ -1479,11 +1468,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             // the inline options and the stale id resolves from nowhere, so a
             // some() rule would render "Option 1 and undefined" -- the literal
             // word undefined, worse than the id the requirement forbids.
-            renderSettings(
-                [buildAttribute({options: REGIME_1})],
-                {field1: ['opt1', 'ktm3xq7f9nolongerexists']},
-                {activeSection: ''},
-            );
+            renderSettings([buildAttribute({options: REGIME_1})], {field1: ['opt1', 'ktm3xq7f9nolongerexists']}, {activeSection: ''});
 
             expect(await screen.findByText('2 values selected')).toBeInTheDocument();
             expect(collapsedRow()).not.toHaveTextContent('Option 1');
@@ -1498,10 +1483,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             // returns -- a deleted option -- is reported by nothing, so the row
             // must still refuse to print a partial list.
             mockPageAll.mockResolvedValue([graphOption('opt1', 'Option 1')]);
-            const {collapse} = renderSettings(
-                [buildAttribute({options_omitted: true})],
-                {field1: ['opt1', 'opt2']},
-            );
+            const {collapse} = renderSettings([buildAttribute({options_omitted: true})], {field1: ['opt1', 'opt2']});
 
             await waitFor(() => expect(trigger()).toHaveTextContent('Option 1'));
             expect(mockPageAll).toHaveBeenCalledTimes(1);
@@ -1514,10 +1496,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
 
         test('A6: shows names in the collapsed row after the section has been expanded once', async () => {
             mockPageAll.mockResolvedValue(REGIME_1);
-            const {collapse} = renderSettings(
-                [buildAttribute({options_omitted: true})],
-                {field1: ['opt1', 'opt2']},
-            );
+            const {collapse} = renderSettings([buildAttribute({options_omitted: true})], {field1: ['opt1', 'opt2']});
 
             await waitFor(() => expect(trigger()).toHaveTextContent('Option 1'));
             expect(mockPageAll).toHaveBeenCalledTimes(1);
@@ -1534,11 +1513,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
         test('A7: saves option ids, not names', async () => {
             const saveCustomProfileAttribute = jest.fn().mockResolvedValue({data: {}});
             mockPageAll.mockResolvedValue(REGIME_1);
-            renderSettings(
-                [buildAttribute({options: REGIME_1})],
-                {field1: ['opt1']},
-                {saveCustomProfileAttribute},
-            );
+            renderSettings([buildAttribute({options: REGIME_1})], {field1: ['opt1']}, {saveCustomProfileAttribute});
 
             await openMenu();
             await userEvent.click(await screen.findByRole('menuitemcheckbox', {name: 'Option 3'}));
@@ -1552,11 +1527,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
         test('A8: saves an empty array when the last value is unchecked', async () => {
             const saveCustomProfileAttribute = jest.fn().mockResolvedValue({data: {}});
             mockPageAll.mockResolvedValue(REGIME_1);
-            renderSettings(
-                [buildAttribute({options: REGIME_1})],
-                {field1: ['opt1']},
-                {saveCustomProfileAttribute},
-            );
+            renderSettings([buildAttribute({options: REGIME_1})], {field1: ['opt1']}, {saveCustomProfileAttribute});
 
             await openMenu();
             const row = await screen.findByRole('menuitemcheckbox', {name: 'Option 1'});
@@ -1570,10 +1541,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
         });
 
         test('A9: keeps an admin-managed graph field read-only', async () => {
-            renderSettings(
-                [buildAttribute({options_omitted: true, managed: 'admin'})],
-                {field1: ['opt1']},
-            );
+            renderSettings([buildAttribute({options_omitted: true, managed: 'admin'})], {field1: ['opt1']});
 
             expect(await screen.findByText('This field can only be changed by an administrator.')).toBeInTheDocument();
             expect(screen.queryByTestId('customProfileAttributeGraph_field1')).not.toBeInTheDocument();
@@ -1583,8 +1551,16 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
 
         test('A10: keeps synced, owner-managed and protected graph fields read-only', async () => {
             const cases: Array<[Partial<UserPropertyField['attrs']>, string, Partial<UserProfile>]> = [
-                [{ldap: 'dept'}, 'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.', {auth_service: 'ldap'}],
-                [{openid: 'groups'}, 'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.', {auth_service: 'openid'}],
+                [
+                    {ldap: 'dept'},
+                    'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.',
+                    {auth_service: 'ldap'},
+                ],
+                [
+                    {openid: 'groups'},
+                    'This field is handled through your login provider. If you want to change it, you need to do so through your login provider.',
+                    {auth_service: 'openid'},
+                ],
                 [{owners: [{id: 'plugin.x', type: 'plugin', scopes: []}]}, 'This field is managed by an external integration and cannot be edited here.', {}],
                 [{protected: true, access_mode: 'shared_only', source_plugin_id: 'plugin.x'}, 'This field is managed by a plugin and cannot be edited.', {}],
             ];
@@ -1598,7 +1574,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
                     activeSection: SECTION,
                 };
 
-                const view = renderWithContext(<UserSettingsGeneral {...props}/>, {
+                const view = renderWithContext(<UserSettingsGeneral {...props} />, {
                     entities: {general: {config: {FeatureFlagPropertyFieldGraph: 'true'}}},
                 });
 
@@ -1664,11 +1640,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
         test('A15: keeps a read_only option selectable', async () => {
             const saveCustomProfileAttribute = jest.fn().mockResolvedValue({data: {}});
             mockPageAll.mockResolvedValue(REGIME_1.map((option) => ({...option, read_only: true})));
-            renderSettings(
-                [buildAttribute({options_omitted: true})],
-                undefined,
-                {saveCustomProfileAttribute},
-            );
+            renderSettings([buildAttribute({options_omitted: true})], undefined, {saveCustomProfileAttribute});
 
             await openMenu();
             const row = await screen.findByRole('menuitemcheckbox', {name: 'Option 2'});
@@ -1708,10 +1680,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
             // Asserted through expansion deliberately. Pinned from the collapsed
             // state alone this test passes whether or not the field is read-only,
             // and so cannot fail if someone deletes the isReadOnly gate.
-            const {collapse} = renderSettings(
-                [buildAttribute({options_omitted: true, managed: 'admin'})],
-                {field1: ['opt1', 'opt2']},
-            );
+            const {collapse} = renderSettings([buildAttribute({options_omitted: true, managed: 'admin'})], {field1: ['opt1', 'opt2']});
 
             // Expanded, and expanded as a read-only field: the admin notice only
             // renders in SettingItemMax, and no picker sits beside it.
@@ -1727,10 +1696,7 @@ describe('components/user_settings/general/UserSettingsGeneral', () => {
         });
 
         test('A21: collapsed omitted multiselect prints ids, never a graph count', async () => {
-            const {collapse} = renderSettings(
-                [buildAttribute({options_omitted: true}, 'multiselect')],
-                {field1: ['opt1', 'opt2']},
-            );
+            const {collapse} = renderSettings([buildAttribute({options_omitted: true}, 'multiselect')], {field1: ['opt1', 'opt2']});
 
             await screen.findByText(OMITTED_COPY);
             collapse();

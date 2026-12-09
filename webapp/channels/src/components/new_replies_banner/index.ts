@@ -31,8 +31,7 @@ function makeGetHasNewRepliesSince(): (state: GlobalState, threadId: string, las
         getPostsForThread,
         getCurrentUser,
         (_state: GlobalState, _threadId: string, lastViewed: number) => lastViewed,
-        (posts, currentUser, lastViewed) => posts.
-            some((post) => post.create_at > lastViewed && post.user_id !== currentUser.id),
+        (posts, currentUser, lastViewed) => posts.some((post) => post.create_at > lastViewed && post.user_id !== currentUser.id),
     );
 }
 
@@ -52,9 +51,12 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateThreadToastStatus,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateThreadToastStatus,
+            },
+            dispatch,
+        ),
     };
 }
 

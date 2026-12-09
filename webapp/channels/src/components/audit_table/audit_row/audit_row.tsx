@@ -13,9 +13,9 @@ import {getUser} from 'mattermost-redux/selectors/entities/users';
 
 import {toTitleCase} from 'utils/utils';
 
-import './audit_row.scss';
-
 import holders from '../holders';
+
+import './audit_row.scss';
 
 export type Props = {
     audit: Audit;
@@ -26,14 +26,7 @@ export type Props = {
     showSession: boolean;
 };
 
-export default function AuditRow({
-    actionURL,
-    audit,
-    desc: aDesc,
-    showUserId,
-    showIp,
-    showSession,
-}: Props) {
+export default function AuditRow({actionURL, audit, desc: aDesc, showUserId, showIp, showSession}: Props) {
     const intl = useIntl();
     let desc = aDesc;
     if (!desc) {
@@ -92,33 +85,25 @@ export default function AuditRow({
 
     let iContent;
     if (showIp) {
-        iContent = (
-            <td>
-                {ip}
-            </td>
-        );
+        iContent = <td>{ip}</td>;
     }
 
     let sContent;
     if (showSession) {
-        sContent = (
-            <td>
-                {sessionId}
-            </td>
-        );
+        sContent = <td>{sessionId}</td>;
     }
 
     return (
         <tr className='AuditRow'>
-            <td>
-                {timestamp}
-            </td>
+            <td>{timestamp}</td>
             {uContent}
             <td
                 className={classNames('AuditRowDesc', {
                     'AuditRowDesc--error': desc.toLowerCase().indexOf('fail') !== -1,
                 })}
-            >{desc}</td>
+            >
+                {desc}
+            </td>
             {iContent}
             {sContent}
         </tr>

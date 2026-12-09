@@ -16,10 +16,9 @@ import type {UserProfile} from '@mattermost/types/users';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import AddUserToGroupMultiSelect from 'components/add_user_to_group_multiselect';
+import 'components/user_groups_modal/user_groups_modal.scss';
 
 import type {ModalData} from 'types/actions';
-
-import 'components/user_groups_modal/user_groups_modal.scss';
 
 export type Props = {
     onExited: () => void;
@@ -63,25 +62,28 @@ const AddUsersToGroupModal = (props: Props) => {
         props.onExited();
     }, [props.backButtonCallback, props.onExited]);
 
-    const addUsersToGroup = useCallback(async (users?: UserProfile[]) => {
-        setSaving(true);
-        if (!users || users.length === 0) {
-            setSaving(false);
-            return;
-        }
-        const userIds = users.map((user) => {
-            return user.id;
-        });
+    const addUsersToGroup = useCallback(
+        async (users?: UserProfile[]) => {
+            setSaving(true);
+            if (!users || users.length === 0) {
+                setSaving(false);
+                return;
+            }
+            const userIds = users.map((user) => {
+                return user.id;
+            });
 
-        const data = await props.actions.addUsersToGroup(props.groupId, userIds);
+            const data = await props.actions.addUsersToGroup(props.groupId, userIds);
 
-        if (data?.error) {
-            setShowUnknownError(true);
-            setSaving(false);
-        } else {
-            goBack();
-        }
-    }, [goBack, props.actions.addUsersToGroup, props.groupId]);
+            if (data?.error) {
+                setShowUnknownError(true);
+                setSaving(false);
+            } else {
+                goBack();
+            }
+        },
+        [goBack, props.actions.addUsersToGroup, props.groupId],
+    );
 
     const searchOptions = useMemo(() => {
         return {
@@ -112,7 +114,7 @@ const AddUsersToGroupModal = (props: Props) => {
                             <IconButton
                                 size='medium'
                                 className='modal-header-back-button'
-                                icon={<Icon glyph={<ArrowLeftIcon/>}/>}
+                                icon={<Icon glyph={<ArrowLeftIcon />} />}
                                 aria-label={formatMessage({id: 'user_groups_modal.goBackLabel', defaultMessage: 'Back'})}
                                 onClick={goBack}
                             />
@@ -133,15 +135,13 @@ const AddUsersToGroupModal = (props: Props) => {
                         <IconButton
                             className='user-groups-modal__header-close'
                             size='medium'
-                            icon={<Icon glyph={<CloseIcon/>}/>}
+                            icon={<Icon glyph={<CloseIcon />} />}
                             onClick={doHide}
                             aria-label={formatMessage({id: 'generic.close', defaultMessage: 'Close'})}
                         />
                     </WithTooltip>
                 </Modal.Header>
-                <Modal.Body
-                    className='overflow--visible'
-                >
+                <Modal.Body className='overflow--visible'>
                     <div className='user-groups-modal__content'>
                         <form role='form'>
                             <div className='group-add-user'>
@@ -160,16 +160,15 @@ const AddUsersToGroupModal = (props: Props) => {
                                     saving={saving}
                                 />
                             </div>
-                            {
-                                showUnknownError &&
+                            {showUnknownError && (
                                 <div className='Input___error group-error'>
-                                    <i className='icon icon-alert-outline'/>
+                                    <i className='icon icon-alert-outline' />
                                     <FormattedMessage
                                         id='user_groups_modal.unknownError'
                                         defaultMessage='An unknown error has occurred.'
                                     />
                                 </div>
-                            }
+                            )}
                         </form>
                     </div>
                 </Modal.Body>

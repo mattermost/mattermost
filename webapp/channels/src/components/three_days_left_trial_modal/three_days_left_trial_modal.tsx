@@ -49,53 +49,69 @@ function ThreeDaysLeftTrialModal(props: Props): JSX.Element | null {
 
     const buttonLabel = formatMessage({id: 'three_days_left_trial_modal.learnMore', defaultMessage: 'Learn more'});
 
-    const steps: ThreeDaysLeftTrialCardProps[] = useMemo(() => [
-        {
-            id: 'useSso',
-            title: formatMessage({id: 'three_days_left_trial.modal.useSsoTitle', defaultMessage: 'Use SSO (with OpenID, SAML, Google, O365)'}),
-            description: formatMessage({id: 'three_days_left_trial.modal.useSsoDescription', defaultMessage: 'Sign on quickly and easily with our SSO feature that works with OpenID, SAML, Google, and O365.'}),
-            svgWrapperClassName: 'guestAccessSvg',
-            svgElement: (
-                <GuestAccessSvg
-                    width={130}
-                    height={90}
-                />
-            ),
-            pageURL: DocLinks.SETUP_SAML,
-            buttonLabel,
-        },
-        {
-            id: 'ldap',
-            title: formatMessage({id: 'three_days_left_trial.modal.ldapTitle', defaultMessage: 'Synchronize your Active Directory/LDAP groups'}),
-            description: formatMessage({id: 'three_days_left_trial.modal.ldapDescription', defaultMessage: 'Use AD/LDAP groups to organize and apply actions to multiple users at once. Manage team and channel memberships, permissions and more.'}),
-            svgWrapperClassName: 'personMacSvg',
-            svgElement: (
-                <MonitorImacLikeSVG
-                    width={130}
-                    height={90}
-                />
-            ),
-            pageURL: DocLinks.ONBOARD_LDAP,
-            buttonLabel,
-        },
-        {
-            id: 'systemConsole',
-            title: formatMessage({id: 'three_days_left_trial.modal.systemConsoleTitle', defaultMessage: 'Provide controlled access to the System Console'}),
-            description: formatMessage({id: 'three_days_left_trial.modal.systemConsoleDescription', defaultMessage: 'Assign customizable admin roles to give designated users read and/or write access to select sections of System Console.'}),
-            svgWrapperClassName: 'personBoxSvg',
-            svgElement: (
-                <SystemRolesSVG
-                    width={130}
-                    height={90}
-                />
-            ),
-            pageURL: ConsolePages.LICENSE,
-            buttonLabel,
-        },
-    ], []);
+    const steps: ThreeDaysLeftTrialCardProps[] = useMemo(
+        () => [
+            {
+                id: 'useSso',
+                title: formatMessage({id: 'three_days_left_trial.modal.useSsoTitle', defaultMessage: 'Use SSO (with OpenID, SAML, Google, O365)'}),
+                description: formatMessage({
+                    id: 'three_days_left_trial.modal.useSsoDescription',
+                    defaultMessage: 'Sign on quickly and easily with our SSO feature that works with OpenID, SAML, Google, and O365.',
+                }),
+                svgWrapperClassName: 'guestAccessSvg',
+                svgElement: (
+                    <GuestAccessSvg
+                        width={130}
+                        height={90}
+                    />
+                ),
+                pageURL: DocLinks.SETUP_SAML,
+                buttonLabel,
+            },
+            {
+                id: 'ldap',
+                title: formatMessage({id: 'three_days_left_trial.modal.ldapTitle', defaultMessage: 'Synchronize your Active Directory/LDAP groups'}),
+                description: formatMessage({
+                    id: 'three_days_left_trial.modal.ldapDescription',
+                    defaultMessage:
+                        'Use AD/LDAP groups to organize and apply actions to multiple users at once. Manage team and channel memberships, permissions and more.',
+                }),
+                svgWrapperClassName: 'personMacSvg',
+                svgElement: (
+                    <MonitorImacLikeSVG
+                        width={130}
+                        height={90}
+                    />
+                ),
+                pageURL: DocLinks.ONBOARD_LDAP,
+                buttonLabel,
+            },
+            {
+                id: 'systemConsole',
+                title: formatMessage({id: 'three_days_left_trial.modal.systemConsoleTitle', defaultMessage: 'Provide controlled access to the System Console'}),
+                description: formatMessage({
+                    id: 'three_days_left_trial.modal.systemConsoleDescription',
+                    defaultMessage: 'Assign customizable admin roles to give designated users read and/or write access to select sections of System Console.',
+                }),
+                svgWrapperClassName: 'personBoxSvg',
+                svgElement: (
+                    <SystemRolesSVG
+                        width={130}
+                        height={90}
+                    />
+                ),
+                pageURL: ConsolePages.LICENSE,
+                buttonLabel,
+            },
+        ],
+        [],
+    );
 
     const headerText = formatMessage({id: 'three_days_left_trial.modal.title', defaultMessage: 'Your trial ends soon'});
-    const headerSubtitleText = formatMessage({id: 'three_days_left_trial.modal.subtitle', defaultMessage: 'There is still time to explore what our paid plans can help you accomplish.'});
+    const headerSubtitleText = formatMessage({
+        id: 'three_days_left_trial.modal.subtitle',
+        defaultMessage: 'There is still time to explore what our paid plans can help you accomplish.',
+    });
 
     const content: React.ReactNode = useMemo(
         () =>
@@ -121,13 +137,9 @@ function ThreeDaysLeftTrialModal(props: Props): JSX.Element | null {
             modalHeaderText={headerText}
             compassDesign={true}
         >
-            <div className='header-subtitle-text'>
-                {headerSubtitleText}
-            </div>
-            <div className='content-container'>
-                {content}
-            </div>
-            <div className='divisory-line'/>
+            <div className='header-subtitle-text'>{headerSubtitleText}</div>
+            <div className='content-container'>{content}</div>
+            <div className='divisory-line' />
             {!isAirGapped && (
                 <div className='footer-content'>
                     <button

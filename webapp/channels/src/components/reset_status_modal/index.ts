@@ -27,11 +27,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            autoResetStatus,
-            setStatus,
-            savePreferences,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                autoResetStatus,
+                setStatus,
+                savePreferences,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -26,21 +26,20 @@ const MIN_IMAGE_SIZE = 48;
 const MIN_IMAGE_SIZE_FOR_INTERNAL_BUTTONS = 100;
 
 export type Props = WrappedComponentProps & {
-
     /*
-    * The source URL of the image
-    */
+     * The source URL of the image
+     */
     src: string;
 
     /*
-    * dimensions object to create empty space required to prevent scroll pop
-    */
+     * dimensions object to create empty space required to prevent scroll pop
+     */
     dimensions?: Partial<PostImage>;
     fileInfo?: FileInfo;
 
     /**
-    * fileURL of the original image
-    */
+     * fileURL of the original image
+     */
     fileURL?: string;
 
     alt?: string;
@@ -50,58 +49,58 @@ export type Props = WrappedComponentProps & {
     style?: CSSProperties;
 
     /*
-    * Boolean value to pass for showing a loader when image is being loaded
-    */
+     * Boolean value to pass for showing a loader when image is being loaded
+     */
     showLoader?: boolean;
 
     /*
-    * Keeps the dimension placeholder mounted without rendering image content
-    */
+     * Keeps the dimension placeholder mounted without rendering image content
+     */
     renderPlaceholderOnly?: boolean;
 
     /*
-    * A callback that is called as soon as the image component has a height value
-    */
+     * A callback that is called as soon as the image component has a height value
+     */
     onImageLoaded?: ({height, width}: {height: number; width: number}) => void;
 
     /*
-    * A callback that is called when image load fails
-    */
+     * A callback that is called when image load fails
+     */
     onImageLoadFail?: () => void;
 
     /*
-    * Fetch the onClick function
-    */
-    onClick?: (e: (KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLImageElement | HTMLDivElement>), link?: string) => void;
+     * Fetch the onClick function
+     */
+    onClick?: (e: KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLImageElement | HTMLDivElement>, link?: string) => void;
 
     /*
-    * css classes that can added to the img as well as parent div on svg for placeholder
-    */
+     * css classes that can added to the img as well as parent div on svg for placeholder
+     */
     className?: string;
 
     /*
-    * Enables the logic of surrounding small images with a bigger container div for better click/tap targeting
-    */
+     * Enables the logic of surrounding small images with a bigger container div for better click/tap targeting
+     */
     handleSmallImageContainer?: boolean;
 
     /**
-    * Enables copy URL functionality through a button on image hover.
-    */
+     * Enables copy URL functionality through a button on image hover.
+     */
     enablePublicLink?: boolean;
 
     /**
-    * Action to fetch public link of an image from server.
-    */
+     * Action to fetch public link of an image from server.
+     */
     getFilePublicLink?: () => Promise<ActionResult<{link: string}>>;
 
     /*
-    * Prevents display of utility buttons when image in a location that makes them inappropriate
-    */
+     * Prevents display of utility buttons when image in a location that makes them inappropriate
+     */
     hideUtilities?: boolean;
 
     /*
-    * Indicates whether the file has been rejected and should not show preview
-    */
+     * Indicates whether the file has been rejected and should not show preview
+     */
     isFileRejected?: boolean;
 };
 
@@ -127,8 +126,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
 
         this.state = {
             loaded: false,
-            isSmallImage: this.dimensionsAvailable(dimensions) ? this.isSmallImage(
-                dimensions?.width ?? 0, dimensions?.height ?? 0) : false,
+            isSmallImage: this.dimensionsAvailable(dimensions) ? this.isSmallImage(dimensions?.width ?? 0, dimensions?.height ?? 0) : false,
             linkCopiedRecently: false,
             linkCopyInProgress: false,
             error: false,
@@ -158,16 +156,20 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         if (this.mounted) {
             const image = event.target as HTMLImageElement;
             const isSmallImage = this.isSmallImage(image.naturalWidth, image.naturalHeight);
-            this.setState({
-                loaded: true,
-                error: false,
-                isSmallImage,
-                imageWidth: image.naturalWidth,
-            }, () => { // Call onImageLoaded prop only after state has already been set
-                if (this.props.onImageLoaded && image.naturalHeight) {
-                    this.props.onImageLoaded({height: image.naturalHeight, width: image.naturalWidth});
-                }
-            });
+            this.setState(
+                {
+                    loaded: true,
+                    error: false,
+                    isSmallImage,
+                    imageWidth: image.naturalWidth,
+                },
+                () => {
+                    // Call onImageLoaded prop only after state has already been set
+                    if (this.props.onImageLoaded && image.naturalHeight) {
+                        this.props.onImageLoaded({height: image.naturalHeight, width: image.naturalWidth});
+                    }
+                },
+            );
         }
     };
 
@@ -202,9 +204,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         if (!renderPlaceholderOnly && !this.state.loaded && this.props.showLoader && !this.state.error) {
             return (
                 <div style={{position: 'absolute', top: '50%', transform: 'translate(-50%, -50%)', left: '50%'}}>
-                    <LoadingImagePreview
-                        containerClass={'file__image-loading'}
-                    />
+                    <LoadingImagePreview containerClass={'file__image-loading'} />
                 </div>
             );
         }
@@ -212,16 +212,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
     };
 
     renderImageWithContainerIfNeeded = () => {
-        const {
-            fileInfo,
-            dimensions,
-            src,
-            fileURL,
-            enablePublicLink,
-            intl,
-            renderPlaceholderOnly,
-            ...props
-        } = this.props;
+        const {fileInfo, dimensions, src, fileURL, enablePublicLink, intl, renderPlaceholderOnly, ...props} = this.props;
         Reflect.deleteProperty(props, 'showLoader');
         Reflect.deleteProperty(props, 'onImageLoaded');
         Reflect.deleteProperty(props, 'onImageLoadFail');
@@ -266,10 +257,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
                 tabIndex={0}
                 onClick={this.handleImageClick}
                 onKeyDown={this.onEnterKeyDown}
-                className={
-                    this.props.className +
-                    (this.props.handleSmallImageContainer &&
-                        this.state.isSmallImage ? ' small-image--inside-container' : '')}
+                className={this.props.className + (this.props.handleSmallImageContainer && this.state.isSmallImage ? ' small-image--inside-container' : '')}
                 src={src}
                 onError={this.handleError}
                 onLoad={this.handleLoad}
@@ -293,9 +281,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             />
         );
         const copyLink = (
-            <WithTooltip
-                title={copyLinkTooltipText}
-            >
+            <WithTooltip title={copyLinkTooltipText}>
                 <button
                     className={classNames('style--none', 'size-aware-image__copy_link', {
                         'size-aware-image__copy_link--recently_copied': this.state.linkCopiedRecently,
@@ -325,9 +311,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             />
         );
         const download = (
-            <WithTooltip
-                title={downloadTooltipText}
-            >
+            <WithTooltip title={downloadTooltipText}>
                 <a
                     target='_blank'
                     rel='noopener noreferrer'
@@ -348,7 +332,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         let utilityButtons;
         if (this.props.handleSmallImageContainer && this.state.isSmallImage) {
             // 24 is the offset on a 48px wide image, for every pixel added to the width of the image, it's added to the left offset to buttons
-            const wideImageButtonsOffset = (24 + this.state.imageWidth) - MIN_IMAGE_SIZE;
+            const wideImageButtonsOffset = 24 + this.state.imageWidth - MIN_IMAGE_SIZE;
 
             /**
              * creation of left offset for 2 nested cases
@@ -361,9 +345,12 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             const modifierLargerWidth = this.state.imageWidth > MIN_IMAGE_SIZE_FOR_INTERNAL_BUTTONS ? 40 : 0;
 
             // since there is a max-width constraint on images, a max-left clause follows.
-            const leftStyle = this.state.imageWidth > MIN_IMAGE_SIZE ? {
-                left: `min(${wideImageButtonsOffset + (modifierCopyButton - modifierLargerWidth)}px, calc(100% - ${31 - (modifierCopyButton - modifierLargerWidth)}px))`,
-            } : {};
+            const leftStyle =
+                this.state.imageWidth > MIN_IMAGE_SIZE
+                    ? {
+                          left: `min(${wideImageButtonsOffset + (modifierCopyButton - modifierLargerWidth)}px, calc(100% - ${31 - (modifierCopyButton - modifierLargerWidth)}px))`,
+                      }
+                    : {};
 
             utilityButtons = (
                 <span
@@ -381,10 +368,10 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
             utilityButtons = (
                 <span
                     className={classNames('image-preview-utility-buttons-container', {
-
                         // cases for when image isn't a small image but width is < 100px
                         'image-preview-utility-buttons-container--small-image': this.state.imageWidth < MIN_IMAGE_SIZE_FOR_INTERNAL_BUTTONS,
-                        'image-preview-utility-buttons-container--small-image-no-copy-button': (!enablePublicLink || !this.isInternalImage) && this.state.imageWidth < MIN_IMAGE_SIZE_FOR_INTERNAL_BUTTONS,
+                        'image-preview-utility-buttons-container--small-image-no-copy-button':
+                            (!enablePublicLink || !this.isInternalImage) && this.state.imageWidth < MIN_IMAGE_SIZE_FOR_INTERNAL_BUTTONS,
                     })}
                 >
                     {(enablePublicLink || !this.isInternalImage) && copyLink}
@@ -405,10 +392,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
     };
 
     renderImageOrFallback = () => {
-        const {
-            dimensions,
-            fileInfo,
-        } = this.props;
+        const {dimensions, fileInfo} = this.props;
         const renderPlaceholderOnly = this.props.renderPlaceholderOnly ?? false;
 
         let fallback;
@@ -469,9 +453,12 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
                 containerClass += ' small-image__container--min-width';
             }
 
-            containerStyle = this.state.imageWidth > MIN_IMAGE_SIZE ? {
-                width: this.state.imageWidth + 2, // 2px to account for the border
-            } : {};
+            containerStyle =
+                this.state.imageWidth > MIN_IMAGE_SIZE
+                    ? {
+                          width: this.state.imageWidth + 2, // 2px to account for the border
+                      }
+                    : {};
         } else {
             containerClass = 'image-loaded-container';
         }
@@ -491,7 +478,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
         );
     };
 
-    isInternalImage = (this.props.fileInfo !== undefined) && (this.props.fileInfo !== null);
+    isInternalImage = this.props.fileInfo !== undefined && this.props.fileInfo !== null;
 
     startCopyTimer = () => {
         // set linkCopiedRecently to true, and reset to false after 1.5 seconds
@@ -528,9 +515,7 @@ export class SizeAwareImage extends React.PureComponent<Props, State> {
     };
 
     render() {
-        return (
-            this.renderImageOrFallback()
-        );
+        return this.renderImageOrFallback();
     }
 }
 

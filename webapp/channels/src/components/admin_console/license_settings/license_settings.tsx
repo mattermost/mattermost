@@ -62,11 +62,7 @@ const messages = defineMessages({
     title: {id: 'admin.license.title', defaultMessage: 'Edition and License'},
 });
 
-export const searchableStrings = [
-    licenseSettingsStarterEditionMessages.key,
-    enterpriseEditionLeftPanelMessages.keyRemove,
-    messages.title,
-];
+export const searchableStrings = [licenseSettingsStarterEditionMessages.key, enterpriseEditionLeftPanelMessages.keyRemove, messages.title];
 
 type State = {
     fileSelected: boolean;
@@ -152,10 +148,7 @@ export default class LicenseSettings extends React.PureComponent<Props, State> {
             return;
         }
 
-        await Promise.all([
-            this.props.actions.getPrevTrialLicense(),
-            this.props.actions.getLicenseConfig(),
-        ]);
+        await Promise.all([this.props.actions.getPrevTrialLicense(), this.props.actions.getLicenseConfig()]);
 
         await this.props.actions.getServerLimits();
 
@@ -164,7 +157,7 @@ export default class LicenseSettings extends React.PureComponent<Props, State> {
 
     currentPlan = (
         <div className='current-plan-legend'>
-            <i className='icon-check-circle'/>
+            <i className='icon-check-circle' />
             {'Current Plan'}
         </div>
     );
@@ -190,12 +183,13 @@ export default class LicenseSettings extends React.PureComponent<Props, State> {
         </div>
     );
 
-    comparePlans = (this.props.license.SkuShortName === LicenseSkus.Entry ? null : (
-        <div className='compare-plans-text'>
-            {'Curious about upgrading? '}
-            {this.createLink(CloudLinks.PRICING, 'Compare Plans')}
-        </div>
-    ));
+    comparePlans =
+        this.props.license.SkuShortName === LicenseSkus.Entry ? null : (
+            <div className='compare-plans-text'>
+                {'Curious about upgrading? '}
+                {this.createLink(CloudLinks.PRICING, 'Compare Plans')}
+            </div>
+        );
 
     render() {
         const {license, upgradedFromTE, isDisabled} = this.props;
@@ -203,17 +197,12 @@ export default class LicenseSettings extends React.PureComponent<Props, State> {
         let leftPanel = null;
         let rightPanel = null;
 
-        if (!this.props.enterpriseReady) { // Team Edition
+        if (!this.props.enterpriseReady) {
+            // Team Edition
             // Note: DO NOT LOCALISE THESE STRINGS. Legally we can not since the license is in English.
-            leftPanel = (
-                <TeamEditionLeftPanel
-                    openEELicenseModal={this.openEELicenseModal}
-                />
-            );
+            leftPanel = <TeamEditionLeftPanel openEELicenseModal={this.openEELicenseModal} />;
 
-            rightPanel = (
-                <TeamEditionRightPanel/>
-            );
+            rightPanel = <TeamEditionRightPanel />;
         } else if (license.IsLicensed === 'true') {
             // Note: DO NOT LOCALISE THESE STRINGS. Legally we can not since the license is in English.
             leftPanel = (
@@ -251,15 +240,13 @@ export default class LicenseSettings extends React.PureComponent<Props, State> {
                 />
             );
 
-            rightPanel = (
-                <StarterRightPanel/>
-            );
+            rightPanel = <StarterRightPanel />;
         }
 
         return (
             <div className='wrapper--fixed'>
                 <AdminHeader>
-                    <FormattedMessage {...messages.title}/>
+                    <FormattedMessage {...messages.title} />
                 </AdminHeader>
                 <div className='admin-console__wrapper'>
                     <div className='admin-console__content'>
@@ -269,28 +256,23 @@ export default class LicenseSettings extends React.PureComponent<Props, State> {
                                 totalUsers={this.props.totalUsers}
                                 location='license_settings'
                             />
-                            {this.props.enterpriseReady && (license.IsLicensed !== 'true') &&
-                                this.props.prevTrialLicense?.IsLicensed !== 'true' &&
+                            {this.props.enterpriseReady && license.IsLicensed !== 'true' && this.props.prevTrialLicense?.IsLicensed !== 'true' && (
                                 <TrialBanner
                                     isDisabled={isDisabled}
                                     gettingTrialResponseCode={this.state.gettingTrialResponseCode}
                                     gettingTrialError={this.state.gettingTrialError}
                                     gettingTrial={this.state.gettingTrial}
                                 />
-                            }
+                            )}
                             {this.renewLicenseCard()}
                         </div>
                         <div className='top-wrapper'>
                             <div className='left-panel'>
-                                <div className='panel-card'>
-                                    {leftPanel}
-                                </div>
-                                {(!isTrialLicense(license)) && this.termsAndPolicy}
+                                <div className='panel-card'>{leftPanel}</div>
+                                {!isTrialLicense(license) && this.termsAndPolicy}
                             </div>
                             <div className='right-panel'>
-                                <div className={classNames('panel-card', {entry: license.SkuShortName === LicenseSkus.Entry})}>
-                                    {rightPanel}
-                                </div>
+                                <div className={classNames('panel-card', {entry: license.SkuShortName === LicenseSkus.Entry})}>{rightPanel}</div>
                                 {!isEnterpriseLicense(license) && this.comparePlans}
                             </div>
                         </div>
@@ -302,11 +284,7 @@ export default class LicenseSettings extends React.PureComponent<Props, State> {
 
     renewLicenseCard = () => {
         if (isTrialLicense(this.props.license)) {
-            return (
-                <TrialLicenseCard
-                    license={this.props.license}
-                />
-            );
+            return <TrialLicenseCard license={this.props.license} />;
         }
         if (isLicenseExpired(this.props.license) || isLicenseExpiring(this.props.license)) {
             return (

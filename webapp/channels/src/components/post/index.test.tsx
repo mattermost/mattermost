@@ -49,12 +49,8 @@ describe('PostComponent', () => {
             message: 'This is the test post',
         });
 
-        const postsMock = nock(Client4.getBaseRoute()).
-            post('/posts/ids', [post1.id]).
-            reply(200, [post1]);
-        const usersMock = nock(Client4.getBaseRoute()).
-            post('/users/ids', [otherUser.id]).
-            reply(200, [otherUser]);
+        const postsMock = nock(Client4.getBaseRoute()).post('/posts/ids', [post1.id]).reply(200, [post1]);
+        const usersMock = nock(Client4.getBaseRoute()).post('/users/ids', [otherUser.id]).reply(200, [otherUser]);
 
         renderWithContext(
             <ConnectedPostComponent
@@ -125,12 +121,8 @@ describe('PostComponent', () => {
             message: 'This is the test post',
         });
 
-        const postsMock = nock(Client4.getBaseRoute()).
-            post('/posts/ids', [post1.id]).
-            reply(200, [post1]);
-        const usersMock = nock(Client4.getBaseRoute()).
-            post('/users/ids', [otherUser.id]).
-            reply(200, [otherUser]);
+        const postsMock = nock(Client4.getBaseRoute()).post('/posts/ids', [post1.id]).reply(200, [post1]);
+        const usersMock = nock(Client4.getBaseRoute()).post('/users/ids', [otherUser.id]).reply(200, [otherUser]);
 
         renderWithContext(
             <ConnectedPostComponent

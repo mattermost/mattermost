@@ -46,10 +46,7 @@ describe('Actions.Health', () => {
 
     test('getHealthFindings stores the findings by fingerprint and the evaluation time', async () => {
         const list = {evaluated_at: 5000, findings: [finding]};
-        nock(Client4.getBaseRoute()).
-            get('/health/findings').
-            query({muted: 'included'}).
-            reply(200, list);
+        nock(Client4.getBaseRoute()).get('/health/findings').query({muted: 'included'}).reply(200, list);
 
         const result = await store.dispatch(Actions.getHealthFindings());
 
@@ -59,10 +56,7 @@ describe('Actions.Health', () => {
     });
 
     test('getHealthFindings sends the muted filter as a query parameter', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/health/findings').
-            query({muted: 'only'}).
-            reply(200, {evaluated_at: 5000, findings: []});
+        nock(Client4.getBaseRoute()).get('/health/findings').query({muted: 'only'}).reply(200, {evaluated_at: 5000, findings: []});
 
         const result = await store.dispatch(Actions.getHealthFindings({muted: 'only'}));
 
@@ -70,10 +64,7 @@ describe('Actions.Health', () => {
     });
 
     test('getHealthFindings returns the error and keeps the store unchanged on failure', async () => {
-        nock(Client4.getBaseRoute()).
-            get('/health/findings').
-            query({muted: 'included'}).
-            reply(403, {message: 'forbidden', status_code: 403});
+        nock(Client4.getBaseRoute()).get('/health/findings').query({muted: 'included'}).reply(403, {message: 'forbidden', status_code: 403});
 
         const result = await store.dispatch(Actions.getHealthFindings());
 
@@ -104,9 +95,7 @@ describe('Actions.Health', () => {
         test('muteHealthFinding marks the finding muted by the current user before the server answers', async () => {
             jest.spyOn(Date, 'now').mockReturnValue(6000);
             store = storeWith(finding);
-            nock(Client4.getBaseRoute()).
-                post(`/health/findings/${finding.fingerprint}/mute`).
-                reply(200, {status: 'OK'});
+            nock(Client4.getBaseRoute()).post(`/health/findings/${finding.fingerprint}/mute`).reply(200, {status: 'OK'});
 
             const pending = store.dispatch(Actions.muteHealthFinding(finding.fingerprint));
             expect(stored(store)).toEqual({...finding, muted_at: 6000, muted_by: 'admin1'});
@@ -117,9 +106,7 @@ describe('Actions.Health', () => {
 
         test('muteHealthFinding restores the unmuted finding and returns the error when the request fails', async () => {
             store = storeWith(finding);
-            nock(Client4.getBaseRoute()).
-                post(`/health/findings/${finding.fingerprint}/mute`).
-                reply(500, {message: 'failed', status_code: 500});
+            nock(Client4.getBaseRoute()).post(`/health/findings/${finding.fingerprint}/mute`).reply(500, {message: 'failed', status_code: 500});
 
             const pending = store.dispatch(Actions.muteHealthFinding(finding.fingerprint));
             expect(stored(store).muted_at).toBeDefined();
@@ -131,9 +118,7 @@ describe('Actions.Health', () => {
 
         test('unmuteHealthFinding clears the mute before the server answers', async () => {
             store = storeWith(muted);
-            nock(Client4.getBaseRoute()).
-                delete(`/health/findings/${finding.fingerprint}/mute`).
-                reply(200, {status: 'OK'});
+            nock(Client4.getBaseRoute()).delete(`/health/findings/${finding.fingerprint}/mute`).reply(200, {status: 'OK'});
 
             const pending = store.dispatch(Actions.unmuteHealthFinding(finding.fingerprint));
             expect(stored(store).muted_at).toBeUndefined();
@@ -145,13 +130,8 @@ describe('Actions.Health', () => {
 
         test('a failed request does not undo a later mute or unmute of the same finding', async () => {
             store = storeWith(muted);
-            nock(Client4.getBaseRoute()).
-                delete(`/health/findings/${finding.fingerprint}/mute`).
-                delay(50).
-                reply(500, {message: 'failed', status_code: 500});
-            nock(Client4.getBaseRoute()).
-                post(`/health/findings/${finding.fingerprint}/mute`).
-                reply(200, {status: 'OK'});
+            nock(Client4.getBaseRoute()).delete(`/health/findings/${finding.fingerprint}/mute`).delay(50).reply(500, {message: 'failed', status_code: 500});
+            nock(Client4.getBaseRoute()).post(`/health/findings/${finding.fingerprint}/mute`).reply(200, {status: 'OK'});
 
             jest.spyOn(Date, 'now').mockReturnValue(7000);
             const unmute = store.dispatch(Actions.unmuteHealthFinding(finding.fingerprint));
@@ -163,9 +143,7 @@ describe('Actions.Health', () => {
 
         test('unmuteHealthFinding restores the mute and returns the error when the request fails', async () => {
             store = storeWith(muted);
-            nock(Client4.getBaseRoute()).
-                delete(`/health/findings/${finding.fingerprint}/mute`).
-                reply(403, {message: 'forbidden', status_code: 403});
+            nock(Client4.getBaseRoute()).delete(`/health/findings/${finding.fingerprint}/mute`).reply(403, {message: 'forbidden', status_code: 403});
 
             const result = await store.dispatch(Actions.unmuteHealthFinding(finding.fingerprint));
 

@@ -42,11 +42,7 @@ export const impactModifiers: Record<ItemStatus, number> = {
     [ItemStatus.ERROR]: 0,
 };
 
-const getUpdatesData = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => ({
+const getUpdatesData = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => ({
     title: formatMessage({
         id: 'admin.reporting.workspace_optimization.updates.title',
         defaultMessage: 'Server updates',
@@ -59,17 +55,11 @@ const getUpdatesData = async (
         id: 'admin.reporting.workspace_optimization.updates.descriptionOk',
         defaultMessage: 'Your workspace is completely up to date!',
     }),
-    icon: (
-        <Icon glyph={<ArrowUpBoldCircleOutlineIcon/>}/>
-    ),
+    icon: <Icon glyph={<ArrowUpBoldCircleOutlineIcon />} />,
     items: await runUpdateChecks(config, formatMessage, options),
 });
 
-const getConfigurationData = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => ({
+const getConfigurationData = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => ({
     title: formatMessage({
         id: 'admin.reporting.workspace_optimization.configuration.title',
         defaultMessage: 'Configuration',
@@ -81,19 +71,13 @@ const getConfigurationData = async (
     hide: options.isCloud,
     descriptionOk: formatMessage({
         id: 'admin.reporting.workspace_optimization.configuration.descriptionOk',
-        defaultMessage: 'You\'ve successfully configured SSL and Session Lengths!',
+        defaultMessage: "You've successfully configured SSL and Session Lengths!",
     }),
-    icon: (
-        <Icon glyph={<TuneIcon/>}/>
-    ),
+    icon: <Icon glyph={<TuneIcon />} />,
     items: await runConfigChecks(config, formatMessage, options),
 });
 
-const getAccessData = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => ({
+const getAccessData = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => ({
     title: formatMessage({
         id: 'admin.reporting.workspace_optimization.access.title',
         defaultMessage: 'Workspace access',
@@ -107,17 +91,11 @@ const getAccessData = async (
         id: 'admin.reporting.workspace_optimization.access.descriptionOk',
         defaultMessage: 'Your web server configuration is passing a live URL test!',
     }),
-    icon: (
-        <Icon glyph={<ServerVariantIcon/>}/>
-    ),
+    icon: <Icon glyph={<ServerVariantIcon />} />,
     items: await runAccessChecks(config, formatMessage),
 });
 
-const getPerformanceData = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => ({
+const getPerformanceData = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => ({
     title: formatMessage({
         id: 'admin.reporting.workspace_optimization.performance.title',
         defaultMessage: 'Performance',
@@ -131,17 +109,11 @@ const getPerformanceData = async (
         id: 'admin.reporting.workspace_optimization.performance.descriptionOk',
         defaultMessage: 'Your search performance suits your workspace usage!',
     }),
-    icon: (
-        <Icon glyph={<ChartLineIcon/>}/>
-    ),
+    icon: <Icon glyph={<ChartLineIcon />} />,
     items: await runPerformanceChecks(config, formatMessage, options),
 });
 
-const getDataPrivacyData = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => ({
+const getDataPrivacyData = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => ({
     title: formatMessage({
         id: 'admin.reporting.workspace_optimization.data_privacy.title',
         defaultMessage: 'Data privacy',
@@ -152,19 +124,13 @@ const getDataPrivacyData = async (
     }),
     descriptionOk: formatMessage({
         id: 'admin.reporting.workspace_optimization.data_privacy.descriptionOk',
-        defaultMessage: 'You\'ve enabled data retention and compliance features!',
+        defaultMessage: "You've enabled data retention and compliance features!",
     }),
-    icon: (
-        <Icon glyph={<LockOutlineIcon/>}/>
-    ),
+    icon: <Icon glyph={<LockOutlineIcon />} />,
     items: await runDataPrivacyChecks(config, formatMessage, options),
 });
 
-const getEaseOfManagementData = async (
-    config: Partial<AdminConfig>,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-    options: Options,
-) => ({
+const getEaseOfManagementData = async (config: Partial<AdminConfig>, formatMessage: ReturnType<typeof useIntl>['formatMessage'], options: Options) => ({
     title: formatMessage({
         id: 'admin.reporting.workspace_optimization.ease_of_management.title',
         defaultMessage: 'Ease of management',
@@ -177,15 +143,11 @@ const getEaseOfManagementData = async (
         id: 'admin.reporting.workspace_optimization.ease_of_management.descriptionOk',
         defaultMessage: 'Your user authentication setup is appropriate based on your current usage!',
     }),
-    icon: (
-        <Icon glyph={<AccountMultipleOutlineIcon/>}/>
-    ),
+    icon: <Icon glyph={<AccountMultipleOutlineIcon />} />,
     items: await runEaseOfUseChecks(config, formatMessage, options),
 });
 
-const useMetricsData = (
-    config: Partial<AdminConfig>,
-) => {
+const useMetricsData = (config: Partial<AdminConfig>) => {
     const [loading, setLoading] = useState(true);
     const [data, setData] = useState<DataModel | undefined>(undefined);
 
@@ -208,20 +170,28 @@ const useMetricsData = (
 
     const [, contactSalesLink] = useOpenSalesLink();
 
-    const trialOrEnterpriseCtaConfig = useMemo(() => ({
-        configUrl: canStartTrial ? ConsolePages.LICENSE : contactSalesLink,
-        configText: canStartTrial ? formatMessage({id: 'admin.reporting.workspace_optimization.cta.startTrial', defaultMessage: 'Start trial'}) : formatMessage({id: 'admin.reporting.workspace_optimization.cta.upgradeLicense', defaultMessage: 'Contact sales'}),
-    }), [canStartTrial, contactSalesLink, formatMessage]);
+    const trialOrEnterpriseCtaConfig = useMemo(
+        () => ({
+            configUrl: canStartTrial ? ConsolePages.LICENSE : contactSalesLink,
+            configText: canStartTrial
+                ? formatMessage({id: 'admin.reporting.workspace_optimization.cta.startTrial', defaultMessage: 'Start trial'})
+                : formatMessage({id: 'admin.reporting.workspace_optimization.cta.upgradeLicense', defaultMessage: 'Contact sales'}),
+        }),
+        [canStartTrial, contactSalesLink, formatMessage],
+    );
 
-    const options: Options = useMemo(() => ({
-        isLicensed,
-        isEnterpriseLicense: isEnterprise,
-        trialOrEnterpriseCtaConfig,
-        isStarterLicense,
-        isCloud,
-        analytics,
-        installedVersion,
-    }), [isLicensed, isEnterprise, trialOrEnterpriseCtaConfig, isStarterLicense, isCloud, analytics, installedVersion]);
+    const options: Options = useMemo(
+        () => ({
+            isLicensed,
+            isEnterpriseLicense: isEnterprise,
+            trialOrEnterpriseCtaConfig,
+            isStarterLicense,
+            isCloud,
+            analytics,
+            installedVersion,
+        }),
+        [isLicensed, isEnterprise, trialOrEnterpriseCtaConfig, isStarterLicense, isCloud, analytics, installedVersion],
+    );
 
     useEffect(() => {
         setLoading(true);

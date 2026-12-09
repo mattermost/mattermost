@@ -24,78 +24,78 @@ export function SystemUsersColumnTogglerMenu(props: Props) {
 
     function getColumnName(columnId: CoreColumn<UserReport, unknown>['id']) {
         switch (columnId) {
-        case ColumnNames.username:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.userDetails'
-                    defaultMessage='User details'
-                />
-            );
-        case ColumnNames.email:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.email'
-                    defaultMessage='Email'
-                />
-            );
-        case ColumnNames.createAt:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.memberSince'
-                    defaultMessage='Member since'
-                />
-            );
-        case ColumnNames.lastLoginAt:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.lastLoginAt'
-                    defaultMessage='Last login'
-                />
-            );
-        case ColumnNames.lastStatusAt:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.lastActivity'
-                    defaultMessage='Last activity'
-                />
-            );
-        case ColumnNames.lastPostDate:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.lastPost'
-                    defaultMessage='Last post'
-                />
-            );
-        case ColumnNames.daysActive:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.daysActive'
-                    defaultMessage='Days active'
-                />
-            );
-        case ColumnNames.totalPosts:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.totalPosts'
-                    defaultMessage='Messages posted'
-                />
-            );
-        case ColumnNames.channelCount:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.channelCount'
-                    defaultMessage='Channel count'
-                />
-            );
-        case ColumnNames.actions:
-            return (
-                <FormattedMessage
-                    id='admin.system_users.list.actions'
-                    defaultMessage='Actions'
-                />
-            );
-        default:
-            return <span/>;
+            case ColumnNames.username:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.userDetails'
+                        defaultMessage='User details'
+                    />
+                );
+            case ColumnNames.email:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.email'
+                        defaultMessage='Email'
+                    />
+                );
+            case ColumnNames.createAt:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.memberSince'
+                        defaultMessage='Member since'
+                    />
+                );
+            case ColumnNames.lastLoginAt:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.lastLoginAt'
+                        defaultMessage='Last login'
+                    />
+                );
+            case ColumnNames.lastStatusAt:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.lastActivity'
+                        defaultMessage='Last activity'
+                    />
+                );
+            case ColumnNames.lastPostDate:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.lastPost'
+                        defaultMessage='Last post'
+                    />
+                );
+            case ColumnNames.daysActive:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.daysActive'
+                        defaultMessage='Days active'
+                    />
+                );
+            case ColumnNames.totalPosts:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.totalPosts'
+                        defaultMessage='Messages posted'
+                    />
+                );
+            case ColumnNames.channelCount:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.channelCount'
+                        defaultMessage='Channel count'
+                    />
+                );
+            case ColumnNames.actions:
+                return (
+                    <FormattedMessage
+                        id='admin.system_users.list.actions'
+                        defaultMessage='Actions'
+                    />
+                );
+            default:
+                return <span />;
         }
     }
 
@@ -107,8 +107,7 @@ export function SystemUsersColumnTogglerMenu(props: Props) {
                     class: 'inputWithMenu',
                     'aria-label': formatMessage({
                         id: 'admin.system_users.column_toggler.menuButtonAriaLabel',
-                        defaultMessage:
-                            'Open menu to select columns to display',
+                        defaultMessage: 'Open menu to select columns to display',
                     }),
                     as: 'div',
                     children: (
@@ -128,9 +127,7 @@ export function SystemUsersColumnTogglerMenu(props: Props) {
                                 },
                             )}
                             readOnly={true}
-                            inputSuffix={
-                                <i className='icon icon-chevron-down'/>
-                            }
+                            inputSuffix={<i className='icon icon-chevron-down' />}
                         />
                     ),
                 }}
@@ -145,13 +142,9 @@ export function SystemUsersColumnTogglerMenu(props: Props) {
                 {props.allColumns.map((column) => {
                     let leadingElement;
                     if (column.getIsVisible()) {
-                        leadingElement = (
-                            <i className='icon icon-checkbox-marked'/>
-                        );
+                        leadingElement = <i className='icon icon-checkbox-marked' />;
                     } else {
-                        leadingElement = (
-                            <i className='icon icon-checkbox-blank-outline'/>
-                        );
+                        leadingElement = <i className='icon icon-checkbox-blank-outline' />;
                     }
 
                     return (

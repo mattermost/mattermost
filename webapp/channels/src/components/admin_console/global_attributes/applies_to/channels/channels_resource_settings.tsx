@@ -114,9 +114,12 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
     // in flight. Without this, a slow notify for field A can land after the
     // admin has switched to field B and stamp B's banner with A's result.
     const mountedRef = useRef(true);
-    useEffect(() => () => {
-        mountedRef.current = false;
-    }, []);
+    useEffect(
+        () => () => {
+            mountedRef.current = false;
+        },
+        [],
+    );
     const channelFieldIdRef = useRef(channelFieldId);
     channelFieldIdRef.current = channelFieldId;
 
@@ -143,15 +146,18 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
     // server, which refuses the save with its own message.
     const requiredStatusPending = !value.required && !missingValues.summary && !missingValues.failed;
 
-    const handleRequiredToggle = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-        if (blockedByMissingValues) {
-            setAttentionKey((n) => n + 1);
-            setAttemptedEnable(true);
-            bannerRef.current?.scrollIntoView({block: 'nearest'});
-            return;
-        }
-        onChange({...value, required: event.target.checked});
-    }, [blockedByMissingValues, onChange, value]);
+    const handleRequiredToggle = useCallback(
+        (event: React.ChangeEvent<HTMLInputElement>) => {
+            if (blockedByMissingValues) {
+                setAttentionKey((n) => n + 1);
+                setAttemptedEnable(true);
+                bannerRef.current?.scrollIntoView({block: 'nearest'});
+                return;
+            }
+            onChange({...value, required: event.target.checked});
+        },
+        [blockedByMissingValues, onChange, value],
+    );
 
     const handleViewList = useCallback(() => {
         if (!channelFieldId) {
@@ -239,32 +245,36 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
         }
     }, [channelFieldId, missingValues, promptNotifyChannelAdmins, attributeDisplayName, formatMessage]);
 
-    const handleChangePolicySelect = useCallback((changePolicy: ChannelChangePolicy) => {
-        onChange({...value, changePolicy});
-    }, [onChange, value]);
+    const handleChangePolicySelect = useCallback(
+        (changePolicy: ChannelChangePolicy) => {
+            onChange({...value, changePolicy});
+        },
+        [onChange, value],
+    );
 
-    const handleLocationChange = useCallback((location: ChannelDisplayLocation, checked: boolean) => {
-        // Rebuilt in canonical order rather than appended, so two identically
-        // configured attributes serialize the same way whatever the tick order.
-        // Locations not offered in the UI (e.g. display_label_info) are preserved
-        // as-is so hiding the checkbox does not strip them on save.
-        const optionSet = new Set<string>(CHANNEL_DISPLAY_LOCATION_OPTIONS);
-        const next = CHANNEL_DISPLAY_LOCATIONS.filter((candidate) => {
-            if (optionSet.has(candidate)) {
-                return candidate === location ? checked : value.displayLocations.includes(candidate);
-            }
-            return value.displayLocations.includes(candidate);
-        });
-        onChange({...value, displayLocations: [...next]});
-    }, [onChange, value]);
+    const handleLocationChange = useCallback(
+        (location: ChannelDisplayLocation, checked: boolean) => {
+            // Rebuilt in canonical order rather than appended, so two identically
+            // configured attributes serialize the same way whatever the tick order.
+            // Locations not offered in the UI (e.g. display_label_info) are preserved
+            // as-is so hiding the checkbox does not strip them on save.
+            const optionSet = new Set<string>(CHANNEL_DISPLAY_LOCATION_OPTIONS);
+            const next = CHANNEL_DISPLAY_LOCATIONS.filter((candidate) => {
+                if (optionSet.has(candidate)) {
+                    return candidate === location ? checked : value.displayLocations.includes(candidate);
+                }
+                return value.displayLocations.includes(candidate);
+            });
+            onChange({...value, displayLocations: [...next]});
+        },
+        [onChange, value],
+    );
 
     const changePolicyLabel = changePolicyLabelFor(value.changePolicy);
 
     // A policy already set to raise/lower stays listed even on an unordered
     // attribute, so the menu can describe what is currently selected.
-    const changePolicies = CHANNEL_CHANGE_POLICIES.filter((policy) => (
-        ordered || !isOrderedChangePolicy(policy) || policy === value.changePolicy
-    ));
+    const changePolicies = CHANNEL_CHANGE_POLICIES.filter((policy) => ordered || !isOrderedChangePolicy(policy) || policy === value.changePolicy);
 
     return (
         <div
@@ -274,7 +284,7 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
             {requiredEnforcementEnabled && (
                 <div className='ChannelsResourceSettings__field'>
                     <span className='ChannelsResourceSettings__label'>
-                        <FormattedMessage {...messages.requiredLabel}/>
+                        <FormattedMessage {...messages.requiredLabel} />
                     </span>
                     <div className='ChannelsResourceSettings__control'>
                         <label
@@ -282,7 +292,7 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                             htmlFor='channelsResourceRequired'
                         >
                             <span className='ChannelsResourceSettings__switchLabel'>
-                                <FormattedMessage {...(value.required ? messages.on : messages.off)}/>
+                                <FormattedMessage {...(value.required ? messages.on : messages.off)} />
                             </span>
                             <span className='ChannelsResourceSettings__switchTrack'>
                                 <input
@@ -303,7 +313,7 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                             </span>
                         </label>
                         <p className='ChannelsResourceSettings__help'>
-                            <FormattedMessage {...(value.required ? messages.requiredOnHelp : messages.requiredOffHelp)}/>
+                            <FormattedMessage {...(value.required ? messages.requiredOnHelp : messages.requiredOffHelp)} />
                         </p>
                         {/* Permanently mounted with content swapped, so a live region
                             inserted at the same instant as its text is reliably
@@ -313,7 +323,9 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                             ref={bannerRef}
                             role='status'
                             aria-live='polite'
-                            className={classNames('ChannelsResourceSettings__missingBanner', {'ChannelsResourceSettings__missingBanner--attention': attentionKey > 0})}
+                            className={classNames('ChannelsResourceSettings__missingBanner', {
+                                'ChannelsResourceSettings__missingBanner--attention': attentionKey > 0,
+                            })}
                             onAnimationEnd={() => setAttentionKey(0)}
                         >
                             {missingCount > 0 && (
@@ -355,7 +367,7 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                     className='ChannelsResourceSettings__label'
                     id={LOCATIONS_LABEL_ID}
                 >
-                    <FormattedMessage {...messages.displayLabel}/>
+                    <FormattedMessage {...messages.displayLabel} />
                 </span>
                 <div className='ChannelsResourceSettings__control'>
                     <div
@@ -379,14 +391,14 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                         })}
                     </div>
                     <p className='ChannelsResourceSettings__help'>
-                        <FormattedMessage {...messages.displayHelp}/>
+                        <FormattedMessage {...messages.displayHelp} />
                     </p>
                 </div>
             </div>
 
             <div className='ChannelsResourceSettings__field'>
                 <span className='ChannelsResourceSettings__label'>
-                    <FormattedMessage {...messages.changePolicyLabel}/>
+                    <FormattedMessage {...messages.changePolicyLabel} />
                 </span>
                 <div className='ChannelsResourceSettings__control'>
                     <Menu.Container
@@ -397,8 +409,8 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                             'aria-label': formatMessage(messages.changePolicyAriaLabel, {value: formatMessage(changePolicyLabel)}),
                             children: (
                                 <>
-                                    <FormattedMessage {...changePolicyLabel}/>
-                                    <i className='icon icon-chevron-down'/>
+                                    <FormattedMessage {...changePolicyLabel} />
+                                    <i className='icon icon-chevron-down' />
                                 </>
                             ),
                             dataTestId: 'channelsResourceChangePolicyButton',
@@ -416,13 +428,13 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
                                 aria-checked={policy === value.changePolicy}
                                 forceCloseOnSelect={true}
                                 onClick={() => handleChangePolicySelect(policy)}
-                                labels={<FormattedMessage {...changePolicyLabelFor(policy)}/>}
+                                labels={<FormattedMessage {...changePolicyLabelFor(policy)} />}
                             />
                         ))}
                     </Menu.Container>
                     {!ordered && (
                         <p className='ChannelsResourceSettings__help'>
-                            <FormattedMessage {...messages.changePolicyUnorderedHelp}/>
+                            <FormattedMessage {...messages.changePolicyUnorderedHelp} />
                         </p>
                     )}
                 </div>
@@ -434,20 +446,41 @@ const ChannelsResourceSettings = ({value, onChange, ordered, disabled, channelFi
 const messages = defineMessages({
     notifyCoolingDown: {
         id: 'admin.global_attributes.applies_to.channels.missing_values.notify_cooling_down',
-        defaultMessage: 'Channel admins were recently notified about this. You can send another notification in {count, plural, one {# minute} other {# minutes}}.',
+        defaultMessage:
+            'Channel admins were recently notified about this. You can send another notification in {count, plural, one {# minute} other {# minutes}}.',
     },
     on: {id: 'admin.global_attributes.applies_to.channels.toggle.on', defaultMessage: 'On'},
     off: {id: 'admin.global_attributes.applies_to.channels.toggle.off', defaultMessage: 'Off'},
     requiredLabel: {id: 'admin.global_attributes.applies_to.channels.required.label', defaultMessage: 'Required'},
-    requiredOnHelp: {id: 'admin.global_attributes.applies_to.channels.required.help_on', defaultMessage: 'Required — the channel must have a value for this attribute before it can be created.'},
-    requiredOffHelp: {id: 'admin.global_attributes.applies_to.channels.required.help_off', defaultMessage: 'Optional — this attribute can still be added to a channel after it is created.'},
+    requiredOnHelp: {
+        id: 'admin.global_attributes.applies_to.channels.required.help_on',
+        defaultMessage: 'Required — the channel must have a value for this attribute before it can be created.',
+    },
+    requiredOffHelp: {
+        id: 'admin.global_attributes.applies_to.channels.required.help_off',
+        defaultMessage: 'Optional — this attribute can still be added to a channel after it is created.',
+    },
     unfillableTitle: {id: 'admin.global_attributes.applies_to.channels.required.unfillable_title', defaultMessage: "Channel creators can't set this attribute"},
-    unfillableText: {id: 'admin.global_attributes.applies_to.channels.required.unfillable_text', defaultMessage: "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it."},
+    unfillableText: {
+        id: 'admin.global_attributes.applies_to.channels.required.unfillable_text',
+        defaultMessage:
+            "It's required, but channel creators can't set its value, so new channels are created without it and flagged. Turn Required off, or ask whoever set up this attribute to let channel creators set it.",
+    },
     changePolicyLabel: {id: 'admin.global_attributes.applies_to.channels.change_policy.label', defaultMessage: 'Changing the value'},
-    changePolicyAriaLabel: {id: 'admin.global_attributes.applies_to.channels.change_policy.aria_label', defaultMessage: 'Changing the value, currently {value}'},
-    changePolicyUnorderedHelp: {id: 'admin.global_attributes.applies_to.channels.change_policy.unordered_help', defaultMessage: 'Raising and lowering need ranked values, so they are only offered on a Rank attribute.'},
+    changePolicyAriaLabel: {
+        id: 'admin.global_attributes.applies_to.channels.change_policy.aria_label',
+        defaultMessage: 'Changing the value, currently {value}',
+    },
+    changePolicyUnorderedHelp: {
+        id: 'admin.global_attributes.applies_to.channels.change_policy.unordered_help',
+        defaultMessage: 'Raising and lowering need ranked values, so they are only offered on a Rank attribute.',
+    },
     displayLabel: {id: 'admin.global_attributes.applies_to.channels.display.label', defaultMessage: 'Display location'},
-    displayHelp: {id: 'admin.global_attributes.applies_to.channels.display.help', defaultMessage: 'Multiple display locations can be selected. You can always view and set the attribute value in the Channel Info sidebar. Unset values do not appear in the channel.'},
+    displayHelp: {
+        id: 'admin.global_attributes.applies_to.channels.display.help',
+        defaultMessage:
+            'Multiple display locations can be selected. You can always view and set the attribute value in the Channel Info sidebar. Unset values do not appear in the channel.',
+    },
 });
 
 export default ChannelsResourceSettings;

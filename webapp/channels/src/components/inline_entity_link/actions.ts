@@ -23,30 +23,30 @@ export function handleInlineEntityClick(type: InlineEntityType, postId: string, 
         const returnTo = getHistory().location?.pathname || '';
 
         switch (type) {
-        case InlineEntityTypes.POST: {
-            const currentUserId = getCurrentUserId(state);
-            dispatch(focusPost(postId, returnTo, currentUserId, {skipRedirectReplyPermalink: true}));
-            break;
-        }
-        case InlineEntityTypes.CHANNEL: {
-            if (teamName && channelName) {
-                dispatch(getChannelByNameAndTeamName(teamName, channelName)).then((result) => {
-                    if (result.data) {
-                        dispatch(switchToChannel(result.data));
-                    }
-                });
+            case InlineEntityTypes.POST: {
+                const currentUserId = getCurrentUserId(state);
+                dispatch(focusPost(postId, returnTo, currentUserId, {skipRedirectReplyPermalink: true}));
+                break;
             }
-            break;
-        }
-        case InlineEntityTypes.TEAM: {
-            if (teamName) {
-                const team = getTeamByName(state, teamName);
-                if (team) {
-                    dispatch(switchTeam(`/${team.name}`, team));
+            case InlineEntityTypes.CHANNEL: {
+                if (teamName && channelName) {
+                    dispatch(getChannelByNameAndTeamName(teamName, channelName)).then((result) => {
+                        if (result.data) {
+                            dispatch(switchToChannel(result.data));
+                        }
+                    });
                 }
+                break;
             }
-            break;
-        }
+            case InlineEntityTypes.TEAM: {
+                if (teamName) {
+                    const team = getTeamByName(state, teamName);
+                    if (team) {
+                        dispatch(switchTeam(`/${team.name}`, team));
+                    }
+                }
+                break;
+            }
         }
         return {data: true};
     };

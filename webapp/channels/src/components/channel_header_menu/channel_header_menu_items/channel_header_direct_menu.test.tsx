@@ -66,7 +66,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
     it('shows Channel Settings when RestrictDMAndGMAutotranslation is not enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelHeaderDirectMenu {...defaultProps}/>
+                <ChannelHeaderDirectMenu {...defaultProps} />
             </WithTestMenuContext>,
             getBaseState(),
         );
@@ -78,7 +78,7 @@ describe('components/ChannelHeaderMenu/ChannelHeaderDirectMenu', () => {
     it('shows Edit Header when RestrictDMAndGMAutotranslation is enabled', () => {
         renderWithContext(
             <WithTestMenuContext>
-                <ChannelHeaderDirectMenu {...defaultProps}/>
+                <ChannelHeaderDirectMenu {...defaultProps} />
             </WithTestMenuContext>,
             getStateWithRestrictedDMAndGM(),
         );

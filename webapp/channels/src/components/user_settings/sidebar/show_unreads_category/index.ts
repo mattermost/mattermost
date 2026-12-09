@@ -6,9 +6,7 @@ import {connect} from 'react-redux';
 import type {PreferencesType} from '@mattermost/types/preferences';
 
 import {savePreferences} from 'mattermost-redux/actions/preferences';
-import {
-    shouldShowUnreadsCategory,
-} from 'mattermost-redux/selectors/entities/preferences';
+import {shouldShowUnreadsCategory} from 'mattermost-redux/selectors/entities/preferences';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import type {GlobalState} from 'types/store';

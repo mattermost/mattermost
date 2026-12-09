@@ -59,11 +59,11 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_children', () => {
             currentTeamName: 'team_name',
             isCurrentChannel: false,
         };
-        const {rerender} = render(<SidebarChannelChildren {...props}/>);
+        const {rerender} = render(<SidebarChannelChildren {...props} />);
 
         expect(screen.getByText('healthy')).toBeInTheDocument();
 
-        rerender(<SidebarChannelChildren {...props}/>);
+        rerender(<SidebarChannelChildren {...props} />);
         const pluginLogs = consoleSpy.mock.calls.filter((call) => String(call[0]).includes("plugin 'bad-plugin'"));
         expect(pluginLogs).toHaveLength(1);
 

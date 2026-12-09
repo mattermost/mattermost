@@ -33,10 +33,7 @@ describe('EmojiPickerCurrentResults', () => {
     const itemsChrome = 9;
 
     test('should size the list from the scroll area height on desktop', () => {
-        const {container} = renderWithContext(
-            <EmojiPickerCurrentResults {...baseProps}/>,
-            {views: {browser: {windowSize: WindowSizes.DESKTOP_VIEW}}},
-        );
+        const {container} = renderWithContext(<EmojiPickerCurrentResults {...baseProps} />, {views: {browser: {windowSize: WindowSizes.DESKTOP_VIEW}}});
 
         expect(getListStyle(container).height).toBe(`${EMOJI_CONTAINER_HEIGHT - itemsChrome}px`);
         expect(getListStyle(container).width).toBe('100%');
@@ -51,14 +48,11 @@ describe('EmojiPickerCurrentResults', () => {
             {views: {browser: {windowSize: WindowSizes.DESKTOP_VIEW}}},
         );
 
-        expect(getListStyle(container).height).toBe(`${(EMOJI_CONTAINER_HEIGHT + CATEGORIES_CONTAINER_HEIGHT) - itemsChrome}px`);
+        expect(getListStyle(container).height).toBe(`${EMOJI_CONTAINER_HEIGHT + CATEGORIES_CONTAINER_HEIGHT - itemsChrome}px`);
     });
 
     test('should measure the list with AutoSizer on mobile', () => {
-        const {container} = renderWithContext(
-            <EmojiPickerCurrentResults {...baseProps}/>,
-            {views: {browser: {windowSize: WindowSizes.MOBILE_VIEW}}},
-        );
+        const {container} = renderWithContext(<EmojiPickerCurrentResults {...baseProps} />, {views: {browser: {windowSize: WindowSizes.MOBILE_VIEW}}});
 
         expect(getListStyle(container).height).toBe('100px');
         expect(getListStyle(container).width).toBe('100px');

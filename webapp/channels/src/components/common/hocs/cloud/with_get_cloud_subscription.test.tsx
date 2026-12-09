@@ -12,7 +12,7 @@ describe('/components/common/hocs/with_get_cloud_subcription', () => {
     let TestComponent: ComponentType;
 
     beforeEach(() => {
-        TestComponent = () => <div/>;
+        TestComponent = () => <div />;
     });
 
     test('should call the getCloudSubscription when cloud license is being used and no subscription was fetched', () => {

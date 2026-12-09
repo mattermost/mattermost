@@ -4,15 +4,16 @@
 import React from 'react';
 import {useIntl} from 'react-intl';
 
-import './guest_magic_link_card.scss';
 import GuestMagicLinkCardSvg from './guest_magic_link_card_svg';
+
+import './guest_magic_link_card.scss';
 
 const GuestMagicLinkCard = () => {
     const {formatMessage} = useIntl();
 
     return (
         <div className='guest-magic-link-card'>
-            <GuestMagicLinkCardSvg/>
+            <GuestMagicLinkCardSvg />
             <h2>
                 {formatMessage({
                     id: 'guest_magic_link.success.title',
@@ -36,4 +37,3 @@ const GuestMagicLinkCard = () => {
 };
 
 export default GuestMagicLinkCard;
-

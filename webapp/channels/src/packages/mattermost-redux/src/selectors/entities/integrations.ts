@@ -39,9 +39,9 @@ export const getFilteredIncomingHooks: (state: GlobalState) => IncomingWebhook[]
     getCurrentTeamId,
     getIncomingHooks,
     (teamId, hooks) => {
-        return Object.keys(hooks).
-            map((key) => hooks[key]).
-            filter((incomingHook) => incomingHook.team_id === teamId);
+        return Object.keys(hooks)
+            .map((key) => hooks[key])
+            .filter((incomingHook) => incomingHook.team_id === teamId);
     },
 );
 
@@ -96,8 +96,10 @@ export const getAutocompleteCommandsList: (state: GlobalState) => Command[] = cr
     getAllCommands,
     getCurrentTeamId,
     (commands, currentTeamId) => {
-        return Object.values(commands).filter((command) => {
-            return command && (!command.team_id || command.team_id === currentTeamId) && command.auto_complete;
-        }).sort((a, b) => a.display_name.localeCompare(b.display_name));
+        return Object.values(commands)
+            .filter((command) => {
+                return command && (!command.team_id || command.team_id === currentTeamId) && command.auto_complete;
+            })
+            .sort((a, b) => a.display_name.localeCompare(b.display_name));
     },
 );

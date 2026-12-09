@@ -6,7 +6,10 @@ import WebSocketClient from './websocket';
 // Define some browser globals that aren't defined in node
 if (typeof WebSocket === 'undefined') {
     (global as any).WebSocket = {
-        CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3,
+        CONNECTING: 0,
+        OPEN: 1,
+        CLOSING: 2,
+        CLOSED: 3,
     };
 }
 
@@ -71,9 +74,9 @@ class MockWebSocket {
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    send(msg: any) { }
-    addEventListener() { }
-    removeEventListener() { }
+    send(msg: any) {}
+    addEventListener() {}
+    removeEventListener() {}
     dispatchEvent(): boolean {
         return false;
     }

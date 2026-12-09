@@ -52,7 +52,7 @@ export function getExitCode(closeEvents, codeOnSignal = 1) {
     const exitCode = closeEvents.find((event) => !event.killed && event.exitCode > 0)?.exitCode;
 
     if (typeof exitCode === 'string') {
-        return codeOnSignal
+        return codeOnSignal;
     } else {
         return exitCode;
     }

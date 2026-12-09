@@ -35,7 +35,9 @@ jest.mock('components/external_link', () => ({
         <a
             href={href}
             {...rest}
-        >{children}</a>
+        >
+            {children}
+        </a>
     ),
 }));
 
@@ -51,9 +53,7 @@ describe('EntityCardView', () => {
     };
 
     it('renders the blocks body and still shows the card url', () => {
-        const {getByTestId} = renderWithContext(
-            <EntityCardView card={baseCard}/>,
-        );
+        const {getByTestId} = renderWithContext(<EntityCardView card={baseCard} />);
 
         expect(getByTestId('entity-card')).toBeInTheDocument();
         expect(getByTestId('entity-card-blocks')).toBeInTheDocument();
@@ -105,12 +105,14 @@ describe('EntityCardView', () => {
         const onOpen = jest.fn();
         const card: EntityCard = {
             ...baseCard,
-            related: [{
-                label: 'CWE',
-                text: 'CWE-502 Deserialization of Untrusted Data',
-                value: 'CWE-502',
-                type_id: 'com.mattermost.cyberlens:cwe',
-            }],
+            related: [
+                {
+                    label: 'CWE',
+                    text: 'CWE-502 Deserialization of Untrusted Data',
+                    value: 'CWE-502',
+                    type_id: 'com.mattermost.cyberlens:cwe',
+                },
+            ],
         };
         const {getByRole} = renderWithContext(
             <EntityCardView
@@ -135,9 +137,7 @@ describe('EntityCardView', () => {
             sections: [{title: 'Mitigations', count: 1, items: [{head: 'M1', text: 'Validate'}]}],
             related: [{label: 'Parent', text: 'CWE-913', type_id: 'com.mattermost.cyberlens:cwe'}],
         };
-        const {container, getByText} = renderWithContext(
-            <EntityCardView card={card}/>,
-        );
+        const {container, getByText} = renderWithContext(<EntityCardView card={card} />);
         const html = container.textContent || '';
         expect(html.indexOf('Mitigations')).toBeGreaterThan(-1);
         expect(html.indexOf('Related')).toBeGreaterThan(html.indexOf('Mitigations'));
@@ -153,9 +153,7 @@ describe('EntityCardView', () => {
             severity: 'CRITICAL',
             score: '10.0',
         };
-        const {getByTestId} = renderWithContext(
-            <EntityCardView card={card}/>,
-        );
+        const {getByTestId} = renderWithContext(<EntityCardView card={card} />);
         expect(getByTestId('entity-severity')).toHaveStyle({background: '#cc0500'});
     });
 });

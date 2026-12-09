@@ -9,11 +9,7 @@ import type {Channel, ChannelMembership} from '@mattermost/types/channels';
 import type {UserProfile} from '@mattermost/types/users';
 import type {RelationOneToOne} from '@mattermost/types/utilities';
 
-import {
-    countPendingChannelJoinRequests,
-    getChannelJoinRequests,
-    loadMyChannelMemberAndRole,
-} from 'mattermost-redux/actions/channels';
+import {countPendingChannelJoinRequests, getChannelJoinRequests, loadMyChannelMemberAndRole} from 'mattermost-redux/actions/channels';
 import {fetchRemoteClusterInfo} from 'mattermost-redux/actions/shared_channels';
 import {Permissions} from 'mattermost-redux/constants';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
@@ -32,7 +28,8 @@ import {getRemoteDisplayName} from 'mattermost-redux/selectors/entities/shared_c
 import {getCurrentRelativeTeamUrl, getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {
     getActiveProfilesInCurrentChannelWithoutSorting,
-    getUserStatuses, searchActiveProfilesInCurrentChannel,
+    getUserStatuses,
+    searchActiveProfilesInCurrentChannel,
 } from 'mattermost-redux/selectors/entities/users';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
@@ -131,12 +128,13 @@ function mapStateToProps(state: GlobalState) {
 
     const isArchived = isCurrentChannelArchived(state);
     const isPrivate = channel.type === Constants.PRIVATE_CHANNEL;
-    const canManageMembers = haveIChannelPermission(
-        state,
-        currentTeam?.id,
-        channel.id,
-        isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS : Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS,
-    ) && !isArchived;
+    const canManageMembers =
+        haveIChannelPermission(
+            state,
+            currentTeam?.id,
+            channel.id,
+            isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS : Permissions.MANAGE_PUBLIC_CHANNEL_MEMBERS,
+        ) && !isArchived;
 
     const searchTerms = state.views.search.channelMembersRhsSearch || '';
 
@@ -149,9 +147,7 @@ function mapStateToProps(state: GlobalState) {
 
     const teamUrl = getCurrentRelativeTeamUrl(state);
     const prevRhsState = getPreviousRhsState(state);
-    const hasInfoPrevState = prevRhsState === RHSStates.CHANNEL_INFO ||
-        prevRhsState === RHSStates.CHANNEL_FILES ||
-        prevRhsState === RHSStates.PIN;
+    const hasInfoPrevState = prevRhsState === RHSStates.CHANNEL_INFO || prevRhsState === RHSStates.CHANNEL_FILES || prevRhsState === RHSStates.PIN;
 
     const canGoBack = Boolean(hasInfoPrevState);
     const editing = getIsEditingMembers(state);
@@ -176,20 +172,23 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch<AnyAction>) {
     return {
-        actions: bindActionCreators({
-            openModal,
-            openDirectChannelToUserId,
-            closeRightHandSide,
-            goBack,
-            setChannelMembersRhsSearchTerm,
-            loadProfilesAndReloadChannelMembers,
-            loadMyChannelMemberAndRole,
-            setEditChannelMembers,
-            searchProfilesAndChannelMembers,
-            fetchRemoteClusterInfo,
-            getChannelJoinRequests,
-            countPendingChannelJoinRequests,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+                openDirectChannelToUserId,
+                closeRightHandSide,
+                goBack,
+                setChannelMembersRhsSearchTerm,
+                loadProfilesAndReloadChannelMembers,
+                loadMyChannelMemberAndRole,
+                setEditChannelMembers,
+                searchProfilesAndChannelMembers,
+                fetchRemoteClusterInfo,
+                getChannelJoinRequests,
+                countPendingChannelJoinRequests,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -21,12 +21,17 @@ import {RewriteMenuPopover} from './rewrite_menu';
 
 const useRewrite = (
     draft: PostDraft,
-    handleDraftChange: ((draft: PostDraft, options: {instant?: boolean; show?: boolean}) => void),
+    handleDraftChange: (draft: PostDraft, options: {instant?: boolean; show?: boolean}) => void,
     textboxRef: React.RefObject<TextboxClass | null>,
     focusTextbox: (keepFocus?: boolean) => void,
-    setServerError: React.Dispatch<React.SetStateAction<(ServerError & {
-        submittedMessage?: string;
-    }) | null>>,
+    setServerError: React.Dispatch<
+        React.SetStateAction<
+            | (ServerError & {
+                  submittedMessage?: string;
+              })
+            | null
+        >
+    >,
     plusAnchor: HTMLElement | null = null,
 ) => {
     const dispatch = useDispatch();
@@ -49,50 +54,53 @@ const useRewrite = (
     const latestMessageRef = useRef(draft.message);
     latestMessageRef.current = draft.message;
 
-    const handleRewrite = useCallback(async (action?: RewriteAction, prompt?: string, messageOverride?: string) => {
-        if (isProcessing) {
-            return;
-        }
-
-        const startedMessage = messageOverride ?? draft.message;
-        latestMessageRef.current = startedMessage;
-        setServerError(null);
-        setIsProcessing(true);
-        setOriginalMessage(startedMessage);
-        setLastPrompt(prompt || '');
-        if (action) {
-            setLastAction(action);
-        }
-
-        const promise = Client4.getAIRewrittenMessage(selectedAgentId, startedMessage, action, prompt, draft.rootId);
-        currentPromiseRef.current = promise;
-
-        try {
-            const response = await promise;
-
-            if (currentPromiseRef.current === promise && latestMessageRef.current === startedMessage) {
-                const updatedDraft = {
-                    ...draft,
-                    message: response,
-                };
-
-                handleDraftChange(updatedDraft, {instant: true});
-
-                setPrompt('');
+    const handleRewrite = useCallback(
+        async (action?: RewriteAction, prompt?: string, messageOverride?: string) => {
+            if (isProcessing) {
+                return;
             }
-        } catch (error) {
-            if (currentPromiseRef.current === promise) {
-                setServerError(error);
-                setOriginalMessage('');
-                setLastAction(RewriteAction.CUSTOM);
+
+            const startedMessage = messageOverride ?? draft.message;
+            latestMessageRef.current = startedMessage;
+            setServerError(null);
+            setIsProcessing(true);
+            setOriginalMessage(startedMessage);
+            setLastPrompt(prompt || '');
+            if (action) {
+                setLastAction(action);
             }
-        } finally {
-            if (currentPromiseRef.current === promise) {
-                setIsProcessing(false);
-                currentPromiseRef.current = undefined;
+
+            const promise = Client4.getAIRewrittenMessage(selectedAgentId, startedMessage, action, prompt, draft.rootId);
+            currentPromiseRef.current = promise;
+
+            try {
+                const response = await promise;
+
+                if (currentPromiseRef.current === promise && latestMessageRef.current === startedMessage) {
+                    const updatedDraft = {
+                        ...draft,
+                        message: response,
+                    };
+
+                    handleDraftChange(updatedDraft, {instant: true});
+
+                    setPrompt('');
+                }
+            } catch (error) {
+                if (currentPromiseRef.current === promise) {
+                    setServerError(error);
+                    setOriginalMessage('');
+                    setLastAction(RewriteAction.CUSTOM);
+                }
+            } finally {
+                if (currentPromiseRef.current === promise) {
+                    setIsProcessing(false);
+                    currentPromiseRef.current = undefined;
+                }
             }
-        }
-    }, [draft, handleDraftChange, isProcessing, selectedAgentId, setServerError]);
+        },
+        [draft, handleDraftChange, isProcessing, selectedAgentId, setServerError],
+    );
 
     const resetState = useCallback(() => {
         setOriginalMessage('');
@@ -102,20 +110,26 @@ const useRewrite = (
     }, []);
 
     const undoMessage = useCallback(() => {
-        handleDraftChange({
-            ...draft,
-            message: originalMessage,
-        }, {instant: true});
+        handleDraftChange(
+            {
+                ...draft,
+                message: originalMessage,
+            },
+            {instant: true},
+        );
         focusTextbox();
         resetState();
     }, [draft, focusTextbox, handleDraftChange, originalMessage, resetState]);
 
     const regenerateMessage = useCallback(() => {
         setPrompt(lastPrompt);
-        handleDraftChange({
-            ...draft,
-            message: originalMessage,
-        }, {instant: true});
+        handleDraftChange(
+            {
+                ...draft,
+                message: originalMessage,
+            },
+            {instant: true},
+        );
         if (lastAction) {
             handleRewrite(lastAction, lastAction === RewriteAction.CUSTOM ? lastPrompt : undefined, originalMessage);
         }
@@ -127,28 +141,37 @@ const useRewrite = (
         currentPromiseRef.current = undefined;
     }, []);
 
-    const handleCustomPromptKeyDown = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === ' ') {
-            e.stopPropagation();
-            return;
-        }
-        if (e.key === 'Enter') {
-            if (e.nativeEvent.isComposing) {
+    const handleCustomPromptKeyDown = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key === ' ') {
+                e.stopPropagation();
                 return;
             }
-            e.stopPropagation();
-            handleRewrite(RewriteAction.CUSTOM, prompt);
-        }
-    }, [handleRewrite, prompt]);
+            if (e.key === 'Enter') {
+                if (e.nativeEvent.isComposing) {
+                    return;
+                }
+                e.stopPropagation();
+                handleRewrite(RewriteAction.CUSTOM, prompt);
+            }
+        },
+        [handleRewrite, prompt],
+    );
 
-    const handleMenuAction = useCallback((action: RewriteAction) => {
-        return () => handleRewrite(action);
-    }, [handleRewrite]);
+    const handleMenuAction = useCallback(
+        (action: RewriteAction) => {
+            return () => handleRewrite(action);
+        },
+        [handleRewrite],
+    );
 
-    const openMenu = useCallback((anchor: HTMLElement | null = null) => {
-        setMenuAnchor(anchor ?? plusAnchor);
-        setIsMenuOpen(true);
-    }, [plusAnchor]);
+    const openMenu = useCallback(
+        (anchor: HTMLElement | null = null) => {
+            setMenuAnchor(anchor ?? plusAnchor);
+            setIsMenuOpen(true);
+        },
+        [plusAnchor],
+    );
 
     const activeAnchor = menuAnchor?.isConnected ? menuAnchor : plusAnchor;
 
@@ -196,43 +219,46 @@ const useRewrite = (
         resetState();
     }, [draft.message, isProcessing, resetState]);
 
-    const rewriteMenuProps = useMemo(() => ({
-        isProcessing,
-        isMenuOpen,
-        draftMessage: draft.message,
-        prompt,
-        setPrompt,
-        selectedAgentId,
-        setSelectedAgentId,
-        agents: agents || [],
-        originalMessage,
-        lastAction,
-        onMenuAction: handleMenuAction,
-        onCustomPromptKeyDown: handleCustomPromptKeyDown,
-        onCancelProcessing: cancelProcessing,
-        onUndoMessage: undoMessage,
-        onRegenerateMessage: regenerateMessage,
-        customPromptRef,
-        openMenu,
-    }), [
-        isProcessing,
-        isMenuOpen,
-        draft.message,
-        prompt,
-        setPrompt,
-        selectedAgentId,
-        setSelectedAgentId,
-        agents,
-        originalMessage,
-        lastAction,
-        handleMenuAction,
-        handleCustomPromptKeyDown,
-        cancelProcessing,
-        undoMessage,
-        regenerateMessage,
-        customPromptRef,
-        openMenu,
-    ]);
+    const rewriteMenuProps = useMemo(
+        () => ({
+            isProcessing,
+            isMenuOpen,
+            draftMessage: draft.message,
+            prompt,
+            setPrompt,
+            selectedAgentId,
+            setSelectedAgentId,
+            agents: agents || [],
+            originalMessage,
+            lastAction,
+            onMenuAction: handleMenuAction,
+            onCustomPromptKeyDown: handleCustomPromptKeyDown,
+            onCancelProcessing: cancelProcessing,
+            onUndoMessage: undoMessage,
+            onRegenerateMessage: regenerateMessage,
+            customPromptRef,
+            openMenu,
+        }),
+        [
+            isProcessing,
+            isMenuOpen,
+            draft.message,
+            prompt,
+            setPrompt,
+            selectedAgentId,
+            setSelectedAgentId,
+            agents,
+            originalMessage,
+            lastAction,
+            handleMenuAction,
+            handleCustomPromptKeyDown,
+            cancelProcessing,
+            undoMessage,
+            regenerateMessage,
+            customPromptRef,
+            openMenu,
+        ],
+    );
 
     const rewritePopover = (
         <RewriteMenuPopover
@@ -252,4 +278,3 @@ const useRewrite = (
 };
 
 export default useRewrite;
-

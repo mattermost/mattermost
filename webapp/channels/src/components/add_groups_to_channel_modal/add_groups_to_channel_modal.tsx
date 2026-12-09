@@ -21,7 +21,7 @@ import Constants from 'utils/constants';
 const GROUPS_PER_PAGE = 50;
 const MAX_SELECTABLE_VALUES = 10;
 
-type GroupValue = (Group & Value);
+type GroupValue = Group & Value;
 
 export type Props = {
     currentChannelName: string;
@@ -37,7 +37,15 @@ export type Props = {
     onAddCallback?: (groupIDs: string[]) => void;
 
     actions: {
-        getGroupsNotAssociatedToChannel: (channelID: string, q?: string, page?: number, perPage?: number, filterParentTeamPermitted?: boolean, source?: GroupSource | string, onlySyncableSources?: boolean) => Promise<ActionResult>;
+        getGroupsNotAssociatedToChannel: (
+            channelID: string,
+            q?: string,
+            page?: number,
+            perPage?: number,
+            filterParentTeamPermitted?: boolean,
+            source?: GroupSource | string,
+            onlySyncableSources?: boolean,
+        ) => Promise<ActionResult>;
         setModalSearchTerm: (term: string) => void;
         linkGroupSyncable: (groupID: string, syncableID: string, syncableType: SyncableType, patch: Partial<SyncablePatch>) => Promise<ActionResult>;
         getAllGroupsAssociatedToChannel: (channelID: string, filterAllowReference: boolean, includeMemberCount: boolean) => Promise<ActionResult>;
@@ -96,14 +104,11 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
                 return;
             }
 
-            this.searchTimeoutId = window.setTimeout(
-                async () => {
-                    this.setGroupsLoadingState(true);
-                    await this.props.actions.getGroupsNotAssociatedToChannel(this.props.currentChannelId, searchTerm, undefined, undefined, true, '', true);
-                    this.setGroupsLoadingState(false);
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+            this.searchTimeoutId = window.setTimeout(async () => {
+                this.setGroupsLoadingState(true);
+                await this.props.actions.getGroupsNotAssociatedToChannel(this.props.currentChannelId, searchTerm, undefined, undefined, true, '', true);
+                this.setGroupsLoadingState(false);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
         }
     }
 
@@ -140,13 +145,15 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
 
         this.setState({saving: true});
 
-        await Promise.all(groupIDs.map(async (groupID) => {
-            const {error} = await this.props.actions.linkGroupSyncable(groupID, this.props.currentChannelId, SyncableType.Channel, {auto_add: true});
-            this.handleResponse(error);
-            if (!error) {
-                this.handleHide();
-            }
-        }));
+        await Promise.all(
+            groupIDs.map(async (groupID) => {
+                const {error} = await this.props.actions.linkGroupSyncable(groupID, this.props.currentChannelId, SyncableType.Channel, {auto_add: true});
+                this.handleResponse(error);
+                if (!error) {
+                    this.handleHide();
+                }
+            }),
+        );
     };
 
     addValue = (value: GroupValue) => {
@@ -168,9 +175,11 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
     handlePageChange = (page: number, prevPage: number) => {
         if (page > prevPage) {
             this.setGroupsLoadingState(true);
-            this.props.actions.getGroupsNotAssociatedToChannel(this.props.currentChannelId, this.props.searchTerm, page, GROUPS_PER_PAGE + 1, true, '', true).then(() => {
-                this.setGroupsLoadingState(false);
-            });
+            this.props.actions
+                .getGroupsNotAssociatedToChannel(this.props.currentChannelId, this.props.searchTerm, page, GROUPS_PER_PAGE + 1, true, '', true)
+                .then(() => {
+                    this.setGroupsLoadingState(false);
+                });
         }
     };
 
@@ -200,11 +209,11 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
                     width='32'
                     height='32'
                 />
-                <div
-                    className='more-modal__details'
-                >
+                <div className='more-modal__details'>
                     <div className='more-modal__name'>
-                        {option.display_name}{'\u00A0-\u00A0'}<span className='more-modal__name_sub'>
+                        {option.display_name}
+                        {'\u00A0-\u00A0'}
+                        <span className='more-modal__name_sub'>
                             <FormattedMessage
                                 id='numMembers'
                                 defaultMessage='{num, number} {num, plural, one {member} other {members}}'
@@ -220,7 +229,7 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
                         className='more-modal__actions--round'
                         aria-label={this.props.intl.formatMessage({id: 'accessibility.add_groups_to_channel', defaultMessage: 'Add groups to channel'})}
                     >
-                        <i className='icon icon-plus'/>
+                        <i className='icon icon-plus' />
                     </button>
                 </div>
             </div>
@@ -249,7 +258,11 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
 
         let addError = null;
         if (this.state.addError) {
-            addError = (<div className='has-error col-sm-12'><label className='control-label font-weight--normal'>{this.state.addError}</label></div>);
+            addError = (
+                <div className='has-error col-sm-12'>
+                    <label className='control-label font-weight--normal'>{this.state.addError}</label>
+                </div>
+            );
         }
         let groupsToShow = this.props.groups;
         if (this.props.excludeGroups) {
@@ -278,9 +291,7 @@ export class AddGroupsToChannelModal extends React.PureComponent<Props, State> {
                             id='add_groups_to_channel.title'
                             defaultMessage='Add New Groups to {channelName} Channel'
                             values={{
-                                channelName: (
-                                    <strong>{this.props.currentChannelName}</strong>
-                                ),
+                                channelName: <strong>{this.props.currentChannelName}</strong>,
                             }}
                         />
                     </Modal.Title>

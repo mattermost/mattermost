@@ -37,14 +37,10 @@ const compassVariantIllustrations: Partial<Record<NoResultsVariant, Illustration
 export function renderNoResultsVariantIllustration(variant: NoResultsVariant): React.ReactNode {
     const Illustration = compassVariantIllustrations[variant];
     if (Illustration) {
-        return <Illustration/>;
+        return <Illustration />;
     }
 
     return null;
 }
 
-export {
-    DraftsEmptyIllustration,
-    ScheduledEmptyIllustration,
-    ThreadsEmptyIllustration,
-};
+export {DraftsEmptyIllustration, ScheduledEmptyIllustration, ThreadsEmptyIllustration};

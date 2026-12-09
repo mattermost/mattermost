@@ -25,7 +25,11 @@ export default function CardBody(props: CardChildProps & {children: React.ReactN
 
     const card = (node: HTMLDivElement) => {
         if (node && node.children) {
-            setHeight(Array.from(node.children).map((child) => child.scrollHeight).reduce((a, b) => a + b, 0));
+            setHeight(
+                Array.from(node.children)
+                    .map((child) => child.scrollHeight)
+                    .reduce((a, b) => a + b, 0),
+            );
         }
     };
 
@@ -59,18 +63,14 @@ export default function CardBody(props: CardChildProps & {children: React.ReactN
     // mount and never toggles, this is both simpler and blink-free, since there
     // is no intermediate "collapsed" frame ever rendered to animate away from.
     if (props.disableExpandAnimation) {
-        return (
-            <div className={classNames('Card__body', {expanded: props.expanded})}>
-                {props.children}
-            </div>
-        );
+        return <div className={classNames('Card__body', {expanded: props.expanded})}>{props.children}</div>;
     }
 
     return (
         <div
             ref={card}
             style={{
-                height: (expanding && expanded) ? height : '',
+                height: expanding && expanded ? height : '',
             }}
             className={classNames('Card__body', {expanded, expanding})}
             onTransitionEnd={stopExpanding}

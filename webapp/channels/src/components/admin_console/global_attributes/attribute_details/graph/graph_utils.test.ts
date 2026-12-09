@@ -3,12 +3,7 @@
 
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {
-    GRAPH_MAX_EDGES,
-    GRAPH_MAX_OPTIONS,
-    GRAPH_MAX_PARENTS_PER_VALUE,
-    oxfordJoinNames,
-} from 'components/property_fields/graph';
+import {GRAPH_MAX_EDGES, GRAPH_MAX_OPTIONS, GRAPH_MAX_PARENTS_PER_VALUE, oxfordJoinNames} from 'components/property_fields/graph';
 
 import {
     addChildOption,
@@ -43,10 +38,14 @@ const names = (options: PropertyFieldOption[]) => options.map((o) => o.name);
 const sorted = (values: string[]) => [...values].sort();
 
 const freezeGraph = (options: PropertyFieldOption[]): PropertyFieldOption[] => {
-    return Object.freeze(options.map((option) => Object.freeze({
-        ...option,
-        parents: option.parents ? Object.freeze([...option.parents]) : option.parents,
-    }))) as PropertyFieldOption[];
+    return Object.freeze(
+        options.map((option) =>
+            Object.freeze({
+                ...option,
+                parents: option.parents ? Object.freeze([...option.parents]) : option.parents,
+            }),
+        ),
+    ) as PropertyFieldOption[];
 };
 
 describe('computeDepthAfterAdd', () => {
@@ -82,12 +81,7 @@ describe('computeDepthAfterAdd', () => {
         // Server DepthAfterAdding can remove F-18→Fighter Jet in the same payload as
         // adding Trainer→F-18 (different children). UI removeParent only edits childName,
         // so lift F-18 first — same hierarchy the server measures.
-        const options = [
-            opt('Air'),
-            opt('Fighter Jet', ['Air']),
-            opt('F-18', ['Fighter Jet']),
-            opt('Trainer'),
-        ];
+        const options = [opt('Air'), opt('Fighter Jet', ['Air']), opt('F-18', ['Fighter Jet']), opt('Trainer')];
         expect(computeDepthAfterAdd(options, 'Trainer', 'F-18')).toBe(4);
         const lifted = removeParentEdge(options, 'F-18', 'Fighter Jet');
         expect(computeDepthAfterAdd(lifted, 'Trainer', 'F-18')).toBe(2);
@@ -125,13 +119,7 @@ describe('findNewlyReachableDescendants', () => {
     });
 
     test('already_d: only the child is new to P, descendants-only is empty (G13)', () => {
-        const alreadyD = [
-            opt('P'),
-            opt('X', ['P']),
-            opt('R'),
-            opt('C', ['R']),
-            opt('D', ['X', 'C']),
-        ];
+        const alreadyD = [opt('P'), opt('X', ['P']), opt('R'), opt('C', ['R']), opt('D', ['X', 'C'])];
         expect(sorted(findNewlyReachableDescendants(alreadyD, 'C', 'P'))).toEqual([]);
         expect(sorted(findNewlyReachableDescendants(alreadyD, 'C', 'P', {removeParent: 'R'}))).toEqual([]);
     });
@@ -147,13 +135,7 @@ describe('findNewlyReachableDescendants', () => {
     });
 
     test('shared ancestor: add P→C newly reaches D', () => {
-        const shared = [
-            opt('Shared'),
-            opt('P', ['Shared']),
-            opt('R', ['Shared']),
-            opt('C', ['R']),
-            opt('D', ['C']),
-        ];
+        const shared = [opt('Shared'), opt('P', ['Shared']), opt('R', ['Shared']), opt('C', ['R']), opt('D', ['C'])];
         expect(sorted(findNewlyReachableDescendants(shared, 'C', 'P'))).toEqual(['D']);
         expect(sorted(findNewlyReachableDescendants(shared, 'C', 'P', {removeParent: 'R'}))).toEqual(['D']);
     });
@@ -346,13 +328,7 @@ describe('wouldExceedMaxParents', () => {
 
 describe('findOrphansAfterDelete', () => {
     test('single-parent child is an orphan; multi-parent child is not', () => {
-        const options = [
-            opt('X'),
-            opt('Keep'),
-            opt('Orphan', ['X']),
-            opt('Shared', ['X', 'Keep']),
-            opt('Grand', ['Orphan']),
-        ];
+        const options = [opt('X'), opt('Keep'), opt('Orphan', ['X']), opt('Shared', ['X', 'Keep']), opt('Grand', ['Orphan'])];
         expect(names(findOrphansAfterDelete(options, 'X'))).toEqual(['Orphan']);
         expect(names(findOrphansAfterDelete(options, 'Keep'))).toEqual([]);
     });
@@ -477,11 +453,7 @@ describe('addParentEdge', () => {
 
 describe('removeOption', () => {
     test('drops the option and strips it from remaining parents', () => {
-        const options = freezeGraph([
-            opt('X'),
-            opt('Keep'),
-            opt('Shared', ['X', 'Keep']),
-        ]);
+        const options = freezeGraph([opt('X'), opt('Keep'), opt('Shared', ['X', 'Keep'])]);
         const next = removeOption(options, 'X');
         expect(names(next)).toEqual(['Keep', 'Shared']);
         expect(next.find((o) => o.name === 'Shared')?.parents).toEqual(['Keep']);

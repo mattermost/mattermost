@@ -11,13 +11,10 @@ type IPNotInRangeErrorPanelProps = {
     setShowAddModal: (show: boolean) => void;
 };
 
-const IPNotInRangeErrorPanel = ({
-    currentUsersIP,
-    setShowAddModal,
-}: IPNotInRangeErrorPanelProps) => (
+const IPNotInRangeErrorPanel = ({currentUsersIP, setShowAddModal}: IPNotInRangeErrorPanelProps) => (
     <div className='NotInRangeErrorPanel'>
         <div className='Icon'>
-            <AlertOutlineIcon size={20}/>
+            <AlertOutlineIcon size={20} />
         </div>
         <div className='Content'>
             <div className='Title'>

@@ -82,7 +82,7 @@ describe('components/integrations/AbstractOutgoingOAuthConnection', () => {
         const props = {...baseProps, serverError: newServerError, submitAction};
         const {container} = renderWithContext(
             <Router>
-                <AbstractOutgoingOAuthConnection {...props}/>
+                <AbstractOutgoingOAuthConnection {...props} />
             </Router>,
             state,
         );
@@ -104,7 +104,7 @@ describe('components/integrations/AbstractOutgoingOAuthConnection', () => {
         const props = {...baseProps, submitAction};
         const {container} = renderWithContext(
             <Router>
-                <AbstractOutgoingOAuthConnection {...props}/>
+                <AbstractOutgoingOAuthConnection {...props} />
             </Router>,
             state,
         );

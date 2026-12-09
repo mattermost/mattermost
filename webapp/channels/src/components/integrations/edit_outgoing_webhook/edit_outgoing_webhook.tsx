@@ -20,7 +20,6 @@ const FOOTER = {id: 'update_outgoing_webhook.update', defaultMessage: 'Update'};
 const LOADING = defineMessage({id: 'update_outgoing_webhook.updating', defaultMessage: 'Updating...'});
 
 export interface Props {
-
     /**
      * The current team
      */
@@ -36,7 +35,6 @@ export interface Props {
      */
     hookId: string;
     actions: {
-
         /**
          * The function to call to update an outgoing webhook
          */
@@ -97,14 +95,13 @@ export default class EditOutgoingWebhook extends React.PureComponent<Props, Stat
             hook.token = this.props.hook!.token;
         }
 
-        const triggerWordsSame = (this.props.hook!.trigger_words.length === hook!.trigger_words.length) &&
-            this.props.hook!.trigger_words.every((v, i) => v === hook.trigger_words[i]);
+        const triggerWordsSame =
+            this.props.hook!.trigger_words.length === hook!.trigger_words.length && this.props.hook!.trigger_words.every((v, i) => v === hook.trigger_words[i]);
 
-        const callbackUrlsSame = (this.props.hook!.callback_urls.length === hook!.callback_urls.length) &&
-            this.props.hook!.callback_urls.every((v, i) => v === hook.callback_urls[i]);
+        const callbackUrlsSame =
+            this.props.hook!.callback_urls.length === hook!.callback_urls.length && this.props.hook!.callback_urls.every((v, i) => v === hook.callback_urls[i]);
 
-        if (this.props.hook!.content_type !== hook.content_type ||
-            !triggerWordsSame || !callbackUrlsSame) {
+        if (this.props.hook!.content_type !== hook.content_type || !triggerWordsSame || !callbackUrlsSame) {
             this.handleConfirmModal();
         } else {
             await this.submitHook();
@@ -173,7 +170,7 @@ export default class EditOutgoingWebhook extends React.PureComponent<Props, Stat
 
     render(): JSX.Element {
         if (!this.props.hook) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         return (

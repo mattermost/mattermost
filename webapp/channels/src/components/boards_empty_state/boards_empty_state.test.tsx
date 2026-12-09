@@ -61,7 +61,6 @@ function getState({
             },
         },
         plugins: {
-
             // ChannelKind registrations come with the Boards plugin API, which the state type
             // doesn't know about yet.
             components: {
@@ -86,7 +85,7 @@ function renderAt(state: DeepPartial<GlobalState>) {
 }
 
 describe('BoardsEmptyState', () => {
-    test('explains boards and creates one through the board plugin\'s own item', async () => {
+    test("explains boards and creates one through the board plugin's own item", async () => {
         const action = jest.fn();
         renderAt(getState({menuItems: [makeCreateItem('other'), makeCreateItem('boards', action)]}));
 

@@ -78,12 +78,7 @@ describe('components/drafts/panel/panel_body', () => {
     it('should have called handleFormattedTextClick', () => {
         const handleClickSpy = jest.spyOn(utils, 'handleFormattedTextClick');
 
-        const {container} = renderWithContext(
-            <PanelBody
-                {...baseProps}
-            />,
-            initialState,
-        );
+        const {container} = renderWithContext(<PanelBody {...baseProps} />, initialState);
 
         const postContent = container.querySelector('div.post__content');
         (postContent as HTMLElement)?.click();

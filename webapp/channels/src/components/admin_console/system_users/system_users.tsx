@@ -32,9 +32,9 @@ import {SystemUsersListAction} from './system_users_list_actions';
 import {SystemUsersSearch} from './system_users_search';
 import {getSortableColumnValueBySortColumn, getPaginationInfo, convertTableOptionsToUserReportOptions} from './utils';
 
-import './system_users.scss';
-
 import type {PropsFromRedux} from './index';
+
+import './system_users.scss';
 
 type Props = PropsFromRedux;
 
@@ -226,17 +226,19 @@ function SystemUsers(props: Props) {
     }
 
     function updateUserReport(userId: string, updatedReport: Partial<UserReportWithError>) {
-        setUserReports(userReports.map((user) => {
-            if (user.id === userId) {
-                return {
-                    ...user,
-                    error: undefined,
-                    ...updatedReport,
-                };
-            }
+        setUserReports(
+            userReports.map((user) => {
+                if (user.id === userId) {
+                    return {
+                        ...user,
+                        error: undefined,
+                        ...updatedReport,
+                    };
+                }
 
-            return user;
-        }));
+                return user;
+            }),
+        );
     }
 
     const columns: Array<ColumnDef<UserReport, any>> = useMemo(
@@ -269,7 +271,10 @@ function SystemUsers(props: Props) {
                                 {isRemoteUser && (
                                     <SharedUserIndicator
                                         title={formatMessage({id: 'admin.system_users.list.userIsRemote', defaultMessage: 'Remote user'})}
-                                        ariaLabel={formatMessage({id: 'admin.system_users.list.userIsRemoteAriaLabel', defaultMessage: 'This is a remote user'})}
+                                        ariaLabel={formatMessage({
+                                            id: 'admin.system_users.list.userIsRemoteAriaLabel',
+                                            defaultMessage: 'This is a remote user',
+                                        })}
                                         role='img'
                                         className='icon-12'
                                         withTooltip={true}
@@ -283,13 +288,14 @@ function SystemUsers(props: Props) {
                             >
                                 {info.row.original.username}
                             </div>
-                            {info.row.original.error &&
-                            <div
-                                className='error'
-                                title={info.row.original.error.message}
-                            >
-                                {info.row.original.error.message}
-                            </div>}
+                            {info.row.original.error && (
+                                <div
+                                    className='error'
+                                    title={info.row.original.error.message}
+                                >
+                                    {info.row.original.error.message}
+                                </div>
+                            )}
                         </div>
                     );
                 },
@@ -316,7 +322,7 @@ function SystemUsers(props: Props) {
                     id: 'admin.system_users.list.memberSince',
                     defaultMessage: 'Member since',
                 }),
-                cell: (info: CellContext<UserReport, number>) => <ElapsedDurationCell date={info.getValue()}/>,
+                cell: (info: CellContext<UserReport, number>) => <ElapsedDurationCell date={info.getValue()} />,
                 enableHiding: true,
                 enablePinning: false,
                 enableSorting: true,
@@ -328,7 +334,7 @@ function SystemUsers(props: Props) {
                     id: 'admin.system_users.list.lastLoginAt',
                     defaultMessage: 'Last login',
                 }),
-                cell: (info: CellContext<UserReport, number | undefined>) => <ElapsedDurationCell date={info.getValue()}/>,
+                cell: (info: CellContext<UserReport, number | undefined>) => <ElapsedDurationCell date={info.getValue()} />,
                 enableHiding: true,
                 enablePinning: false,
                 enableSorting: false,
@@ -340,7 +346,7 @@ function SystemUsers(props: Props) {
                     id: 'admin.system_users.list.lastActivity',
                     defaultMessage: 'Last activity',
                 }),
-                cell: (info: CellContext<UserReport, number | undefined>) => <ElapsedDurationCell date={info.getValue()}/>,
+                cell: (info: CellContext<UserReport, number | undefined>) => <ElapsedDurationCell date={info.getValue()} />,
                 enableHiding: true,
                 enablePinning: false,
                 enableSorting: false,
@@ -352,7 +358,7 @@ function SystemUsers(props: Props) {
                     id: 'admin.system_users.list.lastPost',
                     defaultMessage: 'Last post',
                 }),
-                cell: (info: CellContext<UserReport, number | undefined>) => <ElapsedDurationCell date={info.getValue()}/>,
+                cell: (info: CellContext<UserReport, number | undefined>) => <ElapsedDurationCell date={info.getValue()} />,
                 enableHiding: true,
                 enablePinning: false,
                 enableSorting: false,
@@ -411,7 +417,7 @@ function SystemUsers(props: Props) {
                 }),
                 cell: (info: CellContext<UserReport, null>) => {
                     if (info.row.original?.remote_id?.length) {
-                        return (<></>);
+                        return <></>;
                     }
                     return (
                         <SystemUsersListAction
@@ -434,10 +440,12 @@ function SystemUsers(props: Props) {
 
     // Table state which are correctly formatted for the table component
 
-    const sortingTableState = [{
-        id: props && props.tablePropertySortColumn && props.tablePropertySortColumn.length > 0 ? props.tablePropertySortColumn : ColumnNames.username,
-        desc: props?.tablePropertySortIsDescending ?? false,
-    }];
+    const sortingTableState = [
+        {
+            id: props && props.tablePropertySortColumn && props.tablePropertySortColumn.length > 0 ? props.tablePropertySortColumn : ColumnNames.username,
+            desc: props?.tablePropertySortIsDescending ?? false,
+        },
+    ];
 
     const paginationTableState = {
         pageIndex: props?.tablePropertyPageIndex ?? 0,
@@ -460,7 +468,10 @@ function SystemUsers(props: Props) {
             tableId: 'systemUsersTable',
             tableCaption: formatMessage({id: 'admin.system_users.list.caption', defaultMessage: 'System Users'}),
             loadingState,
-            disablePrevPage: !props.tablePropertyCursorUserId || props.tablePropertyPageIndex <= 0 || (props.tablePropertyCursorDirection === 'prev' && userReports.length < paginationTableState.pageSize),
+            disablePrevPage:
+                !props.tablePropertyCursorUserId ||
+                props.tablePropertyPageIndex <= 0 ||
+                (props.tablePropertyCursorDirection === 'prev' && userReports.length < paginationTableState.pageSize),
             disableNextPage: props.tablePropertyCursorDirection === 'next' && userReports.length < paginationTableState.pageSize,
             onRowClick: handleRowClick,
             onPreviousPageClick: handlePreviousPageClick,
@@ -491,11 +502,9 @@ function SystemUsers(props: Props) {
                     {...messages.title}
                     values={{siteName: props.siteName}}
                 >
-                    {(formatMessageChunk) => (
-                        <span id='systemUsersTable-headerId'>{formatMessageChunk}</span>
-                    )}
+                    {(formatMessageChunk) => <span id='systemUsersTable-headerId'>{formatMessageChunk}</span>}
                 </FormattedMessage>
-                <RevokeSessionsButton/>
+                <RevokeSessionsButton />
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <AdminPanel
@@ -503,9 +512,7 @@ function SystemUsers(props: Props) {
                     className='ignore-marking SystemUsers__panel'
                 >
                     <div className='admin-console__filters-rows'>
-                        <SystemUsersSearch
-                            searchTerm={props.tablePropertySearchTerm}
-                        />
+                        <SystemUsersSearch searchTerm={props.tablePropertySearchTerm} />
                         <SystemUsersFilterPopover
                             filterTeam={props.tablePropertyFilterTeam}
                             filterTeamLabel={props.tablePropertyFilterTeamLabel}
@@ -516,17 +523,13 @@ function SystemUsers(props: Props) {
                             allColumns={table.getAllLeafColumns()}
                             visibleColumnsLength={table.getVisibleLeafColumns()?.length ?? 0}
                         />
-                        <SystemUsersDateRangeMenu
-                            dateRange={props.tablePropertyDateRange}
-                        />
+                        <SystemUsersDateRangeMenu dateRange={props.tablePropertyDateRange} />
                         <SystemUsersExport
                             currentUserId={props.currentUser.id}
                             usersLenght={userReports.length}
                         />
                     </div>
-                    <AdminConsoleListTable<UserReport>
-                        table={table}
-                    />
+                    <AdminConsoleListTable<UserReport> table={table} />
                 </AdminPanel>
             </div>
         </div>

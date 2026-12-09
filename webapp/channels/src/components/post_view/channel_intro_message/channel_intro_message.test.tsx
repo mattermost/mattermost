@@ -14,8 +14,8 @@ jest.mock('actions/views/modals', () => ({
 
 jest.mock('@mattermost/compass-icons/components', () => ({
     ...jest.requireActual('@mattermost/compass-icons/components'),
-    GlobeIcon: () => <span data-testid='default-globe-icon'/>,
-    LockOutlineIcon: () => <span data-testid='default-lock-icon'/>,
+    GlobeIcon: () => <span data-testid='default-globe-icon' />,
+    LockOutlineIcon: () => <span data-testid='default-lock-icon' />,
 }));
 
 import type {Channel, ChannelType} from '@mattermost/types/channels';
@@ -96,10 +96,7 @@ describe('components/post_view/ChannelIntroMessages', () => {
             roles: {
                 roles: {},
             },
-            channels: {roles: {channel_id: ['system_user']},
-                currentChannelId: 'channel_id',
-                myMembers: {},
-            },
+            channels: {roles: {channel_id: ['system_user']}, currentChannelId: 'channel_id', myMembers: {}},
             teams: {
                 teams: {},
             },
@@ -115,9 +112,7 @@ describe('components/post_view/ChannelIntroMessages', () => {
 
     describe('test Open Channel', () => {
         test('should match component state, without boards', () => {
-            renderWithContext(
-                <ChannelIntroMessage{...baseProps}/>, initialState,
-            );
+            renderWithContext(<ChannelIntroMessage {...baseProps} />, initialState);
 
             const beginningHeading = screen.getByText('test channel');
 
@@ -174,9 +169,7 @@ describe('components/post_view/ChannelIntroMessages', () => {
         });
 
         test('Favorite is a toggle with a constant name; state is exposed via aria-pressed', () => {
-            const {rerender} = renderWithContext(
-                <ChannelIntroMessage{...baseProps}/>, initialState,
-            );
+            const {rerender} = renderWithContext(<ChannelIntroMessage {...baseProps} />, initialState);
 
             expect(screen.getByRole('button', {name: 'Favorite'})).toHaveAttribute('aria-pressed', 'false');
 
@@ -192,9 +185,7 @@ describe('components/post_view/ChannelIntroMessages', () => {
         });
 
         test('Favorite toggles the favorite state of the channel', async () => {
-            const {rerender} = renderWithContext(
-                <ChannelIntroMessage{...baseProps}/>, initialState,
-            );
+            const {rerender} = renderWithContext(<ChannelIntroMessage {...baseProps} />, initialState);
 
             await userEvent.click(screen.getByRole('button', {name: 'Favorite'}));
             expect(baseProps.actions.favoriteChannel).toHaveBeenCalledWith('channel_id');
@@ -224,9 +215,7 @@ describe('components/post_view/ChannelIntroMessages', () => {
         });
 
         test('Set header is a dialog trigger that opens the edit header modal', async () => {
-            renderWithContext(
-                <ChannelIntroMessage{...baseProps}/>, stateWithHeaderPermission,
-            );
+            renderWithContext(<ChannelIntroMessage {...baseProps} />, stateWithHeaderPermission);
 
             const button = screen.getByRole('button', {name: 'Set header'});
             expect(button).toHaveAttribute('aria-haspopup', 'dialog');
@@ -234,24 +223,22 @@ describe('components/post_view/ChannelIntroMessages', () => {
 
             await userEvent.click(button);
 
-            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
-                dialogProps: {channel},
-            }));
+            expect(openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+                    dialogProps: {channel},
+                }),
+            );
         });
 
         test('Set header is hidden without permission to edit channel properties', () => {
-            renderWithContext(
-                <ChannelIntroMessage{...baseProps}/>, initialState,
-            );
+            renderWithContext(<ChannelIntroMessage {...baseProps} />, initialState);
 
             expect(screen.queryByRole('button', {name: 'Set header'})).not.toBeInTheDocument();
         });
 
         test('Notifications is a dialog trigger that opens the channel notifications modal', async () => {
-            renderWithContext(
-                <ChannelIntroMessage{...baseProps}/>, initialState,
-            );
+            renderWithContext(<ChannelIntroMessage {...baseProps} />, initialState);
 
             const button = screen.getByRole('button', {name: 'Notifications'});
             expect(button).toHaveAttribute('aria-haspopup', 'dialog');
@@ -259,10 +246,12 @@ describe('components/post_view/ChannelIntroMessages', () => {
 
             await userEvent.click(button);
 
-            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
-                dialogProps: expect.objectContaining({channel, currentUser: baseProps.currentUser}),
-            }));
+            expect(openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
+                    dialogProps: expect.objectContaining({channel, currentUser: baseProps.currentUser}),
+                }),
+            );
         });
     });
 
@@ -405,11 +394,7 @@ describe('components/post_view/ChannelIntroMessages', () => {
         };
 
         test('should match component state, no profiles', () => {
-            renderWithContext(
-                <ChannelIntroMessage
-                    {...props}
-                />, initialState,
-            );
+            renderWithContext(<ChannelIntroMessage {...props} />, initialState);
 
             expect(screen.queryByText('test channel')).not.toBeInTheDocument();
             expect(screen.queryByText('Any member can join and read this channel.')).not.toBeInTheDocument();
@@ -425,7 +410,8 @@ describe('components/post_view/ChannelIntroMessages', () => {
                 <ChannelIntroMessage
                     {...props}
                     channelProfiles={users}
-                />, initialState,
+                />,
+                initialState,
             );
 
             expect(screen.getByText('This is the start of your group message history with these teammates. ', {exact: false})).toBeInTheDocument();
@@ -460,13 +446,12 @@ describe('components/post_view/ChannelIntroMessages', () => {
         };
 
         test('should match component state, without teammate', () => {
-            renderWithContext(
-                <ChannelIntroMessage
-                    {...props}
-                />, initialState,
-            );
+            renderWithContext(<ChannelIntroMessage {...props} />, initialState);
 
-            const message = screen.getByText('This is the start of your direct message history with this teammate. Messages and files shared here are not shown to anyone else.', {exact: false});
+            const message = screen.getByText(
+                'This is the start of your direct message history with this teammate. Messages and files shared here are not shown to anyone else.',
+                {exact: false},
+            );
             expect(message).toBeInTheDocument();
             expect(message).toHaveClass('channel-intro__text');
         });
@@ -477,7 +462,8 @@ describe('components/post_view/ChannelIntroMessages', () => {
                     {...props}
                     teammate={user1 as UserProfile}
                     teammateName='my teammate'
-                />, initialState,
+                />,
+                initialState,
             );
             expect(screen.getByText('This is the start of your direct message history with my teammate.', {exact: false})).toBeInTheDocument();
 
@@ -516,7 +502,8 @@ describe('components/post_view/ChannelIntroMessages', () => {
                 <ChannelIntroMessage
                     {...props}
                     isReadOnly={true}
-                />, initialState,
+                />,
+                initialState,
             );
 
             const beginningHeading = screen.getByText('test channel');
@@ -524,7 +511,12 @@ describe('components/post_view/ChannelIntroMessages', () => {
             expect(beginningHeading).toBeInTheDocument();
             expect(beginningHeading).toHaveClass('channel-intro__title');
 
-            expect(screen.getByText('Messages can only be posted by admins. Everyone automatically becomes a permanent member of this channel when they join the team.', {exact: false})).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    'Messages can only be posted by admins. Everyone automatically becomes a permanent member of this channel when they join the team.',
+                    {exact: false},
+                ),
+            ).toBeInTheDocument();
         });
 
         test('should match component state without any permission', () => {
@@ -532,7 +524,8 @@ describe('components/post_view/ChannelIntroMessages', () => {
                 <ChannelIntroMessage
                     {...props}
                     teamIsGroupConstrained={true}
-                />, initialState,
+                />,
+                initialState,
             );
 
             //no permission is given, invite link should not be in the dom
@@ -542,29 +535,35 @@ describe('components/post_view/ChannelIntroMessages', () => {
 
             expect(beginningHeading).toBeInTheDocument();
             expect(beginningHeading).toHaveClass('channel-intro__title');
-            expect(screen.getByText('Post messages here that you want everyone to see. Everyone automatically becomes a member of this channel when they join the team.', {exact: false})).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    'Post messages here that you want everyone to see. Everyone automatically becomes a member of this channel when they join the team.',
+                    {exact: false},
+                ),
+            ).toBeInTheDocument();
         });
 
         describe('group constrained team', () => {
-            const getState = (permissions: string[]) => ({
-                ...initialState,
-                entities: {
-                    ...initialState.entities,
-                    users: {
-                        ...initialState.entities.users,
-                        currentUserId: 'test-user-id',
-                        profiles: {
-                            ...initialState.entities.users.profiles,
-                            'test-user-id': TestHelper.getUserMock({id: 'test-user-id', roles: 'system_user'}),
+            const getState = (permissions: string[]) =>
+                ({
+                    ...initialState,
+                    entities: {
+                        ...initialState.entities,
+                        users: {
+                            ...initialState.entities.users,
+                            currentUserId: 'test-user-id',
+                            profiles: {
+                                ...initialState.entities.users.profiles,
+                                'test-user-id': TestHelper.getUserMock({id: 'test-user-id', roles: 'system_user'}),
+                            },
                         },
-                    },
-                    roles: {
                         roles: {
-                            system_user: {permissions},
+                            roles: {
+                                system_user: {permissions},
+                            },
                         },
                     },
-                },
-            } as any);
+                }) as any;
 
             test('should show add groups to team with manage team permission', () => {
                 renderWithContext(
@@ -609,11 +608,7 @@ describe('components/post_view/ChannelIntroMessages', () => {
         };
 
         test('should match component state', () => {
-            renderWithContext(
-                <ChannelIntroMessage
-                    {...props}
-                />, initialState,
-            );
+            renderWithContext(<ChannelIntroMessage {...props} />, initialState);
             screen.getByText('This is the start of off-topic, a channel for non-work-related conversations.');
             expect(screen.getByText('This is the start of off-topic, a channel for non-work-related conversations.')).toHaveClass('channel-intro__text');
         });
@@ -625,29 +620,32 @@ describe('components/post_view/ChannelIntroMessages', () => {
             type: Constants.PRIVATE_CHANNEL as ChannelType,
         };
 
-        const makeStateWithIntroReg = (regs: any[]) => ({
-            ...initialState,
-            entities: {
-                ...initialState.entities,
-                channels: {
-                    ...initialState.entities.channels,
-                    channels: {channel_id: privateChannel},
+        const makeStateWithIntroReg = (regs: any[]) =>
+            ({
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    channels: {
+                        ...initialState.entities.channels,
+                        channels: {channel_id: privateChannel},
+                    },
                 },
-            },
-            plugins: {
-                components: {
-                    ChannelIntro: regs,
+                plugins: {
+                    components: {
+                        ChannelIntro: regs,
+                    },
                 },
-            },
-        } as any);
+            }) as any;
 
         test('matching ChannelIntro registration — override body renders, action buttons still render', () => {
-            const state = makeStateWithIntroReg([{
-                id: 'intro-reg-1',
-                pluginId: 'test-plugin',
-                matcher: () => true,
-                component: () => <div data-testid='intro-override-body'/>,
-            }]);
+            const state = makeStateWithIntroReg([
+                {
+                    id: 'intro-reg-1',
+                    pluginId: 'test-plugin',
+                    matcher: () => true,
+                    component: () => <div data-testid='intro-override-body' />,
+                },
+            ]);
 
             renderWithContext(
                 <ChannelIntroMessage
@@ -668,12 +666,14 @@ describe('components/post_view/ChannelIntroMessages', () => {
         });
 
         test('no matching registration — default body renders', () => {
-            const state = makeStateWithIntroReg([{
-                id: 'intro-reg-1',
-                pluginId: 'test-plugin',
-                matcher: () => false,
-                component: () => <div data-testid='intro-override-body'/>,
-            }]);
+            const state = makeStateWithIntroReg([
+                {
+                    id: 'intro-reg-1',
+                    pluginId: 'test-plugin',
+                    matcher: () => false,
+                    component: () => <div data-testid='intro-override-body' />,
+                },
+            ]);
 
             renderWithContext(
                 <ChannelIntroMessage
@@ -695,12 +695,14 @@ describe('components/post_view/ChannelIntroMessages', () => {
                 ...channel,
                 type: Constants.DM_CHANNEL as ChannelType,
             };
-            const state = makeStateWithIntroReg([{
-                id: 'intro-reg-1',
-                pluginId: 'test-plugin',
-                matcher: () => true,
-                component: () => <div data-testid='intro-override-body'/>,
-            }]);
+            const state = makeStateWithIntroReg([
+                {
+                    id: 'intro-reg-1',
+                    pluginId: 'test-plugin',
+                    matcher: () => true,
+                    component: () => <div data-testid='intro-override-body' />,
+                },
+            ]);
 
             renderWithContext(
                 <ChannelIntroMessage
@@ -738,20 +740,19 @@ describe('components/post_view/ChannelIntroMessages', () => {
                 ...initialState,
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => true,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => true,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            renderWithContext(
-                <ChannelIntroMessage {...baseProps}/>,
-                stateWithOverride,
-            );
+            renderWithContext(<ChannelIntroMessage {...baseProps} />, stateWithOverride);
 
             const icon = screen.getByTestId('stub-override-icon');
             expect(icon).toBeInTheDocument();
@@ -769,20 +770,19 @@ describe('components/post_view/ChannelIntroMessages', () => {
                 ...initialState,
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => false,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => false,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            renderWithContext(
-                <ChannelIntroMessage {...baseProps}/>,
-                stateWithNoMatch,
-            );
+            renderWithContext(<ChannelIntroMessage {...baseProps} />, stateWithNoMatch);
 
             expect(screen.queryByTestId('stub-override-icon')).not.toBeInTheDocument();
 

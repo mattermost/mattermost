@@ -32,14 +32,7 @@ const style = {
     willChange: 'auto',
 };
 
-function VirtualizedThreadList({
-    ids,
-    selectedThreadId,
-    loadMoreItems,
-    total,
-    isLoading,
-    addNoMoreResultsItem,
-}: Props) {
+function VirtualizedThreadList({ids, selectedThreadId, loadMoreItems, total, isLoading, addNoMoreResultsItem}: Props) {
     const infiniteLoaderRef = React.useRef<any>(undefined);
     const startIndexRef = React.useRef<number>(0);
     const stopIndexRef = React.useRef<number>(0);
@@ -61,20 +54,24 @@ function VirtualizedThreadList({
     }, [selectedThreadId]);
 
     const data: ThreadData = useMemo(
-        () => (
-            {
-                ids: addNoMoreResultsItem && ids.length === total ? [...ids, Constants.THREADS_NO_RESULTS_ITEM_ID] : (isLoading && ids.length !== total && [...ids, Constants.THREADS_LOADING_INDICATOR_ITEM_ID]) || ids,
-                selectedThreadId,
-            }
-        ),
+        () => ({
+            ids:
+                addNoMoreResultsItem && ids.length === total
+                    ? [...ids, Constants.THREADS_NO_RESULTS_ITEM_ID]
+                    : (isLoading && ids.length !== total && [...ids, Constants.THREADS_LOADING_INDICATOR_ITEM_ID]) || ids,
+            selectedThreadId,
+        }),
         [ids, selectedThreadId, isLoading, addNoMoreResultsItem, total],
     );
 
     const itemKey = useCallback((index: number, data: ThreadData) => data.ids[index], []);
 
-    const isItemLoaded = useCallback((index: number) => {
-        return ids.length === total || index < ids.length;
-    }, [ids, total]);
+    const isItemLoaded = useCallback(
+        (index: number) => {
+            return ids.length === total || index < ids.length;
+        },
+        [ids, total],
+    );
 
     return (
         <AutoSizer>
@@ -89,12 +86,7 @@ function VirtualizedThreadList({
                     {({onItemsRendered, ref}) => {
                         return (
                             <FixedSizeList
-                                onItemsRendered={({
-                                    overscanStartIndex,
-                                    overscanStopIndex,
-                                    visibleStartIndex,
-                                    visibleStopIndex,
-                                }) => {
+                                onItemsRendered={({overscanStartIndex, overscanStopIndex, visibleStartIndex, visibleStopIndex}) => {
                                     onItemsRendered({
                                         overscanStartIndex,
                                         overscanStopIndex,
@@ -117,8 +109,7 @@ function VirtualizedThreadList({
                                 {Row}
                             </FixedSizeList>
                         );
-                    }
-                    }
+                    }}
                 </InfiniteLoader>
             )}
         </AutoSizer>

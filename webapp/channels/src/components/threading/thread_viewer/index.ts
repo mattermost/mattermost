@@ -76,16 +76,19 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            fetchRHSAppsBindings,
-            getNewestPostThread,
-            getPostThread,
-            getThread: fetchThread,
-            selectPostCard,
-            updateThreadLastOpened,
-            updateThreadRead,
-            updateThreadLastUpdateAt,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                fetchRHSAppsBindings,
+                getNewestPostThread,
+                getPostThread,
+                getThread: fetchThread,
+                selectPostCard,
+                updateThreadLastOpened,
+                updateThreadRead,
+                updateThreadLastUpdateAt,
+            },
+            dispatch,
+        ),
     };
 }
 

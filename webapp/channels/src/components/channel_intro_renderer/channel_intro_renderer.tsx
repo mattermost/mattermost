@@ -9,17 +9,14 @@ import PluggableErrorBoundary from 'plugins/pluggable/error_boundary';
 
 import type {ChannelIntroRegistration} from 'types/store/plugins';
 
-export default function ChannelIntroRenderer({registration, channel}: {
-    registration: ChannelIntroRegistration;
-    channel: Channel;
-}) {
+export default function ChannelIntroRenderer({registration, channel}: {registration: ChannelIntroRegistration; channel: Channel}) {
     const Component = registration.component;
     return (
         <PluggableErrorBoundary
             key={`${registration.id}:${channel.id}`}
             pluginId={registration.pluginId}
         >
-            <Component channel={channel}/>
+            <Component channel={channel} />
         </PluggableErrorBoundary>
     );
 }

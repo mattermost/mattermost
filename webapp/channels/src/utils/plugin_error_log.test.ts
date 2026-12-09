@@ -22,9 +22,7 @@ describe('utils/createPluginErrorLog', () => {
             logOnce('plugin-a', err);
 
             expect(consoleSpy).toHaveBeenCalledTimes(1);
-            expect(consoleSpy.mock.calls[0][0]).toBe(
-                "TestLabel: matcher for plugin 'plugin-a' threw — treating as no-match.",
-            );
+            expect(consoleSpy.mock.calls[0][0]).toBe("TestLabel: matcher for plugin 'plugin-a' threw — treating as no-match.");
             expect(consoleSpy.mock.calls[0][1]).toBe(err);
         });
 
@@ -56,9 +54,7 @@ describe('utils/createPluginErrorLog', () => {
 
             logOnce('plugin-a', new Error('boom'));
 
-            expect(consoleSpy.mock.calls[0][0]).toBe(
-                "TestLabel: matcher for plugin 'plugin-a' threw — treating as no-match.",
-            );
+            expect(consoleSpy.mock.calls[0][0]).toBe("TestLabel: matcher for plugin 'plugin-a' threw — treating as no-match.");
         });
 
         it('substitutes subject and outcome in the message', () => {
@@ -69,9 +65,7 @@ describe('utils/createPluginErrorLog', () => {
 
             logOnce('plugin-a', new Error('boom'));
 
-            expect(consoleSpy.mock.calls[0][0]).toBe(
-                "ComposerPlaceholder: transform for plugin 'plugin-a' threw — using the unmodified placeholder.",
-            );
+            expect(consoleSpy.mock.calls[0][0]).toBe("ComposerPlaceholder: transform for plugin 'plugin-a' threw — using the unmodified placeholder.");
         });
     });
 

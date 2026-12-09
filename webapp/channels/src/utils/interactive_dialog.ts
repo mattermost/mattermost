@@ -13,9 +13,7 @@ export const MAX_OPEN_DIALOGS = 3;
 
 export function getOpenDialogCount(state: GlobalState): number {
     const modals = state.views.modals?.modalState ?? {};
-    return Object.keys(modals).filter(
-        (id) => id.startsWith(ModalIdentifiers.INTERACTIVE_DIALOG),
-    ).length;
+    return Object.keys(modals).filter((id) => id.startsWith(ModalIdentifiers.INTERACTIVE_DIALOG)).length;
 }
 
 // Returns the trigger_id of the most recently opened interactive dialog. modalState
@@ -26,8 +24,8 @@ export function getOpenDialogCount(state: GlobalState): number {
 export function getTopOpenDialogTriggerId(state: GlobalState): string | undefined {
     const prefix = `${ModalIdentifiers.INTERACTIVE_DIALOG}_`;
     const modals = state.views.modals?.modalState ?? {};
-    const topModalId = Object.keys(modals).
-        filter((modalId) => modalId.startsWith(prefix) && modals[modalId]?.open).
-        pop();
+    const topModalId = Object.keys(modals)
+        .filter((modalId) => modalId.startsWith(prefix) && modals[modalId]?.open)
+        .pop();
     return topModalId?.slice(prefix.length);
 }

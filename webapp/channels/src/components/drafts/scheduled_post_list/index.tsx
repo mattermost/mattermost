@@ -40,14 +40,12 @@ export default function ScheduledPostList(props: Props) {
     }, [dispatch, props.scheduledPosts]);
 
     if (props.scheduledPosts.length === 0) {
-        return (
-            <EmptyScheduledPostList/>
-        );
+        return <EmptyScheduledPostList />;
     }
 
     return (
         <div className='ScheduledPostList'>
-            {scheduledPostsHasError && (<ScheduledPostError/>)}
+            {scheduledPostsHasError && <ScheduledPostError />}
 
             <VirtualizedScheduledPostList
                 scheduledPosts={props.scheduledPosts}

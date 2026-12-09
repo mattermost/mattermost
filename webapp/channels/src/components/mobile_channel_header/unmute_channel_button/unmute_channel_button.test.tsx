@@ -30,14 +30,10 @@ describe('components/ChannelHeaderMobile/UnmuteChannelButton', () => {
             },
         };
 
-        renderWithContext(<UnmuteChannelButton {...props}/>);
+        renderWithContext(<UnmuteChannelButton {...props} />);
 
         await userEvent.click(screen.getByRole('button'));
 
-        expect(updateChannelNotifyProps).toHaveBeenCalledWith(
-            props.user.id,
-            props.channel.id,
-            {mark_unread: NotificationLevels.ALL},
-        );
+        expect(updateChannelNotifyProps).toHaveBeenCalledWith(props.user.id, props.channel.id, {mark_unread: NotificationLevels.ALL});
     });
 });

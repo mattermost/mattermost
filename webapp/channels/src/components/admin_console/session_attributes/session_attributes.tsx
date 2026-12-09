@@ -40,9 +40,7 @@ export default function SessionAttributesPage(props: Props) {
     const [loaded, setLoaded] = useState(false);
     const [loadError, setLoadError] = useState(false);
 
-    const groupId = useSelector((state: GlobalState) =>
-        getPropertyGroupByName(state, SESSION_ATTRIBUTES_GROUP_ID)?.id ?? '',
-    );
+    const groupId = useSelector((state: GlobalState) => getPropertyGroupByName(state, SESSION_ATTRIBUTES_GROUP_ID)?.id ?? '');
 
     const fields = useSelector((state: GlobalState) =>
         getPropertyFieldsForObjectTypeAndGroup(state, SESSION_ATTRIBUTES_OBJECT_TYPE, groupId),
@@ -88,7 +86,7 @@ export default function SessionAttributesPage(props: Props) {
             data-testid='sessionAttributes'
         >
             <AdminHeader>
-                <FormattedMessage {...msg.pageTitle}/>
+                <FormattedMessage {...msg.pageTitle} />
             </AdminHeader>
             <div className='admin-console__wrapper'>
                 <div className='admin-console__content SessionAttributes__content'>
@@ -114,13 +112,15 @@ export default function SessionAttributesPage(props: Props) {
                 onCancel={edits.cancel}
                 isDisabled={props.disabled || edits.saving}
                 savingMessage={formatMessage({id: 'admin.session_attributes.saving', defaultMessage: 'Saving…'})}
-                serverError={edits.serverError ? (
-                    <FormattedMessage
-                        tagName={DangerText}
-                        id='admin.session_attributes.save_error'
-                        defaultMessage='There was an error while saving the session attributes'
-                    />
-                ) : undefined}
+                serverError={
+                    edits.serverError ? (
+                        <FormattedMessage
+                            tagName={DangerText}
+                            id='admin.session_attributes.save_error'
+                            defaultMessage='There was an error while saving the session attributes'
+                        />
+                    ) : undefined
+                }
             />
         </div>
     );
@@ -128,7 +128,7 @@ export default function SessionAttributesPage(props: Props) {
 
 function renderRegion(loaded: boolean, loadError: boolean, edits: SessionAttributeEdits, disabled: boolean) {
     if (!loaded) {
-        return <LoadingScreen/>;
+        return <LoadingScreen />;
     }
 
     if (loadError) {
@@ -165,7 +165,10 @@ function renderRegion(loaded: boolean, loadError: boolean, edits: SessionAttribu
 const msg = defineMessages({
     pageTitle: {id: 'admin.sidebar.sessionAttributes', defaultMessage: 'Session Attributes'},
     configureTitle: {id: 'admin.session_attributes.configure.title', defaultMessage: 'Configure session attributes'},
-    configureSubtitle: {id: 'admin.session_attributes.configure.subtitle', defaultMessage: 'Session attributes are evaluated per session and can be used in access control policies.'},
+    configureSubtitle: {
+        id: 'admin.session_attributes.configure.subtitle',
+        defaultMessage: 'Session attributes are evaluated per session and can be used in access control policies.',
+    },
 });
 
 export const searchableStrings: SearchableStrings = Object.values(msg);

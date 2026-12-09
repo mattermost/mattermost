@@ -31,7 +31,17 @@ import CustomRangeModal from './custom_range_modal';
 import KeyboardHints from './keyboard_hints';
 import LogRow from './log_row';
 import type {CustomTimeRange, LogObjectWithAdditionalInfo, PluginOption, ScanLimitedLogNode, TimeRange} from './types';
-import {FIELD_MAX_VALUES, LEVEL_GROUPS, SEARCH_MAX_LENGTH, levelGroup, logRowTimeFormat, logRowTimeLength, logsNeedDate, newestLogTimes, nextDayStart} from './utils';
+import {
+    FIELD_MAX_VALUES,
+    LEVEL_GROUPS,
+    SEARCH_MAX_LENGTH,
+    levelGroup,
+    logRowTimeFormat,
+    logRowTimeLength,
+    logsNeedDate,
+    newestLogTimes,
+    nextDayStart,
+} from './utils';
 
 import './log_list.scss';
 
@@ -150,12 +160,12 @@ export function loadPrefs(): StoredPrefs {
         // ignore
     }
 
-    const levels = Array.isArray(stored.enabledLevels) ? stored.enabledLevels.filter(
-        (level): level is string => LEVEL_GROUPS.includes(level as typeof LEVEL_GROUPS[number]),
-    ) : [];
+    const levels = Array.isArray(stored.enabledLevels)
+        ? stored.enabledLevels.filter((level): level is string => LEVEL_GROUPS.includes(level as (typeof LEVEL_GROUPS)[number]))
+        : [];
 
     return {
-        pageSize: PAGE_SIZES.includes(stored.pageSize as typeof PAGE_SIZES[number]) ? stored.pageSize! : DEFAULT_PREFS.pageSize,
+        pageSize: PAGE_SIZES.includes(stored.pageSize as (typeof PAGE_SIZES)[number]) ? stored.pageSize! : DEFAULT_PREFS.pageSize,
         wrapText: typeof stored.wrapText === 'boolean' ? stored.wrapText : DEFAULT_PREFS.wrapText,
         enabledLevels: levels.length > 0 ? levels : DEFAULT_PREFS.enabledLevels,
         sortAsc: typeof stored.sortAsc === 'boolean' ? stored.sortAsc : DEFAULT_PREFS.sortAsc,
@@ -232,14 +242,34 @@ function savePrefs(prefs: StoredPrefs) {
 const NO_SCAN_LIMITED_NODES: ScanLimitedLogNode[] = [];
 
 export default function LogList({
-    loading, logs, truncatedNodes, scanLimitedNodes = NO_SCAN_LIMITED_NODES, onSearchChange, search,
-    enabledLevels, onEnabledLevelsChange: setEnabledLevels,
-    nodes, selectedNode, onSelectedNodeChange,
-    plugins, selectedPlugins, onSelectedPluginsChange,
-    onReload, downloadUrl,
-    liveTailEnabled, onToggleLiveTail, pollInterval, onPollIntervalChange,
-    pollIntervals, pollIntervalLabels,
-    timePresets, timeRange, timeRangeStart, onTimePreset, onCustomRange, onClearTimeRange,
+    loading,
+    logs,
+    truncatedNodes,
+    scanLimitedNodes = NO_SCAN_LIMITED_NODES,
+    onSearchChange,
+    search,
+    enabledLevels,
+    onEnabledLevelsChange: setEnabledLevels,
+    nodes,
+    selectedNode,
+    onSelectedNodeChange,
+    plugins,
+    selectedPlugins,
+    onSelectedPluginsChange,
+    onReload,
+    downloadUrl,
+    liveTailEnabled,
+    onToggleLiveTail,
+    pollInterval,
+    onPollIntervalChange,
+    pollIntervals,
+    pollIntervalLabels,
+    timePresets,
+    timeRange,
+    timeRangeStart,
+    onTimePreset,
+    onCustomRange,
+    onClearTimeRange,
     logFormatMenu,
 }: Props) {
     const customRange = typeof timeRange === 'number' ? null : timeRange;
@@ -268,17 +298,17 @@ export default function LogList({
     const listRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
-    const debouncedSearchChange = useMemo(
-        () => debounce(onSearchChange, SEARCH_DEBOUNCE_MS),
-        [onSearchChange],
-    );
+    const debouncedSearchChange = useMemo(() => debounce(onSearchChange, SEARCH_DEBOUNCE_MS), [onSearchChange]);
 
     useEffect(() => debouncedSearchChange.cancel, [debouncedSearchChange]);
 
-    const handleSearchChange = useCallback((term: string) => {
-        setSearchInput(term);
-        debouncedSearchChange(term);
-    }, [debouncedSearchChange]);
+    const handleSearchChange = useCallback(
+        (term: string) => {
+            setSearchInput(term);
+            debouncedSearchChange(term);
+        },
+        [debouncedSearchChange],
+    );
 
     const clearSearch = useCallback(() => {
         setSearchInput('');
@@ -360,10 +390,10 @@ export default function LogList({
     const processedLogs = useMemo(() => {
         // Ties fall back to file order so same-millisecond entries reverse too
         const direction = sortAsc ? 1 : -1;
-        return filterLogs(scopedLogs, enabledLevels).
-            map((log, index) => ({log, index, time: logEntryTime(log)})).
-            sort((a, b) => direction * ((a.time - b.time) || (a.index - b.index))).
-            map(({log}) => log);
+        return filterLogs(scopedLogs, enabledLevels)
+            .map((log, index) => ({log, index, time: logEntryTime(log)}))
+            .sort((a, b) => direction * (a.time - b.time || a.index - b.index))
+            .map(({log}) => log);
     }, [scopedLogs, enabledLevels, sortAsc]);
 
     // Every page shows the date or none does, so the time column keeps one width while paging.
@@ -374,7 +404,7 @@ export default function LogList({
         const now = Date.now();
         return {showDate: logsNeedDate(processedLogs, timezone, now), nextDayAt: nextDayStart(timezone, now)};
 
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- dayChanges marks a timer firing, which moves Date.now()
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- dayChanges marks a timer firing, which moves Date.now()
     }, [processedLogs, timezone, dayChanges]);
     useEffect(() => {
         const recheck = () => setDayChanges((count) => count + 1);
@@ -451,33 +481,39 @@ export default function LogList({
         setPage((prev) => Math.max(0, Math.min(prev, lastPage)));
     }, [processedLogs.length, pageSize]);
 
-    const toggleLevel = useCallback((level: string) => {
-        setEnabledLevels((prev) => {
-            const next = new Set(prev);
-            if (next.has(level)) {
-                if (next.size > 1) {
-                    next.delete(level);
+    const toggleLevel = useCallback(
+        (level: string) => {
+            setEnabledLevels((prev) => {
+                const next = new Set(prev);
+                if (next.has(level)) {
+                    if (next.size > 1) {
+                        next.delete(level);
+                    }
+                } else {
+                    next.add(level);
                 }
-            } else {
-                next.add(level);
-            }
-            return next;
-        });
-    }, [setEnabledLevels]);
+                return next;
+            });
+        },
+        [setEnabledLevels],
+    );
 
     const enableAllLevels = useCallback(() => {
         setEnabledLevels(new Set<string>(LEVEL_GROUPS));
     }, [setEnabledLevels]);
 
     // Ctrl/Cmd-click a level pill to show only that level; ctrl/cmd-click it again to restore all.
-    const soloLevel = useCallback((level: string) => {
-        setEnabledLevels((prev) => {
-            if (prev.size === 1 && prev.has(level)) {
-                return new Set<string>(LEVEL_GROUPS);
-            }
-            return new Set([level]);
-        });
-    }, [setEnabledLevels]);
+    const soloLevel = useCallback(
+        (level: string) => {
+            setEnabledLevels((prev) => {
+                if (prev.size === 1 && prev.has(level)) {
+                    return new Set<string>(LEVEL_GROUPS);
+                }
+                return new Set([level]);
+            });
+        },
+        [setEnabledLevels],
+    );
 
     // Identical entries share a log key, so the row key decides which one expands
     const handleToggleExpand = useCallback((log: LogObjectWithAdditionalInfo) => {
@@ -532,49 +568,54 @@ export default function LogList({
         setSortAsc((prev) => !prev);
     }, []);
 
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        const target = e.target as HTMLElement;
-        if (target.tagName === 'INPUT' || target.tagName === 'SELECT') {
-            return;
-        }
-
-        switch (e.key) {
-        case 'ArrowDown':
-        case 'ArrowUp': {
-            e.preventDefault();
-            if (visibleLogs.length === 0) {
-                break;
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            const target = e.target as HTMLElement;
+            if (target.tagName === 'INPUT' || target.tagName === 'SELECT') {
+                return;
             }
-            const direction = e.key === 'ArrowDown' ? 1 : -1;
-            const next = focusedIndex === -1 ? 0 : Math.min(Math.max(focusedIndex + direction, 0), visibleLogs.length - 1);
-            setFocusedKey(rowKeys[next]);
-            focusRow(next);
-            break;
-        }
-        case 'Escape':
-            setExpandedKey(null);
-            break;
-        case '/':
-            e.preventDefault();
-            searchInputRef.current?.focus();
-            break;
-        }
-    }, [visibleLogs, rowKeys, focusedIndex, focusRow]);
+
+            switch (e.key) {
+                case 'ArrowDown':
+                case 'ArrowUp': {
+                    e.preventDefault();
+                    if (visibleLogs.length === 0) {
+                        break;
+                    }
+                    const direction = e.key === 'ArrowDown' ? 1 : -1;
+                    const next = focusedIndex === -1 ? 0 : Math.min(Math.max(focusedIndex + direction, 0), visibleLogs.length - 1);
+                    setFocusedKey(rowKeys[next]);
+                    focusRow(next);
+                    break;
+                }
+                case 'Escape':
+                    setExpandedKey(null);
+                    break;
+                case '/':
+                    e.preventDefault();
+                    searchInputRef.current?.focus();
+                    break;
+            }
+        },
+        [visibleLogs, rowKeys, focusedIndex, focusRow],
+    );
 
     const activePresetLabel = timePresets.find((preset) => preset.minutes === timeRange)?.label;
 
     // The end is never in the future, so a start in this year means the whole range is
     const yearOf = (time: number) => intl.formatDate(time, {year: 'numeric', timeZone: timezone});
     const showsYear = customRange !== null && yearOf(customRange.from) !== yearOf(Date.now());
-    const durationValue = customRange ? intl.formatDateTimeRange(customRange.from, customRange.to, {
-        year: showsYear ? 'numeric' : undefined,
-        month: 'short',
-        day: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-        hourCycle: isMilitaryTime ? 'h23' : 'h12',
-        timeZone: timezone,
-    }) : intl.formatMessage(activePresetLabel ?? messages.allTime);
+    const durationValue = customRange
+        ? intl.formatDateTimeRange(customRange.from, customRange.to, {
+              year: showsYear ? 'numeric' : undefined,
+              month: 'short',
+              day: 'numeric',
+              hour: 'numeric',
+              minute: '2-digit',
+              hourCycle: isMilitaryTime ? 'h23' : 'h12',
+              timeZone: timezone,
+          })
+        : intl.formatMessage(activePresetLabel ?? messages.allTime);
     const enabledLevelCount = LEVEL_GROUPS.filter((level) => enabledLevels.has(level)).length;
 
     // The date is only shown when the scan reached back past today
@@ -657,19 +698,21 @@ export default function LogList({
                         aria-hidden='true'
                     />
                 }
-                inputSuffix={searchInput ? (
-                    <button
-                        className='LogViewer__search-clear btn btn-icon btn-xs'
-                        onClick={clearSearch}
-                        type='button'
-                        aria-label={intl.formatMessage({id: 'admin.logs.search.clear', defaultMessage: 'Clear search'})}
-                    >
-                        <i
-                            className='icon icon-close'
-                            aria-hidden='true'
-                        />
-                    </button>
-                ) : undefined}
+                inputSuffix={
+                    searchInput ? (
+                        <button
+                            className='LogViewer__search-clear btn btn-icon btn-xs'
+                            onClick={clearSearch}
+                            type='button'
+                            aria-label={intl.formatMessage({id: 'admin.logs.search.clear', defaultMessage: 'Clear search'})}
+                        >
+                            <i
+                                className='icon icon-close'
+                                aria-hidden='true'
+                            />
+                        </button>
+                    ) : undefined
+                }
             />
 
             {showNodeMenu && (
@@ -685,7 +728,7 @@ export default function LogList({
                                 name='serverLogsNode'
                                 value={selectedNode || intl.formatMessage(messages.allNodes)}
                                 readOnly={true}
-                                inputSuffix={<i className='icon icon-chevron-down'/>}
+                                inputSuffix={<i className='icon icon-chevron-down' />}
                             />
                         ),
                     }}
@@ -702,8 +745,8 @@ export default function LogList({
                             role='menuitemradio'
                             aria-checked={selectedNode === node}
                             forceCloseOnSelect={true}
-                            labels={node ? <span>{node}</span> : <FormattedMessage {...messages.allNodes}/>}
-                            trailingElements={selectedNode === node && <i className='icon icon-check'/>}
+                            labels={node ? <span>{node}</span> : <FormattedMessage {...messages.allNodes} />}
+                            trailingElements={selectedNode === node && <i className='icon icon-check' />}
                             onClick={() => onSelectedNodeChange(node)}
                         />
                     ))}
@@ -715,7 +758,10 @@ export default function LogList({
                     menuButton={{
                         id: 'serverLogsPluginMenuButton',
                         class: 'inputWithMenu',
-                        'aria-label': intl.formatMessage({id: 'admin.logs.plugin.menuButtonAriaLabel', defaultMessage: 'Open menu to select which plugins to show logs from'}),
+                        'aria-label': intl.formatMessage({
+                            id: 'admin.logs.plugin.menuButtonAriaLabel',
+                            defaultMessage: 'Open menu to select which plugins to show logs from',
+                        }),
                         as: 'div',
                         children: (
                             <Input
@@ -723,7 +769,7 @@ export default function LogList({
                                 name='serverLogsPlugin'
                                 value={pluginMenuValue}
                                 readOnly={true}
-                                inputSuffix={<i className='icon icon-chevron-down'/>}
+                                inputSuffix={<i className='icon icon-chevron-down' />}
                             />
                         ),
                     }}
@@ -738,11 +784,11 @@ export default function LogList({
                         role='menuitemradio'
                         aria-checked={selectedPlugins.length === 0}
                         forceCloseOnSelect={true}
-                        labels={<FormattedMessage {...messages.allLogs}/>}
-                        trailingElements={selectedPlugins.length === 0 && <i className='icon icon-check'/>}
+                        labels={<FormattedMessage {...messages.allLogs} />}
+                        trailingElements={selectedPlugins.length === 0 && <i className='icon icon-check' />}
                         onClick={() => onSelectedPluginsChange([])}
                     />
-                    <Menu.Separator/>
+                    <Menu.Separator />
                     {plugins.map((plugin) => {
                         const selected = selectedPlugins.includes(plugin.id);
                         return (
@@ -754,15 +800,17 @@ export default function LogList({
 
                                 // The server accepts a limited number of values per field
                                 disabled={!selected && selectedPlugins.length >= FIELD_MAX_VALUES}
-                                leadingElement={
-                                    <i className={selected ? 'icon icon-checkbox-marked' : 'icon icon-checkbox-blank-outline'}/>
-                                }
-                                labels={plugin.name === plugin.id ? <span>{plugin.id}</span> : (
-                                    <>
-                                        <span>{plugin.name}</span>
+                                leadingElement={<i className={selected ? 'icon icon-checkbox-marked' : 'icon icon-checkbox-blank-outline'} />}
+                                labels={
+                                    plugin.name === plugin.id ? (
                                         <span>{plugin.id}</span>
-                                    </>
-                                )}
+                                    ) : (
+                                        <>
+                                            <span>{plugin.name}</span>
+                                            <span>{plugin.id}</span>
+                                        </>
+                                    )
+                                }
 
                                 // Ctrl/Cmd-click narrows to a single plugin; doing it again on that plugin restores all logs
                                 onClick={(event) => {
@@ -783,15 +831,22 @@ export default function LogList({
                 menuButton={{
                     id: 'serverLogsLevelsMenuButton',
                     class: 'inputWithMenu',
-                    'aria-label': intl.formatMessage({id: 'admin.logs.levels.menuButtonAriaLabel', defaultMessage: 'Open menu to select which log levels to show'}),
+                    'aria-label': intl.formatMessage({
+                        id: 'admin.logs.levels.menuButtonAriaLabel',
+                        defaultMessage: 'Open menu to select which log levels to show',
+                    }),
                     as: 'div',
                     children: (
                         <Input
                             label={intl.formatMessage({id: 'admin.logs.levels', defaultMessage: 'Levels'})}
                             name='serverLogsLevels'
-                            value={allLevelsEnabled ? intl.formatMessage(messages.allLevels) : intl.formatMessage({id: 'admin.logs.levels.selected', defaultMessage: '{count} selected'}, {count: enabledLevelCount})}
+                            value={
+                                allLevelsEnabled
+                                    ? intl.formatMessage(messages.allLevels)
+                                    : intl.formatMessage({id: 'admin.logs.levels.selected', defaultMessage: '{count} selected'}, {count: enabledLevelCount})
+                            }
                             readOnly={true}
-                            inputSuffix={<i className='icon icon-chevron-down'/>}
+                            inputSuffix={<i className='icon icon-chevron-down' />}
                         />
                     ),
                 }}
@@ -807,10 +862,8 @@ export default function LogList({
                         id={`serverLogsLevel-${level}`}
                         role='menuitemcheckbox'
                         aria-checked={enabledLevels.has(level)}
-                        leadingElement={
-                            <i className={enabledLevels.has(level) ? 'icon icon-checkbox-marked' : 'icon icon-checkbox-blank-outline'}/>
-                        }
-                        labels={<FormattedMessage {...LEVEL_LABELS[level]}/>}
+                        leadingElement={<i className={enabledLevels.has(level) ? 'icon icon-checkbox-marked' : 'icon icon-checkbox-blank-outline'} />}
+                        labels={<FormattedMessage {...LEVEL_LABELS[level]} />}
 
                         // Disabled levels aren't fetched, so there is nothing to count
                         trailingElements={enabledLevels.has(level) && <span className='LogViewer__level-count'>{levelCounts[level]}</span>}
@@ -825,7 +878,7 @@ export default function LogList({
                         }}
                     />
                 ))}
-                <Menu.Separator/>
+                <Menu.Separator />
                 <Menu.Item
                     id='serverLogsLevelsSelectAll'
                     disabled={allLevelsEnabled}
@@ -851,24 +904,28 @@ export default function LogList({
                             name='serverLogsLiveTail'
                             value={liveTailEnabled ? intl.formatMessage(pollIntervalLabels[pollInterval]) : intl.formatMessage(messages.liveTailOff)}
                             readOnly={true}
-                            inputPrefix={liveTailEnabled ? (
-                                <span
-                                    className='LogViewer__live-dot'
-                                    aria-hidden='true'
-                                />
-                            ) : undefined}
-                            inputSuffix={<i className='icon icon-chevron-down'/>}
+                            inputPrefix={
+                                liveTailEnabled ? (
+                                    <span
+                                        className='LogViewer__live-dot'
+                                        aria-hidden='true'
+                                    />
+                                ) : undefined
+                            }
+                            inputSuffix={<i className='icon icon-chevron-down' />}
                         />
                     ),
                 }}
-                menuHeader={customRange && (
-                    <p id={LIVE_TAIL_UNAVAILABLE_ID}>
-                        <FormattedMessage
-                            id='admin.logs.liveTail.customRange'
-                            defaultMessage='Not available with a custom time range'
-                        />
-                    </p>
-                )}
+                menuHeader={
+                    customRange && (
+                        <p id={LIVE_TAIL_UNAVAILABLE_ID}>
+                            <FormattedMessage
+                                id='admin.logs.liveTail.customRange'
+                                defaultMessage='Not available with a custom time range'
+                            />
+                        </p>
+                    )
+                }
                 menu={{
                     id: 'serverLogsLiveTailMenu',
                     'aria-label': intl.formatMessage({id: 'admin.logs.liveTail.dropdownAriaLabel', defaultMessage: 'Live tail menu'}),
@@ -880,8 +937,8 @@ export default function LogList({
                     role='menuitemradio'
                     aria-checked={!liveTailEnabled}
                     forceCloseOnSelect={true}
-                    labels={<FormattedMessage {...messages.liveTailOff}/>}
-                    trailingElements={!liveTailEnabled && <i className='icon icon-check'/>}
+                    labels={<FormattedMessage {...messages.liveTailOff} />}
+                    trailingElements={!liveTailEnabled && <i className='icon icon-check' />}
                     onClick={() => setLiveTail(null)}
                 />
                 {pollIntervals.map((interval) => (
@@ -893,8 +950,8 @@ export default function LogList({
                         aria-describedby={customRange ? LIVE_TAIL_UNAVAILABLE_ID : undefined}
                         aria-checked={liveTailEnabled && interval === pollInterval}
                         forceCloseOnSelect={true}
-                        labels={<FormattedMessage {...pollIntervalLabels[interval]}/>}
-                        trailingElements={liveTailEnabled && interval === pollInterval && <i className='icon icon-check'/>}
+                        labels={<FormattedMessage {...pollIntervalLabels[interval]} />}
+                        trailingElements={liveTailEnabled && interval === pollInterval && <i className='icon icon-check' />}
                         onClick={() => setLiveTail(interval)}
                     />
                 ))}
@@ -915,7 +972,7 @@ export default function LogList({
                             name='serverLogsDuration'
                             value={durationValue}
                             readOnly={true}
-                            inputSuffix={<i className='icon icon-chevron-down'/>}
+                            inputSuffix={<i className='icon icon-chevron-down' />}
                         />
                     ),
                 }}
@@ -930,8 +987,8 @@ export default function LogList({
                     role='menuitemradio'
                     aria-checked={timeRange === null}
                     forceCloseOnSelect={true}
-                    labels={<FormattedMessage {...messages.allTime}/>}
-                    trailingElements={timeRange === null && <i className='icon icon-check'/>}
+                    labels={<FormattedMessage {...messages.allTime} />}
+                    trailingElements={timeRange === null && <i className='icon icon-check' />}
                     onClick={onClearTimeRange}
                 />
                 {timePresets.map((preset) => (
@@ -941,19 +998,19 @@ export default function LogList({
                         role='menuitemradio'
                         aria-checked={timeRange === preset.minutes}
                         forceCloseOnSelect={true}
-                        labels={<FormattedMessage {...preset.label}/>}
-                        trailingElements={timeRange === preset.minutes && <i className='icon icon-check'/>}
+                        labels={<FormattedMessage {...preset.label} />}
+                        trailingElements={timeRange === preset.minutes && <i className='icon icon-check' />}
                         onClick={() => onTimePreset(preset.minutes)}
                     />
                 ))}
-                <Menu.Separator/>
+                <Menu.Separator />
                 <Menu.Item
                     id='serverLogsDuration-custom'
                     role='menuitemradio'
                     aria-checked={customRange !== null}
                     forceCloseOnSelect={true}
-                    labels={<FormattedMessage {...messages.customRange}/>}
-                    trailingElements={customRange !== null && <i className='icon icon-check'/>}
+                    labels={<FormattedMessage {...messages.customRange} />}
+                    trailingElements={customRange !== null && <i className='icon icon-check' />}
                     onClick={() => setShowCustomRangeModal(true)}
                 />
             </Menu.Container>
@@ -970,13 +1027,13 @@ export default function LogList({
 
             {logFormatMenu}
 
-            <div className='LogViewer__filters-spacer'/>
+            <div className='LogViewer__filters-spacer' />
 
             <Button
                 emphasis='tertiary'
                 size='medium'
                 onClick={onReload}
-                leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
+                leadingIcon={<Icon glyph={<RefreshIcon />} />}
             >
                 <FormattedMessage
                     id='admin.logs.ReloadLogs'
@@ -987,7 +1044,7 @@ export default function LogList({
                 asChild={true}
                 emphasis='primary'
                 size='medium'
-                leadingIcon={<Icon glyph={<DownloadOutlineIcon/>}/>}
+                leadingIcon={<Icon glyph={<DownloadOutlineIcon />} />}
             >
                 <ExternalLink
                     location='download_logs'
@@ -1058,7 +1115,6 @@ export default function LogList({
                                         defaultMessage="Older entries weren't searched."
                                     />
                                 ) : (
-
                                     // The scan always starts from the newest entry, so a narrower range wouldn't reach further
                                     <FormattedMessage
                                         id='admin.logs.scanLimited.description'
@@ -1162,7 +1218,7 @@ export default function LogList({
                             emphasis='primary'
                             size='x-small'
                             onClick={showHeldLogs}
-                            leadingIcon={<Icon glyph={sortAsc ? <ArrowDownIcon/> : <ArrowUpIcon/>}/>}
+                            leadingIcon={<Icon glyph={sortAsc ? <ArrowDownIcon /> : <ArrowUpIcon />} />}
                         >
                             <FormattedMessage
                                 id='admin.logs.newEntries'
@@ -1251,9 +1307,7 @@ export default function LogList({
                             }}
                         />
                     )}
-                    <WithTooltip
-                        title={<KeyboardHints/>}
-                    >
+                    <WithTooltip title={<KeyboardHints />}>
                         <i
                             className='icon icon-information-outline LogViewer__footer-help'
                             tabIndex={0}

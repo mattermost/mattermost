@@ -14,11 +14,7 @@ import type {ItemData} from './member_list_item';
 import MemberListItem from './member_list_item';
 
 jest.mock('./member', () => {
-    return (props: any) => (
-        <div data-testid={`mock-member-${props.member.user.id}`}>
-            {props.member.displayName}
-        </div>
-    );
+    return (props: any) => <div data-testid={`mock-member-${props.member.user.id}`}>{props.member.displayName}</div>;
 });
 
 describe('components/channel_members_rhs/MemberListItem', () => {
@@ -50,9 +46,7 @@ describe('components/channel_members_rhs/MemberListItem', () => {
     };
 
     const baseItemData: ItemData = {
-        members: [
-            {type: ListItemType.Member, data: mockMember},
-        ],
+        members: [{type: ListItemType.Member, data: mockMember}],
         hasNextPage: false,
         channel: mockChannel,
         editing: false,
@@ -66,9 +60,7 @@ describe('components/channel_members_rhs/MemberListItem', () => {
     test('should render a Member component for a member item', () => {
         const separatorData: ItemData = {
             ...baseItemData,
-            members: [
-                {type: ListItemType.Separator, data: <span>{'Separator Label'}</span>},
-            ],
+            members: [{type: ListItemType.Separator, data: <span>{'Separator Label'}</span>}],
         };
 
         renderWithContext(

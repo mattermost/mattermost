@@ -16,20 +16,20 @@ export function getReportAProblemLink(state: GlobalState): string {
     const config = getConfig(state);
     const type = config.ReportAProblemType;
     switch (type) {
-    case 'email':
-        return getSystemInfoMailtoLink(state, config.ReportAProblemMail);
-    case 'link':
-        if (config.ReportAProblemLink) {
-            return config.ReportAProblemLink;
-        }
+        case 'email':
+            return getSystemInfoMailtoLink(state, config.ReportAProblemMail);
+        case 'link':
+            if (config.ReportAProblemLink) {
+                return config.ReportAProblemLink;
+            }
 
         // falls through
-    case 'default': {
-        if (!isFreeEdition(state)) {
-            return getDefaultReportAProblemMailtoLink(state);
+        case 'default': {
+            if (!isFreeEdition(state)) {
+                return getDefaultReportAProblemMailtoLink(state);
+            }
+            return 'https://mattermost.com/pl/report_a_problem_unlicensed';
         }
-        return 'https://mattermost.com/pl/report_a_problem_unlicensed';
-    }
     }
     return '';
 }
@@ -55,8 +55,7 @@ export const getDefaultReportAProblemMailtoLink = createSelector(
         }
 
         const subject = 'Problem with Mattermost app';
-        const body =
-            `Please share a description of the problem with reproduction steps:
+        const body = `Please share a description of the problem with reproduction steps:
 
 
 You may also attach any relevant screenshots and ${logsInstructions}, if applicable:
@@ -80,7 +79,14 @@ export const getSystemInfoMailtoLink = createSelector(
     (state: GlobalState) => getConfig(state).BuildNumber,
     (state: GlobalState) => getConfig(state).SiteName,
     (state: GlobalState, supportEmail: string | undefined) => supportEmail,
-    (currentUserId: string, currentTeamId: string, version: string | undefined, buildNumber: string | undefined, siteName: string | undefined, supportEmail: string | undefined) => {
+    (
+        currentUserId: string,
+        currentTeamId: string,
+        version: string | undefined,
+        buildNumber: string | undefined,
+        siteName: string | undefined,
+        supportEmail: string | undefined,
+    ) => {
         const {browser, browserVersion} = getBrowserInfo();
         const platformName = getPlatformInfo();
 

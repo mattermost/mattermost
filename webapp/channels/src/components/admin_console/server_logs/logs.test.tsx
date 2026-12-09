@@ -36,31 +36,35 @@ function nodeLog(node: string, msg: string): LogObjectWithAdditionalInfo {
 
 describe('components/admin_console/server_logs/Logs', () => {
     // Log dataset
-    const logs = [{
-        caller: 'caller 1',
-        job_id: 'job_id 1',
-        level: LogLevelEnum.INFO,
-        msg: 'msg 1',
-        timestamp: 'timestamp 1',
-        worker: 'worker 1',
-        whatever: 'whatever 1',
-    }, {
-        caller: 'caller 2',
-        job_id: 'job_id 2',
-        level: LogLevelEnum.INFO,
-        msg: 'msg 2',
-        timestamp: 'timestamp 2',
-        worker: 'worker 2',
-        whatever: 'whatever 2',
-    }, {
-        caller: 'filtered',
-        job_id: 'filtered',
-        level: LogLevelEnum.INFO,
-        msg: 'filtered message',
-        timestamp: 'filtered',
-        worker: 'filtered',
-        whatever: 'filtered',
-    }];
+    const logs = [
+        {
+            caller: 'caller 1',
+            job_id: 'job_id 1',
+            level: LogLevelEnum.INFO,
+            msg: 'msg 1',
+            timestamp: 'timestamp 1',
+            worker: 'worker 1',
+            whatever: 'whatever 1',
+        },
+        {
+            caller: 'caller 2',
+            job_id: 'job_id 2',
+            level: LogLevelEnum.INFO,
+            msg: 'msg 2',
+            timestamp: 'timestamp 2',
+            worker: 'worker 2',
+            whatever: 'whatever 2',
+        },
+        {
+            caller: 'filtered',
+            job_id: 'filtered',
+            level: LogLevelEnum.INFO,
+            msg: 'filtered message',
+            timestamp: 'filtered',
+            worker: 'filtered',
+            whatever: 'filtered',
+        },
+    ];
 
     let getLogs: jest.Mock;
     let rerenderWithLogs: (next: LogObjectWithAdditionalInfo[]) => void;
@@ -178,21 +182,24 @@ describe('components/admin_console/server_logs/Logs', () => {
 });
 
 describe('components/admin_console/server_logs/Logs refetching', () => {
-    const logs = [{
-        caller: 'caller 1',
-        job_id: 'job_id 1',
-        level: LogLevelEnum.INFO,
-        msg: 'msg 1',
-        timestamp: 'timestamp 1',
-        worker: 'worker 1',
-    }, {
-        caller: 'caller 2',
-        job_id: 'job_id 2',
-        level: LogLevelEnum.INFO,
-        msg: 'msg 2',
-        timestamp: 'timestamp 2',
-        worker: 'worker 2',
-    }];
+    const logs = [
+        {
+            caller: 'caller 1',
+            job_id: 'job_id 1',
+            level: LogLevelEnum.INFO,
+            msg: 'msg 1',
+            timestamp: 'timestamp 1',
+            worker: 'worker 1',
+        },
+        {
+            caller: 'caller 2',
+            job_id: 'job_id 2',
+            level: LogLevelEnum.INFO,
+            msg: 'msg 2',
+            timestamp: 'timestamp 2',
+            worker: 'worker 2',
+        },
+    ];
 
     const renderLogs = (logsProp: LogObjectWithAdditionalInfo[]) => (
         <Logs
@@ -324,10 +331,15 @@ describe('components/admin_console/server_logs/Logs fetching', () => {
         jest.setSystemTime(new Date('2026-10-20T12:30:00Z'));
         await pickMenuItem('Open menu to select the log format', 'Structured');
 
-        await waitFor(() => expect(getLogs).toHaveBeenLastCalledWith(expect.objectContaining({
-            dateFrom: '2026-10-20 12:25:00.000 +00:00',
-            dateTo: '',
-        }), expect.any(AbortSignal)));
+        await waitFor(() =>
+            expect(getLogs).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    dateFrom: '2026-10-20 12:25:00.000 +00:00',
+                    dateTo: '',
+                }),
+                expect.any(AbortSignal),
+            ),
+        );
     });
 
     test('should clear the time range from the empty state', async () => {
@@ -370,10 +382,15 @@ describe('components/admin_console/server_logs/Logs fetching', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Apply'}));
 
         // The end covers its whole minute
-        await waitFor(() => expect(getLogs).toHaveBeenLastCalledWith(expect.objectContaining({
-            dateFrom: '2026-10-20 11:12:00.000 +00:00',
-            dateTo: '2026-10-20 12:00:59.999 +00:00',
-        }), expect.any(AbortSignal)));
+        await waitFor(() =>
+            expect(getLogs).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    dateFrom: '2026-10-20 11:12:00.000 +00:00',
+                    dateTo: '2026-10-20 12:00:59.999 +00:00',
+                }),
+                expect.any(AbortSignal),
+            ),
+        );
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toBe('Oct 20, 11:12 AM – 12:00 PM');
 
@@ -611,7 +628,10 @@ describe('components/admin_console/server_logs/Logs nodes', () => {
         );
     }
 
-    function renderLogs(logs: LogObjectWithAdditionalInfo[], {getLogs = jest.fn().mockResolvedValue({}), logNodes}: {getLogs?: jest.Mock; logNodes?: string[]} = {}) {
+    function renderLogs(
+        logs: LogObjectWithAdditionalInfo[],
+        {getLogs = jest.fn().mockResolvedValue({}), logNodes}: {getLogs?: jest.Mock; logNodes?: string[]} = {},
+    ) {
         const result = renderWithContext(logsElement(logs, getLogs, logNodes));
         return {...result, getLogs, rerenderLogs: (next: LogObjectWithAdditionalInfo[]) => result.rerender(logsElement(next, getLogs))};
     }
@@ -662,7 +682,12 @@ describe('components/admin_console/server_logs/Logs nodes', () => {
     });
 
     test('should narrow the shown entries to the picked node before its fetch returns', async () => {
-        const {getLogs} = renderLogs([nodeLog('node-a', 'a'), nodeLog('node-b', 'b')], {getLogs: jest.fn().mockReturnValueOnce(Promise.resolve({})).mockReturnValue(new Promise(() => {}))});
+        const {getLogs} = renderLogs([nodeLog('node-a', 'a'), nodeLog('node-b', 'b')], {
+            getLogs: jest
+                .fn()
+                .mockReturnValueOnce(Promise.resolve({}))
+                .mockReturnValue(new Promise(() => {})),
+        });
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
 
         await pickNode('node-b');
@@ -757,14 +782,35 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
 
     // Fakes only the clock, so the promises and timers the tests wait on keep running
     function fakeNow(now: string) {
-        jest.useFakeTimers({now: new Date(now), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'clearImmediate', 'queueMicrotask', 'nextTick', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'performance', 'hrtime']});
+        jest.useFakeTimers({
+            now: new Date(now),
+            doNotFake: [
+                'setTimeout',
+                'clearTimeout',
+                'setInterval',
+                'clearInterval',
+                'setImmediate',
+                'clearImmediate',
+                'queueMicrotask',
+                'nextTick',
+                'requestAnimationFrame',
+                'cancelAnimationFrame',
+                'requestIdleCallback',
+                'cancelIdleCallback',
+                'performance',
+                'hrtime',
+            ],
+        });
     }
 
     function timedLog(node: string, msg: string, timestamp: string): LogObjectWithAdditionalInfo {
         return {...nodeLog(node, msg), timestamp};
     }
 
-    function renderLogs(logs: LogObjectWithAdditionalInfo[] = [], {getLogs = jest.fn().mockResolvedValue({}), getNewLogs = jest.fn().mockResolvedValue({})} = {}) {
+    function renderLogs(
+        logs: LogObjectWithAdditionalInfo[] = [],
+        {getLogs = jest.fn().mockResolvedValue({}), getNewLogs = jest.fn().mockResolvedValue({})} = {},
+    ) {
         renderWithContext(
             <Logs
                 logs={logs}
@@ -799,7 +845,14 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
         await poll();
 
         await waitFor(() => expect(getNewLogs).toHaveBeenCalledTimes(1));
-        expect(getNewLogs).toHaveBeenCalledWith({serverNames: [], logLevels: [], dateFrom: '2026-10-20 09:44:30.000 +00:00', dateTo: '', search: '', fields: undefined});
+        expect(getNewLogs).toHaveBeenCalledWith({
+            serverNames: [],
+            logLevels: [],
+            dateFrom: '2026-10-20 09:44:30.000 +00:00',
+            dateTo: '',
+            search: '',
+            fields: undefined,
+        });
         expect(getLogs).toHaveBeenCalledTimes(1);
     });
 
@@ -821,7 +874,10 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
 
     test('should keep asking from the last successful fetch after a poll fails', async () => {
         fakeNow('2026-10-20T09:45:00.000Z');
-        const getNewLogs = jest.fn().mockResolvedValueOnce({error: new Error('unreachable')}).mockResolvedValue({});
+        const getNewLogs = jest
+            .fn()
+            .mockResolvedValueOnce({error: new Error('unreachable')})
+            .mockResolvedValue({});
         const {getLogs} = renderLogs([], {getNewLogs});
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
 
@@ -833,10 +889,7 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
         await poll();
 
         await waitFor(() => expect(getNewLogs).toHaveBeenCalledTimes(2));
-        expect(getNewLogs.mock.calls.map(([filter]) => filter.dateFrom)).toEqual([
-            '2026-10-20 09:44:30.000 +00:00',
-            '2026-10-20 09:44:30.000 +00:00',
-        ]);
+        expect(getNewLogs.mock.calls.map(([filter]) => filter.dateFrom)).toEqual(['2026-10-20 09:44:30.000 +00:00', '2026-10-20 09:44:30.000 +00:00']);
     });
 
     test('should ask for the whole time range while no fetch has succeeded', async () => {
@@ -852,7 +905,9 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
         fakeNow('2026-10-20T12:00:00.000Z');
         const {getLogs, getNewLogs} = renderLogs();
         await pickMenuItem('Open menu to select a time range', 'Last 5 minutes');
-        await waitFor(() => expect(getLogs).toHaveBeenLastCalledWith(expect.objectContaining({dateFrom: '2026-10-20 11:55:00.000 +00:00'}), expect.any(AbortSignal)));
+        await waitFor(() =>
+            expect(getLogs).toHaveBeenLastCalledWith(expect.objectContaining({dateFrom: '2026-10-20 11:55:00.000 +00:00'}), expect.any(AbortSignal)),
+        );
 
         // The tab was hidden for a while, so the last fetch is older than the range
         jest.setSystemTime(new Date('2026-10-20T12:10:00.000Z'));
@@ -868,7 +923,11 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
 
         await poll();
 
-        await waitFor(() => expect(getNewLogs).toHaveBeenCalledWith(expect.objectContaining({serverNames: ['node-b'], logLevels: ['panic', 'fatal', 'critical', 'error', 'warn']})));
+        await waitFor(() =>
+            expect(getNewLogs).toHaveBeenCalledWith(
+                expect.objectContaining({serverNames: ['node-b'], logLevels: ['panic', 'fatal', 'critical', 'error', 'warn']}),
+            ),
+        );
     });
 
     test('should drop entries that age out of the time range on a poll that brings nothing new', async () => {
@@ -899,7 +958,17 @@ describe('components/admin_console/server_logs/Logs live tail', () => {
         await pickMenuItem('Open menu to select which log levels to show', 'Debug', 'menuitemcheckbox');
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(2));
-        expect(getLogs).toHaveBeenLastCalledWith({serverNames: [], logLevels: ['panic', 'fatal', 'critical', 'error', 'warn', 'info', 'stdlog'], dateFrom: '', dateTo: '', search: '', fields: undefined}, expect.any(AbortSignal));
+        expect(getLogs).toHaveBeenLastCalledWith(
+            {
+                serverNames: [],
+                logLevels: ['panic', 'fatal', 'critical', 'error', 'warn', 'info', 'stdlog'],
+                dateFrom: '',
+                dateTo: '',
+                search: '',
+                fields: undefined,
+            },
+            expect.any(AbortSignal),
+        );
     });
 
     test('should reload everything on a manual reload while live tail is on', async () => {
@@ -934,12 +1003,15 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         plugins?: Record<string, PluginRedux>;
     };
 
-    function renderLogs(url: string, {
-        getLogs = jest.fn().mockResolvedValue({}),
-        isPlainLogs = false,
-        logs = [nodeLog('node-a', 'a'), nodeLog('node-b', 'b')],
-        plugins = {},
-    }: RenderOptions = {}) {
+    function renderLogs(
+        url: string,
+        {
+            getLogs = jest.fn().mockResolvedValue({}),
+            isPlainLogs = false,
+            logs = [nodeLog('node-a', 'a'), nodeLog('node-b', 'b')],
+            plugins = {},
+        }: RenderOptions = {},
+    ) {
         const history = createMemoryHistory({initialEntries: [url]});
         const getPlainLogs = jest.fn().mockResolvedValue({});
         renderWithContext(
@@ -980,14 +1052,17 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         const {getLogs} = renderLogs(`${PAGE}?search=timeout&levels=error,warn&node=node-b&range=60&field.plugin_id=github`);
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
-        expect(getLogs).toHaveBeenCalledWith({
-            search: 'timeout',
-            logLevels: ERROR_AND_WARN,
-            serverNames: ['node-b'],
-            dateFrom: '2026-10-20 11:00:00.000 +00:00',
-            dateTo: '',
-            fields: {plugin_id: ['github']},
-        }, expect.any(AbortSignal));
+        expect(getLogs).toHaveBeenCalledWith(
+            {
+                search: 'timeout',
+                logLevels: ERROR_AND_WARN,
+                serverNames: ['node-b'],
+                dateFrom: '2026-10-20 11:00:00.000 +00:00',
+                dateTo: '',
+                fields: {plugin_id: ['github']},
+            },
+            expect.any(AbortSignal),
+        );
         expect(screen.getByLabelText('Search logs')).toHaveValue('timeout');
         expect(screen.getByLabelText('Levels')).toHaveValue('2 selected');
         expect(screen.getByLabelText('Node')).toHaveValue('node-b');
@@ -999,10 +1074,13 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         const {getLogs} = renderLogs(`${PAGE}?from=2026-10-20T11:12:00.000Z&to=2026-10-20T12:00:59.999Z`);
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
-        expect(getLogs).toHaveBeenCalledWith(expect.objectContaining({
-            dateFrom: '2026-10-20 11:12:00.000 +00:00',
-            dateTo: '2026-10-20 12:00:59.999 +00:00',
-        }), expect.any(AbortSignal));
+        expect(getLogs).toHaveBeenCalledWith(
+            expect.objectContaining({
+                dateFrom: '2026-10-20 11:12:00.000 +00:00',
+                dateTo: '2026-10-20 12:00:59.999 +00:00',
+            }),
+            expect.any(AbortSignal),
+        );
         expect((screen.getByLabelText('Duration') as HTMLInputElement).value.replace(/\s/g, ' ')).toBe('Oct 20, 11:12 AM – 12:00 PM');
     });
 
@@ -1019,7 +1097,10 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         const {getLogs, history} = renderLogs(pluginLogsPath('github'));
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
-        expect(getLogs).toHaveBeenCalledWith(expect.objectContaining({logLevels: [], serverNames: [], fields: {plugin_id: ['github']}}), expect.any(AbortSignal));
+        expect(getLogs).toHaveBeenCalledWith(
+            expect.objectContaining({logLevels: [], serverNames: [], fields: {plugin_id: ['github']}}),
+            expect.any(AbortSignal),
+        );
         expect(screen.getByLabelText('Levels')).toHaveValue('All levels');
         expect(screen.getByLabelText('Node')).toHaveValue('All nodes');
 
@@ -1047,7 +1128,10 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         const {getLogs, history} = renderLogs(`${PAGE}?search=${'a'.repeat(257)}&levels=bogus,warn&range=7&from=2026-10-20T11:00:00Z&to=yesterday&tab=1`);
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
-        expect(getLogs).toHaveBeenCalledWith({search: '', logLevels: ['warn'], serverNames: [], dateFrom: '', dateTo: '', fields: undefined}, expect.any(AbortSignal));
+        expect(getLogs).toHaveBeenCalledWith(
+            {search: '', logLevels: ['warn'], serverNames: [], dateFrom: '', dateTo: '', fields: undefined},
+            expect.any(AbortSignal),
+        );
         expect(screen.getByLabelText('Duration')).toHaveValue('All time');
 
         // Parameters that aren't filters are left alone
@@ -1060,10 +1144,22 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         ['a range that ends when it starts', 'from=2026-10-20T12:00:00Z&to=2026-10-20T12:00:00Z', {dateFrom: '', dateTo: ''}],
         ['dates without a timezone offset', 'from=2026-10-20T11:00:00&to=2026-10-20T12:00:00', {dateFrom: '', dateTo: ''}],
         ['dates that are not on the calendar', 'from=2026-02-30T11:00:00Z&to=2026-03-02T12:00:00Z', {dateFrom: '', dateTo: ''}],
-        ['an invalid custom range in favor of a valid preset', 'range=60&from=bad&to=2026-10-20T12:00:00Z', {dateFrom: '2026-10-20 11:00:00.000 +00:00', dateTo: ''}],
-        ['field filters the server would reject', `field.level=error&field.timestamp=x&field.=x&field.plugin_id=&field.user_id=${'a'.repeat(257)}`, {fields: undefined}],
+        [
+            'an invalid custom range in favor of a valid preset',
+            'range=60&from=bad&to=2026-10-20T12:00:00Z',
+            {dateFrom: '2026-10-20 11:00:00.000 +00:00', dateTo: ''},
+        ],
+        [
+            'field filters the server would reject',
+            `field.level=error&field.timestamp=x&field.=x&field.plugin_id=&field.user_id=${'a'.repeat(257)}`,
+            {fields: undefined},
+        ],
         ['repeated field values', 'field.plugin_id=github&field.plugin_id=github', {fields: {plugin_id: ['github']}}],
-        ['fields the viewer has no filter for, so they can\'t filter it unseen', 'field.user_id=abc&field.caller=x&field.plugin_id=github', {fields: {plugin_id: ['github']}}],
+        [
+            "fields the viewer has no filter for, so they can't filter it unseen",
+            'field.user_id=abc&field.caller=x&field.plugin_id=github',
+            {fields: {plugin_id: ['github']}},
+        ],
     ])('should ignore %s', async (_, query, expected) => {
         fakeNow('2026-10-20T12:00:00Z');
         localStorage.setItem('mm_admin_logs_prefs', JSON.stringify({enabledLevels: ['error']}));
@@ -1087,7 +1183,9 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         localStorage.setItem('mm_admin_logs_prefs', JSON.stringify({node: 'node-a', enabledLevels: ['error']}));
         const {getLogs} = renderLogs(PAGE + history.location.search);
 
-        await waitFor(() => expect(getLogs).toHaveBeenCalledWith(expect.objectContaining({search: 'timeout', logLevels: [], serverNames: []}), expect.any(AbortSignal)));
+        await waitFor(() =>
+            expect(getLogs).toHaveBeenCalledWith(expect.objectContaining({search: 'timeout', logLevels: [], serverNames: []}), expect.any(AbortSignal)),
+        );
     });
 
     test('should mirror the filters in the URL as they change, without adding history entries', async () => {
@@ -1105,12 +1203,14 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
 
         await pickMenuItem('Open menu to select a time range', 'Custom range');
         await userEvent.click(screen.getByRole('button', {name: 'Apply'}));
-        await waitFor(() => expect(urlParams(history)).toEqual({
-            levels: 'error,warn',
-            node: 'node-b',
-            from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/),
-            to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:59\.999Z$/),
-        }));
+        await waitFor(() =>
+            expect(urlParams(history)).toEqual({
+                levels: 'error,warn',
+                node: 'node-b',
+                from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/),
+                to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:59\.999Z$/),
+            }),
+        );
 
         await pickMenuItem('Open menu to select a time range', 'All time');
         await pickMenuItem('Open menu to select a node', 'All nodes');
@@ -1151,14 +1251,19 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
 
         act(() => history.push(`${PAGE}?search=second&node=node-b&range=60`));
 
-        await waitFor(() => expect(getLogs).toHaveBeenLastCalledWith({
-            search: 'second',
-            logLevels: ['warn'],
-            serverNames: ['node-b'],
-            dateFrom: '2026-10-20 11:00:00.000 +00:00',
-            dateTo: '',
-            fields: undefined,
-        }, expect.any(AbortSignal)));
+        await waitFor(() =>
+            expect(getLogs).toHaveBeenLastCalledWith(
+                {
+                    search: 'second',
+                    logLevels: ['warn'],
+                    serverNames: ['node-b'],
+                    dateFrom: '2026-10-20 11:00:00.000 +00:00',
+                    dateTo: '',
+                    fields: undefined,
+                },
+                expect.any(AbortSignal),
+            ),
+        );
         expect(screen.getByLabelText('Search logs')).toHaveValue('second');
         expect(screen.getByLabelText('Duration')).toHaveValue('Last hour');
 
@@ -1184,7 +1289,12 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
 
         act(() => history.push(PAGE));
 
-        await waitFor(() => expect(getLogs).toHaveBeenLastCalledWith({search: '', logLevels: [], serverNames: [], dateFrom: '', dateTo: '', fields: undefined}, expect.any(AbortSignal)));
+        await waitFor(() =>
+            expect(getLogs).toHaveBeenLastCalledWith(
+                {search: '', logLevels: [], serverNames: [], dateFrom: '', dateTo: '', fields: undefined},
+                expect.any(AbortSignal),
+            ),
+        );
         expect(screen.getByLabelText('Search logs')).toHaveValue('');
         await waitFor(() => expect(history.location.search).toBe('?levels=all&node='));
     });
@@ -1222,7 +1332,9 @@ describe('components/admin_console/server_logs/Logs URL filters', () => {
         await waitFor(() => expect(urlParams(history)).toEqual({levels: 'all', node: '', 'field.plugin_id': 'github'}));
 
         await userEvent.click(screen.getByRole('menuitemcheckbox', {name: /^mattermost-ai/}));
-        await waitFor(() => expect(getLogs).toHaveBeenLastCalledWith(expect.objectContaining({fields: {plugin_id: ['github', 'mattermost-ai']}}), expect.any(AbortSignal)));
+        await waitFor(() =>
+            expect(getLogs).toHaveBeenLastCalledWith(expect.objectContaining({fields: {plugin_id: ['github', 'mattermost-ai']}}), expect.any(AbortSignal)),
+        );
         expect(new URLSearchParams(history.location.search).getAll('field.plugin_id')).toEqual(['github', 'mattermost-ai']);
         expect(screen.getByLabelText('Plugin')).toHaveValue('2 plugins');
 

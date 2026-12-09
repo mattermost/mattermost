@@ -12,10 +12,7 @@ import store from 'stores/redux_store';
 import Constants from 'utils/constants';
 import EmojiMap from 'utils/emoji_map';
 
-import EmoticonProvider, {
-    MIN_EMOTICON_LENGTH,
-    EMOJI_CATEGORY_SUGGESTION_BLOCKLIST,
-} from './emoticon_provider';
+import EmoticonProvider, {MIN_EMOTICON_LENGTH, EMOJI_CATEGORY_SUGGESTION_BLOCKLIST} from './emoticon_provider';
 
 jest.mock('selectors/emojis', () => ({
     getEmojiMap: jest.fn(),
@@ -29,10 +26,7 @@ describe('components/EmoticonProvider', () => {
     const resultsCallback = jest.fn();
     const emoticonProvider = new EmoticonProvider();
     const customEmojis: Map<string, any> = new Map([
-        [
-            'thumbsdown-custom',
-            {name: 'thumbsdown-custom', category: 'custom'},
-        ],
+        ['thumbsdown-custom', {name: 'thumbsdown-custom', category: 'custom'}],
         ['thumbsup-custom', {name: 'thumbsup-custom', category: 'custom'}],
         ['lithuania-custom', {name: 'lithuania-custom', category: 'custom'}],
     ]);
@@ -67,9 +61,7 @@ describe('components/EmoticonProvider', () => {
         emoticonProvider.handlePretextChanged(pretext, resultsCallback);
         expect(resultsCallback).toHaveBeenCalled();
         const args = resultsCallback.mock.calls[0][0];
-        const results = args.groups[0].items.filter(
-            (item: Emoji) => item.name.indexOf('skin') === -1,
-        );
+        const results = args.groups[0].items.filter((item: Emoji) => item.name.indexOf('skin') === -1);
         expect(results.map((item: Emoji) => item.name)).toEqual([
             'thumbsup', // thumbsup is a special case where it always appears before thumbsdown
             'thumbsdown',
@@ -98,18 +90,13 @@ describe('components/EmoticonProvider', () => {
         const pretext = ':blocklisted';
         const recentEmojis = ['blocklisted-1'];
 
-        const blocklistedEmojis: Array<[string, any]> = EMOJI_CATEGORY_SUGGESTION_BLOCKLIST.map(
-            (category, index) => {
-                const name = `blocklisted-${index}`;
-                return [name, {name, category}];
-            },
-        );
+        const blocklistedEmojis: Array<[string, any]> = EMOJI_CATEGORY_SUGGESTION_BLOCKLIST.map((category, index) => {
+            const name = `blocklisted-${index}`;
+            return [name, {name, category}];
+        });
         const customEmojisWithBlocklist: Map<string, CustomEmoji> = new Map([
             ...blocklistedEmojis,
-            [
-                'not-blocklisted',
-                {name: 'not-blocklisted', category: 'custom'},
-            ],
+            ['not-blocklisted', {name: 'not-blocklisted', category: 'custom'}],
         ]);
         const emojiMapWithBlocklist = new EmojiMap(customEmojisWithBlocklist);
 
@@ -135,9 +122,7 @@ describe('components/EmoticonProvider', () => {
             emoticonProvider.handlePretextChanged(pretext, resultsCallback);
             expect(resultsCallback).toHaveBeenCalled();
             const args = resultsCallback.mock.calls[0][0];
-            const results = args.groups[0].items.filter(
-                (item: Emoji) => item.name.indexOf('skin') === -1,
-            );
+            const results = args.groups[0].items.filter((item: Emoji) => item.name.indexOf('skin') === -1);
             expect(results.map((item: Emoji) => item.name)).toEqual([
                 'thumbsup',
                 'thunder_cloud_and_rain',
@@ -159,9 +144,7 @@ describe('components/EmoticonProvider', () => {
         emoticonProvider.handlePretextChanged(pretext, resultsCallback);
         expect(resultsCallback).toHaveBeenCalled();
         const args = resultsCallback.mock.calls[0][0];
-        const results = args.groups[0].items.filter(
-            (item: Emoji) => item.name.indexOf('skin') === -1,
-        );
+        const results = args.groups[0].items.filter((item: Emoji) => item.name.indexOf('skin') === -1);
         expect(results.map((item: Emoji) => item.name)).toEqual([
             'thumbsdown-custom',
             'lithuania-custom',
@@ -175,22 +158,14 @@ describe('components/EmoticonProvider', () => {
 
     it('should suggest emojis ordered by recently used first (custom and system)', () => {
         const pretext = ':thu';
-        const recentEmojis = [
-            'thumbsdown-custom',
-            'lithuania-custom',
-            'thumbsup',
-            '-1',
-            'smile',
-        ];
+        const recentEmojis = ['thumbsdown-custom', 'lithuania-custom', 'thumbsup', '-1', 'smile'];
         mockedGetEmojiMap.mockReturnValue(emojiMap);
         mockedGetRecentEmojisNames.mockReturnValue(recentEmojis);
 
         emoticonProvider.handlePretextChanged(pretext, resultsCallback);
         expect(resultsCallback).toHaveBeenCalled();
         const args = resultsCallback.mock.calls[0][0];
-        const results = args.groups[0].items.filter(
-            (item: Emoji) => item.name.indexOf('skin') === -1,
-        );
+        const results = args.groups[0].items.filter((item: Emoji) => item.name.indexOf('skin') === -1);
         expect(results.map((item: Emoji) => item.name)).toEqual([
             'thumbsup',
             'thumbsdown',
@@ -204,27 +179,15 @@ describe('components/EmoticonProvider', () => {
 
     it('should suggest emojis ordered by recently used first with partial name match', () => {
         const pretext = ':umbs';
-        const recentEmojis = [
-            'lithuania-custom',
-            'thumbsup-custom',
-            '+1',
-            'smile',
-        ];
+        const recentEmojis = ['lithuania-custom', 'thumbsup-custom', '+1', 'smile'];
         mockedGetEmojiMap.mockReturnValue(emojiMap);
         mockedGetRecentEmojisNames.mockReturnValue(recentEmojis);
 
         emoticonProvider.handlePretextChanged(pretext, resultsCallback);
         expect(resultsCallback).toHaveBeenCalled();
         const args = resultsCallback.mock.calls[0][0];
-        const results = args.groups[0].items.filter(
-            (item: Emoji) => item.name.indexOf('skin') === -1,
-        );
-        expect(results.map((item: Emoji) => item.name)).toEqual([
-            'thumbsup',
-            'thumbsup-custom',
-            'thumbsdown',
-            'thumbsdown-custom',
-        ]);
+        const results = args.groups[0].items.filter((item: Emoji) => item.name.indexOf('skin') === -1);
+        expect(results.map((item: Emoji) => item.name)).toEqual(['thumbsup', 'thumbsup-custom', 'thumbsdown', 'thumbsdown-custom']);
     });
 
     describe('with custom emoji enabled', () => {
@@ -262,11 +225,14 @@ describe('components/EmoticonProvider', () => {
 
         it('should ignore custom emojis returned for a prefix the user has since typed past', async () => {
             let resolveFirstSearch: (emojis: CustomEmoji[]) => void = () => {};
-            jest.spyOn(Client4, 'autocompleteCustomEmoji').
-                mockImplementationOnce(() => new Promise((resolve) => {
-                    resolveFirstSearch = resolve;
-                })).
-                mockResolvedValue([]);
+            jest.spyOn(Client4, 'autocompleteCustomEmoji')
+                .mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            resolveFirstSearch = resolve;
+                        }),
+                )
+                .mockResolvedValue([]);
             const provider = new EmoticonProvider();
 
             provider.handlePretextChanged(':thu', resultsCallback);
@@ -280,9 +246,12 @@ describe('components/EmoticonProvider', () => {
 
         it('should ignore custom emojis returned after the request was cancelled', async () => {
             let resolveSearch: (emojis: CustomEmoji[]) => void = () => {};
-            jest.spyOn(Client4, 'autocompleteCustomEmoji').mockImplementationOnce(() => new Promise((resolve) => {
-                resolveSearch = resolve;
-            }));
+            jest.spyOn(Client4, 'autocompleteCustomEmoji').mockImplementationOnce(
+                () =>
+                    new Promise((resolve) => {
+                        resolveSearch = resolve;
+                    }),
+            );
             const provider = new EmoticonProvider();
 
             provider.handlePretextChanged(':thu', resultsCallback);

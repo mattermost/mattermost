@@ -33,37 +33,35 @@ const messages = defineMessages({
 });
 
 type Props = {
-
     /**
-    * The current team
-    */
+     * The current team
+     */
     team: Team;
 
     /**
-    * The id of the command to edit
-    */
+     * The id of the command to edit
+     */
     commandId: string | null;
 
     /**
-    * Installed slash commands to display
-    */
+     * Installed slash commands to display
+     */
     commands: RelationOneToOne<Command, Command>;
     actions: {
-
         /**
-        * The function to call to fetch team commands
-        */
+         * The function to call to fetch team commands
+         */
         getCustomTeamCommands: (teamId: string) => Promise<ActionResult>;
 
         /**
-        * The function to call to edit command
-        */
+         * The function to call to edit command
+         */
         editCommand: (command: Command) => Promise<ActionResult>;
     };
 
     /**
-    * Whether or not commands are enabled.
-    */
+     * Whether or not commands are enabled.
+     */
     enableCommands: boolean;
 };
 
@@ -89,13 +87,11 @@ export default class EditCommand extends React.PureComponent<Props, State> {
 
     public componentDidMount(): void {
         if (this.props.enableCommands) {
-            this.props.actions.getCustomTeamCommands(this.props.team.id).then(
-                () => {
-                    this.setState({
-                        originalCommand: Object.values(this.props.commands).filter((command) => command.id === this.props.commandId)[0],
-                    });
-                },
-            );
+            this.props.actions.getCustomTeamCommands(this.props.team.id).then(() => {
+                this.setState({
+                    originalCommand: Object.values(this.props.commands).filter((command) => command.id === this.props.commandId)[0],
+                });
+            });
         }
     }
 
@@ -106,9 +102,11 @@ export default class EditCommand extends React.PureComponent<Props, State> {
             command.id = this.state.originalCommand.id;
         }
 
-        if (this.state.originalCommand?.url !== this.newCommand.url ||
+        if (
+            this.state.originalCommand?.url !== this.newCommand.url ||
             this.state.originalCommand?.trigger !== this.newCommand.trigger ||
-            this.state.originalCommand?.method !== this.newCommand.method) {
+            this.state.originalCommand?.method !== this.newCommand.method
+        ) {
             this.handleConfirmModal();
         } else {
             await this.submitCommand();
@@ -177,7 +175,7 @@ export default class EditCommand extends React.PureComponent<Props, State> {
 
     public render(): JSX.Element {
         if (!this.state.originalCommand) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         return (

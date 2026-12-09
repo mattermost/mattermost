@@ -53,7 +53,9 @@ class ChannelNavigator extends React.PureComponent<Props> {
     };
 
     handleShortcut = (e: KeyboardEvent) => {
-        const {actions: {closeModal}} = this.props;
+        const {
+            actions: {closeModal},
+        } = this.props;
 
         if (Keyboard.cmdOrCtrlPressed(e) && e.shiftKey) {
             if (Keyboard.isKeyPressed(e, Constants.KeyCodes.M)) {
@@ -77,7 +79,10 @@ class ChannelNavigator extends React.PureComponent<Props> {
     };
 
     toggleQuickSwitchModal = () => {
-        const {isQuickSwitcherOpen, actions: {openModal, closeModal}} = this.props;
+        const {
+            isQuickSwitcherOpen,
+            actions: {openModal, closeModal},
+        } = this.props;
 
         if (isQuickSwitcherOpen) {
             closeModal(ModalIdentifiers.QUICK_SWITCH);
@@ -95,7 +100,7 @@ class ChannelNavigator extends React.PureComponent<Props> {
 
         return (
             <div className={'SidebarChannelNavigator webapp'}>
-                {!this.props.showUnreadsCategory && <ChannelFilter/>}
+                {!this.props.showUnreadsCategory && <ChannelFilter />}
                 <button
                     className={'SidebarChannelNavigator_jumpToButton'}
                     onClick={this.openQuickSwitcher}
@@ -104,11 +109,9 @@ class ChannelNavigator extends React.PureComponent<Props> {
                     data-testid='SidebarChannelNavigatorButton'
                     id='SidebarChannelNavigatorButton'
                 >
-                    <i className='icon icon-magnify'/>
-                    <FormattedMessage {...channelKindMessages.findChannel[channelKind]}/>
-                    <div className={'SidebarChannelNavigator_shortcutText'}>
-                        {`${UserAgent.isMac() ? '⌘' : 'Ctrl+'}K`}
-                    </div>
+                    <i className='icon icon-magnify' />
+                    <FormattedMessage {...channelKindMessages.findChannel[channelKind]} />
+                    <div className={'SidebarChannelNavigator_shortcutText'}>{`${UserAgent.isMac() ? '⌘' : 'Ctrl+'}K`}</div>
                 </button>
             </div>
         );

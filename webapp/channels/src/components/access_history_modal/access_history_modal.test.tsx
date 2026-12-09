@@ -9,13 +9,13 @@ import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing
 
 jest.mock('components/audit_table', () => {
     return jest.fn().mockImplementation(() => {
-        return <div data-testid='audit-table'/>;
+        return <div data-testid='audit-table' />;
     });
 });
 
 jest.mock('components/loading_screen', () => {
     return jest.fn().mockImplementation(() => {
-        return <div data-testid='loading-screen'/>;
+        return <div data-testid='loading-screen' />;
     });
 });
 
@@ -30,7 +30,7 @@ describe('components/AccessHistoryModal', () => {
     };
 
     test('should show loading screen when no audits exist', () => {
-        renderWithContext(<AccessHistoryModal {...baseProps}/>);
+        renderWithContext(<AccessHistoryModal {...baseProps} />);
 
         expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
         expect(screen.queryByTestId('audit-table')).not.toBeInTheDocument();
@@ -54,7 +54,7 @@ describe('components/AccessHistoryModal', () => {
         };
         const props = {...baseProps, actions};
 
-        renderWithContext(<AccessHistoryModal {...props}/>);
+        renderWithContext(<AccessHistoryModal {...props} />);
         expect(actions.getUserAudits).toHaveBeenCalledTimes(1);
         expect(actions.getUserAudits).toHaveBeenCalledWith('', 0, 200);
     });
@@ -65,11 +65,11 @@ describe('components/AccessHistoryModal', () => {
         };
         const props = {...baseProps, actions};
 
-        const {rerender} = renderWithContext(<AccessHistoryModal {...props}/>);
+        const {rerender} = renderWithContext(<AccessHistoryModal {...props} />);
         expect(actions.getUserAudits).toHaveBeenCalledTimes(1);
 
         const newProps = {...props, currentUserId: 'foo'};
-        rerender(<AccessHistoryModal {...newProps}/>);
+        rerender(<AccessHistoryModal {...newProps} />);
         expect(actions.getUserAudits).toHaveBeenCalledTimes(2);
         expect(actions.getUserAudits).toHaveBeenCalledWith('foo', 0, 200);
     });

@@ -24,7 +24,12 @@ export function makeGetScheduledPostsByTeam(): (state: GlobalState, teamId: stri
         (state: GlobalState, teamId: string, includeDirectChannels: boolean) => includeDirectChannels,
         (state: GlobalState, teamId: string) => state.entities.scheduledPosts.byTeamId[teamId] || emptyList,
         (state: GlobalState) => state.entities.scheduledPosts.byTeamId.directChannels || emptyList,
-        (scheduledPostsById: ScheduledPostsState['byId'], includeDirectChannels: boolean, teamScheduledPostsIDs: string[], directChannelScheduledPostsIDs: string[]) => {
+        (
+            scheduledPostsById: ScheduledPostsState['byId'],
+            includeDirectChannels: boolean,
+            teamScheduledPostsIDs: string[],
+            directChannelScheduledPostsIDs: string[],
+        ) => {
             const scheduledPosts: ScheduledPost[] = [];
 
             const extractor = (scheduledPostId: string) => {
@@ -51,7 +56,7 @@ export function makeGetScheduledPostsByTeam(): (state: GlobalState, teamId: stri
 export function getScheduledPostsByTeamCount(state: GlobalState, teamId: string, includeDirectChannels: boolean) {
     let count = state.entities.scheduledPosts.byTeamId[teamId]?.length || 0;
     if (includeDirectChannels) {
-        count += (state.entities.scheduledPosts.byTeamId.directChannels?.length || 0);
+        count += state.entities.scheduledPosts.byTeamId.directChannels?.length || 0;
     }
 
     return count;
@@ -79,9 +84,9 @@ export function hasScheduledPostError(state: GlobalState, teamId: string) {
 // pinned above the composer on their own: at least one non-recurring scheduled post is required.
 export function showChannelOrThreadScheduledPostIndicator(state: GlobalState, channelOrThreadId: string): ChannelScheduledPostIndicatorData | null {
     const allChannelScheduledPosts = state.entities.scheduledPosts.byChannelOrThreadId[channelOrThreadId] || emptyList;
-    const eligibleScheduledPosts = allChannelScheduledPosts.
-        map((scheduledPostId: string) => state.entities.scheduledPosts.byId[scheduledPostId]).
-        filter((scheduledPost): scheduledPost is ScheduledPost => scheduledPost !== undefined && !scheduledPost.error_code);
+    const eligibleScheduledPosts = allChannelScheduledPosts
+        .map((scheduledPostId: string) => state.entities.scheduledPosts.byId[scheduledPostId])
+        .filter((scheduledPost): scheduledPost is ScheduledPost => scheduledPost !== undefined && !scheduledPost.error_code);
 
     if (!eligibleScheduledPosts.some((scheduledPost) => !isRecurringScheduledPost(scheduledPost))) {
         return null;

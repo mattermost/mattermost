@@ -9,9 +9,7 @@ import {Link} from 'react-router-dom';
 import {showChannelOrThreadScheduledPostIndicator} from 'mattermost-redux/selectors/entities/scheduled_posts';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 
-import {
-    ShortScheduledPostIndicator,
-} from 'components/advanced_text_editor/scheduled_post_indicator/short_scheduled_post_indicator';
+import {ShortScheduledPostIndicator} from 'components/advanced_text_editor/scheduled_post_indicator/short_scheduled_post_indicator';
 import {SCHEDULED_POST_TIME_RANGES, scheduledPostTimeFormat} from 'components/drafts/panel/panel_header';
 import Timestamp from 'components/timestamp';
 

@@ -68,18 +68,22 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
 
     // On the Boards item, browsing lists boards.
     const showMoreChannelsModal = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.MORE_CHANNELS,
-            dialogType: BrowseChannels,
-            dialogProps: {kind: productRailKind},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.MORE_CHANNELS,
+                dialogType: BrowseChannels,
+                dialogProps: {kind: productRailKind},
+            }),
+        );
     };
 
     const showNewChannelModal = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.NEW_CHANNEL_MODAL,
-            dialogType: NewChannelModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.NEW_CHANNEL_MODAL,
+                dialogType: NewChannelModal,
+            }),
+        );
     };
 
     const renderDropdownItems = () => {
@@ -90,8 +94,8 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
                     key='showMoreChannels'
                     id='showMoreChannels'
                     onClick={showMoreChannelsModal}
-                    leadingElement={<GlobeIcon size={18}/>}
-                    labels={<FormattedMessage {...browseMessages[productRailKind]}/>}
+                    leadingElement={<GlobeIcon size={18} />}
+                    labels={<FormattedMessage {...browseMessages[productRailKind]} />}
                 />,
             );
         }
@@ -114,7 +118,7 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
                     key='showNewChannel'
                     id='showNewChannel'
                     onClick={showNewChannelModal}
-                    leadingElement={<PlusIcon size={18}/>}
+                    leadingElement={<PlusIcon size={18} />}
                     labels={
                         <FormattedMessage
                             id='sidebar_left.add_channel_dropdown.createNewChannel'
@@ -130,23 +134,27 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
 
     const storePreferencesAndTrackEvent = useCallback(() => {
         if (!touchedAddChannelsCtaButton) {
-            dispatch(savePreferences(
-                currentUserId,
-                [{
-                    category: Preferences.TOUCHED,
-                    user_id: currentUserId,
-                    name: Touched.ADD_CHANNELS_CTA,
-                    value: 'true',
-                }],
-            ));
+            dispatch(
+                savePreferences(currentUserId, [
+                    {
+                        category: Preferences.TOUCHED,
+                        user_id: currentUserId,
+                        name: Touched.ADD_CHANNELS_CTA,
+                        value: 'true',
+                    },
+                ]),
+            );
         }
     }, [currentUserId, dispatch, touchedAddChannelsCtaButton]);
 
-    const handleMenuToggle = useCallback((isOpen: boolean) => {
-        if (isOpen) {
-            storePreferencesAndTrackEvent();
-        }
-    }, [storePreferencesAndTrackEvent]);
+    const handleMenuToggle = useCallback(
+        (isOpen: boolean) => {
+            if (isOpen) {
+                storePreferencesAndTrackEvent();
+            }
+        },
+        [storePreferencesAndTrackEvent],
+    );
 
     if ((!canCreateChannel && !canJoinPublicChannel) || !currentTeamId) {
         return null;
@@ -158,7 +166,7 @@ const AddChannelsCtaButton = (): JSX.Element | null => {
                 className='icon-plus-box'
                 aria-hidden={true}
             />
-            <FormattedMessage {...channelKindMessages.addChannelsCta[railKind]}/>
+            <FormattedMessage {...channelKindMessages.addChannelsCta[railKind]} />
         </>
     );
 

@@ -37,7 +37,7 @@ type Props = {
     onTeamChange: (teamId: string) => void;
 };
 
-type DataSearchLiteral = typeof DataSearchTypes[keyof typeof DataSearchTypes];
+type DataSearchLiteral = (typeof DataSearchTypes)[keyof typeof DataSearchTypes];
 
 export default function MessagesOrFilesSelector(props: Props): JSX.Element {
     const {formatMessage} = useIntl();
@@ -50,10 +50,7 @@ export default function MessagesOrFilesSelector(props: Props): JSX.Element {
     const filesTabRef = useRef<HTMLButtonElement>(null);
 
     // Enhanced arrow key handling to focus the new select tab and also send the a11y custom event
-    const handleTabKeyDown = (
-        e: React.KeyboardEvent<HTMLButtonElement>,
-        currentTab: DataSearchLiteral,
-    ) => {
+    const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, currentTab: DataSearchLiteral) => {
         if (Keyboard.isKeyPressed(e, KeyCodes.LEFT) || Keyboard.isKeyPressed(e, KeyCodes.RIGHT)) {
             e.preventDefault();
             e.stopPropagation();

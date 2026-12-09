@@ -218,7 +218,6 @@ export type DialogElement = {
     // Collapsible section configuration. A "collapsible" element groups child
     // elements behind an expandable title and contributes no value of its own.
     collapsible_config?: {
-
         // Child elements rendered inside the collapsible section.
         elements?: DialogElement[];
 
@@ -245,7 +244,6 @@ export type DialogElement = {
 
     // Preview configuration (type "preview")
     preview_config?: {
-
         // File to show; empty or unset shows nothing, for example until a field refresh supplies one.
         file_id?: string;
 

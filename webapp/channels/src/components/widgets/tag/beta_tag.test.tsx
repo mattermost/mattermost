@@ -10,7 +10,7 @@ import BetaTag from './beta_tag';
 
 describe('components/widgets/tag/BetaTag', () => {
     test('should render BETA tag with default props', () => {
-        render(withIntl(<BetaTag/>));
+        render(withIntl(<BetaTag />));
 
         const betaText = screen.getByText('BETA');
         expect(betaText).toBeInTheDocument();
@@ -20,7 +20,7 @@ describe('components/widgets/tag/BetaTag', () => {
     });
 
     test('should render BETA tag with custom className', () => {
-        render(withIntl(<BetaTag className={'test'}/>));
+        render(withIntl(<BetaTag className={'test'} />));
 
         const betaText = screen.getByText('BETA');
         expect(betaText).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe('components/widgets/tag/BetaTag', () => {
     });
 
     test('should render BETA tag with custom size', () => {
-        render(withIntl(<BetaTag size={'sm'}/>));
+        render(withIntl(<BetaTag size={'sm'} />));
 
         const betaText = screen.getByText('BETA');
         expect(betaText).toBeInTheDocument();
@@ -40,7 +40,7 @@ describe('components/widgets/tag/BetaTag', () => {
     });
 
     test('should render BETA tag with custom variant', () => {
-        render(withIntl(<BetaTag variant={'success'}/>));
+        render(withIntl(<BetaTag variant={'success'} />));
 
         const betaText = screen.getByText('BETA');
         expect(betaText).toBeInTheDocument();

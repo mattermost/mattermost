@@ -120,27 +120,41 @@ describe('Selectors.Users', () => {
     profilesInGroup[group1.id] = new Set([user1.id]);
     profilesInGroup[group2.id] = new Set([user2.id, user3.id]);
 
-    const userSessions = [{
-        create_at: 1,
-        expires_at: 2,
-        props: {},
-        user_id: user1.id,
-        roles: '',
-    }];
+    const userSessions = [
+        {
+            create_at: 1,
+            expires_at: 2,
+            props: {},
+            user_id: user1.id,
+            roles: '',
+        },
+    ];
 
-    const userAudits = [{
-        action: 'test_user_action',
-        create_at: 1535007018934,
-        extra_info: 'success',
-        id: 'test_id',
-        ip_address: '::1',
-        session_id: '',
-        user_id: 'test_user_id',
-    }];
+    const userAudits = [
+        {
+            action: 'test_user_action',
+            create_at: 1535007018934,
+            extra_info: 'success',
+            id: 'test_id',
+            ip_address: '::1',
+            session_id: '',
+            user_id: 'test_user_id',
+        },
+    ];
 
     const myPreferences: PreferencesType = {};
-    myPreferences[`${Preferences.CATEGORY_DIRECT_CHANNEL_SHOW}--${user2.id}`] = {category: Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, name: user2.id, value: 'true', user_id: ''};
-    myPreferences[`${Preferences.CATEGORY_DIRECT_CHANNEL_SHOW}--${user3.id}`] = {category: Preferences.CATEGORY_DIRECT_CHANNEL_SHOW, name: user3.id, value: 'false', user_id: ''};
+    myPreferences[`${Preferences.CATEGORY_DIRECT_CHANNEL_SHOW}--${user2.id}`] = {
+        category: Preferences.CATEGORY_DIRECT_CHANNEL_SHOW,
+        name: user2.id,
+        value: 'true',
+        user_id: '',
+    };
+    myPreferences[`${Preferences.CATEGORY_DIRECT_CHANNEL_SHOW}--${user3.id}`] = {
+        category: Preferences.CATEGORY_DIRECT_CHANNEL_SHOW,
+        name: user3.id,
+        value: 'false',
+        user_id: '',
+    };
 
     const testState = deepFreezeAndThrowOnMutation({
         entities: {
@@ -549,7 +563,9 @@ describe('Selectors.Users', () => {
         expect(getProfilesInChannel(testState, channel2.id, {channel_roles: ['channel_admin']})).toEqual([]);
         expect(getProfilesInChannel(testState, channel2.id, {channel_roles: ['channel_user']})).toEqual([user2]);
         expect(getProfilesInChannel(testState, channel2.id, {channel_roles: ['channel_admin', 'channel_user']})).toEqual([user2]);
-        expect(getProfilesInChannel(testState, channel2.id, {roles: ['system_admin'], channel_roles: ['channel_admin', 'channel_user']})).toEqual([user1, user2].sort(sortByUsername));
+        expect(getProfilesInChannel(testState, channel2.id, {roles: ['system_admin'], channel_roles: ['channel_admin', 'channel_user']})).toEqual(
+            [user1, user2].sort(sortByUsername),
+        );
 
         expect(getProfilesInChannel(testState, 'nonexistentid')).toEqual([]);
         expect(getProfilesInChannel(testState, 'nonexistentid')).toEqual([]);
@@ -749,13 +765,11 @@ describe('Selectors.Users', () => {
                     users: {profiles: newProfiles},
                     preferences: {
                         myPreferences: {
-                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.NAME_NAME_FORMAT}`]: {
-                            },
+                            [`${Preferences.CATEGORY_DISPLAY_SETTINGS}--${Preferences.NAME_NAME_FORMAT}`]: {},
                         },
                     },
                     general: {
-                        config: {
-                        },
+                        config: {},
                     },
                 },
             } as GlobalState;
@@ -768,107 +782,124 @@ describe('Selectors.Users', () => {
         const userId = 1234;
 
         // Test latest terms not accepted
-        expect(Selectors.shouldShowTermsOfService({
-            entities: {
-                general: {
-                    config: {
-                        CustomTermsOfServiceId: '1',
-                        EnableCustomTermsOfService: 'true',
+        expect(
+            Selectors.shouldShowTermsOfService({
+                entities: {
+                    general: {
+                        config: {
+                            CustomTermsOfServiceId: '1',
+                            EnableCustomTermsOfService: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                        },
                     },
-                    license: {
-                        IsLicensed: 'true',
+                    users: {
+                        currentUserId: userId,
+                        profiles: {
+                            [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last'},
+                        },
                     },
                 },
-                users: {
-                    currentUserId: userId,
-                    profiles: {
-                        [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last'},
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(true);
+            } as unknown as GlobalState),
+        ).toEqual(true);
 
         // Test Feature disabled
-        expect(Selectors.shouldShowTermsOfService({
-            entities: {
-                general: {
-                    config: {
-                        CustomTermsOfServiceId: '1',
-                        EnableCustomTermsOfService: 'false',
+        expect(
+            Selectors.shouldShowTermsOfService({
+                entities: {
+                    general: {
+                        config: {
+                            CustomTermsOfServiceId: '1',
+                            EnableCustomTermsOfService: 'false',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                        },
                     },
-                    license: {
-                        IsLicensed: 'true',
+                    users: {
+                        currentUserId: userId,
+                        profiles: {
+                            [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last'},
+                        },
                     },
                 },
-                users: {
-                    currentUserId: userId,
-                    profiles: {
-                        [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last'},
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
+            } as unknown as GlobalState),
+        ).toEqual(false);
 
         // Test unlicensed
-        expect(Selectors.shouldShowTermsOfService({
-            entities: {
-                general: {
-                    config: {
-                        CustomTermsOfServiceId: '1',
-                        EnableCustomTermsOfService: 'true',
+        expect(
+            Selectors.shouldShowTermsOfService({
+                entities: {
+                    general: {
+                        config: {
+                            CustomTermsOfServiceId: '1',
+                            EnableCustomTermsOfService: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'false',
+                        },
                     },
-                    license: {
-                        IsLicensed: 'false',
+                    users: {
+                        currentUserId: userId,
+                        profiles: {
+                            [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last'},
+                        },
                     },
                 },
-                users: {
-                    currentUserId: userId,
-                    profiles: {
-                        [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last'},
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
+            } as unknown as GlobalState),
+        ).toEqual(false);
 
         // Test terms already accepted
-        expect(Selectors.shouldShowTermsOfService({
-            entities: {
-                general: {
-                    config: {
-                        CustomTermsOfServiceId: '1',
-                        EnableCustomTermsOfService: 'true',
+        expect(
+            Selectors.shouldShowTermsOfService({
+                entities: {
+                    general: {
+                        config: {
+                            CustomTermsOfServiceId: '1',
+                            EnableCustomTermsOfService: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                        },
                     },
-                    license: {
-                        IsLicensed: 'true',
+                    users: {
+                        currentUserId: userId,
+                        profiles: {
+                            [userId]: {
+                                id: userId,
+                                username: 'user',
+                                first_name: 'First',
+                                last_name: 'Last',
+                                terms_of_service_id: '1',
+                                terms_of_service_create_at: new Date().getTime(),
+                            },
+                        },
                     },
                 },
-                users: {
-                    currentUserId: userId,
-                    profiles: {
-                        [userId]: {id: userId, username: 'user', first_name: 'First', last_name: 'Last', terms_of_service_id: '1', terms_of_service_create_at: new Date().getTime()},
-                    },
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
+            } as unknown as GlobalState),
+        ).toEqual(false);
 
         // Test not logged in
-        expect(Selectors.shouldShowTermsOfService({
-            entities: {
-                general: {
-                    config: {
-                        CustomTermsOfServiceId: '1',
-                        EnableCustomTermsOfService: 'true',
+        expect(
+            Selectors.shouldShowTermsOfService({
+                entities: {
+                    general: {
+                        config: {
+                            CustomTermsOfServiceId: '1',
+                            EnableCustomTermsOfService: 'true',
+                        },
+                        license: {
+                            IsLicensed: 'true',
+                        },
                     },
-                    license: {
-                        IsLicensed: 'true',
+                    users: {
+                        currentUserId: userId,
+                        profiles: {},
                     },
                 },
-                users: {
-                    currentUserId: userId,
-                    profiles: {},
-                },
-            },
-        } as unknown as GlobalState)).toEqual(false);
+            } as unknown as GlobalState),
+        ).toEqual(false);
     });
 
     describe('currentUserHasAnAdminRole', () => {

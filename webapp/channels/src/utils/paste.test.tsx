@@ -19,7 +19,8 @@ import {
     isTextUrl,
     hasPlainText,
     createFileFromClipboardDataItem,
-    pasteHandler, isKnownTargetForPaste,
+    pasteHandler,
+    isKnownTargetForPaste,
 } from './paste';
 import {TestHelper} from './test_helper';
 
@@ -115,7 +116,7 @@ describe('formatGithubCodePaste', () => {
         types: ['text/plain', 'text/html'],
         getData: (type: any) => {
             if (type === 'text/plain') {
-                return '// a javascript codeblock example\nif (1 > 0) {\n  return \'condition is true\';\n}';
+                return "// a javascript codeblock example\nif (1 > 0) {\n  return 'condition is true';\n}";
             }
             return '<table class="highlight tab-size js-file-line-container" data-tab-size="8"><tbody><tr><td id="LC1" class="blob-code blob-code-inner js-file-line"><span class="pl-c"><span class="pl-c">//</span> a javascript codeblock example</span></td></tr><tr><td id="L2" class="blob-num js-line-number" data-line-number="2">&nbsp;</td><td id="LC2" class="blob-code blob-code-inner js-file-line"><span class="pl-k">if</span> (<span class="pl-c1">1</span> <span class="pl-k">&gt;</span> <span class="pl-c1">0</span>) {</td></tr><tr><td id="L3" class="blob-num js-line-number" data-line-number="3">&nbsp;</td><td id="LC3" class="blob-code blob-code-inner js-file-line"><span class="pl-en">console</span>.<span class="pl-c1">log</span>(<span class="pl-s"><span class="pl-pds">\'</span>condition is true<span class="pl-pds">\'</span></span>);</td></tr><tr><td id="L4" class="blob-num js-line-number" data-line-number="4">&nbsp;</td><td id="LC4" class="blob-code blob-code-inner js-file-line">}</td></tr></tbody></table>';
         },
@@ -329,7 +330,7 @@ describe('pasteHandler', () => {
                 types: ['text/plain', 'text/html'],
                 getData: (type: string) => {
                     if (type === 'text/plain') {
-                        return '// a javascript codeblock example\nif (1 > 0) {\n  return \'condition is true\';\n}';
+                        return "// a javascript codeblock example\nif (1 > 0) {\n  return 'condition is true';\n}";
                     }
                     return '<table class="highlight tab-size js-file-line-container" data-tab-size="8"><tbody><tr><td id="LC1" class="blob-code blob-code-inner js-file-line"><span class="pl-c"><span class="pl-c">//</span> a javascript codeblock example</span></td></tr><tr><td id="L2" class="blob-num js-line-number" data-line-number="2">&nbsp;</td><td id="LC2" class="blob-code blob-code-inner js-file-line"><span class="pl-k">if</span> (<span class="pl-c1">1</span> <span class="pl-k">&gt;</span> <span class="pl-c1">0</span>) {</td></tr><tr><td id="L3" class="blob-num js-line-number" data-line-number="3">&nbsp;</td><td id="LC3" class="blob-code blob-code-inner js-file-line"><span class="pl-en">console</span>.<span class="pl-c1">log</span>(<span class="pl-s"><span class="pl-pds">\'</span>condition is true<span class="pl-pds">\'</span></span>);</td></tr><tr><td id="L4" class="blob-num js-line-number" data-line-number="4">&nbsp;</td><td id="LC4" class="blob-code blob-code-inner js-file-line">}</td></tr></tbody></table>';
                 },
@@ -359,12 +360,12 @@ describe('pasteHandler', () => {
                 types: ['text/plain', 'text/html'],
                 getData: (type: string) => {
                     if (type === 'text/plain') {
-                        return '// a javascript codeblock example\nif (1 > 0) {\n  return \'condition is true\';\n}';
+                        return "// a javascript codeblock example\nif (1 > 0) {\n  return 'condition is true';\n}";
                     }
                     return '<table class="highlight tab-size js-file-line-container" data-tab-size="8"><tbody><tr><td id="LC1" class="blob-code blob-code-inner js-file-line"><span class="pl-c"><span class="pl-c">//</span> a javascript codeblock example</span></td></tr><tr><td id="L2" class="blob-num js-line-number" data-line-number="2">&nbsp;</td><td id="LC2" class="blob-code blob-code-inner js-file-line"><span class="pl-k">if</span> (<span class="pl-c1">1</span> <span class="pl-k">&gt;</span> <span class="pl-c1">0</span>) {</td></tr><tr><td id="L3" class="blob-num js-line-number" data-line-number="3">&nbsp;</td><td id="LC3" class="blob-code blob-code-inner js-file-line"><span class="pl-en">console</span>.<span class="pl-c1">log</span>(<span class="pl-s"><span class="pl-pds">\'</span>condition is true<span class="pl-pds">\'</span></span>);</td></tr><tr><td id="L4" class="blob-num js-line-number" data-line-number="4">&nbsp;</td><td id="LC4" class="blob-code blob-code-inner js-file-line">}</td></tr></tbody></table>';
                 },
             },
-            expectedMarkdown: '// a javascript codeblock example\nif (1 > 0) {\n  return \'condition is true\';\n}',
+            expectedMarkdown: "// a javascript codeblock example\nif (1 > 0) {\n  return 'condition is true';\n}",
         },
     ];
 
@@ -457,7 +458,7 @@ describe('pasteHandler with a message copied out of the channel', () => {
 
     // Pastes the html that a rendered post is made of, as a browser does when a message is copied out of the channel.
     function pasteRenderedMessage(message: string, state: typeof initialState = initialState) {
-        const {container} = renderWithContext(<Markdown message={message}/>, state);
+        const {container} = renderWithContext(<Markdown message={message} />, state);
 
         // Browsers put the copied markup on the clipboard inside a fragment of a full document.
         const html = `<html><body><!--StartFragment-->${container.innerHTML}<!--EndFragment--></body></html>`;
@@ -539,7 +540,8 @@ describe('pasteHandler with a message copied out of the channel', () => {
 
     it('should use a longer fence when a code block contains backticks', () => {
         // Nested fences are awkward to round-trip through Markdown; use CodeBlock's .post-code markup.
-        const html = '<html><body><!--StartFragment-->' +
+        const html =
+            '<html><body><!--StartFragment-->' +
             '<div class="post-code post-code--wrap">' +
             '<div class="hljs"><code>use a ``` fence</code></div>' +
             '</div>' +
@@ -687,7 +689,9 @@ describe('createFileFromClipboardDataItem', () => {
         const file = createFileFromClipboardDataItem(item, 'pasted') as File;
 
         expect(file).toBeInstanceOf(File);
-        expect(file.name).toBe(`pasted${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()} ${now.getHours().toString().padStart(2, '0')}-${now.getMinutes().toString().padStart(2, '0')}.jpeg`);
+        expect(file.name).toBe(
+            `pasted${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()} ${now.getHours().toString().padStart(2, '0')}-${now.getMinutes().toString().padStart(2, '0')}.jpeg`,
+        );
         expect(file.type).toBe('image/jpeg');
     });
 
@@ -720,75 +724,32 @@ describe('createFileFromClipboardDataItem', () => {
 
 describe('isKnownTargetForPaste', () => {
     test('should return false for the rich text editor, which shares the same ids', () => {
-        expect(isKnownTargetForPaste(
-            {target: {id: 'post_textbox', isContentEditable: true}} as unknown as ClipboardEvent,
-            Locations.CENTER,
-        )).toBe(false);
+        expect(isKnownTargetForPaste({target: {id: 'post_textbox', isContentEditable: true}} as unknown as ClipboardEvent, Locations.CENTER)).toBe(false);
 
-        expect(isKnownTargetForPaste(
-            {target: {id: 'edit_textbox', isContentEditable: true}} as unknown as ClipboardEvent,
-            Locations.CENTER,
-            true,
-        )).toBe(false);
+        expect(isKnownTargetForPaste({target: {id: 'edit_textbox', isContentEditable: true}} as unknown as ClipboardEvent, Locations.CENTER, true)).toBe(false);
     });
 
     test('editing mode should return true only for edit_textbox', () => {
-        expect(isKnownTargetForPaste(
-            {target: {id: 'edit_textbox'}} as unknown as ClipboardEvent,
-            Locations.RHS_COMMENT,
-            true,
-        )).toBe(true);
+        expect(isKnownTargetForPaste({target: {id: 'edit_textbox'}} as unknown as ClipboardEvent, Locations.RHS_COMMENT, true)).toBe(true);
 
-        expect(isKnownTargetForPaste(
-            {target: {id: 'edit_textbox'}} as unknown as ClipboardEvent,
-            Locations.CENTER,
-            true,
-        )).toBe(true);
+        expect(isKnownTargetForPaste({target: {id: 'edit_textbox'}} as unknown as ClipboardEvent, Locations.CENTER, true)).toBe(true);
 
-        expect(isKnownTargetForPaste(
-            {target: {id: 'post_textbox'}} as unknown as ClipboardEvent,
-            Locations.CENTER,
-            true,
-        )).toBe(false);
+        expect(isKnownTargetForPaste({target: {id: 'post_textbox'}} as unknown as ClipboardEvent, Locations.CENTER, true)).toBe(false);
 
-        expect(isKnownTargetForPaste(
-            {target: {id: 'reply_textbox'}} as unknown as ClipboardEvent,
-            Locations.RHS_COMMENT,
-            true,
-        )).toBe(false);
+        expect(isKnownTargetForPaste({target: {id: 'reply_textbox'}} as unknown as ClipboardEvent, Locations.RHS_COMMENT, true)).toBe(false);
     });
 
     test('in non-editing state, center channel can only have post textbox', () => {
-        expect(isKnownTargetForPaste(
-            {target: {id: 'post_textbox'}} as unknown as ClipboardEvent,
-            Locations.CENTER,
-            false,
-        )).toBe(true);
+        expect(isKnownTargetForPaste({target: {id: 'post_textbox'}} as unknown as ClipboardEvent, Locations.CENTER, false)).toBe(true);
 
-        expect(isKnownTargetForPaste(
-            {target: {id: 'edit_textbox'}} as unknown as ClipboardEvent,
-            Locations.CENTER,
-            false,
-        )).toBe(false);
+        expect(isKnownTargetForPaste({target: {id: 'edit_textbox'}} as unknown as ClipboardEvent, Locations.CENTER, false)).toBe(false);
 
-        expect(isKnownTargetForPaste(
-            {target: {id: 'reply_textbox'}} as unknown as ClipboardEvent,
-            Locations.CENTER,
-            false,
-        )).toBe(false);
+        expect(isKnownTargetForPaste({target: {id: 'reply_textbox'}} as unknown as ClipboardEvent, Locations.CENTER, false)).toBe(false);
     });
 
     test('in non-editing state, RHS can only have reply textbox', () => {
-        expect(isKnownTargetForPaste(
-            {target: {id: 'reply_textbox'}} as unknown as ClipboardEvent,
-            Locations.RHS_COMMENT,
-            false,
-        )).toBe(true);
+        expect(isKnownTargetForPaste({target: {id: 'reply_textbox'}} as unknown as ClipboardEvent, Locations.RHS_COMMENT, false)).toBe(true);
 
-        expect(isKnownTargetForPaste(
-            {target: {id: 'edit_textbox'}} as unknown as ClipboardEvent,
-            Locations.RHS_COMMENT,
-            false,
-        )).toBe(false);
+        expect(isKnownTargetForPaste({target: {id: 'edit_textbox'}} as unknown as ClipboardEvent, Locations.RHS_COMMENT, false)).toBe(false);
     });
 });

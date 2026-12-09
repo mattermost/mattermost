@@ -29,10 +29,13 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            regenCommandToken,
-            deleteCommand,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                regenCommandToken,
+                deleteCommand,
+            },
+            dispatch,
+        ),
     };
 }
 

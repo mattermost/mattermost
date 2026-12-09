@@ -11,9 +11,12 @@ import MigrationsTable from './migrations_table';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getAppliedSchemaMigrations,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getAppliedSchemaMigrations,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -146,10 +146,10 @@ describe('AdminDefinition - Classification Markings discovery', () => {
         const schema = discoverySubsection.schema;
         expect('settings' in schema).toBe(true);
 
-        const settings = 'settings' in schema ? schema.settings ?? [] : [];
-        const discoverySetting = settings.find((setting): setting is CustomAdminDefinitionSetting => (
-            setting.type === 'custom' && setting.key === 'ClassificationMarkingsFeatureDiscovery'
-        ));
+        const settings = 'settings' in schema ? (schema.settings ?? []) : [];
+        const discoverySetting = settings.find(
+            (setting): setting is CustomAdminDefinitionSetting => setting.type === 'custom' && setting.key === 'ClassificationMarkingsFeatureDiscovery',
+        );
 
         expect(discoverySetting).toBeDefined();
         expect(discoverySetting?.type).toBe('custom');

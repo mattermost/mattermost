@@ -37,25 +37,57 @@ describe('Actions.Files', () => {
         imageFormData.append('channel_id', basicChannel!.id);
         imageFormData.append('client_ids', clientId);
 
-        nock(Client4.getBaseRoute()).
-            post('/files').
-            reply(201, {file_infos: [{id: TestHelper.generateId(), user_id: TestHelper.basicUser!.id, create_at: 1507921547541, update_at: 1507921547541, delete_at: 0, name: 'test.png', extension: 'png', size: 258428, mime_type: 'image/png', width: 600, height: 600, has_preview_image: true}], client_ids: [TestHelper.generateId()]});
+        nock(Client4.getBaseRoute())
+            .post('/files')
+            .reply(201, {
+                file_infos: [
+                    {
+                        id: TestHelper.generateId(),
+                        user_id: TestHelper.basicUser!.id,
+                        create_at: 1507921547541,
+                        update_at: 1507921547541,
+                        delete_at: 0,
+                        name: 'test.png',
+                        extension: 'png',
+                        size: 258428,
+                        mime_type: 'image/png',
+                        width: 600,
+                        height: 600,
+                        has_preview_image: true,
+                    },
+                ],
+                client_ids: [TestHelper.generateId()],
+            });
 
-        const fileUploadResp = await basicClient4!.
-            uploadFile(imageFormData);
+        const fileUploadResp = await basicClient4!.uploadFile(imageFormData);
         const fileId = fileUploadResp.file_infos[0].id;
 
         const fakePostForFile = TestHelper.fakePost(basicChannel!.id);
         fakePostForFile.file_ids = [fileId];
 
-        nock(Client4.getBaseRoute()).
-            post('/posts').
-            reply(201, {...TestHelper.fakePostWithId('undefined'), ...fakePostForFile});
+        nock(Client4.getBaseRoute())
+            .post('/posts')
+            .reply(201, {...TestHelper.fakePostWithId('undefined'), ...fakePostForFile});
         const postForFile = await basicClient4!.createPost(fakePostForFile);
 
-        nock(Client4.getBaseRoute()).
-            get(`/posts/${postForFile.id}/files/info`).
-            reply(200, [{id: fileId, user_id: TestHelper.basicUser!.id, create_at: 1507921547541, update_at: 1507921547541, delete_at: 0, name: 'test.png', extension: 'png', size: 258428, mime_type: 'image/png', width: 600, height: 600, has_preview_image: true}]);
+        nock(Client4.getBaseRoute())
+            .get(`/posts/${postForFile.id}/files/info`)
+            .reply(200, [
+                {
+                    id: fileId,
+                    user_id: TestHelper.basicUser!.id,
+                    create_at: 1507921547541,
+                    update_at: 1507921547541,
+                    delete_at: 0,
+                    name: 'test.png',
+                    extension: 'png',
+                    size: 258428,
+                    mime_type: 'image/png',
+                    width: 600,
+                    height: 600,
+                    has_preview_image: true,
+                },
+            ]);
 
         await store.dispatch(Actions.getFilesForPost(postForFile.id));
 
@@ -73,12 +105,9 @@ describe('Actions.Files', () => {
 
     it('getFilePublicLink', async () => {
         const fileId = 't1izsr9uspgi3ynggqu6xxjn9y';
-        nock(Client4.getBaseRoute()).
-            get(`/files/${fileId}/link`).
-            query(true).
-            reply(200, {
-                link: 'https://mattermost.com/files/ndans23ry2rtjd1z73g6i5f3fc/public?h=rE1-b2N1VVVMsAQssjwlfNawbVOwUy1TRDuTeGC_tys',
-            });
+        nock(Client4.getBaseRoute()).get(`/files/${fileId}/link`).query(true).reply(200, {
+            link: 'https://mattermost.com/files/ndans23ry2rtjd1z73g6i5f3fc/public?h=rE1-b2N1VVVMsAQssjwlfNawbVOwUy1TRDuTeGC_tys',
+        });
 
         await store.dispatch(Actions.getFilePublicLink(fileId));
 

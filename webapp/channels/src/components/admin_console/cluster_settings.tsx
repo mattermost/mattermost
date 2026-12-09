@@ -37,21 +37,48 @@ type State = {
 
 const messages = defineMessages({
     cluster: {id: 'admin.advance.cluster', defaultMessage: 'High Availability'},
-    noteDescription: {id: 'admin.cluster.noteDescription', defaultMessage: 'Changing properties in this section will require a server restart before taking effect.'},
+    noteDescription: {
+        id: 'admin.cluster.noteDescription',
+        defaultMessage: 'Changing properties in this section will require a server restart before taking effect.',
+    },
     enableTitle: {id: 'admin.cluster.enableTitle', defaultMessage: 'Enable High Availability Mode:'},
-    enableDescription: {id: 'admin.cluster.enableDescription', defaultMessage: 'When true, Mattermost will run in High Availability mode. Please see <link>documentation</link> to learn more about configuring High Availability for Mattermost.'},
+    enableDescription: {
+        id: 'admin.cluster.enableDescription',
+        defaultMessage:
+            'When true, Mattermost will run in High Availability mode. Please see <link>documentation</link> to learn more about configuring High Availability for Mattermost.',
+    },
     clusterName: {id: 'admin.cluster.ClusterName', defaultMessage: 'Cluster Name:'},
-    clusterNameDesc: {id: 'admin.cluster.ClusterNameDesc', defaultMessage: 'The cluster to join by name. Only nodes with the same cluster name will join together. This is to support Blue-Green deployments or staging pointing to the same database.'},
+    clusterNameDesc: {
+        id: 'admin.cluster.ClusterNameDesc',
+        defaultMessage:
+            'The cluster to join by name. Only nodes with the same cluster name will join together. This is to support Blue-Green deployments or staging pointing to the same database.',
+    },
     overrideHostname: {id: 'admin.cluster.OverrideHostname', defaultMessage: 'Override Hostname:'},
-    overrideHostnameDesc: {id: 'admin.cluster.OverrideHostnameDesc', defaultMessage: "The default value of '<blank>' will attempt to get the Hostname from the OS or use the IP Address. You can override the hostname of this server with this property. It is not recommended to override the Hostname unless needed. This property can also be set to a specific IP Address if needed."},
+    overrideHostnameDesc: {
+        id: 'admin.cluster.OverrideHostnameDesc',
+        defaultMessage:
+            "The default value of '<blank>' will attempt to get the Hostname from the OS or use the IP Address. You can override the hostname of this server with this property. It is not recommended to override the Hostname unless needed. This property can also be set to a specific IP Address if needed.",
+    },
     useIPAddress: {id: 'admin.cluster.UseIPAddress', defaultMessage: 'Use IP Address:'},
-    useIPAddressDesc: {id: 'admin.cluster.UseIPAddressDesc', defaultMessage: 'When true, the cluster will attempt to communicate via IP Address vs using the hostname.'},
+    useIPAddressDesc: {
+        id: 'admin.cluster.UseIPAddressDesc',
+        defaultMessage: 'When true, the cluster will attempt to communicate via IP Address vs using the hostname.',
+    },
     enableGossipEncryption: {id: 'admin.cluster.EnableGossipEncryption', defaultMessage: 'Enable Gossip encryption:'},
-    enableGossipEncryptionDesc: {id: 'admin.cluster.EnableGossipEncryptionDesc', defaultMessage: 'When true, all communication through the gossip protocol will be encrypted.'},
+    enableGossipEncryptionDesc: {
+        id: 'admin.cluster.EnableGossipEncryptionDesc',
+        defaultMessage: 'When true, all communication through the gossip protocol will be encrypted.',
+    },
     enableGossipCompression: {id: 'admin.cluster.EnableGossipCompression', defaultMessage: 'Enable Gossip compression:'},
-    enableGossipCompressionDesc: {id: 'admin.cluster.EnableGossipCompressionDesc', defaultMessage: 'When true, all communication through the gossip protocol will be compressed. It is recommended to keep this flag disabled.'},
+    enableGossipCompressionDesc: {
+        id: 'admin.cluster.EnableGossipCompressionDesc',
+        defaultMessage: 'When true, all communication through the gossip protocol will be compressed. It is recommended to keep this flag disabled.',
+    },
     gossipPort: {id: 'admin.cluster.GossipPort', defaultMessage: 'Gossip Port:'},
-    gossipPortDesc: {id: 'admin.cluster.GossipPortDesc', defaultMessage: 'The port used for the gossip protocol. Both UDP and TCP should be allowed on this port.'},
+    gossipPortDesc: {
+        id: 'admin.cluster.GossipPortDesc',
+        defaultMessage: 'The port used for the gossip protocol. Both UDP and TCP should be allowed on this port.',
+    },
 });
 
 export const searchableStrings = [
@@ -101,7 +128,7 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
     }
 
     renderTitle() {
-        return (<FormattedMessage {...messages.cluster}/>);
+        return <FormattedMessage {...messages.cluster} />;
     }
 
     overrideHandleChange = (id: string, value: unknown) => {
@@ -115,7 +142,7 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
     renderSettings = () => {
         const licenseEnabled = this.props.license.IsLicensed === 'true' && this.props.license.Cluster === 'true';
         if (!licenseEnabled) {
-            return (<></>);
+            return <></>;
         }
 
         let configLoadedFromCluster = null;
@@ -177,7 +204,7 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
 
         let clusterTableContainer: React.ReactNode = null;
         if (this.state.Enable) {
-            clusterTableContainer = (<ClusterTableContainer/>);
+            clusterTableContainer = <ClusterTableContainer />;
         }
 
         return (
@@ -185,14 +212,12 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
                 {configLoadedFromCluster}
                 {clusterTableContainer}
                 <div className='banner'>
-                    <FormattedMessage {...messages.noteDescription}/>
+                    <FormattedMessage {...messages.noteDescription} />
                 </div>
                 {warning}
                 <BooleanSetting
                     id='Enable'
-                    label={
-                        <FormattedMessage {...messages.enableTitle}/>
-                    }
+                    label={<FormattedMessage {...messages.enableTitle} />}
                     helpText={
                         <FormattedMessage
                             {...messages.enableDescription}
@@ -215,9 +240,9 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='ClusterName'
-                    label={<FormattedMessage {...messages.clusterName}/>}
+                    label={<FormattedMessage {...messages.clusterName} />}
                     placeholder={defineMessage({id: 'admin.cluster.ClusterNameEx', defaultMessage: 'E.g.: "Production" or "Staging"'})}
-                    helpText={<FormattedMessage {...messages.clusterNameDesc}/>}
+                    helpText={<FormattedMessage {...messages.clusterNameDesc} />}
                     value={this.state.ClusterName}
                     onChange={this.overrideHandleChange}
                     setByEnv={this.isSetByEnv('ClusterSettings.ClusterName')}
@@ -225,9 +250,9 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='OverrideHostname'
-                    label={<FormattedMessage {...messages.overrideHostname}/>}
+                    label={<FormattedMessage {...messages.overrideHostname} />}
                     placeholder={defineMessage({id: 'admin.cluster.OverrideHostnameEx', defaultMessage: 'E.g.: "app-server-01"'})}
-                    helpText={<FormattedMessage {...messages.overrideHostnameDesc}/>}
+                    helpText={<FormattedMessage {...messages.overrideHostnameDesc} />}
                     value={this.state.OverrideHostname}
                     onChange={this.overrideHandleChange}
                     setByEnv={this.isSetByEnv('ClusterSettings.OverrideHostname')}
@@ -235,8 +260,8 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
                 />
                 <BooleanSetting
                     id='UseIPAddress'
-                    label={<FormattedMessage {...messages.useIPAddress}/>}
-                    helpText={<FormattedMessage {...messages.useIPAddressDesc}/>}
+                    label={<FormattedMessage {...messages.useIPAddress} />}
+                    helpText={<FormattedMessage {...messages.useIPAddressDesc} />}
                     value={this.state.UseIPAddress}
                     onChange={this.overrideHandleChange}
                     setByEnv={this.isSetByEnv('ClusterSettings.UseIPAddress')}
@@ -244,8 +269,8 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
                 />
                 <BooleanSetting
                     id='EnableGossipEncryption'
-                    label={<FormattedMessage {...messages.enableGossipEncryption}/>}
-                    helpText={<FormattedMessage {...messages.enableGossipEncryptionDesc}/>}
+                    label={<FormattedMessage {...messages.enableGossipEncryption} />}
+                    helpText={<FormattedMessage {...messages.enableGossipEncryptionDesc} />}
                     value={this.state.EnableGossipEncryption}
                     onChange={this.overrideHandleChange}
                     setByEnv={this.isSetByEnv('ClusterSettings.EnableGossipEncryption')}
@@ -253,8 +278,8 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
                 />
                 <BooleanSetting
                     id='EnableGossipCompression'
-                    label={<FormattedMessage {...messages.enableGossipCompression}/>}
-                    helpText={<FormattedMessage {...messages.enableGossipCompressionDesc}/>}
+                    label={<FormattedMessage {...messages.enableGossipCompression} />}
+                    helpText={<FormattedMessage {...messages.enableGossipCompressionDesc} />}
                     value={this.state.EnableGossipCompression}
                     onChange={this.overrideHandleChange}
                     setByEnv={this.isSetByEnv('ClusterSettings.EnableGossipCompression')}
@@ -262,9 +287,9 @@ export default class ClusterSettings extends OLDAdminSettings<Props, State> {
                 />
                 <TextSetting
                     id='GossipPort'
-                    label={<FormattedMessage {...messages.gossipPort}/>}
+                    label={<FormattedMessage {...messages.gossipPort} />}
                     placeholder={defineMessage({id: 'admin.cluster.GossipPortEx', defaultMessage: 'E.g.: "8074"'})}
-                    helpText={<FormattedMessage {...messages.gossipPortDesc}/>}
+                    helpText={<FormattedMessage {...messages.gossipPortDesc} />}
                     value={this.state.GossipPort}
                     onChange={this.overrideHandleChange}
                     setByEnv={this.isSetByEnv('ClusterSettings.GossipPort')}

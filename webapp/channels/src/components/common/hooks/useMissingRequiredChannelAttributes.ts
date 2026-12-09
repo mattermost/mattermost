@@ -60,12 +60,7 @@ const IDLE: RequestState = {channelId: '', status: 'loaded', missing: []};
 
 // RECEIVED_PROPERTY_VALUES only merges, so a cached value for a field the
 // server now omits must be dropped explicitly.
-function dropOmittedValues(
-    dispatch: Dispatch,
-    channelId: string,
-    requiredFields: PropertyField[],
-    values: Array<PropertyValue<unknown>> | undefined,
-) {
+function dropOmittedValues(dispatch: Dispatch, channelId: string, requiredFields: PropertyField[], values: Array<PropertyValue<unknown>> | undefined) {
     const returnedFieldIds = new Set((values ?? []).map((v) => v.field_id));
     for (const field of requiredFields) {
         if (!returnedFieldIds.has(field.id)) {
@@ -78,7 +73,6 @@ function dropOmittedValues(
 }
 
 export type MissingRequiredChannelAttributesOptions = {
-
     /**
      * Read the channel's values from the store when they have already been
      * loaded, and fetch them once otherwise. The default is a fresh fetch on
@@ -93,10 +87,7 @@ export type MissingRequiredChannelAttributesOptions = {
     skip?: boolean;
 };
 
-export function missingRequiredFields(
-    fields: PropertyField[],
-    values: Array<PropertyValue<unknown>> | undefined,
-): PropertyField[] {
+export function missingRequiredFields(fields: PropertyField[], values: Array<PropertyValue<unknown>> | undefined): PropertyField[] {
     return fields.filter((field) => {
         if (!isPropertyFieldRequired(field)) {
             return false;
@@ -131,7 +122,11 @@ export default function useMissingRequiredChannelAttributes(
 
     // The indicators have nothing to show while Required is off, so they must not
     // be what fetches the field definitions.
-    const {enabled: attributesEnabled, loading: fieldsLoading, fields} = useChannelAttributes({
+    const {
+        enabled: attributesEnabled,
+        loading: fieldsLoading,
+        fields,
+    } = useChannelAttributes({
         reuseLoadedFields: preferStore,
         skip: skip || (preferStore && !requiredEnforced),
     });
@@ -163,17 +158,20 @@ export default function useMissingRequiredChannelAttributes(
         inFlightChannelId.current = channelId;
         setRequest({channelId, status: 'loading', missing: []});
 
-        fetchValuesOnce(dispatch, channelId, () => dispatch(fetchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId))).then((result) => {
-            dropOmittedValues(dispatch, channelId, requiredFields, result.data);
-            setRequest({channelId, status: 'loaded', missing: []});
-        }).catch(() => {
-            // Fail open -- see doc comment above.
-            setRequest({channelId, status: 'failed', missing: []});
-        }).finally(() => {
-            if (inFlightChannelId.current === channelId) {
-                inFlightChannelId.current = null;
-            }
-        });
+        fetchValuesOnce(dispatch, channelId, () => dispatch(fetchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId)))
+            .then((result) => {
+                dropOmittedValues(dispatch, channelId, requiredFields, result.data);
+                setRequest({channelId, status: 'loaded', missing: []});
+            })
+            .catch(() => {
+                // Fail open -- see doc comment above.
+                setRequest({channelId, status: 'failed', missing: []});
+            })
+            .finally(() => {
+                if (inFlightChannelId.current === channelId) {
+                    inFlightChannelId.current = null;
+                }
+            });
 
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [preferStore, active, loadedInStore, channelId]);
@@ -194,22 +192,24 @@ export default function useMissingRequiredChannelAttributes(
         let current = true;
         setRequest({channelId, status: 'loading', missing: []});
 
-        dispatch(fetchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId)).then((result) => {
-            if (!current) {
-                return;
-            }
-            const values = result.data;
+        dispatch(fetchPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, channelId))
+            .then((result) => {
+                if (!current) {
+                    return;
+                }
+                const values = result.data;
 
-            dropOmittedValues(dispatch, channelId, requiredFields, values);
-            setRequest({channelId, status: 'loaded', missing: missingRequiredFields(requiredFields, values)});
-        }).catch(() => {
-            if (!current) {
-                return;
-            }
+                dropOmittedValues(dispatch, channelId, requiredFields, values);
+                setRequest({channelId, status: 'loaded', missing: missingRequiredFields(requiredFields, values)});
+            })
+            .catch(() => {
+                if (!current) {
+                    return;
+                }
 
-            // Fail open -- see doc comment above.
-            setRequest({channelId, status: 'failed', missing: []});
-        });
+                // Fail open -- see doc comment above.
+                setRequest({channelId, status: 'failed', missing: []});
+            });
 
         return () => {
             current = false;
@@ -218,9 +218,10 @@ export default function useMissingRequiredChannelAttributes(
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [enabled, channelId, requiredFieldsKey, preferStore]);
 
-    const storeMissing = useMemo(() => (
-        preferStore && active && loadedInStore ? missingRequiredFields(requiredFields, storeValues) : EMPTY_MISSING
-    ), [preferStore, active, loadedInStore, requiredFields, storeValues]);
+    const storeMissing = useMemo(
+        () => (preferStore && active && loadedInStore ? missingRequiredFields(requiredFields, storeValues) : EMPTY_MISSING),
+        [preferStore, active, loadedInStore, requiredFields, storeValues],
+    );
 
     if (preferStore) {
         const failed = request.channelId === channelId && request.status === 'failed';

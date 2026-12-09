@@ -58,38 +58,41 @@ const StarterLeftPanel: React.FC<StarterEditionProps> = ({
                     defaultMessage='Free'
                 />
             </div>
-            <div className='currentPlanLegend'>
-                {currentPlan}
-            </div>
+            <div className='currentPlanLegend'>{currentPlan}</div>
             <div className='subtitle'>
                 <FormattedMessage
                     id='admin.license.freeEdition.subtitle'
                     defaultMessage='Purchase Professional or Enterprise to unlock enterprise features.'
                 />
             </div>
-            <hr/>
+            <hr />
             <div className='content'>
-                {upgradedFromTE ? <>
+                {upgradedFromTE ? (
+                    <>
+                        <p>
+                            {'When using Mattermost Enterprise Edition, the software is offered under a commercial license. See '}
+                            <a
+                                role='button'
+                                onClick={openEELicenseModal}
+                                className='openEELicenseModal'
+                            >
+                                {'here'}
+                            </a>
+                            {' for "Enterprise Edition License" for details. '}
+                            {'See NOTICE.txt for information about open source software used in the system.'}
+                        </p>
+                    </>
+                ) : (
                     <p>
-                        {'When using Mattermost Enterprise Edition, the software is offered under a commercial license. See '}
-                        <a
-                            role='button'
-                            onClick={openEELicenseModal}
-                            className='openEELicenseModal'
-                        >
-                            {'here'}
-                        </a>
-                        {' for "Enterprise Edition License" for details. '}
-                        {'See NOTICE.txt for information about open source software used in the system.'}
+                        {
+                            'This software is offered under a commercial license.\n\nSee ENTERPRISE-EDITION-LICENSE.txt in your root install directory for details. See NOTICE.txt for information about open source software used in this system.'
+                        }
                     </p>
-                </> : <p>
-                    {'This software is offered under a commercial license.\n\nSee ENTERPRISE-EDITION-LICENSE.txt in your root install directory for details. See NOTICE.txt for information about open source software used in this system.'}
-                </p>
-                }
+                )}
             </div>
             <div className='licenseInformation'>
                 <div className='licenseKeyTitle'>
-                    <FormattedMessage {...messages.key}/>
+                    <FormattedMessage {...messages.key} />
                 </div>
                 <div className='uploadButtons'>
                     <Button

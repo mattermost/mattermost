@@ -33,7 +33,7 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
     };
 
     test('should render', () => {
-        renderWithContext(<EmailNotificationSetting {...requiredProps}/>);
+        renderWithContext(<EmailNotificationSetting {...requiredProps} />);
         expect(document.getElementById('emailNotificationImmediately')).toBeInTheDocument();
         expect(document.getElementById('emailNotificationNever')).toBeInTheDocument();
         expect(document.getElementById('emailNotificationMinutes')).not.toBeInTheDocument();
@@ -45,13 +45,13 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
             ...requiredProps,
             enableEmailBatching: true,
         };
-        renderWithContext(<EmailNotificationSetting {...props}/>);
+        renderWithContext(<EmailNotificationSetting {...props} />);
         expect(document.getElementById('emailNotificationMinutes')).toBeInTheDocument();
         expect(document.getElementById('emailNotificationHour')).toBeInTheDocument();
     });
 
     test('should pass handleChange', async () => {
-        renderWithContext(<EmailNotificationSetting {...requiredProps}/>);
+        renderWithContext(<EmailNotificationSetting {...requiredProps} />);
 
         await userEvent.click(document.getElementById('emailNotificationImmediately')!);
 
@@ -69,7 +69,7 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
             actions: {savePreferences: newSavePreference},
         };
 
-        renderWithContext(<EmailNotificationSetting {...props}/>);
+        renderWithContext(<EmailNotificationSetting {...props} />);
 
         // Submit with default state (never)
         await userEvent.click(screen.getByText('Save'));
@@ -90,12 +90,14 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
             expect(newOnSubmit).toHaveBeenCalledTimes(2);
         });
 
-        const expectedPref = [{
-            category: 'notifications',
-            name: 'email_interval',
-            user_id: 'current_user_id',
-            value: newInterval.toString(),
-        }];
+        const expectedPref = [
+            {
+                category: 'notifications',
+                name: 'email_interval',
+                user_id: 'current_user_id',
+                value: newInterval.toString(),
+            },
+        ];
 
         expect(newSavePreference).toHaveBeenCalledTimes(1);
         expect(newSavePreference).toHaveBeenCalledWith('current_user_id', expectedPref);
@@ -105,7 +107,7 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
         const newUpdateSection = jest.fn();
         const newOnCancel = jest.fn();
         const props = {...requiredProps, updateSection: newUpdateSection, onCancel: newOnCancel};
-        renderWithContext(<EmailNotificationSetting {...props}/>);
+        renderWithContext(<EmailNotificationSetting {...props} />);
 
         // Click Cancel to trigger handleUpdateSection without section arg
         await userEvent.click(screen.getByText('Cancel'));
@@ -115,7 +117,7 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
     });
 
     test('should derived state from props', () => {
-        const {container, rerender} = renderWithContext(<EmailNotificationSetting {...requiredProps}/>);
+        const {container, rerender} = renderWithContext(<EmailNotificationSetting {...requiredProps} />);
 
         // Verify initial render matches props
         expect(container).toBeTruthy();
@@ -129,7 +131,7 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
             sendEmailNotifications: true,
         };
 
-        rerender(<EmailNotificationSetting {...nextProps}/>);
+        rerender(<EmailNotificationSetting {...nextProps} />);
         expect(container).toBeTruthy();
 
         // Rerender again with updated props
@@ -139,7 +141,7 @@ describe('components/user_settings/notifications/EmailNotificationSetting', () =
             emailInterval: Preferences.INTERVAL_FIFTEEN_MINUTES,
         };
 
-        rerender(<EmailNotificationSetting {...updatedProps}/>);
+        rerender(<EmailNotificationSetting {...updatedProps} />);
         expect(container).toBeTruthy();
     });
 });

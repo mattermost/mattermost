@@ -16,9 +16,7 @@ const reloadPage = () => {
     window.location.reload();
 };
 
-const VersionBar = ({
-    buildHash,
-}: Props) => {
+const VersionBar = ({buildHash}: Props) => {
     const [buildHashOnAppLoad, setBuildHashOnAppLoad] = useState<string | undefined>(buildHash);
 
     useEffect(() => {

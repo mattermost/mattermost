@@ -9,7 +9,7 @@ import {TestHelper} from 'utils/test_helper';
 import AtMentionSuggestion from './at_mention_suggestion';
 import type {Item} from './at_mention_suggestion';
 
-jest.mock('components/custom_status/custom_status_emoji', () => () => <div/>);
+jest.mock('components/custom_status/custom_status_emoji', () => () => <div />);
 
 describe('at mention suggestion', () => {
     const userid1 = {
@@ -66,7 +66,7 @@ describe('at mention suggestion', () => {
     describe('accessible text', () => {
         const testCases = [
             {
-                name: 'at-mention suggestions should be labeled with the user\'s username and described with other names',
+                name: "at-mention suggestions should be labeled with the user's username and described with other names",
                 term: '@test-user',
                 item: {...TestHelper.getUserMock({username: 'test-user', first_name: 'First', last_name: 'Last', nickname: 'Nickname'})},
                 expectedLabel: '@test-user',

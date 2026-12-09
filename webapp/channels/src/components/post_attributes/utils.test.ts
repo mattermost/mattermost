@@ -261,11 +261,7 @@ describe('isFieldValueVisible', () => {
 
 describe('allocateChipBudget', () => {
     it('shows the first attributes up to the budget and counts the rest as overflow', () => {
-        const attributes = [
-            visible(makeField({id: 'a'}), 'SECRET'),
-            visible(makeField({id: 'b'}), 'INTERNAL'),
-            visible(makeField({id: 'c'}), 'Execution'),
-        ];
+        const attributes = [visible(makeField({id: 'a'}), 'SECRET'), visible(makeField({id: 'b'}), 'INTERNAL'), visible(makeField({id: 'c'}), 'Execution')];
 
         const {shown, overflow} = allocateChipBudget(attributes, 2);
 
@@ -278,7 +274,10 @@ describe('allocateChipBudget', () => {
     it('counts attributes, not values: a five-value multiselect among four attributes at a budget of 2 overflows 2', () => {
         const five = Array.from({length: 5}, (_, index) => ({id: `opt_${index}`, name: `OPT_${index}`}));
         const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect', attrs: {options: five}}), five.map((option) => option.id)),
+            visible(
+                makeField({id: 'a', type: 'multiselect', attrs: {options: five}}),
+                five.map((option) => option.id),
+            ),
             visible(makeField({id: 'b'}), 'INTERNAL'),
             visible(makeField({id: 'c'}), 'RESTRICTED'),
             visible(makeField({id: 'd'}), 'Execution'),
@@ -293,7 +292,10 @@ describe('allocateChipBudget', () => {
     it('a post with three attributes, the first a five-value multiselect, overflows 1 at a budget of 2', () => {
         const five = Array.from({length: 5}, (_, index) => ({id: `opt_${index}`, name: `OPT_${index}`}));
         const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect', attrs: {options: five}}), five.map((option) => option.id)),
+            visible(
+                makeField({id: 'a', type: 'multiselect', attrs: {options: five}}),
+                five.map((option) => option.id),
+            ),
             visible(makeField({id: 'b'}), 'INTERNAL'),
             visible(makeField({id: 'c'}), 'RESTRICTED'),
         ];
@@ -342,10 +344,7 @@ describe('allocateChipBudget', () => {
     // The row keeps the field order: a later attribute never takes the place of
     // an earlier one.
     it('keeps the order of the attributes', () => {
-        const attributes = [
-            visible(makeField({id: 'a', type: 'multiselect'}), ['SECRET', 'INTERNAL']),
-            visible(makeField({id: 'b'}), 'Execution'),
-        ];
+        const attributes = [visible(makeField({id: 'a', type: 'multiselect'}), ['SECRET', 'INTERNAL']), visible(makeField({id: 'b'}), 'Execution')];
 
         const {shown, overflow} = allocateChipBudget(attributes, 1);
 
@@ -355,14 +354,7 @@ describe('allocateChipBudget', () => {
 });
 
 describe('hasValueControl', () => {
-    it.each([
-        'select',
-        'rank',
-        'multiselect',
-        'text',
-        'user',
-        'multiuser',
-    ])('has a control for %s', (type) => {
+    it.each(['select', 'rank', 'multiselect', 'text', 'user', 'multiuser'])('has a control for %s', (type) => {
         expect(hasValueControl(makeField({type: type as FieldType}))).toBe(true);
     });
 
@@ -393,10 +385,7 @@ describe('useModalAttributes', () => {
      * that is every caller but the modal.
      */
     it('with nothing added, returns what an explicitly empty set returns, stably', () => {
-        const fields = [
-            makeField({id: 'set', name: 'set'}),
-            makeField({id: 'unset', name: 'unset'}),
-        ];
+        const fields = [makeField({id: 'set', name: 'set'}), makeField({id: 'unset', name: 'unset'})];
         const values = [makeValue('SECRET', 'set')];
 
         const implicit = renderHook(() => useModalAttributes(fields, values));
@@ -414,10 +403,7 @@ describe('useModalAttributes', () => {
     // can appear *above* the button that added it. The fixture sorts the added
     // field first on purpose: appending would pass a fixture that sorted it last.
     it('gives an added field a row with no value, in field order', () => {
-        const fields = [
-            makeField({id: 'added', name: 'added'}),
-            makeField({id: 'set', name: 'set'}),
-        ];
+        const fields = [makeField({id: 'added', name: 'added'}), makeField({id: 'set', name: 'set'})];
         const values = [makeValue('SECRET', 'set')];
 
         const {result} = renderHook(() => useModalAttributes(fields, values, new Set(['added'])));

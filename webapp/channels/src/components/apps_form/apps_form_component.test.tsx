@@ -72,11 +72,7 @@ describe('AppsFormComponent', () => {
     };
 
     test('should render form with title, header, fields and initial values', () => {
-        renderWithContext(
-            <AppsForm
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<AppsForm {...baseProps} />);
 
         // Verify key form elements are rendered
         expect(screen.getByText('Title')).toBeInTheDocument();
@@ -100,11 +96,7 @@ describe('AppsFormComponent', () => {
             },
         };
 
-        renderWithContext(
-            <AppsForm
-                {...props}
-            />,
-        );
+        renderWithContext(<AppsForm {...props} />);
 
         const submitButton = screen.getByRole('button', {name: /submit/i});
         await userEvent.click(submitButton);
@@ -133,7 +125,7 @@ describe('AppsFormComponent', () => {
                     }),
                 },
             };
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -144,7 +136,7 @@ describe('AppsFormComponent', () => {
         });
 
         test('should not appear when submit does not return an error', async () => {
-            renderWithContext(<AppsForm {...baseProps}/>);
+            renderWithContext(<AppsForm {...baseProps} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -184,7 +176,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Verify the selected option is displayed
             expect(screen.getByText('Option3')).toBeInTheDocument();
@@ -212,7 +204,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Find and click submit button
             const submitButton = screen.getByRole('button', {name: /submit/i});
@@ -246,7 +238,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Find and click submit button
             const submitButton = screen.getByRole('button', {name: /submit/i});
@@ -273,7 +265,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Submit the form successfully
             const submitButton = screen.getByRole('button', {name: /submit/i});
@@ -308,7 +300,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Verify form renders with lookup functionality
             expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
@@ -330,7 +322,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Verify form renders with error handling configured
             expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
@@ -338,7 +330,7 @@ describe('AppsFormComponent', () => {
         });
 
         test('should render form without lookup fields', () => {
-            renderWithContext(<AppsForm {...baseProps}/>);
+            renderWithContext(<AppsForm {...baseProps} />);
 
             // Verify form renders without errors
             expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
@@ -359,7 +351,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Verify form renders with proper error handling
             expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
@@ -369,7 +361,7 @@ describe('AppsFormComponent', () => {
 
     describe('Modal vs Embedded Rendering', () => {
         test('should render as modal by default', () => {
-            renderWithContext(<AppsForm {...baseProps}/>);
+            renderWithContext(<AppsForm {...baseProps} />);
 
             // Modal should be rendered (look for modal-specific elements)
             expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -381,7 +373,7 @@ describe('AppsFormComponent', () => {
                 isEmbedded: true,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Embedded form should not have modal wrapper
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -411,7 +403,7 @@ describe('AppsFormComponent', () => {
                 form: formWithCustomButtons,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Verify form renders with custom submit buttons (Save and multiple Cancel buttons)
             expect(screen.getByRole('button', {name: /save/i})).toBeInTheDocument();
@@ -432,7 +424,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -468,7 +460,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             await userEvent.click(screen.getByRole('button', {name: 'Discard'}));
 
@@ -504,7 +496,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Implicit form submission clicks the first submit button, so the hidden
             // select gets that option's value rather than failing validation.
@@ -536,10 +528,10 @@ describe('AppsFormComponent', () => {
                 form: newForm,
             };
 
-            const {rerender} = renderWithContext(<AppsForm {...baseProps}/>);
+            const {rerender} = renderWithContext(<AppsForm {...baseProps} />);
 
             // Re-render with new form
-            rerender(<AppsForm {...newProps}/>);
+            rerender(<AppsForm {...newProps} />);
 
             // Verify new form content is displayed
             expect(screen.getByDisplayValue('new value')).toBeInTheDocument();
@@ -547,13 +539,13 @@ describe('AppsFormComponent', () => {
         });
 
         test('should not update state if form has not changed', () => {
-            const {rerender} = renderWithContext(<AppsForm {...baseProps}/>);
+            const {rerender} = renderWithContext(<AppsForm {...baseProps} />);
 
             // Initial form content should be present
             expect(screen.getByDisplayValue('initial text')).toBeInTheDocument();
 
             // Re-render with same form
-            rerender(<AppsForm {...baseProps}/>);
+            rerender(<AppsForm {...baseProps} />);
 
             // Content should remain the same
             expect(screen.getByDisplayValue('initial text')).toBeInTheDocument();
@@ -580,7 +572,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -605,7 +597,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -630,7 +622,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -641,7 +633,7 @@ describe('AppsFormComponent', () => {
         });
 
         test('should handle missing field during onChange', () => {
-            renderWithContext(<AppsForm {...baseProps}/>);
+            renderWithContext(<AppsForm {...baseProps} />);
 
             // Form should render without errors even with missing field handling
             expect(screen.getByDisplayValue('initial text')).toBeInTheDocument();
@@ -688,7 +680,7 @@ describe('AppsFormComponent', () => {
                 form: formWithComplexFields,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Verify that text field shows its initial value
             expect(screen.getByDisplayValue('initial text value')).toBeInTheDocument();
@@ -733,14 +725,14 @@ describe('AppsFormComponent', () => {
                 form: initialForm,
             };
 
-            const {rerender} = renderWithContext(<AppsForm {...props}/>);
+            const {rerender} = renderWithContext(<AppsForm {...props} />);
 
             // Verify initial state
             expect(screen.getByDisplayValue('initial value')).toBeInTheDocument();
             expect(screen.getByText('Initial Form')).toBeInTheDocument();
 
             // Update the form prop
-            rerender(<AppsForm {...{...props, form: updatedForm}}/>);
+            rerender(<AppsForm {...{...props, form: updatedForm}} />);
 
             // Verify state updated
             expect(screen.getByDisplayValue('updated value')).toBeInTheDocument();
@@ -750,10 +742,10 @@ describe('AppsFormComponent', () => {
         test('should not update state when form prop is the same object', () => {
             const sameForm = baseProps.form;
 
-            const {rerender} = renderWithContext(<AppsForm {...baseProps}/>);
+            const {rerender} = renderWithContext(<AppsForm {...baseProps} />);
 
             // Re-render with the same form object
-            rerender(<AppsForm {...{...baseProps, form: sameForm}}/>);
+            rerender(<AppsForm {...{...baseProps, form: sameForm}} />);
 
             // Form should still render correctly
             expect(screen.getByDisplayValue('initial text')).toBeInTheDocument();
@@ -782,7 +774,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -814,7 +806,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -845,7 +837,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -885,7 +877,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
 
@@ -936,7 +928,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -974,7 +966,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const submitButton = screen.getByRole('button', {name: /submit/i});
             await userEvent.click(submitButton);
@@ -1027,7 +1019,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Form should render with refresh capability
             expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
@@ -1052,9 +1044,7 @@ describe('AppsFormComponent', () => {
                         name: 'refresh_field',
                         type: 'static_select',
                         refresh: true,
-                        options: [
-                            {label: 'Option 1', value: 'opt1'},
-                        ],
+                        options: [{label: 'Option 1', value: 'opt1'}],
                         is_required: false,
                     },
                 ],
@@ -1069,7 +1059,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Form should render and handle refresh errors
             expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
@@ -1089,9 +1079,7 @@ describe('AppsFormComponent', () => {
                         name: 'refresh_field',
                         type: 'static_select',
                         refresh: true,
-                        options: [
-                            {label: 'Option 1', value: 'opt1'},
-                        ],
+                        options: [{label: 'Option 1', value: 'opt1'}],
                         is_required: false,
                     },
                 ],
@@ -1106,7 +1094,7 @@ describe('AppsFormComponent', () => {
                 },
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Form should render and handle unexpected response types
             expect(screen.getByRole('button', {name: /submit/i})).toBeInTheDocument();
@@ -1125,7 +1113,7 @@ describe('AppsFormComponent', () => {
                 form: formWithHeader,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should render header content
             expect(screen.getByText('Bold header')).toBeInTheDocument();
@@ -1142,7 +1130,7 @@ describe('AppsFormComponent', () => {
                 form: formWithoutHeader,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should still render the form
             expect(screen.getByText('Title')).toBeInTheDocument();
@@ -1160,7 +1148,7 @@ describe('AppsFormComponent', () => {
                 form: formWithIcon,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should render icon
             const icon = screen.getByAltText('modal title icon');
@@ -1179,7 +1167,7 @@ describe('AppsFormComponent', () => {
                 form: formWithoutIcon,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should not render icon
             expect(screen.queryByAltText('modal title icon')).not.toBeInTheDocument();
@@ -1196,7 +1184,7 @@ describe('AppsFormComponent', () => {
                 onHide: mockOnHide,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             const cancelButton = screen.getByRole('button', {name: /cancel/i});
             await userEvent.click(cancelButton);
@@ -1212,7 +1200,7 @@ describe('AppsFormComponent', () => {
 
             // Should not throw error
             expect(() => {
-                renderWithContext(<AppsForm {...props}/>);
+                renderWithContext(<AppsForm {...props} />);
             }).not.toThrow();
 
             const cancelButton = screen.getByRole('button', {name: /cancel/i});
@@ -1232,7 +1220,7 @@ describe('AppsFormComponent', () => {
                 form: formWithSubmitOnCancel,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should render cancel button correctly
             const cancelButton = screen.getByRole('button', {name: /cancel/i});
@@ -1274,7 +1262,7 @@ describe('AppsFormComponent', () => {
                 form: formWithSubmitButtons,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should render regular field
             expect(screen.getByDisplayValue('regular value')).toBeInTheDocument();
@@ -1298,7 +1286,7 @@ describe('AppsFormComponent', () => {
                 form: formWithoutFields,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should still render title and submit button
             expect(screen.getByText('Title')).toBeInTheDocument();
@@ -1316,7 +1304,7 @@ describe('AppsFormComponent', () => {
                 form: formWithEmptyFields,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should still render title and submit button
             expect(screen.getByText('Title')).toBeInTheDocument();
@@ -1336,7 +1324,7 @@ describe('AppsFormComponent', () => {
                 form: formWithCustomSubmitLabel,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should render custom submit button text
             expect(screen.getByRole('button', {name: /custom submit text/i})).toBeInTheDocument();
@@ -1353,7 +1341,7 @@ describe('AppsFormComponent', () => {
                 form: formWithoutSubmitLabel,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should render default submit button text
             expect(screen.getByRole('button', {name: /^submit$/i})).toBeInTheDocument();
@@ -1382,7 +1370,7 @@ describe('AppsFormComponent', () => {
                 form: formWithBothSubmitOptions,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should render custom submit buttons, not the submit_label
             expect(screen.getByRole('button', {name: /custom action/i})).toBeInTheDocument();
@@ -1410,7 +1398,7 @@ describe('AppsFormComponent', () => {
                 form: formWithRequiredField,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Field validation happens during initialization but doesn't block rendering
             expect(screen.getByText(/Required Field/)).toBeInTheDocument();
@@ -1439,7 +1427,7 @@ describe('AppsFormComponent', () => {
                 form: formWithDateTimeField,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // DateTime field should render with validation applied
             expect(screen.getByText('Meeting Time')).toBeInTheDocument();
@@ -1468,7 +1456,7 @@ describe('AppsFormComponent', () => {
             };
 
             // Should not throw error, validation is non-blocking
-            expect(() => renderWithContext(<AppsForm {...props}/>)).not.toThrow();
+            expect(() => renderWithContext(<AppsForm {...props} />)).not.toThrow();
             expect(screen.getByText('Invalid Field')).toBeInTheDocument();
             consoleSpy.mockRestore();
         });
@@ -1492,7 +1480,7 @@ describe('AppsFormComponent', () => {
                 form: formWithRequiredDateTime,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Required datetime field should be present and initialized
             expect(screen.getByText('Required DateTime')).toBeInTheDocument();
@@ -1522,7 +1510,7 @@ describe('AppsFormComponent', () => {
                 };
 
                 // Should not throw error for valid divisors
-                expect(() => renderWithContext(<AppsForm {...props}/>)).not.toThrow();
+                expect(() => renderWithContext(<AppsForm {...props} />)).not.toThrow();
             });
         });
 
@@ -1548,13 +1536,15 @@ describe('AppsFormComponent', () => {
                     form: formWithInvalidInterval,
                 };
 
-                renderWithContext(<AppsForm {...props}/>);
+                renderWithContext(<AppsForm {...props} />);
 
                 // Should log warning for invalid divisors
                 expect(consoleSpy).toHaveBeenCalledWith(
                     'AppForm field validation errors:',
                     expect.arrayContaining([
-                        expect.stringContaining(`time_interval must be a divisor of 1440 (24 hours * 60 minutes) to create valid time intervals, got ${interval}`),
+                        expect.stringContaining(
+                            `time_interval must be a divisor of 1440 (24 hours * 60 minutes) to create valid time intervals, got ${interval}`,
+                        ),
                     ]),
                 );
 
@@ -1586,14 +1576,12 @@ describe('AppsFormComponent', () => {
                     form: formWithOutOfRangeInterval,
                 };
 
-                renderWithContext(<AppsForm {...props}/>);
+                renderWithContext(<AppsForm {...props} />);
 
                 // Should log warning for out of range values
                 expect(consoleSpy).toHaveBeenCalledWith(
                     'AppForm field validation errors:',
-                    expect.arrayContaining([
-                        expect.stringContaining('time_interval must be a positive number between 1 and 1440 minutes'),
-                    ]),
+                    expect.arrayContaining([expect.stringContaining('time_interval must be a positive number between 1 and 1440 minutes')]),
                 );
 
                 consoleSpy.mockClear();
@@ -1624,15 +1612,13 @@ describe('AppsFormComponent', () => {
                     form: formWithNonNumericInterval,
                 };
 
-                renderWithContext(<AppsForm {...props}/>);
+                renderWithContext(<AppsForm {...props} />);
 
                 // Should log warning for non-numeric values (unless undefined)
                 if (interval !== undefined) {
                     expect(consoleSpy).toHaveBeenCalledWith(
                         'AppForm field validation errors:',
-                        expect.arrayContaining([
-                            expect.stringContaining('time_interval must be a positive number between 1 and 1440 minutes'),
-                        ]),
+                        expect.arrayContaining([expect.stringContaining('time_interval must be a positive number between 1 and 1440 minutes')]),
                     );
                 }
 
@@ -1668,7 +1654,7 @@ describe('AppsFormComponent', () => {
                 form: formWithNonDateTimeField,
             };
 
-            renderWithContext(<AppsForm {...props}/>);
+            renderWithContext(<AppsForm {...props} />);
 
             // Should not log warnings for non-datetime fields
             expect(consoleSpy).not.toHaveBeenCalled();
@@ -1693,7 +1679,7 @@ describe('AppsFormComponent', () => {
                 ],
             };
 
-            renderWithContext(<AppsForm {...{...baseProps, form}}/>);
+            renderWithContext(<AppsForm {...{...baseProps, form}} />);
 
             expect(consoleSpy).toHaveBeenCalledWith(
                 'AppForm field validation errors:',
@@ -1723,7 +1709,7 @@ describe('AppsFormComponent', () => {
                 ],
             };
 
-            renderWithContext(<AppsForm {...{...baseProps, form}}/>);
+            renderWithContext(<AppsForm {...{...baseProps, form}} />);
 
             expect(consoleSpy).toHaveBeenCalledWith(
                 'AppForm field validation errors:',
@@ -1754,13 +1740,11 @@ describe('AppsFormComponent', () => {
                 ],
             };
 
-            renderWithContext(<AppsForm {...{...baseProps, form}}/>);
+            renderWithContext(<AppsForm {...{...baseProps, form}} />);
 
             expect(consoleSpy).toHaveBeenCalledWith(
                 'AppForm field validation errors:',
-                expect.arrayContaining([
-                    expect.stringContaining('min_date cannot be after max_date'),
-                ]),
+                expect.arrayContaining([expect.stringContaining('min_date cannot be after max_date')]),
             );
 
             consoleSpy.mockRestore();
@@ -1992,8 +1976,8 @@ describe('AppsFormComponent', () => {
                 refreshNonce: nonce,
                 actions: {...baseProps.actions, ...extra?.actions, refreshForm: containerRefreshForm},
             });
-            const view = renderWithContext(<AppsForm {...buildProps()}/>);
-            rerenderForm = () => view.rerender(<AppsForm {...buildProps()}/>);
+            const view = renderWithContext(<AppsForm {...buildProps()} />);
+            rerenderForm = () => view.rerender(<AppsForm {...buildProps()} />);
 
             const bump = (next: number) => {
                 nonce = next;
@@ -2007,9 +1991,7 @@ describe('AppsFormComponent', () => {
         };
 
         test('should re-apply user-entered values and show server values for untouched fields after refresh', async () => {
-            const refreshForm = jest.fn().mockResolvedValue(
-                formResponse([textField('text_a', 'refreshed a'), textField('text_b', 'refreshed b')]),
-            );
+            const refreshForm = jest.fn().mockResolvedValue(formResponse([textField('text_a', 'refreshed a'), textField('text_b', 'refreshed b')]));
             const {bump} = renderForm(refreshForm);
 
             await userEvent.clear(screen.getByDisplayValue('server a'));
@@ -2029,10 +2011,14 @@ describe('AppsFormComponent', () => {
 
         test('should not re-apply a user value to a field that became an action button', async () => {
             const submit = jest.fn().mockResolvedValue({data: {type: 'ok'}});
-            const refreshForm = jest.fn().mockResolvedValue(formResponse([
-                {name: 'text_a', type: 'action_button', label: 'Go', action_button_url: 'https://example.com/a'},
-                textField('text_b', 'refreshed b'),
-            ]));
+            const refreshForm = jest
+                .fn()
+                .mockResolvedValue(
+                    formResponse([
+                        {name: 'text_a', type: 'action_button', label: 'Go', action_button_url: 'https://example.com/a'},
+                        textField('text_b', 'refreshed b'),
+                    ]),
+                );
             const {bump} = renderForm(refreshForm, {actions: {...baseProps.actions, submit}});
 
             await userEvent.type(screen.getByRole('textbox', {name: /text_a/}), 'typed');
@@ -2156,46 +2142,44 @@ describe('AppsFormComponent', () => {
                 };
 
                 test('should drop selections for a removed row', async () => {
-                    const value = await refreshMatrix(
-                        matrixField(['r1', 'r2'], ['c1', 'c2']),
-                        matrixField(['r1'], ['c1', 'c2']),
-                        ['R1, C1', 'R2, C2'],
-                    );
+                    const value = await refreshMatrix(matrixField(['r1', 'r2'], ['c1', 'c2']), matrixField(['r1'], ['c1', 'c2']), ['R1, C1', 'R2, C2']);
                     expect(value).toEqual(['r1:c1']);
                 });
 
                 test('should drop a removed column and keep the other columns in that row', async () => {
-                    const value = await refreshMatrix(
-                        matrixField(['r1', 'r2'], ['c1', 'c2', 'c3']),
-                        matrixField(['r1', 'r2'], ['c1', 'c3']),
-                        ['R1, C1', 'R1, C2', 'R1, C3', 'R2, C2'],
-                    );
+                    const value = await refreshMatrix(matrixField(['r1', 'r2'], ['c1', 'c2', 'c3']), matrixField(['r1', 'r2'], ['c1', 'c3']), [
+                        'R1, C1',
+                        'R1, C2',
+                        'R1, C3',
+                        'R2, C2',
+                    ]);
                     expect(value).toEqual(['r1:c1,c3']);
                 });
 
                 test('should keep selections when rows and columns are unchanged', async () => {
-                    const value = await refreshMatrix(
-                        matrixField(['r1', 'r2'], ['c1', 'c2']),
-                        matrixField(['r1', 'r2'], ['c1', 'c2']),
-                        ['R1, C1', 'R1, C2', 'R2, C2'],
-                    );
+                    const value = await refreshMatrix(matrixField(['r1', 'r2'], ['c1', 'c2']), matrixField(['r1', 'r2'], ['c1', 'c2']), [
+                        'R1, C1',
+                        'R1, C2',
+                        'R2, C2',
+                    ]);
                     expect(value).toEqual(['r1:c1,c2', 'r2:c2']);
                 });
 
                 test('should drop a row with several columns when the matrix becomes single-select', async () => {
-                    const value = await refreshMatrix(
-                        matrixField(['r1', 'r2'], ['c1', 'c2']),
-                        matrixField(['r1', 'r2'], ['c1', 'c2'], 'single'),
-                        ['R1, C1', 'R1, C2', 'R2, C2'],
-                    );
+                    const value = await refreshMatrix(matrixField(['r1', 'r2'], ['c1', 'c2']), matrixField(['r1', 'r2'], ['c1', 'c2'], 'single'), [
+                        'R1, C1',
+                        'R1, C2',
+                        'R2, C2',
+                    ]);
                     expect(value).toEqual(['r2:c2']);
                 });
 
                 test('should use the server value when a field returns as a matrix after being removed', async () => {
                     const submit = jest.fn().mockResolvedValue({data: {type: 'ok'}});
-                    const refreshForm = jest.fn().
-                        mockResolvedValueOnce(formResponse([textField('text_b', 'refreshed b')])).
-                        mockResolvedValueOnce(formResponse([{...matrixField(['r1'], ['c1']), name: 'text_a', value: ['r1:c1']}]));
+                    const refreshForm = jest
+                        .fn()
+                        .mockResolvedValueOnce(formResponse([textField('text_b', 'refreshed b')]))
+                        .mockResolvedValueOnce(formResponse([{...matrixField(['r1'], ['c1']), name: 'text_a', value: ['r1:c1']}]));
                     const {bump} = renderForm(refreshForm, {actions: {...baseProps.actions, submit}});
 
                     // # Type into text_a, which the first refresh removes
@@ -2220,9 +2204,10 @@ describe('AppsFormComponent', () => {
 
                 test('should not restore a dropped selection when its row returns in a later refresh', async () => {
                     const submit = jest.fn().mockResolvedValue({data: {type: 'ok'}});
-                    const refreshForm = jest.fn().
-                        mockResolvedValueOnce(formResponse([matrixField(['r1'], ['c1', 'c2'])])).
-                        mockResolvedValueOnce(formResponse([matrixField(['r1', 'r2'], ['c1', 'c2'])]));
+                    const refreshForm = jest
+                        .fn()
+                        .mockResolvedValueOnce(formResponse([matrixField(['r1'], ['c1', 'c2'])]))
+                        .mockResolvedValueOnce(formResponse([matrixField(['r1', 'r2'], ['c1', 'c2'])]));
                     const {bump} = renderForm(refreshForm, {
                         form: {...initialForm, fields: [matrixField(['r1', 'r2'], ['c1', 'c2'])]},
                         actions: {...baseProps.actions, submit},
@@ -2252,9 +2237,10 @@ describe('AppsFormComponent', () => {
 
                 test('should not restore selections when a removed matrix returns in a later refresh', async () => {
                     const submit = jest.fn().mockResolvedValue({data: {type: 'ok'}});
-                    const refreshForm = jest.fn().
-                        mockResolvedValueOnce(formResponse([textField('text_b', 'refreshed b')])).
-                        mockResolvedValueOnce(formResponse([matrixField(['r1'], ['c1'])]));
+                    const refreshForm = jest
+                        .fn()
+                        .mockResolvedValueOnce(formResponse([textField('text_b', 'refreshed b')]))
+                        .mockResolvedValueOnce(formResponse([matrixField(['r1'], ['c1'])]));
                     const {bump} = renderForm(refreshForm, {
                         form: {...initialForm, fields: [matrixField(['r1'], ['c1'])]},
                         actions: {...baseProps.actions, submit},
@@ -2286,10 +2272,9 @@ describe('AppsFormComponent', () => {
 
             test('should not re-apply a user value to a field that changed type', async () => {
                 const submit = jest.fn().mockResolvedValue({data: {type: 'ok'}});
-                const refreshForm = jest.fn().mockResolvedValue(formResponse([
-                    {name: 'text_a', type: 'bool', label: 'text_a'},
-                    textField('text_b', 'refreshed b'),
-                ]));
+                const refreshForm = jest
+                    .fn()
+                    .mockResolvedValue(formResponse([{name: 'text_a', type: 'bool', label: 'text_a'}, textField('text_b', 'refreshed b')]));
                 const {bump} = renderForm(refreshForm, {actions: {...baseProps.actions, submit}});
 
                 await userEvent.type(screen.getByRole('textbox', {name: /text_a/}), 'typed');
@@ -2339,9 +2324,7 @@ describe('AppsFormComponent', () => {
         test('should ignore a superseded refresh response', async () => {
             const first = deferred<ReturnType<typeof formResponse>>();
             const second = deferred<ReturnType<typeof formResponse>>();
-            const refreshForm = jest.fn().
-                mockReturnValueOnce(first.promise).
-                mockReturnValueOnce(second.promise);
+            const refreshForm = jest.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
             const {bump} = renderForm(refreshForm);
 
             bump(1);
@@ -2375,9 +2358,7 @@ describe('AppsFormComponent', () => {
             pending.resolve(formResponse([textField('text_a', 'late a'), textField('text_b', 'late b')]));
             await pending.promise;
 
-            const unmountedWarnings = consoleError.mock.calls.filter((args) =>
-                args.some((a) => typeof a === 'string' && a.includes('unmounted')),
-            );
+            const unmountedWarnings = consoleError.mock.calls.filter((args) => args.some((a) => typeof a === 'string' && a.includes('unmounted')));
             expect(unmountedWarnings).toHaveLength(0);
             consoleError.mockRestore();
         });
@@ -2467,12 +2448,13 @@ describe('AppsFormComponent', () => {
         // dialog that predates the field changes width.
         const dialogClassList = () => document.querySelector('.modal-dialog')!.className;
 
-        const renderWithSize = (size?: 'small' | 'medium' | 'large') => renderWithContext(
-            <AppsForm
-                {...baseProps}
-                form={{...baseProps.form, size}}
-            />,
-        );
+        const renderWithSize = (size?: 'small' | 'medium' | 'large') =>
+            renderWithContext(
+                <AppsForm
+                    {...baseProps}
+                    form={{...baseProps.form, size}}
+                />,
+            );
 
         test('adds no width class when size is unset, keeping the historical width', () => {
             renderWithSize();

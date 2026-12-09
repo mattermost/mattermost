@@ -2,10 +2,7 @@
 // See LICENSE.txt for license information.
 
 export {default as HierarchicalValueMenu} from './hierarchical_value_menu';
-export type {
-    GraphFieldRef,
-    HierarchicalValueMenuProps,
-} from './hierarchical_value_menu';
+export type {GraphFieldRef, HierarchicalValueMenuProps} from './hierarchical_value_menu';
 
 export {default as PolicyHierarchicalValues} from './policy_adapter';
 export {emitPolicyIdsToNames, hydratePolicyNamesToIds} from './policy_adapter';

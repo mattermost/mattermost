@@ -7,9 +7,7 @@ import {useIntl} from 'react-intl';
 export default function UnreadAboveIcon(props: React.HTMLAttributes<HTMLSpanElement>) {
     const {formatMessage} = useIntl();
     return (
-        <span
-            {...props}
-        >
+        <span {...props}>
             {/* TODO: should replace transform css to svg */}
             <svg
                 style={{transform: 'scaleY(-1)'}}
@@ -20,7 +18,7 @@ export default function UnreadAboveIcon(props: React.HTMLAttributes<HTMLSpanElem
                 role='img'
                 aria-label={formatMessage({id: 'generic_icons.arrow.up', defaultMessage: 'Up Arrow Icon'})}
             >
-                <path d='M8.696 2H7.184V11L3.062 6.878L2 7.94L7.94 13.88L13.88 7.94L12.818 6.878L8.696 11V2Z'/>
+                <path d='M8.696 2H7.184V11L3.062 6.878L2 7.94L7.94 13.88L13.88 7.94L12.818 6.878L8.696 11V2Z' />
             </svg>
         </span>
     );

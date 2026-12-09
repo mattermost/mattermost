@@ -24,7 +24,6 @@ type ApplySpecificMarkdownOptions = ApplyMarkdownReturnValue & {
 
 export type ApplyLinkMarkdownOptions = ApplySpecificMarkdownOptions & {
     url?: string;
-
 };
 
 export function applyMarkdown(options: ApplyMarkdownOptions): ApplyMarkdownReturnValue {
@@ -54,28 +53,28 @@ export function applyMarkdown(options: ApplyMarkdownOptions): ApplyMarkdownRetur
      * In a strange case where nothing works we throw an error.
      */
     switch (markdownMode) {
-    case 'bold':
-        return applyBoldMarkdown({selectionEnd, selectionStart, message});
-    case 'italic':
-        return applyItalicMarkdown({selectionEnd, selectionStart, message});
-    case 'link':
-        return applyLinkMarkdown({selectionEnd, selectionStart, message});
-    case 'ol':
-        return applyOlMarkdown({selectionEnd, selectionStart, message});
-    case 'ul':
-        delimiter = '- ';
-        return applyMarkdownToSelectedLines({selectionEnd, selectionStart, message, delimiter});
-    case 'heading':
-        delimiter = '### ';
-        return applyMarkdownToSelectedLines({selectionEnd, selectionStart, message, delimiter});
-    case 'quote':
-        delimiter = '> ';
-        return applyMarkdownToSelectedLines({selectionEnd, selectionStart, message, delimiter});
-    case 'strike':
-        delimiter = '~~';
-        return applyMarkdownToSelection({selectionEnd, selectionStart, message, delimiter});
-    case 'code':
-        return applyCodeMarkdown({selectionEnd, selectionStart, message});
+        case 'bold':
+            return applyBoldMarkdown({selectionEnd, selectionStart, message});
+        case 'italic':
+            return applyItalicMarkdown({selectionEnd, selectionStart, message});
+        case 'link':
+            return applyLinkMarkdown({selectionEnd, selectionStart, message});
+        case 'ol':
+            return applyOlMarkdown({selectionEnd, selectionStart, message});
+        case 'ul':
+            delimiter = '- ';
+            return applyMarkdownToSelectedLines({selectionEnd, selectionStart, message, delimiter});
+        case 'heading':
+            delimiter = '### ';
+            return applyMarkdownToSelectedLines({selectionEnd, selectionStart, message, delimiter});
+        case 'quote':
+            delimiter = '> ';
+            return applyMarkdownToSelectedLines({selectionEnd, selectionStart, message, delimiter});
+        case 'strike':
+            delimiter = '~~';
+            return applyMarkdownToSelection({selectionEnd, selectionStart, message, delimiter});
+        case 'code':
+            return applyCodeMarkdown({selectionEnd, selectionStart, message});
     }
 
     throw Error('Unsupported markdown mode: ' + markdownMode);
@@ -130,7 +129,7 @@ const applyOlMarkdown = ({selectionEnd, selectionStart, message}: ApplySpecificM
             return true;
         }
 
-        return linesQuantity === newLinesWithDelimitersQuantity && (/^\d\. /).test(multilineSelection);
+        return linesQuantity === newLinesWithDelimitersQuantity && /^\d\. /.test(multilineSelection);
     };
 
     let newValue: string;
@@ -152,7 +151,7 @@ const applyOlMarkdown = ({selectionEnd, selectionStart, message}: ApplySpecificM
         count += (multilineSelection.match(/\n/g) || []).length;
 
         newStart = Math.max(selectionStart - delimiterLength, 0);
-        newEnd = Math.max(selectionEnd - (delimiterLength * count), 0);
+        newEnd = Math.max(selectionEnd - delimiterLength * count, 0);
     } else {
         let count = 0;
         if (isFirstLineSelected) {
@@ -171,7 +170,7 @@ const applyOlMarkdown = ({selectionEnd, selectionStart, message}: ApplySpecificM
         count += (multilineSelection.match(new RegExp('\\n', 'g')) || []).length;
 
         newStart = selectionStart + delimiterLength;
-        newEnd = selectionEnd + (delimiterLength * count);
+        newEnd = selectionEnd + delimiterLength * count;
     }
 
     return {
@@ -181,12 +180,7 @@ const applyOlMarkdown = ({selectionEnd, selectionStart, message}: ApplySpecificM
     };
 };
 
-export const applyMarkdownToSelectedLines = ({
-    selectionEnd,
-    selectionStart,
-    message,
-    delimiter,
-}: ApplySpecificMarkdownOptions) => {
+export const applyMarkdownToSelectedLines = ({selectionEnd, selectionStart, message, delimiter}: ApplySpecificMarkdownOptions) => {
     if (!delimiter) {
         /**
          * in case no delimiter is set return the values without changing anything
@@ -217,8 +211,7 @@ export const applyMarkdownToSelectedLines = ({
 
     const getHasCurrentMarkdown = (): boolean => {
         const linesQuantity = (multilineSelection.match(/\n/g) || []).length;
-        const newLinesWithDelimitersQuantity = (multilineSelection.match(new RegExp(`\n${delimiter}`, 'g')) || []).
-            length;
+        const newLinesWithDelimitersQuantity = (multilineSelection.match(new RegExp(`\n${delimiter}`, 'g')) || []).length;
 
         if (newLinesWithDelimitersQuantity === linesQuantity && !isFirstLineSelected) {
             return true;
@@ -245,7 +238,7 @@ export const applyMarkdownToSelectedLines = ({
         count += (multilineSelection.match(/\n/g) || []).length;
 
         newStart = Math.max(selectionStart - delimiter.length, 0);
-        newEnd = Math.max(selectionEnd - (delimiter.length * count), 0);
+        newEnd = Math.max(selectionEnd - delimiter.length * count, 0);
     } else {
         newValue = newPrefix + multilineSelection.replace(/\n/g, `\n${delimiter}`) + newSuffix;
         let count = 0;
@@ -257,7 +250,7 @@ export const applyMarkdownToSelectedLines = ({
         count += (multilineSelection.match(new RegExp('\\n', 'g')) || []).length;
 
         newStart = selectionStart + delimiter.length;
-        newEnd = selectionEnd + (delimiter.length * count);
+        newEnd = selectionEnd + delimiter.length * count;
     }
 
     return {
@@ -267,14 +260,7 @@ export const applyMarkdownToSelectedLines = ({
     };
 };
 
-const applyMarkdownToSelection = ({
-    selectionEnd,
-    selectionStart,
-    message,
-    delimiter,
-    delimiterStart,
-    delimiterEnd,
-}: ApplySpecificMarkdownOptions) => {
+const applyMarkdownToSelection = ({selectionEnd, selectionStart, message, delimiter, delimiterStart, delimiterEnd}: ApplySpecificMarkdownOptions) => {
     const openingDelimiter = delimiterStart ?? delimiter;
     const closingDelimiter = delimiterEnd ?? delimiter;
     if (!openingDelimiter || !closingDelimiter) {
@@ -343,7 +329,12 @@ function applyItalicMarkdown(options: ApplySpecificMarkdownOptions) {
     return applyBoldItalicMarkdown({...options, markdownMode: 'italic'});
 }
 
-function applyBoldItalicMarkdown({selectionEnd, selectionStart, message, markdownMode}: ApplySpecificMarkdownOptions & Pick<ApplyMarkdownOptions, 'markdownMode'>) {
+function applyBoldItalicMarkdown({
+    selectionEnd,
+    selectionStart,
+    message,
+    markdownMode,
+}: ApplySpecificMarkdownOptions & Pick<ApplyMarkdownOptions, 'markdownMode'>) {
     const BOLD_MD = '**';
     const ITALIC_MD = '*';
 
@@ -428,10 +419,7 @@ export function applyLinkMarkdown({selectionEnd, selectionStart, message, url = 
     const urlShift = delimiterStart.length + 2; // ']'.length + ']('.length
     if (hasMarkdown) {
         // message already has the markdown; remove it
-        newValue =
-            prefix.slice(0, prefix.length - delimiterStart.length) +
-            selection +
-            suffix.slice(delimiterEnd.length);
+        newValue = prefix.slice(0, prefix.length - delimiterStart.length) + selection + suffix.slice(delimiterEnd.length);
         newStart = selectionStart - delimiterStart.length;
         newEnd = selectionEnd - delimiterStart.length;
     } else if (message.length === 0) {
@@ -448,11 +436,8 @@ export function applyLinkMarkdown({selectionEnd, selectionStart, message, url = 
         // nothing is selected
         const spaceBefore = prefix.charAt(prefix.length - 1) === ' ';
         const spaceAfter = suffix.charAt(0) === ' ';
-        const cursorBeforeWord =
-            (selectionStart !== 0 && spaceBefore && !spaceAfter) || (selectionStart === 0 && !spaceAfter);
-        const cursorAfterWord =
-            (selectionEnd !== message.length && spaceAfter && !spaceBefore) ||
-            (selectionEnd === message.length && !spaceBefore);
+        const cursorBeforeWord = (selectionStart !== 0 && spaceBefore && !spaceAfter) || (selectionStart === 0 && !spaceAfter);
+        const cursorAfterWord = (selectionEnd !== message.length && spaceAfter && !spaceBefore) || (selectionEnd === message.length && !spaceBefore);
 
         if (cursorBeforeWord) {
             // cursor before a word
@@ -473,8 +458,7 @@ export function applyLinkMarkdown({selectionEnd, selectionStart, message, url = 
                 // cursor not at end of line
                 const word = message.slice(findWordStart(message, selectionStart), selectionStart);
 
-                newValue =
-                    prefix.slice(0, prefix.length - word.length) + delimiterStart + word + delimiterEnd + suffix;
+                newValue = prefix.slice(0, prefix.length - word.length) + delimiterStart + word + delimiterEnd + suffix;
                 newStart = selectionStart + urlShift;
                 newEnd = newStart + urlShift;
             }

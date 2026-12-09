@@ -55,10 +55,7 @@ export const desktopNotificationInputFieldData = (defaultOption: string): Fields
                     id='channelNotifications.desktopNotification.allMessages'
                     defaultMessage='All new messages {optionalDefault}'
                     values={{
-                        optionalDefault: defaultOption === NotificationLevels.ALL ? (
-                            <FormattedMessage
-                                {...defaultMessage}
-                            />) : undefined,
+                        optionalDefault: defaultOption === NotificationLevels.ALL ? <FormattedMessage {...defaultMessage} /> : undefined,
                     }}
                 />
             ),
@@ -73,10 +70,7 @@ export const desktopNotificationInputFieldData = (defaultOption: string): Fields
                     id='channelNotifications.desktopNotification.mention'
                     defaultMessage='Mentions, direct messages, and keywords only {optionalDefault}'
                     values={{
-                        optionalDefault: defaultOption === NotificationLevels.MENTION ? (
-                            <FormattedMessage
-                                {...defaultMessage}
-                            />) : undefined,
+                        optionalDefault: defaultOption === NotificationLevels.MENTION ? <FormattedMessage {...defaultMessage} /> : undefined,
                     }}
                 />
             ),
@@ -91,10 +85,7 @@ export const desktopNotificationInputFieldData = (defaultOption: string): Fields
                     id='channelNotifications.desktopNotification.nothing'
                     defaultMessage='Nothing {optionalDefault}'
                     values={{
-                        optionalDefault: defaultOption === NotificationLevels.NONE ? (
-                            <FormattedMessage
-                                {...defaultMessage}
-                            />) : undefined,
+                        optionalDefault: defaultOption === NotificationLevels.NONE ? <FormattedMessage {...defaultMessage} /> : undefined,
                     }}
                 />
             ),
@@ -103,8 +94,7 @@ export const desktopNotificationInputFieldData = (defaultOption: string): Fields
             value: NotificationLevels.NONE,
         },
     ],
-}
-);
+});
 
 export const desktopNotificationSoundsCheckboxFieldData: FieldsetCheckbox = {
     name: 'desktopNotificationSoundsCheckbox',
@@ -126,10 +116,7 @@ export const mobileNotificationInputFieldData = (defaultOption: string): Fieldse
                     id='channelNotifications.mobileNotification.newMessages'
                     defaultMessage='All new messages {optionalDefault}'
                     values={{
-                        optionalDefault: defaultOption === NotificationLevels.ALL ? (
-                            <FormattedMessage
-                                {...defaultMessage}
-                            />) : undefined,
+                        optionalDefault: defaultOption === NotificationLevels.ALL ? <FormattedMessage {...defaultMessage} /> : undefined,
                     }}
                 />
             ),
@@ -141,14 +128,10 @@ export const mobileNotificationInputFieldData = (defaultOption: string): Fieldse
             dataTestId: `MobileNotification-${NotificationLevels.MENTION}`,
             title: (
                 <FormattedMessage
-
                     id='channelNotifications.mobileNotification.mention'
                     defaultMessage='Mentions, direct messages, and keywords only {optionalDefault}'
                     values={{
-                        optionalDefault: defaultOption === NotificationLevels.MENTION ? (
-                            <FormattedMessage
-                                {...defaultMessage}
-                            />) : undefined,
+                        optionalDefault: defaultOption === NotificationLevels.MENTION ? <FormattedMessage {...defaultMessage} /> : undefined,
                     }}
                 />
             ),
@@ -163,10 +146,7 @@ export const mobileNotificationInputFieldData = (defaultOption: string): Fieldse
                     id='channelNotifications.mobileNotification.nothing'
                     defaultMessage='Nothing {optionalDefault}'
                     values={{
-                        optionalDefault: defaultOption === NotificationLevels.NONE ? (
-                            <FormattedMessage
-                                {...defaultMessage}
-                            />) : undefined,
+                        optionalDefault: defaultOption === NotificationLevels.NONE ? <FormattedMessage {...defaultMessage} /> : undefined,
                     }}
                 />
             ),
@@ -175,8 +155,7 @@ export const mobileNotificationInputFieldData = (defaultOption: string): Fieldse
             value: NotificationLevels.NONE,
         },
     ],
-}
-);
+});
 
 export default {
     desktopNotificationInputFieldData,

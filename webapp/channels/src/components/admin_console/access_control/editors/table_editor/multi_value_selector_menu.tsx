@@ -11,10 +11,10 @@ import type {UserPropertyField} from '@mattermost/types/properties_user';
 
 import * as Menu from 'components/menu';
 
-import './selector_menus.scss';
-
 import {channelAttributeMenuItems, SelectedChannelAttributeLabel} from './channel_attribute_target';
 import MaskedChip from './masked_chip';
+
+import './selector_menus.scss';
 
 const MultiValueSelector = ({
     values,
@@ -70,38 +70,48 @@ const MultiValueSelector = ({
         defaultMessage: 'Type to create value',
     });
 
-    const handleSelectItem = useCallback((name: string) => {
-        const newValues = values.includes(name) ?
-            values.filter((v) => v !== name) :
-            [...values, name];
-        updateValues(newValues);
-    }, [values, updateValues]);
+    const handleSelectItem = useCallback(
+        (name: string) => {
+            const newValues = values.includes(name) ? values.filter((v) => v !== name) : [...values, name];
+            updateValues(newValues);
+        },
+        [values, updateValues],
+    );
 
-    const handleCreateValue = useCallback((valueToCreate: string) => {
-        const trimmedValue = valueToCreate.trim();
-        if (!trimmedValue || values.includes(trimmedValue)) {
-            return;
-        }
-        updateValues([...values, trimmedValue]);
-        setFilter('');
-    }, [values, updateValues]);
+    const handleCreateValue = useCallback(
+        (valueToCreate: string) => {
+            const trimmedValue = valueToCreate.trim();
+            if (!trimmedValue || values.includes(trimmedValue)) {
+                return;
+            }
+            updateValues([...values, trimmedValue]);
+            setFilter('');
+        },
+        [values, updateValues],
+    );
 
-    const handleInputKeyDownForMenu = useCallback((e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key !== 'Tab') {
-            e.stopPropagation();
-        }
+    const handleInputKeyDownForMenu = useCallback(
+        (e: React.KeyboardEvent<HTMLInputElement>) => {
+            if (e.key !== 'Tab') {
+                e.stopPropagation();
+            }
 
-        if (e.key === 'Enter' && actualAllowCreateForMenu && filter.trim()) {
-            e.preventDefault();
-            handleCreateValue(filter);
-        }
-    }, [actualAllowCreateForMenu, filter, handleCreateValue]);
+            if (e.key === 'Enter' && actualAllowCreateForMenu && filter.trim()) {
+                e.preventDefault();
+                handleCreateValue(filter);
+            }
+        },
+        [actualAllowCreateForMenu, filter, handleCreateValue],
+    );
 
-    const handleRemoveValue = useCallback((event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>, valueToRemove: string) => {
-        event.stopPropagation();
-        const newValues = values.filter((v) => v !== valueToRemove);
-        updateValues(newValues);
-    }, [values, updateValues]);
+    const handleRemoveValue = useCallback(
+        (event: React.MouseEvent<HTMLDivElement> | React.KeyboardEvent<HTMLDivElement>, valueToRemove: string) => {
+            event.stopPropagation();
+            const newValues = values.filter((v) => v !== valueToRemove);
+            updateValues(newValues);
+        },
+        [values, updateValues],
+    );
 
     // Memoize cell contents to prevent unnecessary re-renders
     const cellContents = useMemo(() => {
@@ -110,7 +120,7 @@ const MultiValueSelector = ({
             if (hasMaskedValues) {
                 return (
                     <div className='value-selector-menu-button__multi-values-container'>
-                        <MaskedChip/>
+                        <MaskedChip />
                     </div>
                 );
             }
@@ -122,11 +132,7 @@ const MultiValueSelector = ({
             const actualTextDisplayed = placeholder || visualPlaceholderText;
             const useStyle = actualTextDisplayed === defaultMultiPlaceholder || actualTextDisplayed === defaultCreatePlaceholder;
 
-            return (
-                <span className={classNames({'value-selector-menu-button__placeholder': useStyle})}>
-                    {actualTextDisplayed}
-                </span>
-            );
+            return <span className={classNames({'value-selector-menu-button__placeholder': useStyle})}>{actualTextDisplayed}</span>;
         }
 
         return (
@@ -149,12 +155,12 @@ const MultiValueSelector = ({
                                     }
                                 }}
                             >
-                                <CloseIcon size={12}/>
+                                <CloseIcon size={12} />
                             </div>
                         )}
                     </div>
                 ))}
-                {hasMaskedValues && <MaskedChip/>}
+                {hasMaskedValues && <MaskedChip />}
             </div>
         );
     }, [values, disabled, hasMaskedValues]);
@@ -196,13 +202,17 @@ const MultiValueSelector = ({
                     key='filter_values'
                     id='filter_values'
                     type='text'
-                    placeholder={formatMessage(actualAllowCreateForMenu ? {
-                        id: 'admin.access_control.table_editor.selector.filter_or_create',
-                        defaultMessage: 'Search or create value...',
-                    } : {
-                        id: 'admin.access_control.table_editor.selector.filter_values',
-                        defaultMessage: 'Search values...',
-                    })}
+                    placeholder={formatMessage(
+                        actualAllowCreateForMenu
+                            ? {
+                                  id: 'admin.access_control.table_editor.selector.filter_or_create',
+                                  defaultMessage: 'Search or create value...',
+                              }
+                            : {
+                                  id: 'admin.access_control.table_editor.selector.filter_values',
+                                  defaultMessage: 'Search values...',
+                              },
+                    )}
                     className='attribute-selector-search'
                     value={filter}
                     onChange={onFilterChange}
@@ -230,9 +240,7 @@ const MultiValueSelector = ({
                             aria-checked={isSelected}
                             onClick={() => handleSelectItem(name)}
                             labels={<span>{name}</span>}
-                            trailingElements={isSelected && (
-                                <CheckIcon/>
-                            )}
+                            trailingElements={isSelected && <CheckIcon />}
                         />
                     );
                 })}
@@ -241,12 +249,17 @@ const MultiValueSelector = ({
                         id='create-value-option'
                         key='create-value-option'
                         onClick={() => handleCreateValue(filter)}
-                        labels={<span>
-                            {formatMessage({
-                                id: 'admin.access_control.table_editor.create_value',
-                                defaultMessage: 'Create "{value}"',
-                            }, {value: filter.trim()})}
-                        </span>}
+                        labels={
+                            <span>
+                                {formatMessage(
+                                    {
+                                        id: 'admin.access_control.table_editor.create_value',
+                                        defaultMessage: 'Create "{value}"',
+                                    },
+                                    {value: filter.trim()},
+                                )}
+                            </span>
+                        }
                     />
                 )}
                 {onSelectTarget && channelAttributeMenuItems(channelFields, targetAttribute, onSelectTarget, formatMessage)}

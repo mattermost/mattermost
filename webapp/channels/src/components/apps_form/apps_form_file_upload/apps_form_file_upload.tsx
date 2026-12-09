@@ -121,9 +121,7 @@ const AppsFormFileUpload: React.FC<Props> = ({
         });
 
         // Hydrate new IDs not already present in state
-        const existingFileIds = new Set(
-            filesRef.current.map((f) => f.fileId).filter((fid): fid is string => Boolean(fid)),
-        );
+        const existingFileIds = new Set(filesRef.current.map((f) => f.fileId).filter((fid): fid is string => Boolean(fid)));
 
         // Don't re-hydrate IDs that were removed by user interaction (e.g., single-file
         // replacement): the parent's value prop may still reference a just-replaced ID
@@ -154,9 +152,7 @@ const AppsFormFileUpload: React.FC<Props> = ({
                         }
                     } catch (err: unknown) {
                         // Only skip 403/404 (deleted/inaccessible); rethrow everything else
-                        const statusCode = (err && typeof err === 'object' && 'status_code' in err) ?
-                            (err as {status_code: number}).status_code :
-                            undefined;
+                        const statusCode = err && typeof err === 'object' && 'status_code' in err ? (err as {status_code: number}).status_code : undefined;
                         if (statusCode !== 403 && statusCode !== 404) {
                             throw err;
                         }
@@ -177,28 +173,19 @@ const AppsFormFileUpload: React.FC<Props> = ({
                 if (hydratedFiles.length < newIds.length) {
                     const hydratedIds = new Set(hydratedFiles.map((f) => f.fileId!));
                     const existingIds = new Set(
-                        filesRef.current.
-                            filter((f) =>
-                                (f.status === 'uploaded' || f.status === 'hydrated') &&
-                                f.fileId &&
-                                valueSet.has(f.fileId),
-                            ).
-                            map((f) => f.fileId!),
+                        filesRef.current
+                            .filter((f) => (f.status === 'uploaded' || f.status === 'hydrated') && f.fileId && valueSet.has(f.fileId))
+                            .map((f) => f.fileId!),
                     );
-                    const survivingIds = (value ?? []).filter((fileId) =>
-                        hydratedIds.has(fileId) || existingIds.has(fileId),
-                    );
+                    const survivingIds = (value ?? []).filter((fileId) => hydratedIds.has(fileId) || existingIds.has(fileId));
                     onFileSelectedRef.current(allowMultiple ? survivingIds : survivingIds.slice(0, maxFiles));
                 }
             };
             hydrate().catch((err) => {
                 if (!cancelled) {
-                    const serverErr = typeof err === 'string' ? {message: err} as ServerError : err;
+                    const serverErr = typeof err === 'string' ? ({message: err} as ServerError) : err;
                     dispatch(logError(serverErr));
-                    setServerError(
-                        serverErr.message ??
-                        formatMessage({id: 'apps_form_file_upload.hydration_failed', defaultMessage: 'Failed to load file'}),
-                    );
+                    setServerError(serverErr.message ?? formatMessage({id: 'apps_form_file_upload.hydration_failed', defaultMessage: 'Failed to load file'}));
                 }
             });
         }
@@ -217,65 +204,67 @@ const AppsFormFileUpload: React.FC<Props> = ({
         fileInputRef.current?.click();
     }, []);
 
-    const startUpload = useCallback((file: File, stableId: string) => {
-        const clientId = Utils.generateId();
+    const startUpload = useCallback(
+        (file: File, stableId: string) => {
+            const clientId = Utils.generateId();
 
-        setFiles((prevFiles) => prevFiles.map((f) =>
-            (f.stableId === stableId ? {...f, status: 'uploading', clientId} : f),
-        ));
+            setFiles((prevFiles) => prevFiles.map((f) => (f.stableId === stableId ? {...f, status: 'uploading', clientId} : f)));
 
-        const xhr = dispatch(uploadFile({
-            file,
-            name: file.name,
-            type: file.type,
-            rootId: '',
-            channelId: currentChannelId || '',
-            clientId,
-            onProgress: (filePreviewInfo: FilePreviewInfo) => {
-                if (!isMountedRef.current) {
-                    return;
-                }
-                const percent = filePreviewInfo.percent ?? 0;
-                setFiles((prev) => prev.map((f) =>
-                    (f.stableId === stableId ? {...f, percent} : f),
-                ));
-            },
-            onSuccess: (response: {file_infos: FileInfo[]}) => {
-                if (!isMountedRef.current) {
-                    return;
-                }
+            const xhr = dispatch(
+                uploadFile({
+                    file,
+                    name: file.name,
+                    type: file.type,
+                    rootId: '',
+                    channelId: currentChannelId || '',
+                    clientId,
+                    onProgress: (filePreviewInfo: FilePreviewInfo) => {
+                        if (!isMountedRef.current) {
+                            return;
+                        }
+                        const percent = filePreviewInfo.percent ?? 0;
+                        setFiles((prev) => prev.map((f) => (f.stableId === stableId ? {...f, percent} : f)));
+                    },
+                    onSuccess: (response: {file_infos: FileInfo[]}) => {
+                        if (!isMountedRef.current) {
+                            return;
+                        }
 
-                const fileInfo = response.file_infos?.[0];
-                if (!fileInfo) {
-                    return;
-                }
+                        const fileInfo = response.file_infos?.[0];
+                        if (!fileInfo) {
+                            return;
+                        }
 
-                fileObjectsRef.current.delete(stableId);
-                uploadRequestsRef.current.delete(stableId);
+                        fileObjectsRef.current.delete(stableId);
+                        uploadRequestsRef.current.delete(stableId);
 
-                setFiles((prevFiles) => prevFiles.map((f) =>
-                    (f.stableId === stableId ? {...f, status: 'uploaded', fileId: fileInfo.id, fileInfo} : f),
-                ));
-            },
-            onError: (err: string | ServerError) => {
-                if (!isMountedRef.current) {
-                    return;
-                }
+                        setFiles((prevFiles) =>
+                            prevFiles.map((f) => (f.stableId === stableId ? {...f, status: 'uploaded', fileId: fileInfo.id, fileInfo} : f)),
+                        );
+                    },
+                    onError: (err: string | ServerError) => {
+                        if (!isMountedRef.current) {
+                            return;
+                        }
 
-                fileObjectsRef.current.delete(stableId);
-                uploadRequestsRef.current.delete(stableId);
+                        fileObjectsRef.current.delete(stableId);
+                        uploadRequestsRef.current.delete(stableId);
 
-                dispatch(logError(typeof err === 'string' ? {message: err} as ServerError : err));
+                        dispatch(logError(typeof err === 'string' ? ({message: err} as ServerError) : err));
 
-                const errorMessage = typeof err === 'string' ? err : (err?.message ?? formatMessage({id: 'apps_form_file_upload.upload_failed', defaultMessage: 'Upload failed'}));
+                        const errorMessage =
+                            typeof err === 'string'
+                                ? err
+                                : (err?.message ?? formatMessage({id: 'apps_form_file_upload.upload_failed', defaultMessage: 'Upload failed'}));
 
-                setFiles((prevFiles) => prevFiles.map((f) =>
-                    (f.stableId === stableId ? {...f, status: 'failed', error: errorMessage} : f),
-                ));
-            },
-        }));
-        uploadRequestsRef.current.set(stableId, xhr);
-    }, [currentChannelId, dispatch, formatMessage]);
+                        setFiles((prevFiles) => prevFiles.map((f) => (f.stableId === stableId ? {...f, status: 'failed', error: errorMessage} : f)));
+                    },
+                }),
+            );
+            uploadRequestsRef.current.set(stableId, xhr);
+        },
+        [currentChannelId, dispatch, formatMessage],
+    );
 
     const abortInFlightUploads = useCallback((fileStates: FileState[]) => {
         for (const f of fileStates) {
@@ -290,77 +279,89 @@ const AppsFormFileUpload: React.FC<Props> = ({
         }
     }, []);
 
-    const handleFileInput = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
-        hasInteractedRef.current = true;
-        const selectedFiles = event.target.files;
+    const handleFileInput = useCallback(
+        (event: React.ChangeEvent<HTMLInputElement>) => {
+            hasInteractedRef.current = true;
+            const selectedFiles = event.target.files;
 
-        if (selectedFiles && selectedFiles.length > 0) {
-            let filesToProcess = Array.from(selectedFiles);
-            let uploadLimitError: string | undefined;
+            if (selectedFiles && selectedFiles.length > 0) {
+                let filesToProcess = Array.from(selectedFiles);
+                let uploadLimitError: string | undefined;
 
-            if (allowMultiple) {
-                const remaining = maxFiles - filesRef.current.length;
-                if (remaining <= 0) {
-                    setServerError(
-                        formatMessage({
-                            id: 'apps_form_file_upload.max_files',
-                            defaultMessage: 'Uploads limited to {count, number} files maximum.',
-                        }, {count: maxFiles}),
-                    );
-                    if (fileInputRef.current) {
-                        fileInputRef.current.value = '';
+                if (allowMultiple) {
+                    const remaining = maxFiles - filesRef.current.length;
+                    if (remaining <= 0) {
+                        setServerError(
+                            formatMessage(
+                                {
+                                    id: 'apps_form_file_upload.max_files',
+                                    defaultMessage: 'Uploads limited to {count, number} files maximum.',
+                                },
+                                {count: maxFiles},
+                            ),
+                        );
+                        if (fileInputRef.current) {
+                            fileInputRef.current.value = '';
+                        }
+                        return;
                     }
-                    return;
+                    if (filesToProcess.length > remaining) {
+                        uploadLimitError = formatMessage(
+                            {
+                                id: 'apps_form_file_upload.max_files',
+                                defaultMessage: 'Uploads limited to {count, number} files maximum.',
+                            },
+                            {count: maxFiles},
+                        );
+                        filesToProcess = filesToProcess.slice(0, remaining);
+                    }
+                } else {
+                    if (filesToProcess.length > 1) {
+                        uploadLimitError = formatMessage(
+                            {
+                                id: 'apps_form_file_upload.max_files',
+                                defaultMessage: 'Uploads limited to {count, number} files maximum.',
+                            },
+                            {count: maxFiles},
+                        );
+                    }
+                    filesToProcess = filesToProcess.slice(0, maxFiles);
+                    abortInFlightUploads(filesRef.current);
                 }
-                if (filesToProcess.length > remaining) {
-                    uploadLimitError = formatMessage({
-                        id: 'apps_form_file_upload.max_files',
-                        defaultMessage: 'Uploads limited to {count, number} files maximum.',
-                    }, {count: maxFiles});
-                    filesToProcess = filesToProcess.slice(0, remaining);
+
+                const filesToUpload: Array<{file: File; stableId: string}> = [];
+
+                const newFiles = filesToProcess.map((file) => {
+                    const stableId = Utils.generateId();
+                    fileObjectsRef.current.set(stableId, file);
+                    filesToUpload.push({file, stableId});
+                    return {
+                        name: file.name,
+                        stableId,
+                        clientId: '',
+                        status: 'selected' as const,
+                    };
+                });
+
+                setFiles(() => {
+                    return allowMultiple ? [...filesRef.current, ...newFiles] : newFiles;
+                });
+
+                setServerError(uploadLimitError);
+
+                // Clear the input
+                if (fileInputRef.current) {
+                    fileInputRef.current.value = '';
                 }
-            } else {
-                if (filesToProcess.length > 1) {
-                    uploadLimitError = formatMessage({
-                        id: 'apps_form_file_upload.max_files',
-                        defaultMessage: 'Uploads limited to {count, number} files maximum.',
-                    }, {count: maxFiles});
+
+                // Auto-upload immediately
+                for (const {file, stableId} of filesToUpload) {
+                    startUpload(file, stableId);
                 }
-                filesToProcess = filesToProcess.slice(0, maxFiles);
-                abortInFlightUploads(filesRef.current);
             }
-
-            const filesToUpload: Array<{file: File; stableId: string}> = [];
-
-            const newFiles = filesToProcess.map((file) => {
-                const stableId = Utils.generateId();
-                fileObjectsRef.current.set(stableId, file);
-                filesToUpload.push({file, stableId});
-                return {
-                    name: file.name,
-                    stableId,
-                    clientId: '',
-                    status: 'selected' as const,
-                };
-            });
-
-            setFiles(() => {
-                return allowMultiple ? [...filesRef.current, ...newFiles] : newFiles;
-            });
-
-            setServerError(uploadLimitError);
-
-            // Clear the input
-            if (fileInputRef.current) {
-                fileInputRef.current.value = '';
-            }
-
-            // Auto-upload immediately
-            for (const {file, stableId} of filesToUpload) {
-                startUpload(file, stableId);
-            }
-        }
-    }, [allowMultiple, maxFiles, startUpload, formatMessage, abortInFlightUploads]);
+        },
+        [allowMultiple, maxFiles, startUpload, formatMessage, abortInFlightUploads],
+    );
 
     // Notify parent when uploads settle. Skips mount-time fire to avoid clobbering
     // pre-populated values before hydration completes.
@@ -387,9 +388,7 @@ const AppsFormFileUpload: React.FC<Props> = ({
             }
         }
 
-        setFiles((prevFiles) =>
-            prevFiles.filter((f) => f.fileId !== idToRemove && f.clientId !== idToRemove),
-        );
+        setFiles((prevFiles) => prevFiles.filter((f) => f.fileId !== idToRemove && f.clientId !== idToRemove));
         setServerError(undefined);
     }, []);
 
@@ -437,8 +436,12 @@ const AppsFormFileUpload: React.FC<Props> = ({
                                 key={f.stableId}
                                 className='apps-form-file-upload__error-message'
                             >
-                                <i className='icon icon-close apps-form-file-upload__error-icon'/>
-                                <span>{f.name}{': '}{f.error}</span>
+                                <i className='icon icon-close apps-form-file-upload__error-icon' />
+                                <span>
+                                    {f.name}
+                                    {': '}
+                                    {f.error}
+                                </span>
                             </div>
                         ))}
                     </div>
@@ -475,16 +478,8 @@ const AppsFormFileUpload: React.FC<Props> = ({
                         <label className='control-label'>{serverError}</label>
                     </div>
                 )}
-                {helpText && (
-                    <div className='help-text'>
-                        {helpText}
-                    </div>
-                )}
-                {placeholder && files.length === 0 && (
-                    <div className='help-text'>
-                        {placeholder}
-                    </div>
-                )}
+                {helpText && <div className='help-text'>{helpText}</div>}
+                {placeholder && files.length === 0 && <div className='help-text'>{placeholder}</div>}
             </div>
         </div>
     );

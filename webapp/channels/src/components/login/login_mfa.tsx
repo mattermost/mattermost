@@ -49,9 +49,15 @@ const LoginMfa = ({loginId, password, title, subtitle, onSubmit}: LoginMfaProps)
     return (
         <ColumnLayout
             title={title || formatMessage({id: 'login_mfa.title', defaultMessage: 'Enter MFA Token'})}
-            message={subtitle || formatMessage({id: 'login_mfa.subtitle', defaultMessage: 'To complete the sign in process, please enter a token from your smartphone\'s authenticator'})}
-            SVGElement={<ShieldWithCheckmarkSVG/>}
-            extraContent={(
+            message={
+                subtitle ||
+                formatMessage({
+                    id: 'login_mfa.subtitle',
+                    defaultMessage: "To complete the sign in process, please enter a token from your smartphone's authenticator",
+                })
+            }
+            SVGElement={<ShieldWithCheckmarkSVG />}
+            extraContent={
                 <div className='login-mfa-form'>
                     <Input
                         name='token'
@@ -75,7 +81,7 @@ const LoginMfa = ({loginId, password, title, subtitle, onSubmit}: LoginMfaProps)
                         />
                     </div>
                 </div>
-            )}
+            }
             onEnterKeyDown={onEnterKeyDown}
         />
     );

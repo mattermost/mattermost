@@ -13,12 +13,7 @@ type Props = PropsFromRedux & {
     fileId: string;
 };
 
-const GetPublicLinkModal = ({
-    actions,
-    fileId,
-    onExited,
-    link = '',
-}: Props) => {
+const GetPublicLinkModal = ({actions, fileId, onExited, link = ''}: Props) => {
     const intl = useIntl();
     const [show, setShow] = useState<boolean>(true);
 
@@ -34,7 +29,10 @@ const GetPublicLinkModal = ({
             onHide={onHide}
             onExited={onExited}
             title={intl.formatMessage({id: 'get_public_link_modal.title', defaultMessage: 'Copy Public Link'})}
-            helpText={intl.formatMessage({id: 'get_public_link_modal.help', defaultMessage: 'The link below allows anyone to see this file without being registered on this server.'})}
+            helpText={intl.formatMessage({
+                id: 'get_public_link_modal.help',
+                defaultMessage: 'The link below allows anyone to see this file without being registered on this server.',
+            })}
             link={link}
         />
     );

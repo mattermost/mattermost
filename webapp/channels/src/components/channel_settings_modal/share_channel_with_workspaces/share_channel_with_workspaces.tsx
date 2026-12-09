@@ -58,15 +58,17 @@ export default function ShareChannelWithWorkspaces({
         Client4.getRemoteClusters({
             excludePlugins: true,
             onlyConfirmed: true,
-        }).then((data) => {
-            if (!cancelled) {
-                setAvailableRemoteClusters(data || []);
-            }
-        }).catch(() => {
-            if (!cancelled) {
-                setAvailableRemoteClusters([]);
-            }
-        });
+        })
+            .then((data) => {
+                if (!cancelled) {
+                    setAvailableRemoteClusters(data || []);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setAvailableRemoteClusters([]);
+                }
+            });
         return () => {
             cancelled = true;
         };
@@ -84,34 +86,43 @@ export default function ShareChannelWithWorkspaces({
         }
     }, [enabled, onRemotesChange, onToggle]);
 
-    const handleAdd = useCallback((toAdd: RemoteToAdd) => {
-        const initialById = new Map((initialRemotes || []).map((r) => [r.remote_id || r.name, r]));
-        onRemotesChange((prev) => {
-            const existing = initialById.get(toAdd.remote_id);
-            if (existing) {
-                return [...prev, {...existing}];
-            }
-            return [...prev, {
-                remote_id: toAdd.remote_id,
-                name: toAdd.remote_id,
-                display_name: toAdd.display_name || toAdd.remote_id,
-                create_at: 0,
-                delete_at: 0,
-                last_ping_at: 0,
-                pendingSave: true,
-            }];
-        });
-    }, [initialRemotes, onRemotesChange]);
+    const handleAdd = useCallback(
+        (toAdd: RemoteToAdd) => {
+            const initialById = new Map((initialRemotes || []).map((r) => [r.remote_id || r.name, r]));
+            onRemotesChange((prev) => {
+                const existing = initialById.get(toAdd.remote_id);
+                if (existing) {
+                    return [...prev, {...existing}];
+                }
+                return [
+                    ...prev,
+                    {
+                        remote_id: toAdd.remote_id,
+                        name: toAdd.remote_id,
+                        display_name: toAdd.display_name || toAdd.remote_id,
+                        create_at: 0,
+                        delete_at: 0,
+                        last_ping_at: 0,
+                        pendingSave: true,
+                    },
+                ];
+            });
+        },
+        [initialRemotes, onRemotesChange],
+    );
 
-    const handleRemove = useCallback((remoteId: string) => {
-        onRemotesChange((prev) => {
-            const next = prev.filter((w) => (w.remote_id || w.name) !== remoteId);
-            if (next.length === 0) {
-                onToggle?.(false);
-            }
-            return next;
-        });
-    }, [onRemotesChange, onToggle]);
+    const handleRemove = useCallback(
+        (remoteId: string) => {
+            onRemotesChange((prev) => {
+                const next = prev.filter((w) => (w.remote_id || w.name) !== remoteId);
+                if (next.length === 0) {
+                    onToggle?.(false);
+                }
+                return next;
+            });
+        },
+        [onRemotesChange, onToggle],
+    );
 
     const heading = formatMessage({
         id: 'channel_settings.share_channel_with_workspaces.title',
@@ -153,7 +164,7 @@ export default function ShareChannelWithWorkspaces({
             {!hasAvailableWorkspaces && (
                 <div className='channel_shared_with_workspaces_section_body'>
                     <span className='ShareChannelWithWorkspaces__noWorkspacesMessage'>
-                        <i className='icon icon-information-outline'/>
+                        <i className='icon icon-information-outline' />
                         <FormattedMessage
                             id='channel_settings.share_channel_with_workspaces.no_workspaces_available'
                             defaultMessage='No connected workspaces are available. Contact your system admin to add one.'
@@ -165,7 +176,7 @@ export default function ShareChannelWithWorkspaces({
             {hasAvailableWorkspaces && enabled && (
                 <div className='channel_shared_with_workspaces_section_body'>
                     <span className='ShareChannelWithWorkspaces__listHeader'>
-                        <FormattedMessage {...listHeader[channelKind]}/>
+                        <FormattedMessage {...listHeader[channelKind]} />
                     </span>
 
                     <WorkspaceList

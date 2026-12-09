@@ -142,9 +142,11 @@ describe('UserPropertiesTable', () => {
         await userEvent.type(displayNameInput, 'Department Head');
         fireEvent.blur(displayNameInput);
 
-        expect(updateField).toHaveBeenCalledWith(expect.objectContaining({
-            attrs: expect.objectContaining({display_name: 'Department Head'}),
-        }));
+        expect(updateField).toHaveBeenCalledWith(
+            expect.objectContaining({
+                attrs: expect.objectContaining({display_name: 'Department Head'}),
+            }),
+        );
     });
 
     it('shows type selection menu', () => {
@@ -253,7 +255,7 @@ describe('UserPropertiesTable', () => {
                     deleteField={deleteField}
                     reorderField={reorderField}
                 />
-                <ValidationBanners warnings={collection.warnings}/>
+                <ValidationBanners warnings={collection.warnings} />
             </>,
         );
     };
@@ -615,9 +617,7 @@ describe('UserPropertiesTable input filtering', () => {
 
         // updateField should be called with display_name change but NOT with
         // a name override — the manual edit deactivated auto-fill
-        const nameChangeCalls = updateField.mock.calls.filter(
-            (call: [UserPropertyField]) => call[0].name && call[0].name !== 'custom',
-        );
+        const nameChangeCalls = updateField.mock.calls.filter((call: [UserPropertyField]) => call[0].name && call[0].name !== 'custom');
         expect(nameChangeCalls).toHaveLength(0);
     });
 
@@ -637,9 +637,7 @@ describe('UserPropertiesTable input filtering', () => {
         await userEvent.type(displayNameInput, 'New Display');
         fireEvent.blur(displayNameInput);
 
-        const nameUpdateCalls = updateField.mock.calls.filter(
-            (call: [UserPropertyField]) => call[0].name !== baseFields[0].name,
-        );
+        const nameUpdateCalls = updateField.mock.calls.filter((call: [UserPropertyField]) => call[0].name !== baseFields[0].name);
         expect(nameUpdateCalls).toHaveLength(0);
     });
 
@@ -862,16 +860,19 @@ describe('useUserPropertiesTable grandfather regression', () => {
         };
 
         getFields.mockResolvedValue([legacyField]);
-        patchField.mockImplementation(async (id, patch) => ({
-            ...legacyField,
-            ...patch,
-            id,
-            attrs: {
-                ...legacyField.attrs,
-                ...patch.attrs,
-            },
-            update_at: Date.now(),
-        } as UserPropertyField));
+        patchField.mockImplementation(
+            async (id, patch) =>
+                ({
+                    ...legacyField,
+                    ...patch,
+                    id,
+                    attrs: {
+                        ...legacyField.attrs,
+                        ...patch.attrs,
+                    },
+                    update_at: Date.now(),
+                }) as UserPropertyField,
+        );
 
         let latestSection!: ReturnType<typeof useUserPropertiesTable>;
         const HookHarness = () => {
@@ -879,7 +880,7 @@ describe('useUserPropertiesTable grandfather regression', () => {
             return <>{latestSection.content}</>;
         };
 
-        renderWithContext(<HookHarness/>);
+        renderWithContext(<HookHarness />);
 
         await waitFor(() => {
             expect(screen.getByDisplayValue('dept head')).toBeInTheDocument();

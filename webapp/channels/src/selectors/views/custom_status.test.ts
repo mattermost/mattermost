@@ -8,7 +8,13 @@ import * as GeneralSelectors from 'mattermost-redux/selectors/entities/general';
 import * as PreferenceSelectors from 'mattermost-redux/selectors/entities/preferences';
 import * as UserSelectors from 'mattermost-redux/selectors/entities/users';
 
-import {makeGetCustomStatus, getRecentCustomStatuses, isCustomStatusEnabled, showStatusDropdownPulsatingDot, showPostHeaderUpdateStatusButton} from 'selectors/views/custom_status';
+import {
+    makeGetCustomStatus,
+    getRecentCustomStatuses,
+    isCustomStatusEnabled,
+    showStatusDropdownPulsatingDot,
+    showPostHeaderUpdateStatusButton,
+} from 'selectors/views/custom_status';
 import configureStore from 'store';
 
 import {TestHelper} from 'utils/test_helper';

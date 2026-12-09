@@ -176,8 +176,8 @@ describe('components/integrations/bots/AddBot', () => {
 
         await waitFor(() => expect(createUserAccessToken).toHaveBeenCalledWith(bot.user_id, 'Default Token', expect.any(Number)));
         const expiresAt = createUserAccessToken.mock.calls[0][2];
-        expect(expiresAt).toBeGreaterThan(FROZEN_NOW + (29 * DAY_MS));
-        expect(expiresAt).toBeLessThanOrEqual(FROZEN_NOW + (30 * DAY_MS) + 1000);
+        expect(expiresAt).toBeGreaterThan(FROZEN_NOW + 29 * DAY_MS);
+        expect(expiresAt).toBeLessThanOrEqual(FROZEN_NOW + 30 * DAY_MS + 1000);
     });
 
     describe('attributes', () => {
@@ -204,8 +204,21 @@ describe('components/integrations/bots/AddBot', () => {
 
         const FIELDS = [
             buildField({id: 'dept', name: 'dept'}, {display_name: 'Department', sort_order: 2}),
-            buildField({id: 'skills', name: 'skills', type: 'multiselect'}, {display_name: 'Skills', sort_order: 1, options: [{id: 's1', name: 'Go'}, {id: 's2', name: 'React'}]}),
-            buildField({id: 'clearance', name: 'clearance', type: 'select'}, {display_name: 'Clearance', sort_order: 3, required: true, options: [{id: 'c1', name: 'Secret'}]}),
+            buildField(
+                {id: 'skills', name: 'skills', type: 'multiselect'},
+                {
+                    display_name: 'Skills',
+                    sort_order: 1,
+                    options: [
+                        {id: 's1', name: 'Go'},
+                        {id: 's2', name: 'React'},
+                    ],
+                },
+            ),
+            buildField(
+                {id: 'clearance', name: 'clearance', type: 'select'},
+                {display_name: 'Clearance', sort_order: 3, required: true, options: [{id: 'c1', name: 'Secret'}]},
+            ),
             buildField({id: 'badge', name: 'badge'}, {display_name: 'Badge', sort_order: 4, protected: true}),
             buildField({id: 'synced', name: 'synced'}, {display_name: 'Synced', sort_order: 5, ldap: 'title'}),
             buildField({id: 'adminOnly', name: 'adminOnly'}, {display_name: 'Admin Only', sort_order: 6, managed: 'admin'}),
@@ -242,10 +255,8 @@ describe('components/integrations/bots/AddBot', () => {
             return {...result, actions: botActions};
         };
 
-        const renderEdit = (values: Record<string, unknown>, overrides: Partial<Props> = {}, actionOverrides: Partial<ReturnType<typeof buildActions>> = {}) => renderAddBot(
-            {bot: editBot, ...overrides},
-            {getCustomProfileAttributeValues: jest.fn().mockResolvedValue({data: values}), ...actionOverrides},
-        );
+        const renderEdit = (values: Record<string, unknown>, overrides: Partial<Props> = {}, actionOverrides: Partial<ReturnType<typeof buildActions>> = {}) =>
+            renderAddBot({bot: editBot, ...overrides}, {getCustomProfileAttributeValues: jest.fn().mockResolvedValue({data: values}), ...actionOverrides});
 
         const addAttribute = async (name: string) => {
             await waitForAttributesReady();
@@ -309,7 +320,7 @@ describe('components/integrations/bots/AddBot', () => {
         });
 
         describe('edit', () => {
-            test('seeds rows from the bot\'s values', async () => {
+            test("seeds rows from the bot's values", async () => {
                 const {actions: botActions} = renderEdit({dept: 'Eng', skills: ['s1'], hidden: 'h', gone: 'x'});
 
                 await screen.findByTestId('bot-attribute-label-dept');
@@ -355,9 +366,10 @@ describe('components/integrations/bots/AddBot', () => {
             });
 
             test('an attributes failure keeps the page, and a retry resends the changes', async () => {
-                const updateUserCustomProfileAttributeValues = jest.fn().
-                    mockResolvedValueOnce({error: {message: 'Nope'}}).
-                    mockResolvedValueOnce({data: {dept: 'Ops'}});
+                const updateUserCustomProfileAttributeValues = jest
+                    .fn()
+                    .mockResolvedValueOnce({error: {message: 'Nope'}})
+                    .mockResolvedValueOnce({data: {dept: 'Ops'}});
                 renderEdit({dept: 'Eng'}, {}, {updateUserCustomProfileAttributeValues});
 
                 await screen.findByTestId('bot-attribute-label-dept');
@@ -376,9 +388,10 @@ describe('components/integrations/bots/AddBot', () => {
             });
 
             test('after a successful attributes save, a roles failure retry does not resend attributes', async () => {
-                const updateUserRoles = jest.fn().
-                    mockResolvedValueOnce({error: {message: 'Denied'}}).
-                    mockResolvedValueOnce({data: true});
+                const updateUserRoles = jest
+                    .fn()
+                    .mockResolvedValueOnce({error: {message: 'Denied'}})
+                    .mockResolvedValueOnce({data: true});
                 const {container, actions: botActions} = renderEdit({dept: 'Eng'}, {roles: 'system_user'}, {updateUserRoles});
 
                 await screen.findByTestId('bot-attribute-label-dept');
@@ -416,7 +429,11 @@ describe('components/integrations/bots/AddBot', () => {
             });
 
             test('a patchBot failure stops before roles and attributes', async () => {
-                const {actions: botActions} = renderEdit({dept: 'Eng'}, {roles: 'system_user'}, {patchBot: jest.fn().mockResolvedValue({error: {message: 'Patch failed'}})});
+                const {actions: botActions} = renderEdit(
+                    {dept: 'Eng'},
+                    {roles: 'system_user'},
+                    {patchBot: jest.fn().mockResolvedValue({error: {message: 'Patch failed'}})},
+                );
 
                 await screen.findByTestId('bot-attribute-label-dept');
                 fireEvent.change(screen.getByRole('textbox', {name: 'Department'}), {target: {value: 'Ops'}});
@@ -440,9 +457,10 @@ describe('components/integrations/bots/AddBot', () => {
             });
 
             test('retrying a failed values load seeds rows and focuses Add attribute', async () => {
-                const getCustomProfileAttributeValues = jest.fn().
-                    mockResolvedValueOnce({error: {message: 'x'}}).
-                    mockResolvedValueOnce({data: {dept: 'Eng'}});
+                const getCustomProfileAttributeValues = jest
+                    .fn()
+                    .mockResolvedValueOnce({error: {message: 'x'}})
+                    .mockResolvedValueOnce({data: {dept: 'Eng'}});
                 renderEdit({}, {}, {getCustomProfileAttributeValues});
 
                 await userEvent.click(await screen.findByRole('button', {name: 'Try again'}));
@@ -508,7 +526,7 @@ describe('components/integrations/bots/AddBot', () => {
                 expect(botActions.updateUserRoles).not.toHaveBeenCalled();
             });
 
-            test('edit: no roles call when the bot user\'s roles are unknown', async () => {
+            test("edit: no roles call when the bot user's roles are unknown", async () => {
                 const {container, actions: botActions} = renderEdit({});
 
                 await waitForAttributesReady();
@@ -522,9 +540,11 @@ describe('components/integrations/bots/AddBot', () => {
 
             test('edit: a role change made while saving is not sent', async () => {
                 let resolvePatch: (value: unknown) => void = () => {};
-                const patchBot = jest.fn().mockReturnValue(new Promise((resolve) => {
-                    resolvePatch = resolve;
-                }));
+                const patchBot = jest.fn().mockReturnValue(
+                    new Promise((resolve) => {
+                        resolvePatch = resolve;
+                    }),
+                );
                 const {container, actions: botActions} = renderEdit({}, {roles: 'system_user'}, {patchBot});
 
                 await waitForAttributesReady();
@@ -614,10 +634,13 @@ describe('components/integrations/bots/AddBot', () => {
             });
 
             test('a token failure still saves attributes and lands on the list with both warnings', async () => {
-                const {actions: botActions} = renderAddBot({}, {
-                    createUserAccessToken: jest.fn().mockResolvedValue({error: {message: 'x'}}),
-                    updateUserCustomProfileAttributeValues: jest.fn().mockResolvedValue({error: {message: 'x'}}),
-                });
+                const {actions: botActions} = renderAddBot(
+                    {},
+                    {
+                        createUserAccessToken: jest.fn().mockResolvedValue({error: {message: 'x'}}),
+                        updateUserCustomProfileAttributeValues: jest.fn().mockResolvedValue({error: {message: 'x'}}),
+                    },
+                );
 
                 typeUsername();
                 await addAttribute('Department');

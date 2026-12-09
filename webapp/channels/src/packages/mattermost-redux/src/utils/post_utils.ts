@@ -40,8 +40,8 @@ export function isPostEphemeral(post: Post): boolean {
 }
 
 export function isUserAddedInChannel(post: Post, userId?: UserProfile['id']): boolean {
-    const postTypeCheck = Boolean(post.type && (post.type === Posts.POST_TYPES.ADD_TO_CHANNEL));
-    const userIdCheck = Boolean(post.props && post.props.addedUserId && (post.props.addedUserId === userId));
+    const postTypeCheck = Boolean(post.type && post.type === Posts.POST_TYPES.ADD_TO_CHANNEL);
+    const userIdCheck = Boolean(post.props && post.props.addedUserId && post.props.addedUserId === userId);
     return postTypeCheck && userIdCheck;
 }
 
@@ -64,7 +64,15 @@ export function isEdited(post: Post): boolean {
     return post.edit_at > 0;
 }
 
-export function canEditPost(state: GlobalState, config: any, license: any, teamId: Team['id'], channelId: Channel['id'], userId: UserProfile['id'], post: Post): boolean {
+export function canEditPost(
+    state: GlobalState,
+    config: any,
+    license: any,
+    teamId: Team['id'],
+    channelId: Channel['id'],
+    userId: UserProfile['id'],
+    post: Post,
+): boolean {
     if (!post || isSystemMessage(post)) {
         return false;
     }
@@ -79,7 +87,7 @@ export function canEditPost(state: GlobalState, config: any, license: any, teamI
     const permission = isOwner ? Permissions.EDIT_POST : Permissions.EDIT_OTHERS_POSTS;
     canEdit = haveIChannelPermission(state, teamId, channelId, permission);
     if (license.IsLicensed === 'true' && config.PostEditTimeLimit !== '-1' && config.PostEditTimeLimit !== -1) {
-        const timeLeft = (post.create_at + (config.PostEditTimeLimit * 1000)) - Date.now();
+        const timeLeft = post.create_at + config.PostEditTimeLimit * 1000 - Date.now();
         if (timeLeft <= 0) {
             canEdit = false;
         }
@@ -146,9 +154,7 @@ function isJoinLeavePostForUsername(post: Post, currentUsername: string): boolea
         }
     }
 
-    return post.props.username === currentUsername ||
-        post.props.addedUsername === currentUsername ||
-        post.props.removedUsername === currentUsername;
+    return post.props.username === currentUsername || post.props.addedUsername === currentUsername || post.props.removedUsername === currentUsername;
 }
 
 export function isPostPendingOrFailed(post: Post): boolean {
@@ -173,7 +179,17 @@ export function comparePosts(a: Post, b: Post): number {
     return 0;
 }
 
-export function isPostCommentMention({post, currentUser, threadRepliedToByCurrentUser, rootPost}: {post: Post; currentUser: UserProfile; threadRepliedToByCurrentUser: boolean; rootPost: Post}): boolean {
+export function isPostCommentMention({
+    post,
+    currentUser,
+    threadRepliedToByCurrentUser,
+    rootPost,
+}: {
+    post: Post;
+    currentUser: UserProfile;
+    threadRepliedToByCurrentUser: boolean;
+    rootPost: Post;
+}): boolean {
     let commentsNotifyLevel = Preferences.COMMENTS_NEVER;
     let isCommentMention = false;
     let threadCreatedByCurrentUser = false;
@@ -197,7 +213,7 @@ export function isPostCommentMention({post, currentUser, threadRepliedToByCurren
 }
 
 export function fromAutoResponder(post: Post): boolean {
-    return Boolean(post.type && (post.type === Posts.SYSTEM_AUTO_RESPONDER));
+    return Boolean(post.type && post.type === Posts.SYSTEM_AUTO_RESPONDER);
 }
 
 export function getEmbedFromMetadata(metadata: PostMetadata): PostEmbed | null {
@@ -230,10 +246,7 @@ export function shouldUpdatePost(receivedPost: Post, storedPost?: Post): boolean
         return false;
     }
 
-    if (
-        storedPost.update_at && receivedPost.update_at &&
-        storedPost.update_at === receivedPost.update_at
-    ) {
+    if (storedPost.update_at && receivedPost.update_at && storedPost.update_at === receivedPost.update_at) {
         // The stored post has the same update at with the one we've received
         if (
             storedPost.is_following !== receivedPost.is_following ||
@@ -253,7 +266,9 @@ export function shouldUpdatePost(receivedPost: Post, storedPost?: Post): boolean
         // A policy change strips or restores file metadata without touching update_at. Both sides
         // must carry metadata: a response that omits it entirely (some endpoints do) must not
         // clobber what's stored, which is what the check above guards in the other direction.
-        if (storedPost.metadata && receivedPost.metadata &&
+        if (
+            storedPost.metadata &&
+            receivedPost.metadata &&
             (storedPost.metadata.redacted_file_count ?? 0) !== (receivedPost.metadata.redacted_file_count ?? 0)
         ) {
             return true;
@@ -269,9 +284,7 @@ export function shouldUpdatePost(receivedPost: Post, storedPost?: Post): boolean
         // stored post over this flag, least of all clear a stored true. A post stored
         // without the flag counts as false.
         const receivedUnavailable = receivedPost.metadata?.property_values_unavailable;
-        if (storedPost.metadata && receivedUnavailable !== undefined &&
-            (storedPost.metadata.property_values_unavailable ?? false) !== receivedUnavailable
-        ) {
+        if (storedPost.metadata && receivedUnavailable !== undefined && (storedPost.metadata.property_values_unavailable ?? false) !== receivedUnavailable) {
             return true;
         }
 

@@ -27,4 +27,3 @@ describe('ReducerRegistry', () => {
         expect(reducers.testReducer).toBeTruthy();
     });
 });
-

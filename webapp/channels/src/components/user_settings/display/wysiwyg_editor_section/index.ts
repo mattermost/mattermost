@@ -11,9 +11,12 @@ import WysiwygEditorSection from './wysiwyg_editor_section';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            savePreferences,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                savePreferences,
+            },
+            dispatch,
+        ),
     };
 }
 

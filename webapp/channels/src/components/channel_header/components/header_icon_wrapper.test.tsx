@@ -25,11 +25,7 @@ describe('components/channel_header/components/HeaderIconWrapper', () => {
     };
 
     test('should be accessible', async () => {
-        renderWithContext(
-            <HeaderIconWrapper
-                {...baseProps}
-            />,
-        );
+        renderWithContext(<HeaderIconWrapper {...baseProps} />);
 
         expect(screen.getByLabelText('Recent mentions')).toBeVisible();
         expect(screen.queryByText('Recent mentions')).not.toBeInTheDocument();

@@ -89,8 +89,8 @@ class AbstractList extends React.PureComponent<Props, State> {
     };
 
     private getPaging(): Paging {
-        const startCount = (this.state.page * PAGE_SIZE) + 1;
-        let endCount = (this.state.page * PAGE_SIZE) + PAGE_SIZE;
+        const startCount = this.state.page * PAGE_SIZE + 1;
+        let endCount = this.state.page * PAGE_SIZE + PAGE_SIZE;
         const total = this.props.total;
         if (endCount > total) {
             endCount = total;
@@ -104,7 +104,7 @@ class AbstractList extends React.PureComponent<Props, State> {
                 <div className='AbstractList__header'>
                     {this.props.headerLabels.map((headerLabel, id) => {
                         const key = id;
-                        const message = headerLabel.label ? <FormattedMessage {...headerLabel.label}/> : '';
+                        const message = headerLabel.label ? <FormattedMessage {...headerLabel.label} /> : '';
                         return (
                             <div
                                 key={key}
@@ -125,18 +125,18 @@ class AbstractList extends React.PureComponent<Props, State> {
         if (this.state.loading) {
             return (
                 <div className='AbstractList__loading'>
-                    <i className='fa fa-spinner fa-pulse fa-2x'/>
+                    <i className='fa fa-spinner fa-pulse fa-2x' />
                 </div>
             );
         }
         if (this.props.data.length === 0) {
             return (
                 <div className='AbstractList__empty'>
-                    <FormattedMessage {...this.props.emptyList}/>
+                    <FormattedMessage {...this.props.emptyList} />
                 </div>
             );
         }
-        const pageStart = this.state.page < 1 ? 0 : (this.state.page * PAGE_SIZE); // ie 0, 10, 20, etc.
+        const pageStart = this.state.page < 1 ? 0 : this.state.page * PAGE_SIZE; // ie 0, 10, 20, etc.
         const pageEnd = this.state.page < 1 ? PAGE_SIZE : (this.state.page + 1) * PAGE_SIZE; // ie 10, 20, 30, etc.
         const pageData = this.props.data.slice(pageStart, pageEnd).map(this.props.renderRow); // ie 0-10, 10-20, etc.
         return pageData;
@@ -149,10 +149,8 @@ class AbstractList extends React.PureComponent<Props, State> {
         return (
             <div className='AbstractList'>
                 {this.renderHeaderLabels()}
-                <div className='AbstractList__body'>
-                    {this.renderRows()}
-                </div>
-                {total > 0 &&
+                <div className='AbstractList__body'>{this.renderRows()}</div>
+                {total > 0 && (
                     <div className='AbstractList__footer'>
                         <div className='counter'>
                             <FormattedMessage
@@ -174,11 +172,10 @@ class AbstractList extends React.PureComponent<Props, State> {
                             nextButtonClassName='next'
                         />
                     </div>
-                }
+                )}
             </div>
         );
     };
 }
 
 export default AbstractList;
-

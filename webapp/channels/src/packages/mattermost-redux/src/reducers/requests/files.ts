@@ -20,38 +20,38 @@ export function handleUploadFilesRequest(
     action: AnyAction,
 ): RequestStatusType {
     switch (action.type) {
-    case REQUEST:
-        return {
-            ...state,
-            status: RequestStatus.STARTED,
-        };
-    case SUCCESS:
-        return {
-            ...state,
-            status: RequestStatus.SUCCESS,
-            error: null,
-        };
-    case FAILURE: {
-        let error = action.error;
+        case REQUEST:
+            return {
+                ...state,
+                status: RequestStatus.STARTED,
+            };
+        case SUCCESS:
+            return {
+                ...state,
+                status: RequestStatus.SUCCESS,
+                error: null,
+            };
+        case FAILURE: {
+            let error = action.error;
 
-        if (error instanceof Error) {
-            error = Object.hasOwn(error, 'intl') ? {...error} : error.toString();
+            if (error instanceof Error) {
+                error = Object.hasOwn(error, 'intl') ? {...error} : error.toString();
+            }
+
+            return {
+                ...state,
+                status: RequestStatus.FAILURE,
+                error,
+            };
         }
-
-        return {
-            ...state,
-            status: RequestStatus.FAILURE,
-            error,
-        };
-    }
-    case CANCEL:
-        return {
-            ...state,
-            status: RequestStatus.CANCELLED,
-            error: null,
-        };
-    default:
-        return state;
+        case CANCEL:
+            return {
+                ...state,
+                status: RequestStatus.CANCELLED,
+                error: null,
+            };
+        default:
+            return state;
     }
 }
 

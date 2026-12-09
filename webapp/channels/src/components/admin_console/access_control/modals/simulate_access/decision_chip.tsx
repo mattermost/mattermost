@@ -130,7 +130,7 @@ export default function DecisionChip({decision, pending}: Props): JSX.Element {
                         size={ICON_SIZE}
                         className='SimulateAccessModal__rowChipIcon'
                     />
-                    <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE]}/>
+                    <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE]} />
                 </span>
             );
         }
@@ -149,7 +149,7 @@ export default function DecisionChip({decision, pending}: Props): JSX.Element {
                         size={ICON_SIZE}
                         className='SimulateAccessModal__rowChipIcon'
                     />
-                    <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY]}/>
+                    <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY]} />
                 </span>
             );
         }
@@ -164,7 +164,7 @@ export default function DecisionChip({decision, pending}: Props): JSX.Element {
                         size={ICON_SIZE}
                         className='SimulateAccessModal__rowChipIcon'
                     />
-                    <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_SESSION_DATA]}/>
+                    <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_SESSION_DATA]} />
                 </span>
             );
         }
@@ -225,7 +225,7 @@ export default function DecisionChip({decision, pending}: Props): JSX.Element {
                     size={ICON_SIZE}
                     className='SimulateAccessModal__rowChipIcon'
                 />
-                <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE]}/>
+                <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_RULE]} />
             </span>
         );
     }
@@ -240,7 +240,7 @@ export default function DecisionChip({decision, pending}: Props): JSX.Element {
                     size={ICON_SIZE}
                     className='SimulateAccessModal__rowChipIcon'
                 />
-                <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_SESSION_DATA]}/>
+                <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_SESSION_DATA]} />
             </span>
         );
     }
@@ -255,7 +255,7 @@ export default function DecisionChip({decision, pending}: Props): JSX.Element {
                     size={ICON_SIZE}
                     className='SimulateAccessModal__rowChipIcon'
                 />
-                <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY]}/>
+                <FormattedMessage {...blameSourceMessages[POLICY_SIMULATION_BLAME_SOURCES.NO_APPLICABLE_POLICY]} />
             </span>
         );
     }
@@ -270,9 +270,7 @@ export default function DecisionChip({decision, pending}: Props): JSX.Element {
     // strips their `expression` and `evaluation_tree`, and surfacing
     // the rule/policy name here would leak metadata the author
     // shouldn't see at this scope.
-    const blameTooltip = blame && SAME_SCOPE_BLAME_SOURCES.has(blame.source) ?
-        (blame.rule_name || blame.policy_name || '') :
-        '';
+    const blameTooltip = blame && SAME_SCOPE_BLAME_SOURCES.has(blame.source) ? blame.rule_name || blame.policy_name || '' : '';
 
     return (
         <span
@@ -357,10 +355,7 @@ function pickPrimaryDenyBlame(blame: PolicySimulationBlame[] | undefined): Polic
     return best ?? denyOnly[0];
 }
 
-function blameSourceLabel(
-    blame: PolicySimulationBlame,
-    formatMessage: ReturnType<typeof useIntl>['formatMessage'],
-): string {
+function blameSourceLabel(blame: PolicySimulationBlame, formatMessage: ReturnType<typeof useIntl>['formatMessage']): string {
     // Peer-policy blame surfaces the actual policy name on the chip
     // (e.g. "Denied · IL5 Block") because at the editing scope peers
     // are visible and naming them is useful. Falls back to the generic

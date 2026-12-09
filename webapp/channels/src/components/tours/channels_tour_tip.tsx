@@ -60,17 +60,7 @@ export const ChannelsTourTip = ({
     showOptOut = true,
     interactivePunchOut = false,
 }: ChannelsTourTipProps) => {
-    const {
-        show,
-        currentStep,
-        tourSteps,
-        handleOpen,
-        handleDismiss,
-        handleNext,
-        handlePrevious,
-        handleSkip,
-        handleJump,
-    } = useTourTipManager(tourCategory);
+    const {show, currentStep, tourSteps, handleOpen, handleDismiss, handleNext, handlePrevious, handleSkip, handleJump} = useTourTipManager(tourCategory);
 
     const prevBtn = (
         <FormattedMessage
@@ -86,7 +76,7 @@ export const ChannelsTourTip = ({
             defaultMessage='Next'
         />
     );
-    let nextTrailingGlyph: JSX.Element | undefined = <ChevronRightIcon/>;
+    let nextTrailingGlyph: JSX.Element | undefined = <ChevronRightIcon />;
     if (singleTip) {
         nextBtn = (
             <FormattedMessage
@@ -117,7 +107,7 @@ export const ChannelsTourTip = ({
             nextBtn={nextBtn}
             nextTrailingGlyph={nextTrailingGlyph}
             prevBtn={singleTip ? undefined : prevBtn}
-            prevLeadingGlyph={singleTip ? undefined : <ChevronLeftIcon/>}
+            prevLeadingGlyph={singleTip ? undefined : <ChevronLeftIcon />}
             step={currentStep}
             placement={placement}
             pulsatingDotPlacement={pulsatingDotPlacement}

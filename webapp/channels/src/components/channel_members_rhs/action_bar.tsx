@@ -9,7 +9,7 @@ import Constants from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
 const Title = styled.div`
-    flex:1;
+    flex: 1;
     font-family: 'Open Sans', sans-serif;
     font-weight: 600;
     font-size: 14px;
@@ -31,22 +31,26 @@ const Button = styled.button`
     font-size: 12px;
     font-weight: 600;
     line-height: 16px;
-    &.add-members, &.manage-members-done {
+    &.add-members,
+    &.manage-members-done {
         background-color: var(--button-bg);
         color: var(--button-color);
-        &:hover, &:active, &:focus {
+        &:hover,
+        &:active,
+        &:focus {
             background: linear-gradient(0deg, rgba(var(--center-channel-color-rgb), 0.16), rgba(var(--center-channel-color-rgb), 0.16)), var(--button-bg);
             color: var(--button-color);
         }
     }
     &.manage-members {
-        background: rgba(var(--button-bg-rgb),0.08);
+        background: rgba(var(--button-bg-rgb), 0.08);
         color: var(--button-bg);
-        &:hover, &:focus {
-            background: rgba(var(--button-bg-rgb),0.12);
+        &:hover,
+        &:focus {
+            background: rgba(var(--button-bg-rgb), 0.12);
         }
         &:active {
-            background: rgba(var(--button-bg-rgb),0.16);
+            background: rgba(var(--button-bg-rgb), 0.16);
         }
     }
 `;
@@ -71,11 +75,14 @@ export interface Props {
 const ActionBar = ({className, channelType, membersCount, canManageMembers, editing, actions}: Props) => {
     const showManageButton = channelType !== Constants.GM_CHANNEL && membersCount > 1;
 
-    const handleShortcut = useCallback((e: KeyboardEvent) => {
-        if (isKeyPressed(e, Constants.KeyCodes.ESCAPE) && editing) {
-            actions.stopEditing();
-        }
-    }, [editing, actions]);
+    const handleShortcut = useCallback(
+        (e: KeyboardEvent) => {
+            if (isKeyPressed(e, Constants.KeyCodes.ESCAPE) && editing) {
+                actions.stopEditing();
+            }
+        },
+        [editing, actions],
+    );
 
     useEffect(() => {
         document.addEventListener('keydown', handleShortcut);
@@ -99,7 +106,6 @@ const ActionBar = ({className, channelType, membersCount, canManageMembers, edit
                         values={{members_count: membersCount}}
                     />
                 )}
-
             </Title>
 
             {canManageMembers && (
@@ -142,7 +148,6 @@ const ActionBar = ({className, channelType, membersCount, canManageMembers, edit
                             </Button>
                         </>
                     )}
-
                 </Actions>
             )}
         </div>

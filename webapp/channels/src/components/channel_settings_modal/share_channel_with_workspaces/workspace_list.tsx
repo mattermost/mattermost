@@ -53,7 +53,7 @@ function WorkspaceStatus({workspace}: {workspace: WorkspaceWithStatus}) {
     if (status === 'connected') {
         return (
             <span className='ShareChannelWithWorkspaces__statusOnline'>
-                <CheckCircleOutlineIcon size={16}/>
+                <CheckCircleOutlineIcon size={16} />
                 <FormattedMessage
                     id='admin.secure_connections.status_connected'
                     defaultMessage='Connected'
@@ -85,11 +85,9 @@ export default function WorkspaceList({workspaces, onRemove, disabled = false}: 
                     key={getRemoteId(w)}
                     className='ShareChannelWithWorkspaces__item'
                 >
-                    <span className='ShareChannelWithWorkspaces__itemName'>
-                        {w.display_name || w.name}
-                    </span>
+                    <span className='ShareChannelWithWorkspaces__itemName'>{w.display_name || w.name}</span>
                     <span className='ShareChannelWithWorkspaces__itemStatus'>
-                        <WorkspaceStatus workspace={w}/>
+                        <WorkspaceStatus workspace={w} />
                     </span>
                     <button
                         type='button'
@@ -101,7 +99,7 @@ export default function WorkspaceList({workspaces, onRemove, disabled = false}: 
                             {name: w.display_name || w.name},
                         )}
                     >
-                        <TrashCanOutlineIcon size={18}/>
+                        <TrashCanOutlineIcon size={18} />
                     </button>
                 </li>
             ))}

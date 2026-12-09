@@ -54,7 +54,7 @@ const CustomStatusSuggestion: React.FC<Props> = (props: Props) => {
                     className='style--none input-clear-x'
                     onClick={handleRecentCustomStatusClear}
                 >
-                    <i className='icon icon-close-circle'/>
+                    <i className='icon icon-close-circle' />
                 </button>
             </WithTooltip>
         </div>
@@ -80,9 +80,7 @@ const CustomStatusSuggestion: React.FC<Props> = (props: Props) => {
                     with_duration: duration,
                 })}
             />
-            {duration &&
-            duration !== CustomStatusDuration.CUSTOM_DATE_TIME &&
-            duration !== CustomStatusDuration.DATE_AND_TIME && (
+            {duration && duration !== CustomStatusDuration.CUSTOM_DATE_TIME && duration !== CustomStatusDuration.DATE_AND_TIME && (
                 <span className='statusSuggestion__duration'>
                     <FormattedMessage
                         id={durationValues[duration].id}

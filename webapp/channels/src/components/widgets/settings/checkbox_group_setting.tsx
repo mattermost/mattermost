@@ -35,20 +35,21 @@ const CheckboxGroupSetting = ({
 }: Props) => {
     const selected = value || [];
 
-    const handleChange: ChangeEventHandler<HTMLInputElement> = useCallback((e) => {
-        const optionValue = e.target.value;
-        const checked = e.target.checked;
+    const handleChange: ChangeEventHandler<HTMLInputElement> = useCallback(
+        (e) => {
+            const optionValue = e.target.value;
+            const checked = e.target.checked;
 
-        // Read the current selection from `value` inside the callback rather than
-        // depending on the derived `selected` array, which is a fresh `value || []`
-        // on every render and would defeat the memoization (a new callback each
-        // render). Depending on `value` keeps the callback stable across renders.
-        const current = value || [];
-        const next = checked ?
-            [...current, optionValue] :
-            current.filter((v) => v !== optionValue);
-        onChange(id, next);
-    }, [onChange, id, value]);
+            // Read the current selection from `value` inside the callback rather than
+            // depending on the derived `selected` array, which is a fresh `value || []`
+            // on every render and would defeat the memoization (a new callback each
+            // render). Depending on `value` keeps the callback stable across renders.
+            const current = value || [];
+            const next = checked ? [...current, optionValue] : current.filter((v) => v !== optionValue);
+            onChange(id, next);
+        },
+        [onChange, id, value],
+    );
 
     const labelBeforeClass = labelPosition === 'before' ? 'inline-choice-setting--label-before' : '';
 
@@ -62,25 +63,23 @@ const CheckboxGroupSetting = ({
         >
             <fieldset>
                 <legend className='form-legend hidden-label'>{label}</legend>
-                {
-                    options.map(({value: optionValue, text}) => (
-                        <div
-                            className='checkbox'
-                            key={optionValue}
+                {options.map(({value: optionValue, text}) => (
+                    <div
+                        className='checkbox'
+                        key={optionValue}
+                    >
+                        <Checkbox
+                            className={labelBeforeClass}
+                            value={optionValue}
+                            name={id}
+                            checked={selected.includes(optionValue)}
+                            onChange={handleChange}
+                            disabled={disabled}
                         >
-                            <Checkbox
-                                className={labelBeforeClass}
-                                value={optionValue}
-                                name={id}
-                                checked={selected.includes(optionValue)}
-                                onChange={handleChange}
-                                disabled={disabled}
-                            >
-                                <span className='inline-choice-setting__text'>{text}</span>
-                            </Checkbox>
-                        </div>
-                    ))
-                }
+                            <span className='inline-choice-setting__text'>{text}</span>
+                        </Checkbox>
+                    </div>
+                ))}
             </fieldset>
         </Setting>
     );

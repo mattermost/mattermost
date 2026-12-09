@@ -59,10 +59,7 @@ describe('UserAccountCustomStatusMenuItem', () => {
     });
 
     test('does not render the clear button when no custom status is set', () => {
-        renderWithContext(
-            <UserAccountCustomStatusMenuItem openCustomStatusModal={openCustomStatusModal}/>,
-            mobileViewState,
-        );
+        renderWithContext(<UserAccountCustomStatusMenuItem openCustomStatusModal={openCustomStatusModal} />, mobileViewState);
 
         expect(screen.queryByRole('button', {name: 'Clear custom status'})).not.toBeInTheDocument();
     });

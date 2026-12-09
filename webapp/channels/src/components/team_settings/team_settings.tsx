@@ -19,69 +19,60 @@ type Props = {
     team?: Team;
 };
 
-const TeamSettings = ({
-    activeTab = '',
-    team,
-    areThereUnsavedChanges,
-    showTabSwitchError,
-    setAreThereUnsavedChanges,
-    setShowTabSwitchError,
-}: Props) => {
+const TeamSettings = ({activeTab = '', team, areThereUnsavedChanges, showTabSwitchError, setAreThereUnsavedChanges, setShowTabSwitchError}: Props) => {
     if (!team) {
         return null;
     }
 
     let result;
     switch (activeTab) {
-    case 'info':
-        result = (
-            <InfoTab
-                team={team}
-                areThereUnsavedChanges={areThereUnsavedChanges}
-                setAreThereUnsavedChanges={setAreThereUnsavedChanges}
-                showTabSwitchError={showTabSwitchError}
-                setShowTabSwitchError={setShowTabSwitchError}
-            />
-        );
-        break;
-    case 'access':
-        result = (
-            <AccessTab
-                team={team}
-                areThereUnsavedChanges={areThereUnsavedChanges}
-                setAreThereUnsavedChanges={setAreThereUnsavedChanges}
-                showTabSwitchError={showTabSwitchError}
-                setShowTabSwitchError={setShowTabSwitchError}
-            />
-        );
-        break;
-    case 'team_membership':
-        result = (
-            <TeamMembershipTab
-                team={team}
-                areThereUnsavedChanges={areThereUnsavedChanges}
-                setAreThereUnsavedChanges={setAreThereUnsavedChanges}
-                showTabSwitchError={showTabSwitchError}
-                setShowTabSwitchError={setShowTabSwitchError}
-            />
-        );
-        break;
-    case 'access_policies':
-        result = (
-            <AccessPoliciesTab
-                team={team}
-                areThereUnsavedChanges={areThereUnsavedChanges}
-                setAreThereUnsavedChanges={setAreThereUnsavedChanges}
-                showTabSwitchError={showTabSwitchError}
-                setShowTabSwitchError={setShowTabSwitchError}
-            />
-        );
-        break;
-    default:
-        result = (
-            <div/>
-        );
-        break;
+        case 'info':
+            result = (
+                <InfoTab
+                    team={team}
+                    areThereUnsavedChanges={areThereUnsavedChanges}
+                    setAreThereUnsavedChanges={setAreThereUnsavedChanges}
+                    showTabSwitchError={showTabSwitchError}
+                    setShowTabSwitchError={setShowTabSwitchError}
+                />
+            );
+            break;
+        case 'access':
+            result = (
+                <AccessTab
+                    team={team}
+                    areThereUnsavedChanges={areThereUnsavedChanges}
+                    setAreThereUnsavedChanges={setAreThereUnsavedChanges}
+                    showTabSwitchError={showTabSwitchError}
+                    setShowTabSwitchError={setShowTabSwitchError}
+                />
+            );
+            break;
+        case 'team_membership':
+            result = (
+                <TeamMembershipTab
+                    team={team}
+                    areThereUnsavedChanges={areThereUnsavedChanges}
+                    setAreThereUnsavedChanges={setAreThereUnsavedChanges}
+                    showTabSwitchError={showTabSwitchError}
+                    setShowTabSwitchError={setShowTabSwitchError}
+                />
+            );
+            break;
+        case 'access_policies':
+            result = (
+                <AccessPoliciesTab
+                    team={team}
+                    areThereUnsavedChanges={areThereUnsavedChanges}
+                    setAreThereUnsavedChanges={setAreThereUnsavedChanges}
+                    showTabSwitchError={showTabSwitchError}
+                    setShowTabSwitchError={setShowTabSwitchError}
+                />
+            );
+            break;
+        default:
+            result = <div />;
+            break;
     }
 
     return result;

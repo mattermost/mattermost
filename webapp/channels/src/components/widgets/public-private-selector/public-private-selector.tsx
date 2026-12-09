@@ -67,17 +67,15 @@ const BigButtonSelector = ({
             className={classNames('public-private-selector-button', {selected, disabled, locked})}
             onClick={handleOnClick}
         >
-            <IconSVG className={classNames('public-private-selector-button-icon', iconClassName)}/>
+            <IconSVG className={classNames('public-private-selector-button-icon', iconClassName)} />
             <div className='public-private-selector-button-text'>
                 <div className={classNames('public-private-selector-button-title', titleClassName)}>
                     {title}
-                    {locked && <UpgradeBadge className='public-private-selector-button-icon-upgrade'/>}
+                    {locked && <UpgradeBadge className='public-private-selector-button-icon-upgrade' />}
                 </div>
-                <div className={classNames('public-private-selector-button-description', descriptionClassName)}>
-                    {description}
-                </div>
+                <div className={classNames('public-private-selector-button-description', descriptionClassName)}>{description}</div>
             </div>
-            {selected && <CheckCircleIcon className='public-private-selector-button-icon-check'/>}
+            {selected && <CheckCircleIcon className='public-private-selector-button-icon-check' />}
         </button>
     );
 
@@ -85,13 +83,7 @@ const BigButtonSelector = ({
         return button;
     }
 
-    return (
-        <WithTooltip
-            title={tooltip}
-        >
-            {button}
-        </WithTooltip>
-    );
+    return <WithTooltip title={tooltip}>{button}</WithTooltip>;
 };
 
 type ButtonSelectorProps = {
@@ -186,7 +178,9 @@ const PublicPrivateSelector = ({
                     <BigButtonSelector
                         id={Constants.PRIVATE_CHANNEL as ChannelType}
                         title={titlePrivate || formatMessage({id: 'public_private_selector.private.title', defaultMessage: 'Private'})}
-                        description={descriptionPrivate || formatMessage({id: 'public_private_selector.private.description', defaultMessage: 'Only invited members'})}
+                        description={
+                            descriptionPrivate || formatMessage({id: 'public_private_selector.private.description', defaultMessage: 'Only invited members'})
+                        }
                         iconSVG={LockCircleSolidIcon}
                         titleClassName={titleClassNamePrivate}
                         descriptionClassName={descriptionClassNamePrivate}

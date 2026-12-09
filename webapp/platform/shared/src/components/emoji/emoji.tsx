@@ -20,12 +20,7 @@ export interface EmojiProps {
     onClick?: (event: MouseEvent<HTMLSpanElement> | KeyboardEvent<HTMLSpanElement>) => void;
 }
 
-export function Emoji({
-    emojiName,
-    emojiStyle = emptyEmojiStyle,
-    size = 16,
-    onClick,
-}: EmojiProps) {
+export function Emoji({emojiName, emojiStyle = emptyEmojiStyle, size = 16, onClick}: EmojiProps) {
     const emoji = useEmojiByName(emojiName);
     const emojiImageUrl = useEmojiUrl(emoji);
 

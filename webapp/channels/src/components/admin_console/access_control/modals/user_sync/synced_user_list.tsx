@@ -37,19 +37,22 @@ export const SyncedUserList = ({userIds, noResultsMessageId, noResultsDefaultMes
 
     const totalUsers = userIds.length;
 
-    const fetchUsers = useCallback(async (page: number) => {
-        const startIndex = page * USERS_PER_PAGE;
-        const endIndex = startIndex + USERS_PER_PAGE;
-        const idsToFetch = userIds.slice(startIndex, endIndex);
+    const fetchUsers = useCallback(
+        async (page: number) => {
+            const startIndex = page * USERS_PER_PAGE;
+            const endIndex = startIndex + USERS_PER_PAGE;
+            const idsToFetch = userIds.slice(startIndex, endIndex);
 
-        await dispatch(actions.getProfilesByIds(idsToFetch)).then((result: ActionResult<UserProfile[]>) => {
-            if (result?.data) {
-                setUsers([...result.data]);
-            } else {
-                setUsers([]);
-            }
-        });
-    }, [userIds]);
+            await dispatch(actions.getProfilesByIds(idsToFetch)).then((result: ActionResult<UserProfile[]>) => {
+                if (result?.data) {
+                    setUsers([...result.data]);
+                } else {
+                    setUsers([]);
+                }
+            });
+        },
+        [userIds],
+    );
 
     useEffect(() => {
         fetchUsers(currentPage);
@@ -59,13 +62,17 @@ export const SyncedUserList = ({userIds, noResultsMessageId, noResultsDefaultMes
         if (searchTerm === '') {
             fetchUsers(0);
         } else {
-            setUsers(users.filter((user) => {
-                return user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.nickname.toLowerCase().includes(searchTerm.toLowerCase());
-            }));
+            setUsers(
+                users.filter((user) => {
+                    return (
+                        user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        user.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        user.last_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        user.nickname.toLowerCase().includes(searchTerm.toLowerCase())
+                    );
+                }),
+            );
         }
     };
 
@@ -78,7 +85,7 @@ export const SyncedUserList = ({userIds, noResultsMessageId, noResultsDefaultMes
                 <EmptyState
                     illustration={{
                         'aria-label': '',
-                        children: <GroupsIllustration/>,
+                        children: <GroupsIllustration />,
                     }}
                     title={
                         <FormattedMessage

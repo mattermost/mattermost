@@ -22,13 +22,16 @@ function GifPickerSearch(props: Props) {
 
     const {formatMessage} = useIntl();
 
-    const handleChange = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-        event.preventDefault();
+    const handleChange = useCallback(
+        (event: ChangeEvent<HTMLInputElement>) => {
+            event.preventDefault();
 
-        // remove trailing and leading colons
-        const value = event.target?.value?.replace(/^:|:$/g, '') ?? '';
-        props.onChange(value);
-    }, [props.onChange]);
+            // remove trailing and leading colons
+            const value = event.target?.value?.replace(/^:|:$/g, '') ?? '';
+            props.onChange(value);
+        },
+        [props.onChange],
+    );
 
     const shouldUseWhiteLogo = useMemo(() => {
         const WHITE_COLOR = '#FFFFFF';
@@ -45,7 +48,7 @@ function GifPickerSearch(props: Props) {
     return (
         <div className='emoji-picker__search-container'>
             <div className='emoji-picker__text-container gif-picker__text-container'>
-                <span className='icon-magnify icon emoji-picker__search-icon'/>
+                <span className='icon-magnify icon emoji-picker__search-icon' />
                 <input
                     id='emojiPickerSearch'
                     className='emoji-picker__search'

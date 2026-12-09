@@ -46,28 +46,33 @@ export function mapStateToProps(state: GlobalState, ownProps: Props) {
 }
 
 // NOTE: suggestions where to keep this welcomed
-const getChannelURLAction = (channelId: string, teamId: string, url: string): ThunkActionFunc<void> => (dispatch, getState) => {
-    const state = getState();
+const getChannelURLAction =
+    (channelId: string, teamId: string, url: string): ThunkActionFunc<void> =>
+    (dispatch, getState) => {
+        const state = getState();
 
-    if (url && isPermalinkURL(url)) {
-        getHistory().push(url);
-        return;
-    }
+        if (url && isPermalinkURL(url)) {
+            getHistory().push(url);
+            return;
+        }
 
-    const channel = getChannel(state, channelId);
-    if (channel) {
-        getHistory().push(getChannelURL(state, channel, teamId));
-    }
-};
+        const channel = getChannel(state, channelId);
+        if (channel) {
+            getHistory().push(getChannelURL(state, channel, teamId));
+        }
+    };
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            autoUpdateTimezone,
-            getChannelURLAction,
-            updateApproximateViewTime,
-            getCustomProfileAttributeFields,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                autoUpdateTimezone,
+                getChannelURLAction,
+                updateApproximateViewTime,
+                getCustomProfileAttributeFields,
+            },
+            dispatch,
+        ),
     };
 }
 

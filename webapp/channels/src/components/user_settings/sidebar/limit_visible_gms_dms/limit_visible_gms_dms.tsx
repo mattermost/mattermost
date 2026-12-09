@@ -103,12 +103,14 @@ export default class LimitVisibleGMsDMs extends React.PureComponent<Props, State
 
         this.setState({isSaving: true});
 
-        await this.props.savePreferences(this.props.userId, [{
-            user_id: this.props.userId,
-            category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
-            name: Preferences.LIMIT_VISIBLE_DMS_GMS,
-            value: this.state.limit.value.toString(),
-        }]);
+        await this.props.savePreferences(this.props.userId, [
+            {
+                user_id: this.props.userId,
+                category: Preferences.CATEGORY_SIDEBAR_SETTINGS,
+                name: Preferences.LIMIT_VISIBLE_DMS_GMS,
+                value: this.state.limit.value.toString(),
+            },
+        ]);
 
         this.setState({isSaving: false});
 
@@ -116,9 +118,7 @@ export default class LimitVisibleGMsDMs extends React.PureComponent<Props, State
     };
 
     renderDescription = () => {
-        return (
-            <span>{this.state.limit.label}</span>
-        );
+        return <span>{this.state.limit.label}</span>;
     };
 
     render() {
@@ -146,9 +146,7 @@ export default class LimitVisibleGMsDMs extends React.PureComponent<Props, State
                 title={title}
                 inputs={
                     <fieldset>
-                        <legend className='form-legend hidden-label'>
-                            {title}
-                        </legend>
+                        <legend className='form-legend hidden-label'>{title}</legend>
                         <ReactSelect
                             className='react-select'
                             classNamePrefix='react-select'

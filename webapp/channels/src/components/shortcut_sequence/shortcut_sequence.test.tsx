@@ -11,20 +11,20 @@ import {ShortcutSequence, KEY_SEPARATOR} from './shortcut_sequence';
 
 describe('ShortcutSequence', () => {
     test('should render single key from string', () => {
-        renderWithContext(<ShortcutSequence keys='Ctrl'/>);
+        renderWithContext(<ShortcutSequence keys='Ctrl' />);
 
         expect(screen.getByText('Ctrl')).toBeInTheDocument();
     });
 
     test('should render multiple keys from pipe-separated string', () => {
-        renderWithContext(<ShortcutSequence keys={`Ctrl${KEY_SEPARATOR}K`}/>);
+        renderWithContext(<ShortcutSequence keys={`Ctrl${KEY_SEPARATOR}K`} />);
 
         expect(screen.getByText('Ctrl')).toBeInTheDocument();
         expect(screen.getByText('K')).toBeInTheDocument();
     });
 
     test('should render keys from array of strings', () => {
-        renderWithContext(<ShortcutSequence keys={['Shift', 'Enter']}/>);
+        renderWithContext(<ShortcutSequence keys={['Shift', 'Enter']} />);
 
         expect(screen.getByText('Shift')).toBeInTheDocument();
         expect(screen.getByText('Enter')).toBeInTheDocument();
@@ -32,14 +32,14 @@ describe('ShortcutSequence', () => {
 
     test('should render keys from array with message descriptors', () => {
         const keys = [
-            /* defineMessage */({
+            /* defineMessage */ {
                 id: 'test.ctrl',
                 defaultMessage: 'Ctrl',
-            }),
+            },
             'K',
         ];
 
-        renderWithContext(<ShortcutSequence keys={keys}/>);
+        renderWithContext(<ShortcutSequence keys={keys} />);
 
         expect(screen.getByText('Ctrl')).toBeInTheDocument();
         expect(screen.getByText('K')).toBeInTheDocument();

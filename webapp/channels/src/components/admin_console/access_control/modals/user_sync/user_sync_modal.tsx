@@ -40,17 +40,18 @@ export const UserListModal = ({channelId, channelName, syncResults, resourceType
 
     const displayName = channelName || channelId;
 
-    const title = resourceType === 'team' ? (
-        <FormattedMessage
-            id='admin.jobTable.syncResults.teamUserListTitle'
-            defaultMessage='Team Membership Changes'
-        />
-    ) : (
-        <FormattedMessage
-            id='admin.jobTable.syncResults.userListTitle'
-            defaultMessage='Channel Membership Changes'
-        />
-    );
+    const title =
+        resourceType === 'team' ? (
+            <FormattedMessage
+                id='admin.jobTable.syncResults.teamUserListTitle'
+                defaultMessage='Team Membership Changes'
+            />
+        ) : (
+            <FormattedMessage
+                id='admin.jobTable.syncResults.userListTitle'
+                defaultMessage='Channel Membership Changes'
+            />
+        );
 
     return (
         <GenericModal

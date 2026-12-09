@@ -16,24 +16,24 @@ export type TAvatarSizeToken = 'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xl-cu
 
 export const getAvatarWidth = (size: TAvatarSizeToken) => {
     switch (size) {
-    case 'xxs':
-        return '16px';
-    case 'xs':
-        return '20px';
-    case 'sm':
-        return '24px';
-    case 'md':
-        return '32px';
-    case 'lg':
-        return '36px';
-    case 'xl':
-        return '50px';
-    case 'xl-custom-GM':
-        return '72px';
-    case 'xl-custom-DM':
-        return '96px';
-    case 'xxl':
-        return '128px';
+        case 'xxs':
+            return '16px';
+        case 'xs':
+            return '20px';
+        case 'sm':
+            return '24px';
+        case 'md':
+            return '32px';
+        case 'lg':
+            return '36px';
+        case 'xl':
+            return '50px';
+        case 'xl-custom-GM':
+            return '72px';
+        case 'xl-custom-DM':
+            return '96px';
+        case 'xxl':
+            return '128px';
     }
     return 'inherit';
 };
@@ -58,14 +58,7 @@ type Attrs = HTMLAttributes<HTMLElement>;
 const isURLForUser = (url: string) => url.startsWith(Client4.getUsersRoute());
 const replaceURLWithDefaultImageURL = (url: string) => url.replace(/\?_=(\w+)/, '/default');
 
-const Avatar = forwardRef<HTMLElement, Props & Attrs>(({
-    url,
-    username,
-    size = 'md',
-    text,
-    alt,
-    ...attrs
-}, ref) => {
+const Avatar = forwardRef<HTMLElement, Props & Attrs>(({url, username, size = 'md', text, alt, ...attrs}, ref) => {
     const {formatMessage} = useIntl();
 
     const classes = classNames(`Avatar Avatar-${size}`, attrs.className);
@@ -82,7 +75,7 @@ const Avatar = forwardRef<HTMLElement, Props & Attrs>(({
     }
 
     function handleOnError(e: SyntheticEvent<HTMLImageElement, Event>) {
-        const fallbackSrc = (url && isURLForUser(url)) ? replaceURLWithDefaultImageURL(url) : BotDefaultIcon;
+        const fallbackSrc = url && isURLForUser(url) ? replaceURLWithDefaultImageURL(url) : BotDefaultIcon;
 
         if (e.currentTarget.src !== fallbackSrc) {
             e.currentTarget.src = fallbackSrc;
@@ -94,9 +87,15 @@ const Avatar = forwardRef<HTMLElement, Props & Attrs>(({
             {...attrs}
             ref={ref as RefObject<HTMLImageElement | null>}
             className={classes}
-            alt={alt ?? formatMessage({id: 'avatar.alt', defaultMessage: '{username} profile image'}, {
-                username: username || 'user',
-            })}
+            alt={
+                alt ??
+                formatMessage(
+                    {id: 'avatar.alt', defaultMessage: '{username} profile image'},
+                    {
+                        username: username || 'user',
+                    },
+                )
+            }
 
             // Callers use an empty url to mean "no picture available", but an empty src makes the
             // browser re-request the current page, so go straight to the fallback image instead

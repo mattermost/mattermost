@@ -179,8 +179,7 @@ describe('AppliesToCard', () => {
             />,
         );
 
-        expect(within(screen.getByTestId('appliesToReadOnlyResources')).getByRole('listitem')).
-            toHaveTextContent('Applied to Users as clearance');
+        expect(within(screen.getByTestId('appliesToReadOnlyResources')).getByRole('listitem')).toHaveTextContent('Applied to Users as clearance');
         expect(screen.getByTestId('channelsResourceRow')).toBeInTheDocument();
         expect(screen.queryByText('This attribute does not apply to any resource yet.')).not.toBeInTheDocument();
     });

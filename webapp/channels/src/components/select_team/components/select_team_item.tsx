@@ -19,19 +19,16 @@ interface Props {
     canJoinPrivateTeams: boolean;
 }
 
-const SelectTeamItem = ({
-    team,
-    onTeamClick,
-    loading,
-    canJoinPublicTeams,
-    canJoinPrivateTeams,
-}: Props) => {
+const SelectTeamItem = ({team, onTeamClick, loading, canJoinPublicTeams, canJoinPrivateTeams}: Props) => {
     const intl = useIntl();
 
-    const handleTeamClick = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        onTeamClick(team);
-    }, [onTeamClick, team]);
+    const handleTeamClick = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            onTeamClick(team);
+        },
+        [onTeamClick, team],
+    );
 
     const renderDescriptionTooltip = (): React.ReactNode => {
         if (!team.description) {
@@ -39,10 +36,8 @@ const SelectTeamItem = ({
         }
 
         return (
-            <WithTooltip
-                title={team.description}
-            >
-                <TeamInfoIcon className='icon icon--info'/>
+            <WithTooltip title={team.description}>
+                <TeamInfoIcon className='icon icon--info' />
             </WithTooltip>
         );
     };
@@ -76,7 +71,7 @@ const SelectTeamItem = ({
                 className={canJoin ? '' : 'disabled'}
             >
                 <span className='signup-team-dir__name'>{team.display_name}</span>
-                {team.recommended &&
+                {team.recommended && (
                     <span
                         className='signup-team-dir__recommended'
                         aria-label={intl.formatMessage({id: 'select_team.recommended.aria', defaultMessage: 'Recommended based on your attributes'})}
@@ -89,12 +84,14 @@ const SelectTeamItem = ({
                             id='select_team.recommended'
                             defaultMessage='Recommended'
                         />
-                    </span>}
-                {!team.allow_open_invite &&
+                    </span>
+                )}
+                {!team.allow_open_invite && (
                     <i
                         className='fa fa-lock light'
                         title={intl.formatMessage({id: 'select_team.private.icon', defaultMessage: 'Private Team'})}
-                    />}
+                    />
+                )}
                 {canJoin && icon}
             </a>
         </div>

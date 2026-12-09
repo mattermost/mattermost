@@ -111,7 +111,7 @@ export default class AddEmoji extends React.PureComponent<AddEmojiProps, AddEmoj
             return;
         }
 
-        if ((/[^a-z0-9+_-]/).test(emoji.name)) {
+        if (/[^a-z0-9+_-]/.test(emoji.name)) {
             this.setState({
                 saving: false,
                 error: (
@@ -213,7 +213,7 @@ export default class AddEmoji extends React.PureComponent<AddEmojiProps, AddEmoj
 
         this.setState({
             saving: false,
-            error: (genericError),
+            error: genericError,
         });
     };
 
@@ -248,11 +248,7 @@ export default class AddEmoji extends React.PureComponent<AddEmojiProps, AddEmoj
     render(): JSX.Element {
         let filename = null;
         if (this.state.image) {
-            filename = (
-                <span className='add-emoji__filename'>
-                    {this.state.image.name}
-                </span>
-            );
+            filename = <span className='add-emoji__filename'>{this.state.image.name}</span>;
         }
 
         let preview = null;

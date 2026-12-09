@@ -82,12 +82,16 @@ describe('Notifications.showNotification', () => {
         const n = {};
         window.Notification.mockReturnValueOnce(n);
 
-        await expect(store.dispatch(Notifications.showNotification({
-            body: 'body',
-            requireInteraction: true,
-            silent: false,
-            title: '',
-        }))).resolves.toMatchObject({
+        await expect(
+            store.dispatch(
+                Notifications.showNotification({
+                    body: 'body',
+                    requireInteraction: true,
+                    silent: false,
+                    title: '',
+                }),
+            ),
+        ).resolves.toMatchObject({
             status: 'success',
         });
         expect(window.Notification.mock.calls.length).toBe(1);
@@ -108,12 +112,16 @@ describe('Notifications.showNotification', () => {
             }
         };
 
-        await expect(store.dispatch(Notifications.showNotification({
-            body: 'body',
-            requireInteraction: true,
-            silent: false,
-            title: '',
-        }))).resolves.toMatchObject({
+        await expect(
+            store.dispatch(
+                Notifications.showNotification({
+                    body: 'body',
+                    requireInteraction: true,
+                    silent: false,
+                    title: '',
+                }),
+            ),
+        ).resolves.toMatchObject({
             status: 'success',
         });
         expect(window.Notification.mock.calls.length).toBe(1);
@@ -137,12 +145,14 @@ describe('Notifications.showNotification', () => {
         const sensitiveBody = '@alice: token=AKIA-SECRET-VALUE confidential incident details';
         const visibleTitle = '@alice posted in Town Square';
 
-        await store.dispatch(Notifications.showNotification({
-            title: visibleTitle,
-            body: sensitiveBody,
-            requireInteraction: false,
-            silent: false,
-        }));
+        await store.dispatch(
+            Notifications.showNotification({
+                title: visibleTitle,
+                body: sensitiveBody,
+                requireInteraction: false,
+                silent: false,
+            }),
+        );
 
         expect(window.Notification).toHaveBeenCalledTimes(1);
         const options = window.Notification.mock.calls[0][1];
@@ -165,13 +175,15 @@ describe('Notifications.showNotification', () => {
         const visibleTitle = '@bob posted in #incident-response';
         const postId = 'post-9bg7p4dyitggimxtxctt7gwp4y';
 
-        await store.dispatch(Notifications.showNotification({
-            title: visibleTitle,
-            body: sensitiveBody,
-            tag: postId,
-            requireInteraction: false,
-            silent: false,
-        }));
+        await store.dispatch(
+            Notifications.showNotification({
+                title: visibleTitle,
+                body: sensitiveBody,
+                tag: postId,
+                requireInteraction: false,
+                silent: false,
+            }),
+        );
 
         expect(window.Notification).toHaveBeenCalledTimes(1);
         const options = window.Notification.mock.calls[0][1];

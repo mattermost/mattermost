@@ -52,10 +52,7 @@ describe('components/integrations/InstalledCommand', () => {
     };
 
     test('should render', () => {
-        const {container} = renderWithContext(
-            <InstalledCommand {...requiredProps}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<InstalledCommand {...requiredProps} />, initialState);
 
         const trigger = `- /${command.trigger} ${command.auto_complete_hint}`;
         expect(container.querySelector('.item-details__trigger')?.textContent).toBe(trigger);
@@ -73,10 +70,7 @@ describe('components/integrations/InstalledCommand', () => {
         });
         const props = {...requiredProps, command: minCommand};
 
-        const {container} = renderWithContext(
-            <InstalledCommand {...props}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<InstalledCommand {...props} />, initialState);
 
         const trigger = `- /${command.trigger}`;
         expect(container.querySelector('.item-details__trigger')?.textContent).toBe(trigger);
@@ -87,10 +81,7 @@ describe('components/integrations/InstalledCommand', () => {
         const canChange = true;
         const props = {...requiredProps, onRegenToken, canChange};
 
-        renderWithContext(
-            <InstalledCommand {...props}/>,
-            initialState,
-        );
+        renderWithContext(<InstalledCommand {...props} />, initialState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Regenerate Token'}));
         expect(onRegenToken).toHaveBeenCalledTimes(1);
@@ -102,10 +93,7 @@ describe('components/integrations/InstalledCommand', () => {
         const canChange = true;
         const props = {...requiredProps, onDelete, canChange};
 
-        renderWithContext(
-            <InstalledCommand {...props}/>,
-            initialState,
-        );
+        renderWithContext(<InstalledCommand {...props} />, initialState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
 
@@ -117,10 +105,7 @@ describe('components/integrations/InstalledCommand', () => {
         const filter = 'no_match';
         const props = {...requiredProps, filter};
 
-        const {container} = renderWithContext(
-            <InstalledCommand {...props}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<InstalledCommand {...props} />, initialState);
         expect(container.firstChild).toBeNull();
     });
 });

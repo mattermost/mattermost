@@ -26,11 +26,7 @@ describe('Scrollbars', () => {
     test('should attach scroll handler to the correct element', () => {
         const onScroll = jest.fn();
 
-        render(
-            <Scrollbars onScroll={onScroll}>
-                {'This is some content in a scrollable area'}
-            </Scrollbars>,
-        );
+        render(<Scrollbars onScroll={onScroll}>{'This is some content in a scrollable area'}</Scrollbars>);
 
         // Simulate scrolling to verify the onScroll handler is attached correctly - fireEvent used because userEvent doesn't support scroll events
         fireEvent.scroll(document.querySelector('.simplebar-content-wrapper')!);
@@ -46,7 +42,7 @@ describe('Scrollbars', () => {
                     scrollElement = element;
                 }}
             >
-                <div/>
+                <div />
             </Scrollbars>,
         );
 

@@ -66,10 +66,16 @@ const messages = defineMessages({
     globalPolicy_title: {id: 'admin.data_retention.globalPolicy.title', defaultMessage: 'Global retention policy'},
     globalPolicy_subTitle: {id: 'admin.data_retention.globalPolicy.subTitle', defaultMessage: 'Keep messages and files for a set amount of time.'},
     customPolicies_title: {id: 'admin.data_retention.customPolicies.title', defaultMessage: 'Custom retention policies'},
-    customPolicies_subTitle: {id: 'admin.data_retention.customPolicies.subTitle', defaultMessage: 'Customize how long specific teams and channels will keep messages.'},
+    customPolicies_subTitle: {
+        id: 'admin.data_retention.customPolicies.subTitle',
+        defaultMessage: 'Customize how long specific teams and channels will keep messages.',
+    },
     customPolicies_addPolicy: {id: 'admin.data_retention.customPolicies.addPolicy', defaultMessage: 'Add policy'},
     jobCreation_title: {id: 'admin.data_retention.jobCreation.title', defaultMessage: 'Policy log'},
-    jobCreation_subTitle: {id: 'admin.data_retention.jobCreation.subTitle', defaultMessage: 'Daily log of messages and files removed based on the policies defined above.'},
+    jobCreation_subTitle: {
+        id: 'admin.data_retention.jobCreation.subTitle',
+        defaultMessage: 'Daily log of messages and files removed based on the policies defined above.',
+    },
     createJob_instructions: {id: 'admin.data_retention.createJob.instructions', defaultMessage: 'Daily time to check policies and run delete job:'},
     policyActionsMenu: {id: 'admin.data_retention.policyActionsMenu', defaultMessage: 'Policy actions menu'},
 });
@@ -134,13 +140,11 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
                 field: 'files',
             },
         ];
-        columns.push(
-            {
-                name: '',
-                field: 'actions',
-                className: 'actionIcon',
-            },
-        );
+        columns.push({
+            name: '',
+            field: 'actions',
+            className: 'actionIcon',
+        });
         return columns;
     };
     getCustomPolicyColumns = (): Column[] => {
@@ -260,57 +264,62 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
     getGlobalPolicyRows = (): Row[] => {
         const {DataRetentionSettings} = this.props.config;
         const policyMenuLabel = this.props.intl.formatMessage(messages.policyActionsMenu);
-        return [{
-            cells: {
-                description: this.props.intl.formatMessage({id: 'admin.data_retention.form.text', defaultMessage: 'Applies to all teams and channels, but does not apply to custom retention policies.'}),
-                channel_messages: (
-                    <div data-testid='global_message_retention_cell'>
-                        {this.getGlobalRetentionSetting(DataRetentionSettings?.EnableMessageDeletion, this.props.globalMessageRetentionHours)}
-                    </div>
-                ),
-                files: (
-                    <div data-testid='global_file_retention_cell'>
-                        {this.getGlobalRetentionSetting(DataRetentionSettings?.EnableFileDeletion, this.props.globalFileRetentionHours)}
-                    </div>
-                ),
-                actions: (
-                    <div className='retention-policy-actions'>
-                        <Menu.Container
-                            menuButton={{
-                                id: 'global-retention-policy-menu',
-                                as: RetentionPolicyMenuTrigger,
-                                'aria-label': policyMenuLabel,
-                                children: <Icon glyph={<DotsVerticalIcon/>}/>,
-                            }}
-                            menuButtonTooltip={{
-                                text: policyMenuLabel,
-                            }}
-                            menu={{
-                                id: 'global-retention-policy-menu-dropdown',
-                                'aria-label': policyMenuLabel,
-                            }}
-                        >
-                            <Menu.Item
-                                id='global-retention-policy-menu-edit'
-                                onClick={() => {
-                                    getHistory().push('/admin_console/compliance/data_retention_settings/global_policy');
+        return [
+            {
+                cells: {
+                    description: this.props.intl.formatMessage({
+                        id: 'admin.data_retention.form.text',
+                        defaultMessage: 'Applies to all teams and channels, but does not apply to custom retention policies.',
+                    }),
+                    channel_messages: (
+                        <div data-testid='global_message_retention_cell'>
+                            {this.getGlobalRetentionSetting(DataRetentionSettings?.EnableMessageDeletion, this.props.globalMessageRetentionHours)}
+                        </div>
+                    ),
+                    files: (
+                        <div data-testid='global_file_retention_cell'>
+                            {this.getGlobalRetentionSetting(DataRetentionSettings?.EnableFileDeletion, this.props.globalFileRetentionHours)}
+                        </div>
+                    ),
+                    actions: (
+                        <div className='retention-policy-actions'>
+                            <Menu.Container
+                                menuButton={{
+                                    id: 'global-retention-policy-menu',
+                                    as: RetentionPolicyMenuTrigger,
+                                    'aria-label': policyMenuLabel,
+                                    children: <Icon glyph={<DotsVerticalIcon />} />,
                                 }}
-                                leadingElement={<i className='icon icon-pencil-outline'/>}
-                                labels={
-                                    <FormattedMessage
-                                        id='admin.data_retention.globalPoliciesTable.edit'
-                                        defaultMessage='Edit'
-                                    />
-                                }
-                            />
-                        </Menu.Container>
-                    </div>
-                ),
+                                menuButtonTooltip={{
+                                    text: policyMenuLabel,
+                                }}
+                                menu={{
+                                    id: 'global-retention-policy-menu-dropdown',
+                                    'aria-label': policyMenuLabel,
+                                }}
+                            >
+                                <Menu.Item
+                                    id='global-retention-policy-menu-edit'
+                                    onClick={() => {
+                                        getHistory().push('/admin_console/compliance/data_retention_settings/global_policy');
+                                    }}
+                                    leadingElement={<i className='icon icon-pencil-outline' />}
+                                    labels={
+                                        <FormattedMessage
+                                            id='admin.data_retention.globalPoliciesTable.edit'
+                                            defaultMessage='Edit'
+                                        />
+                                    }
+                                />
+                            </Menu.Container>
+                        </div>
+                    ),
+                },
+                onClick: () => {
+                    getHistory().push('/admin_console/compliance/data_retention_settings/global_policy');
+                },
             },
-            onClick: () => {
-                getHistory().push('/admin_console/compliance/data_retention_settings/global_policy');
-            },
-        }];
+        ];
     };
     getChannelAndTeamCounts = (policy: DataRetentionCustomPolicy): JSX.Element => {
         if (policy.channel_count === 0 && policy.team_count === 0) {
@@ -344,21 +353,9 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
             const menuWrapperId = `customWrapper-${policy.id}`;
             return {
                 cells: {
-                    description: (
-                        <div id={desciptionId}>
-                            {policy.display_name}
-                        </div>
-                    ),
-                    channel_messages: (
-                        <div id={durationId}>
-                            {this.getMessageRetentionSetting(policy.post_duration !== -1, policy.post_duration)}
-                        </div>
-                    ),
-                    applied_to: (
-                        <div id={appliedToId}>
-                            {this.getChannelAndTeamCounts(policy)}
-                        </div>
-                    ),
+                    description: <div id={desciptionId}>{policy.display_name}</div>,
+                    channel_messages: <div id={durationId}>{this.getMessageRetentionSetting(policy.post_duration !== -1, policy.post_duration)}</div>,
+                    applied_to: <div id={appliedToId}>{this.getChannelAndTeamCounts(policy)}</div>,
                     actions: (
                         <div
                             className='retention-policy-actions'
@@ -369,7 +366,7 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
                                     id: `custom-retention-policy-menu-${policy.id}`,
                                     as: RetentionPolicyMenuTrigger,
                                     'aria-label': policyMenuLabel,
-                                    children: <Icon glyph={<DotsVerticalIcon/>}/>,
+                                    children: <Icon glyph={<DotsVerticalIcon />} />,
                                 }}
                                 menuButtonTooltip={{
                                     text: policyMenuLabel,
@@ -384,7 +381,7 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
                                     onClick={() => {
                                         getHistory().push(`/admin_console/compliance/data_retention_settings/custom_policy/${policy.id}`);
                                     }}
-                                    leadingElement={<i className='icon icon-pencil-outline'/>}
+                                    leadingElement={<i className='icon icon-pencil-outline' />}
                                     labels={
                                         <FormattedMessage
                                             id='admin.data_retention.globalPoliciesTable.edit'
@@ -397,7 +394,7 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
                                     onClick={() => {
                                         this.deleteCustomPolicy(policy.id);
                                     }}
-                                    leadingElement={<i className='icon icon-trash-can-outline'/>}
+                                    leadingElement={<i className='icon icon-trash-can-outline' />}
                                     labels={
                                         <FormattedMessage
                                             id='admin.data_retention.globalPoliciesTable.delete'
@@ -435,7 +432,7 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
 
     public getPaginationProps = (): {startCount: number; endCount: number; total: number} => {
         const {page} = this.state;
-        const startCount = (page * PAGE_SIZE) + 1;
+        const startCount = page * PAGE_SIZE + 1;
         const total = this.props.customPoliciesCount;
         let endCount = (page + 1) * PAGE_SIZE;
         endCount = endCount > total ? total : endCount;
@@ -542,7 +539,7 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
         return (
             <div className='wrapper--fixed DataRetentionSettings'>
                 <AdminHeader>
-                    <FormattedMessage {...messages.settings_title}/>
+                    <FormattedMessage {...messages.settings_title} />
                 </AdminHeader>
                 <div className='admin-console__wrapper'>
                     <div className='admin-console__content'>
@@ -593,18 +590,25 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
                             title={messages.jobCreation_title}
                             subtitle={messages.jobCreation_subTitle}
                             buttonText={messages.createJob_title}
-                            disabled={String(DataRetentionSettings?.EnableMessageDeletion) !== 'true' && String(DataRetentionSettings?.EnableFileDeletion) !== 'true' && (this.props.customPoliciesCount === 0)}
+                            disabled={
+                                String(DataRetentionSettings?.EnableMessageDeletion) !== 'true' &&
+                                String(DataRetentionSettings?.EnableFileDeletion) !== 'true' &&
+                                this.props.customPoliciesCount === 0
+                            }
                             onButtonClick={this.handleCreateJob}
                         >
                             <JobsTable
                                 jobType={JobTypes.DATA_RETENTION as JobType}
                                 hideJobCreateButton={true}
                                 className={'job-table__data-retention'}
-                                disabled={String(DataRetentionSettings?.EnableMessageDeletion) !== 'true' && String(DataRetentionSettings?.EnableFileDeletion) !== 'true'}
-                                createJobButtonText={<FormattedMessage {...messages.createJob_title}/>}
+                                disabled={
+                                    String(DataRetentionSettings?.EnableMessageDeletion) !== 'true' &&
+                                    String(DataRetentionSettings?.EnableFileDeletion) !== 'true'
+                                }
+                                createJobButtonText={<FormattedMessage {...messages.createJob_title} />}
                                 createJobHelpText={
                                     <div>
-                                        <FormattedMessage {...messages.createJob_instructions}/>
+                                        <FormattedMessage {...messages.createJob_instructions} />
                                         {this.state.showEditJobTime ? (
                                             <ReactSelect
                                                 id={'JobSelectTime'}
@@ -641,9 +645,7 @@ class DataRetentionSettings extends React.PureComponent<Props, State> {
                                                 menuIsOpen={this.state.showEditJobTime}
                                             />
                                         ) : (
-                                            <span
-                                                className='JobSelectedtime'
-                                            >
+                                            <span className='JobSelectedtime'>
                                                 <b>{this.getJobStartTime()}</b>
                                             </span>
                                         )}

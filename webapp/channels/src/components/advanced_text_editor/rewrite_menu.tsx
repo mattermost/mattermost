@@ -70,32 +70,32 @@ export const menuItems: MenuItemConfig[] = [
     {
         action: RewriteAction.SHORTEN,
         label: defineMessage({id: 'texteditor.rewrite.shorten', defaultMessage: 'Shorten'}),
-        icon: <TextShortIcon size={18}/>,
+        icon: <TextShortIcon size={18} />,
     },
     {
         action: RewriteAction.ELABORATE,
         label: defineMessage({id: 'texteditor.rewrite.elaborate', defaultMessage: 'Elaborate'}),
-        icon: <TextLongIcon size={18}/>,
+        icon: <TextLongIcon size={18} />,
     },
     {
         action: RewriteAction.IMPROVE_WRITING,
         label: defineMessage({id: 'texteditor.rewrite.improveWriting', defaultMessage: 'Improve writing'}),
-        icon: <AutoFixIcon size={18}/>,
+        icon: <AutoFixIcon size={18} />,
     },
     {
         action: RewriteAction.FIX_SPELLING,
         label: defineMessage({id: 'texteditor.rewrite.fixSpelling', defaultMessage: 'Fix spelling and grammar'}),
-        icon: <SpellcheckIcon size={18}/>,
+        icon: <SpellcheckIcon size={18} />,
     },
     {
         action: RewriteAction.SIMPLIFY,
         label: defineMessage({id: 'texteditor.rewrite.simplify', defaultMessage: 'Simplify'}),
-        icon: <CreationOutlineIcon size={18}/>,
+        icon: <CreationOutlineIcon size={18} />,
     },
     {
         action: RewriteAction.SUMMARIZE,
         label: defineMessage({id: 'texteditor.rewrite.summarize', defaultMessage: 'Summarize'}),
-        icon: <AiSummarizeIcon size={18}/>,
+        icon: <AiSummarizeIcon size={18} />,
     },
 ];
 
@@ -140,7 +140,7 @@ export function RewriteSubmenu({isProcessing, draftMessage, onMenuAction}: Rewri
                     key={`rewrite-${item.action}`}
                     role='menuitemradio'
                     aria-checked={false}
-                    labels={<FormattedMessage {...item.label}/>}
+                    labels={<FormattedMessage {...item.label} />}
                     leadingElement={item.icon}
                     onClick={onMenuAction(item.action)}
                 />
@@ -218,16 +218,16 @@ export function RewriteSubMenuHeader({
                     compass={true}
                 />
             )}
-            {isProcessing &&
+            {isProcessing && (
                 <div className='rewrite-menu-header-processing'>
-                    <LoadingSpinner/>
-                    <RewriteProcessingStatus draftMessage={draftMessage}/>
+                    <LoadingSpinner />
+                    <RewriteProcessingStatus draftMessage={draftMessage} />
                     <Button
                         emphasis='tertiary'
                         size='x-small'
                         type='button'
                         onClick={onCancelProcessing}
-                        leadingIcon={<Icon glyph={<CloseIcon/>}/>}
+                        leadingIcon={<Icon glyph={<CloseIcon />} />}
                     >
                         <FormattedMessage
                             id='texteditor.rewrite.stopGenerating'
@@ -235,8 +235,8 @@ export function RewriteSubMenuHeader({
                         />
                     </Button>
                 </div>
-            }
-            {!isProcessing &&
+            )}
+            {!isProcessing && (
                 <RewritePromptInput
                     ref={customPromptRef}
                     placeholder={placeholderText}
@@ -244,7 +244,7 @@ export function RewriteSubMenuHeader({
                     onChange={(e) => setPrompt(e.target.value)}
                     onKeyDown={onCustomPromptKeyDown}
                 />
-            }
+            )}
         </div>
     );
 }
@@ -257,13 +257,7 @@ export interface RewriteSubMenuFooterProps {
     onRegenerateMessage: () => void;
 }
 
-export function RewriteSubMenuFooter({
-    isProcessing,
-    originalMessage,
-    lastAction,
-    onUndoMessage,
-    onRegenerateMessage,
-}: RewriteSubMenuFooterProps) {
+export function RewriteSubMenuFooter({isProcessing, originalMessage, lastAction, onUndoMessage, onRegenerateMessage}: RewriteSubMenuFooterProps) {
     if (isProcessing || !originalMessage || !lastAction) {
         return null;
     }
@@ -275,7 +269,7 @@ export function RewriteSubMenuFooter({
                 size='x-small'
                 type='button'
                 onClick={onUndoMessage}
-                leadingIcon={<Icon glyph={<CloseIcon/>}/>}
+                leadingIcon={<Icon glyph={<CloseIcon />} />}
             >
                 <FormattedMessage
                     id='texteditor.rewrite.discard'
@@ -288,7 +282,7 @@ export function RewriteSubMenuFooter({
                 type='button'
                 className='rewrite-menu-footer__regenerate'
                 onClick={onRegenerateMessage}
-                leadingIcon={<Icon glyph={<ContentCopyIcon/>}/>}
+                leadingIcon={<Icon glyph={<ContentCopyIcon />} />}
             >
                 <FormattedMessage
                     id='texteditor.rewrite.regenerate'

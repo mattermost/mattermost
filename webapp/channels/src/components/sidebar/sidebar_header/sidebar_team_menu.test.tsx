@@ -103,10 +103,7 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
     };
 
     test('should open team menu when clicked', async () => {
-        renderWithContext(
-            <SidebarTeamMenu {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<SidebarTeamMenu {...baseProps} />, initialState);
 
         const menuButton = screen.getByText(currentTeam.display_name);
         expect(menuButton).toBeInTheDocument();
@@ -137,10 +134,7 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarTeamMenu {...baseProps}/>,
-            state,
-        );
+        renderWithContext(<SidebarTeamMenu {...baseProps} />, state);
 
         await userEvent.click(screen.getByText(currentTeam.display_name));
 
@@ -165,10 +159,7 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarTeamMenu {...baseProps}/>,
-            state,
-        );
+        renderWithContext(<SidebarTeamMenu {...baseProps} />, state);
 
         await userEvent.click(screen.getByText(currentTeam.display_name));
 
@@ -191,24 +182,21 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
                             pluginId: 'plugin-1',
                             text: 'Plugin Menu Item 1',
                             action: jest.fn(),
-                            mobileIcon: <i className='icon-plugin-1'/>,
+                            mobileIcon: <i className='icon-plugin-1' />,
                         },
                         {
                             id: 'plugin-2',
                             pluginId: 'plugin-2',
                             text: 'Plugin Menu Item 2',
                             action: jest.fn(),
-                            mobileIcon: <i className='icon-plugin-2'/>,
+                            mobileIcon: <i className='icon-plugin-2' />,
                         },
                     ],
                 },
             },
         };
 
-        renderWithContext(
-            <SidebarTeamMenu {...baseProps}/>,
-            state,
-        );
+        renderWithContext(<SidebarTeamMenu {...baseProps} />, state);
 
         await userEvent.click(screen.getByText(currentTeam.display_name));
 
@@ -240,10 +228,7 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarTeamMenu {...baseProps}/>,
-            state,
-        );
+        renderWithContext(<SidebarTeamMenu {...baseProps} />, state);
 
         await userEvent.click(screen.getByText(currentTeam.display_name));
 
@@ -274,10 +259,7 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
             },
         };
 
-        renderWithContext(
-            <SidebarTeamMenu {...baseProps}/>,
-            stateWithCloudFree,
-        );
+        renderWithContext(<SidebarTeamMenu {...baseProps} />, stateWithCloudFree);
 
         await userEvent.click(screen.getByText(currentTeam.display_name));
 
@@ -289,4 +271,3 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
         });
     });
 });
-

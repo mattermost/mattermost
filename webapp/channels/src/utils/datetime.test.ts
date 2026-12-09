@@ -3,12 +3,7 @@
 
 import moment from 'moment-timezone';
 
-import {
-    getDiff,
-    getMillisUntilNextDay,
-    isToday,
-    isYesterday,
-} from './datetime';
+import {getDiff, getMillisUntilNextDay, isToday, isYesterday} from './datetime';
 
 describe('isToday and isYesterday', () => {
     test('tomorrow at 12am', () => {
@@ -170,7 +165,7 @@ describe('getMillisUntilNextDay', () => {
 
     test('measured in the given timezone rather than UTC', () => {
         // 08:59:50 on the following day in Tokyo, so its midnight is 15 hours and 10 seconds away.
-        expect(getMillisUntilNextDay(new Date('2019-05-03T23:59:50Z'), 'Asia/Tokyo')).toBe((15 * HOUR) + (10 * 1000));
+        expect(getMillisUntilNextDay(new Date('2019-05-03T23:59:50Z'), 'Asia/Tokyo')).toBe(15 * HOUR + 10 * 1000);
     });
 
     test('day shortened by the start of daylight saving time', () => {

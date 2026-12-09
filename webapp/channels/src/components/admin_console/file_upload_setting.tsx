@@ -21,16 +21,7 @@ type Props = {
     error?: string;
 };
 
-const FileUploadSetting = ({
-    id,
-    error: errorFromProps,
-    label,
-    helpText,
-    disabled,
-    fileType,
-    uploadingText,
-    onSubmit,
-}: Props) => {
+const FileUploadSetting = ({id, error: errorFromProps, label, helpText, disabled, fileType, uploadingText, onSubmit}: Props) => {
     const [fileNameFromState, setFileNameFromState] = useState<string | null>(null);
 
     const [isUploading, setIsUploading] = useState(false);
@@ -61,35 +52,36 @@ const FileUploadSetting = ({
         }
     }, []);
 
-    const handleSubmit = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
+    const handleSubmit = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
 
-        const file = fileInputRef.current?.files?.[0];
-        if (!file) {
-            return;
-        }
-
-        setIsUploading(true);
-        onSubmit(id, file, (error) => {
-            if (isMounted.current) {
-                setIsUploading(false);
-
-                if (error && fileInputRef.current) {
-                    Utils.clearFileInput(fileInputRef.current);
-                    setIsFileSelected(false);
-                    setFileNameFromState(null);
-                }
+            const file = fileInputRef.current?.files?.[0];
+            if (!file) {
+                return;
             }
-        });
-    }, [id, onSubmit]);
+
+            setIsUploading(true);
+            onSubmit(id, file, (error) => {
+                if (isMounted.current) {
+                    setIsUploading(false);
+
+                    if (error && fileInputRef.current) {
+                        Utils.clearFileInput(fileInputRef.current);
+                        setIsFileSelected(false);
+                        setFileNameFromState(null);
+                    }
+                }
+            });
+        },
+        [id, onSubmit],
+    );
 
     let serverError;
     if (errorFromProps) {
         serverError = (
             <div className='form-group has-error'>
-                <label className='control-label'>
-                    {errorFromProps}
-                </label>
+                <label className='control-label'>{errorFromProps}</label>
             </div>
         );
     }
@@ -140,16 +132,16 @@ const FileUploadSetting = ({
                     onClick={handleSubmit}
                     loading={isUploading}
                 >
-                    {isUploading ? uploadingText : (
+                    {isUploading ? (
+                        uploadingText
+                    ) : (
                         <FormattedMessage
                             id='admin.file_upload.uploadFile'
                             defaultMessage='Upload'
                         />
                     )}
                 </Button>
-                <div className='help-text m-0'>
-                    {fileName}
-                </div>
+                <div className='help-text m-0'>{fileName}</div>
                 {serverError}
             </div>
         </Setting>

@@ -20,9 +20,7 @@ export default function RootProvider(props: Props) {
         <SharedPackageProvider>
             <IntlProvider>
                 <WebSocketContext.Provider value={WebSocketClient}>
-                    <ThemeProvider>
-                        {props.children}
-                    </ThemeProvider>
+                    <ThemeProvider>{props.children}</ThemeProvider>
                 </WebSocketContext.Provider>
             </IntlProvider>
         </SharedPackageProvider>

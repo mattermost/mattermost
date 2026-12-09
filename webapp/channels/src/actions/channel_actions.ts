@@ -44,19 +44,24 @@ export function openDirectChannelToUserId(userId: UserProfile['id']): ActionFunc
             name: channel.id,
             value: now.toString(),
         };
-        const actions = [{
-            type: PreferenceTypes.RECEIVED_PREFERENCES,
-            data: [prefDirect],
-        }, {
-            type: PreferenceTypes.RECEIVED_PREFERENCES,
-            data: [prefOpenTime],
-        }];
+        const actions = [
+            {
+                type: PreferenceTypes.RECEIVED_PREFERENCES,
+                data: [prefDirect],
+            },
+            {
+                type: PreferenceTypes.RECEIVED_PREFERENCES,
+                data: [prefOpenTime],
+            },
+        ];
         dispatch(batchActions(actions));
 
-        dispatch(savePreferences(currentUserId, [
-            {user_id: currentUserId, ...prefDirect},
-            {user_id: currentUserId, ...prefOpenTime},
-        ]));
+        dispatch(
+            savePreferences(currentUserId, [
+                {user_id: currentUserId, ...prefDirect},
+                {user_id: currentUserId, ...prefOpenTime},
+            ]),
+        );
 
         return {data: channel};
     };
@@ -152,7 +157,12 @@ export function autocompleteChannelsForSearch(term: string, success?: (channels:
     };
 }
 
-export function autocompleteChannelsForSearchInTeam(term: string, teamId: string, success?: (channels: Channel[]) => void, error?: (err: ServerError) => void): ActionFuncAsync {
+export function autocompleteChannelsForSearchInTeam(
+    term: string,
+    teamId: string,
+    success?: (channels: Channel[]) => void,
+    error?: (err: ServerError) => void,
+): ActionFuncAsync {
     return async (dispatch) => {
         if (!teamId) {
             return {data: false};
@@ -189,4 +199,3 @@ export function muteChannel(userId: UserProfile['id'], channelId: Channel['id'])
         mark_unread: NotificationLevels.MENTION,
     });
 }
-

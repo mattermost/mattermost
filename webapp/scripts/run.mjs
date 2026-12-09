@@ -14,9 +14,7 @@ async function watchAll(useRunner) {
         console.log(chalk.inverse.bold('Watching web app and all subpackages...'));
     }
 
-    const commands = [
-        {command: 'npm:run --workspace=channels', name: 'webapp', prefixColor: 'cyan'},
-    ];
+    const commands = [{command: 'npm:run --workspace=channels', name: 'webapp', prefixColor: 'cyan'}];
 
     commands.push(...getPlatformCommands('run'));
 
@@ -27,13 +25,10 @@ async function watchAll(useRunner) {
 
     console.log('\n');
 
-    const {result, commands: runningCommands} = concurrently(
-        commands,
-        {
-            killOthers: 'failure',
-            outputStream: runner?.getOutputStream(),
-        },
-    );
+    const {result, commands: runningCommands} = concurrently(commands, {
+        killOthers: 'failure',
+        outputStream: runner?.getOutputStream(),
+    });
 
     runner?.addCloseListener(() => {
         for (const command of runningCommands) {
@@ -55,4 +50,3 @@ const useRunner = process.argv[2] === '--runner' || process.env.MM_USE_WEBAPP_RU
 watchAll(useRunner).then((exitCode) => {
     process.exit(exitCode);
 });
-

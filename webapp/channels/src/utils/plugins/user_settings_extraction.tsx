@@ -3,11 +3,7 @@
 
 import {extractSettingsSchema} from 'plugins/settings_schema/extract_settings_schema';
 
-import type {
-    PluginConfiguration,
-    PluginConfigurationAction,
-    PluginConfigurationSection,
-} from 'types/plugins/user_settings';
+import type {PluginConfiguration, PluginConfigurationAction, PluginConfigurationSection} from 'types/plugins/user_settings';
 
 type SchemaExtra = {
     action?: PluginConfigurationAction;

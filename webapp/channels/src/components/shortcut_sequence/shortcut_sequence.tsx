@@ -30,7 +30,7 @@ export const ShortcutSequence = ({keys, variant}: ShortcutSequenceProps) => {
                 let content;
                 if (isMessageDescriptor(shortcutKey)) {
                     key = shortcutKey.id;
-                    content = <FormattedMessage {...shortcutKey}/>;
+                    content = <FormattedMessage {...shortcutKey} />;
                 } else {
                     key = shortcutKey;
                     content = shortcutKey;

@@ -3,12 +3,7 @@
 
 import type * as WebSocketMessages from './websocket_messages';
 
-export {
-    default as Client4,
-    ClientError,
-    DEFAULT_LIMIT_AFTER,
-    DEFAULT_LIMIT_BEFORE,
-} from './client4';
+export {default as Client4, ClientError, DEFAULT_LIMIT_AFTER, DEFAULT_LIMIT_BEFORE} from './client4';
 
 export {extractFilenameFromContentDisposition} from './helpers';
 

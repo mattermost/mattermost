@@ -8,7 +8,6 @@ import {Button} from '@mattermost/compass-ui/components/button';
 import {GenericModal} from '@mattermost/components';
 import type {GetGroupsForUserParams, GetGroupsParams, Group, GroupSearchParams} from '@mattermost/types/groups';
 
-import './user_groups_modal.scss';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 
 import CreateUserGroupsModal from 'components/create_user_groups_modal';
@@ -25,6 +24,8 @@ import {usePagingMeta} from './hooks';
 import UserGroupsFilter from './user_groups_filter/user_groups_filter';
 import UserGroupsList from './user_groups_list';
 
+import './user_groups_modal.scss';
+
 const GROUPS_PER_PAGE = 60;
 
 export type Props = {
@@ -37,16 +38,10 @@ export type Props = {
     backButtonAction: () => void;
     canCreateCustomGroups: boolean;
     actions: {
-        getGroups: (
-            opts: GetGroupsParams,
-        ) => Promise<ActionResult<Group[]>>;
+        getGroups: (opts: GetGroupsParams) => Promise<ActionResult<Group[]>>;
         setModalSearchTerm: (term: string) => void;
-        getGroupsByUserIdPaginated: (
-            opts: GetGroupsForUserParams,
-        ) => Promise<ActionResult<Group[]>>;
-        searchGroups: (
-            params: GroupSearchParams,
-        ) => Promise<ActionResult>;
+        getGroupsByUserIdPaginated: (opts: GetGroupsForUserParams) => Promise<ActionResult<Group[]>>;
+        searchGroups: (params: GroupSearchParams) => Promise<ActionResult>;
         openModal: <P>(modalData: ModalData<P>) => void;
     };
 };
@@ -78,40 +73,43 @@ const UserGroupsModal = (props: Props) => {
         setShow(false);
     };
 
-    const getGroups = useCallback(async (page: number, groupType: string) => {
-        const {actions, currentUserId} = props;
-        setLoading(true);
-        const groupsParams: GetGroupsParams = {
-            filter_allow_reference: false,
-            page,
-            per_page: GROUPS_PER_PAGE,
-            include_member_count: true,
-        };
-        let data: ActionResult<Group[]> = {data: []};
+    const getGroups = useCallback(
+        async (page: number, groupType: string) => {
+            const {actions, currentUserId} = props;
+            setLoading(true);
+            const groupsParams: GetGroupsParams = {
+                filter_allow_reference: false,
+                page,
+                per_page: GROUPS_PER_PAGE,
+                include_member_count: true,
+            };
+            let data: ActionResult<Group[]> = {data: []};
 
-        if (groupType === 'all') {
-            groupsParams.include_archived = true;
-            data = await actions.getGroups(groupsParams);
-        } else if (groupType === 'my') {
-            const groupsUserParams = {
-                ...groupsParams,
-                filter_has_member: currentUserId,
-                include_archived: true,
-            } as GetGroupsForUserParams;
-            data = await actions.getGroupsByUserIdPaginated(groupsUserParams);
-        } else if (groupType === 'archived') {
-            groupsParams.filter_archived = true;
-            data = await actions.getGroups(groupsParams);
-        }
+            if (groupType === 'all') {
+                groupsParams.include_archived = true;
+                data = await actions.getGroups(groupsParams);
+            } else if (groupType === 'my') {
+                const groupsUserParams = {
+                    ...groupsParams,
+                    filter_has_member: currentUserId,
+                    include_archived: true,
+                } as GetGroupsForUserParams;
+                data = await actions.getGroupsByUserIdPaginated(groupsUserParams);
+            } else if (groupType === 'archived') {
+                groupsParams.filter_archived = true;
+                data = await actions.getGroups(groupsParams);
+            }
 
-        if (data && data.data!.length === 0) {
-            setGroupsFull(true);
-        } else {
-            setGroupsFull(false);
-        }
-        setLoading(false);
-        setSelectedFilter(groupType);
-    }, [props.actions.getGroups, props.actions.getGroupsByUserIdPaginated, props.currentUserId]);
+            if (data && data.data!.length === 0) {
+                setGroupsFull(true);
+            } else {
+                setGroupsFull(false);
+            }
+            setLoading(false);
+            setSelectedFilter(groupType);
+        },
+        [props.actions.getGroups, props.actions.getGroupsByUserIdPaginated, props.currentUserId],
+    );
 
     useEffect(() => {
         getGroups(0, 'all');
@@ -130,36 +128,36 @@ const UserGroupsModal = (props: Props) => {
             return;
         }
 
-        const timeoutId = window.setTimeout(
-            async () => {
-                const params: GroupSearchParams = {
-                    q: searchTerm,
-                    filter_allow_reference: true,
-                    page,
-                    per_page: GROUPS_PER_PAGE,
-                    include_archived: true,
-                    include_member_count: true,
-                };
-                if (selectedFilter === 'all') {
-                    await props.actions.searchGroups(params);
-                } else if (selectedFilter === 'my') {
-                    params.filter_has_member = props.currentUserId;
-                    await props.actions.searchGroups(params);
-                } else if (selectedFilter === 'archived') {
-                    params.filter_archived = true;
-                    await props.actions.searchGroups(params);
-                }
-            },
-            Constants.SEARCH_TIMEOUT_MILLISECONDS,
-        );
+        const timeoutId = window.setTimeout(async () => {
+            const params: GroupSearchParams = {
+                q: searchTerm,
+                filter_allow_reference: true,
+                page,
+                per_page: GROUPS_PER_PAGE,
+                include_archived: true,
+                include_member_count: true,
+            };
+            if (selectedFilter === 'all') {
+                await props.actions.searchGroups(params);
+            } else if (selectedFilter === 'my') {
+                params.filter_has_member = props.currentUserId;
+                await props.actions.searchGroups(params);
+            } else if (selectedFilter === 'archived') {
+                params.filter_archived = true;
+                await props.actions.searchGroups(params);
+            }
+        }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
         setSearchTimeoutId(timeoutId);
     }, [props.searchTerm, setSearchTimeoutId]);
 
-    const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const term = e.target.value;
-        props.actions.setModalSearchTerm(term);
-    }, [props.actions.setModalSearchTerm]);
+    const handleSearch = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            const term = e.target.value;
+            props.actions.setModalSearchTerm(term);
+        },
+        [props.actions.setModalSearchTerm],
+    );
 
     const loadMoreGroups = useCallback(() => {
         const newPage = page + 1;
@@ -176,7 +174,7 @@ const UserGroupsModal = (props: Props) => {
     }, [selectedFilter, page, getGroups, loading]);
 
     const inputPrefix = useMemo(() => {
-        return <i className={'icon icon-magnify'}/>;
+        return <i className={'icon icon-magnify'} />;
     }, []);
 
     const noResultsType = useMemo(() => {
@@ -213,17 +211,18 @@ const UserGroupsModal = (props: Props) => {
                 />
             }
             headerButton={
-                props.canCreateCustomGroups &&
-                <Button
-                    emphasis='tertiary'
-                    size='small'
-                    onClick={goToCreateModal}
-                >
-                    <FormattedMessage
-                        id='user_groups_modal.createNew'
-                        defaultMessage='Create Group'
-                    />
-                </Button>
+                props.canCreateCustomGroups && (
+                    <Button
+                        emphasis='tertiary'
+                        size='small'
+                        onClick={goToCreateModal}
+                    >
+                        <FormattedMessage
+                            id='user_groups_modal.createNew'
+                            defaultMessage='Create Group'
+                        />
+                    </Button>
+                )
             }
             bodyPadding={false}
             enforceFocus={!isMenuOpen}
@@ -235,8 +234,8 @@ const UserGroupsModal = (props: Props) => {
                     aria-live='polite'
                     aria-atomic='true'
                 >
-                    {props.searchTerm && (
-                        groups.length > 0 ? (
+                    {props.searchTerm &&
+                        (groups.length > 0 ? (
                             <FormattedMessage
                                 id='user_groups_modal.searchResults'
                                 defaultMessage='{count} groups found'
@@ -249,8 +248,7 @@ const UserGroupsModal = (props: Props) => {
                                 id='user_groups_modal.noSearchResults'
                                 defaultMessage='No groups found'
                             />
-                        )
-                    )}
+                        ))}
                 </div>
                 <Input
                     type='text'
@@ -267,24 +265,25 @@ const UserGroupsModal = (props: Props) => {
                 getGroups={getGroups}
                 onToggle={setIsMenuOpen}
             />
-            {(groups.length === 0 && !props.searchTerm) ? <>
-                <NoResultsIndicator
-                    variant={noResultsType}
-                />
-                <ADLDAPUpsellBanner/>
-            </> : <>
-                <UserGroupsList
-                    groups={groups}
-                    searchTerm={props.searchTerm}
-                    loading={loading}
-                    hasNextPage={!groupsFull}
-                    loadMoreGroups={loadMoreGroups}
-                    onExited={props.onExited}
-                    backButtonAction={props.backButtonAction}
-                    onToggle={setIsMenuOpen}
-                />
-            </>
-            }
+            {groups.length === 0 && !props.searchTerm ? (
+                <>
+                    <NoResultsIndicator variant={noResultsType} />
+                    <ADLDAPUpsellBanner />
+                </>
+            ) : (
+                <>
+                    <UserGroupsList
+                        groups={groups}
+                        searchTerm={props.searchTerm}
+                        loading={loading}
+                        hasNextPage={!groupsFull}
+                        loadMoreGroups={loadMoreGroups}
+                        onExited={props.onExited}
+                        backButtonAction={props.backButtonAction}
+                        onToggle={setIsMenuOpen}
+                    />
+                </>
+            )}
         </GenericModal>
     );
 };

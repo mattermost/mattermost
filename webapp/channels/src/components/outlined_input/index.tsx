@@ -19,9 +19,5 @@ import React from 'react';
  */
 
 export function OutlinedInput(props: OutlinedInputProps) {
-    return (
-        <MUIOutlineInput
-            {...props}
-        />
-    );
+    return <MUIOutlineInput {...props} />;
 }

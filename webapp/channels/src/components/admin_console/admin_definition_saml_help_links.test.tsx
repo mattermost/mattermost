@@ -23,23 +23,23 @@ describe('AdminDefinition - SAML algorithm help text links', () => {
         return setting as AdminDefinitionSettingDropdown;
     };
 
-    it.each([
-        'SamlSettings.SignatureAlgorithm',
-        'SamlSettings.CanonicalAlgorithm',
-    ])('renders %s option help text as markdown links so the URLs are clickable', (key) => {
-        const setting = getDropdownSetting(key);
+    it.each(['SamlSettings.SignatureAlgorithm', 'SamlSettings.CanonicalAlgorithm'])(
+        'renders %s option help text as markdown links so the URLs are clickable',
+        (key) => {
+            const setting = getDropdownSetting(key);
 
-        expect(setting.options.length).toBeGreaterThan(0);
+            expect(setting.options.length).toBeGreaterThan(0);
 
-        for (const option of setting.options) {
-            expect(option.help_text).toBeDefined();
-            expect(option.help_text_markdown).toBe(true);
+            for (const option of setting.options) {
+                expect(option.help_text).toBeDefined();
+                expect(option.help_text_markdown).toBe(true);
 
-            const message = option.help_text as {defaultMessage: string};
+                const message = option.help_text as {defaultMessage: string};
 
-            // The W3C spec URL must be wrapped in markdown link syntax [url](url)
-            // so it renders as an anchor instead of plain, non-clickable text.
-            expect(message.defaultMessage).toMatch(/\[https?:\/\/[^\]]+]\(https?:\/\/[^)]+\)/);
-        }
-    });
+                // The W3C spec URL must be wrapped in markdown link syntax [url](url)
+                // so it renders as an anchor instead of plain, non-clickable text.
+                expect(message.defaultMessage).toMatch(/\[https?:\/\/[^\]]+]\(https?:\/\/[^)]+\)/);
+            }
+        },
+    );
 });

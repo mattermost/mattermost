@@ -107,7 +107,9 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
         );
 
         expect(container.querySelector('.upgrade-title')?.textContent).toEqual('Need to increase your headcount?');
-        expect(container.querySelector('.upgrade-subtitle')?.textContent).toEqual("We're here to work with you and your needs. Contact us today to get more seats on your plan.");
+        expect(container.querySelector('.upgrade-subtitle')?.textContent).toEqual(
+            "We're here to work with you and your needs. Contact us today to get more seats on your plan.",
+        );
     });
 
     test('should render for Entry license', () => {
@@ -119,8 +121,12 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
             initialState,
         );
 
-        expect(container.querySelector('.upgrade-title')?.textContent).toEqual('Get access to full message history, AI-powered coordination, and secure workflow continuity');
-        expect(container.querySelector('.upgrade-subtitle')?.textContent).toEqual('Purchase a plan to unlock full access, or start a trial to remove limits while you evaluate Enterprise Advanced.');
+        expect(container.querySelector('.upgrade-title')?.textContent).toEqual(
+            'Get access to full message history, AI-powered coordination, and secure workflow continuity',
+        );
+        expect(container.querySelector('.upgrade-subtitle')?.textContent).toEqual(
+            'Purchase a plan to unlock full access, or start a trial to remove limits while you evaluate Enterprise Advanced.',
+        );
 
         // Check for the Contact sales button
         expect(screen.getByRole('button', {name: 'Questions? Contact sales'})).toBeInTheDocument();
@@ -136,6 +142,8 @@ describe('components/admin_console/license_settings/enterprise_edition/enterpris
         );
 
         expect(container.querySelector('.upgrade-title')?.textContent).toEqual('Purchase Enterprise Advanced');
-        expect(container.querySelector('.upgrade-subtitle')?.textContent).toEqual('Continue your access to Enterprise Advanced features by purchasing a license.');
+        expect(container.querySelector('.upgrade-subtitle')?.textContent).toEqual(
+            'Continue your access to Enterprise Advanced features by purchasing a license.',
+        );
     });
 });

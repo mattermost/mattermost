@@ -70,13 +70,13 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
 
     test('never disables the confirm button while attributes are not enabled, even if reported loading', async () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: false, loading: true});
-        renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+        renderWithContext(<ConvertConfirmModal {...baseProps} />);
 
         expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeEnabled();
     });
 
-    test('shows today\'s dialog when nothing is missing', async () => {
-        renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+    test("shows today's dialog when nothing is missing", async () => {
+        renderWithContext(<ConvertConfirmModal {...baseProps} />);
 
         expect(mockUseRequiredChannelAttributesToAsk).toHaveBeenCalledWith({teamId: '', channelId: 'channel1'}, {requiredOnly: true, skip: false});
         expect(screen.queryByText(intro)).not.toBeInTheDocument();
@@ -87,9 +87,9 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
 
     test('does not look anything up without a channel id, when closed, or when converting to public', () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1')], cannotSet: [], enabled: true, loading: true});
-        const {rerender} = renderWithContext(<ConvertConfirmModal {...{...baseProps, channelId: undefined}}/>);
-        rerender(<ConvertConfirmModal {...{...baseProps, show: false}}/>);
-        rerender(<ConvertConfirmModal {...{...baseProps, toPublic: true}}/>);
+        const {rerender} = renderWithContext(<ConvertConfirmModal {...{...baseProps, channelId: undefined}} />);
+        rerender(<ConvertConfirmModal {...{...baseProps, show: false}} />);
+        rerender(<ConvertConfirmModal {...{...baseProps, toPublic: true}} />);
 
         for (const [, options] of mockUseRequiredChannelAttributesToAsk.mock.calls) {
             expect(options).toEqual({requiredOnly: true, skip: true});
@@ -100,13 +100,13 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
 
     test('starts empty each time it opens', async () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1')], cannotSet: [], enabled: true, loading: false});
-        const {rerender} = renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+        const {rerender} = renderWithContext(<ConvertConfirmModal {...baseProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: 'Fill f1'}));
         expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeEnabled();
 
-        rerender(<ConvertConfirmModal {...{...baseProps, show: false}}/>);
-        rerender(<ConvertConfirmModal {...baseProps}/>);
+        rerender(<ConvertConfirmModal {...{...baseProps, show: false}} />);
+        rerender(<ConvertConfirmModal {...baseProps} />);
 
         expect(await screen.findByRole('button', {name: 'Yes, convert to private channel'})).toBeDisabled();
     });
@@ -114,7 +114,7 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
     test('keeps confirm disabled until the missing attributes are filled, then passes the values', async () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1')], cannotSet: [], enabled: true, loading: false});
 
-        renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+        renderWithContext(<ConvertConfirmModal {...baseProps} />);
 
         expect(screen.getByText(intro)).toBeInTheDocument();
         const confirm = screen.getByRole('button', {name: 'Yes, convert to private channel'});
@@ -128,7 +128,12 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
     });
 
     test('does not ask for attributes the caller already has pending values for', async () => {
-        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1'), attributeField('f2')], cannotSet: [], enabled: true, loading: false});
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({
+            fields: [attributeField('f1'), attributeField('f2')],
+            cannotSet: [],
+            enabled: true,
+            loading: false,
+        });
 
         renderWithContext(
             <ConvertConfirmModal
@@ -144,7 +149,7 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
         expect(baseProps.onConfirm).toHaveBeenCalledWith([{field_id: 'f2', value: 'option1'}]);
     });
 
-    test('shows today\'s dialog when every missing attribute has a pending value', async () => {
+    test("shows today's dialog when every missing attribute has a pending value", async () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1')], cannotSet: [], enabled: true, loading: false});
 
         renderWithContext(
@@ -165,7 +170,7 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
     test('keeps confirm disabled while the attributes load', () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: true, loading: true});
 
-        renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+        renderWithContext(<ConvertConfirmModal {...baseProps} />);
 
         expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeDisabled();
     });
@@ -173,7 +178,7 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
     test('never blocks confirm when the feature is off', () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [], enabled: false, loading: true});
 
-        renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+        renderWithContext(<ConvertConfirmModal {...baseProps} />);
 
         expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeEnabled();
     });
@@ -198,7 +203,7 @@ describe('admin_console/team_channel_settings/ConvertAndRemoveConfirmModal', () 
     test('asks for the missing attributes and passes the values', async () => {
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [attributeField('f1')], cannotSet: [], enabled: true, loading: false});
 
-        renderWithContext(<ConvertAndRemoveConfirmModal {...baseProps}/>);
+        renderWithContext(<ConvertAndRemoveConfirmModal {...baseProps} />);
 
         expect(screen.getByText(intro)).toBeInTheDocument();
         expect(screen.getByRole('button', {name: confirmName})).toBeDisabled();

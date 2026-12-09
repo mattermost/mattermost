@@ -32,11 +32,7 @@ import WebMarketplaceBanner from './web_marketplace_banner';
 
 import './marketplace_modal.scss';
 
-const linkConsole = (msg: ReactNode[]): ReactNode => (
-    <Link to='/admin_console/plugins/plugin_management'>
-        {msg}
-    </Link>
-);
+const linkConsole = (msg: ReactNode[]): ReactNode => <Link to='/admin_console/plugins/plugin_management'>{msg}</Link>;
 
 const MarketplaceModal = () => {
     const dispatch = useDispatch();
@@ -135,7 +131,7 @@ const MarketplaceModal = () => {
             return null;
         }
 
-        return <WebMarketplaceBanner/>;
+        return <WebMarketplaceBanner />;
     }, [isCloud]);
 
     return (
@@ -146,15 +142,18 @@ const MarketplaceModal = () => {
             })}
             modalHeaderText={formatMessage({id: 'marketplace_modal.title', defaultMessage: 'App Marketplace'})}
             ariaLabel={formatMessage({id: 'marketplace_modal.title', defaultMessage: 'App Marketplace'})}
-            errorText={serverError ? (
-                formatMessage(
-                    {
-                        id: 'marketplace_modal.app_error',
-                        defaultMessage: 'Error connecting to the marketplace server. Please check your settings in the <linkConsole>System Console</linkConsole>.',
-                    },
-                    {linkConsole},
-                )
-            ) : undefined}
+            errorText={
+                serverError
+                    ? formatMessage(
+                          {
+                              id: 'marketplace_modal.app_error',
+                              defaultMessage:
+                                  'Error connecting to the marketplace server. Please check your settings in the <linkConsole>System Console</linkConsole>.',
+                          },
+                          {linkConsole},
+                      )
+                    : undefined
+            }
             show={show}
             compassDesign={true}
             bodyPadding={false}
@@ -165,7 +164,7 @@ const MarketplaceModal = () => {
             appendedContent={getAppendedContent()}
         >
             {loading ? (
-                <LoadingScreen className='loading'/>
+                <LoadingScreen className='loading' />
             ) : (
                 <MarketplaceList
                     listRef={listRef}

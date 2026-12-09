@@ -15,23 +15,20 @@ export function isEmphasisReset(node: HTMLElement): boolean {
     const {style} = node;
 
     switch (node.nodeName) {
-    case 'B':
-    case 'STRONG':
-        return style.fontWeight === 'normal' || style.fontWeight === '400';
-    case 'I':
-    case 'EM':
-        return style.fontStyle === 'normal';
-    default:
-        return false;
+        case 'B':
+        case 'STRONG':
+            return style.fontWeight === 'normal' || style.fontWeight === '400';
+        case 'I':
+        case 'EM':
+            return style.fontStyle === 'normal';
+        default:
+            return false;
     }
 }
 
 // CommonMark: the opening fence must be longer than any run of backticks in the code.
 function codeBlockFence(code: string): string {
-    const length = (code.match(/`+/g) ?? []).reduce(
-        (max, run) => Math.max(max, run.length + 1),
-        3,
-    );
+    const length = (code.match(/`+/g) ?? []).reduce((max, run) => Math.max(max, run.length + 1), 3);
 
     return '`'.repeat(length);
 }

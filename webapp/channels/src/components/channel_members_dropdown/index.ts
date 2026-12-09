@@ -26,12 +26,8 @@ interface OwnProps {
 
 function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const {channel} = ownProps;
-    const canChangeMemberRoles = haveIChannelPermission(
-        state,
-        channel.team_id,
-        channel.id,
-        Permissions.MANAGE_CHANNEL_ROLES,
-    ) && canManageMembers(state, channel);
+    const canChangeMemberRoles =
+        haveIChannelPermission(state, channel.team_id, channel.id, Permissions.MANAGE_CHANNEL_ROLES) && canManageMembers(state, channel);
     const canRemoveMember = canManageMembers(state, channel);
 
     return {
@@ -43,13 +39,16 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getChannelMember,
-            getChannelStats,
-            updateChannelMemberSchemeRoles,
-            removeChannelMember,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getChannelMember,
+                getChannelStats,
+                updateChannelMemberSchemeRoles,
+                removeChannelMember,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

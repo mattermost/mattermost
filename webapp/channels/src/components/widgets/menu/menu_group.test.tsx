@@ -42,7 +42,7 @@ describe('components/MenuItem', () => {
     });
 
     test('should render without children', () => {
-        render(<MenuGroup/>);
+        render(<MenuGroup />);
 
         const separator = screen.getByRole('separator');
         expect(separator).toBeInTheDocument();

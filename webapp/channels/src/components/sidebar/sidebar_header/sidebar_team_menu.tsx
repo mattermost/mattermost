@@ -76,7 +76,7 @@ export default function SidebarTeamMenu(props: Props) {
                 children: (
                     <>
                         <span>{props.currentTeam.display_name}</span>
-                        <i className='icon icon-chevron-down'/>
+                        <i className='icon icon-chevron-down' />
                     </>
                 ),
             }}
@@ -87,36 +87,18 @@ export default function SidebarTeamMenu(props: Props) {
                 id: 'sidebarTeamMenu',
             }}
         >
-            {((isGuestAccessEnabled && havePermissionToInviteGuest) || havePermissionToAddUserToTeam) && (
-                <InvitePeopleMenuItem/>
-            )}
-            {isTeamGroupConstrained && isLicensedForLDAPGroups && havePermissionToManageTeam && (
-                <AddGroupsToTeamMenuItem/>
-            )}
-            {havePermissionToManageTeam && (
-                <TeamSettingsMenuItem/>
-            )}
-            <ManageViewMembersMenuItem/>
-            {(isTeamGroupConstrained && isLicensedForLDAPGroups && havePermissionToManageTeam) && (
-                <ManageGroupsMenuItem
-                    teamID={props.currentTeam.id}
-                />
-            )}
-            {(!isTeamGroupConstrained && experimentalPrimaryTeam !== props.currentTeam.name) && (
-                <LeaveTeamMenuItem/>
-            )}
-            {(canJoinAnotherTeam || havePermissionToCreateTeam) && <Menu.Separator/>}
-            {canJoinAnotherTeam &&
-                <JoinAnotherTeamMenuItem/>
-            }
-            {havePermissionToCreateTeam && (
-                <CreateTeamMenuItem
-                    isCloud={isCloud}
-                />
-            )}
-            <Menu.Separator/>
-            <LearnAboutTeamsMenuItem/>
-            <PluginMenuItems/>
+            {((isGuestAccessEnabled && havePermissionToInviteGuest) || havePermissionToAddUserToTeam) && <InvitePeopleMenuItem />}
+            {isTeamGroupConstrained && isLicensedForLDAPGroups && havePermissionToManageTeam && <AddGroupsToTeamMenuItem />}
+            {havePermissionToManageTeam && <TeamSettingsMenuItem />}
+            <ManageViewMembersMenuItem />
+            {isTeamGroupConstrained && isLicensedForLDAPGroups && havePermissionToManageTeam && <ManageGroupsMenuItem teamID={props.currentTeam.id} />}
+            {!isTeamGroupConstrained && experimentalPrimaryTeam !== props.currentTeam.name && <LeaveTeamMenuItem />}
+            {(canJoinAnotherTeam || havePermissionToCreateTeam) && <Menu.Separator />}
+            {canJoinAnotherTeam && <JoinAnotherTeamMenuItem />}
+            {havePermissionToCreateTeam && <CreateTeamMenuItem isCloud={isCloud} />}
+            <Menu.Separator />
+            <LearnAboutTeamsMenuItem />
+            <PluginMenuItems />
         </Menu.Container>
     );
 }
@@ -125,25 +107,27 @@ function InvitePeopleMenuItem(props: Menu.FirstMenuItemProps) {
     const dispatch = useDispatch();
 
     const handleClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.INVITATION,
-            dialogType: InvitationModal,
-            dialogProps: {
-                focusOriginElement: 'sidebarTeamMenuButton',
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.INVITATION,
+                dialogType: InvitationModal,
+                dialogProps: {
+                    focusOriginElement: 'sidebarTeamMenuButton',
+                },
+            }),
+        );
     }, [dispatch]);
 
     return (
         <Menu.Item
             onClick={handleClick}
-            leadingElement={(
+            leadingElement={
                 <AccountMultiplePlusOutlineIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
-            labels={(
+            }
+            labels={
                 <>
                     <FormattedMessage
                         id='sidebarLeft.teamMenu.invitePeopleMenuItem.primaryLabel'
@@ -154,7 +138,7 @@ function InvitePeopleMenuItem(props: Menu.FirstMenuItemProps) {
                         defaultMessage='Add or invite people to the team'
                     />
                 </>
-            )}
+            }
             aria-haspopup='dialog'
             {...props}
         />
@@ -165,30 +149,32 @@ function AddGroupsToTeamMenuItem(props: Menu.FirstMenuItemProps) {
     const dispatch = useDispatch();
 
     const handleClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.ADD_GROUPS_TO_TEAM,
-            dialogType: AddGroupsToTeamModal,
-            dialogProps: {
-                focusOriginElement: 'sidebarTeamMenuButton',
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.ADD_GROUPS_TO_TEAM,
+                dialogType: AddGroupsToTeamModal,
+                dialogProps: {
+                    focusOriginElement: 'sidebarTeamMenuButton',
+                },
+            }),
+        );
     }, [dispatch]);
 
     return (
         <Menu.Item
             onClick={handleClick}
-            leadingElement={(
+            leadingElement={
                 <AccountPlusOutlineIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
-            labels={(
+            }
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.teamMenu.addGroupsToTeamMenuItem.primaryLabel'
                     defaultMessage='Add groups'
                 />
-            )}
+            }
             aria-haspopup='dialog'
             {...props}
         />
@@ -199,31 +185,33 @@ function TeamSettingsMenuItem(props: Menu.FirstMenuItemProps) {
     const dispatch = useDispatch();
 
     const handleClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.TEAM_SETTINGS,
-            dialogType: TeamSettingsModal,
-            dialogProps: {
-                isOpen: true,
-                focusOriginElement: 'sidebarTeamMenuButton',
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.TEAM_SETTINGS,
+                dialogType: TeamSettingsModal,
+                dialogProps: {
+                    isOpen: true,
+                    focusOriginElement: 'sidebarTeamMenuButton',
+                },
+            }),
+        );
     }, [dispatch]);
 
     return (
         <Menu.Item
-            leadingElement={(
+            leadingElement={
                 <SettingsOutlineIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
+            }
             onClick={handleClick}
-            labels={(
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.teamMenu.teamSettingsMenuItem.primaryLabel'
                     defaultMessage='Team settings'
                 />
-            )}
+            }
             aria-haspopup='dialog'
             {...props}
         />
@@ -237,13 +225,15 @@ function ManageViewMembersMenuItem(props: Menu.FirstMenuItemProps) {
     const havePermissionToManageTeamRoles = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_TEAM_ROLES));
 
     const handleClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.TEAM_MEMBERS,
-            dialogType: TeamMembersModal,
-            dialogProps: {
-                focusOriginElement: 'sidebarTeamMenuButton',
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.TEAM_MEMBERS,
+                dialogType: TeamMembersModal,
+                dialogProps: {
+                    focusOriginElement: 'sidebarTeamMenuButton',
+                },
+            }),
+        );
     }, [dispatch]);
 
     let label = (
@@ -263,12 +253,12 @@ function ManageViewMembersMenuItem(props: Menu.FirstMenuItemProps) {
 
     return (
         <Menu.Item
-            leadingElement={(
+            leadingElement={
                 <AccountMultipleOutlineIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
+            }
             onClick={handleClick}
             labels={label}
             aria-haspopup='dialog'
@@ -285,30 +275,32 @@ function ManageGroupsMenuItem({teamID}: ManageGroupsMenuItemProps) {
     const dispatch = useDispatch();
 
     const handleClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.MANAGE_TEAM_GROUPS,
-            dialogType: TeamGroupsManageModal,
-            dialogProps: {
-                teamID,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.MANAGE_TEAM_GROUPS,
+                dialogType: TeamGroupsManageModal,
+                dialogProps: {
+                    teamID,
+                },
+            }),
+        );
     }, [dispatch, teamID]);
 
     return (
         <Menu.Item
-            leadingElement={(
+            leadingElement={
                 <MonitorAccountIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
+            }
             onClick={handleClick}
-            labels={(
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.teamMenu.manageGroupsMenuItem.primaryLabel'
                     defaultMessage='Manage groups'
                 />
-            )}
+            }
             aria-haspopup='dialog'
         />
     );
@@ -318,28 +310,30 @@ function LeaveTeamMenuItem() {
     const dispatch = useDispatch();
 
     const handleClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.LEAVE_TEAM,
-            dialogType: LeaveTeamModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.LEAVE_TEAM,
+                dialogType: LeaveTeamModal,
+            }),
+        );
     }, [dispatch]);
 
     return (
         <Menu.Item
-            leadingElement={(
+            leadingElement={
                 <ExitToAppIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
+            }
             onClick={handleClick}
             isDestructive={true}
-            labels={(
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.teamMenu.leaveTeamMenuItem.primaryLabel'
                     defaultMessage='Leave team'
                 />
-            )}
+            }
             aria-haspopup='dialog'
         />
     );
@@ -354,19 +348,19 @@ function JoinAnotherTeamMenuItem() {
 
     return (
         <Menu.Item
-            leadingElement={(
+            leadingElement={
                 <MessagePlusOutlineIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
+            }
             onClick={handleClick}
-            labels={(
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.teamMenu.joinAnotherTeamMenuItem.primaryLabel'
                     defaultMessage='Join another team'
                 />
-            )}
+            }
         />
     );
 }
@@ -391,20 +385,20 @@ function CreateTeamMenuItem({isCloud}: CreateTeamMenuItemProps) {
 
     return (
         <Menu.Item
-            leadingElement={(
+            leadingElement={
                 <PlusIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
+            }
             onClick={handleClick}
-            labels={(
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.teamMenu.createTeamMenuItem.primaryLabel'
                     defaultMessage='Create a team'
                 />
-            )}
-            trailingElements={isFreeTrial && <RestrictedIndicatorForCreateTeam/>}
+            }
+            trailingElements={isFreeTrial && <RestrictedIndicatorForCreateTeam />}
         />
     );
 }
@@ -424,13 +418,15 @@ function RestrictedIndicatorForCreateTeam() {
                 id: 'navbar_dropdown.create.modal.titleAdminPreTrial',
                 defaultMessage: 'Try unlimited teams with a free trial',
             })}
-            messageAdminPreTrial={formatMessage({
-                id: 'navbar_dropdown.create.modal.messageAdminPreTrial',
-                defaultMessage: 'Create unlimited teams with one of our paid plans. Get the full experience of Enterprise when you start a free, {trialLength} day trial.',
-            },
-            {
-                trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS,
-            },
+            messageAdminPreTrial={formatMessage(
+                {
+                    id: 'navbar_dropdown.create.modal.messageAdminPreTrial',
+                    defaultMessage:
+                        'Create unlimited teams with one of our paid plans. Get the full experience of Enterprise when you start a free, {trialLength} day trial.',
+                },
+                {
+                    trialLength: FREEMIUM_TO_ENTERPRISE_TRIAL_LENGTH_DAYS,
+                },
             )}
             titleAdminPostTrial={formatMessage({
                 id: 'navbar_dropdown.create.modal.titleAdminPostTrial',
@@ -438,7 +434,8 @@ function RestrictedIndicatorForCreateTeam() {
             })}
             messageAdminPostTrial={formatMessage({
                 id: 'navbar_dropdown.create.modal.messageAdminPostTrial',
-                defaultMessage: 'Multiple teams allow for context-specific spaces that are more attuned to your and your teams’ needs. Upgrade to the Professional plan to create unlimited teams.',
+                defaultMessage:
+                    'Multiple teams allow for context-specific spaces that are more attuned to your and your teams’ needs. Upgrade to the Professional plan to create unlimited teams.',
             })}
             titleEndUser={formatMessage({
                 id: 'navbar_dropdown.create.modal.titleEndUser',
@@ -463,18 +460,18 @@ function LearnAboutTeamsMenuItem() {
         <Menu.Item
             className='learnAboutTeamsMenuItem'
             onClick={handleClick}
-            leadingElement={(
+            leadingElement={
                 <LightbulbOutlineIcon
                     size={18}
                     aria-hidden='true'
                 />
-            )}
-            labels={(
+            }
+            labels={
                 <FormattedMessage
                     id='sidebarLeft.teamMenu.learnAboutTeamsMenuItem.primaryLabel'
                     defaultMessage='Learn about teams'
                 />
-            )}
+            }
         />
     );
 }
@@ -502,7 +499,7 @@ function PluginMenuItems() {
 
         return (
             <>
-                <Menu.Separator/>
+                <Menu.Separator />
                 {pluginMenuItems}
             </>
         );

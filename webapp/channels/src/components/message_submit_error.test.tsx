@@ -25,9 +25,7 @@ describe('components/MessageSubmitError', () => {
             submittedMessage,
         };
 
-        renderWithContext(
-            <MessageSubmitError {...props}/>,
-        );
+        renderWithContext(<MessageSubmitError {...props} />);
 
         expect(screen.getByText(/Command with a trigger of/)).toBeInTheDocument();
         expect(screen.getByText('Click here to send as a message.')).toBeInTheDocument();
@@ -47,9 +45,7 @@ describe('components/MessageSubmitError', () => {
             submittedMessage,
         };
 
-        renderWithContext(
-            <MessageSubmitError {...props}/>,
-        );
+        renderWithContext(<MessageSubmitError {...props} />);
 
         expect(screen.queryByText('Click here to send as a message.')).not.toBeInTheDocument();
         expect(screen.getByText('Some server error')).toBeInTheDocument();

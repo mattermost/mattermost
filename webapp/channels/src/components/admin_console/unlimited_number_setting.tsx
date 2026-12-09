@@ -73,7 +73,7 @@ const UnlimitedNumberSetting: React.FC<Props> = ({
             inputClassName='col-sm-8'
             helpText={helpText}
             inputId={id}
-            footer={setByEnv ? <SetByEnv/> : undefined}
+            footer={setByEnv ? <SetByEnv /> : undefined}
         >
             <div className='unlimited-number-setting'>
                 <input

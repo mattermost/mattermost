@@ -18,16 +18,15 @@ type Props = {
     id: string;
 };
 
-const CreateNewCategoryMenuItem = ({
-    id,
-    ...otherProps
-}: Props) => {
+const CreateNewCategoryMenuItem = ({id, ...otherProps}: Props) => {
     const dispatch = useDispatch();
     const handleCreateCategory = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.EDIT_CATEGORY,
-            dialogType: EditCategoryModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.EDIT_CATEGORY,
+                dialogType: EditCategoryModal,
+            }),
+        );
     }, [dispatch]);
 
     return (
@@ -35,13 +34,13 @@ const CreateNewCategoryMenuItem = ({
             id={`create-${id}`}
             onClick={handleCreateCategory}
             aria-haspopup={true}
-            leadingElement={<FolderPlusOutlineIcon size={18}/>}
-            labels={(
+            leadingElement={<FolderPlusOutlineIcon size={18} />}
+            labels={
                 <FormattedMessage
                     id='sidebar_left.sidebar_category_menu.createCategory'
                     defaultMessage='Create New Category'
                 />
-            )}
+            }
             {...otherProps}
         />
     );

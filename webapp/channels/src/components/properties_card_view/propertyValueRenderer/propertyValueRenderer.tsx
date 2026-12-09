@@ -35,61 +35,60 @@ type Props = {
 
 export default function PropertyValueRenderer({field, value, metadata, maxItems}: Props) {
     switch (field.type) {
-    case 'text':
-        return (
-            <RenderTextSubtype
-                field={field}
-                value={value}
-                metadata={metadata}
-            />
-        );
-    case 'user':
-        return (
-            <UserPropertyRenderer
-                field={field}
-                value={value}
-                metadata={metadata as UserPropertyMetadata}
-            />
-        );
+        case 'text':
+            return (
+                <RenderTextSubtype
+                    field={field}
+                    value={value}
+                    metadata={metadata}
+                />
+            );
+        case 'user':
+            return (
+                <UserPropertyRenderer
+                    field={field}
+                    value={value}
+                    metadata={metadata as UserPropertyMetadata}
+                />
+            );
 
-    // One `UserPropertyRenderer` per stored id, capped the same way the
-    // option-bearing family is. `toValueList` applies the cap and already
-    // normalises a bare value into a one-element list, so a `multiuser` field
-    // holding a single id behaves as `user` does.
-    case 'multiuser':
-        return (
-            <>
-                {toValueList(value.value, maxItems).map((userId, index) => (
-                    <UserPropertyRenderer
+        // One `UserPropertyRenderer` per stored id, capped the same way the
+        // option-bearing family is. `toValueList` applies the cap and already
+        // normalises a bare value into a one-element list, so a `multiuser` field
+        // holding a single id behaves as `user` does.
+        case 'multiuser':
+            return (
+                <>
+                    {toValueList(value.value, maxItems).map((userId, index) => (
+                        <UserPropertyRenderer
+                            // Indexed, because nothing stops a stored array naming
+                            // the same user twice and two identical keys would make
+                            // React drop one of the two slots the budget paid for.
+                            key={`${index}:${String(userId)}`}
+                            field={field}
+                            value={{...value, value: userId}}
+                            metadata={metadata as UserPropertyMetadata}
+                        />
+                    ))}
+                </>
+            );
 
-                        // Indexed, because nothing stops a stored array naming
-                        // the same user twice and two identical keys would make
-                        // React drop one of the two slots the budget paid for.
-                        key={`${index}:${String(userId)}`}
-                        field={field}
-                        value={{...value, value: userId}}
-                        metadata={metadata as UserPropertyMetadata}
-                    />
-                ))}
-            </>
-        );
+        // The whole option-bearing family shares one renderer. `resolveOptionChips`
+        // caps `select` and `rank` at a single chip, so `maxItems` only bites on
+        // `multiselect`.
+        case 'select':
+        case 'rank':
+        case 'multiselect':
+            return (
+                <OptionPropertyRenderer
+                    value={value}
+                    field={field}
+                    maxItems={maxItems}
+                />
+            );
 
-    // The whole option-bearing family shares one renderer. `resolveOptionChips`
-    // caps `select` and `rank` at a single chip, so `maxItems` only bites on
-    // `multiselect`.
-    case 'select':
-    case 'rank':
-    case 'multiselect':
-        return (
-            <OptionPropertyRenderer
-                value={value}
-                field={field}
-                maxItems={maxItems}
-            />
-        );
-
-    default:
-        return null;
+        default:
+            return null;
     }
 }
 
@@ -101,40 +100,40 @@ function RenderTextSubtype({field, value, metadata}: Omit<Props, 'maxItems'>) {
     // Keep the arms below in step with `SPECIALISED_TEXT_SUBTYPES`; a test
     // asserts the two agree.
     switch (textSubtype(field)) {
-    case 'post':
-        return (
-            <PostPreviewPropertyRenderer
-                value={value}
-                metadata={metadata as PostPreviewFieldMetadata}
-            />
-        );
-    case 'channel':
-        return (
-            <ChannelPropertyRenderer
-                value={value}
-                metadata={metadata as ChannelFieldMetadata}
-            />
-        );
-    case 'team':
-        return (
-            <TeamPropertyRenderer
-                value={value}
-                metadata={metadata as TeamFieldMetadata}
-            />
-        );
-    case 'timestamp':
-        return <TimestampPropertyRenderer value={value}/>;
+        case 'post':
+            return (
+                <PostPreviewPropertyRenderer
+                    value={value}
+                    metadata={metadata as PostPreviewFieldMetadata}
+                />
+            );
+        case 'channel':
+            return (
+                <ChannelPropertyRenderer
+                    value={value}
+                    metadata={metadata as ChannelFieldMetadata}
+                />
+            );
+        case 'team':
+            return (
+                <TeamPropertyRenderer
+                    value={value}
+                    metadata={metadata as TeamFieldMetadata}
+                />
+            );
+        case 'timestamp':
+            return <TimestampPropertyRenderer value={value} />;
 
-    // A subtype this client does not know about still stores a string, so it
-    // renders as one. Returning nothing would blank the value and, on the post
-    // chip row, spend a slot drawing it.
-    case 'text':
-    default:
-        return (
-            <TextPropertyRenderer
-                value={value}
-                metadata={metadata as TextFieldMetadata}
-            />
-        );
+        // A subtype this client does not know about still stores a string, so it
+        // renders as one. Returning nothing would blank the value and, on the post
+        // chip row, spend a slot drawing it.
+        case 'text':
+        default:
+            return (
+                <TextPropertyRenderer
+                    value={value}
+                    metadata={metadata as TextFieldMetadata}
+                />
+            );
     }
 }

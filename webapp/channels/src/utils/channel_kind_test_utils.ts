@@ -13,12 +13,14 @@ export function boardChannelsState(...channelIds: string[]): DeepPartial<GlobalS
     return {
         plugins: {
             components: {
-                ChannelKind: [{
-                    id: 'board-kind',
-                    pluginId: 'boards',
-                    kind: 'board',
-                    matcher: (_state: GlobalState, channel: {id: string}) => channelIds.includes(channel.id),
-                }],
+                ChannelKind: [
+                    {
+                        id: 'board-kind',
+                        pluginId: 'boards',
+                        kind: 'board',
+                        matcher: (_state: GlobalState, channel: {id: string}) => channelIds.includes(channel.id),
+                    },
+                ],
             },
         },
     } as DeepPartial<GlobalState>;

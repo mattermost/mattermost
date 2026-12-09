@@ -25,10 +25,6 @@ describe('applyIntegrationGotoLocation', () => {
 
     it('opens external urls with noopener and noreferrer', () => {
         applyIntegrationGotoLocation('https://external.example.com/path');
-        expect(openSpy).toHaveBeenCalledWith(
-            'https://external.example.com/path',
-            '_blank',
-            'noopener,noreferrer',
-        );
+        expect(openSpy).toHaveBeenCalledWith('https://external.example.com/path', '_blank', 'noopener,noreferrer');
     });
 });

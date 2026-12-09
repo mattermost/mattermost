@@ -27,7 +27,7 @@ describe('NotificationPermissionSectionNotice', () => {
     test('should render "Unsupported" notice when notifications are not supported', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(false);
 
-        renderWithContext(<NotificationPermissionSectionNotice/>);
+        renderWithContext(<NotificationPermissionSectionNotice />);
 
         expect(screen.getByText('Browser notifications unsupported')).toBeInTheDocument();
     });
@@ -36,7 +36,7 @@ describe('NotificationPermissionSectionNotice', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(false);
         isM365MobileMock.mockReturnValue(true);
 
-        const {container} = renderWithContext(<NotificationPermissionSectionNotice/>);
+        const {container} = renderWithContext(<NotificationPermissionSectionNotice />);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -45,7 +45,7 @@ describe('NotificationPermissionSectionNotice', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue('default');
 
-        renderWithContext(<NotificationPermissionSectionNotice/>);
+        renderWithContext(<NotificationPermissionSectionNotice />);
 
         expect(screen.getByText('Browser notifications are disabled')).toBeInTheDocument();
     });
@@ -54,7 +54,7 @@ describe('NotificationPermissionSectionNotice', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue('denied');
 
-        renderWithContext(<NotificationPermissionSectionNotice/>);
+        renderWithContext(<NotificationPermissionSectionNotice />);
 
         expect(screen.getByText('Browser notification permission was denied')).toBeInTheDocument();
     });
@@ -63,25 +63,31 @@ describe('NotificationPermissionSectionNotice', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
         jest.spyOn(utilsNotifications, 'getNotificationPermission').mockReturnValue('granted');
 
-        const {container} = renderWithContext(<NotificationPermissionSectionNotice/>);
+        const {container} = renderWithContext(<NotificationPermissionSectionNotice />);
 
         expect(container).toBeEmptyDOMElement();
     });
 
     test('should render "Desktop denied" notice when desktop permission is denied', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
-        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([utilsNotifications.NotificationPermissionDenied as DesktopNotificationPermission, jest.fn()]);
+        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([
+            utilsNotifications.NotificationPermissionDenied as DesktopNotificationPermission,
+            jest.fn(),
+        ]);
 
-        renderWithContext(<NotificationPermissionSectionNotice/>);
+        renderWithContext(<NotificationPermissionSectionNotice />);
 
         expect(screen.getByText('Desktop notifications permission required')).toBeInTheDocument();
     });
 
     test('should render nothing when desktop permission is granted', () => {
         jest.spyOn(utilsNotifications, 'isNotificationAPISupported').mockReturnValue(true);
-        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([utilsNotifications.NotificationPermissionGranted as DesktopNotificationPermission, jest.fn()]);
+        jest.spyOn(useDesktopAppNotificationPermission, 'useDesktopAppNotificationPermission').mockReturnValue([
+            utilsNotifications.NotificationPermissionGranted as DesktopNotificationPermission,
+            jest.fn(),
+        ]);
 
-        const {container} = renderWithContext(<NotificationPermissionSectionNotice/>);
+        const {container} = renderWithContext(<NotificationPermissionSectionNotice />);
 
         expect(container).toBeEmptyDOMElement();
     });

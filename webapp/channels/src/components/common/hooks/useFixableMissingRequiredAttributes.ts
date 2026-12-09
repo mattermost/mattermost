@@ -35,16 +35,14 @@ const NONE: FixableMissingRequiredAttributes = {fields: []};
  * Values come from the store when the channel's are already loaded, so switching to
  * a loaded channel makes no request.
  */
-export default function useFixableMissingRequiredAttributes(
-    channelId: string,
-    {skip = false}: {skip?: boolean} = {},
-): FixableMissingRequiredAttributes {
+export default function useFixableMissingRequiredAttributes(channelId: string, {skip = false}: {skip?: boolean} = {}): FixableMissingRequiredAttributes {
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
     const isBoard = useChannelKind({id: channelId}) === 'board';
     const isChannelAdmin = useIsChannelAttributeAdmin(channelId);
 
     // Only admins can act on the result, so members never fetch the values.
-    const eligible = !skip &&
+    const eligible =
+        !skip &&
         isChannelAdmin &&
         Boolean(channel) &&
         (channel?.type === Constants.OPEN_CHANNEL || channel?.type === Constants.PRIVATE_CHANNEL) &&

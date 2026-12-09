@@ -24,10 +24,7 @@ type Props = {
     kind?: ChannelKind;
 };
 
-const UnarchiveChannel = ({
-    channel,
-    kind = 'channel',
-}: Props) => {
+const UnarchiveChannel = ({channel, kind = 'channel'}: Props) => {
     const dispatch = useDispatch();
 
     const handleUnarchiveChannel = () => {
@@ -42,11 +39,11 @@ const UnarchiveChannel = ({
 
     return (
         <>
-            <Menu.Separator/>
+            <Menu.Separator />
             <Menu.Item
                 id='channelUnarchiveChannel'
                 onClick={handleUnarchiveChannel}
-                labels={<FormattedMessage {...messages.unarchive[kind]}/>}
+                labels={<FormattedMessage {...messages.unarchive[kind]} />}
             />
         </>
     );

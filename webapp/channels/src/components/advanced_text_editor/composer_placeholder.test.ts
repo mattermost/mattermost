@@ -25,10 +25,7 @@ function makeIntl(): IntlShape {
     } as unknown as IntlShape;
 }
 
-function makeState(
-    registrations: ComposerPlaceholderRegistration[] = [],
-    channels: Record<string, Channel> = {},
-): GlobalState {
+function makeState(registrations: ComposerPlaceholderRegistration[] = [], channels: Record<string, Channel> = {}): GlobalState {
     return {
         plugins: {
             components: {
@@ -84,10 +81,7 @@ describe('components/advanced_text_editor/getComposerPlaceholder', () => {
 
     it('lets a transform replace the placeholder entirely', () => {
         const channel = makeChannel();
-        const state = makeState(
-            [makeRegistration({transform: () => 'Replaced'})],
-            {[channel.id]: channel},
-        );
+        const state = makeState([makeRegistration({transform: () => 'Replaced'})], {[channel.id]: channel});
         expect(getComposerPlaceholder(state, channel.id, base, makeIntl())).toBe('Replaced');
     });
 
@@ -130,10 +124,9 @@ describe('components/advanced_text_editor/getComposerPlaceholder', () => {
 
     it('leaves the placeholder unmodified when a transform returns a non-string', () => {
         const channel = makeChannel();
-        const state = makeState(
-            [makeRegistration({transform: (() => undefined) as unknown as ComposerPlaceholderRegistration['transform']})],
-            {[channel.id]: channel},
-        );
+        const state = makeState([makeRegistration({transform: (() => undefined) as unknown as ComposerPlaceholderRegistration['transform']})], {
+            [channel.id]: channel,
+        });
         expect(getComposerPlaceholder(state, channel.id, base, makeIntl())).toBe(base);
     });
 
@@ -143,10 +136,7 @@ describe('components/advanced_text_editor/getComposerPlaceholder', () => {
         const throwingTransform = () => {
             throw new Error('boom');
         };
-        const state = makeState(
-            [makeRegistration({pluginId: 'bad-plugin', transform: throwingTransform})],
-            {[channel.id]: channel},
-        );
+        const state = makeState([makeRegistration({pluginId: 'bad-plugin', transform: throwingTransform})], {[channel.id]: channel});
 
         expect(getComposerPlaceholder(state, channel.id, base, makeIntl())).toBe(base);
         expect(consoleSpy).toHaveBeenCalledTimes(1);

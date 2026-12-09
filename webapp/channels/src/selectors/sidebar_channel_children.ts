@@ -33,10 +33,7 @@ const NO_REGISTRATIONS: SidebarChannelChildrenRegistration[] = [];
  * here. Callers should compare the result shallowly, and plugins with expensive matchers should
  * memoize inside their own predicate.
  */
-export function getSidebarChannelChildrenRegistrations(
-    state: GlobalState,
-    channel?: Channel,
-): SidebarChannelChildrenRegistration[] {
+export function getSidebarChannelChildrenRegistrations(state: GlobalState, channel?: Channel): SidebarChannelChildrenRegistration[] {
     const registrations = state.plugins.components.SidebarChannelChildren;
     if (!channel || !registrations?.length) {
         return NO_REGISTRATIONS;

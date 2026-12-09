@@ -86,34 +86,36 @@ function ProductSwitcherProductMenuItem(props: ProductSwitcherProductMenuItemPro
         <Menu.Item
             id={props.id}
             className='globalHeader-leftControls-productSwitcherMenu-productMenuItem'
-            leadingElement={Icon ? (
-                <Icon
-                    size={24}
-                    aria-hidden='true'
-                />
-            ) : props.icon}
-            labels={(
-                <span>
-                    {props.label}
-                </span>
-            )}
-            trailingElements={props.isActive ? (
-                <CheckIcon
-                    size={18}
-                    aria-hidden='true'
-                />
-            ) : (
-                <WithTooltip title={openInNewTabLabel}>
-                    <button
-                        type='button'
-                        className='globalHeader-leftControls-productSwitcherMenu-openInNewTabButton'
-                        aria-label={openInNewTabLabel}
-                        onClick={handleOpenInNewTabClick}
-                    >
-                        <OpenInNewIcon size={16}/>
-                    </button>
-                </WithTooltip>
-            )}
+            leadingElement={
+                Icon ? (
+                    <Icon
+                        size={24}
+                        aria-hidden='true'
+                    />
+                ) : (
+                    props.icon
+                )
+            }
+            labels={<span>{props.label}</span>}
+            trailingElements={
+                props.isActive ? (
+                    <CheckIcon
+                        size={18}
+                        aria-hidden='true'
+                    />
+                ) : (
+                    <WithTooltip title={openInNewTabLabel}>
+                        <button
+                            type='button'
+                            className='globalHeader-leftControls-productSwitcherMenu-openInNewTabButton'
+                            aria-label={openInNewTabLabel}
+                            onClick={handleOpenInNewTabClick}
+                        >
+                            <OpenInNewIcon size={16} />
+                        </button>
+                    </WithTooltip>
+                )
+            }
             onClick={handleClick}
         />
     );

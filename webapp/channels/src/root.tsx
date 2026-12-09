@@ -1,11 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {installIsolatedFrameFirewall} from 'utils/isolated_frame_firewall';
+
 // Import loading screen CSS first to ensure it's in the main CSS bundle (with content hash)
 // and loads before the body renders. This must be before any dynamic imports.
 import './components/initial_loading_screen/initial_loading_screen.css';
-
-import {installIsolatedFrameFirewall} from 'utils/isolated_frame_firewall';
 
 // Must run before any other module registers a `message` listener on the window: Chromium
 // invokes a window's listeners in registration order, so the firewall only shields the

@@ -34,9 +34,7 @@ type Props = {
 function getScheduledTimeInTeammateTimezone(userCurrentTimestamp: number, teammateTimezoneString: string, userLocale: string): string {
     const scheduledTimeUTC = DateTime.fromMillis(userCurrentTimestamp, {zone: 'utc'});
     const teammateScheduledTime = scheduledTimeUTC.setZone(teammateTimezoneString);
-    const formattedTime = teammateScheduledTime.
-        setLocale(userLocale).
-        toLocaleString(DateTime.TIME_SIMPLE);
+    const formattedTime = teammateScheduledTime.setLocale(userLocale).toLocaleString(DateTime.TIME_SIMPLE);
     return formattedTime;
 }
 
@@ -48,29 +46,20 @@ function getNextWeekday(dateTime: DateTime, targetWeekday: number) {
 }
 
 function CoreMenuOptions({handleOnSelect, channelId}: Props) {
-    const {
-        userCurrentTimezone,
-        teammateTimezone,
-        teammateDisplayName,
-        isDM,
-        isSelfDM,
-        isBot,
-    } = useTimePostBoxIndicator(channelId);
+    const {userCurrentTimezone, teammateTimezone, teammateDisplayName, isDM, isSelfDM, isBot} = useTimePostBoxIndicator(channelId);
 
     const locale = useSelector(getCurrentLocale);
     const now = DateTime.now().setZone(userCurrentTimezone);
-    const tomorrow9amTime = DateTime.now().
-        setZone(userCurrentTimezone).
-        plus({days: 1}).
-        set({hour: 9, minute: 0, second: 0, millisecond: 0}).
-        toMillis();
+    const tomorrow9amTime = DateTime.now().setZone(userCurrentTimezone).plus({days: 1}).set({hour: 9, minute: 0, second: 0, millisecond: 0}).toMillis();
 
-    const nextMonday = getNextWeekday(now, 1).set({
-        hour: 9,
-        minute: 0,
-        second: 0,
-        millisecond: 0,
-    }).toMillis();
+    const nextMonday = getNextWeekday(now, 1)
+        .set({
+            hour: 9,
+            minute: 0,
+            second: 0,
+            millisecond: 0,
+        })
+        .toMillis();
 
     const timeComponent = (
         <Timestamp
@@ -89,11 +78,7 @@ function CoreMenuOptions({handleOnSelect, channelId}: Props) {
                 id='create_post_button.option.schedule_message.options.teammate_user_hour'
                 defaultMessage='{time} {user}’s time'
                 values={{
-                    user: (
-                        <span className='userDisplayName'>
-                            {teammateDisplayName}
-                        </span>
-                    ),
+                    user: <span className='userDisplayName'>{teammateDisplayName}</span>,
                     time: scheduledTimeInTeammateTimezone,
                 }}
             />
@@ -164,25 +149,25 @@ function CoreMenuOptions({handleOnSelect, channelId}: Props) {
     let options: Array<React.ReactElement<any>> = [];
 
     switch (now.weekday) {
-    // Sunday
-    case 7:
-        options = [optionTomorrow];
-        break;
+        // Sunday
+        case 7:
+            options = [optionTomorrow];
+            break;
 
         // Monday
-    case 1:
-        options = [optionTomorrow, optionNextMonday];
-        break;
+        case 1:
+            options = [optionTomorrow, optionNextMonday];
+            break;
 
         // Friday and Saturday
-    case 5:
-    case 6:
-        options = [optionMonday];
-        break;
+        case 5:
+        case 6:
+            options = [optionMonday];
+            break;
 
         // Tuesday to Thursday
-    default:
-        options = [optionTomorrow, optionMonday];
+        default:
+            options = [optionTomorrow, optionMonday];
     }
 
     return (

@@ -16,11 +16,7 @@ type Props = {
     serverError?: JSX.Element | string;
     isDisabled?: boolean;
     savingMessage?: string;
-} & (
-    {cancelLink: string; onCancel?: never} |
-    {cancelLink?: never; onCancel: () => void} |
-    {cancelLink?: never; onCancel?: never}
-); // allow a cancelLink or an onCancel handler, or neither
+} & ({cancelLink: string; onCancel?: never} | {cancelLink?: never; onCancel: () => void} | {cancelLink?: never; onCancel?: never}); // allow a cancelLink or an onCancel handler, or neither
 
 const SaveChangesPanel = ({saveNeeded, onClick, saving, serverError, cancelLink, onCancel, isDisabled, savingMessage}: Props) => {
     const {formatMessage} = useIntl();
@@ -42,16 +38,14 @@ const SaveChangesPanel = ({saveNeeded, onClick, saving, serverError, cancelLink,
                 onClick={onClick}
                 savingMessage={savingMessage ?? formatMessage({id: 'admin.team_channel_settings.saving', defaultMessage: 'Saving Config...'})}
             />
-            {showCancel && (
-                cancelLink ? (
+            {showCancel &&
+                (cancelLink ? (
                     <Button
                         asChild={true}
                         emphasis='tertiary'
                         id='cancelButtonSettings'
                     >
-                        <BlockableLink to={cancelLink}>
-                            {cancelLabel}
-                        </BlockableLink>
+                        <BlockableLink to={cancelLink}>{cancelLabel}</BlockableLink>
                     </Button>
                 ) : (
                     <Button
@@ -62,8 +56,7 @@ const SaveChangesPanel = ({saveNeeded, onClick, saving, serverError, cancelLink,
                     >
                         {cancelLabel}
                     </Button>
-                )
-            )}
+                ))}
             <div
                 className='error-message'
                 data-testid='saveChangesPanel-errorMessage'

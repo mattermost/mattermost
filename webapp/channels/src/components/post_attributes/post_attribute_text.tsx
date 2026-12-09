@@ -34,30 +34,30 @@ type Props = {
  */
 export default function PostAttributeText({field, value}: Props) {
     switch (field.type) {
-    // Resolved through the helper the chip row decides with (`hasChipContent`), so
-    // the card and the row cannot disagree about which option a stored value
-    // names, or about whether a value whose option was deleted counts at all.
-    case 'select':
-    case 'multiselect':
-    case 'rank':
-        return <FormattedList value={resolveFieldOptionChips(field, value.value).map((chip) => chip.label)}/>;
+        // Resolved through the helper the chip row decides with (`hasChipContent`), so
+        // the card and the row cannot disagree about which option a stored value
+        // names, or about whether a value whose option was deleted counts at all.
+        case 'select':
+        case 'multiselect':
+        case 'rank':
+            return <FormattedList value={resolveFieldOptionChips(field, value.value).map((chip) => chip.label)} />;
 
-    case 'text':
-        return (
-            <TextSubtype
-                field={field}
-                value={value}
-            />
-        );
+        case 'text':
+            return (
+                <TextSubtype
+                    field={field}
+                    value={value}
+                />
+            );
 
-    case 'user':
-        return <UserName userId={String(value.value)}/>;
+        case 'user':
+            return <UserName userId={String(value.value)} />;
 
-    case 'multiuser':
-        return <MultiUserNames value={value}/>;
+        case 'multiuser':
+            return <MultiUserNames value={value} />;
 
-    default:
-        return null;
+        default:
+            return null;
     }
 }
 

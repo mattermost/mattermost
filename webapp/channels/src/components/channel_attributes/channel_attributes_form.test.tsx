@@ -38,7 +38,13 @@ function field(overrides: Partial<PropertyField> & {id: string; name: string}): 
 const program = field({
     id: 'f_program',
     name: 'program',
-    attrs: {display_name: 'Program', options: [{id: 'opt_a', name: 'AURORA'}, {id: 'opt_b', name: 'BOREALIS'}]},
+    attrs: {
+        display_name: 'Program',
+        options: [
+            {id: 'opt_a', name: 'AURORA'},
+            {id: 'opt_b', name: 'BOREALIS'},
+        ],
+    },
 });
 
 const requiredProgram = field({
@@ -47,7 +53,10 @@ const requiredProgram = field({
     attrs: {...program.attrs, required: true},
 });
 
-const caveatOptions: PropertyFieldOption[] = [{id: 'opt_a', name: 'NOFORN'}, {id: 'opt_b', name: 'ORCON'}];
+const caveatOptions: PropertyFieldOption[] = [
+    {id: 'opt_a', name: 'NOFORN'},
+    {id: 'opt_b', name: 'ORCON'},
+];
 
 const caveats = field({
     id: 'f_caveats',
@@ -75,7 +84,13 @@ const requiredLevel: PropertyField = {...level, attrs: {...level.attrs, required
 const colouredProgram = field({
     id: 'f_color',
     name: 'color',
-    attrs: {display_name: 'Colour', options: [{id: 'opt_a', name: 'AURORA', color: '#1e325c'}, {id: 'opt_b', name: 'BOREALIS'}]},
+    attrs: {
+        display_name: 'Colour',
+        options: [
+            {id: 'opt_a', name: 'AURORA', color: '#1e325c'},
+            {id: 'opt_b', name: 'BOREALIS'},
+        ],
+    },
 });
 
 const optional = (f: PropertyField): PropertyField => ({...f, attrs: {...f.attrs, required: false}});
@@ -174,7 +189,12 @@ describe('ChannelAttributesForm', () => {
             id: 'f_caveats',
             name: 'caveats',
             type: 'multiselect',
-            attrs: {options: [{id: 'opt_a', name: 'NOFORN'}, {id: 'opt_b', name: 'ORCON'}]},
+            attrs: {
+                options: [
+                    {id: 'opt_a', name: 'NOFORN'},
+                    {id: 'opt_b', name: 'ORCON'},
+                ],
+            },
         });
 
         renderWithContext(
@@ -343,7 +363,13 @@ describe('ChannelAttributesForm', () => {
             id: 'f_tags',
             name: 'tags',
             type: 'multiselect',
-            attrs: {display_name: 'Tags', options: [{id: 'opt_a', name: 'NOFORN', color: '#1e325c'}, {id: 'opt_b', name: 'ORCON'}]},
+            attrs: {
+                display_name: 'Tags',
+                options: [
+                    {id: 'opt_a', name: 'NOFORN', color: '#1e325c'},
+                    {id: 'opt_b', name: 'ORCON'},
+                ],
+            },
         });
         renderWithContext(
             <ChannelAttributesForm
@@ -395,7 +421,7 @@ describe('ChannelAttributesForm', () => {
 
     test('shows the required error after blur on an empty field', async () => {
         const user = userEvent.setup();
-        renderWithContext(<Harness fields={[requiredProgram]}/>);
+        renderWithContext(<Harness fields={[requiredProgram]} />);
 
         const combobox = screen.getByRole('combobox', {name: 'Program'});
         expect(within(rowOf('program')).queryByRole('alert')).not.toBeInTheDocument();
@@ -422,7 +448,7 @@ describe('ChannelAttributesForm', () => {
 
     test('shows the required error after blur on an empty required rank field', async () => {
         const user = userEvent.setup();
-        renderWithContext(<Harness fields={[requiredLevel]}/>);
+        renderWithContext(<Harness fields={[requiredLevel]} />);
 
         const combobox = screen.getByRole('combobox', {name: 'Level'});
         expect(within(rowOf('rank')).queryByRole('alert')).not.toBeInTheDocument();
@@ -453,7 +479,7 @@ describe('ChannelAttributesForm', () => {
     test('does not show an error before the field is touched or for an optional field', async () => {
         const user = userEvent.setup();
         const other = optional(field({id: 'f_other', name: 'other', attrs: {display_name: 'Other', options: [{id: 'opt_a', name: 'AURORA'}]}}));
-        renderWithContext(<Harness fields={[requiredProgram, other]}/>);
+        renderWithContext(<Harness fields={[requiredProgram, other]} />);
 
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 

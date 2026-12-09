@@ -6,10 +6,7 @@ import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
 import styled from 'styled-components';
 
-import {
-    updateSearchTerms,
-    updateSearchType,
-} from 'actions/views/rhs';
+import {updateSearchTerms, updateSearchType} from 'actions/views/rhs';
 
 import QuickInput from 'components/quick_input';
 
@@ -61,7 +58,7 @@ const ClearButton = styled.button`
     right: 12px;
     background: none;
     color: rgba(var(--center-channel-color-rgb), 0.75);
-    &:hover{
+    &:hover {
         color: rgba(var(--center-channel-color-rgb), 0.88);
         background: rgba(var(--center-channel-color-rgb), 0.08);
     }
@@ -88,9 +85,12 @@ const SearchInput = forwardRef<HTMLInputElement, Props>(({searchTerms, searchTyp
 
     const dispatch = useDispatch();
 
-    const inputChangeCallback = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        setSearchTerms(e.target.value);
-    }, [setSearchTerms]);
+    const inputChangeCallback = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            setSearchTerms(e.target.value);
+        },
+        [setSearchTerms],
+    );
 
     const clearSearch = useCallback(() => {
         setSearchTerms('');
@@ -101,7 +101,7 @@ const SearchInput = forwardRef<HTMLInputElement, Props>(({searchTerms, searchTyp
 
     return (
         <SearchInputContainer>
-            <i className='icon icon-magnify'/>
+            <i className='icon icon-magnify' />
             <QuickInput
                 ref={inputRef}
                 className={'search-bar form-control'}
@@ -125,7 +125,7 @@ const SearchInput = forwardRef<HTMLInputElement, Props>(({searchTerms, searchTyp
                     className='btn btn-sm input-clear-x'
                     onClick={clearSearch}
                 >
-                    <i className='icon icon-close-circle'/>
+                    <i className='icon icon-close-circle' />
                     <FormattedMessage
                         id='search_bar.clear'
                         defaultMessage='Clear'

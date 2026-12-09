@@ -124,7 +124,7 @@ class BurnOnReadExpirationScheduler {
 
         // Schedule timer for expiration + grace period
         // This ensures we only check once the grace period has fully elapsed
-        const delay = Math.max(0, (nextExpiration + this.gracePeriodMs) - Date.now());
+        const delay = Math.max(0, nextExpiration + this.gracePeriodMs - Date.now());
 
         // Hybrid strategy: short delay = setTimeout, long delay = polling
         if (delay < this.shortDelayThreshold) {

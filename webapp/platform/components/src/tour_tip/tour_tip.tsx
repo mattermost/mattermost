@@ -157,19 +157,13 @@ export const TourTip = ({
             }),
         ],
     });
-    const {isMounted, styles: transitionStyles} = useTransitionStyles(
-        floatingContext,
-        TRANSITION_STYLE_PROPS,
-    );
+    const {isMounted, styles: transitionStyles} = useTransitionStyles(floatingContext, TRANSITION_STYLE_PROPS);
 
-    const combinedTransform = [
-        floatingStyles.transform,
-        transitionStyles.transform,
-    ].filter(Boolean).join(' ');
+    const combinedTransform = [floatingStyles.transform, transitionStyles.transform].filter(Boolean).join(' ');
 
     const dots = [];
     if (!singleTip && tourSteps) {
-        for (let dot = FIRST_STEP_INDEX; dot < (Object.values(tourSteps).length - 1); dot++) {
+        for (let dot = FIRST_STEP_INDEX; dot < Object.values(tourSteps).length - 1; dot++) {
             let className = 'tour-tip__dot';
             let circularRing = 'tour-tip__dot-ring';
 
@@ -206,16 +200,14 @@ export const TourTip = ({
                 <WithTooltip title={formatMessage({id: 'tutorial_tip.close', defaultMessage: 'Close'})}>
                     <IconButton
                         size='small'
-                        icon={<Icon glyph={<CloseIcon/>}/>}
+                        icon={<Icon glyph={<CloseIcon />} />}
                         onClick={handleDismiss}
                         aria-label={formatMessage({id: 'tutorial_tip.close', defaultMessage: 'Close'})}
                         data-testid={'close_tutorial_tip'}
                     />
                 </WithTooltip>
             </div>
-            <div className='tour-tip__body'>
-                {screen}
-            </div>
+            <div className='tour-tip__body'>{screen}</div>
             {imageURL && (
                 <div className='tour-tip__image'>
                     <img
@@ -224,54 +216,55 @@ export const TourTip = ({
                     />
                 </div>
             )}
-            {(nextBtn || prevBtn || showOptOut) && (<div className='tour-tip__footer'>
-                <div className='tour-tip__footer-buttons'>
-                    <div className='tour-tip__dot-ctr'>{dots}</div>
-                    <div className={'tour-tip__btn-ctr'}>
-                        {step !== 0 && prevBtn && (
-                            <Button
-                                id='tipPreviousButton'
-                                emphasis='tertiary'
-                                size='small'
-                                leadingIcon={prevLeadingGlyph ? <Icon glyph={prevLeadingGlyph}/> : undefined}
-                                onClick={handlePrevious}
-                            >
-                                {prevBtn}
-                            </Button>
-                        )}
-                        {nextBtn && (
-                            <Button
-                                id='tipNextButton'
-                                emphasis='primary'
-                                size='small'
-                                trailingIcon={nextTrailingGlyph ? <Icon glyph={nextTrailingGlyph}/> : undefined}
-                                onClick={handleNext}
-                            >
-                                {nextBtn}
-                            </Button>
-                        )}
+            {(nextBtn || prevBtn || showOptOut) && (
+                <div className='tour-tip__footer'>
+                    <div className='tour-tip__footer-buttons'>
+                        <div className='tour-tip__dot-ctr'>{dots}</div>
+                        <div className={'tour-tip__btn-ctr'}>
+                            {step !== 0 && prevBtn && (
+                                <Button
+                                    id='tipPreviousButton'
+                                    emphasis='tertiary'
+                                    size='small'
+                                    leadingIcon={prevLeadingGlyph ? <Icon glyph={prevLeadingGlyph} /> : undefined}
+                                    onClick={handlePrevious}
+                                >
+                                    {prevBtn}
+                                </Button>
+                            )}
+                            {nextBtn && (
+                                <Button
+                                    id='tipNextButton'
+                                    emphasis='primary'
+                                    size='small'
+                                    trailingIcon={nextTrailingGlyph ? <Icon glyph={nextTrailingGlyph} /> : undefined}
+                                    onClick={handleNext}
+                                >
+                                    {nextBtn}
+                                </Button>
+                            )}
+                        </div>
                     </div>
-                </div>
-                {showOptOut && (
-                    <div className='tour-tip__opt'>
-                        <FormattedMessage
-                            id='tutorial_tip.seen'
-                            defaultMessage='Seen this before? '
-                        />
-                        <Button
-                            className='tour-tip__opt-out'
-                            emphasis='link'
-                            size='x-small'
-                            onClick={handleSkip}
-                        >
+                    {showOptOut && (
+                        <div className='tour-tip__opt'>
                             <FormattedMessage
-                                id='tutorial_tip.out'
-                                defaultMessage='Opt out of these tips.'
+                                id='tutorial_tip.seen'
+                                defaultMessage='Seen this before? '
                             />
-                        </Button>
-                    </div>
-                )}
-            </div>
+                            <Button
+                                className='tour-tip__opt-out'
+                                emphasis='link'
+                                size='x-small'
+                                onClick={handleSkip}
+                            >
+                                <FormattedMessage
+                                    id='tutorial_tip.out'
+                                    defaultMessage='Opt out of these tips.'
+                                />
+                            </Button>
+                        </div>
+                    )}
+                </div>
             )}
         </>
     );
@@ -285,12 +278,10 @@ export const TourTip = ({
                 className='tour-tip__pulsating-dot-ctr'
                 data-pulsating-dot-placement={pulsatingDotPlacement || 'right'}
                 style={{
-                    transform: pulsatingDotTranslate ?
-                        `translate(${pulsatingDotTranslate.x}px, ${pulsatingDotTranslate.y}px)` :
-                        undefined,
+                    transform: pulsatingDotTranslate ? `translate(${pulsatingDotTranslate.x}px, ${pulsatingDotTranslate.y}px)` : undefined,
                 }}
             >
-                <PulsatingDot/>
+                <PulsatingDot />
             </div>
             <TourTipBackdrop
                 show={isMounted}
@@ -305,11 +296,7 @@ export const TourTip = ({
                 <FloatingPortal id={ROOT_PORTAL_ID}>
                     <div
                         ref={setFloating}
-                        className={classNames(
-                            'tour-tip__box',
-                            className,
-                            {'tippy-blue-style': tippyBlueStyle},
-                        )}
+                        className={classNames('tour-tip__box', className, {'tippy-blue-style': tippyBlueStyle})}
                         style={{
                             ...floatingStyles,
                             ...transitionStyles,

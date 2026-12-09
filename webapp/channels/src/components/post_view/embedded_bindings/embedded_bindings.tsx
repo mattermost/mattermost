@@ -11,7 +11,6 @@ import type {TextFormattingOptions} from 'utils/text_formatting';
 import EmbeddedBinding from './embedded_binding';
 
 type Props = {
-
     /**
      * The post id
      */
@@ -26,14 +25,9 @@ type Props = {
      * Options specific to text formatting
      */
     options?: Partial<TextFormattingOptions>;
-
 };
 
-const EmbeddedBindings = ({
-    embeds,
-    post,
-    options,
-}: Props) => (
+const EmbeddedBindings = ({embeds, post, options}: Props) => (
     <div
         id={`messageAttachmentList_${post.id}`}
         className='attachment__list'

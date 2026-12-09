@@ -28,9 +28,7 @@ const latestFetchSeqByScope = new Map<string, number>();
 // targetType 'system', same empty targetId, differing only in object type — would
 // share a key, and the second would cause the first's dispatches to be skipped.
 function scopeKey(groupName: string, objectType: string, scope: PropertyFieldsScope): string {
-    const parts = scope.targetType ?
-        ['target', scope.targetType, scope.targetId ?? ''] :
-        ['hierarchy', scope.channelId ?? '', scope.teamId ?? ''];
+    const parts = scope.targetType ? ['target', scope.targetType, scope.targetId ?? ''] : ['hierarchy', scope.channelId ?? '', scope.teamId ?? ''];
 
     return [groupName, objectType, ...parts].join('|');
 }
@@ -44,11 +42,7 @@ function scopeKey(groupName: string, objectType: string, scope: PropertyFieldsSc
  * ancestor above it. For a channel, system > team > channel in one request, with the
  * channel's team resolved server-side.
  */
-export function fetchPropertyFields(
-    groupName: string,
-    objectType: string,
-    scope: PropertyFieldsScope,
-): ActionFuncAsync<PropertyField[]> {
+export function fetchPropertyFields(groupName: string, objectType: string, scope: PropertyFieldsScope): ActionFuncAsync<PropertyField[]> {
     return async (dispatch, getState) => {
         const key = scopeKey(groupName, objectType, scope);
         const seq = (latestFetchSeqByScope.get(key) ?? 0) + 1;
@@ -149,12 +143,9 @@ export function patchPropertyField(
  * Fetches all system-scoped property values for a given group via the
  * dedicated `/system/values` endpoint, then stores them in Redux.
  */
-export function fetchSystemPropertyValues<T = unknown>(
-    groupName: string,
-): ActionFuncAsync<Array<PropertyValue<T>>> {
+export function fetchSystemPropertyValues<T = unknown>(groupName: string): ActionFuncAsync<Array<PropertyValue<T>>> {
     return async (dispatch) => {
-        const values =
-            (await Client4.getSystemPropertyValues<T>(groupName)) ?? [];
+        const values = (await Client4.getSystemPropertyValues<T>(groupName)) ?? [];
 
         dispatch({
             type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
@@ -171,26 +162,24 @@ export function fetchSystemPropertyValues<T = unknown>(
  * withheld a non-public value: the client can't be handed the value over the
  * wire, so it refetches through the read path, which masks it the same way.
  */
-export function fetchPropertyValues<T = unknown>(
-    groupName: string,
-    objectType: string,
-    targetId: string,
-): ActionFuncAsync<Array<PropertyValue<T>>> {
+export function fetchPropertyValues<T = unknown>(groupName: string, objectType: string, targetId: string): ActionFuncAsync<Array<PropertyValue<T>>> {
     return async (dispatch) => {
         const values = await Client4.getPropertyValues<T>(groupName, objectType, targetId);
 
         // The marker is dispatched even for an empty list: that is the only way
         // the store can say "loaded, no values".
-        dispatch(batchActions([
-            {
-                type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
-                data: {values},
-            },
-            {
-                type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET,
-                data: {targetId},
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
+                    data: {values},
+                },
+                {
+                    type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET,
+                    data: {targetId},
+                },
+            ]),
+        );
 
         return {data: values};
     };

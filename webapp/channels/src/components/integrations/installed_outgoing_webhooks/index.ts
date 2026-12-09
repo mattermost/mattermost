@@ -25,9 +25,9 @@ function mapStateToProps(state: GlobalState) {
     const teamId = getCurrentTeamId(state);
     const canManageOthersWebhooks = haveITeamPermission(state, teamId, Permissions.MANAGE_OTHERS_OUTGOING_WEBHOOKS);
     const outgoingHooks = getOutgoingHooks(state);
-    const outgoingWebhooks = Object.keys(outgoingHooks).
-        map((key) => outgoingHooks[key]).
-        filter((outgoingWebhook) => outgoingWebhook.team_id === teamId);
+    const outgoingWebhooks = Object.keys(outgoingHooks)
+        .map((key) => outgoingHooks[key])
+        .filter((outgoingWebhook) => outgoingWebhook.team_id === teamId);
     const enableOutgoingWebhooks = config.EnableOutgoingWebhooks === 'true';
 
     return {
@@ -42,11 +42,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadOutgoingHooksAndProfilesForTeam,
-            removeOutgoingHook: Actions.removeOutgoingHook,
-            regenOutgoingHookToken: Actions.regenOutgoingHookToken,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadOutgoingHooksAndProfilesForTeam,
+                removeOutgoingHook: Actions.removeOutgoingHook,
+                regenOutgoingHookToken: Actions.regenOutgoingHookToken,
+            },
+            dispatch,
+        ),
     };
 }
 

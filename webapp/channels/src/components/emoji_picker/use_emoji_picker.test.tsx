@@ -42,12 +42,12 @@ describe('useEmojiPicker', () => {
     const desktopState = {views: {browser: {windowSize: WindowSizes.DESKTOP_VIEW}}};
 
     test('should not leave a closed picker mounted when the window grows from mobile to desktop', () => {
-        const {rerender, updateStoreState} = renderWithContext(<Harness open={false}/>, mobileState);
+        const {rerender, updateStoreState} = renderWithContext(<Harness open={false} />, mobileState);
 
-        rerender(<Harness open={true}/>);
+        rerender(<Harness open={true} />);
         expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-        rerender(<Harness open={false}/>);
+        rerender(<Harness open={false} />);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
         act(() => updateStoreState(desktopState));

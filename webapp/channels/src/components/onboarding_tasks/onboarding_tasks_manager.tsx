@@ -14,12 +14,7 @@ import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {isCurrentUserGuestUser, isCurrentUserSystemAdmin, isFirstAdmin} from 'mattermost-redux/selectors/entities/users';
 
 import {openModal} from 'actions/views/modals';
-import {
-    openInvitationsModal,
-    setShowOnboardingCompleteProfileTour,
-    setShowOnboardingVisitConsoleTour,
-    switchToChannels,
-} from 'actions/views/onboarding_tasks';
+import {openInvitationsModal, setShowOnboardingCompleteProfileTour, setShowOnboardingVisitConsoleTour, switchToChannels} from 'actions/views/onboarding_tasks';
 import {getOnboardingTaskPreferences} from 'selectors/onboarding';
 
 import Channels from 'components/common/svg_images_components/channels_svg';
@@ -31,14 +26,7 @@ import Sunglasses from 'components/common/svg_images_components/sunglasses_svg';
 import {ELEMENT_ID_FOR_SWITCH_PRODUCT_MENU_BUTTON} from 'components/global_header/left_controls/switch_product_menu';
 import LearnMoreTrialModal from 'components/learn_more_trial_modal/learn_more_trial_modal';
 import {openMenu} from 'components/menu';
-import {
-    AutoTourStatus,
-    FINISHED,
-    OnboardingTourSteps,
-    OnboardingTourStepsForGuestUsers,
-    TTNameMapToATStatusKey,
-    TutorialTourName,
-} from 'components/tours';
+import {AutoTourStatus, FINISHED, OnboardingTourSteps, OnboardingTourStepsForGuestUsers, TTNameMapToATStatusKey, TutorialTourName} from 'components/tours';
 import {ELEMENT_ID_FOR_USER_ACCOUNT_MENU_BUTTON} from 'components/user_account_menu/user_account_menu';
 
 import {ModalIdentifiers} from 'utils/constants';
@@ -151,25 +139,26 @@ export const useTasksListWithStatus = () => {
     const dataInDb = useSelector(getOnboardingTaskPreferences);
     const tasksList = useTasksList();
     const getTaskDetails = useGetTaskDetails();
-    return useMemo(() =>
-        tasksList.map((task) => {
-            const status = dataInDb.find((pref) => pref.name === task)?.value;
-            return {
-                name: task,
-                status: status === FINISHED.toString(),
-                label: () => {
-                    const {id, svg, message} = getTaskDetails[task];
-                    return (
-                        <div key={id}>
-                            <picture>
-                                {React.createElement(svg, {width: 24, height: 24})}
-                            </picture>
-                            <span>{message}</span>
-                        </div>
-                    );
-                },
-            };
-        }), [dataInDb, tasksList]);
+    return useMemo(
+        () =>
+            tasksList.map((task) => {
+                const status = dataInDb.find((pref) => pref.name === task)?.value;
+                return {
+                    name: task,
+                    status: status === FINISHED.toString(),
+                    label: () => {
+                        const {id, svg, message} = getTaskDetails[task];
+                        return (
+                            <div key={id}>
+                                <picture>{React.createElement(svg, {width: 24, height: 24})}</picture>
+                                <span>{message}</span>
+                            </div>
+                        );
+                    },
+                };
+            }),
+        [dataInDb, tasksList],
+    );
 };
 
 export const useHandleOnBoardingTaskData = () => {
@@ -190,12 +179,12 @@ export const useHandleOnBoardingTaskData = () => {
         [currentUserId],
     );
 
-    return useCallback((
-        taskName: string,
-        step: number,
-    ) => {
-        storeSavePreferences(OnboardingTaskCategory, taskName, step);
-    }, [storeSavePreferences]);
+    return useCallback(
+        (taskName: string, step: number) => {
+            storeSavePreferences(OnboardingTaskCategory, taskName, step);
+        },
+        [storeSavePreferences],
+    );
 };
 
 export const useHandleOnBoardingTaskTrigger = () => {
@@ -210,80 +199,85 @@ export const useHandleOnBoardingTaskTrigger = () => {
 
     return (taskName: string) => {
         switch (taskName) {
-        case OnboardingTasksName.CHANNELS_TOUR: {
-            handleSaveData(taskName, TaskNameMapToSteps[taskName].STARTED);
-            const tourCategory = TutorialTourName.ONBOARDING_TUTORIAL_STEP;
-            const preferences = [
-                {
-                    user_id: currentUserId,
-                    category: tourCategory,
-                    name: currentUserId,
+            case OnboardingTasksName.CHANNELS_TOUR: {
+                handleSaveData(taskName, TaskNameMapToSteps[taskName].STARTED);
+                const tourCategory = TutorialTourName.ONBOARDING_TUTORIAL_STEP;
+                const preferences = [
+                    {
+                        user_id: currentUserId,
+                        category: tourCategory,
+                        name: currentUserId,
 
-                    // use SEND_MESSAGE when user is guest (channel creation and invitation are restricted), so only message box and the configure tips are shown
-                    value: isGuestUser ? OnboardingTourStepsForGuestUsers.SEND_MESSAGE.toString() : OnboardingTourSteps.CHANNELS_AND_DIRECT_MESSAGES.toString(),
-                },
-                {
-                    user_id: currentUserId,
-                    category: tourCategory,
-                    name: TTNameMapToATStatusKey[tourCategory],
-                    value: AutoTourStatus.ENABLED.toString(),
-                },
-            ];
-            dispatch(savePreferences(currentUserId, preferences));
-            if (!inChannels) {
-                dispatch(switchToChannels());
+                        // use SEND_MESSAGE when user is guest (channel creation and invitation are restricted), so only message box and the configure tips are shown
+                        value: isGuestUser
+                            ? OnboardingTourStepsForGuestUsers.SEND_MESSAGE.toString()
+                            : OnboardingTourSteps.CHANNELS_AND_DIRECT_MESSAGES.toString(),
+                    },
+                    {
+                        user_id: currentUserId,
+                        category: tourCategory,
+                        name: TTNameMapToATStatusKey[tourCategory],
+                        value: AutoTourStatus.ENABLED.toString(),
+                    },
+                ];
+                dispatch(savePreferences(currentUserId, preferences));
+                if (!inChannels) {
+                    dispatch(switchToChannels());
+                }
+                break;
             }
-            break;
-        }
-        case OnboardingTasksName.COMPLETE_YOUR_PROFILE: {
-            openMenu(ELEMENT_ID_FOR_USER_ACCOUNT_MENU_BUTTON);
-            dispatch(setShowOnboardingCompleteProfileTour(true));
-            handleSaveData(taskName, TaskNameMapToSteps[taskName].STARTED);
-            if (inAdminConsole) {
-                dispatch(switchToChannels());
+            case OnboardingTasksName.COMPLETE_YOUR_PROFILE: {
+                openMenu(ELEMENT_ID_FOR_USER_ACCOUNT_MENU_BUTTON);
+                dispatch(setShowOnboardingCompleteProfileTour(true));
+                handleSaveData(taskName, TaskNameMapToSteps[taskName].STARTED);
+                if (inAdminConsole) {
+                    dispatch(switchToChannels());
+                }
+                break;
             }
-            break;
-        }
-        case OnboardingTasksName.VISIT_SYSTEM_CONSOLE: {
-            openMenu(ELEMENT_ID_FOR_SWITCH_PRODUCT_MENU_BUTTON);
-            dispatch(setShowOnboardingVisitConsoleTour(true));
-            handleSaveData(taskName, TaskNameMapToSteps[taskName].STARTED);
-            break;
-        }
-        case OnboardingTasksName.INVITE_PEOPLE: {
-            localStorage.setItem(OnboardingTaskCategory, 'true');
+            case OnboardingTasksName.VISIT_SYSTEM_CONSOLE: {
+                openMenu(ELEMENT_ID_FOR_SWITCH_PRODUCT_MENU_BUTTON);
+                dispatch(setShowOnboardingVisitConsoleTour(true));
+                handleSaveData(taskName, TaskNameMapToSteps[taskName].STARTED);
+                break;
+            }
+            case OnboardingTasksName.INVITE_PEOPLE: {
+                localStorage.setItem(OnboardingTaskCategory, 'true');
 
-            if (inAdminConsole) {
-                dispatch(openInvitationsModal(1000));
-            } else {
-                dispatch(openInvitationsModal());
+                if (inAdminConsole) {
+                    dispatch(openInvitationsModal(1000));
+                } else {
+                    dispatch(openInvitationsModal());
+                }
+                handleSaveData(taskName, TaskNameMapToSteps[taskName].FINISHED);
+                break;
             }
-            handleSaveData(taskName, TaskNameMapToSteps[taskName].FINISHED);
-            break;
-        }
-        case OnboardingTasksName.DOWNLOAD_APP: {
-            handleSaveData(taskName, TaskNameMapToSteps[taskName].FINISHED);
-            const preferences = [{
-                user_id: currentUserId,
-                category: OnboardingTaskCategory,
-                name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
-                value: 'true',
-            }];
-            dispatch(savePreferences(currentUserId, preferences));
-            window.open('https://mattermost.com/download#desktop', '_blank', 'noopener,noreferrer');
-            break;
-        }
-        case OnboardingTasksName.START_TRIAL: {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.LEARN_MORE_TRIAL_MODAL,
-                dialogType: LearnMoreTrialModal,
-            }));
+            case OnboardingTasksName.DOWNLOAD_APP: {
+                handleSaveData(taskName, TaskNameMapToSteps[taskName].FINISHED);
+                const preferences = [
+                    {
+                        user_id: currentUserId,
+                        category: OnboardingTaskCategory,
+                        name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
+                        value: 'true',
+                    },
+                ];
+                dispatch(savePreferences(currentUserId, preferences));
+                window.open('https://mattermost.com/download#desktop', '_blank', 'noopener,noreferrer');
+                break;
+            }
+            case OnboardingTasksName.START_TRIAL: {
+                dispatch(
+                    openModal({
+                        modalId: ModalIdentifiers.LEARN_MORE_TRIAL_MODAL,
+                        dialogType: LearnMoreTrialModal,
+                    }),
+                );
 
-            handleSaveData(taskName, TaskNameMapToSteps[taskName].FINISHED);
-            break;
-        }
-        default:
+                handleSaveData(taskName, TaskNameMapToSteps[taskName].FINISHED);
+                break;
+            }
+            default:
         }
     };
 };
-

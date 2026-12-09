@@ -9,12 +9,12 @@ import GuestTag from './guest_tag';
 
 describe('components/widgets/tag/GuestTag', () => {
     test('should render', () => {
-        renderWithContext(<GuestTag className={'test'}/>);
+        renderWithContext(<GuestTag className={'test'} />);
         screen.getByText('GUEST');
     });
 
     test('should not render when hideTags is true', () => {
-        renderWithContext(<GuestTag className={'test'}/>, {entities: {general: {config: {HideGuestTags: 'true'}}}});
+        renderWithContext(<GuestTag className={'test'} />, {entities: {general: {config: {HideGuestTags: 'true'}}}});
         expect(() => screen.getByText('GUEST')).toThrow();
     });
 });

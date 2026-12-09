@@ -26,10 +26,7 @@ describe('Actions.Bots', () => {
 
     it('loadBots', async () => {
         const bots = [TestHelper.fakeBot(), TestHelper.fakeBot()];
-        nock(Client4.getBaseRoute()).
-            get('/bots').
-            query(true).
-            reply(201, bots);
+        nock(Client4.getBaseRoute()).get('/bots').query(true).reply(201, bots);
 
         await store.dispatch(BotActions.loadBots());
 
@@ -40,10 +37,7 @@ describe('Actions.Bots', () => {
 
     it('loadBot', async () => {
         const bot = TestHelper.fakeBot();
-        nock(Client4.getBaseRoute()).
-            get(`/bots/${bot.user_id}`).
-            query(true).
-            reply(201, bot);
+        nock(Client4.getBaseRoute()).get(`/bots/${bot.user_id}`).query(true).reply(201, bot);
 
         await store.dispatch(BotActions.loadBot(bot.user_id));
 
@@ -54,9 +48,7 @@ describe('Actions.Bots', () => {
 
     it('createBot', async () => {
         const bot = TestHelper.fakeBot();
-        nock(Client4.getBaseRoute()).
-            post('/bots').
-            reply(200, bot);
+        nock(Client4.getBaseRoute()).post('/bots').reply(200, bot);
         await store.dispatch(BotActions.createBot(bot));
 
         const state = store.getState();
@@ -66,16 +58,12 @@ describe('Actions.Bots', () => {
 
     it('patchBot', async () => {
         const bot = TestHelper.fakeBot();
-        nock(Client4.getBaseRoute()).
-            post('/bots').
-            reply(200, bot);
+        nock(Client4.getBaseRoute()).post('/bots').reply(200, bot);
         await store.dispatch(BotActions.createBot(bot));
 
         bot.username = 'mynewusername';
 
-        nock(Client4.getBaseRoute()).
-            put(`/bots/${bot.user_id}`).
-            reply(200, bot);
+        nock(Client4.getBaseRoute()).put(`/bots/${bot.user_id}`).reply(200, bot);
         await store.dispatch(BotActions.patchBot(bot.user_id, bot as any));
 
         const state = store.getState();
@@ -85,16 +73,12 @@ describe('Actions.Bots', () => {
 
     it('disableBot', async () => {
         const bot = TestHelper.fakeBot();
-        nock(Client4.getBaseRoute()).
-            post('/bots').
-            reply(200, bot);
+        nock(Client4.getBaseRoute()).post('/bots').reply(200, bot);
         await store.dispatch(BotActions.createBot(bot));
 
         // Disable the bot by setting delete_at to a value > 0
         bot.delete_at = 1507840900065;
-        nock(Client4.getBotRoute(bot.user_id)).
-            post('/disable').
-            reply(200, bot);
+        nock(Client4.getBotRoute(bot.user_id)).post('/disable').reply(200, bot);
         await store.dispatch(BotActions.disableBot(bot.user_id));
 
         const state = store.getState();
@@ -102,9 +86,7 @@ describe('Actions.Bots', () => {
         expect(bot.delete_at).toEqual(botsResult.delete_at);
 
         bot.delete_at = 0;
-        nock(Client4.getBotRoute(bot.user_id)).
-            post('/enable').
-            reply(200, bot);
+        nock(Client4.getBotRoute(bot.user_id)).post('/enable').reply(200, bot);
         await store.dispatch(BotActions.enableBot(bot.user_id));
 
         const state2 = store.getState();
@@ -114,15 +96,13 @@ describe('Actions.Bots', () => {
 
     it('assignBot', async () => {
         const bot = TestHelper.fakeBot();
-        nock(Client4.getBaseRoute()).
-            post('/bots').
-            reply(200, bot);
+        nock(Client4.getBaseRoute()).post('/bots').reply(200, bot);
         await store.dispatch(BotActions.createBot(bot));
 
         bot.owner_id = TestHelper.generateId();
-        nock(Client4.getBotRoute(bot.user_id)).
-            post('/assign/' + bot.owner_id).
-            reply(200, bot);
+        nock(Client4.getBotRoute(bot.user_id))
+            .post('/assign/' + bot.owner_id)
+            .reply(200, bot);
         await store.dispatch(BotActions.assignBot(bot.user_id, bot.owner_id));
 
         const state = store.getState();
@@ -133,15 +113,11 @@ describe('Actions.Bots', () => {
     it('logout', async () => {
         // Fill redux store with somthing
         const bot = TestHelper.fakeBot();
-        nock(Client4.getBaseRoute()).
-            post('/bots').
-            reply(200, bot);
+        nock(Client4.getBaseRoute()).post('/bots').reply(200, bot);
         await store.dispatch(BotActions.createBot(bot));
 
         // Should be cleared by logout
-        nock(Client4.getUsersRoute()).
-            post('/logout').
-            reply(200, {status: 'OK'});
+        nock(Client4.getUsersRoute()).post('/logout').reply(200, {status: 'OK'});
         await store.dispatch(UserActions.logout());
 
         // Check is clear

@@ -111,7 +111,7 @@ describe('components/post_view/embedded_bindings/select_binding', () => {
     });
 
     test('should start with nothing selected', () => {
-        renderWithContext(<SelectBinding {...baseProps}/>, initialState);
+        renderWithContext(<SelectBinding {...baseProps} />, initialState);
 
         const selector = screen.getByTestId('autoCompleteSelector');
         expect(selector).toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('components/post_view/embedded_bindings/select_binding', () => {
                 },
             };
 
-            renderWithContext(<SelectBinding {...props}/>, initialState);
+            renderWithContext(<SelectBinding {...props} />, initialState);
 
             await act(async () => {
                 mockOnSelected!({
@@ -156,23 +156,27 @@ describe('components/post_view/embedded_bindings/select_binding', () => {
             });
 
             expect(props.actions.getChannel).toHaveBeenCalledWith('some_channel_id');
-            expect(props.actions.handleBindingClick).toHaveBeenCalledWith({
-                app_id: 'some_app_id',
-                label: 'Option 1',
-                location: 'option1',
-                form: {
-                    submit: {
-                        path: 'some_url_1',
+            expect(props.actions.handleBindingClick).toHaveBeenCalledWith(
+                {
+                    app_id: 'some_app_id',
+                    label: 'Option 1',
+                    location: 'option1',
+                    form: {
+                        submit: {
+                            path: 'some_url_1',
+                        },
                     },
                 },
-            }, {
-                app_id: 'some_app_id',
-                channel_id: 'some_channel_id',
-                location: '/in_post/option1',
-                post_id: 'some_post_id',
-                root_id: 'some_root_id',
-                team_id: 'some_team_id',
-            }, expect.anything());
+                {
+                    app_id: 'some_app_id',
+                    channel_id: 'some_channel_id',
+                    location: '/in_post/option1',
+                    post_id: 'some_post_id',
+                    root_id: 'some_root_id',
+                    team_id: 'some_team_id',
+                },
+                expect.anything(),
+            );
 
             expect(props.actions.postEphemeralCallResponseForPost).toHaveBeenCalledWith(callResponse, 'Nice job!', post);
         });
@@ -205,7 +209,7 @@ describe('components/post_view/embedded_bindings/select_binding', () => {
             },
         };
 
-        renderWithContext(<SelectBinding {...props}/>, initialState);
+        renderWithContext(<SelectBinding {...props} />, initialState);
 
         await act(async () => {
             mockOnSelected!({

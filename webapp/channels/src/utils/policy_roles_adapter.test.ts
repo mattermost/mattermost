@@ -15,11 +15,7 @@ describe('PolicyRolesAdapter', () => {
         roles = {
             channel_user: {
                 name: 'channel_user',
-                permissions: [
-                    Permissions.EDIT_POST,
-                    Permissions.DELETE_POST,
-                    Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS,
-                ],
+                permissions: [Permissions.EDIT_POST, Permissions.DELETE_POST, Permissions.MANAGE_PRIVATE_CHANNEL_MEMBERS],
             },
             team_user: {
                 name: 'team_user',
@@ -36,16 +32,11 @@ describe('PolicyRolesAdapter', () => {
             },
             channel_admin: {
                 name: 'channel_admin',
-                permissions: [
-                    Permissions.MANAGE_CHANNEL_ROLES,
-                ],
+                permissions: [Permissions.MANAGE_CHANNEL_ROLES],
             },
             team_admin: {
                 name: 'team_admin',
-                permissions: [
-                    Permissions.DELETE_POST,
-                    Permissions.DELETE_OTHERS_POSTS,
-                ],
+                permissions: [Permissions.DELETE_POST, Permissions.DELETE_OTHERS_POSTS],
             },
             system_admin: {
                 name: 'system_admin',
@@ -60,9 +51,7 @@ describe('PolicyRolesAdapter', () => {
             },
             system_user: {
                 name: 'system_user',
-                permissions: [
-                    Permissions.CREATE_TEAM,
-                ],
+                permissions: [Permissions.CREATE_TEAM],
             },
         };
         const teamPolicies = {

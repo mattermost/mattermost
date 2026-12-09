@@ -30,12 +30,7 @@ export type NameConflict = {
     exact: boolean;
 };
 
-export function findNameConflict(
-    name: string,
-    userFields: PropertyField[],
-    templates: PropertyField[],
-    templateId?: string,
-): NameConflict | undefined {
+export function findNameConflict(name: string, userFields: PropertyField[], templates: PropertyField[], templateId?: string): NameConflict | undefined {
     const conflicts = findNameConflicts(name, userFields, templateId);
     if (conflicts.length === 0) {
         return undefined;
@@ -56,19 +51,21 @@ export function findNameConflict(
 }
 
 export function nameConflictText(conflict: NameConflict, formatMessage: IntlShape['formatMessage']): string {
-    return conflict.ownerTemplate ?
-        formatMessage(messages.linkedToTemplate, {name: conflict.field.name, owner: getPropertyFieldLabel(conflict.ownerTemplate)}) :
-        formatMessage(messages.standalone, {name: conflict.field.name});
+    return conflict.ownerTemplate
+        ? formatMessage(messages.linkedToTemplate, {name: conflict.field.name, owner: getPropertyFieldLabel(conflict.ownerTemplate)})
+        : formatMessage(messages.standalone, {name: conflict.field.name});
 }
 
 export const messages = defineMessages({
     linkedToTemplate: {
         id: 'admin.global_attributes.name_conflict.linked_to_template',
-        defaultMessage: 'A user attribute named "{name}" already exists and is linked to {owner}. Policies that use user.attributes.{name} read {owner}\'s options, not this attribute\'s.',
+        defaultMessage:
+            'A user attribute named "{name}" already exists and is linked to {owner}. Policies that use user.attributes.{name} read {owner}\'s options, not this attribute\'s.',
     },
     standalone: {
         id: 'admin.global_attributes.name_conflict.standalone',
-        defaultMessage: 'A standalone user attribute named "{name}" already exists. Policies that use user.attributes.{name} read that attribute, not this one.',
+        defaultMessage:
+            'A standalone user attribute named "{name}" already exists. Policies that use user.attributes.{name} read that attribute, not this one.',
     },
     detailsNotice: {
         id: 'admin.global_attributes.name_conflict.details_notice',

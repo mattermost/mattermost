@@ -57,7 +57,7 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.getByText('TEAM EDITION')).toBeInTheDocument();
     });
@@ -74,7 +74,7 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.getByText('ENTRY EDITION')).toBeInTheDocument();
     });
@@ -93,7 +93,7 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.queryByText('TEAM EDITION')).not.toBeInTheDocument();
         expect(screen.queryByText('ENTRY EDITION')).not.toBeInTheDocument();
@@ -114,15 +114,13 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.getAllByText('Channels').length).toBeGreaterThan(0);
     });
 
     test('should show Playbooks when on Playbooks product', () => {
-        jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(
-            TestHelper.makeProduct(TopLevelProducts.PLAYBOOKS),
-        );
+        jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(TestHelper.makeProduct(TopLevelProducts.PLAYBOOKS));
 
         const state = {
             entities: {
@@ -134,15 +132,13 @@ describe('ProductBranding', () => {
                 },
             },
         };
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.getAllByText('Playbooks').length).toBeGreaterThan(0);
     });
 
     test('should show Boards when on Boards product', () => {
-        jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(
-            TestHelper.makeProduct(TopLevelProducts.BOARDS),
-        );
+        jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(TestHelper.makeProduct(TopLevelProducts.BOARDS));
 
         const state = {
             entities: {
@@ -154,7 +150,7 @@ describe('ProductBranding', () => {
                 },
             },
         };
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.getAllByText('Boards').length).toBeGreaterThan(0);
     });
@@ -175,7 +171,7 @@ describe('ProductBranding', () => {
             switcherIcon: CustomIcon as unknown as ProductComponent['switcherIcon'],
         });
 
-        renderWithContext(<ProductBranding/>, licensedState);
+        renderWithContext(<ProductBranding />, licensedState);
 
         expect(screen.getByTestId('custom-icon')).toBeInTheDocument();
     });
@@ -186,7 +182,7 @@ describe('ProductBranding', () => {
             switcherIcon: 'non-existent-icon-name' as ProductComponent['switcherIcon'],
         });
 
-        renderWithContext(<ProductBranding/>, licensedState);
+        renderWithContext(<ProductBranding />, licensedState);
 
         expect(screen.getByTestId('ProductChannelsIcon')).toBeInTheDocument();
     });
@@ -205,7 +201,7 @@ describe('ProductBranding', () => {
 
         jest.spyOn(productUtils, 'useCurrentProduct').mockReturnValue(null);
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.queryByText('ENTRY EDITION')).not.toBeInTheDocument();
         expect(screen.queryByText('TEAM EDITION')).not.toBeInTheDocument();
@@ -220,7 +216,7 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.queryByText('ENTRY EDITION')).not.toBeInTheDocument();
         expect(screen.queryByText('TEAM EDITION')).not.toBeInTheDocument();
@@ -237,7 +233,7 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.getByText('Acme Chat')).toBeInTheDocument();
         expect(screen.queryByText('Channels')).not.toBeInTheDocument();
@@ -254,7 +250,7 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.getByText('Mattermost')).toBeInTheDocument();
     });
@@ -271,7 +267,7 @@ describe('ProductBranding', () => {
             views: {browser: {windowSize: WindowSizes.MOBILE_VIEW}},
         };
 
-        renderWithContext(<ProductBranding/>, state);
+        renderWithContext(<ProductBranding />, state);
 
         expect(screen.queryByText('Acme Chat')).not.toBeInTheDocument();
     });
@@ -287,7 +283,7 @@ describe('ProductBranding', () => {
             },
         };
 
-        renderWithContext(<ProductBranding/>, state, {history: createMemoryHistory({initialEntries: ['/team1/integrations/bots']})});
+        renderWithContext(<ProductBranding />, state, {history: createMemoryHistory({initialEntries: ['/team1/integrations/bots']})});
 
         expect(screen.queryByText('Acme Chat')).not.toBeInTheDocument();
     });

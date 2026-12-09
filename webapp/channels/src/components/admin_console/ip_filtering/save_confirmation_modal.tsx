@@ -32,24 +32,26 @@ export default function SaveConfirmationModal({onExited, onConfirm, title, subti
             onHide={onExited}
         >
             <Modal.Header closeButton={true}>
-                <div className='title'>
-                    {title}
-                </div>
+                <div className='title'>{title}</div>
             </Modal.Header>
             <Modal.Body>
                 {subtitle}
-                {includeDisclaimer &&
+                {includeDisclaimer && (
                     <div className='disclaimer'>
                         <div className='Icon'>
-                            <InformationOutlineIcon/>
+                            <InformationOutlineIcon />
                         </div>
                         <div className='Body'>
-                            <div className='Title'>{formatMessage({id: 'admin.ip_filtering.save_disclaimer_title', defaultMessage: 'Using the Customer Portal to restore access'})}</div>
+                            <div className='Title'>
+                                {formatMessage({id: 'admin.ip_filtering.save_disclaimer_title', defaultMessage: 'Using the Customer Portal to restore access'})}
+                            </div>
                             {/* TODO - replace "workspace owner" with owner's email address? */}
                             <div className='Subtitle'>
                                 <FormattedMessage
                                     id={'admin.ip_filtering.save_disclaimer_subtitle'}
-                                    defaultMessage={'If you happen to block yourself with these settings, your workspace owner can log in to the <customerportal>Customer Portal</customerportal> to disable IP filtering to restore access.'}
+                                    defaultMessage={
+                                        'If you happen to block yourself with these settings, your workspace owner can log in to the <customerportal>Customer Portal</customerportal> to disable IP filtering to restore access.'
+                                    }
                                     values={{
                                         customerportal: (msg) => (
                                             <ExternalLink
@@ -57,13 +59,14 @@ export default function SaveConfirmationModal({onExited, onConfirm, title, subti
                                                 href='https://customers.mattermost.com/console/ip_filtering'
                                             >
                                                 {msg}
-                                            </ExternalLink>),
+                                            </ExternalLink>
+                                        ),
                                     }}
                                 />
                             </div>
                         </div>
                     </div>
-                }
+                )}
             </Modal.Body>
             <Modal.Footer>
                 <Button

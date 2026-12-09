@@ -116,10 +116,12 @@ export class SidebarChannelLink extends React.PureComponent<Props, State> {
             this.enableToolTipIfNeeded();
         }
 
-        if (this.props.isSharedChannel &&
+        if (
+            this.props.isSharedChannel &&
             (prevProps.channel?.id !== this.props.channel?.id || prevProps.channel?.team_id !== this.props.channel?.team_id) &&
             this.props.remoteNames.length === 0 &&
-            this.props.channel?.id) {
+            this.props.channel?.id
+        ) {
             this.props.actions.fetchChannelRemotes(this.props.channel.id);
         }
     }
@@ -189,26 +191,19 @@ export class SidebarChannelLink extends React.PureComponent<Props, State> {
     };
 
     render(): JSX.Element {
-        const {
-            channel,
-            icon,
-            isChannelSelected,
-            isMuted,
-            isUnread,
-            label,
-            link,
-            unreadMentions,
-            firstChannelName,
-            showChannelsTutorialStep,
-            hasUrgent,
-        } = this.props;
+        const {channel, icon, isChannelSelected, isMuted, isUnread, label, link, unreadMentions, firstChannelName, showChannelsTutorialStep, hasUrgent} =
+            this.props;
 
         let channelsTutorialTip: JSX.Element | null = null;
 
         // firstChannelName is based on channel.name,
         // but we want to display `display_name` to the user, so we check against `.name` for channel equality but pass in the .display_name value
         if (firstChannelName === channel.name || (!firstChannelName && showChannelsTutorialStep && channel.name === Constants.DEFAULT_CHANNEL)) {
-            channelsTutorialTip = firstChannelName ? (<ChannelsAndDirectMessagesTour firstChannelName={channel.display_name}/>) : <ChannelsAndDirectMessagesTour/>;
+            channelsTutorialTip = firstChannelName ? (
+                <ChannelsAndDirectMessagesTour firstChannelName={channel.display_name} />
+            ) : (
+                <ChannelsAndDirectMessagesTour />
+            );
         }
 
         let labelElement: JSX.Element = (
@@ -220,13 +215,7 @@ export class SidebarChannelLink extends React.PureComponent<Props, State> {
             </span>
         );
         if (this.state.showTooltip) {
-            labelElement = (
-                <WithTooltip
-                    title={label}
-                >
-                    {labelElement}
-                </WithTooltip>
-            );
+            labelElement = <WithTooltip title={label}>{labelElement}</WithTooltip>;
         }
 
         const customStatus = this.props.teammateId ? (
@@ -258,9 +247,7 @@ export class SidebarChannelLink extends React.PureComponent<Props, State> {
                     channel={channel}
                     icon={icon}
                 />
-                <div
-                    className='SidebarChannelLinkLabel_wrapper'
-                >
+                <div className='SidebarChannelLinkLabel_wrapper'>
                     {labelElement}
                     {customStatus}
                     <Pluggable
@@ -269,7 +256,7 @@ export class SidebarChannelLink extends React.PureComponent<Props, State> {
                     />
                     {sharedChannelIcon}
                 </div>
-                <ChannelPencilIcon id={channel.id}/>
+                <ChannelPencilIcon id={channel.id} />
                 <ChannelMentionBadge
                     unreadMentions={unreadMentions}
                     hasUrgent={hasUrgent}
@@ -284,14 +271,7 @@ export class SidebarChannelLink extends React.PureComponent<Props, State> {
                         })}
                     />
                 )}
-                <div
-                    className={classNames(
-                        'SidebarMenu',
-                        'MenuWrapper',
-                        {menuOpen: this.state.isMenuOpen},
-                        {'MenuWrapper--open': this.state.isMenuOpen},
-                    )}
-                >
+                <div className={classNames('SidebarMenu', 'MenuWrapper', {menuOpen: this.state.isMenuOpen}, {'MenuWrapper--open': this.state.isMenuOpen})}>
                     <SidebarChannelMenu
                         channel={channel}
                         channelLink={link}

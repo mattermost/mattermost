@@ -24,4 +24,3 @@ const PaginationDots = ({totalSteps, currentStep}: Props) => {
 };
 
 export default PaginationDots;
-

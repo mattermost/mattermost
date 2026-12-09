@@ -30,9 +30,7 @@ const RECALC_DEBOUNCE_MS = 100;
 
 function outerWidth(element: Element): number {
     const style = window.getComputedStyle(element);
-    return element.getBoundingClientRect().width +
-        (parseFloat(style.marginLeft) || 0) +
-        (parseFloat(style.marginRight) || 0);
+    return element.getBoundingClientRect().width + (parseFloat(style.marginLeft) || 0) + (parseFloat(style.marginRight) || 0);
 }
 
 /**
@@ -101,7 +99,6 @@ function availableWidthForLabels(containerEl: HTMLElement): number {
  * third caller appears, extract the shared core rather than growing either copy.
  */
 type OverflowOptions = {
-
     // Channel header always keeps one chip so the row is not just "+3". The
     // thread header is tight enough that a forced chip becomes a colour square;
     // there, overflow may include every chip.
@@ -287,10 +284,7 @@ export function useLabelsOverflow(ids: string[], {allowEmptyVisible = false}: Ov
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [idsKey, debouncedCalculateOverflow]);
 
-    const [visibleIds, overflowIds] = useMemo(
-        () => partitionAt(ids, overflowStartIndex),
-        [ids, overflowStartIndex],
-    );
+    const [visibleIds, overflowIds] = useMemo(() => partitionAt(ids, overflowStartIndex), [ids, overflowStartIndex]);
 
     const overflowRef = useCallback((element: HTMLElement | null) => {
         overflowElRef.current = element;

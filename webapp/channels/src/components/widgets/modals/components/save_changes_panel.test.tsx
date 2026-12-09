@@ -16,7 +16,7 @@ describe('SaveChangesPanel', () => {
     };
 
     test('should show default saved message when no customSavedMessage', () => {
-        renderWithContext(<SaveChangesPanel {...defaultProps}/>);
+        renderWithContext(<SaveChangesPanel {...defaultProps} />);
         expect(screen.getByText('Settings saved')).toBeInTheDocument();
     });
 

@@ -10,7 +10,6 @@ import {makeGetFilesForPost} from 'mattermost-redux/selectors/entities/files';
 import CommentedOnFilesMessage from './commented_on_files_message';
 
 type OwnProps = {
-
     /*
      * The id of the post that was commented on
      */

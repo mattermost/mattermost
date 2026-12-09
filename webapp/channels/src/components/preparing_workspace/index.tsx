@@ -12,12 +12,15 @@ import PreparingWorkspace from './preparing_workspace';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateTeam,
-            createTeam,
-            getProfiles,
-            checkIfTeamExists,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateTeam,
+                createTeam,
+                getProfiles,
+                checkIfTeamExists,
+            },
+            dispatch,
+        ),
     };
 }
 

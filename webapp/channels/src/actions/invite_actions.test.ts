@@ -13,7 +13,8 @@ import {ConsolePages} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
 
 jest.mock('actions/team_actions', () => ({
-    addUsersToTeam: () => ({ // since we are using addUsersToTeamGracefully, this call will always succeed
+    addUsersToTeam: () => ({
+        // since we are using addUsersToTeamGracefully, this call will always succeed
         type: 'MOCK_RECEIVED_ME',
     }),
 }));
@@ -22,16 +23,16 @@ jest.mock('mattermost-redux/actions/channels', () => ({
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     joinChannel: (_userId: string, _teamId: string, channelId: string, _channelName: string) => {
         if (channelId === 'correct') {
-            return ({type: 'MOCK_RECEIVED_ME'});
+            return {type: 'MOCK_RECEIVED_ME'};
         }
         if (channelId === 'correct2') {
-            return ({type: 'MOCK_RECEIVED_ME'});
+            return {type: 'MOCK_RECEIVED_ME'};
         }
         throw new Error('ERROR');
     },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     getChannelMembersByIds: (channelId: string, userIds: string[]) => {
-        return ({type: 'MOCK_RECEIVED_CHANNEL_MEMBERS'});
+        return {type: 'MOCK_RECEIVED_CHANNEL_MEMBERS'};
     },
 }));
 
@@ -42,28 +43,51 @@ jest.mock('mattermost-redux/actions/teams', () => ({
     sendEmailInvitesToTeamGracefully: (team: string, emails: string[], profiles?: unknown) => {
         mockSendEmailInvitesCalls.push({team, emails, profiles});
         if (team === 'incorrect-default-smtp') {
-            return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) SMTP is not configured in System Console.', id: 'api.team.invite_members.unable_to_send_email_with_defaults.app_error'}}))});
-        } else if (emails.length > 21) { // Poor attempt to mock rate limiting.
-            return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) Invite emails rate limit exceeded.'}}))});
+            return {
+                type: 'MOCK_RECEIVED_ME',
+                data: emails.map((email) => ({
+                    email,
+                    error: {
+                        message: '(From server) SMTP is not configured in System Console.',
+                        id: 'api.team.invite_members.unable_to_send_email_with_defaults.app_error',
+                    },
+                })),
+            };
+        } else if (emails.length > 21) {
+            // Poor attempt to mock rate limiting.
+            return {type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) Invite emails rate limit exceeded.'}}))};
         } else if (team === 'error') {
-            return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) Unable to add the user to the team.'}}))});
+            return {type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) Unable to add the user to the team.'}}))};
         }
 
         // team === 'correct' i.e no error
-        return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: undefined}))});
+        return {type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: undefined}))};
     },
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     sendEmailGuestInvitesToChannelsGracefully: (teamId: string, _channelIds: string[], emails: string[], _message: string, _guestMagicLink = false) => {
         if (teamId === 'incorrect-default-smtp') {
-            return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) SMTP is not configured in System Console.', id: 'api.team.invite_members.unable_to_send_email_with_defaults.app_error'}}))});
-        } else if (emails.length > 21) { // Poor attempt to mock rate limiting.
-            return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) Invite emails rate limit exceeded.'}}))});
+            return {
+                type: 'MOCK_RECEIVED_ME',
+                data: emails.map((email) => ({
+                    email,
+                    error: {
+                        message: '(From server) SMTP is not configured in System Console.',
+                        id: 'api.team.invite_members.unable_to_send_email_with_defaults.app_error',
+                    },
+                })),
+            };
+        } else if (emails.length > 21) {
+            // Poor attempt to mock rate limiting.
+            return {type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) Invite emails rate limit exceeded.'}}))};
         } else if (teamId === 'error') {
-            return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: {message: '(From server) Unable to add the guest to the channels.'}}))});
+            return {
+                type: 'MOCK_RECEIVED_ME',
+                data: emails.map((email) => ({email, error: {message: '(From server) Unable to add the guest to the channels.'}})),
+            };
         }
 
         // teamId === 'correct' i.e no error
-        return ({type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: undefined}))});
+        return {type: 'MOCK_RECEIVED_ME', data: emails.map((email) => ({email, error: undefined}))};
     },
 }));
 
@@ -279,12 +303,14 @@ describe('actions/invite_actions', () => {
             };
             await store.dispatch(sendMembersInvites('correct', [], emails, profiles));
             expect(mockSendEmailInvitesCalls).toHaveLength(1);
-            expect(mockSendEmailInvitesCalls[0].profiles).toEqual([{
-                email: 'email-one@email-one.com',
-                username: 'email.one',
-                first_name: 'Email',
-                last_name: 'One',
-            }]);
+            expect(mockSendEmailInvitesCalls[0].profiles).toEqual([
+                {
+                    email: 'email-one@email-one.com',
+                    username: 'email.one',
+                    first_name: 'Email',
+                    last_name: 'One',
+                },
+            ]);
         });
 
         it('should pass no profiles when none are provided', async () => {
@@ -466,7 +492,8 @@ describe('actions/invite_actions', () => {
                                 defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',
                             },
                             path: ConsolePages.SMTP,
-                        }],
+                        },
+                    ],
                     sent: [],
                 },
             });
@@ -631,7 +658,8 @@ describe('actions/invite_actions', () => {
                         {
                             reason: {
                                 id: 'invite.members.user-is-not-guest-no-permission',
-                                defaultMessage: 'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
+                                defaultMessage:
+                                    'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
                             },
                             user: {
                                 id: 'user1',
@@ -641,7 +669,8 @@ describe('actions/invite_actions', () => {
                         {
                             reason: {
                                 id: 'invite.members.user-is-not-guest-no-permission',
-                                defaultMessage: 'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
+                                defaultMessage:
+                                    'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
                             },
                             user: {
                                 id: 'other-user',
@@ -687,7 +716,8 @@ describe('actions/invite_actions', () => {
                         {
                             reason: {
                                 id: 'invite.members.user-is-not-guest-no-permission',
-                                defaultMessage: 'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
+                                defaultMessage:
+                                    'This person is already a member of the workspace and cannot be invited as a guest. Please contact your system administrator to invite them as a member.',
                             },
                             user: {
                                 id: 'user1',
@@ -889,7 +919,8 @@ describe('actions/invite_actions', () => {
                                 defaultMessage: 'SMTP is not configured in System Console. Can be configured <a>here</a>.',
                             },
                             path: ConsolePages.SMTP,
-                        }],
+                        },
+                    ],
                     sent: [],
                 },
             });

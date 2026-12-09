@@ -39,25 +39,25 @@ describe('ProductSwitcherPluginMenuItems', () => {
     });
 
     test('should render nothing when no plugin registered an item', () => {
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState([]));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState([]));
 
         expect(screen.queryByText('Plugin Item')).not.toBeInTheDocument();
     });
 
     test('should render a registered item', () => {
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState([getItemMock()]));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState([getItemMock()]));
 
         expect(screen.getByText('Plugin Item')).toBeInTheDocument();
     });
 
     test('should render an item that its own predicate leaves visible', () => {
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState([getItemMock({isHidden: () => false})]));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState([getItemMock({isHidden: () => false})]));
 
         expect(screen.getByText('Plugin Item')).toBeInTheDocument();
     });
 
     test('should not render an item hidden by its own predicate', () => {
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState([getItemMock({isHidden: () => true})]));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState([getItemMock({isHidden: () => true})]));
 
         expect(screen.queryByText('Plugin Item')).not.toBeInTheDocument();
     });
@@ -71,7 +71,7 @@ describe('ProductSwitcherPluginMenuItems', () => {
             },
         });
 
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState([item]));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState([item]));
 
         expect(screen.queryByText('Plugin Item')).not.toBeInTheDocument();
         expect(consoleSpy).toHaveBeenCalled();
@@ -79,7 +79,7 @@ describe('ProductSwitcherPluginMenuItems', () => {
     });
 
     test('should render an item registered without an icon', () => {
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState([getItemMock({icon: undefined})]));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState([getItemMock({icon: undefined})]));
 
         expect(screen.getByText('Plugin Item')).toBeInTheDocument();
     });
@@ -88,7 +88,7 @@ describe('ProductSwitcherPluginMenuItems', () => {
         const isHidden = jest.fn<boolean, [GlobalState]>().mockReturnValue(false);
         const state = getState([getItemMock({isHidden})]);
 
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, state);
+        renderWithContext(<ProductSwitcherPluginMenuItems />, state);
 
         expect(isHidden).toHaveBeenCalled();
 
@@ -98,18 +98,15 @@ describe('ProductSwitcherPluginMenuItems', () => {
     });
 
     test('should render a separator above the registered items', () => {
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState([getItemMock()]));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState([getItemMock()]));
 
         expect(screen.getAllByRole('separator')).toHaveLength(1);
     });
 
     test('should not render a separator when every item is hidden', () => {
-        const items = [
-            getItemMock({id: 'item_1', isHidden: () => true}),
-            getItemMock({id: 'item_2', isHidden: () => true}),
-        ];
+        const items = [getItemMock({id: 'item_1', isHidden: () => true}), getItemMock({id: 'item_2', isHidden: () => true})];
 
-        renderWithContext(<ProductSwitcherPluginMenuItems/>, getState(items));
+        renderWithContext(<ProductSwitcherPluginMenuItems />, getState(items));
 
         expect(screen.queryAllByRole('separator')).toHaveLength(0);
     });

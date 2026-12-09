@@ -27,11 +27,13 @@ import {
 
 import type {DoAppCallResult} from 'types/apps';
 
-const AppsFormContainer = makeAsyncComponent('AppsFormContainer', React.lazy(() => import('components/apps_form/apps_form_container')));
+const AppsFormContainer = makeAsyncComponent(
+    'AppsFormContainer',
+    React.lazy(() => import('components/apps_form/apps_form_container')),
+);
 
 // Enhanced Props interface with better type safety
 interface Props extends WrappedComponentProps {
-
     // Core dialog properties
     elements?: DialogElement[];
     title?: string;
@@ -155,12 +157,15 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
 
         if (this.conversionContext.enhanced) {
             const formattedErrors = errors.map((e) => e.message);
-            const errorMessage = this.props.intl.formatMessage({
-                id: 'interactive_dialog.validation_failed',
-                defaultMessage: 'Dialog validation failed: {errors}',
-            }, {
-                errors: formattedErrors.join(', '),
-            });
+            const errorMessage = this.props.intl.formatMessage(
+                {
+                    id: 'interactive_dialog.validation_failed',
+                    defaultMessage: 'Dialog validation failed: {errors}',
+                },
+                {
+                    errors: formattedErrors.join(', '),
+                },
+            );
             return {error: errorMessage};
         }
         this.logWarn('Dialog validation errors detected (non-blocking)', {
@@ -221,10 +226,12 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
             return {
                 error: {
                     type: 'error' as const,
-                    text: result.data.error || this.props.intl.formatMessage({
-                        id: `${errorId}_validation`,
-                        defaultMessage: `${defaultMessage} with validation errors`,
-                    }),
+                    text:
+                        result.data.error ||
+                        this.props.intl.formatMessage({
+                            id: `${errorId}_validation`,
+                            defaultMessage: `${defaultMessage} with validation errors`,
+                        }),
                     data: {
                         errors: result.data.errors || {},
                     },
@@ -256,11 +263,14 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
      * Tracks that form's elements, flattening collapsible children.
      */
     private handleFormChange = (form: AppForm) => {
-        this.currentDialogElements = flattenAppFields(form.fields || []).map((field) => ({
-            name: field.name,
-            type: field.type === 'static_select' ? 'select' : field.type,
-            display_name: field.label,
-        } as any));
+        this.currentDialogElements = flattenAppFields(form.fields || []).map(
+            (field) =>
+                ({
+                    name: field.name,
+                    type: field.type === 'static_select' ? 'select' : field.type,
+                    display_name: field.label,
+                }) as any,
+        );
     };
 
     /**
@@ -295,11 +305,7 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
 
             // Validate final submission if we have dialog elements
             if (this.currentDialogElements && this.conversionContext.enhanced) {
-                const {errors} = convertAppFormValuesToDialogSubmission(
-                    finalSubmission,
-                    this.currentDialogElements,
-                    this.conversionContext,
-                );
+                const {errors} = convertAppFormValuesToDialogSubmission(finalSubmission, this.currentDialogElements, this.conversionContext);
 
                 if (errors.length > 0) {
                     this.logWarn('Form submission validation errors', {
@@ -372,10 +378,13 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
             return {
                 error: {
                     type: 'error' as const,
-                    text: error instanceof Error ? error.message : this.props.intl.formatMessage({
-                        id: 'interactive_dialog.submission_failed',
-                        defaultMessage: 'Submission failed',
-                    }),
+                    text:
+                        error instanceof Error
+                            ? error.message
+                            : this.props.intl.formatMessage({
+                                  id: 'interactive_dialog.submission_failed',
+                                  defaultMessage: 'Submission failed',
+                              }),
                     data: {
                         errors: {
                             form: String(error),
@@ -477,11 +486,7 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
 
         // Validate and convert AppCallRequest values back to legacy format
         const values = call.values || {};
-        const {submission: convertedValues, errors} = convertAppFormValuesToDialogSubmission(
-            values,
-            this.props.elements,
-            this.conversionContext,
-        );
+        const {submission: convertedValues, errors} = convertAppFormValuesToDialogSubmission(values, this.props.elements, this.conversionContext);
 
         // Handle validation errors if any
         if (errors.length > 0) {
@@ -644,10 +649,13 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
             return {
                 error: {
                     type: 'error' as const,
-                    text: error instanceof Error ? error.message : this.props.intl.formatMessage({
-                        id: 'interactive_dialog.refresh_failed',
-                        defaultMessage: 'Field refresh failed',
-                    }),
+                    text:
+                        error instanceof Error
+                            ? error.message
+                            : this.props.intl.formatMessage({
+                                  id: 'interactive_dialog.refresh_failed',
+                                  defaultMessage: 'Field refresh failed',
+                              }),
                     data: {
                         errors: {
                             field_refresh: String(error),
@@ -661,8 +669,7 @@ class InteractiveDialogAdapter extends React.PureComponent<Props, State> {
     /**
      * No-op ephemeral response adapter for legacy compatibility
      */
-    private postEphemeralCallResponseForContext = (): void => {
-    };
+    private postEphemeralCallResponseForContext = (): void => {};
 
     /**
      * Validates if a URL is safe for lookup operations

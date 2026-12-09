@@ -4,8 +4,9 @@
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 
-import './link.scss';
 import useOpenSalesLink from 'components/common/hooks/useOpenSalesLink';
+
+import './link.scss';
 
 export interface UpgradeLinkProps {
     buttonText?: string;

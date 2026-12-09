@@ -38,13 +38,10 @@ describe('components/channel_type_icon/compassIconForName', () => {
         expect(compassIconForName('hasOwnProperty' as any)).toBeNull();
     });
 
-    it.each([
-        'globe',
-        'lock-outline',
-        'archive-outline',
-        'archive-lock-outline',
-        'shield-outline',
-    ] as const)('returns a non-null component for production-critical icon name %s', (name) => {
-        expect(compassIconForName(name)).not.toBeNull();
-    });
+    it.each(['globe', 'lock-outline', 'archive-outline', 'archive-lock-outline', 'shield-outline'] as const)(
+        'returns a non-null component for production-critical icon name %s',
+        (name) => {
+            expect(compassIconForName(name)).not.toBeNull();
+        },
+    );
 });

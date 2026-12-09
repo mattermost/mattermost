@@ -12,12 +12,9 @@ async function buildAll() {
     console.log(chalk.inverse.bold('Building subpackages...') + '\n');
 
     try {
-        const {result} = concurrently(
-            getPlatformCommands('build'),
-            {
-                killOthers: 'failure',
-            },
-        );
+        const {result} = concurrently(getPlatformCommands('build'), {
+            killOthers: 'failure',
+        });
 
         await result;
     } catch (closeEvents) {
@@ -30,9 +27,7 @@ async function buildAll() {
     // It's not necessary to run these commands through concurrently, but it makes the output consistent
 
     try {
-        const {result} = concurrently([
-            {command: 'npm:build --workspace=channels', name: 'webapp', prefixColor: 'cyan'},
-        ]);
+        const {result} = concurrently([{command: 'npm:build --workspace=channels', name: 'webapp', prefixColor: 'cyan'}]);
         await result;
     } catch (closeEvents) {
         console.error(chalk.inverse.bold.red('Failed to build web app'), closeEvents);

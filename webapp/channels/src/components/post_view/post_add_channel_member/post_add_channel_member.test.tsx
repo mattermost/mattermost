@@ -20,9 +20,7 @@ jest.mock('actions/global_actions', () => {
     };
 });
 
-jest.mock('components/at_mention', () => ({mentionName}: {mentionName: string}) => (
-    <span>{`@${mentionName}`}</span>
-));
+jest.mock('components/at_mention', () => ({mentionName}: {mentionName: string}) => <span>{`@${mentionName}`}</span>);
 
 describe('components/post_view/PostAddChannelMember', () => {
     let generateMentionsSpy: jest.SpyInstance;
@@ -109,9 +107,7 @@ describe('components/post_view/PostAddChannelMember', () => {
             addChannelMember: jest.fn(),
         };
         const props: Props = {...requiredProps, actions};
-        renderWithContext(
-            <PostAddChannelMember {...props}/>,
-        );
+        renderWithContext(<PostAddChannelMember {...props} />);
 
         const user = userEvent.setup();
         const addToChannelLink = screen.getByText(/add them to the channel/i).closest('a');
@@ -136,9 +132,7 @@ describe('components/post_view/PostAddChannelMember', () => {
             addChannelMember: jest.fn(),
         };
         const props: Props = {...requiredProps, userIds, usernames, actions};
-        renderWithContext(
-            <PostAddChannelMember {...props}/>,
-        );
+        renderWithContext(<PostAddChannelMember {...props} />);
 
         const user = userEvent.setup();
         const addToChannelLink = screen.getByText(/add them to the channel/i).closest('a');
@@ -156,7 +150,7 @@ describe('components/post_view/PostAddChannelMember', () => {
             noGroupsUsernames: [],
             isPolicyEnforced: true,
         };
-        renderWithContext(<PostAddChannelMember {...props}/>);
+        renderWithContext(<PostAddChannelMember {...props} />);
         expect(screen.queryByRole('link', {name: /add them/i})).not.toBeInTheDocument();
     });
 
@@ -167,7 +161,7 @@ describe('components/post_view/PostAddChannelMember', () => {
             noGroupsUsernames: ['user3'],
             isPolicyEnforced: true,
         };
-        renderWithContext(<PostAddChannelMember {...props}/>);
+        renderWithContext(<PostAddChannelMember {...props} />);
 
         expect(screen.getByText('did not get notified by this mention because they are not in the channel.')).toBeInTheDocument();
         expect(screen.queryByRole('link', {name: /add them/i})).not.toBeInTheDocument();

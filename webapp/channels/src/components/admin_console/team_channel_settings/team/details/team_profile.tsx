@@ -34,15 +34,18 @@ export function TeamProfile({team, name, description, onNameChange, onDescriptio
     const teamIconUrl = imageURLForTeam(team);
     const intl = useIntl();
 
-    const archiveBtn = isArchived ?
-        defineMessage({id: 'admin.team_settings.team_details.unarchiveTeam', defaultMessage: 'Unarchive Team'}) :
-        defineMessage({id: 'admin.team_settings.team_details.archiveTeam', defaultMessage: 'Archive Team'});
+    const archiveBtn = isArchived
+        ? defineMessage({id: 'admin.team_settings.team_details.unarchiveTeam', defaultMessage: 'Unarchive Team'})
+        : defineMessage({id: 'admin.team_settings.team_details.archiveTeam', defaultMessage: 'Archive Team'});
 
     return (
         <AdminPanel
             id='team_profile'
             title={defineMessage({id: 'admin.team_settings.team_detail.profileTitle', defaultMessage: 'Team Profile'})}
-            subtitle={defineMessage({id: 'admin.team_settings.team_detail.profileDescription', defaultMessage: 'Summary of the team, including team name and description.'})}
+            subtitle={defineMessage({
+                id: 'admin.team_settings.team_detail.profileDescription',
+                defaultMessage: 'Summary of the team, including team name and description.',
+            })}
             footer={
                 <AdminPanelFooter
                     leftActions={
@@ -52,13 +55,9 @@ export function TeamProfile({team, name, description, onNameChange, onDescriptio
                             emphasis='secondary'
                             destructive={true}
                             onClick={onToggleArchive}
-                            leadingIcon={(
-                                <Icon
-                                    glyph={isArchived ? <ArchiveArrowUpOutlineIcon/> : <ArchiveOutlineIcon/>}
-                                />
-                            )}
+                            leadingIcon={<Icon glyph={isArchived ? <ArchiveArrowUpOutlineIcon /> : <ArchiveOutlineIcon />} />}
                         >
-                            <FormattedMessage {...archiveBtn}/>
+                            <FormattedMessage {...archiveBtn} />
                         </Button>
                     }
                 />

@@ -63,10 +63,8 @@ export function hasBoardChannelKind(state: GlobalState): boolean {
 }
 
 /** The ids of the plugins that registered a matcher for board channels. */
-export const getBoardPluginIds: (state: GlobalState) => string[] = createSelector(
-    'getBoardPluginIds',
-    getChannelKindRegistrations,
-    (registrations) => registrations.filter((registration) => registration.kind === 'board').map((registration) => registration.pluginId),
+export const getBoardPluginIds: (state: GlobalState) => string[] = createSelector('getBoardPluginIds', getChannelKindRegistrations, (registrations) =>
+    registrations.filter((registration) => registration.kind === 'board').map((registration) => registration.pluginId),
 );
 
 /**
@@ -78,7 +76,8 @@ export const getBoardCreateMenuItems: (state: GlobalState) => SidebarBrowseOrAdd
     'getBoardCreateMenuItems',
     getSidebarBrowseOrAddChannelMenuPluginComponents,
     getBoardPluginIds,
-    (items: SidebarBrowseOrAddChannelMenuAction[] | undefined, boardPluginIds) => (items ?? []).filter((item) => item.placement === 'afterCreateChannel' && boardPluginIds.includes(item.pluginId)),
+    (items: SidebarBrowseOrAddChannelMenuAction[] | undefined, boardPluginIds) =>
+        (items ?? []).filter((item) => item.placement === 'afterCreateChannel' && boardPluginIds.includes(item.pluginId)),
 );
 
 /**
@@ -220,8 +219,7 @@ export function getProductRailTeamIdToRestore(state: GlobalState): string {
  */
 export function isTeamSidebarHidden(state: GlobalState): boolean {
     // On mobile the rail, and its team menu, are hidden, so the team sidebar stays to switch teams.
-    return isProductRailEnabled(state) && !getIsMobileView(state) &&
-        getBool(state, Preferences.CATEGORY_SIDEBAR_SETTINGS, Preferences.HIDE_TEAM_SIDEBAR, true);
+    return isProductRailEnabled(state) && !getIsMobileView(state) && getBool(state, Preferences.CATEGORY_SIDEBAR_SETTINGS, Preferences.HIDE_TEAM_SIDEBAR, true);
 }
 
 export function getProductRailLastPath(state: GlobalState, tab: ProductRailTab, teamId: string): string | undefined {
@@ -321,9 +319,9 @@ export const getFirstBoardInCurrentTeam: (state: GlobalState) => Channel | undef
     getMyChannelMemberships,
     getBoardChannelIds,
     (currentTeamId, channels, memberships, boardChannelIds) => {
-        return [...boardChannelIds].
-            map((id) => channels[id]).
-            filter((channel) => channel && channel.team_id === currentTeamId && channel.delete_at === 0 && memberships[channel.id]).
-            sort((a, b) => a.display_name.localeCompare(b.display_name))[0];
+        return [...boardChannelIds]
+            .map((id) => channels[id])
+            .filter((channel) => channel && channel.team_id === currentTeamId && channel.delete_at === 0 && memberships[channel.id])
+            .sort((a, b) => a.display_name.localeCompare(b.display_name))[0];
     },
 );

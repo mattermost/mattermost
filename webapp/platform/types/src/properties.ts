@@ -3,35 +3,30 @@
 
 import type {IDMappedObjects} from './utilities';
 
-export type FieldType = (
-    'text' |
-    'select' |
-    'multiselect' |
-    'date' |
-    'user' |
-    'multiuser' |
-    'rank' |
+export type FieldType =
+    | 'text'
+    | 'select'
+    | 'multiselect'
+    | 'date'
+    | 'user'
+    | 'multiuser'
+    | 'rank'
 
     // A multi-valued select whose options form a hierarchy. Manage Attributes
     // create may write options (and parent edges) when PropertyFieldGraph is on.
     // Other editors (CPA, board attributes) still do not author them.
-    'graph' |
+    | 'graph'
 
     // A JSON number; null or absent is empty. Not allowed in the access control
     // group, so CPA and Attribute Management never offer it.
-    'number' |
+    | 'number'
 
     // A JSON boolean; false or absent is unchecked. Not allowed in the access
     // control group either.
-    'checkbox'
-);
+    | 'checkbox';
 
 export type FieldVisibility = 'always' | 'hidden' | 'when_set';
-export type FieldValueType =
-    'email' |
-    'url' |
-    'phone' |
-    '';
+export type FieldValueType = 'email' | 'url' | 'phone' | '';
 
 // Mirrors model/property_field.go, including the creator level that grants the
 // author of the entity the action concerns. Empty means the server fills in the
@@ -133,10 +128,10 @@ type PropertyFieldsPagination = {
  * optional keys.
  */
 export type PropertyFieldsScope =
-    {channelId: string; teamId?: never; targetType?: never; targetId?: never} |
-    {teamId: string; channelId?: never; targetType?: never; targetId?: never} |
-    {targetType: 'system'; targetId?: string; channelId?: never; teamId?: never} |
-    {targetType: 'team' | 'channel'; targetId: string; channelId?: never; teamId?: never};
+    | {channelId: string; teamId?: never; targetType?: never; targetId?: never}
+    | {teamId: string; channelId?: never; targetType?: never; targetId?: never}
+    | {targetType: 'system'; targetId?: string; channelId?: never; teamId?: never}
+    | {targetType: 'team' | 'channel'; targetId: string; channelId?: never; teamId?: never};
 
 export type PropertyFieldsQuery = PropertyFieldsScope & PropertyFieldsPagination;
 
@@ -263,7 +258,7 @@ export const isTextField = (field: PropertyField) => {
 // option ranks, so the server strips them from any field that is not a rank.
 export const PROPERTY_CHANGE_POLICIES = ['any', 'raise_only', 'lower_only', 'never'] as const;
 
-export type PropertyChangePolicy = typeof PROPERTY_CHANGE_POLICIES[number];
+export type PropertyChangePolicy = (typeof PROPERTY_CHANGE_POLICIES)[number];
 
 export const ORDERED_PROPERTY_CHANGE_POLICIES: PropertyChangePolicy[] = ['raise_only', 'lower_only'];
 

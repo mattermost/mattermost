@@ -52,7 +52,7 @@ const MenuItemOpenInNewWindow = ({channel, ...rest}: Props) => {
                 onClick={handleClick}
                 {...rest}
             />
-            <Menu.Separator/>
+            <Menu.Separator />
         </>
     );
 };

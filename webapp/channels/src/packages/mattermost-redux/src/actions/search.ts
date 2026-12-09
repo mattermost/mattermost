@@ -22,11 +22,7 @@ export const WEBAPP_SEARCH_PER_PAGE = 20;
 
 export function getMissingChannelsFromPosts(posts: PostList['posts']): ThunkActionFunc<unknown> {
     return async (dispatch, getState) => {
-        const {
-            channels,
-            membersInChannel,
-            myMembers,
-        } = getState().entities.channels;
+        const {channels, membersInChannel, myMembers} = getState().entities.channels;
         const promises: Array<Promise<ActionResult>> = [];
         Object.values(posts).forEach((post) => {
             const id = post.channel_id;
@@ -52,11 +48,7 @@ export function getMissingChannelsFromPosts(posts: PostList['posts']): ThunkActi
 
 export function getMissingChannelsFromFiles(files: Map<string, FileSearchResultItem>): ThunkActionFunc<Promise<ActionResult[]>> {
     return async (dispatch, getState) => {
-        const {
-            channels,
-            membersInChannel,
-            myMembers,
-        } = getState().entities.channels;
+        const {channels, membersInChannel, myMembers} = getState().entities.channels;
         const promises: Array<Promise<ActionResult>> = [];
         Object.values(files).forEach((file) => {
             const id = file.channel_id;
@@ -114,25 +106,30 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: SearchTypes.RECEIVED_SEARCH_POSTS,
-                data: posts,
-                isGettingMore,
-            },
-            receivedPosts(posts),
-            {
-                type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {
-                    teamId,
-                    params,
-                    isEnd: posts.order.length === 0,
-                },
-            },
-            {
-                type: SearchTypes.SEARCH_POSTS_SUCCESS,
-            },
-        ], 'SEARCH_POST_BATCH'));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: SearchTypes.RECEIVED_SEARCH_POSTS,
+                        data: posts,
+                        isGettingMore,
+                    },
+                    receivedPosts(posts),
+                    {
+                        type: SearchTypes.RECEIVED_SEARCH_TERM,
+                        data: {
+                            teamId,
+                            params,
+                            isEnd: posts.order.length === 0,
+                        },
+                    },
+                    {
+                        type: SearchTypes.SEARCH_POSTS_SUCCESS,
+                    },
+                ],
+                'SEARCH_POST_BATCH',
+            ),
+        );
 
         // Dispatch truncation info separately to avoid typing conflicts
         const firstInaccessiblePostTime = posts.first_inaccessible_post_time || 0;
@@ -151,7 +148,13 @@ export function searchPostsWithParams(teamId: string, params: SearchParameter): 
 }
 
 export function searchPosts(teamId: string, terms: string, isOrSearch: boolean, includeDeletedChannels: boolean) {
-    return searchPostsWithParams(teamId, {terms, is_or_search: isOrSearch, include_deleted_channels: includeDeletedChannels, page: 0, per_page: WEBAPP_SEARCH_PER_PAGE});
+    return searchPostsWithParams(teamId, {
+        terms,
+        is_or_search: isOrSearch,
+        include_deleted_channels: includeDeletedChannels,
+        page: 0,
+        per_page: WEBAPP_SEARCH_PER_PAGE,
+    });
 }
 
 export function getMorePostsForSearch(teamId: string): ActionFuncAsync {
@@ -205,25 +208,30 @@ export function searchFilesWithParams(teamId: string, params: SearchParameter): 
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: SearchTypes.RECEIVED_SEARCH_FILES,
-                data: files,
-                isGettingMore,
-            },
-            receivedFiles(files.file_infos),
-            {
-                type: SearchTypes.RECEIVED_SEARCH_TERM,
-                data: {
-                    teamId,
-                    params,
-                    isFilesEnd: files.order.length === 0,
-                },
-            },
-            {
-                type: SearchTypes.SEARCH_FILES_SUCCESS,
-            },
-        ], 'SEARCH_FILE_BATCH'));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: SearchTypes.RECEIVED_SEARCH_FILES,
+                        data: files,
+                        isGettingMore,
+                    },
+                    receivedFiles(files.file_infos),
+                    {
+                        type: SearchTypes.RECEIVED_SEARCH_TERM,
+                        data: {
+                            teamId,
+                            params,
+                            isFilesEnd: files.order.length === 0,
+                        },
+                    },
+                    {
+                        type: SearchTypes.SEARCH_FILES_SUCCESS,
+                    },
+                ],
+                'SEARCH_FILE_BATCH',
+            ),
+        );
 
         return {data: files};
     };
@@ -260,16 +268,21 @@ export function getFlaggedPosts(): ActionFuncAsync<PostList> {
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: SearchTypes.RECEIVED_SEARCH_FLAGGED_POSTS,
-                data: posts,
-            },
-            receivedPosts(posts),
-            {
-                type: SearchTypes.SEARCH_FLAGGED_POSTS_SUCCESS,
-            },
-        ], 'SEARCH_FLAGGED_POSTS_BATCH'));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: SearchTypes.RECEIVED_SEARCH_FLAGGED_POSTS,
+                        data: posts,
+                    },
+                    receivedPosts(posts),
+                    {
+                        type: SearchTypes.SEARCH_FLAGGED_POSTS_SUCCESS,
+                    },
+                ],
+                'SEARCH_FLAGGED_POSTS_BATCH',
+            ),
+        );
 
         return {data: posts};
     };
@@ -293,19 +306,24 @@ export function getPinnedPosts(channelId: string): ActionFuncAsync {
             return {error};
         }
 
-        dispatch(batchActions([
-            {
-                type: SearchTypes.RECEIVED_SEARCH_PINNED_POSTS,
-                data: {
-                    pinned: result,
-                    channelId,
-                },
-            },
-            receivedPosts(result),
-            {
-                type: SearchTypes.SEARCH_PINNED_POSTS_SUCCESS,
-            },
-        ], 'SEARCH_PINNED_POSTS_BATCH'));
+        dispatch(
+            batchActions(
+                [
+                    {
+                        type: SearchTypes.RECEIVED_SEARCH_PINNED_POSTS,
+                        data: {
+                            pinned: result,
+                            channelId,
+                        },
+                    },
+                    receivedPosts(result),
+                    {
+                        type: SearchTypes.SEARCH_PINNED_POSTS_SUCCESS,
+                    },
+                ],
+                'SEARCH_PINNED_POSTS_BATCH',
+            ),
+        );
 
         return {data: result};
     };

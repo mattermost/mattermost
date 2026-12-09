@@ -20,7 +20,7 @@ type OwnProps = {
 
 function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
     const config = getConfig(state);
-    const hookId = (new URLSearchParams(ownProps.location.search)).get('id');
+    const hookId = new URLSearchParams(ownProps.location.search).get('id');
     const enableOutgoingWebhooks = config.EnableOutgoingWebhooks === 'true';
     const enablePostUsernameOverride = config.EnablePostUsernameOverride === 'true';
     const enablePostIconOverride = config.EnablePostIconOverride === 'true';
@@ -36,10 +36,13 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateOutgoingHook,
-            getOutgoingHook,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateOutgoingHook,
+                getOutgoingHook,
+            },
+            dispatch,
+        ),
     };
 }
 

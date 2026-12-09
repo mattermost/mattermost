@@ -23,9 +23,7 @@ describe('components/PostPreHeader', () => {
             isPinned: false,
         };
 
-        const {container} = renderWithContext(
-            <PostPreHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<PostPreHeader {...props} />);
 
         expect(container.querySelector('div.post-pre-header')).toBeNull();
     });
@@ -39,9 +37,7 @@ describe('components/PostPreHeader', () => {
             skipPinned: true,
         };
 
-        const {container} = renderWithContext(
-            <PostPreHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<PostPreHeader {...props} />);
 
         expect(container.querySelector('div.post-pre-header')).toBeNull();
     });
@@ -53,9 +49,7 @@ describe('components/PostPreHeader', () => {
             isPinned: false,
         };
 
-        const {container, rerender} = renderWithContext(
-            <PostPreHeader {...props}/>,
-        );
+        const {container, rerender} = renderWithContext(<PostPreHeader {...props} />);
 
         expect(container.querySelector('span.icon-pin')).toBeNull();
         expect(container.querySelector('.icon--post-pre-header svg')).not.toBeNull();
@@ -80,9 +74,7 @@ describe('components/PostPreHeader', () => {
             isPinned: true,
         };
 
-        const {container, rerender} = renderWithContext(
-            <PostPreHeader {...props}/>,
-        );
+        const {container, rerender} = renderWithContext(<PostPreHeader {...props} />);
 
         expect(container.querySelector('.icon--post-pre-header svg')).toBeNull();
         expect(container.querySelector('span.icon-pin')).not.toBeNull();
@@ -108,9 +100,7 @@ describe('components/PostPreHeader', () => {
                 isPinned: true,
             };
 
-            const {container} = renderWithContext(
-                <PostPreHeader {...props}/>,
-            );
+            const {container} = renderWithContext(<PostPreHeader {...props} />);
 
             expect(container.querySelector('.icon--post-pre-header svg')).not.toBeNull();
             expect(container.querySelector('span.icon-pin')).not.toBeNull();
@@ -126,9 +116,7 @@ describe('components/PostPreHeader', () => {
                 skipFlagged: true,
             };
 
-            const {container} = renderWithContext(
-                <PostPreHeader {...props}/>,
-            );
+            const {container} = renderWithContext(<PostPreHeader {...props} />);
 
             expect(container.querySelector('.icon--post-pre-header svg')).toBeNull();
             expect(container.querySelector('span.icon-pin')).not.toBeNull();
@@ -143,9 +131,7 @@ describe('components/PostPreHeader', () => {
                 skipPinned: true,
             };
 
-            const {container} = renderWithContext(
-                <PostPreHeader {...props}/>,
-            );
+            const {container} = renderWithContext(<PostPreHeader {...props} />);
 
             expect(container.querySelector('span.icon-pin')).toBeNull();
             expect(container.querySelector('.icon--post-pre-header svg')).not.toBeNull();
@@ -160,9 +146,7 @@ describe('components/PostPreHeader', () => {
             isPinned: true,
         };
 
-        const {container} = renderWithContext(
-            <PostPreHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<PostPreHeader {...props} />);
 
         expect(container.querySelector('.icon--post-pre-header svg')).not.toBeNull();
         expect(container.querySelector('span.icon-pin')).not.toBeNull();

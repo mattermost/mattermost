@@ -72,7 +72,9 @@ describe('getReportAProblemLink', () => {
         } as unknown as GlobalState;
 
         const link = getReportAProblemLink(state);
-        expect(link).toContain(`mailto:test@example.com?subject=${encodeURIComponent('Problem with Example app')}&body=${encodeURIComponent('System Information:')}`);
+        expect(link).toContain(
+            `mailto:test@example.com?subject=${encodeURIComponent('Problem with Example app')}&body=${encodeURIComponent('System Information:')}`,
+        );
         expect(link).toContain(encodeURIComponent('- User ID: 123'));
         expect(link).toContain(encodeURIComponent('- Team ID: 456'));
         expect(link).toContain(encodeURIComponent('- Server Version: 1.0.0 (12345)'));
@@ -255,7 +257,9 @@ describe('getSystemInfoMailtoLink', () => {
         } as unknown as GlobalState;
 
         const link = getSystemInfoMailtoLink(state, 'test@example.com');
-        expect(link).toContain(`mailto:test@example.com?subject=${encodeURIComponent('Problem with Example app')}&body=${encodeURIComponent('System Information:')}`);
+        expect(link).toContain(
+            `mailto:test@example.com?subject=${encodeURIComponent('Problem with Example app')}&body=${encodeURIComponent('System Information:')}`,
+        );
         expect(link).toContain(encodeURIComponent('- User ID: 123'));
         expect(link).toContain(encodeURIComponent('- Team ID: 456'));
         expect(link).toContain(encodeURIComponent('- Server Version: 1.0.0 (12345)'));

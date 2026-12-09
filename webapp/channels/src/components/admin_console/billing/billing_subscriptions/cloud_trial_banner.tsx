@@ -53,27 +53,29 @@ const CloudTrialBanner = ({trialEndDate}: Props): JSX.Element | null => {
     const onDismissBanner = () => {
         setShowBanner(false);
         const addTenDaysToToday = moment(new Date()).add(DISMISSED_DAYS, 'days').format('x');
-        dispatch(savePreferences(user.id, [
-            {
-                category: Preferences.CLOUD_TRIAL_BANNER,
-                name: CloudBanners.UPGRADE_FROM_TRIAL,
-                user_id: user.id,
-                value: addTenDaysToToday,
-            },
-        ]));
+        dispatch(
+            savePreferences(user.id, [
+                {
+                    category: Preferences.CLOUD_TRIAL_BANNER,
+                    name: CloudBanners.UPGRADE_FROM_TRIAL,
+                    user_id: user.id,
+                    value: addTenDaysToToday,
+                },
+            ]),
+        );
     };
 
     return (
         <AlertBanner
             mode={'info'}
             onDismiss={onDismissBanner}
-            title={(
+            title={
                 <FormattedMessage
                     id='admin.subscription.cloudTrialCard.upgradeTitle'
                     defaultMessage='Upgrade to one of our paid plans to keep your workspace'
                 />
-            )}
-            message={(
+            }
+            message={
                 <FormattedMessage
                     id='admin.subscription.cloudTrialCard.description'
                     defaultMessage='Your trial ends on {date} {time}. Upgrade to one of our paid plans with no limits.'
@@ -82,17 +84,15 @@ const CloudTrialBanner = ({trialEndDate}: Props): JSX.Element | null => {
                         time: moment(endDate).endOf('day').format('h:mm a ') + moment().tz(getBrowserTimezone()).format('z'),
                     }}
                 />
-            )}
+            }
             hideIcon={true}
-            actionButtonLeft={(
+            actionButtonLeft={
                 <UpgradeLink
                     buttonText={formatMessage({id: 'admin.subscription.cloudTrialCard.upgrade', defaultMessage: 'Upgrade'})}
                     styleButton={true}
                 />
-            )}
-            actionButtonRight={(
-                null
-            )}
+            }
+            actionButtonRight={null}
         />
     );
 };

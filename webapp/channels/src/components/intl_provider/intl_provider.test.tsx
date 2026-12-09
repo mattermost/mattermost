@@ -28,7 +28,7 @@ describe('components/IntlProvider', () => {
     };
 
     test('should render children when passed translation strings', () => {
-        render(<IntlProvider {...baseProps}/>);
+        render(<IntlProvider {...baseProps} />);
 
         expect(screen.getByText('Hello, World!')).toBeInTheDocument();
     });
@@ -42,7 +42,7 @@ describe('components/IntlProvider', () => {
             },
         };
 
-        render(<IntlProvider {...props}/>);
+        render(<IntlProvider {...props} />);
 
         expect(screen.getByText('Bonjour tout le monde!')).toBeInTheDocument();
     });
@@ -53,7 +53,7 @@ describe('components/IntlProvider', () => {
             translations: undefined,
         };
 
-        const {container} = render(<IntlProvider {...props}/>);
+        const {container} = render(<IntlProvider {...props} />);
 
         expect(container.firstChild).toBeNull();
     });
@@ -68,7 +68,7 @@ describe('components/IntlProvider', () => {
             },
         };
 
-        render(<IntlProvider {...props}/>);
+        render(<IntlProvider {...props} />);
 
         expect(props.actions.loadTranslations).toHaveBeenCalledWith('fr', getLanguageInfo('fr').url);
     });
@@ -85,7 +85,7 @@ describe('components/IntlProvider', () => {
             },
         };
 
-        render(<IntlProvider {...props}/>);
+        render(<IntlProvider {...props} />);
 
         expect(props.actions.loadTranslations).not.toHaveBeenCalled();
     });
@@ -98,7 +98,7 @@ describe('components/IntlProvider', () => {
             },
         };
 
-        const {rerender} = render(<IntlProvider {...props}/>);
+        const {rerender} = render(<IntlProvider {...props} />);
 
         expect(props.actions.loadTranslations).not.toHaveBeenCalled();
 
@@ -123,7 +123,7 @@ describe('components/IntlProvider', () => {
             },
         };
 
-        const {rerender} = render(<IntlProvider {...props}/>);
+        const {rerender} = render(<IntlProvider {...props} />);
 
         expect(props.actions.loadTranslations).not.toHaveBeenCalled();
 
@@ -150,7 +150,7 @@ describe('components/IntlProvider', () => {
             },
         };
 
-        const {rerender} = render(<IntlProvider {...props}/>);
+        const {rerender} = render(<IntlProvider {...props} />);
 
         expect(document.documentElement.lang).toBe('en');
 
@@ -169,4 +169,3 @@ describe('components/IntlProvider', () => {
         expect(document.documentElement.lang).toBe('fr');
     });
 });
-

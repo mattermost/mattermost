@@ -17,12 +17,7 @@ type OwnProps = {
 };
 
 function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
-    const previewCollapsed = get(
-        state,
-        Preferences.CATEGORY_DISPLAY_SETTINGS,
-        Preferences.COLLAPSE_DISPLAY,
-        Preferences.COLLAPSE_DISPLAY_DEFAULT,
-    );
+    const previewCollapsed = get(state, Preferences.CATEGORY_DISPLAY_SETTINGS, Preferences.COLLAPSE_DISPLAY, Preferences.COLLAPSE_DISPLAY_DEFAULT);
     const previewEnabled = getBool(
         state,
         Preferences.CATEGORY_DISPLAY_SETTINGS,

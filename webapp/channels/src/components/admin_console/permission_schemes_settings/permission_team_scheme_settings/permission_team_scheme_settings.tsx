@@ -150,7 +150,8 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
 
     isLoaded = (props: Props) => {
         if (props.schemeId) {
-            if (props.scheme !== null &&
+            if (
+                props.scheme !== null &&
                 props.teams !== null &&
                 props.roles[props.scheme.default_team_guest_role] &&
                 props.roles[props.scheme.default_team_user_role] &&
@@ -160,11 +161,13 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                 props.roles[props.scheme.default_channel_admin_role] &&
                 props.roles[props.scheme.default_playbook_admin_role] &&
                 props.roles[props.scheme.default_playbook_member_role] &&
-                props.roles[props.scheme.default_run_member_role]) {
+                props.roles[props.scheme.default_run_member_role]
+            ) {
                 return true;
             }
             return false;
-        } else if (props.roles.team_guest &&
+        } else if (
+            props.roles.team_guest &&
             props.roles.team_user &&
             props.roles.team_admin &&
             props.roles.channel_guest &&
@@ -172,7 +175,8 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
             props.roles.channel_admin &&
             props.roles.playbook_admin &&
             props.roles.playbook_member &&
-            props.roles.run_member) {
+            props.roles.run_member
+        ) {
             return true;
         }
         return false;
@@ -369,18 +373,8 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
         this.setState({saving: true});
 
         if (roles && roles.team_user && roles.channel_user && roles.playbook_member && roles.run_member && allUsers) {
-            let derived = this.deriveRolesFromAllUsers(
-                roles.team_user,
-                roles.channel_user,
-                roles.playbook_member,
-                roles.run_member,
-                allUsers as Role,
-            ) as any;
-            derived = this.restoreExcludedPermissions(
-                roles.team_user,
-                roles.channel_user,
-                derived,
-            );
+            let derived = this.deriveRolesFromAllUsers(roles.team_user, roles.channel_user, roles.playbook_member, roles.run_member, allUsers as Role) as any;
+            derived = this.restoreExcludedPermissions(roles.team_user, roles.channel_user, derived);
             teamUser = derived.team_user;
             channelUser = derived.channel_user;
             playbookMember = derived.playbook_member;
@@ -388,16 +382,8 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
         }
 
         if (roles && roles.team_guest && roles.channel_guest && guests) {
-            let derivedGuests = this.deriveRolesFromGuests(
-                roles.team_guest,
-                roles.channel_guest,
-                guests as Role,
-            );
-            derivedGuests = this.restoreGuestPermissions(
-                roles.team_guest,
-                roles.channel_guest,
-                derivedGuests,
-            );
+            let derivedGuests = this.deriveRolesFromGuests(roles.team_guest, roles.channel_guest, guests as Role);
+            derivedGuests = this.restoreGuestPermissions(roles.team_guest, roles.channel_guest, derivedGuests);
             teamGuest = derivedGuests.team_guest;
             channelGuest = derivedGuests.channel_guest;
         }
@@ -578,7 +564,7 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
 
     render = () => {
         if (!this.isLoaded(this.props)) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
         const roles = this.getStateRoles();
         const teams = this.state.teams || this.props.teams || [];
@@ -586,14 +572,14 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
         const schemeDescription = this.state.schemeDescription || (this.props.scheme && this.props.scheme.description) || '';
         return (
             <div className='wrapper--fixed'>
-                {this.state.addTeamOpen &&
+                {this.state.addTeamOpen && (
                     <TeamSelectorModal
                         modalID={ModalIdentifiers.ADD_TEAMS_TO_SCHEME}
                         onModalDismissed={this.closeAddTeam}
                         onTeamsSelected={this.addTeams}
                         alreadySelected={teams.map((team) => team.id)}
                     />
-                }
+                )}
                 <AdminHeader withBackButton={true}>
                     <div>
                         <BlockableLink
@@ -640,7 +626,10 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
 
                         <AdminPanel
                             title={defineMessage({id: 'admin.permissions.teamScheme.schemeDetailsTitle', defaultMessage: 'Scheme Details'})}
-                            subtitle={defineMessage({id: 'admin.permissions.teamScheme.schemeDetailsDescription', defaultMessage: 'Set the name and description for this scheme.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.teamScheme.schemeDetailsDescription',
+                                defaultMessage: 'Set the name and description for this scheme.',
+                            })}
                         >
                             <div className='team-scheme-details'>
                                 <div className='form-group'>
@@ -678,7 +667,10 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                                         className='form-control'
                                         rows={5}
                                         value={schemeDescription}
-                                        placeholder={defineMessage({id: 'admin.permissions.teamScheme.schemeDescriptionPlaceholder', defaultMessage: 'Scheme Description'})}
+                                        placeholder={defineMessage({
+                                            id: 'admin.permissions.teamScheme.schemeDescriptionPlaceholder',
+                                            defaultMessage: 'Scheme Description',
+                                        })}
                                         onChange={this.handleDescriptionChange}
                                         disabled={this.props.isDisabled}
                                     />
@@ -689,19 +681,23 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                         <AdminPanelWithButton
                             className='permissions-block'
                             title={defineMessage({id: 'admin.permissions.teamScheme.selectTeamsTitle', defaultMessage: 'Select teams to override permissions'})}
-                            subtitle={defineMessage({id: 'admin.permissions.teamScheme.selectTeamsDescription', defaultMessage: 'Select teams where permission exceptions are required.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.teamScheme.selectTeamsDescription',
+                                defaultMessage: 'Select teams where permission exceptions are required.',
+                            })}
                             onButtonClick={this.openAddTeam}
                             buttonText={defineMessage({id: 'admin.permissions.teamScheme.addTeams', defaultMessage: 'Add Teams'})}
                             disabled={this.props.isDisabled}
                         >
                             <div className='teams-list'>
-                                {teams.length === 0 &&
+                                {teams.length === 0 && (
                                     <div className='no-team-schemes'>
                                         <FormattedMessage
                                             id='admin.permissions.teamScheme.noTeams'
                                             defaultMessage='No team selected. Please add teams to this list.'
                                         />
-                                    </div>}
+                                    </div>
+                                )}
                                 {teams.map((team) => (
                                     <TeamInList
                                         key={team.id}
@@ -713,14 +709,17 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                             </div>
                         </AdminPanelWithButton>
 
-                        {this.props.license && this.props.config.EnableGuestAccounts === 'true' &&
+                        {this.props.license && this.props.config.EnableGuestAccounts === 'true' && (
                             <AdminPanelTogglable
                                 className='permissions-block'
                                 open={this.state.openRoles.guests}
                                 id='guests'
                                 onToggle={() => this.toggleRole('guests')}
                                 title={defineMessage({id: 'admin.permissions.systemScheme.GuestsTitle', defaultMessage: 'Guests'})}
-                                subtitle={defineMessage({id: 'admin.permissions.systemScheme.GuestsDescription', defaultMessage: 'Permissions granted to guest users.'})}
+                                subtitle={defineMessage({
+                                    id: 'admin.permissions.systemScheme.GuestsDescription',
+                                    defaultMessage: 'Permissions granted to guest users.',
+                                })}
                             >
                                 <GuestPermissionsTree
                                     selected={this.state.selectedPermission}
@@ -731,7 +730,7 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                                     readOnly={this.props.isDisabled || !this.haveGuestAccountsPermissions()}
                                 />
                             </AdminPanelTogglable>
-                        }
+                        )}
 
                         <AdminPanelTogglable
                             className='permissions-block all_users'
@@ -739,7 +738,10 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                             id='all_users'
                             onToggle={() => this.toggleRole('all_users')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.allMembersTitle', defaultMessage: 'All Members'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.allMembersDescription', defaultMessage: 'Permissions granted to all members, including administrators and newly created users.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.allMembersDescription',
+                                defaultMessage: 'Permissions granted to all members, including administrators and newly created users.',
+                            })}
                         >
                             <PermissionsTree
                                 selected={this.state.selectedPermission}
@@ -756,7 +758,10 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                             open={this.state.openRoles.channel_admin}
                             onToggle={() => this.toggleRole('channel_admin')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.channelAdminsTitle', defaultMessage: 'Channel Administrators'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.channelAdminsDescription', defaultMessage: 'Permissions granted to channel creators and any users promoted to Channel Administrator.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.channelAdminsDescription',
+                                defaultMessage: 'Permissions granted to channel creators and any users promoted to Channel Administrator.',
+                            })}
                         >
                             <PermissionsTree
                                 parentRole={roles?.all_users}
@@ -773,7 +778,10 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                             open={this.state.openRoles.playbook_admin}
                             onToggle={() => this.toggleRole('playbook_admin')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.playbookAdmin', defaultMessage: 'Playbook Administrators'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.playbookAdminSubtitle', defaultMessage: 'Permissions granted to administrators of a playbook.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.playbookAdminSubtitle',
+                                defaultMessage: 'Permissions granted to administrators of a playbook.',
+                            })}
                         >
                             <PermissionsTreePlaybooks
                                 parentRole={roles?.all_users}
@@ -791,7 +799,10 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                             open={this.state.openRoles.team_admin}
                             onToggle={() => this.toggleRole('team_admin')}
                             title={defineMessage({id: 'admin.permissions.systemScheme.teamAdminsTitle', defaultMessage: 'Team Administrators'})}
-                            subtitle={defineMessage({id: 'admin.permissions.systemScheme.teamAdminsDescription', defaultMessage: 'Permissions granted to team creators and any users promoted to Team Administrator.'})}
+                            subtitle={defineMessage({
+                                id: 'admin.permissions.systemScheme.teamAdminsDescription',
+                                defaultMessage: 'Permissions granted to team creators and any users promoted to Team Administrator.',
+                            })}
                         >
                             <PermissionsTree
                                 parentRole={roles?.all_users}
@@ -830,7 +841,7 @@ export default class PermissionTeamSchemeSettings extends React.PureComponent<Pr
                         </BlockableLink>
                     </Button>
                     <div className='error-message'>
-                        <FormError error={this.state.serverError}/>
+                        <FormError error={this.state.serverError} />
                     </div>
                 </div>
             </div>

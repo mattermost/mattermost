@@ -137,12 +137,14 @@ export function detectPreset(levels: ClassificationLevel[]): string {
 }
 
 export function optionsToLevels(options: PropertyFieldOption[]): ClassificationLevel[] {
-    return options.map((opt, i) => ({
-        id: opt.id,
-        name: opt.name,
-        color: opt.color || '#000000',
-        rank: opt.rank ?? (i + 1),
-    })).sort((a, b) => a.rank - b.rank);
+    return options
+        .map((opt, i) => ({
+            id: opt.id,
+            name: opt.name,
+            color: opt.color || '#000000',
+            rank: opt.rank ?? i + 1,
+        }))
+        .sort((a, b) => a.rank - b.rank);
 }
 
 export function levelsToOptions(levels: ClassificationLevel[]): Array<{id: string; name: string; color: string; rank: number}> {
@@ -196,7 +198,8 @@ async function findLiveFieldByName(objectType: string, name: string): Promise<Pr
     let cursorCreateAt: number | undefined;
 
     while (fetched < maxItems) {
-        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
+        const fields = await Client4.getPropertyFields(
+            // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
             {
@@ -234,7 +237,8 @@ export async function listLiveFields(objectType: string): Promise<PropertyField[
     const live: PropertyField[] = [];
 
     while (fetched < maxItems) {
-        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
+        const fields = await Client4.getPropertyFields(
+            // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             objectType,
             {
@@ -349,9 +353,7 @@ export async function fetchSystemClassificationValue(linkedFieldId: string): Pro
  * Returns the saved property values so callers can eagerly update the store.
  */
 export async function saveUpsertSystemValue(linkedFieldId: string, optionId: string): Promise<Array<PropertyValue<string>>> {
-    return Client4.patchSystemPropertyValues<string>(ACCESS_CONTROL_PROPERTY_GROUP, [
-        {field_id: linkedFieldId, value: optionId},
-    ]);
+    return Client4.patchSystemPropertyValues<string>(ACCESS_CONTROL_PROPERTY_GROUP, [{field_id: linkedFieldId, value: optionId}]);
 }
 
 // --- Channel field API (drives per-channel banners) ---
@@ -406,7 +408,6 @@ export const CLEARANCE_FIELD_NAME = 'clearance';
 export const CLEARANCE_FIELD_DISPLAY_NAME = 'Classification clearance';
 
 export type ClearanceFieldLookup = {
-
     /**
      * Every live user field linked to the classification template. The
      * enforcement checkbox is on when this is non-empty, and disabling
@@ -431,7 +432,8 @@ export async function fetchUserLinkedFields(templateFieldId: string): Promise<Cl
     const result: ClearanceFieldLookup = {fields: []};
 
     while (fetched < maxItems) {
-        const fields = await Client4.getPropertyFields( // eslint-disable-line no-await-in-loop
+        const fields = await Client4.getPropertyFields(
+            // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_PROPERTY_GROUP,
             CLASSIFICATIONS_USER_OBJECT_TYPE,
             {

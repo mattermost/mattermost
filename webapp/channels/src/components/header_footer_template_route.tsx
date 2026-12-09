@@ -19,7 +19,7 @@ export const HFTRoute = ({component: Component, ...rest}: Props) => (
         render={(props) => (
             <React.Suspense fallback={null}>
                 <HeaderFooterTemplate {...props}>
-                    <Component {...props}/>
+                    <Component {...props} />
                 </HeaderFooterTemplate>
             </React.Suspense>
         )}
@@ -34,7 +34,7 @@ export const LoggedInHFTRoute = ({component: Component, ...rest}: Props) => (
                 <LoggedIn {...props}>
                     <React.Suspense fallback={null}>
                         <HeaderFooterTemplate {...props}>
-                            <Component {...props}/>
+                            <Component {...props} />
                         </HeaderFooterTemplate>
                     </React.Suspense>
                 </LoggedIn>

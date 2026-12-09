@@ -14,8 +14,7 @@ describe('i18n', () => {
         const state = {
             entities: {
                 general: {
-                    config: {
-                    },
+                    config: {},
                 },
             },
         } as GlobalState;
@@ -68,8 +67,7 @@ describe('i18n', () => {
         const state = {
             entities: {
                 general: {
-                    config: {
-                    },
+                    config: {},
                 },
             },
         } as GlobalState;

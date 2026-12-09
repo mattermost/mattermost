@@ -39,13 +39,19 @@ export default function MentionFilterChips() {
         dispatch(updateMentionFilters({...filters, channelIds: []}, null));
     }, [dispatch, filters]);
 
-    const removeChannel = useCallback((channelId: string) => {
-        dispatch(updateMentionFilters({...filters, channelIds: filters.channelIds.filter((id) => id !== channelId)}, teamId));
-    }, [dispatch, filters, teamId]);
+    const removeChannel = useCallback(
+        (channelId: string) => {
+            dispatch(updateMentionFilters({...filters, channelIds: filters.channelIds.filter((id) => id !== channelId)}, teamId));
+        },
+        [dispatch, filters, teamId],
+    );
 
-    const removeMentionType = useCallback((type: MentionType) => {
-        dispatch(updateMentionFilters({...filters, mentionTypes: filters.mentionTypes.filter((t) => t !== type)}, teamId));
-    }, [dispatch, filters, teamId]);
+    const removeMentionType = useCallback(
+        (type: MentionType) => {
+            dispatch(updateMentionFilters({...filters, mentionTypes: filters.mentionTypes.filter((t) => t !== type)}, teamId));
+        },
+        [dispatch, filters, teamId],
+    );
 
     const removeDate = useCallback(() => {
         dispatch(updateMentionFilters({...filters, date: 'any'}, teamId));
@@ -73,10 +79,8 @@ export default function MentionFilterChips() {
         return channel.display_name;
     };
 
-    const removeLabel = (label: string) => formatMessage(
-        {id: 'search_results.mention_filters.remove_filter', defaultMessage: 'Remove {filter} filter'},
-        {filter: label},
-    );
+    const removeLabel = (label: string) =>
+        formatMessage({id: 'search_results.mention_filters.remove_filter', defaultMessage: 'Remove {filter} filter'}, {filter: label});
 
     return (
         <div
@@ -105,24 +109,26 @@ export default function MentionFilterChips() {
                     </Chip>
                 );
             })}
-            {mentionTypeOrder.filter((type) => filters.mentionTypes.includes(type)).map((type) => {
-                const label = formatMessage(mentionTypeLabels[type]);
-                return (
-                    <Chip
-                        key={type}
-                        size='small'
-                        aria-label={removeLabel(label)}
-                        onRemove={() => removeMentionType(type)}
-                    >
-                        {label}
-                    </Chip>
-                );
-            })}
+            {mentionTypeOrder
+                .filter((type) => filters.mentionTypes.includes(type))
+                .map((type) => {
+                    const label = formatMessage(mentionTypeLabels[type]);
+                    return (
+                        <Chip
+                            key={type}
+                            size='small'
+                            aria-label={removeLabel(label)}
+                            onRemove={() => removeMentionType(type)}
+                        >
+                            {label}
+                        </Chip>
+                    );
+                })}
             {filters.date !== 'any' && (
                 <Chip
                     size='small'
                     aria-label={removeLabel(formatMessage(dateRangeLabels[filters.date]))}
-                    leadingIcon={<CalendarOutlineIcon/>}
+                    leadingIcon={<CalendarOutlineIcon />}
                     onRemove={removeDate}
                 >
                     {formatMessage(dateRangeLabels[filters.date])}

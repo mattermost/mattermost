@@ -32,12 +32,7 @@ export type FLIPOptions = {
  * etc.) since the "before" positions are taken from whatever the most recent
  * committed render was, not from when the dispatch happened.
  */
-export function useFLIPAnimation({
-    items,
-    getElement,
-    getAnimationTargets,
-    duration = 200,
-}: FLIPOptions): void {
+export function useFLIPAnimation({items, getElement, getAnimationTargets, duration = 200}: FLIPOptions): void {
     const prevPositionsRef = useRef<Map<string, DOMRect> | null>(null);
     const prevOrderKeyRef = useRef<string | null>(null);
 
@@ -89,13 +84,7 @@ export function useFLIPAnimation({
 
                 const targets = resolveTargets ? resolveTargets(el) : [el];
                 for (const target of targets) {
-                    target.animate(
-                        [
-                            {transform: `translate(${dx}px, ${dy}px)`},
-                            {transform: 'translate(0, 0)'},
-                        ],
-                        {duration, easing: 'ease-out'},
-                    );
+                    target.animate([{transform: `translate(${dx}px, ${dy}px)`}, {transform: 'translate(0, 0)'}], {duration, easing: 'ease-out'});
                 }
             }
         }

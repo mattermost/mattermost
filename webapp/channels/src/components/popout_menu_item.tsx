@@ -21,7 +21,7 @@ export default function PopoutMenuItem({onClick, id = 'openInNewWindow', ...rest
     return (
         <Menu.Item
             id={id}
-            leadingElement={<DockWindowIcon size={18}/>}
+            leadingElement={<DockWindowIcon size={18} />}
             labels={
                 <FormattedMessage
                     id='popout_menu_item.openInNewWindow'

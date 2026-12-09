@@ -60,11 +60,7 @@ describe('components/admin_console/permission_schemes_settings/permission_system
     };
 
     test('should render the Playbook Administrators role heading as plural', () => {
-        renderWithContext(
-            <PermissionSystemSchemeSettings
-                {...defaultProps}
-            />,
-        );
+        renderWithContext(<PermissionSystemSchemeSettings {...defaultProps} />);
 
         // Regression test for MM-60599: the Playbook role heading must be plural
         // ("Playbook Administrators") to stay consistent with the other role headings.

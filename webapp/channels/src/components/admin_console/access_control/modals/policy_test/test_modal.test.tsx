@@ -49,10 +49,15 @@ jest.mock('components/searchable_user_list/searchable_user_list_container', () =
                     onChange={(e) => search(e.target.value)}
                 />
                 <div data-testid='user-count'>
-                    {'Showing '}{users.length}{' of '}{total}{' users'}
+                    {'Showing '}
+                    {users.length}
+                    {' of '}
+                    {total}
+                    {' users'}
                 </div>
                 <div data-testid='users-per-page'>
-                    {usersPerPage}{' users per page'}
+                    {usersPerPage}
+                    {' users per page'}
                 </div>
                 <div data-testid='users-list'>
                     {users.map((user) => (
@@ -101,16 +106,18 @@ describe('TestResultsModal', () => {
 
     beforeEach(() => {
         // Mock Redux thunk that returns successful user search response
-        mockSearchUsers.mockReturnValue(() => Promise.resolve({
-            data: {
-                users: mockUsers,
-                total: 2,
-            },
-        }));
+        mockSearchUsers.mockReturnValue(() =>
+            Promise.resolve({
+                data: {
+                    users: mockUsers,
+                    total: 2,
+                },
+            }),
+        );
     });
 
     it('should render modal with proper title and structure', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         // Wait for the modal to appear
         await waitFor(() => {
@@ -125,7 +132,7 @@ describe('TestResultsModal', () => {
     });
 
     it('should fetch users on initial load', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(mockSearchUsers).toHaveBeenCalledWith('', '', 50, undefined);
@@ -133,7 +140,7 @@ describe('TestResultsModal', () => {
     });
 
     it('should display users from search results', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('user-count')).toHaveTextContent('Showing 2 of 2 users');
@@ -147,7 +154,7 @@ describe('TestResultsModal', () => {
     });
 
     it('should handle search functionality', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('search-input')).toBeInTheDocument();
@@ -164,7 +171,7 @@ describe('TestResultsModal', () => {
     });
 
     it('should handle pagination', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         // Wait for users to be loaded first
         await waitFor(() => {
@@ -172,12 +179,14 @@ describe('TestResultsModal', () => {
         });
 
         // Mock the next page call that will trigger pagination
-        mockSearchUsers.mockReturnValue(() => Promise.resolve({
-            data: {
-                users: [],
-                total: 2,
-            },
-        }));
+        mockSearchUsers.mockReturnValue(() =>
+            Promise.resolve({
+                data: {
+                    users: [],
+                    total: 2,
+                },
+            }),
+        );
 
         // Click next page - this should trigger pagination with page=2 which translates to 20 users per page
         const nextPageButton = screen.getByTestId('next-page-button');
@@ -197,7 +206,7 @@ describe('TestResultsModal', () => {
         // Mock loading state by not resolving the promise immediately
         mockSearchUsers.mockReturnValue(() => new Promise(() => {}));
 
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('next-page-button')).toBeInTheDocument();
@@ -215,14 +224,16 @@ describe('TestResultsModal', () => {
     });
 
     it('should handle empty search results', async () => {
-        mockSearchUsers.mockReturnValue(() => Promise.resolve({
-            data: {
-                users: [],
-                total: 0,
-            },
-        }));
+        mockSearchUsers.mockReturnValue(() =>
+            Promise.resolve({
+                data: {
+                    users: [],
+                    total: 0,
+                },
+            }),
+        );
 
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('user-count')).toHaveTextContent('Showing 0 of 0 users');
@@ -231,14 +242,16 @@ describe('TestResultsModal', () => {
 
     it('should treat null users as an empty list', async () => {
         // Plugin RPC (gob) can serialize an empty users slice as null.
-        mockSearchUsers.mockReturnValue(() => Promise.resolve({
-            data: {
-                users: null,
-                total: 0,
-            },
-        }));
+        mockSearchUsers.mockReturnValue(() =>
+            Promise.resolve({
+                data: {
+                    users: null,
+                    total: 0,
+                },
+            }),
+        );
 
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('user-count')).toHaveTextContent('Showing 0 of 0 users');
@@ -246,11 +259,13 @@ describe('TestResultsModal', () => {
     });
 
     it('should handle search error gracefully', async () => {
-        mockSearchUsers.mockReturnValue(() => Promise.resolve({
-            error: 'Search failed',
-        }));
+        mockSearchUsers.mockReturnValue(() =>
+            Promise.resolve({
+                error: 'Search failed',
+            }),
+        );
 
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('user-count')).toHaveTextContent('Showing 0 of 0 users');
@@ -258,7 +273,7 @@ describe('TestResultsModal', () => {
     });
 
     it('should call onExited when modal is closed', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -305,21 +320,25 @@ describe('TestResultsModal', () => {
 
     it('should reset search on new search term', async () => {
         // Mock different responses for different searches
-        mockSearchUsers.
-            mockReturnValueOnce(() => Promise.resolve({
-                data: {
-                    users: [mockUsers[0]],
-                    total: 1,
-                },
-            })).
-            mockReturnValueOnce(() => Promise.resolve({
-                data: {
-                    users: [mockUsers[1]],
-                    total: 1,
-                },
-            }));
+        mockSearchUsers
+            .mockReturnValueOnce(() =>
+                Promise.resolve({
+                    data: {
+                        users: [mockUsers[0]],
+                        total: 1,
+                    },
+                }),
+            )
+            .mockReturnValueOnce(() =>
+                Promise.resolve({
+                    data: {
+                        users: [mockUsers[1]],
+                        total: 1,
+                    },
+                }),
+            );
 
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('search-input')).toBeInTheDocument();
@@ -344,7 +363,7 @@ describe('TestResultsModal', () => {
     });
 
     it('should pass correct props to SearchableUserList', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('users-per-page')).toHaveTextContent('10 users per page');
@@ -352,7 +371,7 @@ describe('TestResultsModal', () => {
     });
 
     it('should have proper accessibility attributes', async () => {
-        renderWithContext(<TestResultsModal {...defaultProps}/>);
+        renderWithContext(<TestResultsModal {...defaultProps} />);
 
         await waitFor(() => {
             const dialog = screen.getByRole('dialog');
@@ -362,7 +381,7 @@ describe('TestResultsModal', () => {
 
     describe('channel-picker step', () => {
         it('opens the members list directly (no picker) when requireChannel is false', async () => {
-            renderWithContext(<TestResultsModal {...defaultProps}/>);
+            renderWithContext(<TestResultsModal {...defaultProps} />);
 
             await waitFor(() => {
                 expect(screen.getByTestId('searchable-user-list')).toBeInTheDocument();
@@ -434,11 +453,14 @@ describe('TestResultsModal', () => {
             });
 
             let resolveStale: (value: unknown) => void = () => {};
-            mockSearchUsers.
-                mockReturnValueOnce(() => new Promise((resolve) => {
-                    resolveStale = resolve;
-                })).
-                mockReturnValueOnce(() => Promise.resolve({data: {users: [laterUser], total: 1}}));
+            mockSearchUsers
+                .mockReturnValueOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            resolveStale = resolve;
+                        }),
+                )
+                .mockReturnValueOnce(() => Promise.resolve({data: {users: [laterUser], total: 1}}));
 
             renderWithContext(
                 <TestResultsModal
@@ -487,7 +509,7 @@ describe('TestResultsModal', () => {
         });
 
         it('does not show a back arrow in a members-only modal', async () => {
-            renderWithContext(<TestResultsModal {...defaultProps}/>);
+            renderWithContext(<TestResultsModal {...defaultProps} />);
 
             await waitFor(() => {
                 expect(screen.getByTestId('searchable-user-list')).toBeInTheDocument();

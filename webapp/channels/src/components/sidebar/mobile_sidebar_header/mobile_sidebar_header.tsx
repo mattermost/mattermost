@@ -10,6 +10,7 @@ import CustomStatusModal from 'components/custom_status/custom_status_modal';
 import {ModalIdentifiers} from 'utils/constants';
 
 import type {PropsFromRedux} from './index';
+
 import './mobile_sidebar_header.scss';
 
 type Props = PropsFromRedux;

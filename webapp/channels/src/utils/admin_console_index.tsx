@@ -13,7 +13,6 @@ import type {AdminDefinitionSetting, AdminDefinitionSubSection} from 'components
 import {getPluginEntries} from './admin_console_plugin_index';
 
 export type Index = {
-
     /**
      * Adds an element to the index.
      *
@@ -146,4 +145,3 @@ function addToIndex(entries: Record<string, Array<string | string[]>>, idx: Inde
         idx.add(key, text);
     }
 }
-

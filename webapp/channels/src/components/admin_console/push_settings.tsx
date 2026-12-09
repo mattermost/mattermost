@@ -56,11 +56,7 @@ const messages = defineMessages({
     pushServerTitle: {id: 'admin.email.pushServerTitle', defaultMessage: 'Push Notification Server:'},
 });
 
-export const searchableStrings = [
-    messages.pushNotificationServer,
-    messages.pushTitle,
-    messages.pushServerTitle,
-];
+export const searchableStrings = [messages.pushNotificationServer, messages.pushTitle, messages.pushServerTitle];
 
 export class PushSettings extends OLDAdminSettings<Props, State> {
     canSave = () => {
@@ -87,9 +83,10 @@ export class PushSettings extends OLDAdminSettings<Props, State> {
                 this.setState({
                     pushNotificationServer: Constants.MTPNS,
                 });
-            } else if (value === PUSH_NOTIFICATIONS_CUSTOM &&
-                (this.state.pushNotificationServerType === PUSH_NOTIFICATIONS_MTPNS ||
-                this.state.pushNotificationServerType === PUSH_NOTIFICATIONS_MHPNS)) {
+            } else if (
+                value === PUSH_NOTIFICATIONS_CUSTOM &&
+                (this.state.pushNotificationServerType === PUSH_NOTIFICATIONS_MTPNS || this.state.pushNotificationServerType === PUSH_NOTIFICATIONS_MHPNS)
+            ) {
                 this.setState({
                     pushNotificationServer: '',
                 });
@@ -120,25 +117,35 @@ export class PushSettings extends OLDAdminSettings<Props, State> {
         let pushNotificationServerLocation: EmailSettings['PushNotificationServerLocation'] = PUSH_NOTIFICATIONS_LOCATION_GLOBAL;
         if (!config.EmailSettings.SendPushNotifications) {
             pushNotificationServerType = PUSH_NOTIFICATIONS_OFF;
-        } else if (config.EmailSettings.PushNotificationServer === Constants.MHPNS_GLOBAL &&
-            this.props.license.IsLicensed === 'true' && this.props.license.MHPNS === 'true') {
+        } else if (
+            config.EmailSettings.PushNotificationServer === Constants.MHPNS_GLOBAL &&
+            this.props.license.IsLicensed === 'true' &&
+            this.props.license.MHPNS === 'true'
+        ) {
             pushNotificationServerType = PUSH_NOTIFICATIONS_MHPNS;
             pushNotificationServerLocation = PUSH_NOTIFICATIONS_LOCATION_GLOBAL;
             agree = true;
-        } else if ((config.EmailSettings.PushNotificationServer === Constants.MHPNS_US ||
-                   config.EmailSettings.PushNotificationServer === Constants.MHPNS_LEGACY_US) &&
-            this.props.license.IsLicensed === 'true' && this.props.license.MHPNS === 'true') {
+        } else if (
+            (config.EmailSettings.PushNotificationServer === Constants.MHPNS_US || config.EmailSettings.PushNotificationServer === Constants.MHPNS_LEGACY_US) &&
+            this.props.license.IsLicensed === 'true' &&
+            this.props.license.MHPNS === 'true'
+        ) {
             pushNotificationServerType = PUSH_NOTIFICATIONS_MHPNS;
             pushNotificationServerLocation = PUSH_NOTIFICATIONS_LOCATION_US;
             agree = true;
-        } else if ((config.EmailSettings.PushNotificationServer === Constants.MHPNS_DE ||
-                   config.EmailSettings.PushNotificationServer === Constants.MHPNS_LEGACY_DE) &&
-            this.props.license.IsLicensed === 'true' && this.props.license.MHPNS === 'true') {
+        } else if (
+            (config.EmailSettings.PushNotificationServer === Constants.MHPNS_DE || config.EmailSettings.PushNotificationServer === Constants.MHPNS_LEGACY_DE) &&
+            this.props.license.IsLicensed === 'true' &&
+            this.props.license.MHPNS === 'true'
+        ) {
             pushNotificationServerType = PUSH_NOTIFICATIONS_MHPNS;
             pushNotificationServerLocation = PUSH_NOTIFICATIONS_LOCATION_DE;
             agree = true;
-        } else if (config.EmailSettings.PushNotificationServer === Constants.MHPNS_JP &&
-            this.props.license.IsLicensed === 'true' && this.props.license.MHPNS === 'true') {
+        } else if (
+            config.EmailSettings.PushNotificationServer === Constants.MHPNS_JP &&
+            this.props.license.IsLicensed === 'true' &&
+            this.props.license.MHPNS === 'true'
+        ) {
             pushNotificationServerType = PUSH_NOTIFICATIONS_MHPNS;
             pushNotificationServerLocation = PUSH_NOTIFICATIONS_LOCATION_JP;
             agree = true;
@@ -167,22 +174,36 @@ export class PushSettings extends OLDAdminSettings<Props, State> {
     isPushNotificationServerSetByEnv = () => {
         // Assume that if one of these has been set using an environment variable,
         // all of them have been set that way
-        return this.isSetByEnv('EmailSettings.SendPushNotifications') ||
-            this.isSetByEnv('EmailSettings.PushNotificationServer');
+        return this.isSetByEnv('EmailSettings.SendPushNotifications') || this.isSetByEnv('EmailSettings.PushNotificationServer');
     };
 
     renderTitle() {
-        return (<FormattedMessage {...messages.pushNotificationServer}/>);
+        return <FormattedMessage {...messages.pushNotificationServer} />;
     }
 
     renderSettings = () => {
         const pushNotificationServerTypes = [];
-        pushNotificationServerTypes.push({value: PUSH_NOTIFICATIONS_OFF, text: this.props.intl.formatMessage({id: 'admin.email.pushOff', defaultMessage: 'Do not send push notifications'})});
+        pushNotificationServerTypes.push({
+            value: PUSH_NOTIFICATIONS_OFF,
+            text: this.props.intl.formatMessage({id: 'admin.email.pushOff', defaultMessage: 'Do not send push notifications'}),
+        });
         if (this.props.license.IsLicensed === 'true' && this.props.license.MHPNS === 'true') {
-            pushNotificationServerTypes.push({value: PUSH_NOTIFICATIONS_MHPNS, text: this.props.intl.formatMessage({id: 'admin.email.mhpns', defaultMessage: 'Use HPNS connection with uptime SLA to send notifications to iOS and Android apps'})});
+            pushNotificationServerTypes.push({
+                value: PUSH_NOTIFICATIONS_MHPNS,
+                text: this.props.intl.formatMessage({
+                    id: 'admin.email.mhpns',
+                    defaultMessage: 'Use HPNS connection with uptime SLA to send notifications to iOS and Android apps',
+                }),
+            });
         }
-        pushNotificationServerTypes.push({value: PUSH_NOTIFICATIONS_MTPNS, text: this.props.intl.formatMessage({id: 'admin.email.mtpns', defaultMessage: 'Use TPNS connection to send notifications to iOS and Android apps'})});
-        pushNotificationServerTypes.push({value: PUSH_NOTIFICATIONS_CUSTOM, text: this.props.intl.formatMessage({id: 'admin.email.selfPush', defaultMessage: 'Manually enter Push Notification Service location'})});
+        pushNotificationServerTypes.push({
+            value: PUSH_NOTIFICATIONS_MTPNS,
+            text: this.props.intl.formatMessage({id: 'admin.email.mtpns', defaultMessage: 'Use TPNS connection to send notifications to iOS and Android apps'}),
+        });
+        pushNotificationServerTypes.push({
+            value: PUSH_NOTIFICATIONS_CUSTOM,
+            text: this.props.intl.formatMessage({id: 'admin.email.selfPush', defaultMessage: 'Manually enter Push Notification Service location'}),
+        });
 
         let sendHelpText = null;
         let pushServerHelpText = null;
@@ -292,7 +313,7 @@ export class PushSettings extends OLDAdminSettings<Props, State> {
         if (this.state.pushNotificationServerType === PUSH_NOTIFICATIONS_MHPNS) {
             tosCheckbox = (
                 <div className='form-group'>
-                    <div className='col-sm-4'/>
+                    <div className='col-sm-4' />
                     <div className='col-sm-8'>
                         <Checkbox
                             checked={this.state.agree}
@@ -330,9 +351,15 @@ export class PushSettings extends OLDAdminSettings<Props, State> {
         let locationDropdown;
         if (this.state.pushNotificationServerType === PUSH_NOTIFICATIONS_MHPNS) {
             const pushNotificationServerLocations = [
-                {value: PUSH_NOTIFICATIONS_LOCATION_GLOBAL, text: this.props.intl.formatMessage({id: 'admin.email.pushServerLocationGlobal', defaultMessage: 'Global'})},
+                {
+                    value: PUSH_NOTIFICATIONS_LOCATION_GLOBAL,
+                    text: this.props.intl.formatMessage({id: 'admin.email.pushServerLocationGlobal', defaultMessage: 'Global'}),
+                },
                 {value: PUSH_NOTIFICATIONS_LOCATION_US, text: this.props.intl.formatMessage({id: 'admin.email.pushServerLocationUS', defaultMessage: 'US'})},
-                {value: PUSH_NOTIFICATIONS_LOCATION_DE, text: this.props.intl.formatMessage({id: 'admin.email.pushServerLocationDE', defaultMessage: 'Germany'})},
+                {
+                    value: PUSH_NOTIFICATIONS_LOCATION_DE,
+                    text: this.props.intl.formatMessage({id: 'admin.email.pushServerLocationDE', defaultMessage: 'Germany'}),
+                },
                 {value: PUSH_NOTIFICATIONS_LOCATION_JP, text: this.props.intl.formatMessage({id: 'admin.email.pushServerLocationJP', defaultMessage: 'Japan'})},
             ];
 
@@ -365,7 +392,7 @@ export class PushSettings extends OLDAdminSettings<Props, State> {
                 <DropdownSetting
                     id={DROPDOWN_ID_SERVER_TYPE}
                     values={pushNotificationServerTypes}
-                    label={<FormattedMessage {...messages.pushTitle}/>}
+                    label={<FormattedMessage {...messages.pushTitle} />}
                     value={this.state.pushNotificationServerType}
                     onChange={this.handleDropdownChange}
                     helpText={sendHelpText}
@@ -376,7 +403,7 @@ export class PushSettings extends OLDAdminSettings<Props, State> {
                 {tosCheckbox}
                 <TextSetting
                     id='pushNotificationServer'
-                    label={<FormattedMessage {...messages.pushServerTitle}/>}
+                    label={<FormattedMessage {...messages.pushServerTitle} />}
                     placeholder={defineMessage({id: 'admin.email.pushServerEx', defaultMessage: 'E.g.: "https://push-test.mattermost.com"'})}
                     helpText={pushServerHelpText}
                     value={this.state.pushNotificationServer}

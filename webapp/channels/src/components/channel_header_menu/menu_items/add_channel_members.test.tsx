@@ -30,11 +30,7 @@ describe('components/ChannelHeaderMenu/MenuItems/AddChannelMembers', () => {
     });
 
     test('renders the component correctly', () => {
-        renderWithContext(
-            <AddChannelMembers
-                channel={channel}
-            />, {},
-        );
+        renderWithContext(<AddChannelMembers channel={channel} />, {});
 
         const menuItem = screen.getByText('Add Members');
         expect(menuItem).toBeInTheDocument(); // Check if text "Add Members" renders
@@ -43,10 +39,9 @@ describe('components/ChannelHeaderMenu/MenuItems/AddChannelMembers', () => {
     test('dispatches openModal action on click', async () => {
         renderWithContext(
             <WithTestMenuContext>
-                <AddChannelMembers
-                    channel={channel}
-                />
-            </WithTestMenuContext>, {},
+                <AddChannelMembers channel={channel} />
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItem = screen.getByText('Add Members');

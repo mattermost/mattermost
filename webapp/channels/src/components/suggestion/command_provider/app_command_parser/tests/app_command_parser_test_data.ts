@@ -1,12 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    AppFieldTypes,
-} from './app_command_parser_test_dependencies';
-import type {
-    AppBinding,
-    AppForm} from './app_command_parser_test_dependencies';
+import {AppFieldTypes} from './app_command_parser_test_dependencies';
+import type {AppBinding, AppForm} from './app_command_parser_test_dependencies';
 
 export const reduxTestState = {
     entities: {
@@ -234,19 +230,17 @@ export const testBindings: AppBinding[] = [
                 description: 'Interact with your Jira instance',
                 icon: 'Jira icon',
                 hint: 'Jira hint',
-                bindings: [{
-                    location: '/command/jira/issue',
-                    app_id: 'jira',
-                    label: 'issue',
-                    description: 'Interact with Jira issues',
-                    icon: 'Issue icon',
-                    hint: 'Issue hint',
-                    bindings: [
-                        viewCommand,
-                        createCommand,
-                        restCommand,
-                    ],
-                }],
+                bindings: [
+                    {
+                        location: '/command/jira/issue',
+                        app_id: 'jira',
+                        label: 'issue',
+                        description: 'Interact with Jira issues',
+                        icon: 'Issue icon',
+                        hint: 'Issue hint',
+                        bindings: [viewCommand, createCommand, restCommand],
+                    },
+                ],
             },
             {
                 location: '/command/other',
@@ -255,24 +249,28 @@ export const testBindings: AppBinding[] = [
                 description: 'Other description',
                 icon: 'Other icon',
                 hint: 'Other hint',
-                bindings: [{
-                    location: '/command/other/sub1',
-                    app_id: 'other',
-                    label: 'sub1',
-                    description: 'Some Description',
-                    form: {
-                        submit: {
-                            path: '/submit_other',
+                bindings: [
+                    {
+                        location: '/command/other/sub1',
+                        app_id: 'other',
+                        label: 'sub1',
+                        description: 'Some Description',
+                        form: {
+                            submit: {
+                                path: '/submit_other',
+                            },
+                            fields: [
+                                {
+                                    name: 'fieldname',
+                                    label: 'fieldlabel',
+                                    description: 'field description',
+                                    type: AppFieldTypes.TEXT,
+                                    hint: 'field hint',
+                                },
+                            ],
                         },
-                        fields: [{
-                            name: 'fieldname',
-                            label: 'fieldlabel',
-                            description: 'field description',
-                            type: AppFieldTypes.TEXT,
-                            hint: 'field hint',
-                        }],
                     },
-                }],
+                ],
             },
         ],
     },

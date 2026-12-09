@@ -7,7 +7,6 @@ import {FormattedMessage} from 'react-intl';
 import ConfirmModal from 'components/confirm_modal';
 
 type Props = {
-
     /*
      * Bool whether the modal is shown
      */

@@ -8,10 +8,7 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {patchUser, updateMe} from 'mattermost-redux/actions/users';
 import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general';
-import {
-    isCollapsedThreadsEnabled,
-    isCollapsedThreadsEnabledForUser,
-} from 'mattermost-redux/selectors/entities/preferences';
+import {isCollapsedThreadsEnabled, isCollapsedThreadsEnabledForUser} from 'mattermost-redux/selectors/entities/preferences';
 
 import {isCallsEnabled, isCallsRingingEnabledOnServer} from 'selectors/calls';
 
@@ -45,7 +42,8 @@ const mapStateToProps = (state: GlobalState, props: OwnProps) => {
     return {
         sendPushNotifications,
         enableAutoResponder,
-        isCollapsedThreadsEnabled: props.adminMode && props.userPreferences ? isCollapsedThreadsEnabledForUser(state, props.userPreferences) : isCollapsedThreadsEnabled(state),
+        isCollapsedThreadsEnabled:
+            props.adminMode && props.userPreferences ? isCollapsedThreadsEnabledForUser(state, props.userPreferences) : isCollapsedThreadsEnabled(state),
         isCallsRingingEnabled: isCallsEnabled(state, '0.17.0') && isCallsRingingEnabledOnServer(state),
         isEnterpriseOrSKUStarterFree: isEnterpriseOrSKUStarterFree(license, isEnterpriseReady),
         isEnterpriseReady,

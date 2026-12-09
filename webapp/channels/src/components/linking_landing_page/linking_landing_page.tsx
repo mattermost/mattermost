@@ -152,14 +152,14 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
         }
 
         switch (pref) {
-        case LandingPreferenceTypes.MATTERMOSTAPP:
-            BrowserStore.setLandingPreferenceToMattermostApp(this.props.siteUrl);
-            break;
-        case LandingPreferenceTypes.BROWSER:
-            BrowserStore.setLandingPreferenceToBrowser(this.props.siteUrl);
-            break;
-        default:
-            break;
+            case LandingPreferenceTypes.MATTERMOSTAPP:
+                BrowserStore.setLandingPreferenceToMattermostApp(this.props.siteUrl);
+                break;
+            case LandingPreferenceTypes.BROWSER:
+                BrowserStore.setLandingPreferenceToBrowser(this.props.siteUrl);
+                break;
+            default:
+                break;
         }
     };
 
@@ -247,14 +247,10 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
         const isMobile = UserAgent.isMobile();
 
         if (isMobile) {
-            return (
-                <img src={mobileImg}/>
-            );
+            return <img src={mobileImg} />;
         }
 
-        return (
-            <img src={desktopImg}/>
-        );
+        return <img src={desktopImg} />;
     };
 
     renderDownloadLinkText = () => {
@@ -264,7 +260,7 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
             return (
                 <FormattedMessage
                     id='get_app.dontHaveTheMobileApp'
-                    defaultMessage={'Don\'t have the Mobile App?'}
+                    defaultMessage={"Don't have the Mobile App?"}
                 />
             );
         }
@@ -272,7 +268,7 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
         return (
             <FormattedMessage
                 id='get_app.dontHaveTheDesktopApp'
-                defaultMessage={'Don\'t have the Desktop App?'}
+                defaultMessage={"Don't have the Desktop App?"}
             />
         );
     };
@@ -304,7 +300,7 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
                 <div className='get-app__download-link'>
                     {this.renderDownloadLinkText()}
                     {'\u00A0'}
-                    <br/>
+                    <br />
                     <a href={downloadLink}>
                         <FormattedMessage
                             id='get_app.downloadTheAppNow'
@@ -349,10 +345,10 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
                             id='get_app.redirectedInMoments'
                             defaultMessage='You will be redirected in a few moments.'
                         />
-                        <br/>
+                        <br />
                         {this.renderDownloadLinkText()}
                         {'\u00A0'}
-                        <br className='mobile-only'/>
+                        <br className='mobile-only' />
                         <a href={downloadLink}>
                             <FormattedMessage
                                 id='get_app.downloadTheAppNow'
@@ -392,9 +388,7 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
                     tagName='h1'
                     defaultMessage='Where would you like to view this?'
                 />
-                <div className='get-app__alternative'>
-                    {viewApp}
-                </div>
+                <div className='get-app__alternative'>{viewApp}</div>
             </div>
         );
     };
@@ -499,11 +493,7 @@ export default class LinkingLandingPage extends PureComponent<Props, State> {
             <div className='get-app'>
                 {this.renderHeader()}
                 <div className='get-app__dialog'>
-                    <div
-                        className={`get-app__graphic ${isMobile ? 'mobile' : ''}`}
-                    >
-                        {this.renderGraphic()}
-                    </div>
+                    <div className={`get-app__graphic ${isMobile ? 'mobile' : ''}`}>{this.renderGraphic()}</div>
                     {this.renderDialogBody()}
                 </div>
             </div>

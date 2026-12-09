@@ -19,29 +19,30 @@ type Props = MenuItemProps & {
     onClick?: MenuItemProps['onClick'];
 };
 
-export function MenuItemLink({
-    to,
-    onClick,
-    ...otherProps
-}: Props) {
+export function MenuItemLink({to, onClick, ...otherProps}: Props) {
     const dispatch = useDispatch();
     const history = useHistory();
     const {pathname} = useLocation();
 
     const blocked = useSelector((state: GlobalState) => pathname.startsWith('/admin_console') && getNavigationBlocked(state));
 
-    const handleClick = useCallback((e: React.MouseEvent<HTMLLIElement> | React.KeyboardEvent<HTMLLIElement>) => {
-        onClick?.(e);
+    const handleClick = useCallback(
+        (e: React.MouseEvent<HTMLLIElement> | React.KeyboardEvent<HTMLLIElement>) => {
+            onClick?.(e);
 
-        if (blocked) {
-            e.preventDefault();
-            dispatch(deferNavigation(() => {
+            if (blocked) {
+                e.preventDefault();
+                dispatch(
+                    deferNavigation(() => {
+                        history.push(to);
+                    }),
+                );
+            } else {
                 history.push(to);
-            }));
-        } else {
-            history.push(to);
-        }
-    }, [blocked, onClick, deferNavigation, history.push, to]);
+            }
+        },
+        [blocked, onClick, deferNavigation, history.push, to],
+    );
 
     return (
         <MenuItem

@@ -8,7 +8,6 @@ import type {AppField} from '@mattermost/types/apps';
 import {AppFieldTypes} from 'mattermost-redux/constants/apps';
 
 type Props = {
-
     // The container field, whose collapsible_config.fields are the rows.
     field: AppField;
 
@@ -34,8 +33,7 @@ const isRow = (child: AppField) => child.type === AppFieldTypes.COLLAPSIBLE;
 // Every child of a row becomes a cell, including a nested collapsible, which
 // renders as an ordinary section inside its cell. Filtering by type here would
 // make a nested section disappear without a trace.
-const cellFields = (row: AppField, excludeName?: string): AppField[] =>
-    (row.collapsible_config?.fields || []).filter((f) => f.name !== excludeName);
+const cellFields = (row: AppField, excludeName?: string): AppField[] => (row.collapsible_config?.fields || []).filter((f) => f.name !== excludeName);
 
 // AppsFormGrid lays a collapsible's child sections out as table rows, one
 // column per child field. The heading, caret and border around it are the
@@ -94,7 +92,7 @@ const AppsFormGrid = ({field, label, renderCell, excludeName}: Props) => {
         const requiredCount = present.filter((cell) => cell.is_required).length;
 
         return {
-            label: source ? (source.label || source.name) : '',
+            label: source ? source.label || source.name : '',
             key: (source ? source.name : 'column') + '-' + columnIndex,
 
             // Each cell keeps its own required marker, but that marker lives in
@@ -117,7 +115,6 @@ const AppsFormGrid = ({field, label, renderCell, excludeName}: Props) => {
         <div className='apps-form-grid'>
             <div className='apps-form-grid__scroll'>
                 <table className='apps-form-grid__table'>
-
                     {/* The section heading is already on screen above the
                         table, so the caption only has to name the table for
                         assistive technology. */}
@@ -148,12 +145,15 @@ const AppsFormGrid = ({field, label, renderCell, excludeName}: Props) => {
                                     // hidden from assistive technology because the cell's
                                     // own label already says the field is required, and is
                                     // merely clipped rather than removed.
-                                    const marker = column.mixedRequired && cell?.is_required ? (
-                                        <span
-                                            aria-hidden='true'
-                                            className='error-text apps-form-grid__cell-required'
-                                        >{'*'}</span>
-                                    ) : null;
+                                    const marker =
+                                        column.mixedRequired && cell?.is_required ? (
+                                            <span
+                                                aria-hidden='true'
+                                                className='error-text apps-form-grid__cell-required'
+                                            >
+                                                {'*'}
+                                            </span>
+                                        ) : null;
 
                                     // The first column is the row header, so it is a <th
                                     // scope='row'> rather than a <td>, but it holds a real

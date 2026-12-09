@@ -63,9 +63,15 @@ const useOutgoingOAuthForm = (connection: OutgoingOAuthConnection): [State, (sta
 
     const [state, setState] = useState(initialState);
 
-    return useMemo(() => [state, (newState: Partial<State>) => {
-        setState((oldState) => ({...oldState, ...newState}));
-    }], [state]);
+    return useMemo(
+        () => [
+            state,
+            (newState: Partial<State>) => {
+                setState((oldState) => ({...oldState, ...newState}));
+            },
+        ],
+        [state],
+    );
 };
 
 const initialState: OutgoingOAuthConnection = {
@@ -503,9 +509,7 @@ export default function AbstractOutgoingOAuthConnection(props: Props) {
                     id={'add_outgoing_oauth_connection.documentation_link'}
                     defaultMessage={'Get help with <link>configuring outgoing OAuth connections</link>.'}
                     values={{
-                        link: (text) => (
-                            <a href='https://mattermost.com/pl/outgoing-oauth-connections'>{text}</a>
-                        ),
+                        link: (text) => <a href='https://mattermost.com/pl/outgoing-oauth-connections'>{text}</a>,
                     }}
                 />
             </div>
@@ -540,10 +544,8 @@ type ValidateButtonProps = {
 const ValidateButton = ({status, onClick, setUnvalidated}: ValidateButtonProps) => {
     if (status === ValidationStatus.ERROR) {
         return (
-            <span
-                className='outgoing-oauth-connection-validation-message validation-error'
-            >
-                <AlertOutlineIcon size={20}/>
+            <span className='outgoing-oauth-connection-validation-message validation-error'>
+                <AlertOutlineIcon size={20} />
                 <FormattedMessage
                     id={'add_outgoing_oauth_connection.validation_error'}
                     defaultMessage={'Connection not validated. Please check the server logs for details or <link>try again</link>.'}
@@ -557,10 +559,8 @@ const ValidateButton = ({status, onClick, setUnvalidated}: ValidateButtonProps) 
 
     if (status === ValidationStatus.VALIDATED) {
         return (
-            <span
-                className='outgoing-oauth-connection-validation-message validation-success'
-            >
-                <CheckCircleOutlineIcon size={20}/>
+            <span className='outgoing-oauth-connection-validation-message validation-success'>
+                <CheckCircleOutlineIcon size={20} />
                 <FormattedMessage
                     id={'add_outgoing_oauth_connection.validated_connection'}
                     defaultMessage={'Validated connection'}
@@ -571,16 +571,14 @@ const ValidateButton = ({status, onClick, setUnvalidated}: ValidateButtonProps) 
 
     if (status === ValidationStatus.VALIDATING) {
         return (
-            <span
-                className='outgoing-oauth-connection-validation-message'
-            >
+            <span className='outgoing-oauth-connection-validation-message'>
                 <LoadingSpinner
-                    text={(
+                    text={
                         <FormattedMessage
                             id={'add_outgoing_oauth_connection.validating'}
                             defaultMessage={'Validating...'}
                         />
-                    )}
+                    }
                 />
             </span>
         );

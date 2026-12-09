@@ -22,17 +22,7 @@ type Props = {
     linkText: MessageDescriptor;
 };
 
-const AdminPanelWithLink = ({
-    className = '',
-    linkText,
-    subtitle,
-    title,
-    url,
-    children,
-    disabled,
-    id,
-    subtitleValues,
-}: Props) => {
+const AdminPanelWithLink = ({className = '', linkText, subtitle, title, url, children, disabled, id, subtitleValues}: Props) => {
     const button = (
         <Button
             asChild={true}
@@ -41,9 +31,7 @@ const AdminPanelWithLink = ({
             data-testid={`${id}-link`}
         >
             <Link to={url}>
-                <FormattedMessage
-                    {...linkText}
-                />
+                <FormattedMessage {...linkText} />
             </Link>
         </Button>
     );

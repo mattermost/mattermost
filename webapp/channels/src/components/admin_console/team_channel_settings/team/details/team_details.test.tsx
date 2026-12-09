@@ -20,7 +20,9 @@ jest.mock('./team_members/index', () => {
             <button
                 data-testid='remove-member'
                 onClick={() => props.onRemoveCallback(mockTestHelper.getUserMock({id: 'u1'}))}
-            >{'remove-member'}</button>
+            >
+                {'remove-member'}
+            </button>
         </div>
     );
 });
@@ -30,7 +32,15 @@ jest.mock('./team_members/index', () => {
 // relevant here and is exercised directly in team_profile.test.tsx; this fake
 // lets us drive TeamDetails' own save/validation logic through real state.
 jest.mock('./team_profile', () => ({
-    TeamProfile: (props: {name: string; description: string; nameError?: React.ReactNode; onNameChange: (v: string) => void; onDescriptionChange: (v: string) => void; onToggleArchive?: () => void; isArchived?: boolean}) => (
+    TeamProfile: (props: {
+        name: string;
+        description: string;
+        nameError?: React.ReactNode;
+        onNameChange: (v: string) => void;
+        onDescriptionChange: (v: string) => void;
+        onToggleArchive?: () => void;
+        isArchived?: boolean;
+    }) => (
         <div>
             <input
                 aria-label='Team Name'
@@ -68,7 +78,9 @@ jest.mock('./team_level_access_rules', () => {
                 <button
                     data-testid='clear-rule-button'
                     onClick={() => props.onRulesChange(true, '', false)}
-                >{'clear'}</button>
+                >
+                    {'clear'}
+                </button>
 
                 {/* Reproduces the real editor removing the only rule while its frozen
                     original is empty: it reports hasChanges=false even though the
@@ -76,38 +88,52 @@ jest.mock('./team_level_access_rules', () => {
                 <button
                     data-testid='remove-loaded-rule-button'
                     onClick={() => props.onRulesChange(false, '', false)}
-                >{'remove'}</button>
+                >
+                    {'remove'}
+                </button>
 
                 {/* Adds a custom rule WITHOUT enabling auto-add — the real editor's
                     behavior when you add an attribute row and leave the checkbox off. */}
                 <button
                     data-testid='add-rule-no-autoadd-button'
                     onClick={() => props.onRulesChange(true, 'user.attributes.Department == "Engineering"', false)}
-                >{'add-rule'}</button>
+                >
+                    {'add-rule'}
+                </button>
 
                 {/* Enables auto-add WITHOUT changing the expression — checking the box on
                     an already-loaded rule. Isolates the "auto-add newly enabled" trigger. */}
                 <button
                     data-testid='enable-autoadd-same-expr-button'
                     onClick={() => props.onRulesChange(true, props.initialExpression ?? '', true)}
-                >{'enable-autoadd'}</button>
+                >
+                    {'enable-autoadd'}
+                </button>
 
                 <button
                     data-testid='rules-invalid'
                     onClick={() => props.onValidityChange?.(false)}
-                >{'rules-invalid'}</button>
+                >
+                    {'rules-invalid'}
+                </button>
                 <button
                     data-testid='rules-valid'
                     onClick={() => props.onValidityChange?.(true)}
-                >{'rules-valid'}</button>
+                >
+                    {'rules-valid'}
+                </button>
                 <button
                     data-testid='set-cel-rule'
                     onClick={() => props.onRulesChange(true, '(user.attributes.Location == "US" || user.attributes.Location == "EU")', false)}
-                >{'set-cel-rule'}</button>
+                >
+                    {'set-cel-rule'}
+                </button>
                 <button
                     data-testid='set-session-rule'
                     onClick={() => props.onRulesChange(true, 'user.session.ip == "1.2.3.4"', false)}
-                >{'set-session-rule'}</button>
+                >
+                    {'set-session-rule'}
+                </button>
                 <span data-testid='has-masked'>{String(props.hasMaskedRows)}</span>
                 {props.syncFooter}
             </div>
@@ -118,7 +144,7 @@ jest.mock('./team_level_access_rules', () => {
 // Surface the footer's hasAbacPolicy gate without its network/polling internals.
 jest.mock('./team_membership_sync_footer', () => {
     return function MockTeamMembershipSyncFooter(props: any) {
-        return props.hasAbacPolicy ? <div data-testid='team-membership-sync-footer'/> : null;
+        return props.hasAbacPolicy ? <div data-testid='team-membership-sync-footer' /> : null;
     };
 });
 
@@ -127,11 +153,13 @@ jest.mock('utils/browser_history', () => ({
 }));
 
 describe('admin_console/team_channel_settings/team/TeamDetails', () => {
-    const groups = [TestHelper.getGroupMock({
-        id: '123',
-        display_name: 'DN',
-        member_count: 3,
-    })];
+    const groups = [
+        TestHelper.getGroupMock({
+            id: '123',
+            display_name: 'DN',
+            member_count: 3,
+        }),
+    ];
     const allGroups = {
         123: groups[0],
     };
@@ -192,7 +220,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, patchTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -205,10 +233,12 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
         await userEvent.click(screen.getByText('Save'));
 
         await waitFor(() => {
-            expect(patchTeam).toHaveBeenCalledWith(expect.objectContaining({
-                display_name: 'Renamed Team',
-                description: 'A new description',
-            }));
+            expect(patchTeam).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    display_name: 'Renamed Team',
+                    description: 'A new description',
+                }),
+            );
         });
     });
 
@@ -218,7 +248,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, patchTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -237,7 +267,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, patchTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -257,7 +287,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, patchTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -277,7 +307,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, patchTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -305,7 +335,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, setNavigationBlocked},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await userEvent.type(screen.getByLabelText('Team Name'), '!');
 
@@ -313,7 +343,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
     });
 
     test('resets the edited fields when a different team is loaded', () => {
-        const {rerender} = renderWithContext(<TeamDetails {...baseProps}/>);
+        const {rerender} = renderWithContext(<TeamDetails {...baseProps} />);
 
         expect(screen.getByLabelText('Team Name')).toHaveValue('team');
 
@@ -336,7 +366,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
     });
 
     test('does not reset edited fields when only totalGroups changes', async () => {
-        const {rerender} = renderWithContext(<TeamDetails {...baseProps}/>);
+        const {rerender} = renderWithContext(<TeamDetails {...baseProps} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -359,7 +389,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, patchTeam, deleteTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -374,9 +404,11 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
         await userEvent.click(screen.getByText('Archive'));
 
         await waitFor(() => {
-            expect(patchTeam).toHaveBeenCalledWith(expect.objectContaining({
-                display_name: 'Archived Team',
-            }));
+            expect(patchTeam).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    display_name: 'Archived Team',
+                }),
+            );
             expect(deleteTeam).toHaveBeenCalledWith('123');
         });
         expect(patchTeam.mock.invocationCallOrder[0]).toBeLessThan(deleteTeam.mock.invocationCallOrder[0]);
@@ -389,7 +421,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             ...baseProps,
             actions: {...baseProps.actions, patchTeam, deleteTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -416,7 +448,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: archivedTeam,
             actions: {...baseProps.actions, unarchiveTeam},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         const nameInput = screen.getByLabelText('Team Name');
         await userEvent.clear(nameInput);
@@ -432,7 +464,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
     });
 
     test('does not render the ABAC toggle when ABAC is unsupported', () => {
-        renderWithContext(<TeamDetails {...baseProps}/>);
+        renderWithContext(<TeamDetails {...baseProps} />);
         expect(screen.queryByText('Manage membership with attribute based membership policies')).not.toBeInTheDocument();
         expect(baseProps.actions.getTeamAccessControlPolicy).not.toHaveBeenCalled();
     });
@@ -444,7 +476,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             abacSupported: true,
             actions: {...baseProps.actions, getTeamAccessControlPolicy},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         expect(screen.getByText('Manage membership with attribute based membership policies')).toBeInTheDocument();
         await waitFor(() => {
@@ -458,7 +490,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             abacSupported: true,
             team: {...baseProps.team, group_constrained: true},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         expect(screen.getByText(/Group synced teams cannot use a membership policy/)).toBeInTheDocument();
         expect(screen.getByTestId('policy-enforce-toggle-button')).toBeDisabled();
@@ -477,7 +509,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Engineering Policy')).toBeInTheDocument();
@@ -495,7 +527,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 getTeamAccessControlPolicy: jest.fn().mockResolvedValue({data: {policy: null, enforced: true}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText(/No membership policy assigned/)).toBeInTheDocument();
@@ -515,7 +547,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Membership policies')).toBeInTheDocument();
@@ -543,7 +575,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam: jest.fn().mockResolvedValue({data: {}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Engineering Policy')).toBeInTheDocument();
@@ -600,7 +632,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam: jest.fn().mockResolvedValue({data: {}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => expect(screen.getByText('Engineering Policy')).toBeInTheDocument());
 
@@ -648,7 +680,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam: jest.fn().mockResolvedValue({data: {}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Engineering Policy')).toBeInTheDocument();
@@ -695,7 +727,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam: jest.fn().mockResolvedValue({data: {}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument();
@@ -742,7 +774,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam: jest.fn().mockResolvedValue({data: {}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument();
@@ -778,7 +810,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam: jest.fn().mockResolvedValue({data: {}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Engineering Policy')).toBeInTheDocument();
@@ -818,7 +850,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam: jest.fn().mockResolvedValue({data: {}}),
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Engineering Policy')).toBeInTheDocument();
@@ -850,7 +882,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -879,7 +911,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeChecked();
@@ -901,7 +933,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy, searchUsersForExpression, getTeamMembers},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -932,7 +964,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true, allow_open_invite: false},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy, getTeamStats},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -978,7 +1010,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 getTeamMembers,
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -993,9 +1025,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
 
         // The match query runs unscoped (exactly four args, no team id) so members
         // are counted correctly; the expression combines the team and parent rules.
-        expect(searchUsersForExpression).toHaveBeenCalledWith(
-            expect.stringContaining('user.attributes.Department == "Engineering"'), '', '', 1000,
-        );
+        expect(searchUsersForExpression).toHaveBeenCalledWith(expect.stringContaining('user.attributes.Department == "Engineering"'), '', '', 1000);
         expect(screen.getByText(/1 member does not currently meet the criteria/)).toBeInTheDocument();
         expect(screen.queryByText(/No current members meet the criteria/)).not.toBeInTheDocument();
     });
@@ -1020,9 +1050,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
         const searchUsersForExpression = jest.fn().mockResolvedValue({
             data: {users: page0.map((member) => ({id: member.user_id}))},
         });
-        const getTeamMembers = jest.fn().
-            mockResolvedValueOnce({data: page0}).
-            mockResolvedValueOnce({data: page1});
+        const getTeamMembers = jest.fn().mockResolvedValueOnce({data: page0}).mockResolvedValueOnce({data: page1});
 
         const props = {
             ...baseProps,
@@ -1036,7 +1064,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 getTeamMembers,
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -1085,7 +1113,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 getTeamMembers,
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -1127,7 +1155,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true},
             actions: {...baseProps.actions, getTeamAccessControlPolicy},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument();
@@ -1165,7 +1193,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true, allow_open_invite: false},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy, searchUsersForExpression, getTeamMembers},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -1202,7 +1230,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true, allow_open_invite: false},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, searchUsersForExpression, getTeamMembers},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument());
 
@@ -1229,7 +1257,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true, allow_open_invite: true}, // PUBLIC / advisory
             actions: {...baseProps.actions, getTeamAccessControlPolicy, searchUsersForExpression, getTeamMembers},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument());
 
@@ -1255,7 +1283,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true, allow_open_invite: false},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, searchUsersForExpression, getTeamMembers},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => expect(screen.getByTestId('team-level-access-rules')).toBeInTheDocument());
 
@@ -1287,7 +1315,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true, allow_open_invite: false},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy, searchUsersForExpression, getTeamMembers},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument());
 
@@ -1326,7 +1354,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true, allow_open_invite: false},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, searchUsersForExpression, getTeamMembers},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => expect(screen.getByTestId('enable-autoadd-same-expr-button')).toBeInTheDocument());
 
@@ -1363,7 +1391,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam,
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByTestId('auto-add-members-checkbox')).toBeInTheDocument();
@@ -1380,11 +1408,13 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
 
         // Auto-add rides along on the policy write rather than a second call.
         await waitFor(() => {
-            expect(saveTeamAccessPolicy).toHaveBeenCalledWith(expect.objectContaining({
-                id: '123',
-                imports: ['parent1'],
-                rules: [expect.objectContaining({metadata: {auto_add: 'always'}})],
-            }));
+            expect(saveTeamAccessPolicy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    id: '123',
+                    imports: ['parent1'],
+                    rules: [expect.objectContaining({metadata: {auto_add: 'always'}})],
+                }),
+            );
         });
         await waitFor(() => {
             expect(createAccessControlTeamSyncJob).toHaveBeenCalledWith({policy_id: '123'});
@@ -1412,7 +1442,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 patchTeam,
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Engineering Policy')).toBeInTheDocument();
@@ -1435,10 +1465,12 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
         // Only the team child is written, carrying the mode on its membership
         // rule; the parent policy is untouched.
         await waitFor(() => {
-            expect(saveTeamAccessPolicy).toHaveBeenCalledWith(expect.objectContaining({
-                id: '123',
-                rules: [{actions: ['membership'], expression: 'user.department == "Engineering"', metadata: {auto_add: 'always'}}],
-            }));
+            expect(saveTeamAccessPolicy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    id: '123',
+                    rules: [{actions: ['membership'], expression: 'user.department == "Engineering"', metadata: {auto_add: 'always'}}],
+                }),
+            );
         });
     });
 
@@ -1456,7 +1488,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
                 searchPolicies,
             },
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         // Enforce ABAC, then link a parent policy whose own active flag is true.
         await userEvent.click(screen.getByTestId('policy-enforce-toggle-button'));
@@ -1482,7 +1514,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             abacSupported: true,
             actions: {...baseProps.actions, getTeamAccessControlPolicy, searchPolicies},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         // Enforce ABAC and stage a policy link — nothing is persisted yet.
         await userEvent.click(screen.getByTestId('policy-enforce-toggle-button'));
@@ -1508,7 +1540,7 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             team: {...baseProps.team, policy_enforced: true},
             actions: {...baseProps.actions, getTeamAccessControlPolicy, getAccessControlPolicy},
         };
-        renderWithContext(<TeamDetails {...props}/>);
+        renderWithContext(<TeamDetails {...props} />);
 
         await waitFor(() => expect(screen.getByTestId('team-membership-sync-footer')).toBeInTheDocument());
     });
@@ -1600,10 +1632,12 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
             });
             expect(checkExpressionSpy).toHaveBeenCalledWith(celRule, undefined, '123', true);
             expect(actions.searchUsersForExpression).toHaveBeenCalledWith(celRule, '', '', 1000);
-            expect(actions.saveTeamAccessPolicy).toHaveBeenCalledWith(expect.objectContaining({
-                id: '123',
-                rules: [expect.objectContaining({expression: celRule})],
-            }));
+            expect(actions.saveTeamAccessPolicy).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    id: '123',
+                    rules: [expect.objectContaining({expression: celRule})],
+                }),
+            );
         });
 
         test('does not re-check an unchanged expression', async () => {
@@ -1619,9 +1653,15 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
 
         // The pre-check blocks resource attributes in the team rule, so these come from a parent.
         test.each([
-            ['app.pap.save_policy.team_resource_attributes', 'A linked membership policy references resource attributes, which team membership rules can\'t use.'],
-            ['app.pap.save_policy.resource_attributes_disabled', 'A linked membership policy references resource attributes, which team membership rules can\'t use.'],
-            ['model.access_policy.is_valid.session_attribute_on_membership.app_error', 'Team membership rules can\'t reference session attributes.'],
+            [
+                'app.pap.save_policy.team_resource_attributes',
+                "A linked membership policy references resource attributes, which team membership rules can't use.",
+            ],
+            [
+                'app.pap.save_policy.resource_attributes_disabled',
+                "A linked membership policy references resource attributes, which team membership rules can't use.",
+            ],
+            ['model.access_policy.is_valid.session_attribute_on_membership.app_error', "Team membership rules can't reference session attributes."],
             ['app.pap.save_policy.self_exclusion', 'You do not satisfy one or more conditions in this policy. Contact a System Admin for assistance.'],
             ['some.unknown.error', 'raw'],
         ])('maps team policy save error %s to friendly copy', async (serverErrorId, expectedText) => {
@@ -1695,11 +1735,14 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
 
         test('re-validates an expression edited while the check was in flight', async () => {
             let resolveCheck: (errors: CELExpressionError[]) => void = () => {};
-            checkExpressionSpy.
-                mockImplementationOnce(() => new Promise<CELExpressionError[]>((resolve) => {
-                    resolveCheck = resolve;
-                })).
-                mockResolvedValueOnce([{message: 'membership rules cannot reference session attributes: ip', line: 0, column: 0}]);
+            checkExpressionSpy
+                .mockImplementationOnce(
+                    () =>
+                        new Promise<CELExpressionError[]>((resolve) => {
+                            resolveCheck = resolve;
+                        }),
+                )
+                .mockResolvedValueOnce([{message: 'membership rules cannot reference session attributes: ip', line: 0, column: 0}]);
             const actions = renderEnforced();
             await screen.findByTestId('team-level-access-rules');
 
@@ -1716,9 +1759,12 @@ describe('admin_console/team_channel_settings/team/TeamDetails', () => {
 
         test('ignores a second save while the expression check is in flight', async () => {
             let resolveCheck: (errors: CELExpressionError[]) => void = () => {};
-            checkExpressionSpy.mockImplementation(() => new Promise<CELExpressionError[]>((resolve) => {
-                resolveCheck = resolve;
-            }));
+            checkExpressionSpy.mockImplementation(
+                () =>
+                    new Promise<CELExpressionError[]>((resolve) => {
+                        resolveCheck = resolve;
+                    }),
+            );
             renderEnforced();
             await screen.findByTestId('team-level-access-rules');
 

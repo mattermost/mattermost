@@ -40,10 +40,8 @@ const CompanyInfoDisplay: React.FC = () => {
         body = (
             <div className='CompanyInfoDisplay__companyInfo'>
                 <div className='CompanyInfoDisplay__companyInfo-text'>
-                    <div className='CompanyInfoDisplay__companyInfo-name'>
-                        {companyInfo?.name}
-                    </div>
-                    {Boolean(companyInfo.num_employees) &&
+                    <div className='CompanyInfoDisplay__companyInfo-name'>{companyInfo?.name}</div>
+                    {Boolean(companyInfo.num_employees) && (
                         <div className='CompanyInfoDisplay__companyInfo-numEmployees'>
                             <FormattedMessage
                                 id='admin.billing.company_info.employees'
@@ -51,7 +49,7 @@ const CompanyInfoDisplay: React.FC = () => {
                                 values={{employees: companyInfo.num_employees}}
                             />
                         </div>
-                    }
+                    )}
                     <div className='CompanyInfoDisplay__companyInfo-addressTitle'>
                         <FormattedMessage
                             id='admin.billing.company_info.companyAddress'
@@ -79,19 +77,17 @@ const CompanyInfoDisplay: React.FC = () => {
                             defaultMessage='Company Details'
                         />
                     </div>
-                    {isCompanyBillingFilled &&
+                    {isCompanyBillingFilled && (
                         <div className='CompanyInfoDisplay__headerText-bottom'>
                             <FormattedMessage
                                 id='admin.billing.company_info_display.detailsProvided'
                                 defaultMessage='Your company name and address'
                             />
                         </div>
-                    }
+                    )}
                 </div>
             </div>
-            <div className='CompanyInfoDisplay__body'>
-                {body}
-            </div>
+            <div className='CompanyInfoDisplay__body'>{body}</div>
         </div>
     );
 };

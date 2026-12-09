@@ -27,14 +27,14 @@ export default function useCWSAvailabilityCheck(): CSWAvailabilityCheckTypes {
 
     // Convert the string to the enum value
     switch (cwsAvailability) {
-    case 'available':
-        return CSWAvailabilityCheckTypes.Available;
-    case 'unavailable':
-        return CSWAvailabilityCheckTypes.Unavailable;
-    case 'not_applicable':
-        return CSWAvailabilityCheckTypes.NotApplicable;
-    case 'pending':
-    default:
-        return CSWAvailabilityCheckTypes.Pending;
+        case 'available':
+            return CSWAvailabilityCheckTypes.Available;
+        case 'unavailable':
+            return CSWAvailabilityCheckTypes.Unavailable;
+        case 'not_applicable':
+            return CSWAvailabilityCheckTypes.NotApplicable;
+        case 'pending':
+        default:
+            return CSWAvailabilityCheckTypes.Pending;
     }
 }

@@ -4,7 +4,14 @@
 import {useMemo} from 'react';
 import {useDispatch} from 'react-redux';
 
-import type {AccessControlVisualAST, AccessControlTestResult, AccessControlPolicy, AccessControlPolicyActiveUpdate, PolicySimulationResponse, PolicySimulationByUsersParams} from '@mattermost/types/access_control';
+import type {
+    AccessControlVisualAST,
+    AccessControlTestResult,
+    AccessControlPolicy,
+    AccessControlPolicyActiveUpdate,
+    PolicySimulationResponse,
+    PolicySimulationByUsersParams,
+} from '@mattermost/types/access_control';
 import type {ChannelMembership} from '@mattermost/types/channels';
 import type {JobTypeBase} from '@mattermost/types/jobs';
 import type {UserPropertyField} from '@mattermost/types/properties_user';
@@ -56,62 +63,67 @@ export interface ChannelAccessControlActions {
 export const useChannelAccessControlActions = (channelId?: string, teamId?: string): ChannelAccessControlActions => {
     const dispatch = useDispatch();
 
-    return useMemo(() => ({
-        getAccessControlFields: (after: string, limit: number, includeResourceFields?: boolean) => {
-            return dispatch(getAccessControlFields(after, limit, channelId, teamId, includeResourceFields));
-        },
+    return useMemo(
+        () => ({
+            getAccessControlFields: (after: string, limit: number, includeResourceFields?: boolean) => {
+                return dispatch(getAccessControlFields(after, limit, channelId, teamId, includeResourceFields));
+            },
 
-        getVisualAST: (expression: string) => {
-            return dispatch(getVisualAST(expression, channelId, teamId));
-        },
+            getVisualAST: (expression: string) => {
+                return dispatch(getVisualAST(expression, channelId, teamId));
+            },
 
-        searchUsers: (expression: string, term: string, after: string, limit: number, channelIdOverride?: string) => {
-            // A channel picked in the test modal (for a resource.attributes.* rule
-            // in an editor with no channel scope of its own) takes precedence over
-            // the hook's scoped channel.
-            return dispatch(searchUsersForExpression(expression, term, after, limit, channelIdOverride ?? channelId, teamId));
-        },
+            searchUsers: (expression: string, term: string, after: string, limit: number, channelIdOverride?: string) => {
+                // A channel picked in the test modal (for a resource.attributes.* rule
+                // in an editor with no channel scope of its own) takes precedence over
+                // the hook's scoped channel.
+                return dispatch(searchUsersForExpression(expression, term, after, limit, channelIdOverride ?? channelId, teamId));
+            },
 
-        getChannelPolicy: (channelId: string) => {
-            return dispatch(getAccessControlPolicy(channelId));
-        },
+            getChannelPolicy: (channelId: string) => {
+                return dispatch(getAccessControlPolicy(channelId));
+            },
 
-        saveChannelPolicy: (policy: AccessControlPolicy) => {
-            return dispatch(createAccessControlPolicy(policy, teamId));
-        },
+            saveChannelPolicy: (policy: AccessControlPolicy) => {
+                return dispatch(createAccessControlPolicy(policy, teamId));
+            },
 
-        deleteChannelPolicy: (policyId: string) => {
-            return dispatch(deleteAccessControlPolicy(policyId, teamId));
-        },
+            deleteChannelPolicy: (policyId: string) => {
+                return dispatch(deleteAccessControlPolicy(policyId, teamId));
+            },
 
-        getChannelMembers: (channelId: string, page = 0, perPage = 200) => {
-            return dispatch(getChannelMembers(channelId, page, perPage));
-        },
+            getChannelMembers: (channelId: string, page = 0, perPage = 200) => {
+                return dispatch(getChannelMembers(channelId, page, perPage));
+            },
 
-        createJob: (job: JobTypeBase & {data: any}) => {
-            return dispatch(createJob(job));
-        },
+            createJob: (job: JobTypeBase & {data: any}) => {
+                return dispatch(createJob(job));
+            },
 
-        validateExpressionAgainstRequester: (expression: string) => {
-            return dispatch(validateExpressionAgainstRequester(expression, channelId, teamId));
-        },
+            validateExpressionAgainstRequester: (expression: string) => {
+                return dispatch(validateExpressionAgainstRequester(expression, channelId, teamId));
+            },
 
-        createAccessControlSyncJob: (jobData: {policy_id?: string; team_id?: string}) => {
-            return dispatch(createAccessControlSyncJob(jobData));
-        },
+            createAccessControlSyncJob: (jobData: {policy_id?: string; team_id?: string}) => {
+                return dispatch(createAccessControlSyncJob(jobData));
+            },
 
-        updateAccessControlPoliciesActive: (statuses: AccessControlPolicyActiveUpdate[]) => {
-            return dispatch(updateAccessControlPoliciesActive(statuses, teamId));
-        },
+            updateAccessControlPoliciesActive: (statuses: AccessControlPolicyActiveUpdate[]) => {
+                return dispatch(updateAccessControlPoliciesActive(statuses, teamId));
+            },
 
-        simulatePolicyForUsers: (params: Omit<PolicySimulationByUsersParams, 'channel_id' | 'team_id'>) => {
-            return dispatch(simulatePolicyForUsers({
-                ...params,
-                channel_id: channelId,
-                team_id: teamId,
-            }));
-        },
-    }), [dispatch, channelId, teamId]);
+            simulatePolicyForUsers: (params: Omit<PolicySimulationByUsersParams, 'channel_id' | 'team_id'>) => {
+                return dispatch(
+                    simulatePolicyForUsers({
+                        ...params,
+                        channel_id: channelId,
+                        team_id: teamId,
+                    }),
+                );
+            },
+        }),
+        [dispatch, channelId, teamId],
+    );
 };
 
 export default useChannelAccessControlActions;

@@ -19,12 +19,10 @@ import List from './channel_list';
 
 const compareByDisplayName = (a: {display_name: string}, b: {display_name: string}) => a.display_name.localeCompare(b.display_name);
 
-const getSortedListOfChannels = createSelector(
-    'getSortedListOfChannels',
-    getAllChannels,
-    (teams) => Object.values(teams).
-        filter((c) => (c.type === Constants.OPEN_CHANNEL || c.type === Constants.PRIVATE_CHANNEL)).
-        sort(compareByDisplayName),
+const getSortedListOfChannels = createSelector('getSortedListOfChannels', getAllChannels, (teams) =>
+    Object.values(teams)
+        .filter((c) => c.type === Constants.OPEN_CHANNEL || c.type === Constants.PRIVATE_CHANNEL)
+        .sort(compareByDisplayName),
 );
 
 function mapStateToProps(state: GlobalState) {
@@ -36,10 +34,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getData,
-            searchAllChannels,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getData,
+                searchAllChannels,
+            },
+            dispatch,
+        ),
     };
 }
 

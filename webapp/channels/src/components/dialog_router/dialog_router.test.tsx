@@ -50,9 +50,7 @@ describe('components/dialog_router/DialogRouter', () => {
 
     describe('Component Selection Logic', () => {
         test('should render InteractiveDialogAdapter when URL is present', () => {
-            const {getByTestId} = render(
-                <DialogRouter {...baseProps}/>,
-            );
+            const {getByTestId} = render(<DialogRouter {...baseProps} />);
 
             expect(getByTestId('interactive-dialog-adapter')).toBeInTheDocument();
             expect(getByTestId('adapter-title')).toHaveTextContent('Test Dialog');
@@ -68,9 +66,7 @@ describe('components/dialog_router/DialogRouter', () => {
 
             const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-            const {container} = render(
-                <DialogRouter {...propsWithoutUrl}/>,
-            );
+            const {container} = render(<DialogRouter {...propsWithoutUrl} />);
 
             expect(container.firstChild).toBeNull();
             expect(consoleSpy).toHaveBeenCalledWith('Interactive dialog missing URL - this is a configuration error');
@@ -93,7 +89,7 @@ describe('components/dialog_router/DialogRouter', () => {
                 callbackId: 'callback-a',
             };
 
-            const {getByTestId} = render(<DialogRouter {...propsA}/>);
+            const {getByTestId} = render(<DialogRouter {...propsA} />);
 
             expect(getByTestId('adapter-url')).toHaveTextContent('http://dialog-a.example.com');
             expect(getByTestId('adapter-title')).toHaveTextContent('Dialog A');
@@ -108,7 +104,7 @@ describe('components/dialog_router/DialogRouter', () => {
                 callbackId: 'callback-a',
             };
 
-            const {getByTestId, rerender} = render(<DialogRouter {...propsA}/>);
+            const {getByTestId, rerender} = render(<DialogRouter {...propsA} />);
 
             expect(getByTestId('adapter-url')).toHaveTextContent('http://dialog-a.example.com');
 
@@ -119,7 +115,7 @@ describe('components/dialog_router/DialogRouter', () => {
                 callbackId: 'callback-b',
             };
 
-            rerender(<DialogRouter {...propsB}/>);
+            rerender(<DialogRouter {...propsB} />);
 
             expect(getByTestId('adapter-url')).toHaveTextContent('http://dialog-b.example.com');
             expect(getByTestId('adapter-title')).toHaveTextContent('Dialog B');
@@ -133,12 +129,10 @@ describe('components/dialog_router/DialogRouter', () => {
                 url: undefined,
             };
 
-            const {container} = render(<DialogRouter {...propsNoUrl}/>);
+            const {container} = render(<DialogRouter {...propsNoUrl} />);
 
             expect(container.firstChild).toBeNull();
-            expect(console.error).toHaveBeenCalledWith(
-                'Interactive dialog missing URL - this is a configuration error',
-            );
+            expect(console.error).toHaveBeenCalledWith('Interactive dialog missing URL - this is a configuration error');
         });
     });
 });

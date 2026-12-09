@@ -59,7 +59,7 @@ const PreviewModalContent: React.FC<Props> = ({content}) => {
                         onPause={handleVideoPause}
                         onPlay={() => setIsPlaying(true)}
                     >
-                        <track kind='captions'/>
+                        <track kind='captions' />
                     </video>
                     {!isPlaying && (
                         <button
@@ -94,7 +94,13 @@ const PreviewModalContent: React.FC<Props> = ({content}) => {
         }
 
         // Handle images
-        if (content.videoUrl.endsWith('.jpg') || content.videoUrl.endsWith('.jpeg') || content.videoUrl.endsWith('.png') || content.videoUrl.endsWith('.gif') || content.videoUrl.endsWith('.webp')) {
+        if (
+            content.videoUrl.endsWith('.jpg') ||
+            content.videoUrl.endsWith('.jpeg') ||
+            content.videoUrl.endsWith('.png') ||
+            content.videoUrl.endsWith('.gif') ||
+            content.videoUrl.endsWith('.webp')
+        ) {
             return (
                 <img
                     src={content.videoUrl}
@@ -116,19 +122,13 @@ const PreviewModalContent: React.FC<Props> = ({content}) => {
         <div className='preview-modal-content'>
             {content.skuLabel && content.skuLabel.defaultMessage && (
                 <div className='preview-modal-content__sku-label'>
-                    <MattermostLogo className='preview-modal-content__sku-label-logo'/>
+                    <MattermostLogo className='preview-modal-content__sku-label-logo' />
                     <span>{intl.formatMessage(content.skuLabel)}</span>
                 </div>
             )}
             <h2 className='preview-modal-content__title'>{intl.formatMessage(content.title)}</h2>
-            <div className='preview-modal-content__subtitle'>
-                {intl.formatMessage(content.subtitle)}
-            </div>
-            {content.videoUrl && (
-                <div className='preview-modal-content__media-container'>
-                    {renderVideoContent()}
-                </div>
-            )}
+            <div className='preview-modal-content__subtitle'>{intl.formatMessage(content.subtitle)}</div>
+            {content.videoUrl && <div className='preview-modal-content__media-container'>{renderVideoContent()}</div>}
         </div>
     );
 };

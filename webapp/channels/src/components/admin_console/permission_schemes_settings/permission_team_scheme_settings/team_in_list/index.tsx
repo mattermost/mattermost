@@ -20,9 +20,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadTeamStats,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadTeamStats,
+            },
+            dispatch,
+        ),
     };
 }
 

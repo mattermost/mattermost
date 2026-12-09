@@ -87,9 +87,7 @@ describe('openInteractiveDialog', () => {
             openInteractiveDialog(sampleDialog);
 
             expect(mockOpenModal).toHaveBeenCalledTimes(1);
-            expect(mockStore.dispatch).toHaveBeenCalledWith(
-                expect.objectContaining({type: 'OPEN_MODAL'}),
-            );
+            expect(mockStore.dispatch).toHaveBeenCalledWith(expect.objectContaining({type: 'OPEN_MODAL'}));
         });
 
         it('dispatches RECEIVED_DIALOG before openModal', () => {
@@ -199,10 +197,7 @@ describe('openInteractiveDialog', () => {
 
     describe('BELOW the cap (2 dialogs open)', () => {
         beforeEach(() => {
-            const twoOpenIds = [
-                `${ModalIdentifiers.INTERACTIVE_DIALOG}_t1`,
-                `${ModalIdentifiers.INTERACTIVE_DIALOG}_t2`,
-            ];
+            const twoOpenIds = [`${ModalIdentifiers.INTERACTIVE_DIALOG}_t1`, `${ModalIdentifiers.INTERACTIVE_DIALOG}_t2`];
             mockStore.getState.mockReturnValue(makeState(twoOpenIds));
         });
 
@@ -236,17 +231,13 @@ describe('store.subscribe callback', () => {
     it('returns early without dispatching openModal when currentTriggerId === previousTriggerId', () => {
         // First call: advance previousTriggerId from '' to triggerId-A.
         const triggerIdA = nextId();
-        mockStore.getState.mockReturnValue(
-            makeState([], triggerIdA, {[triggerIdA]: {trigger_id: triggerIdA, dialog: {}}}),
-        );
+        mockStore.getState.mockReturnValue(makeState([], triggerIdA, {[triggerIdA]: {trigger_id: triggerIdA, dialog: {}}}));
         subscribeCallback(); // previousTriggerId is now triggerIdA
 
         jest.clearAllMocks(); // reset dispatch / openModal call counts
 
         // Second call with the SAME triggerId — should return early.
-        mockStore.getState.mockReturnValue(
-            makeState([], triggerIdA, {[triggerIdA]: {trigger_id: triggerIdA, dialog: {}}}),
-        );
+        mockStore.getState.mockReturnValue(makeState([], triggerIdA, {[triggerIdA]: {trigger_id: triggerIdA, dialog: {}}}));
         subscribeCallback();
 
         expect(mockStore.dispatch).not.toHaveBeenCalled();
@@ -266,9 +257,7 @@ describe('store.subscribe callback', () => {
 
     it('dispatches openModal with the composite modalId when triggerId changed and dialog is in map and count is under cap', () => {
         const triggerId = nextId();
-        mockStore.getState.mockReturnValue(
-            makeState([], triggerId, {[triggerId]: {trigger_id: triggerId, dialog: {}}}),
-        );
+        mockStore.getState.mockReturnValue(makeState([], triggerId, {[triggerId]: {trigger_id: triggerId, dialog: {}}}));
         subscribeCallback();
 
         expect(mockOpenModal).toHaveBeenCalledTimes(1);
@@ -277,16 +266,12 @@ describe('store.subscribe callback', () => {
                 modalId: `${ModalIdentifiers.INTERACTIVE_DIALOG}_${triggerId}`,
             }),
         );
-        expect(mockStore.dispatch).toHaveBeenCalledWith(
-            expect.objectContaining({type: 'OPEN_MODAL'}),
-        );
+        expect(mockStore.dispatch).toHaveBeenCalledWith(expect.objectContaining({type: 'OPEN_MODAL'}));
     });
 
     it('passes triggerId and onExited in dialogProps', () => {
         const triggerId = nextId();
-        mockStore.getState.mockReturnValue(
-            makeState([], triggerId, {[triggerId]: {trigger_id: triggerId, dialog: {}}}),
-        );
+        mockStore.getState.mockReturnValue(makeState([], triggerId, {[triggerId]: {trigger_id: triggerId, dialog: {}}}));
         subscribeCallback();
 
         expect(mockOpenModal).toHaveBeenCalledWith(
@@ -315,9 +300,7 @@ describe('store.subscribe callback', () => {
                 `${ModalIdentifiers.INTERACTIVE_DIALOG}_cap2`,
                 `${ModalIdentifiers.INTERACTIVE_DIALOG}_cap3`,
             ];
-            mockStore.getState.mockReturnValue(
-                makeState(atCapIds, triggerId, {[triggerId]: {trigger_id: triggerId, dialog: {}}}),
-            );
+            mockStore.getState.mockReturnValue(makeState(atCapIds, triggerId, {[triggerId]: {trigger_id: triggerId, dialog: {}}}));
             subscribeCallback();
 
             expect(mockOpenModal).not.toHaveBeenCalled();

@@ -49,7 +49,10 @@ const GlobalThreads = () => {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
 
-    const {url, params: {threadIdentifier}} = useRouteMatch<{threadIdentifier?: string}>();
+    const {
+        url,
+        params: {threadIdentifier},
+    } = useRouteMatch<{threadIdentifier?: string}>();
     const [filter, setFilter] = useGlobalState(ThreadFilter.none, FILTER_STORAGE_KEY);
     const {currentTeamId, currentUserId, clear} = useThreadRouting();
 
@@ -64,12 +67,7 @@ const GlobalThreads = () => {
 
     useEffect(() => {
         // If RHS is not any one of the below then suppress it when navigating to global threads
-        if (!(
-            rhsState === RHSStates.MENTION ||
-            rhsState === RHSStates.SEARCH ||
-            rhsState === RHSStates.FLAG ||
-            rhsState === RHSStates.PLUGIN)
-        ) {
+        if (!(rhsState === RHSStates.MENTION || rhsState === RHSStates.SEARCH || rhsState === RHSStates.FLAG || rhsState === RHSStates.PLUGIN)) {
             dispatch(suppressRHS);
         }
 
@@ -167,18 +165,19 @@ const GlobalThreads = () => {
             {isLoading || isEmptyList ? (
                 <div className='no-results__holder'>
                     {isLoading ? (
-                        <LoadingScreen/>
+                        <LoadingScreen />
                     ) : (
                         <NoResultsIndicator
                             expanded={true}
-                            iconGraphic={<ThreadsEmptyIllustration/>}
+                            iconGraphic={<ThreadsEmptyIllustration />}
                             title={formatMessage({
                                 id: 'globalThreads.noThreads.title',
                                 defaultMessage: 'No followed threads yet',
                             })}
                             subtitle={formatMessage({
                                 id: 'globalThreads.noThreads.subtitle',
-                                defaultMessage: 'Any threads you are mentioned in or have participated in will show here along with any threads you have followed.',
+                                defaultMessage:
+                                    'Any threads you are mentioned in or have participated in will show here along with any threads you have followed.',
                             })}
                         />
                     )}
@@ -194,9 +193,7 @@ const GlobalThreads = () => {
                         unreadIds={unreadThreadIds}
                     />
                     {selectedThread && selectedPost ? (
-                        <ThreadPane
-                            thread={selectedThread}
-                        >
+                        <ThreadPane thread={selectedThread}>
                             <ThreadViewer
                                 rootPostId={selectedThread.id}
                                 useRelativeTimestamp={true}
@@ -206,26 +203,33 @@ const GlobalThreads = () => {
                     ) : (
                         <NoResultsIndicator
                             expanded={true}
-                            iconGraphic={<ThreadsEmptyIllustration/>}
-                            title={formatMessage({
-                                id: 'globalThreads.threadPane.unselectedTitle',
-                                defaultMessage: '{numUnread, plural, =0 {Looks like you’re all caught up} other {Catch up on your threads}}',
-                            }, {numUnread})}
-                            subtitle={formatMessage({
-                                id: 'globalThreads.threadPane.unreadMessageLink',
-                                defaultMessage: 'You have {numUnread, plural, =0 {no unread threads} =1 {<link>{numUnread} thread</link>} other {<link>{numUnread} threads</link>}} {numUnread, plural, =0 {} other {with unread messages}}',
-                            }, {
-                                numUnread,
-                                link: (chunks) => (
-                                    <Link
-                                        key='single'
-                                        to={unreadThreadIds.length ? `${url}/${unreadThreadIds[0]}` : url}
-                                        onClick={handleSelectUnread}
-                                    >
-                                        {chunks}
-                                    </Link>
-                                ),
-                            })}
+                            iconGraphic={<ThreadsEmptyIllustration />}
+                            title={formatMessage(
+                                {
+                                    id: 'globalThreads.threadPane.unselectedTitle',
+                                    defaultMessage: '{numUnread, plural, =0 {Looks like you’re all caught up} other {Catch up on your threads}}',
+                                },
+                                {numUnread},
+                            )}
+                            subtitle={formatMessage(
+                                {
+                                    id: 'globalThreads.threadPane.unreadMessageLink',
+                                    defaultMessage:
+                                        'You have {numUnread, plural, =0 {no unread threads} =1 {<link>{numUnread} thread</link>} other {<link>{numUnread} threads</link>}} {numUnread, plural, =0 {} other {with unread messages}}',
+                                },
+                                {
+                                    numUnread,
+                                    link: (chunks) => (
+                                        <Link
+                                            key='single'
+                                            to={unreadThreadIds.length ? `${url}/${unreadThreadIds[0]}` : url}
+                                            onClick={handleSelectUnread}
+                                        >
+                                            {chunks}
+                                        </Link>
+                                    ),
+                                },
+                            )}
                         />
                     )}
                 </>

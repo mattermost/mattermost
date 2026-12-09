@@ -11,24 +11,14 @@ function getFindingsByFingerprint(state: GlobalState) {
     return state.entities.health.findings;
 }
 
-const getSortedFindings = createSelector(
-    'getSortedFindings',
-    getFindingsByFingerprint,
-    (findings): HealthFinding[] => Object.values(findings).sort(compareHealthFindings),
+const getSortedFindings = createSelector('getSortedFindings', getFindingsByFingerprint, (findings): HealthFinding[] =>
+    Object.values(findings).sort(compareHealthFindings),
 );
 
 // Every unmuted finding, sorted for display; tab filtering and grouping happen over this list.
-export const getFindings = createSelector(
-    'getFindings',
-    getSortedFindings,
-    (findings) => findings.filter((finding) => !isHealthFindingMuted(finding)),
-);
+export const getFindings = createSelector('getFindings', getSortedFindings, (findings) => findings.filter((finding) => !isHealthFindingMuted(finding)));
 
-export const getMutedFindings = createSelector(
-    'getMutedFindings',
-    getSortedFindings,
-    (findings) => findings.filter(isHealthFindingMuted),
-);
+export const getMutedFindings = createSelector('getMutedFindings', getSortedFindings, (findings) => findings.filter(isHealthFindingMuted));
 
 export function getLastEvaluatedAt(state: GlobalState) {
     return state.entities.health.evaluatedAt;

@@ -69,17 +69,19 @@ describe('EntityRhs', () => {
             title: 'Log4Shell',
             summary: 'Critical remote code execution',
             rows: [{label: 'Severity', value: 'Critical'}],
-            related: [{
-                label: 'CWE',
-                text: 'CWE-502',
-                type_id: 'com.mattermost.cyberlens:cwe',
-                value: 'CWE-502',
-            }],
+            related: [
+                {
+                    label: 'CWE',
+                    text: 'CWE-502',
+                    type_id: 'com.mattermost.cyberlens:cwe',
+                    value: 'CWE-502',
+                },
+            ],
         } as any);
     });
 
     it('calls closeEntity when X is clicked so the covered thread can be restored', async () => {
-        renderWithContext(<EntityRhs/>, baseState as any);
+        renderWithContext(<EntityRhs />, baseState as any);
 
         await screen.findByTestId('entity-rhs');
         await userEvent.click(screen.getByLabelText('Close'));
@@ -88,7 +90,7 @@ describe('EntityRhs', () => {
     });
 
     it('calls closeEntity when root Back is clicked', async () => {
-        renderWithContext(<EntityRhs/>, baseState as any);
+        renderWithContext(<EntityRhs />, baseState as any);
 
         await screen.findByTestId('entity-rhs');
         await userEvent.click(screen.getByLabelText('Back'));
@@ -97,20 +99,22 @@ describe('EntityRhs', () => {
     });
 
     it('pops the related trail on Back without closing the entity RHS', async () => {
-        getEntityCard.
-            mockResolvedValueOnce({
+        getEntityCard
+            .mockResolvedValueOnce({
                 type_id: 'com.mattermost.cyberlens:cve',
                 value: 'CVE-2021-44228',
                 title: 'Log4Shell',
                 summary: 'Critical remote code execution',
-                related: [{
-                    label: 'CWE',
-                    text: 'CWE-502',
-                    type_id: 'com.mattermost.cyberlens:cwe',
-                    value: 'CWE-502',
-                }],
-            } as any).
-            mockResolvedValueOnce({
+                related: [
+                    {
+                        label: 'CWE',
+                        text: 'CWE-502',
+                        type_id: 'com.mattermost.cyberlens:cwe',
+                        value: 'CWE-502',
+                    },
+                ],
+            } as any)
+            .mockResolvedValueOnce({
                 type_id: 'com.mattermost.cyberlens:cwe',
                 value: 'CWE-502',
                 title: 'Deserialization',
@@ -118,7 +122,7 @@ describe('EntityRhs', () => {
                 rows: [{label: 'Name', value: 'Deserialization of Untrusted Data'}],
             } as any);
 
-        renderWithContext(<EntityRhs/>, baseState as any);
+        renderWithContext(<EntityRhs />, baseState as any);
 
         await screen.findByText('Log4Shell');
         await userEvent.click(screen.getByRole('button', {name: /CWE-502/i}));
@@ -131,27 +135,29 @@ describe('EntityRhs', () => {
     });
 
     it('closes the whole entity stack on X even after a related hop', async () => {
-        getEntityCard.
-            mockResolvedValueOnce({
+        getEntityCard
+            .mockResolvedValueOnce({
                 type_id: 'com.mattermost.cyberlens:cve',
                 value: 'CVE-2021-44228',
                 title: 'Log4Shell',
                 summary: 'Critical remote code execution',
-                related: [{
-                    label: 'CWE',
-                    text: 'CWE-502',
-                    type_id: 'com.mattermost.cyberlens:cwe',
-                    value: 'CWE-502',
-                }],
-            } as any).
-            mockResolvedValueOnce({
+                related: [
+                    {
+                        label: 'CWE',
+                        text: 'CWE-502',
+                        type_id: 'com.mattermost.cyberlens:cwe',
+                        value: 'CWE-502',
+                    },
+                ],
+            } as any)
+            .mockResolvedValueOnce({
                 type_id: 'com.mattermost.cyberlens:cwe',
                 value: 'CWE-502',
                 title: 'Deserialization',
                 summary: 'A related weakness',
             } as any);
 
-        renderWithContext(<EntityRhs/>, baseState as any);
+        renderWithContext(<EntityRhs />, baseState as any);
 
         await screen.findByText('Log4Shell');
         await userEvent.click(screen.getByRole('button', {name: /CWE-502/i}));

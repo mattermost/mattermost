@@ -11,9 +11,12 @@ import ChannelIdentifierRouter from './channel_identifier_router';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            onChannelByIdentifierEnter,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                onChannelByIdentifierEnter,
+            },
+            dispatch,
+        ),
     };
 }
 

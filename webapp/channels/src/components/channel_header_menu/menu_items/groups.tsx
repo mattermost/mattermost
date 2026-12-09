@@ -45,7 +45,7 @@ const Groups = ({channel, ...rest}: Props): JSX.Element => {
         <>
             <Menu.Item
                 id='channelAddGroups'
-                leadingElement={<AccountMultiplePlusOutlineIcon size='18px'/>}
+                leadingElement={<AccountMultiplePlusOutlineIcon size='18px' />}
                 onClick={handleAddGroups}
                 labels={
                     <FormattedMessage
@@ -57,7 +57,7 @@ const Groups = ({channel, ...rest}: Props): JSX.Element => {
             />
             <Menu.Item
                 id='channelManageGroups'
-                leadingElement={<AccountMultipleOutlineIcon size='18px'/>}
+                leadingElement={<AccountMultipleOutlineIcon size='18px' />}
                 onClick={handleManageGroups}
                 labels={
                     <FormattedMessage

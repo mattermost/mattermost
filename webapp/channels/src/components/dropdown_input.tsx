@@ -75,7 +75,7 @@ const IndicatorsContainer = (props: any) => {
     return (
         <div className='DropdownInput__indicatorsContainer'>
             <components.IndicatorsContainer {...props}>
-                <i className='icon icon-chevron-down'/>
+                <i className='icon icon-chevron-down' />
             </components.IndicatorsContainer>
         </div>
     );
@@ -84,7 +84,7 @@ const IndicatorsContainer = (props: any) => {
 const Control = (props: any) => {
     return (
         <div className='DropdownInput__controlContainer'>
-            <components.Control {...props}/>
+            <components.Control {...props} />
         </div>
     );
 };
@@ -97,7 +97,7 @@ const Option = (props: any) => {
                 focused: props.isFocused,
             })}
         >
-            <components.Option {...props}/>
+            <components.Option {...props} />
         </div>
     );
 };
@@ -130,10 +130,13 @@ const DropdownInput = <T extends ValueType>(props: Props<T>) => {
     const [customInputLabel, setCustomInputLabel] = useState<CustomMessageInputType>(null);
     const ownValue = useRef<T>(undefined);
 
-    const ownOnChange = useCallback((value: T, action: ActionMeta<T>) => {
-        ownValue.current = value;
-        onChange(value, action);
-    }, [onChange]);
+    const ownOnChange = useCallback(
+        (value: T, action: ActionMeta<T>) => {
+            ownValue.current = value;
+            onChange(value, action);
+        },
+        [onChange],
+    );
 
     const validateInput = useCallback(() => {
         if (!required || (ownValue.current !== null && ownValue.current)) {
@@ -145,14 +148,17 @@ const DropdownInput = <T extends ValueType>(props: Props<T>) => {
         setCustomInputLabel({type: ItemStatus.ERROR, value: validationErrorMsg});
     }, [required, formatMessage]);
 
-    const onInputBlur = useCallback((event: React.FocusEvent<HTMLInputElement>) => {
-        setFocused(false);
-        validateInput();
+    const onInputBlur = useCallback(
+        (event: React.FocusEvent<HTMLInputElement>) => {
+            setFocused(false);
+            validateInput();
 
-        if (otherProps.onBlur) {
-            otherProps.onBlur(event);
-        }
-    }, [otherProps.onBlur, validateInput]);
+            if (otherProps.onBlur) {
+                otherProps.onBlur(event);
+            }
+        },
+        [otherProps.onBlur, validateInput],
+    );
 
     const showLegend = Boolean(focused || value);
     const isError = error || customInputLabel?.type === 'error';
@@ -168,9 +174,7 @@ const DropdownInput = <T extends ValueType>(props: Props<T>) => {
                     Input_fieldset___legend: showLegend,
                 })}
             >
-                <legend className={classNames('Input_legend', {Input_legend___focus: showLegend})}>
-                    {showLegend ? (legend || placeholder) : null}
-                </legend>
+                <legend className={classNames('Input_legend', {Input_legend___focus: showLegend})}>{showLegend ? legend || placeholder : null}</legend>
                 <div
                     className='Input_wrapper'
                     onFocus={onInputFocus}

@@ -24,11 +24,7 @@ type Props = {
     children: React.ReactNode;
 };
 
-const SystemPermissionGate = ({
-    invert = false,
-    permissions,
-    children,
-}: Props) => {
+const SystemPermissionGate = ({invert = false, permissions, children}: Props) => {
     const hasPermission = useSelector((state: GlobalState) => {
         for (const permission of permissions) {
             if (haveISystemPermission(state, {permission})) {

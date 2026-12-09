@@ -125,13 +125,59 @@ export default class ChannelIntroMessage extends React.PureComponent<Props> {
         if (channel.type === Constants.DM_CHANNEL) {
             return createDMIntroMessage(channel, centeredIntro, currentUser, isFavorite, isMobileView, this.toggleFavorite, teammate, teammateName);
         } else if (channel.type === Constants.GM_CHANNEL) {
-            return createGMIntroMessage(channel, centeredIntro, isFavorite, isMobileView, this.toggleFavorite, channelProfiles, currentUserId, currentUser, channelMember);
+            return createGMIntroMessage(
+                channel,
+                centeredIntro,
+                isFavorite,
+                isMobileView,
+                this.toggleFavorite,
+                channelProfiles,
+                currentUserId,
+                currentUser,
+                channelMember,
+            );
         } else if (channel.name === Constants.DEFAULT_CHANNEL) {
-            return createDefaultIntroMessage(channel, centeredIntro, currentUser, isFavorite, isMobileView, this.toggleFavorite, stats, usersLimit, enableUserCreation, isReadOnly, teamIsGroupConstrained, isInManagedCategory);
+            return createDefaultIntroMessage(
+                channel,
+                centeredIntro,
+                currentUser,
+                isFavorite,
+                isMobileView,
+                this.toggleFavorite,
+                stats,
+                usersLimit,
+                enableUserCreation,
+                isReadOnly,
+                teamIsGroupConstrained,
+                isInManagedCategory,
+            );
         } else if (channel.name === Constants.OFFTOPIC_CHANNEL) {
-            return createOffTopicIntroMessage(channel, centeredIntro, isFavorite, isMobileView, currentUser, this.toggleFavorite, stats, usersLimit, isInManagedCategory);
+            return createOffTopicIntroMessage(
+                channel,
+                centeredIntro,
+                isFavorite,
+                isMobileView,
+                currentUser,
+                this.toggleFavorite,
+                stats,
+                usersLimit,
+                isInManagedCategory,
+            );
         } else if (channel.type === Constants.OPEN_CHANNEL || channel.type === Constants.PRIVATE_CHANNEL) {
-            return createStandardIntroMessage(channel, centeredIntro, currentUser, isFavorite, isMobileView, this.toggleFavorite, stats, usersLimit, locale, creatorName, channelKind, isInManagedCategory);
+            return createStandardIntroMessage(
+                channel,
+                centeredIntro,
+                currentUser,
+                isFavorite,
+                isMobileView,
+                this.toggleFavorite,
+                stats,
+                usersLimit,
+                locale,
+                creatorName,
+                channelKind,
+                isInManagedCategory,
+            );
         }
         return null;
     }
@@ -139,9 +185,12 @@ export default class ChannelIntroMessage extends React.PureComponent<Props> {
 
 const gmIntroMessages = defineMessages({
     muted: {id: 'intro_messages.GM.muted', defaultMessage: 'This group message is currently <b>muted</b>, so you will not be notified.'},
-    [NotificationLevel.ALL]: {id: 'intro_messages.GM.all', defaultMessage: 'You\'ll be notified <b>for all activity</b> in this group message.'},
-    [NotificationLevel.DEFAULT]: {id: 'intro_messages.GM.all', defaultMessage: 'You\'ll be notified <b>for all activity</b> in this group message.'},
-    [NotificationLevel.MENTION]: {id: 'intro_messages.GM.mention', defaultMessage: 'You have selected to be notified <b>only when mentioned</b> in this group message.'},
+    [NotificationLevel.ALL]: {id: 'intro_messages.GM.all', defaultMessage: "You'll be notified <b>for all activity</b> in this group message."},
+    [NotificationLevel.DEFAULT]: {id: 'intro_messages.GM.all', defaultMessage: "You'll be notified <b>for all activity</b> in this group message."},
+    [NotificationLevel.MENTION]: {
+        id: 'intro_messages.GM.mention',
+        defaultMessage: 'You have selected to be notified <b>only when mentioned</b> in this group message.',
+    },
     [NotificationLevel.NONE]: {id: 'intro_messages.GM.none', defaultMessage: 'You have selected to <b>never</b> be notified in this group message.'},
 });
 
@@ -193,9 +242,9 @@ function createGMIntroMessage(
     if (profiles.length > 0) {
         const currentUserProfile = profiles.find((v) => v.id === currentUserId);
 
-        const pictures = profiles.
-            filter((profile) => profile.id !== currentUserId).
-            map((profile) => (
+        const pictures = profiles
+            .filter((profile) => profile.id !== currentUserId)
+            .map((profile) => (
                 <ProfilePicture
                     key={'introprofilepicture' + profile.id}
                     src={Utils.imageURLForUser(profile.id, profile.last_picture_update)}
@@ -211,14 +260,14 @@ function createGMIntroMessage(
                     isFavorite={isFavorite}
                     toggleFavorite={toggleFavorite}
                 />
-                <SetHeaderButton channel={channel}/>
+                <SetHeaderButton channel={channel} />
                 {!isMobileView && (
                     <NotificationPrefsButton
                         channel={channel}
                         currentUser={currentUser}
                     />
                 )}
-                <PluggableIntroButtons channel={channel}/>
+                <PluggableIntroButtons channel={channel} />
             </div>
         );
 
@@ -227,12 +276,8 @@ function createGMIntroMessage(
                 id={channelIntroId}
                 className={'channel-intro ' + centeredIntro}
             >
-                <div className='post-profile-img__container channel-intro-img channel-intro-img__group'>
-                    {pictures}
-                </div>
-                <h2 className='channel-intro__title'>
-                    {channel.display_name}
-                </h2>
+                <div className='post-profile-img__container channel-intro-img channel-intro-img__group'>{pictures}</div>
+                <h2 className='channel-intro__title'>{channel.display_name}</h2>
                 <p className='channel-intro__text'>
                     <FormattedMessage
                         id='intro_messages.group_message'
@@ -277,8 +322,8 @@ function createDMIntroMessage(
         let pluggableButton = null;
         let setHeaderButton = null;
         if (!teammate?.is_bot) {
-            pluggableButton = <PluggableIntroButtons channel={channel}/>;
-            setHeaderButton = <SetHeaderButton channel={channel}/>;
+            pluggableButton = <PluggableIntroButtons channel={channel} />;
+            setHeaderButton = <SetHeaderButton channel={channel} />;
         }
 
         const actionButtons = (
@@ -307,9 +352,7 @@ function createDMIntroMessage(
                     />
                 </div>
                 <h2 className='channel-intro__title'>
-                    <UserProfile
-                        userId={teammate?.id}
-                    />
+                    <UserProfile userId={teammate?.id} />
                 </h2>
                 <p className='channel-intro__text'>
                     <FormattedMessage
@@ -366,7 +409,7 @@ function createOffTopicIntroMessage(
                 channelId={channel.id}
                 permissions={[isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES]}
             >
-                <SetHeaderButton channel={channel}/>
+                <SetHeaderButton channel={channel} />
             </ChannelPermissionGate>
         );
     }
@@ -376,18 +419,14 @@ function createOffTopicIntroMessage(
             totalUsers={totalUsers}
             usersLimit={usersLimit}
             channel={channel}
-            pluginButtons={<PluggableIntroButtons channel={channel}/>}
+            pluginButtons={<PluggableIntroButtons channel={channel} />}
         />
     );
 
     if (totalUsers === undefined) {
         actionButtons = null;
     } else if (inviteUsers) {
-        actionButtons = (
-            <div className='channel-intro__actions'>
-                {actionButtons = channelInviteButton}
-            </div>
-        );
+        actionButtons = <div className='channel-intro__actions'>{(actionButtons = channelInviteButton)}</div>;
     } else {
         actionButtons = (
             <div className='channel-intro__actions'>
@@ -410,10 +449,8 @@ function createOffTopicIntroMessage(
             id='channelIntro'
             className={'channel-intro ' + centeredIntro}
         >
-            <ChannelIntroPublicSvg/>
-            <h2 className='channel-intro__title'>
-                {channel.display_name}
-            </h2>
+            <ChannelIntroPublicSvg />
+            <h2 className='channel-intro__title'>{channel.display_name}</h2>
             <p className='channel-intro__text'>
                 <FormattedMessage
                     id='intro_messages.offTopic'
@@ -452,7 +489,7 @@ function createDefaultIntroMessage(
     let actionButtons = null;
 
     if (!isReadOnly) {
-        pluginButtons = <PluggableIntroButtons channel={channel}/>;
+        pluginButtons = <PluggableIntroButtons channel={channel} />;
         const channelIsArchived = channel.delete_at !== 0;
         if (!channelIsArchived) {
             setHeaderButton = (
@@ -461,7 +498,7 @@ function createDefaultIntroMessage(
                     channelId={channel.id}
                     permissions={[isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES]}
                 >
-                    <SetHeaderButton channel={channel}/>
+                    <SetHeaderButton channel={channel} />
                 </ChannelPermissionGate>
             );
         }
@@ -477,35 +514,33 @@ function createDefaultIntroMessage(
                     teamId={channel.team_id}
                     permissions={[Permissions.ADD_USER_TO_TEAM]}
                 >
-                    {!teamIsGroupConstrained &&
+                    {!teamIsGroupConstrained && (
                         <AddMembersButton
                             totalUsers={totalUsers}
                             usersLimit={usersLimit}
                             channel={channel}
                             pluginButtons={pluginButtons}
                         />
-                    }
-                    {teamIsGroupConstrained &&
-                    <TeamPermissionGate
-                        teamId={channel.team_id}
-                        permissions={[Permissions.MANAGE_TEAM]}
-                    >
-                        <ToggleModalButton
-                            className='intro-links color--link'
-                            modalId={ModalIdentifiers.ADD_GROUPS_TO_TEAM}
-                            dialogType={AddGroupsToTeamModal}
-                            dialogProps={{channel}}
+                    )}
+                    {teamIsGroupConstrained && (
+                        <TeamPermissionGate
+                            teamId={channel.team_id}
+                            permissions={[Permissions.MANAGE_TEAM]}
                         >
-                            <i
-                                className='fa fa-user-plus'
-                            />
-                            <FormattedMessage
-                                id='intro_messages.addGroupsToTeam'
-                                defaultMessage='Add other groups to this team'
-                            />
-                        </ToggleModalButton>
-                    </TeamPermissionGate>
-                    }
+                            <ToggleModalButton
+                                className='intro-links color--link'
+                                modalId={ModalIdentifiers.ADD_GROUPS_TO_TEAM}
+                                dialogType={AddGroupsToTeamModal}
+                                dialogProps={{channel}}
+                            >
+                                <i className='fa fa-user-plus' />
+                                <FormattedMessage
+                                    id='intro_messages.addGroupsToTeam'
+                                    defaultMessage='Add other groups to this team'
+                                />
+                            </ToggleModalButton>
+                        </TeamPermissionGate>
+                    )}
                 </TeamPermissionGate>
             </TeamPermissionGate>
         );
@@ -514,11 +549,7 @@ function createDefaultIntroMessage(
     if (totalUsers === undefined) {
         actionButtons = null;
     } else if (inviteUsers) {
-        actionButtons = (
-            <div className='channel-intro__actions'>
-                {actionButtons = teamInviteLink}
-            </div>
-        );
+        actionButtons = <div className='channel-intro__actions'>{(actionButtons = teamInviteLink)}</div>;
     } else {
         actionButtons = (
             <div className='channel-intro__actions'>
@@ -542,12 +573,10 @@ function createDefaultIntroMessage(
             id='channelIntro'
             className={'channel-intro ' + centeredIntro}
         >
-            <ChannelIntroTownSquareSvg/>
-            <h2 className='channel-intro__title'>
-                {channel.display_name}
-            </h2>
+            <ChannelIntroTownSquareSvg />
+            <h2 className='channel-intro__title'>{channel.display_name}</h2>
             <p className='channel-intro__text'>
-                {!isReadOnly &&
+                {!isReadOnly && (
                     <FormattedMessage
                         id='intro_messages.default'
                         defaultMessage='Welcome to {display_name}. Post messages here that you want everyone to see. Everyone automatically becomes a member of this channel when they join the team.'
@@ -555,8 +584,8 @@ function createDefaultIntroMessage(
                             display_name: channel.display_name,
                         }}
                     />
-                }
-                {isReadOnly &&
+                )}
+                {isReadOnly && (
                     <FormattedMessage
                         id='intro_messages.readonly.default'
                         defaultMessage='Welcome to {display_name}. Messages can only be posted by admins. Everyone automatically becomes a permanent member of this channel when they join the team.'
@@ -564,7 +593,7 @@ function createDefaultIntroMessage(
                             display_name: channel.display_name,
                         }}
                     />
-                }
+                )}
             </p>
             {actionButtons}
         </div>
@@ -738,7 +767,7 @@ function createStandardIntroMessage(
                 <FormattedMessage
                     {...standardIntroMessages.creatorPrivate[kind]}
                     values={{
-                        creator: (creatorName),
+                        creator: creatorName,
                         date,
                     }}
                 />
@@ -750,7 +779,7 @@ function createStandardIntroMessage(
                 <FormattedMessage
                     {...standardIntroMessages.creator[kind]}
                     values={{
-                        creator: (creatorName),
+                        creator: creatorName,
                         date,
                     }}
                 />
@@ -780,7 +809,7 @@ function createStandardIntroMessage(
                 channelId={channel.id}
                 permissions={[isPrivate ? Permissions.MANAGE_PRIVATE_CHANNEL_PROPERTIES : Permissions.MANAGE_PUBLIC_CHANNEL_PROPERTIES]}
             >
-                <SetHeaderButton channel={channel}/>
+                <SetHeaderButton channel={channel} />
             </ChannelPermissionGate>
         );
     }
@@ -790,18 +819,14 @@ function createStandardIntroMessage(
             totalUsers={totalUsers}
             usersLimit={usersLimit}
             channel={channel}
-            pluginButtons={<PluggableIntroButtons channel={channel}/>}
+            pluginButtons={<PluggableIntroButtons channel={channel} />}
         />
     );
 
     if (totalUsers === undefined) {
         actionButtons = null;
     } else if (inviteUsers) {
-        actionButtons = (
-            <div className='channel-intro__actions'>
-                {actionButtons = teamInviteLink}
-            </div>
-        );
+        actionButtons = <div className='channel-intro__actions'>{(actionButtons = teamInviteLink)}</div>;
     } else {
         actionButtons = (
             <div className='channel-intro__actions'>
@@ -818,7 +843,7 @@ function createStandardIntroMessage(
                         currentUser={currentUser}
                     />
                 )}
-                <PluggableIntroButtons channel={channel}/>
+                <PluggableIntroButtons channel={channel} />
             </div>
         );
     }
@@ -829,10 +854,8 @@ function createStandardIntroMessage(
             className={'channel-intro ' + centeredIntro}
         >
             <ChannelIntroBody channel={channel}>
-                {isPrivate ? <ChannelIntroPrivateSvg/> : <ChannelIntroPublicSvg/>}
-                <h2 className='channel-intro__title'>
-                    {channel.display_name}
-                </h2>
+                {isPrivate ? <ChannelIntroPrivateSvg /> : <ChannelIntroPublicSvg />}
+                <h2 className='channel-intro__title'>{channel.display_name}</h2>
                 <div className='channel-intro__created'>
                     <ChannelIcon
                         channel={channel}
@@ -861,18 +884,20 @@ const SetHeaderButton = ({channel}: {channel: Channel}) => {
     const label = formatMessage({id: 'intro_messages.setHeader', defaultMessage: 'Set header'});
 
     const handleClick = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
-            dialogType: EditChannelHeaderModal,
-            dialogProps: {channel},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.EDIT_CHANNEL_HEADER,
+                dialogType: EditChannelHeaderModal,
+                dialogProps: {channel},
+            }),
+        );
     };
 
     return (
         <TileButton
             aria-label={label}
             aria-haspopup='dialog'
-            icon={<Icon glyph={<PencilOutlineIcon/>}/>}
+            icon={<Icon glyph={<PencilOutlineIcon />} />}
             label={label}
             onClick={handleClick}
         />
@@ -886,11 +911,13 @@ const NotificationPrefsButton = ({channel, currentUser}: {channel: Channel; curr
     const label = formatMessage({id: 'intro_messages.notificationPreferences', defaultMessage: 'Notifications'});
 
     const handleClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
-            dialogType: ChannelNotificationsModal,
-            dialogProps: {channel, currentUser, focusOriginElement: 'channelIntroNotificationPreferencesButton'},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CHANNEL_NOTIFICATIONS,
+                dialogType: ChannelNotificationsModal,
+                dialogProps: {channel, currentUser, focusOriginElement: 'channelIntroNotificationPreferencesButton'},
+            }),
+        );
     }, [channel, currentUser, dispatch]);
 
     return (
@@ -898,22 +925,14 @@ const NotificationPrefsButton = ({channel, currentUser}: {channel: Channel; curr
             id='channelIntroNotificationPreferencesButton'
             aria-label={label}
             aria-haspopup='dialog'
-            icon={<Icon glyph={<BellRingOutlineIcon/>}/>}
+            icon={<Icon glyph={<BellRingOutlineIcon />} />}
             label={label}
             onClick={handleClick}
         />
     );
 };
 
-const FavoriteButton = ({
-    isFavorite,
-    toggleFavorite,
-    disabled,
-}: {
-    isFavorite: boolean;
-    toggleFavorite: () => void;
-    disabled?: boolean;
-}) => {
+const FavoriteButton = ({isFavorite, toggleFavorite, disabled}: {isFavorite: boolean; toggleFavorite: () => void; disabled?: boolean}) => {
     const {formatMessage} = useIntl();
     const label = formatMessage({id: 'channel_info_rhs.top_buttons.favorite', defaultMessage: 'Favorite'});
 
@@ -924,7 +943,7 @@ const FavoriteButton = ({
             onClick={toggleFavorite}
             disabled={disabled}
             aria-label={label}
-            icon={<Icon glyph={isFavorite ? <StarIcon/> : <StarOutlineIcon/>}/>}
+            icon={<Icon glyph={isFavorite ? <StarIcon /> : <StarOutlineIcon />} />}
             label={label}
         />
     );

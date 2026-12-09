@@ -45,20 +45,20 @@ jest.mock('mattermost-redux/actions/posts', () => ({
         const privatePost = {id: 'privatepostid1', message: 'some message', channel_id: 'privatechannelid'};
 
         switch (postId) {
-        case 'postid1':
-            return {type: 'MOCK_GET_POST_THREAD', data: {posts: {replypostid1: replyPost1, postid1: post}, order: [post.id, replyPost1.id]}};
-        case 'postid2':
-            return {type: 'MOCK_GET_POST_THREAD', data: {posts: {postid2: post2}, order: [post2.id]}};
-        case 'dmpostid1':
-            return {type: 'MOCK_GET_POST_THREAD', data: {posts: {dmpostid1: dmPost}, order: [dmPost.id]}};
-        case 'gmpostid1':
-            return {type: 'MOCK_GET_POST_THREAD', data: {posts: {gmpostid1: gmPost}, order: [gmPost.id]}};
-        case 'replypostid1':
-            return {type: 'MOCK_GET_POST_THREAD', data: {posts: {replypostid1: replyPost1, postid1: post}, order: [post.id, replyPost1.id]}};
-        case 'privatepostid1':
-            return {type: 'MOCK_GET_POST_THREAD', data: {posts: {privatepostid1: privatePost}, order: [privatePost.id]}};
-        default:
-            return {type: 'MOCK_GET_POST_THREAD'};
+            case 'postid1':
+                return {type: 'MOCK_GET_POST_THREAD', data: {posts: {replypostid1: replyPost1, postid1: post}, order: [post.id, replyPost1.id]}};
+            case 'postid2':
+                return {type: 'MOCK_GET_POST_THREAD', data: {posts: {postid2: post2}, order: [post2.id]}};
+            case 'dmpostid1':
+                return {type: 'MOCK_GET_POST_THREAD', data: {posts: {dmpostid1: dmPost}, order: [dmPost.id]}};
+            case 'gmpostid1':
+                return {type: 'MOCK_GET_POST_THREAD', data: {posts: {gmpostid1: gmPost}, order: [gmPost.id]}};
+            case 'replypostid1':
+                return {type: 'MOCK_GET_POST_THREAD', data: {posts: {replypostid1: replyPost1, postid1: post}, order: [post.id, replyPost1.id]}};
+            case 'privatepostid1':
+                return {type: 'MOCK_GET_POST_THREAD', data: {posts: {privatepostid1: privatePost}, order: [privatePost.id]}};
+            default:
+                return {type: 'MOCK_GET_POST_THREAD'};
         }
     }),
 }));
@@ -73,10 +73,10 @@ jest.mock('mattermost-redux/actions/channels', () => ({
     getChannelStats: (...args: any) => ({type: 'MOCK_GET_CHANNEL_STATS', args}),
     getChannel: jest.fn((channelId) => {
         switch (channelId) {
-        case 'channelid2':
-            return {type: 'MOCK_GET_CHANNEL', data: {id: 'channelid2', type: 'O', team_id: 'current_team_id'}};
-        default:
-            return {type: 'MOCK_GET_CHANNEL', args: [channelId]};
+            case 'channelid2':
+                return {type: 'MOCK_GET_CHANNEL', data: {id: 'channelid2', type: 'O', team_id: 'current_team_id'}};
+            default:
+                return {type: 'MOCK_GET_CHANNEL', args: [channelId]};
         }
     }),
 }));
@@ -102,9 +102,7 @@ describe('components/PermalinkView', () => {
     };
 
     test('should call baseProps.actions.focusPost on doPermalinkEvent', async () => {
-        renderWithContext(
-            <PermalinkView {...baseProps}/>,
-        );
+        renderWithContext(<PermalinkView {...baseProps} />);
 
         await waitFor(() => {
             expect(baseProps.actions.focusPost).toHaveBeenCalledTimes(1);
@@ -113,9 +111,7 @@ describe('components/PermalinkView', () => {
     });
 
     test('should call baseProps.actions.focusPost when postid changes', async () => {
-        const {rerender} = renderWithContext(
-            <PermalinkView {...baseProps}/>,
-        );
+        const {rerender} = renderWithContext(<PermalinkView {...baseProps} />);
 
         const newPostid = `${baseProps.match.params.postid}_new`;
 
@@ -180,11 +176,9 @@ describe('components/PermalinkView', () => {
             });
 
             function nockInfoForPost(postId: string) {
-                nock(Client4.getPostRoute(postId)).
-                    get('/info').
-                    reply(200, {
-                        has_joined_channel: true,
-                    });
+                nock(Client4.getPostRoute(postId)).get('/info').reply(200, {
+                    has_joined_channel: true,
+                });
             }
             test('should redirect to error page for DM channel not a member of', async () => {
                 const postId = 'dmpostid1';
@@ -196,7 +190,10 @@ describe('components/PermalinkView', () => {
 
                 expect(getPostThread).toHaveBeenCalledWith(postId);
                 expect(testStore.getActions()).toEqual([
-                    {type: 'MOCK_GET_POST_THREAD', data: {posts: {dmpostid1: {id: postId, message: 'some message', channel_id: 'dmchannelid'}}, order: ['dmpostid1']}},
+                    {
+                        type: 'MOCK_GET_POST_THREAD',
+                        data: {posts: {dmpostid1: {id: postId, message: 'some message', channel_id: 'dmchannelid'}}, order: ['dmpostid1']},
+                    },
                 ]);
                 expect(getHistory().replace).toHaveBeenCalledWith(`/error?type=${ErrorPageTypes.PERMALINK_NOT_FOUND}&returnTo=`);
             });
@@ -210,7 +207,10 @@ describe('components/PermalinkView', () => {
 
                 expect(getPostThread).toHaveBeenCalledWith(postId);
                 expect(testStore.getActions()).toEqual([
-                    {type: 'MOCK_GET_POST_THREAD', data: {posts: {gmpostid1: {id: postId, message: 'some message', channel_id: 'gmchannelid'}}, order: ['gmpostid1']}},
+                    {
+                        type: 'MOCK_GET_POST_THREAD',
+                        data: {posts: {gmpostid1: {id: postId, message: 'some message', channel_id: 'gmchannelid'}}, order: ['gmpostid1']},
+                    },
                 ]);
                 expect(getHistory().replace).toHaveBeenCalledWith(`/error?type=${ErrorPageTypes.PERMALINK_NOT_FOUND}&returnTo=`);
             });
@@ -223,9 +223,7 @@ describe('components/PermalinkView', () => {
                 nockInfoForPost(postId);
 
                 TestHelper.initBasic(Client4);
-                nock(Client4.getUsersRoute()).
-                    put('/current_user_id/preferences').
-                    reply(200, {status: 'OK'});
+                nock(Client4.getUsersRoute()).put('/current_user_id/preferences').reply(200, {status: 'OK'});
 
                 const modifiedState = {
                     entities: {
@@ -246,7 +244,10 @@ describe('components/PermalinkView', () => {
                 expect.assertions(3);
                 expect(getPostThread).toHaveBeenCalledWith(postId);
                 expect(testStore.getActions()).toEqual([
-                    {type: 'MOCK_GET_POST_THREAD', data: {posts: {dmpostid1: {id: postId, message: 'some message', channel_id: 'dmchannelid'}}, order: [postId]}},
+                    {
+                        type: 'MOCK_GET_POST_THREAD',
+                        data: {posts: {dmpostid1: {id: postId, message: 'some message', channel_id: 'dmchannelid'}}, order: [postId]},
+                    },
                     {type: 'MOCK_GET_MISSING_PROFILES', userIds: ['dmchannel']},
                     {
                         type: 'RECEIVED_PREFERENCES',
@@ -287,7 +288,10 @@ describe('components/PermalinkView', () => {
 
                 expect(getPostThread).toHaveBeenCalledWith(postId);
                 expect(testStore.getActions()).toEqual([
-                    {type: 'MOCK_GET_POST_THREAD', data: {posts: {gmpostid1: {id: postId, message: 'some message', channel_id: 'gmchannelid'}}, order: [postId]}},
+                    {
+                        type: 'MOCK_GET_POST_THREAD',
+                        data: {posts: {gmpostid1: {id: postId, message: 'some message', channel_id: 'gmchannelid'}}, order: [postId]},
+                    },
                     {type: 'MOCK_SELECT_CHANNEL', args: ['gmchannelid']},
                     {type: 'RECEIVED_FOCUSED_POST', channelId: 'gmchannelid', data: postId},
                     {type: 'MOCK_LOAD_CHANNELS_FOR_CURRENT_USER'},
@@ -338,7 +342,12 @@ describe('components/PermalinkView', () => {
                     },
                 };
 
-                jest.spyOn<typeof Channels, keyof typeof Channels>(Channels, 'getCurrentChannel').mockReturnValue({id: 'channelid1', name: 'channel1', type: 'O', team_id: 'current_team_id'});
+                jest.spyOn<typeof Channels, keyof typeof Channels>(Channels, 'getCurrentChannel').mockReturnValue({
+                    id: 'channelid1',
+                    name: 'channel1',
+                    type: 'O',
+                    team_id: 'current_team_id',
+                });
 
                 const testStore = await mockStore(newState);
                 await testStore.dispatch(focusPost(postId, '#', initialState.entities.users.currentUserId, {skipRedirectReplyPermalink: true}));
@@ -352,7 +361,6 @@ describe('components/PermalinkView', () => {
                             posts: {
                                 replypostid1: {id: postId, message: 'some message', channel_id: 'channelid1', root_id: 'postid1'},
                                 postid1: {id: 'postid1', message: 'some message', channel_id: 'channelid1'},
-
                             },
                             order: ['postid1', postId],
                         },
@@ -363,7 +371,6 @@ describe('components/PermalinkView', () => {
                             posts: {
                                 replypostid1: {id: postId, message: 'some message', channel_id: 'channelid1', root_id: 'postid1'},
                                 postid1: {id: 'postid1', message: 'some message', channel_id: 'channelid1'},
-
                             },
                             order: ['postid1', postId],
                         },
@@ -377,12 +384,10 @@ describe('components/PermalinkView', () => {
 
             describe('focusPost - with prompt', () => {
                 function nockInfoForPrivatePost(postId: string) {
-                    nock(Client4.getPostRoute(postId)).
-                        get('/info').
-                        reply(200, {
-                            channel_type: 'P',
-                            has_joined_channel: false,
-                        });
+                    nock(Client4.getPostRoute(postId)).get('/info').reply(200, {
+                        channel_type: 'P',
+                        has_joined_channel: false,
+                    });
                 }
                 test('should prompt admin user before redirect to private channel link', async () => {
                     const testState = {
@@ -538,11 +543,7 @@ describe('components/PermalinkView', () => {
                     expect(testStore.getActions()).toEqual([
                         {
                             type: 'MOCK_JOIN_CHANNEL',
-                            args: [
-                                'current_user',
-                                '',
-                                undefined,
-                            ],
+                            args: ['current_user', '', undefined],
                         },
                         {
                             type: 'MOCK_GET_POST_THREAD',

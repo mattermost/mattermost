@@ -30,11 +30,8 @@ function GMConversionMessage(props: Props): JSX.Element {
     }, [props.post]);
 
     const getProfilesByIdsAndUsernames = useRef(makeGetProfilesByIdsAndUsernames());
-    const userProfiles = useSelector(
-        (state: GlobalState) => getProfilesByIdsAndUsernames.current(
-            state,
-            {allUserIds: gmMembersDuringConversionIDs, allUsernames: []},
-        ),
+    const userProfiles = useSelector((state: GlobalState) =>
+        getProfilesByIdsAndUsernames.current(state, {allUserIds: gmMembersDuringConversionIDs, allUsernames: []}),
     );
 
     const convertedByUsername = useMemo(() => {
@@ -54,9 +51,7 @@ function GMConversionMessage(props: Props): JSX.Element {
     const gmMembersUsernames = userProfiles.map((user) => renderUsername(user.username));
 
     if (!convertedByUserId || !gmMembersDuringConversionIDs || gmMembersDuringConversionIDs.length === 0) {
-        return (
-            <span>{props.post.message}</span>
-        );
+        return <span>{props.post.message}</span>;
     }
 
     return (

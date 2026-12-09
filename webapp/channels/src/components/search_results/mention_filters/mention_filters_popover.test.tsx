@@ -12,7 +12,14 @@ const state = {
     entities: {
         channels: {
             channels: {
-                channel1: {id: 'channel1', team_id: 'team1', display_name: 'Release Coordination', name: 'release-coordination', type: 'O' as const, delete_at: 0},
+                channel1: {
+                    id: 'channel1',
+                    team_id: 'team1',
+                    display_name: 'Release Coordination',
+                    name: 'release-coordination',
+                    type: 'O' as const,
+                    delete_at: 0,
+                },
                 channel2: {id: 'channel2', team_id: 'team2', display_name: 'Mobile', name: 'mobile', type: 'O' as const, delete_at: 0},
             },
             channelsInTeam: {team1: new Set(['channel1']), team2: new Set(['channel2'])},

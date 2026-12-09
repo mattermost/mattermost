@@ -63,20 +63,22 @@ export default function useGetAgentsBridgeEnabled(): AgentsBridgeStatus {
     }, [dispatch]);
 
     // Handle websocket events for plugin enabled/disabled and config changes
-    const handleWebSocketMessage = useCallback((msg: WebSocketMessage) => {
-        // Refetch on plugin enabled/disabled for mattermost-ai, or on any config change
-        // Note: When a plugin is enabled/disabled, the backend fires CONFIG_CHANGED first,
-        // then PLUGIN_ENABLED/PLUGIN_DISABLED. We debounce to avoid duplicate fetches.
-        const isPluginEvent =
-            (msg.event === WebSocketEvents.PluginEnabled || msg.event === WebSocketEvents.PluginDisabled) &&
-            msg.data?.manifest?.id === AI_PLUGIN_ID;
+    const handleWebSocketMessage = useCallback(
+        (msg: WebSocketMessage) => {
+            // Refetch on plugin enabled/disabled for mattermost-ai, or on any config change
+            // Note: When a plugin is enabled/disabled, the backend fires CONFIG_CHANGED first,
+            // then PLUGIN_ENABLED/PLUGIN_DISABLED. We debounce to avoid duplicate fetches.
+            const isPluginEvent =
+                (msg.event === WebSocketEvents.PluginEnabled || msg.event === WebSocketEvents.PluginDisabled) && msg.data?.manifest?.id === AI_PLUGIN_ID;
 
-        const isConfigChange = msg.event === WebSocketEvents.ConfigChanged;
+            const isConfigChange = msg.event === WebSocketEvents.ConfigChanged;
 
-        if (isPluginEvent || isConfigChange) {
-            debouncedRefetch();
-        }
-    }, [debouncedRefetch]);
+            if (isPluginEvent || isConfigChange) {
+                debouncedRefetch();
+            }
+        },
+        [debouncedRefetch],
+    );
 
     useWebSocket({handler: handleWebSocketMessage});
 

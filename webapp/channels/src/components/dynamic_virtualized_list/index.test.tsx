@@ -50,8 +50,7 @@ describe('DynamicVirtualizedList', () => {
         return (rowHeights[content.dataset.testid] ?? ROW_HEIGHT) + (content.dataset.top === 'true' ? TOP_ROW_EXTRA_HEIGHT : 0);
     };
 
-    const totalHeight = () => Array.from(document.querySelectorAll<HTMLElement>('.item_measurer')).
-        reduce((total, row) => total + renderedRowHeight(row), 0);
+    const totalHeight = () => Array.from(document.querySelectorAll<HTMLElement>('.item_measurer')).reduce((total, row) => total + renderedRowHeight(row), 0);
 
     beforeAll(() => {
         Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
@@ -358,8 +357,9 @@ describe('DynamicVirtualizedList', () => {
         try {
             setItemData(['item-new', ...currentItemData]);
 
-            const measuredRows = getBoundingClientRect.mock.contexts.
-                filter((element) => (element as Element).firstElementChild?.getAttribute('data-testid') !== 'item-new');
+            const measuredRows = getBoundingClientRect.mock.contexts.filter(
+                (element) => (element as Element).firstElementChild?.getAttribute('data-testid') !== 'item-new',
+            );
             expect(measuredRows).toHaveLength(0);
         } finally {
             getBoundingClientRect.mockRestore();
@@ -514,7 +514,7 @@ const targetIndex = 5;
 
 // Offset of the top of an item = total height of the items above it (the ones with a higher index).
 // Centering an item of size `size` at `offset` gives round(offset - height / 2 + size / 2).
-const centeredOffset = (aboveHeight: number) => Math.round((aboveHeight - (listHeight / 2)) + (rowHeight / 2));
+const centeredOffset = (aboveHeight: number) => Math.round(aboveHeight - listHeight / 2 + rowHeight / 2);
 
 describe('DynamicVirtualizedList: centered item', () => {
     const originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
@@ -649,7 +649,7 @@ describe('DynamicVirtualizedList: centered item', () => {
             jest.advanceTimersByTime(200);
         });
 
-        expect(getScrollTop()).toBe(centeredOffset((rowHeight * (itemCount - 1 - targetIndex)) + 300));
+        expect(getScrollTop()).toBe(centeredOffset(rowHeight * (itemCount - 1 - targetIndex) + 300));
     });
 
     test('writes the absolute offset once for a burst of measurements', () => {
@@ -662,7 +662,7 @@ describe('DynamicVirtualizedList: centered item', () => {
             jest.advanceTimersByTime(200);
         });
 
-        expect(scrollTopWrites).toEqual([centeredOffset((rowHeight * (itemCount - 1 - targetIndex)) + 300)]);
+        expect(scrollTopWrites).toEqual([centeredOffset(rowHeight * (itemCount - 1 - targetIndex) + 300)]);
     });
 
     test('does not apply the relative correction for rows added above while the item is held', () => {
@@ -760,7 +760,7 @@ describe('DynamicVirtualizedList: centered item', () => {
             jest.advanceTimersByTime(200);
         });
 
-        expect(getScrollTop()).toBe(centeredOffset((rowHeight * (itemCount - 1 - targetIndex)) + 300) + 40);
+        expect(getScrollTop()).toBe(centeredOffset(rowHeight * (itemCount - 1 - targetIndex) + 300) + 40);
     });
 
     test('releases the hold when the item is no longer in the list', () => {
@@ -848,7 +848,7 @@ describe('DynamicVirtualizedList: centered item', () => {
         });
 
         expect(scrollToBottom).not.toHaveBeenCalled();
-        expect(getScrollTop()).toBe(centeredOffset((rowHeight * (itemCount - 1 - targetIndex)) + 300));
+        expect(getScrollTop()).toBe(centeredOffset(rowHeight * (itemCount - 1 - targetIndex) + 300));
     });
 
     test('keeps the bottom once the item is no longer held', () => {
@@ -926,7 +926,7 @@ describe('DynamicVirtualizedList: centered item', () => {
         });
         expect(listRef.current!._isCenteredItemHeld()).toBe(true);
 
-        Object.defineProperty(getOuter(), 'scrollHeight', {configurable: true, value: ((itemCount + 1) * rowHeight) - (rowHeight / 2)});
+        Object.defineProperty(getOuter(), 'scrollHeight', {configurable: true, value: (itemCount + 1) * rowHeight - rowHeight / 2});
 
         // The new row (100px) is added and then measured, as it is in the browser. It is counted: 100 < 125
         act(() => {
@@ -937,7 +937,7 @@ describe('DynamicVirtualizedList: centered item', () => {
         });
 
         expect(listRef.current!._isCenteredItemHeld()).toBe(false);
-        expect(getScrollTop()).toBe(((itemCount + 1) * rowHeight) - (rowHeight / 2) - listHeight);
+        expect(getScrollTop()).toBe((itemCount + 1) * rowHeight - rowHeight / 2 - listHeight);
     });
 
     test('keeps the item centered when it is exactly centered with the new row below it', () => {

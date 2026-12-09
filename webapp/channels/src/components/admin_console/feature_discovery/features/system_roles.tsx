@@ -28,7 +28,8 @@ const SystemRolesFeatureDiscovery: React.FC = () => {
                 <SystemRolesSVG
                     width={294}
                     height={180}
-                />}
+                />
+            }
         />
     );
 };

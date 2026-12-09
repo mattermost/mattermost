@@ -1,17 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {
-    FloatingPortal,
-    autoUpdate,
-    flip,
-    offset,
-    safePolygon,
-    shift,
-    useFloating,
-    useHover,
-    useInteractions,
-} from '@floating-ui/react';
+import {FloatingPortal, autoUpdate, flip, offset, safePolygon, shift, useFloating, useHover, useInteractions} from '@floating-ui/react';
 import React, {useCallback, useState} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 import {useDispatch} from 'react-redux';
@@ -58,11 +48,13 @@ function PostAttributesChips({post, channel}: Props) {
     // readings of the same values on screen at once.
     const handleEdit = useCallback(() => {
         setOpen(false);
-        dispatch(openModal({
-            modalId: ModalIdentifiers.POST_ATTRIBUTES,
-            dialogType: PostAttributesModal,
-            dialogProps: {post},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.POST_ATTRIBUTES,
+                dialogType: PostAttributesModal,
+                dialogProps: {post},
+            }),
+        );
     }, [dispatch, post]);
 
     const {refs, floatingStyles, context} = useFloating({
@@ -134,15 +126,17 @@ function PostAttributesChips({post, channel}: Props) {
                 ref={refs.setReference}
                 {...getReferenceProps()}
             >
-                {shown.map(({field, value}) => value && (
-                    <PostAttributeChip
-                        key={field.id}
-                        field={field}
-                        value={value}
-                    />
-                ))}
+                {shown.map(
+                    ({field, value}) =>
+                        value && (
+                            <PostAttributeChip
+                                key={field.id}
+                                field={field}
+                                value={value}
+                            />
+                        ),
+                )}
                 {overflow > 0 && (
-
                     /*
                      * `role='img'` rather than a bare span, because a span maps to the
                      * `generic` role, which ARIA prohibits naming — `aria-label` on one is
@@ -160,7 +154,8 @@ function PostAttributesChips({post, channel}: Props) {
                             {
                                 id: 'generic.more_attributes',
                                 defaultMessage: '{count, plural, one {# more attribute} other {# more attributes}}',
-                                description: 'Accessible label (screen readers only) on the overflow badge that stands in for attribute chips that do not fit, shown on channel attribute labels and on post attribute chips. {count} is the number of hidden attributes.',
+                                description:
+                                    'Accessible label (screen readers only) on the overflow badge that stands in for attribute chips that do not fit, shown on channel attribute labels and on post attribute chips. {count} is the number of hidden attributes.',
                             },
                             {count: overflow},
                         )}

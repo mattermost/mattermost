@@ -27,19 +27,25 @@ const BurnOnReadTimerChip = ({expireAt, onClick}: Props) => {
         expireAt: expireAt || Date.now(),
     });
 
-    const handleClick = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-    }, [onClick]);
-
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) {
+    const handleClick = useCallback(
+        (e: React.MouseEvent) => {
             e.preventDefault();
             e.stopPropagation();
             onClick();
-        }
-    }, [onClick]);
+        },
+        [onClick],
+    );
+
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) {
+                e.preventDefault();
+                e.stopPropagation();
+                onClick();
+            }
+        },
+        [onClick],
+    );
 
     const ariaLiveRef = useRef<HTMLDivElement>(null);
 
@@ -55,33 +61,40 @@ const BurnOnReadTimerChip = ({expireAt, onClick}: Props) => {
         }
     }, [remainingMs, lastAnnouncement]);
 
-    const ariaLabel = useMemo(() => formatMessage(
-        {
-            id: 'post.burn_on_read.timer.aria_label',
-            defaultMessage: 'Burn-on-read timer: {time}. Click to delete now.',
-        },
-        {time: displayText},
-    ), [formatMessage, displayText]);
+    const ariaLabel = useMemo(
+        () =>
+            formatMessage(
+                {
+                    id: 'post.burn_on_read.timer.aria_label',
+                    defaultMessage: 'Burn-on-read timer: {time}. Click to delete now.',
+                },
+                {time: displayText},
+            ),
+        [formatMessage, displayText],
+    );
 
-    const tooltipContent = useMemo(() => (
-        <div className='BurnOnReadTimerChip__tooltip'>
-            <div className='BurnOnReadTimerChip__tooltip-primary'>
-                {formatMessage(
-                    {
-                        id: 'post.burn_on_read.timer.tooltip.line1',
-                        defaultMessage: 'Deletes in {time}',
-                    },
-                    {time: displayText},
-                )}
+    const tooltipContent = useMemo(
+        () => (
+            <div className='BurnOnReadTimerChip__tooltip'>
+                <div className='BurnOnReadTimerChip__tooltip-primary'>
+                    {formatMessage(
+                        {
+                            id: 'post.burn_on_read.timer.tooltip.line1',
+                            defaultMessage: 'Deletes in {time}',
+                        },
+                        {time: displayText},
+                    )}
+                </div>
+                <div className='BurnOnReadTimerChip__tooltip-secondary'>
+                    {formatMessage({
+                        id: 'post.burn_on_read.timer.tooltip.line2',
+                        defaultMessage: 'Click here to delete immediately',
+                    })}
+                </div>
             </div>
-            <div className='BurnOnReadTimerChip__tooltip-secondary'>
-                {formatMessage({
-                    id: 'post.burn_on_read.timer.tooltip.line2',
-                    defaultMessage: 'Click here to delete immediately',
-                })}
-            </div>
-        </div>
-    ), [formatMessage, displayText]);
+        ),
+        [formatMessage, displayText],
+    );
 
     return (
         <>

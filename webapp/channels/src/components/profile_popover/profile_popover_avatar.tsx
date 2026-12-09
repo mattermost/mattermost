@@ -16,12 +16,7 @@ type Props = {
     status?: string;
     urlSrc: string;
 };
-const ProfilePopoverAvatar = ({
-    username,
-    hideStatus,
-    status,
-    urlSrc,
-}: Props) => {
+const ProfilePopoverAvatar = ({username, hideStatus, status, urlSrc}: Props) => {
     const {formatMessage} = useIntl();
 
     // The popover avatar is 120px

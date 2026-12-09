@@ -19,7 +19,7 @@ describe('window.matchMedia', () => {
     });
 
     test('should update redux when the desktop media query matches', () => {
-        render(<MobileViewWatcher {...baseProps}/>);
+        render(<MobileViewWatcher {...baseProps} />);
 
         expect(baseProps.emitBrowserWindowResized).toHaveBeenCalledTimes(0);
 
@@ -31,7 +31,7 @@ describe('window.matchMedia', () => {
     });
 
     test('should update redux when the small desktop media query matches', () => {
-        render(<MobileViewWatcher {...baseProps}/>);
+        render(<MobileViewWatcher {...baseProps} />);
 
         expect(baseProps.emitBrowserWindowResized).toHaveBeenCalledTimes(0);
 
@@ -43,7 +43,7 @@ describe('window.matchMedia', () => {
     });
 
     test('should update redux when the tablet media query matches', () => {
-        render(<MobileViewWatcher {...baseProps}/>);
+        render(<MobileViewWatcher {...baseProps} />);
 
         expect(baseProps.emitBrowserWindowResized).toHaveBeenCalledTimes(0);
 
@@ -55,7 +55,7 @@ describe('window.matchMedia', () => {
     });
 
     test('should update redux when the mobile media query matches', () => {
-        render(<MobileViewWatcher {...baseProps}/>);
+        render(<MobileViewWatcher {...baseProps} />);
 
         expect(baseProps.emitBrowserWindowResized).toHaveBeenCalledTimes(0);
 

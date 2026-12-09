@@ -59,7 +59,7 @@ describe('ChannelSettingsArchiveTab', () => {
     });
 
     it('should render the archive button', () => {
-        renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />);
 
         // Check that the archive button is rendered
         const archiveButton = screen.getByRole('button', {name: 'Archive channel Test Channel'});
@@ -68,7 +68,7 @@ describe('ChannelSettingsArchiveTab', () => {
     });
 
     it('says board rather than channel for a board', async () => {
-        renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>, boardChannelsState(mockChannel.id));
+        renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />, boardChannelsState(mockChannel.id));
 
         expect(screen.getByText(/Archiving a board removes it from the user interface/)).toBeInTheDocument();
         expect(screen.queryByText(/Archiving a channel/)).not.toBeInTheDocument();
@@ -86,7 +86,7 @@ describe('ChannelSettingsArchiveTab', () => {
     });
 
     it('should show confirmation modal when archive button is clicked', async () => {
-        renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />);
 
         // Click the archive button
         await userEvent.click(screen.getByText('Archive this channel'));
@@ -99,7 +99,7 @@ describe('ChannelSettingsArchiveTab', () => {
     it('should call deleteChannel and onHide when confirmed', async () => {
         const onHide = jest.fn();
 
-        renderWithContext(<ChannelSettingsArchiveTab {...{...baseProps, onHide}}/>);
+        renderWithContext(<ChannelSettingsArchiveTab {...{...baseProps, onHide}} />);
 
         // Click the archive button
         await userEvent.click(screen.getByText('Archive this channel'));
@@ -115,7 +115,7 @@ describe('ChannelSettingsArchiveTab', () => {
     });
 
     it('should close the confirmation modal when canceled', async () => {
-        renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />);
 
         // Click the archive button
         await userEvent.click(screen.getByText('Archive this channel'));
@@ -142,7 +142,7 @@ describe('ChannelSettingsArchiveTab', () => {
             };
         });
 
-        renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />);
 
         // Click the archive button
         await userEvent.click(screen.getByText('Archive this channel'));
@@ -158,7 +158,7 @@ describe('ChannelSettingsArchiveTab', () => {
     });
 
     it('should show correct message when archived channels cannot be viewed', async () => {
-        renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>);
+        renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />);
 
         // Click the archive button
         await userEvent.click(screen.getByText('Archive this channel'));
@@ -190,7 +190,7 @@ describe('ChannelSettingsArchiveTab', () => {
             };
         });
 
-        renderWithContext(<ChannelSettingsArchiveTab {...{...baseProps, channel: invalidChannel}}/>);
+        renderWithContext(<ChannelSettingsArchiveTab {...{...baseProps, channel: invalidChannel}} />);
 
         // Click the archive button
         await userEvent.click(screen.getByText('Archive this channel'));
@@ -209,7 +209,7 @@ describe('ChannelSettingsArchiveTab', () => {
         document.body.appendChild(mockBackdrop);
 
         try {
-            renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>);
+            renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />);
 
             // Click the archive button to open the confirmation modal
             await userEvent.click(screen.getByText('Archive this channel'));
@@ -224,9 +224,7 @@ describe('ChannelSettingsArchiveTab', () => {
             expect(backdrops.length).toBe(2);
 
             // Check that one of the backdrops has opacity 0
-            const hasInvisibleBackdrop = Array.from(backdrops).some(
-                (backdrop) => (backdrop as HTMLElement).style.opacity === '0',
-            );
+            const hasInvisibleBackdrop = Array.from(backdrops).some((backdrop) => (backdrop as HTMLElement).style.opacity === '0');
             expect(hasInvisibleBackdrop).toBe(true);
         } finally {
             // Clean up - remove the mock backdrop
@@ -250,7 +248,7 @@ describe('ChannelSettingsArchiveTab', () => {
         });
 
         it('leaves the archive button enabled otherwise', () => {
-            renderWithContext(<ChannelSettingsArchiveTab {...baseProps}/>);
+            renderWithContext(<ChannelSettingsArchiveTab {...baseProps} />);
 
             expect(screen.getByText('Archive this channel').closest('button')).toBeEnabled();
             expect(screen.queryByText('Editing is restricted')).not.toBeInTheDocument();

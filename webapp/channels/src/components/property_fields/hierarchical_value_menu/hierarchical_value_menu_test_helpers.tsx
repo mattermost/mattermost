@@ -20,7 +20,10 @@ export const COPY = {
 };
 
 export const opt = (id: string, name: string, parents: string[] = []): PropertyFieldOption => ({
-    id, name, parents, create_at: 1,
+    id,
+    name,
+    parents,
+    create_at: 1,
 });
 
 // Air Program ─ Fighter Jet ─ F-18 Program
@@ -35,17 +38,10 @@ export const hierarchy = () => [
 // Dragon ─┐
 //         ├─ Crew Capsule
 // Falcon ─┘
-export const diamond = () => [
-    opt('opt-dragon', 'Dragon'),
-    opt('opt-falcon', 'Falcon'),
-    opt('opt-capsule', 'Crew Capsule', ['Dragon', 'Falcon']),
-];
+export const diamond = () => [opt('opt-dragon', 'Dragon'), opt('opt-falcon', 'Falcon'), opt('opt-capsule', 'Crew Capsule', ['Dragon', 'Falcon'])];
 
 // Two roots, so MUI's own row typeahead has somewhere to move focus to.
-export const twoRoots = () => [
-    opt('opt-air', 'Air Program'),
-    opt('opt-rotary', 'Rotary'),
-];
+export const twoRoots = () => [opt('opt-air', 'Air Program'), opt('opt-rotary', 'Rotary')];
 
 export const baseProps = (): HierarchicalValueMenuProps => ({
     field: {id: 'field-1', object_type: 'user', type: 'graph', attrs: {}},
@@ -56,7 +52,7 @@ export const baseProps = (): HierarchicalValueMenuProps => ({
     buttonDataTestId: 'valueSelectorMenuButton',
 });
 
-export const deferred = <T, >() => {
+export const deferred = <T,>() => {
     let resolve!: (value: T) => void;
     let reject!: (reason?: unknown) => void;
     const promise = new Promise<T>((res, rej) => {
@@ -72,12 +68,11 @@ export const httpErrorOf = (status: number) => Object.assign(new Error(`request 
 
 export const renderMenu = (overrides: Partial<HierarchicalValueMenuProps> = {}) => {
     const props = {...baseProps(), ...overrides};
-    const rendered = renderWithContext(<HierarchicalValueMenu {...props}/>);
+    const rendered = renderWithContext(<HierarchicalValueMenu {...props} />);
     return {
         ...rendered,
         props,
-        rerenderWith: (next: Partial<HierarchicalValueMenuProps>) =>
-            rendered.rerender(<HierarchicalValueMenu {...{...props, ...next}}/>),
+        rerenderWith: (next: Partial<HierarchicalValueMenuProps>) => rendered.rerender(<HierarchicalValueMenu {...{...props, ...next}} />),
     };
 };
 
@@ -106,8 +101,7 @@ export const chipRemove = (chip: HTMLElement) => {
     return remove;
 };
 
-export const partOf = (element: HTMLElement, className: string) =>
-    element.querySelector(`.hierarchical-value-menu__${className}`) as HTMLElement;
+export const partOf = (element: HTMLElement, className: string) => element.querySelector(`.hierarchical-value-menu__${className}`) as HTMLElement;
 
 export const checkboxOf = (name: string) => partOf(row(name), 'checkbox');
 export const contentOf = (name: string) => partOf(row(name), 'content');

@@ -6,10 +6,11 @@ import {FormattedMessage} from 'react-intl';
 
 import {GenericModal} from '@mattermost/components';
 
-import './no_internet_connection.scss';
 import ExternalLink from 'components/external_link';
 
 import NoInternetConnectionSvg from './no-internet-connection-svg';
+
+import './no_internet_connection.scss';
 
 type NoInternetConnectionProps = {
     onExited: () => void;
@@ -23,7 +24,7 @@ const NoInternetConnection: React.FC<NoInternetConnectionProps> = (props: NoInte
         >
             <div className='noInternetConnection__container'>
                 <div className='noInternetConnection__image'>
-                    <NoInternetConnectionSvg/>
+                    <NoInternetConnectionSvg />
                 </div>
                 <span className='noInternetConnection__noAccessToInternet'>
                     <FormattedMessage

@@ -66,7 +66,6 @@ function getRoleState(roles: string | undefined, isEdit: boolean) {
 }
 
 export type Props = {
-
     /**
      *  Only used for routing since backstage is team based.
      */
@@ -239,7 +238,13 @@ export default class AddBot extends React.PureComponent<Props, State> {
     };
 
     getExpiryValidationError = (): React.ReactNode | null => {
-        return getExpiryValidationError(this.state.expiryPreset, this.state.customExpiryDate, this.props.maxLifetimeDays, this.props.maxLifetimeDays > 0, !this.props.bot);
+        return getExpiryValidationError(
+            this.state.expiryPreset,
+            this.state.customExpiryDate,
+            this.props.maxLifetimeDays,
+            this.props.maxLifetimeDays > 0,
+            !this.props.bot,
+        );
     };
 
     updateExpiryPreset = (e: ChangeEvent<HTMLSelectElement>) => {
@@ -352,7 +357,7 @@ export default class AddBot extends React.PureComponent<Props, State> {
             isCreate: !this.props.bot,
         });
         if (formError) {
-            this.setState({error: <FormattedMessage {...formError}/>});
+            this.setState({error: <FormattedMessage {...formError} />});
             return;
         }
 
@@ -435,9 +440,17 @@ export default class AddBot extends React.PureComponent<Props, State> {
                 values={{error}}
             />
         );
-        this.finishWithError(failures.length === 1 ? renderFailure(failures[0]) : (
-            <>{failures.map((failure) => <div key={failure.key}>{renderFailure(failure)}</div>)}</>
-        ));
+        this.finishWithError(
+            failures.length === 1 ? (
+                renderFailure(failures[0])
+            ) : (
+                <>
+                    {failures.map((failure) => (
+                        <div key={failure.key}>{renderFailure(failure)}</div>
+                    ))}
+                </>
+            ),
+        );
     };
 
     renderDefaultTokenExpiryPicker = (): JSX.Element | null => {
@@ -598,7 +611,7 @@ export default class AddBot extends React.PureComponent<Props, State> {
                                 <div className='form__help'>
                                     <FormattedMessage
                                         id='bot.add.display_name.help'
-                                        defaultMessage={'(Optional) You can choose to display your bot\'s full name rather than its username.'}
+                                        defaultMessage={"(Optional) You can choose to display your bot's full name rather than its username."}
                                     />
                                 </div>
                             </div>
@@ -714,14 +727,8 @@ export default class AddBot extends React.PureComponent<Props, State> {
                                     disabled={!canEditRoles}
                                     onChange={this.updateRole}
                                 >
-                                    <option
-                                        value={roleOptionMember}
-                                    >
-                                        {Utils.localizeMessage({id: 'bot.add.role.member', defaultMessage: 'Member'})}
-                                    </option>
-                                    <option
-                                        value={roleOptionSystemAdmin}
-                                    >
+                                    <option value={roleOptionMember}>{Utils.localizeMessage({id: 'bot.add.role.member', defaultMessage: 'Member'})}</option>
+                                    <option value={roleOptionSystemAdmin}>
                                         {Utils.localizeMessage({id: 'bot.add.role.admin', defaultMessage: 'System Admin'})}
                                     </option>
                                 </select>

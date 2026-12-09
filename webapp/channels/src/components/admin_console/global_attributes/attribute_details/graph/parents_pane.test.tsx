@@ -56,11 +56,7 @@ async function openParentSearch() {
 }
 
 describe('classifyParentCandidate', () => {
-    const chain: PropertyFieldOption[] = [
-        opt('A'),
-        opt('B', ['A']),
-        opt('C', ['B']),
-    ];
+    const chain: PropertyFieldOption[] = [opt('A'), opt('B', ['A']), opt('C', ['B'])];
 
     it('omits listed parents and descendants, disables self, and enables a legal ancestor', () => {
         expect(classifyParentCandidate(chain, 'A', 'B')).toEqual({kind: 'omit'});
@@ -72,11 +68,7 @@ describe('classifyParentCandidate', () => {
 });
 
 describe('classifyParentCandidate as a child candidate', () => {
-    const chain: PropertyFieldOption[] = [
-        opt('A'),
-        opt('B', ['A']),
-        opt('C', ['B']),
-    ];
+    const chain: PropertyFieldOption[] = [opt('A'), opt('B', ['A']), opt('C', ['B'])];
 
     it('omits listed children and cycle-forming ancestors, disables self, and enables a legal sibling', () => {
         expect(classifyParentCandidate(chain, 'B', 'A')).toEqual({kind: 'omit'});
@@ -96,23 +88,14 @@ describe('AttributeGraphParentsPane', () => {
         expect(screen.getByTestId('attributeGraphParentsPane__back')).toHaveTextContent('Parents of B');
         expect(screen.getByTestId('attributeGraphParentsPane__parentRow')).toHaveTextContent('A');
         expect(screen.getByTestId('attributeGraphParentsPane__parentRow')).not.toHaveTextContent('sits under');
-        expectSeparatorBetween(
-            screen.getByTestId('attributeGraphParentsPane__back'),
-            screen.getByTestId('attributeGraphParentsPane__parentRow'),
-        );
-        expectSeparatorBetween(
-            screen.getByTestId('attributeGraphParentsPane__parentRow'),
-            screen.getByTestId('attributeGraphParentsPane__search'),
-        );
-        expect(screen.getByTestId('attributeGraphParentsPane__search')).toHaveAttribute(
-            'placeholder',
-            'Add a parent, or type a new name…',
-        );
+        expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__back'), screen.getByTestId('attributeGraphParentsPane__parentRow'));
+        expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__parentRow'), screen.getByTestId('attributeGraphParentsPane__search'));
+        expect(screen.getByTestId('attributeGraphParentsPane__search')).toHaveAttribute('placeholder', 'Add a parent, or type a new name…');
         expect(screen.queryByTestId('attributeGraphParentsPane__suggestions')).not.toBeInTheDocument();
         expect(screen.queryByTestId('attributeGraphParentsPane__candidate-A')).not.toBeInTheDocument();
         expect(screen.queryByTestId('attributeGraphParentsPane__candidate-B')).not.toBeInTheDocument();
         expect(screen.queryByTestId('attributeGraphParentsPane__candidate-C')).not.toBeInTheDocument();
-        expect(screen.queryByText('Options below this one aren\'t listed')).not.toBeInTheDocument();
+        expect(screen.queryByText("Options below this one aren't listed")).not.toBeInTheDocument();
         expect(screen.queryByTestId('attributeGraphParentsPane__helper')).not.toBeInTheDocument();
     });
 
@@ -126,14 +109,8 @@ describe('AttributeGraphParentsPane', () => {
         expect(screen.queryByTestId('attributeGraphParentsPane__candidate-B')).not.toBeInTheDocument();
         expect(screen.queryByTestId('attributeGraphParentsPane__candidate-C')).not.toBeInTheDocument();
         expect(screen.getByTestId('attributeGraphParentsPane__empty')).toHaveTextContent('No parents yet.');
-        expectSeparatorBetween(
-            screen.getByTestId('attributeGraphParentsPane__back'),
-            screen.getByTestId('attributeGraphParentsPane__empty'),
-        );
-        expectSeparatorBetween(
-            screen.getByTestId('attributeGraphParentsPane__empty'),
-            screen.getByTestId('attributeGraphParentsPane__search'),
-        );
+        expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__back'), screen.getByTestId('attributeGraphParentsPane__empty'));
+        expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__empty'), screen.getByTestId('attributeGraphParentsPane__search'));
     });
 
     it('lists an eligible ancestor after focusing search', async () => {
@@ -255,9 +232,7 @@ describe('AttributeGraphParentsPane', () => {
         await userEvent.click(screen.getByTestId('attributeGraphParentsPane__create'));
 
         await waitFor(() => {
-            expect(onOptionsChange).toHaveBeenCalledWith(
-                addParentEdge(addTopLevelOption(options, 'West'), 'B', 'West'),
-            );
+            expect(onOptionsChange).toHaveBeenCalledWith(addParentEdge(addTopLevelOption(options, 'West'), 'B', 'West'));
         });
     });
 
@@ -284,11 +259,13 @@ describe('AttributeGraphParentsPane', () => {
         await waitFor(() => {
             expect(onOptionsChangeTrue).toHaveBeenCalledWith(addParentEdge(options, 'C', 'P'));
         });
-        expect(confirmGrantTrue).toHaveBeenCalledWith(expect.objectContaining({
-            parentName: 'P',
-            childName: 'C',
-            newlyReachable: ['D'],
-        }));
+        expect(confirmGrantTrue).toHaveBeenCalledWith(
+            expect.objectContaining({
+                parentName: 'P',
+                childName: 'C',
+                newlyReachable: ['D'],
+            }),
+        );
     });
 
     it('does not apply when confirmGrant resolves false', async () => {
@@ -340,10 +317,7 @@ describe('AttributeGraphParentsPane', () => {
         expect(screen.getByTestId('attributeGraphParentsPane__nameInput')).toHaveValue('A');
         expect(screen.getByTestId('attributeGraphParentsPane__openParents')).toHaveTextContent('Top level');
         expect(screen.getByTestId('attributeGraphParentsPane__openChildren')).toHaveTextContent('1');
-        expectSeparatorBetween(
-            screen.getByTestId('attributeGraphParentsPane__nameInput'),
-            screen.getByTestId('attributeGraphParentsPane__openParents'),
-        );
+        expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__nameInput'), screen.getByTestId('attributeGraphParentsPane__openParents'));
         expect(screen.getByRole('menuitem', {name: 'Delete this value'})).toBeInTheDocument();
         expect(screen.queryByTestId('attributeGraphParentsPane__children')).not.toBeInTheDocument();
     });
@@ -393,14 +367,9 @@ describe('AttributeGraphParentsPane', () => {
 
         await userEvent.click(screen.getByTestId('attributeGraphParentsPane__openChildren'));
         expect(screen.getByTestId('attributeGraphParentsPane__back')).toHaveTextContent('Children of A');
-        expect(screen.getByTestId('attributeGraphParentsPane__childSearch')).toHaveAttribute(
-            'placeholder',
-            'Add a child, or type a new name…',
-        );
+        expect(screen.getByTestId('attributeGraphParentsPane__childSearch')).toHaveAttribute('placeholder', 'Add a child, or type a new name…');
         const childRows = screen.getAllByTestId('attributeGraphParentsPane__childRow');
-        expect(childRows.map((row) => row.textContent)).toEqual(
-            expect.arrayContaining(['B', 'C']),
-        );
+        expect(childRows.map((row) => row.textContent)).toEqual(expect.arrayContaining(['B', 'C']));
         expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__back'), childRows[0]);
         expectSeparatorBetween(childRows[childRows.length - 1], screen.getByTestId('attributeGraphParentsPane__childSearch'));
 
@@ -414,14 +383,8 @@ describe('AttributeGraphParentsPane', () => {
 
         await userEvent.click(screen.getByTestId('attributeGraphParentsPane__openChildren'));
         expect(screen.getByTestId('attributeGraphParentsPane__childrenEmpty')).toHaveTextContent('No children yet.');
-        expectSeparatorBetween(
-            screen.getByTestId('attributeGraphParentsPane__back'),
-            screen.getByTestId('attributeGraphParentsPane__childrenEmpty'),
-        );
-        expectSeparatorBetween(
-            screen.getByTestId('attributeGraphParentsPane__childrenEmpty'),
-            screen.getByTestId('attributeGraphParentsPane__childSearch'),
-        );
+        expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__back'), screen.getByTestId('attributeGraphParentsPane__childrenEmpty'));
+        expectSeparatorBetween(screen.getByTestId('attributeGraphParentsPane__childrenEmpty'), screen.getByTestId('attributeGraphParentsPane__childSearch'));
         await userEvent.type(screen.getByTestId('attributeGraphParentsPane__childSearch'), 'Wing');
         await userEvent.click(screen.getByTestId('attributeGraphParentsPane__createChild'));
 
@@ -429,9 +392,7 @@ describe('AttributeGraphParentsPane', () => {
     });
 
     it('shows the depth alert when creating a child at GRAPH_MAX_DEPTH', async () => {
-        const options = Array.from({length: GRAPH_MAX_DEPTH}, (_, i) => (
-            opt(`L${i}`, i === 0 ? [] : [`L${i - 1}`])
-        ));
+        const options = Array.from({length: GRAPH_MAX_DEPTH}, (_, i) => opt(`L${i}`, i === 0 ? [] : [`L${i - 1}`]));
         const leaf = `L${GRAPH_MAX_DEPTH - 1}`;
         const {onOptionsChange} = renderPane(options, leaf);
 
@@ -475,9 +436,7 @@ describe('GraphParentEdgeAlert', () => {
                 testId='attributeGraphParentsPane__alert'
             />,
         );
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            'B can\'t be a parent of A — A already grants B, so this would loop back on itself.',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent("B can't be a parent of A — A already grants B, so this would loop back on itself.");
         expect(screen.getByRole('alert')).not.toHaveTextContent('values on one chain');
         expect(screen.getByRole('alert')).not.toHaveTextContent('A value can have');
         unmount();
@@ -491,9 +450,7 @@ describe('GraphParentEdgeAlert', () => {
                 testId='attributeGraphParentsPane__alert'
             />,
         );
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            'Adding this parent pushes "A" to depth 101; the limit is 100.',
-        );
+        expect(screen.getByRole('alert')).toHaveTextContent('Adding this parent pushes "A" to depth 101; the limit is 100.');
         expect(screen.getByRole('alert')).not.toHaveTextContent('values on one chain');
         expect(screen.getByRole('alert')).not.toHaveTextContent('A value can have');
     });

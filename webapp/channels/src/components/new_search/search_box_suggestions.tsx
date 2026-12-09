@@ -23,7 +23,8 @@ const SuggestionsBody = styled.div`
         padding: 8px 24px;
     }
 
-    ul[role="group"], ul[role="listbox"] {
+    ul[role='group'],
+    ul[role='listbox'] {
         // Undo padding and margins added by Bootstrap and our design system
         padding: 0;
         margin: 0;
@@ -42,20 +43,13 @@ type Props = {
     onSuggestionSelected: (value: string, matchedPretext: string) => void;
 };
 
-const SearchSuggestions = ({
-    id,
-    searchType,
-    searchTeam,
-    searchTerms,
-    results,
-    selectedTerm,
-    setSelectedTerm,
-    onSearch,
-    onSuggestionSelected,
-}: Props) => {
-    const runSearch = useCallback((searchTerms: string) => {
-        onSearch(searchType, searchTeam, searchTerms);
-    }, [onSearch, searchTeam, searchType]);
+const SearchSuggestions = ({id, searchType, searchTeam, searchTerms, results, selectedTerm, setSelectedTerm, onSearch, onSuggestionSelected}: Props) => {
+    const runSearch = useCallback(
+        (searchTerms: string) => {
+            onSearch(searchType, searchTeam, searchTerms);
+        },
+        [onSearch, searchTeam, searchType],
+    );
 
     const searchPluginSuggestions = useSelector(getSearchPluginSuggestions);
 
@@ -78,7 +72,7 @@ const SearchSuggestions = ({
                     onItemClick={onSuggestionSelected}
                     onItemHover={setSelectedTerm}
                 />
-                <SuggestionListStatus results={results}/>
+                <SuggestionListStatus results={results} />
             </SuggestionsBody>
         );
     }
@@ -109,4 +103,3 @@ const SearchSuggestions = ({
 };
 
 export default SearchSuggestions;
-

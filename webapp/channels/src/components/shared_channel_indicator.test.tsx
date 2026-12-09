@@ -9,9 +9,7 @@ import SharedChannelIndicator from './shared_channel_indicator';
 
 describe('components/SharedChannelIndicator', () => {
     test('should render without tooltip', () => {
-        renderWithContext(
-            <SharedChannelIndicator withTooltip={false}/>,
-        );
+        renderWithContext(<SharedChannelIndicator withTooltip={false} />);
 
         expect(screen.getByTestId('SharedChannelIcon')).toHaveClass('icon-circle-multiple-outline');
     });
@@ -19,9 +17,7 @@ describe('components/SharedChannelIndicator', () => {
     test('should render with default tooltip when no remote names', async () => {
         jest.useFakeTimers();
 
-        renderWithContext(
-            <SharedChannelIndicator withTooltip={true}/>,
-        );
+        renderWithContext(<SharedChannelIndicator withTooltip={true} />);
 
         const icon = screen.getByTestId('SharedChannelIcon');
         expect(icon).toHaveClass('icon-circle-multiple-outline');

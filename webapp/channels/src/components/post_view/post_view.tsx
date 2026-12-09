@@ -54,36 +54,42 @@ export default class PostView extends React.PureComponent<Props, State> {
     }
 
     changeUnreadChunkTimeStamp = (unreadChunkTimeStamp: number) => {
-        this.setState({
-            unreadChunkTimeStamp,
-            loaderForChangeOfPostsChunk: true,
-        }, () => {
-            window.requestAnimationFrame(() => {
-                this.setState({
-                    loaderForChangeOfPostsChunk: false,
+        this.setState(
+            {
+                unreadChunkTimeStamp,
+                loaderForChangeOfPostsChunk: true,
+            },
+            () => {
+                window.requestAnimationFrame(() => {
+                    this.setState({
+                        loaderForChangeOfPostsChunk: false,
+                    });
                 });
-            });
-        });
+            },
+        );
     };
 
     toggleShouldStartFromBottomWhenUnread = () => {
-        this.setState((state) => ({
-            loaderForChangeOfPostsChunk: true,
-            shouldStartFromBottomWhenUnread: !state.shouldStartFromBottomWhenUnread,
-        }), () => {
-            window.requestAnimationFrame(() => {
-                this.setState({
-                    loaderForChangeOfPostsChunk: false,
+        this.setState(
+            (state) => ({
+                loaderForChangeOfPostsChunk: true,
+                shouldStartFromBottomWhenUnread: !state.shouldStartFromBottomWhenUnread,
+            }),
+            () => {
+                window.requestAnimationFrame(() => {
+                    this.setState({
+                        loaderForChangeOfPostsChunk: false,
+                    });
                 });
-            });
-        });
+            },
+        );
     };
 
     render() {
         if (this.props.channelLoading || this.state.loaderForChangeOfPostsChunk) {
             return (
                 <div id='post-list'>
-                    <LoadingScreen centered={true}/>
+                    <LoadingScreen centered={true} />
                 </div>
             );
         }
@@ -93,7 +99,7 @@ export default class PostView extends React.PureComponent<Props, State> {
                 id='post-list'
                 role='main'
             >
-                <MissingRequiredAttributesNotice channelId={this.props.channelId}/>
+                <MissingRequiredAttributesNotice channelId={this.props.channelId} />
                 <PostList
                     unreadChunkTimeStamp={this.state.unreadChunkTimeStamp}
                     channelId={this.props.channelId}

@@ -23,9 +23,7 @@ describe('Actions.getTeamContentFlaggingStatus', () => {
     });
 
     it('should dispatch RECEIVED_CONTENT_FLAGGING_STATUS on success', async () => {
-        nock(Client4.getContentFlaggingRoute()).
-            get('/team/team_id/status').
-            reply(200, {enabled: true});
+        nock(Client4.getContentFlaggingRoute()).get('/team/team_id/status').reply(200, {enabled: true});
 
         await store.dispatch(Actions.getTeamContentFlaggingStatus('team_id'));
 
@@ -33,9 +31,7 @@ describe('Actions.getTeamContentFlaggingStatus', () => {
         expect(enabled).toEqual(true);
 
         // Changing value for same team
-        nock(Client4.getContentFlaggingRoute()).
-            get('/team/team_id/status').
-            reply(200, {enabled: false});
+        nock(Client4.getContentFlaggingRoute()).get('/team/team_id/status').reply(200, {enabled: false});
 
         await store.dispatch(Actions.getTeamContentFlaggingStatus('team_id'));
 
@@ -61,13 +57,13 @@ describe('Actions.loadContentFlaggingTeam', () => {
             display_name: 'Test Team',
         };
 
-        nock(Client4.getTeamsRoute()).
-            get('/team_id').
-            query({
+        nock(Client4.getTeamsRoute())
+            .get('/team_id')
+            .query({
                 flagged_post_id: 'post_id',
                 as_content_reviewer: true,
-            }).
-            reply(200, mockTeam);
+            })
+            .reply(200, mockTeam);
 
         await store.dispatch(Actions.loadContentFlaggingTeam({teamId: 'team_id', flaggedPostId: 'post_id'}));
 
@@ -109,10 +105,7 @@ describe('Actions.loadContentFlaggingChannel', () => {
             team_id: 'team_id',
         };
 
-        nock(Client4.getChannelsRoute()).
-            get('/channel_id').
-            query({flagged_post_id: 'post_id', as_content_reviewer: true}).
-            reply(200, mockChannel);
+        nock(Client4.getChannelsRoute()).get('/channel_id').query({flagged_post_id: 'post_id', as_content_reviewer: true}).reply(200, mockChannel);
 
         await store.dispatch(Actions.loadContentFlaggingChannel({channelId: 'channel_id', flaggedPostId: 'post_id'}));
 
@@ -154,9 +147,7 @@ describe('Actions.loadFlaggedPost', () => {
             user_id: 'user_id',
         };
 
-        nock(Client4.getContentFlaggingRoute()).
-            get('/post/post_id').
-            reply(200, mockPost);
+        nock(Client4.getContentFlaggingRoute()).get('/post/post_id').reply(200, mockPost);
 
         await store.dispatch(Actions.loadFlaggedPost('post_id'));
 

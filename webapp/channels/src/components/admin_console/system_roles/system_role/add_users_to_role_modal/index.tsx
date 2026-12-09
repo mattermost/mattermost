@@ -25,10 +25,13 @@ function mapStateToProps(state: GlobalState, props: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getProfiles,
-            searchProfiles,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getProfiles,
+                searchProfiles,
+            },
+            dispatch,
+        ),
     };
 }
 

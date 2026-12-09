@@ -13,7 +13,6 @@ export type ResultsCallback<Item> = (result: ProviderResults<Item>) => void;
  * implement them or would emit instance fields that shadow the subclasses which do.
  */
 export type SuggestionProvider = Provider & {
-
     /** Called after a suggestion from this provider has been completed into the input. */
     handleCompleteWord?: (term: string, matchedPretext: string, callback: (pretext: string) => void) => void;
 

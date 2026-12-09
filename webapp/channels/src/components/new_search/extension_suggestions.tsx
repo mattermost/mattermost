@@ -52,99 +52,101 @@ const ExtensionText = styled.span`
     margin-left: 4px;
 `;
 
-const messages: Record<string, MessageDescriptor> =
-    defineMessages({
-        pdf: {
-            id: 'file_type.pdf',
-            defaultMessage: 'Acrobat',
-        },
-        word: {
-            id: 'file_type.word',
-            defaultMessage: 'Word Document',
-        },
-        image: {
-            id: 'file_type.image',
-            defaultMessage: 'Image',
-        },
-        audio: {
-            id: 'file_type.audio',
-            defaultMessage: 'Audio',
-        },
-        video: {
-            id: 'file_type.video',
-            defaultMessage: 'Video',
-        },
-        presentation: {
-            id: 'file_type.presentation',
-            defaultMessage: 'PowerPoint Presentation',
-        },
-        spreadsheet: {
-            id: 'file_type.spreadsheet',
-            defaultMessage: 'Excel spreadsheet',
-        },
-        code: {
-            id: 'file_type.code',
-            defaultMessage: 'Code file',
-        },
-        patch: {
-            id: 'file_type.patch',
-            defaultMessage: 'Patch file',
-        },
-        svg: {
-            id: 'file_type.svg',
-            defaultMessage: 'Vector graphics',
-        },
-        text: {
-            id: 'file_type.text',
-            defaultMessage: 'Text file',
-        },
-    });
-
-const SearchFileExtensionSuggestion = React.forwardRef<
-    HTMLDivElement,
-    SuggestionProps<ExtensionItem>
->(({id, item, onClick, matchedPretext, isSelection}, ref) => {
-    const intl = useIntl();
-
-    const optionClicked = useCallback(() => {
-        onClick(item.value, matchedPretext);
-    }, [onClick, item.value, matchedPretext]);
-
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            optionClicked();
-        }
-    }, [optionClicked]);
-
-    const labelName = messages[item.type] ?
-        intl.formatMessage(messages[item.type]) :
-        item.type;
-
-    const ariaLabel = intl.formatMessage({
-        id: 'search_file_extension_suggestion.aria_label',
-        defaultMessage: '{fileType} (.{extension})',
-    }, {
-        fileType: labelName,
-        extension: item.value,
-    });
-
-    return (
-        <SearchFileExtensionSuggestionContainer
-            ref={ref}
-            id={id}
-            className={classNames({selected: isSelection})}
-            onClick={optionClicked}
-            onKeyDown={handleKeyDown}
-            role='option'
-            aria-label={ariaLabel}
-        >
-            <div className={classNames('file-icon', getCompassIconClassName(item.type))}/>
-            {labelName}
-            <ExtensionText>{`(.${item.value})`}</ExtensionText>
-        </SearchFileExtensionSuggestionContainer>
-    );
+const messages: Record<string, MessageDescriptor> = defineMessages({
+    pdf: {
+        id: 'file_type.pdf',
+        defaultMessage: 'Acrobat',
+    },
+    word: {
+        id: 'file_type.word',
+        defaultMessage: 'Word Document',
+    },
+    image: {
+        id: 'file_type.image',
+        defaultMessage: 'Image',
+    },
+    audio: {
+        id: 'file_type.audio',
+        defaultMessage: 'Audio',
+    },
+    video: {
+        id: 'file_type.video',
+        defaultMessage: 'Video',
+    },
+    presentation: {
+        id: 'file_type.presentation',
+        defaultMessage: 'PowerPoint Presentation',
+    },
+    spreadsheet: {
+        id: 'file_type.spreadsheet',
+        defaultMessage: 'Excel spreadsheet',
+    },
+    code: {
+        id: 'file_type.code',
+        defaultMessage: 'Code file',
+    },
+    patch: {
+        id: 'file_type.patch',
+        defaultMessage: 'Patch file',
+    },
+    svg: {
+        id: 'file_type.svg',
+        defaultMessage: 'Vector graphics',
+    },
+    text: {
+        id: 'file_type.text',
+        defaultMessage: 'Text file',
+    },
 });
+
+const SearchFileExtensionSuggestion = React.forwardRef<HTMLDivElement, SuggestionProps<ExtensionItem>>(
+    ({id, item, onClick, matchedPretext, isSelection}, ref) => {
+        const intl = useIntl();
+
+        const optionClicked = useCallback(() => {
+            onClick(item.value, matchedPretext);
+        }, [onClick, item.value, matchedPretext]);
+
+        const handleKeyDown = useCallback(
+            (e: React.KeyboardEvent) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    optionClicked();
+                }
+            },
+            [optionClicked],
+        );
+
+        const labelName = messages[item.type] ? intl.formatMessage(messages[item.type]) : item.type;
+
+        const ariaLabel = intl.formatMessage(
+            {
+                id: 'search_file_extension_suggestion.aria_label',
+                defaultMessage: '{fileType} (.{extension})',
+            },
+            {
+                fileType: labelName,
+                extension: item.value,
+            },
+        );
+
+        return (
+            <SearchFileExtensionSuggestionContainer
+                ref={ref}
+                id={id}
+                className={classNames({selected: isSelection})}
+                onClick={optionClicked}
+                onKeyDown={handleKeyDown}
+                role='option'
+                aria-label={ariaLabel}
+            >
+                <div className={classNames('file-icon', getCompassIconClassName(item.type))} />
+                {labelName}
+                <ExtensionText>{`(.${item.value})`}</ExtensionText>
+            </SearchFileExtensionSuggestionContainer>
+        );
+    },
+);
 SearchFileExtensionSuggestion.displayName = 'SearchFileExtensionSuggestion';
 
 export default SearchFileExtensionSuggestion;

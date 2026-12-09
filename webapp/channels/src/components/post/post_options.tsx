@@ -68,10 +68,13 @@ const PostOptions = (props: Props): JSX.Element => {
     const [showActionsMenu, setShowActionsMenu] = useState(false);
     const [showPluginMenu, setShowPluginMenu] = useState(false);
 
-    const toggleEmojiPicker = useCallback((show: boolean) => {
-        setShowEmojiPicker(show);
-        props.handleDropdownOpened!(show);
-    }, [props.handleDropdownOpened]);
+    const toggleEmojiPicker = useCallback(
+        (show: boolean) => {
+            setShowEmojiPicker(show);
+            props.handleDropdownOpened!(show);
+        },
+        [props.handleDropdownOpened],
+    );
 
     const lastEmittedFrom = useRef(props.shortcutReactToLastPostEmittedFrom);
     useEffect(() => {
@@ -85,23 +88,14 @@ const PostOptions = (props: Props): JSX.Element => {
 
         const locationToUse = props.location === 'RHS_COMMENT' ? Locations.RHS_ROOT : props.location;
 
-        if (props.isLastPost &&
-            (props.shortcutReactToLastPostEmittedFrom === locationToUse) &&
-                props.isPostHeaderVisible) {
+        if (props.isLastPost && props.shortcutReactToLastPostEmittedFrom === locationToUse && props.isPostHeaderVisible) {
             props.actions.emitShortcutReactToLastPostFrom(Locations.NO_WHERE);
             toggleEmojiPicker(!showEmojiPicker);
         }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.isLastPost, props.shortcutReactToLastPostEmittedFrom, props.location, props.isPostHeaderVisible, showEmojiPicker]);
 
-    const {
-        channelIsArchived,
-        collapsedThreadsEnabled,
-        isReadOnly,
-        post,
-        oneClickReactionsEnabled,
-        isMobileView,
-    } = props;
+    const {channelIsArchived, collapsedThreadsEnabled, isReadOnly, post, oneClickReactionsEnabled, isMobileView} = props;
 
     const isEphemeral = isPostEphemeral(post);
     const systemMessage = isSystemMessage(post);
@@ -129,9 +123,12 @@ const PostOptions = (props: Props): JSX.Element => {
     const isPostDeleted = post && post.state === Posts.POST_DELETED;
     const hoverLocal = props.hover || showEmojiPicker || showDotMenu || showActionsMenu || showPluginMenu;
     const isBurnOnReadPost = props.isBurnOnReadPost || false;
-    const showCommentIcon = !isBurnOnReadPost && (isFromAutoResponder || (!systemMessage && (isMobileView ||
-            hoverLocal || (!post.root_id && Boolean(props.hasReplies)) ||
-            props.isFirstReply) && props.location === Locations.CENTER));
+    const showCommentIcon =
+        !isBurnOnReadPost &&
+        (isFromAutoResponder ||
+            (!systemMessage &&
+                (isMobileView || hoverLocal || (!post.root_id && Boolean(props.hasReplies)) || props.isFirstReply) &&
+                props.location === Locations.CENTER));
     const commentIconExtraClass = isMobileView ? '' : 'pull-right';
 
     let commentIcon;
@@ -149,11 +146,22 @@ const PostOptions = (props: Props): JSX.Element => {
     }
 
     // Don't show reactions for unrevealed BoR posts - users can't react to concealed content
-    const showRecentlyUsedReactions = (!isMobileView && !isReadOnly && !isEphemeral && !post.failed && !systemMessage && !channelIsArchived && oneClickReactionsEnabled && props.enableEmojiPicker && hoverLocal && !props.shouldDisplayBurnOnReadConcealed);
+    const showRecentlyUsedReactions =
+        !isMobileView &&
+        !isReadOnly &&
+        !isEphemeral &&
+        !post.failed &&
+        !systemMessage &&
+        !channelIsArchived &&
+        oneClickReactionsEnabled &&
+        props.enableEmojiPicker &&
+        hoverLocal &&
+        !props.shouldDisplayBurnOnReadConcealed;
 
     let showRecentReactions: ReactNode;
     if (showRecentlyUsedReactions) {
-        const showMoreReactions = props.isExpanded ||
+        const showMoreReactions =
+            props.isExpanded ||
             props.location === 'CENTER' ||
             (document.getElementById('sidebar-right')?.getBoundingClientRect().width ?? 0) > Constants.SIDEBAR_MINIMUM_WIDTH;
 
@@ -169,7 +177,14 @@ const PostOptions = (props: Props): JSX.Element => {
     }
 
     // Don't show emoji picker button for unrevealed BoR posts
-    const showReactionIcon = !systemMessage && !isReadOnly && !isEphemeral && !post.failed && props.enableEmojiPicker && !channelIsArchived && !props.shouldDisplayBurnOnReadConcealed;
+    const showReactionIcon =
+        !systemMessage &&
+        !isReadOnly &&
+        !isEphemeral &&
+        !post.failed &&
+        props.enableEmojiPicker &&
+        !channelIsArchived &&
+        !props.shouldDisplayBurnOnReadConcealed;
     let postReaction;
     if (showReactionIcon) {
         postReaction = (
@@ -188,7 +203,7 @@ const PostOptions = (props: Props): JSX.Element => {
 
     // Don't show save button for unrevealed BoR posts
     let flagIcon: ReactNode = null;
-    if (!isMobileView && (!isEphemeral && !post.failed && !systemMessage) && !props.shouldDisplayBurnOnReadConcealed) {
+    if (!isMobileView && !isEphemeral && !post.failed && !systemMessage && !props.shouldDisplayBurnOnReadConcealed) {
         flagIcon = (
             <li>
                 <PostFlagIcon
@@ -215,9 +230,9 @@ const PostOptions = (props: Props): JSX.Element => {
 
     let pluginItems: ReactNode = null;
 
-    if ((!isEphemeral && !post.failed && !systemMessage && !isBurnOnReadPost) && hoverLocal) {
-        pluginItems = props.pluginActions?.
-            map((item) => {
+    if (!isEphemeral && !post.failed && !systemMessage && !isBurnOnReadPost && hoverLocal) {
+        pluginItems =
+            props.pluginActions?.map((item) => {
                 if (item.component) {
                     const Component = item.component;
                     return (
@@ -236,7 +251,6 @@ const PostOptions = (props: Props): JSX.Element => {
     }
 
     const dotMenu = (
-
         // Use a key to keep the DotMenu mounted even if it changes position below
         <li key='dotMenu'>
             <DotMenu
@@ -279,18 +293,18 @@ const PostOptions = (props: Props): JSX.Element => {
             >
                 {dotMenu}
                 {flagIcon}
-                {props.canReply && !hasCRTFooter &&
-                <li>
-                    <CommentIcon
-                        location={props.location}
-                        handleCommentClick={props.handleCommentClick}
-                        commentCount={props.replyCount}
-                        postId={post.id}
-                        searchStyle={'search-item__comment'}
-                        extraClass={props.replyCount ? 'icon--visible' : ''}
-                    />
-                </li>
-                }
+                {props.canReply && !hasCRTFooter && (
+                    <li>
+                        <CommentIcon
+                            location={props.location}
+                            handleCommentClick={props.handleCommentClick}
+                            commentCount={props.replyCount}
+                            postId={post.id}
+                            searchStyle={'search-item__comment'}
+                            extraClass={props.replyCount ? 'icon--visible' : ''}
+                        />
+                    </li>
+                )}
                 <li>
                     <a
                         href='#'

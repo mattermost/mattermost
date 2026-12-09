@@ -7,11 +7,9 @@ import type {PropertyFieldOption} from '@mattermost/types/properties';
 // the usual select options plus a unique integer `rank` per option.
 // Convention: higher integer = higher rank.
 
-export const sortOptionsByRankAsc = (options: PropertyFieldOption[]): PropertyFieldOption[] =>
-    [...options].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
+export const sortOptionsByRankAsc = (options: PropertyFieldOption[]): PropertyFieldOption[] => [...options].sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
 
-export const sortOptionsByRankDesc = (options: PropertyFieldOption[]): PropertyFieldOption[] =>
-    [...options].sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0));
+export const sortOptionsByRankDesc = (options: PropertyFieldOption[]): PropertyFieldOption[] => [...options].sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0));
 
 // The rank to auto-assign when adding an option: one more than the current max,
 // or 1 for an empty schema (ranks are integers ≥ 1).
@@ -34,11 +32,7 @@ export const reassignRanksByOrder = (orderedAsc: PropertyFieldOption[]): Propert
 
 // Moves the option at fromIndexAsc to toIndexAsc (both zero-based positions in
 // the ascending-rank ordering) and reassigns ranks to match the new order.
-export const moveOptionByAscIndex = (
-    options: PropertyFieldOption[],
-    fromIndexAsc: number,
-    toIndexAsc: number,
-): PropertyFieldOption[] => {
+export const moveOptionByAscIndex = (options: PropertyFieldOption[], fromIndexAsc: number, toIndexAsc: number): PropertyFieldOption[] => {
     const asc = sortOptionsByRankAsc(options);
     if (fromIndexAsc < 0 || fromIndexAsc >= asc.length) {
         return options;
@@ -52,14 +46,9 @@ export const moveOptionByAscIndex = (
 
 // Whether `rank` is a valid rank value for an option: a positive integer.
 // Zero and empty are rejected.
-export const isValidRank = (rank: number | undefined): rank is number =>
-    typeof rank === 'number' && Number.isInteger(rank) && rank >= 1;
+export const isValidRank = (rank: number | undefined): rank is number => typeof rank === 'number' && Number.isInteger(rank) && rank >= 1;
 
 // Finds an option (other than the one at exemptIndex) already using `rank`.
 // Returns undefined when the rank is free.
-export const findRankCollision = (
-    options: PropertyFieldOption[],
-    rank: number,
-    exemptIndex: number,
-): PropertyFieldOption | undefined =>
+export const findRankCollision = (options: PropertyFieldOption[], rank: number, exemptIndex: number): PropertyFieldOption | undefined =>
     options.find((option, index) => index !== exemptIndex && option.rank === rank);

@@ -23,11 +23,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            openModal,
-            archiveGroup,
-            restoreGroup,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                openModal,
+                archiveGroup,
+                restoreGroup,
+            },
+            dispatch,
+        ),
     };
 }
 

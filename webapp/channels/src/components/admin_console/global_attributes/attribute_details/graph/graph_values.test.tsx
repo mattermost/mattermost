@@ -19,9 +19,9 @@ jest.mock('actions/views/modals', () => ({
 }));
 
 function getRow(optionName: string, parentName = '') {
-    const row = screen.getAllByTestId('attributeOptionsGraphRow').find(
-        (el) => el.getAttribute('data-option-name') === optionName && el.getAttribute('data-parent-name') === parentName,
-    );
+    const row = screen
+        .getAllByTestId('attributeOptionsGraphRow')
+        .find((el) => el.getAttribute('data-option-name') === optionName && el.getAttribute('data-parent-name') === parentName);
     if (!row) {
         throw new Error(`row not found: ${optionName} @ ${parentName || 'root'}`);
     }
@@ -377,9 +377,7 @@ describe('AttributeOptionsGraphValues', () => {
             />,
         );
 
-        const deepwaterRows = screen.getAllByTestId('attributeOptionsGraphRow').filter(
-            (row) => row.getAttribute('data-option-name') === 'Deepwater',
-        );
+        const deepwaterRows = screen.getAllByTestId('attributeOptionsGraphRow').filter((row) => row.getAttribute('data-option-name') === 'Deepwater');
         expect(deepwaterRows).toHaveLength(2);
         expect(getRow('Deepwater', 'Falcon')).toHaveAttribute('data-depth', '2');
         expect(getRow('Deepwater', 'Trident')).toHaveAttribute('data-depth', '2');
@@ -411,9 +409,7 @@ describe('AttributeOptionsGraphValues', () => {
 
         await userEvent.click(within(getRow('Air')).getByTestId('attributeOptionsGraphRow__collapse'));
 
-        expect(screen.queryAllByTestId('attributeOptionsGraphRow').find(
-            (el) => el.getAttribute('data-option-name') === 'Falcon',
-        )).toBeUndefined();
+        expect(screen.queryAllByTestId('attributeOptionsGraphRow').find((el) => el.getAttribute('data-option-name') === 'Falcon')).toBeUndefined();
         expect(getRow('Deepwater', 'Trident')).toBeInTheDocument();
         expect(getRow('Trident', 'Maritime')).toBeInTheDocument();
         expect(getRow('Air')).toHaveAttribute('aria-expanded', 'false');
@@ -513,9 +509,7 @@ describe('AttributeOptionsGraphValues', () => {
         expect(screen.getByTestId('attributeGraphParentsPane__openParents')).toHaveTextContent('Top level');
         expect(screen.getByTestId('attributeGraphParentsPane__openChildren')).toHaveTextContent('None');
         expect(screen.getByRole('menuitem', {name: 'Delete this value'})).toBeInTheDocument();
-        expect(within(row).getByTestId('attributeOptionsGraphRow__nameWrap')).toContainElement(
-            screen.getByTestId('attributeOptionsGraphRow__parentsAnchor'),
-        );
+        expect(within(row).getByTestId('attributeOptionsGraphRow__nameWrap')).toContainElement(screen.getByTestId('attributeOptionsGraphRow__parentsAnchor'));
 
         await clickRowDelete('Root');
         expect(openModal).not.toHaveBeenCalled();
@@ -861,9 +855,7 @@ describe('AttributeOptionsGraphValues delete wiring', () => {
         );
 
         await userEvent.click(within(getRow('X')).getByTestId('attributeOptionsGraphRow__collapse'));
-        expect(screen.queryAllByTestId('attributeOptionsGraphRow').find(
-            (el) => el.getAttribute('data-option-name') === 'Orphan',
-        )).toBeUndefined();
+        expect(screen.queryAllByTestId('attributeOptionsGraphRow').find((el) => el.getAttribute('data-option-name') === 'Orphan')).toBeUndefined();
 
         await clickRowDelete('X');
         await waitFor(() => {
@@ -987,7 +979,7 @@ describe('AttributeOptionsGraphValues delete wiring', () => {
             );
         };
 
-        renderWithContext(<Harness/>);
+        renderWithContext(<Harness />);
 
         await clickRowParents('Shared', 'X');
         expect(await screen.findByTestId('attributeGraphParentsPane__back')).toHaveTextContent('Parents of Shared');
@@ -1028,17 +1020,17 @@ describe('AttributeOptionsGraphValues delete wiring', () => {
         await userEvent.click(screen.getByTestId('attributeGraphParentsPane__candidate-Maritime'));
 
         await waitFor(() => {
-            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.GRAPH_GRANT_CONFIRM,
-            }));
+            expect(openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.GRAPH_GRANT_CONFIRM,
+                }),
+            );
         });
         expect(screen.queryByTestId('attributeGraphParentsPane__search')).not.toBeInTheDocument();
         expect(document.querySelector('#backdropForMenuComponent')).not.toBeInTheDocument();
         expect(onOptionsChange).not.toHaveBeenCalled();
 
-        const grantCall = (openModal as jest.Mock).mock.calls.find(
-            ([arg]) => arg.modalId === ModalIdentifiers.GRAPH_GRANT_CONFIRM,
-        );
+        const grantCall = (openModal as jest.Mock).mock.calls.find(([arg]) => arg.modalId === ModalIdentifiers.GRAPH_GRANT_CONFIRM);
         act(() => {
             grantCall[0].dialogProps.onCancel();
         });
@@ -1064,15 +1056,15 @@ describe('AttributeOptionsGraphValues delete wiring', () => {
         await userEvent.click(screen.getByTestId('attributeGraphParentsPane__candidate-Maritime'));
 
         await waitFor(() => {
-            expect(openModal).toHaveBeenCalledWith(expect.objectContaining({
-                modalId: ModalIdentifiers.GRAPH_GRANT_CONFIRM,
-            }));
+            expect(openModal).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    modalId: ModalIdentifiers.GRAPH_GRANT_CONFIRM,
+                }),
+            );
         });
         expect(screen.queryByTestId('attributeGraphParentsPane__search')).not.toBeInTheDocument();
 
-        const grantCall = (openModal as jest.Mock).mock.calls.find(
-            ([arg]) => arg.modalId === ModalIdentifiers.GRAPH_GRANT_CONFIRM,
-        );
+        const grantCall = (openModal as jest.Mock).mock.calls.find(([arg]) => arg.modalId === ModalIdentifiers.GRAPH_GRANT_CONFIRM);
         act(() => {
             grantCall[0].dialogProps.onConfirm();
         });

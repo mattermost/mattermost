@@ -57,8 +57,8 @@ const ListItem = (props: Props) => {
 
             const changedHeight = roundItemHeight(exactHeight);
             if (changedHeight !== heightRef.current) {
-            // If width of container has changed then scroll bar position will be out of sync
-            // so we need to force a scroll correction
+                // If width of container has changed then scroll bar position will be out of sync
+                // so we need to force a scroll correction
                 const forceScrollCorrection = rowRef.current.offsetWidth !== widthRef.current;
 
                 heightRef.current = changedHeight;

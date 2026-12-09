@@ -10,11 +10,8 @@ import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 
-import KeyboardShortcutSequence, {
-    KEYBOARD_SHORTCUTS,
-} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
-import type {
-    KeyboardShortcutDescriptor} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+import KeyboardShortcutSequence, {KEYBOARD_SHORTCUTS} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+import type {KeyboardShortcutDescriptor} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 
 import DesktopApp from 'utils/desktop_api';
 
@@ -68,7 +65,7 @@ export const HistoryButtons = () => {
                     style='inverted'
                     size='small'
                     padding='compact'
-                    icon={<Icon glyph={<ArrowLeftIcon/>}/>}
+                    icon={<Icon glyph={<ArrowLeftIcon />} />}
                     onClick={goBack}
                     disabled={!canGoBack}
                     aria-label={intl.formatMessage({id: 'sidebar_left.channel_navigator.goBackLabel', defaultMessage: 'Back'})}
@@ -82,7 +79,7 @@ export const HistoryButtons = () => {
                     style='inverted'
                     size='small'
                     padding='compact'
-                    icon={<Icon glyph={<ArrowRightIcon/>}/>}
+                    icon={<Icon glyph={<ArrowRightIcon />} />}
                     onClick={goForward}
                     disabled={!canGoForward}
                     aria-label={intl.formatMessage({id: 'sidebar_left.channel_navigator.goForwardLabel', defaultMessage: 'Forward'})}

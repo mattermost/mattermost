@@ -28,7 +28,7 @@ describe('plugins/ChannelHeaderPlug', () => {
         return {
             id: 'someid' + n,
             pluginId: 'pluginid' + n,
-            icon: <i className='fa fa-anchor'/>,
+            icon: <i className='fa fa-anchor' />,
             action: jest.fn,
             dropdownText: 'some dropdown text ' + n,
             tooltipText: 'some tooltip text ' + n,
@@ -36,11 +36,7 @@ describe('plugins/ChannelHeaderPlug', () => {
     }
 
     test('should not render anything with no extended component', () => {
-        const {container} = renderWithContext(
-            <ChannelHeaderPlug
-                {...baseProps}
-            />,
-        );
+        const {container} = renderWithContext(<ChannelHeaderPlug {...baseProps} />);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -100,12 +96,7 @@ describe('plugins/ChannelHeaderPlug', () => {
         const {container} = renderWithContext(
             <ChannelHeaderPlug
                 {...baseProps}
-                components={[
-                    makeTestPlug(1),
-                    makeTestPlug(2),
-                    makeTestPlug(3),
-                    makeTestPlug(4),
-                ]}
+                components={[makeTestPlug(1), makeTestPlug(2), makeTestPlug(3), makeTestPlug(4)]}
                 shouldShowAppBar={true}
             />,
         );

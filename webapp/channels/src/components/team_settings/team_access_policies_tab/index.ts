@@ -29,17 +29,20 @@ function mapStateToProps(state: GlobalState) {
 }
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        searchTeamPolicies: searchTeamAccessControlPolicies,
-        fetchPolicy,
-        createPolicy,
-        deletePolicy,
-        searchChannels,
-        assignChannelsToAccessControlPolicy,
-        unassignChannelsFromAccessControlPolicy,
-        createJob,
-        updateAccessControlPoliciesActive,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            searchTeamPolicies: searchTeamAccessControlPolicies,
+            fetchPolicy,
+            createPolicy,
+            deletePolicy,
+            searchChannels,
+            assignChannelsToAccessControlPolicy,
+            unassignChannelsFromAccessControlPolicy,
+            createJob,
+            updateAccessControlPoliciesActive,
+        },
+        dispatch,
+    ),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(TeamAccessPoliciesTab);

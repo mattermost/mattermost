@@ -37,11 +37,14 @@ function mapStateToProps(state: GlobalState, props: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            editRole,
-            updateUserRoles,
-            setNavigationBlocked,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                editRole,
+                updateUserRoles,
+                setNavigationBlocked,
+            },
+            dispatch,
+        ),
     };
 }
 

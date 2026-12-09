@@ -5,11 +5,7 @@ import type React from 'react';
 
 import {extractSettingsSchema, isRenderableComponent} from 'plugins/settings_schema/extract_settings_schema';
 
-import type {
-    ChannelSettingsSchema,
-    ChannelSettingsTabBodyProps,
-    ChannelSettingsTabShouldRender,
-} from 'types/plugins/channel_settings';
+import type {ChannelSettingsSchema, ChannelSettingsTabBodyProps, ChannelSettingsTabShouldRender} from 'types/plugins/channel_settings';
 import type {ChannelSettingsTabComponent} from 'types/store/plugins';
 
 const defaultShouldRender: ChannelSettingsTabShouldRender = () => true;

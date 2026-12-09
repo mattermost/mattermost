@@ -12,7 +12,7 @@ import {useLatest} from './useLatest';
  * The callback is accessed via useLatest ref so the debounced invocation
  * always fires the most recent callback, even if its identity changed.
  */
-export function useDebounce<T extends(...args: never[]) => void>(callback: T, delay: number) {
+export function useDebounce<T extends (...args: never[]) => void>(callback: T, delay: number) {
     const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const callbackRef = useLatest(callback);
 
@@ -26,10 +26,13 @@ export function useDebounce<T extends(...args: never[]) => void>(callback: T, de
     // Cancel pending timeout on unmount
     useEffect(() => cancel, [cancel]);
 
-    const execute = useCallback((...args: Parameters<T>) => {
-        cancel();
-        timeoutRef.current = setTimeout(() => callbackRef.current(...args), delay);
-    }, [callbackRef, delay, cancel]) as T;
+    const execute = useCallback(
+        (...args: Parameters<T>) => {
+            cancel();
+            timeoutRef.current = setTimeout(() => callbackRef.current(...args), delay);
+        },
+        [callbackRef, delay, cancel],
+    ) as T;
 
     return useMemo(() => Object.assign(execute, {cancel}), [execute, cancel]);
 }

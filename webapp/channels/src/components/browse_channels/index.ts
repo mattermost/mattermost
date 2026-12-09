@@ -20,7 +20,12 @@ import {
 import {RequestStatus} from 'mattermost-redux/constants';
 import Permissions from 'mattermost-redux/constants/permissions';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
-import {getChannelsInCurrentTeam, getMyChannelMemberships, getChannelsMemberCount as getChannelsMemberCountSelector, getMyPendingJoinRequestsByChannel} from 'mattermost-redux/selectors/entities/channels';
+import {
+    getChannelsInCurrentTeam,
+    getMyChannelMemberships,
+    getChannelsMemberCount as getChannelsMemberCountSelector,
+    getMyPendingJoinRequestsByChannel,
+} from 'mattermost-redux/selectors/entities/channels';
 import {isDiscoverableChannelsEnabled} from 'mattermost-redux/selectors/entities/general';
 import {haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam, getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
@@ -95,20 +100,23 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getChannels,
-            getArchivedChannels,
-            getRecommendedChannelsForUser,
-            joinChannel,
-            searchAllChannels,
-            openModal,
-            closeModal,
-            setGlobalItem,
-            closeRightHandSide,
-            getChannelsMemberCount,
-            getMyChannelJoinRequests,
-            withdrawMyChannelJoinRequest,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getChannels,
+                getArchivedChannels,
+                getRecommendedChannelsForUser,
+                joinChannel,
+                searchAllChannels,
+                openModal,
+                closeModal,
+                setGlobalItem,
+                closeRightHandSide,
+                getChannelsMemberCount,
+                getMyChannelJoinRequests,
+                withdrawMyChannelJoinRequest,
+            },
+            dispatch,
+        ),
     };
 }
 

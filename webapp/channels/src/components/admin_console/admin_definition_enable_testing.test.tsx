@@ -9,7 +9,7 @@ describe('AdminDefinition - Enable Testing setting', () => {
         const developerSection = AdminDefinition.environment.subsections.developer;
         const schema = developerSection?.schema;
 
-        return (schema && 'settings' in schema && schema.settings) ? schema.settings : [];
+        return schema && 'settings' in schema && schema.settings ? schema.settings : [];
     };
 
     test('has explicit non-production guidance in the EnableTesting help text', () => {

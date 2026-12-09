@@ -40,7 +40,7 @@ export const VIEWPORT_SCALE_FACTOR = 0.4;
 const ITEM_HEIGHT = 40;
 const MARGIN = 8;
 const getItemHeight = (isCap: boolean) => (isCap ? ITEM_HEIGHT + MARGIN : ITEM_HEIGHT);
-export const getListHeight = (num: number) => (num * ITEM_HEIGHT) + (2 * MARGIN);
+export const getListHeight = (num: number) => num * ITEM_HEIGHT + 2 * MARGIN;
 
 // Reasonable extrema for the user list
 const MIN_LIST_HEIGHT = 120;
@@ -52,7 +52,6 @@ export type GroupMember = {
 };
 
 export type Props = {
-
     /**
      * The group corresponding to the parent popover
      */
@@ -83,15 +82,7 @@ export type Props = {
 };
 
 const GroupMemberList = (props: Props) => {
-    const {
-        group,
-        actions,
-        members,
-        hide,
-        teamUrl,
-        searchTerm,
-        searchState,
-    } = props;
+    const {group, actions, members, hide, teamUrl, searchTerm, searchState} = props;
 
     const history = useHistory();
 
@@ -197,23 +188,17 @@ const GroupMemberList = (props: Props) => {
                                 )}
                             </span>
                             <Username className='overflow--ellipsis text-nowrap'>{name}</Username>
-                            <Gap className='group-member-list_gap'/>
+                            <Gap className='group-member-list_gap' />
                         </UserButton>
                     </ProfilePopover>
                     <DMContainer className='group-member-list_dm-button'>
-                        <WithTooltip
-                            title={formatMessage({id: 'group_member_list.sendMessageTooltip', defaultMessage: 'Send message'})}
-                        >
+                        <WithTooltip title={formatMessage({id: 'group_member_list.sendMessageTooltip', defaultMessage: 'Send message'})}>
                             <DMButton
                                 className='btn btn-icon btn-xs'
-                                aria-label={formatMessage(
-                                    {id: 'group_member_list.sendMessageButton', defaultMessage: 'Send message to {user}'},
-                                    {user: name})}
+                                aria-label={formatMessage({id: 'group_member_list.sendMessageButton', defaultMessage: 'Send message to {user}'}, {user: name})}
                                 onClick={() => showDirectChannel(user)}
                             >
-                                <i
-                                    className='icon icon-send'
-                                />
+                                <i className='icon icon-send' />
                             </DMButton>
                         </WithTooltip>
                     </DMContainer>
@@ -227,7 +212,7 @@ const GroupMemberList = (props: Props) => {
                 first={index === 0}
                 last={index === members.length}
             >
-                <LoadingSpinner/>
+                <LoadingSpinner />
             </LoadingItem>
         );
     };
@@ -236,7 +221,7 @@ const GroupMemberList = (props: Props) => {
         if (searchState === Load.LOADING) {
             return (
                 <LargeLoadingItem>
-                    <LoadingSpinner/>
+                    <LoadingSpinner />
                 </LargeLoadingItem>
             );
         } else if (searchState === Load.FAILED) {
@@ -266,11 +251,8 @@ const GroupMemberList = (props: Props) => {
                         <FormattedMessage
                             id='group_member_list.loadError'
                             defaultMessage='Oops! Something went wrong while loading this group.'
-                        />
-                        {' '}
-                        <RetryButton
-                            onClick={loadMoreItems}
-                        >
+                        />{' '}
+                        <RetryButton onClick={loadMoreItems}>
                             <FormattedMessage
                                 id='group_member_list.retryLoadButton'
                                 defaultMessage='Retry'
@@ -280,29 +262,32 @@ const GroupMemberList = (props: Props) => {
                 </LoadFailedItem>
             );
         }
-        return (<AutoSizer>
-            {({height, width}) => (
-                <InfiniteLoader
-                    ref={infiniteLoaderRef}
-                    isItemLoaded={isUserLoaded}
-                    itemCount={itemCount}
-                    loadMoreItems={loadMoreItems}
-                    threshold={5}
-                >
-                    {({onItemsRendered, ref}) => (
-                        <VariableSizeList
-                            itemCount={itemCount}
-                            onItemsRendered={onItemsRendered}
-                            ref={ref}
-                            itemSize={(index) => getItemHeight(index === 0 || index === group.member_count - 1 || index === members.length + 1)}
-                            height={height}
-                            width={width}
-                        >
-                            {Item}
-                        </VariableSizeList>)}
-                </InfiniteLoader>
-            )}
-        </AutoSizer>);
+        return (
+            <AutoSizer>
+                {({height, width}) => (
+                    <InfiniteLoader
+                        ref={infiniteLoaderRef}
+                        isItemLoaded={isUserLoaded}
+                        itemCount={itemCount}
+                        loadMoreItems={loadMoreItems}
+                        threshold={5}
+                    >
+                        {({onItemsRendered, ref}) => (
+                            <VariableSizeList
+                                itemCount={itemCount}
+                                onItemsRendered={onItemsRendered}
+                                ref={ref}
+                                itemSize={(index) => getItemHeight(index === 0 || index === group.member_count - 1 || index === members.length + 1)}
+                                height={height}
+                                width={width}
+                            >
+                                {Item}
+                            </VariableSizeList>
+                        )}
+                    </InfiniteLoader>
+                )}
+            </AutoSizer>
+        );
     };
 
     return (
@@ -325,13 +310,17 @@ const UserList = styled.div`
 `;
 
 const UserListItem = styled.div<{first?: boolean; last?: boolean}>`
-    ${(props) => props.first && css `
-        margin-top: ${MARGIN}px;
-    `}
+    ${(props) =>
+        props.first &&
+        css`
+            margin-top: ${MARGIN}px;
+        `}
 
-    ${(props) => props.last && css `
-        margin-bottom: ${MARGIN}px;
-    `}
+    ${(props) =>
+        props.last &&
+        css`
+            margin-bottom: ${MARGIN}px;
+        `}
 
     &:hover {
         --status-badge-bg: color-mix(in srgb, var(--center-channel-color) 8%, var(--center-channel-bg));
@@ -404,13 +393,17 @@ const DMButton = styled.button`
 `;
 
 const LoadingItem = styled.div<{first?: boolean; last?: boolean}>`
-    ${(props) => props.first && css `
-        padding-top: ${MARGIN}px;
-    `}
+    ${(props) =>
+        props.first &&
+        css`
+            padding-top: ${MARGIN}px;
+        `}
 
-    ${(props) => props.last && css `
-        padding-bottom: ${MARGIN}px;
-    `}
+    ${(props) =>
+        props.last &&
+        css`
+            padding-bottom: ${MARGIN}px;
+        `}
 
     display: flex;
     justify-content: center;

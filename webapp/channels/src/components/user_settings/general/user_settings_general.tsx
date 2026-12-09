@@ -52,7 +52,8 @@ const holders = defineMessages({
     },
     usernameRestrictions: {
         id: 'user.settings.general.usernameRestrictions',
-        defaultMessage: "Username must begin with a letter, and contain between {min} to {max} lowercase characters made up of numbers, letters, and the symbols '.', '-', and '_'.",
+        defaultMessage:
+            "Username must begin with a letter, and contain between {min} to {max} lowercase characters made up of numbers, letters, and the symbols '.', '-', and '_'.",
     },
     validEmail: {
         id: 'user.settings.general.validEmail',
@@ -135,7 +136,11 @@ export type Props = {
         setDefaultProfileImage: (id: string) => void;
         uploadProfileImage: (id: string, file: File) => Promise<ActionResult>;
         getCustomProfileAttributeValues: (userID: string) => Promise<ActionResult<Record<string, string | string[]>>>;
-        saveCustomProfileAttribute: (userID: string, attributeID: string, attributeValue: string | string[]) => Promise<ActionResult<Record<string, string | string[]>>>;
+        saveCustomProfileAttribute: (
+            userID: string,
+            attributeID: string,
+            attributeValue: string | string[],
+        ) => Promise<ActionResult<Record<string, string | string[]>>>;
     };
     requireEmailVerification?: boolean;
     ldapFirstNameAttributeSet?: boolean;
@@ -320,34 +325,35 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
         const {formatMessage} = this.props.intl;
         this.setState({sectionIsSaving: true});
 
-        this.props.actions.updateMe(user).
-            then(({data, error: err}) => {
-                if (data) {
-                    this.updateSection('');
+        this.props.actions.updateMe(user).then(({data, error: err}) => {
+            if (data) {
+                this.updateSection('');
 
-                    const verificationEnabled = this.props.requireEmailVerification && emailUpdated;
-                    if (verificationEnabled) {
-                        this.props.actions.clearErrors();
-                        this.props.actions.logError({
+                const verificationEnabled = this.props.requireEmailVerification && emailUpdated;
+                if (verificationEnabled) {
+                    this.props.actions.clearErrors();
+                    this.props.actions.logError(
+                        {
                             message: AnnouncementBarMessages.EMAIL_VERIFICATION_REQUIRED,
                             type: AnnouncementBarTypes.SUCCESS,
-                        }, {errorBarMode: LogErrorBarMode.Always});
-                    }
-                } else if (err) {
-                    let serverError;
-                    if (err.server_error_id &&
-                        err.server_error_id === 'api.user.check_user_password.invalid.app_error') {
-                        serverError = formatMessage(holders.incorrectPassword);
-                    } else if (err.server_error_id === 'app.user.group_name_conflict') {
-                        serverError = formatMessage(holders.usernameGroupNameUniqueness);
-                    } else if (err.message) {
-                        serverError = err.message;
-                    } else {
-                        serverError = err;
-                    }
-                    this.setState({serverError, emailError: '', sectionIsSaving: false});
+                        },
+                        {errorBarMode: LogErrorBarMode.Always},
+                    );
                 }
-            });
+            } else if (err) {
+                let serverError;
+                if (err.server_error_id && err.server_error_id === 'api.user.check_user_password.invalid.app_error') {
+                    serverError = formatMessage(holders.incorrectPassword);
+                } else if (err.server_error_id === 'app.user.group_name_conflict') {
+                    serverError = formatMessage(holders.usernameGroupNameUniqueness);
+                } else if (err.message) {
+                    serverError = err.message;
+                } else {
+                    serverError = err;
+                }
+                this.setState({serverError, emailError: '', sectionIsSaving: false});
+            }
+        });
     };
 
     setDefaultProfilePicture = async () => {
@@ -388,17 +394,16 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
 
         this.setState({loadingPicture: true});
 
-        this.props.actions.uploadProfileImage(this.props.user.id, file).
-            then(({data, error: err}) => {
-                if (data) {
-                    this.updateSection('');
-                    this.submitActive = false;
-                } else if (err) {
-                    const state = this.setupInitialState(this.props);
-                    state.serverError = err.message;
-                    this.setState(state);
-                }
-            });
+        this.props.actions.uploadProfileImage(this.props.user.id, file).then(({data, error: err}) => {
+            if (data) {
+                this.updateSection('');
+                this.submitActive = false;
+            } else if (err) {
+                const state = this.setupInitialState(this.props);
+                state.serverError = err.message;
+                this.setState(state);
+            }
+        });
     };
 
     submitPosition = () => {
@@ -456,16 +461,15 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
 
         this.setState({sectionIsSaving: true});
 
-        this.props.actions.saveCustomProfileAttribute(this.props.user.id, attributeID, attributeValue as string).
-            then(({data, error: err}) => {
-                if (data) {
-                    this.updateSection('');
-                    this.setState({customAttributeValues: {...this.state.customAttributeValues, ...data}});
-                } else if (err) {
-                    const serverError = err.message;
-                    this.setState({serverError, emailError: '', sectionIsSaving: false});
-                }
-            });
+        this.props.actions.saveCustomProfileAttribute(this.props.user.id, attributeID, attributeValue as string).then(({data, error: err}) => {
+            if (data) {
+                this.updateSection('');
+                this.setState({customAttributeValues: {...this.state.customAttributeValues, ...data}});
+            } else if (err) {
+                const serverError = err.message;
+                this.setState({serverError, emailError: '', sectionIsSaving: false});
+            }
+        });
     };
 
     updateUsername = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -951,11 +955,9 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             const firstNameLocked = lockNameFields && user.first_name !== '';
             const lastNameLocked = lockNameFields && user.last_name !== '';
             if (
-                (this.props.user.auth_service === Constants.LDAP_SERVICE &&
-                    (this.props.ldapFirstNameAttributeSet || this.props.ldapLastNameAttributeSet)) ||
-                (this.props.user.auth_service === Constants.SAML_SERVICE &&
-                    (this.props.samlFirstNameAttributeSet || this.props.samlLastNameAttributeSet)) ||
-                (Constants.OAUTH_SERVICES.includes(this.props.user.auth_service))
+                (this.props.user.auth_service === Constants.LDAP_SERVICE && (this.props.ldapFirstNameAttributeSet || this.props.ldapLastNameAttributeSet)) ||
+                (this.props.user.auth_service === Constants.SAML_SERVICE && (this.props.samlFirstNameAttributeSet || this.props.samlLastNameAttributeSet)) ||
+                Constants.OAUTH_SERVICES.includes(this.props.user.auth_service)
             ) {
                 extraInfo = (
                     <span>
@@ -1047,17 +1049,20 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
                 );
 
                 // Each empty name may be filled once even when the other name is already locked.
-                extraInfo = firstNameLocked || lastNameLocked ? this.createFieldManagedByAdminMessage() : (
-                    <span>
-                        <FormattedMessage
-                            id='user.settings.general.notificationsExtra'
-                            defaultMessage='By default, you will receive mention notifications when someone types your first name. Go to {notify} settings to change this default.'
-                            values={{
-                                notify: (notifLink),
-                            }}
-                        />
-                    </span>
-                );
+                extraInfo =
+                    firstNameLocked || lastNameLocked ? (
+                        this.createFieldManagedByAdminMessage()
+                    ) : (
+                        <span>
+                            <FormattedMessage
+                                id='user.settings.general.notificationsExtra'
+                                defaultMessage='By default, you will receive mention notifications when someone types your first name. Go to {notify} settings to change this default.'
+                                values={{
+                                    notify: notifLink,
+                                }}
+                            />
+                        </span>
+                    );
 
                 submit = this.submitName;
             }
@@ -1124,7 +1129,10 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
 
             let extraInfo;
             let submit = null;
-            if ((this.props.user.auth_service === 'ldap' && this.props.ldapNicknameAttributeSet) || (this.props.user.auth_service === Constants.SAML_SERVICE && this.props.samlNicknameAttributeSet)) {
+            if (
+                (this.props.user.auth_service === 'ldap' && this.props.ldapNicknameAttributeSet) ||
+                (this.props.user.auth_service === Constants.SAML_SERVICE && this.props.samlNicknameAttributeSet)
+            ) {
                 extraInfo = (
                     <span>
                         <FormattedMessage
@@ -1278,7 +1286,10 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
                                         }
                                         return {
                                             type: 'error',
-                                            value: formatMessage(holders.usernameRestrictions, {min: Constants.MIN_USERNAME_LENGTH, max: Constants.MAX_USERNAME_LENGTH}),
+                                            value: formatMessage(holders.usernameRestrictions, {
+                                                min: Constants.MIN_USERNAME_LENGTH,
+                                                max: Constants.MAX_USERNAME_LENGTH,
+                                            }),
                                         };
                                     }
                                     return undefined;
@@ -1346,7 +1357,10 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
 
             let extraInfo: JSX.Element | string;
             let submit = null;
-            if ((this.props.user.auth_service === Constants.LDAP_SERVICE && this.props.ldapPositionAttributeSet) || (this.props.user.auth_service === Constants.SAML_SERVICE && this.props.samlPositionAttributeSet)) {
+            if (
+                (this.props.user.auth_service === Constants.LDAP_SERVICE && this.props.ldapPositionAttributeSet) ||
+                (this.props.user.auth_service === Constants.SAML_SERVICE && this.props.samlPositionAttributeSet)
+            ) {
                 extraInfo = (
                     <span>
                         <FormattedMessage
@@ -1455,271 +1469,275 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             return <></>;
         }
 
-        const attributeSections = this.props.customProfileAttributeFields.filter((attribute) => {
-            // Hide source_only fields from user profiles
-            return attribute.attrs?.access_mode !== 'source_only';
-        }).map((attribute) => {
-            if (attribute.type === 'graph') {
-                const sectionName = 'customAttribute_' + attribute.id;
-                const stored = this.props.user.custom_profile_attributes?.[attribute.id];
-                const draft = this.state.customAttributeValues[attribute.id];
-                return (
-                    <GraphProfileAttribute
-                        key={sectionName}
-                        attribute={attribute}
-                        sectionName={sectionName}
-                        active={this.props.activeSection === sectionName}
-                        areAllSectionsInactive={this.props.activeSection === ''}
-                        storedValue={stored}
-                        draftIds={asGraphValueIds(draft)}
-                        onDraftIdsChange={(nextIds) => this.setState({
-                            customAttributeValues: {
-                                ...this.state.customAttributeValues,
-                                [attribute.id]: nextIds,
-                            },
-                        })}
-                        onSubmit={() => this.submitAttribute([attribute.id])}
-                        updateSection={this.updateSection}
-                        sectionIsSaving={this.state.sectionIsSaving}
-                        serverError={this.state.serverError}
-                        isMobileView={this.props.isMobileView}
-                        user={this.props.user}
-                    />
-                );
-            }
-
-            const sectionName = 'customAttribute_' + attribute.id;
-            const active = this.props.activeSection === sectionName;
-            let max = null;
-
-            // Option ids map to their option names, or stay raw when the option is gone.
-            const getDisplayValue = (attributeValue: string | string[] | undefined): string | string[] => {
-                if (!attributeValue?.length) {
-                    return '';
-                }
-                if (!valueRefersToOptions(attribute)) {
-                    return attributeValue;
-                }
-
-                const options = attribute.attrs.options;
-                if (!options && !attribute.attrs.options_omitted) {
-                    return '';
-                }
-                const toName = (id: string) => options?.find((o) => o.id === id)?.name ?? id;
-                return Array.isArray(attributeValue) ? attributeValue.map(toName) : toName(attributeValue);
-            };
-
-            if (active) {
-                const inputs = [];
-                let extraInfo: JSX.Element | string = '';
-                let submit = null;
-
-                const validate = () => {
-                    if (attribute.attrs?.value_type === 'email') {
-                        const value = this.state.customAttributeValues[attribute.id] as string;
-                        if (value && !isEmail(value)) {
-                            return {
-                                type: 'error' as const,
-                                value: formatMessage(holders.validEmail),
-                            };
-                        }
-                    }
-                    if (attribute.attrs?.value_type === 'url') {
-                        const value = this.state.customAttributeValues[attribute.id] as string;
-                        if (value) {
-                            const validURL = validHttpUrl(value);
-                            if (!validURL) {
-                                return {
-                                    type: 'error' as const,
-                                    value: formatMessage(holders.validUrl),
-                                };
+        const attributeSections = this.props.customProfileAttributeFields
+            .filter((attribute) => {
+                // Hide source_only fields from user profiles
+                return attribute.attrs?.access_mode !== 'source_only';
+            })
+            .map((attribute) => {
+                if (attribute.type === 'graph') {
+                    const sectionName = 'customAttribute_' + attribute.id;
+                    const stored = this.props.user.custom_profile_attributes?.[attribute.id];
+                    const draft = this.state.customAttributeValues[attribute.id];
+                    return (
+                        <GraphProfileAttribute
+                            key={sectionName}
+                            attribute={attribute}
+                            sectionName={sectionName}
+                            active={this.props.activeSection === sectionName}
+                            areAllSectionsInactive={this.props.activeSection === ''}
+                            storedValue={stored}
+                            draftIds={asGraphValueIds(draft)}
+                            onDraftIdsChange={(nextIds) =>
+                                this.setState({
+                                    customAttributeValues: {
+                                        ...this.state.customAttributeValues,
+                                        [attribute.id]: nextIds,
+                                    },
+                                })
                             }
-                        }
-                    }
-                    return undefined;
-                };
-
-                const isProtected = Boolean(attribute.attrs?.protected);
-                const isSynced = isPropertyFieldSyncedForAuthService(attribute, this.props.user.auth_service);
-                const isAdminManaged = attribute.attrs?.managed === 'admin';
-
-                // Owner-managed fields (e.g. SCIM-provisioned) are written only
-                // by the owning integration; the server rejects human value
-                // writes, so render them read-only just like synced fields.
-                const isOwnerManaged = Boolean(attribute.attrs?.owners?.length);
-                const optionsOmitted = Boolean(attribute.attrs?.options_omitted);
-
-                const omitLocksField = optionsOmitted;
-                const isReadOnly = isSynced || isOwnerManaged || isAdminManaged || isProtected || omitLocksField;
-
-                if (isSynced) {
-                    extraInfo = (
-                        <span>
-                            <FormattedMessage
-                                id='user.settings.general.field_handled_externally'
-                                defaultMessage='This field is handled through your login provider. If you want to change it, you need to do so through your login provider.'
-                            />
-                        </span>
-                    );
-                } else if (isOwnerManaged) {
-                    extraInfo = (
-                        <span>
-                            <FormattedMessage
-                                id='user.settings.general.field_managed_externally'
-                                defaultMessage='This field is managed by an external integration and cannot be edited here.'
-                            />
-                        </span>
-                    );
-                } else if (isProtected) {
-                    extraInfo = (
-                        <span>
-                            <FormattedMessage
-                                id='user.settings.general.field_managed_by_plugin'
-                                defaultMessage='This field is managed by a plugin and cannot be edited.'
-                            />
-                            {' ('}<PluginDisplayName pluginId={attribute.attrs?.source_plugin_id}/>{')'}
-
-                        </span>
-                    );
-                } else if (isAdminManaged) {
-                    extraInfo = (
-                        <span>
-                            <FormattedMessage
-                                id='user.settings.general.field_managed_by_admin'
-                                defaultMessage='This field can only be changed by an administrator.'
-                            />
-                        </span>
-                    );
-                } else if (omitLocksField) {
-                    extraInfo = (
-                        <span>
-                            <FormattedMessage
-                                id='user.settings.general.field_options_omitted'
-                                defaultMessage='This field has too many options to be edited here.'
-                            />
-                        </span>
-                    );
-                }
-
-                // Only render inputs if the field is editable by the user
-                if (!isReadOnly) {
-                    let attributeLabel: JSX.Element | string = (
-                        getUserPropertyFieldLabel(attribute)
-                    );
-                    if (this.props.isMobileView) {
-                        attributeLabel = '';
-                    }
-
-                    if (valueRefersToOptions(attribute)) {
-                        const comboboxId = 'customProfileAttribute_' + attribute.id;
-                        const comboboxType = getAttributeComboboxType(attribute);
-                        const placeholderMessage = comboboxType === 'multiselect' ? propertyFieldMessages.selectOptions : propertyFieldMessages.selectOption;
-                        const placeholder = formatMessage(placeholderMessage);
-
-                        inputs.push(
-                            <AttributeCombobox
-                                key={sectionName}
-                                id={comboboxId}
-                                testId={comboboxId}
-                                label={getUserPropertyFieldLabel(attribute)}
-                                options={attribute.attrs?.options ?? []}
-                                placeholder={placeholder}
-                                zIndex={ZIndex.MENU}
-                                type={comboboxType}
-                                value={this.state.customAttributeValues[attribute.id]}
-                                onChange={(value) => this.updateComboboxAttribute(attribute.id, value)}
-                            />,
-                        );
-                    } else {
-                        const inputType = attribute.type as string;
-                        inputs.push(
-                            <div
-                                key={sectionName}
-                                className='form-group'
-                            >
-                                <label className='col-sm-5 control-label'>{attributeLabel}</label>
-                                <div className='col-sm-7'>
-                                    <Input
-                                        id={sectionName}
-                                        name={sectionName}
-                                        autoFocus={true}
-                                        type={inputType}
-                                        onChange={this.updateAttribute}
-                                        value={getDisplayValue(this.state.customAttributeValues[attribute.id])}
-                                        maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
-                                        autoCapitalize='off'
-                                        onFocus={Utils.moveCursorToEnd}
-                                        aria-label={getUserPropertyFieldLabel(attribute)}
-                                        validate={validate}
-                                    />
-                                </div>
-                            </div>,
-                        );
-                    }
-                }
-
-                // Only enable submit and show default extra info if field is editable
-                if (!isReadOnly) {
-                    extraInfo = (
-                        <span>
-                            <FormattedMessage
-                                id='user.settings.general.attributeExtra'
-                                defaultMessage='This will be shown in your profile popover.'
-                            />
-                        </span>
-                    );
-                    submit = this.submitAttribute.bind(this, [attribute.id]);
-                }
-
-                max = (
-                    <SettingItemMax
-                        key={'settingItemMax_' + attribute.id}
-                        title={getUserPropertyFieldLabel(attribute)}
-                        inputs={inputs}
-                        submit={submit}
-                        saving={this.state.sectionIsSaving}
-                        serverError={this.state.serverError}
-                        updateSection={this.updateSection}
-                        extraInfo={extraInfo}
-                        isValid={validate() === undefined}
-                    />
-                );
-            }
-            const displayValue = getDisplayValue(this.props.user.custom_profile_attributes?.[attribute.id]);
-            let describe: JSX.Element | string = Array.isArray(displayValue) ? <FormattedList value={displayValue}/> : displayValue;
-            if (!describe) {
-                describe = (
-                    <FormattedMessage
-                        id='user.settings.general.emptyAttribute'
-                        defaultMessage="Click 'Edit' to add your custom attribute"
-                    />
-                );
-                if (this.props.isMobileView) {
-                    describe = (
-                        <FormattedMessage
-                            id='user.settings.general.mobile.emptyAttribute'
-                            defaultMessage='Click to add your custom attribute'
+                            onSubmit={() => this.submitAttribute([attribute.id])}
+                            updateSection={this.updateSection}
+                            sectionIsSaving={this.state.sectionIsSaving}
+                            serverError={this.state.serverError}
+                            isMobileView={this.props.isMobileView}
+                            user={this.props.user}
                         />
                     );
                 }
-            }
 
-            return (
-                <div key={sectionName}>
-                    <SettingItem
-                        key={'settingItem_' + attribute.id}
-                        active={active}
-                        areAllSectionsInactive={this.props.activeSection === ''}
-                        title={getUserPropertyFieldLabel(attribute)}
-                        describe={describe}
-                        section={sectionName}
-                        updateSection={this.updateSection}
-                        max={max}
-                    />
-                    <div className='divider-dark'/>
-                </div>
-            );
-        });
+                const sectionName = 'customAttribute_' + attribute.id;
+                const active = this.props.activeSection === sectionName;
+                let max = null;
+
+                // Option ids map to their option names, or stay raw when the option is gone.
+                const getDisplayValue = (attributeValue: string | string[] | undefined): string | string[] => {
+                    if (!attributeValue?.length) {
+                        return '';
+                    }
+                    if (!valueRefersToOptions(attribute)) {
+                        return attributeValue;
+                    }
+
+                    const options = attribute.attrs.options;
+                    if (!options && !attribute.attrs.options_omitted) {
+                        return '';
+                    }
+                    const toName = (id: string) => options?.find((o) => o.id === id)?.name ?? id;
+                    return Array.isArray(attributeValue) ? attributeValue.map(toName) : toName(attributeValue);
+                };
+
+                if (active) {
+                    const inputs = [];
+                    let extraInfo: JSX.Element | string = '';
+                    let submit = null;
+
+                    const validate = () => {
+                        if (attribute.attrs?.value_type === 'email') {
+                            const value = this.state.customAttributeValues[attribute.id] as string;
+                            if (value && !isEmail(value)) {
+                                return {
+                                    type: 'error' as const,
+                                    value: formatMessage(holders.validEmail),
+                                };
+                            }
+                        }
+                        if (attribute.attrs?.value_type === 'url') {
+                            const value = this.state.customAttributeValues[attribute.id] as string;
+                            if (value) {
+                                const validURL = validHttpUrl(value);
+                                if (!validURL) {
+                                    return {
+                                        type: 'error' as const,
+                                        value: formatMessage(holders.validUrl),
+                                    };
+                                }
+                            }
+                        }
+                        return undefined;
+                    };
+
+                    const isProtected = Boolean(attribute.attrs?.protected);
+                    const isSynced = isPropertyFieldSyncedForAuthService(attribute, this.props.user.auth_service);
+                    const isAdminManaged = attribute.attrs?.managed === 'admin';
+
+                    // Owner-managed fields (e.g. SCIM-provisioned) are written only
+                    // by the owning integration; the server rejects human value
+                    // writes, so render them read-only just like synced fields.
+                    const isOwnerManaged = Boolean(attribute.attrs?.owners?.length);
+                    const optionsOmitted = Boolean(attribute.attrs?.options_omitted);
+
+                    const omitLocksField = optionsOmitted;
+                    const isReadOnly = isSynced || isOwnerManaged || isAdminManaged || isProtected || omitLocksField;
+
+                    if (isSynced) {
+                        extraInfo = (
+                            <span>
+                                <FormattedMessage
+                                    id='user.settings.general.field_handled_externally'
+                                    defaultMessage='This field is handled through your login provider. If you want to change it, you need to do so through your login provider.'
+                                />
+                            </span>
+                        );
+                    } else if (isOwnerManaged) {
+                        extraInfo = (
+                            <span>
+                                <FormattedMessage
+                                    id='user.settings.general.field_managed_externally'
+                                    defaultMessage='This field is managed by an external integration and cannot be edited here.'
+                                />
+                            </span>
+                        );
+                    } else if (isProtected) {
+                        extraInfo = (
+                            <span>
+                                <FormattedMessage
+                                    id='user.settings.general.field_managed_by_plugin'
+                                    defaultMessage='This field is managed by a plugin and cannot be edited.'
+                                />
+                                {' ('}
+                                <PluginDisplayName pluginId={attribute.attrs?.source_plugin_id} />
+                                {')'}
+                            </span>
+                        );
+                    } else if (isAdminManaged) {
+                        extraInfo = (
+                            <span>
+                                <FormattedMessage
+                                    id='user.settings.general.field_managed_by_admin'
+                                    defaultMessage='This field can only be changed by an administrator.'
+                                />
+                            </span>
+                        );
+                    } else if (omitLocksField) {
+                        extraInfo = (
+                            <span>
+                                <FormattedMessage
+                                    id='user.settings.general.field_options_omitted'
+                                    defaultMessage='This field has too many options to be edited here.'
+                                />
+                            </span>
+                        );
+                    }
+
+                    // Only render inputs if the field is editable by the user
+                    if (!isReadOnly) {
+                        let attributeLabel: JSX.Element | string = getUserPropertyFieldLabel(attribute);
+                        if (this.props.isMobileView) {
+                            attributeLabel = '';
+                        }
+
+                        if (valueRefersToOptions(attribute)) {
+                            const comboboxId = 'customProfileAttribute_' + attribute.id;
+                            const comboboxType = getAttributeComboboxType(attribute);
+                            const placeholderMessage =
+                                comboboxType === 'multiselect' ? propertyFieldMessages.selectOptions : propertyFieldMessages.selectOption;
+                            const placeholder = formatMessage(placeholderMessage);
+
+                            inputs.push(
+                                <AttributeCombobox
+                                    key={sectionName}
+                                    id={comboboxId}
+                                    testId={comboboxId}
+                                    label={getUserPropertyFieldLabel(attribute)}
+                                    options={attribute.attrs?.options ?? []}
+                                    placeholder={placeholder}
+                                    zIndex={ZIndex.MENU}
+                                    type={comboboxType}
+                                    value={this.state.customAttributeValues[attribute.id]}
+                                    onChange={(value) => this.updateComboboxAttribute(attribute.id, value)}
+                                />,
+                            );
+                        } else {
+                            const inputType = attribute.type as string;
+                            inputs.push(
+                                <div
+                                    key={sectionName}
+                                    className='form-group'
+                                >
+                                    <label className='col-sm-5 control-label'>{attributeLabel}</label>
+                                    <div className='col-sm-7'>
+                                        <Input
+                                            id={sectionName}
+                                            name={sectionName}
+                                            autoFocus={true}
+                                            type={inputType}
+                                            onChange={this.updateAttribute}
+                                            value={getDisplayValue(this.state.customAttributeValues[attribute.id])}
+                                            maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
+                                            autoCapitalize='off'
+                                            onFocus={Utils.moveCursorToEnd}
+                                            aria-label={getUserPropertyFieldLabel(attribute)}
+                                            validate={validate}
+                                        />
+                                    </div>
+                                </div>,
+                            );
+                        }
+                    }
+
+                    // Only enable submit and show default extra info if field is editable
+                    if (!isReadOnly) {
+                        extraInfo = (
+                            <span>
+                                <FormattedMessage
+                                    id='user.settings.general.attributeExtra'
+                                    defaultMessage='This will be shown in your profile popover.'
+                                />
+                            </span>
+                        );
+                        submit = this.submitAttribute.bind(this, [attribute.id]);
+                    }
+
+                    max = (
+                        <SettingItemMax
+                            key={'settingItemMax_' + attribute.id}
+                            title={getUserPropertyFieldLabel(attribute)}
+                            inputs={inputs}
+                            submit={submit}
+                            saving={this.state.sectionIsSaving}
+                            serverError={this.state.serverError}
+                            updateSection={this.updateSection}
+                            extraInfo={extraInfo}
+                            isValid={validate() === undefined}
+                        />
+                    );
+                }
+                const displayValue = getDisplayValue(this.props.user.custom_profile_attributes?.[attribute.id]);
+                let describe: JSX.Element | string = Array.isArray(displayValue) ? <FormattedList value={displayValue} /> : displayValue;
+                if (!describe) {
+                    describe = (
+                        <FormattedMessage
+                            id='user.settings.general.emptyAttribute'
+                            defaultMessage="Click 'Edit' to add your custom attribute"
+                        />
+                    );
+                    if (this.props.isMobileView) {
+                        describe = (
+                            <FormattedMessage
+                                id='user.settings.general.mobile.emptyAttribute'
+                                defaultMessage='Click to add your custom attribute'
+                            />
+                        );
+                    }
+                }
+
+                return (
+                    <div key={sectionName}>
+                        <SettingItem
+                            key={'settingItem_' + attribute.id}
+                            active={active}
+                            areAllSectionsInactive={this.props.activeSection === ''}
+                            title={getUserPropertyFieldLabel(attribute)}
+                            describe={describe}
+                            section={sectionName}
+                            updateSection={this.updateSection}
+                            max={max}
+                        />
+                        <div className='divider-dark' />
+                    </div>
+                );
+            });
         return <>{attributeSections}</>;
     };
 
@@ -1736,7 +1754,10 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
             let helpText = null;
             const imgSrc = Utils.imageURLForUser(user.id, user.last_picture_update);
 
-            if ((this.props.user.auth_service === Constants.LDAP_SERVICE || this.props.user.auth_service === Constants.SAML_SERVICE) && this.props.ldapPictureAttributeSet) {
+            if (
+                (this.props.user.auth_service === Constants.LDAP_SERVICE || this.props.user.auth_service === Constants.SAML_SERVICE) &&
+                this.props.ldapPictureAttributeSet
+            ) {
                 helpText = (
                     <span>
                         <FormattedMessage
@@ -1886,20 +1907,20 @@ export class UserSettingsGeneralTab extends PureComponent<Props, State> {
                             />
                         }
                     />
-                    <div className='divider-dark first'/>
+                    <div className='divider-dark first' />
                     {nameSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {usernameSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {nicknameSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {positionSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {emailSection}
-                    <div className='divider-light'/>
+                    <div className='divider-light' />
                     {customAttributeSection}
                     {pictureSection}
-                    <div className='divider-dark'/>
+                    <div className='divider-dark' />
                 </div>
             </div>
         );

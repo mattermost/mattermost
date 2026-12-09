@@ -38,21 +38,14 @@ export function countMentionFilters(filters: MentionFilters, teamId: string | nu
 // mentionKeysForTypes splits the keys that a mention search matches on by the kind of mention they
 // stand for, so that the mention type filter can leave some of them out. Selecting no type is the
 // same as selecting every type.
-export function mentionKeysForTypes(
-    types: MentionType[],
-    username: string,
-    userMentionKeys: UserMentionKey[],
-    groupMentionKeys: UserMentionKey[],
-): string[] {
+export function mentionKeysForTypes(types: MentionType[], username: string, userMentionKeys: UserMentionKey[], groupMentionKeys: UserMentionKey[]): string[] {
     const usernameKey = `@${username}`;
 
     // @channel, @all and @here are left out of recent mentions entirely: they match far more posts
     // than the user thinks of as a mention of them.
     const channelWideKeys = ['@channel', '@all', '@here'];
 
-    const ownKeys = userMentionKeys.
-        map(({key}) => key).
-        filter((key) => !channelWideKeys.includes(key));
+    const ownKeys = userMentionKeys.map(({key}) => key).filter((key) => !channelWideKeys.includes(key));
 
     const directKeys = ownKeys.filter((key) => key === usernameKey);
     const keywordKeys = ownKeys.filter((key) => key !== usernameKey);
@@ -82,12 +75,12 @@ export function dateModifierForRange(range: MentionFilters['date'], timezone?: s
     const now = getCurrentMomentForTimezone(timezone);
 
     switch (range) {
-    case 'today':
-        return `on:${now.format('YYYY-MM-DD')}`;
-    case 'last_7_days':
-        return `after:${now.subtract(7, 'days').format('YYYY-MM-DD')}`;
-    default:
-        return '';
+        case 'today':
+            return `on:${now.format('YYYY-MM-DD')}`;
+        case 'last_7_days':
+            return `after:${now.subtract(7, 'days').format('YYYY-MM-DD')}`;
+        default:
+            return '';
     }
 }
 
@@ -135,7 +128,10 @@ export function mentionFiltersToSearchParams(filters: MentionFilters): Record<st
 }
 
 function splitParam(value: string | null): string[] {
-    return (value ?? '').split(',').map((part) => part.trim()).filter(Boolean);
+    return (value ?? '')
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean);
 }
 
 // mentionFiltersFromSearchParams reads back what mentionFiltersToSearchParams wrote. Anything it

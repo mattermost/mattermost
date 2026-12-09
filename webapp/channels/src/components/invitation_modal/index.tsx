@@ -19,11 +19,7 @@ import {getCurrentTeam, getCurrentTeamId, getTeam} from 'mattermost-redux/select
 import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 import {isAdmin} from 'mattermost-redux/utils/user_utils';
 
-import {
-    sendMembersInvites,
-    sendGuestsInvites,
-    sendMembersInvitesToChannels,
-} from 'actions/invite_actions';
+import {sendMembersInvites, sendGuestsInvites, sendMembersInvitesToChannels} from 'actions/invite_actions';
 
 import {makeAsyncComponent} from 'components/async_load';
 
@@ -31,7 +27,10 @@ import {Constants, normalizeLockProfileFieldsSetting} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
-const InvitationModal = makeAsyncComponent('InvitationModal', React.lazy(() => import('./invitation_modal')));
+const InvitationModal = makeAsyncComponent(
+    'InvitationModal',
+    React.lazy(() => import('./invitation_modal')),
+);
 
 const searchProfiles = (term: string, options = {}) => {
     if (!term) {
@@ -73,8 +72,9 @@ export function mapStateToProps(state: GlobalState, props: OwnProps) {
     const lockProfileFieldsForEmailUsers = normalizeLockProfileFieldsSetting(config.LockProfileFieldsForEmailUsers);
     const isEnterpriseReady = config.BuildEnterpriseReady === 'true';
     const isGroupConstrained = Boolean(currentTeam?.group_constrained);
-    const calculatedCanInviteGuests = !isGroupConstrained && isEnterpriseReady && guestAccountsEnabled && haveICurrentTeamPermission(state, Permissions.INVITE_GUEST);
-    const canInviteGuests = props.canInviteGuests === undefined ? calculatedCanInviteGuests : (calculatedCanInviteGuests && props.canInviteGuests);
+    const calculatedCanInviteGuests =
+        !isGroupConstrained && isEnterpriseReady && guestAccountsEnabled && haveICurrentTeamPermission(state, Permissions.INVITE_GUEST);
+    const canInviteGuests = props.canInviteGuests === undefined ? calculatedCanInviteGuests : calculatedCanInviteGuests && props.canInviteGuests;
 
     const isCloud = license.Cloud === 'true';
 
@@ -100,14 +100,17 @@ export function mapStateToProps(state: GlobalState, props: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            sendGuestsInvites,
-            sendMembersInvites,
-            sendMembersInvitesToChannels,
-            regenerateTeamInviteId,
-            searchProfiles,
-            searchChannels,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                sendGuestsInvites,
+                sendMembersInvites,
+                sendMembersInvitesToChannels,
+                regenerateTeamInviteId,
+                searchProfiles,
+                searchChannels,
+            },
+            dispatch,
+        ),
     };
 }
 

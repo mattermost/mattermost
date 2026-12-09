@@ -133,37 +133,46 @@ const InfoTab = ({team, areThereUnsavedChanges, maxFileSize, showTabSwitchError,
         }
     }, [actions, handleClose, setShowTabSwitchError, setAreThereUnsavedChanges, team.id]);
 
-    const updateTeamIcon = useCallback((e: ChangeEvent<HTMLInputElement>) => {
-        if (e && e.target && e.target.files && e.target.files[0]) {
-            const file = e.target.files[0];
+    const updateTeamIcon = useCallback(
+        (e: ChangeEvent<HTMLInputElement>) => {
+            if (e && e.target && e.target.files && e.target.files[0]) {
+                const file = e.target.files[0];
 
-            if (!ACCEPTED_TEAM_IMAGE_TYPES.includes(file.type)) {
-                setImageClientError(translations.TeamIconInvalidFileType);
-            } else if (file.size > maxFileSize) {
-                setImageClientError(translations.TeamIconTooLarge);
+                if (!ACCEPTED_TEAM_IMAGE_TYPES.includes(file.type)) {
+                    setImageClientError(translations.TeamIconInvalidFileType);
+                } else if (file.size > maxFileSize) {
+                    setImageClientError(translations.TeamIconTooLarge);
+                } else {
+                    setTeamIconFile(file);
+                    setImageClientError(undefined);
+                    setSaveChangesPanelState('editing');
+                    setAreThereUnsavedChanges(true);
+                }
             } else {
-                setTeamIconFile(file);
-                setImageClientError(undefined);
-                setSaveChangesPanelState('editing');
-                setAreThereUnsavedChanges(true);
+                setTeamIconFile(undefined);
+                setImageClientError(translations.TeamIconError);
             }
-        } else {
-            setTeamIconFile(undefined);
-            setImageClientError(translations.TeamIconError);
-        }
-    }, [maxFileSize, setAreThereUnsavedChanges]);
+        },
+        [maxFileSize, setAreThereUnsavedChanges],
+    );
 
-    const handleNameChanges = useCallback((name: string) => {
-        setAreThereUnsavedChanges(true);
-        setSaveChangesPanelState('editing');
-        setName(name);
-    }, [setAreThereUnsavedChanges]);
+    const handleNameChanges = useCallback(
+        (name: string) => {
+            setAreThereUnsavedChanges(true);
+            setSaveChangesPanelState('editing');
+            setName(name);
+        },
+        [setAreThereUnsavedChanges],
+    );
 
-    const handleDescriptionChanges = useCallback((description: string) => {
-        setAreThereUnsavedChanges(true);
-        setSaveChangesPanelState('editing');
-        setDescription(description);
-    }, [setAreThereUnsavedChanges]);
+    const handleDescriptionChanges = useCallback(
+        (description: string) => {
+            setAreThereUnsavedChanges(true);
+            setSaveChangesPanelState('editing');
+            setDescription(description);
+        },
+        [setAreThereUnsavedChanges],
+    );
 
     return (
         <div

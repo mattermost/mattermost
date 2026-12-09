@@ -24,30 +24,18 @@ describe('DeleteConfirmationModal', () => {
     };
 
     test('renders the modal with the correct title', () => {
-        const {getByText} = render(
-            <DeleteConfirmationModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = render(<DeleteConfirmationModal {...baseProps} />);
 
         expect(getByText('Delete IP Filter')).toBeInTheDocument();
     });
 
     test('renders the modal with the correct filter name in description', () => {
-        const {getByText} = render(
-            <DeleteConfirmationModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = render(<DeleteConfirmationModal {...baseProps} />);
         expect(getByText('Test IP Filter')).toBeInTheDocument();
     });
 
     test('calls the onClose function when the Cancel button is clicked', async () => {
-        const {getByText} = render(
-            <DeleteConfirmationModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = render(<DeleteConfirmationModal {...baseProps} />);
 
         await userEvent.click(getByText('Cancel'));
 
@@ -56,11 +44,7 @@ describe('DeleteConfirmationModal', () => {
     });
 
     test('calls the onConfirm function with the correct filter when the Delete filter button is clicked', async () => {
-        const {getByText} = render(
-            <DeleteConfirmationModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = render(<DeleteConfirmationModal {...baseProps} />);
 
         await userEvent.click(getByText('Delete filter'));
 

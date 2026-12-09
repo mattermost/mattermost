@@ -36,7 +36,7 @@ interface Props {
     group: Group;
 
     /**
-         * Function to call if focus should be returned to triggering element
+     * Function to call if focus should be returned to triggering element
      */
     returnFocus: () => void;
 }
@@ -45,14 +45,21 @@ export function UserGroupPopoverController(props: Props) {
     const [isOpen, setOpen] = useState(false);
     const dispatch = useDispatch();
 
-    const handleOpenChange = useCallback((open: boolean) => {
-        setOpen(open);
-        if (open) {
-            dispatch(getProfilesInGroup(props.group.id, 0, 100, 'display_name'));
-        }
-    }, [dispatch, props.group.id]);
+    const handleOpenChange = useCallback(
+        (open: boolean) => {
+            setOpen(open);
+            if (open) {
+                dispatch(getProfilesInGroup(props.group.id, 0, 100, 'display_name'));
+            }
+        },
+        [dispatch, props.group.id],
+    );
 
-    const {refs, floatingStyles, context: floatingContext} = useFloating({
+    const {
+        refs,
+        floatingStyles,
+        context: floatingContext,
+    } = useFloating({
         open: isOpen,
         onOpenChange: handleOpenChange,
         whileElementsMounted: autoUpdate,
@@ -74,11 +81,7 @@ export function UserGroupPopoverController(props: Props) {
 
     const role = useRole(floatingContext);
 
-    const {getReferenceProps, getFloatingProps} = useInteractions([
-        clickInteractions,
-        dismissInteraction,
-        role,
-    ]);
+    const {getReferenceProps, getFloatingProps} = useInteractions([clickInteractions, dismissInteraction, role]);
 
     const handleHide = useCallback(() => {
         setOpen(false);
@@ -120,4 +123,3 @@ export function UserGroupPopoverController(props: Props) {
         </>
     );
 }
-

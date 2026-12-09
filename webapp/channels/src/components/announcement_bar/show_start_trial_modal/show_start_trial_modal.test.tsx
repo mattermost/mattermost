@@ -17,7 +17,7 @@ let mockState: any;
 const mockDispatch = jest.fn();
 
 jest.mock('react-redux', () => ({
-    ...jest.requireActual('react-redux') as typeof import('react-redux'),
+    ...(jest.requireActual('react-redux') as typeof import('react-redux')),
     useSelector: (selector: (state: typeof mockState) => unknown) => selector(mockState),
     useDispatch: () => mockDispatch,
 }));
@@ -90,17 +90,14 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         const moreThan6Hours = {
             config: {
-
                 // installation date is set to be 10 hours before current time
-                InstallationDate: new Date().getTime() - ((10 * 60 * 60) * 1000),
+                InstallationDate: new Date().getTime() - 10 * 60 * 60 * 1000,
             },
         };
 
         mockState = {...mockState, entities: {...mockState.entities, users: isAdminUser, general: moreThan6Hours}};
 
-        render(
-            <ShowStartTrialModal/>,
-        );
+        render(<ShowStartTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -118,17 +115,14 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         const lessThan6Hours = {
             config: {
-
                 // installation date is set to be 5 hours before current time
-                InstallationDate: new Date().getTime() - ((5 * 60 * 60) * 1000),
+                InstallationDate: new Date().getTime() - 5 * 60 * 60 * 1000,
             },
         };
 
         mockState = {...mockState, entities: {...mockState.entities, users: isAdminUser, general: lessThan6Hours}};
 
-        render(
-            <ShowStartTrialModal/>,
-        );
+        render(<ShowStartTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -151,9 +145,7 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         mockState = {...mockState, entities: {...mockState.entities, users: isAdminUser, admin: moreThan10UsersAndPrevLicensed}};
 
-        render(
-            <ShowStartTrialModal/>,
-        );
+        render(<ShowStartTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -170,9 +162,8 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         const moreThan6HoursAndLicensed = {
             config: {
-
                 // installation date is set to be 10 hours before current time
-                InstallationDate: new Date().getTime() - ((10 * 60 * 60) * 1000),
+                InstallationDate: new Date().getTime() - 10 * 60 * 60 * 1000,
             },
             license: {
                 IsLicensed: 'true',
@@ -181,9 +172,7 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         mockState = {...mockState, entities: {...mockState.entities, users: isAdminUser, general: moreThan6HoursAndLicensed}};
 
-        render(
-            <ShowStartTrialModal/>,
-        );
+        render(<ShowStartTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -200,9 +189,8 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         const moreThan6Hours = {
             config: {
-
                 // installation date is set to be 10 hours before current time
-                InstallationDate: new Date().getTime() - ((10 * 60 * 60) * 1000),
+                InstallationDate: new Date().getTime() - 10 * 60 * 60 * 1000,
             },
         };
 
@@ -225,9 +213,7 @@ describe('components/sidebar/show_start_trial_modal', () => {
             },
         };
 
-        render(
-            <ShowStartTrialModal/>,
-        );
+        render(<ShowStartTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -250,9 +236,8 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         const moreThan6Hours = {
             config: {
-
                 // installation date is set to be 10 hours before current time
-                InstallationDate: new Date().getTime() - ((10 * 60 * 60) * 1000),
+                InstallationDate: new Date().getTime() - 10 * 60 * 60 * 1000,
             },
             license: {
                 IsLicensed: 'false',
@@ -261,9 +246,7 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         mockState = {...mockState, entities: {...mockState.entities, users: isAdminUser, admin: notPreviouslyLicensed, general: moreThan6Hours}};
 
-        render(
-            <ShowStartTrialModal/>,
-        );
+        render(<ShowStartTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(0);
     });
 
@@ -286,9 +269,8 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         const moreThan6Hours = {
             config: {
-
                 // installation date is set to be 10 hours before current time
-                InstallationDate: new Date().getTime() - ((10 * 60 * 60) * 1000),
+                InstallationDate: new Date().getTime() - 10 * 60 * 60 * 1000,
                 SQLDriverName: 'postgres',
             },
             license: {
@@ -298,9 +280,7 @@ describe('components/sidebar/show_start_trial_modal', () => {
 
         mockState = {...mockState, entities: {...mockState.entities, users: isAdminUser, admin: notPreviouslyLicensed, general: moreThan6Hours}};
 
-        render(
-            <ShowStartTrialModal/>,
-        );
+        render(<ShowStartTrialModal />);
         expect(mockDispatch).toHaveBeenCalledTimes(1);
     });
 });

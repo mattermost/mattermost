@@ -10,23 +10,25 @@ import {renderWithContext, screen} from 'tests/react_testing_utils';
 import ChannelModeration from './channel_moderation';
 
 describe('admin_console/team_channel_settings/channel/ChannelModeration', () => {
-    const channelPermissions: ChannelPermissions[] = [{
-        name: 'create_post',
-        roles: {
-            guests: {
-                value: true,
-                enabled: true,
-            },
-            members: {
-                value: true,
-                enabled: true,
-            },
-            admins: {
-                value: true,
-                enabled: true,
+    const channelPermissions: ChannelPermissions[] = [
+        {
+            name: 'create_post',
+            roles: {
+                guests: {
+                    value: true,
+                    enabled: true,
+                },
+                members: {
+                    value: true,
+                    enabled: true,
+                },
+                admins: {
+                    value: true,
+                    enabled: true,
+                },
             },
         },
-    }];
+    ];
     const onChannelPermissionsChanged = jest.fn();
     const teamSchemeID = 'id';
     const teamSchemeDisplayName = 'dp';
@@ -52,23 +54,25 @@ describe('admin_console/team_channel_settings/channel/ChannelModeration', () => 
         });
 
         test('Should return error message when create_post guests disabled', () => {
-            const channelPermissionsWithGuestsDisabled: ChannelPermissions[] = [{
-                name: 'create_post',
-                roles: {
-                    guests: {
-                        value: true,
-                        enabled: false,
-                    },
-                    members: {
-                        value: true,
-                        enabled: true,
-                    },
-                    admins: {
-                        value: true,
-                        enabled: true,
+            const channelPermissionsWithGuestsDisabled: ChannelPermissions[] = [
+                {
+                    name: 'create_post',
+                    roles: {
+                        guests: {
+                            value: true,
+                            enabled: false,
+                        },
+                        members: {
+                            value: true,
+                            enabled: true,
+                        },
+                        admins: {
+                            value: true,
+                            enabled: true,
+                        },
                     },
                 },
-            }];
+            ];
 
             renderWithContext(
                 <ChannelModeration
@@ -86,23 +90,25 @@ describe('admin_console/team_channel_settings/channel/ChannelModeration', () => 
         });
 
         test('Should return error message when create_post members disabled', () => {
-            const channelPermissionsWithMembersDisabled: ChannelPermissions[] = [{
-                name: 'create_post',
-                roles: {
-                    guests: {
-                        value: true,
-                        enabled: true,
-                    },
-                    members: {
-                        value: true,
-                        enabled: false,
-                    },
-                    admins: {
-                        value: true,
-                        enabled: true,
+            const channelPermissionsWithMembersDisabled: ChannelPermissions[] = [
+                {
+                    name: 'create_post',
+                    roles: {
+                        guests: {
+                            value: true,
+                            enabled: true,
+                        },
+                        members: {
+                            value: true,
+                            enabled: false,
+                        },
+                        admins: {
+                            value: true,
+                            enabled: true,
+                        },
                     },
                 },
-            }];
+            ];
 
             renderWithContext(
                 <ChannelModeration
@@ -120,23 +126,25 @@ describe('admin_console/team_channel_settings/channel/ChannelModeration', () => 
         });
 
         test('Should return 1 error message when create_post members and guests disabled', () => {
-            const channelPermissionsWithBothDisabled: ChannelPermissions[] = [{
-                name: 'create_post',
-                roles: {
-                    guests: {
-                        value: true,
-                        enabled: false,
-                    },
-                    members: {
-                        value: true,
-                        enabled: false,
-                    },
-                    admins: {
-                        value: true,
-                        enabled: true,
+            const channelPermissionsWithBothDisabled: ChannelPermissions[] = [
+                {
+                    name: 'create_post',
+                    roles: {
+                        guests: {
+                            value: true,
+                            enabled: false,
+                        },
+                        members: {
+                            value: true,
+                            enabled: false,
+                        },
+                        admins: {
+                            value: true,
+                            enabled: true,
+                        },
                     },
                 },
-            }];
+            ];
 
             renderWithContext(
                 <ChannelModeration

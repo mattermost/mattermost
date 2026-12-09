@@ -3,14 +3,7 @@
 
 import type {PropertyFieldOption} from '@mattermost/types/properties';
 
-import {
-    GRAPH_MAX_DEPTH,
-    GRAPH_MAX_EDGES,
-    GRAPH_MAX_OPTIONS,
-    GRAPH_MAX_PARENTS_PER_VALUE,
-    indexOptions,
-    optionKey,
-} from 'components/property_fields/graph';
+import {GRAPH_MAX_DEPTH, GRAPH_MAX_EDGES, GRAPH_MAX_OPTIONS, GRAPH_MAX_PARENTS_PER_VALUE, indexOptions, optionKey} from 'components/property_fields/graph';
 
 type ParentEdgeOpts = {
     removeParent?: string | null;
@@ -33,12 +26,7 @@ function nameOfKey(index: ReturnType<typeof indexOptions>, key: string): string 
     return index.byId.get(key)?.name ?? key;
 }
 
-function withProposedEdge(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-    opts?: ParentEdgeOpts,
-): PropertyFieldOption[] {
+function withProposedEdge(options: PropertyFieldOption[], childName: string, parentName: string, opts?: ParentEdgeOpts): PropertyFieldOption[] {
     let found = false;
     const next = options.map((option) => {
         if (option.name !== childName) {
@@ -87,12 +75,7 @@ export function countDescendants(options: PropertyFieldOption[], name: string): 
     return reachableDown(options, name).size - 1;
 }
 
-function longestChain(
-    start: string,
-    adjacency: Map<string, string[]>,
-    memo: Map<string, number>,
-    visiting: Set<string>,
-): number {
+function longestChain(start: string, adjacency: Map<string, string[]>, memo: Map<string, number>, visiting: Set<string>): number {
     const cached = memo.get(start);
     if (cached !== undefined) {
         return cached;
@@ -108,11 +91,7 @@ function longestChain(
     return length;
 }
 
-export function isNameUnique(
-    options: PropertyFieldOption[],
-    candidate: string,
-    excludeName?: string,
-): boolean {
+export function isNameUnique(options: PropertyFieldOption[], candidate: string, excludeName?: string): boolean {
     const candidateKey = candidate.trim().toLowerCase();
     const excludeKey = excludeName === undefined ? undefined : excludeName.trim().toLowerCase();
     for (const option of options) {
@@ -192,12 +171,7 @@ export function findAncestors(options: PropertyFieldOption[], optionName: string
     return [...ancestors];
 }
 
-export function computeDepthAfterAdd(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-    opts?: ParentEdgeOpts,
-): number {
+export function computeDepthAfterAdd(options: PropertyFieldOption[], childName: string, parentName: string, opts?: ParentEdgeOpts): number {
     const after = withProposedEdge(options, childName, parentName, opts);
     const index = indexOptions(after);
     const parentKey = keyOfName(index, parentName);
@@ -207,12 +181,7 @@ export function computeDepthAfterAdd(
     return above + below;
 }
 
-export function wouldCreateCycle(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-    opts?: ParentEdgeOpts,
-): boolean {
+export function wouldCreateCycle(options: PropertyFieldOption[], childName: string, parentName: string, opts?: ParentEdgeOpts): boolean {
     if (childName === parentName) {
         return true;
     }
@@ -220,11 +189,7 @@ export function wouldCreateCycle(
     return findAncestors(after, parentName).includes(childName);
 }
 
-export function wouldExceedMaxParents(
-    options: PropertyFieldOption[],
-    childName: string,
-    opts?: {replacingParent?: string | null},
-): boolean {
+export function wouldExceedMaxParents(options: PropertyFieldOption[], childName: string, opts?: {replacingParent?: string | null}): boolean {
     const current = parentsOf(optionByName(options, childName)).length;
     if (typeof opts?.replacingParent === 'string') {
         const parents = parentsOf(optionByName(options, childName));
@@ -242,12 +207,7 @@ export function wouldExceedMaxEdges(options: PropertyFieldOption[]): boolean {
     return countEdges(options) >= GRAPH_MAX_EDGES;
 }
 
-export function findNewlyReachableDescendants(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-    opts?: ParentEdgeOpts,
-): string[] {
+export function findNewlyReachableDescendants(options: PropertyFieldOption[], childName: string, parentName: string, opts?: ParentEdgeOpts): string[] {
     const before = reachableDown(options, parentName);
     const after = withProposedEdge(options, childName, parentName, opts);
     const newly = reachableDown(after, parentName);
@@ -259,27 +219,16 @@ export function findNewlyReachableDescendants(
 }
 
 export type CheckParentEdgeInvalid =
-    {ok: false; error: 'self'} |
-    {ok: false; error: 'cycle'} |
-    {ok: false; error: 'depth'; depth: number} |
-    {ok: false; error: 'max-parents'};
+    | {ok: false; error: 'self'}
+    | {ok: false; error: 'cycle'}
+    | {ok: false; error: 'depth'; depth: number}
+    | {ok: false; error: 'max-parents'};
 
-export type CheckParentEdgeValidity =
-    CheckParentEdgeInvalid |
-    {ok: true; noOp: true} |
-    {ok: true};
+export type CheckParentEdgeValidity = CheckParentEdgeInvalid | {ok: true; noOp: true} | {ok: true};
 
-export type CheckParentEdgeResult =
-    CheckParentEdgeInvalid |
-    {ok: true; noOp: true} |
-    {ok: true; noOp?: false; newlyReachable: string[]};
+export type CheckParentEdgeResult = CheckParentEdgeInvalid | {ok: true; noOp: true} | {ok: true; noOp?: false; newlyReachable: string[]};
 
-export function checkParentEdgeValidity(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-    opts?: ParentEdgeOpts,
-): CheckParentEdgeValidity {
+export function checkParentEdgeValidity(options: PropertyFieldOption[], childName: string, parentName: string, opts?: ParentEdgeOpts): CheckParentEdgeValidity {
     if (childName === parentName) {
         return {ok: false, error: 'self'};
     }
@@ -304,12 +253,7 @@ export function checkParentEdgeValidity(
     return {ok: true};
 }
 
-export function checkParentEdge(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-    opts?: ParentEdgeOpts,
-): CheckParentEdgeResult {
+export function checkParentEdge(options: PropertyFieldOption[], childName: string, parentName: string, opts?: ParentEdgeOpts): CheckParentEdgeResult {
     const result = checkParentEdgeValidity(options, childName, parentName, opts);
     if (!result.ok || ('noOp' in result && result.noOp)) {
         return result;
@@ -324,19 +268,11 @@ export function addTopLevelOption(options: PropertyFieldOption[], name: string):
     return [...options, {id: '', name: name.trim(), parents: []}];
 }
 
-export function addChildOption(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-): PropertyFieldOption[] {
+export function addChildOption(options: PropertyFieldOption[], childName: string, parentName: string): PropertyFieldOption[] {
     return [...options, {id: '', name: childName.trim(), parents: [parentName]}];
 }
 
-export function renameOption(
-    options: PropertyFieldOption[],
-    oldName: string,
-    newName: string,
-): PropertyFieldOption[] {
+export function renameOption(options: PropertyFieldOption[], oldName: string, newName: string): PropertyFieldOption[] {
     if (newName.trim() === '') {
         return options;
     }
@@ -356,11 +292,7 @@ export function renameOption(
     });
 }
 
-export function addParentEdge(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-): PropertyFieldOption[] {
+export function addParentEdge(options: PropertyFieldOption[], childName: string, parentName: string): PropertyFieldOption[] {
     return options.map((option) => {
         if (option.name !== childName) {
             return option;
@@ -394,11 +326,7 @@ export function replaceOccurrenceParent(
     });
 }
 
-export function removeParentEdge(
-    options: PropertyFieldOption[],
-    childName: string,
-    parentName: string,
-): PropertyFieldOption[] {
+export function removeParentEdge(options: PropertyFieldOption[], childName: string, parentName: string): PropertyFieldOption[] {
     return options.map((option) => {
         if (option.name !== childName) {
             return option;
@@ -411,15 +339,16 @@ export function removeParentEdge(
 }
 
 export function removeOption(options: PropertyFieldOption[], optionName: string): PropertyFieldOption[] {
-    return options.filter((option) => option.name !== optionName).map((option) => {
-        const parents = parentsOf(option);
-        if (!parents.includes(optionName)) {
-            return option;
-        }
-        return {
-            ...option,
-            parents: parents.filter((parent) => parent !== optionName),
-        };
-    });
+    return options
+        .filter((option) => option.name !== optionName)
+        .map((option) => {
+            const parents = parentsOf(option);
+            if (!parents.includes(optionName)) {
+                return option;
+            }
+            return {
+                ...option,
+                parents: parents.filter((parent) => parent !== optionName),
+            };
+        });
 }
-

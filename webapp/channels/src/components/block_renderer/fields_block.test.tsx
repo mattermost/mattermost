@@ -10,9 +10,7 @@ import {FieldsBlock} from './fields_block';
 
 jest.mock('components/markdown', () => ({
     __esModule: true,
-    default: jest.fn((props: {message: string}) => (
-        <div data-testid='markdown-mock'>{props.message}</div>
-    )),
+    default: jest.fn((props: {message: string}) => <div data-testid='markdown-mock'>{props.message}</div>),
 }));
 
 jest.mock('components/external_link', () => ({
@@ -22,7 +20,9 @@ jest.mock('components/external_link', () => ({
             href={href}
             data-testid='external-link'
             {...rest}
-        >{children}</a>
+        >
+            {children}
+        </a>
     ),
 }));
 

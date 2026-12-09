@@ -51,11 +51,7 @@ const PrewrittenChips = ({channelId, currentUserId, prefillMessage}: Props) => {
             leadingIcon: '',
         };
 
-        if (
-            channelType === Constants.OPEN_CHANNEL ||
-            channelType === Constants.PRIVATE_CHANNEL ||
-            channelType === Constants.GM_CHANNEL
-        ) {
+        if (channelType === Constants.OPEN_CHANNEL || channelType === Constants.PRIVATE_CHANNEL || channelType === Constants.GM_CHANNEL) {
             return [
                 {
                     event: 'prefilled_message_selected_team_hi',
@@ -161,16 +157,15 @@ const PrewrittenChips = ({channelId, currentUserId, prefillMessage}: Props) => {
         <ChipContainer>
             {chips.map(({message, display, leadingIcon}) => {
                 const values = {username: channelTeammateUsername};
-                const messageToPrefill = message.id ? formatMessage(
-                    message,
-                    values,
-                ) : '';
+                const messageToPrefill = message.id ? formatMessage(message, values) : '';
 
-                const additionalMarkup = message.id === 'create_post.prewritten.tip.dm_hey' ? (
-                    <UsernameMention>
-                        {'@'}{channelTeammateUsername}
-                    </UsernameMention>
-                ) : null;
+                const additionalMarkup =
+                    message.id === 'create_post.prewritten.tip.dm_hey' ? (
+                        <UsernameMention>
+                            {'@'}
+                            {channelTeammateUsername}
+                        </UsernameMention>
+                    ) : null;
 
                 return (
                     <Chip

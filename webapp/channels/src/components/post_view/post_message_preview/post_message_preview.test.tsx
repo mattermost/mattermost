@@ -28,7 +28,7 @@ jest.mock('components/properties_card_view/propertyValueRenderer/post_preview_pr
 
 jest.mock('components/post_view/interactive_messages', () => ({
     __esModule: true,
-    default: jest.fn(() => <div data-testid='interactive-messages-preview'/>),
+    default: jest.fn(() => <div data-testid='interactive-messages-preview' />),
 }));
 
 describe('PostMessagePreview', () => {
@@ -173,12 +173,7 @@ describe('PostMessagePreview', () => {
 
     test('show render without preview when preview posts becomes undefined after being defined', () => {
         const props = {...baseProps};
-        let renderResult = renderWithContext(
-            <PostMessagePreview
-                {...props}
-            />,
-            baseState,
-        );
+        let renderResult = renderWithContext(<PostMessagePreview {...props} />, baseState);
         let permalink = renderResult.container.querySelector('.attachment--permalink');
         expect(permalink).toBeInTheDocument();
 
@@ -186,12 +181,7 @@ describe('PostMessagePreview', () => {
         // previewed post is deleted.
         props.previewPost = undefined;
 
-        renderResult = renderWithContext(
-            <PostMessagePreview
-                {...props}
-            />,
-            baseState,
-        );
+        renderResult = renderWithContext(<PostMessagePreview {...props} />, baseState);
         permalink = renderResult.container.querySelector('.attachment--permalink');
         expect(permalink).not.toBeInTheDocument();
     });
@@ -242,7 +232,7 @@ describe('PostMessagePreview', () => {
                 permissionPoliciesEnabled: true,
             };
 
-            const {getByTestId, queryByTestId} = renderWithContext(<PostMessagePreview {...props}/>, baseState);
+            const {getByTestId, queryByTestId} = renderWithContext(<PostMessagePreview {...props} />, baseState);
 
             expect(getByTestId('redactedFilesPlaceholder')).toBeInTheDocument();
             expect(queryByTestId('fileAttachmentList')).not.toBeInTheDocument();
@@ -263,7 +253,7 @@ describe('PostMessagePreview', () => {
                 permissionPoliciesEnabled: false,
             };
 
-            const {queryByTestId} = renderWithContext(<PostMessagePreview {...props}/>, baseState);
+            const {queryByTestId} = renderWithContext(<PostMessagePreview {...props} />, baseState);
 
             expect(queryByTestId('redactedFilesPlaceholder')).not.toBeInTheDocument();
         });
@@ -283,7 +273,7 @@ describe('PostMessagePreview', () => {
                 permissionPoliciesEnabled: true,
             };
 
-            const {queryByTestId} = renderWithContext(<PostMessagePreview {...props}/>, baseState);
+            const {queryByTestId} = renderWithContext(<PostMessagePreview {...props} />, baseState);
 
             expect(queryByTestId('redactedFilesPlaceholder')).not.toBeInTheDocument();
         });

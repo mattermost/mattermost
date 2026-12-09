@@ -48,7 +48,7 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     {
                         id: 'someid',
                         pluginId: 'pluginid',
-                        icon: <i className='fa fa-anchor'/>,
+                        icon: <i className='fa fa-anchor' />,
                         action,
                         dropdownText: 'some dropdown text',
                     },
@@ -99,7 +99,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={true}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
         expect(container.firstChild).toBeNull();
     });
@@ -111,7 +112,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={true}
                 />
-            </WithTestMenuContext>, pluginState,
+            </WithTestMenuContext>,
+            pluginState,
         );
         const menuItem = screen.getByText('some dropdown text');
         expect(menuItem).toBeInTheDocument();
@@ -131,7 +133,7 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                         {
                             id: 'someid2',
                             pluginId: 'pluginid2',
-                            icon: <i className='fa fa-anchor'/>,
+                            icon: <i className='fa fa-anchor' />,
                             action: jest.fn(),
                             dropdownText: 'some other dropdown text',
                         },
@@ -146,7 +148,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={true}
                 />
-            </WithTestMenuContext>, testState,
+            </WithTestMenuContext>,
+            testState,
         );
         const menuItem = screen.getByText('some dropdown text');
         expect(menuItem).toBeInTheDocument();
@@ -173,7 +176,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={true}
                 />
-            </WithTestMenuContext>, testState,
+            </WithTestMenuContext>,
+            testState,
         );
 
         const menuItem = screen.getByText('App 1 Channel Header');
@@ -199,7 +203,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={true}
                 />
-            </WithTestMenuContext>, bindingState,
+            </WithTestMenuContext>,
+            bindingState,
         );
 
         const menuItem = screen.getByText('App 1 Channel Header');
@@ -233,7 +238,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={true}
                 />
-            </WithTestMenuContext>, bindingState,
+            </WithTestMenuContext>,
+            bindingState,
         );
 
         const menuItem = screen.getByText('App 1 Channel Header');
@@ -263,7 +269,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={true}
                 />
-            </WithTestMenuContext>, bindingState,
+            </WithTestMenuContext>,
+            bindingState,
         );
 
         const menuItem = screen.getByText('App 1 Channel Header');
@@ -286,7 +293,7 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                         {
                             id: 'someid',
                             pluginId: 'pluginid',
-                            icon: <i className='fa fa-anchor'/>,
+                            icon: <i className='fa fa-anchor' />,
                             action,
                             dropdownText: 'some dropdown text',
                         },
@@ -301,7 +308,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={false}
                 />
-            </WithTestMenuContext>, pluginState,
+            </WithTestMenuContext>,
+            pluginState,
         );
         const button = screen.getByRole('button');
         expect(button).toBeInTheDocument();
@@ -324,7 +332,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={false}
                 />
-            </WithTestMenuContext>, bindingState,
+            </WithTestMenuContext>,
+            bindingState,
         );
         const button = screen.getByRole('button');
         expect(button).toBeInTheDocument();
@@ -342,7 +351,7 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                         {
                             id: 'someid',
                             pluginId: 'pluginid',
-                            icon: <i className='fa fa-anchor'/>,
+                            icon: <i className='fa fa-anchor' />,
                             action: jest.fn(),
                             dropdownText: 'some dropdown text',
                         },
@@ -361,7 +370,8 @@ describe('components/ChannelHeaderMenu/MenuItems/MobileChannelHeaderPlugins, wit
                     channel={channel}
                     isDropdown={false}
                 />
-            </WithTestMenuContext>, bothState,
+            </WithTestMenuContext>,
+            bothState,
         );
         const button = screen.queryByRole('button');
         expect(button).toBeNull();

@@ -18,12 +18,7 @@ type BodyProps = {
     contentFlaggingConfig: ContentFlaggingConfig | undefined;
 };
 
-export default function GeneratedStepBody({
-    action,
-    flaggedPost,
-    reportingUser,
-    contentFlaggingConfig,
-}: BodyProps) {
+export default function GeneratedStepBody({action, flaggedPost, reportingUser, contentFlaggingConfig}: BodyProps) {
     return (
         <>
             <FlaggedMessageBody
@@ -35,7 +30,7 @@ export default function GeneratedStepBody({
             <ReportNotice
                 variant='success'
                 testId='generated-section'
-                icon={<span className='icon icon-check'/>}
+                icon={<span className='icon icon-check' />}
                 title={
                     <FormattedMessage
                         id='keep_remove_quarantined_content_modal.generated.title'

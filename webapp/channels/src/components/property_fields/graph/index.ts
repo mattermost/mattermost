@@ -11,13 +11,7 @@ import type {GraphFieldRef} from './page_all_access_control_field_options';
 export {expandOccurrences, expandToSelected, selectedDescendantCount, alsoUnderLabel} from './occurrences';
 export type {GraphOccurrence, OccurrenceKeyOf, ExpandOccurrencesOpts} from './occurrences';
 export {oxfordJoinNames} from './text';
-export {
-    GRAPH_MAX_DEPTH,
-    GRAPH_MAX_EDGES,
-    GRAPH_MAX_OPTIONS,
-    GRAPH_MAX_PARENTS_PER_VALUE,
-    GRAPH_MAX_SEARCH_ROWS,
-} from './limits';
+export {GRAPH_MAX_DEPTH, GRAPH_MAX_EDGES, GRAPH_MAX_OPTIONS, GRAPH_MAX_PARENTS_PER_VALUE, GRAPH_MAX_SEARCH_ROWS} from './limits';
 
 export type GraphSearchRow = {
     valueId: string;
@@ -106,8 +100,7 @@ export type GraphIndex = {
     order: string[];
 };
 
-export const pickerOccurrenceKey: OccurrenceKeyOf = ({parentKey, valueKey}) =>
-    `${parentKey ?? ''}::${valueKey}`;
+export const pickerOccurrenceKey: OccurrenceKeyOf = ({parentKey, valueKey}) => `${parentKey ?? ''}::${valueKey}`;
 
 export const canvasOccurrenceKey: OccurrenceKeyOf = ({path}) => path.join(OCCURRENCE_KEY_SEPARATOR);
 

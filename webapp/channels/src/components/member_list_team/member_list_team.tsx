@@ -57,12 +57,10 @@ export default class MemberListTeam extends React.PureComponent<Props, State> {
     async componentDidMount() {
         await Promise.all([
             this.props.actions.loadProfilesAndTeamMembers(0, Constants.PROFILE_CHUNK_SIZE, this.props.currentTeamId, {active: true}),
-            this.props.actions.getTeamMembers(this.props.currentTeamId, 0, Constants.DEFAULT_MAX_USERS_PER_TEAM,
-                {
-                    sort: Teams.SORT_USERNAME_OPTION,
-                    exclude_deleted_users: true,
-                },
-            ),
+            this.props.actions.getTeamMembers(this.props.currentTeamId, 0, Constants.DEFAULT_MAX_USERS_PER_TEAM, {
+                sort: Teams.SORT_USERNAME_OPTION,
+                exclude_deleted_users: true,
+            }),
             this.props.actions.getTeamStats(this.props.currentTeamId),
         ]);
         this.loadComplete();
@@ -83,30 +81,23 @@ export default class MemberListTeam extends React.PureComponent<Props, State> {
                 return;
             }
 
-            const searchTimeoutId = window.setTimeout(
-                async () => {
-                    const {
-                        loadStatusesForProfilesList,
-                        loadTeamMembersForProfilesList,
-                        searchProfiles,
-                    } = this.props.actions;
-                    const {data} = await searchProfiles(searchTerm, {team_id: this.props.currentTeamId});
+            const searchTimeoutId = window.setTimeout(async () => {
+                const {loadStatusesForProfilesList, loadTeamMembersForProfilesList, searchProfiles} = this.props.actions;
+                const {data} = await searchProfiles(searchTerm, {team_id: this.props.currentTeamId});
 
-                    if (searchTimeoutId !== this.searchTimeoutId) {
-                        return;
+                if (searchTimeoutId !== this.searchTimeoutId) {
+                    return;
+                }
+
+                this.setState({loading: true});
+
+                loadStatusesForProfilesList(data!);
+                loadTeamMembersForProfilesList(data, this.props.currentTeamId, true).then(({data: membersLoaded}) => {
+                    if (membersLoaded) {
+                        this.loadComplete();
                     }
-
-                    this.setState({loading: true});
-
-                    loadStatusesForProfilesList(data!);
-                    loadTeamMembersForProfilesList(data, this.props.currentTeamId, true).then(({data: membersLoaded}) => {
-                        if (membersLoaded) {
-                            this.loadComplete();
-                        }
-                    });
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+                });
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
             this.searchTimeoutId = searchTimeoutId;
         }
@@ -120,12 +111,10 @@ export default class MemberListTeam extends React.PureComponent<Props, State> {
         this.setState({loading: true});
         await Promise.all([
             this.props.actions.loadProfilesAndTeamMembers(page, USERS_PER_PAGE, this.props.currentTeamId, {active: true}),
-            this.props.actions.getTeamMembers(this.props.currentTeamId, page, Constants.DEFAULT_MAX_USERS_PER_TEAM,
-                {
-                    sort: Teams.SORT_USERNAME_OPTION,
-                    exclude_deleted_users: true,
-                } as GetTeamMembersOpts,
-            ),
+            this.props.actions.getTeamMembers(this.props.currentTeamId, page, Constants.DEFAULT_MAX_USERS_PER_TEAM, {
+                sort: Teams.SORT_USERNAME_OPTION,
+                exclude_deleted_users: true,
+            } as GetTeamMembersOpts),
         ]);
         this.loadComplete();
     };

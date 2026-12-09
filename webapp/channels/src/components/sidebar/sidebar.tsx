@@ -22,15 +22,42 @@ import ChannelNavigator from './channel_navigator';
 import SidebarJoinRequestCountsSync from './sidebar_join_request_counts_sync';
 import SidebarList from './sidebar_list';
 
-const MobileSidebarHeader = makeAsyncComponent('MobileSidebarHeader', lazy(() => import('./mobile_sidebar_header')));
-const MoreDirectChannels = makeAsyncComponent('MoreDirectChannels', lazy(() => import('components/more_direct_channels')));
-const BrowseChannels = makeAsyncComponent('BrowseChannels', lazy(() => import('components/browse_channels')));
-const EditCategoryModal = makeAsyncComponent('EditCategoryModal', lazy(() => import('components/edit_category_modal')));
-const CreateUserGroupsModal = makeAsyncComponent('CreateUserGroupsModal', lazy(() => import('components/create_user_groups_modal')));
-const InvitationModal = makeAsyncComponent('InvitationModal', lazy(() => import('components/invitation_modal')));
-const KeyboardShortcutsModal = makeAsyncComponent('KeyboardShortcutsModal', lazy(() => import('components/keyboard_shortcuts/keyboard_shortcuts_modal/keyboard_shortcuts_modal')));
-const NewChannelModal = makeAsyncComponent('NewChannelModal', lazy(() => import('components/new_channel_modal/new_channel_modal')));
-const UserSettingsModal = makeAsyncComponent('UserSettingsModal', lazy(() => import('components/user_settings/modal')));
+const MobileSidebarHeader = makeAsyncComponent(
+    'MobileSidebarHeader',
+    lazy(() => import('./mobile_sidebar_header')),
+);
+const MoreDirectChannels = makeAsyncComponent(
+    'MoreDirectChannels',
+    lazy(() => import('components/more_direct_channels')),
+);
+const BrowseChannels = makeAsyncComponent(
+    'BrowseChannels',
+    lazy(() => import('components/browse_channels')),
+);
+const EditCategoryModal = makeAsyncComponent(
+    'EditCategoryModal',
+    lazy(() => import('components/edit_category_modal')),
+);
+const CreateUserGroupsModal = makeAsyncComponent(
+    'CreateUserGroupsModal',
+    lazy(() => import('components/create_user_groups_modal')),
+);
+const InvitationModal = makeAsyncComponent(
+    'InvitationModal',
+    lazy(() => import('components/invitation_modal')),
+);
+const KeyboardShortcutsModal = makeAsyncComponent(
+    'KeyboardShortcutsModal',
+    lazy(() => import('components/keyboard_shortcuts/keyboard_shortcuts_modal/keyboard_shortcuts_modal')),
+);
+const NewChannelModal = makeAsyncComponent(
+    'NewChannelModal',
+    lazy(() => import('components/new_channel_modal/new_channel_modal')),
+);
+const UserSettingsModal = makeAsyncComponent(
+    'UserSettingsModal',
+    lazy(() => import('components/user_settings/modal')),
+);
 
 type Props = {
     teamId: string;
@@ -209,11 +236,7 @@ export default class Sidebar extends React.PureComponent<Props, State> {
             );
         }
 
-        return (
-            <>
-                {moreDirectChannelsModal}
-            </>
-        );
+        return <>{moreDirectChannelsModal}</>;
     };
 
     closeEditRHS = () => {
@@ -224,7 +247,7 @@ export default class Sidebar extends React.PureComponent<Props, State> {
 
     render() {
         if (!this.props.teamId) {
-            return (<div/>);
+            return <div />;
         }
 
         const ariaLabel = localizeMessage({id: 'accessibility.sections.lhsNavigator', defaultMessage: 'channel navigator region'});
@@ -237,7 +260,9 @@ export default class Sidebar extends React.PureComponent<Props, State> {
                     dragging: this.state.isDragging,
                 })}
             >
-                {this.props.isMobileView ? <MobileSidebarHeader/> : (
+                {this.props.isMobileView ? (
+                    <MobileSidebarHeader />
+                ) : (
                     <SidebarHeader
                         showNewChannelModal={this.showNewChannelModal}
                         showMoreChannelsModal={this.showMoreChannelsModal}
@@ -258,18 +283,18 @@ export default class Sidebar extends React.PureComponent<Props, State> {
                     className='a11y__region'
                     data-a11y-sort-order='6'
                 >
-                    <ChannelNavigator/>
+                    <ChannelNavigator />
                 </div>
                 <div className='sidebar--left__icons'>
-                    <Pluggable pluggableName='LeftSidebarHeader'/>
+                    <Pluggable pluggableName='LeftSidebarHeader' />
                 </div>
                 <SidebarList
                     handleOpenMoreDirectChannelsModal={this.handleOpenMoreDirectChannelsModal}
                     onDragStart={this.onDragStart}
                     onDragEnd={this.onDragEnd}
                 />
-                <DataPrefetch/>
-                <SidebarJoinRequestCountsSync/>
+                <DataPrefetch />
+                <SidebarJoinRequestCountsSync />
                 {this.renderModals()}
             </ResizableLhs>
         );

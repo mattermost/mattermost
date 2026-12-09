@@ -13,16 +13,16 @@ type Props = {
 
 const getSkuLabel = (sku: string): string => {
     switch (sku) {
-    case LicenseSkus.EnterpriseAdvanced:
-        return 'Enterprise Advanced';
-    case LicenseSkus.Enterprise:
-        return 'Enterprise';
-    case LicenseSkus.Professional:
-        return 'Professional';
-    case LicenseSkus.Starter:
-        return 'Starter';
-    default:
-        return sku;
+        case LicenseSkus.EnterpriseAdvanced:
+            return 'Enterprise Advanced';
+        case LicenseSkus.Enterprise:
+            return 'Enterprise';
+        case LicenseSkus.Professional:
+            return 'Professional';
+        case LicenseSkus.Starter:
+            return 'Starter';
+        default:
+            return sku;
     }
 };
 
@@ -32,11 +32,10 @@ const LicenseSkuBadge: React.FC<Props> = ({sku}) => {
             className='LicenseSkuBadge'
             aria-label={`Requires ${getSkuLabel(sku)} license`}
         >
-            <i className='icon icon-key-variant'/>
+            <i className='icon icon-key-variant' />
             {getSkuLabel(sku)}
         </span>
     );
 };
 
 export default LicenseSkuBadge;
-

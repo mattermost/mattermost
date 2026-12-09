@@ -35,10 +35,8 @@ const ChannelInfoButton = ({channel}: Props) => {
 
     const rhsState: RhsState = useSelector(getRhsState);
     const isRhsOpen: boolean = useSelector(getIsRhsOpen);
-    const isChannelInfo = rhsState === RHSStates.CHANNEL_INFO ||
-        rhsState === RHSStates.CHANNEL_MEMBERS ||
-        rhsState === RHSStates.CHANNEL_FILES ||
-        rhsState === RHSStates.PIN;
+    const isChannelInfo =
+        rhsState === RHSStates.CHANNEL_INFO || rhsState === RHSStates.CHANNEL_MEMBERS || rhsState === RHSStates.CHANNEL_FILES || rhsState === RHSStates.PIN;
 
     const buttonActive = isRhsOpen && isChannelInfo;
     const toggleRHS = useCallback(() => {
@@ -57,26 +55,32 @@ const ChannelInfoButton = ({channel}: Props) => {
         tooltip = intl.formatMessage({id: 'channel_header.openChannelInfo', defaultMessage: 'View Info'});
     }
 
-    const ariaLabelOverride = hasMissingValues ? intl.formatMessage(
-        {
-            id: 'channel_header.openChannelInfo.missing_values',
-            defaultMessage: '{label}, channel attribute values are missing',
-        },
-        {label: tooltip},
-    ) : undefined;
+    const ariaLabelOverride = hasMissingValues
+        ? intl.formatMessage(
+              {
+                  id: 'channel_header.openChannelInfo.missing_values',
+                  defaultMessage: '{label}, channel attribute values are missing',
+              },
+              {label: tooltip},
+          )
+        : undefined;
 
     return (
         <HeaderIconWrapper
             ariaLabelOverride={ariaLabelOverride}
             active={buttonActive}
-            buttonClass={hasMissingValues ? 'channel-header__icon channel-header__icon--small channelInfoButton--missingValues' : 'channel-header__icon channel-header__icon--small'}
+            buttonClass={
+                hasMissingValues
+                    ? 'channel-header__icon channel-header__icon--small channelInfoButton--missingValues'
+                    : 'channel-header__icon channel-header__icon--small'
+            }
             buttonId='channel-info-btn'
             onClick={toggleRHS}
             size='small'
             tooltip={tooltip}
             unreadBadge={hasMissingValues}
         >
-            <Icon glyph={<InformationOutlineIcon/>}/>
+            <Icon glyph={<InformationOutlineIcon />} />
         </HeaderIconWrapper>
     );
 };

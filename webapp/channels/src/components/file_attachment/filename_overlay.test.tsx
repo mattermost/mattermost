@@ -37,9 +37,7 @@ describe('components/file_attachment/FilenameOverlay', () => {
     test('should render compact display', async () => {
         const handleImageClick = jest.fn();
         const props = {...baseProps, compactDisplay: true, handleImageClick};
-        const {container} = renderWithContext(
-            <FilenameOverlay {...props}/>,
-        );
+        const {container} = renderWithContext(<FilenameOverlay {...props} />);
         expect(container.querySelector('.icon')).toBeInTheDocument();
 
         await userEvent.click(screen.getByRole('link'));
@@ -50,7 +48,7 @@ describe('components/file_attachment/FilenameOverlay', () => {
         const props = {...baseProps, canDownload: true};
         renderWithContext(
             <FilenameOverlay {...props}>
-                <AttachmentIcon/>
+                <AttachmentIcon />
             </FilenameOverlay>,
         );
         expect(screen.getByRole('img', {name: 'Attachment Icon'})).toBeInTheDocument();

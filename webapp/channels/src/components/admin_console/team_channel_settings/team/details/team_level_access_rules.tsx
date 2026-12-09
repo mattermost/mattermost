@@ -86,9 +86,12 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
     const actions = useChannelAccessControlActions(undefined, team.id);
 
     // Validate in the team's context so a team admin without manage_system isn't refused.
-    const celActions = useMemo(() => ({
-        checkExpression: (expr: string) => Client4.checkAccessControlExpression(expr, undefined, team.id, true),
-    }), [team.id]);
+    const celActions = useMemo(
+        () => ({
+            checkExpression: (expr: string) => Client4.checkAccessControlExpression(expr, undefined, team.id, true),
+        }),
+        [team.id],
+    );
 
     // The last value this editor emitted; the parent echoes it back as initialExpression.
     const lastEmittedExpression = useRef<string | null>(null);
@@ -148,20 +151,26 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
 
     // TableEditor reuses onParseError when it has no attribute to add a row with;
     // only a real parse failure means the rule needs the Advanced editor.
-    const handleParseError = useCallback((error: string) => {
-        if (!findFirstAvailableAttributeFromList(membershipAttributes, enableUserManaged)) {
-            setFormError(error);
-            return;
-        }
-        setEditorMode('cel');
-    }, [membershipAttributes, enableUserManaged]);
+    const handleParseError = useCallback(
+        (error: string) => {
+            if (!findFirstAvailableAttributeFromList(membershipAttributes, enableUserManaged)) {
+                setFormError(error);
+                return;
+            }
+            setEditorMode('cel');
+        },
+        [membershipAttributes, enableUserManaged],
+    );
 
     const guardError = useMemo(() => {
         switch (teamRuleGuardErrorId(expression)) {
-        case 'resource_attributes':
-            return formatMessage({id: 'admin.team_settings.team_detail.rules.error.resource_attributes', defaultMessage: 'Team membership rules can\'t reference resource attributes.'});
-        default:
-            return '';
+            case 'resource_attributes':
+                return formatMessage({
+                    id: 'admin.team_settings.team_detail.rules.error.resource_attributes',
+                    defaultMessage: "Team membership rules can't reference resource attributes.",
+                });
+            default:
+                return '';
         }
     }, [expression, formatMessage]);
 
@@ -175,9 +184,15 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
     const toggleDisabled = isDisabled || noUsableAttributes || complexInCel;
     let toggleTooltip = '';
     if (noUsableAttributes) {
-        toggleTooltip = formatMessage({id: 'admin.access_control.policy.edit_policy.no_usable_attributes_tooltip', defaultMessage: 'Please configure user attributes to use the editor.'});
+        toggleTooltip = formatMessage({
+            id: 'admin.access_control.policy.edit_policy.no_usable_attributes_tooltip',
+            defaultMessage: 'Please configure user attributes to use the editor.',
+        });
     } else if (complexInCel) {
-        toggleTooltip = formatMessage({id: 'admin.access_control.policy.edit_policy.complex_expression_tooltip', defaultMessage: 'Complex expression detected. Simple expressions editor is not available at the moment.'});
+        toggleTooltip = formatMessage({
+            id: 'admin.access_control.policy.edit_policy.complex_expression_tooltip',
+            defaultMessage: 'Complex expression detected. Simple expressions editor is not available at the moment.',
+        });
     }
 
     const handleToggleMode = useCallback(() => {
@@ -218,7 +233,7 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
     const renderAutoSyncSection = () => {
         return (
             <>
-                <hr className='team-access-rules__divider'/>
+                <hr className='team-access-rules__divider' />
                 <div className='team-access-rules__auto-sync'>
                     <div className='team-access-rules__auto-sync-checkbox-container'>
                         <input
@@ -283,7 +298,7 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
                             role='status'
                             data-testid='team-rules-advanced-locked'
                         >
-                            <i className='icon icon-information-outline'/>
+                            <i className='icon icon-information-outline' />
                             <FormattedMessage
                                 id='admin.team_settings.team_detail.rules.advanced_locked'
                                 defaultMessage='These rules use advanced logic. Only a System Admin can change them.'
@@ -325,7 +340,7 @@ const TeamLevelAccessRules: React.FC<TeamLevelAccessRulesProps> = ({
                             className='team-access-rules__error'
                             role='alert'
                         >
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             <span>{guardError || formError}</span>
                         </div>
                     )}

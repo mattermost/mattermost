@@ -5,7 +5,13 @@ import type {Channel} from '@mattermost/types/channels';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import type {GlobalState} from 'types/store';
-import type {ChannelBookmarksMenuAction, ChannelHeaderAction, ChannelInfoMenuAction, ChannelSettingsTabComponent, MobileChannelHeaderButtonAction} from 'types/store/plugins';
+import type {
+    ChannelBookmarksMenuAction,
+    ChannelHeaderAction,
+    ChannelInfoMenuAction,
+    ChannelSettingsTabComponent,
+    MobileChannelHeaderButtonAction,
+} from 'types/store/plugins';
 
 import {
     getChannelBookmarksMenuPluginComponents,
@@ -137,9 +143,7 @@ describe('Selectors.Plugins', () => {
             const fourthResult = getChannelHeaderMenuPluginComponents(state);
 
             expect(fourthResult).not.toBe(firstResult);
-            expect(fourthResult).toEqual([
-                state.plugins.components.ChannelHeader[0],
-            ]);
+            expect(fourthResult).toEqual([state.plugins.components.ChannelHeader[0]]);
 
             // A new plugin was added
             state = {
@@ -161,10 +165,7 @@ describe('Selectors.Plugins', () => {
             const fifthResult = getChannelHeaderMenuPluginComponents(state);
 
             expect(fifthResult).not.toBe(fourthResult);
-            expect(fifthResult).toEqual([
-                state.plugins.components.ChannelHeader[0],
-                state.plugins.components.ChannelHeader[1],
-            ]);
+            expect(fifthResult).toEqual([state.plugins.components.ChannelHeader[0], state.plugins.components.ChannelHeader[1]]);
         });
     });
 
@@ -290,10 +291,7 @@ describe('Selectors.Plugins', () => {
             } as unknown as ChannelInfoMenuAction;
             const noPredicate = {id: 'always'} as ChannelInfoMenuAction;
 
-            expect(getChannelInfoMenuPluginComponents(makeState([shown, hidden, noPredicate]), channel)).toEqual([
-                shown,
-                noPredicate,
-            ]);
+            expect(getChannelInfoMenuPluginComponents(makeState([shown, hidden, noPredicate]), channel)).toEqual([shown, noPredicate]);
         });
     });
 
@@ -321,10 +319,7 @@ describe('Selectors.Plugins', () => {
             } as unknown as ChannelBookmarksMenuAction;
             const noPredicate = {id: 'always'} as ChannelBookmarksMenuAction;
 
-            expect(getChannelBookmarksMenuPluginComponents(makeState([shown, hidden, noPredicate]), 'channel1')).toEqual([
-                shown,
-                noPredicate,
-            ]);
+            expect(getChannelBookmarksMenuPluginComponents(makeState([shown, hidden, noPredicate]), 'channel1')).toEqual([shown, noPredicate]);
             expect(getChannelBookmarksMenuPluginComponents(makeState([shown]), 'other')).toEqual([]);
         });
     });

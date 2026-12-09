@@ -105,18 +105,19 @@ export class SubMenuItem extends React.PureComponent<Props, State> {
             return;
         }
         if (isMobile) {
-            if (subMenu && subMenu.length) { // if contains a submenu, call openModal with it
-                if (!root) { //required to close only the original menu
+            if (subMenu && subMenu.length) {
+                // if contains a submenu, call openModal with it
+                if (!root) {
+                    //required to close only the original menu
                     event.stopPropagation();
                 }
                 showMobileSubMenuModal(subMenu);
-            } else if (action) { // leaf node in the tree handles action only
+            } else if (action) {
+                // leaf node in the tree handles action only
                 action(postId || '');
             }
         } else {
-            const shouldCallAction =
-                (event.type === 'keydown' && event.currentTarget.id === id) ||
-                event.target.parentElement.id === id;
+            const shouldCallAction = (event.type === 'keydown' && event.currentTarget.id === id) || event.target.parentElement.id === id;
             if (shouldCallAction && action) {
                 action(postId || '');
             }
@@ -150,11 +151,27 @@ export class SubMenuItem extends React.PureComponent<Props, State> {
     };
 
     public render() {
-        const {id, postId, text, selectedValueText, subMenu, icon, filter, ariaLabel, direction, styleSelectableItem, extraText, renderSelected, rightDecorator, tabIndex, intl} = this.props;
+        const {
+            id,
+            postId,
+            text,
+            selectedValueText,
+            subMenu,
+            icon,
+            filter,
+            ariaLabel,
+            direction,
+            styleSelectableItem,
+            extraText,
+            renderSelected,
+            rightDecorator,
+            tabIndex,
+            intl,
+        } = this.props;
         const isMobile = isMobileViewHack();
 
         if (filter && !filter(id || '')) {
-            return ('');
+            return '';
         }
 
         let textProp = text;
@@ -189,40 +206,47 @@ export class SubMenuItem extends React.PureComponent<Props, State> {
                     style={subMenuStyle}
                     id={`${id}_submenu`}
                 >
-                    {hasSubmenu ? subMenu!.map((s) => {
-                        const hasDivider = s.id === 'ChannelMenu-moveToDivider';
-                        let aria = ariaLabel;
-                        if (s.action) {
-                            aria = s.text === selectedValueText ? s.text + ' ' + intl.formatMessage({id: 'sidebar.menu.item.selected', defaultMessage: 'selected'}) : s.text + ' ' + intl.formatMessage({id: 'sidebar.menu.item.notSelected', defaultMessage: 'not selected'});
-                        }
-                        return (
-                            <span
-                                className={classNames(['SubMenuItemContainer', {hasDivider}])}
-                                key={s.id}
-                                tabIndex={s.id.includes('Divider') ? 1 : 0}
-                            >
-                                <SubMenuItem
-                                    id={s.id}
-                                    postId={postId}
-                                    text={s.text}
-                                    selectedValueText={s.selectedValueText}
-                                    icon={s.icon}
-                                    subMenu={s.subMenu}
-                                    action={s.action}
-                                    filter={s.filter}
-                                    ariaLabel={aria}
-                                    root={false}
-                                    direction={s.direction}
-                                    isHeader={s.isHeader}
-                                    tabIndex={1}
-                                    intl={this.props.intl}
-                                />
-                                {s.text === selectedValueText && <span className='sorting-menu-checkbox'>
-                                    <i className='icon-check'/>
-                                </span>}
-                            </span>
-                        );
-                    }) : ''}
+                    {hasSubmenu
+                        ? subMenu!.map((s) => {
+                              const hasDivider = s.id === 'ChannelMenu-moveToDivider';
+                              let aria = ariaLabel;
+                              if (s.action) {
+                                  aria =
+                                      s.text === selectedValueText
+                                          ? s.text + ' ' + intl.formatMessage({id: 'sidebar.menu.item.selected', defaultMessage: 'selected'})
+                                          : s.text + ' ' + intl.formatMessage({id: 'sidebar.menu.item.notSelected', defaultMessage: 'not selected'});
+                              }
+                              return (
+                                  <span
+                                      className={classNames(['SubMenuItemContainer', {hasDivider}])}
+                                      key={s.id}
+                                      tabIndex={s.id.includes('Divider') ? 1 : 0}
+                                  >
+                                      <SubMenuItem
+                                          id={s.id}
+                                          postId={postId}
+                                          text={s.text}
+                                          selectedValueText={s.selectedValueText}
+                                          icon={s.icon}
+                                          subMenu={s.subMenu}
+                                          action={s.action}
+                                          filter={s.filter}
+                                          ariaLabel={aria}
+                                          root={false}
+                                          direction={s.direction}
+                                          isHeader={s.isHeader}
+                                          tabIndex={1}
+                                          intl={this.props.intl}
+                                      />
+                                      {s.text === selectedValueText && (
+                                          <span className='sorting-menu-checkbox'>
+                                              <i className='icon-check' />
+                                          </span>
+                                      )}
+                                  </span>
+                              );
+                          })
+                        : ''}
                 </ul>
             );
         }
@@ -247,15 +271,16 @@ export class SubMenuItem extends React.PureComponent<Props, State> {
                     onKeyDown={this.handleKeyDown}
                 >
                     <div className={icon ? 'grid' : 'flex'}>
-                        {textProp}{rightDecorator}
+                        {textProp}
+                        {rightDecorator}
                         {renderSelected && <span className='selected'>{selectedValueText}</span>}
-                        {id !== 'ChannelMenu-moveToDivider' &&
+                        {id !== 'ChannelMenu-moveToDivider' && (
                             <span
                                 id={'channelHeaderDropdownIconRight_' + id}
                                 className={classNames([`fa fa-angle-right SubMenu__icon-right${hasSubmenu ? '' : '-empty'}`, {mobile: isMobile}])}
                                 aria-label={intl.formatMessage({id: 'post_info.submenu.icon', defaultMessage: 'submenu icon'}).toLowerCase()}
                             />
-                        }
+                        )}
                     </div>
                     {extraText && <span className='MenuItem__help-text'>{extraText}</span>}
                     {subMenuContent}

@@ -62,15 +62,18 @@ export const getNonManagedCategoriesForCurrentTeam: (state: GlobalState) => Chan
     });
 })();
 
-export const getAutoSortedCategoryIds: (state: GlobalState) => Set<string> = (() => createSelector(
-    'getAutoSortedCategoryIds',
-    (state: GlobalState) => getCategoriesForCurrentTeam(state),
-    (categories) => {
-        return new Set(categories.filter((category) =>
-            category.sorting === CategorySorting.Alphabetical ||
-            category.sorting === CategorySorting.Recency).map((category) => category.id));
-    },
-))();
+export const getAutoSortedCategoryIds: (state: GlobalState) => Set<string> = (() =>
+    createSelector(
+        'getAutoSortedCategoryIds',
+        (state: GlobalState) => getCategoriesForCurrentTeam(state),
+        (categories) => {
+            return new Set(
+                categories
+                    .filter((category) => category.sorting === CategorySorting.Alphabetical || category.sorting === CategorySorting.Recency)
+                    .map((category) => category.id),
+            );
+        },
+    ))();
 
 export const getChannelsByCategoryForCurrentTeam: (state: GlobalState) => RelationOneToOne<ChannelCategory, Channel[]> = (() => {
     const getChannelsByCategory = makeGetChannelsByCategory();
@@ -102,34 +105,45 @@ export const getChannelsInCategoryOrder = (() => {
         getProductRailFilter,
         getBoardChannelIds,
         shouldCollapseCategoryWithUnreads,
-        (categories, channelsByCategory, currentChannelId, unreadChannelIds, showUnreadsCategory, railSection, boardChannelIds, collapseCategoryWithUnreads) => {
-            return categories.map((category) => {
-                const channels = channelsByCategory[category.id];
+        (
+            categories,
+            channelsByCategory,
+            currentChannelId,
+            unreadChannelIds,
+            showUnreadsCategory,
+            railSection,
+            boardChannelIds,
+            collapseCategoryWithUnreads,
+        ) => {
+            return categories
+                .map((category) => {
+                    const channels = channelsByCategory[category.id];
 
-                return channels.filter((channel: Channel) => {
-                    if (railSection && boardChannelIds.has(channel.id) !== (railSection === 'boards')) {
-                        return false;
-                    }
-
-                    const isUnread = unreadChannelIds.has(channel.id);
-
-                    if (showUnreadsCategory) {
-                        // Filter out channels that have been moved to the Unreads category
-                        if (isUnread) {
+                    return channels.filter((channel: Channel) => {
+                        if (railSection && boardChannelIds.has(channel.id) !== (railSection === 'boards')) {
                             return false;
                         }
-                    }
 
-                    if (category.collapsed) {
-                        // Filter out channels that would be hidden by a collapsed category
-                        if (currentChannelId !== channel.id && (collapseCategoryWithUnreads || !isUnread)) {
-                            return false;
+                        const isUnread = unreadChannelIds.has(channel.id);
+
+                        if (showUnreadsCategory) {
+                            // Filter out channels that have been moved to the Unreads category
+                            if (isUnread) {
+                                return false;
+                            }
                         }
-                    }
 
-                    return true;
-                });
-            }).flat();
+                        if (category.collapsed) {
+                            // Filter out channels that would be hidden by a collapsed category
+                            if (currentChannelId !== channel.id && (collapseCategoryWithUnreads || !isUnread)) {
+                                return false;
+                            }
+                        }
+
+                        return true;
+                    });
+                })
+                .flat();
         },
     );
 })();
@@ -307,8 +321,7 @@ export const getCategoryIdsHiddenByProductRail: (state: GlobalState) => Set<stri
         const hidden = new Set<string>();
         for (const category of categories) {
             const channelIds = (channelsByCategory[category.id] ?? []).map((channel) => channel.id);
-            const shown = filterChannelIdsForSection(channelIds, railFilter, boardChannelIds).
-                filter((id) => !showUnreadsCategory || !unreadChannelIds.has(id));
+            const shown = filterChannelIdsForSection(channelIds, railFilter, boardChannelIds).filter((id) => !showUnreadsCategory || !unreadChannelIds.has(id));
 
             if (shown.length === 0 && (railFilter === 'boards' || channelIds.length > 0)) {
                 hidden.add(category.id);

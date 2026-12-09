@@ -18,39 +18,44 @@ jest.useFakeTimers({legacyFakeTimers: true});
 
 describe('components/BrowseChannels', () => {
     const searchResults = {
-        data: [{
-            id: 'channel-id-1',
-            name: 'channel-name-1',
-            team_id: 'team_1',
-            display_name: 'Channel 1',
-            delete_at: 0,
-            type: 'O',
-            purpose: '',
-        }, {
-            id: 'channel-id-2',
-            name: 'archived-channel',
-            team_id: 'team_1',
-            display_name: 'Archived',
-            delete_at: 123,
-            type: 'O',
-            purpose: '',
-        }, {
-            id: 'channel-id-3',
-            name: 'private-channel',
-            team_id: 'team_1',
-            display_name: 'Private',
-            delete_at: 0,
-            type: 'P',
-            purpose: '',
-        }, {
-            id: 'channel-id-4',
-            name: 'private-channel-not-member',
-            team_id: 'team_1',
-            display_name: 'Private Not Member',
-            delete_at: 0,
-            type: 'P',
-            purpose: '',
-        }],
+        data: [
+            {
+                id: 'channel-id-1',
+                name: 'channel-name-1',
+                team_id: 'team_1',
+                display_name: 'Channel 1',
+                delete_at: 0,
+                type: 'O',
+                purpose: '',
+            },
+            {
+                id: 'channel-id-2',
+                name: 'archived-channel',
+                team_id: 'team_1',
+                display_name: 'Archived',
+                delete_at: 123,
+                type: 'O',
+                purpose: '',
+            },
+            {
+                id: 'channel-id-3',
+                name: 'private-channel',
+                team_id: 'team_1',
+                display_name: 'Private',
+                delete_at: 0,
+                type: 'P',
+                purpose: '',
+            },
+            {
+                id: 'channel-id-4',
+                name: 'private-channel-not-member',
+                team_id: 'team_1',
+                display_name: 'Private Not Member',
+                delete_at: 0,
+                type: 'P',
+                purpose: '',
+            },
+        ],
     };
 
     const archivedChannel = TestHelper.getChannelMock({
@@ -102,14 +107,16 @@ describe('components/BrowseChannels', () => {
         getChannels: (): Promise<ActionResult<Channel[], Error>> => {
             return new Promise((resolve) => {
                 return resolve({
-                    data: [TestHelper.getChannelMock({
-                        id: 'channel_id_1',
-                        team_id: 'team_1',
-                        display_name: 'Default Channel',
-                        name: 'default-channel',
-                        header: 'Default channel header',
-                        purpose: 'Default channel purpose',
-                    })],
+                    data: [
+                        TestHelper.getChannelMock({
+                            id: 'channel_id_1',
+                            team_id: 'team_1',
+                            display_name: 'Default Channel',
+                            name: 'default-channel',
+                            header: 'Default channel header',
+                            purpose: 'Default channel purpose',
+                        }),
+                    ],
                 });
             });
         },
@@ -173,7 +180,7 @@ describe('components/BrowseChannels', () => {
 
     test('should load channels on mount', async () => {
         const props = {...baseProps, actions: {...baseProps.actions, getChannels: jest.fn(channelActions.getChannels)}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -188,7 +195,7 @@ describe('components/BrowseChannels', () => {
     test('should call closeModal on Close', async () => {
         const closeModal = jest.fn();
         const props = {...baseProps, actions: {...baseProps.actions, closeModal}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -207,7 +214,7 @@ describe('components/BrowseChannels', () => {
     test('should match state on onChange', async () => {
         const searchAllChannels = jest.fn().mockResolvedValue(searchResults);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -244,7 +251,7 @@ describe('components/BrowseChannels', () => {
     test('should call props.getChannels on initial load', async () => {
         const getChannels = jest.fn(channelActions.getChannels);
         const props = {...baseProps, actions: {...baseProps.actions, getChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -259,7 +266,7 @@ describe('components/BrowseChannels', () => {
     test('should be on loading state when searching', async () => {
         const searchAllChannels = jest.fn().mockImplementation(() => new Promise(() => {})); // Never resolves
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -282,7 +289,7 @@ describe('components/BrowseChannels', () => {
     test('should attempt to join the channel and fail', async () => {
         const joinChannel = jest.fn().mockResolvedValue({error: {message: 'error message'}});
         const props = {...baseProps, actions: {...baseProps.actions, joinChannel}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -305,7 +312,7 @@ describe('components/BrowseChannels', () => {
     test('should join the channel', async () => {
         const joinChannel = jest.fn().mockResolvedValue({data: true});
         const props = {...baseProps, actions: {...baseProps.actions, joinChannel}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -328,7 +335,7 @@ describe('components/BrowseChannels', () => {
     test('should not perform a search if term is empty', async () => {
         const searchAllChannels = jest.fn().mockResolvedValue(searchResults);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -363,7 +370,7 @@ describe('components/BrowseChannels', () => {
     test('should handle a failed search', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -396,7 +403,7 @@ describe('components/BrowseChannels', () => {
         [false, 0],
     ])('canCreatePublicChannel=%s: renders %i Create New Channel action(s) in the no-results state', async (canCreatePublicChannel, expectedButtons) => {
         const props = {...baseProps, canCreatePublicChannel};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -419,7 +426,7 @@ describe('components/BrowseChannels', () => {
     test('should perform search and set the correct state', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -449,7 +456,7 @@ describe('components/BrowseChannels', () => {
     test('should perform search on archived channels and set the correct state', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -489,7 +496,7 @@ describe('components/BrowseChannels', () => {
     test('should perform search on private channels and set the correct state', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -530,7 +537,7 @@ describe('components/BrowseChannels', () => {
     test('should perform search on public channels and set the correct state', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -575,7 +582,7 @@ describe('components/BrowseChannels', () => {
             shouldHideJoinedChannels: true,
             actions: {...baseProps.actions, searchAllChannels},
         };
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -609,7 +616,7 @@ describe('components/BrowseChannels', () => {
             shouldHideJoinedChannels: true,
             actions: {...baseProps.actions, searchAllChannels},
         };
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -650,7 +657,7 @@ describe('components/BrowseChannels', () => {
     it('should perform search on all channels and should not show private channels that user is not a member of', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         // Wait for component to load
         await act(async () => {
@@ -698,7 +705,7 @@ describe('components/BrowseChannels', () => {
             actions: {...baseProps.actions, getChannels, getRecommendedChannelsForUser},
         };
 
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await waitFor(() => {
             expect(getRecommendedChannelsForUser).toHaveBeenCalledWith('team_1');
@@ -711,9 +718,7 @@ describe('components/BrowseChannels', () => {
 
         const recommendedRow = screen.getByTestId('ChannelRow-recommended-channel');
         const defaultRow = screen.getByTestId('ChannelRow-default-channel');
-        expect(
-            recommendedRow.compareDocumentPosition(defaultRow) & Node.DOCUMENT_POSITION_FOLLOWING,
-        ).not.toBe(0);
+        expect(recommendedRow.compareDocumentPosition(defaultRow) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
 
         await user.click(screen.getByLabelText('Channel type filter'));
         await user.click(await screen.findByText('Recommended channels'));
@@ -725,7 +730,7 @@ describe('components/BrowseChannels', () => {
     });
 
     test('Recommended filter entry is hidden when ABAC is disabled', async () => {
-        renderWithContext(<BrowseChannels {...baseProps}/>);
+        renderWithContext(<BrowseChannels {...baseProps} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -743,7 +748,7 @@ describe('components/BrowseChannels', () => {
     test('hides archived channels from All search results when shouldHideArchivedChannels is true', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, shouldHideArchivedChannels: true, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -768,7 +773,7 @@ describe('components/BrowseChannels', () => {
     });
 
     test('hides archived channels from the browse list by default (no search)', async () => {
-        renderWithContext(<BrowseChannels {...baseProps}/>);
+        renderWithContext(<BrowseChannels {...baseProps} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -782,7 +787,7 @@ describe('components/BrowseChannels', () => {
 
     test('shows archived channels in the browse list when shouldHideArchivedChannels is false (no search)', async () => {
         const props = {...baseProps, shouldHideArchivedChannels: false};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -796,7 +801,7 @@ describe('components/BrowseChannels', () => {
     test('shows archived channels in All search results when shouldHideArchivedChannels is false', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, shouldHideArchivedChannels: false, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -850,7 +855,7 @@ describe('components/BrowseChannels', () => {
 
     test('hides both archived public and private channels from the All list when the toggle is on', async () => {
         const props = {...bothTypesArchivedProps, shouldHideArchivedChannels: true};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -863,7 +868,7 @@ describe('components/BrowseChannels', () => {
 
     test('shows each archived channel exactly once in the All list when the toggle is off', async () => {
         const props = {...bothTypesArchivedProps, shouldHideArchivedChannels: false};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -878,7 +883,7 @@ describe('components/BrowseChannels', () => {
 
     test('includes archived channels of the matching type under the Public and Private filters when the toggle is off', async () => {
         const props = {...bothTypesArchivedProps, shouldHideArchivedChannels: false};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -906,7 +911,7 @@ describe('components/BrowseChannels', () => {
     test('still shows archived channels when the Archived filter is selected even if shouldHideArchivedChannels is true', async () => {
         const searchAllChannels = jest.fn(channelActions.searchAllChannels);
         const props = {...baseProps, shouldHideArchivedChannels: true, actions: {...baseProps.actions, searchAllChannels}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -932,7 +937,7 @@ describe('components/BrowseChannels', () => {
     test('toggling Hide Archived persists the preference', async () => {
         const setGlobalItem = jest.fn();
         const props = {...baseProps, shouldHideArchivedChannels: true, actions: {...baseProps.actions, setGlobalItem}};
-        renderWithContext(<BrowseChannels {...props}/>);
+        renderWithContext(<BrowseChannels {...props} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -948,7 +953,7 @@ describe('components/BrowseChannels', () => {
     });
 
     test('Hide Archived checkbox is not shown when the Archived filter is selected', async () => {
-        renderWithContext(<BrowseChannels {...baseProps}/>);
+        renderWithContext(<BrowseChannels {...baseProps} />);
 
         await act(async () => {
             await Promise.resolve();
@@ -996,7 +1001,7 @@ describe('components/BrowseChannels', () => {
         };
 
         test('fetches my pending join requests on mount when the FF is on', async () => {
-            renderWithContext(<BrowseChannels {...discoverablePropsBase}/>);
+            renderWithContext(<BrowseChannels {...discoverablePropsBase} />);
             await act(async () => {
                 await Promise.resolve();
             });
@@ -1016,7 +1021,7 @@ describe('components/BrowseChannels', () => {
             const searchAllChannels = jest.fn().mockResolvedValue({data: [fetchedDiscoverable]});
             const props = {...discoverablePropsBase, privateChannels: [], actions: {...discoverablePropsBase.actions, searchAllChannels}};
 
-            renderWithContext(<BrowseChannels {...props}/>);
+            renderWithContext(<BrowseChannels {...props} />);
 
             expect(searchAllChannels).toHaveBeenCalledWith('', {team_ids: ['team_1'], nonAdminSearch: true});
 
@@ -1028,7 +1033,7 @@ describe('components/BrowseChannels', () => {
 
         test('does NOT fetch pending requests when the FF is off', async () => {
             const offProps = {...discoverablePropsBase, discoverableFeatureEnabled: false};
-            renderWithContext(<BrowseChannels {...offProps}/>);
+            renderWithContext(<BrowseChannels {...offProps} />);
             await act(async () => {
                 await Promise.resolve();
             });
@@ -1036,7 +1041,7 @@ describe('components/BrowseChannels', () => {
         });
 
         test('renders the Discoverable badge + "Request to join" button on a non-member discoverable row', async () => {
-            renderWithContext(<BrowseChannels {...discoverablePropsBase}/>);
+            renderWithContext(<BrowseChannels {...discoverablePropsBase} />);
 
             await waitFor(() => {
                 expect(screen.getByTestId('ChannelRow-discoverable-ops')).toBeInTheDocument();
@@ -1074,7 +1079,7 @@ describe('components/BrowseChannels', () => {
                     },
                 },
             };
-            renderWithContext(<BrowseChannels {...propsWithPending}/>);
+            renderWithContext(<BrowseChannels {...propsWithPending} />);
 
             await waitFor(() => {
                 expect(screen.getByTestId('ChannelRow-discoverable-ops')).toBeInTheDocument();
@@ -1094,7 +1099,7 @@ describe('components/BrowseChannels', () => {
         });
 
         test('clicking Request to join opens the RequestJoinChannelModal with the right channel + team', async () => {
-            renderWithContext(<BrowseChannels {...discoverablePropsBase}/>);
+            renderWithContext(<BrowseChannels {...discoverablePropsBase} />);
 
             await waitFor(() => {
                 expect(screen.getByTestId('ChannelRow-discoverable-ops')).toBeInTheDocument();
@@ -1121,7 +1126,7 @@ describe('components/BrowseChannels', () => {
         });
 
         test('Discoverable + MyPendingRequests filter menu items appear when the FF is on', async () => {
-            renderWithContext(<BrowseChannels {...discoverablePropsBase}/>);
+            renderWithContext(<BrowseChannels {...discoverablePropsBase} />);
 
             await waitFor(() => {
                 expect(screen.getByLabelText('Channel type filter')).toBeInTheDocument();
@@ -1134,7 +1139,7 @@ describe('components/BrowseChannels', () => {
 
         test('Discoverable + MyPendingRequests filter menu items are hidden when the FF is off', async () => {
             const offProps = {...discoverablePropsBase, discoverableFeatureEnabled: false};
-            renderWithContext(<BrowseChannels {...offProps}/>);
+            renderWithContext(<BrowseChannels {...offProps} />);
 
             await waitFor(() => {
                 expect(screen.getByLabelText('Channel type filter')).toBeInTheDocument();
@@ -1168,10 +1173,17 @@ describe('components/BrowseChannels', () => {
             channels: [defaultChannel, boardChannel],
             kind: 'board',
             boardChannelIds: new Set([boardChannel.id, privateChannel.id]),
-            boardCreateItem: {id: 'create-board', pluginId: 'boards', text: 'Create new board', action: createAction, icon: null, placement: 'afterCreateChannel'},
+            boardCreateItem: {
+                id: 'create-board',
+                pluginId: 'boards',
+                text: 'Create new board',
+                action: createAction,
+                icon: null,
+                placement: 'afterCreateChannel',
+            },
         });
 
-        test('lists only boards, in board words, and creates one through the board plugin\'s item', async () => {
+        test("lists only boards, in board words, and creates one through the board plugin's item", async () => {
             const createAction = jest.fn();
             const closeModal = jest.fn();
             const props = boardProps(createAction);
@@ -1202,10 +1214,7 @@ describe('components/BrowseChannels', () => {
         });
 
         test('narrows search results to boards', async () => {
-            const searchAllChannels = jest.fn().mockResolvedValue({data: [
-                {...boardChannel},
-                {...defaultChannel, display_name: 'Default Channel'},
-            ]});
+            const searchAllChannels = jest.fn().mockResolvedValue({data: [{...boardChannel}, {...defaultChannel, display_name: 'Default Channel'}]});
             const props = boardProps();
             renderWithContext(
                 <BrowseChannels

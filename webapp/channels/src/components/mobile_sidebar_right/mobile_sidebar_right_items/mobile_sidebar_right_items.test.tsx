@@ -88,10 +88,7 @@ describe('MobileSidebarRightItems', () => {
             roles: {
                 roles: {
                     system_admin: {
-                        permissions: [
-                            Permissions.CREATE_TEAM,
-                            Permissions.SYSCONSOLE_WRITE_PLUGINS,
-                        ],
+                        permissions: [Permissions.CREATE_TEAM, Permissions.SYSCONSOLE_WRITE_PLUGINS],
                     },
                 },
             },
@@ -99,7 +96,7 @@ describe('MobileSidebarRightItems', () => {
     };
 
     test('should render basic menu items', () => {
-        renderWithContext(<MobileSidebarRightItems {...defaultProps}/>, defaultState);
+        renderWithContext(<MobileSidebarRightItems {...defaultProps} />, defaultState);
         expect(screen.getByText('Recent Mentions')).toBeInTheDocument();
         expect(screen.getByText('Saved messages')).toBeInTheDocument();
         expect(screen.getByText('Profile')).toBeInTheDocument();
@@ -130,7 +127,7 @@ describe('MobileSidebarRightItems', () => {
     });
 
     test('should show create team option with proper permissions', () => {
-        renderWithContext(<MobileSidebarRightItems {...defaultProps}/>, defaultState);
+        renderWithContext(<MobileSidebarRightItems {...defaultProps} />, defaultState);
         expect(screen.getByText('Create a Team')).toBeInTheDocument();
     });
 
@@ -139,7 +136,7 @@ describe('MobileSidebarRightItems', () => {
             {
                 id: 'plugin-1',
                 pluginId: 'plugin-1',
-                mobileIcon: <i className='fa fa-anchor'/>,
+                mobileIcon: <i className='fa fa-anchor' />,
                 action: jest.fn(),
                 text: 'Plugin Item 1',
             },

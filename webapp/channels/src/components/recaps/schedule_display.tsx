@@ -24,9 +24,7 @@ export function useScheduleDisplay() {
         }
 
         // Build abbreviated day list from the shared static descriptors
-        const selectedDays = DAY_DESCRIPTORS.
-            filter((day) => (daysOfWeek & day.bit) !== 0).
-            map((day) => formatMessage(day.abbrev));
+        const selectedDays = DAY_DESCRIPTORS.filter((day) => (daysOfWeek & day.bit) !== 0).map((day) => formatMessage(day.abbrev));
 
         return selectedDays.join(', ');
     };
@@ -44,10 +42,7 @@ export function useScheduleDisplay() {
     const formatSchedule = (daysOfWeek: number, timeOfDay: string): string => {
         const days = formatDaysOfWeek(daysOfWeek);
         const time = formatTimeOfDay(timeOfDay);
-        return formatMessage(
-            {id: 'recaps.scheduled.scheduleFormat', defaultMessage: '{days} at {time}'},
-            {days, time},
-        );
+        return formatMessage({id: 'recaps.scheduled.scheduleFormat', defaultMessage: '{days} at {time}'}, {days, time});
     };
 
     const formatNextRun = (nextRunAt: number, enabled: boolean, timezone?: string): string | null => {
@@ -62,18 +57,9 @@ export function useScheduleDisplay() {
         }
 
         // Format in the schedule's timezone so the list matches the time the user configured.
-        const dateStr = formatRelativeScheduleTime(
-            {formatMessage, formatDate, formatTime},
-            nextRunAt,
-            now,
-            timezone,
-            {includeTimezoneAbbreviation: true},
-        );
+        const dateStr = formatRelativeScheduleTime({formatMessage, formatDate, formatTime}, nextRunAt, now, timezone, {includeTimezoneAbbreviation: true});
 
-        return formatMessage(
-            {id: 'recaps.scheduled.nextRun', defaultMessage: 'Next: {date}'},
-            {date: dateStr},
-        );
+        return formatMessage({id: 'recaps.scheduled.nextRun', defaultMessage: 'Next: {date}'}, {date: dateStr});
     };
 
     const formatLastRun = (lastRunAt: number): string => {
@@ -83,17 +69,11 @@ export function useScheduleDisplay() {
 
         const date = new Date(lastRunAt);
         const dateStr = formatDate(date, {month: 'short', day: 'numeric', year: 'numeric'});
-        return formatMessage(
-            {id: 'recaps.scheduled.lastRun', defaultMessage: 'Last run: {date}'},
-            {date: dateStr},
-        );
+        return formatMessage({id: 'recaps.scheduled.lastRun', defaultMessage: 'Last run: {date}'}, {date: dateStr});
     };
 
     const formatRunCount = (count: number): string => {
-        return formatMessage(
-            {id: 'recaps.scheduled.runCount', defaultMessage: '{count} {count, plural, one {run} other {runs}}'},
-            {count},
-        );
+        return formatMessage({id: 'recaps.scheduled.runCount', defaultMessage: '{count} {count, plural, one {run} other {runs}}'}, {count});
     };
 
     return {

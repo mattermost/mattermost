@@ -36,11 +36,7 @@ function lazyForwardRefEditorComponent<P extends object, R>(
     const LazyComponent = React.lazy(loader) as unknown as React.ComponentType<P>;
 
     const Wrapped = React.forwardRef<R, P>((props, ref) =>
-        React.createElement(
-            React.Suspense,
-            {fallback: null},
-            React.createElement(LazyComponent, {...props, ref} as unknown as P),
-        ),
+        React.createElement(React.Suspense, {fallback: null}, React.createElement(LazyComponent, {...props, ref} as unknown as P)),
     );
     Wrapped.displayName = displayName;
     return Wrapped;

@@ -36,16 +36,8 @@ import Plugins from './plugins';
 import Progress from './progress';
 import SiteUrl from './site_url';
 import {invalidSiteUrlMessage} from './site_url_status';
-import {
-    WizardSteps,
-    Animations,
-    emptyForm,
-    PLUGIN_NAME_TO_ID_MAP,
-} from './steps';
-import type {
-    WizardStep,
-    AnimationReason,
-    Form} from './steps';
+import {WizardSteps, Animations, emptyForm, PLUGIN_NAME_TO_ID_MAP} from './steps';
+import type {WizardStep, AnimationReason, Form} from './steps';
 
 import './preparing_workspace.scss';
 
@@ -56,7 +48,7 @@ const SubmissionStates = {
     SubmitFail: 'SubmitFail',
 } as const;
 
-type SubmissionState = typeof SubmissionStates[keyof typeof SubmissionStates];
+type SubmissionState = (typeof SubmissionStates)[keyof typeof SubmissionStates];
 
 // We want an apparent total wait of at least two seconds
 // START_TRANSITIONING_OUT is how long the other side of the transitioning screen
@@ -74,11 +66,7 @@ type Props = RouterProps & {
     actions: Actions;
 };
 
-const PreparingWorkspace = ({
-    actions,
-    history,
-    background,
-}: Props) => {
+const PreparingWorkspace = ({actions, history, background}: Props) => {
     const dispatch = useDispatch();
     const intl = useIntl();
     const genericSubmitError = intl.formatMessage({
@@ -202,16 +190,19 @@ const PreparingWorkspace = ({
         }
         return true;
     };
-    const makeNext = useCallback((currentStep: WizardStep) => {
-        return function innerMakeNext() {
-            const stepIndex = stepOrder.indexOf(currentStep);
-            if (stepIndex === -1 || stepIndex >= stepOrder.length) {
-                return;
-            }
-            setStepHistory([currentStep, stepOrder[stepIndex + 1]]);
-            setSubmitError(null);
-        };
-    }, [stepOrder]);
+    const makeNext = useCallback(
+        (currentStep: WizardStep) => {
+            return function innerMakeNext() {
+                const stepIndex = stepOrder.indexOf(currentStep);
+                if (stepIndex === -1 || stepIndex >= stepOrder.length) {
+                    return;
+                }
+                setStepHistory([currentStep, stepOrder[stepIndex + 1]]);
+                setSubmitError(null);
+            };
+        },
+        [stepOrder],
+    );
 
     const redirectWithError = useCallback((redirectTo: WizardStep, error: string) => {
         setStepHistory([WizardSteps.LaunchingWorkspace, redirectTo]);
@@ -258,7 +249,8 @@ const PreparingWorkspace = ({
 
         if (!skippedPlugins) {
             pluginsToSetup = Object.entries(pluginChoices).reduce(
-                (acc: string[], [k, v]): string[] => (v ? [...acc, PLUGIN_NAME_TO_ID_MAP[k as keyof Omit<Form['plugins'], 'skipped'>]] : acc), [],
+                (acc: string[], [k, v]): string[] => (v ? [...acc, PLUGIN_NAME_TO_ID_MAP[k as keyof Omit<Form['plugins'], 'skipped'>]] : acc),
+                [],
             );
         }
 
@@ -326,48 +318,57 @@ const PreparingWorkspace = ({
         return stepIndex > currentStepIndex ? Animations.Reasons.ExitToBefore : Animations.Reasons.ExitToAfter;
     };
 
-    const goPrevious = useCallback((e?: React.KeyboardEvent | React.MouseEvent) => {
-        if (e && (e as React.KeyboardEvent).key) {
-            const key = (e as React.KeyboardEvent).key;
-            if (key !== Constants.KeyCodes.ENTER[0] && key !== Constants.KeyCodes.SPACE[0]) {
+    const goPrevious = useCallback(
+        (e?: React.KeyboardEvent | React.MouseEvent) => {
+            if (e && (e as React.KeyboardEvent).key) {
+                const key = (e as React.KeyboardEvent).key;
+                if (key !== Constants.KeyCodes.ENTER[0] && key !== Constants.KeyCodes.SPACE[0]) {
+                    return;
+                }
+            }
+            if (submissionState !== SubmissionStates.Presubmit && submissionState !== SubmissionStates.SubmitFail) {
                 return;
             }
-        }
-        if (submissionState !== SubmissionStates.Presubmit && submissionState !== SubmissionStates.SubmitFail) {
-            return;
-        }
-        const stepIndex = stepOrder.indexOf(currentStep);
-        if (stepIndex <= 0) {
-            return;
-        }
-        setStepHistory([currentStep, stepOrder[stepIndex - 1]]);
-    }, [currentStep]);
+            const stepIndex = stepOrder.indexOf(currentStep);
+            if (stepIndex <= 0) {
+                return;
+            }
+            setStepHistory([currentStep, stepOrder[stepIndex - 1]]);
+        },
+        [currentStep],
+    );
 
-    const skipPlugins = useCallback((skipped: boolean) => {
-        if (skipped === form.plugins.skipped) {
-            return;
-        }
-        setForm({
-            ...form,
-            plugins: {
-                ...form.plugins,
-                skipped,
-            },
-        });
-    }, [form]);
+    const skipPlugins = useCallback(
+        (skipped: boolean) => {
+            if (skipped === form.plugins.skipped) {
+                return;
+            }
+            setForm({
+                ...form,
+                plugins: {
+                    ...form.plugins,
+                    skipped,
+                },
+            });
+        },
+        [form],
+    );
 
-    const skipTeamMembers = useCallback((skipped: boolean) => {
-        if (skipped === form.teamMembers.skipped) {
-            return;
-        }
-        setForm({
-            ...form,
-            teamMembers: {
-                ...form.teamMembers,
-                skipped,
-            },
-        });
-    }, [form]);
+    const skipTeamMembers = useCallback(
+        (skipped: boolean) => {
+            if (skipped === form.teamMembers.skipped) {
+                return;
+            }
+            setForm({
+                ...form,
+                teamMembers: {
+                    ...form.teamMembers,
+                    skipped,
+                },
+            });
+        },
+        [form],
+    );
 
     const getInviteMembersAnimationClass = useCallback(() => {
         if (currentStep === WizardSteps.InviteMembers) {
@@ -385,7 +386,7 @@ const PreparingWorkspace = ({
             tabIndex={0}
             className='PreparingWorkspace__previous'
         >
-            <i className='icon-chevron-up'/>
+            <i className='icon-chevron-up' />
             <FormattedMessage
                 id={'onboarding_wizard.previous'}
                 defaultMessage='Previous'
@@ -400,7 +401,7 @@ const PreparingWorkspace = ({
         <div className='PreparingWorkspace PreparingWorkspaceContainer'>
             {submissionState === SubmissionStates.SubmitFail && submitError && (
                 <div className='PreparingWorkspace__submit-error'>
-                    <i className='icon icon-alert-outline'/>
+                    <i className='icon icon-alert-outline' />
                     <span className='PreparingWorkspace__submit-error-message'>{submitError}</span>
                     <i
                         className='icon icon-close'
@@ -410,7 +411,7 @@ const PreparingWorkspace = ({
             )}
             {background}
             <div className='PreparingWorkspace__logo'>
-                <LogoSvg/>
+                <LogoSvg />
             </div>
             <Progress
                 step={currentStep}
@@ -482,8 +483,7 @@ const PreparingWorkspace = ({
                     show={shouldShowPage(WizardSteps.Plugins)}
                     transitionDirection={getTransitionDirection(WizardSteps.Plugins)}
                     className='child-page'
-                    handleVisitMarketPlaceClick={() => {
-                    }}
+                    handleVisitMarketPlaceClick={() => {}}
                 />
                 <InviteMembers
                     next={() => {
@@ -524,7 +524,7 @@ const PreparingWorkspace = ({
                 />
             </div>
             <div className={`PreparingWorkspace__invite-members-illustration ${getInviteMembersAnimationClass()}`}>
-                <InviteMembersIllustration/>
+                <InviteMembersIllustration />
             </div>
         </div>
     );

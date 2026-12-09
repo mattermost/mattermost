@@ -19,14 +19,22 @@ import {emptyResults, flattenTerms, normalizeResultsFromProvider, trimResults} f
 
 import {SearchFileExtensionProvider} from './extension_suggestions_provider';
 
-export const useSearchSuggestions = (searchType: string, searchTerms: string, searchTeam: string, caretPosition: number, getCaretPosition: () => number): SuggestionResults => {
+export const useSearchSuggestions = (
+    searchType: string,
+    searchTerms: string,
+    searchTeam: string,
+    caretPosition: number,
+    getCaretPosition: () => number,
+): SuggestionResults => {
     const dispatch = useDispatch();
 
     const [results, setResults] = useState<SuggestionResults>(emptyResults());
 
     const suggestionProviders = useRef<Provider[]>([
         new SearchDateProvider(),
-        new SearchChannelProvider((term: string, teamId: string, success?: (channels: Channel[]) => void, error?: (err: ServerError) => void) => dispatch(autocompleteChannelsForSearchInTeam(term, teamId, success, error))),
+        new SearchChannelProvider((term: string, teamId: string, success?: (channels: Channel[]) => void, error?: (err: ServerError) => void) =>
+            dispatch(autocompleteChannelsForSearchInTeam(term, teamId, success, error)),
+        ),
         new SearchUserProvider((username: string, teamId: string) => dispatch(autocompleteUsersInTeam(username, teamId))),
         new SearchFileExtensionProvider(),
     ]);
@@ -52,19 +60,23 @@ export const useSearchSuggestions = (searchType: string, searchTerms: string, se
         }
 
         suggestionProviders.current.forEach((provider, idx) => {
-            provider.handlePretextChanged(partialSearchTerms, (res: ProviderResults) => {
-                if (idx === 3 && searchType !== 'files') {
-                    return;
-                }
-                if (caretPosition !== getCaretPosition()) {
-                    return;
-                }
+            provider.handlePretextChanged(
+                partialSearchTerms,
+                (res: ProviderResults) => {
+                    if (idx === 3 && searchType !== 'files') {
+                        return;
+                    }
+                    if (caretPosition !== getCaretPosition()) {
+                        return;
+                    }
 
-                let trimmedResults = normalizeResultsFromProvider(res);
-                trimmedResults = trimResults(trimmedResults, 10);
+                    let trimmedResults = normalizeResultsFromProvider(res);
+                    trimmedResults = trimResults(trimmedResults, 10);
 
-                setResults(trimmedResults);
-            }, searchTeam);
+                    setResults(trimmedResults);
+                },
+                searchTeam,
+            );
         });
     }, [searchTerms, searchTeam, searchType, caretPosition]);
 
@@ -99,19 +111,22 @@ export function useSearchSuggestionSelection(results: SuggestionResults) {
         setSelectedTerm('');
     }, []);
 
-    const setSelectionByDelta = useCallback((delta: number) => {
-        const selectionIndex = flattenedTerms.indexOf(selectedTerm);
-        if (selectionIndex === -1) {
-            setSelectedTerm('');
-        } else {
-            let nextSelectionIndex = selectionIndex + delta;
+    const setSelectionByDelta = useCallback(
+        (delta: number) => {
+            const selectionIndex = flattenedTerms.indexOf(selectedTerm);
+            if (selectionIndex === -1) {
+                setSelectedTerm('');
+            } else {
+                let nextSelectionIndex = selectionIndex + delta;
 
-            // Keyboard selection doesn't wrap around
-            nextSelectionIndex = Math.min(Math.max(nextSelectionIndex, 0), flattenedTerms.length - 1);
+                // Keyboard selection doesn't wrap around
+                nextSelectionIndex = Math.min(Math.max(nextSelectionIndex, 0), flattenedTerms.length - 1);
 
-            setSelectedTerm(flattenedTerms[nextSelectionIndex]);
-        }
-    }, [selectedTerm, flattenedTerms]);
+                setSelectedTerm(flattenedTerms[nextSelectionIndex]);
+            }
+        },
+        [selectedTerm, flattenedTerms],
+    );
 
     return {
         selectedTerm,

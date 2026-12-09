@@ -5,10 +5,7 @@ import classNames from 'classnames';
 import React, {useEffect} from 'react';
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import {
-    AlertCircleOutlineIcon,
-    CloseIcon,
-} from '@mattermost/compass-icons/components';
+import {AlertCircleOutlineIcon, CloseIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
@@ -101,7 +98,7 @@ function SaveChangesPanel({
                         <IconButton
                             id='panelCloseButton'
                             size='small'
-                            icon={<Icon glyph={<CloseIcon/>}/>}
+                            icon={<Icon glyph={<CloseIcon />} />}
                             onClick={handleClose}
                             aria-label={intl.formatMessage({id: 'saveChangesPanel.dismiss', defaultMessage: 'Dismiss'})}
                         />
@@ -143,12 +140,14 @@ function SaveChangesPanel({
                             id='saveChangesPanel.saving'
                             defaultMessage='Saving...'
                         />
-                    ) : (saveButtonText || (
-                        <FormattedMessage
-                            id='saveChangesPanel.save'
-                            defaultMessage='Save'
-                        />
-                    ))}
+                    ) : (
+                        saveButtonText || (
+                            <FormattedMessage
+                                id='saveChangesPanel.save'
+                                defaultMessage='Save'
+                            />
+                        )
+                    )}
                 </Button>
             </div>
         );

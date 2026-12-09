@@ -103,11 +103,7 @@ export default function InviteView(props: Props) {
 
     const {formatMessage} = useIntl();
 
-    const {structuredAttributes} = useAccessControlAttributes(
-        EntityType.Team,
-        props.currentTeam.id,
-        props.membershipPolicyEnforced,
-    );
+    const {structuredAttributes} = useAccessControlAttributes(EntityType.Team, props.currentTeam.id, props.membershipPolicyEnforced);
 
     // Attribute chips shown inside the policy banner so the inviter can see
     // which attributes gate the team. Memoised so typing in the picker doesn't
@@ -146,19 +142,16 @@ export default function InviteView(props: Props) {
         <Button
             onClick={copyText.onClick}
             data-testid='InviteView__copyInviteLink'
-            aria-label={
-                formatMessage({
+            aria-label={formatMessage(
+                {
                     id: 'invite_modal.copy_link.url_aria',
                     defaultMessage: 'team invite link {inviteURL}',
-                }, {inviteURL})
-            }
+                },
+                {inviteURL},
+            )}
             emphasis='secondary'
             aria-live='polite'
-            leadingIcon={(
-                <Icon
-                    glyph={copyText.copiedRecently ? <CheckIcon/> : <LinkVariantIcon/>}
-                />
-            )}
+            leadingIcon={<Icon glyph={copyText.copiedRecently ? <CheckIcon /> : <LinkVariantIcon />} />}
         >
             {copyText.copiedRecently ? (
                 <FormattedMessage
@@ -209,9 +202,8 @@ export default function InviteView(props: Props) {
         validAddressMessage = messages.validAddressGuest;
     }
 
-    const showMemberProfileInputs = props.inviteType === InviteType.MEMBER &&
-        props.emailInvitationsEnabled &&
-        props.lockProfileFieldsForEmailUsers !== Constants.LOCK_PROFILE_FIELDS.NONE;
+    const showMemberProfileInputs =
+        props.inviteType === InviteType.MEMBER && props.emailInvitationsEnabled && props.lockProfileFieldsForEmailUsers !== Constants.LOCK_PROFILE_FIELDS.NONE;
 
     const arePresetProfilesValid = useMemo(() => {
         if (!showMemberProfileInputs) {
@@ -262,9 +254,7 @@ export default function InviteView(props: Props) {
                         id='invite_modal.title'
                         defaultMessage={'Invite {inviteType} to {team_name}'}
                         values={{
-                            inviteType: (
-                                props.inviteType === InviteType.MEMBER ? inviteModalPeople : inviteModalGuest
-                            ),
+                            inviteType: props.inviteType === InviteType.MEMBER ? inviteModalPeople : inviteModalGuest,
                             team_name: props.currentTeam.display_name,
                         }}
                     />
@@ -274,7 +264,7 @@ export default function InviteView(props: Props) {
                         id='closeIcon'
                         className='GenericModal__close'
                         size='medium'
-                        icon={<Icon glyph={<CloseIcon/>}/>}
+                        icon={<Icon glyph={<CloseIcon />} />}
                         onClick={props.onClose}
                         aria-label={closeLabel}
                     />
@@ -289,34 +279,34 @@ export default function InviteView(props: Props) {
                         <AlertBanner
                             mode='info'
                             variant='app'
-                            title={props.membershipPolicyStrict ? (
-                                <FormattedMessage
-                                    id='invite_modal.policy_enforced.title'
-                                    defaultMessage='Team access is restricted by user attributes'
-                                />
-                            ) : (
-                                <FormattedMessage
-                                    id='invite_modal.policy_advisory.title'
-                                    defaultMessage='This team has membership requirements'
-                                />
-                            )}
-                            message={props.membershipPolicyStrict ? (
-                                <FormattedMessage
-                                    id='invite_modal.policy_enforced.description'
-                                    defaultMessage='Only users who meet the membership requirements can be added to this team.'
-                                />
-                            ) : (
-                                <FormattedMessage
-                                    id='invite_modal.policy_advisory.description'
-                                    defaultMessage='Users who do not meet them can still join, but will not be automatically added.'
-                                />
-                            )}
+                            title={
+                                props.membershipPolicyStrict ? (
+                                    <FormattedMessage
+                                        id='invite_modal.policy_enforced.title'
+                                        defaultMessage='Team access is restricted by user attributes'
+                                    />
+                                ) : (
+                                    <FormattedMessage
+                                        id='invite_modal.policy_advisory.title'
+                                        defaultMessage='This team has membership requirements'
+                                    />
+                                )
+                            }
+                            message={
+                                props.membershipPolicyStrict ? (
+                                    <FormattedMessage
+                                        id='invite_modal.policy_enforced.description'
+                                        defaultMessage='Only users who meet the membership requirements can be added to this team.'
+                                    />
+                                ) : (
+                                    <FormattedMessage
+                                        id='invite_modal.policy_advisory.description'
+                                        defaultMessage='Users who do not meet them can still join, but will not be automatically added.'
+                                    />
+                                )
+                            }
                         >
-                            {accessControlTags && (
-                                <div className='InviteView__policyBannerTags'>
-                                    {accessControlTags}
-                                </div>
-                            )}
+                            {accessControlTags && <div className='InviteView__policyBannerTags'>{accessControlTags}</div>}
                         </AlertBanner>
                     </div>
                 )}
@@ -346,14 +336,14 @@ export default function InviteView(props: Props) {
                     autoFocus={true}
                     onPaste={props.onPaste}
                 />
-                {props.canInviteGuests && props.canAddUsers &&
-                <InviteAs
-                    inviteType={props.inviteType}
-                    setInviteAs={props.setInviteAs}
-                    titleClass='InviteView__sectionTitle'
-                    canInviteGuests={props.canInviteGuests}
-                />
-                }
+                {props.canInviteGuests && props.canAddUsers && (
+                    <InviteAs
+                        inviteType={props.inviteType}
+                        setInviteAs={props.setInviteAs}
+                        titleClass='InviteView__sectionTitle'
+                        canInviteGuests={props.canInviteGuests}
+                    />
+                )}
                 {showMemberProfileInputs && (
                     <MemberProfileInputs
                         usersEmails={props.usersEmails}
@@ -393,7 +383,7 @@ export default function InviteView(props: Props) {
                         </label>
                     </div>
                 )}
-                <OverageUsersBannerNotice/>
+                <OverageUsersBannerNotice />
             </Modal.Body>
             <Modal.Footer className={classNames('InviteView__footer', props.footerClass, {'InviteView__footer-guest': props.inviteType === InviteType.GUEST})}>
                 {props.inviteType === InviteType.MEMBER && props.membershipPolicyEnforced && (

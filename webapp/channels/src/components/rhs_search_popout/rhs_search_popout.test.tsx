@@ -89,10 +89,12 @@ describe('RhsSearchPopout', () => {
     });
 
     function renderPopout(search: string, rhsState?: string) {
-        const state = rhsState ? {
-            ...baseState,
-            views: {rhs: {...baseState.views.rhs, rhsState}},
-        } : baseState;
+        const state = rhsState
+            ? {
+                  ...baseState,
+                  views: {rhs: {...baseState.views.rhs, rhsState}},
+              }
+            : baseState;
 
         return renderWithContext(
             <MemoryRouter initialEntries={[`/_popout/rhs/test-team/search${search}`]}>
@@ -207,7 +209,12 @@ describe('RhsSearchPopout', () => {
     // A searchTeamId is kept when it is empty or a 26-character lowercase alphanumeric id.
     // Any other value is treated as absent: search uses the current team, mentions span every team.
     const searchTeamIdCases = [
-        {label: 'percent-encoded separators', searchTeamId: '..%2Fusers%2Fabcdefghijklmnopqrstuvwxyz%2Fpromote%23', searchExpected: team.id, mentionExpected: null},
+        {
+            label: 'percent-encoded separators',
+            searchTeamId: '..%2Fusers%2Fabcdefghijklmnopqrstuvwxyz%2Fpromote%23',
+            searchExpected: team.id,
+            mentionExpected: null,
+        },
         {label: 'a hyphenated value', searchTeamId: 'other-team', searchExpected: team.id, mentionExpected: null},
         {label: 'a 25 character id', searchTeamId: 'abcdefghijklmnopqrstuvwxy', searchExpected: team.id, mentionExpected: null},
         {label: 'a 27 character id', searchTeamId: 'abcdefghijklmnopqrstuvwxyz1', searchExpected: team.id, mentionExpected: null},
@@ -220,15 +227,20 @@ describe('RhsSearchPopout', () => {
         {label: 'a tab', searchTeamId: '%09', searchExpected: team.id, mentionExpected: null},
         {label: 'a 26 character id with surrounding spaces', searchTeamId: '%20abcdefghijklmnopqrstuvwxyz%20', searchExpected: team.id, mentionExpected: null},
         {label: 'a twice percent-encoded slash', searchTeamId: '%252F', searchExpected: team.id, mentionExpected: null},
-        {label: 'a 26 character id followed by more characters', searchTeamId: 'abcdefghijklmnopqrstuvwxyz/extra', searchExpected: team.id, mentionExpected: null},
+        {
+            label: 'a 26 character id followed by more characters',
+            searchTeamId: 'abcdefghijklmnopqrstuvwxyz/extra',
+            searchExpected: team.id,
+            mentionExpected: null,
+        },
         {label: 'a repeated parameter', searchTeamId: 'notavalue&searchTeamId=abcdefghijklmnopqrstuvwxyz', searchExpected: team.id, mentionExpected: null},
         {label: 'a fullwidth character', searchTeamId: '%EF%BD%81', searchExpected: team.id, mentionExpected: null},
         {label: 'a 26 character lowercase id', searchTeamId: validSearchTeamId, searchExpected: validSearchTeamId, mentionExpected: validSearchTeamId},
         {label: 'an empty value', searchTeamId: '', searchExpected: '', mentionExpected: null},
-    ].flatMap(({label, searchTeamId, searchExpected, mentionExpected}) => ([
+    ].flatMap(({label, searchTeamId, searchExpected, mentionExpected}) => [
         {label, searchTeamId, mode: 'search' as const, expected: searchExpected as string | null},
         {label, searchTeamId, mode: 'mention' as const, expected: mentionExpected},
-    ]));
+    ]);
 
     test.each(searchTeamIdCases)('resolves searchTeamId for $label in $mode mode', async ({searchTeamId, mode, expected}) => {
         const decoded = new URLSearchParams(`searchTeamId=${searchTeamId}`).get('searchTeamId');

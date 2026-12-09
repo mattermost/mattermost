@@ -26,49 +26,31 @@ const smileEmoji = {
 const thumbsupEmoji = {
     name: 'THUMBS UP SIGN',
     unified: '1F44D',
-    short_names: [
-        '+1',
-        'thumbsup',
-    ],
+    short_names: ['+1', 'thumbsup'],
 };
 const thumbsupEmojiLightSkin = {
     unified: '1F44D-1F3FB',
     short_name: '+1_light_skin_tone',
-    short_names: [
-        '+1_light_skin_tone',
-        'thumbsup_light_skin_tone',
-    ],
+    short_names: ['+1_light_skin_tone', 'thumbsup_light_skin_tone'],
     name: 'THUMBS UP SIGN: LIGHT SKIN TONE',
     category: 'people-body',
-    skins: [
-        '1F3FB',
-    ],
+    skins: ['1F3FB'],
 };
 const thumbsupEmojiMediumSkin = {
     unified: '1F44D-1F3FD',
     short_name: '+1_medium_skin_tone',
-    short_names: [
-        '+1_medium_skin_tone',
-        'thumbsup_medium_skin_tone',
-    ],
+    short_names: ['+1_medium_skin_tone', 'thumbsup_medium_skin_tone'],
     name: 'THUMBS UP SIGN: MEDIUM SKIN TONE',
     category: 'people-body',
-    skins: [
-        '1F3FD',
-    ],
+    skins: ['1F3FD'],
 };
 const thumbsupEmojiDarkSkin = {
     unified: '1F44D-1F3FF',
     short_name: '+1_dark_skin_tone',
-    short_names: [
-        '+1_dark_skin_tone',
-        'thumbsup_dark_skin_tone',
-    ],
+    short_names: ['+1_dark_skin_tone', 'thumbsup_dark_skin_tone'],
     name: 'THUMBS UP SIGN: DARK SKIN TONE',
     category: 'people-body',
-    skins: [
-        '1F3FF',
-    ],
+    skins: ['1F3FF'],
 };
 const thumbsdownEmoji = {
     unified: 'thumbsdown',
@@ -134,11 +116,7 @@ describe('getFilteredEmojis', () => {
         const recentEmojisString: string[] = [];
         const userSkinTone = '';
 
-        const filteredEmojis = [
-            smileEmoji,
-            thumbsupEmoji,
-            thumbsdownEmoji,
-        ];
+        const filteredEmojis = [smileEmoji, thumbsupEmoji, thumbsdownEmoji];
 
         expect(getFilteredEmojis(allEmojis as any, filter, recentEmojisString, userSkinTone)).toStrictEqual(filteredEmojis);
     });
@@ -166,10 +144,7 @@ describe('getFilteredEmojis', () => {
         const recentEmojisString: string[] = [];
         const userSkinTone = '';
 
-        const filteredResults = [
-            thumbsdownEmoji,
-            thumbsupEmoji,
-        ];
+        const filteredResults = [thumbsdownEmoji, thumbsupEmoji];
 
         expect(getFilteredEmojis(allEmojis as any, filter, recentEmojisString, userSkinTone)).toEqual(filteredResults);
     });
@@ -184,10 +159,7 @@ describe('getFilteredEmojis', () => {
         const recentEmojisString = ['thumbsup'];
         const userSkinTone = '';
 
-        const filteredResults = [
-            thumbsupEmoji,
-            thumbsdownEmoji,
-        ];
+        const filteredResults = [thumbsupEmoji, thumbsdownEmoji];
 
         expect(getFilteredEmojis(allEmojis as any, filter, recentEmojisString, userSkinTone)).toEqual(filteredResults);
     });
@@ -205,10 +177,7 @@ describe('getFilteredEmojis', () => {
 
         // Note that filteredResults doesn't match what will be returned in a real use case because the variants of
         // thumbsup will be deduped when using non-test data
-        const filteredResults = [
-            thumbsupEmoji,
-            thumbsupEmojiDarkSkin,
-        ];
+        const filteredResults = [thumbsupEmoji, thumbsupEmojiDarkSkin];
 
         expect(getFilteredEmojis(allEmojis as any, filter, recentEmojisString, userSkinTone)).toEqual(filteredResults);
     });
@@ -226,10 +195,7 @@ describe('getFilteredEmojis', () => {
 
         // Note that filteredResults doesn't match what will be returned in a real use case because the variants of
         // thumbsup will be deduped when using non-test data
-        const filteredResults = [
-            thumbsupEmojiDarkSkin,
-            thumbsupEmoji,
-        ];
+        const filteredResults = [thumbsupEmojiDarkSkin, thumbsupEmoji];
 
         expect(getFilteredEmojis(allEmojis as any, filter, recentEmojisString, userSkinTone)).toEqual(filteredResults);
     });
@@ -287,31 +253,30 @@ describe('splitEmojisToRows', () => {
     });
 
     test('Should create only one row when passed emojis are less than emoji_per_row', () => {
-        const emojis = [
-            smileEmoji,
-            thumbsupEmoji,
-        ];
+        const emojis = [smileEmoji, thumbsupEmoji];
 
-        const emojiRow = [{
-            index: 0,
-            type: 'emojisRow',
-            items: [
-                {
-                    categoryIndex: 0,
-                    categoryName: 'recent',
-                    emojiIndex: 0,
-                    emojiId: smileEmoji.unified,
-                    item: smileEmoji,
-                },
-                {
-                    categoryIndex: 0,
-                    categoryName: 'recent',
-                    emojiIndex: 1,
-                    emojiId: thumbsupEmoji.unified,
-                    item: thumbsupEmoji,
-                },
-            ],
-        }];
+        const emojiRow = [
+            {
+                index: 0,
+                type: 'emojisRow',
+                items: [
+                    {
+                        categoryIndex: 0,
+                        categoryName: 'recent',
+                        emojiIndex: 0,
+                        emojiId: smileEmoji.unified,
+                        item: smileEmoji,
+                    },
+                    {
+                        categoryIndex: 0,
+                        categoryName: 'recent',
+                        emojiIndex: 1,
+                        emojiId: thumbsupEmoji.unified,
+                        item: thumbsupEmoji,
+                    },
+                ],
+            },
+        ];
 
         expect(splitEmojisToRows(emojis as any, 0, 'recent', 0)).toEqual([emojiRow, 1]);
     });
@@ -336,10 +301,12 @@ describe('splitEmojisToRows', () => {
 
 describe('createEmojisPositions', () => {
     test('Should not create emoji positions for category header row', () => {
-        const categoryOrEmojiRows = [{
-            index: 1,
-            type: 'categoryHeaderRow',
-        }];
+        const categoryOrEmojiRows = [
+            {
+                index: 1,
+                type: 'categoryHeaderRow',
+            },
+        ];
 
         expect(createEmojisPositions(categoryOrEmojiRows as any)).toEqual([]);
     });
@@ -424,13 +391,15 @@ describe('createCategoryAndEmojiRows', () => {
             {
                 index: 0,
                 type: 'categoryHeaderRow',
-                items: [{
-                    categoryIndex: 0,
-                    categoryName: 'searchResults',
-                    emojiId: '',
-                    emojiIndex: -1,
-                    item: undefined,
-                }],
+                items: [
+                    {
+                        categoryIndex: 0,
+                        categoryName: 'searchResults',
+                        emojiId: '',
+                        emojiIndex: -1,
+                        item: undefined,
+                    },
+                ],
             },
             {
                 index: 1,
@@ -488,13 +457,15 @@ describe('createCategoryAndEmojiRows', () => {
             {
                 index: 0,
                 type: 'categoryHeaderRow',
-                items: [{
-                    categoryIndex: 0,
-                    categoryName: 'people-body',
-                    emojiId: '',
-                    emojiIndex: -1,
-                    item: undefined,
-                }],
+                items: [
+                    {
+                        categoryIndex: 0,
+                        categoryName: 'people-body',
+                        emojiId: '',
+                        emojiIndex: -1,
+                        item: undefined,
+                    },
+                ],
             },
             {
                 index: 1,

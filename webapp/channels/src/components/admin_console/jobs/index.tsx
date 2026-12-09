@@ -25,11 +25,14 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getJobsByType,
-            createJob,
-            cancelJob,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getJobsByType,
+                createJob,
+                cancelJob,
+            },
+            dispatch,
+        ),
     };
 }
 

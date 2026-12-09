@@ -36,10 +36,7 @@ describe('AddReactionButton', () => {
             onEmojiClick: jest.fn(),
         };
 
-        renderWithContext(
-            <AddReactionButton {...props}/>,
-            initialState,
-        );
+        renderWithContext(<AddReactionButton {...props} />, initialState);
 
         expect(screen.queryByText('Emoji Picker')).not.toBeInTheDocument();
 

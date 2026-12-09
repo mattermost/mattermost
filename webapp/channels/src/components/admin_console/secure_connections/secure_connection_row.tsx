@@ -36,8 +36,8 @@ export default function SecureConnectionRow(props: Props) {
         >
             <Title id={titleId}>{rc.display_name}</Title>
             <Detail>
-                <ConnectionStatusLabel rc={rc}/>
-                <RowMenu {...props}/>
+                <ConnectionStatusLabel rc={rc} />
+                <RowMenu {...props} />
             </Detail>
         </RowLink>
     );
@@ -51,7 +51,7 @@ const RowMenuTrigger = forwardRef<HTMLButtonElement, MenuButtonComponentProps>((
         ref={ref}
         style={undefined}
         size='small'
-        icon={<Icon glyph={<DotsHorizontalIcon/>}/>}
+        icon={<Icon glyph={<DotsHorizontalIcon />} />}
     />
 ));
 RowMenuTrigger.displayName = 'RowMenuTrigger';
@@ -80,7 +80,10 @@ const RowMenu = ({remoteCluster: rc, onDeleteSuccess, disabled}: Props) => {
                 id: `${menuId}-button-${rc.remote_id}`,
                 as: RowMenuTrigger,
                 disabled,
-                'aria-label': formatMessage({id: 'admin.secure_connection_row.menu-button.aria_label', defaultMessage: 'Connection options for {connection}'}, {connection: rc.display_name}),
+                'aria-label': formatMessage(
+                    {id: 'admin.secure_connection_row.menu-button.aria_label', defaultMessage: 'Connection options for {connection}'},
+                    {connection: rc.display_name},
+                ),
             }}
             menu={{
                 id: menuId,
@@ -90,37 +93,37 @@ const RowMenu = ({remoteCluster: rc, onDeleteSuccess, disabled}: Props) => {
             {!isConfirmed(rc) && (
                 <Menu.Item
                     id={`${menuId}-generate_invite`}
-                    leadingElement={<CodeTagsIcon size={18}/>}
-                    labels={(
+                    leadingElement={<CodeTagsIcon size={18} />}
+                    labels={
                         <FormattedMessage
                             id='admin.secure_connection_row.menu.share'
                             defaultMessage='Generate invitation code'
                         />
-                    )}
+                    }
                     onClick={handleCreateInvite}
                 />
             )}
             <Menu.Item
                 id={`${menuId}-edit`}
-                leadingElement={<PencilOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<PencilOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='admin.secure_connection_row.menu.edit'
                         defaultMessage='Edit'
                     />
-                )}
+                }
                 onClick={handleEdit}
             />
             <Menu.Item
                 id={`${menuId}-delete`}
                 isDestructive={true}
-                leadingElement={<TrashCanOutlineIcon size={18}/>}
-                labels={(
+                leadingElement={<TrashCanOutlineIcon size={18} />}
+                labels={
                     <FormattedMessage
                         id='admin.secure_connection_row.menu.delete'
                         defaultMessage='Delete'
                     />
-                )}
+                }
                 onClick={handleDelete}
             />
         </Menu.Container>

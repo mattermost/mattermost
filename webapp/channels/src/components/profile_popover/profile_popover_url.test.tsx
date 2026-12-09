@@ -51,7 +51,7 @@ describe('components/ProfilePopoverUrl', () => {
                 custom_profile_attributes: {},
             }),
         };
-        renderWithContext(<ProfilePopoverUrl {...props}/>);
+        renderWithContext(<ProfilePopoverUrl {...props} />);
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
@@ -65,12 +65,12 @@ describe('components/ProfilePopoverUrl', () => {
                 },
             }),
         };
-        renderWithContext(<ProfilePopoverUrl {...props}/>);
+        renderWithContext(<ProfilePopoverUrl {...props} />);
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
     test('should render url with icon', () => {
-        renderWithContext(<ProfilePopoverUrl {...baseProps}/>);
+        renderWithContext(<ProfilePopoverUrl {...baseProps} />);
 
         const url = 'https://example.com';
         const link = screen.getByRole('link');
@@ -89,7 +89,7 @@ describe('components/ProfilePopoverUrl', () => {
                 },
             }),
         };
-        renderWithContext(<ProfilePopoverUrl {...props}/>);
+        renderWithContext(<ProfilePopoverUrl {...props} />);
 
         const url = 'https://really-long-subdomain.example.com/path/to/resource?param=value';
         const container = screen.getByTitle(url);
@@ -98,7 +98,7 @@ describe('components/ProfilePopoverUrl', () => {
     });
 
     test('should render url with ExternalLink component', () => {
-        renderWithContext(<ProfilePopoverUrl {...baseProps}/>);
+        renderWithContext(<ProfilePopoverUrl {...baseProps} />);
 
         const url = 'https://example.com';
         const link = screen.getByRole('link');

@@ -17,7 +17,7 @@ export function ProductBranding() {
     const siteName = useSelector(getConfig).SiteName || 'Mattermost';
 
     if (isFreeEdition) {
-        return <ProductBrandingFreeEdition/>;
+        return <ProductBrandingFreeEdition />;
     }
 
     // The product rail already shows which product is open, so the header names the site instead:
@@ -26,12 +26,10 @@ export function ProductBranding() {
     if (productRailShown) {
         return (
             <span className='globalHeader-leftControls-productBranding-licensedEdition globalHeader-leftControls-productBranding-siteName'>
-                <span className='globalHeader-leftControls-productBranding-licensedEdition-heading'>
-                    {siteName}
-                </span>
+                <span className='globalHeader-leftControls-productBranding-licensedEdition-heading'>{siteName}</span>
             </span>
         );
     }
 
-    return <ProductBrandingLicensedEdition/>;
+    return <ProductBrandingLicensedEdition />;
 }

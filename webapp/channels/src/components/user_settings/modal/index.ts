@@ -19,7 +19,10 @@ import {makeAsyncComponent} from 'components/async_load';
 
 import type {GlobalState} from 'types/store';
 
-const UserSettingsModalAsync = makeAsyncComponent('UserSettingsModal', lazy(() => import('./user_settings_modal')));
+const UserSettingsModalAsync = makeAsyncComponent(
+    'UserSettingsModal',
+    lazy(() => import('./user_settings_modal')),
+);
 
 import type {OwnProps} from './user_settings_modal';
 
@@ -43,11 +46,14 @@ function mapStateToProps(state: GlobalState, ownProps: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            sendVerificationEmail,
-            getUserPreferences,
-            getUser,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                sendVerificationEmail,
+                getUserPreferences,
+                getUser,
+            },
+            dispatch,
+        ),
     };
 }
 

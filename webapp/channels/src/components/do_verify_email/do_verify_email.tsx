@@ -70,10 +70,12 @@ const DoVerifyEmail = () => {
 
         if (error) {
             setVerifyStatus(VerifyStatus.FAILURE);
-            setServerError(formatMessage({
-                id: 'signup_user_completed.invalid_invite.message',
-                defaultMessage: 'Please speak with your Administrator to receive an invitation.',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'signup_user_completed.invalid_invite.message',
+                    defaultMessage: 'Please speak with your Administrator to receive an invitation.',
+                }),
+            );
             return;
         }
 
@@ -85,19 +87,26 @@ const DoVerifyEmail = () => {
             return;
         }
 
-        dispatch(logError({
-            message: AnnouncementBarMessages.EMAIL_VERIFIED,
-            type: AnnouncementBarTypes.SUCCESS,
-        } as any, {errorBarMode: LogErrorBarMode.Always}));
+        dispatch(
+            logError(
+                {
+                    message: AnnouncementBarMessages.EMAIL_VERIFIED,
+                    type: AnnouncementBarTypes.SUCCESS,
+                } as any,
+                {errorBarMode: LogErrorBarMode.Always},
+            ),
+        );
 
         const {error: getMeError} = await dispatch(getMe());
 
         if (getMeError) {
             setVerifyStatus(VerifyStatus.FAILURE);
-            setServerError(formatMessage({
-                id: 'signup_user_completed.failed_update_user_state',
-                defaultMessage: 'Please clear your cache and try to log in.',
-            }));
+            setServerError(
+                formatMessage({
+                    id: 'signup_user_completed.failed_update_user_state',
+                    defaultMessage: 'Please clear your cache and try to log in.',
+                }),
+            );
             return;
         }
 
@@ -106,29 +115,27 @@ const DoVerifyEmail = () => {
 
     const handleReturnButtonOnClick = () => history.replace('/');
 
-    return (
-        verifyStatus === VerifyStatus.FAILURE ? (
-            <div className='do-verify-body'>
-                <div className='do-verify-body-content'>
-                    <ColumnLayout
-                        title={formatMessage({id: 'signup_user_completed.invalid_invite.title', defaultMessage: 'This invite link is invalid'})}
-                        message={serverError}
-                        extraContent={(
-                            <div className='do-verify-body-content-button-container'>
-                                <button
-                                    className='do-verify-body-content-button-return'
-                                    onClick={handleReturnButtonOnClick}
-                                >
-                                    {formatMessage({id: 'signup_user_completed.return', defaultMessage: 'Return to log in'})}
-                                </button>
-                            </div>
-                        )}
-                    />
-                </div>
+    return verifyStatus === VerifyStatus.FAILURE ? (
+        <div className='do-verify-body'>
+            <div className='do-verify-body-content'>
+                <ColumnLayout
+                    title={formatMessage({id: 'signup_user_completed.invalid_invite.title', defaultMessage: 'This invite link is invalid'})}
+                    message={serverError}
+                    extraContent={
+                        <div className='do-verify-body-content-button-container'>
+                            <button
+                                className='do-verify-body-content-button-return'
+                                onClick={handleReturnButtonOnClick}
+                            >
+                                {formatMessage({id: 'signup_user_completed.return', defaultMessage: 'Return to log in'})}
+                            </button>
+                        </div>
+                    }
+                />
             </div>
-        ) : (
-            <LoadingScreen/>
-        )
+        </div>
+    ) : (
+        <LoadingScreen />
     );
 };
 

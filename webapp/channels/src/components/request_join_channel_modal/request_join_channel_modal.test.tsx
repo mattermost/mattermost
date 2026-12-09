@@ -21,7 +21,21 @@ describe('RequestJoinChannelModal', () => {
     beforeEach(() => {
         mockRequestJoinChannel.mockReset();
 
-        mockRequestJoinChannel.mockReturnValue({type: 'MOCK', data: {id: 'req1', channel_id: 'c1', user_id: 'u1', message: '', status: 'pending', denial_reason: '', create_at: 1, update_at: 1, reviewed_by: '', reviewed_at: 0}});
+        mockRequestJoinChannel.mockReturnValue({
+            type: 'MOCK',
+            data: {
+                id: 'req1',
+                channel_id: 'c1',
+                user_id: 'u1',
+                message: '',
+                status: 'pending',
+                denial_reason: '',
+                create_at: 1,
+                update_at: 1,
+                reviewed_by: '',
+                reviewed_at: 0,
+            },
+        });
     });
 
     const baseChannel = TestHelper.getChannelMock({

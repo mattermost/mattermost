@@ -69,7 +69,7 @@ const EditableAreaBase = ({editable, content, emptyLabel, onEdit, className, edi
                         aria-label={formatMessage({id: 'channel_info_rhs.edit_link', defaultMessage: 'Edit'})}
                     >
                         {emptyLabel}
-                        <i className='icon icon-pencil-outline edit-icon'/>
+                        <i className='icon icon-pencil-outline edit-icon' />
                     </EmptyPlace>
                 )}
             </div>
@@ -80,10 +80,12 @@ const EditableAreaBase = ({editable, content, emptyLabel, onEdit, className, edi
                             onClick={onEdit}
                             aria-label={formatMessage({id: 'channel_info_rhs.edit_link', defaultMessage: 'Edit'})}
                         >
-                            <i className='icon icon-pencil-outline'/>
+                            <i className='icon icon-pencil-outline' />
                         </EditButton>
                     </WithTooltip>
-                ) : ''}
+                ) : (
+                    ''
+                )}
             </div>
         </div>
     );
@@ -91,10 +93,10 @@ const EditableAreaBase = ({editable, content, emptyLabel, onEdit, className, edi
 
 const EditableArea = styled(EditableAreaBase)`
     display: flex;
-    &>.EditableArea__content {
+    & > .EditableArea__content {
         flex: 1;
         p:last-child {
-            margin-bottom:0;
+            margin-bottom: 0;
         }
     }
     &:hover > .EditableArea__edit,
@@ -102,7 +104,7 @@ const EditableArea = styled(EditableAreaBase)`
         opacity: 1;
     }
 
-    &>.EditableArea__edit {
+    & > .EditableArea__edit {
         opacity: 0;
         width: 24px;
     }

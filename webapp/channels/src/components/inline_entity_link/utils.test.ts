@@ -44,4 +44,3 @@ describe('parseInlineEntityUrl', () => {
         expect(result.type).toBeNull();
     });
 });
-

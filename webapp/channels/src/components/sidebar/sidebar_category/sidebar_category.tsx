@@ -18,9 +18,7 @@ import type {PreferenceType} from '@mattermost/types/preferences';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
 import {localizeMessage} from 'mattermost-redux/utils/i18n_utils';
 
-import KeyboardShortcutSequence, {
-    KEYBOARD_SHORTCUTS,
-} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
+import KeyboardShortcutSequence, {KEYBOARD_SHORTCUTS} from 'components/keyboard_shortcuts/keyboard_shortcuts_sequence';
 
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import Constants, {A11yCustomEventTypes, DraggingStateTypes, DraggingStates} from 'utils/constants';
@@ -170,12 +168,12 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
             return false;
         }
         switch (draggingState.type) {
-        case DraggingStateTypes.CHANNEL:
-        case DraggingStateTypes.DM:
-        case DraggingStateTypes.MIXED_CHANNELS:
-            return true;
-        default:
-            return false;
+            case DraggingStateTypes.CHANNEL:
+            case DraggingStateTypes.DM:
+            case DraggingStateTypes.MIXED_CHANNELS:
+                return true;
+            default:
+                return false;
         }
     };
 
@@ -232,7 +230,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                         })}
                         onTransitionEnd={this.removeAnimation}
                     >
-                        <i className='icon-hand-right'/>
+                        <i className='icon-hand-right' />
                         <span className='SidebarCategory_newDropBox-label'>
                             <FormattedMessage
                                 id='sidebar_left.sidebar_category.newDropBoxLabel'
@@ -248,9 +246,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
     showPlaceholder = () => {
         const {channelIds, draggingState, category, isNewCategory} = this.props;
 
-        if (category.sorting === CategorySorting.Alphabetical ||
-            category.sorting === CategorySorting.Recency ||
-            isNewCategory) {
+        if (category.sorting === CategorySorting.Alphabetical || category.sorting === CategorySorting.Recency || isNewCategory) {
             // Always show the placeholder if the channel being dragged is from the current category
             if (channelIds.find((id) => id === draggingState.id)) {
                 return true;
@@ -263,12 +259,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
     };
 
     render() {
-        const {
-            category,
-            categoryIndex,
-            channelIds,
-            isNewCategory,
-        } = this.props;
+        const {category, categoryIndex, channelIds, isNewCategory} = this.props;
 
         if (!category) {
             return null;
@@ -298,7 +289,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                 </div>
             );
 
-            categoryMenu = <SidebarCategoryMenu category={category}/>;
+            categoryMenu = <SidebarCategoryMenu category={category} />;
         } else if (category.type === CategoryTypes.DIRECT_MESSAGES) {
             const addHelpLabel = localizeMessage({id: 'sidebar.createDirectMessage', defaultMessage: 'Write a direct message'});
 
@@ -325,7 +316,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                             style='inverted'
                             size='x-small'
                             className='SidebarChannelGroupHeader_addButton'
-                            icon={<Icon glyph={<PlusIcon/>}/>}
+                            icon={<Icon glyph={<PlusIcon />} />}
                             onClick={this.handleOpenDirectMessagesModal}
                             aria-label={addHelpLabel}
                         />
@@ -337,12 +328,15 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                 isCollapsible = false;
             }
         } else if (category.type !== CategoryTypes.MANAGED) {
-            categoryMenu = <SidebarCategoryMenu category={category}/>;
+            categoryMenu = <SidebarCategoryMenu category={category} />;
         }
 
         let displayName = category.display_name;
         if (category.type !== CategoryTypes.CUSTOM && category.type !== CategoryTypes.MANAGED) {
-            const message = category.type === CategoryTypes.CHANNELS ? channelKindMessages.sidebarCategoryName[this.props.channelKind ?? 'channel'] : categoryNames[category.type as keyof typeof categoryNames];
+            const message =
+                category.type === CategoryTypes.CHANNELS
+                    ? channelKindMessages.sidebarCategoryName[this.props.channelKind ?? 'channel']
+                    : categoryNames[category.type as keyof typeof categoryNames];
             displayName = localizeMessage({id: message.id, defaultMessage: message.defaultMessage});
         }
 
@@ -369,9 +363,7 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                             onClick={this.handleCollapse}
                         />
                         <div className={classNames('SidebarChannelGroup_content')}>
-                            <ul className='NavGroupContent'>
-                                {renderedChannels}
-                            </ul>
+                            <ul className='NavGroupContent'>{renderedChannels}</ul>
                         </div>
                     </div>
                 </div>
@@ -387,18 +379,12 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                 {(provided, snapshot) => {
                     let inviteMembersButton = null;
                     if (category.type === 'direct_messages' && !category.collapsed) {
-                        inviteMembersButton = (
-                            <InviteMembersButton
-                                className='followingSibling'
-                            />
-                        );
+                        inviteMembersButton = <InviteMembersButton className='followingSibling' />;
                     }
 
                     let addChannelsCtaButton = null;
                     if (category.type === 'channels' && !category.collapsed) {
-                        addChannelsCtaButton = (
-                            <AddChannelsCtaButton/>
-                        );
+                        addChannelsCtaButton = <AddChannelsCtaButton />;
                     }
 
                     return (
@@ -441,12 +427,8 @@ export default class SidebarCategory extends React.PureComponent<Props, State> {
                                                 {directMessagesModalButton}
                                                 {categoryMenu}
                                             </SidebarCategoryHeader>
-                                            <div
-                                                className={classNames('SidebarChannelGroup_content')}
-                                            >
-                                                <ul
-                                                    className='NavGroupContent'
-                                                >
+                                            <div className={classNames('SidebarChannelGroup_content')}>
+                                                <ul className='NavGroupContent'>
                                                     {this.renderNewDropBox(droppableSnapshot.isDraggingOver)}
                                                     {renderedChannels}
                                                     {this.showPlaceholder() ? droppableProvided.placeholder : null}

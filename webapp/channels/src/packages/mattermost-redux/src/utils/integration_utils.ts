@@ -43,13 +43,20 @@ function resolveBoundToDate(value: string): Date | null {
         const unit = match[2];
         const now = new Date();
         switch (unit) {
-        case 'd': return startOfDay(addDays(now, amount));
-        case 'w': return startOfDay(addWeeks(now, amount));
-        case 'm': return startOfDay(addMonths(now, amount));
-        case 'H': return addHours(now, amount);
-        case 'M': return addMinutes(now, amount);
-        case 'S': return addSeconds(now, amount);
-        default: return null;
+            case 'd':
+                return startOfDay(addDays(now, amount));
+            case 'w':
+                return startOfDay(addWeeks(now, amount));
+            case 'm':
+                return startOfDay(addMonths(now, amount));
+            case 'H':
+                return addHours(now, amount);
+            case 'M':
+                return addMinutes(now, amount);
+            case 'S':
+                return addSeconds(now, amount);
+            default:
+                return null;
         }
     }
     const parsed = parseISO(value);
@@ -234,7 +241,10 @@ export function checkDialogElementForError(elem: DialogElement, value: any): Dia
                     });
                 }
                 seenRows.add(rowValue);
-                const columns = columnsPart.split(',').map((col) => col.trim()).filter(Boolean);
+                const columns = columnsPart
+                    .split(',')
+                    .map((col) => col.trim())
+                    .filter(Boolean);
                 if (columns.length === 0) {
                     return defineMessage({
                         id: 'interactive_dialog.error.invalid_format',

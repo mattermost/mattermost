@@ -21,7 +21,10 @@ describe('custom plugin sections and settings', () => {
     let pluginStatusesResponse: unknown[];
 
     beforeAll(() => {
-        nock(Client4.getBaseRoute()).persist().get('/plugins/statuses').reply(200, () => pluginStatusesResponse);
+        nock(Client4.getBaseRoute())
+            .persist()
+            .get('/plugins/statuses')
+            .reply(200, () => pluginStatusesResponse);
     });
 
     beforeEach(() => {
@@ -63,8 +66,7 @@ describe('custom plugin sections and settings', () => {
         config: {
             PluginSettings: {
                 Plugins: {
-                    testplugin: {
-                    },
+                    testplugin: {},
                 },
                 PluginStates: {
                     testplugin: {
@@ -127,7 +129,8 @@ describe('custom plugin sections and settings', () => {
                 {...baseProps}
                 patchConfig={jest.fn()}
             />,
-            {...baseState});
+            {...baseState},
+        );
 
         expectPluginPageTitle('testplugin', 'testplugin');
         expect(screen.getByRole('switch', {name: 'Disable plugin'})).toBeInTheDocument();
@@ -143,15 +146,17 @@ describe('custom plugin sections and settings', () => {
 
     it('keeps failed-to-start details out of the status badge', () => {
         const error = 'unable to generate plugin checksum: no such file or directory';
-        pluginStatusesResponse = [{
-            plugin_id: 'testplugin',
-            cluster_id: 'cluster1',
-            state: PluginState.PLUGIN_STATE_FAILED_TO_START,
-            error,
-            name: 'testplugin',
-            description: '',
-            version: '',
-        }];
+        pluginStatusesResponse = [
+            {
+                plugin_id: 'testplugin',
+                cluster_id: 'cluster1',
+                state: PluginState.PLUGIN_STATE_FAILED_TO_START,
+                error,
+                name: 'testplugin',
+                description: '',
+                version: '',
+            },
+        ];
 
         renderWithContext(
             <CustomPluginSettings
@@ -191,15 +196,17 @@ describe('custom plugin sections and settings', () => {
 
     it('fetches plugin statuses on mount so a failed plugin shows as failed on a direct visit', async () => {
         const error = 'unable to generate plugin checksum: no such file or directory';
-        pluginStatusesResponse = [{
-            plugin_id: 'testplugin',
-            cluster_id: 'cluster1',
-            state: PluginState.PLUGIN_STATE_FAILED_TO_START,
-            error,
-            name: 'testplugin',
-            description: '',
-            version: '',
-        }];
+        pluginStatusesResponse = [
+            {
+                plugin_id: 'testplugin',
+                cluster_id: 'cluster1',
+                state: PluginState.PLUGIN_STATE_FAILED_TO_START,
+                error,
+                name: 'testplugin',
+                description: '',
+                version: '',
+            },
+        ];
 
         renderWithContext(
             <CustomPluginSettings
@@ -246,20 +253,28 @@ describe('custom plugin sections and settings', () => {
             },
         };
 
-        const renderFailed = (canReadLogs: boolean, restrictSystemAdmin = false, fileJson = true) => renderWithContext(
-            <CustomPluginSettings
-                {...baseProps}
-                config={{...baseProps.config, ExperimentalSettings: {RestrictSystemAdmin: restrictSystemAdmin} as ExperimentalSettings, LogSettings: {FileJson: fileJson} as LogSettings}}
-                consoleAccess={{...baseProps.consoleAccess, read: {...baseProps.consoleAccess.read, 'reporting.server_logs': canReadLogs}}}
-                patchConfig={jest.fn()}
-            />,
-            failedState,
-        );
+        const renderFailed = (canReadLogs: boolean, restrictSystemAdmin = false, fileJson = true) =>
+            renderWithContext(
+                <CustomPluginSettings
+                    {...baseProps}
+                    config={{
+                        ...baseProps.config,
+                        ExperimentalSettings: {RestrictSystemAdmin: restrictSystemAdmin} as ExperimentalSettings,
+                        LogSettings: {FileJson: fileJson} as LogSettings,
+                    }}
+                    consoleAccess={{...baseProps.consoleAccess, read: {...baseProps.consoleAccess.read, 'reporting.server_logs': canReadLogs}}}
+                    patchConfig={jest.fn()}
+                />,
+                failedState,
+            );
 
         it('links to the logs of a failed plugin next to its enable switch', () => {
             renderFailed(true);
 
-            expect(screen.getByRole('link', {name: 'View logs'})).toHaveAttribute('href', '/admin_console/reporting/server_logs?levels=all&node=&field.plugin_id=testplugin');
+            expect(screen.getByRole('link', {name: 'View logs'})).toHaveAttribute(
+                'href',
+                '/admin_console/reporting/server_logs?levels=all&node=&field.plugin_id=testplugin',
+            );
             expect(screen.getByTestId('plugin-metadata-status-error')).toHaveTextContent('Check your system logs for errors.');
         });
 
@@ -284,26 +299,32 @@ describe('custom plugin sections and settings', () => {
                             ...plugin,
                             settings_schema: {
                                 ...plugin.settings_schema,
-                                settings: [{
-                                    key: 'topLevelSetting',
-                                    display_name: 'Top-level Setting',
-                                    type: 'text' as const,
-                                    help_text: 'Top-level setting help text',
-                                    placeholder: '',
-                                    default: '',
-                                }],
-                                sections: [{
-                                    key: 'section1',
-                                    title: 'Section 1',
-                                    settings: [{
-                                        key: 'sectionSetting',
-                                        display_name: 'Section Setting',
+                                settings: [
+                                    {
+                                        key: 'topLevelSetting',
+                                        display_name: 'Top-level Setting',
                                         type: 'text' as const,
-                                        help_text: 'Section setting help text',
+                                        help_text: 'Top-level setting help text',
                                         placeholder: '',
                                         default: '',
-                                    }],
-                                }],
+                                    },
+                                ],
+                                sections: [
+                                    {
+                                        key: 'section1',
+                                        title: 'Section 1',
+                                        settings: [
+                                            {
+                                                key: 'sectionSetting',
+                                                display_name: 'Section Setting',
+                                                type: 'text' as const,
+                                                help_text: 'Section setting help text',
+                                                placeholder: '',
+                                                default: '',
+                                            },
+                                        ],
+                                    },
+                                ],
                             },
                         },
                     },
@@ -336,18 +357,22 @@ describe('custom plugin sections and settings', () => {
                                 ...plugin.settings_schema,
                                 footer: '',
                                 settings: [],
-                                sections: [{
-                                    key: 'section1',
-                                    title: 'Section 1',
-                                    settings: [{
-                                        key: 'sectionSetting',
-                                        display_name: 'Section Setting',
-                                        type: 'text' as const,
-                                        help_text: 'Section setting help text',
-                                        placeholder: '',
-                                        default: '',
-                                    }],
-                                }],
+                                sections: [
+                                    {
+                                        key: 'section1',
+                                        title: 'Section 1',
+                                        settings: [
+                                            {
+                                                key: 'sectionSetting',
+                                                display_name: 'Section Setting',
+                                                type: 'text' as const,
+                                                help_text: 'Section setting help text',
+                                                placeholder: '',
+                                                default: '',
+                                            },
+                                        ],
+                                    },
+                                ],
                             },
                         },
                     },
@@ -378,18 +403,22 @@ describe('custom plugin sections and settings', () => {
                                 ...plugin.settings_schema,
                                 footer: 'This is the footer',
                                 settings: [],
-                                sections: [{
-                                    key: 'section1',
-                                    title: 'Section 1',
-                                    settings: [{
-                                        key: 'sectionSetting',
-                                        display_name: 'Section Setting',
-                                        type: 'text' as const,
-                                        help_text: 'Section setting help text',
-                                        placeholder: '',
-                                        default: '',
-                                    }],
-                                }],
+                                sections: [
+                                    {
+                                        key: 'section1',
+                                        title: 'Section 1',
+                                        settings: [
+                                            {
+                                                key: 'sectionSetting',
+                                                display_name: 'Section Setting',
+                                                type: 'text' as const,
+                                                help_text: 'Section setting help text',
+                                                placeholder: '',
+                                                default: '',
+                                            },
+                                        ],
+                                    },
+                                ],
                             },
                         },
                     },
@@ -418,14 +447,16 @@ describe('custom plugin sections and settings', () => {
                             ...plugin,
                             settings_schema: {
                                 ...plugin.settings_schema,
-                                settings: [{
-                                    key: 'topLevelSetting',
-                                    display_name: 'Top-level Setting',
-                                    type: 'text' as const,
-                                    help_text: 'Top-level setting help text',
-                                    placeholder: '',
-                                    default: '',
-                                }],
+                                settings: [
+                                    {
+                                        key: 'topLevelSetting',
+                                        display_name: 'Top-level Setting',
+                                        type: 'text' as const,
+                                        help_text: 'Top-level setting help text',
+                                        placeholder: '',
+                                        default: '',
+                                    },
+                                ],
                                 sections: [],
                             },
                         },
@@ -470,11 +501,13 @@ describe('custom plugin sections and settings', () => {
                                         help_text: '',
                                     },
                                 ],
-                                sections: [{
-                                    key: 'section1',
-                                    title: 'Section 1',
-                                    settings: [],
-                                }],
+                                sections: [
+                                    {
+                                        key: 'section1',
+                                        title: 'Section 1',
+                                        settings: [],
+                                    },
+                                ],
                             },
                         },
                     },
@@ -516,14 +549,16 @@ describe('custom plugin sections and settings', () => {
                             ...plugin,
                             settings_schema: {
                                 ...plugin.settings_schema,
-                                settings: [{
-                                    key: 'topLevelSetting',
-                                    display_name: 'Top-level Setting',
-                                    type: 'text' as const,
-                                    help_text: 'Top-level setting help text',
-                                    placeholder: '',
-                                    default: '',
-                                }],
+                                settings: [
+                                    {
+                                        key: 'topLevelSetting',
+                                        display_name: 'Top-level Setting',
+                                        type: 'text' as const,
+                                        help_text: 'Top-level setting help text',
+                                        placeholder: '',
+                                        default: '',
+                                    },
+                                ],
                                 sections: [],
                             },
                         },
@@ -673,7 +708,8 @@ describe('custom plugin sections and settings', () => {
                 {...props}
                 patchConfig={jest.fn()}
             />,
-            {...state});
+            {...state},
+        );
 
         expectPluginPageTitle('testplugin', 'testplugin');
         expect(screen.getByRole('switch', {name: 'Enable plugin'})).toBeInTheDocument();
@@ -762,7 +798,8 @@ describe('custom plugin sections and settings', () => {
                 {...props}
                 patchConfig={jest.fn()}
             />,
-            {...state});
+            {...state},
+        );
 
         expectPluginPageTitle('testplugin', 'testplugin');
         expect(screen.getByRole('switch', {name: 'Enable plugin'})).toBeInTheDocument();
@@ -924,7 +961,8 @@ describe('custom plugin sections and settings', () => {
                 {...props}
                 patchConfig={jest.fn()}
             />,
-            {...state});
+            {...state},
+        );
 
         expectPluginPageTitle('testplugin', 'testplugin');
         expect(screen.getByTestId('PluginSettings.PluginStates.testplugin.Enable-button')).toBeInTheDocument();
@@ -1006,7 +1044,8 @@ describe('custom plugin sections and settings', () => {
                 {...props}
                 patchConfig={jest.fn()}
             />,
-            {...state});
+            {...state},
+        );
 
         expect(screen.queryByText('In order to view and configure plugin settings, enable the plugin.')).not.toBeInTheDocument();
         expect(screen.getByText('Fallback Section')).toBeInTheDocument();
@@ -1018,15 +1057,11 @@ describe('custom plugin sections and settings', () => {
 
     it('custom sections with plugin enabled should render as expected', () => {
         const CustomSection1 = () => {
-            return (
-                <div>{'Custom Component Section 1'}</div>
-            );
+            return <div>{'Custom Component Section 1'}</div>;
         };
 
         const CustomSection2 = () => {
-            return (
-                <div>{'Custom Component Section 2'}</div>
-            );
+            return <div>{'Custom Component Section 2'}</div>;
         };
 
         const state = {
@@ -1110,7 +1145,8 @@ describe('custom plugin sections and settings', () => {
                 {...props}
                 patchConfig={jest.fn()}
             />,
-            {...state});
+            {...state},
+        );
 
         expectPluginPageTitle('testplugin', 'testplugin');
         expect(screen.getByRole('switch', {name: 'Disable plugin'})).toBeInTheDocument();
@@ -1124,7 +1160,8 @@ describe('custom plugin sections and settings', () => {
     });
 
     describe('licensed add-on plugins', () => {
-        const addOnBannerText = 'This plugin is a licensed add-on. Your license does not include it, so it cannot be enabled. Contact your Mattermost account team to purchase it.';
+        const addOnBannerText =
+            'This plugin is a licensed add-on. Your license does not include it, so it cannot be enabled. Contact your Mattermost account team to purchase it.';
 
         const addOnPlugin = {
             ...plugin,

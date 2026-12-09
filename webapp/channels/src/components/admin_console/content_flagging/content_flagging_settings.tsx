@@ -10,7 +10,8 @@ import type {
     ContentFlaggingAdditionalSettings,
     ContentFlaggingNotificationSettings,
     ContentFlaggingSettings as TypeContentFlaggingSettings,
-    ContentFlaggingReviewerSetting} from '@mattermost/types/config';
+    ContentFlaggingReviewerSetting,
+} from '@mattermost/types/config';
 import type {DeliveryTrackingConfig} from '@mattermost/types/delivery_tracking';
 import type {ServerError} from '@mattermost/types/errors';
 
@@ -18,14 +19,10 @@ import {Client4} from 'mattermost-redux/client';
 import {isPostDeliveryTrackingEnabled} from 'mattermost-redux/selectors/entities/general';
 
 import BooleanSetting from 'components/admin_console/boolean_setting';
-import ContentFlaggingAdditionalSettingsSection
-    from 'components/admin_console/content_flagging/additional_settings/additional_settings';
-import ContentFlaggingContentReviewers
-    from 'components/admin_console/content_flagging/content_reviewers/content_reviewers';
-import DeliveryTrackingSection
-    from 'components/admin_console/content_flagging/delivery_tracking/delivery_tracking_section';
-import ContentFlaggingNotificationSettingsSection
-    from 'components/admin_console/content_flagging/notificatin_settings/notification_settings';
+import ContentFlaggingAdditionalSettingsSection from 'components/admin_console/content_flagging/additional_settings/additional_settings';
+import ContentFlaggingContentReviewers from 'components/admin_console/content_flagging/content_reviewers/content_reviewers';
+import DeliveryTrackingSection from 'components/admin_console/content_flagging/delivery_tracking/delivery_tracking_section';
+import ContentFlaggingNotificationSettingsSection from 'components/admin_console/content_flagging/notificatin_settings/notification_settings';
 import SaveChangesPanel from 'components/admin_console/save_changes_panel';
 import AdminHeader from 'components/widgets/admin_console/admin_header';
 
@@ -37,11 +34,7 @@ const messages = defineMessages({
     legacyTitle: {id: 'admin.contentFlagging.title', defaultMessage: 'Content Flagging'},
 });
 
-export const searchableStrings: Array<string | MessageDescriptor> = [
-    messages.title,
-    messages.enableTitle,
-    messages.legacyTitle,
-];
+export const searchableStrings: Array<string | MessageDescriptor> = [messages.title, messages.enableTitle, messages.legacyTitle];
 
 export default function ContentFlaggingSettings() {
     const [saving, setSaving] = useState(false);
@@ -104,27 +97,30 @@ export default function ContentFlaggingSettings() {
         };
     }, [deliveryTrackingEnabled]);
 
-    const handleSettingsChange = useCallback((id: string, value: unknown) => {
-        const newValue = {...contentFlaggingSettings};
+    const handleSettingsChange = useCallback(
+        (id: string, value: unknown) => {
+            const newValue = {...contentFlaggingSettings};
 
-        switch (id) {
-        case 'EnableContentFlagging':
-            newValue.EnableContentFlagging = value as boolean;
-            break;
-        case 'ReviewerSettings':
-            newValue.ReviewerSettings = value as ContentFlaggingReviewerSetting;
-            break;
-        case 'NotificationSettings':
-            newValue.NotificationSettings = value as ContentFlaggingNotificationSettings;
-            break;
-        case 'AdditionalSettings':
-            newValue.AdditionalSettings = value as ContentFlaggingAdditionalSettings;
-            break;
-        }
+            switch (id) {
+                case 'EnableContentFlagging':
+                    newValue.EnableContentFlagging = value as boolean;
+                    break;
+                case 'ReviewerSettings':
+                    newValue.ReviewerSettings = value as ContentFlaggingReviewerSetting;
+                    break;
+                case 'NotificationSettings':
+                    newValue.NotificationSettings = value as ContentFlaggingNotificationSettings;
+                    break;
+                case 'AdditionalSettings':
+                    newValue.AdditionalSettings = value as ContentFlaggingAdditionalSettings;
+                    break;
+            }
 
-        setContentFlaggingSettings(newValue as TypeContentFlaggingSettings);
-        setContentFlaggingDirty(true);
-    }, [contentFlaggingSettings]);
+            setContentFlaggingSettings(newValue as TypeContentFlaggingSettings);
+            setContentFlaggingDirty(true);
+        },
+        [contentFlaggingSettings],
+    );
 
     const handleDeliveryTrackingChange = useCallback((config: DeliveryTrackingConfig) => {
         setDeliveryTrackingConfig(config);

@@ -43,7 +43,7 @@ describe('components/LinkingLandingPage', () => {
 
     describe('when the desktop landing page is enabled', () => {
         test('should show the landing page instead of redirecting', () => {
-            renderWithContext(<LinkingLandingPage {...baseProps}/>);
+            renderWithContext(<LinkingLandingPage {...baseProps} />);
 
             expect(screen.getByRole('heading', {name: 'Where would you like to view this?'})).toBeVisible();
             expect(screen.getByRole('link', {name: 'View in Desktop App'})).toBeVisible();
@@ -54,7 +54,7 @@ describe('components/LinkingLandingPage', () => {
         test('should redirect to the browser when the browser preference is stored', () => {
             BrowserStore.setLandingPreferenceToBrowser(siteUrl);
 
-            const {container} = renderWithContext(<LinkingLandingPage {...baseProps}/>);
+            const {container} = renderWithContext(<LinkingLandingPage {...baseProps} />);
 
             expect(container).toBeEmptyDOMElement();
             expect(navigateTo).toHaveBeenCalledWith(redirectUrl);
@@ -63,7 +63,7 @@ describe('components/LinkingLandingPage', () => {
         test('should redirect to the desktop app when the app preference is stored', () => {
             BrowserStore.setLandingPreferenceToMattermostApp(siteUrl);
 
-            renderWithContext(<LinkingLandingPage {...baseProps}/>);
+            renderWithContext(<LinkingLandingPage {...baseProps} />);
 
             expect(navigateTo).toHaveBeenCalledWith(nativeUrl);
             expect(screen.getByText('Opening link in Mattermost...')).toBeVisible();
@@ -74,7 +74,7 @@ describe('components/LinkingLandingPage', () => {
         const props = {...baseProps, enableDesktopLandingPage: false};
 
         test('should redirect to the browser without showing the landing page', () => {
-            const {container} = renderWithContext(<LinkingLandingPage {...props}/>);
+            const {container} = renderWithContext(<LinkingLandingPage {...props} />);
 
             expect(container).toBeEmptyDOMElement();
             expect(screen.queryByRole('heading', {name: 'Where would you like to view this?'})).not.toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('components/LinkingLandingPage', () => {
         test('should redirect to the browser even when the app preference is stored', () => {
             BrowserStore.setLandingPreferenceToMattermostApp(siteUrl);
 
-            const {container} = renderWithContext(<LinkingLandingPage {...props}/>);
+            const {container} = renderWithContext(<LinkingLandingPage {...props} />);
 
             expect(container).toBeEmptyDOMElement();
             expect(navigateTo).toHaveBeenCalledTimes(1);
@@ -92,7 +92,7 @@ describe('components/LinkingLandingPage', () => {
         });
 
         test('should not store a landing preference when redirecting', () => {
-            renderWithContext(<LinkingLandingPage {...props}/>);
+            renderWithContext(<LinkingLandingPage {...props} />);
 
             expect(BrowserStore.getLandingPreference(siteUrl)).toBeNull();
         });
@@ -100,7 +100,7 @@ describe('components/LinkingLandingPage', () => {
         test('should ignore a cross-origin redirect target', () => {
             window.history.replaceState(null, '', '/landing#https://evil.example.com/phishing');
 
-            renderWithContext(<LinkingLandingPage {...props}/>);
+            renderWithContext(<LinkingLandingPage {...props} />);
 
             expect(navigateTo).toHaveBeenCalledWith(`${siteUrl}/`);
         });

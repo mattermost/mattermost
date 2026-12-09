@@ -42,20 +42,14 @@ describe('components/admin_console/license_settings/modals/confirm_license_remov
     };
 
     test('should call the removal method when confirm button is clicked', () => {
-        renderWithContext(
-            <ConfirmLicenseRemovalModal {...props}/>,
-            state,
-        );
+        renderWithContext(<ConfirmLicenseRemovalModal {...props} />, state);
         const confirmButton = screen.getByRole('button', {name: 'Confirm'});
         confirmButton.click();
         expect(mockHandleRemove).toHaveBeenCalledTimes(1);
     });
 
     test('should close the modal when cancel button is clicked', () => {
-        renderWithContext(
-            <ConfirmLicenseRemovalModal {...props}/>,
-            state,
-        );
+        renderWithContext(<ConfirmLicenseRemovalModal {...props} />, state);
         const cancelButton = screen.getByRole('button', {name: 'Cancel'});
         cancelButton.click();
         expect(mockOnExited).toHaveBeenCalledTimes(1);
@@ -70,18 +64,12 @@ describe('components/admin_console/license_settings/modals/confirm_license_remov
                 },
             },
         };
-        renderWithContext(
-            <ConfirmLicenseRemovalModal {...props}/>,
-            localState,
-        );
+        renderWithContext(<ConfirmLicenseRemovalModal {...props} />, localState);
         expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument();
     });
 
     test('should show which SKU is currently being removed in confirmation message', () => {
-        renderWithContext(
-            <ConfirmLicenseRemovalModal {...props}/>,
-            state,
-        );
+        renderWithContext(<ConfirmLicenseRemovalModal {...props} />, state);
 
         expect(screen.getByText(/Removing the license will downgrade your server from Professional to Free/)).toBeInTheDocument();
     });

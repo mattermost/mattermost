@@ -113,11 +113,21 @@ function userField(overrides: Partial<PropertyField> = {}): PropertyField {
  * edge (top 520) when it opens below.
  */
 function mockLayout() {
-    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function(this: Element) {
+    const rect = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
         const isTrigger = this.getAttribute('data-testid')?.startsWith('post-attribute-trigger-');
-        return {x: 0, y: isTrigger ? 500 : 0, top: isTrigger ? 500 : 0, bottom: isTrigger ? 520 : 0, left: 0, right: 100, width: 100, height: isTrigger ? 20 : 0, toJSON: () => ({})};
+        return {
+            x: 0,
+            y: isTrigger ? 500 : 0,
+            top: isTrigger ? 500 : 0,
+            bottom: isTrigger ? 520 : 0,
+            left: 0,
+            right: 100,
+            width: 100,
+            height: isTrigger ? 20 : 0,
+            toJSON: () => ({}),
+        };
     });
-    const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function(this: HTMLElement) {
+    const height = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
         return this.classList.contains('MuiPaper-root') ? 100 : 0;
     });
 

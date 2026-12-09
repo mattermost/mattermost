@@ -248,7 +248,14 @@ describe('multiSelectChannelTo', () => {
 
         store.dispatch(Actions.multiSelectChannelTo('category1_seven'));
 
-        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual(['category1_two', 'category1_three', 'category1_four', 'category1_five', 'category1_six', 'category1_seven']);
+        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual([
+            'category1_two',
+            'category1_three',
+            'category1_four',
+            'category1_five',
+            'category1_six',
+            'category1_seven',
+        ]);
     });
 
     test('should select group of channels in descending order and sort by ascending', () => {
@@ -264,7 +271,13 @@ describe('multiSelectChannelTo', () => {
 
         store.dispatch(Actions.multiSelectChannelTo('category1_one'));
 
-        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual(['category1_one', 'category1_two', 'category1_three', 'category1_four', 'category1_five']);
+        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual([
+            'category1_one',
+            'category1_two',
+            'category1_three',
+            'category1_four',
+            'category1_five',
+        ]);
     });
 
     test('should select group of channels where some other channels were already selected', () => {
@@ -280,7 +293,13 @@ describe('multiSelectChannelTo', () => {
 
         store.dispatch(Actions.multiSelectChannelTo('category1_one'));
 
-        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual(['category1_one', 'category1_two', 'category1_three', 'category1_four', 'category1_five']);
+        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual([
+            'category1_one',
+            'category1_two',
+            'category1_three',
+            'category1_four',
+            'category1_five',
+        ]);
     });
 
     test('should select group of channels where some other channels were already selected but in new selection', () => {
@@ -296,7 +315,13 @@ describe('multiSelectChannelTo', () => {
 
         store.dispatch(Actions.multiSelectChannelTo('category1_one'));
 
-        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual(['category1_one', 'category1_two', 'category1_three', 'category1_four', 'category1_five']);
+        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual([
+            'category1_one',
+            'category1_two',
+            'category1_three',
+            'category1_four',
+            'category1_five',
+        ]);
     });
 
     test('should select group of channels across categories', () => {
@@ -312,6 +337,12 @@ describe('multiSelectChannelTo', () => {
 
         store.dispatch(Actions.multiSelectChannelTo('category2_two'));
 
-        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual(['category1_five', 'category1_six', 'category1_seven', 'category2_one', 'category2_two']);
+        expect(store.getState().views.channelSidebar.multiSelectedChannelIds).toEqual([
+            'category1_five',
+            'category1_six',
+            'category1_seven',
+            'category2_one',
+            'category2_two',
+        ]);
     });
 });

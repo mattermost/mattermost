@@ -334,9 +334,7 @@ describe('dialog_conversion', () => {
             const element = {
                 type: 'select',
                 default: 'nonexistent',
-                options: [
-                    {text: 'Option 1', value: 'option1'},
-                ],
+                options: [{text: 'Option 1', value: 'option1'}],
             } as DialogElement;
 
             const result = getDefaultValue(element);
@@ -564,18 +562,22 @@ describe('dialog_conversion', () => {
         });
 
         it('should leave submit_buttons undefined when not provided or empty', () => {
-            const convert = (submitButtons?: string) => convertDialogToAppForm([], 'Test Dialog', undefined, undefined, undefined, '', '', legacyOptions, submitButtons);
+            const convert = (submitButtons?: string) =>
+                convertDialogToAppForm([], 'Test Dialog', undefined, undefined, undefined, '', '', legacyOptions, submitButtons);
 
             expect(convert().form.submit_buttons).toBeUndefined();
             expect(convert('').form.submit_buttons).toBeUndefined();
         });
 
         it('should carry submit_buttons through convertServerDialogResponseToAppForm', () => {
-            const {form} = convertServerDialogResponseToAppForm({
-                title: 'Server Dialog',
-                elements: [{name: 'choice', type: 'select', display_name: 'Choice', options: [{text: 'A', value: 'a'}]}],
-                submit_buttons: 'choice',
-            }, legacyOptions);
+            const {form} = convertServerDialogResponseToAppForm(
+                {
+                    title: 'Server Dialog',
+                    elements: [{name: 'choice', type: 'select', display_name: 'Choice', options: [{text: 'A', value: 'a'}]}],
+                    submit_buttons: 'choice',
+                },
+                legacyOptions,
+            );
 
             expect(form.submit_buttons).toBe('choice');
         });
@@ -590,11 +592,14 @@ describe('dialog_conversion', () => {
         });
 
         it('should carry refresh_on_return through convertServerDialogResponseToAppForm', () => {
-            const {form} = convertServerDialogResponseToAppForm({
-                title: 'Server Dialog',
-                source_url: 'https://example.com/source',
-                refresh_on_return: true,
-            }, legacyOptions);
+            const {form} = convertServerDialogResponseToAppForm(
+                {
+                    title: 'Server Dialog',
+                    source_url: 'https://example.com/source',
+                    refresh_on_return: true,
+                },
+                legacyOptions,
+            );
 
             expect(form.refresh_on_return).toBe(true);
         });
@@ -619,16 +624,7 @@ describe('dialog_conversion', () => {
 
         it('should preserve angle brackets in markdown code blocks (no double-escaping)', () => {
             const introText = '* test `< or >`\n* test < or >\n`< or >`\n';
-            const {form} = convertDialogToAppForm(
-                [],
-                'Test Dialog',
-                introText,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form} = convertDialogToAppForm([], 'Test Dialog', introText, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             // Should pass through raw markdown without escaping angle brackets
             // Markdown.format() will handle this correctly - angle brackets in code blocks
@@ -637,16 +633,7 @@ describe('dialog_conversion', () => {
         });
 
         it('should handle empty elements array', () => {
-            const {form, errors} = convertDialogToAppForm(
-                [],
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm([], 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form).toBeDefined();
@@ -654,16 +641,7 @@ describe('dialog_conversion', () => {
         });
 
         it('should handle undefined elements', () => {
-            const {form, errors} = convertDialogToAppForm(
-                undefined,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(undefined, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form).toBeDefined();
@@ -686,16 +664,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(1);
             expect(errors[0].code).toBe(ValidationErrorCode.INVALID_TYPE);
@@ -719,16 +688,7 @@ describe('dialog_conversion', () => {
             const originalWarn = console.warn;
             console.warn = jest.fn();
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                enhancedOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', enhancedOptions);
 
             console.warn = originalWarn;
 
@@ -798,16 +758,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(5);
@@ -836,16 +787,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(1);
@@ -873,16 +815,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(1);
             expect(errors[0].code).toBe(ValidationErrorCode.INVALID_TYPE);
@@ -905,16 +838,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(1);
@@ -933,16 +857,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(1);
@@ -968,22 +883,11 @@ describe('dialog_conversion', () => {
                     type: 'select',
                     display_name: 'Normal Select',
                     optional: false,
-                    options: [
-                        {text: 'Option X', value: 'optX'},
-                    ],
+                    options: [{text: 'Option X', value: 'optX'}],
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(2);
@@ -994,16 +898,7 @@ describe('dialog_conversion', () => {
         });
 
         it('should set source property from sourceUrl parameter', () => {
-            const {form, errors} = convertDialogToAppForm(
-                [],
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com/source',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm([], 'Test Dialog', undefined, undefined, undefined, 'http://example.com/source', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.source).toBeDefined();
@@ -1035,9 +930,7 @@ describe('dialog_conversion', () => {
                     display_name: 'Refreshable Select',
                     optional: false,
                     refresh: true,
-                    options: [
-                        {text: 'Option A', value: 'optA'},
-                    ],
+                    options: [{text: 'Option A', value: 'optA'}],
                 } as DialogElement,
             ];
 
@@ -1154,16 +1047,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(1);
@@ -1183,16 +1067,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields?.[0].allow_multiple).toBe(true);
@@ -1208,16 +1083,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields?.[0].allow_multiple).toBeUndefined();
@@ -1235,16 +1101,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields?.[0].hint).toBe('Choose a file to upload');
@@ -1268,16 +1125,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                'http://example.com',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, 'http://example.com', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(2);
@@ -1307,11 +1155,7 @@ describe('dialog_conversion', () => {
                 {name: 'number_field', type: 'text', subtype: 'number', display_name: 'Number Field', optional: false} as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1339,11 +1183,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1371,11 +1211,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1402,11 +1238,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                enhancedOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, enhancedOptions);
 
             expect(errors).toHaveLength(1);
             expect(errors[0].field).toBe('multiselect_field');
@@ -1435,11 +1267,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                enhancedOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, enhancedOptions);
 
             // An empty array is not null/undefined, so the required check must be
             // enforced here rather than silently submitting [].
@@ -1464,11 +1292,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                enhancedOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, enhancedOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({reasons: []});
@@ -1490,11 +1314,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1521,11 +1341,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1551,11 +1367,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1592,11 +1404,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1619,11 +1427,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1643,11 +1447,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1669,11 +1469,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1695,11 +1491,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1718,11 +1510,7 @@ describe('dialog_conversion', () => {
                 {name: 'invalid_number', type: 'text', subtype: 'number', display_name: 'Invalid Number', optional: false} as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1754,11 +1542,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                enhancedOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, enhancedOptions);
 
             expect(errors).toHaveLength(2);
             expect(errors[0].field).toBe('text_field');
@@ -1782,11 +1566,7 @@ describe('dialog_conversion', () => {
                 {name: 'optional_field', type: 'text', display_name: 'Optional Field', optional: true} as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                enhancedOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, enhancedOptions);
 
             expect(errors).toHaveLength(1);
             expect(errors[0].field).toBe('missing_field');
@@ -1814,11 +1594,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                enhancedOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, enhancedOptions);
 
             expect(errors).toHaveLength(1);
             expect(errors[0].field).toBe('select_field');
@@ -1833,11 +1609,7 @@ describe('dialog_conversion', () => {
                 text_field: 'Hello World',
             } as unknown as AppFormValues;
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                undefined,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, undefined, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({});
@@ -1849,15 +1621,9 @@ describe('dialog_conversion', () => {
                 extra_field: 'Extra Value',
             } as unknown as AppFormValues;
 
-            const elements: DialogElement[] = [
-                {name: 'text_field', type: 'text', display_name: 'Text Field', optional: false} as DialogElement,
-            ];
+            const elements: DialogElement[] = [{name: 'text_field', type: 'text', display_name: 'Text Field', optional: false} as DialogElement];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1885,11 +1651,7 @@ describe('dialog_conversion', () => {
                 } as DialogElement,
             ];
 
-            const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                values,
-                elements,
-                legacyOptions,
-            );
+            const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(submission).toEqual({
@@ -1960,16 +1722,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {form} = convertDialogToAppForm(
-                    elements,
-                    'Test Form',
-                    undefined,
-                    undefined,
-                    undefined,
-                    '',
-                    '',
-                    legacyOptions,
-                );
+                const {form} = convertDialogToAppForm(elements, 'Test Form', undefined, undefined, undefined, '', '', legacyOptions);
 
                 expect(form.fields).toHaveLength(1);
                 expect(form.fields?.[0]).toMatchObject({
@@ -1999,16 +1752,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {form} = convertDialogToAppForm(
-                    elements,
-                    'Test Form',
-                    undefined,
-                    undefined,
-                    undefined,
-                    '',
-                    '',
-                    legacyOptions,
-                );
+                const {form} = convertDialogToAppForm(elements, 'Test Form', undefined, undefined, undefined, '', '', legacyOptions);
 
                 expect(form.fields).toHaveLength(1);
                 expect(form.fields?.[0]).toMatchObject({
@@ -2036,16 +1780,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {form} = convertDialogToAppForm(
-                    elements,
-                    'Test Form',
-                    undefined,
-                    undefined,
-                    undefined,
-                    '',
-                    '',
-                    legacyOptions,
-                );
+                const {form} = convertDialogToAppForm(elements, 'Test Form', undefined, undefined, undefined, '', '', legacyOptions);
 
                 expect(form.fields).toHaveLength(1);
                 expect(form.fields?.[0]).toMatchObject({
@@ -2070,16 +1805,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {form} = convertDialogToAppForm(
-                    elements,
-                    'Test Form',
-                    undefined,
-                    undefined,
-                    undefined,
-                    '',
-                    '',
-                    legacyOptions,
-                );
+                const {form} = convertDialogToAppForm(elements, 'Test Form', undefined, undefined, undefined, '', '', legacyOptions);
 
                 expect(form.fields?.[0]?.datetime_config?.manual_time_entry).toBe(true);
             });
@@ -2097,16 +1823,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {form} = convertDialogToAppForm(
-                    elements,
-                    'Test Form',
-                    undefined,
-                    undefined,
-                    undefined,
-                    '',
-                    '',
-                    legacyOptions,
-                );
+                const {form} = convertDialogToAppForm(elements, 'Test Form', undefined, undefined, undefined, '', '', legacyOptions);
 
                 expect(form.fields?.[0]?.datetime_config?.manual_time_entry).toBeUndefined();
             });
@@ -2124,16 +1841,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {form} = convertDialogToAppForm(
-                    elements,
-                    'Test Form',
-                    undefined,
-                    undefined,
-                    undefined,
-                    '',
-                    '',
-                    legacyOptions,
-                );
+                const {form} = convertDialogToAppForm(elements, 'Test Form', undefined, undefined, undefined, '', '', legacyOptions);
 
                 expect(form.fields?.[0]?.datetime_config?.time_interval).toBeUndefined();
             });
@@ -2154,11 +1862,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                    values,
-                    elements,
-                    legacyOptions,
-                );
+                const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
                 expect(errors).toHaveLength(0);
                 expect(submission).toEqual({
@@ -2180,11 +1884,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                    values,
-                    elements,
-                    legacyOptions,
-                );
+                const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
                 expect(errors).toHaveLength(0);
                 expect(submission).toEqual({
@@ -2199,9 +1899,7 @@ describe('dialog_conversion', () => {
 
         describe('getFieldType', () => {
             it('should map action_button to AppFieldTypes.ACTION_BUTTON', () => {
-                expect(
-                    getFieldType({type: DialogElementTypes.ACTION_BUTTON} as DialogElement),
-                ).toBe('action_button');
+                expect(getFieldType({type: DialogElementTypes.ACTION_BUTTON} as DialogElement)).toBe('action_button');
             });
         });
 
@@ -2294,16 +1992,7 @@ describe('dialog_conversion', () => {
                     } as unknown as DialogElement,
                 ];
 
-                const {form, errors} = convertDialogToAppForm(
-                    elements,
-                    'Test Dialog',
-                    undefined,
-                    undefined,
-                    undefined,
-                    '',
-                    '',
-                    legacyOptions,
-                );
+                const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, '', '', legacyOptions);
 
                 expect(errors).toHaveLength(0);
                 expect(form.fields).toHaveLength(1);
@@ -2337,11 +2026,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                    values,
-                    elements,
-                    legacyOptions,
-                );
+                const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
                 expect(errors).toHaveLength(0);
                 expect(submission).not.toHaveProperty('my_button');
@@ -2361,11 +2046,7 @@ describe('dialog_conversion', () => {
                     } as DialogElement,
                 ];
 
-                const {submission, errors} = convertAppFormValuesToDialogSubmission(
-                    values,
-                    elements,
-                    legacyOptions,
-                );
+                const {submission, errors} = convertAppFormValuesToDialogSubmission(values, elements, legacyOptions);
 
                 expect(errors).toHaveLength(0);
                 expect(submission).toEqual({});
@@ -2598,10 +2279,7 @@ describe('dialog_conversion', () => {
 
         it('should handle mixed arrays of select options and primitives', () => {
             const result = extractPrimitiveValues({
-                items: [
-                    {label: 'Red', value: 'red'},
-                    'already-extracted',
-                ],
+                items: [{label: 'Red', value: 'red'}, 'already-extracted'],
             });
             expect(result).toEqual({items: ['red', 'already-extracted']});
         });
@@ -2644,26 +2322,35 @@ describe('dialog_conversion', () => {
             });
 
             it('should emit empty string for select option with empty value', () => {
-                const result = extractPrimitiveValues({
-                    color: {label: '', value: ''},
-                }, true);
+                const result = extractPrimitiveValues(
+                    {
+                        color: {label: '', value: ''},
+                    },
+                    true,
+                );
                 expect(result).toEqual({color: ''});
             });
 
             it('should emit empty string for select option with <nil> value', () => {
-                const result = extractPrimitiveValues({
-                    color: {label: 'None', value: '<nil>'},
-                }, true);
+                const result = extractPrimitiveValues(
+                    {
+                        color: {label: 'None', value: '<nil>'},
+                    },
+                    true,
+                );
                 expect(result).toEqual({color: ''});
             });
 
             it('should still extract meaningful values normally', () => {
-                const result = extractPrimitiveValues({
-                    name: 'hello',
-                    color: {label: 'Red', value: 'red'},
-                    cleared: null,
-                    emptied: [],
-                }, true);
+                const result = extractPrimitiveValues(
+                    {
+                        name: 'hello',
+                        color: {label: 'Red', value: 'red'},
+                        cleared: null,
+                        emptied: [],
+                    },
+                    true,
+                );
                 expect(result).toEqual({
                     name: 'hello',
                     color: 'red',
@@ -2680,18 +2367,20 @@ describe('dialog_conversion - collapsible', () => {
     const enhancedOptions: ConversionOptions = {enhanced: true};
 
     // collapsible builds a collapsible DialogElement with the given children.
-    const collapsible = (name: string, elements: DialogElement[], collapsed?: boolean): DialogElement => ({
-        name,
-        display_name: 'Section ' + name,
-        type: DialogElementTypes.COLLAPSIBLE,
-        collapsible_config: {elements, collapsed},
-    } as DialogElement);
+    const collapsible = (name: string, elements: DialogElement[], collapsed?: boolean): DialogElement =>
+        ({
+            name,
+            display_name: 'Section ' + name,
+            type: DialogElementTypes.COLLAPSIBLE,
+            collapsible_config: {elements, collapsed},
+        }) as DialogElement;
 
-    const textEl = (name: string): DialogElement => ({
-        name,
-        display_name: 'Text ' + name,
-        type: DialogElementTypes.TEXT,
-    } as DialogElement);
+    const textEl = (name: string): DialogElement =>
+        ({
+            name,
+            display_name: 'Text ' + name,
+            type: DialogElementTypes.TEXT,
+        }) as DialogElement;
 
     describe('getFieldType', () => {
         it('maps collapsible to the collapsible AppFieldType', () => {
@@ -2869,16 +2558,7 @@ describe('dialog_conversion - collapsible', () => {
         it('includes a collapsible field with its converted children in form.fields', () => {
             const elements = [collapsible('section', [textEl('child')])];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                '',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, '', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(1);
@@ -2895,16 +2575,7 @@ describe('dialog_conversion - collapsible', () => {
         it('handles a collapsible alongside flat top-level fields', () => {
             const elements = [textEl('top'), collapsible('section', [textEl('child')])];
 
-            const {form, errors} = convertDialogToAppForm(
-                elements,
-                'Test Dialog',
-                undefined,
-                undefined,
-                undefined,
-                '',
-                '',
-                legacyOptions,
-            );
+            const {form, errors} = convertDialogToAppForm(elements, 'Test Dialog', undefined, undefined, undefined, '', '', legacyOptions);
 
             expect(errors).toHaveLength(0);
             expect(form.fields).toHaveLength(2);
@@ -2921,22 +2592,24 @@ describe('dialog_conversion - collapsible', () => {
 describe('dialog_conversion - grid layout and dialog size', () => {
     const legacyOptions: ConversionOptions = {enhanced: false};
 
-    const textEl = (name: string): DialogElement => ({
-        name,
-        display_name: 'Text ' + name,
-        type: DialogElementTypes.TEXT,
-    } as DialogElement);
+    const textEl = (name: string): DialogElement =>
+        ({
+            name,
+            display_name: 'Text ' + name,
+            type: DialogElementTypes.TEXT,
+        }) as DialogElement;
 
     // collapsibleEl builds a collapsible, optionally carrying a subtype. The
     // grid is a layout mode on the existing container, so it arrives as
     // subtype: 'grid' rather than as a new element type.
-    const collapsibleEl = (name: string, elements: DialogElement[], subtype?: string): DialogElement => ({
-        name,
-        display_name: 'Section ' + name,
-        type: DialogElementTypes.COLLAPSIBLE,
-        subtype,
-        collapsible_config: {elements},
-    } as DialogElement);
+    const collapsibleEl = (name: string, elements: DialogElement[], subtype?: string): DialogElement =>
+        ({
+            name,
+            display_name: 'Section ' + name,
+            type: DialogElementTypes.COLLAPSIBLE,
+            subtype,
+            collapsible_config: {elements},
+        }) as DialogElement;
 
     describe('collapsible layout', () => {
         it("maps subtype 'grid' to layout 'grid'", () => {
@@ -2975,19 +2648,8 @@ describe('dialog_conversion - grid layout and dialog size', () => {
     });
 
     describe('AppForm.size', () => {
-        const convert = (size?: 'small' | 'medium' | 'large') => convertDialogToAppForm(
-            [textEl('a')],
-            'Test Dialog',
-            undefined,
-            undefined,
-            undefined,
-            '',
-            '',
-            legacyOptions,
-            undefined,
-            undefined,
-            size,
-        );
+        const convert = (size?: 'small' | 'medium' | 'large') =>
+            convertDialogToAppForm([textEl('a')], 'Test Dialog', undefined, undefined, undefined, '', '', legacyOptions, undefined, undefined, size);
 
         it.each(['small', 'medium', 'large'] as const)('carries size %s onto the form', (size) => {
             const {form, errors} = convert(size);
@@ -3027,21 +2689,27 @@ describe('dialog_conversion - grid layout and dialog size', () => {
 
     describe('convertServerDialogResponseToAppForm', () => {
         it('carries size all the way from the server response to the form', () => {
-            const {form, errors} = convertServerDialogResponseToAppForm({
-                title: 'Test Dialog',
-                elements: [textEl('a')],
-                size: 'medium',
-            }, legacyOptions);
+            const {form, errors} = convertServerDialogResponseToAppForm(
+                {
+                    title: 'Test Dialog',
+                    elements: [textEl('a')],
+                    size: 'medium',
+                },
+                legacyOptions,
+            );
 
             expect(errors).toHaveLength(0);
             expect(form.size).toBe('medium');
         });
 
         it('leaves size undefined when the server response omits it, so the modal keeps its historical width', () => {
-            const {form, errors} = convertServerDialogResponseToAppForm({
-                title: 'Test Dialog',
-                elements: [textEl('a')],
-            }, legacyOptions);
+            const {form, errors} = convertServerDialogResponseToAppForm(
+                {
+                    title: 'Test Dialog',
+                    elements: [textEl('a')],
+                },
+                legacyOptions,
+            );
 
             expect(errors).toHaveLength(0);
             expect(form.size).toBeUndefined();

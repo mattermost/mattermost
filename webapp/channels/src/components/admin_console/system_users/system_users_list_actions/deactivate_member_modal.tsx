@@ -56,14 +56,15 @@ export default function DeactivateMemberModal({user, onExited, onSuccess, onErro
             values={{
                 username: user.username,
             }}
-        />);
+        />
+    );
 
     let warning;
     if (user.auth_service !== '' && user.auth_service !== Constants.EMAIL_SERVICE) {
         warning = (
             <strong>
-                <br/>
-                <br/>
+                <br />
+                <br />
                 <FormattedMessage
                     id='deactivate_member_modal.sso_warning'
                     defaultMessage='You must also deactivate this user in the SSO provider or they will be reactivated on next login or sync.'
@@ -79,11 +80,12 @@ export default function DeactivateMemberModal({user, onExited, onSuccess, onErro
             values={{
                 username: user.username,
             }}
-        />);
+        />
+    );
     let messageForUsersWithBotAccounts;
     if (config.ServiceSettings?.DisableBotsWhenOwnerIsDeactivated) {
         for (const bot of Object.values(bots)) {
-            if ((bot.owner_id === user.id) && (bot.delete_at === 0)) {
+            if (bot.owner_id === user.id && bot.delete_at === 0) {
                 messageForUsersWithBotAccounts = (
                     <>
                         <ul>
@@ -107,13 +109,7 @@ export default function DeactivateMemberModal({user, onExited, onSuccess, onErro
                                     id='deactivate_member_modal.desc.for_users_with_bot_accounts3'
                                     defaultMessage='Bot accounts they manage will be disabled along with their integrations. To enable them again, go to <linkBots>Integrations > Bot Accounts</linkBots>. <linkDocumentation>Learn more about bot accounts</linkDocumentation>.'
                                     values={{
-                                        linkBots: (msg: React.ReactNode) => (
-                                            <a
-                                                href={`${siteURL}/_redirect/integrations/bots`}
-                                            >
-                                                {msg}
-                                            </a>
-                                        ),
+                                        linkBots: (msg: React.ReactNode) => <a href={`${siteURL}/_redirect/integrations/bots`}>{msg}</a>,
                                         linkDocumentation: (msg: React.ReactNode) => (
                                             <ExternalLink
                                                 href='https://mattermost.com/pl/default-bot-accounts'
@@ -126,8 +122,8 @@ export default function DeactivateMemberModal({user, onExited, onSuccess, onErro
                                 />
                             </li>
                         </ul>
-                        <p/>
-                        <p/>
+                        <p />
+                        <p />
                     </>
                 );
                 break;

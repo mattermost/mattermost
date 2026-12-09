@@ -12,7 +12,7 @@ import PostList from './post_list';
 import PostView from './post_view';
 
 jest.mock('./post_list', () => {
-    const MockPostList = jest.fn(() => <div data-testid='post-list-mock'/>);
+    const MockPostList = jest.fn(() => <div data-testid='post-list-mock' />);
     return {__esModule: true, default: MockPostList};
 });
 
@@ -38,7 +38,7 @@ describe('components/post_view/post_view', () => {
     });
 
     test('unreadChunkTimeStamp should be set for first load of channel', () => {
-        renderWithContext(<PostView {...{...baseProps, isFirstLoad: true}}/>);
+        renderWithContext(<PostView {...{...baseProps, isFirstLoad: true}} />);
 
         // Verify PostList received the correct unreadChunkTimeStamp prop
         const postListCalls = (PostList as unknown as jest.Mock).mock.calls;
@@ -47,7 +47,7 @@ describe('components/post_view/post_view', () => {
     });
 
     test('changeUnreadChunkTimeStamp', () => {
-        renderWithContext(<PostView {...{...baseProps, isFirstLoad: true}}/>);
+        renderWithContext(<PostView {...{...baseProps, isFirstLoad: true}} />);
 
         // Verify initial unreadChunkTimeStamp
         let postListCalls = (PostList as unknown as jest.Mock).mock.calls;

@@ -49,7 +49,11 @@ const ENTRY_LICENSE = {IsLicensed: 'true', SkuShortName: 'entry'};
 const ENTERPRISE_LICENSE = {IsLicensed: 'true', SkuShortName: 'enterprise'};
 const STARTER_LICENSE = {IsLicensed: 'true', SkuShortName: 'starter'};
 
-function stateWith({featureFlag, license, fields = {}}: {
+function stateWith({
+    featureFlag,
+    license,
+    fields = {},
+}: {
     featureFlag?: string;
     license?: typeof ADVANCED_LICENSE | Record<string, never>;
     fields?: Record<string, PropertyField>;
@@ -107,10 +111,7 @@ describe('useClassificationMarkings', () => {
     });
 
     test('returns available=false when feature flag is disabled', () => {
-        const {result} = renderHookWithContext(
-            () => useClassificationMarkings(),
-            stateWith({featureFlag: 'false', license: ADVANCED_LICENSE}),
-        );
+        const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({featureFlag: 'false', license: ADVANCED_LICENSE}));
 
         expect(result.current.available).toBe(false);
         expect(result.current.loading).toBe(false);
@@ -119,10 +120,7 @@ describe('useClassificationMarkings', () => {
     });
 
     test('returns available=false when feature flag is missing from config', () => {
-        const {result} = renderHookWithContext(
-            () => useClassificationMarkings(),
-            stateWith({license: ADVANCED_LICENSE}),
-        );
+        const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({license: ADVANCED_LICENSE}));
 
         expect(result.current.available).toBe(false);
         expect(result.current.loading).toBe(false);
@@ -132,10 +130,7 @@ describe('useClassificationMarkings', () => {
     // The server refuses channel-scoped access_control fields below Enterprise
     // Advanced with a 501, so asking for them on Enterprise only produces an error.
     test('does not request the channel field on an Enterprise license', () => {
-        const {result} = renderHookWithContext(
-            () => useClassificationMarkings(),
-            stateWith({featureFlag: 'true', license: ENTERPRISE_LICENSE}),
-        );
+        const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({featureFlag: 'true', license: ENTERPRISE_LICENSE}));
 
         expect(result.current.available).toBe(false);
         expect(result.current.loading).toBe(false);
@@ -143,10 +138,7 @@ describe('useClassificationMarkings', () => {
     });
 
     test('returns available=false when license is below Enterprise', () => {
-        const {result} = renderHookWithContext(
-            () => useClassificationMarkings(),
-            stateWith({featureFlag: 'true', license: STARTER_LICENSE}),
-        );
+        const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({featureFlag: 'true', license: STARTER_LICENSE}));
 
         expect(result.current.available).toBe(false);
         expect(result.current.loading).toBe(false);
@@ -154,10 +146,7 @@ describe('useClassificationMarkings', () => {
     });
 
     test('returns available=false when license is missing entirely', () => {
-        const {result} = renderHookWithContext(
-            () => useClassificationMarkings(),
-            stateWith({featureFlag: 'true', license: {}}),
-        );
+        const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({featureFlag: 'true', license: {}}));
 
         expect(result.current.available).toBe(false);
         expect(getPropertyFields).not.toHaveBeenCalled();
@@ -167,10 +156,7 @@ describe('useClassificationMarkings', () => {
         ['Enterprise Advanced', ADVANCED_LICENSE],
         ['Entry', ENTRY_LICENSE],
     ])('requests the channel field and reports loading on an %s license', (_name, license) => {
-        const {result} = renderHookWithContext(
-            () => useClassificationMarkings(),
-            stateWith({featureFlag: 'true', license}),
-        );
+        const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({featureFlag: 'true', license}));
 
         expect(result.current.loading).toBe(true);
         expect(result.current.available).toBe(false);
@@ -186,14 +172,9 @@ describe('useClassificationMarkings', () => {
     });
 
     test('becomes available once the fetched channel field lands in the store', async () => {
-        getPropertyFields.
-            mockResolvedValueOnce([makeChannelField()]).
-            mockResolvedValue([]);
+        getPropertyFields.mockResolvedValueOnce([makeChannelField()]).mockResolvedValue([]);
 
-        const {result} = renderHookWithContext(
-            () => useClassificationMarkings(),
-            stateWith({featureFlag: 'true', license: ADVANCED_LICENSE}),
-        );
+        const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({featureFlag: 'true', license: ADVANCED_LICENSE}));
 
         await waitFor(() => expect(result.current.available).toBe(true));
         expect(result.current.loading).toBe(false);
@@ -202,19 +183,18 @@ describe('useClassificationMarkings', () => {
     });
 
     test('a failed channel field request does not surface as an unhandled rejection', async () => {
-        getPropertyFields.mockRejectedValue(new ClientError(Client4.getUrl(), {
-            message: 'Channel attributes require an Enterprise Advanced license.',
-            server_error_id: 'api.property.channel_attributes.license.app_error',
-            status_code: 501,
-            url: '/api/v4/properties/groups/access_control/channel/fields',
-        }));
+        getPropertyFields.mockRejectedValue(
+            new ClientError(Client4.getUrl(), {
+                message: 'Channel attributes require an Enterprise Advanced license.',
+                server_error_id: 'api.property.channel_attributes.license.app_error',
+                status_code: 501,
+                url: '/api/v4/properties/groups/access_control/channel/fields',
+            }),
+        );
         const rejections = captureUnhandledRejections();
 
         try {
-            const {result} = renderHookWithContext(
-                () => useClassificationMarkings(),
-                stateWith({featureFlag: 'true', license: ADVANCED_LICENSE}),
-            );
+            const {result} = renderHookWithContext(() => useClassificationMarkings(), stateWith({featureFlag: 'true', license: ADVANCED_LICENSE}));
 
             await waitFor(() => expect(getPropertyFields).toHaveBeenCalledTimes(1));
             await macrotask();

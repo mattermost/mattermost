@@ -22,9 +22,12 @@ export function useThreadRouting() {
     const currentTeamId = useSelector(getCurrentTeamId, shallowEqual);
     const currentUserId = useSelector(getCurrentUserId, shallowEqual);
 
-    const select = useCallback((threadId?: UserThread['id']) => {
-        return history.push(`/${params.team}/threads${threadId ? '/' + threadId : ''}`);
-    }, [params.team]);
+    const select = useCallback(
+        (threadId?: UserThread['id']) => {
+            return history.push(`/${params.team}/threads${threadId ? '/' + threadId : ''}`);
+        },
+        [params.team],
+    );
 
     const clear = useCallback(() => {
         const threadsRoute = `/${params.team}/threads`;
@@ -36,9 +39,12 @@ export function useThreadRouting() {
         }
     }, [history, params.team]);
 
-    const goToInChannel = useCallback((threadId?: UserThread['id'], teamName: Team['name'] = params.team) => {
-        return history.push(`/${teamName}/pl/${threadId ?? params.threadIdentifier}`);
-    }, [params.threadIdentifier, params.team]);
+    const goToInChannel = useCallback(
+        (threadId?: UserThread['id'], teamName: Team['name'] = params.team) => {
+            return history.push(`/${teamName}/pl/${threadId ?? params.threadIdentifier}`);
+        },
+        [params.threadIdentifier, params.team],
+    );
 
     return {
         params,

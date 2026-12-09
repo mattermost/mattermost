@@ -38,16 +38,19 @@ const OAuthConnectionAudienceInput = (props: Props) => {
 
     const dispatch = useDispatch();
 
-    const matchConnectionsOnInput = useCallback(async (inputValue: string) => {
-        const res = await dispatch(fetchOutgoingOAuthConnectionsForAudience(teamId, inputValue));
-        setLoadingAudienceMatch(false);
+    const matchConnectionsOnInput = useCallback(
+        async (inputValue: string) => {
+            const res = await dispatch(fetchOutgoingOAuthConnectionsForAudience(teamId, inputValue));
+            setLoadingAudienceMatch(false);
 
-        if (res.data && res.data.length) {
-            setMatchingOAuthConnection(res.data[0]);
-        } else {
-            setMatchingOAuthConnection(null);
-        }
-    }, [dispatch, teamId]);
+            if (res.data && res.data.length) {
+                setMatchingOAuthConnection(res.data[0]);
+            } else {
+                setMatchingOAuthConnection(null);
+            }
+        },
+        [dispatch, teamId],
+    );
 
     const debouncedMatchConnections = useMemo(() => {
         return debounce((inputValue: string) => matchConnectionsOnInput(inputValue), 1000);
@@ -100,16 +103,14 @@ const OAuthConnectionAudienceInput = (props: Props) => {
     if (loadingAudienceMatch) {
         oauthMessage = (
             <span>
-                <LoadingSpinner/>
+                <LoadingSpinner />
             </span>
         );
     } else if (matchedConnection) {
         oauthMessage = (
             <>
                 <span>
-                    <OauthIcon
-                        size={20}
-                    />
+                    <OauthIcon size={20} />
                 </span>
                 <span className='outgoing-oauth-audience-match-message'>
                     <FormattedMessage
@@ -126,9 +127,7 @@ const OAuthConnectionAudienceInput = (props: Props) => {
         oauthMessage = (
             <>
                 <span>
-                    <InformationOutlineIcon
-                        size={20}
-                    />
+                    <InformationOutlineIcon size={20} />
                 </span>
                 <span className='outgoing-oauth-audience-match-message'>
                     <FormattedMessage
@@ -143,9 +142,7 @@ const OAuthConnectionAudienceInput = (props: Props) => {
     return (
         <>
             {input}
-            <div className='outgoing-oauth-audience-match-message-container'>
-                {oauthMessage}
-            </div>
+            <div className='outgoing-oauth-audience-match-message-container'>{oauthMessage}</div>
         </>
     );
 };

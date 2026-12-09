@@ -86,10 +86,7 @@ describe('PropertiesCardView actionRows', () => {
             <PropertiesCardView
                 {...baseProps}
                 mode='full'
-                actionRows={[
-                    {label: 'Empty', content: null, testId: 'empty-row'},
-                    actionRows[0],
-                ]}
+                actionRows={[{label: 'Empty', content: null, testId: 'empty-row'}, actionRows[0]]}
             />,
         );
 

@@ -32,25 +32,15 @@ const MultiSelectCard = (props: Props) => {
     }
 
     let button = (
-        <button
-            {...buttonProps}
-        >
+        <button {...buttonProps}>
             {props.icon}
-            <span className='MultiSelectCard__label'>
-                {props.buttonText}
-            </span>
-            {props.checked && <i className='MultiSelectCard__checkmark icon icon-check-circle'/>}
+            <span className='MultiSelectCard__label'>{props.buttonText}</span>
+            {props.checked && <i className='MultiSelectCard__checkmark icon icon-check-circle' />}
         </button>
     );
 
     if (props.tooltip) {
-        button = (
-            <WithTooltip
-                title={props.tooltip}
-            >
-                {button}
-            </WithTooltip>
-        );
+        button = <WithTooltip title={props.tooltip}>{button}</WithTooltip>;
     }
 
     return button;

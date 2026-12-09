@@ -35,7 +35,7 @@ export default class FileProgressPreview extends React.PureComponent<Props> {
             percent = fileInfo.percent ? fileInfo.percent : 0;
             const percentTxt = ` (${percent.toFixed(0)}%)`;
             const fileType = getFileTypeFromMime(fileInfo.type || '');
-            previewImage = <div className={'file-icon ' + Utils.getIconClassName(fileType)}/>;
+            previewImage = <div className={'file-icon ' + Utils.getIconClassName(fileType)} />;
 
             fileNameComponent = (
                 <>
@@ -80,21 +80,17 @@ export default class FileProgressPreview extends React.PureComponent<Props> {
                 className='file-preview post-image__column'
                 data-client-id={clientId}
             >
-                <div className='post-image__thumbnail'>
-                    {previewImage}
-                </div>
+                <div className='post-image__thumbnail'>{previewImage}</div>
                 <div className='post-image__details'>
                     <div className='post-image__detail_wrapper'>
-                        <div className='post-image__detail'>
-                            {fileNameComponent}
-                        </div>
+                        <div className='post-image__detail'>{fileNameComponent}</div>
                     </div>
                     <div>
                         <a
                             className='file-preview__remove'
                             onClick={this.handleRemove}
                         >
-                            <i className='icon icon-close'/>
+                            <i className='icon icon-close' />
                         </a>
                     </div>
                     {progressBar}

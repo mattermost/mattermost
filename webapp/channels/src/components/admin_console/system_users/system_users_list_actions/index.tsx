@@ -56,7 +56,9 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
     const dispatch = useDispatch();
     const config = useSelector(getConfig);
     const isLicensed = useSelector(getLicense)?.IsLicensed === 'true';
-    const haveSysConsoleWriteUserManagementUsersPermissions = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.SYSCONSOLE_WRITE_USERMANAGEMENT_USERS}));
+    const haveSysConsoleWriteUserManagementUsersPermissions = useSelector((state: GlobalState) =>
+        haveISystemPermission(state, {permission: Permissions.SYSCONSOLE_WRITE_USERMANAGEMENT_USERS}),
+    );
     const showManageUserSettings = useSelector(getShowManageUserSettings);
 
     function getTranslatedUserRole(userRoles: UserProfile['roles']) {
@@ -107,69 +109,81 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
             updateUser({roles});
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.MANAGE_ROLES_MODAL,
-            dialogType: ManageRolesModal,
-            dialogProps: {
-                user,
-                onSuccess: onRoleUpdateSuccess,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.MANAGE_ROLES_MODAL,
+                dialogType: ManageRolesModal,
+                dialogProps: {
+                    user,
+                    onSuccess: onRoleUpdateSuccess,
+                },
+            }),
+        );
     }, [user, updateUser]);
 
     const handleManageTeamsClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.MANAGE_TEAMS_MODAL,
-            dialogType: ManageTeamsModal,
-            dialogProps: {
-                user,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.MANAGE_TEAMS_MODAL,
+                dialogType: ManageTeamsModal,
+                dialogProps: {
+                    user,
+                },
+            }),
+        );
     }, [user]);
 
     const handleManageUserSettingsClick = useCallback(() => {
         function onConfirmManageUserSettingsClick() {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.USER_SETTINGS,
-                dialogType: UserSettingsModal,
-                dialogProps: {
-                    adminMode: true,
-                    isContentProductSettings: true,
-                    userID: user.id,
-                    focusOriginElement: menuButtonId,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.USER_SETTINGS,
+                    dialogType: UserSettingsModal,
+                    dialogProps: {
+                        adminMode: true,
+                        isContentProductSettings: true,
+                        userID: user.id,
+                        focusOriginElement: menuButtonId,
+                    },
+                }),
+            );
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CONFIRM_MANAGE_USER_SETTINGS_MODAL,
-            dialogType: ConfirmManageUserSettingsModal,
-            dialogProps: {
-                user,
-                onConfirm: onConfirmManageUserSettingsClick,
-                focusOriginElement: menuButtonId,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CONFIRM_MANAGE_USER_SETTINGS_MODAL,
+                dialogType: ConfirmManageUserSettingsModal,
+                dialogProps: {
+                    user,
+                    onConfirm: onConfirmManageUserSettingsClick,
+                    focusOriginElement: menuButtonId,
+                },
+            }),
+        );
     }, [user]);
 
     const handleManageTokensClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.MANAGE_TOKENS_MODAL,
-            dialogType: ManageTokensModal,
-            dialogProps: {
-                user,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.MANAGE_TOKENS_MODAL,
+                dialogType: ManageTokensModal,
+                dialogProps: {
+                    user,
+                },
+            }),
+        );
     }, [user.id]);
 
     const handleResetPasswordClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.RESET_PASSWORD_MODAL,
-            dialogType: ResetPasswordModal,
-            dialogProps: {
-                user,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.RESET_PASSWORD_MODAL,
+                dialogType: ResetPasswordModal,
+                dialogProps: {
+                    user,
+                },
+            }),
+        );
     }, [user]);
 
     const handleRemoveMfaClick = useCallback(async () => {
@@ -190,14 +204,16 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
             updateUser({auth_service: undefined});
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.RESET_PASSWORD_MODAL,
-            dialogType: ResetPasswordModal,
-            dialogProps: {
-                user,
-                onSuccess: onSwitchToEmailPasswordSuccess,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.RESET_PASSWORD_MODAL,
+                dialogType: ResetPasswordModal,
+                dialogProps: {
+                    user,
+                    onSuccess: onSwitchToEmailPasswordSuccess,
+                },
+            }),
+        );
     }, [user, updateUser]);
 
     const handleUpdateEmailClick = useCallback(() => {
@@ -205,14 +221,16 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
             updateUser({email});
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.RESET_EMAIL_MODAL,
-            dialogType: ResetEmailModal,
-            dialogProps: {
-                user,
-                onSuccess: onUpdateEmailSuccess,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.RESET_EMAIL_MODAL,
+                dialogType: ResetEmailModal,
+                dialogProps: {
+                    user,
+                    onSuccess: onUpdateEmailSuccess,
+                },
+            }),
+        );
     }, [user, updateUser]);
 
     const handlePromoteToMemberClick = useCallback(() => {
@@ -220,15 +238,17 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
             updateUser({roles: user.roles.replace(General.SYSTEM_GUEST_ROLE, '')});
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.PROMOTE_TO_MEMBER_MODAL,
-            dialogType: PromoteToMemberModal,
-            dialogProps: {
-                user,
-                onError,
-                onSuccess: onPromoteToMemberSuccess,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.PROMOTE_TO_MEMBER_MODAL,
+                dialogType: PromoteToMemberModal,
+                dialogProps: {
+                    user,
+                    onError,
+                    onSuccess: onPromoteToMemberSuccess,
+                },
+            }),
+        );
     }, [user, updateUser, onError]);
 
     const handleDemoteToGuestClick = useCallback(() => {
@@ -236,38 +256,44 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
             updateUser({roles: `${user.roles} ${General.SYSTEM_GUEST_ROLE}`});
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.DEMOTE_TO_GUEST_MODAL,
-            dialogType: DemoteToGuestModal,
-            dialogProps: {
-                user,
-                onError,
-                onSuccess: onDemoteToGuestSuccess,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.DEMOTE_TO_GUEST_MODAL,
+                dialogType: DemoteToGuestModal,
+                dialogProps: {
+                    user,
+                    onError,
+                    onSuccess: onDemoteToGuestSuccess,
+                },
+            }),
+        );
     }, [user, updateUser, onError]);
 
     const handleRemoveSessionsClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.REVOKE_SESSIONS_MODAL,
-            dialogType: RevokeSessionsModal,
-            dialogProps: {
-                user,
-                currentUser,
-                onError,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.REVOKE_SESSIONS_MODAL,
+                dialogType: RevokeSessionsModal,
+                dialogProps: {
+                    user,
+                    currentUser,
+                    onError,
+                },
+            }),
+        );
     }, [user, currentUser.id, onError]);
 
     const handleReSyncUserViaLdapGroupsClick = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.CREATE_GROUP_SYNCABLES_MEMBERSHIP_MODAL,
-            dialogType: CreateGroupSyncablesMembershipsModal,
-            dialogProps: {
-                user,
-                onError,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.CREATE_GROUP_SYNCABLES_MEMBERSHIP_MODAL,
+                dialogType: CreateGroupSyncablesMembershipsModal,
+                dialogProps: {
+                    user,
+                    onError,
+                },
+            }),
+        );
     }, [user, onError]);
 
     const handleActivateUserClick = useCallback(async () => {
@@ -326,12 +352,14 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
     const disableActivationToggle = user.auth_service === Constants.LDAP_SERVICE;
 
     const getManagedByLDAPText = (managedByLDAP: boolean) => {
-        return managedByLDAP ? {
-            trailingElements: formatMessage({
-                id: 'admin.system_users.list.actions.menu.managedByLdap',
-                defaultMessage: '(Managed by LDAP)',
-            }),
-        } : {};
+        return managedByLDAP
+            ? {
+                  trailingElements: formatMessage({
+                      id: 'admin.system_users.list.actions.menu.managedByLdap',
+                      defaultMessage: '(Managed by LDAP)',
+                  }),
+              }
+            : {};
     };
 
     const showResetFailedAttempts = useCallback(() => {
@@ -350,9 +378,12 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
         <Menu.Container
             menuButton={{
                 id: menuButtonId,
-                class: buttonClassNames({emphasis: 'quaternary', size: 'sm'}, {
-                    disabled: disableEditingOtherUsers,
-                }),
+                class: buttonClassNames(
+                    {emphasis: 'quaternary', size: 'sm'},
+                    {
+                        disabled: disableEditingOtherUsers,
+                    },
+                ),
                 disabled: disableEditingOtherUsers,
                 children: (
                     <>
@@ -389,7 +420,7 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                 />
             )}
             {/* Hidden for guests: setting the role here leaves their team and channel memberships behind, which "Promote to member" migrates. */}
-            {isCurrentUserSystemAdmin && !isGuestUser &&
+            {isCurrentUserSystemAdmin && !isGuestUser && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-manageRoles`}
                     labels={
@@ -400,7 +431,7 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleManageRolesClick}
                 />
-            }
+            )}
             <Menu.Item
                 id={`${menuItemIdPrefix}-manageTeams`}
                 labels={
@@ -411,7 +442,7 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                 }
                 onClick={handleManageTeamsClick}
             />
-            {showManageUserSettings &&
+            {showManageUserSettings && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-manageTeams`}
                     labels={
@@ -422,8 +453,8 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleManageUserSettingsClick}
                 />
-            }
-            {config.ServiceSettings?.EnableUserAccessTokens &&
+            )}
+            {config.ServiceSettings?.EnableUserAccessTokens && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-manageTokens`}
                     labels={
@@ -434,8 +465,8 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleManageTokensClick}
                 />
-            }
-            {!user.auth_service &&
+            )}
+            {!user.auth_service && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-resetPassword`}
                     labels={
@@ -446,7 +477,7 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleResetPasswordClick}
                 />
-            }
+            )}
             {showResetFailedAttempts() && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-resetAttempts`}
@@ -459,7 +490,7 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     onClick={handleResetAttemptsClick}
                 />
             )}
-            {user.mfa_active && config.ServiceSettings?.EnableMultifactorAuthentication &&
+            {user.mfa_active && config.ServiceSettings?.EnableMultifactorAuthentication && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-removeMFA`}
                     labels={
@@ -470,8 +501,8 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleRemoveMfaClick}
                 />
-            }
-            {Boolean(user.auth_service) && config.ServiceSettings?.ExperimentalEnableAuthenticationTransfer &&
+            )}
+            {Boolean(user.auth_service) && config.ServiceSettings?.ExperimentalEnableAuthenticationTransfer && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-switchToEmailPassword`}
                     labels={
@@ -482,8 +513,8 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleSwitchToEmailPasswordClick}
                 />
-            }
-            {!user.auth_service &&
+            )}
+            {!user.auth_service && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-updateEmail`}
                     labels={
@@ -494,8 +525,8 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleUpdateEmailClick}
                 />
-            }
-            {isGuestUser &&
+            )}
+            {isGuestUser && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-promoteToMember`}
                     labels={
@@ -506,8 +537,8 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handlePromoteToMemberClick}
                 />
-            }
-            {!isGuestUser && user.id !== currentUser.id && isLicensed && config.GuestAccountsSettings?.Enable &&
+            )}
+            {!isGuestUser && user.id !== currentUser.id && isLicensed && config.GuestAccountsSettings?.Enable && (
                 <Menu.Item
                     id={`${menuItemIdPrefix}-demoteToGuest`}
                     labels={
@@ -518,9 +549,9 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                     }
                     onClick={handleDemoteToGuestClick}
                 />
-            }
+            )}
             <SystemPermissionGate permissions={[Permissions.REVOKE_USER_ACCESS_TOKEN]}>
-                {!user.delete_at &&
+                {!user.delete_at && (
                     <Menu.Item
                         id={`${menuItemIdPrefix}-removeSessions`}
                         labels={
@@ -531,10 +562,11 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                         }
                         onClick={handleRemoveSessionsClick}
                     />
-                }
+                )}
             </SystemPermissionGate>
             <SystemPermissionGate permissions={[Permissions.SYSCONSOLE_WRITE_USERMANAGEMENT_GROUPS]}>
-                {(user.auth_service === Constants.LDAP_SERVICE || (user.auth_service === Constants.SAML_SERVICE && config.SamlSettings?.EnableSyncWithLdap)) &&
+                {(user.auth_service === Constants.LDAP_SERVICE ||
+                    (user.auth_service === Constants.SAML_SERVICE && config.SamlSettings?.EnableSyncWithLdap)) && (
                     <Menu.Item
                         id={`${menuItemIdPrefix}-resyncUserViaLdapGroups`}
                         labels={
@@ -545,7 +577,7 @@ export function SystemUsersListAction({user, currentUser, tableId, rowIndex, onE
                         }
                         onClick={handleReSyncUserViaLdapGroupsClick}
                     />
-                }
+                )}
             </SystemPermissionGate>
             {user.delete_at === 0 && (
                 <Menu.Item

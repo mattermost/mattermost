@@ -26,9 +26,11 @@ import DataPrefetch from './data_prefetch';
 // The completion flags are important: the current channel can populate one channel or membership
 // before the corresponding bulk request completes, which is not enough for loadProfilesForSidebar.
 function isSidebarLoaded(state: GlobalState) {
-    return getCategoriesForCurrentTeam(state).length > 0 &&
+    return (
+        getCategoriesForCurrentTeam(state).length > 0 &&
         state.views.channelSidebar.initChannelsLoaded &&
-        state.views.channelSidebar.initChannelMembershipsLoaded;
+        state.views.channelSidebar.initChannelMembershipsLoaded
+    );
 }
 
 function mapStateToProps(state: GlobalState) {
@@ -49,9 +51,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            prefetchChannelPosts,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                prefetchChannelPosts,
+            },
+            dispatch,
+        ),
     };
 }
 

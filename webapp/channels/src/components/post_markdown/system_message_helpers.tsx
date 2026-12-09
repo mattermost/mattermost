@@ -27,7 +27,7 @@ import type {ChannelKind} from 'types/store/plugins';
 
 export function renderUsername(value: unknown): ReactNode {
     const verifiedValue = ensureString(value);
-    const username = (verifiedValue[0] === '@') ? verifiedValue : `@${verifiedValue}`;
+    const username = verifiedValue[0] === '@' ? verifiedValue : `@${verifiedValue}`;
 
     const options = {
         markdown: false,
@@ -243,8 +243,13 @@ function renderHeaderChangeMessage(post: Post, kind: ChannelKind): ReactNode {
                         username,
                         old: oldHeader,
                         new: newHeader,
-                        strong: (chunks: React.ReactNode) => (<strong>{chunks}</strong>),
-                        br: (x: React.ReactNode) => (<><br/>{x}</>),
+                        strong: (chunks: React.ReactNode) => <strong>{chunks}</strong>,
+                        br: (x: React.ReactNode) => (
+                            <>
+                                <br />
+                                {x}
+                            </>
+                        ),
                     }}
                 />
             );
@@ -296,7 +301,7 @@ function renderDisplayNameChangeMessage(post: Post, kind: ChannelKind): ReactNod
 }
 
 function renderConvertChannelToPrivateMessage(post: Post, kind: ChannelKind): ReactNode {
-    if (!(post.props.username)) {
+    if (!post.props.username) {
         return null;
     }
 
@@ -418,7 +423,7 @@ function renderSharedChannelStateMessage(post: Post, kind: ChannelKind): ReactNo
     }
     if (state === 'unshared') {
         if (workspaceName === '') {
-            return <FormattedMessage {...messages.noLongerSharedUnknown[kind]}/>;
+            return <FormattedMessage {...messages.noLongerSharedUnknown[kind]} />;
         }
         return (
             <FormattedMessage
@@ -491,16 +496,22 @@ export function isAddMemberProps(v: unknown): v is AddMemberProps {
     return true;
 }
 
-export function renderSystemMessage(post: Post, currentTeamName: string, channel: Channel, hideGuestTags: boolean, isUserCanManageMembers?: boolean, isMilitaryTime?: boolean, timezone?: string, kind: ChannelKind = 'channel'): ReactNode {
+export function renderSystemMessage(
+    post: Post,
+    currentTeamName: string,
+    channel: Channel,
+    hideGuestTags: boolean,
+    isUserCanManageMembers?: boolean,
+    isMilitaryTime?: boolean,
+    timezone?: string,
+    kind: ChannelKind = 'channel',
+): ReactNode {
     const isEphemeral = isPostEphemeral(post);
     if (isEphemeral && post.props?.type === Posts.POST_TYPES.REMINDER) {
         return renderReminderACKMessage(post, currentTeamName, Boolean(isMilitaryTime), timezone);
     }
     if (isAddMemberProps(post.props?.add_channel_member)) {
-        if (channel && (channel.type === General.PRIVATE_CHANNEL || channel.type === General.OPEN_CHANNEL) &&
-            isUserCanManageMembers &&
-            isEphemeral
-        ) {
+        if (channel && (channel.type === General.PRIVATE_CHANNEL || channel.type === General.OPEN_CHANNEL) && isUserCanManageMembers && isEphemeral) {
             const addMemberProps = post.props.add_channel_member;
             return (
                 <PostAddChannelMember
@@ -534,9 +545,7 @@ export function renderSystemMessage(post: Post, currentTeamName: string, channel
         // This is rendered via a separate component instead of registering in
         // systemMessageRenderers because we need to format a list with keeping i18n support
         // which cannot be done outside a react component.
-        return (
-            <GMConversionMessage post={post}/>
-        );
+        return <GMConversionMessage post={post} />;
     }
 
     return null;
@@ -555,7 +564,8 @@ function renderReminderACKMessage(post: Post, currentTeamName: string, isMilitar
             value={localTime}
             hour12={!isMilitaryTime}
             timeZone={timezone}
-        />);
+        />
+    );
     const reminderDate = (
         <FormattedDate
             value={localTime}
@@ -563,7 +573,8 @@ function renderReminderACKMessage(post: Post, currentTeamName: string, isMilitar
             month='short'
             year='numeric'
             timeZone={timezone}
-        />);
+        />
+    );
     return (
         <FormattedMessage
             id={'post.reminder.acknowledgement'}
@@ -669,36 +680,84 @@ const messages = {
         board: defineMessage({id: 'api.channel.remove_member.removed.board', defaultMessage: '{removedUsername} was removed from the board'}),
     },
     headerUpdatedFrom: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from', defaultMessage: '{username} updated the channel header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
+        channel: defineMessage({
+            id: 'api.channel.post_update_channel_header_message_and_forget.updated_from',
+            defaultMessage: '{username} updated the channel header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}',
+        }),
+        board: defineMessage({
+            id: 'api.channel.post_update_channel_header_message_and_forget.updated_from.board',
+            defaultMessage: '{username} updated the board header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}',
+        }),
     },
     headerUpdatedTo: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to', defaultMessage: '{username} updated the channel header to: {new}'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to.board', defaultMessage: '{username} updated the board header to: {new}'}),
+        channel: defineMessage({
+            id: 'api.channel.post_update_channel_header_message_and_forget.updated_to',
+            defaultMessage: '{username} updated the channel header to: {new}',
+        }),
+        board: defineMessage({
+            id: 'api.channel.post_update_channel_header_message_and_forget.updated_to.board',
+            defaultMessage: '{username} updated the board header to: {new}',
+        }),
     },
     headerRemoved: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.removed', defaultMessage: '{username} removed the channel header (was: {old})'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.removed.board', defaultMessage: '{username} removed the board header (was: {old})'}),
+        channel: defineMessage({
+            id: 'api.channel.post_update_channel_header_message_and_forget.removed',
+            defaultMessage: '{username} removed the channel header (was: {old})',
+        }),
+        board: defineMessage({
+            id: 'api.channel.post_update_channel_header_message_and_forget.removed.board',
+            defaultMessage: '{username} removed the board header (was: {old})',
+        }),
     },
     displayNameUpdated: {
-        channel: defineMessage({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from', defaultMessage: '{username} updated the channel display name from: {old} to: {new}'}),
-        board: defineMessage({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board display name from: {old} to: {new}'}),
+        channel: defineMessage({
+            id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from',
+            defaultMessage: '{username} updated the channel display name from: {old} to: {new}',
+        }),
+        board: defineMessage({
+            id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from.board',
+            defaultMessage: '{username} updated the board display name from: {old} to: {new}',
+        }),
     },
     convertedToPrivate: {
-        channel: defineMessage({id: 'api.channel.post_convert_channel_to_private.updated_from', defaultMessage: '{username} converted the channel from public to private'}),
-        board: defineMessage({id: 'api.channel.post_convert_channel_to_private.updated_from.board', defaultMessage: '{username} converted the board from public to private'}),
+        channel: defineMessage({
+            id: 'api.channel.post_convert_channel_to_private.updated_from',
+            defaultMessage: '{username} converted the channel from public to private',
+        }),
+        board: defineMessage({
+            id: 'api.channel.post_convert_channel_to_private.updated_from.board',
+            defaultMessage: '{username} converted the board from public to private',
+        }),
     },
     purposeUpdatedFrom: {
-        channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_from', defaultMessage: '{username} updated the channel purpose from: {old} to: {new}'}),
-        board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_from.board', defaultMessage: '{username} updated the board purpose from: {old} to: {new}'}),
+        channel: defineMessage({
+            id: 'app.channel.post_update_channel_purpose_message.updated_from',
+            defaultMessage: '{username} updated the channel purpose from: {old} to: {new}',
+        }),
+        board: defineMessage({
+            id: 'app.channel.post_update_channel_purpose_message.updated_from.board',
+            defaultMessage: '{username} updated the board purpose from: {old} to: {new}',
+        }),
     },
     purposeUpdatedTo: {
-        channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_to', defaultMessage: '{username} updated the channel purpose to: {new}'}),
-        board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_to.board', defaultMessage: '{username} updated the board purpose to: {new}'}),
+        channel: defineMessage({
+            id: 'app.channel.post_update_channel_purpose_message.updated_to',
+            defaultMessage: '{username} updated the channel purpose to: {new}',
+        }),
+        board: defineMessage({
+            id: 'app.channel.post_update_channel_purpose_message.updated_to.board',
+            defaultMessage: '{username} updated the board purpose to: {new}',
+        }),
     },
     purposeRemoved: {
-        channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.removed', defaultMessage: '{username} removed the channel purpose (was: {old})'}),
-        board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.removed.board', defaultMessage: '{username} removed the board purpose (was: {old})'}),
+        channel: defineMessage({
+            id: 'app.channel.post_update_channel_purpose_message.removed',
+            defaultMessage: '{username} removed the channel purpose (was: {old})',
+        }),
+        board: defineMessage({
+            id: 'app.channel.post_update_channel_purpose_message.removed.board',
+            defaultMessage: '{username} removed the board purpose (was: {old})',
+        }),
     },
     archived: {
         channel: defineMessage({id: 'api.channel.delete_channel.archived', defaultMessage: '{username} archived the channel.'}),
@@ -709,24 +768,48 @@ const messages = {
         board: defineMessage({id: 'api.channel.restore_channel.unarchived.board', defaultMessage: '{username} unarchived the board.'}),
     },
     autoTranslationEnabled: {
-        channel: defineMessage({id: 'api.channel.auto_translation_change.message.enabled', defaultMessage: '{username} enabled Auto-translation for this channel. All new messages will appear in your preferred language.'}),
-        board: defineMessage({id: 'api.channel.auto_translation_change.message.enabled.board', defaultMessage: '{username} enabled Auto-translation for this board. All new messages will appear in your preferred language.'}),
+        channel: defineMessage({
+            id: 'api.channel.auto_translation_change.message.enabled',
+            defaultMessage: '{username} enabled Auto-translation for this channel. All new messages will appear in your preferred language.',
+        }),
+        board: defineMessage({
+            id: 'api.channel.auto_translation_change.message.enabled.board',
+            defaultMessage: '{username} enabled Auto-translation for this board. All new messages will appear in your preferred language.',
+        }),
     },
     autoTranslationDisabled: {
-        channel: defineMessage({id: 'api.channel.auto_translation_change.message.disabled', defaultMessage: '{username} disabled Auto-translation for this channel. All messages will appear in the original language.'}),
-        board: defineMessage({id: 'api.channel.auto_translation_change.message.disabled.board', defaultMessage: '{username} disabled Auto-translation for this board. All messages will appear in the original language.'}),
+        channel: defineMessage({
+            id: 'api.channel.auto_translation_change.message.disabled',
+            defaultMessage: '{username} disabled Auto-translation for this channel. All messages will appear in the original language.',
+        }),
+        board: defineMessage({
+            id: 'api.channel.auto_translation_change.message.disabled.board',
+            defaultMessage: '{username} disabled Auto-translation for this board. All messages will appear in the original language.',
+        }),
     },
     nowShared: {
         channel: defineMessage({id: 'shared_channel.system_message.now_shared', defaultMessage: 'This channel is now shared with {workspaceName}.'}),
         board: defineMessage({id: 'shared_channel.system_message.now_shared.board', defaultMessage: 'This board is now shared with {workspaceName}.'}),
     },
     noLongerSharedUnknown: {
-        channel: defineMessage({id: 'shared_channel.system_message.no_longer_shared_unknown', defaultMessage: 'This channel is no longer shared with another workspace.'}),
-        board: defineMessage({id: 'shared_channel.system_message.no_longer_shared_unknown.board', defaultMessage: 'This board is no longer shared with another workspace.'}),
+        channel: defineMessage({
+            id: 'shared_channel.system_message.no_longer_shared_unknown',
+            defaultMessage: 'This channel is no longer shared with another workspace.',
+        }),
+        board: defineMessage({
+            id: 'shared_channel.system_message.no_longer_shared_unknown.board',
+            defaultMessage: 'This board is no longer shared with another workspace.',
+        }),
     },
     noLongerShared: {
-        channel: defineMessage({id: 'shared_channel.system_message.no_longer_shared', defaultMessage: 'This channel is no longer shared with {workspaceName}.'}),
-        board: defineMessage({id: 'shared_channel.system_message.no_longer_shared.board', defaultMessage: 'This board is no longer shared with {workspaceName}.'}),
+        channel: defineMessage({
+            id: 'shared_channel.system_message.no_longer_shared',
+            defaultMessage: 'This channel is no longer shared with {workspaceName}.',
+        }),
+        board: defineMessage({
+            id: 'shared_channel.system_message.no_longer_shared.board',
+            defaultMessage: 'This board is no longer shared with {workspaceName}.',
+        }),
     },
 } satisfies Record<string, KindMessages>;
 /* eslint-enable formatjs/enforce-placeholders */

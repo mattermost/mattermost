@@ -109,7 +109,7 @@ const fieldNameMessages = defineMessages({
     },
     actor_comment: {
         id: 'property_card.field.actor_comment.label',
-        defaultMessage: 'Reviewer\'s comment',
+        defaultMessage: "Reviewer's comment",
     },
 });
 
@@ -131,40 +131,45 @@ type Props = {
     footer?: React.ReactNode;
 };
 
-export default function PropertiesCardView({title, propertyFields, fieldOrder, shortModeFieldOrder, propertyValues, mode, actionRows, metadata, footer}: Props) {
+export default function PropertiesCardView({
+    title,
+    propertyFields,
+    fieldOrder,
+    shortModeFieldOrder,
+    propertyValues,
+    mode,
+    actionRows,
+    metadata,
+    footer,
+}: Props) {
     const orderedRows = useMemo<OrderedRow[]>(() => {
-        const hasRequiredData =
-            Object.keys(propertyFields).length > 0 &&
-            fieldOrder.length > 0 &&
-            propertyValues.length > 0;
+        const hasRequiredData = Object.keys(propertyFields).length > 0 && fieldOrder.length > 0 && propertyValues.length > 0;
 
         if (!hasRequiredData) {
             return [];
         }
 
         // Create lookup map for efficient value retrieval
-        const valuesByFieldId = new Map(
-            propertyValues.map((value) => [value.field_id, value]),
-        );
+        const valuesByFieldId = new Map(propertyValues.map((value) => [value.field_id, value]));
 
         // Determine which field order to use
         const currentFieldOrder = mode === 'short' ? shortModeFieldOrder : fieldOrder;
 
         // Build ordered rows, filtering out incomplete entries
-        return currentFieldOrder.
-            map((fieldName) => {
+        return currentFieldOrder
+            .map((fieldName) => {
                 const field = propertyFields[fieldName];
                 const value = field ? valuesByFieldId.get(field.id) : undefined;
 
                 const allowEmptyValue = field?.attrs?.editable;
 
                 return field && (value || allowEmptyValue) ? {field, value} : null;
-            }).
-            filter((row): row is OrderedRow => row !== null);
+            })
+            .filter((row): row is OrderedRow => row !== null);
     }, [fieldOrder, mode, propertyFields, propertyValues, shortModeFieldOrder]);
 
     const actionRowsMemo = useMemo(() => {
-        return actionRows?.map(({label, content, testId}, idx) => (
+        return actionRows?.map(({label, content, testId}, idx) =>
             content ? (
                 <div
                     // eslint-disable-next-line react/no-array-index-key
@@ -175,8 +180,8 @@ export default function PropertiesCardView({title, propertyFields, fieldOrder, s
                     <div className='field'>{label}</div>
                     <div className='value'>{content}</div>
                 </div>
-            ) : null
-        ));
+            ) : null,
+        );
     }, [actionRows]);
 
     return (
@@ -192,38 +197,36 @@ export default function PropertiesCardView({title, propertyFields, fieldOrder, s
             </div>
 
             <div className='PropertyCardView_fields'>
-                {
-                    orderedRows.map(({field, value}) => {
-                        const translation = fieldNameMessages[field.name as keyof typeof fieldNameMessages];
+                {orderedRows.map(({field, value}) => {
+                    const translation = fieldNameMessages[field.name as keyof typeof fieldNameMessages];
 
-                        return (
+                    return (
+                        <div
+                            key={field.id}
+                            className='row'
+                            data-testid='property-card-row'
+                            data-field-name={field.name}
+                        >
                             <div
-                                key={field.id}
-                                className='row'
-                                data-testid='property-card-row'
-                                data-field-name={field.name}
+                                className='field'
+                                data-testid='property-card-field-label'
                             >
-                                <div
-                                    className='field'
-                                    data-testid='property-card-field-label'
-                                >
-                                    {translation ? <FormattedMessage {...translation}/> : field.name}
-                                </div>
-
-                                <div
-                                    className='value'
-                                    data-testid='property-card-field-value'
-                                >
-                                    <PropertyValueRenderer
-                                        field={field}
-                                        value={value}
-                                        metadata={metadata ? metadata[field.name] : undefined}
-                                    />
-                                </div>
+                                {translation ? <FormattedMessage {...translation} /> : field.name}
                             </div>
-                        );
-                    })
-                }
+
+                            <div
+                                className='value'
+                                data-testid='property-card-field-value'
+                            >
+                                <PropertyValueRenderer
+                                    field={field}
+                                    value={value}
+                                    metadata={metadata ? metadata[field.name] : undefined}
+                                />
+                            </div>
+                        </div>
+                    );
+                })}
 
                 {mode === 'full' && actionRowsMemo}
                 {footer}

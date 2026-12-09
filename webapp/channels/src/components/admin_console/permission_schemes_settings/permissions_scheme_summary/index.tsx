@@ -26,9 +26,12 @@ function makeMapStateToProps() {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            deleteScheme,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                deleteScheme,
+            },
+            dispatch,
+        ),
     };
 }
 

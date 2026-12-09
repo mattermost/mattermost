@@ -33,7 +33,8 @@ describe('components/ChannelHeaderMenu/MenuItems/Notification', () => {
                     channel={channel}
                     user={user}
                 />
-            </WithTestMenuContext>, {},
+            </WithTestMenuContext>,
+            {},
         );
 
         const menuItemMG = screen.getByText('Notification Preferences');

@@ -16,7 +16,7 @@ jest.mock('mattermost-redux/selectors/entities/shared_channels', () => ({
 }));
 
 jest.mock('components/shared_channel_indicator', () => {
-    return jest.fn(() => <i data-testid='SharedChannelIcon'/>);
+    return jest.fn(() => <i data-testid='SharedChannelIcon' />);
 });
 
 describe('admin_console/team_channel_settings/channel/list/AdminChannelSharedIndicator', () => {
@@ -29,7 +29,7 @@ describe('admin_console/team_channel_settings/channel/list/AdminChannelSharedInd
         const {fetchChannelRemotes} = require('mattermost-redux/actions/shared_channels');
         getRemoteNamesForChannel.mockReturnValue([]);
 
-        renderWithContext(<AdminChannelSharedIndicator channelId='channel-1'/>);
+        renderWithContext(<AdminChannelSharedIndicator channelId='channel-1' />);
 
         expect(fetchChannelRemotes).toHaveBeenCalledTimes(1);
         expect(fetchChannelRemotes).toHaveBeenCalledWith('channel-1');
@@ -40,7 +40,7 @@ describe('admin_console/team_channel_settings/channel/list/AdminChannelSharedInd
         const {fetchChannelRemotes} = require('mattermost-redux/actions/shared_channels');
         getRemoteNamesForChannel.mockReturnValue(['Org A', 'Org B']);
 
-        renderWithContext(<AdminChannelSharedIndicator channelId='channel-1'/>);
+        renderWithContext(<AdminChannelSharedIndicator channelId='channel-1' />);
 
         expect(fetchChannelRemotes).not.toHaveBeenCalled();
     });
@@ -50,7 +50,7 @@ describe('admin_console/team_channel_settings/channel/list/AdminChannelSharedInd
         const SharedChannelIndicator = require('components/shared_channel_indicator');
         getRemoteNamesForChannel.mockReturnValue(['Org A', 'Org B']);
 
-        renderWithContext(<AdminChannelSharedIndicator channelId='channel-1'/>);
+        renderWithContext(<AdminChannelSharedIndicator channelId='channel-1' />);
 
         const props = SharedChannelIndicator.mock.calls[0][0];
         expect(props.remoteNames).toEqual(['Org A', 'Org B']);

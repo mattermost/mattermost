@@ -90,7 +90,7 @@ export default class RhsCard extends React.Component<Props, State> {
 
     render() {
         if (this.props.selected == null) {
-            return (<div/>);
+            return <div />;
         }
 
         const {selected, pluginPostCardTypes, teamUrl} = this.props;
@@ -100,7 +100,7 @@ export default class RhsCard extends React.Component<Props, State> {
             const PluginComponent = pluginPostCardTypes[postType].component;
             content = (
                 <PluggableErrorBoundary pluginId={pluginPostCardTypes[postType].pluginId}>
-                    <PluginComponent post={selected}/>
+                    <PluginComponent post={selected} />
                 </PluggableErrorBoundary>
             );
         }
@@ -109,7 +109,7 @@ export default class RhsCard extends React.Component<Props, State> {
             const message = ensureString(selected.props?.card);
             content = (
                 <div className='info-card'>
-                    <Markdown message={message}/>
+                    <Markdown message={message} />
                 </div>
             );
         }
@@ -142,7 +142,7 @@ export default class RhsCard extends React.Component<Props, State> {
 
         return (
             <div className='sidebar-right__body sidebar-right__card'>
-                <RhsCardHeader previousRhsState={this.props.previousRhsState}/>
+                <RhsCardHeader previousRhsState={this.props.previousRhsState} />
                 <Scrollbars onScroll={this.handleScroll}>
                     <div className='post-right__scroll'>
                         {content}

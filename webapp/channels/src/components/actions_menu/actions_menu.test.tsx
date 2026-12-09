@@ -84,9 +84,7 @@ describe('components/actions_menu/ActionsMenu', () => {
     });
 
     test('sysadmin - should have divider when plugin menu item exists', () => {
-        const {container, rerender} = renderWithContext(
-            <ActionsMenu {...baseProps}/>,
-        );
+        const {container, rerender} = renderWithContext(<ActionsMenu {...baseProps} />);
         expect(container.querySelector('#divider_post_post_id_1_marketplace')).toBeNull();
 
         rerender(
@@ -100,9 +98,7 @@ describe('components/actions_menu/ActionsMenu', () => {
     });
 
     test('sysadmin - should have divider when pluggable menu item exists', () => {
-        const {container, rerender} = renderWithContext(
-            <ActionsMenu {...baseProps}/>,
-        );
+        const {container, rerender} = renderWithContext(<ActionsMenu {...baseProps} />);
         expect(container.querySelector('#divider_post_post_id_1_marketplace')).toBeNull();
 
         rerender(
@@ -143,13 +139,15 @@ describe('components/actions_menu/ActionsMenu', () => {
         jest.mocked(isMobile).mockReturnValue(true);
 
         const action = jest.fn();
-        const pluginMenuItems: PostDropdownMenuAction[] = [{
-            id: 'the_component_id',
-            pluginId: 'playbooks',
-            text: 'Run playbook',
-            action,
-            filter: jest.fn(() => true),
-        }];
+        const pluginMenuItems: PostDropdownMenuAction[] = [
+            {
+                id: 'the_component_id',
+                pluginId: 'playbooks',
+                text: 'Run playbook',
+                action,
+                filter: jest.fn(() => true),
+            },
+        ];
 
         renderWithContext(
             <ActionsMenu
@@ -161,8 +159,7 @@ describe('components/actions_menu/ActionsMenu', () => {
         );
 
         const portal = document.body.querySelector('.post-actions-menu-mobile');
-        const item = [...(portal?.querySelectorAll('button, a') ?? [])].
-            find((el) => el.textContent === 'Run playbook');
+        const item = [...(portal?.querySelectorAll('button, a') ?? [])].find((el) => el.textContent === 'Run playbook');
         expect(item).toBeDefined();
 
         fireEvent.click(item as Element);

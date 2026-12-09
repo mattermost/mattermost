@@ -41,7 +41,7 @@ function Remove(props: any) {
             {...innerProps}
             onClick={props.onClick}
         >
-            {children || <CloseCircleSolidIcon/>}
+            {children || <CloseCircleSolidIcon />}
         </div>
     );
 }
@@ -102,15 +102,14 @@ function BaseUserProfilePill({data, innerProps, selectProps, removeProps}: Props
 
                 {userDisplayName}
 
-                {
-                    removeProps &&
+                {removeProps && (
                     <Remove
                         data={data}
                         innerProps={innerProps}
                         selectProps={selectProps}
                         {...removeProps}
                     />
-                }
+                )}
             </div>
         );
     }
@@ -127,15 +126,14 @@ function BaseUserProfilePill({data, innerProps, selectProps, removeProps}: Props
                     variant='team'
                     displayMode='chip'
                 />
-                {
-                    removeProps &&
+                {removeProps && (
                     <Remove
                         data={data}
                         innerProps={innerProps}
                         selectProps={selectProps}
                         {...removeProps}
                     />
-                }
+                )}
             </div>
         );
     }
@@ -152,15 +150,14 @@ function BaseUserProfilePill({data, innerProps, selectProps, removeProps}: Props
                 variant='group'
                 displayMode='chip'
             />
-            {
-                removeProps &&
+            {removeProps && (
                 <Remove
                     data={data}
                     innerProps={innerProps}
                     selectProps={selectProps}
                     {...removeProps}
                 />
-            }
+            )}
         </div>
     );
 }

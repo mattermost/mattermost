@@ -65,7 +65,7 @@ export const AutomaticChecksSwitch = ({checked, saving, disabledReason, onChange
                     id={descriptionId}
                     className='sr-only'
                 >
-                    <FormattedMessage {...description}/>
+                    <FormattedMessage {...description} />
                 </span>
             </span>
         </WithTooltip>

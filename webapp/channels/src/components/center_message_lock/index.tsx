@@ -47,20 +47,18 @@ export default function CenterMessageLock() {
         },
     );
 
-    return (<div className='CenterMessageLock'>
-        <div className='CenterMessageLock__left'>
-            <EyeOffOutlineIcon
-                size={16}
-                color={'rgba(var(--center-channel-color-rgb), 0.75)'}
-            />
-        </div>
-        <div className='CenterMessageLock__right'>
-            <div className='CenterMessageLock__title'>
-                {title}
+    return (
+        <div className='CenterMessageLock'>
+            <div className='CenterMessageLock__left'>
+                <EyeOffOutlineIcon
+                    size={16}
+                    color={'rgba(var(--center-channel-color-rgb), 0.75)'}
+                />
             </div>
-            <div className='CenterMessageLock__description'>
-                {description}
+            <div className='CenterMessageLock__right'>
+                <div className='CenterMessageLock__title'>{title}</div>
+                <div className='CenterMessageLock__description'>{description}</div>
             </div>
         </div>
-    </div>);
+    );
 }

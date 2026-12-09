@@ -22,7 +22,12 @@ import {
 import {getChannelBanner} from 'mattermost-redux/selectors/entities/channels';
 import {getFeatureFlagValue, getLicense, isChannelAttributesRequiredEnabled} from 'mattermost-redux/selectors/entities/general';
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
-import {getChannelAttributeFields, getChannelBannerFields, getPropertyValueForTargetField, makeGetResolvedChannelAttributes} from 'mattermost-redux/selectors/entities/properties';
+import {
+    getChannelAttributeFields,
+    getChannelBannerFields,
+    getPropertyValueForTargetField,
+    makeGetResolvedChannelAttributes,
+} from 'mattermost-redux/selectors/entities/properties';
 import {isPropertyFieldRequired} from 'mattermost-redux/utils/property_utils';
 
 import {CLASSIFICATIONS_CHANNEL_FIELD_NAME, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE} from 'components/admin_console/classification_markings/utils';
@@ -171,21 +176,17 @@ export default function useChannelClassificationBanner(channelId: string): Chann
         if (!attributesEnabled || !hasAdvancedLicense || channelFields.length > 0) {
             return;
         }
-        dispatch(fetchPropertyFields(
-            ACCESS_CONTROL_PROPERTY_GROUP,
-            CHANNEL_OBJECT_TYPE,
-            {targetType: SYSTEM_TARGET_TYPE, targetId: SYSTEM_TARGET_ID},
-        )).catch(() => {});
+        dispatch(fetchPropertyFields(ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, {targetType: SYSTEM_TARGET_TYPE, targetId: SYSTEM_TARGET_ID})).catch(
+            () => {},
+        );
     }, [attributesEnabled, hasAdvancedLicense, channelFields.length, dispatch]);
 
     // Returns every access_control value on the channel, so this also feeds the
     // header chips and Channel Info — hence firing with Classification Markings off.
     // Not gated on fields having loaded: that would deadlock a surface where
     // nothing else loads them.
-    const shouldLoadValues = Boolean(channelId) && (
-        (classification.available && Boolean(classification.channelField)) ||
-        (attributesEnabled && hasAdvancedLicense)
-    );
+    const shouldLoadValues =
+        Boolean(channelId) && ((classification.available && Boolean(classification.channelField)) || (attributesEnabled && hasAdvancedLicense));
 
     useEffect(() => {
         if (!shouldLoadValues) {
@@ -193,20 +194,18 @@ export default function useChannelClassificationBanner(channelId: string): Chann
         }
 
         if (!hasAllDesignatedValues) {
-            Client4.getPropertyValues(
-                ACCESS_CONTROL_PROPERTY_GROUP,
-                CLASSIFICATIONS_CHANNEL_OBJECT_TYPE,
-                channelId,
-            ).then((values) => {
-                if (values && values.length > 0) {
-                    dispatch({
-                        type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
-                        data: {values},
-                    });
-                }
-            }).catch(() => {
-                // Silently ignore - channel may not have a classification set
-            });
+            Client4.getPropertyValues(ACCESS_CONTROL_PROPERTY_GROUP, CLASSIFICATIONS_CHANNEL_OBJECT_TYPE, channelId)
+                .then((values) => {
+                    if (values && values.length > 0) {
+                        dispatch({
+                            type: PropertyTypes.RECEIVED_PROPERTY_VALUES,
+                            data: {values},
+                        });
+                    }
+                })
+                .catch(() => {
+                    // Silently ignore - channel may not have a classification set
+                });
         }
     }, [channelId, shouldLoadValues, hasAllDesignatedValues, dispatch]);
 
@@ -236,9 +235,9 @@ export default function useChannelClassificationBanner(channelId: string): Chann
                 return {...noBanner, classificationIsBannerDesignated};
             }
 
-            const contributions = designatedFields.
-                map((field) => namedAttributes.find((resolved) => resolved.field.id === field.id)).
-                filter((resolved): resolved is ResolvedChannelAttribute => {
+            const contributions = designatedFields
+                .map((field) => namedAttributes.find((resolved) => resolved.field.id === field.id))
+                .filter((resolved): resolved is ResolvedChannelAttribute => {
                     if (!resolved || resolved.displayValue === '') {
                         return false;
                     }
@@ -282,8 +281,8 @@ export default function useChannelClassificationBanner(channelId: string): Chann
             // contributing attribute can otherwise speak for the banner.
             const classificationContribution = contributions.find((resolved) => resolved.field.name === CLASSIFICATIONS_CHANNEL_FIELD_NAME);
             const classificationColor = classificationContribution?.option?.color;
-            const classificationInBanner = Boolean(classificationColor) &&
-                (!authoredText || hasAttributeToken(authoredText, CLASSIFICATIONS_CHANNEL_FIELD_NAME));
+            const classificationInBanner =
+                Boolean(classificationColor) && (!authoredText || hasAttributeToken(authoredText, CLASSIFICATIONS_CHANNEL_FIELD_NAME));
 
             let backgroundColor: string;
             let classificationId: string | undefined;
@@ -294,7 +293,7 @@ export default function useChannelClassificationBanner(channelId: string): Chann
                 const colorContributions = contributions.filter((resolved) => resolved !== classificationContribution);
                 const authoredColor = channelBannerInfo?.background_color;
                 backgroundColor = authoredColor || (colorContributions.length === 1 ? colorContributions[0].option?.color : undefined) || DEFAULT_BANNER_COLOR;
-                classificationId = contributions.length === 1 ? contributions[0].value?.value as string | undefined : undefined;
+                classificationId = contributions.length === 1 ? (contributions[0].value?.value as string | undefined) : undefined;
             }
 
             return {

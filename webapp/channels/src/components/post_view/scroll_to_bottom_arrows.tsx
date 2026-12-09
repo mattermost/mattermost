@@ -25,7 +25,7 @@ const ScrollToBottomArrows = ({isScrolling, atBottom, onClick}: Props) => {
             })}
             onClick={onClick}
         >
-            <ScrollToBottomIcon/>
+            <ScrollToBottomIcon />
         </div>
     );
 };

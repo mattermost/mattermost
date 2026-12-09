@@ -36,18 +36,12 @@ const GuestPermissionsTree = ({license, onToggle, readOnly, scope, selectRow, pa
             {
                 id: 'guest_' + Permissions.CREATE_POST,
                 combined: true,
-                permissions: [
-                    Permissions.CREATE_POST,
-                    Permissions.UPLOAD_FILE,
-                ],
+                permissions: [Permissions.CREATE_POST, Permissions.UPLOAD_FILE],
             },
             {
                 id: 'guest_reactions',
                 combined: true,
-                permissions: [
-                    Permissions.ADD_REACTION,
-                    Permissions.REMOVE_REACTION,
-                ],
+                permissions: [Permissions.ADD_REACTION, Permissions.REMOVE_REACTION],
             },
             Permissions.USE_CHANNEL_MENTIONS,
         ];
@@ -55,7 +49,7 @@ const GuestPermissionsTree = ({license, onToggle, readOnly, scope, selectRow, pa
             defaultPermissions.push(Permissions.USE_GROUP_MENTIONS);
         }
         return defaultPermissions.map((permission) => {
-            if (typeof (permission) === 'string') {
+            if (typeof permission === 'string') {
                 return {
                     id: `guest_${permission}`,
                     combined: true,
@@ -74,12 +68,15 @@ const GuestPermissionsTree = ({license, onToggle, readOnly, scope, selectRow, pa
     const closePostTimeLimitModal = useCallback(() => {
         setEditTimeLimitModalIsVisible(false);
     }, []);
-    const toggleGroup = useCallback((ids: string[]) => {
-        if (readOnly) {
-            return;
-        }
-        onToggle(role.name!, ids);
-    }, [onToggle, readOnly, role.name]);
+    const toggleGroup = useCallback(
+        (ids: string[]) => {
+            if (readOnly) {
+                return;
+            }
+            onToggle(role.name!, ids);
+        },
+        [onToggle, readOnly, role.name],
+    );
 
     const ADDITIONAL_VALUES = useMemo(() => {
         return {

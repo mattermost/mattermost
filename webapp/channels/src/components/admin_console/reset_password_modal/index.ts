@@ -22,9 +22,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            updateUserPassword,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateUserPassword,
+            },
+            dispatch,
+        ),
     };
 }
 

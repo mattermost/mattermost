@@ -23,11 +23,14 @@ export default function useAdminConfigSync() {
         dispatch(getConfig());
     }, [dispatch]);
 
-    const handleWebSocketMessage = useCallback((msg: WebSocketMessage) => {
-        if (msg.event === WebSocketEvents.ConfigChanged) {
-            refetch();
-        }
-    }, [refetch]);
+    const handleWebSocketMessage = useCallback(
+        (msg: WebSocketMessage) => {
+            if (msg.event === WebSocketEvents.ConfigChanged) {
+                refetch();
+            }
+        },
+        [refetch],
+    );
 
     useWebSocket({handler: handleWebSocketMessage});
 

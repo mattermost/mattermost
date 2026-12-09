@@ -40,28 +40,24 @@ export function useGrantConfirm(): (req: GrantConfirmRequest) => Promise<boolean
                 }
             };
 
-            dispatch(openModal({
-                modalId: ModalIdentifiers.GRAPH_GRANT_CONFIRM,
-                dialogType: AttributeGraphGrantConfirmModal,
-                dialogProps: {
-                    parentName: req.parentName,
-                    childName: req.childName,
-                    onConfirm: () => settle(true),
-                    onCancel: () => settle(false),
-                    onExited: () => settle(false),
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.GRAPH_GRANT_CONFIRM,
+                    dialogType: AttributeGraphGrantConfirmModal,
+                    dialogProps: {
+                        parentName: req.parentName,
+                        childName: req.childName,
+                        onConfirm: () => settle(true),
+                        onCancel: () => settle(false),
+                        onExited: () => settle(false),
+                    },
+                }),
+            );
         });
     };
 }
 
-function AttributeGraphGrantConfirmModal({
-    parentName,
-    childName,
-    onConfirm,
-    onCancel,
-    onExited,
-}: Props) {
+function AttributeGraphGrantConfirmModal({parentName, childName, onConfirm, onCancel, onExited}: Props) {
     const {formatMessage} = useIntl();
 
     return (

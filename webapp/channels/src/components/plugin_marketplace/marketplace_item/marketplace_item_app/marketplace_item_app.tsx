@@ -28,7 +28,7 @@ export type MarketplaceItemAppProps = {
     };
 };
 
-export default class MarketplaceItemApp extends React.PureComponent <MarketplaceItemAppProps> {
+export default class MarketplaceItemApp extends React.PureComponent<MarketplaceItemAppProps> {
     onInstall = (): void => {
         this.props.actions.installApp(this.props.id).then((res) => {
             if (res) {

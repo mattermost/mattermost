@@ -15,9 +15,9 @@ import {useInstalledPluginIds} from 'components/common/hooks/use_field_orphaned'
 
 import type {GlobalState} from 'types/store';
 
-import './attribute_plugin_source.scss';
-
 import {useOwnersLabel} from '../use_owners_label';
+
+import './attribute_plugin_source.scss';
 
 type Props = {
     owners: PropertyFieldOwner[];
@@ -63,17 +63,18 @@ function AttributeOwnersSource({owners, pluginInventoryLoaded}: Props): JSX.Elem
                     size={16}
                     aria-hidden={true}
                 />
-                <span data-testid='attributeOwnersSourceManagedBy'>
-                    {formatMessage(messages.managedBy, {owners: scopedOwnersLabel})}
-                </span>
-                {pluginInventoryLoaded && owners.map((owner) => (
-                    owner.type === 'plugin' && installedPluginIds.has(owner.id) && (
-                        <OwnerSettingsLink
-                            key={owner.id}
-                            pluginId={owner.id}
-                        />
-                    )
-                ))}
+                <span data-testid='attributeOwnersSourceManagedBy'>{formatMessage(messages.managedBy, {owners: scopedOwnersLabel})}</span>
+                {pluginInventoryLoaded &&
+                    owners.map(
+                        (owner) =>
+                            owner.type === 'plugin' &&
+                            installedPluginIds.has(owner.id) && (
+                                <OwnerSettingsLink
+                                    key={owner.id}
+                                    pluginId={owner.id}
+                                />
+                            ),
+                    )}
             </div>
             <p
                 className='AttributePluginSource__helperText'
@@ -98,6 +99,7 @@ const messages = defineMessages({
     },
     helperText: {
         id: 'admin.global_attributes.attribute_details.owners_source.helper_text',
-        defaultMessage: 'Values for users are set by {owners}. Unique name and type are locked; display name, options, and Profile display can still be changed here.',
+        defaultMessage:
+            'Values for users are set by {owners}. Unique name and type are locked; display name, options, and Profile display can still be changed here.',
     },
 });

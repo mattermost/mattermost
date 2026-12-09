@@ -8,13 +8,7 @@ import type {Dispatch} from 'redux';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {searchGroupChannels} from 'mattermost-redux/actions/channels';
-import {
-    getProfiles,
-    getProfilesInTeam,
-    getTotalUsersStats,
-    searchProfiles,
-    canUserDirectMessage,
-} from 'mattermost-redux/actions/users';
+import {getProfiles, getProfilesInTeam, getTotalUsersStats, searchProfiles, canUserDirectMessage} from 'mattermost-redux/actions/users';
 import {getConfig, getFeatureFlagValue} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {
@@ -91,19 +85,22 @@ export const makeMapStateToProps = () => {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getProfiles,
-            getProfilesInTeam,
-            loadProfilesMissingStatus,
-            getTotalUsersStats,
-            loadStatusesForProfilesList,
-            openDirectChannelToUserId,
-            openGroupChannelToUserIds,
-            searchProfiles,
-            searchGroupChannels,
-            setModalSearchTerm,
-            canUserDirectMessage,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getProfiles,
+                getProfilesInTeam,
+                loadProfilesMissingStatus,
+                getTotalUsersStats,
+                loadStatusesForProfilesList,
+                openDirectChannelToUserId,
+                openGroupChannelToUserIds,
+                searchProfiles,
+                searchGroupChannels,
+                setModalSearchTerm,
+                canUserDirectMessage,
+            },
+            dispatch,
+        ),
     };
 }
 

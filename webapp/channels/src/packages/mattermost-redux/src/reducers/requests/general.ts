@@ -15,13 +15,7 @@ function websocket(state: RequestStatusType = initialRequestState(), action: Any
         return initialRequestState();
     }
 
-    return handleRequest(
-        GeneralTypes.WEBSOCKET_REQUEST,
-        GeneralTypes.WEBSOCKET_SUCCESS,
-        GeneralTypes.WEBSOCKET_FAILURE,
-        state,
-        action,
-    );
+    return handleRequest(GeneralTypes.WEBSOCKET_REQUEST, GeneralTypes.WEBSOCKET_SUCCESS, GeneralTypes.WEBSOCKET_FAILURE, state, action);
 }
 
 export default combineReducers({

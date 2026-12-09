@@ -33,23 +33,14 @@ export function getFileType(file: FileInfo): string {
     }
 
     const fileExt = file.extension.toLowerCase();
-    const fileTypes = [
-        'image',
-        'code',
-        'pdf',
-        'video',
-        'audio',
-        'spreadsheet',
-        'text',
-        'word',
-        'presentation',
-        'patch',
-    ];
-    return fileTypes.find((fileType) => {
-        const constForFileTypeExtList = `${fileType}_types`.toUpperCase();
-        const fileTypeExts = Files[constForFileTypeExtList];
-        return fileTypeExts.indexOf(fileExt) > -1;
-    }) || 'other';
+    const fileTypes = ['image', 'code', 'pdf', 'video', 'audio', 'spreadsheet', 'text', 'word', 'presentation', 'patch'];
+    return (
+        fileTypes.find((fileType) => {
+            const constForFileTypeExtList = `${fileType}_types`.toUpperCase();
+            const fileTypeExts = Files[constForFileTypeExtList];
+            return fileTypeExts.indexOf(fileExt) > -1;
+        }) || 'other'
+    );
 }
 
 export function getFileUrl(fileId: string): string {

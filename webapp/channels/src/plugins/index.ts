@@ -16,6 +16,11 @@ import {unregisterPluginTranslationsSource} from 'actions/views/root';
 import {unregisterAllPluginWebSocketEvents, unregisterPluginReconnectHandler} from 'actions/websocket_actions';
 import store from 'stores/redux_store';
 
+// Including the fullscreen modal css to make it available to the plugins
+// (without lazy loading). This should be removed in the future whenever we
+// have all plugins migrated to common components that can be reused there.
+import 'components/widgets/modals/full_screen_modal.scss';
+
 import PluginRegistry from 'plugins/registry';
 import {ActionTypes} from 'utils/constants';
 import {getSiteURL} from 'utils/url';
@@ -23,11 +28,6 @@ import {getSiteURL} from 'utils/url';
 import type {GlobalState, ActionFuncAsync} from 'types/store';
 
 import {logPluginLoadFailure, removeWebappPlugin} from './actions';
-
-// Including the fullscreen modal css to make it available to the plugins
-// (without lazy loading). This should be removed in the future whenever we
-// have all plugins migrated to common components that can be reused there.
-import 'components/widgets/modals/full_screen_modal.scss';
 
 const PLUGIN_LOAD_TIMEOUT_MS = 30000;
 
@@ -86,7 +86,7 @@ function registerPlugin(id: string, plugin: Plugin): void {
         listener();
     } else {
         // eslint-disable-next-line no-console
-        console.error('A plugin was registered, but no listener has been registered for it. It won\'t be loaded correctly.');
+        console.error("A plugin was registered, but no listener has been registered for it. It won't be loaded correctly.");
     }
 }
 window.registerPlugin = registerPlugin;
@@ -96,10 +96,7 @@ function arePluginsEnabled(state: GlobalState): boolean {
         return false;
     }
 
-    if (
-        isPerformanceDebuggingEnabled(state) &&
-        getBool(state, Preferences.CATEGORY_PERFORMANCE_DEBUGGING, Preferences.NAME_DISABLE_CLIENT_PLUGINS)
-    ) {
+    if (isPerformanceDebuggingEnabled(state) && getBool(state, Preferences.CATEGORY_PERFORMANCE_DEBUGGING, Preferences.NAME_DISABLE_CLIENT_PLUGINS)) {
         return false;
     }
 
@@ -122,11 +119,13 @@ export async function initializePlugins(): Promise<void> {
         return;
     }
 
-    await Promise.all(data.map(async (m: ClientPluginManifest) => {
-        return loadPlugin(m as PluginManifest).catch((loadErr: Error) => {
-            console.error(loadErr.message); //eslint-disable-line no-console
-        });
-    }));
+    await Promise.all(
+        data.map(async (m: ClientPluginManifest) => {
+            return loadPlugin(m as PluginManifest).catch((loadErr: Error) => {
+                console.error(loadErr.message); //eslint-disable-line no-console
+            });
+        }),
+    );
 }
 
 // lastFetchedForUserId records the user, or '' when logged out, whose session was used to last fetch
@@ -158,9 +157,7 @@ export function getPlugins(): ActionFuncAsync<ClientPluginManifest[]> {
 const loadedPlugins: {[key: string]: PluginManifest} = {};
 
 // describePlugin takes a manifest and spits out a string suitable for console.log messages.
-const describePlugin = (manifest: PluginManifest): string => (
-    'plugin ' + manifest.id + ', version ' + manifest.version
-);
+const describePlugin = (manifest: PluginManifest): string => 'plugin ' + manifest.id + ', version ' + manifest.version;
 
 // loadPlugin fetches the web app bundle described by the given manifest, waits for the bundle to
 // load, and then ensures the plugin has been initialized.
@@ -227,10 +224,7 @@ export function loadPlugin(manifest: PluginManifest): Promise<void> {
                 return;
             }
             try {
-                const registry = new PluginRegistry(
-                    manifest.id,
-                    () => script.isConnected && document.getElementById(script.id) === script,
-                );
+                const registry = new PluginRegistry(manifest.id, () => script.isConnected && document.getElementById(script.id) === script);
                 await window.plugins[manifest.id]?.initialize?.(registry, store);
             } catch (error) {
                 fail('initialization', new Error('Unable to initialize ' + describePlugin(manifest), {cause: error}));
@@ -334,9 +328,11 @@ export async function loadPluginsIfNecessary(): Promise<void> {
     Object.values(newManifests).forEach((newManifest: PluginManifest) => {
         const oldManifest = oldManifests[newManifest.id];
         if (!oldManifest || oldManifest.version !== newManifest.version) {
-            loads.push(loadPlugin(newManifest).catch((loadErr: Error) => {
-                console.error(loadErr.message); //eslint-disable-line no-console
-            }));
+            loads.push(
+                loadPlugin(newManifest).catch((loadErr: Error) => {
+                    console.error(loadErr.message); //eslint-disable-line no-console
+                }),
+            );
         }
     });
 

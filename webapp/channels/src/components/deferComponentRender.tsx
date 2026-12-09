@@ -17,7 +17,10 @@ type DeferredRenderWrapperState = {
  * Based on this Twitter built component
  * https://gist.github.com/paularmstrong/cc2ead7e2a0dec37d8b2096fc8d85759#file-defercomponentrender-js
  */
-export default function deferComponentRender<ComponentProps>(WrappedComponent: React.ComponentType<ComponentProps>, PreRenderComponent: React.ReactNode = null) {
+export default function deferComponentRender<ComponentProps>(
+    WrappedComponent: React.ComponentType<ComponentProps>,
+    PreRenderComponent: React.ReactNode = null,
+) {
     class DeferredRenderWrapper extends React.PureComponent<ComponentProps, DeferredRenderWrapperState> {
         mounted = false;
         constructor(props: ComponentProps) {
@@ -44,7 +47,7 @@ export default function deferComponentRender<ComponentProps>(WrappedComponent: R
         }
 
         render() {
-            return this.state.shouldRender ? <WrappedComponent {...this.props}/> : PreRenderComponent;
+            return this.state.shouldRender ? <WrappedComponent {...this.props} /> : PreRenderComponent;
         }
     }
 

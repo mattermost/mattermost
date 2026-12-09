@@ -125,7 +125,7 @@ export class PasswordResetSendLink extends React.PureComponent<Props, State> {
 
         return (
             <div>
-                <BackButton/>
+                <BackButton />
                 <div className='col-sm-12'>
                     <div className='signup-team__container'>
                         <FormattedMessage

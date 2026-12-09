@@ -64,4 +64,3 @@ export default keyMirror({
     GET_RECAP_LIMIT_STATUS_FAILURE: null,
     RECEIVED_RECAP_LIMIT_STATUS: null,
 });
-

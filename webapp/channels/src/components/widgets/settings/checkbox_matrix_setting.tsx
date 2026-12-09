@@ -24,10 +24,11 @@ export function parseMatrixValue(entries: string[]): Map<string, Set<string>> {
             continue;
         }
         const rowValue = entry.slice(0, colonIndex);
-        const columns = entry.slice(colonIndex + 1).
-            split(',').
-            map((col) => col.trim()).
-            filter(Boolean);
+        const columns = entry
+            .slice(colonIndex + 1)
+            .split(',')
+            .map((col) => col.trim())
+            .filter(Boolean);
         if (columns.length > 0) {
             selection.set(rowValue, new Set(columns));
         }
@@ -45,50 +46,51 @@ export function encodeMatrixValue(selection: Map<string, Set<string>>): string[]
     return entries;
 }
 
-const CheckboxMatrixSetting = ({
-    id,
-    label,
-    helpText,
-    matrixConfig,
-    onChange,
-    value,
-    disabled,
-}: Props) => {
+const CheckboxMatrixSetting = ({id, label, helpText, matrixConfig, onChange, value, disabled}: Props) => {
     const rows = matrixConfig.rows || [];
     const columns = matrixConfig.columns || [];
     const rowSelection = matrixConfig.row_selection || 'multiple';
 
     const selection = useMemo(() => parseMatrixValue(value || []), [value]);
 
-    const updateSelection = useCallback((next: Map<string, Set<string>>) => {
-        onChange(id, encodeMatrixValue(next));
-    }, [id, onChange]);
+    const updateSelection = useCallback(
+        (next: Map<string, Set<string>>) => {
+            onChange(id, encodeMatrixValue(next));
+        },
+        [id, onChange],
+    );
 
-    const handleCheckboxChange: ChangeEventHandler<HTMLInputElement> = useCallback((e) => {
-        const rowValue = e.target.dataset.row || '';
-        const columnValue = e.target.value;
-        const next = new Map(selection);
-        const rowColumns = new Set(next.get(rowValue) || []);
-        if (e.target.checked) {
-            rowColumns.add(columnValue);
-        } else {
-            rowColumns.delete(columnValue);
-        }
-        if (rowColumns.size === 0) {
-            next.delete(rowValue);
-        } else {
-            next.set(rowValue, rowColumns);
-        }
-        updateSelection(next);
-    }, [selection, updateSelection]);
+    const handleCheckboxChange: ChangeEventHandler<HTMLInputElement> = useCallback(
+        (e) => {
+            const rowValue = e.target.dataset.row || '';
+            const columnValue = e.target.value;
+            const next = new Map(selection);
+            const rowColumns = new Set(next.get(rowValue) || []);
+            if (e.target.checked) {
+                rowColumns.add(columnValue);
+            } else {
+                rowColumns.delete(columnValue);
+            }
+            if (rowColumns.size === 0) {
+                next.delete(rowValue);
+            } else {
+                next.set(rowValue, rowColumns);
+            }
+            updateSelection(next);
+        },
+        [selection, updateSelection],
+    );
 
-    const handleRadioChange: ChangeEventHandler<HTMLInputElement> = useCallback((e) => {
-        const rowValue = e.target.dataset.row || '';
-        const columnValue = e.target.value;
-        const next = new Map(selection);
-        next.set(rowValue, new Set([columnValue]));
-        updateSelection(next);
-    }, [selection, updateSelection]);
+    const handleRadioChange: ChangeEventHandler<HTMLInputElement> = useCallback(
+        (e) => {
+            const rowValue = e.target.dataset.row || '';
+            const columnValue = e.target.value;
+            const next = new Map(selection);
+            next.set(rowValue, new Set([columnValue]));
+            updateSelection(next);
+        },
+        [selection, updateSelection],
+    );
 
     const handleChange = rowSelection === 'single' ? handleRadioChange : handleCheckboxChange;
 

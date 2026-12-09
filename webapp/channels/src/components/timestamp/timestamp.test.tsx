@@ -78,9 +78,7 @@ describe('components/timestamp/Timestamp', () => {
         const {container} = renderWithContext(
             <Timestamp
                 useTime={false}
-                ranges={[
-                    RelativeRanges.TODAY_TITLE_CASE,
-                ]}
+                ranges={[RelativeRanges.TODAY_TITLE_CASE]}
             />,
         );
         expect(container.textContent).toEqual('Today');
@@ -91,9 +89,7 @@ describe('components/timestamp/Timestamp', () => {
             <Timestamp
                 value={daysFromNow(0)}
                 useTime={false}
-                ranges={[
-                    RelativeRanges.TODAY_YESTERDAY,
-                ]}
+                ranges={[RelativeRanges.TODAY_YESTERDAY]}
             />,
         );
         expect(container.textContent).toEqual('today');
@@ -104,9 +100,7 @@ describe('components/timestamp/Timestamp', () => {
             <Timestamp
                 value={daysFromNow(-1)}
                 useTime={false}
-                ranges={[
-                    RelativeRanges.YESTERDAY_TITLE_CASE,
-                ]}
+                ranges={[RelativeRanges.YESTERDAY_TITLE_CASE]}
             />,
         );
         expect(container.textContent).toEqual('Yesterday');
@@ -117,9 +111,7 @@ describe('components/timestamp/Timestamp', () => {
             <Timestamp
                 value={daysFromNow(-1)}
                 useTime={false}
-                ranges={[
-                    RelativeRanges.TODAY_YESTERDAY,
-                ]}
+                ranges={[RelativeRanges.TODAY_YESTERDAY]}
             />,
         );
         expect(container.textContent).toEqual('yesterday');
@@ -329,10 +321,7 @@ describe('components/timestamp/Timestamp day rollover', () => {
     const TEN_SECONDS_BEFORE_MIDNIGHT = new Date('2019-05-03T23:59:50Z');
     const EARLIER_THAT_EVENING = new Date('2019-05-03T20:00:00Z');
 
-    const TODAY_YESTERDAY_RANGES = [
-        RelativeRanges.TODAY_TITLE_CASE,
-        RelativeRanges.YESTERDAY_TITLE_CASE,
-    ];
+    const TODAY_YESTERDAY_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.YESTERDAY_TITLE_CASE];
 
     beforeEach(() => {
         jest.useFakeTimers();

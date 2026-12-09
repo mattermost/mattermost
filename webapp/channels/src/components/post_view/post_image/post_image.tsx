@@ -4,10 +4,7 @@
 import React, {useCallback} from 'react';
 import type {KeyboardEvent, MouseEvent} from 'react';
 
-import type {
-    Post,
-    PostImage as PostImageMetadata,
-} from '@mattermost/types/posts';
+import type {Post, PostImage as PostImageMetadata} from '@mattermost/types/posts';
 
 import ExternalImage from 'components/external_image';
 import FilePreviewModal from 'components/file_preview_modal';
@@ -26,36 +23,31 @@ type PostImageProps = {
     };
 };
 
-const PostImage = ({
-    imageMetadata,
-    link,
-    post,
-    actions,
-}: PostImageProps) => {
+const PostImage = ({imageMetadata, link, post, actions}: PostImageProps) => {
     const {openModal} = actions;
-    const showModal = useCallback((
-        e: KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLElement>,
-        link = '',
-    ) => {
-        e.preventDefault();
+    const showModal = useCallback(
+        (e: KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLElement>, link = '') => {
+            e.preventDefault();
 
-        openModal({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogType: FilePreviewModal,
-            dialogProps: {
-                post,
-                startIndex: 0,
-                fileInfos: [
-                    {
-                        has_preview_image: false,
-                        link,
-                        extension: imageMetadata.format,
-                        name: link,
-                    },
-                ],
-            },
-        });
-    }, [openModal, imageMetadata.format, post]);
+            openModal({
+                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                dialogType: FilePreviewModal,
+                dialogProps: {
+                    post,
+                    startIndex: 0,
+                    fileInfos: [
+                        {
+                            has_preview_image: false,
+                            link,
+                            extension: imageMetadata.format,
+                            name: link,
+                        },
+                    ],
+                },
+            });
+        },
+        [openModal, imageMetadata.format, post],
+    );
 
     return (
         <div className='post__embed-container'>

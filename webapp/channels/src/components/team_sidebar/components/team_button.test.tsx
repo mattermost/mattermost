@@ -35,9 +35,7 @@ describe('components/TeamSidebar/TeamButton', () => {
             unread: true,
         };
 
-        renderWithContext(
-            <TeamButton {...props}/>,
-        );
+        renderWithContext(<TeamButton {...props} />);
 
         expect(screen.queryByTestId('team-badge-')).toBeInTheDocument();
         expect(screen.getByTestId('team-container-')).toHaveClass('unread');
@@ -51,9 +49,7 @@ describe('components/TeamSidebar/TeamButton', () => {
             isInProduct: true,
         };
 
-        renderWithContext(
-            <TeamButton {...props}/>,
-        );
+        renderWithContext(<TeamButton {...props} />);
 
         expect(screen.queryByTestId('team-badge-')).not.toBeInTheDocument();
         expect(screen.getByTestId('team-container-')).not.toHaveClass('unread');
@@ -67,9 +63,7 @@ describe('components/TeamSidebar/TeamButton', () => {
             mentions: 1,
         };
 
-        renderWithContext(
-            <TeamButton {...props}/>,
-        );
+        renderWithContext(<TeamButton {...props} />);
 
         expect(screen.queryByTestId('team-badge-')).toHaveClass('badge-max-number');
         expect(screen.getByTestId('team-container-')).toHaveClass('unread');
@@ -84,9 +78,7 @@ describe('components/TeamSidebar/TeamButton', () => {
             isInProduct: true,
         };
 
-        renderWithContext(
-            <TeamButton {...props}/>,
-        );
+        renderWithContext(<TeamButton {...props} />);
 
         expect(screen.queryByTestId('team-badge-')).not.toBeInTheDocument();
         expect(screen.getByTestId('team-container-')).not.toHaveClass('unread');
@@ -102,9 +94,7 @@ describe('components/TeamSidebar/TeamButton', () => {
             displayName: 'Acme',
         };
 
-        renderWithContext(
-            <TeamButton {...props}/>,
-        );
+        renderWithContext(<TeamButton {...props} />);
 
         expect(screen.queryByTestId('team-badge-')).toHaveClass('urgent');
         expect(screen.getByRole('link')).toHaveAccessibleName(/including an urgent mention/i);
@@ -119,9 +109,7 @@ describe('components/TeamSidebar/TeamButton', () => {
             hasUrgent: false,
         };
 
-        renderWithContext(
-            <TeamButton {...props}/>,
-        );
+        renderWithContext(<TeamButton {...props} />);
 
         expect(screen.queryByTestId('team-badge-')).not.toHaveClass('urgent');
     });
@@ -134,9 +122,7 @@ describe('components/TeamSidebar/TeamButton', () => {
                 displayName: 'Create a Team',
             };
 
-            renderWithContext(
-                <TeamButton {...props}/>,
-            );
+            renderWithContext(<TeamButton {...props} />);
 
             expect(screen.getByRole('link')).toHaveAccessibleName('Create a Team');
         });
@@ -148,9 +134,7 @@ describe('components/TeamSidebar/TeamButton', () => {
                 displayName: 'Other teams you can join',
             };
 
-            renderWithContext(
-                <TeamButton {...props}/>,
-            );
+            renderWithContext(<TeamButton {...props} />);
 
             expect(screen.getByRole('link')).toHaveAccessibleName('Other teams you can join');
         });
@@ -162,9 +146,7 @@ describe('components/TeamSidebar/TeamButton', () => {
                 displayName: 'My Team',
             };
 
-            renderWithContext(
-                <TeamButton {...props}/>,
-            );
+            renderWithContext(<TeamButton {...props} />);
 
             expect(screen.getByRole('link')).toHaveAccessibleName('my team team');
         });
@@ -177,9 +159,7 @@ describe('components/TeamSidebar/TeamButton', () => {
                 unread: true,
             };
 
-            renderWithContext(
-                <TeamButton {...props}/>,
-            );
+            renderWithContext(<TeamButton {...props} />);
 
             expect(screen.getByRole('link')).toHaveAccessibleName('my team team unread');
         });
@@ -192,9 +172,7 @@ describe('components/TeamSidebar/TeamButton', () => {
                 mentions: 5,
             };
 
-            renderWithContext(
-                <TeamButton {...props}/>,
-            );
+            renderWithContext(<TeamButton {...props} />);
 
             expect(screen.getByRole('link')).toHaveAccessibleName('my team team, 5 mentions');
         });

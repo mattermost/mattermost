@@ -27,36 +27,29 @@ describe('usePost', () => {
         });
 
         test("should return the post if it's already in the store", () => {
-            const {result} = renderHookWithContext(
-                () => usePost('post1'),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePost('post1'), {
+                entities: {
+                    posts: {
                         posts: {
-                            posts: {
-                                post1,
-                            },
+                            post1,
                         },
                     },
                 },
-            );
+            });
 
             expect(result.current).toBe(post1);
             expect(dispatchMock).not.toHaveBeenCalled();
         });
 
         test("should fetch the post if it's not in the store", () => {
-            const {result} = renderHookWithContext(
-                () => usePost('post1'),
-            );
+            const {result} = renderHookWithContext(() => usePost('post1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
         });
 
         test('should only attempt to fetch the post once regardless of how many times the hook is used', () => {
-            const {result, rerender} = renderHookWithContext(
-                () => usePost('post1'),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePost('post1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -71,9 +64,7 @@ describe('usePost', () => {
 
         test('should attempt to fetch different posts if the post ID changes', () => {
             let postId = 'post1';
-            const {result, rerender} = renderHookWithContext(
-                () => usePost(postId),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePost(postId));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -87,9 +78,7 @@ describe('usePost', () => {
 
         test("should only attempt to fetch each post once when they aren't loaded", () => {
             let postId = 'post1';
-            const {result, replaceStoreState, rerender} = renderHookWithContext(
-                () => usePost(postId),
-            );
+            const {result, replaceStoreState, rerender} = renderHookWithContext(() => usePost(postId));
 
             // Initial state without post1 loaded
             expect(result.current).toBe(undefined);
@@ -142,9 +131,7 @@ describe('usePost', () => {
         });
 
         test("shouldn't attempt to load anything when given an empty post ID", () => {
-            const {result} = renderHookWithContext(
-                () => usePost(''),
-            );
+            const {result} = renderHookWithContext(() => usePost(''));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(0);
@@ -157,19 +144,11 @@ describe('usePost', () => {
         });
 
         test("should only attempt to fetch each post once when they aren't loaded", async () => {
-            const post1Mock = nock(Client4.getBaseRoute()).
-                post('/posts/ids', [post1.id]).
-                once().
-                reply(200, [post1]);
-            const post2Mock = nock(Client4.getBaseRoute()).
-                post('/posts/ids', [post2.id]).
-                once().
-                reply(200, [post2]);
+            const post1Mock = nock(Client4.getBaseRoute()).post('/posts/ids', [post1.id]).once().reply(200, [post1]);
+            const post2Mock = nock(Client4.getBaseRoute()).post('/posts/ids', [post2.id]).once().reply(200, [post2]);
 
             let postId = 'post1';
-            const {result, rerender} = renderHookWithContext(
-                () => usePost(postId),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePost(postId));
 
             // Initial state without post1 loaded
             expect(result.current).toEqual(undefined);
@@ -206,19 +185,11 @@ describe('usePost', () => {
         });
 
         test('should batch multiple requests to fetch posts', async () => {
-            const mock = nock(Client4.getBaseRoute()).
-                post('/posts/ids', [post1.id, post2.id]).
-                once().
-                reply(200, [post1, post2]);
+            const mock = nock(Client4.getBaseRoute()).post('/posts/ids', [post1.id, post2.id]).once().reply(200, [post1, post2]);
 
-            const {result} = renderHookWithContext(
-                () => {
-                    return [
-                        usePost('post1'),
-                        usePost('post2'),
-                    ];
-                },
-            );
+            const {result} = renderHookWithContext(() => {
+                return [usePost('post1'), usePost('post2')];
+            });
 
             // Initial state without post1 loaded
             expect(result.current).toEqual([undefined, undefined]);

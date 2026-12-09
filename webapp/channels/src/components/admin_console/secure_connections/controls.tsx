@@ -45,9 +45,7 @@ export const ModalParagraph = styled.p`
 export const AdminWrapper = (props: {children: ReactNode}) => {
     return (
         <div className='admin-console__wrapper'>
-            <div className='admin-console__content'>
-                {props.children}
-            </div>
+            <div className='admin-console__content'>{props.children}</div>
         </div>
     );
 };
@@ -139,11 +137,7 @@ export const Button = ({style, ...props}: CompassButtonProps) => (
     />
 );
 
-export const LinkButton = ({
-    $destructive,
-    style,
-    ...props
-}: CompassButtonProps & {$destructive?: boolean}) => (
+export const LinkButton = ({$destructive, style, ...props}: CompassButtonProps & {$destructive?: boolean}) => (
     <MmButton
         emphasis='link'
         destructive={Boolean($destructive)}
@@ -183,7 +177,7 @@ export const ConnectionStatusLabel = ({rc}: {rc: RemoteCluster}) => {
 
     return (
         <WithTooltip
-            title={(
+            title={
                 <>
                     <FormattedMessage
                         id='admin.secure_connections.status_tooltip'
@@ -197,16 +191,12 @@ export const ConnectionStatusLabel = ({rc}: {rc: RemoteCluster}) => {
                             ),
                         }}
                     />
-                    <br/>
-                    <UrlWrapper>
-                        {rc.site_url}
-                    </UrlWrapper>
+                    <br />
+                    <UrlWrapper>{rc.site_url}</UrlWrapper>
                 </>
-            )}
+            }
         >
-            <div>
-                {status}
-            </div>
+            <div>{status}</div>
         </WithTooltip>
     );
 };
@@ -216,11 +206,7 @@ const UrlWrapper = styled.div`
     word-wrap: none;
 `;
 
-const LASTSYNC_TOOLTIP_RANGES = [
-    RelativeRanges.STANDARD_UNITS.second,
-    RelativeRanges.STANDARD_UNITS.minute,
-    RelativeRanges.STANDARD_UNITS.hour,
-];
+const LASTSYNC_TOOLTIP_RANGES = [RelativeRanges.STANDARD_UNITS.second, RelativeRanges.STANDARD_UNITS.minute, RelativeRanges.STANDARD_UNITS.hour];
 
 const labelStyle = css`
     font-size: 12px;
@@ -231,15 +217,15 @@ const labelStyle = css`
 
 const ConnectedLabel = styled.strong`
     ${labelStyle};
-    background-color: #3DB887;
+    background-color: #3db887;
 `;
 
 const PendingConnectionLabel = styled.strong`
     ${labelStyle};
-    background-color: #F5AB00;
+    background-color: #f5ab00;
 `;
 
 const OfflineConnectionLabel = styled.strong`
     ${labelStyle};
-    background-color: #C43133;
+    background-color: #c43133;
 `;

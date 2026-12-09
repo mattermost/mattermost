@@ -5,7 +5,17 @@ import {act, screen, waitFor, within} from '@testing-library/react';
 import React from 'react';
 
 import {ClientError} from '@mattermost/client';
-import {ChevronDownCircleOutlineIcon, FormatListBulletedIcon, LinkVariantIcon, MenuVariantIcon, PoundIcon, PowerPlugOutlineIcon, SitemapIcon, SortAscendingIcon, SyncIcon} from '@mattermost/compass-icons/components';
+import {
+    ChevronDownCircleOutlineIcon,
+    FormatListBulletedIcon,
+    LinkVariantIcon,
+    MenuVariantIcon,
+    PoundIcon,
+    PowerPlugOutlineIcon,
+    SitemapIcon,
+    SortAscendingIcon,
+    SyncIcon,
+} from '@mattermost/compass-icons/components';
 import type {GlobalAttributeListing, GlobalAttributeListingRow, GlobalAttributeResourceType} from '@mattermost/types/global_attributes';
 import type {PropertyField} from '@mattermost/types/properties';
 import type {PropertyFieldOwner} from '@mattermost/types/properties_user';
@@ -90,7 +100,9 @@ type EntitiesPartial = NonNullable<DeepPartial<GlobalState>['entities']>;
 // config tree the route rule itself reads. Both conditions default to "reachable" but can
 // be independently overridden to exercise the AND logic off the all-true/all-false diagonal
 // (e.g. license ok but flag off, or vice versa).
-function getReachableState(overrides: {licenseSku?: string; classificationMarkingsFlagOn?: boolean; channelAttributesFlagOn?: boolean} = {}): DeepPartial<GlobalState> {
+function getReachableState(
+    overrides: {licenseSku?: string; classificationMarkingsFlagOn?: boolean; channelAttributesFlagOn?: boolean} = {},
+): DeepPartial<GlobalState> {
     const {licenseSku = 'advanced', classificationMarkingsFlagOn = true, channelAttributesFlagOn = true} = overrides;
     const state = getBaseState();
     state.entities!.general = {
@@ -113,7 +125,12 @@ function makeClassificationField(overrides: Partial<PropertyField> = {}): Proper
         name: CLASSIFICATIONS_TEMPLATE_FIELD_NAME,
         object_type: CLASSIFICATIONS_TEMPLATE_OBJECT_TYPE,
         type: 'rank',
-        attrs: {options: [{id: 'o1', name: 'Low', rank: 1}, {id: 'o2', name: 'High', rank: 2}]},
+        attrs: {
+            options: [
+                {id: 'o1', name: 'Low', rank: 1},
+                {id: 'o2', name: 'High', rank: 2},
+            ],
+        },
         ...overrides,
     });
 }
@@ -127,7 +144,7 @@ function makeRow(field: PropertyField, overrides: Partial<GlobalAttributeListing
     return {
         field,
         applies_to: field.object_type === 'template' ? [] : [field.object_type as GlobalAttributeResourceType],
-        owners: Array.isArray(field.attrs?.owners) ? field.attrs.owners as PropertyFieldOwner[] : [],
+        owners: Array.isArray(field.attrs?.owners) ? (field.attrs.owners as PropertyFieldOwner[]) : [],
         source_kind: getSourceKind(field),
         sync_sources: getPropertyFieldSyncSources(field),
         is_classification: isClassificationMarkingsField(field, ACCESS_CONTROL_GROUP_UUID),
@@ -169,7 +186,7 @@ describe('GlobalAttributesTable', () => {
     it('shows the loading state before fields resolve', async () => {
         mockListing([]);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
 
@@ -181,7 +198,7 @@ describe('GlobalAttributesTable', () => {
     it('requests the listing with no term', async () => {
         mockListing([]);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         await waitFor(() => {
             expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
@@ -191,11 +208,13 @@ describe('GlobalAttributesTable', () => {
 
     it('keeps the loading screen, not the empty state, until the listing resolves', async () => {
         let resolveListing: (value: GlobalAttributeListing) => void = () => {};
-        searchGlobalAttributes.mockReturnValue(new Promise((resolve) => {
-            resolveListing = resolve;
-        }));
+        searchGlobalAttributes.mockReturnValue(
+            new Promise((resolve) => {
+                resolveListing = resolve;
+            }),
+        );
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
         expect(screen.queryByTestId('global-attributes-empty')).not.toBeInTheDocument();
@@ -209,13 +228,10 @@ describe('GlobalAttributesTable', () => {
     });
 
     it('renders one row per returned field, including fields under a real group UUID', async () => {
-        const fields = [
-            makeField({id: 'f1', name: 'first_field', attrs: {display_name: 'First Field'}}),
-            makeField({id: 'f2', name: 'second_field'}),
-        ];
+        const fields = [makeField({id: 'f1', name: 'first_field', attrs: {display_name: 'First Field'}}), makeField({id: 'f2', name: 'second_field'})];
         mockListing(fields);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         expect(await screen.findByText('First Field')).toBeInTheDocument();
         expect(screen.getByText('second_field')).toBeInTheDocument();
@@ -224,18 +240,15 @@ describe('GlobalAttributesTable', () => {
     it('falls back to the field name when no display_name is set', async () => {
         mockListing([makeField({name: 'no_display_name', attrs: {}})]);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         expect(await screen.findByText('no_display_name')).toBeInTheDocument();
     });
 
     it('renders rows in the order the server returned them rather than re-sorting', async () => {
-        mockListing([
-            makeField({id: 'f1', name: 'zeta_field'}),
-            makeField({id: 'f2', name: 'alpha_field'}),
-        ]);
+        mockListing([makeField({id: 'f1', name: 'zeta_field'}), makeField({id: 'f2', name: 'alpha_field'})]);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         await screen.findByText('zeta_field');
         const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);
@@ -251,7 +264,7 @@ describe('GlobalAttributesTable', () => {
                 makeField({id: 'p1', name: 'post_field', object_type: 'post'}),
             ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             expect(await screen.findByText('user_field')).toBeInTheDocument();
             expect(screen.getByText('template_field')).toBeInTheDocument();
@@ -263,7 +276,7 @@ describe('GlobalAttributesTable', () => {
         it('does not show the empty state when only non-template fields exist', async () => {
             mockListing([makeField({id: 'u1', name: 'user_field', object_type: 'user'})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             expect(await screen.findByText('user_field')).toBeInTheDocument();
             expect(screen.queryByTestId('global-attributes-empty')).not.toBeInTheDocument();
@@ -273,7 +286,7 @@ describe('GlobalAttributesTable', () => {
     it('renders the Applies-to column as an explicit placeholder when nothing is linked', async () => {
         mockListing([makeField()]);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         await waitFor(() => {
             expect(screen.getByTestId('global-attribute-applies-to')).toHaveTextContent('—');
@@ -284,7 +297,7 @@ describe('GlobalAttributesTable', () => {
     it('renders Applies-to chips for the resources a template is linked to', async () => {
         mockListing([makeRow(makeField({id: 'template-1', name: 'department'}), {applies_to: ['user', 'post']})]);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         const appliesTo = await screen.findByTestId('global-attribute-applies-to');
         expect(appliesTo).toHaveTextContent('Users');
@@ -294,10 +307,10 @@ describe('GlobalAttributesTable', () => {
         expect(screen.queryByTestId('loadingSpinner')).not.toBeInTheDocument();
     });
 
-    it('renders an ordinary row\'s name without a classification subtitle', async () => {
+    it("renders an ordinary row's name without a classification subtitle", async () => {
         mockListing([makeField()]);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         const nameCell = await screen.findByTestId('global-attribute-name');
         expect(nameCell).toHaveClass('GlobalAttributesTable__name');
@@ -307,7 +320,7 @@ describe('GlobalAttributesTable', () => {
     it('shows the empty-state message when there are no fields', async () => {
         searchGlobalAttributes.mockResolvedValue(makeListing([]));
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         expect(await screen.findByTestId('global-attributes-empty')).toBeInTheDocument();
     });
@@ -321,20 +334,21 @@ describe('GlobalAttributesTable', () => {
             jest.useRealTimers();
         });
 
-        const advance = (ms: number) => act(async () => {
-            await jest.advanceTimersByTimeAsync(ms);
-        });
+        const advance = (ms: number) =>
+            act(async () => {
+                await jest.advanceTimersByTimeAsync(ms);
+            });
 
         it('sends the search query to the server as the term, after the debounce', async () => {
             mockListing([makeField({id: 'f1', name: 'clearance', attrs: {display_name: 'Clearance'}})]);
 
-            const {rerender} = renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            const {rerender} = renderWithContext(<GlobalAttributesTable />, getBaseState());
             await advance(0);
             expect(await screen.findByText('Clearance')).toBeInTheDocument();
 
             searchGlobalAttributes.mockClear();
             searchGlobalAttributes.mockResolvedValue(makeListing([makeField({id: 'f1', name: 'clearance', attrs: {display_name: 'Clearance'}})]));
-            rerender(<GlobalAttributesTable searchQuery='clear'/>);
+            rerender(<GlobalAttributesTable searchQuery='clear' />);
 
             await advance(299);
             expect(searchGlobalAttributes).not.toHaveBeenCalled();
@@ -347,7 +361,7 @@ describe('GlobalAttributesTable', () => {
         it('shows a no-match state, not the empty state, when a search returns no rows', async () => {
             searchGlobalAttributes.mockResolvedValue(makeListing([]));
 
-            renderWithContext(<GlobalAttributesTable searchQuery='zzz'/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable searchQuery='zzz' />, getBaseState());
             await advance(0);
 
             expect(await screen.findByTestId('global-attributes-empty-search')).toBeInTheDocument();
@@ -399,7 +413,7 @@ describe('GlobalAttributesTable', () => {
         it('keeps the plain empty state, without Clear filters, when nothing is searched or filtered', async () => {
             searchGlobalAttributes.mockResolvedValue(makeListing([]));
 
-            renderWithContext(<GlobalAttributesTable onClearFilters={jest.fn()}/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable onClearFilters={jest.fn()} />, getBaseState());
             await advance(0);
 
             expect(await screen.findByTestId('global-attributes-empty')).toBeInTheDocument();
@@ -462,12 +476,12 @@ describe('GlobalAttributesTable', () => {
         it('keeps showing the rows it has while the next search is in flight', async () => {
             mockListing([makeField({id: 'f1', name: 'clearance', attrs: {display_name: 'Clearance'}})]);
 
-            const {rerender} = renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            const {rerender} = renderWithContext(<GlobalAttributesTable />, getBaseState());
             await advance(0);
             expect(await screen.findByText('Clearance')).toBeInTheDocument();
 
             searchGlobalAttributes.mockReturnValue(new Promise(() => {}));
-            rerender(<GlobalAttributesTable searchQuery='x'/>);
+            rerender(<GlobalAttributesTable searchQuery='x' />);
             await advance(300);
 
             expect(searchGlobalAttributes).toHaveBeenCalledWith(expect.objectContaining({term: 'x'}));
@@ -480,7 +494,7 @@ describe('GlobalAttributesTable', () => {
         it('opens the edit page when a managed row is clicked', async () => {
             mockListing([makeField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             await userEvent.click(await screen.findByTestId('global-attribute-name'));
 
@@ -490,7 +504,7 @@ describe('GlobalAttributesTable', () => {
         it('does not navigate when the actions menu is opened', async () => {
             mockListing([makeField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             await userEvent.click(await screen.findByTestId('global-attribute-actions-field-1'));
 
@@ -501,7 +515,7 @@ describe('GlobalAttributesTable', () => {
         it('opens the classification edit page when a classification row is clicked', async () => {
             mockListing([makeClassificationField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getReachableState());
+            renderWithContext(<GlobalAttributesTable />, getReachableState());
 
             await userEvent.click(await screen.findByTestId('global-attribute-name'));
 
@@ -511,7 +525,7 @@ describe('GlobalAttributesTable', () => {
         it('opens Classification Markings when a classification row is clicked but its edit page is hidden', async () => {
             mockListing([makeClassificationField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getReachableState({channelAttributesFlagOn: false}));
+            renderWithContext(<GlobalAttributesTable />, getReachableState({channelAttributesFlagOn: false}));
 
             await userEvent.click(await screen.findByTestId('global-attribute-name'));
 
@@ -525,7 +539,7 @@ describe('GlobalAttributesTable', () => {
 
         searchGlobalAttributes.mockRejectedValue(new Error('boom'));
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         expect(await screen.findByTestId('global-attributes-error')).toBeInTheDocument();
         expect(screen.queryByTestId('global-attributes-empty')).not.toBeInTheDocument();
@@ -539,7 +553,7 @@ describe('GlobalAttributesTable', () => {
         try {
             mockListing([makeField({id: 'f1', name: 'clearance', attrs: {display_name: 'Clearance'}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
             await act(async () => {
                 await jest.advanceTimersByTimeAsync(0);
             });
@@ -568,7 +582,7 @@ describe('GlobalAttributesTable', () => {
         const notFound = Object.assign(new Error('not found'), {status_code: 404});
         searchGlobalAttributes.mockRejectedValue(notFound);
 
-        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        renderWithContext(<GlobalAttributesTable />, getBaseState());
 
         expect(await screen.findByTestId('global-attributes-error')).toBeInTheDocument();
         expect(screen.queryByTestId('global-attributes-empty')).not.toBeInTheDocument();
@@ -586,7 +600,7 @@ describe('GlobalAttributesTable', () => {
         ])('renders the %s type with the %s label and a leading icon', async (type, label) => {
             mockListing([makeField({type: type as PropertyField['type']})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-type');
             expect(cell).toHaveTextContent(label);
@@ -600,7 +614,7 @@ describe('GlobalAttributesTable', () => {
         ])('renders a text field with value_type %s as %s', async (valueType, label) => {
             mockListing([makeField({type: 'text', attrs: {value_type: valueType}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-type');
             expect(cell).toHaveTextContent(label);
@@ -610,7 +624,7 @@ describe('GlobalAttributesTable', () => {
         it('renders a defined fallback (not a blank cell) for a FieldType outside text/select/multiselect/rank/graph', async () => {
             mockListing([makeField({type: 'date'})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-type');
             expect(cell).toHaveTextContent('Other');
@@ -639,18 +653,26 @@ describe('GlobalAttributesTable', () => {
         it('renders "Free Text" for a text field', async () => {
             mockListing([makeField({type: 'text'})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             expect(await screen.findByTestId('global-attribute-options')).toHaveTextContent('Free Text');
         });
 
         it('renders the option count for a select field', async () => {
-            mockListing([makeField({
-                type: 'select',
-                attrs: {options: [{id: 'o1', name: 'A'}, {id: 'o2', name: 'B'}, {id: 'o3', name: 'C'}]},
-            })]);
+            mockListing([
+                makeField({
+                    type: 'select',
+                    attrs: {
+                        options: [
+                            {id: 'o1', name: 'A'},
+                            {id: 'o2', name: 'B'},
+                            {id: 'o3', name: 'C'},
+                        ],
+                    },
+                }),
+            ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             expect(await screen.findByTestId('global-attribute-options')).toHaveTextContent('3 options');
         });
@@ -658,35 +680,39 @@ describe('GlobalAttributesTable', () => {
         it('renders an explicit zero-count rather than a blank cell', async () => {
             mockListing([makeField({type: 'multiselect', attrs: {options: []}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             expect(await screen.findByTestId('global-attribute-options')).toHaveTextContent('0 options');
         });
 
         it('uses the singular "1 option" at the pluralization boundary, not "1 options"', async () => {
-            mockListing([makeField({
-                type: 'select',
-                attrs: {options: [{id: 'o1', name: 'A'}]},
-            })]);
+            mockListing([
+                makeField({
+                    type: 'select',
+                    attrs: {options: [{id: 'o1', name: 'A'}]},
+                }),
+            ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             expect(await screen.findByTestId('global-attribute-options')).toHaveTextContent('1 option');
             expect(screen.queryByText('1 options')).not.toBeInTheDocument();
         });
 
         it('renders the option count for a graph field, not Free Text', async () => {
-            mockListing([makeField({
-                type: 'graph',
-                attrs: {
-                    options: [
-                        {id: 'o1', name: 'Root', parents: []},
-                        {id: 'o2', name: 'Child', parents: ['Root']},
-                    ],
-                },
-            })]);
+            mockListing([
+                makeField({
+                    type: 'graph',
+                    attrs: {
+                        options: [
+                            {id: 'o1', name: 'Root', parents: []},
+                            {id: 'o2', name: 'Child', parents: ['Root']},
+                        ],
+                    },
+                }),
+            ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-options');
             expect(cell).toHaveTextContent('2 options');
@@ -694,12 +720,14 @@ describe('GlobalAttributesTable', () => {
         });
 
         it('renders an explicit zero-count for a graph field with no inline options, not Free Text', async () => {
-            mockListing([makeField({
-                type: 'graph',
-                attrs: {options: []},
-            })]);
+            mockListing([
+                makeField({
+                    type: 'graph',
+                    attrs: {options: []},
+                }),
+            ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-options');
             expect(cell).toHaveTextContent('0 options');
@@ -707,16 +735,18 @@ describe('GlobalAttributesTable', () => {
         });
 
         it('uses options_count when options_omitted is set, never 0 options or Free Text', async () => {
-            mockListing([makeField({
-                type: 'graph',
-                attrs: {
-                    options: [],
-                    options_omitted: true,
-                    options_count: 1500,
-                },
-            })]);
+            mockListing([
+                makeField({
+                    type: 'graph',
+                    attrs: {
+                        options: [],
+                        options_omitted: true,
+                        options_count: 1500,
+                    },
+                }),
+            ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-options');
 
@@ -726,15 +756,17 @@ describe('GlobalAttributesTable', () => {
         });
 
         it('uses options_count when options_omitted and the options key is absent', async () => {
-            mockListing([makeField({
-                type: 'graph',
-                attrs: {
-                    options_omitted: true,
-                    options_count: 1500,
-                },
-            })]);
+            mockListing([
+                makeField({
+                    type: 'graph',
+                    attrs: {
+                        options_omitted: true,
+                        options_count: 1500,
+                    },
+                }),
+            ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-options');
             expect(cell.textContent).toBe('1,500 options');
@@ -744,7 +776,7 @@ describe('GlobalAttributesTable', () => {
         it('renders a zero count for a graph field with no options loaded', async () => {
             mockListing([makeField({type: 'graph', attrs: {}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             expect(await screen.findByTestId('global-attribute-options')).toHaveTextContent('0 options');
         });
@@ -752,9 +784,11 @@ describe('GlobalAttributesTable', () => {
 
     describe('Source column', () => {
         it('resolves the plugin display name when source_plugin_id + protected are set', async () => {
-            mockListing([makeField({
-                attrs: {source_plugin_id: 'com.example.plugin', protected: true},
-            })]);
+            mockListing([
+                makeField({
+                    attrs: {source_plugin_id: 'com.example.plugin', protected: true},
+                }),
+            ]);
 
             const state = getBaseState();
             state.plugins = {
@@ -763,7 +797,7 @@ describe('GlobalAttributesTable', () => {
                 },
             } as DeepPartial<GlobalState>['plugins'];
 
-            renderWithContext(<GlobalAttributesTable/>, state);
+            renderWithContext(<GlobalAttributesTable />, state);
 
             const cell = await screen.findByTestId('global-attribute-source');
             expect(cell).toHaveTextContent('Example Plugin');
@@ -774,23 +808,27 @@ describe('GlobalAttributesTable', () => {
         });
 
         it('resolves a server-only plugin name from the admin plugin statuses rather than showing the raw plugin ID', async () => {
-            const getPluginStatuses = jest.spyOn(Client4, 'getPluginStatuses').mockResolvedValue([{
-                plugin_id: 'com.mattermost.gahelper',
-                name: 'Global Attributes Helper',
-                description: '',
-                version: '1.0.0',
-                cluster_id: '',
-                plugin_path: '',
-                state: 1,
-            }]);
+            const getPluginStatuses = jest.spyOn(Client4, 'getPluginStatuses').mockResolvedValue([
+                {
+                    plugin_id: 'com.mattermost.gahelper',
+                    name: 'Global Attributes Helper',
+                    description: '',
+                    version: '1.0.0',
+                    cluster_id: '',
+                    plugin_path: '',
+                    state: 1,
+                },
+            ]);
 
             // No entry in state.plugins: a server-only plugin ships no webapp bundle,
             // so it never registers a client manifest.
-            mockListing([makeField({
-                attrs: {source_plugin_id: 'com.mattermost.gahelper', protected: true},
-            })]);
+            mockListing([
+                makeField({
+                    attrs: {source_plugin_id: 'com.mattermost.gahelper', protected: true},
+                }),
+            ]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             await waitFor(() => {
                 expect(getPluginStatuses).toHaveBeenCalled();
@@ -808,7 +846,7 @@ describe('GlobalAttributesTable', () => {
 
             mockListing([makeField({attrs: {ldap: 'someAttribute'}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             await screen.findByTestId('global-attribute-source');
 
@@ -825,18 +863,20 @@ describe('GlobalAttributesTable', () => {
             };
 
             it('names a plugin owner from the admin plugin statuses on a template row', async () => {
-                const getPluginStatuses = jest.spyOn(Client4, 'getPluginStatuses').mockResolvedValue([{
-                    plugin_id: 'com.mattermost.scim',
-                    name: 'SCIM',
-                    description: '',
-                    version: '1.0.0',
-                    cluster_id: '',
-                    plugin_path: '',
-                    state: 1,
-                }]);
+                const getPluginStatuses = jest.spyOn(Client4, 'getPluginStatuses').mockResolvedValue([
+                    {
+                        plugin_id: 'com.mattermost.scim',
+                        name: 'SCIM',
+                        description: '',
+                        version: '1.0.0',
+                        cluster_id: '',
+                        plugin_path: '',
+                        state: 1,
+                    },
+                ]);
                 mockTemplateWithOwners([{id: 'com.mattermost.scim', type: 'plugin', scopes: []}]);
 
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('global-attribute-source')).toHaveTextContent('Managed by SCIM');
@@ -847,14 +887,16 @@ describe('GlobalAttributesTable', () => {
             });
 
             it('names the owners of a standalone user attribute', async () => {
-                mockListing([makeField({
-                    id: 'user-1',
-                    name: 'standalone',
-                    object_type: 'user',
-                    attrs: {owners: [{id: 'svc-sync', type: 'service', scopes: []}]},
-                })]);
+                mockListing([
+                    makeField({
+                        id: 'user-1',
+                        name: 'standalone',
+                        object_type: 'user',
+                        attrs: {owners: [{id: 'svc-sync', type: 'service', scopes: []}]},
+                    }),
+                ]);
 
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('global-attribute-source')).toHaveTextContent('Managed by svc-sync');
@@ -862,14 +904,16 @@ describe('GlobalAttributesTable', () => {
             });
 
             it('shows the owner alongside an LDAP/SAML link on a standalone user attribute, without scopes', async () => {
-                mockListing([makeField({
-                    id: 'user-1',
-                    name: 'standalone',
-                    object_type: 'user',
-                    attrs: {saml: 'dept', owners: [{id: 'svc-sync', type: 'service', scopes: ['local']}]},
-                })]);
+                mockListing([
+                    makeField({
+                        id: 'user-1',
+                        name: 'standalone',
+                        object_type: 'user',
+                        attrs: {saml: 'dept', owners: [{id: 'svc-sync', type: 'service', scopes: ['local']}]},
+                    }),
+                ]);
 
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('global-attribute-source')).toHaveTextContent('Managed by svc-sync');
@@ -884,7 +928,7 @@ describe('GlobalAttributesTable', () => {
                     {id: 'svc-a', type: 'service', scopes: []},
                 ]);
 
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('global-attribute-source')).toHaveTextContent('Managed by svc-b and svc-a');
@@ -894,7 +938,7 @@ describe('GlobalAttributesTable', () => {
             it('still reads "Managed here" when the linked user field has no owners', async () => {
                 mockTemplateWithOwners([]);
 
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 await waitFor(() => {
                     expect(screen.getByTestId('global-attribute-applies-to')).toHaveTextContent('Users');
@@ -906,7 +950,7 @@ describe('GlobalAttributesTable', () => {
         it('shows AD/LDAP when attrs.ldap is set', async () => {
             mockListing([makeField({attrs: {ldap: 'someAttribute'}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-source');
             expect(cell).toHaveTextContent('AD/LDAP');
@@ -916,7 +960,7 @@ describe('GlobalAttributesTable', () => {
         it('shows SAML when attrs.saml is set', async () => {
             mockListing([makeField({attrs: {saml: 'someAttribute'}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-source');
             expect(cell).toHaveTextContent('SAML');
@@ -926,7 +970,7 @@ describe('GlobalAttributesTable', () => {
         it('shows "AD/LDAP, SAML" when both attrs.ldap and attrs.saml are set', async () => {
             mockListing([makeField({attrs: {ldap: 'employeeID', saml: 'position'}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-source');
             expect(cell).toHaveTextContent('AD/LDAP, SAML');
@@ -936,7 +980,7 @@ describe('GlobalAttributesTable', () => {
         it('shows OpenID Connect when attrs.openid is set', async () => {
             mockListing([makeField({attrs: {openid: 'address.country'}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-source');
             expect(cell).toHaveTextContent('OpenID Connect');
@@ -946,7 +990,7 @@ describe('GlobalAttributesTable', () => {
         it('falls back to "Managed here" (no icon) when no source signal is present', async () => {
             mockListing([makeField({attrs: {}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const cell = await screen.findByTestId('global-attribute-source');
             expect(cell).toHaveTextContent('Managed here');
@@ -969,7 +1013,7 @@ describe('GlobalAttributesTable', () => {
         it('opens the menu with Edit, Duplicate, and Delete enabled for a managed field', async () => {
             mockListing([makeField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const trigger = await screen.findByTestId('global-attribute-actions-field-1');
             expect(trigger).not.toBeDisabled();
@@ -1001,7 +1045,7 @@ describe('GlobalAttributesTable', () => {
         it('navigates Duplicate to the create page with ?from=<source id>', async () => {
             mockListing([makeField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             // Managed rows never fetch plugin statuses, so open the menu directly
             // rather than via openActionsMenu (which waits on that fetch).
@@ -1018,21 +1062,19 @@ describe('GlobalAttributesTable', () => {
         it('hides Duplicate for a date template (create ?from= cannot represent the type)', async () => {
             mockListing([makeField({type: 'date'})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             await userEvent.click(await screen.findByTestId('global-attribute-actions-field-1'));
-            expect(screen.getAllByRole('menuitem').find((el) => el.textContent?.includes('Duplicate attribute'))).
-                toBeUndefined();
+            expect(screen.getAllByRole('menuitem').find((el) => el.textContent?.includes('Duplicate attribute'))).toBeUndefined();
         });
 
         it('hides Duplicate for a graph template when PropertyFieldGraph is off', async () => {
             mockListing([makeField({type: 'graph'})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             await userEvent.click(await screen.findByTestId('global-attribute-actions-field-1'));
-            expect(screen.getAllByRole('menuitem').find((el) => el.textContent?.includes('Duplicate attribute'))).
-                toBeUndefined();
+            expect(screen.getAllByRole('menuitem').find((el) => el.textContent?.includes('Duplicate attribute'))).toBeUndefined();
         });
 
         it('offers Duplicate for a graph template when PropertyFieldGraph is on', async () => {
@@ -1043,24 +1085,25 @@ describe('GlobalAttributesTable', () => {
                 config: {FeatureFlagPropertyFieldGraph: 'true'},
             } as EntitiesPartial['general'];
 
-            renderWithContext(<GlobalAttributesTable/>, state);
+            renderWithContext(<GlobalAttributesTable />, state);
 
             await userEvent.click(await screen.findByTestId('global-attribute-actions-field-1'));
-            expect(screen.getAllByRole('menuitem').find((el) => el.textContent?.includes('Duplicate attribute'))).
-                toBeDefined();
+            expect(screen.getAllByRole('menuitem').find((el) => el.textContent?.includes('Duplicate attribute'))).toBeDefined();
         });
 
         it('enables View (not Edit) and navigates to the edit page for a plugin-owned row (the edit page itself now handles the read-only rendering)', async () => {
-            mockListing([makeField({
-                attrs: {source_plugin_id: 'com.example.plugin', protected: true},
-            })]);
+            mockListing([
+                makeField({
+                    attrs: {source_plugin_id: 'com.example.plugin', protected: true},
+                }),
+            ]);
 
             const state = getBaseState();
             state.entities!.admin = {
                 pluginStatuses: {'com.example.plugin': {id: 'com.example.plugin'}},
             } as EntitiesPartial['admin'];
 
-            renderWithContext(<GlobalAttributesTable/>, state);
+            renderWithContext(<GlobalAttributesTable />, state);
 
             const menuitems = await openActionsMenu();
             expect(menuitems.find((el) => el.textContent?.includes('Edit attribute'))).toBeUndefined();
@@ -1074,17 +1117,19 @@ describe('GlobalAttributesTable', () => {
             });
         });
 
-        it('leaves Delete\'s orphan-aware gating unaffected on a plugin-owned row', async () => {
-            mockListing([makeField({
-                attrs: {source_plugin_id: 'com.example.plugin', protected: true},
-            })]);
+        it("leaves Delete's orphan-aware gating unaffected on a plugin-owned row", async () => {
+            mockListing([
+                makeField({
+                    attrs: {source_plugin_id: 'com.example.plugin', protected: true},
+                }),
+            ]);
 
             const state = getBaseState();
             state.entities!.admin = {
                 pluginStatuses: {'com.example.plugin': {id: 'com.example.plugin'}},
             } as EntitiesPartial['admin'];
 
-            renderWithContext(<GlobalAttributesTable/>, state);
+            renderWithContext(<GlobalAttributesTable />, state);
 
             const menuitems = await openActionsMenu();
             const del = menuitems.find((el) => el.textContent?.includes('Delete attribute'));
@@ -1100,7 +1145,7 @@ describe('GlobalAttributesTable', () => {
         it('opens Edit for a graph field, same as any other managed type', async () => {
             mockListing([makeField({type: 'graph'})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const trigger = await screen.findByTestId('global-attribute-actions-field-1');
             await userEvent.click(trigger);
@@ -1114,7 +1159,7 @@ describe('GlobalAttributesTable', () => {
         it('offers View and disables Delete when the listing page is read-only', async () => {
             mockListing([makeField()]);
 
-            renderWithContext(<GlobalAttributesTable disabled={true}/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable disabled={true} />, getBaseState());
 
             // Managed rows never fetch plugin statuses, so open the menu directly
             // rather than via openActionsMenu (which waits on that fetch).
@@ -1151,8 +1196,8 @@ describe('GlobalAttributesTable', () => {
 
             renderWithContext(
                 <div className='admin-console__wrapper'>
-                    <GlobalAttributesTable/>
-                    <ModalController/>
+                    <GlobalAttributesTable />
+                    <ModalController />
                 </div>,
                 state,
             );
@@ -1215,8 +1260,8 @@ describe('GlobalAttributesTable', () => {
 
             renderWithContext(
                 <div className='admin-console__wrapper'>
-                    <GlobalAttributesTable/>
-                    <ModalController/>
+                    <GlobalAttributesTable />
+                    <ModalController />
                 </div>,
                 getBaseState(),
             );
@@ -1338,9 +1383,12 @@ describe('GlobalAttributesTable', () => {
             // request can land after the modal is already gone — the reverse of the
             // usual order, and the case a plain onExited hook would miss
             let failDelete: (error: unknown) => void = () => {};
-            deletePropertyField.mockImplementation(() => new Promise((_resolve, reject) => {
-                failDelete = reject;
-            }));
+            deletePropertyField.mockImplementation(
+                () =>
+                    new Promise((_resolve, reject) => {
+                        failDelete = reject;
+                    }),
+            );
 
             const {scrollTo} = renderTable([makeField({attrs: {display_name: 'Department'}})]);
 
@@ -1452,8 +1500,7 @@ describe('GlobalAttributesTable', () => {
             // the plugin uninstalled, so only the settled fetch tells the two apart.
             // This one never settles, pinning the row in the not-yet-known state; the
             // 're-enables Delete' test above covers the settled side.
-            const getPluginStatuses = jest.spyOn(Client4, 'getPluginStatuses').
-                mockImplementation(() => new Promise(() => {}));
+            const getPluginStatuses = jest.spyOn(Client4, 'getPluginStatuses').mockImplementation(() => new Promise(() => {}));
 
             renderTable([makePluginOwnedField()]);
 
@@ -1483,8 +1530,8 @@ describe('GlobalAttributesTable', () => {
                 }
                 renderWithContext(
                     <>
-                        <GlobalAttributesTable/>
-                        <ModalController/>
+                        <GlobalAttributesTable />
+                        <ModalController />
                     </>,
                     state,
                 );
@@ -1579,7 +1626,7 @@ describe('GlobalAttributesTable', () => {
         it('renders the subtitle and an open-in-new link with no actions menu when the field matches and the destination is reachable', async () => {
             mockListing([makeClassificationField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getReachableState());
+            renderWithContext(<GlobalAttributesTable />, getReachableState());
 
             expect(await screen.findByTestId('global-attribute-name')).toHaveTextContent('Classification');
             expect(await screen.findByTestId('global-attribute-classification-subtitle-field-1')).toHaveTextContent('Definition is read-only');
@@ -1600,7 +1647,7 @@ describe('GlobalAttributesTable', () => {
         it('offers the link alone when ChannelAttributes is off, since the attribute page is hidden then', async () => {
             mockListing([makeClassificationField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getReachableState({channelAttributesFlagOn: false}));
+            renderWithContext(<GlobalAttributesTable />, getReachableState({channelAttributesFlagOn: false}));
 
             expect(await screen.findByTestId('global-attribute-classification-link-field-1')).toBeInTheDocument();
             expect(screen.queryByTestId('global-attribute-actions-field-1')).not.toBeInTheDocument();
@@ -1609,7 +1656,7 @@ describe('GlobalAttributesTable', () => {
         it('renders the open-in-new link on mobile with its tooltip disabled', async () => {
             mockListing([makeClassificationField()]);
 
-            renderWithContext(<GlobalAttributesTable/>, getMobileState());
+            renderWithContext(<GlobalAttributesTable />, getMobileState());
 
             const link = await screen.findByTestId('global-attribute-classification-link-field-1');
             expect(link).toHaveAttribute('href', CLASSIFICATIONS_MARKINGS_ADMIN_URL);
@@ -1626,7 +1673,7 @@ describe('GlobalAttributesTable', () => {
         it('does not dim the name or subtitle, so a read-only definition does not read as a disabled attribute', async () => {
             mockListing([makeClassificationField(), makeField({id: 'field-2', attrs: {display_name: 'Program'}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getReachableState());
+            renderWithContext(<GlobalAttributesTable />, getReachableState());
 
             const [classificationName, ordinaryName] = await screen.findAllByTestId('global-attribute-name');
             expect(classificationName).toHaveTextContent('Classification');
@@ -1635,14 +1682,13 @@ describe('GlobalAttributesTable', () => {
             // * Dimming the row on top of its "Definition is read-only" subtitle made a
             // correctly configured attribute look disabled
             expect(classificationName.className).toBe(ordinaryName.className);
-            expect(screen.getByTestId('global-attribute-classification-subtitle-field-1').className).
-                toBe('GlobalAttributesTable__subtitle');
+            expect(screen.getByTestId('global-attribute-classification-subtitle-field-1').className).toBe('GlobalAttributesTable__subtitle');
         });
 
         it('leaves an unrelated field (not matching name/object_type/group_id) entirely unaffected even when the destination is reachable', async () => {
             mockListing([makeField({type: 'rank'})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getReachableState());
+            renderWithContext(<GlobalAttributesTable />, getReachableState());
 
             const trigger = await screen.findByTestId('global-attribute-actions-field-1');
             expect(trigger).toBeInTheDocument();
@@ -1657,7 +1703,7 @@ describe('GlobalAttributesTable', () => {
             // row must keep its Edit and Delete actions.
             mockListing([makeClassificationField({type: 'text', attrs: {}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getReachableState());
+            renderWithContext(<GlobalAttributesTable />, getReachableState());
 
             expect(await screen.findByTestId('global-attribute-name')).toHaveTextContent('Classification');
             expect(screen.queryByTestId('global-attribute-classification-subtitle-field-1')).not.toBeInTheDocument();
@@ -1693,15 +1739,16 @@ describe('GlobalAttributesTable', () => {
 
         // The conflict itself is resolved by the server for each row; the
         // table only renders what a row carries.
-        const conflictingClearanceRow = () => makeRow(clearanceTemplate, {
-            applies_to: ['user'],
-            name_conflict: {field: clearanceUserField, owner_template: classificationTemplate, exact: false},
-        });
+        const conflictingClearanceRow = () =>
+            makeRow(clearanceTemplate, {
+                applies_to: ['user'],
+                name_conflict: {field: clearanceUserField, owner_template: classificationTemplate, exact: false},
+            });
 
         it('warns on the row the server flags, naming the colliding attribute and the template that owns it', async () => {
             mockListing([conflictingClearanceRow(), makeRow(classificationTemplate, {applies_to: ['user']})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const clearanceRow = await findRowByName('Clearance');
             const warning = within(clearanceRow).getByTestId(`global-attribute-name-conflict-${clearanceTemplate.id}`);
@@ -1719,7 +1766,7 @@ describe('GlobalAttributesTable', () => {
         it('leaves every row unwarned when no row carries a name conflict', async () => {
             mockListing([makeRow(clearanceTemplate, {applies_to: ['user']}), makeRow(classificationTemplate, {applies_to: ['user']})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             await findRowByName('Clearance');
 
@@ -1728,12 +1775,9 @@ describe('GlobalAttributesTable', () => {
 
         it('names no owner when the colliding user field is standalone', async () => {
             const standaloneClearance = makeField({id: 'user-clearance', name: 'clearance', object_type: 'user'});
-            mockListing([
-                makeRow(clearanceTemplate, {name_conflict: {field: standaloneClearance, exact: false}}),
-                standaloneClearance,
-            ]);
+            mockListing([makeRow(clearanceTemplate, {name_conflict: {field: standaloneClearance, exact: false}}), standaloneClearance]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const clearanceRow = await findRowByName('Clearance');
             const warning = within(clearanceRow).getByTestId(`global-attribute-name-conflict-${clearanceTemplate.id}`);
@@ -1753,20 +1797,19 @@ describe('GlobalAttributesTable', () => {
             // is the other's conflict.
             const lower = makeField({id: 'user-clearance-lower', name: 'clearance', object_type: 'user'});
             const upper = makeField({id: 'user-clearance-upper', name: 'Clearance', object_type: 'user'});
-            mockListing([
-                makeRow(lower, {name_conflict: {field: upper, exact: false}}),
-                makeRow(upper, {name_conflict: {field: lower, exact: false}}),
-            ]);
+            mockListing([makeRow(lower, {name_conflict: {field: upper, exact: false}}), makeRow(upper, {name_conflict: {field: lower, exact: false}})]);
 
-            renderWithContext(<GlobalAttributesTable/>, getBaseState());
+            renderWithContext(<GlobalAttributesTable />, getBaseState());
 
             const lowercaseRow = await findRowByName('clearance');
-            expect(within(lowercaseRow).getByTestId('global-attribute-name-conflict-user-clearance-lower')).
-                toHaveAccessibleName(/standalone user attribute named "Clearance"/);
+            expect(within(lowercaseRow).getByTestId('global-attribute-name-conflict-user-clearance-lower')).toHaveAccessibleName(
+                /standalone user attribute named "Clearance"/,
+            );
 
             const uppercaseRow = await findRowByName('Clearance');
-            expect(within(uppercaseRow).getByTestId('global-attribute-name-conflict-user-clearance-upper')).
-                toHaveAccessibleName(/standalone user attribute named "clearance"/);
+            expect(within(uppercaseRow).getByTestId('global-attribute-name-conflict-user-clearance-upper')).toHaveAccessibleName(
+                /standalone user attribute named "clearance"/,
+            );
         });
 
         describe('warning affordance', () => {
@@ -1780,7 +1823,7 @@ describe('GlobalAttributesTable', () => {
             }
 
             it('reveals the warning on hover, so the mouse path spells out the conflict in full', async () => {
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 const warning = await findWarning();
                 expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
@@ -1792,7 +1835,7 @@ describe('GlobalAttributesTable', () => {
             });
 
             it('is an icon with a role that admits a name, so it can neither ship invisible nor unannounceable', async () => {
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 const warning = await findWarning();
 
@@ -1815,7 +1858,7 @@ describe('GlobalAttributesTable', () => {
             });
 
             it('takes keyboard focus, so the same warning is reachable without a mouse', async () => {
-                renderWithContext(<GlobalAttributesTable/>, getBaseState());
+                renderWithContext(<GlobalAttributesTable />, getBaseState());
 
                 const warning = await findWarning();
 

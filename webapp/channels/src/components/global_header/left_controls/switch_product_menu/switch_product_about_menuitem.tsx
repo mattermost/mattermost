@@ -22,15 +22,17 @@ export default function ProductSwitcherAboutMenuItem(props: Props) {
     const dispatch = useDispatch();
 
     function handleClick() {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.ABOUT,
-            dialogType: AboutBuildModal,
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.ABOUT,
+                dialogType: AboutBuildModal,
+            }),
+        );
     }
 
     return (
         <Menu.Item
-            leadingElement={<InformationOutlineIcon size={18}/>}
+            leadingElement={<InformationOutlineIcon size={18} />}
             labels={
                 <FormattedMessage
                     id='globalHeader.productSwitcherMenu.aboutMenuItem.label'
@@ -42,4 +44,3 @@ export default function ProductSwitcherAboutMenuItem(props: Props) {
         />
     );
 }
-

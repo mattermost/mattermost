@@ -67,10 +67,7 @@ class UserGuideDropdown extends React.PureComponent<Props, State> {
     };
 
     renderDropdownItems = (): React.ReactNode => {
-        const {
-            intl,
-            pluginMenuItems,
-        } = this.props;
+        const {intl, pluginMenuItems} = this.props;
 
         const pluginItems = pluginMenuItems?.map((item) => {
             return (
@@ -144,7 +141,7 @@ class UserGuideDropdown extends React.PureComponent<Props, State> {
                         style='inverted'
                         size='small'
                         padding='compact'
-                        icon={<Icon glyph={<HelpCircleOutlineIcon/>}/>}
+                        icon={<Icon glyph={<HelpCircleOutlineIcon />} />}
                         aria-controls='userHelpGuide'
                         aria-label={intl.formatMessage({id: 'channel_header.userHelpGuide', defaultMessage: 'Help'})}
                         active={this.state.buttonActive}

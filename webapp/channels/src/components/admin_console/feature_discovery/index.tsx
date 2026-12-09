@@ -47,11 +47,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getPrevTrialLicense,
-            getCloudSubscription,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getPrevTrialLicense,
+                getCloudSubscription,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

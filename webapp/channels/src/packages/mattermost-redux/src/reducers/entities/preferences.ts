@@ -44,72 +44,71 @@ function setAllUserPreferences(preferences: PreferenceType[]): {[key: string]: P
 
 function myPreferences(state: Record<string, PreferenceType> = {}, action: MMReduxAction) {
     switch (action.type) {
-    case PreferenceTypes.RECEIVED_ALL_PREFERENCES:
-        return setAllPreferences(action.data);
+        case PreferenceTypes.RECEIVED_ALL_PREFERENCES:
+            return setAllPreferences(action.data);
 
-    case UserTypes.LOGIN: // Used by the mobile app
-        return setAllPreferences(action.data.preferences);
+        case UserTypes.LOGIN: // Used by the mobile app
+            return setAllPreferences(action.data.preferences);
 
-    case PreferenceTypes.RECEIVED_PREFERENCES: {
-        const nextState = {...state};
+        case PreferenceTypes.RECEIVED_PREFERENCES: {
+            const nextState = {...state};
 
-        if (action.data) {
-            for (const preference of action.data) {
-                nextState[getKey(preference)] = preference;
+            if (action.data) {
+                for (const preference of action.data) {
+                    nextState[getKey(preference)] = preference;
+                }
             }
+
+            return nextState;
+        }
+        case PreferenceTypes.DELETED_PREFERENCES: {
+            const nextState = {...state};
+
+            if (action.data) {
+                for (const preference of action.data) {
+                    Reflect.deleteProperty(nextState, getKey(preference));
+                }
+            }
+
+            return nextState;
         }
 
-        return nextState;
-    }
-    case PreferenceTypes.DELETED_PREFERENCES: {
-        const nextState = {...state};
-
-        if (action.data) {
-            for (const preference of action.data) {
-                Reflect.deleteProperty(nextState, getKey(preference));
-            }
-        }
-
-        return nextState;
-    }
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function userPreferences(state: Record<string, PreferencesType> = {}, action: MMReduxAction) {
     switch (action.type) {
-    case PreferenceTypes.RECEIVED_USER_ALL_PREFERENCES:
-        return setAllUserPreferences(action.data);
+        case PreferenceTypes.RECEIVED_USER_ALL_PREFERENCES:
+            return setAllUserPreferences(action.data);
 
-    case PreferenceTypes.RECEIVED_USER_PREFERENCES: {
-        const nextState = {...state};
+        case PreferenceTypes.RECEIVED_USER_PREFERENCES: {
+            const nextState = {...state};
 
-        const data = action.data as PreferenceType[];
-        if (action.data && data.length > 0) {
-            const userID = data[0].user_id;
-            nextState[userID] = nextState[userID] ? {...nextState[userID]} : {};
+            const data = action.data as PreferenceType[];
+            if (action.data && data.length > 0) {
+                const userID = data[0].user_id;
+                nextState[userID] = nextState[userID] ? {...nextState[userID]} : {};
 
-            for (const preference of action.data) {
-                nextState[preference.user_id][getKey(preference)] = preference;
+                for (const preference of action.data) {
+                    nextState[preference.user_id][getKey(preference)] = preference;
+                }
             }
+
+            return nextState;
         }
 
-        return nextState;
-    }
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 export default combineReducers({
-
     // object where the key is the category-name and has the corresponding value
     myPreferences,
     userPreferences,

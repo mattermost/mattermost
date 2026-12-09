@@ -183,10 +183,7 @@ describe('BackgroundDataLoader', () => {
         jest.advanceTimersToNextTimer();
 
         expect(fetchBatch).toHaveBeenCalledTimes(1);
-        expect(fetchBatch).toHaveBeenCalledWith([
-            {id: 'obj1', extra: 'a'},
-            {id: 'obj2'},
-        ]);
+        expect(fetchBatch).toHaveBeenCalledWith([{id: 'obj1', extra: 'a'}, {id: 'obj2'}]);
 
         objectLoader.stopInterval();
     });
@@ -608,10 +605,7 @@ describe('DelayedDataLoader', () => {
         jest.advanceTimersToNextTimer();
 
         expect(fetchBatch).toHaveBeenCalledTimes(1);
-        expect(fetchBatch).toHaveBeenCalledWith([
-            {id: 'obj1', extra: 'a'},
-            {id: 'obj2'},
-        ]);
+        expect(fetchBatch).toHaveBeenCalledWith([{id: 'obj1', extra: 'a'}, {id: 'obj2'}]);
     });
 
     test('should not dedupe different objects when using custom comparator', () => {

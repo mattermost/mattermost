@@ -8,7 +8,7 @@ describe('AdminDefinition - AllowDownloadLogs permission guard', () => {
     const getCustomizationSettings = () => {
         const customizationSection = AdminDefinition.site.subsections.customization;
         const schema = customizationSection?.schema;
-        return (schema && 'settings' in schema && schema.settings) ? schema.settings : [];
+        return schema && 'settings' in schema && schema.settings ? schema.settings : [];
     };
 
     test('AllowDownloadLogs setting should exist in customization section', () => {

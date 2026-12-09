@@ -27,11 +27,7 @@ const SmartLoader = ({loading, children, className, onLoaded}: Props) => {
         }
     }, [loading, timeoutFinished, onLoaded]);
 
-    return loading || !timeoutFinished ? (
-        <div className={`SmartLoader ${className}`}>
-            {children}
-        </div>
-    ) : null;
+    return loading || !timeoutFinished ? <div className={`SmartLoader ${className}`}>{children}</div> : null;
 };
 
 export default SmartLoader;

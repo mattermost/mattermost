@@ -13,15 +13,11 @@ import {getLdapGroups, getLdapGroupsCount} from 'mattermost-redux/selectors/enti
 
 import GroupsList from './groups_list';
 
-const getSortedListOfLdapGroups = createSelector(
-    'getSortedListOfLdapGroups',
-    getLdapGroups,
-    (ldapGroups) => {
-        const groups = Object.values(ldapGroups);
-        groups.sort((a, b) => a.name.localeCompare(b.name));
-        return groups;
-    },
-);
+const getSortedListOfLdapGroups = createSelector('getSortedListOfLdapGroups', getLdapGroups, (ldapGroups) => {
+    const groups = Object.values(ldapGroups);
+    groups.sort((a, b) => a.name.localeCompare(b.name));
+    return groups;
+});
 
 function mapStateToProps(state: GlobalState) {
     return {
@@ -32,11 +28,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getLdapGroups: fetchLdapGroups,
-            link: linkLdapGroup,
-            unlink: unlinkLdapGroup,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getLdapGroups: fetchLdapGroups,
+                link: linkLdapGroup,
+                unlink: unlinkLdapGroup,
+            },
+            dispatch,
+        ),
     };
 }
 

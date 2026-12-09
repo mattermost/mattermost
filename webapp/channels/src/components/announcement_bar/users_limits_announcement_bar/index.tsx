@@ -75,7 +75,7 @@ function UsersLimitsAnnouncementBar(props: Props) {
                     />
                 }
                 type={AnnouncementBarTypes.CRITICAL}
-                icon={<AlertOutlineIcon size={16}/>}
+                icon={<AlertOutlineIcon size={16} />}
                 showCTA={true}
                 showLinkAsButton={true}
                 ctaText={
@@ -107,7 +107,7 @@ function UsersLimitsAnnouncementBar(props: Props) {
                     />
                 }
                 type='warning'
-                icon={<AlertOutlineIcon size={16}/>}
+                icon={<AlertOutlineIcon size={16} />}
                 showCTA={true}
                 showLinkAsButton={true}
                 ctaText={
@@ -145,7 +145,14 @@ export function shouldShowCriticalBanner({userIsAdmin, isLicensed, maxUsersHardL
     return !isLicensed && activeUserCount >= maxUsersHardLimit;
 }
 
-export function shouldShowWarningBanner({userIsAdmin, isLicensed, maxUsersLimit = 0, maxUsersHardLimit, activeUserCount, isWarningDismissed}: ShouldShowingUserLimitsAnnouncementBarProps) {
+export function shouldShowWarningBanner({
+    userIsAdmin,
+    isLicensed,
+    maxUsersLimit = 0,
+    maxUsersHardLimit,
+    activeUserCount,
+    isWarningDismissed,
+}: ShouldShowingUserLimitsAnnouncementBarProps) {
     if (!userIsAdmin) {
         return false;
     }

@@ -22,9 +22,7 @@ describe('GenericModal', () => {
             handleCancel: jest.fn(),
         };
 
-        render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        render(wrapIntl(<GenericModal {...props} />));
 
         expect(screen.getByText('Confirm')).toBeInTheDocument();
         expect(screen.getByText('Cancel')).toBeInTheDocument();
@@ -37,9 +35,7 @@ describe('GenericModal', () => {
             confirmButtonVariant: 'destructive',
         };
 
-        render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        render(wrapIntl(<GenericModal {...props} />));
 
         const confirmButton = screen.getByRole('button', {name: 'Confirm'});
         expect(confirmButton.className).toMatch(/button--destructive/);
@@ -54,9 +50,7 @@ describe('GenericModal', () => {
             confirmButtonVariant: 'destructive',
         };
 
-        render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        render(wrapIntl(<GenericModal {...props} />));
 
         const confirmButton = screen.getByRole('button', {name: 'Confirm'});
         expect(confirmButton.className).not.toMatch(/button--destructive/);
@@ -69,9 +63,7 @@ describe('GenericModal', () => {
             ...baseProps,
             onExited: onExitedMock,
         };
-        render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        render(wrapIntl(<GenericModal {...props} />));
 
         // Find and click the close button to trigger modal exit
         const closeButton = screen.getByLabelText('Close');
@@ -94,9 +86,7 @@ describe('GenericModal', () => {
         };
 
         // This should not throw
-        render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        render(wrapIntl(<GenericModal {...props} />));
 
         // Find and click the close button to trigger modal exit
         const closeButton = screen.getByLabelText('Close');
@@ -117,13 +107,16 @@ describe('GenericModal', () => {
             show: false, // Start with modal hidden
         };
 
-        const {rerender} = render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        const {rerender} = render(wrapIntl(<GenericModal {...props} />));
 
         // Show the modal
         rerender(
-            wrapIntl(<GenericModal {...props} show={true}/>),
+            wrapIntl(
+                <GenericModal
+                    {...props}
+                    show={true}
+                />,
+            ),
         );
 
         // Wait for onEntered to be called
@@ -139,14 +132,17 @@ describe('GenericModal', () => {
             show: false, // Start with modal hidden
         };
 
-        const {rerender} = render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        const {rerender} = render(wrapIntl(<GenericModal {...props} />));
 
         // This should not throw
         expect(() => {
             rerender(
-                wrapIntl(<GenericModal {...props} show={true}/>),
+                wrapIntl(
+                    <GenericModal
+                        {...props}
+                        show={true}
+                    />,
+                ),
             );
         }).not.toThrow();
     });
@@ -157,9 +153,7 @@ describe('GenericModal', () => {
             ...baseProps,
             onHide: onHideMock,
         };
-        render(
-            wrapIntl(<GenericModal {...props}/>),
-        );
+        render(wrapIntl(<GenericModal {...props} />));
 
         // Find and click the close button to trigger modal exit
         const closeButton = screen.getByLabelText('Close');
@@ -185,9 +179,7 @@ describe('GenericModal', () => {
                 show: true,
             };
 
-            render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            render(wrapIntl(<GenericModal {...props} />));
 
             const modal = screen.getByRole('dialog');
             expect(modal).toBeInTheDocument();
@@ -222,9 +214,7 @@ describe('GenericModal', () => {
                 autoCloseOnCancelButton: true, // Default behavior
             };
 
-            render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            render(wrapIntl(<GenericModal {...props} />));
 
             const modal = screen.getByRole('dialog');
             expect(modal).toHaveClass('in');
@@ -255,9 +245,7 @@ describe('GenericModal', () => {
                 autoCloseOnConfirmButton: true, // Default behavior
             };
 
-            render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            render(wrapIntl(<GenericModal {...props} />));
 
             const modal = screen.getByRole('dialog');
             expect(modal).toHaveClass('in');
@@ -287,9 +275,7 @@ describe('GenericModal', () => {
                 show: true,
             };
 
-            render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            render(wrapIntl(<GenericModal {...props} />));
 
             const modal = screen.getByRole('dialog');
             expect(modal).toHaveClass('in');
@@ -322,9 +308,7 @@ describe('GenericModal', () => {
                 show: true,
             };
 
-            render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            render(wrapIntl(<GenericModal {...props} />));
 
             const modal = screen.getByRole('dialog');
             expect(modal).toHaveClass('in');
@@ -356,9 +340,7 @@ describe('GenericModal', () => {
                 show: true,
             };
 
-            const {rerender} = render(
-                wrapIntl(<GenericModal {...props}/>),
-            );
+            const {rerender} = render(wrapIntl(<GenericModal {...props} />));
 
             const modal = screen.getByRole('dialog');
             const closeButton = screen.getByLabelText('Close');
@@ -372,7 +354,12 @@ describe('GenericModal', () => {
 
             // Change preventClose to false
             rerender(
-                wrapIntl(<GenericModal {...props} preventClose={false}/>),
+                wrapIntl(
+                    <GenericModal
+                        {...props}
+                        preventClose={false}
+                    />,
+                ),
             );
 
             // Second click - should close modal

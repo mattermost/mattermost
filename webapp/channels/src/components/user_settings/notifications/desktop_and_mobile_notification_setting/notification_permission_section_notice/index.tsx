@@ -27,21 +27,20 @@ export default function NotificationPermissionSectionNotice() {
 
     // Don't show unsupported notice for MS 365 mobile apps (Teams, Outlook) as they intentionally don't support notifications
     if (!isNotificationSupported && !UserAgent.isM365Mobile()) {
-        return <NotificationPermissionUnsupportedSectionNotice/>;
+        return <NotificationPermissionUnsupportedSectionNotice />;
     }
 
     if (desktopNotificationPermission === NotificationPermissionDenied) {
-        return <NotificationPermissionDesktopDeniedSectionNotice requestDesktopNotificationPermission={requestDesktopNotificationPermission}/>;
+        return <NotificationPermissionDesktopDeniedSectionNotice requestDesktopNotificationPermission={requestDesktopNotificationPermission} />;
     }
 
     if (isNotificationSupported && notificationPermission === NotificationPermissionNeverGranted) {
-        return <NotificationPermissionNeverGrantedNotice onCtaButtonClick={handleRequestNotificationClicked}/>;
+        return <NotificationPermissionNeverGrantedNotice onCtaButtonClick={handleRequestNotificationClicked} />;
     }
 
     if (isNotificationSupported && notificationPermission === NotificationPermissionDenied) {
-        return <NotificationPermissionDeniedNotice/>;
+        return <NotificationPermissionDeniedNotice />;
     }
 
     return null;
 }
-

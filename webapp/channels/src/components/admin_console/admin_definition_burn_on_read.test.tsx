@@ -73,9 +73,7 @@ describe('AdminDefinition - Burn-on-Read Settings', () => {
 
     test('all Burn-on-Read settings should have proper permission checks', () => {
         const allSettings = getAllSettings();
-        const burnOnReadSettings = allSettings.filter((s: AdminDefinitionSetting) =>
-            s.key?.includes('BurnOnRead'),
-        );
+        const burnOnReadSettings = allSettings.filter((s: AdminDefinitionSetting) => s.key?.includes('BurnOnRead'));
 
         // All settings should check for posts write permission
         burnOnReadSettings.forEach((setting: AdminDefinitionSetting) => {
@@ -88,9 +86,7 @@ describe('AdminDefinition - Burn-on-Read Settings', () => {
 
     test('settings should have proper translation message descriptors', () => {
         const allSettings = getAllSettings();
-        const burnOnReadSettings = allSettings.filter((s: AdminDefinitionSetting) =>
-            s.key?.includes('BurnOnRead'),
-        );
+        const burnOnReadSettings = allSettings.filter((s: AdminDefinitionSetting) => s.key?.includes('BurnOnRead'));
 
         burnOnReadSettings.forEach((setting: AdminDefinitionSetting) => {
             if (setting.label && typeof setting.label === 'object') {

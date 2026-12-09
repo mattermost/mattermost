@@ -21,36 +21,27 @@ interface Props {
     onMouseOver?: React.MouseEventHandler<BSPopover>;
 }
 
-const Popover = React.forwardRef<BSPopover, Props>(({
-    placement = 'right',
-    popoverSize = 'sm',
-    children,
-    popoverStyle = 'info',
-    title,
-    id,
-    onMouseOut,
-    onMouseOver,
-    className,
-    style,
-}, ref?) => {
-    return (
-        <BSPopover
-            id={id}
-            style={style}
-            className={className}
-            bsStyle={popoverStyle}
-            placement={placement}
-            bsClass='popover'
-            title={title}
-            bsSize={popoverSize && SizeMap[popoverSize] as BSSizes} // map our sizes to bootstrap
-            onMouseOut={onMouseOut}
-            onMouseOver={onMouseOver}
-            ref={ref}
-        >
-            {children}
-        </BSPopover>
-    );
-});
+const Popover = React.forwardRef<BSPopover, Props>(
+    ({placement = 'right', popoverSize = 'sm', children, popoverStyle = 'info', title, id, onMouseOut, onMouseOver, className, style}, ref?) => {
+        return (
+            <BSPopover
+                id={id}
+                style={style}
+                className={className}
+                bsStyle={popoverStyle}
+                placement={placement}
+                bsClass='popover'
+                title={title}
+                bsSize={popoverSize && (SizeMap[popoverSize] as BSSizes)} // map our sizes to bootstrap
+                onMouseOut={onMouseOut}
+                onMouseOver={onMouseOver}
+                ref={ref}
+            >
+                {children}
+            </BSPopover>
+        );
+    },
+);
 
 Popover.displayName = 'Popover';
 

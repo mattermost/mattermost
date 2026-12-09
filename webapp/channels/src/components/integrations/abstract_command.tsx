@@ -26,45 +26,44 @@ const REQUEST_POST = 'P';
 const REQUEST_GET = 'G';
 
 type Props = {
-
     /**
-    * The current team
-    */
+     * The current team
+     */
     team: Team;
 
     /**
-    * The header text to render, has id and defaultMessage
-    */
+     * The header text to render, has id and defaultMessage
+     */
     header: MessageDescriptor | string;
 
     /**
-    * The footer text to render, has id and defaultMessage
-    */
+     * The footer text to render, has id and defaultMessage
+     */
     footer: MessageDescriptor | string;
 
     /**
-    * The spinner loading text to render, has id and defaultMessage
-    */
+     * The spinner loading text to render, has id and defaultMessage
+     */
     loading: MessageDescriptor | string;
 
     /**
-    * Any extra component/node to render
-    */
+     * Any extra component/node to render
+     */
     renderExtra?: JSX.Element;
 
     /**
-    * The server error text after a failed action
-    */
+     * The server error text after a failed action
+     */
     serverError: string;
 
     /**
-    * The Command used to set the initial state
-    */
+     * The Command used to set the initial state
+     */
     initialCommand?: Partial<Command>;
 
     /**
-    * The async function to run when the action button is pressed
-    */
+     * The async function to run when the action button is pressed
+     */
     action: (command: Command) => Promise<void>;
 };
 
@@ -216,8 +215,7 @@ export default class AbstractCommand extends React.PureComponent<Props, State> {
             return;
         }
 
-        if (command.trigger.length < Constants.MIN_TRIGGER_LENGTH ||
-            command.trigger.length > Constants.MAX_TRIGGER_LENGTH) {
+        if (command.trigger.length < Constants.MIN_TRIGGER_LENGTH || command.trigger.length > Constants.MAX_TRIGGER_LENGTH) {
             this.setState({
                 saving: false,
                 clientError: (
@@ -545,9 +543,7 @@ export default class AbstractCommand extends React.PureComponent<Props, State> {
                                         id={'add_command.outgoing_oauth_connections.help_text'}
                                         defaultMessage={'You can connect commands to <link>outgoing OAuth connections</link>.'}
                                         values={{
-                                            link: (text) => (
-                                                <a href='https://mattermost.com/pl/outgoing-oauth-connections'>{text}</a>
-                                            ),
+                                            link: (text) => <a href='https://mattermost.com/pl/outgoing-oauth-connections'>{text}</a>,
                                         }}
                                     />
                                 </div>
@@ -570,12 +566,8 @@ export default class AbstractCommand extends React.PureComponent<Props, State> {
                                     value={this.state.method}
                                     onChange={this.updateMethod}
                                 >
-                                    <option value={REQUEST_POST}>
-                                        {Utils.localizeMessage({id: 'add_command.method.post', defaultMessage: 'POST'})}
-                                    </option>
-                                    <option value={REQUEST_GET}>
-                                        {Utils.localizeMessage({id: 'add_command.method.get', defaultMessage: 'GET'})}
-                                    </option>
+                                    <option value={REQUEST_POST}>{Utils.localizeMessage({id: 'add_command.method.post', defaultMessage: 'POST'})}</option>
+                                    <option value={REQUEST_GET}>{Utils.localizeMessage({id: 'add_command.method.get', defaultMessage: 'GET'})}</option>
                                 </select>
                                 <div className='form__help'>
                                     <FormattedMessage

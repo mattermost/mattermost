@@ -52,9 +52,7 @@ export default function UserAttributeFields({
             data-testid={`${testIdPrefix}-list`}
         >
             {fields.map((field) => {
-                const removable = Boolean(onRemove) &&
-                    canEditUserAttribute(field, {canEditAdminManaged}) &&
-                    (isRemovable ? isRemovable(field) : true);
+                const removable = Boolean(onRemove) && canEditUserAttribute(field, {canEditAdminManaged}) && (isRemovable ? isRemovable(field) : true);
 
                 return (
                     <UserAttributeField
@@ -66,18 +64,20 @@ export default function UserAttributeFields({
                         disabled={disabled}
                         canEditAdminManaged={canEditAdminManaged}
                         testIdPrefix={testIdPrefix}
-                        trailing={removable ? (
-                            <button
-                                type='button'
-                                className='btn btn-icon btn-sm UserAttributeFields__remove'
-                                aria-label={formatMessage(messages.remove, {name: getUserPropertyFieldLabel(field)})}
-                                data-testid={`${testIdPrefix}-remove-${field.id}`}
-                                disabled={disabled}
-                                onClick={() => onRemove?.(field.id)}
-                            >
-                                <TrashCanOutlineIcon size={18}/>
-                            </button>
-                        ) : undefined}
+                        trailing={
+                            removable ? (
+                                <button
+                                    type='button'
+                                    className='btn btn-icon btn-sm UserAttributeFields__remove'
+                                    aria-label={formatMessage(messages.remove, {name: getUserPropertyFieldLabel(field)})}
+                                    data-testid={`${testIdPrefix}-remove-${field.id}`}
+                                    disabled={disabled}
+                                    onClick={() => onRemove?.(field.id)}
+                                >
+                                    <TrashCanOutlineIcon size={18} />
+                                </button>
+                            ) : undefined
+                        }
                     />
                 );
             })}

@@ -69,9 +69,7 @@ describe('loadRecentlyUsedCustomEmojis', () => {
         });
         const store = mockStore(state);
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji/names', ['emoji1', 'emoji2']).
-            reply(200, [emoji1, emoji2]);
+        nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1', 'emoji2']).reply(200, [emoji1, emoji2]);
 
         await store.dispatch(Actions.loadRecentlyUsedCustomEmojis());
 
@@ -102,9 +100,7 @@ describe('loadRecentlyUsedCustomEmojis', () => {
         });
         const store = mockStore(state);
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji/names', ['emoji1']).
-            reply(200, [emoji1]);
+        nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1']).reply(200, [emoji1]);
 
         await store.dispatch(Actions.loadRecentlyUsedCustomEmojis());
 
@@ -124,9 +120,7 @@ describe('loadRecentlyUsedCustomEmojis', () => {
                         {
                             category: Preferences.RECENT_EMOJIS,
                             name: currentUserId,
-                            value: JSON.stringify([
-                                {name: loadedEmoji.name, usageCount: 5},
-                            ]),
+                            value: JSON.stringify([{name: loadedEmoji.name, usageCount: 5}]),
                         },
                     ]),
                 },
@@ -160,9 +154,7 @@ describe('loadRecentlyUsedCustomEmojis', () => {
         });
         const store = mockStore(state);
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji/names', ['emoji1', fakeEmojiName]).
-            reply(200, [emoji1]);
+        nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1', fakeEmojiName]).reply(200, [emoji1]);
 
         await store.dispatch(Actions.loadRecentlyUsedCustomEmojis());
 
@@ -209,9 +201,7 @@ describe('loadRecentlyUsedCustomEmojis', () => {
         state.entities.emojis.nonExistentEmoji = new Set([fakeEmojiName]);
         const store = mockStore(state);
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji/names', ['emoji1']).
-            reply(200, [emoji1]);
+        nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1']).reply(200, [emoji1]);
 
         await store.dispatch(Actions.loadRecentlyUsedCustomEmojis());
 
@@ -242,9 +232,7 @@ describe('loadRecentlyUsedCustomEmojis', () => {
         });
         const store = mockStore(state);
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji/names', ['emoji1']).
-            reply(200, [emoji1]);
+        nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1']).reply(200, [emoji1]);
 
         await store.dispatch(Actions.loadRecentlyUsedCustomEmojis());
 

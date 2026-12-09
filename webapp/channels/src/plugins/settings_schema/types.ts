@@ -11,7 +11,6 @@ import type React from 'react';
 // and controls are likewise shared (`extract_settings_schema.tsx`, `controls/`).
 
 export type BaseSetting = {
-
     /** Identifies the setting; used as the key when collecting values. */
     name: string;
 
@@ -26,7 +25,6 @@ export type BaseSetting = {
 };
 
 export type RadioSettingOption = {
-
     /** The value to store. */
     value: string;
 
@@ -59,7 +57,6 @@ export type CustomSetting = BaseSetting & {
 export type Setting = RadioSetting | CustomSetting;
 
 export type SettingsSection = {
-
     /** The title of the section. All titles within a schema must be different. */
     title: string;
 
@@ -70,7 +67,6 @@ export type SettingsSection = {
 };
 
 export type CustomSection = {
-
     /** The title of the section. All titles within a schema must be different. */
     title: string;
 
@@ -79,7 +75,6 @@ export type CustomSection = {
 };
 
 export type SettingsSchema = {
-
     /** Name shown for the schema in the UI. */
     uiName: string;
 

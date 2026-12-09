@@ -48,9 +48,7 @@ describe('components/delete_post_modal', () => {
     };
 
     test('should focus delete button on enter', async () => {
-        renderWithContext(
-            <DeletePostModal {...baseProps}/>,
-        );
+        renderWithContext(<DeletePostModal {...baseProps} />);
 
         // Wait for modal to be entered and focus applied
         await waitFor(() => {
@@ -60,9 +58,7 @@ describe('components/delete_post_modal', () => {
     });
 
     test('should hide on Cancel', async () => {
-        renderWithContext(
-            <DeletePostModal {...baseProps}/>,
-        );
+        renderWithContext(<DeletePostModal {...baseProps} />);
 
         // Modal should be visible
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -77,9 +73,7 @@ describe('components/delete_post_modal', () => {
     });
 
     test('should match state when the cancel button is clicked', async () => {
-        renderWithContext(
-            <DeletePostModal {...baseProps}/>,
-        );
+        renderWithContext(<DeletePostModal {...baseProps} />);
 
         // Modal should be visible
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -104,9 +98,7 @@ describe('components/delete_post_modal', () => {
                 pathname: '/teamname/messages/@username',
             },
         };
-        renderWithContext(
-            <DeletePostModal {...props}/>,
-        );
+        renderWithContext(<DeletePostModal {...props} />);
 
         // Modal should be visible
         expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -137,9 +129,7 @@ describe('components/delete_post_modal', () => {
             },
         };
 
-        renderWithContext(
-            <DeletePostModal {...props}/>,
-        );
+        renderWithContext(<DeletePostModal {...props} />);
 
         // Click delete button
         await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
@@ -162,9 +152,7 @@ describe('components/delete_post_modal', () => {
             },
         };
 
-        renderWithContext(
-            <DeletePostModal {...props}/>,
-        );
+        renderWithContext(<DeletePostModal {...props} />);
 
         // Click delete button
         await userEvent.click(screen.getByRole('button', {name: 'Delete'}));
@@ -201,9 +189,7 @@ describe('components/delete_post_modal', () => {
             },
         };
 
-        renderWithContext(
-            <DeletePostModal {...props}/>,
-        );
+        renderWithContext(<DeletePostModal {...props} />);
 
         expect(screen.getByText('Shared Channel')).toBeInTheDocument();
         expect(screen.getByText(/This message originated from a shared channel/)).toBeInTheDocument();

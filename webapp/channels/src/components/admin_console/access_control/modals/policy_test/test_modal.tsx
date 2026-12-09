@@ -41,12 +41,7 @@ type Props = {
     };
 };
 
-function TestResultsModal({
-    onExited,
-    isStacked = false,
-    requireChannel = false,
-    actions,
-}: Props): JSX.Element {
+function TestResultsModal({onExited, isStacked = false, requireChannel = false, actions}: Props): JSX.Element {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const [term, setTerm] = useState<string>('');
@@ -66,28 +61,33 @@ function TestResultsModal({
     // first channel's fetch resolves.
     const requestSeq = useRef(0);
 
-    const fetchUsers = useCallback(async (searchTerm: string, cursor: string, reset: boolean = false, channelOverride?: string) => {
-        const seq = ++requestSeq.current;
-        setLoading(true);
-        const result: ActionResult<AccessControlTestResult> = await dispatch(actions.searchUsers(searchTerm, cursor, USERS_TO_FETCH, channelOverride ?? channelId));
-        if (seq !== requestSeq.current) {
-            return;
-        }
-        if (result?.data) {
-            // Plugin RPC (gob) can turn an empty users slice into null on the wire.
-            const newUsers = result.data.users ?? [];
-            if (reset) {
-                setUsers(newUsers);
-            } else {
-                setUsers((prevUsers) => [...prevUsers, ...newUsers]);
+    const fetchUsers = useCallback(
+        async (searchTerm: string, cursor: string, reset: boolean = false, channelOverride?: string) => {
+            const seq = ++requestSeq.current;
+            setLoading(true);
+            const result: ActionResult<AccessControlTestResult> = await dispatch(
+                actions.searchUsers(searchTerm, cursor, USERS_TO_FETCH, channelOverride ?? channelId),
+            );
+            if (seq !== requestSeq.current) {
+                return;
             }
-            setTotal(result.data.total);
-        } else {
-            setUsers([]);
-            setTotal(0);
-        }
-        setLoading(false);
-    }, [dispatch, actions, channelId]);
+            if (result?.data) {
+                // Plugin RPC (gob) can turn an empty users slice into null on the wire.
+                const newUsers = result.data.users ?? [];
+                if (reset) {
+                    setUsers(newUsers);
+                } else {
+                    setUsers((prevUsers) => [...prevUsers, ...newUsers]);
+                }
+                setTotal(result.data.total);
+            } else {
+                setUsers([]);
+                setTotal(0);
+            }
+            setLoading(false);
+        },
+        [dispatch, actions, channelId],
+    );
 
     useEffect(() => {
         // The picker step defers the initial fetch until a channel is chosen
@@ -145,7 +145,9 @@ function TestResultsModal({
     // The back arrow shows only when requireChannel is true, so the admin can
     // return to the channel picker; a modal invoked with a channel already
     // fixed renders no back arrow.
-    const modalTitle = showPicker ? pickerTitle : (
+    const modalTitle = showPicker ? (
+        pickerTitle
+    ) : (
         <span className='TestResultsModal__title'>
             {requireChannel && (
                 <button
@@ -154,7 +156,7 @@ function TestResultsModal({
                     onClick={handleBack}
                     aria-label={formatMessage({id: 'admin.access_control.test.channel_picker.back', defaultMessage: 'Back to channel selection'})}
                 >
-                    <i className='icon icon-arrow-left'/>
+                    <i className='icon icon-arrow-left' />
                 </button>
             )}
             {resultsTitle}
@@ -176,7 +178,7 @@ function TestResultsModal({
             isStacked={isStacked}
         >
             {showPicker ? (
-                <TestChannelPicker onSelect={handleChannelSelected}/>
+                <TestChannelPicker onSelect={handleChannelSelected} />
             ) : (
                 <SearchableUserList
                     users={users}

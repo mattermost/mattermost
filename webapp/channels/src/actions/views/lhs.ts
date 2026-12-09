@@ -18,21 +18,21 @@ export const setLhsSize = (sidebarSize?: SidebarSize) => {
         const width = window.innerWidth;
 
         switch (true) {
-        case width <= Constants.SMALL_SIDEBAR_BREAKPOINT: {
-            newSidebarSize = SidebarSize.SMALL;
-            break;
-        }
-        case width > Constants.SMALL_SIDEBAR_BREAKPOINT && width <= Constants.MEDIUM_SIDEBAR_BREAKPOINT: {
-            newSidebarSize = SidebarSize.MEDIUM;
-            break;
-        }
-        case width > Constants.MEDIUM_SIDEBAR_BREAKPOINT && width <= Constants.LARGE_SIDEBAR_BREAKPOINT: {
-            newSidebarSize = SidebarSize.LARGE;
-            break;
-        }
-        default: {
-            newSidebarSize = SidebarSize.XLARGE;
-        }
+            case width <= Constants.SMALL_SIDEBAR_BREAKPOINT: {
+                newSidebarSize = SidebarSize.SMALL;
+                break;
+            }
+            case width > Constants.SMALL_SIDEBAR_BREAKPOINT && width <= Constants.MEDIUM_SIDEBAR_BREAKPOINT: {
+                newSidebarSize = SidebarSize.MEDIUM;
+                break;
+            }
+            case width > Constants.MEDIUM_SIDEBAR_BREAKPOINT && width <= Constants.LARGE_SIDEBAR_BREAKPOINT: {
+                newSidebarSize = SidebarSize.LARGE;
+                break;
+            }
+            default: {
+                newSidebarSize = SidebarSize.XLARGE;
+            }
         }
     }
     return {
@@ -61,20 +61,20 @@ export const selectStaticPage = (itemId: string) => ({
 export const selectLhsItem = (type: LhsItemType, id?: string): ThunkActionFunc<unknown> => {
     return (dispatch) => {
         switch (type) {
-        case LhsItemType.Channel:
-            dispatch(selectChannel(id || ''));
-            dispatch(selectStaticPage(''));
-            break;
-        case LhsItemType.Page:
-            dispatch(selectChannel(''));
-            dispatch(selectStaticPage(id || ''));
-            break;
-        case LhsItemType.None:
-            dispatch(selectChannel(''));
-            dispatch(selectStaticPage(''));
-            break;
-        default:
-            throw new Error('Unknown LHS item type: ' + type);
+            case LhsItemType.Channel:
+                dispatch(selectChannel(id || ''));
+                dispatch(selectStaticPage(''));
+                break;
+            case LhsItemType.Page:
+                dispatch(selectChannel(''));
+                dispatch(selectStaticPage(id || ''));
+                break;
+            case LhsItemType.None:
+                dispatch(selectChannel(''));
+                dispatch(selectStaticPage(''));
+                break;
+            default:
+                throw new Error('Unknown LHS item type: ' + type);
         }
     };
 };

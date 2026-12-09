@@ -17,22 +17,14 @@ import {loadRecentlyUsedCustomEmojis, migrateRecentEmojis} from 'actions/emoji_a
 import {isDevModeEnabled} from 'selectors/general';
 import {getShowLaunchingWorkspace} from 'selectors/onboarding';
 import {shouldShowAppBar} from 'selectors/plugins';
-import {
-    getIsRhsExpanded,
-    getIsRhsOpen,
-    getRhsState,
-} from 'selectors/rhs';
+import {getIsRhsExpanded, getIsRhsOpen, getRhsState} from 'selectors/rhs';
 import LocalStorageStore from 'stores/local_storage_store';
 
 import {initializeProducts} from 'plugins/products';
 
 import type {GlobalState} from 'types/store/index';
 
-import {
-    loadConfigAndMe,
-    handleLoginLogoutSignal,
-    redirectToOnboardingOrDefaultTeam,
-} from './actions';
+import {loadConfigAndMe, handleLoginLogoutSignal, redirectToOnboardingOrDefaultTeam} from './actions';
 import Root from './root';
 
 function mapStateToProps(state: GlobalState) {
@@ -74,14 +66,17 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadConfigAndMe,
-            loadRecentlyUsedCustomEmojis,
-            migrateRecentEmojis,
-            initializeProducts,
-            handleLoginLogoutSignal,
-            redirectToOnboardingOrDefaultTeam,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadConfigAndMe,
+                loadRecentlyUsedCustomEmojis,
+                migrateRecentEmojis,
+                initializeProducts,
+                handleLoginLogoutSignal,
+                redirectToOnboardingOrDefaultTeam,
+            },
+            dispatch,
+        ),
         dispatch,
     };
 }

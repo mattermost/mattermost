@@ -26,13 +26,7 @@ type Props = {
 const CREATE_EMOJIS_PERMISSIONS = [Permissions.CREATE_EMOJIS];
 const ROLES = ['system_admin', 'team_admin', 'system_user', 'team_user'];
 
-export default function EmojiPage({
-    teamDisplayName = '',
-    teamName = '',
-    siteName = '',
-    scrollToTop,
-    actions,
-}: Props) {
+export default function EmojiPage({teamDisplayName = '', teamName = '', siteName = '', scrollToTop, actions}: Props) {
     const intl = useIntl();
 
     useEffect(() => {
@@ -71,7 +65,7 @@ export default function EmojiPage({
                     </Button>
                 </AnyTeamPermissionGate>
             </div>
-            <EmojiList scrollToTop={scrollToTop}/>
+            <EmojiList scrollToTop={scrollToTop} />
         </div>
     );
 }

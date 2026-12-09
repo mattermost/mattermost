@@ -3,13 +3,7 @@
 
 // Block Kit (`props.blocks`) → mm_blocks
 
-import type {
-    MmBlock,
-    MmColumnBlock,
-    MmContainerBlock,
-    MmImageSize,
-    MmStaticSelectOption,
-} from '@mattermost/types/mm_blocks';
+import type {MmBlock, MmColumnBlock, MmContainerBlock, MmImageSize, MmStaticSelectOption} from '@mattermost/types/mm_blocks';
 import {ensureString} from '@mattermost/types/utilities';
 
 import {parseMmButtonStyle} from '../utils/button';
@@ -29,48 +23,44 @@ export function translateBlockKit(blocks: unknown[]): MmBlock[] {
     return result;
 }
 
-function translateBlockKitBlock(
-    block: unknown,
-): MmBlock | null {
+function translateBlockKitBlock(block: unknown): MmBlock | null {
     if (typeof block !== 'object' || !block) {
         return null;
     }
     const b = block as Record<string, unknown>;
 
     switch (b.type) {
-    case 'section': {
-        return translateBlockKitSection(b);
-    }
-    case 'header': {
-        const plain = extractBlockKitTextContent(b.text);
-        if (!plain) {
-            return null;
+        case 'section': {
+            return translateBlockKitSection(b);
         }
-        return {type: 'text', text: `# ${plain}`};
-    }
-    case 'markdown': {
-        const text = ensureString(b.text);
-        if (!text.trim()) {
-            return null;
+        case 'header': {
+            const plain = extractBlockKitTextContent(b.text);
+            if (!plain) {
+                return null;
+            }
+            return {type: 'text', text: `# ${plain}`};
         }
-        return {type: 'text', text};
-    }
-    case 'divider':
-        return {type: 'divider'};
-    case 'image': {
-        return translateBlockKitImagePayload(b, 'large');
-    }
-    case 'actions': {
-        return translateBlockKitActionRows(b.elements);
-    }
-    default:
-        return null;
+        case 'markdown': {
+            const text = ensureString(b.text);
+            if (!text.trim()) {
+                return null;
+            }
+            return {type: 'text', text};
+        }
+        case 'divider':
+            return {type: 'divider'};
+        case 'image': {
+            return translateBlockKitImagePayload(b, 'large');
+        }
+        case 'actions': {
+            return translateBlockKitActionRows(b.elements);
+        }
+        default:
+            return null;
     }
 }
 
-function translateBlockKitSection(
-    b: Record<string, unknown>,
-): MmContainerBlock | null {
+function translateBlockKitSection(b: Record<string, unknown>): MmContainerBlock | null {
     const textContent = extractBlockKitTextContent(b.text);
     const accessory = b.accessory;
     const fieldBlocks = sectionFieldsToMmBlocks(b.fields);
@@ -170,9 +160,7 @@ function sectionFieldsToMmBlocks(fields: unknown): MmBlock[] {
     return out;
 }
 
-function translateBlockKitAccessory(
-    accessory: unknown,
-): MmBlock | null {
+function translateBlockKitAccessory(accessory: unknown): MmBlock | null {
     if (typeof accessory !== 'object' || !accessory) {
         return null;
     }
@@ -197,10 +185,7 @@ function translateBlockKitAccessory(
 }
 
 /** Block Kit `image` block or `image` element (e.g. section accessory): `image_url`, `alt_text`, optional `title`. */
-function translateBlockKitImagePayload(
-    payload: Record<string, unknown>,
-    size: MmImageSize,
-): MmBlock | null {
+function translateBlockKitImagePayload(payload: Record<string, unknown>, size: MmImageSize): MmBlock | null {
     const imageUrl = ensureString(payload.image_url);
     const altText = ensureString(payload.alt_text);
     if (!imageUrl || !altText) {

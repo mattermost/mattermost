@@ -10,7 +10,6 @@ import EditIcon from 'components/widgets/icons/fa_edit_icon';
 import {a11yFocus} from 'utils/utils';
 
 interface Props {
-
     /**
      * Settings title
      */
@@ -82,7 +81,7 @@ export default class SettingItemMin extends React.PureComponent<Props> {
                     aria-labelledby={this.props.section + 'Title ' + this.props.section + 'Edit'}
                     aria-expanded={false}
                 >
-                    <EditIcon/>
+                    <EditIcon />
                     <FormattedMessage
                         id='setting_item_min.edit'
                         defaultMessage='Edit'
@@ -97,9 +96,7 @@ export default class SettingItemMin extends React.PureComponent<Props> {
                 data-testid='section-min'
                 onClick={this.handleClick}
             >
-                <div
-                    className='section-min__header'
-                >
+                <div className='section-min__header'>
                     <h4
                         id={this.props.section + 'Title'}
                         className={classNames('section-min__title', {isDisabled: this.props.isDisabled})}

@@ -5,11 +5,7 @@ import React, {useCallback} from 'react';
 import {Modal} from 'react-bootstrap';
 import {FormattedMessage, useIntl} from 'react-intl';
 
-import {
-    ArchiveOutlineIcon,
-    ArrowLeftIcon,
-    CloseIcon,
-} from '@mattermost/compass-icons/components';
+import {ArchiveOutlineIcon, ArrowLeftIcon, CloseIcon} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {Icon} from '@mattermost/compass-ui/components/icon';
 import {IconButton} from '@mattermost/compass-ui/components/icon-button';
@@ -85,10 +81,7 @@ const ViewUserGroupModalHeader = ({
     }, [actions.restoreGroup, groupId]);
 
     const showSubMenu = useCallback(() => {
-        return permissionToEditGroup ||
-                permissionToJoinGroup ||
-                permissionToLeaveGroup ||
-                permissionToArchiveGroup;
+        return permissionToEditGroup || permissionToJoinGroup || permissionToLeaveGroup || permissionToArchiveGroup;
     }, [permissionToEditGroup, permissionToJoinGroup, permissionToLeaveGroup, permissionToArchiveGroup]);
 
     const groupSubtitle = useCallback(() => {
@@ -99,24 +92,22 @@ const ViewUserGroupModalHeader = ({
         return (
             <div className='user-groups-modal__header-subtitle'>
                 <span className='group-name'>{`@${group.name}`}</span>
-                {
-                    group.source.toLowerCase() === GroupSource.Ldap &&
+                {group.source.toLowerCase() === GroupSource.Ldap && (
                     <span className='group-source'>
                         <FormattedMessage
                             id='view_user_group_modal.ldapSynced'
                             defaultMessage='AD/LDAP SYNCED'
                         />
                     </span>
-                }
-                {
-                    group.source.toLowerCase().startsWith(PluginGroupSourcePrefix.Plugin) &&
+                )}
+                {group.source.toLowerCase().startsWith(PluginGroupSourcePrefix.Plugin) && (
                     <span className='group-source'>
                         <FormattedMessage
                             id='view_user_group_modal.pluginSynced'
                             defaultMessage='Plugin SYNCED'
                         />
                     </span>
-                }
+                )}
             </div>
         );
     }, [group]);
@@ -130,16 +121,13 @@ const ViewUserGroupModalHeader = ({
                         id='viewUserGroupModalLabel'
                     >
                         {group.display_name}
-                        {
-                            group.delete_at > 0 &&
-                            <ArchiveOutlineIcon size={18}/>
-                        }
+                        {group.delete_at > 0 && <ArchiveOutlineIcon size={18} />}
                     </Modal.Title>
                     {groupSubtitle()}
                 </div>
             );
         }
-        return (<></>);
+        return <></>;
     }, [group, groupSubtitle]);
 
     const addPeopleButton = useCallback(() => {
@@ -158,7 +146,7 @@ const ViewUserGroupModalHeader = ({
                 </Button>
             );
         }
-        return (<></>);
+        return <></>;
     }, [permissionToJoinGroup, goToAddPeopleModal]);
 
     const restoreGroupButton = useCallback(() => {
@@ -176,7 +164,7 @@ const ViewUserGroupModalHeader = ({
                 </Button>
             );
         }
-        return (<></>);
+        return <></>;
     }, [permissionToRestoreGroup, restoreGroup]);
 
     const subMenuButton = () => {
@@ -211,7 +199,7 @@ const ViewUserGroupModalHeader = ({
                 <IconButton
                     size='medium'
                     className='modal-header-back-button'
-                    icon={<Icon glyph={<ArrowLeftIcon/>}/>}
+                    icon={<Icon glyph={<ArrowLeftIcon />} />}
                     aria-label={formatMessage({id: 'user_groups_modal.goBackLabel', defaultMessage: 'Back'})}
                     onClick={goBack}
                 />
@@ -225,7 +213,7 @@ const ViewUserGroupModalHeader = ({
                     <IconButton
                         className='user-groups-modal__header-close'
                         size='medium'
-                        icon={<Icon glyph={<CloseIcon/>}/>}
+                        icon={<Icon glyph={<CloseIcon />} />}
                         onClick={onExited}
                         aria-label={formatMessage({id: 'generic.close', defaultMessage: 'Close'})}
                     />

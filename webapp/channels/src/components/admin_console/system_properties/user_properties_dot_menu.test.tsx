@@ -43,19 +43,17 @@ describe('UserPropertyDotMenu', () => {
 
     const renderComponent = (field: UserPropertyField = baseField, dotMenuProps?: Partial<ComponentProps<typeof DotMenu>>) => {
         return renderWithContext(
-            (
-                <div>
-                    <DotMenu
-                        field={field}
-                        canCreate={true}
-                        {...dotMenuProps}
-                        updateField={updateField}
-                        deleteField={deleteField}
-                        createField={createField}
-                    />
-                    <ModalController/>
-                </div>
-            ),
+            <div>
+                <DotMenu
+                    field={field}
+                    canCreate={true}
+                    {...dotMenuProps}
+                    updateField={updateField}
+                    deleteField={deleteField}
+                    createField={createField}
+                />
+                <ModalController />
+            </div>,
         );
     };
 
@@ -473,10 +471,12 @@ describe('UserPropertyDotMenu', () => {
         await waitFor(() => {
             // Verify createField was called with the slugified snake_case name
             // ('Test Field' -> 'test_field') plus the _copy suffix.
-            expect(createField).toHaveBeenCalledWith(expect.objectContaining({
-                id: baseField.id,
-                name: 'test_field_copy',
-            }));
+            expect(createField).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    id: baseField.id,
+                    name: 'test_field_copy',
+                }),
+            );
         });
     });
 
@@ -515,7 +515,7 @@ describe('UserPropertyDotMenu', () => {
         getFields.mockResolvedValueOnce([baseField, existingCopy]);
 
         const Harness = () => {
-            const [fields, readIO,, itemOps] = useUserPropertyFields();
+            const [fields, readIO, , itemOps] = useUserPropertyFields();
 
             if (readIO.loading || !fields.data[baseField.id]) {
                 return null;
@@ -542,7 +542,7 @@ describe('UserPropertyDotMenu', () => {
             );
         };
 
-        renderWithContext(<Harness/>);
+        renderWithContext(<Harness />);
 
         const menuButton = await screen.findByTestId(`user-property-field_dotmenu-${baseField.id}`);
         await userEvent.click(menuButton);

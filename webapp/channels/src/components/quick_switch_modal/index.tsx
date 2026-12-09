@@ -32,22 +32,27 @@ function mapStateToProps(state: GlobalState) {
 }
 
 function mapDispatchToProps(dispatch: Dispatch) {
-    const boundActions = bindActionCreators({
-        joinChannelById,
-        switchToChannel,
-        closeRightHandSide,
-        withdrawJoinRequest: withdrawMyChannelJoinRequest,
-    }, dispatch);
+    const boundActions = bindActionCreators(
+        {
+            joinChannelById,
+            switchToChannel,
+            closeRightHandSide,
+            withdrawJoinRequest: withdrawMyChannelJoinRequest,
+        },
+        dispatch,
+    );
 
     return {
         actions: {
             ...boundActions,
             openRequestJoinModal: (channel: Channel) => {
-                dispatch(openModal({
-                    modalId: ModalIdentifiers.REQUEST_JOIN_CHANNEL,
-                    dialogType: RequestJoinChannelModal,
-                    dialogProps: {channel},
-                }));
+                dispatch(
+                    openModal({
+                        modalId: ModalIdentifiers.REQUEST_JOIN_CHANNEL,
+                        dialogType: RequestJoinChannelModal,
+                        dialogProps: {channel},
+                    }),
+                );
             },
         },
     };

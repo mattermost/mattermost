@@ -11,9 +11,12 @@ import PostReaction from './post_reaction';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            toggleReaction,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                toggleReaction,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -47,7 +47,7 @@ export interface WithTooltipProps {
     /**
      * Whether the tooltip should be vertical or horizontal, by default it is vertical
      * This doesn't always guarantee the tooltip will be vertical, it just determines the initial placement and fallback placements
-    */
+     */
     isVertical?: boolean;
 
     /**
@@ -63,9 +63,9 @@ export interface WithTooltipProps {
     disabled?: boolean;
 
     /**
-    * @deprecated Do not use this except for special cases
-    * Callback when the tooltip appears
-   */
+     * @deprecated Do not use this except for special cases
+     * Callback when the tooltip appears
+     */
     onOpen?: () => void;
 
     /**
@@ -130,7 +130,11 @@ export function WithTooltip({
         return {initial, fallback};
     }, [isVertical]);
 
-    const {refs: {setReference, setFloating}, floatingStyles, context: floatingContext} = useFloating({
+    const {
+        refs: {setReference, setFloating},
+        floatingStyles,
+        context: floatingContext,
+    } = useFloating({
         open: disabled ? false : open,
         onOpenChange: handleChange,
         whileElementsMounted: autoUpdate,

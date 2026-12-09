@@ -18,7 +18,7 @@ export const noBillingHistory = (
     <EmptyState
         illustration={{
             'aria-label': '',
-            children: <BillingHistoryIllustration/>,
+            children: <BillingHistoryIllustration />,
         }}
         title={
             <FormattedMessage
@@ -66,40 +66,40 @@ export const FreeTrial = ({daysLeftOnTrial}: FreeTrialProps) => {
                 />
             </div>
             <div className='UpgradeMattermostCloud__title'>
-                {daysLeftOnTrial > TrialPeriodDays.TRIAL_1_DAY &&
+                {daysLeftOnTrial > TrialPeriodDays.TRIAL_1_DAY && (
                     <FormattedMessage
                         id='admin.billing.subscription.freeTrial.title'
                         defaultMessage="You're currently on a free trial"
                     />
-                }
-                {(daysLeftOnTrial === TrialPeriodDays.TRIAL_1_DAY || daysLeftOnTrial === TrialPeriodDays.TRIAL_0_DAYS) &&
+                )}
+                {(daysLeftOnTrial === TrialPeriodDays.TRIAL_1_DAY || daysLeftOnTrial === TrialPeriodDays.TRIAL_0_DAYS) && (
                     <FormattedMessage
                         id='admin.billing.subscription.freeTrial.lastDay.title'
                         defaultMessage={'Your free trial ends today'}
                     />
-                }
+                )}
             </div>
             <div className='UpgradeMattermostCloud__description'>
-                {daysLeftOnTrial > TrialPeriodDays.TRIAL_WARNING_THRESHOLD &&
+                {daysLeftOnTrial > TrialPeriodDays.TRIAL_WARNING_THRESHOLD && (
                     <FormattedMessage
                         id='admin.billing.subscription.freeTrial.description'
                         defaultMessage='Your free trial will expire in {daysLeftOnTrial} days. Contact Sales to continue after the trial ends.'
                         values={{daysLeftOnTrial}}
                     />
-                }
-                {(daysLeftOnTrial > TrialPeriodDays.TRIAL_1_DAY && daysLeftOnTrial <= TrialPeriodDays.TRIAL_WARNING_THRESHOLD) &&
+                )}
+                {daysLeftOnTrial > TrialPeriodDays.TRIAL_1_DAY && daysLeftOnTrial <= TrialPeriodDays.TRIAL_WARNING_THRESHOLD && (
                     <FormattedMessage
                         id='admin.billing.subscription.freeTrial.lessThan3Days.description'
                         defaultMessage='Your free trial will end in {daysLeftOnTrial, number} {daysLeftOnTrial, plural, one {day} other {days}}. Contact Sales to continue enjoying the benefits of Cloud Professional.'
                         values={{daysLeftOnTrial}}
                     />
-                }
-                {(daysLeftOnTrial === TrialPeriodDays.TRIAL_1_DAY || daysLeftOnTrial === TrialPeriodDays.TRIAL_0_DAYS) &&
+                )}
+                {(daysLeftOnTrial === TrialPeriodDays.TRIAL_1_DAY || daysLeftOnTrial === TrialPeriodDays.TRIAL_0_DAYS) && (
                     <FormattedMessage
                         id='admin.billing.subscription.freeTrial.lastDay.description'
                         defaultMessage='Your free trial has ended. Contact Sales to continue enjoying the benefits of Cloud Professional.'
                     />
-                }
+                )}
             </div>
             <Button
                 type='button'
@@ -112,5 +112,6 @@ export const FreeTrial = ({daysLeftOnTrial}: FreeTrialProps) => {
                     defaultMessage='Contact Sales'
                 />
             </Button>
-        </div>);
+        </div>
+    );
 };

@@ -26,10 +26,7 @@ describe('components/global/AtMentionsButton', () => {
     } as unknown as GlobalState;
 
     test('should show active mentions', async () => {
-        renderWithContext(
-            <SavedPostsButton/>,
-            initialState,
-        );
+        renderWithContext(<SavedPostsButton />, initialState);
 
         await userEvent.click(screen.getByRole('button', {name: 'Saved messages'}));
         expect(showFlaggedPosts).toHaveBeenCalledTimes(1);

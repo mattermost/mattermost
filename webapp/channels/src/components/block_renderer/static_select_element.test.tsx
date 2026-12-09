@@ -14,12 +14,7 @@ import {StaticSelectElement} from './static_select_element';
 
 jest.mock('components/autocomplete_selector', () => ({
     __esModule: true,
-    default: jest.fn((props: {
-        value?: string;
-        placeholder?: string;
-        disabled?: boolean;
-        onSelected?: (selected: {text: string; value: string}) => void;
-    }) => (
+    default: jest.fn((props: {value?: string; placeholder?: string; disabled?: boolean; onSelected?: (selected: {text: string; value: string}) => void}) => (
         <div data-testid='autocomplete-mock'>
             <span data-testid='autocomplete-value'>{props.value}</span>
             <span data-testid='autocomplete-placeholder'>{props.placeholder}</span>
@@ -46,11 +41,13 @@ describe('StaticSelectElement', () => {
     it('returns null when action_id is missing', () => {
         const {container} = renderWithContext(
             <StaticSelectElement
-                element={{
-                    type: 'static_select',
-                    placeholder: 'Pick',
-                    options: [{text: 'A', value: 'a'}],
-                } as MmStaticSelectBlock}
+                element={
+                    {
+                        type: 'static_select',
+                        placeholder: 'Pick',
+                        options: [{text: 'A', value: 'a'}],
+                    } as MmStaticSelectBlock
+                }
                 postId={postId}
                 onAction={onAction}
             />,
@@ -163,9 +160,12 @@ describe('StaticSelectElement', () => {
 
     it('disables the select while onAction promise is pending', async () => {
         let resolveAction!: () => void;
-        const onActionPending = jest.fn(() => new Promise<void>((resolve) => {
-            resolveAction = resolve;
-        }));
+        const onActionPending = jest.fn(
+            () =>
+                new Promise<void>((resolve) => {
+                    resolveAction = resolve;
+                }),
+        );
         const user = userEvent.setup();
 
         renderWithContext(

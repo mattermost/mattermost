@@ -87,7 +87,7 @@ describe('components/permissions_gates', () => {
 
             expect(screen.queryByText(CONTENT)).toBeInTheDocument();
         });
-        test('should NOT show content when user haven\'t permission', () => {
+        test("should NOT show content when user haven't permission", () => {
             renderWithContext(
                 <SystemPermissionGate permissions={['invalid_permission']}>
                     <p>{CONTENT}</p>

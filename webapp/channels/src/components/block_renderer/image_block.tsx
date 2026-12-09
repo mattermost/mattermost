@@ -44,30 +44,34 @@ export const ImageBlock = ({block, postId}: ImageBlockProps) => {
     const imageMetadata = secureGetFromRecord(imagesMetadata, url);
     const caps = resolveMmImageCaps(block);
 
-    const showModal = useCallback((
-        e: KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLImageElement | HTMLDivElement>,
-        link = '',
-    ) => {
-        const src = link || url;
-        const extension = extensionFromImageURL(src);
+    const showModal = useCallback(
+        (e: KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLImageElement | HTMLDivElement>, link = '') => {
+            const src = link || url;
+            const extension = extensionFromImageURL(src);
 
-        e.preventDefault();
+            e.preventDefault();
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogType: FilePreviewModal,
-            dialogProps: {
-                startIndex: 0,
-                postId,
-                fileInfos: [{
-                    has_preview_image: false,
-                    link: src,
-                    extension: imageMetadata?.format ?? extension,
-                    name: block.alt_text || src,
-                }],
-            },
-        }));
-    }, [dispatch, postId, url, block.alt_text, imageMetadata?.format]);
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                    dialogType: FilePreviewModal,
+                    dialogProps: {
+                        startIndex: 0,
+                        postId,
+                        fileInfos: [
+                            {
+                                has_preview_image: false,
+                                link: src,
+                                extension: imageMetadata?.format ?? extension,
+                                name: block.alt_text || src,
+                            },
+                        ],
+                    },
+                }),
+            );
+        },
+        [dispatch, postId, url, block.alt_text, imageMetadata?.format],
+    );
 
     if (!url) {
         return null;

@@ -36,19 +36,9 @@ export type Props = {
         getChannelMembers: (channelId: string) => Promise<ActionResult<ChannelMembership[]>>;
         getChannelStats: (channelId: string) => Promise<ActionResult<ChannelStats>>;
         setModalSearchTerm: (term: string) => void;
-        loadProfilesAndTeamMembersAndChannelMembers: (
-            page: number,
-            perPage: number,
-            teamId: string,
-            channelId: string,
-            options?: any,
-        ) => Promise<ActionResult>;
+        loadProfilesAndTeamMembersAndChannelMembers: (page: number, perPage: number, teamId: string, channelId: string, options?: any) => Promise<ActionResult>;
         loadStatusesForProfilesList: (users: UserProfile[]) => void;
-        loadTeamMembersAndChannelMembersForProfilesList: (
-            profiles: UserProfile[],
-            teamId: string,
-            channelId: string,
-        ) => Promise<ActionResult>;
+        loadTeamMembersAndChannelMembersForProfilesList: (profiles: UserProfile[], teamId: string, channelId: string) => Promise<ActionResult>;
     };
 };
 
@@ -70,11 +60,7 @@ export default class MemberListChannel extends React.PureComponent<Props, State>
     }
 
     async componentDidMount() {
-        const {
-            actions,
-            currentChannelId,
-            currentTeamId,
-        } = this.props;
+        const {actions, currentChannelId, currentTeamId} = this.props;
 
         await Promise.all([
             actions.loadProfilesAndTeamMembersAndChannelMembers(0, Constants.PROFILE_CHUNK_SIZE, currentTeamId, currentChannelId, {active: true}),
@@ -99,23 +85,25 @@ export default class MemberListChannel extends React.PureComponent<Props, State>
                 return;
             }
 
-            const searchTimeoutId = window.setTimeout(
-                async () => {
-                    const {data} = await prevProps.actions.searchProfiles(searchTerm, {team_id: this.props.currentTeamId, in_channel_id: this.props.currentChannelId});
+            const searchTimeoutId = window.setTimeout(async () => {
+                const {data} = await prevProps.actions.searchProfiles(searchTerm, {
+                    team_id: this.props.currentTeamId,
+                    in_channel_id: this.props.currentChannelId,
+                });
 
-                    if (searchTimeoutId !== this.searchTimeoutId) {
-                        return;
-                    }
+                if (searchTimeoutId !== this.searchTimeoutId) {
+                    return;
+                }
 
-                    this.props.actions.loadStatusesForProfilesList(data!);
-                    this.props.actions.loadTeamMembersAndChannelMembersForProfilesList(data!, this.props.currentTeamId, this.props.currentChannelId).then(({data: membersLoaded}) => {
+                this.props.actions.loadStatusesForProfilesList(data!);
+                this.props.actions
+                    .loadTeamMembersAndChannelMembersForProfilesList(data!, this.props.currentTeamId, this.props.currentChannelId)
+                    .then(({data: membersLoaded}) => {
                         if (membersLoaded) {
                             this.loadComplete();
                         }
                     });
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
             this.searchTimeoutId = searchTimeoutId;
         }
@@ -135,7 +123,7 @@ export default class MemberListChannel extends React.PureComponent<Props, State>
 
     render() {
         if (this.state.loading) {
-            return (<LoadingScreen/>);
+            return <LoadingScreen />;
         }
         const channelIsArchived = this.props.channel.delete_at !== 0;
         return (

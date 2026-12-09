@@ -37,12 +37,16 @@ const PostHistoryLimitBanner = () => {
     const preferenceName = 'post_history_limit_banner';
 
     const handleClose = useCallback(() => {
-        dispatch(savePreferences(currentUser.id, [{
-            category: Preferences.POST_HISTORY_LIMIT_BANNER,
-            name: preferenceName,
-            user_id: currentUser.id,
-            value: Date.now().toString(), // Store current timestamp
-        }]));
+        dispatch(
+            savePreferences(currentUser.id, [
+                {
+                    category: Preferences.POST_HISTORY_LIMIT_BANNER,
+                    name: preferenceName,
+                    user_id: currentUser.id,
+                    value: Date.now().toString(), // Store current timestamp
+                },
+            ]),
+        );
     }, [currentUser?.id]);
 
     const handleUpgradeClick = useCallback((e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
@@ -65,9 +69,7 @@ const PostHistoryLimitBanner = () => {
         }
 
         // Get dismissal timestamp from preferences
-        const dismissalPreference = postHistoryLimitPreferences.find(
-            (pref) => pref.name === preferenceName,
-        );
+        const dismissalPreference = postHistoryLimitPreferences.find((pref) => pref.name === preferenceName);
         const dismissalTimestamp = dismissalPreference ? parseInt(dismissalPreference.value, 10) : 0;
 
         // If no dismissal timestamp then it hasn't been dismissed, show the banner
@@ -80,12 +82,7 @@ const PostHistoryLimitBanner = () => {
         const threshold = isAdmin ? 7 : 30; // 7 days for admins, 30 for users
 
         return daysSinceDismissal >= threshold;
-    }, [
-        lastAccessiblePostTime,
-        postHistoryLimitPreferences,
-        limitsLoaded,
-        isAdmin,
-    ]);
+    }, [lastAccessiblePostTime, postHistoryLimitPreferences, limitsLoaded, isAdmin]);
 
     // Early return if banner shouldn't show
     if (!showBanner) {
@@ -125,7 +122,7 @@ const PostHistoryLimitBanner = () => {
             message={message}
             showLinkAsButton={true}
             className='post-history-limit-banner'
-            icon={<i className='icon icon-alert-outline'/>}
+            icon={<i className='icon icon-alert-outline' />}
             handleClose={handleClose}
         />
     );

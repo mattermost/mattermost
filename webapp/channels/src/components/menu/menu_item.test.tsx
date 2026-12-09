@@ -3,12 +3,7 @@
 
 import React from 'react';
 
-import {
-    act,
-    renderWithContext,
-    screen,
-    userEvent,
-} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import {WithTestMenuContext} from './menu_context_test';
 import {MenuItem} from './menu_item';
@@ -22,7 +17,7 @@ import {MenuItem} from './menu_item';
 function renderMenuItem(props: React.ComponentProps<typeof MenuItem>) {
     return renderWithContext(
         <WithTestMenuContext>
-            <MenuItem {...props}/>
+            <MenuItem {...props} />
         </WithTestMenuContext>,
     );
 }

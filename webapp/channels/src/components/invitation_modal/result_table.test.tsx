@@ -52,8 +52,7 @@ const defaultUser = deepFreeze({
     bot_description: '',
     terms_of_service_id: '',
     terms_of_service_create_at: 1,
-},
-);
+});
 
 describe('ResultTable', () => {
     beforeEach(() => {
@@ -64,57 +63,67 @@ describe('ResultTable', () => {
     });
 
     test('emails render as email', () => {
-        props.rows = [{
-            email: 'aa@aa.aa',
-            reason: {id: 'some_reason', defaultMessage: 'some reason'},
-        }];
-        const {container} = renderWithContext(<ResultTable {...props}/>);
+        props.rows = [
+            {
+                email: 'aa@aa.aa',
+                reason: {id: 'some_reason', defaultMessage: 'some reason'},
+            },
+        ];
+        const {container} = renderWithContext(<ResultTable {...props} />);
         expect(container.querySelector('.mail-icon')).toBeInTheDocument();
     });
 
     test('unsent invites render as unsent invites', () => {
-        props.rows = [{
-            text: '@incomplete_userna',
-            reason: {id: 'incomplete_user', defaultMessage: 'This was not a complete user'},
-        }];
-        const {container} = renderWithContext(<ResultTable {...props}/>);
+        props.rows = [
+            {
+                text: '@incomplete_userna',
+                reason: {id: 'incomplete_user', defaultMessage: 'This was not a complete user'},
+            },
+        ];
+        const {container} = renderWithContext(<ResultTable {...props} />);
         expect(container.querySelector('.alert-icon')).toBeInTheDocument();
     });
 
     test('user invites render as users', () => {
-        props.rows = [{
-            user: defaultUser,
-            reason: {id: 'success', defaultMessage: 'added successfully'},
-        }];
-        const {container} = renderWithContext(<ResultTable {...props}/>);
+        props.rows = [
+            {
+                user: defaultUser,
+                reason: {id: 'success', defaultMessage: 'added successfully'},
+            },
+        ];
+        const {container} = renderWithContext(<ResultTable {...props} />);
         expect(container.querySelector('.Avatar')).toBeInTheDocument();
         expect(screen.queryByText('BOT')).not.toBeInTheDocument();
         expect(screen.queryByText('GUEST')).not.toBeInTheDocument();
     });
 
     test('bots render as bots', () => {
-        props.rows = [{
-            user: {
-                ...defaultUser,
-                is_bot: true,
+        props.rows = [
+            {
+                user: {
+                    ...defaultUser,
+                    is_bot: true,
+                },
+                reason: {id: 'success', defaultMessage: 'added successfully'},
             },
-            reason: {id: 'success', defaultMessage: 'added successfully'},
-        }];
-        const {container} = renderWithContext(<ResultTable {...props}/>);
+        ];
+        const {container} = renderWithContext(<ResultTable {...props} />);
         expect(container.querySelector('.Avatar')).toBeInTheDocument();
         expect(screen.getByText('BOT')).toBeInTheDocument();
         expect(screen.queryByText('GUEST')).not.toBeInTheDocument();
     });
 
     test('guests render as guests', () => {
-        props.rows = [{
-            user: {
-                ...defaultUser,
-                roles: 'system_guest',
+        props.rows = [
+            {
+                user: {
+                    ...defaultUser,
+                    roles: 'system_guest',
+                },
+                reason: {id: 'success', defaultMessage: 'added successfully'},
             },
-            reason: {id: 'success', defaultMessage: 'added successfully'},
-        }];
-        const {container} = renderWithContext(<ResultTable {...props}/>);
+        ];
+        const {container} = renderWithContext(<ResultTable {...props} />);
         expect(container.querySelector('.Avatar')).toBeInTheDocument();
         expect(screen.queryByText('BOT')).not.toBeInTheDocument();
         expect(screen.getByText('GUEST')).toBeInTheDocument();
@@ -122,13 +131,13 @@ describe('ResultTable', () => {
 
     test('renders success banner when invites were sent', () => {
         props.sent = true;
-        renderWithContext(<ResultTable {...props}/>);
+        renderWithContext(<ResultTable {...props} />);
         expect(screen.getByText('Successful Invites')).toBeInTheDocument();
     });
 
     test('renders not sent banner when invites were not sent', () => {
         props.sent = false;
-        renderWithContext(<ResultTable {...props}/>);
+        renderWithContext(<ResultTable {...props} />);
         expect(screen.getByText('Invitations Not Sent')).toBeInTheDocument();
     });
 });

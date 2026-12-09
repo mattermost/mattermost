@@ -136,14 +136,14 @@ describe('hooks/useChannelSystemPolicies', () => {
     });
 
     test('should fetch and return parent policies from channel policy imports', async () => {
-        dispatchMock.
-            mockResolvedValueOnce({
+        dispatchMock
+            .mockResolvedValueOnce({
                 data: mockChannelPolicyWithImports,
-            }).
-            mockResolvedValueOnce({
+            })
+            .mockResolvedValueOnce({
                 data: mockParentPolicy1,
-            }).
-            mockResolvedValueOnce({
+            })
+            .mockResolvedValueOnce({
                 data: mockParentPolicy2,
             });
 
@@ -191,14 +191,14 @@ describe('hooks/useChannelSystemPolicies', () => {
     });
 
     test('should handle partial parent policy fetch failures', async () => {
-        dispatchMock.
-            mockResolvedValueOnce({
+        dispatchMock
+            .mockResolvedValueOnce({
                 data: mockChannelPolicyWithImports,
-            }).
-            mockResolvedValueOnce({
+            })
+            .mockResolvedValueOnce({
                 data: mockParentPolicy1,
-            }).
-            mockResolvedValueOnce({
+            })
+            .mockResolvedValueOnce({
                 error: {message: 'Parent policy not found'},
             });
 

@@ -75,7 +75,7 @@ const renderWithRouter = (state: any, initialEntries = ['/team1/channels/town-sq
     return renderWithContext(
         <MemoryRouter initialEntries={initialEntries}>
             <Route path='/:team'>
-                <DraftsLink/>
+                <DraftsLink />
             </Route>
         </MemoryRouter>,
         state,
@@ -202,26 +202,26 @@ describe('components/drafts/drafts_link', () => {
         });
     });
 
-    it.each<DeepPartial<GeneralState>>([
-        {config: {ScheduledPosts: 'false'}},
-        {license: {IsLicensed: 'false'}},
-    ])('should not fetch scheduled posts when component mounts if disabled', async (partialConf) => {
-        const fetchTeamScheduledPosts = require('mattermost-redux/actions/scheduled_posts').fetchTeamScheduledPosts;
-        const state: DeepPartial<GlobalState> = {
-            ...baseState,
-            entities: {
-                ...baseState.entities,
-                general: {
-                    ...baseState.entities?.general,
-                    ...partialConf,
+    it.each<DeepPartial<GeneralState>>([{config: {ScheduledPosts: 'false'}}, {license: {IsLicensed: 'false'}}])(
+        'should not fetch scheduled posts when component mounts if disabled',
+        async (partialConf) => {
+            const fetchTeamScheduledPosts = require('mattermost-redux/actions/scheduled_posts').fetchTeamScheduledPosts;
+            const state: DeepPartial<GlobalState> = {
+                ...baseState,
+                entities: {
+                    ...baseState.entities,
+                    general: {
+                        ...baseState.entities?.general,
+                        ...partialConf,
+                    },
                 },
-            },
-        };
+            };
 
-        renderWithRouter(state);
+            renderWithRouter(state);
 
-        expect(fetchTeamScheduledPosts).not.toHaveBeenCalled();
-    });
+            expect(fetchTeamScheduledPosts).not.toHaveBeenCalled();
+        },
+    );
 
     it('should be active when on drafts route', () => {
         const state: DeepPartial<GlobalState> = {
@@ -233,10 +233,7 @@ describe('components/drafts/drafts_link', () => {
             },
         };
 
-        renderWithRouter(
-            state,
-            ['/team1/drafts'],
-        );
+        renderWithRouter(state, ['/team1/drafts']);
 
         const navLink = screen.getByText('Drafts').closest('a');
         expect(navLink).toHaveClass('active');
@@ -252,10 +249,7 @@ describe('components/drafts/drafts_link', () => {
             },
         };
 
-        renderWithRouter(
-            state,
-            [`/team1/${SCHEDULED_POST_URL_SUFFIX}`],
-        );
+        renderWithRouter(state, [`/team1/${SCHEDULED_POST_URL_SUFFIX}`]);
 
         const navLink = screen.getByText('Drafts').closest('a');
         expect(navLink).toHaveClass('active');

@@ -21,7 +21,18 @@ type Props = {
     restrictedIndicator?: string | JSX.Element;
 };
 
-const AdminSidebarSection = ({name, title, action, children = [], definitionKey, type, parentLink = '', subsection = false, tag, restrictedIndicator}: Props) => {
+const AdminSidebarSection = ({
+    name,
+    title,
+    action,
+    children = [],
+    definitionKey,
+    type,
+    parentLink = '',
+    subsection = false,
+    tag,
+    restrictedIndicator,
+}: Props) => {
     const getLink = () => parentLink + '/' + name;
 
     const link = getLink();
@@ -30,33 +41,23 @@ const AdminSidebarSection = ({name, title, action, children = [], definitionKey,
     if (children) {
         clonedChildren = (
             <ul className='nav nav__sub-menu subsections'>
-                {
-                    React.Children.map(children, (child) => {
-                        if (child === null) {
-                            return null;
-                        }
+                {React.Children.map(children, (child) => {
+                    if (child === null) {
+                        return null;
+                    }
 
-                        return React.cloneElement(child, {
-                            parentLink: link,
-                            subsection: true,
-                        });
-                    })
-                }
+                    return React.cloneElement(child, {
+                        parentLink: link,
+                        subsection: true,
+                    });
+                })}
             </ul>
         );
     }
 
     const className = classNames('sidebar-section', {'sidebar-subsection': subsection});
-    const tagDiv = tag ? (
-        <span className={`${className}-tag`}>
-            {tag}
-        </span>
-    ) : null;
-    const indicatorElem = restrictedIndicator && (
-        <span className={`${className}-indicator`}>
-            {restrictedIndicator}
-        </span>
-    );
+    const tagDiv = tag ? <span className={`${className}-tag`}>{tag}</span> : null;
+    const indicatorElem = restrictedIndicator && <span className={`${className}-indicator`}>{restrictedIndicator}</span>;
     const sidebarItemSafeId = createSafeId(name);
     let sidebarItem = (
         <BlockableLink
@@ -66,7 +67,8 @@ const AdminSidebarSection = ({name, title, action, children = [], definitionKey,
             to={link}
         >
             <span className={`${className}-title__text`}>
-                {title}{tagDiv}
+                {title}
+                {tagDiv}
             </span>
             {indicatorElem}
             {action}
@@ -76,9 +78,7 @@ const AdminSidebarSection = ({name, title, action, children = [], definitionKey,
     if (type === 'text') {
         sidebarItem = (
             <div className={`${className}-title`}>
-                <span className={`${className}-title__text`}>
-                    {title}
-                </span>
+                <span className={`${className}-title__text`}>{title}</span>
                 {action}
             </div>
         );

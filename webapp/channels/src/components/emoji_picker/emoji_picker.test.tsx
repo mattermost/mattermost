@@ -10,9 +10,7 @@ import EmojiMap from 'utils/emoji_map';
 
 import EmojiPicker from './emoji_picker';
 
-jest.mock('components/emoji_picker/components/emoji_picker_skin', () => () => (
-    <div/>
-));
+jest.mock('components/emoji_picker/components/emoji_picker_skin', () => () => <div />);
 jest.mock('components/emoji_picker/components/emoji_picker_preview', () => ({emoji}: {emoji?: SystemEmoji}) => (
     <div className='emoji-picker__preview'>{`Preview for ${emoji?.short_name} emoji`}</div>
 ));
@@ -39,9 +37,7 @@ describe('components/emoji_picker/EmojiPicker', () => {
     };
 
     test('Recent category should not exist if there are no recent emojis', () => {
-        renderWithContext(
-            <EmojiPicker {...baseProps}/>,
-        );
+        renderWithContext(<EmojiPicker {...baseProps} />);
 
         expect(screen.queryByLabelText('Recent')).toBeNull();
     });
@@ -52,9 +48,7 @@ describe('components/emoji_picker/EmojiPicker', () => {
             recentEmojis: ['smile'],
         };
 
-        renderWithContext(
-            <EmojiPicker {...props}/>,
-        );
+        renderWithContext(<EmojiPicker {...props} />);
 
         expect(screen.queryByLabelText('Recently Used')).not.toBeNull();
     });
@@ -65,9 +59,7 @@ describe('components/emoji_picker/EmojiPicker', () => {
             filter: 'wave',
         };
 
-        renderWithContext(
-            <EmojiPicker {...props}/>,
-        );
+        renderWithContext(<EmojiPicker {...props} />);
 
         expect(screen.queryByText('Preview for wave emoji')).not.toBeNull();
     });
@@ -78,9 +70,7 @@ describe('components/emoji_picker/EmojiPicker', () => {
             filter: 'smile',
         };
 
-        renderWithContext(
-            <EmojiPicker {...props}/>,
-        );
+        renderWithContext(<EmojiPicker {...props} />);
 
         expect(screen.queryByTestId('emojiPickerCategories')).toBeNull();
     });
@@ -91,9 +81,7 @@ describe('components/emoji_picker/EmojiPicker', () => {
             filter: '',
         };
 
-        renderWithContext(
-            <EmojiPicker {...props}/>,
-        );
+        renderWithContext(<EmojiPicker {...props} />);
 
         expect(screen.queryByTestId('emojiPickerCategories')).not.toBeNull();
     });

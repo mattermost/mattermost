@@ -11,7 +11,7 @@ import './unset_value_indicator.scss';
 
 export const unsetValueMessage = defineMessage({
     id: 'channel_attributes.banner.token_value_unset',
-    defaultMessage: 'The attribute has no value set and won\'t render in the banner, but will appear automatically the moment a value is set.',
+    defaultMessage: "The attribute has no value set and won't render in the banner, but will appear automatically the moment a value is set.",
 });
 
 type Props = {
@@ -35,7 +35,7 @@ const UnsetValueIndicator = ({testId}: Props) => {
                 // Decorative: callers carry the state for assistive technology.
                 aria-hidden={true}
             >
-                <AlertCircleOutlineIcon size={16}/>
+                <AlertCircleOutlineIcon size={16} />
             </span>
         </WithTooltip>
     );

@@ -17,8 +17,7 @@ export const PROPERTY_FIELD_OPTIONS_PER_PAGE = 200;
 // unchanged: a full page advances by 200 returned options (500 pages for
 // GRAPH_MAX_OPTIONS), and a filter-shortened page advances past a 2000-row
 // candidate window (50 pages). Plus one for the trailing last page.
-export const PROPERTY_FIELD_OPTIONS_MAX_PAGES =
-    Math.ceil(GRAPH_MAX_OPTIONS / PROPERTY_FIELD_OPTIONS_PER_PAGE) + 1;
+export const PROPERTY_FIELD_OPTIONS_MAX_PAGES = Math.ceil(GRAPH_MAX_OPTIONS / PROPERTY_FIELD_OPTIONS_PER_PAGE) + 1;
 
 export type GraphFieldRef = {
     id: string;
@@ -53,7 +52,8 @@ async function walkPages(fieldId: string, objectType: string): Promise<PropertyF
             );
         }
 
-        const page = await Client4.getPropertyFieldOptions( // eslint-disable-line no-await-in-loop
+        const page = await Client4.getPropertyFieldOptions(
+            // eslint-disable-line no-await-in-loop
             ACCESS_CONTROL_GROUP,
             objectType,
             fieldId,
@@ -69,9 +69,7 @@ async function walkPages(fieldId: string, objectType: string): Promise<PropertyF
         // Cursor is both halves or neither; a missing half would re-request page 1.
         if (!page.next_cursor_id || !page.next_cursor_create_at) {
             const missingHalf = page.next_cursor_id ? 'create_at' : 'id';
-            throw new Error(
-                `pageAllAccessControlFieldOptions: field ${fieldId} has no ${missingHalf}, so the page after it cannot be asked for`,
-            );
+            throw new Error(`pageAllAccessControlFieldOptions: field ${fieldId} has no ${missingHalf}, so the page after it cannot be asked for`);
         }
 
         cursorId = page.next_cursor_id;
@@ -101,10 +99,7 @@ function sharedWalk(fieldId: string, objectType: string): Promise<PropertyFieldO
  * Pages every option of a field. Concurrent callers share one walk; `opts.signal`
  * cancels only this caller.
  */
-export function pageAllAccessControlFieldOptions(
-    field: GraphFieldRef,
-    opts?: PageAllAccessControlFieldOptionsOpts,
-): Promise<PropertyFieldOption[]> {
+export function pageAllAccessControlFieldOptions(field: GraphFieldRef, opts?: PageAllAccessControlFieldOptionsOpts): Promise<PropertyFieldOption[]> {
     // Start the walk before reading signal.aborted so an already-aborted caller
     // still attaches a rejection handler (avoids an unhandled 403/404).
     const walk = sharedWalk(field.id, field.object_type);

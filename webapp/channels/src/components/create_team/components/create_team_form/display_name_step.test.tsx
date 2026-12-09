@@ -16,7 +16,12 @@ describe('DisplayNameStep', () => {
         isValidTeamName: true,
         onDisplayNameChange: jest.fn(),
         onSubmit: jest.fn(),
-        buttonText: <>{'Next'}<i className='icon icon-chevron-right'/></>,
+        buttonText: (
+            <>
+                {'Next'}
+                <i className='icon icon-chevron-right' />
+            </>
+        ),
         isLoading: false,
         nameError: '',
     };
@@ -26,7 +31,7 @@ describe('DisplayNameStep', () => {
     });
 
     test('should render with default props', () => {
-        renderWithContext(<DisplayNameStep {...defaultProps}/>);
+        renderWithContext(<DisplayNameStep {...defaultProps} />);
 
         expect(screen.getByRole('textbox')).toHaveValue('My Team');
         expect(screen.getByRole('button', {name: /next/i})).toBeEnabled();
@@ -57,7 +62,7 @@ describe('DisplayNameStep', () => {
     });
 
     test('should call onDisplayNameChange when input changes', async () => {
-        renderWithContext(<DisplayNameStep {...defaultProps}/>);
+        renderWithContext(<DisplayNameStep {...defaultProps} />);
 
         await userEvent.type(screen.getByRole('textbox'), 'a');
 
@@ -65,7 +70,7 @@ describe('DisplayNameStep', () => {
     });
 
     test('should call onSubmit when button is clicked', async () => {
-        renderWithContext(<DisplayNameStep {...defaultProps}/>);
+        renderWithContext(<DisplayNameStep {...defaultProps} />);
 
         await userEvent.click(screen.getByRole('button', {name: /next/i}));
 

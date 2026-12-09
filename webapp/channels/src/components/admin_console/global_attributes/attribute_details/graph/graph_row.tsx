@@ -56,258 +56,257 @@ export type GraphRowProps = {
     parentName: string | null;
 };
 
-export const GraphRow = React.memo(({
-    occurrence,
-    index,
-    disabled,
-    atMax,
-    menuOpen,
-    menuInitialView,
-    expanded,
-    onToggleCollapse,
-    onOpenMenuAddChild,
-    onOpenMenu,
-    onCloseMenu,
-    onRename,
-    onExpandOccurrence,
-    onDelete,
-    options,
-    onOptionsChange,
-    onPaneOptionsChange,
-    confirmGrant,
-    onDropResult,
-    highlighted,
-    rowRefs,
-    parentName,
-}: GraphRowProps) => {
-    const {formatMessage} = useIntl();
-    const editValueLabel = formatMessage(messages.editValue, {name: occurrence.option.name});
-    const addChildLabel = formatMessage(messages.addChildAria, {name: occurrence.option.name});
-    const deleteLabel = formatMessage(messages.deleteAria, {name: occurrence.option.name});
-    const dragHandleLabel = formatMessage(messages.dragHandleTooltip, {name: occurrence.option.name});
-    const parentNames = occurrence.option.parents ?? [];
-    const parentCount = parentNames.length;
-    const hasChildren = occurrenceHasChildren(occurrence);
-    const [rowElement, setRowElement] = useState<HTMLLIElement | null>(null);
-    const [handleElement, setHandleElement] = useState<HTMLSpanElement | null>(null);
-
-    const {isOver} = useGraphRowDnd({
-        rowElement,
-        handleElement,
-        optionName: occurrence.option.name,
-        parentName,
+export const GraphRow = React.memo(
+    ({
+        occurrence,
+        index,
+        disabled,
+        atMax,
+        menuOpen,
+        menuInitialView,
+        expanded,
+        onToggleCollapse,
+        onOpenMenuAddChild,
+        onOpenMenu,
+        onCloseMenu,
+        onRename,
+        onExpandOccurrence,
+        onDelete,
         options,
         onOptionsChange,
+        onPaneOptionsChange,
         confirmGrant,
-        disabled,
         onDropResult,
-    });
+        highlighted,
+        rowRefs,
+        parentName,
+    }: GraphRowProps) => {
+        const {formatMessage} = useIntl();
+        const editValueLabel = formatMessage(messages.editValue, {name: occurrence.option.name});
+        const addChildLabel = formatMessage(messages.addChildAria, {name: occurrence.option.name});
+        const deleteLabel = formatMessage(messages.deleteAria, {name: occurrence.option.name});
+        const dragHandleLabel = formatMessage(messages.dragHandleTooltip, {name: occurrence.option.name});
+        const parentNames = occurrence.option.parents ?? [];
+        const parentCount = parentNames.length;
+        const hasChildren = occurrenceHasChildren(occurrence);
+        const [rowElement, setRowElement] = useState<HTMLLIElement | null>(null);
+        const [handleElement, setHandleElement] = useState<HTMLSpanElement | null>(null);
 
-    const setRowRef = (el: HTMLLIElement | null) => {
-        setRowElement(el);
-        if (el) {
-            rowRefs.current.set(occurrence.key, el);
-        } else {
-            rowRefs.current.delete(occurrence.key);
-        }
-    };
+        const {isOver} = useGraphRowDnd({
+            rowElement,
+            handleElement,
+            optionName: occurrence.option.name,
+            parentName,
+            options,
+            onOptionsChange,
+            confirmGrant,
+            disabled,
+            onDropResult,
+        });
 
-    const toggleMenu = (view: GraphPaneView) => {
-        if (menuOpen && menuInitialView === view) {
-            onCloseMenu();
-            return;
-        }
-        onOpenMenu(occurrence.key, view);
-    };
+        const setRowRef = (el: HTMLLIElement | null) => {
+            setRowElement(el);
+            if (el) {
+                rowRefs.current.set(occurrence.key, el);
+            } else {
+                rowRefs.current.delete(occurrence.key);
+            }
+        };
 
-    const parentsBadge = parentCount >= 2 && (
-        <button
-            type='button'
-            className={classNames('attribute-options-graph-values__parents-badge', {
-                'attribute-options-graph-values__parents-badge--static': disabled,
-            })}
-            onClick={() => toggleMenu('parents')}
-            disabled={disabled}
-            data-testid='attributeOptionsGraphRow__parentsBadge'
-        >
-            <LinkVariantIcon
-                size={12}
-                aria-hidden={true}
-            />
-            <FormattedMessage
-                {...messages.parentsBadge}
-                values={{n: parentCount}}
-            />
-        </button>
-    );
+        const toggleMenu = (view: GraphPaneView) => {
+            if (menuOpen && menuInitialView === view) {
+                onCloseMenu();
+                return;
+            }
+            onOpenMenu(occurrence.key, view);
+        };
 
-    return (
-        <li
-            ref={setRowRef}
-            className={classNames('attribute-options-graph-values__row', {
-                'attribute-options-graph-values__row--active': menuOpen,
-                'attribute-options-graph-values__row--highlight': highlighted,
-            })}
-            style={{['--attribute-options-graph-values-indent' as string]: occurrence.depth}}
-            data-testid='attributeOptionsGraphRow'
-            data-option-name={occurrence.option.name}
-            data-parent-name={parentName ?? ''}
-            data-depth={String(occurrence.depth)}
-            aria-expanded={hasChildren ? expanded : undefined}
-            tabIndex={-1}
-        >
-            <span className='attribute-options-graph-values__gutter'>
-                {hasChildren ? (
-                    <button
-                        type='button'
-                        className='attribute-options-graph-values__collapse'
-                        aria-label={formatMessage(expanded ? messages.collapse : messages.expand, {name: occurrence.option.name})}
-                        aria-expanded={expanded}
-                        onClick={() => onToggleCollapse(occurrence.key)}
-                        data-testid='attributeOptionsGraphRow__collapse'
-                    >
-                        {expanded ? <ChevronDownIcon size={16}/> : <ChevronRightIcon size={16}/>}
-                    </button>
-                ) : (
-                    <span
-                        className='attribute-options-graph-values__collapse-spacer'
-                        aria-hidden={true}
-                    />
-                )}
-                <WithTooltip
-                    title={dragHandleLabel}
-                    hint={formatMessage(messages.dragHandleHint)}
-                    disabled={disabled}
-                >
-                    <span
-                        ref={setHandleElement}
-                        className={classNames('attribute-options-graph-values__drag-handle', {
-                            'attribute-options-graph-values__drag-handle--disabled': disabled,
-                        })}
-                        tabIndex={-1}
-                        aria-hidden={true}
-                        data-testid='attributeOptionsGraphRow__dragHandle'
-                    >
-                        <DragVerticalIcon size={16}/>
-                    </span>
-                </WithTooltip>
-            </span>
-
-            <span
-                className='attribute-options-graph-values__name-wrap'
-                data-testid='attributeOptionsGraphRow__nameWrap'
+        const parentsBadge = parentCount >= 2 && (
+            <button
+                type='button'
+                className={classNames('attribute-options-graph-values__parents-badge', {
+                    'attribute-options-graph-values__parents-badge--static': disabled,
+                })}
+                onClick={() => toggleMenu('parents')}
+                disabled={disabled}
+                data-testid='attributeOptionsGraphRow__parentsBadge'
             >
-                {disabled ? (
-                    <span
-                        className='attribute-options-graph-values__name attribute-options-graph-values__name--static'
-                        data-testid='attributeOptionsGraphRow__name'
-                    >
-                        {occurrence.option.name}
-                    </span>
-                ) : (
-                    <button
-                        type='button'
-                        className='attribute-options-graph-values__name'
-                        onClick={() => toggleMenu('main')}
-                        data-testid='attributeOptionsGraphRow__name'
-                    >
-                        {occurrence.option.name}
-                    </button>
-                )}
-                {menuOpen && (
-                    <Menu.Container
-                        menuButton={{
-                            id: `attribute-options-graph-row-parents-${index}`,
-                            as: 'div',
-                            class: 'attribute-options-graph-values__parents-anchor',
-                            'aria-label': editValueLabel,
-                            dataTestId: 'attributeOptionsGraphRow__parentsAnchor',
-                            children: <span className='sr-only'>{editValueLabel}</span>,
-                        }}
-                        menu={{
-                            id: `attribute-options-graph-row-parents-menu-${index}`,
-                            className: 'attribute-graph-parents-pane',
-                            width: '368px',
-                            'aria-label': editValueLabel,
-                            isMenuOpen: true,
-                            onToggle: (open) => {
-                                if (!open) {
-                                    onCloseMenu();
-                                }
-                            },
-                        }}
-                        anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}
-                        transformOrigin={{vertical: 'top', horizontal: 'left'}}
-                    >
-                        <AttributeGraphParentsPane
-                            key={`${occurrence.key}:${menuInitialView}`}
-                            options={options}
-                            optionName={occurrence.option.name}
-                            onOptionsChange={onPaneOptionsChange}
-                            onDelete={onDelete}
-                            onRename={onRename}
-                            onChildAdded={() => onExpandOccurrence(occurrence.key)}
-                            disabled={disabled}
-                            atMax={atMax}
-                            confirmGrant={confirmGrant}
-                            initialView={menuInitialView}
-                        />
-                    </Menu.Container>
-                )}
-            </span>
+                <LinkVariantIcon
+                    size={12}
+                    aria-hidden={true}
+                />
+                <FormattedMessage
+                    {...messages.parentsBadge}
+                    values={{n: parentCount}}
+                />
+            </button>
+        );
 
-            {parentsBadge && (disabled ? parentsBadge : (
-                <WithTooltip
-                    title={formatMessage(messages.parentsBadgeTooltip, {names: oxfordJoinNames(parentNames)})}
+        return (
+            <li
+                ref={setRowRef}
+                className={classNames('attribute-options-graph-values__row', {
+                    'attribute-options-graph-values__row--active': menuOpen,
+                    'attribute-options-graph-values__row--highlight': highlighted,
+                })}
+                style={{['--attribute-options-graph-values-indent' as string]: occurrence.depth}}
+                data-testid='attributeOptionsGraphRow'
+                data-option-name={occurrence.option.name}
+                data-parent-name={parentName ?? ''}
+                data-depth={String(occurrence.depth)}
+                aria-expanded={hasChildren ? expanded : undefined}
+                tabIndex={-1}
+            >
+                <span className='attribute-options-graph-values__gutter'>
+                    {hasChildren ? (
+                        <button
+                            type='button'
+                            className='attribute-options-graph-values__collapse'
+                            aria-label={formatMessage(expanded ? messages.collapse : messages.expand, {name: occurrence.option.name})}
+                            aria-expanded={expanded}
+                            onClick={() => onToggleCollapse(occurrence.key)}
+                            data-testid='attributeOptionsGraphRow__collapse'
+                        >
+                            {expanded ? <ChevronDownIcon size={16} /> : <ChevronRightIcon size={16} />}
+                        </button>
+                    ) : (
+                        <span
+                            className='attribute-options-graph-values__collapse-spacer'
+                            aria-hidden={true}
+                        />
+                    )}
+                    <WithTooltip
+                        title={dragHandleLabel}
+                        hint={formatMessage(messages.dragHandleHint)}
+                        disabled={disabled}
+                    >
+                        <span
+                            ref={setHandleElement}
+                            className={classNames('attribute-options-graph-values__drag-handle', {
+                                'attribute-options-graph-values__drag-handle--disabled': disabled,
+                            })}
+                            tabIndex={-1}
+                            aria-hidden={true}
+                            data-testid='attributeOptionsGraphRow__dragHandle'
+                        >
+                            <DragVerticalIcon size={16} />
+                        </span>
+                    </WithTooltip>
+                </span>
+
+                <span
+                    className='attribute-options-graph-values__name-wrap'
+                    data-testid='attributeOptionsGraphRow__nameWrap'
                 >
-                    {parentsBadge}
-                </WithTooltip>
-            ))}
+                    {disabled ? (
+                        <span
+                            className='attribute-options-graph-values__name attribute-options-graph-values__name--static'
+                            data-testid='attributeOptionsGraphRow__name'
+                        >
+                            {occurrence.option.name}
+                        </span>
+                    ) : (
+                        <button
+                            type='button'
+                            className='attribute-options-graph-values__name'
+                            onClick={() => toggleMenu('main')}
+                            data-testid='attributeOptionsGraphRow__name'
+                        >
+                            {occurrence.option.name}
+                        </button>
+                    )}
+                    {menuOpen && (
+                        <Menu.Container
+                            menuButton={{
+                                id: `attribute-options-graph-row-parents-${index}`,
+                                as: 'div',
+                                class: 'attribute-options-graph-values__parents-anchor',
+                                'aria-label': editValueLabel,
+                                dataTestId: 'attributeOptionsGraphRow__parentsAnchor',
+                                children: <span className='sr-only'>{editValueLabel}</span>,
+                            }}
+                            menu={{
+                                id: `attribute-options-graph-row-parents-menu-${index}`,
+                                className: 'attribute-graph-parents-pane',
+                                width: '368px',
+                                'aria-label': editValueLabel,
+                                isMenuOpen: true,
+                                onToggle: (open) => {
+                                    if (!open) {
+                                        onCloseMenu();
+                                    }
+                                },
+                            }}
+                            anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}
+                            transformOrigin={{vertical: 'top', horizontal: 'left'}}
+                        >
+                            <AttributeGraphParentsPane
+                                key={`${occurrence.key}:${menuInitialView}`}
+                                options={options}
+                                optionName={occurrence.option.name}
+                                onOptionsChange={onPaneOptionsChange}
+                                onDelete={onDelete}
+                                onRename={onRename}
+                                onChildAdded={() => onExpandOccurrence(occurrence.key)}
+                                disabled={disabled}
+                                atMax={atMax}
+                                confirmGrant={confirmGrant}
+                                initialView={menuInitialView}
+                            />
+                        </Menu.Container>
+                    )}
+                </span>
 
-            <span className='attribute-options-graph-values__spacer'/>
+                {parentsBadge &&
+                    (disabled ? (
+                        parentsBadge
+                    ) : (
+                        <WithTooltip title={formatMessage(messages.parentsBadgeTooltip, {names: oxfordJoinNames(parentNames)})}>{parentsBadge}</WithTooltip>
+                    ))}
 
-            {!disabled && (
-                <div className='attribute-options-graph-values__actions'>
-                    <WithTooltip title={addChildLabel}>
-                        <IconButton
-                            size='x-small'
-                            className='attribute-options-graph-values__action'
-                            icon={<Icon glyph={<PlusIcon/>}/>}
-                            aria-label={addChildLabel}
-                            disabled={atMax}
-                            onClick={() => onOpenMenuAddChild(occurrence, index)}
-                            data-testid='attributeOptionsGraphRow__addChild'
-                        />
-                    </WithTooltip>
-                    <WithTooltip title={formatMessage(messages.parentsActionTooltip)}>
-                        <IconButton
-                            size='x-small'
-                            className='attribute-options-graph-values__action'
-                            icon={<Icon glyph={<SitemapIcon/>}/>}
-                            aria-label={formatMessage(messages.parentsAria, {name: occurrence.option.name})}
-                            onClick={() => toggleMenu('parents')}
-                            data-testid='attributeOptionsGraphRow__parents'
-                        />
-                    </WithTooltip>
-                    <WithTooltip title={deleteLabel}>
-                        <IconButton
-                            size='x-small'
-                            destructive={true}
-                            className='attribute-options-graph-values__action'
-                            icon={<Icon glyph={<TrashCanOutlineIcon/>}/>}
-                            aria-label={deleteLabel}
-                            onClick={() => onDelete(occurrence.option.name)}
-                            data-testid='attributeOptionsGraphRow__delete'
-                        />
-                    </WithTooltip>
-                </div>
-            )}
-            {isOver && (
-                <DropIndicator/>
-            )}
-        </li>
-    );
-});
+                <span className='attribute-options-graph-values__spacer' />
+
+                {!disabled && (
+                    <div className='attribute-options-graph-values__actions'>
+                        <WithTooltip title={addChildLabel}>
+                            <IconButton
+                                size='x-small'
+                                className='attribute-options-graph-values__action'
+                                icon={<Icon glyph={<PlusIcon />} />}
+                                aria-label={addChildLabel}
+                                disabled={atMax}
+                                onClick={() => onOpenMenuAddChild(occurrence, index)}
+                                data-testid='attributeOptionsGraphRow__addChild'
+                            />
+                        </WithTooltip>
+                        <WithTooltip title={formatMessage(messages.parentsActionTooltip)}>
+                            <IconButton
+                                size='x-small'
+                                className='attribute-options-graph-values__action'
+                                icon={<Icon glyph={<SitemapIcon />} />}
+                                aria-label={formatMessage(messages.parentsAria, {name: occurrence.option.name})}
+                                onClick={() => toggleMenu('parents')}
+                                data-testid='attributeOptionsGraphRow__parents'
+                            />
+                        </WithTooltip>
+                        <WithTooltip title={deleteLabel}>
+                            <IconButton
+                                size='x-small'
+                                destructive={true}
+                                className='attribute-options-graph-values__action'
+                                icon={<Icon glyph={<TrashCanOutlineIcon />} />}
+                                aria-label={deleteLabel}
+                                onClick={() => onDelete(occurrence.option.name)}
+                                data-testid='attributeOptionsGraphRow__delete'
+                            />
+                        </WithTooltip>
+                    </div>
+                )}
+                {isOver && <DropIndicator />}
+            </li>
+        );
+    },
+);
 
 const messages = defineMessages({
     parentsBadge: {

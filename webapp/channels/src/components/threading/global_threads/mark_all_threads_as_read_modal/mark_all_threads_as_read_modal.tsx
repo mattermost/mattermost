@@ -11,10 +11,7 @@ export type MarkAllThreadsAsReadModalProps = {
     onCancel: () => void;
 };
 
-function MarkAllThreadsAsReadModal({
-    onConfirm,
-    onCancel,
-}: MarkAllThreadsAsReadModalProps) {
+function MarkAllThreadsAsReadModal({onConfirm, onCancel}: MarkAllThreadsAsReadModalProps) {
     const {formatMessage} = useIntl();
     const [show, setShow] = useState(true);
 

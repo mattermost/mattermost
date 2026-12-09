@@ -17,9 +17,7 @@ import {TestHelper} from 'utils/test_helper';
 import type {GlobalState} from 'types/store';
 
 jest.mock('components/integrations/delete_integration_link', () => {
-    return (props: {onDelete: () => void}) => (
-        <button onClick={props.onDelete}>{'Delete'}</button>
-    );
+    return (props: {onDelete: () => void}) => <button onClick={props.onDelete}>{'Delete'}</button>;
 });
 
 const initialState: DeepPartial<GlobalState> = {
@@ -60,7 +58,6 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
         trigger_words: ['build'],
         update_at: 1508329149618,
         username: 'hook_user_name',
-
     });
 
     const baseProps = {
@@ -77,18 +74,12 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
     test('should not have edit and delete actions if user does not have permissions to change', () => {
         const newCanChange = false;
         const props = {...baseProps, canChange: newCanChange};
-        const {container} = renderWithContext(
-            <InstalledOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<InstalledOutgoingWebhook {...props} />, initialState as GlobalState);
         expect(container.querySelector('.item-actions')).not.toBeInTheDocument();
     });
 
     test('should have edit and delete actions if user can change webhook', () => {
-        renderWithContext(
-            <InstalledOutgoingWebhook {...baseProps}/>,
-            initialState as GlobalState,
-        );
+        renderWithContext(<InstalledOutgoingWebhook {...baseProps} />, initialState as GlobalState);
         expect(screen.getByText('Edit')).toBeInTheDocument();
         expect(screen.getByText('Delete')).toBeInTheDocument();
     });
@@ -96,10 +87,7 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
     test('Should have the same name and description on view as it has in outgoingWebhook', () => {
         const newCanChange = false;
         const props = {...baseProps, canChange: newCanChange};
-        const {container} = renderWithContext(
-            <InstalledOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<InstalledOutgoingWebhook {...props} />, initialState as GlobalState);
 
         expect(container.querySelector('.item-details__description')).toHaveTextContent('build status');
         expect(container.querySelector('.item-details__name')).toHaveTextContent('build');
@@ -108,10 +96,7 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
     test('Should not display description as it is null', () => {
         const newOutgoingWebhook = TestHelper.getOutgoingWebhookMock({...outgoingWebhook, description: undefined});
         const props = {...baseProps, outgoingWebhook: newOutgoingWebhook};
-        const {container} = renderWithContext(
-            <InstalledOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<InstalledOutgoingWebhook {...props} />, initialState as GlobalState);
 
         expect(container.querySelector('.item-details__description')).not.toBeInTheDocument();
     });
@@ -119,10 +104,7 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
     test('Should not render any nodes as there are no filtered results', () => {
         const newFilter = 'someLongText';
         const props = {...baseProps, filter: newFilter};
-        const {container} = renderWithContext(
-            <InstalledOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<InstalledOutgoingWebhook {...props} />, initialState as GlobalState);
 
         expect(container.querySelector('.backstage-list__item')).not.toBeInTheDocument();
     });
@@ -130,10 +112,7 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
     test('Should render a webhook item as filtered result is true', () => {
         const newFilter = 'buil';
         const props = {...baseProps, filter: newFilter};
-        const {container} = renderWithContext(
-            <InstalledOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        const {container} = renderWithContext(<InstalledOutgoingWebhook {...props} />, initialState as GlobalState);
 
         expect(container.querySelector('.item-details')).toBeInTheDocument();
     });
@@ -143,10 +122,7 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
         const newOnRegenToken = jest.fn();
         const props = {...baseProps, filter: newFilter, onRegenToken: newOnRegenToken};
 
-        renderWithContext(
-            <InstalledOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        renderWithContext(<InstalledOutgoingWebhook {...props} />, initialState as GlobalState);
 
         await userEvent.click(screen.getByText('Regenerate Token'));
         expect(newOnRegenToken).toHaveBeenCalledTimes(1);
@@ -157,10 +133,7 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
         const newOnDelete = jest.fn();
         const props = {...baseProps, filter: newFilter, onDelete: newOnDelete};
 
-        renderWithContext(
-            <InstalledOutgoingWebhook {...props}/>,
-            initialState as GlobalState,
-        );
+        renderWithContext(<InstalledOutgoingWebhook {...props} />, initialState as GlobalState);
 
         await userEvent.click(screen.getByText('Delete'));
         expect(newOnDelete).toHaveBeenCalledTimes(1);
@@ -176,7 +149,9 @@ describe('components/integrations/InstalledOutgoingWebhook', () => {
         expect(matchesFilter(TestHelper.getOutgoingWebhookMock(), TestHelper.getChannelMock(), '')).toEqual(true);
         expect(matchesFilter(TestHelper.getOutgoingWebhookMock({display_name: 'Word'}), TestHelper.getChannelMock(), 'word')).toEqual(true);
         expect(matchesFilter(TestHelper.getOutgoingWebhookMock({display_name: 'word'}), TestHelper.getChannelMock(), 'word')).toEqual(true);
-        expect(matchesFilter(TestHelper.getOutgoingWebhookMock({description: 'Trigger description'}), TestHelper.getChannelMock(), 'description')).toEqual(true);
+        expect(matchesFilter(TestHelper.getOutgoingWebhookMock({description: 'Trigger description'}), TestHelper.getChannelMock(), 'description')).toEqual(
+            true,
+        );
 
         expect(matchesFilter(TestHelper.getOutgoingWebhookMock({trigger_words: ['Trigger']}), TestHelper.getChannelMock(), 'trigger')).toEqual(true);
         expect(matchesFilter(TestHelper.getOutgoingWebhookMock({trigger_words: ['word', 'Trigger']}), TestHelper.getChannelMock(), 'trigger')).toEqual(true);

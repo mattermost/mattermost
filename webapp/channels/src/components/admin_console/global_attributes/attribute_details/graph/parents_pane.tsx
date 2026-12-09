@@ -71,67 +71,72 @@ function AttributeGraphParentsPane({
     }, []);
 
     const edgeDirection = view === 'main' ? undefined : view;
-    const enabledNames = useMemo(
-        () => (edgeDirection ? enabledSuggestionNames(options, optionName, edgeDirection) : []),
-        [edgeDirection, optionName, options],
+    const enabledNames = useMemo(() => (edgeDirection ? enabledSuggestionNames(options, optionName, edgeDirection) : []), [edgeDirection, optionName, options]);
+    const suggestions = useMemo(() => buildSuggestions(options, enabledNames, query, {disabled, atMax}), [atMax, disabled, enabledNames, options, query]);
+
+    const applyProposeResult = useCallback(
+        (result: ProposeParentResult, relatedName: string, onApplied?: () => void) => {
+            switch (result.status) {
+                case 'applied':
+                    onOptionsChange(result.options);
+                    onApplied?.();
+                    setEdgeAlert(null);
+                    setQuery('');
+                    break;
+                case 'noOp':
+                    setEdgeAlert(null);
+                    setQuery('');
+                    break;
+                case 'cancelled':
+                case 'fail-closed':
+                    setEdgeAlert(null);
+                    break;
+                case 'invalid':
+                    setEdgeAlert(result.check);
+                    setAlertRelatedName(relatedName);
+                    break;
+                default: {
+                    const exhaustive: never = result;
+                    throw exhaustive;
+                }
+            }
+        },
+        [onOptionsChange],
     );
-    const suggestions = useMemo(
-        () => buildSuggestions(options, enabledNames, query, {disabled, atMax}),
-        [atMax, disabled, enabledNames, options, query],
+
+    const handleAdd = useCallback(
+        async (parentName: string, fromOptions = options) => {
+            applyProposeResult(await proposeAddParent(fromOptions, optionName, parentName, confirmGrant), parentName);
+        },
+        [applyProposeResult, confirmGrant, optionName, options],
     );
 
-    const applyProposeResult = useCallback((result: ProposeParentResult, relatedName: string, onApplied?: () => void) => {
-        switch (result.status) {
-        case 'applied':
-            onOptionsChange(result.options);
-            onApplied?.();
-            setEdgeAlert(null);
-            setQuery('');
-            break;
-        case 'noOp':
-            setEdgeAlert(null);
-            setQuery('');
-            break;
-        case 'cancelled':
-        case 'fail-closed':
-            setEdgeAlert(null);
-            break;
-        case 'invalid':
-            setEdgeAlert(result.check);
-            setAlertRelatedName(relatedName);
-            break;
-        default: {
-            const exhaustive: never = result;
-            throw exhaustive;
-        }
-        }
-    }, [onOptionsChange]);
+    const handleCreate = useCallback(
+        async (name: string) => {
+            if (!isNameUnique(options, name) || wouldExceedMaxOptions(options) || wouldExceedMaxEdges(options) || disabled || atMax) {
+                return;
+            }
+            await handleAdd(name, addTopLevelOption(options, name));
+        },
+        [atMax, disabled, handleAdd, options],
+    );
 
-    const handleAdd = useCallback(async (parentName: string, fromOptions = options) => {
-        applyProposeResult(await proposeAddParent(fromOptions, optionName, parentName, confirmGrant), parentName);
-    }, [applyProposeResult, confirmGrant, optionName, options]);
+    const handleAddChild = useCallback(
+        async (childName: string) => {
+            applyProposeResult(await proposeAddParent(options, childName, optionName, confirmGrant), childName, onChildAdded);
+        },
+        [applyProposeResult, confirmGrant, onChildAdded, optionName, options],
+    );
 
-    const handleCreate = useCallback(async (name: string) => {
-        if (!isNameUnique(options, name) || wouldExceedMaxOptions(options) || wouldExceedMaxEdges(options) || disabled || atMax) {
-            return;
-        }
-        await handleAdd(name, addTopLevelOption(options, name));
-    }, [atMax, disabled, handleAdd, options]);
-
-    const handleAddChild = useCallback(async (childName: string) => {
-        applyProposeResult(await proposeAddParent(options, childName, optionName, confirmGrant), childName, onChildAdded);
-    }, [applyProposeResult, confirmGrant, onChildAdded, optionName, options]);
-
-    const handleCreateChild = useCallback(async (name: string) => {
-        if (!isNameUnique(options, name) || wouldExceedMaxOptions(options) || wouldExceedMaxEdges(options) || disabled || atMax) {
-            return;
-        }
-        applyProposeResult(
-            await proposeAddParent(addTopLevelOption(options, name), name, optionName, confirmGrant),
-            name,
-            onChildAdded,
-        );
-    }, [applyProposeResult, atMax, confirmGrant, disabled, onChildAdded, optionName, options]);
+    const handleCreateChild = useCallback(
+        async (name: string) => {
+            if (!isNameUnique(options, name) || wouldExceedMaxOptions(options) || wouldExceedMaxEdges(options) || disabled || atMax) {
+                return;
+            }
+            applyProposeResult(await proposeAddParent(addTopLevelOption(options, name), name, optionName, confirmGrant), name, onChildAdded);
+        },
+        [applyProposeResult, atMax, confirmGrant, disabled, onChildAdded, optionName, options],
+    );
 
     const commitRename = useCallback(() => {
         if (!onRename) {

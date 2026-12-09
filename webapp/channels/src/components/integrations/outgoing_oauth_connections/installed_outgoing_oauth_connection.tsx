@@ -97,11 +97,7 @@ const InstalledOutgoingOAuthConnection = (props: InstalledOutgoingOAuthConnectio
                         id='installed_outgoing_oauth_connections.delete.confirm'
                         defaultMessage='Are you sure you want to delete {connectionName}?'
                         values={{
-                            connectionName: (
-                                <strong>
-                                    {props.outgoingOAuthConnection.name}
-                                </strong>
-                            ),
+                            connectionName: <strong>{props.outgoingOAuthConnection.name}</strong>,
                         }}
                     />
                 }
@@ -124,7 +120,9 @@ const InstalledOutgoingOAuthConnection = (props: InstalledOutgoingOAuthConnectio
                         id='installed_integrations.client_id'
                         defaultMessage='Client ID: '
                     />
-                    <strong><code>{outgoingOAuthConnection.client_id}</code></strong>
+                    <strong>
+                        <code>{outgoingOAuthConnection.client_id}</code>
+                    </strong>
                 </span>
             </div>
             <div className='item-details__row'>
@@ -174,17 +172,15 @@ const InstalledOutgoingOAuthConnection = (props: InstalledOutgoingOAuthConnectio
     );
 
     return (
-        <div className='backstage-list__item' >
-            <div className='item-details' >
+        <div className='backstage-list__item'>
+            <div className='item-details'>
                 <div className='item-details__row d-flex flex-column flex-md-row justify-content-between'>
-                    <strong className='item-details__name'>
-                        {name}
-                    </strong>
+                    <strong className='item-details__name'>{name}</strong>
                     {actions}
                 </div>
                 {connectionInfo}
             </div>
-        </div >
+        </div>
     );
 };
 

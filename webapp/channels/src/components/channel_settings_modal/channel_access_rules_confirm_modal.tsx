@@ -70,7 +70,7 @@ function ChannelAccessRulesConfirmModal({
     const loadUserProfiles = useCallback(async () => {
         // Load allowed users (users to add)
         if (usersToAdd.length > 0) {
-            const result = await dispatch(getProfilesByIds(usersToAdd) as any) as ActionResult<UserProfile[]>;
+            const result = (await dispatch(getProfilesByIds(usersToAdd) as any)) as ActionResult<UserProfile[]>;
             if (result?.data) {
                 setAllowedUsers(result.data);
                 setFilteredAllowedUsers(result.data);
@@ -79,7 +79,7 @@ function ChannelAccessRulesConfirmModal({
 
         // Load restricted users (users to remove)
         if (usersToRemove.length > 0) {
-            const result = await dispatch(getProfilesByIds(usersToRemove) as any) as ActionResult<UserProfile[]>;
+            const result = (await dispatch(getProfilesByIds(usersToRemove) as any)) as ActionResult<UserProfile[]>;
             if (result?.data) {
                 setRestrictedUsers(result.data);
                 setFilteredRestrictedUsers(result.data);
@@ -107,21 +107,25 @@ function ChannelAccessRulesConfirmModal({
         } else {
             // Filter allowed users
             const filteredAllowed = allowedUsers.filter((user) => {
-                return user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                return (
+                    user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.nickname?.toLowerCase().includes(searchTerm.toLowerCase());
+                    user.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
+                );
             });
             setFilteredAllowedUsers(filteredAllowed);
 
             // Filter restricted users
             const filteredRestricted = restrictedUsers.filter((user) => {
-                return user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                return (
+                    user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     user.first_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     user.last_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
                     user.email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                    user.nickname?.toLowerCase().includes(searchTerm.toLowerCase());
+                    user.nickname?.toLowerCase().includes(searchTerm.toLowerCase())
+                );
             });
             setFilteredRestrictedUsers(filteredRestricted);
         }
@@ -176,9 +180,7 @@ function ChannelAccessRulesConfirmModal({
     // Common buttons component
     const renderButtons = (leftButton: React.ReactNode) => (
         <div className='ChannelAccessRulesConfirmModal__buttons'>
-            <div className='ChannelAccessRulesConfirmModal__buttons__left'>
-                {leftButton}
-            </div>
+            <div className='ChannelAccessRulesConfirmModal__buttons__left'>{leftButton}</div>
             <div className='ChannelAccessRulesConfirmModal__buttons__right'>
                 <Button
                     emphasis='tertiary'
@@ -246,12 +248,9 @@ function ChannelAccessRulesConfirmModal({
             isStacked={isStacked}
         >
             {showUserList ? (
-
                 // Detailed user list view
                 <div className='ChannelAccessRulesConfirmModal__details'>
-                    <div className='ChannelAccessRulesConfirmModal__message'>
-                        {membershipChangeMessage}
-                    </div>
+                    <div className='ChannelAccessRulesConfirmModal__message'>{membershipChangeMessage}</div>
                     <div className='ChannelAccessRulesConfirmModal__tabs'>
                         <button
                             className={`ChannelAccessRulesConfirmModal__tab ${activeTab === 'allowed' ? 'active' : ''}`}
@@ -310,12 +309,9 @@ function ChannelAccessRulesConfirmModal({
                     )}
                 </div>
             ) : (
-
                 // Summary view
                 <div className='ChannelAccessRulesConfirmModal__summary'>
-                    <div className='ChannelAccessRulesConfirmModal__message'>
-                        {membershipChangeMessage}
-                    </div>
+                    <div className='ChannelAccessRulesConfirmModal__message'>{membershipChangeMessage}</div>
                     <div className='ChannelAccessRulesConfirmModal__question'>
                         <FormattedMessage
                             id='channel_settings.access_rules.confirm_modal.question'
@@ -345,11 +341,13 @@ const messages = {
     membershipChange: {
         channel: defineMessage({
             id: 'channel_settings.access_rules.confirm_modal.message',
-            defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the channel and remove <strong>{removeCount, number} current channel {removeCount, plural, one {member} other {members}}</strong>.',
+            defaultMessage:
+                'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the channel and remove <strong>{removeCount, number} current channel {removeCount, plural, one {member} other {members}}</strong>.',
         }),
         board: defineMessage({
             id: 'channel_settings.access_rules.confirm_modal.message.board',
-            defaultMessage: 'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the board and remove <strong>{removeCount, number} current board {removeCount, plural, one {member} other {members}}</strong>.',
+            defaultMessage:
+                'Applying these access rules will add <strong>{addCount, number} {addCount, plural, one {user} other {users}}</strong> to the board and remove <strong>{removeCount, number} current board {removeCount, plural, one {member} other {members}}</strong>.',
         }),
     },
 } satisfies Record<string, KindMessages>;

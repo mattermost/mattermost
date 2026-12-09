@@ -31,10 +31,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            dismissNotice,
-            savePreferences,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                dismissNotice,
+                savePreferences,
+            },
+            dispatch,
+        ),
     };
 }
 

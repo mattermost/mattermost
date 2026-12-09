@@ -19,19 +19,18 @@ import {isCurrentUserSystemAdmin} from 'mattermost-redux/selectors/entities/user
 
 import {openModal} from 'actions/views/modals';
 
-import ScheduledPostCustomTimeModal
-    from 'components/advanced_text_editor/send_button/scheduled_post_custom_time_modal/scheduled_post_custom_time_modal';
+import ScheduledPostCustomTimeModal from 'components/advanced_text_editor/send_button/scheduled_post_custom_time_modal/scheduled_post_custom_time_modal';
 import {useCreateBurnOnReadAccess} from 'components/common/hooks/useCreateBurnOnReadAccess';
 import Action from 'components/drafts/draft_actions/action';
-import DeleteScheduledPostModal
-    from 'components/drafts/draft_actions/schedule_post_actions/delete_scheduled_post_modal';
+import DeleteScheduledPostModal from 'components/drafts/draft_actions/schedule_post_actions/delete_scheduled_post_modal';
 import SendDraftModal from 'components/drafts/draft_actions/send_draft_modal';
 
 import Constants, {ModalIdentifiers} from 'utils/constants';
 import {getScheduledPostRepeatDisabledReason} from 'utils/scheduled_post_repeat';
 
-import './style.scss';
 import type {GlobalState} from 'types/store';
+
+import './style.scss';
 
 const deleteTooltipText = (
     <FormattedMessage
@@ -107,28 +106,32 @@ function ScheduledPostActions({scheduledPost, channel, onReschedule, onDelete, o
     const handleReschedulePost = useCallback(() => {
         const initialTime = moment.tz(scheduledPost.scheduled_at, userTimezone);
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.SCHEDULED_POST_CUSTOM_TIME_MODAL,
-            dialogType: ScheduledPostCustomTimeModal,
-            dialogProps: {
-                channelId: scheduledPost.channel_id,
-                onConfirm: onReschedule,
-                initialTime,
-                initialRepeatWeekly: isWeeklyRecurringScheduledPost,
-                repeatDisabledReason: getScheduledPostRepeatDisabledReason(scheduledPost),
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.SCHEDULED_POST_CUSTOM_TIME_MODAL,
+                dialogType: ScheduledPostCustomTimeModal,
+                dialogProps: {
+                    channelId: scheduledPost.channel_id,
+                    onConfirm: onReschedule,
+                    initialTime,
+                    initialRepeatWeekly: isWeeklyRecurringScheduledPost,
+                    repeatDisabledReason: getScheduledPostRepeatDisabledReason(scheduledPost),
+                },
+            }),
+        );
     }, [dispatch, isWeeklyRecurringScheduledPost, onReschedule, scheduledPost, userTimezone]);
 
     const handleDelete = useCallback(() => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.DELETE_DRAFT,
-            dialogType: DeleteScheduledPostModal,
-            dialogProps: {
-                channelDisplayName: channel?.display_name,
-                onConfirm: () => onDelete(scheduledPost.id),
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.DELETE_DRAFT,
+                dialogType: DeleteScheduledPostModal,
+                dialogProps: {
+                    channelDisplayName: channel?.display_name,
+                    onConfirm: () => onDelete(scheduledPost.id),
+                },
+            }),
+        );
     }, [channel, dispatch, onDelete, scheduledPost.id]);
 
     const handleSend = useCallback(() => {
@@ -136,14 +139,16 @@ function ScheduledPostActions({scheduledPost, channel, onReschedule, onDelete, o
             return;
         }
 
-        dispatch(openModal({
-            modalId: ModalIdentifiers.SEND_DRAFT,
-            dialogType: SendDraftModal,
-            dialogProps: {
-                displayName: channel.display_name,
-                onConfirm: () => onSend(scheduledPost.id),
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.SEND_DRAFT,
+                dialogType: SendDraftModal,
+                dialogProps: {
+                    displayName: channel.display_name,
+                    onConfirm: () => onSend(scheduledPost.id),
+                },
+            }),
+        );
     }, [channel, dispatch, onSend, scheduledPost.id]);
 
     const userChannelMember = Boolean(channel && myChannelsMemberships[channel.id]);
@@ -151,8 +156,17 @@ function ScheduledPostActions({scheduledPost, channel, onReschedule, onDelete, o
 
     const canEdit = !scheduledPost.error_code && userChannelMember && !isChannelArchived;
     const isDeactivatedDM = useSelector((state: GlobalState) => isDeactivatedDirectChannel(state, scheduledPost.channel_id));
-    const canSendNow = (!scheduledPost.error_code || scheduledPost.error_code === 'unknown' || scheduledPost.error_code === 'unable_to_send') && channel && !isChannelArchived && !isDeactivatedDM && userChannelMember;
-    const canReschedule = (!scheduledPost.error_code || scheduledPost.error_code === 'unknown' || scheduledPost.error_code === 'unable_to_send') && userChannelMember && !isChannelArchived && !isDeactivatedDM;
+    const canSendNow =
+        (!scheduledPost.error_code || scheduledPost.error_code === 'unknown' || scheduledPost.error_code === 'unable_to_send') &&
+        channel &&
+        !isChannelArchived &&
+        !isDeactivatedDM &&
+        userChannelMember;
+    const canReschedule =
+        (!scheduledPost.error_code || scheduledPost.error_code === 'unknown' || scheduledPost.error_code === 'unable_to_send') &&
+        userChannelMember &&
+        !isChannelArchived &&
+        !isDeactivatedDM;
 
     const showEditOption = !invalidBurnOnRead && (isAdmin || canEdit);
     const showRescheduleOption = !invalidBurnOnRead && (isAdmin || canReschedule);
@@ -170,17 +184,15 @@ function ScheduledPostActions({scheduledPost, channel, onReschedule, onDelete, o
                 onClick={handleDelete}
             />
 
-            {
-                showEditOption &&
+            {showEditOption && (
                 <Action
                     icon='icon-pencil-outline'
                     id='edit'
                     name='edit'
                     tooltipText={editTooltipText}
                     onClick={onEdit}
-
                 />
-            }
+            )}
 
             <Action
                 icon='icon-content-copy'
@@ -190,8 +202,7 @@ function ScheduledPostActions({scheduledPost, channel, onReschedule, onDelete, o
                 onClick={onCopyText}
             />
 
-            {
-                showRescheduleOption &&
+            {showRescheduleOption && (
                 <Action
                     icon='icon-clock-send-outline'
                     id='reschedule'
@@ -199,10 +210,9 @@ function ScheduledPostActions({scheduledPost, channel, onReschedule, onDelete, o
                     tooltipText={rescheduleTooltipText}
                     onClick={handleReschedulePost}
                 />
-            }
+            )}
 
-            {
-                showSendNowOption &&
+            {showSendNowOption && (
                 <Action
                     icon='icon-send-outline'
                     id='sendNow'
@@ -210,7 +220,7 @@ function ScheduledPostActions({scheduledPost, channel, onReschedule, onDelete, o
                     tooltipText={sendNowTooltipText}
                     onClick={handleSend}
                 />
-            }
+            )}
         </div>
     );
 }

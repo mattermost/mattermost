@@ -19,7 +19,9 @@ describe('components/MarkdownImageExpand', () => {
                 imageKey={'1'}
                 onToggle={toggleHandler}
                 toggleInlineImageVisibility={imageCollapseHandler}
-            >{'An image to expand'}</MarkdownImageExpand>,
+            >
+                {'An image to expand'}
+            </MarkdownImageExpand>,
         );
 
         const collapseButton = container.querySelector('.markdown-image-expand__collapse-button')!;
@@ -39,7 +41,9 @@ describe('components/MarkdownImageExpand', () => {
                 imageKey={'1'}
                 onToggle={toggleHandler}
                 toggleInlineImageVisibility={imageCollapseHandler}
-            >{'An image to expand'}</MarkdownImageExpand>,
+            >
+                {'An image to expand'}
+            </MarkdownImageExpand>,
         );
 
         const expandButton = container.querySelector('.markdown-image-expand__expand-button')!;

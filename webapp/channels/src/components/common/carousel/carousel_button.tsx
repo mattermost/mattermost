@@ -33,7 +33,10 @@ const CarouselButton = ({direction, moveSlide, disabled, btnsStyle = BtnStyle.BU
         moveSlide();
     };
 
-    const text = direction === Destination.NEXT ? formatMessage({id: 'carousel.nextButton', defaultMessage: 'Next'}) : formatMessage({id: 'carousel.PreviousButton', defaultMessage: 'Previous'});
+    const text =
+        direction === Destination.NEXT
+            ? formatMessage({id: 'carousel.nextButton', defaultMessage: 'Next'})
+            : formatMessage({id: 'carousel.PreviousButton', defaultMessage: 'Previous'});
 
     const disabledClass = disabled ? ' disabled' : '';
     const orientation = direction === Destination.NEXT ? 'right' : 'left';
@@ -44,7 +47,7 @@ const CarouselButton = ({direction, moveSlide, disabled, btnsStyle = BtnStyle.BU
                 className={`chevron-button chevron-${orientation} ${direction}-btn` + disabledClass}
                 onClick={handleMoveSlide}
             >
-                <i className={`icon-chevron-${orientation}`}/>
+                <i className={`icon-chevron-${orientation}`} />
             </div>
         );
     }
@@ -53,9 +56,9 @@ const CarouselButton = ({direction, moveSlide, disabled, btnsStyle = BtnStyle.BU
             onClick={handleMoveSlide}
             className={`${direction === Destination.NEXT ? ' next next-btn' : ' prev previous-btn'}` + disabledClass}
         >
-            {direction === Destination.PREV ? <i className='icon-arrow-back-ios'/> : null}
+            {direction === Destination.PREV ? <i className='icon-arrow-back-ios' /> : null}
             {text}
-            {direction === Destination.NEXT ? <i className='icon-arrow-forward-ios'/> : null}
+            {direction === Destination.NEXT ? <i className='icon-arrow-forward-ios' /> : null}
         </a>
     );
 };

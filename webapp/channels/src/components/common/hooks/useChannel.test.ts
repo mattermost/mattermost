@@ -32,36 +32,29 @@ describe('useChannel', () => {
         });
 
         test("should return the channel if it's already in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useChannel('channel1'),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => useChannel('channel1'), {
+                entities: {
+                    channels: {
                         channels: {
-                            channels: {
-                                channel1,
-                            },
+                            channel1,
                         },
                     },
                 },
-            );
+            });
 
             expect(result.current).toBe(channel1);
             expect(dispatchMock).not.toHaveBeenCalled();
         });
 
         test("should fetch the channel if it's not in the store", () => {
-            const {result} = renderHookWithContext(
-                () => useChannel('channel1'),
-            );
+            const {result} = renderHookWithContext(() => useChannel('channel1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
         });
 
         test('should only attempt to fetch the channel once regardless of how many times the hook is used', () => {
-            const {result, rerender} = renderHookWithContext(
-                () => useChannel('channel1'),
-            );
+            const {result, rerender} = renderHookWithContext(() => useChannel('channel1'));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -76,9 +69,7 @@ describe('useChannel', () => {
 
         test('should attempt to fetch different channels if the channel ID changes', () => {
             let channelId = 'channel1';
-            const {result, rerender} = renderHookWithContext(
-                () => useChannel(channelId),
-            );
+            const {result, rerender} = renderHookWithContext(() => useChannel(channelId));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(1);
@@ -92,9 +83,7 @@ describe('useChannel', () => {
 
         test("should only attempt to fetch each channel once when they aren't loaded", () => {
             let channelId = 'channel1';
-            const {result, replaceStoreState, rerender} = renderHookWithContext(
-                () => useChannel(channelId),
-            );
+            const {result, replaceStoreState, rerender} = renderHookWithContext(() => useChannel(channelId));
 
             // Initial state without channel1 loaded
             expect(result.current).toBe(undefined);
@@ -147,9 +136,7 @@ describe('useChannel', () => {
         });
 
         test("shouldn't attempt to load anything when given an empty channel ID", () => {
-            const {result} = renderHookWithContext(
-                () => useChannel(''),
-            );
+            const {result} = renderHookWithContext(() => useChannel(''));
 
             expect(result.current).toBe(undefined);
             expect(dispatchMock).toHaveBeenCalledTimes(0);
@@ -162,19 +149,11 @@ describe('useChannel', () => {
         });
 
         test("should only attempt to fetch each channel once when they aren't loaded", async () => {
-            const channel1Mock = nock(Client4.getBaseRoute()).
-                get(`/channels/${channel1.id}`).
-                once().
-                reply(200, channel1);
-            const channel2Mock = nock(Client4.getBaseRoute()).
-                get(`/channels/${channel2.id}`).
-                once().
-                reply(200, channel2);
+            const channel1Mock = nock(Client4.getBaseRoute()).get(`/channels/${channel1.id}`).once().reply(200, channel1);
+            const channel2Mock = nock(Client4.getBaseRoute()).get(`/channels/${channel2.id}`).once().reply(200, channel2);
 
             let channelId = 'channel1';
-            const {result, rerender} = renderHookWithContext(
-                () => useChannel(channelId),
-            );
+            const {result, rerender} = renderHookWithContext(() => useChannel(channelId));
 
             // Initial state without channel1 loaded
             expect(result.current).toEqual(undefined);

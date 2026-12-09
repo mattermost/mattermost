@@ -9,9 +9,13 @@ describe('Selectors.Rhs', () => {
     describe('should return the last time a post was selected', () => {
         [0, 1000000, 2000000].forEach((expected) => {
             it(`when open is ${expected}`, () => {
-                const state = {views: {rhs: {
-                    selectedPostFocussedAt: expected,
-                }}} as GlobalState;
+                const state = {
+                    views: {
+                        rhs: {
+                            selectedPostFocussedAt: expected,
+                        },
+                    },
+                } as GlobalState;
 
                 expect(Selectors.getSelectedPostFocussedAt(state)).toEqual(expected);
             });
@@ -21,9 +25,13 @@ describe('Selectors.Rhs', () => {
     describe('should return the open state of the sidebar', () => {
         [true, false].forEach((expected) => {
             it(`when open is ${expected}`, () => {
-                const state = {views: {rhs: {
-                    isSidebarOpen: expected,
-                }}} as GlobalState;
+                const state = {
+                    views: {
+                        rhs: {
+                            isSidebarOpen: expected,
+                        },
+                    },
+                } as GlobalState;
 
                 expect(Selectors.getIsRhsOpen(state)).toEqual(expected);
             });
@@ -33,20 +41,28 @@ describe('Selectors.Rhs', () => {
     describe('should return the open state of the sidebar menu', () => {
         [true, false].forEach((expected) => {
             it(`when open is ${expected}`, () => {
-                const state = {views: {rhs: {
-                    isMenuOpen: expected,
-                }}} as GlobalState;
+                const state = {
+                    views: {
+                        rhs: {
+                            isMenuOpen: expected,
+                        },
+                    },
+                } as GlobalState;
 
                 expect(Selectors.getIsRhsMenuOpen(state)).toEqual(expected);
             });
         });
     });
 
-    describe('should return the highlighted reply\'s id', () => {
+    describe("should return the highlighted reply's id", () => {
         test.each(['42', ''])('when id is %s', (expected) => {
-            const state = {views: {rhs: {
-                highlightedPostId: expected,
-            }}} as GlobalState;
+            const state = {
+                views: {
+                    rhs: {
+                        highlightedPostId: expected,
+                    },
+                },
+            } as GlobalState;
 
             expect(Selectors.getHighlightedPostId(state)).toEqual(expected);
         });
@@ -59,9 +75,12 @@ describe('Selectors.Rhs', () => {
             [['channel-info', 'pinned'], 'pinned'],
         ])('%p gives %p', (previousArray, previous) => {
             const state = {
-                views: {rhs: {
-                    previousRhsStates: previousArray,
-                }}} as GlobalState;
+                views: {
+                    rhs: {
+                        previousRhsStates: previousArray,
+                    },
+                },
+            } as GlobalState;
             expect(Selectors.getPreviousRhsState(state)).toEqual(previous);
         });
     });
@@ -75,9 +94,11 @@ describe('Selectors.Rhs', () => {
         ])('%p gives %p', (searchTeam, expected) => {
             const state = {
                 entities: {teams: {currentTeamId: 'currentTeamId'}},
-                views: {rhs: {
-                    searchTeam,
-                }} as any,
+                views: {
+                    rhs: {
+                        searchTeam,
+                    },
+                } as any,
             } as GlobalState;
 
             expect(Selectors.getSearchTeam(state)).toEqual(expected);
@@ -92,10 +113,12 @@ describe('Selectors.Rhs', () => {
         ])('in the %p view with %p stored gives %p', (rhsState, searchTeam, expected) => {
             const state = {
                 entities: {teams: {currentTeamId: 'currentTeamId'}},
-                views: {rhs: {
-                    rhsState,
-                    searchTeam,
-                }} as any,
+                views: {
+                    rhs: {
+                        rhsState,
+                        searchTeam,
+                    },
+                } as any,
             } as GlobalState;
 
             expect(Selectors.getRegularSearchTeam(state)).toEqual(expected);
@@ -123,7 +146,7 @@ describe('Selectors.Rhs', () => {
             expect(Selectors.getCurrentSearchForSearchTeam(stateFor('mention', null))).toEqual({isEnd: true});
         });
 
-        test('a mention search scoped to a team reads that team\'s results', () => {
+        test("a mention search scoped to a team reads that team's results", () => {
             // Paging a filtered panel has to ask the same search for its next page, so the two can't
             // both be read out of the all teams bucket.
             expect(Selectors.getCurrentSearchForSearchTeam(stateFor('mention', 'searchTeamId'))).toEqual({isEnd: false});

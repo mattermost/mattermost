@@ -34,7 +34,7 @@ const Header = () => {
                         defaultMessage='Roles'
                     />
                 </div>
-                <div className='group-actions'/>
+                <div className='group-actions' />
             </div>
         </div>
     );
@@ -42,30 +42,26 @@ const Header = () => {
 
 type Props = OwnProps & PropsFromRedux;
 
-const GroupList = ({
-    removeGroup,
-    setNewGroupRole,
-    type,
-    isDisabled,
-    isModeSync,
-    ...restProps
-}: Props) => {
-    const renderRow = useCallback((item: Partial<Group>) => {
-        return (
-            <GroupRow
-                key={item.id}
-                group={item}
-                removeGroup={removeGroup}
-                setNewGroupRole={setNewGroupRole}
-                type={type}
-                isDisabled={isDisabled}
-            />
-        );
-    }, [isDisabled, removeGroup, setNewGroupRole, type]);
+const GroupList = ({removeGroup, setNewGroupRole, type, isDisabled, isModeSync, ...restProps}: Props) => {
+    const renderRow = useCallback(
+        (item: Partial<Group>) => {
+            return (
+                <GroupRow
+                    key={item.id}
+                    group={item}
+                    removeGroup={removeGroup}
+                    setNewGroupRole={setNewGroupRole}
+                    type={type}
+                    isDisabled={isDisabled}
+                />
+            );
+        },
+        [isDisabled, removeGroup, setNewGroupRole, type],
+    );
 
     return (
         <AbstractList
-            header={<Header/>}
+            header={<Header />}
             renderRow={renderRow}
             emptyListText={isModeSync ? messages.emptyListModeSync : messages.emptyList}
             {...restProps}

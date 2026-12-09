@@ -96,11 +96,13 @@ interface UserIdsAndMentions {
 export function extractUserIdsAndMentionsFromPosts(posts: Post[]): ActionFunc<UserIdsAndMentions> {
     return (dispatch, getState) => {
         if (posts.length === 0) {
-            return {data: {
-                userIdsForProfilePoll: [],
-                userIdsForStatusPoll: [],
-                mentionedUsernamesAndGroups: [],
-            }};
+            return {
+                data: {
+                    userIdsForProfilePoll: [],
+                    userIdsForStatusPoll: [],
+                    mentionedUsernamesAndGroups: [],
+                },
+            };
         }
 
         const userIdsForProfilePoll = new Set<UserProfile['id']>();
@@ -122,10 +124,19 @@ export function extractUserIdsAndMentionsFromPosts(posts: Post[]): ActionFunc<Us
                         if (embed.type === 'permalink' && embed.data) {
                             const permalinkPostPreviewMetaData = embed.data as PostPreviewMetadata;
 
-                            if (permalinkPostPreviewMetaData.post?.user_id && !users[permalinkPostPreviewMetaData.post.user_id] && permalinkPostPreviewMetaData.post.user_id !== currentUserId) {
+                            if (
+                                permalinkPostPreviewMetaData.post?.user_id &&
+                                !users[permalinkPostPreviewMetaData.post.user_id] &&
+                                permalinkPostPreviewMetaData.post.user_id !== currentUserId
+                            ) {
                                 userIdsForProfilePoll.add(permalinkPostPreviewMetaData.post.user_id);
                             }
-                            if (permalinkPostPreviewMetaData.post?.user_id && !userStatuses[permalinkPostPreviewMetaData.post.user_id] && permalinkPostPreviewMetaData.post.user_id !== currentUserId && isUserStatusesConfigEnabled) {
+                            if (
+                                permalinkPostPreviewMetaData.post?.user_id &&
+                                !userStatuses[permalinkPostPreviewMetaData.post.user_id] &&
+                                permalinkPostPreviewMetaData.post.user_id !== currentUserId &&
+                                isUserStatusesConfigEnabled
+                            ) {
                                 userIdsForStatusPoll.add(permalinkPostPreviewMetaData.post.user_id);
                             }
                         }
@@ -165,11 +176,13 @@ export function extractUserIdsAndMentionsFromPosts(posts: Post[]): ActionFunc<Us
             }
         });
 
-        return {data: {
-            userIdsForProfilePoll: Array.from(userIdsForProfilePoll),
-            userIdsForStatusPoll: Array.from(userIdsForStatusPoll),
-            mentionedUsernamesAndGroups: Array.from(mentionedUsernamesAndGroupsInPosts),
-        }};
+        return {
+            data: {
+                userIdsForProfilePoll: Array.from(userIdsForProfilePoll),
+                userIdsForStatusPoll: Array.from(userIdsForStatusPoll),
+                mentionedUsernamesAndGroups: Array.from(mentionedUsernamesAndGroupsInPosts),
+            },
+        };
     };
 }
 

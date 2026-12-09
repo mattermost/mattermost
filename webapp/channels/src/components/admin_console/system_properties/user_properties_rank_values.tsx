@@ -62,45 +62,53 @@ const UserPropertyRankValues = ({field, updateField, autoFocus}: Props) => {
     }, [autoFocus]);
 
     const trimmedQuery = query.trim();
-    const isDuplicate = useMemo(
-        () => Boolean(trimmedQuery) && options.some((option) => option.name === trimmedQuery),
-        [options, trimmedQuery],
-    );
+    const isDuplicate = useMemo(() => Boolean(trimmedQuery) && options.some((option) => option.name === trimmedQuery), [options, trimmedQuery]);
 
-    const setOptions = useCallback((newOptions: PropertyFieldOption[]) => {
-        updateField({...field, attrs: {...field.attrs, options: newOptions}});
-    }, [field, updateField]);
+    const setOptions = useCallback(
+        (newOptions: PropertyFieldOption[]) => {
+            updateField({...field, attrs: {...field.attrs, options: newOptions}});
+        },
+        [field, updateField],
+    );
 
     // Whether `name` already belongs to an option other than the one at
     // exceptAscIndex (an index into the ascending-rank ordering). Names are
     // compared exactly, matching the add-value duplicate check below.
     const nameCollidesWith = useCallback(
-        (name: string, exceptAscIndex: number) =>
-            ascOptions.some((option, i) => i !== exceptAscIndex && option.name === name),
+        (name: string, exceptAscIndex: number) => ascOptions.some((option, i) => i !== exceptAscIndex && option.name === name),
         [ascOptions],
     );
 
-    const handleRename = useCallback((ascIndex: number, name: string) => {
-        const trimmed = name.trim();
-        if (!trimmed || ascOptions[ascIndex]?.name === trimmed) {
-            return;
-        }
+    const handleRename = useCallback(
+        (ascIndex: number, name: string) => {
+            const trimmed = name.trim();
+            if (!trimmed || ascOptions[ascIndex]?.name === trimmed) {
+                return;
+            }
 
-        // Block a rename that would collide with another option's name. The chip
-        // surfaces the duplicate inline, so this no-op isn't a silent dead end.
-        if (nameCollidesWith(trimmed, ascIndex)) {
-            return;
-        }
-        setOptions(ascOptions.map((option, i) => (i === ascIndex ? {...option, name: trimmed} : option)));
-    }, [ascOptions, nameCollidesWith, setOptions]);
+            // Block a rename that would collide with another option's name. The chip
+            // surfaces the duplicate inline, so this no-op isn't a silent dead end.
+            if (nameCollidesWith(trimmed, ascIndex)) {
+                return;
+            }
+            setOptions(ascOptions.map((option, i) => (i === ascIndex ? {...option, name: trimmed} : option)));
+        },
+        [ascOptions, nameCollidesWith, setOptions],
+    );
 
-    const handleMoveToPosition = useCallback((ascIndex: number, targetAscIndex: number) => {
-        setOptions(moveOptionByAscIndex(options, ascIndex, targetAscIndex));
-    }, [options, setOptions]);
+    const handleMoveToPosition = useCallback(
+        (ascIndex: number, targetAscIndex: number) => {
+            setOptions(moveOptionByAscIndex(options, ascIndex, targetAscIndex));
+        },
+        [options, setOptions],
+    );
 
-    const handleRemove = useCallback((ascIndex: number) => {
-        setOptions(ascOptions.filter((_, i) => i !== ascIndex));
-    }, [ascOptions, setOptions]);
+    const handleRemove = useCallback(
+        (ascIndex: number) => {
+            setOptions(ascOptions.filter((_, i) => i !== ascIndex));
+        },
+        [ascOptions, setOptions],
+    );
 
     const addValue = useCallback(() => {
         if (!trimmedQuery || isDuplicate) {
@@ -110,19 +118,22 @@ const UserPropertyRankValues = ({field, updateField, autoFocus}: Props) => {
         setQuery('');
     }, [trimmedQuery, isDuplicate, options, setOptions]);
 
-    const handleQueryKeyDown = useCallback((event: KeyboardEvent<HTMLInputElement>) => {
-        // Commit the pending value on Enter, and on Tab when there's a valid value
-        // to add — keeping focus in the input for the next value, mirroring the
-        // select/multiselect values cell. A blank or duplicate input lets Tab move
-        // focus away normally.
-        if (event.key === 'Enter') {
-            event.preventDefault();
-            addValue();
-        } else if (event.key === 'Tab' && trimmedQuery && !isDuplicate) {
-            event.preventDefault();
-            addValue();
-        }
-    }, [addValue, trimmedQuery, isDuplicate]);
+    const handleQueryKeyDown = useCallback(
+        (event: KeyboardEvent<HTMLInputElement>) => {
+            // Commit the pending value on Enter, and on Tab when there's a valid value
+            // to add — keeping focus in the input for the next value, mirroring the
+            // select/multiselect values cell. A blank or duplicate input lets Tab move
+            // focus away normally.
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                addValue();
+            } else if (event.key === 'Tab' && trimmedQuery && !isDuplicate) {
+                event.preventDefault();
+                addValue();
+            }
+        },
+        [addValue, trimmedQuery, isDuplicate],
+    );
 
     const placeholderText = formatMessage({
         id: 'admin.system_properties.user_properties.table.values.placeholder',
@@ -244,16 +255,22 @@ const RankChip = ({option, ascIndex, sortedRanks, disabled, nameCollidesWith, on
 
     const rankSuffix = (() => {
         if (ascIndex === 0) {
-            return formatMessage({
-                id: 'admin.system_properties.user_properties.rank_popover.lowest',
-                defaultMessage: '{rank} (Lowest)',
-            }, {rank: option.rank});
+            return formatMessage(
+                {
+                    id: 'admin.system_properties.user_properties.rank_popover.lowest',
+                    defaultMessage: '{rank} (Lowest)',
+                },
+                {rank: option.rank},
+            );
         }
         if (ascIndex === total - 1) {
-            return formatMessage({
-                id: 'admin.system_properties.user_properties.rank_popover.highest',
-                defaultMessage: '{rank} (Highest)',
-            }, {rank: option.rank});
+            return formatMessage(
+                {
+                    id: 'admin.system_properties.user_properties.rank_popover.highest',
+                    defaultMessage: '{rank} (Highest)',
+                },
+                {rank: option.rank},
+            );
         }
         return String(option.rank);
     })();
@@ -270,7 +287,7 @@ const RankChip = ({option, ascIndex, sortedRanks, disabled, nameCollidesWith, on
             })}
             data-testid='user-property-rank-values__chip'
         >
-            <RankBadge rank={option.rank}/>
+            <RankBadge rank={option.rank} />
             <Menu.Container
                 menuButton={{
                     id: chipId,
@@ -279,7 +296,9 @@ const RankChip = ({option, ascIndex, sortedRanks, disabled, nameCollidesWith, on
                         <span
                             className='user-property-rank-values__chip-label'
                             data-testid='user-property-rank-values__chip-label'
-                        >{option.name}</span>
+                        >
+                            {option.name}
+                        </span>
                     ),
                     dataTestId: chipId,
                     disabled,
@@ -323,18 +342,20 @@ const RankChip = ({option, ascIndex, sortedRanks, disabled, nameCollidesWith, on
                 <Menu.SubMenu
                     id={`${chipId}-rank`}
                     menuId={`${chipId}-rank-menu`}
-                    labels={(
-                        <span>{formatMessage({
-                            id: 'admin.system_properties.user_properties.rank_popover.rank',
-                            defaultMessage: 'Rank',
-                        })}</span>
-                    )}
-                    trailingElements={(
+                    labels={
+                        <span>
+                            {formatMessage({
+                                id: 'admin.system_properties.user_properties.rank_popover.rank',
+                                defaultMessage: 'Rank',
+                            })}
+                        </span>
+                    }
+                    trailingElements={
                         <>
                             <span className='user-property-rank-values__rank-current'>{rankSuffix}</span>
-                            <ChevronRightIcon size={16}/>
+                            <ChevronRightIcon size={16} />
                         </>
-                    )}
+                    }
                     forceOpenOnLeft={false}
                 >
                     {sortedRanks.map((rankValue, position) => (
@@ -346,7 +367,7 @@ const RankChip = ({option, ascIndex, sortedRanks, disabled, nameCollidesWith, on
                             aria-checked={position === ascIndex}
                             onClick={() => onMoveToPosition(ascIndex, position)}
                             labels={<span>{rankValue}</span>}
-                            trailingElements={position === ascIndex ? <CheckIcon size={16}/> : undefined}
+                            trailingElements={position === ascIndex ? <CheckIcon size={16} /> : undefined}
                         />
                     ))}
                 </Menu.SubMenu>
@@ -359,7 +380,7 @@ const RankChip = ({option, ascIndex, sortedRanks, disabled, nameCollidesWith, on
                     onClick={() => onRemove(ascIndex)}
                     aria-label={removeLabel}
                 >
-                    <components.CrossIcon size={14}/>
+                    <components.CrossIcon size={14} />
                 </button>
             )}
         </span>

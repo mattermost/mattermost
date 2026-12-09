@@ -26,7 +26,8 @@ export const mockUseEnabledSessionAttributeFields = useEnabledSessionAttributeFi
 const mockUseChannelAccessControlActions = useChannelAccessControlActions as jest.MockedFunction<typeof useChannelAccessControlActions>;
 
 export const E = 'user.attributes.teams == "engineering"';
-export const TERNARY_E = '(user.attributes.Program == "Dragon") ? (user.attributes.Clearance == "Secret" &&\nuser.attributes.Program != "Phoenix") : (user.attributes.Clearance == "TopSecret" &&\nuser.attributes.Program == "Hydra")';
+export const TERNARY_E =
+    '(user.attributes.Program == "Dragon") ? (user.attributes.Clearance == "Secret" &&\nuser.attributes.Program != "Phoenix") : (user.attributes.Clearance == "TopSecret" &&\nuser.attributes.Program == "Hydra")';
 
 export const mockFetchPolicy = jest.fn();
 export const mockCreatePolicy = jest.fn();
@@ -131,7 +132,7 @@ export const renderWithExpression = (expression: string) => {
             rules: expression ? [{actions: ['download_file_attachment'], expression}] : [],
         },
     });
-    return renderWithContext(<PermissionPolicyDetails {...baseProps}/>);
+    return renderWithContext(<PermissionPolicyDetails {...baseProps} />);
 };
 
 export const renderWithPolicy = (policy: {roles?: string[]; expressions: string[]; props?: AccessControlPolicy['props']}, initialState = {}) => {
@@ -145,7 +146,7 @@ export const renderWithPolicy = (policy: {roles?: string[]; expressions: string[
             rules: policy.expressions.map((expression) => ({actions: ['download_file_attachment'], expression})),
         },
     });
-    return renderWithContext(<PermissionPolicyDetails {...baseProps}/>, initialState);
+    return renderWithContext(<PermissionPolicyDetails {...baseProps} />, initialState);
 };
 
 export const renderBotPolicy = (expressions: string[], initialState = {}) => renderWithPolicy({roles: ['system_bot'], expressions}, initialState);
@@ -169,27 +170,29 @@ export const switchToAdvanced = async () => {
     await screen.findByTestId('cel-editor');
 };
 
-const nativeField = (name: string, displayName: string): UserPropertyField => ({
-    id: `native_user_attribute_${name}`,
-    name,
-    type: 'text',
-    group_id: 'custom_profile_attributes',
-    target_id: '',
-    target_type: 'system',
-    object_type: 'user',
-    attrs: {sort_order: 0, visibility: 'always', value_type: '', native: true, display_name: displayName},
-    create_at: 0,
-    update_at: 0,
-    delete_at: 0,
-    created_by: '',
-    updated_by: '',
-} as UserPropertyField);
+const nativeField = (name: string, displayName: string): UserPropertyField =>
+    ({
+        id: `native_user_attribute_${name}`,
+        name,
+        type: 'text',
+        group_id: 'custom_profile_attributes',
+        target_id: '',
+        target_type: 'system',
+        object_type: 'user',
+        attrs: {sort_order: 0, visibility: 'always', value_type: '', native: true, display_name: displayName},
+        create_at: 0,
+        update_at: 0,
+        delete_at: 0,
+        created_by: '',
+        updated_by: '',
+    }) as UserPropertyField;
 
-export const customField = (id: string, name: string, attrs: Partial<UserPropertyField['attrs']>): UserPropertyField => ({
-    ...nativeField(name, ''),
-    id,
-    attrs: {sort_order: 0, visibility: 'always', value_type: '', ...attrs},
-} as UserPropertyField);
+export const customField = (id: string, name: string, attrs: Partial<UserPropertyField['attrs']>): UserPropertyField =>
+    ({
+        ...nativeField(name, ''),
+        id,
+        attrs: {sort_order: 0, visibility: 'always', value_type: '', ...attrs},
+    }) as UserPropertyField;
 
 export const NATIVE_FIELDS = [
     nativeField('email', 'Email'),

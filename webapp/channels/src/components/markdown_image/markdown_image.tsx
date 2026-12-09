@@ -63,11 +63,7 @@ export default class MarkdownImage extends PureComponent<Props, State> {
     }
 
     getHeight = () => {
-        const {
-            height,
-            imageMetadata,
-            width,
-        } = this.props;
+        const {height, imageMetadata, width} = this.props;
 
         if (height && height !== 'auto') {
             return parseInt(height, 10);
@@ -107,12 +103,14 @@ export default class MarkdownImage extends PureComponent<Props, State> {
                 dialogProps: {
                     startIndex: 0,
                     postId: this.props.postId,
-                    fileInfos: [{
-                        has_preview_image: false,
-                        link,
-                        extension: this.props?.imageMetadata?.format ?? extension,
-                        name: this.props.alt,
-                    }],
+                    fileInfos: [
+                        {
+                            has_preview_image: false,
+                            link,
+                            extension: this.props?.imageMetadata?.format ?? extension,
+                            name: this.props.alt,
+                        },
+                    ],
                 },
             });
         }
@@ -123,8 +121,7 @@ export default class MarkdownImage extends PureComponent<Props, State> {
     };
 
     isHeaderChangeMessage = () => {
-        return this.props.postType &&
-            this.props.postType === Constants.PostTypes.HEADER_CHANGE;
+        return this.props.postType && this.props.postType === Constants.PostTypes.HEADER_CHANGE;
     };
 
     componentDidUpdate(prevProps: Props) {
@@ -138,15 +135,19 @@ export default class MarkdownImage extends PureComponent<Props, State> {
     };
 
     handleImageLoaded = ({height, width}: {height: number; width: number}) => {
-        this.setState({
-            loaded: true,
-            loadedHeight: height,
-            loadedSrc: this.props.src,
-        }, () => { // Call onImageLoaded prop only after state has already been set
-            if (this.props.onImageLoaded) {
-                this.props.onImageLoaded({height, width});
-            }
-        });
+        this.setState(
+            {
+                loaded: true,
+                loadedHeight: height,
+                loadedSrc: this.props.src,
+            },
+            () => {
+                // Call onImageLoaded prop only after state has already been set
+                if (this.props.onImageLoaded) {
+                    this.props.onImageLoaded({height, width});
+                }
+            },
+        );
     };
 
     render() {
@@ -193,7 +194,10 @@ export default class MarkdownImage extends PureComponent<Props, State> {
 
                     let className = '';
                     if (this.state.loaded) {
-                        className = imageIsLink || !extension ? `${this.props.className} markdown-inline-img--hover` : `${this.props.className} markdown-inline-img--hover cursor--pointer a11y--active`;
+                        className =
+                            imageIsLink || !extension
+                                ? `${this.props.className} markdown-inline-img--hover`
+                                : `${this.props.className} markdown-inline-img--hover cursor--pointer a11y--active`;
 
                         if (this.isHeaderChangeMessage()) {
                             className += ' markdown-inline-img--scaled-down';

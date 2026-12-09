@@ -44,7 +44,7 @@ describe('components/ProfilePopoverTextAttribute', () => {
     };
 
     test('should render text attribute value', () => {
-        renderWithContext(<ProfilePopoverTextAttribute {...baseProps}/>);
+        renderWithContext(<ProfilePopoverTextAttribute {...baseProps} />);
 
         const textElement = screen.getByText('text value');
         expect(textElement).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('components/ProfilePopoverTextAttribute', () => {
                 custom_profile_attributes: {},
             }),
         };
-        const {container} = renderWithContext(<ProfilePopoverTextAttribute {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverTextAttribute {...props} />);
         expect(container.firstChild).toBeNull();
     });
 
@@ -74,7 +74,7 @@ describe('components/ProfilePopoverTextAttribute', () => {
                 },
             }),
         };
-        const {container} = renderWithContext(<ProfilePopoverTextAttribute {...props}/>);
+        const {container} = renderWithContext(<ProfilePopoverTextAttribute {...props} />);
         expect(container.firstChild).toBeNull();
     });
 });

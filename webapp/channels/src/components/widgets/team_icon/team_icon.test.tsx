@@ -10,9 +10,7 @@ import TeamIcon from './team_icon';
 
 describe('components/widgets/team-icon', () => {
     test('should render basic icon with initials', () => {
-        const {container} = render(withIntl(
-            <TeamIcon content='test'/>,
-        ));
+        const {container} = render(withIntl(<TeamIcon content='test' />));
 
         expect(screen.getByTestId('teamIconInitial')).toBeInTheDocument();
         expect(screen.getByTestId('teamIconInitial')).toHaveTextContent('te');
@@ -21,12 +19,14 @@ describe('components/widgets/team-icon', () => {
     });
 
     test('should render image icon when url provided', () => {
-        const {container} = render(withIntl(
-            <TeamIcon
-                url='http://example.com/image.png'
-                content='test'
-            />,
-        ));
+        const {container} = render(
+            withIntl(
+                <TeamIcon
+                    url='http://example.com/image.png'
+                    content='test'
+                />,
+            ),
+        );
 
         const image = screen.getByTestId('teamIconImage');
         expect(image).toBeInTheDocument();
@@ -35,12 +35,14 @@ describe('components/widgets/team-icon', () => {
     });
 
     test('should render small icon with correct size class', () => {
-        const {container} = render(withIntl(
-            <TeamIcon
-                content='test'
-                size='sm'
-            />,
-        ));
+        const {container} = render(
+            withIntl(
+                <TeamIcon
+                    content='test'
+                    size='sm'
+                />,
+            ),
+        );
 
         expect(screen.getByTestId('teamIconInitial')).toBeInTheDocument();
         expect(container.querySelector('.TeamIcon__sm')).toBeInTheDocument();
@@ -48,12 +50,14 @@ describe('components/widgets/team-icon', () => {
     });
 
     test('should render icon with hover class when withHover is true', () => {
-        const {container} = render(withIntl(
-            <TeamIcon
-                content='test'
-                withHover={true}
-            />,
-        ));
+        const {container} = render(
+            withIntl(
+                <TeamIcon
+                    content='test'
+                    withHover={true}
+                />,
+            ),
+        );
 
         expect(screen.getByTestId('teamIconInitial')).toBeInTheDocument();
         expect(container.querySelector('.no-hover')).not.toBeInTheDocument();

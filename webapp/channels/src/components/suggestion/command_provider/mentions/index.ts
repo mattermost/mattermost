@@ -17,7 +17,13 @@ import {Constants} from 'utils/constants';
 export const COMMAND_SUGGESTION_CHANNEL = Constants.Integrations.COMMAND_SUGGESTION_CHANNEL;
 export const COMMAND_SUGGESTION_USER = Constants.Integrations.COMMAND_SUGGESTION_USER;
 
-export async function inTextMentionSuggestions(pretext: string, store: Store, channelID: string, teamID: string, delimiter = ''): Promise<AutocompleteSuggestion[] | null> {
+export async function inTextMentionSuggestions(
+    pretext: string,
+    store: Store,
+    channelID: string,
+    teamID: string,
+    delimiter = '',
+): Promise<AutocompleteSuggestion[] | null> {
     const separatedWords = pretext.split(' ');
     const incompleteLessLastWord = separatedWords.slice(0, -1).join(' ');
     const lastWord = separatedWords[separatedWords.length - 1];
@@ -51,13 +57,15 @@ export async function inTextMentionSuggestions(pretext: string, store: Store, ch
 }
 
 export async function getUserSuggestions(usersAutocomplete?: UserAutocomplete): Promise<AutocompleteSuggestion[]> {
-    const notFoundSuggestions = [{
-        Complete: '',
-        Suggestion: '',
-        Description: 'No user found',
-        Hint: '',
-        IconData: '',
-    }];
+    const notFoundSuggestions = [
+        {
+            Complete: '',
+            Suggestion: '',
+            Description: 'No user found',
+            Hint: '',
+            IconData: '',
+        },
+    ];
     if (!usersAutocomplete) {
         return notFoundSuggestions;
     }
@@ -78,13 +86,15 @@ export async function getUserSuggestions(usersAutocomplete?: UserAutocomplete): 
 }
 
 export async function getChannelSuggestions(channels?: Channel[]): Promise<AutocompleteSuggestion[]> {
-    const notFoundSuggestion = [{
-        Complete: '',
-        Suggestion: '',
-        Description: 'No channel found',
-        Hint: '',
-        IconData: '',
-    }];
+    const notFoundSuggestion = [
+        {
+            Complete: '',
+            Suggestion: '',
+            Description: 'No channel found',
+            Hint: '',
+            IconData: '',
+        },
+    ];
     if (!channels) {
         return notFoundSuggestion;
     }

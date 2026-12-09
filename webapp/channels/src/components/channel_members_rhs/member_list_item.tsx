@@ -27,36 +27,36 @@ const MemberListItem = memo(({index, style, data}: ListChildComponentProps<ItemD
 
     if (isItemLoaded) {
         switch (members[index].type) {
-        case ListItemType.Member: {
-            const member = members[index].data as ChannelMember;
-            return (
-                <div
-                    style={style}
-                    key={member.user.id}
-                >
-                    <Member
-                        channel={channel}
-                        index={index}
-                        totalUsers={totalMemberCount}
-                        member={member}
-                        editing={editing}
-                        actions={{openDirectMessage, fetchRemoteClusterInfo}}
-                    />
-                </div>
-            );
-        }
-        case ListItemType.Separator:
-        case ListItemType.FirstSeparator:
-            return (
-                <div
-                    key={index}
-                    style={style}
-                >
-                    {members[index].data as JSX.Element}
-                </div>
-            );
-        default:
-            return null;
+            case ListItemType.Member: {
+                const member = members[index].data as ChannelMember;
+                return (
+                    <div
+                        style={style}
+                        key={member.user.id}
+                    >
+                        <Member
+                            channel={channel}
+                            index={index}
+                            totalUsers={totalMemberCount}
+                            member={member}
+                            editing={editing}
+                            actions={{openDirectMessage, fetchRemoteClusterInfo}}
+                        />
+                    </div>
+                );
+            }
+            case ListItemType.Separator:
+            case ListItemType.FirstSeparator:
+                return (
+                    <div
+                        key={index}
+                        style={style}
+                    >
+                        {members[index].data as JSX.Element}
+                    </div>
+                );
+            default:
+                return null;
         }
     }
 

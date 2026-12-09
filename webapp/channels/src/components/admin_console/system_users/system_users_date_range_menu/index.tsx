@@ -87,8 +87,7 @@ export function SystemUsersDateRangeMenu(props: Props) {
                     class: 'inputWithMenu',
                     'aria-label': formatMessage({
                         id: 'admin.system_users.date_range_selector.menuButtonAriaLabel',
-                        defaultMessage:
-                            'Open menu to select a date range',
+                        defaultMessage: 'Open menu to select a date range',
                     }),
                     as: 'div',
                     children: (
@@ -100,9 +99,7 @@ export function SystemUsersDateRangeMenu(props: Props) {
                             name='colXC'
                             value={getSelectedDateRange(props.dateRange)}
                             readOnly={true}
-                            inputSuffix={
-                                <i className='icon icon-chevron-down'/>
-                            }
+                            inputSuffix={<i className='icon icon-chevron-down' />}
                         />
                     ),
                 }}
@@ -124,7 +121,7 @@ export function SystemUsersDateRangeMenu(props: Props) {
                             defaultMessage='All time'
                         />
                     }
-                    trailingElements={props.dateRange === ReportDuration.AllTime && <i className='icon icon-check'/>}
+                    trailingElements={props.dateRange === ReportDuration.AllTime && <i className='icon icon-check' />}
                     onClick={() => updateDateRange()}
                 />
                 <Menu.Item
@@ -146,7 +143,7 @@ export function SystemUsersDateRangeMenu(props: Props) {
                             />
                         </>
                     }
-                    trailingElements={props.dateRange === ReportDuration.Last30Days && <i className='icon icon-check'/>}
+                    trailingElements={props.dateRange === ReportDuration.Last30Days && <i className='icon icon-check' />}
                     onClick={() => updateDateRange(ReportDuration.Last30Days)}
                 />
                 <Menu.Item
@@ -168,7 +165,7 @@ export function SystemUsersDateRangeMenu(props: Props) {
                             />
                         </>
                     }
-                    trailingElements={props.dateRange === ReportDuration.PreviousMonth && <i className='icon icon-check'/>}
+                    trailingElements={props.dateRange === ReportDuration.PreviousMonth && <i className='icon icon-check' />}
                     onClick={() => updateDateRange(ReportDuration.PreviousMonth)}
                 />
                 <Menu.Item
@@ -189,24 +186,23 @@ export function SystemUsersDateRangeMenu(props: Props) {
                                 }}
                             />
                         </>
-
                     }
-                    trailingElements={props.dateRange === ReportDuration.Last6Months && <i className='icon icon-check'/>}
+                    trailingElements={props.dateRange === ReportDuration.Last6Months && <i className='icon icon-check' />}
                     onClick={() => updateDateRange(ReportDuration.Last6Months)}
                 />
-                <Menu.Separator/>
+                <Menu.Separator />
                 <Menu.Item
                     key='trailing_message'
                     id='trailing_message'
                     className='systemUsersDateRangeSelector__trailing-message'
                     labels={
                         <>
-                            <span/>
+                            <span />
                             <FormattedMessage
                                 id='admin.system_users.date_range_selector.trailing_message'
                                 defaultMessage='Note: This filter will only affect values in the <strong>Last Post, Days Active, and Messages Posted</strong> columns.'
                                 values={{
-                                    strong: (chunks: React.ReactNode) => (<strong>{chunks}</strong>),
+                                    strong: (chunks: React.ReactNode) => <strong>{chunks}</strong>,
                                 }}
                             />
                         </>

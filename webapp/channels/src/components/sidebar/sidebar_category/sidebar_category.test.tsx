@@ -13,11 +13,11 @@ import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import SidebarCategory from './sidebar_category';
 
 // Mock child components
-jest.mock('./sidebar_category_menu', () => () => <div id='mock-category-menu'/>);
-jest.mock('./sidebar_category_sorting_menu', () => () => <div id='mock-sorting-menu'/>);
-jest.mock('../sidebar_channel', () => () => <li id='mock-sidebar-channel'/>);
-jest.mock('../add_channels_cta_button', () => () => <div id='mock-add-channels-button'/>);
-jest.mock('../invite_members_button', () => () => <div id='mock-invite-members-button'/>);
+jest.mock('./sidebar_category_menu', () => () => <div id='mock-category-menu' />);
+jest.mock('./sidebar_category_sorting_menu', () => () => <div id='mock-sorting-menu' />);
+jest.mock('../sidebar_channel', () => () => <li id='mock-sidebar-channel' />);
+jest.mock('../add_channels_cta_button', () => () => <div id='mock-add-channels-button' />);
+jest.mock('../invite_members_button', () => () => <div id='mock-invite-members-button' />);
 
 // Suppress @hello-pangea/dnd console errors in tests
 beforeEach(() => {
@@ -87,7 +87,7 @@ describe('components/sidebar/sidebar_category', () => {
     });
 
     test('should render', () => {
-        renderWithDnd(<SidebarCategory {...baseProps}/>);
+        renderWithDnd(<SidebarCategory {...baseProps} />);
 
         expect(screen.getByText('custom_category_1')).toBeInTheDocument();
         expect(document.querySelector('#mock-category-menu')).toBeInTheDocument();
@@ -104,7 +104,7 @@ describe('components/sidebar/sidebar_category', () => {
             channelIds: [],
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         expect(screen.getByText('new')).toBeInTheDocument();
         expect(screen.getByText('Drag channels here...')).toBeInTheDocument();
@@ -119,7 +119,7 @@ describe('components/sidebar/sidebar_category', () => {
             },
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         expect(screen.getByText('custom_category_1')).toBeInTheDocument();
         expect(document.querySelector('.isCollapsed')).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('components/sidebar/sidebar_category', () => {
             channelIds: [],
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         expect(document.querySelector('#mock-sorting-menu')).toBeInTheDocument();
     });
@@ -152,7 +152,7 @@ describe('components/sidebar/sidebar_category', () => {
             channelIds: [],
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         // Favorites category with no channels should not render
         expect(screen.queryByText('Favorites')).not.toBeInTheDocument();
@@ -169,13 +169,13 @@ describe('components/sidebar/sidebar_category', () => {
             },
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         expect(document.querySelector('#mock-sorting-menu')).toBeInTheDocument();
     });
 
     test('should collapse the channel on toggle when it is not collapsed', async () => {
-        renderWithDnd(<SidebarCategory {...baseProps}/>);
+        renderWithDnd(<SidebarCategory {...baseProps} />);
 
         await userEvent.click(screen.getByText('custom_category_1'));
 
@@ -191,7 +191,7 @@ describe('components/sidebar/sidebar_category', () => {
             },
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         await userEvent.click(screen.getByText('custom_category_1'));
 
@@ -208,7 +208,7 @@ describe('components/sidebar/sidebar_category', () => {
             },
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         expect(screen.getByText('Admin Category')).toBeInTheDocument();
         expect(document.querySelector('#mock-category-menu')).not.toBeInTheDocument();
@@ -224,7 +224,7 @@ describe('components/sidebar/sidebar_category', () => {
             },
         };
 
-        renderWithDnd(<SidebarCategory {...props}/>);
+        renderWithDnd(<SidebarCategory {...props} />);
 
         expect(screen.getByText('Active Operations')).toBeInTheDocument();
     });

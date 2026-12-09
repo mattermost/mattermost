@@ -6,12 +6,7 @@ import React from 'react';
 import type {AppBinding, AppCallResponse} from '@mattermost/types/apps';
 import type {Post} from '@mattermost/types/posts';
 
-import {
-    renderWithContext,
-    screen,
-    userEvent,
-    waitFor,
-} from 'tests/react_testing_utils';
+import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import ButtonBinding from './button_binding';
 
@@ -65,8 +60,7 @@ describe('components/post_view/embedded_bindings/button_binding/', () => {
         entities: {
             general: {config: {}},
             users: {
-                profiles: {
-                },
+                profiles: {},
             },
             groups: {myGroups: []},
             emojis: {},
@@ -81,13 +75,13 @@ describe('components/post_view/embedded_bindings/button_binding/', () => {
     };
 
     test('should match default component state', () => {
-        renderWithContext(<ButtonBinding {...baseProps}/>, initialState);
+        renderWithContext(<ButtonBinding {...baseProps} />, initialState);
 
         screen.getByText('some_label');
     });
 
     test('should call doAppSubmit on click', async () => {
-        renderWithContext(<ButtonBinding {...baseProps}/>, initialState);
+        renderWithContext(<ButtonBinding {...baseProps} />, initialState);
 
         screen.getByText('some_label');
 
@@ -96,14 +90,18 @@ describe('components/post_view/embedded_bindings/button_binding/', () => {
 
         expect(baseProps.actions.getChannel).toHaveBeenCalledWith('some_channel_id');
         await waitFor(() => {
-            expect(baseProps.actions.handleBindingClick).toHaveBeenCalledWith(binding, {
-                app_id: 'some_app_id',
-                channel_id: 'some_channel_id',
-                location: '/in_post/some_location',
-                post_id: 'some_post_id',
-                root_id: 'some_root_id',
-                team_id: 'some_team_id',
-            }, expect.anything());
+            expect(baseProps.actions.handleBindingClick).toHaveBeenCalledWith(
+                binding,
+                {
+                    app_id: 'some_app_id',
+                    channel_id: 'some_channel_id',
+                    location: '/in_post/some_location',
+                    post_id: 'some_post_id',
+                    root_id: 'some_root_id',
+                    team_id: 'some_team_id',
+                },
+                expect.anything(),
+            );
         });
 
         expect(baseProps.actions.postEphemeralCallResponseForPost).toHaveBeenCalledWith(callResponse, 'Nice job!', post);
@@ -135,7 +133,7 @@ describe('components/post_view/embedded_bindings/button_binding/', () => {
             },
         };
 
-        renderWithContext(<ButtonBinding {...props}/>, initialState);
+        renderWithContext(<ButtonBinding {...props} />, initialState);
 
         screen.getByText('some_label');
 

@@ -71,8 +71,12 @@ describe('buildChannelFieldPayload', () => {
     });
 
     it('writes a directional policy without touching editable, which cannot express it', () => {
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'raise_only'}).attrs).toEqual({change_policy: 'raise_only'});
-        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'lower_only'}).attrs).toEqual({change_policy: 'lower_only'});
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'raise_only'}).attrs).toEqual({
+            change_policy: 'raise_only',
+        });
+        expect(buildChannelFieldPayload(template, {...DEFAULT_CHANNEL_RESOURCE_CONFIG, changePolicy: 'lower_only'}).attrs).toEqual({
+            change_policy: 'lower_only',
+        });
     });
 
     it('writes actions only when at least one display location is chosen', () => {
@@ -115,22 +119,25 @@ describe('buildChannelFieldPayload', () => {
 });
 
 describe('parseChannelFieldConfig', () => {
-    const channelField = (attrs: Record<string, unknown>) => ({
-        ...template,
-        object_type: 'channel',
-        attrs,
-    } as unknown as PropertyField);
+    const channelField = (attrs: Record<string, unknown>) =>
+        ({
+            ...template,
+            object_type: 'channel',
+            attrs,
+        }) as unknown as PropertyField;
 
     it('reads a field carrying no channel keys as the defaults', () => {
         expect(parseChannelFieldConfig(channelField({}))).toEqual(DEFAULT_CHANNEL_RESOURCE_CONFIG);
     });
 
     it('reads required, the change policy and the display locations', () => {
-        const config = parseChannelFieldConfig(channelField({
-            required: true,
-            change_policy: 'raise_only',
-            actions: [DISPLAY_BANNER_TOP, DISPLAY_LABEL_HEADER],
-        }));
+        const config = parseChannelFieldConfig(
+            channelField({
+                required: true,
+                change_policy: 'raise_only',
+                actions: [DISPLAY_BANNER_TOP, DISPLAY_LABEL_HEADER],
+            }),
+        );
 
         expect(config.required).toBe(true);
         expect(config.changePolicy).toBe('raise_only');

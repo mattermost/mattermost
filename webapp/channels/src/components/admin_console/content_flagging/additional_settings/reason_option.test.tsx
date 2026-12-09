@@ -32,26 +32,26 @@ describe('ReasonOption', () => {
     } as unknown as MultiValueProps<{label: string; value: string}, true>;
 
     test('should render the reason option with correct label', () => {
-        renderWithContext(<ReasonOption {...mockProps}/>);
+        renderWithContext(<ReasonOption {...mockProps} />);
 
         expect(screen.getByText('Test Reason')).toBeInTheDocument();
     });
 
     test('should render with ReasonOption class', () => {
-        const {container} = renderWithContext(<ReasonOption {...mockProps}/>);
+        const {container} = renderWithContext(<ReasonOption {...mockProps} />);
 
         expect(container.querySelector('.ReasonOption')).toBeInTheDocument();
     });
 
     test('should render remove button with close icon', () => {
-        const {container} = renderWithContext(<ReasonOption {...mockProps}/>);
+        const {container} = renderWithContext(<ReasonOption {...mockProps} />);
 
         const removeButton = container.querySelector('.Remove');
         expect(removeButton).toBeInTheDocument();
     });
 
     test('should call onClick when remove button is clicked', async () => {
-        const {container} = renderWithContext(<ReasonOption {...mockProps}/>);
+        const {container} = renderWithContext(<ReasonOption {...mockProps} />);
 
         const removeButton = container.querySelector('.Remove');
         await userEvent.click(removeButton!);
@@ -65,7 +65,7 @@ describe('ReasonOption', () => {
             data: {label: 'Another Reason', value: 'another_reason'},
         };
 
-        renderWithContext(<ReasonOption {...propsWithDifferentLabel}/>);
+        renderWithContext(<ReasonOption {...propsWithDifferentLabel} />);
 
         expect(screen.getByText('Another Reason')).toBeInTheDocument();
         expect(screen.queryByText('Test Reason')).not.toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('ReasonOption', () => {
             removeProps: mockRemoveProps,
         };
 
-        renderWithContext(<ReasonOption {...propsWithCustomChildren}/>);
+        renderWithContext(<ReasonOption {...propsWithCustomChildren} />);
 
         expect(screen.getByText('Custom Remove')).toBeInTheDocument();
     });
@@ -94,7 +94,7 @@ describe('ReasonOption', () => {
             data: {label: '', value: 'empty_reason'},
         };
 
-        const {container} = renderWithContext(<ReasonOption {...propsWithEmptyLabel}/>);
+        const {container} = renderWithContext(<ReasonOption {...propsWithEmptyLabel} />);
 
         expect(container.querySelector('.ReasonOption')).toBeInTheDocument();
     });

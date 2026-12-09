@@ -284,43 +284,25 @@ describe('decodeHtmlEntities', () => {
 
     describe('realistic plugin payloads', () => {
         test('Google Calendar: event title with parentheses', () => {
-            expect(decodeHtmlEntities(
-                'Future Plan for Plugins Stack &#40;3rd party &amp; core features as plugins&#41;',
-            )).toBe(
+            expect(decodeHtmlEntities('Future Plan for Plugins Stack &#40;3rd party &amp; core features as plugins&#41;')).toBe(
                 'Future Plan for Plugins Stack (3rd party & core features as plugins)',
             );
         });
 
         test('Google Calendar: event with time and special chars', () => {
-            expect(decodeHtmlEntities(
-                'Team Standup &#40;Daily&#41; &#45; 9&#58;00 AM',
-            )).toBe(
-                'Team Standup (Daily) - 9:00 AM',
-            );
+            expect(decodeHtmlEntities('Team Standup &#40;Daily&#41; &#45; 9&#58;00 AM')).toBe('Team Standup (Daily) - 9:00 AM');
         });
 
         test('MS Calendar: event with quotes in title', () => {
-            expect(decodeHtmlEntities(
-                '&quot;All Hands&quot; Meeting &#40;Q1 Review&#41;',
-            )).toBe(
-                '"All Hands" Meeting (Q1 Review)',
-            );
+            expect(decodeHtmlEntities('&quot;All Hands&quot; Meeting &#40;Q1 Review&#41;')).toBe('"All Hands" Meeting (Q1 Review)');
         });
 
         test('plugin sending author name with encoded characters', () => {
-            expect(decodeHtmlEntities(
-                'Bot &#40;v2.1&#41; &amp; Integrations',
-            )).toBe(
-                'Bot (v2.1) & Integrations',
-            );
+            expect(decodeHtmlEntities('Bot &#40;v2.1&#41; &amp; Integrations')).toBe('Bot (v2.1) & Integrations');
         });
 
         test('plugin footer with encoded characters', () => {
-            expect(decodeHtmlEntities(
-                'Google Calendar &#124; via Plugin &#40;v1.0&#41;',
-            )).toBe(
-                'Google Calendar | via Plugin (v1.0)',
-            );
+            expect(decodeHtmlEntities('Google Calendar &#124; via Plugin &#40;v1.0&#41;')).toBe('Google Calendar | via Plugin (v1.0)');
         });
     });
 

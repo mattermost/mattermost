@@ -32,14 +32,17 @@ function shouldAddUnreadThreadId(ids: Array<UserThread['id']>, thread: UserThrea
     }
 
     const followedIds = extra.threadsInTeam?.[teamId] ?? [];
-    return followedIds.length > 0 && followedIds.every((id) => {
-        if (id === thread.id) {
-            return true;
-        }
+    return (
+        followedIds.length > 0 &&
+        followedIds.every((id) => {
+            if (id === thread.id) {
+                return true;
+            }
 
-        const t = extra.threads[id];
-        return t && thread.last_reply_at > t.last_reply_at;
-    });
+            const t = extra.threads[id];
+            return t && thread.last_reply_at > t.last_reply_at;
+        })
+    );
 }
 
 function handlePostRemoved(state: State, action: AnyAction): State {
@@ -48,8 +51,7 @@ function handlePostRemoved(state: State, action: AnyAction): State {
         return state;
     }
 
-    const teams = Object.keys(state).
-        filter((id) => state[id].indexOf(post.id) !== -1);
+    const teams = Object.keys(state).filter((id) => state[id].indexOf(post.id) !== -1);
 
     if (!teams?.length) {
         return state;
@@ -61,10 +63,7 @@ function handlePostRemoved(state: State, action: AnyAction): State {
         const teamId = teams[i];
         const index = state[teamId].indexOf(post.id);
 
-        teamState[teamId] = [
-            ...state[teamId].slice(0, index),
-            ...state[teamId].slice(index + 1),
-        ];
+        teamState[teamId] = [...state[teamId].slice(0, index), ...state[teamId].slice(index + 1)];
     }
 
     return {
@@ -216,11 +215,7 @@ function handleLeaveTeam(state: State, action: AnyAction) {
 }
 
 function handleSingleTeamThreadRead(state: ThreadsState['unreadThreadsInTeam'], action: AnyAction, teamId: string, extra: ExtraData) {
-    const {
-        id,
-        newUnreadMentions,
-        newUnreadReplies,
-    } = action.data;
+    const {id, newUnreadMentions, newUnreadReplies} = action.data;
     const team = state[teamId] || [];
     const index = team.indexOf(id);
 
@@ -234,10 +229,7 @@ function handleSingleTeamThreadRead(state: ThreadsState['unreadThreadsInTeam'], 
             if (shouldAddUnreadThreadId(team, thread, teamId, extra)) {
                 return {
                     ...state,
-                    [teamId]: [
-                        ...team,
-                        id,
-                    ],
+                    [teamId]: [...team, id],
                 };
             }
         }
@@ -254,29 +246,26 @@ function handleSingleTeamThreadRead(state: ThreadsState['unreadThreadsInTeam'], 
     // if the thread is read remove it
     return {
         ...state,
-        [teamId]: [
-            ...team.slice(0, index),
-            ...team.slice(index + 1),
-        ],
+        [teamId]: [...team.slice(0, index), ...team.slice(index + 1)],
     };
 }
 
 export const threadsInTeamReducer = (state: ThreadsState['threadsInTeam'] = {}, action: MMReduxAction, extra: ExtraData) => {
     switch (action.type) {
-    case ThreadTypes.RECEIVED_THREAD:
-        return handleReceivedThread(state, action, extra);
-    case PostTypes.POST_DELETED:
-    case PostTypes.POST_REMOVED:
-        return handlePostRemoved(state, action);
-    case ThreadTypes.RECEIVED_THREADS:
-        return handleReceiveThreads(state, action);
-    case TeamTypes.LEAVE_TEAM:
-        return handleLeaveTeam(state, action);
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    case ChannelTypes.RECEIVED_CHANNEL_DELETED:
-    case ChannelTypes.LEAVE_CHANNEL:
-        return handleLeaveChannel(state, action, extra);
+        case ThreadTypes.RECEIVED_THREAD:
+            return handleReceivedThread(state, action, extra);
+        case PostTypes.POST_DELETED:
+        case PostTypes.POST_REMOVED:
+            return handlePostRemoved(state, action);
+        case ThreadTypes.RECEIVED_THREADS:
+            return handleReceiveThreads(state, action);
+        case TeamTypes.LEAVE_TEAM:
+            return handleLeaveTeam(state, action);
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        case ChannelTypes.RECEIVED_CHANNEL_DELETED:
+        case ChannelTypes.LEAVE_CHANNEL:
+            return handleLeaveChannel(state, action, extra);
     }
 
     return state;
@@ -284,47 +273,47 @@ export const threadsInTeamReducer = (state: ThreadsState['threadsInTeam'] = {}, 
 
 export const unreadThreadsInTeamReducer = (state: ThreadsState['unreadThreadsInTeam'] = {}, action: MMReduxAction, extra: ExtraData) => {
     switch (action.type) {
-    case ThreadTypes.READ_CHANGED_THREAD: {
-        const {teamId} = action.data;
-        if (teamId === '') {
-            const teamIds = Object.keys(state);
+        case ThreadTypes.READ_CHANGED_THREAD: {
+            const {teamId} = action.data;
+            if (teamId === '') {
+                const teamIds = Object.keys(state);
 
-            let newState = {...state};
-            for (const teamId of teamIds) {
-                newState = handleSingleTeamThreadRead(newState, action, teamId, extra);
+                let newState = {...state};
+                for (const teamId of teamIds) {
+                    newState = handleSingleTeamThreadRead(newState, action, teamId, extra);
+                }
+                return newState;
             }
-            return newState;
-        }
 
-        return handleSingleTeamThreadRead(state, action, teamId, extra);
-    }
-    case ThreadTypes.RECEIVED_THREAD:
-        if (action.data.thread.unread_replies > 0 || action.data.thread.unread_mentions > 0) {
-            return handleReceivedThread(state, action, extra, true);
+            return handleSingleTeamThreadRead(state, action, teamId, extra);
         }
-        return state;
-    case ThreadTypes.RECEIVED_THREADS:
-        return handleReceiveThreads(state, {
-            ...action,
-            data: {
-                ...action.data,
-                threads: action.data.threads.filter((thread: UserThreadWithPost) => thread.unread_replies > 0 || thread.unread_mentions > 0),
-            },
-        });
-    case PostTypes.POST_DELETED:
-    case PostTypes.POST_REMOVED:
-        return handlePostRemoved(state, action);
-    case ThreadTypes.RECEIVED_UNREAD_THREADS:
-        return handleReceiveThreads(state, action);
-    case TeamTypes.LEAVE_TEAM:
-        return handleLeaveTeam(state, action);
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    case ChannelTypes.RECEIVED_CHANNEL_DELETED:
-    case ChannelTypes.LEAVE_CHANNEL:
-        return handleLeaveChannel(state, action, extra);
-    case ThreadTypes.FOLLOW_CHANGED_THREAD:
-        return handleFollowChanged(state, action, extra);
+        case ThreadTypes.RECEIVED_THREAD:
+            if (action.data.thread.unread_replies > 0 || action.data.thread.unread_mentions > 0) {
+                return handleReceivedThread(state, action, extra, true);
+            }
+            return state;
+        case ThreadTypes.RECEIVED_THREADS:
+            return handleReceiveThreads(state, {
+                ...action,
+                data: {
+                    ...action.data,
+                    threads: action.data.threads.filter((thread: UserThreadWithPost) => thread.unread_replies > 0 || thread.unread_mentions > 0),
+                },
+            });
+        case PostTypes.POST_DELETED:
+        case PostTypes.POST_REMOVED:
+            return handlePostRemoved(state, action);
+        case ThreadTypes.RECEIVED_UNREAD_THREADS:
+            return handleReceiveThreads(state, action);
+        case TeamTypes.LEAVE_TEAM:
+            return handleLeaveTeam(state, action);
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        case ChannelTypes.RECEIVED_CHANNEL_DELETED:
+        case ChannelTypes.LEAVE_CHANNEL:
+            return handleLeaveChannel(state, action, extra);
+        case ThreadTypes.FOLLOW_CHANGED_THREAD:
+            return handleFollowChanged(state, action, extra);
     }
     return state;
 };

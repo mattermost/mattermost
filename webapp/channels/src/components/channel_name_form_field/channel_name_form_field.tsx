@@ -77,41 +77,46 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
     const currentTeamName = useSelector(getCurrentTeam)?.name;
     const teamName = props.team ? props.team.name : currentTeamName;
 
-    const handleOnDisplayNameChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        e.preventDefault();
-        const {target: {value: updatedDisplayName}} = e;
+    const handleOnDisplayNameChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            e.preventDefault();
+            const {
+                target: {value: updatedDisplayName},
+            } = e;
 
-        // Mark as interacted when user types
-        if (!hasInteracted && updatedDisplayName.trim() !== '') {
-            setHasInteracted(true);
-        }
-
-        // Only validate if the user has interacted with the field
-        if (hasInteracted) {
-            const displayNameErrors = validateDisplayName(intl, updatedDisplayName);
-
-            if (displayNameErrors.length) {
-                setDisplayNameError(displayNameErrors[displayNameErrors.length - 1]);
-                setInputCustomMessage({
-                    type: 'error',
-                    value: displayNameErrors[displayNameErrors.length - 1],
-                });
-            } else {
-                setDisplayNameError('');
-                setInputCustomMessage(null);
+            // Mark as interacted when user types
+            if (!hasInteracted && updatedDisplayName.trim() !== '') {
+                setHasInteracted(true);
             }
-        }
 
-        props.onDisplayNameChange(updatedDisplayName);
+            // Only validate if the user has interacted with the field
+            if (hasInteracted) {
+                const displayNameErrors = validateDisplayName(intl, updatedDisplayName);
 
-        if (!urlModified.current && !props.isEditingExistingChannel) {
-            // Only auto-generate URL for new channels, not when editing existing ones
-            const cleanURL = cleanUpUrlable(updatedDisplayName);
-            setURL(cleanURL);
-            setURLError('');
-            props.onURLChange(cleanURL);
-        }
-    }, [props.onDisplayNameChange, props.onURLChange, hasInteracted, intl]);
+                if (displayNameErrors.length) {
+                    setDisplayNameError(displayNameErrors[displayNameErrors.length - 1]);
+                    setInputCustomMessage({
+                        type: 'error',
+                        value: displayNameErrors[displayNameErrors.length - 1],
+                    });
+                } else {
+                    setDisplayNameError('');
+                    setInputCustomMessage(null);
+                }
+            }
+
+            props.onDisplayNameChange(updatedDisplayName);
+
+            if (!urlModified.current && !props.isEditingExistingChannel) {
+                // Only auto-generate URL for new channels, not when editing existing ones
+                const cleanURL = cleanUpUrlable(updatedDisplayName);
+                setURL(cleanURL);
+                setURLError('');
+                props.onURLChange(cleanURL);
+            }
+        },
+        [props.onDisplayNameChange, props.onURLChange, hasInteracted, intl],
+    );
 
     const handleOnDisplayNameBlur = useCallback(() => {
         // Always mark as interacted on blur
@@ -138,18 +143,23 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
         }
     }, [props.onURLChange, props.value, url, intl]);
 
-    const handleOnURLChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        e.preventDefault();
-        const {target: {value: url}} = e;
+    const handleOnURLChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            e.preventDefault();
+            const {
+                target: {value: url},
+            } = e;
 
-        const cleanURL = url.toLowerCase().replace(/\s/g, '-');
-        const urlErrors = validateChannelUrl(cleanURL, intl) as string[];
+            const cleanURL = url.toLowerCase().replace(/\s/g, '-');
+            const urlErrors = validateChannelUrl(cleanURL, intl) as string[];
 
-        setURLError(urlErrors.length ? urlErrors[urlErrors.length - 1] : '');
-        setURL(cleanURL);
-        urlModified.current = true;
-        props.onURLChange(cleanURL);
-    }, [props.onURLChange]);
+            setURLError(urlErrors.length ? urlErrors[urlErrors.length - 1] : '');
+            setURL(cleanURL);
+            urlModified.current = true;
+            props.onURLChange(cleanURL);
+        },
+        [props.onURLChange],
+    );
 
     // Add a URL blur handler to validate the URL when the user moves away from the field
     const handleOnURLBlur = useCallback(() => {
@@ -210,8 +220,7 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
                 onBlur={handleOnDisplayNameBlur}
                 disabled={props.readOnly}
             />
-            {
-                showURLEditor &&
+            {showURLEditor && (
                 <URLInput
                     className='new-channel-modal__url'
                     base={getSiteURL()}
@@ -221,14 +230,18 @@ const ChannelNameFormField = (props: Props): JSX.Element => {
                     shortenLength={Constants.DEFAULT_CHANNELURL_SHORTEN_LENGTH}
                     error={urlError || props.urlError}
                     readOnly={props.readOnly || props.isDefaultChannel}
-                    helpText={props.isDefaultChannel ? formatMessage({
-                        id: 'channel_name_form_field.default_channel_url',
-                        defaultMessage: 'The URL of the default channel cannot be changed.',
-                    }) : undefined}
+                    helpText={
+                        props.isDefaultChannel
+                            ? formatMessage({
+                                  id: 'channel_name_form_field.default_channel_url',
+                                  defaultMessage: 'The URL of the default channel cannot be changed.',
+                              })
+                            : undefined
+                    }
                     onChange={handleOnURLChange}
                     onBlur={handleOnURLBlur}
                 />
-            }
+            )}
         </>
     );
 };

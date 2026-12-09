@@ -27,7 +27,6 @@ export type FilterValues = {
 };
 
 export type FilterOption = {
-
     // Display name of the filter option eg. 'Channels', 'Roles' or <FormattedMessage .../>
     name: string | JSX.Element;
 
@@ -200,7 +199,7 @@ class Filter extends React.PureComponent<Props, State> {
                     aria-expanded={this.state.show}
                     onClick={this.togglePopover}
                     ref={this.buttonRef}
-                    leadingIcon={<Icon glyph={<FilterVariantIcon/>}/>}
+                    leadingIcon={<Icon glyph={<FilterVariantIcon />} />}
                 >
                     <FormattedMessage
                         id='admin.filter.filters'
@@ -209,9 +208,7 @@ class Filter extends React.PureComponent<Props, State> {
                     {filterCount > 0 && ` (${filterCount})`}
                 </Button>
 
-                <div
-                    className={classNames('Filter_content', {Filter__show: this.state.show})}
-                >
+                <div className={classNames('Filter_content', {Filter__show: this.state.show})}>
                     <div className='Filter_header'>
                         <div className='Filter_title'>
                             <FormattedMessage
@@ -231,11 +228,9 @@ class Filter extends React.PureComponent<Props, State> {
                         </a>
                     </div>
 
-                    <hr/>
+                    <hr />
 
-                    <div className='Filter_lists'>
-                        {filters}
-                    </div>
+                    <div className='Filter_lists'>{filters}</div>
 
                     <Button
                         type='button'

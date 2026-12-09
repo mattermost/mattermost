@@ -9,16 +9,14 @@ import {CSSTransition} from 'react-transition-group';
 import MobileRightDrawerItems from './mobile_sidebar_right_items';
 
 import type {PropsFromRedux} from './index';
+
 import './mobile_sidebar_right.scss';
 
 const TRANSITION_TIMEOUT = 300; // in ms
 
 type Props = PropsFromRedux;
 
-const MobileRightDrawer = ({
-    isOpen,
-    currentUser,
-}: Props) => {
+const MobileRightDrawer = ({isOpen, currentUser}: Props) => {
     const {formatMessage} = useIntl();
     const sidebarRef = useRef<HTMLDivElement>(null);
     const drawerRef = useRef<HTMLDivElement>(null);
@@ -54,7 +52,7 @@ const MobileRightDrawer = ({
                     timeout={TRANSITION_TIMEOUT}
                 >
                     <div ref={drawerRef}>
-                        <MobileRightDrawerItems/>
+                        <MobileRightDrawerItems />
                     </div>
                 </CSSTransition>
             </div>

@@ -16,14 +16,16 @@ describe('admin_console/team_channel_settings/channel/ChannelList', () => {
     const channel: Channel = Object.assign(TestHelper.getChannelMock({id: 'channel-1'}));
 
     test('should render', async () => {
-        const testChannels = [{
-            ...channel,
-            id: '123',
-            display_name: 'DN',
-            team_display_name: 'teamDisplayName',
-            team_name: 'teamName',
-            team_update_at: 1,
-        }];
+        const testChannels = [
+            {
+                ...channel,
+                id: '123',
+                display_name: 'DN',
+                team_display_name: 'teamDisplayName',
+                team_name: 'teamName',
+                team_update_at: 1,
+            },
+        ];
 
         const actions = {
             getData: jest.fn().mockResolvedValue(testChannels),
@@ -43,15 +45,17 @@ describe('admin_console/team_channel_settings/channel/ChannelList', () => {
     });
 
     test('should render with shared channel', async () => {
-        const testChannels = [{
-            ...channel,
-            shared: true,
-            id: '123',
-            display_name: 'DN',
-            team_display_name: 'teamDisplayName',
-            team_name: 'teamName',
-            team_update_at: 1,
-        }];
+        const testChannels = [
+            {
+                ...channel,
+                shared: true,
+                id: '123',
+                display_name: 'DN',
+                team_display_name: 'teamDisplayName',
+                team_name: 'teamName',
+                team_update_at: 1,
+            },
+        ];
 
         const actions = {
             getData: jest.fn().mockResolvedValue(testChannels),
@@ -100,16 +104,18 @@ describe('admin_console/team_channel_settings/channel/ChannelList', () => {
     });
 
     test('should render correct icon for archived public channel', async () => {
-        const archivedPublicChannel: ChannelWithTeamData[] = [{
-            ...channel,
-            id: 'archived-public',
-            type: General.OPEN_CHANNEL,
-            display_name: 'Archived Public',
-            delete_at: 1234567890,
-            team_display_name: 'teamDisplayName',
-            team_name: 'teamName',
-            team_update_at: 1,
-        }];
+        const archivedPublicChannel: ChannelWithTeamData[] = [
+            {
+                ...channel,
+                id: 'archived-public',
+                type: General.OPEN_CHANNEL,
+                display_name: 'Archived Public',
+                delete_at: 1234567890,
+                team_display_name: 'teamDisplayName',
+                team_name: 'teamName',
+                team_update_at: 1,
+            },
+        ];
 
         const actions = {
             getData: jest.fn().mockResolvedValue(archivedPublicChannel),
@@ -129,16 +135,18 @@ describe('admin_console/team_channel_settings/channel/ChannelList', () => {
     });
 
     test('should render correct icon for archived private channel', async () => {
-        const archivedPrivateChannel: ChannelWithTeamData[] = [{
-            ...channel,
-            id: 'archived-private',
-            type: General.PRIVATE_CHANNEL,
-            display_name: 'Archived Private',
-            delete_at: 1234567890,
-            team_display_name: 'teamDisplayName',
-            team_name: 'teamName',
-            team_update_at: 1,
-        }];
+        const archivedPrivateChannel: ChannelWithTeamData[] = [
+            {
+                ...channel,
+                id: 'archived-private',
+                type: General.PRIVATE_CHANNEL,
+                display_name: 'Archived Private',
+                delete_at: 1234567890,
+                team_display_name: 'teamDisplayName',
+                team_name: 'teamName',
+                team_update_at: 1,
+            },
+        ];
 
         const actions = {
             getData: jest.fn().mockResolvedValue(archivedPrivateChannel),

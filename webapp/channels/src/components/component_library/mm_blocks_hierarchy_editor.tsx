@@ -65,17 +65,26 @@ const PropertyFieldEditor = ({
     const display = formatPropertyValue(value, field);
     const id = `mm-block-prop-${field.key}`;
 
-    const onStringChange = useCallback((e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        onChange(setPropertyValue(block, field.key, e.target.value, field));
-    }, [block, field, onChange]);
+    const onStringChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            onChange(setPropertyValue(block, field.key, e.target.value, field));
+        },
+        [block, field, onChange],
+    );
 
-    const onBooleanChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        onChange(setPropertyValue(block, field.key, e.target.checked ? 'true' : '', field));
-    }, [block, field, onChange]);
+    const onBooleanChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            onChange(setPropertyValue(block, field.key, e.target.checked ? 'true' : '', field));
+        },
+        [block, field, onChange],
+    );
 
-    const onEnumChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        onChange(setPropertyValue(block, field.key, e.target.value, field));
-    }, [block, field, onChange]);
+    const onEnumChange = useCallback(
+        (e: React.ChangeEvent<HTMLSelectElement>) => {
+            onChange(setPropertyValue(block, field.key, e.target.value, field));
+        },
+        [block, field, onChange],
+    );
 
     if (field.type === 'boolean') {
         return (
@@ -275,16 +284,16 @@ const HierarchyNode = ({
 
     const childListKey = useMemo((): ChildListKey | null => {
         switch (block.type) {
-        case 'container':
-            return 'content';
-        case 'column':
-            return 'items';
-        case 'column_set':
-            return 'columns';
-        case 'collapsible':
-            return 'content';
-        default:
-            return null;
+            case 'container':
+                return 'content';
+            case 'column':
+                return 'items';
+            case 'column_set':
+                return 'columns';
+            case 'collapsible':
+                return 'content';
+            default:
+                return null;
         }
     }, [block.type]);
 
@@ -295,44 +304,59 @@ const HierarchyNode = ({
         onSelectPath(path);
     }, [onSelectPath, path]);
 
-    const onRemove = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        onRemoveBlock(path);
-    }, [onRemoveBlock, path]);
+    const onRemove = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            onRemoveBlock(path);
+        },
+        [onRemoveBlock, path],
+    );
 
-    const onAdd = useCallback((e: React.MouseEvent) => {
-        e.stopPropagation();
-        onOpenAddMenu({path});
-    }, [onOpenAddMenu, path]);
+    const onAdd = useCallback(
+        (e: React.MouseEvent) => {
+            e.stopPropagation();
+            onOpenAddMenu({path});
+        },
+        [onOpenAddMenu, path],
+    );
 
-    const onHandleDragStart = useCallback((e: React.DragEvent) => {
-        e.stopPropagation();
-        e.dataTransfer.setData(MM_BLOCKS_DRAG_MIME, key);
-        e.dataTransfer.effectAllowed = 'move';
-        onDragStart(path);
-    }, [key, onDragStart, path]);
+    const onHandleDragStart = useCallback(
+        (e: React.DragEvent) => {
+            e.stopPropagation();
+            e.dataTransfer.setData(MM_BLOCKS_DRAG_MIME, key);
+            e.dataTransfer.effectAllowed = 'move';
+            onDragStart(path);
+        },
+        [key, onDragStart, path],
+    );
 
-    const onRowDragOver = useCallback((e: React.DragEvent) => {
-        if (!draggingPath || !sameParentList(draggingPath, path)) {
-            return;
-        }
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        onDragOver(path);
-    }, [draggingPath, onDragOver, path]);
+    const onRowDragOver = useCallback(
+        (e: React.DragEvent) => {
+            if (!draggingPath || !sameParentList(draggingPath, path)) {
+                return;
+            }
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            onDragOver(path);
+        },
+        [draggingPath, onDragOver, path],
+    );
 
-    const onRowDrop = useCallback((e: React.DragEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const fromKey = e.dataTransfer.getData(MM_BLOCKS_DRAG_MIME);
-        const fromPath = parsePathKey(fromKey);
-        if (!fromPath || !sameParentList(fromPath, path)) {
+    const onRowDrop = useCallback(
+        (e: React.DragEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const fromKey = e.dataTransfer.getData(MM_BLOCKS_DRAG_MIME);
+            const fromPath = parsePathKey(fromKey);
+            if (!fromPath || !sameParentList(fromPath, path)) {
+                onDragEnd();
+                return;
+            }
+            onDrop(fromPath, path[path.length - 1].index);
             onDragEnd();
-            return;
-        }
-        onDrop(fromPath, path[path.length - 1].index);
-        onDragEnd();
-    }, [onDragEnd, onDrop, path]);
+        },
+        [onDragEnd, onDrop, path],
+    );
 
     const childPathList = useMemo(() => childPaths(block, path), [block, path]);
 
@@ -364,7 +388,7 @@ const HierarchyNode = ({
                     'is-drag-over': isDragOver,
                     'can-drop': canDrop,
                 })}
-                style={{paddingLeft: `${(depth * 12) + 8}px`}}
+                style={{paddingLeft: `${depth * 12 + 8}px`}}
                 onDragOver={onRowDragOver}
                 onDrop={onRowDrop}
             >
@@ -415,10 +439,14 @@ const HierarchyNode = ({
                             onAddBlock(addMenu.path, type, 'sibling');
                             onCloseAddMenu();
                         }}
-                        onPickChild={childTypes.length > 0 ? (type) => {
-                            onAddBlock(addMenu.path, type, 'child');
-                            onCloseAddMenu();
-                        } : undefined}
+                        onPickChild={
+                            childTypes.length > 0
+                                ? (type) => {
+                                      onAddBlock(addMenu.path, type, 'child');
+                                      onCloseAddMenu();
+                                  }
+                                : undefined
+                        }
                         onClose={onCloseAddMenu}
                     />
                 )}
@@ -430,7 +458,7 @@ const HierarchyNode = ({
                             {group.label && (
                                 <li
                                     className='MmBlocksHierarchyEditor__listLabel'
-                                    style={{paddingLeft: `${((depth + 1) * 12) + 8}px`}}
+                                    style={{paddingLeft: `${(depth + 1) * 12 + 8}px`}}
                                 >
                                     {group.label}
                                 </li>
@@ -471,12 +499,7 @@ const HierarchyNode = ({
     );
 };
 
-const MmBlocksHierarchyEditor = ({
-    blocks,
-    selectedPath,
-    onSelectPath,
-    onChangeBlocks,
-}: Props) => {
+const MmBlocksHierarchyEditor = ({blocks, selectedPath, onSelectPath, onChangeBlocks}: Props) => {
     const [addMenu, setAddMenu] = useState<AddMenuState | null>(null);
     const [rootAddOpen, setRootAddOpen] = useState(false);
     const [draggingPath, setDraggingPath] = useState<BlockPath | null>(null);
@@ -500,66 +523,75 @@ const MmBlocksHierarchyEditor = ({
         setAddMenu(null);
     }, []);
 
-    const onAddBlock = useCallback((path: BlockPath, type: BlockTypeId, target: AddBlockTarget) => {
-        const newBlock = createDefaultBlock(type);
-        const next = insertBlockAt(blocks, path, newBlock, target);
-        onChangeBlocks(next);
-        if (target === 'child') {
-            const parent = getBlockAt(next, path);
-            if (!parent || !canAddChild(parent)) {
-                return;
+    const onAddBlock = useCallback(
+        (path: BlockPath, type: BlockTypeId, target: AddBlockTarget) => {
+            const newBlock = createDefaultBlock(type);
+            const next = insertBlockAt(blocks, path, newBlock, target);
+            onChangeBlocks(next);
+            if (target === 'child') {
+                const parent = getBlockAt(next, path);
+                if (!parent || !canAddChild(parent)) {
+                    return;
+                }
+                let childList: ChildListKey = 'content';
+                let listLength = 0;
+                if (parent.type === 'container') {
+                    childList = 'content';
+                    listLength = parent.content.length;
+                } else if (parent.type === 'column') {
+                    childList = 'items';
+                    listLength = parent.items.length;
+                } else if (parent.type === 'column_set') {
+                    childList = 'columns';
+                    listLength = parent.columns.length;
+                } else if (parent.type === 'collapsible') {
+                    childList = 'content';
+                    listLength = parent.content.length;
+                }
+                onSelectPath([...path, {list: childList, index: listLength - 1}]);
             }
-            let childList: ChildListKey = 'content';
-            let listLength = 0;
-            if (parent.type === 'container') {
-                childList = 'content';
-                listLength = parent.content.length;
-            } else if (parent.type === 'column') {
-                childList = 'items';
-                listLength = parent.items.length;
-            } else if (parent.type === 'column_set') {
-                childList = 'columns';
-                listLength = parent.columns.length;
-            } else if (parent.type === 'collapsible') {
-                childList = 'content';
-                listLength = parent.content.length;
-            }
-            onSelectPath([...path, {list: childList, index: listLength - 1}]);
-        }
-    }, [blocks, onChangeBlocks, onSelectPath]);
+        },
+        [blocks, onChangeBlocks, onSelectPath],
+    );
 
-    const onRemoveBlock = useCallback((path: BlockPath) => {
-        const next = removeBlockAt(blocks, path);
-        onChangeBlocks(next);
-        if (selectedPath && pathKey(selectedPath) === pathKey(path)) {
-            onSelectPath(null);
-        }
-    }, [blocks, onChangeBlocks, onSelectPath, selectedPath]);
+    const onRemoveBlock = useCallback(
+        (path: BlockPath) => {
+            const next = removeBlockAt(blocks, path);
+            onChangeBlocks(next);
+            if (selectedPath && pathKey(selectedPath) === pathKey(path)) {
+                onSelectPath(null);
+            }
+        },
+        [blocks, onChangeBlocks, onSelectPath, selectedPath],
+    );
 
     const onDragEnd = useCallback(() => {
         setDraggingPath(null);
         setDragOverPath(null);
     }, []);
 
-    const onDrop = useCallback((fromPath: BlockPath, toIndex: number) => {
-        const next = moveBlockAt(blocks, fromPath, toIndex);
-        onChangeBlocks(next);
-        if (selectedPath) {
-            onSelectPath(remapPathAfterMove(selectedPath, fromPath, toIndex));
-        }
-    }, [blocks, onChangeBlocks, onSelectPath, selectedPath]);
-
-    const onPropertyChange = useCallback((next: MmBlock | MmColumnBlock) => {
-        if (!selectedPath) {
-            return;
-        }
-        onChangeBlocks(updateBlockAt(blocks, selectedPath, next));
-    }, [blocks, onChangeBlocks, selectedPath]);
-
-    const rootPaths = useMemo(
-        () => blocks.map((_, index): BlockPath => [{list: 'root', index}]),
-        [blocks],
+    const onDrop = useCallback(
+        (fromPath: BlockPath, toIndex: number) => {
+            const next = moveBlockAt(blocks, fromPath, toIndex);
+            onChangeBlocks(next);
+            if (selectedPath) {
+                onSelectPath(remapPathAfterMove(selectedPath, fromPath, toIndex));
+            }
+        },
+        [blocks, onChangeBlocks, onSelectPath, selectedPath],
     );
+
+    const onPropertyChange = useCallback(
+        (next: MmBlock | MmColumnBlock) => {
+            if (!selectedPath) {
+                return;
+            }
+            onChangeBlocks(updateBlockAt(blocks, selectedPath, next));
+        },
+        [blocks, onChangeBlocks, selectedPath],
+    );
+
+    const rootPaths = useMemo(() => blocks.map((_, index): BlockPath => [{list: 'root', index}]), [blocks]);
 
     return (
         <div className='MmBlocksHierarchyEditor'>
@@ -622,9 +654,7 @@ const MmBlocksHierarchyEditor = ({
             </div>
             <div className='MmBlocksHierarchyEditor__propertiesPanel'>
                 <h3 className='MmBlocksHierarchyEditor__heading'>{'Properties'}</h3>
-                {!selectedBlock && (
-                    <p className='MmBlocksHierarchyEditor__empty'>{'Select a block to edit its properties.'}</p>
-                )}
+                {!selectedBlock && <p className='MmBlocksHierarchyEditor__empty'>{'Select a block to edit its properties.'}</p>}
                 {selectedBlock && propertyFields.length === 0 && (
                     <p className='MmBlocksHierarchyEditor__empty'>
                         {`Block type "${selectedBlock.type}" has no editable scalar properties. Edit nested blocks in the hierarchy.`}

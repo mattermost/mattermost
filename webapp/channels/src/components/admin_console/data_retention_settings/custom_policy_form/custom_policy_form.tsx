@@ -6,11 +6,7 @@ import {defineMessages, FormattedMessage} from 'react-intl';
 
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {ChannelWithTeamData} from '@mattermost/types/channels';
-import type {
-    DataRetentionCustomPolicy,
-    CreateDataRetentionCustomPolicy,
-    PatchDataRetentionCustomPolicy,
-} from '@mattermost/types/data_retention';
+import type {DataRetentionCustomPolicy, CreateDataRetentionCustomPolicy, PatchDataRetentionCustomPolicy} from '@mattermost/types/data_retention';
 import type {Team} from '@mattermost/types/teams';
 import type {IDMappedObjects} from '@mattermost/types/utilities';
 
@@ -271,7 +267,10 @@ export default class CustomPolicyForm extends React.PureComponent<Props, State> 
                 post_duration: postDuration,
             };
 
-            if (((policy?.team_count + teamsToAdd.length) - teamsToRemove.length) === 0 && ((policy?.channel_count + channelsToAdd.length) - channelsToRemove.length) === 0) {
+            if (
+                policy?.team_count + teamsToAdd.length - teamsToRemove.length === 0 &&
+                policy?.channel_count + channelsToAdd.length - channelsToRemove.length === 0
+            ) {
                 this.setState({
                     formErrorText: (
                         <FormattedMessage
@@ -399,7 +398,7 @@ export default class CustomPolicyForm extends React.PureComponent<Props, State> 
                                 />
                             </div>
                         </AdminPanel>
-                        {this.state.addTeamOpen &&
+                        {this.state.addTeamOpen && (
                             <TeamSelectorModal
                                 onModalDismissed={this.closeAddTeam}
                                 onTeamsSelected={(teams) => {
@@ -409,7 +408,7 @@ export default class CustomPolicyForm extends React.PureComponent<Props, State> 
                                 alreadySelected={Object.keys(this.state.newTeams)}
                                 excludePolicyConstrained={true}
                             />
-                        }
+                        )}
                         <AdminPanelWithButton
                             id='custom_policy_teams'
                             title={messages.teamSelectorTitle}
@@ -424,7 +423,7 @@ export default class CustomPolicyForm extends React.PureComponent<Props, State> 
                                 policyId={this.props.policyId}
                             />
                         </AdminPanelWithButton>
-                        {this.state.addChannelOpen &&
+                        {this.state.addChannelOpen && (
                             <ChannelSelectorModal
                                 onModalDismissed={this.closeAddChannel}
                                 onChannelsSelected={(channels) => {
@@ -435,7 +434,7 @@ export default class CustomPolicyForm extends React.PureComponent<Props, State> 
                                 excludePolicyConstrained={true}
                                 excludeTeamIds={this.getTeamsToExclude()}
                             />
-                        }
+                        )}
                         <AdminPanelWithButton
                             id='custom_policy_channels'
                             title={messages.channelSelectorTitle}
@@ -457,12 +456,12 @@ export default class CustomPolicyForm extends React.PureComponent<Props, State> 
                         saving={this.state.saving}
                         disabled={!this.state.saveNeeded}
                         onClick={this.handleSubmit}
-                        defaultMessage={(
+                        defaultMessage={
                             <FormattedMessage
                                 id='admin.data_retention.custom_policy.save'
                                 defaultMessage='Save'
                             />
-                        )}
+                        }
                     />
                     <Button
                         asChild={true}
@@ -475,22 +474,21 @@ export default class CustomPolicyForm extends React.PureComponent<Props, State> 
                             />
                         </BlockableLink>
                     </Button>
-                    {serverError &&
+                    {serverError && (
                         <span className='CustomPolicy__error'>
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             <FormattedMessage
                                 id='admin.data_retention.custom_policy.serverError'
                                 defaultMessage='There are errors in the form above'
                             />
                         </span>
-                    }
-                    {
-                        formErrorText &&
+                    )}
+                    {formErrorText && (
                         <span className='CustomPolicy__error'>
-                            <i className='icon icon-alert-outline'/>
+                            <i className='icon icon-alert-outline' />
                             {formErrorText}
                         </span>
-                    }
+                    )}
                 </div>
             </div>
         );

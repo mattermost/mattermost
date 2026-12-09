@@ -10,17 +10,20 @@ import type {UserProfile} from '@mattermost/types/users';
 
 import {ChannelTypes} from 'mattermost-redux/action_types';
 import {fetchAppBindings} from 'mattermost-redux/actions/apps';
-import {
-    fetchChannelsAndMembers,
-    getChannelByNameAndTeamName,
-    getChannelStats,
-    selectChannel,
-} from 'mattermost-redux/actions/channels';
+import {fetchChannelsAndMembers, getChannelByNameAndTeamName, getChannelStats, selectChannel} from 'mattermost-redux/actions/channels';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {logout, loadMe} from 'mattermost-redux/actions/users';
 import {Preferences} from 'mattermost-redux/constants';
 import {appsEnabled} from 'mattermost-redux/selectors/entities/apps';
-import {getCurrentChannelStats, getCurrentChannelId, getMyChannelMember, getRedirectChannelNameForTeam, getChannelsNameMapInTeam, getAllDirectChannels, getChannelMessageCount} from 'mattermost-redux/selectors/entities/channels';
+import {
+    getCurrentChannelStats,
+    getCurrentChannelId,
+    getMyChannelMember,
+    getRedirectChannelNameForTeam,
+    getChannelsNameMapInTeam,
+    getAllDirectChannels,
+    getChannelMessageCount,
+} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig, isPerformanceDebuggingEnabled} from 'mattermost-redux/selectors/entities/general';
 import {getBool, getIsOnboardingFlowEnabled, isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
@@ -96,19 +99,21 @@ export function emitChannelClickEvent(channel: Channel) {
             loadProfilesForSidebar();
         }
 
-        dispatch(batchActions([
-            {
-                type: ChannelTypes.SELECT_CHANNEL,
-                data: chan.id,
-            },
-            {
-                type: ActionTypes.SELECT_CHANNEL_WITH_MEMBER,
-                data: chan.id,
-                channel: chan,
-                member: member || {},
-            },
-            setLastUnreadChannel(state, chan),
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: ChannelTypes.SELECT_CHANNEL,
+                    data: chan.id,
+                },
+                {
+                    type: ActionTypes.SELECT_CHANNEL_WITH_MEMBER,
+                    data: chan.id,
+                    channel: chan,
+                    member: member || {},
+                },
+                setLastUnreadChannel(state, chan),
+            ]),
+        );
 
         if (appsEnabled(state)) {
             dispatch(fetchAppBindings(chan.id));
@@ -158,7 +163,8 @@ export function emitCloseRightHandSide() {
     dispatch(closeRightHandSide());
 }
 
-export function showMobileSubMenuModal(elements: any[]) { // TODO Use more specific type
+export function showMobileSubMenuModal(elements: any[]) {
+    // TODO Use more specific type
     const submenuModalData = {
         modalId: ModalIdentifiers.MOBILE_SUBMENU,
         dialogType: SubMenuModal,
@@ -202,7 +208,14 @@ export function sendEphemeralPost(message: string, channelId?: string, parentId?
     };
 }
 
-export function sendAddToChannelEphemeralPost(user: UserProfile, addedUsername: string, addedUserId: string, channelId: string, postRootId = '', timestamp: number) {
+export function sendAddToChannelEphemeralPost(
+    user: UserProfile,
+    addedUsername: string,
+    addedUserId: string,
+    channelId: string,
+    postRootId = '',
+    timestamp: number,
+) {
     const post: Post = {
         id: Utils.generateId(),
         user_id: user.id,
@@ -241,10 +254,7 @@ export function emitLocalUserTypingEvent(channelId: string, parentPostId: string
         const state = actionGetState();
         const config = getConfig(state);
 
-        if (
-            isPerformanceDebuggingEnabled(state) &&
-            getBool(state, Preferences.CATEGORY_PERFORMANCE_DEBUGGING, Preferences.NAME_DISABLE_TYPING_MESSAGES)
-        ) {
+        if (isPerformanceDebuggingEnabled(state) && getBool(state, Preferences.CATEGORY_PERFORMANCE_DEBUGGING, Preferences.NAME_DISABLE_TYPING_MESSAGES)) {
             return {data: false};
         }
 
@@ -255,8 +265,11 @@ export function emitLocalUserTypingEvent(channelId: string, parentPostId: string
         const timeBetweenUserTypingUpdatesMilliseconds = Utils.stringToNumber(config.TimeBetweenUserTypingUpdatesMilliseconds);
         const maxNotificationsPerChannel = Utils.stringToNumber(config.MaxNotificationsPerChannel);
 
-        if (((t - lastTimeTypingSent) > timeBetweenUserTypingUpdatesMilliseconds) &&
-            (membersInChannel < maxNotificationsPerChannel) && (config.EnableUserTypingMessages === 'true')) {
+        if (
+            t - lastTimeTypingSent > timeBetweenUserTypingUpdatesMilliseconds &&
+            membersInChannel < maxNotificationsPerChannel &&
+            config.EnableUserTypingMessages === 'true'
+        ) {
             WebSocketClient.userTyping(channelId, parentPostId);
             lastTimeTypingSent = t;
         }
@@ -274,22 +287,24 @@ export function emitUserLoggedOutEvent(redirectTo = '/', shouldSignalLogout = tr
         LocalStorageStore.setWasLoggedIn(false);
     }
 
-    dispatch(logout()).then(() => {
-        if (shouldSignalLogout) {
-            BrowserStore.signalLogout();
-            DesktopApp.signalLogout();
-        }
+    dispatch(logout())
+        .then(() => {
+            if (shouldSignalLogout) {
+                BrowserStore.signalLogout();
+                DesktopApp.signalLogout();
+            }
 
-        BrowserStore.clearHideNotificationPermissionRequestBanner();
+            BrowserStore.clearHideNotificationPermissionRequestBanner();
 
-        WebsocketActions.close();
+            WebsocketActions.close();
 
-        clearUserCookie();
+            clearUserCookie();
 
-        getHistory().push(redirectTo);
-    }).catch(() => {
-        getHistory().push(redirectTo);
-    });
+            getHistory().push(redirectTo);
+        })
+        .catch(() => {
+            getHistory().push(redirectTo);
+        });
 }
 
 export function toggleSideBarRightMenuAction(): ThunkActionFunc<void> {

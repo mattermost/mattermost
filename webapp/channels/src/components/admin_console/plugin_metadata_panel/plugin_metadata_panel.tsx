@@ -17,7 +17,7 @@ export function formatPluginVersion(version: string): string {
         return version;
     }
 
-    return (/^v/i).test(version) ? version : `v${version}`;
+    return /^v/i.test(version) ? version : `v${version}`;
 }
 
 export type PluginMetadataPanelProps = {
@@ -39,25 +39,27 @@ const PluginMetadataId = ({id}: {id: string}) => {
 
     const tooltipMessage = copiedRecently ? copyMessages.copied : copyMessages.copy;
 
-    const handleCopy = useCallback((e: React.MouseEvent | React.KeyboardEvent) => {
-        e.preventDefault();
-        copyId();
-    }, [copyId]);
+    const handleCopy = useCallback(
+        (e: React.MouseEvent | React.KeyboardEvent) => {
+            e.preventDefault();
+            copyId();
+        },
+        [copyId],
+    );
 
-    const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-            handleCopy(e);
-        }
-    }, [handleCopy]);
+    const handleKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                handleCopy(e);
+            }
+        },
+        [handleCopy],
+    );
 
-    const tooltipTitle = useMemo(() => (
-        <FormattedMessage {...tooltipMessage}/>
-    ), [tooltipMessage]);
+    const tooltipTitle = useMemo(() => <FormattedMessage {...tooltipMessage} />, [tooltipMessage]);
 
     return (
-        <WithTooltip
-            title={tooltipTitle}
-        >
+        <WithTooltip title={tooltipTitle}>
             <span
                 className='PluginMetadataPanel__id'
                 data-testid='plugin-metadata-id'
@@ -73,15 +75,7 @@ const PluginMetadataId = ({id}: {id: string}) => {
     );
 };
 
-const PluginMetadataPanel = ({
-    name,
-    id,
-    version,
-    homepageUrl,
-    releaseNotesUrl,
-    className,
-    hideName = false,
-}: PluginMetadataPanelProps) => {
+const PluginMetadataPanel = ({name, id, version, homepageUrl, releaseNotesUrl, className, hideName = false}: PluginMetadataPanelProps) => {
     const displayName = name.trim() || id;
     const formattedVersion = formatPluginVersion(version);
 
@@ -111,9 +105,7 @@ const PluginMetadataPanel = ({
                         {formattedVersion}
                     </ExternalLink>
                 ) : (
-                    <span data-testid='plugin-metadata-version'>
-                        {formattedVersion}
-                    </span>
+                    <span data-testid='plugin-metadata-version'>{formattedVersion}</span>
                 )}
             </>
         );
@@ -127,7 +119,7 @@ const PluginMetadataPanel = ({
             {!hideName && nameElement}
             <span className='PluginMetadataPanel__metadata'>
                 {!hideName && ' ('}
-                <PluginMetadataId id={id}/>
+                <PluginMetadataId id={id} />
                 {versionElement}
                 {!hideName && ')'}
             </span>

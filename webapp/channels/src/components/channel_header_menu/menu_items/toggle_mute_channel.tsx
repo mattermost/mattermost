@@ -22,22 +22,16 @@ type Props = {
     isMuted: boolean;
 };
 
-export default function ToggleMuteChannel({
-    isMuted,
-    channel,
-    userID,
-}: Props) {
+export default function ToggleMuteChannel({isMuted, channel, userID}: Props) {
     const dispatch = useDispatch();
     const channelKind = useChannelKind(channel);
 
     const handleClick = () => {
-        dispatch(updateChannelNotifyProps(
-            userID,
-            channel.id,
-            {
+        dispatch(
+            updateChannelNotifyProps(userID, channel.id, {
                 mark_unread: (isMuted ? NotificationLevels.ALL : NotificationLevels.MENTION) as 'all' | 'mention',
-            },
-        ));
+            }),
+        );
     };
 
     let text;
@@ -58,12 +52,12 @@ export default function ToggleMuteChannel({
             );
         }
     } else {
-        text = <FormattedMessage {...(isMuted ? messages.unmute : messages.mute)[channelKind]}/>;
+        text = <FormattedMessage {...(isMuted ? messages.unmute : messages.mute)[channelKind]} />;
     }
 
     return (
         <Menu.Item
-            leadingElement={<BellOffOutlineIcon size='18px'/>}
+            leadingElement={<BellOffOutlineIcon size='18px' />}
             id='channelToggleMuteChannel'
             onClick={handleClick}
             labels={text}

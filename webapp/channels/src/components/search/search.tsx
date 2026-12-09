@@ -57,7 +57,9 @@ const determineVisibleSearchHintOptions = (searchTerms: string, searchType: Sear
     let shouldShowHintOptions: boolean;
 
     if (penultimatePretext) {
-        shouldShowHintOptions = !(options.some(({searchTerm}) => penultimatePretext.toLowerCase().endsWith(searchTerm.toLowerCase())) && penultimatePretext !== '@');
+        shouldShowHintOptions = !(
+            options.some(({searchTerm}) => penultimatePretext.toLowerCase().endsWith(searchTerm.toLowerCase())) && penultimatePretext !== '@'
+        );
     } else {
         shouldShowHintOptions = !options.some(({searchTerm}) => searchTerms.toLowerCase().endsWith(searchTerm.toLowerCase())) || searchTerms === '@';
     }
@@ -69,8 +71,7 @@ const determineVisibleSearchHintOptions = (searchTerms: string, searchType: Sear
                     return true;
                 }
 
-                return new RegExp(pretext, 'ig').
-                    test(option.searchTerm) && option.searchTerm.toLowerCase() !== pretext.toLowerCase();
+                return new RegExp(pretext, 'ig').test(option.searchTerm) && option.searchTerm.toLowerCase() !== pretext.toLowerCase();
             });
         } catch {
             newVisibleSearchHintOptions = [];
@@ -123,9 +124,7 @@ const Search = ({
     const [keepInputFocused, setKeepInputFocused] = useState<boolean>(false);
     const [indexChangedViaKeyPress, setIndexChangedViaKeyPress] = useState<boolean>(false);
     const [highlightedSearchHintIndex, setHighlightedSearchHintIndex] = useState<number>(-1);
-    const [visibleSearchHintOptions, setVisibleSearchHintOptions] = useState<SearchHintOption[]>(
-        determineVisibleSearchHintOptions(searchTerms, searchType),
-    );
+    const [visibleSearchHintOptions, setVisibleSearchHintOptions] = useState<SearchHintOption[]>(determineVisibleSearchHintOptions(searchTerms, searchType));
     const searchActions = useSearchResultsActions();
 
     const suggestionProviders = useRef<Provider[]>([
@@ -239,13 +238,16 @@ const Search = ({
         updateHighlightedSearchHint();
     };
 
-    const handleOnSearchTypeSelected = (searchType || searchTerms) ? undefined : (value: SearchType) => {
-        updateSearchType(value);
-        if (!searchType) {
-            setDropdownFocused(false);
-        }
-        setFocused(true);
-    };
+    const handleOnSearchTypeSelected =
+        searchType || searchTerms
+            ? undefined
+            : (value: SearchType) => {
+                  updateSearchType(value);
+                  if (!searchType) {
+                      setDropdownFocused(false);
+                  }
+                  setFocused(true);
+              };
 
     const handleChange = (e: React.ChangeEvent<SuggestionBoxElement>): void => {
         const term = e.target.value;
@@ -261,20 +263,20 @@ const Search = ({
         let newIndex = highlightedSearchHintIndex + indexDelta;
 
         switch (indexDelta) {
-        case 1:
-            // KEY.DOWN
-            // is it at the end of the list?
-            newIndex = newIndex === visibleSearchHintOptions.length ? 0 : newIndex;
-            break;
-        case -1:
-            // KEY.UP
-            // is it at the start of the list (or initial value)?
-            newIndex = newIndex < 0 ? visibleSearchHintOptions.length - 1 : newIndex;
-            break;
-        case 0:
-        default:
-            // reset the index (e.g. on blur)
-            newIndex = -1;
+            case 1:
+                // KEY.DOWN
+                // is it at the end of the list?
+                newIndex = newIndex === visibleSearchHintOptions.length ? 0 : newIndex;
+                break;
+            case -1:
+                // KEY.UP
+                // is it at the start of the list (or initial value)?
+                newIndex = newIndex < 0 ? visibleSearchHintOptions.length - 1 : newIndex;
+                break;
+            case 0:
+            default:
+                // reset the index (e.g. on blur)
+                newIndex = -1;
         }
 
         setHighlightedSearchHintIndex(newIndex);
@@ -325,7 +327,7 @@ const Search = ({
 
         // Submitting the search bar is a search for what was typed, even from the mentions view. A
         // mention search is rebuilt from its filters and would drop the typed terms.
-        const {error} = await showSearchResults(false) as any;
+        const {error} = (await showSearchResults(false)) as any;
 
         if (!error) {
             handleSearchOnSuccess();
@@ -376,7 +378,7 @@ const Search = ({
             return <></>;
         }
 
-        const helpClass = `search-help-popover${((dropdownFocused || focused) && termsUsed <= 2) ? ' visible' : ''}`;
+        const helpClass = `search-help-popover${(dropdownFocused || focused) && termsUsed <= 2 ? ' visible' : ''}`;
 
         return (
             <Popover
@@ -462,9 +464,7 @@ const Search = ({
                 id='searchbarContainer'
                 className={'search-bar-container--global'}
             >
-                <div className='sidebar-right__table'>
-                    {renderSearchBar()}
-                </div>
+                <div className='sidebar-right__table'>{renderSearchBar()}</div>
             </div>
         );
     }
@@ -473,9 +473,7 @@ const Search = ({
         <div className='sidebar--right__content'>
             {!hideMobileSearchBarInRHS && (
                 <div className='search-bar__container channel-header alt'>
-                    <div className='sidebar-right__table'>
-                        {renderSearchBar()}
-                    </div>
+                    <div className='sidebar-right__table'>{renderSearchBar()}</div>
                 </div>
             )}
             {searchVisible ? (
@@ -497,7 +495,9 @@ const Search = ({
                     searchType={searchType || 'messages'}
                     crossTeamSearchEnabled={crossTeamSearchEnabled}
                 />
-            ) : children}
+            ) : (
+                children
+            )}
         </div>
     );
 };

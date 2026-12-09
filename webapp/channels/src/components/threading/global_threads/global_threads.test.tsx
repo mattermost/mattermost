@@ -40,12 +40,14 @@ describe('components/threading/global_threads', () => {
 
     const channel = TestHelper.getChannelMock({id: 'channel1'});
 
-    const rhsComponents: RightHandSidebarComponent[] = [{
-        id: rhsComponentId,
-        pluginId,
-        component: () => null,
-        title: 'Test Plugin',
-    }];
+    const rhsComponents: RightHandSidebarComponent[] = [
+        {
+            id: rhsComponentId,
+            pluginId,
+            component: () => null,
+            title: 'Test Plugin',
+        },
+    ];
 
     const baseState = {
         entities: {
@@ -102,7 +104,7 @@ describe('components/threading/global_threads', () => {
     const renderGlobalThreads = async (rhsState: string, children?: React.ReactNode) => {
         const rendered = renderWithContext(
             <>
-                <GlobalThreads/>
+                <GlobalThreads />
                 {children}
             </>,
             stateWithRhsState(rhsState),
@@ -121,30 +123,25 @@ describe('components/threading/global_threads', () => {
         expect(getCurrentChannelId(store.getState())).toBe('');
     });
 
-    test.each([
-        RHSStates.PLUGIN,
-        RHSStates.MENTION,
-        RHSStates.SEARCH,
-        RHSStates.FLAG,
-    ])('should leave the RHS open on mount when it shows %s', async (rhsState) => {
-        await renderGlobalThreads(rhsState);
+    test.each([RHSStates.PLUGIN, RHSStates.MENTION, RHSStates.SEARCH, RHSStates.FLAG])(
+        'should leave the RHS open on mount when it shows %s',
+        async (rhsState) => {
+            await renderGlobalThreads(rhsState);
 
-        expect(store.getState().views.rhsSuppressed).toBe(false);
-        expect(getIsRhsOpen(store.getState())).toBe(true);
-    });
+            expect(store.getState().views.rhsSuppressed).toBe(false);
+            expect(getIsRhsOpen(store.getState())).toBe(true);
+        },
+    );
 
-    test.each([
-        RHSStates.PIN,
-        RHSStates.CHANNEL_INFO,
-        RHSStates.CHANNEL_FILES,
-        RHSStates.CHANNEL_MEMBERS,
-        RHSStates.EDIT_HISTORY,
-    ])('should suppress the RHS on mount when it shows %s', async (rhsState) => {
-        await renderGlobalThreads(rhsState);
+    test.each([RHSStates.PIN, RHSStates.CHANNEL_INFO, RHSStates.CHANNEL_FILES, RHSStates.CHANNEL_MEMBERS, RHSStates.EDIT_HISTORY])(
+        'should suppress the RHS on mount when it shows %s',
+        async (rhsState) => {
+            await renderGlobalThreads(rhsState);
 
-        expect(store.getState().views.rhsSuppressed).toBe(true);
-        expect(getIsRhsOpen(store.getState())).toBe(false);
-    });
+            expect(store.getState().views.rhsSuppressed).toBe(true);
+            expect(getIsRhsOpen(store.getState())).toBe(false);
+        },
+    );
 
     test('should unsuppress the RHS when navigating away', async () => {
         const {unmount} = await renderGlobalThreads(RHSStates.PIN);
@@ -160,16 +157,13 @@ describe('components/threading/global_threads', () => {
         const channelHeaderButton: ChannelHeaderButtonAction = {
             id: 'the_channel_header_button_id',
             pluginId,
-            icon: <i className='icon icon-test'/>,
+            icon: <i className='icon icon-test' />,
             dropdownText: 'Test Plugin',
             tooltipText: 'Test Plugin',
             action: () => store.dispatch(toggleRHSPlugin(rhsComponentId)),
         };
 
-        await renderGlobalThreads(
-            RHSStates.PIN,
-            <AppBarPluginComponent component={channelHeaderButton}/>,
-        );
+        await renderGlobalThreads(RHSStates.PIN, <AppBarPluginComponent component={channelHeaderButton} />);
 
         expect(getIsRhsOpen(store.getState())).toBe(false);
 
@@ -212,7 +206,7 @@ describe('components/threading/global_threads', () => {
         };
 
         test('should refetch unread threads when the unread count changes while the list is empty', async () => {
-            store = renderWithContext(<GlobalThreads/>, unreadsState).store;
+            store = renderWithContext(<GlobalThreads />, unreadsState).store;
             await runPostRenderAct();
 
             jest.mocked(getThreadsForCurrentTeam).mockClear();
@@ -224,7 +218,7 @@ describe('components/threading/global_threads', () => {
         });
 
         test('should not link to an undefined thread when no unread threads are loaded', async () => {
-            store = renderWithContext(<GlobalThreads/>, unreadsState).store;
+            store = renderWithContext(<GlobalThreads />, unreadsState).store;
             await runPostRenderAct();
 
             receiveUnreadCount(1);
@@ -236,9 +230,10 @@ describe('components/threading/global_threads', () => {
         test('should keep loading until the latest fetch finishes', async () => {
             const resolvers: Array<() => void> = [];
             const defaultImplementation = jest.mocked(getThreadsForCurrentTeam).getMockImplementation();
-            const deferredFetch = () => new Promise<void>((resolve) => {
-                resolvers.push(resolve);
-            });
+            const deferredFetch = () =>
+                new Promise<void>((resolve) => {
+                    resolvers.push(resolve);
+                });
             jest.mocked(getThreadsForCurrentTeam).mockImplementation(() => deferredFetch as unknown as ReturnType<typeof getThreadsForCurrentTeam>);
 
             const emptyState = {
@@ -253,7 +248,7 @@ describe('components/threading/global_threads', () => {
                 },
             };
 
-            store = renderWithContext(<GlobalThreads/>, emptyState).store;
+            store = renderWithContext(<GlobalThreads />, emptyState).store;
             await runPostRenderAct();
             const initialFetchCount = resolvers.length;
 

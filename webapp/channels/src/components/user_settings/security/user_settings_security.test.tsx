@@ -17,8 +17,8 @@ jest.mock('utils/password', () => {
     return {...original, isValidPassword: () => ({valid: true})};
 });
 
-jest.mock('./mfa_section', () => () => <div data-testid='mfa-section'/>);
-jest.mock('./user_access_token_section', () => () => <div data-testid='tokens-section'/>);
+jest.mock('./mfa_section', () => () => <div data-testid='mfa-section' />);
+jest.mock('./user_access_token_section', () => () => <div data-testid='tokens-section' />);
 
 describe('components/user_settings/display/UserSettingsDisplay', () => {
     const user = {
@@ -57,7 +57,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
     test('componentDidMount() should have called getAuthorizedOAuthApps', () => {
         const props = {...requiredProps, enableOAuthServiceProvider: true};
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         expect(requiredProps.actions.getAuthorizedOAuthApps).toHaveBeenCalled();
     });
@@ -72,7 +72,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'apps',
         };
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('app1')).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'apps',
         };
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('error')).toBeInTheDocument();
@@ -102,7 +102,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'password',
         };
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         // Save button is disabled because fields are empty (isValid is false)
         const saveButton = screen.getByText('Save');
@@ -119,7 +119,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'password',
         };
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         const password = 'psw';
 
@@ -132,11 +132,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         await waitFor(() => {
             expect(updateUserPassword).toHaveBeenCalled();
         });
-        expect(updateUserPassword).toHaveBeenCalledWith(
-            user.id,
-            'currentPassword',
-            password,
-        );
+        expect(updateUserPassword).toHaveBeenCalledWith(user.id, 'currentPassword', password);
 
         expect(requiredProps.updateSection).toHaveBeenCalled();
         expect(requiredProps.updateSection).toHaveBeenCalledWith('');
@@ -153,7 +149,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'apps',
         };
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Deauthorize')).toBeInTheDocument();
@@ -162,14 +158,15 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
         await userEvent.click(screen.getByText('Deauthorize'));
 
         expect(requiredProps.actions.deauthorizeOAuthApp).toHaveBeenCalled();
-        expect(requiredProps.actions.deauthorizeOAuthApp).toHaveBeenCalledWith(
-            appId,
-        );
+        expect(requiredProps.actions.deauthorizeOAuthApp).toHaveBeenCalledWith(appId);
     });
 
     test('deauthorizeApp() should have updated state.authorizedApps', async () => {
         const appId = 'appId';
-        const apps = [{id: appId, name: 'App1', homepage: 'http://test.com', description: '', icon_url: ''}, {id: '2', name: 'App2', homepage: 'http://test2.com', description: '', icon_url: ''}] as OAuthApp[];
+        const apps = [
+            {id: appId, name: 'App1', homepage: 'http://test.com', description: '', icon_url: ''},
+            {id: '2', name: 'App2', homepage: 'http://test2.com', description: '', icon_url: ''},
+        ] as OAuthApp[];
         const deauthorizeOAuthApp = jest.fn().mockResolvedValue({data: true});
         const getAuthorizedOAuthApps = jest.fn().mockResolvedValue({data: apps});
         const props = {
@@ -179,7 +176,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'apps',
         };
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getAllByText('Deauthorize')).toHaveLength(2);
@@ -206,7 +203,7 @@ describe('components/user_settings/display/UserSettingsDisplay', () => {
             activeSection: 'apps',
         };
 
-        renderWithContext(<SecurityTab {...props}/>);
+        renderWithContext(<SecurityTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Deauthorize')).toBeInTheDocument();

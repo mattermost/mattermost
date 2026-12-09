@@ -26,7 +26,6 @@ import './post_attributes_chips.scss';
 import './post_attributes_composer.scss';
 
 type Props = {
-
     // The chips to draw and what the `+ Add` control offers. Both
     // come from the editor's one `useComposerAttributes` call, shared with the
     // `+` in the action row.
@@ -61,7 +60,11 @@ export default function PostAttributesComposer({chips, addable, justAdded, onAdd
         <div
             className='PostAttributesChips PostAttributesComposer'
             role='group'
-            aria-label={formatMessage({id: 'post_attributes.composer.group', defaultMessage: 'Attached post attributes', description: 'Accessible label of the row of attribute chips above the message box in the composer.'})}
+            aria-label={formatMessage({
+                id: 'post_attributes.composer.group',
+                defaultMessage: 'Attached post attributes',
+                description: 'Accessible label of the row of attribute chips above the message box in the composer.',
+            })}
             data-testid='post-attributes-composer'
         >
             {chips.map(({field, value}) => (
@@ -76,9 +79,9 @@ export default function PostAttributesComposer({chips, addable, justAdded, onAdd
             ))}
 
             {/*
-              * Omitted rather than disabled when there is nothing left to
-              * offer, the same rule the modal's own picker follows.
-              */}
+             * Omitted rather than disabled when there is nothing left to
+             * offer, the same rule the modal's own picker follows.
+             */}
             {addable.length > 0 && (
                 <PostAttributesFieldPicker
                     id={`postAttributesAdd-${addId}`}
@@ -136,12 +139,22 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
     let ariaLabel: string | undefined;
     if (optionLabels.length > 0) {
         ariaLabel = formatMessage(
-            {id: 'post_attributes.composer.chip', defaultMessage: '{field}: {value}', description: 'Accessible name of an attribute chip in the message composer, read by screen readers. {field} is the attribute\'s name; {value} is the selected option or options.'},
+            {
+                id: 'post_attributes.composer.chip',
+                defaultMessage: '{field}: {value}',
+                description:
+                    "Accessible name of an attribute chip in the message composer, read by screen readers. {field} is the attribute's name; {value} is the selected option or options.",
+            },
             {field: label, value: formatList(optionLabels)},
         );
     } else if (isOptionType) {
         ariaLabel = formatMessage(
-            {id: 'post_attributes.composer.chip.pending', defaultMessage: 'Select value for {field}', description: 'Accessible name of an attribute chip in the message composer that has no value yet; activating it opens the list of values. {field} is the attribute\'s name.'},
+            {
+                id: 'post_attributes.composer.chip.pending',
+                defaultMessage: 'Select value for {field}',
+                description:
+                    "Accessible name of an attribute chip in the message composer that has no value yet; activating it opens the list of values. {field} is the attribute's name.",
+            },
             {field: label},
         );
     }
@@ -168,7 +181,11 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
         wasEditing.current = false;
     }, [editing, isOptionType, hasValue, field.id, onRemove]);
     const removeLabel = formatMessage(
-        {id: 'post_attributes.composer.remove', defaultMessage: 'Remove {attribute}', description: 'Accessible label of the × button on an attribute chip in the message composer; {attribute} is the attribute\'s name. Verb.'},
+        {
+            id: 'post_attributes.composer.remove',
+            defaultMessage: 'Remove {attribute}',
+            description: "Accessible label of the × button on an attribute chip in the message composer; {attribute} is the attribute's name. Verb.",
+        },
         {attribute: label},
     );
 
@@ -201,7 +218,9 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
                                     interactive={false}
                                 />
                             </>
-                        ) : pendingLabel}
+                        ) : (
+                            pendingLabel
+                        )}
                     </button>
                 </WithTooltip>
             ) : (
@@ -242,7 +261,7 @@ function PostAttributesComposerChip({field, value, autoOpen, onChange, onRemove}
                         padding='compact'
                         className='PostAttributesComposerChip__remove'
                         data-testid={`post-attribute-remove-${field.name}`}
-                        icon={<Icon glyph={<CloseCircleIcon/>}/>}
+                        icon={<Icon glyph={<CloseCircleIcon />} />}
 
                         // Named after the attribute, so a row of chips does not
                         // hand a screen reader several buttons called "Remove".

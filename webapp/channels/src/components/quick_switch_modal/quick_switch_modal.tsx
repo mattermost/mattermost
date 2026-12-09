@@ -203,11 +203,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
             );
         }
 
-        const modalHeaderText = (
-            <div className='channel-switcher__header'>
-                {header}
-            </div>
-        );
+        const modalHeaderText = <div className='channel-switcher__header'>{header}</div>;
 
         const modalSubheaderText = (
             <div
@@ -233,7 +229,7 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                 compassDesign={true}
             >
                 <div className='channel-switcher__suggestion-box'>
-                    <i className='icon icon-magnify icon-16'/>
+                    <i className='icon icon-magnify icon-16' />
                     <SuggestionBox
                         // eslint-disable-next-line @typescript-eslint/ban-ts-comment
                         // @ts-ignore
@@ -255,17 +251,12 @@ export class QuickSwitchModal extends React.PureComponent<Props, State> {
                         forceSuggestionsWhenBlur={true}
                         shouldSearchCompleteText={true}
                     />
-                    {
-                        !this.state.shouldShowLoadingSpinner &&
-                        !this.state.hasSuggestions &&
-                        this.state.text &&
-                        (
-                            <NoResultsIndicator
-                                variant={NoResultsVariant.ChannelSearch}
-                                titleValues={{channelName: `${this.state.pretext}`}}
-                            />
-                        )
-                    }
+                    {!this.state.shouldShowLoadingSpinner && !this.state.hasSuggestions && this.state.text && (
+                        <NoResultsIndicator
+                            variant={NoResultsVariant.ChannelSearch}
+                            titleValues={{channelName: `${this.state.pretext}`}}
+                        />
+                    )}
                 </div>
             </GenericModal>
         );

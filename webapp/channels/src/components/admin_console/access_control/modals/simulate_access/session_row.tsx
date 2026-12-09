@@ -24,10 +24,7 @@ type Props = {
  * open and the simulator returned a `sessions[]` list for that user.
  */
 export default function SessionRow({session, actions}: Props): JSX.Element {
-    const aggregate = useMemo(
-        () => aggregateDecisions(actions, session.decisions, false),
-        [actions, session.decisions],
-    );
+    const aggregate = useMemo(() => aggregateDecisions(actions, session.decisions, false), [actions, session.decisions]);
 
     const meta: string[] = [];
     if (session.device) {
@@ -109,17 +106,17 @@ export default function SessionRow({session, actions}: Props): JSX.Element {
                     <span
                         className='SimulateAccessModal__sessionDot'
                         aria-hidden='true'
-                    >{'—'}</span>
+                    >
+                        {'—'}
+                    </span>
                     <div>
                         <div className='SimulateAccessModal__sessionDevice'>{meta.join(' · ') || '—'}</div>
-                        <div className='SimulateAccessModal__sessionLastActive'>
-                            {lastActive}
-                        </div>
+                        <div className='SimulateAccessModal__sessionLastActive'>{lastActive}</div>
                     </div>
                 </div>
             </td>
             <td colSpan={2}>
-                <SessionStateChip state={aggregate}/>
+                <SessionStateChip state={aggregate} />
             </td>
         </tr>
     );

@@ -19,28 +19,28 @@ function makeProps(overrides = {}) {
 
 describe('LevelNameCell', () => {
     test('renders input with initial value', () => {
-        render(<LevelNameCell {...makeProps()}/>);
+        render(<LevelNameCell {...makeProps()} />);
         expect(screen.getByRole('textbox')).toHaveValue('SECRET');
     });
 
     test('renders input with correct aria-label', () => {
-        render(<LevelNameCell {...makeProps()}/>);
+        render(<LevelNameCell {...makeProps()} />);
         expect(screen.getByRole('textbox', {name: 'Classification level name'})).toBeInTheDocument();
     });
 
     test('input is readOnly when disabled', () => {
-        render(<LevelNameCell {...makeProps({disabled: true})}/>);
+        render(<LevelNameCell {...makeProps({disabled: true})} />);
         expect(screen.getByRole('textbox')).toHaveAttribute('readOnly');
     });
 
     test('input is editable when not disabled', () => {
-        render(<LevelNameCell {...makeProps()}/>);
+        render(<LevelNameCell {...makeProps()} />);
         expect(screen.getByRole('textbox')).not.toHaveAttribute('readOnly');
     });
 
     test('calls updateLevel with trimmed name on blur when value changed', () => {
         const updateLevel = jest.fn();
-        render(<LevelNameCell {...makeProps({updateLevel})}/>);
+        render(<LevelNameCell {...makeProps({updateLevel})} />);
 
         const input = screen.getByRole('textbox');
         fireEvent.change(input, {target: {value: '  TOP SECRET  '}});
@@ -52,7 +52,7 @@ describe('LevelNameCell', () => {
 
     test('does not call updateLevel on blur when value is unchanged', () => {
         const updateLevel = jest.fn();
-        render(<LevelNameCell {...makeProps({updateLevel})}/>);
+        render(<LevelNameCell {...makeProps({updateLevel})} />);
 
         fireEvent.blur(screen.getByRole('textbox'));
 
@@ -60,17 +60,17 @@ describe('LevelNameCell', () => {
     });
 
     test('reflects local typing before blur', () => {
-        render(<LevelNameCell {...makeProps()}/>);
+        render(<LevelNameCell {...makeProps()} />);
         const input = screen.getByRole('textbox');
         fireEvent.change(input, {target: {value: 'CONFIDENTIAL'}});
         expect(input).toHaveValue('CONFIDENTIAL');
     });
 
     test('syncs to updated external value prop', () => {
-        const {rerender} = render(<LevelNameCell {...makeProps({value: 'SECRET'})}/>);
+        const {rerender} = render(<LevelNameCell {...makeProps({value: 'SECRET'})} />);
         expect(screen.getByRole('textbox')).toHaveValue('SECRET');
 
-        rerender(<LevelNameCell {...makeProps({value: 'TOP SECRET'})}/>);
+        rerender(<LevelNameCell {...makeProps({value: 'TOP SECRET'})} />);
         expect(screen.getByRole('textbox')).toHaveValue('TOP SECRET');
     });
 });

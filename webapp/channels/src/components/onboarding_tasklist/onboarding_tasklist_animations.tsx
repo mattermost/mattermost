@@ -72,10 +72,17 @@ const Animation = styled.div`
 
     &.completed {
         &:before {
-            animation: opacity 800ms ease-in-out, scale 800ms linear;
+            animation:
+                opacity 800ms ease-in-out,
+                scale 800ms linear;
         }
-        .x1, .x2, .x3, .x4 {
-            animation: opacity 900ms ease-in-out, moveUp 900ms linear;
+        .x1,
+        .x2,
+        .x3,
+        .x4 {
+            animation:
+                opacity 900ms ease-in-out,
+                moveUp 900ms linear;
         }
     }
     @keyframes moveUp {
@@ -89,7 +96,7 @@ const Animation = styled.div`
 
     @keyframes opacity {
         0% {
-            opacity:0;
+            opacity: 0;
         }
         50% {
             opacity: 1;
@@ -110,16 +117,15 @@ const Animation = styled.div`
             transform: scale(4);
         }
     }
-
 `;
 
 export const CompletedAnimation = (props: {completed: boolean}) => {
     return (
         <Animation className={props.completed ? 'completed' : ''}>
-            <i className='icon-check-circle x1'/>
-            <i className='icon-check-circle x2'/>
-            <i className='icon-check-circle x3'/>
-            <i className='icon-check-circle x4'/>
+            <i className='icon-check-circle x1' />
+            <i className='icon-check-circle x2' />
+            <i className='icon-check-circle x3' />
+            <i className='icon-check-circle x4' />
         </Animation>
     );
 };

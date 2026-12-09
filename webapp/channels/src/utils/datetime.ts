@@ -57,10 +57,7 @@ export function getDiff(
     return truncateEndpoints ? momentA.startOf(unit).diff(momentB.startOf(unit), unit) : momentA.diff(b, unit, true);
 }
 
-export function getMillisUntilNextDay(
-    from: Date,
-    timeZone: string = new Intl.DateTimeFormat().resolvedOptions().timeZone,
-): number {
+export function getMillisUntilNextDay(from: Date, timeZone: string = new Intl.DateTimeFormat().resolvedOptions().timeZone): number {
     const value = moment.utc(from.getTime());
 
     if (timeZone) {
@@ -75,9 +72,7 @@ export function isSameDay(a: Date, b: Date = new Date()): boolean {
 }
 
 export function isWithinLastWeek(a: Date): boolean {
-    return moment(a).isAfter(
-        moment().subtract(6, 'days').startOf('day'),
-    );
+    return moment(a).isAfter(moment().subtract(6, 'days').startOf('day'));
 }
 
 export function isSameMonth(a: Date, b: Date = new Date()): boolean {

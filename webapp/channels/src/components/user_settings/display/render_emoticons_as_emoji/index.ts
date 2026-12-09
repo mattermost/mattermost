@@ -11,9 +11,12 @@ import RenderEmoticonsAsEmoji from './render_emoticons_as_emoji';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            savePreferences,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                savePreferences,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -11,24 +11,24 @@ function countBlocks(blocks: MmBlock[]): number {
         for (const block of list) {
             count++;
             switch (block.type) {
-            case 'container':
-                walk(block.content);
-                break;
-            case 'column':
-                walk(block.items);
-                break;
-            case 'column_set':
-                for (const col of block.columns) {
-                    count++;
-                    walk(col.items);
-                }
-                break;
-            case 'collapsible':
-                walk(block.header);
-                walk(block.content);
-                break;
-            default:
-                break;
+                case 'container':
+                    walk(block.content);
+                    break;
+                case 'column':
+                    walk(block.items);
+                    break;
+                case 'column_set':
+                    for (const col of block.columns) {
+                        count++;
+                        walk(col.items);
+                    }
+                    break;
+                case 'collapsible':
+                    walk(block.header);
+                    walk(block.content);
+                    break;
+                default:
+                    break;
             }
         }
     };
@@ -44,21 +44,21 @@ function countMarkdownText(blocks: MmBlock[]): number {
                 total += block.text.length;
             }
             switch (block.type) {
-            case 'container':
-                walk(block.content);
-                break;
-            case 'column':
-                walk(block.items);
-                break;
-            case 'column_set':
-                walk(block.columns);
-                break;
-            case 'collapsible':
-                walk(block.header);
-                walk(block.content);
-                break;
-            default:
-                break;
+                case 'container':
+                    walk(block.content);
+                    break;
+                case 'column':
+                    walk(block.items);
+                    break;
+                case 'column_set':
+                    walk(block.columns);
+                    break;
+                case 'collapsible':
+                    walk(block.header);
+                    walk(block.content);
+                    break;
+                default:
+                    break;
             }
         }
     };

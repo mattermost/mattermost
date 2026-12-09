@@ -13,11 +13,7 @@ type Props = {
     onExited: () => void;
 };
 
-function DeleteDraftModal({
-    displayName,
-    onExited,
-    onConfirm,
-}: Props) {
+function DeleteDraftModal({displayName, onExited, onConfirm}: Props) {
     const {formatMessage} = useIntl();
 
     const title = formatMessage({

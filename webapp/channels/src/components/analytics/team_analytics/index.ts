@@ -34,11 +34,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTeams,
-            getProfilesInTeam,
-            setGlobalItem,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTeams,
+                getProfilesInTeam,
+                setGlobalItem,
+            },
+            dispatch,
+        ),
     };
 }
 

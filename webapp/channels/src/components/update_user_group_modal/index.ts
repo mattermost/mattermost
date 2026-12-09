@@ -28,10 +28,13 @@ function makeMapStateToProps(state: GlobalState, props: OwnProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            patchGroup,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                patchGroup,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

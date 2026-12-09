@@ -30,17 +30,26 @@ describe('Actions.Emojis', () => {
     it('createCustomEmoji', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
         const state = store.getState();
 
@@ -52,22 +61,28 @@ describe('Actions.Emojis', () => {
     it('getCustomEmojis', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            get('/emoji').
-            query(true).
-            reply(200, [created]);
+        nock(Client4.getBaseRoute()).get('/emoji').query(true).reply(200, [created]);
 
         await store.dispatch(Actions.getCustomEmojis());
 
@@ -81,20 +96,27 @@ describe('Actions.Emojis', () => {
     it('deleteCustomEmoji', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/emoji/${created.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/emoji/${created.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.deleteCustomEmoji(created.id));
 
@@ -109,26 +131,26 @@ describe('Actions.Emojis', () => {
         fakeUser.id = TestHelper.generateId();
         const junkUserId = TestHelper.generateId();
 
-        const testEmojis = [TestHelper.getCustomEmojiMock({
-            name: TestHelper.generateId(),
-            creator_id: TestHelper.basicUser!.id,
-        }),
-        TestHelper.getCustomEmojiMock({
-            name: TestHelper.generateId(),
-            creator_id: TestHelper.basicUser!.id,
-        }),
-        TestHelper.getCustomEmojiMock({
-            name: TestHelper.generateId(),
-            creator_id: fakeUser.id,
-        }),
-        TestHelper.getCustomEmojiMock({
-            name: TestHelper.generateId(),
-            creator_id: junkUserId,
-        })];
+        const testEmojis = [
+            TestHelper.getCustomEmojiMock({
+                name: TestHelper.generateId(),
+                creator_id: TestHelper.basicUser!.id,
+            }),
+            TestHelper.getCustomEmojiMock({
+                name: TestHelper.generateId(),
+                creator_id: TestHelper.basicUser!.id,
+            }),
+            TestHelper.getCustomEmojiMock({
+                name: TestHelper.generateId(),
+                creator_id: fakeUser.id,
+            }),
+            TestHelper.getCustomEmojiMock({
+                name: TestHelper.generateId(),
+                creator_id: junkUserId,
+            }),
+        ];
 
-        nock(Client4.getUsersRoute()).
-            post('/ids').
-            reply(200, [TestHelper.basicUser, fakeUser]);
+        nock(Client4.getUsersRoute()).post('/ids').reply(200, [TestHelper.basicUser, fakeUser]);
 
         await store.dispatch(Actions.loadProfilesForCustomEmojis(testEmojis));
 
@@ -142,21 +164,28 @@ describe('Actions.Emojis', () => {
     it('searchCustomEmojis', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji/search').
-            reply(200, [created]);
+        nock(Client4.getBaseRoute()).post('/emoji/search').reply(200, [created]);
 
         await store.dispatch(Actions.searchCustomEmojis(created.name, {prefix_only: true}));
 
@@ -170,22 +199,28 @@ describe('Actions.Emojis', () => {
     it('autocompleteCustomEmojis', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            get('/emoji/autocomplete').
-            query(true).
-            reply(200, [created]);
+        nock(Client4.getBaseRoute()).get('/emoji/autocomplete').query(true).reply(200, [created]);
 
         await store.dispatch(Actions.autocompleteCustomEmojis(created.name));
 
@@ -199,21 +234,28 @@ describe('Actions.Emojis', () => {
     it('getCustomEmoji', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/emoji/${created.id}`).
-            reply(200, created);
+        nock(Client4.getBaseRoute()).get(`/emoji/${created.id}`).reply(200, created);
 
         await store.dispatch(Actions.getCustomEmoji(created.id));
 
@@ -227,21 +269,28 @@ describe('Actions.Emojis', () => {
     it('getCustomEmojiByName', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/emoji/name/${created.name}`).
-            reply(200, created);
+        nock(Client4.getBaseRoute()).get(`/emoji/name/${created.name}`).reply(200, created);
 
         await store.dispatch(Actions.getCustomEmojiByName(created.name));
 
@@ -253,9 +302,7 @@ describe('Actions.Emojis', () => {
 
         const missingName = TestHelper.generateId();
 
-        nock(Client4.getBaseRoute()).
-            get(`/emoji/name/${missingName}`).
-            reply(404, {message: 'Not found', status_code: 404});
+        nock(Client4.getBaseRoute()).get(`/emoji/name/${missingName}`).reply(404, {message: 'Not found', status_code: 404});
 
         await store.dispatch(Actions.getCustomEmojiByName(missingName));
 
@@ -267,9 +314,7 @@ describe('Actions.Emojis', () => {
         test('should be able to request a single emoji', async () => {
             const emoji1 = TestHelper.getCustomEmojiMock({name: 'emoji1', id: 'emojiId1'});
 
-            nock(Client4.getBaseRoute()).
-                post('/emoji/names', ['emoji1']).
-                reply(200, [emoji1]);
+            nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1']).reply(200, [emoji1]);
 
             await store.dispatch(Actions.getCustomEmojisByName(['emoji1']));
 
@@ -281,9 +326,7 @@ describe('Actions.Emojis', () => {
             const emoji1 = TestHelper.getCustomEmojiMock({name: 'emoji1', id: 'emojiId1'});
             const emoji2 = TestHelper.getCustomEmojiMock({name: 'emoji2', id: 'emojiId2'});
 
-            nock(Client4.getBaseRoute()).
-                post('/emoji/names', ['emoji1', 'emoji2']).
-                reply(200, [emoji1, emoji2]);
+            nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1', 'emoji2']).reply(200, [emoji1, emoji2]);
 
             await store.dispatch(Actions.getCustomEmojisByName(['emoji1', 'emoji2']));
 
@@ -295,9 +338,7 @@ describe('Actions.Emojis', () => {
         test('should correctly track non-existent emojis', async () => {
             const emoji1 = TestHelper.getCustomEmojiMock({name: 'emoji1', id: 'emojiId1'});
 
-            nock(Client4.getBaseRoute()).
-                post('/emoji/names', ['emoji1', 'emoji2']).
-                reply(200, [emoji1]);
+            nock(Client4.getBaseRoute()).post('/emoji/names', ['emoji1', 'emoji2']).reply(200, [emoji1]);
 
             await store.dispatch(Actions.getCustomEmojisByName(['emoji1', 'emoji2']));
 
@@ -314,15 +355,9 @@ describe('Actions.Emojis', () => {
 
             const names = emojis.map((emoji) => emoji.name);
 
-            nock(Client4.getBaseRoute()).
-                post('/emoji/names', names.slice(0, 200)).
-                reply(200, emojis.slice(0, 200));
-            nock(Client4.getBaseRoute()).
-                post('/emoji/names', names.slice(200, 400)).
-                reply(200, emojis.slice(200, 400));
-            nock(Client4.getBaseRoute()).
-                post('/emoji/names', names.slice(400, 500)).
-                reply(200, emojis.slice(400, 500));
+            nock(Client4.getBaseRoute()).post('/emoji/names', names.slice(0, 200)).reply(200, emojis.slice(0, 200));
+            nock(Client4.getBaseRoute()).post('/emoji/names', names.slice(200, 400)).reply(200, emojis.slice(200, 400));
+            nock(Client4.getBaseRoute()).post('/emoji/names', names.slice(400, 500)).reply(200, emojis.slice(400, 500));
 
             await store.dispatch(Actions.getCustomEmojisByName(names));
 
@@ -337,23 +372,30 @@ describe('Actions.Emojis', () => {
     it('getCustomEmojisInText', async () => {
         const testImageData = fs.createReadStream('src/packages/mattermost-redux/test/assets/images/test.png');
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji').
-            reply(201, {id: TestHelper.generateId(), create_at: 1507918415696, update_at: 1507918415696, delete_at: 0, creator_id: TestHelper.basicUser!.id, name: TestHelper.generateId()});
+        nock(Client4.getBaseRoute()).post('/emoji').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507918415696,
+            update_at: 1507918415696,
+            delete_at: 0,
+            creator_id: TestHelper.basicUser!.id,
+            name: TestHelper.generateId(),
+        });
 
-        const created = (await store.dispatch(Actions.createCustomEmoji(
-            {
-                name: TestHelper.generateId(),
-                creator_id: TestHelper.basicUser!.id,
-            },
-            testImageData,
-        ))).data!;
+        const created = (
+            await store.dispatch(
+                Actions.createCustomEmoji(
+                    {
+                        name: TestHelper.generateId(),
+                        creator_id: TestHelper.basicUser!.id,
+                    },
+                    testImageData,
+                ),
+            )
+        ).data!;
 
         const missingName = TestHelper.generateId();
 
-        nock(Client4.getBaseRoute()).
-            post('/emoji/names', [created.name, missingName]).
-            reply(200, [created]);
+        nock(Client4.getBaseRoute()).post('/emoji/names', [created.name, missingName]).reply(200, [created]);
 
         await store.dispatch(Actions.getCustomEmojisInText(`some text :${created.name}: :${missingName}:`));
 

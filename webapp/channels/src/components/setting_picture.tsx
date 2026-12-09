@@ -224,9 +224,9 @@ export default class SettingPicture extends Component<Props, State> {
                 handler = this.handleSetDefaultSrc;
             }
 
-            const removeAriaLabel = this.props.onRemove ?
-                localizeMessage({id: 'setting_picture.remove', defaultMessage: 'Remove This Icon'}) :
-                localizeMessage({id: 'setting_picture.remove_profile_picture', defaultMessage: 'Remove Profile Picture'});
+            const removeAriaLabel = this.props.onRemove
+                ? localizeMessage({id: 'setting_picture.remove', defaultMessage: 'Remove This Icon'})
+                : localizeMessage({id: 'setting_picture.remove_profile_picture', defaultMessage: 'Remove Profile Picture'});
 
             return (
                 <div className={`${imageContext}-img__container`}>
@@ -246,7 +246,7 @@ export default class SettingPicture extends Component<Props, State> {
                                 size='x-small'
                                 padding='compact'
                                 rounded={true}
-                                icon={<Icon glyph={<CloseIcon/>}/>}
+                                icon={<Icon glyph={<CloseIcon />} />}
                                 onClick={handler}
                                 aria-label={removeAriaLabel}
                             />
@@ -310,7 +310,11 @@ export default class SettingPicture extends Component<Props, State> {
                         emphasis='primary'
                         onClick={this.handleSave}
                         loading={this.props.loadingPicture}
-                        aria-label={this.props.loadingPicture ? localizeMessage({id: 'setting_picture.uploading', defaultMessage: 'Uploading...'}) : localizeMessage({id: 'setting_picture.save', defaultMessage: 'Save'})}
+                        aria-label={
+                            this.props.loadingPicture
+                                ? localizeMessage({id: 'setting_picture.uploading', defaultMessage: 'Uploading...'})
+                                : localizeMessage({id: 'setting_picture.save', defaultMessage: 'Save'})
+                        }
                     >
                         {this.props.loadingPicture ? (
                             <FormattedMessage
@@ -329,9 +333,7 @@ export default class SettingPicture extends Component<Props, State> {
         }
         return (
             <section className='section-max form-horizontal'>
-                <h4 className='col-xs-12 section-title'>
-                    {this.props.title}
-                </h4>
+                <h4 className='col-xs-12 section-title'>{this.props.title}</h4>
                 <div className='col-sm-10 col-sm-offset-2'>
                     <div
                         className='setting-list'
@@ -347,10 +349,8 @@ export default class SettingPicture extends Component<Props, State> {
                         >
                             {this.props.helpText}
                         </div>
-                        <div
-                            className='setting-list-item'
-                        >
-                            <hr/>
+                        <div className='setting-list-item'>
+                            <hr />
                             <FormError
                                 errors={[this.props.clientError, this.props.serverError]}
                                 type={'modal'}

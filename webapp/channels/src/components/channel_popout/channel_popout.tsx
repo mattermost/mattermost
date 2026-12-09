@@ -59,12 +59,12 @@ export default function ChannelPopout() {
     }, [dispatch, channelId]);
 
     if (!team) {
-        return <LoadingScreen/>;
+        return <LoadingScreen />;
     }
 
     return (
         <>
-            {isDesktopApp() && <UnreadsStatusHandler/>}
+            {isDesktopApp() && <UnreadsStatusHandler />}
             <div className={classNames('main-wrapper', 'channel-popout', {'rhs-open': rhsOpen})}>
                 <div
                     id='channel_view'
@@ -73,12 +73,12 @@ export default function ChannelPopout() {
                     <div className='container-fluid channel-view-inner'>
                         <div className='inner-wrap channel__wrap'>
                             <div className='row main'>
-                                <ChannelIdentifierRouter key={postid || 'channel'}/>
+                                <ChannelIdentifierRouter key={postid || 'channel'} />
                             </div>
                         </div>
                     </div>
                 </div>
-                <SidebarRight/>
+                <SidebarRight />
             </div>
         </>
     );

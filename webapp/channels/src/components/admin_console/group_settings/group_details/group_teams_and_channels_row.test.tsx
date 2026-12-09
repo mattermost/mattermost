@@ -11,9 +11,7 @@ describe('components/admin_console/group_settings/group_details/GroupTeamsAndCha
     const renderInTable = (ui: React.ReactElement<any>) => {
         return renderWithContext(
             <table>
-                <tbody>
-                    {ui}
-                </tbody>
+                <tbody>{ui}</tbody>
             </table>,
         );
     };
@@ -61,9 +59,6 @@ describe('components/admin_console/group_settings/group_details/GroupTeamsAndCha
         const confirmButton = screen.getByText('Yes, Remove');
         await userEvent.click(confirmButton);
 
-        expect(onRemoveItem).toHaveBeenCalledWith(
-            'xxxxxxxxxxxxxxxxxxxxxxxxxx',
-            'public-team',
-        );
+        expect(onRemoveItem).toHaveBeenCalledWith('xxxxxxxxxxxxxxxxxxxxxxxxxx', 'public-team');
     });
 });

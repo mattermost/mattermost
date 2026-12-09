@@ -83,16 +83,7 @@ export class UnreadsStatusHandlerClass extends React.PureComponent<Props> {
     };
 
     updateTitle = () => {
-        const {
-            siteName,
-            currentChannel,
-            currentTeam,
-            currentTeammate,
-            unreadStatus,
-            inGlobalThreads,
-            inDrafts,
-            inScheduledPosts,
-        } = this.props;
+        const {siteName, currentChannel, currentTeam, currentTeammate, unreadStatus, inGlobalThreads, inDrafts, inScheduledPosts} = this.props;
         const {formatMessage} = this.props.intl;
 
         const currentSiteName = siteName || '';
@@ -111,34 +102,46 @@ export class UnreadsStatusHandlerClass extends React.PureComponent<Props> {
             }
             document.title = `${mentionTitle}${unreadTitle}${currentChannelName} - ${currentTeam.display_name} ${currentSiteName}`;
         } else if (currentTeam && inGlobalThreads) {
-            document.title = formatMessage({
-                id: 'globalThreads.title',
-                defaultMessage: '{prefix}Threads - {displayName} {siteName}',
-            }, {
-                prefix: `${mentionTitle}${unreadTitle}`,
-                displayName: currentTeam.display_name,
-                siteName: currentSiteName,
-            });
+            document.title = formatMessage(
+                {
+                    id: 'globalThreads.title',
+                    defaultMessage: '{prefix}Threads - {displayName} {siteName}',
+                },
+                {
+                    prefix: `${mentionTitle}${unreadTitle}`,
+                    displayName: currentTeam.display_name,
+                    siteName: currentSiteName,
+                },
+            );
         } else if (currentTeam && inDrafts) {
-            document.title = formatMessage({
-                id: 'drafts.title',
-                defaultMessage: '{prefix}Drafts - {displayName} {siteName}',
-            }, {
-                prefix: `${mentionTitle}${unreadTitle}`,
-                displayName: currentTeam.display_name,
-                siteName: currentSiteName,
-            });
+            document.title = formatMessage(
+                {
+                    id: 'drafts.title',
+                    defaultMessage: '{prefix}Drafts - {displayName} {siteName}',
+                },
+                {
+                    prefix: `${mentionTitle}${unreadTitle}`,
+                    displayName: currentTeam.display_name,
+                    siteName: currentSiteName,
+                },
+            );
         } else if (currentTeam && inScheduledPosts) {
-            document.title = formatMessage({
-                id: 'scheduledPosts.title',
-                defaultMessage: '{prefix}Scheduled - {displayName} {siteName}',
-            }, {
-                prefix: `${mentionTitle}${unreadTitle}`,
-                displayName: currentTeam.display_name,
-                siteName: currentSiteName,
-            });
+            document.title = formatMessage(
+                {
+                    id: 'scheduledPosts.title',
+                    defaultMessage: '{prefix}Scheduled - {displayName} {siteName}',
+                },
+                {
+                    prefix: `${mentionTitle}${unreadTitle}`,
+                    displayName: currentTeam.display_name,
+                    siteName: currentSiteName,
+                },
+            );
         } else {
-            document.title = formatMessage({id: 'sidebar.team_select', defaultMessage: '{siteName} - Join a team'}, {siteName: currentSiteName || 'Mattermost'});
+            document.title = formatMessage(
+                {id: 'sidebar.team_select', defaultMessage: '{siteName} - Join a team'},
+                {siteName: currentSiteName || 'Mattermost'},
+            );
         }
     };
 
@@ -161,29 +164,29 @@ export class UnreadsStatusHandlerClass extends React.PureComponent<Props> {
         const getFavicon = (url: string): string => ensureString(url);
 
         switch (badgeStatus) {
-        case BadgeStatus.Mention: {
-            link16x16!.href = getFavicon(faviconMention16x16);
-            link24x24!.href = getFavicon(faviconMention24x24);
-            link32x32!.href = getFavicon(faviconMention32x32);
-            link64x64!.href = getFavicon(faviconMention64x64);
-            link96x96!.href = getFavicon(faviconMention96x96);
-            break;
-        }
-        case BadgeStatus.Unread: {
-            link16x16!.href = getFavicon(faviconUnread16x16);
-            link24x24!.href = getFavicon(faviconUnread24x24);
-            link32x32!.href = getFavicon(faviconUnread32x32);
-            link64x64!.href = getFavicon(faviconUnread64x64);
-            link96x96!.href = getFavicon(faviconUnread96x96);
-            break;
-        }
-        default: {
-            link16x16!.href = getFavicon(faviconDefault16x16);
-            link24x24!.href = getFavicon(faviconDefault24x24);
-            link32x32!.href = getFavicon(faviconDefault32x32);
-            link64x64!.href = getFavicon(faviconDefault64x64);
-            link96x96!.href = getFavicon(faviconDefault96x96);
-        }
+            case BadgeStatus.Mention: {
+                link16x16!.href = getFavicon(faviconMention16x16);
+                link24x24!.href = getFavicon(faviconMention24x24);
+                link32x32!.href = getFavicon(faviconMention32x32);
+                link64x64!.href = getFavicon(faviconMention64x64);
+                link96x96!.href = getFavicon(faviconMention96x96);
+                break;
+            }
+            case BadgeStatus.Unread: {
+                link16x16!.href = getFavicon(faviconUnread16x16);
+                link24x24!.href = getFavicon(faviconUnread24x24);
+                link32x32!.href = getFavicon(faviconUnread32x32);
+                link64x64!.href = getFavicon(faviconUnread64x64);
+                link96x96!.href = getFavicon(faviconUnread96x96);
+                break;
+            }
+            default: {
+                link16x16!.href = getFavicon(faviconDefault16x16);
+                link24x24!.href = getFavicon(faviconDefault24x24);
+                link32x32!.href = getFavicon(faviconDefault32x32);
+                link64x64!.href = getFavicon(faviconDefault64x64);
+                link96x96!.href = getFavicon(faviconDefault96x96);
+            }
         }
     };
 

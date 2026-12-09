@@ -19,41 +19,41 @@ const editingPostDefaultState: ViewsState['posts']['editingPost'] = {
 
 function editingPost(state: ViewsState['posts']['editingPost'] = editingPostDefaultState, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.TOGGLE_EDITING_POST: {
-        if (action.data.show) {
-            return {
-                ...state,
-                ...action.data,
-            };
-        }
+        case ActionTypes.TOGGLE_EDITING_POST: {
+            if (action.data.show) {
+                return {
+                    ...state,
+                    ...action.data,
+                };
+            }
 
-        return editingPostDefaultState;
-    }
-    case UserTypes.LOGOUT_SUCCESS:
-        return editingPostDefaultState;
-    default:
-        return state;
+            return editingPostDefaultState;
+        }
+        case UserTypes.LOGOUT_SUCCESS:
+            return editingPostDefaultState;
+        default:
+            return state;
     }
 }
 
 function menuActions(state: {[postId: string]: {[actionId: string]: {text: string; value: string}}} = {}, action: MMAction) {
     switch (action.type) {
-    case ActionTypes.SELECT_ATTACHMENT_MENU_ACTION: {
-        const nextState = {...state};
-        if (nextState[action.data.postId]) {
-            nextState[action.data.postId] = {
-                ...nextState[action.data.postId],
-                ...action.data.actions,
-            };
-        } else {
-            nextState[action.data.postId] = action.data.actions;
+        case ActionTypes.SELECT_ATTACHMENT_MENU_ACTION: {
+            const nextState = {...state};
+            if (nextState[action.data.postId]) {
+                nextState[action.data.postId] = {
+                    ...nextState[action.data.postId],
+                    ...action.data.actions,
+                };
+            } else {
+                nextState[action.data.postId] = action.data.actions;
+            }
+            return nextState;
         }
-        return nextState;
-    }
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 

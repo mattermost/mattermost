@@ -88,7 +88,7 @@ describe('components/widgets/settings/TextSetting', () => {
             );
         }
 
-        render(<StatefulNumberSetting/>);
+        render(<StatefulNumberSetting />);
 
         const input = screen.getByTestId('number.idnumber');
         await userEvent.clear(input);

@@ -6,7 +6,17 @@ import {batchActions} from 'redux-batched-actions';
 
 import type {AccessControlAttributes} from '@mattermost/types/access_control';
 import type {ServerError} from '@mattermost/types/errors';
-import type {Team, TeamMembership, TeamMemberWithError, GetTeamMembersOpts, TeamsWithCount, TeamSearchOpts, NotPagedTeamSearchOpts, PagedTeamSearchOpts, MemberInviteProfile} from '@mattermost/types/teams';
+import type {
+    Team,
+    TeamMembership,
+    TeamMemberWithError,
+    GetTeamMembersOpts,
+    TeamsWithCount,
+    TeamSearchOpts,
+    NotPagedTeamSearchOpts,
+    PagedTeamSearchOpts,
+    MemberInviteProfile,
+} from '@mattermost/types/teams';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {ChannelTypes, TeamTypes, UserTypes} from 'mattermost-redux/action_types';
@@ -27,11 +37,7 @@ import {handleAllMarkedRead} from './threads';
 
 async function getProfilesAndStatusesForMembers(userIds: string[], dispatch: DispatchFunc, getState: GetStateFunc) {
     const state = getState();
-    const {
-        currentUserId,
-        profiles,
-        statuses,
-    } = state.entities.users;
+    const {currentUserId, profiles, statuses} = state.entities.users;
     const enabledUserStatuses = getIsUserStatusesConfigEnabled(state);
 
     const profilesToLoad: string[] = [];
@@ -59,7 +65,7 @@ async function getProfilesAndStatusesForMembers(userIds: string[], dispatch: Dis
 }
 
 export function selectTeam(team: Team | Team['id']) {
-    const teamId = (typeof team === 'string') ? team : team.id;
+    const teamId = typeof team === 'string' ? team : team.id;
     return {
         type: TeamTypes.SELECT_TEAM,
         data: teamId,
@@ -84,12 +90,10 @@ export function getMyTeamUnreads(collapsedThreads: boolean): ActionFuncAsync {
             return {error};
         }
 
-        dispatch(
-            {
-                type: TeamTypes.RECEIVED_MY_TEAM_UNREADS,
-                data: unreads,
-            },
-        );
+        dispatch({
+            type: TeamTypes.RECEIVED_MY_TEAM_UNREADS,
+            data: unreads,
+        });
 
         return {data: unreads};
     };
@@ -99,9 +103,7 @@ export function getTeam(teamId: string) {
     return bindClientFunc({
         clientFunc: Client4.getTeam,
         onSuccess: TeamTypes.RECEIVED_TEAM,
-        params: [
-            teamId,
-        ],
+        params: [teamId],
     });
 }
 
@@ -109,13 +111,17 @@ export function getTeamByName(teamName: string) {
     return bindClientFunc({
         clientFunc: Client4.getTeamByName,
         onSuccess: TeamTypes.RECEIVED_TEAM,
-        params: [
-            teamName,
-        ],
+        params: [teamName],
     });
 }
 
-export function getTeams(page = 0, perPage: number = General.TEAMS_CHUNK_SIZE, includeTotalCount = false, excludePolicyConstrained = false, forDirectory = false): ActionFuncAsync {
+export function getTeams(
+    page = 0,
+    perPage: number = General.TEAMS_CHUNK_SIZE,
+    includeTotalCount = false,
+    excludePolicyConstrained = false,
+    forDirectory = false,
+): ActionFuncAsync {
     return async (dispatch, getState) => {
         let data;
 
@@ -178,15 +184,17 @@ export function searchTeams(term: string, opts: TeamSearchOpts = {}): ActionFunc
             teams = response.teams;
         }
 
-        dispatch(batchActions([
-            {
-                type: TeamTypes.RECEIVED_TEAMS_LIST,
-                data: teams,
-            },
-            {
-                type: TeamTypes.GET_TEAMS_SUCCESS,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: TeamTypes.RECEIVED_TEAMS_LIST,
+                    data: teams,
+                },
+                {
+                    type: TeamTypes.GET_TEAMS_SUCCESS,
+                },
+            ]),
+        );
 
         return {data: response};
     };
@@ -212,20 +220,22 @@ export function createTeam(team: Team): ActionFuncAsync<Team> {
             mention_count: 0,
         };
 
-        dispatch(batchActions([
-            {
-                type: TeamTypes.CREATED_TEAM,
-                data: created,
-            },
-            {
-                type: TeamTypes.RECEIVED_MY_TEAM_MEMBER,
-                data: member,
-            },
-            {
-                type: TeamTypes.SELECT_TEAM,
-                data: created.id,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: TeamTypes.CREATED_TEAM,
+                    data: created,
+                },
+                {
+                    type: TeamTypes.RECEIVED_MY_TEAM_MEMBER,
+                    data: member,
+                },
+                {
+                    type: TeamTypes.SELECT_TEAM,
+                    data: created.id,
+                },
+            ]),
+        );
         dispatch(loadRolesIfNeeded(member.roles.split(' ')));
 
         return {data: created};
@@ -243,21 +253,17 @@ export function deleteTeam(teamId: string): ActionFuncAsync {
         }
 
         const entities = getState().entities;
-        const {
-            currentTeamId,
-        } = entities.teams;
+        const {currentTeamId} = entities.teams;
         const actions: AnyAction[] = [];
         if (teamId === currentTeamId) {
             EventEmitter.emit('leave_team');
             actions.push({type: ChannelTypes.SELECT_CHANNEL, data: ''});
         }
 
-        actions.push(
-            {
-                type: TeamTypes.RECEIVED_TEAM_DELETED,
-                data: {id: teamId},
-            },
-        );
+        actions.push({
+            type: TeamTypes.RECEIVED_TEAM_DELETED,
+            data: {id: teamId},
+        });
 
         dispatch(batchActions(actions));
 
@@ -289,9 +295,7 @@ export function updateTeam(team: Team) {
     return bindClientFunc({
         clientFunc: Client4.updateTeam,
         onSuccess: TeamTypes.UPDATED_TEAM,
-        params: [
-            team,
-        ],
+        params: [team],
     });
 }
 
@@ -299,9 +303,7 @@ export function patchTeam(team: Partial<Team> & {id: string}) {
     return bindClientFunc({
         clientFunc: Client4.patchTeam,
         onSuccess: TeamTypes.PATCHED_TEAM,
-        params: [
-            team,
-        ],
+        params: [team],
     });
 }
 
@@ -309,10 +311,7 @@ export function updateTeamPrivacy(teamId: string, privacy: string) {
     return bindClientFunc({
         clientFunc: Client4.updateTeamPrivacy,
         onSuccess: TeamTypes.PATCHED_TEAM,
-        params: [
-            teamId,
-            privacy,
-        ],
+        params: [teamId, privacy],
     });
 }
 
@@ -320,9 +319,7 @@ export function regenerateTeamInviteId(teamId: string) {
     return bindClientFunc({
         clientFunc: Client4.regenerateTeamInviteId,
         onSuccess: TeamTypes.REGENERATED_TEAM_INVITE_ID,
-        params: [
-            teamId,
-        ],
+        params: [teamId],
     });
 }
 
@@ -372,12 +369,7 @@ export function getTeamMembers(teamId: string, page = 0, perPage: number = Gener
         onRequest: TeamTypes.GET_TEAM_MEMBERS_REQUEST,
         onSuccess: [TeamTypes.RECEIVED_MEMBERS_IN_TEAM, TeamTypes.GET_TEAM_MEMBERS_SUCCESS],
         onFailure: TeamTypes.GET_TEAM_MEMBERS_FAILURE,
-        params: [
-            teamId,
-            page,
-            perPage,
-            options,
-        ],
+        params: [teamId, page, perPage, options],
     });
 }
 
@@ -435,9 +427,7 @@ export function getTeamsForUser(userId: string) {
         onRequest: TeamTypes.GET_TEAMS_REQUEST,
         onSuccess: [TeamTypes.RECEIVED_TEAMS_LIST, TeamTypes.GET_TEAMS_SUCCESS],
         onFailure: TeamTypes.GET_TEAMS_FAILURE,
-        params: [
-            userId,
-        ],
+        params: [userId],
     });
 }
 
@@ -445,9 +435,7 @@ export function getTeamMembersForUser(userId: string) {
     return bindClientFunc({
         clientFunc: Client4.getTeamMembersForUser,
         onSuccess: TeamTypes.RECEIVED_TEAM_MEMBERS,
-        params: [
-            userId,
-        ],
+        params: [userId],
     });
 }
 
@@ -455,9 +443,7 @@ export function getTeamStats(teamId: string) {
     return bindClientFunc({
         clientFunc: Client4.getTeamStats,
         onSuccess: TeamTypes.RECEIVED_TEAM_STATS,
-        params: [
-            teamId,
-        ],
+        params: [teamId],
     });
 }
 
@@ -467,10 +453,7 @@ export function addUserToTeamFromInvite(token: string, inviteId: string) {
         onRequest: TeamTypes.ADD_TO_TEAM_FROM_INVITE_REQUEST,
         onSuccess: TeamTypes.ADD_TO_TEAM_FROM_INVITE_SUCCESS,
         onFailure: TeamTypes.ADD_TO_TEAM_FROM_INVITE_FAILURE,
-        params: [
-            token,
-            inviteId,
-        ],
+        params: [token, inviteId],
     });
 }
 
@@ -485,16 +468,18 @@ export function addUserToTeam(teamId: string, userId: string): ActionFuncAsync<T
             return {error: error as ServerError};
         }
 
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILE_IN_TEAM,
-                data: {id: teamId, user_id: userId},
-            },
-            {
-                type: TeamTypes.RECEIVED_MEMBER_IN_TEAM,
-                data: member,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.RECEIVED_PROFILE_IN_TEAM,
+                    data: {id: teamId, user_id: userId},
+                },
+                {
+                    type: TeamTypes.RECEIVED_MEMBER_IN_TEAM,
+                    data: member,
+                },
+            ]),
+        );
 
         return {data: member};
     };
@@ -514,17 +499,19 @@ export function addUsersToTeamGracefully(teamId: string, userIds: string[]): Act
         const addedMembers = result ? result.filter((m) => !m.error) : [];
         const profiles: Array<Partial<UserProfile>> = addedMembers.map((m) => ({id: m.user_id}));
         const members = addedMembers.map((m) => m.member);
-        dispatch(batchActions([
-            {
-                type: UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM,
-                data: profiles,
-                id: teamId,
-            },
-            {
-                type: TeamTypes.RECEIVED_MEMBERS_IN_TEAM,
-                data: members,
-            },
-        ]));
+        dispatch(
+            batchActions([
+                {
+                    type: UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM,
+                    data: profiles,
+                    id: teamId,
+                },
+                {
+                    type: TeamTypes.RECEIVED_MEMBERS_IN_TEAM,
+                    data: members,
+                },
+            ]),
+        );
 
         return {data: result};
     };
@@ -587,45 +574,27 @@ export function removeUserFromTeam(teamId: string, userId: string): ActionFuncAs
 export function sendEmailInvitesToTeam(teamId: string, emails: string[]) {
     return bindClientFunc({
         clientFunc: Client4.sendEmailInvitesToTeam,
-        params: [
-            teamId,
-            emails,
-        ],
+        params: [teamId, emails],
     });
 }
 
 export function sendEmailGuestInvitesToChannels(teamId: string, channelIds: string[], emails: string[], message: string) {
     return bindClientFunc({
         clientFunc: Client4.sendEmailGuestInvitesToChannels,
-        params: [
-            teamId,
-            channelIds,
-            emails,
-            message,
-        ],
+        params: [teamId, channelIds, emails, message],
     });
 }
 export function sendEmailInvitesToTeamGracefully(teamId: string, emails: string[], profiles?: MemberInviteProfile[]) {
     return bindClientFunc({
         clientFunc: Client4.sendEmailInvitesToTeamGracefully,
-        params: [
-            teamId,
-            emails,
-            profiles,
-        ],
+        params: [teamId, emails, profiles],
     });
 }
 
 export function sendEmailGuestInvitesToChannelsGracefully(teamId: string, channelIds: string[], emails: string[], message: string, guestMagicLink = false) {
     return bindClientFunc({
         clientFunc: Client4.sendEmailGuestInvitesToChannelsGracefully,
-        params: [
-            teamId,
-            channelIds,
-            emails,
-            message,
-            guestMagicLink,
-        ],
+        params: [teamId, channelIds, emails, message, guestMagicLink],
     });
 }
 
@@ -638,13 +607,7 @@ export function sendEmailInvitesToTeamAndChannelsGracefully(
 ) {
     return bindClientFunc({
         clientFunc: Client4.sendEmailInvitesToTeamAndChannelsGracefully,
-        params: [
-            teamId,
-            channelIds,
-            emails,
-            message,
-            profiles,
-        ],
+        params: [teamId, channelIds, emails, message, profiles],
     });
 }
 
@@ -654,9 +617,7 @@ export function getTeamInviteInfo(inviteId: string) {
         onRequest: TeamTypes.TEAM_INVITE_INFO_REQUEST,
         onSuccess: TeamTypes.TEAM_INVITE_INFO_SUCCESS,
         onFailure: TeamTypes.TEAM_INVITE_INFO_FAILURE,
-        params: [
-            inviteId,
-        ],
+        params: [inviteId],
     });
 }
 
@@ -709,12 +670,7 @@ export function updateTeamScheme(teamId: string, schemeId: string): ActionFuncAs
     });
 }
 
-export function updateTeamMemberSchemeRoles(
-    teamId: string,
-    userId: string,
-    isSchemeUser: boolean,
-    isSchemeAdmin: boolean,
-): ActionFuncAsync {
+export function updateTeamMemberSchemeRoles(teamId: string, userId: string, isSchemeUser: boolean, isSchemeAdmin: boolean): ActionFuncAsync {
     return bindClientFunc({
         clientFunc: async () => {
             await Client4.updateTeamMemberSchemeRoles(teamId, userId, isSchemeUser, isSchemeAdmin);
@@ -734,32 +690,21 @@ export function membersMinusGroupMembers(teamID: string, groupIDs: string[], pag
     return bindClientFunc({
         clientFunc: Client4.teamMembersMinusGroupMembers,
         onSuccess: TeamTypes.RECEIVED_TEAM_MEMBERS_MINUS_GROUP_MEMBERS,
-        params: [
-            teamID,
-            groupIDs,
-            page,
-            perPage,
-        ],
+        params: [teamID, groupIDs, page, perPage],
     });
 }
 
 export function getInProductNotices(teamId: string, client: string, clientVersion: string) {
     return bindClientFunc({
         clientFunc: Client4.getInProductNotices,
-        params: [
-            teamId,
-            client,
-            clientVersion,
-        ],
+        params: [teamId, client, clientVersion],
     });
 }
 
 export function updateNoticesAsViewed(noticeIds: string[]) {
     return bindClientFunc({
         clientFunc: Client4.updateNoticesAsViewed,
-        params: [
-            noticeIds,
-        ],
+        params: [noticeIds],
     });
 }
 

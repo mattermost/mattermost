@@ -18,8 +18,7 @@ function mapStateToProps(state: GlobalState) {
     const searchTerm = state.views.search.modalSearch;
 
     const teams = Object.values(getTeams(state) || {}).filter((team) => {
-        return team.display_name.toLowerCase().startsWith(searchTerm.toLowerCase()) ||
-               team.description.toLowerCase().startsWith(searchTerm.toLowerCase());
+        return team.display_name.toLowerCase().startsWith(searchTerm.toLowerCase()) || team.description.toLowerCase().startsWith(searchTerm.toLowerCase());
     });
 
     return {
@@ -30,11 +29,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            loadTeams,
-            setModalSearchTerm,
-            searchTeams,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                loadTeams,
+                setModalSearchTerm,
+                searchTeams,
+            },
+            dispatch,
+        ),
     };
 }
 

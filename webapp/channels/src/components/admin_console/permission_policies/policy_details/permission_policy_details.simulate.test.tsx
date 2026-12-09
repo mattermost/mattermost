@@ -104,7 +104,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             mockFetchPolicy.mockResolvedValue({
                 data: {id: 'policy1', name: 'Policy 1', roles: ['system_user'], rules: [{actions: ['download_file_attachment'], expression: E}]},
             });
-            renderWithContext(<PermissionPolicyDetails {...baseProps}/>, SIM_STATE);
+            renderWithContext(<PermissionPolicyDetails {...baseProps} />, SIM_STATE);
             await screen.findByTestId('table-editor');
 
             await triggerTest();
@@ -153,7 +153,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
             mockFetchPolicy.mockResolvedValue({
                 data: {id: 'policy1', name: 'Policy 1', type: 'permission', roles: ['system_user'], rules: []},
             });
-            return renderWithContext(<PermissionPolicyDetails {...baseProps}/>, SIM_STATE);
+            return renderWithContext(<PermissionPolicyDetails {...baseProps} />, SIM_STATE);
         };
 
         test.each(ROLE_OPTIONS)('without the feature flags, %s keeps Simulate rules disabled', async (optionId) => {
@@ -163,7 +163,7 @@ describe('components/admin_console/permission_policies/policy_details/Permission
 
             expect(lastTableProps().onTestClick).toEqual(expect.any(Function));
             expect(lastTableProps().testButtonDisabled).toBe(true);
-            expect(lastTableProps().testButtonTooltip).toBe('Rule simulation isn\'t enabled on this server.');
+            expect(lastTableProps().testButtonTooltip).toBe("Rule simulation isn't enabled on this server.");
         });
 
         test.each(ROLE_OPTIONS)('with no permission selected, %s keeps Simulate rules disabled', async (optionId) => {

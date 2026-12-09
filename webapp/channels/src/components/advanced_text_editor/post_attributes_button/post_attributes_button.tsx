@@ -11,7 +11,6 @@ import type {PropertyField} from '@mattermost/types/properties';
 import PostAttributesFieldPicker from 'components/post_attributes/post_attributes_field_picker';
 
 type Props = {
-
     // The fields the picker offers. The editor works this out once and shares
     // it with the composer's inline add control.
     fields: PropertyField[];
@@ -29,7 +28,12 @@ type Props = {
 
 const PostAttributesButton = ({fields, onSelect, disabledReason, id, hidden = false}: Props): JSX.Element | null => {
     const {formatMessage} = useIntl();
-    const label = formatMessage({id: 'post_attributes.composer.add', defaultMessage: 'Add attributes', description: 'Tooltip and accessible label of the button in the message composer formatting bar, and the label of the matching row in the composer + menu, that opens a menu of attributes to add to the message being written. Plural noun after a verb.'});
+    const label = formatMessage({
+        id: 'post_attributes.composer.add',
+        defaultMessage: 'Add attributes',
+        description:
+            'Tooltip and accessible label of the button in the message composer formatting bar, and the label of the matching row in the composer + menu, that opens a menu of attributes to add to the message being written. Plural noun after a verb.',
+    });
 
     const instanceId = useId();
 
@@ -48,7 +52,7 @@ const PostAttributesButton = ({fields, onSelect, disabledReason, id, hidden = fa
             align={hidden ? 'left' : 'right'}
             trigger={{
                 label,
-                icon: <Icon glyph={<PlusIcon/>}/>,
+                icon: <Icon glyph={<PlusIcon />} />,
             }}
         />
     );

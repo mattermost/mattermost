@@ -50,14 +50,14 @@ describe('components/admin_console/reset_password_modal/reset_password_modal.tsx
     };
 
     test('should render modal with user name in title', () => {
-        renderWithContext(<ResetPasswordModal {...baseProps}/>);
+        renderWithContext(<ResetPasswordModal {...baseProps} />);
 
         expect(screen.getByText(/Reset password for Test User/i)).toBeInTheDocument();
     });
 
     test('should render null when there is no user', () => {
         const props = {...baseProps, user: undefined};
-        const {container} = renderWithContext(<ResetPasswordModal {...props}/>);
+        const {container} = renderWithContext(<ResetPasswordModal {...props} />);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -68,13 +68,13 @@ describe('components/admin_console/reset_password_modal/reset_password_modal.tsx
             auth_service: 'ldap',
         });
         const props = {...baseProps, user: authUser};
-        renderWithContext(<ResetPasswordModal {...props}/>);
+        renderWithContext(<ResetPasswordModal {...props} />);
 
         expect(screen.getByText(/Switch account to Email\/Password/i)).toBeInTheDocument();
     });
 
     test('should show current password field when resetting own password', () => {
-        renderWithContext(<ResetPasswordModal {...baseProps}/>);
+        renderWithContext(<ResetPasswordModal {...baseProps} />);
 
         expect(screen.getByPlaceholderText(/Current password/i)).toBeInTheDocument();
         expect(screen.getByPlaceholderText(/New password/i)).toBeInTheDocument();
@@ -82,7 +82,7 @@ describe('components/admin_console/reset_password_modal/reset_password_modal.tsx
 
     test('should not show current password field when resetting another user password', () => {
         const props = {...baseProps, currentUserId: 'different_user_id'};
-        renderWithContext(<ResetPasswordModal {...props}/>);
+        renderWithContext(<ResetPasswordModal {...props} />);
 
         expect(screen.queryByPlaceholderText(/Current password/i)).not.toBeInTheDocument();
         expect(screen.getByPlaceholderText(/New password/i)).toBeInTheDocument();
@@ -91,7 +91,7 @@ describe('components/admin_console/reset_password_modal/reset_password_modal.tsx
     test('should call updateUserPassword with both passwords when resetting own password', async () => {
         const updateUserPassword = jest.fn(() => Promise.resolve({data: ''}));
         const props = {...baseProps, actions: {updateUserPassword}};
-        renderWithContext(<ResetPasswordModal {...props}/>);
+        renderWithContext(<ResetPasswordModal {...props} />);
 
         const currentPasswordInput = screen.getByPlaceholderText(/Current password/i);
         const newPasswordInput = screen.getByPlaceholderText(/New password/i);
@@ -102,18 +102,14 @@ describe('components/admin_console/reset_password_modal/reset_password_modal.tsx
 
         await waitFor(() => {
             expect(updateUserPassword).toHaveBeenCalledTimes(1);
-            expect(updateUserPassword).toHaveBeenCalledWith(
-                user.id,
-                'oldPassword123!',
-                'newPassword123!',
-            );
+            expect(updateUserPassword).toHaveBeenCalledWith(user.id, 'oldPassword123!', 'newPassword123!');
         });
     });
 
     test('should not call updateUserPassword when the current password is not provided', async () => {
         const updateUserPassword = jest.fn(() => Promise.resolve({data: ''}));
         const props = {...baseProps, actions: {updateUserPassword}};
-        renderWithContext(<ResetPasswordModal {...props}/>);
+        renderWithContext(<ResetPasswordModal {...props} />);
 
         const newPasswordInput = screen.getByPlaceholderText(/New password/i);
         await userEvent.type(newPasswordInput, 'newPassword123!');
@@ -128,7 +124,7 @@ describe('components/admin_console/reset_password_modal/reset_password_modal.tsx
     test('should call updateUserPassword without current password when resetting another user', async () => {
         const updateUserPassword = jest.fn(() => Promise.resolve({data: ''}));
         const props = {...baseProps, currentUserId: 'different_user_id', actions: {updateUserPassword}};
-        renderWithContext(<ResetPasswordModal {...props}/>);
+        renderWithContext(<ResetPasswordModal {...props} />);
 
         const newPasswordInput = screen.getByPlaceholderText(/New password/i);
         await userEvent.type(newPasswordInput, 'Password123!');
@@ -136,18 +132,14 @@ describe('components/admin_console/reset_password_modal/reset_password_modal.tsx
 
         await waitFor(() => {
             expect(updateUserPassword).toHaveBeenCalledTimes(1);
-            expect(updateUserPassword).toHaveBeenCalledWith(
-                user.id,
-                '',
-                'Password123!',
-            );
+            expect(updateUserPassword).toHaveBeenCalledWith(user.id, '', 'Password123!');
         });
     });
 
     test('should show error when password does not meet requirements', async () => {
         const updateUserPassword = jest.fn(() => Promise.resolve({data: ''}));
         const props = {...baseProps, currentUserId: 'different_user_id', actions: {updateUserPassword}};
-        renderWithContext(<ResetPasswordModal {...props}/>);
+        renderWithContext(<ResetPasswordModal {...props} />);
 
         const newPasswordInput = screen.getByPlaceholderText(/New password/i);
         await userEvent.type(newPasswordInput, 'weak');

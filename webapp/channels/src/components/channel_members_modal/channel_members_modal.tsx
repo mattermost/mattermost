@@ -16,7 +16,6 @@ import {ModalIdentifiers} from 'utils/constants';
 import type {ModalData} from 'types/actions';
 
 type Props = {
-
     /**
      * Bool whether user has permission to manage current channel
      */
@@ -90,7 +89,7 @@ export default class ChannelMembersModal extends React.PureComponent<Props, Stat
                                 defaultMessage=' Members'
                             />
                         </Modal.Title>
-                        {this.props.canManageChannelMembers && !channelIsArchived &&
+                        {this.props.canManageChannelMembers && !channelIsArchived && (
                             <Button
                                 id='showInviteModal'
                                 emphasis='primary'
@@ -102,12 +101,10 @@ export default class ChannelMembersModal extends React.PureComponent<Props, Stat
                                     defaultMessage=' Add Members'
                                 />
                             </Button>
-                        }
+                        )}
                     </Modal.Header>
                     <Modal.Body>
-                        <MemberListChannel
-                            channel={this.props.channel}
-                        />
+                        <MemberListChannel channel={this.props.channel} />
                     </Modal.Body>
                 </Modal>
             </div>

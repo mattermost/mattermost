@@ -41,12 +41,7 @@ const getTimezoneAbbreviation = (timezone: string): string => {
     }
 };
 
-const AppsFormDateTimeField: React.FC<Props> = ({
-    field,
-    value,
-    onChange,
-    setIsInteracting,
-}) => {
+const AppsFormDateTimeField: React.FC<Props> = ({field, value, onChange, setIsInteracting}) => {
     const userTimezone = useSelector(getCurrentTimezone);
 
     // Resolve datetime config
@@ -74,14 +69,17 @@ const AppsFormDateTimeField: React.FC<Props> = ({
         return null;
     }, [value, timezone]);
 
-    const handleDateTimeChange = useCallback((date: moment.Moment | null) => {
-        if (!date) {
-            onChange(field.name, null);
-            return;
-        }
-        const newValue = momentToString(date, true);
-        onChange(field.name, newValue);
-    }, [field.name, onChange]);
+    const handleDateTimeChange = useCallback(
+        (date: moment.Moment | null) => {
+            if (!date) {
+                onChange(field.name, null);
+                return;
+            }
+            const newValue = momentToString(date, true);
+            onChange(field.name, newValue);
+        },
+        [field.name, onChange],
+    );
 
     // Resolve effective min/max dates
     const effectiveMinDate = field.datetime_config?.min_date;

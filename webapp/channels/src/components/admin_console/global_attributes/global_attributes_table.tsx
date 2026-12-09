@@ -10,11 +10,27 @@ import {useDispatch, useSelector} from 'react-redux';
 import {Link} from 'react-router-dom';
 
 import type {ClientError} from '@mattermost/client';
-import {AlertOutlineIcon, ContentCopyIcon, DotsHorizontalIcon, EyeOutlineIcon, MenuVariantIcon, OpenInNewIcon, PencilOutlineIcon, PowerPlugOutlineIcon, SyncIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
+import {
+    AlertOutlineIcon,
+    ContentCopyIcon,
+    DotsHorizontalIcon,
+    EyeOutlineIcon,
+    MenuVariantIcon,
+    OpenInNewIcon,
+    PencilOutlineIcon,
+    PowerPlugOutlineIcon,
+    SyncIcon,
+    TrashCanOutlineIcon,
+} from '@mattermost/compass-icons/components';
 import type IconProps from '@mattermost/compass-icons/components/props';
 import {Button} from '@mattermost/compass-ui/components/button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
-import type {GlobalAttributeListingRow, GlobalAttributeResourceType, GlobalAttributeSource, GlobalAttributeSourceKind} from '@mattermost/types/global_attributes';
+import type {
+    GlobalAttributeListingRow,
+    GlobalAttributeResourceType,
+    GlobalAttributeSource,
+    GlobalAttributeSourceKind,
+} from '@mattermost/types/global_attributes';
 import type {FieldType, PropertyField, PropertyFieldOption} from '@mattermost/types/properties';
 import {valueRefersToOptions} from '@mattermost/types/properties';
 
@@ -98,8 +114,9 @@ export function isClassificationMarkingsField(field: PropertyField, groupId: str
 function useClassificationAttributePageReachable(): boolean {
     return useSelector((state: GlobalState) => {
         const config = getAdminConfig(state);
-        return it.minLicenseTier(LicenseSkus.EnterpriseAdvanced)(config, state, getLicense(state)) &&
-            it.configIsTrue('FeatureFlags', 'ChannelAttributes')(config);
+        return (
+            it.minLicenseTier(LicenseSkus.EnterpriseAdvanced)(config, state, getLicense(state)) && it.configIsTrue('FeatureFlags', 'ChannelAttributes')(config)
+        );
     });
 }
 
@@ -147,11 +164,11 @@ function SourceCell({row}: ClassificationAwareCellProps) {
     let content: React.ReactNode;
     if (row.is_classification) {
         // Not a plugin or an identity source sync, so it gets no source icon.
-        content = <FormattedMessage {...sourceLabels.classificationMarkings}/>;
+        content = <FormattedMessage {...sourceLabels.classificationMarkings} />;
     } else if (kind === 'plugin') {
         content = (
             <>
-                <PowerPlugOutlineIcon size={16}/>
+                <PowerPlugOutlineIcon size={16} />
                 {pluginDisplayName}
             </>
         );
@@ -161,7 +178,7 @@ function SourceCell({row}: ClassificationAwareCellProps) {
             <>
                 {owners.length > 0 && (
                     <span className='GlobalAttributesTable__source'>
-                        <PowerPlugOutlineIcon size={16}/>
+                        <PowerPlugOutlineIcon size={16} />
                         <FormattedMessage
                             {...sourceLabels.ownedBy}
                             values={{owners: ownersLabel}}
@@ -170,7 +187,7 @@ function SourceCell({row}: ClassificationAwareCellProps) {
                 )}
                 {syncSources.length > 0 && (
                     <span className='GlobalAttributesTable__source'>
-                        {SyncKindIcon && <SyncKindIcon size={16}/>}
+                        {SyncKindIcon && <SyncKindIcon size={16} />}
                         <FormattedList
                             type='unit'
                             value={syncSources.map((source) => formatMessage(externalSourceMessages[source].title))}
@@ -180,7 +197,7 @@ function SourceCell({row}: ClassificationAwareCellProps) {
             </>
         );
     } else {
-        content = <FormattedMessage {...sourceLabels.managed}/>;
+        content = <FormattedMessage {...sourceLabels.managed} />;
     }
 
     return (
@@ -206,7 +223,7 @@ function AppliesToCell({types}: {types: ResourceObjectType[]}) {
             {types.map((type) => (
                 <li key={type}>
                     <span className='GlobalAttributesTable__appliesToChip'>
-                        <FormattedMessage {...resourceTypeLabels[type]}/>
+                        <FormattedMessage {...resourceTypeLabels[type]} />
                     </span>
                 </li>
             ))}
@@ -216,14 +233,12 @@ function AppliesToCell({types}: {types: ResourceObjectType[]}) {
 
 function OptionsCell({field}: {field: PropertyField}) {
     if (!valueRefersToOptions(field)) {
-        return <FormattedMessage {...optionsLabels.freeText}/>;
+        return <FormattedMessage {...optionsLabels.freeText} />;
     }
 
     const attrs = field.attrs;
     const omitted = Boolean(attrs?.options_omitted);
-    const count = omitted ?
-        ((attrs?.options_count as number | undefined) ?? 0) :
-        ((attrs?.options as PropertyFieldOption[] | undefined)?.length ?? 0);
+    const count = omitted ? ((attrs?.options_count as number | undefined) ?? 0) : ((attrs?.options as PropertyFieldOption[] | undefined)?.length ?? 0);
 
     return (
         <FormattedMessage
@@ -284,7 +299,7 @@ function AttributeCell({row}: ClassificationAwareCellProps) {
                     className='GlobalAttributesTable__subtitle'
                     data-testid={`global-attribute-classification-subtitle-${field.id}`}
                 >
-                    <FormattedMessage {...messages.classificationSubtitle}/>
+                    <FormattedMessage {...messages.classificationSubtitle} />
                 </span>
             )}
         </span>
@@ -360,9 +375,9 @@ function ActionsCell({row, isMobileView, pluginInventoryLoaded, disabled, onDele
             dispatch({type: PropertyTypes.PROPERTY_FIELD_DELETED, data: {fieldId: field.id}});
             syncUserAttributeFieldDelete(dispatch, field.object_type, field.id);
         } catch (error) {
-            onDeleteError(formatMessage(
-                (error as ClientError)?.status_code === 409 ? actionsLabels.deleteErrorHasDependents : actionsLabels.deleteErrorGeneric,
-            ));
+            onDeleteError(
+                formatMessage((error as ClientError)?.status_code === 409 ? actionsLabels.deleteErrorHasDependents : actionsLabels.deleteErrorGeneric),
+            );
             return;
         }
 
@@ -400,7 +415,7 @@ function ActionsCell({row, isMobileView, pluginInventoryLoaded, disabled, onDele
             menuButton={{
                 id: `${menuId}-button`,
                 class: 'btn btn-transparent GlobalAttributesTable__actionsButton',
-                children: <DotsHorizontalIcon size={18}/>,
+                children: <DotsHorizontalIcon size={18} />,
                 dataTestId: menuId,
                 'aria-label': formatMessage(actionsLabels.tooltip),
             }}
@@ -414,33 +429,34 @@ function ActionsCell({row, isMobileView, pluginInventoryLoaded, disabled, onDele
         >
             <Menu.Item
                 id={`${menuId}-edit`}
-                leadingElement={isViewOnly ? <EyeOutlineIcon size={18}/> : <PencilOutlineIcon size={18}/>}
+                leadingElement={isViewOnly ? <EyeOutlineIcon size={18} /> : <PencilOutlineIcon size={18} />}
                 onClick={() => getHistory().push(attributeDetailsRoute(field.id))}
-                labels={<FormattedMessage {...(isViewOnly ? actionsLabels.view : actionsLabels.edit)}/>}
+                labels={<FormattedMessage {...(isViewOnly ? actionsLabels.view : actionsLabels.edit)} />}
             />
             {canDuplicate && (
                 <Menu.Item
                     id={`${menuId}-duplicate`}
-                    leadingElement={<ContentCopyIcon size={18}/>}
+                    leadingElement={<ContentCopyIcon size={18} />}
                     onClick={() => getHistory().push(attributeDetailsCreateFromRoute(field.id))}
-                    labels={<FormattedMessage {...actionsLabels.duplicate}/>}
+                    labels={<FormattedMessage {...actionsLabels.duplicate} />}
                 />
             )}
             <Menu.Item
                 id={`${menuId}-delete`}
                 disabled={isDeleteDisabled}
                 isDestructive={true}
-                leadingElement={<TrashCanOutlineIcon size={18}/>}
-                onClick={isDeleteDisabled ? undefined : () => promptDelete(
-                    getDisplayName(field),
-                    handleConfirmed,
-                    orphanInfo,
-                    onDeleteModalExited,
-                )}
-                labels={(
+                leadingElement={<TrashCanOutlineIcon size={18} />}
+                onClick={isDeleteDisabled ? undefined : () => promptDelete(getDisplayName(field), handleConfirmed, orphanInfo, onDeleteModalExited)}
+                labels={
                     <>
-                        <span><FormattedMessage {...actionsLabels.delete}/></span>
-                        {isPluginManaged && <span><FormattedMessage {...actionsLabels.pluginManaged}/></span>}
+                        <span>
+                            <FormattedMessage {...actionsLabels.delete} />
+                        </span>
+                        {isPluginManaged && (
+                            <span>
+                                <FormattedMessage {...actionsLabels.pluginManaged} />
+                            </span>
+                        )}
                         {!isPluginManaged && isOwnerManaged && (
                             <span>
                                 <FormattedMessage
@@ -450,7 +466,7 @@ function ActionsCell({row, isMobileView, pluginInventoryLoaded, disabled, onDele
                             </span>
                         )}
                     </>
-                )}
+                }
             />
         </Menu.Container>
     );
@@ -476,18 +492,16 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
 
     const {rows: listingRows, loaded, error: loadError, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
 
-    const rows = useMemo<ListingTableRow[]>(
-        () => listingRows.map((row) => ({...row, id: row.field.id})),
-        [listingRows],
-    );
+    const rows = useMemo<ListingTableRow[]>(() => listingRows.map((row) => ({...row, id: row.field.id})), [listingRows]);
 
     // The Source column resolves plugin-created and plugin-owned rows to a plugin
     // display name, but server-only plugins are absent from the webapp manifest
     // registry — their names live in the admin plugin statuses, which nothing else
     // on this page loads. Fetched once, and only when such a row is actually present.
-    const hasPluginOwnedFields = useMemo(() => rows.some((row) => (
-        Boolean(row.field.attrs?.source_plugin_id) || row.owners.some((owner) => owner.type === 'plugin')
-    )), [rows]);
+    const hasPluginOwnedFields = useMemo(
+        () => rows.some((row) => Boolean(row.field.attrs?.source_plugin_id) || row.owners.some((owner) => owner.type === 'plugin')),
+        [rows],
+    );
 
     // Whether the plugin inventory is known yet. This gates the orphan check
     // rather than the Source column, which degrades harmlessly to the plugin ID:
@@ -533,94 +547,100 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
         bannerRef.current?.closest('.admin-console__wrapper')?.scrollTo?.({top: 0});
     }, [deleteError, deleteModalExited]);
 
-    const handleRowClick = useCallback((fieldId: string) => {
-        const row = rows.find((candidate) => candidate.id === fieldId);
-        if (!row) {
-            return;
-        }
+    const handleRowClick = useCallback(
+        (fieldId: string) => {
+            const row = rows.find((candidate) => candidate.id === fieldId);
+            if (!row) {
+                return;
+            }
 
-        // Classification has its own page (or the markings page when that edit route is hidden).
-        if (row.is_classification) {
-            getHistory().push(classificationAttributePageReachable ? CLASSIFICATION_ATTRIBUTE_ROUTE : CLASSIFICATIONS_MARKINGS_ADMIN_URL);
-            return;
-        }
+            // Classification has its own page (or the markings page when that edit route is hidden).
+            if (row.is_classification) {
+                getHistory().push(classificationAttributePageReachable ? CLASSIFICATION_ATTRIBUTE_ROUTE : CLASSIFICATIONS_MARKINGS_ADMIN_URL);
+                return;
+            }
 
-        getHistory().push(attributeDetailsRoute(fieldId));
-    }, [classificationAttributePageReachable, rows]);
+            getHistory().push(attributeDetailsRoute(fieldId));
+        },
+        [classificationAttributePageReachable, rows],
+    );
 
-    const columns = useMemo<Array<ColumnDef<ListingTableRow, any>>>(() => [
-        columnHelper.accessor((row) => getDisplayName(row.field), {
-            id: 'attribute',
-            header: () => <FormattedMessage {...messages.attribute}/>,
-            cell: ({row}) => <AttributeCell row={row.original}/>,
-            enableSorting: false,
-            enableHiding: false,
-        }),
-        columnHelper.accessor((row) => row.field.type, {
-            id: 'type',
-            header: () => <FormattedMessage {...messages.type}/>,
-            cell: ({row}) => {
-                const {field} = row.original;
-                const descriptor = getAttributeTypeDescriptor(field);
-                const label = getTypeLabelForField(field);
-                const Icon = descriptor.fieldType === field.type ? descriptor.icon : MenuVariantIcon;
+    const columns = useMemo<Array<ColumnDef<ListingTableRow, any>>>(
+        () => [
+            columnHelper.accessor((row) => getDisplayName(row.field), {
+                id: 'attribute',
+                header: () => <FormattedMessage {...messages.attribute} />,
+                cell: ({row}) => <AttributeCell row={row.original} />,
+                enableSorting: false,
+                enableHiding: false,
+            }),
+            columnHelper.accessor((row) => row.field.type, {
+                id: 'type',
+                header: () => <FormattedMessage {...messages.type} />,
+                cell: ({row}) => {
+                    const {field} = row.original;
+                    const descriptor = getAttributeTypeDescriptor(field);
+                    const label = getTypeLabelForField(field);
+                    const Icon = descriptor.fieldType === field.type ? descriptor.icon : MenuVariantIcon;
 
-                return (
-                    <span
-                        className='GlobalAttributesTable__type'
-                        data-testid='global-attribute-type'
-                    >
-                        <Icon size={16}/>
-                        <FormattedMessage {...label}/>
+                    return (
+                        <span
+                            className='GlobalAttributesTable__type'
+                            data-testid='global-attribute-type'
+                        >
+                            <Icon size={16} />
+                            <FormattedMessage {...label} />
+                        </span>
+                    );
+                },
+                enableSorting: false,
+                enableHiding: false,
+            }),
+            columnHelper.display({
+                id: 'applies_to',
+                header: () => <FormattedMessage {...messages.appliesTo} />,
+                cell: ({row}) => <AppliesToCell types={row.original.applies_to} />,
+                enableHiding: false,
+            }),
+            columnHelper.display({
+                id: 'source',
+                header: () => <FormattedMessage {...messages.source} />,
+                cell: ({row}) => <SourceCell row={row.original} />,
+                enableHiding: false,
+            }),
+            columnHelper.display({
+                id: 'options',
+                header: () => <FormattedMessage {...messages.options} />,
+                cell: ({row}) => (
+                    <span data-testid='global-attribute-options'>
+                        <OptionsCell field={row.original.field} />
                     </span>
-                );
-            },
-            enableSorting: false,
-            enableHiding: false,
-        }),
-        columnHelper.display({
-            id: 'applies_to',
-            header: () => <FormattedMessage {...messages.appliesTo}/>,
-            cell: ({row}) => <AppliesToCell types={row.original.applies_to}/>,
-            enableHiding: false,
-        }),
-        columnHelper.display({
-            id: 'source',
-            header: () => <FormattedMessage {...messages.source}/>,
-            cell: ({row}) => <SourceCell row={row.original}/>,
-            enableHiding: false,
-        }),
-        columnHelper.display({
-            id: 'options',
-            header: () => <FormattedMessage {...messages.options}/>,
-            cell: ({row}) => (
-                <span data-testid='global-attribute-options'>
-                    <OptionsCell field={row.original.field}/>
-                </span>
-            ),
-            enableHiding: false,
-        }),
-        columnHelper.display({
-            id: 'actions',
-            cell: ({row}) => (
-                <div
-                    className='GlobalAttributesTable__actionsCell'
-                    onClick={(event) => event.stopPropagation()}
-                >
-                    <ActionsCell
-                        row={row.original}
-                        isMobileView={isMobileView}
-                        pluginInventoryLoaded={pluginInventoryLoadedRef.current}
-                        disabled={disabled}
-                        onDeleteError={setDeleteError}
-                        onDeleted={refetch}
-                        onDeleteModalExited={handleDeleteModalExited}
-                    />
-                </div>
-            ),
-            enableHiding: false,
-        }),
-    ], [isMobileView, handleDeleteModalExited, refetch, disabled]);
+                ),
+                enableHiding: false,
+            }),
+            columnHelper.display({
+                id: 'actions',
+                cell: ({row}) => (
+                    <div
+                        className='GlobalAttributesTable__actionsCell'
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        <ActionsCell
+                            row={row.original}
+                            isMobileView={isMobileView}
+                            pluginInventoryLoaded={pluginInventoryLoadedRef.current}
+                            disabled={disabled}
+                            onDeleteError={setDeleteError}
+                            onDeleted={refetch}
+                            onDeleteModalExited={handleDeleteModalExited}
+                        />
+                    </div>
+                ),
+                enableHiding: false,
+            }),
+        ],
+        [isMobileView, handleDeleteModalExited, refetch, disabled],
+    );
 
     const table = useReactTable<ListingTableRow>({
         data: rows,
@@ -646,13 +666,13 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 className='GlobalAttributesTable__empty'
                 data-testid='global-attributes-error'
             >
-                <FormattedMessage {...messages.loadError}/>
+                <FormattedMessage {...messages.loadError} />
             </div>
         );
     }
 
     if (!loaded) {
-        return <LoadingScreen/>;
+        return <LoadingScreen />;
     }
 
     if (rows.length === 0) {
@@ -664,7 +684,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                     className='GlobalAttributesTable__empty'
                     data-testid='global-attributes-empty'
                 >
-                    <FormattedMessage {...messages.empty}/>
+                    <FormattedMessage {...messages.empty} />
                 </div>
             );
         }
@@ -673,14 +693,14 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 className='GlobalAttributesTable__empty'
                 data-testid='global-attributes-empty-search'
             >
-                <FormattedMessage {...(isFiltered ? messages.emptyFiltered : messages.emptySearch)}/>
+                <FormattedMessage {...(isFiltered ? messages.emptyFiltered : messages.emptySearch)} />
                 {onClearFilters && (
                     <Button
                         emphasis='tertiary'
                         onClick={onClearFilters}
                         data-testid='global-attributes-clear-filters'
                     >
-                        <FormattedMessage {...messages.clearFilters}/>
+                        <FormattedMessage {...messages.clearFilters} />
                     </Button>
                 )}
             </div>
@@ -709,7 +729,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                     />
                 )}
             </div>
-            <AdminConsoleListTable<ListingTableRow> table={table}/>
+            <AdminConsoleListTable<ListingTableRow> table={table} />
         </div>
     );
 }

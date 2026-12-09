@@ -17,9 +17,12 @@ import PostReaction from './post_recent_reactions';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            toggleReaction,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                toggleReaction,
+            },
+            dispatch,
+        ),
     };
 }
 

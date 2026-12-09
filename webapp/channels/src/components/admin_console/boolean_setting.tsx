@@ -64,9 +64,7 @@ const BooleanSetting = ({
         if (disabled && disabledText) {
             return (
                 <div>
-                    <span className='admin-console__disabled-text'>
-                        {disabledText}
-                    </span>
+                    <span className='admin-console__disabled-text'>{disabledText}</span>
                     {helpText}
                 </div>
             );
@@ -74,9 +72,12 @@ const BooleanSetting = ({
         return helpText;
     }, [helpText, disabled, disabledText]);
 
-    const handleChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        onChange(id, e.target.value === 'true');
-    }, [id, onChange]);
+    const handleChange = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            onChange(id, e.target.value === 'true');
+        },
+        [id, onChange],
+    );
 
     const isDisabled = disabled || setByEnv;
 

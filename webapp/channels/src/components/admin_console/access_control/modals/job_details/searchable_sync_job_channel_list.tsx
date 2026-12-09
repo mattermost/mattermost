@@ -90,7 +90,8 @@ const SearchableSyncJobChannelList = (props: Props) => {
             <ChannelIcon
                 channel={channel}
                 size={18}
-            />);
+            />
+        );
 
         const team = props.teams[channel.team_id];
 
@@ -107,13 +108,9 @@ const SearchableSyncJobChannelList = (props: Props) => {
         const syncChangesDisplay = channelSyncData ? (
             <div className='changes-cell'>
                 <span className='changes-summary'>
-                    <span className='added'>
-                        {'+' + (channelSyncData.MembersAdded?.length || 0)}
-                    </span>
+                    <span className='added'>{'+' + (channelSyncData.MembersAdded?.length || 0)}</span>
                     {' / '}
-                    <span className='removed'>
-                        {'-' + (channelSyncData.MembersRemoved?.length || 0)}
-                    </span>
+                    <span className='removed'>{'-' + (channelSyncData.MembersRemoved?.length || 0)}</span>
                 </span>
             </div>
         ) : null;
@@ -135,9 +132,7 @@ const SearchableSyncJobChannelList = (props: Props) => {
                     </div>
                     {team && channelMoreInfoContainer}
                 </div>
-                <div className='more-modal__actions'>
-                    {syncChangesDisplay}
-                </div>
+                <div className='more-modal__actions'>{syncChangesDisplay}</div>
             </div>
         );
     };
@@ -193,17 +188,21 @@ const SearchableSyncJobChannelList = (props: Props) => {
     let previousButton;
 
     if (props.loading && channels.length === 0) {
-        listContent = <LoadingScreen/>;
+        listContent = <LoadingScreen />;
     } else if (channels.length === 0) {
         listContent = (
             <div
                 className='sync-job-empty-state'
-                aria-label={channelSearchValue.length > 0 ? props.intl.formatMessage(messages.noMore, {text: channelSearchValue}) : props.intl.formatMessage(messages.noChanges)}
+                aria-label={
+                    channelSearchValue.length > 0
+                        ? props.intl.formatMessage(messages.noMore, {text: channelSearchValue})
+                        : props.intl.formatMessage(messages.noChanges)
+                }
             >
                 <EmptyState
                     illustration={{
                         'aria-label': '',
-                        children: <SearchIllustration/>,
+                        children: <SearchIllustration />,
                     }}
                     title={getEmptyStateMessage()}
                     description={channelSearchValue.length > 0 ? props.noResultsText : undefined}
@@ -258,7 +257,7 @@ const SearchableSyncJobChannelList = (props: Props) => {
                 id='searchIcon'
                 aria-hidden='true'
             >
-                <i className='icon icon-magnify'/>
+                <i className='icon icon-magnify' />
             </span>
             <QuickInput
                 id='searchChannelsTextbox'
@@ -288,9 +287,7 @@ const SearchableSyncJobChannelList = (props: Props) => {
         <div className='filtered-user-list'>
             {input}
             <div className='more-modal__dropdown'>
-                <span className='sync-job-channel-count-label'>
-                    {channelCountLabel}
-                </span>
+                <span className='sync-job-channel-count-label'>{channelCountLabel}</span>
             </div>
             <div
                 role='search'

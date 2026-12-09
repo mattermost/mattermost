@@ -8,12 +8,7 @@ import {components} from 'react-select';
 import type {OptionProps, SingleValueProps, OnChangeValue, DropdownIndicatorProps, OptionsOrGroups, GroupBase} from 'react-select';
 import AsyncSelect from 'react-select/async';
 
-import {
-    ChevronDownIcon,
-    GlobeIcon,
-    LockOutlineIcon,
-    MessageTextOutlineIcon,
-} from '@mattermost/compass-icons/components';
+import {ChevronDownIcon, GlobeIcon, LockOutlineIcon, MessageTextOutlineIcon} from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
 import {getDirectTeammate} from 'mattermost-redux/selectors/entities/channels';
@@ -80,15 +75,15 @@ export const FormattedOption = (props: ChannelOption & {className: string; isSin
 
     if (channelIsArchived) {
         const ArchiveIcon = OverrideIcon ?? getArchiveIconComponent(details.type);
-        icon = <ArchiveIcon {...iconProps}/>;
+        icon = <ArchiveIcon {...iconProps} />;
     } else if (details.type === Constants.OPEN_CHANNEL) {
         const OpenIcon = OverrideIcon ?? GlobeIcon;
-        icon = <OpenIcon {...iconProps}/>;
+        icon = <OpenIcon {...iconProps} />;
     } else if (details.type === Constants.PRIVATE_CHANNEL) {
         const PrivateIcon = OverrideIcon ?? LockOutlineIcon;
-        icon = <PrivateIcon {...iconProps}/>;
+        icon = <PrivateIcon {...iconProps} />;
     } else if (details.type === Constants.THREADS) {
-        icon = <MessageTextOutlineIcon {...iconProps}/>;
+        icon = <MessageTextOutlineIcon {...iconProps} />;
     } else if (details.type === Constants.GM_CHANNEL) {
         icon = <div className='status status--group'>{'G'}</div>;
     } else {
@@ -109,9 +104,9 @@ export const FormattedOption = (props: ChannelOption & {className: string; isSin
     let tag = null;
     if (details.type === Constants.DM_CHANNEL) {
         if (teammate?.is_bot) {
-            tag = <BotTag/>;
+            tag = <BotTag />;
         } else if (isGuest(teammate?.roles ?? '')) {
-            tag = <GuestTag/>;
+            tag = <GuestTag />;
         }
 
         const emojiStyle = {
@@ -144,15 +139,9 @@ export const FormattedOption = (props: ChannelOption & {className: string; isSin
         description = '';
     }
 
-    const sharedIcon = details.shared ? (
-        <SharedChannelIndicator
-            className='shared-channel-icon'
-        />
-    ) : null;
+    const sharedIcon = details.shared ? <SharedChannelIndicator className='shared-channel-icon' /> : null;
 
-    const teamName = details.team_id && team ? (
-        <span className='option__team-name'>{team.display_name}</span>
-    ) : null;
+    const teamName = details.team_id && team ? <span className='option__team-name'>{team.display_name}</span> : null;
 
     const componentType = props.isSingleValue ? 'singleValue' : 'option';
 
@@ -250,10 +239,12 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
             options = [
                 {
                     label: formatMessage({id: 'suggestion.mention.recent.channels', defaultMessage: 'Recent'}),
-                    options: flattenItems(res).filter((item) => item?.channel && isValidChannelType(item.channel) && !item.deactivated && !item.discoverableNonMember).map((item) => {
-                        const {channel} = item;
-                        return makeSelectedChannelOption(channel);
-                    }),
+                    options: flattenItems(res)
+                        .filter((item) => item?.channel && isValidChannelType(item.channel) && !item.deactivated && !item.discoverableNonMember)
+                        .map((item) => {
+                            const {channel} = item;
+                            return makeSelectedChannelOption(channel);
+                        }),
                 },
             ];
         };
@@ -277,13 +268,15 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
              */
             const handleResults = async (res: ProviderResults<any>) => {
                 callCount++;
-                await flattenItems(res).filter((item) => item?.channel && isValidChannelType(item.channel) && !item.deactivated && !item.discoverableNonMember).forEach((item) => {
-                    const {channel} = item;
+                await flattenItems(res)
+                    .filter((item) => item?.channel && isValidChannelType(item.channel) && !item.deactivated && !item.discoverableNonMember)
+                    .forEach((item) => {
+                        const {channel} = item;
 
-                    if (options.findIndex((option) => option.value === channel.id) === -1) {
-                        options.push(makeSelectedChannelOption(channel));
-                    }
-                });
+                        if (options.findIndex((option) => option.value === channel.id) === -1) {
+                            options.push(makeSelectedChannelOption(channel));
+                        }
+                    });
 
                 if (callCount === 2) {
                     resolve(options);

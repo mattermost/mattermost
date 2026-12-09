@@ -36,11 +36,10 @@ const makeMapStateToProps = () => {
     return (state: GlobalState, ownProps: Props) => {
         const teamId = getCurrentTeamId(state);
         const license = getLicense(state);
-        const useGroupMentions = license?.IsLicensed === 'true' && license?.LDAPGroups === 'true' && haveIChannelPermission(state,
-            teamId,
-            ownProps.channelId,
-            Permissions.USE_GROUP_MENTIONS,
-        );
+        const useGroupMentions =
+            license?.IsLicensed === 'true' &&
+            license?.LDAPGroups === 'true' &&
+            haveIChannelPermission(state, teamId, ownProps.channelId, Permissions.USE_GROUP_MENTIONS);
         const autocompleteGroups = useGroupMentions ? getAssociatedGroupsForReference(state, teamId, ownProps.channelId) : null;
 
         return {
@@ -55,12 +54,15 @@ const makeMapStateToProps = () => {
 };
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        autocompleteUsersInChannel,
-        autocompleteChannels,
-        searchAssociatedGroupsForReference,
-        fetchAgents: getAgents,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            autocompleteUsersInChannel,
+            autocompleteChannels,
+            searchAssociatedGroupsForReference,
+            fetchAgents: getAgents,
+        },
+        dispatch,
+    ),
 });
 
 export {Textbox as TextboxClass};

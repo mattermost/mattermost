@@ -29,11 +29,7 @@ describe('SaveConfirmationModal', () => {
     };
 
     test('renders the title and subtitle', () => {
-        const {getByText} = renderWithContext(
-            <SaveConfirmationModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = renderWithContext(<SaveConfirmationModal {...baseProps} />);
 
         expect(getByText(title)).toBeInTheDocument();
         expect(getByText(subtitle)).toBeInTheDocument();
@@ -51,11 +47,7 @@ describe('SaveConfirmationModal', () => {
     });
 
     test('calls onClose when the cancel button is clicked', async () => {
-        const {getByText} = renderWithContext(
-            <SaveConfirmationModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = renderWithContext(<SaveConfirmationModal {...baseProps} />);
 
         await userEvent.click(getByText('Cancel'));
 
@@ -63,11 +55,7 @@ describe('SaveConfirmationModal', () => {
     });
 
     test('calls onConfirm when the confirm button is clicked', async () => {
-        const {getByText} = renderWithContext(
-            <SaveConfirmationModal
-                {...baseProps}
-            />,
-        );
+        const {getByText} = renderWithContext(<SaveConfirmationModal {...baseProps} />);
 
         await userEvent.click(getByText(buttonText));
 

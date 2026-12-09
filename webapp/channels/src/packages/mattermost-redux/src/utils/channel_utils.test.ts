@@ -170,7 +170,12 @@ describe('ChannelUtils', () => {
             delete_at: 0,
         });
 
-        let sortfn = sortChannelsByTypeListAndDisplayName.bind(null, 'en', [General.OPEN_CHANNEL, General.PRIVATE_CHANNEL, General.DM_CHANNEL, General.GM_CHANNEL]);
+        let sortfn = sortChannelsByTypeListAndDisplayName.bind(null, 'en', [
+            General.OPEN_CHANNEL,
+            General.PRIVATE_CHANNEL,
+            General.DM_CHANNEL,
+            General.GM_CHANNEL,
+        ]);
         const actual = [channelOpen1, channelPrivate, channelDM, channelGM, channelOpen2].sort(sortfn);
         const expected = [channelOpen1, channelOpen2, channelPrivate, channelDM, channelGM];
         expect(actual).toEqual(expected);

@@ -23,14 +23,7 @@ type Props = {
     isChannelAutotranslated: boolean;
 };
 
-export default function MessageWithAdditionalContent({
-    post,
-    isEmbedVisible,
-    pluginPostTypes,
-    isRHS,
-    compactDisplay,
-    isChannelAutotranslated,
-}: Props) {
+export default function MessageWithAdditionalContent({post, isEmbedVisible, pluginPostTypes, isRHS, compactDisplay, isChannelAutotranslated}: Props) {
     const hasPlugin = post.type && pluginPostTypes && Object.hasOwn(pluginPostTypes, post.type);
     const {locale} = useIntl();
     let msg;

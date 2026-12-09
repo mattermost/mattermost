@@ -36,10 +36,13 @@ function mapStateToProps(state: GlobalState, props: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getProfilesNotInTeam,
-            searchProfiles,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getProfilesNotInTeam,
+                searchProfiles,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -114,11 +114,9 @@ describe('components/permissions_gates', () => {
 
             expect(screen.queryByText(CONTENT)).not.toBeInTheDocument();
         });
-        test('should NOT show content when user doesn\'t have permission', () => {
+        test("should NOT show content when user doesn't have permission", () => {
             renderWithContext(
-                <AnyTeamPermissionGate
-                    permissions={['invalid_permission']}
-                >
+                <AnyTeamPermissionGate permissions={['invalid_permission']}>
                     <p>{CONTENT}</p>
                 </AnyTeamPermissionGate>,
                 state,
@@ -128,9 +126,7 @@ describe('components/permissions_gates', () => {
         });
         test('should show content when user have permission system wide', () => {
             renderWithContext(
-                <AnyTeamPermissionGate
-                    permissions={['test_system_permission']}
-                >
+                <AnyTeamPermissionGate permissions={['test_system_permission']}>
                     <p>{CONTENT}</p>
                 </AnyTeamPermissionGate>,
                 state,

@@ -87,40 +87,28 @@ describe('components/integrations/ConfirmIntegration', () => {
 
     test('should render oauthApps case', () => {
         props.location.search = getSearchString('oauth2-apps');
-        renderWithContext(
-            <ConfirmIntegration {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ConfirmIntegration {...props} />, initialState);
         expect(screen.getByText('Setup Successful')).toBeInTheDocument();
         expect(screen.getByText('OAuth 2.0 Applications')).toBeInTheDocument();
     });
 
     test('should match callback URLs of OAuth Apps', () => {
         props.location.search = getSearchString('oauth2-apps');
-        const {container} = renderWithContext(
-            <ConfirmIntegration {...props}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<ConfirmIntegration {...props} />, initialState);
 
         expect(container.querySelector('.word-break--all')).toHaveTextContent('URL(s): https://someCallback, https://anotherCallback');
     });
 
     test('should render outgoingOAuthConnections case', () => {
         props.location.search = getSearchString('outgoing-oauth2-connections');
-        renderWithContext(
-            <ConfirmIntegration {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ConfirmIntegration {...props} />, initialState);
         expect(screen.getByText('Setup Successful')).toBeInTheDocument();
         expect(screen.getByText('Outgoing OAuth Connections')).toBeInTheDocument();
     });
 
     test('should render commands case', () => {
         props.location.search = getSearchString('commands');
-        renderWithContext(
-            <ConfirmIntegration {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ConfirmIntegration {...props} />, initialState);
         expect(screen.getByText('Setup Successful')).toBeInTheDocument();
         expect(screen.getAllByText('Slash Commands').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText(token)).toBeInTheDocument();
@@ -128,20 +116,14 @@ describe('components/integrations/ConfirmIntegration', () => {
 
     test('should render incomingHooks case', () => {
         props.location.search = getSearchString('incoming_webhooks');
-        renderWithContext(
-            <ConfirmIntegration {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ConfirmIntegration {...props} />, initialState);
         expect(screen.getByText('Setup Successful')).toBeInTheDocument();
         expect(screen.getAllByText('Incoming Webhooks').length).toBeGreaterThanOrEqual(1);
     });
 
     test('should render outgoingHooks case', () => {
         props.location.search = getSearchString('outgoing_webhooks');
-        renderWithContext(
-            <ConfirmIntegration {...props}/>,
-            initialState,
-        );
+        renderWithContext(<ConfirmIntegration {...props} />, initialState);
         expect(screen.getByText('Setup Successful')).toBeInTheDocument();
         expect(screen.getAllByText('Outgoing Webhooks').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText(token)).toBeInTheDocument();
@@ -149,8 +131,7 @@ describe('components/integrations/ConfirmIntegration', () => {
 
     describe('bot create warnings', () => {
         const CONFIRM_PATH = '/team_test/integrations/confirm';
-        const withWarnings = (warnings: BotCreateWarnings) =>
-            `${BOT_CREATE_WARNINGS_PARAM}=${encodeURIComponent(serializeBotCreateWarnings(warnings) ?? '')}`;
+        const withWarnings = (warnings: BotCreateWarnings) => `${BOT_CREATE_WARNINGS_PARAM}=${encodeURIComponent(serializeBotCreateWarnings(warnings) ?? '')}`;
 
         const replace = getHistory().replace as jest.Mock;
 
@@ -162,8 +143,7 @@ describe('components/integrations/ConfirmIntegration', () => {
         );
         const renderConfirm = (search: string) => renderWithContext(confirmElement(search), initialState);
         const confirmQuery = `?type=bots&id=${userId}`;
-        const botSearch = (warnings?: BotCreateWarnings) =>
-            confirmQuery + (warnings ? `&${withWarnings(warnings)}` : '');
+        const botSearch = (warnings?: BotCreateWarnings) => confirmQuery + (warnings ? `&${withWarnings(warnings)}` : '');
         const seedBotToken = () => setPendingBotToken(userId, token);
         const botsListPath = `/${team.name}/integrations/bots`;
         const otherToken = 'aaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -310,7 +290,7 @@ describe('components/integrations/ConfirmIntegration', () => {
             expect(replace).not.toHaveBeenCalledWith(botsListPath);
         });
 
-        test('a different bot id on the same mount shows that bot\'s own token', () => {
+        test("a different bot id on the same mount shows that bot's own token", () => {
             const secondUserId = 'c5tpgt4iepf45jt768jz84djhd';
             const secondToken = 'zzzzzzzzzzzzzzzzzzzzzzzzzz';
             const twoBots = {

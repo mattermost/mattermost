@@ -35,7 +35,10 @@ import StartTrialFormModalResult from './failure_modal';
 
 import './start_trial_form_modal.scss';
 
-const TrialBenefitsModal = makeAsyncComponent('TrialBenefitsModal', React.lazy(() => import('components/trial_benefits_modal/trial_benefits_modal')));
+const TrialBenefitsModal = makeAsyncComponent(
+    'TrialBenefitsModal',
+    React.lazy(() => import('components/trial_benefits_modal/trial_benefits_modal')),
+);
 
 enum TrialLoadStatus {
     NotStarted = 'NOT_STARTED',
@@ -115,8 +118,7 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
 
         setBusinessEmailError({
             type: 'error',
-            value: formatMessage({id: 'start_trial_form.invalid_business_email', defaultMessage: 'Please enter a valid business email address.'},
-            ),
+            value: formatMessage({id: 'start_trial_form.invalid_business_email', defaultMessage: 'Please enter a valid business email address.'}),
         });
     };
 
@@ -131,11 +133,13 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
     }
 
     const openTrialBenefitsModal = () => {
-        dispatch(openModal({
-            modalId: ModalIdentifiers.TRIAL_BENEFITS_MODAL,
-            dialogType: TrialBenefitsModal,
-            dialogProps: {trialJustStarted: true},
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.TRIAL_BENEFITS_MODAL,
+                dialogType: TrialBenefitsModal,
+                dialogProps: {trialJustStarted: true},
+            }),
+        );
     };
 
     // Reset the TrialLoadStatus so the user can re-submit the form
@@ -165,7 +169,7 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
             let onTryAgain = handleErrorModalTryAgain;
 
             if ((data as any).status === 422) {
-                title = (<></>);
+                title = <></>;
                 buttonText = (
                     <FormattedMessage
                         id='admin.license.trial-request.embargoed.button'
@@ -174,15 +178,17 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
                 );
                 onTryAgain = handleOnClose;
             }
-            dispatch(openModal({
-                modalId: ModalIdentifiers.START_TRIAL_FORM_MODAL_RESULT,
-                dialogType: StartTrialFormModalResult,
-                dialogProps: {
-                    onTryAgain,
-                    title,
-                    buttonText,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.START_TRIAL_FORM_MODAL_RESULT,
+                    dialogType: StartTrialFormModalResult,
+                    dialogProps: {
+                        onTryAgain,
+                        title,
+                        buttonText,
+                    },
+                }),
+            );
             return;
         }
 
@@ -194,14 +200,14 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
 
     const btnText = (status: TrialLoadStatus): string => {
         switch (status) {
-        case TrialLoadStatus.Started:
-            return formatMessage({id: 'start_trial.modal.loading', defaultMessage: 'Loading...'});
-        case TrialLoadStatus.Success:
-            return formatMessage({id: 'start_trial.modal.loaded', defaultMessage: 'Loaded!'});
-        case TrialLoadStatus.Failed:
-            return formatMessage({id: 'start_trial.modal.failed', defaultMessage: 'Failed'});
-        default:
-            return formatMessage({id: 'start_trial_form.modal_btn.start', defaultMessage: 'Start trial'});
+            case TrialLoadStatus.Started:
+                return formatMessage({id: 'start_trial.modal.loading', defaultMessage: 'Loading...'});
+            case TrialLoadStatus.Success:
+                return formatMessage({id: 'start_trial.modal.loaded', defaultMessage: 'Loaded!'});
+            case TrialLoadStatus.Failed:
+                return formatMessage({id: 'start_trial.modal.failed', defaultMessage: 'Failed'});
+            default:
+                return formatMessage({id: 'start_trial_form.modal_btn.start', defaultMessage: 'Start trial'});
         }
     };
 
@@ -222,7 +228,7 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
         };
     };
 
-    const isSubmitDisabled = (
+    const isSubmitDisabled =
         !name ||
         !email ||
         !companyName ||
@@ -230,15 +236,10 @@ function StartTrialFormModal(props: Props): JSX.Element | null {
         !country ||
         Boolean(businessEmailError) ||
         status === TrialLoadStatus.Started ||
-        status === TrialLoadStatus.Success
-    );
+        status === TrialLoadStatus.Success;
 
     if (cwsAvailability === CSWAvailabilityCheckTypes.Unavailable) {
-        return (
-            <AirGappedModal
-                onClose={handleOnClose}
-            />
-        );
+        return <AirGappedModal onClose={handleOnClose} />;
     }
 
     return (

@@ -16,12 +16,7 @@ import {ELEMENT_ID_FOR_BROWSE_OR_ADD_CHANNEL_MENU_BUTTON} from 'components/sideb
 
 import type {GlobalState} from 'types/store';
 
-import {
-    FINISHED,
-    OnboardingTourSteps,
-    TTNameMapToTourSteps,
-    TutorialTourName,
-} from './constant';
+import {FINISHED, OnboardingTourSteps, TTNameMapToTourSteps, TutorialTourName} from './constant';
 
 export const useGetTourSteps = (tourCategory: string) => {
     const isGuestUser = useSelector((state: GlobalState) => isCurrentUserGuestUser(state));
@@ -39,68 +34,78 @@ export const useHandleNavigationAndExtraActions = (tourCategory: string) => {
     const dispatch = useDispatch();
     const currentUserId = useSelector(getCurrentUserId);
 
-    const nextStepActions = useCallback((step: number) => {
-        if (tourCategory === TutorialTourName.ONBOARDING_TUTORIAL_STEP) {
-            switch (step) {
-            case OnboardingTourSteps.CHANNELS_AND_DIRECT_MESSAGES : {
-                dispatch(openLhs());
-                break;
+    const nextStepActions = useCallback(
+        (step: number) => {
+            if (tourCategory === TutorialTourName.ONBOARDING_TUTORIAL_STEP) {
+                switch (step) {
+                    case OnboardingTourSteps.CHANNELS_AND_DIRECT_MESSAGES: {
+                        dispatch(openLhs());
+                        break;
+                    }
+                    case OnboardingTourSteps.CREATE_AND_JOIN_CHANNELS: {
+                        openMenu(ELEMENT_ID_FOR_BROWSE_OR_ADD_CHANNEL_MENU_BUTTON);
+                        break;
+                    }
+                    case OnboardingTourSteps.INVITE_PEOPLE: {
+                        openMenu(ELEMENT_ID_FOR_BROWSE_OR_ADD_CHANNEL_MENU_BUTTON);
+                        break;
+                    }
+                    case OnboardingTourSteps.SEND_MESSAGE: {
+                        dispatch(switchToChannels());
+                        break;
+                    }
+                    case OnboardingTourSteps.FINISHED: {
+                        let preferences = [
+                            {
+                                user_id: currentUserId,
+                                category: OnboardingTaskCategory,
+                                name: OnboardingTasksName.CHANNELS_TOUR,
+                                value: FINISHED.toString(),
+                            },
+                        ];
+                        preferences = [
+                            ...preferences,
+                            {
+                                user_id: currentUserId,
+                                category: OnboardingTaskCategory,
+                                name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
+                                value: 'true',
+                            },
+                        ];
+                        dispatch(savePreferences(currentUserId, preferences));
+                        break;
+                    }
+                    default:
+                }
             }
-            case OnboardingTourSteps.CREATE_AND_JOIN_CHANNELS : {
-                openMenu(ELEMENT_ID_FOR_BROWSE_OR_ADD_CHANNEL_MENU_BUTTON);
-                break;
-            }
-            case OnboardingTourSteps.INVITE_PEOPLE : {
-                openMenu(ELEMENT_ID_FOR_BROWSE_OR_ADD_CHANNEL_MENU_BUTTON);
-                break;
-            }
-            case OnboardingTourSteps.SEND_MESSAGE : {
-                dispatch(switchToChannels());
-                break;
-            }
-            case OnboardingTourSteps.FINISHED: {
-                let preferences = [
-                    {
-                        user_id: currentUserId,
-                        category: OnboardingTaskCategory,
-                        name: OnboardingTasksName.CHANNELS_TOUR,
-                        value: FINISHED.toString(),
-                    },
-                ];
-                preferences = [...preferences,
-                    {
-                        user_id: currentUserId,
-                        category: OnboardingTaskCategory,
-                        name: OnboardingTaskList.ONBOARDING_TASK_LIST_OPEN,
-                        value: 'true',
-                    },
-                ];
-                dispatch(savePreferences(currentUserId, preferences));
-                break;
-            }
-            default:
-            }
-        }
-    }, [currentUserId, tourCategory]);
+        },
+        [currentUserId, tourCategory],
+    );
 
-    const lastStepActions = useCallback((lastStep: number) => {
-        if (tourCategory === TutorialTourName.ONBOARDING_TUTORIAL_STEP) {
-            switch (lastStep) {
-            case OnboardingTourSteps.CREATE_AND_JOIN_CHANNELS : {
-                dismissMenu();
-                break;
+    const lastStepActions = useCallback(
+        (lastStep: number) => {
+            if (tourCategory === TutorialTourName.ONBOARDING_TUTORIAL_STEP) {
+                switch (lastStep) {
+                    case OnboardingTourSteps.CREATE_AND_JOIN_CHANNELS: {
+                        dismissMenu();
+                        break;
+                    }
+                    case OnboardingTourSteps.INVITE_PEOPLE: {
+                        dismissMenu();
+                        break;
+                    }
+                    default:
+                }
             }
-            case OnboardingTourSteps.INVITE_PEOPLE : {
-                dismissMenu();
-                break;
-            }
-            default:
-            }
-        }
-    }, [currentUserId, tourCategory]);
+        },
+        [currentUserId, tourCategory],
+    );
 
-    return useCallback((step: number, lastStep: number) => {
-        lastStepActions(lastStep);
-        nextStepActions(step);
-    }, [nextStepActions, lastStepActions]);
+    return useCallback(
+        (step: number, lastStep: number) => {
+            lastStepActions(lastStep);
+            nextStepActions(step);
+        },
+        [nextStepActions, lastStepActions],
+    );
 };

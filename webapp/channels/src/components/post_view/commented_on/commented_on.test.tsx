@@ -19,48 +19,40 @@ describe('components/post_view/CommentedOn', () => {
     });
 
     test("should render the root post's message and author", () => {
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-            {
-                entities: {
+        renderWithContext(<CommentedOn rootId={post1.id} />, {
+            entities: {
+                posts: {
                     posts: {
-                        posts: {
-                            post1,
-                        },
+                        post1,
                     },
-                    users: {
-                        profiles: {
-                            user1,
-                        },
+                },
+                users: {
+                    profiles: {
+                        user1,
                     },
                 },
             },
-        );
+        });
 
         expect(screen.getByText(textInChildren("Commented on some-user's message: text message"))).toBeInTheDocument();
     });
 
     test("should render a placeholder name when the post's author isn't loaded", () => {
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-            {
-                entities: {
+        renderWithContext(<CommentedOn rootId={post1.id} />, {
+            entities: {
+                posts: {
                     posts: {
-                        posts: {
-                            post1,
-                        },
+                        post1,
                     },
                 },
             },
-        );
+        });
 
         expect(screen.getByText(textInChildren("Commented on Someone's message: text message"))).toBeInTheDocument();
     });
 
     test("should render a placeholder when the post isn't loaded", () => {
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-        );
+        renderWithContext(<CommentedOn rootId={post1.id} />);
 
         expect(screen.getByText(textInChildren("Commented on Someone's message: Loading…"))).toBeInTheDocument();
     });
@@ -69,187 +61,180 @@ describe('components/post_view/CommentedOn', () => {
         const file1 = TestHelper.getFileInfoMock({id: 'file1', create_at: 1000, name: 'image.png'});
         const file2 = TestHelper.getFileInfoMock({id: 'file2', create_at: 1001, name: 'contract.doc'});
 
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-            {
-                entities: {
+        renderWithContext(<CommentedOn rootId={post1.id} />, {
+            entities: {
+                files: {
+                    fileIdsByPostId: {
+                        post1: [file1.id, file2.id],
+                    },
                     files: {
-                        fileIdsByPostId: {
-                            post1: [file1.id, file2.id],
-                        },
-                        files: {
-                            file1,
-                            file2,
-                        },
+                        file1,
+                        file2,
                     },
+                },
+                posts: {
                     posts: {
-                        posts: {
-                            [post1.id]: {
-                                ...post1,
-                                message: '',
-                                file_ids: [file1.id, file2.id],
-                            },
-                        },
-                    },
-                    users: {
-                        profiles: {
-                            user1,
+                        [post1.id]: {
+                            ...post1,
+                            message: '',
+                            file_ids: [file1.id, file2.id],
                         },
                     },
                 },
+                users: {
+                    profiles: {
+                        user1,
+                    },
+                },
             },
-        );
+        });
 
         expect(screen.getByText(textInChildren("Commented on some-user's message: image.png plus 1 other file"))).toBeInTheDocument();
     });
 
     test("should render the root post's props.pretext as message", () => {
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-            {
-                entities: {
-                    general: {
-                        config: {
-                            EnablePostUsernameOverride: 'true',
-                        },
+        renderWithContext(<CommentedOn rootId={post1.id} />, {
+            entities: {
+                general: {
+                    config: {
+                        EnablePostUsernameOverride: 'true',
                     },
+                },
+                posts: {
                     posts: {
-                        posts: {
-                            [post1.id]: {
-                                ...post1,
-                                message: '',
-                                props: {
-                                    from_webhook: 'true',
-                                    override_username: 'override_username',
-                                    attachments: [{
+                        [post1.id]: {
+                            ...post1,
+                            message: '',
+                            props: {
+                                from_webhook: 'true',
+                                override_username: 'override_username',
+                                attachments: [
+                                    {
                                         pretext: 'This is a pretext',
-                                    }],
-                                },
+                                    },
+                                ],
                             },
                         },
                     },
-                    users: {
-                        profiles: {
-                            user1,
-                        },
+                },
+                users: {
+                    profiles: {
+                        user1,
                     },
                 },
             },
-        );
+        });
 
         // This incorrectly uses the post author's name due to MM-63564
         expect(screen.getByText(textInChildren("Commented on some-user's message: This is a pretext"))).toBeInTheDocument();
     });
 
     test("should render the root post's props.title as message", () => {
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-            {
-                entities: {
-                    general: {
-                        config: {
-                            EnablePostUsernameOverride: 'true',
-                        },
+        renderWithContext(<CommentedOn rootId={post1.id} />, {
+            entities: {
+                general: {
+                    config: {
+                        EnablePostUsernameOverride: 'true',
                     },
+                },
+                posts: {
                     posts: {
-                        posts: {
-                            [post1.id]: {
-                                ...post1,
-                                message: '',
-                                props: {
-                                    from_webhook: 'true',
-                                    override_username: 'override_username',
-                                    attachments: [{
+                        [post1.id]: {
+                            ...post1,
+                            message: '',
+                            props: {
+                                from_webhook: 'true',
+                                override_username: 'override_username',
+                                attachments: [
+                                    {
                                         title: 'This is a title',
-                                    }],
-                                },
+                                    },
+                                ],
                             },
                         },
                     },
-                    users: {
-                        profiles: {
-                            user1,
-                        },
+                },
+                users: {
+                    profiles: {
+                        user1,
                     },
                 },
             },
-        );
+        });
 
         // This incorrectly uses the post author's name due to MM-63564
         expect(screen.getByText(textInChildren("Commented on some-user's message: This is a title"))).toBeInTheDocument();
     });
 
     test("should render the root post's props.text as message", () => {
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-            {
-                entities: {
-                    general: {
-                        config: {
-                            EnablePostUsernameOverride: 'true',
-                        },
+        renderWithContext(<CommentedOn rootId={post1.id} />, {
+            entities: {
+                general: {
+                    config: {
+                        EnablePostUsernameOverride: 'true',
                     },
+                },
+                posts: {
                     posts: {
-                        posts: {
-                            [post1.id]: {
-                                ...post1,
-                                message: '',
-                                props: {
-                                    from_webhook: 'true',
-                                    override_username: 'override_username',
-                                    attachments: [{
+                        [post1.id]: {
+                            ...post1,
+                            message: '',
+                            props: {
+                                from_webhook: 'true',
+                                override_username: 'override_username',
+                                attachments: [
+                                    {
                                         text: 'This is a text',
-                                    }],
-                                },
+                                    },
+                                ],
                             },
                         },
                     },
-                    users: {
-                        profiles: {
-                            user1,
-                        },
+                },
+                users: {
+                    profiles: {
+                        user1,
                     },
                 },
             },
-        );
+        });
 
         // This incorrectly uses the post author's name due to MM-63564
         expect(screen.getByText(textInChildren("Commented on some-user's message: This is a text"))).toBeInTheDocument();
     });
 
     test("should render the root post's props.fallback as message", () => {
-        renderWithContext(
-            <CommentedOn rootId={post1.id}/>,
-            {
-                entities: {
-                    general: {
-                        config: {
-                            EnablePostUsernameOverride: 'true',
-                        },
+        renderWithContext(<CommentedOn rootId={post1.id} />, {
+            entities: {
+                general: {
+                    config: {
+                        EnablePostUsernameOverride: 'true',
                     },
+                },
+                posts: {
                     posts: {
-                        posts: {
-                            [post1.id]: {
-                                ...post1,
-                                message: '',
-                                props: {
-                                    from_webhook: 'true',
-                                    override_username: 'override_username',
-                                    attachments: [{
+                        [post1.id]: {
+                            ...post1,
+                            message: '',
+                            props: {
+                                from_webhook: 'true',
+                                override_username: 'override_username',
+                                attachments: [
+                                    {
                                         fallback: 'This is fallback message',
-                                    }],
-                                },
+                                    },
+                                ],
                             },
                         },
                     },
-                    users: {
-                        profiles: {
-                            user1,
-                        },
+                },
+                users: {
+                    profiles: {
+                        user1,
                     },
                 },
             },
-        );
+        });
 
         // This incorrectly uses the post author's name due to MM-63564
         expect(screen.getByText(textInChildren("Commented on some-user's message: This is fallback message"))).toBeInTheDocument();

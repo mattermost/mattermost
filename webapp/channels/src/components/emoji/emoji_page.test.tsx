@@ -13,7 +13,7 @@ jest.mock('utils/utils', () => ({
 
 jest.mock('./emoji_list', () => ({
     __esModule: true,
-    default: () => <div data-testid='emoji-list'/>,
+    default: () => <div data-testid='emoji-list' />,
 }));
 
 jest.mock('components/permissions_gates/any_team_permission_gate', () => ({
@@ -36,7 +36,7 @@ describe('EmojiPage', () => {
     };
 
     it('should render the emoji list and the add button with permission', () => {
-        renderWithContext(<EmojiPage {...defaultProps}/>);
+        renderWithContext(<EmojiPage {...defaultProps} />);
         expect(screen.getByTestId('emoji-list')).toBeInTheDocument();
         expect(screen.getByTestId('permission-gate')).toBeInTheDocument();
         expect(screen.getByRole('link', {name: 'Add Custom Emoji'})).toHaveAttribute('href', '/team/emoji/add');
@@ -55,7 +55,7 @@ describe('EmojiPage', () => {
     });
 
     it('should render EmojiList component', () => {
-        renderWithContext(<EmojiPage {...defaultProps}/>);
+        renderWithContext(<EmojiPage {...defaultProps} />);
         expect(screen.getByTestId('emoji-list')).toBeInTheDocument();
     });
 });

@@ -39,12 +39,15 @@ function mapStateToProps(state: GlobalState, ownProps: Props) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getProfilesInGroup,
-            searchProfiles,
-            setModalSearchTerm,
-            getGroupStats,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getProfilesInGroup,
+                searchProfiles,
+                setModalSearchTerm,
+                getGroupStats,
+            },
+            dispatch,
+        ),
     };
 }
 

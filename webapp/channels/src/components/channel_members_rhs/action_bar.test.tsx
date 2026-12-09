@@ -33,11 +33,7 @@ describe('channel_members_rhs/action_bar', () => {
     test('should display the members count', () => {
         const testProps: Props = {...actionBarDefaultProps};
 
-        renderWithContext(
-            <ActionBar
-                {...testProps}
-            />,
-        );
+        renderWithContext(<ActionBar {...testProps} />);
 
         expect(screen.getByText(`${testProps.membersCount} members`)).toBeInTheDocument();
     });
@@ -45,11 +41,7 @@ describe('channel_members_rhs/action_bar', () => {
     test('should display Add button', async () => {
         const testProps: Props = {...actionBarDefaultProps};
 
-        renderWithContext(
-            <ActionBar
-                {...testProps}
-            />,
-        );
+        renderWithContext(<ActionBar {...testProps} />);
 
         expect(screen.getByText('Add')).toBeInTheDocument();
         await userEvent.click(screen.getByText('Add'));
@@ -59,11 +51,7 @@ describe('channel_members_rhs/action_bar', () => {
     test('should not display Add button to members', () => {
         const testProps: Props = {...actionBarDefaultProps, canManageMembers: false};
 
-        renderWithContext(
-            <ActionBar
-                {...testProps}
-            />,
-        );
+        renderWithContext(<ActionBar {...testProps} />);
 
         expect(screen.queryByText('Add')).not.toBeInTheDocument();
     });
@@ -71,11 +59,7 @@ describe('channel_members_rhs/action_bar', () => {
     test('should display Manage', async () => {
         const testProps: Props = {...actionBarDefaultProps};
 
-        renderWithContext(
-            <ActionBar
-                {...testProps}
-            />,
-        );
+        renderWithContext(<ActionBar {...testProps} />);
 
         expect(screen.getByText('Manage')).toBeInTheDocument();
         await userEvent.click(screen.getByText('Manage'));
@@ -88,11 +72,7 @@ describe('channel_members_rhs/action_bar', () => {
             editing: true,
         };
 
-        renderWithContext(
-            <ActionBar
-                {...testProps}
-            />,
-        );
+        renderWithContext(<ActionBar {...testProps} />);
 
         expect(screen.getByText('Done')).toBeInTheDocument();
         await userEvent.click(screen.getByText('Done'));
@@ -102,11 +82,7 @@ describe('channel_members_rhs/action_bar', () => {
     test('should not display manage button to members', () => {
         const testProps: Props = {...actionBarDefaultProps, canManageMembers: false};
 
-        renderWithContext(
-            <ActionBar
-                {...testProps}
-            />,
-        );
+        renderWithContext(<ActionBar {...testProps} />);
 
         expect(screen.queryByText('Manage')).not.toBeInTheDocument();
     });

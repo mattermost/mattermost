@@ -41,7 +41,7 @@ export default function TeamReviewers({teamReviewersSetting, onChange, disabled}
     const [teams, setTeams] = useState<Team[]>([]);
 
     const setPaginationValues = useCallback((page: number, total: number) => {
-        const startCount = (page * GET_TEAMS_PAGE_SIZE) + 1;
+        const startCount = page * GET_TEAMS_PAGE_SIZE + 1;
         const endCount = Math.min((page + 1) * GET_TEAMS_PAGE_SIZE, total);
 
         setStartCount(startCount);
@@ -71,36 +71,42 @@ export default function TeamReviewers({teamReviewersSetting, onChange, disabled}
         fetchTeams(teamSearchTerm);
     }, [dispatch, page, setPaginationValues, teamSearchTerm]);
 
-    const getHandleToggle = useCallback((teamId: string) => {
-        return () => {
-            const updatedTeamSettings = {...teamReviewersSetting};
-            if (!updatedTeamSettings[teamId]) {
-                updatedTeamSettings[teamId] = {Enabled: false, ReviewerIds: []};
-            }
+    const getHandleToggle = useCallback(
+        (teamId: string) => {
+            return () => {
+                const updatedTeamSettings = {...teamReviewersSetting};
+                if (!updatedTeamSettings[teamId]) {
+                    updatedTeamSettings[teamId] = {Enabled: false, ReviewerIds: []};
+                }
 
-            updatedTeamSettings[teamId] = {
-                ...updatedTeamSettings[teamId],
-                Enabled: updatedTeamSettings[teamId].Enabled ? !updatedTeamSettings[teamId].Enabled : true,
+                updatedTeamSettings[teamId] = {
+                    ...updatedTeamSettings[teamId],
+                    Enabled: updatedTeamSettings[teamId].Enabled ? !updatedTeamSettings[teamId].Enabled : true,
+                };
+
+                onChange(updatedTeamSettings);
             };
+        },
+        [onChange, teamReviewersSetting],
+    );
 
-            onChange(updatedTeamSettings);
-        };
-    }, [onChange, teamReviewersSetting]);
+    const getHandleReviewersChange = useCallback(
+        (teamId: string) => {
+            return (reviewerIDs: string[]) => {
+                const updatedTeamSettings = {...teamReviewersSetting};
+                if (!updatedTeamSettings[teamId]) {
+                    updatedTeamSettings[teamId] = {Enabled: false, ReviewerIds: []};
+                }
 
-    const getHandleReviewersChange = useCallback((teamId: string) => {
-        return (reviewerIDs: string[]) => {
-            const updatedTeamSettings = {...teamReviewersSetting};
-            if (!updatedTeamSettings[teamId]) {
-                updatedTeamSettings[teamId] = {Enabled: false, ReviewerIds: []};
-            }
-
-            updatedTeamSettings[teamId] = {
-                ...updatedTeamSettings[teamId],
-                ReviewerIds: reviewerIDs,
+                updatedTeamSettings[teamId] = {
+                    ...updatedTeamSettings[teamId],
+                    ReviewerIds: reviewerIDs,
+                };
+                onChange(updatedTeamSettings);
             };
-            onChange(updatedTeamSettings);
-        };
-    }, [onChange, teamReviewersSetting]);
+        },
+        [onChange, teamReviewersSetting],
+    );
 
     const columns = useMemo(() => {
         return [
@@ -160,7 +166,10 @@ export default function TeamReviewers({teamReviewersSetting, onChange, disabled}
                         disabled={disabled}
                         data-testid={`team_content_reviewer_toggle_${team.id}-button`}
                         tabIndex={0}
-                        aria-label={intl.formatMessage({id: 'admin.dataSpillage.reviewerSettings.toggle', defaultMessage: 'Enable or disable content reviewers for team {teamName}'}, {teamName: team.display_name})}
+                        aria-label={intl.formatMessage(
+                            {id: 'admin.dataSpillage.reviewerSettings.toggle', defaultMessage: 'Enable or disable content reviewers for team {teamName}'},
+                            {teamName: team.display_name},
+                        )}
                     />
                 ),
             },
@@ -168,7 +177,7 @@ export default function TeamReviewers({teamReviewersSetting, onChange, disabled}
     }, [disabled, getHandleReviewersChange, getHandleToggle, intl, teamReviewersSetting, teams]);
 
     const nextPage = useCallback(() => {
-        if ((page * GET_TEAMS_PAGE_SIZE) + GET_TEAMS_PAGE_SIZE < total) {
+        if (page * GET_TEAMS_PAGE_SIZE + GET_TEAMS_PAGE_SIZE < total) {
             setPage((prevPage) => prevPage + 1);
         }
     }, [page, total]);
@@ -197,21 +206,24 @@ export default function TeamReviewers({teamReviewersSetting, onChange, disabled}
         onChange(updatedTeamSettings);
     }, [onChange, teamReviewersSetting]);
 
-    const disableAllBtn = useMemo(() => (
-        <div className='TeamReviewers__disable-all'>
-            <Button
-                data-testid='disableForAllTeamsButton'
-                emphasis='link'
-                className='icon-close'
-                aria-label={intl.formatMessage({id: 'admin.dataSpillage.reviewerSettings.disableAll', defaultMessage: 'Disable for all teams'})}
-                disabled={disabled}
-                aria-disabled={disabled}
-                onClick={handleDisableForAllTeams}
-            >
-                {intl.formatMessage({id: 'admin.dataSpillage.reviewerSettings.disableAll', defaultMessage: 'Disable for all teams'})}
-            </Button>
-        </div>
-    ), [disabled, intl, handleDisableForAllTeams]);
+    const disableAllBtn = useMemo(
+        () => (
+            <div className='TeamReviewers__disable-all'>
+                <Button
+                    data-testid='disableForAllTeamsButton'
+                    emphasis='link'
+                    className='icon-close'
+                    aria-label={intl.formatMessage({id: 'admin.dataSpillage.reviewerSettings.disableAll', defaultMessage: 'Disable for all teams'})}
+                    disabled={disabled}
+                    aria-disabled={disabled}
+                    onClick={handleDisableForAllTeams}
+                >
+                    {intl.formatMessage({id: 'admin.dataSpillage.reviewerSettings.disableAll', defaultMessage: 'Disable for all teams'})}
+                </Button>
+            </div>
+        ),
+        [disabled, intl, handleDisableForAllTeams],
+    );
 
     return (
         <div className='TeamReviewers'>

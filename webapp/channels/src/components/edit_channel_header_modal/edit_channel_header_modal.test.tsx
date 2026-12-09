@@ -162,7 +162,7 @@ describe('components/EditChannelHeaderModal', () => {
     });
 
     test('should toggle the preview and start without it when reopened', async () => {
-        const {unmount} = renderWithContext(<EditChannelHeaderModal {...baseProps}/>);
+        const {unmount} = renderWithContext(<EditChannelHeaderModal {...baseProps} />);
 
         const previewLink = screen.getByRole('button', {name: 'Preview'});
         const textboxWrapper = () => screen.getByTestId('edit_textbox').closest('.textarea-wrapper');
@@ -178,7 +178,7 @@ describe('components/EditChannelHeaderModal', () => {
         await userEvent.click(previewLink);
         unmount();
 
-        renderWithContext(<EditChannelHeaderModal {...baseProps}/>);
+        renderWithContext(<EditChannelHeaderModal {...baseProps} />);
         expect(textboxWrapper()).not.toHaveClass('textarea-wrapper-preview');
     });
 
@@ -258,9 +258,7 @@ describe('components/EditChannelHeaderModal', () => {
     });
 
     test('change header', async () => {
-        renderWithContext(
-            <EditChannelHeaderModal {...baseProps}/>,
-        );
+        renderWithContext(<EditChannelHeaderModal {...baseProps} />);
 
         const textbox = screen.getByRole('textbox');
         await userEvent.clear(textbox);

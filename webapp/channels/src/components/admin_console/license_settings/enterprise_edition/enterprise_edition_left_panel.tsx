@@ -169,7 +169,7 @@ const EnterpriseEditionLeftPanel = ({
                                 emphasis='primary'
                                 onClick={() => fileInputRef.current?.click()}
                                 disabled={isLicenseSetByEnvVar}
-                                leadingIcon={<Icon glyph={<UploadOutlineIcon/>}/>}
+                                leadingIcon={<Icon glyph={<UploadOutlineIcon />} />}
                             >
                                 <FormattedMessage
                                     id='admin.license.uploadLicense'
@@ -189,7 +189,9 @@ const EnterpriseEditionLeftPanel = ({
                 <div className='license-notices'>
                     {/* This notice should not be translated */}
                     <p>
-                        {'This software is offered under a commercial license. See ENTERPRISE-EDITION-LICENSE.txt in your root install directory for details. See NOTICE.txt for information about open source software used in this system.'}
+                        {
+                            'This software is offered under a commercial license. See ENTERPRISE-EDITION-LICENSE.txt in your root install directory for details. See NOTICE.txt for information about open source software used in this system.'
+                        }
                     </p>
                 </div>
             </div>
@@ -234,110 +236,155 @@ const EnterpriseEditionLeftPanel = ({
                         />
                     </Button>
                 </div>
-                {
-                    renderLicenseContent(
-                        unsanitizedLicense,
-                        isTrialLicense,
-                        handleRemove,
-                        isDisabled,
-                        removing,
-                        skuName,
-                        fileInputRef,
-                        handleChange,
-                        serverLimits?.activeUserCount ?? statsActiveUsers,
-                        expirationDays,
-                        isLicenseSetByEnvVar,
-                        enableMattermostEntry,
-                        locale,
-                        singleChannelGuestCount,
-                        singleChannelGuestLimit,
-                    )
-                }
+                {renderLicenseContent(
+                    unsanitizedLicense,
+                    isTrialLicense,
+                    handleRemove,
+                    isDisabled,
+                    removing,
+                    skuName,
+                    fileInputRef,
+                    handleChange,
+                    serverLimits?.activeUserCount ?? statsActiveUsers,
+                    expirationDays,
+                    isLicenseSetByEnvVar,
+                    enableMattermostEntry,
+                    locale,
+                    singleChannelGuestCount,
+                    singleChannelGuestLimit,
+                )}
             </div>
             <div className='license-notices'>
                 {/* This notice should not be translated */}
-                {upgradedFromTE ? <>
+                {upgradedFromTE ? (
+                    <>
+                        <p>
+                            {'When using Mattermost Enterprise Edition, the software is offered under a commercial license. See '}
+                            <a
+                                role='button'
+                                onClick={openEELicenseModal}
+                                className='openEELicenseModal'
+                            >
+                                {'here'}
+                            </a>
+                            {' for "Enterprise Edition License" for details. '}
+                            {'See NOTICE.txt for information about open source software used in the system.'}
+                        </p>
+                    </>
+                ) : (
                     <p>
-                        {'When using Mattermost Enterprise Edition, the software is offered under a commercial license. See '}
-                        <a
-                            role='button'
-                            onClick={openEELicenseModal}
-                            className='openEELicenseModal'
-                        >
-                            {'here'}
-                        </a>
-                        {' for "Enterprise Edition License" for details. '}
-                        {'See NOTICE.txt for information about open source software used in the system.'}
+                        {
+                            'This software is offered under a commercial license.\n\nSee ENTERPRISE-EDITION-LICENSE.txt in your root install directory for details. See NOTICE.txt for information about open source software used in this system.'
+                        }
                     </p>
-                </> : <p>
-                    {'This software is offered under a commercial license.\n\nSee ENTERPRISE-EDITION-LICENSE.txt in your root install directory for details. See NOTICE.txt for information about open source software used in this system.'}
-                </p>
-                }
+                )}
             </div>
         </div>
     );
 };
 
-type LegendValues = 'START DATE:' | 'EXPIRES:' | 'LICENSED SEATS:' | 'ACTIVE USERS:' | 'SINGLE-CHANNEL GUESTS:' | 'EDITION:' | 'LICENSE ISSUED:' | 'NAME:' | 'COMPANY / ORG:';
+type LegendValues =
+    | 'START DATE:'
+    | 'EXPIRES:'
+    | 'LICENSED SEATS:'
+    | 'ACTIVE USERS:'
+    | 'SINGLE-CHANNEL GUESTS:'
+    | 'EDITION:'
+    | 'LICENSE ISSUED:'
+    | 'NAME:'
+    | 'COMPANY / ORG:';
 
-const renderLicenseValues = (activeUsers: number, seatsPurchased: number, expirationDays: number, singleChannelGuestCount: number, singleChannelGuestLimit: number) => ({legend, value}: {legend: LegendValues; value: string | JSX.Element | null}, index: number): React.ReactNode => {
-    if (legend === 'SINGLE-CHANNEL GUESTS:') {
-        const isGuestLimitExceeded = singleChannelGuestLimit > 0 && singleChannelGuestCount > singleChannelGuestLimit;
+const renderLicenseValues =
+    (activeUsers: number, seatsPurchased: number, expirationDays: number, singleChannelGuestCount: number, singleChannelGuestLimit: number) =>
+    ({legend, value}: {legend: LegendValues; value: string | JSX.Element | null}, index: number): React.ReactNode => {
+        if (legend === 'SINGLE-CHANNEL GUESTS:') {
+            const isGuestLimitExceeded = singleChannelGuestLimit > 0 && singleChannelGuestCount > singleChannelGuestLimit;
 
-        const warningContent = isGuestLimitExceeded ? (
-            <WithTooltip
-                title={defineMessage({id: 'admin.license.singleChannelGuests.limitReached.tooltip.title', defaultMessage: 'Limit reached for single-channel guests'})}
-                hint={defineMessage({id: 'admin.license.singleChannelGuests.limitReached.tooltip.hint', defaultMessage: 'The number of single-channel guests cannot exceed the total number of licensed seats'})}
-                className='single-channel-guest-license-tooltip'
-            >
-                <span className='single-channel-guest-limit-reached'>
-                    <FormattedMessage
-                        id='admin.license.singleChannelGuests.limitReached'
-                        defaultMessage='(Limit reached)'
-                    />
-                    <AlertOutlineIcon size={16}/>
-                </span>
-            </WithTooltip>
-        ) : null;
-
-        return (
-            <div
-                className='item-element'
-                key={'single-channel-guests-' + index.toString()}
-            >
-                <span className={classNames({legend: true, 'legend--over-seats-purchased': isGuestLimitExceeded})}>{legend}</span>
-                <span className={classNames({value: true, 'value--over-seats-purchased': isGuestLimitExceeded})}>
-                    {value}
-                    {warningContent}
-                </span>
-            </div>
-        );
-    }
-
-    if (legend === 'ACTIVE USERS:') {
-        const {isBetween5PercerntAnd10PercentPurchasedSeats, isOver10PercerntPurchasedSeats} = calculateOverageUserActivated({activeUsers, seatsPurchased});
-        return (
-            <div
-                className='item-element'
-                key={value + index.toString()}
-            >
-                <span
-                    className={classNames({
-                        legend: true,
-                        'legend--warning-over-seats-purchased': isBetween5PercerntAnd10PercentPurchasedSeats,
-                        'legend--over-seats-purchased': isOver10PercerntPurchasedSeats,
+            const warningContent = isGuestLimitExceeded ? (
+                <WithTooltip
+                    title={defineMessage({
+                        id: 'admin.license.singleChannelGuests.limitReached.tooltip.title',
+                        defaultMessage: 'Limit reached for single-channel guests',
                     })}
-                >{legend}</span>
-                <span
-                    className={classNames({
-                        value: true,
-                        'value--warning-over-seats-purchased': isBetween5PercerntAnd10PercentPurchasedSeats,
-                        'value--over-seats-purchased': isOver10PercerntPurchasedSeats,
+                    hint={defineMessage({
+                        id: 'admin.license.singleChannelGuests.limitReached.tooltip.hint',
+                        defaultMessage: 'The number of single-channel guests cannot exceed the total number of licensed seats',
                     })}
-                >{value}</span>
-            </div>
-        );
-    } else if (legend === 'EXPIRES:') {
+                    className='single-channel-guest-license-tooltip'
+                >
+                    <span className='single-channel-guest-limit-reached'>
+                        <FormattedMessage
+                            id='admin.license.singleChannelGuests.limitReached'
+                            defaultMessage='(Limit reached)'
+                        />
+                        <AlertOutlineIcon size={16} />
+                    </span>
+                </WithTooltip>
+            ) : null;
+
+            return (
+                <div
+                    className='item-element'
+                    key={'single-channel-guests-' + index.toString()}
+                >
+                    <span className={classNames({legend: true, 'legend--over-seats-purchased': isGuestLimitExceeded})}>{legend}</span>
+                    <span className={classNames({value: true, 'value--over-seats-purchased': isGuestLimitExceeded})}>
+                        {value}
+                        {warningContent}
+                    </span>
+                </div>
+            );
+        }
+
+        if (legend === 'ACTIVE USERS:') {
+            const {isBetween5PercerntAnd10PercentPurchasedSeats, isOver10PercerntPurchasedSeats} = calculateOverageUserActivated({activeUsers, seatsPurchased});
+            return (
+                <div
+                    className='item-element'
+                    key={value + index.toString()}
+                >
+                    <span
+                        className={classNames({
+                            legend: true,
+                            'legend--warning-over-seats-purchased': isBetween5PercerntAnd10PercentPurchasedSeats,
+                            'legend--over-seats-purchased': isOver10PercerntPurchasedSeats,
+                        })}
+                    >
+                        {legend}
+                    </span>
+                    <span
+                        className={classNames({
+                            value: true,
+                            'value--warning-over-seats-purchased': isBetween5PercerntAnd10PercentPurchasedSeats,
+                            'value--over-seats-purchased': isOver10PercerntPurchasedSeats,
+                        })}
+                    >
+                        {value}
+                    </span>
+                </div>
+            );
+        } else if (legend === 'EXPIRES:') {
+            return (
+                <div
+                    className='item-element'
+                    key={value + index.toString()}
+                >
+                    <span className='legend'>{legend}</span>
+                    <span className='value'>{value}</span>
+                    {expirationDays <= DAYS_UNTIL_EXPIRY_WARNING_DISPLAY_THRESHOLD && (
+                        <span
+                            className={classNames('expiration-days', {
+                                'expiration-days-warning': expirationDays <= DAYS_UNTIL_EXPIRY_WARNING_DISPLAY_THRESHOLD,
+                                'expiration-days-danger': expirationDays <= DAYS_UNTIL_EXPIRY_DANGER_DISPLAY_THRESHOLD,
+                            })}
+                        >
+                            {`Expires in ${expirationDays} day${expirationDays > 1 ? 's' : ''}`}
+                        </span>
+                    )}
+                </div>
+            );
+        }
+
         return (
             <div
                 className='item-element'
@@ -345,30 +392,9 @@ const renderLicenseValues = (activeUsers: number, seatsPurchased: number, expira
             >
                 <span className='legend'>{legend}</span>
                 <span className='value'>{value}</span>
-                {(expirationDays <= DAYS_UNTIL_EXPIRY_WARNING_DISPLAY_THRESHOLD) &&
-                <span
-                    className={classNames('expiration-days', {
-                        'expiration-days-warning': expirationDays <= DAYS_UNTIL_EXPIRY_WARNING_DISPLAY_THRESHOLD,
-                        'expiration-days-danger': expirationDays <= DAYS_UNTIL_EXPIRY_DANGER_DISPLAY_THRESHOLD,
-                    })}
-                >
-                    {`Expires in ${expirationDays} day${expirationDays > 1 ? 's' : ''}`}
-                </span>
-                }
             </div>
         );
-    }
-
-    return (
-        <div
-            className='item-element'
-            key={value + index.toString()}
-        >
-            <span className='legend'>{legend}</span>
-            <span className='value'>{value}</span>
-        </div>
-    );
-};
+    };
 
 const renderLicenseContent = (
     license: ClientLicense,
@@ -391,9 +417,9 @@ const renderLicenseContent = (
 
     const sku = license.SkuShortName ? <>{`Mattermost ${toTitleCase(skuName)}${isTrialLicense ? ' License Trial' : ''}`}</> : null;
 
-    const users = <FormattedNumber value={parseInt(license.Users, 10)}/>;
-    const activeUsers = <FormattedNumber value={statsActiveUsers}/>;
-    const singleChannelGuestsValue = <FormattedNumber value={singleChannelGuestCount}/>;
+    const users = <FormattedNumber value={parseInt(license.Users, 10)} />;
+    const activeUsers = <FormattedNumber value={statsActiveUsers} />;
+    const singleChannelGuestsValue = <FormattedNumber value={singleChannelGuestCount} />;
     const startsDate = new Date(parseInt(license.StartsAt, 10));
     const startsAt = (
         <FormattedDate
@@ -421,19 +447,21 @@ const renderLicenseContent = (
                 day='2-digit'
                 month={getMonthLong(locale)}
                 year='numeric'
-            />
-            {' '}
-            <FormattedTime value={issuedDate}/>
+            />{' '}
+            <FormattedTime value={issuedDate} />
         </>
     );
 
-    const licenseValues: Array<{
-        legend: LegendValues;
-        value: string;
-    } | {
-        legend: LegendValues;
-        value: JSX.Element | null;
-    }> = [
+    const licenseValues: Array<
+        | {
+              legend: LegendValues;
+              value: string;
+          }
+        | {
+              legend: LegendValues;
+              value: JSX.Element | null;
+          }
+    > = [
         {legend: 'START DATE:', value: startsAt},
         {legend: 'EXPIRES:', value: expiresAt},
         {legend: 'LICENSED SEATS:', value: users},
@@ -447,19 +475,17 @@ const renderLicenseContent = (
 
     return (
         <div className='licenseElements'>
-            {licenseValues.map(renderLicenseValues(statsActiveUsers, parseInt(license.Users, 10), expirationDays, singleChannelGuestCount, singleChannelGuestLimit))}
-            <hr/>
+            {licenseValues.map(
+                renderLicenseValues(statsActiveUsers, parseInt(license.Users, 10), expirationDays, singleChannelGuestCount, singleChannelGuestLimit),
+            )}
+            <hr />
             {renderAddNewLicenseButton(fileInputRef, handleChange, isLicenseSetByEnvVar)}
             {renderRemoveButton(handleRemove, isDisabled, removing, enableMattermostEntry)}
         </div>
     );
 };
 
-const renderAddNewLicenseButton = (
-    fileInputRef: RefObject<HTMLInputElement | null>,
-    handleChange: () => void,
-    isLicenseSetByEnvVar: boolean,
-) => {
+const renderAddNewLicenseButton = (fileInputRef: RefObject<HTMLInputElement | null>, handleChange: () => void, isLicenseSetByEnvVar: boolean) => {
     return (
         <>
             <WithTooltip
@@ -508,11 +534,7 @@ const renderRemoveButton = (
             />
         );
     } else {
-        removeButtonText = isEntryEnabled ? (
-            <FormattedMessage {...messages.keyRemoveEntry}/>
-        ) : (
-            <FormattedMessage {...messages.keyRemove}/>
-        );
+        removeButtonText = isEntryEnabled ? <FormattedMessage {...messages.keyRemoveEntry} /> : <FormattedMessage {...messages.keyRemove} />;
     }
 
     return (

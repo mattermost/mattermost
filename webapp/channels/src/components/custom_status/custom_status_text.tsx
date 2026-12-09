@@ -16,10 +16,7 @@ interface ComponentProps {
 }
 
 const CustomStatusText = (props: ComponentProps) => {
-    const {
-        text = '',
-        className = '',
-    } = props;
+    const {text = '', className = ''} = props;
     const customStatusEnabled = useSelector((state: GlobalState) => {
         return isCustomStatusEnabled(state);
     });
@@ -49,13 +46,7 @@ const CustomStatusText = (props: ComponentProps) => {
         return customStatusTextComponent;
     }
 
-    return (
-        <WithTooltip
-            title={text}
-        >
-            {customStatusTextComponent}
-        </WithTooltip>
-    );
+    return <WithTooltip title={text}>{customStatusTextComponent}</WithTooltip>;
 };
 
 export default CustomStatusText;

@@ -10,13 +10,13 @@ import {renderWithContext} from 'tests/react_testing_utils';
 import SidebarRight from './sidebar_right';
 import type {Props} from './sidebar_right';
 
-jest.mock('components/channel_info_rhs', () => () => <div/>);
-jest.mock('components/channel_members_rhs', () => () => <div/>);
-jest.mock('components/post_edit_history', () => () => <div/>);
-jest.mock('components/rhs_card', () => () => <div/>);
-jest.mock('components/rhs_thread', () => () => <div data-testid='rhs-thread'/>);
+jest.mock('components/channel_info_rhs', () => () => <div />);
+jest.mock('components/channel_members_rhs', () => () => <div />);
+jest.mock('components/post_edit_history', () => () => <div />);
+jest.mock('components/rhs_card', () => () => <div />);
+jest.mock('components/rhs_thread', () => () => <div data-testid='rhs-thread' />);
 jest.mock('components/search/index', () => ({children}: {children: React.ReactNode}) => <div>{children}</div>);
-jest.mock('plugins/rhs_plugin', () => () => <div/>);
+jest.mock('plugins/rhs_plugin', () => () => <div />);
 
 describe('components/sidebar_right', () => {
     const channel = {id: 'channel_id', display_name: 'Channel'} as Channel;
@@ -76,7 +76,7 @@ describe('components/sidebar_right', () => {
         });
 
         it('loads them on mount when the RHS already shows a channel', () => {
-            renderWithContext(<SidebarRight {...baseProps}/>);
+            renderWithContext(<SidebarRight {...baseProps} />);
 
             expect(baseProps.actions.loadPostAttributeFields).toHaveBeenCalledTimes(1);
             expect(baseProps.actions.loadPostAttributeFields).toHaveBeenCalledWith('channel_id');
@@ -90,14 +90,14 @@ describe('components/sidebar_right', () => {
                 />,
             );
 
-            rerender(<SidebarRight {...baseProps}/>);
+            rerender(<SidebarRight {...baseProps} />);
 
             expect(baseProps.actions.loadPostAttributeFields).toHaveBeenCalledTimes(1);
             expect(baseProps.actions.loadPostAttributeFields).toHaveBeenCalledWith('channel_id');
         });
 
         it('loads them again when the RHS moves to another channel', () => {
-            const {rerender} = renderWithContext(<SidebarRight {...baseProps}/>);
+            const {rerender} = renderWithContext(<SidebarRight {...baseProps} />);
 
             rerender(
                 <SidebarRight
@@ -113,7 +113,7 @@ describe('components/sidebar_right', () => {
         });
 
         it('does not reload them when the RHS channel has not changed', () => {
-            const {rerender} = renderWithContext(<SidebarRight {...baseProps}/>);
+            const {rerender} = renderWithContext(<SidebarRight {...baseProps} />);
 
             rerender(
                 <SidebarRight

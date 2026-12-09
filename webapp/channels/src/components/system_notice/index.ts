@@ -26,17 +26,13 @@ import {Preferences} from 'utils/constants';
 import type {GlobalState} from 'types/store';
 
 const getSystemNoticePreferences = makeGetCategory('getSystemNoticePreferences', Preferences.CATEGORY_SYSTEM_NOTICE);
-const getPreferenceNameMap = createSelector(
-    'getPreferenceNameMap',
-    getSystemNoticePreferences,
-    (preferences) => {
-        const nameMap: {[key: string]: PreferenceType} = {};
-        preferences.forEach((p) => {
-            nameMap[p.name] = p;
-        });
-        return nameMap;
-    },
-);
+const getPreferenceNameMap = createSelector('getPreferenceNameMap', getSystemNoticePreferences, (preferences) => {
+    const nameMap: {[key: string]: PreferenceType} = {};
+    preferences.forEach((p) => {
+        nameMap[p.name] = p;
+    });
+    return nameMap;
+});
 
 function mapStateToProps(state: GlobalState) {
     const license = getLicense(state);
@@ -60,11 +56,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            savePreferences,
-            dismissNotice,
-            getStandardAnalytics,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                savePreferences,
+                dismissNotice,
+                getStandardAnalytics,
+            },
+            dispatch,
+        ),
     };
 }
 

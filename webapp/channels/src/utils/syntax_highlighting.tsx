@@ -25,20 +25,26 @@ let previousTask: Promise<void> = Promise.resolve();
 
 // Lets the browser run other work between highlighted blocks.
 function runInOwnTask<T>(work: () => T): Promise<T> {
-    const result = previousTask.
-        then(() => new Promise<void>((resolve) => {
-            // Unlike nested setTimeout calls, a message post isn't clamped to a 4 ms minimum delay.
-            const channel = new MessageChannel();
-            channel.port1.onmessage = () => {
-                channel.port1.close();
-                resolve();
-            };
-            channel.port2.postMessage(null);
-        })).
-        then(work);
+    const result = previousTask
+        .then(
+            () =>
+                new Promise<void>((resolve) => {
+                    // Unlike nested setTimeout calls, a message post isn't clamped to a 4 ms minimum delay.
+                    const channel = new MessageChannel();
+                    channel.port1.onmessage = () => {
+                        channel.port1.close();
+                        resolve();
+                    };
+                    channel.port2.postMessage(null);
+                }),
+        )
+        .then(work);
 
     // A failed job must not stall the jobs queued after it.
-    previousTask = result.then(() => undefined, () => undefined);
+    previousTask = result.then(
+        () => undefined,
+        () => undefined,
+    );
 
     return result;
 }

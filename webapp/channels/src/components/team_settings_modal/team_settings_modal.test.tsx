@@ -63,12 +63,7 @@ describe('components/team_settings_modal', () => {
     };
 
     test('should hide the modal when the close button is clicked', async () => {
-        renderWithContext(
-            <TeamSettingsModal
-                {...baseProps}
-            />,
-            baseState,
-        );
+        renderWithContext(<TeamSettingsModal {...baseProps} />, baseState);
         const modal = screen.getByRole('dialog', {name: 'Team Settings'});
         expect(modal).toBeInTheDocument();
         const closeButton = screen.getByLabelText('Close');
@@ -80,12 +75,7 @@ describe('components/team_settings_modal', () => {
     });
 
     test('should display access tab when can invite users', async () => {
-        renderWithContext(
-            <TeamSettingsModal
-                {...baseProps}
-            />,
-            baseState,
-        );
+        renderWithContext(<TeamSettingsModal {...baseProps} />, baseState);
         const infoButton = screen.getByRole('tab', {name: 'info'});
         expect(infoButton).toBeDefined();
         const accessButton = screen.getByRole('tab', {name: 'access'});
@@ -107,12 +97,7 @@ describe('components/team_settings_modal', () => {
             },
         };
 
-        renderWithContext(
-            <TeamSettingsModal
-                {...baseProps}
-            />,
-            stateWithoutPermission,
-        );
+        renderWithContext(<TeamSettingsModal {...baseProps} />, stateWithoutPermission);
         const tabs = screen.getAllByRole('tab');
         expect(tabs.length).toEqual(1);
         const infoButton = screen.getByRole('tab', {name: 'info'});
@@ -120,12 +105,7 @@ describe('components/team_settings_modal', () => {
     });
 
     test('should warn on first close attempt with unsaved changes and stay open', async () => {
-        renderWithContext(
-            <TeamSettingsModal
-                {...baseProps}
-            />,
-            baseState,
-        );
+        renderWithContext(<TeamSettingsModal {...baseProps} />, baseState);
 
         const modal = screen.getByRole('dialog', {name: 'Team Settings'});
         expect(modal).toBeInTheDocument();
@@ -151,12 +131,7 @@ describe('components/team_settings_modal', () => {
     });
 
     test('should allow close on second attempt with unsaved changes (warn-once behavior)', async () => {
-        renderWithContext(
-            <TeamSettingsModal
-                {...baseProps}
-            />,
-            baseState,
-        );
+        renderWithContext(<TeamSettingsModal {...baseProps} />, baseState);
 
         // Create unsaved changes
         const nameInput = screen.getByDisplayValue('Team Name');
@@ -181,12 +156,7 @@ describe('components/team_settings_modal', () => {
     });
 
     test('should close modal normally when no unsaved changes', async () => {
-        renderWithContext(
-            <TeamSettingsModal
-                {...baseProps}
-            />,
-            baseState,
-        );
+        renderWithContext(<TeamSettingsModal {...baseProps} />, baseState);
 
         const modal = screen.getByRole('dialog', {name: 'Team Settings'});
         expect(modal).toBeInTheDocument();
@@ -202,12 +172,7 @@ describe('components/team_settings_modal', () => {
     });
 
     test('should reset warning state when changes are saved', async () => {
-        renderWithContext(
-            <TeamSettingsModal
-                {...baseProps}
-            />,
-            baseState,
-        );
+        renderWithContext(<TeamSettingsModal {...baseProps} />, baseState);
 
         // Create unsaved changes
         const nameInput = screen.getByDisplayValue('Team Name');

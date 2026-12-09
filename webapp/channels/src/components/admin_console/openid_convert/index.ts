@@ -11,9 +11,12 @@ import OpenIdConvert from './openid_convert';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            patchConfig,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                patchConfig,
+            },
+            dispatch,
+        ),
     };
 }
 

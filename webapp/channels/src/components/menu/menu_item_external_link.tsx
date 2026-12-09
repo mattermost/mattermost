@@ -16,13 +16,7 @@ type Props = Omit<MenuItemProps, 'onClick' | 'href' | 'location'> & {
     showOpenInNewIcon?: boolean;
 };
 
-export function MenuItemExternalLink({
-    href,
-    location = 'menu_item_external_link',
-    showOpenInNewIcon = false,
-    trailingElements,
-    ...otherProps
-}: Props) {
+export function MenuItemExternalLink({href, location = 'menu_item_external_link', showOpenInNewIcon = false, trailingElements, ...otherProps}: Props) {
     const openInNewIcon = showOpenInNewIcon ? (
         <OpenInNewIcon
             size={16}

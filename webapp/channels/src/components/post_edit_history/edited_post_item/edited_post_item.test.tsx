@@ -33,7 +33,7 @@ describe('components/post_edit_history/edited_post_item', () => {
     };
 
     test('clicking on the restore button should call openRestorePostModal', async () => {
-        renderWithContext(<EditedPostItem {...baseProps}/>);
+        renderWithContext(<EditedPostItem {...baseProps} />);
 
         // find the button with restore icon and click it
         const restoreButton = screen.getByRole('button', {name: /restore/i});
@@ -52,7 +52,7 @@ describe('components/post_edit_history/edited_post_item', () => {
             ...baseProps,
             isCurrent: true,
         };
-        renderWithContext(<EditedPostItem {...props}/>);
+        renderWithContext(<EditedPostItem {...props} />);
         expect(screen.queryByRole('button', {name: /restore/i})).toBeNull();
     });
 
@@ -61,7 +61,7 @@ describe('components/post_edit_history/edited_post_item', () => {
             ...baseProps,
             isCurrent: true,
         };
-        renderWithContext(<EditedPostItem {...props}/>);
+        renderWithContext(<EditedPostItem {...props} />);
         expect(screen.getByText(/current version/i)).toBeInTheDocument();
     });
 });

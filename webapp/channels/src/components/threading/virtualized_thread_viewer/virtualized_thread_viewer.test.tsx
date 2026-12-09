@@ -24,13 +24,13 @@ jest.mock('components/dynamic_virtualized_list', () => {
             ReactMock.useImperativeHandle(ref, () => ({
                 scrollToItem: mockScrollToItem,
             }));
-            return <div data-testid='virtualized-list'/>;
+            return <div data-testid='virtualized-list' />;
         }),
     };
 });
 
-jest.mock('./create_comment', () => () => <div data-testid='create-comment'/>);
-jest.mock('./thread_viewer_row', () => () => <div data-testid='thread-viewer-row'/>);
+jest.mock('./create_comment', () => () => <div data-testid='create-comment' />);
+jest.mock('./thread_viewer_row', () => () => <div data-testid='thread-viewer-row' />);
 jest.mock('components/new_replies_banner', () => () => null);
 jest.mock('components/post_view/floating_timestamp', () => () => null);
 
@@ -99,10 +99,7 @@ describe('components/threading/VirtualizedThreadViewer', () => {
     });
 
     test('should scroll to the bottom when the current user makes a new post in the thread', () => {
-        const {rerender} = renderWithContext(
-            <VirtualizedThreadViewer {...baseProps}/>,
-            baseState,
-        );
+        const {rerender} = renderWithContext(<VirtualizedThreadViewer {...baseProps} />, baseState);
 
         mockScrollToItem.mockClear();
 
@@ -121,10 +118,7 @@ describe('components/threading/VirtualizedThreadViewer', () => {
     });
 
     test('should not scroll to the bottom when another user makes a new post in the thread', () => {
-        const {rerender} = renderWithContext(
-            <VirtualizedThreadViewer {...baseProps}/>,
-            baseState,
-        );
+        const {rerender} = renderWithContext(<VirtualizedThreadViewer {...baseProps} />, baseState);
 
         mockScrollToItem.mockClear();
 
@@ -143,10 +137,7 @@ describe('components/threading/VirtualizedThreadViewer', () => {
     });
 
     test('should not scroll to the bottom when there is a highlighted reply', () => {
-        const {rerender} = renderWithContext(
-            <VirtualizedThreadViewer {...baseProps}/>,
-            baseState,
-        );
+        const {rerender} = renderWithContext(<VirtualizedThreadViewer {...baseProps} />, baseState);
 
         mockScrollToItem.mockClear();
 

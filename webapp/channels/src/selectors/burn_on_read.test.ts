@@ -9,12 +9,7 @@ import {TestHelper as WebappTestHelper} from 'utils/test_helper';
 
 import type {GlobalState} from 'types/store';
 
-import {
-    isBurnOnReadEnabled,
-    getBurnOnReadDurationMinutes,
-    hasSeenBurnOnReadTourTip,
-    BURN_ON_READ_TOUR_TIP_PREFERENCE,
-} from './burn_on_read';
+import {isBurnOnReadEnabled, getBurnOnReadDurationMinutes, hasSeenBurnOnReadTourTip, BURN_ON_READ_TOUR_TIP_PREFERENCE} from './burn_on_read';
 
 describe('selectors/burn_on_read', () => {
     let state: GlobalState;

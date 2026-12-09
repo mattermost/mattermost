@@ -13,25 +13,14 @@ import type {UploadFile} from 'actions/file_actions';
 
 import type {FileDropTarget} from 'components/file_drop_zone/file_drop_zone_context';
 import type {FilePreviewInfo} from 'components/file_preview/file_preview';
-import {
-    DropOverlayIdCreateComment,
-    DropOverlayIdEditPost,
-    DropOverlayIdRHS,
-} from 'components/file_upload_overlay/file_upload_overlay';
+import {DropOverlayIdCreateComment, DropOverlayIdEditPost, DropOverlayIdRHS} from 'components/file_upload_overlay/file_upload_overlay';
 
 import Constants from 'utils/constants';
 import DelayedAction from 'utils/delayed_action';
 import dragster from 'utils/dragster';
 import {cmdOrCtrlPressed, isKeyPressed} from 'utils/keyboard';
 import {hasPlainText, createFileFromClipboardDataItem} from 'utils/paste';
-import {
-    clearFileInput,
-    generateId,
-    isFileTransfer,
-    isUriDrop,
-    localizeMessage,
-    isTextDroppableEvent,
-} from 'utils/utils';
+import {clearFileInput, generateId, isFileTransfer, isUriDrop, localizeMessage, isTextDroppableEvent} from 'utils/utils';
 
 import type {FilesWillUploadHook} from 'types/store/plugins';
 
@@ -147,7 +136,6 @@ export type Props = {
     dropTarget?: FileDropTarget;
 
     actions: {
-
         /**
          * Function to be called to upload file
          */
@@ -190,26 +178,28 @@ export class FileUpload extends PureComponent<Props, State> {
         let overlaySelector: string;
 
         switch (this.props.postType) {
-        case 'post': {
-            containerSelector = this.props.centerChannelPostBeingEdited ? 'form#create_post .AdvancedTextEditor__body' : '.row.main';
-            overlaySelector = this.props.centerChannelPostBeingEdited ? '#createPostFileDropOverlay' : '.center-file-overlay';
-            break;
-        }
-        case 'comment': {
-            containerSelector = this.props.rhsPostBeingEdited ? '#sidebar-right .post-create__container .AdvancedTextEditor__body' : '.post-right__container';
-            overlaySelector = this.props.rhsPostBeingEdited ? '#' + DropOverlayIdCreateComment : '#' + DropOverlayIdRHS;
-            break;
-        }
-        case 'thread': {
-            containerSelector = this.props.rhsPostBeingEdited ? '.post-create__container .AdvancedTextEditor__body' : '.ThreadPane';
-            overlaySelector = this.props.rhsPostBeingEdited ? '#createPostFileDropOverlay' : '.right-file-overlay';
-            break;
-        }
-        case 'edit_post': {
-            containerSelector = '.post--editing';
-            overlaySelector = '#' + DropOverlayIdEditPost;
-            break;
-        }
+            case 'post': {
+                containerSelector = this.props.centerChannelPostBeingEdited ? 'form#create_post .AdvancedTextEditor__body' : '.row.main';
+                overlaySelector = this.props.centerChannelPostBeingEdited ? '#createPostFileDropOverlay' : '.center-file-overlay';
+                break;
+            }
+            case 'comment': {
+                containerSelector = this.props.rhsPostBeingEdited
+                    ? '#sidebar-right .post-create__container .AdvancedTextEditor__body'
+                    : '.post-right__container';
+                overlaySelector = this.props.rhsPostBeingEdited ? '#' + DropOverlayIdCreateComment : '#' + DropOverlayIdRHS;
+                break;
+            }
+            case 'thread': {
+                containerSelector = this.props.rhsPostBeingEdited ? '.post-create__container .AdvancedTextEditor__body' : '.ThreadPane';
+                overlaySelector = this.props.rhsPostBeingEdited ? '#createPostFileDropOverlay' : '.right-file-overlay';
+                break;
+            }
+            case 'edit_post': {
+                containerSelector = '.post--editing';
+                overlaySelector = '#' + DropOverlayIdEditPost;
+                break;
+            }
         }
 
         return {
@@ -350,9 +340,9 @@ export class FileUpload extends PureComponent<Props, State> {
         if (tooLargeFiles.length > 1) {
             const tooLargeFilenames = tooLargeFiles.map((file) => file.name).join(', ');
 
-            errors.push(formatMessage(holders.filesAbove, {max: (this.props.maxFileSize / 1048576), filenames: tooLargeFilenames}));
+            errors.push(formatMessage(holders.filesAbove, {max: this.props.maxFileSize / 1048576, filenames: tooLargeFilenames}));
         } else if (tooLargeFiles.length > 0) {
-            errors.push(formatMessage(holders.fileAbove, {max: (this.props.maxFileSize / 1048576), filename: tooLargeFiles[0].name}));
+            errors.push(formatMessage(holders.fileAbove, {max: this.props.maxFileSize / 1048576, filename: tooLargeFiles[0].name}));
         }
 
         if (zeroFiles.length > 1) {
@@ -439,11 +429,10 @@ export class FileUpload extends PureComponent<Props, State> {
             overlay?.classList.add('hidden');
         });
 
-        const isInsideInlineEdit = (e: CustomEvent) => (
+        const isInsideInlineEdit = (e: CustomEvent) =>
             this.props.dropTarget !== undefined &&
             this.props.postType !== 'edit_post' &&
-            Boolean((e.detail?.target as Element | null)?.closest?.('.post--editing'))
-        );
+            Boolean((e.detail?.target as Element | null)?.closest?.('.post--editing'));
 
         const enter = (e: CustomEvent) => {
             if (isInsideInlineEdit(e)) {
@@ -539,7 +528,8 @@ export class FileUpload extends PureComponent<Props, State> {
         };
     };
 
-    containsEventTarget = (targetElement: HTMLInputElement | null, eventTarget: EventTarget | null) => targetElement && targetElement.contains(eventTarget as Node);
+    containsEventTarget = (targetElement: HTMLInputElement | null, eventTarget: EventTarget | null) =>
+        targetElement && targetElement.contains(eventTarget as Node);
 
     /**
      * This paste handler sole responsibility is to detect if the clipboard data contains "files" and pass them to the upload file handler.
@@ -557,9 +547,7 @@ export class FileUpload extends PureComponent<Props, State> {
 
         this.props.onUploadError(null);
 
-        const fileClipboardItems = Array.
-            from(e.clipboardData.items).
-            filter((item) => item.kind === 'file');
+        const fileClipboardItems = Array.from(e.clipboardData.items).filter((item) => item.kind === 'file');
 
         if (fileClipboardItems.length > 0) {
             if (!this.props.canUploadFiles) {
@@ -568,15 +556,17 @@ export class FileUpload extends PureComponent<Props, State> {
             }
 
             if (this.props.disabledByPolicy) {
-                this.props.onUploadError(this.props.intl.formatMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}));
+                this.props.onUploadError(
+                    this.props.intl.formatMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}),
+                );
                 return;
             }
 
             const fileNamePrefixIfNoName = this.props.intl.formatMessage({id: 'file_upload.pasted', defaultMessage: 'Image Pasted at '});
 
-            const fileList = fileClipboardItems.
-                map((fileClipboardItem) => createFileFromClipboardDataItem(fileClipboardItem, fileNamePrefixIfNoName)).
-                filter((file): file is NonNullable<typeof file> => file !== null);
+            const fileList = fileClipboardItems
+                .map((fileClipboardItem) => createFileFromClipboardDataItem(fileClipboardItem, fileNamePrefixIfNoName))
+                .filter((file): file is NonNullable<typeof file> => file !== null);
 
             if (fileList.length > 0) {
                 // Prevent default will stop event propagation to other handlers such as those in advanced text editor
@@ -599,7 +589,9 @@ export class FileUpload extends PureComponent<Props, State> {
             }
 
             if (this.props.disabledByPolicy) {
-                this.props.onUploadError(localizeMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}));
+                this.props.onUploadError(
+                    localizeMessage({id: 'file_upload.disabled_by_policy', defaultMessage: 'File uploads are restricted in this channel'}),
+                );
                 return;
             }
 

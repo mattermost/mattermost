@@ -53,18 +53,10 @@ function updateMuteOptimistically(
 export function muteHealthFinding(fingerprint: string): ActionFuncAsync {
     return (dispatch, getState) => {
         const mutedBy = getCurrentUserId(getState());
-        return dispatch(updateMuteOptimistically(
-            fingerprint,
-            (finding) => ({...finding, muted_at: Date.now(), muted_by: mutedBy}),
-            Client4.muteHealthFinding,
-        ));
+        return dispatch(updateMuteOptimistically(fingerprint, (finding) => ({...finding, muted_at: Date.now(), muted_by: mutedBy}), Client4.muteHealthFinding));
     };
 }
 
 export function unmuteHealthFinding(fingerprint: string): ActionFuncAsync {
-    return updateMuteOptimistically(
-        fingerprint,
-        (finding) => ({...finding, muted_at: undefined, muted_by: undefined}),
-        Client4.unmuteHealthFinding,
-    );
+    return updateMuteOptimistically(fingerprint, (finding) => ({...finding, muted_at: undefined, muted_by: undefined}), Client4.unmuteHealthFinding);
 }

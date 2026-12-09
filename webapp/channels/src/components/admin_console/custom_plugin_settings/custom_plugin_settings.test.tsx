@@ -11,11 +11,15 @@ import CustomPluginSettings from 'components/admin_console/custom_plugin_setting
 import {screen, renderWithContext} from 'tests/react_testing_utils';
 
 function CustomSection(props: {settingsList: React.ReactNode[]}) {
-    return (<div>{'Custom Section'} {props.settingsList}</div>);
+    return (
+        <div>
+            {'Custom Section'} {props.settingsList}
+        </div>
+    );
 }
 
 function CustomSetting() {
-    return (<div>{'Custom Setting'}</div>);
+    return <div>{'Custom Setting'}</div>;
 }
 
 describe('custom plugin sections', () => {

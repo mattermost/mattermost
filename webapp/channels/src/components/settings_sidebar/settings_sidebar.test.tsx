@@ -40,7 +40,7 @@ describe('properly use the correct icon', () => {
             ...baseProps,
             tabs: [makeTab({icon, iconTitle})],
         };
-        renderWithContext(<SettingsSidebar {...props}/>);
+        renderWithContext(<SettingsSidebar {...props} />);
 
         const element = screen.queryByTitle(iconTitle);
         expect(element).toBeInTheDocument();
@@ -55,7 +55,7 @@ describe('properly use the correct icon', () => {
             ...baseProps,
             pluginTabs: [makeTab({icon: {url}, iconTitle})],
         };
-        renderWithContext(<SettingsSidebar {...props}/>);
+        renderWithContext(<SettingsSidebar {...props} />);
 
         const element = screen.queryByAltText(iconTitle);
         expect(element).toBeInTheDocument();
@@ -70,7 +70,7 @@ describe('plugin section heading', () => {
             ...baseProps,
             tabs: [makeTab()],
         };
-        renderWithContext(<SettingsSidebar {...props}/>);
+        renderWithContext(<SettingsSidebar {...props} />);
 
         expect(screen.queryByText('PLUGIN PREFERENCES')).not.toBeInTheDocument();
     });
@@ -80,7 +80,7 @@ describe('plugin section heading', () => {
             ...baseProps,
             pluginTabs: [makeTab()],
         };
-        renderWithContext(<SettingsSidebar {...props}/>);
+        renderWithContext(<SettingsSidebar {...props} />);
 
         expect(screen.getByRole('heading', {name: 'PLUGIN PREFERENCES'})).toBeInTheDocument();
     });
@@ -98,7 +98,7 @@ describe('tabs are properly rendered', () => {
             ],
         };
 
-        renderWithContext(<SettingsSidebar {...props}/>);
+        renderWithContext(<SettingsSidebar {...props} />);
 
         expect(screen.queryByText(uiName1)).toBeInTheDocument();
         expect(screen.queryByText(uiName2)).toBeInTheDocument();
@@ -107,22 +107,13 @@ describe('tabs are properly rendered', () => {
     it('renders built-in tabs before the plugin section and plugin tabs', () => {
         const props: Props = {
             ...baseProps,
-            tabs: [
-                makeTab({name: 'built-in-1', uiName: 'Built In One'}),
-                makeTab({name: 'built-in-2', uiName: 'Built In Two'}),
-            ],
-            pluginTabs: [
-                makeTab({name: 'plugin-1', uiName: 'Plugin Tab'}),
-            ],
+            tabs: [makeTab({name: 'built-in-1', uiName: 'Built In One'}), makeTab({name: 'built-in-2', uiName: 'Built In Two'})],
+            pluginTabs: [makeTab({name: 'plugin-1', uiName: 'Plugin Tab'})],
         };
 
-        renderWithContext(<SettingsSidebar {...props}/>);
+        renderWithContext(<SettingsSidebar {...props} />);
 
-        expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-            'Built In One',
-            'Built In Two',
-            'Plugin Tab',
-        ]);
+        expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Built In One', 'Built In Two', 'Plugin Tab']);
 
         const builtInTab = screen.getByRole('tab', {name: /built in two/i});
         const heading = screen.getByRole('heading', {name: 'PLUGIN PREFERENCES'});
@@ -139,7 +130,7 @@ describe('tabs are properly rendered', () => {
             pluginTabs: [makeTab({name: 'plugin-1', uiName: 'Plugin Tab'})],
         };
 
-        renderWithContext(<SettingsSidebar {...props}/>);
+        renderWithContext(<SettingsSidebar {...props} />);
 
         expect(screen.getAllByRole('separator')).toHaveLength(1);
     });

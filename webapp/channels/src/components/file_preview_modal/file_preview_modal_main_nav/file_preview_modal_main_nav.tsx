@@ -40,7 +40,7 @@ const FilePreviewModalMainNav: React.FC<Props> = (props: Props) => {
                 id='previewArrowLeft'
                 className={`${FILE_PREVIEW_ICON_BUTTON_CLASS} file_preview_modal_main_nav__prev`}
                 {...FILE_PREVIEW_ICON_BUTTON_PROPS}
-                icon={<Icon glyph={<ChevronLeftIcon/>}/>}
+                icon={<Icon glyph={<ChevronLeftIcon />} />}
                 onClick={props.handlePrev}
                 aria-label={prevLabel}
             />
@@ -61,7 +61,7 @@ const FilePreviewModalMainNav: React.FC<Props> = (props: Props) => {
                 id='previewArrowRight'
                 className={`${FILE_PREVIEW_ICON_BUTTON_CLASS} file_preview_modal_main_nav__next`}
                 {...FILE_PREVIEW_ICON_BUTTON_PROPS}
-                icon={<Icon glyph={<ChevronRightIcon/>}/>}
+                icon={<Icon glyph={<ChevronRightIcon />} />}
                 onClick={props.handleNext}
                 aria-label={nextLabel}
             />
@@ -79,7 +79,7 @@ const FilePreviewModalMainNav: React.FC<Props> = (props: Props) => {
                     id='file_preview_modal_main_nav.file'
                     defaultMessage='{count, number} of {total, number}'
                     values={{
-                        count: (props.fileIndex + 1),
+                        count: props.fileIndex + 1,
                         total: props.totalFiles,
                     }}
                 />

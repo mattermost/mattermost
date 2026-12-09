@@ -141,7 +141,7 @@ describe('TableEditor - graph attributes', () => {
     test('a new row on a graph attribute defaults to "has each of or a parent of"', async () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...baseProps}/>, {});
+        renderWithContext(<TableEditor {...baseProps} />, {});
 
         await userEvent.click(await screen.findByRole('button', {name: /add attribute/i}));
 
@@ -154,7 +154,7 @@ describe('TableEditor - graph attributes', () => {
     test('picking option names on a hierarchy predicate emits the member-call form', async () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...baseProps}/>, {});
+        renderWithContext(<TableEditor {...baseProps} />, {});
 
         await userEvent.click(await screen.findByRole('button', {name: /add attribute/i}));
         await waitFor(() => {
@@ -200,7 +200,7 @@ describe('TableEditor - graph attributes', () => {
     test('a graph channel attribute is offered as the target of a hierarchy predicate', async () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...baseProps}/>, {});
+        renderWithContext(<TableEditor {...baseProps} />, {});
 
         await userEvent.click(await screen.findByRole('button', {name: /add attribute/i}));
         await waitFor(() => {
@@ -252,7 +252,7 @@ describe('TableEditor - graph attributes', () => {
         // move the row to a default the new type accepts.
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...baseProps}/>, {});
+        renderWithContext(<TableEditor {...baseProps} />, {});
 
         await userEvent.click(await screen.findByRole('button', {name: /add attribute/i}));
         await waitFor(() => {
@@ -453,7 +453,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
         await openValues();
 
@@ -465,7 +465,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
     test('preserves the value selector test id on the closed control', async () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
 
         // Presence alone would be tautological -- addRow() already waits on this
@@ -480,7 +480,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
         await openValues();
         await treeRow('Air Program');
@@ -498,7 +498,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsOmitted)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsOmitted)} />, graphEnabledState);
         await addRow();
         await openValues();
 
@@ -513,7 +513,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsOmitted)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsOmitted)} />, graphEnabledState);
         await addRow();
         await openValues();
 
@@ -528,7 +528,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsOmitted)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsOmitted)} />, graphEnabledState);
         await addRow();
         await openValues();
         await treeRow('Air Program');
@@ -544,7 +544,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsOmitted)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsOmitted)} />, graphEnabledState);
         await addRow();
         await openValues();
         await treeRow('Air Program');
@@ -560,7 +560,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsOmitted)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsOmitted)} />, graphEnabledState);
         await addRow();
         await openValues();
         await clickCheckbox('Air Program');
@@ -575,7 +575,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsOmitted)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsOmitted)} />, graphEnabledState);
         await addRow();
         await openValues();
         await treeRow('Air Program');
@@ -692,7 +692,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
         await openValues();
 
@@ -709,7 +709,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
         await openValues();
         await userEvent.click(await screen.findByRole('menuitemradio', {name: /channelPrograms/}));
@@ -793,7 +793,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
 
         await userEvent.click(screen.getByTestId('operatorSelectorMenuButton'));
@@ -808,7 +808,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
 
         await userEvent.click(screen.getByTestId('operatorSelectorMenuButton'));
@@ -826,7 +826,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsOmitted)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsOmitted)} />, graphEnabledState);
         await addRow();
         await openValues();
         await treeRow('Air Program');
@@ -848,7 +848,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
     test('does not fetch for a non-graph attribute with the flag on', async () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
 
         await userEvent.click(screen.getByTestId('attributeSelectorMenuButton'));
@@ -863,7 +863,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
         mockPageAll.mockResolvedValue(hierarchyOptions);
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, {});
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, {});
         await addRow();
         await openValues();
 
@@ -910,7 +910,7 @@ describe('TableEditor - graph attributes with the hierarchy picker', () => {
         // would suppress the widget's placeholder on every empty graph row.
         actions.getVisualAST.mockResolvedValue({data: {conditions: []}});
 
-        renderWithContext(<TableEditor {...propsFor(programsHydrated)}/>, graphEnabledState);
+        renderWithContext(<TableEditor {...propsFor(programsHydrated)} />, graphEnabledState);
         await addRow();
 
         expect(screen.getByTestId('valueSelectorMenuButton')).toHaveTextContent('Select values…');

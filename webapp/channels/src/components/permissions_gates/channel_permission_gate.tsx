@@ -11,7 +11,6 @@ import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles'
 import Gate from './gate';
 
 type Props = {
-
     /**
      * Channel to check the permission
      */

@@ -24,7 +24,7 @@ function getElement(node: Node | null): Element | null {
     if (!node) {
         return null;
     }
-    return node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
+    return node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
 }
 
 function getPostElement(element: Element | null): Element | null {
@@ -64,7 +64,7 @@ function getEdgeCharacterRect(range: Range, fromEnd: boolean): DOMRect | null {
         const text = node.data;
 
         for (let i = fromEnd ? end - 1 : start; fromEnd ? i >= start : i < end; i += fromEnd ? -1 : 1) {
-            if (!(/\s/).test(text[i])) {
+            if (!/\s/.test(text[i])) {
                 const character = document.createRange();
                 character.setStart(node, i);
                 character.setEnd(node, i + 1);
@@ -111,7 +111,11 @@ function selectsTextOutsideOf(range: Range, element: Element) {
  */
 function getSelectedHtml(range: Range, messageElement: Element): HTMLElement {
     let content: Node = range.cloneContents();
-    for (let element = getElement(range.commonAncestorContainer); element && element !== messageElement && messageElement.contains(element); element = element.parentElement) {
+    for (
+        let element = getElement(range.commonAncestorContainer);
+        element && element !== messageElement && messageElement.contains(element);
+        element = element.parentElement
+    ) {
         const wrapper = element.cloneNode(false);
         wrapper.appendChild(content);
 

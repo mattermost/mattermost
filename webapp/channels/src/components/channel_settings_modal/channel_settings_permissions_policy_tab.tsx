@@ -261,11 +261,13 @@ const messages = {
     orHint: {
         channel: defineMessage({
             id: 'channel_settings.permissions_policy.or_hint',
-            defaultMessage: 'When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this channel policy allows it.',
+            defaultMessage:
+                'When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this channel policy allows it.',
         }),
         board: defineMessage({
             id: 'channel_settings.permissions_policy.or_hint.board',
-            defaultMessage: 'When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this board policy allows it.',
+            defaultMessage:
+                'When several rules apply to the same role and action, a user is allowed if any one of them allows them. A system-level policy may still deny the permission even when this board policy allows it.',
         }),
     },
 } satisfies Record<string, KindMessages>;
@@ -287,8 +289,16 @@ interface PermissionDefinition {
 
 const AVAILABLE_ROLES: RoleDefinition[] = [
     {value: ACCESS_CONTROL_CHANNEL_ROLE_GUEST, label: roleMessages.guestLabel, description: kindDescriptions.guest},
-    {value: ACCESS_CONTROL_CHANNEL_ROLE_USER, label: roleMessages.memberLabel, description: {channel: roleMessages.memberDescription, board: roleMessages.memberDescription}},
-    {value: ACCESS_CONTROL_CHANNEL_ROLE_ADMIN, label: roleMessages.adminLabel, description: {channel: roleMessages.adminDescription, board: roleMessages.adminDescription}},
+    {
+        value: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+        label: roleMessages.memberLabel,
+        description: {channel: roleMessages.memberDescription, board: roleMessages.memberDescription},
+    },
+    {
+        value: ACCESS_CONTROL_CHANNEL_ROLE_ADMIN,
+        label: roleMessages.adminLabel,
+        description: {channel: roleMessages.adminDescription, board: roleMessages.adminDescription},
+    },
 ];
 
 const AVAILABLE_PERMISSIONS: PermissionDefinition[] = [
@@ -296,7 +306,11 @@ const AVAILABLE_PERMISSIONS: PermissionDefinition[] = [
     {value: ACCESS_CONTROL_ACTION_DOWNLOAD_FILE, label: actionMessages.downloadLabel, description: kindDescriptions.download},
     {value: ACCESS_CONTROL_ACTION_CHANNEL_READ_ACCESS, label: actionMessages.channelReadAccessLabel, description: kindDescriptions.channelReadAccess},
     {value: ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS, label: actionMessages.channelWriteAccessLabel, description: kindDescriptions.channelWriteAccess},
-    {value: ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS, label: actionMessages.channelManagementAccessLabel, description: kindDescriptions.channelManagementAccess},
+    {
+        value: ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS,
+        label: actionMessages.channelManagementAccessLabel,
+        description: kindDescriptions.channelManagementAccess,
+    },
     {value: ACCESS_CONTROL_ACTION_CREATE_BURN_ON_READ, label: actionMessages.createBorLabel, description: kindDescriptions.createBor},
 ];
 
@@ -310,7 +324,6 @@ const ACTION_LABEL_IDS: Record<string, MessageDescriptor> = {
 };
 
 type EditableRule = {
-
     /** Stable identifier (within the lifetime of this tab instance) so the
      *  React key is stable while the user edits. */
     key: string;
@@ -393,10 +406,7 @@ function ChannelSettingsPermissionsPolicyTab({
     // and does not return session attributes, so fetch
     // the enabled ones separately and merge them into the picker.
     const sessionFields = useEnabledSessionAttributeFields(sessionAttributesEnabled);
-    const mergedAttributes = useMemo(
-        () => mergeSessionAttributes(userAttributes, sessionFields),
-        [userAttributes, sessionFields],
-    );
+    const mergedAttributes = useMemo(() => mergeSessionAttributes(userAttributes, sessionFields), [userAttributes, sessionFields]);
 
     const [saveChangesPanelState, setSaveChangesPanelState] = useState<SaveChangesPanelState>();
     const [formError, setFormError] = useState<string>('');
@@ -543,8 +553,7 @@ function ChannelSettingsPermissionsPolicyTab({
             if (r.name.toLowerCase().includes(q)) {
                 return true;
             }
-            const actionLabels = (r.actions || []).
-                map((a) => (ACTION_LABEL_IDS[a] ? formatMessage(ACTION_LABEL_IDS[a]) : a).toLowerCase());
+            const actionLabels = (r.actions || []).map((a) => (ACTION_LABEL_IDS[a] ? formatMessage(ACTION_LABEL_IDS[a]) : a).toLowerCase());
             return actionLabels.some((label) => label.includes(q));
         });
     }, [rules, searchTerm, formatMessage]);
@@ -587,72 +596,84 @@ function ChannelSettingsPermissionsPolicyTab({
         setFormError('');
     }, []);
 
-    const validateDraft = useCallback((draft: EditableRule, isNew: boolean): string => {
-        const trimmedName = draft.name.trim();
-        if (!trimmedName) {
-            return formatMessage({
-                id: 'channel_settings.permissions_policy.error.name_required',
-                defaultMessage: 'Each permission rule needs a unique name.',
-            });
-        }
-        const conflicting = rules.some((r) => r.name.trim() === trimmedName && (isNew || r.key !== draft.key));
-        if (conflicting) {
-            return formatMessage(messages.nameUnique[channelKind], {name: trimmedName});
-        }
-        if (draft.actions.length === 0) {
-            return formatMessage({
-                id: 'channel_settings.permissions_policy.error.actions_required',
-                defaultMessage: 'Select at least one permission action for each rule.',
-            });
-        }
-        if (!draft.expression.trim()) {
-            return formatMessage({
-                id: 'channel_settings.permissions_policy.error.expression_required',
-                defaultMessage: 'Each rule needs an attribute expression.',
-            });
-        }
-        return '';
-    }, [rules, formatMessage, channelKind]);
-
-    const commitDraft = useCallback((draft: EditableRule, isNew: boolean) => {
-        const validationError = validateDraft(draft, isNew);
-        if (validationError) {
-            setFormError(validationError);
-            return false;
-        }
-
-        const sanitized: EditableRule = {
-            ...draft,
-            name: draft.name.trim(),
-            expression: draft.expression.trim(),
-        };
-
-        setRules((prev) => {
-            if (isNew) {
-                return [...prev, {...sanitized, key: nextRuleKey()}];
+    const validateDraft = useCallback(
+        (draft: EditableRule, isNew: boolean): string => {
+            const trimmedName = draft.name.trim();
+            if (!trimmedName) {
+                return formatMessage({
+                    id: 'channel_settings.permissions_policy.error.name_required',
+                    defaultMessage: 'Each permission rule needs a unique name.',
+                });
             }
-            return prev.map((r) => (r.key === sanitized.key ? sanitized : r));
-        });
-        setEditingKey(null);
-        setFormError('');
-        setSaveChangesPanelState(undefined);
-        return true;
-    }, [validateDraft]);
+            const conflicting = rules.some((r) => r.name.trim() === trimmedName && (isNew || r.key !== draft.key));
+            if (conflicting) {
+                return formatMessage(messages.nameUnique[channelKind], {name: trimmedName});
+            }
+            if (draft.actions.length === 0) {
+                return formatMessage({
+                    id: 'channel_settings.permissions_policy.error.actions_required',
+                    defaultMessage: 'Select at least one permission action for each rule.',
+                });
+            }
+            if (!draft.expression.trim()) {
+                return formatMessage({
+                    id: 'channel_settings.permissions_policy.error.expression_required',
+                    defaultMessage: 'Each rule needs an attribute expression.',
+                });
+            }
+            return '';
+        },
+        [rules, formatMessage, channelKind],
+    );
 
-    const buildFinalRules = useCallback((permissionRules: AccessControlPolicyRule[]): AccessControlPolicyRule[] => {
-        const baseRules = buildRulesWithMembership(originalAllRules, originalMembershipExpression);
-        return buildRulesWithPermissionRules(baseRules, permissionRules);
-    }, [originalAllRules, originalMembershipExpression]);
+    const commitDraft = useCallback(
+        (draft: EditableRule, isNew: boolean) => {
+            const validationError = validateDraft(draft, isNew);
+            if (validationError) {
+                setFormError(validationError);
+                return false;
+            }
 
-    const buildCandidatePolicy = useCallback((permissionRules: AccessControlPolicyRule[]): AccessControlPolicy => ({
-        id: channel.id,
-        name: channel.display_name,
-        type: 'channel',
-        version: ACCESS_CONTROL_POLICY_VERSION_V0_4,
-        revision: 0,
-        rules: buildFinalRules(permissionRules),
-        imports: originalImports,
-    }), [buildFinalRules, originalImports, channel.id, channel.display_name]);
+            const sanitized: EditableRule = {
+                ...draft,
+                name: draft.name.trim(),
+                expression: draft.expression.trim(),
+            };
+
+            setRules((prev) => {
+                if (isNew) {
+                    return [...prev, {...sanitized, key: nextRuleKey()}];
+                }
+                return prev.map((r) => (r.key === sanitized.key ? sanitized : r));
+            });
+            setEditingKey(null);
+            setFormError('');
+            setSaveChangesPanelState(undefined);
+            return true;
+        },
+        [validateDraft],
+    );
+
+    const buildFinalRules = useCallback(
+        (permissionRules: AccessControlPolicyRule[]): AccessControlPolicyRule[] => {
+            const baseRules = buildRulesWithMembership(originalAllRules, originalMembershipExpression);
+            return buildRulesWithPermissionRules(baseRules, permissionRules);
+        },
+        [originalAllRules, originalMembershipExpression],
+    );
+
+    const buildCandidatePolicy = useCallback(
+        (permissionRules: AccessControlPolicyRule[]): AccessControlPolicy => ({
+            id: channel.id,
+            name: channel.display_name,
+            type: 'channel',
+            version: ACCESS_CONTROL_POLICY_VERSION_V0_4,
+            revision: 0,
+            rules: buildFinalRules(permissionRules),
+            imports: originalImports,
+        }),
+        [buildFinalRules, originalImports, channel.id, channel.display_name],
+    );
 
     // ── Simulation: build the synthetic draft sent to /cel/simulate ──────
     //
@@ -662,101 +683,109 @@ function ChannelSettingsPermissionsPolicyTab({
     // draft rule into the channel's existing rules (preserving membership
     // and any sibling permission rules untouched) and stamp it as v0.4 so
     // the backend dispatches the right validators.
-    const buildSimulationPolicy = useCallback((draftRule: EditableRule): AccessControlPolicy => {
-        const otherRules = rules.
-            filter((r) => r.key !== draftRule.key).
-            map(fromEditable);
+    const buildSimulationPolicy = useCallback(
+        (draftRule: EditableRule): AccessControlPolicy => {
+            const otherRules = rules.filter((r) => r.key !== draftRule.key).map(fromEditable);
 
-        return buildCandidatePolicy([...otherRules, fromEditable(draftRule)]);
-    }, [rules, buildCandidatePolicy]);
+            return buildCandidatePolicy([...otherRules, fromEditable(draftRule)]);
+        },
+        [rules, buildCandidatePolicy],
+    );
 
     // ── Persist to backend ────────────────────────────────────────────────
-    const persistRules = useCallback(async (next: EditableRule[]): Promise<SaveResult> => {
-        const persistedPermissionRules = next.map(fromEditable);
-        const finalRules = buildFinalRules(persistedPermissionRules);
+    const persistRules = useCallback(
+        async (next: EditableRule[]): Promise<SaveResult> => {
+            const persistedPermissionRules = next.map(fromEditable);
+            const finalRules = buildFinalRules(persistedPermissionRules);
 
-        // Deleting the last permission rule can leave the channel policy with no
-        // rules and no imports (a channel that only ever had permission rules and
-        // no membership rule). The server rejects an empty policy with
-        // "Unable to save access control policy." (AccessControlPolicy.IsValid:
-        // "Policy must either import or define rules"), so mirror the Membership
-        // Policy tab and delete the channel policy instead — returning the
-        // channel to standard access.
-        if (finalRules.length === 0 && originalImports.length === 0) {
-            const deleteResult = await actions.deleteChannelPolicy(channel.id);
+            // Deleting the last permission rule can leave the channel policy with no
+            // rules and no imports (a channel that only ever had permission rules and
+            // no membership rule). The server rejects an empty policy with
+            // "Unable to save access control policy." (AccessControlPolicy.IsValid:
+            // "Policy must either import or define rules"), so mirror the Membership
+            // Policy tab and delete the channel policy instead — returning the
+            // channel to standard access.
+            if (finalRules.length === 0 && originalImports.length === 0) {
+                const deleteResult = await actions.deleteChannelPolicy(channel.id);
 
-            // A 404 means the policy was never persisted (rules added and removed
-            // before any save), which is an effective success for this flow.
-            if (deleteResult.error && deleteResult.error.status_code !== 404) {
-                setFormError(deleteResult.error.message || formatMessage({
-                    id: 'channel_settings.permissions_policy.save_error',
-                    defaultMessage: 'Failed to save permission rules',
-                }));
-                return SAVE_RESULT_ERROR;
+                // A 404 means the policy was never persisted (rules added and removed
+                // before any save), which is an effective success for this flow.
+                if (deleteResult.error && deleteResult.error.status_code !== 404) {
+                    setFormError(
+                        deleteResult.error.message ||
+                            formatMessage({
+                                id: 'channel_settings.permissions_policy.save_error',
+                                defaultMessage: 'Failed to save permission rules',
+                            }),
+                    );
+                    return SAVE_RESULT_ERROR;
+                }
+
+                // Mirror the Membership Policy tab's empty-delete path: once the
+                // channel policy is gone, the next save in this tab session must not
+                // re-POST anything from it. Clearing the rules covers auto-add too,
+                // since the mode rides on the membership rule.
+                setOriginalAllRules([]);
+                setOriginalRulesJSON(JSON.stringify(persistedPermissionRules));
+                return SAVE_RESULT_SAVED;
             }
 
-            // Mirror the Membership Policy tab's empty-delete path: once the
-            // channel policy is gone, the next save in this tab session must not
-            // re-POST anything from it. Clearing the rules covers auto-add too,
-            // since the mode rides on the membership rule.
-            setOriginalAllRules([]);
-            setOriginalRulesJSON(JSON.stringify(persistedPermissionRules));
-            return SAVE_RESULT_SAVED;
-        }
+            const policy = {
+                id: channel.id,
+                name: channel.display_name,
+                type: 'channel',
 
-        const policy = {
-            id: channel.id,
-            name: channel.display_name,
-            type: 'channel',
+                // Pin the schema version: v0.4 is the only version that
+                // accepts per-role permission rules. Without this the
+                // server's defaulting could pick an older version, the
+                // permission rules would fail validation, and the save
+                // would silently drop them.
+                version: ACCESS_CONTROL_POLICY_VERSION_V0_4,
 
-            // Pin the schema version: v0.4 is the only version that
-            // accepts per-role permission rules. Without this the
-            // server's defaulting could pick an older version, the
-            // permission rules would fail validation, and the save
-            // would silently drop them.
-            version: ACCESS_CONTROL_POLICY_VERSION_V0_4,
+                revision: 1,
+                created_at: Date.now(),
+                rules: finalRules,
+                imports: originalImports,
+            };
 
-            revision: 1,
-            created_at: Date.now(),
-            rules: finalRules,
-            imports: originalImports,
-        };
+            try {
+                const result = await actions.saveChannelPolicy(policy as any);
+                if (result.error) {
+                    setFormError(
+                        result.error.message ||
+                            formatMessage({
+                                id: 'channel_settings.permissions_policy.save_error',
+                                defaultMessage: 'Failed to save permission rules',
+                            }),
+                    );
+                    return SAVE_RESULT_ERROR;
+                }
 
-        try {
-            const result = await actions.saveChannelPolicy(policy as any);
-            if (result.error) {
-                setFormError(result.error.message || formatMessage({
-                    id: 'channel_settings.permissions_policy.save_error',
-                    defaultMessage: 'Failed to save permission rules',
-                }));
+                const savedAllRules = (result.data as any)?.rules ?? finalRules;
+                setOriginalAllRules(savedAllRules);
+                setOriginalRulesJSON(JSON.stringify(persistedPermissionRules));
+                return SAVE_RESULT_SAVED;
+            } catch (e) {
+                const message = e instanceof Error ? e.message : String(e);
+                setFormError(
+                    message ||
+                        formatMessage({
+                            id: 'channel_settings.permissions_policy.save_error',
+                            defaultMessage: 'Failed to save permission rules',
+                        }),
+                );
                 return SAVE_RESULT_ERROR;
             }
-
-            const savedAllRules = (result.data as any)?.rules ?? finalRules;
-            setOriginalAllRules(savedAllRules);
-            setOriginalRulesJSON(JSON.stringify(persistedPermissionRules));
-            return SAVE_RESULT_SAVED;
-        } catch (e) {
-            const message = e instanceof Error ? e.message : String(e);
-            setFormError(message || formatMessage({
-                id: 'channel_settings.permissions_policy.save_error',
-                defaultMessage: 'Failed to save permission rules',
-            }));
-            return SAVE_RESULT_ERROR;
-        }
-    }, [actions, buildFinalRules, originalImports, channel.id, channel.display_name, formatMessage]);
-
-    const confirmableActions = useMemo(
-        () => SELF_CHECKED_ACTIONS.filter((action) => rules.some((r) => r.actions.includes(action))),
-        [rules],
+        },
+        [actions, buildFinalRules, originalImports, channel.id, channel.display_name, formatMessage],
     );
+
+    const confirmableActions = useMemo(() => SELF_CHECKED_ACTIONS.filter((action) => rules.some((r) => r.actions.includes(action))), [rules]);
 
     const checkSelfChannelAccess = useCallback(async (): Promise<SelfAccessCheck> => {
         // channel_management_access never binds system admins, so for them only the read
         // rules can lock them out.
-        const checkedActions = confirmableActions.filter((action) =>
-            action !== ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS || !isSystemAdmin,
-        );
+        const checkedActions = confirmableActions.filter((action) => action !== ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS || !isSystemAdmin);
         if (checkedActions.length === 0) {
             return 'skipped';
         }
@@ -894,7 +923,7 @@ function ChannelSettingsPermissionsPolicyTab({
                     className='ChannelSettingsModal__permissionsPolicyTab'
                     data-testid='permissions-policy-read-only'
                 >
-                    <ChannelSettingsReadOnlyNotice/>
+                    <ChannelSettingsReadOnlyNotice />
                 </div>
             );
         }
@@ -917,13 +946,15 @@ function ChannelSettingsPermissionsPolicyTab({
     // ── Render: editor view ───────────────────────────────────────────────
     if (editingKey !== null) {
         const isNew = editingKey === '__new__';
-        const initial = isNew ? {
-            key: '__new__',
-            name: '',
-            role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
-            actions: [],
-            expression: '',
-        } : rules.find((r) => r.key === editingKey);
+        const initial = isNew
+            ? {
+                  key: '__new__',
+                  name: '',
+                  role: ACCESS_CONTROL_CHANNEL_ROLE_USER,
+                  actions: [],
+                  expression: '',
+              }
+            : rules.find((r) => r.key === editingKey);
 
         // Stale editingKey: render nothing for one tick — the recovery effect
         // above will reset editingKey and the list view will paint on the
@@ -952,11 +983,11 @@ function ChannelSettingsPermissionsPolicyTab({
                 />
 
                 {/* An open rule editor counts as unsaved changes, so the modal
-                  * refuses section switches while it is open. The list view's
-                  * panel is not rendered here, so bring up the same floating
-                  * footer the rest of the modal uses to report that refusal.
-                  * Its Save is disabled in this state — the rule itself is
-                  * committed from the editor's own button. */}
+                 * refuses section switches while it is open. The list view's
+                 * panel is not rendered here, so bring up the same floating
+                 * footer the rest of the modal uses to report that refusal.
+                 * Its Save is disabled in this state — the rule itself is
+                 * committed from the editor's own button. */}
                 {showTabSwitchError && (
                     <SaveChangesPanel
                         handleSubmit={handleSaveChanges}
@@ -977,31 +1008,31 @@ function ChannelSettingsPermissionsPolicyTab({
     // ── Render: list view ────────────────────────────────────────────────
     return (
         <div className='ChannelSettingsModal__permissionsPolicyTab'>
-            {isReadOnly && <ChannelSettingsReadOnlyNotice/>}
+            {isReadOnly && <ChannelSettingsReadOnlyNotice />}
 
             {/* One-line system-policy banner: signal that policies defined
-              * higher up may also influence file action decisions. */}
+             * higher up may also influence file action decisions. */}
             {systemPolicies.length > 0 && (
                 <div
                     className='ChannelSettingsModal__permissionsPolicyBanner'
                     data-testid='permissions-policy-system-banner'
                 >
-                    <i className='icon icon-information-outline'/>
+                    <i className='icon icon-information-outline' />
                     <span>
-                        <FormattedMessage {...messages.systemBanner[channelKind]}/>
+                        <FormattedMessage {...messages.systemBanner[channelKind]} />
                     </span>
                 </div>
             )}
 
             <div className='ChannelSettingsModal__permissionsPolicyHeader'>
                 <h3 className='ChannelSettingsModal__permissionsPolicyTitle'>
-                    <FormattedMessage {...messages.sectionTitle[channelKind]}/>
+                    <FormattedMessage {...messages.sectionTitle[channelKind]} />
                 </h3>
                 <Button
                     onClick={startNew}
                     disabled={!attributesLoaded || isReadOnly}
                     data-testid='permissions-policy-add-rule'
-                    leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                    leadingIcon={<Icon glyph={<PlusIcon />} />}
                 >
                     <FormattedMessage
                         id='channel_settings.permissions_policy.add_rule'
@@ -1011,7 +1042,7 @@ function ChannelSettingsPermissionsPolicyTab({
             </div>
 
             <div className='ChannelSettingsModal__permissionsPolicySearch'>
-                <i className='icon icon-magnify'/>
+                <i className='icon icon-magnify' />
                 <input
                     type='text'
                     className='form-control'
@@ -1041,8 +1072,8 @@ function ChannelSettingsPermissionsPolicyTab({
                     className='ChannelSettingsModal__permissionsPolicyOrHint'
                     data-testid='permissions-or-hint'
                 >
-                    <i className='icon icon-information-outline'/>
-                    <FormattedMessage {...messages.orHint[channelKind]}/>
+                    <i className='icon icon-information-outline' />
+                    <FormattedMessage {...messages.orHint[channelKind]} />
                 </div>
             )}
 
@@ -1064,7 +1095,7 @@ function ChannelSettingsPermissionsPolicyTab({
                                 defaultMessage='Permissions'
                             />
                         </th>
-                        <th aria-label='row-controls'/>
+                        <th aria-label='row-controls' />
                     </tr>
                 </thead>
                 <tbody>
@@ -1122,7 +1153,7 @@ function ChannelSettingsPermissionsPolicyTab({
                                                 as: PermissionsPolicyRowMenuTrigger,
                                                 'aria-label': rowMenuLabel,
                                                 disabled: isReadOnly,
-                                                children: <Icon glyph={<DotsHorizontalIcon/>}/>,
+                                                children: <Icon glyph={<DotsHorizontalIcon />} />,
                                             }}
                                             menuButtonTooltip={{
                                                 text: rowMenuLabel,
@@ -1135,26 +1166,26 @@ function ChannelSettingsPermissionsPolicyTab({
                                                 key='edit'
                                                 id={`permissions-policy-row-edit-${rule.key}`}
                                                 onClick={() => startEdit(rule.key)}
-                                                labels={(
+                                                labels={
                                                     <FormattedMessage
                                                         id='channel_settings.permissions_policy.row.edit'
                                                         defaultMessage='Edit'
                                                     />
-                                                )}
-                                                leadingElement={<i className='icon icon-pencil-outline'/>}
+                                                }
+                                                leadingElement={<i className='icon icon-pencil-outline' />}
                                             />
                                             <Menu.Item
                                                 key='delete'
                                                 id={`permissions-policy-row-delete-${rule.key}`}
                                                 onClick={() => deleteRule(rule.key)}
                                                 isDestructive={true}
-                                                labels={(
+                                                labels={
                                                     <FormattedMessage
                                                         id='channel_settings.permissions_policy.row.delete'
                                                         defaultMessage='Delete'
                                                     />
-                                                )}
-                                                leadingElement={<i className='icon icon-trash-can-outline'/>}
+                                                }
+                                                leadingElement={<i className='icon icon-trash-can-outline' />}
                                             />
                                         </Menu.Container>
                                     </td>
@@ -1189,7 +1220,7 @@ function ChannelSettingsPermissionsPolicyTab({
                             defaultMessage: 'Previous page',
                         })}
                     >
-                        <i className='icon icon-chevron-left'/>
+                        <i className='icon icon-chevron-left' />
                     </Button>
                     <Button
                         type='button'
@@ -1202,7 +1233,7 @@ function ChannelSettingsPermissionsPolicyTab({
                             defaultMessage: 'Next page',
                         })}
                     >
-                        <i className='icon icon-chevron-right'/>
+                        <i className='icon icon-chevron-right' />
                     </Button>
                 </div>
             )}
@@ -1214,10 +1245,15 @@ function ChannelSettingsPermissionsPolicyTab({
                     handleClose={handleClose}
                     tabChangeError={hasErrors}
                     state={hasErrors ? SAVE_RESULT_ERROR : saveChangesPanelState}
-                    customErrorMessage={formError || (showTabSwitchError ? undefined : formatMessage({
-                        id: 'channel_settings.permissions_policy.form_error',
-                        defaultMessage: 'There are errors in the form above',
-                    }))}
+                    customErrorMessage={
+                        formError ||
+                        (showTabSwitchError
+                            ? undefined
+                            : formatMessage({
+                                  id: 'channel_settings.permissions_policy.form_error',
+                                  defaultMessage: 'There are errors in the form above',
+                              }))
+                    }
                     cancelButtonText={formatMessage({
                         id: 'channel_settings.save_changes_panel.reset',
                         defaultMessage: 'Reset',
@@ -1345,8 +1381,7 @@ function PermissionRuleEditor({
 
     const selectedRoleDef = AVAILABLE_ROLES.find((r) => r.value === draft.role);
     const availableToAdd = AVAILABLE_PERMISSIONS.filter(
-        (p) => !draft.actions.includes(p.value) &&
-            (channelPermissionActionsEnabled || !ACCESS_CONTROL_CHANNEL_PERMISSION_ACTIONS.includes(p.value)),
+        (p) => !draft.actions.includes(p.value) && (channelPermissionActionsEnabled || !ACCESS_CONTROL_CHANNEL_PERMISSION_ACTIONS.includes(p.value)),
     );
 
     return (
@@ -1364,7 +1399,7 @@ function PermissionRuleEditor({
                         defaultMessage: 'Back to rules list',
                     })}
                 >
-                    <i className='icon icon-chevron-left'/>
+                    <i className='icon icon-chevron-left' />
                 </button>
                 <h3>
                     {isNew ? (
@@ -1423,10 +1458,8 @@ function PermissionRuleEditor({
                             dataTestId: 'permissions-policy-editor-role',
                             children: (
                                 <>
-                                    <span>
-                                        {selectedRoleDef ? formatMessage(selectedRoleDef.label) : formatMessage(roleMessages.selectRole)}
-                                    </span>
-                                    <i className='icon icon-chevron-down'/>
+                                    <span>{selectedRoleDef ? formatMessage(selectedRoleDef.label) : formatMessage(roleMessages.selectRole)}</span>
+                                    <i className='icon icon-chevron-down' />
                                 </>
                             ),
                         }}
@@ -1444,13 +1477,13 @@ function PermissionRuleEditor({
                                 key={role.value}
                                 id={`cpp-role-option-${role.value}`}
                                 onClick={() => update({role: role.value})}
-                                labels={(
+                                labels={
                                     <>
                                         <span>{formatMessage(role.label)}</span>
                                         <span>{formatMessage(role.description[channelKind])}</span>
                                     </>
-                                )}
-                                trailingElements={draft.role === role.value ? <i className='icon icon-check'/> : undefined}
+                                }
+                                trailingElements={draft.role === role.value ? <i className='icon icon-check' /> : undefined}
                             />
                         ))}
                     </Menu.Container>
@@ -1494,12 +1527,14 @@ function PermissionRuleEditor({
                             // a separate, always-on feature; only the
                             // simulation override is gated.
                             onTestClick={policySimulationEnabled ? () => setShowTest(true) : undefined}
-                            testButtonLabel={policySimulationEnabled ? (
-                                <FormattedMessage
-                                    id='admin.permission_policies.editor.simulate_rules'
-                                    defaultMessage='Simulate rules'
-                                />
-                            ) : undefined}
+                            testButtonLabel={
+                                policySimulationEnabled ? (
+                                    <FormattedMessage
+                                        id='admin.permission_policies.editor.simulate_rules'
+                                        defaultMessage='Simulate rules'
+                                    />
+                                ) : undefined
+                            }
                         />
                     )}
                 </div>
@@ -1556,7 +1591,7 @@ function PermissionRuleEditor({
                                                 defaultMessage: 'Remove permission',
                                             })}
                                         >
-                                            <i className='icon icon-trash-can-outline'/>
+                                            <i className='icon icon-trash-can-outline' />
                                         </button>
                                     </div>
                                 );
@@ -1572,7 +1607,7 @@ function PermissionRuleEditor({
                                 dataTestId: 'permissions-policy-editor-add-permission',
                                 children: (
                                     <>
-                                        <i className='icon icon-plus'/>
+                                        <i className='icon icon-plus' />
                                         <FormattedMessage
                                             id='channel_settings.permissions_policy.field.actions_add'
                                             defaultMessage='Add permission'
@@ -1594,12 +1629,12 @@ function PermissionRuleEditor({
                                     key={perm.value}
                                     id={`cpp-add-permission-${perm.value}`}
                                     onClick={() => addPermission(perm.value)}
-                                    labels={(
+                                    labels={
                                         <>
                                             <span>{formatMessage(perm.label)}</span>
                                             <span>{formatMessage(perm.description[channelKind])}</span>
                                         </>
-                                    )}
+                                    }
                                 />
                             ))}
                         </Menu.Container>

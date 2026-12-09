@@ -35,9 +35,7 @@ describe('DataSpillageFooter', () => {
         );
 
         expect(screen.getByTestId('data-spillage-footer')).toBeVisible();
-        expect(
-            screen.getByTestId('data-spillage-action-view-details_flaggedPostID'),
-        ).toBeVisible();
+        expect(screen.getByTestId('data-spillage-action-view-details_flaggedPostID')).toBeVisible();
         expect(screen.getByText('View details')).toBeVisible();
     });
 

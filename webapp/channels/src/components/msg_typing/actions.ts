@@ -23,10 +23,7 @@ export function userStartedTyping(userId: string, channelId: string, rootId: str
     return (dispatch, getState) => {
         const state = getState();
 
-        if (
-            isPerformanceDebuggingEnabled(state) &&
-            getBool(state, Preferences.CATEGORY_PERFORMANCE_DEBUGGING, Preferences.NAME_DISABLE_TYPING_MESSAGES)
-        ) {
+        if (isPerformanceDebuggingEnabled(state) && getBool(state, Preferences.CATEGORY_PERFORMANCE_DEBUGGING, Preferences.NAME_DISABLE_TYPING_MESSAGES)) {
             return;
         }
 

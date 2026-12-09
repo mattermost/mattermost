@@ -91,19 +91,20 @@ function removeProfileFromSet(state: RelationOneToManyUnique<Team, UserProfile>,
 
 function currentUserId(state: UsersState['currentUserId'] = '', action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_ME: {
-        const data = action.data;
+        case UserTypes.RECEIVED_ME: {
+            const data = action.data;
 
-        return data.id;
-    }
+            return data.id;
+        }
 
-    case UserTypes.LOGIN: { // Used by the mobile app
-        const {user} = action.data;
+        case UserTypes.LOGIN: {
+            // Used by the mobile app
+            const {user} = action.data;
 
-        return user ? user.id : state;
-    }
-    case UserTypes.LOGOUT_SUCCESS:
-        return '';
+            return user ? user.id : state;
+        }
+        case UserTypes.LOGOUT_SUCCESS:
+            return '';
     }
 
     return state;
@@ -111,52 +112,52 @@ function currentUserId(state: UsersState['currentUserId'] = '', action: MMReduxA
 
 function mySessions(state: UsersState['mySessions'] = [], action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_SESSIONS:
-        return [...action.data];
+        case UserTypes.RECEIVED_SESSIONS:
+            return [...action.data];
 
-    case UserTypes.RECEIVED_REVOKED_SESSION: {
-        let index = -1;
-        const length = state.length;
-        for (let i = 0; i < length; i++) {
-            if (state[i].id === action.sessionId) {
-                index = i;
-                break;
+        case UserTypes.RECEIVED_REVOKED_SESSION: {
+            let index = -1;
+            const length = state.length;
+            for (let i = 0; i < length; i++) {
+                if (state[i].id === action.sessionId) {
+                    index = i;
+                    break;
+                }
             }
-        }
-        if (index > -1) {
-            return state.slice(0, index).concat(state.slice(index + 1));
+            if (index > -1) {
+                return state.slice(0, index).concat(state.slice(index + 1));
+            }
+
+            return state;
         }
 
-        return state;
-    }
+        case UserTypes.REVOKE_ALL_USER_SESSIONS_SUCCESS:
+            if (action.data.isCurrentUser === true) {
+                return [];
+            }
+            return state;
 
-    case UserTypes.REVOKE_ALL_USER_SESSIONS_SUCCESS:
-        if (action.data.isCurrentUser === true) {
+        case UserTypes.REVOKE_SESSIONS_FOR_ALL_USERS_SUCCESS:
             return [];
-        }
-        return state;
 
-    case UserTypes.REVOKE_SESSIONS_FOR_ALL_USERS_SUCCESS:
-        return [];
+        case UserTypes.LOGOUT_SUCCESS:
+            return [];
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return [];
-
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 
 function myAudits(state: UsersState['myAudits'] = [], action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_AUDITS:
-        return [...action.data];
+        case UserTypes.RECEIVED_AUDITS:
+            return [...action.data];
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return [];
+        case UserTypes.LOGOUT_SUCCESS:
+            return [];
 
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 
@@ -221,449 +222,450 @@ function receiveUserProfile(state: IDMappedObjects<UserProfile>, received: UserP
 
 function profiles(state: UsersState['profiles'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_ME:
-    case UserTypes.RECEIVED_PROFILE: {
-        const user = action.data;
+        case UserTypes.RECEIVED_ME:
+        case UserTypes.RECEIVED_PROFILE: {
+            const user = action.data;
 
-        return receiveUserProfile(state, user);
-    }
-    case UserTypes.RECEIVED_CPA_VALUES: {
-        const {userID, customAttributeValues} = action.data;
-        const existingProfile = state[userID];
-        if (!existingProfile) {
+            return receiveUserProfile(state, user);
+        }
+        case UserTypes.RECEIVED_CPA_VALUES: {
+            const {userID, customAttributeValues} = action.data;
+            const existingProfile = state[userID];
+            if (!existingProfile) {
+                return state;
+            }
+            const profileAttributes = {...existingProfile.custom_profile_attributes, ...customAttributeValues};
+            return receiveUserProfile(state, {...existingProfile, custom_profile_attributes: profileAttributes});
+        }
+        case UserTypes.CLEAR_CPA_VALUES: {
+            const {fieldId} = action.data;
+
+            return Object.values(state).reduce<Record<string, UserProfile>>((nextState, profile) => {
+                // Only modify profiles that have this field value
+                if (profile.custom_profile_attributes && profile.custom_profile_attributes[fieldId] !== undefined) {
+                    const newAttributes = {...profile.custom_profile_attributes};
+                    delete newAttributes[fieldId];
+
+                    nextState[profile.id] = {
+                        ...profile,
+                        custom_profile_attributes: newAttributes,
+                    };
+                } else {
+                    nextState[profile.id] = profile;
+                }
+
+                return nextState;
+            }, {});
+        }
+        case UserTypes.RECEIVED_PROFILES_LIST: {
+            const users: UserProfile[] = action.data || ([] as UserProfile[]);
+
+            return users.reduce(receiveUserProfile, state);
+        }
+        case UserTypes.RECEIVED_PROFILES: {
+            const users: UserProfile[] = Object.values(action.data);
+
+            return users.reduce(receiveUserProfile, state);
+        }
+
+        case UserTypes.RECEIVED_TERMS_OF_SERVICE_STATUS: {
+            const data = action.data;
+            return {
+                ...state,
+                [data.user_id]: {
+                    ...state[data.user_id],
+                    terms_of_service_id: data.terms_of_service_id,
+                    terms_of_service_create_at: data.terms_of_service_create_at,
+                },
+            };
+        }
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
+            if (state[action.data.user_id]) {
+                const newState = {...state};
+                delete newState[action.data.user_id];
+                return newState;
+            }
             return state;
         }
-        const profileAttributes = {...existingProfile.custom_profile_attributes, ...customAttributeValues};
-        return receiveUserProfile(state, {...existingProfile, custom_profile_attributes: profileAttributes});
-    }
-    case UserTypes.CLEAR_CPA_VALUES: {
-        const {fieldId} = action.data;
 
-        return Object.values(state).reduce<Record<string, UserProfile>>((nextState, profile) => {
-            // Only modify profiles that have this field value
-            if (profile.custom_profile_attributes && profile.custom_profile_attributes[fieldId] !== undefined) {
-                const newAttributes = {...profile.custom_profile_attributes};
-                delete newAttributes[fieldId];
-
-                nextState[profile.id] = {
-                    ...profile,
-                    custom_profile_attributes: newAttributes,
-                };
-            } else {
-                nextState[profile.id] = profile;
-            }
-
-            return nextState;
-        }, {});
-    }
-    case UserTypes.RECEIVED_PROFILES_LIST: {
-        const users: UserProfile[] = action.data || [] as UserProfile[];
-
-        return users.reduce(receiveUserProfile, state);
-    }
-    case UserTypes.RECEIVED_PROFILES: {
-        const users: UserProfile[] = Object.values(action.data);
-
-        return users.reduce(receiveUserProfile, state);
-    }
-
-    case UserTypes.RECEIVED_TERMS_OF_SERVICE_STATUS: {
-        const data = action.data;
-        return {
-            ...state,
-            [data.user_id]: {
-                ...state[data.user_id],
-                terms_of_service_id: data.terms_of_service_id,
-                terms_of_service_create_at: data.terms_of_service_create_at,
-            },
-        };
-    }
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
-        if (state[action.data.user_id]) {
-            const newState = {...state};
-            delete newState[action.data.user_id];
-            return newState;
-        }
-        return state;
-    }
-
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function profilesInTeam(state: UsersState['profilesInTeam'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_PROFILE_IN_TEAM:
-        return addProfileToSet(state, action.data.id, action.data.user_id);
+        case UserTypes.RECEIVED_PROFILE_IN_TEAM:
+            return addProfileToSet(state, action.data.id, action.data.user_id);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM:
-        return profileListToSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM:
+            return profileListToSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILES_IN_TEAM:
-        return profilesToSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_IN_TEAM:
+            return profilesToSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILE_NOT_IN_TEAM:
-        return removeProfileFromSet(state, action);
+        case UserTypes.RECEIVED_PROFILE_NOT_IN_TEAM:
+            return removeProfileFromSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM:
-        return removeProfileListFromSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM:
+            return removeProfileListFromSet(state, action);
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
 
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE:
-        return removeProfileFromSets(state, action);
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE:
+            return removeProfileFromSets(state, action);
 
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 
 function profilesNotInTeam(state: UsersState['profilesNotInTeam'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_PROFILE_NOT_IN_TEAM:
-        return addProfileToSet(state, action.data.id, action.data.user_id);
+        case UserTypes.RECEIVED_PROFILE_NOT_IN_TEAM:
+            return addProfileToSet(state, action.data.id, action.data.user_id);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM:
-        return profileListToSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM:
+            return profileListToSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM_AND_REPLACE:
-        return profileListToSet(state, action, true);
+        case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_TEAM_AND_REPLACE:
+            return profileListToSet(state, action, true);
 
-    case UserTypes.RECEIVED_PROFILE_IN_TEAM:
-        return removeProfileFromSet(state, action);
+        case UserTypes.RECEIVED_PROFILE_IN_TEAM:
+            return removeProfileFromSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM:
-        return removeProfileListFromSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_LIST_IN_TEAM:
+            return removeProfileListFromSet(state, action);
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
 
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE:
-        return removeProfileFromSets(state, action);
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE:
+            return removeProfileFromSets(state, action);
 
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 
 function profilesInChannel(state: UsersState['profilesInChannel'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_PROFILE_IN_CHANNEL:
-        return addProfileToSet(state, action.data.id, action.data.user_id);
+        case UserTypes.RECEIVED_PROFILE_IN_CHANNEL:
+            return addProfileToSet(state, action.data.id, action.data.user_id);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL:
-        return profileListToSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_LIST_IN_CHANNEL:
+            return profileListToSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILES_IN_CHANNEL:
-        return profilesToSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_IN_CHANNEL:
+            return profilesToSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL:
-        return removeProfileFromSet(state, action);
+        case UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL:
+            return removeProfileFromSet(state, action);
 
-    case ChannelTypes.CHANNEL_MEMBER_REMOVED:
-        return removeProfileFromSet(state, {
-            type: '',
-            data: {
-                id: action.data.channel_id,
-                user_id: action.data.user_id,
-            }});
+        case ChannelTypes.CHANNEL_MEMBER_REMOVED:
+            return removeProfileFromSet(state, {
+                type: '',
+                data: {
+                    id: action.data.channel_id,
+                    user_id: action.data.user_id,
+                },
+            });
 
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE:
-        return removeProfileFromSets(state, action);
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE:
+            return removeProfileFromSets(state, action);
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function profilesNotInChannel(state: UsersState['profilesNotInChannel'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL:
-        return addProfileToSet(state, action.data.id, action.data.user_id);
+        case UserTypes.RECEIVED_PROFILE_NOT_IN_CHANNEL:
+            return addProfileToSet(state, action.data.id, action.data.user_id);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL:
-        return profileListToSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL:
+            return profileListToSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL_AND_REPLACE:
-        return profileListToSet(state, action, true);
+        case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_CHANNEL_AND_REPLACE:
+            return profileListToSet(state, action, true);
 
-    case UserTypes.RECEIVED_PROFILES_NOT_IN_CHANNEL:
-        return profilesToSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_NOT_IN_CHANNEL:
+            return profilesToSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILES_IN_CHANNEL:
-        return removeProfilesFromSet(state, action);
+        case UserTypes.RECEIVED_PROFILES_IN_CHANNEL:
+            return removeProfilesFromSet(state, action);
 
-    case UserTypes.RECEIVED_PROFILE_IN_CHANNEL:
-        return removeProfileFromSet(state, action);
+        case UserTypes.RECEIVED_PROFILE_IN_CHANNEL:
+            return removeProfileFromSet(state, action);
 
-    case ChannelTypes.CHANNEL_MEMBER_ADDED:
-        return removeProfileFromSet(state, {
-            type: '',
-            data: {
-                id: action.data.channel_id,
-                user_id: action.data.user_id,
-            }});
+        case ChannelTypes.CHANNEL_MEMBER_ADDED:
+            return removeProfileFromSet(state, {
+                type: '',
+                data: {
+                    id: action.data.channel_id,
+                    user_id: action.data.user_id,
+                },
+            });
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
 
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE:
-        return removeProfileFromSets(state, action);
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE:
+            return removeProfileFromSets(state, action);
 
-    default:
-        return state;
+        default:
+            return state;
     }
 }
 
 function profilesInGroup(state: UsersState['profilesInGroup'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_PROFILES_LIST_IN_GROUP: {
-        return profileListToSet(state, action);
-    }
-    case UserTypes.RECEIVED_PROFILES_FOR_GROUP: {
-        const id = action.id;
-        const nextSet = new Set(state[id]);
-        if (action.data) {
-            action.data.forEach((profile: any) => {
-                nextSet.add(profile.user_id);
-            });
-
-            return {
-                ...state,
-                [id]: nextSet,
-            };
+        case UserTypes.RECEIVED_PROFILES_LIST_IN_GROUP: {
+            return profileListToSet(state, action);
         }
-        return state;
-    }
-    case UserTypes.RECEIVED_PROFILES_LIST_TO_REMOVE_FROM_GROUP: {
-        const id = action.id;
-        const nextSet = new Set(state[id]);
-        if (action.data) {
-            action.data.forEach((profile: any) => {
-                nextSet.delete(profile.user_id);
-            });
+        case UserTypes.RECEIVED_PROFILES_FOR_GROUP: {
+            const id = action.id;
+            const nextSet = new Set(state[id]);
+            if (action.data) {
+                action.data.forEach((profile: any) => {
+                    nextSet.add(profile.user_id);
+                });
 
-            return {
-                ...state,
-                [id]: nextSet,
-            };
+                return {
+                    ...state,
+                    [id]: nextSet,
+                };
+            }
+            return state;
         }
-        return state;
-    }
+        case UserTypes.RECEIVED_PROFILES_LIST_TO_REMOVE_FROM_GROUP: {
+            const id = action.id;
+            const nextSet = new Set(state[id]);
+            if (action.data) {
+                action.data.forEach((profile: any) => {
+                    nextSet.delete(profile.user_id);
+                });
 
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE:
-        return removeProfileFromSets(state, action);
+                return {
+                    ...state,
+                    [id]: nextSet,
+                };
+            }
+            return state;
+        }
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE:
+            return removeProfileFromSets(state, action);
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function profilesNotInGroup(state: UsersState['profilesNotInGroup'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_PROFILES_FOR_GROUP: {
-        const id = action.id;
-        const nextSet = new Set(state[id]);
-        if (action.data) {
-            action.data.forEach((profile: any) => {
-                nextSet.delete(profile.user_id);
-            });
+        case UserTypes.RECEIVED_PROFILES_FOR_GROUP: {
+            const id = action.id;
+            const nextSet = new Set(state[id]);
+            if (action.data) {
+                action.data.forEach((profile: any) => {
+                    nextSet.delete(profile.user_id);
+                });
 
-            return {
-                ...state,
-                [id]: nextSet,
-            };
+                return {
+                    ...state,
+                    [id]: nextSet,
+                };
+            }
+            return state;
         }
-        return state;
-    }
-    case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_GROUP: {
-        return profileListToSet(state, action);
-    }
+        case UserTypes.RECEIVED_PROFILES_LIST_NOT_IN_GROUP: {
+            return profileListToSet(state, action);
+        }
 
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE:
-        return removeProfileFromSets(state, action);
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE:
+            return removeProfileFromSets(state, action);
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function dndEndTimes(state: UsersState['dndEndTimes'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_DND_END_TIMES: {
-        return {...state, ...action.data};
-    }
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
-        if (state[action.data.user_id]) {
-            const newState = {...state};
-            delete newState[action.data.user_id];
-            return newState;
+        case UserTypes.RECEIVED_DND_END_TIMES: {
+            return {...state, ...action.data};
         }
-        return state;
-    }
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
+            if (state[action.data.user_id]) {
+                const newState = {...state};
+                delete newState[action.data.user_id];
+                return newState;
+            }
+            return state;
+        }
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function statuses(state: RelationOneToOne<UserProfile, string> = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_STATUSES: {
-        return {...state, ...action.data};
-    }
-
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
-        if (state[action.data.user_id]) {
-            const newState = {...state};
-            delete newState[action.data.user_id];
-            return newState;
+        case UserTypes.RECEIVED_STATUSES: {
+            return {...state, ...action.data};
         }
-        return state;
-    }
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
+            if (state[action.data.user_id]) {
+                const newState = {...state};
+                delete newState[action.data.user_id];
+                return newState;
+            }
+            return state;
+        }
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function isManualStatus(state: RelationOneToOne<UserProfile, boolean> = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_STATUSES_IS_MANUAL: {
-        return {...state, ...action.data};
-    }
-
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
-        if (state[action.data.user_id]) {
-            const newState = {...state};
-            delete newState[action.data.user_id];
-            return newState;
+        case UserTypes.RECEIVED_STATUSES_IS_MANUAL: {
+            return {...state, ...action.data};
         }
-        return state;
-    }
 
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    default:
-        return state;
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
+            if (state[action.data.user_id]) {
+                const newState = {...state};
+                delete newState[action.data.user_id];
+                return newState;
+            }
+            return state;
+        }
+
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        default:
+            return state;
     }
 }
 
 function myUserAccessTokens(state: UsersState['myUserAccessTokens'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN: {
-        const nextState = {...state};
-        nextState[action.data.id] = action.data;
-
-        return nextState;
-    }
-    case UserTypes.RECEIVED_MY_USER_ACCESS_TOKENS: {
-        const nextState = {...state};
-
-        for (const uat of action.data) {
-            nextState[uat.id] = uat;
-        }
-
-        return nextState;
-    }
-    case UserTypes.REVOKED_USER_ACCESS_TOKEN: {
-        const nextState = {...state};
-        Reflect.deleteProperty(nextState, action.data);
-
-        return nextState;
-    }
-
-    case UserTypes.ENABLED_USER_ACCESS_TOKEN: {
-        if (state[action.data]) {
+        case UserTypes.RECEIVED_MY_USER_ACCESS_TOKEN: {
             const nextState = {...state};
-            nextState[action.data] = {...nextState[action.data], is_active: true};
+            nextState[action.data.id] = action.data;
+
             return nextState;
         }
-        return state;
-    }
-
-    case UserTypes.DISABLED_USER_ACCESS_TOKEN: {
-        if (state[action.data]) {
+        case UserTypes.RECEIVED_MY_USER_ACCESS_TOKENS: {
             const nextState = {...state};
-            nextState[action.data] = {...nextState[action.data], is_active: false};
+
+            for (const uat of action.data) {
+                nextState[uat.id] = uat;
+            }
+
             return nextState;
         }
-        return state;
-    }
+        case UserTypes.REVOKED_USER_ACCESS_TOKEN: {
+            const nextState = {...state};
+            Reflect.deleteProperty(nextState, action.data);
 
-    case UserTypes.CLEAR_MY_USER_ACCESS_TOKENS:
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
+            return nextState;
+        }
 
-    default:
-        return state;
+        case UserTypes.ENABLED_USER_ACCESS_TOKEN: {
+            if (state[action.data]) {
+                const nextState = {...state};
+                nextState[action.data] = {...nextState[action.data], is_active: true};
+                return nextState;
+            }
+            return state;
+        }
+
+        case UserTypes.DISABLED_USER_ACCESS_TOKEN: {
+            if (state[action.data]) {
+                const nextState = {...state};
+                nextState[action.data] = {...nextState[action.data], is_active: false};
+                return nextState;
+            }
+            return state;
+        }
+
+        case UserTypes.CLEAR_MY_USER_ACCESS_TOKENS:
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+
+        default:
+            return state;
     }
 }
 
 function stats(state: UsersState['stats'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_USER_STATS: {
-        const stat = action.data;
-        return {
-            ...state,
-            ...stat,
-        };
-    }
-    default:
-        return state;
+        case UserTypes.RECEIVED_USER_STATS: {
+            const stat = action.data;
+            return {
+                ...state,
+                ...stat,
+            };
+        }
+        default:
+            return state;
     }
 }
 
 function filteredStats(state: UsersState['filteredStats'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_FILTERED_USER_STATS: {
-        const stat = action.data;
-        return {
-            ...state,
-            ...stat,
-        };
-    }
-    default:
-        return state;
+        case UserTypes.RECEIVED_FILTERED_USER_STATS: {
+            const stat = action.data;
+            return {
+                ...state,
+                ...stat,
+            };
+        }
+        default:
+            return state;
     }
 }
 
 function lastActivity(state: UsersState['lastActivity'] = {}, action: MMReduxAction) {
     switch (action.type) {
-    case UserTypes.RECEIVED_LAST_ACTIVITIES: {
-        return {...state, ...action.data};
-    }
-    case UserTypes.LOGOUT_SUCCESS:
-        return {};
-    case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
-        if (state[action.data.user_id]) {
-            const newState = {...state};
-            delete newState[action.data.user_id];
-            return newState;
+        case UserTypes.RECEIVED_LAST_ACTIVITIES: {
+            return {...state, ...action.data};
         }
-        return state;
-    }
-    default:
-        return state;
+        case UserTypes.LOGOUT_SUCCESS:
+            return {};
+        case UserTypes.PROFILE_NO_LONGER_VISIBLE: {
+            if (state[action.data.user_id]) {
+                const newState = {...state};
+                delete newState[action.data.user_id];
+                return newState;
+            }
+            return state;
+        }
+        default:
+            return state;
     }
 }
 
 export default combineReducers({
-
     // the current selected user
     currentUserId,
 

@@ -11,9 +11,7 @@ import {TestHelper} from 'utils/test_helper';
 jest.mock('components/integrations/delete_integration_link', () => {
     return {
         __esModule: true,
-        default: (props: {onDelete: () => void}) => (
-            <button onClick={props.onDelete}>{'Delete'}</button>
-        ),
+        default: (props: {onDelete: () => void}) => <button onClick={props.onDelete}>{'Delete'}</button>,
     };
 });
 
@@ -52,9 +50,7 @@ describe('components/integrations/InstalledOAuthApp', () => {
     test('should render on error', async () => {
         const onRegenerateSecret = jest.fn().mockResolvedValue({error: {message: 'error'}});
         const props = {...baseProps, team, onRegenerateSecret};
-        renderWithContext(
-            <InstalledOAuthApp {...props}/>,
-        );
+        renderWithContext(<InstalledOAuthApp {...props} />);
 
         // Trigger error by clicking regenerate
         await userEvent.click(screen.getByText('Regenerate Secret'));
@@ -64,9 +60,7 @@ describe('components/integrations/InstalledOAuthApp', () => {
 
     test('should filter out OAuthApp', () => {
         const props = {...baseProps, team, filter: 'filter'};
-        const {container} = renderWithContext(
-            <InstalledOAuthApp {...props}/>,
-        );
+        const {container} = renderWithContext(<InstalledOAuthApp {...props} />);
         expect(container).toBeEmptyDOMElement();
     });
 
@@ -78,9 +72,7 @@ describe('components/integrations/InstalledOAuthApp', () => {
             onRegenerateSecret,
         };
 
-        renderWithContext(
-            <InstalledOAuthApp {...props}/>,
-        );
+        renderWithContext(<InstalledOAuthApp {...props} />);
 
         await userEvent.click(screen.getByText('Regenerate Secret'));
 
@@ -90,9 +82,7 @@ describe('components/integrations/InstalledOAuthApp', () => {
 
     test('should match state on button clicks, both showSecretButton and hideSecretButton', async () => {
         const props = {...baseProps, team};
-        renderWithContext(
-            <InstalledOAuthApp {...props}/>,
-        );
+        renderWithContext(<InstalledOAuthApp {...props} />);
 
         // Initially show secret button is visible, hide secret button is not
         expect(screen.getByText('Show Secret')).toBeInTheDocument();
@@ -120,9 +110,7 @@ describe('components/integrations/InstalledOAuthApp', () => {
             onRegenerateSecret,
         };
 
-        renderWithContext(
-            <InstalledOAuthApp {...props}/>,
-        );
+        renderWithContext(<InstalledOAuthApp {...props} />);
 
         expect(screen.getByText('Regenerate Secret')).toBeInTheDocument();
         await userEvent.click(screen.getByText('Regenerate Secret'));
@@ -133,9 +121,7 @@ describe('components/integrations/InstalledOAuthApp', () => {
     test('should have called props.onDelete on handleDelete ', async () => {
         const newOnDelete = jest.fn();
         const props = {...baseProps, team, onDelete: newOnDelete};
-        renderWithContext(
-            <InstalledOAuthApp {...props}/>,
-        );
+        renderWithContext(<InstalledOAuthApp {...props} />);
 
         expect(screen.getByText('Delete')).toBeInTheDocument();
         await userEvent.click(screen.getByText('Delete'));

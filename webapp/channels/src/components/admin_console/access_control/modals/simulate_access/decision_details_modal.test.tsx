@@ -3,11 +3,7 @@
 
 import React from 'react';
 
-import type {
-    AccessControlPolicy,
-    PolicySimulationActionDecision,
-    PolicySimulationEvaluationNode,
-} from '@mattermost/types/access_control';
+import type {AccessControlPolicy, PolicySimulationActionDecision, PolicySimulationEvaluationNode} from '@mattermost/types/access_control';
 import {POLICY_SIMULATION_BLAME_SOURCES} from '@mattermost/types/access_control';
 
 import {renderWithContext, screen, userEvent, within} from 'tests/react_testing_utils';
@@ -49,13 +45,14 @@ const joinedTree = (): PolicySimulationEvaluationNode => ({
     children: [clearanceLeaf, ruleATree()],
 });
 
-const draftPolicy = (rules: AccessControlPolicy['rules']): AccessControlPolicy => ({
-    id: 'p1',
-    name: 'p1',
-    type: 'permission',
-    roles: ['system_user'],
-    rules,
-} as AccessControlPolicy);
+const draftPolicy = (rules: AccessControlPolicy['rules']): AccessControlPolicy =>
+    ({
+        id: 'p1',
+        name: 'p1',
+        type: 'permission',
+        roles: ['system_user'],
+        rules,
+    }) as AccessControlPolicy;
 
 function renderDetails(decision: PolicySimulationActionDecision, policy?: AccessControlPolicy) {
     renderWithContext(
@@ -95,17 +92,19 @@ describe('DecisionDetailsModal trace rendering', () => {
     test('OR tree renders both operands', async () => {
         renderDetails({
             decision: false,
-            blame: [{
-                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                rule_name: 'rule1',
-                expression: `${A} || ${B}`,
-                evaluation_tree: {
-                    kind: 'or',
+            blame: [
+                {
+                    source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                    rule_name: 'rule1',
                     expression: `${A} || ${B}`,
-                    outcome: 'false',
-                    children: [compareLeaf(A), compareLeaf(B)],
+                    evaluation_tree: {
+                        kind: 'or',
+                        expression: `${A} || ${B}`,
+                        outcome: 'false',
+                        children: [compareLeaf(A), compareLeaf(B)],
+                    },
                 },
-            }],
+            ],
         });
 
         await expandTrace();
@@ -119,15 +118,17 @@ describe('DecisionDetailsModal trace rendering', () => {
     test('server merged rules render each per-rule tree', async () => {
         renderDetails({
             decision: false,
-            blame: [{
-                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                expression: JOINED,
-                evaluation_tree: joinedTree(),
-                merged_rules: [
-                    {name: 'rule1', expression: CLEARANCE, evaluation_tree: clearanceLeaf},
-                    {name: 'rule2', expression: A, evaluation_tree: ruleATree()},
-                ],
-            }],
+            blame: [
+                {
+                    source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                    expression: JOINED,
+                    evaluation_tree: joinedTree(),
+                    merged_rules: [
+                        {name: 'rule1', expression: CLEARANCE, evaluation_tree: clearanceLeaf},
+                        {name: 'rule2', expression: A, evaluation_tree: ruleATree()},
+                    ],
+                },
+            ],
         });
 
         await expandTrace();
@@ -141,15 +142,17 @@ describe('DecisionDetailsModal trace rendering', () => {
     test('server merged rules without per-rule trees fall back to the merged tree', async () => {
         renderDetails({
             decision: false,
-            blame: [{
-                source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                expression: JOINED,
-                evaluation_tree: joinedTree(),
-                merged_rules: [
-                    {name: 'rule1', expression: CLEARANCE},
-                    {name: 'rule2', expression: A},
-                ],
-            }],
+            blame: [
+                {
+                    source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                    expression: JOINED,
+                    evaluation_tree: joinedTree(),
+                    merged_rules: [
+                        {name: 'rule1', expression: CLEARANCE},
+                        {name: 'rule2', expression: A},
+                    ],
+                },
+            ],
         });
 
         const ruleBlock = await expandTrace();
@@ -165,13 +168,15 @@ describe('DecisionDetailsModal trace rendering', () => {
         renderDetails(
             {
                 decision: false,
-                blame: [{
-                    source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
-                    rule_name: 'rule1',
-                    role: 'system_bot',
-                    expression: JOINED,
-                    evaluation_tree: joinedTree(),
-                }],
+                blame: [
+                    {
+                        source: POLICY_SIMULATION_BLAME_SOURCES.THIS_RULE,
+                        rule_name: 'rule1',
+                        role: 'system_bot',
+                        expression: JOINED,
+                        evaluation_tree: joinedTree(),
+                    },
+                ],
             },
             draftPolicy([
                 {name: 'rule1', role: 'system_bot', actions: [ACTION], expression: CLEARANCE},

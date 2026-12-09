@@ -11,9 +11,12 @@ import AuditTable from './audit_table';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getMissingProfilesByIds,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getMissingProfilesByIds,
+            },
+            dispatch,
+        ),
     };
 }
 

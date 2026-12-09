@@ -42,13 +42,9 @@ function mapStateToProps(state: GlobalState) {
         isSearchingTerm: getIsSearchingTerm(state),
         searchTerms: getSearchTerms(state),
         searchType: getSearchType(state),
-        searchVisible: rhsState !== null && (![
-            RHSStates.PLUGIN,
-            RHSStates.CHANNEL_INFO,
-            RHSStates.CHANNEL_MEMBERS,
-            RHSStates.EDIT_HISTORY,
-            RHSStates.ENTITY,
-        ].includes(rhsState)),
+        searchVisible:
+            rhsState !== null &&
+            ![RHSStates.PLUGIN, RHSStates.CHANNEL_INFO, RHSStates.CHANNEL_MEMBERS, RHSStates.EDIT_HISTORY, RHSStates.ENTITY].includes(rhsState),
         hideMobileSearchBarInRHS: (isMobileView && isRhsOpen && rhsState === RHSStates.CHANNEL_INFO) || rhsState === RHSStates.ENTITY,
         isMentionSearch: rhsState === RHSStates.MENTION,
         isFlaggedPosts: rhsState === RHSStates.FLAG,
@@ -66,18 +62,21 @@ function mapDispatchToProps(dispatch: Dispatch) {
     };
 
     return {
-        actions: bindActionCreators({
-            updateSearchTerms,
-            updateSearchTeam,
-            updateSearchTermsForShortcut,
-            updateSearchType,
-            showSearchResults,
-            closeRightHandSide,
-            autocompleteChannelsForSearch: autocompleteChannels,
-            autocompleteUsersInTeam: autocompleteUsersInCurrentTeam,
-            updateRhsState,
-            openRHSSearch,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                updateSearchTerms,
+                updateSearchTeam,
+                updateSearchTermsForShortcut,
+                updateSearchType,
+                showSearchResults,
+                closeRightHandSide,
+                autocompleteChannelsForSearch: autocompleteChannels,
+                autocompleteUsersInTeam: autocompleteUsersInCurrentTeam,
+                updateRhsState,
+                openRHSSearch,
+            },
+            dispatch,
+        ),
     };
 }
 export default connect(mapStateToProps, mapDispatchToProps)(Search);

@@ -33,11 +33,14 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getLogs,
-            getNewLogs,
-            getPlainLogs,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getLogs,
+                getNewLogs,
+                getPlainLogs,
+            },
+            dispatch,
+        ),
     };
 }
 

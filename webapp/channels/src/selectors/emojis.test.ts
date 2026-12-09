@@ -117,7 +117,7 @@ describe('getRecentEmojisData', () => {
         expect(Selectors.getRecentEmojisData(state)).toEqual(recentEmojis);
     });
 
-    describe('should return skin toned emojis in the user\'s current skin tone', () => {
+    describe("should return skin toned emojis in the user's current skin tone", () => {
         const recentEmojis = [
             {name: 'strawberry', usageCount: 1},
             {name: 'astronaut_dark_skin_tone', usageCount: 2},

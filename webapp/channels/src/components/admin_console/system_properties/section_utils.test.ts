@@ -25,9 +25,7 @@ function getBaseState(): DeepPartial<GlobalState> {
                     [otherUser.id]: otherUser,
                 },
             },
-            general: {
-
-            },
+            general: {},
         },
     };
 }
@@ -117,7 +115,9 @@ describe('useOperation', () => {
     it('should run operation on command with error and loading phases: false -> true -> false', async () => {
         jest.useFakeTimers();
 
-        const testRejectingAsyncAction = jest.fn().mockImplementation(() => new Promise((resolve, reject) => setTimeout(() => reject(new Error('error somewhere')), 1000)));
+        const testRejectingAsyncAction = jest
+            .fn()
+            .mockImplementation(() => new Promise((resolve, reject) => setTimeout(() => reject(new Error('error somewhere')), 1000)));
 
         const {result, rerender} = renderHookWithContext(() => {
             return useOperation(testRejectingAsyncAction, false);

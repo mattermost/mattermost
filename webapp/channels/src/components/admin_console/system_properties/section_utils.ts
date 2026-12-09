@@ -63,20 +63,26 @@ export type PendingOps<T extends {id: string}> = {[op: string]: T[]};
  * Monitored async operation with stateful error and loading status handling.
  * @param initialStatus Provide default loading status. e.g. `true` if operation starts immediately or `false` if manually triggered.
  */
-export function useOperation<T, TArgs extends unknown[], TErr extends Error>(op: (...args: TArgs) => T | undefined | Promise<T | undefined>, initialStatus = true) {
+export function useOperation<T, TArgs extends unknown[], TErr extends Error>(
+    op: (...args: TArgs) => T | undefined | Promise<T | undefined>,
+    initialStatus = true,
+) {
     const [status, setStatus] = useOperationStatus<TErr>(initialStatus);
 
-    const doOp = useCallback(async (...args: TArgs) => {
-        setStatus(true);
-        try {
-            const response = await op(...args);
-            setStatus(false);
-            return response;
-        } catch (err) {
-            setStatus(err);
-            return undefined;
-        }
-    }, [op]);
+    const doOp = useCallback(
+        async (...args: TArgs) => {
+            setStatus(true);
+            try {
+                const response = await op(...args);
+                setStatus(false);
+                return response;
+            } catch (err) {
+                setStatus(err);
+                return undefined;
+            }
+        },
+        [op],
+    );
 
     return [doOp, status, setStatus] as const;
 }
@@ -133,18 +139,21 @@ export function usePendingThing<T extends Record<string, unknown>, TErr extends 
         setPending(data);
     }, [setPending, data]);
 
-    const apply = useCallback((update: T | ((current: T) => T)) => {
-        setPending((currentPending) => {
-            const next = typeof update === 'function' ? update(currentPending) : ({...currentPending, ...update});
-            const result = opts.beforeUpdate ? opts.beforeUpdate(next, data) : next;
+    const apply = useCallback(
+        (update: T | ((current: T) => T)) => {
+            setPending((currentPending) => {
+                const next = typeof update === 'function' ? update(currentPending) : {...currentPending, ...update};
+                const result = opts.beforeUpdate ? opts.beforeUpdate(next, data) : next;
 
-            if (opts.isEqual?.(result, data)) {
-                return data;
-            }
+                if (opts.isEqual?.(result, data)) {
+                    return data;
+                }
 
-            return result;
-        });
-    }, [setPending, data, opts.beforeUpdate, opts.isEqual]);
+                return result;
+            });
+        },
+        [setPending, data, opts.beforeUpdate, opts.isEqual],
+    );
 
     const reset = useCallback(() => {
         setPending(data);

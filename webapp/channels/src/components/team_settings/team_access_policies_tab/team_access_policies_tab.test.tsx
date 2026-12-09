@@ -56,21 +56,15 @@ describe('TeamAccessPoliciesTab', () => {
             actions: {...defaultProps.actions, searchTeamPolicies},
         };
 
-        renderWithContext(<TeamAccessPoliciesTab {...props}/>);
+        renderWithContext(<TeamAccessPoliciesTab {...props} />);
 
         await waitFor(() => {
-            expect(searchTeamPolicies).toHaveBeenCalledWith(
-                'team_id',
-                '',
-                'parent',
-                '',
-                11,
-            );
+            expect(searchTeamPolicies).toHaveBeenCalledWith('team_id', '', 'parent', '', 11);
         });
     });
 
     test('should show empty state when no policies exist', async () => {
-        renderWithContext(<TeamAccessPoliciesTab {...defaultProps}/>);
+        renderWithContext(<TeamAccessPoliciesTab {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByText('No policies found')).toBeInTheDocument();
@@ -79,7 +73,13 @@ describe('TeamAccessPoliciesTab', () => {
 
     test('should render policy list with names and channel counts', async () => {
         const policies = [
-            {id: 'p1', name: 'Engineering Policy', type: 'parent', rules: [{expression: 'true', actions: ['*']}], props: {child_ids: ['ch1', 'ch2', 'ch3'], channel_count: 3}},
+            {
+                id: 'p1',
+                name: 'Engineering Policy',
+                type: 'parent',
+                rules: [{expression: 'true', actions: ['*']}],
+                props: {child_ids: ['ch1', 'ch2', 'ch3'], channel_count: 3},
+            },
             {id: 'p2', name: 'Sales Policy', type: 'parent', rules: [{expression: 'true', actions: ['*']}], props: {child_ids: ['ch4'], channel_count: 1}},
         ];
 
@@ -91,7 +91,7 @@ describe('TeamAccessPoliciesTab', () => {
             },
         };
 
-        renderWithContext(<TeamAccessPoliciesTab {...props}/>);
+        renderWithContext(<TeamAccessPoliciesTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Engineering Policy')).toBeInTheDocument();
@@ -103,9 +103,7 @@ describe('TeamAccessPoliciesTab', () => {
     });
 
     test('should render policy with no child_ids showing None', async () => {
-        const policies = [
-            {id: 'p1', name: 'Empty Policy', type: 'parent', rules: [{expression: 'true', actions: ['*']}]},
-        ];
+        const policies = [{id: 'p1', name: 'Empty Policy', type: 'parent', rules: [{expression: 'true', actions: ['*']}]}];
 
         const props = {
             ...defaultProps,
@@ -115,7 +113,7 @@ describe('TeamAccessPoliciesTab', () => {
             },
         };
 
-        renderWithContext(<TeamAccessPoliciesTab {...props}/>);
+        renderWithContext(<TeamAccessPoliciesTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Empty Policy')).toBeInTheDocument();
@@ -125,7 +123,7 @@ describe('TeamAccessPoliciesTab', () => {
     });
 
     test('should have correct accessibility attributes', async () => {
-        renderWithContext(<TeamAccessPoliciesTab {...defaultProps}/>);
+        renderWithContext(<TeamAccessPoliciesTab {...defaultProps} />);
 
         await waitFor(() => {
             expect(screen.getByText('No policies found')).toBeInTheDocument();
@@ -146,7 +144,7 @@ describe('TeamAccessPoliciesTab', () => {
             },
         };
 
-        renderWithContext(<TeamAccessPoliciesTab {...props}/>);
+        renderWithContext(<TeamAccessPoliciesTab {...props} />);
 
         await waitFor(() => {
             expect(screen.getByText('Something went wrong. Try again')).toBeInTheDocument();

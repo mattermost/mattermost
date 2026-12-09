@@ -100,33 +100,25 @@ class PostPreHeader extends React.PureComponent<Props> {
         return (
             <div className='post-pre-header'>
                 <div className='post-pre-header__icons-container'>
-                    {isPinned && !skipPinned && <span className='icon-pin icon icon--post-pre-header'/>}
-                    {isFlagged && !skipFlagged && <FlagIconFilled className='icon icon--post-pre-header'/>}
+                    {isPinned && !skipPinned && <span className='icon-pin icon icon--post-pre-header' />}
+                    {isFlagged && !skipFlagged && <FlagIconFilled className='icon icon--post-pre-header' />}
                 </div>
                 <div className='post-pre-header__text-container'>
-                    {messageKey &&
-                    messageKey !== MessageInfoKey.PinnedAndFlagged && (
+                    {messageKey && messageKey !== MessageInfoKey.PinnedAndFlagged && (
                         <span>
                             <a onClick={() => this.handleLinkClick(messageKey, channelId)}>
-                                <FormattedMessage
-                                    {...messages[messageKey]}
-                                />
+                                <FormattedMessage {...messages[messageKey]} />
                             </a>
                         </span>
                     )}
-                    {messageKey &&
-                    messageKey === MessageInfoKey.PinnedAndFlagged && (
+                    {messageKey && messageKey === MessageInfoKey.PinnedAndFlagged && (
                         <span>
                             <a onClick={() => this.handleLinkClick(MessageInfoKey.Pinned, channelId)}>
-                                <FormattedMessage
-                                    {...messages[MessageInfoKey.Pinned]}
-                                />
+                                <FormattedMessage {...messages[MessageInfoKey.Pinned]} />
                             </a>
                             <span className='post-pre-header__link-separator'>{'\u2B24'}</span>
                             <a onClick={() => this.handleLinkClick(MessageInfoKey.Flagged)}>
-                                <FormattedMessage
-                                    {...messages[MessageInfoKey.Flagged]}
-                                />
+                                <FormattedMessage {...messages[MessageInfoKey.Flagged]} />
                             </a>
                         </span>
                     )}

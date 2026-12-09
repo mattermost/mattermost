@@ -15,12 +15,7 @@ type GroupSettingsToggleProps = {
     isDisabled?: boolean;
 };
 
-const GroupSettingsToggle = ({
-    isDefault,
-    allowReference,
-    onToggle,
-    isDisabled,
-}: GroupSettingsToggleProps) => (
+const GroupSettingsToggle = ({isDefault, allowReference, onToggle, isDisabled}: GroupSettingsToggleProps) => (
     <AdminSettingsSwitch
         id={'allowReferenceSwitch'}
         disabled={isDisabled || isDefault}
@@ -55,14 +50,7 @@ type GroupProfileAndSettingsProps = {
     readOnly?: boolean;
 };
 
-export const GroupProfileAndSettings = ({
-    displayname,
-    mentionname,
-    allowReference,
-    onToggle,
-    onChange,
-    readOnly,
-}: GroupProfileAndSettingsProps) => (
+export const GroupProfileAndSettings = ({displayname, mentionname, allowReference, onToggle, onChange, readOnly}: GroupProfileAndSettingsProps) => (
     <AdminPanel
         id='group_profile'
         title={defineMessage({id: 'admin.group_settings.group_detail.groupProfileTitle', defaultMessage: 'Group Profile'})}
@@ -78,7 +66,7 @@ export const GroupProfileAndSettings = ({
         <div className='group-settings'>
             <div className='group-settings--body'>
                 <div className='section-separator'>
-                    <hr className='separator__hr'/>
+                    <hr className='separator__hr' />
                 </div>
                 <GroupSettingsToggle
                     isDefault={false}

@@ -16,7 +16,6 @@ import {trimFilename} from 'utils/file_utils';
 import {localizeMessage} from 'utils/utils';
 
 type Props = {
-
     /*
      * File detailed information
      */
@@ -52,15 +51,7 @@ type Props = {
 
 export default class FilenameOverlay extends React.PureComponent<Props> {
     render() {
-        const {
-            canDownload,
-            children,
-            compactDisplay,
-            fileInfo,
-            handleImageClick,
-            iconClass,
-            overrideGenerateFileDownloadUrl,
-        } = this.props;
+        const {canDownload, children, compactDisplay, fileInfo, handleImageClick, iconClass, overrideGenerateFileDownloadUrl} = this.props;
 
         const fileName = fileInfo.name;
         const trimmedFilename = trimFilename(fileName);
@@ -68,16 +59,14 @@ export default class FilenameOverlay extends React.PureComponent<Props> {
         let filenameOverlay;
         if (compactDisplay) {
             filenameOverlay = (
-                <WithTooltip
-                    title={fileName}
-                >
+                <WithTooltip title={fileName}>
                     <a
                         href='#'
                         onClick={handleImageClick}
                         className='post-image__name btn btn-icon btn-sm'
                         rel='noopener noreferrer'
                     >
-                        <AttachmentIcon className='icon'/>
+                        <AttachmentIcon className='icon' />
                         <span className='post-image__filename'>{trimmedFilename}</span>
                     </a>
                 </WithTooltip>
@@ -85,9 +74,7 @@ export default class FilenameOverlay extends React.PureComponent<Props> {
         } else if (canDownload) {
             filenameOverlay = (
                 <div className={iconClass || 'post-image__name'}>
-                    <WithTooltip
-                        title={defineMessage({id: 'view_image_popover.download', defaultMessage: 'Download'})}
-                    >
+                    <WithTooltip title={defineMessage({id: 'view_image_popover.download', defaultMessage: 'Download'})}>
                         <ExternalLink
                             href={(overrideGenerateFileDownloadUrl || getFileDownloadUrl)(fileInfo.id)}
                             aria-label={localizeMessage({id: 'view_image_popover.download', defaultMessage: 'Download'}).toLowerCase()}
@@ -101,13 +88,9 @@ export default class FilenameOverlay extends React.PureComponent<Props> {
                 </div>
             );
         } else {
-            filenameOverlay = (
-                <span className='post-image__name'>
-                    {trimmedFilename}
-                </span>
-            );
+            filenameOverlay = <span className='post-image__name'>{trimmedFilename}</span>;
         }
 
-        return (filenameOverlay);
+        return filenameOverlay;
     }
 }

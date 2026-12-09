@@ -23,8 +23,6 @@ describe('components/user_profile/utils', () => {
 
         const actual = generateColor(userName, BACKGROUND_COLOR);
         expect(actual).toBe(expected);
-        expect(
-            CONSTRAST_CHECKER.isLevelCustom(actual, BACKGROUND_COLOR, ratio),
-        ).toBeTruthy();
+        expect(CONSTRAST_CHECKER.isLevelCustom(actual, BACKGROUND_COLOR, ratio)).toBeTruthy();
     });
 });

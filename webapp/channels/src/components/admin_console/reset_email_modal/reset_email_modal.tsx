@@ -26,13 +26,7 @@ type Props = {
     };
 };
 
-export default function ResetEmailModal({
-    user,
-    currentUserId,
-    onSuccess,
-    onExited,
-    actions,
-}: Props) {
+export default function ResetEmailModal({user, currentUserId, onSuccess, onExited, actions}: Props) {
     const {formatMessage} = useIntl();
 
     const [show, setShow] = useState(true);
@@ -63,19 +57,23 @@ export default function ResetEmailModal({
 
         // Validate email
         if (!email || !isEmail(email)) {
-            setEmailError(formatMessage({
-                id: 'user.settings.general.validEmail',
-                defaultMessage: 'Please enter a valid email address.',
-            }));
+            setEmailError(
+                formatMessage({
+                    id: 'user.settings.general.validEmail',
+                    defaultMessage: 'Please enter a valid email address.',
+                }),
+            );
             return;
         }
 
         // Validate current password if updating own email
         if (isUpdatingOwnEmail && !currentPassword) {
-            setPasswordError(formatMessage({
-                id: 'admin.reset_email.missing_current_password',
-                defaultMessage: 'Please enter your current password.',
-            }));
+            setPasswordError(
+                formatMessage({
+                    id: 'admin.reset_email.missing_current_password',
+                    defaultMessage: 'Please enter your current password.',
+                }),
+            );
             return;
         }
 
@@ -114,10 +112,13 @@ export default function ResetEmailModal({
 
     const displayName = getFullName(user) || user.username;
 
-    const title = formatMessage({
-        id: 'admin.reset_email.titleResetFor',
-        defaultMessage: 'Update email for {name}',
-    }, {name: displayName});
+    const title = formatMessage(
+        {
+            id: 'admin.reset_email.titleResetFor',
+            defaultMessage: 'Update email for {name}',
+        },
+        {name: displayName},
+    );
 
     return (
         <GenericModal

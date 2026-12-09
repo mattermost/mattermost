@@ -61,7 +61,7 @@ const StarterRightPanel = () => {
                             className='item'
                             key={i.toString()}
                         >
-                            <i className='fa fa-lock'/>
+                            <i className='fa fa-lock' />
                             {item}
                         </div>
                     );

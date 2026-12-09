@@ -13,7 +13,7 @@ jest.mock('components/post_view/post_list_virtualized/post_list_virtualized', ()
     __esModule: true,
     default: (props: any) => {
         lastVirtPostListProps = props;
-        return <div data-testid='virt-post-list'/>;
+        return <div data-testid='virt-post-list' />;
     },
 }));
 
@@ -23,7 +23,9 @@ jest.mock('components/loading_screen', () => ({
         <div
             data-testid='loading-screen'
             data-centered={centered}
-        >{'Loading'}</div>
+        >
+            {'Loading'}
+        </div>
     ),
 }));
 
@@ -108,11 +110,7 @@ describe('components/post_view/post_list', () => {
     it('Should not call loadUnreads if isPrefetchingInProcess is true', async () => {
         const emptyPostList: string[] = [];
 
-        renderWithContext(
-            <PostList
-                {...{...baseProps, postListIds: emptyPostList, isPrefetchingInProcess: true}}
-            />,
-        );
+        renderWithContext(<PostList {...{...baseProps, postListIds: emptyPostList, isPrefetchingInProcess: true}} />);
 
         expect(actionsProp.loadUnreads).not.toHaveBeenCalledWith(baseProps.channelId);
     });
@@ -132,24 +130,35 @@ describe('components/post_view/post_list', () => {
 
         // Use deferred promise to capture intermediate loading state
         let resolveOlderLoadPosts!: (value: any) => void;
-        actionsProp.loadPosts.mockImplementationOnce(() => new Promise((resolve) => {
-            resolveOlderLoadPosts = resolve;
-        }));
+        actionsProp.loadPosts.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveOlderLoadPosts = resolve;
+                }),
+        );
 
         await act(async () => {
             lastVirtPostListProps.actions.loadOlderPosts();
         });
         expect(ref.current!.state.loadingOlderPosts).toEqual(true);
-        expect(actionsProp.loadPosts).toHaveBeenCalledWith({channelId: baseProps.channelId, postId: postIds[postIds.length - 1], type: PostRequestTypes.BEFORE_ID, perPage: 30});
+        expect(actionsProp.loadPosts).toHaveBeenCalledWith({
+            channelId: baseProps.channelId,
+            postId: postIds[postIds.length - 1],
+            type: PostRequestTypes.BEFORE_ID,
+            perPage: 30,
+        });
         await act(async () => {
             resolveOlderLoadPosts({moreToLoad: false});
         });
         expect(ref.current!.state.loadingOlderPosts).toBe(false);
 
         let resolveNewerLoadPosts!: (value: any) => void;
-        actionsProp.loadPosts.mockImplementationOnce(() => new Promise((resolve) => {
-            resolveNewerLoadPosts = resolve;
-        }));
+        actionsProp.loadPosts.mockImplementationOnce(
+            () =>
+                new Promise((resolve) => {
+                    resolveNewerLoadPosts = resolve;
+                }),
+        );
 
         await act(async () => {
             lastVirtPostListProps.actions.loadNewerPosts();
@@ -164,9 +173,7 @@ describe('components/post_view/post_list', () => {
 
     it('VirtPostList Should have formattedPostIds as prop', async () => {
         const postIds = createFakePosIds(2);
-        renderWithContext(
-            <PostList {...{...baseProps, postListIds: postIds}}/>,
-        );
+        renderWithContext(<PostList {...{...baseProps, postListIds: postIds}} />);
 
         expect(lastVirtPostListProps.postListIds).toEqual([]);
     });
@@ -224,11 +231,7 @@ describe('components/post_view/post_list', () => {
     describe('getPostsSince', () => {
         test('should call getPostsSince on channel switch', async () => {
             const postIds = createFakePosIds(2);
-            renderWithContext(
-                <PostList
-                    {...{...baseProps, isFirstLoad: false, postListIds: postIds, latestPostTimeStamp: 1234}}
-                />,
-            );
+            renderWithContext(<PostList {...{...baseProps, isFirstLoad: false, postListIds: postIds, latestPostTimeStamp: 1234}} />);
             expect(actionsProp.syncPostsInChannel).toHaveBeenCalledWith(baseProps.channelId, 1234, false);
         });
     });
@@ -313,7 +316,12 @@ describe('components/post_view/post_list', () => {
             await act(async () => {
                 lastVirtPostListProps.actions.canLoadMorePosts(undefined);
             });
-            expect(actionsProp.loadPosts).toHaveBeenCalledWith({channelId: baseProps.channelId, postId: postIds[postIds.length - 1], type: PostRequestTypes.BEFORE_ID, perPage: 200});
+            expect(actionsProp.loadPosts).toHaveBeenCalledWith({
+                channelId: baseProps.channelId,
+                postId: postIds[postIds.length - 1],
+                type: PostRequestTypes.BEFORE_ID,
+                perPage: 200,
+            });
         });
 
         test('Should call getPostsAfter if all older posts are loaded and not newerPosts', async () => {
@@ -335,20 +343,26 @@ describe('components/post_view/post_list', () => {
             await act(async () => {
                 lastVirtPostListProps.actions.canLoadMorePosts(undefined);
             });
-            expect(actionsProp.loadPosts).toHaveBeenCalledWith({channelId: baseProps.channelId, postId: postIds[0], type: PostRequestTypes.AFTER_ID, perPage: 30});
+            expect(actionsProp.loadPosts).toHaveBeenCalledWith({
+                channelId: baseProps.channelId,
+                postId: postIds[0],
+                type: PostRequestTypes.AFTER_ID,
+                perPage: 30,
+            });
         });
 
         test('Should call getPostsAfter canLoadMorePosts is requested with AFTER_ID', async () => {
             const postIds = createFakePosIds(2);
-            renderWithContext(
-                <PostList
-                    {...{...baseProps, isFirstLoad: false, postListIds: postIds}}
-                />,
-            );
+            renderWithContext(<PostList {...{...baseProps, isFirstLoad: false, postListIds: postIds}} />);
             await act(async () => {
                 lastVirtPostListProps.actions.canLoadMorePosts(PostRequestTypes.AFTER_ID);
             });
-            expect(actionsProp.loadPosts).toHaveBeenCalledWith({channelId: baseProps.channelId, postId: postIds[0], type: PostRequestTypes.AFTER_ID, perPage: 30});
+            expect(actionsProp.loadPosts).toHaveBeenCalledWith({
+                channelId: baseProps.channelId,
+                postId: postIds[0],
+                type: PostRequestTypes.AFTER_ID,
+                perPage: 30,
+            });
         });
     });
 
@@ -358,11 +372,15 @@ describe('components/post_view/post_list', () => {
 
             // Use deferred first call to capture intermediate loading state
             let resolveFirstCall!: (value: any) => void;
-            const loadPosts = jest.fn().
-                mockImplementationOnce(() => new Promise((resolve) => {
-                    resolveFirstCall = resolve;
-                })).
-                mockImplementation(() => Promise.resolve({moreToLoad: true, error: {}}));
+            const loadPosts = jest
+                .fn()
+                .mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            resolveFirstCall = resolve;
+                        }),
+                )
+                .mockImplementation(() => Promise.resolve({moreToLoad: true, error: {}}));
             const props = {
                 ...baseProps,
                 postListIds: postIds,
@@ -387,7 +405,12 @@ describe('components/post_view/post_list', () => {
             });
             expect(ref.current!.state.loadingOlderPosts).toEqual(true);
             expect(loadPosts).toHaveBeenCalledTimes(1);
-            expect(loadPosts).toHaveBeenCalledWith({channelId: baseProps.channelId, postId: postIds[postIds.length - 1], type: PostRequestTypes.BEFORE_ID, perPage: 30});
+            expect(loadPosts).toHaveBeenCalledWith({
+                channelId: baseProps.channelId,
+                postId: postIds[postIds.length - 1],
+                type: PostRequestTypes.BEFORE_ID,
+                perPage: 30,
+            });
 
             // Resolve first call with error to trigger retries
             await act(async () => {
@@ -420,11 +443,7 @@ describe('components/post_view/post_list', () => {
         test('Should not call markChannelAsReadAndViewed as it is a permalink', async () => {
             const emptyPostList: string[] = [];
             const focusedPostId = 'new';
-            renderWithContext(
-                <PostList
-                    {...{...baseProps, postListIds: emptyPostList, focusedPostId}}
-                />,
-            );
+            renderWithContext(<PostList {...{...baseProps, postListIds: emptyPostList, focusedPostId}} />);
 
             await act(async () => {
                 await actionsProp.loadPostsAround();
@@ -446,9 +465,7 @@ describe('components/post_view/post_list', () => {
                 },
             };
 
-            renderWithContext(
-                <PostList {...props}/>,
-            );
+            renderWithContext(<PostList {...props} />);
 
             // Trigger user scroll up (async setState + loadPosts; wrap in act, not render)
             await act(async () => {
@@ -476,9 +493,7 @@ describe('components/post_view/post_list', () => {
                 },
             };
 
-            renderWithContext(
-                <PostList {...props}/>,
-            );
+            renderWithContext(<PostList {...props} />);
 
             // Trigger auto-loading via canLoadMorePosts
             await act(async () => {
@@ -505,9 +520,7 @@ describe('components/post_view/post_list', () => {
                 },
             };
 
-            renderWithContext(
-                <PostList {...props}/>,
-            );
+            renderWithContext(<PostList {...props} />);
 
             await act(async () => {
                 await lastVirtPostListProps.actions.loadNewerPosts();
@@ -534,18 +547,18 @@ describe('components/post_view/post_list', () => {
                 },
             };
 
-            renderWithContext(
-                <PostList {...props}/>,
-            );
+            renderWithContext(<PostList {...props} />);
 
             await act(async () => {
                 await lastVirtPostListProps.actions.canLoadMorePosts(PostRequestTypes.BEFORE_ID);
             });
 
             // Should use auto-load page size (200 posts)
-            expect(loadPosts).toHaveBeenCalledWith(expect.objectContaining({
-                perPage: 200,
-            }));
+            expect(loadPosts).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    perPage: 200,
+                }),
+            );
         });
     });
 
@@ -554,11 +567,7 @@ describe('components/post_view/post_list', () => {
         const unknownCountProps = {...baseProps, isTotalUsersCountUnknown: true};
 
         test('should fetch the count on mount before the posts are loaded', () => {
-            renderWithContext(
-                <PostList
-                    {...{...unknownCountProps, postListIds: undefined, needsTotalUsersStats: false}}
-                />,
-            );
+            renderWithContext(<PostList {...{...unknownCountProps, postListIds: undefined, needsTotalUsersStats: false}} />);
 
             expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
             expect(actionsProp.getTotalUsersStats).toHaveBeenCalledTimes(1);
@@ -566,9 +575,7 @@ describe('components/post_view/post_list', () => {
 
         test('should show the loading screen until the count is known', async () => {
             const {rerender} = renderWithContext(
-                <PostList
-                    {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}}
-                />,
+                <PostList {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}} />,
             );
 
             expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
@@ -577,11 +584,7 @@ describe('components/post_view/post_list', () => {
 
             await runPostRenderAct();
 
-            rerender(
-                <PostList
-                    {...{...baseProps, isTotalUsersCountUnknown: false, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: false}}
-                />,
-            );
+            rerender(<PostList {...{...baseProps, isTotalUsersCountUnknown: false, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: false}} />);
 
             expect(screen.getByTestId('virt-post-list')).toBeInTheDocument();
             expect(actionsProp.getTotalUsersStats).toHaveBeenCalledTimes(1);
@@ -590,17 +593,9 @@ describe('components/post_view/post_list', () => {
         test('should not fetch the count again once the posts reach the oldest post', () => {
             actionsProp.getTotalUsersStats.mockReturnValueOnce(new Promise(() => {}));
 
-            const {rerender} = renderWithContext(
-                <PostList
-                    {...{...unknownCountProps, postListIds: undefined, needsTotalUsersStats: false}}
-                />,
-            );
+            const {rerender} = renderWithContext(<PostList {...{...unknownCountProps, postListIds: undefined, needsTotalUsersStats: false}} />);
 
-            rerender(
-                <PostList
-                    {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}}
-                />,
-            );
+            rerender(<PostList {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}} />);
 
             expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
             expect(actionsProp.getTotalUsersStats).toHaveBeenCalledTimes(1);
@@ -609,11 +604,7 @@ describe('components/post_view/post_list', () => {
         test('should show the posts if fetching the count fails', async () => {
             actionsProp.getTotalUsersStats.mockResolvedValueOnce({error: new Error('failed')});
 
-            renderWithContext(
-                <PostList
-                    {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}}
-                />,
-            );
+            renderWithContext(<PostList {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}} />);
 
             expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
 
@@ -627,11 +618,7 @@ describe('components/post_view/post_list', () => {
             jest.useFakeTimers();
             actionsProp.getTotalUsersStats.mockReturnValueOnce(new Promise(() => {}));
 
-            renderWithContext(
-                <PostList
-                    {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}}
-                />,
-            );
+            renderWithContext(<PostList {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}} />);
 
             expect(screen.getByTestId('loading-screen')).toBeInTheDocument();
 
@@ -646,11 +633,7 @@ describe('components/post_view/post_list', () => {
         });
 
         test('should not fetch the count when it is already known', () => {
-            renderWithContext(
-                <PostList
-                    {...{...baseProps, isTotalUsersCountUnknown: false, postListIds: postIds, needsTotalUsersStats: false}}
-                />,
-            );
+            renderWithContext(<PostList {...{...baseProps, isTotalUsersCountUnknown: false, postListIds: postIds, needsTotalUsersStats: false}} />);
 
             expect(screen.getByTestId('virt-post-list')).toBeInTheDocument();
             expect(actionsProp.getTotalUsersStats).not.toHaveBeenCalled();
@@ -659,17 +642,9 @@ describe('components/post_view/post_list', () => {
         test('should not hide posts that are already shown when the oldest post is reached later', () => {
             actionsProp.getTotalUsersStats.mockReturnValueOnce(new Promise(() => {}));
 
-            const {rerender} = renderWithContext(
-                <PostList
-                    {...{...unknownCountProps, postListIds: postIds, needsTotalUsersStats: false}}
-                />,
-            );
+            const {rerender} = renderWithContext(<PostList {...{...unknownCountProps, postListIds: postIds, needsTotalUsersStats: false}} />);
 
-            rerender(
-                <PostList
-                    {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}}
-                />,
-            );
+            rerender(<PostList {...{...unknownCountProps, postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}} />);
 
             expect(screen.getByTestId('virt-post-list')).toBeInTheDocument();
             expect(actionsProp.getTotalUsersStats).toHaveBeenCalledTimes(1);
@@ -678,16 +653,10 @@ describe('components/post_view/post_list', () => {
         test('should wait for the count again after switching channels', () => {
             actionsProp.getTotalUsersStats.mockReturnValueOnce(new Promise(() => {}));
 
-            const {rerender} = renderWithContext(
-                <PostList
-                    {...{...unknownCountProps, postListIds: postIds, needsTotalUsersStats: false}}
-                />,
-            );
+            const {rerender} = renderWithContext(<PostList {...{...unknownCountProps, postListIds: postIds, needsTotalUsersStats: false}} />);
 
             rerender(
-                <PostList
-                    {...{...unknownCountProps, channelId: 'other-channel', postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}}
-                />,
+                <PostList {...{...unknownCountProps, channelId: 'other-channel', postListIds: postIds, atOldestPost: true, needsTotalUsersStats: true}} />,
             );
 
             expect(screen.getByTestId('loading-screen')).toBeInTheDocument();

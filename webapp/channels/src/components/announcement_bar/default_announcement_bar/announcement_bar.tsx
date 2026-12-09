@@ -175,53 +175,51 @@ export default class AnnouncementBar extends React.PureComponent<Props, State> {
 
         let message = this.props.message;
         if (typeof message == 'string') {
-            message = (
-                <FormattedMarkdownMessage id={this.props.message as string}/>
-            );
+            message = <FormattedMarkdownMessage id={this.props.message as string} />;
         }
 
         const announcementIcon = () => {
-            return this.props.showLinkAsButton &&
-            (this.props.showCloseButton ? <i className='icon icon-alert-circle-outline'/> : <i className='icon icon-alert-outline'/>);
+            return (
+                this.props.showLinkAsButton &&
+                (this.props.showCloseButton ? <i className='icon icon-alert-circle-outline' /> : <i className='icon icon-alert-outline' />)
+            );
         };
 
-        let barContent = (<div className='announcement-bar__text'>
-            {this.props.icon ? this.props.icon : announcementIcon()}
-            <span
-                ref={this.messageRef}
-                onMouseEnter={this.enableToolTipIfNeeded}
-            >
-                {message}
-            </span>
-            {
-                this.props.showLinkAsButton && this.props.showCTA && this.props.modalButtonText &&
-                <Button
-                    className='announcement-bar__cta'
-                    onClick={this.props.onButtonClick}
-                    disabled={this.props.ctaDisabled}
-                    emphasis='tertiary'
-                    size='x-small'
-                    appearance='inverted'
+        let barContent = (
+            <div className='announcement-bar__text'>
+                {this.props.icon ? this.props.icon : announcementIcon()}
+                <span
+                    ref={this.messageRef}
+                    onMouseEnter={this.enableToolTipIfNeeded}
                 >
-                    <FormattedMessage
-                        {...this.props.modalButtonText}
-                    />
-                </Button>
-            }
-            {
-                this.props.showLinkAsButton && this.props.showCTA && this.props.ctaText &&
-                <Button
-                    className='announcement-bar__cta'
-                    onClick={this.props.onButtonClick}
-                    disabled={this.props.ctaDisabled}
-                    emphasis='tertiary'
-                    size='x-small'
-                    appearance='inverted'
-                >
-                    {this.props.ctaText}
-                </Button>
-            }
-        </div>);
+                    {message}
+                </span>
+                {this.props.showLinkAsButton && this.props.showCTA && this.props.modalButtonText && (
+                    <Button
+                        className='announcement-bar__cta'
+                        onClick={this.props.onButtonClick}
+                        disabled={this.props.ctaDisabled}
+                        emphasis='tertiary'
+                        size='x-small'
+                        appearance='inverted'
+                    >
+                        <FormattedMessage {...this.props.modalButtonText} />
+                    </Button>
+                )}
+                {this.props.showLinkAsButton && this.props.showCTA && this.props.ctaText && (
+                    <Button
+                        className='announcement-bar__cta'
+                        onClick={this.props.onButtonClick}
+                        disabled={this.props.ctaDisabled}
+                        emphasis='tertiary'
+                        size='x-small'
+                        appearance='inverted'
+                    >
+                        {this.props.ctaText}
+                    </Button>
+                )}
+            </div>
+        );
 
         if (this.state.showTooltip) {
             barContent = (
@@ -231,8 +229,8 @@ export default class AnnouncementBar extends React.PureComponent<Props, State> {
                     delayClose={true}
                 >
                     {barContent}
-
-                </WithTooltip>);
+                </WithTooltip>
+            );
         }
 
         return (

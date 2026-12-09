@@ -55,9 +55,7 @@ describe('Actions.Channels', () => {
     });
 
     it('createChannel', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
         await store.dispatch(Actions.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id), TestHelper.basicUser!.id));
 
@@ -81,27 +79,17 @@ describe('Actions.Channels', () => {
     });
 
     it('createDirectChannel', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/ids').
-            reply(200, [user]);
+        nock(Client4.getBaseRoute()).post('/users/ids').reply(200, [user]);
 
         await store.dispatch(getProfilesByIds([user.id]));
 
-        nock(Client4.getBaseRoute()).
-            post('/channels/direct').
-            reply(201, {...TestHelper.fakeChannelWithId(''), type: 'D'});
+        nock(Client4.getBaseRoute())
+            .post('/channels/direct')
+            .reply(201, {...TestHelper.fakeChannelWithId(''), type: 'D'});
 
         const created = (await store.dispatch(Actions.createDirectChannel(TestHelper.basicUser!.id, user.id))).data!;
 
@@ -157,29 +145,13 @@ describe('Actions.Channels', () => {
     });
 
     it('createGroupChannel', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user2 = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user2 = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
         TestHelper.mockLogin();
         store.dispatch({
@@ -187,15 +159,13 @@ describe('Actions.Channels', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/users/ids').
-            reply(200, [user, user2]);
+        nock(Client4.getBaseRoute()).post('/users/ids').reply(200, [user, user2]);
 
         await store.dispatch(getProfilesByIds([user.id, user2.id]));
 
-        nock(Client4.getBaseRoute()).
-            post('/channels/group').
-            reply(201, {...TestHelper.fakeChannelWithId(''), type: 'G'});
+        nock(Client4.getBaseRoute())
+            .post('/channels/group')
+            .reply(201, {...TestHelper.fakeChannelWithId(''), type: 'G'});
 
         const result = await store.dispatch(Actions.createGroupChannel([TestHelper.basicUser!.id, user.id, user2.id]));
         const created = result.data!;
@@ -255,9 +225,9 @@ describe('Actions.Channels', () => {
             header: 'MM with Redux2',
         };
 
-        nock(Client4.getBaseRoute()).
-            put(`/channels/${TestHelper.basicChannel!.id}/patch`).
-            reply(200, {...TestHelper.basicChannel, ...channel});
+        nock(Client4.getBaseRoute())
+            .put(`/channels/${TestHelper.basicChannel!.id}/patch`)
+            .reply(200, {...TestHelper.basicChannel, ...channel});
 
         await store.dispatch(Actions.patchChannel(TestHelper.basicChannel!.id, channel));
 
@@ -270,9 +240,9 @@ describe('Actions.Channels', () => {
 
     it('updateChannelPrivacy', async () => {
         const publicChannel = TestHelper.basicChannel!;
-        nock(Client4.getChannelRoute(publicChannel.id)).
-            put('/privacy').
-            reply(200, {...publicChannel, type: General.PRIVATE_CHANNEL});
+        nock(Client4.getChannelRoute(publicChannel.id))
+            .put('/privacy')
+            .reply(200, {...publicChannel, type: General.PRIVATE_CHANNEL});
 
         expect(publicChannel.type).toEqual(General.OPEN_CHANNEL);
 
@@ -286,9 +256,7 @@ describe('Actions.Channels', () => {
     });
 
     it('getChannel', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}`).
-            reply(200, TestHelper.basicChannel!);
+        nock(Client4.getBaseRoute()).get(`/channels/${TestHelper.basicChannel!.id}`).reply(200, TestHelper.basicChannel!);
 
         await store.dispatch(Actions.getChannel(TestHelper.basicChannel!.id));
 
@@ -297,9 +265,9 @@ describe('Actions.Channels', () => {
     });
 
     it('getChannelByNameAndTeamName', async () => {
-        nock(Client4.getTeamsRoute()).
-            get(`/name/${TestHelper.basicTeam!.name}/channels/name/${TestHelper.basicChannel!.name}?include_deleted=false`).
-            reply(200, TestHelper.basicChannel!);
+        nock(Client4.getTeamsRoute())
+            .get(`/name/${TestHelper.basicTeam!.name}/channels/name/${TestHelper.basicChannel!.name}?include_deleted=false`)
+            .reply(200, TestHelper.basicChannel!);
 
         await store.dispatch(Actions.getChannelByNameAndTeamName(TestHelper.basicTeam!.name, TestHelper.basicChannel!.name));
 
@@ -308,13 +276,9 @@ describe('Actions.Channels', () => {
     });
 
     it('getChannelAndMyMember', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}`).
-            reply(200, TestHelper.basicChannel!);
+        nock(Client4.getBaseRoute()).get(`/channels/${TestHelper.basicChannel!.id}`).reply(200, TestHelper.basicChannel!);
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/members/me`).
-            reply(200, TestHelper.basicChannelMember!);
+        nock(Client4.getBaseRoute()).get(`/channels/${TestHelper.basicChannel!.id}/members/me`).reply(200, TestHelper.basicChannelMember!);
 
         await store.dispatch(Actions.getChannelAndMyMember(TestHelper.basicChannel!.id));
 
@@ -324,32 +288,24 @@ describe('Actions.Channels', () => {
     });
 
     it('fetchChannelsAndMembers', async () => {
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/channels/direct').
-            reply(201, {...TestHelper.fakeChannelWithId(''), team_id: '', type: 'D'});
+        nock(Client4.getBaseRoute())
+            .post('/channels/direct')
+            .reply(201, {...TestHelper.fakeChannelWithId(''), team_id: '', type: 'D'});
 
         const directChannel = (await store.dispatch(Actions.createDirectChannel(TestHelper.basicUser!.id, user.id))).data!;
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`).
-            query(true).
-            reply(200, [directChannel, TestHelper.basicChannel]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`)
+            .query(true)
+            .reply(200, [directChannel, TestHelper.basicChannel]);
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`).
-            reply(200, [{user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: directChannel.id}, TestHelper.basicChannelMember]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`)
+            .reply(200, [{user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: directChannel.id}, TestHelper.basicChannelMember]);
 
         await store.dispatch(Actions.fetchChannelsAndMembers(TestHelper.basicTeam!.id));
 
@@ -368,25 +324,15 @@ describe('Actions.Channels', () => {
             desktop: 'none' as const,
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`).
-            query(true).
-            reply(200, [TestHelper.basicChannel]);
+        nock(Client4.getBaseRoute()).get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`).query(true).reply(200, [TestHelper.basicChannel]);
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`).
-            reply(200, [TestHelper.basicChannelMember]);
+        nock(Client4.getBaseRoute()).get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`).reply(200, [TestHelper.basicChannelMember]);
 
         await store.dispatch(Actions.fetchChannelsAndMembers(TestHelper.basicTeam!.id));
 
-        nock(Client4.getBaseRoute()).
-            put(`/channels/${TestHelper.basicChannel!.id}/members/${TestHelper.basicUser!.id}/notify_props`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/channels/${TestHelper.basicChannel!.id}/members/${TestHelper.basicUser!.id}/notify_props`).reply(200, OK_RESPONSE);
 
-        await store.dispatch(Actions.updateChannelNotifyProps(
-            TestHelper.basicUser!.id,
-            TestHelper.basicChannel!.id,
-            notifyProps));
+        await store.dispatch(Actions.updateChannelNotifyProps(TestHelper.basicUser!.id, TestHelper.basicChannel!.id, notifyProps));
 
         const members = store.getState().entities.channels.myMembers;
         const member = members[TestHelper.basicChannel!.id];
@@ -398,68 +344,51 @@ describe('Actions.Channels', () => {
     it('deleteChannel', async () => {
         const secondClient = TestHelper.createClient4();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, user);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, user);
         await secondClient.login(user.email, 'password1');
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
-        const secondChannel = await secondClient.createChannel(
-            TestHelper.fakeChannel(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        const secondChannel = await secondClient.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id));
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${secondChannel.id}/members`).
-            reply(201, {user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${secondChannel.id}/members`)
+            .reply(201, {user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id});
 
-        await store.dispatch(Actions.joinChannel(
-            TestHelper.basicUser!.id,
-            TestHelper.basicTeam!.id,
-            secondChannel.id,
-        ));
+        await store.dispatch(Actions.joinChannel(TestHelper.basicUser!.id, TestHelper.basicTeam!.id, secondChannel.id));
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`).
-            query(true).
-            reply(200, [secondChannel, TestHelper.basicChannel]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`)
+            .query(true)
+            .reply(200, [secondChannel, TestHelper.basicChannel]);
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`).
-            reply(200, [{user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id}, TestHelper.basicChannelMember]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`)
+            .reply(200, [{user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id}, TestHelper.basicChannelMember]);
 
         await store.dispatch(Actions.fetchChannelsAndMembers(TestHelper.basicTeam!.id));
 
-        nock(Client4.getBaseRoute()).
-            post('/hooks/incoming').
-            reply(201, {
-                id: TestHelper.generateId(),
-                create_at: 1507840900004,
-                update_at: 1507840900004,
-                delete_at: 0,
-                user_id: TestHelper.basicUser!.id,
-                channel_id: secondChannel.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'TestIncomingHook',
-                description: 'Some description.',
-            });
-        const incomingHook = (await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook))).data!;
+        nock(Client4.getBaseRoute()).post('/hooks/incoming').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507840900004,
+            update_at: 1507840900004,
+            delete_at: 0,
+            user_id: TestHelper.basicUser!.id,
+            channel_id: secondChannel.id,
+            team_id: TestHelper.basicTeam!.id,
+            display_name: 'TestIncomingHook',
+            description: 'Some description.',
+        });
+        const incomingHook = (
+            await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook))
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, {
+        nock(Client4.getBaseRoute())
+            .post('/hooks/outgoing')
+            .reply(201, {
                 id: TestHelper.generateId(),
                 token: TestHelper.generateId(),
                 create_at: 1507841118796,
@@ -475,23 +404,28 @@ describe('Actions.Channels', () => {
                 description: '',
                 content_type: 'application/x-www-form-urlencoded',
             });
-        const outgoingHook = (await store.dispatch(createOutgoingHook({
-            channel_id: secondChannel.id,
-            team_id: TestHelper.basicTeam!.id,
-            display_name: 'TestOutgoingHook',
-            trigger_words: [TestHelper.generateId()],
-            callback_urls: ['http://notarealurl']} as OutgoingWebhook,
-        ))).data!;
+        const outgoingHook = (
+            await store.dispatch(
+                createOutgoingHook({
+                    channel_id: secondChannel.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'TestOutgoingHook',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://notarealurl'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/channels/${secondChannel.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/channels/${secondChannel.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.deleteChannel(secondChannel.id));
 
         // In the real app, deleting a channel results in a websocket event that dispatches RECEIVED_CHANNEL_DELETED
         // which is what actually removes the channel's webhooks from the store.
-        store.dispatch({type: ChannelTypes.RECEIVED_CHANNEL_DELETED, data: {id: secondChannel.id, team_id: TestHelper.basicTeam!.id, viewArchivedChannels: true}});
+        store.dispatch({
+            type: ChannelTypes.RECEIVED_CHANNEL_DELETED,
+            data: {id: secondChannel.id, team_id: TestHelper.basicTeam!.id, viewArchivedChannels: true},
+        });
 
         const {incomingHooks, outgoingHooks} = store.getState().entities.integrations;
 
@@ -506,68 +440,51 @@ describe('Actions.Channels', () => {
     it('unarchiveChannel', async () => {
         const secondClient = TestHelper.createClient4();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, user);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, user);
         await secondClient.login(user.email, 'password1');
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
-        const secondChannel = await secondClient.createChannel(
-            TestHelper.fakeChannel(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        const secondChannel = await secondClient.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id));
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${secondChannel.id}/members`).
-            reply(201, {user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${secondChannel.id}/members`)
+            .reply(201, {user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id});
 
-        await store.dispatch(Actions.joinChannel(
-            TestHelper.basicUser!.id,
-            TestHelper.basicTeam!.id,
-            secondChannel.id,
-        ));
+        await store.dispatch(Actions.joinChannel(TestHelper.basicUser!.id, TestHelper.basicTeam!.id, secondChannel.id));
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`).
-            query(true).
-            reply(200, [secondChannel, TestHelper.basicChannel]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels`)
+            .query(true)
+            .reply(200, [secondChannel, TestHelper.basicChannel]);
 
-        nock(Client4.getBaseRoute()).
-            get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`).
-            reply(200, [{user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id}, TestHelper.basicChannelMember]);
+        nock(Client4.getBaseRoute())
+            .get(`/users/me/teams/${TestHelper.basicTeam!.id}/channels/members`)
+            .reply(200, [{user_id: TestHelper.basicUser!.id, roles: 'channel_user', channel_id: secondChannel.id}, TestHelper.basicChannelMember]);
 
         await store.dispatch(Actions.fetchChannelsAndMembers(TestHelper.basicTeam!.id));
 
-        nock(Client4.getBaseRoute()).
-            post('/hooks/incoming').
-            reply(201, {
-                id: TestHelper.generateId(),
-                create_at: 1507840900004,
-                update_at: 1507840900004,
-                delete_at: 1609090954545,
-                user_id: TestHelper.basicUser!.id,
-                channel_id: secondChannel.id,
-                team_id: TestHelper.basicTeam!.id,
-                display_name: 'TestIncomingHook',
-                description: 'Some description.',
-            });
-        const incomingHook = (await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook))).data!;
+        nock(Client4.getBaseRoute()).post('/hooks/incoming').reply(201, {
+            id: TestHelper.generateId(),
+            create_at: 1507840900004,
+            update_at: 1507840900004,
+            delete_at: 1609090954545,
+            user_id: TestHelper.basicUser!.id,
+            channel_id: secondChannel.id,
+            team_id: TestHelper.basicTeam!.id,
+            display_name: 'TestIncomingHook',
+            description: 'Some description.',
+        });
+        const incomingHook = (
+            await store.dispatch(createIncomingHook({channel_id: secondChannel.id, display_name: 'test', description: 'test'} as IncomingWebhook))
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            post('/hooks/outgoing').
-            reply(201, {
+        nock(Client4.getBaseRoute())
+            .post('/hooks/outgoing')
+            .reply(201, {
                 id: TestHelper.generateId(),
                 token: TestHelper.generateId(),
                 create_at: 1507841118796,
@@ -583,23 +500,28 @@ describe('Actions.Channels', () => {
                 description: '',
                 content_type: 'application/x-www-form-urlencoded',
             });
-        const outgoingHook = (await store.dispatch(createOutgoingHook({
-            channel_id: secondChannel.id,
-            team_id: TestHelper.basicTeam!.id,
-            display_name: 'TestOutgoingHook',
-            trigger_words: [TestHelper.generateId()],
-            callback_urls: ['http://notarealurl']} as OutgoingWebhook,
-        ))).data!;
+        const outgoingHook = (
+            await store.dispatch(
+                createOutgoingHook({
+                    channel_id: secondChannel.id,
+                    team_id: TestHelper.basicTeam!.id,
+                    display_name: 'TestOutgoingHook',
+                    trigger_words: [TestHelper.generateId()],
+                    callback_urls: ['http://notarealurl'],
+                } as OutgoingWebhook),
+            )
+        ).data!;
 
-        nock(Client4.getBaseRoute()).
-            delete(`/channels/${secondChannel.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/channels/${secondChannel.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.unarchiveChannel(secondChannel.id));
 
         // In the real app, deleting a channel results in a websocket event that dispatches RECEIVED_CHANNEL_DELETED
         // which is what actually removes the channel's webhooks from the store.
-        store.dispatch({type: ChannelTypes.RECEIVED_CHANNEL_DELETED, data: {id: secondChannel.id, team_id: TestHelper.basicTeam!.id, viewArchivedChannels: true}});
+        store.dispatch({
+            type: ChannelTypes.RECEIVED_CHANNEL_DELETED,
+            data: {id: secondChannel.id, team_id: TestHelper.basicTeam!.id, viewArchivedChannels: true},
+        });
 
         const {incomingHooks, outgoingHooks} = store.getState().entities.integrations;
 
@@ -620,13 +542,15 @@ describe('Actions.Channels', () => {
             const optionId = TestHelper.generateId();
             store = configureStore();
 
-            const restoreScope = nock(Client4.getBaseRoute()).
-                post(`/channels/${channelId}/restore`, {property_values: [{field_id: fieldId, value: optionId}]}).
-                reply(200, {id: channelId});
-            const valuesScope = nock(Client4.getBaseRoute()).
-                get(valuesRoute(channelId)).
-                query(true).
-                reply(200, [{id: TestHelper.generateId(), target_id: channelId, target_type: 'channel', group_id: 'group', field_id: fieldId, value: optionId}]);
+            const restoreScope = nock(Client4.getBaseRoute())
+                .post(`/channels/${channelId}/restore`, {property_values: [{field_id: fieldId, value: optionId}]})
+                .reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute())
+                .get(valuesRoute(channelId))
+                .query(true)
+                .reply(200, [
+                    {id: TestHelper.generateId(), target_id: channelId, target_type: 'channel', group_id: 'group', field_id: fieldId, value: optionId},
+                ]);
 
             const result = await store.dispatch(Actions.unarchiveChannel(channelId, [{field_id: fieldId, value: optionId}]));
 
@@ -642,13 +566,8 @@ describe('Actions.Channels', () => {
             const channelId = TestHelper.generateId();
             store = configureStore();
 
-            nock(Client4.getBaseRoute()).
-                post(`/channels/${channelId}/restore`).
-                reply(200, {id: channelId});
-            const valuesScope = nock(Client4.getBaseRoute()).
-                get(valuesRoute(channelId)).
-                query(true).
-                reply(200, []);
+            nock(Client4.getBaseRoute()).post(`/channels/${channelId}/restore`).reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).get(valuesRoute(channelId)).query(true).reply(200, []);
 
             const result = await store.dispatch(Actions.unarchiveChannel(channelId));
 
@@ -661,13 +580,8 @@ describe('Actions.Channels', () => {
             const fieldId = TestHelper.generateId();
             store = configureStore();
 
-            nock(Client4.getBaseRoute()).
-                post(`/channels/${channelId}/restore`).
-                reply(200, {id: channelId});
-            const valuesScope = nock(Client4.getBaseRoute()).
-                get(valuesRoute(channelId)).
-                query(true).
-                reply(500, {message: 'boom'});
+            nock(Client4.getBaseRoute()).post(`/channels/${channelId}/restore`).reply(200, {id: channelId});
+            const valuesScope = nock(Client4.getBaseRoute()).get(valuesRoute(channelId)).query(true).reply(500, {message: 'boom'});
 
             const result = await store.dispatch(Actions.unarchiveChannel(channelId, [{field_id: fieldId, value: 'x'}]));
 
@@ -800,8 +714,7 @@ describe('Actions.Channels', () => {
                         },
                     },
                     teams: {
-                        myMembers: {
-                        },
+                        myMembers: {},
                     },
                 },
             });
@@ -958,36 +871,19 @@ describe('Actions.Channels', () => {
     it('getChannels', async () => {
         const userClient = TestHelper.createClient4();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, user);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, user);
 
         await userClient.login(user.email, 'password1');
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
-        const userChannel = await userClient.createChannel(
-            TestHelper.fakeChannel(TestHelper.basicTeam!.id),
-        );
+        const userChannel = await userClient.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id));
 
-        nock(Client4.getTeamsRoute()).
-            get(`/${TestHelper.basicTeam!.id}/channels`).
-            query(true).
-            reply(200, [TestHelper.basicChannel, userChannel]);
+        nock(Client4.getTeamsRoute()).get(`/${TestHelper.basicTeam!.id}/channels`).query(true).reply(200, [TestHelper.basicChannel, userChannel]);
 
         await store.dispatch(Actions.getChannels(TestHelper.basicTeam!.id, 0));
 
@@ -1011,36 +907,19 @@ describe('Actions.Channels', () => {
     it('getArchivedChannels', async () => {
         const userClient = TestHelper.createClient4();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, user);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, user);
 
         await userClient.login(user.email, 'password1');
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
-        const userChannel = await userClient.createChannel(
-            TestHelper.fakeChannel(TestHelper.basicTeam!.id),
-        );
+        const userChannel = await userClient.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id));
 
-        nock(Client4.getTeamsRoute()).
-            get(`/${TestHelper.basicTeam!.id}/channels/deleted`).
-            query(true).
-            reply(200, [TestHelper.basicChannel, userChannel]);
+        nock(Client4.getTeamsRoute()).get(`/${TestHelper.basicTeam!.id}/channels/deleted`).query(true).reply(200, [TestHelper.basicChannel, userChannel]);
 
         await store.dispatch(Actions.getArchivedChannels(TestHelper.basicTeam!.id, 0));
 
@@ -1064,36 +943,19 @@ describe('Actions.Channels', () => {
     it('getAllChannels', async () => {
         const userClient = TestHelper.createClient4();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, user);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, user);
 
         await userClient.login(user.email, 'password1');
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
-        const userChannel = await userClient.createChannel(
-            TestHelper.fakeChannel(TestHelper.basicTeam!.id),
-        );
+        const userChannel = await userClient.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id));
 
-        nock(Client4.getBaseRoute()).
-            get('/channels').
-            query(true).
-            reply(200, [TestHelper.basicChannel, userChannel]);
+        nock(Client4.getBaseRoute()).get('/channels').query(true).reply(200, [TestHelper.basicChannel, userChannel]);
 
         const data = (await store.dispatch(Actions.getAllChannels(0))).data!;
 
@@ -1108,31 +970,17 @@ describe('Actions.Channels', () => {
     it('getAllChannelsWithCount', async () => {
         const userClient = TestHelper.createClient4();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, user);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, user);
 
         await userClient.login(user.email, 'password1');
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
-        const userChannel = await userClient.createChannel(
-            TestHelper.fakeChannel(TestHelper.basicTeam!.id),
-        );
+        const userChannel = await userClient.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id));
 
         const mockTotalCount = 84;
         const mockQuery = {
@@ -1141,10 +989,10 @@ describe('Actions.Channels', () => {
             include_total_count: true,
             include_deleted: false,
         };
-        nock(Client4.getBaseRoute()).
-            get('/channels').
-            query(mockQuery).
-            reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: mockTotalCount});
+        nock(Client4.getBaseRoute())
+            .get('/channels')
+            .query(mockQuery)
+            .reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: mockTotalCount});
 
         expect(store.getState().entities.channels.totalCount === 0).toBeTruthy();
 
@@ -1161,10 +1009,10 @@ describe('Actions.Channels', () => {
         expect(store.getState().entities.channels.totalCount === mockTotalCount).toBeTruthy();
 
         mockQuery.include_deleted = true;
-        nock(Client4.getBaseRoute()).
-            get('/channels').
-            query(mockQuery).
-            reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: mockTotalCount});
+        nock(Client4.getBaseRoute())
+            .get('/channels')
+            .query(mockQuery)
+            .reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: mockTotalCount});
 
         await store.dispatch(Actions.getAllChannelsWithCount(0, 50, '', false, true));
 
@@ -1177,35 +1025,19 @@ describe('Actions.Channels', () => {
     it('searchAllChannels', async () => {
         const userClient = TestHelper.createClient4();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users/login').
-            reply(200, user);
+        nock(Client4.getBaseRoute()).post('/users/login').reply(200, user);
 
         await userClient.login(user.email, 'password1');
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
-        const userChannel = await userClient.createChannel(
-            TestHelper.fakeChannel(TestHelper.basicTeam!.id),
-        );
+        const userChannel = await userClient.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id));
 
-        nock(Client4.getBaseRoute()).
-            post('/channels/search?include_deleted=false&exclude_remote=false').
-            reply(200, [TestHelper.basicChannel, userChannel]);
+        nock(Client4.getBaseRoute()).post('/channels/search?include_deleted=false&exclude_remote=false').reply(200, [TestHelper.basicChannel, userChannel]);
 
         await store.dispatch(Actions.searchAllChannels('test', {}));
 
@@ -1214,9 +1046,9 @@ describe('Actions.Channels', () => {
             throw new Error(JSON.stringify(moreRequest.error));
         }
 
-        nock(Client4.getBaseRoute()).
-            post('/channels/search?include_deleted=false&exclude_remote=false').
-            reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: 2});
+        nock(Client4.getBaseRoute())
+            .post('/channels/search?include_deleted=false&exclude_remote=false')
+            .reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: 2});
 
         let response = await store.dispatch(Actions.searchAllChannels('test', {exclude_default_channels: false, page: 0, per_page: 100}));
 
@@ -1227,9 +1059,9 @@ describe('Actions.Channels', () => {
 
         expect(response.data!.channels.length === 2).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post('/channels/search?include_deleted=true&exclude_remote=false').
-            reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: 2});
+        nock(Client4.getBaseRoute())
+            .post('/channels/search?include_deleted=true&exclude_remote=false')
+            .reply(200, {channels: [TestHelper.basicChannel, userChannel], total_count: 2});
 
         response = await store.dispatch(Actions.searchAllChannels('test', {exclude_default_channels: false, page: 0, per_page: 100, include_deleted: true}));
 
@@ -1237,10 +1069,7 @@ describe('Actions.Channels', () => {
     });
 
     it('getChannelMembers', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/members`).
-            query(true).
-            reply(200, [TestHelper.basicChannelMember]);
+        nock(Client4.getBaseRoute()).get(`/channels/${TestHelper.basicChannel!.id}/members`).query(true).reply(200, [TestHelper.basicChannelMember]);
 
         await store.dispatch(Actions.getChannelMembers(TestHelper.basicChannel!.id));
 
@@ -1252,9 +1081,9 @@ describe('Actions.Channels', () => {
     });
 
     it('getChannelMember', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/members/${TestHelper.basicUser!.id}`).
-            reply(200, TestHelper.basicChannelMember!);
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${TestHelper.basicChannel!.id}/members/${TestHelper.basicUser!.id}`)
+            .reply(200, TestHelper.basicChannelMember!);
 
         await store.dispatch(Actions.getChannelMember(TestHelper.basicChannel!.id, TestHelper.basicUser!.id));
 
@@ -1266,9 +1095,7 @@ describe('Actions.Channels', () => {
     });
 
     it('getMyChannelMember', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/members/me`).
-            reply(200, TestHelper.basicChannelMember!);
+        nock(Client4.getBaseRoute()).get(`/channels/${TestHelper.basicChannel!.id}/members/me`).reply(200, TestHelper.basicChannelMember!);
 
         await store.dispatch(Actions.getMyChannelMember(TestHelper.basicChannel!.id));
 
@@ -1279,9 +1106,7 @@ describe('Actions.Channels', () => {
     });
 
     it('getChannelMembersByIds', async () => {
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${TestHelper.basicChannel!.id}/members/ids`).
-            reply(200, [TestHelper.basicChannelMember]);
+        nock(Client4.getBaseRoute()).post(`/channels/${TestHelper.basicChannel!.id}/members/ids`).reply(200, [TestHelper.basicChannelMember]);
 
         await store.dispatch(Actions.getChannelMembersByIds(TestHelper.basicChannel!.id, [TestHelper.basicUser!.id]));
 
@@ -1293,9 +1118,9 @@ describe('Actions.Channels', () => {
     });
 
     it('getChannelStats', async () => {
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`).
-            reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`)
+            .reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
 
         await store.dispatch(Actions.getChannelStats(TestHelper.basicChannel!.id));
 
@@ -1308,27 +1133,19 @@ describe('Actions.Channels', () => {
     it('addChannelMember', async () => {
         const channelId = TestHelper.basicChannel!.id;
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${TestHelper.basicChannel!.id}/members`).
-            reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${TestHelper.basicChannel!.id}/members`)
+            .reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
 
         await store.dispatch(Actions.joinChannel(TestHelper.basicUser!.id, TestHelper.basicTeam!.id, channelId));
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`).
-            reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`)
+            .reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
 
         await store.dispatch(Actions.getChannelStats(channelId));
 
@@ -1345,9 +1162,9 @@ describe('Actions.Channels', () => {
         // incorrect member count for channel
         expect(stats[channelId].member_count >= 1).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${TestHelper.basicChannel!.id}/members`).
-            reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${TestHelper.basicChannel!.id}/members`)
+            .reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user.id});
 
         await store.dispatch(Actions.addChannelMember(channelId, user.id));
 
@@ -1379,15 +1196,15 @@ describe('Actions.Channels', () => {
     it('addChannelMembers', async () => {
         const channelId = TestHelper.basicChannel!.id;
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${TestHelper.basicChannel!.id}/members`).
-            reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${TestHelper.basicChannel!.id}/members`)
+            .reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
 
         await store.dispatch(Actions.joinChannel(TestHelper.basicUser!.id, TestHelper.basicTeam!.id, channelId));
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`).
-            reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`)
+            .reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
 
         await store.dispatch(Actions.getChannelStats(channelId));
 
@@ -1404,32 +1221,18 @@ describe('Actions.Channels', () => {
         // incorrect member count for channel
         expect(stats[channelId].member_count >= 1).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
-        const user2 = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
+        const user2 = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${TestHelper.basicChannel!.id}/members`).
-            reply(201, [{channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user.id},
-                {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user2.id}]);
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${TestHelper.basicChannel!.id}/members`)
+            .reply(201, [
+                {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user.id},
+                {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user2.id},
+            ]);
 
         await store.dispatch(Actions.addChannelMembers(channelId, [user.id, user2.id]));
 
@@ -1463,33 +1266,25 @@ describe('Actions.Channels', () => {
     it('removeChannelMember', async () => {
         const channelId = TestHelper.basicChannel!.id;
 
-        nock(Client4.getBaseRoute()).
-            post('/users').
-            query(true).
-            reply(201, TestHelper.fakeUserWithId());
+        nock(Client4.getBaseRoute()).post('/users').query(true).reply(201, TestHelper.fakeUserWithId());
 
-        const user = await TestHelper.basicClient4!.createUser(
-            TestHelper.fakeUser(),
-            '',
-            '',
-            TestHelper.basicTeam!.invite_id,
-        );
+        const user = await TestHelper.basicClient4!.createUser(TestHelper.fakeUser(), '', '', TestHelper.basicTeam!.invite_id);
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${TestHelper.basicChannel!.id}/members`).
-            reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${TestHelper.basicChannel!.id}/members`)
+            .reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
 
         await store.dispatch(Actions.joinChannel(TestHelper.basicUser!.id, TestHelper.basicTeam!.id, channelId));
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`).
-            reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${TestHelper.basicChannel!.id}/stats?exclude_files_count=true`)
+            .reply(200, {channel_id: TestHelper.basicChannel!.id, member_count: 1});
 
         await store.dispatch(Actions.getChannelStats(channelId));
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${TestHelper.basicChannel!.id}/members`).
-            reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${TestHelper.basicChannel!.id}/members`)
+            .reply(201, {channel_id: TestHelper.basicChannel!.id, roles: 'channel_user', user_id: user.id});
 
         await store.dispatch(Actions.addChannelMember(channelId, user.id));
 
@@ -1506,9 +1301,7 @@ describe('Actions.Channels', () => {
         // incorrect member count for channel
         expect(stats[channelId].member_count >= 2).toBeTruthy();
 
-        nock(Client4.getBaseRoute()).
-            delete(`/channels/${TestHelper.basicChannel!.id}/members/${user.id}`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).delete(`/channels/${TestHelper.basicChannel!.id}/members/${user.id}`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.removeChannelMember(channelId, user.id));
 
@@ -1560,9 +1353,7 @@ describe('Actions.Channels', () => {
                 },
             });
 
-            nock(Client4.getBaseRoute()).
-                delete(`/channels/${channel.id}/members/${user.id}`).
-                reply(200, OK_RESPONSE);
+            nock(Client4.getBaseRoute()).delete(`/channels/${channel.id}/members/${user.id}`).reply(200, OK_RESPONSE);
 
             await store.dispatch(Actions.leaveChannel(channel.id));
 
@@ -1591,9 +1382,7 @@ describe('Actions.Channels', () => {
                 },
             });
 
-            nock(Client4.getBaseRoute()).
-                delete(`/channels/${channel.id}/members/${user.id}`).
-                reply(200, OK_RESPONSE);
+            nock(Client4.getBaseRoute()).delete(`/channels/${channel.id}/members/${user.id}`).reply(200, OK_RESPONSE);
 
             await store.dispatch(Actions.leaveChannel(channel.id));
 
@@ -1631,9 +1420,7 @@ describe('Actions.Channels', () => {
                 },
             });
 
-            nock(Client4.getBaseRoute()).
-                delete(`/channels/${channel.id}/members/${user.id}`).
-                reply(200, OK_RESPONSE);
+            nock(Client4.getBaseRoute()).delete(`/channels/${channel.id}/members/${user.id}`).reply(200, OK_RESPONSE);
 
             await store.dispatch(Actions.leaveChannel(channel.id));
 
@@ -1672,9 +1459,7 @@ describe('Actions.Channels', () => {
                 },
             });
 
-            nock(Client4.getBaseRoute()).
-                delete(`/channels/${channel.id}/members/${user.id}`).
-                reply(500, {});
+            nock(Client4.getBaseRoute()).delete(`/channels/${channel.id}/members/${user.id}`).reply(500, {});
 
             await store.dispatch(Actions.leaveChannel(channel.id));
 
@@ -1712,17 +1497,13 @@ describe('Actions.Channels', () => {
             },
         });
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${channel.id}`).
-            reply(200, channel);
+        nock(Client4.getBaseRoute()).get(`/channels/${channel.id}`).reply(200, channel);
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${channel.id}/members`).
-            reply(201, {channel_id: channel.id, roles: 'channel_user', user_id: user.id});
+        nock(Client4.getBaseRoute()).post(`/channels/${channel.id}/members`).reply(201, {channel_id: channel.id, roles: 'channel_user', user_id: user.id});
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${user.id}/teams/${team.id}/channels/categories`).
-            reply(200, [{...channelsCategory, channel_ids: []}]);
+        nock(Client4.getBaseRoute())
+            .put(`/users/${user.id}/teams/${team.id}/channels/categories`)
+            .reply(200, [{...channelsCategory, channel_ids: []}]);
 
         await store.dispatch(Actions.joinChannel(user.id, team.id, channel.id));
 
@@ -1759,17 +1540,15 @@ describe('Actions.Channels', () => {
             },
         });
 
-        nock(Client4.getTeamsRoute()).
-            get(`/${TestHelper.basicTeam!.id}/channels/name/${channel.name}?include_deleted=true`).
-            reply(200, channel);
+        nock(Client4.getTeamsRoute()).get(`/${TestHelper.basicTeam!.id}/channels/name/${channel.name}?include_deleted=true`).reply(200, channel);
 
-        nock(Client4.getBaseRoute()).
-            post(`/channels/${channel.id}/members`).
-            reply(201, {channel_id: channel.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
+        nock(Client4.getBaseRoute())
+            .post(`/channels/${channel.id}/members`)
+            .reply(201, {channel_id: channel.id, roles: 'channel_user', user_id: TestHelper.basicUser!.id});
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${user.id}/teams/${team.id}/channels/categories`).
-            reply(200, [{...channelsCategory, channel_ids: []}]);
+        nock(Client4.getBaseRoute())
+            .put(`/users/${user.id}/teams/${team.id}/channels/categories`)
+            .reply(200, [{...channelsCategory, channel_ids: []}]);
 
         await store.dispatch(Actions.joinChannel(user.id, team.id, '', channel.name));
 
@@ -1810,9 +1589,9 @@ describe('Actions.Channels', () => {
             },
         });
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${currentUserId}/teams/${team.id}/channels/categories`).
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .put(`/users/${currentUserId}/teams/${team.id}/channels/categories`)
+            .reply(200, [
                 {...favoritesCategory, channel_ids: [channel.id]},
                 {...channelsCategory, channel_ids: []},
             ]);
@@ -1859,9 +1638,9 @@ describe('Actions.Channels', () => {
             },
         });
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${currentUserId}/teams/${team.id}/channels/categories`).
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .put(`/users/${currentUserId}/teams/${team.id}/channels/categories`)
+            .reply(200, [
                 {...favoritesCategory, channel_ids: []},
                 {...channelsCategory, channel_ids: [channel.id]},
             ]);
@@ -1878,15 +1657,9 @@ describe('Actions.Channels', () => {
     it('autocompleteChannels', async () => {
         const prefix = TestHelper.basicChannel!.name.slice(0, 5);
 
-        nock(Client4.getTeamRoute(TestHelper.basicChannel!.team_id)).
-            get('/channels/autocomplete').
-            query({name: prefix}).
-            reply(200, [TestHelper.basicChannel]);
+        nock(Client4.getTeamRoute(TestHelper.basicChannel!.team_id)).get('/channels/autocomplete').query({name: prefix}).reply(200, [TestHelper.basicChannel]);
 
-        const result = await store.dispatch(Actions.autocompleteChannels(
-            TestHelper.basicChannel!.team_id,
-            prefix,
-        ));
+        const result = await store.dispatch(Actions.autocompleteChannels(TestHelper.basicChannel!.team_id, prefix));
 
         expect(result).toEqual({data: [TestHelper.basicChannel]});
     });
@@ -1894,15 +1667,12 @@ describe('Actions.Channels', () => {
     it('autocompleteChannelsForSearch', async () => {
         const prefix = TestHelper.basicChannel!.name.slice(0, 5);
 
-        nock(Client4.getTeamRoute(TestHelper.basicChannel!.team_id)).
-            get('/channels/search_autocomplete').
-            query({name: prefix}).
-            reply(200, [TestHelper.basicChannel]);
+        nock(Client4.getTeamRoute(TestHelper.basicChannel!.team_id))
+            .get('/channels/search_autocomplete')
+            .query({name: prefix})
+            .reply(200, [TestHelper.basicChannel]);
 
-        const result = await store.dispatch(Actions.autocompleteChannelsForSearch(
-            TestHelper.basicChannel!.team_id,
-            prefix,
-        ));
+        const result = await store.dispatch(Actions.autocompleteChannelsForSearch(TestHelper.basicChannel!.team_id, prefix));
 
         expect(result).toEqual({data: [TestHelper.basicChannel]});
     });
@@ -1914,9 +1684,7 @@ describe('Actions.Channels', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
         await store.dispatch(Actions.createChannel(TestHelper.fakeChannel(TestHelper.basicTeam!.id), TestHelper.basicUser!.id));
 
@@ -1930,9 +1698,9 @@ describe('Actions.Channels', () => {
         const schemeId = 'xxxxxxxxxxxxxxxxxxxxxxxxxx';
         const {id} = channels[Object.keys(channels)[0]];
 
-        nock(Client4.getBaseRoute()).
-            put('/channels/' + id + '/scheme').
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute())
+            .put('/channels/' + id + '/scheme')
+            .reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateChannelScheme(id, schemeId));
         const updated = store.getState().entities.channels.channels[id];
@@ -1947,9 +1715,7 @@ describe('Actions.Channels', () => {
         });
         await store.dispatch(loadMe());
 
-        nock(Client4.getBaseRoute()).
-            post('/channels').
-            reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
+        nock(Client4.getBaseRoute()).post('/channels').reply(201, TestHelper.fakeChannelWithId(TestHelper.basicTeam!.id));
 
         const userId = 'asdf';
 
@@ -1958,9 +1724,7 @@ describe('Actions.Channels', () => {
         const {channels} = store.getState().entities.channels;
         const channelId = channels[Object.keys(channels)[0]].id;
 
-        nock(Client4.getBaseRoute()).
-            put(`/channels/${channelId}/members/${userId}/schemeRoles`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/channels/${channelId}/members/${userId}/schemeRoles`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, true, true));
         const update1 = store.getState().entities.channels.membersInChannel[channelId][userId];
@@ -1968,9 +1732,7 @@ describe('Actions.Channels', () => {
         expect(update1.scheme_admin).toEqual(true);
         expect(update1.scheme_user).toEqual(true);
 
-        nock(Client4.getBaseRoute()).
-            put(`/channels/${channelId}/members/${userId}/schemeRoles`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/channels/${channelId}/members/${userId}/schemeRoles`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.updateChannelMemberSchemeRoles(channelId, userId, false, false));
 
@@ -1993,9 +1755,7 @@ describe('Actions.Channels', () => {
             },
         });
 
-        nock(Client4.getBaseRoute()).
-            put(`/users/${currentUserId}/preferences`).
-            reply(200, OK_RESPONSE);
+        nock(Client4.getBaseRoute()).put(`/users/${currentUserId}/preferences`).reply(200, OK_RESPONSE);
 
         await store.dispatch(Actions.markGroupChannelOpen(channelId));
 
@@ -2019,10 +1779,7 @@ describe('Actions.Channels', () => {
             automaticTimezone: 'xoxoxo/blablabla',
         };
 
-        nock(Client4.getBaseRoute()).
-            get(`/channels/${TestHelper.basicChannel!.id}/timezones`).
-            query(true).
-            reply(200, response);
+        nock(Client4.getBaseRoute()).get(`/channels/${TestHelper.basicChannel!.id}/timezones`).query(true).reply(200, response);
 
         const {data} = await store.dispatch(Actions.getChannelTimezones(channelId));
 
@@ -2035,9 +1792,9 @@ describe('Actions.Channels', () => {
         const page = 7;
         const perPage = 63;
 
-        nock(Client4.getBaseRoute()).get(
-            `/channels/${channelID}/members_minus_group_members?group_ids=${groupIDs.join(',')}&page=${page}&per_page=${perPage}`).
-            reply(200, {users: [], total_count: 0});
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${channelID}/members_minus_group_members?group_ids=${groupIDs.join(',')}&page=${page}&per_page=${perPage}`)
+            .reply(200, {users: [], total_count: 0});
 
         const {error} = await store.dispatch(Actions.membersMinusGroupMembers(channelID, groupIDs, page, perPage));
 
@@ -2047,15 +1804,17 @@ describe('Actions.Channels', () => {
     it('getChannelModerations', async () => {
         const channelID = 'cid10000000000000000000000';
 
-        nock(Client4.getBaseRoute()).get(
-            `/channels/${channelID}/moderations`).
-            reply(200, [{
-                name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST,
-                roles: {
-                    members: true,
-                    guests: false,
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${channelID}/moderations`)
+            .reply(200, [
+                {
+                    name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_POST,
+                    roles: {
+                        members: true,
+                        guests: false,
+                    },
                 },
-            }]);
+            ]);
 
         const {error} = await store.dispatch(Actions.getChannelModerations(channelID));
         const moderations = store.getState().entities.channels.channelModerations[channelID];
@@ -2069,15 +1828,17 @@ describe('Actions.Channels', () => {
     it('patchChannelModerations', async () => {
         const channelID = 'cid10000000000000000000000';
 
-        nock(Client4.getBaseRoute()).put(
-            `/channels/${channelID}/moderations/patch`).
-            reply(200, [{
-                name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_REACTIONS,
-                roles: {
-                    members: true,
-                    guests: false,
+        nock(Client4.getBaseRoute())
+            .put(`/channels/${channelID}/moderations/patch`)
+            .reply(200, [
+                {
+                    name: Permissions.CHANNEL_MODERATED_PERMISSIONS.CREATE_REACTIONS,
+                    roles: {
+                        members: true,
+                        guests: false,
+                    },
                 },
-            }]);
+            ]);
 
         const {error} = await store.dispatch(Actions.patchChannelModerations(channelID, []));
         const moderations = store.getState().entities.channels.channelModerations[channelID];
@@ -2091,9 +1852,9 @@ describe('Actions.Channels', () => {
     it('getChannelMemberCountsByGroup', async () => {
         const channelID = 'cid10000000000000000000000';
 
-        nock(Client4.getBaseRoute()).get(
-            `/channels/${channelID}/member_counts_by_group?include_timezones=true`).
-            reply(200, [
+        nock(Client4.getBaseRoute())
+            .get(`/channels/${channelID}/member_counts_by_group?include_timezones=true`)
+            .reply(200, [
                 {
                     group_id: 'group-1',
                     channel_member_count: 1,
@@ -2127,14 +1888,16 @@ describe('Actions.Channels', () => {
             },
         });
 
-        nock(Client4.getBaseRoute()).get(
-            '/users/some-user-id/channel_members?page=-1&per_page=60').
-            reply(200, [...Array(500).keys()].map((index) => (
-                {
+        nock(Client4.getBaseRoute())
+            .get('/users/some-user-id/channel_members?page=-1&per_page=60')
+            .reply(
+                200,
+                [...Array(500).keys()].map((index) => ({
                     channel_id: `channel-${index}`,
                     user_id: 'some-user-id',
                     roles: 'channel_user',
-                })));
+                })),
+            );
 
         await store.dispatch(Actions.fetchAllMyChannelMembers());
         expect(Object.keys(store.getState().entities.channels.myMembers).length).toBe(500);

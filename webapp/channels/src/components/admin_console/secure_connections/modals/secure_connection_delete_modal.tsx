@@ -15,12 +15,7 @@ type Props = {
 
 const noop = () => {};
 
-function SecureConnectionDeleteModal({
-    displayName,
-    onExited,
-    onCancel,
-    onConfirm,
-}: Props) {
+function SecureConnectionDeleteModal({displayName, onExited, onCancel, onConfirm}: Props) {
     const {formatMessage} = useIntl();
 
     const title = formatMessage({

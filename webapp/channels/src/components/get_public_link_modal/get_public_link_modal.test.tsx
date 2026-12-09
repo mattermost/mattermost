@@ -17,17 +17,15 @@ describe('components/GetPublicLinkModal', () => {
         },
     };
 
-    test('should call getFilePublicLink on GetPublicLinkModal\'s show', () => {
-        renderWithContext(<GetPublicLinkModal {...baseProps}/>);
+    test("should call getFilePublicLink on GetPublicLinkModal's show", () => {
+        renderWithContext(<GetPublicLinkModal {...baseProps} />);
 
         expect(baseProps.actions.getFilePublicLink).toHaveBeenCalledTimes(1);
         expect(baseProps.actions.getFilePublicLink).toHaveBeenCalledWith(baseProps.fileId);
     });
 
-    test('should not call getFilePublicLink on GetLinkModal\'s onHide', async () => {
-        renderWithContext(
-            <GetPublicLinkModal {...baseProps}/>,
-        );
+    test("should not call getFilePublicLink on GetLinkModal's onHide", async () => {
+        renderWithContext(<GetPublicLinkModal {...baseProps} />);
 
         baseProps.actions.getFilePublicLink.mockClear();
 
@@ -37,8 +35,8 @@ describe('components/GetPublicLinkModal', () => {
         expect(baseProps.actions.getFilePublicLink).not.toHaveBeenCalled();
     });
 
-    test('should call handleToggle on GetLinkModal\'s onHide', async () => {
-        renderWithContext(<GetPublicLinkModal {...baseProps}/>);
+    test("should call handleToggle on GetLinkModal's onHide", async () => {
+        renderWithContext(<GetPublicLinkModal {...baseProps} />);
 
         // Verify modal is showing before clicking close
         expect(screen.getByText('Copy Public Link')).toBeInTheDocument();

@@ -20,44 +20,33 @@ export type TrialBenefitsModalStepProps = {
     onClose?: () => void;
 };
 
-const TrialBenefitsModalStep = (
-    {
-        id,
-        title,
-        description,
-        svgWrapperClassName,
-        svgElement,
-        bottomLeftMessage,
-        buttonLabel,
-        pageURL,
-        onClose,
-    }: TrialBenefitsModalStepProps) => {
+const TrialBenefitsModalStep = ({
+    id,
+    title,
+    description,
+    svgWrapperClassName,
+    svgElement,
+    bottomLeftMessage,
+    buttonLabel,
+    pageURL,
+    onClose,
+}: TrialBenefitsModalStepProps) => {
     return (
         <div
             id={`trialBenefitsModalStep-${id}`}
             className='TrialBenefitsModalStep slide-container'
         >
-            <div className='title'>
-                {title}
-            </div>
-            <div className='description'>
-                {description}
-            </div>
-            {(pageURL && buttonLabel) && (
+            <div className='title'>{title}</div>
+            <div className='description'>{description}</div>
+            {pageURL && buttonLabel && (
                 <TrialBenefitsModalStepMore
                     route={pageURL}
                     message={buttonLabel}
                     onClick={onClose}
                 />
             )}
-            <div className={`${svgWrapperClassName} svg-wrapper`}>
-                {svgElement}
-            </div>
-            {bottomLeftMessage && (
-                <div className='bottom-text-left-message'>
-                    {bottomLeftMessage}
-                </div>
-            )}
+            <div className={`${svgWrapperClassName} svg-wrapper`}>{svgElement}</div>
+            {bottomLeftMessage && <div className='bottom-text-left-message'>{bottomLeftMessage}</div>}
         </div>
     );
 };

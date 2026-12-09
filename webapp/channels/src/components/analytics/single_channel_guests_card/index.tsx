@@ -25,11 +25,14 @@ const Title = ({isOverLimit}: TitleProps) => {
         return (
             <WithTooltip
                 title={defineMessage({id: 'analytics.system.singleChannelGuests.info.tooltip.title', defaultMessage: 'Single-channel guests'})}
-                hint={defineMessage({id: 'analytics.system.singleChannelGuests.info.tooltip.hint', defaultMessage: 'Guests that are only in one channel are not counted towards your total activated user count.'})}
+                hint={defineMessage({
+                    id: 'analytics.system.singleChannelGuests.info.tooltip.hint',
+                    defaultMessage: 'Guests that are only in one channel are not counted towards your total activated user count.',
+                })}
             >
                 <span className='single-channel-guest-title'>
                     {text}
-                    <InformationOutlineIcon size={14}/>
+                    <InformationOutlineIcon size={14} />
                 </span>
             </WithTooltip>
         );
@@ -38,12 +41,15 @@ const Title = ({isOverLimit}: TitleProps) => {
     return (
         <WithTooltip
             title={defineMessage({id: 'analytics.system.singleChannelGuests.tooltip.title', defaultMessage: 'Limit reached for single-channel guests'})}
-            hint={defineMessage({id: 'analytics.system.singleChannelGuests.tooltip.hint', defaultMessage: 'The number of single-channel guests cannot exceed the total number of licensed seats'})}
+            hint={defineMessage({
+                id: 'analytics.system.singleChannelGuests.tooltip.hint',
+                defaultMessage: 'The number of single-channel guests cannot exceed the total number of licensed seats',
+            })}
             className='single-channel-guest-tooltip'
         >
             <span className='single-channel-guest-title'>
                 {text}
-                <AlertOutlineIcon size={14}/>
+                <AlertOutlineIcon size={14} />
             </span>
         </WithTooltip>
     );
@@ -59,7 +65,7 @@ const SingleChannelGuestsCard = ({singleChannelGuestsCount, singleChannelGuestLi
 
     return (
         <StatisticCount
-            title={<Title isOverLimit={isOverLimit}/>}
+            title={<Title isOverLimit={isOverLimit} />}
             icon='fa-users'
             status={isOverLimit ? 'error' : undefined}
             count={singleChannelGuestsCount}

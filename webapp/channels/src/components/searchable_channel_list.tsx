@@ -6,7 +6,17 @@ import React, {type ReactNode} from 'react';
 import {FormattedMessage, defineMessage, defineMessages, injectIntl, type WrappedComponentProps} from 'react-intl';
 import {connect, shallowEqual} from 'react-redux';
 
-import {ArchiveOutlineIcon, CheckIcon, ChevronDownIcon, GlobeIcon, LockOutlineIcon, AccountOutlineIcon, GlobeCheckedIcon, AccountPlusOutlineIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
+import {
+    ArchiveOutlineIcon,
+    CheckIcon,
+    ChevronDownIcon,
+    GlobeIcon,
+    LockOutlineIcon,
+    AccountOutlineIcon,
+    GlobeCheckedIcon,
+    AccountPlusOutlineIcon,
+    ClockOutlineIcon,
+} from '@mattermost/compass-icons/components';
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {ButtonProps} from '@mattermost/compass-ui/components/button';
 import {EmptyState} from '@mattermost/compass-ui/components/empty-state';
@@ -209,12 +219,9 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
     handleJoin = (channel: Channel, e: React.MouseEvent) => {
         e.stopPropagation();
         this.setState({joiningChannel: channel.id});
-        this.props.handleJoin(
-            channel,
-            () => {
-                this.setState({joiningChannel: ''});
-            },
-        );
+        this.props.handleJoin(channel, () => {
+            this.setState({joiningChannel: ''});
+        });
         if (this.isMemberOfChannel(channel.id)) {
             this.props.closeModal(ModalIdentifiers.MORE_CHANNELS);
         }
@@ -254,10 +261,12 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
     // member. The combined check folds the FF gate into one place so the
     // row rendering code stays linear.
     private isDiscoverableNonMember(channel: Channel) {
-        return Boolean(this.props.discoverableEnabled ?? this.props.showDiscoverableFilters) &&
+        return (
+            Boolean(this.props.discoverableEnabled ?? this.props.showDiscoverableFilters) &&
             channel.type === Constants.PRIVATE_CHANNEL &&
             channel.discoverable === true &&
-            !this.isMemberOfChannel(channel.id);
+            !this.isMemberOfChannel(channel.id)
+        );
     }
 
     private getPendingRequest(channelId: string): ChannelJoinRequest | undefined {
@@ -270,7 +279,8 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             <ChannelIcon
                 channel={channel}
                 size={18}
-            />);
+            />
+        );
         let memberCount = 0;
         if (this.props.channelsMemberCount?.[channel.id]) {
             memberCount = this.props.channelsMemberCount[channel.id];
@@ -281,7 +291,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 id='membershipIndicatorContainer'
                 aria-label={this.props.intl.formatMessage({id: 'more_channels.membership_indicator', defaultMessage: 'Membership Indicator: Joined'})}
             >
-                <CheckIcon size={14}/>
+                <CheckIcon size={14} />
                 <FormattedMessage
                     id={'more_channels.joined'}
                     defaultMessage={'Joined'}
@@ -298,15 +308,15 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         // Join button that the server rejects for a private channel.
         const pendingRequest = isMember ? undefined : this.getPendingRequest(channel.id);
 
-        const ariaLabel = pendingRequest ?
-            this.props.intl.formatMessage(
-                {
-                    id: 'more_channels.requested.aria',
-                    defaultMessage: '{channelName}, join request pending',
-                },
-                {channelName: channel.display_name},
-            ) :
-            `${channel.display_name}, ${channel.purpose}`.toLowerCase();
+        const ariaLabel = pendingRequest
+            ? this.props.intl.formatMessage(
+                  {
+                      id: 'more_channels.requested.aria',
+                      defaultMessage: '{channelName}, join request pending',
+                  },
+                  {channelName: channel.display_name},
+              )
+            : `${channel.display_name}, ${channel.purpose}`.toLowerCase();
 
         const discoverableIndicator = isDiscoverable ? (
             <div
@@ -314,7 +324,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 data-testid='discoverable-indicator'
                 aria-label={this.props.intl.formatMessage(kindMessages.discoverableAria[kind])}
             >
-                <AccountPlusOutlineIcon size={14}/>
+                <AccountPlusOutlineIcon size={14} />
                 <FormattedMessage
                     id='more_channels.discoverable'
                     defaultMessage='Discoverable'
@@ -322,10 +332,10 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             </div>
         ) : null;
 
-        const channelPurposeContainerAriaLabel = this.props.intl.formatMessage(
-            kindMessages.channelPurpose[kind],
-            {memberCount, channelPurpose: channel.purpose || ''},
-        );
+        const channelPurposeContainerAriaLabel = this.props.intl.formatMessage(kindMessages.channelPurpose[kind], {
+            memberCount,
+            channelPurpose: channel.purpose || '',
+        });
 
         const channelPurposeContainer = (
             <div
@@ -333,12 +343,12 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 aria-label={channelPurposeContainerAriaLabel}
             >
                 {membershipIndicator}
-                {membershipIndicator ? <span className='dot'/> : null}
+                {membershipIndicator ? <span className='dot' /> : null}
                 {discoverableIndicator}
-                {discoverableIndicator ? <span className='dot'/> : null}
-                <AccountOutlineIcon size={14}/>
-                <span data-testid={`channelMemberCount-${channel.name}`} >{memberCount}</span>
-                {channel.purpose.length > 0 ? <span className='dot'/> : null}
+                {discoverableIndicator ? <span className='dot' /> : null}
+                <AccountOutlineIcon size={14} />
+                <span data-testid={`channelMemberCount-${channel.name}`}>{memberCount}</span>
+                {channel.purpose.length > 0 ? <span className='dot' /> : null}
                 <span className='more-modal__description'>{channel.purpose}</span>
             </div>
         );
@@ -363,7 +373,11 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     disabled={Boolean(this.state.joiningChannel)}
                     loading={this.state.joiningChannel === channel.id}
                     tabIndex={-1}
-                    aria-label={isMember ? this.props.intl.formatMessage({id: 'more_channels.view', defaultMessage: 'View'}) : this.props.intl.formatMessage({id: 'joinChannel.JoinButton', defaultMessage: 'Join'})}
+                    aria-label={
+                        isMember
+                            ? this.props.intl.formatMessage({id: 'more_channels.view', defaultMessage: 'View'})
+                            : this.props.intl.formatMessage({id: 'joinChannel.JoinButton', defaultMessage: 'Join'})
+                    }
                 >
                     {this.state.joiningChannel === channel.id ? (
                         this.props.intl.formatMessage(messages.joiningButton)
@@ -558,92 +572,68 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
             );
         }
         switch (this.props.filter) {
-        case Filter.Archived:
-            return (
-                <FormattedMessage
-                    {...listMessages.noArchived[this.listKind()]}
-                />
-            );
-        case Filter.Private:
-            return (
-                <FormattedMessage
-                    {...listMessages.noPrivate[this.listKind()]}
-                />
-            );
-        case Filter.Public:
-            return (
-                <FormattedMessage
-                    {...listMessages.noPublic[this.listKind()]}
-                />
-            );
-        case Filter.Recommended:
-            return (
-                <FormattedMessage
-                    id={'more_channels.noRecommended'}
-                    defaultMessage={'No recommended channels'}
-                />
-            );
-        case Filter.Discoverable:
-            return (
-                <FormattedMessage
-                    id={'more_channels.noDiscoverable'}
-                    defaultMessage={'No discoverable private channels'}
-                />
-            );
-        case Filter.MyPendingRequests:
-            return (
-                <FormattedMessage
-                    id={'more_channels.noPendingRequests'}
-                    defaultMessage={'You have no pending join requests'}
-                />
-            );
-        default:
-            return (
-                <FormattedMessage
-                    {...listMessages.noChannels[this.listKind()]}
-                />
-            );
+            case Filter.Archived:
+                return <FormattedMessage {...listMessages.noArchived[this.listKind()]} />;
+            case Filter.Private:
+                return <FormattedMessage {...listMessages.noPrivate[this.listKind()]} />;
+            case Filter.Public:
+                return <FormattedMessage {...listMessages.noPublic[this.listKind()]} />;
+            case Filter.Recommended:
+                return (
+                    <FormattedMessage
+                        id={'more_channels.noRecommended'}
+                        defaultMessage={'No recommended channels'}
+                    />
+                );
+            case Filter.Discoverable:
+                return (
+                    <FormattedMessage
+                        id={'more_channels.noDiscoverable'}
+                        defaultMessage={'No discoverable private channels'}
+                    />
+                );
+            case Filter.MyPendingRequests:
+                return (
+                    <FormattedMessage
+                        id={'more_channels.noPendingRequests'}
+                        defaultMessage={'You have no pending join requests'}
+                    />
+                );
+            default:
+                return <FormattedMessage {...listMessages.noChannels[this.listKind()]} />;
         }
     };
     getFilterLabel = () => {
         switch (this.props.filter) {
-        case Filter.Archived:
-            return (
-                <FormattedMessage {...listMessages.showArchived[this.listKind()]}/>
-            );
-        case Filter.Public:
-            return (
-                <FormattedMessage {...listMessages.showPublic[this.listKind()]}/>
-            );
-        case Filter.Private:
-            return (
-                <FormattedMessage {...listMessages.showPrivate[this.listKind()]}/>
-            );
-        case Filter.Recommended:
-            return (
-                <FormattedMessage
-                    id='more_channels.show_recommended_channels'
-                    defaultMessage='Recommended channels'
-                />
-            );
-        case Filter.Discoverable:
-            return (
-                <FormattedMessage
-                    id='more_channels.show_discoverable_channels'
-                    defaultMessage='Discoverable private channels'
-                />
-            );
-        case Filter.MyPendingRequests:
-            return (
-                <FormattedMessage
-                    id='more_channels.show_my_pending_requests'
-                    defaultMessage='My pending requests'
-                />
-            );
-        default:
-            return (
-                <FormattedMessage {...listMessages.showAll[this.listKind()]}/>
-            );
+            case Filter.Archived:
+                return <FormattedMessage {...listMessages.showArchived[this.listKind()]} />;
+            case Filter.Public:
+                return <FormattedMessage {...listMessages.showPublic[this.listKind()]} />;
+            case Filter.Private:
+                return <FormattedMessage {...listMessages.showPrivate[this.listKind()]} />;
+            case Filter.Recommended:
+                return (
+                    <FormattedMessage
+                        id='more_channels.show_recommended_channels'
+                        defaultMessage='Recommended channels'
+                    />
+                );
+            case Filter.Discoverable:
+                return (
+                    <FormattedMessage
+                        id='more_channels.show_discoverable_channels'
+                        defaultMessage='Discoverable private channels'
+                    />
+                );
+            case Filter.MyPendingRequests:
+                return (
+                    <FormattedMessage
+                        id='more_channels.show_my_pending_requests'
+                        defaultMessage='My pending requests'
+                    />
+                );
+            default:
+                return <FormattedMessage {...listMessages.showAll[this.listKind()]} />;
         }
     };
 
@@ -654,18 +644,21 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         let previousButton;
 
         if (this.props.loading && channels.length === 0) {
-            listContent = <LoadingScreen/>;
+            listContent = <LoadingScreen />;
         } else if (channels.length === 0) {
             listContent = (
                 <div
                     className='browse-channels-empty-state'
-                    aria-label={this.state.channelSearchValue.length > 0 ? this.props.intl.formatMessage(messages.noMore, {text: this.state.channelSearchValue}) : this.props.intl.formatMessage({id: 'widgets.channels_input.empty', defaultMessage: 'No channels found'})
+                    aria-label={
+                        this.state.channelSearchValue.length > 0
+                            ? this.props.intl.formatMessage(messages.noMore, {text: this.state.channelSearchValue})
+                            : this.props.intl.formatMessage({id: 'widgets.channels_input.empty', defaultMessage: 'No channels found'})
                     }
                 >
                     <EmptyState
                         illustration={{
                             'aria-label': '',
-                            children: <SearchIllustration/>,
+                            children: <SearchIllustration />,
                         }}
                         title={this.getEmptyStateMessage()}
                         description={this.props.noResultsDescription}
@@ -721,7 +714,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     id='searchIcon'
                     aria-hidden='true'
                 >
-                    <i className='icon icon-magnify'/>
+                    <i className='icon icon-magnify' />
                 </span>
                 <QuickInput
                     id='searchChannelsTextbox'
@@ -751,8 +744,8 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 forceCloseOnSelect={true}
                 aria-checked={this.props.filter === Filter.All}
                 onClick={() => this.filterChange(Filter.All)}
-                leadingElement={<GlobeCheckedIcon size={16}/>}
-                labels={<FormattedMessage {...listMessages.typeAll[this.listKind()]}/>}
+                leadingElement={<GlobeCheckedIcon size={16} />}
+                labels={<FormattedMessage {...listMessages.typeAll[this.listKind()]} />}
                 trailingElements={this.props.filter === Filter.All ? checkIcon : null}
                 aria-label={this.props.intl.formatMessage(listMessages.typeAll[this.listKind()])}
             />,
@@ -763,8 +756,8 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 forceCloseOnSelect={true}
                 aria-checked={this.props.filter === Filter.Public}
                 onClick={() => this.filterChange(Filter.Public)}
-                leadingElement={<GlobeIcon size={16}/>}
-                labels={<FormattedMessage {...listMessages.typePublic[this.listKind()]}/>}
+                leadingElement={<GlobeIcon size={16} />}
+                labels={<FormattedMessage {...listMessages.typePublic[this.listKind()]} />}
                 trailingElements={this.props.filter === Filter.Public ? checkIcon : null}
                 aria-label={this.props.intl.formatMessage(listMessages.typePublic[this.listKind()])}
             />,
@@ -775,8 +768,8 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 forceCloseOnSelect={true}
                 aria-checked={this.props.filter === Filter.Private}
                 onClick={() => this.filterChange(Filter.Private)}
-                leadingElement={<LockOutlineIcon size={16}/>}
-                labels={<FormattedMessage {...listMessages.typePrivate[this.listKind()]}/>}
+                leadingElement={<LockOutlineIcon size={16} />}
+                labels={<FormattedMessage {...listMessages.typePrivate[this.listKind()]} />}
                 trailingElements={this.props.filter === Filter.Private ? checkIcon : null}
                 aria-label={this.props.intl.formatMessage(listMessages.typePrivate[this.listKind()])}
             />,
@@ -784,7 +777,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
 
         if (this.props.showRecommendedFilter) {
             channelDropdownItems.push(
-                <Menu.Separator key='channelsMoreDropdownRecommendedSeparator'/>,
+                <Menu.Separator key='channelsMoreDropdownRecommendedSeparator' />,
                 <Menu.Item
                     key='channelsMoreDropdownRecommended'
                     id='channelsMoreDropdownRecommended'
@@ -792,7 +785,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     forceCloseOnSelect={true}
                     aria-checked={this.props.filter === Filter.Recommended}
                     onClick={() => this.filterChange(Filter.Recommended)}
-                    leadingElement={<GlobeCheckedIcon size={16}/>}
+                    leadingElement={<GlobeCheckedIcon size={16} />}
                     labels={
                         <FormattedMessage
                             id='suggestion.recommended'
@@ -810,7 +803,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         // items they can't act on.
         if (this.props.showDiscoverableFilters) {
             channelDropdownItems.push(
-                <Menu.Separator key='channelsMoreDropdownDiscoverableSeparator'/>,
+                <Menu.Separator key='channelsMoreDropdownDiscoverableSeparator' />,
                 <Menu.Item
                     key='channelsMoreDropdownDiscoverable'
                     id='channelsMoreDropdownDiscoverable'
@@ -818,7 +811,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     forceCloseOnSelect={true}
                     aria-checked={this.props.filter === Filter.Discoverable}
                     onClick={() => this.filterChange(Filter.Discoverable)}
-                    leadingElement={<AccountPlusOutlineIcon size={16}/>}
+                    leadingElement={<AccountPlusOutlineIcon size={16} />}
                     labels={
                         <FormattedMessage
                             id='suggestion.discoverable'
@@ -835,7 +828,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                     forceCloseOnSelect={true}
                     aria-checked={this.props.filter === Filter.MyPendingRequests}
                     onClick={() => this.filterChange(Filter.MyPendingRequests)}
-                    leadingElement={<ClockOutlineIcon size={16}/>}
+                    leadingElement={<ClockOutlineIcon size={16} />}
                     labels={
                         <FormattedMessage
                             id='suggestion.my_pending_requests'
@@ -849,7 +842,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         }
 
         channelDropdownItems.push(
-            <Menu.Separator key='channelsMoreDropdownSeparator'/>,
+            <Menu.Separator key='channelsMoreDropdownSeparator' />,
             <Menu.Item
                 key='channelsMoreDropdownArchived'
                 id='channelsMoreDropdownArchived'
@@ -857,8 +850,8 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 forceCloseOnSelect={true}
                 aria-checked={this.props.filter === Filter.Archived}
                 onClick={() => this.filterChange(Filter.Archived)}
-                leadingElement={<ArchiveOutlineIcon size={16}/>}
-                labels={<FormattedMessage {...listMessages.typeArchived[this.listKind()]}/>}
+                leadingElement={<ArchiveOutlineIcon size={16} />}
+                labels={<FormattedMessage {...listMessages.typeArchived[this.listKind()]} />}
                 trailingElements={this.props.filter === Filter.Archived ? checkIcon : null}
                 aria-label={this.props.intl.formatMessage(listMessages.typeArchived[this.listKind()])}
             />,
@@ -915,9 +908,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
                 aria-label={this.props.intl.formatMessage({id: 'more_channels.hide_joined_channels', defaultMessage: 'Hide joined channels'})}
                 tabIndex={0}
             >
-                <div className={hideJoinedButtonClass}>
-                    {this.props.rememberHideJoinedChannelsChecked ? <CheckboxCheckedIcon/> : null}
-                </div>
+                <div className={hideJoinedButtonClass}>{this.props.rememberHideJoinedChannelsChecked ? <CheckboxCheckedIcon /> : null}</div>
                 <FormattedMessage
                     id='more_channels.hide_joined'
                     defaultMessage='Hide Joined'
@@ -928,30 +919,29 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
         // The archived filter explicitly asks for archived channels, so hiding
         // them there would leave an empty list — only offer the toggle elsewhere.
         const hideArchivedButtonClass = classNames('get-app__checkbox', {checked: this.props.rememberHideArchivedChannelsChecked});
-        const hideArchivedPreferenceCheckbox = this.props.filter === Filter.Archived ? null : (
-            <div
-                id={'hideArchivedPreferenceCheckbox'}
-                onClick={this.handleArchivedChecked}
-                onKeyDown={(e) => {
-                    e.stopPropagation();
-                    if (e.key === 'Enter' || e.key === ' ') {
-                        this.handleArchivedChecked();
-                    }
-                }}
-                role='checkbox'
-                aria-checked={this.props.rememberHideArchivedChannelsChecked}
-                aria-label={this.props.intl.formatMessage({id: 'more_channels.hide_archived_channels', defaultMessage: 'Hide archived channels'})}
-                tabIndex={0}
-            >
-                <div className={hideArchivedButtonClass}>
-                    {this.props.rememberHideArchivedChannelsChecked ? <CheckboxCheckedIcon/> : null}
+        const hideArchivedPreferenceCheckbox =
+            this.props.filter === Filter.Archived ? null : (
+                <div
+                    id={'hideArchivedPreferenceCheckbox'}
+                    onClick={this.handleArchivedChecked}
+                    onKeyDown={(e) => {
+                        e.stopPropagation();
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            this.handleArchivedChecked();
+                        }
+                    }}
+                    role='checkbox'
+                    aria-checked={this.props.rememberHideArchivedChannelsChecked}
+                    aria-label={this.props.intl.formatMessage({id: 'more_channels.hide_archived_channels', defaultMessage: 'Hide archived channels'})}
+                    tabIndex={0}
+                >
+                    <div className={hideArchivedButtonClass}>{this.props.rememberHideArchivedChannelsChecked ? <CheckboxCheckedIcon /> : null}</div>
+                    <FormattedMessage
+                        id='more_channels.hide_archived'
+                        defaultMessage='Hide Archived'
+                    />
                 </div>
-                <FormattedMessage
-                    id='more_channels.hide_archived'
-                    defaultMessage='Hide Archived'
-                />
-            </div>
-        );
+            );
 
         let channelCountLabel;
         if (channels.length === 0) {

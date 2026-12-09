@@ -20,10 +20,13 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            incrementAnnouncementBarCount,
-            decrementAnnouncementBarCount,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                incrementAnnouncementBarCount,
+                decrementAnnouncementBarCount,
+            },
+            dispatch,
+        ),
     };
 }
 

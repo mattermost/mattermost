@@ -16,7 +16,15 @@ import {makeGetAllAssociatedGroupsForReference} from 'mattermost-redux/selectors
 import {getTeammateNameDisplaySetting, isCustomGroupsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {haveICurrentTeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeam, getMembersInCurrentTeam, getMembersInTeam, getTeam} from 'mattermost-redux/selectors/entities/teams';
-import {getProfilesNotInCurrentChannel, getProfilesInCurrentChannel, getProfilesNotInCurrentTeam, getProfilesNotInTeam, getUserStatuses, makeGetProfilesNotInChannel, makeGetProfilesInChannel} from 'mattermost-redux/selectors/entities/users';
+import {
+    getProfilesNotInCurrentChannel,
+    getProfilesInCurrentChannel,
+    getProfilesNotInCurrentTeam,
+    getProfilesNotInTeam,
+    getUserStatuses,
+    makeGetProfilesNotInChannel,
+    makeGetProfilesInChannel,
+} from 'mattermost-redux/selectors/entities/users';
 
 import {addUsersToChannel} from 'actions/channel_actions';
 import {loadStatusesForProfilesList} from 'actions/status_actions';
@@ -116,17 +124,20 @@ function makeMapStateToProps(initialState: GlobalState, initialProps: OwnProps) 
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            addUsersToChannel,
-            getProfilesNotInChannel,
-            getProfilesInChannel,
-            getTeamStats,
-            loadStatusesForProfilesList,
-            searchProfiles,
-            closeModal,
-            searchAssociatedGroupsForReference,
-            getTeamMembersByIds,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                addUsersToChannel,
+                getProfilesNotInChannel,
+                getProfilesInChannel,
+                getTeamStats,
+                loadStatusesForProfilesList,
+                searchProfiles,
+                closeModal,
+                searchAssociatedGroupsForReference,
+                getTeamMembersByIds,
+            },
+            dispatch,
+        ),
     };
 }
 

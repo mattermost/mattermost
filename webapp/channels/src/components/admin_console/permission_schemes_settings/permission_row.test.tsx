@@ -31,7 +31,7 @@ describe('components/admin_console/permission_schemes_settings/permission_row', 
         expect(onChange).toHaveBeenCalledWith('id');
     });
 
-    test('shouldn\'t call onChange function on click when is read-only', async () => {
+    test("shouldn't call onChange function on click when is read-only", async () => {
         const onChange = jest.fn();
         renderWithContext(
             <PermissionRow

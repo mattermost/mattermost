@@ -9,13 +9,8 @@ interface UseSectionNavigationReturn {
     sectionRefs: React.MutableRefObject<Record<string, HTMLDivElement | null>>;
 }
 
-export function useSectionNavigation(
-    sectionKeys: string[],
-    observerOptions: IntersectionObserverInit = {},
-): UseSectionNavigationReturn {
-    const [activeSectionKey, setActiveSectionKey] = useState<string | null>(
-        sectionKeys.length > 0 ? sectionKeys[0] : null,
-    );
+export function useSectionNavigation(sectionKeys: string[], observerOptions: IntersectionObserverInit = {}): UseSectionNavigationReturn {
+    const [activeSectionKey, setActiveSectionKey] = useState<string | null>(sectionKeys.length > 0 ? sectionKeys[0] : null);
     const [intersectingSectionKeys, setIntersectingSectionKeys] = useState<Set<string>>(new Set());
     const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
 

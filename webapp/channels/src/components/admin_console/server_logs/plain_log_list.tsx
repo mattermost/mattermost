@@ -41,14 +41,16 @@ const sortMessages = defineMessages({
 });
 
 // highlight.js HTML for a JSON line, or React nodes for a plain line
-type HighlightedLine = {
-    isHtml: true;
-    text: string;
-    fallbackHtml: string;
-} | {
-    isHtml: false;
-    node: React.ReactNode;
-};
+type HighlightedLine =
+    | {
+          isHtml: true;
+          text: string;
+          fallbackHtml: string;
+      }
+    | {
+          isHtml: false;
+          node: React.ReactNode;
+      };
 
 // Initial (synchronous) highlight: uses sanitized HTML for JSON, React nodes for plain logs
 function highlightLogLineSync(line: string): HighlightedLine {
@@ -116,12 +118,13 @@ function highlightPlainLog(line: string): React.ReactNode {
         );
     }
 
-    const levelClass = {
-        EROR: 'PlainLogViewer__log-level--error',
-        WARN: 'PlainLogViewer__log-level--warn',
-        INFO: 'PlainLogViewer__log-level--info',
-        DBUG: 'PlainLogViewer__log-level--debug',
-    }[levelMatch[1]] || '';
+    const levelClass =
+        {
+            EROR: 'PlainLogViewer__log-level--error',
+            WARN: 'PlainLogViewer__log-level--warn',
+            INFO: 'PlainLogViewer__log-level--info',
+            DBUG: 'PlainLogViewer__log-level--debug',
+        }[levelMatch[1]] || '';
 
     parts.push(
         <span
@@ -147,13 +150,17 @@ function highlightPlainLog(line: string): React.ReactNode {
             <span
                 key={key++}
                 className='PlainLogViewer__log-key'
-            >{match[2]}</span>,
+            >
+                {match[2]}
+            </span>,
         );
         parts.push(
             <span
                 key={key++}
                 className='PlainLogViewer__log-equals'
-            >{'='}</span>,
+            >
+                {'='}
+            </span>,
         );
         lastIdx = match.index + match[0].length;
     }
@@ -200,10 +207,7 @@ function getCopyLabel(copied: boolean, failed: boolean): React.ReactNode {
     );
 }
 
-export default function PlainLogList({
-    loading, logs: rawLogs, page, perPage, nextPage, previousPage, goToPage, onReload, downloadUrl,
-    logFormatMenu,
-}: Props) {
+export default function PlainLogList({loading, logs: rawLogs, page, perPage, nextPage, previousPage, goToPage, onReload, downloadUrl, logFormatMenu}: Props) {
     // A shared constant so the fallback doesn't invalidate the memos below
     const logs = rawLogs || NO_LOGS;
     const intl = useIntl();
@@ -256,14 +260,17 @@ export default function PlainLogList({
         }
     }, [goToPageInput, goToPage]);
 
-    const handleGoToPageKeyDown = useCallback((e: React.KeyboardEvent) => {
-        if (e.key === 'Enter') {
-            handleGoToPage();
-        } else if (e.key === 'Escape') {
-            setShowGoToPage(false);
-            setGoToPageInput('');
-        }
-    }, [handleGoToPage]);
+    const handleGoToPageKeyDown = useCallback(
+        (e: React.KeyboardEvent) => {
+            if (e.key === 'Enter') {
+                handleGoToPage();
+            } else if (e.key === 'Escape') {
+                setShowGoToPage(false);
+                setGoToPageInput('');
+            }
+        },
+        [handleGoToPage],
+    );
 
     const hasMore = logs.length >= perPage;
     const hasPrevious = page > 0;
@@ -303,7 +310,7 @@ export default function PlainLogList({
                         className={`btn btn-sm ${newestFirst ? 'btn-tertiary' : 'btn-quaternary'}`}
                         onClick={() => setNewestFirst(!newestFirst)}
                     >
-                        <i className={newestFirst ? 'icon icon-arrow-down' : 'icon icon-arrow-up'}/>
+                        <i className={newestFirst ? 'icon icon-arrow-down' : 'icon icon-arrow-up'} />
                         {newestFirst ? (
                             <FormattedMessage
                                 id='admin.logs.newestFirst'
@@ -317,12 +324,12 @@ export default function PlainLogList({
                         )}
                     </button>
                 </WithTooltip>
-                <div className='PlainLogViewer__filters-spacer'/>
+                <div className='PlainLogViewer__filters-spacer' />
                 <Button
                     emphasis='tertiary'
                     size='medium'
                     onClick={onReload}
-                    leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
+                    leadingIcon={<Icon glyph={<RefreshIcon />} />}
                 >
                     <FormattedMessage
                         id='admin.logs.ReloadLogs'
@@ -333,7 +340,7 @@ export default function PlainLogList({
                     asChild={true}
                     emphasis='primary'
                     size='medium'
-                    leadingIcon={<Icon glyph={<DownloadOutlineIcon/>}/>}
+                    leadingIcon={<Icon glyph={<DownloadOutlineIcon />} />}
                 >
                     <ExternalLink
                         location='download_plain_logs'
@@ -353,7 +360,9 @@ export default function PlainLogList({
                     'PlainLogViewer__content',
                     wrapText ? 'PlainLogViewer__content--wrap' : '',
                     showLineNumbers ? 'PlainLogViewer__content--numbered' : '',
-                ].filter(Boolean).join(' ')}
+                ]
+                    .filter(Boolean)
+                    .join(' ')}
                 onScroll={handleScroll}
                 tabIndex={-1}
             >
@@ -377,7 +386,8 @@ export default function PlainLogList({
                         />
                     </div>
                 )}
-                {!loading && displayLogs.length > 0 && (
+                {!loading &&
+                    displayLogs.length > 0 &&
                     initialHighlightedLines.map((highlighted, i) => {
                         const line = displayLogs[i];
                         let lineClass = 'PlainLogViewer__line';
@@ -410,13 +420,10 @@ export default function PlainLogList({
                                 className={lineClass}
                                 data-line-number={getLineNumber(i)}
                             >
-                                <span className='PlainLogViewer__line-text'>
-                                    {highlighted.node}
-                                </span>
+                                <span className='PlainLogViewer__line-text'>{highlighted.node}</span>
                             </div>
                         );
-                    })
-                )}
+                    })}
             </div>
 
             <div className='PlainLogViewer__footer'>
@@ -440,7 +447,7 @@ export default function PlainLogList({
                                 }
                             }}
                         >
-                            <i className={newestFirst ? 'icon icon-arrow-up' : 'icon icon-arrow-down'}/>
+                            <i className={newestFirst ? 'icon icon-arrow-up' : 'icon icon-arrow-down'} />
                             {newestFirst ? (
                                 <FormattedMessage
                                     id='admin.logs.scrollToTop'
@@ -463,7 +470,7 @@ export default function PlainLogList({
                         onClick={() => setShowLineNumbers(!showLineNumbers)}
                         aria-pressed={showLineNumbers}
                     >
-                        <i className='icon icon-format-list-numbered'/>
+                        <i className='icon icon-format-list-numbered' />
                         <FormattedMessage
                             id='admin.logs.lineNumbers'
                             defaultMessage='Lines'
@@ -485,7 +492,7 @@ export default function PlainLogList({
                         className='btn btn-sm btn-quaternary'
                         onClick={handleCopyAll}
                     >
-                        <i className={getCopyIconClass(copiedRecently, copyError)}/>
+                        <i className={getCopyIconClass(copiedRecently, copyError)} />
                         {getCopyLabel(copiedRecently, copyError)}
                     </button>
 
@@ -497,7 +504,7 @@ export default function PlainLogList({
                             disabled={!hasPrevious}
                             aria-label={intl.formatMessage({id: 'admin.logs.firstPage', defaultMessage: 'First page'})}
                         >
-                            <i className='icon icon-page-first'/>
+                            <i className='icon icon-page-first' />
                         </button>
                         <button
                             type='button'
@@ -506,7 +513,7 @@ export default function PlainLogList({
                             disabled={!hasPrevious}
                             aria-label={intl.formatMessage({id: 'admin.logs.prevPage', defaultMessage: 'Previous page'})}
                         >
-                            <i className='icon icon-chevron-left'/>
+                            <i className='icon icon-chevron-left' />
                         </button>
                         <button
                             type='button'
@@ -526,7 +533,7 @@ export default function PlainLogList({
                             disabled={!hasMore}
                             aria-label={intl.formatMessage({id: 'admin.logs.nextPage', defaultMessage: 'Next page'})}
                         >
-                            <i className='icon icon-chevron-right'/>
+                            <i className='icon icon-chevron-right' />
                         </button>
                     </div>
 

@@ -83,10 +83,12 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
         setSubmitting(true);
         setServerError(undefined);
 
-        const result = asking ? await actions.unarchiveChannel(
-            channel.id,
-            fields.map((field) => ({field_id: field.id, value: selection[field.id]})),
-        ) : await actions.unarchiveChannel(channel.id);
+        const result = asking
+            ? await actions.unarchiveChannel(
+                  channel.id,
+                  fields.map((field) => ({field_id: field.id, value: selection[field.id]})),
+              )
+            : await actions.unarchiveChannel(channel.id);
         if (result.error) {
             setServerError(result.error.message);
             setSubmitting(false);
@@ -102,10 +104,13 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
 
     let errorText: string | undefined = serverError;
     if (serverError !== undefined && asking) {
-        errorText = formatMessage({
-            id: 'unarchive_channel.error',
-            defaultMessage: 'We couldn\'t unarchive the channel. {message}',
-        }, {message: serverError});
+        errorText = formatMessage(
+            {
+                id: 'unarchive_channel.error',
+                defaultMessage: "We couldn't unarchive the channel. {message}",
+            },
+            {message: serverError},
+        );
     }
 
     return (
@@ -116,30 +121,32 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
             onHide={handleHide}
             onExited={onExited}
             ariaLabel='unarchive_channel_modal'
-            modalHeaderText={<FormattedMessage {...messages.title[channelKind]}/>}
+            modalHeaderText={<FormattedMessage {...messages.title[channelKind]} />}
             handleCancel={handleHide}
             handleConfirm={handleUnarchive}
             autoCloseOnConfirmButton={false}
             isConfirmDisabled={submitting || (toAsk.enabled && !filled)}
             destructive={true}
             autoFocusConfirmButton={!asking}
-            confirmButtonText={asking ? (
-                <FormattedMessage
-                    id='unarchive_channel.set_and_unarchive'
-                    defaultMessage='Set and unarchive'
-                />
-            ) : (
-                <FormattedMessage
-                    id='unarchive_channel.del'
-                    defaultMessage='Unarchive'
-                />
-            )}
-            cancelButtonText={(
+            confirmButtonText={
+                asking ? (
+                    <FormattedMessage
+                        id='unarchive_channel.set_and_unarchive'
+                        defaultMessage='Set and unarchive'
+                    />
+                ) : (
+                    <FormattedMessage
+                        id='unarchive_channel.del'
+                        defaultMessage='Unarchive'
+                    />
+                )
+            }
+            cancelButtonText={
                 <FormattedMessage
                     id='unarchive_channel.cancel'
                     defaultMessage='Cancel'
                 />
-            )}
+            }
             errorText={errorText}
             compassDesign={true}
         >
@@ -178,12 +185,14 @@ export default function UnarchiveChannelModal({onExited, channel, channelKind = 
                 <AlertBanner
                     id='unarchiveChannelModalFlaggedNotice'
                     mode='info'
-                    message={(
+                    message={
                         <FormattedMessage
                             id='unarchive_channel.flagged_notice'
-                            defaultMessage={'You can\'t set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it.'}
+                            defaultMessage={
+                                "You can't set some required attributes on this channel. Channel admins who can set them will be notified after you unarchive it."
+                            }
                         />
-                    )}
+                    }
                 />
             )}
         </GenericModal>

@@ -10,7 +10,6 @@ import {Constants} from 'utils/constants';
 
 import {
     AppsTypes,
-
     AppBindingLocations,
     AppCallResponseTypes,
     AppFieldTypes,
@@ -131,10 +130,12 @@ export class ParsedCommand {
     // matchBinding finds the closest matching command binding.
     public matchBinding = async (commandBindings: AppBinding[], autocompleteMode = false): Promise<ParsedCommand> => {
         if (commandBindings.length === 0) {
-            return this.asError(this.intl.formatMessage({
-                id: 'apps.error.parser.no_bindings',
-                defaultMessage: 'No command bindings.',
-            }));
+            return this.asError(
+                this.intl.formatMessage({
+                    id: 'apps.error.parser.no_bindings',
+                    defaultMessage: 'No command bindings.',
+                }),
+            );
         }
         let bindings = commandBindings;
 
@@ -146,88 +147,95 @@ export class ParsedCommand {
             }
 
             switch (this.state) {
-            case ParseState.Start: {
-                if (c !== '/') {
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.no_slash_start',
-                        defaultMessage: 'Command must start with a `/`.',
-                    }));
-                }
-                this.i++;
-                this.incomplete = '';
-                this.incompleteStart = this.i;
-                this.state = ParseState.Command;
-                break;
-            }
-
-            case ParseState.Command: {
-                switch (c) {
-                case '': {
-                    if (autocompleteMode) {
-                        // Finish in the Command state, 'incomplete' will have the query string
-                        done = true;
-                    } else {
-                        this.state = ParseState.EndCommand;
+                case ParseState.Start: {
+                    if (c !== '/') {
+                        return this.asError(
+                            this.intl.formatMessage({
+                                id: 'apps.error.parser.no_slash_start',
+                                defaultMessage: 'Command must start with a `/`.',
+                            }),
+                        );
                     }
-                    break;
-                }
-                case ' ':
-                case '\t': {
-                    this.state = ParseState.EndCommand;
-                    break;
-                }
-                default:
-                    this.incomplete += c;
                     this.i++;
-                    break;
-                }
-                break;
-            }
-
-            case ParseState.EndCommand: {
-                const binding = bindings.find((b: AppBinding) => b.label.toLowerCase() === this.incomplete.toLowerCase());
-                if (!binding) {
-                    // gone as far as we could, this token doesn't match a sub-command.
-                    // return the state from the last matching binding
-                    done = true;
-                    break;
-                }
-                this.binding = binding;
-                this.location += '/' + binding.label;
-                bindings = binding.bindings || [];
-                this.state = ParseState.CommandSeparator;
-                break;
-            }
-
-            case ParseState.CommandSeparator: {
-                if (c === '') {
-                    done = true;
-                }
-
-                switch (c) {
-                case ' ':
-                case '\t': {
-                    this.i++;
-                    break;
-                }
-                default: {
                     this.incomplete = '';
                     this.incompleteStart = this.i;
                     this.state = ParseState.Command;
                     break;
                 }
-                }
-                break;
-            }
 
-            default: {
-                return this.asError(this.intl.formatMessage({
-                    id: 'apps.error.parser.unexpected_state',
-                    defaultMessage: 'Unreachable: Unexpected state in matchBinding: `{state}`.',
-                }, {
-                    state: this.state,
-                }));
-            }
+                case ParseState.Command: {
+                    switch (c) {
+                        case '': {
+                            if (autocompleteMode) {
+                                // Finish in the Command state, 'incomplete' will have the query string
+                                done = true;
+                            } else {
+                                this.state = ParseState.EndCommand;
+                            }
+                            break;
+                        }
+                        case ' ':
+                        case '\t': {
+                            this.state = ParseState.EndCommand;
+                            break;
+                        }
+                        default:
+                            this.incomplete += c;
+                            this.i++;
+                            break;
+                    }
+                    break;
+                }
+
+                case ParseState.EndCommand: {
+                    const binding = bindings.find((b: AppBinding) => b.label.toLowerCase() === this.incomplete.toLowerCase());
+                    if (!binding) {
+                        // gone as far as we could, this token doesn't match a sub-command.
+                        // return the state from the last matching binding
+                        done = true;
+                        break;
+                    }
+                    this.binding = binding;
+                    this.location += '/' + binding.label;
+                    bindings = binding.bindings || [];
+                    this.state = ParseState.CommandSeparator;
+                    break;
+                }
+
+                case ParseState.CommandSeparator: {
+                    if (c === '') {
+                        done = true;
+                    }
+
+                    switch (c) {
+                        case ' ':
+                        case '\t': {
+                            this.i++;
+                            break;
+                        }
+                        default: {
+                            this.incomplete = '';
+                            this.incompleteStart = this.i;
+                            this.state = ParseState.Command;
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                default: {
+                    return this.asError(
+                        this.intl.formatMessage(
+                            {
+                                id: 'apps.error.parser.unexpected_state',
+                                defaultMessage: 'Unreachable: Unexpected state in matchBinding: `{state}`.',
+                            },
+                            {
+                                state: this.state,
+                            },
+                        ),
+                    );
+                }
             }
         }
 
@@ -236,19 +244,26 @@ export class ParsedCommand {
                 return this;
             }
 
-            return this.asError(this.intl.formatMessage({
-                id: 'apps.error.parser.no_match',
-                defaultMessage: '`{command}`: No matching command found in this workspace.',
-            }, {
-                command: this.command,
-            }));
+            return this.asError(
+                this.intl.formatMessage(
+                    {
+                        id: 'apps.error.parser.no_match',
+                        defaultMessage: '`{command}`: No matching command found in this workspace.',
+                    },
+                    {
+                        command: this.command,
+                    },
+                ),
+            );
         }
 
         if (!autocompleteMode && this.binding.bindings?.length) {
-            return this.asError(this.intl.formatMessage({
-                id: 'apps.error.parser.execute_non_leaf',
-                defaultMessage: 'You must select a subcommand.',
-            }));
+            return this.asError(
+                this.intl.formatMessage({
+                    id: 'apps.error.parser.execute_non_leaf',
+                    defaultMessage: 'You must select a subcommand.',
+                }),
+            );
         }
 
         if (!this.binding.bindings?.length) {
@@ -272,12 +287,17 @@ export class ParsedCommand {
                 }
                 this.resolvedForm = this.binding?.form;
             } else {
-                return this.asError(this.intl.formatMessage({
-                    id: 'apps.error.parser',
-                    defaultMessage: 'Parsing error: {error}',
-                }, {
-                    error: 'unreachable: invalid binding, neither or both Submit and Form',
-                }));
+                return this.asError(
+                    this.intl.formatMessage(
+                        {
+                            id: 'apps.error.parser',
+                            defaultMessage: 'Parsing error: {error}',
+                        },
+                        {
+                            error: 'unreachable: invalid binding, neither or both Submit and Form',
+                        },
+                    ),
+                );
             }
         }
         return this;
@@ -308,553 +328,607 @@ export class ParsedCommand {
             }
 
             switch (this.state) {
-            case ParseState.StartParameter: {
-                switch (c) {
-                case '':
-                    return this;
-                case '-': {
-                    // Named parameter (aka Flag). Flag1 consumes the optional second '-'.
-                    this.state = ParseState.Flag1;
-                    this.i++;
+                case ParseState.StartParameter: {
+                    switch (c) {
+                        case '':
+                            return this;
+                        case '-': {
+                            // Named parameter (aka Flag). Flag1 consumes the optional second '-'.
+                            this.state = ParseState.Flag1;
+                            this.i++;
+                            break;
+                        }
+                        case '—': {
+                            // Em dash, introduced when two '-' are set in iOS. Will be considered as such.
+                            this.state = ParseState.Flag;
+                            this.i++;
+                            this.incomplete = '';
+                            this.incompleteStart = this.i;
+                            flagEqualsUsed = false;
+                            break;
+                        }
+                        default: {
+                            // Positional parameter.
+                            this.position++;
+                            let field = fields.find((f: AppField) => f.position === this.position);
+                            if (!field) {
+                                field = fields.find((f) => f.position === -1 && f.type === AppFieldTypes.TEXT);
+                                if (!field || this.values[field.name]) {
+                                    return this.asError(
+                                        this.intl.formatMessage({
+                                            id: 'apps.error.parser.no_argument_pos_x',
+                                            defaultMessage: 'Unable to identify argument.',
+                                        }),
+                                    );
+                                }
+                                this.incompleteStart = this.i;
+                                this.incomplete = '';
+                                this.field = field;
+                                this.state = ParseState.Rest;
+                                break;
+                            }
+                            this.field = field;
+                            this.state = ParseState.StartValue;
+                            break;
+                        }
+                    }
                     break;
                 }
-                case '—': {
-                    // Em dash, introduced when two '-' are set in iOS. Will be considered as such.
-                    this.state = ParseState.Flag;
+
+                case ParseState.Rest: {
+                    if (!this.field) {
+                        return this.asError(
+                            this.intl.formatMessage({
+                                id: 'apps.error.parser.missing_field_value',
+                                defaultMessage: 'Field value is missing.',
+                            }),
+                        );
+                    }
+
+                    if (autocompleteMode && c === '') {
+                        return this;
+                    }
+
+                    if (c === '') {
+                        this.values[this.field.name] = this.incomplete;
+                        return this;
+                    }
+
                     this.i++;
+                    this.incomplete += c;
+                    break;
+                }
+
+                case ParseState.ParameterSeparator: {
+                    this.incompleteStart = this.i;
+                    switch (c) {
+                        case '':
+                            this.state = ParseState.StartParameter;
+                            return this;
+                        case ' ':
+                        case '\t': {
+                            this.i++;
+                            break;
+                        }
+                        default:
+                            this.state = ParseState.StartParameter;
+                            break;
+                    }
+                    break;
+                }
+
+                case ParseState.Flag1: {
+                    // consume the optional second '-'
+                    if (c === '-') {
+                        this.i++;
+                    }
+                    this.state = ParseState.Flag;
                     this.incomplete = '';
                     this.incompleteStart = this.i;
                     flagEqualsUsed = false;
                     break;
                 }
-                default: {
-                    // Positional parameter.
-                    this.position++;
-                    let field = fields.find((f: AppField) => f.position === this.position);
-                    if (!field) {
-                        field = fields.find((f) => f.position === -1 && f.type === AppFieldTypes.TEXT);
-                        if (!field || this.values[field.name]) {
-                            return this.asError(this.intl.formatMessage({
-                                id: 'apps.error.parser.no_argument_pos_x',
-                                defaultMessage: 'Unable to identify argument.',
-                            }));
-                        }
-                        this.incompleteStart = this.i;
-                        this.incomplete = '';
-                        this.field = field;
-                        this.state = ParseState.Rest;
-                        break;
-                    }
-                    this.field = field;
-                    this.state = ParseState.StartValue;
-                    break;
-                }
-                }
-                break;
-            }
 
-            case ParseState.Rest: {
-                if (!this.field) {
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.missing_field_value',
-                        defaultMessage: 'Field value is missing.',
-                    }));
-                }
-
-                if (autocompleteMode && c === '') {
-                    return this;
-                }
-
-                if (c === '') {
-                    this.values[this.field.name] = this.incomplete;
-                    return this;
-                }
-
-                this.i++;
-                this.incomplete += c;
-                break;
-            }
-
-            case ParseState.ParameterSeparator: {
-                this.incompleteStart = this.i;
-                switch (c) {
-                case '':
-                    this.state = ParseState.StartParameter;
-                    return this;
-                case ' ':
-                case '\t': {
-                    this.i++;
-                    break;
-                }
-                default:
-                    this.state = ParseState.StartParameter;
-                    break;
-                }
-                break;
-            }
-
-            case ParseState.Flag1: {
-                // consume the optional second '-'
-                if (c === '-') {
-                    this.i++;
-                }
-                this.state = ParseState.Flag;
-                this.incomplete = '';
-                this.incompleteStart = this.i;
-                flagEqualsUsed = false;
-                break;
-            }
-
-            case ParseState.Flag: {
-                if (c === '' && autocompleteMode) {
-                    return this;
-                }
-
-                switch (c) {
-                case '':
-                case ' ':
-                case '\t':
-                case '=': {
-                    const field = fields.find((f) => f.label?.toLowerCase() === this.incomplete.toLowerCase());
-                    if (!field) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.unexpected_flag',
-                            defaultMessage: 'Command does not accept flag `{flagName}`.',
-                        }, {
-                            flagName: this.incomplete,
-                        }));
-                    }
-                    this.state = ParseState.FlagValueSeparator;
-                    this.field = field;
-                    this.incomplete = '';
-                    break;
-                }
-                default: {
-                    this.incomplete += c;
-                    this.i++;
-                    break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.FlagValueSeparator: {
-                this.incompleteStart = this.i;
-                switch (c) {
-                case '': {
-                    if (autocompleteMode) {
+                case ParseState.Flag: {
+                    if (c === '' && autocompleteMode) {
                         return this;
                     }
-                    this.state = ParseState.StartValue;
-                    break;
-                }
-                case ' ':
-                case '\t': {
-                    this.i++;
-                    break;
-                }
-                case '=': {
-                    if (flagEqualsUsed) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.multiple_equal',
-                            defaultMessage: 'Multiple `=` signs are not allowed.',
-                        }));
-                    }
-                    flagEqualsUsed = true;
-                    this.i++;
-                    break;
-                }
-                default: {
-                    this.state = ParseState.StartValue;
-                }
-                }
-                break;
-            }
 
-            case ParseState.StartValue: {
-                this.incomplete = '';
-                this.incompleteStart = this.i;
-                switch (c) {
-                case '"': {
-                    this.state = ParseState.QuotedValue;
-                    this.i++;
-                    break;
-                }
-                case '`': {
-                    this.state = ParseState.TickValue;
-                    this.i++;
-                    break;
-                }
-                case ' ':
-                case '\t':
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.unexpected_whitespace',
-                        defaultMessage: 'Unreachable: Unexpected whitespace.',
-                    }));
-                case '[':
-                    if (!this.field?.multiselect) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.unexpected_squared_bracket',
-                            defaultMessage: 'Unexpected list opening.',
-                        }));
-                    }
-                    this.state = ParseState.MultiselectStart;
-                    this.i++;
-                    break;
-                default: {
-                    this.state = ParseState.NonspaceValue;
-                    break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.NonspaceValue: {
-                switch (c) {
-                case '':
-                case ' ':
-                case '\t': {
-                    this.state = ParseState.EndValue;
-                    break;
-                }
-                default: {
-                    this.incomplete += c;
-                    this.i++;
-                    break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.QuotedValue: {
-                switch (c) {
-                case '': {
-                    if (!autocompleteMode) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.missing_quote',
-                            defaultMessage: 'Matching double quote expected before end of input.',
-                        }));
-                    }
-                    return this;
-                }
-                case '"': {
-                    if (this.incompleteStart === this.i - 1) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.empty_value',
-                            defaultMessage: 'Empty values are not allowed',
-                        }));
-                    }
-                    this.i++;
-                    this.state = ParseState.EndQuotedValue;
-                    break;
-                }
-                case '\\': {
-                    escaped = true;
-                    this.i++;
-                    break;
-                }
-                default: {
-                    this.incomplete += c;
-                    this.i++;
-                    if (escaped) {
-                        //TODO: handle \n, \t, other escaped chars
-                        escaped = false;
+                    switch (c) {
+                        case '':
+                        case ' ':
+                        case '\t':
+                        case '=': {
+                            const field = fields.find((f) => f.label?.toLowerCase() === this.incomplete.toLowerCase());
+                            if (!field) {
+                                return this.asError(
+                                    this.intl.formatMessage(
+                                        {
+                                            id: 'apps.error.parser.unexpected_flag',
+                                            defaultMessage: 'Command does not accept flag `{flagName}`.',
+                                        },
+                                        {
+                                            flagName: this.incomplete,
+                                        },
+                                    ),
+                                );
+                            }
+                            this.state = ParseState.FlagValueSeparator;
+                            this.field = field;
+                            this.incomplete = '';
+                            break;
+                        }
+                        default: {
+                            this.incomplete += c;
+                            this.i++;
+                            break;
+                        }
                     }
                     break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.TickValue: {
-                switch (c) {
-                case '': {
-                    if (!autocompleteMode) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.missing_tick',
-                            defaultMessage: 'Matching tick quote expected before end of input.',
-                        }));
-                    }
-                    return this;
-                }
-                case '`': {
-                    if (this.incompleteStart === this.i - 1) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.empty_value',
-                            defaultMessage: 'Empty values are not allowed',
-                        }));
-                    }
-                    this.i++;
-                    this.state = ParseState.EndTickedValue;
-                    break;
-                }
-                default: {
-                    this.incomplete += c;
-                    this.i++;
-                    break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.EndTickedValue:
-            case ParseState.EndQuotedValue:
-            case ParseState.EndValue: {
-                if (!this.field) {
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.missing_field_value',
-                        defaultMessage: 'Field value is missing.',
-                    }));
                 }
 
-                // special handling for optional BOOL values ('--boolflag true'
-                // vs '--boolflag next-positional' vs '--boolflag
-                // --next-flag...')
-                if (this.field.type === AppFieldTypes.BOOL &&
-                    ((autocompleteMode && !'true'.startsWith(this.incomplete) && !'false'.startsWith(this.incomplete)) ||
-                    (!autocompleteMode && this.incomplete !== 'true' && this.incomplete !== 'false'))) {
-                    // reset back where the value started, and treat as a new parameter
-                    this.i = this.incompleteStart;
-                    this.values[this.field.name] = 'true';
-                    this.state = ParseState.StartParameter;
-                } else {
+                case ParseState.FlagValueSeparator: {
+                    this.incompleteStart = this.i;
+                    switch (c) {
+                        case '': {
+                            if (autocompleteMode) {
+                                return this;
+                            }
+                            this.state = ParseState.StartValue;
+                            break;
+                        }
+                        case ' ':
+                        case '\t': {
+                            this.i++;
+                            break;
+                        }
+                        case '=': {
+                            if (flagEqualsUsed) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.multiple_equal',
+                                        defaultMessage: 'Multiple `=` signs are not allowed.',
+                                    }),
+                                );
+                            }
+                            flagEqualsUsed = true;
+                            this.i++;
+                            break;
+                        }
+                        default: {
+                            this.state = ParseState.StartValue;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.StartValue: {
+                    this.incomplete = '';
+                    this.incompleteStart = this.i;
+                    switch (c) {
+                        case '"': {
+                            this.state = ParseState.QuotedValue;
+                            this.i++;
+                            break;
+                        }
+                        case '`': {
+                            this.state = ParseState.TickValue;
+                            this.i++;
+                            break;
+                        }
+                        case ' ':
+                        case '\t':
+                            return this.asError(
+                                this.intl.formatMessage({
+                                    id: 'apps.error.parser.unexpected_whitespace',
+                                    defaultMessage: 'Unreachable: Unexpected whitespace.',
+                                }),
+                            );
+                        case '[':
+                            if (!this.field?.multiselect) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.unexpected_squared_bracket',
+                                        defaultMessage: 'Unexpected list opening.',
+                                    }),
+                                );
+                            }
+                            this.state = ParseState.MultiselectStart;
+                            this.i++;
+                            break;
+                        default: {
+                            this.state = ParseState.NonspaceValue;
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.NonspaceValue: {
+                    switch (c) {
+                        case '':
+                        case ' ':
+                        case '\t': {
+                            this.state = ParseState.EndValue;
+                            break;
+                        }
+                        default: {
+                            this.incomplete += c;
+                            this.i++;
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.QuotedValue: {
+                    switch (c) {
+                        case '': {
+                            if (!autocompleteMode) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.missing_quote',
+                                        defaultMessage: 'Matching double quote expected before end of input.',
+                                    }),
+                                );
+                            }
+                            return this;
+                        }
+                        case '"': {
+                            if (this.incompleteStart === this.i - 1) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.empty_value',
+                                        defaultMessage: 'Empty values are not allowed',
+                                    }),
+                                );
+                            }
+                            this.i++;
+                            this.state = ParseState.EndQuotedValue;
+                            break;
+                        }
+                        case '\\': {
+                            escaped = true;
+                            this.i++;
+                            break;
+                        }
+                        default: {
+                            this.incomplete += c;
+                            this.i++;
+                            if (escaped) {
+                                //TODO: handle \n, \t, other escaped chars
+                                escaped = false;
+                            }
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.TickValue: {
+                    switch (c) {
+                        case '': {
+                            if (!autocompleteMode) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.missing_tick',
+                                        defaultMessage: 'Matching tick quote expected before end of input.',
+                                    }),
+                                );
+                            }
+                            return this;
+                        }
+                        case '`': {
+                            if (this.incompleteStart === this.i - 1) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.empty_value',
+                                        defaultMessage: 'Empty values are not allowed',
+                                    }),
+                                );
+                            }
+                            this.i++;
+                            this.state = ParseState.EndTickedValue;
+                            break;
+                        }
+                        default: {
+                            this.incomplete += c;
+                            this.i++;
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.EndTickedValue:
+                case ParseState.EndQuotedValue:
+                case ParseState.EndValue: {
+                    if (!this.field) {
+                        return this.asError(
+                            this.intl.formatMessage({
+                                id: 'apps.error.parser.missing_field_value',
+                                defaultMessage: 'Field value is missing.',
+                            }),
+                        );
+                    }
+
+                    // special handling for optional BOOL values ('--boolflag true'
+                    // vs '--boolflag next-positional' vs '--boolflag
+                    // --next-flag...')
+                    if (
+                        this.field.type === AppFieldTypes.BOOL &&
+                        ((autocompleteMode && !'true'.startsWith(this.incomplete) && !'false'.startsWith(this.incomplete)) ||
+                            (!autocompleteMode && this.incomplete !== 'true' && this.incomplete !== 'false'))
+                    ) {
+                        // reset back where the value started, and treat as a new parameter
+                        this.i = this.incompleteStart;
+                        this.values[this.field.name] = 'true';
+                        this.state = ParseState.StartParameter;
+                    } else {
+                        if (autocompleteMode && c === '') {
+                            return this;
+                        }
+                        this.values[this.field.name] = this.incomplete;
+                        this.incomplete = '';
+                        this.incompleteStart = this.i;
+                        if (c === '') {
+                            return this;
+                        }
+                        this.state = ParseState.ParameterSeparator;
+                    }
+                    break;
+                }
+
+                case ParseState.MultiselectStart:
+                    if (!this.field) {
+                        return this.asError(
+                            this.intl.formatMessage({
+                                id: 'apps.error.parser.missing_field_value',
+                                defaultMessage: 'Field value is missing.',
+                            }),
+                        );
+                    }
+
+                    this.values![this.field.name] = [];
+                    switch (c) {
+                        case ' ':
+                        case '\t':
+                            this.i++;
+                            break;
+                        case ']':
+                            this.i++;
+                            this.state = ParseState.ParameterSeparator;
+                            break;
+                        default:
+                            this.state = ParseState.MultiselectStartValue;
+                            break;
+                    }
+                    break;
+
+                case ParseState.MultiselectStartValue:
+                    this.incomplete = '';
+                    this.incompleteStart = this.i;
+                    switch (c) {
+                        case '':
+                            if (!autocompleteMode) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.missing_list_end',
+                                        defaultMessage: 'Expected list closing token.',
+                                    }),
+                                );
+                            }
+                            return this;
+                        case '"': {
+                            this.state = ParseState.MultiselectQuotedValue;
+                            this.i++;
+                            break;
+                        }
+                        case '`': {
+                            this.state = ParseState.MultiselectTickValue;
+                            this.i++;
+                            break;
+                        }
+                        case ' ':
+                        case '\t':
+                            return this.asError(
+                                this.intl.formatMessage({
+                                    id: 'apps.error.parser.unexpected_whitespace',
+                                    defaultMessage: 'Unreachable: Unexpected whitespace.',
+                                }),
+                            );
+                        case ',':
+                            return this.asError(
+                                this.intl.formatMessage({
+                                    id: 'apps.error.parser.unexpected_comma',
+                                    defaultMessage: 'Unexpected comma.',
+                                }),
+                            );
+                        default: {
+                            this.state = ParseState.MultiselectNonspaceValue;
+                            break;
+                        }
+                    }
+                    break;
+
+                case ParseState.MultiselectNonspaceValue: {
+                    switch (c) {
+                        case '':
+                        case ' ':
+                        case '\t':
+                        case ',':
+                        case ']': {
+                            this.state = ParseState.MultiselectEndValue;
+                            break;
+                        }
+                        default: {
+                            this.incomplete += c;
+                            this.i++;
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.MultiselectQuotedValue: {
+                    switch (c) {
+                        case '': {
+                            if (!autocompleteMode) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.missing_quote',
+                                        defaultMessage: 'Matching double quote expected before end of input.',
+                                    }),
+                                );
+                            }
+                            return this;
+                        }
+                        case '"': {
+                            if (this.incompleteStart === this.i - 1) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.empty_value',
+                                        defaultMessage: 'Empty values are not allowed',
+                                    }),
+                                );
+                            }
+                            this.i++;
+                            this.state = ParseState.MultiselectEndQuotedValue;
+                            break;
+                        }
+                        case '\\': {
+                            escaped = true;
+                            this.i++;
+                            break;
+                        }
+                        default: {
+                            this.incomplete += c;
+                            this.i++;
+                            if (escaped) {
+                                //TODO: handle \n, \t, other escaped chars
+                                escaped = false;
+                            }
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.MultiselectTickValue: {
+                    switch (c) {
+                        case '': {
+                            if (!autocompleteMode) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.missing_tick',
+                                        defaultMessage: 'Matching tick quote expected before end of input.',
+                                    }),
+                                );
+                            }
+                            return this;
+                        }
+                        case '`': {
+                            if (this.incompleteStart === this.i - 1) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.empty_value',
+                                        defaultMessage: 'Empty values are not allowed',
+                                    }),
+                                );
+                            }
+                            this.i++;
+                            this.state = ParseState.MultiselectEndTickedValue;
+                            break;
+                        }
+                        default: {
+                            this.incomplete += c;
+                            this.i++;
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case ParseState.MultiselectEndTickedValue:
+                case ParseState.MultiselectEndQuotedValue:
+                case ParseState.MultiselectEndValue: {
+                    if (!this.field) {
+                        return this.asError(
+                            this.intl.formatMessage({
+                                id: 'apps.error.parser.missing_field_value',
+                                defaultMessage: 'Field value is missing.',
+                            }),
+                        );
+                    }
+
                     if (autocompleteMode && c === '') {
                         return this;
                     }
-                    this.values[this.field.name] = this.incomplete;
+                    (this.values![this.field.name] as string[]).push(this.incomplete);
                     this.incomplete = '';
                     this.incompleteStart = this.i;
                     if (c === '') {
                         return this;
                     }
-                    this.state = ParseState.ParameterSeparator;
-                }
-                break;
-            }
-
-            case ParseState.MultiselectStart:
-                if (!this.field) {
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.missing_field_value',
-                        defaultMessage: 'Field value is missing.',
-                    }));
-                }
-
-                this.values![this.field.name] = [];
-                switch (c) {
-                case ' ':
-                case '\t':
-                    this.i++;
+                    this.state = ParseState.MultiselectValueSeparator;
                     break;
-                case ']':
-                    this.i++;
-                    this.state = ParseState.ParameterSeparator;
+                }
+
+                case ParseState.MultiselectValueSeparator:
+                    switch (c) {
+                        case '':
+                            if (!autocompleteMode) {
+                                return this.asError(
+                                    this.intl.formatMessage({
+                                        id: 'apps.error.parser.missing_list_end',
+                                        defaultMessage: 'Expected list closing token.',
+                                    }),
+                                );
+                            }
+                            return this;
+                        case ']':
+                            this.i++;
+                            this.state = ParseState.ParameterSeparator;
+                            break;
+                        case ' ':
+                        case '\t':
+                            this.i++;
+                            break;
+                        case ',':
+                            this.i++;
+                            this.state = ParseState.MultiselectNextValue;
+                            break;
+                        default:
+                            return this.asError(
+                                this.intl.formatMessage({
+                                    id: 'apps.error.parser.unexpected_character',
+                                    defaultMessage: 'Unexpected character.',
+                                }),
+                            );
+                    }
+                    break;
+                case ParseState.MultiselectNextValue:
+                    switch (c) {
+                        case ' ':
+                        case '\t':
+                            this.i++;
+                            break;
+                        default:
+                            this.state = ParseState.MultiselectStartValue;
+                    }
                     break;
                 default:
-                    this.state = ParseState.MultiselectStartValue;
-                    break;
-                }
-                break;
-
-            case ParseState.MultiselectStartValue:
-                this.incomplete = '';
-                this.incompleteStart = this.i;
-                switch (c) {
-                case '':
-                    if (!autocompleteMode) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.missing_list_end',
-                            defaultMessage: 'Expected list closing token.',
-                        }));
-                    }
-                    return this;
-                case '"': {
-                    this.state = ParseState.MultiselectQuotedValue;
-                    this.i++;
-                    break;
-                }
-                case '`': {
-                    this.state = ParseState.MultiselectTickValue;
-                    this.i++;
-                    break;
-                }
-                case ' ':
-                case '\t':
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.unexpected_whitespace',
-                        defaultMessage: 'Unreachable: Unexpected whitespace.',
-                    }));
-                case ',':
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.unexpected_comma',
-                        defaultMessage: 'Unexpected comma.',
-                    }));
-                default: {
-                    this.state = ParseState.MultiselectNonspaceValue;
-                    break;
-                }
-                }
-                break;
-
-            case ParseState.MultiselectNonspaceValue: {
-                switch (c) {
-                case '':
-                case ' ':
-                case '\t':
-                case ',':
-                case ']': {
-                    this.state = ParseState.MultiselectEndValue;
-                    break;
-                }
-                default: {
-                    this.incomplete += c;
-                    this.i++;
-                    break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.MultiselectQuotedValue: {
-                switch (c) {
-                case '': {
-                    if (!autocompleteMode) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.missing_quote',
-                            defaultMessage: 'Matching double quote expected before end of input.',
-                        }));
-                    }
-                    return this;
-                }
-                case '"': {
-                    if (this.incompleteStart === this.i - 1) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.empty_value',
-                            defaultMessage: 'Empty values are not allowed',
-                        }));
-                    }
-                    this.i++;
-                    this.state = ParseState.MultiselectEndQuotedValue;
-                    break;
-                }
-                case '\\': {
-                    escaped = true;
-                    this.i++;
-                    break;
-                }
-                default: {
-                    this.incomplete += c;
-                    this.i++;
-                    if (escaped) {
-                        //TODO: handle \n, \t, other escaped chars
-                        escaped = false;
-                    }
-                    break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.MultiselectTickValue: {
-                switch (c) {
-                case '': {
-                    if (!autocompleteMode) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.missing_tick',
-                            defaultMessage: 'Matching tick quote expected before end of input.',
-                        }));
-                    }
-                    return this;
-                }
-                case '`': {
-                    if (this.incompleteStart === this.i - 1) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.empty_value',
-                            defaultMessage: 'Empty values are not allowed',
-                        }));
-                    }
-                    this.i++;
-                    this.state = ParseState.MultiselectEndTickedValue;
-                    break;
-                }
-                default: {
-                    this.incomplete += c;
-                    this.i++;
-                    break;
-                }
-                }
-                break;
-            }
-
-            case ParseState.MultiselectEndTickedValue:
-            case ParseState.MultiselectEndQuotedValue:
-            case ParseState.MultiselectEndValue: {
-                if (!this.field) {
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.missing_field_value',
-                        defaultMessage: 'Field value is missing.',
-                    }));
-                }
-
-                if (autocompleteMode && c === '') {
-                    return this;
-                }
-                (this.values![this.field.name] as string[]).push(this.incomplete);
-                this.incomplete = '';
-                this.incompleteStart = this.i;
-                if (c === '') {
-                    return this;
-                }
-                this.state = ParseState.MultiselectValueSeparator;
-                break;
-            }
-
-            case ParseState.MultiselectValueSeparator:
-                switch (c) {
-                case '':
-                    if (!autocompleteMode) {
-                        return this.asError(this.intl.formatMessage({
-                            id: 'apps.error.parser.missing_list_end',
-                            defaultMessage: 'Expected list closing token.',
-                        }));
-                    }
-                    return this;
-                case ']':
-                    this.i++;
-                    this.state = ParseState.ParameterSeparator;
-                    break;
-                case ' ':
-                case '\t':
-                    this.i++;
-                    break;
-                case ',':
-                    this.i++;
-                    this.state = ParseState.MultiselectNextValue;
-                    break;
-                default:
-                    return this.asError(this.intl.formatMessage({
-                        id: 'apps.error.parser.unexpected_character',
-                        defaultMessage: 'Unexpected character.',
-                    }));
-                }
-                break;
-            case ParseState.MultiselectNextValue:
-                switch (c) {
-                case ' ':
-                case '\t':
-                    this.i++;
-                    break;
-                default:
-                    this.state = ParseState.MultiselectStartValue;
-                }
-                break;
-            default:
-                return this.asError(this.intl.formatMessage({
-                    id: 'apps.error.parser.unexpected_state',
-                    defaultMessage: 'Unreachable: Unexpected state in matchBinding: `{state}`.',
-                }, {
-                    state: this.state,
-                }));
+                    return this.asError(
+                        this.intl.formatMessage(
+                            {
+                                id: 'apps.error.parser.unexpected_state',
+                                defaultMessage: 'Unreachable: Unexpected state in matchBinding: `{state}`.',
+                            },
+                            {
+                                state: this.state,
+                            },
+                        ),
+                    );
             }
         }
     };
@@ -881,11 +955,13 @@ export class AppCommandParser {
 
         const commandBindings = this.getCommandBindings();
         if (!commandBindings) {
-            return {creq: null,
+            return {
+                creq: null,
                 errorMessage: this.intl.formatMessage({
                     id: 'apps.error.parser.no_bindings',
                     defaultMessage: 'No command bindings.',
-                })};
+                }),
+            };
         }
 
         parsed = await parsed.matchBinding(commandBindings, false);
@@ -899,13 +975,18 @@ export class AppCommandParser {
         const missing = this.getMissingFields(parsed);
         if (missing.length > 0) {
             const missingStr = missing.map((f) => f.label).join(', ');
-            return {creq: null,
-                errorMessage: this.intl.formatMessage({
-                    id: 'apps.error.command.field_missing',
-                    defaultMessage: 'Required fields missing: `{fieldName}`.',
-                }, {
-                    fieldName: missingStr,
-                })};
+            return {
+                creq: null,
+                errorMessage: this.intl.formatMessage(
+                    {
+                        id: 'apps.error.command.field_missing',
+                        defaultMessage: 'Required fields missing: `{fieldName}`.',
+                    },
+                    {
+                        fieldName: missingStr,
+                    },
+                ),
+            };
         }
 
         const {creq, errorMessage} = await this.composeCallRequest(parsed, parsed.resolvedForm?.submit);
@@ -927,7 +1008,8 @@ export class AppCommandParser {
                 errorMessage: this.intl.formatMessage({
                     id: 'apps.error.parser.no_bindings',
                     defaultMessage: 'No command bindings.',
-                })};
+                }),
+            };
         }
 
         parsed = await parsed.matchBinding(commandBindings, false);
@@ -967,57 +1049,59 @@ export class AppCommandParser {
             return;
         }
 
-        await Promise.all(parsed.resolvedForm?.fields.map(async (f) => {
-            if (!f.value) {
-                return;
-            }
+        await Promise.all(
+            parsed.resolvedForm?.fields.map(async (f) => {
+                if (!f.value) {
+                    return;
+                }
 
-            if (f.readonly || !(f.name in parsed.values)) {
-                switch (f.type) {
-                case AppFieldTypes.TEXT:
-                    parsed.values[f.name] = f.value as string;
-                    break;
-                case AppFieldTypes.BOOL:
-                    parsed.values[f.name] = 'true';
-                    break;
-                case AppFieldTypes.USER: {
-                    const userID = (f.value as AppSelectOption).value;
-                    let user = selectUser(this.store.getState(), userID);
-                    if (!user) {
-                        const dispatchResult = await this.store.dispatch(getUser(userID));
-                        if ('error' in dispatchResult) {
-                            // Silently fail on default value
+                if (f.readonly || !(f.name in parsed.values)) {
+                    switch (f.type) {
+                        case AppFieldTypes.TEXT:
+                            parsed.values[f.name] = f.value as string;
+                            break;
+                        case AppFieldTypes.BOOL:
+                            parsed.values[f.name] = 'true';
+                            break;
+                        case AppFieldTypes.USER: {
+                            const userID = (f.value as AppSelectOption).value;
+                            let user = selectUser(this.store.getState(), userID);
+                            if (!user) {
+                                const dispatchResult = await this.store.dispatch(getUser(userID));
+                                if ('error' in dispatchResult) {
+                                    // Silently fail on default value
+                                    break;
+                                }
+                                user = dispatchResult.data!;
+                            }
+                            parsed.values[f.name] = user.username;
                             break;
                         }
-                        user = dispatchResult.data!;
-                    }
-                    parsed.values[f.name] = user.username;
-                    break;
-                }
-                case AppFieldTypes.CHANNEL: {
-                    const channelID = (f.value as AppSelectOption).label;
-                    let channel = selectChannel(this.store.getState(), channelID);
-                    if (!channel) {
-                        const dispatchResult = await this.store.dispatch(getChannel(channelID));
-                        if ('error' in dispatchResult) {
-                            // Silently fail on default value
+                        case AppFieldTypes.CHANNEL: {
+                            const channelID = (f.value as AppSelectOption).label;
+                            let channel = selectChannel(this.store.getState(), channelID);
+                            if (!channel) {
+                                const dispatchResult = await this.store.dispatch(getChannel(channelID));
+                                if ('error' in dispatchResult) {
+                                    // Silently fail on default value
+                                    break;
+                                }
+                                channel = dispatchResult.data!;
+                            }
+                            parsed.values[f.name] = channel.name;
                             break;
                         }
-                        channel = dispatchResult.data!;
-                    }
-                    parsed.values[f.name] = channel.name;
-                    break;
-                }
-                case AppFieldTypes.STATIC_SELECT:
-                case AppFieldTypes.DYNAMIC_SELECT:
-                    parsed.values[f.name] = (f.value as AppSelectOption).value;
-                    break;
-                case AppFieldTypes.MARKDOWN:
+                        case AppFieldTypes.STATIC_SELECT:
+                        case AppFieldTypes.DYNAMIC_SELECT:
+                            parsed.values[f.name] = (f.value as AppSelectOption).value;
+                            break;
+                        case AppFieldTypes.MARKDOWN:
 
-                    // Do nothing
+                        // Do nothing
+                    }
                 }
-            }
-        }) || []);
+            }) || [],
+        );
     }
 
     // getSuggestionsBase is a synchronous function that returns results for base commands
@@ -1103,14 +1187,14 @@ export class AppCommandParser {
         ];
         const call = parsed.resolvedForm?.submit || parsed.binding?.form?.submit;
         const hasRequired = this.getMissingFields(parsed).length === 0;
-        const hasValue = (parsed.state !== ParseState.EndValue || (parsed.field && parsed.values[parsed.field.name] !== undefined));
+        const hasValue = parsed.state !== ParseState.EndValue || (parsed.field && parsed.values[parsed.field.name] !== undefined);
 
         if (executableStates.includes(parsed.state) && call && hasRequired && hasValue) {
             const execute = getExecuteSuggestion(parsed);
             if (execute) {
                 suggestions = [execute, ...suggestions];
             }
-        } else if (suggestions.length === 0 && (parsed.field?.type !== AppFieldTypes.USER && parsed.field?.type !== AppFieldTypes.CHANNEL)) {
+        } else if (suggestions.length === 0 && parsed.field?.type !== AppFieldTypes.USER && parsed.field?.type !== AppFieldTypes.CHANNEL) {
             suggestions = this.getNoMatchingSuggestion();
         }
 
@@ -1125,46 +1209,54 @@ export class AppCommandParser {
     };
 
     getNoMatchingSuggestion = () => {
-        return [{
-            Complete: '',
-            Suggestion: '',
-            Hint: this.intl.formatMessage({
-                id: 'apps.suggestion.no_suggestion',
-                defaultMessage: 'No matching suggestions.',
-            }),
-            IconData: COMMAND_SUGGESTION_ERROR,
-            Description: '',
-        }];
+        return [
+            {
+                Complete: '',
+                Suggestion: '',
+                Hint: this.intl.formatMessage({
+                    id: 'apps.suggestion.no_suggestion',
+                    defaultMessage: 'No matching suggestions.',
+                }),
+                IconData: COMMAND_SUGGESTION_ERROR,
+                Description: '',
+            },
+        ];
     };
 
     getErrorSuggestion = (parsed: ParsedCommand) => {
-        return [{
-            Complete: '',
-            Suggestion: '',
-            Hint: this.intl.formatMessage({
-                id: 'apps.suggestion.errors.parser_error',
-                defaultMessage: 'Parsing error',
-            }),
-            IconData: COMMAND_SUGGESTION_ERROR,
-            Description: parsed.error,
-        }];
+        return [
+            {
+                Complete: '',
+                Suggestion: '',
+                Hint: this.intl.formatMessage({
+                    id: 'apps.suggestion.errors.parser_error',
+                    defaultMessage: 'Parsing error',
+                }),
+                IconData: COMMAND_SUGGESTION_ERROR,
+                Description: parsed.error,
+            },
+        ];
     };
 
     // composeCallRequest creates the form submission call
     private composeCallRequest = async (parsed: ParsedCommand, call: AppCall | undefined): Promise<{creq: AppCallRequest | null; errorMessage?: string}> => {
         if (!parsed.binding) {
-            return {creq: null,
+            return {
+                creq: null,
                 errorMessage: this.intl.formatMessage({
                     id: 'apps.error.parser.missing_binding',
                     defaultMessage: 'Missing command bindings.',
-                })};
+                }),
+            };
         }
         if (!call) {
-            return {creq: null,
+            return {
+                creq: null,
                 errorMessage: this.intl.formatMessage({
                     id: 'apps.error.parser.missing_submit',
                     defaultMessage: 'No submit call in binding or form.',
-                })};
+                }),
+            };
         }
 
         const values: AppCallValues = parsed.values;
@@ -1183,109 +1275,151 @@ export class AppCommandParser {
         }
 
         const errors: {[key: string]: string} = {};
-        await Promise.all(parsed.resolvedForm.fields.map(async (f) => {
-            if (!values[f.name]) {
-                return;
-            }
-            switch (f.type) {
-            case AppFieldTypes.DYNAMIC_SELECT:
-                if (f.multiselect && Array.isArray(values[f.name])) {
-                    const options: AppSelectOption[] = [];
-                    const commandValues = values[f.name] as string[];
-                    for (const value of commandValues) {
-                        if (options.find((o) => o.value === value)) {
-                            errors[f.name] = this.intl.formatMessage({
-                                id: 'apps.error.command.same_option',
-                                defaultMessage: 'Option repeated for field `{fieldName}`: `{option}`.',
-                            }, {
-                                fieldName: f.name,
-                                option: value,
-                            });
-                        }
-                    }
-                    values[f.name] = options;
-                    break;
-                }
-
-                values[f.name] = {label: values[f.name], value: values[f.name]};
-                break;
-            case AppFieldTypes.STATIC_SELECT: {
-                const getOption = (value: string) => {
-                    return f.options?.find((o) => (o.value === value));
-                };
-
-                const setOptionError = (value: string) => {
-                    errors[f.name] = this.intl.formatMessage({
-                        id: 'apps.error.command.unknown_option',
-                        defaultMessage: 'Unknown option for field `{fieldName}`: `{option}`.',
-                    }, {
-                        fieldName: f.name,
-                        option: value,
-                    });
-                    values[f.name] = undefined;
-                };
-
-                if (f.multiselect && Array.isArray(values[f.name])) {
-                    const options: AppSelectOption[] = [];
-                    const commandValues = values[f.name] as string[];
-                    for (const value of commandValues) {
-                        const option = getOption(value);
-                        if (!option) {
-                            setOptionError(value);
-                            return;
-                        }
-                        if (options.find((o) => o.value === option.value)) {
-                            errors[f.name] = this.intl.formatMessage({
-                                id: 'apps.error.command.same_option',
-                                defaultMessage: 'Option repeated for field `{fieldName}`: `{option}`.',
-                            }, {
-                                fieldName: f.name,
-                                option: value,
-                            });
-                        }
-                        options.push(option);
-                    }
-                    values[f.name] = options;
-                    break;
-                }
-
-                const option = getOption(values[f.name]);
-                if (!option) {
-                    setOptionError(values[f.name]);
+        await Promise.all(
+            parsed.resolvedForm.fields.map(async (f) => {
+                if (!values[f.name]) {
                     return;
                 }
-                values[f.name] = option;
-                break;
-            }
-            case AppFieldTypes.USER: {
-                const getUser = async (userName: string) => {
-                    let user = selectUserByUsername(this.store.getState(), userName);
-                    if (!user) {
-                        const dispatchResult = await this.store.dispatch(getUserByUsername(userName) as any);
-                        if ('error' in dispatchResult) {
-                            return null;
+                switch (f.type) {
+                    case AppFieldTypes.DYNAMIC_SELECT:
+                        if (f.multiselect && Array.isArray(values[f.name])) {
+                            const options: AppSelectOption[] = [];
+                            const commandValues = values[f.name] as string[];
+                            for (const value of commandValues) {
+                                if (options.find((o) => o.value === value)) {
+                                    errors[f.name] = this.intl.formatMessage(
+                                        {
+                                            id: 'apps.error.command.same_option',
+                                            defaultMessage: 'Option repeated for field `{fieldName}`: `{option}`.',
+                                        },
+                                        {
+                                            fieldName: f.name,
+                                            option: value,
+                                        },
+                                    );
+                                }
+                            }
+                            values[f.name] = options;
+                            break;
                         }
-                        user = dispatchResult.data;
+
+                        values[f.name] = {label: values[f.name], value: values[f.name]};
+                        break;
+                    case AppFieldTypes.STATIC_SELECT: {
+                        const getOption = (value: string) => {
+                            return f.options?.find((o) => o.value === value);
+                        };
+
+                        const setOptionError = (value: string) => {
+                            errors[f.name] = this.intl.formatMessage(
+                                {
+                                    id: 'apps.error.command.unknown_option',
+                                    defaultMessage: 'Unknown option for field `{fieldName}`: `{option}`.',
+                                },
+                                {
+                                    fieldName: f.name,
+                                    option: value,
+                                },
+                            );
+                            values[f.name] = undefined;
+                        };
+
+                        if (f.multiselect && Array.isArray(values[f.name])) {
+                            const options: AppSelectOption[] = [];
+                            const commandValues = values[f.name] as string[];
+                            for (const value of commandValues) {
+                                const option = getOption(value);
+                                if (!option) {
+                                    setOptionError(value);
+                                    return;
+                                }
+                                if (options.find((o) => o.value === option.value)) {
+                                    errors[f.name] = this.intl.formatMessage(
+                                        {
+                                            id: 'apps.error.command.same_option',
+                                            defaultMessage: 'Option repeated for field `{fieldName}`: `{option}`.',
+                                        },
+                                        {
+                                            fieldName: f.name,
+                                            option: value,
+                                        },
+                                    );
+                                }
+                                options.push(option);
+                            }
+                            values[f.name] = options;
+                            break;
+                        }
+
+                        const option = getOption(values[f.name]);
+                        if (!option) {
+                            setOptionError(values[f.name]);
+                            return;
+                        }
+                        values[f.name] = option;
+                        break;
                     }
-                    return user;
-                };
+                    case AppFieldTypes.USER: {
+                        const getUser = async (userName: string) => {
+                            let user = selectUserByUsername(this.store.getState(), userName);
+                            if (!user) {
+                                const dispatchResult = await this.store.dispatch(getUserByUsername(userName) as any);
+                                if ('error' in dispatchResult) {
+                                    return null;
+                                }
+                                user = dispatchResult.data;
+                            }
+                            return user;
+                        };
 
-                const setUserError = (username: string) => {
-                    errors[f.name] = this.intl.formatMessage({
-                        id: 'apps.error.command.unknown_user',
-                        defaultMessage: 'Unknown user for field `{fieldName}`: `{option}`.',
-                    }, {
-                        fieldName: f.name,
-                        option: username,
-                    });
-                };
+                        const setUserError = (username: string) => {
+                            errors[f.name] = this.intl.formatMessage(
+                                {
+                                    id: 'apps.error.command.unknown_user',
+                                    defaultMessage: 'Unknown user for field `{fieldName}`: `{option}`.',
+                                },
+                                {
+                                    fieldName: f.name,
+                                    option: username,
+                                },
+                            );
+                        };
 
-                if (f.multiselect && Array.isArray(values[f.name])) {
-                    const options: AppSelectOption[] = [];
-                    const commandValues = values[f.name] as string[];
-                    /* eslint-disable no-await-in-loop */
-                    for (const value of commandValues) {
-                        let userName = value;
+                        if (f.multiselect && Array.isArray(values[f.name])) {
+                            const options: AppSelectOption[] = [];
+                            const commandValues = values[f.name] as string[];
+                            /* eslint-disable no-await-in-loop */
+                            for (const value of commandValues) {
+                                let userName = value;
+                                if (userName[0] === '@') {
+                                    userName = userName.substr(1);
+                                }
+                                const user = await getUser(userName);
+                                if (!user) {
+                                    setUserError(userName);
+                                    return;
+                                }
+
+                                if (options.find((o) => o.value === user?.id)) {
+                                    errors[f.name] = this.intl.formatMessage(
+                                        {
+                                            id: 'apps.error.command.same_user',
+                                            defaultMessage: 'User repeated for field `{fieldName}`: `{option}`.',
+                                        },
+                                        {
+                                            fieldName: f.name,
+                                            option: userName,
+                                        },
+                                    );
+                                }
+                                options.push({label: user.username, value: user.id});
+                            }
+                            /* eslint-enable no-await-in-loop */
+                            values[f.name] = options;
+                            break;
+                        }
+
+                        let userName = values[f.name] as string;
                         if (userName[0] === '@') {
                             userName = userName.substr(1);
                         }
@@ -1294,68 +1428,75 @@ export class AppCommandParser {
                             setUserError(userName);
                             return;
                         }
-
-                        if (options.find((o) => o.value === user?.id)) {
-                            errors[f.name] = this.intl.formatMessage({
-                                id: 'apps.error.command.same_user',
-                                defaultMessage: 'User repeated for field `{fieldName}`: `{option}`.',
-                            }, {
-                                fieldName: f.name,
-                                option: userName,
-                            });
-                        }
-                        options.push({label: user.username, value: user.id});
+                        values[f.name] = {label: user.username, value: user.id};
+                        break;
                     }
-                    /* eslint-enable no-await-in-loop */
-                    values[f.name] = options;
-                    break;
-                }
+                    case AppFieldTypes.CHANNEL: {
+                        const getChannel = async (channelName: string) => {
+                            let channel = selectChannelByName(this.store.getState(), channelName);
+                            if (!channel) {
+                                const team = getCurrentTeam(this.store.getState());
+                                if (!team) {
+                                    return null;
+                                }
+                                const dispatchResult = await this.store.dispatch(getChannelByNameAndTeamName(team.name, channelName) as any);
+                                if ('error' in dispatchResult) {
+                                    return null;
+                                }
+                                channel = dispatchResult.data;
+                            }
+                            return channel;
+                        };
 
-                let userName = values[f.name] as string;
-                if (userName[0] === '@') {
-                    userName = userName.substr(1);
-                }
-                const user = await getUser(userName);
-                if (!user) {
-                    setUserError(userName);
-                    return;
-                }
-                values[f.name] = {label: user.username, value: user.id};
-                break;
-            }
-            case AppFieldTypes.CHANNEL: {
-                const getChannel = async (channelName: string) => {
-                    let channel = selectChannelByName(this.store.getState(), channelName);
-                    if (!channel) {
-                        const team = getCurrentTeam(this.store.getState());
-                        if (!team) {
-                            return null;
+                        const setChannelError = (channelName: string) => {
+                            errors[f.name] = this.intl.formatMessage(
+                                {
+                                    id: 'apps.error.command.unknown_channel',
+                                    defaultMessage: 'Unknown channel for field `{fieldName}`: `{option}`.',
+                                },
+                                {
+                                    fieldName: f.name,
+                                    option: channelName,
+                                },
+                            );
+                        };
+
+                        if (f.multiselect && Array.isArray(values[f.name])) {
+                            const options: AppSelectOption[] = [];
+                            const commandValues = values[f.name] as string[];
+                            /* eslint-disable no-await-in-loop */
+                            for (const value of commandValues) {
+                                let channelName = value;
+                                if (channelName[0] === '~') {
+                                    channelName = channelName.substr(1);
+                                }
+                                const channel = await getChannel(channelName);
+                                if (!channel) {
+                                    setChannelError(channelName);
+                                    return;
+                                }
+
+                                if (options.find((o) => o.value === channel?.id)) {
+                                    errors[f.name] = this.intl.formatMessage(
+                                        {
+                                            id: 'apps.error.command.same_channel',
+                                            defaultMessage: 'Channel repeated for field `{fieldName}`: `{option}`.',
+                                        },
+                                        {
+                                            fieldName: f.name,
+                                            option: channelName,
+                                        },
+                                    );
+                                }
+
+                                options.push({label: channel?.display_name, value: channel?.id});
+                            }
+                            /* eslint-enable no-await-in-loop */
+                            values[f.name] = options;
+                            break;
                         }
-                        const dispatchResult = await this.store.dispatch(getChannelByNameAndTeamName(team.name, channelName) as any);
-                        if ('error' in dispatchResult) {
-                            return null;
-                        }
-                        channel = dispatchResult.data;
-                    }
-                    return channel;
-                };
 
-                const setChannelError = (channelName: string) => {
-                    errors[f.name] = this.intl.formatMessage({
-                        id: 'apps.error.command.unknown_channel',
-                        defaultMessage: 'Unknown channel for field `{fieldName}`: `{option}`.',
-                    }, {
-                        fieldName: f.name,
-                        option: channelName,
-                    });
-                };
-
-                if (f.multiselect && Array.isArray(values[f.name])) {
-                    const options: AppSelectOption[] = [];
-                    const commandValues = values[f.name] as string[];
-                    /* eslint-disable no-await-in-loop */
-                    for (const value of commandValues) {
-                        let channelName = value;
+                        let channelName = values[f.name] as string;
                         if (channelName[0] === '~') {
                             channelName = channelName.substr(1);
                         }
@@ -1364,46 +1505,20 @@ export class AppCommandParser {
                             setChannelError(channelName);
                             return;
                         }
-
-                        if (options.find((o) => o.value === channel?.id)) {
-                            errors[f.name] = this.intl.formatMessage({
-                                id: 'apps.error.command.same_channel',
-                                defaultMessage: 'Channel repeated for field `{fieldName}`: `{option}`.',
-                            }, {
-                                fieldName: f.name,
-                                option: channelName,
-                            });
-                        }
-
-                        options.push({label: channel?.display_name, value: channel?.id});
+                        values[f.name] = {label: channel?.display_name, value: channel?.id};
+                        break;
                     }
-                    /* eslint-enable no-await-in-loop */
-                    values[f.name] = options;
-                    break;
+                    case AppFieldTypes.BOOL: {
+                        const strValue = values[f.name] as string;
+                        if (strValue.toLowerCase() === 'true') {
+                            values[f.name] = true;
+                        } else {
+                            values[f.name] = false;
+                        }
+                    }
                 }
-
-                let channelName = values[f.name] as string;
-                if (channelName[0] === '~') {
-                    channelName = channelName.substr(1);
-                }
-                const channel = await getChannel(channelName);
-                if (!channel) {
-                    setChannelError(channelName);
-                    return;
-                }
-                values[f.name] = {label: channel?.display_name, value: channel?.id};
-                break;
-            }
-            case AppFieldTypes.BOOL: {
-                const strValue = values[f.name] as string;
-                if (strValue.toLowerCase() === 'true') {
-                    values[f.name] = true;
-                } else {
-                    values[f.name] = false;
-                }
-            }
-            }
-        }));
+            }),
+        );
 
         if (Object.keys(errors).length === 0) {
             return {};
@@ -1418,9 +1533,7 @@ export class AppCommandParser {
 
     // decorateSuggestionComplete applies the necessary modifications for a suggestion to be processed
     private decorateSuggestionComplete = (parsed: ParsedCommand, choice: AutocompleteSuggestion): AutocompleteSuggestion => {
-        if (choice.Complete && (
-            choice.Complete.endsWith(EXECUTE_CURRENT_COMMAND_ITEM_ID) ||
-            choice.Complete.endsWith(OPEN_COMMAND_IN_MODAL_ITEM_ID))) {
+        if (choice.Complete && (choice.Complete.endsWith(EXECUTE_CURRENT_COMMAND_ITEM_ID) || choice.Complete.endsWith(OPEN_COMMAND_IN_MODAL_ITEM_ID))) {
             return choice as AutocompleteSuggestion;
         }
 
@@ -1505,41 +1618,57 @@ export class AppCommandParser {
     // fetchSubmittableForm unconditionaly retrieves the form for the given binding (subcommand)
     private fetchSubmittableForm = async (source: AppCall, context: AppContext): Promise<{form?: AppForm; error?: string} | undefined> => {
         const payload = createCallRequest(source, context);
-        const res = await this.store.dispatch(doAppFetchForm(payload, this.intl)) as DoAppCallResult;
+        const res = (await this.store.dispatch(doAppFetchForm(payload, this.intl))) as DoAppCallResult;
         if (res.error) {
             const errorResponse = res.error;
-            return {error: errorResponse.text || this.intl.formatMessage({
-                id: 'apps.error.unknown',
-                defaultMessage: 'Unknown error occurred.',
-            })};
+            return {
+                error:
+                    errorResponse.text ||
+                    this.intl.formatMessage({
+                        id: 'apps.error.unknown',
+                        defaultMessage: 'Unknown error occurred.',
+                    }),
+            };
         }
 
         const callResponse = res.data!;
         switch (callResponse.type) {
-        case AppCallResponseTypes.FORM:
-            break;
-        case AppCallResponseTypes.NAVIGATE:
-        case AppCallResponseTypes.OK:
-            return {error: this.intl.formatMessage({
-                id: 'apps.error.responses.unexpected_type',
-                defaultMessage: 'App response type was not expected. Response type: {type}',
-            }, {
-                type: callResponse.type,
-            })};
-        default:
-            return {error: this.intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResponse.type,
-            })};
+            case AppCallResponseTypes.FORM:
+                break;
+            case AppCallResponseTypes.NAVIGATE:
+            case AppCallResponseTypes.OK:
+                return {
+                    error: this.intl.formatMessage(
+                        {
+                            id: 'apps.error.responses.unexpected_type',
+                            defaultMessage: 'App response type was not expected. Response type: {type}',
+                        },
+                        {
+                            type: callResponse.type,
+                        },
+                    ),
+                };
+            default:
+                return {
+                    error: this.intl.formatMessage(
+                        {
+                            id: 'apps.error.responses.unknown_type',
+                            defaultMessage: 'App response type not supported. Response type: {type}.',
+                        },
+                        {
+                            type: callResponse.type,
+                        },
+                    ),
+                };
         }
 
         if (!callResponse.form?.submit) {
-            return {error: this.intl.formatMessage({
-                id: 'apps.error.parser.missing_submit',
-                defaultMessage: 'No submit call in binding or form.',
-            })};
+            return {
+                error: this.intl.formatMessage({
+                    id: 'apps.error.parser.missing_submit',
+                    defaultMessage: 'No submit call in binding or form.',
+                }),
+            };
         }
 
         return {form: callResponse.form};
@@ -1554,10 +1683,12 @@ export class AppCommandParser {
         }
 
         if (!binding.form?.source) {
-            return {error: this.intl.formatMessage({
-                id: 'apps.error.parser.missing_source',
-                defaultMessage: 'Form has neither submit nor source.',
-            })};
+            return {
+                error: this.intl.formatMessage({
+                    id: 'apps.error.parser.missing_source',
+                    defaultMessage: 'Form has neither submit nor source.',
+                }),
+            };
         }
         const context = this.getAppContext(binding);
         const fetched = await this.fetchSubmittableForm(binding.form.source, context);
@@ -1601,53 +1732,53 @@ export class AppCommandParser {
     // getParameterSuggestions computes suggestions for positional argument values, flag names, and flag argument values
     private getParameterSuggestions = async (parsed: ParsedCommand): Promise<ExtendedAutocompleteSuggestion[]> => {
         switch (parsed.state) {
-        case ParseState.StartParameter: {
-            // see if there's a matching positional field
-            const positional = parsed.resolvedForm?.fields?.find((f: AppField) => f.position === parsed.position + 1);
-            if (positional) {
-                parsed.field = positional;
+            case ParseState.StartParameter: {
+                // see if there's a matching positional field
+                const positional = parsed.resolvedForm?.fields?.find((f: AppField) => f.position === parsed.position + 1);
+                if (positional) {
+                    parsed.field = positional;
+                    return this.getValueSuggestions(parsed);
+                }
+                return this.getFlagNameSuggestions(parsed);
+            }
+
+            case ParseState.Flag:
+                return this.getFlagNameSuggestions(parsed);
+
+            case ParseState.FlagValueSeparator: {
+                const suggestions = await this.getValueSuggestions(parsed);
+                if (parsed.field?.multiselect) {
+                    suggestions.unshift({
+                        Complete: '[',
+                        Suggestion: '[',
+                        Description: 'Start building a list',
+                        Hint: '',
+                        IconData: '',
+                    });
+                }
+                return suggestions;
+            }
+            case ParseState.EndValue:
+            case ParseState.NonspaceValue:
+            case ParseState.MultiselectNextValue:
+            case ParseState.MultiselectStart:
+            case ParseState.MultiselectNonspaceValue:
+            case ParseState.MultiselectEndValue:
+            case ParseState.MultiselectStartValue:
+                return this.getValueSuggestions(parsed);
+            case ParseState.EndQuotedValue:
+            case ParseState.QuotedValue:
+            case ParseState.MultiselectQuotedValue:
+                return this.getValueSuggestions(parsed, '"');
+            case ParseState.EndTickedValue:
+            case ParseState.TickValue:
+            case ParseState.MultiselectTickValue:
+                return this.getValueSuggestions(parsed, '`');
+            case ParseState.MultiselectValueSeparator:
+                return this.getMultiselectValueSeparatorSuggestion();
+            case ParseState.Rest: {
                 return this.getValueSuggestions(parsed);
             }
-            return this.getFlagNameSuggestions(parsed);
-        }
-
-        case ParseState.Flag:
-            return this.getFlagNameSuggestions(parsed);
-
-        case ParseState.FlagValueSeparator: {
-            const suggestions = await this.getValueSuggestions(parsed);
-            if (parsed.field?.multiselect) {
-                suggestions.unshift({
-                    Complete: '[',
-                    Suggestion: '[',
-                    Description: 'Start building a list',
-                    Hint: '',
-                    IconData: '',
-                });
-            }
-            return suggestions;
-        }
-        case ParseState.EndValue:
-        case ParseState.NonspaceValue:
-        case ParseState.MultiselectNextValue:
-        case ParseState.MultiselectStart:
-        case ParseState.MultiselectNonspaceValue:
-        case ParseState.MultiselectEndValue:
-        case ParseState.MultiselectStartValue:
-            return this.getValueSuggestions(parsed);
-        case ParseState.EndQuotedValue:
-        case ParseState.QuotedValue:
-        case ParseState.MultiselectQuotedValue:
-            return this.getValueSuggestions(parsed, '"');
-        case ParseState.EndTickedValue:
-        case ParseState.TickValue:
-        case ParseState.MultiselectTickValue:
-            return this.getValueSuggestions(parsed, '`');
-        case ParseState.MultiselectValueSeparator:
-            return this.getMultiselectValueSeparatorSuggestion();
-        case ParseState.Rest: {
-            return this.getValueSuggestions(parsed);
-        }
         }
         return [];
     };
@@ -1707,7 +1838,9 @@ export class AppCommandParser {
             prefix = '';
         }
 
-        const applicable = parsed.resolvedForm.fields.filter((field) => field.label && field.label.toLowerCase().startsWith(parsed.incomplete.toLowerCase()) && !parsed.values[field.name]);
+        const applicable = parsed.resolvedForm.fields.filter(
+            (field) => field.label && field.label.toLowerCase().startsWith(parsed.incomplete.toLowerCase()) && !parsed.values[field.name],
+        );
         if (applicable) {
             return applicable.map((f) => {
                 return {
@@ -1731,16 +1864,16 @@ export class AppCommandParser {
         const f = parsed.field;
 
         switch (f.type) {
-        case AppFieldTypes.USER:
-            return this.getUserFieldSuggestions(parsed);
-        case AppFieldTypes.CHANNEL:
-            return this.getChannelFieldSuggestions(parsed);
-        case AppFieldTypes.BOOL:
-            return this.getBooleanSuggestions(parsed);
-        case AppFieldTypes.DYNAMIC_SELECT:
-            return this.getDynamicSelectSuggestions(parsed, delimiter);
-        case AppFieldTypes.STATIC_SELECT:
-            return this.getStaticSelectSuggestions(parsed, delimiter);
+            case AppFieldTypes.USER:
+                return this.getUserFieldSuggestions(parsed);
+            case AppFieldTypes.CHANNEL:
+                return this.getChannelFieldSuggestions(parsed);
+            case AppFieldTypes.BOOL:
+                return this.getBooleanSuggestions(parsed);
+            case AppFieldTypes.DYNAMIC_SELECT:
+                return this.getDynamicSelectSuggestions(parsed, delimiter);
+            case AppFieldTypes.STATIC_SELECT:
+                return this.getStaticSelectSuggestions(parsed, delimiter);
         }
 
         const mentionSuggestions = await inTextMentionSuggestions(parsed.incomplete, this.store, this.channelID, this.teamID, delimiter);
@@ -1755,13 +1888,15 @@ export class AppCommandParser {
         }
 
         const fieldName = parsed.field.modal_label || parsed.field.label || parsed.field.name;
-        return [{
-            Complete: complete,
-            Suggestion: `${fieldName}: ${delimiter || '"'}${parsed.incomplete}${delimiter || '"'}`,
-            Description: f.description || '',
-            Hint: '',
-            IconData: parsed.binding?.icon || '',
-        }];
+        return [
+            {
+                Complete: complete,
+                Suggestion: `${fieldName}: ${delimiter || '"'}${parsed.incomplete}${delimiter || '"'}`,
+                Description: f.description || '',
+                Hint: '',
+                IconData: parsed.binding?.icon || '',
+            },
+        ];
     };
 
     // getStaticSelectSuggestions returns suggestions specified in the field's options property
@@ -1769,16 +1904,18 @@ export class AppCommandParser {
         const f = parsed.field as AutocompleteStaticSelect;
         const opts = f.options?.filter((opt) => opt.label.toLowerCase().startsWith(parsed.incomplete.toLowerCase()));
         if (!opts?.length) {
-            return [{
-                Complete: '',
-                Suggestion: '',
-                Hint: this.intl.formatMessage({
-                    id: 'apps.suggestion.no_static',
-                    defaultMessage: 'No matching options.',
-                }),
-                Description: '',
-                IconData: COMMAND_SUGGESTION_ERROR,
-            }];
+            return [
+                {
+                    Complete: '',
+                    Suggestion: '',
+                    Hint: this.intl.formatMessage({
+                        id: 'apps.suggestion.no_static',
+                        defaultMessage: 'No matching options.',
+                    }),
+                    Description: '',
+                    IconData: COMMAND_SUGGESTION_ERROR,
+                },
+            ];
         }
         return opts.map((opt) => {
             let complete = opt.value;
@@ -1802,71 +1939,93 @@ export class AppCommandParser {
         const f = parsed.field;
         if (!f) {
             // Should never happen
-            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage({
-                id: 'apps.error.parser.unexpected_error',
-                defaultMessage: 'Unexpected error.',
-            }));
+            return this.makeDynamicSelectSuggestionError(
+                this.intl.formatMessage({
+                    id: 'apps.error.parser.unexpected_error',
+                    defaultMessage: 'Unexpected error.',
+                }),
+            );
         }
 
         const {creq, errorMessage} = await this.composeCallRequest(parsed, f.lookup);
         if (!creq) {
-            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage({
-                id: 'apps.error.lookup.error_preparing_request',
-                defaultMessage: 'Error preparing lookup request: {errorMessage}',
-            }, {
-                errorMessage,
-            }));
+            return this.makeDynamicSelectSuggestionError(
+                this.intl.formatMessage(
+                    {
+                        id: 'apps.error.lookup.error_preparing_request',
+                        defaultMessage: 'Error preparing lookup request: {errorMessage}',
+                    },
+                    {
+                        errorMessage,
+                    },
+                ),
+            );
         }
         creq.query = parsed.incomplete;
         creq.selected_field = parsed.field?.name;
 
-        const res = await this.store.dispatch(doAppLookup(creq, this.intl)) as DoAppCallResult<AppLookupResponse>;
+        const res = (await this.store.dispatch(doAppLookup(creq, this.intl))) as DoAppCallResult<AppLookupResponse>;
 
         if (res.error) {
             const errorResponse = res.error;
-            return this.makeDynamicSelectSuggestionError(errorResponse.text || this.intl.formatMessage({
-                id: 'apps.error.unknown',
-                defaultMessage: 'Unknown error occurred.',
-            }));
+            return this.makeDynamicSelectSuggestionError(
+                errorResponse.text ||
+                    this.intl.formatMessage({
+                        id: 'apps.error.unknown',
+                        defaultMessage: 'Unknown error occurred.',
+                    }),
+            );
         }
 
         const callResponse = res.data!;
         switch (callResponse.type) {
-        case AppCallResponseTypes.OK:
-            break;
-        case AppCallResponseTypes.NAVIGATE:
-        case AppCallResponseTypes.FORM:
-            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage({
-                id: 'apps.error.responses.unexpected_type',
-                defaultMessage: 'App response type was not expected. Response type: {type}',
-            }, {
-                type: callResponse.type,
-            }));
-        default:
-            return this.makeDynamicSelectSuggestionError(this.intl.formatMessage({
-                id: 'apps.error.responses.unknown_type',
-                defaultMessage: 'App response type not supported. Response type: {type}.',
-            }, {
-                type: callResponse.type,
-            }));
+            case AppCallResponseTypes.OK:
+                break;
+            case AppCallResponseTypes.NAVIGATE:
+            case AppCallResponseTypes.FORM:
+                return this.makeDynamicSelectSuggestionError(
+                    this.intl.formatMessage(
+                        {
+                            id: 'apps.error.responses.unexpected_type',
+                            defaultMessage: 'App response type was not expected. Response type: {type}',
+                        },
+                        {
+                            type: callResponse.type,
+                        },
+                    ),
+                );
+            default:
+                return this.makeDynamicSelectSuggestionError(
+                    this.intl.formatMessage(
+                        {
+                            id: 'apps.error.responses.unknown_type',
+                            defaultMessage: 'App response type not supported. Response type: {type}.',
+                        },
+                        {
+                            type: callResponse.type,
+                        },
+                    ),
+                );
         }
 
         let items = callResponse?.data?.items;
         items = items?.filter(filterEmptyOptions);
         if (!items?.length) {
-            return [{
-                Complete: '',
-                Suggestion: '',
-                Hint: this.intl.formatMessage({
-                    id: 'apps.suggestion.no_static',
-                    defaultMessage: 'No matching options.',
-                }),
-                IconData: '',
-                Description: this.intl.formatMessage({
-                    id: 'apps.suggestion.no_dynamic',
-                    defaultMessage: 'No data was returned for dynamic suggestions',
-                }),
-            }];
+            return [
+                {
+                    Complete: '',
+                    Suggestion: '',
+                    Hint: this.intl.formatMessage({
+                        id: 'apps.suggestion.no_static',
+                        defaultMessage: 'No matching options.',
+                    }),
+                    IconData: '',
+                    Description: this.intl.formatMessage({
+                        id: 'apps.suggestion.no_dynamic',
+                        defaultMessage: 'No data was returned for dynamic suggestions',
+                    }),
+                },
+            ];
         }
 
         return items.map((s): AutocompleteSuggestion => {
@@ -1876,33 +2035,38 @@ export class AppCommandParser {
             } else if (isMultiword(s.value)) {
                 complete = '`' + complete + '`';
             }
-            return ({
+            return {
                 Complete: complete,
                 Description: s.label || s.value,
                 Suggestion: s.value,
                 Hint: '',
                 IconData: s.icon_data || parsed.binding?.icon || '',
-            });
+            };
         });
     };
 
     private makeDynamicSelectSuggestionError = (message: string): AutocompleteSuggestion[] => {
-        const errMsg = this.intl.formatMessage({
-            id: 'apps.error',
-            defaultMessage: 'Error: {error}',
-        }, {
-            error: message,
-        });
-        return [{
-            Complete: '',
-            Suggestion: '',
-            Hint: this.intl.formatMessage({
-                id: 'apps.suggestion.dynamic.error',
-                defaultMessage: 'Dynamic select error',
-            }),
-            IconData: COMMAND_SUGGESTION_ERROR,
-            Description: errMsg,
-        }];
+        const errMsg = this.intl.formatMessage(
+            {
+                id: 'apps.error',
+                defaultMessage: 'Error: {error}',
+            },
+            {
+                error: message,
+            },
+        );
+        return [
+            {
+                Complete: '',
+                Suggestion: '',
+                Hint: this.intl.formatMessage({
+                    id: 'apps.suggestion.dynamic.error',
+                    defaultMessage: 'Dynamic select error',
+                }),
+                IconData: COMMAND_SUGGESTION_ERROR,
+                Description: errMsg,
+            },
+        ];
     };
 
     private getUserFieldSuggestions = async (parsed: ParsedCommand): Promise<AutocompleteSuggestion[]> => {

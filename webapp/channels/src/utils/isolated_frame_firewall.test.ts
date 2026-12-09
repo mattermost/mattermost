@@ -36,7 +36,10 @@ describe('isolated frame firewall', () => {
     test.each([
         ['the registered frame', (frame: HTMLIFrameElement) => frame.contentWindow],
         ['a frame nested inside the registered frame', (frame: HTMLIFrameElement) => addFrame(frame.contentDocument!).contentWindow],
-        ['a frame nested two levels inside the registered frame', (frame: HTMLIFrameElement) => addFrame(addFrame(frame.contentDocument!).contentDocument!).contentWindow],
+        [
+            'a frame nested two levels inside the registered frame',
+            (frame: HTMLIFrameElement) => addFrame(addFrame(frame.contentDocument!).contentDocument!).contentWindow,
+        ],
     ])('delivers a message from %s only to the registered handler', (_, sourceOf) => {
         const frame = addFrame();
         const handler = jest.fn();

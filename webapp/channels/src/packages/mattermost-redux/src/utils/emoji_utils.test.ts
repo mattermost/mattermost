@@ -8,36 +8,28 @@ import TestHelper from '../../test/test_helper';
 describe('EmojiUtils', () => {
     describe('parseEmojiNamesFromText', () => {
         test('should return empty array for text without emojis', () => {
-            const actual = EmojiUtils.parseEmojiNamesFromText(
-                'This has no emojis',
-            );
+            const actual = EmojiUtils.parseEmojiNamesFromText('This has no emojis');
             const expected: string[] = [];
 
             expect(actual).toEqual(expected);
         });
 
         test('should return anything that looks like an emoji', () => {
-            const actual = EmojiUtils.parseEmojiNamesFromText(
-                ':this: :is_all: :emo-jis: :123:',
-            );
+            const actual = EmojiUtils.parseEmojiNamesFromText(':this: :is_all: :emo-jis: :123:');
             const expected = ['this', 'is_all', 'emo-jis', '123'];
 
             expect(actual).toEqual(expected);
         });
 
         test('should correctly handle text surrounding emojis', () => {
-            const actual = EmojiUtils.parseEmojiNamesFromText(
-                ':this:/:is_all: (:emo-jis:) surrounding:123:text:456:asdf',
-            );
+            const actual = EmojiUtils.parseEmojiNamesFromText(':this:/:is_all: (:emo-jis:) surrounding:123:text:456:asdf');
             const expected = ['this', 'is_all', 'emo-jis', '123', '456'];
 
             expect(actual).toEqual(expected);
         });
 
         test('should not return duplicates', () => {
-            const actual = EmojiUtils.parseEmojiNamesFromText(
-                ':emoji: :emoji: :emoji: :emoji:',
-            );
+            const actual = EmojiUtils.parseEmojiNamesFromText(':emoji: :emoji: :emoji: :emoji:');
             const expected = ['emoji'];
 
             expect(actual).toEqual(expected);
@@ -93,7 +85,9 @@ describe('EmojiUtils', () => {
         test('returns correct url for system emojis', () => {
             expect(EmojiUtils.getEmojiImageUrl(TestHelper.getSystemEmojiMock({unified: 'system_emoji'}))).toBe('/static/emoji/system_emoji.png');
 
-            expect(EmojiUtils.getEmojiImageUrl(TestHelper.getSystemEmojiMock({short_names: ['system_emoji_short_names']}))).toBe('/static/emoji/system_emoji_short_names.png');
+            expect(EmojiUtils.getEmojiImageUrl(TestHelper.getSystemEmojiMock({short_names: ['system_emoji_short_names']}))).toBe(
+                '/static/emoji/system_emoji_short_names.png',
+            );
         });
 
         test('return correct url for mattermost emoji', () => {
@@ -103,7 +97,9 @@ describe('EmojiUtils', () => {
         });
 
         test('return correct url for custom emojis', () => {
-            expect(EmojiUtils.getEmojiImageUrl(TestHelper.getCustomEmojiMock({id: 'custom_emoji', category: 'custom'}))).toBe('/api/v4/emoji/custom_emoji/image');
+            expect(EmojiUtils.getEmojiImageUrl(TestHelper.getCustomEmojiMock({id: 'custom_emoji', category: 'custom'}))).toBe(
+                '/api/v4/emoji/custom_emoji/image',
+            );
 
             expect(EmojiUtils.getEmojiImageUrl(TestHelper.getCustomEmojiMock({id: 'custom_emoji'}))).toBe('/api/v4/emoji/custom_emoji/image');
         });

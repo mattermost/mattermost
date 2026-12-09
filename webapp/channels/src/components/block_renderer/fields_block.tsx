@@ -115,7 +115,7 @@ function FieldCell({field, postId}: {field: MmField; postId: string}) {
                     />
                 </div>
             ) : null}
-            {(field.value || field.url || field.type_id) ? (
+            {field.value || field.url || field.type_id ? (
                 <FieldValue
                     field={field}
                     postId={postId}

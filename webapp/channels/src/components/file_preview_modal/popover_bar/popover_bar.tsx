@@ -34,14 +34,14 @@ export default class PopoverBar extends React.PureComponent<Props> {
                 zoomOutButton = (
                     <span className='modal-zoom-btn'>
                         <a onClick={this.props.handleZoomOut && debounce(this.props.handleZoomOut, 300, {maxWait: 300})}>
-                            <i className='icon icon-minus'/>
+                            <i className='icon icon-minus' />
                         </a>
                     </span>
                 );
             } else {
                 zoomOutButton = (
                     <span className='btn-inactive'>
-                        <i className='icon icon-minus'/>
+                        <i className='icon icon-minus' />
                     </span>
                 );
             }
@@ -63,7 +63,7 @@ export default class PopoverBar extends React.PureComponent<Props> {
                 zoomResetButton = (
                     <span className='modal-zoom-btn'>
                         <a onClick={this.props.handleZoomReset}>
-                            <i className='icon icon-magnify-minus'/>
+                            <i className='icon icon-magnify-minus' />
                         </a>
                     </span>
                 );
@@ -71,14 +71,14 @@ export default class PopoverBar extends React.PureComponent<Props> {
                 zoomResetButton = (
                     <span className='modal-zoom-btn'>
                         <a onClick={this.props.handleZoomReset}>
-                            <i className='icon icon-magnify-plus'/>
+                            <i className='icon icon-magnify-plus' />
                         </a>
                     </span>
                 );
             } else {
                 zoomResetButton = (
                     <span className='btn-inactive'>
-                        <i className='icon icon-magnify-minus'/>
+                        <i className='icon icon-magnify-minus' />
                     </span>
                 );
             }
@@ -100,15 +100,14 @@ export default class PopoverBar extends React.PureComponent<Props> {
                 zoomInButton = (
                     <span className='modal-zoom-btn'>
                         <a onClick={this.props.handleZoomIn && debounce(this.props.handleZoomIn, 300, {maxWait: 300})}>
-                            <i className='icon icon-plus'/>
+                            <i className='icon icon-plus' />
                         </a>
                     </span>
-
                 );
             } else {
                 zoomInButton = (
                     <span className='btn-inactive'>
-                        <i className='icon icon-plus'/>
+                        <i className='icon icon-plus' />
                     </span>
                 );
             }
@@ -126,11 +125,7 @@ export default class PopoverBar extends React.PureComponent<Props> {
                 </WithTooltip>,
             );
 
-            wrappedZoomControls = (
-                <div className='modal-column'>
-                    {zoomControls}
-                </div>
-            );
+            wrappedZoomControls = <div className='modal-column'>{zoomControls}</div>;
         }
 
         return (

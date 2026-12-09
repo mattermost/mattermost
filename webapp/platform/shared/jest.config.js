@@ -34,12 +34,7 @@ export default {
         ],
     },
     setupFilesAfterEnv: ['<rootDir>/setup_jest.ts'],
-    collectCoverageFrom: [
-        'src/**/*.{js,jsx,ts,tsx}',
-    ],
-    coveragePathIgnorePatterns: [
-        '/node_modules/',
-        '/dist/',
-    ],
+    collectCoverageFrom: ['src/**/*.{js,jsx,ts,tsx}'],
+    coveragePathIgnorePatterns: ['/node_modules/', '/dist/'],
     coverageReporters: ['json', 'lcov', 'text-summary'],
 };

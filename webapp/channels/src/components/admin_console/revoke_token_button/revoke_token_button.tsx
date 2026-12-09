@@ -10,9 +10,7 @@ import type {ActionResult} from 'mattermost-redux/types/actions';
 
 export interface RevokeTokenButtonProps {
     actions: {
-        revokeUserAccessToken: (
-            tokenId: string,
-        ) => Promise<ActionResult>;
+        revokeUserAccessToken: (tokenId: string) => Promise<ActionResult>;
     };
     tokenId: string;
     onError: (errorMessage: string) => void;

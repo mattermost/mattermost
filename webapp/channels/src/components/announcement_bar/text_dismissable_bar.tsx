@@ -25,12 +25,7 @@ const options = {
 
 const getDismissed = (text?: React.ReactNode) => localStorage.getItem(localStoragePrefix + text?.toString()) === 'true';
 
-const TextDismissableBar = ({
-    allowDismissal,
-    text,
-    onDismissal,
-    ...extraProps
-}: Props) => {
+const TextDismissableBar = ({allowDismissal, text, onDismissal, ...extraProps}: Props) => {
     const [dismissed, setDismissed] = useState<boolean>(() => getDismissed(text));
 
     useEffect(() => {
@@ -58,13 +53,15 @@ const TextDismissableBar = ({
             handleClose={handleDismiss}
             message={
                 <>
-                    <i className='icon icon-information-outline'/>
+                    <i className='icon icon-information-outline' />
                     {typeof text === 'string' ? (
                         <Markdown
                             message={text}
                             options={options}
                         />
-                    ) : text}
+                    ) : (
+                        text
+                    )}
                 </>
             }
         />

@@ -10,7 +10,6 @@ type Modal = {
 };
 
 type Props = {
-
     /*
      * Object that has map of modal's id and element
      */
@@ -24,7 +23,6 @@ type Props = {
      * Object with action creators
      */
     actions: {
-
         /*
          * Action creator to close modal
          */
@@ -32,10 +30,7 @@ type Props = {
     };
 };
 
-const ModalController = ({
-    modals,
-    actions,
-}: Props) => {
+const ModalController = ({modals, actions}: Props) => {
     if (!modals) {
         return null;
     }
@@ -47,16 +42,19 @@ const ModalController = ({
         if (Object.hasOwn(modalState, modalId)) {
             const modal = modalState[modalId];
             if (modal.open) {
-                const modalComponent = React.createElement(modal.dialogType, Object.assign({}, modal.dialogProps, {
-                    onExited: () => {
-                        actions.closeModal(modalId);
+                const modalComponent = React.createElement(
+                    modal.dialogType,
+                    Object.assign({}, modal.dialogProps, {
+                        onExited: () => {
+                            actions.closeModal(modalId);
 
-                        // Call any onExited prop provided by whoever opened the modal, if one was provided
-                        modal.dialogProps?.onExited?.();
-                    },
-                    onHide: actions.closeModal.bind(this, modalId),
-                    key: `${modalId}_modal`,
-                }));
+                            // Call any onExited prop provided by whoever opened the modal, if one was provided
+                            modal.dialogProps?.onExited?.();
+                        },
+                        onHide: actions.closeModal.bind(this, modalId),
+                        key: `${modalId}_modal`,
+                    }),
+                );
 
                 modalOutput.push(modalComponent);
             }

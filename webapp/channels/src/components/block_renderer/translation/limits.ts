@@ -4,7 +4,6 @@
 import type {MmBlock, MmColumnBlock} from '@mattermost/types/mm_blocks';
 
 export type BlockTranslationLimits = {
-
     /** Maximum nesting depth for translated `MmBlock` trees (root blocks are depth 1). */
     maxDepth: number;
 
@@ -73,56 +72,56 @@ function limitBlock(block: MmBlock, depth: number, counters: LimitCounters): MmB
     counters.blocks++;
 
     switch (block.type) {
-    case 'text': {
-        const text = limitMarkdownText(block.text, counters);
-        if (!text) {
-            counters.blocks--;
-            return null;
+        case 'text': {
+            const text = limitMarkdownText(block.text, counters);
+            if (!text) {
+                counters.blocks--;
+                return null;
+            }
+            return text === block.text ? block : {...block, text};
         }
-        return text === block.text ? block : {...block, text};
-    }
-    case 'button': {
-        const text = limitMarkdownText(block.text, counters);
-        if (!text) {
-            counters.blocks--;
-            return null;
+        case 'button': {
+            const text = limitMarkdownText(block.text, counters);
+            if (!text) {
+                counters.blocks--;
+                return null;
+            }
+            return text === block.text ? block : {...block, text};
         }
-        return text === block.text ? block : {...block, text};
-    }
-    case 'container': {
-        const content = limitBlocks(block.content, depth + 1, counters);
-        if (content.length === 0) {
-            counters.blocks--;
-            return null;
+        case 'container': {
+            const content = limitBlocks(block.content, depth + 1, counters);
+            if (content.length === 0) {
+                counters.blocks--;
+                return null;
+            }
+            return {...block, content};
         }
-        return {...block, content};
-    }
-    case 'column': {
-        const items = limitBlocks(block.items, depth + 1, counters);
-        if (items.length === 0) {
-            counters.blocks--;
-            return null;
+        case 'column': {
+            const items = limitBlocks(block.items, depth + 1, counters);
+            if (items.length === 0) {
+                counters.blocks--;
+                return null;
+            }
+            return {...block, items};
         }
-        return {...block, items};
-    }
-    case 'column_set': {
-        const columns: MmColumnBlock[] = limitBlocks(block.columns, depth + 1, counters) as MmColumnBlock[];
-        if (columns.length === 0) {
-            counters.blocks--;
-            return null;
+        case 'column_set': {
+            const columns: MmColumnBlock[] = limitBlocks(block.columns, depth + 1, counters) as MmColumnBlock[];
+            if (columns.length === 0) {
+                counters.blocks--;
+                return null;
+            }
+            return {...block, columns};
         }
-        return {...block, columns};
-    }
-    case 'collapsible': {
-        const header = limitBlocks(block.header, depth + 1, counters);
-        const content = limitBlocks(block.content, depth + 1, counters);
-        if (header.length === 0 || content.length === 0) {
-            counters.blocks--;
-            return null;
+        case 'collapsible': {
+            const header = limitBlocks(block.header, depth + 1, counters);
+            const content = limitBlocks(block.content, depth + 1, counters);
+            if (header.length === 0 || content.length === 0) {
+                counters.blocks--;
+                return null;
+            }
+            return {...block, header, content};
         }
-        return {...block, header, content};
-    }
-    default:
-        return block;
+        default:
+            return block;
     }
 }

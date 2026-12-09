@@ -78,7 +78,7 @@ describe('components/HeaderFooterTemplate', () => {
             },
         });
         expect(document.body.classList.contains('sticky')).toBe(false);
-        const {unmount} = renderWithContext(<HeaderFooterNotLoggedIn/>, state);
+        const {unmount} = renderWithContext(<HeaderFooterNotLoggedIn />, state);
         expect(document.body.classList.contains('sticky')).toBe(true);
 
         unmount();

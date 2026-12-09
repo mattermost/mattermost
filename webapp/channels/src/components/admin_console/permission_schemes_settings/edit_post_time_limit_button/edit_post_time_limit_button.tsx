@@ -20,7 +20,7 @@ export default function EditPostTimeLimitButton(props: Props) {
             onClick={props.onClick}
             disabled={props.isDisabled}
         >
-            <i className='fa fa-gear'/>
+            <i className='fa fa-gear' />
             {props.timeLimit === Constants.UNSET_POST_EDIT_TIME_LIMIT ? (
                 <FormattedMessage
                     id='edit_post.time_limit_button.no_limit'

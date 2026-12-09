@@ -17,7 +17,6 @@ import BurnOnReadSVG from './burn_on_read.svg';
 import './burn_on_read_tour_tip.scss';
 
 type Props = {
-
     // Callback when user clicks "Try it out" button to enable BoR
     onTryItOut: () => void;
 };
@@ -36,12 +35,14 @@ const BurnOnReadTourTip = ({onTryItOut}: Props) => {
 
     // Save preference that user has seen the tour tip
     const markTourTipAsSeen = useCallback(() => {
-        const preferences = [{
-            user_id: currentUserId,
-            category: BURN_ON_READ_TOUR_TIP_PREFERENCE,
-            name: currentUserId,
-            value: '1',
-        }];
+        const preferences = [
+            {
+                user_id: currentUserId,
+                category: BURN_ON_READ_TOUR_TIP_PREFERENCE,
+                name: currentUserId,
+                value: '1',
+            },
+        ];
         dispatch(savePreferences(currentUserId, preferences));
     }, [currentUserId, dispatch]);
 
@@ -53,20 +54,26 @@ const BurnOnReadTourTip = ({onTryItOut}: Props) => {
     }, []);
 
     // Handle "Dismiss" button
-    const handleDismiss = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        markTourTipAsSeen();
-        setShowTourTip(false);
-    }, [markTourTipAsSeen]);
+    const handleDismiss = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            markTourTipAsSeen();
+            setShowTourTip(false);
+        },
+        [markTourTipAsSeen],
+    );
 
     // Handle "Try it out" button
-    const handleTryItOut = useCallback((e: React.MouseEvent) => {
-        e.preventDefault();
-        e.stopPropagation();
-        markTourTipAsSeen();
-        onTryItOut();
-    }, [markTourTipAsSeen, onTryItOut]);
+    const handleTryItOut = useCallback(
+        (e: React.MouseEvent) => {
+            e.preventDefault();
+            e.stopPropagation();
+            markTourTipAsSeen();
+            onTryItOut();
+        },
+        [markTourTipAsSeen, onTryItOut],
+    );
 
     // Don't show tour tip if already seen
     if (hasSeenTip) {
@@ -98,7 +105,7 @@ const BurnOnReadTourTip = ({onTryItOut}: Props) => {
                 />
             </p>
             <div className='BurnOnReadTourTip__demo'>
-                <BurnOnReadSVG/>
+                <BurnOnReadSVG />
             </div>
         </>
     );

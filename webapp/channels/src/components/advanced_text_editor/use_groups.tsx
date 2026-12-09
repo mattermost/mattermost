@@ -22,10 +22,7 @@ import {groupsMentionedInText, mentionsMinusSpecialMentionsInText} from 'utils/p
 
 import type {GlobalState} from 'types/store';
 
-const useGroups = (
-    channelId: string,
-    message: string,
-) => {
+const useGroups = (channelId: string, message: string) => {
     const dispatch = useDispatch();
 
     const teamId = useSelector((state: GlobalState) => {
@@ -61,15 +58,15 @@ const useGroups = (
 
     const channelMemberCountsByGroup = useSelector((state: GlobalState) => selectChannelMemberCountsByGroup(state, channelId));
 
-    const getGroupMentions = useCallback((message: string) => {
-        let memberNotifyCount = 0;
-        let channelTimezoneCount = 0;
-        let mentions: string[] = [];
-        if (canUseLDAPGroupMentions || canUseCustomGroupMentions) {
-            const mentionGroups = groupsMentionedInText(message, groupsWithAllowReference);
-            if (mentionGroups.length > 0) {
-                mentionGroups.
-                    forEach((group) => {
+    const getGroupMentions = useCallback(
+        (message: string) => {
+            let memberNotifyCount = 0;
+            let channelTimezoneCount = 0;
+            let mentions: string[] = [];
+            if (canUseLDAPGroupMentions || canUseCustomGroupMentions) {
+                const mentionGroups = groupsMentionedInText(message, groupsWithAllowReference);
+                if (mentionGroups.length > 0) {
+                    mentionGroups.forEach((group) => {
                         if (group.source === GroupSource.Ldap && !canUseLDAPGroupMentions) {
                             return;
                         }
@@ -77,17 +74,23 @@ const useGroups = (
                             return;
                         }
                         const mappedValue = channelMemberCountsByGroup[group.id];
-                        if (mappedValue && mappedValue.channel_member_count > Constants.NOTIFY_ALL_MEMBERS && mappedValue.channel_member_count > memberNotifyCount) {
+                        if (
+                            mappedValue &&
+                            mappedValue.channel_member_count > Constants.NOTIFY_ALL_MEMBERS &&
+                            mappedValue.channel_member_count > memberNotifyCount
+                        ) {
                             memberNotifyCount = mappedValue.channel_member_count;
                             channelTimezoneCount = mappedValue.channel_member_timezones_count;
                         }
                         mentions.push(`@${group.name}`);
                     });
-                mentions = [...new Set(mentions)];
+                    mentions = [...new Set(mentions)];
+                }
             }
-        }
-        return {mentions, memberNotifyCount, channelTimezoneCount};
-    }, [channelMemberCountsByGroup, groupsWithAllowReference, canUseCustomGroupMentions, canUseLDAPGroupMentions]);
+            return {mentions, memberNotifyCount, channelTimezoneCount};
+        },
+        [channelMemberCountsByGroup, groupsWithAllowReference, canUseCustomGroupMentions, canUseLDAPGroupMentions],
+    );
 
     // Get channel member counts by group on channel switch
     useEffect(() => {

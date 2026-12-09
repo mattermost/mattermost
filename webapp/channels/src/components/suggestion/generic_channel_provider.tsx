@@ -15,7 +15,11 @@ import type {ResultsCallback} from './provider';
 import {SuggestionContainer} from './suggestion';
 import type {SuggestionProps} from './suggestion';
 
-type ChannelSearchFunc = (term: string, success: (channels: Channel[]) => void, error?: (err: ServerError) => void) => (ActionResult | Promise<ActionResult | ActionResult[]>);
+type ChannelSearchFunc = (
+    term: string,
+    success: (channels: Channel[]) => void,
+    error?: (err: ServerError) => void,
+) => ActionResult | Promise<ActionResult | ActionResult[]>;
 
 export const GenericChannelSuggestion = React.forwardRef<HTMLLIElement, SuggestionProps<Channel>>((props, ref) => {
     const {item} = props;
@@ -70,9 +74,8 @@ export default class GenericChannelProvider extends Provider {
         const normalizedPretext = pretext.toLowerCase();
         this.startNewRequest(normalizedPretext);
 
-        this.debounceServerRequest(() => this.autocompleteChannels(
-            normalizedPretext,
-            (channels: Channel[]) => {
+        this.debounceServerRequest(() =>
+            this.autocompleteChannels(normalizedPretext, (channels: Channel[]) => {
                 if (this.shouldCancelDispatch(normalizedPretext)) {
                     return;
                 }
@@ -83,8 +86,8 @@ export default class GenericChannelProvider extends Provider {
                     items: channels,
                     component: GenericChannelSuggestion,
                 });
-            },
-        ));
+            }),
+        );
 
         return true;
     }

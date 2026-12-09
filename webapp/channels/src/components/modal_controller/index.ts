@@ -19,9 +19,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            closeModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                closeModal,
+            },
+            dispatch,
+        ),
     };
 }
 

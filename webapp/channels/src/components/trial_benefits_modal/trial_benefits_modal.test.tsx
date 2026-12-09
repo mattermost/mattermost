@@ -11,12 +11,12 @@ const mockLocation = {pathname: '', search: '', hash: ''};
 
 jest.mock('components/admin_console/blockable_link', () => {
     return () => {
-        return <div/>;
+        return <div />;
     };
 });
 
 jest.mock('react-router-dom', () => ({
-    ...jest.requireActual('react-router-dom') as typeof import('react-router-dom'),
+    ...(jest.requireActual('react-router-dom') as typeof import('react-router-dom')),
     useLocation: () => mockLocation,
 }));
 
@@ -66,10 +66,7 @@ describe('components/trial_benefits_modal/trial_benefits_modal', () => {
     });
 
     test('should show the benefits modal', () => {
-        renderWithContext(
-            <TrialBenefitsModal {...props}/>,
-            state,
-        );
+        renderWithContext(<TrialBenefitsModal {...props} />, state);
         expect(document.getElementById('trialBenefitsModalCarousel')).toBeInTheDocument();
     });
 
@@ -80,10 +77,7 @@ describe('components/trial_benefits_modal/trial_benefits_modal', () => {
             },
         };
         const localState = {...state, views: trialBenefitsModalHidden};
-        renderWithContext(
-            <TrialBenefitsModal {...props}/>,
-            localState,
-        );
+        renderWithContext(<TrialBenefitsModal {...props} />, localState);
         expect(document.getElementById('trialBenefitsModalCarousel')).not.toBeInTheDocument();
     });
 

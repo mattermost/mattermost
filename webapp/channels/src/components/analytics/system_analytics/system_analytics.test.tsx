@@ -55,7 +55,7 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
     };
 
     test('no data', () => {
-        renderWithContext(<SystemAnalytics {...baseProps}/>, initialState, {useMockedStore: true});
+        renderWithContext(<SystemAnalytics {...baseProps} />, initialState, {useMockedStore: true});
 
         expect(screen.getByTestId('totalPosts')).toHaveTextContent('Loading...');
         expect(screen.queryByTestId('totalPostsLineChart')).not.toBeInTheDocument();
@@ -90,7 +90,7 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
             },
         };
 
-        renderWithContext(<SystemAnalytics {...baseProps}/>, state, {useMockedStore: true});
+        renderWithContext(<SystemAnalytics {...baseProps} />, state, {useMockedStore: true});
 
         const detailsElement = screen.getByText('Load Advanced Statistics');
         await userEvent.click(detailsElement);
@@ -106,21 +106,23 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
             playbook_count: {
                 id: 'total_playbooks',
                 icon: 'fa-book',
-                name:
+                name: (
                     <FormattedMessage
                         id='total_playbooks'
                         defaultMessage='Total Playbooks'
-                    />,
+                    />
+                ),
                 value: 45,
             },
             playbook_run_count: {
                 id: 'total_runs',
                 icon: 'fa-list-alt',
-                name:
+                name: (
                     <FormattedMessage
                         id='total_playbook_runs'
                         defaultMessage='Total Runs'
-                    />,
+                    />
+                ),
                 value: 45,
             },
         };
@@ -157,27 +159,18 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
                         '2024-05-27',
                         '2024-05-28',
                     ],
-                    datasets: [{
-                        label: '',
-                        fillColor: 'rgba(151,187,205,0.2)',
-                        borderColor: 'rgba(151,187,205,1)',
-                        pointBackgroundColor: 'rgba(151,187,205,1)',
-                        pointBorderColor: '#fff',
-                        pointHoverBackgroundColor: '#fff',
-                        pointHoverBorderColor: 'rgba(151,187,205,1)',
-                        data: [
-                            10,
-                            45,
-                            60,
-                            45,
-                            25,
-                            20,
-                            40,
-                            45,
-                            100,
-                            150,
-                        ],
-                    }],
+                    datasets: [
+                        {
+                            label: '',
+                            fillColor: 'rgba(151,187,205,0.2)',
+                            borderColor: 'rgba(151,187,205,1)',
+                            pointBackgroundColor: 'rgba(151,187,205,1)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgba(151,187,205,1)',
+                            data: [10, 45, 60, 45, 25, 20, 40, 45, 100, 150],
+                        },
+                    ],
                 },
             },
             calls_per_channel: {
@@ -185,17 +178,14 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
                 name: 'Calls per channel',
                 id: 'calls_per_channel',
                 value: {
-                    labels: [
-                        'Public',
-                        'Private',
-                        'Direct',
-                        'Group',
+                    labels: ['Public', 'Private', 'Direct', 'Group'],
+                    datasets: [
+                        {
+                            data: [100, 45, 45, 100],
+                            backgroundColor: ['#46BFBD', '#FDB45C', '#3CB470', '#502D86'],
+                            hoverBackgroundColor: ['#5AD3D1', '#FFC870', '#3CB470', '#502D86'],
+                        },
                     ],
-                    datasets: [{
-                        data: [100, 45, 45, 100],
-                        backgroundColor: ['#46BFBD', '#FDB45C', '#3CB470', '#502D86'],
-                        hoverBackgroundColor: ['#5AD3D1', '#FFC870', '#3CB470', '#502D86'],
-                    }],
                 },
             },
         };
@@ -234,7 +224,7 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
             },
         };
 
-        renderWithContext(<SystemAnalytics {...baseProps}/>, state, {useMockedStore: true});
+        renderWithContext(<SystemAnalytics {...baseProps} />, state, {useMockedStore: true});
 
         const detailsElement = screen.getByText('Load Advanced Statistics');
         await userEvent.click(detailsElement);
@@ -286,7 +276,7 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
             },
         };
 
-        renderWithContext(<SystemAnalytics {...baseProps}/>, state, {useMockedStore: true});
+        renderWithContext(<SystemAnalytics {...baseProps} />, state, {useMockedStore: true});
 
         expect(screen.getByTestId('singleChannelGuests')).toBeInTheDocument();
     });
@@ -326,7 +316,7 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
             },
         };
 
-        renderWithContext(<SystemAnalytics {...baseProps}/>, state, {useMockedStore: true});
+        renderWithContext(<SystemAnalytics {...baseProps} />, state, {useMockedStore: true});
 
         expect(screen.queryByTestId('singleChannelGuests')).not.toBeInTheDocument();
     });
@@ -366,7 +356,7 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
             },
         };
 
-        renderWithContext(<SystemAnalytics {...baseProps}/>, state, {useMockedStore: true});
+        renderWithContext(<SystemAnalytics {...baseProps} />, state, {useMockedStore: true});
 
         expect(screen.queryByTestId('singleChannelGuests')).not.toBeInTheDocument();
     });
@@ -406,7 +396,7 @@ describe('components/analytics/system_analytics/system_analytics.tsx', () => {
             },
         };
 
-        renderWithContext(<SystemAnalytics {...baseProps}/>, state, {useMockedStore: true});
+        renderWithContext(<SystemAnalytics {...baseProps} />, state, {useMockedStore: true});
 
         const titleElement = screen.getByTestId('singleChannelGuestsTitle');
         expect(titleElement).toHaveClass('team_statistics--error');

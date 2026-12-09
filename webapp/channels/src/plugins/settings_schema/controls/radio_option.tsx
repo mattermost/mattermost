@@ -18,12 +18,7 @@ type Props = {
 
 const markdownOptions = {mentionHighlight: false};
 
-const RadioOption = ({
-    name,
-    option,
-    selectedValue,
-    onSelected,
-}: Props) => {
+const RadioOption = ({name, option, selectedValue, onSelected}: Props) => {
     const onChange = useCallback(() => onSelected(option.value), [onSelected, option.value]);
 
     return (

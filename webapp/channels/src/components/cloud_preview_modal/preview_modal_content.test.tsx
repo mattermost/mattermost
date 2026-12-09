@@ -27,9 +27,7 @@ describe('PreviewModalContent', () => {
     };
 
     const renderComponent = (content: PreviewModalContentData) => {
-        return renderWithContext(
-            <PreviewModalContent content={content}/>,
-        );
+        return renderWithContext(<PreviewModalContent content={content} />);
     };
 
     it('should render title and subtitle', () => {

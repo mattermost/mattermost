@@ -24,7 +24,8 @@ export function forceLogoutIfNecessary(err: ServerError, dispatch: DispatchFunc<
 }
 
 function dispatcher(type: ActionType, data: any, dispatch: DispatchFunc<AnyAction>) {
-    if (type.indexOf('SUCCESS') === -1) { // we don't want to pass the data for the request types
+    if (type.indexOf('SUCCESS') === -1) {
+        // we don't want to pass the data for the request types
         dispatch(requestSuccess(type, data));
     } else {
         dispatch(requestData(type));
@@ -66,7 +67,7 @@ export function requestFailure(type: ActionType, error: ServerError): any {
  * @returns {ActionFunc} ActionFunc
  */
 
-export function bindClientFunc<Func extends(...args: any[]) => Promise<any>>({
+export function bindClientFunc<Func extends (...args: any[]) => Promise<any>>({
     clientFunc,
     onRequest,
     onSuccess,
@@ -156,4 +157,3 @@ export class FormattedError extends Error {
         };
     }
 }
-

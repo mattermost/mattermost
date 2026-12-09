@@ -12,12 +12,7 @@ import type {UserProfile} from '@mattermost/types/users';
 import type {UseOpenPricingModalReturn} from 'components/common/hooks/useOpenPricingModal';
 import useOpenPricingModal from 'components/common/hooks/useOpenPricingModal';
 
-import {
-    Preferences,
-    CloudBanners,
-    AnnouncementBarTypes,
-    TrialPeriodDays,
-} from 'utils/constants';
+import {Preferences, CloudBanners, AnnouncementBarTypes, TrialPeriodDays} from 'utils/constants';
 import {getLocaleDateFromUTC} from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
@@ -52,12 +47,14 @@ class CloudTrialAnnouncementBarInternal extends React.PureComponent<PropsWithPri
         } else if (daysLeftOnTrial <= TrialPeriodDays.TRIAL_WARNING_THRESHOLD && daysLeftOnTrial >= TrialPeriodDays.TRIAL_1_DAY) {
             dismissValue = THREE_DAYS_BANNER;
         }
-        await this.props.actions.savePreferences(this.props.currentUser.id, [{
-            category: Preferences.CLOUD_TRIAL_BANNER,
-            user_id: this.props.currentUser.id,
-            name: CloudBanners.TRIAL,
-            value: `${dismissValue}`,
-        }]);
+        await this.props.actions.savePreferences(this.props.currentUser.id, [
+            {
+                category: Preferences.CLOUD_TRIAL_BANNER,
+                user_id: this.props.currentUser.id,
+                name: CloudBanners.TRIAL,
+                value: `${dismissValue}`,
+            },
+        ]);
     };
 
     shouldShowBanner = () => {
@@ -86,9 +83,13 @@ class CloudTrialAnnouncementBarInternal extends React.PureComponent<PropsWithPri
             return null;
         }
 
-        if ((preferences.some((pref) => pref.name === CloudBanners.TRIAL && pref.value === MAX_DAYS_BANNER) && daysLeftOnTrial > TrialPeriodDays.TRIAL_WARNING_THRESHOLD) ||
-            ((daysLeftOnTrial <= TrialPeriodDays.TRIAL_WARNING_THRESHOLD && daysLeftOnTrial >= TrialPeriodDays.TRIAL_1_DAY) &&
-            preferences.some((pref) => pref.name === CloudBanners.TRIAL && pref.value === THREE_DAYS_BANNER))) {
+        if (
+            (preferences.some((pref) => pref.name === CloudBanners.TRIAL && pref.value === MAX_DAYS_BANNER) &&
+                daysLeftOnTrial > TrialPeriodDays.TRIAL_WARNING_THRESHOLD) ||
+            (daysLeftOnTrial <= TrialPeriodDays.TRIAL_WARNING_THRESHOLD &&
+                daysLeftOnTrial >= TrialPeriodDays.TRIAL_1_DAY &&
+                preferences.some((pref) => pref.name === CloudBanners.TRIAL && pref.value === THREE_DAYS_BANNER))
+        ) {
             return null;
         }
 
@@ -110,7 +111,11 @@ class CloudTrialAnnouncementBarInternal extends React.PureComponent<PropsWithPri
             />
         );
 
-        const userEndTrialHour = getLocaleDateFromUTC((this.props.subscription?.trial_end_at as number / 1000), 'HH:mm', this.props.currentUser.timezone?.automaticTimezone as string);
+        const userEndTrialHour = getLocaleDateFromUTC(
+            (this.props.subscription?.trial_end_at as number) / 1000,
+            'HH:mm',
+            this.props.currentUser.timezone?.automaticTimezone as string,
+        );
 
         const trialLastDaysMsg = (
             <FormattedMessage
@@ -125,13 +130,13 @@ class CloudTrialAnnouncementBarInternal extends React.PureComponent<PropsWithPri
 
         if (daysLeftOnTrial >= TrialPeriodDays.TRIAL_2_DAYS && daysLeftOnTrial <= TrialPeriodDays.TRIAL_WARNING_THRESHOLD) {
             bannerMessage = trialLessThan7DaysMsg;
-            icon = <AlertCircleOutlineIcon size={18}/>;
+            icon = <AlertCircleOutlineIcon size={18} />;
         } else if (daysLeftOnTrial <= TrialPeriodDays.TRIAL_1_DAY && daysLeftOnTrial >= TrialPeriodDays.TRIAL_0_DAYS) {
             bannerMessage = trialLastDaysMsg;
-            icon = <AlertOutlineIcon size={18}/>;
+            icon = <AlertOutlineIcon size={18} />;
         } else {
             bannerMessage = trialMoreThan7DaysMsg;
-            icon = <AlertCircleOutlineIcon size={18}/>;
+            icon = <AlertCircleOutlineIcon size={18} />;
         }
 
         const dismissable = this.isDismissable();

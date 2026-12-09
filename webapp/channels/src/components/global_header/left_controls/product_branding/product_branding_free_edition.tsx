@@ -27,9 +27,7 @@ const ProductBrandingFreeEdition = (): JSX.Element => {
                 width={116}
                 height={20}
             />
-            <span className='globalHeader-leftControls-productBranding-freeEdition-badge'>
-                {badgeText}
-            </span>
+            <span className='globalHeader-leftControls-productBranding-freeEdition-badge'>{badgeText}</span>
         </span>
     );
 };

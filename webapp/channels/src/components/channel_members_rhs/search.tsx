@@ -27,7 +27,7 @@ const SearchBar = ({className, terms, onInput}: Props) => {
                     defaultMessage: 'cancel members search',
                 })}
             >
-                <i className={'icon icon-close-circle'}/>
+                <i className={'icon icon-close-circle'} />
             </button>
         );
     }
@@ -38,7 +38,7 @@ const SearchBar = ({className, terms, onInput}: Props) => {
                 data-testid='channel-member-rhs-search'
                 value={terms}
                 onInput={(e) => onInput(e.currentTarget.value)}
-                inputPrefix={<i className={'icon icon-magnify'}/>}
+                inputPrefix={<i className={'icon icon-magnify'} />}
                 inputSuffix={inputSuffix}
                 placeholder={formatMessage({
                     id: 'channel_members_rhs.search_bar.placeholder',

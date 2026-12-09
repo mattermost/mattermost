@@ -7,24 +7,8 @@ import type {Emoji, EmojiCategory, SystemEmoji} from '@mattermost/types/emojis';
 
 import {isSystemEmoji} from 'mattermost-redux/utils/emoji_utils';
 
-import {
-    EMOJI_PER_ROW,
-    CATEGORY_HEADER_ROW,
-    EMOJIS_ROW,
-    SEARCH_RESULTS,
-    RECENT,
-    RECENT_EMOJI_CATEGORY,
-    CATEGORIES,
-} from 'components/emoji_picker/constants';
-import type {
-    Categories,
-    Category,
-    CategoryOrEmojiRow,
-    CategoryHeaderRow,
-    EmojiRow,
-    EmojiPosition,
-    EmojiCursor,
-} from 'components/emoji_picker/types';
+import {EMOJI_PER_ROW, CATEGORY_HEADER_ROW, EMOJIS_ROW, SEARCH_RESULTS, RECENT, RECENT_EMOJI_CATEGORY, CATEGORIES} from 'components/emoji_picker/constants';
+import type {Categories, Category, CategoryOrEmojiRow, CategoryHeaderRow, EmojiRow, EmojiPosition, EmojiCursor} from 'components/emoji_picker/types';
 
 import {EmojiIndicesByCategory, Emojis as EmojisJson} from 'utils/emoji';
 import type EmojiMap from 'utils/emoji_map';
@@ -78,18 +62,14 @@ export function getFilteredEmojis(allEmojis: Record<string, Emoji>, filter: stri
         return recentEmojis.some((recentEmojis) => isEmojiIdEqual(recentEmojis, emoji));
     });
 
-    const sortedRecentEmojis = filteredRecentEmojis.sort((firstEmoji, secondEmoji) =>
-        compareEmojis(firstEmoji, secondEmoji, filter),
-    );
+    const sortedRecentEmojis = filteredRecentEmojis.sort((firstEmoji, secondEmoji) => compareEmojis(firstEmoji, secondEmoji, filter));
 
     // Seprate out recent emojis from the rest of the emoji result
     const filtertedEmojisMinusRecent = filteredEmojisWithRecent.filter((emoji) => {
         return !recentEmojis.some((recentEmojis) => isEmojiIdEqual(recentEmojis, emoji));
     });
 
-    const sortedFiltertedEmojisMinusRecent = filtertedEmojisMinusRecent.sort((firstEmoji, secondEmoji) =>
-        compareEmojis(firstEmoji, secondEmoji, filter),
-    );
+    const sortedFiltertedEmojisMinusRecent = filtertedEmojisMinusRecent.sort((firstEmoji, secondEmoji) => compareEmojis(firstEmoji, secondEmoji, filter));
 
     const filteredEmojis = [...sortedRecentEmojis, ...sortedFiltertedEmojisMinusRecent];
 
@@ -100,10 +80,7 @@ export function getFilteredEmojis(allEmojis: Record<string, Emoji>, filter: stri
     return filteredEmojisUserSkinTone;
 }
 
-function getEmojisByCategory(
-    allEmojis: Record<string, Emoji>,
-    category: Category,
-): Emoji[] {
+function getEmojisByCategory(allEmojis: Record<string, Emoji>, category: Category): Emoji[] {
     const emojiIds = category?.emojiIds ?? [];
 
     if (emojiIds.length === 0) {
@@ -127,12 +104,12 @@ export function getUpdatedCategoriesAndAllEmojis(
         let categoryEmojis: Emoji[] = [];
 
         if (categoryName === 'recent' && recentEmojis.length) {
-            categoryEmojis = [...recentEmojis].
-                reverse().
-                filter((name) => {
+            categoryEmojis = [...recentEmojis]
+                .reverse()
+                .filter((name) => {
                     return emojiMap.has(name);
-                }).
-                map((name) => {
+                })
+                .map((name) => {
                     return emojiMap.get(name)!;
                 });
         } else {
@@ -145,8 +122,9 @@ export function getUpdatedCategoriesAndAllEmojis(
         }
 
         // populate each category with emojiIds
-        categories[categoryName as EmojiCategory].emojiIds = categoryEmojis.
-            map((emoji: Emoji) => (isSystemEmoji(emoji) ? emoji.unified.toLowerCase() : emoji.id));
+        categories[categoryName as EmojiCategory].emojiIds = categoryEmojis.map((emoji: Emoji) =>
+            isSystemEmoji(emoji) ? emoji.unified.toLowerCase() : emoji.id,
+        );
 
         // populate allEmojis with emoji objects
         categoryEmojis.forEach((currentEmoji: Emoji) => {
@@ -260,13 +238,15 @@ export function createCategoryAndEmojiRows(
         const searchCategoryRow: CategoryHeaderRow = {
             index: 0,
             type: CATEGORY_HEADER_ROW,
-            items: [{
-                categoryIndex: 0,
-                categoryName: SEARCH_RESULTS,
-                emojiIndex: -1,
-                emojiId: '',
-                item: undefined,
-            }],
+            items: [
+                {
+                    categoryIndex: 0,
+                    categoryName: SEARCH_RESULTS,
+                    emojiIndex: -1,
+                    emojiId: '',
+                    item: undefined,
+                },
+            ],
         };
 
         const recentEmojiIds = categories?.[RECENT]?.emojiIds ?? [];
@@ -285,10 +265,7 @@ export function createCategoryAndEmojiRows(
     let rowIndexCounter = 0;
     let categoryOrEmojisRows: CategoryOrEmojiRow[] = [];
     Object.keys(categories).forEach((categoryName, categoryIndex) => {
-        const emojis = getEmojisByCategory(
-            allEmojis,
-            categories[categoryName as EmojiCategory],
-        );
+        const emojis = getEmojisByCategory(allEmojis, categories[categoryName as EmojiCategory]);
 
         sortedEmojis = [...sortedEmojis, ...emojis];
 
@@ -296,13 +273,15 @@ export function createCategoryAndEmojiRows(
         const categoryRow: CategoryHeaderRow = {
             index: rowIndexCounter,
             type: CATEGORY_HEADER_ROW,
-            items: [{
-                categoryIndex,
-                categoryName: categoryName as EmojiCategory,
-                emojiIndex: -1,
-                emojiId: '',
-                item: undefined,
-            }],
+            items: [
+                {
+                    categoryIndex,
+                    categoryName: categoryName as EmojiCategory,
+                    emojiIndex: -1,
+                    emojiId: '',
+                    item: undefined,
+                },
+            ],
         };
 
         categoryOrEmojisRows = [...categoryOrEmojisRows, categoryRow];
@@ -320,7 +299,11 @@ export function createCategoryAndEmojiRows(
     return [categoryOrEmojisRows, emojisPositions];
 }
 
-export function getCursorProperties(cursorRowIndex: EmojiCursor['rowIndex'], cursorEmojiId: EmojiCursor['emojiId'], categoryOrEmojisRows: EmojiRow[]): [string, number, number] {
+export function getCursorProperties(
+    cursorRowIndex: EmojiCursor['rowIndex'],
+    cursorEmojiId: EmojiCursor['emojiId'],
+    categoryOrEmojisRows: EmojiRow[],
+): [string, number, number] {
     if (cursorEmojiId.length === 0 || cursorRowIndex === -1) {
         return ['', -1, -1];
     }
@@ -335,9 +318,10 @@ export function getCursorProperties(cursorRowIndex: EmojiCursor['rowIndex'], cur
     const cursorCategory = emojisRowOfCursor[0]?.categoryName ?? '';
     const cursorCategoryIndex = emojisRowOfCursor[0]?.categoryIndex ?? -1;
 
-    const cursorEmojiIndex = emojisRowOfCursor.find((emojiItem) => {
-        return emojiItem.emojiId === cursorEmojiId;
-    })?.emojiIndex ?? -1;
+    const cursorEmojiIndex =
+        emojisRowOfCursor.find((emojiItem) => {
+            return emojiItem.emojiId === cursorEmojiId;
+        })?.emojiIndex ?? -1;
 
     return [cursorCategory, cursorCategoryIndex, cursorEmojiIndex];
 }

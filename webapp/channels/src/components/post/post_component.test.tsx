@@ -94,7 +94,7 @@ describe('PostComponent', () => {
         };
 
         test('should show reactions in the center channel', () => {
-            renderWithContext(<PostComponent {...baseProps}/>, baseState);
+            renderWithContext(<PostComponent {...baseProps} />, baseState);
 
             expect(screen.getByLabelText('reactions')).toBeInTheDocument();
         });
@@ -112,7 +112,7 @@ describe('PostComponent', () => {
                 ...baseProps,
                 location: Locations.RHS_ROOT,
             };
-            const {rerender} = renderWithContext(<PostComponent {...props}/>, state);
+            const {rerender} = renderWithContext(<PostComponent {...props} />, state);
 
             expect(screen.getByLabelText('reactions')).toBeInTheDocument();
 
@@ -120,7 +120,7 @@ describe('PostComponent', () => {
                 ...baseProps,
                 location: Locations.RHS_COMMENT,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.getByLabelText('reactions')).toBeInTheDocument();
         });
@@ -130,7 +130,7 @@ describe('PostComponent', () => {
                 ...baseProps,
                 location: Locations.SEARCH,
             };
-            const {rerender} = renderWithContext(<PostComponent {...props}/>, baseState);
+            const {rerender} = renderWithContext(<PostComponent {...props} />, baseState);
 
             expect(screen.queryByLabelText('reactions')).not.toBeInTheDocument();
 
@@ -139,7 +139,7 @@ describe('PostComponent', () => {
                 location: Locations.SEARCH,
                 isPinnedPosts: true,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.getByLabelText('reactions')).toBeInTheDocument();
 
@@ -148,7 +148,7 @@ describe('PostComponent', () => {
                 location: Locations.SEARCH,
                 isFlaggedPosts: true,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.getByLabelText('reactions')).toBeInTheDocument();
         });
@@ -297,9 +297,9 @@ describe('PostComponent', () => {
     });
 
     describe('thread footer', () => {
-        test('should never show thread footer for a post that isn\'t part of a thread', () => {
+        test("should never show thread footer for a post that isn't part of a thread", () => {
             let props: Props = baseProps;
-            const {rerender} = renderWithContext(<PostComponent {...props}/>);
+            const {rerender} = renderWithContext(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
 
@@ -307,7 +307,7 @@ describe('PostComponent', () => {
                 ...baseProps,
                 location: Locations.SEARCH,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
         });
@@ -335,7 +335,7 @@ describe('PostComponent', () => {
                 post: rootPost,
                 replyCount: 1,
             };
-            const {rerender} = renderWithContext(<PostComponent {...props}/>, state);
+            const {rerender} = renderWithContext(<PostComponent {...props} />, state);
 
             expect(screen.queryByText(/Follow|Following/)).toBeInTheDocument();
 
@@ -343,7 +343,7 @@ describe('PostComponent', () => {
                 ...props,
                 location: Locations.RHS_ROOT,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
 
@@ -351,7 +351,7 @@ describe('PostComponent', () => {
                 ...props,
                 location: Locations.SEARCH,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).toBeInTheDocument();
         });
@@ -365,7 +365,7 @@ describe('PostComponent', () => {
                     root_id: 'some_other_post_id',
                 },
             };
-            const {rerender} = renderWithContext(<PostComponent {...props}/>);
+            const {rerender} = renderWithContext(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
 
@@ -373,7 +373,7 @@ describe('PostComponent', () => {
                 ...props,
                 location: Locations.RHS_COMMENT,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
 
@@ -381,7 +381,7 @@ describe('PostComponent', () => {
                 ...props,
                 location: Locations.SEARCH,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
         });
@@ -409,7 +409,7 @@ describe('PostComponent', () => {
                 post: rootPost,
                 replyCount: 1,
             };
-            const {rerender} = renderWithContext(<PostComponent {...props}/>, state);
+            const {rerender} = renderWithContext(<PostComponent {...props} />, state);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
 
@@ -417,7 +417,7 @@ describe('PostComponent', () => {
                 ...props,
                 location: Locations.SEARCH,
             };
-            rerender(<PostComponent {...props}/>);
+            rerender(<PostComponent {...props} />);
 
             expect(screen.queryByText(/Follow|Following/)).not.toBeInTheDocument();
         });
@@ -446,7 +446,7 @@ describe('PostComponent', () => {
             };
 
             test('should select post in RHS when clicked in center channel', async () => {
-                renderWithContext(<PostComponent {...propsForRootPost}/>, state);
+                renderWithContext(<PostComponent {...propsForRootPost} />, state);
 
                 await userEvent.click(screen.getByText('1 reply'));
 
@@ -459,7 +459,7 @@ describe('PostComponent', () => {
                     ...propsForRootPost,
                     team: undefined,
                 };
-                renderWithContext(<PostComponent {...props}/>, state);
+                renderWithContext(<PostComponent {...props} />, state);
 
                 await userEvent.click(screen.getByText('1 reply'));
 
@@ -473,7 +473,7 @@ describe('PostComponent', () => {
                     ...propsForRootPost,
                     location: Locations.SEARCH,
                 };
-                renderWithContext(<PostComponent {...props}/>, state);
+                renderWithContext(<PostComponent {...props} />, state);
 
                 await userEvent.click(screen.getByText('1 reply'));
 
@@ -487,7 +487,7 @@ describe('PostComponent', () => {
                     location: Locations.SEARCH,
                     team: TestHelper.getTeamMock({id: 'another_team'}),
                 };
-                renderWithContext(<PostComponent {...props}/>, state);
+                renderWithContext(<PostComponent {...props} />, state);
 
                 await userEvent.click(screen.getByText('1 reply'));
 
@@ -504,14 +504,12 @@ describe('PostComponent', () => {
                     matches: ['test'],
                     teamName: currentTeam.name,
                 };
-                renderWithContext(<PostComponent {...props}/>, state);
+                renderWithContext(<PostComponent {...props} />, state);
 
                 await userEvent.click(screen.getByText('1 reply'));
 
                 expect(propsForRootPost.actions.selectPostFromRightHandSideSearch).not.toHaveBeenCalled();
-                expect(getHistory().replace).toHaveBeenCalledWith(
-                    expect.stringContaining(`/_popout/thread/${currentTeam.name}/${rootPost.id}`),
-                );
+                expect(getHistory().replace).toHaveBeenCalledWith(expect.stringContaining(`/_popout/thread/${currentTeam.name}/${rootPost.id}`));
 
                 jest.restoreAllMocks();
             });
@@ -526,14 +524,12 @@ describe('PostComponent', () => {
                     team: TestHelper.getTeamMock({id: 'another_team'}),
                     teamName: currentTeam.name,
                 };
-                renderWithContext(<PostComponent {...props}/>, state);
+                renderWithContext(<PostComponent {...props} />, state);
 
                 await userEvent.click(screen.getByText('1 reply'));
 
                 expect(getHistory().push).not.toHaveBeenCalled();
-                expect(getHistory().replace).toHaveBeenCalledWith(
-                    expect.stringContaining('/_popout/thread/'),
-                );
+                expect(getHistory().replace).toHaveBeenCalledWith(expect.stringContaining('/_popout/thread/'));
 
                 jest.restoreAllMocks();
             });
@@ -545,7 +541,7 @@ describe('PostComponent', () => {
                     ...propsForRootPost,
                     location: Locations.CENTER,
                 };
-                renderWithContext(<PostComponent {...props}/>, state);
+                renderWithContext(<PostComponent {...props} />, state);
 
                 await userEvent.click(screen.getByText('1 reply'));
 
@@ -590,7 +586,7 @@ describe('PostComponent', () => {
                 post,
             };
 
-            const {container} = renderWithContext(<PostComponent {...props}/>, state);
+            const {container} = renderWithContext(<PostComponent {...props} />, state);
             expect(screen.getByTestId('fileAttachmentList')).toBeInTheDocument();
             const tiles = container.querySelectorAll('[data-testid="media-gallery-tile"]');
             expect(tiles).toHaveLength(3);
@@ -676,7 +672,7 @@ describe('PostComponent', () => {
                 isPostBeingEdited: true,
             };
 
-            const {container} = renderWithContext(<PostComponent {...props}/>, state);
+            const {container} = renderWithContext(<PostComponent {...props} />, state);
 
             // advanced text editor should be visible
             expect(container.querySelector('.AdvancedTextEditor__body')).toBeInTheDocument();
@@ -707,7 +703,7 @@ describe('PostComponent', () => {
                 post,
                 isPostPriorityEnabled: true,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.getByTestId('post-priority-label')).toBeInTheDocument();
         });
@@ -725,7 +721,7 @@ describe('PostComponent', () => {
                 post,
                 isPostPriorityEnabled: true,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.getByTestId('post-priority-label')).toBeInTheDocument();
         });
@@ -744,7 +740,7 @@ describe('PostComponent', () => {
                 post,
                 isPostPriorityEnabled: true,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.queryByTestId('post-priority-label')).not.toBeInTheDocument();
         });
@@ -763,7 +759,7 @@ describe('PostComponent', () => {
                 post,
                 isPostPriorityEnabled: true,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.queryByTestId('post-priority-label')).not.toBeInTheDocument();
         });
@@ -775,7 +771,7 @@ describe('PostComponent', () => {
                 post,
                 isPostPriorityEnabled: true,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.queryByTestId('post-priority-label')).not.toBeInTheDocument();
         });
@@ -796,7 +792,7 @@ describe('PostComponent', () => {
                 post: aiGeneratedPost,
                 compactDisplay: false,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.getByLabelText('Message posted by @aibot')).toBeInTheDocument();
         });
@@ -810,7 +806,7 @@ describe('PostComponent', () => {
                 post: regularPost,
                 compactDisplay: false,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.queryByLabelText(/AI-generated|Message posted by/)).not.toBeInTheDocument();
         });
@@ -822,7 +818,7 @@ describe('PostComponent', () => {
                 compactDisplay: false,
                 isConsecutivePost: true,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.getByLabelText('Message posted by @aibot')).toBeInTheDocument();
         });
@@ -834,7 +830,7 @@ describe('PostComponent', () => {
                 compactDisplay: true,
                 location: Locations.CENTER,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             // In compact CENTER mode, indicator is rendered by PostUserProfile (after username)
             // Verify it appears exactly once
@@ -858,7 +854,7 @@ describe('PostComponent', () => {
                 isConsecutivePost: true,
                 location: Locations.RHS_COMMENT,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.getByLabelText('Message posted by @aibot')).toBeInTheDocument();
         });
@@ -879,7 +875,7 @@ describe('PostComponent', () => {
                 isConsecutivePost: false,
                 location: Locations.RHS_COMMENT,
             };
-            renderWithContext(<PostComponent {...props}/>);
+            renderWithContext(<PostComponent {...props} />);
 
             expect(screen.getByLabelText('Message posted by @aibot')).toBeInTheDocument();
         });
@@ -915,17 +911,19 @@ describe('PostComponent', () => {
             const state = {
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => true,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => true,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            renderWithContext(<PostComponent {...props}/>, state);
+            renderWithContext(<PostComponent {...props} />, state);
             const overrideIcon = screen.getByTestId('stub-override-icon');
             expect(overrideIcon).toBeInTheDocument();
 
@@ -955,17 +953,19 @@ describe('PostComponent', () => {
             const state = {
                 plugins: {
                     components: {
-                        ChannelIconOverride: [{
-                            id: '1',
-                            pluginId: 'test-plugin',
-                            matcher: () => false,
-                            iconName: 'shield-outline',
-                        }],
+                        ChannelIconOverride: [
+                            {
+                                id: '1',
+                                pluginId: 'test-plugin',
+                                matcher: () => false,
+                                iconName: 'shield-outline',
+                            },
+                        ],
                     },
                 },
             } as any;
 
-            const {container} = renderWithContext(<PostComponent {...props}/>, state);
+            const {container} = renderWithContext(<PostComponent {...props} />, state);
             expect(screen.queryByTestId('stub-override-icon')).not.toBeInTheDocument();
             expect(container.querySelector('.search-channel__archived')).toBeInTheDocument();
 
@@ -1019,24 +1019,26 @@ describe('PostComponent — PostHeader plugin component render site', () => {
 
     // A real plugin-registered component rendered through Pluggable — not mocked away, so the
     // test exercises the same Pluggable path the host uses in production.
-    const PluginBadge = () => <div data-testid='post-header-plugin'/>;
+    const PluginBadge = () => <div data-testid='post-header-plugin' />;
 
     function stateWithPluginBadge() {
         return {
             plugins: {
                 components: {
-                    PostHeader: [{
-                        id: 'badge-1',
-                        pluginId: 'test-plugin',
-                        component: PluginBadge,
-                    }],
+                    PostHeader: [
+                        {
+                            id: 'badge-1',
+                            pluginId: 'test-plugin',
+                            component: PluginBadge,
+                        },
+                    ],
                 },
             },
         } as any;
     }
 
     it('renders a registered PostHeader component in the badges area', () => {
-        renderWithContext(<PostComponent {...baseProps}/>, stateWithPluginBadge());
+        renderWithContext(<PostComponent {...baseProps} />, stateWithPluginBadge());
         expect(screen.getByTestId('post-header-plugin')).toBeInTheDocument();
     });
 

@@ -15,10 +15,7 @@ type Props = {
     uppercase?: boolean;
 };
 
-export default function PriorityLabel({
-    priority,
-    ...rest
-}: Props) {
+export default function PriorityLabel({priority, ...rest}: Props) {
     const {formatMessage} = useIntl();
 
     if (priority === PostPriority.URGENT) {

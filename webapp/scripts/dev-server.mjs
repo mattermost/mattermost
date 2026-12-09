@@ -11,20 +11,15 @@ import {getPlatformCommands} from './utils.mjs';
 async function watchAllWithDevServer() {
     console.log(chalk.inverse.bold('Watching web app and all subpackages...'));
 
-    const commands = [
-        {command: 'npm:dev-server --workspace=channels', name: 'webapp', prefixColor: 'cyan'},
-    ];
+    const commands = [{command: 'npm:dev-server --workspace=channels', name: 'webapp', prefixColor: 'cyan'}];
 
     commands.push(...getPlatformCommands('run'));
 
     console.log('\n');
 
-    const {result} = concurrently(
-        commands,
-        {
-            killOthers: 'failure',
-        },
-    );
+    const {result} = concurrently(commands, {
+        killOthers: 'failure',
+    });
 
     let exitCode = 0;
     try {

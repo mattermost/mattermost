@@ -15,15 +15,11 @@ import {getStatusBadgeProps} from 'utils/status_badge';
 
 interface Props {
     profilePicture?: string;
-    openCustomStatusModal: ((event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void);
+    openCustomStatusModal: (event: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>) => void;
     status?: string;
 }
 
-export default function UserAccountMenuButton({
-    profilePicture,
-    openCustomStatusModal,
-    status,
-}: Props) {
+export default function UserAccountMenuButton({profilePicture, openCustomStatusModal, status}: Props) {
     const {formatMessage} = useIntl();
     const statusBadgeProps = getStatusBadgeProps(status || UserStatuses.OFFLINE, formatMessage, 'sm');
 
@@ -87,22 +83,22 @@ const ariaDescriptionsDefineMessages = defineMessages({
 function getMenuButtonAriaDescription(status?: string) {
     let ariaLabel;
     switch (status) {
-    case UserStatuses.OUT_OF_OFFICE:
-        ariaLabel = ariaDescriptionsDefineMessages.outOfOffice;
-        break;
-    case UserStatuses.ONLINE:
-        ariaLabel = ariaDescriptionsDefineMessages.online;
-        break;
-    case UserStatuses.AWAY:
-        ariaLabel = ariaDescriptionsDefineMessages.away;
-        break;
-    case UserStatuses.DND:
-        ariaLabel = ariaDescriptionsDefineMessages.dnd;
-        break;
-    case UserStatuses.OFFLINE:
-    default:
-        ariaLabel = ariaDescriptionsDefineMessages.offline;
-        break;
+        case UserStatuses.OUT_OF_OFFICE:
+            ariaLabel = ariaDescriptionsDefineMessages.outOfOffice;
+            break;
+        case UserStatuses.ONLINE:
+            ariaLabel = ariaDescriptionsDefineMessages.online;
+            break;
+        case UserStatuses.AWAY:
+            ariaLabel = ariaDescriptionsDefineMessages.away;
+            break;
+        case UserStatuses.DND:
+            ariaLabel = ariaDescriptionsDefineMessages.dnd;
+            break;
+        case UserStatuses.OFFLINE:
+        default:
+            ariaLabel = ariaDescriptionsDefineMessages.offline;
+            break;
     }
 
     return ariaLabel;

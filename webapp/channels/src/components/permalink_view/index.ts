@@ -30,9 +30,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            focusPost,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                focusPost,
+            },
+            dispatch,
+        ),
     };
 }
 

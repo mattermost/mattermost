@@ -20,7 +20,6 @@ import {hasValueControl, splitComposerAttributes} from './utils';
 import type {PostAttribute} from './utils';
 
 export type ComposerAttributes = {
-
     // The attributes taken into the post, one chip each, with their staged
     // values.
     chips: PostAttribute[];
@@ -64,11 +63,7 @@ function toPropertyValue(value: ComposerPropertyValue): PropertyValue<unknown> {
  * There is no post yet, so `canEditPostAttributeValue` gets a stub authored by
  * the current user, as `CanSetPostPropertyValueOnCreate` assumes server-side.
  */
-export function useComposerAttributes(
-    channelId: string,
-    values: ComposerPropertyValue[],
-    added: ReadonlySet<string>,
-): ComposerAttributes {
+export function useComposerAttributes(channelId: string, values: ComposerPropertyValue[], added: ReadonlySet<string>): ComposerAttributes {
     const channel = useSelector((state: GlobalState) => getChannel(state, channelId));
     const currentUserId = useSelector(getCurrentUserId);
     const currentUserRoles = useSelector(getCurrentUserSystemRoles);
@@ -77,7 +72,7 @@ export function useComposerAttributes(
 
     const fields = usePostAttributeFields(channel);
 
-    const authorStub = useMemo(() => ({user_id: currentUserId, channel_id: channelId} as Post), [currentUserId, channelId]);
+    const authorStub = useMemo(() => ({user_id: currentUserId, channel_id: channelId}) as Post, [currentUserId, channelId]);
 
     const canEdit = useCallback(
         (field: PropertyField) => canEditPostAttributeValue(field, authorStub, currentUserId, currentUserRoles, isSystemAdmin, isChannelAdmin),
@@ -86,10 +81,7 @@ export function useComposerAttributes(
 
     // Only a field this user may write and the composer has a control for gets
     // a chip or a place in the picker.
-    const settable = useMemo(
-        () => fields.filter((field) => canEdit(field) && hasValueControl(field)),
-        [fields, canEdit],
-    );
+    const settable = useMemo(() => fields.filter((field) => canEdit(field) && hasValueControl(field)), [fields, canEdit]);
 
     const propertyValues = useMemo(() => values.map(toPropertyValue), [values]);
 

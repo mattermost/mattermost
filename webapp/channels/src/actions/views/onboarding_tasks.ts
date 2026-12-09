@@ -40,10 +40,12 @@ export function openInvitationsModal(timeout = 1): ActionFunc {
     return (dispatch) => {
         dispatch(switchToChannels());
         setTimeout(() => {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.INVITATION,
-                dialogType: InvitationModal,
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.INVITATION,
+                    dialogType: InvitationModal,
+                }),
+            );
         }, timeout);
         return {data: true};
     };
@@ -69,4 +71,3 @@ export function setShowOnboardingVisitConsoleTour(open: boolean) {
         open,
     };
 }
-

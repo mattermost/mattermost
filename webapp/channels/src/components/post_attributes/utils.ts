@@ -164,10 +164,7 @@ function zipAttributes(
 /**
  * The attributes that earn a chip on the post, in field order.
  */
-export function useVisibleAttributes(
-    fields: PropertyField[],
-    values: Array<PropertyValue<unknown>>,
-): PostAttribute[] {
+export function useVisibleAttributes(fields: PropertyField[], values: Array<PropertyValue<unknown>>): PostAttribute[] {
     return useMemo(() => {
         if (values.length === 0) {
             return [];
@@ -192,19 +189,8 @@ export function useVisibleAttributes(
  * `hidden` guard of its own, from the days when `hidden` meant hidden in the
  * modal too.
  */
-export function useModalAttributes(
-    fields: PropertyField[],
-    values: Array<PropertyValue<unknown>>,
-    added: ReadonlySet<string> = EMPTY_ADDED,
-): PostAttribute[] {
-    return useMemo(
-        () => zipAttributes(
-            fields,
-            values,
-            (field, value) => isFieldValueVisible(field, value) || added.has(field.id),
-        ),
-        [fields, values, added],
-    );
+export function useModalAttributes(fields: PropertyField[], values: Array<PropertyValue<unknown>>, added: ReadonlySet<string> = EMPTY_ADDED): PostAttribute[] {
+    return useMemo(() => zipAttributes(fields, values, (field, value) => isFieldValueVisible(field, value) || added.has(field.id)), [fields, values, added]);
 }
 
 /**
@@ -220,11 +206,9 @@ export function useAddableAttributes(
     return useMemo(() => {
         const valuesByFieldId = new Map(values.map((value) => [value.field_id, value]));
 
-        return fields.filter((field) =>
-            !isFieldValueVisible(field, valuesByFieldId.get(field.id)) &&
-            !added.has(field.id) &&
-            canEdit(field) &&
-            hasValueControl(field));
+        return fields.filter(
+            (field) => !isFieldValueVisible(field, valuesByFieldId.get(field.id)) && !added.has(field.id) && canEdit(field) && hasValueControl(field),
+        );
     }, [fields, values, added, canEdit]);
 }
 
@@ -251,9 +235,7 @@ export function splitComposerAttributes(
     const pickOrder = new Map([...added].map((fieldId, index) => [fieldId, index]));
     const chips = [
         ...inFieldOrder.filter(({field}) => !pickOrder.has(field.id)),
-        ...inFieldOrder.
-            filter(({field}) => pickOrder.has(field.id)).
-            sort((a, b) => pickOrder.get(a.field.id)! - pickOrder.get(b.field.id)!),
+        ...inFieldOrder.filter(({field}) => pickOrder.has(field.id)).sort((a, b) => pickOrder.get(a.field.id)! - pickOrder.get(b.field.id)!),
     ];
     const chipIds = new Set(chips.map(({field}) => field.id));
 
@@ -273,9 +255,7 @@ export function hasPostAttributeContent(
     valueFor: (fieldId: string) => PropertyValue<unknown> | undefined,
     canEdit: (field: PropertyField) => boolean,
 ): boolean {
-    return fields.some((field) =>
-        isFieldValueVisible(field, valueFor(field.id)) ||
-        (hasValueControl(field) && canEdit(field)));
+    return fields.some((field) => isFieldValueVisible(field, valueFor(field.id)) || (hasValueControl(field) && canEdit(field)));
 }
 
 /**
@@ -288,7 +268,10 @@ export function hasPostAttributeContent(
  * favour of a later one that would: the row has to read in the same order on
  * every post in the channel.
  */
-export function allocateChipBudget(visible: PostAttribute[], max: number): {
+export function allocateChipBudget(
+    visible: PostAttribute[],
+    max: number,
+): {
     shown: PostAttribute[];
     overflow: number;
 } {

@@ -21,14 +21,16 @@ const OpenIDFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.openid_feature_discovery.copy',
-                defaultMessage: 'Use OpenID Connect for authentication and single sign-on (SSO) with any service that supports the OIDC specification such as Google, Entra ID, Apple, Okta, OneLogin, and more.',
+                defaultMessage:
+                    'Use OpenID Connect for authentication and single sign-on (SSO) with any service that supports the OIDC specification such as Google, Entra ID, Apple, Okta, OneLogin, and more.',
             })}
             learnMoreURL='https://docs.mattermost.com/cloud/cloud-administration/sso-openid-connect.html'
             featureDiscoveryImage={
                 <GroupsSVG
                     width={276}
                     height={170}
-                />}
+                />
+            }
         />
     );
 };

@@ -22,19 +22,10 @@ type Props = {
     settings: PluginConfiguration;
 };
 
-const PluginTab = ({
-    activeSection,
-    closeModal,
-    collapseModal,
-    settings,
-    updateSection,
-}: Props) => {
+const PluginTab = ({activeSection, closeModal, collapseModal, settings, updateSection}: Props) => {
     const intl = useIntl();
 
-    const headerText = intl.formatMessage(
-        {id: 'user.settings.plugins.title', defaultMessage: '{pluginName} Settings'},
-        {pluginName: settings.uiName},
-    );
+    const headerText = intl.formatMessage({id: 'user.settings.plugins.title', defaultMessage: '{pluginName} Settings'}, {pluginName: settings.uiName});
 
     return (
         <div
@@ -48,18 +39,16 @@ const PluginTab = ({
                 text={headerText}
             />
             <div className='user-settings'>
-                <SettingDesktopHeader text={headerText}/>
-                <PluginAction action={settings.action}/>
-                <div className='divider-dark first'/>
+                <SettingDesktopHeader text={headerText} />
+                <PluginAction action={settings.action} />
+                <div className='divider-dark first' />
                 {settings.sections.map((v) => {
                     let sectionEl;
                     if ('component' in v) {
                         const CustomComponent = v.component;
                         sectionEl = (
-                            <PluggableErrorBoundary
-                                pluginId={settings.id}
-                            >
-                                <CustomComponent/>
+                            <PluggableErrorBoundary pluginId={settings.id}>
+                                <CustomComponent />
                             </PluggableErrorBoundary>
                         );
                     } else {
@@ -76,12 +65,11 @@ const PluginTab = ({
                     return (
                         <React.Fragment key={v.title}>
                             {sectionEl}
-                            <div className='divider-light'/>
+                            <div className='divider-light' />
                         </React.Fragment>
                     );
-                },
-                )}
-                <div className='divider-dark'/>
+                })}
+                <div className='divider-dark' />
             </div>
         </div>
     );

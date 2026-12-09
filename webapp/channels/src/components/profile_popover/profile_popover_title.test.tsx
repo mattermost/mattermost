@@ -37,7 +37,7 @@ describe('components/ProfilePopoverTitle', () => {
     });
 
     test('should not render ImportedInactiveTag when isImportedInactive is omitted', () => {
-        renderWithContext(<ProfilePopoverTitle {...baseProps}/>);
+        renderWithContext(<ProfilePopoverTitle {...baseProps} />);
 
         expect(screen.queryByText('IMPORTED - INACTIVE')).not.toBeInTheDocument();
     });

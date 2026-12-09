@@ -2,6 +2,7 @@
 // See LICENSE.txt for license information.
 
 import crypto from 'crypto';
+
 import React from 'react';
 import {FormattedMessage} from 'react-intl';
 import {Link} from 'react-router-dom';
@@ -145,7 +146,7 @@ export default class ErrorPage extends React.PureComponent<Props> {
             <div className='container-fluid'>
                 <div className='error__container'>
                     <div className='error__icon'>
-                        <WarningIcon/>
+                        <WarningIcon />
                     </div>
                     <h2 data-testid='errorMessageTitle'>
                         <ErrorTitle
@@ -166,7 +167,7 @@ export default class ErrorPage extends React.PureComponent<Props> {
 
         return (
             <>
-                <ErrorPageTheme/>
+                <ErrorPageTheme />
                 {errorPage}
             </>
         );

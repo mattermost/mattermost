@@ -24,18 +24,15 @@ type Props = {
     };
 };
 
-const DataGridSearch = ({
-    term: termFromProps = '',
-    extraComponent,
-    filterProps,
-    onSearch,
-    disabled,
-}: Props) => {
-    const handleSearch = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const term = e.target.value;
+const DataGridSearch = ({term: termFromProps = '', extraComponent, filterProps, onSearch, disabled}: Props) => {
+    const handleSearch = useCallback(
+        (e: React.ChangeEvent<HTMLInputElement>) => {
+            const term = e.target.value;
 
-        onSearch(term);
-    }, [onSearch]);
+            onSearch(term);
+        },
+        [onSearch],
+    );
 
     const resetSearch = useCallback(() => {
         onSearch('');
@@ -43,7 +40,7 @@ const DataGridSearch = ({
 
     let filter;
     if (filterProps) {
-        filter = <Filter {...filterProps}/>;
+        filter = <Filter {...filterProps} />;
     }
 
     return (
@@ -54,7 +51,7 @@ const DataGridSearch = ({
                         className='DataGrid_searchIcon'
                         aria-hidden='true'
                     >
-                        <FaSearchIcon/>
+                        <FaSearchIcon />
                     </span>
 
                     <LocalizedPlaceholderInput

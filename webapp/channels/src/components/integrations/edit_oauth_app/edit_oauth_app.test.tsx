@@ -49,26 +49,20 @@ describe('components/integrations/EditOAuthApp', () => {
 
     test('should render', () => {
         const props = {...baseProps, oauthApp};
-        renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        renderWithContext(<EditOAuthApp {...props} />);
         expect(props.actions.getOAuthApp).toHaveBeenCalledWith(oauthApp.id);
     });
 
     test('should render when EnableOAuthServiceProvider is false', () => {
         const props = {...baseProps, oauthApp, enableOAuthServiceProvider: false};
-        renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        renderWithContext(<EditOAuthApp {...props} />);
         expect(props.actions.getOAuthApp).not.toHaveBeenCalledWith();
     });
 
     test('should have match state when handleConfirmModal is called', async () => {
         const editOAuthApp = jest.fn().mockResolvedValue({data: true});
         const props = {...baseProps, oauthApp, actions: {...baseProps.actions, editOAuthApp}};
-        renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        renderWithContext(<EditOAuthApp {...props} />);
 
         // Change callback URLs to trigger the confirm modal
         const callbackUrlsInput = screen.getByRole('textbox', {name: 'Callback URLs (One Per Line)'});
@@ -86,9 +80,7 @@ describe('components/integrations/EditOAuthApp', () => {
     test('should have match state when confirmModalDismissed is called', async () => {
         const editOAuthApp = jest.fn().mockResolvedValue({data: true});
         const props = {...baseProps, oauthApp, actions: {...baseProps.actions, editOAuthApp}};
-        renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        renderWithContext(<EditOAuthApp {...props} />);
 
         // Change callback URLs to trigger the confirm modal
         const callbackUrlsInput = screen.getByRole('textbox', {name: 'Callback URLs (One Per Line)'});
@@ -113,9 +105,7 @@ describe('components/integrations/EditOAuthApp', () => {
 
     test('should have match renderExtra', () => {
         const props = {...baseProps, oauthApp};
-        const {container} = renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        const {container} = renderWithContext(<EditOAuthApp {...props} />);
 
         // The renderExtra renders a ConfirmModal which should be in the DOM
         expect(container.querySelector('.integrations-backstage-modal')).toBeDefined();
@@ -124,9 +114,7 @@ describe('components/integrations/EditOAuthApp', () => {
     test('should have match when editOAuthApp is called', async () => {
         const editOAuthApp = jest.fn().mockResolvedValue({data: true});
         const props = {...baseProps, oauthApp, actions: {...baseProps.actions, editOAuthApp}};
-        renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        renderWithContext(<EditOAuthApp {...props} />);
 
         // Submit without changing callback URLs - should call submitOAuthApp directly
         const submitButton = screen.getByRole('button', {name: 'Update'});
@@ -140,9 +128,7 @@ describe('components/integrations/EditOAuthApp', () => {
     test('should have match when submitOAuthApp is called on success', async () => {
         const editOAuthApp = jest.fn().mockResolvedValue({data: 'data'});
         const props = {...baseProps, oauthApp, actions: {...baseProps.actions, editOAuthApp}};
-        renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        renderWithContext(<EditOAuthApp {...props} />);
 
         const submitButton = screen.getByRole('button', {name: 'Update'});
         await userEvent.click(submitButton);
@@ -155,9 +141,7 @@ describe('components/integrations/EditOAuthApp', () => {
     test('should have match when submitOAuthApp is called on error', async () => {
         const editOAuthApp = jest.fn().mockResolvedValue({error: {message: 'error message'}});
         const props = {...baseProps, oauthApp, actions: {...baseProps.actions, editOAuthApp}};
-        renderWithContext(
-            <EditOAuthApp {...props}/>,
-        );
+        renderWithContext(<EditOAuthApp {...props} />);
 
         const submitButton = screen.getByRole('button', {name: 'Update'});
         await userEvent.click(submitButton);

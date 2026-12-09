@@ -93,7 +93,7 @@ describe('components/preparing_workspace/site_url', () => {
         );
     };
 
-    const renderStep = (initialUrl = 'https://chat.example.com') => renderWithContext(<Wrapper initialUrl={initialUrl}/>);
+    const renderStep = (initialUrl = 'https://chat.example.com') => renderWithContext(<Wrapper initialUrl={initialUrl} />);
 
     const replaceUrl = async (url: string) => {
         await userEvent.clear(screen.getByRole('textbox'));
@@ -135,7 +135,7 @@ describe('components/preparing_workspace/site_url', () => {
                 show={false}
             />,
         );
-        rerender(<Wrapper initialUrl='https://chat.example.com'/>);
+        rerender(<Wrapper initialUrl='https://chat.example.com' />);
 
         expect(screen.getByRole('textbox')).not.toHaveFocus();
         await waitFor(() => expect(screen.getByRole('textbox')).toHaveFocus());
@@ -220,14 +220,14 @@ describe('components/preparing_workspace/site_url', () => {
         await userEvent.click(screen.getByRole('button', {name: 'Continue'}));
         expect(screen.getByText('Testing URL')).toBeInTheDocument();
 
-        rerender(<Wrapper initialUrl='https://chat.example.com'/>);
+        rerender(<Wrapper initialUrl='https://chat.example.com' />);
         rerender(
             <Wrapper
                 initialUrl='https://chat.example.com'
                 show={false}
             />,
         );
-        rerender(<Wrapper initialUrl='https://chat.example.com'/>);
+        rerender(<Wrapper initialUrl='https://chat.example.com' />);
 
         expect(await screen.findByRole('button', {name: 'Continue'})).toBeEnabled();
         expect(screen.queryByText('Testing URL')).not.toBeInTheDocument();

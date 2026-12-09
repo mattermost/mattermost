@@ -22,9 +22,12 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getFilePublicLink,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getFilePublicLink,
+            },
+            dispatch,
+        ),
     };
 }
 

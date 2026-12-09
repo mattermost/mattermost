@@ -52,8 +52,8 @@ module.exports.format = (msgs) => {
         if (msgs[k].defaultMessage === undefined) {
             throw new Error(
                 `${k}: defaultMessage is not a string literal, so it cannot be extracted. ` +
-                'Give the message a literal defaultMessage, or render the runtime value directly ' +
-                'instead of wrapping it in a message.',
+                    'Give the message a literal defaultMessage, or render the runtime value directly ' +
+                    'instead of wrapping it in a message.',
             );
         }
 

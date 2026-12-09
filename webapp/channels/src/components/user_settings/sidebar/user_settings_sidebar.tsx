@@ -52,7 +52,7 @@ export default function UserSettingsSidebar(props: Props): JSX.Element {
                     }
                 />
 
-                <div className='divider-dark first'/>
+                <div className='divider-dark first' />
                 <ShowUnreadsCategory
                     active={props.activeSection === 'showUnreadsCategory'}
                     updateSection={props.updateSection}
@@ -61,7 +61,7 @@ export default function UserSettingsSidebar(props: Props): JSX.Element {
                     userId={props.userId}
                     userPreferences={props.userPreferences}
                 />
-                <div className='divider-dark'/>
+                <div className='divider-dark' />
                 <LimitVisibleGMsDMs
                     active={props.activeSection === 'limitVisibleGMsDMs'}
                     updateSection={props.updateSection}
@@ -70,7 +70,7 @@ export default function UserSettingsSidebar(props: Props): JSX.Element {
                     userId={props.userId}
                     userPreferences={props.userPreferences}
                 />
-                <div className='divider-dark'/>
+                <div className='divider-dark' />
             </div>
         </div>
     );

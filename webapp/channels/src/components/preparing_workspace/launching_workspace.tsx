@@ -65,9 +65,7 @@ function LaunchingWorkspace(props: Props) {
             className={bodyClass}
         >
             <div className='LaunchingWorkspace__spinner'>
-                <img
-                    src={loadingIcon}
-                />
+                <img src={loadingIcon} />
             </div>
             <Title>
                 <FormattedMessage
@@ -105,12 +103,11 @@ function LaunchingWorkspace(props: Props) {
                     }}
                 >
                     <div className='LaunchingWorkspaceFullscreenWrapper__logo'>
-                        <LogoSvg/>
+                        <LogoSvg />
                     </div>
                     {body}
                 </div>
             </CSSTransition>
-
         );
     } else {
         content = (

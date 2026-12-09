@@ -72,10 +72,7 @@ describe('components/three_days_left_trial_modal/three_days_left_trial_modal', (
     };
 
     test('should render the modal with header, subtitle, feature cards, and view plans button', () => {
-        renderWithContext(
-            <ThreeDaysLeftTrialModal {...defaultProps}/>,
-            state,
-        );
+        renderWithContext(<ThreeDaysLeftTrialModal {...defaultProps} />, state);
 
         // Header and subtitle
         expect(screen.getByText('Your trial ends soon')).toBeInTheDocument();
@@ -123,10 +120,7 @@ describe('components/three_days_left_trial_modal/three_days_left_trial_modal', (
             },
         };
 
-        renderWithContext(
-            <ThreeDaysLeftTrialModal {...defaultProps}/>,
-            closedState,
-        );
+        renderWithContext(<ThreeDaysLeftTrialModal {...defaultProps} />, closedState);
 
         expect(screen.queryByText('Your trial ends soon')).not.toBeInTheDocument();
     });

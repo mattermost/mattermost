@@ -23,13 +23,7 @@ type Props = SuggestionProps<Channel> & {
     teammateIsBot: boolean;
 };
 
-const SearchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
-    id,
-    item,
-    teammateIsBot,
-    currentUserId,
-    ...otherProps
-}, ref) => {
+const SearchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({id, item, teammateIsBot, currentUserId, ...otherProps}, ref) => {
     const ids = usePrefixedIds(id, {
         name: null,
         channelType: null,
@@ -70,10 +64,10 @@ const SearchChannelSuggestion = React.forwardRef<HTMLLIElement, Props>(({
         name = item.display_name;
         description = '~' + item.name;
     } else {
-        return (<></>);
+        return <></>;
     }
 
-    const tag = item.type === Constants.DM_CHANNEL && teammateIsBot ? <BotTag/> : null;
+    const tag = item.type === Constants.DM_CHANNEL && teammateIsBot ? <BotTag /> : null;
 
     return (
         <SuggestionContainer

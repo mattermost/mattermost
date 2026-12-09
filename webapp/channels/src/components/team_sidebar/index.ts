@@ -13,11 +13,7 @@ import {getTeams} from 'mattermost-redux/actions/teams';
 import {getTeamsUnreadStatuses} from 'mattermost-redux/selectors/entities/channels';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {get} from 'mattermost-redux/selectors/entities/preferences';
-import {
-    getCurrentTeamId,
-    getJoinableTeamIds,
-    getMyTeams,
-} from 'mattermost-redux/selectors/entities/teams';
+import {getCurrentTeamId, getJoinableTeamIds, getMyTeams} from 'mattermost-redux/selectors/entities/teams';
 
 import {switchTeam, updateTeamsOrderForUser} from 'actions/team_actions';
 import {setTeamSidebarHidden} from 'actions/views/product_rail';
@@ -60,12 +56,15 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getTeams,
-            switchTeam,
-            updateTeamsOrderForUser,
-            setTeamSidebarHidden,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getTeams,
+                switchTeam,
+                updateTeamsOrderForUser,
+                setTeamSidebarHidden,
+            },
+            dispatch,
+        ),
     };
 }
 

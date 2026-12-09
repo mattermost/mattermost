@@ -34,10 +34,7 @@ export interface TermsOfServiceProps extends RouteComponentProps {
     termsEnabled: boolean;
     actions: {
         getTermsOfService: () => Promise<ActionResult<ReduxTermsOfService>>;
-        updateMyTermsOfServiceStatus: (
-            termsOfServiceId: string,
-            accepted: boolean,
-        ) => Promise<ActionResult>;
+        updateMyTermsOfServiceStatus: (termsOfServiceId: string, accepted: boolean) => Promise<ActionResult>;
     };
     emojiMap: EmojiMap;
     onboardingFlowEnabled: boolean;
@@ -106,24 +103,21 @@ export default class TermsOfService extends React.PureComponent<TermsOfServicePr
             loadingAgree: true,
             serverError: null,
         });
-        this.registerUserAction(
-            true,
-            () => {
-                const query = new URLSearchParams(this.props.location?.search);
-                const redirectTo = query.get('redirect_to');
-                if (redirectTo && redirectTo.match(/^\/([^/]|$)/)) {
-                    getHistory().push(redirectTo);
-                } else if (this.props.onboardingFlowEnabled) {
-                    // need info about whether admin or not,
-                    // and whether admin has already completed
-                    // first time onboarding. Instead of fetching and orchestrating that here,
-                    // let the default root component handle it.
-                    getHistory().push('/');
-                } else {
-                    GlobalActions.redirectUserToDefaultTeam();
-                }
-            },
-        );
+        this.registerUserAction(true, () => {
+            const query = new URLSearchParams(this.props.location?.search);
+            const redirectTo = query.get('redirect_to');
+            if (redirectTo && redirectTo.match(/^\/([^/]|$)/)) {
+                getHistory().push(redirectTo);
+            } else if (this.props.onboardingFlowEnabled) {
+                // need info about whether admin or not,
+                // and whether admin has already completed
+                // first time onboarding. Instead of fetching and orchestrating that here,
+                // let the default root component handle it.
+                getHistory().push('/');
+            } else {
+                GlobalActions.redirectUserToDefaultTeam();
+            }
+        });
     };
 
     handleRejectTerms = (): void => {
@@ -131,12 +125,9 @@ export default class TermsOfService extends React.PureComponent<TermsOfServicePr
             loadingDisagree: true,
             serverError: null,
         });
-        this.registerUserAction(
-            false,
-            () => {
-                GlobalActions.emitUserLoggedOutEvent(`/login?extra=${Constants.TERMS_REJECTED}`);
-            },
-        );
+        this.registerUserAction(false, () => {
+            GlobalActions.emitUserLoggedOutEvent(`/login?extra=${Constants.TERMS_REJECTED}`);
+        });
     };
 
     registerUserAction = async (accepted: boolean, success: (data: UpdateMyTermsOfServiceStatusResponse) => void): Promise<void> => {
@@ -159,7 +150,7 @@ export default class TermsOfService extends React.PureComponent<TermsOfServicePr
 
     render(): JSX.Element {
         if (this.state.loading) {
-            return <LoadingScreen/>;
+            return <LoadingScreen />;
         }
 
         let termsMarkdownClasses = 'terms-of-service__markdown';
@@ -170,13 +161,13 @@ export default class TermsOfService extends React.PureComponent<TermsOfServicePr
         }
         return (
             <div className='signup-page-container'>
-                <AnnouncementBar/>
+                <AnnouncementBar />
                 <div className='signup-header'>
                     <a
                         href='#'
                         onClick={this.handleLogoutClick}
                     >
-                        <LogoutIcon/>
+                        <LogoutIcon />
                         <FormattedMessage
                             id='web.header.logout'
                             defaultMessage='Logout'

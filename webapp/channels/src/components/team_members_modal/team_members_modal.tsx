@@ -41,22 +41,23 @@ function MembershipRequirementsBanner({team}: {team: Team}) {
         return null;
     }
 
-    const tags = structuredAttributes.length === 0 ? null : (
-        <TagGroup>
-            {structuredAttributes.flatMap((attribute) =>
-                attribute.values.map((value) => {
-                    const attributeLabel = formatAttributeName(attribute.name);
-                    return (
-                        <AlertTag
-                            key={`${attribute.name}-${value}`}
-                            tooltipTitle={attributeLabel}
-                            text={`${attributeLabel}: ${value}`}
-                        />
-                    );
-                }),
-            )}
-        </TagGroup>
-    );
+    const tags =
+        structuredAttributes.length === 0 ? null : (
+            <TagGroup>
+                {structuredAttributes.flatMap((attribute) =>
+                    attribute.values.map((value) => {
+                        const attributeLabel = formatAttributeName(attribute.name);
+                        return (
+                            <AlertTag
+                                key={`${attribute.name}-${value}`}
+                                tooltipTitle={attributeLabel}
+                                text={`${attributeLabel}: ${value}`}
+                            />
+                        );
+                    }),
+                )}
+            </TagGroup>
+        );
 
     return (
         <div
@@ -66,34 +67,34 @@ function MembershipRequirementsBanner({team}: {team: Team}) {
             <AlertBanner
                 mode='info'
                 variant='app'
-                title={isStrict ? (
-                    <FormattedMessage
-                        id='team_member_modal.policy_enforced.title'
-                        defaultMessage='Team access is restricted by user attributes'
-                    />
-                ) : (
-                    <FormattedMessage
-                        id='team_member_modal.policy_advisory.title'
-                        defaultMessage='This team has membership requirements'
-                    />
-                )}
-                message={isStrict ? (
-                    <FormattedMessage
-                        id='team_member_modal.policy_enforced.description'
-                        defaultMessage='Only people who meet the membership requirements can be members of this team.'
-                    />
-                ) : (
-                    <FormattedMessage
-                        id='team_member_modal.policy_advisory.description'
-                        defaultMessage='People who do not meet them can still join, but will not be automatically added.'
-                    />
-                )}
+                title={
+                    isStrict ? (
+                        <FormattedMessage
+                            id='team_member_modal.policy_enforced.title'
+                            defaultMessage='Team access is restricted by user attributes'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='team_member_modal.policy_advisory.title'
+                            defaultMessage='This team has membership requirements'
+                        />
+                    )
+                }
+                message={
+                    isStrict ? (
+                        <FormattedMessage
+                            id='team_member_modal.policy_enforced.description'
+                            defaultMessage='Only people who meet the membership requirements can be members of this team.'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='team_member_modal.policy_advisory.description'
+                            defaultMessage='People who do not meet them can still join, but will not be automatically added.'
+                        />
+                    )
+                }
             >
-                {tags && (
-                    <div className='teamMembersModal__policyBannerTags'>
-                        {tags}
-                    </div>
-                )}
+                {tags && <div className='teamMembersModal__policyBannerTags'>{tags}</div>}
             </AlertBanner>
         </div>
     );
@@ -198,10 +199,8 @@ export default class TeamMembersModal extends React.PureComponent<Props, State> 
                 modalLocation='top'
                 bodyPadding={false}
             >
-                {this.props.currentTeam && <MembershipRequirementsBanner team={this.props.currentTeam}/>}
-                <MemberListTeam
-                    teamId={this.props.currentTeam?.id}
-                />
+                {this.props.currentTeam && <MembershipRequirementsBanner team={this.props.currentTeam} />}
+                <MemberListTeam teamId={this.props.currentTeam?.id} />
             </GenericModal>
         );
     }

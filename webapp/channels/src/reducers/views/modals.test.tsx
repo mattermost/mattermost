@@ -14,18 +14,15 @@ const TestModal = () => {
             show={true}
             onHide={jest.fn()}
         >
-            <Modal.Header closeButton={true}/>
-            <Modal.Body/>
+            <Modal.Header closeButton={true} />
+            <Modal.Body />
         </Modal>
     );
 };
 
 describe('Reducers.Modals', () => {
     test('Initial state', () => {
-        const nextState = modalStateReducer(
-            {},
-            {type: 'testinit'},
-        );
+        const nextState = modalStateReducer({}, {type: 'testinit'});
 
         const expectedState = {};
 
@@ -82,13 +79,10 @@ describe('Reducers.Modals', () => {
             },
         };
 
-        const nextState = modalStateReducer(
-            initialState,
-            {
-                type: ActionTypes.MODAL_CLOSE,
-                modalId: ModalIdentifiers.DELETE_CHANNEL,
-            },
-        );
+        const nextState = modalStateReducer(initialState, {
+            type: ActionTypes.MODAL_CLOSE,
+            modalId: ModalIdentifiers.DELETE_CHANNEL,
+        });
 
         expect(nextState).toEqual(initialState);
     });

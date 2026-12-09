@@ -60,7 +60,7 @@ describe('components/AnnouncementBar', () => {
 
         test('should set CSS custom property and add class on mount', () => {
             const props = {...baseProps, announcementBarCount: 0};
-            renderWithContext(<AnnouncementBar {...props}/>);
+            renderWithContext(<AnnouncementBar {...props} />);
 
             expect(setPropertySpy).toHaveBeenCalledWith('--announcement-bar-count', '1');
             expect(addClassSpy).toHaveBeenCalledWith('announcement-bar--fixed');
@@ -69,7 +69,7 @@ describe('components/AnnouncementBar', () => {
 
         test('should update CSS custom property when announcement bar count changes', () => {
             const props = {...baseProps, announcementBarCount: 1};
-            const {rerender} = renderWithContext(<AnnouncementBar {...props}/>);
+            const {rerender} = renderWithContext(<AnnouncementBar {...props} />);
 
             // Reset spies after mount
             setPropertySpy.mockClear();
@@ -77,7 +77,7 @@ describe('components/AnnouncementBar', () => {
 
             // Update props to simulate count change
             const newProps = {...props, announcementBarCount: 2};
-            rerender(<AnnouncementBar {...newProps}/>);
+            rerender(<AnnouncementBar {...newProps} />);
 
             expect(setPropertySpy).toHaveBeenCalledWith('--announcement-bar-count', '2');
             expect(addClassSpy).toHaveBeenCalledWith('announcement-bar--fixed');
@@ -85,7 +85,7 @@ describe('components/AnnouncementBar', () => {
 
         test('should remove class and custom property when count reaches 0', () => {
             const props = {...baseProps, announcementBarCount: 1};
-            const {rerender} = renderWithContext(<AnnouncementBar {...props}/>);
+            const {rerender} = renderWithContext(<AnnouncementBar {...props} />);
 
             // Reset spies after mount
             setPropertySpy.mockClear();
@@ -93,14 +93,14 @@ describe('components/AnnouncementBar', () => {
 
             // Update props to simulate count reaching 0
             const newProps = {...props, announcementBarCount: 0};
-            rerender(<AnnouncementBar {...newProps}/>);
+            rerender(<AnnouncementBar {...newProps} />);
 
             expect(removeClassSpy).toHaveBeenCalledWith('announcement-bar--fixed');
         });
 
         test('should maintain class when count is greater than 0', () => {
             const props = {...baseProps, announcementBarCount: 2};
-            const {rerender} = renderWithContext(<AnnouncementBar {...props}/>);
+            const {rerender} = renderWithContext(<AnnouncementBar {...props} />);
 
             // Reset spies after mount
             setPropertySpy.mockClear();
@@ -109,7 +109,7 @@ describe('components/AnnouncementBar', () => {
 
             // Update props to simulate count change from 2 to 1
             const newProps = {...props, announcementBarCount: 1};
-            rerender(<AnnouncementBar {...newProps}/>);
+            rerender(<AnnouncementBar {...newProps} />);
 
             expect(setPropertySpy).toHaveBeenCalledWith('--announcement-bar-count', '1');
             expect(addClassSpy).toHaveBeenCalledWith('announcement-bar--fixed');
@@ -118,7 +118,7 @@ describe('components/AnnouncementBar', () => {
 
         test('should properly clean up on unmount when last bar', () => {
             const props = {...baseProps, announcementBarCount: 1};
-            const {unmount} = renderWithContext(<AnnouncementBar {...props}/>);
+            const {unmount} = renderWithContext(<AnnouncementBar {...props} />);
 
             // Reset spies after mount
             removeClassSpy.mockClear();
@@ -133,7 +133,7 @@ describe('components/AnnouncementBar', () => {
 
         test('should update count but maintain class on unmount when other bars remain', () => {
             const props = {...baseProps, announcementBarCount: 2};
-            const {unmount} = renderWithContext(<AnnouncementBar {...props}/>);
+            const {unmount} = renderWithContext(<AnnouncementBar {...props} />);
 
             // Reset spies after mount
             setPropertySpy.mockClear();
@@ -150,7 +150,7 @@ describe('components/AnnouncementBar', () => {
 
         test('should handle undefined announcement bar count gracefully', () => {
             const props = {...baseProps, announcementBarCount: undefined};
-            const {unmount} = renderWithContext(<AnnouncementBar {...props}/>);
+            const {unmount} = renderWithContext(<AnnouncementBar {...props} />);
 
             expect(setPropertySpy).toHaveBeenCalledWith('--announcement-bar-count', '1');
             expect(addClassSpy).toHaveBeenCalledWith('announcement-bar--fixed');

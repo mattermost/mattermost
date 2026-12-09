@@ -11,8 +11,9 @@ import {getConfig, getLicense} from 'mattermost-redux/selectors/entities/general
 import BackButton from 'components/common/back_button';
 import Logo from 'components/common/svg_images_components/logo_dark_blue_svg';
 
-import './header.scss';
 import {LicenseSkus} from 'utils/constants';
+
+import './header.scss';
 
 export type HeaderProps = {
     alternateLink?: React.ReactElement<any>;
@@ -28,9 +29,19 @@ const Header = ({alternateLink, backButtonURL, onBackButtonClick}: HeaderProps) 
 
     let freeBanner = null;
     if (license.IsLicensed === 'false') {
-        freeBanner = <><Logo/><span className='freeBadge'>{'TEAM EDITION'}</span></>;
+        freeBanner = (
+            <>
+                <Logo />
+                <span className='freeBadge'>{'TEAM EDITION'}</span>
+            </>
+        );
     } else if (license.SkuShortName === LicenseSkus.Entry) {
-        freeBanner = <><Logo/><span className='freeBadge'>{'ENTRY EDITION'}</span></>;
+        freeBanner = (
+            <>
+                <Logo />
+                <span className='freeBadge'>{'ENTRY EDITION'}</span>
+            </>
+        );
     }
 
     let title: React.ReactNode = SiteName;
@@ -38,7 +49,7 @@ const Header = ({alternateLink, backButtonURL, onBackButtonClick}: HeaderProps) 
         if (freeBanner) {
             title = '';
         } else {
-            title = <Logo/>;
+            title = <Logo />;
         }
     }
 
@@ -49,7 +60,7 @@ const Header = ({alternateLink, backButtonURL, onBackButtonClick}: HeaderProps) 
         >
             <div className='header-main'>
                 <div>
-                    {freeBanner &&
+                    {freeBanner && (
                         <Link
                             data-testid='header-logo-link'
                             className='header-logo-link'
@@ -58,8 +69,8 @@ const Header = ({alternateLink, backButtonURL, onBackButtonClick}: HeaderProps) 
                         >
                             {freeBanner}
                         </Link>
-                    }
-                    {title &&
+                    )}
+                    {title && (
                         <Link
                             data-testid='header-logo-link'
                             className='header-logo-link'
@@ -68,7 +79,7 @@ const Header = ({alternateLink, backButtonURL, onBackButtonClick}: HeaderProps) 
                         >
                             {title}
                         </Link>
-                    }
+                    )}
                 </div>
                 {alternateLink}
             </div>

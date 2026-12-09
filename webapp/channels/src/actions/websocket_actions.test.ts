@@ -25,11 +25,7 @@ import {fetchMyCategories} from 'mattermost-redux/actions/channel_categories';
 import {getChannelMember} from 'mattermost-redux/actions/channels';
 import {getCustomProfileAttributeFields} from 'mattermost-redux/actions/general';
 import {getGroup} from 'mattermost-redux/actions/groups';
-import {
-    getPostThreads,
-    getPostsAround,
-    receivedNewPost,
-} from 'mattermost-redux/actions/posts';
+import {getPostThreads, getPostsAround, receivedNewPost} from 'mattermost-redux/actions/posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import {getUser} from 'mattermost-redux/actions/users';
@@ -254,14 +250,18 @@ let mockState = {
                 post5: {id: 'post5', channel_id: 'otherChannel', create_at: '12345'},
             },
             postsInChannel: {
-                otherChannel: [{
-                    order: ['post5', 'post2', 'post1'],
-                    recent: true,
-                }],
-                channel2: [{
-                    order: ['post4', 'post3'],
-                    recent: true,
-                }],
+                otherChannel: [
+                    {
+                        order: ['post5', 'post2', 'post1'],
+                        recent: true,
+                    },
+                ],
+                channel2: [
+                    {
+                        order: ['post4', 'post3'],
+                        recent: true,
+                    },
+                ],
             },
         },
     },
@@ -438,12 +438,14 @@ describe('handleGroupAddedMemberEvent', () => {
                     type: 'RECEIVED_MEMBER_TO_ADD_TO_GROUP',
                 },
                 {
-                    data: [{
-                        create_at: 1691178673417,
-                        delete_at: 0,
-                        group_id: 'group-1',
-                        user_id: 'currentUserId',
-                    }],
+                    data: [
+                        {
+                            create_at: 1691178673417,
+                            delete_at: 0,
+                            group_id: 'group-1',
+                            user_id: 'currentUserId',
+                        },
+                    ],
                     id: 'group-1',
                     type: 'RECEIVED_PROFILES_FOR_GROUP',
                 },
@@ -626,7 +628,7 @@ describe('handleUserRemovedEvent', () => {
         expect(closeRightHandSide).toHaveBeenCalled();
     });
 
-    test('shouldn\'t remove the team user if the user have view members permissions', () => {
+    test("shouldn't remove the team user if the user have view members permissions", () => {
         const expectedAction = {
             meta: {batch: true},
             payload: [
@@ -648,7 +650,7 @@ describe('handleUserRemovedEvent', () => {
         expect(store.dispatch).not.toHaveBeenCalledWith(expectedAction);
     });
 
-    test('should remove the team user if the user doesn\'t have view members permissions', () => {
+    test("should remove the team user if the user doesn't have view members permissions", () => {
         const expectedAction = {
             meta: {batch: true},
             payload: [
@@ -666,37 +668,31 @@ describe('handleUserRemovedEvent', () => {
             },
         });
 
-        mockState = mergeObjects(
-            mockState,
-            {
-                entities: {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                roles: {
                     roles: {
-                        roles: {
-                            system_guest: {
-                                permissions: [],
-                            },
+                        system_guest: {
+                            permissions: [],
                         },
                     },
                 },
             },
-        );
+        });
 
         handleUserRemovedEvent(msg);
 
-        mockState = mergeObjects(
-            mockState,
-            {
-                entities: {
+        mockState = mergeObjects(mockState, {
+            entities: {
+                roles: {
                     roles: {
-                        roles: {
-                            system_guest: {
-                                permissions: ['view_members'],
-                            },
+                        system_guest: {
+                            permissions: ['view_members'],
                         },
                     },
                 },
             },
-        );
+        });
 
         expect(store.dispatch).toHaveBeenCalledWith(expectedAction);
     });
@@ -968,18 +964,15 @@ describe('reconnect', () => {
     test('should reload custom profile attribute fields on reconnect', () => {
         const clonedMockState = cloneDeep(mockState);
 
-        mockState = mergeObjects(
-            mockState,
-            {
-                entities: {
-                    general: {
-                        license: {
-                            SkuShortName: 'enterprise',
-                        },
+        mockState = mergeObjects(mockState, {
+            entities: {
+                general: {
+                    license: {
+                        SkuShortName: 'enterprise',
                     },
                 },
             },
-        );
+        });
 
         reconnect();
         expect(getCustomProfileAttributeFields).toHaveBeenCalled();
@@ -988,15 +981,12 @@ describe('reconnect', () => {
         mockState = clonedMockState;
     });
 
-    test.each([
-        {SkuShortName: 'starter'},
-        {SkuShortName: 'professional'},
-    ])('should not reload custom profile attribute fields on reconnect without an Enterprise license', ({SkuShortName}) => {
-        const clonedMockState = cloneDeep(mockState);
+    test.each([{SkuShortName: 'starter'}, {SkuShortName: 'professional'}])(
+        'should not reload custom profile attribute fields on reconnect without an Enterprise license',
+        ({SkuShortName}) => {
+            const clonedMockState = cloneDeep(mockState);
 
-        mockState = mergeObjects(
-            mockState,
-            {
+            mockState = mergeObjects(mockState, {
                 entities: {
                     general: {
                         license: {
@@ -1004,15 +994,15 @@ describe('reconnect', () => {
                         },
                     },
                 },
-            },
-        );
+            });
 
-        reconnect();
-        expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
+            reconnect();
+            expect(getCustomProfileAttributeFields).not.toHaveBeenCalled();
 
-        // Restore mock state
-        mockState = clonedMockState;
-    });
+            // Restore mock state
+            mockState = clonedMockState;
+        },
+    );
 });
 
 describe('handleChannelUpdatedEvent', () => {
@@ -1049,19 +1039,21 @@ describe('handleChannelUpdatedEvent', () => {
         const msg = wsMessage<WebSocketMessages.ChannelUpdated>({data: {channel: JSON.stringify(channel)}});
 
         testStore.dispatch(handleChannelUpdatedEvent(msg));
-        expect(testStore.getActions()).toEqual([{
-            type: 'BATCHING_REDUCER.BATCH',
-            meta: {batch: true},
-            payload: [
-                {
-                    type: 'RECEIVED_CHANNEL',
-                    data: {
-                        id: 'channel',
-                        team_id: 'team',
+        expect(testStore.getActions()).toEqual([
+            {
+                type: 'BATCHING_REDUCER.BATCH',
+                meta: {batch: true},
+                payload: [
+                    {
+                        type: 'RECEIVED_CHANNEL',
+                        data: {
+                            id: 'channel',
+                            team_id: 'team',
+                        },
                     },
-                },
-            ],
-        }]);
+                ],
+            },
+        ]);
     });
 
     test('when GM is converted to private channel', () => {
@@ -1077,28 +1069,30 @@ describe('handleChannelUpdatedEvent', () => {
 
         const msg = wsMessage<WebSocketMessages.ChannelUpdated>({data: {channel: JSON.stringify(channel)}});
         testStore.dispatch(handleChannelUpdatedEvent(msg));
-        expect(testStore.getActions()).toEqual([{
-            type: 'BATCHING_REDUCER.BATCH',
-            meta: {batch: true},
-            payload: [
-                {
-                    type: 'RECEIVED_CHANNEL',
-                    data: {
-                        id: 'channel',
-                        team_id: 'team',
-                        type: 'P',
+        expect(testStore.getActions()).toEqual([
+            {
+                type: 'BATCHING_REDUCER.BATCH',
+                meta: {batch: true},
+                payload: [
+                    {
+                        type: 'RECEIVED_CHANNEL',
+                        data: {
+                            id: 'channel',
+                            team_id: 'team',
+                            type: 'P',
+                        },
                     },
-                },
-                {
-                    type: 'GM_CONVERTED_TO_CHANNEL',
-                    data: {
-                        id: 'channel',
-                        team_id: 'team',
-                        type: 'P',
+                    {
+                        type: 'GM_CONVERTED_TO_CHANNEL',
+                        data: {
+                            id: 'channel',
+                            team_id: 'team',
+                            type: 'P',
+                        },
                     },
-                },
-            ],
-        }]);
+                ],
+            },
+        ]);
     });
 
     test('should not change URL when current channel is updated', () => {
@@ -1181,7 +1175,9 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
         const testStore = configureStore(withPermissionPolicies({channels: {currentChannelId: 'channel-ac-1'}}));
         const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
 
-        testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
+        testStore.dispatch(
+            handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})),
+        );
 
         // Dropping the chunks alone would leave the channel in view empty until it remounts.
         expect(testStore.getActions()).toContainEqual({type: PostTypes.RESET_POSTS_IN_CHANNEL, channelId: 'channel-ac-1'});
@@ -1197,7 +1193,9 @@ describe('handleChannelAccessControlUpdatedEvent', () => {
         });
         const channel = {id: 'channel-ac-1', team_id: 'team-1', policy_enforced: true};
 
-        testStore.dispatch(handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})));
+        testStore.dispatch(
+            handleChannelAccessControlUpdatedEvent(wsMessage<WebSocketMessages.ChannelAccessControlUpdated>({data: {channel: JSON.stringify(channel)}})),
+        );
 
         const types = testStore.getActions().map((a) => a.type);
         expect(types).toEqual([ChannelTypes.RECEIVED_CHANNEL]);
@@ -1380,9 +1378,11 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
 
             document.createElement = jest.fn();
             document.getElementsByTagName = jest.fn();
-            jest.mocked(document.getElementsByTagName).mockReturnValue([{
-                appendChild: jest.fn(),
-            }] as unknown as HTMLCollectionOf<Element>);
+            jest.mocked(document.getElementsByTagName).mockReturnValue([
+                {
+                    appendChild: jest.fn(),
+                },
+            ] as unknown as HTMLCollectionOf<Element>);
         });
 
         test('when a plugin is enabled', async () => {
@@ -1502,9 +1502,11 @@ describe('handlePluginEnabled/handlePluginDisabled', () => {
 
             document.createElement = jest.fn();
             document.getElementsByTagName = jest.fn();
-            jest.mocked(document.getElementsByTagName).mockReturnValue([{
-                appendChild: jest.fn(),
-            }] as unknown as HTMLCollectionOf<Element>);
+            jest.mocked(document.getElementsByTagName).mockReturnValue([
+                {
+                    appendChild: jest.fn(),
+                },
+            ] as unknown as HTMLCollectionOf<Element>);
         });
 
         test('when a plugin is disabled', () => {
@@ -1626,33 +1628,45 @@ describe('handleStatusChangedEvent', () => {
 
         expect(getStatusForUserId(testStore.getState(), currentUserId)).toBe(UserStatuses.ONLINE);
 
-        testStore.dispatch(handleStatusChangedEvent(wsMessage<WebSocketMessages.StatusChanged>({
-            event: WebSocketEvents.StatusChange,
-            data: {
-                user_id: currentUserId,
-                status: UserStatuses.AWAY,
-            },
-        })));
+        testStore.dispatch(
+            handleStatusChangedEvent(
+                wsMessage<WebSocketMessages.StatusChanged>({
+                    event: WebSocketEvents.StatusChange,
+                    data: {
+                        user_id: currentUserId,
+                        status: UserStatuses.AWAY,
+                    },
+                }),
+            ),
+        );
 
         expect(getStatusForUserId(testStore.getState(), currentUserId)).toBe(UserStatuses.AWAY);
 
-        testStore.dispatch(handleStatusChangedEvent(wsMessage<WebSocketMessages.StatusChanged>({
-            event: WebSocketEvents.StatusChange,
-            data: {
-                user_id: currentUserId,
-                status: UserStatuses.ONLINE,
-            },
-        })));
+        testStore.dispatch(
+            handleStatusChangedEvent(
+                wsMessage<WebSocketMessages.StatusChanged>({
+                    event: WebSocketEvents.StatusChange,
+                    data: {
+                        user_id: currentUserId,
+                        status: UserStatuses.ONLINE,
+                    },
+                }),
+            ),
+        );
 
         expect(getStatusForUserId(testStore.getState(), currentUserId)).toBe(UserStatuses.ONLINE);
 
-        testStore.dispatch(handleStatusChangedEvent(wsMessage<WebSocketMessages.StatusChanged>({
-            event: WebSocketEvents.StatusChange,
-            data: {
-                user_id: currentUserId,
-                status: UserStatuses.OFFLINE,
-            },
-        })));
+        testStore.dispatch(
+            handleStatusChangedEvent(
+                wsMessage<WebSocketMessages.StatusChanged>({
+                    event: WebSocketEvents.StatusChange,
+                    data: {
+                        user_id: currentUserId,
+                        status: UserStatuses.OFFLINE,
+                    },
+                }),
+            ),
+        );
 
         expect(getStatusForUserId(testStore.getState(), currentUserId)).toBe(UserStatuses.OFFLINE);
     });
@@ -1678,26 +1692,30 @@ describe('handleCustomAttributeValuesUpdated', () => {
 
         expect(stateUser(testStore.getState(), currentUserId)).toEqual({id: currentUserId});
 
-        testStore.dispatch(handleCustomAttributeValuesUpdated({
-            event: WebSocketEvents.CPAValuesUpdated,
-            data: {
-                user_id: currentUserId,
-                values: {field1: 'value1', field2: 'value2'},
-            },
-        } as unknown as WebSocketMessages.CPAValuesUpdated));
+        testStore.dispatch(
+            handleCustomAttributeValuesUpdated({
+                event: WebSocketEvents.CPAValuesUpdated,
+                data: {
+                    user_id: currentUserId,
+                    values: {field1: 'value1', field2: 'value2'},
+                },
+            } as unknown as WebSocketMessages.CPAValuesUpdated),
+        );
 
         expect(stateUser(testStore.getState(), currentUserId).custom_profile_attributes).toBeTruthy();
         expect(stateUser(testStore.getState(), currentUserId).custom_profile_attributes!.field1).toEqual('value1');
         expect(stateUser(testStore.getState(), currentUserId).custom_profile_attributes!.field2).toEqual('value2');
 
         // update one field, add new field
-        testStore.dispatch(handleCustomAttributeValuesUpdated({
-            event: WebSocketEvents.CPAValuesUpdated,
-            data: {
-                user_id: currentUserId,
-                values: {field1: 'valueChanged', field3: 'new field'},
-            },
-        } as unknown as WebSocketMessages.CPAValuesUpdated));
+        testStore.dispatch(
+            handleCustomAttributeValuesUpdated({
+                event: WebSocketEvents.CPAValuesUpdated,
+                data: {
+                    user_id: currentUserId,
+                    values: {field1: 'valueChanged', field3: 'new field'},
+                },
+            } as unknown as WebSocketMessages.CPAValuesUpdated),
+        );
 
         expect(stateUser(testStore.getState(), currentUserId).custom_profile_attributes).toBeTruthy();
         expect(stateUser(testStore.getState(), currentUserId).custom_profile_attributes!.field1).toEqual('valueChanged');
@@ -1710,13 +1728,15 @@ describe('handleCustomAttributeValuesUpdated', () => {
 
         expect(stateUser(testStore.getState(), currentUserId)).toEqual({id: currentUserId});
 
-        testStore.dispatch(handleCustomAttributeValuesUpdated({
-            event: WebSocketEvents.CPAValuesUpdated,
-            data: {
-                user_id: 'nonExistantUser',
-                values: {field1: 'value1', field2: 'value2'},
-            },
-        } as unknown as WebSocketMessages.CPAValuesUpdated));
+        testStore.dispatch(
+            handleCustomAttributeValuesUpdated({
+                event: WebSocketEvents.CPAValuesUpdated,
+                data: {
+                    user_id: 'nonExistantUser',
+                    values: {field1: 'value1', field2: 'value2'},
+                },
+            } as unknown as WebSocketMessages.CPAValuesUpdated),
+        );
 
         expect(stateUser(testStore.getState(), 'nonExistintUser')).toBeFalsy();
         expect(stateUser(testStore.getState(), currentUserId)).toBeTruthy();
@@ -1744,7 +1764,9 @@ describe('render permission invalidation via existing events', () => {
     test('CPA value update for the current user clears render decisions, resets every channel and refetches the visible one', () => {
         const testStore = configureStore(stateWithCurrentUser('visible-channel'));
 
-        testStore.dispatch(handleCustomAttributeValuesUpdated({data: {user_id: currentUserId, values: {field1: 'v'}}} as unknown as WebSocketMessages.CPAValuesUpdated));
+        testStore.dispatch(
+            handleCustomAttributeValuesUpdated({data: {user_id: currentUserId, values: {field1: 'v'}}} as unknown as WebSocketMessages.CPAValuesUpdated),
+        );
 
         const actions = testStore.getActions();
         expect(actions.map((a) => a.type)).toContain(RenderPermissionTypes.CLEAR_RENDER_DECISIONS);
@@ -1757,7 +1779,9 @@ describe('render permission invalidation via existing events', () => {
     test('CPA value update with no channel in view resets without refetching', () => {
         const testStore = configureStore(stateWithCurrentUser());
 
-        testStore.dispatch(handleCustomAttributeValuesUpdated({data: {user_id: currentUserId, values: {field1: 'v'}}} as unknown as WebSocketMessages.CPAValuesUpdated));
+        testStore.dispatch(
+            handleCustomAttributeValuesUpdated({data: {user_id: currentUserId, values: {field1: 'v'}}} as unknown as WebSocketMessages.CPAValuesUpdated),
+        );
 
         const types = testStore.getActions().map((a) => a.type);
         expect(types).toContain(PostTypes.RESET_POSTS_IN_CHANNEL);
@@ -1767,7 +1791,9 @@ describe('render permission invalidation via existing events', () => {
     test('CPA value update for another user does NOT invalidate current-user render decisions', () => {
         const testStore = configureStore(stateWithCurrentUser());
 
-        testStore.dispatch(handleCustomAttributeValuesUpdated({data: {user_id: 'someoneElse', values: {field1: 'v'}}} as unknown as WebSocketMessages.CPAValuesUpdated));
+        testStore.dispatch(
+            handleCustomAttributeValuesUpdated({data: {user_id: 'someoneElse', values: {field1: 'v'}}} as unknown as WebSocketMessages.CPAValuesUpdated),
+        );
 
         const types = testStore.getActions().map((a) => a.type);
         expect(types).not.toContain(RenderPermissionTypes.CLEAR_RENDER_DECISIONS);
@@ -1821,18 +1847,18 @@ describe('handlePermissionPolicyUpdatedEvent', () => {
     });
 
     // Only channel_read_access hides or reveals a channel, and neither changes a loaded post.
-    test.each([
-        [ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS],
-        [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS],
-    ])('only clears render decisions when %s changed', (action) => {
-        const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
+    test.each([[ACCESS_CONTROL_ACTION_CHANNEL_WRITE_ACCESS], [ACCESS_CONTROL_ACTION_CHANNEL_MANAGEMENT_ACCESS]])(
+        'only clears render decisions when %s changed',
+        (action) => {
+            const testStore = configureStore(stateWith('visible-channel', ['visible-channel']));
 
-        testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([action])));
+            testStore.dispatch(handlePermissionPolicyUpdatedEvent(policyUpdated([action])));
 
-        const types = testStore.getActions().map((a) => a.type);
-        expect(types).toEqual([RenderPermissionTypes.CLEAR_RENDER_DECISIONS]);
-        expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
-    });
+            const types = testStore.getActions().map((a) => a.type);
+            expect(types).toEqual([RenderPermissionTypes.CLEAR_RENDER_DECISIONS]);
+            expect(reconcileChannelReadAccess).not.toHaveBeenCalled();
+        },
+    );
 
     // An auto-add toggle changes no rule.
     test('does nothing when the change touched no action', () => {
@@ -1859,8 +1885,7 @@ describe('handleCustomAttributeCRUD', () => {
     function makeInitialState() {
         return {
             entities: {
-                general: {
-                },
+                general: {},
             },
         };
     }
@@ -1868,12 +1893,14 @@ describe('handleCustomAttributeCRUD', () => {
     test('should add the CustomAttributeField to the state', () => {
         const testStore = realConfigureStore(makeInitialState());
 
-        testStore.dispatch(handleCustomAttributesCreated({
-            event: WebSocketEvents.CPAFieldCreated,
-            data: {
-                field: field1,
-            },
-        } as unknown as WebSocketMessages.CPAFieldCreated));
+        testStore.dispatch(
+            handleCustomAttributesCreated({
+                event: WebSocketEvents.CPAFieldCreated,
+                data: {
+                    field: field1,
+                },
+            } as unknown as WebSocketMessages.CPAFieldCreated),
+        );
 
         let cpaFields = getCustomProfileAttributes(testStore.getState());
         expect(cpaFields).toBeTruthy();
@@ -1882,12 +1909,14 @@ describe('handleCustomAttributeCRUD', () => {
         expect(cpaFields.filter(({id}) => id === field1.id)[0].name).toEqual(field1.name);
 
         // create second field
-        testStore.dispatch(handleCustomAttributesCreated({
-            event: WebSocketEvents.CPAFieldCreated,
-            data: {
-                field: field2,
-            },
-        } as unknown as WebSocketMessages.CPAFieldCreated));
+        testStore.dispatch(
+            handleCustomAttributesCreated({
+                event: WebSocketEvents.CPAFieldCreated,
+                data: {
+                    field: field2,
+                },
+            } as unknown as WebSocketMessages.CPAFieldCreated),
+        );
 
         cpaFields = getCustomProfileAttributes(testStore.getState());
         expect(cpaFields).toBeTruthy();
@@ -1896,12 +1925,14 @@ describe('handleCustomAttributeCRUD', () => {
         expect(cpaFields.filter(({id}) => id === field2.id)[0].name).toEqual(field2.name);
 
         // update field
-        testStore.dispatch(handleCustomAttributesUpdated({
-            event: WebSocketEvents.CPAFieldUpdated,
-            data: {
-                field: {...field1, name: 'Updated Name'},
-            },
-        } as unknown as WebSocketMessages.CPAFieldUpdated));
+        testStore.dispatch(
+            handleCustomAttributesUpdated({
+                event: WebSocketEvents.CPAFieldUpdated,
+                data: {
+                    field: {...field1, name: 'Updated Name'},
+                },
+            } as unknown as WebSocketMessages.CPAFieldUpdated),
+        );
 
         cpaFields = getCustomProfileAttributes(testStore.getState());
         expect(cpaFields).toBeTruthy();
@@ -1910,12 +1941,16 @@ describe('handleCustomAttributeCRUD', () => {
         expect(cpaFields.filter(({id}) => id === field2.id)[0].name).toEqual(field2.name);
 
         // delete field
-        testStore.dispatch(handleCustomAttributesDeleted(wsMessage<WebSocketMessages.CPAFieldDeleted>({
-            event: WebSocketEvents.CPAFieldDeleted,
-            data: {
-                field_id: field1.id,
-            },
-        })));
+        testStore.dispatch(
+            handleCustomAttributesDeleted(
+                wsMessage<WebSocketMessages.CPAFieldDeleted>({
+                    event: WebSocketEvents.CPAFieldDeleted,
+                    data: {
+                        field_id: field1.id,
+                    },
+                }),
+            ),
+        );
 
         cpaFields = getCustomProfileAttributes(testStore.getState());
         expect(cpaFields).toBeTruthy();
@@ -1928,12 +1963,14 @@ describe('handleCustomAttributeCRUD', () => {
             const testStore = realConfigureStore(makeInitialState());
 
             // First create a field
-            testStore.dispatch(handleCustomAttributesCreated({
-                event: WebSocketEvents.CPAFieldCreated,
-                data: {
-                    field: field1,
-                },
-            } as unknown as WebSocketMessages.CPAFieldCreated));
+            testStore.dispatch(
+                handleCustomAttributesCreated({
+                    event: WebSocketEvents.CPAFieldCreated,
+                    data: {
+                        field: field1,
+                    },
+                } as unknown as WebSocketMessages.CPAFieldCreated),
+            );
 
             let cpaFields = getCustomProfileAttributes(testStore.getState());
             expect(cpaFields).toBeTruthy();
@@ -1942,12 +1979,14 @@ describe('handleCustomAttributeCRUD', () => {
 
             // Update the field
             const updatedField = {...field1, name: 'Updated Field Name'};
-            testStore.dispatch(handleCustomAttributesUpdated({
-                event: WebSocketEvents.CPAFieldUpdated,
-                data: {
-                    field: updatedField,
-                },
-            } as unknown as WebSocketMessages.CPAFieldUpdated));
+            testStore.dispatch(
+                handleCustomAttributesUpdated({
+                    event: WebSocketEvents.CPAFieldUpdated,
+                    data: {
+                        field: updatedField,
+                    },
+                } as unknown as WebSocketMessages.CPAFieldUpdated),
+            );
 
             cpaFields = getCustomProfileAttributes(testStore.getState());
             expect(cpaFields).toBeTruthy();
@@ -1974,22 +2013,26 @@ describe('handleCustomAttributeCRUD', () => {
             });
 
             // First create a field
-            testStore.dispatch(handleCustomAttributesCreated({
-                event: WebSocketEvents.CPAFieldCreated,
-                data: {
-                    field: field1,
-                },
-            } as unknown as WebSocketMessages.CPAFieldCreated));
+            testStore.dispatch(
+                handleCustomAttributesCreated({
+                    event: WebSocketEvents.CPAFieldCreated,
+                    data: {
+                        field: field1,
+                    },
+                } as unknown as WebSocketMessages.CPAFieldCreated),
+            );
 
             // Update the field with delete_values flag
             const updatedField = {...field1, type: 'select'};
-            testStore.dispatch(handleCustomAttributesUpdated({
-                event: WebSocketEvents.CPAFieldUpdated,
-                data: {
-                    field: updatedField,
-                    delete_values: true,
-                },
-            } as unknown as WebSocketMessages.CPAFieldUpdated));
+            testStore.dispatch(
+                handleCustomAttributesUpdated({
+                    event: WebSocketEvents.CPAFieldUpdated,
+                    data: {
+                        field: updatedField,
+                        delete_values: true,
+                    },
+                } as unknown as WebSocketMessages.CPAFieldUpdated),
+            );
 
             // Check that the field was updated
             const cpaFields = getCustomProfileAttributes(testStore.getState());
@@ -2021,22 +2064,26 @@ describe('handleCustomAttributeCRUD', () => {
             });
 
             // First create a field
-            testStore.dispatch(handleCustomAttributesCreated({
-                event: WebSocketEvents.CPAFieldCreated,
-                data: {
-                    field: field1,
-                },
-            } as unknown as WebSocketMessages.CPAFieldCreated));
+            testStore.dispatch(
+                handleCustomAttributesCreated({
+                    event: WebSocketEvents.CPAFieldCreated,
+                    data: {
+                        field: field1,
+                    },
+                } as unknown as WebSocketMessages.CPAFieldCreated),
+            );
 
             // Update the field but with delete_values flag set to false
             const updatedField = {...field1, name: 'Updated Field Name', type: 'text'};
-            testStore.dispatch(handleCustomAttributesUpdated({
-                event: WebSocketEvents.CPAFieldUpdated,
-                data: {
-                    field: updatedField,
-                    delete_values: false,
-                },
-            } as unknown as WebSocketMessages.CPAFieldUpdated));
+            testStore.dispatch(
+                handleCustomAttributesUpdated({
+                    event: WebSocketEvents.CPAFieldUpdated,
+                    data: {
+                        field: updatedField,
+                        delete_values: false,
+                    },
+                } as unknown as WebSocketMessages.CPAFieldUpdated),
+            );
 
             // Check that the field was updated
             const cpaFields = getCustomProfileAttributes(testStore.getState());
@@ -2069,23 +2116,27 @@ describe('handleCustomAttributeCRUD', () => {
             });
 
             // First create a field
-            testStore.dispatch(handleCustomAttributesCreated({
-                event: WebSocketEvents.CPAFieldCreated,
-                data: {
-                    field: field1,
-                },
-            } as unknown as WebSocketMessages.CPAFieldCreated));
+            testStore.dispatch(
+                handleCustomAttributesCreated({
+                    event: WebSocketEvents.CPAFieldCreated,
+                    data: {
+                        field: field1,
+                    },
+                } as unknown as WebSocketMessages.CPAFieldCreated),
+            );
 
             // Update the field without specifying delete_values
             const updatedField = {...field1, type: 'number'};
-            testStore.dispatch(handleCustomAttributesUpdated({
-                event: WebSocketEvents.CPAFieldUpdated,
-                data: {
-                    field: updatedField,
+            testStore.dispatch(
+                handleCustomAttributesUpdated({
+                    event: WebSocketEvents.CPAFieldUpdated,
+                    data: {
+                        field: updatedField,
 
-                    // delete_values not specified
-                },
-            } as unknown as WebSocketMessages.CPAFieldUpdated));
+                        // delete_values not specified
+                    },
+                } as unknown as WebSocketMessages.CPAFieldUpdated),
+            );
 
             // Check that the field was updated
             const cpaFields = getCustomProfileAttributes(testStore.getState());
@@ -2200,9 +2251,7 @@ describe('handleChannelConvertedEvent', () => {
 
         handleEvent(msg);
 
-        expect(store.dispatch).not.toHaveBeenCalledWith(
-            expect.objectContaining({type: 'RECEIVED_CHANNEL'}),
-        );
+        expect(store.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({type: 'RECEIVED_CHANNEL'}));
     });
 
     test('should not dispatch when channel_id is missing', () => {
@@ -2213,9 +2262,7 @@ describe('handleChannelConvertedEvent', () => {
 
         handleEvent(msg);
 
-        expect(store.dispatch).not.toHaveBeenCalledWith(
-            expect.objectContaining({type: 'RECEIVED_CHANNEL'}),
-        );
+        expect(store.dispatch).not.toHaveBeenCalledWith(expect.objectContaining({type: 'RECEIVED_CHANNEL'}));
     });
 
     test('should preserve other channel properties when updating type', () => {
@@ -2383,14 +2430,15 @@ describe('handleJobUpdated', () => {
         data: {},
     };
 
-    const makeStore = () => realConfigureStore({
-        entities: {
-            jobs: {
-                jobs: {[runningJob.id]: runningJob},
-                jobsByTypeList: {ldap_sync: [runningJob]},
+    const makeStore = () =>
+        realConfigureStore({
+            entities: {
+                jobs: {
+                    jobs: {[runningJob.id]: runningJob},
+                    jobsByTypeList: {ldap_sync: [runningJob]},
+                },
             },
-        },
-    });
+        });
 
     beforeAll(() => {
         Client4.setUrl('http://localhost:8065');
@@ -2406,10 +2454,10 @@ describe('handleJobUpdated', () => {
         ['canceled', {}],
         ['error', {error: 'Unable to connect to AD/LDAP server.'}],
     ])('applies a finished "%s" job from the event alone, without re-fetching it', async (status, data) => {
-        const staleJobsRequest = nock(Client4.getBaseRoute()).
-            get(/\/jobs(\/|$)/).
-            query(true).
-            reply(200, [runningJob]);
+        const staleJobsRequest = nock(Client4.getBaseRoute())
+            .get(/\/jobs(\/|$)/)
+            .query(true)
+            .reply(200, [runningJob]);
 
         const finishedJob = {...runningJob, status, last_activity_at: 5000, data};
         const msg = wsMessage<WebSocketMessages.JobUpdated>({data: {job: JSON.stringify(finishedJob)}});
@@ -2463,10 +2511,11 @@ describe('channel read access on role changes', () => {
             mockState = originalState;
         });
 
-        const roleUpdated = (userId: string) => ({
-            event: WebSocketEvents.UserRoleUpdated,
-            data: {user_id: userId, roles: 'system_user'},
-        } as unknown as WebSocketMessage);
+        const roleUpdated = (userId: string) =>
+            ({
+                event: WebSocketEvents.UserRoleUpdated,
+                data: {user_id: userId, roles: 'system_user'},
+            }) as unknown as WebSocketMessage;
 
         test('reconciles when the role of the current user changes', () => {
             mockState = mergeObjects(mockState, channelPermissionActions(true));
@@ -2504,12 +2553,17 @@ describe('channel read access on role changes', () => {
             scheme_admin: false,
             notify_props: {},
         };
-        const stateWithMember = (enabled: boolean) => mergeObjects(mockState, mergeObjects(channelPermissionActions(enabled), {
-            entities: {channels: {myMembers: {[channelId]: member}}},
-        }));
-        const memberUpdated = (changes: Record<string, unknown>) => wsMessage<WebSocketMessages.ChannelMemberUpdated>({
-            data: {channelMember: JSON.stringify({...member, ...changes})},
-        });
+        const stateWithMember = (enabled: boolean) =>
+            mergeObjects(
+                mockState,
+                mergeObjects(channelPermissionActions(enabled), {
+                    entities: {channels: {myMembers: {[channelId]: member}}},
+                }),
+            );
+        const memberUpdated = (changes: Record<string, unknown>) =>
+            wsMessage<WebSocketMessages.ChannelMemberUpdated>({
+                data: {channelMember: JSON.stringify({...member, ...changes})},
+            });
 
         test.each([
             ['promoted through the scheme', {scheme_admin: true}],
@@ -2538,9 +2592,11 @@ describe('channel read access on role changes', () => {
 
             testStore.dispatch(handleChannelMemberUpdatedEvent(memberUpdated({notify_props: {desktop: 'none'}})));
 
-            expect(testStore.getActions()).not.toContainEqual(expect.objectContaining({
-                type: RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL,
-            }));
+            expect(testStore.getActions()).not.toContainEqual(
+                expect.objectContaining({
+                    type: RenderPermissionTypes.INVALIDATE_RENDER_DECISIONS_FOR_CHANNEL,
+                }),
+            );
         });
 
         test('does not reconcile when only notification preferences change', () => {

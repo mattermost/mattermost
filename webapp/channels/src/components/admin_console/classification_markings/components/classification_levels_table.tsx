@@ -110,7 +110,7 @@ export default function ClassificationLevelsTable({levels, updateLevel, deleteLe
                             autoFocus={isPendingLevel(row.original)}
                             label={formatMessage({id: 'admin.classification_markings.levels.table.text.input', defaultMessage: 'Classification level name'})}
                         />
-                        <LevelRemovalMessage level={row.original}/>
+                        <LevelRemovalMessage level={row.original} />
                     </>
                 ),
                 enableSorting: false,
@@ -129,7 +129,7 @@ export default function ClassificationLevelsTable({levels, updateLevel, deleteLe
                     <ColorCellWrapper>
                         {disabled ? (
                             <ReadOnlyColor>
-                                <ColorSwatch style={{backgroundColor: row.original.color}}/>
+                                <ColorSwatch style={{backgroundColor: row.original.color}} />
                                 <span>{row.original.color}</span>
                             </ReadOnlyColor>
                         ) : (
@@ -154,26 +154,28 @@ export default function ClassificationLevelsTable({levels, updateLevel, deleteLe
                         />
                     </ColHeaderLeft>
                 ),
-                cell: ({row}) => (
-                    <RankCell>{row.original.rank}</RankCell>
-                ),
+                cell: ({row}) => <RankCell>{row.original.rank}</RankCell>,
                 enableSorting: false,
             }),
-            ...(disabled ? [] : [col.display({
-                id: 'actions',
-                size: 40,
-                header: () => null,
-                cell: ({row}) => (
-                    <ActionsCell>
-                        <DeleteLevelButton
-                            id={row.original.id}
-                            label={formatMessage({id: 'admin.classification_markings.levels.table.delete', defaultMessage: 'Delete level'})}
-                            deleteLevel={deleteLevel}
-                        />
-                    </ActionsCell>
-                ),
-                enableSorting: false,
-            })]),
+            ...(disabled
+                ? []
+                : [
+                      col.display({
+                          id: 'actions',
+                          size: 40,
+                          header: () => null,
+                          cell: ({row}) => (
+                              <ActionsCell>
+                                  <DeleteLevelButton
+                                      id={row.original.id}
+                                      label={formatMessage({id: 'admin.classification_markings.levels.table.delete', defaultMessage: 'Delete level'})}
+                                      deleteLevel={deleteLevel}
+                                  />
+                              </ActionsCell>
+                          ),
+                          enableSorting: false,
+                      }),
+                  ]),
         ];
     }, [updateLevel, deleteLevel, disabled, formatMessage]);
 
@@ -195,7 +197,7 @@ export default function ClassificationLevelsTable({levels, updateLevel, deleteLe
     return (
         <RemovalGuardContext.Provider value={removalGuard}>
             <TableWrapper>
-                <AdminConsoleListTable<ClassificationLevel> table={table}/>
+                <AdminConsoleListTable<ClassificationLevel> table={table} />
             </TableWrapper>
         </RemovalGuardContext.Provider>
     );

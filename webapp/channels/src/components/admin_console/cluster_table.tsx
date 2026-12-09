@@ -46,9 +46,7 @@ export default class ClusterTable extends PureComponent<Props> {
                 src={statusGreen}
             />
         );
-        let versionMismatchWarning = (
-            <div/>
-        );
+        let versionMismatchWarning = <div />;
         let version = '';
         let configHash = '';
         let singleItem = false;
@@ -155,8 +153,14 @@ export default class ClusterTable extends PureComponent<Props> {
                 <tr key={clusterInfo.ipaddress}>
                     <td style={style.clusterCell}>{status}</td>
                     <td style={style.clusterCell}>{hostname}</td>
-                    <td style={style.clusterCell}>{versionMismatch} {version}</td>
-                    <td style={style.clusterCell}><div className='config-hash'>{configMismatch} {configHash}</div></td>
+                    <td style={style.clusterCell}>
+                        {versionMismatch} {version}
+                    </td>
+                    <td style={style.clusterCell}>
+                        <div className='config-hash'>
+                            {configMismatch} {configHash}
+                        </div>
+                    </td>
                     <td style={style.clusterCell}>{clusterInfo.ipaddress}</td>
                     <td style={style.clusterCell}>{clusterInfo.schema_version}</td>
                 </tr>
@@ -173,7 +177,7 @@ export default class ClusterTable extends PureComponent<Props> {
                         type='submit'
                         emphasis='tertiary'
                         onClick={this.props.reload}
-                        leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
+                        leadingIcon={<Icon glyph={<RefreshIcon />} />}
                     >
                         <FormattedMessage
                             id='admin.cluster.status_table.reload'
@@ -222,9 +226,7 @@ export default class ClusterTable extends PureComponent<Props> {
                             </th>
                         </tr>
                     </thead>
-                    <tbody>
-                        {items}
-                    </tbody>
+                    <tbody>{items}</tbody>
                 </table>
                 {versionMismatchWarning}
             </div>

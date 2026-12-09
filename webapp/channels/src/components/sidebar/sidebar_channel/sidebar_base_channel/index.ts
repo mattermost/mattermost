@@ -13,10 +13,13 @@ import SidebarBaseChannel from './sidebar_base_channel';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            leaveChannel,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                leaveChannel,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -106,7 +106,9 @@ export default function GraphProfileAttribute({
                         id='user.settings.general.field_managed_by_plugin'
                         defaultMessage='This field is managed by a plugin and cannot be edited.'
                     />
-                    {' ('}<PluginDisplayName pluginId={attribute.attrs?.source_plugin_id}/>{')'}
+                    {' ('}
+                    <PluginDisplayName pluginId={attribute.attrs?.source_plugin_id} />
+                    {')'}
                 </span>
             );
         } else if (isAdminManaged) {
@@ -169,7 +171,7 @@ export default function GraphProfileAttribute({
     if (storedIds.length > 0) {
         const named = storedIds.map((id) => labelForId(id));
         if (named.every((label) => label.kind === 'name')) {
-            describe = <FormattedList value={named.map((label) => label.text)}/>;
+            describe = <FormattedList value={named.map((label) => label.text)} />;
         } else {
             describe = (
                 <FormattedMessage
@@ -210,7 +212,7 @@ export default function GraphProfileAttribute({
                 updateSection={updateSection}
                 max={max}
             />
-            <div className='divider-dark'/>
+            <div className='divider-dark' />
         </div>
     );
 }

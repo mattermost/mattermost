@@ -32,10 +32,7 @@ type Props = {
 
 const OTHERS_DISPLAY_LIMIT = 99;
 
-function countMeta<T>(
-    items: T[],
-    total = items.length,
-): [T[], T[], {overflowUnnamedCount: number; nonDisplayCount: number}] {
+function countMeta<T>(items: T[], total = items.length): [T[], T[], {overflowUnnamedCount: number; nonDisplayCount: number}] {
     const breakAt = Math.max(items.length, total) > 4 ? 3 : 4;
 
     const displayItems = items.slice(0, breakAt);
@@ -68,9 +65,7 @@ function UserAvatar({
             userId={userId}
             src={profilePictureURL}
         >
-            <WithTooltip
-                title={name}
-            >
+            <WithTooltip title={name}>
                 <Avatar
                     url={avatarPictureURL}
                     username={user?.username}
@@ -82,12 +77,7 @@ function UserAvatar({
     );
 }
 
-function Avatars({
-    size,
-    userIds,
-    totalUsers,
-    fetchMissingUsers = true,
-}: Props) {
+function Avatars({size, userIds, totalUsers, fetchMissingUsers = true}: Props) {
     const {formatMessage} = useIntl();
     const dispatch = useDispatch();
     const [displayUserIds, overflowUserIds, {overflowUnnamedCount, nonDisplayCount}] = countMeta(userIds, totalUsers);
@@ -96,9 +86,12 @@ function Avatars({
     });
 
     const {centerChannelBg, centerChannelColor} = useSelector(getTheme);
-    const avatarStyle: CSSProperties = useMemo(() => ({
-        background: tinycolor.mix(centerChannelBg, centerChannelColor, 8).toRgbString(),
-    }), [centerChannelBg, centerChannelColor]);
+    const avatarStyle: CSSProperties = useMemo(
+        () => ({
+            background: tinycolor.mix(centerChannelBg, centerChannelColor, 8).toRgbString(),
+        }),
+        [centerChannelBg, centerChannelColor],
+    );
 
     useEffect(() => {
         if (fetchMissingUsers) {
@@ -131,9 +124,7 @@ function Avatars({
     }
 
     return (
-        <div
-            className={`Avatars Avatars___${size}`}
-        >
+        <div className={`Avatars Avatars___${size}`}>
             {displayUserIds.map((id) => (
                 <UserAvatar
                     style={avatarStyle}
@@ -143,9 +134,7 @@ function Avatars({
                 />
             ))}
             {Boolean(nonDisplayCount) && (
-                <WithTooltip
-                    title={overflowUsersTooltip}
-                >
+                <WithTooltip title={overflowUsersTooltip}>
                     <Avatar
                         style={avatarStyle}
                         size={size}

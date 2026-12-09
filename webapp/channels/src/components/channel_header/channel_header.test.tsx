@@ -38,11 +38,7 @@ describe('components/ChannelHeader', () => {
         hasGuests: false,
         pinnedPostsCount: 0,
         customStatus: undefined,
-        timestampUnits: [
-            'now',
-            'minute',
-            'hour',
-        ],
+        timestampUnits: ['now', 'minute', 'hour'],
         hideGuestTags: false,
         remoteNames: [],
 
@@ -75,9 +71,7 @@ describe('components/ChannelHeader', () => {
             isChannelMuted: true,
         };
 
-        const {container} = renderWithContext(
-            <ChannelHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelHeader {...props} />);
 
         const muteButton = container.querySelector('.channel-header__mute');
         expect(muteButton).not.toBeNull();
@@ -93,9 +87,7 @@ describe('components/ChannelHeader', () => {
             pinnedPostsCount: 2,
         };
 
-        const {container} = renderWithContext(
-            <ChannelHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelHeader {...props} />);
         expect(container.querySelector('#channelHeaderPinButton')).toHaveAttribute('data-active', 'true');
         expect(container.querySelector('#channelHeaderFilesButton')).not.toHaveAttribute('data-active');
         expect(container.querySelector('#member_rhs')).not.toHaveAttribute('data-active');
@@ -108,9 +100,7 @@ describe('components/ChannelHeader', () => {
             showChannelFilesButton: true,
         };
 
-        const {container} = renderWithContext(
-            <ChannelHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelHeader {...props} />);
         expect(container.querySelector('#channelHeaderFilesButton')).toHaveAttribute('data-active', 'true');
         expect(container.querySelector('#member_rhs')).not.toHaveAttribute('data-active');
     });
@@ -122,9 +112,7 @@ describe('components/ChannelHeader', () => {
             showChannelFilesButton: true,
         };
 
-        const {container} = renderWithContext(
-            <ChannelHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelHeader {...props} />);
         expect(container.querySelector('#channelHeaderFilesButton')).not.toHaveAttribute('data-active');
     });
 
@@ -134,9 +122,7 @@ describe('components/ChannelHeader', () => {
             rhsState: RHSStates.CHANNEL_MEMBERS,
         };
 
-        const {container} = renderWithContext(
-            <ChannelHeader {...props}/>,
-        );
+        const {container} = renderWithContext(<ChannelHeader {...props} />);
         expect(container.querySelector('#member_rhs')).toHaveAttribute('data-active', 'true');
         expect(container.querySelector('#channelHeaderFilesButton')).not.toHaveAttribute('data-active');
     });
@@ -147,16 +133,12 @@ describe('components/ChannelHeader', () => {
             canSearchFiles: false,
         };
 
-        renderWithContext(
-            <ChannelHeader {...props}/>,
-        );
+        renderWithContext(<ChannelHeader {...props} />);
         expect(document.getElementById('channelHeaderFilesButton')).not.toBeInTheDocument();
     });
 
     test('should contain the channel info button', () => {
-        const {container} = renderWithContext(
-            <ChannelHeader {...populatedProps}/>,
-        );
+        const {container} = renderWithContext(<ChannelHeader {...populatedProps} />);
 
         // ChannelInfoButton renders a button with channel-info class
         const channelInfoButton = container.querySelector('.channel-header__info');
@@ -171,10 +153,7 @@ describe('components/ChannelHeader', () => {
         };
 
         const boardState = boardChannelsState('channel_id');
-        const {container} = renderWithContext(
-            <ChannelHeader {...props}/>,
-            {plugins: {components: {CallButton: [], ...boardState.plugins?.components}}},
-        );
+        const {container} = renderWithContext(<ChannelHeader {...props} />, {plugins: {components: {CallButton: [], ...boardState.plugins?.components}}});
 
         expect(screen.getByText('Board has guests')).toBeInTheDocument();
         expect(screen.queryByText('Channel has guests')).not.toBeInTheDocument();

@@ -16,11 +16,7 @@ import {openModal, closeModal} from 'actions/views/modals';
 
 import ThreeDaysLeftTrialModal from 'components/three_days_left_trial_modal/three_days_left_trial_modal';
 
-import {
-    Preferences,
-    ModalIdentifiers,
-    CloudBanners,
-} from 'utils/constants';
+import {Preferences, ModalIdentifiers, CloudBanners} from 'utils/constants';
 
 import type {GlobalState} from 'types/store';
 
@@ -32,7 +28,9 @@ const ShowThreeDaysLeftTrialModal = () => {
     const isFreeTrial = subscription?.is_free_trial === 'true';
 
     const dispatch = useDispatch();
-    const hadAdminDismissedModal = useSelector((state: GlobalState) => getPreference(state, Preferences.CLOUD_TRIAL_BANNER, CloudBanners.THREE_DAYS_LEFT_TRIAL_MODAL_DISMISSED)) === 'true';
+    const hadAdminDismissedModal =
+        useSelector((state: GlobalState) => getPreference(state, Preferences.CLOUD_TRIAL_BANNER, CloudBanners.THREE_DAYS_LEFT_TRIAL_MODAL_DISMISSED)) ===
+        'true';
 
     const trialEndDate = new Date(subscription?.trial_end_at || 0);
 
@@ -46,12 +44,16 @@ const ShowThreeDaysLeftTrialModal = () => {
     const currentUserId = useSelector(getCurrentUserId);
 
     const handleOnClose = async () => {
-        await dispatch(savePreferences(currentUserId, [{
-            category: Preferences.CLOUD_TRIAL_BANNER,
-            user_id: currentUserId,
-            name: CloudBanners.THREE_DAYS_LEFT_TRIAL_MODAL_DISMISSED,
-            value: 'true',
-        }]));
+        await dispatch(
+            savePreferences(currentUserId, [
+                {
+                    category: Preferences.CLOUD_TRIAL_BANNER,
+                    user_id: currentUserId,
+                    name: CloudBanners.THREE_DAYS_LEFT_TRIAL_MODAL_DISMISSED,
+                    value: 'true',
+                },
+            ]),
+        );
         dispatch(closeModal(ModalIdentifiers.THREE_DAYS_LEFT_TRIAL_MODAL));
     };
 
@@ -61,13 +63,15 @@ const ShowThreeDaysLeftTrialModal = () => {
         }
 
         if (isCloud && isFreeTrial && isUserAdmin && !hadAdminDismissedModal && trialEndInThreeDaysOrLess) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.THREE_DAYS_LEFT_TRIAL_MODAL,
-                dialogType: ThreeDaysLeftTrialModal,
-                dialogProps: {
-                    onExited: handleOnClose,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.THREE_DAYS_LEFT_TRIAL_MODAL,
+                    dialogType: ThreeDaysLeftTrialModal,
+                    dialogProps: {
+                        onExited: handleOnClose,
+                    },
+                }),
+            );
         }
     }, [subscription?.trial_end_at]);
 

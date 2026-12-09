@@ -33,7 +33,7 @@ const SidebarHeader = (props: Props) => {
 
     return (
         <div className='sidebarHeaderContainer'>
-            <SidebarTeamMenu currentTeam={currentTeam}/>
+            <SidebarTeamMenu currentTeam={currentTeam} />
             {(props.canCreateChannel || props.canJoinPublicChannel) && (
                 <SidebarBrowseOrAddChannelMenu
                     canCreateChannel={props.canCreateChannel}

@@ -29,14 +29,11 @@ import {imageURLForUser} from 'utils/utils';
 
 import RestorePostModal from '../restore_post_modal';
 
-import './edited_post_items.scss';
-
 import type {PropsFromRedux} from './index';
 
-const DATE_RANGES = [
-    RelativeRanges.TODAY_TITLE_CASE,
-    RelativeRanges.YESTERDAY_TITLE_CASE,
-];
+import './edited_post_items.scss';
+
+const DATE_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.YESTERDAY_TITLE_CASE];
 
 const itemMessages = defineMessages({
     helpText: {
@@ -91,7 +88,7 @@ const EditedPostItem = ({post, isCurrent = false, postCurrentVersion, actions, i
             dialogType: InfoToast,
             dialogProps: {
                 content: {
-                    icon: <CheckIcon size={18}/>,
+                    icon: <CheckIcon size={18} />,
                     message: 'Restored Message',
                     undo: handleUndo,
                 },
@@ -118,45 +115,51 @@ const EditedPostItem = ({post, isCurrent = false, postCurrentVersion, actions, i
     }, [actions, connectionId, dispatch, post, postCurrentVersion, showInfoTooltip]);
     const profileSrc = imageURLForUser(post.user_id);
     const overwriteName = ensureString(post.props?.override_username);
-    const postHeader = useMemo(() => (
-        <div className='edit-post-history__header'>
-            <span className='profile-icon'>
-                <Avatar
-                    size={'sm'}
-                    url={profileSrc}
-                    className={'avatar-post-preview'}
-                />
-            </span>
-            <div className={'edit-post-history__header__username'}>
-                <UserProfileComponent
-                    userId={post.user_id}
-                    disablePopover={true}
-                    overwriteName={overwriteName}
-                />
+    const postHeader = useMemo(
+        () => (
+            <div className='edit-post-history__header'>
+                <span className='profile-icon'>
+                    <Avatar
+                        size={'sm'}
+                        url={profileSrc}
+                        className={'avatar-post-preview'}
+                    />
+                </span>
+                <div className={'edit-post-history__header__username'}>
+                    <UserProfileComponent
+                        userId={post.user_id}
+                        disablePopover={true}
+                        overwriteName={overwriteName}
+                    />
+                </div>
             </div>
-        </div>
-    ), [overwriteName, post.user_id, profileSrc]);
+        ),
+        [overwriteName, post.user_id, profileSrc],
+    );
 
-    const openRestorePostModal = useCallback((e: React.MouseEvent) => {
-        // this prevents history item from
-        // collapsing and closing when clicking on restore button
-        e.stopPropagation();
+    const openRestorePostModal = useCallback(
+        (e: React.MouseEvent) => {
+            // this prevents history item from
+            // collapsing and closing when clicking on restore button
+            e.stopPropagation();
 
-        const restorePostModalData = {
-            modalId: ModalIdentifiers.RESTORE_POST_MODAL,
-            dialogType: RestorePostModal,
-            dialogProps: {
-                post,
-                postHeader,
-                actions: {
-                    handleRestore,
+            const restorePostModalData = {
+                modalId: ModalIdentifiers.RESTORE_POST_MODAL,
+                dialogType: RestorePostModal,
+                dialogProps: {
+                    post,
+                    postHeader,
+                    actions: {
+                        handleRestore,
+                    },
+                    isChannelAutotranslated,
                 },
-                isChannelAutotranslated,
-            },
-        };
+            };
 
-        actions.openModal(restorePostModalData);
-    }, [actions, handleRestore, isChannelAutotranslated, post, postHeader]);
+            actions.openModal(restorePostModalData);
+        },
+        [actions, handleRestore, isChannelAutotranslated, post, postHeader],
+    );
 
     const togglePost = () => {
         setOpen((prevState) => !prevState);
@@ -167,9 +170,7 @@ const EditedPostItem = ({post, isCurrent = false, postCurrentVersion, actions, i
     }
 
     const currentVersionIndicator = isCurrent ? (
-        <div className='edit-post-history__current__indicator'>
-            {formatMessage(itemMessages.currentVersionText)}
-        </div>
+        <div className='edit-post-history__current__indicator'>{formatMessage(itemMessages.currentVersionText)}</div>
     ) : null;
 
     const message = (
@@ -188,9 +189,7 @@ const EditedPostItem = ({post, isCurrent = false, postCurrentVersion, actions, i
         <div className='edit-post-history__content_container'>
             {postHeader}
             <div className='post__content'>
-                <div className='search-item-snippet post__body'>
-                    {message}
-                </div>
+                <div className='search-item-snippet post__body'>{message}</div>
             </div>
             <FileAttachmentListContainer
                 post={post}
@@ -202,15 +201,13 @@ const EditedPostItem = ({post, isCurrent = false, postCurrentVersion, actions, i
     );
 
     const restoreButton = isCurrent ? null : (
-        <WithTooltip
-            title={formatMessage(itemMessages.helpText)}
-        >
+        <WithTooltip title={formatMessage(itemMessages.helpText)}>
             <button
                 className='edit-post-history__icon__button restore-icon'
                 onClick={openRestorePostModal}
                 aria-label={formatMessage(itemMessages.ariaLabelMessage)}
             >
-                <i className={'icon icon-restore'}/>
+                <i className={'icon icon-restore'} />
             </button>
         </WithTooltip>
     );
@@ -219,9 +216,7 @@ const EditedPostItem = ({post, isCurrent = false, postCurrentVersion, actions, i
     const timeStampValue = post.edit_at === 0 ? post.create_at : post.edit_at;
 
     return (
-        <div
-            className={postContainerClass}
-        >
+        <div className={postContainerClass}>
             <PostAriaLabelDiv
                 className={'a11y__section post'}
                 id={'searchResult_' + post.id}
@@ -237,7 +232,7 @@ const EditedPostItem = ({post, isCurrent = false, postCurrentVersion, actions, i
                             aria-label='Toggle to see an old message.'
                             className='edit-post-history__icon__button toggleCollapseButton'
                         >
-                            <i className={`icon ${open ? 'icon-chevron-down' : 'icon-chevron-right'}`}/>
+                            <i className={`icon ${open ? 'icon-chevron-down' : 'icon-chevron-right'}`} />
                         </button>
                         <span className='edit-post-history__date'>
                             <Timestamp

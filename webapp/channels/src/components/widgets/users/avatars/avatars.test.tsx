@@ -37,7 +37,6 @@ describe('components/widgets/users/Avatars', () => {
                         first_name: 'First1',
                         last_name: 'Last1',
                         last_picture_update: 1620680333191,
-
                     },
                     2: {
                         id: '2',
@@ -90,11 +89,7 @@ describe('components/widgets/users/Avatars', () => {
         const {container} = renderWithContext(
             <Avatars
                 size='xl'
-                userIds={[
-                    '1',
-                    '2',
-                    '3',
-                ]}
+                userIds={['1', '2', '3']}
             />,
             state,
         );
@@ -108,13 +103,7 @@ describe('components/widgets/users/Avatars', () => {
         const {container} = renderWithContext(
             <Avatars
                 size='xl'
-                userIds={[
-                    '1',
-                    '2',
-                    '3',
-                    '4',
-                    '5',
-                ]}
+                userIds={['1', '2', '3', '4', '5']}
             />,
             state,
         );
@@ -132,13 +121,7 @@ describe('components/widgets/users/Avatars', () => {
         const {container} = renderWithContext(
             <Avatars
                 size='xl'
-                userIds={[
-                    '1',
-                    '2',
-                    '3',
-                    '4',
-                    '5',
-                ]}
+                userIds={['1', '2', '3', '4', '5']}
             />,
             state,
         );
@@ -151,14 +134,7 @@ describe('components/widgets/users/Avatars', () => {
         const {container} = renderWithContext(
             <Avatars
                 size='xl'
-                userIds={[
-                    '1',
-                    '6',
-                    '7',
-                    '2',
-                    '8',
-                    '9',
-                ]}
+                userIds={['1', '6', '7', '2', '8', '9']}
             />,
             state,
         );

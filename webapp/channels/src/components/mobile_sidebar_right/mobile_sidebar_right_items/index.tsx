@@ -11,10 +11,7 @@ import {Preferences} from 'mattermost-redux/constants';
 import {getConfig} from 'mattermost-redux/selectors/entities/general';
 import {get} from 'mattermost-redux/selectors/entities/preferences';
 import {getReportAProblemLink} from 'mattermost-redux/selectors/entities/report_a_problem';
-import {
-    getJoinableTeamIds,
-    getCurrentTeam,
-} from 'mattermost-redux/selectors/entities/teams';
+import {getJoinableTeamIds, getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUser, getStatusForUserId} from 'mattermost-redux/selectors/entities/users';
 
@@ -77,13 +74,16 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            showMentions,
-            showFlaggedPosts,
-            closeRightHandSide,
-            closeRhsMenu,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                showMentions,
+                showFlaggedPosts,
+                closeRightHandSide,
+                closeRhsMenu,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

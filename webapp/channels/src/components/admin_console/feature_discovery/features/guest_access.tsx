@@ -24,7 +24,7 @@ const GuestAccessFeatureDiscovery: React.FC = () => {
                 defaultMessage: 'Collaborate with users outside of your organization while tightly controlling their access to channels and team members.',
             })}
             learnMoreURL='https://docs.mattermost.com/deployment/guest-accounts.html'
-            featureDiscoveryImage={<GuestAccessSVG/>}
+            featureDiscoveryImage={<GuestAccessSVG />}
         />
     );
 };

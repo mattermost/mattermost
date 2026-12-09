@@ -89,7 +89,7 @@ describe('components/sidebar/sidebar_channel/sidebar_base_channel', () => {
             },
         };
 
-        renderWithContext(<SidebarBaseChannel {...props}/>);
+        renderWithContext(<SidebarBaseChannel {...props} />);
         const user = userEvent.setup();
 
         const optionsBtn = screen.getByRole('button', {name: /channel options/i});
@@ -117,7 +117,7 @@ describe('components/sidebar/sidebar_channel/sidebar_base_channel', () => {
             },
         };
 
-        renderWithContext(<SidebarBaseChannel {...props}/>);
+        renderWithContext(<SidebarBaseChannel {...props} />);
         const user = userEvent.setup();
 
         const optionsBtn = screen.getByRole('button', {name: /channel options/i});
@@ -147,7 +147,7 @@ describe('components/sidebar/sidebar_channel/sidebar_base_channel', () => {
             },
         };
 
-        renderWithContext(<SidebarBaseChannel {...props}/>);
+        renderWithContext(<SidebarBaseChannel {...props} />);
         const user = userEvent.setup();
 
         const optionsBtn = screen.getByRole('button', {name: /channel options/i});

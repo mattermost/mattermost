@@ -23,14 +23,14 @@ describe('components/admin_console/health_dashboard/trend', () => {
         [5 * minute, '5 minutes'],
         [45 * minute, '45 minutes'],
         [59 * minute, '59 minutes'],
-        [(59 * minute) + 40000, '1 hour'],
+        [59 * minute + 40000, '1 hour'],
         [125 * minute, '2 hours'],
-        [(21 * hour) + (33 * minute), '22 hours'],
-        [(23 * hour) + (40 * minute), '1 day'],
+        [21 * hour + 33 * minute, '22 hours'],
+        [23 * hour + 40 * minute, '1 day'],
         [28 * hour, '1 day'],
-        [(2 * day) + (20 * minute), '2 days'],
-        [(3 * day) + (2 * hour), '3 days'],
-        [(3 * day) + (13 * hour), '4 days'],
+        [2 * day + 20 * minute, '2 days'],
+        [3 * day + 2 * hour, '3 days'],
+        [3 * day + 13 * hour, '4 days'],
         [40 * day, '40 days'],
     ])('formatDuration(%i) is %s', (ms, expected) => {
         expect(formatDuration(ms, formatMessage)).toBe(expected);
@@ -63,7 +63,7 @@ describe('components/admin_console/health_dashboard/trend', () => {
             const loadedAt = Date.now();
             const {container} = renderWithContext(
                 <Trend
-                    finding={finding({state_since: loadedAt - (58 * minute)})}
+                    finding={finding({state_since: loadedAt - 58 * minute})}
                     now={loadedAt}
                 />,
             );
@@ -83,7 +83,7 @@ describe('components/admin_console/health_dashboard/trend', () => {
             const loadedAt = Date.now();
             const {container} = renderWithContext(
                 <Trend
-                    finding={finding({state: 'unknown', state_since: loadedAt - (23 * hour)})}
+                    finding={finding({state: 'unknown', state_since: loadedAt - 23 * hour})}
                     now={loadedAt}
                 />,
             );
@@ -99,12 +99,12 @@ describe('components/admin_console/health_dashboard/trend', () => {
             const loadedAt = Date.now();
             const {container} = renderWithContext(
                 <Trend
-                    finding={finding({state_since: loadedAt - (58 * minute)})}
+                    finding={finding({state_since: loadedAt - 58 * minute})}
                     now={loadedAt}
                 />,
             );
 
-            jest.setSystemTime(loadedAt - (2 * minute));
+            jest.setSystemTime(loadedAt - 2 * minute);
             advance(15000, 15000);
 
             expect(container.textContent).toBe('Open for 58 minutes');
@@ -116,7 +116,7 @@ describe('components/admin_console/health_dashboard/trend', () => {
 
         test('reloaded findings restart the count from their own load time', () => {
             const loadedAt = Date.now();
-            const open = finding({state_since: loadedAt - (10 * minute)});
+            const open = finding({state_since: loadedAt - 10 * minute});
             const {container, rerender} = renderWithContext(
                 <Trend
                     finding={open}
@@ -124,7 +124,7 @@ describe('components/admin_console/health_dashboard/trend', () => {
                 />,
             );
 
-            jest.setSystemTime(loadedAt + (3 * hour));
+            jest.setSystemTime(loadedAt + 3 * hour);
             rerender(
                 <Trend
                     finding={open}
@@ -137,9 +137,9 @@ describe('components/admin_console/health_dashboard/trend', () => {
 
         test('a row mounted after the page has been open shows the current duration', () => {
             const loadedAt = Date.now();
-            const open = finding({state_since: loadedAt - (2 * hour)});
+            const open = finding({state_since: loadedAt - 2 * hour});
 
-            jest.setSystemTime(loadedAt + (3 * hour));
+            jest.setSystemTime(loadedAt + 3 * hour);
             const {container} = renderWithContext(
                 <Trend
                     finding={open}

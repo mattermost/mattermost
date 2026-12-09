@@ -25,9 +25,7 @@ describe('threads', () => {
             type: ThreadTypes.RECEIVED_THREADS,
             data: {
                 team_id: 'a',
-                threads: [
-                    {id: 't1'},
-                ],
+                threads: [{id: 't1'}],
                 total: 0,
                 total_unread_threads: 0,
                 total_unread_mentions: 0,
@@ -97,9 +95,7 @@ describe('threads', () => {
             type: ThreadTypes.RECEIVED_UNREAD_THREADS,
             data: {
                 team_id: 'a',
-                threads: [
-                    {id: 't1'},
-                ],
+                threads: [{id: 't1'}],
                 total: 3,
                 total_unread_threads: 0,
                 total_unread_mentions: 1,
@@ -286,9 +282,7 @@ describe('threads', () => {
             type: ThreadTypes.RECEIVED_THREADS,
             data: {
                 team_id: 'a',
-                threads: [
-                    {id: 't1'},
-                ],
+                threads: [{id: 't1'}],
                 total: 3,
                 total_unread_threads: 0,
                 total_unread_mentions: 1,
@@ -604,9 +598,21 @@ describe('threads', () => {
         });
 
         test.each([
-            ['a', {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 0}, {a: {all: ['t1', 't2', 't3'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
-            ['a', {id: 't3', last_reply_at: 40, unread_mentions: 1, unread_replies: 1}, {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1'], unread: []}}],
-            ['a', {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 1}, {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1'], unread: []}}],
+            [
+                'a',
+                {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 0},
+                {a: {all: ['t1', 't2', 't3'], unread: ['t2']}, b: {all: ['t1'], unread: []}},
+            ],
+            [
+                'a',
+                {id: 't3', last_reply_at: 40, unread_mentions: 1, unread_replies: 1},
+                {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1'], unread: []}},
+            ],
+            [
+                'a',
+                {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 1},
+                {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1'], unread: []}},
+            ],
             ['a', {id: 't3', last_reply_at: 5, unread_mentions: 0, unread_replies: 0}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
             ['a', {id: 't3', last_reply_at: 5, unread_mentions: 1, unread_replies: 1}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
             ['a', {id: 't2', last_reply_at: 40, unread_mentions: 0, unread_replies: 0}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
@@ -616,16 +622,56 @@ describe('threads', () => {
             ['a', {id: 't2', last_reply_at: 5, unread_mentions: 1, unread_replies: 1}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
 
             // DM/GM threads
-            [undefined, {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 0}, {a: {all: ['t1', 't2', 't3'], unread: ['t2']}, b: {all: ['t1', 't3'], unread: []}}],
-            [undefined, {id: 't3', last_reply_at: 40, unread_mentions: 1, unread_replies: 1}, {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1', 't3'], unread: ['t3']}}],
-            [undefined, {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 1}, {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1', 't3'], unread: ['t3']}}],
-            [undefined, {id: 't3', last_reply_at: 5, unread_mentions: 0, unread_replies: 0}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
-            [undefined, {id: 't3', last_reply_at: 5, unread_mentions: 1, unread_replies: 1}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
-            [undefined, {id: 't2', last_reply_at: 40, unread_mentions: 0, unread_replies: 0}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1', 't2'], unread: []}}],
-            [undefined, {id: 't2', last_reply_at: 40, unread_mentions: 1, unread_replies: 1}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1', 't2'], unread: ['t2']}}],
-            [undefined, {id: 't2', last_reply_at: 40, unread_mentions: 0, unread_replies: 1}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1', 't2'], unread: ['t2']}}],
-            [undefined, {id: 't2', last_reply_at: 5, unread_mentions: 0, unread_replies: 0}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
-            [undefined, {id: 't2', last_reply_at: 5, unread_mentions: 1, unread_replies: 1}, {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}}],
+            [
+                undefined,
+                {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 0},
+                {a: {all: ['t1', 't2', 't3'], unread: ['t2']}, b: {all: ['t1', 't3'], unread: []}},
+            ],
+            [
+                undefined,
+                {id: 't3', last_reply_at: 40, unread_mentions: 1, unread_replies: 1},
+                {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1', 't3'], unread: ['t3']}},
+            ],
+            [
+                undefined,
+                {id: 't3', last_reply_at: 40, unread_mentions: 0, unread_replies: 1},
+                {a: {all: ['t1', 't2', 't3'], unread: ['t2', 't3']}, b: {all: ['t1', 't3'], unread: ['t3']}},
+            ],
+            [
+                undefined,
+                {id: 't3', last_reply_at: 5, unread_mentions: 0, unread_replies: 0},
+                {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}},
+            ],
+            [
+                undefined,
+                {id: 't3', last_reply_at: 5, unread_mentions: 1, unread_replies: 1},
+                {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}},
+            ],
+            [
+                undefined,
+                {id: 't2', last_reply_at: 40, unread_mentions: 0, unread_replies: 0},
+                {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1', 't2'], unread: []}},
+            ],
+            [
+                undefined,
+                {id: 't2', last_reply_at: 40, unread_mentions: 1, unread_replies: 1},
+                {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1', 't2'], unread: ['t2']}},
+            ],
+            [
+                undefined,
+                {id: 't2', last_reply_at: 40, unread_mentions: 0, unread_replies: 1},
+                {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1', 't2'], unread: ['t2']}},
+            ],
+            [
+                undefined,
+                {id: 't2', last_reply_at: 5, unread_mentions: 0, unread_replies: 0},
+                {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}},
+            ],
+            [
+                undefined,
+                {id: 't2', last_reply_at: 5, unread_mentions: 1, unread_replies: 1},
+                {a: {all: ['t1', 't2'], unread: ['t2']}, b: {all: ['t1'], unread: []}},
+            ],
         ])('should handle "%s" team and thread %o', (teamId, thread, expected) => {
             const nextState = threadsReducer(state, {
                 type: ThreadTypes.RECEIVED_THREAD,

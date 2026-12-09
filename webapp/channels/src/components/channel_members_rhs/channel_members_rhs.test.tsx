@@ -140,11 +140,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
     };
 
     test('should render correctly', () => {
-        renderWithContext(
-            <ChannelMembersRHS
-                {...baseProps as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(baseProps as any)} />);
 
         // Check that the main components are rendered
         expect(screen.getByTestId('header')).toBeInTheDocument();
@@ -162,11 +158,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />);
 
         // The trailing `true` enables reconciliation so the first-page reload prunes
         // members the server no longer returns (e.g. ABAC access-rule removals).
@@ -187,12 +179,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        const {updateStoreState} = renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-            {websocket: {connectionId: 'connection1'}},
-        );
+        const {updateStoreState} = renderWithContext(<ChannelMembersRHS {...(props as any)} />, {websocket: {connectionId: 'connection1'}});
 
         // Ignore the authoritative load that happens on mount.
         loadProfilesAndReloadChannelMembers.mockClear();
@@ -212,12 +199,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        const {updateStoreState} = renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-            {websocket: {connectionId: 'connection1'}},
-        );
+        const {updateStoreState} = renderWithContext(<ChannelMembersRHS {...(props as any)} />, {websocket: {connectionId: 'connection1'}});
 
         loadProfilesAndReloadChannelMembers.mockClear();
 
@@ -234,11 +216,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             membersCount: 25,
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />);
 
         expect(screen.getByTestId('search-bar')).toBeInTheDocument();
     });
@@ -249,21 +227,13 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             searchTerms: 'test',
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />);
 
         expect(screen.getByTestId('search-bar')).toBeInTheDocument();
     });
 
     test('should not show search bar when there are less than 20 members and no search terms', () => {
-        renderWithContext(
-            <ChannelMembersRHS
-                {...baseProps as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(baseProps as any)} />);
 
         expect(screen.queryByTestId('search-bar')).not.toBeInTheDocument();
     });
@@ -279,11 +249,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             editing: true,
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />);
 
         expect(screen.getByText(/In this channel, you can only remove guests/)).toBeInTheDocument();
         expect(screen.getByText(/channel admins/)).toBeInTheDocument();
@@ -299,11 +265,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />);
 
         expect(screen.getByText('Channel access is restricted by user attributes')).toBeInTheDocument();
 
@@ -322,11 +284,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />);
 
         expect(screen.getByText('This channel has recommended members based on user attributes')).toBeInTheDocument();
 
@@ -346,12 +304,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        const {unmount} = renderWithContext(
-            <ChannelMembersRHS
-                {...privateProps as any}
-            />,
-            boardChannelsState('channel_id'),
-        );
+        const {unmount} = renderWithContext(<ChannelMembersRHS {...(privateProps as any)} />, boardChannelsState('channel_id'));
 
         expect(screen.getByText('Board access is restricted by user attributes')).toBeInTheDocument();
         expect(screen.queryByText('Channel access is restricted by user attributes')).not.toBeInTheDocument();
@@ -366,24 +319,14 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...publicProps as any}
-            />,
-            boardChannelsState('channel_id'),
-        );
+        renderWithContext(<ChannelMembersRHS {...(publicProps as any)} />, boardChannelsState('channel_id'));
 
         expect(screen.getByText('This board has recommended members based on user attributes')).toBeInTheDocument();
         expect(screen.queryByText('This channel has recommended members based on user attributes')).not.toBeInTheDocument();
     });
 
     test('should title the admins section BOARD ADMINS for a board', () => {
-        renderWithContext(
-            <ChannelMembersRHS
-                {...baseProps as any}
-            />,
-            boardChannelsState('channel_id'),
-        );
+        renderWithContext(<ChannelMembersRHS {...(baseProps as any)} />, boardChannelsState('channel_id'));
 
         const calls = (MemberList as unknown as jest.Mock).mock.calls;
         const members = calls[calls.length - 1][0].members;
@@ -407,11 +350,7 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-        );
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />);
 
         expect(useAccessControlAttributes).toHaveBeenCalledWith('channel', 'channel_id', true);
     });
@@ -428,20 +367,15 @@ describe('channel_members_rhs/channel_members_rhs', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelMembersRHS
-                {...props as any}
-            />,
-            {
-                entities: {
-                    general: {
-                        config: {
-                            EnableChannelPolicyIndicators: 'false',
-                        },
+        renderWithContext(<ChannelMembersRHS {...(props as any)} />, {
+            entities: {
+                general: {
+                    config: {
+                        EnableChannelPolicyIndicators: 'false',
                     },
                 },
             },
-        );
+        });
 
         // The hook is invoked with hasAccessControl=false so no attribute
         // fetch happens and no policy tags are surfaced.

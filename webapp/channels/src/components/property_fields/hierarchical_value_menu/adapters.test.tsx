@@ -7,10 +7,7 @@ import type {PropertyFieldOption} from '@mattermost/types/properties';
 
 import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
-import PolicyHierarchicalValues, {
-    emitPolicyIdsToNames,
-    hydratePolicyNamesToIds,
-} from './policy_adapter';
+import PolicyHierarchicalValues, {emitPolicyIdsToNames, hydratePolicyNamesToIds} from './policy_adapter';
 import type {PolicyHierarchicalValuesProps} from './policy_adapter';
 
 import {joinGraphOptions} from '../graph';
@@ -25,7 +22,10 @@ jest.mock('../graph/page_all_access_control_field_options', () => ({
 const mockPageAll = jest.mocked(pageAllAccessControlFieldOptions);
 
 const opt = (id: string, name: string, parents: string[] = []): PropertyFieldOption => ({
-    id, name, parents, create_at: 1,
+    id,
+    name,
+    parents,
+    create_at: 1,
 });
 
 // Air Program ─ Fighter Jet ─ F-18 Program
@@ -37,12 +37,9 @@ const hierarchy = () => [
     opt('opt-rotary', 'Rotary', ['Air Program']),
 ];
 
-const duplicateNames = () => [
-    opt('a', 'Same'),
-    opt('b', 'Same'),
-];
+const duplicateNames = () => [opt('a', 'Same'), opt('b', 'Same')];
 
-const deferred = <T, >() => {
+const deferred = <T,>() => {
     let resolve!: (value: T) => void;
     let reject!: (reason?: unknown) => void;
     const promise = new Promise<T>((res, rej) => {
@@ -86,11 +83,11 @@ const renderPolicy = (overrides: Partial<PolicyHierarchicalValuesProps> = {}) =>
         ...chrome,
         ...overrides,
     };
-    const rendered = renderWithContext(<PolicyHierarchicalValues {...props}/>);
+    const rendered = renderWithContext(<PolicyHierarchicalValues {...props} />);
     return {
         ...rendered,
         props,
-        rerenderSame: () => rendered.rerender(<PolicyHierarchicalValues {...props}/>),
+        rerenderSame: () => rendered.rerender(<PolicyHierarchicalValues {...props} />),
     };
 };
 
@@ -111,10 +108,7 @@ describe('hierarchical value menu adapters', () => {
         });
 
         test('resolves several names in order', () => {
-            expect(hydratePolicyNamesToIds(['Air Program', 'Rotary'], join().byExactName).ids).toEqual([
-                'opt-air',
-                'opt-rotary',
-            ]);
+            expect(hydratePolicyNamesToIds(['Air Program', 'Rotary'], join().byExactName).ids).toEqual(['opt-air', 'opt-rotary']);
         });
 
         test('is case-sensitive', () => {
@@ -129,10 +123,7 @@ describe('hierarchical value menu adapters', () => {
         });
 
         test('mixes resolved and unresolved names', () => {
-            expect(hydratePolicyNamesToIds(['Air Program', 'Retired'], join().byExactName).ids).toEqual([
-                'opt-air',
-                'Retired',
-            ]);
+            expect(hydratePolicyNamesToIds(['Air Program', 'Retired'], join().byExactName).ids).toEqual(['opt-air', 'Retired']);
         });
 
         test('records the last known name for every id', () => {
@@ -153,9 +144,7 @@ describe('hierarchical value menu adapters', () => {
         });
 
         test('hydrates against an empty join without throwing', () => {
-            expect(hydratePolicyNamesToIds(['Air Program'], joinGraphOptions([]).byExactName).ids).toEqual([
-                'Air Program',
-            ]);
+            expect(hydratePolicyNamesToIds(['Air Program'], joinGraphOptions([]).byExactName).ids).toEqual(['Air Program']);
         });
     });
 
@@ -183,10 +172,7 @@ describe('hierarchical value menu adapters', () => {
         });
 
         test('still emits a stale selection', () => {
-            expect(emitPolicyIdsToNames(['opt-air', 'Retired'], byId(), {Retired: 'Retired'})).toEqual([
-                'Air Program',
-                'Retired',
-            ]);
+            expect(emitPolicyIdsToNames(['opt-air', 'Retired'], byId(), {Retired: 'Retired'})).toEqual(['Air Program', 'Retired']);
         });
 
         test('dedupes two ids that emit the same name', () => {
@@ -258,12 +244,7 @@ describe('hierarchical value menu adapters', () => {
             await openMenu();
             await screen.findByRole('menuitemcheckbox', {name: 'F-18 Program'});
 
-            expect(everyRow().map((element) => element.getAttribute('aria-label'))).toEqual([
-                'Air Program',
-                'Fighter Jet',
-                'F-18 Program',
-                'Rotary',
-            ]);
+            expect(everyRow().map((element) => element.getAttribute('aria-label'))).toEqual(['Air Program', 'Fighter Jet', 'F-18 Program', 'Rotary']);
         });
 
         test('emits names when a row is selected', async () => {

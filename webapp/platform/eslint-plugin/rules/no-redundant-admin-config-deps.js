@@ -185,7 +185,7 @@ function dependencyParentKeys(conditions) {
     const parents = [];
     for (const {key} of conditions) {
         // stateIsFalse:"Section.Setting" or not:stateIsTrue:"Section.Setting"
-        let match = (/^stateIsFalse:(.*)$/).exec(key);
+        let match = /^stateIsFalse:(.*)$/.exec(key);
         if (match) {
             const value = parseSerializedStringArg(match[1]);
             if (value !== undefined) {
@@ -193,7 +193,7 @@ function dependencyParentKeys(conditions) {
             }
             continue;
         }
-        match = (/^not:stateIsTrue:(.*)$/).exec(key);
+        match = /^not:stateIsTrue:(.*)$/.exec(key);
         if (match) {
             const value = parseSerializedStringArg(match[1]);
             if (value !== undefined) {
@@ -356,7 +356,7 @@ export default {
     },
     create(context) {
         const filename = context.filename || context.getFilename();
-        if (!(/admin_definition/).test(filename)) {
+        if (!/admin_definition/.test(filename)) {
             return {};
         }
 

@@ -73,10 +73,7 @@ function handleUnhandledRejection(event: PromiseRejectionEvent) {
         return;
     }
 
-    report(
-        `An unhandled promise rejection in the webapp client has occurred. (reason: ${description}).`,
-        reason instanceof Error ? reason.stack : undefined,
-    );
+    report(`An unhandled promise rejection in the webapp client has occurred. (reason: ${description}).`, reason instanceof Error ? reason.stack : undefined);
 }
 
 export function registerGlobalErrorHandlers() {

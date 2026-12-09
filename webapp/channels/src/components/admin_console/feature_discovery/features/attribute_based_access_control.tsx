@@ -21,7 +21,8 @@ const AttributeBasedAccessControlFeatureDiscovery: React.FC = () => {
             })}
             copy={defineMessage({
                 id: 'admin.attribute_based_access_control_feature_discovery.desc',
-                defaultMessage: 'Create policies containing access rules based on user attributes and apply them to channels and other resources within Mattermost.',
+                defaultMessage:
+                    'Create policies containing access rules based on user attributes and apply them to channels and other resources within Mattermost.',
             })}
             learnMoreURL='https://docs.mattermost.com/administration-guide/manage/admin/attribute-based-access-control.html'
             featureDiscoveryImage={

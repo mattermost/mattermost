@@ -112,25 +112,25 @@ describe('components/Menu', () => {
     test('should hide the correct dividers', () => {
         const {container} = render(
             <Menu ariaLabel='test-label'>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
+                <div className='menu-divider' />
+                <div className='menu-divider' />
+                <div className='menu-divider' />
+                <div className='menu-divider' />
                 <div className='menu-item'>{'Item 1'}</div>
                 <div className='menu-item'>{'Item 2'}</div>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
+                <div className='menu-divider' />
+                <div className='menu-divider' />
                 <div className='menu-item'>{'Item 3'}</div>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
+                <div className='menu-divider' />
+                <div className='menu-divider' />
+                <div className='menu-divider' />
                 <div className='menu-item'>{'Item 4'}</div>
                 <div className='menu-item'>{'Item 5'}</div>
                 <div className='menu-item'>{'Item 6'}</div>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
-                <div className='menu-divider'/>
+                <div className='menu-divider' />
+                <div className='menu-divider' />
+                <div className='menu-divider' />
+                <div className='menu-divider' />
             </Menu>,
         );
 
@@ -165,25 +165,25 @@ describe('components/Menu', () => {
     test('should hide the correct dividers on mobile', () => {
         const {container} = render(
             <Menu ariaLabel='test-label'>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
                 <div className='menu-item'>{'Item 1'}</div>
                 <div className='menu-item'>{'Item 2'}</div>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
                 <div className='menu-item'>{'Item 3'}</div>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
                 <div className='menu-item'>{'Item 4'}</div>
                 <div className='menu-item'>{'Item 5'}</div>
                 <div className='menu-item'>{'Item 6'}</div>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
-                <div className='mobile-menu-divider'/>
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
+                <div className='mobile-menu-divider' />
             </Menu>,
         );
 
@@ -218,7 +218,7 @@ describe('components/Menu', () => {
     test('should update divider visibility on children change', () => {
         const {container, rerender} = render(
             <Menu ariaLabel='test-label'>
-                <div className='menu-divider'/>
+                <div className='menu-divider' />
                 <div className='menu-item'>{'Item 1'}</div>
             </Menu>,
         );
@@ -230,7 +230,7 @@ describe('components/Menu', () => {
         rerender(
             <Menu ariaLabel='test-label'>
                 <div className='menu-item'>{'Item 1'}</div>
-                <div className='menu-divider'/>
+                <div className='menu-divider' />
                 <div className='menu-item'>{'Item 2'}</div>
             </Menu>,
         );
@@ -265,7 +265,7 @@ describe('components/Menu', () => {
             );
         };
 
-        render(<TestComponent/>);
+        render(<TestComponent />);
 
         // Menu should be initially open
         let menu = screen.getByRole('menu');

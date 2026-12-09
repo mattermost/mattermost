@@ -105,7 +105,7 @@ describe('SessionAttributesPage', () => {
     it('fetches the session attribute fields once on mount', async () => {
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         await waitFor(() => {
             expect(getPropertyFields).toHaveBeenCalled();
@@ -122,7 +122,7 @@ describe('SessionAttributesPage', () => {
     it('shows the loading state before fields resolve', async () => {
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         expect(screen.getByText('Loading')).toBeInTheDocument();
 
@@ -134,7 +134,7 @@ describe('SessionAttributesPage', () => {
     it('renders the table fed by the fetched fields', async () => {
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         expect(await screen.findByText('Client IP')).toBeInTheDocument();
 
@@ -153,7 +153,7 @@ describe('SessionAttributesPage', () => {
         expect(SESSION_GROUP_UUID).not.toEqual(SESSION_ATTRIBUTES_GROUP_ID);
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         expect(await screen.findByText('Client IP')).toBeInTheDocument();
         expect(screen.getAllByTestId('session-attribute-status')).toHaveLength(representativeFields.length);
@@ -163,7 +163,7 @@ describe('SessionAttributesPage', () => {
     it('shows the empty state when there are no fields', async () => {
         getPropertyFields.mockResolvedValue([]);
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         expect(await screen.findByText('No session attributes found.')).toBeInTheDocument();
         expect(screen.queryByRole('columnheader', {name: 'Display Name'})).not.toBeInTheDocument();
@@ -172,7 +172,7 @@ describe('SessionAttributesPage', () => {
     it('shows an error state (not the empty state) when the fetch fails', async () => {
         getPropertyFields.mockRejectedValue(new Error('boom'));
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         expect(await screen.findByText('There was an error while loading the session attributes.')).toBeInTheDocument();
         expect(screen.queryByText('No session attributes found.')).not.toBeInTheDocument();
@@ -181,7 +181,7 @@ describe('SessionAttributesPage', () => {
     it('renders the configure intro on mount', async () => {
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         expect(await screen.findByRole('heading', {name: 'Configure session attributes'})).toBeInTheDocument();
         expect(screen.getByText('Session attributes are evaluated per session and can be used in access control policies.')).toBeInTheDocument();
@@ -190,7 +190,7 @@ describe('SessionAttributesPage', () => {
     it('marks the table region advisory-disabled when the page is disabled', async () => {
         getPropertyFields.mockResolvedValue([]);
 
-        renderWithContext(<SessionAttributesPage disabled={true}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={true} />, getBaseState());
 
         const empty = await screen.findByText('No session attributes found.');
         expect(empty.closest('[aria-disabled="true"]')).toBeInTheDocument();
@@ -199,13 +199,15 @@ describe('SessionAttributesPage', () => {
     it('stages a TTL change and persists it on Save, reconciling the row', async () => {
         const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField');
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
-        patchPropertyField.mockImplementation((_group, _objectType, fieldId, patch) => Promise.resolve({
-            ...representativeFields[0],
-            id: fieldId,
-            attrs: {...representativeFields[0].attrs, ...(patch as {attrs: object}).attrs},
-        } as UserPropertyField));
+        patchPropertyField.mockImplementation((_group, _objectType, fieldId, patch) =>
+            Promise.resolve({
+                ...representativeFields[0],
+                id: fieldId,
+                attrs: {...representativeFields[0].attrs, ...(patch as {attrs: object}).attrs},
+            } as UserPropertyField),
+        );
 
-        renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         await screen.findByText('Client IP');
 
@@ -222,12 +224,9 @@ describe('SessionAttributesPage', () => {
         await userEvent.click(saveButton);
 
         await waitFor(() => {
-            expect(patchPropertyField).toHaveBeenCalledWith(
-                SESSION_ATTRIBUTES_GROUP_ID,
-                SESSION_ATTRIBUTES_OBJECT_TYPE,
-                'session-client_ip_address',
-                {attrs: {ttl_seconds: 3600}},
-            );
+            expect(patchPropertyField).toHaveBeenCalledWith(SESSION_ATTRIBUTES_GROUP_ID, SESSION_ATTRIBUTES_OBJECT_TYPE, 'session-client_ip_address', {
+                attrs: {ttl_seconds: 3600},
+            });
         });
 
         await waitFor(() => {
@@ -241,13 +240,15 @@ describe('SessionAttributesPage', () => {
     it('blocks navigation while dirty and clears the guard after a successful Save', async () => {
         const patchPropertyField = jest.spyOn(Client4, 'patchPropertyField');
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
-        patchPropertyField.mockImplementation((_group, _objectType, fieldId, patch) => Promise.resolve({
-            ...representativeFields[0],
-            id: fieldId,
-            attrs: {...representativeFields[0].attrs, ...(patch as {attrs: object}).attrs},
-        } as UserPropertyField));
+        patchPropertyField.mockImplementation((_group, _objectType, fieldId, patch) =>
+            Promise.resolve({
+                ...representativeFields[0],
+                id: fieldId,
+                attrs: {...representativeFields[0].attrs, ...(patch as {attrs: object}).attrs},
+            } as UserPropertyField),
+        );
 
-        const {store} = renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        const {store} = renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         await screen.findByText('Client IP');
         expect(store.getState().views.admin.navigationBlock.blocked).toBe(false);
@@ -270,7 +271,7 @@ describe('SessionAttributesPage', () => {
     it('reverts a staged edit and clears the nav guard when footer Cancel is clicked', async () => {
         getPropertyFields.mockResolvedValueOnce(representativeFields).mockResolvedValue([]);
 
-        const {store} = renderWithContext(<SessionAttributesPage disabled={false}/>, getBaseState());
+        const {store} = renderWithContext(<SessionAttributesPage disabled={false} />, getBaseState());
 
         await screen.findByText('Client IP');
 

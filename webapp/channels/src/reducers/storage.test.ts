@@ -60,13 +60,16 @@ describe('Reducers.Storage', () => {
 
     describe('Storage.ACTION_ON_GLOBAL_ITEMS_WITH_PREFIX', () => {
         it('should call the provided action on the given objects', () => {
-            const state = storageReducer({
-                storage: {
-                    prefix_key1: {value: 1, timestamp: now},
-                    prefix_key2: {value: 2, timestamp: now},
-                    not_prefix_key: {value: 3, timestamp: now},
-                },
-            } as unknown as ReducerState, {type: 'testinit'});
+            const state = storageReducer(
+                {
+                    storage: {
+                        prefix_key1: {value: 1, timestamp: now},
+                        prefix_key2: {value: 2, timestamp: now},
+                        not_prefix_key: {value: 3, timestamp: now},
+                    },
+                } as unknown as ReducerState,
+                {type: 'testinit'},
+            );
 
             const nextState = storageReducer(state, {
                 type: StorageTypes.ACTION_ON_GLOBAL_ITEMS_WITH_PREFIX,
@@ -85,13 +88,16 @@ describe('Reducers.Storage', () => {
         });
 
         it('should return the original state if no results change', () => {
-            const state = storageReducer({
-                storage: {
-                    prefix_key1: {value: 1, timestamp: now},
-                    prefix_key2: {value: 2, timestamp: now},
-                    not_prefix_key: {value: 3, timestamp: now},
-                },
-            } as unknown as ReducerState, {type: 'testinit'});
+            const state = storageReducer(
+                {
+                    storage: {
+                        prefix_key1: {value: 1, timestamp: now},
+                        prefix_key2: {value: 2, timestamp: now},
+                        not_prefix_key: {value: 3, timestamp: now},
+                    },
+                } as unknown as ReducerState,
+                {type: 'testinit'},
+            );
 
             const nextState = storageReducer(state, {
                 type: StorageTypes.ACTION_ON_GLOBAL_ITEMS_WITH_PREFIX,
@@ -116,21 +122,15 @@ describe('Reducers.Storage', () => {
             },
         );
         expect(nextState.storage).toEqual({test: '123'});
-        nextState = storageReducer(
-            nextState,
-            {
-                type: StorageTypes.STORAGE_REHYDRATE,
-                data: {test: '456'},
-            },
-        );
+        nextState = storageReducer(nextState, {
+            type: StorageTypes.STORAGE_REHYDRATE,
+            data: {test: '456'},
+        });
         expect(nextState.storage).toEqual({test: '456'});
-        nextState = storageReducer(
-            nextState,
-            {
-                type: StorageTypes.STORAGE_REHYDRATE,
-                data: {test2: '789'},
-            },
-        );
+        nextState = storageReducer(nextState, {
+            type: StorageTypes.STORAGE_REHYDRATE,
+            data: {test2: '789'},
+        });
         expect(nextState.storage).toEqual({test: '456', test2: '789'});
     });
 });

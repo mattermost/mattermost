@@ -38,7 +38,10 @@ jest.mock('actions/websocket_actions');
 jest.mock('./actions');
 
 const pluginWindow = window as unknown as {
-    registerPlugin: (id: string, plugin: {initialize?: (registry: PluginRegistry) => void | Promise<void>; uninitialize?: () => void; deinitialize?: () => void}) => void;
+    registerPlugin: (
+        id: string,
+        plugin: {initialize?: (registry: PluginRegistry) => void | Promise<void>; uninitialize?: () => void; deinitialize?: () => void},
+    ) => void;
     plugins: Record<string, unknown>;
 };
 
@@ -214,9 +217,11 @@ describe('loadPlugin', () => {
         const error = new Error('Async initialization failed');
         const result = loadPlugin(manifest);
         const rejected = expect(result).rejects.toMatchObject({cause: error});
-        pluginWindow.registerPlugin(manifest.id, {initialize: async () => {
-            throw error;
-        }});
+        pluginWindow.registerPlugin(manifest.id, {
+            initialize: async () => {
+                throw error;
+            },
+        });
         await rejected;
         expect(logPluginLoadFailure).toHaveBeenCalledWith(manifest, 'initialization', error);
         await expect(loadPlugin(manifest)).resolves.toBeUndefined();
@@ -413,9 +418,7 @@ describe('plugin synchronization', () => {
     });
 
     test('ensureAuthenticatedPluginsLoaded re-synchronizes after a failed fetch for the same session', async () => {
-        const getWebappPlugins = jest.spyOn(Client4, 'getWebappPlugins').
-            mockRejectedValueOnce(new Error('network error')).
-            mockResolvedValue([]);
+        const getWebappPlugins = jest.spyOn(Client4, 'getWebappPlugins').mockRejectedValueOnce(new Error('network error')).mockResolvedValue([]);
 
         // The fetch made right after login fails.
         setCurrentUserId('user3');

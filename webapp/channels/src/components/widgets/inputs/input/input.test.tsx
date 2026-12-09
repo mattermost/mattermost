@@ -9,15 +9,11 @@ import Input from './input';
 
 describe('components/widgets/inputs/Input', () => {
     test('should keep defaultValue across re-renders when value is omitted (uncontrolled / IME)', () => {
-        const {rerender} = renderWithContext(
-            <Input defaultValue=''/>,
-        );
+        const {rerender} = renderWithContext(<Input defaultValue='' />);
         const input = screen.getByRole('textbox') as HTMLInputElement;
 
         fireEvent.input(input, {target: {value: '그'}});
-        rerender(
-            <Input defaultValue=''/>,
-        );
+        rerender(<Input defaultValue='' />);
 
         expect(input.value).toBe('그');
     });
@@ -64,13 +60,13 @@ describe('components/widgets/inputs/Input', () => {
         };
 
         test('should render the custom message', () => {
-            renderWithContext(<TestInput/>);
+            renderWithContext(<TestInput />);
 
             expect(screen.getByText('Helper text')).toBeInTheDocument();
         });
 
         test('should not unmount the custom message while typing', async () => {
-            renderWithContext(<TestInput/>);
+            renderWithContext(<TestInput />);
             const container = document.querySelector('.Input_container')!;
             const records: MutationRecord[] = [];
             const observer = new MutationObserver((mutations) => records.push(...mutations));
@@ -79,7 +75,9 @@ describe('components/widgets/inputs/Input', () => {
             await userEvent.type(screen.getByRole('textbox'), 'abc');
 
             records.push(...observer.takeRecords());
-            const removedMessages = records.flatMap((record) => Array.from(record.removedNodes)).filter((node) => (node as Element).classList?.contains('Input___customMessage'));
+            const removedMessages = records
+                .flatMap((record) => Array.from(record.removedNodes))
+                .filter((node) => (node as Element).classList?.contains('Input___customMessage'));
             observer.disconnect();
 
             expect(removedMessages).toHaveLength(0);
@@ -87,12 +85,10 @@ describe('components/widgets/inputs/Input', () => {
         });
 
         test('should remove the custom message when the prop is cleared', () => {
-            const {rerender} = renderWithContext(
-                <Input customMessage={{type: 'error', value: 'Bad value'}}/>,
-            );
+            const {rerender} = renderWithContext(<Input customMessage={{type: 'error', value: 'Bad value'}} />);
             expect(screen.getByText('Bad value')).toBeInTheDocument();
 
-            rerender(<Input customMessage={null}/>);
+            rerender(<Input customMessage={null} />);
 
             expect(screen.queryByText('Bad value')).not.toBeInTheDocument();
         });

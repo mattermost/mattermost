@@ -47,68 +47,78 @@ export default function UserAccountDndMenuItem(props: Props) {
 
     function openCustomTimePicker() {
         if (props.shouldConfirmBeforeStatusChange) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.RESET_STATUS,
-                dialogType: ResetStatusModal,
-                dialogProps: {
-                    newStatus: UserStatuses.DND,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.RESET_STATUS,
+                    dialogType: ResetStatusModal,
+                    dialogProps: {
+                        newStatus: UserStatuses.DND,
+                    },
+                }),
+            );
         } else {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.DND_CUSTOM_TIME_PICKER,
-                dialogType: DndCustomTimePicker,
-                dialogProps: {
-                    currentDate: props.timezone ? getCurrentDateTimeForTimezone(props.timezone) : new Date(),
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.DND_CUSTOM_TIME_PICKER,
+                    dialogType: DndCustomTimePicker,
+                    dialogProps: {
+                        currentDate: props.timezone ? getCurrentDateTimeForTimezone(props.timezone) : new Date(),
+                    },
+                }),
+            );
         }
     }
 
     function handleSubMenuItemClick(event: MouseEvent<HTMLLIElement> | KeyboardEvent<HTMLLIElement>) {
         if (props.shouldConfirmBeforeStatusChange) {
-            dispatch(openModal({
-                modalId: ModalIdentifiers.RESET_STATUS,
-                dialogType: ResetStatusModal,
-                dialogProps: {
-                    newStatus: UserStatuses.DND,
-                },
-            }));
+            dispatch(
+                openModal({
+                    modalId: ModalIdentifiers.RESET_STATUS,
+                    dialogType: ResetStatusModal,
+                    dialogProps: {
+                        newStatus: UserStatuses.DND,
+                    },
+                }),
+            );
             return;
         }
 
-        const {currentTarget: {id}} = event;
+        const {
+            currentTarget: {id},
+        } = event;
 
         const currentDate = getCurrentMomentForTimezone(props.timezone);
 
         let endTime = currentDate;
         switch (id) {
-        case DND_SUB_MENU_ITEMS_IDS.DO_NOT_CLEAR:
-            endTime = moment(0);
-            break;
-        case DND_SUB_MENU_ITEMS_IDS.THIRTY_MINUTES:
-            // add 30 minutes in current time
-            endTime = currentDate.add(30, 'minutes');
-            break;
-        case DND_SUB_MENU_ITEMS_IDS.ONE_HOUR:
-            // add 1 hour in current time
-            endTime = currentDate.add(1, 'hour');
-            break;
-        case DND_SUB_MENU_ITEMS_IDS.TWO_HOURS:
-            // add 2 hours in current time
-            endTime = currentDate.add(2, 'hours');
-            break;
-        case DND_SUB_MENU_ITEMS_IDS.TOMORROW:
-            // set to next day 9 in the morning
-            endTime = currentDate.add(1, 'day').set({hour: 9, minute: 0});
-            break;
+            case DND_SUB_MENU_ITEMS_IDS.DO_NOT_CLEAR:
+                endTime = moment(0);
+                break;
+            case DND_SUB_MENU_ITEMS_IDS.THIRTY_MINUTES:
+                // add 30 minutes in current time
+                endTime = currentDate.add(30, 'minutes');
+                break;
+            case DND_SUB_MENU_ITEMS_IDS.ONE_HOUR:
+                // add 1 hour in current time
+                endTime = currentDate.add(1, 'hour');
+                break;
+            case DND_SUB_MENU_ITEMS_IDS.TWO_HOURS:
+                // add 2 hours in current time
+                endTime = currentDate.add(2, 'hours');
+                break;
+            case DND_SUB_MENU_ITEMS_IDS.TOMORROW:
+                // set to next day 9 in the morning
+                endTime = currentDate.add(1, 'day').set({hour: 9, minute: 0});
+                break;
         }
 
-        dispatch(setStatus({
-            user_id: props.userId,
-            status: UserStatuses.DND,
-            dnd_end_time: endTime.utc().unix(),
-        }));
+        dispatch(
+            setStatus({
+                user_id: props.userId,
+                status: UserStatuses.DND,
+                dnd_end_time: endTime.utc().unix(),
+            }),
+        );
     }
 
     const trailingElement = useMemo(() => {
@@ -119,14 +129,12 @@ export default function UserAccountDndMenuItem(props: Props) {
                         size={16}
                         className='userAccountMenu_menuItemTrailingCheckIcon'
                     />
-                    <ChevronRightIcon size={16}/>
+                    <ChevronRightIcon size={16} />
                 </>
             );
         }
 
-        return (
-            <ChevronRightIcon size={16}/>
-        );
+        return <ChevronRightIcon size={16} />;
     }, [props.isStatusDnd]);
 
     // This function has dual purpose, first it returns the secondary label for the menu item and
@@ -154,27 +162,36 @@ export default function UserAccountDndMenuItem(props: Props) {
         const diffDays = endTime.clone().startOf('day').diff(currentTime.clone().startOf('day'), 'days');
 
         if (diffDays === 0) {
-            return formatMessage({
-                id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilTodaySomeTime',
-                defaultMessage: 'Until {time}',
-            }, {
-                time: endTime.format('h:mm A'),
-            });
+            return formatMessage(
+                {
+                    id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilTodaySomeTime',
+                    defaultMessage: 'Until {time}',
+                },
+                {
+                    time: endTime.format('h:mm A'),
+                },
+            );
         } else if (diffDays === 1) {
-            return formatMessage({
-                id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilTomorrowSomeTime',
-                defaultMessage: 'Until tomorrow {time}',
-            }, {
-                time: endTime.format('h:mm A'),
-            });
+            return formatMessage(
+                {
+                    id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilTomorrowSomeTime',
+                    defaultMessage: 'Until tomorrow {time}',
+                },
+                {
+                    time: endTime.format('h:mm A'),
+                },
+            );
         }
 
-        return formatMessage({
-            id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilLaterSomeTime',
-            defaultMessage: 'Until {time}',
-        }, {
-            time: endTime.format('lll'),
-        });
+        return formatMessage(
+            {
+                id: 'userAccountMenu.dndMenuItem.secondaryLabel.untilLaterSomeTime',
+                defaultMessage: 'Until {time}',
+            },
+            {
+                time: endTime.format('lll'),
+            },
+        );
     }
 
     return (
@@ -188,7 +205,7 @@ export default function UserAccountDndMenuItem(props: Props) {
                         className='userAccountMenu_dndMenuItem_icon'
                         aria-hidden='true'
                     >
-                        <StatusBadge {...statusBadgeProps}/>
+                        <StatusBadge {...statusBadgeProps} />
                     </span>
                 )
             }
@@ -198,9 +215,7 @@ export default function UserAccountDndMenuItem(props: Props) {
                         id='userAccountMenu.dndMenuItem.primaryLabel'
                         defaultMessage='Do not disturb'
                     />
-                    <span>
-                        {getSecondaryLabel(props.isStatusDnd, dndEndTime, props.timezone)}
-                    </span>
+                    <span>{getSecondaryLabel(props.isStatusDnd, dndEndTime, props.timezone)}</span>
                 </>
             }
             aria-checked={props.isStatusDnd}

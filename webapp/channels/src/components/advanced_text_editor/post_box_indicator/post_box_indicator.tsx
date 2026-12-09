@@ -31,25 +31,22 @@ export default function PostBoxIndicator({channelId, teammateDisplayName, locati
 
     return (
         <div className='postBoxIndicator'>
-            {
-                showRemoteUserHour &&
+            {showRemoteUserHour && (
                 <RemoteUserHour
                     displayName={teammateDisplayName}
                     timestamp={currentUserTimesStamp}
                     teammateTimezone={teammateTimezone}
                 />
-            }
+            )}
 
-            {
-
-                isScheduledPostEnabled && !hideScheduledPosts &&
+            {isScheduledPostEnabled && !hideScheduledPosts && (
                 <ScheduledPostIndicator
                     location={location}
                     channelId={channelId}
                     postId={postId}
                     remoteUserHourDisplayed={showRemoteUserHour}
                 />
-            }
+            )}
         </div>
     );
 }

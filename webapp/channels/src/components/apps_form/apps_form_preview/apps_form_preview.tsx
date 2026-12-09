@@ -65,7 +65,9 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
     const intl = useIntl();
     const [fileInfo, setFileInfo] = useState<FileInfo | null>(null);
     const fileType = fileInfo ? getFileType(fileInfo.extension) : null;
-    const tooLargeToRender = fileInfo !== null && fileInfo.size > MAX_INLINE_FILE_SIZE &&
+    const tooLargeToRender =
+        fileInfo !== null &&
+        fileInfo.size > MAX_INLINE_FILE_SIZE &&
         (fileType === FileTypes.PDF || (fileType === FileTypes.IMAGE && !fileInfo.has_preview_image));
     const unsupportedType = fileInfo !== null && fileType !== FileTypes.IMAGE && fileType !== FileTypes.PDF;
     const asFile = mode === 'file' || tooLargeToRender || unsupportedType;
@@ -100,7 +102,7 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
             id={helpTextId}
             className='help-text'
         >
-            <Markdown message={description}/>
+            <Markdown message={description} />
         </div>
     ) : null;
     const describedBy = [label && labelId, description && helpTextId].filter(Boolean).join(' ') || undefined;
@@ -119,15 +121,17 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
         }
         setStatus('loading');
 
-        Client4.getFileInfo(fileId).then((info) => {
-            if (!cancelled) {
-                setFileInfo(info);
-            }
-        }).catch(() => {
-            if (!cancelled) {
-                setStatus('fail');
-            }
-        });
+        Client4.getFileInfo(fileId)
+            .then((info) => {
+                if (!cancelled) {
+                    setFileInfo(info);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setStatus('fail');
+                }
+            });
 
         return () => {
             cancelled = true;
@@ -163,15 +167,17 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
         if (!fileInfo) {
             return;
         }
-        dispatch(openModal({
-            modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
-            dialogType: FilePreviewModal,
-            dialogProps: {
-                fileInfos: [fileInfo],
-                postId: fileInfo.post_id,
-                startIndex: 0,
-            },
-        }));
+        dispatch(
+            openModal({
+                modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
+                dialogType: FilePreviewModal,
+                dialogProps: {
+                    fileInfos: [fileInfo],
+                    postId: fileInfo.post_id,
+                    startIndex: 0,
+                },
+            }),
+        );
     }, [dispatch, fileInfo]);
 
     if (asFile) {
@@ -199,7 +205,7 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
                 </div>
             );
         } else {
-            card = <LoadingSpinner/>;
+            card = <LoadingSpinner />;
         }
 
         return (
@@ -238,20 +244,21 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
                 {labelElement}
                 <div
                     ref={viewerRef}
-                    className={firstPageOnly ? 'apps-form-preview apps-form-preview__viewer apps-form-preview__viewer--first-page' : 'apps-form-preview apps-form-preview__viewer'}
+                    className={
+                        firstPageOnly
+                            ? 'apps-form-preview apps-form-preview__viewer apps-form-preview__viewer--first-page'
+                            : 'apps-form-preview apps-form-preview__viewer'
+                    }
                     style={viewerStyle}
                     role='button'
                     tabIndex={0}
-                    aria-label={intl.formatMessage(
-                        {id: 'apps_form.preview.open', defaultMessage: 'Open {name}'},
-                        {name: fileInfo.name},
-                    )}
+                    aria-label={intl.formatMessage({id: 'apps_form.preview.open', defaultMessage: 'Open {name}'}, {name: fileInfo.name})}
                     aria-describedby={describedBy}
                     onClick={openFullPreview}
                     onKeyDown={handleViewerKeyDown}
                     data-testid='apps-form-preview'
                 >
-                    <React.Suspense fallback={<LoadingSpinner/>}>
+                    <React.Suspense fallback={<LoadingSpinner />}>
                         <PDFPreview
                             fileInfo={fileInfo}
                             fileUrl={getFileUrl(fileInfo.id)}
@@ -280,7 +287,7 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
             <>
                 {status === 'loading' && (
                     <div className='apps-form-preview__loading'>
-                        <LoadingSpinner/>
+                        <LoadingSpinner />
                     </div>
                 )}
                 {fileInfo && fileType === FileTypes.IMAGE && (
@@ -309,10 +316,9 @@ const AppsFormPreview: React.FC<Props> = ({fileId, maxHeight, mode = 'inline', l
                 style={maxHeight && fileType === FileTypes.IMAGE && status !== 'fail' ? {maxHeight} : undefined}
                 onClick={openFullPreview}
                 disabled={!canOpen}
-                aria-label={canOpen ? intl.formatMessage(
-                    {id: 'apps_form.preview.open', defaultMessage: 'Open {name}'},
-                    {name: fileInfo?.name ?? ''},
-                ) : undefined}
+                aria-label={
+                    canOpen ? intl.formatMessage({id: 'apps_form.preview.open', defaultMessage: 'Open {name}'}, {name: fileInfo?.name ?? ''}) : undefined
+                }
                 aria-describedby={describedBy}
                 data-testid='apps-form-preview'
             >

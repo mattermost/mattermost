@@ -21,35 +21,27 @@ type Props = SuggestionProps<never> & {
 };
 
 const IconLeft = () => {
-    return (
-        <i className='icon icon-chevron-left'/>
-    );
+    return <i className='icon icon-chevron-left' />;
 };
 
 const IconRight = () => {
-    return (
-        <i className='icon icon-chevron-right'/>
-    );
+    return <i className='icon icon-chevron-right' />;
 };
 
 const DAY_PICKER_ICONS = {IconRight, IconLeft};
 
-const SearchDateSuggestion = ({
-    currentDate,
-    handleEscape,
-    locale,
-    preventClose,
-    matchedPretext,
-    onClick,
-}: Props) => {
+const SearchDateSuggestion = ({currentDate, handleEscape, locale, preventClose, matchedPretext, onClick}: Props) => {
     let loadedLocales: Record<string, Locale> = {};
     loadedLocales = Utils.getDatePickerLocalesForDateFns(locale, loadedLocales);
     const [datePickerFocused, setDatePickerFocused] = useState(false);
 
-    const handleDayClick = useCallback((day: Date) => {
-        const dayString = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())).toISOString().split('T')[0];
-        onClick(dayString, matchedPretext);
-    }, [onClick, matchedPretext]);
+    const handleDayClick = useCallback(
+        (day: Date) => {
+            const dayString = new Date(Date.UTC(day.getFullYear(), day.getMonth(), day.getDate())).toISOString().split('T')[0];
+            onClick(dayString, matchedPretext);
+        },
+        [onClick, matchedPretext],
+    );
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {

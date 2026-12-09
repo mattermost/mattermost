@@ -18,40 +18,38 @@ import LocalizedPlaceholderInput from 'components/localized_placeholder_input';
 import AdminPanel from 'components/widgets/admin_console/admin_panel';
 
 type Props = {
-
     /*
-        * Set if compliance reports are licensed
-        */
+     * Set if compliance reports are licensed
+     */
     isLicensed: boolean;
 
     /*
-        * Set if compliance reports are enabled in the config
-        */
+     * Set if compliance reports are enabled in the config
+     */
     enabled: boolean;
 
     /*
-        * Array of reports to render
-        */
+     * Array of reports to render
+     */
     reports: Compliance[];
     users: Record<string, UserProfile>;
 
     /*
-        * Error message to display
-        */
+     * Error message to display
+     */
     serverError?: string;
 
     readOnly?: boolean;
 
     actions: {
-
         /*
-            * Function to get compliance reports
-            */
+         * Function to get compliance reports
+         */
         getComplianceReports: () => Promise<ActionResult<Compliance[]>>;
 
         /*
-            * Function to save compliance reports
-            */
+         * Function to save compliance reports
+         */
         createComplianceReport: (job: Partial<Compliance>) => Promise<ActionResult<Compliance>>;
     };
 };
@@ -87,17 +85,13 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
             return;
         }
 
-        this.props.actions.getComplianceReports().then(
-            () => this.setState({loadingReports: false}),
-        );
+        this.props.actions.getComplianceReports().then(() => this.setState({loadingReports: false}));
     }
 
     reload = () => {
         this.setState({loadingReports: true});
 
-        this.props.actions.getComplianceReports().then(
-            () => this.setState({loadingReports: false}),
-        );
+        this.props.actions.getComplianceReports().then(() => this.setState({loadingReports: false}));
     };
 
     runReport = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
@@ -112,29 +106,27 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
         job.start_at = this.fromInput.current ? Date.parse(this.fromInput.current.value) : undefined;
         job.end_at = this.toInput.current ? Date.parse(this.toInput.current.value) : undefined;
 
-        this.props.actions.createComplianceReport(job).then(
-            ({data}) => {
-                if (data) {
-                    if (this.emailsInput.current) {
-                        this.emailsInput.current.value = '';
-                    }
-                    if (this.keywordsInput.current) {
-                        this.keywordsInput.current.value = '';
-                    }
-                    if (this.descInput.current) {
-                        this.descInput.current.value = '';
-                    }
-                    if (this.fromInput.current) {
-                        this.fromInput.current.value = '';
-                    }
-                    if (this.toInput.current) {
-                        this.toInput.current.value = '';
-                    }
+        this.props.actions.createComplianceReport(job).then(({data}) => {
+            if (data) {
+                if (this.emailsInput.current) {
+                    this.emailsInput.current.value = '';
                 }
-                this.setState({runningReport: false});
-                this.props.actions.getComplianceReports();
-            },
-        );
+                if (this.keywordsInput.current) {
+                    this.keywordsInput.current.value = '';
+                }
+                if (this.descInput.current) {
+                    this.descInput.current.value = '';
+                }
+                if (this.fromInput.current) {
+                    this.fromInput.current.value = '';
+                }
+                if (this.toInput.current) {
+                    this.toInput.current.value = '';
+                }
+            }
+            this.setState({runningReport: false});
+            this.props.actions.getComplianceReports();
+        });
     };
 
     getDateTime(millis: number) {
@@ -159,12 +151,12 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
 
     render() {
         if (!this.props.isLicensed || !this.props.enabled) {
-            return <div/>;
+            return <div />;
         }
 
         let content = null;
         if (this.state.loadingReports) {
-            content = <LoadingScreen/>;
+            content = <LoadingScreen />;
         } else {
             const list = [];
 
@@ -178,23 +170,28 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
                             <FormattedMessage
                                 id='admin.compliance_reports.from'
                                 defaultMessage='From:'
-                            />{' '}{this.getDateTime(report.start_at)}
-                            <br/>
+                            />{' '}
+                            {this.getDateTime(report.start_at)}
+                            <br />
                             <FormattedMessage
                                 id='admin.compliance_reports.to'
                                 defaultMessage='To:'
-                            />{' '}{this.getDateTime(report.end_at)}
-                            <br/>
+                            />{' '}
+                            {this.getDateTime(report.end_at)}
+                            <br />
                             <FormattedMessage
                                 id='admin.compliance_reports.emails'
                                 defaultMessage='Emails:'
-                            />{' '}{report.emails}
-                            <br/>
+                            />{' '}
+                            {report.emails}
+                            <br />
                             <FormattedMessage
                                 id='admin.compliance_reports.keywords'
                                 defaultMessage='Keywords:'
-                            />{' '}{report.keywords}
-                        </span>);
+                            />{' '}
+                            {report.keywords}
+                        </span>
+                    );
                 }
                 let download: string | JSX.Element = '';
                 let status: string | JSX.Element = '';
@@ -311,9 +308,7 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
-                            {list}
-                        </tbody>
+                        <tbody>{list}</tbody>
                     </table>
                 </div>
             );
@@ -400,7 +395,10 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
                             className='form-control'
                             id='emails'
                             ref={this.emailsInput}
-                            placeholder={defineMessage({id: 'admin.compliance_reports.emails_placeholder', defaultMessage: 'E.g. "bill@example.com, bob@example.com"'})}
+                            placeholder={defineMessage({
+                                id: 'admin.compliance_reports.emails_placeholder',
+                                defaultMessage: 'E.g. "bill@example.com, bob@example.com"',
+                            })}
                             disabled={this.props.readOnly}
                         />
                     </div>
@@ -442,7 +440,7 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
                         emphasis='tertiary'
                         disabled={this.state.runningReport}
                         onClick={this.reload}
-                        leadingIcon={<Icon glyph={<RefreshIcon/>}/>}
+                        leadingIcon={<Icon glyph={<RefreshIcon />} />}
                     >
                         <FormattedMessage
                             id='admin.compliance_reports.reload'
@@ -450,9 +448,7 @@ export default class ComplianceReports extends React.PureComponent<Props, State>
                         />
                     </Button>
                 </div>
-                <div className='compliance-panel__table'>
-                    {content}
-                </div>
+                <div className='compliance-panel__table'>{content}</div>
             </AdminPanel>
         );
     }

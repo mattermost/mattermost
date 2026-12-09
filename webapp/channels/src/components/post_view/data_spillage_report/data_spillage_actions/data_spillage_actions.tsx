@@ -5,17 +5,17 @@ import React, {useCallback} from 'react';
 import {FormattedMessage} from 'react-intl';
 import {useDispatch} from 'react-redux';
 
-import './data_spillage_actions.scss';
 import {Button} from '@mattermost/compass-ui/components/button';
 import type {Post} from '@mattermost/types/posts';
 import type {UserProfile} from '@mattermost/types/users';
 
 import {closeModal, openModal} from 'actions/views/modals';
 
-import KeepRemoveFlaggedMessageConfirmationModal
-    from 'components/remove_flagged_message_confirmation_modal/remove_flagged_message_confirmation_modal';
+import KeepRemoveFlaggedMessageConfirmationModal from 'components/remove_flagged_message_confirmation_modal/remove_flagged_message_confirmation_modal';
 
 import {ModalIdentifiers} from 'utils/constants';
+
+import './data_spillage_actions.scss';
 
 type Props = {
     flaggedPost: Post;

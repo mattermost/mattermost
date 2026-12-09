@@ -76,13 +76,10 @@ describe('popout_windows', () => {
 
             await popoutThread('Thread - {channelName} - {teamName} - {serverName}', 'thread-123', 'test-team', mockOnFocusPost);
 
-            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith(
-                '/_popout/thread/test-team/thread-123',
-                {
-                    isRHS: true,
-                    titleTemplate: 'Thread - {channelName} - {teamName} - {serverName}',
-                },
-            );
+            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith('/_popout/thread/test-team/thread-123', {
+                isRHS: true,
+                titleTemplate: 'Thread - {channelName} - {teamName} - {serverName}',
+            });
         });
 
         it('should call popout with correct path and props for browser popout', async () => {
@@ -90,9 +87,7 @@ describe('popout_windows', () => {
 
             await popoutThread('Thread - {channelName} - {teamName} - {serverName}', 'thread-123', 'test-team', mockOnFocusPost);
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                '/_popout/thread/test-team/thread-123',
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith('/_popout/thread/test-team/thread-123');
         });
 
         it('should register focus and FOCUS_REPLY_POST listeners', async () => {
@@ -125,9 +120,7 @@ describe('popout_windows', () => {
 
             await popoutThread('Thread - {channelName} - {teamName} - {serverName}', 'thread-123', 'test-team', mockOnFocusPost);
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                '/company/mattermost/_popout/thread/test-team/thread-123',
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith('/company/mattermost/_popout/thread/test-team/thread-123');
         });
     });
 
@@ -137,13 +130,10 @@ describe('popout_windows', () => {
 
             await popoutRhsPlugin('{pluginDisplayName} - {serverName}', 'test-plugin-id', 'test-team', 'test-channel');
 
-            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith(
-                '/_popout/rhs/test-team/plugin/test-plugin-id?channel=test-channel',
-                {
-                    isRHS: true,
-                    titleTemplate: '{pluginDisplayName} - {serverName}',
-                },
-            );
+            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith('/_popout/rhs/test-team/plugin/test-plugin-id?channel=test-channel', {
+                isRHS: true,
+                titleTemplate: '{pluginDisplayName} - {serverName}',
+            });
         });
 
         it('should call popout with correct path and props for browser popout', async () => {
@@ -151,9 +141,7 @@ describe('popout_windows', () => {
 
             await popoutRhsPlugin('{pluginDisplayName} - {serverName}', 'test-plugin-id', 'test-team', 'test-channel');
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                '/_popout/rhs/test-team/plugin/test-plugin-id?channel=test-channel',
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith('/_popout/rhs/test-team/plugin/test-plugin-id?channel=test-channel');
         });
 
         it('should return popout listeners', async () => {
@@ -169,9 +157,7 @@ describe('popout_windows', () => {
 
             await popoutRhsPlugin('{pluginDisplayName} - {serverName}', 'test-plugin-id', 'test-team', 'test-channel');
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                '/company/mattermost/_popout/rhs/test-team/plugin/test-plugin-id?channel=test-channel',
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith('/company/mattermost/_popout/rhs/test-team/plugin/test-plugin-id?channel=test-channel');
         });
     });
 
@@ -181,9 +167,7 @@ describe('popout_windows', () => {
 
             await popoutChannel('Title', 'test-team', 'channels', 'town-square');
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                '/_popout/channel/test-team/channels/town-square',
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith('/_popout/channel/test-team/channels/town-square');
         });
 
         it('should include the messages path for DM/GM channels', async () => {
@@ -191,9 +175,7 @@ describe('popout_windows', () => {
 
             await popoutChannel('Title', 'test-team', 'messages', '@otheruser');
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                '/_popout/channel/test-team/messages/@otheruser',
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith('/_popout/channel/test-team/messages/@otheruser');
         });
 
         it('should include subpath in popout URL when basename is set', async () => {
@@ -201,9 +183,7 @@ describe('popout_windows', () => {
 
             await popoutChannel('Title', 'test-team', 'channels', 'town-square');
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                '/company/mattermost/_popout/channel/test-team/channels/town-square',
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith('/company/mattermost/_popout/channel/test-team/channels/town-square');
         });
 
         it('should call desktop popout with correct path for desktop app', async () => {
@@ -211,10 +191,7 @@ describe('popout_windows', () => {
 
             await popoutChannel('Channel Title', 'test-team', 'channels', 'town-square');
 
-            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith(
-                '/_popout/channel/test-team/channels/town-square',
-                {titleTemplate: 'Channel Title'},
-            );
+            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith('/_popout/channel/test-team/channels/town-square', {titleTemplate: 'Channel Title'});
         });
     });
 
@@ -226,10 +203,7 @@ describe('popout_windows', () => {
         }
 
         function expectDesktopPath(substring: string) {
-            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith(
-                expect.stringContaining(substring),
-                expect.objectContaining({isRHS: true}),
-            );
+            expect(mockDesktopApp.setupDesktopPopout).toHaveBeenCalledWith(expect.stringContaining(substring), expect.objectContaining({isRHS: true}));
         }
 
         it('should call popout with correct path and query params for desktop app', async () => {
@@ -261,12 +235,8 @@ describe('popout_windows', () => {
 
             await popoutRhsSearch('Search Results - {serverName}', 'test-team', 'hello', 'search', 'messages');
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                expect.stringContaining('/_popout/rhs/test-team/search'),
-            );
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                expect.stringContaining('q=hello'),
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(expect.stringContaining('/_popout/rhs/test-team/search'));
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(expect.stringContaining('q=hello'));
         });
 
         it('should include subpath when basename is set', async () => {
@@ -274,9 +244,7 @@ describe('popout_windows', () => {
 
             await popoutRhsSearch('Search Results - {serverName}', 'test-team', 'hello', 'search', 'messages');
 
-            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(
-                expect.stringContaining('/company/mattermost/_popout/rhs/test-team/search'),
-            );
+            expect(getMockSetupBrowserPopout()).toHaveBeenCalledWith(expect.stringContaining('/company/mattermost/_popout/rhs/test-team/search'));
         });
 
         it('should return popout listeners', async () => {

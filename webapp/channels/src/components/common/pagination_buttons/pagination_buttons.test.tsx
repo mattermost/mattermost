@@ -30,11 +30,7 @@ describe('components/common/PaginationButtons', () => {
     });
 
     test('omits a button when its handler is undefined', () => {
-        renderWithContext(
-            <PaginationButtons
-                onNext={jest.fn()}
-            />,
-        );
+        renderWithContext(<PaginationButtons onNext={jest.fn()} />);
 
         expect(screen.queryByRole('button', {name: 'Previous page'})).not.toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Next page'})).toBeInTheDocument();

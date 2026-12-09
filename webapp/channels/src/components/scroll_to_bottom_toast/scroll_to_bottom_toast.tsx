@@ -46,7 +46,7 @@ export const ScrollToBottomToast = ({onDismiss, onClick}: ScrollToBottomToastPro
             onClick={handleScrollToBottom}
         >
             <span className='scroll-to-bottom-toast__message'>
-                <UnreadBelowIcon/>
+                <UnreadBelowIcon />
                 {jumpToRecentsMessage}
             </span>
             <div

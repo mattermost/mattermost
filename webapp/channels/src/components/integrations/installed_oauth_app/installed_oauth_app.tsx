@@ -24,7 +24,6 @@ export function matchesFilter(oauthApp: OAuthApp, filter?: string | null): boole
 }
 
 export type InstalledOAuthAppProps = {
-
     /**
      * The team data
      */
@@ -86,16 +85,14 @@ export default class InstalledOAuthApp extends React.PureComponent<InstalledOAut
 
     handleRegenerate = (e: React.MouseEvent): void => {
         e.preventDefault();
-        this.props.onRegenerateSecret(this.props.oauthApp.id).then(
-            ({error}) => {
-                if (error) {
-                    this.setState({error: error.message});
-                } else {
-                    this.setState({error: null});
-                    this.handleShowClientSecret();
-                }
-            },
-        );
+        this.props.onRegenerateSecret(this.props.oauthApp.id).then(({error}) => {
+            if (error) {
+                this.setState({error: error.message});
+            } else {
+                this.setState({error: null});
+                this.handleShowClientSecret();
+            }
+        });
     };
 
     handleDelete = (): void => {
@@ -107,11 +104,7 @@ export default class InstalledOAuthApp extends React.PureComponent<InstalledOAut
         let error;
 
         if (this.state.error) {
-            error = (
-                <FormError
-                    error={this.state.error}
-                />
-            );
+            error = <FormError error={this.state.error} />;
         }
 
         if (!matchesFilter(oauthApp, this.props.filter)) {
@@ -134,9 +127,7 @@ export default class InstalledOAuthApp extends React.PureComponent<InstalledOAut
         if (oauthApp.description) {
             description = (
                 <div className='item-details__row'>
-                    <span className='item-details__description'>
-                        {oauthApp.description}
-                    </span>
+                    <span className='item-details__description'>{oauthApp.description}</span>
                 </div>
             );
         }
@@ -375,9 +366,7 @@ export default class InstalledOAuthApp extends React.PureComponent<InstalledOAut
                             />
                         </span>
                     </div>
-                    <div className='item-details__row'>
-                        {clientSecret}
-                    </div>
+                    <div className='item-details__row'>{clientSecret}</div>
                     {urls}
                     <div className='item-details__row'>
                         <span className='item-details__creation'>
@@ -400,9 +389,7 @@ export default class InstalledOAuthApp extends React.PureComponent<InstalledOAut
                 {icon}
                 <div className='item-details'>
                     <div className='item-details__row d-flex flex-column flex-md-row justify-content-between'>
-                        <strong className='item-details__name'>
-                            {name}
-                        </strong>
+                        <strong className='item-details__name'>{name}</strong>
                         {actions}
                     </div>
                     {error}

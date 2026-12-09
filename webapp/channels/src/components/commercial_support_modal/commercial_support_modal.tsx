@@ -41,15 +41,17 @@ const messages = defineMessages({
     },
     basicContentsDescription: {
         id: 'commercial_support_modal.basic_contents.description',
-        defaultMessage: 'Server version, license details, system diagnostics, sanitized configuration, usage counts, job status, permissions, plugin list, database schema, and performance profiles. Does not include message content.',
+        defaultMessage:
+            'Server version, license details, system diagnostics, sanitized configuration, usage counts, job status, permissions, plugin list, database schema, and performance profiles. Does not include message content.',
     },
     whatsIncluded: {
         id: 'commercial_support_modal.basic_contents.whats_included',
-        defaultMessage: 'What\'s included',
+        defaultMessage: "What's included",
     },
     serverLogsDescription: {
         id: 'commercial_support_modal.server_logs.description',
-        defaultMessage: 'Recent server log files, including any advanced and audit log files. May contain usernames, email addresses, IP addresses, and error details.',
+        defaultMessage:
+            'Recent server log files, including any advanced and audit log files. May contain usernames, email addresses, IP addresses, and error details.',
     },
 });
 
@@ -97,7 +99,6 @@ const basicContentsIncludedItems = defineMessages({
 });
 
 type Props = {
-
     /**
      * Function called after the modal has been hidden
      */
@@ -177,9 +178,9 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
 
     updateCheckStatus = (index: number) => {
         this.setState({
-            packetContents: this.state.packetContents.map((content, currentIndex) => (
-                (currentIndex === index && !content.mandatory) ? {...content, selected: !content.selected} : content
-            )),
+            packetContents: this.state.packetContents.map((content, currentIndex) =>
+                currentIndex === index && !content.mandatory ? {...content, selected: !content.selected} : content,
+            ),
         });
     };
 
@@ -187,9 +188,9 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
         const {packetContents} = this.state;
         return {
             basicServerLogs: packetContents.some((content) => content.id === SERVER_LOGS_ID && content.selected),
-            pluginPackets: packetContents.
-                filter((content) => content.id !== SERVER_LOGS_ID && !content.mandatory && content.selected).
-                map((content) => content.id),
+            pluginPackets: packetContents
+                .filter((content) => content.id !== SERVER_LOGS_ID && !content.mandatory && content.selected)
+                .map((content) => content.id),
         };
     };
 
@@ -199,11 +200,11 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
 
     renderOptionLabel = (item: SupportPacketContent) => {
         if (item.id === BASIC_CONTENTS_ID) {
-            return <FormattedMessage {...messages.basicContentsLabel}/>;
+            return <FormattedMessage {...messages.basicContentsLabel} />;
         }
 
         if (item.id === SERVER_LOGS_ID) {
-            return <FormattedMessage {...messages.serverLogsLabel}/>;
+            return <FormattedMessage {...messages.serverLogsLabel} />;
         }
 
         return item.label;
@@ -218,7 +219,7 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                         id={`${id}-description`}
                         className='CommercialSupportModal__option_description'
                     >
-                        <FormattedMessage {...messages.basicContentsDescription}/>
+                        <FormattedMessage {...messages.basicContentsDescription} />
                     </p>
                     <Button
                         emphasis='link'
@@ -227,9 +228,9 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                         aria-expanded={showBasicContentsIncluded}
                         aria-controls={BASIC_CONTENTS_INCLUDED_LIST_ID}
                         onClick={this.toggleBasicContentsIncluded}
-                        leadingIcon={<Icon glyph={showBasicContentsIncluded ? <ChevronDownIcon/> : <ChevronRightIcon/>}/>}
+                        leadingIcon={<Icon glyph={showBasicContentsIncluded ? <ChevronDownIcon /> : <ChevronRightIcon />} />}
                     >
-                        <FormattedMessage {...messages.whatsIncluded}/>
+                        <FormattedMessage {...messages.whatsIncluded} />
                     </Button>
                     {showBasicContentsIncluded && (
                         <ul
@@ -238,7 +239,7 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                         >
                             {Object.entries(basicContentsIncludedItems).map(([key, message]) => (
                                 <li key={key}>
-                                    <FormattedMessage {...message}/>
+                                    <FormattedMessage {...message} />
                                 </li>
                             ))}
                         </ul>
@@ -254,7 +255,7 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                         id={`${id}-description`}
                         className='CommercialSupportModal__option_description'
                     >
-                        <FormattedMessage {...messages.serverLogsDescription}/>
+                        <FormattedMessage {...messages.serverLogsDescription} />
                     </p>
                 </div>
             );
@@ -298,11 +299,14 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
             return 'https://support.mattermost.com/hc/en-us/requests/new';
         }
 
-        return 'https://customers.mattermost.com/cloud/contact-us' + buildQueryString({
-            name: [currentUser.first_name, currentUser.last_name].filter(Boolean).join(' '),
-            email: currentUser.email,
-            inquiry: 'technical',
-        });
+        return (
+            'https://customers.mattermost.com/cloud/contact-us' +
+            buildQueryString({
+                name: [currentUser.first_name, currentUser.last_name].filter(Boolean).join(' '),
+                email: currentUser.email,
+                inquiry: 'technical',
+            })
+        );
     };
 
     render() {
@@ -328,7 +332,9 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                     <div className='CommercialSupportModal'>
                         <FormattedMessage
                             id='commercial_support_modal.description'
-                            defaultMessage={'If you\'re experiencing issues, <supportLink>submit a support ticket</supportLink>. To help with troubleshooting, it\'s recommended to download the Support Packet below that includes more details about your Mattermost environment.'}
+                            defaultMessage={
+                                "If you're experiencing issues, <supportLink>submit a support ticket</supportLink>. To help with troubleshooting, it's recommended to download the Support Packet below that includes more details about your Mattermost environment."
+                            }
                             values={{
                                 supportLink: (chunks) => (
                                     <ExternalLink
@@ -341,7 +347,7 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                                 ),
                             }}
                         />
-                        {showBannerWarning &&
+                        {showBannerWarning && (
                             <AlertBanner
                                 mode='info'
                                 message={
@@ -363,7 +369,7 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                                 }
                                 onDismiss={this.hideBannerWarning}
                             />
-                        }
+                        )}
                         <div className='CommercialSupportModal__packet_contents_download'>
                             <strong>
                                 <FormattedMessage
@@ -375,10 +381,9 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                         <div className='CommercialSupportModal__options'>
                             {this.state.packetContents.map((item, index) => {
                                 const description = this.renderOptionDescription(item.id);
-                                const describedBy = [
-                                    item.mandatory && `${item.id}-required`,
-                                    description && `${item.id}-description`,
-                                ].filter(Boolean).join(' ');
+                                const describedBy = [item.mandatory && `${item.id}-required`, description && `${item.id}-description`]
+                                    .filter(Boolean)
+                                    .join(' ');
                                 return (
                                     <div
                                         className='CommercialSupportModal__option'
@@ -401,7 +406,7 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                                                     id={`${item.id}-required`}
                                                     className='CommercialSupportModal__option_required'
                                                 >
-                                                    <FormattedMessage {...messages.required}/>
+                                                    <FormattedMessage {...messages.required} />
                                                 </span>
                                             )}
                                         </div>
@@ -419,7 +424,9 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                                                 id='commercial_support_modal.download_error'
                                                 defaultMessage='Unable to download the Support Packet. Please try again.'
                                             />
-                                        ) : error}
+                                        ) : (
+                                            error
+                                        )}
                                     </span>
                                 </div>
                             )}
@@ -428,7 +435,7 @@ export default class CommercialSupportModal extends React.PureComponent<Props, S
                                 className='DownloadSupportPacket'
                                 onClick={this.downloadSupportPacket}
                                 loading={this.state.loading}
-                                leadingIcon={<Icon glyph={<DownloadOutlineIcon/>}/>}
+                                leadingIcon={<Icon glyph={<DownloadOutlineIcon />} />}
                             >
                                 <FormattedMessage
                                     id='commercial_support.download_support_packet'

@@ -34,11 +34,26 @@ import type {ModalData} from 'types/actions';
 import type {DraggingState} from 'types/store';
 import type {StaticPage} from 'types/store/lhs';
 
-const DraftsLink = makeAsyncComponent('DraftsLink', lazy(() => import('components/drafts/drafts_link/drafts_link')));
-const GlobalThreadsLink = makeAsyncComponent('GlobalThreadsLink', lazy(() => import('components/threading/global_threads_link')));
-const RecapsLink = makeAsyncComponent('RecapsLink', lazy(() => import('components/recaps_link')));
-const UnreadChannelIndicator = makeAsyncComponent('UnreadChannelIndicator', lazy(() => import('../unread_channel_indicator')));
-const UnreadChannels = makeAsyncComponent('UnreadChannels', lazy(() => import('../unread_channels')));
+const DraftsLink = makeAsyncComponent(
+    'DraftsLink',
+    lazy(() => import('components/drafts/drafts_link/drafts_link')),
+);
+const GlobalThreadsLink = makeAsyncComponent(
+    'GlobalThreadsLink',
+    lazy(() => import('components/threading/global_threads_link')),
+);
+const RecapsLink = makeAsyncComponent(
+    'RecapsLink',
+    lazy(() => import('components/recaps_link')),
+);
+const UnreadChannelIndicator = makeAsyncComponent(
+    'UnreadChannelIndicator',
+    lazy(() => import('../unread_channel_indicator')),
+);
+const UnreadChannels = makeAsyncComponent(
+    'UnreadChannels',
+    lazy(() => import('../unread_channels')),
+);
 
 type Props = WrappedComponentProps & {
     currentTeam?: Team;
@@ -214,9 +229,9 @@ export class SidebarList extends React.PureComponent<Props, State> {
         const scrollTop = this.scrollbar.current!.scrollTop;
         const clientHeight = this.scrollbar.current!.clientHeight;
 
-        if (top < (scrollTop + categoryHeaderHeight)) {
+        if (top < scrollTop + categoryHeaderHeight) {
             // Scroll up to the item
-            const margin = (scrollingToUnread || !this.state.showTopUnread) ? scrollMargin : scrollMarginWithUnread;
+            const margin = scrollingToUnread || !this.state.showTopUnread ? scrollMargin : scrollMarginWithUnread;
 
             let scrollEnd;
             const displayedChannels = this.getDisplayedChannelIds();
@@ -230,8 +245,8 @@ export class SidebarList extends React.PureComponent<Props, State> {
             this.scrollToPosition(scrollEnd);
         } else if (bottom > scrollTop + clientHeight) {
             // Scroll down to the item
-            const margin = (scrollingToUnread || !this.state.showBottomUnread) ? scrollMargin : scrollMarginWithUnread;
-            const scrollEnd = (bottom - clientHeight) + margin;
+            const margin = scrollingToUnread || !this.state.showBottomUnread ? scrollMargin : scrollMarginWithUnread;
+            const scrollEnd = bottom - clientHeight + margin;
 
             this.scrollToPosition(scrollEnd);
         }
@@ -263,7 +278,10 @@ export class SidebarList extends React.PureComponent<Props, State> {
         if (firstUnreadChannel) {
             const firstUnreadElement = this.channelRefs.get(firstUnreadChannel);
 
-            if (firstUnreadElement && ((firstUnreadElement.offsetTop + firstUnreadElement.offsetHeight) - scrollMargin - categoryHeaderHeight) < this.scrollbar.current!.scrollTop) {
+            if (
+                firstUnreadElement &&
+                firstUnreadElement.offsetTop + firstUnreadElement.offsetHeight - scrollMargin - categoryHeaderHeight < this.scrollbar.current!.scrollTop
+            ) {
                 showTopUnread = true;
             }
         }
@@ -271,7 +289,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
         if (lastUnreadChannel) {
             const lastUnreadElement = this.channelRefs.get(lastUnreadChannel);
 
-            if (lastUnreadElement && (lastUnreadElement.offsetTop + scrollMargin) > (this.scrollbar.current!.scrollTop + this.scrollbar.current!.clientHeight)) {
+            if (lastUnreadElement && lastUnreadElement.offsetTop + scrollMargin > this.scrollbar.current!.scrollTop + this.scrollbar.current!.clientHeight) {
                 showBottomUnread = true;
             }
         }
@@ -349,12 +367,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
                 direction = 1;
             }
 
-            const nextIndex = findNextUnreadChannelId(
-                this.props.currentChannelId,
-                allChannelIds,
-                unreadChannelIds,
-                direction,
-            );
+            const nextIndex = findNextUnreadChannelId(this.props.currentChannelId, allChannelIds, unreadChannelIds, direction);
 
             if (nextIndex !== -1) {
                 const nextChannelId = allChannelIds[nextIndex];
@@ -422,7 +435,9 @@ export class SidebarList extends React.PureComponent<Props, State> {
         if (this.props.categories.some((category) => category.id === before.draggableId)) {
             draggingState.type = DraggingStateTypes.CATEGORY;
         } else {
-            const draggingChannels = this.props.displayedChannels.filter((channel) => this.props.multiSelectedChannelIds.indexOf(channel.id) !== -1 || channel.id === before.draggableId);
+            const draggingChannels = this.props.displayedChannels.filter(
+                (channel) => this.props.multiSelectedChannelIds.indexOf(channel.id) !== -1 || channel.id === before.draggableId,
+            );
             if (draggingChannels.every((channel) => channel.type === General.DM_CHANNEL || channel.type === General.GM_CHANNEL)) {
                 draggingState.type = DraggingStateTypes.DM;
             } else if (draggingChannels.every((channel) => channel.type !== General.DM_CHANNEL && channel.type !== General.GM_CHANNEL)) {
@@ -490,10 +505,7 @@ export class SidebarList extends React.PureComponent<Props, State> {
 
     onMarkAllAsReadConfirm = (dontShowAgain: boolean) => {
         this.markAllAsRead();
-        this.props.actions.setMarkAllAsReadWithoutConfirm(
-            this.props.currentUserId,
-            dontShowAgain,
-        );
+        this.props.actions.setMarkAllAsReadWithoutConfirm(this.props.currentUserId, dontShowAgain);
     };
 
     render() {
@@ -501,19 +513,11 @@ export class SidebarList extends React.PureComponent<Props, State> {
 
         let channelList: React.ReactNode;
         if (this.props.isUnreadFilterEnabled) {
-            channelList = (
-                <UnreadChannels
-                    setChannelRef={this.setChannelRef}
-                />
-            );
+            channelList = <UnreadChannels setChannelRef={this.setChannelRef} />;
         } else {
             let unreadsCategory;
             if (this.props.showUnreadsCategory) {
-                unreadsCategory = (
-                    <UnreadChannels
-                        setChannelRef={this.setChannelRef}
-                    />
-                );
+                unreadsCategory = <UnreadChannels setChannelRef={this.setChannelRef} />;
             }
 
             // Categories the product rail hides aren't rendered at all, so the ones shown are
@@ -583,12 +587,11 @@ export class SidebarList extends React.PureComponent<Props, State> {
         const ariaLabel = this.props.intl.formatMessage({id: 'accessibility.sections.lhsList', defaultMessage: 'channel sidebar region'});
 
         return (
-
             // NOTE: id attribute added to temporarily support the desktop app's at-mention DOM scraping of the old sidebar
             <>
-                <GlobalThreadsLink/>
-                <DraftsLink/>
-                <RecapsLink/>
+                <GlobalThreadsLink />
+                <DraftsLink />
+                <RecapsLink />
                 <div
                     id='sidebar-left'
                     role='application'

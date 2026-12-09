@@ -14,11 +14,7 @@ type Props = {
     textValues?: Record<string, string | (() => React.ReactNode)>;
 };
 
-const SchemaText = ({
-    isMarkdown,
-    text,
-    textValues,
-}: Props) => {
+const SchemaText = ({isMarkdown, text, textValues}: Props) => {
     if (typeof text === 'string') {
         if (isMarkdown) {
             const html = marked(text, {
@@ -27,7 +23,7 @@ const SchemaText = ({
                 renderer: new CustomRenderer(),
             });
 
-            return <span dangerouslySetInnerHTML={{__html: html}}/>;
+            return <span dangerouslySetInnerHTML={{__html: html}} />;
         }
 
         return <span>{text}</span>;

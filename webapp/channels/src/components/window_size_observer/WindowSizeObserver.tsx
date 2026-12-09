@@ -16,41 +16,52 @@ function WindowSizeObserver() {
     const dispatch = useDispatch();
 
     const smallSidebarMediaQuery = useRef(window.matchMedia(`(max-width: ${Constants.SMALL_SIDEBAR_BREAKPOINT}px)`)).current;
-    const mediumSidebarMediaQuery = useRef(window.matchMedia(`(min-width: ${Constants.SMALL_SIDEBAR_BREAKPOINT + 1}px) and (max-width: ${Constants.MEDIUM_SIDEBAR_BREAKPOINT}px)`)).current;
-    const largeSidebarMediaQuery = useRef(window.matchMedia(`(min-width: ${Constants.MEDIUM_SIDEBAR_BREAKPOINT + 1}px) and (max-width: ${Constants.LARGE_SIDEBAR_BREAKPOINT}px)`)).current;
+    const mediumSidebarMediaQuery = useRef(
+        window.matchMedia(`(min-width: ${Constants.SMALL_SIDEBAR_BREAKPOINT + 1}px) and (max-width: ${Constants.MEDIUM_SIDEBAR_BREAKPOINT}px)`),
+    ).current;
+    const largeSidebarMediaQuery = useRef(
+        window.matchMedia(`(min-width: ${Constants.MEDIUM_SIDEBAR_BREAKPOINT + 1}px) and (max-width: ${Constants.LARGE_SIDEBAR_BREAKPOINT}px)`),
+    ).current;
     const xLargeSidebarMediaQuery = useRef(window.matchMedia(`(min-width: ${Constants.LARGE_SIDEBAR_BREAKPOINT + 1}px)`)).current;
 
     const updateSidebarSize = useCallback(() => {
         switch (true) {
-        case xLargeSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.XLARGE));
-            dispatch(setRhsSize(SidebarSize.XLARGE));
-            break;
-        case largeSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.LARGE));
-            dispatch(setRhsSize(SidebarSize.LARGE));
-            break;
-        case mediumSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.MEDIUM));
-            dispatch(setRhsSize(SidebarSize.MEDIUM));
-            break;
-        case smallSidebarMediaQuery.matches:
-            dispatch(setLhsSize(SidebarSize.SMALL));
-            dispatch(setRhsSize(SidebarSize.SMALL));
-            break;
+            case xLargeSidebarMediaQuery.matches:
+                dispatch(setLhsSize(SidebarSize.XLARGE));
+                dispatch(setRhsSize(SidebarSize.XLARGE));
+                break;
+            case largeSidebarMediaQuery.matches:
+                dispatch(setLhsSize(SidebarSize.LARGE));
+                dispatch(setRhsSize(SidebarSize.LARGE));
+                break;
+            case mediumSidebarMediaQuery.matches:
+                dispatch(setLhsSize(SidebarSize.MEDIUM));
+                dispatch(setRhsSize(SidebarSize.MEDIUM));
+                break;
+            case smallSidebarMediaQuery.matches:
+                dispatch(setLhsSize(SidebarSize.SMALL));
+                dispatch(setRhsSize(SidebarSize.SMALL));
+                break;
         }
     }, [dispatch]);
 
-    const setSidebarSizeWhenWindowResized = useMemo(() => throttle(() => {
-        dispatch(setLhsSize());
-        dispatch(setRhsSize());
-    }, 100), [dispatch]);
+    const setSidebarSizeWhenWindowResized = useMemo(
+        () =>
+            throttle(() => {
+                dispatch(setLhsSize());
+                dispatch(setRhsSize());
+            }, 100),
+        [dispatch],
+    );
 
-    const handleSidebarMediaQueryChangeEvent = useCallback((e: MediaQueryListEvent) => {
-        if (e.matches) {
-            updateSidebarSize();
-        }
-    }, [updateSidebarSize]);
+    const handleSidebarMediaQueryChangeEvent = useCallback(
+        (e: MediaQueryListEvent) => {
+            if (e.matches) {
+                updateSidebarSize();
+            }
+        },
+        [updateSidebarSize],
+    );
 
     useEffect(() => {
         updateSidebarSize();

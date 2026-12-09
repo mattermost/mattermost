@@ -13,10 +13,13 @@ import CreateUserGroupsModal from './create_user_groups_modal';
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            createGroupWithUserIds,
-            openModal,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                createGroupWithUserIds,
+                openModal,
+            },
+            dispatch,
+        ),
     };
 }
 

@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {monitorForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import type {Edge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import {extractClosestEdge} from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
+import {monitorForElements} from '@atlaskit/pragmatic-drag-and-drop/element/adapter';
 import {useEffect} from 'react';
 
 import {useLatest} from 'hooks/useLatest';
@@ -42,16 +42,12 @@ export function useListTableDnd({dragKind, onReorder}: UseListTableDndOptions): 
             },
         });
 
-    // onReorder identity is captured via ref; only re-register when dragKind changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // onReorder identity is captured via ref; only re-register when dragKind changes.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [dragKind, Boolean(onReorder)]);
 }
 
-function getDropIndex(
-    sourceIndex: number,
-    targetIndex: number,
-    edge: Edge | null,
-): number {
+function getDropIndex(sourceIndex: number, targetIndex: number, edge: Edge | null): number {
     if (edge === 'top') {
         if (sourceIndex < targetIndex) {
             return targetIndex - 1;

@@ -63,11 +63,14 @@ const ScheduleConfiguration = ({
     const userTimezone = useSelector(getCurrentTimezone);
 
     // Time period options - must match server model constants
-    const timePeriodOptions = useMemo<Array<{value: ScheduledRecapTimePeriod; label: string}>>(() => [
-        {value: ScheduledRecapTimePeriods.Last24h, label: formatMessage({id: 'recaps.timePeriod.last24h', defaultMessage: 'Last 24 hours'})},
-        {value: ScheduledRecapTimePeriods.LastWeek, label: formatMessage({id: 'recaps.timePeriod.lastWeek', defaultMessage: 'Last 7 days'})},
-        {value: ScheduledRecapTimePeriods.SinceLastRead, label: formatMessage({id: 'recaps.timePeriod.sinceLastRead', defaultMessage: 'Since last read'})},
-    ], [formatMessage]);
+    const timePeriodOptions = useMemo<Array<{value: ScheduledRecapTimePeriod; label: string}>>(
+        () => [
+            {value: ScheduledRecapTimePeriods.Last24h, label: formatMessage({id: 'recaps.timePeriod.last24h', defaultMessage: 'Last 24 hours'})},
+            {value: ScheduledRecapTimePeriods.LastWeek, label: formatMessage({id: 'recaps.timePeriod.lastWeek', defaultMessage: 'Last 7 days'})},
+            {value: ScheduledRecapTimePeriods.SinceLastRead, label: formatMessage({id: 'recaps.timePeriod.sinceLastRead', defaultMessage: 'Since last read'})},
+        ],
+        [formatMessage],
+    );
 
     // Time dropdown options with locale-aware labels
     const timeOptions = useMemo(() => {
@@ -111,13 +114,9 @@ const ScheduleConfiguration = ({
             if ((daysOfWeek & dayBit) !== 0) {
                 // Check if the time hasn't passed yet (or it's a future day)
                 if (daysAhead > 0 || checkMoment.isAfter(now)) {
-                    return formatRelativeScheduleTime(
-                        {formatMessage, formatDate, formatTime},
-                        checkMoment.valueOf(),
-                        now.valueOf(),
-                        previewTimeZone,
-                        {includeTimezoneAbbreviation: true},
-                    );
+                    return formatRelativeScheduleTime({formatMessage, formatDate, formatTime}, checkMoment.valueOf(), now.valueOf(), previewTimeZone, {
+                        includeTimezoneAbbreviation: true,
+                    });
                 }
             }
         }
@@ -231,7 +230,10 @@ const ScheduleConfiguration = ({
                     <Input
                         type='textarea'
                         name='customInstructions'
-                        placeholder={formatMessage({id: 'recaps.modal.customInstructionsPlaceholder', defaultMessage: 'Add any specific instructions for the AI...'})}
+                        placeholder={formatMessage({
+                            id: 'recaps.modal.customInstructionsPlaceholder',
+                            defaultMessage: 'Add any specific instructions for the AI...',
+                        })}
                         value={customInstructions}
                         onChange={(e) => setCustomInstructions(e.target.value)}
                         rows={3}

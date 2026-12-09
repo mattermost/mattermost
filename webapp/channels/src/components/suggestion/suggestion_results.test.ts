@@ -203,7 +203,7 @@ describe('getItemForTerm', () => {
             expected: 'item-c',
         },
         {
-            name: 'should return undefined when a term isn\'t found with ungrouped results',
+            name: "should return undefined when a term isn't found with ungrouped results",
             inputResults: {
                 matchedPretext: '',
                 terms: ['a', 'b', 'c'],
@@ -214,7 +214,7 @@ describe('getItemForTerm', () => {
             expected: undefined,
         },
         {
-            name: 'should return undefined when a term isn\'t found with grouped results',
+            name: "should return undefined when a term isn't found with grouped results",
             inputResults: {
                 matchedPretext: '',
                 groups: [

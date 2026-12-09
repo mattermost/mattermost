@@ -22,31 +22,36 @@ type CopyResponse = {
 
 const DEFAULT_COPY_TIMEOUT = 4000;
 
-export default function useCopyText({
-    text = '',
-    successCopyTimeout = DEFAULT_COPY_TIMEOUT,
-}: CopyOptions = {}): CopyResponse {
+export default function useCopyText({text = '', successCopyTimeout = DEFAULT_COPY_TIMEOUT}: CopyOptions = {}): CopyResponse {
     const [copiedRecently, setCopiedRecently] = useState(false);
     const [copyError, setCopyError] = useState(false);
     const timerRef = useRef<NodeJS.Timeout>(undefined);
 
     useEffect(() => () => clearTimeout(timerRef.current), []);
 
-    const copy = useCallback((value: string) => {
-        copyToClipboard(value).then(() => {
-            setCopiedRecently(true);
-            setCopyError(false);
-        }, () => {
-            setCopiedRecently(false);
-            setCopyError(true);
-        }).then(() => {
-            clearTimeout(timerRef.current);
-            timerRef.current = setTimeout(() => {
-                setCopiedRecently(false);
-                setCopyError(false);
-            }, successCopyTimeout);
-        });
-    }, [successCopyTimeout]);
+    const copy = useCallback(
+        (value: string) => {
+            copyToClipboard(value)
+                .then(
+                    () => {
+                        setCopiedRecently(true);
+                        setCopyError(false);
+                    },
+                    () => {
+                        setCopiedRecently(false);
+                        setCopyError(true);
+                    },
+                )
+                .then(() => {
+                    clearTimeout(timerRef.current);
+                    timerRef.current = setTimeout(() => {
+                        setCopiedRecently(false);
+                        setCopyError(false);
+                    }, successCopyTimeout);
+                });
+        },
+        [successCopyTimeout],
+    );
 
     const onClick = useCallback(() => copy(text), [copy, text]);
 

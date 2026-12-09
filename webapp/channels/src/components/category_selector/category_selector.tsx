@@ -34,23 +34,21 @@ export type CategorySelectorProps = {
 
 const IndicatorsContainer = (props: any) => (
     <div className='CategorySelector__indicatorsContainer'>
-        <components.IndicatorsContainer {...props}/>
+        <components.IndicatorsContainer {...props} />
     </div>
 );
 
 const ClearIndicator = (props: ClearIndicatorProps<Option>) => (
     <components.ClearIndicator {...props}>
-        <i className='icon icon-close-circle'/>
+        <i className='icon icon-close-circle' />
     </components.ClearIndicator>
 );
 
-const DropdownIndicator = () => (
-    <i className='icon icon-chevron-down'/>
-);
+const DropdownIndicator = () => <i className='icon icon-chevron-down' />;
 
 const Control = (props: any) => (
     <div className='CategorySelector__controlContainer'>
-        <components.Control {...props}/>
+        <components.Control {...props} />
     </div>
 );
 
@@ -79,7 +77,7 @@ const OptionComponent = (props: OptionProps<Option, false, GroupBase<Option>>) =
             })}
         >
             <components.Option {...props}>
-                <OptionIcon size={16}/>
+                <OptionIcon size={16} />
                 <span>{props.children}</span>
             </components.Option>
         </div>
@@ -91,10 +89,7 @@ export default function CategorySelector({value, onChange, getOptions, label, pl
     const [focused, setFocused] = useState(false);
 
     const teamId = useSelector(getCurrentTeamId);
-    const selectOptionNames = useCallback(
-        (state: GlobalState) => getOptions(state, teamId ?? ''),
-        [getOptions, teamId],
-    );
+    const selectOptionNames = useCallback((state: GlobalState) => getOptions(state, teamId ?? ''), [getOptions, teamId]);
     const optionNames = useSelector(selectOptionNames, shallowEqual);
     const options: Option[] = useMemo(() => {
         return optionNames.map((name) => ({label: name, value: name}));
@@ -102,21 +97,27 @@ export default function CategorySelector({value, onChange, getOptions, label, pl
 
     const selectedOption: Option | null = value ? {label: value, value} : null;
 
-    const handleChange = useCallback((option: Option | null) => {
-        const trimmed = option?.value?.trim();
-        onChange(trimmed || undefined);
-    }, [onChange]);
+    const handleChange = useCallback(
+        (option: Option | null) => {
+            const trimmed = option?.value?.trim();
+            onChange(trimmed || undefined);
+        },
+        [onChange],
+    );
 
-    const formatCreateLabel = useCallback((inputValue: string) => {
-        return (
-            <>
-                <span className='CategorySelector__createLabelPrefix'>
-                    {formatMessage({id: 'default_category.create_new_prefix', defaultMessage: 'Create new category: '})}
-                </span>
-                <span>{inputValue}</span>
-            </>
-        );
-    }, [formatMessage]);
+    const formatCreateLabel = useCallback(
+        (inputValue: string) => {
+            return (
+                <>
+                    <span className='CategorySelector__createLabelPrefix'>
+                        {formatMessage({id: 'default_category.create_new_prefix', defaultMessage: 'Create new category: '})}
+                    </span>
+                    <span>{inputValue}</span>
+                </>
+            );
+        },
+        [formatMessage],
+    );
 
     const isValidNewOption = useCallback((inputValue: string, _value: Options<Option>, selectOptions: OptionsOrGroups<Option, GroupBase<Option>>) => {
         const trimmed = inputValue.trim();
@@ -149,9 +150,7 @@ export default function CategorySelector({value, onChange, getOptions, label, pl
                     Input_fieldset___legend: showLegend,
                 })}
             >
-                <legend className={classNames('Input_legend', {Input_legend___focus: showLegend})}>
-                    {showLegend ? legend : null}
-                </legend>
+                <legend className={classNames('Input_legend', {Input_legend___focus: showLegend})}>{showLegend ? legend : null}</legend>
                 <div
                     className='Input_wrapper'
                     role='presentation'
@@ -169,7 +168,11 @@ export default function CategorySelector({value, onChange, getOptions, label, pl
                         onChange={handleChange}
                         formatCreateLabel={formatCreateLabel}
                         isValidNewOption={isValidNewOption}
-                        placeholder={focused ? formatMessage({id: 'default_category.placeholder_focused', defaultMessage: 'Select category or type a new one'}) : placeholderText}
+                        placeholder={
+                            focused
+                                ? formatMessage({id: 'default_category.placeholder_focused', defaultMessage: 'Select category or type a new one'})
+                                : placeholderText
+                        }
                         menuPortalTarget={portalTarget ?? undefined}
                         isDisabled={disabled}
                     />

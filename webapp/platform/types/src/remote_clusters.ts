@@ -19,10 +19,7 @@ export type RemoteClusterAcceptInvite = {
 export type RemoteClusterPatch = Pick<RemoteCluster, 'display_name' | 'default_team_id'>;
 
 export function isRemoteClusterPatch(x: Partial<RemoteClusterPatch>): x is RemoteClusterPatch {
-    return (
-        (x.display_name !== undefined && x.display_name !== '') ||
-        x.default_team_id !== undefined
-    );
+    return (x.display_name !== undefined && x.display_name !== '') || x.default_team_id !== undefined;
 }
 
 export type RemoteCluster = {

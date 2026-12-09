@@ -69,8 +69,8 @@ describe('IPFiltering', () => {
     const wrapWithIntlProviderAndStore = (component: JSX.Element) => (
         <Router>
             <IntlProvider {...intlProviderProps}>
-                <Provider store={mockedStore} >
-                    <ModalController/>
+                <Provider store={mockedStore}>
+                    <ModalController />
                     {component}
                 </Provider>
             </IntlProvider>
@@ -78,7 +78,7 @@ describe('IPFiltering', () => {
     );
 
     test('renders the IP Filtering page', async () => {
-        const {getByText} = render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        const {getByText} = render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         expect(getByText('IP Filtering')).toBeInTheDocument();
         expect(getByText('Enable IP Filtering')).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe('IPFiltering', () => {
     });
 
     test('disables IP Filtering when the toggle is turned off', async () => {
-        render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         await waitFor(() => {
             expect(screen.getByRole('switch', {checked: true})).toBeInTheDocument();
@@ -107,7 +107,7 @@ describe('IPFiltering', () => {
     });
 
     test('adds a new IP filter when the "Add IP Filter" button is clicked', async () => {
-        const {getByLabelText, getByText} = render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        const {getByLabelText, getByText} = render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         await waitFor(() => {
             expect(getByText('Add Filter')).toBeInTheDocument();
@@ -132,16 +132,18 @@ describe('IPFiltering', () => {
     });
 
     test('edits an existing IP filter when the "Edit" button is clicked', async () => {
-        const {getByLabelText, getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        const {getByLabelText, getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         await waitFor(() => {
             expect(getByText('Test IP Filter')).toBeInTheDocument();
         });
 
         await userEvent.hover(screen.getByText('Test IP Filter'));
-        await userEvent.click(screen.getByRole('button', {
-            name: /Edit/i,
-        }));
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: /Edit/i,
+            }),
+        );
 
         const descriptionInput = getByLabelText('Enter a name for this rule');
         const cidrInput = getByLabelText('Enter IP Range');
@@ -163,16 +165,18 @@ describe('IPFiltering', () => {
     });
 
     test('deletes an existing IP filter when the "Delete" button is clicked', async () => {
-        const {getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        const {getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         await waitFor(() => {
             expect(getByText('Test IP Filter')).toBeInTheDocument();
         });
 
         await userEvent.hover(screen.getByText('Test IP Filter'));
-        await userEvent.click(screen.getByRole('button', {
-            name: /Delete/i,
-        }));
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: /Delete/i,
+            }),
+        );
 
         const confirmButton = getByText('Delete filter');
 
@@ -184,7 +188,7 @@ describe('IPFiltering', () => {
     });
 
     test('saves changes when the "Save" button is clicked', async () => {
-        const {getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        const {getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         await waitFor(() => {
             expect(screen.getByRole('switch', {checked: true})).toBeInTheDocument();
@@ -209,16 +213,18 @@ describe('IPFiltering', () => {
     });
 
     test('Save button is disabled when users IP is not within the allowed ranges', async () => {
-        const {getByLabelText, getByText, queryByText, getByTestId} = render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        const {getByLabelText, getByText, queryByText, getByTestId} = render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         await waitFor(() => {
             expect(getByText('Test IP Filter')).toBeInTheDocument();
         });
 
         await userEvent.hover(screen.getByText('Test IP Filter'));
-        await userEvent.click(screen.getByRole('button', {
-            name: /Edit/i,
-        }));
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: /Edit/i,
+            }),
+        );
 
         const descriptionInput = getByLabelText('Enter a name for this rule');
         const cidrInput = getByLabelText('Enter IP Range');
@@ -245,7 +251,7 @@ describe('IPFiltering', () => {
         Client4.getInstallation = getInstallationNotStableMock;
 
         jest.useFakeTimers();
-        const {getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering/>));
+        const {getByText, queryByText} = render(wrapWithIntlProviderAndStore(<IPFiltering />));
 
         await waitFor(() => {
             expect(screen.getByRole('switch', {checked: true})).toBeInTheDocument();

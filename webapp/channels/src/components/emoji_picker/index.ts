@@ -30,12 +30,15 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getCustomEmojis,
-            searchCustomEmojis,
-            incrementEmojiPickerPage,
-            setUserSkinTone,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getCustomEmojis,
+                searchCustomEmojis,
+                incrementEmojiPickerPage,
+                setUserSkinTone,
+            },
+            dispatch,
+        ),
     };
 }
 

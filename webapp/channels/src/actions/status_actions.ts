@@ -102,9 +102,7 @@ export function loadProfilesMissingStatus(users: UserProfile[]): ActionFunc {
 
         const statuses = state.entities.users.statuses;
 
-        const missingStatusByIds = users.
-            filter((user) => !statuses[user.id]).
-            map((user) => user.id);
+        const missingStatusByIds = users.filter((user) => !statuses[user.id]).map((user) => user.id);
 
         if (missingStatusByIds.length === 0 || !enabledUserStatuses) {
             return {data: false};

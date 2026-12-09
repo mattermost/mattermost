@@ -18,9 +18,7 @@ import {
     isCurrentChannelMuted,
 } from 'mattermost-redux/selectors/entities/channels';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
-import {
-    getCurrentUser,
-} from 'mattermost-redux/selectors/entities/users';
+import {getCurrentUser} from 'mattermost-redux/selectors/entities/users';
 
 import {getChannelHeaderMenuPluginComponents} from 'selectors/plugins';
 
@@ -82,25 +80,28 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
         return null;
     }
 
-    const isDirect = (channel.type === Constants.DM_CHANNEL);
-    const isGroup = (channel.type === Constants.GM_CHANNEL);
+    const isDirect = channel.type === Constants.DM_CHANNEL;
+    const isGroup = channel.type === Constants.GM_CHANNEL;
 
     let channelTitle: ReactNode = channel.display_name;
     let ariaLabel = intl.formatMessage(menuAriaLabels[channelKind], {
         displayName: channel.display_name,
     });
     if (isDirect && dmUser) {
-        channelTitle = <ChannelHeaderTitleDirect dmUser={dmUser}/>;
+        channelTitle = <ChannelHeaderTitleDirect dmUser={dmUser} />;
         if (user.id === dmUser.id) {
-            ariaLabel = intl.formatMessage({
-                id: 'channel_header.directchannel',
-                defaultMessage: '{displayName} (you) Channel Menu',
-            }, {
-                displayName: channel.display_name,
-            });
+            ariaLabel = intl.formatMessage(
+                {
+                    id: 'channel_header.directchannel',
+                    defaultMessage: '{displayName} (you) Channel Menu',
+                },
+                {
+                    displayName: channel.display_name,
+                },
+            );
         }
     } else if (isGroup) {
-        channelTitle = <ChannelHeaderTitleGroup gmMembers={gmMembers}/>;
+        channelTitle = <ChannelHeaderTitleGroup gmMembers={gmMembers} />;
     }
 
     const pluginItems = pluginMenuItems.map((item) => {
@@ -138,7 +139,7 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
                             {channelTitle as string}
                         </strong>
                         {sharedIcon}
-                        <ChevronDownIcon size={16}/>
+                        <ChevronDownIcon size={16} />
                     </>
                 ),
                 'aria-label': ariaLabel.toLowerCase(),
@@ -156,9 +157,7 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
                 horizontal: 'left',
             }}
         >
-            {canPopout() && !isChannelPopoutWindow() && (
-                <MenuItemOpenInNewWindow channel={channel}/>
-            )}
+            {canPopout() && !isChannelPopoutWindow() && <MenuItemOpenInNewWindow channel={channel} />}
             {isDirect && (
                 <ChannelDirectMenu
                     channel={channel}
@@ -183,7 +182,7 @@ export default function ChannelHeaderMenu({dmUser, gmMembers, isMobile, archived
                     isChannelAutotranslated={isChannelAutotranslated}
                 />
             )}
-            {(!isDirect && !isGroup) && (
+            {!isDirect && !isGroup && (
                 <ChannelPublicPrivateMenu
                     channel={channel}
                     user={user}

@@ -23,15 +23,7 @@ type Props = {
     requestedAck?: PostPriorityMetadata['requested_ack'];
 };
 
-function PriorityLabels({
-    canRemove,
-    hasError,
-    specialMentions,
-    onRemove,
-    persistentNotifications,
-    priority,
-    requestedAck,
-}: Props) {
+function PriorityLabels({canRemove, hasError, specialMentions, onRemove, persistentNotifications, priority, requestedAck}: Props) {
     const intl = useIntl();
 
     return (
@@ -49,7 +41,7 @@ function PriorityLabels({
                         defaultMessage: 'Persistent notifications will be sent',
                     })}
                 >
-                    <span className='icon icon-bell-ring-outline'/>
+                    <span className='icon icon-bell-ring-outline' />
                 </WithTooltip>
             )}
             {requestedAck && (
@@ -60,9 +52,9 @@ function PriorityLabels({
                             defaultMessage: 'Acknowledgement will be requested',
                         })}
                     >
-                        <span className='icon icon-check-circle-outline'/>
+                        <span className='icon icon-check-circle-outline' />
                     </WithTooltip>
-                    {!(priority) && (
+                    {!priority && (
                         <FormattedMessage
                             id={'post_priority.request_acknowledgement'}
                             defaultMessage={'Request acknowledgement'}
@@ -72,15 +64,22 @@ function PriorityLabels({
             )}
             {hasError && (
                 <div className='priorityLabelsError'>
-                    {(specialMentions && Object.values(specialMentions).includes(true)) ? <HasSpecialMentions specialMentions={specialMentions}/> : <HasNoMentions/>}
+                    {specialMentions && Object.values(specialMentions).includes(true) ? (
+                        <HasSpecialMentions specialMentions={specialMentions} />
+                    ) : (
+                        <HasNoMentions />
+                    )}
                 </div>
             )}
             {canRemove && (
                 <WithTooltip
-                    title={intl.formatMessage({
-                        id: 'post_priority.remove',
-                        defaultMessage: 'Remove {priority} label',
-                    }, {priority})}
+                    title={intl.formatMessage(
+                        {
+                            id: 'post_priority.remove',
+                            defaultMessage: 'Remove {priority} label',
+                        },
+                        {priority},
+                    )}
                 >
                     <button
                         className='priorityLabelsClose close'

@@ -23,7 +23,10 @@ jest.mock('../graph/page_all_access_control_field_options', () => ({
 const mockPageAll = jest.mocked(pageAllAccessControlFieldOptions);
 
 const opt = (id: string, name: string, parents: string[] = []): PropertyFieldOption => ({
-    id, name, parents, create_at: 1,
+    id,
+    name,
+    parents,
+    create_at: 1,
 });
 
 // Regime 1: a small field that inlines every option.
@@ -37,10 +40,7 @@ const REGIME_1: PropertyFieldOption[] = [
 
 // Regime 2: 201-1000 options, still inlined in full, and carrying neither
 // options_omitted nor options_count.
-const REGIME_2: PropertyFieldOption[] = Array.from(
-    {length: 300},
-    (_, index) => opt(`big-${index}`, `Big ${index}`),
-);
+const REGIME_2: PropertyFieldOption[] = Array.from({length: 300}, (_, index) => opt(`big-${index}`, `Big ${index}`));
 
 const fieldOf = (overrides: GraphFieldRef['attrs'] = {}): GraphFieldRef => ({
     id: 'field1',
@@ -49,7 +49,7 @@ const fieldOf = (overrides: GraphFieldRef['attrs'] = {}): GraphFieldRef => ({
     attrs: overrides,
 });
 
-const deferred = <T, >() => {
+const deferred = <T,>() => {
     let resolve!: (value: T) => void;
     let reject!: (reason?: unknown) => void;
     const promise = new Promise<T>((res, rej) => {
@@ -71,16 +71,17 @@ const renderPicker = (overrides: Partial<AssignmentGraphPickerProps> = {}) => {
         ...overrides,
     };
 
-    const view = renderWithContext(<AssignmentGraphPicker {...props}/>);
+    const view = renderWithContext(<AssignmentGraphPicker {...props} />);
 
     return {
         props,
-        rerenderWith: (next: Partial<AssignmentGraphPickerProps>) => view.rerender(
-            <AssignmentGraphPicker
-                {...props}
-                {...next}
-            />,
-        ),
+        rerenderWith: (next: Partial<AssignmentGraphPickerProps>) =>
+            view.rerender(
+                <AssignmentGraphPicker
+                    {...props}
+                    {...next}
+                />,
+            ),
     };
 };
 
@@ -136,10 +137,7 @@ describe('AssignmentGraphPicker', () => {
         renderPicker({field: fieldOf({options_omitted: true, options_count: 1010}), ids: []});
 
         await waitFor(() => expect(mockPageAll).toHaveBeenCalledTimes(1));
-        expect(mockPageAll).toHaveBeenCalledWith(
-            {id: 'field1', object_type: 'user'},
-            expect.anything(),
-        );
+        expect(mockPageAll).toHaveBeenCalledWith({id: 'field1', object_type: 'user'}, expect.anything());
     });
 
     test('P4: prefetches for a field holding an unnamed id', async () => {
@@ -184,7 +182,7 @@ describe('AssignmentGraphPicker', () => {
             );
         };
 
-        renderWithContext(<Host/>);
+        renderWithContext(<Host />);
 
         await openMenu();
         await screen.findByRole('menuitemcheckbox', {name: 'Option 1'});
@@ -234,9 +232,7 @@ describe('AssignmentGraphPicker', () => {
     test('does not commit names from a prefetch that resolves after the field is cleared', async () => {
         const first = deferred<PropertyFieldOption[]>();
         const second = deferred<PropertyFieldOption[]>();
-        mockPageAll.
-            mockReturnValueOnce(first.promise).
-            mockReturnValueOnce(second.promise);
+        mockPageAll.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
         const field = fieldOf({options_omitted: true});
 
         renderPicker({field, ids: ['opt1']});

@@ -135,34 +135,19 @@ describe('channel_info_rhs/about_area_dm', () => {
     };
 
     test('should display user avatar', () => {
-        renderWithContext(
-            <AboutAreaDM
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaDM {...defaultProps} />, initialState);
 
         expect(screen.getByAltText('my_username profile image')).toBeInTheDocument();
     });
 
     test('should display user name', () => {
-        renderWithContext(
-            <AboutAreaDM
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaDM {...defaultProps} />, initialState);
 
         expect(screen.getByText('my_username')).toBeInTheDocument();
     });
 
     test('should display user position', () => {
-        renderWithContext(
-            <AboutAreaDM
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaDM {...defaultProps} />, initialState);
 
         expect(screen.getByText('my position')).toBeInTheDocument();
     });
@@ -178,12 +163,7 @@ describe('channel_info_rhs/about_area_dm', () => {
                 },
             },
         };
-        const {container} = renderWithContext(
-            <AboutAreaDM
-                {...props}
-            />,
-            initialState,
-        );
+        const {container} = renderWithContext(<AboutAreaDM {...props} />, initialState);
         expect(container.querySelector('.Tag')).toBeInTheDocument();
         expect(container.querySelector('.Tag')).toHaveTextContent('BOT');
     });
@@ -196,12 +176,7 @@ describe('channel_info_rhs/about_area_dm', () => {
                 is_guest: true,
             },
         };
-        const {container} = renderWithContext(
-            <AboutAreaDM
-                {...props}
-            />,
-            initialState,
-        );
+        const {container} = renderWithContext(<AboutAreaDM {...props} />, initialState);
         expect(container.querySelector('.Tag')).toBeInTheDocument();
         expect(container.querySelector('.Tag')).toHaveTextContent('GUEST');
     });
@@ -217,23 +192,13 @@ describe('channel_info_rhs/about_area_dm', () => {
                 },
             },
         };
-        renderWithContext(
-            <AboutAreaDM
-                {...props}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaDM {...props} />, initialState);
 
         expect(screen.getByText('my bot description')).toBeInTheDocument();
     });
 
     test('should display channel header', () => {
-        renderWithContext(
-            <AboutAreaDM
-                {...defaultProps}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaDM {...defaultProps} />, initialState);
 
         expect(screen.getByText('my channel header')).toBeInTheDocument();
     });
@@ -249,12 +214,7 @@ describe('channel_info_rhs/about_area_dm', () => {
                 },
             },
         };
-        renderWithContext(
-            <AboutAreaDM
-                {...props}
-            />,
-            initialState,
-        );
+        renderWithContext(<AboutAreaDM {...props} />, initialState);
 
         expect(screen.queryByText('my channel header')).not.toBeInTheDocument();
     });

@@ -3,13 +3,7 @@
 
 import type {ProductComponent} from 'types/store/plugins';
 
-import {
-    isTeamScopedProduct,
-    getTeamScopedProductRoutePath,
-    getTeamScopedProductURL,
-    getProductSwitcherLinkURL,
-    getCurrentProduct,
-} from './products';
+import {isTeamScopedProduct, getTeamScopedProductRoutePath, getTeamScopedProductURL, getProductSwitcherLinkURL, getCurrentProduct} from './products';
 
 function makeProduct(overrides: Partial<ProductComponent>): ProductComponent {
     return {

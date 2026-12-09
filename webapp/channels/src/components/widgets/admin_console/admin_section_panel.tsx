@@ -27,13 +27,7 @@ function asMessageDescriptor(value: string | MessageDescriptor): MessageDescript
     return value;
 }
 
-const AdminSectionPanel: React.FC<Props> = ({
-    title,
-    description,
-    licenseSku,
-    children,
-    'data-testid': dataTestId,
-}) => {
+const AdminSectionPanel: React.FC<Props> = ({title, description, licenseSku, children, 'data-testid': dataTestId}) => {
     // Schema sections without a title/description still need a body wrapper for layout
     // and test hooks; Compass AdminPanel requires a title so skip the panel chrome.
     if (!title && !description && !licenseSku) {
@@ -42,9 +36,7 @@ const AdminSectionPanel: React.FC<Props> = ({
                 className='AdminSectionPanel'
                 data-testid={dataTestId}
             >
-                <div data-testid='admin-section-panel-body'>
-                    {children}
-                </div>
+                <div data-testid='admin-section-panel-body'>{children}</div>
             </div>
         );
     }
@@ -55,17 +47,18 @@ const AdminSectionPanel: React.FC<Props> = ({
     return (
         <AdminPanel
             className={classNames('AdminSectionPanel')}
-            title={titleDescriptor ?? descriptionDescriptor ?? {
-                id: 'admin.section_panel.untitled',
-                defaultMessage: 'Settings',
-            }}
+            title={
+                titleDescriptor ??
+                descriptionDescriptor ?? {
+                    id: 'admin.section_panel.untitled',
+                    defaultMessage: 'Settings',
+                }
+            }
             subtitle={titleDescriptor ? descriptionDescriptor : undefined}
-            button={licenseSku ? <LicenseSkuBadge sku={licenseSku}/> : undefined}
+            button={licenseSku ? <LicenseSkuBadge sku={licenseSku} /> : undefined}
             data-testid={dataTestId}
         >
-            <div data-testid='admin-section-panel-body'>
-                {children}
-            </div>
+            <div data-testid='admin-section-panel-body'>{children}</div>
         </AdminPanel>
     );
 };

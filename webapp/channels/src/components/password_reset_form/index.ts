@@ -17,9 +17,12 @@ function mapStateToProps(state: GlobalState) {
 }
 
 const mapDispatchToProps = (dispatch: Dispatch) => ({
-    actions: bindActionCreators({
-        resetUserPassword,
-    }, dispatch),
+    actions: bindActionCreators(
+        {
+            resetUserPassword,
+        },
+        dispatch,
+    ),
 });
 
 export default connect(mapStateToProps, mapDispatchToProps)(PasswordResetForm);

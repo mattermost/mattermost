@@ -6,9 +6,10 @@ import {useIntl} from 'react-intl';
 
 import type {PropertyField} from '@mattermost/types/properties';
 
-import './selectable_user_property_renderer.scss';
 import {UserSelector} from 'components/admin_console/content_flagging/user_multiselector/user_multiselector';
 import type {UserPropertyMetadata} from 'components/properties_card_view/properties_card_view';
+
+import './selectable_user_property_renderer.scss';
 
 type Props = {
     field: PropertyField;
@@ -28,17 +29,20 @@ export function SelectableUserPropertyRenderer({field, metadata, initialValue}: 
 
     const placeholder = (
         <span className='SelectableUserPropertyRenderer_placeholder'>
-            <i className='icon icon-account-outline'/>
+            <i className='icon icon-account-outline' />
             {formatMessage({id: 'generic.unassigned', defaultMessage: 'Unassigned'})}
         </span>
     );
 
-    const onSelect = useCallback((userId: string) => {
-        if (metadata?.setUser) {
-            metadata.setUser(userId);
-            setValue(userId);
-        }
-    }, [metadata]);
+    const onSelect = useCallback(
+        (userId: string) => {
+            if (metadata?.setUser) {
+                metadata.setUser(userId);
+                setValue(userId);
+            }
+        },
+        [metadata],
+    );
 
     return (
         <div

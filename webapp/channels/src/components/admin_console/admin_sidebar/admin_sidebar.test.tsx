@@ -120,7 +120,7 @@ describe('components/AdminSidebar', () => {
                 Cloud: 'true',
             },
         };
-        renderWithContext(<AdminSidebar {...props}/>);
+        renderWithContext(<AdminSidebar {...props} />);
         expect(screen.queryByText('Workspace Optimization')).not.toBeInTheDocument();
     });
 
@@ -135,7 +135,7 @@ describe('components/AdminSidebar', () => {
                 },
                 ...overrides,
             };
-            renderWithContext(<AdminSidebar {...props}/>);
+            renderWithContext(<AdminSidebar {...props} />);
         };
 
         const delegatedAdmin = (canReadSiteStatistics: boolean): Partial<Props> => ({
@@ -204,7 +204,7 @@ describe('components/AdminSidebar', () => {
             buildEnterpriseReady: true,
         };
 
-        renderWithContext(<AdminSidebar {...props}/>);
+        renderWithContext(<AdminSidebar {...props} />);
 
         const systemAttributes = screen.getByTestId('system_attributes');
         const titles = Array.from(systemAttributes.querySelectorAll('.sidebar-section-title__text')).map((el) => el.textContent);
@@ -253,7 +253,7 @@ describe('components/AdminSidebar', () => {
             const idx = {search: jest.fn().mockReturnValue([])};
             (generateIndex as jest.Mock).mockReturnValue(idx);
 
-            const {container, rerender} = renderWithContext(<AdminSidebar {...props}/>);
+            const {container, rerender} = renderWithContext(<AdminSidebar {...props} />);
 
             // Trigger a search to initialize idx (lazy initialization)
             const filterInput = container.querySelector('#adminSidebarFilter') as HTMLInputElement;
@@ -287,7 +287,7 @@ describe('components/AdminSidebar', () => {
         test('should not call the generate index in case of idx is not already present', () => {
             (generateIndex as jest.Mock).mockReturnValue(['mocked-index']);
 
-            const {rerender} = renderWithContext(<AdminSidebar {...props}/>);
+            const {rerender} = renderWithContext(<AdminSidebar {...props} />);
 
             expect(generateIndex).toHaveBeenCalledTimes(0);
 
@@ -313,7 +313,7 @@ describe('components/AdminSidebar', () => {
             const idx = {search: jest.fn().mockReturnValue([])};
             (generateIndex as jest.Mock).mockReturnValue(idx);
 
-            const {container, rerender} = renderWithContext(<AdminSidebar {...props}/>);
+            const {container, rerender} = renderWithContext(<AdminSidebar {...props} />);
 
             // Trigger a search to initialize idx
             const filterInput = container.querySelector('#adminSidebarFilter') as HTMLInputElement;

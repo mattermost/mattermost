@@ -35,7 +35,7 @@ describe('AttributeGraphGrantConfirmModal', () => {
             onExited: jest.fn(),
             ...overrides,
         };
-        renderWithContext(<AttributeGraphGrantConfirmModal {...props}/>);
+        renderWithContext(<AttributeGraphGrantConfirmModal {...props} />);
         return props;
     };
 
@@ -43,10 +43,14 @@ describe('AttributeGraphGrantConfirmModal', () => {
         renderModal();
 
         expect(screen.getByRole('heading', {name: 'Add Operation Aurora as a parent?'})).toBeInTheDocument();
-        expect(screen.getByText((_, element) => (
-            element?.tagName === 'P' &&
-            element.textContent === 'Raptor Flight and all of its child values will also sit under Operation Aurora. Are you sure you want to add this parent?'
-        ))).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                (_, element) =>
+                    element?.tagName === 'P' &&
+                    element.textContent ===
+                        'Raptor Flight and all of its child values will also sit under Operation Aurora. Are you sure you want to add this parent?',
+            ),
+        ).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /^add$/i})).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /cancel/i})).toBeInTheDocument();
 

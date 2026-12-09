@@ -14,10 +14,7 @@ import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCustomEmojisByName} from 'mattermost-redux/selectors/entities/emojis';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getAssociatedGroupsForReferenceByMention} from 'mattermost-redux/selectors/entities/groups';
-import {
-    getLatestInteractablePostId,
-    getLatestPostToEdit,
-} from 'mattermost-redux/selectors/entities/posts';
+import {getLatestInteractablePostId, getLatestPostToEdit} from 'mattermost-redux/selectors/entities/posts';
 import {isCustomGroupsEnabled} from 'mattermost-redux/selectors/entities/preferences';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
@@ -53,7 +50,7 @@ export function submitPost(
         const time = Utils.getTimestamp();
 
         const isBorEnabled = isBurnOnReadEnabled(state);
-        const postType = (isBorEnabled && draft.type === PostTypes.BURN_ON_READ) ? PostTypes.BURN_ON_READ : undefined;
+        const postType = isBorEnabled && draft.type === PostTypes.BURN_ON_READ ? PostTypes.BURN_ON_READ : undefined;
 
         let post = {
             file_ids: [],
@@ -87,9 +84,11 @@ export function submitPost(
         const isLDAPEnabled = license?.IsLicensed === 'true' && license?.LDAPGroups === 'true';
         const useLDAPGroupMentions = isLDAPEnabled && haveIChannelPermission(state, channel.team_id, channel.id, Permissions.USE_GROUP_MENTIONS);
 
-        const useCustomGroupMentions = isCustomGroupsEnabled(state) && haveIChannelPermission(state, channel.team_id, channel.id, Permissions.USE_GROUP_MENTIONS);
+        const useCustomGroupMentions =
+            isCustomGroupsEnabled(state) && haveIChannelPermission(state, channel.team_id, channel.id, Permissions.USE_GROUP_MENTIONS);
 
-        const groupsWithAllowReference = useLDAPGroupMentions || useCustomGroupMentions ? getAssociatedGroupsForReferenceByMention(state, channel.team_id, channel.id) : null;
+        const groupsWithAllowReference =
+            useLDAPGroupMentions || useCustomGroupMentions ? getAssociatedGroupsForReferenceByMention(state, channel.team_id, channel.id) : null;
         if (!useLDAPGroupMentions && !useCustomGroupMentions && groupsMentionedInText(post.message, groupsWithAllowReference)) {
             post.props.disable_group_highlight = true;
         }
@@ -163,7 +162,7 @@ export function submitCommand(channelId: string, rootId: string, draft: PostDraf
             if (error.sendMessage) {
                 return dispatch(submitPost(channelId, rootId, draft));
             }
-            throw (error);
+            throw error;
         }
 
         return {data: data!};
@@ -225,10 +224,6 @@ export function editLatestPost(channelId: string, rootId = ''): ActionFunc<boole
             return {data: false};
         }
 
-        return dispatch(PostActions.setEditingPost(
-            lastPostId,
-            rootId ? 'reply_textbox' : 'post_textbox',
-            Boolean(rootId),
-        ));
+        return dispatch(PostActions.setEditingPost(lastPostId, rootId ? 'reply_textbox' : 'post_textbox', Boolean(rootId)));
     };
 }

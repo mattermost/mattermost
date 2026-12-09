@@ -67,15 +67,17 @@ const AdvancedTextbox = ({
         if (errorMessage) {
             setInternalError(errorMessage);
         } else if (isTooLong) {
-            setInternalError(formatMessage(
-                {id: 'advanced_textbox.max_length_error', defaultMessage: 'Text exceeds the maximum character limit of {maxLength} characters.'},
-                {maxLength},
-            ));
+            setInternalError(
+                formatMessage(
+                    {id: 'advanced_textbox.max_length_error', defaultMessage: 'Text exceeds the maximum character limit of {maxLength} characters.'},
+                    {maxLength},
+                ),
+            );
         } else if (isTooShort) {
-            setInternalError(minLengthErrorMessage || formatMessage(
-                {id: 'advanced_textbox.min_length_error', defaultMessage: 'Text must be at least {minLength} characters.'},
-                {minLength},
-            ));
+            setInternalError(
+                minLengthErrorMessage ||
+                    formatMessage({id: 'advanced_textbox.min_length_error', defaultMessage: 'Text must be at least {minLength} characters.'}, {minLength}),
+            );
         } else {
             setInternalError(undefined);
         }
@@ -117,7 +119,9 @@ const AdvancedTextbox = ({
         <div className='AdvancedTextbox'>
             <div className='AdvancedTextbox__wrapper'>
                 {name && (
-                    <div className={`AdvancedTextbox__label ${(value || isFocused) ? 'AdvancedTextbox__label--active' : ''} ${isFocused ? 'AdvancedTextbox__label--focused' : ''} ${hasError || internalError ? 'AdvancedTextbox__label--error' : ''}`}>
+                    <div
+                        className={`AdvancedTextbox__label ${value || isFocused ? 'AdvancedTextbox__label--active' : ''} ${isFocused ? 'AdvancedTextbox__label--focused' : ''} ${hasError || internalError ? 'AdvancedTextbox__label--error' : ''}`}
+                    >
                         {name}
                     </div>
                 )}
@@ -143,14 +147,14 @@ const AdvancedTextbox = ({
                 <ShowFormat
                     onClick={togglePreview}
                     active={preview}
-                />)
-            }
+                />
+            )}
 
             <div className='AdvancedTextbox__error-wrapper'>
                 {/* Error message display */}
                 {internalError && (
                     <div className='AdvancedTextbox__error-message'>
-                        <i className='icon icon-alert-circle-outline'/>
+                        <i className='icon icon-alert-circle-outline' />
                         <span data-testid='advanced-textbox-error-text'>{internalError}</span>
                     </div>
                 )}
@@ -163,14 +167,15 @@ const AdvancedTextbox = ({
                             'below-minimum': isTooShort,
                         })}
                     >
-                        {value.length}{'/'}
+                        {value.length}
+                        {'/'}
                         {isTooShort ? minLength : maxLength}
                     </div>
                 )}
             </div>
 
             {/* Error message display */}
-            {(descriptionMessage && !internalError) && (
+            {descriptionMessage && !internalError && (
                 <p
                     data-testid='AdvancedTextbox__description'
                     className='AdvancedTextbox__description'

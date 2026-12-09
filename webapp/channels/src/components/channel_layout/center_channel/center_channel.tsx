@@ -14,31 +14,43 @@ import {IDENTIFIER_PATH_PATTERN, ID_PATH_PATTERN, TEAM_NAME_PATH_PATTERN} from '
 
 import type {OwnProps, PropsFromRedux} from './index';
 
-const MobileChannelHeader = makeAsyncComponent('MobileChannelHeader', lazy(() => import('components/mobile_channel_header')));
-const GlobalThreads = makeAsyncComponent('GlobalThreads', lazy(() => import('components/threading/global_threads')),
-    (
-        <div className='app__content'>
-            <LoadingScreen/>
-        </div>
-    ),
+const MobileChannelHeader = makeAsyncComponent(
+    'MobileChannelHeader',
+    lazy(() => import('components/mobile_channel_header')),
 );
-const Drafts = makeAsyncComponent('Drafts', lazy(() => import('components/drafts')),
-    (
-        <div className='app__content'>
-            <LoadingScreen/>
-        </div>
-    ),
+const GlobalThreads = makeAsyncComponent(
+    'GlobalThreads',
+    lazy(() => import('components/threading/global_threads')),
+    <div className='app__content'>
+        <LoadingScreen />
+    </div>,
 );
-const Recaps = makeAsyncComponent('Recaps', lazy(() => import('components/recaps')),
-    (
-        <div className='app__content'>
-            <LoadingScreen/>
-        </div>
-    ),
+const Drafts = makeAsyncComponent(
+    'Drafts',
+    lazy(() => import('components/drafts')),
+    <div className='app__content'>
+        <LoadingScreen />
+    </div>,
 );
-const BoardsEmptyState = makeAsyncComponent('BoardsEmptyState', lazy(() => import('components/boards_empty_state')));
-const PermalinkView = makeAsyncComponent('PermalinkView', lazy(() => import('components/permalink_view')));
-const PlaybookRunner = makeAsyncComponent('PlaybookRunner', lazy(() => import('components/channel_layout/playbook_runner')));
+const Recaps = makeAsyncComponent(
+    'Recaps',
+    lazy(() => import('components/recaps')),
+    <div className='app__content'>
+        <LoadingScreen />
+    </div>,
+);
+const BoardsEmptyState = makeAsyncComponent(
+    'BoardsEmptyState',
+    lazy(() => import('components/boards_empty_state')),
+);
+const PermalinkView = makeAsyncComponent(
+    'PermalinkView',
+    lazy(() => import('components/permalink_view')),
+);
+const PlaybookRunner = makeAsyncComponent(
+    'PlaybookRunner',
+    lazy(() => import('components/channel_layout/playbook_runner')),
+);
 
 type Props = PropsFromRedux & OwnProps;
 
@@ -84,7 +96,7 @@ export default class CenterChannel extends React.PureComponent<Props, State> {
                     'move--left-small': this.props.rhsMenuOpen,
                 })}
             >
-                {isMobileView && <MobileChannelHeader/>}
+                {isMobileView && <MobileChannelHeader />}
                 <div className='row main'>
                     <Switch>
                         <Route
@@ -100,10 +112,8 @@ export default class CenterChannel extends React.PureComponent<Props, State> {
                             path={`/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages)/:identifier(${IDENTIFIER_PATH_PATTERN})/:postid(${ID_PATH_PATTERN})?`}
                             component={ChannelIdentifierRouter}
                         />
-                        <Route
-                            path={`/:team(${TEAM_NAME_PATH_PATTERN})/_playbooks/:playbookId(${ID_PATH_PATTERN})/run`}
-                        >
-                            <PlaybookRunner/>
+                        <Route path={`/:team(${TEAM_NAME_PATH_PATTERN})/_playbooks/:playbookId(${ID_PATH_PATTERN})/run`}>
+                            <PlaybookRunner />
                         </Route>
                         {isCollapsedThreadsEnabled ? (
                             <Route
@@ -128,7 +138,7 @@ export default class CenterChannel extends React.PureComponent<Props, State> {
                             component={Drafts}
                         />
 
-                        <Redirect to={lastChannelPath}/>
+                        <Redirect to={lastChannelPath} />
                     </Switch>
                 </div>
             </div>

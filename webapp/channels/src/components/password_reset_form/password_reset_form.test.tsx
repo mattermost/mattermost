@@ -26,7 +26,7 @@ describe('components/PasswordResetForm', () => {
             },
         };
 
-        renderWithContext(<PasswordResetForm {...props}/>);
+        renderWithContext(<PasswordResetForm {...props} />);
 
         const passwordInput = screen.getByPlaceholderText('Password');
         await userEvent.type(passwordInput, 'PASSWORD');

@@ -10,7 +10,6 @@ import SettingItemMin from 'components/setting_item_min';
 import useDidUpdate from './common/hooks/useDidUpdate';
 
 type Props = {
-
     /**
      * Whether this setting item is currently open
      */
@@ -43,17 +42,7 @@ type Props = {
     collapsedEditButtonWhenDisabled?: ReactNode;
 };
 
-const SettingItem = ({
-    active,
-    areAllSectionsInactive,
-    section,
-    max,
-    updateSection,
-    title,
-    isDisabled,
-    describe,
-    collapsedEditButtonWhenDisabled,
-}: Props) => {
+const SettingItem = ({active, areAllSectionsInactive, section, max, updateSection, title, isDisabled, describe, collapsedEditButtonWhenDisabled}: Props) => {
     const minRef = useRef<SettingItemMinComponent>(null);
 
     useDidUpdate(() => {

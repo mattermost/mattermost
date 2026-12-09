@@ -18,7 +18,7 @@ import type {PropertyField} from '@mattermost/types/properties';
  */
 export const SPECIALISED_TEXT_SUBTYPES = ['post', 'channel', 'team', 'timestamp'] as const;
 
-export type SpecialisedTextSubtype = typeof SPECIALISED_TEXT_SUBTYPES[number];
+export type SpecialisedTextSubtype = (typeof SPECIALISED_TEXT_SUBTYPES)[number];
 
 // A text field's subtype. Absent, empty or non-string all read as plain: most
 // text fields set no subType at all.
@@ -47,18 +47,18 @@ export function hasSpecialisedTextRenderer(subType: string): subType is Speciali
  */
 export function canRenderPropertyValue(field: PropertyField): boolean {
     switch (field.type) {
-    // Every subtype renders: the specialised ones through their own renderer,
-    // and anything else — including a subtype this client has never heard of —
-    // as the stored string.
-    case 'text':
-    case 'user':
-    case 'multiuser':
-    case 'select':
-    case 'rank':
-    case 'multiselect':
-        return true;
+        // Every subtype renders: the specialised ones through their own renderer,
+        // and anything else — including a subtype this client has never heard of —
+        // as the stored string.
+        case 'text':
+        case 'user':
+        case 'multiuser':
+        case 'select':
+        case 'rank':
+        case 'multiselect':
+            return true;
 
-    default:
-        return false;
+        default:
+            return false;
     }
 }

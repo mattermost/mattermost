@@ -67,7 +67,11 @@ type StateOptions = {
     isAdmin?: boolean;
 };
 
-function makeState(fields: PropertyField[], values: Array<PropertyValue<unknown>>, {flag = 'true', isAdmin = false}: StateOptions = {}): DeepPartial<GlobalState> {
+function makeState(
+    fields: PropertyField[],
+    values: Array<PropertyValue<unknown>>,
+    {flag = 'true', isAdmin = false}: StateOptions = {},
+): DeepPartial<GlobalState> {
     const byTargetId: Record<string, Record<string, PropertyValue<unknown>>> = {};
     for (const v of values) {
         byTargetId[v.target_id] = {...byTargetId[v.target_id], [v.field_id]: v};
@@ -160,11 +164,7 @@ describe('useChannelInfoAttributes', () => {
 
     test('orders by sort_order, breaking ties on field name', () => {
         const state = makeState(
-            [
-                field('zulu', {sortOrder: 1}),
-                field('alpha', {sortOrder: 1}),
-                field('first', {sortOrder: 0}),
-            ],
+            [field('zulu', {sortOrder: 1}), field('alpha', {sortOrder: 1}), field('first', {sortOrder: 0})],
             [value('zulu', 'opt'), value('alpha', 'opt'), value('first', 'opt')],
         );
 

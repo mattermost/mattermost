@@ -7,10 +7,7 @@ import type {FC} from 'react';
 import Timestamp, {RelativeRanges} from 'components/timestamp';
 import BasicSeparator from 'components/widgets/separator/basic-separator';
 
-const DATE_RANGES = [
-    RelativeRanges.TODAY_TITLE_CASE,
-    RelativeRanges.YESTERDAY_TITLE_CASE,
-];
+const DATE_RANGES = [RelativeRanges.TODAY_TITLE_CASE, RelativeRanges.YESTERDAY_TITLE_CASE];
 
 type Props = {
     date: number | Date;

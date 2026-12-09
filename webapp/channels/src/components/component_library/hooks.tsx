@@ -5,15 +5,8 @@ import React, {useCallback, useMemo, useState, type JSX} from 'react';
 
 import './component_library.scss';
 
-type HookResult<T> = [
-    {[x: string]: T},
-    JSX.Element,
-];
-export const useStringProp = (
-    propName: string,
-    defaultValue: string,
-    isTextarea: boolean,
-): HookResult<string> => {
+type HookResult<T> = [{[x: string]: T}, JSX.Element];
+export const useStringProp = (propName: string, defaultValue: string, isTextarea: boolean): HookResult<string> => {
     const [value, setValue] = useState(defaultValue);
     const onChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement | HTMLInputElement>) => setValue(e.target.value), []);
     const selector = useMemo(() => {
@@ -41,39 +34,30 @@ export const useStringProp = (
     return [preparedProp, selector];
 };
 
-export const useBooleanProp = (
-    propName: string,
-    defaultValue: boolean,
-): HookResult<boolean> => {
+export const useBooleanProp = (propName: string, defaultValue: boolean): HookResult<boolean> => {
     const [value, setValue] = useState(defaultValue);
     const onChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => setValue(e.target.checked), []);
-    const selector = useMemo(() => (
-        <label className='clInput'>
-            {`${propName}: `}
-            <input
-                type='checkbox'
-                onChange={onChange}
-                checked={value}
-            />
-        </label>
-    ), [onChange, propName, value]);
+    const selector = useMemo(
+        () => (
+            <label className='clInput'>
+                {`${propName}: `}
+                <input
+                    type='checkbox'
+                    onChange={onChange}
+                    checked={value}
+                />
+            </label>
+        ),
+        [onChange, propName, value],
+    );
     const preparedProp = useMemo(() => ({[propName]: value}), [propName, value]);
 
     return [preparedProp, selector];
 };
 
 const ALL_OPTION = 'ALL';
-type DropdownHookResult = [
-    {[x: string]: string} | undefined,
-    {[x: string]: string[]} | undefined,
-    JSX.Element,
-];
-export const useDropdownProp = (
-    propName: string,
-    defaultValue: string,
-    options: string[],
-    allowAll: boolean,
-): DropdownHookResult => {
+type DropdownHookResult = [{[x: string]: string} | undefined, {[x: string]: string[]} | undefined, JSX.Element];
+export const useDropdownProp = (propName: string, defaultValue: string, options: string[], allowAll: boolean): DropdownHookResult => {
     const [value, setValue] = useState(defaultValue);
     const onChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => setValue(e.target.value), []);
     const renderedOptions = useMemo(() => {
@@ -86,29 +70,32 @@ export const useDropdownProp = (
             </option>
         ));
         if (allowAll) {
-            toReturn.unshift((
+            toReturn.unshift(
                 <option
                     key={ALL_OPTION}
                     value={ALL_OPTION}
                 >
                     {ALL_OPTION}
-                </option>
-            ));
+                </option>,
+            );
         }
         return toReturn;
     }, [options, allowAll]);
-    const selector = useMemo(() => (
-        <label className='clInput'>
-            {`${propName}: `}
-            <select
-                onChange={onChange}
-                value={value}
-            >
-                {renderedOptions}
-            </select>
-        </label>
-    ), [onChange, propName, renderedOptions, value]);
-    const preparedProp = useMemo(() => (value === ALL_OPTION ? undefined : ({[propName]: value})), [propName, value]);
-    const preparedPossibilities = useMemo(() => (value === ALL_OPTION ? ({[propName]: options}) : undefined), [propName, value, options]);
+    const selector = useMemo(
+        () => (
+            <label className='clInput'>
+                {`${propName}: `}
+                <select
+                    onChange={onChange}
+                    value={value}
+                >
+                    {renderedOptions}
+                </select>
+            </label>
+        ),
+        [onChange, propName, renderedOptions, value],
+    );
+    const preparedProp = useMemo(() => (value === ALL_OPTION ? undefined : {[propName]: value}), [propName, value]);
+    const preparedPossibilities = useMemo(() => (value === ALL_OPTION ? {[propName]: options} : undefined), [propName, value, options]);
     return [preparedProp, preparedPossibilities, selector];
 };

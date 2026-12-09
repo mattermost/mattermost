@@ -123,12 +123,14 @@ export function updateTeamsOrderForUser(teamIds: Array<Team['id']>): ActionFuncA
     return async (dispatch, getState) => {
         const state = getState();
         const currentUserId = getCurrentUserId(state);
-        const teamOrderPreferences = [{
-            user_id: currentUserId,
-            name: '',
-            category: Preferences.TEAMS_ORDER,
-            value: teamIds.join(','),
-        }];
+        const teamOrderPreferences = [
+            {
+                user_id: currentUserId,
+                name: '',
+                category: Preferences.TEAMS_ORDER,
+                value: teamIds.join(','),
+            },
+        ];
         return dispatch(savePreferences(currentUserId, teamOrderPreferences));
     };
 }

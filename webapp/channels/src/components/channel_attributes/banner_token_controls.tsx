@@ -20,7 +20,6 @@ import UnsetValueIndicator, {unsetValueMessage} from './unset_value_indicator';
 import './banner_token_controls.scss';
 
 type Props = {
-
     // Every channel attribute with this channel's value, unset ones included.
     attributes: ResolvedChannelAttribute[];
 
@@ -53,7 +52,7 @@ const BannerTokenControls = ({attributes, onInsertToken, disabled, channelKind =
                     disabled,
                     children: (
                         <>
-                            <PlusIcon size={14}/>
+                            <PlusIcon size={14} />
                             <FormattedMessage
                                 id='channel_attributes.banner.insert_attribute'
                                 defaultMessage='Attributes'
@@ -74,10 +73,9 @@ const BannerTokenControls = ({attributes, onInsertToken, disabled, channelKind =
                 {suggestions.map((suggestion) => {
                     // An unset attribute inserts a token that renders nothing, so it is
                     // flagged before the author picks it.
-                    const valueStatus = suggestion.value ? formatMessage(
-                        messages.valueSet[channelKind],
-                        {value: suggestion.value},
-                    ) : formatMessage(unsetValueMessage);
+                    const valueStatus = suggestion.value
+                        ? formatMessage(messages.valueSet[channelKind], {value: suggestion.value})
+                        : formatMessage(unsetValueMessage);
 
                     return (
                         <Menu.Item
@@ -100,9 +98,7 @@ const BannerTokenControls = ({attributes, onInsertToken, disabled, channelKind =
                                     </span>
                                 </span>
                             }
-                            trailingElements={suggestion.value ? undefined : (
-                                <UnsetValueIndicator testId={`bannerAttributeTokenUnset-${suggestion.name}`}/>
-                            )}
+                            trailingElements={suggestion.value ? undefined : <UnsetValueIndicator testId={`bannerAttributeTokenUnset-${suggestion.name}`} />}
                         />
                     );
                 })}

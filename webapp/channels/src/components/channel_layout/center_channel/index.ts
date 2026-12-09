@@ -68,9 +68,12 @@ const mapStateToProps = (state: GlobalState, ownProps: OwnProps) => {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getProfiles,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getProfiles,
+            },
+            dispatch,
+        ),
     };
 }
 
@@ -79,4 +82,3 @@ const connector = connect(mapStateToProps, mapDispatchToProps);
 export type PropsFromRedux = ConnectedProps<typeof connector>;
 
 export default withRouter(connector(CenterChannel));
-

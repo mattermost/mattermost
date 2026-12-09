@@ -81,35 +81,35 @@ export default function DataSpillageDownloadReport({flaggedPostId}: Props) {
         let destructive = false;
 
         switch (status) {
-        case 'generating':
-            label = (
-                <FormattedMessage
-                    id='data_spillage_report.download_report.generating.button_text'
-                    defaultMessage='Generating report…'
-                />
-            );
-            break;
-        case 'error':
-            icon = <Icon glyph={<AlertOutlineIcon/>}/>;
-            label = (
-                <FormattedMessage
-                    id='data_spillage_report.download_report.failed.button_text'
-                    defaultMessage='Generation failed. Try again.'
-                />
-            );
-            emphasis = 'primary';
-            destructive = true;
-            break;
-        case 'idle':
-        default:
-            icon = <Icon glyph={<DownloadOutlineIcon/>}/>;
-            label = (
-                <FormattedMessage
-                    id='data_spillage_report.download_report.button_text'
-                    defaultMessage='Download Report'
-                />
-            );
-            break;
+            case 'generating':
+                label = (
+                    <FormattedMessage
+                        id='data_spillage_report.download_report.generating.button_text'
+                        defaultMessage='Generating report…'
+                    />
+                );
+                break;
+            case 'error':
+                icon = <Icon glyph={<AlertOutlineIcon />} />;
+                label = (
+                    <FormattedMessage
+                        id='data_spillage_report.download_report.failed.button_text'
+                        defaultMessage='Generation failed. Try again.'
+                    />
+                );
+                emphasis = 'primary';
+                destructive = true;
+                break;
+            case 'idle':
+            default:
+                icon = <Icon glyph={<DownloadOutlineIcon />} />;
+                label = (
+                    <FormattedMessage
+                        id='data_spillage_report.download_report.button_text'
+                        defaultMessage='Download Report'
+                    />
+                );
+                break;
         }
 
         return {icon, label, emphasis, destructive};

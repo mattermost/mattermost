@@ -93,10 +93,13 @@ const CloudPreviewAnnouncementBar: React.FC = () => {
         };
     }, [subscription, isCloud, calculateTimeLeft]);
 
-    const handleContactSalesClick = useCallback((e: React.MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        openContactSales();
-    }, [openContactSales]);
+    const handleContactSalesClick = useCallback(
+        (e: React.MouseEvent<HTMLButtonElement>) => {
+            e.preventDefault();
+            openContactSales();
+        },
+        [openContactSales],
+    );
 
     if (!subscription?.is_cloud_preview || !isCloud) {
         return null;
@@ -122,7 +125,7 @@ const CloudPreviewAnnouncementBar: React.FC = () => {
             type={AnnouncementBarTypes.ADVISOR}
             showCloseButton={false}
             message={message}
-            icon={<InformationOutlineIcon size={16}/>}
+            icon={<InformationOutlineIcon size={16} />}
             showLinkAsButton={true}
             onButtonClick={handleContactSalesClick}
             ctaText={contactSalesText}

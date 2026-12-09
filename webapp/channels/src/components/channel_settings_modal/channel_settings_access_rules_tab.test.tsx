@@ -225,20 +225,14 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
     });
 
     test('should render access rules title and subtitle', () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         expect(screen.getByRole('heading', {name: 'Access Rules'})).toBeInTheDocument();
         expect(screen.getByText('Select user attributes and values as rules to restrict channel membership')).toBeInTheDocument();
     });
 
     test('says board rather than channel for a board', () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            mergeObjects(initialState, boardChannelsState(baseProps.channel.id)),
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, mergeObjects(initialState, boardChannelsState(baseProps.channel.id)));
 
         expect(screen.getByText('Select user attributes and values as rules to restrict board membership')).toBeInTheDocument();
         expect(screen.queryByText('Select user attributes and values as rules to restrict channel membership')).not.toBeInTheDocument();
@@ -262,14 +256,13 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
 
         expect(screen.getByText('Define who this board is recommended for. The board stays open to everyone.')).toBeInTheDocument();
         expect(screen.queryByText('Define who this channel is recommended for. The channel stays open to everyone.')).not.toBeInTheDocument();
-        expect(screen.getByText('This board will appear under "Recommended channels" for users who match the rules. Anyone can still join freely.')).toBeInTheDocument();
+        expect(
+            screen.getByText('This board will appear under "Recommended channels" for users who match the rules. Anyone can still join freely.'),
+        ).toBeInTheDocument();
     });
 
     test('should render with main container class', () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         expect(screen.getByText('Access Rules').closest('.ChannelSettingsModal__accessRulesTab')).toBeInTheDocument();
     });
@@ -280,20 +273,14 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         };
 
         expect(() => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...minimalProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...minimalProps} />, initialState);
         }).not.toThrow();
 
         expect(screen.getByRole('heading', {name: 'Access Rules'})).toBeInTheDocument();
     });
 
     test('should render header section with correct structure', () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         const header = screen.getByText('Access Rules').closest('.ChannelSettingsModal__accessRulesHeader');
         expect(header).toBeInTheDocument();
@@ -319,10 +306,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             channel: publicChannel,
         };
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...propsWithPublicChannel}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...propsWithPublicChannel} />, initialState);
 
         // Public channels use membership-oriented copy because ABAC on public
         // channels is advisory, not a hard gate.
@@ -331,10 +315,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
     });
 
     test('should call useChannelAccessControlActions hook', async () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             expect(mockUseChannelAccessControlActions).toHaveBeenCalledTimes(2); // Once for the hook call and once for the mock return
@@ -342,10 +323,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
     });
 
     test('should load user attributes on mount', async () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             expect(mockActions.getAccessControlFields).toHaveBeenCalledWith('', 100);
@@ -356,20 +334,14 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         // Mock to return unresolved promise to simulate loading state
         mockActions.getAccessControlFields.mockReturnValue(new Promise(() => {}));
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         expect(screen.queryByTestId('table-editor')).not.toBeInTheDocument();
         expect(document.querySelector('.ChannelSettingsModal__accessRulesEditor')).not.toBeInTheDocument();
     });
 
     test('should render TableEditor when attributes are loaded', async () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -379,10 +351,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
     });
 
     test('should pass correct props to TableEditor', async () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -404,10 +373,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
     });
 
     test('should pass user self-exclusion props to TableEditor', async () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -428,10 +394,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             setAreThereUnsavedChanges,
         };
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...propsWithCallback}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...propsWithCallback} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -454,10 +417,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             setAreThereUnsavedChanges: undefined,
         };
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...propsWithoutCallback}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...propsWithoutCallback} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -476,10 +436,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         const errorMessage = 'Failed to load attributes';
         mockActions.getAccessControlFields.mockRejectedValue(new Error(errorMessage));
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         // Wait for the error to be handled
         await waitFor(() => {
@@ -492,10 +449,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
     });
 
     test('should handle parse error from TableEditor', async () => {
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -512,10 +466,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
 
     describe('Auto-sync members toggle', () => {
         test('should render auto-sync checkbox', () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             const checkbox = screen.getByRole('checkbox');
             expect(checkbox).toBeInTheDocument();
@@ -523,13 +474,12 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         });
 
         test('should render auto-sync label and description', () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             expect(screen.getByText('Auto-add members based on access rules')).toBeInTheDocument();
-            expect(screen.getByText('Access rules will prevent users who do not match from being added, but qualifying users will not be added automatically.')).toBeInTheDocument();
+            expect(
+                screen.getByText('Access rules will prevent users who do not match from being added, but qualifying users will not be added automatically.'),
+            ).toBeInTheDocument();
         });
 
         test('should show system policy applied message when policies exist but not forcing auto-sync', () => {
@@ -548,20 +498,16 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 error: null,
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             expect(screen.getByText('Auto-add members based on access rules')).toBeInTheDocument();
-            expect(screen.getByText('Access rules will prevent users who do not match from being added, but qualifying users will not be added automatically.')).toBeInTheDocument();
+            expect(
+                screen.getByText('Access rules will prevent users who do not match from being added, but qualifying users will not be added automatically.'),
+            ).toBeInTheDocument();
         });
 
         test('should toggle auto-sync checkbox when clicked', async () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             // Wait for initial loading to complete
             await waitFor(() => {
@@ -597,10 +543,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 setAreThereUnsavedChanges,
             };
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...propsWithCallback}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...propsWithCallback} />, initialState);
 
             // Wait for initial loading to complete
             await waitFor(() => {
@@ -628,10 +571,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
     describe('Edge Case Handling', () => {
         test('should handle true empty state (no policies, no rules)', () => {
             // Default test setup: no policies, no rules
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             const checkbox = screen.getByRole('checkbox');
 
@@ -648,10 +588,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 error: null,
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             const checkbox = screen.getByRole('checkbox');
 
@@ -676,10 +613,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 error: null,
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             // Wait for component to load
             await waitFor(() => {
@@ -739,10 +673,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 error: null,
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             // Wait for component to load
             await waitFor(() => {
@@ -785,10 +716,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 },
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             // Wait for component to load
             await waitFor(() => {
@@ -811,10 +739,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
 
     describe('SaveChangesPanel integration', () => {
         test('should not show SaveChangesPanel when there are no changes', async () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -824,10 +749,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         });
 
         test('should show SaveChangesPanel when expression changes', async () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -845,10 +767,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         });
 
         test('should show SaveChangesPanel when auto-sync is toggled', async () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             // Wait for initial loading to complete
             await waitFor(() => {
@@ -876,20 +795,19 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             // Ensure the searchUsers mock returns current user for validation to pass
             mockActions.searchUsers.mockResolvedValue({
                 data: {
-                    users: [{
-                        id: 'current_user_id',
-                        username: 'testuser',
-                        first_name: 'Test',
-                        last_name: 'User',
-                    }],
+                    users: [
+                        {
+                            id: 'current_user_id',
+                            username: 'testuser',
+                            first_name: 'Test',
+                            last_name: 'User',
+                        },
+                    ],
                 },
             });
             mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -945,11 +863,13 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 type: 'channel',
                 revision: 1,
                 created_at: expect.any(Number),
-                rules: [{
-                    actions: ['membership'],
-                    expression: 'user.attributes.department == "Engineering"',
-                    metadata: {auto_add: 'always'},
-                }],
+                rules: [
+                    {
+                        actions: ['membership'],
+                        expression: 'user.attributes.department == "Engineering"',
+                        metadata: {auto_add: 'always'},
+                    },
+                ],
                 imports: [],
             });
         });
@@ -958,20 +878,19 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             // Ensure the searchUsers mock returns current user for validation to pass
             mockActions.searchUsers.mockResolvedValue({
                 data: {
-                    users: [{
-                        id: 'current_user_id',
-                        username: 'testuser',
-                        first_name: 'Test',
-                        last_name: 'User',
-                    }],
+                    users: [
+                        {
+                            id: 'current_user_id',
+                            username: 'testuser',
+                            first_name: 'Test',
+                            last_name: 'User',
+                        },
+                    ],
                 },
             });
             mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1001,10 +920,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         });
 
         test('should reset changes when Reset button is clicked', async () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1038,10 +954,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         });
 
         test('should show error state when there is a form error', async () => {
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1067,10 +980,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 showTabSwitchError: true,
             };
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...propsWithError}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...propsWithError} />, initialState);
 
             // Wait for initial loading to complete
             await waitFor(() => {
@@ -1100,19 +1010,18 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             // Ensure the searchUsers mock returns current user for validation to pass
             mockActions.searchUsers.mockResolvedValue({
                 data: {
-                    users: [{
-                        id: 'current_user_id',
-                        username: 'testuser',
-                        first_name: 'Test',
-                        last_name: 'User',
-                    }],
+                    users: [
+                        {
+                            id: 'current_user_id',
+                            username: 'testuser',
+                            first_name: 'Test',
+                            last_name: 'User',
+                        },
+                    ],
                 },
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             // Wait for initial loading to complete
             await waitFor(() => {
@@ -1180,10 +1089,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 error: null,
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             expect(document.querySelector('.ChannelSettingsModal__systemPolicies')).toBeInTheDocument();
         });
@@ -1195,10 +1101,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 error: null,
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             expect(document.querySelector('.ChannelSettingsModal__systemPolicies')).not.toBeInTheDocument();
         });
@@ -1210,10 +1113,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 error: null,
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             expect(document.querySelector('.ChannelSettingsModal__systemPolicies')).not.toBeInTheDocument();
         });
@@ -1268,10 +1168,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             {id: 'user3', username: 'user3', email: 'user3@test.com'}, // This user only matches channel expression
         ];
 
-        const mockCurrentMembers = [
-            {user_id: 'existing_user1'},
-            {user_id: 'existing_user2'},
-        ];
+        const mockCurrentMembers = [{user_id: 'existing_user1'}, {user_id: 'existing_user2'}];
 
         beforeEach(() => {
             // Mock system policies (without auto-sync so checkbox can be controlled)
@@ -1297,10 +1194,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 return Promise.resolve({data: {users: mockUsersMatchingOnlyChannel}});
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1375,10 +1269,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 return Promise.resolve({data: {users: [{id: 'current_user_id'}]}});
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                stateWithCurrentUser,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithCurrentUser);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1430,10 +1321,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
 
             mockActions.searchUsers.mockResolvedValue({data: {users: mockUsersMatchingOnlyChannel}});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1478,10 +1366,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         test('should handle system policies only when no channel expression', async () => {
             mockActions.searchUsers.mockResolvedValue({data: {users: mockUsersMatchingCombined}});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1502,10 +1387,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         test('should properly format combined expressions with parentheses', async () => {
             mockActions.searchUsers.mockResolvedValue({data: {users: mockUsersMatchingCombined}});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1557,10 +1439,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
 
             mockActions.searchUsers.mockResolvedValue({data: {users: []}});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1601,9 +1480,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         // Mock searchUsers to return users that would be added
         mockActions.searchUsers.mockResolvedValue({
             data: {
-                users: [
-                    {id: 'user1', username: 'user1', email: 'user1@test.com'},
-                ],
+                users: [{id: 'user1', username: 'user1', email: 'user1@test.com'}],
                 total_count: 1,
             },
         });
@@ -1611,10 +1488,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         // Mock getChannelMembers to return empty (no current members, so user1 will be added)
         mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            stateWithMessages,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1678,7 +1552,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         mockActions.getChannelMembers.mockResolvedValue({data: []});
 
         renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
+            <ChannelSettingsAccessRulesTab {...baseProps} />,
             initialState, // Use state with NO message history
         );
 
@@ -1745,14 +1619,16 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
 
         // Mock actions to simulate users who could gain access
         mockActions.searchUsers.mockResolvedValue({
-            data: {users: [{id: 'user1', username: 'user1'}, {id: 'user2', username: 'user2'}]},
+            data: {
+                users: [
+                    {id: 'user1', username: 'user1'},
+                    {id: 'user2', username: 'user2'},
+                ],
+            },
         });
         mockActions.getChannelMembers.mockResolvedValue({data: []}); // No current members
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...baseProps}/>,
-            stateWithMessages,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1792,7 +1668,10 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
 
         mockActions.searchUsers.mockResolvedValue({
             data: {
-                users: [{id: 'user1', username: 'user1'}, {id: 'user2', username: 'user2'}],
+                users: [
+                    {id: 'user1', username: 'user1'},
+                    {id: 'user2', username: 'user2'},
+                ],
                 total_count: 2,
             },
         });
@@ -1808,10 +1687,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             }),
         };
 
-        renderWithContext(
-            <ChannelSettingsAccessRulesTab {...publicChannelProps}/>,
-            initialState,
-        );
+        renderWithContext(<ChannelSettingsAccessRulesTab {...publicChannelProps} />, initialState);
 
         await waitFor(() => {
             expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1877,10 +1753,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             mockActions.searchUsers.mockResolvedValue({data: {users: []}});
             mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                stateWithMessages,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1928,17 +1801,19 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 // New expression (Engineering OR Sales) matches user1 AND user2
                 if (expression.includes('Sales')) {
                     return Promise.resolve({
-                        data: {users: [{id: 'user1', username: 'user1'}, {id: 'user2', username: 'user2'}]},
+                        data: {
+                            users: [
+                                {id: 'user1', username: 'user1'},
+                                {id: 'user2', username: 'user2'},
+                            ],
+                        },
                     });
                 }
                 return Promise.resolve({data: {users: []}});
             });
             mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                stateWithMessages,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -1979,7 +1854,12 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 // Old expression (Engineering only) matches user1 and user2
                 if (expression.includes('Engineering') && !expression.includes('Senior')) {
                     return Promise.resolve({
-                        data: {users: [{id: 'user1', username: 'user1'}, {id: 'user2', username: 'user2'}]},
+                        data: {
+                            users: [
+                                {id: 'user1', username: 'user1'},
+                                {id: 'user2', username: 'user2'},
+                            ],
+                        },
                     });
                 }
 
@@ -1993,10 +1873,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             });
             mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                stateWithMessages,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -2046,7 +1923,12 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 // New expression (Engineering OR Sales) matches user1 AND user2
                 if (expression.includes('Sales')) {
                     return Promise.resolve({
-                        data: {users: [{id: 'user1', username: 'user1'}, {id: 'user2', username: 'user2'}]},
+                        data: {
+                            users: [
+                                {id: 'user1', username: 'user1'},
+                                {id: 'user2', username: 'user2'},
+                            ],
+                        },
                     });
                 }
                 return Promise.resolve({data: {users: []}});
@@ -2055,10 +1937,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 data: [{user_id: 'user1'}], // user1 already a member
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                stateWithMessages,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -2109,10 +1988,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             });
             mockActions.getChannelMembers.mockResolvedValue({data: []});
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                stateWithMessages,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -2161,7 +2037,12 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 // Old expression (Engineering only) matches user1 and user2
                 if (expression.includes('Engineering') && !expression.includes('Senior')) {
                     return Promise.resolve({
-                        data: {users: [{id: 'user1', username: 'user1'}, {id: 'user2', username: 'user2'}]},
+                        data: {
+                            users: [
+                                {id: 'user1', username: 'user1'},
+                                {id: 'user2', username: 'user2'},
+                            ],
+                        },
                     });
                 }
 
@@ -2179,10 +2060,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 data: [{user_id: 'user1'}],
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                stateWithMessages,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, stateWithMessages);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -2237,10 +2115,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 data: [...mockUserAttributes, sessionField],
             });
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...baseProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -2266,10 +2141,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                 }),
             };
 
-            renderWithContext(
-                <ChannelSettingsAccessRulesTab {...openChannelProps}/>,
-                initialState,
-            );
+            renderWithContext(<ChannelSettingsAccessRulesTab {...openChannelProps} />, initialState);
 
             await waitFor(() => {
                 expect(screen.getByTestId('table-editor')).toBeInTheDocument();
@@ -2301,7 +2173,9 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
                     rules: [{actions: ['membership'], expression, metadata: {auto_add: 'never'}}],
                 },
             });
-            mockActions.getVisualAST.mockResolvedValue(parses ? {data: {conditions: []}} : {error: {message: 'OR (||) is only supported for multiselect membership checks'}});
+            mockActions.getVisualAST.mockResolvedValue(
+                parses ? {data: {conditions: []}} : {error: {message: 'OR (||) is only supported for multiselect membership checks'}},
+            );
         };
 
         const systemAdminState = {
@@ -2320,7 +2194,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         test('locks the tab when the parser rejects the saved rule and shows it read-only', async () => {
             mockLoadedRule(complexRule, false);
 
-            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps}/>, initialState);
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             expect(await screen.findByTestId('channel-access-rules-locked-rules')).toBeInTheDocument();
             expect(mockActions.getVisualAST).toHaveBeenCalledWith(complexRule);
@@ -2333,7 +2207,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         test('does not tell a system admin to contact a system admin', async () => {
             mockLoadedRule(complexRule, false);
 
-            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps}/>, systemAdminState);
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, systemAdminState);
 
             expect(await screen.findByRole('status')).toHaveTextContent("These rules use advanced logic and can't be edited here.");
             expect(screen.getByRole('status')).not.toHaveTextContent('Contact a System Admin');
@@ -2343,7 +2217,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
             mockLoadedRule('user.attributes.department == "Engineering"');
             mockActions.getVisualAST.mockRejectedValue(new Error('403 Forbidden'));
 
-            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps}/>, initialState);
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             expect(await screen.findByTestId('channel-access-rules-locked-rules')).toBeInTheDocument();
             expect(screen.queryByTestId('table-editor')).not.toBeInTheDocument();
@@ -2355,7 +2229,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         ])('keeps the table for %s when the parser accepts it', async (_, rule) => {
             mockLoadedRule(rule);
 
-            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps}/>, initialState);
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(MockedTableEditor.mock.calls.at(-1)?.[0].value).toBe(rule);
@@ -2366,11 +2240,14 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         test('shows neither the table nor the lock until the parser answers', async () => {
             mockLoadedRule('user.attributes.department == "Engineering"');
             let resolveParse: (value: unknown) => void = () => {};
-            mockActions.getVisualAST.mockImplementation(() => new Promise((resolve) => {
-                resolveParse = resolve;
-            }));
+            mockActions.getVisualAST.mockImplementation(
+                () =>
+                    new Promise((resolve) => {
+                        resolveParse = resolve;
+                    }),
+            );
 
-            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps}/>, initialState);
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => expect(mockActions.getVisualAST).toHaveBeenCalled());
             expect(screen.queryByTestId('table-editor')).not.toBeInTheDocument();
@@ -2390,7 +2267,7 @@ describe('components/channel_settings_modal/ChannelSettingsAccessRulesTab', () =
         test('a table parse error shows inline and never locks the tab', async () => {
             mockLoadedRule('user.attributes.department in ["Sales"]');
 
-            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps}/>, initialState);
+            renderWithContext(<ChannelSettingsAccessRulesTab {...baseProps} />, initialState);
 
             await waitFor(() => {
                 expect(MockedTableEditor.mock.calls.at(-1)?.[0].value).toBe('user.attributes.department in ["Sales"]');

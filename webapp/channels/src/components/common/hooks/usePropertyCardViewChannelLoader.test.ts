@@ -12,34 +12,27 @@ describe('usePropertyCardViewChannelLoader', () => {
 
     describe('with store channel loading', () => {
         test('should return the channel from store when available and no getChannel provided', () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader('channel1'),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePropertyCardViewChannelLoader('channel1'), {
+                entities: {
+                    channels: {
                         channels: {
-                            channels: {
-                                channel1,
-                            },
+                            channel1,
                         },
                     },
                 },
-            );
+            });
 
             expect(result.current).toBe(channel1);
         });
 
         test('should return undefined when channel not in store and no getChannel provided', () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader('channel1'),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewChannelLoader('channel1'));
 
             expect(result.current).toBe(undefined);
         });
 
         test('should return undefined when no channelId provided', () => {
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader(),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewChannelLoader());
 
             expect(result.current).toBe(undefined);
         });
@@ -49,9 +42,7 @@ describe('usePropertyCardViewChannelLoader', () => {
         test('should use getChannel when provided and channel not in store', async () => {
             const getChannelMock = jest.fn().mockResolvedValue(channel1);
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader('channel1', getChannelMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewChannelLoader('channel1', getChannelMock));
 
             expect(result.current).toBe(undefined);
             expect(getChannelMock).toHaveBeenCalledWith('channel1');
@@ -65,18 +56,15 @@ describe('usePropertyCardViewChannelLoader', () => {
             const mockedChannel1 = TestHelper.getChannelMock({id: 'channel1', display_name: 'Mocked Channel'});
             const getChannelMock = jest.fn().mockResolvedValue(mockedChannel1);
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader('channel1', getChannelMock),
-                {
-                    entities: {
+            const {result} = renderHookWithContext(() => usePropertyCardViewChannelLoader('channel1', getChannelMock), {
+                entities: {
+                    channels: {
                         channels: {
-                            channels: {
-                                channel1,
-                            },
+                            channel1,
                         },
                     },
                 },
-            );
+            });
 
             await waitFor(() => {
                 expect(result.current).toBe(mockedChannel1);
@@ -89,17 +77,12 @@ describe('usePropertyCardViewChannelLoader', () => {
             const getChannelMock = jest.fn().mockRejectedValue(new Error('Network error'));
             const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader('channel1', getChannelMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewChannelLoader('channel1', getChannelMock));
 
             expect(result.current).toBe(undefined);
 
             await waitFor(() => {
-                expect(consoleSpy).toHaveBeenCalledWith(
-                    'Error occurred while fetching channel for post preview property renderer',
-                    expect.any(Error),
-                );
+                expect(consoleSpy).toHaveBeenCalledWith('Error occurred while fetching channel for post preview property renderer', expect.any(Error));
             });
 
             expect(result.current).toBe(undefined);
@@ -109,9 +92,7 @@ describe('usePropertyCardViewChannelLoader', () => {
         test('should only call getChannel once per channelId', async () => {
             const getChannelMock = jest.fn().mockResolvedValue(channel1);
 
-            const {result, rerender} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader('channel1', getChannelMock),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePropertyCardViewChannelLoader('channel1', getChannelMock));
 
             expect(getChannelMock).toHaveBeenCalledTimes(1);
 
@@ -128,14 +109,10 @@ describe('usePropertyCardViewChannelLoader', () => {
         });
 
         test('should call getChannel again when channelId changes', async () => {
-            const getChannelMock = jest.fn().
-                mockResolvedValueOnce(channel1).
-                mockResolvedValueOnce(channel2);
+            const getChannelMock = jest.fn().mockResolvedValueOnce(channel1).mockResolvedValueOnce(channel2);
 
             let channelId = 'channel1';
-            const {result, rerender} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader(channelId, getChannelMock),
-            );
+            const {result, rerender} = renderHookWithContext(() => usePropertyCardViewChannelLoader(channelId, getChannelMock));
 
             expect(getChannelMock).toHaveBeenCalledWith('channel1');
 
@@ -159,9 +136,7 @@ describe('usePropertyCardViewChannelLoader', () => {
         test('should not call getChannel when channelId is empty', () => {
             const getChannelMock = jest.fn();
 
-            const {result} = renderHookWithContext(
-                () => usePropertyCardViewChannelLoader('', getChannelMock),
-            );
+            const {result} = renderHookWithContext(() => usePropertyCardViewChannelLoader('', getChannelMock));
 
             expect(result.current).toBe(undefined);
             expect(getChannelMock).not.toHaveBeenCalled();

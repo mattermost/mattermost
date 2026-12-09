@@ -10,10 +10,7 @@ import {getPreferenceKey} from 'mattermost-redux/utils/preference_utils';
 import {render, renderWithContext} from 'tests/react_testing_utils';
 import {Preferences} from 'utils/constants';
 
-import {
-    OPEN_GRAPH_MAX_IMAGE_WIDTH,
-    OPEN_GRAPH_THUMBNAIL_SIZE,
-} from './constants';
+import {OPEN_GRAPH_MAX_IMAGE_WIDTH, OPEN_GRAPH_THUMBNAIL_SIZE} from './constants';
 import {getBestImage, getIsLargeImage, getScaledImageDimensions, PostAttachmentOpenGraphImage, PostAttachmentOpenGraphBody} from './post_attachment_opengraph';
 
 import PostAttachmentOpenGraph from './index';
@@ -25,12 +22,15 @@ const preferenceKeys = {
 
 const openGraphData = {
     description: 'Mattermost is a secure, open source platform for communication, collaboration, and workflow orchestration across tools and teams.',
-    images: [{
-        height: 1256,
-        secure_url: 'http://localhost:8065/api/v4/image?url=http%3A%2F%2Fmattermo…t.com%2Fwp-content%2Fuploads%2F2021%2F09%2FHomepage%402x.png',
-        type: 'image/png',
-        url: '',
-        width: 2400}],
+    images: [
+        {
+            height: 1256,
+            secure_url: 'http://localhost:8065/api/v4/image?url=http%3A%2F%2Fmattermo…t.com%2Fwp-content%2Fuploads%2F2021%2F09%2FHomepage%402x.png',
+            type: 'image/png',
+            url: '',
+            width: 2400,
+        },
+    ],
     site_name: 'Mattermost.com',
     title: 'Mattermost | Open Source Collaboration for Developers',
     type: 'website',
@@ -101,61 +101,52 @@ describe('PostAttachmentOpenGraph', () => {
     };
 
     test('should render nothing without any data', () => {
-        const {container} = renderWithContext(
-            <PostAttachmentOpenGraph {...baseProps}/>,
-            {
-                ...initialState,
-                entities: {
-                    ...initialState.entities,
-                    posts: {
-                        ...initialState.entities.posts,
-                        openGraph: {},
-                    },
+        const {container} = renderWithContext(<PostAttachmentOpenGraph {...baseProps} />, {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                posts: {
+                    ...initialState.entities.posts,
+                    openGraph: {},
                 },
             },
-        );
+        });
 
         expect(container).toBeEmptyDOMElement();
     });
 
     test('should render nothing when link previews are disabled on the server', () => {
-        const {container} = renderWithContext(
-            <PostAttachmentOpenGraph {...baseProps}/>,
-            {
-                ...initialState,
-                entities: {
-                    ...initialState.entities,
-                    general: {
-                        ...initialState.entities.general,
-                        config: {
-                            ...initialState.entities.general.config,
-                            EnableLinkPreviews: 'false',
-                        },
+        const {container} = renderWithContext(<PostAttachmentOpenGraph {...baseProps} />, {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                general: {
+                    ...initialState.entities.general,
+                    config: {
+                        ...initialState.entities.general.config,
+                        EnableLinkPreviews: 'false',
                     },
                 },
             },
-        );
+        });
 
         expect(container).toBeEmptyDOMElement();
     });
 
     test('should render nothing when link previews are disabled by the user', () => {
-        const {container} = renderWithContext(
-            <PostAttachmentOpenGraph {...baseProps}/>,
-            {
-                ...initialState,
-                entities: {
-                    ...initialState.entities,
-                    preferences: {
-                        ...initialState.entities.preferences,
-                        myPreferences: {
-                            ...initialState.entities.preferences.myPreferences,
-                            [preferenceKeys.LINK_PREVIEW_DISPLAY]: {value: 'false'},
-                        },
+        const {container} = renderWithContext(<PostAttachmentOpenGraph {...baseProps} />, {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                preferences: {
+                    ...initialState.entities.preferences,
+                    myPreferences: {
+                        ...initialState.entities.preferences.myPreferences,
+                        [preferenceKeys.LINK_PREVIEW_DISPLAY]: {value: 'false'},
                     },
                 },
             },
-        );
+        });
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -175,7 +166,7 @@ describe('PostAttachmentOpenGraphBody', () => {
             title: '',
         };
 
-        const {container} = render(<PostAttachmentOpenGraphBody {...props}/>);
+        const {container} = render(<PostAttachmentOpenGraphBody {...props} />);
 
         expect(container).toBeEmptyDOMElement();
     });
@@ -186,7 +177,7 @@ describe('PostAttachmentOpenGraphBody', () => {
             isInPermalink: true,
         };
 
-        const {container} = render(<PostAttachmentOpenGraphBody {...props}/>);
+        const {container} = render(<PostAttachmentOpenGraphBody {...props} />);
 
         expect(container.querySelector('.isInPermalink')).toBeInTheDocument();
         expect(container.querySelector('.sitename')).not.toBeInTheDocument();
@@ -198,7 +189,7 @@ describe('PostAttachmentOpenGraphBody', () => {
             sitename: '',
         };
 
-        const {container} = render(<PostAttachmentOpenGraphBody {...props}/>);
+        const {container} = render(<PostAttachmentOpenGraphBody {...props} />);
 
         expect(container.querySelector('.sitename')).not.toBeInTheDocument();
         expect(container.querySelector('.title')).toBeInTheDocument();
@@ -211,7 +202,7 @@ describe('PostAttachmentOpenGraphBody', () => {
             description: '',
         };
 
-        const {container} = render(<PostAttachmentOpenGraphBody {...props}/>);
+        const {container} = render(<PostAttachmentOpenGraphBody {...props} />);
 
         expect(container.querySelector('.sitename')).toBeInTheDocument();
         expect(container.querySelector('.title')).toBeInTheDocument();
@@ -225,7 +216,7 @@ describe('PostAttachmentOpenGraphBody', () => {
             description: '',
         };
 
-        const {container} = render(<PostAttachmentOpenGraphBody {...props}/>);
+        const {container} = render(<PostAttachmentOpenGraphBody {...props} />);
 
         expect(container.querySelector('.sitename')).not.toBeInTheDocument();
         expect(container.querySelector('.title')).toBeInTheDocument();
@@ -243,10 +234,7 @@ describe('PostAttachmentOpenGraphImage', () => {
     };
 
     test('should render a large image with toggle', () => {
-        const {container} = renderWithContext(
-            <PostAttachmentOpenGraphImage {...baseProps}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<PostAttachmentOpenGraphImage {...baseProps} />, initialState);
 
         expect(container.querySelector('.PostAttachmentOpenGraph__image')).toBeInTheDocument();
         expect(container.querySelector('.PostAttachmentOpenGraph__image.large')).toBeInTheDocument();
@@ -263,10 +251,7 @@ describe('PostAttachmentOpenGraphImage', () => {
             },
         };
 
-        const {container} = renderWithContext(
-            <PostAttachmentOpenGraphImage {...props}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<PostAttachmentOpenGraphImage {...props} />, initialState);
 
         expect(container.querySelector('.PostAttachmentOpenGraph__image')).toBeInTheDocument();
         expect(container.querySelector('.PostAttachmentOpenGraph__image.large')).not.toBeInTheDocument();
@@ -283,10 +268,7 @@ describe('PostAttachmentOpenGraphImage', () => {
             },
         };
 
-        const {container} = renderWithContext(
-            <PostAttachmentOpenGraphImage {...props}/>,
-            initialState,
-        );
+        const {container} = renderWithContext(<PostAttachmentOpenGraphImage {...props} />, initialState);
 
         const placeholder = container.querySelector<HTMLImageElement>('.PostAttachmentOpenGraph__image:not(.large) .image-loading__placeholder');
         expect(placeholder).toBeInTheDocument();
@@ -310,9 +292,7 @@ describe('PostAttachmentOpenGraphBody', () => {
                 isInPermalink: true,
             };
 
-            const {container} = render(
-                <PostAttachmentOpenGraphBody {...props}/>,
-            );
+            const {container} = render(<PostAttachmentOpenGraphBody {...props} />);
 
             expect(container.querySelector('.isInPermalink')).toBeInTheDocument();
         });
@@ -342,10 +322,12 @@ describe('Helpers', () => {
 
         test('should return secure_url if specified', () => {
             const openGraphData = {
-                images: [{
-                    secure_url: 'https://example.com/image.png',
-                    url: 'http://example.com/image.png',
-                }],
+                images: [
+                    {
+                        secure_url: 'https://example.com/image.png',
+                        url: 'http://example.com/image.png',
+                    },
+                ],
             };
 
             const imageData = getBestImage(openGraphData);
@@ -356,10 +338,12 @@ describe('Helpers', () => {
 
         test('should handle undefined metadata', () => {
             const openGraphData = {
-                images: [{
-                    secure_url: 'https://example.com/image.png',
-                    url: 'http://example.com/image.png',
-                }],
+                images: [
+                    {
+                        secure_url: 'https://example.com/image.png',
+                        url: 'http://example.com/image.png',
+                    },
+                ],
             };
 
             const imagesMetadata = {};
@@ -372,10 +356,12 @@ describe('Helpers', () => {
 
         test('should return url if secure_url is not specified', () => {
             const openGraphData = {
-                images: [{
-                    secure_url: '',
-                    url: 'http://example.com/image.png',
-                }],
+                images: [
+                    {
+                        secure_url: '',
+                        url: 'http://example.com/image.png',
+                    },
+                ],
             };
 
             const imageData = getBestImage(openGraphData);
@@ -386,11 +372,14 @@ describe('Helpers', () => {
 
         test('should pick the first image if no dimensions are specified', () => {
             const openGraphData = {
-                images: [{
-                    url: 'http://example.com/image.png',
-                }, {
-                    url: 'http://example.com/image2.png',
-                }],
+                images: [
+                    {
+                        url: 'http://example.com/image.png',
+                    },
+                    {
+                        url: 'http://example.com/image2.png',
+                    },
+                ],
             };
 
             const imageData = getBestImage(openGraphData);
@@ -401,15 +390,18 @@ describe('Helpers', () => {
 
         test('should prefer images with dimensions closer to 80 by 80', () => {
             const openGraphData = {
-                images: [{
-                    url: 'http://example.com/image.png',
-                    height: 100,
-                    width: 100,
-                }, {
-                    url: 'http://example.com/image2.png',
-                    height: 1000,
-                    width: 1000,
-                }],
+                images: [
+                    {
+                        url: 'http://example.com/image.png',
+                        height: 100,
+                        width: 100,
+                    },
+                    {
+                        url: 'http://example.com/image2.png',
+                        height: 1000,
+                        width: 1000,
+                    },
+                ],
             };
 
             const imageData = getBestImage(openGraphData);
@@ -420,11 +412,14 @@ describe('Helpers', () => {
 
         test('should use dimensions from post metadata if necessary', () => {
             const openGraphData = {
-                images: [{
-                    url: 'http://example.com/image.png',
-                }, {
-                    url: 'http://example.com/image2.png',
-                }],
+                images: [
+                    {
+                        url: 'http://example.com/image.png',
+                    },
+                    {
+                        url: 'http://example.com/image2.png',
+                    },
+                ],
             };
             const imagesMetadata = {
                 'http://example.com/image.png': {
@@ -450,80 +445,109 @@ describe('Helpers', () => {
 
     describe('isLargeImage', () => {
         test('should be a large image', () => {
-            expect(getIsLargeImage({
-                format: 'png',
-                frameCount: 0,
-                height: 180,
-                width: 400,
-            })).toBe(true);
+            expect(
+                getIsLargeImage({
+                    format: 'png',
+                    frameCount: 0,
+                    height: 180,
+                    width: 400,
+                }),
+            ).toBe(true);
         });
 
         test('should not be a large image', () => {
-            expect(getIsLargeImage({
-                format: 'png',
-                frameCount: 0,
-                height: 100,
-                width: 100,
-            })).toBe(false);
+            expect(
+                getIsLargeImage({
+                    format: 'png',
+                    frameCount: 0,
+                    height: 100,
+                    width: 100,
+                }),
+            ).toBe(false);
         });
     });
 
     describe('getScaledImageDimensions', () => {
         test('should scale large images to fit within open graph max dimensions', () => {
-            expect(getScaledImageDimensions({
-                format: 'png',
-                frameCount: 0,
-                height: 1256,
-                width: 2400,
-            }, true)).toEqual({
+            expect(
+                getScaledImageDimensions(
+                    {
+                        format: 'png',
+                        frameCount: 0,
+                        height: 1256,
+                        width: 2400,
+                    },
+                    true,
+                ),
+            ).toEqual({
                 height: 1256 * (OPEN_GRAPH_MAX_IMAGE_WIDTH / 2400),
                 width: OPEN_GRAPH_MAX_IMAGE_WIDTH,
             });
         });
 
         test('should scale small images to fit within the thumbnail box', () => {
-            expect(getScaledImageDimensions({
-                format: 'png',
-                frameCount: 0,
-                height: 100,
-                width: 100,
-            }, false)).toEqual({
+            expect(
+                getScaledImageDimensions(
+                    {
+                        format: 'png',
+                        frameCount: 0,
+                        height: 100,
+                        width: 100,
+                    },
+                    false,
+                ),
+            ).toEqual({
                 height: OPEN_GRAPH_THUMBNAIL_SIZE,
                 width: OPEN_GRAPH_THUMBNAIL_SIZE,
             });
         });
 
         test('should scale tall images to fit within the thumbnail box', () => {
-            expect(getScaledImageDimensions({
-                format: 'png',
-                frameCount: 0,
-                height: 1200,
-                width: 600,
-            }, false)).toEqual({
+            expect(
+                getScaledImageDimensions(
+                    {
+                        format: 'png',
+                        frameCount: 0,
+                        height: 1200,
+                        width: 600,
+                    },
+                    false,
+                ),
+            ).toEqual({
                 height: OPEN_GRAPH_THUMBNAIL_SIZE,
                 width: OPEN_GRAPH_THUMBNAIL_SIZE / 2,
             });
         });
 
         test('should not upscale images smaller than the thumbnail box', () => {
-            expect(getScaledImageDimensions({
-                format: 'png',
-                frameCount: 0,
-                height: 30,
-                width: 60,
-            }, false)).toEqual({
+            expect(
+                getScaledImageDimensions(
+                    {
+                        format: 'png',
+                        frameCount: 0,
+                        height: 30,
+                        width: 60,
+                    },
+                    false,
+                ),
+            ).toEqual({
                 height: 30,
                 width: 60,
             });
         });
 
         test('should return empty dimensions when metadata is invalid', () => {
-            expect(getScaledImageDimensions({
-                format: 'png',
-                frameCount: 0,
-                height: -1,
-                width: -1,
-            }, true)).toEqual({});
+            expect(
+                getScaledImageDimensions(
+                    {
+                        format: 'png',
+                        frameCount: 0,
+                        height: -1,
+                        width: -1,
+                    },
+                    true,
+                ),
+            ).toEqual({});
         });
     });
 });

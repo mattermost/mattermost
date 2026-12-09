@@ -11,7 +11,16 @@ import {getCurrentChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentTeam} from 'mattermost-redux/selectors/entities/teams';
 
 import {loadPostAttributeFields} from 'actions/post_attributes';
-import {setRhsExpanded, showChannelInfo, showPinnedPosts, showChannelFiles, openRHSSearch, closeRightHandSide, openAtPrevious, updateSearchTerms} from 'actions/views/rhs';
+import {
+    setRhsExpanded,
+    showChannelInfo,
+    showPinnedPosts,
+    showChannelFiles,
+    openRHSSearch,
+    closeRightHandSide,
+    openAtPrevious,
+    updateSearchTerms,
+} from 'actions/views/rhs';
 import {selectCurrentProductId} from 'selectors/products';
 import {
     getIsRhsExpanded,
@@ -69,17 +78,20 @@ function mapStateToProps(state: GlobalState, props: RouteComponentProps) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            setRhsExpanded,
-            showPinnedPosts,
-            openRHSSearch,
-            closeRightHandSide,
-            openAtPrevious,
-            updateSearchTerms,
-            showChannelFiles,
-            showChannelInfo,
-            loadPostAttributeFields,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                setRhsExpanded,
+                showPinnedPosts,
+                openRHSSearch,
+                closeRightHandSide,
+                openAtPrevious,
+                updateSearchTerms,
+                showChannelFiles,
+                showChannelInfo,
+                loadPostAttributeFields,
+            },
+            dispatch,
+        ),
     };
 }
 

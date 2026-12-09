@@ -126,10 +126,7 @@ describe('components/channel_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_1'}/>,
-            nonEnterpriseLicenseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_1'} />, nonEnterpriseLicenseState);
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
 
@@ -147,10 +144,7 @@ describe('components/channel_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_1'}/>,
-            nonEnterpriseLicenseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_1'} />, nonEnterpriseLicenseState);
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
 
@@ -163,18 +157,12 @@ describe('components/channel_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_1'}/>,
-            noLicenseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_1'} />, noLicenseState);
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
 
     test('should not render when banner is disabled', () => {
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_2'}/>,
-            baseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_2'} />, baseState);
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
 
@@ -188,10 +176,7 @@ describe('components/channel_banner', () => {
         });
 
         try {
-            renderWithContext(
-                <ChannelBanner channelId='channel_id_1'/>,
-                baseState,
-            );
+            renderWithContext(<ChannelBanner channelId='channel_id_1' />, baseState);
             expect(screen.getByTestId('channel_banner_text')).toHaveTextContent('{{missing}}');
         } finally {
             classificationHook.mockRestore();
@@ -199,10 +184,7 @@ describe('components/channel_banner', () => {
     });
 
     test('should not render when channel has no banner', () => {
-        renderWithContext(
-            <ChannelBanner channelId={'non-existent-channel-id'}/>,
-            baseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'non-existent-channel-id'} />, baseState);
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
 
@@ -214,7 +196,6 @@ describe('components/channel_banner', () => {
             header: 'This is the channel header',
             name: 'test-channel',
             banner_info: {
-
                 // incomplete channel banner info
                 enabled: true,
             },
@@ -234,10 +215,7 @@ describe('components/channel_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_1'}/>,
-            incompleteBannerInfoState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_1'} />, incompleteBannerInfoState);
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
 
@@ -269,18 +247,12 @@ describe('components/channel_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_1'}/>,
-            emptyTextState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_1'} />, emptyTextState);
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
 
     test('should render banner with correct text and styling', () => {
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_1'}/>,
-            baseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_1'} />, baseState);
 
         const bannerContainer = screen.getByTestId('channel_banner_container');
         expect(bannerContainer).toBeInTheDocument();
@@ -292,10 +264,7 @@ describe('components/channel_banner', () => {
     });
 
     test('should render markdown in banner text', () => {
-        renderWithContext(
-            <ChannelBanner channelId={'channel_id_3'}/>,
-            baseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'channel_id_3'} />, baseState);
 
         const bannerContainer = screen.getByTestId('channel_banner_container');
         expect(bannerContainer).toBeInTheDocument();
@@ -311,10 +280,7 @@ describe('components/channel_banner', () => {
     });
 
     test('should render for private channels', () => {
-        renderWithContext(
-            <ChannelBanner channelId={'private_channel_id'}/>,
-            baseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'private_channel_id'} />, baseState);
 
         const bannerContainer = screen.getByTestId('channel_banner_container');
         expect(bannerContainer).toBeInTheDocument();
@@ -326,10 +292,7 @@ describe('components/channel_banner', () => {
     });
 
     test('should not render for DM channels', () => {
-        renderWithContext(
-            <ChannelBanner channelId={'dm_channel_id'}/>,
-            baseState,
-        );
+        renderWithContext(<ChannelBanner channelId={'dm_channel_id'} />, baseState);
 
         expect(screen.queryByTestId('channel_banner_container')).not.toBeInTheDocument();
     });
@@ -363,10 +326,7 @@ describe('components/channel_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelBanner channelId={'light_bg_channel'}/>,
-            stateWithLightBgChannel,
-        );
+        renderWithContext(<ChannelBanner channelId={'light_bg_channel'} />, stateWithLightBgChannel);
 
         // This test might be flaky depending on how getContrastingSimpleColor is implemented
         // We're expecting dark text on light background
@@ -405,10 +365,7 @@ describe('components/channel_banner', () => {
             },
         };
 
-        renderWithContext(
-            <ChannelBanner channelId={'light_bg_channel'}/>,
-            stateWithLightBgChannel,
-        );
+        renderWithContext(<ChannelBanner channelId={'light_bg_channel'} />, stateWithLightBgChannel);
 
         // This test might be flaky depending on how getContrastingSimpleColor is implemented
         // We're expecting dark text on light background

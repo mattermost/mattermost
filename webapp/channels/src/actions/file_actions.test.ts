@@ -43,17 +43,19 @@ describe('actions/file_actions', () => {
 
         function startUpload(onError: jest.Mock) {
             const store = testConfigureStore();
-            store.dispatch(uploadFile({
-                file: new File(['data'], 'secret.tdf'),
-                name: 'secret.tdf',
-                type: 'application/octet-stream',
-                rootId: 'root1',
-                channelId: 'channel1',
-                clientId: 'client1',
-                onProgress: jest.fn(),
-                onSuccess: jest.fn(),
-                onError,
-            }));
+            store.dispatch(
+                uploadFile({
+                    file: new File(['data'], 'secret.tdf'),
+                    name: 'secret.tdf',
+                    type: 'application/octet-stream',
+                    rootId: 'root1',
+                    channelId: 'channel1',
+                    clientId: 'client1',
+                    onProgress: jest.fn(),
+                    onSuccess: jest.fn(),
+                    onError,
+                }),
+            );
         }
 
         test('suppresses the inline error on plugin rejection by passing an empty message', () => {

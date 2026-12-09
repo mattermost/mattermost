@@ -33,13 +33,10 @@ const RhsPlugin = ({showPluggable, pluggableId, title, pluginId, showPopout = tr
     const newWindowHandler = useCallback(() => {
         if (pluginId && currentTeam && currentChannel) {
             popoutRhsPlugin(
-                intl.formatMessage(
-                    RHS_PLUGIN_TITLE,
-                    {
-                        pluginDisplayName: pluginDisplayName ?? pluginId,
-                        serverName: '{serverName}',
-                    },
-                ),
+                intl.formatMessage(RHS_PLUGIN_TITLE, {
+                    pluginDisplayName: pluginDisplayName ?? pluginId,
+                    serverName: '{serverName}',
+                }),
                 pluginId,
                 currentTeam.name,
                 currentChannel.name,
@@ -52,16 +49,13 @@ const RhsPlugin = ({showPluggable, pluggableId, title, pluginId, showPopout = tr
             id='rhsContainer'
             className='sidebar-right__body'
         >
-            <SearchResultsHeader newWindowHandler={showPopout ? newWindowHandler : undefined}>
-                {title}
-            </SearchResultsHeader>
-            {
-                showPluggable &&
+            <SearchResultsHeader newWindowHandler={showPopout ? newWindowHandler : undefined}>{title}</SearchResultsHeader>
+            {showPluggable && (
                 <Pluggable
                     pluggableName='RightHandSidebarComponent'
                     pluggableId={pluggableId}
                 />
-            }
+            )}
         </div>
     );
 };

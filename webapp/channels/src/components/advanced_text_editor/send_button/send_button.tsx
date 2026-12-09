@@ -35,22 +35,21 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
     const {formatMessage} = useIntl();
     const isScheduledPostEnabled = useSelector(isScheduledPostsEnabled) && !agentMode;
 
-    const sendMessage = useCallback((e: React.FormEvent, schedulingInfo?: SchedulingInfo) => {
-        e?.stopPropagation();
-        e?.preventDefault();
-        handleSubmit(schedulingInfo);
-    }, [handleSubmit]);
+    const sendMessage = useCallback(
+        (e: React.FormEvent, schedulingInfo?: SchedulingInfo) => {
+            e?.stopPropagation();
+            e?.preventDefault();
+            handleSubmit(schedulingInfo);
+        },
+        [handleSubmit],
+    );
 
     const sendOnCtrlEnter = useSelector(isSendOnCtrlEnter);
 
     const sendNowKeyboardShortcutDescriptor = useMemo<ShortcutDefinition>(() => {
         const shortcutDefinition: ShortcutDefinition = {
-            default: [
-                ShortcutKeys.enter,
-            ],
-            mac: [
-                ShortcutKeys.enter,
-            ],
+            default: [ShortcutKeys.enter],
+            mac: [ShortcutKeys.enter],
         };
 
         if (sendOnCtrlEnter) {
@@ -93,8 +92,7 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
                 </button>
             </WithTooltip>
 
-            {
-                isScheduledPostEnabled &&
+            {isScheduledPostEnabled && (
                 <SendPostOptions
                     disabled={disabled}
                     onSelect={handleSubmit}
@@ -102,7 +100,7 @@ const SendButton = ({disabled, handleSubmit, channelId, repeatDisabledReason, sc
                     repeatDisabledReason={repeatDisabledReason}
                     blockedReason={schedulingBlockedReason}
                 />
-            }
+            )}
         </div>
     );
 };

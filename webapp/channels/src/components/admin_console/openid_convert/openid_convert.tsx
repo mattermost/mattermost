@@ -27,11 +27,7 @@ type Props = BaseProps & {
     };
 };
 
-const OpenIdConvert = ({
-    disabled,
-    actions,
-    config,
-}: Props) => {
+const OpenIdConvert = ({disabled, actions, config}: Props) => {
     const [serverError, setServerError] = useState<string | undefined>(undefined);
 
     const upgradeConfig = async (e: React.MouseEvent) => {
@@ -40,7 +36,8 @@ const OpenIdConvert = ({
         const newConfig = JSON.parse(JSON.stringify(config));
 
         if (newConfig.Office365Settings.DirectoryId) {
-            newConfig.Office365Settings.DiscoveryEndpoint = 'https://login.microsoftonline.com/' + newConfig.Office365Settings.DirectoryId + '/v2.0/.well-known/openid-configuration';
+            newConfig.Office365Settings.DiscoveryEndpoint =
+                'https://login.microsoftonline.com/' + newConfig.Office365Settings.DirectoryId + '/v2.0/.well-known/openid-configuration';
         }
         newConfig.GoogleSettings.DiscoveryEndpoint = 'https://accounts.google.com/.well-known/openid-configuration';
 
@@ -112,7 +109,7 @@ const OpenIdConvert = ({
                         className='error-message'
                         data-testid='errorMessage'
                     >
-                        <FormError error={serverError}/>
+                        <FormError error={serverError} />
                     </div>
                 </div>
             </div>

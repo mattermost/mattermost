@@ -17,7 +17,6 @@ import type {GlobalState} from 'types/store';
 const DEBOUNCE_DELAY_MS = 500;
 
 type Options = {
-
     /** Fetch once on mount, for pages that don't load the statuses themselves. */
     fetchOnMount?: boolean;
 };
@@ -35,11 +34,14 @@ export default function usePluginStatusesSync({fetchOnMount = false}: Options = 
         dispatch(getPluginStatuses());
     }, DEBOUNCE_DELAY_MS);
 
-    const handleWebSocketMessage = useCallback((msg: WebSocketMessage) => {
-        if (msg.event === WebSocketEvents.PluginStatusesChanged) {
-            debouncedRefetch();
-        }
-    }, [debouncedRefetch]);
+    const handleWebSocketMessage = useCallback(
+        (msg: WebSocketMessage) => {
+            if (msg.event === WebSocketEvents.PluginStatusesChanged) {
+                debouncedRefetch();
+            }
+        },
+        [debouncedRefetch],
+    );
 
     useWebSocket({handler: handleWebSocketMessage});
 

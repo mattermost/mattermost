@@ -24,10 +24,11 @@ import {isKeyPressed} from 'utils/keyboard';
 import type {GlobalState} from 'types/store';
 
 import {DangerText} from './controls';
-import './user_properties_values.scss';
 import {useAttributeLinkModal} from './user_properties_dot_menu';
 import UserPropertyRankValues from './user_properties_rank_values';
 import {isLinkedField} from './user_properties_utils';
+
+import './user_properties_values.scss';
 
 type Props = {
     field: UserPropertyField;
@@ -38,11 +39,7 @@ type Props = {
 type Option = {label: string; id: string; value: string};
 type SelectProps = CreatableProps<Option, true, GroupBase<Option>>;
 
-const UserPropertyValues = ({
-    field,
-    updateField,
-    autoFocus,
-}: Props) => {
+const UserPropertyValues = ({field, updateField, autoFocus}: Props) => {
     const {formatMessage} = useIntl();
     const pluginDisplayName = useSelector((state: GlobalState) => getPluginDisplayName(state, field.attrs?.source_plugin_id));
     const pluginsById = useSelector((state: GlobalState) => state.plugins?.plugins ?? {});
@@ -59,7 +56,7 @@ const UserPropertyValues = ({
             name: name.trim(),
         };
 
-        updateField({...field, attrs: {...field.attrs, options: [...field.attrs.options ?? [], option]}});
+        updateField({...field, attrs: {...field.attrs, options: [...(field.attrs.options ?? []), option]}});
     };
 
     const setFieldOptions = (options: PropertyFieldOption[]) => {
@@ -77,10 +74,10 @@ const UserPropertyValues = ({
         }
 
         switch (event.key) {
-        case 'Enter':
-        case 'Tab':
-            processQuery(query);
-            event.preventDefault();
+            case 'Enter':
+            case 'Tab':
+                processQuery(query);
+                event.preventDefault();
         }
     };
 
@@ -110,7 +107,7 @@ const UserPropertyValues = ({
     let syncedBadge: React.ReactNode = null;
     if (hasLdapSaml || hasOwners) {
         const ownerPills = owners.map((owner, idx) => {
-            const provenance = owner.type === 'plugin' ? (pluginsById[owner.id]?.name || owner.id) : owner.id;
+            const provenance = owner.type === 'plugin' ? pluginsById[owner.id]?.name || owner.id : owner.id;
             const key = `${field.name}-owner-${owner.type}-${owner.id}-${idx}`;
 
             let content: React.ReactNode;
@@ -142,16 +139,19 @@ const UserPropertyValues = ({
         // The dot menu already disables the same action when linked; render the
         // chip as plain text here so this cell doesn't offer it either.
         const editable = !isLinkedField(field);
-        const editProps = (onEdit: () => void) => (editable ? {
-            onClick: onEdit,
-            onKeyDown: (e: React.KeyboardEvent) => {
-                if (isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) {
-                    onEdit();
-                }
-            },
-            role: 'button',
-            tabIndex: 0,
-        } : {});
+        const editProps = (onEdit: () => void) =>
+            editable
+                ? {
+                      onClick: onEdit,
+                      onKeyDown: (e: React.KeyboardEvent) => {
+                          if (isKeyPressed(e, Constants.KeyCodes.ENTER) || isKeyPressed(e, Constants.KeyCodes.SPACE)) {
+                              onEdit();
+                          }
+                      },
+                      role: 'button',
+                      tabIndex: 0,
+                  }
+                : {};
 
         const syncedProperties = [
             field.attrs.ldap && (
@@ -187,11 +187,11 @@ const UserPropertyValues = ({
 
         syncedBadge = (
             <span className='user-property-field-values__sync'>
-                <SyncIcon size={18}/>
+                <SyncIcon size={18} />
                 <FormattedMessage
                     id='admin.system_properties.user_properties.table.values.synced_with'
                     defaultMessage='Synced with: {syncedProperties}'
-                    values={{syncedProperties: <FormattedList value={syncedProperties}/>}}
+                    values={{syncedProperties: <FormattedList value={syncedProperties} />}}
                 />
             </span>
         );
@@ -200,18 +200,14 @@ const UserPropertyValues = ({
     // LDAP/SAML always badge-only. Owner-managed text (and other non-option
     // types) also stay badge-only — there are no options to edit.
     if (hasLdapSaml || (hasOwners && !optionsEditable)) {
-        return (
-            <span className='user-property-field-values'>
-                {syncedBadge}
-            </span>
-        );
+        return <span className='user-property-field-values'>{syncedBadge}</span>;
     }
 
     if (isProtected) {
         return (
             <>
                 <span className='user-property-field-values'>
-                    <PowerPlugOutlineIcon size={18}/>
+                    <PowerPlugOutlineIcon size={18} />
                     {isOrphaned ? (
                         <FormattedMessage
                             id='admin.system_properties.user_properties.table.values.plugin_removed'
@@ -240,11 +236,7 @@ const UserPropertyValues = ({
     const isGraph = field.type === 'graph';
 
     if (!valueRefersToOptions(field)) {
-        return (
-            <span className='user-property-field-values'>
-                {'-'}
-            </span>
-        );
+        return <span className='user-property-field-values'>{'-'}</span>;
     }
 
     if (isGraph && field.attrs?.options_omitted) {
@@ -264,9 +256,7 @@ const UserPropertyValues = ({
             return (
                 <div className='user-property-field-values user-property-field-values--with-owners'>
                     {syncedBadge}
-                    <div className='user-property-field-values__options'>
-                        {omittedCount}
-                    </div>
+                    <div className='user-property-field-values__options'>{omittedCount}</div>
                 </div>
             );
         }
@@ -279,51 +269,53 @@ const UserPropertyValues = ({
 
     // Ranked fields render numbered chips with a per-chip rank/label/remove
     // popover instead of the plain creatable value list.
-    const optionsEditor = field.type === 'rank' ? (
-        <UserPropertyRankValues
-            field={field}
-            updateField={updateField}
-            autoFocus={autoFocus}
-        />
-    ) : (
-        <>
-            <CreatableSelect<Option, true, GroupBase<Option>>
-                components={customComponents}
-                inputValue={query}
-                isClearable={true}
-                isMulti={true}
-                menuIsOpen={false}
-                isDisabled={isDisabled}
-                onChange={(newValues) => {
-                    setFieldOptions(newValues.map(({id, value}) => ({id, name: value})));
-                }}
-                onInputChange={(newValue) => setQuery(newValue)}
-                onKeyDown={handleKeyDown}
-                onBlur={handleOnBlur}
-                placeholder={formatMessage({id: 'admin.system_properties.user_properties.table.values.placeholder', defaultMessage: 'Add values… (required)'})}
-                value={field.attrs.options?.map((option) => ({label: option.name, value: option.name, id: option.id}))}
-                menuPortalTarget={document.body}
-                styles={styles}
+    const optionsEditor =
+        field.type === 'rank' ? (
+            <UserPropertyRankValues
+                field={field}
+                updateField={updateField}
                 autoFocus={autoFocus}
             />
-            {!isQueryValid && (
-                <FormattedMessage
-                    tagName={DangerText}
-                    id='admin.system_properties.user_properties.table.validation.values_unique'
-                    defaultMessage='Values must be unique.'
+        ) : (
+            <>
+                <CreatableSelect<Option, true, GroupBase<Option>>
+                    components={customComponents}
+                    inputValue={query}
+                    isClearable={true}
+                    isMulti={true}
+                    menuIsOpen={false}
+                    isDisabled={isDisabled}
+                    onChange={(newValues) => {
+                        setFieldOptions(newValues.map(({id, value}) => ({id, name: value})));
+                    }}
+                    onInputChange={(newValue) => setQuery(newValue)}
+                    onKeyDown={handleKeyDown}
+                    onBlur={handleOnBlur}
+                    placeholder={formatMessage({
+                        id: 'admin.system_properties.user_properties.table.values.placeholder',
+                        defaultMessage: 'Add values… (required)',
+                    })}
+                    value={field.attrs.options?.map((option) => ({label: option.name, value: option.name, id: option.id}))}
+                    menuPortalTarget={document.body}
+                    styles={styles}
+                    autoFocus={autoFocus}
                 />
-            )}
-        </>
-    );
+                {!isQueryValid && (
+                    <FormattedMessage
+                        tagName={DangerText}
+                        id='admin.system_properties.user_properties.table.validation.values_unique'
+                        defaultMessage='Values must be unique.'
+                    />
+                )}
+            </>
+        );
 
     // Owner-managed select/multiselect/rank: show provenance and keep options editable.
     if (syncedBadge) {
         return (
             <div className='user-property-field-values user-property-field-values--with-owners'>
                 {syncedBadge}
-                <div className='user-property-field-values__options'>
-                    {optionsEditor}
-                </div>
+                <div className='user-property-field-values__options'>{optionsEditor}</div>
             </div>
         );
     }
@@ -383,11 +375,11 @@ const styles: SelectProps['styles'] = {
         overflowY: 'auto',
         border: 'none',
         borderRadius: '0',
-        ...props.isFocused && {
+        ...(props.isFocused && {
             border: 'none',
             boxShadow: 'none',
             background: 'rgba(var(--button-bg-rgb), 0.08)',
-        },
+        }),
         '&:hover': {
             background: 'rgba(var(--button-bg-rgb), 0.08)',
             cursor: 'text',
@@ -396,4 +388,3 @@ const styles: SelectProps['styles'] = {
 };
 
 export default UserPropertyValues;
-

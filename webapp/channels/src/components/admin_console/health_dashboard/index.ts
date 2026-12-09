@@ -35,14 +35,17 @@ function mapStateToProps(state: GlobalState) {
 
 function mapDispatchToProps(dispatch: Dispatch) {
     return {
-        actions: bindActionCreators({
-            getHealthFindings,
-            muteHealthFinding,
-            unmuteHealthFinding,
-            createJob,
-            getJobsByType,
-            patchConfig,
-        }, dispatch),
+        actions: bindActionCreators(
+            {
+                getHealthFindings,
+                muteHealthFinding,
+                unmuteHealthFinding,
+                createJob,
+                getJobsByType,
+                patchConfig,
+            },
+            dispatch,
+        ),
     };
 }
 

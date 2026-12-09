@@ -80,9 +80,7 @@ export const AddTopLevelForm = ({
                 disabled={atMax}
                 maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
                 hasError={isDuplicate}
-                customMessage={isDuplicate ?
-                    {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmed})} :
-                    null}
+                customMessage={isDuplicate ? {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmed})} : null}
                 data-testid={`${testIdPrefix}__nameInput`}
             />
             <Button
@@ -92,9 +90,9 @@ export const AddTopLevelForm = ({
                 onClick={onCommit}
                 disabled={!canAdd}
                 data-testid={`${testIdPrefix}__addButton`}
-                leadingIcon={<Icon glyph={<PlusIcon/>}/>}
+                leadingIcon={<Icon glyph={<PlusIcon />} />}
             >
-                <FormattedMessage {...messages.addValue}/>
+                <FormattedMessage {...messages.addValue} />
             </Button>
         </div>
     );
@@ -127,7 +125,7 @@ export function ChildDraftRow({
                 className='attribute-options-graph-values__gutter'
                 aria-hidden={true}
             >
-                <span className='attribute-options-graph-values__collapse-spacer'/>
+                <span className='attribute-options-graph-values__collapse-spacer' />
             </span>
             <Input
                 name='graph_child_option_name'
@@ -154,9 +152,7 @@ export function ChildDraftRow({
                 disabled={disabled || atMax}
                 maxLength={Constants.MAX_CUSTOM_ATTRIBUTE_LENGTH}
                 hasError={isDuplicate}
-                customMessage={isDuplicate ?
-                    {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmed})} :
-                    null}
+                customMessage={isDuplicate ? {type: 'error', value: formatMessage(duplicateNameMessage, {name: trimmed})} : null}
                 data-testid='attributeOptionsGraphRow__childNameInput'
                 autoFocus={true}
             />
@@ -168,7 +164,7 @@ export function ChildDraftRow({
                 disabled={!canAdd}
                 data-testid='attributeOptionsGraphRow__childAddButton'
             >
-                <FormattedMessage {...messages.add}/>
+                <FormattedMessage {...messages.add} />
             </Button>
             <Button
                 type='button'
@@ -177,7 +173,7 @@ export function ChildDraftRow({
                 onClick={onCancel}
                 data-testid='attributeOptionsGraphRow__childCancelButton'
             >
-                <FormattedMessage {...messages.cancel}/>
+                <FormattedMessage {...messages.cancel} />
             </Button>
         </li>
     );

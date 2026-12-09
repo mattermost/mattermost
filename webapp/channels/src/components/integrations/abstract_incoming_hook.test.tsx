@@ -17,7 +17,8 @@ import type {GlobalState} from 'types/store';
 type AbstractIncomingWebhookProps = React.ComponentProps<typeof AbstractIncomingWebhook>;
 
 describe('components/integrations/AbstractIncomingWebhook', () => {
-    const team: Team = {id: 'team_id',
+    const team: Team = {
+        id: 'team_id',
         create_at: 0,
         update_at: 0,
         delete_at: 0,
@@ -55,13 +56,11 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
     const enablePostUsernameOverride = true;
     const enablePostIconOverride = true;
 
-    const action = jest.fn().mockImplementation(
-        () => {
-            return new Promise<void>((resolve) => {
-                process.nextTick(() => resolve());
-            });
-        },
-    );
+    const action = jest.fn().mockImplementation(() => {
+        return new Promise<void>((resolve) => {
+            process.nextTick(() => resolve());
+        });
+    });
 
     const requiredProps: AbstractIncomingWebhookProps = {
         team,
@@ -144,7 +143,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
     test('should display client error when no initial hook', async () => {
         const props = {...requiredProps};
         delete props.initialHook;
-        renderWithContext(<AbstractIncomingWebhook {...props}/>, initialState as GlobalState);
+        renderWithContext(<AbstractIncomingWebhook {...props} />, initialState as GlobalState);
 
         await userEvent.click(screen.getByRole('button', {name: footer.defaultMessage}));
 
@@ -152,7 +151,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
     });
 
     test('should call action function', async () => {
-        renderWithContext(<AbstractIncomingWebhook {...requiredProps}/>, initialState as GlobalState);
+        renderWithContext(<AbstractIncomingWebhook {...requiredProps} />, initialState as GlobalState);
 
         await userEvent.type(screen.getByRole('textbox', {name: 'Title'}), 'name');
         await userEvent.click(screen.getByRole('button', {name: footer.defaultMessage}));
@@ -169,10 +168,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
                 channel_id: 'other_channel_id',
             },
         };
-        renderWithContext(
-            <AbstractIncomingWebhook {...propsWithInitialOtherChannel}/>,
-            stateWithTwoTeamChannels as GlobalState,
-        );
+        renderWithContext(<AbstractIncomingWebhook {...propsWithInitialOtherChannel} />, stateWithTwoTeamChannels as GlobalState);
 
         const channelSelect = screen.getByRole<HTMLSelectElement>('combobox');
         expect(channelSelect.value).toBe('other_channel_id');
@@ -184,7 +180,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
 
     test('should update state.description when on description change', async () => {
         const newDescription = 'new_description';
-        renderWithContext(<AbstractIncomingWebhook {...requiredProps}/>, initialState as GlobalState);
+        renderWithContext(<AbstractIncomingWebhook {...requiredProps} />, initialState as GlobalState);
 
         const descriptionInput = screen.getByRole('textbox', {name: 'Description'});
         await userEvent.clear(descriptionInput);
@@ -195,7 +191,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
 
     test('should update state.username on post username change', async () => {
         const newUsername = 'new_username';
-        renderWithContext(<AbstractIncomingWebhook {...requiredProps}/>, initialState as GlobalState);
+        renderWithContext(<AbstractIncomingWebhook {...requiredProps} />, initialState as GlobalState);
 
         const usernameInput = screen.getByRole('textbox', {name: 'Username'});
         await userEvent.clear(usernameInput);
@@ -206,7 +202,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
 
     test('should fill in the username from the title when creating a hook', async () => {
         const createProps = {...requiredProps, initialHook: undefined};
-        renderWithContext(<AbstractIncomingWebhook {...createProps}/>, initialState as GlobalState);
+        renderWithContext(<AbstractIncomingWebhook {...createProps} />, initialState as GlobalState);
 
         const usernameInput = screen.getByRole('textbox', {name: 'Username'});
         await userEvent.type(screen.getByRole('textbox', {name: 'Title'}), 'Build Alerts!');
@@ -219,7 +215,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
     });
 
     test('should not change the username from the title when editing a hook', async () => {
-        renderWithContext(<AbstractIncomingWebhook {...requiredProps}/>, initialState as GlobalState);
+        renderWithContext(<AbstractIncomingWebhook {...requiredProps} />, initialState as GlobalState);
 
         const usernameInput = screen.getByRole('textbox', {name: 'Username'});
         const username = (usernameInput as HTMLInputElement).value;
@@ -229,7 +225,7 @@ describe('components/integrations/AbstractIncomingWebhook', () => {
 
     test('should update state.iconURL on post icon url change', async () => {
         const newIconURL = 'http://example.com/icon';
-        renderWithContext(<AbstractIncomingWebhook {...requiredProps}/>, initialState as GlobalState);
+        renderWithContext(<AbstractIncomingWebhook {...requiredProps} />, initialState as GlobalState);
 
         const iconInput = screen.getByRole('textbox', {name: 'Profile Picture'});
         await userEvent.clear(iconInput);

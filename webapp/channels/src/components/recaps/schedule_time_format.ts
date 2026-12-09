@@ -15,7 +15,6 @@ const messages = defineMessages({
 type ScheduleIntl = Pick<IntlShape, 'formatMessage' | 'formatDate' | 'formatTime'>;
 
 type FormatOptions = {
-
     // Append the timezone abbreviation (e.g. "(EST)") so the time is unambiguous outside the browser zone.
     includeTimezoneAbbreviation?: boolean;
 };
@@ -27,10 +26,14 @@ function resolveZone(timezone?: string): string | undefined {
 
 function getTimezoneAbbreviation(zone: string, date: Date): string {
     try {
-        return new Intl.DateTimeFormat('en-US', {
-            timeZone: zone,
-            timeZoneName: 'short',
-        }).formatToParts(date).find((part) => part.type === 'timeZoneName')?.value || '';
+        return (
+            new Intl.DateTimeFormat('en-US', {
+                timeZone: zone,
+                timeZoneName: 'short',
+            })
+                .formatToParts(date)
+                .find((part) => part.type === 'timeZoneName')?.value || ''
+        );
     } catch {
         return '';
     }
@@ -39,13 +42,7 @@ function getTimezoneAbbreviation(zone: string, date: Date): string {
 // formatRelativeScheduleTime renders an absolute instant as "Today/Tomorrow/Weekday/Date at {time}",
 // computing the relative day and time in the schedule's timezone so the list and the create-modal
 // preview stay consistent with the time the user configured.
-export function formatRelativeScheduleTime(
-    intl: ScheduleIntl,
-    targetMs: number,
-    nowMs: number,
-    timezone?: string,
-    options: FormatOptions = {},
-): string {
+export function formatRelativeScheduleTime(intl: ScheduleIntl, targetMs: number, nowMs: number, timezone?: string, options: FormatOptions = {}): string {
     const {formatMessage, formatDate, formatTime} = intl;
     const zone = resolveZone(timezone);
     const target = new Date(targetMs);

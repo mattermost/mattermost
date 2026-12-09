@@ -51,34 +51,12 @@ export default function TokenExpiryPicker({
                 value={expiryPreset}
                 onChange={onPresetChange}
             >
-                {!enforceExpiry && (
-                    <option value='none'>
-                        {intl.formatMessage({id: 'user.settings.tokens.expiry.none', defaultMessage: 'No expiry'})}
-                    </option>
-                )}
-                {isAllowed('7d') && (
-                    <option value='7d'>
-                        {intl.formatMessage({id: 'user.settings.tokens.expiry.7d', defaultMessage: '7 days'})}
-                    </option>
-                )}
-                {isAllowed('30d') && (
-                    <option value='30d'>
-                        {intl.formatMessage({id: 'user.settings.tokens.expiry.30d', defaultMessage: '30 days'})}
-                    </option>
-                )}
-                {isAllowed('90d') && (
-                    <option value='90d'>
-                        {intl.formatMessage({id: 'user.settings.tokens.expiry.90d', defaultMessage: '90 days'})}
-                    </option>
-                )}
-                {isAllowed('1y') && (
-                    <option value='1y'>
-                        {intl.formatMessage({id: 'user.settings.tokens.expiry.1y', defaultMessage: '1 year'})}
-                    </option>
-                )}
-                <option value='custom'>
-                    {intl.formatMessage({id: 'user.settings.tokens.expiry.custom', defaultMessage: 'Custom date…'})}
-                </option>
+                {!enforceExpiry && <option value='none'>{intl.formatMessage({id: 'user.settings.tokens.expiry.none', defaultMessage: 'No expiry'})}</option>}
+                {isAllowed('7d') && <option value='7d'>{intl.formatMessage({id: 'user.settings.tokens.expiry.7d', defaultMessage: '7 days'})}</option>}
+                {isAllowed('30d') && <option value='30d'>{intl.formatMessage({id: 'user.settings.tokens.expiry.30d', defaultMessage: '30 days'})}</option>}
+                {isAllowed('90d') && <option value='90d'>{intl.formatMessage({id: 'user.settings.tokens.expiry.90d', defaultMessage: '90 days'})}</option>}
+                {isAllowed('1y') && <option value='1y'>{intl.formatMessage({id: 'user.settings.tokens.expiry.1y', defaultMessage: '1 year'})}</option>}
+                <option value='custom'>{intl.formatMessage({id: 'user.settings.tokens.expiry.custom', defaultMessage: 'Custom date…'})}</option>
             </select>
             {expiryPreset === 'custom' && (
                 <input

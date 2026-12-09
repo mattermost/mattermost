@@ -42,7 +42,13 @@ type Props = {
 
     actions: {
         getChannelStats: (channelId: string) => Promise<ActionResult>;
-        loadProfilesAndReloadChannelMembers: (page: number, perPage: number, channelId?: string, sort?: string, options?: {[key: string]: any}) => Promise<ActionResult>;
+        loadProfilesAndReloadChannelMembers: (
+            page: number,
+            perPage: number,
+            channelId?: string,
+            sort?: string,
+            options?: {[key: string]: any},
+        ) => Promise<ActionResult>;
         searchProfilesAndChannelMembers: (term: string, options?: {[key: string]: any}) => Promise<ActionResult>;
         getFilteredUsersStats: (filters: GetFilteredUsersStatsOpts) => Promise<ActionResult>;
         setUserGridSearch: (term: string) => void;
@@ -97,17 +103,14 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                 return;
             }
 
-            const searchTimeoutId = window.setTimeout(
-                async () => {
-                    await prevProps.actions.searchProfilesAndChannelMembers(searchTerm, {...filters, in_channel_id: this.props.channelId, allow_inactive: false});
+            const searchTimeoutId = window.setTimeout(async () => {
+                await prevProps.actions.searchProfilesAndChannelMembers(searchTerm, {...filters, in_channel_id: this.props.channelId, allow_inactive: false});
 
-                    if (searchTimeoutId !== this.searchTimeoutId) {
-                        return;
-                    }
-                    this.setStateLoading(false);
-                },
-                Constants.SEARCH_TIMEOUT_MILLISECONDS,
-            );
+                if (searchTimeoutId !== this.searchTimeoutId) {
+                    return;
+                }
+                this.setStateLoading(false);
+            }, Constants.SEARCH_TIMEOUT_MILLISECONDS);
 
             this.searchTimeoutId = searchTimeoutId;
         }
@@ -217,7 +220,12 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
                         value: false,
                     },
                 },
-                keys: [GeneralConstants.SYSTEM_GUEST_ROLE, GeneralConstants.CHANNEL_USER_ROLE, GeneralConstants.CHANNEL_ADMIN_ROLE, GeneralConstants.SYSTEM_ADMIN_ROLE],
+                keys: [
+                    GeneralConstants.SYSTEM_GUEST_ROLE,
+                    GeneralConstants.CHANNEL_USER_ROLE,
+                    GeneralConstants.CHANNEL_ADMIN_ROLE,
+                    GeneralConstants.SYSTEM_ADMIN_ROLE,
+                ],
             },
         };
 
@@ -235,7 +243,10 @@ export default class ChannelMembers extends React.PureComponent<Props, State> {
             <AdminPanel
                 id='channelMembers'
                 title={defineMessage({id: 'admin.channel_settings.channel_detail.membersTitle', defaultMessage: 'Members'})}
-                subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.membersDescription', defaultMessage: 'A list of users who are currently in the channel right now'})}
+                subtitle={defineMessage({
+                    id: 'admin.channel_settings.channel_detail.membersDescription',
+                    defaultMessage: 'A list of users who are currently in the channel right now',
+                })}
                 button={
                     <ToggleModalButton
                         id='addChannelMembers'

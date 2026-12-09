@@ -95,10 +95,7 @@ describe('SendPostOptions', () => {
         jest.useRealTimers();
     });
 
-    function renderComponent(
-        state: DeepPartial<GlobalState>,
-        props: Partial<ComponentProps<typeof SendPostOptions>> = {},
-    ) {
+    function renderComponent(state: DeepPartial<GlobalState>, props: Partial<ComponentProps<typeof SendPostOptions>> = {}) {
         return renderWithContext(
             <>
                 <SendPostOptions
@@ -106,7 +103,7 @@ describe('SendPostOptions', () => {
                     onSelect={onSelect}
                     {...props}
                 />
-                <ModalController/>
+                <ModalController />
             </>,
             state,
         );

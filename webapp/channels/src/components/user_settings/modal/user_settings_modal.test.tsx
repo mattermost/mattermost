@@ -42,7 +42,7 @@ jest.mock('@mattermost/client', () => ({
 
 jest.mock('utils/url', () => ({
     ...jest.requireActual('utils/url'),
-    isValidUrl: jest.fn((url = '') => (/^https?:\/\//i).test(url)),
+    isValidUrl: jest.fn((url = '') => /^https?:\/\//i.test(url)),
 }));
 
 jest.mock('utils/utils', () => ({
@@ -53,7 +53,7 @@ describe('do first render to avoid other testing issues', () => {
     // For some reason, the first time we render, the modal does not
     // completly renders. This makes it so further tests go properly
     // through.
-    renderWithContext(<UserSettingsModal {...baseProps}/>, baseState);
+    renderWithContext(<UserSettingsModal {...baseProps} />, baseState);
 });
 
 describe('plugin tabs are only rendered on content product settings', () => {
@@ -111,7 +111,7 @@ describe('tabs are properly rendered', () => {
             },
         };
 
-        renderWithContext(<UserSettingsModal {...baseProps}/>, mergeObjects(baseState, state));
+        renderWithContext(<UserSettingsModal {...baseProps} />, mergeObjects(baseState, state));
 
         expect(screen.queryByText(uiName1)).toBeInTheDocument();
         expect(screen.queryByText(uiName2)).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe('tabs are properly rendered', () => {
             },
         };
 
-        renderWithContext(<UserSettingsModal {...baseProps}/>, mergeObjects(baseState, state));
+        renderWithContext(<UserSettingsModal {...baseProps} />, mergeObjects(baseState, state));
 
         expect(screen.getByText('PLUGIN PREFERENCES')).toBeInTheDocument();
     });
@@ -190,7 +190,7 @@ describe('tabs are properly rendered', () => {
 
 describe('collapsing the settings pane on mobile', () => {
     it('hides the settings pane and clears the active tab', async () => {
-        renderWithContext(<UserSettingsModal {...baseProps}/>, baseState);
+        renderWithContext(<UserSettingsModal {...baseProps} />, baseState);
 
         const modalDialog = document.querySelector('.settings-modal');
         expect(modalDialog).toBeInTheDocument();
@@ -225,7 +225,7 @@ describe('plugin tabs use the correct icon', () => {
             },
         };
 
-        renderWithContext(<UserSettingsModal {...baseProps}/>, mergeObjects(baseState, state));
+        renderWithContext(<UserSettingsModal {...baseProps} />, mergeObjects(baseState, state));
 
         const element = screen.queryByTitle(uiName);
         expect(element).toBeInTheDocument();
@@ -248,7 +248,7 @@ describe('plugin tabs use the correct icon', () => {
                 },
             },
         };
-        renderWithContext(<UserSettingsModal {...baseProps}/>, mergeObjects(baseState, state));
+        renderWithContext(<UserSettingsModal {...baseProps} />, mergeObjects(baseState, state));
 
         const element = screen.queryByAltText(uiName);
         expect(element).toBeInTheDocument();
@@ -271,7 +271,7 @@ describe('plugin tabs use the correct icon', () => {
                 },
             },
         };
-        renderWithContext(<UserSettingsModal {...baseProps}/>, mergeObjects(baseState, state));
+        renderWithContext(<UserSettingsModal {...baseProps} />, mergeObjects(baseState, state));
 
         const element = screen.queryByAltText(uiName);
         expect(element).toBeInTheDocument();
@@ -301,7 +301,7 @@ describe('plugin tabs use the correct icon', () => {
                 },
             },
         };
-        renderWithContext(<UserSettingsModal {...baseProps}/>, mergeObjects(baseState, state));
+        renderWithContext(<UserSettingsModal {...baseProps} />, mergeObjects(baseState, state));
 
         const element = screen.queryByAltText(uiName);
         expect(element).toBeInTheDocument();
@@ -324,7 +324,7 @@ describe('plugin tabs use the correct icon', () => {
             },
         };
 
-        renderWithContext(<UserSettingsModal {...baseProps}/>, mergeObjects(baseState, state));
+        renderWithContext(<UserSettingsModal {...baseProps} />, mergeObjects(baseState, state));
 
         const element = screen.queryByTitle(uiName);
         expect(element).toBeInTheDocument();

@@ -28,10 +28,13 @@ type ProcessedAttributes = {
 
 // Module-level cache for access control attributes. The cache stores already
 // processed data with a timestamp to implement a short TTL.
-const attributesCache: Record<string, {
-    processedData: ProcessedAttributes;
-    timestamp: number;
-}> = {};
+const attributesCache: Record<
+    string,
+    {
+        processedData: ProcessedAttributes;
+        timestamp: number;
+    }
+> = {};
 
 // Cache TTL in milliseconds (5 minutes).
 const CACHE_TTL = 5 * 60 * 1000;
@@ -92,10 +95,7 @@ const invalidationListeners = new Set<InvalidationListener>();
  * consumers (e.g. the channel invite modal banner) pick up the new attribute
  * set without waiting for the cache TTL to expire.
  */
-export function invalidateAccessControlAttributesCache(
-    entityType?: EntityType,
-    entityId?: string,
-): void {
+export function invalidateAccessControlAttributesCache(entityType?: EntityType, entityId?: string): void {
     if (!entityType || !entityId) {
         for (const key of Object.keys(attributesCache)) {
             delete attributesCache[key];
@@ -115,11 +115,7 @@ export function invalidateAccessControlAttributesCache(
  * @param hasAccessControl - Whether the entity has access control enabled
  * @returns An object containing the attribute tags, loading state, and fetch function
  */
-export const useAccessControlAttributes = (
-    entityType: EntityType,
-    entityId: string | undefined,
-    hasAccessControl: boolean | undefined,
-) => {
+export const useAccessControlAttributes = (entityType: EntityType, entityId: string | undefined, hasAccessControl: boolean | undefined) => {
     const [attributeTags, setAttributeTags] = useState<string[]>([]);
     const [structuredAttributes, setStructuredAttributes] = useState<AccessControlAttribute[]>([]);
     const [loading, setLoading] = useState(false);
@@ -131,59 +127,62 @@ export const useAccessControlAttributes = (
         setStructuredAttributes(processed.structuredAttributes);
     }, []);
 
-    const fetchAttributes = useCallback(async (forceRefresh = false) => {
-        if (!entityId || !hasAccessControl) {
-            setAttributeTags([]);
-            setStructuredAttributes([]);
-            return;
-        }
-
-        setLoading(true);
-        setError(null);
-
-        try {
-            if (!SUPPORTED_ENTITY_TYPES.includes(entityType)) {
-                throw new Error(`Unsupported entity type: ${entityType}`);
-            }
-
-            const cacheKey = `${entityType}:${entityId}`;
-            const cachedEntry = attributesCache[cacheKey];
-            const now = Date.now();
-
-            // Serve from cache when fresh and the caller didn't force a refresh.
-            if (!forceRefresh && cachedEntry && (now - cachedEntry.timestamp < CACHE_TTL)) {
-                applyProcessed(cachedEntry.processedData);
-                setLoading(false);
+    const fetchAttributes = useCallback(
+        async (forceRefresh = false) => {
+            if (!entityId || !hasAccessControl) {
+                setAttributeTags([]);
+                setStructuredAttributes([]);
                 return;
             }
 
-            let result;
-            switch (entityType) {
-            case EntityType.Channel:
-                result = await dispatch(getChannelAccessControlAttributes(entityId));
-                break;
-            case EntityType.Team:
-                result = await dispatch(getTeamAccessControlAttributes(entityId));
-                break;
-            default:
-                // defensive programming: if we add new entity types, we should handle them here
-                throw new Error(`Unsupported entity type: ${entityType}`);
-            }
+            setLoading(true);
+            setError(null);
 
-            if (result.error) {
-                throw result.error;
-            }
+            try {
+                if (!SUPPORTED_ENTITY_TYPES.includes(entityType)) {
+                    throw new Error(`Unsupported entity type: ${entityType}`);
+                }
 
-            const processed = processAttributeData(result.data);
-            attributesCache[cacheKey] = {processedData: processed, timestamp: now};
-            applyProcessed(processed);
-        } catch (err) {
-            setError(err as Error);
-            applyProcessed(EMPTY_PROCESSED);
-        } finally {
-            setLoading(false);
-        }
-    }, [entityType, entityId, hasAccessControl, dispatch, applyProcessed]);
+                const cacheKey = `${entityType}:${entityId}`;
+                const cachedEntry = attributesCache[cacheKey];
+                const now = Date.now();
+
+                // Serve from cache when fresh and the caller didn't force a refresh.
+                if (!forceRefresh && cachedEntry && now - cachedEntry.timestamp < CACHE_TTL) {
+                    applyProcessed(cachedEntry.processedData);
+                    setLoading(false);
+                    return;
+                }
+
+                let result;
+                switch (entityType) {
+                    case EntityType.Channel:
+                        result = await dispatch(getChannelAccessControlAttributes(entityId));
+                        break;
+                    case EntityType.Team:
+                        result = await dispatch(getTeamAccessControlAttributes(entityId));
+                        break;
+                    default:
+                        // defensive programming: if we add new entity types, we should handle them here
+                        throw new Error(`Unsupported entity type: ${entityType}`);
+                }
+
+                if (result.error) {
+                    throw result.error;
+                }
+
+                const processed = processAttributeData(result.data);
+                attributesCache[cacheKey] = {processedData: processed, timestamp: now};
+                applyProcessed(processed);
+            } catch (err) {
+                setError(err as Error);
+                applyProcessed(EMPTY_PROCESSED);
+            } finally {
+                setLoading(false);
+            }
+        },
+        [entityType, entityId, hasAccessControl, dispatch, applyProcessed],
+    );
 
     useEffect(() => {
         fetchAttributes();
@@ -195,8 +194,7 @@ export const useAccessControlAttributes = (
     // attribute set on the server did.
     useEffect(() => {
         const listener: InvalidationListener = (invalidatedType, invalidatedId) => {
-            const matchesEntity = !invalidatedType || !invalidatedId ||
-                (invalidatedType === entityType && invalidatedId === entityId);
+            const matchesEntity = !invalidatedType || !invalidatedId || (invalidatedType === entityType && invalidatedId === entityId);
             if (matchesEntity) {
                 fetchAttributes(true);
             }

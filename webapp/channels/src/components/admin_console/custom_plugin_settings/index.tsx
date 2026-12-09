@@ -43,7 +43,14 @@ function makeGetPluginSchema() {
         (state) => appsFeatureFlagEnabled(state),
         isCurrentLicenseCloud,
         getLicense,
-        (plugin: PluginRedux | undefined, customComponents: Record<string, AdminConsolePluginComponent>, customSections: Record<string, AdminConsolePluginCustomSection>, appsFeatureFlagIsEnabled, isCloudLicense, license) => {
+        (
+            plugin: PluginRedux | undefined,
+            customComponents: Record<string, AdminConsolePluginComponent>,
+            customSections: Record<string, AdminConsolePluginCustomSection>,
+            appsFeatureFlagIsEnabled,
+            isCloudLicense,
+            license,
+        ) => {
             if (!plugin) {
                 return null;
             }
@@ -68,7 +75,10 @@ function makeGetPluginSchema() {
                     } else if (setting.type === Constants.SettingsTypes.TYPE_CUSTOM) {
                         // Show a warning banner to enable the plugin in order to display the custom component.
                         type = Constants.SettingsTypes.TYPE_BANNER;
-                        displayName = defineMessage({id: 'admin.plugin.customSetting.pluginDisabledWarning', defaultMessage: 'In order to view this setting, enable the plugin.'});
+                        displayName = defineMessage({
+                            id: 'admin.plugin.customSetting.pluginDisabledWarning',
+                            defaultMessage: 'In order to view this setting, enable the plugin.',
+                        });
                         bannerType = 'warning';
                         isDisabled = it.any(
                             it.all(Boolean(plugin.active), it.stateIsTrue(pluginEnabledConfigKey)),
@@ -77,8 +87,7 @@ function makeGetPluginSchema() {
                     }
 
                     const isHidden = () => {
-                        return (isCloudLicense && setting.hosting === 'on-prem') ||
-                            (!isCloudLicense && setting.hosting === 'cloud');
+                        return (isCloudLicense && setting.hosting === 'on-prem') || (!isCloudLicense && setting.hosting === 'cloud');
                     };
 
                     return {
@@ -110,15 +119,17 @@ function makeGetPluginSchema() {
                             settings = parsePluginSettings(section.settings);
                         } else {
                             // Show warning banner for custom sections when the plugin is disabled and there's no fallback.
-                            settings = [{
-                                key: key + 'disabledWarning',
-                                type: Constants.SettingsTypes.TYPE_BANNER,
-                                label: defineMessage({
-                                    id: 'admin.plugin.customSection.pluginDisabledWarning',
-                                    defaultMessage: 'In order to view this section, enable the plugin.',
-                                }),
-                                banner_type: 'warning',
-                            }];
+                            settings = [
+                                {
+                                    key: key + 'disabledWarning',
+                                    type: Constants.SettingsTypes.TYPE_BANNER,
+                                    label: defineMessage({
+                                        id: 'admin.plugin.customSection.pluginDisabledWarning',
+                                        defaultMessage: 'In order to view this section, enable the plugin.',
+                                    }),
+                                    banner_type: 'warning',
+                                },
+                            ];
                         }
                     } else {
                         settings = parsePluginSettings(section.settings);
@@ -150,19 +161,27 @@ function makeGetPluginSchema() {
                 const addOnBanner = {
                     key: 'admin.plugin.addOn.notLicensedWarning',
                     type: Constants.SettingsTypes.TYPE_BANNER,
-                    label: defineMessage({id: 'admin.plugin.addOn.notLicensedWarning', defaultMessage: 'This plugin is a licensed add-on. Your license does not include it, so it cannot be enabled. Contact your Mattermost account team to purchase it.'}),
+                    label: defineMessage({
+                        id: 'admin.plugin.addOn.notLicensedWarning',
+                        defaultMessage:
+                            'This plugin is a licensed add-on. Your license does not include it, so it cannot be enabled. Contact your Mattermost account team to purchase it.',
+                    }),
                     banner_type: 'warning' as const,
                 };
 
-                sections = [{
-                    key: pluginEnabledConfigKey + '.Section',
-                    settings: [addOnBanner],
-                }];
+                sections = [
+                    {
+                        key: pluginEnabledConfigKey + '.Section',
+                        settings: [addOnBanner],
+                    },
+                ];
                 settings = [];
             } else if (plugin.id !== appsPluginID || appsFeatureFlagIsEnabled) {
                 const pluginEnableSetting = getEnablePluginSetting(plugin) as AdminDefinitionSetting;
 
-                const hasAllCustomSectionsDisabled = Boolean(plugin.settings_schema?.sections?.length) && plugin.settings_schema?.sections?.every((s) => s.custom && !customSections[s.key.toLowerCase()]);
+                const hasAllCustomSectionsDisabled =
+                    Boolean(plugin.settings_schema?.sections?.length) &&
+                    plugin.settings_schema?.sections?.every((s) => s.custom && !customSections[s.key.toLowerCase()]);
                 const anyCustomSectionAllowsFallback = plugin.settings_schema?.sections?.some((s) => s.custom && s.fallback);
 
                 if (plugin.settings_schema && hasAllCustomSectionsDisabled && !anyCustomSectionAllowsFallback) {
@@ -170,14 +189,19 @@ function makeGetPluginSchema() {
                     const warningBanner = {
                         key: 'admin.plugin.customSections.pluginDisabledWarning',
                         type: Constants.SettingsTypes.TYPE_BANNER,
-                        label: defineMessage({id: 'admin.plugin.customSections.pluginDisabledWarning', defaultMessage: 'In order to view and configure plugin settings, enable the plugin.'}),
+                        label: defineMessage({
+                            id: 'admin.plugin.customSections.pluginDisabledWarning',
+                            defaultMessage: 'In order to view and configure plugin settings, enable the plugin.',
+                        }),
                         banner_type: 'warning' as const,
                     };
 
-                    sections = [{
-                        key: pluginEnabledConfigKey + '.Section',
-                        settings: [pluginEnableSetting, warningBanner],
-                    }];
+                    sections = [
+                        {
+                            key: pluginEnabledConfigKey + '.Section',
+                            settings: [pluginEnableSetting, warningBanner],
+                        },
+                    ];
                     settings = [];
                 } else if (sections.length > 0) {
                     // The enable setting is hidden but must still be part of the schema so its config value seeds the form state; otherwise stateIsFalse(pluginEnabledConfigKey) reads undefined and disables every setting.
@@ -255,5 +279,5 @@ const ConnectedCustomPluginSettings = connect(makeMapStateToProps)(CustomPluginS
 // and refetch on demand while the page is mounted.
 export default function CustomPluginSettingsWithStatusesSync(props: React.ComponentProps<typeof ConnectedCustomPluginSettings>) {
     usePluginStatusesSync({fetchOnMount: true});
-    return <ConnectedCustomPluginSettings {...props}/>;
+    return <ConnectedCustomPluginSettings {...props} />;
 }

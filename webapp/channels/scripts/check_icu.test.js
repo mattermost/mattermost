@@ -30,12 +30,22 @@ function check(en, locales, {warnMissingKeys = false, sourceOnly = false, extraF
 
     // Objects are written in canonical form, as the checker requires of every
     // catalog; pass a string to test a file exactly as written.
-    const serialize = (body) => (typeof body === 'string' ? body : JSON.stringify(
-        Object.fromEntries(Object.keys(body).sort().map((k) => [k, body[k]])), null, 2,
-    ) + '\n');
-    const serializeSource = (body) => (typeof body === 'string' ? body : JSON.stringify(
-        Object.fromEntries(Object.entries(body).map(([key, defaultMessage]) => [key, {defaultMessage, description: ''}])),
-    ));
+    const serialize = (body) =>
+        typeof body === 'string'
+            ? body
+            : JSON.stringify(
+                  Object.fromEntries(
+                      Object.keys(body)
+                          .sort()
+                          .map((k) => [k, body[k]]),
+                  ),
+                  null,
+                  2,
+              ) + '\n';
+    const serializeSource = (body) =>
+        typeof body === 'string'
+            ? body
+            : JSON.stringify(Object.fromEntries(Object.entries(body).map(([key, defaultMessage]) => [key, {defaultMessage, description: ''}])));
 
     fs.writeFileSync(path.join(dir, 'en.json'), serializeSource(en));
     for (const [name, body] of Object.entries({...locales, ...extraFiles})) {
@@ -114,10 +124,7 @@ describe('check_icu', () => {
         });
 
         test('accepts a clean catalog', () => {
-            const {code, stdout} = check(
-                {'a.b': 'Hello {name}'},
-                {'fr.json': {'a.b': 'Bonjour {name}'}},
-            );
+            const {code, stdout} = check({'a.b': 'Hello {name}'}, {'fr.json': {'a.b': 'Bonjour {name}'}});
 
             expect(code).toBe(0);
             expect(stdout).toContain('OK:');
@@ -170,20 +177,14 @@ describe('check_icu', () => {
         });
 
         test('rejects a translation that does not parse', () => {
-            const {code, stderr} = check(
-                {'a.b': 'Hello {name}'},
-                {'fr.json': {'a.b': 'Bonjour {name'}},
-            );
+            const {code, stderr} = check({'a.b': 'Hello {name}'}, {'fr.json': {'a.b': 'Bonjour {name'}});
 
             expect(code).toBe(1);
             expect(stderr).toContain('does not parse');
         });
 
         test('reports an unparseable source once, and skips its key', () => {
-            const {code, stderr} = check(
-                {'a.b': 'Hello {name'},
-                {'fr.json': {'a.b': 'Bonjour {name}'}},
-            );
+            const {code, stderr} = check({'a.b': 'Hello {name'}, {'fr.json': {'a.b': 'Bonjour {name}'}});
 
             expect(code).toBe(1);
             expect(stderr).toContain('en.json:a.b: source does not parse');
@@ -195,9 +196,12 @@ describe('check_icu', () => {
         // defaultMessage is a message.
         test('never parses the description', () => {
             const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'check-icu-'));
-            fs.writeFileSync(path.join(dir, 'en.json'), JSON.stringify({
-                'a.b': {defaultMessage: 'Hello', description: "Rendered before the {unclosed brace and an ' apostrophe"},
-            }));
+            fs.writeFileSync(
+                path.join(dir, 'en.json'),
+                JSON.stringify({
+                    'a.b': {defaultMessage: 'Hello', description: "Rendered before the {unclosed brace and an ' apostrophe"},
+                }),
+            );
             fs.writeFileSync(path.join(dir, 'fr.json'), JSON.stringify({'a.b': 'Bonjour'}, null, 2) + '\n');
 
             const result = spawnSync(process.execPath, [SCRIPT, dir], {encoding: 'utf8'});
@@ -209,11 +213,7 @@ describe('check_icu', () => {
 
     describe('--source-only', () => {
         test('skips the locale catalogs, which a change to en.json may leave behind', () => {
-            const {code, stdout, stderr} = check(
-                {'a.b': 'Hello {user}'},
-                {'fr.json': {'a.b': 'Bonjour {name}', 'c.d': 'Supprimé'}},
-                {sourceOnly: true},
-            );
+            const {code, stdout, stderr} = check({'a.b': 'Hello {user}'}, {'fr.json': {'a.b': 'Bonjour {name}', 'c.d': 'Supprimé'}}, {sourceOnly: true});
 
             expect(code).toBe(0);
             expect(stderr).toBe('');
@@ -230,10 +230,7 @@ describe('check_icu', () => {
 
     describe('key parity', () => {
         test('an extra key is only a warning, since nothing will read it', () => {
-            const {code, stderr} = check(
-                {'a.b': 'Hello'},
-                {'fr.json': {'a.b': 'Bonjour', 'z.z': 'Orphelin'}},
-            );
+            const {code, stderr} = check({'a.b': 'Hello'}, {'fr.json': {'a.b': 'Bonjour', 'z.z': 'Orphelin'}});
 
             expect(code).toBe(0);
             expect(stderr).toContain('fr.json:z.z: extra key not in en.json');
@@ -291,20 +288,14 @@ describe('check_icu', () => {
 
     describe('variables and tags', () => {
         test('rejects a variable the source does not have', () => {
-            const {code, stderr} = check(
-                {'a.b': 'Hello {name}'},
-                {'fr.json': {'a.b': 'Bonjour {name}, {extra}'}},
-            );
+            const {code, stderr} = check({'a.b': 'Hello {name}'}, {'fr.json': {'a.b': 'Bonjour {name}, {extra}'}});
 
             expect(code).toBe(1);
             expect(stderr).toContain('unknown variable/tag "extra" not present in source');
         });
 
         test('rejects a tag the source does not have', () => {
-            const {code, stderr} = check(
-                {'a.b': 'Read <link>this</link>'},
-                {'fr.json': {'a.b': 'Lisez <link>ceci</link> et <b>cela</b>'}},
-            );
+            const {code, stderr} = check({'a.b': 'Read <link>this</link>'}, {'fr.json': {'a.b': 'Lisez <link>ceci</link> et <b>cela</b>'}});
 
             expect(code).toBe(1);
             expect(stderr).toContain('unknown variable/tag "b" not present in source');
@@ -321,10 +312,7 @@ describe('check_icu', () => {
         });
 
         test('accepts a name used as both a tag and a variable', () => {
-            const {code} = check(
-                {'a.b': '<b>{b}</b>'},
-                {'fr.json': {'a.b': '<b>{b}</b>'}},
-            );
+            const {code} = check({'a.b': '<b>{b}</b>'}, {'fr.json': {'a.b': '<b>{b}</b>'}});
 
             expect(code).toBe(0);
         });
@@ -360,19 +348,13 @@ describe('check_icu', () => {
             ['a bare argument', '{count} items were deleted'],
             ['a number', '{count, number} items were deleted'],
         ])('accepts promoting %s to a plural', (_label, en) => {
-            const {code} = check(
-                {'a.b': en},
-                {'ru.json': {'a.b': '{count, plural, one {# элемент} few {# элемента} many {# элементов} other {# элемента}}'}},
-            );
+            const {code} = check({'a.b': en}, {'ru.json': {'a.b': '{count, plural, one {# элемент} few {# элемента} many {# элементов} other {# элемента}}'}});
 
             expect(code).toBe(0);
         });
 
         test('accepts promoting a bare argument to a select', () => {
-            const {code} = check(
-                {'a.b': 'Status: {status}'},
-                {'fr.json': {'a.b': 'Statut : {status, select, active {actif} other {autre}}'}},
-            );
+            const {code} = check({'a.b': 'Status: {status}'}, {'fr.json': {'a.b': 'Statut : {status, select, active {actif} other {autre}}'}});
 
             expect(code).toBe(0);
         });
@@ -491,28 +473,19 @@ describe('check_icu', () => {
         });
 
         test('accepts a doubled apostrophe, the documented elision escape', () => {
-            const {code} = check(
-                {'a.b': 'Read <link>this</link>'},
-                {'fr.json': {'a.b': "Lisez l''<link>article</link>"}},
-            );
+            const {code} = check({'a.b': 'Read <link>this</link>'}, {'fr.json': {'a.b': "Lisez l''<link>article</link>"}});
 
             expect(code).toBe(0);
         });
 
         test('accepts a typographic apostrophe', () => {
-            const {code} = check(
-                {'a.b': 'Read <link>this</link>'},
-                {'fr.json': {'a.b': 'Lisez l’<link>article</link>'}},
-            );
+            const {code} = check({'a.b': 'Read <link>this</link>'}, {'fr.json': {'a.b': 'Lisez l’<link>article</link>'}});
 
             expect(code).toBe(0);
         });
 
         test('does not flag quoting the source itself uses', () => {
-            const {code} = check(
-                {'a.b': "Use '{braces}' literally"},
-                {'fr.json': {'a.b': "Utilisez '{braces}' littéralement"}},
-            );
+            const {code} = check({'a.b': "Use '{braces}' literally"}, {'fr.json': {'a.b': "Utilisez '{braces}' littéralement"}});
 
             expect(code).toBe(0);
         });
@@ -568,11 +541,7 @@ describe('check_icu', () => {
 
         // src/i18n holds i18n.ts and a CLAUDE.OPTIONAL.md beside the catalogs.
         test('walks only the sibling json catalogs, and never en.json', () => {
-            const {code, stdout} = check(
-                {'a.b': 'Hello'},
-                {'fr.json': {'a.b': 'Bonjour'}},
-                {extraFiles: {'i18n.ts': 'export default 1;', 'notes.md': 'hi'}},
-            );
+            const {code, stdout} = check({'a.b': 'Hello'}, {'fr.json': {'a.b': 'Bonjour'}}, {extraFiles: {'i18n.ts': 'export default 1;', 'notes.md': 'hi'}});
 
             expect(code).toBe(0);
             expect(stdout).toContain('OK: 1 locale files checked');

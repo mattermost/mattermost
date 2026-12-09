@@ -100,11 +100,7 @@ describe('Reducers.LHS', () => {
     });
 
     describe('should close', () => {
-        [
-            ActionTypes.TOGGLE_RHS_MENU,
-            ActionTypes.OPEN_RHS_MENU,
-            TeamTypes.SELECT_TEAM,
-        ].forEach((action) => {
+        [ActionTypes.TOGGLE_RHS_MENU, ActionTypes.OPEN_RHS_MENU, TeamTypes.SELECT_TEAM].forEach((action) => {
             it(`on ${action}`, () => {
                 const nextState = lhsReducer(
                     {

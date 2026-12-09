@@ -30,10 +30,7 @@ export function useRenderPermission({resourceType, resourceId, action}: RenderDe
     // Undefined identifier means nothing to decide, and useEntity then neither selects nor fetches.
     // A channel-less surface is real: the editor is exported to plugins, which can render it
     // without one. Memoized because useEntity keys its fetch effect on the identifier.
-    const identifier = useMemo(
-        () => (enabled && resourceId ? {resourceType, resourceId, action} : undefined),
-        [enabled, resourceType, resourceId, action],
-    );
+    const identifier = useMemo(() => (enabled && resourceId ? {resourceType, resourceId, action} : undefined), [enabled, resourceType, resourceId, action]);
 
     const decision = useRenderDecision(identifier as RenderDecisionIdentifier);
 
